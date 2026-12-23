@@ -4,7 +4,7 @@
 
 Serves EVE Online item icons by typeID. It is a backend module (add `icons` to `MODULES`). The server generates the icons from CCP's own data and keeps them in its local data directory, with no CI or object storage involved.
 
-The API is under `https://<backend domain>/v1/icons/`; when a separate icon host name is configured, the same API is also served at the root of `https://<icon host>/`. For the host name, generation schedule, disk use and cache purging, see the [icons section of the deployment guide](../../../deploy/nas/README.md#图标modules-里加-icons) (Chinese).
+The API is under `https://<backend domain>/v1/icons/`; when a separate icon host name is configured, the same API is also served at the root of `https://<icon host>/`. For the host name, generation schedule, disk use and cache purging, see the [icons section of the deployment guide](../../../deploy/docker/README.md#图标modules-里加-icons) (Chinese).
 
 The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve-icons) repository, Cloudflare Worker + R2) has moved to <https://eve-icons.itworks.cc/> and goes up to size 256. This project does not use it.
 
@@ -17,6 +17,7 @@ The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve
 | `/{style}/{typeID}_{size}_bpo.png` | The type with the blueprint original look |
 | `/{style}/{typeID}_{size}_bpc.png` | The type with the blueprint copy look |
 | `/clean/{typeID}_{size}.png?overlays=…&add=…&badges=…` | Clean icon with the badges you choose |
+| `/compose/{size}.png?icon=…&background=…&overlay=…&badges=…` | Any combination of layers |
 | `/` or `/openapi.json` | The whole API as an OpenAPI 3 document |
 | `/badges.json` | All badge names |
 | `/badges/{old\|new}/{name}.png` | A single badge image (16×16) |
@@ -50,10 +51,19 @@ Examples:
 - `/clean/648_64.png?add=meta-faction,clone-omega`
 - `/clean/648_64_bpc.png?add=meta-t2`
 
+**Free combinations** (`/compose/{size}.png`). Every layer is optional; they are drawn in the order background, icon, overlay, badges.
+
+- `icon`: a type ID, drawn from the `clean` icon.
+- `background`, `overlay`: the blueprint background and overlay, each `bpo` or `bpc`. The overlay only adds colour to what is below it, so it needs an icon or a background.
+- `badges`: comma-separated `set:name`, where the set is `old` or `new` and both can be mixed; at most one badge per corner.
+- Results are not kept in the server's memory cache, and at most 4 are drawn at once; the rest wait.
+
+Example: `/compose/128.png?icon=587&background=bpc&badges=old:meta-t2,new:clone-omega`. The web app's icon builder page (`/icons`) builds these URLs in the UI.
+
 ## Responses
 
 - Cross-origin use is allowed from anywhere (`Access-Control-Allow-Origin: *`); only GET and HEAD are accepted.
-- Images are cached for 7 days (`public, max-age=604800, immutable`); a missing icon returns 404, cached for 5 minutes.
+- Images are served from cache for 30 days and refreshed in the background once older than a day (`public, max-age=86400, stale-while-revalidate=2592000`); a missing icon returns 404, cached for 5 minutes.
 - An `ETag` is sent only when the stored image is returned as is (64 px, no custom badges).
 
 ## Legal

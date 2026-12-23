@@ -1,4 +1,3 @@
-import { Planet } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 import { isPiCategory } from './domain/entry';
@@ -10,9 +9,8 @@ export default defineModule({
     {
       route: 'pi',
       order: 50,
-      eveIcon: 2524,
       section: 'materials',
-      icon: Planet,
+      icon: 2526,
       group: 'production',
       title: 'pi.title',
       card: { title: 'home.cards.pi.title', desc: 'home.cards.pi.desc' },

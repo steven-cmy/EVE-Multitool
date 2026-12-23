@@ -3,7 +3,7 @@
     "title": "Inteligencia de pilotos",
     "card": {
       "title": "Inteligencia de pilotos",
-      "desc": "Perfil público y de combate de personajes, corporaciones y alianzas"
+      "desc": "Perfil público y de combate de personajes, corporaciones y alianzas."
     },
     "kicker": "Datos públicos",
     "placeholder": "Nombre o ID de personaje, corporación o alianza",
@@ -140,6 +140,10 @@
     "noDoctrineLoss": "No hay pérdidas de esta nave en esta doctrina",
     "openShipIntel": "Ver la información de esta nave",
     "shipPlaces": "Sistemas y regiones",
-    "shipPilots": "Pilotos más frecuentes de esta nave"
+    "shipPilots": "Pilotos más frecuentes de esta nave",
+    "paste": {
+      "failed": "El portapapeles no es un personaje, corporación o alianza reconocidos, revísalo y busca manualmente",
+      "empty": "El portapapeles está vacío"
+    }
   }
 }

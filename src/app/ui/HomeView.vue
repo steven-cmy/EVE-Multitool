@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { COMPAT_DATE } from '@/core/esi/client';
-import EveIcon from '@/shared/ui/EveIcon.vue';
+import ToolIcon from '@/app/ui/ToolIcon.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import type { SdeSearchRow } from '@/core/sde';
 import { recentTools } from '@/app/recent';
 import { ExternalLink as ExternalIcon } from '@vicons/tabler';
-import { blocksOf, externalLinks, groups, tools, toolsIn } from '@/app/registry';
+import { blocksOf, externalLinks, groups, toolsIn } from '@/app/registry';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -16,27 +15,34 @@ const openType = (row: SdeSearchRow) => {
   void router.push({ name: 'types-showinfo', params: { typeid: row[0] } });
 };
 
-// 顶栏的下拉分组各占一区，直接排在顶栏的工具合成最后一区
-const sections = [
-  ...groups.flatMap((group) =>
-    group.menu ? [{ id: group.id, title: group.title, tools: toolsIn(group.id) }] : [],
-  ),
-  {
-    id: 'reference',
-    title: 'nav.reference',
-    tools: groups.flatMap((group) => (group.menu ? [] : toolsIn(group.id))),
-  },
-]
-  .filter((section) => section.tools.length)
-  .map((section) => ({ ...section, blocks: blocksOf(section.tools) }));
+// 直接排在顶栏的工具合成第一区，顶栏的下拉分组各占一区；区内顺序和下拉菜单一致
+const reference = {
+  id: 'reference',
+  title: 'nav.reference',
+  tools: groups.flatMap((group) => (group.menu ? [] : toolsIn(group.id))),
+};
+const menus = groups.flatMap((group) =>
+  group.menu
+    ? [
+        {
+          id: group.id as string,
+          title: group.title as string,
+          tools: blocksOf(toolsIn(group.id)).flatMap((block) => block.tools),
+        },
+      ]
+    : [],
+);
+
+// 宽屏排两栏，按卡片行数（每区一行两张）把各区依次放进较矮的一栏，新增工具时不用手调
+const columns: (typeof reference)[][] = [[], []];
+const heights = [0, 0];
+for (const section of [reference, ...menus]) {
+  const target = heights[0]! <= heights[1]! ? 0 : 1;
+  columns[target]!.push(section);
+  heights[target]! += 1 + Math.ceil(section.tools.length / 2);
+}
 
 const recent = recentTools();
-
-const stats = [
-  { key: 'home.stats.tools', value: tools.length },
-  { key: 'home.stats.locales', value: i18n.availableLocales.length },
-  { key: 'home.stats.esi', value: COMPAT_DATE },
-] as const;
 </script>
 
 <template>
@@ -47,11 +53,6 @@ const stats = [
         <h1 class="hero-title">{{ i18n.t('home.headline') }}</h1>
       </div>
       <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
-      <ul class="hero-meta">
-        <li v-for="stat in stats" :key="stat.key" class="chip">
-          {{ i18n.t(stat.key) }} <b class="num">{{ stat.value }}</b>
-        </li>
-      </ul>
     </div>
   </section>
 
@@ -63,111 +64,88 @@ const stats = [
       :to="{ name: tool.route }"
       class="recent-link"
     >
-      <EveIcon :type-id="tool.eveIcon" :fallback="tool.icon" :size="16" />
+      <ToolIcon :icon="tool.icon" :size="20" />
       {{ i18n.t(tool.card.title) }}
     </RouterLink>
   </nav>
 
-  <div class="sections">
-    <section v-for="section in sections" :key="section.id" class="panel section">
-      <header class="panel-head">
-        <h2>{{ i18n.t(section.title) }}</h2>
-      </header>
-      <div v-for="block in section.blocks" :key="block.section ?? 'none'" class="data-list">
-        <h3 v-if="block.section" class="block-title">
-          {{ i18n.t(`nav.sections.${block.section}`) }}
-        </h3>
-        <RouterLink
-          v-for="tool in block.tools"
-          :key="tool.route"
-          :to="{ name: tool.route }"
-          class="data-row tool"
-        >
-          <span class="tool-icon" aria-hidden="true">
-            <EveIcon :type-id="tool.eveIcon" :fallback="tool.icon" :size="22" />
-          </span>
-          <span class="data-row-main">
-            <span class="data-row-name">{{ i18n.t(tool.card.title) }}</span>
-            <span class="tool-desc">{{ i18n.t(tool.card.desc) }}</span>
-          </span>
-        </RouterLink>
-      </div>
-    </section>
-  </div>
-
-  <section class="panel">
-    <header class="panel-head">
-      <h2>{{ i18n.t('home.external.title') }}</h2>
-    </header>
-    <div class="data-list external">
-      <a
-        v-for="link in externalLinks"
-        :key="link.id"
-        :href="link.url"
-        class="data-row tool"
-        target="_blank"
-        rel="noopener noreferrer"
+  <div class="columns">
+    <div v-for="(column, index) in columns" :key="index" class="column">
+      <section
+        v-for="section in column"
+        :key="section.id"
+        class="panel"
+        :aria-labelledby="`home-${section.id}`"
       >
-        <span class="tool-icon" aria-hidden="true">
-          <n-icon :component="link.icon" size="22" />
-        </span>
-        <span class="data-row-main">
-          <span class="data-row-name">
-            {{ i18n.t(link.card.title) }}
-            <n-icon
-              :component="ExternalIcon"
-              class="ext-icon"
-              :aria-label="i18n.t('nav.external.newTab')"
-            />
+        <header class="panel-head">
+          <h2 :id="`home-${section.id}`">{{ i18n.t(section.title) }}</h2>
+        </header>
+        <div class="tools">
+          <RouterLink
+            v-for="tool in section.tools"
+            :key="tool.route"
+            :to="{ name: tool.route }"
+            class="data-row tool"
+          >
+            <ToolIcon :icon="tool.icon" :size="40" />
+            <span class="data-row-main">
+              <span class="data-row-name">{{ i18n.t(tool.card.title) }}</span>
+              <span class="tool-desc">{{ i18n.t(tool.card.desc) }}</span>
+            </span>
+          </RouterLink>
+        </div>
+      </section>
+
+      <section
+        v-if="index === columns.length - 1"
+        class="panel"
+        :aria-label="i18n.t('home.external.title')"
+      >
+        <a
+          v-for="link in externalLinks"
+          :key="link.id"
+          :href="link.url"
+          class="data-row tool"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <ToolIcon :icon="link.icon" :size="40" />
+          <span class="data-row-main">
+            <span class="data-row-name">
+              {{ i18n.t(link.card.title) }}
+              <n-icon
+                :component="ExternalIcon"
+                class="ext-icon"
+                :aria-label="i18n.t('nav.external.newTab')"
+              />
+            </span>
+            <span class="tool-desc">{{ i18n.t(link.card.desc) }}</span>
           </span>
-          <span class="tool-desc">{{ i18n.t(link.card.desc) }}</span>
-        </span>
-      </a>
+        </a>
+      </section>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
-.block-title {
-  margin: var(--s4) var(--s5) var(--s2);
-  font-size: var(--t-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--s5) var(--s10);
   align-items: center;
-  padding: var(--s9);
+  padding: var(--s8) var(--s9);
 }
 
 .hero-copy {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
+  gap: var(--s2);
   min-width: 0;
 }
 
 .hero-title {
   font-size: var(--t-xl);
   line-height: 1.2;
-}
-
-.hero-meta {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s4);
-  margin: var(--s4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hero-meta b {
-  color: var(--accent);
 }
 
 .recent {
@@ -198,38 +176,32 @@ const stats = [
   background: var(--panel-2);
 }
 
-.sections {
+.columns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s6);
 }
 
-.section {
+.column {
   display: flex;
   flex-direction: column;
+  gap: var(--s6);
+  min-width: 0;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .tool {
   align-items: flex-start;
-  padding-top: var(--s7);
-  padding-bottom: var(--s7);
 }
 
-.tool-icon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  color: var(--accent);
-  background: var(--panel-inset);
-  border: 1px solid var(--line-strong);
-  clip-path: var(--clip-sm);
-  transition: background 120ms var(--ease);
-}
-
-.tool:hover .tool-icon {
-  background: var(--accent-soft);
+/* 两列时每行都留底线，最后一行的底线压在面板边框上 */
+.tools .tool {
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: -1px;
 }
 
 .ext-icon {
@@ -241,12 +213,13 @@ const stats = [
 .tool-desc {
   color: var(--muted);
   font-size: var(--t-md);
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 @media (max-width: 1120px) {
-  .sections {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -258,7 +231,7 @@ const stats = [
 }
 
 @media (max-width: 600px) {
-  .sections {
+  .tools {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -10,8 +10,9 @@ import {
   save_esf_link,
   save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
-import { initEngine } from './esf';
+import { initEngine, fetchNames, loadEftLenient, plainMutations } from './esf';
 import { computeFit, type ComputeResult } from './compute';
+import { applyIncoming, restoreStates, type IncomingRequest } from './incoming';
 
 /** 主线程 → Worker */
 export type EngineRequest =
@@ -23,10 +24,16 @@ export type EngineRequest =
       eft?: string;
       skills?: Record<number, number>;
       environment?: Environment;
-      drones?: { typeID: number; count: number }[];
+      drones?: { typeID: number; count: number; key?: string }[];
       fighters?: { typeID: number; count: number }[];
       boosterEffects?: { typeID: number; effects: number[] }[];
+      turrets?: number[];
+      singleHit?: number[];
+      /** 外部影响：指挥加成等 */
+      incoming?: IncomingRequest;
       validate?: boolean;
+      /** 另外返回伤害图用的数据 */
+      combat?: boolean;
     }
   | {
       type: 'import';
@@ -48,32 +55,23 @@ export type EngineResponse =
   | { type: 'progress'; stage: 'engine' | 'data' | 'init'; loaded: number; total: number }
   | { type: 'ready' }
   | ({ type: 'result'; id: number } & ComputeResult)
-  | { type: 'imported'; id: number; fit: EsfFit }
+  | { type: 'imported'; id: number; fit: EsfFit; skipped: string[] }
   | { type: 'exported-link'; id: number; link: string }
   | { type: 'exported'; id: number; text: string }
   | { type: 'error'; id?: number; message: string };
 
 let ready = false;
 
-/** post_load 会按默认效果重设状态；用主线程传入的槽位状态覆盖回去 */
-const slotKey = (item: EsfFit['items'][number]): string =>
-  `${item.slot.type}:${'index' in item.slot ? item.slot.index : ''}`;
-
-const restoreStates = (settled: EsfFit, source: EsfFit): EsfFit => {
-  const wanted = new Map(source.items.map((item) => [slotKey(item), item.state]));
-  return {
-    ...settled,
-    items: settled.items.map((item) => {
-      const state = wanted.get(slotKey(item));
-      return state ? { ...item, state } : item;
-    }),
-  };
-};
+/** names.dat.gz 和 sde.dat.gz 放在一起，初始化时记下地址 */
+let namesUrl = `${import.meta.env.BASE_URL}esf/names.dat.gz`;
 
 self.onmessage = async (event: MessageEvent<EngineRequest>) => {
   const data = event.data;
 
   if (data.type === 'init') {
+    if (data.sdeUrl) {
+      namesUrl = new URL('names.dat.gz', data.sdeUrl).href;
+    }
     if (ready) {
       self.postMessage({ type: 'ready' } satisfies EngineResponse);
       return;
@@ -95,6 +93,12 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
 
   if (data.type === 'import') {
     try {
+      let skipped: string[] = [];
+      const loadEft = async (text: string) => {
+        const result = await loadEftLenient(text, () => fetchNames(namesUrl));
+        skipped = result.skipped;
+        return result.fit;
+      };
       const loaded =
         data.format === 'dna'
           ? load_dna(data.payload as string)
@@ -102,12 +106,14 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
             ? load_esi_fitting(data.payload as EsiFitting)
             : data.format === 'esf'
               ? load_esf_link(data.payload as string)
-              : load_eft(data.payload as string);
-      const fit = post_load({
-        ...loaded,
-        character: { skills: data.skills ?? {} },
-      });
-      self.postMessage({ type: 'imported', id: data.id, fit } satisfies EngineResponse);
+              : await loadEft(data.payload as string);
+      const fit = plainMutations(
+        post_load({
+          ...loaded,
+          character: { skills: data.skills ?? {} },
+        }),
+      );
+      self.postMessage({ type: 'imported', id: data.id, fit, skipped } satisfies EngineResponse);
     } catch (error) {
       self.postMessage({
         type: 'error',
@@ -170,12 +176,16 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         fit = post_load({ ...data.fit, character: { skills }, environment });
       }
 
-      const result = computeFit(restoreStates(fit, data.fit), {
+      const source = applyIncoming(restoreStates(fit, data.fit), data.incoming);
+      const result = computeFit(source, {
         drones: data.drones,
         fighters: data.fighters,
         boosterEffects: data.boosterEffects,
+        turrets: data.turrets,
+        singleHit: data.singleHit,
         damageProfile: environment.damage_profile,
         validate: data.validate,
+        combat: data.combat,
       });
       self.postMessage({ type: 'result', id: data.id, ...result } satisfies EngineResponse);
     } catch (error) {

@@ -4,7 +4,7 @@ import { type FitHistoryEntry } from '@/modules/fitting/ui/useFitHistory';
 import { MAX_TABS } from '@/modules/fitting/domain/tabs';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
-import type { BayKey, FitTab } from '@/modules/fitting/ui/useFitBase';
+import type { BayKey, EsiFitLink, FitTab } from '@/modules/fitting/ui/useFitBase';
 
 export type FitTabsDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -67,6 +67,22 @@ export function useFitTabs(deps: FitTabsDeps) {
     }
     bayPopup.value = undefined;
     baySnapshot = undefined;
+  };
+
+  /**
+   * 舱室弹窗开着时单独记一步历史（弹窗里的修改平时到关闭才记一次）：
+   * 先补记之前没记的修改，执行后以新的装配为起点，关闭弹窗时不会重复记录。
+   */
+  const bayStep = (apply: () => void) => {
+    if (!bayPopup.value) {
+      apply();
+      return;
+    }
+    if (baySnapshot && !fitsEqual(fit.value, baySnapshot)) {
+      history.record(fit.value, 'bay edit');
+    }
+    apply();
+    baySnapshot = JSON.parse(JSON.stringify(fit.value)) as EsfFit;
   };
 
   const toggleBay = (key: BayKey) => {
@@ -158,24 +174,21 @@ export function useFitTabs(deps: FitTabsDeps) {
       ? crypto.randomUUID()
       : `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-  const newTab = (initial?: {
+  interface TabContent {
     fit?: EsfFit;
     name?: string;
     savedId?: string;
+    esi?: EsiFitLink;
     history?: FitHistoryEntry[];
     activeFighters?: Record<number, number>;
-  }) => {
-    closeBay();
-    if (tabs.value.length >= MAX_TABS) {
-      flash(i18n.t('fitting.window.maxTabs'));
-      return undefined;
-    }
-    syncActiveTab();
+  }
+
+  const buildTab = (id: string, initial?: TabContent): FitTab => {
     const { fit: emptyFit, launched } = normalizeBays(
       initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit),
     );
-    const tab: FitTab = {
-      id: createTabId(),
+    return {
+      id,
       name: initial?.name ?? i18n.t('fitting.window.newFit'),
       fit: clone(emptyFit),
       history: {
@@ -183,12 +196,37 @@ export function useFitTabs(deps: FitTabsDeps) {
         index: (initial?.history?.length ?? 1) - 1,
       },
       savedId: initial?.savedId,
+      esi: initial?.esi,
       activeDrones: {},
       activeFighters: { ...launched, ...initial?.activeFighters },
       boosterSideEffectIDs: {},
     };
+  };
+
+  const newTab = (initial?: TabContent) => {
+    closeBay();
+    if (tabs.value.length >= MAX_TABS) {
+      flash(i18n.t('fitting.window.maxTabs'));
+      return undefined;
+    }
+    syncActiveTab();
+    const tab = buildTab(createTabId(), initial);
     tabs.value = [...tabs.value, tab];
     activeTabId.value = tab.id;
+    loadTab(tab);
+    persistTabs();
+    return tab;
+  };
+
+  /** 在当前标签页里换成另一套装配；历史重新开始，撤销不会退回上一套 */
+  const replaceTab = (initial: TabContent) => {
+    closeBay();
+    const id = activeTabId.value;
+    if (!id) {
+      return newTab(initial);
+    }
+    const tab = buildTab(id, initial);
+    tabs.value = tabs.value.map((entry) => (entry.id === id ? tab : entry));
     loadTab(tab);
     persistTabs();
     return tab;
@@ -274,12 +312,14 @@ export function useFitTabs(deps: FitTabsDeps) {
   return {
     closeBay,
     toggleBay,
+    bayStep,
     clone,
     persistTabs,
     persist,
     flushTabs,
     activateTab,
     newTab,
+    replaceTab,
     closeTab,
     restoreTabs,
   };

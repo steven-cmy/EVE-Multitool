@@ -14,13 +14,13 @@
 - **市场**：按市场分组浏览；物品页显示所选交易中心或星域的订单统计和价格分析：
   - 价格走势（高低区间、SMA/EMA 均线、布林带、高低通道、成交量/成交额、波动率、放量标记、对数坐标、全屏、导出 CSV 和 PNG），参数可调并保存在浏览器
   - 流动性评分、订单深度图和吃单滑点计算
-  - 五大交易中心对比和搬运套利提示（点击后才请求数据）
+  - 五大交易中心对比和搬运套利提示（打开标签后自动加载；后端不可用时点击才请求数据）
   - 图表使用 [TradingView](https://www.tradingview.com/) Lightweight Charts™
   - 订单列表：公开的单品合同（需要后端）、建筑市场和自己挂单的标记（登录授权后）、几个交易中心或全部星域（全部星域需要后端）
 
 ### 估价
 
-- **估价**：粘贴物品清单，按市场价（最优单价或 5% 价）或 CCP 参考价估值。认得物品栏、货柜扫描、合同物品、EFT 配装、击杀报告（掉落 / 摧毁）和战利品记录，物品名在任何界面语言下都能匹配。合计只含从市场取到的准确价格；蓝图副本（没有市场订单）在旁边单独给一个估价区间：下限 = 重做一份的成本（T1 按拷贝费；T2 按期望发明成本（T2 原图按不存在处理）；T3 按逆向工程期望成本；势力等特殊蓝图为 0），上限 = 造的人最多愿意付的价（成品收入 − 按合同 ME 算的材料 − 任务费 − 利润），价格统一用 CCP 参考均价。未发布的物品不估价。没写明版本的蓝图默认按副本估，可以逐个或整体切换副本 / 原版（原版按市场价；只有 T1 蓝图有原版，其余只能是副本，不显示切换）。深渊装备不按市场价估。有后端时，深渊装备和只在合同里流通的物品按公开单品合同的挂价给出区间（来自 EVE Ref 快照，是挂价不是成交价）；否则标为未估价。「成交模式」可按挂单逐档累计到估价数量
+- **估价**：粘贴物品清单，按市场价（最优单价或 5% 价）或 CCP 参考价估值。认得物品栏、货柜扫描、合同物品、EFT 配装、击杀报告（掉落 / 摧毁）和战利品记录，物品名在任何界面语言下都能匹配。合计只含从市场取到的准确价格；蓝图副本（没有市场订单）在旁边单独给一个估价区间：下限 = 重做一份的成本（T1 按拷贝费；T2 按期望发明成本（T2 原图按不存在处理）；T3 按逆向工程期望成本；势力等特殊蓝图为 0），上限 = 造的人最多愿意付的价（成品收入 − 按合同 ME 算的材料 − 任务费 − 利润），价格统一用 CCP 参考均价。未发布的物品不估价。没写明版本的蓝图默认按副本估，可以逐个或整体切换副本 / 原版（原版按市场价；只有 T1 蓝图有原版，其余只能是副本，不显示切换）。深渊装备不按市场价估。有后端时，深渊装备和只在合同里流通的物品按公开单品合同的挂价给出区间（来自 EVE Ref 快照，是挂价不是成交价）；否则标为未估价。「成交模式」可按挂单逐档累计到估价数量。可以填一个系数（百分比，例如 90），单价、小计和合计都乘以它并高亮标明，分享的快照也带上系数
 
 ### 工业与资源
 
@@ -36,16 +36,24 @@
 - **装配**：
   - 最多 8 个标签页，圆环和列表视图，拖放，撤销/重做，模拟历史与快照
   - 实时属性，技能预设或从 ESI 导入技能，反应装甲开关，逐项设置增效剂副作用
-  - 货舱、无人机舱、舰载机仓、植入体和增效剂；估价，可复制到批量购买（Multibuy）或打开估价页
-  - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接、ESI 角色装配）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
+  - 货舱、无人机舱、铁骑舰载机挂舱、植入体和增效剂；估价，可复制到批量购买或打开估价页
+  - 支持 Upwell 建筑（堡垒、工程复合体、精炼厂等）：服务槽、量子芯、建筑改装件、Standup 舰载机，全功率状态、燃料消耗，按安全等级计算加成并停用不能上线的装备
+  - 指挥加成来源（标准加成或另一套装配）和环境影响（虫洞天象、超阈限风暴、深渊天气、入侵等），随保存和分享链接带上
+  - DPS 模拟：按距离、时间、目标速度或信号半径画 DPS、齐射和累计伤害曲线，计入炮台命中、导弹应用、无人机、停滞缠绕和目标标记；最多同时比较 4 个目标（预设抗性、自定义或另一套装配）；横轴为时间时可以打开“按接近过程计算”，让两船按设定的速度和角度移动，导弹按实际命中的时刻计入
+  - 登录后左侧列表按角色和舰船显示保存在游戏里的装配，点开直接编辑，保存即同步到 ESI；也可另存到其他角色或本地，或删除（ESI 不提供军团装配）
+  - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
+- **母星（POS）**（`/starbase`）：选控制塔和母星建筑，计算 CPU、能量栅格、护盾抗性（含叠加惩罚）、炮台用各种弹药的理论 DPS 和射程，以及燃料块、势力宪章和增强用锶包合物的消耗与可维持时长；配置写在网址里，可直接分享。和舰船装配工具分开
 - **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
 - **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开；也可以按联盟 / 军团查一段时间内的全部战斗（数据来自 zKillboard 和 ESI）
 - **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
 - **角色情报**（`/intel`）：按名称或 ID 查角色、军团、联盟的公开档案、雇佣记录和战斗画像（爱用舰船、常去地点、常见配装），只用公开数据（ESI、zKillboard、EveWho）
+- **总览编辑器**（`/overview`）：导入游戏导出的总览 YAML（只在浏览器里读取），编辑标签页、预设显示的物品组和状态、色标与背景颜色、列和舰船文字，以及锁定线、伤害提示等零散开关，按游戏内的样子实时预览总览列表与太空里的 bracket（小队、会战、刷怪、挖矿、深渊、ESS、领地、探索、跑路和运货各有几套场景，可以点列标题排序、按住左键转动视角、锁定目标、开关自己的装备），再导出给游戏导入；Chrome 和 Edge 里可以直接保存回打开的文件；有没保存的改动时，导入别的配置会先确认；也能选中客户端的 `prefs.ini`，同步修改“始终显示舰船文字”那一行（浏览器打不开时给出手动修改方法）；能列出还没被任何预设收录的物品组，当前大版本新加的组带 NEW 标记
 
 ### 导航与时间
 
 - **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或击杀着色（近 1 小时来自 ESI，24 小时和 7 天需要后端），星系详情与最近击杀、本地标记、星门路线和跳跃规划，可把路线作为自动导航路点发送到游戏
+- **星系内地图**（`/map/system/<星系 ID>`）：按游戏内的坐标和轨道画出一个星系的恒星、行星、卫星、小行星带、星门和 NPC 空间站（含虫洞星系），可选中查看详情、测距，从星门进入相邻星系；同时显示近 1 小时跳跃、刷怪和击杀、行星类型统计，并与星图和行星开发工具互相链接。玩家建筑不在静态数据里，图上没有
+- **虫洞**（`/wormhole`）：按等级、固定洞去向、效应、行星和是否破碎筛选全部虫洞星系；星系页列出固定洞、可能的随机洞、效应数值、天体和 zKillboard 击杀活跃时段；另有虫洞类型对照表（来源 × 去向、质量、寿命）。数据来自 SDE，只有固定洞和虫洞来源用 Tripwire 的社区资料（`node scripts/build-wormhole-statics.mjs` 手动更新）
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
 
 ### 账号与其他
@@ -53,7 +61,7 @@
 - **登录与角色数据**：EVE SSO 登录（可多角色），在「角色数据」页手动导入技能、蓝图、资产、工业任务和行星殖民地，供各工具使用；数据只存在本浏览器
 - **首页与搜索**：全站物品搜索、最近使用的工具，以及外部小游戏 [Fitdle](https://fitdle.itworks.cc/) 的入口
 
-装配工具里的 ESI 导入（技能、角色装配）目前仍需手动填入访问令牌和角色 ID；其他工具使用 SSO 登录。
+装配工具里从 ESI 导入技能目前仍需手动填入访问令牌和角色 ID；其他功能使用 SSO 登录。
 
 ## 语言
 
@@ -61,8 +69,8 @@
 
 ## 架构总览
 
-- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站是 NAS 上的部署，GitHub Pages 作为备用。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
-- **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/nas/README.md](deploy/nas/README.md)，接口描述见 `contracts/openapi.json`。
+- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站用 Docker Compose 自托管，GitHub Pages 只放 `develop` 分支的开发版预览。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、团队房间。
+- **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/docker/README.md](deploy/docker/README.md)，接口描述见 `contracts/openapi.json`。
 - **日志 helper**（可选，`helper/`）：运行在玩家本机的小程序，读取 EVE 游戏日志并交给日志分析工具。见 [helper/README.md](helper/README.md)。
 
 ## 环境要求
@@ -130,7 +138,9 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` 在每次推送到 `master` 时部署，并每天部署一次以更新 SDE 索引。
+`.github/workflows/pages-develop.yml` 在每次推送到 `develop` 时部署，并每天部署一次 `develop` 以更新 SDE 索引。Pages 是开发版预览，不是正式站的备用：它连接的是已发布的后端，`develop` 里需要新后端接口的功能，在后端发布之前可能不可用。页脚和关于页的版本号带 `+dev.<短提交号>` 后缀，正式镜像不带。
+
+GitHub 只按默认分支（`master`）上的工作流文件执行定时和手动触发。Settings → Environments → `github-pages` 的部署分支要同时允许 `develop`（推送触发）和 `master`（定时触发，构建内容仍是 `develop`）。
 
 只有它读取仓库变量：`VITE_STATUS_URL`（Settings → Secrets and variables → Actions → Variables，可选，页脚的状态页链接，不设则不显示）。镜像构建、部署、后端和 helper 不使用任何仓库变量或 secret（推送镜像用自带的 `GITHUB_TOKEN`），它们的配置放在部署环境里。
 
@@ -140,7 +150,7 @@ Docker 镜像使用仓库中的 `nginx.conf` 来配置静态文件服务。
 
 - 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
 - 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
-- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、建筑市场、自己的订单、角色位置和所乘舰船在用到对应功能时才申请。写权限只有两个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请（两个都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
+- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、建筑市场、自己的订单、角色位置、所乘舰船和游戏内装配在用到对应功能时才申请。写权限只有三个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请；`esi-fittings.write_fittings.v1`，只在装配工具里保存或删除角色的游戏内装配时申请（三个以及 `esi-fittings.read_fittings.v1` 都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
 - token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
 - 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
 - 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
@@ -170,7 +180,9 @@ npm install
 npm run sde:index
 ```
 
-`npm run dev` 和 `npm run build` 会自动生成缺失的索引文件，索引的 SDE release 比线上最新版旧时也会重新生成（需要联网；离线时只提示索引可能过期，设置 `SDE_INDEX_NO_REFRESH=1` 可跳过过期检查）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。`public/sde/lists.json` 存放各工具从 SDE 挑选物品用的清单（采矿 / 采气舰船、采矿植入体、反应改装件、矿石 / 冰 / 月矿组分类），代码里写死的清单只在它缺失时作后备。
+`npm run dev` 和 `npm run build` 会自动生成缺失的索引文件，索引的 SDE release 比线上最新版旧、或生成脚本改过时也会重新生成；开发服务器运行期间更新了代码，也会自动重新生成并刷新页面（需要联网；离线时只提示索引可能过期，设置 `SDE_INDEX_NO_REFRESH=1` 可跳过过期检查）。物品页如果出现 JSON 解析错误或缺标签，通常是索引过旧：重新运行 `npm run sde:index`。`public/sde/lists.json` 存放各工具从 SDE 挑选物品用的清单（采矿 / 采气舰船、采矿植入体、反应改装件、矿石 / 冰 / 月矿组分类），代码里写死的清单只在它缺失时作后备。
+
+总览编辑器的 NEW 标记按大版本起算，基准清单提交在仓库里（`src/modules/overview/domain/knownGroups.json`）。游戏出新的大版本后，用上线前最后一个 SDE 的 build 更新一次：`node scripts/update-overview-known-groups.mjs <build> "<版本名>" <上线日期>`，旧 SDE 从 EVE Ref 的存档读取。
 
 ### 启动开发服务器
 
@@ -224,7 +236,7 @@ npm run test:e2e
 
 ## 图标
 
-界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。物品图标不打包，见下面的“物品图标服务”。
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。物品图标不打包，见下面的“物品图标服务”。
 
 更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 
@@ -249,7 +261,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 src/
   app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
   modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
-                intel、log-analysis、map、market、mining、pi、rdf、reprocess），内含 manifest.ts、routes.ts、
+                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、starbase、wormhole），内含 manifest.ts、routes.ts、
                 index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
   shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
   core/         自身没有界面：ESI/SDE/HTTP/后端客户端、数据库、i18n、设置、SSO、事件、模块清单定义、能力层（价格、击杀）
@@ -258,15 +270,20 @@ e2e/            Playwright 测试
 contracts/      后端接口的 OpenAPI 描述
 server/         可选的 Rust 后端（workspace：core、api，每个模块一个 crate）
 helper/         可选的本地日志 helper（Rust）
-deploy/         部署文件（deploy/nas：compose、监控、说明）
+deploy/         部署文件（deploy/docker：compose、监控、说明）
 ```
 
 ## 新增工具
 
 1. 新建 `src/modules/<tool>/`：`domain/`（逻辑）、`ui/`（页面与组件）、`i18n/<语言>.json`（文案）。其他模块只能通过它的 `index.ts` 引用它。
 2. 在 `src/modules/<tool>/manifest.ts` 里描述工具（`defineModule`：路由、导航入口、可选的物品页标签和 `setup`），并加到 `src/app/modules.ts`。把模块加进 `src/__tests__/architecture.spec.ts` 的 `MODULE_RANK`；向上引用或跨模块引用会让该测试失败。
-3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。
+3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。`icon` 填 `public/ui-icons/` 里的 iconID，不能和别的工具重复；数据来源有变化时同步关于页（`src/app/ui/AboutView.vue`）。
 4. 每个语言文件都要加文案：公共的在 `src/core/i18n/<语言>.json`，工具自己的在 `src/modules/<tool>/i18n/<语言>.json`。语言按需加载；单元测试检查各语言的 key 是否一致。
+   界面文案规则（各语言相同）：
+   - 先说清楚，再求短。直接写结论和要做的事，不用口语、客套和套话，不写实现细节；界面上已经看得出来的不重复。
+   - 数据来源和时效、计算假设和没计入的部分、不可撤销的操作、权限与隐私必须写明；版权声明用原文，不改写。
+   - 用词顺序：官方字段（SDE、客户端）→ 官方稿件的说法 → 该语言玩家社区的通用说法；仍拿不准先问维护者。没有官方译名的用原文，不自己翻译。
+   - 同一个东西全站只用一个词，例如中文用击毁报告、蓝图拷贝、太空舱、植入体、中介费、零安、后端。
 5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
 6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/shared/market/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/shared/market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/shared/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/core/capabilities/prices/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
 7. 物品详情页的标签由各模块在清单的 `typeTabs` 里登记（`src/core/modules/typeTabs.ts`）：每个标签一个组件文件，加一项登记和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。
@@ -277,7 +294,7 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 
 | 文档 | 内容 |
 |---|---|
-| [后端部署](deploy/nas/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
+| [后端部署](deploy/docker/README.md) | 用 Docker Compose 部署后端和网页，以及各后端模块的配置与运维 |
 | [图标服务](server/crates/mod-icons/README.md)（[English](server/crates/mod-icons/README.en.md)） | 后端图标接口的地址、风格、尺寸和角标 |
 | [日志 helper](helper/README.md)（英文） | 在本机读取游戏日志、交给浏览器的小程序 |
 | [工业夹具](src/modules/industry/domain/__tests__/fixtures/industry/README.md) | 用游戏截图核对工业计算的测试数据 |
@@ -289,7 +306,7 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 数据与服务：
 
 - **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）和官方图片服务
-- [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图）
+- [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图、虫洞）
 - [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用）
 - [EveWho](https://evewho.com/)：军团加入与离开记录（角色情报）
 - [EVE University Wiki](https://wiki.eveuniversity.org/)：部分公式与数值的核对来源（CC BY-SA，只引用公式和数字）
@@ -299,6 +316,7 @@ deploy/         部署文件（deploy/nas：compose、监控、说明）
 - [EVEShipFit](https://github.com/EVEShipFit)：装配计算引擎 `@eveshipfit/dogma-engine` 与装配数据 `@eveshipfit/sde`，以及 [eveship.fit](https://eveship.fit/) 链接格式
 - [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle）：界面图标，以及后端生成物品图标用的生成器（随仓库附带，许可见 `server/vendor/turtletools/LICENSE.md`）
 - [go-evepraisal](https://github.com/evepraisal/go-evepraisal)：估价粘贴格式的部分解析规则与测试样例移植自该项目（MIT License, Copyright (c) 2017 Kevin McDonald）
+- [Tripwire](https://bitbucket.org/daimian/tripwire)：虫洞工具的固定洞与虫洞来源资料（MIT License）
 - [pyfa](https://github.com/pyfa-org/Pyfa)：装配计算结果的对照参考
 - [TradingView Lightweight Charts™](https://www.tradingview.com/)：价格图表（Apache 2.0；Copyright (c) 2025 TradingView, Inc.）
 - [Vue](https://vuejs.org/)、[Vite](https://vite.dev/)、[Naive UI](https://www.naiveui.com/)、[Pinia](https://pinia.vuejs.org/)、[Vue I18n](https://vue-i18n.intlify.dev/)、[Dexie](https://dexie.org/)、[three.js](https://threejs.org/)、[Tabler Icons](https://tabler.io/icons)；后端与小程序使用 [Tokio](https://tokio.rs/) / [axum](https://github.com/tokio-rs/axum) 等 Rust 库

@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
 /** 镜像里只放 Dockerfile COPY 的文件：生成脚本 import 的相邻文件一个都不能漏 */
-describe('NAS 索引生成镜像', () => {
+describe('SDE 索引生成镜像', () => {
   it('Dockerfile 复制了 build-sde-index.mjs 导入的所有相邻脚本', () => {
-    const dockerfile = read('deploy/nas/sde-index/Dockerfile');
+    const dockerfile = read('deploy/docker/sde-index/Dockerfile');
     const copied = new Set(
       [...dockerfile.matchAll(/scripts\/([\w.-]+\.mjs)/g)].map((match) => match[1]),
     );

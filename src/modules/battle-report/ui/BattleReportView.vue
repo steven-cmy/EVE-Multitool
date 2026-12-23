@@ -1221,6 +1221,7 @@ import { useBrShare } from '@/modules/battle-report/ui/useBrShare';
 import { useBrCurves } from '@/modules/battle-report/ui/useBrCurves';
 import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
 import { useBrRun } from '@/modules/battle-report/ui/useBrRun';
+import { useBrPaste } from '@/modules/battle-report/ui/useBrPaste';
 
 const {
   i18n,
@@ -1518,6 +1519,7 @@ const { onModeChange, run } = useBrRun({
   withListMode,
   tracker,
 });
+useBrPaste({ i18n, mode, killText, extraKills, loading, error, result, onModeChange, run });
 
 /** 按一套查询参数发起查询（地址栏里的，或者快照里保存的）；返回是否真的查了 */
 const startFromQuery = async (query: Record<string, unknown>): Promise<boolean> => {

@@ -1,0 +1,56 @@
+{
+  "icons": {
+    "title": "Compositor de iconos",
+    "kicker": "Banco de pruebas del servicio de iconos",
+    "unconfigured": "No hay ningún servicio de iconos configurado, así que esta página no se puede usar.",
+    "offline": "No se puede conectar con el servicio de iconos. Inténtalo más tarde.",
+    "classic": "Este servicio de iconos es una versión antigua y solo admite algunas combinaciones",
+    "classicHint": "El fondo y la superposición se dibujan juntos, las insignias deben ser del mismo juego y hace falta un objeto. Otras combinaciones requieren un servicio más reciente.",
+    "item": "Icono del objeto",
+    "noItem": "Sin icono de objeto",
+    "removeItem": "Quitar icono",
+    "background": "Fondo",
+    "overlay": "Capa",
+    "badges": "Insignias",
+    "size": "Tamaño (píxeles)",
+    "backgroundNote": "Algunos iconos, como los de naves, son opacos y tapan el fondo; los de módulos lo dejan ver.",
+    "sizeNote": "Los iconos originales son de 64 px; los demás tamaños se reescalan.",
+    "empty": "Aún no hay nada que dibujar: elige un objeto, un fondo o una insignia. Una capa necesita un icono o un fondo debajo.",
+    "failed": "El servicio no ha dibujado esta combinación. Puede que el objeto no tenga icono.",
+    "unsupported": "Este servicio de iconos no puede hacer lo siguiente:",
+    "blocked": {
+      "noIcon": "Omitir el icono del objeto",
+      "ownBackground": "Añadir fondo o superposición a planos, fórmulas de reacción o reliquias, cuyos iconos ya tienen fondo",
+      "mixedLayers": "Mezclar plano original y copia de plano como fondo y superposición",
+      "mixedBadges": "Mezclar insignias antiguas y nuevas"
+    },
+    "added": {
+      "background": "Este servicio de iconos siempre dibuja juntos el fondo y la superposición, así que esta imagen también lleva el fondo.",
+      "overlay": "Este servicio de iconos siempre dibuja juntos el fondo y la superposición, así que esta imagen también lleva la superposición."
+    },
+    "loading": "Cargando…",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "open": "Abrir en una pestaña nueva",
+    "legal": "Los iconos son propiedad de CCP y se usan según el EVE Developer License Agreement, solo sin fines comerciales.",
+    "layer": {
+      "none": "Ninguno",
+      "bpo": "Plano original",
+      "bpc": "Copia de plano"
+    },
+    "corner": {
+      "meta": "Arriba a la izquierda: nivel tecnológico",
+      "clone": "Arriba a la derecha: estado del clon",
+      "module": "Abajo a la derecha: ranura"
+    },
+    "set": {
+      "old": "Antiguo",
+      "new": "Nuevo"
+    },
+    "format": {
+      "url": "Enlace",
+      "markdown": "Markdown",
+      "html": "HTML"
+    }
+  }
+}

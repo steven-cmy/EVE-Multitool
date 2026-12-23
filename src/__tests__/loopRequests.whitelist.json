@@ -11,6 +11,11 @@
       "reason": "只读战报里出现的少量 typeID 的名称与分组，战报页的数据量由单场战斗决定；不是估值，没有批量接口可用。"
     },
     {
+      "file": "fitting/ui/useBayDrag.ts",
+      "call": "getType",
+      "reason": "从货柜拖弹药上弹时，读弹药和能装它的装备（几种以内）的容量和体积，用来算要用掉多少发。"
+    },
+    {
       "file": "fitting/ui/useFitAmmo.ts",
       "call": "getType",
       "reason": "配装里的装备槽位（最多约 50 件）逐个读体积等信息，数量由配装大小限定；配装页没有批量记录接口。"
@@ -51,6 +56,21 @@
       "reason": "同上：读配装槽位里装填弹药的属性。"
     },
     {
+      "file": "fitting/ui/loadPodSlots.ts",
+      "call": "getTypeDogma",
+      "reason": "只读装配里脑插和增效剂的槽位属性（按分类筛过并去重，通常十几个以内）；没有批量属性接口。"
+    },
+    {
+      "file": "fitting/ui/loadExportDetails.ts",
+      "call": "getType",
+      "reason": "导出时读装配里装填弹药的模块、弹药和货柜物品的类型记录（去重后，数量由配装大小限定）。"
+    },
+    {
+      "file": "fitting/ui/loadExportDetails.ts",
+      "call": "getTypeDogma",
+      "reason": "导出时读突变装备的原版装备属性，用来选突变质体（去重后，最多几件）。"
+    },
+    {
       "file": "fitting/ui/useFitView.ts",
       "call": "getType",
       "reason": "配装里的物品（最多约 50 件）读类型记录，数量由配装大小限定。"
@@ -59,6 +79,11 @@
       "file": "fitting/ui/useFitView.ts",
       "call": "getTypeDogma",
       "reason": "同上：读配装物品的 dogma 属性来算配装数值。"
+    },
+    {
+      "file": "fitting/ui/useFitEngine.ts",
+      "call": "getTypeDogma",
+      "reason": "判断高槽装备是不是炮台（电容模拟要用），只读去重后的高槽装备类型，最多 8 个。"
     },
     {
       "file": "industry/store/usePlan.ts",
@@ -141,11 +166,6 @@
       "reason": "单个星系最近击杀最多显示 25 行，只读这些舰船的名称；没有批量记录接口。"
     },
     {
-      "file": "market/ui/analysis/ComparePanel.vue",
-      "call": "getMarketOrders",
-      "reason": "对比 5 大贸易中心：循环次数是固定的几个中心，每个中心一个区域的订单（同一物品），不是对物品列表估值。"
-    },
-    {
       "file": "mining/domain/harvest/data.ts",
       "call": "getType",
       "reason": "采集计算器读一个目录（气云 / 冰 / 矿）的物品，目录大小固定（几十个），结果整页缓存。"
@@ -174,6 +194,26 @@
       "file": "reprocess/ui/ReprocessView.vue",
       "call": "getType",
       "reason": "精炼页读用户当前列表里的物品记录（体积、分组、精炼产物），不是估值；列表规模由手填 / 粘贴决定，后续可改走搜索索引。"
+    },
+    {
+      "file": "wormhole/ui/SystemCelestials.vue",
+      "call": "getType",
+      "reason": "读一个星系里行星和恒星的类型名称，去重后最多十种左右，不是估值；没有批量记录接口。"
+    },
+    {
+      "file": "wormhole/ui/usePlanetNames.ts",
+      "call": "getType",
+      "reason": "只读固定的九种行星类型名称，不是估值；结果由 SDE 客户端缓存。"
+    },
+    {
+      "file": "map/ui/BodyPanel.vue",
+      "call": "getType",
+      "reason": "选中一颗行星时读它出产的几种 P0 原料的名称（5 种），SDE 按条读取，没有批量接口。"
+    },
+    {
+      "file": "map/ui/PlanetStats.vue",
+      "call": "getType",
+      "reason": "一个星系里行星类型的名称，已按类型合并（最多十种），SDE 按条读取，没有批量接口。"
     }
   ]
 }

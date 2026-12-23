@@ -6,7 +6,6 @@
     "dossier": "档案",
     "itemsCount": "{count} 项",
     "empty": "没有可显示的条目",
-    "published": "已发布",
     "openInFitting": "装配",
     "unpublished": "未发布",
     "showUnpublished": "显示未发布",
@@ -80,7 +79,7 @@
       "worst": "最差",
       "legendMiddle": "介于最优与最差之间",
       "assumedHigh": "SDE 未给方向，按越高越好",
-      "legend": "绿色更好、红色更差，方向取自 SDE 中该属性的高低好坏（标明越低越好的会反转；没有方向的按越高越好）。▲/▼ 同样标出最优和最差。数值相同的属性和非数值属性不着色。"
+      "legend": "绿色更好，红色更差，▲/▼ 标出最优和最差。好坏方向取自 SDE，标明越低越好的按低为好；SDE 没有标明的，按越高越好。数值相同的属性和非数值属性不着色。"
     },
     "resist": {
       "shield": "护盾抗性",
@@ -105,7 +104,7 @@
         "manufacturing": "制造时用作材料",
         "reaction": "反应时用作材料",
         "invention": "发明时用作输入",
-        "reverse": "副本 · {n} 次 · 下限：逆向工程成本",
+        "reverse": "拷贝 · {n} 次 · 下限：逆向工程成本",
         "ship": "可以装配它的舰船"
       },
       "with": {
@@ -167,6 +166,60 @@
     "modeMarket": "市场",
     "modeCategory": "分类",
     "expand": "展开",
-    "collapse": "折叠"
+    "collapse": "折叠",
+    "collapseAll": "全部折叠",
+    "tabBrowse": "浏览",
+    "tabQuickbar": "快捷栏",
+    "settings": "设置",
+    "byCategory": "按分类显示"
+  },
+  "marketBrowser": {
+    "titleSystem": "{name}星系市场",
+    "titleRegion": "{name}星域市场",
+    "titleUniverse": "全宇宙市场",
+    "tabDetails": "详情",
+    "tabGroups": "分组",
+    "noType": "未选择物品",
+    "noTypeHint": "从分组列表点“查看详情”，这里会显示该物品的卖单和买单。",
+    "bestPrice": "所选地点最优价：",
+    "noSellOrders": "暂无卖单",
+    "priceFailed": "价格加载失败",
+    "units": "可用数量：{count}",
+    "viewDetails": "查看详情",
+    "compare": "对比",
+    "ticker": "价格滚动条",
+    "market": "市场",
+    "openMarket": "打开该物品的市场（星系）"
+  },
+  "quickbar": {
+    "pin": "钉住：置顶并加入价格滚动条",
+    "unpin": "取消钉住",
+    "pinned": "钉住的物品",
+    "add": "加入快捷栏",
+    "inBar": "已在快捷栏",
+    "remove": "移除",
+    "newFolder": "新建文件夹",
+    "newFolderName": "新文件夹",
+    "rename": "重命名",
+    "deleteFolder": "删除文件夹（连同里面的物品）",
+    "moveTo": "移到",
+    "root": "根目录",
+    "menu": "更多操作",
+    "empty": "快捷栏是空的。在物品详情里点“加入快捷栏”，再用文件夹整理。",
+    "copyMultibuy": "复制到批量购买",
+    "appraise": "送去估价",
+    "import": "导入",
+    "importHere": "导入到此文件夹",
+    "importTitle": "导入到快捷栏",
+    "importFolderName": "导入 {time}",
+    "importHint": "粘贴物品清单、EFT 配装、资产列表、合同等，识别后放进一个自动新建的文件夹，并保留个数。",
+    "importHereHint": "粘贴物品清单、EFT 配装、资产列表、合同等，识别后加入快捷栏并保留个数；已有的物品个数累加。",
+    "importPlaceholder": "例如：\nTritanium 1000\n[Rifter, 我的配装]\n…",
+    "importDo": "导入",
+    "importDone": "已导入 {count} 种物品，{skipped} 行无法识别。",
+    "copied": "已复制，可粘贴到游戏的批量购买窗口",
+    "copyFailed": "复制失败",
+    "nothing": "没有可复制的物品",
+    "qty": "个数"
   }
 }

@@ -31,13 +31,19 @@ export interface FlatRow {
 
 const byName = (a: TreeNode, b: TreeNode, lang: string) => a.name.localeCompare(b.name, lang);
 
-/** 市场分组树：parentGroupID 成环或缺父时挂到根，保证每个节点只出现一次 */
+/**
+ * 市场分组树：parentGroupID 成环或缺父时挂到根，保证每个节点只出现一次。
+ * `icons` 只收有已发布物品的分组（含祖先），所以不在里面的就是空分组，连同下级一起隐藏；
+ * 还没加载时先全部显示。
+ */
 export function buildMarketTree(
   groups: Iterable<SdeMarketGroup>,
   lang: string,
   icons?: RepresentativeTypes,
 ): TreeNode[] {
-  const list = [...groups];
+  const list = [...groups].filter(
+    (group) => !icons || icons.byMarketGroup.has(group.marketGroupID),
+  );
   const ids = new Set(list.map((group) => group.marketGroupID));
   const nodes = new Map<number, TreeNode>();
   for (const group of list) {
@@ -71,7 +77,7 @@ export function buildMarketTree(
   return roots;
 }
 
-/** 分类模式：分类 → 物品组（叶子） */
+/** 分类模式：分类 → 物品组（叶子）；不显示未发布时，没有已发布物品的物品组、没有可显示物品组的分类也隐藏 */
 export function buildCategoryTree(
   categories: SdeCategory[],
   groups: SdeGroup[],
@@ -81,7 +87,7 @@ export function buildCategoryTree(
 ): TreeNode[] {
   const byCategory = new Map<number, TreeNode[]>();
   for (const group of groups) {
-    if (!showUnpublished && !group.published) continue;
+    if (!showUnpublished && (!group.published || (icons && !icons.byGroup.has(group.groupID)))) continue;
     const list = byCategory.get(group.categoryID) ?? [];
     list.push({
       key: `grp:${group.groupID}`,
@@ -94,7 +100,10 @@ export function buildCategoryTree(
     byCategory.set(group.categoryID, list);
   }
   const roots = categories
-    .filter((category) => showUnpublished || category.published)
+    .filter(
+      (category) =>
+        showUnpublished || (category.published && byCategory.has(category.categoryID)),
+    )
     .map<TreeNode>((category) => ({
       key: `cat:${category.categoryID}`,
       name: pickLocale(category.name, lang) || String(category.categoryID),

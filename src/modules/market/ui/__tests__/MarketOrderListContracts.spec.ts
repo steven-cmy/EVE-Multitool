@@ -86,7 +86,7 @@ const router = createRouter({
 });
 
 const snapshotAt = Date.UTC(2026, 11, 18, 14, 31);
-const answer = (orders: object[]) => ({ snapshotAt, orders });
+const answer = (orders: object[], buyOrders: object[] = []) => ({ snapshotAt, orders, buyOrders });
 const listing = (over: object) => ({
   contractId: 238379923,
   typeId: 34,
@@ -141,7 +141,31 @@ beforeEach(() => {
 });
 
 describe('订单列表：公开合同', () => {
-  it('合同与普通卖单按同一价格排序，带合同徽标；买单列表不含合同', async () => {
+  it('收购合同并进买单，按报酬单价排序；同一个开关控制两侧', async () => {
+    contractOrders.mockResolvedValue(
+      answer([listing({})], [listing({ contractId: 7, price: 850, quantity: 10, unitPrice: 85 })]),
+    );
+    const store = useOrderPrefsStore();
+    const wrapper = await mountList();
+    await vi.waitFor(() => expect(wrapper.findAll('.order-contract-tag')).toHaveLength(2));
+    const buyRows = () => wrapper.findAll('.order-side')[1]!.findAll('tbody tr');
+    // 85（合同）排在 80（普通）前面：买单价高在上
+    expect(buyRows().map((row) => row.find('.order-contract-tag').exists())).toEqual([true, false]);
+    expect(buyRows()[0]!.find('.order-contract-tag').attributes('title')).toContain(
+      'deliver the full quantity',
+    );
+    character.scopes = [SCOPE_OPEN_WINDOW];
+    await buyRows()[0]!.find('.order-contract-open').trigger('click');
+    await flushPromises();
+    expect(openContract).toHaveBeenCalledWith('token', 7);
+
+    store.prefs.showContracts = false;
+    await flushPromises();
+    expect(wrapper.find('.order-contract-tag').exists()).toBe(false);
+    expect(buyRows()).toHaveLength(1);
+  });
+
+  it('合同与普通卖单按同一价格排序，带合同徽标；没有收购合同时买单不变', async () => {
     contractOrders.mockResolvedValue(
       answer([
         listing({}),
@@ -167,6 +191,10 @@ describe('订单列表：公开合同', () => {
     expect(sell.text()).toContain('Contract');
     expect(sell.text()).toContain('Copy · 10 runs · ME 8 / TE 16');
     expect(rows[1]!.find('.order-contract-tag').attributes('title')).toContain('buy it whole');
+    // 合同信息和地点在同一行里；截断的文字悬停可看全文
+    expect(rows[1]!.find('.order-loc .order-contract-open').attributes('title')).toBeTruthy();
+    const copy = rows.map((row) => row.find('.order-loc .order-contract-copy')).find((el) => el.exists())!;
+    expect(copy.attributes('title')).toBe(copy.text());
     expect(contractOrders).toHaveBeenCalledWith(34, 10000002);
     const buySide = wrapper.findAll('.order-side')[1]!;
     expect(buySide.find('.order-contract-tag').exists()).toBe(false);
@@ -184,7 +212,7 @@ describe('订单列表：公开合同', () => {
   });
 
   it('合同取不到（后端不在线）时订单照常显示', async () => {
-    contractOrders.mockResolvedValue({ snapshotAt: 0, orders: [] });
+    contractOrders.mockResolvedValue({ snapshotAt: 0, orders: [], buyOrders: [] });
     const wrapper = await mountList();
     expect(sellPrices(wrapper)).toHaveLength(2);
     expect(wrapper.find('.order-contract-tag').exists()).toBe(false);
@@ -192,15 +220,15 @@ describe('订单列表：公开合同', () => {
 
   it('没授权打开窗口：先提示并给登录入口，不调用接口；授权后才调用', async () => {
     const wrapper = await mountList();
-    await vi.waitFor(() => expect(wrapper.find('.order-contract button').exists()).toBe(true));
-    await wrapper.find('.order-contract button').trigger('click');
+    await vi.waitFor(() => expect(wrapper.find('.order-contract-open').exists()).toBe(true));
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('needs one extra permission');
     expect(wrapper.find('.sso-stub').exists()).toBe(true);
     expect(openContract).not.toHaveBeenCalled();
 
     character.scopes = [SCOPE_OPEN_WINDOW];
-    await wrapper.find('.order-contract button').trigger('click');
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(openContract).toHaveBeenCalledWith('token', 238379923);
     expect(wrapper.text()).toContain('Asked the game client of Test Pilot to open contract 238379923');
@@ -210,16 +238,16 @@ describe('订单列表：公开合同', () => {
   it('接口失败按返回码归类说明：403 要求重新授权，429 提示限速', async () => {
     character.scopes = [SCOPE_OPEN_WINDOW];
     const wrapper = await mountList();
-    await vi.waitFor(() => expect(wrapper.find('.order-contract button').exists()).toBe(true));
+    await vi.waitFor(() => expect(wrapper.find('.order-contract-open').exists()).toBe(true));
 
     openContract.mockRejectedValueOnce(new OpenWindowError(403));
-    await wrapper.find('.order-contract button').trigger('click');
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('The game refused (403)');
     expect(wrapper.find('.sso-stub').exists()).toBe(true);
 
     openContract.mockRejectedValueOnce(new OpenWindowError(429));
-    await wrapper.find('.order-contract button').trigger('click');
+    await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('rate limited (429)');
   });

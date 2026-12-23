@@ -1,4 +1,3 @@
-import { Database } from '@vicons/tabler';
 import { MODULE_CATEGORY, SHIP_CATEGORY, byFlags } from '@/core/modules/typeTabs';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
@@ -10,8 +9,7 @@ export default defineModule({
     {
       route: 'market',
       order: 10,
-      eveIcon: 34,
-      icon: Database,
+      icon: 1042,
       group: 'items',
       title: 'browse.title',
       card: { title: 'home.cards.items.title', desc: 'home.cards.items.desc' },

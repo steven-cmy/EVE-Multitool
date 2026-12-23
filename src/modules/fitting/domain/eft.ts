@@ -57,6 +57,11 @@ const parseItemLine = (line: string): EftItem | undefined => {
   if (mutationMatch) {
     text = text.slice(0, mutationMatch.index).trim();
   }
+  // PyFa 的写法是「装备, 弹药 /OFFLINE [1]」：离线标记在突变编号前面
+  if (/\/offline$/i.test(text)) {
+    offline = true;
+    text = text.replace(/\s*\/offline$/i, '');
+  }
 
   let name = text;
   let charge: string | undefined;
@@ -70,7 +75,7 @@ const parseItemLine = (line: string): EftItem | undefined => {
   return { name, charge, mutationIndex, offline: offline || undefined };
 };
 
-const parseMutationBlocks = (block: string[]): EftMutation[] => {
+export const parseMutationBlocks = (block: string[]): EftMutation[] => {
   const mutations: EftMutation[] = [];
   for (let i = 0; i < block.length; i += 3) {
     const head = /^\[(\d+)\]\s*(.*)$/.exec(block[i]?.trim() ?? '');
@@ -97,7 +102,7 @@ const parseMutationBlocks = (block: string[]): EftMutation[] => {
 };
 
 export function parseEft(text: string): EftFit {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const lines = text.trimStart().replace(/\r\n/g, '\n').split('\n');
   const headerMatch = HEADER.exec(lines[0]?.trim() ?? '');
   if (!headerMatch) {
     throw new Error(i18n.global.t('fitting.errors.eftHeader'));

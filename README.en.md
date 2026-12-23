@@ -14,7 +14,7 @@ Listed in the order of the site navigation.
 - **Market**: browse market groups; item pages show order stats and price analysis for a trade hub or region:
   - price history (range bars, SMA/EMA, Bollinger bands, high/low channel, volume or turnover, volatility, volume spikes, log scale, fullscreen, CSV and PNG export), with adjustable settings saved in the browser
   - liquidity score, order depth chart and slippage calculator
-  - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
+  - comparison of the five trade hubs and hauling opportunities (loaded when the tab is opened; on demand when the backend is unavailable)
   - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
   - order list: public single-item contracts (needs the backend), structure markets and markers for your own orders (after sign-in and authorization), a few trade hubs or all regions (all regions needs the backend)
 
@@ -37,15 +37,20 @@ Listed in the order of the site navigation.
   - up to 8 tabs, ring and list views, drag and drop, undo/redo, simulation history and snapshots
   - live stats, skill presets or skills imported from ESI, reactive armor toggle, per-effect booster side effects
   - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
-  - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
+  - after login, the left list shows the fittings your characters saved in game, by character and ship; open one to edit it, and Save syncs it to ESI. You can also save it to another character or locally, or delete it (ESI has no corporation fittings)
+  - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
+- **Starbase (POS)** (`/starbase`): pick a control tower and structures to get CPU, powergrid and shield resistances (stacking penalised), theoretical battery DPS and range with every ammo type, plus use and duration of fuel blocks, faction charters and strontium for reinforcement; the plan lives in the URL, so it can be shared. Separate from ship fitting
 - **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand ; or list all battles of an alliance or corporation over a period (zKillboard and ESI data)
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
 - **Intel** (`/intel`): public profile, employment history and combat picture (favourite ships, usual places, common fits) of a character, corporation or alliance by name or ID, using public data only (ESI, zKillboard, EveWho)
+- **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns, ship labels and the smaller switches such as target lines and damage indications, with a live preview drawn like the game, for a small gang or a fleet battle, where you can drag to rotate the view, lock targets and switch your modules on and off, then export it for the game; Chrome and Edge can save straight back to the opened file. It can also keep the “always show ship text” line of a `prefs.ini` you choose in sync, with manual steps when the browser cannot open the file; it can list item groups no preset covers yet, and groups new in the current expansion carry a NEW badge
 
 ### Navigation and time
 
 - **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
+- **System map** (`/map/system/<system ID>`): one solar system drawn from the in-game coordinates and orbits: star, planets, moons, asteroid belts, stargates and NPC stations, wormhole systems included. Select an object for details, measure distances, follow a stargate to the next system; also shows jumps, NPC kills and kills of the last hour and planets by type, linked both ways with the star map and to planetary industry. Player structures are not in the static data, so they are not drawn
+- **Wormholes** (`/wormhole`): filter all wormhole systems by class, static destination, effect, planets and shattered state; system pages list statics, possible wandering wormholes, effect values, celestials and zKillboard kill activity; plus a wormhole type reference (origin × destination, mass, lifetime). Data comes from the SDE, except statics and wormhole origins, which are community data from Tripwire (updated by hand with `node scripts/build-wormhole-statics.mjs`)
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
 
 ### Account and other
@@ -53,7 +58,7 @@ Listed in the order of the site navigation.
 - **Sign-in and character data**: EVE SSO login (several characters); the character data page imports skills, blueprints, assets, industry jobs and planetary colonies on demand for the tools; data stays in this browser
 - **Home and search**: site-wide item search, recently used tools, and a link to the external [Fitdle](https://fitdle.itworks.cc/) guessing game
 
-The fitting tool's ESI imports (skills, character fittings) still take an access token and character ID that you paste in; the other tools use SSO login.
+The fitting tool's ESI skill import still takes an access token and character ID that you paste in; everything else uses SSO login.
 
 ## Languages
 
@@ -61,8 +66,8 @@ The UI is available in English, 简体中文, Deutsch, Español, Français, 日�
 
 ## Architecture
 
-- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is the NAS deployment; GitHub Pages is the backup. It works on its own: ESI, SDE files, zKillboard, EveWho and the icon service are reachable directly from the browser. Public contract prices, all-region orders, the 24 h / 7 d kill colouring and team rooms need the backend.
-- **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/nas/README.md](deploy/nas/README.md). API description: `contracts/openapi.json`.
+- **Frontend** (this repository's `src/`): a static Vue 3 site. The main site is self-hosted with Docker Compose; GitHub Pages only hosts a development preview of the `develop` branch. It works on its own: ESI, SDE files, zKillboard, EveWho and the icon service are reachable directly from the browser. Public contract prices, all-region orders, the 24 h / 7 d kill colouring and team rooms need the backend.
+- **Backend** (optional, `server/`): a Rust service that caches and aggregates the same public data (market orders, kills, icons, SDE files, live-room relay). The frontend probes it and uses it as an accelerator; when it is unavailable the frontend falls back to the direct sources automatically. Deployment: [deploy/docker/README.md](deploy/docker/README.md). API description: `contracts/openapi.json`.
 - **Log helper** (optional, `helper/`): a small local program that reads EVE game logs on the player's machine and feeds the log-analysis tool. See [helper/README.md](helper/README.md).
 
 ## Requirements
@@ -130,7 +135,9 @@ The Docker image uses `nginx.conf` from the repository to configure static file 
 
 ### GitHub Pages
 
-`.github/workflows/pages.yml` deploys on every push to `master`, and once a day to refresh the SDE index.
+`.github/workflows/pages-develop.yml` deploys on every push to `develop`, and deploys `develop` once a day to refresh the SDE index. Pages is a development preview, not a backup of the main site: it talks to the released backend, so features on `develop` that need new backend endpoints may not work until the backend is released. The version in the footer and on the About page carries a `+dev.<short commit>` suffix; the released images do not.
+
+GitHub runs scheduled and manual triggers only from the workflow file on the default branch (`master`). Under Settings → Environments → `github-pages`, the deployment branches must allow both `develop` (push) and `master` (schedule; the content built is still `develop`).
 
 It is the only workflow that reads a repository variable: `VITE_STATUS_URL` (Settings → Secrets and variables → Actions → Variables, optional, the footer status link; unset hides it). Image builds, deployment, the backend and the helper use no repository variables or secrets (image pushes use the built-in `GITHUB_TOKEN`); their settings live in the deployment environment.
 
@@ -140,7 +147,7 @@ Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public
 
 - Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
 - Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
-- Read scopes are requested incrementally: login asks for skills only; blueprints, assets, industry jobs, planetary colonies, structure names, structure markets, your own orders, character location and ship type are requested when the matching feature is used. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, and `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list (both must be enabled on your EVE developer application); no corporation scopes.
+- Read scopes are requested incrementally: login asks for skills only; blueprints, assets, industry jobs, planetary colonies, structure names, structure markets, your own orders, character location, ship type and in-game fittings are requested when the matching feature is used. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list, and `esi-fittings.write_fittings.v1`, requested when you save or delete a character's in-game fitting in the fitting tool (all three, plus `esi-fittings.read_fittings.v1`, must be enabled on your EVE developer application); no corporation scopes.
 - Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
 - A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
 - Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
@@ -172,7 +179,9 @@ changes to `scripts/build-sde-index.mjs`:
 npm run sde:index
 ```
 
-`npm run dev` and `npm run build` generate any missing index file automatically, and regenerate the index when its SDE release is older than the latest one (this needs network access; offline you only get a stale-index warning; set `SDE_INDEX_NO_REFRESH=1` to skip the freshness check). If an item page shows a JSON parse error or a tab is missing, an old index is the usual cause: run `npm run sde:index` again. `public/sde/lists.json` holds the SDE-derived item lists the tools pick from (mining and gas ships, mining implants, reaction rigs, ore / ice / moon group kinds); the hard-coded lists in the code are only fallbacks for when it is missing.
+`npm run dev` and `npm run build` generate any missing index file automatically, and regenerate the index when its SDE release is older than the latest one or the generator scripts have changed; if the code is updated while the dev server is running, the index is regenerated and the page reloads (this needs network access; offline you only get a stale-index warning; set `SDE_INDEX_NO_REFRESH=1` to skip the freshness check). If an item page shows a JSON parse error or a tab is missing, an old index is the usual cause: run `npm run sde:index` again. `public/sde/lists.json` holds the SDE-derived item lists the tools pick from (mining and gas ships, mining implants, reaction rigs, ore / ice / moon group kinds); the hard-coded lists in the code are only fallbacks for when it is missing.
+
+The NEW badge in the overview editor counts from the current expansion; its baseline is committed (`src/modules/overview/domain/knownGroups.json`). After a new expansion, refresh it with the last SDE build before launch: `node scripts/update-overview-known-groups.mjs <build> "<expansion name>" <launch date>`. The old SDE is read from the EVE Ref archive.
 
 ### Start development server
 
@@ -251,7 +260,7 @@ By default item icons come from the backend's icon route `https://api.itworks.cc
 src/
   app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
   modules/      one folder per tool (appraisal, battle-report, character, epoch, fitting, industry, items,
-                intel, log-analysis, map, market, mining, pi, rdf, reprocess), each with manifest.ts, routes.ts, index.ts (public API),
+                intel, log-analysis, map, market, mining, overview, pi, rdf, reprocess, starbase, wormhole), each with manifest.ts, routes.ts, index.ts (public API),
                 domain/, ui/, i18n/ and __tests__/
   shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
   core/         no UI of its own: ESI/SDE/HTTP/backend clients, db, i18n, settings, SSO, events, module manifest types, capabilities (prices, kills)
@@ -260,15 +269,20 @@ e2e/            Playwright tests
 contracts/      OpenAPI description of the backend API
 server/         optional Rust backend (workspace: core, api and one crate per module)
 helper/         optional local log helper (Rust)
-deploy/         deployment files (deploy/nas: compose, monitoring, README)
+deploy/         deployment files (deploy/docker: compose, monitoring, README)
 ```
 
 ## Adding a tool
 
 1. Create `src/modules/<tool>/` with `domain/` (logic), `ui/` (pages and components) and `i18n/<locale>.json` (strings). Other modules may only import it through its `index.ts`.
 2. Describe the tool in `src/modules/<tool>/manifest.ts` (`defineModule`: routes, nav entry, optional item-page tabs, optional `setup`) and add it to `src/app/modules.ts`. Add the module to `MODULE_RANK` in `src/__tests__/architecture.spec.ts`; that test fails on upward or cross-module imports.
-3. The navigation bar and the home page are built from the manifests' `nav` entries (`src/app/registry.ts`).
+3. The navigation bar and the home page are built from the manifests' `nav` entries (`src/app/registry.ts`). `icon` is an iconID from `public/ui-icons/` and must not repeat another tool's; when data sources change, update the About page too (`src/app/ui/AboutView.vue`).
 4. Add the strings to every language file: shared ones in `src/core/i18n/<locale>.json`, tool ones in `src/modules/<tool>/i18n/<locale>.json`. Languages load on demand; unit tests check that all languages have the same keys.
+   Copy rules (all languages):
+   - Clear first, short second. State the result and what to do; no chatty phrasing, filler or implementation details, and nothing the interface already shows.
+   - Always state data sources and freshness, assumptions and what is left out, irreversible actions, permissions and privacy. Keep copyright notices verbatim.
+   - Terms: official fields (SDE, game client) first, then official articles, then what that language's player community commonly says; if still unsure, ask the maintainer. Without an official translation, keep the original name.
+   - Use one word for one thing across the whole site.
 5. Every item name shown in a table, list or tooltip must use `TypeLabel` (`src/shared/type/TypeLabel.vue`), which links to the item detail page (`/type/:typeid`, route `types-showinfo`). Props: `typeId`, `name` (use the existing localized name), `icon` (default on), `link` (default on), `newTab`. Entries without a detail page (typeId <= 0, e.g. some NPC entries) fall back to plain text automatically. Skip the link only inside elements that are already clickable (buttons, selectable rows). Tests that mount such components need a router with the `types-showinfo` route.
 6. Any tool that uses market prices must use the shared price basis (buy/sell orders × best price/5% price): keep it in a ref from `usePriceBasis(storageKey, default)` (`src/shared/market/usePriceBasis.ts`, one storage key per tool), let the user change it with `PriceBasisPicker` (`src/shared/market/PriceBasisPicker.vue`, `sides` limits the choice), and read prices with `basisPrice(stats, basis)` (`src/shared/market/priceBasis.ts`). Do not write your own price lookup. The 5% price is computed only in `src/core/capabilities/prices/stats.ts`, and requests keep going through the existing rate-limit and cache layers. Show the basis in the UI next to the numbers; when two prices are involved (e.g. market analysis hub comparison: buy at the origin, sell at the destination) use one basis for each. Old stored values `buyPercentile` / `sellPercentile` are still understood.
 7. Tabs on the item detail page are registered through each module manifest's `typeTabs` (`src/core/modules/typeTabs.ts`): one component file per tab plus one entry with a cheap `supported` check (only in-memory data or small indexes; unsupported items must not show the tab). Tab content is mounted only when opened, so fetch data inside the tab component. Item relations (skill users, ammo, tab flags) come from `public/sde/type-relations.json` and `type-flags.json` (decides which tabs show), generated by `npm run sde:index`.
@@ -279,7 +293,7 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 
 | Document | Content |
 |---|---|
-| [Backend deployment](deploy/nas/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
+| [Backend deployment](deploy/docker/README.md) (Chinese) | Deploying the backend and web page with Docker Compose; configuring and running the backend modules |
 | [Icon service](server/crates/mod-icons/README.en.md) ([中文](server/crates/mod-icons/README.md)) | URLs, styles, sizes and badges of the backend icon API |
 | [Log helper](helper/README.md) | The small local program that passes game logs to the browser |
 | [Industry fixtures](src/modules/industry/domain/__tests__/fixtures/industry/README.md) (Chinese) | Test data for industry calculations, checked against game screenshots |
@@ -291,7 +305,7 @@ deploy/         deployment files (deploy/nas: compose, monitoring, README)
 Data and services:
 
 - **CCP Games / Fenris Creations**: [ESI](https://developers.eveonline.com/), the Static Data Export (SDE) and the official image service
-- [zKillboard](https://zkillboard.com/): killmails (battle report, intel, star map)
+- [zKillboard](https://zkillboard.com/): killmails (battle report, intel, star map, wormholes)
 - [EVE Ref](https://everef.net/): historical killmail archives, public contract and market history snapshots (used by the backend)
 - [EveWho](https://evewho.com/): corporation join and leave records (intel)
 - [EVE University Wiki](https://wiki.eveuniversity.org/): a reference for checking some formulas and figures (CC BY-SA; only formulas and numbers are cited)
@@ -301,6 +315,7 @@ Code and assets:
 - [EVEShipFit](https://github.com/EVEShipFit): the fitting engine `@eveshipfit/dogma-engine`, the fitting data `@eveshipfit/sde` and the [eveship.fit](https://eveship.fit/) link format
 - [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle): UI icons, and the generator the backend uses for item icons (vendored; see `server/vendor/turtletools/LICENSE.md`)
 - [go-evepraisal](https://github.com/evepraisal/go-evepraisal): some paste-format parsing rules and test samples are ported from it (MIT License, Copyright (c) 2017 Kevin McDonald)
+- [Tripwire](https://bitbucket.org/daimian/tripwire): statics and wormhole origins for the wormhole tool (MIT License)
 - [pyfa](https://github.com/pyfa-org/Pyfa): reference for comparing fitting results
 - [TradingView Lightweight Charts™](https://www.tradingview.com/): price charts (Apache 2.0; Copyright (c) 2025 TradingView, Inc.)
 - [Vue](https://vuejs.org/), [Vite](https://vite.dev/), [Naive UI](https://www.naiveui.com/), [Pinia](https://pinia.vuejs.org/), [Vue I18n](https://vue-i18n.intlify.dev/), [Dexie](https://dexie.org/), [three.js](https://threejs.org/), [Tabler Icons](https://tabler.io/icons); the backend and helper use [Tokio](https://tokio.rs/), [axum](https://github.com/tokio-rs/axum) and other Rust crates

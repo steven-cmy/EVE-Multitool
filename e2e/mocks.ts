@@ -40,6 +40,10 @@ export async function mockSdeRecords(page: Page) {
       if (record[1] === 'groups') {
         return json(route, { groupID: id, categoryID: id === 25 ? 6 : 4, name: { en: `Group ${id}` }, published: true });
       }
+      // 物品页会跳到它所在的市场分组，分组记录取不到就显示“未找到”
+      if (record[1] === 'marketGroups') {
+        return json(route, { marketGroupID: id, hasTypes: true, name: { en: `Market group ${id}` } });
+      }
       return json(route, {}, 404);
     }
     if (path.endsWith('.jsonl')) return route.fulfill({ status: 200, contentType: 'application/jsonl', body: '' });

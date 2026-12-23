@@ -1,0 +1,264 @@
+<template>
+  <p v-if="!body" class="muted">{{ $t('map.local.pick') }}</p>
+  <div v-else class="body-panel">
+    <h2>{{ body.name }}</h2>
+    <p class="muted">
+      {{ $t(`map.local.kind.${body.kind}`) }}
+      <template v-if="body.typeID">
+        · <TypeLabel :type-id="body.typeID" :name="body.typeName" :icon="false"
+      /></template>
+    </p>
+    <dl>
+      <template v-for="[label, value] in rows" :key="label">
+        <dt>{{ label }}</dt>
+        <dd class="num">{{ value }}</dd>
+      </template>
+    </dl>
+    <n-space size="small">
+      <n-button size="tiny" @click="emit('focus', body.id)">{{ $t('map.local.focus') }}</n-button>
+      <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
+        $t(isReference ? 'map.local.clearReference' : 'map.local.setReference')
+      }}</n-button>
+    </n-space>
+
+    <template v-if="body.destination">
+      <h3>{{ $t('map.local.destination') }}</h3>
+      <p class="line">
+        <router-link
+          :to="{
+            name: 'system-map',
+            params: { id: body.destination.systemID },
+            query: { select: body.destination.gateID },
+          }"
+          >{{ $t('map.local.enter', { name: body.destination.name }) }}</router-link
+        >
+        <SecurityTag :security="body.destination.security" />
+      </p>
+      <router-link :to="{ name: 'map', query: { system: body.destination.systemID } }">{{
+        $t('map.local.showOnMap')
+      }}</router-link>
+      <SendWaypoints :targets="[body.destination.systemID]" single />
+    </template>
+
+    <template v-if="body.station">
+      <SendWaypoints :targets="[body.id]" single />
+      <template v-if="body.station.services.length">
+        <h3>{{ $t('map.local.services') }}</h3>
+        <ul class="tags">
+          <li v-for="service in body.station.services" :key="service">{{ service }}</li>
+        </ul>
+      </template>
+    </template>
+
+    <template v-if="body.kind === 'planet'">
+      <h3>{{ $t('map.local.resources') }}</h3>
+      <p v-if="!planetKey" class="muted">{{ $t('map.local.noColony') }}</p>
+      <template v-else>
+        <ul class="resources">
+          <li v-for="id in PLANET_P0[planetKey]" :key="id">
+            <TypeLabel :type-id="id" :name="resourceNames.get(id) ?? String(id)" />
+          </li>
+        </ul>
+        <router-link :to="{ name: 'pi', query: { tab: 'planet', system: systemId } }">{{
+          $t('map.planets.openPi')
+        }}</router-link>
+      </template>
+    </template>
+
+    <template v-if="children.length">
+      <h3>{{ $t('map.local.around') }}</h3>
+      <ul class="children">
+        <li v-for="child in children" :key="child.id">
+          <button type="button" @click="emit('select', child.id)">{{ child.name }}</button>
+        </li>
+      </ul>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { pickLocale } from '@/core/sde/locale';
+import { getType } from '@/core/sde/queries';
+import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
+import { distance, formatDistance } from '../domain/orbit';
+import type { SystemBody } from '../domain/systemBodies';
+import SecurityTag from './SecurityTag.vue';
+import SendWaypoints from './SendWaypoints.vue';
+
+const props = defineProps<{
+  body?: SystemBody;
+  bodies: ReadonlyMap<number, SystemBody>;
+  reference?: SystemBody;
+  isReference: boolean;
+  systemId: number;
+  lang: string;
+}>();
+const emit = defineEmits<{
+  select: [id: number];
+  focus: [id: number];
+  reference: [id: number | undefined];
+}>();
+const { t, locale } = useI18n();
+
+const planetKey = computed(() =>
+  props.body?.kind === 'planet' ? planetKeyOfTypeID(props.body.typeID) : undefined,
+);
+const children = computed(() =>
+  props.body && props.body.kind !== 'star'
+    ? [...props.bodies.values()].filter((other) => other.parentID === props.body!.id)
+    : [],
+);
+
+const resourceNames = shallowRef(new Map<number, string>());
+watch(
+  [planetKey, () => props.lang],
+  async ([key, lang]) => {
+    if (!key) return;
+    const rows = await Promise.all(
+      PLANET_P0[key].map(async (id) => {
+        const type = await getType(id).catch(() => undefined);
+        return [id, pickLocale(type?.name, lang)] as const;
+      }),
+    );
+    resourceNames.value = new Map(rows.filter(([, name]) => name));
+  },
+  { immediate: true },
+);
+
+const number = (value: number, digits = 2) =>
+  value.toLocaleString(locale.value, { maximumFractionDigits: digits });
+const unit = (value: number, name: string, digits = 1) =>
+  value.toLocaleString(locale.value, {
+    style: 'unit',
+    unit: name,
+    unitDisplay: 'long',
+    maximumFractionDigits: digits,
+  });
+/** SDE 的周期单位是秒 */
+const period = (seconds: number) =>
+  seconds >= 2 * 86_400 ? unit(seconds / 86_400, 'day') : unit(seconds / 3_600, 'hour');
+const age = (seconds: number) =>
+  (seconds / 31_557_600).toLocaleString(locale.value, {
+    style: 'unit',
+    unit: 'year',
+    unitDisplay: 'long',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+
+/** SDE 没有的数据不出现 */
+const rows = computed<[string, string][]>(() => {
+  const { body, reference } = props;
+  if (!body) return [];
+  const out: [string, string][] = [];
+  const put = (key: string, value: number | undefined, format: (v: number) => string) => {
+    if (value) out.push([t(`map.local.row.${key}`), format(value)]);
+  };
+  const far = (meters: number) => formatDistance(meters, locale.value);
+  if (body.effect) out.push([t('map.local.row.effect'), body.effect]);
+  if (body.kind !== 'star') {
+    put('toStar', distance(body.position, [0, 0, 0]), far);
+  }
+  if (reference && reference.id !== body.id && reference.kind !== 'star') {
+    out.push([
+      t('map.local.row.toReference', { name: reference.name }),
+      far(distance(body.position, reference.position)),
+    ]);
+  }
+  const parent = props.bodies.get(body.parentID ?? 0);
+  if (parent && parent.kind !== 'star') {
+    out.push([
+      t('map.local.row.toParent', { name: parent.name }),
+      far(distance(body.position, parent.position)),
+    ]);
+  }
+  if (body.kind !== 'belt') put('radius', body.radius, far);
+  if (body.star) {
+    if (body.star.spectralClass) {
+      out.push([t('map.local.row.spectralClass'), body.star.spectralClass]);
+    }
+    put('temperature', body.star.temperature, (v) => `${number(v, 0)} K`);
+    put('luminosity', body.star.luminosity, (v) => `${number(v, 3)} L☉`);
+    put('age', body.star.age, age);
+  }
+  if (body.statistics && body.kind !== 'belt') {
+    const s = body.statistics;
+    put('temperature', s.temperature, (v) => `${number(v, 0)} K`);
+    put('gravity', s.surfaceGravity, (v) => `${number(v)} m/s²`);
+    put('density', s.density, (v) => `${number(v, 0)} kg/m³`);
+    put('escapeVelocity', s.escapeVelocity, (v) => `${number(v / 1000)} km/s`);
+    put('orbitPeriod', s.orbitPeriod, period);
+    put('rotation', s.rotationRate, period);
+  }
+  if (body.station) {
+    if (body.station.owner) out.push([t('map.local.row.owner'), body.station.owner]);
+    put('efficiency', body.station.efficiency, (v) => `${number(v * 100, 1)}%`);
+    put('take', body.station.take, (v) => `${number(v * 100, 1)}%`);
+  }
+  out.push(['ID', String(body.id)]);
+  return out;
+});
+</script>
+
+<style scoped>
+.body-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.body-panel p {
+  margin: 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s1) var(--s4);
+  margin: 0;
+}
+dt {
+  color: var(--muted);
+}
+dd {
+  margin: 0;
+}
+.line {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+}
+.tags,
+.resources,
+.children {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.tags li {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: var(--t-sm);
+}
+.children button {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.children button:hover {
+  text-decoration: underline;
+}
+.muted {
+  color: var(--muted);
+}
+</style>

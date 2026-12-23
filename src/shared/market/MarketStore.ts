@@ -4,14 +4,10 @@ import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
 import type { MarketLocation } from '@/core/capabilities/prices/source';
 import { readPriceMethod, writePriceMethod, type PriceMethod } from '@/shared/market/priceMethod';
 
-/** `universe` 只有市场浏览器会选；其它页面取价时按所选交易中心处理 */
-export type MarketMode = 'hub' | 'region' | 'universe';
-/** 全宇宙市场的两个标签：几个交易中心聚合（默认）/ 所有已采集星域聚合 */
-export type UniverseTab = 'hubs' | 'all';
+export type MarketMode = 'hub' | 'region';
 
 interface StoredSelection {
   mode: MarketMode;
-  universeTab: UniverseTab;
   hubKey: string;
   regionId: number;
 }
@@ -21,30 +17,25 @@ const STORAGE_KEY = 'market-location';
 const defaultHub = getTradeHub(DEFAULT_HUB_KEY)!;
 
 /**
- * 市场地点选择（交易中心 / 整个星域），持久化到 localStorage。
- * 页面取价格时用 `marketStore.location` 调 `@/api/market` 的门面。
+ * 各工具共用的市场地点（交易中心 / 整个星域），由 `MarketLocationPicker` 选，持久化到 localStorage。
+ * 页面取价格时用 `marketStore.location` 调价格门面。
+ * 市场浏览器能选任意星系，用自己的 `MarketPageStore`，不影响这里。
  */
 export const useMarketStore = defineStore('MarketStore', () => {
   const mode = ref<MarketMode>('hub');
   const hubKey = ref<string>(defaultHub.key);
   const regionId = ref<number>(defaultHub.regionId);
-  const universeTab = ref<UniverseTab>('hubs');
 
   const restore = () => {
-    if (typeof localStorage === 'undefined') {
-      return;
-    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
         return;
       }
       const parsed = JSON.parse(raw) as Partial<StoredSelection>;
-      if (parsed.mode === 'hub' || parsed.mode === 'region' || parsed.mode === 'universe') {
-        mode.value = parsed.mode;
-      }
-      if (parsed.universeTab === 'hubs' || parsed.universeTab === 'all') {
-        universeTab.value = parsed.universeTab;
+      // 旧存档可能是 universe（市场浏览器选的）：按交易中心处理
+      if (parsed.mode === 'region') {
+        mode.value = 'region';
       }
       if (typeof parsed.hubKey === 'string' && getTradeHub(parsed.hubKey)) {
         hubKey.value = parsed.hubKey;
@@ -57,7 +48,7 @@ export const useMarketStore = defineStore('MarketStore', () => {
         regionId.value = parsed.regionId;
       }
     } catch {
-      // 本地存储损坏时用默认值
+      // 本地存储不可用或损坏时用默认值
     }
   };
 
@@ -69,25 +60,21 @@ export const useMarketStore = defineStore('MarketStore', () => {
 
   const hub = computed(() => getTradeHub(hubKey.value) ?? defaultHub);
 
-  const location = computed<MarketLocation>(() => {
-    if (mode.value !== 'region') {
-      // 全宇宙市场没有单一地点；需要单一地点的页面用所选交易中心
-      return { regionId: hub.value.regionId, stationId: hub.value.stationId };
-    }
-    return { regionId: regionId.value };
-  });
+  const location = computed<MarketLocation>(() =>
+    mode.value === 'region'
+      ? { regionId: regionId.value }
+      : { regionId: hub.value.regionId, stationId: hub.value.stationId },
+  );
 
   const setMode = (next: MarketMode) => {
     mode.value = next;
   };
 
-  const setUniverseTab = (next: UniverseTab) => {
-    universeTab.value = next;
-  };
-
   const setHub = (key: string) => {
-    if (getTradeHub(key)) {
+    const found = getTradeHub(key);
+    if (found) {
       hubKey.value = key;
+      regionId.value = found.regionId;
       mode.value = 'hub';
     }
   };
@@ -99,13 +86,9 @@ export const useMarketStore = defineStore('MarketStore', () => {
     }
   };
 
-  watch([mode, hubKey, regionId, universeTab], () => {
-    if (typeof localStorage === 'undefined') {
-      return;
-    }
+  watch([mode, hubKey, regionId], () => {
     const payload: StoredSelection = {
       mode: mode.value,
-      universeTab: universeTab.value,
       hubKey: hubKey.value,
       regionId: regionId.value,
     };
@@ -116,17 +99,5 @@ export const useMarketStore = defineStore('MarketStore', () => {
     }
   });
 
-  return {
-    mode,
-    hubKey,
-    regionId,
-    universeTab,
-    priceMethod,
-    hub,
-    location,
-    setMode,
-    setUniverseTab,
-    setHub,
-    setRegion,
-  };
+  return { mode, hubKey, regionId, priceMethod, hub, location, setMode, setHub, setRegion };
 });

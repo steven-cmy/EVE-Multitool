@@ -1,5 +1,11 @@
 import { test, expect } from './fixtures';
-import { mockEntityNames, mockMarketOrders, mockSdeIndex, mockSdeRecords, mockZkill } from './mocks';
+import {
+  mockEntityNames,
+  mockMarketOrders,
+  mockSdeIndex,
+  mockSdeRecords,
+  mockZkill,
+} from './mocks';
 
 // 三条主流程：数据都是固定的（e2e/mocks.ts），不访问任何真实服务
 
@@ -17,7 +23,9 @@ test('appraisal: pasted items come back as a priced table', async ({ page }) => 
   await expect(row).toContainText('5500.00');
 });
 
-test('fitting: an imported ship shows resources, capacitor and defense numbers', async ({ page }) => {
+test('fitting: an imported ship shows resources, capacitor and defense numbers', async ({
+  page,
+}) => {
   await mockSdeIndex(page);
   await page.goto('/fitting');
   await page.getByRole('button', { name: 'New tab' }).click();
@@ -47,4 +55,50 @@ test('battle report: a killmail id produces a report with both sides listed', as
   await expect(main).toContainText(/Team Beta Alliance \(3\)/);
   await expect(main).toContainText('Alpha Alliance');
   await expect(main).toContainText('Beta Alliance');
+});
+
+test.describe('overview editor', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('replacing an edited profile asks first, and the preview fills the screen', async ({
+    page,
+  }) => {
+    await mockSdeIndex(page);
+    await page.goto('/overview');
+    const yaml = (name: string) => ({
+      name: `${name}.yaml`,
+      mimeType: 'text/yaml',
+      buffer: Buffer.from(
+        `presets:\n- - ${name}\n  - - - groups\n      - [25]\ntabSetup:\n- - 0\n  - - [bracket, null]\n    - [name, ${name}]\n    - [overview, ${name}]\n`,
+      ),
+    });
+    const picker = page.locator('input[type=file]').first();
+    const dialog = page.getByRole('dialog');
+    const tabs = page.locator('.preview [role=tab]');
+    await picker.setInputFiles(yaml('First'));
+    await expect(tabs).toHaveText(['First']);
+
+    // 预览撑满，整页和预览都不滚动
+    const heights = await page.evaluate(() => {
+      const root = document.documentElement;
+      const preview = document.querySelector('.preview')!;
+      return [root.scrollHeight - root.clientHeight, preview.scrollHeight - preview.clientHeight];
+    });
+    expect(heights).toEqual([0, 0]);
+
+    // 没改过：直接换
+    await picker.setInputFiles(yaml('Second'));
+    await expect(tabs).toHaveText(['Second']);
+
+    await page.getByRole('button', { name: 'Add tab' }).click();
+    await expect(tabs).toHaveCount(2);
+    await picker.setInputFiles(yaml('Third'));
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(tabs).toHaveCount(2);
+
+    await picker.setInputFiles(yaml('Third'));
+    await dialog.getByRole('button', { name: 'Discard and continue' }).click();
+    await expect(tabs).toHaveText(['Third']);
+  });
 });

@@ -80,6 +80,13 @@ pub struct Config {
     /// 运维接口单独监听的地址，环境变量 `ADMIN_LISTEN`（例如 `0.0.0.0:8081`）。
     /// 设置后运维接口只在这个端口上提供，公开端口上一律 404；不设置则挂在公开端口上（本地开发用）。
     pub admin_listen: Option<String>,
+    /// 分享快照的保存时间（天），环境变量 `SHARE_TTL_DAYS`；不设置（默认）就不按时间过期，
+    /// 只在存储超过 `SHARE_MAX_MB` 时按“最久没被打开”的先删（LRU）。
+    pub share_ttl_days: Option<u32>,
+    /// 分享快照存储总量上限（MB），环境变量 `SHARE_MAX_MB`，默认 256；超出时按 LRU 清除。
+    pub share_max_mb: u32,
+    /// 同一客户端 IP 每小时最多创建多少个分享快照，环境变量 `SHARE_PER_IP_PER_HOUR`，默认 20。
+    pub share_per_ip_per_hour: u32,
 }
 
 /// 后台任务（采集、刷新）。由 main 在运行时里启动。
@@ -147,6 +154,9 @@ impl Default for Config {
             icons_client_info_url: "https://binaries.eveonline.com/eveclient_TQ.json".to_owned(),
             admin_token: None,
             admin_listen: None,
+            share_ttl_days: None,
+            share_max_mb: 256,
+            share_per_ip_per_hour: 20,
         }
     }
 }
@@ -326,6 +336,21 @@ impl Config {
         if let Some(base) = lookup("EVEWHO_BASE").filter(|value| !value.trim().is_empty()) {
             config.evewho_base = base.trim().trim_end_matches('/').to_owned();
         }
+        config.share_ttl_days = lookup("SHARE_TTL_DAYS")
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .filter(|days| *days > 0);
+        if let Some(mb) = lookup("SHARE_MAX_MB")
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .filter(|mb| *mb > 0)
+        {
+            config.share_max_mb = mb;
+        }
+        if let Some(limit) = lookup("SHARE_PER_IP_PER_HOUR")
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .filter(|limit| *limit > 0)
+        {
+            config.share_per_ip_per_hour = limit;
+        }
         if let Some(days) =
             lookup("KILLS_RETENTION_DAYS").and_then(|value| value.trim().parse::<u32>().ok())
         {
@@ -478,6 +503,27 @@ mod tests {
         assert_eq!(host(&[("APP_BASE_DOMAIN", "bad_domain/../x")]), None);
         assert_eq!(host(&[("APP_BASE_DOMAIN", "localhost")]), None);
         assert_eq!(host(&[("ICONS_HOST", "a b.example.com")]), None);
+    }
+
+    #[test]
+    fn share_settings_are_optional_and_ignore_bad_values() {
+        let config = Config::from_lookup(lookup(&[]));
+        assert_eq!(config.share_ttl_days, None);
+        assert_eq!(config.share_max_mb, 256);
+        let config = Config::from_lookup(lookup(&[
+            ("SHARE_TTL_DAYS", " 30 "),
+            ("SHARE_MAX_MB", "64"),
+            ("SHARE_PER_IP_PER_HOUR", "5"),
+        ]));
+        assert_eq!(config.share_ttl_days, Some(30));
+        assert_eq!(config.share_max_mb, 64);
+        assert_eq!(config.share_per_ip_per_hour, 5);
+        let config = Config::from_lookup(lookup(&[
+            ("SHARE_TTL_DAYS", "0"),
+            ("SHARE_MAX_MB", "x"),
+            ("SHARE_PER_IP_PER_HOUR", "-1"),
+        ]));
+        assert_eq!(config, Config::default());
     }
 
     #[test]

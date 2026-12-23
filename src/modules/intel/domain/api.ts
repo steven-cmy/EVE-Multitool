@@ -4,6 +4,7 @@ import { backendBase, backendUrl } from '@/core/backend';
 import type { components } from '@/core/backend/schema';
 import { ESI_BASE } from '@/core/esi/constants';
 import { esiFetch } from '@/core/esi/rateLimit';
+import type { EsiGet, EsiPost } from '@/core/esi/types';
 import { eveWhoMoves, gone, stillHere } from './moves';
 import type { EntityKind } from './stats';
 
@@ -16,21 +17,10 @@ export class IntelError extends Error {
   }
 }
 
-export interface CharacterPublic {
-  name: string;
-  birthday: string;
-  corporation_id: number;
-  alliance_id?: number;
-  security_status?: number;
-  /** 游戏内富文本，用 `parseBio` 解析 */
-  description?: string;
-}
+/** `description` 是游戏内富文本，用 `parseBio` 解析 */
+export type CharacterPublic = EsiGet<'/characters/{character_id}'>;
 
-export interface CorpHistoryEntry {
-  corporation_id: number;
-  record_id: number;
-  start_date: string;
-}
+export type CorpHistoryEntry = EsiGet<'/characters/{character_id}/corporationhistory'>[number];
 
 const esiJson = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const response = await esiFetch(`${ESI_BASE}${path}`, init);
@@ -62,20 +52,14 @@ export async function resolveEntity(input: string): Promise<EntityRef[]> {
   const text = input.trim();
   let found: EntityRef[];
   if (/^\d+$/.test(text)) {
-    const rows = await esiJson<{ id: number; category: string }[]>(
-      '/universe/names',
-      post([Number(text)]),
-    );
+    const rows = await esiJson<EsiPost<'/universe/names'>>('/universe/names', post([Number(text)]));
     found = rows.flatMap((row) =>
       KINDS.includes(row.category as EntityKind)
         ? [{ kind: row.category as EntityKind, id: row.id }]
         : [],
     );
   } else {
-    const data = await esiJson<Partial<Record<`${EntityKind}s`, { id: number }[]>>>(
-      '/universe/ids',
-      post([text]),
-    );
+    const data = await esiJson<EsiPost<'/universe/ids'>>('/universe/ids', post([text]));
     found = KINDS.flatMap((kind) => {
       const id = data[`${kind}s`]?.[0]?.id;
       return id ? [{ kind, id }] : [];
@@ -90,31 +74,18 @@ export const loadCharacter = (id: number) => esiJson<CharacterPublic>(`/characte
 export const loadCorpHistory = (id: number) =>
   esiJson<CorpHistoryEntry[]>(`/characters/${id}/corporationhistory/`);
 
-export interface CorporationPublic {
-  name: string;
-  ticker: string;
-  member_count: number;
-  alliance_id?: number;
-  ceo_id: number;
-  date_founded?: string;
-  description?: string;
-}
+export type CorporationPublic = EsiGet<'/corporations/{corporation_id}'>;
 
-export interface AlliancePublic {
-  name: string;
-  ticker: string;
-  date_founded: string;
-  executor_corporation_id?: number;
-}
+export type AlliancePublic = EsiGet<'/alliances/{alliance_id}'>;
 
 export const loadCorporation = (id: number) => esiJson<CorporationPublic>(`/corporations/${id}/`);
 export const loadAlliance = (id: number) => esiJson<AlliancePublic>(`/alliances/${id}/`);
 export const loadAllianceCorps = (id: number) =>
-  esiJson<number[]>(`/alliances/${id}/corporations/`);
+  esiJson<EsiGet<'/alliances/{alliance_id}/corporations'>>(`/alliances/${id}/corporations/`);
 
 /** 角色现在所在的军团；ESI 单次最多 1000 个 */
 export async function loadAffiliations(ids: number[]) {
-  const rows: { character_id: number; corporation_id: number }[] = [];
+  const rows: EsiPost<'/characters/affiliation'> = [];
   for (let start = 0; start < ids.length; start += 1000) {
     rows.push(
       ...(await esiJson<typeof rows>(
@@ -280,12 +251,26 @@ export async function loadBackendMoves(id: number): Promise<CorpMoves> {
 }
 
 export const EVEWHO_BASE = 'https://evewho.com/api';
+/** EveWho 要求每 30 秒不超过 10 次请求（https://github.com/zKillboard/evewho） */
+const EVEWHO_LIMIT = 10;
+const EVEWHO_WINDOW_MS = 30_000;
+/** 和后端一样每个军团缓存一小时 */
+const EVEWHO_CACHE_MS = 3_600_000;
+const eveWhoCalls: number[] = [];
+const eveWhoCache = new Map<number, CorpMoves>();
 
 /**
  * 后端取不到时前端直接问 EveWho（它的接口带 `Access-Control-Allow-Origin: *`）：
- * 两个接口各取第 1 页，规则和后端一样。浏览器不能设置 User-Agent，按默认发；遇到 429 就放弃，由调用方退回击杀推断。
+ * 两个接口各取第 1 页，规则和后端一样。浏览器不能设置 User-Agent，按默认发；遇到 429 或本页已用满限额就放弃，
+ * 由调用方退回击杀推断。
  */
 export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
+  const now = Date.now();
+  const cached = eveWhoCache.get(id);
+  if (cached && now - cached.fetchedAt * 1000 < EVEWHO_CACHE_MS) return cached;
+  while (eveWhoCalls.length && now - eveWhoCalls[0]! >= EVEWHO_WINDOW_MS) eveWhoCalls.shift();
+  if (eveWhoCalls.length + 2 > EVEWHO_LIMIT) throw new IntelError('request');
+  eveWhoCalls.push(now, now);
   const page = async (kind: 'corpjoined' | 'corpdeparted') => {
     const response = await fetch(`${EVEWHO_BASE}/${kind}/${id}`, {
       headers: { Accept: 'application/json' },
@@ -296,11 +281,13 @@ export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
     return eveWhoMoves(await response.json());
   };
   const [joined, departed] = await Promise.all([page('corpjoined'), page('corpdeparted')]);
-  return {
+  const moves: CorpMoves = {
     joined: stillHere(joined),
     departed: gone(departed),
     fetchedAt: Math.floor(Date.now() / 1000),
     source: 'evewho',
     stale: false,
   };
+  eveWhoCache.set(id, moves);
+  return moves;
 }

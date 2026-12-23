@@ -275,6 +275,10 @@
     "refill": {
       "stopped": "Données manquantes pour {count} killmails",
       "retry": "Actualiser"
+    },
+    "paste": {
+      "failed": "Le presse-papiers n’est pas un lien ou un ID de killmail, vérifiez-le et cherchez manuellement",
+      "empty": "Le presse-papiers est vide"
     }
   }
 }

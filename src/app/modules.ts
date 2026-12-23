@@ -13,10 +13,14 @@ import items from '@/modules/items/manifest';
 import logAnalysis from '@/modules/log-analysis/manifest';
 import market from '@/modules/market/manifest';
 import mining from '@/modules/mining/manifest';
+import overview from '@/modules/overview/manifest';
 import pi from '@/modules/pi/manifest';
 import rdf from '@/modules/rdf/manifest';
 import map from '@/modules/map/manifest';
 import reprocess from '@/modules/reprocess/manifest';
+import starbase from '@/modules/starbase/manifest';
+import wormhole from '@/modules/wormhole/manifest';
+import icons from '@/modules/icons/manifest';
 
 /** 全部模块清单。顺序无关紧要：顶栏顺序看 nav.order，物品详情页标签顺序看 typeTabs.order */
 export const allManifests: ModuleManifest[] = [
@@ -28,11 +32,15 @@ export const allManifests: ModuleManifest[] = [
   pi,
   industry,
   fitting,
+  starbase,
   rdf,
   map,
+  wormhole,
+  icons,
   battleReport,
   intel,
   logAnalysis,
+  overview,
   epoch,
   character,
 ];

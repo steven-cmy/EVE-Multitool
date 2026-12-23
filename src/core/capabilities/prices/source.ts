@@ -19,6 +19,8 @@ export interface MarketSourceCapabilities {
 export interface MarketLocation {
   regionId: number;
   stationId?: number;
+  /** 任意星系：按订单所在星系过滤（交易中心用 stationId，更精确） */
+  systemId?: number;
   structureId?: number;
 }
 
@@ -30,6 +32,16 @@ export interface HistoryEntry {
   lowest: number;
   volume: number;
   orderCount: number;
+}
+
+/** 所有星域合并的历史走势（自建后端由 EVE Ref 每日归档汇总） */
+export interface UniverseHistory {
+  /** 首次回填是否完成；没完成时只覆盖最近的一段 */
+  complete: boolean;
+  /** 已覆盖的最早 / 最新一天（UTC，YYYY-MM-DD）；一天都没有时没有这两项 */
+  from?: string;
+  to?: string;
+  entries: HistoryEntry[];
 }
 
 /** 参考价（F3 使用） */
@@ -106,6 +118,8 @@ export interface MarketDataSource {
   getOrders: (regionId: number, typeId: number) => Promise<MarketOrder[]>;
   /** 一个物品在数据源已采集到的所有星域里的订单（只有自建后端有；没有时门面用交易中心星域代替） */
   getUniverseOrders?: (typeId: number) => Promise<UniverseOrders>;
+  /** 所有星域合并的历史走势（只有自建后端有；ESI 只按星域提供） */
+  getUniverseHistory?: (typeId: number) => Promise<UniverseHistory>;
   /**
    * 批量逐档吃单（只有自建后端有）：位置不可用或请求失败时抛出，调用方改用逐物品路径。
    * 每个请求项都有结果；请求里的物品要先去重，一次最多 1000 项。

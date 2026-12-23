@@ -30,23 +30,7 @@
         <StructureMarketControl :status="structureStatus" />
         <p v-if="openMessage" role="status" class="order-hint">{{ openMessage }}</p>
         <span class="spacer"></span>
-        <IconButton :icon="Refresh" :label="i18n.t('market.orderList.refresh')" @click="load" />
-        <IconButton
-          :icon="Settings"
-          :label="i18n.t('market.orderList.settings.title')"
-          :aria-pressed="showSettings"
-          :secondary="showSettings"
-          @click="showSettings = !showSettings"
-        />
       </div>
-      <n-modal
-        v-model:show="showSettings"
-        preset="card"
-        :title="i18n.t('market.orderList.settings.title')"
-        style="width: min(480px, calc(100vw - 32px))"
-      >
-        <OrderSettingsPanel />
-      </n-modal>
       <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
       <div v-if="openNeedsLogin" class="order-open-login">
         <p class="order-hint">{{ i18n.t('market.orderList.contract.needScope') }}</p>
@@ -79,7 +63,10 @@
         </h3>
 
         <div class="order-scroll" :style="{ '--order-rows': prefs.rows }">
-          <table class="order-table">
+          <table
+            class="order-table"
+            :class="{ 'has-contracts': side.rows.some((row) => row.contract) }"
+          >
             <!-- 买卖两侧共用同一套列宽与顺序，上下排列时每一列纵向对齐 -->
             <colgroup>
               <col
@@ -126,6 +113,7 @@
                 v-for="row in visible(side)"
                 :key="row.id"
                 :class="[
+                  row.npc && 'is-npc',
                   row.mark?.tone && 'mark-' + row.mark.tone,
                   row.mark?.background && 'mark-' + row.mark.background,
                 ]"
@@ -144,26 +132,38 @@
                     <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                     <span
+                      v-if="row.npc"
+                      class="order-npc-tag"
+                      :title="i18n.t('market.orderList.npcTitle')"
+                      >{{ i18n.t('market.orderList.npcTag') }}</span
+                    >
+                    <span
                       v-if="row.snapshot"
                       class="order-snapshot-tag"
                       :title="i18n.t('market.orderList.snapshotTitle')"
                       >{{ i18n.t('market.orderList.snapshotTag') }}</span
                     >
-                  </div>
-                  <div v-if="row.contract" class="order-contract">
-                    <span class="order-contract-tag" :title="row.contractTitle">{{
-                      i18n.t('market.orderList.contract.badge')
-                    }}</span>
-                    <span v-if="row.copyText" class="order-contract-copy">{{ row.copyText }}</span>
-                    <n-button
-                      size="tiny"
-                      secondary
-                      :loading="openingId === row.contract.id"
-                      :disabled="openingId !== undefined"
-                      @click="openContract(row.contract.id)"
-                    >
-                      {{ i18n.t('market.orderList.contract.open') }}
-                    </n-button>
+                    <!-- 合同和普通订单一样只占一行：文字截断、悬停看全文，按钮只留图标 -->
+                    <template v-if="row.contract">
+                      <span class="order-contract-tag" :title="row.contractTitle">{{
+                        i18n.t('market.orderList.contract.badge')
+                      }}</span>
+                      <span v-if="row.copyText" class="order-contract-copy" :title="row.copyText">{{
+                        row.copyText
+                      }}</span>
+                      <n-button
+                        class="order-contract-open"
+                        size="tiny"
+                        quaternary
+                        :title="i18n.t('market.orderList.contract.open')"
+                        :aria-label="i18n.t('market.orderList.contract.open')"
+                        :loading="openingId === row.contract.id"
+                        :disabled="openingId !== undefined"
+                        @click="openContract(row.contract.id)"
+                      >
+                        <template #icon><n-icon><ExternalLink /></n-icon></template>
+                      </n-button>
+                    </template>
                   </div>
                 </td>
                 <td v-if="prefs.mark" class="num">{{ row.distance }}</td>
@@ -189,9 +189,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
-import { Refresh, Settings } from '@vicons/tabler';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
+import { ExternalLink } from '@vicons/tabler';
 import PriceText from '@/shared/price/PriceText.vue';
 import { useRoute } from 'vue-router';
 import {
@@ -207,11 +207,9 @@ import {
   SCOPE_STRUCTURE_MARKETS,
   SCOPE_STRUCTURES,
 } from '@/core/esi/scopes';
-import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
-import { openContractWindow, openWindowFailure, OpenWindowError } from '@/core/esi/openWindow';
 import { getContractOrders } from '@/core/backend/contracts';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { contractToOrder, mergeContractOrders } from '@/modules/market/domain/contractOrders';
+import { contractsToOrders, mergeContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -229,7 +227,7 @@ import { useStructureMarketStore } from '@/modules/market/store/StructureMarketS
 import StructureMarketControl from './StructureMarketControl.vue';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { stationScope } from '@/modules/market/domain/orderScope';
+import { locationScope } from '@/modules/market/domain/orderScope';
 import {
   sortInfo,
   sortOrders,
@@ -237,9 +235,11 @@ import {
   type OrderColumn,
 } from '@/modules/market/domain/orderSort';
 import MarketSkeleton from './MarketSkeleton.vue';
-import IconButton from './analysis/IconButton.vue';
-import OrderSettingsPanel from './OrderSettingsPanel.vue';
+import { isNpcOrder } from '@/modules/market/domain/npcOrder';
+import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import { useOrderMarks } from './useOrderMarks';
+import { useOpenContract } from './useOpenContract';
+import { formatLeft, formatSecurity, secColor } from './orderFormat';
 import { useMarketFormat } from './analysis/format';
 
 /**
@@ -277,7 +277,6 @@ const columns = computed(() =>
 /** 买单和卖单各自独立排序，优先级记在浏览器里 */
 const prefsStore = useOrderPrefsStore();
 const { prefs } = storeToRefs(prefsStore);
-const showSettings = ref(false);
 
 const isDefaultSort = (side: 'sell' | 'buy'): boolean =>
   JSON.stringify(prefs.value[side]) === JSON.stringify(defaultSort(side));
@@ -342,28 +341,10 @@ const unnamedStructure = (order: MarketOrder): string | undefined => {
   return system === undefined ? undefined : i18n.t('market.orderList.structureIn', { system });
 };
 
-/** 当前星系安全等级配色：高安绿、低安橙、null 红 */
-const secColor = (security: number): string => {
-  if (security >= 0.5) return 'var(--ok, #69b38a)';
-  if (security > 0) return 'var(--warn, #d7a34a)';
-  return 'var(--danger, #e86b63)';
-};
-
-const formatSecurity = (security: number): string => {
-  const rounded = Math.round(security * 10) / 10;
-  return (rounded <= 0 ? Math.min(0, rounded) : rounded).toFixed(1);
-};
-
 const expiryOf = (order: MarketOrder): string => {
   if (!order.issued || !order.duration) return '—';
   const left = new Date(order.issued).getTime() + order.duration * 86_400_000 - Date.now();
-  if (!Number.isFinite(left)) return '—';
-  if (left <= 0) return '0';
-  const days = Math.floor(left / 86_400_000);
-  const hours = Math.floor((left % 86_400_000) / 3_600_000);
-  if (days > 0) return `${days}d ${hours}h`;
-  const minutes = Math.floor((left % 3_600_000) / 60_000);
-  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  return formatLeft(left);
 };
 
 const rangeOf = (order: MarketOrder): string => {
@@ -386,7 +367,7 @@ const rangeOf = (order: MarketOrder): string => {
 const structureOrders = shallowRef<MarketOrder[]>([]);
 const structureStatus = ref<string>();
 
-/** 单品公开合同（按卖单显示；只用于这张列表，不进任何统计） */
+/** 单品公开合同（出售按卖单、收购按买单显示；只用于这张列表，不进任何统计） */
 const contractOrders = shallowRef<MarketOrder[]>([]);
 
 const contractsInScope = computed(() => {
@@ -394,12 +375,12 @@ const contractsInScope = computed(() => {
     const stations = new Set(TRADE_HUBS.map((hub) => hub.stationId));
     return contractOrders.value.filter((order) => stations.has(order.location_id));
   }
-  const scope = props.universe ? undefined : stationScope(props.location.stationId);
+  const scope = props.universe ? undefined : locationScope(props.location);
   return scope ? contractOrders.value.filter(scope) : contractOrders.value;
 });
 
 const inScope = computed(() => {
-  const scope = props.universe ? undefined : stationScope(props.location.stationId);
+  const scope = props.universe ? undefined : locationScope(props.location);
   const base = scope ? orders.value.filter(scope) : orders.value;
   const known = new Set(base.map((order) => order.order_id));
   const withStructures =
@@ -423,6 +404,7 @@ const marketCharacter = computed(() => {
 const structureFilter = (): StructureFilter | undefined => {
   if (props.universe) return undefined;
   const hub = TRADE_HUBS.find((item) => item.stationId === props.location.stationId);
+  if (props.location.systemId !== undefined) return { systemId: props.location.systemId };
   return hub ? { systemId: hub.systemId } : { regionId: props.location.regionId };
 };
 
@@ -518,54 +500,19 @@ const loadContracts = async () => {
     props.universe ? undefined : props.location.regionId,
   );
   if (request !== contractRequest) return;
-  const list = result.orders.map((order) => contractToOrder(order, result.snapshotAt));
+  const list = contractsToOrders(result);
   await ensureSystems(list.map((order) => order.system_id));
   if (request !== contractRequest) return;
   contractOrders.value = list;
 };
 
-const openingId = ref<number>();
-const openMessage = ref('');
-const openNeedsLogin = ref(false);
-const openScope = computed(() =>
-  [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(' '),
-);
-
-/** 在游戏客户端里打开这份合同；缺授权时只提示并给登录入口，不做别的写操作 */
-const openContract = async (contractId: number) => {
-  openMessage.value = '';
-  const character = tokens.activeCharacter;
-  openNeedsLogin.value = !character || !tokens.hasScope(character.id, SCOPE_OPEN_WINDOW);
-  if (openNeedsLogin.value || !character) return;
-  openingId.value = contractId;
-  try {
-    const token = await tokens.getValidAccessToken(character.id);
-    if (!token) {
-      openNeedsLogin.value = true;
-      return;
-    }
-    const status = await openContractWindow(token, contractId);
-    openMessage.value = i18n.t('market.orderList.contract.opened', {
-      id: contractId,
-      name: character.name,
-      status,
-    });
-  } catch (err) {
-    if (err instanceof OpenWindowError) {
-      const kind = openWindowFailure(err.status);
-      if (kind === 'auth') openNeedsLogin.value = true;
-      openMessage.value = i18n.t(`market.orderList.contract.${kind}`, { status: err.status });
-    } else {
-      // esiFetch 限流时抛的对象自带翻译好的说明
-      const text = (err as { message?: string }).message ?? String(err);
-      openMessage.value = (err as { __rateLimited?: boolean }).__rateLimited
-        ? text
-        : i18n.t('market.orderList.contract.network', { message: text });
-    }
-  } finally {
-    openingId.value = undefined;
-  }
-};
+const {
+  openingId,
+  message: openMessage,
+  needsLogin: openNeedsLogin,
+  scope: openScope,
+  open: openContract,
+} = useOpenContract();
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
@@ -591,9 +538,9 @@ const copyTextOf = (contract: ContractInfo): string => {
   return parts.join(' · ');
 };
 
-/** 悬停说明：有效期、快照时间，以及可能已被买走、要整单购买 */
-const contractTitleOf = (contract: ContractInfo): string =>
-  i18n.t('market.orderList.contract.title', {
+/** 悬停说明：有效期、快照时间，以及可能已被接受、要整单成交 */
+const contractTitleOf = (contract: ContractInfo, buying: boolean): string =>
+  i18n.t(buying ? 'market.orderList.contract.buyTitle' : 'market.orderList.contract.title', {
     expires: new Date(contract.expires).toLocaleString(lang.value),
     time: new Date(contract.snapshotAt).toLocaleString(lang.value),
   });
@@ -626,11 +573,12 @@ const buildRow = (order: MarketOrder) => {
           ? i18n.t('market.orderList.structure')
           : i18n.t('market.orderList.station'),
     snapshot: order.snapshot === true,
+    npc: isNpcOrder(order),
     range: rangeOf(order),
     minVolume: int(order.min_volume ?? 1),
     expires: expiryOf(order),
     contract: order.contract,
-    contractTitle: order.contract ? contractTitleOf(order.contract) : '',
+    contractTitle: order.contract ? contractTitleOf(order.contract, order.is_buy_order) : '',
     copyText: order.contract?.isCopy ? copyTextOf(order.contract) : '',
   };
 };
@@ -856,6 +804,8 @@ watch(
   () => void loadStructures(),
 );
 
+watch(orderRefreshTick, () => void load());
+
 watch(
   () => prefs.value.showContracts,
   () => void loadContracts(),
@@ -866,6 +816,7 @@ watch(
     props.typeId,
     props.location.regionId,
     props.location.stationId,
+    props.location.systemId,
     props.universe,
     lang.value,
   ],
@@ -890,6 +841,20 @@ watch(
   color: var(--muted);
 }
 
+.order-npc-tag {
+  flex: none;
+  padding: 0 var(--s2);
+  border: 1px solid var(--accent-dim);
+  border-radius: 3px;
+  font-size: var(--t-xs);
+  color: var(--accent);
+  cursor: help;
+}
+
+tr.is-npc td:first-child {
+  box-shadow: inset 2px 0 0 var(--accent-dim);
+}
+
 .order-snapshot-tag {
   flex: none;
   padding: 0 var(--s2);
@@ -900,15 +865,8 @@ watch(
   cursor: help;
 }
 
-.order-contract {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s2);
-  margin-top: var(--s1, 2px);
-}
-
 .order-contract-tag {
+  flex: none;
   padding: 0 var(--s2);
   border: 1px solid var(--border, currentColor);
   border-radius: 3px;
@@ -918,8 +876,22 @@ watch(
 }
 
 .order-contract-copy {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--t-xs);
   color: var(--muted);
+}
+
+/* 比行高矮，不撑高这一行 */
+.order-contract-open {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 18px;
+  padding: 0;
 }
 
 .order-open-login {
@@ -1062,6 +1034,11 @@ tr.mark-dock {
   font-size: var(--t-sm);
 }
 
+/* 合同的徽标、副本信息和按钮也在位置列里，加宽才放得下地点名（面板窄时表格横向滚动） */
+.order-table.has-contracts {
+  min-width: 900px;
+}
+
 .col-quantity {
   width: 120px;
 }
@@ -1168,7 +1145,10 @@ tr.mark-dock {
 }
 
 .order-loc-name {
-  min-width: 0;
+  /* 先截地点名，副本的 ME / TE 尽量留全 */
+  flex: 0 20 auto;
+  min-width: 4em;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -1190,6 +1170,10 @@ tr.mark-dock {
 @media (max-width: 640px) {
   .order-table {
     min-width: 540px;
+  }
+
+  .order-table.has-contracts {
+    min-width: 700px;
   }
 
   .order-table .opt {

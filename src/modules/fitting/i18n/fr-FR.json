@@ -22,7 +22,19 @@
       "droneDps": "DPS des drones",
       "fighterDps": "DPS des chasseurs",
       "capStable": "Stable à {percent} %",
-      "reloadHint": "La valeur entre parenthèses inclut le rechargement"
+      "reloadHint": "La valeur entre parenthèses inclut le rechargement",
+      "restrictions": "Restrictions",
+      "restrictionsHint": "Restrictions dues aux modules actifs",
+      "restriction": {
+        "warp": "Warp impossible",
+        "dock": "Amarrage impossible",
+        "tether": "Pas d’arrimage (tether)",
+        "cloak": "Camouflage impossible",
+        "assistance": "Aucune assistance à distance",
+        "ewarImmune": "Immunisé à la guerre électronique",
+        "afterFire": "Après le doomsday : {noJump} s sans saut, amarrage, arrimage ni camouflage, {immobile} s immobile",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Compétences",
@@ -46,14 +58,12 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "Lien ESF"
+        "esf": "Lien ESF",
+        "item": "Objet abyssal seul"
       },
       "esi": {
-        "title": "Importer depuis ESI",
         "token": "Jeton d'accès (en mémoire uniquement)",
         "character": "ID du personnage",
-        "fetch": "Récupérer les équipements",
-        "import": "Importer",
         "needInput": "Saisissez d'abord un jeton et un ID de personnage"
       },
       "state": {
@@ -117,8 +127,36 @@
       "explosive": "Explosif",
       "custom": "Personnalisé",
       "reactive": "Le blindage réactif s'adapte",
-      "reactiveHint": "Ne modifie les résistances que si un Reactive Armor Hardener est équipé.",
-      "noSideEffects": "Aucun effet secondaire"
+      "reactiveHint": "Ne modifie les résistances que si un Renforcement de blindage réactif est équipé.",
+      "noSideEffects": "Aucun effet secondaire",
+      "single": "Dégât unique",
+      "npcMenu": "Factions PNJ",
+      "ammoMenu": "Munitions",
+      "ammoKind": {
+        "hybrid": "Hybrides",
+        "laser": "Laser",
+        "projectile": "Projectiles",
+        "missile": "Missiles"
+      },
+      "npc": {
+        "angel": "Cartel angel",
+        "bloodRaiders": "Cabale blood raider",
+        "guristas": "Pirates guristas",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Drones renégats",
+        "triglavian": "Collectif Triglavian",
+        "drifters": "Drifters",
+        "sleepers": "Sleepers",
+        "mordu": "Mordu's Legion",
+        "thukker": "Tribu thukker",
+        "amarr": "Empire amarr",
+        "caldari": "État caldari",
+        "gallente": "Fédération gallente",
+        "minmatar": "République minmatar",
+        "khanid": "Royaume khanid",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "Capaciteur",
@@ -150,6 +188,7 @@
       "low": "Emplacements inférieurs",
       "rig": "Optimisations",
       "subsystem": "Sous-systèmes",
+      "service": "Emplacements de service",
       "unknown": "Emplacement inconnu"
     },
     "stats": {
@@ -177,7 +216,6 @@
       "snapshotSaved": "Instantané enregistré",
       "invalidAbyssal": "Invalide : module abyssal sans attributs tirés, non pris en compte",
       "clipboardEmpty": "Le presse-papiers est vide",
-      "clipboardDenied": "Impossible de lire le presse-papiers, autorisez l’accès ou utilisez la fenêtre d’import",
       "noTabs": "Aucun équipement ouvert",
       "noTabsHint": "Créez un nouvel onglet pour commencer.",
       "emptyShipTitle": "Aucun vaisseau sélectionné",
@@ -190,6 +228,7 @@
       "emptyLow": "Emplacement inférieur vide",
       "emptyRig": "Emplacement d'optimisation vide",
       "emptySub": "Emplacement de sous-système vide",
+      "emptyService": "Emplacement de service vide",
       "droneAdded": "{name} ajouté à la soute à drones",
       "cannotFit": "Cet objet ne peut pas être placé dans un emplacement",
       "noFreeSlot": "Aucun emplacement libre dans {slot}",
@@ -203,8 +242,9 @@
       "history": "Historique de simulation",
       "share": "Partager",
       "shareCopied": "Lien de partage copié",
-      "importHint": "Collez un EFT, DNA, ESI JSON ou un lien eveship.fit : le format est détecté automatiquement.",
+      "importHint": "Collez un EFT / DNA / JSON ESI / lien eveship.fit, ou un seul objet abyssal (lien d’objet du jeu ou objet copié depuis PyFa). Le format est détecté automatiquement.",
       "importBadLink": "Aucun lien ESF trouvé dans le texte.",
+      "droneMutationIgnored": "certains drones mutés n’ont pas été reconnus et sont calculés comme les drones d’origine",
       "imported": "Équipement {format} importé",
       "variants": "Variantes",
       "similar": "Similaires",
@@ -234,11 +274,47 @@
         "addFighter": "Ajouter un chasseur…",
         "addCargo": "Ajouter à la soute…",
         "addDrone": "Ajouter un drone…",
-        "fullImplants": "Tous les emplacements d'implant sont occupés"
+        "activate": "Activer",
+        "activateHint": "Placer sur le clone, sans occuper la soute",
+        "deactivate": "Désactiver",
+        "deactivateHint": "Retirer du clone et remettre en soute"
       },
       "cloakActive": "Un système de camouflage est actif : désactivez-le d'abord",
       "importDnaHint": "Collez un DNA ou un lien fitting:…",
-      "snapshotDefault": "Instantané {time}"
+      "snapshotDefault": "Instantané {time}",
+      "stateMenu": "État : {state}",
+      "stateMixed": "Mixte",
+      "chargeMenu": "Charges",
+      "menuLoading": "Chargement…",
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Réseau électrique",
+        "calibration": "Calibrage",
+        "remaining": "Restant",
+        "over": "Dépassement"
+      },
+      "pasteFailed": "Contenu du presse-papiers non reconnu, vérifiez-le et importez manuellement ({error})",
+      "importing": "Importation…",
+      "podActivated": "implants/boosters activés : {count}",
+      "importSkipped": "objets inconnus ignorés : {names}",
+      "drag": {
+        "handle": "Glisser pour équiper, charger, déplacer ou retirer",
+        "back": "Remettre en place",
+        "fit": "Équiper {name}",
+        "load": "Charger {modules} modules avec {count} munitions",
+        "activate": "Activer {name}",
+        "move": "Déplacer vers {bay} ({count})",
+        "remove": "Retirer {name} ×{count}",
+        "removeBecause": "{reason}. Relâcher retire {name} ×{count}",
+        "removed": "{name} ×{count} retiré",
+        "undo": "Annuler",
+        "cannotHold": "{bay} : cet objet ne peut pas y aller, il reste en place",
+        "mutatedDrone": "Un drone muté perdrait ses attributs en soute, il reste en place",
+        "alreadyActive": "Le même objet est déjà actif",
+        "alreadyLoaded": "Cette munition est déjà chargée, elle reste en place",
+        "coreInstalled": "Le réacteur quantique est déjà installé",
+        "failed": "Données illisibles, l'objet reste en place"
+      }
     },
     "browser": {
       "hullsTab": "Coques et équipements",
@@ -246,7 +322,7 @@
       "modulesTab": "Modules",
       "chargesTab": "Munitions",
       "search": "Rechercher",
-      "saved": "Équipements enregistrés",
+      "saved": "Équipements locaux",
       "hulls": "Coques",
       "loading": "Chargement…",
       "empty": "Aucun résultat",
@@ -294,12 +370,253 @@
       "placeModule": "Module placé",
       "dropModule": "Module glissé",
       "swapModule": "Modules échangés",
+      "copyModule": "Copier le module",
       "unfitModule": "Module retiré",
       "loadCharge": "Charge insérée",
-      "variant": "Variante changée"
+      "variant": "Variante changée",
+      "applyMutaplasmid": "Appliquer un mutaplasmide",
+      "mutate": "Attributs mutés",
+      "revertMutation": "Annuler la mutation",
+      "importItem": "Importer un objet",
+      "structureCore": "Réacteur quantique",
+      "boosts": "Bonus de commandement",
+      "environment": "Environnement",
+      "removeItem": "Objet de soute retiré",
+      "moveItem": "Objet de soute déplacé"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
+    },
+    "list": {
+      "module": "Module",
+      "charge": "Munition",
+      "power": "Énergie",
+      "cap": "Cap./s",
+      "capHint": "Capaciteur consommé par seconde en activité (GJ/s)",
+      "range": "Portée",
+      "stateHint": "Gauche : en ligne / actif ; droit : surchauffe ; Ctrl ou milieu : hors ligne ; Alt : tous du même type"
+    },
+    "mutation": {
+      "title": "Attributs mutés",
+      "apply": "Appliquer un mutaplasmide",
+      "edit": "Modifier les attributs mutés",
+      "copy": "Copier cet objet abyssal",
+      "copied": "Objet abyssal copié",
+      "copyFailed": "Impossible d’écrire dans le presse-papiers",
+      "revert": "Revenir à {name}",
+      "revertAll": "Tout ramener à l’original",
+      "base": "Valeur de base {value}",
+      "reset": "Valeurs de base",
+      "random": "Valeurs aléatoires",
+      "undo": "Annuler les modifications",
+      "added": "{name} ajouté",
+      "importHint": "Collez un lien d’objet du jeu ou un objet copié depuis PyFa (trois lignes : objet de base, mutaplasmide, attributs)",
+      "notItem": "Aucun objet abyssal reconnu : lien d’objet du jeu ou trois lignes (objet de base, mutaplasmide, attributs) attendus",
+      "unknownBase": "Objet inconnu : {name}",
+      "unknownMutaplasmid": "Mutaplasmide inconnu",
+      "mismatch": "Ce mutaplasmide ne s’applique pas à cet objet",
+      "itemNotFound": "Objet introuvable. Le lien est peut-être erroné ou l’objet n’existe plus",
+      "itemFailed": "Échec de la recherche de l’objet (HTTP {status})"
+    },
+    "character": {
+      "login": "Connectez-vous pour voir ici les équipements de vos personnages en jeu.",
+      "corpNote": "Équipements personnels uniquement : ESI ne propose pas ceux de corporation.",
+      "needRead": "La lecture des équipements de ce personnage n'est pas encore autorisée.",
+      "needWrite": "L'enregistrement et la suppression demandent une autorisation de plus, sollicitée seulement maintenant.",
+      "needsLogin": "La connexion de ce personnage a expiré.",
+      "name": "Nom de l'équipement",
+      "cancel": "Annuler",
+      "content": "Les munitions chargées, implants et boosters actifs vont dans la soute ; l'état des modules, les bonus externes et l'environnement ne sont pas enregistrés.",
+      "mutated": "{count} modules ou drones mutés : le jeu ne retient que le type, les valeurs mutées sont perdues.",
+      "deleteOldFailed": "Le nouvel équipement est enregistré, mais l'ancien « {name} » n'a pas été supprimé ; les deux existent : {reason}",
+      "unknown": "ESI n'a pas confirmé ; l'équipement a peut-être été enregistré, ou non. Actualisez la liste dans 5 minutes pour vérifier avant de réessayer. L'ancien n'a pas été modifié.",
+      "refresh": "Actualiser",
+      "cacheNote": "La liste ESI peut avoir jusqu'à 5 minutes de retard.",
+      "empty": "Aucun équipement",
+      "remove": "Supprimer",
+      "confirmRemove": "Supprimer « {name} » du jeu ? Cette action est définitive.",
+      "removed": "« {name} » supprimé",
+      "heading": "Équipements en jeu",
+      "saveAs": "Enregistrer sous",
+      "local": "Local (navigateur)",
+      "synced": "Synchronisé avec {character}",
+      "unchanged": "Aucune modification à enregistrer",
+      "unsaved": "Contient des modifications non synchronisées avec le jeu",
+      "confirmClose": "Cet équipement contient des modifications non synchronisées avec le jeu. Elles seront perdues à la fermeture.",
+      "saveAnyway": "Enregistrer quand même",
+      "dismiss": "Fermer le message",
+      "problem": {
+        "empty": "L'équipement ne contient rien à enregistrer.",
+        "tooMany": "L'équipement contient {count} objets, la limite ESI est de {max}.",
+        "name": "Le nom doit compter de 1 à {max} caractères."
+      },
+      "error": {
+        "unauthorized": "La connexion a expiré. Reconnectez-vous.",
+        "missingScope": "Accès refusé. Autorisez à nouveau.",
+        "rateLimited": "Limité par ESI, réessayez dans {seconds} s.",
+        "other": "Échec de la requête : {message}"
+      }
+    },
+    "structure": {
+      "title": "Structure",
+      "fullPower": "Pleine puissance",
+      "lowPower": "Faible puissance",
+      "security": "Sécurité",
+      "securityHint": "Influe sur les bonus des optimisations et sur les modules pouvant être en ligne",
+      "securityLevel": {
+        "high_sec": "Haute sécurité",
+        "low_sec": "Basse sécurité",
+        "null_sec": "Sécurité nulle",
+        "wormhole": "Trou de ver"
+      },
+      "fuelPerHour": "Blocs de carburant / heure",
+      "fuelPerMonth": "Blocs de carburant / 30 jours",
+      "fuelToOnline": "Blocs de carburant pour la mise en ligne",
+      "fuelHint": "Modules de service en ligne, bonus de structure inclus ; non arrondi",
+      "blocked": "Modules ne pouvant être en ligne",
+      "blockedHint": "Interdits au niveau de sécurité choisi, donc exclus des résultats",
+      "core": "Réacteur quantique",
+      "coreInstalled": "Installé",
+      "coreMissing": "Non installé",
+      "coreEmpty": "Emplacement de réacteur quantique vide",
+      "coreInstall": "Cliquer pour installer",
+      "coreRemove": "Cliquer pour retirer",
+      "coreHint": "Ne change pas les statistiques. Sans réacteur, une nouvelle structure reste en phase de mise en ligne, coque exposée, et l'équipement des vaisseaux, l'amarrage et les réparations sont indisponibles"
+    },
+    "boosts": {
+      "title": "Bonus de commandement",
+      "all": "{name} : tous",
+      "addLink": "Ajouter un bonus standard…",
+      "addFit": "Ajouter un fitting qui donne des bonus…",
+      "noFits": "Aucun fitting avec une salve commandante chargée",
+      "strengthLabel": "Bonus de vaisseau",
+      "noShipBonus": "Aucun bonus de vaisseau",
+      "shipBonus": "Bonus de vaisseau {percent} %/niveau",
+      "mindlink": "Lien neural",
+      "currentSkills": "Compétences actuelles",
+      "update": "Mettre à jour",
+      "outdated": "Le fitting d’origine a été enregistré avec des modifications",
+      "remove": "Retirer",
+      "hint": "Les bonus standard supposent des compétences au maximum et des salves commandantes T2. Seul le plus fort de chaque type s’applique."
+    },
+    "environment": {
+      "title": "Environnement",
+      "add": "Ajouter un effet de trou de ver, une tempête, une météo abyssale…",
+      "remove": "Retirer",
+      "hint": "Les valeurs proviennent des données du jeu. Les effets qui ne coexistent jamais se remplacent.",
+      "groups": {
+        "wormhole": "Effets de trou de ver",
+        "storm": "Tempêtes métaliminales et de glace",
+        "weather": "Météo abyssale",
+        "cloud": "Nuages abyssaux",
+        "incursion": "Incursions",
+        "other": "Autres"
+      },
+      "names": {
+        "47436": "Petit nuage caustique",
+        "47439": "Petit nuage bioluminescent",
+        "47440": "Nuage bioluminescent intermédiaire",
+        "47441": "Grand nuage bioluminescent",
+        "47467": "Nuage caustique intermédiaire",
+        "47468": "Grand nuage caustique",
+        "47472": "Nuage de filaments intermédiaire",
+        "47473": "Grand nuage de filaments",
+        "47620": "Petit nuage de filaments",
+        "47862": "Tempête de particules exotiques",
+        "47863": "Champ de matière noire",
+        "47864": "Tempête de plasma",
+        "47865": "Tempête électrique",
+        "47866": "Rémanence de rayonnement gamma",
+        "87164": "Dernière liminalité",
+        "87177": "Victoire mineure triglavian",
+        "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
+        "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "Simulation de DPS",
+      "xAxis": "Axe X",
+      "yAxis": "Axe Y",
+      "range": "Étendue",
+      "auto": "Automatique",
+      "distance": "Distance",
+      "anyDistance": "Optimale",
+      "peak": "maximum",
+      "attacker": "Ce vaisseau",
+      "target": "Cible",
+      "speed": "Vitesse",
+      "angle": "Angle",
+      "angleHint": "Angle entre la direction du déplacement et la ligne reliant les vaisseaux ; 90° est entièrement transversal",
+      "signature": "Rayon de signature",
+      "radius": "Rayon du vaisseau",
+      "include": "Inclure",
+      "noWeapons": "Cet équipement n’a aucun module actif, drone ou chasseur infligeant des dégâts",
+      "addTarget": "Ajouter une cible : équipement ou modèle…",
+      "remove": "Retirer",
+      "custom": "Cible personnalisée",
+      "ideal": "Cible idéale (sans résistances)",
+      "uniform": "Résistances uniformes {percent}%",
+      "hint": "Dégâts moyens, sans la variation de qualité des tirs. Les armes dont les dégâts augmentent comptent à pleine puissance ; l’axe du temps part de zéro et inclut les rechargements. Les bombes des chasseurs ne sont pas comptées. Les formules ont été vérifiées avec le graphique de dégâts de Pyfa.",
+      "axis": {
+        "distance": "Distance",
+        "time": "Temps",
+        "targetSpeed": "Vitesse de la cible",
+        "targetSignature": "Rayon de signature de la cible"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Salve",
+        "damage": "Dégâts infligés"
+      },
+      "options": {
+        "resists": "Résistances de la cible",
+        "projected": "Stases, marqueurs de cible, inhibiteurs",
+        "lockRange": "Portée de verrouillage",
+        "droneRange": "Portée de contrôle des drones"
+      },
+      "drones": {
+        "label": "Drones",
+        "auto": "Se rapprochent si assez rapides",
+        "follow": "Toujours sur la cible",
+        "stay": "Restent près du vaisseau"
+      },
+      "layers": {
+        "shield": "Bouclier",
+        "armor": "Blindage",
+        "hull": "Coque"
+      },
+      "resistMode": {
+        "label": "Résistances",
+        "auto": "Couche automatique",
+        "shield": "Résistances du bouclier",
+        "armor": "Résistances du blindage",
+        "hull": "Résistances de la coque",
+        "weighted": "Moyenne pondérée"
+      },
+      "groups": {
+        "fits": "Équipements",
+        "basic": "De base",
+        "t1": "Vaisseaux T1",
+        "t2": "Vaisseaux T2",
+        "asteroid": "PNJ des ceintures d’astéroïdes",
+        "deadspace": "PNJ de Deadspace",
+        "mission": "PNJ de mission et autres",
+        "burnerTeam": "Équipes Burner",
+        "burner": "Burner"
+      },
+      "dialHint": "Glissez ou cliquez pour régler l’angle et la vitesse\nMaj+clic ou clic droit : aligner sur 15° et 5%\nMolette : vitesse uniquement\nFlèches : gauche/droite pour l’angle, haut/bas pour la vitesse, Maj pour de plus grands pas",
+      "dialAngleHint": "Glissez ou cliquez pour régler l’angle\nMaj+clic ou clic droit : aligner sur 15°\nFlèches gauche/droite : modifier l’angle, Maj pour de plus grands pas",
+      "inert": {
+        "ideal": "Toutes les cibles ont un rayon de signature infini : la vitesse et l’angle n’influent pas sur les tirs et ne changent pas la courbe. Saisissez un rayon de signature pour voir l’effet.",
+        "useOwn": "Utiliser cet équipement comme cible",
+        "missile": "Les dégâts des missiles, bombes, bombes de proximité et projecteurs de vortons ne dépendent ni de l’angle ni de la vitesse de ce vaisseau ; les modifier ne change pas la courbe."
+      },
+      "approach": {
+        "label": "Simuler l’approche",
+        "start": "Distance de départ",
+        "tip": "Déplace les deux vaisseaux au fil du temps et compte les dégâts des missiles au moment où chaque salve touche.",
+        "note": "Les deux vaisseaux partent de la distance de départ et se déplacent à la vitesse et à l’angle constants des cadrans. Les angles restent relatifs à la ligne entre les vaisseaux ; une fois au contact, ils restent ensemble. Les dégâts des missiles comptent à l’impact ; ceux qui ne rattrapent pas la cible pendant leur temps de vol la manquent. Les autres armes utilisent la distance au moment du tir. Hypothèse : les missiles accélèrent depuis l’arrêt sans hériter de la vitesse de ce vaisseau ; l’accélération des vaisseaux et le trajet des drones sont ignorés. Pyfa n’a pas de calcul équivalent."
+      }
     }
   }
 }

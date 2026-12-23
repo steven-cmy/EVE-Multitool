@@ -28,6 +28,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { MapMode } from '../domain/types';
+import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
 
 export interface MapPoint {
   id: number;
@@ -54,6 +55,10 @@ export type LabelLevel = keyof LabelLevels;
 
 export interface StarMapEvents {
   onPick: (id: number) => void;
+  /** 3D 里右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
+  onMenu?: (id: number | undefined, page: { x: number; y: number }) => void;
+  /** 画布上有按下动作 */
+  onPress?: () => void;
   onLevel?: (level: LabelLevel) => void;
 }
 
@@ -63,6 +68,7 @@ const SYSTEM_ZOOM = 32;
 const MAX_LABELS = 140;
 const PICK_RADIUS = 14;
 const FOV = 45;
+const FLY_MS = 350;
 
 const dot = (ring: boolean): CanvasTexture => {
   const canvas = document.createElement('canvas');
@@ -112,7 +118,11 @@ export class StarMap {
   private width = 1;
   private height = 1;
   private observer: ResizeObserver;
-  private down?: { x: number; y: number };
+  private detach: () => void;
+  private framed: MapPoint[] = [];
+  /** 3D 里焦点锁在某个星系上：滚轮朝它缩放，不跟着指针跑，直到平移或重新取景 */
+  private locked?: Vector3;
+  private flight?: { from: Vector3; to: Vector3; start: number };
 
   constructor(
     private container: HTMLElement,
@@ -125,8 +135,24 @@ export class StarMap {
     canvas.style.display = 'block';
     canvas.style.touchAction = 'none';
     container.prepend(canvas);
-    canvas.addEventListener('pointerdown', this.pointerDown);
-    canvas.addEventListener('pointerup', this.pointerUp);
+    this.detach = attachMapPointer(canvas, {
+      press: () => {
+        // 移动途中又有操作：直接到位，焦点才不会停在半路
+        if (this.flight) this.flight.start = -Infinity;
+        this.stepFlight();
+        this.events.onPress?.();
+      },
+      click: this.pickAt,
+      doubleClick: (x, y) => {
+        if (this.mode === '2d') return this.pickAt(x, y);
+        const id = this.pick(x, y);
+        if (id !== undefined) this.center(id);
+      },
+      menu: (x, y, page) => {
+        if (this.mode === '2d') this.pickAt(x, y);
+        else this.events.onMenu?.(this.pick(x, y), page);
+      },
+    });
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(container);
     this.resize();
@@ -136,17 +162,12 @@ export class StarMap {
     return this.mode === '2d' ? this.ortho : this.perspective;
   }
 
-  private pointerDown = (event: PointerEvent) => {
-    this.down = event.isPrimary ? { x: event.clientX, y: event.clientY } : undefined;
+  private pickAt = (x: number, y: number) => {
+    const id = this.pick(x, y);
+    if (id !== undefined) this.events.onPick(id);
   };
 
-  private pointerUp = (event: PointerEvent) => {
-    const down = this.down;
-    this.down = undefined;
-    if (!down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) return;
-    const box = this.renderer.domElement.getBoundingClientRect();
-    const x = event.clientX - box.left;
-    const y = event.clientY - box.top;
+  private pick(x: number, y: number): number | undefined {
     let best: number | undefined;
     let distance = PICK_RADIUS;
     const v = new Vector3();
@@ -158,8 +179,8 @@ export class StarMap {
         best = point.id;
       }
     }
-    if (best !== undefined) this.events.onPick(best);
-  };
+    return best;
+  }
 
   /** 世界坐标 → 画布像素；在画面外返回 false */
   private project(point: { x: number; y: number; z: number }, out: Vector3): boolean {
@@ -225,7 +246,15 @@ export class StarMap {
     return new LineSegments(geometry, paint);
   }
 
+  /** 回到刚打开时的取景 */
+  reset() {
+    this.frameOn(this.framed);
+  }
+
   private frameOn(points: MapPoint[]) {
+    this.framed = points;
+    this.locked = undefined;
+    this.flight = undefined;
     const min = new Vector3(Infinity, Infinity, Infinity);
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     const v = new Vector3();
@@ -262,10 +291,52 @@ export class StarMap {
     } else {
       controls.minDistance = 2;
     }
-    controls.addEventListener('change', () => this.requestRender());
+    controls.addEventListener('change', () => {
+      // 平移离开了锁定的星系（滚轮和旋转不会移动焦点）
+      if (
+        this.locked &&
+        !this.flight &&
+        this.locked.distanceTo(controls.target) * this.pixelsPerLightYear() > DRAG_THRESHOLD
+      ) {
+        this.lock(undefined);
+      }
+      this.requestRender();
+    });
     controls.update();
     this.controls = controls;
     this.requestRender();
+  }
+
+  private lock(target: Vector3 | undefined) {
+    this.locked = this.mode === '3d' ? target : undefined;
+    if (this.controls) this.controls.zoomToCursor = !this.locked;
+  }
+
+  /** 3D：把焦点移到某个星系上，角度和远近不变 */
+  center(id: number) {
+    const point = this.points[this.index.get(id) ?? -1];
+    if (!point || !this.controls) return;
+    const to = new Vector3(point.x, point.y, point.z);
+    this.lock(to);
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.flight = {
+      from: this.controls.target.clone(),
+      to,
+      start: still ? -Infinity : performance.now(),
+    };
+    this.requestRender();
+  }
+
+  private stepFlight() {
+    const { flight, controls } = this;
+    if (!flight || !controls) return;
+    const t = Math.min(1, (performance.now() - flight.start) / FLY_MS);
+    const next = flight.from.clone().lerp(flight.to, t * t * (3 - 2 * t));
+    this.camera.position.add(next.clone().sub(controls.target));
+    controls.target.copy(next);
+    controls.update();
+    if (t >= 1) this.flight = undefined;
+    else this.requestRender();
   }
 
   /** 视角移到某个星系并放大到能看见它周围 */
@@ -281,6 +352,8 @@ export class StarMap {
     } else {
       offset.setLength(Math.min(offset.length(), 25));
     }
+    this.flight = undefined;
+    this.lock(target);
     controls.target.copy(target);
     this.camera.position.copy(target).add(offset);
     controls.update();
@@ -302,6 +375,8 @@ export class StarMap {
     } else {
       offset.multiplyScalar(0.4);
     }
+    this.flight = undefined;
+    this.lock(undefined);
     controls.target.copy(target);
     this.camera.position.copy(target).add(offset);
     controls.update();
@@ -438,6 +513,7 @@ export class StarMap {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
+      this.stepFlight();
       this.camera.updateMatrixWorld();
       this.renderer.render(this.scene, this.camera);
       this.drawLabels();
@@ -460,8 +536,7 @@ export class StarMap {
     for (const object of [this.cloud, this.gates, this.rings, this.route, this.sphere]) {
       this.clearObject(object);
     }
-    this.renderer.domElement.removeEventListener('pointerdown', this.pointerDown);
-    this.renderer.domElement.removeEventListener('pointerup', this.pointerUp);
+    this.detach();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();

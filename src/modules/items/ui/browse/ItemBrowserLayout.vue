@@ -1,5 +1,8 @@
 <template>
-  <div class="browser" :class="{ 'tree-open': open }">
+  <div
+    class="browser page-fill"
+    :class="{ 'tree-open': open }"
+  >
     <button type="button" class="tree-toggle" :aria-expanded="open" @click="open = !open">
       <n-icon size="16"><Sitemap /></n-icon>
       <span>{{ i18n.t('browse.title') }}</span>
@@ -9,14 +12,10 @@
       <BrowserTree :selected-key="selectedKey" @path="crumbs = $event" />
     </aside>
     <div class="browser-main">
-      <nav v-if="crumbs.length" class="browser-path" :title="pathText" :aria-label="pathText">
-        <template v-for="(crumb, index) in crumbs" :key="index">
-          <span v-if="index" class="path-sep" aria-hidden="true">/</span>
-          <router-link :to="crumb.to" class="path-link">{{ crumb.name }}</router-link>
-        </template>
-      </nav>
-      <slot />
+      <!-- 面包屑由各页放在自己面板的标题栏下方（BrowserPath） -->
+      <slot :crumbs="crumbs" />
     </div>
+    <MarketTicker class="browser-ticker" />
   </div>
 </template>
 
@@ -26,11 +25,13 @@ import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { Sitemap } from '@vicons/tabler';
 import { useBrowseStore, type BrowseMode } from '@/modules/items/store/BrowseStore';
+import MarketTicker from '@/modules/items/ui/market/MarketTicker.vue';
 import BrowserTree from './BrowserTree.vue';
 import type { PathCrumb } from './tree';
 
 /**
- * 物品浏览器外壳：左树右内容。
+ * 物品浏览器外壳：左树右内容，最后一行是滚动价格条。整体占满顶栏和页脚之间的高度（theme.css 的 page-fill），
+ * 左树和右侧内容各自滚动；右侧的页面负责让自己的列表在剩余高度里滚动。
  * 列表页用 `mode` 指定模式（路由为准）；物品页给出物品的市场分组 / 物品组，
  * 首次进入时优先市场模式，没有市场分组再用分类模式，之后尊重用户手动切换。
  */
@@ -45,13 +46,16 @@ const i18n = useI18n();
 const route = useRoute();
 const store = useBrowseStore();
 const open = ref(false);
+
 const crumbs = ref<PathCrumb[]>([]);
 const pathText = computed(() => crumbs.value.map((crumb) => crumb.name).join(' / '));
 
 watch(
   () => props.mode,
   (mode) => {
-    if (mode) store.mode = mode;
+    // 市场页尊重设置里选的模式（面包屑和列表一致）；分类页临时用分类模式
+    if (mode === 'category') store.mode = 'category';
+    else if (mode === 'market') store.restoreMode();
   },
   { immediate: true },
 );
@@ -82,17 +86,18 @@ watch(() => route.fullPath, () => (open.value = false));
 .browser {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  gap: var(--s5);
-  align-items: start;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--s4) var(--s5);
 }
 
 .browser-side {
-  position: sticky;
-  top: var(--s4);
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 2 * var(--s4));
-  overflow: hidden;
+  min-height: 0;
+}
+
+.browser-ticker {
+  grid-column: 1 / -1;
 }
 
 .browser-main {
@@ -100,39 +105,25 @@ watch(() => route.fullPath, () => (open.value = false));
   flex-direction: column;
   gap: var(--s4);
   min-width: 0;
+  min-height: 0;
+}
+
+/* 右侧面板占满剩余高度，内部的列表 / 详情自己滚动 */
+.browser-main > :deep(.panel) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .tree-toggle {
   display: none;
 }
 
-.path-sep {
-  margin: 0 0.4em;
-}
-
-.path-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.path-link:hover,
-.path-link:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.browser-path {
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.85em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @media (max-width: 900px) {
   .browser {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     gap: var(--s3);
   }
 
@@ -159,18 +150,17 @@ watch(() => route.fullPath, () => (open.value = false));
     white-space: nowrap;
   }
 
-  .browser-path {
-    display: none;
-  }
-
   .browser-side {
     display: none;
-    position: static;
-    max-height: 60vh;
   }
 
+  /* 手机上展开树时它占满内容区，选中后自动收起 */
   .browser.tree-open .browser-side {
     display: flex;
+  }
+
+  .browser.tree-open .browser-main {
+    display: none;
   }
 }
 </style>

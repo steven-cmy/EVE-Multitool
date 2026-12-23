@@ -44,7 +44,7 @@
     "rangeSell": "Venta",
     "rangeBuy": "Compra",
     "rangeReference": "Referencia",
-    "estimateNote": "El total de compra, el total de venta y las columnas de precio solo contienen precios tomados del mercado. Las copias de planos no tienen órdenes de mercado, así que reciben un rango estimado aparte, que se suma al total del rango. Mínimo = lo que costaría volver a hacer la copia: en T1 la tarifa del trabajo de copia; en T2 el coste esperado de invención por ejecución por las ejecuciones restantes (habilidades V, sin decryptor); los originales T2 se tratan como inexistentes. Los objetos no publicados no se valoran. En T3 son los costes esperados de ingeniería inversa (reliquia, núcleos de datos y tarifa del trabajo, suponiendo igual probabilidad para cada plano posible). Los planos de facción, de historia y otros especiales no tienen original en circulación y no se pueden inventar, así que su mínimo es 0. Máximo = lo que podría pagar un fabricante: ingresos del producto tras 7,5 % de impuesto, menos materiales con el ME del contrato, menos tarifa del trabajo, menos un 10 % de beneficio sobre el coste; nunca por debajo del mínimo, y una copia que da pérdidas al fabricar se marca. Productos, materiales y núcleos de datos se valoran con el promedio de referencia de CCP, sea cual sea el modo elegido. El precio del original, el tiempo, la investigación y la escasez no se incluyen, así que son rangos aproximados, no precios. Los módulos abisales no se valoran: su valor depende de atributos que el texto pegado no contiene, consúltalos en Mutamarket.",
+    "estimateNote": "El total de compra, el total de venta y las columnas de precio solo contienen precios tomados del mercado. Las copias de planos no tienen órdenes de mercado, así que reciben un rango estimado aparte, que se suma al total del rango.\nMínimo = lo que costaría volver a hacer la copia: en T1 la tarifa del trabajo de copia; en T2 el coste esperado de invención por ejecución por las ejecuciones restantes (habilidades V, sin desencriptador); los originales T2 se tratan como inexistentes. Los objetos no publicados no se valoran. En T3 son los costes esperados de ingeniería inversa (reliquia, núcleos de datos y tarifa del trabajo, suponiendo igual probabilidad para cada plano posible). Los planos de facción, de historia y otros especiales no tienen original en circulación y no se pueden inventar, así que su mínimo es 0.\nMáximo = lo que podría pagar un fabricante: ingresos del producto tras 7,5 % de impuesto, menos materiales con el ME del contrato, menos tarifa del trabajo, menos un 10 % de beneficio sobre el coste; nunca por debajo del mínimo, y una copia que da pérdidas al fabricar se marca.\nProductos, materiales y núcleos de datos se valoran con el promedio de referencia de CCP, sea cual sea el modo elegido. El precio del original, el tiempo, la investigación y la escasez no se incluyen, así que son rangos aproximados, no precios.\nLos módulos abisales no se valoran: su valor depende de atributos que el texto pegado no contiene, consúltalos en Mutamarket.",
     "scopeLabel": "Objetos del killmail",
     "scopeAll": "Todos",
     "scopeDropped": "Soltados",
@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Intro para tasar",
     "pricingLabel": "Cálculo del precio",
+    "coefficient": "Coeficiente",
+    "coefficientHint": "Todos los precios se multiplican por este porcentaje: 90 equivale al 90 % del precio. 100 no cambia nada.",
+    "coefficientFrozen": "La instantánea compartida conserva el coeficiente con el que se guardó. Cambia a precios en vivo para modificarlo.",
+    "coefficientNote": "Multiplicado por {percent} %: los precios unitarios, subtotales y totales de abajo son precios calculados, no de mercado. ▲ / ▼ siguen comparando el precio de mercado original.",
     "pricing": {
       "walk": "Modo ejecución"
     },
@@ -78,6 +82,33 @@
     "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado.",
     "regionalAbove": "{percent} % por encima del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
     "regionalBelow": "{percent} % por debajo del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
-    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Fuente: "
+    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Verde es mejor (precio de compra más alto, precio de venta más bajo), rojo es peor. Fuente: ",
+    "share": "Compartir",
+    "shareHint": "Guardar una instantánea de este resultado (objetos, cantidades y precios) y copiar el enlace",
+    "copyLink": "Copiar enlace",
+    "linkCopied": "Enlace copiado",
+    "copyLinkFailed": "No se pudo copiar automáticamente. Enlace: {url}",
+    "shareError": {
+      "offline": "Compartir necesita el servidor, que no está disponible ahora.",
+      "network": "No se pudo conectar con el servidor. Inténtalo más tarde.",
+      "tooLarge": "Este resultado es demasiado grande para compartirlo.",
+      "rateLimited": "Se ha compartido demasiado desde tu red. Inténtalo más tarde.",
+      "failed": "No se pudo compartir. Inténtalo más tarde."
+    },
+    "snapshot": {
+      "title": "Instantánea compartida",
+      "info": "Guardada {time} · {detail}",
+      "expires": "Enlace válido hasta {time}",
+      "priceLabel": "Precios",
+      "priceThen": "Precios de entonces",
+      "priceLive": "Precios actuales",
+      "liveNote": "Los precios actuales usan el mercado y el método de precio elegidos en esta página.",
+      "notFound": "No se encontró esta instantánea compartida. Puede haber caducado o haberse eliminado.",
+      "invalid": "No se puede leer esta instantánea compartida.",
+      "unavailable": "Las instantáneas compartidas no están disponibles en este servidor.",
+      "failed": "No se pudo cargar la instantánea compartida. Inténtalo más tarde.",
+      "failedTitle": "Instantánea no cargada",
+      "cut": "El resultado es demasiado largo: la instantánea compartida solo guarda las primeras {shown} de {total} filas y sus totales no incluyen el resto."
+    }
   }
 }

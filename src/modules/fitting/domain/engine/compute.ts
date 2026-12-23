@@ -1,6 +1,6 @@
 import type { Calculation, DamageProfile, Fit as EsfFit, Violation } from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type FighterClass, type LaunchLimits } from '../launch';
-import { droneStacks, fighterStacks, stripOffline } from '../model';
+import { droneStacks, fighterStacks, normalizeBays, stackKey, stripOffline } from '../model';
 import {
   applyActiveDrones,
   applyActiveFighters,
@@ -10,7 +10,17 @@ import {
   resetDroneStates,
   type FitStats,
 } from './esf';
+import {
+  correctAttributes,
+  needsAttributeCorrection,
+  NO_ATTRIBUTE_CORRECTION,
+} from './attributeCorrections';
+import { capacitorOf } from './capacitorSimulation';
+import { combatProfile, type CombatProfile } from './combat';
+import { correctDps } from './dpsCorrections';
+import { moduleColumns } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
+import { securityBlocked, structureStats } from './structure';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
 
@@ -29,6 +39,9 @@ const FIGHTER_CLASSES: { name: FighterClass; flag: number; tubes: number }[] = [
   { name: 'light', flag: 2212, tubes: 2217 },
   { name: 'support', flag: 2213, tubes: 2218 },
   { name: 'heavy', flag: 2214, tubes: 2219 },
+  { name: 'standupLight', flag: 2740, tubes: 2737 },
+  { name: 'standupSupport', flag: 2741, tubes: 2738 },
+  { name: 'standupHeavy', flag: 2742, tubes: 2739 },
 ];
 
 /**
@@ -39,18 +52,36 @@ export type FitViolation = Violation & { typeID?: number; chargeTypeID?: number 
 
 export interface ComputeInput {
   /** 无人机 / 舰载机请求放出的架数（超限部分在这里裁掉） */
-  drones?: { typeID: number; count: number }[];
+  drones?: { typeID: number; count: number; key?: string }[];
   fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
+  /** 装在炮台硬点上的模块 typeID（电容模拟里同类炮台同时激活）；不给时按有没有跟踪速度判断 */
+  turrets?: number[];
+  /** 伤害持续期间每个目标只受一次伤害的末日武器 typeID（收割者，doomsdaySlash 效果） */
+  singleHit?: number[];
   damageProfile?: DamageProfile;
   validate?: boolean;
+  /** 另外给出伤害图用的数据 */
+  combat?: boolean;
 }
 
 export interface ComputeResult {
   stats: FitStats;
   violations: FitViolation[];
   limits: LaunchLimits;
+  combat?: CombatProfile;
 }
+
+const MODULE_RACKS = new Set(['high', 'medium', 'low', 'rig', 'subsystem', 'service']);
+
+/**
+ * 送去计算的装配：去掉离线的物品（舱里的无人机 / 舰载机、关掉的植入体和增效剂等），
+ * 但保留离线模块：有些模块离线时效果仍生效，其余效果在 attributeCorrections 里去掉。
+ */
+const forCalculation = (fit: EsfFit): EsfFit => ({
+  ...fit,
+  items: fit.items.filter((item) => item.state !== 'offline' || MODULE_RACKS.has(item.slot.type)),
+});
 
 const isBay = (type: string): boolean =>
   type === 'drone_bay' || type === 'fighter_bay' || type === 'fighter_tube';
@@ -88,7 +119,7 @@ function readLimits(fit: EsfFit): LaunchLimits {
     squadronSize,
     classTubes: Object.fromEntries(
       FIGHTER_CLASSES.map((entry) => [entry.name, ship(entry.tubes)]),
-    ) as Record<FighterClass, number>,
+    ) as LaunchLimits['classTubes'],
     fighterClass,
   };
 }
@@ -109,15 +140,21 @@ const describeViolations = (calculation: Calculation, calculated: EsfFit): FitVi
 
 /** `source` 是已经 post_load 过、带角色技能和环境的装配 */
 export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeResult {
-  let fit = resetDroneStates(source);
+  // post_load 会把舰载机放进发射管；先收回机库，放出数量以请求为准
+  let fit = resetDroneStates(normalizeBays(source).fit);
   const limits = readLimits(fit);
-  const requested = (entries: { typeID: number; count: number }[] | undefined) =>
-    Object.fromEntries((entries ?? []).map((entry) => [entry.typeID, entry.count]));
+  const requested = (entries: { typeID: number; count: number; key?: string }[] | undefined) =>
+    Object.fromEntries((entries ?? []).map((entry) => [stackKey(entry), entry.count]));
 
-  const drones = allocateDrones(droneStacks(fit), requested(input.drones), limits).counts;
+  const stacks = droneStacks(fit);
+  const drones = allocateDrones(stacks, requested(input.drones), limits).counts;
   fit = applyActiveDrones(
     fit,
-    Object.entries(drones).map(([typeID, count]) => ({ typeID: Number(typeID), count })),
+    stacks.map((stack) => ({
+      typeID: stack.typeID,
+      key: stack.key,
+      count: drones[stackKey(stack)] ?? 0,
+    })),
   );
   const fighters = allocateFighters(fighterStacks(fit), requested(input.fighters), limits).counts;
   fit = applyActiveFighters(
@@ -130,21 +167,70 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   );
   fit = applyBoosterSideEffects(fit, input.boosterEffects ?? []);
 
-  const calculated = stripOffline(fit);
-  const calculation = calculateFit(calculated, { validate: input.validate ?? true });
-  const reloadAttribute = esfAttribute('damagePerSecondWithReload');
-  const fighterReloadDps = calculated.items.reduce(
-    (sum, item, index) =>
-      item.slot.type === 'fighter_tube'
-        ? sum +
-          (calculation.items[index]?.attributes.get(reloadAttribute)?.value ?? 0) *
-            (item.quantity ?? 1)
-        : sum,
-    0,
+  let calculated = forCalculation(fit);
+  let calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  const blocked = securityBlocked(calculated, calculation, source.environment?.security);
+  if (blocked.size > 0) {
+    calculated = {
+      ...calculated,
+      items: calculated.items.map((item, index) =>
+        blocked.has(index) ? { ...item, state: 'offline' as const } : item,
+      ),
+    };
+    calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  }
+  const dps = correctDps(calculated, calculation, new Set(input.singleHit ?? []));
+  const shipOverrides = new Map<number, number>();
+  let corrected = NO_ATTRIBUTE_CORRECTION;
+  const corrects = needsAttributeCorrection(calculated, calculation);
+  const detailed =
+    corrects || input.combat
+      ? calculateFit(calculated, { validate: false, sources: true })
+      : calculation;
+  if (corrects) {
+    corrected = correctAttributes(calculated, detailed);
+    for (const [attribute, value] of corrected.ship) {
+      shipOverrides.set(attribute, value);
+    }
+    dps.dps += corrected.dps;
+    dps.dpsWithReload += corrected.dpsWithReload;
+    dps.volley += corrected.volley;
+  }
+  // 电容按逐次激活模拟（含注电器换弹），替换引擎的连续平均值
+  const capacitor = capacitorOf(
+    calculated,
+    calculation,
+    input.turrets ? new Set(input.turrets) : undefined,
   );
+  shipOverrides.set(esfAttribute('capacitorStablePercentage'), capacitor.percent);
+  shipOverrides.set(esfAttribute('capacitorDepletesIn'), capacitor.depletesIn);
+  const stats: FitStats = {
+    ...readStats(calculation, input.damageProfile, dps, shipOverrides),
+    modules: moduleColumns(calculated, calculation),
+    structure: structureStats(calculated, calculation, blocked),
+  };
   return {
-    stats: readStats(calculation, input.damageProfile, fighterReloadDps),
+    stats,
     violations: describeViolations(calculation, calculated),
     limits,
+    ...(input.combat
+      ? {
+          combat: combatProfile({
+            fit: calculated,
+            calculation: detailed,
+            correction: corrected,
+            singleHit: new Set(input.singleHit ?? []),
+            shipAttribute: (id) =>
+              shipOverrides.get(id) ?? detailed.ship.attributes.get(id)?.value ?? 0,
+            repairs: {
+              shield: stats.repairs.shield.hp,
+              armor: stats.repairs.armor.hp,
+              hull: stats.repairs.hull.hp,
+              passive: stats.repairs.passiveShield.hp,
+            },
+            isStructure: stats.structure !== undefined,
+          }),
+        }
+      : {}),
   };
 }

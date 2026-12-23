@@ -31,10 +31,10 @@
       "title": "PI-Fertigkeiten und ihre Wirkung",
       "cc": "Kommandozentrale bis Stufe {level}: CPU {cpu} tf, Energie {power} MW",
       "colonies": "Bis zu {count} Kolonien gleichzeitig",
-      "range": "Fernerkundung scannt im Umkreis von {ly} LJ",
-      "rangeNone": "Fernerkundung Stufe 0: kein Fernscan möglich",
-      "customs": "Zollrecht-Expertise {level}: Zollsteuer im Hochsec −{level} % (im Modus „Hochsec-POCO“)",
-      "planetology": "Planetologie und Fortgeschrittene Planetologie verbessern nur die Scangenauigkeit; hier ohne berechenbare Wirkung."
+      "range": "Remote Sensing scannt im Umkreis von {ly} LJ",
+      "rangeNone": "Remote Sensing Stufe 0: kein Fernscan möglich",
+      "customs": "Customs Code Expertise {level}: Zollsteuer im Hochsec −{level} % (im Modus „Hochsec-POCO“)",
+      "planetology": "Planetology und Advanced Planetology verbessern nur die Scangenauigkeit; hier ohne berechenbare Wirkung."
     },
     "tax": {
       "rate": "Zollsatz (%)",
@@ -44,7 +44,7 @@
       "highsec": "Hochsec-POCO",
       "viaCc": "Export per Kommandozentrale-Start (×1,5)",
       "exportTarget": "Exportsteuer beim Verkauf des Produkts zahlen",
-      "highsecNote": "Hochsec-POCO: 10 % NPC + Spielersteuer − Fertigkeitsstufe = {rate} % (Zollrecht-Expertise {level}).",
+      "highsecNote": "Hochsec-POCO: 10 % NPC + Spielersteuer − Fertigkeitsstufe = {rate} % (Customs Code Expertise {level}).",
       "note": "Exportgebühr = Basiswert × Satz (×1,5 ab Kommandozentrale); Importgebühr = Basiswert × Satz × 0,5. Basiswert je Einheit: P0 5, P1 400, P2 7.200, P3 60.000, P4 1.200.000 ISK (entspricht dem SDE)."
     },
     "recipe": {
@@ -94,7 +94,7 @@
       "rangeJumps": "Max. Sprünge (0 = nur dieses System)",
       "rangeLy": "Max. Lichtjahre (0 = nur dieses System)",
       "load": "Planeten laden",
-      "useRemote": "Meine Fernerkundungsreichweite nutzen ({ly} LJ)",
+      "useRemote": "Meine Remote-Sensing-Reichweite nutzen ({ly} LJ)",
       "gateNote": "Sprünge zählen nur Sternentore (keine Wurmlöcher oder Brücken).",
       "summary": "{systems} Systeme gezählt; {skipped} Planeten sind nicht besiedelbar (zersplittert oder verbrannt) und werden ignoriert.",
       "clear": "Leeren",
@@ -150,8 +150,8 @@
       "yield": "Ertrag",
       "perHour": "Pro Stunde",
       "verifyTitle": "Was geprüft ist und was nicht",
-      "v1": "Formel und Konstanten stammen aus der EVE-Entwicklerdokumentation (Abbau {decay}, Rauschen {noise}); beide entsprechen den SDE-Standardwerten (ecuDecayFactor 1683, ecuNoiseFactor 1687).",
-      "v2": "Diese Umsetzung reproduziert die Referenzrechnung der Dokumentation Zyklus für Zyklus (Unit-Tests).",
+      "v1": "Formel und Konstanten stammen aus der EVE-Entwicklerdokumentation (Abbau {decay}, Rauschen {noise}); beide entsprechen den SDE-Standardwerten.",
+      "v2": "Diese Umsetzung reproduziert die Referenzrechnung der Dokumentation Zyklus für Zyklus.",
       "v3": "Noch nicht mit echten Spiel- oder angemeldeten ESI-Kolonie-Daten abgeglichen.",
       "v4": "Ob ESIs qty_per_cycle schon alle Köpfe enthält und ob Köpfe einfach einzeln addiert werden können, sind ungeprüfte Annahmen.",
       "formula": "Ertrag von Zyklus i = floor(w × q / (1 + t × 0,012) × (1 + 0,8 × Rauschen)), mit w = Zyklussekunden / 900, t = (i + 0,5) × w; Rauschen = Mittel dreier Kosinusterme, nicht unter 0."

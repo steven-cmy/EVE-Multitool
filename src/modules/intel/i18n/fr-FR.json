@@ -3,7 +3,7 @@
     "title": "Renseignement pilote",
     "card": {
       "title": "Renseignement pilote",
-      "desc": "Profil public et de combat des personnages, corporations et alliances"
+      "desc": "Profil public et de combat des personnages, corporations et alliances."
     },
     "kicker": "Données publiques",
     "placeholder": "Nom ou ID : personnage, corporation, alliance",
@@ -140,6 +140,10 @@
     "noDoctrineLoss": "Aucune perte de ce vaisseau dans cette doctrine",
     "openShipIntel": "Voir le renseignement sur ce vaisseau",
     "shipPlaces": "Systèmes et régions",
-    "shipPilots": "Pilotes les plus fréquents de ce vaisseau"
+    "shipPilots": "Pilotes les plus fréquents de ce vaisseau",
+    "paste": {
+      "failed": "Le presse-papiers ne correspond à aucun personnage, corporation ou alliance, vérifiez-le et cherchez manuellement",
+      "empty": "Le presse-papiers est vide"
+    }
   }
 }

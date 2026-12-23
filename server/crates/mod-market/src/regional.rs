@@ -11,7 +11,8 @@
 //! - 归档可能在发布后又被补全（过去的日子会原地更新），所以每小时对最近 3 天核对一次记录数；
 //! - 下载一个文件一次，文件之间留间隔，不并发。
 //!
-//! 只存「每个（星域，物品）最新的一天」。EVE Ref 里没有的物品（例如当天没成交）由后台队列向 ESI
+//! 这里只存「每个（星域，物品）最新的一天」；所有星域合并的历史走势在 `universe_history`，和这里共用
+//! 下载下来的同一个文件。EVE Ref 里没有的物品（例如当天没成交）由后台队列向 ESI
 //! 的历史接口补（走 `EsiGate`，该路由间隔 800 毫秒），每个物品 24 小时内最多问一次，标记来源 `esi`。
 //! 接口读取只查内存里的这张表，不发任何请求。
 
@@ -20,7 +21,7 @@ use std::io::{BufRead, BufReader};
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::{Mutex, PoisonError, RwLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
@@ -31,6 +32,7 @@ use utoipa::ToSchema;
 
 use crate::esi::EsiClient;
 use crate::model::HistoryEntry;
+use crate::universe_history::{self, UniverseHistoryStore};
 
 pub const SOURCE_EVEREF: &str = "everef";
 pub const SOURCE_ESI: &str = "esi";
@@ -116,7 +118,7 @@ pub struct RegionalStore {
     last_import: RwLock<Option<(i64, String)>>,
 }
 
-fn now_secs() -> i64 {
+pub(crate) fn now_secs() -> i64 {
     i64::try_from(
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -719,11 +721,43 @@ pub struct ImportReport {
     pub rows: usize,
     /// 下载的字节数（压缩后）
     pub bytes: usize,
+    /// 这次取到的 `totals.json`，接着补更早的日子时不用再取一次
+    pub totals: HashMap<String, i64>,
+}
+
+/// 下载一天的归档到临时文件，在阻塞线程里交给 `parse`，用完删掉。返回下载的字节数和解析结果；
+/// 外层的错误是下载失败。
+pub(crate) async fn fetch_day<T: Send + 'static>(
+    client: &EverefClient,
+    day: &str,
+    parse: impl FnOnce(&Path) -> Result<T, String> + Send + 'static,
+) -> Result<(usize, Result<T, String>), String> {
+    static DOWNLOADS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let temp = std::env::temp_dir().join(format!(
+        "eve-market-history-{day}-{}-{}.csv.bz2",
+        std::process::id(),
+        DOWNLOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let result = match client.download_day(day, &temp).await {
+        Ok(size) => {
+            let path = temp.clone();
+            let parsed = tokio::task::spawn_blocking(move || parse(&path))
+                .await
+                .map_err(|error| error.to_string())
+                .and_then(|parsed| parsed);
+            Ok((usize::try_from(size).unwrap_or(usize::MAX), parsed))
+        }
+        Err(error) => Err(error),
+    };
+    let _ = tokio::fs::remove_file(&temp).await;
+    result
 }
 
 /// 核对一次：对每个该导入的日子，记录数与上次不同才下载。旧的日子先导入，所以新的日子最后写、最终生效。
+/// 给了 `universe` 时同一个文件顺带写入全宇宙合并的历史。
 pub async fn import_round(
     store: &RegionalStore,
+    universe: Option<&UniverseHistoryStore>,
     client: &EverefClient,
     now: i64,
     pause: Duration,
@@ -733,6 +767,9 @@ pub async fn import_round(
     days.reverse();
     let mut report = ImportReport::default();
     let mut downloaded = false;
+    if let Some(universe) = universe {
+        universe.ready().await.map_err(|e| e.to_string())?;
+    }
     for day in days {
         let total = totals[&day];
         if store
@@ -740,6 +777,7 @@ pub async fn import_round(
             .await
             .map_err(|e| e.to_string())?
             == Some(total)
+            && universe.is_none_or(|universe| universe.total_of(&day) == Some(total))
         {
             report.unchanged.push(day);
             continue;
@@ -748,31 +786,27 @@ pub async fn import_round(
             tokio::time::sleep(pause).await;
         }
         downloaded = true;
-        static DOWNLOADS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let temp = std::env::temp_dir().join(format!(
-            "eve-market-history-{day}-{}-{}.csv.bz2",
-            std::process::id(),
-            DOWNLOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-        ));
-        let downloaded_size = client.download_day(&day, &temp).await;
         let regions = store.regions.clone();
-        let parse_path = temp.clone();
-        let parsed = match downloaded_size {
-            Ok(size) => {
-                tokio::task::spawn_blocking(move || parse_day_archive(&parse_path, &regions))
-                    .await
-                    .map_err(|error| error.to_string())
-                    .and_then(|rows| rows.map(|rows| (size, rows)))
-            }
-            Err(error) => Err(error),
-        };
-        let _ = tokio::fs::remove_file(&temp).await;
-        let (size, rows) = parsed?;
-        let size = usize::try_from(size).unwrap_or(usize::MAX);
+        let merge_day = universe.map(|_| day.clone());
+        let (size, parsed) = fetch_day(client, &day, move |path| {
+            let rows = parse_day_archive(path, &regions)?;
+            let merged = merge_day
+                .map(|day| universe_history::aggregate_day_archive(path, &day))
+                .transpose()?;
+            Ok((rows, merged))
+        })
+        .await?;
+        let (rows, merged) = parsed?;
         let changed = store
             .apply(&rows, SOURCE_EVEREF)
             .await
             .map_err(|e| e.to_string())?;
+        if let (Some(universe), Some(merged)) = (universe, merged) {
+            universe
+                .replace_day(&day, total, &merged)
+                .await
+                .map_err(|e| e.to_string())?;
+        }
         store
             .record_day(&day, total)
             .await
@@ -788,6 +822,7 @@ pub async fn import_round(
             store.touch_import(day);
         }
     }
+    report.totals = totals;
     Ok(report)
 }
 
@@ -805,26 +840,58 @@ impl RegionalStore {
 }
 
 /// 常驻的导入任务：启动时马上核对一次，之后每小时一次；失败只记日志，下一小时再来。
+/// 两次核对之间慢慢回填全宇宙历史，和核对串行，不会同时下载两个归档。
 pub async fn run_importer(
     store: std::sync::Arc<RegionalStore>,
+    universe: std::sync::Arc<UniverseHistoryStore>,
     client: std::sync::Arc<EverefClient>,
 ) {
     if let Err(error) = store.ready().await {
         warn!(%error, "market history database is not usable, importer stopped");
         return;
     }
+    // 全宇宙历史的库坏了不影响星域均价
+    let universe = match universe.ready().await {
+        Ok(()) => Some(universe),
+        Err(error) => {
+            warn!(%error, "universe market history database is not usable");
+            None
+        }
+    };
+    let mut skipped = HashSet::new();
     loop {
-        match import_round(&store, &client, now_secs(), GAP_BETWEEN_FILES).await {
-            Ok(report) => info!(
-                imported = report.imported.len(),
-                unchanged = report.unchanged.len(),
-                rows = report.rows,
-                bytes = report.bytes,
-                "market history round done"
-            ),
+        let next = Instant::now() + IMPORT_INTERVAL;
+        let now = now_secs();
+        match import_round(&store, universe.as_deref(), &client, now, GAP_BETWEEN_FILES).await {
+            Ok(report) => {
+                info!(
+                    imported = report.imported.len(),
+                    unchanged = report.unchanged.len(),
+                    rows = report.rows,
+                    bytes = report.bytes,
+                    "market history round done"
+                );
+                if let Some(universe) = &universe {
+                    match universe_history::backfill(
+                        universe,
+                        &client,
+                        &report.totals,
+                        now,
+                        universe_history::BACKFILL_PAUSE,
+                        next,
+                        &mut skipped,
+                    )
+                    .await
+                    {
+                        Ok(0) => {}
+                        Ok(days) => info!(days, "universe market history days written"),
+                        Err(error) => warn!(%error, "universe market history backfill failed"),
+                    }
+                }
+            }
             Err(error) => warn!(%error, "market history round failed, will retry next hour"),
         }
-        tokio::time::sleep(IMPORT_INTERVAL).await;
+        tokio::time::sleep_until(next.into()).await;
     }
 }
 

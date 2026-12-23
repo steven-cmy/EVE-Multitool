@@ -14,7 +14,7 @@ import type {
   PriceProfile,
   ProfileKind,
 } from '@/modules/industry/domain/plan/types';
-import { skillLevels, type EsiSkills } from '@/core/esi/characterData';
+import { skillLevels, type SkillLevelRow } from '@/core/esi/characterData';
 
 const LEGACY_KEY = 'industry-params';
 const MIGRATED_FLAG = 'industry-profiles-migrated';
@@ -83,7 +83,7 @@ export const useProfileStore = defineStore('ProfileStore', () => {
   }
 
   /** 用 ESI 读到的技能生成/更新一个角色档案（每个角色一个，id 固定） */
-  async function saveFromEsi(characterID: number, name: string, skills: EsiSkills) {
+  async function saveFromEsi(characterID: number, name: string, skills: { skills: readonly SkillLevelRow[] }) {
     const existing = characters.value.find((c) => c.id === `esi-${characterID}`);
     const profile: CharacterProfile = {
       ...(existing ?? defaultCharacter()),

@@ -80,7 +80,8 @@
     </div>
 
     <div class="browser-list">
-      <!-- 已保存的装配（舰船和装配标签） -->
+      <!-- 游戏内装配（装配页放进来），然后是保存在浏览器里的 -->
+      <slot v-if="tab === 'hulls'" name="fits" :query="query" />
       <template v-if="tab === 'hulls' && !query && savedFits.length > 0">
         <div class="browser-heading">{{ i18n.t('fitting.browser.saved') }}</div>
         <button
@@ -92,8 +93,10 @@
         >
           <span class="browser-row-name">{{ saved.name }}</span>
         </button>
-        <div class="browser-heading">{{ i18n.t('fitting.browser.hulls') }}</div>
       </template>
+      <div v-if="tab === 'hulls' && !query" class="browser-heading">
+        {{ i18n.t('fitting.browser.hulls') }}
+      </div>
 
       <div v-if="tab === 'charges' && activeChargeContext" class="browser-heading">
         {{ i18n.t('fitting.browser.chargesFor', { module: activeChargeContext.moduleName }) }}
@@ -130,6 +133,7 @@
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"
+                @dragend="endFitDrag"
                 @click="onRowClick(row.id)"
                 @dblclick="onRowDblClick(row.id)"
               >
@@ -150,6 +154,7 @@
 </template>
 
 <script setup lang="ts">
+import { endFitDrag, startFitDrag } from './dragState';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/core/images';
@@ -172,7 +177,7 @@ import {
   type SdeSearchRow,
 } from '@/core/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/modules/fitting/domain/slots';
-import { shipAllowed, type ShipInfo } from '@/modules/fitting/domain/shipFilter';
+import { isStructureCategory, shipAllowed, type ShipInfo } from '@/modules/fitting/domain/shipFilter';
 import { empireIconIds, groupShipsByEmpire } from '@/modules/fitting/domain/shipFactions';
 import type { RackKind } from '@/modules/fitting/domain/model';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
@@ -183,6 +188,10 @@ export type BrowserTab = 'hulls' | 'modules' | 'charges';
 
 const props = defineProps<{
   savedFits: { id: string; name: string; shipTypeID?: number }[];
+  /** 游戏内装配用到的舰船，和 `savedFits` 一起算作有装配的舰船 */
+  gameShipTypes?: number[];
+  /** 当前是从列表里点开的游戏内装配：换船时留在“舰船和装配”，可以接着看下一个 */
+  stayOnHulls?: boolean;
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
   /** 环里能装弹药的装备（按类型去重）；点图标可过滤出它能装的所有弹药 */
@@ -214,10 +223,16 @@ const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
-  hulls: [6],
+  hulls: [6, 65],
   modules: [7, 18, 20, 22, 23, 32, 65, 66, 87],
   charges: [8],
 };
+/** 选中建筑时，装备标签只列建筑装备和 Standup 舰载机（控制塔、可部署物等装不上） */
+const STRUCTURE_MODULE_CATEGORIES = [66, 87];
+const tabCategories = (value: BrowserTab): number[] =>
+  value === 'modules' && isStructureCategory(props.ship?.categoryID)
+    ? STRUCTURE_MODULE_CATEGORIES
+    : TAB_CATEGORIES[value];
 
 /** 市场树里“舰船”根分组的 id */
 const SHIPS_MARKET_GROUP = 4;
@@ -227,9 +242,9 @@ const fittedShipsOnly = ref(false);
 const savedShipIDs = computed(
   () =>
     new Set(
-      props.savedFits
-        .map((fit) => fit.shipTypeID)
-        .filter((id): id is number => typeof id === 'number' && id > 0),
+      [...props.savedFits.map((fit) => fit.shipTypeID), ...(props.gameShipTypes ?? [])].filter(
+        (id): id is number => typeof id === 'number' && id > 0,
+      ),
     ),
 );
 const query = ref('');
@@ -241,8 +256,9 @@ let indexRows: FittingIndexRow[] = [];
 let rowByType = new Map<number, FittingIndexRow>();
 let searchRows = new Map<number, SdeSearchRow>();
 let marketGroups = new Map<number, SdeMarketGroup>();
-/** 舰船分类（category 6）下的船组，按物品浏览器“分类列表”的结构显示 */
+/** 舰船（category 6）和建筑（category 65）下的组，按物品浏览器“分类列表”的结构显示 */
 let shipGroups: SdeGroup[] = [];
+let structureGroups: SdeGroup[] = [];
 /** 帝国 factionID → 名称；索引较旧时为空，此时舰船直接平铺在船组下 */
 let empires = new Map<number, Localized>();
 /** 帝国 factionID → 势力图标 iconID */
@@ -285,7 +301,7 @@ const typesByGroup = computed(() => {
   if (!ready.value) {
     return map;
   }
-  const categories = new Set(TAB_CATEGORIES[tab.value]);
+  const categories = new Set(tabCategories(tab.value));
   for (const row of indexRows) {
     if (!categories.has(row[1]) || (row[4] <= 0 && tab.value !== 'hulls')) {
       continue;
@@ -442,6 +458,7 @@ const SLOT_LABEL_KEY: Record<RackKind, string> = {
   low: 'low',
   rig: 'rig',
   subsystem: 'subsystem',
+  service: 'service',
 };
 
 const slotLabel = computed(() =>
@@ -532,7 +549,7 @@ const slotModuleIDs = computed(() => {
   const ids = indexRows
     .filter(
       (row) =>
-        (row[1] === 7 || row[1] === 32) &&
+        (row[1] === 7 || row[1] === 32 || row[1] === 66) &&
         rackFromCode(row[5]) === kind &&
         shipAllowed(row, props.ship, kind) &&
         passesResource(row[0]),
@@ -551,6 +568,7 @@ const dragStart = (event: DragEvent, typeID: number) => {
     return;
   }
   const slotKind = rackFromCode(row[5]) ?? slotKindCache.get(typeID);
+  startFitDrag({ source: 'outside', typeID, categoryID: row[1], slotKind });
   event.dataTransfer?.setData(
     'application/x-eve-fit',
     JSON.stringify({ kind: 'type', typeID, categoryID: row[1], slotKind, name: typeName(typeID) }),
@@ -567,8 +585,18 @@ const dragStart = (event: DragEvent, typeID: number) => {
   }
 };
 
+// 数据加载完、换船后也要重算：加载期间就输入的搜索词否则会一直停在“没有找到”
 watch(
-  [query, tab, () => props.slotFilter, remainingOnly, totalOnly, () => props.resources],
+  [
+    query,
+    tab,
+    () => props.slotFilter,
+    remainingOnly,
+    totalOnly,
+    () => props.resources,
+    () => props.ship,
+    ready,
+  ],
   async () => {
     const text = query.value.trim();
     const token = ++searchToken;
@@ -580,7 +608,7 @@ watch(
     if (token !== searchToken) {
       return;
     }
-    const categories = new Set(TAB_CATEGORIES[tab.value]);
+    const categories = new Set(tabCategories(tab.value));
     const ids = found
       .map((row) => row[0])
       .filter((id) => {
@@ -669,10 +697,13 @@ const rows = computed<BrowserRow[]>(() => {
 
   const result: BrowserRow[] = [];
   if (tab.value === 'hulls') {
-    const used = shipGroups
-      .filter((group) => typesByGroup.value.has(group.groupID))
-      .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value) }))
-      .sort((a, b) => a.label.localeCompare(b.label, lang.value));
+    const listed = (groups: SdeGroup[], structure: boolean) =>
+      groups
+        .filter((group) => typesByGroup.value.has(group.groupID))
+        .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value), structure }))
+        .sort((a, b) => a.label.localeCompare(b.label, lang.value));
+    // 建筑排在舰船后面，不分势力
+    const used = [...listed(shipGroups, false), ...listed(structureGroups, true)];
     for (const group of used) {
       const open = expanded.value.has(group.id);
       result.push({
@@ -684,7 +715,8 @@ const rows = computed<BrowserRow[]>(() => {
         open,
       });
       if (open) {
-        result.push(...factionRows(group.id, typesByGroup.value.get(group.id) ?? []));
+        const ids = typesByGroup.value.get(group.id) ?? [];
+        result.push(...(group.structure ? flatTypes(ids, 1) : factionRows(group.id, ids)));
       }
     }
     return result;
@@ -747,7 +779,7 @@ const choose = (typeID: number) => {
   if (!row) {
     return;
   }
-  if (row[1] === 6) {
+  if (row[1] === 6 || row[1] === 65) {
     emit('ship', typeID);
   } else if (row[1] === 8) {
     emit('charge', typeID);
@@ -760,7 +792,11 @@ const choose = (typeID: number) => {
 watch(
   () => props.ship?.typeID,
   (typeID) => {
-    tab.value = typeID ? 'modules' : 'hulls';
+    if (!typeID) {
+      tab.value = 'hulls';
+    } else if (!props.stayOnHulls) {
+      tab.value = 'modules';
+    }
   },
   { immediate: true },
 );
@@ -776,11 +812,12 @@ watch(
 
 onMounted(async () => {
   try {
-    const [index, names, groups, hullGroups, empireNames] = await Promise.all([
+    const [index, names, groups, hullGroups, upwellGroups, empireNames] = await Promise.all([
       loadFittingIndexRows(),
       getSearchRowMap(),
       getMarketGroupMap(),
       listGroupsByCategory(6),
+      listGroupsByCategory(65),
       loadEmpires().catch(() => new Map<number, Localized>()),
     ]);
     empires = empireNames;
@@ -795,6 +832,7 @@ onMounted(async () => {
       empireNames,
     );
     shipGroups = hullGroups;
+    structureGroups = upwellGroups;
     indexRows = index;
     rowByType = new Map(index.map((row) => [row[0], row]));
     searchRows = names;

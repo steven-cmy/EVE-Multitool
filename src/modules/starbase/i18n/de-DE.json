@@ -1,0 +1,101 @@
+{
+  "starbase": {
+    "title": "Sternenbasis (POS)",
+    "kicker": "CPU, Energienetz, Resistenzen, Geschütz-DPS und Treibstoff von Kontrolltürmen",
+    "tab": "Sternenbasis",
+    "openTool": "Im Sternenbasis-Werkzeug öffnen",
+    "addTool": "Zur Sternenbasis hinzufügen",
+    "missing": "Die SDE enthält keine nutzbaren Daten zu dieser Struktur",
+    "failed": "Sternenbasis-Daten konnten nicht geladen werden",
+    "retry": "Erneut versuchen",
+    "noTowers": "Die SDE enthält keine Kontrollturm-Daten",
+    "tower": "Kontrollturm",
+    "duration": "{days} T {hours} Std.",
+    "size": {
+      "1": "Klein",
+      "2": "Mittel",
+      "3": "Groß"
+    },
+    "space": {
+      "label": "System",
+      "high": "Highsec",
+      "low": "Lowsec",
+      "null": "Nullsec / Wurmloch"
+    },
+    "charter": {
+      "label": "Charter der souveränen Fraktion",
+      "none": "Kein Charter nötig",
+      "need": "Benötigte Charter:",
+      "hint": "In Highsec-Systemen einer Fraktion wird zusätzlich ein Charter pro Stunde verbraucht; Fraktion oben auswählen."
+    },
+    "structures": {
+      "title": "Strukturen",
+      "add": "Struktur suchen und hinzufügen",
+      "empty": "Noch keine Strukturen hinzugefügt",
+      "online": "Online",
+      "name": "Struktur",
+      "quantity": "Anzahl",
+      "remove": "Entfernen",
+      "blocked": "Kann beim Sicherheitsstatus des gewählten Systems nicht verankert werden"
+    },
+    "load": {
+      "title": "Auslastung",
+      "cpu": "CPU",
+      "power": "Energienetz",
+      "over": "{amount} zu viel"
+    },
+    "resist": {
+      "title": "Schildresistenzen",
+      "shield": "Schild-HP",
+      "ehp": "Effektiver Schild (gleichmäßiger Schaden)",
+      "armor": "Panzerungs-HP",
+      "hull": "Struktur-HP"
+    },
+    "weapons": {
+      "title": "Geschütze",
+      "empty": "Noch keine Geschütze im Plan; Munition lässt sich unten schon vergleichen",
+      "total": "Alle Geschütze online",
+      "battery": "Geschütz",
+      "ammo": "Munition",
+      "volley": "Salve",
+      "cycle": "Feuerintervall",
+      "range": "Reichweite",
+      "falloff": "Präzisionsabfall",
+      "types": "DPS nach Schadensart",
+      "offline": "Offline, nicht in der Summe",
+      "compare": "Munitionsvergleich",
+      "perBattery": "Pro Geschütz, inklusive Turmboni",
+      "faction": "Fraktionsmunition anzeigen",
+      "use": "Verwenden",
+      "using": "In Verwendung"
+    },
+    "fuel": {
+      "title": "Treibstoffblöcke",
+      "perHour": "Verbrauch pro Stunde",
+      "perDay": "Verbrauch pro Tag",
+      "perMonth": "Verbrauch in 30 Tagen",
+      "capacity": "Voller Hangar",
+      "amount": "Menge",
+      "days": "Tage",
+      "hours": "Stunden",
+      "fill": "Voll rechnen",
+      "leftover": "{count} reichen nicht für eine weitere Stunde und zählen nicht zur Dauer",
+      "over": "Mehr als in den Hangar passt: {count} Füllungen nötig"
+    },
+    "strontium": {
+      "title": "Strontium für den Verstärkungsmodus",
+      "perHour": "Verbrauch pro Stunde im Verstärkungsmodus",
+      "note": "Der Turm wechselt bei 25 % Schild in den Verstärkungsmodus und verlässt ihn, wenn das Strontium aufgebraucht ist. Strukturen mit CPU-Bedarf gehen dabei offline, auch Schildhärtungsanlagen."
+    },
+    "notes": {
+      "title": "Berechnung",
+      "sovereignty": "Souveränität senkt den Treibstoffverbrauch nicht mehr: Der Patch vom 27. Juni 2024 hat den Bonus von 25 % entfernt.",
+      "patch": "Patchnotes",
+      "stacking": "Mehrere Härtungsanlagen unterliegen laut SDE-Attributen dem Stapelabzug. Spieler berichten, dass das Verwaltungsfenster im Spiel den Abzug nicht anzeigt; die Werte können daher abweichen.",
+      "weapons": "Die Geschütz-DPS sind theoretisch: Munitionsschaden × Schadensmultiplikator ÷ Feuerintervall, mit den Turmboni aus der SDE. Trefferchance, Resistenzen des Ziels, Nachladen und Zielwechsel sind nicht eingerechnet, und alle Geschütze feuern auf dasselbe Ziel; der tatsächliche Schaden ist also geringer. Raketenreichweite ist Geschwindigkeit × Flugzeit. Geschütze erfassen Ziele bis 500 km, größere Reichweite nützt nichts.",
+      "cycle": "Laut SDE verbrauchen Türme einmal pro Stunde Treibstoff, daher zählen nur volle Stunden. Ob auch der Verstärkungstimer volle Stunden nutzt, wurde im Spiel noch nicht geprüft.",
+      "reinforced": "Ob im Verstärkungsmodus weiter Treibstoffblöcke verbraucht werden, ließ sich nicht zuverlässig belegen und ist nicht eingerechnet.",
+      "list": "Die Strukturliste stammt aus der SDE. Laut Spielerquellen haben einige davon, etwa {bridge} und {jammer}, im Spiel keine Funktion mehr."
+    }
+  }
+}

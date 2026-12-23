@@ -9,7 +9,9 @@
         @click="toggle(group.key)"
         @keydown.enter="toggle(group.key)"
       >
-        <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true">▸</span>
+        <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true"
+          >▸</span
+        >
         <span class="stats-group-title">{{ group.title }}</span>
         <span
           class="stats-group-summary num"
@@ -31,19 +33,28 @@
               <template #trigger>
                 <div class="stats-profile-control">
                   <span class="stats-label">{{ i18n.t('fitting.conditions.damage') }}</span>
-                  <n-select
-                    :value="damagePreset"
+                  <n-dropdown
+                    trigger="click"
+                    scrollable
                     :options="damageOptions"
-                    size="tiny"
-                    class="stats-profile-select"
-                    @click.stop
-                    @update:value="onDamagePreset"
-                  />
+                    :menu-props="damageMenuProps"
+                    size="small"
+                    @select="onDamagePreset"
+                    @update:show="(value: boolean) => value && loadAmmoNames()"
+                  >
+                    <button type="button" class="stats-profile-select" @click.stop>
+                      <span>{{ damageLabel(damagePreset) }}</span>
+                      <span aria-hidden="true">▾</span>
+                    </button>
+                  </n-dropdown>
                 </div>
               </template>
               <div class="stats-damage-custom">
                 <label v-for="type in DAMAGE_KEYS" :key="type" class="stats-damage-slider">
-                  <span>{{ i18n.t(`fitting.conditions.${type}`) }} {{ Math.round((damage[type] ?? 0) * 100) }}%</span>
+                  <span
+                    >{{ i18n.t(`fitting.conditions.${type}`) }}
+                    {{ Math.round((damage[type] ?? 0) * 100) }}%</span
+                  >
                   <n-slider
                     :value="Math.round((damage[type] ?? 0) * 1000)"
                     :min="0"
@@ -72,6 +83,29 @@
           </div>
         </div>
 
+        <div v-if="group.key === 'structure'" class="stats-security">
+          <span class="stats-label">{{ i18n.t('fitting.structure.security') }}</span>
+          <n-dropdown trigger="click" size="small" :options="securityOptions" @select="onSecurity">
+            <button
+              type="button"
+              class="stats-profile-select"
+              :title="i18n.t('fitting.structure.securityHint')"
+              @click.stop
+            >
+              <span>{{ securityLabel(conditions.structureSecurity.value) }}</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          </n-dropdown>
+        </div>
+
+        <label
+          v-if="group.key === 'defense' && showReactive"
+          class="stats-reactive"
+          :title="i18n.t('fitting.conditions.reactiveHint')"
+        >
+          <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
+          <n-switch v-model:value="conditions.reactiveAdapt.value" size="small" />
+        </label>
         <div v-if="group.key === 'defense'" class="stats-defense-head">
           <div class="stats-cell">
             <div class="stats-repair-controls">
@@ -86,7 +120,11 @@
             </div>
           </div>
           <div class="stats-resist-row stats-resist-legend" aria-hidden="true">
-            <span v-for="damageType in DAMAGE_TYPES" :key="damageType.key" :class="`is-${damageType.key}`">
+            <span
+              v-for="damageType in DAMAGE_TYPES"
+              :key="damageType.key"
+              :class="`is-${damageType.key}`"
+            >
               {{ damageType.label }}
             </span>
           </div>
@@ -139,6 +177,7 @@ import { reactive } from 'vue';
 
 /** 分组的展开状态放在模块级：切到另一艘船时面板重新挂载也保持 */
 const open = reactive<Record<string, boolean>>({
+  structure: true,
   capacitor: true,
   attack: true,
   defense: true,
@@ -149,10 +188,23 @@ const open = reactive<Record<string, boolean>>({
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import type { DropdownOption } from 'naive-ui';
+import { getSearchRowMap } from '@/core/sde';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
+import {
+  AMMO_PROFILES,
+  NPC_PROFILES,
+  SINGLE_DAMAGE,
+} from '@/modules/fitting/domain/damageProfiles';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
-import type { Conditions } from '@/modules/fitting/ui/useConditions';
+import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
+import {
+  SECURITY_LEVELS,
+  type Conditions,
+  type SecurityLevel,
+} from '@/modules/fitting/ui/useConditions';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import { resistance } from '@/modules/fitting/domain/format';
 import { dominantRepairLayer, type RepairLayer } from '@/modules/fitting/domain/repair';
@@ -173,6 +225,10 @@ import {
 const props = defineProps<{
   stats: FitStats;
   conditions: Conditions;
+  /** 装了反应装甲时显示自适应开关 */
+  showReactive?: boolean;
+  /** 建筑的量子核心；不需要核心的没有 */
+  core?: StructureCore;
 }>();
 const i18n = useI18n();
 
@@ -192,12 +248,79 @@ const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 const conditions = props.conditions;
 const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
 
-const damageOptions = computed(() =>
-  ['uniform', 'em', 'thermal', 'kinetic', 'explosive', 'custom'].map((key) => ({
-    value: key,
-    label: i18n.t(`fitting.conditions.${key}`),
-  })),
-);
+const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+/** 弹药名称：打开菜单时从 SDE 读 */
+const ammoNames = ref(new Map<number, string>());
+const loadAmmoNames = async () => {
+  // 名称从搜索索引里一次读出，不逐个请求
+  const rows = await getSearchRowMap().catch(() => undefined);
+  if (!rows) {
+    return;
+  }
+  ammoNames.value = new Map(
+    AMMO_PROFILES.flatMap(({ typeID }) => {
+      const row = rows.get(typeID);
+      const name =
+        row && (row[5]?.[lang.value] || (lang.value === 'zh' ? row[2] : row[1]) || row[1]);
+      return name ? [[typeID, name] as const] : [];
+    }),
+  );
+};
+
+const damageLabel = (key: string): string => {
+  if (key.startsWith('npc:')) {
+    return i18n.t(`fitting.conditions.npc.${key.slice(4)}`);
+  }
+  if (key.startsWith('ammo:')) {
+    const typeID = Number(key.slice(5));
+    return (
+      ammoNames.value.get(typeID) ??
+      AMMO_PROFILES.find((entry) => entry.typeID === typeID)?.name ??
+      key
+    );
+  }
+  return i18n.t(`fitting.conditions.${key}`);
+};
+
+/** 均匀在最上，自定义在最下，单一伤害、NPC、弹药各自一个子菜单 */
+const damageOptions = computed<DropdownOption[]>(() => {
+  const option = (key: string): DropdownOption => ({ key, label: damageLabel(key) });
+  const ammoKinds = [...new Set(AMMO_PROFILES.map((entry) => entry.kind))];
+  return [
+    option('uniform'),
+    {
+      key: 'single',
+      label: i18n.t('fitting.conditions.single'),
+      children: SINGLE_DAMAGE.map(option),
+    },
+    {
+      key: 'npc',
+      label: i18n.t('fitting.conditions.npcMenu'),
+      children: Object.keys(NPC_PROFILES).map((key) => option(`npc:${key}`)),
+    },
+    {
+      key: 'ammo',
+      label: i18n.t('fitting.conditions.ammoMenu'),
+      children: ammoKinds.map((kind) => ({
+        key: `ammo-kind:${kind}`,
+        label: i18n.t(`fitting.conditions.ammoKind.${kind}`),
+        children: AMMO_PROFILES.filter((entry) => entry.kind === kind).map((entry) =>
+          option(`ammo:${entry.typeID}`),
+        ),
+      })),
+    },
+    option('custom'),
+  ];
+});
+
+const damageMenuProps = () => ({ style: 'max-height: 60vh' });
+
+// 上次选的是弹药预设时，挂载后把名称读回来
+onMounted(() => {
+  if (damagePreset.value.startsWith('ammo:')) {
+    void loadAmmoNames();
+  }
+});
 
 /** 没手动选过时跟随装配：显示维修量最大的那一层 */
 const chosenRepairLayer = ref<RepairLayer>();
@@ -216,7 +339,7 @@ const onRepairLayer = (value: string) => {
 };
 
 const onDamagePreset = (value: string) => {
-  setDamagePreset(value as Parameters<typeof setDamagePreset>[0]);
+  setDamagePreset(value);
   showCustomDamage.value = value === 'custom';
 };
 
@@ -270,6 +393,15 @@ const repairText = computed(() => {
   return `${fixedNumber(value, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
 });
 
+const securityLabel = (level: SecurityLevel): string =>
+  i18n.t(`fitting.structure.securityLevel.${level}`);
+const securityOptions = computed<DropdownOption[]>(() =>
+  SECURITY_LEVELS.map((key) => ({ key, label: securityLabel(key) })),
+);
+const onSecurity = (level: SecurityLevel) => {
+  conditions.structureSecurity.value = level;
+};
+
 interface Row {
   key: string;
   label: string;
@@ -289,9 +421,103 @@ interface Group {
   rows: Row[];
 }
 
+/** 开着的模块带来的限制（攻城、诱导力场、末日等）；没有限制时不显示这一行 */
+const restrictionRows = (stats: FitStats): Row[] => {
+  const restrictions = stats.restrictions;
+  if (!restrictions) {
+    return [];
+  }
+  const flags = (['warp', 'dock', 'tether', 'cloak', 'assistance', 'ewarImmune'] as const)
+    .filter((key) => restrictions[key])
+    .map((key) => i18n.t(`fitting.rows.restriction.${key}`));
+  const { noJumpOrCloak, immobile } = restrictions.afterFire;
+  if (noJumpOrCloak > 0 || immobile > 0) {
+    flags.push(
+      i18n.t('fitting.rows.restriction.afterFire', {
+        noJump: wholeNumber(noJumpOrCloak),
+        immobile: wholeNumber(immobile),
+      }),
+    );
+  }
+  return flags.length > 0
+    ? [
+        {
+          key: 'restrictions',
+          label: i18n.t('fitting.rows.restrictions'),
+          value: flags.join(i18n.t('fitting.rows.restriction.separator')),
+          hint: i18n.t('fitting.rows.restrictionsHint'),
+          wide: true,
+          danger: true,
+        },
+      ]
+    : [];
+};
+
 /** 括号里是计入换弹时间的 DPS */
 const dpsText = (burst: number, sustained: number): string =>
   `${fixedNumber(burst, 1)} (${fixedNumber(sustained, 1)}) dps`;
+
+/** Upwell 建筑：功率状态、服务模块燃料、所选安全等级下不能上线的装备 */
+const structureGroups = (stats: FitStats): Group[] => {
+  const structure = stats.structure;
+  if (!structure) {
+    return [];
+  }
+  const { fullPower, fuelPerHour, fuelToOnline, securityBlocked } = structure;
+  const blocks = (value: number) => fixedNumber(value, 2);
+  const rows: Row[] = [
+    {
+      key: 'fuelPerHour',
+      label: i18n.t('fitting.structure.fuelPerHour'),
+      value: blocks(fuelPerHour),
+      hint: i18n.t('fitting.structure.fuelHint'),
+    },
+    {
+      key: 'fuelPerMonth',
+      label: i18n.t('fitting.structure.fuelPerMonth'),
+      value: wholeNumber(fuelPerHour * 720),
+      hint: i18n.t('fitting.structure.fuelHint'),
+    },
+    {
+      key: 'fuelToOnline',
+      label: i18n.t('fitting.structure.fuelToOnline'),
+      value: blocks(fuelToOnline),
+    },
+  ];
+  if (props.core) {
+    const { installed } = props.core;
+    rows.push({
+      key: 'core',
+      label: i18n.t('fitting.structure.core'),
+      value: i18n.t(`fitting.structure.${installed ? 'coreInstalled' : 'coreMissing'}`),
+      hint: i18n.t('fitting.structure.coreHint'),
+      danger: !installed,
+    });
+  }
+  if (securityBlocked > 0) {
+    rows.push({
+      key: 'securityBlocked',
+      label: i18n.t('fitting.structure.blocked'),
+      value: String(securityBlocked),
+      hint: i18n.t('fitting.structure.blockedHint'),
+      wide: true,
+      danger: true,
+    });
+  }
+  return [
+    {
+      key: 'structure',
+      title: i18n.t('fitting.structure.title'),
+      summary: i18n.t(`fitting.structure.${fullPower ? 'fullPower' : 'lowPower'}`),
+      danger: !fullPower,
+      success: fullPower,
+      rows,
+    },
+  ];
+};
+
+/** 建筑不会动，也没有无人机 */
+const SHIP_ONLY_GROUPS = new Set(['navigation', 'drones']);
 
 const groups = computed<Group[]>(() => {
   const stats = props.stats;
@@ -301,7 +527,8 @@ const groups = computed<Group[]>(() => {
   const totalDps = stats.weaponDps + stats.droneDps + stats.fighterDps;
   const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
 
-  return [
+  const all: Group[] = [
+    ...structureGroups(stats),
     {
       key: 'capacitor',
       title: i18n.t('fitting.panel.capacitor'),
@@ -337,11 +564,15 @@ const groups = computed<Group[]>(() => {
           value: dpsText(stats.weaponDps, stats.withReload.weapon),
           hint: i18n.t('fitting.rows.reloadHint'),
         },
-        {
-          key: 'droneDps',
-          label: i18n.t('fitting.rows.droneDps'),
-          value: `${fixedNumber(stats.droneDps, 1)} dps`,
-        },
+        ...(stats.structure
+          ? []
+          : [
+              {
+                key: 'droneDps',
+                label: i18n.t('fitting.rows.droneDps'),
+                value: `${fixedNumber(stats.droneDps, 1)} dps`,
+              },
+            ]),
         {
           key: 'fighterDps',
           label: i18n.t('fitting.rows.fighterDps'),
@@ -414,6 +645,7 @@ const groups = computed<Group[]>(() => {
           label: i18n.t('fitting.rows.align'),
           value: seconds2(stats.alignTime),
         },
+        ...restrictionRows(stats),
       ],
     },
     {
@@ -440,6 +672,7 @@ const groups = computed<Group[]>(() => {
       ],
     },
   ];
+  return stats.structure ? all.filter((group) => !SHIP_ONLY_GROUPS.has(group.key)) : all;
 });
 </script>
 
@@ -610,6 +843,35 @@ const groups = computed<Group[]>(() => {
 
 .stats-profile-select {
   width: 128px;
+}
+
+.stats-profile-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgba(150, 190, 215, 0.32);
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stats-security {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stats-reactive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
 }
 
 .stats-damage-custom {

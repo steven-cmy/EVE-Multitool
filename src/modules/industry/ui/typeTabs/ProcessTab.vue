@@ -17,6 +17,7 @@ import { useTypeNames } from '@/shared/type/useTypeNames';
 import ActivityBlock from './ActivityBlock.vue';
 import MarketOptions from '@/shared/market/MarketOptions.vue';
 import { useItemPrices } from '@/shared/market/useItemPrices';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 
 /**
@@ -76,7 +77,9 @@ const priceIds = computed(() => [
     ),
   ),
 ]);
-const { prices } = useItemPrices(priceIds, basis);
+// 标签显示在市场页里，用市场页选的星系
+const marketPage = useMarketPageStore();
+const { prices } = useItemPrices(priceIds, basis, () => marketPage.location);
 
 const activities = computed(() =>
   ACTIVITY_ORDER.filter((activity) => blueprint.value?.activities[activity]).map((activity) => ({

@@ -1,5 +1,6 @@
 import { esiAuthedGet, esiAuthedPages } from './authed';
 import type { EsiAssetRow } from './characterData';
+import type { EsiGet } from './types';
 import { SCOPE_ASSETS, SCOPE_SHIP } from './scopes';
 
 /**
@@ -10,11 +11,7 @@ import { SCOPE_ASSETS, SCOPE_SHIP } from './scopes';
  * 请求都走 `esiAuthedGet/Pages`（遵守限流与缓存）；资产再按角色在内存里留 1 小时，
  * 重复点击不会重复请求。需要用户主动触发，不轮询。
  */
-export interface CurrentShip {
-  ship_item_id: number;
-  ship_name: string;
-  ship_type_id: number;
-}
+export type CurrentShip = EsiGet<'/characters/{character_id}/ship'>;
 
 /** ESI 已保存装配的物品形态（引擎的 `load_esi_fitting` 接受它）。 */
 export interface FittingItem {

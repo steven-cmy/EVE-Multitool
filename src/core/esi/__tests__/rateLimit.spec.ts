@@ -1,8 +1,7 @@
 import 'fake-indexeddb/auto';
-import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/db';
-import { axiosInstance } from '../esi';
+import { esiGet } from '../get';
 import {
   esiBlockedError,
   esiFetch,
@@ -19,27 +18,26 @@ const headers =
     values[name];
 
 /** 按顺序回放响应的假网络层 */
-const serve = (...responses: Partial<AxiosResponse>[]) => {
-  const calls: string[] = [];
-  const adapter: AxiosAdapter = async (config) => {
-    const next = responses[Math.min(calls.length, responses.length - 1)]!;
-    calls.push(config.url ?? '');
-    const response = {
-      data: [],
-      status: 200,
-      statusText: '',
-      headers: {},
-      config,
-      ...next,
-    } as AxiosResponse;
-    if (response.status >= 300) {
-      throw new AxiosError('failed', 'ERR_BAD_RESPONSE', config, null, response);
-    }
-    return response;
-  };
-  axiosInstance.defaults.adapter = adapter;
-  return calls;
+const serve = (
+  ...responses: { data?: unknown; status?: number; headers?: Record<string, string> }[]
+) => {
+  let calls = 0;
+  const fetchMock = vi.fn<typeof fetch>(async () => {
+    const next = responses[Math.min(calls++, responses.length - 1)]!;
+    return new Response(JSON.stringify(next.data ?? []), {
+      status: next.status,
+      headers: next.headers,
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
 };
+
+const getOrders = (typeID: number) =>
+  esiGet('/markets/{region_id}/orders', {
+    path: { region_id: 10000002 },
+    query: { order_type: 'all', type_id: typeID },
+  });
 
 const later = () => new Date(Date.now() + 300_000).toUTCString();
 
@@ -98,7 +96,9 @@ describe('ESI 限流', () => {
     );
 
     let sent = false;
-    void waitForEsiSlot('https://esi.evetech.net/markets/10000043/orders').then(() => (sent = true));
+    void waitForEsiSlot('https://esi.evetech.net/markets/10000043/orders').then(
+      () => (sent = true),
+    );
     await vi.advanceTimersByTimeAsync(11_000);
     expect(sent).toBe(false);
     await vi.advanceTimersByTimeAsync(1_500);
@@ -114,11 +114,11 @@ describe('ESI 限流', () => {
       { status: 429, headers: { 'retry-after': '60' } },
     );
 
-    await axiosInstance.get(`${URL}&a=1`);
-    await expect(axiosInstance.get(`${URL}&a=2`)).rejects.toMatchObject({ __rateLimited: true });
-    await expect(axiosInstance.get(`${URL}&a=1`)).resolves.toMatchObject({ data: [1] });
-    await expect(axiosInstance.get(`${URL}&a=3`)).rejects.toMatchObject({ __rateLimited: true });
-    expect(calls).toHaveLength(2);
+    await getOrders(1);
+    await expect(getOrders(2)).rejects.toMatchObject({ __rateLimited: true });
+    await expect(getOrders(1)).resolves.toMatchObject({ data: [1] });
+    await expect(getOrders(3)).rejects.toMatchObject({ __rateLimited: true });
+    expect(calls).toHaveBeenCalledTimes(2);
   });
 
   it('缓存命中里的旧限流头不更新状态', async () => {
@@ -129,22 +129,22 @@ describe('ESI 限流', () => {
         'x-esi-error-limit-reset': '60',
       },
     });
-    await axiosInstance.get(URL);
+    await getOrders(34);
     recordEsiResponse(
       URL,
       404,
       headers({ 'x-esi-error-limit-remain': '0', 'x-esi-error-limit-reset': '60' }),
     );
 
-    await axiosInstance.get(URL);
+    await getOrders(34);
     expect(esiBlockedError()).toMatchObject({ __errorLimitExceeded: true });
   });
 
   it('服务器返回别的 content-language 时缓存仍能命中', async () => {
     const calls = serve({ headers: { expires: later(), 'content-language': 'zh' } });
-    await axiosInstance.get(URL);
-    await axiosInstance.get(URL);
-    expect(calls).toHaveLength(1);
+    await getOrders(34);
+    await getOrders(34);
+    expect(calls).toHaveBeenCalledTimes(1);
   });
 
   it('esiFetch 带 X-User-Agent，429 抛错并停发', async () => {

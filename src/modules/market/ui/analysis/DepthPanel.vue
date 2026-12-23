@@ -55,7 +55,7 @@ import { useI18n } from 'vue-i18n';
 import { getMarketOrders, type MarketLocation, type MarketOrder } from '@/core/capabilities/prices';
 import { useChartSettingsStore } from '@/modules/market/store/ChartSettingsStore';
 import { buildBook, depthLevels, simulateFill, spreadOf } from '@/modules/market/domain/depth';
-import { stationScope } from '@/modules/market/domain/orderScope';
+import { locationScope } from '@/modules/market/domain/orderScope';
 import { getStatsContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import DepthChart from './DepthChart.vue';
@@ -75,7 +75,7 @@ const orders = shallowRef<MarketOrder[]>([]);
 
 const book = computed(() =>
   buildBook(orders.value, {
-    scope: stationScope(props.location.stationId),
+    scope: locationScope(props.location),
     outlierFactor: settings.value.orders.filterOutliers
       ? settings.value.orders.outlierFactor
       : undefined,
@@ -134,9 +134,9 @@ const load = async () => {
   error.value = undefined;
   try {
     const market = await getMarketOrders(props.location.regionId, props.typeId);
-    // 「合同计入统计」打开时，同一物品的原版 / 普通合同当卖单进入深度图和价差
+    // 「合同计入统计」打开时，同一物品的出售、收购合同（不含副本）进入深度图和价差
     const contracts = useOrderPrefsStore().prefs.contractsInStats
-      ? await getStatsContractOrders(props.typeId, props.location.regionId, props.location.stationId)
+      ? await getStatsContractOrders(props.typeId, props.location.regionId, props.location.stationId, props.location.systemId)
       : [];
     orders.value = contracts.length > 0 ? [...market, ...contracts] : market;
   } catch (err) {

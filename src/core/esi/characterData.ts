@@ -7,6 +7,7 @@ import {
   SCOPE_PLANETS,
   SCOPE_SKILLS,
 } from './scopes';
+import type { EsiGet } from './types';
 import type { EsiPlanetDetail, EsiPlanetSummary, PlanetsData } from '@/core/esi/planets';
 
 /**
@@ -16,64 +17,15 @@ import type { EsiPlanetDetail, EsiPlanetSummary, PlanetsData } from '@/core/esi/
  * 页面和工具只从这里和 `useCharacterStore` 取数据，不直接请求。
  */
 
-export interface EsiSkillRow {
-  /** ESI 的技能行用 `skill_id`（不是 `type_id`） */
-  skill_id?: number;
-  /** 兼容旧写法，ESI 实际不返回 */
-  type_id?: number;
-  active_skill_level: number;
-  trained_skill_level?: number;
-  skillpoints_in_skill?: number;
-}
+export type EsiSkills = EsiGet<'/characters/{character_id}/skills'>;
+export type EsiSkillRow = EsiSkills['skills'][number];
 
-export interface EsiSkills {
-  skills: EsiSkillRow[];
-  total_sp?: number;
-  unallocated_sp?: number;
-}
+/** `quantity`：-1 原版；-2 拷贝；>0 是未打开过的原版堆叠数（见规范的字段说明） */
+export type EsiBlueprintRow = EsiGet<'/characters/{character_id}/blueprints'>[number];
 
-export interface EsiBlueprintRow {
-  item_id: number;
-  type_id: number;
-  location_id: number;
-  location_flag?: string;
-  /** -1 原版；-2 原版（BPO 的另一种表示）；>0 是拷贝剩余运行次数 */
-  quantity: number;
-  runs: number;
-  material_efficiency: number;
-  time_efficiency: number;
-}
+export type EsiAssetRow = EsiGet<'/characters/{character_id}/assets'>[number];
 
-export interface EsiAssetRow {
-  item_id: number;
-  type_id: number;
-  quantity: number;
-  location_id: number;
-  location_type: string;
-  location_flag: string;
-  is_singleton?: boolean;
-}
-
-export interface EsiJobRow {
-  job_id: number;
-  activity_id: number;
-  blueprint_id: number;
-  blueprint_type_id: number;
-  blueprint_location_id: number;
-  facility_id: number;
-  station_id?: number;
-  installer_id: number;
-  product_type_id?: number;
-  runs: number;
-  licensed_runs?: number;
-  cost?: number;
-  status: string;
-  start_date: string;
-  end_date: string;
-  duration: number;
-  location_id?: number;
-  probability?: number;
-}
+export type EsiJobRow = EsiGet<'/characters/{character_id}/industry/jobs'>[number];
 
 export interface CharacterDataMap {
   skills: EsiSkills;
@@ -221,18 +173,15 @@ export async function importCharacterData<K extends CharDataKind>(
   return saveCharacterData(characterId, kind, data as unknown as CharacterDataMap[K]);
 }
 
-/** ESI 技能行 → `{ typeID: 等级 }`（等级 0 不写入；ESI 字段是 `skill_id`） */
-export function esiSkillRowsToLevels(rows: readonly EsiSkillRow[]): Record<number, number> {
-  const out: Record<number, number> = {};
-  for (const row of rows) {
-    const id = row.skill_id ?? row.type_id;
-    const level = row.active_skill_level ?? row.trained_skill_level ?? 0;
-    if (typeof id === 'number' && Number.isFinite(id) && Number.isFinite(level) && level > 0) {
-      out[id] = level;
-    }
-  }
-  return out;
+/** 换算等级只用得到的字段 */
+export type SkillLevelRow = Pick<EsiSkillRow, 'skill_id' | 'active_skill_level'>;
+
+/** ESI 技能行 → `{ typeID: 等级 }`（等级 0 不写入） */
+export function esiSkillRowsToLevels(rows: readonly SkillLevelRow[]): Record<number, number> {
+  return Object.fromEntries(
+    rows.filter((row) => row.active_skill_level > 0).map((row) => [row.skill_id, row.active_skill_level]),
+  );
 }
 
-export const skillLevels = (skills: EsiSkills): Record<number, number> =>
+export const skillLevels = (skills: { skills: readonly SkillLevelRow[] }): Record<number, number> =>
   esiSkillRowsToLevels(skills.skills);

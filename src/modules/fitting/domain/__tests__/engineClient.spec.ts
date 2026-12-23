@@ -36,7 +36,7 @@ describe('引擎客户端', () => {
   });
 
   it('引擎没就绪时导入先触发初始化，ready 之后才把导入发给 Worker', async () => {
-    const pending = getEngineClient().importEft('eft', '[Rifter, x]', {});
+    const pending = getEngineClient().importFit('eft', '[Rifter, x]', {});
     await Promise.resolve();
 
     const worker = FakeWorker.instances[0]!;
@@ -46,12 +46,12 @@ describe('引擎客户端', () => {
     await vi.waitFor(() => expect(worker.messages.map((m) => m.type)).toEqual(['init', 'import']));
 
     const id = worker.messages[1]!.id;
-    worker.reply({ type: 'imported', id, fit: { items: [] } });
-    await expect(pending).resolves.toEqual({ items: [] });
+    worker.reply({ type: 'imported', id, fit: { items: [] }, skipped: [] });
+    await expect(pending).resolves.toEqual({ fit: { items: [] }, skipped: [] });
   });
 
   it('初始化失败时导入报出真实原因，不会把请求发给没就绪的 Worker', async () => {
-    const pending = getEngineClient().importEft('eft', '[Rifter, x]', {});
+    const pending = getEngineClient().importFit('eft', '[Rifter, x]', {});
     await Promise.resolve();
 
     const worker = FakeWorker.instances[0]!;

@@ -2,6 +2,7 @@ import wasmUrl from '@eveshipfit/dogma-engine/esf_dogma_engine_bg.wasm?url';
 import wasmInit, {
   calculate,
   load_eft,
+  load_names,
   load_sde,
   post_load,
   type Calculation,
@@ -10,7 +11,11 @@ import wasmInit, {
   type Fit as EsfFit,
   type FitItem,
 } from '@eveshipfit/dogma-engine';
+import { NO_CORRECTION, type DpsCorrection } from './dpsCorrections';
 import { ATTRIBUTES, esfAttribute } from './esfAttributes';
+import type { ModuleColumns } from './moduleColumns';
+import type { StructureStats } from './structure';
+import { droneKey, stackKey } from '../model';
 
 /**
  * dogma-engine 适配层。
@@ -97,9 +102,7 @@ export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promis
         throw new Error(`failed to load ${url}: HTTP ${response.status}`);
       }
       const total = Number(response.headers.get('content-length') ?? 0);
-      const compressed = await readBody(response, (loaded) =>
-        onProgress?.('data', loaded, total),
-      );
+      const compressed = await readBody(response, (loaded) => onProgress?.('data', loaded, total));
       const sde = await gunzip(compressed);
       load_sde(sde);
       onProgress?.('init', 1, 1);
@@ -111,11 +114,124 @@ export function initEngine(onProgress?: EngineProgress, sdeUrl?: string): Promis
   return initPromise;
 }
 
+export async function fetchNames(url: string): Promise<Uint8Array> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`failed to load ${url}: HTTP ${response.status}`);
+  }
+  return gunzip(await readBody(response));
+}
+
+let namesPromise: Promise<void> | null = null;
+
+/**
+ * 引擎默认只认英文物品名；中文等客户端复制出来的 EFT 需要先载入 names.dat。
+ * 只在遇到不认识的名字时才下载，`load_names` 只能调用一次。
+ */
+export async function loadEftAnyLanguage(
+  eft: string,
+  getNames: () => Promise<Uint8Array>,
+): Promise<EsfFit> {
+  try {
+    return load_eft(eft);
+  } catch (error) {
+    if (!/unknown type/i.test(String(error))) {
+      throw error;
+    }
+    namesPromise ??= getNames()
+      .then((bytes) => {
+        load_names(bytes);
+      })
+      .catch((failure) => {
+        namesPromise = null;
+        throw failure;
+      });
+    await namesPromise;
+    return load_eft(eft);
+  }
+}
+
+/** 去掉装配正文里叫 `name` 的物品：整行去掉，是弹药就只去掉弹药；正文里没有时返回 undefined */
+function dropEftName(eft: string, name: string): string | undefined {
+  const lines = eft.split(/\r?\n/);
+  // 突变段三行一组，少一行就乱了，不在里面删
+  const mutations = lines.findIndex((line) => /^\s*\[\d+\]/.test(line));
+  const end = mutations < 0 ? lines.length : mutations;
+  let found = false;
+  const kept = lines.flatMap((line, index) => {
+    if (index === 0 || index >= end) {
+      return [line];
+    }
+    const core = line
+      .trim()
+      .replace(/\s*\[\d+\]$/, '')
+      .replace(/\s*\/offline$/i, '')
+      .replace(/\s+x\d+$/i, '');
+    if (core === name || line.trim() === name || core.startsWith(`${name},`)) {
+      found = true;
+      return [];
+    }
+    const comma = core.lastIndexOf(',');
+    if (comma > 0 && core.slice(comma + 1).trim() === name) {
+      found = true;
+      const at = line.lastIndexOf(name);
+      return [line.slice(0, at).replace(/,\s*$/, '') + line.slice(at + name.length)];
+    }
+    return [line];
+  });
+  return found ? kept.join('\n') : undefined;
+}
+
+/**
+ * 导入 EFT，认不出的物品跳过并列在 `skipped` 里，不让一行坏掉整套装配。
+ * 舰船认不出时仍然报错。`[...]` 是其它语言写的空槽位，跳过但不用告诉用户。
+ */
+export async function loadEftLenient(
+  eft: string,
+  getNames: () => Promise<Uint8Array>,
+): Promise<{ fit: EsfFit; skipped: string[] }> {
+  const skipped: string[] = [];
+  let text = eft;
+  for (;;) {
+    try {
+      return { fit: await loadEftAnyLanguage(text, getNames), skipped };
+    } catch (error) {
+      const name = /unknown type:?\s+(.+?)\s*$/i.exec(
+        error instanceof Error ? error.message : String(error),
+      )?.[1];
+      const next = name && dropEftName(text, name);
+      if (!name || !next) {
+        throw error;
+      }
+      if (!/^\[.*\]$/.test(name)) {
+        skipped.push(name);
+      }
+      text = next;
+    }
+  }
+}
+
+/**
+ * 引擎读出的突变属性是 Map，而界面的保存、撤销历史和送去计算都走 JSON，Map 会变成空对象。
+ * 导入时统一换成普通对象（引擎两种都认）。
+ */
+export const plainMutations = (fit: EsfFit): EsfFit => ({
+  ...fit,
+  items: fit.items.map((item) =>
+    item.mutation?.attributes instanceof Map
+      ? {
+          ...item,
+          mutation: {
+            ...item.mutation,
+            attributes: Object.fromEntries(item.mutation.attributes) as never,
+          },
+        }
+      : item,
+  ),
+});
+
 /** 测试专用：直接给 wasm 与 sde.dat 的字节 */
-export async function initEngineFromBytes(
-  wasm: Uint8Array,
-  sde: Uint8Array,
-): Promise<void> {
+export async function initEngineFromBytes(wasm: Uint8Array, sde: Uint8Array): Promise<void> {
   if (initPromise) {
     return initPromise;
   }
@@ -189,7 +305,8 @@ export function removeBoosters(fit: EsfFit, typeIDs: number[]): EsfFit {
 /** 把指定数量的无人机从舱里改成已放出（引擎要求放出的和留在舱里的分开成两条） */
 export function applyActiveDrones(
   fit: EsfFit,
-  active: { typeID: number; count: number }[],
+  /** key：突变无人机的键（见 model.ts 的 droneKey），没有时按 typeID */
+  active: { typeID: number; count: number; key?: string }[],
 ): EsfFit {
   if (active.length === 0) {
     return fit;
@@ -198,7 +315,7 @@ export function applyActiveDrones(
   const items: FitItem[] = [];
   for (const item of fit.items) {
     const entry = active.find(
-      (drone) => drone.typeID === item.type_id && item.slot.type === 'drone_bay',
+      (drone) => item.slot.type === 'drone_bay' && droneKey(item) === stackKey(drone),
     );
     if (!entry || entry.count <= 0) {
       items.push(item);
@@ -233,9 +350,7 @@ export function applyActiveFighters(
       items.push(item);
       continue;
     }
-    const entry = active.find(
-      (fighter) => fighter.typeID === item.type_id,
-    );
+    const entry = active.find((fighter) => fighter.typeID === item.type_id);
     if (!entry || entry.count <= 0) {
       items.push({ ...item, state: 'offline' });
       continue;
@@ -273,14 +388,15 @@ export function applyBoosterSideEffects(
       const entry = sideEffects.find(
         (sideEffect) => sideEffect.typeID === item.type_id && item.slot.type === 'booster',
       );
-      return entry
-        ? { ...item, state: 'active', booster_side_effects: entry.effects }
-        : item;
+      return entry ? { ...item, state: 'active', booster_side_effects: entry.effects } : item;
     }),
   };
 }
 
-export function calculateFit(fit: EsfFit, options?: { validate?: boolean }): Calculation {
+export function calculateFit(
+  fit: EsfFit,
+  options?: { validate?: boolean; sources?: boolean },
+): Calculation {
   return calculate(fit, options ?? null);
 }
 
@@ -334,8 +450,24 @@ export interface FitStats {
     hull: { hp: number; ehp: number };
     passiveShield: { hp: number; ehp: number };
   };
-  slots: { high: number; mid: number; low: number; rig: number; turret: number; launcher: number; fighterTubes: number };
+  slots: {
+    high: number;
+    mid: number;
+    low: number;
+    rig: number;
+    turret: number;
+    launcher: number;
+    fighterTubes: number;
+    /** 建筑的服务槽；舰船是 0 */
+    service?: number;
+  };
+  /** 只有 Upwell 建筑才有 */
+  structure?: StructureStats;
   navigation: { warpSpeed: number };
+  /** 开着的模块带来的限制（见 readRestrictions）；旧调用方可能没有 */
+  restrictions?: FitRestrictions;
+  /** 每个模块的数值列（列表模式用），键为 `${槽位}-${序号}`；旧调用方可能没有 */
+  modules?: Record<string, ModuleColumns>;
   drones: { bandwidth: number; bandwidthUsed: number; bayCapacity: number; active: number };
   weaponDps: number;
   weaponVolley: number;
@@ -344,6 +476,127 @@ export interface FitStats {
   totalVolley: number;
   /** 计入换弹时间的 DPS（无人机不换弹，和 droneDps 相同） */
   withReload: { total: number; weapon: number; fighter: number };
+}
+
+/**
+ * 模块开启时对自身的限制，按开着（激活 / 超载）的模块自己的属性判断：
+ * 这些大多写在游戏代码里，引擎不会体现在舰船属性上（例如末日、诱导力场的跃迁限制）。
+ */
+export interface FitRestrictions {
+  /** 无法跃迁（siegeModeWarpStatus，或舰船跃迁干扰状态 > 0） */
+  warp: boolean;
+  /** 无法停靠 */
+  dock: boolean;
+  /** 无法系留 */
+  tether: boolean;
+  /** 无法隐形（canCloak = 0：诱导、侦察连接器、末日等） */
+  cloak: boolean;
+  /** 无法接受远程协助 */
+  assistance: boolean;
+  /** 不受电子战影响 */
+  ewarImmune: boolean;
+  /** 末日武器开火后：无法跳跃、停靠、系留、隐形的秒数，和无法移动的秒数；没有末日武器时为 0 */
+  afterFire: { noJumpOrCloak: number; immobile: number };
+}
+
+const RESTRICTION_ATTRIBUTES = {
+  warpScrambleStatus: 104,
+  siegeModeWarpStatus: 852,
+  disallowAssistance: 854,
+  disallowOffensiveModifiers: 872,
+  disallowTethering: 2343,
+  canCloak: 1163,
+  /** 侦察连接器专有；舰船上小于 1 表示旗舰（开着时不能接受远程协助） */
+  entosisAssistanceImpedanceMultiplier: 2754,
+  disallowDocking: 2354,
+  doomsdayNoJumpOrCloakDuration: 2427,
+  doomsdayImmobilityDuration: 2428,
+} as const;
+
+export function readRestrictions(
+  calculation: Calculation,
+  shipOverrides?: Map<number, number>,
+): FitRestrictions {
+  const restrictions: FitRestrictions = {
+    warp:
+      (shipOverrides?.get(RESTRICTION_ATTRIBUTES.warpScrambleStatus) ??
+        calculation.ship.attributes.get(RESTRICTION_ATTRIBUTES.warpScrambleStatus)?.value ??
+        0) > 0,
+    dock: false,
+    tether: false,
+    cloak: false,
+    assistance: false,
+    ewarImmune: false,
+    afterFire: { noJumpOrCloak: 0, immobile: 0 },
+  };
+  for (const item of calculation.items) {
+    if (item.state !== 'active' && item.state !== 'overload') {
+      continue;
+    }
+    const value = (id: number) => item.attributes.get(id)?.value ?? 0;
+    restrictions.warp ||= value(RESTRICTION_ATTRIBUTES.siegeModeWarpStatus) > 0;
+    restrictions.dock ||= value(RESTRICTION_ATTRIBUTES.disallowDocking) > 0;
+    restrictions.tether ||= value(RESTRICTION_ATTRIBUTES.disallowTethering) > 0;
+    restrictions.cloak ||= item.attributes.get(RESTRICTION_ATTRIBUTES.canCloak)?.value === 0;
+    // 侦察连接器：说明里写明开着时无法停靠，旗舰无法接受远程协助（SDE 没有对应的 disallow 属性）
+    if (item.attributes.has(RESTRICTION_ATTRIBUTES.entosisAssistanceImpedanceMultiplier)) {
+      restrictions.dock = true;
+      restrictions.assistance ||=
+        (calculation.ship.attributes.get(
+          RESTRICTION_ATTRIBUTES.entosisAssistanceImpedanceMultiplier,
+        )?.value ?? 1) < 1;
+    }
+    restrictions.assistance ||= value(RESTRICTION_ATTRIBUTES.disallowAssistance) > 0;
+    restrictions.ewarImmune ||= value(RESTRICTION_ATTRIBUTES.disallowOffensiveModifiers) > 0;
+    restrictions.afterFire.noJumpOrCloak = Math.max(
+      restrictions.afterFire.noJumpOrCloak,
+      value(RESTRICTION_ATTRIBUTES.doomsdayNoJumpOrCloakDuration) / 1000,
+    );
+    restrictions.afterFire.immobile = Math.max(
+      restrictions.afterFire.immobile,
+      value(RESTRICTION_ATTRIBUTES.doomsdayImmobilityDuration) / 1000,
+    );
+  }
+  return restrictions;
+}
+
+/**
+ * 舰船总 DPS 包含武器 + 已放出无人机 + 舰载机；武器部分 = 总数减去无人机和舰载机。
+ * 引擎计入换弹的总数里，舰载机只算了主攻击，所以总数按各部分重新相加。
+ */
+function dpsStats(
+  derived: (name: Parameters<typeof esfAttribute>[0]) => number,
+  correction: DpsCorrection,
+): Pick<
+  FitStats,
+  'weaponDps' | 'weaponVolley' | 'droneDps' | 'fighterDps' | 'totalVolley' | 'withReload'
+> {
+  const droneDps = derived('droneDamagePerSecond');
+  const fighterDps = derived('fighterDamagePerSecond');
+  const weaponDps = Math.max(
+    0,
+    derived('damagePerSecondWithoutReload') - droneDps - fighterDps + correction.dps,
+  );
+  const weaponWithReload = Math.max(
+    0,
+    derived('damagePerSecondWithReload') -
+      droneDps -
+      correction.fighterReloadFromEngine +
+      correction.dpsWithReload,
+  );
+  const volley = derived('damageAlpha') + correction.volley;
+  return {
+    weaponDps,
+    weaponVolley: volley,
+    droneDps,
+    fighterDps,
+    totalVolley: volley,
+    withReload: {
+      total: weaponWithReload + droneDps + correction.fighterReload,
+      weapon: weaponWithReload,
+      fighter: correction.fighterReload,
+    },
+  };
 }
 
 /** 把 UI 的 0..1 比例归一化；全 0 返回 undefined（使用引擎默认）。 */
@@ -372,10 +625,13 @@ function normalizeProfile(profile?: DamageProfile): Required<DamageProfile> | un
 export function readStats(
   calculation: Calculation,
   damageProfile?: DamageProfile,
-  /** 舰载机计入换弹的 DPS：引擎只在单个中队上给出，由调用方按装配汇总 */
-  fighterReloadDps = 0,
+  /** 引擎 DPS 的补正（见 dpsCorrections.ts），由调用方按装配算好传入 */
+  correction: DpsCorrection = NO_CORRECTION,
+  /** 补正后的舰船属性（见 attributeCorrections.ts），优先于引擎的值 */
+  shipOverrides?: Map<number, number>,
 ): FitStats {
-  const attr = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
+  const attr = (id: number): number =>
+    shipOverrides?.get(id) ?? calculation.ship.attributes.get(id)?.value ?? 0;
   const derived = (name: Parameters<typeof esfAttribute>[0]): number => attr(esfAttribute(name));
 
   const shieldEm = attr(ATTRIBUTES.shieldEmResonance);
@@ -433,10 +689,7 @@ export function readStats(
         shield: shieldHp / shieldMultiplier,
         armor: armorHp / armorMultiplier,
         hull: hullHp / hullMultiplier,
-        total:
-          shieldHp / shieldMultiplier +
-          armorHp / armorMultiplier +
-          hullHp / hullMultiplier,
+        total: shieldHp / shieldMultiplier + armorHp / armorMultiplier + hullHp / hullMultiplier,
       }
     : {
         shield: derived('shieldEhp'),
@@ -459,10 +712,16 @@ export function readStats(
     signatureRadius: attr(ATTRIBUTES.signatureRadius),
     maxTargetRange: attr(ATTRIBUTES.maxTargetRange),
     scanResolution: attr(ATTRIBUTES.scanResolution),
-    scanStrength: Math.max(sensors.radar, sensors.ladar, sensors.magnetometric, sensors.gravimetric),
+    scanStrength: Math.max(
+      sensors.radar,
+      sensors.ladar,
+      sensors.magnetometric,
+      sensors.gravimetric,
+    ),
     sensorType,
     sensors,
-    maxTargets: derived('maxTargets'),
+    // 天象按百分比减少可锁定目标数时向上取整（和 PyFa 一致）
+    maxTargets: Math.ceil(derived('maxTargets') - 1e-6),
     mass: attr(4),
     inertia: attr(ATTRIBUTES.agility),
     alignTime: derived('alignTime'),
@@ -478,6 +737,7 @@ export function readStats(
     navigation: {
       warpSpeed: attr(ATTRIBUTES.warpSpeedMultiplier),
     },
+    restrictions: readRestrictions(calculation, shipOverrides),
     drones: {
       bandwidth: attr(ATTRIBUTES.droneBandwidth),
       bandwidthUsed: attr(ATTRIBUTES.droneBandwidthUsed),
@@ -527,25 +787,8 @@ export function readStats(
       turret: attr(ATTRIBUTES.turretSlots),
       launcher: attr(ATTRIBUTES.launcherSlots),
       fighterTubes: attr(2216),
+      service: attr(2056),
     },
-    // 舰船总 DPS 包含武器 + 已放出无人机 + 舰载机
-    weaponDps: Math.max(
-      0,
-      derived('damagePerSecondWithoutReload') -
-        derived('droneDamagePerSecond') -
-        derived('fighterDamagePerSecond'),
-    ),
-    weaponVolley: derived('damageAlpha'),
-    droneDps: derived('droneDamagePerSecond'),
-    fighterDps: derived('fighterDamagePerSecond'),
-    totalVolley: derived('damageAlpha'),
-    withReload: {
-      total: derived('damagePerSecondWithReload'),
-      weapon: Math.max(
-        0,
-        derived('damagePerSecondWithReload') - derived('droneDamagePerSecond') - fighterReloadDps,
-      ),
-      fighter: fighterReloadDps,
-    },
+    ...dpsStats(derived, correction),
   };
 }

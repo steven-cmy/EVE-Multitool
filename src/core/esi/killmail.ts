@@ -1,33 +1,11 @@
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
+import { ESI_BASE } from './constants';
 import { esiFetch } from './rateLimit';
-
-interface EsiKillmail {
-  killmail_id: number;
-  killmail_time: string;
-  solar_system_id: number;
-  victim: {
-    position?: { x: number; y: number; z: number };
-    character_id?: number;
-    corporation_id?: number;
-    alliance_id?: number;
-    ship_type_id: number;
-    damage_taken: number;
-  };
-  attackers: {
-    character_id?: number;
-    corporation_id?: number;
-    alliance_id?: number;
-    ship_type_id?: number;
-    damage_done: number;
-    final_blow: boolean;
-  }[];
-}
+import type { EsiGet } from './types';
 
 export interface KillmailSource {
   fetchKillmail(id: number, hash: string): Promise<BattleKillmail>;
 }
-
-const ESI_BASE = 'https://esi.evetech.net/latest';
 
 /** 前期准备：只做 ESI 公开 killmail 适配，不负责列表发现/分页。 */
 export const esiKillmailSource: KillmailSource = {
@@ -36,7 +14,7 @@ export const esiKillmailSource: KillmailSource = {
     if (!response.ok) {
       throw new Error(`killmail ${id} HTTP ${response.status}`);
     }
-    const raw = (await response.json()) as EsiKillmail;
+    const raw = (await response.json()) as EsiGet<'/killmails/{killmail_id}/{killmail_hash}'>;
     return {
       killmailID: raw.killmail_id,
       hash,

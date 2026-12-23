@@ -6,7 +6,6 @@
     "region": "Région",
     "universe": "Univers",
     "universeHubs": "Centres commerciaux",
-    "universeAll": "Toutes les régions",
     "universeCoverage": "{loaded} régions couvertes sur {total}",
     "structures": {
       "grant": "Autoriser les marchés de structures",
@@ -27,7 +26,7 @@
     "fivePercentNote": "Prix 5 % : les ordres à plus de 10 fois du meilleur prix sont ignorés, puis les meilleurs 5 % du volume restant de chaque côté sont pondérés par le volume.",
     "contractsInStats": {
       "badge": "Contrats inclus",
-      "note": "Côté vente, {n} contrats comptent comme ordres de vente (instantané d’au plus environ 30 minutes)."
+      "note": "Côté vente, {sell} contrats de vente sont comptés ; côté achat, {buy} contrats d’achat (instantané datant au plus d’environ 30 minutes)."
     },
     "weightedAverage": "Moyenne pondérée",
     "volume": "Volume",
@@ -41,6 +40,9 @@
     "scopeGlobal": "Un seul marché pour tout l'univers, sans régions ni pôles commerciaux. Les ordres et l'historique couvrent l'ensemble du marché.",
     "scopeHub": "Statistiques des ordres : station choisie. Historique : toute la région.",
     "scopeRegion": "Statistiques et historique : toute la région.",
+    "scopeUniverse": "Historique : toutes les régions réunies (du {from} au {to}, avec un à deux jours de retard). Statistiques des ordres et profondeur : la région du système choisi ({region}).",
+    "scopeUniverseFilling": "Le backend rassemble encore l'historique de tout l'univers et n'a pour l'instant que du {from} au {to}. En attendant, la région du système choisi est affichée : {region}.",
+    "scopeUniverseUnavailable": "L'historique de tout l'univers n'est pas disponible pour le moment (backend hors ligne, ancien ou tout juste démarré). La région du système choisi est donc affichée : {region}.",
     "priceMethod": {
       "label": "Méthode de prix",
       "best": "Meilleur prix",
@@ -87,6 +89,7 @@
       },
       "historyNote": "Données quotidiennes de toute la région. ESI ne fournit ni ouverture ni clôture : chaque barre va du plus bas au plus haut du jour avec un repère à la moyenne. Les jours sans échange restent vides.",
       "historyNoteGlobal": "Données quotidiennes du marché universel. ESI ne fournit ni ouverture ni clôture : chaque barre va du plus bas au plus haut du jour avec un repère à la moyenne. Les jours sans échange restent vides.",
+      "historyNoteUniverse": "Données quotidiennes de toutes les régions réunies, établies par le backend à partir des archives quotidiennes d'EVE Ref : volumes et nombres d'ordres sont additionnés, la moyenne est pondérée par le volume. Le plus haut et le plus bas viennent de n'importe quelle région et sont facilement faussés par des échanges anormaux ; seule la moyenne est donc tracée par défaut, modifiable dans les réglages du graphique. Les jours sans échange restent vides.",
       "noTrade": "Aucun échange",
       "bollinger": "Bandes de Bollinger",
       "channel": "Canal haut/bas",
@@ -181,7 +184,10 @@
       "cumulative": "Cumul",
       "loadCompare": "Charger la comparaison",
       "refreshCompare": "Actualiser la comparaison",
-      "compareNote": "Les données ne sont demandées qu'au clic. Les graphiques montrent la région de chaque pôle ; les prix et le transport, la station.",
+      "compareNote": "Les graphiques montrent la région de chaque pôle ; les prix et le transport, la station.",
+      "compareManual": "Le backend est indisponible : le navigateur doit interroger ESI pour chaque pôle. Appuyez sur le bouton ci-dessus pour charger.",
+      "compareOrdersTime": "Données des ordres : {time}",
+      "compareFetchedTime": "Ordres récupérés : {time}",
       "route": "Trajet",
       "buyAt": "Achat moyen",
       "sellAt": "Vente moyenne (nette)",
@@ -198,6 +204,7 @@
     },
     "tab": {
       "orders": "Ordres",
+      "contracts": "Contrats",
       "analysis": "Analyse"
     },
     "orderList": {
@@ -228,9 +235,9 @@
         "mark": "Marquer les ordres selon la position du personnage (après connexion)",
         "markNote": "Désactivé par défaut. Nécessite une connexion et un accès en lecture seule à la position (esi-location.read_location.v1), demandé seulement quand vous activez l’option et cliquez sur Autoriser. La position est lue une fois au chargement des ordres ou à l’actualisation, sans mise à jour automatique. Les portées en sauts sont calculées localement à partir des portes du SDE (portes uniquement ; ni trous de ver ni ponts de saut).",
         "contracts": "Afficher les contrats",
-        "contractsNote": "Activé par défaut. Ajoute les contrats publics à objet unique à la liste de vente, signalés comme contrats (données d'un instantané vieux d'environ 30 minutes au plus). Leur prise en compte dans les statistiques de l'analyse dépend de l'interrupteur ci-dessous ; les autres outils ne les utilisent jamais pour les prix.",
+        "contractsNote": "Activé par défaut. Ajoute à la liste des ordres les contrats publics portant sur un seul objet, signalés comme contrats : les ventes parmi les ordres de vente, les achats parmi les ordres d’achat (instantané actualisé environ toutes les 30 minutes). L’option ci-dessous décide s’ils comptent dans les statistiques de l’analyse ; les autres outils n’utilisent jamais les contrats d’achat pour les prix.",
         "contractsInStats": "Compter les contrats dans les statistiques",
-        "contractsInStatsNote": "Désactivé par défaut, indépendant de « Afficher les contrats ». Activé, les contrats publics à objet unique du même objet (originaux et objets ordinaires, jamais les copies de plans) comptent comme ordres de vente dans les statistiques de l’analyse : meilleur prix, prix à 5 %, moyenne pondérée, volume, nombre d’ordres, graphique de profondeur et écart. Prix unitaire = prix total divisé par la quantité. Les contrats ne s’achètent qu’en entier et les données peuvent dater d’environ 30 minutes. Les autres outils (estimation, fit, industrie) n’utilisent toujours que les ordres de marché.",
+        "contractsInStatsNote": "Désactivé par défaut et indépendant de « Afficher les contrats ». Une fois activé, les contrats publics portant sur un seul objet (originaux et objets ordinaires, jamais les copies de plans) comptent dans les statistiques de l’analyse : les ventes comme ordres de vente, les achats comme ordres d’achat. Cela concerne le meilleur prix, le prix à 5 %, la moyenne pondérée, le volume, le nombre d’ordres, le graphique de profondeur et l’écart. Prix unitaire = prix total (ou récompense) ÷ quantité. Un contrat ne se remplit qu’en entier et les données peuvent dater d’environ 30 minutes. Les autres outils (estimation, équipement, industrie) ne changent pas.",
         "reset": "Rétablir les valeurs par défaut"
       },
       "contract": {
@@ -239,6 +246,7 @@
         "runs": "{runs} exécutions",
         "open": "Ouvrir en jeu",
         "title": "Contrat public à objet unique, achat complet uniquement. Expire {expires}. Issu d'un instantané de {time}, actualisé environ toutes les 30 minutes : il a peut-être déjà été acheté.",
+        "buyTitle": "Contrat d’achat public pour un seul objet : la quantité totale doit être livrée en une fois au lieu du contrat. Prix = récompense ÷ quantité. Expire le {expires}. Issu d’un instantané du {time}, actualisé environ toutes les 30 minutes ; il a peut-être déjà été rempli.",
         "needScope": "Ouvrir un contrat en jeu demande une autorisation supplémentaire (esi-ui.open_window.v1), demandée seulement maintenant. Autorisez-la ci-dessous, puis cliquez de nouveau sur « Ouvrir en jeu ».",
         "opened": "Le client du jeu de {name} a reçu la demande d'ouvrir le contrat {id} (statut {status}). Le client doit être lancé et connecté.",
         "auth": "Le jeu a refusé ({status}) : ce personnage n'a pas le droit d'ouvrir des fenêtres, ou le jeton a expiré. Autorisez de nouveau ci-dessous.",
@@ -262,9 +270,77 @@
       "distanceNeed": "Disponible après connexion et activation du marquage par position (autoriser la position)",
       "snapshotTag": "instantané",
       "snapshotTitle": "Instantané EVE Ref, pas en temps réel",
-      "structureIn": "Structure de joueur · {system}"
+      "structureIn": "Structure de joueur · {system}",
+      "npcTag": "PNJ",
+      "npcTitle": "Ordre PNJ (durée de 365 jours ; 90 jours maximum pour les joueurs)"
     },
     "universeLive": "en direct : {count} régions (il y a environ {minutes} min)",
-    "universeSnapshot": "instantané : {count} régions (il y a environ {minutes} min)"
+    "universeSnapshot": "instantané : {count} régions (il y a environ {minutes} min)",
+    "scope": {
+      "system": "Système",
+      "region": "Région",
+      "universe": "Univers"
+    },
+    "defaultLocation": {
+      "title": "Emplacement par défaut",
+      "auto": "Auto (position du personnage si connecté, sinon Jita)",
+      "login": "Non connecté ; Jita est utilisé.",
+      "scope": "Accès à la position non autorisé ; Jita est utilisé.",
+      "grant": "Autoriser"
+    },
+    "contracts": {
+      "all": "Tous",
+      "here": "Seulement le lieu choisi ci-dessus",
+      "free": "Gratuit",
+      "empty": "Aucun contrat public correspondant",
+      "mutated": "Muté",
+      "requested": "Demandé",
+      "others": "{count} autres types d’objets",
+      "public": "Public",
+      "detail": "Détails du contrat",
+      "exchange": "Échange d’objets",
+      "note": "Contrats publics de toutes les régions qui contiennent cet objet. Issus d’un instantané du {time}, actualisé environ toutes les 30 minutes ; un contrat a pu être accepté depuis. Les contrats de transport et les contrats internes à une corporation ou à une alliance ne figurent pas dans les données publiques.",
+      "unavailable": "Les données de contrats sont indisponibles pour le moment : le serveur doit être en ligne et avoir importé un instantané des contrats.",
+      "gone": "Ce contrat ne figure plus dans le dernier instantané. Il a peut-être été accepté, supprimé ou a expiré.",
+      "more": "Afficher plus ({shown} / {total})",
+      "view": "Voir les détails du contrat {id} ({kind})",
+      "itemCount": "{count} entrées",
+      "forCorporation": "{name}, au nom de {corporation}",
+      "snapshot": "Issu d’un instantané du {time} ; le contrat a pu être accepté depuis.",
+      "kind": {
+        "sell": "Vente",
+        "buy": "Achat",
+        "trade": "Troc",
+        "auction": "Enchères"
+      },
+      "column": {
+        "kind": "Type",
+        "quantity": "Quantité",
+        "price": "Prix du contrat",
+        "unitPrice": "Prix unitaire",
+        "location": "Lieu",
+        "expires": "Temps restant"
+      },
+      "field": {
+        "issuer": "Émis par",
+        "availability": "Disponibilité",
+        "location": "Lieu",
+        "issued": "Date d’émission",
+        "expires": "Date d’expiration",
+        "volume": "Volume",
+        "id": "Numéro du contrat"
+      },
+      "money": {
+        "pay": "Vous paierez",
+        "get": "Vous recevrez",
+        "start": "Mise à prix",
+        "bid": "Enchère actuelle ({count} enchères)",
+        "buyout": "Prix d’achat immédiat"
+      },
+      "items": {
+        "get": "Vous recevrez ces objets",
+        "give": "Vous remettrez ces objets"
+      }
+    }
   }
 }

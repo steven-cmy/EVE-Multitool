@@ -14,7 +14,7 @@ use crate::layout::{
     asset_key, badge_key, blob_key, shard_key, Shard, TypeEntry, BADGE_CATALOG, BASE_STYLE,
     BUILD_KEY, NATIVE_SIZE,
 };
-use crate::route::{self, IconRequest, Route};
+use crate::route::{self, ComposeRequest, IconRequest, Route};
 use crate::store::Store;
 
 /// 类型信息、角标目录：随游戏版本变，缓存一天。
@@ -23,6 +23,8 @@ const CACHE_CONTROL: &str = "public, max-age=86400, stale-while-revalidate=60480
 const NOT_FOUND_CACHE: &str = "public, max-age=300";
 /// 内存里最多留这么多张渲染好的图，满了清空重来。
 const RENDERED_LIMIT: usize = 4096;
+/// 自由组合同时最多画几张；多出来的排队，不挤占普通图标。
+const COMPOSE_SLOTS: usize = 4;
 
 /// 渲染好的图和它的 ETag。
 type RenderedImage = (Vec<u8>, Option<String>);
@@ -31,6 +33,7 @@ pub struct IconsState {
     pub store: Store,
     shards: Mutex<HashMap<String, Option<Arc<Shard>>>>,
     rendered: Mutex<HashMap<String, Arc<RenderedImage>>>,
+    compose_slots: tokio::sync::Semaphore,
 }
 
 impl IconsState {
@@ -39,6 +42,7 @@ impl IconsState {
             store,
             shards: Mutex::new(HashMap::new()),
             rendered: Mutex::new(HashMap::new()),
+            compose_slots: tokio::sync::Semaphore::new(COMPOSE_SLOTS),
         }
     }
 
@@ -227,6 +231,49 @@ fn render(state: &IconsState, request: &IconRequest) -> Rendered {
     .map_err(|error| (500, error))
 }
 
+fn render_compose(state: &IconsState, request: &ComposeRequest) -> Result<Vec<u8>, (u16, String)> {
+    let bytes = |key: String| state.store.get(&key).ok().flatten();
+    let icon = match request.icon {
+        None => None,
+        Some(id) => Some(
+            state
+                .entry(BASE_STYLE, id)
+                .and_then(|entry| bytes(blob_key(&entry.i)))
+                .ok_or((404, "No icon for this type".to_owned()))?,
+        ),
+    };
+    let layer = |name: Option<String>| match name {
+        None => Ok(None),
+        Some(name) => bytes(asset_key(&name))
+            .map(Some)
+            .ok_or((503, "Blueprint artwork is not available".to_owned())),
+    };
+    let background = layer(request.background.clone())?;
+    let overlay = layer(
+        request
+            .overlay
+            .as_ref()
+            .map(|kind| format!("{kind}_overlay")),
+    )?;
+    let mut badges = Vec::new();
+    for (set, name) in &request.badges {
+        let png = bytes(badge_key(set, name))
+            .ok_or_else(|| (404, format!("No {set} badge \"{name}\" in this build")))?;
+        badges.push(Badge {
+            name: name.clone(),
+            png,
+        });
+    }
+    compose::compose_layers(
+        background.as_deref(),
+        icon.as_deref(),
+        overlay.as_deref(),
+        &badges,
+        request.size,
+    )
+    .map_err(|error| (500, error))
+}
+
 fn text(status: u16, message: &str) -> Response {
     Response::builder()
         .status(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR))
@@ -363,6 +410,18 @@ async fn respond(state: Arc<IconsState>, request: Request) -> Response {
                     .unwrap_or_default(),
                     CACHE_CONTROL,
                 ),
+            }
+        }
+        // 组合太多，不进内存缓存（会把普通图标挤出去），靠浏览器和 CDN 缓存
+        Route::Compose(compose) => {
+            let Ok(_slot) = state.compose_slots.acquire().await else {
+                return text(503, "Render unavailable");
+            };
+            let worker = Arc::clone(&state);
+            match tokio::task::spawn_blocking(move || render_compose(&worker, &compose)).await {
+                Ok(Ok(bytes)) => png(bytes, None),
+                Ok(Err((status, message))) => text(status, &message),
+                Err(_) => text(500, "Render failed"),
             }
         }
         Route::Icon(icon) => {

@@ -10,7 +10,7 @@ import {
   type MarketWalkResult,
 } from '@/core/capabilities/prices';
 import { marketLocationFor } from '@/core/capabilities/prices/globalMarket';
-import { buildBook, stationScope } from '@/modules/market';
+import { buildBook, locationScope } from '@/modules/market';
 import { walkOrders } from './pricing';
 
 /** 同时在途的物品数；只为让「取消」能及时生效，实际速率由限流器决定 */
@@ -33,7 +33,7 @@ export async function walkItemsOneByOne(
       }
       const item = items[next++]!;
       const orders = await getMarketOrders(location.regionId, item.typeId);
-      const scope = stationScope(marketLocationFor(location, item.typeId).stationId);
+      const scope = locationScope(marketLocationFor(location, item.typeId));
       const book = buildBook(orders, { scope });
       results.set(item.typeId, {
         buy: walkOrders(book.buy, item.quantity),

@@ -3,9 +3,13 @@
  * 入口由各模块的清单（manifest.nav）登记，这里只负责汇总、排序和查询；
  * 新增工具 = 新建模块并在 app/modules.ts 里加上它的清单。
  */
-import type { Component } from 'vue';
-import { Puzzle } from '@vicons/tabler';
-import { groups, toolSections, type GroupId, type Tool, type ToolSection } from '@/core/modules/manifest';
+import {
+  groups,
+  toolSections,
+  type GroupId,
+  type Tool,
+  type ToolSection,
+} from '@/core/modules/manifest';
 import { manifests } from '@/app/modules';
 
 export { groups, toolSections };
@@ -43,7 +47,8 @@ export interface ExternalLink {
   /** 顶栏里的名称 */
   title: string;
   card: { title: string; desc: string };
-  icon: Component;
+  /** 同 `Tool.icon` */
+  icon: number;
 }
 
 export const externalLinks: ExternalLink[] = [
@@ -52,6 +57,6 @@ export const externalLinks: ExternalLink[] = [
     url: 'https://fitdle.itworks.cc/',
     title: 'nav.external.fitdle',
     card: { title: 'home.external.fitdle.title', desc: 'home.external.fitdle.desc' },
-    icon: Puzzle,
+    icon: 27593,
   },
 ];

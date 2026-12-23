@@ -1,9 +1,10 @@
 <template>
   <div
+    ref="ringElement"
     class="ring"
     role="group"
     :aria-label="shipName"
-    @click="onRingClick"
+    @click="onRingClick($event); hideGauge()"
     @dragover.prevent="onRingDragOver"
     @drop.prevent="onRingDrop"
   >
@@ -42,6 +43,9 @@
         :key="gauge.key"
         class="ring-gauge"
         :class="[`gauge-${gauge.key}`, { 'is-over': gauge.over }]"
+        @mouseenter="onGaugeEnter($event, gauge.key)"
+        @mouseleave="hideGauge"
+        @click.stop="onGaugeClick($event, gauge.key)"
       >
         <path :d="gauge.base" class="gauge-base" />
         <path v-if="gauge.band" :d="gauge.band" class="gauge-band" />
@@ -53,6 +57,12 @@
           :x2="tick.x2"
           :y2="tick.y2"
           :class="{ 'is-lit': tick.lit, 'is-long': tick.long }"
+        />
+        <path
+          v-if="gauge.change"
+          :d="gauge.change.path"
+          class="gauge-preview"
+          :class="[`is-${gauge.change.kind}`]"
         />
       </g>
 
@@ -82,7 +92,7 @@
 
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
-      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item">
+      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item || menuOpen">
         <template #trigger>
         <button
         type="button"
@@ -96,6 +106,8 @@
         :style="slot.style"
         :title="slot.name"
         :aria-label="slot.name"
+        :data-slot-kind="rack.kind"
+        :data-slot-index="slot.index"
         :draggable="Boolean(slot.item)"
         @mouseenter="onSlotEnter"
         @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
@@ -149,10 +161,59 @@
           :typeID="slot.item.type_id"
           :chargeTypeID="slot.item.charge?.type_id"
           :stateLabel="slot.item.state"
+          :mutation="slot.item.mutation"
         />
       </n-tooltip>
       </template>
     </template>
+
+    <Teleport v-if="gaugeTip && gaugeDetail" to="body">
+      <div
+        class="gauge-tip"
+        role="tooltip"
+        :style="{
+          left: `${gaugeTip.x}px`,
+          top: `${gaugeTip.y}px`,
+          background: theme.popoverColor,
+          color: theme.textColor2,
+          boxShadow: theme.boxShadow2,
+          borderRadius: theme.borderRadius,
+        }"
+      >
+        <b>{{ t(`fitting.window.gauge.${gaugeDetail.key}`) }}</b>
+        <span>{{ gaugeDetail.used }} / {{ gaugeDetail.total }} ({{ gaugeDetail.percent }})</span>
+        <span :class="{ 'is-over': gaugeDetail.over }">
+          {{ t(`fitting.window.gauge.${gaugeDetail.over ? 'over' : 'remaining'}`) }}
+          {{ gaugeDetail.rest }}
+        </span>
+      </div>
+    </Teleport>
+
+    <!-- 建筑的量子核心：服务槽里侧单独一格，点一下装上或取下 -->
+    <button
+      v-if="core"
+      type="button"
+      class="slot is-frame kind-core"
+      :class="core.installed ? 'is-online' : 'is-empty'"
+      :style="coreStyle"
+      :title="coreTitle"
+      :aria-label="coreTitle"
+      :aria-pressed="core.installed"
+      @click.stop="emit('core')"
+    >
+      <span class="slot-ghost" aria-hidden="true"></span>
+      <span class="slot-plate"><span class="slot-fill"></span></span>
+      <span class="slot-face">
+        <img
+          v-if="core.installed"
+          class="slot-icon"
+          :src="iconUrl(core.typeID, true)"
+          :alt="core.name"
+          draggable="false"
+        />
+        <span v-else class="slot-glyph">QC</span>
+      </span>
+    </button>
 
     <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
     <button
@@ -173,10 +234,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useThemeVars } from 'naive-ui';
+import { gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
+import { endFitDrag, fitDrag, startFitDrag, setIconDragImage } from './dragState';
+import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
+import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
 import {
   RING,
@@ -210,7 +277,12 @@ export interface SlotDropPayload {
   slotKind?: RackKind;
   fromKind?: RackKind;
   fromIndex?: number;
+  /** 列表模式按住 Ctrl 拖到空槽：复制而不是移动（PyFa 的写法） */
+  copy?: boolean;
 }
+
+const { t } = useI18n();
+const theme = useThemeVars();
 
 const props = defineProps<{
   fit: Fit;
@@ -221,8 +293,14 @@ const props = defineProps<{
   selected?: { kind: RackKind; index: number }[];
   gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
   hardpoints?: { turret: RingGauge; launcher: RingGauge };
+  /** 右键菜单打开时不弹装备提示，免得盖住菜单 */
+  menuOpen?: boolean;
+  /** 正在拖拽的装备放下/卸下后资源的变化 */
+  preview?: GaugePreview;
   /** T3 驱逐舰的模式（其它舰船为空） */
   modes?: RingMode[];
+  /** 建筑的量子核心；舰船没有 */
+  core?: StructureCore;
   /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
   ammo?: Map<string, { ratio: number; count: number }>;
   /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标橙色警告 */
@@ -237,6 +315,7 @@ const emit = defineEmits<{
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   mode: [typeID: number];
+  core: [];
   drop: [kind: RackKind, index: number, payload: SlotDropPayload];
   'drop-ring': [payload: SlotDropPayload];
   unfit: [payload: SlotDropPayload];
@@ -248,25 +327,14 @@ const dragHandled = ref(false);
 const dragCancelled = ref(false);
 const dragging = ref<SlotDropPayload>();
 
+const ringElement = ref<HTMLElement>();
+/** 开始拖动就显示预览 */
+const shownPreview = computed(() => (fitDrag.value ? props.preview : undefined));
+
 const onEscape = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
     dragCancelled.value = true;
   }
-};
-
-/** 拖拽预览只显示装备图标，不显示格子底板 */
-const setIconDragImage = (event: DragEvent, typeID: number) => {
-  const icon = iconUrl(typeID);
-  if (!icon || !event.dataTransfer) {
-    return;
-  }
-  const image = new Image();
-  image.src = icon;
-  image.style.cssText =
-    'position:fixed;top:-200px;left:-200px;width:40px;height:40px;pointer-events:none;';
-  document.body.appendChild(image);
-  event.dataTransfer.setDragImage(image, 20, 20);
-  window.setTimeout(() => image.remove(), 0);
 };
 
 const onDragStart = (
@@ -290,11 +358,12 @@ const onDragStart = (
   dragHandled.value = false;
   dragCancelled.value = false;
   window.addEventListener('keydown', onEscape);
+  startFitDrag({ source: 'ring', typeID: item.type_id, fromKind: kind, fromIndex: index });
   event.dataTransfer?.setData('application/x-eve-fit', JSON.stringify(payload));
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
   }
-  setIconDragImage(event, item.type_id);
+  setIconDragImage(event, iconUrl(item.type_id));
 };
 
 const onDragOver = (kind: RackKind, index: number) => {
@@ -309,6 +378,7 @@ const onDragLeave = (kind: RackKind, index: number) => {
 
 const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   dragOver.value = undefined;
+  endFitDrag();
   const raw = event.dataTransfer?.getData('application/x-eve-fit');
   if (!raw) {
     return;
@@ -337,6 +407,7 @@ const onRingDragOver = () => {
 
 const onRingDrop = (event: DragEvent) => {
   dragOver.value = undefined;
+  endFitDrag();
   const raw = event.dataTransfer?.getData('application/x-eve-fit');
   if (!raw) {
     return;
@@ -353,6 +424,7 @@ const onRingDrop = (event: DragEvent) => {
 /** 拖拽结束但没落在槽位/圆环上：卸下（Esc 取消除外） */
 const onDragEnd = () => {
   window.removeEventListener('keydown', onEscape);
+  endFitDrag();
   const payload = dragging.value;
   if (payload && payload.kind === 'slot' && !dragHandled.value && !dragCancelled.value) {
     emit('unfit', payload);
@@ -388,8 +460,15 @@ const point = (angle: number, radius: number) => {
   return { x: 50 + p.x * RIM, y: 50 + p.y * RIM };
 };
 
-const RACK_GLYPH: Record<RackKind, string> = { high: 'H', medium: 'M', low: 'L', rig: 'R', subsystem: 'S' };
-const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem']);
+const RACK_GLYPH: Record<RackKind, string> = {
+  high: 'H',
+  medium: 'M',
+  low: 'L',
+  rig: 'R',
+  subsystem: 'S',
+  service: 'SV',
+};
+const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem', 'service']);
 
 /**
  * 提示默认从上方弹出；靠近页面上沿（放不下）就改从下方，靠近左右边缘就改成与该边对齐，避免被截断。
@@ -450,6 +529,65 @@ const sector = (a0: number, a1: number, r0: number, r1: number): string => {
   return `M ${p(a0, r1)} A ${r1} ${r1} 0 ${large} 1 ${p(a1, r1)} L ${p(a1, r0)} A ${r0} ${r0} 0 ${large} 0 ${p(a0, r0)} Z`;
 };
 
+const arcSector = (arc: { from: number; to: number }, start: number, end: number): string => {
+  const a = arc.from + (arc.to - arc.from) * start;
+  const b = arc.from + (arc.to - arc.from) * end;
+  return sector(Math.min(a, b), Math.max(a, b), OUT_IN, OUT_OUT);
+};
+
+/** 预览段：增加的接在已点亮部分之后（超出总量时红色），释放的是已点亮部分的末尾 */
+const previewChange = (key: GaugeKey, arc: { from: number; to: number }, ratio: number) => {
+  const change = shownPreview.value?.[key];
+  const used = props.gauges?.[key].used ?? 0;
+  if (!change || Math.abs(change.delta) < 1e-6) {
+    return undefined;
+  }
+  const next = used + change.delta;
+  const nextRatio = Math.min(1, Math.max(0, change.total > 0 ? next / change.total : next > 0 ? 1 : 0));
+  const over = change.delta > 0 && next > change.total + 1e-9;
+  const kind = change.delta < 0 ? 'free' : over ? 'over' : 'add';
+  const start = Math.min(ratio, nextRatio);
+  const end = Math.max(ratio, nextRatio);
+  return end > start ? { kind, path: arcSector(arc, start, end) } : undefined;
+};
+
+/* ---------- 资源弧悬停数值 ---------- */
+const gaugeTip = ref<{ key: GaugeKey; x: number; y: number }>();
+let gaugeTimer: number | undefined;
+const hideGauge = () => {
+  window.clearTimeout(gaugeTimer);
+  gaugeTip.value = undefined;
+};
+/** 弹在指针上方；横向和顶部夹在视口内（提示约 220×90） */
+const openGauge = (key: GaugeKey, x: number, y: number) => {
+  gaugeTip.value = { key, x: Math.max(118, Math.min(x, window.innerWidth - 118)), y: Math.max(108, y) };
+};
+const onGaugeEnter = (event: MouseEvent, key: GaugeKey) => {
+  const { clientX: x, clientY: y } = event;
+  window.clearTimeout(gaugeTimer);
+  gaugeTimer = window.setTimeout(() => {
+    openGauge(key, x, y);
+  }, 350);
+};
+/** 触屏没有悬停：点按弹出，再点收起 */
+const onGaugeClick = (event: MouseEvent, key: GaugeKey) => {
+  const open = gaugeTip.value?.key === key;
+  hideGauge();
+  if (!open) {
+    openGauge(key, event.clientX, event.clientY);
+  }
+};
+const gaugeDetail = computed(() => {
+  const key = gaugeTip.value?.key;
+  const gauge = key ? props.gauges?.[key] : undefined;
+  return key && gauge ? { key, ...gaugeInfo(key, gauge.used, gauge.total) } : undefined;
+});
+watch(fitDrag, hideGauge);
+onBeforeUnmount(() => {
+  window.clearTimeout(gaugeTimer);
+  window.removeEventListener('keydown', onEscape);
+});
+
 const gaugeArcs = computed(() =>
   GAUGE_KEYS.map((key) => {
     const arc = gaugeArc(key);
@@ -471,7 +609,7 @@ const gaugeArcs = computed(() =>
       const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.88 : 0.72));
       return { i, long, x1: a.x, y1: a.y, x2: b.x, y2: b.y, lit: gauge !== undefined && at <= ratio + 1e-9 };
     });
-    return { key, ticks, base, band, over };
+    return { key, ticks, base, band, over, change: previewChange(key, arc, ratio) };
   }),
 );
 
@@ -557,7 +695,7 @@ const tileArt = (() => {
     },
   };
 })();
-const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
@@ -565,7 +703,7 @@ const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length 
 const racks = computed(() =>
   RACK_ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
     const frame = FRAME_RACKS.has(kind);
-    const size = frame ? RING.FRAME : tileArt.width;
+    const size = kind === 'service' ? RING.SERVICE : frame ? RING.FRAME : tileArt.width;
     const ratio = frame ? 1 : tileArt.width / tileArt.height;
     const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
       const place = placeSlot(kind, index, ringCounts.value);
@@ -618,6 +756,28 @@ const modeSlots = computed(() =>
     };
   }),
 );
+
+const coreStyle = computed(() => {
+  const { x, y } = point(180, RING.CORE_R * RIM);
+  return {
+    left: `${pct(x)}%`,
+    top: `${pct(y)}%`,
+    width: `${span(RING.SERVICE)}%`,
+    aspectRatio: '1',
+    '--turn': '0deg',
+    '--icon-turn': '0deg',
+    '--ghost-turn': '0deg',
+  };
+});
+const coreTitle = computed(() => {
+  const core = props.core;
+  return core
+    ? [
+        core.installed ? core.name : t('fitting.structure.coreEmpty'),
+        t(core.installed ? 'fitting.structure.coreRemove' : 'fitting.structure.coreInstall'),
+      ].join(' · ')
+    : '';
+});
 
 const onRingClick = (event: MouseEvent) => {
   const target = event.target as HTMLElement | null;
@@ -739,6 +899,44 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .gauge-calibration line.is-long.is-lit {
   stroke: #858c90;
+}
+
+/* 拖拽预览：变动的那一段用对应颜色高亮呼吸，超出总量时红色 */
+.gauge-preview {
+  pointer-events: none;
+  animation: gauge-breathe 1.1s ease-in-out infinite;
+}
+
+.gauge-cpu .gauge-preview {
+  fill: #e06a58;
+}
+
+.gauge-power .gauge-preview {
+  fill: #67c3c9;
+}
+
+.gauge-calibration .gauge-preview {
+  fill: #c3ced5;
+}
+
+.ring-gauge .gauge-preview.is-over {
+  fill: #ff3728;
+}
+
+.gauge-tip {
+  position: fixed;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  padding: 8px 14px;
+  font-size: 14px;
+  pointer-events: none;
+  translate: -50% calc(-100% - 10px);
+}
+
+.gauge-tip .is-over {
+  color: #e05648;
 }
 
 /* 超出总量：只让色带呼吸闪烁，不改变颜色 */

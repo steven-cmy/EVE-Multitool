@@ -61,7 +61,11 @@ describe('StatsPanel', () => {
 
   it('可以切换维修量显示的层', async () => {
     const wrapper = render();
-    const dropdown = wrapper.findComponent({ name: 'Dropdown' });
+    const dropdown = wrapper
+      .findAllComponents({ name: 'Dropdown' })
+      .find((entry) =>
+        (entry.props('options') as { key: string }[]).some((option) => option.key === 'armor'),
+      )!;
     const options = dropdown.props('options') as { key: string }[];
     expect(options.map((option) => option.key)).toEqual([
       'shield',
@@ -77,10 +81,103 @@ describe('StatsPanel', () => {
     );
   });
 
+  it('建筑显示功率状态、燃料和安全等级，不显示航行和无人机', async () => {
+    i18n.global.locale.value = 'en-US';
+    const conditions = useConditions();
+    const wrapper = mount(StatsPanel, {
+      props: {
+        stats: {
+          ...stats,
+          structure: { fullPower: true, fuelPerHour: 7.5, fuelToOnline: 540, securityBlocked: 1 },
+        } as unknown as FitStats,
+        conditions,
+      },
+      global: { plugins: [i18n] },
+    });
+    const text = wrapper.text();
+    expect(text).toContain('Full power');
+    expect(text).toContain('5,400');
+    expect(text).toContain('Modules that cannot be online');
+    expect(text).not.toContain(i18n.global.t('fitting.panel.navigation'));
+    const dropdown = wrapper
+      .findAllComponents({ name: 'Dropdown' })
+      .find((entry) =>
+        (entry.props('options') as { key: string }[]).some((option) => option.key === 'low_sec'),
+      )!;
+    (dropdown.props('onSelect') as (key: string) => void)('low_sec');
+    expect(conditions.structureSecurity.value).toBe('low_sec');
+    expect(render().text()).not.toContain('Full power');
+  });
+
+  it('要求量子芯的建筑显示有没有装', async () => {
+    i18n.global.locale.value = 'en-US';
+    const core = { typeID: 56201, name: 'Core', installed: false };
+    const wrapper = mount(StatsPanel, {
+      props: {
+        stats: {
+          ...stats,
+          structure: { fullPower: false, fuelPerHour: 0, fuelToOnline: 0, securityBlocked: 0 },
+        } as unknown as FitStats,
+        conditions: useConditions(),
+        core,
+      },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.text()).toContain('Not installed');
+    await wrapper.setProps({ core: { ...core, installed: true } });
+    expect(wrapper.text()).not.toContain('Not installed');
+  });
+
   it('折叠状态在面板重新挂载后保持', async () => {
     const first = render();
     await first.find('.stats-group-head').trigger('click');
     first.unmount();
     expect(render().find('.stats-group-head').attributes('aria-expanded')).toBe('false');
+  });
+});
+
+describe('StatsPanel 反应装甲开关', () => {
+  it('没装反应装甲时不渲染，装了渲染在防御区块', () => {
+    expect(render().find('.stats-reactive').exists()).toBe(false);
+    i18n.global.locale.value = 'en-US';
+    const wrapper = mount(StatsPanel, {
+      props: { stats, conditions: useConditions(), showReactive: true },
+      global: { plugins: [i18n] },
+    });
+    const toggle = wrapper.find('.stats-reactive');
+    expect(toggle.exists()).toBe(true);
+    expect(toggle.text()).toContain(i18n.global.t('fitting.conditions.reactive'));
+    expect(toggle.element.parentElement!.textContent).toContain(
+      i18n.global.t('fitting.conditions.damage'),
+    );
+  });
+});
+
+describe('StatsPanel 伤害类型菜单', () => {
+  it('均匀在最上、自定义在最下，其余分子菜单，选中后写入占比', async () => {
+    i18n.global.locale.value = 'en-US';
+    const conditions = useConditions();
+    const wrapper = mount(StatsPanel, {
+      props: { stats, conditions },
+      global: { plugins: [i18n] },
+    });
+    const dropdown = wrapper
+      .findAllComponents({ name: 'Dropdown' })
+      .find((entry) =>
+        (entry.props('options') as { key: string }[]).some((option) => option.key === 'uniform'),
+      )!;
+    const options = dropdown.props('options') as { key: string; children?: unknown[] }[];
+    expect(options.map((option) => option.key)).toEqual([
+      'uniform',
+      'single',
+      'npc',
+      'ammo',
+      'custom',
+    ]);
+    (dropdown.props('onSelect') as (key: string) => void)('npc:guristas');
+    await wrapper.vm.$nextTick();
+    expect(conditions.damage.value.kinetic).toBeCloseTo(7413 / 9241);
+    expect(conditions.damage.value.em).toBe(0);
+    conditions.setDamagePreset('uniform');
   });
 });

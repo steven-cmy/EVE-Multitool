@@ -22,7 +22,19 @@
       "droneDps": "Drone DPS",
       "fighterDps": "Fighter DPS",
       "capStable": "Stable at {percent}%",
-      "reloadHint": "Value in brackets includes reload time"
+      "reloadHint": "Value in brackets includes reload time",
+      "restrictions": "Active restrictions",
+      "restrictionsHint": "Restrictions from active modules",
+      "restriction": {
+        "warp": "Cannot warp",
+        "dock": "Cannot dock",
+        "tether": "Cannot tether",
+        "cloak": "Cannot cloak",
+        "assistance": "Cannot receive remote assistance",
+        "ewarImmune": "Immune to EWAR",
+        "afterFire": "After a doomsday: no jump, dock, tether or cloak for {noJump} s, immobile for {immobile} s",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Skills",
@@ -46,14 +58,12 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "ESF link"
+        "esf": "ESF link",
+        "item": "Single abyssal item"
       },
       "esi": {
-        "title": "Import from ESI",
         "token": "Access token (memory only)",
         "character": "Character ID",
-        "fetch": "Fetch fittings",
-        "import": "Import",
         "needInput": "Enter a token and character ID first"
       },
       "state": {
@@ -118,7 +128,35 @@
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
       "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
-      "noSideEffects": "No side effects"
+      "noSideEffects": "No side effects",
+      "single": "Single damage",
+      "npcMenu": "NPC factions",
+      "ammoMenu": "Ammunition",
+      "ammoKind": {
+        "hybrid": "Hybrid",
+        "laser": "Laser",
+        "projectile": "Projectile",
+        "missile": "Missile"
+      },
+      "npc": {
+        "angel": "Angel Cartel",
+        "bloodRaiders": "Blood Raiders",
+        "guristas": "Guristas Pirates",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Rogue Drones",
+        "triglavian": "Triglavian Collective",
+        "drifters": "Drifters",
+        "sleepers": "Sleepers",
+        "mordu": "Mordu's Legion",
+        "thukker": "Thukker Tribe",
+        "amarr": "Amarr Empire",
+        "caldari": "Caldari State",
+        "gallente": "Gallente Federation",
+        "minmatar": "Minmatar Republic",
+        "khanid": "Khanid Kingdom",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "Capacitor",
@@ -150,6 +188,7 @@
       "low": "Low slots",
       "rig": "Rigs",
       "subsystem": "Subsystems",
+      "service": "Service slots",
       "unknown": "Unknown slot"
     },
     "stats": {
@@ -177,7 +216,6 @@
       "snapshotSaved": "Snapshot saved",
       "invalidAbyssal": "Invalid: abyssal module without rolled attributes, not counted",
       "clipboardEmpty": "Clipboard is empty",
-      "clipboardDenied": "Cannot read the clipboard, allow access or use the Import window",
       "noTabs": "No fitting open",
       "noTabsHint": "Create a new fitting tab to start.",
       "emptyShipTitle": "No ship selected",
@@ -190,6 +228,7 @@
       "emptyLow": "Empty low slot",
       "emptyRig": "Empty rig slot",
       "emptySub": "Empty subsystem slot",
+      "emptyService": "Empty service slot",
       "droneAdded": "Added {name} to the drone bay",
       "cannotFit": "This item cannot be fitted to a slot",
       "noFreeSlot": "No free slot in {slot}",
@@ -203,8 +242,9 @@
       "history": "Simulation History",
       "share": "Share",
       "shareCopied": "Share link copied",
-      "importHint": "Paste EFT, DNA, ESI JSON or an eveship.fit share link — format is detected automatically.",
+      "importHint": "Paste EFT / DNA / ESI JSON / an eveship.fit share link, or a single abyssal item (in-game item link or an item copied from PyFa). The format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
+      "droneMutationIgnored": "some mutated drones were not recognized and are calculated as their unmutated versions",
       "imported": "Imported {format} fit",
       "variants": "Variants",
       "similar": "Similar",
@@ -234,11 +274,47 @@
         "addFighter": "Add fighter…",
         "addCargo": "Add to cargo…",
         "addDrone": "Add drone…",
-        "fullImplants": "All implant slots are taken"
+        "activate": "Activate",
+        "activateHint": "Move to the clone, takes no cargo space",
+        "deactivate": "Deactivate",
+        "deactivateHint": "Take off the clone and put back in cargo"
       },
       "cloakActive": "A cloaking device is active — deactivate it first",
       "importDnaHint": "Paste DNA or a fitting:… link",
-      "snapshotDefault": "Snapshot {time}"
+      "snapshotDefault": "Snapshot {time}",
+      "stateMenu": "State: {state}",
+      "stateMixed": "Mixed",
+      "chargeMenu": "Charges",
+      "menuLoading": "Loading…",
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Power grid",
+        "calibration": "Calibration",
+        "remaining": "Remaining",
+        "over": "Over by"
+      },
+      "pasteFailed": "Could not recognize the clipboard, check it and import manually ({error})",
+      "importing": "Importing…",
+      "podActivated": "implants/boosters activated: {count}",
+      "importSkipped": "skipped unknown items: {names}",
+      "drag": {
+        "handle": "Drag to fit, load, move to another bay or remove",
+        "back": "Put back",
+        "fit": "Fit {name}",
+        "load": "Load {modules} modules, using {count} rounds",
+        "activate": "Activate {name}",
+        "move": "Move to {bay} ({count})",
+        "remove": "Remove {name} ×{count}",
+        "removeBecause": "{reason}. Dropping removes {name} ×{count}",
+        "removed": "Removed {name} ×{count}",
+        "undo": "Undo",
+        "cannotHold": "{bay} cannot hold this item, it stays where it was",
+        "mutatedDrone": "A mutated drone would lose its attributes in cargo, it stays where it was",
+        "alreadyActive": "The same item is already active",
+        "alreadyLoaded": "This charge is already loaded, it stays where it was",
+        "coreInstalled": "The quantum core is already installed",
+        "failed": "Data could not be read, the item stays where it was"
+      }
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -246,7 +322,7 @@
       "modulesTab": "Modules",
       "chargesTab": "Charges",
       "search": "Search",
-      "saved": "Saved fits",
+      "saved": "Local fits",
       "hulls": "Hulls",
       "loading": "Loading…",
       "empty": "Nothing found",
@@ -294,12 +370,253 @@
       "placeModule": "Place module",
       "dropModule": "Drag in module",
       "swapModule": "Swap modules",
+      "copyModule": "Copy module",
       "unfitModule": "Unfit module",
       "loadCharge": "Load charge",
-      "variant": "Change variant"
+      "variant": "Change variant",
+      "applyMutaplasmid": "Apply mutaplasmid",
+      "mutate": "Mutated attributes",
+      "revertMutation": "Revert mutation",
+      "importItem": "Import item",
+      "structureCore": "Quantum core",
+      "boosts": "Command boosts",
+      "environment": "Environment",
+      "removeItem": "Remove bay item",
+      "moveItem": "Move bay item"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
+    },
+    "list": {
+      "module": "Module",
+      "charge": "Charge",
+      "power": "PG",
+      "cap": "Cap/s",
+      "capHint": "Capacitor used per second while active (GJ/s)",
+      "range": "Range",
+      "stateHint": "Left: online / active; right: overheat; Ctrl or middle: offline; Alt: all of the same type"
+    },
+    "mutation": {
+      "title": "Mutated attributes",
+      "apply": "Apply mutaplasmid",
+      "edit": "Edit mutated attributes",
+      "copy": "Copy this abyssal item",
+      "copied": "Abyssal item copied",
+      "copyFailed": "Could not write to the clipboard",
+      "revert": "Revert to {name}",
+      "revertAll": "Revert all to unmutated",
+      "base": "Base value {value}",
+      "reset": "Reset to base",
+      "random": "Random values",
+      "undo": "Undo changes",
+      "added": "Added {name}",
+      "importHint": "Paste an in-game item link, or an item copied from PyFa (three lines: base item, mutaplasmid, attributes)",
+      "notItem": "No abyssal item found: expected an in-game item link, or three lines with the base item, mutaplasmid and attributes",
+      "unknownBase": "Unknown item: {name}",
+      "unknownMutaplasmid": "Unknown mutaplasmid",
+      "mismatch": "This mutaplasmid cannot be used on this item",
+      "itemNotFound": "Item not found. The link may be wrong or the item no longer exists",
+      "itemFailed": "Item lookup failed (HTTP {status})"
+    },
+    "character": {
+      "login": "Log in to see the fittings your characters have in game here.",
+      "corpNote": "Personal fittings only: ESI does not offer corporation fittings.",
+      "needRead": "Reading this character's fittings is not authorized yet.",
+      "needWrite": "Saving and deleting need one more permission, requested only now.",
+      "needsLogin": "This character's login has expired.",
+      "name": "Fitting name",
+      "cancel": "Cancel",
+      "content": "Loaded charges and active implants and boosters go into the cargo hold; module states, boosts and environments are not saved.",
+      "mutated": "{count} mutated modules or drones: in-game fittings only record the type, so the rolled values are lost.",
+      "deleteOldFailed": "The new fitting is saved, but the old “{name}” was not deleted, so both exist now: {reason}",
+      "unknown": "ESI did not confirm, so the fitting may or may not have been saved. Refresh the list in 5 minutes to check before trying again. The old fitting was not changed.",
+      "refresh": "Refresh",
+      "cacheNote": "The ESI list can be up to 5 minutes old.",
+      "empty": "No fittings",
+      "remove": "Delete",
+      "confirmRemove": "Delete “{name}” from the game? This cannot be undone.",
+      "removed": "Deleted “{name}”",
+      "heading": "In-game fittings",
+      "saveAs": "Save as",
+      "local": "Local (browser)",
+      "synced": "Synced to {character}",
+      "unchanged": "No changes to save",
+      "unsaved": "Has changes not synced to the game",
+      "confirmClose": "This fitting has changes not synced to the game. They are lost if you close it.",
+      "saveAnyway": "Save anyway",
+      "dismiss": "Dismiss",
+      "problem": {
+        "empty": "The fitting has no items to save.",
+        "tooMany": "The fitting has {count} items, over the ESI limit of {max}.",
+        "name": "The name must be 1 to {max} characters."
+      },
+      "error": {
+        "unauthorized": "The login has expired. Log in again.",
+        "missingScope": "Not permitted. Authorize again.",
+        "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
+        "other": "Request failed: {message}"
+      }
+    },
+    "structure": {
+      "title": "Structure",
+      "fullPower": "Full power",
+      "lowPower": "Low power",
+      "security": "Security",
+      "securityHint": "Affects rig bonuses and which modules can be online",
+      "securityLevel": {
+        "high_sec": "High-sec",
+        "low_sec": "Low-sec",
+        "null_sec": "Null-sec",
+        "wormhole": "Wormhole"
+      },
+      "fuelPerHour": "Fuel blocks / hour",
+      "fuelPerMonth": "Fuel blocks / 30 days",
+      "fuelToOnline": "Fuel blocks to online",
+      "fuelHint": "Online service modules, including hull bonuses; not rounded",
+      "blocked": "Modules that cannot be online",
+      "blockedHint": "Not allowed online at the selected security level, so left out of the results",
+      "core": "Quantum core",
+      "coreInstalled": "Installed",
+      "coreMissing": "Not installed",
+      "coreEmpty": "Empty quantum core slot",
+      "coreInstall": "Click to install",
+      "coreRemove": "Click to remove",
+      "coreHint": "Does not change the stats. Without a core, a new structure stays in its onlining phase with the hull exposed, and ship fitting, tethering and repair services are disabled"
+    },
+    "boosts": {
+      "title": "Command boosts",
+      "all": "{name}: all",
+      "addLink": "Add standard boosts…",
+      "addFit": "Add a boosting fit…",
+      "noFits": "No fits with a loaded command burst",
+      "strengthLabel": "Ship bonus",
+      "noShipBonus": "No ship bonus",
+      "shipBonus": "Ship bonus {percent}%/level",
+      "mindlink": "Mindlink",
+      "currentSkills": "Current skills",
+      "update": "Update",
+      "outdated": "The original fit has been saved with changes",
+      "remove": "Remove",
+      "hint": "Standard boosts assume max skills and T2 command bursts. Only the strongest boost of each kind applies."
+    },
+    "environment": {
+      "title": "Environment",
+      "add": "Add a wormhole effect, storm, abyssal weather…",
+      "remove": "Remove",
+      "hint": "Values come from the game data. Effects that never occur together replace each other.",
+      "groups": {
+        "wormhole": "Wormhole effects",
+        "storm": "Metaliminal and ice storms",
+        "weather": "Abyssal weather",
+        "cloud": "Abyssal clouds",
+        "incursion": "Incursions",
+        "other": "Other"
+      },
+      "names": {
+        "47436": "Small Caustic Cloud",
+        "47439": "Small Bioluminescence Cloud",
+        "47440": "Medium Bioluminescence Cloud",
+        "47441": "Large Bioluminescence Cloud",
+        "47467": "Medium Caustic Cloud",
+        "47468": "Large Caustic Cloud",
+        "47472": "Medium Filament Cloud",
+        "47473": "Large Filament Cloud",
+        "47620": "Small Filament Cloud",
+        "47862": "Exotic Particle Storm",
+        "47863": "Dark Matter Field",
+        "47864": "Plasma Firestorm",
+        "47865": "Electrical Storm",
+        "47866": "Gamma-Ray Afterglow",
+        "87164": "Triglavian System Effects - Pochven",
+        "87177": "Triglavian System Effects - Minor Victory",
+        "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
+        "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPS simulation",
+      "xAxis": "X axis",
+      "yAxis": "Y axis",
+      "range": "Range",
+      "auto": "Auto",
+      "distance": "Distance",
+      "anyDistance": "Within optimal",
+      "peak": "peak",
+      "attacker": "This ship",
+      "target": "Target",
+      "speed": "Speed",
+      "angle": "Angle",
+      "angleHint": "Angle between the direction of movement and the line between the ships; 90° is fully transversal",
+      "signature": "Signature radius",
+      "radius": "Ship radius",
+      "include": "Include",
+      "noWeapons": "This fit has no active modules, drones or fighters that deal damage",
+      "addTarget": "Add a target: a fit or a preset…",
+      "remove": "Remove",
+      "custom": "Custom target",
+      "ideal": "Ideal target (no resistances)",
+      "uniform": "Uniform resistances {percent}%",
+      "hint": "Average damage, without hit quality variance. Weapons that ramp up count at full power; the time axis starts from zero ramp and includes reloads. Fighter bombs are not counted. The formulas are checked against the Pyfa damage graph.",
+      "axis": {
+        "distance": "Distance",
+        "time": "Time",
+        "targetSpeed": "Target speed",
+        "targetSignature": "Target signature radius"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Volley",
+        "damage": "Damage dealt"
+      },
+      "options": {
+        "resists": "Target resistances",
+        "projected": "Webs, target painters, scramblers",
+        "lockRange": "Lock range",
+        "droneRange": "Drone control range"
+      },
+      "drones": {
+        "label": "Drones",
+        "auto": "Close in if fast enough",
+        "follow": "Always on target",
+        "stay": "Stay at this ship"
+      },
+      "layers": {
+        "shield": "Shield",
+        "armor": "Armor",
+        "hull": "Hull"
+      },
+      "resistMode": {
+        "label": "Resistances",
+        "auto": "Automatic layer",
+        "shield": "Shield resistances",
+        "armor": "Armor resistances",
+        "hull": "Hull resistances",
+        "weighted": "Weighted average"
+      },
+      "groups": {
+        "fits": "Fits",
+        "basic": "Basic",
+        "t1": "T1 ships",
+        "t2": "T2 ships",
+        "asteroid": "Asteroid belt NPCs",
+        "deadspace": "Deadspace NPCs",
+        "mission": "Mission and other NPCs",
+        "burnerTeam": "Burner teams",
+        "burner": "Burners"
+      },
+      "dialHint": "Drag or click to set angle and speed\nShift-click or right-click: snap to 15° and 5%\nMouse wheel: speed only\nArrow keys: left/right for angle, up/down for speed, Shift for larger steps",
+      "dialAngleHint": "Drag or click to set the angle\nShift-click or right-click: snap to 15°\nLeft/right arrow keys: change the angle, Shift for larger steps",
+      "inert": {
+        "ideal": "All targets have an infinite signature radius, so speed and angle do not affect hits and changing them does not move the curve. Enter a signature radius to see the effect.",
+        "useOwn": "Use this fit as the target",
+        "missile": "Damage from missiles, bombs, smartbombs and vorton projectors does not depend on angle or on this ship’s speed, so changing those does not move the curve."
+      },
+      "approach": {
+        "label": "Simulate the approach",
+        "start": "Starting distance",
+        "tip": "Moves both ships over time and counts missile damage when each volley actually hits.",
+        "note": "Both ships start at the starting distance and move at the constant speed and angle on the dials. Angles stay relative to the line between the ships; once they touch, they stay together. Missile damage counts on impact, and missiles that cannot catch the target within their flight time miss. Other weapons use the distance when they fire. Missiles are assumed to accelerate from rest without inheriting this ship’s speed; ship acceleration and drone travel time are ignored. Pyfa has no such calculation to compare with."
+      }
     }
   }
 }

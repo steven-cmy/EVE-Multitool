@@ -55,7 +55,7 @@ const emit = defineEmits<{
   select: [kind: RackKind, index: number, event: MouseEvent];
 }>();
 
-const ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+const ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 const iconUrl = (typeID: number): string => {
   try {

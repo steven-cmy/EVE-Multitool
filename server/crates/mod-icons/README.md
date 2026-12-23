@@ -4,7 +4,7 @@
 
 按 typeID 提供 EVE Online 物品图标，是后端的一个模块（`MODULES` 里加 `icons`）。图标由服务端从 CCP 官方数据生成并存在本地数据目录，不依赖 CI 和对象存储。
 
-接口挂在 `https://<后端域名>/v1/icons/` 下；配置了独立的图标主机名时，同一套接口也在 `https://<图标主机名>/` 根路径提供。主机名、生成时间、磁盘占用和缓存清理见[部署文档的“图标”一节](../../../deploy/nas/README.md#图标modules-里加-icons)。
+接口挂在 `https://<后端域名>/v1/icons/` 下；配置了独立的图标主机名时，同一套接口也在 `https://<图标主机名>/` 根路径提供。主机名、生成时间、磁盘占用和缓存清理见[部署文档的“图标”一节](../../../deploy/docker/README.md#图标modules-里加-icons)。
 
 旧的图标服务（独立仓库 [eve-icons](https://github.com/steven-cmy/eve-icons)，Cloudflare Worker + R2）已迁移到 <https://eve-icons.itworks.cc/>，最大尺寸 256。本项目不使用它。
 
@@ -17,6 +17,7 @@
 | `/{style}/{typeID}_{size}_bpo.png` | 该物品的蓝图原版外观 |
 | `/{style}/{typeID}_{size}_bpc.png` | 该物品的蓝图拷贝外观 |
 | `/clean/{typeID}_{size}.png?overlays=…&add=…&badges=…` | Clean 底图加上自选角标 |
+| `/compose/{size}.png?icon=…&background=…&overlay=…&badges=…` | 自由组合各图层 |
 | `/` 或 `/openapi.json` | 整个接口的 OpenAPI 3 描述 |
 | `/badges.json` | 所有角标名称 |
 | `/badges/{old\|new}/{名称}.png` | 单个角标图（16×16） |
@@ -50,10 +51,19 @@
 - `/clean/648_64.png?add=meta-faction,clone-omega`
 - `/clean/648_64_bpc.png?add=meta-t2`
 
+**自由组合**（`/compose/{size}.png`）：每一层都可以不写，按背景、图标、叠加层、角标的顺序画。
+
+- `icon`：物品的 typeID，用 `clean` 底图。
+- `background`、`overlay`：蓝图背景和叠加层，各自选 `bpo` 或 `bpc`。叠加层只给下面的图加颜色，所以下面要有图标或背景。
+- `badges`：逗号分隔的 `样式:角标名`，样式是 `old` 或 `new`，可以混用；每个角最多一个。
+- 结果不进服务端内存缓存，同时最多画 4 张，其余排队。
+
+例如 `/compose/128.png?icon=587&background=bpc&badges=old:meta-t2,new:clone-omega`。前端的“图标组合”页（`/icons`）可以在界面上拼出链接。
+
 ## 响应
 
 - 允许任何来源跨域使用（`Access-Control-Allow-Origin: *`），只接受 GET 和 HEAD。
-- 图片缓存 7 天（`public, max-age=604800, immutable`）；找不到返回 404，缓存 5 分钟。
+- 图片 30 天内直接用缓存，超过一天的会在后台更新（`public, max-age=86400, stale-while-revalidate=2592000`）；找不到返回 404，缓存 5 分钟。
 - 只有直接返回原图（64 像素、不加自选角标）时带 `ETag`。
 
 ## 版权

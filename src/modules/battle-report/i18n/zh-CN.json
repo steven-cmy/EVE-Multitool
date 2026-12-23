@@ -2,7 +2,7 @@
   "br": {
     "title": "战报",
     "kicker": "击毁报告汇总",
-    "intro": "从一封击毁报告，或某个星系与时间点出发，找出相关战斗，看谁打了谁，以及每一方的 ISK、点数和舰船。数据来自 zKillboard 和 ESI。",
+    "intro": "输入一封击毁报告，或者一个星系和时间，找出相关的战斗，查看交战各方和他们的 ISK、点数、舰船。数据来自 zKillboard 和 ESI。",
     "input": {
       "mode": {
         "kill": "击毁报告",
@@ -25,7 +25,7 @@
       "party": "一方（联盟或军团）",
       "partyHint": "完整名称、ID，或 zKillboard 链接",
       "opponent": "对手（可选）",
-      "opponentHint": "留空就是所有对手",
+      "opponentHint": "留空表示所有对手",
       "campaignHint": "指定一个联盟或军团，统计它在一段时间内全宇宙的战报；再指定对手，就只看双方之间的交战。",
       "systemModeHint": "选一个或多个星系和同一段时间，直接统计这些星系在这段时间里的全部击毁。",
       "range": "时间区间（UTC）"
@@ -44,14 +44,14 @@
     "status": {
       "loading": "正在从 zKillboard 获取击毁报告…",
       "tracking": "正在跨星系跟踪主要各方…",
-      "manyKills": "这个区间里有 {count} 封击毁，缩短区间会更快也更好读。"
+      "manyKills": "这个区间里有 {count} 封击毁报告，加载会比较慢，可以缩短区间。"
     },
     "results": {
       "title": "遭遇",
       "none": "该时间附近没有找到遭遇。不足 5 分钟的击毁报告暂时还取不到。",
       "window": "在 {system} 搜索了 {from} 至 {to}（UTC）。",
-      "isolated": "有 {count} 封击毁没有形成遭遇。",
-      "isolatedHint": "它们可能和这场有关；需要的话，在上方“追加源击杀”里手动加入。",
+      "isolated": "有 {count} 封击毁报告没有归入任何遭遇。",
+      "isolatedHint": "它们可能和这场战斗有关。如果有关，请在上方“追加源击杀”里手动加入。",
       "item": "{kills} 次击毁 · {isk} ISK",
       "internalIsolated": "其中 {count} 封是内部击杀。"
     },
@@ -63,7 +63,7 @@
       "teamLettered": "{team} {letter}",
       "other": "其他",
       "shipLine": "出场 {flown}，损失 {lost}",
-      "pods": "损失胶囊：{count}",
+      "pods": "损失太空舱：{count}",
       "parties": "联盟/军团",
       "moveTo": "移到另一团队",
       "reset": "重置阵营",
@@ -102,7 +102,7 @@
       "internalHint": "同一联盟/军团内部的击杀"
     },
     "links": {
-      "title": "为什么算同一场战斗",
+      "title": "判定为同一场战斗的依据",
       "line": "{kind} · 置信度{confidence} · 共同飞行员 {overlap}% · 相隔 {gap} 分钟",
       "kind": {
         "same-system": "同一星系",
@@ -111,13 +111,13 @@
         "jump": "旗舰跳跃或诱导传送，{ly} 光年",
         "wormhole": "非星门路线（虫洞或纤维）",
         "same-fleet": "同一批主力",
-        "regroup": "同一星系，整队后再打",
+        "regroup": "同一星系，重整后再战",
         "straggler": "大战后的零星补刀",
-        "same-spot": "同一地点，接着打",
-        "residency": "虫洞建筑被打，掉出来的船",
-        "same-sides": "同一星系，同样的两方 15 分钟内接着打",
+        "same-spot": "同一地点，连续交战",
+        "residency": "虫洞建筑被打期间损失的舰船",
+        "same-sides": "同一星系，双方 15 分钟内再次交战",
         "manual": "手动合并",
-        "same-sides-return": "同样的两方 60 分钟内各有人回来再打"
+        "same-sides-return": "双方 60 分钟内各有人返回再战"
       },
       "confidence": {
         "high": "高",
@@ -134,7 +134,7 @@
       "title": "舰队组成",
       "unknown": "未知舰种",
       "lost": "损失 {count}",
-      "note": "按击毁报告里出现的参与者船型统计：一个人开过几种船，每种各算一艘；不含胶囊，没出现在击毁报告上的人也不在内。"
+      "note": "按击毁报告里的参与者统计船型：一人开过几种船，每种各算一艘。不含太空舱，也不含没有出现在击毁报告上的人。"
     },
     "listMode": {
       "pilot": "飞行员",
@@ -228,7 +228,7 @@
       "copied": "链接已复制",
       "copyFailed": "已保存，请手动复制链接：{url}",
       "failed": "保存失败，请稍后再试",
-      "tooMany": "击杀太多，最多保存 {max} 封",
+      "tooMany": "击毁报告太多，最多保存 {max} 封",
       "rateLimited": "保存太频繁，请稍后再试",
       "viewing": "你在看一份保存的战报（{time} 保存，UTC）",
       "notFound": "找不到这份保存的战报",
@@ -236,12 +236,12 @@
       "offline": "后端不可用，无法保存或打开分享的战报",
       "network": "网络出错，请稍后再试",
       "stateTooLarge": "编辑状态太大，无法保存",
-      "tooManyNew": "后端缺的击杀太多（上限 5000 封），请等后端补齐后再保存",
-      "killsMissing": "有些击杀后端没有收下，请稍后重试"
+      "tooManyNew": "后端缺少的击毁报告太多（上限 5000 封），请等后端补齐后再保存",
+      "killsMissing": "部分击毁报告没能存到后端，请稍后重试"
     },
     "opList": {
       "title": "可能是同一趟行动（{count}）",
-      "hint": "这场的一方有人在前后 6 小时内又打了这些战斗（相邻两场间隔不超过 60 分钟）",
+      "hint": "这场战斗的一方有人在前后 6 小时内还打了这些战斗（相邻两场间隔不超过 60 分钟）",
       "loading": "正在查找…",
       "none": "没有找到",
       "error": "查找失败：{message}",
@@ -275,6 +275,10 @@
     "refill": {
       "stopped": "还有 {count} 封未补全",
       "retry": "刷新"
+    },
+    "paste": {
+      "failed": "剪贴板内容不是击杀链接或 ID，请检查后手动查询",
+      "empty": "剪贴板是空的"
     }
   }
 }

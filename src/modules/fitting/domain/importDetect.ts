@@ -30,7 +30,29 @@ export function extractEsfLink(input: string): string | undefined {
 
 /** 引擎只认小写的 `/offline`；游戏、pyfa 和本站导出写的是 `/OFFLINE` */
 export const normalizeEft = (text: string): string =>
-  text.replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline');
+  dropTranslatedMarks(text.trimStart().replace(LOCALIZED_TAG, '$1'))
+    .replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline')
+    .replace(DRONE_MUTATION, '$1');
+
+/** 客户端的本地化标签，hint 里是英文名 */
+const LOCALIZED_TAG = /<localized hint="([^"]+)">.*?<\/localized>/gi;
+
+/** 客户端给翻译过的名字加的 `*`（在船名、物品名或弹药名末尾；装配名里的星号不动） */
+const dropTranslatedMarks = (text: string): string =>
+  text
+    .split('\n')
+    .map((line, index) =>
+      index === 0
+        ? line.replace(/^(\[[^,\]]+?)\*(?=,)/, '$1')
+        : line.replace(/\*(?=[ \t]*(?:,|\/offline|x\d+\s*$|\[\d+\]|\r?$))/gi, ''),
+    )
+    .join('\n');
+
+/**
+ * 无人机行上的突变编号（PyFa 写成 `Hammerhead II x5 [1]`）。引擎的 EFT 解析不认，
+ * 先按原版读入，再由 attachEftMutations 补上突变。
+ */
+const DRONE_MUTATION = /^([^\r\n[\]]+ x\d+)[ \t]+\[\d+\][ \t]*$/gm;
 
 export function detectImportFormat(input: string): ImportFormat {
   const text = input
@@ -51,11 +73,7 @@ export function detectImportFormat(input: string): ImportFormat {
   if (/^\s*[{[]/.test(text) && /"(ship_type_id|items)"\s*:/.test(text)) {
     return 'esi';
   }
-  if (
-    /<url=fitting:/i.test(text) ||
-    /^fitting:/i.test(text) ||
-    /^\d+:\d+(?:[;:]|$)/.test(text)
-  ) {
+  if (/<url=fitting:/i.test(text) || /^fitting:/i.test(text) || /^\d+:\d+(?:[;:]|$)/.test(text)) {
     return 'dna';
   }
   return 'eft';

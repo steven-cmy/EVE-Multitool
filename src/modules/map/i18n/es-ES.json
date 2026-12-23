@@ -6,13 +6,26 @@
     "failed": "No se pudo cargar el mapa. Comprueba la conexión y que tu navegador admita WebGL.",
     "search": "Buscar sistemas",
     "hint2d": "Arrastra para desplazar, rueda o pellizco para ampliar. Pulsa un sistema para ver detalles.",
-    "hint3d": "Arrastra para rotar, botón derecho o dos dedos para desplazar, rueda o pellizco para ampliar.",
+    "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú.",
     "color": {
       "label": "Colorear por",
       "security": "Seguridad",
       "region": "Región",
       "sovereignty": "Soberanía",
-      "kills": "Bajas"
+      "kills": "Bajas",
+      "variant": "Opción",
+      "incursions": "Incursiones",
+      "factionWarfare": "Guerra de facciones",
+      "sovCampaigns": "Campañas de soberanía",
+      "sovWindow": "Ventana de vulnerabilidad",
+      "sovDevelopment": "Desarrollo de soberanía",
+      "industry": "Índice de coste industrial",
+      "entity": "Actividad de entidad",
+      "mine": "Mis posesiones",
+      "planetTypes": "Tipos de planeta",
+      "activity": "Actividad de la última hora",
+      "killValue": "Valor de pérdidas",
+      "killTrend": "Tendencia de bajas"
     },
     "sov": {
       "npc": "PNJ",
@@ -23,7 +36,8 @@
       "detail": "Detalles",
       "route": "Ruta",
       "jump": "Salto",
-      "marks": "Marcas"
+      "marks": "Marcas",
+      "mine": "Mío"
     },
     "detail": {
       "empty": "Elige un sistema en el mapa o búscalo.",
@@ -31,7 +45,7 @@
       "region": "Región",
       "sovereignty": "Soberanía",
       "kills1h": "Bajas, última hora",
-      "killsValue": "{ships} naves, {pods} cápsulas, {npc} PNJ",
+      "killsValue": "{ships} naves, {pods} cápsulas",
       "jumps1h": "Saltos, última hora",
       "neighbours": "Vecinos por portal",
       "noGates": "Sin portales estelares.",
@@ -40,7 +54,24 @@
       "noKills": "Sin bajas en las últimas 24 horas.",
       "killCount": "{count} bajas",
       "heat": "Bajas, {period}",
-      "heatValue": "{kills} ({players} por jugadores), {value} ISK perdidos"
+      "heatValue": "{kills} ({players} por jugadores), {value} ISK perdidos",
+      "incursion": "Incursión",
+      "incursionValue": "{role}, {state}, influencia {influence}%",
+      "fw": "Guerra de facciones",
+      "fwValue": "Dueño {owner}, ocupante {occupier}, {state}, puntos de victoria {points} / {threshold}",
+      "campaign": "Campaña de soberanía",
+      "campaignValue": "{type}, empieza {start}",
+      "development": "Desarrollo",
+      "developmentValue": "Militar {military}, industrial {industrial}, estratégico {strategic}",
+      "window": "Ventana de vulnerabilidad",
+      "windowActive": "El nodo está en una campaña",
+      "entity": "Bajas / pérdidas de la entidad",
+      "entityValue": "Bajas {kills}, pérdidas {losses}",
+      "openBattleReport": "Abrir este sistema en el informe de batalla (24 h)",
+      "npc1h": "Bajas de NPC, última hora",
+      "notProvided": "ESI no ofrece datos de este espacio",
+      "openSystemMap": "Abrir mapa del sistema solar",
+      "openWormhole": "Abrir los datos del agujero de gusano"
     },
     "actions": {
       "from": "Salir de aquí",
@@ -70,7 +101,7 @@
     },
     "jump": {
       "ship": "Nave",
-      "skill": "Jump Drive Calibration",
+      "skill": "Calibración de motor de salto",
       "range": "Alcance: {ly} al",
       "pickShip": "Elige una nave para ver su alcance de salto.",
       "inRange": "{count} sistemas al alcance del origen",
@@ -102,6 +133,189 @@
       "oneHour": "La última hora cuenta naves y cápsulas según ESI.",
       "unavailable": "Los datos de 24 horas y 7 días necesitan el servidor, que no está disponible.",
       "partial": "El servidor solo tiene datos completos desde {since}."
+    },
+    "incursion": {
+      "staging": "Sistema de reunión",
+      "infested": "Sistema infestado",
+      "none": "Sin incursión"
+    },
+    "fw": {
+      "caldari": "Caldari",
+      "minmatar": "Minmatar",
+      "amarr": "Amarr",
+      "gallente": "Gallente",
+      "dimNote": "Oscuro: sin disputa"
+    },
+    "campaign": {
+      "tcu_defense": "Defensa de TCU",
+      "ihub_defense": "Defensa del nodo de soberanía",
+      "station_defense": "Defensa de estación",
+      "station_freeport": "Puerto franco de estación"
+    },
+    "window": {
+      "now": "Vulnerable ahora / en campaña",
+      "soon6": "En menos de 6 horas",
+      "soon24": "En menos de 24 horas",
+      "later": "Dentro de más de 24 horas"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "Militar",
+        "industrial": "Industrial",
+        "strategic": "Estratégico"
+      },
+      "industry": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacción",
+        "copying": "Copia",
+        "invention": "Invención",
+        "researching_time_efficiency": "Investigación de eficiencia de tiempo",
+        "researching_material_efficiency": "Investigación de eficiencia de materiales"
+      },
+      "mine": {
+        "location": "Ubicación actual",
+        "assets": "Activos",
+        "orders": "Órdenes de mercado",
+        "jobs": "Trabajos de industria",
+        "planets": "Colonias PI",
+        "clones": "Clones",
+        "contracts": "Contratos abiertos",
+        "assetValue": "Valor de activos"
+      },
+      "planetTypes": {
+        "temperate": "Templado",
+        "ice": "Hielo",
+        "gas": "Gaseoso",
+        "oceanic": "Oceánico",
+        "lava": "Lava",
+        "barren": "Árido",
+        "storm": "Tormenta",
+        "plasma": "Plasma"
+      },
+      "activity": {
+        "ships": "Naves destruidas",
+        "pods": "Cápsulas destruidas",
+        "npc": "Bajas NPC",
+        "jumps": "Saltos"
+      },
+      "killValue": {
+        "24": "24 horas",
+        "168": "7 días"
+      }
+    },
+    "entity": {
+      "placeholder": "Nombre de personaje, corporación o alianza",
+      "search": "Buscar",
+      "days": "{days} días",
+      "hint": "Busca un nombre para ver dónde ocurrieron sus bajas y pérdidas (de la base de datos de este sitio).",
+      "notFound": "Nombre no encontrado.",
+      "failed": "Sin datos: el backend debe estar accesible.",
+      "shown": "{name}: bajas o pérdidas en {count} sistemas.",
+      "incomplete": "Datos incompletos (supera el límite por petición o queda fuera de la cobertura)."
+    },
+    "mine": {
+      "login": "Inicia sesión y autoriza para ver en el mapa la ubicación, activos, órdenes, industria, colonias, clones y contratos de tus personajes.",
+      "charactersHint": "Sin marcar = todos los personajes conectados; varios personajes se suman.",
+      "refresh": "Actualizar",
+      "summary": "{total} en {systems} sistemas",
+      "unplaced": "{count} más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
+      "needScope": "A estos personajes les faltan permisos; vuelve a autorizar para leer los datos:",
+      "error": {
+        "unauthorized": "{name}: inicia sesión de nuevo.",
+        "missingScope": "{name}: estos datos no están autorizados.",
+        "rateLimited": "{name}: ESI limita, reintenta en {seconds} s.",
+        "notFound": "{name}: sin datos.",
+        "server": "{name}: ESI no disponible temporalmente.",
+        "network": "{name}: no se puede conectar con ESI.",
+        "http": "{name}: ESI rechazó la solicitud."
+      },
+      "summaryValue": "unos {total} ISK en {systems} sistemas",
+      "unplacedValue": "Unos {count} ISK más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
+      "valueNote": "El valor no incluye los módulos equipados ni lo que hay en las bodegas de drones o cazas, así que el valor real es mayor."
+    },
+    "retry": "Reintentar",
+    "sourceFailed": "No se pudo cargar: {names}. Estos datos faltan en el mapa y en los detalles; no significa que no existan.",
+    "source": {
+      "kills": "Bajas, última hora",
+      "jumps": "Saltos, última hora",
+      "sovereignty": "Soberanía",
+      "incursions": "Incursiones",
+      "factionWarfare": "Guerra de facciones",
+      "sovCampaigns": "Campañas de soberanía",
+      "industry": "Índice de coste industrial",
+      "planetTypes": "Tipos de planeta",
+      "marketPrices": "Precios de mercado"
+    },
+    "local": {
+      "title": "Mapa del sistema solar",
+      "pick": "Haz clic en un objeto del mapa o elígelo en la lista.",
+      "kind": {
+        "star": "Estrella",
+        "effect": "Efecto del sistema",
+        "planet": "Planeta",
+        "moon": "Luna",
+        "belt": "Cinturón de asteroides",
+        "gate": "Portal estelar",
+        "station": "Estación"
+      },
+      "focus": "Acercar",
+      "setReference": "Medir desde aquí",
+      "clearReference": "Dejar de medir desde aquí",
+      "destination": "Lleva a",
+      "enter": "Entrar en {name}",
+      "showOnMap": "Ver en el mapa estelar",
+      "services": "Servicios de la estación",
+      "resources": "Recursos planetarios",
+      "noColony": "Este planeta no se puede colonizar.",
+      "around": "Cerca",
+      "row": {
+        "effect": "Efecto",
+        "toStar": "Distancia a la estrella",
+        "toReference": "Distancia a {name}",
+        "toParent": "Distancia a {name}",
+        "radius": "Radio",
+        "spectralClass": "Clase espectral",
+        "temperature": "Temperatura",
+        "luminosity": "Luminosidad",
+        "age": "Edad",
+        "gravity": "Gravedad superficial",
+        "density": "Densidad",
+        "escapeVelocity": "Velocidad de escape",
+        "orbitPeriod": "Periodo orbital",
+        "rotation": "Periodo de rotación",
+        "owner": "Propietario",
+        "efficiency": "Eficiencia de reprocesamiento",
+        "take": "Impuesto de reprocesamiento"
+      },
+      "filter": "Filtrar por nombre o tipo",
+      "distanceFrom": "Distancias medidas desde {name}.",
+      "noMatch": "Sin resultados.",
+      "whole": "Sistema completo",
+      "top": "Vista superior",
+      "labels": "Nombres",
+      "failed": "No se pudo cargar el sistema solar. Comprueba la conexión.",
+      "missing": "No hay ningún sistema solar con este ID.",
+      "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
+      "loading": "Cargando cuerpos celestes…",
+      "hint": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "tabs": {
+        "body": "Selección",
+        "list": "Objetos",
+        "system": "Sistema"
+      },
+      "noInfo": "No hay estadísticas de este sistema."
+    },
+    "planets": {
+      "title": "Planetas",
+      "failed": "No se pudieron cargar los datos de planetas.",
+      "none": "Sin planetas.",
+      "openPi": "Abrir en industria planetaria",
+      "noColony": "Ningún planeta de aquí se puede colonizar."
+    },
+    "menu": {
+      "center": "Centrar",
+      "detail": "Ver detalles",
+      "reset": "Restablecer vista"
     }
   }
 }

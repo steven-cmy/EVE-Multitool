@@ -19,8 +19,18 @@ import {
   droneStacks,
   fighterStacks,
 } from '@/modules/fitting/domain/model';
+import { isStructureCategory } from '@/modules/fitting/domain/shipFilter';
 import { type BrowserTab } from '@/modules/fitting/ui/ModuleBrowser.vue';
-import { type EsiFittingSummary } from '@/core/esi/character';
+
+/** 标签页对应的游戏内装配（从角色装配打开，或已保存到角色） */
+export interface EsiFitLink {
+  characterId: number;
+  fittingId: number;
+  name: string;
+  description: string;
+  /** 打开或保存时的内容；和现在的不同就是有改动（旧数据没有，当作有改动） */
+  signature?: string;
+}
 
 export interface FitTab {
   id: string;
@@ -28,7 +38,8 @@ export interface FitTab {
   fit: EsfFit;
   history: { entries: FitHistoryEntry[]; index: number };
   savedId?: string;
-  activeDrones: Record<number, number>;
+  esi?: EsiFitLink;
+  activeDrones: Record<string, number>;
   activeFighters: Record<number, number>;
   boosterSideEffectIDs: Record<number, number[]>;
 }
@@ -80,6 +91,10 @@ export function useFitBase() {
   /** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
   const cloakTypes = ref<Set<number>>(new Set());
   const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
+  const isStructureType = (typeID: number): boolean =>
+    isStructureCategory(indexByType.value.get(typeID)?.[1]);
+  /** 当前装配的是 Upwell 建筑：有服务槽，没有植入体、增效剂和无人机，也不能移动 */
+  const isStructure = computed(() => isStructureType(fit.value.ship.type_id));
   /** 深渊装备（元组 15）的 typeID；没有随机属性值的不参与计算，槽位上标记为无效 */
   const abyssalTypes = computed(
     () =>
@@ -90,8 +105,10 @@ export function useFitBase() {
       ),
   );
   const invalidSlots = computed(() => templateAbyssalSlots(fit.value, abyssalTypes.value));
-  const variants = ref<{ typeID: number; name: string; meta: number }[]>([]);
-  const similar = ref<{ typeID: number; name: string; meta: number; group: string }[]>([]);
+  const variants = ref<{ typeID: number; name: string; meta: number; metaLevel?: number }[]>([]);
+  const similar = ref<
+    { typeID: number; name: string; meta: number; metaLevel?: number; group: string }[]
+  >([]);
 
   const engineStatus = ref<'loading' | 'ready' | 'error'>('loading');
   const engineStage = ref<'engine' | 'data' | 'init'>('engine');
@@ -103,14 +120,9 @@ export function useFitBase() {
   const viewMode = ref<'ring' | 'list'>('ring');
   const showImport = ref(false);
   const showExport = ref(false);
-  const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf'>('auto');
+  const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf' | 'item'>('auto');
   const importText = ref('');
   const importError = ref<string>();
-  const esiToken = ref('');
-  const esiCharacterID = ref<number | null>(null);
-  const esiFittings = ref<EsiFittingSummary[]>([]);
-  const esiLoading = ref(false);
-  const esiError = ref<string>();
 
   const menu = reactive({ show: false, x: 0, y: 0, kind: 'high' as RackKind, index: 0 });
 
@@ -164,6 +176,9 @@ export function useFitBase() {
     const map = new Map<number, string>();
     for (const item of fit.value.items) {
       map.set(item.type_id, typeName(item.type_id));
+      if (item.mutation) {
+        map.set(item.mutation.base, typeName(item.mutation.base));
+      }
       if (item.charge) {
         map.set(item.charge.type_id, typeName(item.charge.type_id));
       }
@@ -245,6 +260,8 @@ export function useFitBase() {
     snapshotName,
     cloakTypes,
     indexByType,
+    isStructureType,
+    isStructure,
     abyssalTypes,
     invalidSlots,
     variants,
@@ -261,11 +278,6 @@ export function useFitBase() {
     importFormat,
     importText,
     importError,
-    esiToken,
-    esiCharacterID,
-    esiFittings,
-    esiLoading,
-    esiError,
     menu,
     mode,
     bindViewport,

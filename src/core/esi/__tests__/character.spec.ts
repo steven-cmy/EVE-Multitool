@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { esiSkillsToLevels, fetchCharacterBlueprints, type EsiSkill } from '../character';
+import { esiSkillsToLevels, fetchCharacterBlueprints } from '../character';
+import type { SkillLevelRow } from '../characterData';
 import { resetEsiLimits } from '../rateLimit';
 
 describe('esiSkillsToLevels（I5）', () => {
   it('把 ESI 技能转成 { typeID: 等级 }', () => {
-    const skills: EsiSkill[] = [
+    const skills: SkillLevelRow[] = [
       { skill_id: 3449, active_skill_level: 5 },
       { skill_id: 3413, active_skill_level: 4 },
     ];
@@ -20,13 +21,9 @@ describe('esiSkillsToLevels（I5）', () => {
     ).toEqual({ 2: 3 });
   });
 
-  it('ESI 真实字段是 skill_id；缺 active 等级时不乱写', () => {
-    expect(
-      esiSkillsToLevels([
-        { skill_id: 3380, active_skill_level: 3, trained_skill_level: 5, skillpoints_in_skill: 1 },
-        { type_id: 99, active_skill_level: 2 },
-      ]),
-    ).toEqual({ 3380: 3, 99: 2 });
+  it('取当前生效等级，不取已训练等级（Omega 过期时两者不同）', () => {
+    const row = { skill_id: 3380, active_skill_level: 3, trained_skill_level: 5, skillpoints_in_skill: 1 };
+    expect(esiSkillsToLevels([row])).toEqual({ 3380: 3 });
   });
 
   it('空列表返回空对象', () => {

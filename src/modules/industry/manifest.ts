@@ -1,4 +1,3 @@
-import { BuildingFactory, Sitemap } from '@vicons/tabler';
 import { BLUEPRINT_CATEGORY, byFlags } from '@/core/modules/typeTabs';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
@@ -10,9 +9,8 @@ export default defineModule({
     {
       route: 'industry',
       order: 60,
-      eveIcon: 35825,
       section: 'manufacturing',
-      icon: BuildingFactory,
+      icon: 1436,
       group: 'production',
       title: 'industry.title',
       card: { title: 'home.cards.industry.title', desc: 'home.cards.industry.desc' },
@@ -23,7 +21,7 @@ export default defineModule({
       route: 'industry-plan',
       order: 70,
       section: 'planning',
-      icon: Sitemap,
+      icon: 3755,
       group: 'production',
       title: 'plan.title',
       card: { title: 'home.cards.plan.title', desc: 'home.cards.plan.desc' },

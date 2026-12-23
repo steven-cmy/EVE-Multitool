@@ -1,4 +1,3 @@
-import type { Component } from 'vue';
 import type { RouteRecordRaw, Router } from 'vue-router';
 import type { TypeTabDef } from './typeTabs';
 
@@ -16,16 +15,17 @@ export const groups = [
   { id: 'combat', menu: true, title: 'nav.combat' },
   { id: 'navigation', menu: true, title: 'nav.navigation' },
   { id: 'time', menu: false },
+  { id: 'reference', menu: false },
 ] as const;
 
 export type GroupId = (typeof groups)[number]['id'];
 
 /**
- * 工业菜单按产业链分段，顺序固定：材料 → 工业 → 计划。
+ * 下拉菜单里的小标题，顺序固定。工业按产业链分：材料 → 工业 → 计划；装配与战斗分成配置和战斗。
  * 研究、复制、发明、逆向、反应都是「工业」页里的活动，不再各占一个菜单项。
  * 工具没上线就不注册，某一段没有已上线的工具时整段不显示。
  */
-export const toolSections = ['materials', 'manufacturing', 'planning'] as const;
+export const toolSections = ['materials', 'manufacturing', 'planning', 'setup', 'battle'] as const;
 export type ToolSection = (typeof toolSections)[number];
 
 /** 一个工具入口（顶栏项 + 首页卡片） */
@@ -36,9 +36,8 @@ export interface Tool {
   /** 顶栏里的名称 */
   title: string;
   card: { title: string; desc: string };
-  icon: Component;
-  /** 首页和菜单优先用这个物品的游戏图标；不写或加载失败就用 `icon` */
-  eveIcon?: number;
+  /** 首页和菜单的图标：`public/ui-icons/` 里的游戏界面图标（iconID），随站点打包，各工具不重复 */
+  icon: number;
   /** 在所属菜单里属于哪一段；不写表示不分段 */
   section?: ToolSection;
   /** 同属这个工具的子页面路由名，用于高亮 */

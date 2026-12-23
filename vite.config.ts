@@ -9,9 +9,10 @@ import AutoImport from 'unplugin-auto-import/vite';
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import Components from 'unplugin-vue-components/vite';
 import { noticesPlugin } from './scripts/third-party-notices.mjs';
+import { sdeIndexPlugin } from './scripts/sde-index-plugin.mjs';
 /**
  * 内容安全策略（防泄漏措施 2）：只允许自己的脚本，禁止内联脚本和第三方脚本；
- * 网络只放行 ESI / SSO / SDE，图片只放行 EVE 官方图片域名。
+ * 网络只放行 ESI / SSO / SDE / zKillboard / EveWho 和后端（团队房间用 WebSocket，https 来源不包含 wss，要单独列），图片只放行 EVE 官方图片域名。
  * GitHub Pages 不能设响应头，所以构建时写进 index.html 的 meta；Docker/nginx 另有一份同内容的响应头
  * （nginx-security.conf，测试会校验两份一致）。开发服务器不加（HMR 需要内联脚本和 WebSocket）。
  * `style-src 'unsafe-inline'`：Naive UI 运行时会注入 <style>，样式注入的风险远小于脚本。
@@ -24,7 +25,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc https://api.itworks.cc",
   "font-src 'self' data:",
-  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com https://api.itworks.cc ws://127.0.0.1:* ws://localhost:*",
+  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com https://evewho.com https://api.itworks.cc wss://api.itworks.cc ws://127.0.0.1:* ws://localhost:*",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -65,6 +66,14 @@ const isTempFile = (file: string): boolean => {
   );
 };
 
+/**
+ * 显示用的版本号。开发版预览（pages-develop.yml）用 APP_VERSION_SUFFIX 加构建后缀，如 1.18.0+dev.8c48639；
+ * 正式镜像不设，保持 package.json 的版本。它也用在 ESI 的 User-Agent 里：RFC 9110 的 token 允许 `+`。
+ */
+const APP_VERSION =
+  (process.env.npm_package_version ?? '0.0.0') +
+  (process.env.APP_VERSION_SUFFIX ? `+${process.env.APP_VERSION_SUFFIX}` : '');
+
 // import { visualizer } from 'rollup-plugin-visualizer'
 
 // https://vite.dev/config/
@@ -73,7 +82,7 @@ export default defineConfig({
   // 解析到 /group/ 下面，拿到 SPA 回退的 HTML。子路径部署用 --base=/子路径/ 覆盖。
   base: '/',
   define: {
-    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
   },
   plugins: [
     vue(),
@@ -81,6 +90,7 @@ export default defineConfig({
     vueDevTools(),
     cspPlugin(),
     notices.main(),
+    sdeIndexPlugin(),
     // visualizer({ open: true }),
     AutoImport({
       imports: [

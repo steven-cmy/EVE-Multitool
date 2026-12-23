@@ -22,6 +22,14 @@
       >
         ↷
       </button>
+      <button
+        v-if="hasShip && !isStructure"
+        type="button"
+        class="fw-btn"
+        @click="showGraph = true"
+      >
+        {{ i18n.t('fitting.graph.title') }}
+      </button>
       <button type="button" class="fw-btn" @click="showHistory = true">
         {{ i18n.t('fitting.window.history') }}
       </button>
@@ -44,12 +52,20 @@
         :class="{ 'is-active': tab.id === activeTabId }"
         @click="activateTab(tab.id)"
       >
+        <span
+          v-if="unsavedTabs.has(tab.id)"
+          class="fw-tab-unsaved"
+          role="img"
+          :title="i18n.t('fitting.character.unsaved')"
+          :aria-label="i18n.t('fitting.character.unsaved')"
+          >●</span
+        >
         <span class="fw-tab-name">{{ tab.name || i18n.t('fitting.window.newFit') }}</span>
         <button
           type="button"
           class="fw-tab-close"
           :aria-label="i18n.t('fitting.window.closeTab')"
-          @click.stop="closeTab(tab.id)"
+          @click.stop="requestCloseTab(tab.id)"
         >
           ×
         </button>
@@ -64,11 +80,25 @@
       </button>
     </div>
 
+    <div v-if="esiNotice && !showSaveAs" class="fw-banner is-error fw-esi-notice" role="alert">
+      <span>{{ esiNotice }}</span>
+      <button
+        type="button"
+        class="fw-tab-close"
+        :aria-label="i18n.t('fitting.character.dismiss')"
+        @click="esiNotice = undefined"
+      >
+        ×
+      </button>
+    </div>
+
     <div v-if="activeTab" class="fw-body">
       <!-- 左栏：舰船和装配 / 装备 / 弹药 -->
       <aside v-if="mode === 'desktop'" class="fw-left">
         <ModuleBrowser
           :saved-fits="savedFits"
+          :game-ship-types="esiShipTypes"
+          :stay-on-hulls="activeTab.esi !== undefined"
           :charge-context="chargeContext"
           :charge-modules="chargeModules"
           :requested-tab="requestedTab"
@@ -80,18 +110,36 @@
           @charge="onCharge"
           @load-saved="loadSaved"
           @clear-slot-filter="slotFilter = undefined"
-        />
+        >
+          <template #fits="{ query }">
+            <EsiFitList
+              v-bind="esiListProps"
+              :query="query"
+              @open="openEsi"
+              @remove="removeEsi"
+              @refresh="loadList"
+            />
+          </template>
+        </ModuleBrowser>
         <div class="fw-actions">
           <button type="button" class="fw-btn" @click="showImport = true">
             {{ i18n.t('fitting.window.import') }}
           </button>
-          <button type="button" class="fw-btn" @click="saveFit">
+          <button type="button" class="fw-btn is-save" :disabled="busy" @click="save">
             {{ i18n.t('fitting.editor.save') }}
+          </button>
+          <button type="button" class="fw-btn" :disabled="busy" @click="openSaveAs">
+            {{ i18n.t('fitting.character.saveAs') }}
           </button>
           <button type="button" class="fw-btn" @click="openExport">
             {{ i18n.t('fitting.editor.export') }}
           </button>
-          <button type="button" class="fw-btn" :disabled="!activeId" @click="removeSaved">
+          <button
+            type="button"
+            class="fw-btn"
+            :disabled="busy || !canRemove"
+            @click="removeCurrent"
+          >
             {{ i18n.t('fitting.editor.delete') }}
           </button>
         </div>
@@ -106,12 +154,6 @@
             :placeholder="i18n.t('fitting.editor.name')"
             @input="persist"
           />
-          <div class="fw-head-conditions">
-            <label class="fw-head-condition" :title="i18n.t('fitting.conditions.reactiveHint')">
-              <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
-              <n-switch v-model:value="reactiveAdapt" size="small" />
-            </label>
-          </div>
           <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
             <template #trigger>
               <button
@@ -119,7 +161,7 @@
                 class="fw-violations"
                 :aria-label="i18n.t('fitting.editor.violations')"
               >
-                <span aria-hidden="true">⚠</span> {{ violations.length }}
+                <span aria-hidden="true">⚠</span> {{ groupedViolations.length }}
               </button>
             </template>
             <div class="fw-violation-list">
@@ -128,9 +170,12 @@
                   <span>{{ group.label }}</span>
                   <b v-if="group.count > 1" class="num">×{{ group.count }}</b>
                 </div>
-                <details v-if="group.details.length > 0">
+                <details v-if="group.lines.length > 0">
                   <summary>{{ i18n.t('fitting.editor.detail') }}</summary>
-                  <div v-for="(detail, index) in group.details" :key="index">{{ detail }}</div>
+                  <div v-for="(line, index) in group.lines" :key="index" class="fw-violation-line">
+                    <b v-if="line.title">{{ line.title }}</b>
+                    <div v-for="item in line.items" :key="item">{{ item }}</div>
+                  </div>
                 </details>
               </div>
             </div>
@@ -167,6 +212,12 @@
           </n-popover>
           <span class="fw-spacer"></span>
           <span v-if="notice" class="fw-notice" role="status">{{ notice }}</span>
+          <span v-if="removedNotice" class="fw-notice" role="status">
+            {{ removedNotice }}
+            <button type="button" class="fw-notice-undo" @click="undoRemoved">
+              {{ i18n.t('fitting.window.drag.undo') }}
+            </button>
+          </span>
           <button
             v-if="hasShip && mode !== 'mobile'"
             type="button"
@@ -189,6 +240,7 @@
 
         <SlotRing
           v-if="mode !== 'mobile' && hasShip && viewMode === 'ring'"
+          data-fit-area
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -197,6 +249,8 @@
           :selected="selected"
           :gauges="gauges"
           :hardpoints="hardpoints"
+          :preview="dragPreview"
+          :menu-open="menu.show"
           :modes="shipModes"
           :ammo="ammo"
           :invalid="invalidSlots"
@@ -205,13 +259,16 @@
           @activate="onSlotActivate"
           @inspect="onSlotInspect"
           @menu="onMenuSlot"
-          @drop="onSlotDrop"
-          @drop-ring="onLooseDrop"
+          :core="core"
+          @core="toggleCore"
+          @drop="(kind, index, payload) => dropCore(payload) || onSlotDrop(kind, index, payload)"
+          @drop-ring="(payload) => dropCore(payload) || onLooseDrop(payload)"
           @unfit="onUnfitDrop"
           @clear-selection="clearSelection"
         />
         <FitListView
           v-else-if="mode !== 'mobile' && hasShip"
+          data-fit-area
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -219,10 +276,21 @@
           :empty-labels="emptyLabels"
           :state-labels="stateLabels"
           :selected="selected"
-          @activate="onSlotActivate"
-          @inspect="onSlotInspect"
+          :invalid="invalidSlots"
+          :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
+          :modules="stats?.modules"
+          @state="onListState"
+          @select="onListSelect"
+          @remove="onListRemove"
+          @browse="onListBrowse"
           @menu="onMenuSlot"
-          @drop="onListDrop"
+          @drop="(kind, index, payload) => dropCore(payload) || onListDrop(kind, index, payload)"
+        />
+        <StructureCoreRow
+          v-if="mode !== 'mobile' && viewMode === 'list' && core"
+          data-fit-area
+          :core="core"
+          @toggle="toggleCore"
         />
 
         <template v-else-if="mode === 'mobile'">
@@ -246,7 +314,13 @@
         <!-- CPU / 电网 / 校准：剩余/总量，超出时红色（游戏里是 -44.0/408.0） -->
         <div v-if="stats" class="fw-resources">
           <div class="fw-bays">
-            <div v-for="chip in bayChips" :key="chip.key" class="fw-bay-wrap">
+            <div
+              v-for="chip in bayChips"
+              :key="chip.key"
+              class="fw-bay-wrap"
+              :class="{ 'is-drop': bayOver === chip.key }"
+              :data-bay="chip.key"
+            >
               <button type="button" class="fw-bay" @click="toggleBay(chip.key)">
                 <span class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
                 <span class="num">{{ chip.value }}</span>
@@ -271,8 +345,15 @@
                   :drone-max-active="droneMaxActive"
                   :fighter-max-active="fighterMaxActive"
                   :booster-side-effects="boosterSideEffects"
+                  :structure="isStructure"
                   :only="chip.key"
+                  :draggable="mode !== 'mobile'"
+                  @grab="startBayDrag"
+                  :mutation-options="(key: string) => mutationOptions(droneTargets(key))"
                   @action="onDockAction"
+                  @mutation="
+                    (key: string, option: string) => onMutationSelect(droneTargets(key), option)
+                  "
                 />
               </div>
             </div>
@@ -284,6 +365,12 @@
             :class="{ 'is-over': res.over }"
           >
             <span class="fw-resource-label">{{ res.label }}</span>
+            <span
+              v-if="resourceDelta(res.key)"
+              class="fw-resource-delta num"
+              :class="[`is-${res.key}`, { 'is-over': resourceDelta(res.key)!.over }]"
+              >{{ resourceDelta(res.key)!.text }}</span
+            >
             <span class="fw-resource-value num"
               ><b class="fw-resource-left">{{ res.left }}</b
               >/{{ res.total }}</span
@@ -344,6 +431,7 @@
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           @select="onSelectRow"
         />
+        <StructureCoreRow v-if="mode === 'mobile' && core" :core="core" @toggle="toggleCore" />
 
         <div v-if="mode !== 'desktop'" class="fw-actions is-row">
           <button type="button" class="fw-btn is-primary" @click="openBrowser('modules')">
@@ -352,8 +440,11 @@
           <button type="button" class="fw-btn" @click="showImport = true">
             {{ i18n.t('fitting.window.import') }}
           </button>
-          <button type="button" class="fw-btn" @click="saveFit">
+          <button type="button" class="fw-btn is-save" :disabled="busy" @click="save">
             {{ i18n.t('fitting.editor.save') }}
+          </button>
+          <button type="button" class="fw-btn" :disabled="busy" @click="openSaveAs">
+            {{ i18n.t('fitting.character.saveAs') }}
           </button>
           <button type="button" class="fw-btn" @click="openExport">
             {{ i18n.t('fitting.editor.export') }}
@@ -381,7 +472,13 @@
 
       <!-- 右栏：属性面板 -->
       <aside class="fw-right">
-        <StatsPanel v-if="stats" :stats="stats" :conditions="conditions" />
+        <StatsPanel
+          v-if="stats"
+          :stats="stats"
+          :conditions="conditions"
+          :show-reactive="hasReactiveArmor"
+          :core="core"
+        />
         <div v-else class="fw-banner">
           {{
             engineStatus === 'ready'
@@ -389,6 +486,20 @@
               : i18n.t('fitting.window.waitEngine')
           }}
         </div>
+        <BoostPanel
+          v-if="hasShip && !isStructure"
+          :boosts="scenario.boosts ?? []"
+          :sources="boosterSources"
+          :type-name="typeName"
+          :newer-fit="newerFit"
+          @update="(boosts) => updateScenario({ boosts }, 'boosts')"
+        />
+        <EnvironmentPanel
+          v-if="hasShip && !isStructure"
+          :environment="scenario.environment ?? []"
+          :type-name="typeName"
+          @update="(environment) => updateScenario({ environment }, 'environment')"
+        />
         <FittingSettings />
       </aside>
     </div>
@@ -399,7 +510,29 @@
       <button type="button" class="fw-btn is-primary" @click="newTab()">
         {{ i18n.t('fitting.window.newTab') }}
       </button>
+      <EsiFitList
+        class="fw-empty-fits"
+        v-bind="esiListProps"
+        @open="openEsi"
+        @remove="removeEsi"
+        @refresh="loadList"
+      />
     </div>
+
+    <!-- 突变属性编辑：桌面盖住左栏，圆环和属性面板都看得到；平板 / 手机贴在底部 -->
+    <MutationEditor
+      v-if="mutationEditor"
+      class="fw-mutation"
+      v-bind="mutationEditor"
+      :rows="mutationRows"
+      @change="setRoll"
+      @reset="resetRolls"
+      @random="randomRolls"
+      @undo="undoRolls"
+      @copy="copyEdited"
+      @revert="revertEdited"
+      @close="closeEditor"
+    />
 
     <!-- 平板 / 手机：装备树放进抽屉 -->
     <n-drawer
@@ -416,6 +549,7 @@
       >
         <ModuleBrowser
           :saved-fits="savedFits"
+          :game-ship-types="esiShipTypes"
           :charge-context="chargeContext"
           :charge-modules="chargeModules"
           :requested-tab="requestedTab"
@@ -427,7 +561,17 @@
           @charge="onCharge"
           @load-saved="loadSaved"
           @clear-slot-filter="slotFilter = undefined"
-        />
+        >
+          <template #fits="{ query }">
+            <EsiFitList
+              v-bind="esiListProps"
+              :query="query"
+              @open="openEsi"
+              @remove="removeEsi"
+              @refresh="loadList"
+            />
+          </template>
+        </ModuleBrowser>
       </n-drawer-content>
     </n-drawer>
 
@@ -438,11 +582,32 @@
       :x="menu.x"
       :y="menu.y"
       :options="menuOptions"
+      :menu-props="menuProps"
+      scrollable
       @select="onMenuSelect"
       @clickoutside="menu.show = false"
     />
 
-    <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
+    <!-- DPS 模拟 -->
+    <n-modal
+      v-model:show="showGraph"
+      preset="card"
+      :title="`${i18n.t('fitting.graph.title')} · ${fitName}`"
+      class="fw-modal is-wide"
+    >
+      <DamageGraph
+        :settings="graph"
+        :attacker="attacker"
+        :target-profiles="targetProfiles"
+        :sources="fitSources"
+        :type-name="typeName"
+        :error="graphError"
+        :own-fit="{ key: 'own', name: fitName, shipTypeID: fit.ship.type_id, fit }"
+        @update="updateGraph"
+      />
+    </n-modal>
+
+    <!-- 导出 -->
     <n-modal
       v-model:show="showExport"
       preset="card"
@@ -469,7 +634,7 @@
       </div>
     </n-modal>
 
-    <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
+    <!-- 导入：EFT / DNA / XML / ESI JSON / ESF 链接 -->
     <n-modal
       v-model:show="showImport"
       preset="card"
@@ -490,34 +655,37 @@
           }}</n-button>
           <span v-if="importError" class="fw-import-error">{{ importError }}</span>
         </div>
+      </div>
+    </n-modal>
 
-        <details class="fw-esi">
-          <summary>{{ i18n.t('fitting.editor.esi.title') }}</summary>
-          <div class="fw-esi-row">
-            <n-input
-              v-model:value="esiToken"
-              size="small"
-              type="password"
-              :placeholder="i18n.t('fitting.editor.esi.token')"
-            />
-            <n-input-number
-              v-model:value="esiCharacterID"
-              size="small"
-              :show-button="false"
-              :placeholder="i18n.t('fitting.editor.esi.character')"
-            />
-            <n-button size="small" :loading="esiLoading" @click="fetchEsiFittings">
-              {{ i18n.t('fitting.editor.esi.fetch') }}
-            </n-button>
-          </div>
-          <div v-if="esiError" class="fw-import-error">{{ esiError }}</div>
-          <div v-for="fitting in esiFittings" :key="fitting.fitting_id" class="fw-esi-item">
-            <span>{{ fitting.name }}</span>
-            <n-button size="tiny" @click="importEsiFitting(fitting)">{{
-              i18n.t('fitting.editor.esi.import')
-            }}</n-button>
-          </div>
-        </details>
+    <FitSaveAs
+      v-model:show="showSaveAs"
+      :name="fitName"
+      :sections="sections"
+      :character-id="activeTab?.esi?.characterId"
+      :mutated="mutatedCount(fit)"
+      :busy="busy"
+      :error="esiNotice"
+      @save="saveAs"
+    />
+
+    <n-modal
+      :show="question !== undefined"
+      preset="card"
+      :title="question?.action"
+      class="fw-modal"
+      @update:show="answer(false)"
+    >
+      <div class="fw-import">
+        <p class="fw-question">{{ question?.text }}</p>
+        <div class="fw-import-actions">
+          <n-button class="fw-question-ok" size="small" type="error" @click="answer(true)">{{
+            question?.action
+          }}</n-button>
+          <n-button size="small" @click="answer(false)">{{
+            i18n.t('fitting.character.cancel')
+          }}</n-button>
+        </div>
       </div>
     </n-modal>
 
@@ -560,20 +728,30 @@
         </n-button>
       </div>
     </n-modal>
+    <BayDragHint />
   </section>
 </template>
 
 <script setup lang="ts">
-import { watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
 import FitDock from '@/modules/fitting/ui/FitDock.vue';
+import BayDragHint from '@/modules/fitting/ui/BayDragHint.vue';
+import { useBayDrag } from '@/modules/fitting/ui/useBayDrag';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
-import SlotRing from '@/modules/fitting/ui/SlotRing.vue';
+import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
+import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
+import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
+import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
+import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
+import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
+import { useDamageGraph } from '@/modules/fitting/ui/useDamageGraph';
+import { useFitScenario } from '@/modules/fitting/ui/useFitScenario';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';
@@ -586,6 +764,8 @@ import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitView } from '@/modules/fitting/ui/useFitView';
 import { useFitBays } from '@/modules/fitting/ui/useFitBays';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
+import { useFitCore } from '@/modules/fitting/ui/useFitCore';
+import StructureCoreRow from '@/modules/fitting/ui/StructureCoreRow.vue';
 import { useFitCharges } from '@/modules/fitting/ui/useFitCharges';
 import { useFitSlots } from '@/modules/fitting/ui/useFitSlots';
 import { useFitSaved } from '@/modules/fitting/ui/useFitSaved';
@@ -594,6 +774,12 @@ import { useFitModes } from '@/modules/fitting/ui/useFitModes';
 import { useFitImport } from '@/modules/fitting/ui/useFitImport';
 import { useFitAmmo } from '@/modules/fitting/ui/useFitAmmo';
 import { useFitKeys } from '@/modules/fitting/ui/useFitKeys';
+import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
+import EsiFitList from '@/modules/fitting/ui/EsiFitList.vue';
+import FitSaveAs from '@/modules/fitting/ui/FitSaveAs.vue';
+import { useFitEsi } from '@/modules/fitting/ui/useFitEsi';
+import { mutatedCount } from '@/modules/fitting/domain/esiFitting';
+import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
 
 const {
   CURRENT_KEY,
@@ -606,7 +792,6 @@ const {
   router,
   route,
   conditions,
-  reactiveAdapt,
   lang,
   fit,
   history,
@@ -633,6 +818,8 @@ const {
   snapshotName,
   cloakTypes,
   indexByType,
+  isStructureType,
+  isStructure,
   abyssalTypes,
   invalidSlots,
   variants,
@@ -649,11 +836,6 @@ const {
   importFormat,
   importText,
   importError,
-  esiToken,
-  esiCharacterID,
-  esiFittings,
-  esiLoading,
-  esiError,
   menu,
   mode,
   bindViewport,
@@ -671,7 +853,7 @@ const {
   historyLabel,
   violationText,
 } = useFitBase();
-const { recalculate, loadEngine } = useFitEngine({
+const { recalculate, loadEngine, calculateFit, combatOfTarget } = useFitEngine({
   hasShip,
   stats,
   launchLimits,
@@ -684,6 +866,7 @@ const { recalculate, loadEngine } = useFitEngine({
   fit,
   boosterSideEffects,
   abyssalTypes,
+  isStructureType,
   skillStore,
   engineError,
   engineProgress,
@@ -713,12 +896,14 @@ const {
 const {
   closeBay,
   toggleBay,
+  bayStep,
   clone,
   persistTabs,
   persist,
   flushTabs,
   activateTab,
   newTab,
+  replaceTab,
   closeTab,
   restoreTabs,
 } = useFitTabs({
@@ -768,6 +953,21 @@ const {
   flash,
   recalculate,
 });
+const { scenario, fitSources, boosterSources, newerFit, updateScenario, updateGraph } = useFitScenario({
+  fit,
+  tabs,
+  activeTabId,
+  fittingStore,
+  indexByType,
+  updateFit,
+});
+const { showGraph, graph, attacker, targetProfiles, graphError } = useDamageGraph({
+  fit,
+  stats,
+  scenario,
+  calculateFit,
+  combatOfTarget,
+});
 const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = useFitView({
   indexByType,
   fit,
@@ -776,14 +976,14 @@ const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = us
   attrOf,
   shipCapacity,
   i18n,
+  isStructure,
 });
 const {
   droneActiveCount,
   droneMaxActive,
   fighterActiveCount,
   fighterMaxActive,
-  freeImplantIndex,
-  boosterSlotOf,
+  activatePod,
   onDockAction,
 } = useFitBays({
   drones,
@@ -791,7 +991,7 @@ const {
   launchLimits,
   fighters,
   fit,
-  indexByType,
+  activeTabId,
   bayPopup,
   flash,
   i18n,
@@ -800,7 +1000,25 @@ const {
   persist,
   recalculate,
 });
-const { openBrowser, onShip, slotKindOf, validateCandidate, placeModule, onModule } = useFitPlace({
+const { core, placeCore, toggleCore } = useFitCore({
+  fit,
+  shipDogma,
+  attrOf,
+  typeName,
+  flash,
+  i18n,
+  updateFit,
+});
+const {
+  openBrowser,
+  onShip,
+  isCore,
+  slotKindOf,
+  validateCandidate,
+  moduleCandidate,
+  placeModule,
+  onModule,
+} = useFitPlace({
   requestedTab,
   mode,
   showBrowser,
@@ -816,34 +1034,107 @@ const { openBrowser, onShip, slotKindOf, validateCandidate, placeModule, onModul
   violationText,
   bayPopup,
   typeName,
-  indexByType,
   primarySelected,
+  isStructure,
+  isStructureType,
+  indexByType,
+  core,
+  placeCore,
   closeBay,
   newTab,
   updateFit,
-  boosterSlotOf,
-  freeImplantIndex,
+  activatePod,
   counts,
   rackTitles,
 });
-const { chargeSpecOf, applyChargeToAll, groupsOf, chargeContext, chargeModules, onCharge } =
-  useFitCharges({
-    fit,
-    flash,
-    i18n,
-    primarySelected,
-    selectedDogma,
-    typeName,
-    mode,
-    showBrowser,
-    updateFit,
-  });
+const {
+  chargeSpecOf,
+  chargeUsers,
+  applyChargeToAll,
+  groupsOf,
+  chargeContext,
+  chargeModules,
+  onCharge,
+} = useFitCharges({
+  fit,
+  flash,
+  i18n,
+  primarySelected,
+  selectedDogma,
+  typeName,
+  mode,
+  showBrowser,
+  updateFit,
+});
+const { startBayDrag, bayOver, removedNotice, undoRemoved } = useBayDrag({
+  fit,
+  selected,
+  indexByType,
+  isStructure,
+  core,
+  isCore,
+  counts,
+  rackTitles,
+  typeName,
+  violationText,
+  flash,
+  i18n,
+  slotKindOf,
+  moduleCandidate,
+  chargeUsers,
+  updateFit,
+  undoFit,
+  bayStep,
+});
+const {
+  loadMutationData,
+  editor: mutationEditor,
+  editorRows: mutationRows,
+  setRoll,
+  resetRolls,
+  randomRolls,
+  undoRolls,
+  copyEdited,
+  revertEdited,
+  closeEditor,
+  mutationOptions,
+  onMutationSelect,
+  droneTargets,
+  importSingle,
+} = useFitMutation({
+  fit,
+  flash,
+  i18n,
+  lang,
+  hasShip,
+  selected,
+  primarySelected,
+  history,
+  bayPopup,
+  conditions,
+  activeTabId,
+  indexByType,
+  typeName,
+  englishName,
+  violationText,
+  counts,
+  rackTitles,
+  updateFit,
+  closeBay,
+  persist,
+  slotKindOf,
+  validateCandidate,
+});
 const {
   onSlotActivate,
   clearSelection,
   onSlotInspect,
   onSlotDrop,
   onListDrop,
+  onListState,
+  onListSelect,
+  onListRemove,
+  onListBrowse,
   onLooseDrop,
   onUnfitDrop,
   onMenuSlot,
@@ -866,6 +1157,9 @@ const {
   lang,
   violationText,
   caps,
+  browserShip,
+  typeName,
+  chargeModules,
   updateFit,
   counts,
   rackTitles,
@@ -877,7 +1171,39 @@ const {
   chargeSpecOf,
   groupsOf,
   applyChargeToAll,
+  mutationOptions,
+  onMutationSelect,
 });
+const dragPreview = useFitDragPreview({
+  fit,
+  stats,
+  counts,
+  slotKindOf,
+  calculate: async (candidate) =>
+    engineStatus.value === 'ready' ? (await calculateFit(candidate)).stats : undefined,
+});
+
+/** 反应装甲硬化器（组 1150）：装了才显示自适应开关 */
+const hasReactiveArmor = computed(() =>
+  fit.value.items.some((item) => indexByType.value.get(item.type_id)?.[2] === 1150),
+);
+
+/** 菜单项太多时每一层都限制高度，出滚动条 */
+const menuProps = () => ({ style: 'max-height: 60vh' });
+
+/** 拖拽预览时接在资源读数后面的变化量 */
+const resourceDelta = (key: string) => {
+  const name = key as GaugeResource;
+  const change = dragPreview.value?.[name];
+  const current = gauges.value?.[name];
+  if (!change || !current || Math.abs(change.delta) < 1e-6) {
+    return undefined;
+  }
+  return {
+    text: gaugeDelta(name, change.delta),
+    over: change.delta > 0 && current.used + change.delta > change.total + 1e-9,
+  };
+};
 const { groupedViolations, savedFits, saveFit, loadSaved, removeSaved } = useFitSaved({
   violations,
   violationText,
@@ -922,8 +1248,7 @@ const {
   importFormatOptions,
   importPlaceholder,
   importFit,
-  fetchEsiFittings,
-  importEsiFitting,
+  openCharacterFitting,
 } = useFitImport({
   onShip,
   route,
@@ -944,20 +1269,64 @@ const {
   importError,
   importText,
   showImport,
-  esiToken,
-  esiCharacterID,
-  esiError,
-  esiLoading,
-  esiFittings,
   shipDogma,
   shipCapacity,
+  isStructureType,
   closeBay,
   newTab,
+  replaceTab,
   clone,
   persist,
   recalculate,
   loadShipModes,
+  importSingle,
 });
+const {
+  sections,
+  esiShipTypes,
+  busy,
+  esiNotice,
+  showSaveAs,
+  question,
+  answer,
+  unsavedTabs,
+  loadList,
+  openEsi,
+  save,
+  openSaveAs,
+  saveAs,
+  removeEsi,
+  canRemove,
+  removeCurrent,
+  requestCloseTab,
+} = useFitEsi({
+  tabs,
+  activeTabId,
+  activeTab,
+  activeId,
+  fit,
+  fitName,
+  history,
+  hasShip,
+  fittingStore,
+  mode,
+  showBrowser,
+  flash,
+  i18n,
+  activateTab,
+  closeTab,
+  persistTabs,
+  clone,
+  saveFit,
+  removeSaved,
+  openCharacterFitting,
+});
+const esiListProps = computed(() => ({
+  sections: sections.value,
+  link: activeTab.value?.esi,
+  busy: busy.value,
+  typeName,
+}));
 const { ammo } = useFitAmmo({ fit, attrOf });
 const { onKeydown } = useFitKeys({
   flash,
@@ -974,6 +1343,15 @@ const { onKeydown } = useFitKeys({
   undoFit,
   openExport,
 });
+
+/** 量子核心拖到任何位置都装进核心槽；返回 true 表示已处理 */
+const dropCore = (payload: SlotDropPayload): boolean => {
+  if (payload.kind !== 'type' || !isCore(payload.typeID)) {
+    return false;
+  }
+  placeCore(payload.typeID);
+  return true;
+};
 
 // 装备索引晚于第一次计算加载完时，补算一次（排除无效的深渊装备）
 watch(abyssalTypes, () => void recalculate());
@@ -1002,6 +1380,7 @@ onMounted(async () => {
       cloakTypes.value = new Set(rows.filter((row) => row[2] === 330).map((row) => row[0]));
     })
     .catch(() => undefined);
+  void loadMutationData();
   void skillStore.ensureSkillIDs().catch(() => undefined);
   void getSearchRowMap().then(setSearchRows);
   await loadEngine();
@@ -1020,9 +1399,30 @@ onBeforeUnmount(() => {
 /* 游戏装配窗口：深色底，琥珀色高亮，三栏。颜色沿用 theme.css 的变量。 */
 .fw {
   --fw-amber: #d7a34a;
+  position: relative;
   border: 1px solid var(--line-strong);
   background: var(--panel);
   color: var(--text);
+}
+
+.fw-mutation {
+  position: absolute;
+  bottom: var(--s6);
+  left: var(--s6);
+  z-index: 20;
+  width: 300px;
+  height: calc(clamp(640px, calc(100vh - 170px), 900px) - 2 * var(--s6));
+}
+
+.mode-tablet .fw-mutation,
+.mode-mobile .fw-mutation {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  height: auto;
+  max-height: 55vh;
 }
 
 .fw-title {
@@ -1069,6 +1469,29 @@ onBeforeUnmount(() => {
 .fw-tab-name {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.fw-tab-unsaved {
+  color: var(--fw-amber);
+  font-size: 9px;
+}
+
+.fw-esi-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: var(--s4) var(--s6) 0;
+}
+
+.fw-question {
+  margin: 0;
+}
+
+.fw-empty-fits {
+  width: min(360px, 100%);
+  max-height: 420px;
+  overflow-y: auto;
 }
 
 .fw-tab-close {
@@ -1344,19 +1767,31 @@ onBeforeUnmount(() => {
   gap: var(--s4);
 }
 
-.fw-head-conditions {
-  display: flex;
-  align-items: center;
-  gap: var(--s4);
-  margin-left: auto;
+.fw-resource-delta {
+  font-weight: 600;
+  animation: fw-breathe 1.1s ease-in-out infinite;
 }
 
-.fw-head-condition {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted);
-  font-size: var(--t-xs);
+.fw-resource-delta.is-cpu {
+  color: #e06a58;
+}
+
+.fw-resource-delta.is-power {
+  color: #67c3c9;
+}
+
+.fw-resource-delta.is-calibration {
+  color: #c3ced5;
+}
+
+.fw-resource-delta.is-over {
+  color: #ff3728;
+}
+
+@keyframes fw-breathe {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 .fw-name {
@@ -1473,6 +1908,8 @@ onBeforeUnmount(() => {
 }
 
 .fw-violation-list {
+  max-height: 60vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1488,6 +1925,14 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   color: var(--danger);
+}
+
+.fw-violation-line {
+  margin-top: 4px;
+}
+
+.fw-violation-line b {
+  color: var(--text-soft);
 }
 
 .fw-violation-group details {
@@ -1538,6 +1983,20 @@ onBeforeUnmount(() => {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.fw-notice-undo {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fw-bay-wrap.is-drop > .fw-bay {
+  outline: 1px solid var(--accent);
+  color: var(--accent);
 }
 
 .fw-bay:hover {
@@ -1712,20 +2171,6 @@ onBeforeUnmount(() => {
   font-size: var(--t-sm);
 }
 
-.fw-esi summary {
-  cursor: pointer;
-  color: var(--text-soft);
-  font-size: var(--t-sm);
-}
-
-.fw-esi-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  margin: var(--s3) 0;
-}
-
-.fw-esi-item,
 .fw-drone {
   display: flex;
   align-items: center;
@@ -1756,5 +2201,9 @@ onBeforeUnmount(() => {
 <style>
 .fw-modal {
   width: min(560px, 94vw);
+}
+
+.fw-modal.is-wide {
+  width: min(980px, 96vw);
 }
 </style>

@@ -51,11 +51,11 @@ export function useFitCharges(deps: FitChargesDeps) {
     return { groupID: type.groupID, size };
   };
 
-  /** 拖到大圈空白：装进所有兼容的已装武器 */
-  const applyChargeToAll = async (typeID: number) => {
+  /** 能装这种弹药的已装装备（类型）；查不到弹药时是 undefined */
+  const chargeUsers = async (typeID: number): Promise<Set<number> | undefined> => {
     const spec = await chargeSpecOf(typeID);
     if (!spec) {
-      return;
+      return undefined;
     }
     const moduleIDs = [
       ...new Set(
@@ -77,11 +77,20 @@ export function useFitCharges(deps: FitChargesDeps) {
       );
       return groupsOf(attributes).length > 0 && chargeFits({ attributes }, spec);
     };
+    return new Set(moduleIDs.filter(fits));
+  };
+
+  /** 拖到大圈空白：装进所有兼容的已装武器 */
+  const applyChargeToAll = async (typeID: number) => {
+    const users = await chargeUsers(typeID);
+    if (!users) {
+      return;
+    }
     let applied = 0;
     const next = {
       ...fit.value,
       items: fit.value.items.map((item) => {
-        if (!['high', 'medium', 'low'].includes(item.slot.type) || !fits(item.type_id)) {
+        if (!['high', 'medium', 'low'].includes(item.slot.type) || !users.has(item.type_id)) {
           return item;
         }
         applied += 1;
@@ -163,5 +172,5 @@ export function useFitCharges(deps: FitChargesDeps) {
       showBrowser.value = false;
     }
   };
-  return { chargeSpecOf, applyChargeToAll, groupsOf, chargeContext, chargeModules, onCharge };
+  return { chargeSpecOf, chargeUsers, applyChargeToAll, groupsOf, chargeContext, chargeModules, onCharge };
 }

@@ -4,14 +4,15 @@
 //! - `?overlays=meta,module,clone,meta-t2,…`（只有 `clean` 风格）选类型自带的角标；
 //! - `?add=meta-t2,…`（只有 `clean` 风格）无论类型有没有都画上；
 //! - `?badges=old|new` 选角标样式；
+//! - `/compose/{尺寸}.png?icon=…&background=…&overlay=…&badges=…` 自由组合各图层；
 //! - `/types/{typeID}.json`、`/build.json`、`/badges.json`；
 //! - `/badges/{old|new}/{角标名}.png` 单个角标（16x16），角标名见 `/badges.json`。
 
 use std::collections::HashMap;
 
 use crate::layout::{
-    is_badge_name, BADGE_CATALOG, BADGE_FAMILIES, BADGE_SETS, BASE_STYLE, DEFAULT_STYLE, SIZES,
-    STYLES,
+    badge_family, is_badge_name, BADGE_CATALOG, BADGE_FAMILIES, BADGE_SETS, BASE_STYLE,
+    BLUEPRINT_KINDS, DEFAULT_STYLE, SIZES, STYLES,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,9 +57,23 @@ impl IconRequest {
     }
 }
 
+/// 自由组合：每一层都只能从现有素材里选，每个位置最多一个角标，所以组合数有上限。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComposeRequest {
+    pub size: u32,
+    pub icon: Option<u32>,
+    /// `bpo` 或 `bpc`
+    pub background: Option<String>,
+    /// `bpo` 或 `bpc`
+    pub overlay: Option<String>,
+    /// （样式 old|new，角标名），每个家族（位置）最多一个
+    pub badges: Vec<(String, String)>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Route {
     Icon(IconRequest),
+    Compose(ComposeRequest),
     Type(u32),
     Info,
     Build,
@@ -153,10 +168,111 @@ pub fn parse_query(query: Option<&str>) -> HashMap<String, String> {
             text.replace('+', " ")
                 .replace("%2C", ",")
                 .replace("%2c", ",")
+                .replace("%3A", ":")
+                .replace("%3a", ":")
         };
         map.entry(decode(key)).or_insert_with(|| decode(value));
     }
     map
+}
+
+/// 尺寸不支持时返回要给出的错误。
+fn size_error(size: u32) -> Option<Route> {
+    if SIZES.contains(&size) {
+        return None;
+    }
+    let sizes: Vec<String> = SIZES.iter().map(u32::to_string).collect();
+    Some(error(
+        400,
+        format!(
+            "Unsupported size {size}. Supported sizes: {}",
+            sizes.join(", ")
+        ),
+    ))
+}
+
+/// `none`、空值和不写一样，表示没有这一层。
+fn parse_layer(params: &HashMap<String, String>, key: &str) -> Result<Option<String>, String> {
+    match params.get(key).map(String::as_str) {
+        None | Some("" | "none") => Ok(None),
+        Some(kind) if BLUEPRINT_KINDS.contains(&kind) => Ok(Some(kind.to_owned())),
+        Some(other) => Err(format!(
+            "Unknown {key} \"{other}\". Use {} or none",
+            BLUEPRINT_KINDS.join(", ")
+        )),
+    }
+}
+
+/// `样式:角标名`，逗号分隔；三个位置（左上、右上、右下）各最多一个。
+fn parse_placed_badges(value: &str) -> Result<Vec<(String, String)>, String> {
+    let mut badges: Vec<(String, String)> = Vec::new();
+    for token in value.split(',').map(str::trim) {
+        if token.is_empty() || token == "none" {
+            continue;
+        }
+        let known = token.split_once(':').filter(|(set, name)| {
+            BADGE_SETS.contains(set) && BADGE_CATALOG.iter().any(|(n, _)| n == name)
+        });
+        let Some((set, name)) = known else {
+            return Err(format!(
+                "Unknown badge \"{token}\". Use old:NAME or new:NAME with one of: {}",
+                badge_list()
+            ));
+        };
+        if badges
+            .iter()
+            .any(|(_, other)| badge_family(other) == badge_family(name))
+        {
+            return Err(format!(
+                "Only one {} badge is allowed: they share a corner",
+                badge_family(name)
+            ));
+        }
+        badges.push((set.to_owned(), name.to_owned()));
+    }
+    Ok(badges)
+}
+
+fn parse_compose(file: &str, query: Option<&str>) -> Route {
+    let Some(size) = file.strip_suffix(".png").and_then(|size| digits(size, 4)) else {
+        return error(404, "Not found");
+    };
+    if let Some(route) = size_error(size) {
+        return route;
+    }
+    let params = parse_query(query);
+    let icon = match params.get("icon").map(String::as_str) {
+        None | Some("" | "none") => None,
+        Some(id) => match digits(id, 9).filter(|id| *id > 0) {
+            Some(id) => Some(id),
+            None => return error(400, "\"icon\" must be a type ID or none"),
+        },
+    };
+    let layers = parse_layer(&params, "background").and_then(|background| {
+        let overlay = parse_layer(&params, "overlay")?;
+        let badges = parse_placed_badges(params.get("badges").map_or("", String::as_str))?;
+        Ok((background, overlay, badges))
+    });
+    let (background, overlay, badges) = match layers {
+        Ok(layers) => layers,
+        Err(message) => return error(400, message),
+    };
+    // 叠加层只给下面的图加颜色，单独画出来是全透明的
+    if icon.is_none() && background.is_none() {
+        if overlay.is_some() {
+            return error(400, "\"overlay\" needs an icon or a background below it");
+        }
+        if badges.is_empty() {
+            return error(400, "Nothing to draw: give icon, background or badges");
+        }
+    }
+    Route::Compose(ComposeRequest {
+        size,
+        icon,
+        background,
+        overlay,
+        badges,
+    })
 }
 
 pub fn parse(path: &str, query: Option<&str>) -> Route {
@@ -181,6 +297,9 @@ pub fn parse(path: &str, query: Option<&str>) -> Route {
             Some((set, name)) => Route::Badge(set, name),
             None => error(404, format!("Unknown badge. Available: {}", badge_list())),
         };
+    }
+    if let Some(rest) = path.strip_prefix("/compose/") {
+        return parse_compose(rest, query);
     }
     if let Some(rest) = path.strip_prefix("/types/") {
         if let Some(id) = rest.strip_suffix(".json").and_then(|id| digits(id, 9)) {
@@ -218,15 +337,8 @@ pub fn parse(path: &str, query: Option<&str>) -> Route {
     if type_id == 0 {
         return error(404, "Not found");
     }
-    if !SIZES.contains(&size) {
-        let sizes: Vec<String> = SIZES.iter().map(u32::to_string).collect();
-        return error(
-            400,
-            format!(
-                "Unsupported size {size}. Supported sizes: {}",
-                sizes.join(", ")
-            ),
-        );
+    if let Some(route) = size_error(size) {
+        return route;
     }
 
     let params = parse_query(query);
@@ -350,6 +462,54 @@ mod tests {
         assert_eq!(request.badge_set, "new");
         assert!(request.is_custom());
         assert!(!icon("/clean/34_64.png", None).is_custom());
+    }
+
+    #[test]
+    fn compose_accepts_only_known_layers_and_one_badge_per_corner() {
+        let full = "icon=34&background=bpc&overlay=bpo&badges=old:meta-t2,new%3Aclone-omega";
+        assert_eq!(
+            parse("/compose/128.png", Some(full)),
+            Route::Compose(ComposeRequest {
+                size: 128,
+                icon: Some(34),
+                background: Some("bpc".to_owned()),
+                overlay: Some("bpo".to_owned()),
+                badges: vec![
+                    ("old".to_owned(), "meta-t2".to_owned()),
+                    ("new".to_owned(), "clone-omega".to_owned()),
+                ],
+            })
+        );
+        assert!(matches!(
+            parse("/compose/64.png", Some("badges=new:meta-t2")),
+            Route::Compose(_)
+        ));
+        for query in [
+            "",
+            "icon=none&background=none",
+            "overlay=bpo",
+            "icon=x",
+            "icon=0",
+            "icon=34&background=../bpo",
+            "icon=34&overlay=bpo_overlay",
+            "icon=34&badges=meta-t2",
+            "icon=34&badges=huge:meta-t2",
+            "icon=34&badges=old:meta-nope",
+            "icon=34&badges=old:meta-t2,new:meta-t3",
+        ] {
+            assert!(
+                matches!(parse("/compose/64.png", Some(query)), Route::Error(400, _)),
+                "{query}"
+            );
+        }
+        assert!(matches!(
+            parse("/compose/65.png", Some("icon=34")),
+            Route::Error(400, _)
+        ));
+        assert!(matches!(
+            parse("/compose/64", Some("icon=34")),
+            Route::Error(404, _)
+        ));
     }
 
     #[test]

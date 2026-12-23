@@ -18,10 +18,22 @@ import {
   type SdeMarketGroup,
   type FittingIndexRow,
   getType,
+  getGroup,
   pickLocale,
+  META_LEVEL_COLUMN,
 } from '@/core/sde';
-import { menuLists } from '@/modules/fitting/domain/menuLists';
-import { computed, h, type VNodeChild } from 'vue';
+import { menuLists, slotBuckets } from '@/modules/fitting/domain/menuLists';
+import { compareMeta } from '@/modules/fitting/domain/metaSort';
+import {
+  commonChargeGroups,
+  groupCharges,
+  usableCharges,
+  type ChargeCandidate,
+  type ChargeModule,
+} from '@/modules/fitting/domain/chargeMenu';
+import { shipAllowed } from '@/modules/fitting/domain/shipFilter';
+import type { DropdownOption } from 'naive-ui';
+import { computed, h, ref, shallowRef } from 'vue';
 import { getImageUrl } from '@/core/images';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitView } from '@/modules/fitting/ui/useFitView';
@@ -29,6 +41,7 @@ import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitCharges } from '@/modules/fitting/ui/useFitCharges';
+import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 
 export type FitSlotsDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -46,15 +59,20 @@ export type FitSlotsDeps = Pick<
   | 'indexByType'
   | 'lang'
   | 'violationText'
+  | 'typeName'
 > &
-  Pick<ReturnType<typeof useFitView>, 'caps'> &
+  Pick<ReturnType<typeof useFitView>, 'caps' | 'browserShip'> &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
   Pick<ReturnType<typeof useFitInfo>, 'counts' | 'rackTitles' | 'stateLabels'> &
   Pick<
     ReturnType<typeof useFitPlace>,
     'openBrowser' | 'slotKindOf' | 'placeModule' | 'validateCandidate'
   > &
-  Pick<ReturnType<typeof useFitCharges>, 'chargeSpecOf' | 'groupsOf' | 'applyChargeToAll'>;
+  Pick<
+    ReturnType<typeof useFitCharges>,
+    'chargeSpecOf' | 'groupsOf' | 'applyChargeToAll' | 'chargeModules'
+  > &
+  Pick<ReturnType<typeof useFitMutation>, 'mutationOptions' | 'onMutationSelect'>;
 
 export function useFitSlots(deps: FitSlotsDeps) {
   const {
@@ -72,7 +90,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
     indexByType,
     lang,
     violationText,
+    typeName,
     caps,
+    browserShip,
     updateFit,
     counts,
     rackTitles,
@@ -84,6 +104,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
     chargeSpecOf,
     groupsOf,
     applyChargeToAll,
+    chargeModules,
+    mutationOptions,
+    onMutationSelect,
   } = deps;
   const slotKeyOf = (slot: { kind: RackKind; index: number }) => `${slot.kind}-${slot.index}`;
 
@@ -303,6 +326,24 @@ export function useFitSlots(deps: FitSlotsDeps) {
     if (fromKind === undefined || fromIndex === undefined || fromKind !== kind) {
       return;
     }
+    // 列表模式 Ctrl+拖到空槽：复制一件（状态、弹药、突变属性一起复制）
+    if (payload.copy && !itemAt(fit.value, kind, index)) {
+      const source = itemAt(fit.value, fromKind, fromIndex);
+      if (source) {
+        updateFit(
+          (current) => ({
+            ...current,
+            items: [
+              ...current.items,
+              { ...source, slot: { type: kind, index } as typeof source.slot },
+            ],
+          }),
+          'copy module',
+        );
+        selected.value = [{ kind, index }];
+      }
+      return;
+    }
     // 同类型槽位：目标有装备就交换，目标为空就移动（状态和弹药一起走）
     updateFit((current) => swapSlots(current, fromKind, fromIndex, kind, index), 'swap module');
     selected.value = [{ kind, index }];
@@ -310,6 +351,100 @@ export function useFitSlots(deps: FitSlotsDeps) {
 
   const onListDrop = (kind: RackKind, index: number, payload: unknown) => {
     void onSlotDrop(kind, index, payload as SlotDropPayload);
+  };
+
+  /** 同型装备所在的槽位（列表模式 Alt+点击 / Alt+双击用） */
+  const sameTypeSlots = (kind: RackKind, index: number) => {
+    const item = itemAt(fit.value, kind, index);
+    if (!item) {
+      return [];
+    }
+    return fit.value.items
+      .filter(
+        (entry) =>
+          entry.type_id === item.type_id && entry.slot.type === kind && 'index' in entry.slot,
+      )
+      .map((entry) => ({ kind, index: (entry.slot as { index: number }).index }));
+  };
+
+  /**
+   * 列表模式点状态列（按 PyFa）：左键在 在线 ↔ 开启 之间切换（离线 → 在线、超载 → 开启），
+   * 右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备，点在选中行上作用于全部选中行。
+   */
+  const onListState = (
+    kind: RackKind,
+    index: number,
+    click: 'left' | 'right' | 'ctrl',
+    alt: boolean,
+  ) => {
+    const item = itemAt(fit.value, kind, index);
+    if (!item || kind === 'subsystem') {
+      return;
+    }
+    let next: State;
+    if (click === 'right') {
+      next = 'overload';
+    } else if (click === 'ctrl') {
+      next = 'offline';
+    } else if (item.state === 'online') {
+      next = caps.value?.activatable.has(item.type_id) ? 'active' : 'offline';
+    } else if (item.state === 'active') {
+      next = 'online';
+    } else {
+      // 离线 → 在线，超载 → 开启
+      next = item.state === 'overload' ? 'active' : 'online';
+    }
+    const slots = alt
+      ? sameTypeSlots(kind, index)
+      : isSlotSelected(kind, index)
+        ? selected.value
+        : [{ kind, index }];
+    applyStateToSlots(slots, next);
+  };
+
+  /** 列表模式的选择（单击 / Ctrl / Shift 由列表算好传进来） */
+  const onListSelect = (slots: { kind: RackKind; index: number }[]) => {
+    cancelSlotTimer();
+    selected.value = slots;
+    const last = slots[slots.length - 1];
+    if (last) {
+      slotFilter.value = last.kind;
+    }
+  };
+
+  /** 列表模式移除：双击（Alt 时同型全部）或 Delete 键移除选中的装备 */
+  const onListRemove = (slots: { kind: RackKind; index: number }[], alt = false) => {
+    const targets =
+      alt && slots.length === 1 ? sameTypeSlots(slots[0]!.kind, slots[0]!.index) : slots;
+    const keys = new Set(
+      targets.filter((slot) => itemAt(fit.value, slot.kind, slot.index)).map(slotKeyOf),
+    );
+    if (keys.size === 0) {
+      return;
+    }
+    updateFit(
+      (current) => ({
+        ...current,
+        items: current.items.filter(
+          (item) =>
+            !('index' in item.slot) ||
+            !keys.has(`${item.slot.type}-${(item.slot as { index: number }).index}`),
+        ),
+      }),
+      'unfit module',
+    );
+    selected.value = [];
+  };
+
+  /** 列表模式双击空槽：打开装备浏览器，筛选这个槽位 */
+  const onListBrowse = (kind: RackKind, index: number) => {
+    cancelSlotTimer();
+    selected.value = [{ kind, index }];
+    slotFilter.value = kind;
+    openBrowser('modules');
+    if (mode.value !== 'desktop') {
+      showBrowser.value = true;
+    }
   };
 
   /** 拖到圆环空白 / 拖离槽位：浏览器装备自动进第一个可用槽，已装装备卸下 */
@@ -351,22 +486,22 @@ export function useFitSlots(deps: FitSlotsDeps) {
     selected.value = [];
   };
 
-  const openMenu = (kind: RackKind, index: number, x: number, y: number) => {
-    if (!itemAt(fit.value, kind, index)) {
-      return;
-    }
-    menu.kind = kind;
-    menu.index = index;
-    menu.x = x;
-    menu.y = y;
-    menu.show = true;
-  };
+  type Lists = { variants: typeof variants.value; similar: typeof similar.value };
 
-  const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
-    if (!isSlotSelected(kind, index)) {
-      selected.value = [{ kind, index }];
-    }
-    const selectedEntries = selected.value
+  /** 变种/相似、弹药是否还在计算中 */
+  const listsLoading = ref(false);
+  const chargesLoading = ref(false);
+  const charges = shallowRef<ChargeCandidate[]>([]);
+  /** 每次右键递增；过期的结果丢弃 */
+  let menuRequest = 0;
+  let chargeGroupNames = new Map<number, string>();
+  const listCache = new Map<string, Lists>();
+  let buckets:
+    | { source: Map<number, FittingIndexRow>; bySlot: Map<number | undefined, FittingIndexRow[]> }
+    | undefined;
+
+  const selectionEntries = () =>
+    selected.value
       .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
       .filter(
         (
@@ -376,83 +511,212 @@ export function useFitSlots(deps: FitSlotsDeps) {
           item: NonNullable<typeof entry.item>;
         } => Boolean(entry.item),
       );
-    if (selectedEntries.length === 0) {
+
+  /** 内存里没有名字的 typeID 返回 undefined */
+  const knownName = (typeID: number): string | undefined => {
+    const name = typeName(typeID);
+    return name === String(typeID) ? undefined : name;
+  };
+
+  /** 缺名字的条目并发查询，查到一个填一个；返回是否有缺失 */
+  const fillNames = async (
+    entries: { typeID: number; name: string }[],
+    onName: () => void,
+  ): Promise<boolean> => {
+    const missing = entries.filter((entry) => knownName(entry.typeID) === undefined);
+    await Promise.all(
+      missing.map(async (entry) => {
+        const type = await getType(entry.typeID).catch(() => undefined);
+        if (type) {
+          entry.name = pickLocale(type.name, lang.value);
+          onName();
+        }
+      }),
+    );
+    return missing.length > 0;
+  };
+
+  const sortLists = (lists: Lists): Lists => {
+    const byMeta = compareMeta(lang.value);
+    return {
+      variants: [...lists.variants].sort(byMeta),
+      similar: [...lists.similar].sort(
+        (a, b) => a.group.localeCompare(b.group, lang.value) || byMeta(a, b),
+      ),
+    };
+  };
+
+  const loadLists = async (request: number, kind: RackKind, typeID: number) => {
+    const row = indexByType.value.get(typeID);
+    if (!row) {
       return;
     }
-    variants.value = [];
-    similar.value = [];
-    menu.kind = kind;
-    menu.index = index;
-    menu.x = event.clientX;
-    menu.y = event.clientY;
-    menu.show = false;
-
-    const first = selectedEntries[0]!.item;
-    const sameType = selectedEntries.every((entry) => entry.item.type_id === first.type_id);
-    if (sameType) {
-      const row = indexByType.value.get(first.type_id);
-      if (row) {
-        const [bases, marketGroups] = await Promise.all([
-          loadAbyssalBases().catch(() => new Map<number, number[]>()),
-          getMarketGroupMap().catch(() => new Map<number, SdeMarketGroup>()),
-        ]);
-        const lists = menuLists({
-          row,
-          rows: indexByType.value.values(),
-          abyssalBases: bases,
-          marketParent: new Map([...marketGroups].map(([id, group]) => [id, group.parentGroupID])),
-        });
-        const variantsRows = lists.variants.map((id) => indexByType.value.get(id)!);
-        // 相似只保留能通过“添加装备”同一套校验（validateCandidate）装上去的：
-        // 舰船/船组限制、槽位、改装件尺寸、数量限制等；CPU/PG/技能不足不阻断，所以不过滤
-        const fittable = async (typeID: number): Promise<boolean> => {
-          let candidate = fit.value;
-          for (const entry of selectedEntries) {
-            candidate = setModule(
-              candidate,
-              entry.slot.kind,
-              entry.slot.index,
-              typeID,
-              entry.item.state,
-            );
-          }
-          return !(await validateCandidate(candidate));
+    const current = () => request === menuRequest && menu.show;
+    const publish = (lists: Lists) => {
+      if (current()) {
+        variants.value = lists.variants;
+        similar.value = lists.similar;
+      }
+    };
+    const ship = browserShip.value;
+    const cacheKey = [typeID, ship?.typeID, ship?.rigSize, kind, lang.value].join(':');
+    const cached = listCache.get(cacheKey);
+    if (cached) {
+      publish(cached);
+      return;
+    }
+    listsLoading.value = true;
+    try {
+      const [bases, marketGroups] = await Promise.all([
+        loadAbyssalBases().catch(() => new Map<number, number[]>()),
+        getMarketGroupMap().catch(() => new Map<number, SdeMarketGroup>()),
+      ]);
+      if (!current()) {
+        return;
+      }
+      if (buckets?.source !== indexByType.value) {
+        buckets = { source: indexByType.value, bySlot: slotBuckets(indexByType.value.values()) };
+      }
+      const ids = menuLists({
+        row,
+        rows: buckets.bySlot.get(row[5]) ?? [],
+        abyssalBases: bases,
+        marketParent: new Map([...marketGroups].map(([id, group]) => [id, group.parentGroupID])),
+        allowed: (entry) => shipAllowed(entry as FittingIndexRow, ship, kind),
+      });
+      const named = (id: number) => {
+        const entry = indexByType.value.get(id)!;
+        return {
+          typeID: id,
+          name: typeName(id),
+          meta: entry[3] ?? 0,
+          metaLevel: entry[META_LEVEL_COLUMN],
+          group: pickLocale(marketGroups.get(entry[4])?.name, lang.value),
         };
-        const similarIds: number[] = [];
-        for (let i = 0; i < lists.similar.length; i += 8) {
-          const batch = lists.similar.slice(i, i + 8);
-          const flags = await Promise.all(batch.map(fittable));
-          batch.forEach((id, n) => flags[n] && similarIds.push(id));
-        }
-        const similarRows = similarIds.map((id) => indexByType.value.get(id)!);
-
-        const named = async (entries: FittingIndexRow[]) =>
-          Promise.all(
-            entries.map(async (entry) => {
-              const type = await getType(entry[0]).catch(() => undefined);
-              return {
-                typeID: entry[0],
-                name: type ? pickLocale(type.name, lang.value) : String(entry[0]),
-                meta: entry[3] ?? 0,
-                group: pickLocale(marketGroups.get(entry[4])?.name, lang.value),
-              };
-            }),
-          );
-
-        const [variantList, similarList] = await Promise.all([
-          named(variantsRows),
-          named(similarRows),
-        ]);
-        variantList.sort((a, b) => a.meta - b.meta || a.name.localeCompare(b.name, lang.value));
-        similarList.sort(
-          (a, b) =>
-            a.group.localeCompare(b.group, lang.value) || a.name.localeCompare(b.name, lang.value),
-        );
-        variants.value = variantList;
-        similar.value = similarList;
+      };
+      const lists: Lists = { variants: ids.variants.map(named), similar: ids.similar.map(named) };
+      publish(sortLists(lists));
+      listsLoading.value = false;
+      const renamed = await fillNames([...lists.variants, ...lists.similar], () => {
+        publish({ variants: [...lists.variants], similar: [...lists.similar] });
+      });
+      const sorted = sortLists(lists);
+      listCache.set(cacheKey, sorted);
+      if (renamed) {
+        publish(sorted);
+      }
+    } finally {
+      if (request === menuRequest) {
+        listsLoading.value = false;
       }
     }
+  };
+
+  /** 选中的装备全部能装弹药时返回它们的弹药组和尺寸 */
+  const selectedChargeModules = (): ChargeModule[] | undefined => {
+    const byType = new Map(chargeModules.value.map((entry) => [entry.typeID, entry]));
+    const modules = selectionEntries().map((entry) => byType.get(entry.item.type_id));
+    return modules.length > 0 && modules.every((entry) => entry !== undefined)
+      ? (modules as ChargeModule[])
+      : undefined;
+  };
+
+  const loadCharges = async (request: number, modules: ChargeModule[]) => {
+    const groups = new Set(commonChargeGroups(modules));
+    const rows = [...indexByType.value.values()].filter(
+      (row) => row[1] === 8 && groups.has(row[2]),
+    );
+    if (rows.length === 0) {
+      return;
+    }
+    const current = () => request === menuRequest && menu.show;
+    chargesLoading.value = true;
+    try {
+      // 第 12 列是变种家族的基础物品：二级、势力弹药归到基础弹药的物品组
+      const useGroupOf = (row: FittingIndexRow) =>
+        indexByType.value.get(row[12] ?? row[0])?.[2] ?? row[2];
+      chargeGroupNames = new Map(
+        await Promise.all(
+          [...new Set(rows.map(useGroupOf))].map(async (id) => {
+            const group = await getGroup(id).catch(() => undefined);
+            return [id, group ? pickLocale(group.name, lang.value) : ''] as const;
+          }),
+        ),
+      );
+      const candidates: ChargeCandidate[] = await Promise.all(
+        rows.map(async (row) => {
+          const dogma = await getTypeDogma(row[0]).catch(() => undefined);
+          const attribute = (id: number) =>
+            dogma?.dogmaAttributes.find((entry) => entry.attributeID === id)?.value;
+          return {
+            typeID: row[0],
+            groupID: row[2],
+            name: typeName(row[0]),
+            meta: row[3] ?? 0,
+            metaLevel: row[META_LEVEL_COLUMN],
+            useGroup: useGroupOf(row),
+            size: attribute(128),
+            rangeMultiplier: attribute(120),
+            falloffMultiplier: attribute(517),
+            velocity: attribute(37),
+            flightTime: attribute(281),
+          };
+        }),
+      );
+      const usable = usableCharges(modules, candidates, lang.value);
+      if (!current()) {
+        return;
+      }
+      charges.value = usable;
+      chargesLoading.value = false;
+      const renamed = await fillNames(usable, () => {
+        if (current()) charges.value = [...usable];
+      });
+      if (renamed && current()) {
+        charges.value = usableCharges(modules, usable, lang.value);
+      }
+    } finally {
+      if (request === menuRequest) {
+        chargesLoading.value = false;
+      }
+    }
+  };
+
+  /** 先弹出菜单，变种/相似/弹药随后异步填入 */
+  const showMenu = async (kind: RackKind, index: number, x: number, y: number) => {
+    const entries = selectionEntries();
+    if (entries.length === 0) {
+      return;
+    }
+    const request = ++menuRequest;
+    variants.value = [];
+    similar.value = [];
+    charges.value = [];
+    listsLoading.value = false;
+    chargesLoading.value = false;
+    menu.kind = kind;
+    menu.index = index;
+    menu.x = x;
+    menu.y = y;
     menu.show = true;
+
+    const tasks: Promise<void>[] = [];
+    const first = entries[0]!.item;
+    if (entries.every((entry) => entry.item.type_id === first.type_id)) {
+      tasks.push(loadLists(request, kind, first.type_id));
+    }
+    const modules = selectedChargeModules();
+    if (modules) {
+      tasks.push(loadCharges(request, modules));
+    }
+    await Promise.all(tasks);
+  };
+
+  const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
+    if (!isSlotSelected(kind, index)) {
+      selected.value = [{ kind, index }];
+    }
+    await showMenu(kind, index, event.clientX, event.clientY);
   };
 
   const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
@@ -462,7 +726,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
       openBrowser('modules');
       return;
     }
-    openMenu(kind, index, event.clientX, event.clientY);
+    void showMenu(kind, index, event.clientX, event.clientY);
   };
 
   const menuSelectedEntries = computed(() =>
@@ -495,10 +759,14 @@ export function useFitSlots(deps: FitSlotsDeps) {
     return caps.value?.heatable.has(item.type_id) ?? false;
   };
 
-  /** 变种/相似列表的单项：名字前带该装备的图标（默认样式） */
-  const menuTypeOption = (variant: { typeID: number; name: string }) => ({
-    label: variant.name,
-    key: `variant:${variant.typeID}`,
+  /** 变种/相似/弹药列表的单项：名字前带该物品的图标（默认样式） */
+  const menuTypeOption = (
+    variant: { typeID: number; name: string },
+    prefix = 'variant',
+    checked = false,
+  ) => ({
+    label: `${variant.name}${checked ? ' ✓' : ''}`,
+    key: `${prefix}:${variant.typeID}`,
     icon: () =>
       h('img', {
         src: getImageUrl({ id: variant.typeID, category: 'types', variation: 'icon', size: 32 }),
@@ -509,65 +777,114 @@ export function useFitSlots(deps: FitSlotsDeps) {
       }),
   });
 
+  const loadingChild = (name: string): DropdownOption[] => [
+    { label: i18n.t('fitting.window.menuLoading'), key: `loading:${name}`, disabled: true },
+  ];
+
+  const stateOption = (items: { type_id: number; state: State }[]): DropdownOption | undefined => {
+    const children = (['online', 'active', 'overload', 'offline'] as State[])
+      .filter((state) => items.every((item) => supportsState(item, state)))
+      .map((state) => ({
+        label: `${stateLabels.value[state]}${items.every((item) => item.state === state) ? ' ✓' : ''}`,
+        key: `state:${state}`,
+      }));
+    if (items.length === 0 || children.length === 0) {
+      return undefined;
+    }
+    const current = items.every((item) => item.state === items[0]!.state)
+      ? stateLabels.value[items[0]!.state]
+      : i18n.t('fitting.window.stateMixed');
+    return {
+      label: i18n.t('fitting.window.stateMenu', { state: current }),
+      key: 'state',
+      children,
+    };
+  };
+
+  const chargeOption = (items: { charge?: { type_id: number } }[]): DropdownOption | undefined => {
+    if (!selectedChargeModules()) {
+      return undefined;
+    }
+    const loaded = items.some((item) => Boolean(item.charge));
+    if (!loaded && !chargesLoading.value && charges.value.length === 0) {
+      return undefined;
+    }
+    const children: DropdownOption[] = [];
+    if (loaded) {
+      children.push({ label: i18n.t('fitting.window.removeCharge'), key: 'charge:remove' });
+    }
+    const option = (charge: ChargeCandidate) =>
+      menuTypeOption(
+        charge,
+        'charge-load',
+        items.every((item) => item.charge?.type_id === charge.typeID),
+      );
+    const groups = groupCharges(charges.value);
+    if (chargesLoading.value) {
+      children.push(...loadingChild('charges'));
+    } else if (groups) {
+      children.push(
+        ...groups.map((entry) => ({
+          label: chargeGroupNames.get(entry.id) || i18n.t('fitting.window.similarOther'),
+          key: `charge-group:${entry.id}`,
+          children: entry.charges.map(option),
+        })),
+      );
+    } else {
+      children.push(...charges.value.map(option));
+    }
+    return { label: i18n.t('fitting.window.chargeMenu'), key: 'charges', children };
+  };
+
+  const similarChildren = (): DropdownOption[] => {
+    // 相似的范围较大，按市场分组放进子目录；只有一个分组时不再多套一层
+    const byGroup = new Map<string, typeof similar.value>();
+    for (const entry of similar.value) {
+      const list = byGroup.get(entry.group) ?? [];
+      list.push(entry);
+      byGroup.set(entry.group, list);
+    }
+    return byGroup.size > 1
+      ? [...byGroup].map(([group, entries]) => ({
+          label: group || i18n.t('fitting.window.similarOther'),
+          key: `similar-group:${group}`,
+          children: entries.map((entry) => menuTypeOption(entry)),
+        }))
+      : similar.value.map((entry) => menuTypeOption(entry));
+  };
+
+  /** 选中的装备在 fit.items 里的位置 */
+  const menuTargets = (): number[] =>
+    menuSelectedEntries.value.map((entry) => fit.value.items.indexOf(entry.item));
+
   const menuOptions = computed(() => {
     const items = menuSelectedEntries.value.map((entry) => entry.item);
-    const options: {
-      label: string;
-      key: string;
-      disabled?: boolean;
-      children?: { label: string; key: string; icon?: () => VNodeChild }[];
-    }[] = [];
-
-    for (const state of ['online', 'active', 'overload', 'offline'] as State[]) {
-      if (!items.every((item) => supportsState(item, state))) {
-        continue;
-      }
-      const checked = items.every((item) => {
-        if (state === 'online') {
-          return item.state !== 'offline';
-        }
-        if (state === 'active') {
-          return item.state === 'active' || item.state === 'overload';
-        }
-        return item.state === state;
-      });
-      options.push({
-        label: `${stateLabels.value[state]}${checked ? ' ✓' : ''}`,
-        key: `state:${state}`,
-      });
+    const options: DropdownOption[] = [];
+    const state = stateOption(items);
+    if (state) {
+      options.push(state);
     }
-
-    if (items.length > 0 && items.every((item) => Boolean(item.charge))) {
-      options.push({ label: i18n.t('fitting.window.removeCharge'), key: 'charge:remove' });
+    const charge = chargeOption(items);
+    if (charge) {
+      options.push(charge);
     }
-    if (menuSameType.value && variants.value.length > 0) {
+    if (menuSameType.value && (listsLoading.value || variants.value.length > 0)) {
       options.push({
         label: i18n.t('fitting.window.variants'),
         key: 'variants',
-        children: variants.value.map(menuTypeOption),
+        children: listsLoading.value
+          ? loadingChild('variants')
+          : variants.value.map((entry) => menuTypeOption(entry)),
       });
     }
-    if (menuSameType.value && similar.value.length > 0) {
-      // 相似的范围较大，按市场分组放进子目录；只有一个分组时不再多套一层
-      const byGroup = new Map<string, typeof similar.value>();
-      for (const entry of similar.value) {
-        const list = byGroup.get(entry.group) ?? [];
-        list.push(entry);
-        byGroup.set(entry.group, list);
-      }
+    if (menuSameType.value && (listsLoading.value || similar.value.length > 0)) {
       options.push({
         label: i18n.t('fitting.window.similar'),
         key: 'similar',
-        children:
-          byGroup.size > 1
-            ? [...byGroup].map(([group, entries]) => ({
-                label: group || i18n.t('fitting.window.similarOther'),
-                key: `similar-group:${group}`,
-                children: entries.map(menuTypeOption),
-              }))
-            : similar.value.map(menuTypeOption),
+        children: listsLoading.value ? loadingChild('similar') : similarChildren(),
       });
     }
+    options.push(...mutationOptions(menuTargets()));
     options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
     if (mode.value === 'mobile' && menuSameType.value) {
       options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
@@ -625,6 +942,16 @@ export function useFitSlots(deps: FitSlotsDeps) {
         }),
         'remove charge',
       );
+    } else if (key.startsWith('charge-load:')) {
+      const chargeID = Number(key.slice('charge-load:'.length));
+      updateFit(
+        (current) =>
+          menuSelectedEntries.value.reduce(
+            (next, entry) => setCharge(next, entry.slot.kind, entry.slot.index, chargeID),
+            current,
+          ),
+        'load charge',
+      );
     } else if (key === 'charge:pick') {
       openBrowser('charges');
     } else if (key === 'unfit') {
@@ -636,6 +963,8 @@ export function useFitSlots(deps: FitSlotsDeps) {
       selected.value = [];
     } else if (key.startsWith('variant:')) {
       await applyTypeToSelection(Number(key.slice('variant:'.length)));
+    } else if (key.startsWith('mutation:')) {
+      await onMutationSelect(menuTargets(), key);
     }
   };
   return {
@@ -644,6 +973,10 @@ export function useFitSlots(deps: FitSlotsDeps) {
     onSlotInspect,
     onSlotDrop,
     onListDrop,
+    onListState,
+    onListSelect,
+    onListRemove,
+    onListBrowse,
     onLooseDrop,
     onUnfitDrop,
     onMenuSlot,

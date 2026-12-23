@@ -1,4 +1,6 @@
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
+import { NO_EXPORT_DETAILS, mutatedValues, type ExportDetails } from './exportDetails';
+import { formatMutation } from './mutation';
 
 /**
  * 装配数据的纯函数操作（不依赖 Vue / Pinia / axios）。
@@ -7,9 +9,10 @@ import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
  * 界面只读它、用这里的函数产生新的 `Fit`（不修改传入的对象）。
  */
 
-export type RackKind = 'high' | 'medium' | 'low' | 'rig' | 'subsystem';
+/** `service` 是建筑的服务槽，舰船没有 */
+export type RackKind = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'service';
 
-export const RACKS: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+export const RACKS: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 /** 状态循环：离线 → 在线 → 开启 → 过载 → 离线（和游戏里点击图标的顺序一致） */
 export const STATE_CYCLE: State[] = ['offline', 'online', 'active', 'overload'];
@@ -176,9 +179,15 @@ export function setCharge(
   );
 }
 
-/** 换舰船：保留 implant / booster / cargo / drone，丢弃按槽位装的装备 */
-export function setShip(fit: Fit, shipTypeID: number): Fit {
-  const keep = new Set(['implant', 'booster', 'cargo', 'drone_bay', 'fighter_bay']);
+/**
+ * 换舰船：保留 implant / booster / cargo / drone，丢弃按槽位装的装备。
+ * 舰船和建筑之间互换（`sameKind` 为 false）时只留货柜：建筑没有植入体、增效剂和无人机，
+ * 舰载机也是各用各的。
+ */
+export function setShip(fit: Fit, shipTypeID: number, sameKind = true): Fit {
+  const keep = new Set(
+    sameKind ? ['implant', 'booster', 'cargo', 'drone_bay', 'fighter_bay'] : ['cargo'],
+  );
   return {
     ...fit,
     ship: { ...fit.ship, type_id: shipTypeID },
@@ -186,20 +195,54 @@ export function setShip(fit: Fit, shipTypeID: number): Fit {
   };
 }
 
-/** 无人机舱里的物品，同类型合并显示 */
-export function droneStacks(fit: Fit): { typeID: number; quantity: number }[] {
-  const stacks = new Map<number, number>();
+/**
+ * 一组无人机的键：普通无人机就是 typeID；突变无人机同一类型可以有多组不同数值，
+ * 所以带上基础无人机和每项突变值。放出数量按这个键记。
+ */
+export function droneKey(item: FitItem): string {
+  const rolls = [...mutatedValues(item)].sort(([a], [b]) => a - b);
+  return item.mutation && rolls.length > 0
+    ? `${item.type_id}:${item.mutation.base}:${rolls.map(([id, value]) => `${id}=${value}`).join(',')}`
+    : String(item.type_id);
+}
+
+export interface DroneStack {
+  typeID: number;
+  quantity: number;
+  /** 只有突变无人机才有：droneKey 和（第一条）物品本身 */
+  key?: string;
+  item?: FitItem;
+}
+
+export const stackKey = (stack: { typeID: number; key?: string }): string =>
+  stack.key ?? String(stack.typeID);
+
+/** 无人机舱里的物品，同类型（突变无人机还要数值相同）合并显示 */
+export function droneStacks(fit: Fit): DroneStack[] {
+  const stacks = new Map<string, DroneStack>();
   for (const item of fit.items) {
-    if (item.slot.type === 'drone_bay') {
-      stacks.set(item.type_id, (stacks.get(item.type_id) ?? 0) + (item.quantity ?? 1));
+    if (item.slot.type !== 'drone_bay') {
+      continue;
+    }
+    const key = droneKey(item);
+    const quantity = item.quantity ?? 1;
+    const stack = stacks.get(key);
+    if (stack) {
+      stack.quantity += quantity;
+    } else {
+      stacks.set(key, {
+        typeID: item.type_id,
+        quantity,
+        ...(key === String(item.type_id) ? {} : { key, item }),
+      });
     }
   }
-  return [...stacks].map(([typeID, quantity]) => ({ typeID, quantity }));
+  return [...stacks.values()];
 }
 
 export function addDrone(fit: Fit, typeID: number): Fit {
   const existing = fit.items.find(
-    (item) => item.slot.type === 'drone_bay' && item.type_id === typeID,
+    (item) => item.slot.type === 'drone_bay' && droneKey(item) === String(typeID),
   );
   if (existing) {
     return withItems(
@@ -215,23 +258,24 @@ export function addDrone(fit: Fit, typeID: number): Fit {
   ]);
 }
 
-export function removeDrone(fit: Fit, typeID: number): Fit {
+/** `key` 见 droneKey；普通无人机可以直接传 typeID */
+export function removeDrone(fit: Fit, key: number | string): Fit {
   return withItems(
     fit,
-    fit.items.filter((item) => !(item.slot.type === 'drone_bay' && item.type_id === typeID)),
+    fit.items.filter((item) => !(item.slot.type === 'drone_bay' && droneKey(item) === String(key))),
   );
 }
 
 /** 修改无人机库存数量（0 表示移除） */
-export function setDroneQuantity(fit: Fit, typeID: number, quantity: number): Fit {
+export function setDroneQuantity(fit: Fit, key: number | string, quantity: number): Fit {
   const next = Math.max(0, Math.round(quantity));
   if (next <= 0) {
-    return removeDrone(fit, typeID);
+    return removeDrone(fit, key);
   }
   return withItems(
     fit,
     fit.items.map((item) => {
-      if (item.slot.type === 'drone_bay' && item.type_id === typeID) {
+      if (item.slot.type === 'drone_bay' && droneKey(item) === String(key)) {
         return { ...item, quantity: next };
       }
       return item;
@@ -349,6 +393,7 @@ export function removeFighter(fit: Fit, typeID: number): Fit {
 /**
  * 导入 / 载入的装配整理成界面使用的形式：发射管里的舰载机并回舰载机仓
  * （放出数量单独返回），同类型的无人机 / 舰载机合并成一条。
+ * 服务模块只有在线和离线，导入时标成开启的改为在线。
  */
 export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, number> } {
   const launched: Record<number, number> = {};
@@ -356,6 +401,11 @@ export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, nu
   const items: FitItem[] = [];
   let changed = false;
   for (const item of fit.items) {
+    if (item.slot.type === 'service' && item.state !== 'offline' && item.state !== 'online') {
+      items.push({ ...item, state: 'online' });
+      changed = true;
+      continue;
+    }
     const tube = item.slot.type === 'fighter_tube';
     if (!tube && item.slot.type !== 'fighter_bay' && item.slot.type !== 'drone_bay') {
       items.push(item);
@@ -367,7 +417,7 @@ export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, nu
       launched[item.type_id] = (launched[item.type_id] ?? 0) + quantity;
       changed = true;
     }
-    const key = `${type}:${item.type_id}`;
+    const key = `${type}:${type === 'drone_bay' ? droneKey(item) : item.type_id}`;
     const stack = stacks.get(key);
     if (stack) {
       stack.quantity = (stack.quantity ?? 1) + quantity;
@@ -381,85 +431,6 @@ export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, nu
     items.push(next);
   }
   return { fit: changed ? { ...fit, items } : fit, launched };
-}
-
-/** 脑插槽（引擎 index 1–10），每槽只有一个 */
-export function implantItems(fit: Fit): FitItem[] {
-  return fit.items
-    .filter((item) => item.slot.type === 'implant')
-    .sort((a, b) => ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0));
-}
-
-export function setImplant(fit: Fit, index: number, typeID: number): Fit {
-  let next = fit;
-  const existing = fit.items.find(
-    (item) => item.slot.type === 'implant' && 'index' in item.slot && item.slot.index === index,
-  );
-  if (existing && existing.type_id !== typeID) {
-    next = moveItemToCargo(next, existing.type_id, 1);
-  }
-  const items = next.items.filter(
-    (item) => !(item.slot.type === 'implant' && 'index' in item.slot && item.slot.index === index),
-  );
-  items.push({ type_id: typeID, slot: { type: 'implant', index }, state: 'online' });
-  return withItems(next, items);
-}
-
-export function clearImplantToCargo(fit: Fit, index: number): Fit {
-  const item = fit.items.find(
-    (entry) => entry.slot.type === 'implant' && 'index' in entry.slot && entry.slot.index === index,
-  );
-  if (!item) {
-    return fit;
-  }
-  const removed = withItems(
-    fit,
-    fit.items.filter(
-      (entry) => !(entry.slot.type === 'implant' && 'index' in entry.slot && entry.slot.index === index),
-    ),
-  );
-  return moveItemToCargo(removed, item.type_id, 1);
-}
-
-/** 增效剂槽（引擎 index 1–3），每槽只有一个；默认生效（active） */
-export function boosterItems(fit: Fit): FitItem[] {
-  return fit.items
-    .filter((item) => item.slot.type === 'booster')
-    .sort((a, b) => ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0));
-}
-
-export function setBooster(fit: Fit, index: number, typeID: number): Fit {
-  const slotIndex = Math.max(1, Math.round(index));
-  let next = fit;
-  const existing = fit.items.find(
-    (item) =>
-      item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === slotIndex,
-  );
-  if (existing && existing.type_id !== typeID) {
-    next = moveItemToCargo(next, existing.type_id, 1);
-  }
-  const items = next.items.filter(
-    (item) =>
-      !(item.slot.type === 'booster' && 'index' in item.slot && item.slot.index === slotIndex),
-  );
-  items.push({ type_id: typeID, slot: { type: 'booster', index: slotIndex }, state: 'active' });
-  return withItems(next, items);
-}
-
-export function clearBoosterToCargo(fit: Fit, index: number): Fit {
-  const item = fit.items.find(
-    (entry) => entry.slot.type === 'booster' && 'index' in entry.slot && entry.slot.index === index,
-  );
-  if (!item) {
-    return fit;
-  }
-  const removed = withItems(
-    fit,
-    fit.items.filter(
-      (entry) => !(entry.slot.type === 'booster' && 'index' in entry.slot && entry.slot.index === index),
-    ),
-  );
-  return moveItemToCargo(removed, item.type_id, 1);
 }
 
 /** 校验：弹药能否装进某个装备（chargeGroup1..5 = 604/605/606/609/610，chargeSize = 128） */
@@ -483,15 +454,25 @@ const EFT_RACKS: { kind: RackKind; empty: string }[] = [
   { kind: 'high', empty: 'High' },
   { kind: 'rig', empty: 'Rig' },
   { kind: 'subsystem', empty: 'Subsystem' },
+  { kind: 'service', empty: 'Service' },
 ];
 
 /**
- * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统，然后无人机、植入体与增效剂、货舱。
+ * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统 / 服务模块，然后无人机、植入体与增效剂、货舱。
  * 槽位中间的空位写成 `[Empty Low slot]`，重新导入时槽位序号才不会错位。
  * `nameOf` 必须返回**英文**名（EFT 只认英文）。
+ *
+ * 突变装备按 PyFa 的写法：装备行写原版装备名加 ` [n]`，文末每件一段
+ * `[n] 原版装备` / 突变质体 / `属性 值, ...`。查不到突变信息时写深渊装备本身的名字。
  */
-export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => string): string {
+export function toEft(
+  fit: Fit,
+  fitName: string,
+  nameOf: (typeID: number) => string,
+  details: ExportDetails = NO_EXPORT_DETAILS,
+): string {
   const lines: string[] = [`[${nameOf(fit.ship.type_id)}, ${fitName}]`];
+  const mutations: string[] = [];
 
   for (const { kind, empty } of EFT_RACKS) {
     const items = itemsOf(fit, kind);
@@ -508,6 +489,13 @@ export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => str
       }
       const charge = item.charge ? `, ${nameOf(item.charge.type_id)}` : '';
       const offline = item.state === 'offline' ? ' /OFFLINE' : '';
+      const mutation = details.mutation(item);
+      if (mutation) {
+        const reference = mutations.length + 1;
+        block.push(`${nameOf(mutation.base)}${charge}${offline} [${reference}]`);
+        mutations.push(formatMutation(mutation, nameOf, `[${reference}] `));
+        continue;
+      }
       block.push(`${nameOf(item.type_id)}${charge}${offline}`);
     }
     lines.push('', ...block);
@@ -515,7 +503,17 @@ export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => str
 
   const drones = droneStacks(fit);
   if (drones.length > 0) {
-    lines.push('', ...drones.map((drone) => `${nameOf(drone.typeID)} x${drone.quantity}`));
+    lines.push('');
+    for (const drone of drones) {
+      const mutation = drone.item && details.mutation(drone.item);
+      if (mutation) {
+        const reference = mutations.length + 1;
+        lines.push(`${nameOf(mutation.base)} x${drone.quantity} [${reference}]`);
+        mutations.push(formatMutation(mutation, nameOf, `[${reference}] `));
+      } else {
+        lines.push(`${nameOf(drone.typeID)} x${drone.quantity}`);
+      }
+    }
   }
 
   const fighters = fighterStacks(fit);
@@ -535,6 +533,10 @@ export function toEft(fit: Fit, fitName: string, nameOf: (typeID: number) => str
     .map((item) => `${nameOf(item.type_id)} x${item.quantity ?? 1}`);
   if (cargo.length > 0) {
     lines.push('', ...cargo);
+  }
+
+  if (mutations.length > 0) {
+    lines.push('', mutations.join('\n\n'));
   }
 
   return `${lines.join('\n')}\n`;
@@ -565,7 +567,7 @@ export function withDisplayStates(
   if (!caps) {
     return fit;
   }
-  const racks = new Set(['high', 'medium', 'low']);
+  const racks = new Set(['high', 'medium', 'low', 'service']);
   return {
     ...fit,
     items: fit.items.map((item) =>

@@ -1,4 +1,3 @@
-import { UserSearch } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 
@@ -9,7 +8,8 @@ export default defineModule({
     {
       route: 'intel',
       order: 110,
-      icon: UserSearch,
+      icon: 21599,
+      section: 'battle',
       group: 'combat',
       title: 'intel.title',
       card: { title: 'intel.card.title', desc: 'intel.card.desc' },

@@ -14,7 +14,7 @@
       <p class="market-scope">{{ i18n.t('market.fivePercentNote') }}</p>
       <p v-if="contractsIncluded !== undefined" class="market-scope market-contracts">
         <span class="market-contracts-tag">{{ i18n.t('market.contractsInStats.badge') }}</span>
-        {{ i18n.t('market.contractsInStats.note', { n: contractsIncluded }) }}
+        {{ i18n.t('market.contractsInStats.note', contractsIncluded) }}
       </p>
 
       <n-empty v-if="noOrders" size="small" :description="i18n.t('market.chart.noOrders')" />
@@ -40,6 +40,7 @@
         :location="shownLocation"
         :region-name="global ? i18n.t('market.globalMarket') : regionName"
         :single-market="global"
+        :universe-history="historyScope?.kind === 'universe'"
         :history="history"
         :history-error="historyError"
         :spread="spread"
@@ -55,6 +56,7 @@ import {
   getMarketHistory,
   getMarketOrders,
   getMarketStats,
+  getUniverseHistory,
   type HistoryEntry,
   type MarketLocation,
   type MarketSideStats,
@@ -63,13 +65,13 @@ import {
 import { isGlobalMarketType, marketLocationFor } from '@/core/capabilities/prices/globalMarket';
 import { listRegions, pickLocale, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import PriceText from '@/shared/price/PriceText.vue';
 import MarketSkeleton from './MarketSkeleton.vue';
 import { isMarketTradable } from './tradable';
 import { spreadOf } from '@/modules/market/domain/depth';
-import { stationScope } from '@/modules/market/domain/orderScope';
-import { getStatsContractOrders, sellStatsWithContracts } from '@/modules/market/domain/contractOrders';
+import { locationScope } from '@/modules/market/domain/orderScope';
+import { getStatsContractOrders, sideStatsWithContracts } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 
 /** 图表库只在需要显示分析时加载 */
@@ -84,18 +86,27 @@ const props = defineProps<{ type?: SdeType }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const marketStore = useMarketStore();
+const marketStore = useMarketPageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const prefsStore = useOrderPrefsStore();
-/** 本次统计含合同时，计入了多少份；没开这个开关时是 undefined */
-const contractsIncluded = ref<number>();
+/** 本次统计含合同时，两侧各计入了多少份；没开这个开关时是 undefined */
+const contractsIncluded = ref<{ sell: number; buy: number }>();
 
 const loading = ref(false);
 const error = ref<string>();
 const stats = ref<MarketStats>();
 const history = shallowRef<HistoryEntry[]>([]);
 const historyError = ref<string>();
+/**
+ * 选全宇宙时历史实际用的范围：`universe` 是所有星域合并；后端还在回填（`filling`）或
+ * 取不到（`unavailable`）时，用的是所选星系所在的星域。其他粒度没有这一项。
+ */
+const historyScope = shallowRef<{
+  kind: 'universe' | 'filling' | 'unavailable';
+  from?: string;
+  to?: string;
+}>();
 const regionName = ref('');
 /** 当前画面上这批数据对应的物品与地点 */
 const shownLocation = shallowRef<MarketLocation>(marketStore.location);
@@ -117,6 +128,16 @@ const global = computed(() => props.type !== undefined && isGlobalMarketType(pro
 const scopeNote = computed(() => {
   if (global.value) {
     return i18n.t('market.scopeGlobal');
+  }
+  if (historyScope.value) {
+    const { kind, from, to } = historyScope.value;
+    const values = { region: regionName.value, from, to };
+    if (kind === 'universe') {
+      return i18n.t('market.scopeUniverse', values);
+    }
+    return kind === 'filling'
+      ? i18n.t('market.scopeUniverseFilling', values)
+      : i18n.t('market.scopeUniverseUnavailable', values);
   }
   return marketStore.mode === 'hub' ? i18n.t('market.scopeHub') : i18n.t('market.scopeRegion');
 });
@@ -154,12 +175,12 @@ const regionLabel = async (regionId: number): Promise<string> => {
 const messageOf = (err: unknown): string =>
   (err as { message?: string })?.message ?? String(err);
 
-/** 统计要含合同时才取：该地点的市场订单和同一物品的合同卖单（订单有缓存，不额外请求） */
+/** 统计要含合同时才取：该地点的市场订单和同一物品的出售、收购合同（订单有缓存，不额外请求） */
 const contractsAndOrders = async (location: MarketLocation, typeId: number) => {
-  const scope = stationScope(location.stationId);
+  const scope = locationScope(location);
   const [all, contracts] = await Promise.all([
     getMarketOrders(location.regionId, typeId),
-    getStatsContractOrders(typeId, location.regionId, location.stationId),
+    getStatsContractOrders(typeId, location.regionId, location.stationId, location.systemId),
   ]);
   return { orders: scope ? all.filter(scope) : all, contracts };
 };
@@ -177,15 +198,35 @@ const load = async () => {
   error.value = undefined;
 
   const typeId = props.type.typeID;
-  const location = marketLocationFor(marketStore.location, typeId);
+  // 全宇宙没有单一的订单簿：选全宇宙时，订单统计和深度看所选星系所在的整个星域
+  const { location: selected, mode } = marketStore;
+  const location = marketLocationFor(
+    mode === 'universe' ? { regionId: selected.regionId } : selected,
+    typeId,
+  );
   let failedHistory: string | undefined;
+  let nextScope: typeof historyScope.value;
+
+  /** 选全宇宙时优先用合并的历史；没有或还没回填完时退回星域的历史 */
+  const loadHistory = async (): Promise<HistoryEntry[]> => {
+    if (mode === 'universe' && !isGlobalMarketType(typeId)) {
+      const merged = await getUniverseHistory(typeId);
+      const { from, to } = merged ?? {};
+      if (merged?.complete) {
+        nextScope = { kind: 'universe', from, to };
+        return merged.entries;
+      }
+      nextScope = { kind: from && to ? 'filling' : 'unavailable', from, to };
+    }
+    return getMarketHistory(location.regionId, typeId);
+  };
 
   try {
     const withContracts = prefsStore.prefs.contractsInStats;
     const [baseStats, nextHistory, nextRegionName, extra] = await Promise.all([
       getMarketStats(location, typeId),
       // 历史取不到时订单统计、深度和对比照常显示
-      getMarketHistory(location.regionId, typeId).catch((err: unknown) => {
+      loadHistory().catch((err: unknown) => {
         failedHistory = messageOf(err);
         return [];
       }),
@@ -195,17 +236,23 @@ const load = async () => {
     if (request !== latest) {
       return;
     }
-    // 开关打开：卖单一侧用「市场卖单 + 合同」重算，买单、历史、均价不变
+    // 开关打开：两侧各用「市场订单 + 同侧合同」重算，历史、均价不变
     const nextStats: MarketStats | undefined = baseStats && extra
-      ? { ...baseStats, sell: sellStatsWithContracts(extra.orders, extra.contracts) }
+      ? {
+          ...baseStats,
+          sell: sideStatsWithContracts(extra.orders, extra.contracts, 'sell'),
+          buy: sideStatsWithContracts(extra.orders, extra.contracts, 'buy'),
+        }
       : baseStats;
-    contractsIncluded.value = extra?.contracts.length;
+    const buying = extra?.contracts.filter((order) => order.is_buy_order).length ?? 0;
+    contractsIncluded.value = extra && { sell: extra.contracts.length - buying, buy: buying };
     stats.value = nextStats;
     history.value = nextHistory;
     historyError.value = failedHistory;
+    historyScope.value = nextScope;
     regionName.value = nextRegionName;
     shownLocation.value = location;
-    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, withContracts ? 'c' : ''].join('|');
+    analysisKey.value = [typeId, location.regionId, location.stationId ?? 0, location.systemId ?? 0, withContracts ? 'c' : '', nextScope?.kind ?? ''].join('|');
   } catch (err) {
     if (request !== latest) {
       return;
@@ -223,9 +270,7 @@ const load = async () => {
 watch(
   () => [
     props.type?.typeID,
-    marketStore.mode,
-    marketStore.hubKey,
-    marketStore.regionId,
+    marketStore.locationKey,
     prefsStore.prefs.contractsInStats,
   ],
   () => {

@@ -79,8 +79,8 @@ describe('估价页：最优价 / 5% 价模式的星域均价箭头', () => {
       const wrapper = mountView(pricing);
       await vi.waitFor(() => expect(wrapper.findAll('.appraisal-delta').length).toBe(2));
       await flushPromises();
-      expect(cell(wrapper, 'Tritanium', 3).find('.appraisal-delta').text()).toBe('▼');
-      expect(cell(wrapper, 'Tritanium', 4).find('.appraisal-delta').text()).toBe('▲');
+      expect(cell(wrapper, 'Tritanium', 3).find('.appraisal-delta').text()).toBe('▼ 25.0%');
+      expect(cell(wrapper, 'Tritanium', 4).find('.appraisal-delta').text()).toBe('▲ 25.0%');
       expect(cell(wrapper, 'Tritanium', 4).find('.appraisal-delta').attributes('title')).toContain(
         '25.0% above the regional average (regional average 4.00 ISK, 2026-12-13, volume 5,000)',
       );

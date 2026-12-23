@@ -1,43 +1,17 @@
 /**
- * 角色相关的 ESI 接口（装配 / 技能 / 蓝图）。
+ * 角色相关的 ESI 接口（技能 / 蓝图）。
  *
  * 目前是"粘贴 access token"模式：OAuth 登录需要 VITE_EVE_ESI_CLIENT_ID（当前是占位值 123abc），
  * 等 Steven 注册 CCP 应用后再接 `src/core/esi/auth.ts` 的正式流程。
  * token 只保存在内存里，不写 localStorage。
  */
 
+import { ESI_BASE } from './constants';
 import { esiFetch } from './rateLimit';
-import { esiSkillRowsToLevels } from './characterData';
+import { esiSkillRowsToLevels, type EsiSkillRow, type SkillLevelRow } from './characterData';
+import type { EsiGet } from './types';
 
-const ESI_BASE = 'https://esi.evetech.net/latest';
-
-export interface EsiFittingSummary {
-  fitting_id: number;
-  name: string;
-  description?: string;
-  ship_type_id: number;
-  items: { flag: string; quantity: number; type_id: number }[];
-}
-
-export interface EsiSkill {
-  /** ESI 字段名是 skill_id；type_id 仅兼容旧写法 */
-  skill_id?: number;
-  type_id?: number;
-  active_skill_level: number;
-  trained_skill_level?: number;
-  skillpoints_in_skill?: number;
-}
-
-export interface EsiBlueprint {
-  item_id: number;
-  type_id: number;
-  location_id: number;
-  material_efficiency: number;
-  time_efficiency: number;
-  runs: number;
-  quantity: number;
-  flag?: string;
-}
+export type EsiBlueprint = EsiGet<'/characters/{character_id}/blueprints'>[number];
 
 const requestResponse = async (path: string, token: string): Promise<Response> => {
   // 缓存交给浏览器 HTTP 缓存（遵守 Expires / ETag，且不会混进公共缓存表）
@@ -77,14 +51,8 @@ const requestAllPages = async <T>(path: string, token: string): Promise<T[]> => 
   return rows;
 };
 
-export const fetchCharacterFittings = (
-  characterID: number,
-  token: string,
-): Promise<EsiFittingSummary[]> =>
-  request<EsiFittingSummary[]>(`/characters/${characterID}/fittings/?datasource=tranquility`, token);
-
-export const fetchCharacterSkills = (characterID: number, token: string): Promise<EsiSkill[]> =>
-  request<EsiSkill[]>(`/characters/${characterID}/skills/?datasource=tranquility`, token);
+export const fetchCharacterSkills = (characterID: number, token: string): Promise<EsiSkillRow[]> =>
+  request<EsiSkillRow[]>(`/characters/${characterID}/skills/?datasource=tranquility`, token);
 
 export const fetchCharacterBlueprints = async (
   characterID: number,
@@ -98,5 +66,5 @@ export const fetchCharacterBlueprints = async (
 };
 
 /** ESI 技能列表 → 引擎/SkillStore 需要的 { typeID: 等级 } */
-export const esiSkillsToLevels = (skills: EsiSkill[]): Record<number, number> =>
+export const esiSkillsToLevels = (skills: readonly SkillLevelRow[]): Record<number, number> =>
   esiSkillRowsToLevels(skills);

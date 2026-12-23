@@ -52,6 +52,7 @@ export function useFitModes(deps: FitModesDeps) {
     () => [
       conditions.damageProfile.value,
       conditions.reactiveAdapt.value,
+      conditions.structureSecurity.value,
       conditions.activeDrones.value,
       conditions.activeFighters.value,
       conditions.boosterSideEffectIDs.value,

@@ -89,18 +89,18 @@
       "close": "关闭",
       "blueprint": "输入蓝图"
     },
-    "bpc": "蓝图副本（BPC）",
-    "bpcRuns": "副本流程数",
-    "salesFees": "销售税 {tax}% + 经纪费 {broker}%：",
+    "bpc": "蓝图拷贝（BPC）",
+    "bpcRuns": "拷贝流程数",
+    "salesFees": "销售税 {tax}% + 中介费 {broker}%：",
     "perHour": "每槽位小时 ISK",
     "perHourNote": "利润 ÷ 各任务耗时之和（最长任务 {time}）",
     "split": {
-      "blueprint": "单个任务最多 {max} 流程（蓝图上限）。需要拆成 {jobs} 个任务：{runs} 流程，最长的耗时 {longest}。取整按任务做，下面的材料是这几个任务的合计。",
-      "duration": "单个任务最长 30 天，这个物品最多 {max} 流程。需要拆成 {jobs} 个任务：{runs} 流程，最长的耗时 {longest}。取整按任务做，下面的材料是这几个任务的合计。"
+      "blueprint": "单个任务最多 {max} 流程（蓝图上限），需要拆成 {jobs} 个任务：{runs} 流程，最长的耗时 {longest}。材料按每个任务分别取整，下面是合计。",
+      "duration": "单个任务最长 30 天，这个物品最多 {max} 流程，需要拆成 {jobs} 个任务：{runs} 流程，最长的耗时 {longest}。材料按每个任务分别取整，下面是合计。"
     },
     "rigFactors": "该产物的改装件系数：材料 ×{material}，时间 ×{time}（{count} 个改装件生效）",
     "copyList": "复制采购清单",
-    "roundingNote": "取整：ME、建筑、改装件系数先连乘，保留两位小数后向上取整，再保证每流程至少 1 个——按任务做一次，不是按流程。改装件对哪些产物生效是按改装件组名推断的（估算）。",
+    "roundingNote": "取整：ME、建筑和改装件系数先相乘，保留两位小数后向上取整，每流程至少 1 个。整个任务只取整一次，不是每个流程各取一次。改装件对哪些产物生效是按改装件组名推断的（估算）。",
     "setup": {
       "preset": "技能预设",
       "preset0": "全 0",
@@ -115,8 +115,8 @@
       "calibration": "校准 {used} / {max}",
       "calibrationOver": "超出上限，游戏里装不上",
       "structureBonus": "建筑系数（SDE）：材料 ×{material}，任务费 ×{cost}，时间 ×{time}",
-      "note": "改装件数值读自 SDE，并随星系安等放大（高安 ×1，低安 ×1.9，零安 ×2.1）。改装件对哪些产物生效按所在组推断（估算）；多个改装件相乘。",
-      "security": "星系安等：{klass}（{status}）"
+      "note": "改装件数值取自 SDE，按星系安全等级放大（高安 ×1，低安 ×1.9，零安 ×2.1），多个改装件的加成相乘。改装件对哪些产物生效是按所在组推断的（估算）。",
+      "security": "星系安全等级：{klass}（{status}）"
     },
     "activityTabs": {
       "label": "工业活动"
@@ -133,7 +133,7 @@
   },
   "research": {
     "title": "研究",
-    "subtitle": "材料效率 / 时间效率研究：从当前等级到目标等级的时间、任务费、任务数，以及值不值得做。",
+    "subtitle": "计算把蓝图从当前等级研究到目标 ME / TE 要多少时间、任务费和任务数，以及多久能回本。",
     "blueprint": "蓝图",
     "setupTitle": "设置：技能与设施",
     "notResearchable": "这个蓝图没有研究活动（例如反应配方或 T2 蓝图拷贝）。",
@@ -167,11 +167,11 @@
       "after": "目标 ME 每批材料价值",
       "saved": "每批节省",
       "breakEven": "回本批数 / 流程数",
-      "never": "不节省（取整吃掉了）",
+      "never": "不节省（取整后材料用量没有变化）",
       "teSaved": "每 {runs} 个流程可少花 {time} 制造时间（未计技能与建筑）。",
       "note": "材料数量用制造公式（含“每流程至少 1 个”的取整）按所选价格口径计算；研究费只含任务费，不含时间成本。"
     },
-    "sources": "出处：研究时间表与任务费公式来自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图与建筑属性来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有游戏内数据核对：任务费的时间单位（Wiki 写“秒”，量级不对，这里按小时）、建筑与改装件的叠加。"
+    "sources": "数据来源：研究时间表和任务费公式取自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图与建筑属性取自 SDE，成本指数与调整价取自 ESI。标“估算”的数字没有和游戏核对过：一是任务费的时间单位，Wiki 写的是秒，但算出来的金额明显不对，这里按小时算；二是建筑与改装件加成如何叠加。"
   },
   "blueprint": {
     "estimate": "估算",
@@ -206,7 +206,7 @@
       "costIndex": "成本指数：{index}",
       "indexMissing": "成本指数暂时读不到，按 0 计",
       "structureBonus": "建筑加成（SDE）：费用 ×{cost}，时间 ×{time}",
-      "security": "星系安等：{klass}，改装件按 ×{mult} 放大"
+      "security": "星系安全等级：{klass}，改装件按 ×{mult} 放大"
     },
     "security": {
       "hi": "高安",
@@ -224,7 +224,7 @@
   "copying": {
     "title": "复制",
     "kicker": "蓝图拷贝",
-    "subtitle": "把原版蓝图（BPO）拷成蓝图拷贝（BPC）：份数与流程数、单份与总用时、任务费、槽位并行，以及自用或出售的成本摊销。",
+    "subtitle": "计算用原版蓝图（BPO）制作蓝图拷贝（BPC）的时间、任务费和并行任务数，以及自用或出售时每份摊到的成本。",
     "notCopyable": "这个蓝图不能拷贝（没有复制活动）。",
     "empty": "选一个蓝图开始，或者从详情页的“流程”标签进入。",
     "job": "拷贝任务",
@@ -251,13 +251,13 @@
       "revenue": "出售收入",
       "net": "扣除任务费后的净收入",
       "perHour": "每小时（按实际用时）",
-      "note": "拷贝出的蓝图继承原蓝图的 ME / TE；任务费与时间对份数、流程数线性增长，拆成几个任务只改变实际用时，不改变费用。出售价格是你自己填的，工具不查蓝图拷贝的市价。"
+      "note": "拷贝继承原版蓝图的 ME / TE。任务费和总时间随份数、流程数等比增加；拆成几个任务只缩短实际用时，不减少费用。出售价格需要自己填，本工具不查蓝图拷贝的市价。"
     },
-    "sources": "出处：拷贝时间与任务费公式来自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图属性来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：夹具 06（Armageddon，Otitoh）的任务费与公式相差 0.56%（截图没显示成本指数与设施税），时间技能系数 0.85 的来源（Science III 或 Advanced Industry V）未定。"
+    "sources": "数据来源：拷贝时间与任务费公式取自 EVE University Wiki「Research」「Upwell structure」（CC BY-SA，仅引用公式与数字），蓝图属性取自 SDE，成本指数与调整价取自 ESI。标“估算”的数字没有完全核对：任务费与一张游戏截图相差 0.56%（截图里看不到成本指数与设施税）；时间系数 0.85 来自 科学原理 III 还是 高级工业理论 V，还没有确定。"
   },
   "invention": {
     "title": "发明",
-    "subtitle": "用 T1 蓝图拷贝、数据核心和解码器发明 T2 蓝图拷贝：成功率、产出 ME/TE/流程数、单次与期望成本、解码器对比，并可把产出直接送进制造。",
+    "subtitle": "计算用 T1 蓝图拷贝发明 T2 蓝图拷贝的成功率、产出（ME / TE / 流程数）和成本，对比各种解码器，结果可以直接送去制造。",
     "blueprint": "T1 蓝图",
     "notInventable": "这个蓝图没有发明活动。",
     "empty": "选一个 T1 蓝图开始，或者从详情页进入。",
@@ -295,7 +295,7 @@
     "runsShort": "流程",
     "best": "每流程最低",
     "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器改变成功率、ME/TE 与流程数，不要只看每份成本。",
-    "sources": "出处：成功率与产出公式来自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据来自 SDE，成本指数与调整价来自 ESI。标“估算”的数字没有完全核对：技能项除数 30 / 40 由页面文字推读，发明任务费的 EIV 基数、耗时的技能与建筑加成缺游戏内截图核对（夹具 04 的任务费显示“-”）。",
+    "sources": "数据来源：成功率与产出公式取自 EVE University Wiki「Invention」（CC BY-SA，仅引用公式与数字），解码器与蓝图数据取自 SDE，成本指数与调整价取自 ESI。标“估算”的数字没有完全核对：技能项的除数 30 / 40 是按 Wiki 的文字理解的；任务费的 EIV 基数、技能与建筑对耗时的加成，还没有游戏截图可以核对。",
     "picker": {
       "title": "选择解码器",
       "auto": "自动选择最优",
@@ -306,12 +306,12 @@
   },
   "reverse": {
     "title": "逆向工程",
-    "subtitle": "用古代遗物、数据核心和解码器逆向出 T3 蓝图拷贝：成功率、产出流程数、单次与期望成本、解码器对比，并可把产出送进制造。",
-    "relic": "遗物",
-    "notRelic": "这不是可逆向工程的遗物（没有对应活动）。",
-    "empty": "选一个遗物开始，或者从详情页进入。",
+    "subtitle": "计算用古文物逆向出 T3 蓝图拷贝的成功率、产出流程数和成本，对比各种解码器，结果可以直接送去制造。",
+    "relic": "古文物",
+    "notRelic": "这不是可逆向工程的古文物（没有对应活动）。",
+    "empty": "选一个古文物开始，或者从详情页进入。",
     "setup": "逆向工程设置",
-    "condition": "遗物状态",
+    "condition": "古文物状态",
     "conditions": {
       "intact": "完整",
       "malfunctioning": "残缺",
@@ -319,26 +319,26 @@
     },
     "baseChance": "基础成功率",
     "baseRuns": "产出流程数（基础）",
-    "relicPrice": "遗物价格",
+    "relicPrice": "古文物价格",
     "priceMarket": "市场价",
     "priceManual": "手填",
     "priceFree": "已有（不计成本）",
-    "relicPriceInput": "每个遗物的价格",
-    "noRelicPrice": "没有查到这个遗物的市场价格（遗物成交少，常常不可靠），成本偏低；可改成手填。",
+    "relicPriceInput": "每个古文物的价格",
+    "noRelicPrice": "没有查到这个古文物的市场价格，算出的成本偏低。古文物成交少，市价常常不可靠，可以改成手填。",
     "output": "T3 蓝图 ME / TE / 流程",
     "perAny": "每份 T3 蓝图拷贝的期望成本",
     "perSpecific": "指定某一种（共 {count} 种）的期望成本",
-    "partRelic": "遗物（每次尝试消耗 1 个）",
-    "consumed": "每次尝试（无论成败）都会消耗遗物、数据核心和解码器；成功才得到 T3 蓝图拷贝，所以期望成本 = 单次成本 ÷ 成功率。",
+    "partRelic": "古文物（每次尝试消耗 1 个）",
+    "consumed": "每次尝试（无论成败）都会消耗古文物、数据核心和解码器；成功才得到 T3 蓝图拷贝，所以期望成本 = 单次成本 ÷ 成功率。",
     "outcomes": "可能的产物（{count} 种）",
     "outcomesNote": "成功时得到下面其中一种 T3 蓝图拷贝（SDE 里每种的概率相同）；“指定某一种”的期望成本按各产物等概率估算。",
     "compareNote": "点一行即可选用；“最低”按每流程期望成本比较（含解码器价格）。解码器是否同样影响 T3 缺来源，按 T2 规则估算。",
-    "sources": "出处：遗物状态表（成功率 26% / 21% / 14%，产出 20 / 10 / 3 流程，基础 1 小时，遗物与数据核心每次消耗）来自 EVE University Wiki「Tech 3 Production」与 SDE（CC BY-SA，仅引用数字），已交叉核对；以下全部是估算：技能项公式（沿用 T2 发明）、解码器对 T3 的作用、T3 输出蓝图的 ME / TE（按 ME 2 / TE 4）、任务费与成本指数（缺 reverse_engineering 时退回 invention 指数）、产物等概率。Wiki 里没有「Reverse Engineering」页面，缺一张逆向工程任务的游戏截图来核对。",
+    "sources": "数据来源：古文物的成功率（26% / 21% / 14%）、产出流程数（20 / 10 / 3）、基础时间（1 小时）和每次尝试的消耗，取自 EVE University Wiki「Tech 3 Production」与 SDE（CC BY-SA，仅引用数字），两边一致。其余都是估算，没有游戏截图可以核对：技能加成沿用 T2 发明公式；解码器按 T2 规则生效；产出蓝图按 ME 2 / TE 4；查不到逆向工程的成本指数时，任务费改用发明的指数；各种产物等概率。",
     "outcomeT3": "T3 蓝图"
   },
   "reaction": {
     "title": "反应",
-    "subtitle": "在 Athanor / Tatara 里跑反应配方：材料、时间、任务费、利润与每小时 ISK，含改装件、技能和多级反应链（月矿成分 → 复合物 → 先进组件材料）。",
+    "subtitle": "计算在阿塔诺 / 塔塔拉里做反应的材料、时间、任务费、利润与每小时 ISK，计入改装件和技能，也可以展开多级反应链（卫星原料 → 复合物 → 先进组件材料）。",
     "formula": "反应配方",
     "notReaction": "这个蓝图没有反应活动。",
     "empty": "选一个反应配方开始，或从物品详情页进入。",
@@ -347,7 +347,7 @@
     "runs": "流程数",
     "chainSwitch": "展开中间产物（反应链）",
     "kindPick": "反应类型（用于改装件）",
-    "kindUnknown": "这个配方的反应类型（Composite / Hybrid / Biochemical）无法从 SDE 推断，所以没有计入改装件加成。知道类型的话可以手选（估算）。",
+    "kindUnknown": "无法从 SDE 判断这个配方的反应类型（Composite / Hybrid / Biochemical），所以没有计入改装件加成。知道类型的话可以手动选（估算）。",
     "kindLabel": "反应类型",
     "kind": {
       "composite": "复合（Composite）",
@@ -373,30 +373,30 @@
     "jobs": "任务数",
     "splitHint": "单个任务最多 {max} 个流程（受配方上限与 30 天最长时间限制）；本方案需要 {jobs} 个任务，你有 {slots} 个反应槽位。",
     "slotsShort": "本方案需要 {jobs} 个任务，但你只有 {slots} 个槽位，部分任务要排队等待。",
-    "slotHint": "反应任务动辄几小时到几天，全程占用一个槽位；槽位是瓶颈时请比较每槽位小时的 ISK。反应链的墙钟时间假设槽位足够、步骤之间不等待。",
+    "slotHint": "反应任务要几小时到几天，期间一直占用一个槽位。槽位不够用时，请比较每槽位小时 ISK。反应链的实际用时按槽位足够、各步骤之间不等待计算。",
     "profit": {
       "title": "产出与利润",
       "productPrice": "产物单价（所选市场）",
       "margin": "成本利润率",
-      "perHour": "每小时 ISK（墙钟）",
+      "perHour": "每小时 ISK（按实际用时）",
       "perSlotHour": "每槽位小时 ISK",
-      "note": "净利 = 收入 ×（1 − 销售税 {tax}% − 经纪费 {broker}%）− 材料 − 任务费。只按最终产物估值；多余的中间产物只列出、不计入收入。税与费可在设置里修改。"
+      "note": "净利 = 收入 ×（1 − 销售税 {tax}% − 中介费 {broker}%）− 材料 − 任务费。只按最终产物估值；多余的中间产物只列出、不计入收入。税与费可在设置里修改。"
     },
-    "sources": "来源：任务费公式取自 EVE University Wiki「Manufacturing」页，并用游戏截图夹具 05（Oijanen 的 Athanor）核对到 0.1% 以内；反应技能、配方与改装件取自 SDE（改装件用独立属性：时间 2713、材料 2714，低安 ×1.0、零安 ×1.1，高安不能装；Tatara 时间 ×0.75）；成本指数与调整价来自 ESI。材料取整 max(流程数, ceil(round(…, 2))) 沿用制造的规则，对反应属于估算；配方对应的改装件类型由 SDE 组推断（估算）。",
+    "sources": "数据来源：任务费公式取自 EVE University Wiki「Manufacturing」，与一张游戏截图相差不到 0.1%；反应技能、配方与改装件取自 SDE；成本指数与调整价取自 ESI。反应改装件的加成低安 ×1.0、零安 ×1.1，高安不能装；塔塔拉的时间 ×0.75。有两项是估算：材料取整沿用制造的规则；配方适用哪类改装件按 SDE 分组推断。",
     "rigs": "反应改装件（最多 {max} 个）",
     "rigsPlaceholder": "未装改装件",
     "salesTax": "销售税（%）",
-    "brokerFee": "经纪费（%）",
+    "brokerFee": "中介费（%）",
     "costIndexName": "反应",
-    "structureBonus": "建筑时间系数 ×{time}（SDE；Athanor 无反应加成，Tatara ×0.75）；Reactions 技能每级 {skill}% 时间",
-    "security": "星系安等：{klass}（{status}）；反应改装件低安 ×1.0、零安 ×1.1，高安不能装",
+    "structureBonus": "建筑时间系数 ×{time}（SDE；阿塔诺无反应加成，塔塔拉 ×0.75）；反应理论技能每级 {skill}% 时间",
+    "security": "星系安全等级：{klass}（{status}）；反应改装件低安 ×1.0、零安 ×1.1，高安不能装",
     "rigLine": "{name}：时间 {time}%，材料 {material}%，此处放大 ×{mult}",
     "setupNote": "改装件只对自己类型的反应生效（Composite / Hybrid / Biochemical）；L-Set 三种都覆盖。"
   },
   "plan": {
     "kicker": "工业 · 计划",
     "title": "生产计划",
-    "subtitle": "选择产物和数量，完整物料树（T1 → T2、反应 → 组件 → 原料）会自动展开，并按物品合并需求。取整按合并后的需求一次完成，规则沿用各工具；每个任务按各自设施计费。逐个物品并排对比买与造。",
+    "subtitle": "选好产物和数量，自动展开整条产业链（T1 → T2、反应 → 组件 → 原料），再逐个物品对比买和造。同一物品的需求先合并，再取整一次；每个任务按各自的设施计费。",
     "empty": "在上方添加产物即可生成计划。",
     "add": {
       "product": "产物",
@@ -451,7 +451,7 @@
         "build": "这个物品一律自造（固定）",
         "auto": "交给计划决定（有配方就造）"
       },
-      "compareNote": "「造」按材料直接购买的价格加任务费估算（只算一层，不做推荐）。同一物品在多处使用时合并成一个任务。",
+      "compareNote": "「造」按直接买材料的价格加任务费估算，只算一层，不作为推荐。同一物品在多处使用时合并成一个任务。",
       "src": {
         "esi": "ESI",
         "manual": "手填",
@@ -464,7 +464,7 @@
       "srcTip": {
         "invented": "发明产出：ME 2 / TE 4 加解码器修正（估算）。",
         "bought": "购入的 T2 BPC：流程数、ME、TE 为假设值（ME 2 / TE 4、SDE 基础流程数）。",
-        "assumed": "蓝图库里没有这张蓝图：T1 蓝图按 ME 10 / TE 20 假设（假设值）。"
+        "assumed": "蓝图库里没有这张蓝图，T1 蓝图按 ME 10 / TE 20 假设。"
       },
       "ownedRuns": "BPC 流程数：拥有 {have}，需要 {need}",
       "bpoOwned": "原版 BPO（流程数不限）",
@@ -475,7 +475,7 @@
       "title": "汇总",
       "loading": "正在取价 {done}/{total}…",
       "revenue": "收入（扣税）",
-      "revenueNote": "总额 − 销售税与经纪费：",
+      "revenueNote": "总额 − 销售税与中介费：",
       "materials": "购买的材料",
       "jobFees": "任务费",
       "invention": "发明成本（期望）",
@@ -545,8 +545,8 @@
       "depth": "{name} 处产业链过深，已停止展开并改为购买。",
       "missingPrice": "{name} 没有价格。",
       "noRecipe": "{name} 没有配方，只能购买。",
-      "reactionBlocked": "{name} 无法在所选设施反应（需要 Athanor/Tatara）。",
-      "iterations": "需求在 {limit} 次迭代内没有收敛。",
+      "reactionBlocked": "{name} 无法在所选设施反应（需要阿塔诺/塔塔拉）。",
+      "iterations": "需求算了 {limit} 轮仍没有稳定下来，结果可能不准。",
       "unknownSkill": "缺少 {name} 的技能数据。",
       "zeroProbability": "{name} 的发明成功率为 0，改为购买。",
       "missingMaterials": "以下材料没有价格：{names}",
@@ -567,10 +567,10 @@
       },
       "structure": {
         "npc": "NPC 空间站",
-        "raitaru": "Raitaru（莱塔鲁）",
+        "raitaru": "Raitaru（莱塔卢）",
         "azbel": "Azbel（阿兹贝尔）",
-        "sotiyo": "Sotiyo（索提尤）",
-        "athanor": "Athanor（阿萨诺）",
+        "sotiyo": "Sotiyo（索迪约）",
+        "athanor": "Athanor（阿塔诺）",
         "tatara": "Tatara（塔塔拉）"
       },
       "drawerTitle": "设施档案",
@@ -591,7 +591,7 @@
     "profiles": {
       "source": {
         "esi": "技能来自 ESI 读取的角色数据。",
-        "allV": "未登录：技能按全 V 假设（假设值），可手动修改。",
+        "allV": "未登录：技能按全 V 假设，可手动修改。",
         "manual": "手动填写的技能。",
         "profile": "技能来自所选档案。"
       },
@@ -628,8 +628,8 @@
       "sideLabel": "订单方向",
       "methodLabel": "取价方式",
       "salesTaxOverride": "销售税覆盖（%）",
-      "brokerOverride": "经纪费覆盖（%）",
-      "feeNote": "留空则按 Accounting 与 Broker Relations 技能估算（估算：不含建筑与声望带来的变化）。"
+      "brokerOverride": "中介费覆盖（%）",
+      "feeNote": "留空则按会计学与经纪人关系学技能估算，不含建筑与声望的影响。"
     },
     "opt": {
       "title": "优化",
@@ -642,8 +642,8 @@
       },
       "objectiveNote": {
         "minCost": "逐个物品选买或造，使总 ISK 最低（材料 + 任务费 + 发明期望值）。",
-        "maxProfit": "与最低成本相同，但每个任务小时按下面的价值计费（目标与收入固定）。填 0 时等于最低成本。",
-        "maxIskPerHour": "最大化「利润 ÷ 任务总小时」（迭代求解）。没有任务的方案没有每小时数据，不参与比较；下面的价值是下限。",
+        "maxProfit": "在最低成本的基础上，每个任务小时再按下面填的价值计入成本。填 0 时等于最低成本。",
+        "maxIskPerHour": "使「利润 ÷ 任务总小时」最高。没有任务的方案算不出每小时收益，不参与比较。下面填的价值是下限。",
         "minTime": "最快完工：有价格的物品一律购买，目标产物本身仍然自造。"
       },
       "slotValue": "任务小时价值",
@@ -653,7 +653,7 @@
       "current": "当前",
       "optimal": "最优",
       "cost": "总成本",
-      "onlyDisagree": "只看和最优有分歧的物品（{n}）",
+      "onlyDisagree": "只看与最优方案不同的物品（{n}）",
       "atOptimum": "当前方案已经是最优。",
       "rec": {
         "build": "推荐：造",
@@ -779,13 +779,13 @@
       "maxJobHours": "每任务最长小时（0 = 不限）",
       "windowHours": "计划窗口（0 = 不限）",
       "countRunning": "把在跑任务的产出算作库存",
-      "settingsNote": "任务按蓝图流程上限和你设的小时上限拆分；每个任务各自对材料取整，所以总量可能略增。窗口只对「最高每小时 ISK」有用：限制计划可使用的槽位小时。",
+      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。计划窗口只对「最高每小时 ISK」有用：限制计划可使用的槽位小时。",
       "colMember": "角色",
       "colTasks": "任务",
       "colRounds": "轮数",
       "colFinish": "完工",
       "occupied": "被 ESI 在跑任务占用的槽位",
-      "slotNote": "格子：分到的任务 / 槽位总数（▣ = 被在跑任务占用）。槽位 = 1 + 技能等级（制造：Mass Production + Advanced Mass Production；科研：Laboratory Operation + Advanced Laboratory Operation；反应：Mass Reactions + Advanced Mass Reactions）。估算：游戏通行规则，这里没有在游戏里逐项核对。第一个角色决定计划的基准耗时与税费技能。",
+      "slotNote": "格子里是“分到的任务 / 槽位总数”，▣ 表示被在跑任务占用。槽位 = 1 + 技能等级（制造：批量生产学 + 高级量产技术；科研：实验室运作理论 + 高级实验室运作理论；反应：大规模反应理论 + 高级大规模反应理论）。这是游戏的通行规则，没有逐项核对，所以标为估算。计划的基准耗时与税费按第一个角色的技能算。",
       "slotMissing": "有 {n} 个槽位技能在 SDE 里没查到，按 0 级计。",
       "login": "登录后可从 ESI 只读读取角色技能与在跑任务。手填和预设角色不需要登录。",
       "noEsiMember": "没有选择 ESI 角色：只有来自 ESI 的档案才会读取在跑任务；手填和预设角色的槽位全部空闲。",
@@ -820,7 +820,7 @@
         "overSlots": "超出槽位：{pool}需要 {jobs} 个任务，但所选角色只有 {slots} 个空闲槽位——约需 {rounds} 轮（槽位为估算）。",
         "noEligible": "所选角色都无法开 {name} 的任务：缺少 {skills}。",
         "manualIneligible": "{member} 技能不足，不能做 {name}（缺：{skills}），已改为自动分配。",
-        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程——别重复开工（或打开「把在跑任务的产出算作库存」）。"
+        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程。注意不要重复开工，也可以打开「把在跑任务的产出算作库存」。"
       }
     },
     "batch": {
@@ -829,7 +829,7 @@
       "noSurplus": "没有剩余。",
       "surplusValue": "按材料价估值：",
       "title": "批次",
-      "note": "把同一份目标连做多轮。开启结转后，上一轮多出来的产物会作为下一轮的库存，后面几轮少开任务、少买材料。",
+      "note": "把同一份目标连做多轮。开启结转后，上一轮多出来的产物留给下一轮用，后面几轮可以少开任务、少买材料。",
       "rounds": "轮数",
       "carry": "把多余产物结转到下一轮",
       "colRound": "轮",

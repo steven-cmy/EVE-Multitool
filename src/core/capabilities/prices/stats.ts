@@ -21,7 +21,7 @@ export interface MarketOrder {
   system_id?: number;
   /** 来自订单快照而不是实时数据（全宇宙列表） */
   snapshot?: boolean;
-  /** 公开合同（只在订单列表里显示，合同行不进任何统计） */
+  /** 公开合同（市场页的订单列表；用户打开开关后也进市场页的统计） */
   contract?: {
     id: number;
     isCopy: boolean;
@@ -141,15 +141,20 @@ export function computeSideStats(orders: MarketOrder[], side: 'buy' | 'sell'): M
 
 /**
  * 汇总一个物品的买卖统计。
- * `stationId` 有值时只统计该空间站的订单（交易中心模式）；否则用整个星域。
+ * `stationId` 有值时只统计该空间站的订单（交易中心模式）；`systemId` 有值时只统计该星系的订单；否则用整个星域。
  */
 export function computeStats(
   typeId: number,
   orders: MarketOrder[],
   stationId?: number,
+  systemId?: number,
 ): MarketStats {
   const scoped =
-    stationId === undefined ? orders : orders.filter((order) => order.location_id === stationId);
+    stationId !== undefined
+      ? orders.filter((order) => order.location_id === stationId)
+      : systemId !== undefined
+        ? orders.filter((order) => order.system_id === systemId)
+        : orders;
 
   return {
     typeId,

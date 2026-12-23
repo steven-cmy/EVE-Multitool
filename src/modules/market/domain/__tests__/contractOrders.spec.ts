@@ -5,10 +5,11 @@ import { computeSideStats, computeStats, type MarketOrder } from '@/core/capabil
 import {
   contractOrderId,
   contractToOrder,
+  contractsToOrders,
   getStatsContractOrders,
   isContractOrder,
   mergeContractOrders,
-  sellStatsWithContracts,
+  sideStatsWithContracts,
 } from '../contractOrders';
 import { sortOrders } from '../orderSort';
 import { defaultSort } from '../orderPrefs';
@@ -64,7 +65,26 @@ describe('合同转成卖单行', () => {
   });
 });
 
-describe('合同并入卖单列表', () => {
+describe('收购合同转成买单行', () => {
+  it('价格是报酬 ÷ 数量，要在合同所在的空间站一次交齐', () => {
+    const [, order] = contractsToOrders({
+      snapshotAt: 5,
+      orders: [contract()],
+      buyOrders: [contract({ contractId: 7, price: 600, quantity: 3, unitPrice: 200 })],
+    });
+    expect(order).toMatchObject({
+      order_id: contractOrderId(7),
+      is_buy_order: true,
+      price: 200,
+      volume_remain: 3,
+      min_volume: 3,
+      range: 'station',
+    });
+    expect(order!.contract).toMatchObject({ id: 7, snapshotAt: 5 });
+  });
+});
+
+describe('合同并入订单列表', () => {
   const normal = [sell(1, 90), sell(2, 150)];
   const contracts = [contractToOrder(contract(), 0)];
 
@@ -98,12 +118,12 @@ describe('合同计入统计', () => {
   const other = contract({ contractId: 3, typeId: 35, unitPrice: 1, price: 1, quantity: 1 });
 
   it('卖单一侧用市场卖单 + 合同，副本合同和别的物品的合同不计入，买单不变', async () => {
-    vi.spyOn(backend, 'getContractOrders').mockResolvedValue({ snapshotAt: 0, orders: [orig, copy, other] });
+    vi.spyOn(backend, 'getContractOrders').mockResolvedValue({ snapshotAt: 0, orders: [orig, copy, other], buyOrders: [] });
     const contracts = await getStatsContractOrders(34, 10000002, 60003760);
     expect(contracts.map((order) => order.contract?.id)).toEqual([1]);
     const market = [sell(1, 90), sell(2, 150), { ...sell(3, 80), is_buy_order: true }];
     const without = computeStats(34, market);
-    const merged = sellStatsWithContracts(market, contracts);
+    const merged = sideStatsWithContracts(market, contracts, 'sell');
     expect(without.sell.best).toBe(90);
     expect(merged.best).toBe(50);
     expect(merged.orderCount).toBe(3);
@@ -112,10 +132,25 @@ describe('合同计入统计', () => {
     expect(merged).toEqual(computeSideStats([sell(1, 90), sell(2, 150), ...contracts], 'sell'));
   });
 
+  it('收购合同只进买单一侧，出售合同只进卖单一侧', async () => {
+    vi.spyOn(backend, 'getContractOrders').mockResolvedValue({
+      snapshotAt: 0,
+      orders: [orig],
+      buyOrders: [contract({ contractId: 7, price: 600, quantity: 3, unitPrice: 200 })],
+    });
+    const contracts = await getStatsContractOrders(34, 10000002, 60003760);
+    const market = [sell(1, 90), { ...sell(3, 80), is_buy_order: true }];
+    const sellSide = sideStatsWithContracts(market, contracts, 'sell');
+    const buySide = sideStatsWithContracts(market, contracts, 'buy');
+    expect([sellSide.best, sellSide.orderCount]).toEqual([50, 2]);
+    expect([buySide.best, buySide.orderCount, buySide.volume]).toEqual([200, 2, 8]);
+  });
+
   it('按交易中心的空间站过滤合同', async () => {
     vi.spyOn(backend, 'getContractOrders').mockResolvedValue({
       snapshotAt: 0,
       orders: [orig, contract({ contractId: 9, locationId: 60008494 })],
+      buyOrders: [],
     });
     expect(await getStatsContractOrders(34, 10000002, 60003760)).toHaveLength(1);
     expect(await getStatsContractOrders(34, 10000002)).toHaveLength(2);
@@ -129,11 +164,16 @@ describe('合同计入统计', () => {
       .map(([path]) => path)
       .sort();
     expect(users).toEqual([
+      '/src/modules/appraisal/domain/row.ts',
       '/src/modules/appraisal/ui/AppraisalView.vue',
+      '/src/modules/market/domain/contractList.ts',
       '/src/modules/market/domain/contractOrders.ts',
       '/src/modules/market/ui/MarketOrderList.vue',
       '/src/modules/market/ui/TypeMarketAnalysis.vue',
       '/src/modules/market/ui/analysis/DepthPanel.vue',
+      '/src/modules/market/ui/contracts/ContractDetailModal.vue',
+      '/src/modules/market/ui/contracts/TypeContracts.vue',
+      '/src/modules/market/ui/contracts/useContractItemText.ts',
     ]);
   });
 });

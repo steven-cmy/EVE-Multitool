@@ -1,0 +1,103 @@
+{
+  "wormhole": {
+    "title": "웜홀",
+    "kicker": "웜홀 성계와 종류",
+    "tab": "웜홀",
+    "openTool": "웜홀 도구에서 열기",
+    "failed": "웜홀 데이터를 불러오지 못했습니다",
+    "retry": "다시 시도",
+    "shattered": "파괴됨",
+    "count": "{total}개 성계 중 {count}개",
+    "sources": "성계, 효과, 웜홀 속성은 SDE 데이터입니다. 고정 웜홀과 출발지는 SDE에 없어 커뮤니티 자료({date})를 사용합니다:",
+    "nav": {
+      "systems": "성계",
+      "types": "웜홀 종류"
+    },
+    "space": {
+      "high": "하이섹",
+      "low": "로우섹",
+      "null": "널섹"
+    },
+    "filter": {
+      "search": "성계, 성좌, 지역 또는 고정 웜홀 코드",
+      "class": "등급",
+      "statics": "고정 웜홀 목적지",
+      "effect": "효과",
+      "planets": "행성(모두 포함)",
+      "shattered": "파괴된 성계",
+      "yes": "예",
+      "no": "아니요",
+      "reset": "필터 지우기"
+    },
+    "column": {
+      "system": "성계",
+      "class": "등급",
+      "statics": "고정 웜홀",
+      "effect": "효과",
+      "planets": "행성",
+      "constellation": "지역 › 성좌"
+    },
+    "effect": {
+      "none": "효과 없음"
+    },
+    "attribute": {
+      "armorResist": "장갑 저항력",
+      "shieldResist": "실드 저항력",
+      "signature": "시그니처 반경",
+      "capRecharge": "캐패시터 충전 시간",
+      "remoteCap": "원격 캐패시터 전송량"
+    },
+    "ship": {
+      "small": "디스트로이어 이하",
+      "medium": "배틀크루저 이하",
+      "large": "배틀쉽 이하",
+      "freighter": "프레이터 이하",
+      "capital": "캐피탈 함선 가능"
+    },
+    "type": {
+      "target": "목적지",
+      "k162": "K162는 다른 웜홀의 출구 쪽이며 웜홀이 열린 성계로 이어집니다",
+      "origins": "출현 위치",
+      "lifetime": "지속 시간",
+      "hours": "{hours}시간",
+      "jump": "점프당 질량",
+      "mass": "총 질량",
+      "regen": "주기당 질량 회복",
+      "missing": "웜홀 종류 {code}을(를) 찾을 수 없습니다",
+      "massNote": "실제 총 질량은 웜홀마다 약 10% 정도 차이가 납니다.",
+      "staticIn": "고정 웜홀로 가진 성계: {count}",
+      "wandering": "어느 웜홀 성계의 고정 웜홀도 아니며 무작위로만 나타납니다.",
+      "item": "아이템 상세 보기"
+    },
+    "matrix": {
+      "hint": "행은 웜홀이 나타나는 곳, 열은 이어지는 곳입니다.",
+      "corner": "출발 \\ 도착",
+      "unknown": "출발지 불명:"
+    },
+    "system": {
+      "missing": "웜홀 성계 {name}을(를) 찾을 수 없습니다",
+      "staticFacts": "{hours}시간 · 총 {mass} kt · 점프당 {jump} kt",
+      "wandering": "나타날 수 있는 무작위 웜홀",
+      "wanderingNote": "이 등급의 성계라면 어디서든 무작위로 나타날 수 있습니다. 다른 곳에서 열린 K162도 나타납니다.",
+      "effectLevel": "강도 {level}",
+      "openMap": "항성계 내부 지도"
+    },
+    "celestials": {
+      "title": "천체",
+      "failed": "천체를 불러오지 못했습니다",
+      "name": "번호",
+      "type": "종류",
+      "distance": "궤도 반경",
+      "moons": "위성",
+      "star": "항성"
+    },
+    "activity": {
+      "title": "킬 활동 시간대",
+      "failed": "zKillboard 데이터를 불러오지 못했습니다",
+      "none": "최근 킬 기록이 없습니다",
+      "note": "EVE 시간 기준 요일·시간별이며 테두리가 현재입니다. 출처: zKillboard.",
+      "corporation": "활발한 코퍼레이션",
+      "alliance": "활발한 얼라이언스"
+    }
+  }
+}

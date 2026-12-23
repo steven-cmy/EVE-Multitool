@@ -17,7 +17,16 @@ pub const RECORD_TABLES: &[&str] = &[
     "mapSolarSystems",
     "mapRegions",
     "mapConstellations",
+    "mapPlanets",
+    "mapMoons",
+    "mapAsteroidBelts",
+    "mapStargates",
+    "mapStars",
+    "mapSecondarySuns",
     "npcStations",
+    "npcCorporations",
+    "stationOperations",
+    "stationServices",
     "planetSchematics",
     "factions",
 ];
@@ -68,7 +77,13 @@ mod tests {
 
     #[test]
     fn big_tables_are_never_served_whole() {
-        for big in ["types", "typeDogma", "mapSolarSystems", "npcStations"] {
+        for big in [
+            "types",
+            "typeDogma",
+            "mapSolarSystems",
+            "mapMoons",
+            "npcStations",
+        ] {
             assert!(!is_whole_table(big));
         }
     }

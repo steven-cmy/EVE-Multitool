@@ -3,7 +3,7 @@
     "title": "Pilotenprofil",
     "card": {
       "title": "Pilotenprofil",
-      "desc": "Öffentliches Profil und Kampfbild von Charakteren, Corporations und Allianzen"
+      "desc": "Öffentliches Profil und Kampfbild von Charakteren, Corporations und Allianzen."
     },
     "kicker": "Öffentliche Daten",
     "placeholder": "Name oder ID: Charakter, Corporation, Allianz",
@@ -140,6 +140,10 @@
     "noDoctrineLoss": "Keine Verluste dieses Schiffs in dieser Doktrin",
     "openShipIntel": "Aufklärung zu diesem Schiff öffnen",
     "shipPlaces": "Systeme und Regionen",
-    "shipPilots": "Häufigste Piloten dieses Schiffs"
+    "shipPilots": "Häufigste Piloten dieses Schiffs",
+    "paste": {
+      "failed": "Die Zwischenablage enthält keinen erkannten Charakter, keine Korporation oder Allianz, bitte prüfen und manuell suchen",
+      "empty": "Zwischenablage ist leer"
+    }
   }
 }

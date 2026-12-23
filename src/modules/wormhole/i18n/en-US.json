@@ -1,0 +1,103 @@
+{
+  "wormhole": {
+    "title": "Wormholes",
+    "kicker": "Wormhole systems and types",
+    "tab": "Wormhole",
+    "openTool": "Open in wormhole tool",
+    "failed": "Could not load wormhole data",
+    "retry": "Retry",
+    "shattered": "Shattered",
+    "count": "{count} of {total} systems",
+    "sources": "Systems, effects and wormhole attributes come from the SDE. The SDE has no statics or wormhole origins, so those come from community data ({date}):",
+    "nav": {
+      "systems": "Systems",
+      "types": "Wormhole types"
+    },
+    "space": {
+      "high": "High-sec",
+      "low": "Low-sec",
+      "null": "Null-sec"
+    },
+    "filter": {
+      "search": "System, constellation, region or static code",
+      "class": "Class",
+      "statics": "Statics to",
+      "effect": "Effect",
+      "planets": "Planets (all of)",
+      "shattered": "Shattered",
+      "yes": "Yes",
+      "no": "No",
+      "reset": "Clear filters"
+    },
+    "column": {
+      "system": "System",
+      "class": "Class",
+      "statics": "Statics",
+      "effect": "Effect",
+      "planets": "Planets",
+      "constellation": "Region › Constellation"
+    },
+    "effect": {
+      "none": "No effect"
+    },
+    "attribute": {
+      "armorResist": "Armor resistances",
+      "shieldResist": "Shield resistances",
+      "signature": "Signature radius",
+      "capRecharge": "Capacitor recharge time",
+      "remoteCap": "Remote capacitor transfer amount"
+    },
+    "ship": {
+      "small": "Destroyers and smaller",
+      "medium": "Battlecruisers and smaller",
+      "large": "Battleships and smaller",
+      "freighter": "Freighters and smaller",
+      "capital": "Capital ships"
+    },
+    "type": {
+      "target": "Leads to",
+      "k162": "K162 is the exit side of another wormhole and leads back to where it was opened",
+      "origins": "Found in",
+      "lifetime": "Lifetime",
+      "hours": "{hours} h",
+      "jump": "Mass per jump",
+      "mass": "Total mass",
+      "regen": "Mass regained per cycle",
+      "missing": "Wormhole type {code} not found",
+      "massNote": "The actual total mass of each wormhole varies by about 10% either way.",
+      "staticIn": "Systems with it as a static: {count}",
+      "wandering": "Not a static of any wormhole system; it only appears at random.",
+      "item": "View item details"
+    },
+    "matrix": {
+      "hint": "Rows are where a wormhole appears, columns are where it leads.",
+      "corner": "From \\ To",
+      "unknown": "Unknown origin:"
+    },
+    "system": {
+      "missing": "Wormhole system {name} not found",
+      "staticFacts": "{hours} h · {mass} kt total · {jump} kt per jump",
+      "wandering": "Possible wandering wormholes",
+      "wanderingNote": "Any system of this class can spawn these at random. K162 exits opened from elsewhere can also appear.",
+      "effectLevel": "Strength {level}",
+      "openMap": "Solar system map"
+    },
+    "celestials": {
+      "title": "Celestials",
+      "failed": "Could not load celestials",
+      "name": "No.",
+      "type": "Type",
+      "distance": "Orbit radius",
+      "moons": "Moons",
+      "star": "Star"
+    },
+    "activity": {
+      "title": "Kill activity",
+      "failed": "Could not load zKillboard data",
+      "none": "No recent kills",
+      "note": "EVE time, by weekday and hour; the outlined cell is now. Data from zKillboard.",
+      "corporation": "Most active corporations",
+      "alliance": "Most active alliances"
+    }
+  }
+}

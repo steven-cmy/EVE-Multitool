@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getDogmaAttributeCategories,
@@ -30,6 +30,9 @@ import {
 } from './attributeModel';
 import TypeCompare from './TypeCompare.vue';
 import TypeSkills from './TypeSkills.vue';
+import TypeRawData from './TypeRawData.vue';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
+import { SHOW_UNPUBLISHED } from '@/shared/type/showUnpublished';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -38,13 +41,21 @@ const props = defineProps({
     type: Object as () => SdeType | undefined,
     default: undefined,
   },
+  /** 打开时先显示的标签（市场页的按钮用）；这个物品没有那个标签时退回描述 */
+  initialTab: {
+    type: String,
+    default: 'description',
+  },
 });
+
+// 详情页里（所有标签）的物品名后面都带 typeID 角标
+provide(SHOW_UNPUBLISHED, true);
 
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 /** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
-const activeTab = ref('description');
-watch(() => props.type?.typeID, () => (activeTab.value = 'description'));
+const activeTab = ref(props.initialTab);
+watch(() => props.type?.typeID, () => (activeTab.value = props.initialTab));
 const description = computed(() =>
   props.type ? pickLocale(props.type.description, lang.value) : '',
 );
@@ -136,10 +147,22 @@ const load = async () => {
 };
 
 watch(() => props.type?.typeID, load, { immediate: true });
+
+// 要求的标签这个物品没有（没有可对比的变体、没有属性）时退回描述
+watch([loading, hasVariants, hasAttributes], () => {
+  if (loading.value) return;
+  const missing =
+    (activeTab.value === 'compare' && !(hasAttributes.value && hasVariants.value)) ||
+    (activeTab.value === 'attributes' && !hasAttributes.value);
+  if (missing) activeTab.value = 'description';
+});
 </script>
 
 <template>
   <n-tabs v-model:value="activeTab" type="line" animated>
+    <!-- 固定在标签行最右，标签多到要横向滚动时也不动 -->
+    <template #suffix><TypeRawData :type="type" /></template>
+
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
       <div class="type-overview">
         <div class="prose"><EveHtml :text="description" /></div>
@@ -171,7 +194,11 @@ watch(() => props.type?.typeID, load, { immediate: true });
               class="field-value attr-value num attr-link"
               :to="{ name: row.link.name, params: row.link.params }"
             >
-              {{ row.value }}
+              {{ row.value
+              }}<TypeIdTag
+                v-if="row.link.name === 'types-showinfo'"
+                :type-id="Number(row.link.params.typeid)"
+              />
             </RouterLink>
             <span v-else class="field-value attr-value num">{{ row.value }}</span>
           </div>
@@ -183,7 +210,7 @@ watch(() => props.type?.typeID, load, { immediate: true });
       <TypeSkills :dogma="dogma" />
     </n-tab-pane>
 
-    <!-- 注册表标签（被使用、配合使用、工业、流程…）与上面的标签并列，由 TypeView 通过插槽传入 -->
+    <!-- 注册表标签（被使用、配合使用、工业、流程…）与上面的标签并列，由 MarketView 通过插槽传入 -->
     <slot name="extra" />
 
     <!-- 点开对比标签才挂载并读取同组变体的 dogma -->

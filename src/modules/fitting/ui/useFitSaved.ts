@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { groupViolations } from '@/modules/fitting/domain/violationGroups';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
 
@@ -42,44 +43,18 @@ export function useFitSaved(deps: FitSavedDeps) {
     activateTab,
     newTab,
   } = deps;
-  const groupedViolations = computed(() => {
-    const map = new Map<string, { key: string; label: string; count: number; details: string[] }>();
-    for (const violation of violations.value) {
-      const rule = violation.rule as {
-        type: string;
-        resource?: string;
-        type_id?: number;
-        required?: number;
-        level?: number;
-      };
-      const key =
-        rule.type === 'resource'
-          ? `resource:${rule.resource}`
-          : rule.type === 'skill'
-            ? `skill:${rule.type_id}`
-            : rule.type;
-      const group = map.get(key) ?? {
-        key,
-        label:
-          rule.type === 'resource' && rule.resource
-            ? `${violationText(violation)}: ${i18n.t(`fitting.editor.resources.${rule.resource}`)}`
-            : violationText(violation),
-        count: 0,
-        details: [],
-      };
-      group.count += 1;
-      if (violation.typeID !== undefined) {
-        const charge =
-          violation.chargeTypeID !== undefined ? ` · ${typeName(violation.chargeTypeID)}` : '';
-        group.details.push(`${typeName(violation.typeID)}${charge}`);
-      }
-      if (rule.type === 'skill' && rule.type_id) {
-        group.details.push(`${typeName(rule.type_id)} L${rule.level ?? 0}/${rule.required ?? 0}`);
-      }
-      map.set(key, group);
-    }
-    return [...map.values()];
-  });
+  const groupedViolations = computed(() =>
+    groupViolations(
+      violations.value,
+      (violation) => {
+        const rule = violation.rule as { type: string; resource?: string };
+        return rule.type === 'resource' && rule.resource
+          ? `${violationText(violation)}: ${i18n.t(`fitting.editor.resources.${rule.resource}`)}`
+          : violationText(violation);
+      },
+      typeName,
+    ),
+  );
 
   /* ---------- 保存 / 载入 / 导出 / 导入 ---------- */
   const savedFits = computed(() =>

@@ -212,6 +212,34 @@ hr {
   min-width: 0;
 }
 
+/* 占满一屏的页面（市场浏览器）：顶栏、内容、页脚合起来正好一屏，内容自己在里面滚动；
+   视口太矮时内容保留最小高度，改由整页滚动 */
+.shell:has(> .content > .page-fill) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.shell:has(> .content > .page-fill) > :not(.content) {
+  flex-shrink: 0;
+}
+
+.shell > .content:has(> .page-fill) {
+  flex: 1 0 0;
+  min-height: 460px;
+  padding-bottom: var(--s4);
+}
+
+/* 内容更多、需要更高的页面（总览编辑器） */
+.shell > .content:has(> .page-fill.tall) {
+  min-height: 650px;
+}
+
+.content > .page-fill {
+  flex: 1;
+  min-height: 0;
+}
+
 @media (max-width: 860px) {
   .shell {
     --gutter: max(15px, calc((100% - 720px) / 2));

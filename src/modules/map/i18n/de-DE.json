@@ -6,13 +6,26 @@
     "failed": "Die Karte konnte nicht geladen werden. Prüfe die Verbindung und ob dein Browser WebGL unterstützt.",
     "search": "Systeme suchen",
     "hint2d": "Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. System anklicken für Details.",
-    "hint3d": "Ziehen zum Drehen, rechte Taste oder zwei Finger zum Verschieben, Mausrad zum Zoomen.",
+    "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü.",
     "color": {
       "label": "Färben nach",
       "security": "Sicherheitsstatus",
       "region": "Region",
       "sovereignty": "Souveränität",
-      "kills": "Abschüsse"
+      "kills": "Abschüsse",
+      "variant": "Option",
+      "incursions": "Einfälle",
+      "factionWarfare": "Fraktionskrieg",
+      "sovCampaigns": "Souveränitätskampagnen",
+      "sovWindow": "Verwundbarkeitsfenster",
+      "sovDevelopment": "Souveränitätsentwicklung",
+      "industry": "Industriekostenindex",
+      "entity": "Aktivität einer Entität",
+      "mine": "Mein Besitz",
+      "planetTypes": "Planetentypen",
+      "activity": "Aktivität letzte Stunde",
+      "killValue": "Wert der Abschussverluste",
+      "killTrend": "Abschusstrend"
     },
     "sov": {
       "npc": "NPC",
@@ -23,7 +36,8 @@
       "detail": "Details",
       "route": "Route",
       "jump": "Sprung",
-      "marks": "Markierungen"
+      "marks": "Markierungen",
+      "mine": "Meins"
     },
     "detail": {
       "empty": "Wähle ein System auf der Karte oder suche danach.",
@@ -31,7 +45,7 @@
       "region": "Region",
       "sovereignty": "Souveränität",
       "kills1h": "Abschüsse, letzte Stunde",
-      "killsValue": "{ships} Schiffe, {pods} Kapseln, {npc} NPCs",
+      "killsValue": "{ships} Schiffe, {pods} Kapseln",
       "jumps1h": "Sprünge, letzte Stunde",
       "neighbours": "Sprungtor-Nachbarn",
       "noGates": "Keine Sprungtore.",
@@ -40,7 +54,24 @@
       "noKills": "Keine Abschüsse in den letzten 24 Stunden.",
       "killCount": "{count} Abschüsse",
       "heat": "Abschüsse, {period}",
-      "heatValue": "{kills} ({players} durch Spieler), {value} ISK verloren"
+      "heatValue": "{kills} ({players} durch Spieler), {value} ISK verloren",
+      "incursion": "Einfall",
+      "incursionValue": "{role}, {state}, Einfluss {influence}%",
+      "fw": "Fraktionskrieg",
+      "fwValue": "Besitzer {owner}, Besatzer {occupier}, {state}, Siegpunkte {points} / {threshold}",
+      "campaign": "Souveränitätskampagne",
+      "campaignValue": "{type}, Start {start}",
+      "development": "Entwicklung",
+      "developmentValue": "Militär {military}, Industrie {industrial}, Strategie {strategic}",
+      "window": "Verwundbarkeitsfenster",
+      "windowActive": "Knoten ist in einer Kampagne",
+      "entity": "Abschüsse / Verluste der Entität",
+      "entityValue": "Abschüsse {kills}, Verluste {losses}",
+      "openBattleReport": "System im Kampfbericht öffnen (24 h)",
+      "npc1h": "NPC-Abschüsse, letzte Stunde",
+      "notProvided": "ESI liefert für diesen Raum keine Daten",
+      "openSystemMap": "Sonnensystemkarte öffnen",
+      "openWormhole": "Wurmloch-Infos öffnen"
     },
     "actions": {
       "from": "Hier starten",
@@ -102,6 +133,189 @@
       "oneHour": "Die letzte Stunde zählt Schiffe und Kapseln laut ESI.",
       "unavailable": "Daten für 24 Stunden und 7 Tage brauchen den Server, der gerade nicht erreichbar ist.",
       "partial": "Der Server hat erst seit {since} vollständige Daten."
+    },
+    "incursion": {
+      "staging": "Aufmarschsystem",
+      "infested": "Befallenes System",
+      "none": "Kein Einfall"
+    },
+    "fw": {
+      "caldari": "Caldari",
+      "minmatar": "Minmatar",
+      "amarr": "Amarr",
+      "gallente": "Gallente",
+      "dimNote": "Dunkel: nicht umkämpft"
+    },
+    "campaign": {
+      "tcu_defense": "TCU-Verteidigung",
+      "ihub_defense": "Souveränitätsknoten-Verteidigung",
+      "station_defense": "Stationsverteidigung",
+      "station_freeport": "Stations-Freihafen"
+    },
+    "window": {
+      "now": "Jetzt verwundbar / in Kampagne",
+      "soon6": "Innerhalb von 6 Stunden",
+      "soon24": "Innerhalb von 24 Stunden",
+      "later": "Nach 24 Stunden"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "Militär",
+        "industrial": "Industrie",
+        "strategic": "Strategie"
+      },
+      "industry": {
+        "manufacturing": "Herstellung",
+        "reaction": "Reaktion",
+        "copying": "Kopieren",
+        "invention": "Erfindung",
+        "researching_time_efficiency": "Zeiteffizienz-Forschung",
+        "researching_material_efficiency": "Materialeffizienz-Forschung"
+      },
+      "mine": {
+        "location": "Aktueller Standort",
+        "assets": "Assets",
+        "orders": "Marktaufträge",
+        "jobs": "Industrieaufträge",
+        "planets": "PI-Kolonien",
+        "clones": "Klone",
+        "contracts": "Offene Verträge",
+        "assetValue": "Assetwert"
+      },
+      "planetTypes": {
+        "temperate": "Gemäßigt",
+        "ice": "Eis",
+        "gas": "Gas",
+        "oceanic": "Ozean",
+        "lava": "Lava",
+        "barren": "Karg",
+        "storm": "Sturm",
+        "plasma": "Plasma"
+      },
+      "activity": {
+        "ships": "Schiffsabschüsse",
+        "pods": "Kapselabschüsse",
+        "npc": "NPC-Abschüsse",
+        "jumps": "Sprünge"
+      },
+      "killValue": {
+        "24": "24 Stunden",
+        "168": "7 Tage"
+      }
+    },
+    "entity": {
+      "placeholder": "Name von Charakter, Corporation oder Allianz",
+      "search": "Suchen",
+      "days": "{days} Tage",
+      "hint": "Namen suchen, um zu sehen, wo seine Abschüsse und Verluste stattfanden (aus der Killdatenbank dieser Seite).",
+      "notFound": "Name nicht gefunden.",
+      "failed": "Keine Daten: das Backend muss erreichbar sein.",
+      "shown": "{name}: Abschüsse oder Verluste in {count} Systemen.",
+      "incomplete": "Daten unvollständig (über dem Limit pro Anfrage oder außerhalb der Abdeckung)."
+    },
+    "mine": {
+      "login": "Anmelden und autorisieren, um Standort, Assets, Aufträge, Industrie, Kolonien, Klone und Verträge deiner Charaktere auf der Karte zu sehen.",
+      "charactersHint": "Ohne Auswahl zählen alle angemeldeten Charaktere; mehrere werden summiert.",
+      "refresh": "Aktualisieren",
+      "summary": "{total} in {systems} Systemen",
+      "unplaced": "{count} weitere konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
+      "needScope": "Diesen Charakteren fehlen Berechtigungen; neu autorisieren, um die Daten zu lesen:",
+      "error": {
+        "unauthorized": "{name}: bitte neu anmelden.",
+        "missingScope": "{name}: diese Daten sind nicht autorisiert.",
+        "rateLimited": "{name}: ESI begrenzt, in {seconds} s erneut versuchen.",
+        "notFound": "{name}: keine Daten gefunden.",
+        "server": "{name}: ESI vorübergehend nicht verfügbar.",
+        "network": "{name}: ESI nicht erreichbar.",
+        "http": "{name}: ESI hat die Anfrage abgelehnt."
+      },
+      "summaryValue": "ca. {total} ISK in {systems} Systemen",
+      "unplacedValue": "Weitere ca. {count} ISK konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
+      "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher."
+    },
+    "retry": "Erneut versuchen",
+    "sourceFailed": "Nicht geladen: {names}. Diese Daten fehlen auf der Karte und in den Details; das heißt nicht, dass es keine gibt.",
+    "source": {
+      "kills": "Abschüsse, letzte Stunde",
+      "jumps": "Sprünge, letzte Stunde",
+      "sovereignty": "Souveränität",
+      "incursions": "Einfälle",
+      "factionWarfare": "Fraktionskrieg",
+      "sovCampaigns": "Souveränitätskampagnen",
+      "industry": "Industriekostenindex",
+      "planetTypes": "Planetentypen",
+      "marketPrices": "Marktpreise"
+    },
+    "local": {
+      "title": "Sonnensystemkarte",
+      "pick": "Klicke ein Objekt auf der Karte an oder wähle es in der Liste.",
+      "kind": {
+        "star": "Stern",
+        "effect": "Systemeffekt",
+        "planet": "Planet",
+        "moon": "Mond",
+        "belt": "Asteroidengürtel",
+        "gate": "Sprungtor",
+        "station": "Station"
+      },
+      "focus": "Heranzoomen",
+      "setReference": "Von hier messen",
+      "clearReference": "Messpunkt aufheben",
+      "destination": "Führt nach",
+      "enter": "{name} betreten",
+      "showOnMap": "Auf der Sternenkarte zeigen",
+      "services": "Stationsdienste",
+      "resources": "Planetare Rohstoffe",
+      "noColony": "Dieser Planet kann nicht kolonisiert werden.",
+      "around": "In der Nähe",
+      "row": {
+        "effect": "Effekt",
+        "toStar": "Entfernung zum Stern",
+        "toReference": "Entfernung zu {name}",
+        "toParent": "Entfernung zu {name}",
+        "radius": "Radius",
+        "spectralClass": "Spektralklasse",
+        "temperature": "Temperatur",
+        "luminosity": "Leuchtkraft",
+        "age": "Alter",
+        "gravity": "Oberflächengravitation",
+        "density": "Dichte",
+        "escapeVelocity": "Fluchtgeschwindigkeit",
+        "orbitPeriod": "Umlaufzeit",
+        "rotation": "Rotationsdauer",
+        "owner": "Eigentümer",
+        "efficiency": "Aufbereitungseffizienz",
+        "take": "Aufbereitungssteuer"
+      },
+      "filter": "Nach Name oder Typ filtern",
+      "distanceFrom": "Entfernungen gemessen ab {name}.",
+      "noMatch": "Keine Treffer.",
+      "whole": "Ganzes System",
+      "top": "Draufsicht",
+      "labels": "Namen",
+      "failed": "Das Sonnensystem konnte nicht geladen werden. Prüfe deine Verbindung.",
+      "missing": "Es gibt kein Sonnensystem mit dieser ID.",
+      "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
+      "loading": "Himmelskörper werden geladen…",
+      "hint": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "tabs": {
+        "body": "Auswahl",
+        "list": "Objekte",
+        "system": "Sonnensystem"
+      },
+      "noInfo": "Für dieses System gibt es keine Statistik."
+    },
+    "planets": {
+      "title": "Planeten",
+      "failed": "Die Planetendaten konnten nicht geladen werden.",
+      "none": "Keine Planeten.",
+      "openPi": "In der Planetenindustrie öffnen",
+      "noColony": "Kein Planet hier kann kolonisiert werden."
+    },
+    "menu": {
+      "center": "Zentrieren",
+      "detail": "Details anzeigen",
+      "reset": "Ansicht zurücksetzen"
     }
   }
 }

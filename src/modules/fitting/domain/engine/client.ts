@@ -1,6 +1,7 @@
 import type { Environment, Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import type { EngineRequest, EngineResponse } from './worker';
 import type { ComputeResult } from './compute';
+import type { IncomingRequest } from './incoming';
 
 export type EngineStage = 'engine' | 'data' | 'init';
 export type EngineProgress = (stage: EngineStage) => void;
@@ -10,13 +11,27 @@ export interface CalcRequest {
   eft?: string;
   skills?: Record<number, number>;
   environment?: Environment;
-  drones?: { typeID: number; count: number }[];
+  drones?: { typeID: number; count: number; key?: string }[];
   fighters?: { typeID: number; count: number }[];
   boosterEffects?: { typeID: number; effects: number[] }[];
+  /** 炮台硬点模块的 typeID */
+  turrets?: number[];
+  /** 收割者类末日武器的 typeID */
+  singleHit?: number[];
+  /** 外部影响：指挥加成等 */
+  incoming?: IncomingRequest;
   validate?: boolean;
+  /** 另外返回伤害图用的数据 */
+  combat?: boolean;
 }
 
 export type CalcResult = ComputeResult;
+
+export interface ImportResult {
+  fit: EsfFit;
+  /** EFT 里认不出、已跳过的物品名 */
+  skipped: string[];
+}
 
 /**
  * 引擎 Worker 客户端：主线程只负责发 Fit、收统计，WASM 计算在 Worker 里跑。
@@ -36,7 +51,7 @@ class EngineClient {
   >();
   private importPending = new Map<
     number,
-    { resolve: (fit: EsfFit) => void; reject: (error: Error) => void; timer: number }
+    { resolve: (result: ImportResult) => void; reject: (error: Error) => void; timer: number }
   >();
   private exportPending = new Map<
     number,
@@ -88,7 +103,7 @@ class EngineClient {
         if (entry) {
           window.clearTimeout(entry.timer);
           this.importPending.delete(data.id);
-          entry.resolve(data.fit);
+          entry.resolve({ fit: data.fit, skipped: data.skipped });
         }
         return;
       }
@@ -115,7 +130,12 @@ class EngineClient {
         if (entry) {
           window.clearTimeout(entry.timer);
           this.pending.delete(data.id);
-          entry.resolve({ stats: data.stats, violations: data.violations, limits: data.limits });
+          entry.resolve({
+            stats: data.stats,
+            violations: data.violations,
+            limits: data.limits,
+            combat: data.combat,
+          });
         }
       }
     };
@@ -173,18 +193,19 @@ class EngineClient {
     });
   }
 
-  async importEft(
+  async importFit(
     format: 'eft' | 'dna' | 'esi' | 'esf',
     payload: string | import('@eveshipfit/dogma-engine').EsiFitting,
     skills: Record<number, number>,
-  ): Promise<EsfFit> {
+  ): Promise<ImportResult> {
     await this.ready();
-    return new Promise<EsfFit>((resolve, reject) => {
+    return new Promise<ImportResult>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {
         this.importPending.delete(id);
         reject(new Error('engine import timed out'));
-      }, 10000);
+        // 非英文 EFT 第一次导入要先下载各语言物品名
+      }, format === 'eft' ? 60000 : 10000);
       this.importPending.set(id, { resolve, reject, timer });
       this.ensureWorker().postMessage({
         type: 'import',

@@ -31,9 +31,9 @@
       "title": "Compétences PI et leurs effets",
       "cc": "Centre de commandement jusqu’au niveau {level} : CPU {cpu} tf, énergie {power} MW",
       "colonies": "Jusqu’à {count} colonies simultanées",
-      "range": "La télédétection scanne jusqu’à {ly} al",
-      "rangeNone": "Télédétection niveau 0 : scan à distance impossible",
-      "customs": "Expertise en code douanier {level} : taxe douanière en sécurité haute −{level} % (mode « POCO hisec »)",
+      "range": "La détection à distance scanne jusqu’à {ly} al",
+      "rangeNone": "Détection à distance niveau 0 : scan à distance impossible",
+      "customs": "Expertise du code des douanes {level} : taxe douanière en sécurité haute −{level} % (mode « POCO hisec »)",
       "planetology": "Planétologie et Planétologie avancée n’améliorent que la précision du scan ; aucun effet calculable ici."
     },
     "tax": {
@@ -94,7 +94,7 @@
       "rangeJumps": "Sauts max. (0 = ce système seul)",
       "rangeLy": "Années-lumière max. (0 = ce système seul)",
       "load": "Charger les planètes",
-      "useRemote": "Utiliser ma portée de télédétection ({ly} al)",
+      "useRemote": "Utiliser ma portée de détection à distance ({ly} al)",
       "gateNote": "Les sauts suivent uniquement les portes stellaires (ni trous de ver ni ponts).",
       "summary": "{systems} systèmes comptés ; {skipped} planètes non colonisables (brisées ou calcinées) ignorées.",
       "clear": "Effacer",
@@ -150,8 +150,8 @@
       "yield": "Production",
       "perHour": "Par heure",
       "verifyTitle": "Ce qui est vérifié ou non",
-      "v1": "La formule et les constantes viennent de la documentation développeur EVE (décroissance {decay}, bruit {noise}) ; toutes deux égalent les valeurs par défaut du SDE (ecuDecayFactor 1683, ecuNoiseFactor 1687).",
-      "v2": "Cette implémentation reproduit cycle par cycle le calcul de référence de la documentation (tests unitaires).",
+      "v1": "La formule et les constantes viennent de la documentation développeur EVE (décroissance {decay}, bruit {noise}) ; toutes deux égalent les valeurs par défaut du SDE.",
+      "v2": "Cette implémentation reproduit cycle par cycle le calcul de référence de la documentation.",
       "v3": "Pas encore comparé à des données réelles du jeu ou d’ESI connecté.",
       "v4": "Savoir si qty_per_cycle d’ESI inclut déjà toutes les têtes, et si l’on peut les additionner une à une, reste une hypothèse non vérifiée.",
       "formula": "Production du cycle i = floor(w × q / (1 + t × 0,012) × (1 + 0,8 × bruit)), avec w = secondes du cycle / 900, t = (i + 0,5) × w ; bruit = moyenne de trois termes cosinus, jamais sous 0."

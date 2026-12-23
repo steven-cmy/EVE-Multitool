@@ -5,8 +5,8 @@
     "subtitle": "광물을 정제했을 때의 가치와 원광 판매를 비교합니다. 가격은 선택한 거래소 기준입니다.",
     "facility": "시설",
     "facilityNpc": "NPC 정거장",
-    "facilityAthanor": "Athanor",
-    "facilityTatara": "Tatara",
+    "facilityAthanor": "아타노르",
+    "facilityTatara": "타타라",
     "facilityUpwell": "기타 Upwell 구조물",
     "rig": "리그",
     "rigNone": "리그 없음",
@@ -56,7 +56,7 @@
     "kind": {
       "ore": "광석",
       "ice": "얼음",
-      "moon": "달 광석"
+      "moon": "위성 광석"
     },
     "modeBrowse": "그룹으로 보기",
     "modePaste": "인벤토리 붙여넣기",

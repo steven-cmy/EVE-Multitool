@@ -13,7 +13,8 @@ import { esiFetch } from './rateLimit';
  * - 缓存：只缓存单次 GET（`esiAuthedGet`），遵守 `Expires`，过期后带 `If-None-Match`，304 复用；
  *   缓存放在按角色隔离的 `ESIChar` 表，退出即清。分页读取（`esiAuthedPages`）不缓存原始响应，
  *   由调用方整理后落库（避免资产这类大响应存两份）。
- * - 5xx 有限重试（指数退避），网络错误和各类失败都抛 `EsiRequestError`，不吞错。
+ * - GET 的 5xx 有限重试（指数退避），网络错误和各类失败都抛 `EsiRequestError`，不吞错。
+ * - 写请求（`esiAuthedSend`）遇到 5xx 或断网不重试：服务器可能已经执行，重发会重复写入。
  * - 相同请求并发去重，同时在途的请求数有上限。
  */
 
@@ -24,7 +25,7 @@ export type EsiErrorKind =
   | 'notFound'
   | 'server' // 5xx，重试后仍失败
   | 'network' // 断网 / CORS / 连接失败
-  | 'http'; // 其他 4xx
+  | 'http'; // 其他状态码
 
 export class EsiRequestError extends Error {
   constructor(
@@ -118,11 +119,23 @@ const parseExpires = (value: string | null) => {
   return Number.isNaN(time) ? 0 : time;
 };
 
-/** 发一次带授权的请求：处理 401 刷新重试、403、5xx 重试、限流 */
+interface WriteInit {
+  method: 'POST' | 'DELETE';
+  body?: unknown;
+}
+
+/** ESI 的错误说明（`{ error: '…' }`）；没有时为空 */
+const errorTextOf = async (response: Response): Promise<string> => {
+  const body = (await response.json().catch(() => undefined)) as { error?: unknown } | undefined;
+  return typeof body?.error === 'string' ? body.error.slice(0, 200) : '';
+};
+
+/** 发一次带授权的请求：处理 401 刷新重试、403、5xx 重试（只限 GET）、限流 */
 async function requestOnce(
   url: string,
   request: AuthedRequest,
   etag: string | undefined,
+  write?: WriteInit,
 ): Promise<RawResult> {
   const tokens = useTokenStore();
   if (!tokens.hasScope(request.characterId, request.scope)) {
@@ -143,9 +156,12 @@ async function requestOnce(
     let response: Response;
     try {
       response = await esiFetch(url, {
+        ...(write ? { method: write.method } : {}),
+        ...(write?.body !== undefined ? { body: JSON.stringify(write.body) } : {}),
         headers: {
           Authorization: `Bearer ${token}`,
           ...(etag ? { 'If-None-Match': etag } : {}),
+          ...(write?.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         },
       });
     } catch (error) {
@@ -163,7 +179,7 @@ async function requestOnce(
     }
     if (response.ok) {
       return {
-        data: await response.json(),
+        data: response.status === 204 ? undefined : await response.json(),
         pages: Number(response.headers.get('x-pages')) || undefined,
         etag: response.headers.get('etag') ?? undefined,
         expiresAt: parseExpires(response.headers.get('expires')),
@@ -190,7 +206,7 @@ async function requestOnce(
       throw new EsiRequestError('notFound', 'Not found', { status: 404 });
     }
     if (RETRYABLE.has(response.status)) {
-      if (serverFailures < MAX_SERVER_RETRIES) {
+      if (!write && serverFailures < MAX_SERVER_RETRIES) {
         await sleep(retryConfig.baseMs * 3 ** serverFailures);
         serverFailures++;
         continue;
@@ -199,9 +215,12 @@ async function requestOnce(
         status: response.status,
       });
     }
-    throw new EsiRequestError('http', `ESI request failed: HTTP ${response.status}`, {
-      status: response.status,
-    });
+    const reason = write ? await errorTextOf(response) : '';
+    throw new EsiRequestError(
+      'http',
+      `ESI request failed: HTTP ${response.status}${reason ? ` ${reason}` : ''}`,
+      { status: response.status },
+    );
   }
 }
 
@@ -264,6 +283,36 @@ export function esiAuthedGet<T>(path: string, request: AuthedRequest): Promise<A
   })().finally(() => inflight.delete(key));
   inflight.set(key, promise);
   return promise;
+}
+
+/** 带授权的写请求；只有确定没有执行时（401）才会重发 */
+export async function esiAuthedSend<T>(
+  method: WriteInit['method'],
+  path: string,
+  request: AuthedRequest,
+  body?: unknown,
+): Promise<T> {
+  const url = buildUrl(path, request.params);
+  return (await limited(() => requestOnce(url, request, undefined, { method, body }))).data as T;
+}
+
+/**
+ * 写入成功后同步改本机缓存的 GET 响应：ESI 在 `Expires` 之前仍返回旧数据，也不该提前重读。
+ * 去掉 ETag，过期后完整重读一次，避免 304 沿用本机改过的数据。
+ */
+export async function patchAuthedCache<T>(
+  path: string,
+  characterId: number,
+  update: (data: T) => T,
+): Promise<void> {
+  try {
+    const cached = await db.ESIChar.get(`${characterId}|${buildUrl(path)}`);
+    if (cached) {
+      await db.ESIChar.put({ ...cached, etag: undefined, data: update(cached.data as T) });
+    }
+  } catch (error) {
+    console.warn('Character cache write failed:', (error as Error)?.message);
+  }
 }
 
 /**

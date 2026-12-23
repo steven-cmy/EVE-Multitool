@@ -1,5 +1,7 @@
 import { pickLocale, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/core/sde';
 import { formatAttributeValue } from '@/core/sde/format';
+import type { FitItem } from '@eveshipfit/dogma-engine';
+import { mutatedValues } from '@/modules/fitting/domain/exportDetails';
 
 /**
  * 装配页装备提示里的“主要属性”：全部由 SDE 的属性 / 效果数据推导，不按物品写死。
@@ -142,6 +144,29 @@ export const modifierSourceIds = (effects: (SdeDogmaEffect | undefined)[]): Set<
 
 const valueMap = (dogma?: SdeTypeDogma): Map<number, number> =>
   new Map((dogma?.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
+
+/**
+ * 突变装备的属性：随机到的数值优先，其余取基础装备的；SDE 里深渊装备自己的属性只是模板，
+ * 只用来补基础装备没有的。效果用深渊装备自己的。
+ */
+export const mutatedDogma = (
+  own: SdeTypeDogma | undefined,
+  base: SdeTypeDogma | undefined,
+  mutation: NonNullable<FitItem['mutation']>,
+): SdeTypeDogma | undefined => {
+  if (!own) {
+    return undefined;
+  }
+  const values = new Map([
+    ...valueMap(own),
+    ...valueMap(base),
+    ...mutatedValues({ mutation } as FitItem),
+  ]);
+  return {
+    ...own,
+    dogmaAttributes: [...values].map(([attributeID, value]) => ({ attributeID, value })),
+  };
+};
 
 export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipRow[] => {
   const values = valueMap(input.dogma);

@@ -275,6 +275,10 @@
     "refill": {
       "stopped": "Faltan datos de {count} kills",
       "retry": "Actualizar"
+    },
+    "paste": {
+      "failed": "El portapapeles no es un enlace o ID de killmail, revísalo y busca manualmente",
+      "empty": "El portapapeles está vacío"
     }
   }
 }

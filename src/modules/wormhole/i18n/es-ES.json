@@ -1,0 +1,103 @@
+{
+  "wormhole": {
+    "title": "Agujeros de gusano",
+    "kicker": "Sistemas y tipos de agujeros de gusano",
+    "tab": "Agujero de gusano",
+    "openTool": "Abrir en la herramienta de agujeros de gusano",
+    "failed": "No se pudieron cargar los datos de agujeros de gusano",
+    "retry": "Reintentar",
+    "shattered": "Fragmentado",
+    "count": "{count} de {total} sistemas",
+    "sources": "Los sistemas, efectos y atributos provienen del SDE. El SDE no incluye estáticos ni orígenes, que provienen de datos de la comunidad ({date}):",
+    "nav": {
+      "systems": "Sistemas",
+      "types": "Tipos de agujero"
+    },
+    "space": {
+      "high": "Alta seguridad",
+      "low": "Baja seguridad",
+      "null": "Seguridad nula"
+    },
+    "filter": {
+      "search": "Sistema, constelación, región o código de estático",
+      "class": "Clase",
+      "statics": "Estáticos hacia",
+      "effect": "Efecto",
+      "planets": "Planetas (todos)",
+      "shattered": "Fragmentado",
+      "yes": "Sí",
+      "no": "No",
+      "reset": "Borrar filtros"
+    },
+    "column": {
+      "system": "Sistema",
+      "class": "Clase",
+      "statics": "Estáticos",
+      "effect": "Efecto",
+      "planets": "Planetas",
+      "constellation": "Región › Constelación"
+    },
+    "effect": {
+      "none": "Sin efecto"
+    },
+    "attribute": {
+      "armorResist": "Resistencias de blindaje",
+      "shieldResist": "Resistencias de escudo",
+      "signature": "Radio de señal",
+      "capRecharge": "Tiempo de recarga del condensador",
+      "remoteCap": "Transferencia remota de condensador"
+    },
+    "ship": {
+      "small": "Destructores y menores",
+      "medium": "Cruceros de batalla y menores",
+      "large": "Acorazados y menores",
+      "freighter": "Cargueros y menores",
+      "capital": "Naves capitales"
+    },
+    "type": {
+      "target": "Lleva a",
+      "k162": "K162 es el lado de salida de otro agujero y lleva a donde se abrió",
+      "origins": "Aparece en",
+      "lifetime": "Duración",
+      "hours": "{hours} h",
+      "jump": "Masa por salto",
+      "mass": "Masa total",
+      "regen": "Masa recuperada por ciclo",
+      "missing": "No se encontró el tipo {code}",
+      "massNote": "La masa total real de cada agujero varía alrededor de un 10 %.",
+      "staticIn": "Sistemas con este estático: {count}",
+      "wandering": "No es estático de ningún sistema; solo aparece al azar.",
+      "item": "Ver detalles del objeto"
+    },
+    "matrix": {
+      "hint": "Filas: dónde aparece el agujero. Columnas: a dónde lleva.",
+      "corner": "De \\ A",
+      "unknown": "Origen desconocido:"
+    },
+    "system": {
+      "missing": "No se encontró el sistema {name}",
+      "staticFacts": "{hours} h · {mass} kt en total · {jump} kt por salto",
+      "wandering": "Posibles agujeros errantes",
+      "wanderingNote": "Cualquier sistema de esta clase puede generarlos al azar. También pueden aparecer salidas K162.",
+      "effectLevel": "Intensidad {level}",
+      "openMap": "Mapa del sistema solar"
+    },
+    "celestials": {
+      "title": "Cuerpos celestes",
+      "failed": "No se pudieron cargar los cuerpos celestes",
+      "name": "N.º",
+      "type": "Tipo",
+      "distance": "Radio orbital",
+      "moons": "Lunas",
+      "star": "Estrella"
+    },
+    "activity": {
+      "title": "Actividad de bajas",
+      "failed": "No se pudieron cargar los datos de zKillboard",
+      "none": "Sin bajas recientes",
+      "note": "Hora EVE, por día y hora; la celda marcada es ahora. Datos de zKillboard.",
+      "corporation": "Corporaciones más activas",
+      "alliance": "Alianzas más activas"
+    }
+  }
+}

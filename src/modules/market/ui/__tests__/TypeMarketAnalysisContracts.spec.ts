@@ -44,6 +44,13 @@ vi.mock('@/core/backend/contracts', async (original) => ({
         issued: '2026-12-10T00:00:00Z', expires: '2026-12-30T00:00:00Z', dynamic: false,
       },
     ],
+    buyOrders: [
+      {
+        contractId: 3, typeId: 34, regionId: 10000002, locationId: JITA, systemId: 30000142,
+        price: 610, quantity: 10, unitPrice: 61, isCopy: false,
+        issued: '2026-12-10T00:00:00Z', expires: '2026-12-30T00:00:00Z', dynamic: false,
+      },
+    ],
   }),
 }));
 
@@ -60,6 +67,7 @@ const mountCard = async () => {
 
 describe('TypeMarketAnalysis 合同计入统计', () => {
   beforeEach(() => {
+    i18n.global.locale.value = 'en-US';
     localStorage.clear();
     setActivePinia(createPinia());
   });
@@ -72,16 +80,19 @@ describe('TypeMarketAnalysis 合同计入统计', () => {
     expect(sell).not.toContain('50');
   });
 
-  it('打开后：卖单一侧含合同（副本合同不计），带标记；买单一侧不变；关掉后恢复', async () => {
+  it('打开后：卖单一侧含出售合同（副本合同不计），买单一侧含收购合同，带标记；关掉后恢复', async () => {
     const store = useOrderPrefsStore();
     const wrapper = await mountCard();
     store.prefs.contractsInStats = true;
     await flushPromises();
-    expect(wrapper.find('.market-contracts').exists()).toBe(true);
+    expect(wrapper.find('.market-contracts').text()).toContain('1 sale contracts');
+    expect(wrapper.find('.market-contracts').text()).toContain('1 buy contracts');
     const [sell, buy] = wrapper.findAll('.market-card').map((card) => card.text());
     expect(sell).toContain('50');
     expect(sell).toMatch(/3/);
     expect(buy).toContain('80');
+    // 买单数从 1 变 2，数量从 5 变 15
+    expect(buy).toContain('15');
     store.prefs.contractsInStats = false;
     await flushPromises();
     expect(wrapper.find('.market-contracts').exists()).toBe(false);

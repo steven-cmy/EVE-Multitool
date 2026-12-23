@@ -110,10 +110,45 @@
         ]
       }
     },
+    "/v1/contracts/by-type/{type_id}": {
+      "get": {
+        "tags": [],
+        "summary": "含某个物品的所有公开合同（出售、收购、以物易物、拍卖），不分星域。\n快递合同没有物品清单，不在其中。",
+        "operationId": "by_type",
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "含这个物品的合同，没有就是空",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractsByTypeResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有合同明细"
+          }
+        }
+      }
+    },
     "/v1/contracts/orders": {
       "get": {
         "tags": [],
-        "summary": "一个物品当前的单品合同挂单（可按星域过滤）。数据最多晚约半小时，合同可能已经被买走。",
+        "summary": "一个物品当前的单品合同挂单，出售和收购分开（可按星域过滤）。\n数据最多晚约半小时，合同可能已经被接受。",
         "operationId": "orders",
         "parameters": [
           {
@@ -189,6 +224,43 @@
           },
           "503": {
             "description": "还没有任何快照"
+          }
+        }
+      }
+    },
+    "/v1/contracts/public/{contract_id}": {
+      "get": {
+        "tags": [],
+        "summary": "一份公开合同的条款和物品清单。",
+        "operationId": "detail",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "description": "合同 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "合同明细",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "最新快照里没有这份合同（已被接受、删除或过期）"
+          },
+          "503": {
+            "description": "还没有合同明细"
           }
         }
       }
@@ -1106,6 +1178,41 @@
         }
       }
     },
+    "/v1/market/universe/{type_id}/history": {
+      "get": {
+        "tags": [],
+        "summary": "一个物品的全宇宙历史走势：EVE Ref 每日归档里所有星域合并的日线，比实时晚一到两天，不调用 ESI。\n成交量和订单数相加，最高最低取极值，均价按成交量加权。首次回填没做完时 `complete` 为 false。",
+        "operationId": "universe_history",
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "description": "物品 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "走势与已覆盖的日期",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UniverseHistory"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "历史库不可用"
+          }
+        }
+      }
+    },
     "/v1/market/universe/{type_id}/orders": {
       "get": {
         "tags": [],
@@ -1590,6 +1697,77 @@
           }
         }
       }
+    },
+    "/v1/share/snapshots": {
+      "post": {
+        "tags": [],
+        "summary": "保存一份分享快照，返回随机 id。快照不可修改、不可删除，再保存就是新的 id。",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "已保存",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "bad_kind（类型不在允许列表里）或 bad_data（内容不是 JSON 对象）"
+          },
+          "413": {
+            "description": "too_large：快照超过 1 MiB"
+          },
+          "429": {
+            "description": "rate_limited：同一 IP 每小时的保存次数用完了（SHARE_PER_IP_PER_HOUR）"
+          }
+        }
+      }
+    },
+    "/v1/share/snapshots/{id}": {
+      "get": {
+        "tags": [],
+        "summary": "读一份分享快照。",
+        "operationId": "read",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "保存时返回的 12 位 id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareSnapshot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "没有这个 id、已过期或已被清除"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1712,6 +1890,137 @@
           "type"
         ]
       },
+      "ContractDetailResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContractTerms"
+          },
+          {
+            "type": "object",
+            "required": [
+              "snapshotAt",
+              "items",
+              "structureNames"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContractItem"
+                }
+              },
+              "snapshotAt": {
+                "type": "integer",
+                "format": "int64",
+                "description": "快照结束时间（毫秒时间戳）"
+              },
+              "structureNames": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "propertyNames": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ContractItem": {
+        "type": "object",
+        "description": "合同里的一样物品；同一合同里属性完全相同的几堆已经合并。",
+        "required": [
+          "typeId",
+          "included",
+          "quantity",
+          "isCopy",
+          "dynamic"
+        ],
+        "properties": {
+          "dynamic": {
+            "type": "boolean",
+            "description": "突变（深渊）装备"
+          },
+          "included": {
+            "type": "boolean",
+            "description": "`true` 是发布方提供的，`false` 是要求接受方交出的"
+          },
+          "isCopy": {
+            "type": "boolean"
+          },
+          "me": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "runs": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "te": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "ContractKind": {
+        "type": "string",
+        "description": "合同对接受的人来说是什么。",
+        "enum": [
+          "sell",
+          "buy",
+          "trade",
+          "auction"
+        ]
+      },
+      "ContractMatch": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ContractTerms"
+          },
+          {
+            "type": "object",
+            "required": [
+              "typeCount",
+              "items"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ContractItem"
+                },
+                "description": "这个物品在合同里的各行"
+              },
+              "typeCount": {
+                "type": "integer",
+                "format": "int64",
+                "description": "合同里一共有几种物品"
+              }
+            }
+          }
+        ],
+        "description": "含某个物品的一份合同。"
+      },
       "ContractOrder": {
         "type": "object",
         "description": "一份通过过滤的单品合同。",
@@ -1808,19 +2117,165 @@
         "required": [
           "typeId",
           "snapshotAt",
-          "orders"
+          "orders",
+          "buyOrders"
         ],
         "properties": {
+          "buyOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractOrder"
+            },
+            "description": "收购这个物品的单品合同；`price` 是报酬"
+          },
           "orders": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContractOrder"
-            }
+            },
+            "description": "出售这个物品的单品合同"
           },
           "snapshotAt": {
             "type": "integer",
             "format": "int64",
             "description": "快照结束时间（毫秒时间戳），还没有快照时为 0"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "ContractTerms": {
+        "type": "object",
+        "description": "合同条款（不含物品）。",
+        "required": [
+          "contractId",
+          "kind",
+          "regionId",
+          "locationId",
+          "systemId",
+          "price",
+          "reward",
+          "buyout",
+          "bids",
+          "volume",
+          "issuerId",
+          "issuerCorporationId",
+          "forCorporation",
+          "title",
+          "issued",
+          "expires"
+        ],
+        "properties": {
+          "bid": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "拍卖当前最高出价"
+          },
+          "bids": {
+            "type": "integer",
+            "format": "int64",
+            "description": "拍卖出价次数"
+          },
+          "buyout": {
+            "type": "number",
+            "format": "double",
+            "description": "拍卖的一口价，没有为 0"
+          },
+          "contractId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "expires": {
+            "type": "string"
+          },
+          "forCorporation": {
+            "type": "boolean",
+            "description": "代表军团发布（合同本身仍然是公开的）"
+          },
+          "issued": {
+            "type": "string"
+          },
+          "issuerCorporationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "issuerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ContractKind"
+          },
+          "locationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "price": {
+            "type": "number",
+            "format": "double",
+            "description": "接受方付的 ISK；拍卖是起拍价"
+          },
+          "regionId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "reward": {
+            "type": "number",
+            "format": "double",
+            "description": "接受方拿到的 ISK"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "不知道时为 0（没有公开信息的玩家建筑）"
+          },
+          "title": {
+            "type": "string",
+            "description": "发布人写的说明"
+          },
+          "volume": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ContractsByTypeResponse": {
+        "type": "object",
+        "required": [
+          "typeId",
+          "snapshotAt",
+          "contracts",
+          "structureNames"
+        ],
+        "properties": {
+          "contracts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractMatch"
+            }
+          },
+          "snapshotAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "快照结束时间（毫秒时间戳）"
+          },
+          "structureNames": {
+            "type": "object",
+            "description": "涉及的公开玩家建筑的名字",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "integer",
+              "format": "int64"
+            }
           },
           "typeId": {
             "type": "integer",
@@ -3288,6 +3743,23 @@
           }
         }
       },
+      "ShareCreateRequest": {
+        "type": "object",
+        "required": [
+          "kind",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "快照内容（JSON 对象），序列化后不超过 1 MiB；后端原样保存，不解释"
+          },
+          "kind": {
+            "type": "string",
+            "description": "快照类型，目前只有 `appraisal`"
+          }
+        }
+      },
       "ShareCreated": {
         "type": "object",
         "required": [
@@ -3332,6 +3804,39 @@
           "state": {
             "type": "object",
             "description": "前端的编辑状态，原样保存，序列化后不超过 64 KB"
+          }
+        }
+      },
+      "ShareSnapshot": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "createdAt",
+          "data"
+        ],
+        "properties": {
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "保存时间（秒级时间戳）"
+          },
+          "data": {
+            "type": "object"
+          },
+          "expiresAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "过期时间（秒级时间戳）；没有配置保存天数时为空，此时只会因为存储超限被清除"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
           }
         }
       },
@@ -3559,6 +4064,52 @@
           },
           "sell": {
             "$ref": "#/components/schemas/SideStats"
+          },
+          "typeId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "UniverseHistory": {
+        "type": "object",
+        "description": "一个物品的全宇宙历史走势和已覆盖的日期。",
+        "required": [
+          "typeId",
+          "complete",
+          "days",
+          "entries"
+        ],
+        "properties": {
+          "complete": {
+            "type": "boolean",
+            "description": "首次回填是否完成；没完成时只覆盖最近的一段"
+          },
+          "days": {
+            "type": "integer",
+            "description": "已覆盖的天数",
+            "minimum": 0
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "description": "按日期升序；没有成交的日子没有记录"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "已覆盖的最早 / 最新一天（UTC，`YYYY-MM-DD`）；一天都没有时为 null"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "typeId": {
             "type": "integer",

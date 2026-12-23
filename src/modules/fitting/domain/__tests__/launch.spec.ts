@@ -4,7 +4,7 @@ import type { Fit } from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type LaunchLimits } from '../launch';
 import { addDrone, droneStacks, fighterStacks, normalizeBays, setDroneQuantity } from '../model';
 import { MAX_TABS, newFitTarget } from '../tabs';
-import { isTextEditingTarget } from '../keyboard';
+import { isTextEditingTarget } from '@/shared/ui/pasteShortcut';
 import { dominantRepairLayer } from '../repair';
 
 const limits: LaunchLimits = {

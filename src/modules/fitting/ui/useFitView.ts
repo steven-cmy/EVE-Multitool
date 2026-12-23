@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import type { ShipInfo } from '@/modules/fitting/domain/shipFilter';
-import { getTypeDogma, getType } from '@/core/sde';
+import { getTypeDogma, getType, CAPITAL_COLUMN } from '@/core/sde';
+import { CORE_GROUP, REQUIRED_CORE_ATTRIBUTE } from '@/modules/fitting/domain/structureCore';
 import { withDisplayStates } from '@/modules/fitting/domain/model';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
@@ -8,11 +9,11 @@ import type { BayKey } from '@/modules/fitting/ui/useFitBase';
 
 export type FitViewDeps = Pick<
   ReturnType<typeof useFitBase>,
-  'indexByType' | 'fit' | 'shipDogma' | 'stats' | 'attrOf' | 'shipCapacity' | 'i18n'
+  'indexByType' | 'fit' | 'shipDogma' | 'stats' | 'attrOf' | 'shipCapacity' | 'i18n' | 'isStructure'
 >;
 
 export function useFitView(deps: FitViewDeps) {
-  const { indexByType, fit, shipDogma, stats, attrOf, shipCapacity, i18n } = deps;
+  const { indexByType, fit, shipDogma, stats, attrOf, shipCapacity, i18n, isStructure } = deps;
   /** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */
   const browserShip = computed<ShipInfo | undefined>(() => {
     const row = indexByType.value.get(fit.value.ship.type_id);
@@ -22,7 +23,15 @@ export function useFitView(deps: FitViewDeps) {
     const rigSize = shipDogma.value?.dogmaAttributes.find(
       (entry) => entry.attributeID === 1547,
     )?.value;
-    return { typeID: fit.value.ship.type_id, groupID: row[2], rigSize };
+    const capital = row[CAPITAL_COLUMN];
+    return {
+      typeID: fit.value.ship.type_id,
+      categoryID: row[1],
+      groupID: row[2],
+      rigSize,
+      capital: capital === undefined ? undefined : capital > 0,
+      coreTypeID: attrOf(shipDogma.value, REQUIRED_CORE_ATTRIBUTE) || undefined,
+    };
   });
 
   /* ---------- 圆环外的资源弧、硬点点阵、货舱容量 ---------- */
@@ -127,6 +136,10 @@ export function useFitView(deps: FitViewDeps) {
           continue;
         }
         const type = await getType(item.type_id);
+        // 量子核心装在核心室里，不占货柜
+        if (item.slot.type === 'cargo' && type?.groupID === CORE_GROUP && isStructure.value) {
+          continue;
+        }
         const volume = (type?.volume ?? 0) * (item.quantity ?? 1);
         if (item.slot.type === 'drone_bay') {
           drone += volume;
@@ -158,7 +171,7 @@ export function useFitView(deps: FitViewDeps) {
   );
 
   const bayChips = computed<{ key: BayKey; icon: string; label: string; value: string }[]>(() => {
-    const chips: { key: BayKey; icon: string; label: string; value: string }[] = [
+    const all: { key: BayKey; icon: string; label: string; value: string }[] = [
       {
         key: 'cargo',
         icon: '▣',
@@ -173,14 +186,14 @@ export function useFitView(deps: FitViewDeps) {
       },
     ];
     if (bays.value.fighterCapacity > 0) {
-      chips.push({
+      all.push({
         key: 'fighters',
         icon: '✦',
         label: i18n.t('fitting.window.dock.fighters'),
         value: `${fixedNumber(bays.value.fighter, 1)} / ${fixedNumber(bays.value.fighterCapacity, 1)} m³`,
       });
     }
-    chips.push(
+    all.push(
       {
         key: 'implants',
         icon: '◇',
@@ -194,7 +207,17 @@ export function useFitView(deps: FitViewDeps) {
         value: `${boosterCount.value}`,
       },
     );
-    return chips;
+    if (!isStructure.value) {
+      return all;
+    }
+    // 建筑没有普通货柜、无人机、植入体和增效剂；导入的装配里真有时仍然显示，方便去掉
+    const present: Partial<Record<BayKey, boolean>> = {
+      cargo: bays.value.cargo > 0,
+      drones: bays.value.drone > 0,
+      implants: implantCount.value > 0,
+      boosters: boosterCount.value > 0,
+    };
+    return all.filter((chip) => present[chip.key] ?? true);
   });
   return { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips };
 }

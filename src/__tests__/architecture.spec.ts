@@ -36,12 +36,16 @@ const MODULE_RANK = [
   'mining',
   'pi',
   'fitting',
+  'starbase',
   'rdf',
   'epoch',
   'battle-report',
-  'map',
-  'log-analysis',
   'intel',
+  'map',
+  'wormhole',
+  'icons',
+  'log-analysis',
+  'overview',
 ];
 
 const LEGACY_DIRS = ['api', 'tools', 'views', 'components', 'stores', 'composables', 'router', 'i18n', 'settings'];

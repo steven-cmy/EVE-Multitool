@@ -145,13 +145,22 @@ pub struct Structure {
     pub is_market_structure: bool,
 }
 
-/// 文件是以建筑 id 为键的对象；没有名字的不要。
+/// 一座建筑的名字和所在星系。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StructurePlace {
+    pub name: Option<String>,
+    pub system_id: Option<i64>,
+}
+
+/// 文件是以建筑 id 为键的对象；名字和星系都没有的不要。
 pub fn parse_structures(body: &[u8]) -> Result<Vec<Structure>, String> {
     let map: HashMap<String, Structure> =
         serde_json::from_slice(body).map_err(|e| e.to_string())?;
     Ok(map
         .into_values()
-        .filter(|s| s.name.as_deref().is_some_and(|name| !name.is_empty()))
+        .filter(|s| {
+            s.name.as_deref().is_some_and(|name| !name.is_empty()) || s.solar_system_id.is_some()
+        })
         .collect())
 }
 
@@ -347,11 +356,24 @@ impl SnapshotStore {
 
     /// 这些 id 里有名字的建筑。
     pub async fn structure_names(&self, ids: &[i64]) -> Result<BTreeMap<i64, String>, sqlx::Error> {
+        Ok(self
+            .structure_places(ids)
+            .await?
+            .into_iter()
+            .filter_map(|(id, place)| Some((id, place.name?)))
+            .collect())
+    }
+
+    /// 这些 id 里列表收录的建筑：名字和所在星系（各自可能没有）。
+    pub async fn structure_places(
+        &self,
+        ids: &[i64],
+    ) -> Result<BTreeMap<i64, StructurePlace>, sqlx::Error> {
         self.ready().await?;
-        let mut names = BTreeMap::new();
+        let mut places = BTreeMap::new();
         for chunk in ids.chunks(BATCH) {
             let mut query = QueryBuilder::<Sqlite>::new(
-                "SELECT structure_id, name FROM structure WHERE structure_id IN (",
+                "SELECT structure_id, name, solar_system_id FROM structure WHERE structure_id IN (",
             );
             let mut list = query.separated(", ");
             for id in chunk {
@@ -359,10 +381,16 @@ impl SnapshotStore {
             }
             list.push_unseparated(")");
             for row in query.build().fetch_all(&self.pool).await? {
-                names.insert(row.get("structure_id"), row.get("name"));
+                places.insert(
+                    row.get("structure_id"),
+                    StructurePlace {
+                        name: Some(row.get::<String, _>("name")).filter(|name| !name.is_empty()),
+                        system_id: row.get("solar_system_id"),
+                    },
+                );
             }
         }
-        Ok(names)
+        Ok(places)
     }
 
     /// 用一份快照文件整体替换。解析在阻塞线程里进行，分批送过来入库；任何一步失败整个事务作废。

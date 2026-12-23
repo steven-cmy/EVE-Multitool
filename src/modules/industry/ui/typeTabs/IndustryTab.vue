@@ -21,6 +21,7 @@ import { inventionSourcesOf } from '@/modules/industry/domain/jobs/invention/inv
 import ActivityBlock from './ActivityBlock.vue';
 import MarketOptions from '@/shared/market/MarketOptions.vue';
 import { useItemPrices } from '@/shared/market/useItemPrices';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 
 /**
@@ -56,7 +57,9 @@ const priceIds = computed(() => [
     ),
   ),
 ]);
-const { prices } = useItemPrices(priceIds, basis);
+// 标签显示在市场页里，用市场页选的星系
+const marketPage = useMarketPageStore();
+const { prices } = useItemPrices(priceIds, basis, () => marketPage.location);
 
 const load = async () => {
   loading.value = true;

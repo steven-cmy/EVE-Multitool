@@ -44,7 +44,7 @@
     "rangeSell": "Verkauf",
     "rangeBuy": "Kauf",
     "rangeReference": "Referenz",
-    "estimateNote": "Gesamt Kauf, Gesamt Verkauf und die Preisspalten enthalten nur Preise vom Markt. Blaupausenkopien haben keine Marktaufträge und erhalten daher eine separate geschätzte Spanne, die in die Spannen-Summe eingeht. Unten = Kosten, die Kopie erneut herzustellen: bei T1 die Kopier-Jobgebühr, bei T2 die erwarteten Inventionskosten pro Lauf mal verbleibende Läufe (Skills V, kein Decryptor); T2-Originale werden als nicht existent behandelt. Unveröffentlichte Gegenstände werden nicht bewertet. Bei T3 sind es die erwarteten Reverse-Engineering-Kosten (Relikt, Datenkerne und Jobgebühr, jede mögliche Blaupause als gleich wahrscheinlich angenommen). Fraktions-, Storyline- und andere Spezialblaupausen haben kein Original im Umlauf und lassen sich nicht inventieren, daher ist unten 0. Oben = was ein Hersteller zahlen könnte: Produkterlös nach 7,5 % Steuer, minus Materialien mit dem ME des Vertrags, minus Jobgebühr, minus 10 % Gewinn auf die Kosten; nie unter dem unteren Wert, und eine Kopie, deren Herstellung Verlust bringt, wird markiert. Produkte, Materialien und Datenkerne werden unabhängig vom gewählten Modus zum CCP-Referenzdurchschnitt bewertet. Preis des Originals, Zeit, Forschung und Knappheit fehlen, es sind also grobe Spannen, keine Preise. Abyssal-Module werden nicht bewertet: Ihr Wert hängt von gewürfelten Attributen ab, die nicht im eingefügten Text stehen – prüfe sie auf Mutamarket.",
+    "estimateNote": "Gesamt Kauf, Gesamt Verkauf und die Preisspalten enthalten nur Preise vom Markt. Blaupausenkopien haben keine Marktaufträge und erhalten daher eine separate geschätzte Spanne, die in die Spannen-Summe eingeht.\nUnten = Kosten, die Kopie erneut herzustellen: bei T1 die Kopier-Jobgebühr, bei T2 die erwarteten Inventionskosten pro Lauf mal verbleibende Läufe (Skills V, kein Decryptor); T2-Originale werden als nicht existent behandelt. Unveröffentlichte Gegenstände werden nicht bewertet. Bei T3 sind es die erwarteten Reverse-Engineering-Kosten (Relikt, Datenkerne und Jobgebühr, jede mögliche Blaupause als gleich wahrscheinlich angenommen). Fraktions-, Storyline- und andere Spezialblaupausen haben kein Original im Umlauf und lassen sich nicht inventieren, daher ist unten 0.\nOben = was ein Hersteller zahlen könnte: Produkterlös nach 7,5 % Steuer, minus Materialien mit dem ME des Vertrags, minus Jobgebühr, minus 10 % Gewinn auf die Kosten; nie unter dem unteren Wert, und eine Kopie, deren Herstellung Verlust bringt, wird markiert.\nProdukte, Materialien und Datenkerne werden unabhängig vom gewählten Modus zum CCP-Referenzdurchschnitt bewertet. Preis des Originals, Zeit, Forschung und Knappheit fehlen, es sind also grobe Spannen, keine Preise.\nAbyssal-Module werden nicht bewertet: Ihr Wert hängt von gewürfelten Attributen ab, die nicht im eingefügten Text stehen – prüfe sie auf Mutamarket.",
     "scopeLabel": "Killmail-Gegenstände",
     "scopeAll": "Alle",
     "scopeDropped": "Gedroppt",
@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Strg+Enter zum Bewerten",
     "pricingLabel": "Preisberechnung",
+    "coefficient": "Faktor",
+    "coefficientHint": "Alle Preise werden mit diesem Prozentsatz multipliziert: 90 ergibt 90 % des Preises. 100 bedeutet keine Änderung.",
+    "coefficientFrozen": "Der geteilte Schnappschuss behält den gespeicherten Faktor. Zum Ändern auf aktuelle Preise umschalten.",
+    "coefficientNote": "Mit {percent} % multipliziert: Die Stückpreise, Zwischensummen und Summen unten sind berechnete Preise, keine Marktpreise. ▲ / ▼ vergleichen weiterhin den ursprünglichen Marktpreis.",
     "pricing": {
       "walk": "Ausführungsmodus"
     },
@@ -78,6 +82,33 @@
     "cancelledNote": "Abgebrochen: {done} von {total} Gegenständen bewertet; der Rest ist nicht berücksichtigt.",
     "regionalAbove": "{percent} % über dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
     "regionalBelow": "{percent} % unter dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
-    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Quelle: "
+    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Grün ist besser (höherer Kaufpreis, niedrigerer Verkaufspreis), Rot ist schlechter. Quelle: ",
+    "share": "Teilen",
+    "shareHint": "Eine Momentaufnahme dieses Ergebnisses (Gegenstände, Mengen und Preise) speichern und den Link kopieren",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Link kopiert",
+    "copyLinkFailed": "Automatisches Kopieren nicht möglich. Link: {url}",
+    "shareError": {
+      "offline": "Zum Teilen wird der Server benötigt, der gerade nicht verfügbar ist.",
+      "network": "Der Server ist nicht erreichbar. Bitte später erneut versuchen.",
+      "tooLarge": "Dieses Ergebnis ist zum Teilen zu groß.",
+      "rateLimited": "Aus deinem Netzwerk wurde zuletzt zu oft geteilt. Bitte später erneut versuchen.",
+      "failed": "Teilen fehlgeschlagen. Bitte später erneut versuchen."
+    },
+    "snapshot": {
+      "title": "Geteilte Momentaufnahme",
+      "info": "Gespeichert {time} · {detail}",
+      "expires": "Link gültig bis {time}",
+      "priceLabel": "Preise",
+      "priceThen": "Preise damals",
+      "priceLive": "Aktuelle Preise",
+      "liveNote": "Aktuelle Preise nutzen den Markt und die Preismethode, die auf dieser Seite gewählt sind.",
+      "notFound": "Diese geteilte Momentaufnahme wurde nicht gefunden. Sie ist vielleicht abgelaufen oder entfernt worden.",
+      "invalid": "Diese geteilte Momentaufnahme kann nicht gelesen werden.",
+      "unavailable": "Geteilte Momentaufnahmen sind auf diesem Server nicht verfügbar.",
+      "failed": "Die geteilte Momentaufnahme konnte nicht geladen werden. Bitte später erneut versuchen.",
+      "failedTitle": "Momentaufnahme nicht geladen",
+      "cut": "Das Ergebnis ist zu lang: Der geteilte Schnappschuss enthält nur die ersten {shown} von {total} Zeilen; die Summen enthalten den Rest nicht."
+    }
   }
 }

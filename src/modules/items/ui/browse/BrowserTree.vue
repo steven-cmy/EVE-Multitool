@@ -1,29 +1,69 @@
 <template>
   <div class="browse-tree">
     <div class="tree-search">
-      <TypePicker :placeholder="i18n.t('search.placeholder')" @select="openType" />
+      <TypePicker class="tree-picker" :placeholder="i18n.t('search.placeholder')" @select="openType" />
+      <button
+        type="button"
+        class="tree-collapse"
+        :title="i18n.t('browse.collapseAll')"
+        :aria-label="i18n.t('browse.collapseAll')"
+        @click="store.collapseAll()"
+      >
+        <n-icon size="16"><FoldUp /></n-icon>
+      </button>
+      <n-popover trigger="click" placement="bottom-end">
+        <template #trigger>
+          <button
+            type="button"
+            class="tree-collapse"
+            :title="i18n.t('browse.settings')"
+            :aria-label="i18n.t('browse.settings')"
+          >
+            <n-icon size="16"><Settings /></n-icon>
+          </button>
+        </template>
+        <div class="tree-settings">
+          <label class="tree-setting">
+            <span>{{ i18n.t('browse.byCategory') }}</span>
+            <n-switch
+              :value="store.mode === 'category'"
+              size="small"
+              @update:value="store.chooseMode($event ? 'category' : 'market')"
+            />
+          </label>
+          <DefaultLocationSetting />
+          <n-button size="small" secondary @click="refreshOrders">
+            <template #icon><n-icon><Refresh /></n-icon></template>
+            {{ i18n.t('market.orderList.refresh') }}
+          </n-button>
+          <div class="tree-order-settings">
+            <span class="tree-setting-title">{{ i18n.t('market.orderList.settings.title') }}</span>
+            <OrderSettingsPanel />
+          </div>
+          <label v-if="store.mode === 'category'" class="tree-setting">
+            <span>{{ i18n.t('types.showUnpublished') }}</span>
+            <n-switch v-model:value="store.showUnpublished" size="small" />
+          </label>
+        </div>
+      </n-popover>
     </div>
     <div class="tree-modes" role="tablist">
       <button
-        v-for="item in modes"
+        v-for="item in tabs"
         :key="item.value"
         type="button"
         role="tab"
         class="tree-mode"
-        :class="{ active: store.mode === item.value }"
-        :aria-selected="store.mode === item.value"
-        @click="store.mode = item.value"
+        :class="{ active: store.panel === item.value }"
+        :aria-selected="store.panel === item.value"
+        @click="store.panel = item.value"
       >
         {{ item.label }}
       </button>
     </div>
 
-    <label v-if="store.mode === 'category'" class="tree-unpublished">
-      <span>{{ i18n.t('types.showUnpublished') }}</span>
-      <n-switch v-model:value="store.showUnpublished" size="small" />
-    </label>
-
-    <div v-if="loading" class="tree-skeleton">
+    <QuickbarPanel v-if="store.panel === 'quickbar'" />
+    <div v-else-if="loading" class="tree-skeleton">
       <n-skeleton v-for="index in 8" :key="index" text style="width: 70%" />
     </div>
     <p v-else-if="failed" class="tree-note">{{ i18n.t('types.loadFailed') }}</p>
@@ -37,20 +77,28 @@
         role="treeitem"
         :aria-expanded="row.node.children.length ? row.expanded : undefined"
         :aria-selected="row.node.key === selectedKey"
+        @mouseenter="prefetchChildren(row.node)"
       >
         <button
           v-if="row.node.children.length"
           type="button"
           class="tree-caret"
           :aria-label="row.expanded ? i18n.t('browse.collapse') : i18n.t('browse.expand')"
-          @click="store.toggle(row.node.key)"
+          @click="onToggle(row.node)"
         >
           <n-icon size="14"><ChevronDown v-if="row.expanded" /><ChevronRight v-else /></n-icon>
         </button>
         <span v-else class="tree-caret tree-caret-empty" aria-hidden="true" />
-        <RouterLink :to="row.node.to" class="tree-link" :title="row.node.name">
-          <CrumbIcon :icon-id="row.node.iconId" :icon-type-id="row.node.iconTypeId" />
-          <span class="tree-name">{{ row.node.name }}</span>
+        <RouterLink v-slot="{ href, navigate }" :to="row.node.to" custom>
+          <a
+            :href="href"
+            class="tree-link"
+            :title="row.node.name"
+            @click="onRowClick($event, row.node, navigate)"
+          >
+            <CrumbIcon :icon-id="row.node.iconId" :icon-type-id="row.node.iconTypeId" />
+            <span class="tree-name">{{ row.node.name }}</span>
+          </a>
         </RouterLink>
       </li>
     </ul>
@@ -60,9 +108,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import type { PathCrumb } from './tree';
+import type { PathCrumb, TreeNode } from './tree';
 import { useI18n } from 'vue-i18n';
-import { ChevronDown, ChevronRight } from '@vicons/tabler';
+import { ChevronDown, ChevronRight, FoldUp, Refresh, Settings } from '@vicons/tabler';
+import { OrderSettingsPanel } from '@/modules/market';
+import { refreshOrders } from '@/shared/market/orderRefresh';
+import DefaultLocationSetting from '@/shared/market/DefaultLocationSetting.vue';
+import QuickbarPanel from '@/modules/items/ui/quickbar/QuickbarPanel.vue';
 import {
   getMarketGroupMap,
   getRepresentativeTypes,
@@ -75,6 +127,8 @@ import {
   type SdeSearchRow,
   type SdeMarketGroup,
 } from '@/core/sde';
+import { prefetchImages } from '@/core/images';
+import { crumbIconUrl } from '@/shared/type/iconUrl';
 import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -109,9 +163,9 @@ const categories = ref<SdeCategory[]>([]);
 const groups = ref<SdeGroup[]>([]);
 const icons = ref<RepresentativeTypes>();
 
-const modes = computed(() => [
-  { value: 'market' as const, label: i18n.t('browse.modeMarket') },
-  { value: 'category' as const, label: i18n.t('browse.modeCategory') },
+const tabs = computed(() => [
+  { value: 'browse' as const, label: i18n.t('browse.tabBrowse') },
+  { value: 'quickbar' as const, label: i18n.t('browse.tabQuickbar') },
 ]);
 
 const load = async () => {
@@ -206,18 +260,99 @@ const pathCrumbs = computed<PathCrumb[]>(() => {
   return crumbs.filter((crumb) => crumb.name);
 });
 watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
+
+/** 悬停或展开时提前加载子节点的图标，展开时就不会逐个出现 */
+const prefetchChildren = (node: TreeNode) => {
+  if (node.children.length === 0) return;
+  prefetchImages(node.children.map((child) => crumbIconUrl(child.iconId, child.iconTypeId)));
+};
+
+const onToggle = (node: TreeNode) => {
+  prefetchChildren(node);
+  store.toggle(node.key);
+};
+
+/**
+ * 和游戏里一样：有下级的项点一下只展开 / 收起，不改变右侧当前分组；最末级的分组才是选中。
+ * Ctrl / 中键等仍按链接处理（新标签页打开该分组）。
+ */
+const onRowClick = (event: MouseEvent, node: TreeNode, navigate: (event: MouseEvent) => unknown) => {
+  if (node.children.length === 0) {
+    void navigate(event);
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  onToggle(node);
+};
 </script>
 
 <style scoped>
 .browse-tree {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
 }
 
 .tree-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   padding: var(--s3);
   border-bottom: 1px solid var(--line-soft);
+}
+
+.tree-picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-collapse {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.tree-collapse:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tree-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.tree-setting-title {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.tree-order-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-width: 320px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.tree-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  white-space: nowrap;
 }
 
 .tree-unpublished {
@@ -262,6 +397,8 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
   padding: var(--s2) 0;
   list-style: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
   min-height: 0;
 }
 
@@ -281,7 +418,7 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
   justify-content: center;
   flex: none;
   width: 22px;
-  height: 26px;
+  height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -299,7 +436,7 @@ watch(pathCrumbs, (crumbs) => emit('path', crumbs), { immediate: true });
   gap: var(--s2);
   flex: 1;
   min-width: 0;
-  padding: 4px var(--s2) 4px 0;
+  padding: 2px var(--s2) 2px 0;
   color: var(--text);
   text-decoration: none;
 }

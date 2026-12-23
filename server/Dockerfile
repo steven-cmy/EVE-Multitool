@@ -3,7 +3,7 @@
 # 依赖层用 cargo-chef 单独缓存：只有 Cargo.toml / Cargo.lock 变了才重新编译依赖。
 # 不用 RUN --mount=type=cache：那种缓存不会写进 cache-to: type=gha，CI 上每次都是冷的。
 # 只用来在构建时生成第三方声明，不进最终镜像
-FROM node:26.15.0-trixie-slim AS node
+FROM node:26.15.1-trixie-slim AS node
 
 FROM rust:1.100.1-slim-trixie AS chef
 RUN apt-get update \
@@ -43,7 +43,7 @@ COPY scripts/third-party-notices.mjs /src/scripts/
 RUN node /src/scripts/third-party-notices.mjs cargo --target x86_64-unknown-linux-gnu \
     --out /src/THIRD-PARTY-NOTICES-icongen.txt eveicongenerator/Cargo.toml
 
-FROM debian:trixie-20261123-slim
+FROM debian:trixie-20261218-slim
 LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/steven-cmy/EVE-Multitool"
 RUN apt-get update \

@@ -1,33 +1,16 @@
 <template>
   <div class="market-location">
-    <n-radio-group :value="shownMode" size="small" @update:value="onMode">
+    <n-radio-group :value="marketStore.mode" size="small" @update:value="onMode">
       <n-radio-button value="hub">
-        {{ i18n.t('market.hub') }}
+        {{ i18n.t('market.scope.system') }}
       </n-radio-button>
       <n-radio-button value="region">
-        {{ i18n.t('market.region') }}
-      </n-radio-button>
-      <n-radio-button v-if="universe" value="universe">
-        {{ i18n.t('market.universe') }}
-      </n-radio-button>
-    </n-radio-group>
-
-    <n-radio-group
-      v-if="universe && marketStore.mode === 'universe'"
-      :value="marketStore.universeTab"
-      size="small"
-      @update:value="marketStore.setUniverseTab"
-    >
-      <n-radio-button value="hubs">
-        {{ i18n.t('market.universeHubs') }}
-      </n-radio-button>
-      <n-radio-button value="all">
-        {{ i18n.t('market.universeAll') }}
+        {{ i18n.t('market.scope.region') }}
       </n-radio-button>
     </n-radio-group>
 
     <n-select
-      v-else-if="shownMode === 'hub'"
+      v-if="marketStore.mode === 'hub'"
       :value="marketStore.hubKey"
       :options="hubOptions"
       size="small"
@@ -54,9 +37,6 @@ import { getSolarSystem, listRegions, pickLocale } from '@/core/sde';
 import type { SdeRegion, SdeSolarSystem } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore, type MarketMode } from '@/shared/market/MarketStore';
-
-/** 市场浏览器才有「全宇宙市场」；其它页面传 false，选了全宇宙时按交易中心显示 */
-const props = withDefaults(defineProps<{ universe?: boolean }>(), { universe: false });
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
@@ -89,10 +69,6 @@ const regionOptions = computed(() =>
     .filter((region) => region.regionID >= 10000000 && region.regionID < 11000000)
     .map((region) => ({ value: region.regionID, label: pickLocale(region.name, lang.value) }))
     .sort((a, b) => a.label.localeCompare(b.label)),
-);
-
-const shownMode = computed<MarketMode>(() =>
-  marketStore.mode === 'universe' && !props.universe ? 'hub' : marketStore.mode,
 );
 
 const onMode = (next: MarketMode) => {

@@ -36,12 +36,17 @@ describe('模块清单', () => {
       'industry',
       'industry-plan',
       'fitting',
+      'starbase',
       'rdf',
       'battle-report',
       'intel',
       'log-analysis',
       'epoch',
+      'overview',
       'map',
+      'system-map',
+      'wormhole',
+      'icons',
     ]);
   });
 
@@ -54,6 +59,8 @@ describe('模块清单', () => {
       'process',
       'pi',
       'mine',
+      'wormhole',
+      'starbase',
     ]);
   });
 });

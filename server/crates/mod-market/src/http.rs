@@ -21,6 +21,7 @@ use crate::model::{
 use crate::regional::{RegionalAverage, RegionalStore};
 use crate::snapshot_orders::{SnapshotStore, STRUCTURE_ID_MIN};
 use crate::store::{millis, MarketStore};
+use crate::universe_history::{UniverseHistory, UniverseHistoryStore};
 use crate::walk::{walk_book, WalkSide};
 
 /// 批量统计一次最多问多少个物品
@@ -37,6 +38,7 @@ pub struct MarketState {
     regions: Vec<u32>,
     regional: Arc<RegionalStore>,
     snapshot: Arc<SnapshotStore>,
+    universe_history: Arc<UniverseHistoryStore>,
     history: TtlCache<Vec<HistoryEntry>>,
     reference: TtlCache<Vec<ReferencePrice>>,
 }
@@ -49,6 +51,7 @@ impl MarketState {
             regional: Arc::new(RegionalStore::in_memory(regions.clone())),
             regions,
             snapshot: Arc::new(SnapshotStore::in_memory()),
+            universe_history: Arc::new(UniverseHistoryStore::in_memory()),
             history: TtlCache::default(),
             reference: TtlCache::default(),
         }
@@ -66,6 +69,17 @@ impl MarketState {
     pub fn with_snapshot(mut self, snapshot: Arc<SnapshotStore>) -> Self {
         self.snapshot = snapshot;
         self
+    }
+
+    /// 换成落盘的全宇宙历史库（默认是内存库）。
+    #[must_use]
+    pub fn with_universe_history(mut self, store: Arc<UniverseHistoryStore>) -> Self {
+        self.universe_history = store;
+        self
+    }
+
+    pub fn universe_history(&self) -> &Arc<UniverseHistoryStore> {
+        &self.universe_history
     }
 
     pub fn snapshot(&self) -> &Arc<SnapshotStore> {
@@ -409,6 +423,37 @@ async fn universe_orders(State(state): Shared, Path(type_id): Path<u32>) -> Resp
     with_cache(Json(body).into_response(), "public, max-age=30")
 }
 
+/// 一个物品的全宇宙历史走势：EVE Ref 每日归档里所有星域合并的日线，比实时晚一到两天，不调用 ESI。
+/// 成交量和订单数相加，最高最低取极值，均价按成交量加权。首次回填没做完时 `complete` 为 false。
+#[utoipa::path(
+    get,
+    path = "/v1/market/universe/{type_id}/history",
+    params(("type_id" = u32, Path, description = "物品 id")),
+    responses(
+        (status = 200, description = "走势与已覆盖的日期", body = UniverseHistory),
+        (status = 503, description = "历史库不可用"),
+    )
+)]
+async fn universe_history(State(state): Shared, Path(type_id): Path<u32>) -> Response {
+    match state.universe_history.history(type_id).await {
+        Ok(history) => {
+            let cache = if history.complete {
+                "public, max-age=300"
+            } else {
+                "public, max-age=30"
+            };
+            with_cache(Json(history).into_response(), cache)
+        }
+        Err(failure) => {
+            tracing::warn!(error = %failure, "cannot read the universe market history");
+            error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "universe history is not usable",
+            )
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct StructureNamesRequest {
     pub ids: Vec<i64>,
@@ -520,6 +565,7 @@ pub fn routes(state: Arc<MarketState>) -> Router {
         .route("/walk", post(walk))
         .route("/reference", get(reference))
         .route("/universe/{type_id}/orders", get(universe_orders))
+        .route("/universe/{type_id}/history", get(universe_history))
         .route("/structures/names", post(structure_names))
         .route("/{region}/snapshot", get(snapshot))
         .route("/{region}/{type_id}/orders", get(orders))
@@ -535,6 +581,7 @@ pub fn routes(state: Arc<MarketState>) -> Router {
         walk,
         orders,
         universe_orders,
+        universe_history,
         structure_names,
         history,
         reference
@@ -543,6 +590,7 @@ pub fn routes(state: Arc<MarketState>) -> Router {
         Snapshot,
         UniverseOrders,
         UniverseOrder,
+        UniverseHistory,
         StructureNamesRequest,
         StructureNamesResponse,
         StatsRequest,

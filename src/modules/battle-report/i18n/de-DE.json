@@ -275,6 +275,10 @@
     "refill": {
       "stopped": "{count} Kills noch ohne Daten",
       "retry": "Aktualisieren"
+    },
+    "paste": {
+      "failed": "Die Zwischenablage enthält keinen Kill-Link und keine ID, bitte prüfen und manuell suchen",
+      "empty": "Zwischenablage ist leer"
     }
   }
 }

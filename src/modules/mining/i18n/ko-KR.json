@@ -18,10 +18,10 @@
       "count": "모듈 수",
       "implant": "임플란트",
       "implantNone": "없음",
-      "burst": "지휘 버스트",
+      "burst": "커맨드 버스트",
       "burstNone": "없음",
-      "burstOptimization": "Mining Laser Optimization (주기 단축)",
-      "burstEfficiency": "Mining Laser Efficiency (잔여물 감소)",
+      "burstOptimization": "채굴 레이저 최적화 (주기 단축)",
+      "burstEfficiency": "채굴 레이저 효율성 (잔여물 감소)",
       "burstStrength": "버스트 강도 배수",
       "burstEstimated": "버스트 강도는 추정치이며 게임에서 검증되지 않았습니다",
       "hold": "화물 용량 (m³)",
@@ -31,7 +31,7 @@
       "waste": "잔여물 확률 · 성운 소모 배수",
       "wasteNote": "잔여물은 시간당 채집량을 바꾸지 않고 성운만 더 빨리 소모시킵니다. 1단위를 채집할 때마다 성운에서는 배수만큼의 단위가 소모됩니다.",
       "holdFill": "화물칸이 가득 찰 때까지",
-      "needLevel": "{name}에는 Gas Cloud Harvesting {level}이(가) 필요합니다. 현재 {have}이므로 모듈 0개로 계산합니다.",
+      "needLevel": "{name}에는 가스 성운 추출 {level}이(가) 필요합니다. 현재 {have}이므로 모듈 0개로 계산합니다.",
       "noTurret": "이 함선에는 터렛 슬롯이 없어 가스 구름 수집기를 장착할 수 없습니다. 하베스터를 사용하세요.",
       "noSlot": "이 함선에는 사용할 수 있는 상단 슬롯이 없거나 스킬이 0레벨이라 모듈을 장착할 수 없습니다."
     }
@@ -77,9 +77,9 @@
       "implant": "임플란트(슬롯 10)",
       "implantMichi": "임플란트(슬롯 7)",
       "implantNone": "없음",
-      "burst": "지휘 버스트",
+      "burst": "커맨드 버스트",
       "burstNone": "없음",
-      "burstOptimization": "Mining Laser Optimization(주기 단축)",
+      "burstOptimization": "채굴 레이저 최적화(주기 단축)",
       "burstStrength": "버스트 강도 배율",
       "extra": "추가 채굴량(m³/시간, 드론 등)",
       "hold": "광석 창고 (m³)",
@@ -131,7 +131,7 @@
     "entry": {
       "ore": "광석",
       "ice": "얼음",
-      "moon": "달 광석",
+      "moon": "위성 광석",
       "gas": "가스 구름",
       "text": "이 아이템은 채굴 도구의 \"{kind}\" 탭에 있으며, 내 함선·모듈·스킬 기준 시간당 m³와 ISK를 볼 수 있습니다.",
       "open": "채굴 도구에서 열기"

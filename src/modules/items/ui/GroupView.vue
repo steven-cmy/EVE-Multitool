@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
+import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import LazyRow from '@/modules/items/ui/LazyRow.vue';
-import TypeListItems from '@/modules/items/ui/TypeListItems.vue';
+import { typeIconUrl } from '@/shared/type/iconUrl';
+import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
+import MarketGroupItem from '@/modules/items/ui/market/MarketGroupItem.vue';
 
 const props = defineProps({
   groupid: {
@@ -56,6 +58,11 @@ const load = async () => {
 
 watch(() => props.groupid, load, { immediate: true });
 
+/** 物品并入市场页的详情：按钮对应详情里的描述 / 对比 / 市场标签 */
+const openType = (id: number, tab: string) => {
+  void router.push({ name: 'types-showinfo', params: { typeid: id }, query: { tab } });
+};
+
 watch(showUnpublished, load);
 
 // 开关状态放进 query，链接可以分享
@@ -71,7 +78,7 @@ watch(showUnpublished, (value) => {
 </script>
 
 <template>
-  <ItemBrowserLayout mode="category" :group-id="Number(groupid)">
+  <ItemBrowserLayout v-slot="{ crumbs }" mode="category" :group-id="Number(groupid)">
     <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
     <n-result
       v-else-if="notFound"
@@ -90,6 +97,7 @@ watch(showUnpublished, (value) => {
         <span class="kicker">{{ $t('types.showUnpublished') }}</span>
         <n-switch v-model:value="showUnpublished" size="small" />
       </header>
+      <BrowserPath :crumbs="crumbs" />
 
       <div v-if="loading" class="data-list">
         <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
@@ -97,11 +105,9 @@ watch(showUnpublished, (value) => {
         </div>
       </div>
       <div v-else-if="typeIds.length === 0" class="empty-note">{{ $t('types.empty') }}</div>
-      <div v-else class="data-list">
-        <LazyRow v-for="id in typeIds" :key="id">
-          <TypeListItems :id="id" type="type" />
-        </LazyRow>
-      </div>
+      <BrowserList v-else :ids="typeIds" :icon-url="typeIconUrl">
+        <template #default="{ id }"><MarketGroupItem :type-id="id" @select="openType" /></template>
+      </BrowserList>
     </section>
   </ItemBrowserLayout>
 </template>

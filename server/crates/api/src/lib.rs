@@ -22,6 +22,7 @@ use eve_mod_market::{ContractsApi, ContractsModule, LoyaltyApi, MarketApi, Marke
 use eve_mod_meta::{MetaApi, MetaModule};
 use eve_mod_relay::{RelayApi, RelayModule};
 use eve_mod_sde::{SdeApi, SdeModule};
+use eve_mod_share::{ShareApi, ShareModule};
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::{AllowOrigin, Any, CorsLayer};
 use tower_http::timeout::TimeoutLayer;
@@ -37,6 +38,7 @@ pub const OPTIONAL_MODULES: &[&str] = &[
     IconsModule::ID,
     SdeModule::ID,
     RelayModule::ID,
+    ShareModule::ID,
 ];
 
 #[derive(Debug, PartialEq, Eq)]
@@ -137,6 +139,9 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     }
     if config.modules.contains(RelayModule::ID) {
         modules.push(Box::new(RelayModule::new(&config)));
+    }
+    if config.modules.contains(ShareModule::ID) {
+        modules.push(Box::new(ShareModule::new(&config)));
     }
     if config.modules.contains(EsiModule::ID) {
         modules.push(Box::new(EsiModule::new(&config)));
@@ -244,6 +249,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(EsiApi::openapi());
     doc.merge(SdeApi::openapi());
     doc.merge(RelayApi::openapi());
+    doc.merge(ShareApi::openapi());
     doc.merge(admin::AdminApi::openapi());
     doc
 }

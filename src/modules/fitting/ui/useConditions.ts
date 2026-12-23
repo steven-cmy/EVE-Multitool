@@ -1,23 +1,18 @@
 import { computed, ref } from 'vue';
+import { DAMAGE_PRESETS } from '@/modules/fitting/domain/damageProfiles';
 
 /**
  * 装配的计算条件：伤害类型占比、反应式装甲、增效剂副作用、放出的无人机。
  * 写进 localStorage（只保存这些条件，不含装配本身）。
  */
 
-export type DamagePreset = 'uniform' | 'em' | 'thermal' | 'kinetic' | 'explosive' | 'custom';
-export type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
+/** uniform、单一类型、npc:<势力>、ammo:<typeID> 或 custom */
+export type DamagePreset = string;
+export const SECURITY_LEVELS = ['high_sec', 'low_sec', 'null_sec', 'wormhole'] as const;
+export type SecurityLevel = (typeof SECURITY_LEVELS)[number];
 
-/** 界面不提供安全等级选项：按 0.0 计算，这里什么装备都能开启 */
+/** 舰船不提供安全等级选项：按 0.0 计算，这里什么装备都能开启。建筑另有选项（structureSecurity） */
 export const FITTING_SECURITY: SecurityLevel = 'null_sec';
-
-export const DAMAGE_PRESETS: Record<Exclude<DamagePreset, 'custom'>, Record<string, number>> = {
-  uniform: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
-  em: { em: 1, thermal: 0, kinetic: 0, explosive: 0 },
-  thermal: { em: 0, thermal: 1, kinetic: 0, explosive: 0 },
-  kinetic: { em: 0, thermal: 0, kinetic: 1, explosive: 0 },
-  explosive: { em: 0, thermal: 0, kinetic: 0, explosive: 1 },
-};
 
 const STORAGE_KEY = 'fitting-conditions';
 
@@ -25,7 +20,10 @@ export function useConditions() {
   const damagePreset = ref<DamagePreset>('uniform');
   const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
   const reactiveAdapt = ref(true);
-  const activeDrones = ref<Record<number, number>>({});
+  /** 建筑所在星系的安全等级：影响改装件加成和能上线的装备 */
+  const structureSecurity = ref<SecurityLevel>(FITTING_SECURITY);
+  /** 键见 model.ts 的 droneKey：普通无人机是 typeID，突变无人机带上数值 */
+  const activeDrones = ref<Record<string, number>>({});
   const activeFighters = ref<Record<number, number>>({});
   /** 每种增效剂打开的副作用 effectID；没有记录时沿用装配自带的 */
   const boosterSideEffectIDs = ref<Record<number, number[]>>({});
@@ -43,6 +41,7 @@ export function useConditions() {
         damagePreset?: DamagePreset;
         damage?: Record<string, number>;
         reactiveAdapt?: boolean;
+        structureSecurity?: SecurityLevel;
         activeDrones?: Record<string, number>;
         activeFighters?: Record<number, number>;
         boosterSideEffectIDs?: Record<number, number[]>;
@@ -50,9 +49,12 @@ export function useConditions() {
       if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
       if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
       if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
+      if (parsed.structureSecurity && SECURITY_LEVELS.includes(parsed.structureSecurity)) {
+        structureSecurity.value = parsed.structureSecurity;
+      }
       if (parsed.activeDrones) {
         activeDrones.value = Object.fromEntries(
-          Object.entries(parsed.activeDrones).map(([id, count]) => [Number(id), Number(count)]),
+          Object.entries(parsed.activeDrones).map(([key, count]) => [key, Number(count)]),
         );
       }
       if (parsed.activeFighters) {
@@ -84,6 +86,7 @@ export function useConditions() {
           damagePreset: damagePreset.value,
           damage: damage.value,
           reactiveAdapt: reactiveAdapt.value,
+          structureSecurity: structureSecurity.value,
           activeDrones: activeDrones.value,
           activeFighters: activeFighters.value,
           boosterSideEffectIDs: boosterSideEffectIDs.value,
@@ -96,8 +99,9 @@ export function useConditions() {
 
   const setDamagePreset = (preset: DamagePreset) => {
     damagePreset.value = preset;
-    if (preset !== 'custom') {
-      damage.value = { ...DAMAGE_PRESETS[preset] };
+    const shares = DAMAGE_PRESETS[preset];
+    if (shares) {
+      damage.value = { ...shares };
     }
   };
 
@@ -106,8 +110,8 @@ export function useConditions() {
     damagePreset.value = 'custom';
   };
 
-  const setDroneActive = (typeID: number, count: number) => {
-    activeDrones.value = { ...activeDrones.value, [typeID]: Math.max(0, Math.round(count)) };
+  const setDroneActive = (key: string, count: number) => {
+    activeDrones.value = { ...activeDrones.value, [key]: Math.max(0, Math.round(count)) };
   };
 
   const damageProfile = computed(() => ({
@@ -123,6 +127,7 @@ export function useConditions() {
     damagePreset,
     damage,
     reactiveAdapt,
+    structureSecurity,
     activeDrones,
     activeFighters,
     boosterSideEffectIDs,

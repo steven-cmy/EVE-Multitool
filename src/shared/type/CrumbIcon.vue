@@ -1,18 +1,20 @@
 <template>
-  <span class="crumb-icon" aria-hidden="true">
-    <img v-if="url" :src="url" alt="" width="16" height="16" loading="lazy" @error="onError" />
-    <n-icon v-else size="14"><Package /></n-icon>
+  <span class="crumb-icon" aria-hidden="true" :style="{ width: `${size}px`, height: `${size}px` }">
+    <img v-if="url" :src="url" alt="" :width="size" :height="size" loading="lazy" @error="onError" />
+    <n-icon v-else :size="Math.round(size * 0.875)"><Package /></n-icon>
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Package } from '@vicons/tabler';
-import { getImageUrl } from '@/core/images';
 import { pickUiIcon } from '@/core/sde/uiIcon';
+import { crumbIconUrl } from './iconUrl';
 
 /** 面包屑里的小图标：本地界面图标 → 代表物品图标 → 通用图标，逐级回退 */
-const props = defineProps<{ iconId?: number; iconTypeId?: number }>();
+const props = withDefaults(defineProps<{ iconId?: number; iconTypeId?: number; size?: number }>(), {
+  size: 16,
+});
 
 const localFailed = ref(false);
 const failed = ref(false);
@@ -29,9 +31,7 @@ const url = computed(() => {
   const source = pickUiIcon(props.iconId, props.iconTypeId);
   if (source.kind === 'local' && !localFailed.value) return source.url;
   const typeId = source.kind === 'type' ? source.typeId : props.iconTypeId;
-  return typeId
-    ? getImageUrl({ id: typeId, category: 'types', variation: 'icon', size: 32 })
-    : undefined;
+  return typeId ? crumbIconUrl(undefined, typeId, props.size) : undefined;
 });
 
 const onError = () => {
@@ -48,15 +48,14 @@ const onError = () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
   flex: none;
   color: var(--accent);
 }
 
 .crumb-icon img {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 </style>

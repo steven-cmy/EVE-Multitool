@@ -6,13 +6,26 @@
     "failed": "지도를 불러오지 못했습니다. 연결 상태와 브라우저의 WebGL 지원을 확인하세요.",
     "search": "성계 검색",
     "hint2d": "끌어서 이동, 휠이나 두 손가락으로 확대/축소. 성계를 누르면 상세 정보.",
-    "hint3d": "끌어서 회전, 오른쪽 끌기나 두 손가락으로 이동, 휠이나 핀치로 확대/축소.",
+    "hint3d": "왼쪽 클릭으로 선택, 더블클릭으로 가운데 맞춤, 왼쪽 드래그로 회전, 오른쪽 드래그로 이동, 오른쪽 클릭으로 메뉴, 휠로 확대/축소. 터치: 한 손가락 회전, 두 손가락 이동과 확대/축소, 길게 눌러 메뉴.",
     "color": {
       "label": "색 기준",
       "security": "보안 등급",
       "region": "리전",
       "sovereignty": "주권",
-      "kills": "킬"
+      "kills": "킬",
+      "variant": "옵션",
+      "incursions": "침공",
+      "factionWarfare": "진영 전쟁",
+      "sovCampaigns": "점령 캠페인",
+      "sovWindow": "점령 취약 시간대",
+      "sovDevelopment": "점령 개발 지수",
+      "industry": "산업 비용 지수",
+      "entity": "개체 활동",
+      "mine": "내 자산",
+      "planetTypes": "행성 유형",
+      "activity": "최근 1시간 활동",
+      "killValue": "격침 손실 가치",
+      "killTrend": "격침 추세"
     },
     "sov": {
       "npc": "NPC",
@@ -23,7 +36,8 @@
       "detail": "상세",
       "route": "경로",
       "jump": "점프",
-      "marks": "표시"
+      "marks": "표시",
+      "mine": "내 것"
     },
     "detail": {
       "empty": "지도에서 성계를 고르거나 검색하세요.",
@@ -31,7 +45,7 @@
       "region": "리전",
       "sovereignty": "주권",
       "kills1h": "최근 1시간 킬",
-      "killsValue": "함선 {ships}, 팟 {pods}, NPC {npc}",
+      "killsValue": "함선 {ships}, 캡슐 {pods}",
       "jumps1h": "최근 1시간 점프",
       "neighbours": "스타게이트 인접 성계",
       "noGates": "스타게이트가 없습니다.",
@@ -40,7 +54,24 @@
       "noKills": "최근 24시간 동안 킬이 없습니다.",
       "killCount": "킬 {count}건",
       "heat": "{period} 킬",
-      "heatValue": "{kills}건 (플레이어 {players}), 손실 {value} ISK"
+      "heatValue": "{kills}건 (플레이어 {players}), 손실 {value} ISK",
+      "incursion": "침공",
+      "incursionValue": "{role}, {state}, 영향력 {influence}%",
+      "fw": "진영 전쟁",
+      "fwValue": "소유 {owner}, 점령 {occupier}, {state}, 승리 점수 {points} / {threshold}",
+      "campaign": "점령 캠페인",
+      "campaignValue": "{type}, {start} 시작",
+      "development": "개발 지수",
+      "developmentValue": "군사 {military}, 산업 {industrial}, 전략 {strategic}",
+      "window": "취약 시간대",
+      "windowActive": "허브가 캠페인 중",
+      "entity": "개체 격침 / 손실",
+      "entityValue": "격침 {kills}, 손실 {losses}",
+      "openBattleReport": "이 항성계를 전투 보고서로 열기 (24시간)",
+      "npc1h": "최근 1시간 NPC 킬",
+      "notProvided": "ESI가 이 공간의 데이터를 제공하지 않음",
+      "openSystemMap": "항성계 내부 지도 열기",
+      "openWormhole": "웜홀 정보 열기"
     },
     "actions": {
       "from": "출발지로",
@@ -70,7 +101,7 @@
     },
     "jump": {
       "ship": "함선",
-      "skill": "Jump Drive Calibration",
+      "skill": "점프 드라이브 최적화",
       "range": "점프 거리: {ly} 광년",
       "pickShip": "함선을 고르면 점프 거리가 표시됩니다.",
       "inRange": "출발지 범위 안에 성계 {count}개",
@@ -99,9 +130,192 @@
       "period24": "24시간",
       "period168": "7일",
       "playersOnly": "플레이어 킬만",
-      "oneHour": "최근 1시간은 ESI의 함선과 팟 수입니다.",
+      "oneHour": "최근 1시간은 ESI의 함선과 캡슐 수입니다.",
       "unavailable": "24시간과 7일 데이터는 서버가 필요하지만 지금은 연결할 수 없습니다.",
       "partial": "서버에는 {since} 이후의 데이터만 온전합니다."
+    },
+    "incursion": {
+      "staging": "집결 항성계",
+      "infested": "침식된 항성계",
+      "none": "침공 없음"
+    },
+    "fw": {
+      "caldari": "칼다리",
+      "minmatar": "민마타",
+      "amarr": "아마르",
+      "gallente": "갈란테",
+      "dimNote": "어두운 색: 분쟁 없음"
+    },
+    "campaign": {
+      "tcu_defense": "TCU 방어",
+      "ihub_defense": "점령 허브 방어",
+      "station_defense": "정거장 방어",
+      "station_freeport": "정거장 자유항"
+    },
+    "window": {
+      "now": "지금 취약 / 캠페인 중",
+      "soon6": "6시간 이내",
+      "soon24": "24시간 이내",
+      "later": "24시간 이후"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "군사",
+        "industrial": "산업",
+        "strategic": "전략"
+      },
+      "industry": {
+        "manufacturing": "제조",
+        "reaction": "반응",
+        "copying": "복사",
+        "invention": "발명",
+        "researching_time_efficiency": "시간 효율 연구",
+        "researching_material_efficiency": "재료 효율 연구"
+      },
+      "mine": {
+        "location": "현재 위치",
+        "assets": "자산",
+        "orders": "시장 주문",
+        "jobs": "산업 작업",
+        "planets": "PI 식민지",
+        "clones": "클론",
+        "contracts": "진행 중 계약",
+        "assetValue": "자산 가치"
+      },
+      "planetTypes": {
+        "temperate": "온대",
+        "ice": "얼음",
+        "gas": "가스",
+        "oceanic": "해양",
+        "lava": "용암",
+        "barren": "불모",
+        "storm": "폭풍",
+        "plasma": "플라즈마"
+      },
+      "activity": {
+        "ships": "함선 격침",
+        "pods": "캡슐 격침",
+        "npc": "NPC 격침",
+        "jumps": "점프 수"
+      },
+      "killValue": {
+        "24": "24시간",
+        "168": "7일"
+      }
+    },
+    "entity": {
+      "placeholder": "캐릭터, 코퍼레이션 또는 얼라이언스 이름",
+      "search": "검색",
+      "days": "{days}일",
+      "hint": "이름을 검색하면 해당 개체의 격침과 손실 위치를 볼 수 있습니다(이 사이트의 킬 데이터베이스).",
+      "notFound": "이름을 찾을 수 없습니다.",
+      "failed": "데이터 없음: 백엔드에 연결할 수 있어야 합니다.",
+      "shown": "{name}: {count}개 항성계에서 격침 또는 손실.",
+      "incomplete": "데이터가 불완전합니다(요청당 한도 초과 또는 범위 밖)."
+    },
+    "mine": {
+      "login": "로그인하고 권한을 허용하면 캐릭터의 위치, 자산, 주문, 산업 작업, 식민지, 클론, 계약을 지도에서 볼 수 있습니다.",
+      "charactersHint": "선택하지 않으면 로그인한 모든 캐릭터이며, 여러 캐릭터는 합산됩니다.",
+      "refresh": "새로고침",
+      "summary": "{systems}개 항성계에 {total}건",
+      "unplaced": "{count}건은 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
+      "needScope": "다음 캐릭터는 일부 권한이 없습니다. 다시 인증하면 해당 데이터를 읽을 수 있습니다:",
+      "error": {
+        "unauthorized": "{name}: 다시 로그인하세요.",
+        "missingScope": "{name}: 이 데이터는 허용되지 않았습니다.",
+        "rateLimited": "{name}: ESI 속도 제한, {seconds}초 후 다시 시도하세요.",
+        "notFound": "{name}: 데이터가 없습니다.",
+        "server": "{name}: ESI를 일시적으로 사용할 수 없습니다.",
+        "network": "{name}: ESI에 연결할 수 없습니다.",
+        "http": "{name}: ESI가 요청을 거부했습니다."
+      },
+      "summaryValue": "{systems}개 항성계에 약 {total} ISK",
+      "unplacedValue": "약 {count} ISK는 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
+      "valueNote": "장착된 모듈과 드론 베이·파이터 베이 안의 아이템은 평가액에 포함되지 않으므로 실제 가치는 더 높습니다."
+    },
+    "retry": "다시 시도",
+    "sourceFailed": "불러오지 못함: {names}. 지도와 상세 정보에 이 데이터가 빠져 있을 뿐, 없다는 뜻은 아닙니다.",
+    "source": {
+      "kills": "최근 1시간 킬",
+      "jumps": "최근 1시간 점프",
+      "sovereignty": "주권",
+      "incursions": "침공",
+      "factionWarfare": "진영 전쟁",
+      "sovCampaigns": "점령 캠페인",
+      "industry": "산업 비용 지수",
+      "planetTypes": "행성 유형",
+      "marketPrices": "시장 가격"
+    },
+    "local": {
+      "title": "항성계 내부 지도",
+      "pick": "지도에서 개체를 클릭하거나 목록에서 선택하세요.",
+      "kind": {
+        "star": "항성",
+        "effect": "항성계 효과",
+        "planet": "행성",
+        "moon": "위성",
+        "belt": "소행성 벨트",
+        "gate": "스타게이트",
+        "station": "정거장"
+      },
+      "focus": "가까이 보기",
+      "setReference": "여기서부터 측정",
+      "clearReference": "측정 기준 해제",
+      "destination": "목적지",
+      "enter": "{name} 진입",
+      "showOnMap": "성계 지도에서 보기",
+      "services": "정거장 서비스",
+      "resources": "행성 자원",
+      "noColony": "이 행성에는 정착할 수 없습니다.",
+      "around": "주변",
+      "row": {
+        "effect": "효과",
+        "toStar": "항성과의 거리",
+        "toReference": "{name}까지의 거리",
+        "toParent": "{name}까지의 거리",
+        "radius": "반지름",
+        "spectralClass": "분광형",
+        "temperature": "온도",
+        "luminosity": "광도",
+        "age": "나이",
+        "gravity": "표면 중력",
+        "density": "밀도",
+        "escapeVelocity": "탈출 속도",
+        "orbitPeriod": "공전 주기",
+        "rotation": "자전 주기",
+        "owner": "소유자",
+        "efficiency": "재처리 효율",
+        "take": "재처리 세금"
+      },
+      "filter": "이름 또는 유형으로 필터",
+      "distanceFrom": "거리는 {name} 기준입니다.",
+      "noMatch": "일치하는 항목이 없습니다.",
+      "whole": "전체 항성계",
+      "top": "위에서 보기",
+      "labels": "이름",
+      "failed": "항성계를 불러오지 못했습니다. 연결을 확인하세요.",
+      "missing": "이 ID의 항성계가 없습니다.",
+      "incomplete": "{count}개 기록을 불러오지 못해 일부 개체가 빠졌을 수 있습니다.",
+      "loading": "천체 불러오는 중…",
+      "hint": "왼쪽 클릭으로 선택, 더블클릭으로 가운데 맞춤, 왼쪽 드래그로 회전, 오른쪽 드래그로 이동, 오른쪽 클릭으로 메뉴, 휠로 확대/축소. 터치: 한 손가락 회전, 두 손가락 이동과 확대/축소, 길게 눌러 메뉴. 행성을 확대하면 위성, 벨트, 정거장이 나타납니다. 플레이어 구조물, 잔해, 시그니처는 정적 데이터에 없어 표시되지 않습니다.",
+      "tabs": {
+        "body": "선택",
+        "list": "개체",
+        "system": "항성계"
+      },
+      "noInfo": "이 항성계의 통계가 없습니다."
+    },
+    "planets": {
+      "title": "행성",
+      "failed": "행성 데이터를 불러오지 못했습니다.",
+      "none": "행성이 없습니다.",
+      "openPi": "행성 개발 도구에서 열기",
+      "noColony": "정착할 수 있는 행성이 없습니다."
+    },
+    "menu": {
+      "center": "가운데로",
+      "detail": "자세히 보기",
+      "reset": "시점 초기화"
     }
   }
 }

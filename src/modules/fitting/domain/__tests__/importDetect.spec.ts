@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectImportFormat, extractEsfLink } from '../importDetect';
+import { detectImportFormat, extractEsfLink, normalizeEft } from '../importDetect';
 
 describe('detectImportFormat', () => {
   it('EFT 以 [Ship, Name] 开头', () => {
@@ -40,5 +40,16 @@ describe('extractEsfLink', () => {
 
   it('普通 EFT 不认', () => {
     expect(extractEsfLink('[Rifter, x]')).toBeUndefined();
+  });
+});
+
+describe('normalizeEft', () => {
+  it('去掉本地化标签和翻译标记，不动装配名', () => {
+    expect(
+      normalizeEft('[裂谷级*, *主力*]\n损伤控制 II*\n200mm AutoCannon II*, Hail S* /OFFLINE\n药* x3\n'),
+    ).toBe('[裂谷级, *主力*]\n损伤控制 II\n200mm AutoCannon II, Hail S /offline\n药 x3\n');
+    expect(normalizeEft('[Rifter, a]\n<localized hint="Hail S">冰雹 S*</localized> x2')).toBe(
+      '[Rifter, a]\nHail S x2',
+    );
   });
 });

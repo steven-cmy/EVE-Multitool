@@ -6,13 +6,26 @@
     "failed": "星图加载失败。请检查网络，并确认浏览器支持 WebGL。",
     "search": "搜索星系",
     "hint2d": "拖动平移，滚轮或双指缩放，点击星系看详情。",
-    "hint3d": "拖动旋转，右键或双指拖动平移，滚轮或双指缩放。",
+    "hint3d": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮缩放。触屏：单指旋转，双指平移和缩放，长按打开菜单。",
     "color": {
       "label": "着色",
       "security": "安全等级",
       "region": "星域",
       "sovereignty": "主权",
-      "kills": "击杀"
+      "kills": "击杀",
+      "variant": "子选项",
+      "incursions": "入侵",
+      "factionWarfare": "势力战争",
+      "sovCampaigns": "主权战役",
+      "sovWindow": "主权脆弱窗口",
+      "sovDevelopment": "主权发展指数",
+      "industry": "工业成本指数",
+      "entity": "实体击杀",
+      "mine": "我的财产",
+      "planetTypes": "行星类型",
+      "activity": "近 1 小时活动",
+      "killValue": "击杀损失价值",
+      "killTrend": "击杀趋势"
     },
     "sov": {
       "npc": "NPC",
@@ -23,7 +36,8 @@
       "detail": "详情",
       "route": "路线",
       "jump": "跳跃",
-      "marks": "标记"
+      "marks": "标记",
+      "mine": "我的"
     },
     "detail": {
       "empty": "在图上点选星系，或搜索一个。",
@@ -31,7 +45,7 @@
       "region": "星域",
       "sovereignty": "主权",
       "kills1h": "近 1 小时击杀",
-      "killsValue": "舰船 {ships}，逃生舱 {pods}，NPC {npc}",
+      "killsValue": "舰船 {ships}，太空舱 {pods}",
       "jumps1h": "近 1 小时跳跃",
       "neighbours": "星门邻居",
       "noGates": "没有星门。",
@@ -40,7 +54,24 @@
       "noKills": "近 24 小时没有击杀。",
       "killCount": "{count} 条击杀",
       "heat": "{period}击杀",
-      "heatValue": "{kills} 次（玩家 {players}），损失 {value} ISK"
+      "heatValue": "{kills} 次（玩家 {players}），损失 {value} ISK",
+      "incursion": "入侵",
+      "incursionValue": "{role}，{state}，影响力 {influence}%",
+      "fw": "势力战争",
+      "fwValue": "拥有者 {owner}，占领者 {occupier}，{state}，胜利点 {points} / {threshold}",
+      "campaign": "主权战役",
+      "campaignValue": "{type}，{start} 开始",
+      "development": "发展指数",
+      "developmentValue": "军事 {military}，工业 {industrial}，战略 {strategic}",
+      "window": "脆弱窗口",
+      "windowActive": "枢纽正处于战役中",
+      "entity": "该实体击杀 / 损失",
+      "entityValue": "击杀 {kills}，损失 {losses}",
+      "openBattleReport": "用战报打开这个星系（24 小时）",
+      "npc1h": "近 1 小时刷怪（NPC 击杀）",
+      "notProvided": "ESI 不提供这类星系的数据",
+      "openSystemMap": "打开星系内地图",
+      "openWormhole": "查看虫洞资料"
     },
     "actions": {
       "from": "设为起点",
@@ -65,12 +96,12 @@
     "route": {
       "shortest": "最短",
       "highsec": "只走高安",
-      "avoidUnsafe": "避开低安和 0.0",
+      "avoidUnsafe": "避开低安和零安",
       "jumps": "{count} 跳"
     },
     "jump": {
       "ship": "舰船",
-      "skill": "跳跃引擎校准",
+      "skill": "跳跃引擎校对理论",
       "range": "跳跃距离：{ly} 光年",
       "pickShip": "选择舰船后显示跳跃距离。",
       "inRange": "起点范围内有 {count} 个星系",
@@ -99,9 +130,192 @@
       "period24": "24 小时",
       "period168": "7 天",
       "playersOnly": "只看玩家击杀",
-      "oneHour": "近 1 小时按 ESI 的舰船与逃生舱击杀数计算。",
-      "unavailable": "24 小时和 7 天的数据需要服务端，目前连不上。",
-      "partial": "服务端只有 {since} 之后的完整数据。"
+      "oneHour": "近 1 小时按 ESI 的舰船与太空舱击杀数计算。",
+      "unavailable": "24 小时和 7 天的数据需要后端，目前连不上。",
+      "partial": "后端只有 {since} 之后的完整数据。"
+    },
+    "incursion": {
+      "staging": "集结星系",
+      "infested": "被入侵星系",
+      "none": "无入侵"
+    },
+    "fw": {
+      "caldari": "加达里",
+      "minmatar": "米玛塔尔",
+      "amarr": "艾玛",
+      "gallente": "盖伦特",
+      "dimNote": "暗色：未争夺"
+    },
+    "campaign": {
+      "tcu_defense": "TCU 防御",
+      "ihub_defense": "主权枢纽防御",
+      "station_defense": "空间站防御",
+      "station_freeport": "空间站自由港"
+    },
+    "window": {
+      "now": "正在脆弱 / 战役中",
+      "soon6": "6 小时内",
+      "soon24": "24 小时内",
+      "later": "24 小时后"
+    },
+    "variant": {
+      "sovDevelopment": {
+        "military": "军事",
+        "industrial": "工业",
+        "strategic": "战略"
+      },
+      "industry": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "copying": "复制",
+        "invention": "发明",
+        "researching_time_efficiency": "时间效率研究",
+        "researching_material_efficiency": "材料效率研究"
+      },
+      "mine": {
+        "location": "当前位置",
+        "assets": "资产",
+        "orders": "市场挂单",
+        "jobs": "工业任务",
+        "planets": "行星殖民地",
+        "clones": "克隆体",
+        "contracts": "未完成合同",
+        "assetValue": "资产估值"
+      },
+      "planetTypes": {
+        "temperate": "温和",
+        "ice": "冰",
+        "gas": "气态",
+        "oceanic": "海洋",
+        "lava": "熔岩",
+        "barren": "荒芜",
+        "storm": "风暴",
+        "plasma": "等离子"
+      },
+      "activity": {
+        "ships": "舰船击杀",
+        "pods": "太空舱击杀",
+        "npc": "NPC 击杀",
+        "jumps": "跳跃数"
+      },
+      "killValue": {
+        "24": "24 小时",
+        "168": "7 天"
+      }
+    },
+    "entity": {
+      "placeholder": "输入角色、军团或联盟名",
+      "search": "查询",
+      "days": "{days} 天",
+      "hint": "输入名字后查询，在图上看它的击杀和损失分布（本站击杀库）。",
+      "notFound": "找不到这个名字。",
+      "failed": "取不到数据：需要连接后端。",
+      "shown": "{name}：{count} 个星系有击杀或损失。",
+      "incomplete": "数据不完整（超过单次上限或超出击杀库覆盖）。"
+    },
+    "mine": {
+      "login": "登录并授权后，可以在星图上看自己角色的位置、资产、挂单、工业任务、殖民地、克隆体和合同。",
+      "charactersHint": "不勾选表示全部已登录角色；多个角色会合计。",
+      "refresh": "刷新",
+      "summary": "{total} 条，{systems} 个星系",
+      "unplaced": "另有 {count} 条找不到所在星系（例如没有权限读取的私人建筑），没有画在图上。",
+      "needScope": "下列角色还缺部分权限，重新授权后才能读取对应数据：",
+      "error": {
+        "unauthorized": "{name}：需要重新登录。",
+        "missingScope": "{name}：缺少这项数据的授权。",
+        "rateLimited": "{name}：ESI 限速，{seconds} 秒后再试。",
+        "notFound": "{name}：没有找到数据。",
+        "server": "{name}：ESI 暂时不可用。",
+        "network": "{name}：连不上 ESI。",
+        "http": "{name}：ESI 拒绝了请求。"
+      },
+      "summaryValue": "约 {total} ISK，{systems} 个星系",
+      "unplacedValue": "另有约 {count} ISK 的资产找不到所在星系（例如没有权限读取的私人建筑），没有计入图上。",
+      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机挂舱里的物品，实际价值会更高。"
+    },
+    "retry": "重试",
+    "sourceFailed": "以下数据加载失败：{names}。图上和详情里没有显示，不代表实际没有。",
+    "source": {
+      "kills": "近 1 小时击杀",
+      "jumps": "近 1 小时跳跃",
+      "sovereignty": "主权",
+      "incursions": "入侵",
+      "factionWarfare": "势力战争",
+      "sovCampaigns": "主权战役",
+      "industry": "工业成本指数",
+      "planetTypes": "行星类型",
+      "marketPrices": "市场均价"
+    },
+    "local": {
+      "title": "星系内地图",
+      "pick": "在图上点选一个实体，或从列表里选。",
+      "kind": {
+        "star": "恒星",
+        "effect": "星系效应",
+        "planet": "行星",
+        "moon": "卫星",
+        "belt": "小行星带",
+        "gate": "星门",
+        "station": "空间站"
+      },
+      "focus": "移近查看",
+      "setReference": "从这里测距",
+      "clearReference": "取消测距起点",
+      "destination": "通往",
+      "enter": "进入 {name}",
+      "showOnMap": "在星图中查看",
+      "services": "空间站服务",
+      "resources": "行星资源",
+      "noColony": "这颗行星不能殖民。",
+      "around": "附近",
+      "row": {
+        "effect": "效应",
+        "toStar": "距恒星",
+        "toReference": "距 {name}",
+        "toParent": "距 {name}",
+        "radius": "半径",
+        "spectralClass": "光谱类型",
+        "temperature": "温度",
+        "luminosity": "光度",
+        "age": "年龄",
+        "gravity": "表面重力",
+        "density": "密度",
+        "escapeVelocity": "逃逸速度",
+        "orbitPeriod": "公转周期",
+        "rotation": "自转周期",
+        "owner": "所有者",
+        "efficiency": "精炼效率",
+        "take": "精炼税"
+      },
+      "filter": "按名称或类型筛选",
+      "distanceFrom": "距离从 {name} 算起。",
+      "noMatch": "没有符合的实体。",
+      "whole": "整个星系",
+      "top": "俯视",
+      "labels": "名称",
+      "failed": "星系加载失败，请检查网络。",
+      "missing": "没有这个 ID 的星系。",
+      "incomplete": "有 {count} 条记录没有取到，图上可能缺少一些实体。",
+      "loading": "正在加载天体…",
+      "hint": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮缩放。触屏：单指旋转，双指平移和缩放，长按打开菜单。放大行星后会出现它的卫星、小行星带和空间站。玩家建筑、残骸和信号不在静态数据里，图上没有。",
+      "tabs": {
+        "body": "选中",
+        "list": "实体",
+        "system": "星系"
+      },
+      "noInfo": "这个星系没有统计信息。"
+    },
+    "planets": {
+      "title": "行星",
+      "failed": "行星数据加载失败。",
+      "none": "没有行星。",
+      "openPi": "在行星开发工具中打开",
+      "noColony": "没有可以殖民的行星。"
+    },
+    "menu": {
+      "center": "居中",
+      "detail": "查看详情",
+      "reset": "重置视角"
     }
   }
 }

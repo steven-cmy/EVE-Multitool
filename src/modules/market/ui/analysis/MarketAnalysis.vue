@@ -4,7 +4,9 @@
       <div class="analysis-head">
         <h3 class="analysis-title">
           {{ i18n.t('market.chart.title') }}
-          <span class="analysis-region">{{ regionName }}</span>
+          <span class="analysis-region">{{
+            universeHistory && tab === 'history' ? i18n.t('market.universe') : regionName
+          }}</span>
         </h3>
         <div class="analysis-actions">
           <IconButton
@@ -87,8 +89,8 @@
             </n-alert>
             <n-empty v-else-if="history.length === 0" :description="i18n.t('market.noHistory')" />
             <template v-else>
-              <HistoryChart ref="chart" :analysis="analysis" :settings="settings" />
-              <p class="analysis-note">{{ i18n.t(`market.chart.historyNote${singleMarket ? 'Global' : ''}`) }}</p>
+              <HistoryChart ref="chart" :analysis="analysis" :settings="chartSettings" />
+              <p class="analysis-note">{{ i18n.t(historyNote) }}</p>
             </template>
           </template>
 
@@ -113,6 +115,7 @@
         <ChartSettingsPanel
           :tab="tab"
           :can-export="analysis.rows.length > 0"
+          :universe="universeHistory"
           @export-csv="exportCsv"
           @export-png="exportPng"
         />
@@ -148,6 +151,8 @@ const props = defineProps<{
   historyError?: string;
   /** 全宇宙只有一个市场时没有中心对比 */
   singleMarket?: boolean;
+  /** `history` 是所有星域合并的，不是 `location` 所在星域的 */
+  universeHistory?: boolean;
   /** 当前买卖价差（%） */
   spread?: number;
 }>();
@@ -156,6 +161,17 @@ const i18n = useI18n();
 const { compact, percent } = useMarketFormat();
 const store = useChartSettingsStore();
 const settings = computed(() => store.settings);
+const chartSettings = computed(() =>
+  props.universeHistory
+    ? { ...settings.value, priceStyle: settings.value.universeStyle }
+    : settings.value,
+);
+const historyNote = computed(() => {
+  if (props.universeHistory) {
+    return 'market.chart.historyNoteUniverse';
+  }
+  return props.singleMarket ? 'market.chart.historyNoteGlobal' : 'market.chart.historyNote';
+});
 
 const tab = ref<'history' | 'depth' | 'compare'>('history');
 /** 对比页打开过一次后保留，切换标签不丢已取到的数据 */
@@ -207,7 +223,8 @@ const liquidityParts = computed(() => {
 const download = (blob: Blob, extension: string) => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `market-${props.typeId}-${props.location.regionId}.${extension}`;
+  const scope = props.universeHistory ? 'universe' : props.location.regionId;
+  link.download = `market-${props.typeId}-${scope}.${extension}`;
   link.click();
   URL.revokeObjectURL(link.href);
 };

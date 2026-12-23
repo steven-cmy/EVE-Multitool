@@ -16,8 +16,10 @@ import { buildRigRows, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
+import { createWormholesCollector } from './wormholes.mjs';
+import { createStarbasesCollector } from './starbases.mjs';
 
-// SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 NAS 上的 sde-index 容器写到自己的目录，默认 public/sde
+// SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
 const TENANT = 'tranquility';
 const OUT_DIR = process.env.SDE_OUT_DIR
@@ -42,10 +44,13 @@ const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
 const RELATIONS_OUT_FILE = path.join(OUT_DIR, 'type-relations.json');
 const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
+const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
+const STARBASES_OUT_FILE = path.join(OUT_DIR, 'starbases.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
 const MIN_SYSTEM_COUNT = 4000;
+const MIN_WORMHOLE_SYSTEM_COUNT = 2000;
 /** 装配用得到的分类：舰船 6、装备 7、弹药 8、技能 16、无人机 18、增效剂 20、子系统 32、改装件 87 */
 const FITTING_CATEGORIES = new Set([6, 7, 8, 16, 18, 20, 22, 23, 32, 65, 66, 87]);
 
@@ -76,6 +81,7 @@ const groupsResponse = await fetchOk(groupsUrl);
 const groupCategory = new Map();
 /** [groupID, categoryID, 英文名]，给工具清单索引用 */
 const groupRecords = [];
+const starbasesCollector = createStarbasesCollector();
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(groupsResponse.body),
   crlfDelay: Infinity,
@@ -88,6 +94,7 @@ for await (const line of readline.createInterface({
     const record = JSON.parse(trimmed);
     if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
       groupCategory.set(record.groupID, record.categoryID);
+      starbasesCollector.addGroup(record);
       groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
     }
   } catch {
@@ -132,6 +139,25 @@ await readJsonl('marketGroups', (record) => {
     marketGroupParent.set(record.marketGroupID, record.parentGroupID);
   }
 });
+// 船型限制属性按名字取：canFitShipGroup01..20、canFitShipType1..12，编号不连续，新增时自动带上
+const shipGroupAttributes = [];
+const shipTypeAttributes = [];
+let capitalAttribute;
+const wormholesCollector = createWormholesCollector();
+await readJsonl('dogmaAttributes', (record) => {
+  wormholesCollector.addAttribute(record);
+  if (/^canFitShipGroup\d+$/.test(record.name)) shipGroupAttributes.push(record.attributeID);
+  if (/^canFitShipType\d+$/.test(record.name)) shipTypeAttributes.push(record.attributeID);
+  if (record.name === 'isCapitalSize') capitalAttribute = record.attributeID;
+});
+if (shipGroupAttributes.length === 0 || shipTypeAttributes.length === 0 || !capitalAttribute) {
+  console.error('[sde:index] ship restriction attributes not found in dogmaAttributes');
+  process.exit(1);
+}
+/** 装备超过这个体积就是旗舰装备（改装件另按尺寸区分） */
+const CAPITAL_VOLUME = 3500;
+/** typeID → 体积 */
+const typeVolume = new Map();
 const listsCollector = createListsCollector({ effects: dogmaEffects });
 for (const [groupID, categoryID, englishName] of groupRecords) {
   listsCollector.addGroup(groupID, categoryID, englishName);
@@ -189,6 +215,7 @@ for await (const line of reader) {
   if (record.published === true) {
     entry.published.push(record.typeID);
     publishedGroup.set(record.typeID, record.groupID);
+    typeVolume.set(record.typeID, record.volume ?? 0);
     publishedCount++;
     const names = record.name ?? {};
     const localizedNames = Object.fromEntries(
@@ -226,6 +253,8 @@ for await (const line of reader) {
   } else {
     entry.unpublished.push(record.typeID);
   }
+  wormholesCollector.addType(record);
+  starbasesCollector.addType(record);
   typeCount++;
 }
 
@@ -239,7 +268,7 @@ for (const key of Object.keys(groupTypes)) {
 }
 
 // 装配索引补充槽位类型和 CPU/PG/校准需求。
-// 槽位标记效果：12 high / 13 mid / 11 low / 2663 rig / 3772 subsystem。
+// 槽位标记效果：12 high / 13 mid / 11 low / 2663 rig / 3772 subsystem / 6306 service（建筑）。
 // 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
 const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
 const typeStats = new Map();
@@ -289,6 +318,8 @@ for await (const line of readline.createInterface({
   if (typeof record.typeID !== 'number') {
     continue;
   }
+  wormholesCollector.addDogma(record);
+  starbasesCollector.addDogma(record);
   if (record.typeID === SKILL_JUMP_DRIVE_CALIBRATION) {
     jumpRangeBonus =
       (record.dogmaAttributes ?? []).find((a) => a.attributeID === ATTRIBUTE_JUMP_RANGE_BONUS)?.value ?? 0;
@@ -330,12 +361,12 @@ for await (const line of readline.createInterface({
     continue;
   }
   const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
-  const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : 0;
+  const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : effects.has(6306) ? 6 : 0;
   const attributes = new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
-  const shipTypes = [1302, 1303, 1304, 1305]
+  const shipTypes = shipTypeAttributes
     .map((id) => attributes.get(id))
     .filter((value) => typeof value === 'number' && value > 0);
-  const shipGroups = [1298, 1299, 1300, 1301]
+  const shipGroups = shipGroupAttributes
     .map((id) => attributes.get(id))
     .filter((value) => typeof value === 'number' && value > 0);
   // 子系统的船型限制用 fitsToShipType(1380)，和 canFitShipType 是两套属性
@@ -354,6 +385,8 @@ for await (const line of readline.createInterface({
     boosterSlot,
     droneBandwidth,
     fitsToShipType,
+    attributes.get(633) ?? 0,
+    attributes.get(capitalAttribute) ? 1 : 0,
   ]);
 }
 console.log(`[sde:index] loaded typeDogma for ${typeStats.size} fitting types`);
@@ -371,6 +404,18 @@ const familyRoot = (typeID) => {
 for (let i = 0; i < fittingTypes.length; i++) {
   const row = fittingTypes[i];
   const stats = typeStats.get(row[0]) ?? [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const [typeID, categoryID] = row;
+  // 舰船：能否装旗舰装备（建筑总是可以）；装备：是否旗舰尺寸
+  const capital =
+    categoryID === 6
+      ? (stats[11] ?? 0)
+      : categoryID === 65
+        ? 1
+        : (categoryID === 7 || categoryID === 66) &&
+            stats[0] !== 4 &&
+            (typeVolume.get(typeID) ?? 0) > CAPITAL_VOLUME
+          ? 1
+          : 0;
   fittingTypes[i] = [
     ...row,
     ...stats.slice(0, 7),
@@ -379,6 +424,8 @@ for (let i = 0; i < fittingTypes.length; i++) {
     stats[8] ?? 0,
     stats[9] ?? 0,
     shipFaction.get(row[0]) ?? 0,
+    stats[10] ?? 0,
+    capital,
   ];
 }
 
@@ -425,6 +472,7 @@ const positions = [];
 const positions2d = [];
 /** [solarSystemID, constellationID, factionID（自身的，没有为 0）] */
 const mapSystems = [];
+const starIDs = new Set();
 let systemCount = 0;
 let badSystemLines = 0;
 /** 负安等的已知空间星系（不含虫洞空间），下面按势力归属筛出 NPC 0.0 和 Pochven */
@@ -470,6 +518,8 @@ for await (const line of systemsReader) {
   if (record.solarSystemID < 31_000_000 && record.securityStatus < 0) {
     nullSystems.push(record);
   }
+  if (record.starID) starIDs.add(record.starID);
+  wormholesCollector.addSystem(record);
   mapSystems.push([record.solarSystemID, record.constellationID ?? 0, record.factionID ?? 0]);
   const flat = record.position2D;
   if (record.solarSystemID < 31_000_000 && flat && [flat.x, flat.y].every((v) => typeof v === 'number')) {
@@ -511,6 +561,7 @@ const constellationFaction = new Map();
 /** [constellationID, regionID, 各语言名称] */
 const constellations = [];
 await readJsonl('mapConstellations', (record) => {
+  wormholesCollector.addConstellation(record);
   constellations.push([record.constellationID, record.regionID, record.name ?? {}]);
   if (record.factionID) constellationFaction.set(record.constellationID, record.factionID);
 });
@@ -518,6 +569,7 @@ const regionFaction = new Map();
 /** [regionID, 各语言名称] */
 const regions = [];
 await readJsonl('mapRegions', (record) => {
+  wormholesCollector.addRegion(record);
   regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
@@ -534,6 +586,18 @@ fs.writeFileSync(
   POSITIONS_2D_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, positions: positions2d }),
 );
+// 星系记录里没有列出、要按星系反查的实体（星系内地图用）：虫洞的效应恒星，和直接绕恒星的空间站（扎尔扎克）
+/** [solarSystemID, sunID] */
+const effectSuns = [];
+await readJsonl('mapSecondarySuns', (record) => {
+  effectSuns.push([record.solarSystemID, record.sunID]);
+  wormholesCollector.addSecondarySun(record); // 虫洞工具也用这张表，只下载一次
+});
+/** [solarSystemID, stationID] */
+const starStations = [];
+await readJsonl('npcStations', (record) => {
+  if (starIDs.has(record.orbitID)) starStations.push([record.solarSystemID, record.stationID]);
+});
 mapSystems.sort((a, b) => a[0] - b[0]);
 jumpShips.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
@@ -550,11 +614,45 @@ fs.writeFileSync(
     regions: regions.map(([id, name]) => [id, name, regionFaction.get(id) ?? 0]),
     jumpShips,
     jumpRangeBonus,
+    effectSuns,
+    starStations,
   }),
 );
 console.log(
   `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
 );
+
+// 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
+await readJsonl('factions', (record) => wormholesCollector.addFaction(record));
+await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
+const wormholes = wormholesCollector.finish();
+fs.writeFileSync(
+  WORMHOLES_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...wormholes }),
+);
+console.log(
+  `[sde:index] wrote ${WORMHOLES_OUT_FILE} (${(fs.statSync(WORMHOLES_OUT_FILE).size / 1024).toFixed(1)} KB, ${wormholes.systems.length} systems, ${wormholes.types.length} wormhole types, ${wormholes.effects.length} effects)`,
+);
+if (wormholes.systems.length < MIN_WORMHOLE_SYSTEM_COUNT) {
+  console.error(
+    `[sde:index] wormhole system count ${wormholes.systems.length} < ${MIN_WORMHOLE_SYSTEM_COUNT}, looks like a broken download`,
+  );
+  process.exit(1);
+}
+
+await readJsonl('controlTowerResources', (record) => starbasesCollector.addResources(record));
+const starbases = starbasesCollector.finish();
+fs.writeFileSync(
+  STARBASES_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...starbases }),
+);
+console.log(
+  `[sde:index] wrote ${STARBASES_OUT_FILE} (${(fs.statSync(STARBASES_OUT_FILE).size / 1024).toFixed(1)} KB, ${starbases.towers.length} control towers, ${starbases.structures.length} structures)`,
+);
+// 只警告：游戏以后移除母星时，不应该连累其他索引
+if (starbases.towers.length === 0) {
+  console.warn('[sde:index] no control towers found, the starbase tool will be empty');
+}
 
 // 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）
 const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;
@@ -608,7 +706,24 @@ console.log(
 // 同一个深渊装备可由多个突变质体产出，合并去重
 /** @type {Record<string, number[]>} */
 const abyssalBases = {};
+// 深渊装备 → 能产出它的突变质体：质体 typeID、适用的原版装备、每项属性的倍率范围（导出 EFT 突变块要用）
+/** @type {Record<string, { id: number, bases: number[], ranges: Record<string, [number, number]> }[]>} */
+const mutaplasmids = {};
 await readJsonl('dynamicItemAttributes', (record) => {
+  const ranges = Object.fromEntries(
+    (record.attributeIDs ?? [])
+      .filter((entry) => typeof entry.attributeID === 'number')
+      .map((entry) => [entry.attributeID, [entry.min, entry.max]]),
+  );
+  for (const mapping of record.inputOutputMapping ?? []) {
+    if (typeof record.typeID === 'number' && typeof mapping.resultingType === 'number') {
+      (mutaplasmids[mapping.resultingType] ??= []).push({
+        id: record.typeID,
+        bases: (mapping.applicableTypes ?? []).filter((id) => typeof id === 'number'),
+        ranges,
+      });
+    }
+  }
   for (const mapping of record.inputOutputMapping ?? []) {
     const result = mapping.resultingType;
     if (typeof result !== 'number' || !Array.isArray(mapping.applicableTypes)) {
@@ -652,7 +767,7 @@ console.log(
 fittingTypes.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   FITTING_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, empires }),
+  JSON.stringify({ release: info.release, generatedAt, types: fittingTypes, abyssalBases, mutaplasmids, empires }),
 );
 const fittingSizeKb = (fs.statSync(FITTING_OUT_FILE).size / 1024).toFixed(1);
 console.log(

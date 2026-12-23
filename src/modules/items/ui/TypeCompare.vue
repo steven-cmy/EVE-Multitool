@@ -120,7 +120,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
-import { useMarketStore } from '@/shared/market/MarketStore';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { basisPrice } from '@/shared/market/priceBasis';
 import CompareCell from './CompareCell.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -208,7 +208,7 @@ const ariaSort = (key: string): 'ascending' | 'descending' | 'none' =>
 
 /** 估价：全站统一价格口径，按需懒加载（走市场统计的缓存与限流） */
 const priceBasis = usePriceBasis('compare-price-basis', 'sellBest');
-const marketStore = useMarketStore();
+const marketStore = useMarketPageStore();
 const stats = ref<Map<number, MarketStats>>(new Map());
 let priceRun = 0;
 const loadPrices = async (ids: number[]) => {
@@ -225,7 +225,7 @@ const loadPrices = async (ids: number[]) => {
   }
 };
 watch(
-  () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],
+  () => marketStore.locationKey,
   () => void loadPrices(loaded.value.map((item) => item.typeID)),
 );
 

@@ -15,6 +15,32 @@
           <span class="muted">{{ $t('map.color.label') }}</span>
           <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
         </label>
+        <label v-if="coloring.variants" class="field">
+          <n-select
+            v-model:value="variant"
+            size="small"
+            :options="variantOptions"
+            :aria-label="$t('map.color.variant')"
+          />
+        </label>
+        <template v-if="coloringID === 'entity'">
+          <n-input
+            v-model:value="entityText"
+            size="small"
+            class="entity-input"
+            :placeholder="$t('map.entity.placeholder')"
+            :aria-label="$t('map.entity.placeholder')"
+            @keyup.enter="searchEntity"
+          />
+          <n-button size="small" :loading="entityState === 'loading'" @click="searchEntity">{{
+            $t('map.entity.search')
+          }}</n-button>
+          <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
+            <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
+              $t('map.entity.days', { days })
+            }}</n-radio-button>
+          </n-radio-group>
+        </template>
         <template v-if="coloringID === 'kills'">
           <n-radio-group v-model:value="period" size="small" name="map-period">
             <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
@@ -40,6 +66,22 @@
       <p v-if="coloringID === 'kills' && period === 1" class="muted">
         {{ $t('map.heat.oneHour') }}
       </p>
+      <p v-if="extraHeatFailed && ['killValue', 'killTrend'].includes(coloringID)" role="alert">
+        {{ $t('map.heat.unavailable') }}
+      </p>
+      <p v-if="failedSources.length" role="alert" data-test="source-failed">
+        {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
+        <n-button size="tiny" @click="ensureSources(failedSources)">{{ $t('map.retry') }}</n-button>
+      </p>
+      <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
+        <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
+        <template v-else-if="entityState === 'notFound'">{{ $t('map.entity.notFound') }}</template>
+        <template v-else-if="entityState === 'failed'">{{ $t('map.entity.failed') }}</template>
+        <template v-else-if="entityState === 'ready' && entity">
+          {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
+          <span v-if="entity.incomplete" class="muted">{{ $t('map.entity.incomplete') }}</span>
+        </template>
+      </p>
       <ul v-if="legend" class="legend">
         <li v-for="[color, text] in legend" :key="text">
           <span class="swatch" :style="{ background: color }" />
@@ -64,17 +106,20 @@
                 :graph="graph"
                 :system-id="selected"
                 :lang="lang"
-                :sovereignty="data.sovereignty"
-                :kills="data.kills"
+                :sovereignty="sourceValues.sovereignty"
+                :kills="sourceValues.kills"
                 :period="period"
                 :heat="heat"
-                :jumps="jumps"
+                :jumps="sourceValues.jumps"
+                :sources="sourceValues"
+                :entity="entity?.systems"
+                :mine="mineTotals"
                 :mark="selected ? marks[selected] : undefined"
                 @select="(id) => select(id, true)"
-                @from="(id) => ((from = id), (tab = 'route'))"
-                @via="(id) => (via = [...via, id])"
-                @to="(id) => ((to = id), (tab = 'route'))"
-                @avoid="(id) => (avoid = [...new Set([...avoid, id])])"
+                @from="planFrom"
+                @via="planVia"
+                @to="planTo"
+                @avoid="planAvoid"
                 @mark="setMark"
               />
             </n-tab-pane>
@@ -204,6 +249,15 @@
                 </template>
               </div>
             </n-tab-pane>
+            <n-tab-pane name="mine" :tab="$t('map.tabs.mine')">
+              <MinePanel
+                :holdings="holdings"
+                :variant="mineKind"
+                :universe="universe"
+                @select="(id) => select(id, true)"
+                @variant="chooseMine"
+              />
+            </n-tab-pane>
             <n-tab-pane name="marks" :tab="$t('map.tabs.marks')">
               <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
               <ul v-else class="marks">
@@ -222,26 +276,23 @@
         </aside>
       </div>
     </div>
+    <MapMenu ref="menu" />
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateGraph } from '@/core/sde/gates';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
+import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import {
-  loadSovereignty,
-  loadSystemJumps,
-  loadSystemKills,
-  type Sovereignty,
-  type SystemKills,
-} from '../domain/activity';
-import { COLORINGS, type ColoringData } from '../domain/coloring';
+import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
+import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring';
+import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
 import { killScale } from '../domain/scale';
 import {
@@ -251,6 +302,13 @@ import {
   planJumpRoute,
   systemsInRange,
 } from '../domain/jump';
+import {
+  ENTITY_WINDOWS,
+  loadEntityHeat,
+  type EntityHeat,
+  type EntityWindow,
+} from '../domain/entityHeat';
+import { HOLDING_KINDS, type HoldingKind } from '../domain/holdings';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import { planRoute, type RouteMode } from '../domain/routing';
 import type { MapMode, MapSystem } from '../domain/types';
@@ -258,8 +316,12 @@ import { loadUniverse, type Universe } from '../domain/universe';
 import RouteList from './RouteList.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
+import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import SystemPanel from './SystemPanel.vue';
+import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useHoldings } from './useHoldings';
+import { useSources } from './useSources';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -270,14 +332,26 @@ const lang = computed(() => langStore.getShortLocale());
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
 const failed = ref(false);
-const data = reactive<{
-  kills?: ReadonlyMap<number, SystemKills>;
-  sovereignty?: ReadonlyMap<number, Sovereignty>;
-}>({});
+const { values: sourceValues, status: sourceStatus, ensure: ensureSources } = useSources();
+/** 取失败、手上也没有旧数据的源：要提示，不然图上没标出来像是“没有” */
+const failedSources = computed(() =>
+  (Object.keys(sourceStatus) as SourceKey[]).filter(
+    (key) => sourceStatus[key] === 'failed' && !sourceValues.value[key],
+  ),
+);
+const failedSourceNames = computed(() =>
+  failedSources.value.map((key) => i18n.t(`map.source.${key}`)).join(' · '),
+);
 const heat = shallowRef<Heat>();
 const heatFailed = ref(false);
-const jumps = shallowRef<ReadonlyMap<number, number>>();
 const marks = ref(loadMarks());
+
+const parseEntity = (value: string): EntityRef | undefined => {
+  const [kind, id] = value.split(':');
+  return (kind === 'character' || kind === 'corporation' || kind === 'alliance') && Number(id) > 0
+    ? { kind, id: Number(id) }
+    : undefined;
+};
 
 const query = (key: string) => {
   const value = current.query[key];
@@ -304,10 +378,21 @@ const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
 const shipID = ref<number | null>(Number(query('ship')) || null);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
 const playersOnly = ref(query('players') === '1');
+const variantQuery = ref(query('variant'));
+
+// 角色、军团或联盟的击杀热度：只有选中着色“实体”时才取
+const entityRef = shallowRef<EntityRef | undefined>(parseEntity(query('entity')));
+const entityDays = ref<EntityWindow>(
+  ENTITY_WINDOWS.find((d) => String(d) === query('edays')) ?? 30,
+);
+const entityText = ref('');
+const entityName = ref('');
+const entity = shallowRef<EntityHeat>();
+const entityState = ref<'idle' | 'loading' | 'ready' | 'notFound' | 'failed'>('idle');
 const skill = ref<number | null>(query('jdc') ? Number(query('jdc')) : 5);
 
 const urlState = [mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill];
-watch([...urlState, period, playersOnly], () => {
+watch([...urlState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
@@ -325,6 +410,11 @@ watch([...urlState, period, playersOnly], () => {
   put('jdc', shipID.value ? skill.value : undefined);
   put('period', period.value === 1 ? undefined : period.value);
   put('players', playersOnly.value ? 1 : undefined);
+  put('variant', coloring.value.variants ? variant.value : undefined);
+  if (coloringID.value === 'entity' && entityRef.value) {
+    put('entity', `${entityRef.value.kind}:${entityRef.value.id}`);
+    put('edays', entityDays.value === 30 ? undefined : entityDays.value);
+  }
   router.replace({ query: next }).catch(() => undefined);
 });
 
@@ -340,8 +430,9 @@ const coloringOptions = computed(() =>
 
 const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
   if (period.value === 1) {
-    if (!data.kills) return undefined;
-    return new Map([...data.kills].map(([id, k]) => [id, k.ships + k.pods]));
+    const kills = sourceValues.value.kills;
+    if (!kills) return undefined;
+    return new Map([...kills].map(([id, k]) => [id, k.ships + k.pods]));
   }
   if (!heat.value) return undefined;
   return new Map(
@@ -351,11 +442,84 @@ const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
     ]),
   );
 });
-const coloringData = computed<ColoringData>(() => ({
-  sovereignty: data.sovereignty,
-  counts: counts.value,
-  scale: killScale(counts.value?.values() ?? []),
-}));
+const variant = computed({
+  get: () => {
+    const list = coloring.value.variants;
+    return list?.includes(variantQuery.value) ? variantQuery.value : (list?.[0] ?? '');
+  },
+  set: (value: string) => (variantQuery.value = value),
+});
+const variantOptions = computed(() =>
+  (coloring.value.variants ?? []).map((v) => ({
+    value: v,
+    label: i18n.t(`map.variant.${coloring.value.id}.${v}`),
+  })),
+);
+const holdings = useHoldings();
+const mineKind = computed(() =>
+  coloring.value.id === 'mine'
+    ? (variant.value as HoldingKind)
+    : (variantQuery.value as HoldingKind),
+);
+const chooseMine = (kind: HoldingKind) => {
+  coloringID.value = 'mine';
+  variantQuery.value = kind;
+};
+/** 每种已读到的财产在各星系的合计，详情面板用 */
+const mineTotals = computed(() =>
+  Object.fromEntries(
+    HOLDING_KINDS.map((kind) => [kind, holdings.totals(kind)] as const).filter(([, m]) => m.size),
+  ),
+);
+// immediate：用链接直接打开“我的财产”着色时也要读取
+watch(
+  [() => coloring.value.id, variant, holdings.selected],
+  () => {
+    if (coloring.value.id === 'mine') void holdings.refresh(variant.value as HoldingKind);
+  },
+  { immediate: true },
+);
+
+const layerValues = computed(() => {
+  if (coloring.value.id === 'killValue') {
+    const systems = extraHeat.value[variant.value === '168' ? 168 : 24]?.systems;
+    return systems && new Map([...systems].map(([id, s]) => [id, s.value]));
+  }
+  if (coloring.value.id === 'killTrend') {
+    const day = extraHeat.value[24]?.systems;
+    const week = extraHeat.value[168]?.systems;
+    if (!day || !week) return undefined;
+    // 24 小时击杀太少时倍数没有意义，不上色
+    return new Map(
+      [...day].flatMap(([id, s]) => {
+        const average = (week.get(id)?.kills ?? 0) / 7;
+        return s.kills >= TREND_MIN_KILLS && average > 0 ? [[id, s.kills / average] as const] : [];
+      }),
+    );
+  }
+  if (coloring.value.id === 'mine') {
+    const totals = holdings.totals(variant.value as HoldingKind);
+    return new Map([...totals].map(([id, row]) => [id, row.total]));
+  }
+  if (coloring.value.id === 'entity') {
+    const systems = entity.value?.systems;
+    return systems && new Map([...systems].map(([id, s]) => [id, s.kills + s.losses]));
+  }
+  return coloring.value.values?.(sourceValues.value, variant.value);
+});
+const coloringData = computed<ColoringData>(() => {
+  const values = layerValues.value;
+  const positive = values ? [...values.values()].filter((v) => v > 0) : [];
+  return {
+    sources: sourceValues.value,
+    counts: counts.value,
+    variant: variant.value,
+    values,
+    scale: values
+      ? killScale(positive, positive.length ? Math.min(...positive) : 1)
+      : killScale(counts.value?.values() ?? []),
+  };
+});
 const legend = computed(() => {
   const value = coloring.value.legend;
   return typeof value === 'function' ? value(coloringData.value) : value;
@@ -523,16 +687,52 @@ const select = (id: number, focus = false) => {
   else tab.value = 'detail';
 };
 
-const loadNeeded = async (need: keyof ColoringData | undefined) => {
-  try {
-    if (need === 'counts') {
-      if (period.value === 1) data.kills = await loadSystemKills();
-      else await loadHeat();
+const planFrom = (id: number) => {
+  from.value = id;
+  tab.value = 'route';
+};
+const planTo = (id: number) => {
+  to.value = id;
+  tab.value = 'route';
+};
+const planVia = (id: number) => (via.value = [...via.value, id]);
+const planAvoid = (id: number) => (avoid.value = [...new Set([...avoid.value, id])]);
+
+/** 3D 的右键菜单 */
+const menu = ref<InstanceType<typeof MapMenu>>();
+const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
+  const t = i18n.t;
+  const items: MapMenuItem[] = [];
+  const add = (label: string, run: () => void) => items.push({ label, run });
+  if (id) {
+    add(t('map.menu.center'), () => {
+      select(id);
+      map?.center(id);
+    });
+    add(t('map.local.focus'), () => select(id, true));
+    add(t('map.menu.detail'), () => select(id));
+    add(t('map.detail.openSystemMap'), () => router.push({ name: 'system-map', params: { id } }));
+    if (id >= FIRST_UNKNOWN_SPACE_ID) {
+      add(t('map.detail.openWormhole'), () =>
+        router.push({ name: 'wormhole-system', params: { system: id } }),
+      );
     }
-    if (need === 'sovereignty') data.sovereignty = await loadSovereignty();
-  } catch {
-    // 公开数据取不到时保持无色，不影响其它功能
+    add(t('map.actions.from'), () => planFrom(id));
+    add(t('map.actions.via'), () => planVia(id));
+    add(t('map.actions.to'), () => planTo(id));
+    add(t('map.actions.avoid'), () => planAvoid(id));
+  } else {
+    add(t('map.menu.reset'), () => map?.reset());
   }
+  void menu.value?.open(page, id ? nameOf(id) : '', items);
+};
+
+const loadNeeded = async (needs: Coloring['needs'] = []) => {
+  const keys = needs.filter((key): key is SourceKey => key !== 'counts');
+  await Promise.all([
+    ensureSources(needs.includes('counts') && period.value === 1 ? [...keys, 'kills'] : keys),
+    needs.includes('counts') && period.value !== 1 ? loadHeat() : undefined,
+  ]);
 };
 
 // 时间段切换得快时，只留最后一次的结果
@@ -553,20 +753,81 @@ const loadHeat = async () => {
   }
 };
 
+// 击杀价值、趋势两种着色固定看 24 小时和 7 天，和上面“击杀”着色的时间段选择无关
+const TREND_MIN_KILLS = 5;
+const extraHeat = shallowRef<Partial<Record<KillPeriod, Heat>>>({});
+const extraHeatFailed = ref(false);
+const ensureExtraHeat = async () => {
+  const id = coloring.value.id;
+  const hours: KillPeriod[] =
+    id === 'killTrend' ? [24, 168] : id === 'killValue' ? [variant.value === '168' ? 168 : 24] : [];
+  extraHeatFailed.value = false;
+  await Promise.all(
+    hours.map(async (h) => {
+      try {
+        extraHeat.value = { ...extraHeat.value, [h]: await loadKillHeat(h) };
+      } catch {
+        extraHeatFailed.value = true;
+      }
+    }),
+  );
+};
+watch([() => coloring.value.id, variant], () => void ensureExtraHeat());
+
+let entityTicket = 0;
+const loadEntity = async () => {
+  const ref = entityRef.value;
+  if (!ref) return;
+  const ticket = ++entityTicket;
+  entityState.value = 'loading';
+  try {
+    const [heat] = await Promise.all([
+      loadEntityHeat(ref, entityDays.value),
+      resolveEntityNames([ref.id]),
+    ]);
+    if (ticket !== entityTicket) return;
+    entity.value = heat;
+    entityName.value = getCachedEntityName(ref.id) ?? String(ref.id);
+    entityState.value = 'ready';
+  } catch {
+    if (ticket !== entityTicket) return;
+    entity.value = undefined;
+    entityState.value = 'failed';
+  }
+};
+const searchEntity = async () => {
+  const text = entityText.value.trim();
+  if (!text) return;
+  entityState.value = 'loading';
+  try {
+    const found = await resolveEntity(text);
+    // 同名时取第一个：联盟 > 军团 > 角色
+    const order = ['alliance', 'corporation', 'character'];
+    entityRef.value = [...found].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0]!;
+    await loadEntity();
+  } catch (error) {
+    entityState.value =
+      error instanceof IntelError && error.kind === 'notFound' ? 'notFound' : 'failed';
+  }
+};
+watch(entityDays, () => coloringID.value === 'entity' && void loadEntity());
+
 const loadDetail = () => {
   if (!selected.value) return;
-  void loadSystemKills()
-    .then((value) => (data.kills = value))
-    .catch(() => undefined);
+  void ensureSources([
+    'kills',
+    'sovereignty',
+    'jumps',
+    'incursions',
+    'factionWarfare',
+    'sovCampaigns',
+  ]);
   void loadHeat();
-  void loadNeeded('sovereignty');
-  void loadSystemJumps()
-    .then((value) => (jumps.value = value))
-    .catch(() => undefined);
 };
 
 watch([mode, universe, graph], rebuild);
 watch(coloring, async (next) => {
+  if (next.id === 'entity' && entityRef.value && entityState.value === 'idle') void loadEntity();
   await loadNeeded(next.needs);
   paint();
 });
@@ -575,7 +836,7 @@ watch(selected, loadDetail);
 watch(period, async () => {
   heat.value = undefined;
   heatFailed.value = false;
-  if (coloring.value.needs === 'counts') await loadNeeded('counts');
+  if (coloring.value.needs?.includes('counts')) await loadNeeded(['counts']);
   else if (selected.value) await loadHeat();
 });
 watch(coloringData, paint);
@@ -592,13 +853,19 @@ watch(lang, load);
 
 onMounted(async () => {
   try {
-    map = new StarMap(container.value!, overlay.value!, { onPick: (id) => select(id) });
+    map = new StarMap(container.value!, overlay.value!, {
+      onPick: (id) => select(id),
+      onMenu: openMenu,
+      onPress: () => menu.value?.close(),
+    });
   } catch {
     failed.value = true;
     return;
   }
   await load();
   rebuild();
+  void ensureExtraHeat();
+  if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
   await loadNeeded(coloring.value.needs);
   paint();
   loadDetail();
@@ -608,6 +875,9 @@ onBeforeUnmount(() => map?.dispose());
 </script>
 
 <style scoped>
+.entity-input {
+  width: 14rem;
+}
 .toolbar {
   display: flex;
   flex-wrap: wrap;

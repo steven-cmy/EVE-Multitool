@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
 import { encodeEft } from '@/shared/fit/fit';
 
-const importEft = vi.fn();
+const importFit = vi.fn();
 vi.mock('@/modules/fitting/domain/engine/client', () => ({
-  getEngineClient: () => ({ importEft }),
+  getEngineClient: () => ({ importFit }),
 }));
 
 const { useFitImport } = await import('../useFitImport');
@@ -29,6 +29,7 @@ const setup = (tabFull: boolean) => {
     fit: ref({ ship: { type_id: 0 }, items: [{}] }),
     shipDogma: ref(),
     shipCapacity: ref(0),
+    isStructureType: () => false,
     closeBay: () => undefined,
     clone: (value: unknown) => value,
   };
@@ -38,14 +39,14 @@ const setup = (tabFull: boolean) => {
 
 describe('?eft= 导入', () => {
   beforeEach(() => {
-    importEft.mockReset().mockResolvedValue({ ship: { type_id: 587 }, items: [] });
+    importFit.mockReset().mockResolvedValue({ fit: { ship: { type_id: 587 }, items: [] }, skipped: [] });
     window.history.replaceState({}, '', `/fitting?eft=${encodeEft(text)}`);
   });
 
   it('按 EFT 导入到新标签页，成功后从地址栏去掉参数', async () => {
     const { api, router, newTab } = setup(false);
     await api.importFromQuery();
-    expect(importEft).toHaveBeenCalledWith('eft', text, {});
+    expect(importFit).toHaveBeenCalledWith('eft', text, {});
     expect(newTab).toHaveBeenCalledWith(expect.objectContaining({ name: '损失' }));
     expect(router.replace).toHaveBeenCalledWith({ query: {}, hash: '' });
   });

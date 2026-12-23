@@ -5,8 +5,8 @@
     "subtitle": "鉱石を精錬した場合の価値と、そのまま売る場合を比較します。価格は選択中のマーケットのものです。",
     "facility": "施設",
     "facilityNpc": "NPCステーション",
-    "facilityAthanor": "Athanor",
-    "facilityTatara": "Tatara",
+    "facilityAthanor": "アサノア",
+    "facilityTatara": "タタラ",
     "facilityUpwell": "その他のUpwell施設",
     "rig": "リグ",
     "rigNone": "リグなし",
@@ -55,8 +55,8 @@
     "taxFromStanding": "スタンディングから算出",
     "kind": {
       "ore": "鉱石",
-      "ice": "氷",
-      "moon": "ムーン鉱石"
+      "ice": "アイス",
+      "moon": "衛星鉱石"
     },
     "modeBrowse": "グループで探す",
     "modePaste": "在庫を貼り付け",

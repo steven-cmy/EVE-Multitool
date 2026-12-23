@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 exclude = ["vendor"]
-members = ["crates/core", "crates/mod-relay", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/mod-esi", "crates/mod-icons", "crates/mod-sde", "crates/api", "bin/server"]
+members = ["crates/core", "crates/mod-relay", "crates/mod-meta", "crates/mod-market", "crates/mod-kills", "crates/mod-esi", "crates/mod-icons", "crates/mod-sde", "crates/mod-share", "crates/api", "bin/server"]
 
 [workspace.package]
 version = "1.12.0"
@@ -36,6 +36,7 @@ eve-mod-esi = { path = "crates/mod-esi" }
 eve-mod-icons = { path = "crates/mod-icons" }
 eve-mod-sde = { path = "crates/mod-sde" }
 eve-mod-relay = { path = "crates/mod-relay" }
+eve-mod-share = { path = "crates/mod-share" }
 eve-api = { path = "crates/api" }
 
 [workspace.lints.clippy]

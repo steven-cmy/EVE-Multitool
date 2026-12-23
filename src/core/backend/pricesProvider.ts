@@ -31,6 +31,18 @@ type FetchLike = (
 
 class Unavailable extends Error {}
 
+const historyRows = (rows: components['schemas']['HistoryEntry'][]): HistoryEntry[] =>
+  rows
+    .map((row) => ({
+      date: row.date,
+      average: row.average,
+      highest: row.highest,
+      lowest: row.lowest,
+      volume: row.volume,
+      orderCount: row.order_count,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
 const side = (value: SideStats) => ({
   best: value.best,
   weightedAverage: value.weightedAverage,
@@ -50,7 +62,7 @@ export const createBackendMarketSource = (
   const eligible = (regionId: number, location?: MarketLocation): boolean =>
     isBackendOnline() &&
     !unmirrored.has(regionId) &&
-    (location === undefined || location.structureId === undefined);
+    (location === undefined || (location.structureId === undefined && location.systemId === undefined));
 
   const request = async <T>(path: string, init?: { method?: string; body?: unknown }, region?: number): Promise<T> => {
     const controller = new AbortController();
@@ -174,6 +186,20 @@ export const createBackendMarketSource = (
       };
     },
 
+    /** 失败直接抛出（旧版本后端没有这个接口）：页面会改用单个星域的历史 */
+    async getUniverseHistory(typeId) {
+      if (!isBackendOnline()) {
+        throw new Unavailable('backend offline');
+      }
+      const body = await request<components['schemas']['UniverseHistory']>(`/v1/market/universe/${typeId}/history`);
+      return {
+        complete: body.complete,
+        from: body.from ?? undefined,
+        to: body.to ?? undefined,
+        entries: historyRows(body.entries),
+      };
+    },
+
     async getHistory(regionId, typeId): Promise<HistoryEntry[]> {
       if (!eligible(regionId)) {
         return fallback.getHistory(regionId, typeId);
@@ -184,16 +210,7 @@ export const createBackendMarketSource = (
           undefined,
           regionId,
         );
-        return rows
-          .map((row) => ({
-            date: row.date,
-            average: row.average,
-            highest: row.highest,
-            lowest: row.lowest,
-            volume: row.volume,
-            orderCount: row.order_count,
-          }))
-          .sort((a, b) => a.date.localeCompare(b.date));
+        return historyRows(rows);
       } catch {
         return fallback.getHistory(regionId, typeId);
       }

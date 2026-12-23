@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { regionalDelta } from '../regional';
+import { isFavorable, regionalDelta } from '../regional';
 
 const average = (value: number) => ({ average: value, volume: 1, date: '2026-12-13' });
+
+describe('isFavorable', () => {
+  it('买单价高、卖单价低是好，反过来是差', () => {
+    const up = { direction: 'up' as const, percent: 1 };
+    const down = { direction: 'down' as const, percent: 1 };
+    expect(isFavorable('buy', up)).toBe(true);
+    expect(isFavorable('buy', down)).toBe(false);
+    expect(isFavorable('sell', up)).toBe(false);
+    expect(isFavorable('sell', down)).toBe(true);
+  });
+});
 
 describe('regionalDelta', () => {
   it('高于均价是 up，低于是 down，百分比按均价算', () => {

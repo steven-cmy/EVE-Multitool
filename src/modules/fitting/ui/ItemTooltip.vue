@@ -12,6 +12,8 @@
       <span v-if="stateLabel" class="item-tip-state">{{ stateLabel }}</span>
     </div>
 
+    <div v-if="baseName" class="item-tip-base">{{ baseName }}</div>
+
     <div v-if="chargeName" class="item-tip-charge">
       <img v-if="chargeIcon" :src="chargeIcon" alt="" />
       <span>{{ chargeName }}</span>
@@ -32,6 +34,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { FitItem } from '@eveshipfit/dogma-engine';
 import { useRouter } from 'vue-router';
 import { getImageUrl } from '@/core/images';
 import {
@@ -45,12 +48,14 @@ import {
   type SdeTypeDogma,
 } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { buildTooltipRows, type TipRow } from './tooltipModel';
+import { buildTooltipRows, mutatedDogma, type TipRow } from './tooltipModel';
 
 const props = defineProps<{
   typeID: number;
   chargeTypeID?: number;
   stateLabel?: string;
+  /** 突变装备：基础装备和随机到的数值 */
+  mutation?: FitItem['mutation'];
 }>();
 
 const i18n = useI18n();
@@ -59,6 +64,7 @@ const langStore = useLanguageStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const name = ref('');
+const baseName = ref('');
 const chargeName = ref('');
 const attrs = ref<TipRow[]>([]);
 
@@ -110,19 +116,28 @@ const loadEffects = (dogma?: SdeTypeDogma): Promise<(SdeDogmaEffect | undefined)
 const reload = async () => {
   const typeID = props.typeID;
   const chargeTypeID = props.chargeTypeID;
-  const [type, dogma, charge, chargeDogma, attributes, units] = await Promise.all([
+  const mutation = props.mutation;
+  const [type, ownDogma, charge, chargeDogma, attributes, units, base, baseDogma] = await Promise.all([
     loadType(typeID),
     getTypeDogma(typeID).catch(() => undefined),
     chargeTypeID ? loadType(chargeTypeID) : undefined,
     chargeTypeID ? getTypeDogma(chargeTypeID).catch(() => undefined) : undefined,
     getDogmaAttributes().catch(() => new Map()),
     getDogmaUnits().catch(() => new Map()),
+    mutation ? loadType(mutation.base) : undefined,
+    mutation ? getTypeDogma(mutation.base).catch(() => undefined) : undefined,
   ]);
+  const dogma = mutation ? mutatedDogma(ownDogma, baseDogma, mutation) : ownDogma;
   const effects = await loadEffects(dogma);
-  if (typeID !== props.typeID || chargeTypeID !== props.chargeTypeID) {
+  if (
+    typeID !== props.typeID ||
+    chargeTypeID !== props.chargeTypeID ||
+    mutation !== props.mutation
+  ) {
     return;
   }
   name.value = type ? pickLocale(type.name, lang.value) : String(typeID);
+  baseName.value = base ? pickLocale(base.name, lang.value) : '';
   chargeName.value = chargeTypeID ? (charge ? pickLocale(charge.name, lang.value) : String(chargeTypeID)) : '';
   attrs.value = buildTooltipRows(
     { dogma, effects, chargeDogma },
@@ -130,7 +145,7 @@ const reload = async () => {
   );
 };
 
-watch(() => [props.typeID, props.chargeTypeID], () => void reload(), { immediate: true });
+watch(() => [props.typeID, props.chargeTypeID, props.mutation], () => void reload(), { immediate: true });
 </script>
 
 <style scoped>
@@ -173,6 +188,12 @@ watch(() => [props.typeID, props.chargeTypeID], () => void reload(), { immediate
   align-self: flex-start;
   padding: 0 6px;
   border: 1px solid rgba(120, 140, 150, 0.35);
+  color: #8fa0aa;
+  font-size: calc(var(--t-sm) + 1px);
+}
+
+.item-tip-base {
+  margin-top: 4px;
   color: #8fa0aa;
   font-size: calc(var(--t-sm) + 1px);
 }

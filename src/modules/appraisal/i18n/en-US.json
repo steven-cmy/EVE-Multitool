@@ -44,7 +44,7 @@
     "rangeSell": "Sell side",
     "rangeBuy": "Buy side",
     "rangeReference": "Reference",
-    "estimateNote": "Total buy, total sell and the price columns contain only prices taken from the market. Blueprint copies have no market orders, so they get an estimated range instead, shown separately and added into the range total. Low = what it would cost to make the copy again: for T1 the copy job fee; for T2 the expected invention cost per run times the runs left (skills V, no decryptor); T2 originals are treated as nonexistent. Unpublished items are not valued. For T3 it is the expected reverse-engineering cost (relic, datacores and job fee, every possible blueprint assumed equally likely). Faction, storyline and other special blueprints have no original in circulation and cannot be invented, so their low is 0. High = what a builder could pay: product revenue after 7.5% tax, minus materials at the contract's ME, minus job fee, minus a 10% profit on cost; never below the low end, and a copy that loses money when built is tagged. Products, materials and datacores are priced at the CCP reference average, whichever mode is selected. The original's price, time, research and scarcity are left out, so these are rough ranges, not prices. Abyssal modules are not priced: their value depends on rolled attributes that the pasted text does not contain, so check them on Mutamarket.",
+    "estimateNote": "Total buy, total sell and the price columns contain only prices taken from the market. Blueprint copies have no market orders, so they get an estimated range instead, shown separately and added into the range total.\nLow = what it would cost to make the copy again: for T1 the copy job fee; for T2 the expected invention cost per run times the runs left (skills V, no decryptor); T2 originals are treated as nonexistent. Unpublished items are not valued. For T3 it is the expected reverse-engineering cost (relic, datacores and job fee, every possible blueprint assumed equally likely). Faction, storyline and other special blueprints have no original in circulation and cannot be invented, so their low is 0.\nHigh = what a builder could pay: product revenue after 7.5% tax, minus materials at the contract's ME, minus job fee, minus a 10% profit on cost; never below the low end, and a copy that loses money when built is tagged.\nProducts, materials and datacores are priced at the CCP reference average, whichever mode is selected. The original's price, time, research and scarcity are left out, so these are rough ranges, not prices.\nAbyssal modules are not priced: their value depends on rolled attributes that the pasted text does not contain, so check them on Mutamarket.",
     "scopeLabel": "Killmail items",
     "scopeAll": "All",
     "scopeDropped": "Dropped",
@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Enter to appraise",
     "pricingLabel": "Pricing",
+    "coefficient": "Coefficient",
+    "coefficientHint": "Every price is multiplied by this percentage: enter 90 for 90% of the price. 100 means no change.",
+    "coefficientFrozen": "The shared snapshot keeps the coefficient it was saved with. Switch to live prices to change it.",
+    "coefficientNote": "Multiplied by {percent}%: the unit prices, subtotals and totals below are calculated prices, not market prices. ▲ / ▼ still compare the original market price.",
     "pricing": {
       "walk": "Fill mode"
     },
@@ -78,6 +82,33 @@
     "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued.",
     "regionalAbove": "{percent}% above the regional average (regional average {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent}% below the regional average (regional average {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Source: "
+    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Green is better (higher buy price, lower sell price), red is worse. Source: ",
+    "share": "Share",
+    "shareHint": "Save a snapshot of this result (items, quantities and prices) and copy a link to it",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyLinkFailed": "Could not copy automatically. Link: {url}",
+    "shareError": {
+      "offline": "Sharing needs the server, which is not available right now.",
+      "network": "Could not reach the server. Try again later.",
+      "tooLarge": "This result is too large to share.",
+      "rateLimited": "Too many shares from your network recently. Try again later.",
+      "failed": "Sharing failed. Try again later."
+    },
+    "snapshot": {
+      "title": "Shared snapshot",
+      "info": "Saved {time} · {detail}",
+      "expires": "Link valid until {time}",
+      "priceLabel": "Prices",
+      "priceThen": "Prices then",
+      "priceLive": "Live prices",
+      "liveNote": "Live prices use the market and pricing method selected on this page.",
+      "notFound": "This shared snapshot was not found. It may have expired or been removed.",
+      "invalid": "This shared snapshot cannot be read.",
+      "unavailable": "Shared snapshots are not available on this server.",
+      "failed": "Could not load the shared snapshot. Try again later.",
+      "failedTitle": "Snapshot not loaded",
+      "cut": "The result is too long: the shared snapshot holds only the first {shown} of {total} rows, and its totals leave out the rest."
+    }
   }
 }

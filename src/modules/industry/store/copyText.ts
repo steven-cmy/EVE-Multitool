@@ -1,22 +1,2 @@
-/** 复制文字：优先用剪贴板接口，被拒绝时退回到临时文本框；成功返回 true */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    try {
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      document.body.removeChild(area);
-    }
-  }
-}
+/** 复制文字的实现挪到了 shared，这里保留原来的引用路径 */
+export { copyText } from '@/shared/copyText';

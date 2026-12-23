@@ -1,0 +1,103 @@
+{
+  "wormhole": {
+    "title": "ワームホール",
+    "kicker": "ワームホール星系と種類",
+    "tab": "ワームホール",
+    "openTool": "ワームホールツールで開く",
+    "failed": "ワームホールのデータを読み込めませんでした",
+    "retry": "再試行",
+    "shattered": "シャッタード",
+    "count": "{total} 星系中 {count} 件",
+    "sources": "星系・効果・ワームホールの属性はSDEのデータです。スタティックと発生元はSDEにないため、コミュニティのデータ（{date}）を使っています：",
+    "nav": {
+      "systems": "星系",
+      "types": "ワームホールの種類"
+    },
+    "space": {
+      "high": "ハイセク",
+      "low": "ローセク",
+      "null": "ヌルセク"
+    },
+    "filter": {
+      "search": "星系、コンステレーション、リージョン、スタティックのコード",
+      "class": "クラス",
+      "statics": "スタティックの行き先",
+      "effect": "効果",
+      "planets": "惑星（すべて含む）",
+      "shattered": "シャッタード",
+      "yes": "はい",
+      "no": "いいえ",
+      "reset": "絞り込みを解除"
+    },
+    "column": {
+      "system": "星系",
+      "class": "クラス",
+      "statics": "スタティック",
+      "effect": "効果",
+      "planets": "惑星",
+      "constellation": "リージョン › コンステレーション"
+    },
+    "effect": {
+      "none": "効果なし"
+    },
+    "attribute": {
+      "armorResist": "アーマーレジスタンス",
+      "shieldResist": "シールドレジスタンス",
+      "signature": "シグネチャ半径",
+      "capRecharge": "キャパシタリチャージ時間",
+      "remoteCap": "リモートキャパシタ転送量"
+    },
+    "ship": {
+      "small": "駆逐艦以下",
+      "medium": "巡洋戦艦以下",
+      "large": "戦艦以下",
+      "freighter": "フレイター以下",
+      "capital": "主力艦も通過可"
+    },
+    "type": {
+      "target": "行き先",
+      "k162": "K162は別のワームホールの出口側で、開かれた元の星系につながります",
+      "origins": "出現場所",
+      "lifetime": "寿命",
+      "hours": "{hours} 時間",
+      "jump": "1回のジャンプ質量",
+      "mass": "総質量",
+      "regen": "周期ごとの質量回復",
+      "missing": "ワームホール {code} が見つかりません",
+      "massNote": "実際の総質量はワームホールごとに約10%前後します。",
+      "staticIn": "スタティックとして持つ星系：{count}",
+      "wandering": "どのワームホール星系のスタティックでもなく、ランダムにのみ出現します。",
+      "item": "アイテムの詳細を見る"
+    },
+    "matrix": {
+      "hint": "行は出現場所、列は行き先です。",
+      "corner": "元 \\ 先",
+      "unknown": "発生元不明："
+    },
+    "system": {
+      "missing": "ワームホール星系 {name} が見つかりません",
+      "staticFacts": "{hours} 時間 · 総質量 {mass} kt · 1回 {jump} kt",
+      "wandering": "出現しうるランダムワームホール",
+      "wanderingNote": "このクラスの星系ならどこでもランダムに出現します。他所から開かれたK162も出現します。",
+      "effectLevel": "強度 {level}",
+      "openMap": "星系内マップ"
+    },
+    "celestials": {
+      "title": "天体",
+      "failed": "天体を読み込めませんでした",
+      "name": "番号",
+      "type": "種類",
+      "distance": "軌道半径",
+      "moons": "衛星",
+      "star": "恒星"
+    },
+    "activity": {
+      "title": "キルの活動時間帯",
+      "failed": "zKillboardのデータを読み込めませんでした",
+      "none": "最近のキルはありません",
+      "note": "EVE時間の曜日・時刻別。枠線が現在です。データはzKillboard。",
+      "corporation": "活発なコーポレーション",
+      "alliance": "活発なアライアンス"
+    }
+  }
+}

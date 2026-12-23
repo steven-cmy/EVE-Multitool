@@ -1,6 +1,6 @@
 {
   "name": "eve-multitool",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
@@ -16,8 +16,9 @@
     "type-check": "vue-tsc --build",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "esi:types": "node scripts/build-esi-types.mjs",
     "api:types": "npx openapi-typescript@7 contracts/openapi.json -o src/core/backend/schema.d.ts",
-    "sde:index": "node scripts/build-sde-index.mjs",
+    "sde:index": "node scripts/ensure-sde-index.mjs --force",
     "icons:ui": "node scripts/build-ui-icons.mjs",
     "format": "prettier --write src/",
     "esf:data": "node scripts/copy-esf-data.mjs",
@@ -27,10 +28,9 @@
   },
   "dependencies": {
     "@eveshipfit/dogma-engine": "15.3.0",
-    "@eveshipfit/sde": "14.3820848.2",
+    "@eveshipfit/sde": "14.3857798.0",
     "axios": "^1.22.0",
     "dexie": "^4.4.4",
-    "eve-esi-client-ts": "1.1.43",
     "jose": "^6.3.1",
     "lightweight-charts": "^5.4.0",
     "naive-ui": "^2.44.1",
@@ -39,9 +39,11 @@
     "three": "0.187.0",
     "vue": "^3.5.47",
     "vue-i18n": "^11.4.28",
-    "vue-router": "^5.7.0"
+    "vue-router": "^5.7.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@eveshipfit/sde-pyfa": "npm:@eveshipfit/sde@14.3798390.1",
     "@playwright/test": "^1.66.0",
     "@tsconfig/node26": "^26.0.2",
     "@types/jsdom": "^30.0.0",

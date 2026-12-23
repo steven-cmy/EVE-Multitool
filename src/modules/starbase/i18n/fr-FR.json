@@ -1,0 +1,101 @@
+{
+  "starbase": {
+    "title": "Base stellaire (POS)",
+    "kicker": "Processeur, réseau d’alimentation, résistances, DPS des batteries et carburant des tours de contrôle",
+    "tab": "Base stellaire",
+    "openTool": "Ouvrir dans l’outil de base stellaire",
+    "addTool": "Ajouter à la base stellaire",
+    "missing": "Le SDE n’a pas de données utilisables pour cette structure",
+    "failed": "Impossible de charger les données des bases stellaires",
+    "retry": "Réessayer",
+    "noTowers": "Le SDE n’a pas de données de tours de contrôle",
+    "tower": "Tour de contrôle",
+    "duration": "{days} j {hours} h",
+    "size": {
+      "1": "Petite",
+      "2": "Moyenne",
+      "3": "Grande"
+    },
+    "space": {
+      "label": "Système",
+      "high": "Haute sécurité",
+      "low": "Basse sécurité",
+      "null": "Sécurité nulle / trou de ver"
+    },
+    "charter": {
+      "label": "Licence de la faction souveraine",
+      "none": "Aucune licence",
+      "need": "Licences nécessaires :",
+      "hint": "En haute sécurité, les systèmes d’une faction consomment aussi une licence par heure ; choisissez la faction ci-dessus."
+    },
+    "structures": {
+      "title": "Structures",
+      "add": "Chercher et ajouter une structure",
+      "empty": "Aucune structure ajoutée",
+      "online": "En ligne",
+      "name": "Structure",
+      "quantity": "Quantité",
+      "remove": "Retirer",
+      "blocked": "Ne peut pas être ancrée au niveau de sécurité du système choisi"
+    },
+    "load": {
+      "title": "Charge",
+      "cpu": "CPU",
+      "power": "Réseau d’alimentation",
+      "over": "Dépassement de {amount}"
+    },
+    "resist": {
+      "title": "Résistances du bouclier",
+      "shield": "PV de bouclier",
+      "ehp": "Bouclier effectif (dégâts répartis)",
+      "armor": "PV de blindage",
+      "hull": "PV de coque"
+    },
+    "weapons": {
+      "title": "Batteries",
+      "empty": "Aucune batterie dans le plan ; les munitions peuvent déjà être comparées ci-dessous",
+      "total": "Toutes les batteries en ligne",
+      "battery": "Batterie",
+      "ammo": "Munitions",
+      "volley": "Salve",
+      "cycle": "Intervalle de tir",
+      "range": "Portée",
+      "falloff": "Distance de perte de précision",
+      "types": "DPS par type",
+      "offline": "Hors ligne, non compté",
+      "compare": "Comparaison des munitions",
+      "perBattery": "Par batterie, bonus de la tour inclus",
+      "faction": "Afficher les munitions de faction",
+      "use": "Utiliser",
+      "using": "Utilisée"
+    },
+    "fuel": {
+      "title": "Blocs de carburant",
+      "perHour": "Consommation par heure",
+      "perDay": "Consommation par jour",
+      "perMonth": "Consommation sur 30 jours",
+      "capacity": "Soute pleine",
+      "amount": "Quantité",
+      "days": "Jours",
+      "hours": "Heures",
+      "fill": "Calculer soute pleine",
+      "leftover": "{count} ne suffisent pas pour une heure de plus et ne comptent pas dans la durée",
+      "over": "Dépasse la capacité : {count} remplissages nécessaires"
+    },
+    "strontium": {
+      "title": "Strontium pour le mode renforcé",
+      "perHour": "Consommation par heure en mode renforcé",
+      "note": "La tour passe en mode renforcé quand son bouclier tombe à 25 % et en sort quand le strontium est épuisé. Les structures qui utilisent du CPU passent hors ligne, modules de renforcement de bouclier compris."
+    },
+    "notes": {
+      "title": "Méthode de calcul",
+      "sovereignty": "La souveraineté ne réduit plus la consommation : le patch du 27 juin 2024 a supprimé le bonus de 25 %.",
+      "patch": "Notes de patch",
+      "stacking": "Plusieurs modules de renforcement subissent la pénalité de cumul, d’après les attributs du SDE. Des joueurs signalent que la fenêtre de gestion du jeu ne l’affiche pas ; les chiffres peuvent donc différer.",
+      "weapons": "Le DPS des batteries est théorique : dégâts des munitions × multiplicateur de dégâts ÷ intervalle de tir, avec les bonus de la tour d’après le SDE. Les chances de toucher, les résistances de la cible, le rechargement et le changement de cible ne sont pas pris en compte, et toutes les batteries sont supposées viser la même cible ; les dégâts réels sont donc plus faibles. La portée des missiles est vitesse × temps de vol. Les batteries verrouillent jusqu’à 500 km ; une portée supérieure ne sert à rien.",
+      "cycle": "D’après le SDE, la tour consomme du carburant une fois par heure ; seules les heures complètes comptent. Il n’a pas été vérifié en jeu si le minuteur du mode renforcé suit la même règle.",
+      "reinforced": "Aucune source fiable n’indique si les blocs de carburant sont encore consommés en mode renforcé ; ce n’est pas inclus.",
+      "list": "La liste des structures vient du SDE. Selon des sources de joueurs, certaines, comme {bridge} et {jammer}, ne fonctionnent plus en jeu."
+    }
+  }
+}

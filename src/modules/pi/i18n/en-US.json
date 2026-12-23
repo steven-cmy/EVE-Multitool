@@ -150,8 +150,8 @@
       "yield": "Output",
       "perHour": "Per hour",
       "verifyTitle": "What is verified and what is not",
-      "v1": "Formula and constants come from the EVE Developer Documentation (decay {decay}, noise {noise}); both equal the SDE attribute defaults (ecuDecayFactor 1683, ecuNoiseFactor 1687).",
-      "v2": "This implementation reproduces the documentation’s reference calculation cycle by cycle (unit tests).",
+      "v1": "Formula and constants come from the EVE Developer Documentation (decay {decay}, noise {noise}); both equal the SDE attribute defaults.",
+      "v2": "This implementation reproduces the documentation’s reference calculation cycle by cycle.",
       "v3": "Not yet checked against real in-game or logged-in ESI colony data.",
       "v4": "Whether ESI’s qty_per_cycle already includes all heads, and whether heads can simply be added one by one, are unverified assumptions.",
       "formula": "Output of cycle i = floor(w × q / (1 + t × 0.012) × (1 + 0.8 × noise)), with w = cycle seconds / 900, t = (i + 0.5) × w; noise = the average of three cosine terms, not below 0."

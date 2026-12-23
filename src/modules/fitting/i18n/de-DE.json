@@ -22,7 +22,19 @@
       "droneDps": "Drohnen-DPS",
       "fighterDps": "Jäger-DPS",
       "capStable": "Stabil bei {percent} %",
-      "reloadHint": "Wert in Klammern inklusive Nachladezeit"
+      "reloadHint": "Wert in Klammern inklusive Nachladezeit",
+      "restrictions": "Einschränkungen",
+      "restrictionsHint": "Einschränkungen durch aktive Module",
+      "restriction": {
+        "warp": "Kein Warp",
+        "dock": "Kein Andocken",
+        "tether": "Kein Tethering",
+        "cloak": "Keine Tarnung",
+        "assistance": "Keine Fernunterstützung",
+        "ewarImmune": "Immun gegen EWAR",
+        "afterFire": "Nach Doomsday: {noJump} s kein Sprung, Andocken, Tethering oder Tarnen, {immobile} s bewegungsunfähig",
+        "separator": ", "
+      }
     },
     "skills": {
       "label": "Skills",
@@ -46,14 +58,12 @@
         "eft": "EFT",
         "dna": "DNA",
         "esi": "ESI JSON",
-        "esf": "ESF-Link"
+        "esf": "ESF-Link",
+        "item": "Einzelner Abyss-Gegenstand"
       },
       "esi": {
-        "title": "Aus ESI importieren",
         "token": "Zugriffstoken (nur im Arbeitsspeicher)",
         "character": "Charakter-ID",
-        "fetch": "Fittings abrufen",
-        "import": "Importieren",
         "needInput": "Gib zuerst Token und Charakter-ID ein"
       },
       "state": {
@@ -118,7 +128,35 @@
       "custom": "Benutzerdefiniert",
       "reactive": "Reaktive Panzerung passt sich an",
       "reactiveHint": "Verschiebt Resistenzen nur, wenn ein Reactive Armor Hardener eingebaut ist.",
-      "noSideEffects": "Keine Nebenwirkungen"
+      "noSideEffects": "Keine Nebenwirkungen",
+      "single": "Einzelschaden",
+      "npcMenu": "NPC-Fraktionen",
+      "ammoMenu": "Munition",
+      "ammoKind": {
+        "hybrid": "Hybrid",
+        "laser": "Laser",
+        "projectile": "Projektil",
+        "missile": "Lenkwaffe"
+      },
+      "npc": {
+        "angel": "Angel Cartel",
+        "bloodRaiders": "Blood Raider-Bund",
+        "guristas": "Guristas Pirates",
+        "sansha": "Sansha's Nation",
+        "serpentis": "Serpentis",
+        "rogueDrones": "Raubdrohnen",
+        "triglavian": "Triglavia-Kollektiv",
+        "drifters": "Drifters",
+        "sleepers": "Sleeper",
+        "mordu": "Mordu's Legion",
+        "thukker": "Thukker Tribe",
+        "amarr": "Amarr Empire",
+        "caldari": "Caldari State",
+        "gallente": "Gallente Federation",
+        "minmatar": "Minmatar Republic",
+        "khanid": "Khanid Kingdom",
+        "concord": "CONCORD"
+      }
     },
     "panel": {
       "capacitor": "Energiespeicher",
@@ -150,6 +188,7 @@
       "low": "Niedrigslots",
       "rig": "Modifikationen",
       "subsystem": "Subsysteme",
+      "service": "Dienstmodul-Slots",
       "unknown": "Unbekannter Slot"
     },
     "stats": {
@@ -177,7 +216,6 @@
       "snapshotSaved": "Momentaufnahme gespeichert",
       "invalidAbyssal": "Ungültig: Abyssal-Modul ohne gewürfelte Attribute, wird nicht berechnet",
       "clipboardEmpty": "Zwischenablage ist leer",
-      "clipboardDenied": "Zwischenablage nicht lesbar, Zugriff erlauben oder das Importfenster nutzen",
       "noTabs": "Kein Fitting geöffnet",
       "noTabsHint": "Erstelle einen neuen Fitting-Tab, um zu beginnen.",
       "emptyShipTitle": "Kein Schiff ausgewählt",
@@ -190,6 +228,7 @@
       "emptyLow": "Leerer Niedrigslot",
       "emptyRig": "Leerer Modifikationsslot",
       "emptySub": "Leerer Subsystemslot",
+      "emptyService": "Leerer Dienstmodul-Slot",
       "droneAdded": "{name} in den Drohnenhangar gelegt",
       "cannotFit": "Dieser Gegenstand passt in keinen Slot",
       "noFreeSlot": "Kein freier Slot in {slot}",
@@ -203,8 +242,9 @@
       "history": "Simulationsverlauf",
       "share": "Teilen",
       "shareCopied": "Link zum Teilen kopiert",
-      "importHint": "Füge EFT, DNA, ESI JSON oder einen eveship.fit-Link ein – das Format wird automatisch erkannt.",
+      "importHint": "EFT / DNA / ESI-JSON / eveship.fit-Link oder einen einzelnen Abyss-Gegenstand (Gegenstandslink aus dem Spiel oder aus PyFa kopiert) einfügen. Das Format wird automatisch erkannt.",
       "importBadLink": "Kein ESF-Link im Text gefunden.",
+      "droneMutationIgnored": "Einige mutierte Drohnen wurden nicht erkannt und werden als Originaldrohnen berechnet",
       "imported": "{format}-Fitting importiert",
       "variants": "Varianten",
       "similar": "Ähnliche",
@@ -234,11 +274,47 @@
         "addFighter": "Jäger hinzufügen…",
         "addCargo": "In den Frachtraum…",
         "addDrone": "Drohne hinzufügen…",
-        "fullImplants": "Alle Implantatslots sind belegt"
+        "activate": "Aktivieren",
+        "activateHint": "In den Klon einsetzen, belegt keinen Frachtraum",
+        "deactivate": "Deaktivieren",
+        "deactivateHint": "Aus dem Klon nehmen und in den Frachtraum legen"
       },
       "cloakActive": "Ein Tarngerät ist aktiv – deaktiviere es zuerst",
       "importDnaHint": "DNA oder fitting:…-Link einfügen",
-      "snapshotDefault": "Schnappschuss {time}"
+      "snapshotDefault": "Schnappschuss {time}",
+      "stateMenu": "Status: {state}",
+      "stateMixed": "Gemischt",
+      "chargeMenu": "Munition",
+      "menuLoading": "Wird geladen …",
+      "gauge": {
+        "cpu": "CPU",
+        "power": "Energienetz",
+        "calibration": "Kalibrierung",
+        "remaining": "Verbleibend",
+        "over": "Überschritten um"
+      },
+      "pasteFailed": "Zwischenablage nicht erkannt, bitte prüfen und manuell importieren ({error})",
+      "importing": "Import läuft…",
+      "podActivated": "Implantate/Booster aktiviert: {count}",
+      "importSkipped": "unbekannte Gegenstände übersprungen: {names}",
+      "drag": {
+        "handle": "Ziehen zum Einbauen, Laden, Verschieben oder Entfernen",
+        "back": "Zurücklegen",
+        "fit": "{name} einbauen",
+        "load": "{modules} Module laden, {count} Schuss verbraucht",
+        "activate": "{name} aktivieren",
+        "move": "Verschieben nach: {bay} ({count})",
+        "remove": "{name} ×{count} entfernen",
+        "removeBecause": "{reason}. Loslassen entfernt {name} ×{count}",
+        "removed": "{name} ×{count} entfernt",
+        "undo": "Rückgängig",
+        "cannotHold": "{bay}: Dieser Gegenstand passt nicht hinein und bleibt an seinem Platz",
+        "mutatedDrone": "Eine mutierte Drohne würde im Frachtraum ihre Attribute verlieren und bleibt an ihrem Platz",
+        "alreadyActive": "Der gleiche Gegenstand ist bereits aktiv",
+        "alreadyLoaded": "Diese Munition ist bereits geladen und bleibt an ihrem Platz",
+        "coreInstalled": "Der Quantenkern ist bereits eingebaut",
+        "failed": "Daten konnten nicht gelesen werden, der Gegenstand bleibt an seinem Platz"
+      }
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -246,7 +322,7 @@
       "modulesTab": "Module",
       "chargesTab": "Munition",
       "search": "Suchen",
-      "saved": "Gespeicherte Fittings",
+      "saved": "Lokale Fittings",
       "hulls": "Schiffsrümpfe",
       "loading": "Lädt…",
       "empty": "Nichts gefunden",
@@ -294,12 +370,253 @@
       "placeModule": "Modul platziert",
       "dropModule": "Modul hineingezogen",
       "swapModule": "Module getauscht",
+      "copyModule": "Modul kopieren",
       "unfitModule": "Modul ausgebaut",
       "loadCharge": "Ladung geladen",
-      "variant": "Variante gewechselt"
+      "variant": "Variante gewechselt",
+      "applyMutaplasmid": "Mutaplasmid anwenden",
+      "mutate": "Mutierte Attribute",
+      "revertMutation": "Mutation rückgängig",
+      "importItem": "Gegenstand importieren",
+      "structureCore": "Quantenkern",
+      "boosts": "Kommandoboni",
+      "environment": "Umgebung",
+      "removeItem": "Gegenstand entfernt",
+      "moveItem": "Gegenstand verschoben"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
+    },
+    "list": {
+      "module": "Modul",
+      "charge": "Ladung",
+      "power": "Energie",
+      "cap": "Kap./s",
+      "capHint": "Kondensatorverbrauch pro Sekunde, wenn aktiv (GJ/s)",
+      "range": "Reichweite",
+      "stateHint": "Links: online / aktiv; rechts: überhitzen; Strg oder Mitte: offline; Alt: alle gleichen Typs"
+    },
+    "mutation": {
+      "title": "Mutierte Attribute",
+      "apply": "Mutaplasmid anwenden",
+      "edit": "Mutierte Attribute bearbeiten",
+      "copy": "Diesen Abyss-Gegenstand kopieren",
+      "copied": "Abyss-Gegenstand kopiert",
+      "copyFailed": "Zwischenablage konnte nicht beschrieben werden",
+      "revert": "Zurück zu {name}",
+      "revertAll": "Alle auf Original zurücksetzen",
+      "base": "Basiswert {value}",
+      "reset": "Auf Basiswerte setzen",
+      "random": "Zufällige Werte",
+      "undo": "Änderungen verwerfen",
+      "added": "{name} hinzugefügt",
+      "importHint": "Gegenstandslink aus dem Spiel oder aus PyFa kopierten Gegenstand einfügen (drei Zeilen: Original, Mutaplasmid, Attribute)",
+      "notItem": "Kein Abyss-Gegenstand erkannt: erwartet wird ein Gegenstandslink oder drei Zeilen mit Original, Mutaplasmid und Attributen",
+      "unknownBase": "Unbekannter Gegenstand: {name}",
+      "unknownMutaplasmid": "Unbekanntes Mutaplasmid",
+      "mismatch": "Dieses Mutaplasmid passt nicht zu diesem Gegenstand",
+      "itemNotFound": "Gegenstand nicht gefunden. Der Link ist falsch oder der Gegenstand existiert nicht mehr",
+      "itemFailed": "Abfrage fehlgeschlagen (HTTP {status})"
+    },
+    "character": {
+      "login": "Melde dich an, um hier die im Spiel gespeicherten Ausrüstungen deiner Charaktere zu sehen.",
+      "corpNote": "Nur persönliche Ausrüstungen: ESI bietet keine Corporation-Ausrüstungen an.",
+      "needRead": "Das Lesen der Ausrüstungen dieses Charakters ist noch nicht autorisiert.",
+      "needWrite": "Speichern und Löschen brauchen eine weitere Berechtigung, die erst jetzt angefordert wird.",
+      "needsLogin": "Die Anmeldung dieses Charakters ist abgelaufen.",
+      "name": "Name der Ausrüstung",
+      "cancel": "Abbrechen",
+      "content": "Geladene Munition sowie aktive Implantate und Booster kommen in den Frachtraum; Modulzustände, Boosts und Umgebungen werden nicht gespeichert.",
+      "mutated": "{count} mutierte Module oder Drohnen: Ausrüstungen im Spiel speichern nur den Typ, die mutierten Werte gehen verloren.",
+      "deleteOldFailed": "Die neue Ausrüstung ist gespeichert, aber die alte „{name}“ wurde nicht gelöscht; beide sind jetzt vorhanden: {reason}",
+      "unknown": "ESI hat nicht bestätigt; die Ausrüstung wurde vielleicht gespeichert, vielleicht nicht. Aktualisiere die Liste in 5 Minuten, bevor du es erneut versuchst. Die alte Ausrüstung blieb unverändert.",
+      "refresh": "Aktualisieren",
+      "cacheNote": "Die ESI-Liste kann bis zu 5 Minuten alt sein.",
+      "empty": "Keine Ausrüstungen",
+      "remove": "Löschen",
+      "confirmRemove": "„{name}“ aus dem Spiel löschen? Das ist endgültig.",
+      "removed": "„{name}“ gelöscht",
+      "heading": "Ausrüstungen im Spiel",
+      "saveAs": "Speichern unter",
+      "local": "Lokal (Browser)",
+      "synced": "Mit {character} synchronisiert",
+      "unchanged": "Keine Änderungen zu speichern",
+      "unsaved": "Enthält Änderungen, die nicht ins Spiel übertragen sind",
+      "confirmClose": "Diese Ausrüstung hat Änderungen, die nicht ins Spiel übertragen sind. Beim Schließen gehen sie verloren.",
+      "saveAnyway": "Trotzdem speichern",
+      "dismiss": "Hinweis schließen",
+      "problem": {
+        "empty": "Die Ausrüstung enthält nichts zum Speichern.",
+        "tooMany": "Die Ausrüstung hat {count} Einträge, mehr als das ESI-Limit von {max}.",
+        "name": "Der Name muss 1 bis {max} Zeichen lang sein."
+      },
+      "error": {
+        "unauthorized": "Die Anmeldung ist abgelaufen. Bitte erneut anmelden.",
+        "missingScope": "Keine Berechtigung. Bitte erneut autorisieren.",
+        "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
+        "other": "Anfrage fehlgeschlagen: {message}"
+      }
+    },
+    "structure": {
+      "title": "Struktur",
+      "fullPower": "Volle Energie",
+      "lowPower": "Niedrige Energie",
+      "security": "Sicherheit",
+      "securityHint": "Beeinflusst Modifikationsboni und welche Module online sein können",
+      "securityLevel": {
+        "high_sec": "Highsec",
+        "low_sec": "Lowsec",
+        "null_sec": "Nullsec",
+        "wormhole": "Wurmloch"
+      },
+      "fuelPerHour": "Treibstoffblöcke / Stunde",
+      "fuelPerMonth": "Treibstoffblöcke / 30 Tage",
+      "fuelToOnline": "Treibstoffblöcke zum Onlineschalten",
+      "fuelHint": "Dienstmodule, die online sind, inklusive Strukturboni; nicht gerundet",
+      "blocked": "Module, die nicht online sein können",
+      "blockedHint": "In der gewählten Sicherheitsstufe nicht erlaubt und daher nicht eingerechnet",
+      "core": "Quantenkern",
+      "coreInstalled": "Installiert",
+      "coreMissing": "Nicht installiert",
+      "coreEmpty": "Leerer Quantenkern-Slot",
+      "coreInstall": "Zum Einbauen klicken",
+      "coreRemove": "Zum Entfernen klicken",
+      "coreHint": "Ändert die Werte nicht. Ohne Kern bleibt eine neue Struktur mit ungeschützter Hülle in der Onlinephase, und Schiffsausrüstung, Anbindung und Reparatur sind nicht verfügbar"
+    },
+    "boosts": {
+      "title": "Kommandoboni",
+      "all": "{name}: alle",
+      "addLink": "Standardboni hinzufügen…",
+      "addFit": "Fitting als Bonusquelle hinzufügen…",
+      "noFits": "Keine Fittings mit geladener Kommandosalve",
+      "strengthLabel": "Schiffsbonus",
+      "noShipBonus": "Kein Schiffsbonus",
+      "shipBonus": "Schiffsbonus {percent}%/Stufe",
+      "mindlink": "Mindlink",
+      "currentSkills": "Aktuelle Skills",
+      "update": "Aktualisieren",
+      "outdated": "Das ursprüngliche Fitting wurde geändert gespeichert",
+      "remove": "Entfernen",
+      "hint": "Standardboni rechnen mit maximalen Skills und T2-Kommandosalven. Von jeder Art zählt nur der stärkste Bonus."
+    },
+    "environment": {
+      "title": "Umgebung",
+      "add": "Wurmlocheffekt, Sturm, Abyss-Wetter hinzufügen…",
+      "remove": "Entfernen",
+      "hint": "Die Werte stammen aus den Spieldaten. Effekte, die nie gemeinsam auftreten, ersetzen einander.",
+      "groups": {
+        "wormhole": "Wurmlocheffekte",
+        "storm": "Metaliminale Stürme und Eisstürme",
+        "weather": "Abyss-Wetter",
+        "cloud": "Abyss-Wolken",
+        "incursion": "Übergriffe",
+        "other": "Sonstige"
+      },
+      "names": {
+        "47436": "Small Caustic Cloud",
+        "47439": "Small Bioluminescence Cloud",
+        "47440": "Medium Bioluminescence Cloud",
+        "47441": "Large Bioluminescence Cloud",
+        "47467": "Medium Caustic Cloud",
+        "47468": "Large Caustic Cloud",
+        "47472": "Medium Filament Cloud",
+        "47473": "Large Filament Cloud",
+        "47620": "Small Filament Cloud",
+        "47862": "Exotic Particle Storm",
+        "47863": "Dark Matter Field",
+        "47864": "Plasma Firestorm",
+        "47865": "Electrical Storm",
+        "47866": "Gamma-Ray Afterglow",
+        "87164": "Finale Liminalität",
+        "87177": "Kleiner Triglavia-Sieg",
+        "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
+        "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPS-Simulation",
+      "xAxis": "X-Achse",
+      "yAxis": "Y-Achse",
+      "range": "Bereich",
+      "auto": "Automatisch",
+      "distance": "Entfernung",
+      "anyDistance": "Optimal",
+      "peak": "Maximum",
+      "attacker": "Dieses Schiff",
+      "target": "Ziel",
+      "speed": "Geschwindigkeit",
+      "angle": "Winkel",
+      "angleHint": "Winkel zwischen Flugrichtung und Verbindungslinie der Schiffe; 90° ist vollständig transversal",
+      "signature": "Signaturradius",
+      "radius": "Schiffsradius",
+      "include": "Einbeziehen",
+      "noWeapons": "Diese Ausrüstung hat keine aktiven Module, Drohnen oder Jäger, die Schaden verursachen",
+      "addTarget": "Ziel hinzufügen: Ausrüstung oder Vorlage…",
+      "remove": "Entfernen",
+      "custom": "Eigenes Ziel",
+      "ideal": "Ideales Ziel (keine Resistenzen)",
+      "uniform": "Gleichmäßige Resistenzen {percent}%",
+      "hint": "Durchschnittsschaden ohne Schwankung der Trefferqualität. Waffen mit ansteigendem Schaden zählen mit voller Stärke; die Zeitachse beginnt ohne Anstieg und enthält Nachladezeiten. Jägerbomben werden nicht gezählt. Die Formeln wurden mit dem Schadensdiagramm von Pyfa abgeglichen.",
+      "axis": {
+        "distance": "Entfernung",
+        "time": "Zeit",
+        "targetSpeed": "Zielgeschwindigkeit",
+        "targetSignature": "Signaturradius des Ziels"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Salve",
+        "damage": "Verursachter Schaden"
+      },
+      "options": {
+        "resists": "Resistenzen des Ziels",
+        "projected": "Stasisnetze, Zielmarkierer, Warpstörer",
+        "lockRange": "Zielerfassungsreichweite",
+        "droneRange": "Drohnenkontrollreichweite"
+      },
+      "drones": {
+        "label": "Drohnen",
+        "auto": "Aufschließen, wenn schnell genug",
+        "follow": "Immer am Ziel",
+        "stay": "Beim Schiff bleiben"
+      },
+      "layers": {
+        "shield": "Schild",
+        "armor": "Panzerung",
+        "hull": "Hülle"
+      },
+      "resistMode": {
+        "label": "Resistenzen",
+        "auto": "Automatische Schicht",
+        "shield": "Schildresistenzen",
+        "armor": "Panzerungsresistenzen",
+        "hull": "Hüllenresistenzen",
+        "weighted": "Gewichteter Durchschnitt"
+      },
+      "groups": {
+        "fits": "Ausrüstungen",
+        "basic": "Allgemein",
+        "t1": "T1-Schiffe",
+        "t2": "T2-Schiffe",
+        "asteroid": "NPCs in Asteroidengürteln",
+        "deadspace": "Deadspace-NPCs",
+        "mission": "Missions- und andere NPCs",
+        "burnerTeam": "Burner-Teams",
+        "burner": "Burner"
+      },
+      "dialHint": "Ziehen oder klicken, um Winkel und Geschwindigkeit festzulegen\nUmschalt+Klick oder Rechtsklick: auf 15° und 5% einrasten\nMausrad: nur Geschwindigkeit\nPfeiltasten: links/rechts für den Winkel, hoch/runter für die Geschwindigkeit, Umschalt für größere Schritte",
+      "dialAngleHint": "Ziehen oder klicken, um den Winkel festzulegen\nUmschalt+Klick oder Rechtsklick: auf 15° einrasten\nPfeiltasten links/rechts: Winkel ändern, Umschalt für größere Schritte",
+      "inert": {
+        "ideal": "Alle Ziele haben einen unendlichen Signaturradius; Geschwindigkeit und Winkel beeinflussen die Treffer daher nicht und ändern die Kurve nicht. Gib einen Signaturradius ein, um die Wirkung zu sehen.",
+        "useOwn": "Diese Ausrüstung als Ziel verwenden",
+        "missile": "Der Schaden von Raketen, Bomben, Smartbombs und Vorton Projectors hängt nicht vom Winkel oder der eigenen Geschwindigkeit ab; diese Werte ändern die Kurve nicht."
+      },
+      "approach": {
+        "label": "Annäherung simulieren",
+        "start": "Startentfernung",
+        "tip": "Bewegt beide Schiffe über die Zeit und zählt Lenkwaffenschaden, wenn jede Salve tatsächlich trifft.",
+        "note": "Beide Schiffe beginnen bei der Startentfernung und bewegen sich mit konstanter Geschwindigkeit und dem Winkel der Scheiben. Winkel gelten immer relativ zur Verbindungslinie; nach dem Kontakt bleiben die Schiffe zusammen. Lenkwaffenschaden zählt beim Treffer; wer das Ziel innerhalb der Flugzeit nicht einholt, verfehlt. Andere Waffen verwenden die Entfernung beim Abfeuern. Annahme: Lenkwaffen beschleunigen aus dem Stand und übernehmen nicht die Geschwindigkeit dieses Schiffs; Schiffsbeschleunigung und Flugzeit der Drohnen zählen nicht. Pyfa hat keine vergleichbare Berechnung."
+      }
     }
   }
 }

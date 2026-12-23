@@ -1,13 +1,17 @@
+import type { components } from './schema';
+
 /**
- * 唯一的兼容日期（对应当前安装的 eve-esi-client-ts 的 ESI 规范版本）。
+ * 唯一的 ESI 兼容日期：所有请求（esiFetch）都带它，`schema.d.ts` 也按它生成。
  *
- * 各接口的 `GetXxxXCompatibilityDateEnum` 都是 `{'2026-11-19'}` 这样的字面量联合类型，
- * 所以这个字符串常量可以直接传给它们，不需要断言。裸 `fetch` 调用（esiFetch）也带同一个值。
- *
- * 升级 eve-esi-client-ts 时先看 node_modules/eve-esi-client-ts/ESI_VERSION 再改这里。
+ * 升级时先看 https://esi.evetech.net/meta/changelog ，改这里，再运行 `npm run esi:types`；
+ * 只改日期不重新生成类型的话，下面的 `satisfies` 会让类型检查失败。
  */
-export const COMPAT_DATE = '2026-11-19' as const;
+export const COMPAT_DATE = '2026-11-19' satisfies components['parameters']['CompatibilityDate'];
 
 export const TENANT = 'tranquility' as const;
 
-export const ESI_BASE = 'https://esi.evetech.net/latest';
+/** 规范里的接口都在这个根下 */
+export const ESI_ROOT = 'https://esi.evetech.net';
+
+/** 旧式根路径，返回和规范里的同名接口一致；不要用它访问已从规范移除的接口 */
+export const ESI_BASE = `${ESI_ROOT}/latest`;

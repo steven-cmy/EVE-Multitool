@@ -1,5 +1,11 @@
 <template>
-  <ItemBrowserLayout mode="market" :market-group-id="Number(marketgroupid) || undefined">
+  <ItemBrowserLayout
+    v-slot="{ crumbs }"
+    mode="market"
+    :market-group-id="layoutGroupId"
+    :group-id="selectedType?.groupID"
+    :category-id="selectedCategoryId"
+  >
     <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
     <n-result
       v-else-if="notFound"
@@ -8,73 +14,141 @@
       :description="$t('types.notFound.description')"
     />
 
-    <section v-else class="panel">
+    <section v-else class="panel market-panel">
       <header class="panel-head">
-        <span class="panel-kicker">{{ $t('market.kicker') }}</span>
-        <h1>{{ title }}</h1>
-      </header>
-
-      <div v-if="loading" class="panel-body data-list">
-        <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
-          <n-skeleton text style="width: 30%" />
-        </div>
-      </div>
-
-      <div v-else-if="children.length > 0" class="panel-body data-list">
-        <MarketGroupRow
-          v-for="child in sortedChildren"
-          :key="child.marketGroupID"
-          :to="{ name: 'market-group', params: { marketgroupid: child.marketGroupID } }"
-          :name="groupName(child)"
-          :description="firstLine(child)"
-          :icon-id="child.iconID"
-          :icon-type-id="representatives?.byMarketGroup.get(child.marketGroupID)"
+        <span class="panel-kicker">{{ marketName }}</span>
+        <h1 v-if="title">{{ title }}</h1>
+        <span v-if="tab === 'groups' && entryCount" class="panel-count">
+          {{ $t('types.itemsCount', { count: entryCount }) }}
+        </span>
+        <span class="spacer" />
+        <SystemSelect
+          :model-value="market.systemId"
+          class="panel-location"
+          @update:model-value="market.setSystem"
         />
-      </div>
+      </header>
+      <BrowserPath :crumbs="crumbs" />
 
-      <template v-else-if="pagedIds.length > 0">
-        <div class="panel-body data-list">
-          <TypeListItems v-for="id in pagedIds" :key="id" :id="id" type="type" />
-        </div>
-        <footer class="panel-foot market-pager">
-          <n-pagination
-            :item-count="typeIds.length"
-            :page-sizes="[10, 25, 50, 100]"
-            show-quick-jumper
-            show-size-picker
-            :page="page"
-            :page-size="pageSize"
-            @update:page="goToPage"
-            @update:page-size="pageSize = $event"
-          />
-        </footer>
-      </template>
+      <n-tabs v-model:value="tab" type="line" class="market-tabs" :animated="false">
+        <!-- key：详情第一次打开时才插进来，没有 key 会让分组列表重建、丢掉滚动位置 -->
+        <n-tab-pane key="details" name="details" :tab="$t('marketBrowser.tabDetails')" display-directive="show:lazy">
+          <div class="market-scroll">
+            <template v-if="selectedType">
+              <div class="details-head">
+                <span class="details-icon"><TypeImage :typeid="selectedType.typeID" /></span>
+                <h2>
+                  {{ pickLocale(selectedType.name, lang)
+                  }}<TypeIdTag
+                    show-id
+                    :type-id="selectedType.typeID"
+                    :published="selectedType.published === true"
+                  />
+                </h2>
+                <div class="details-tools">
+                  <n-button v-if="isShip" size="small" tag="a" :href="fittingLink" target="_blank" rel="noopener">
+                    {{ $t('types.openInFitting') }}
+                  </n-button>
+                  <n-button
+                    size="small"
+                    :disabled="quickbar.has(selectedType.typeID)"
+                    @click="quickbar.add(selectedType.typeID)"
+                  >
+                    {{ quickbar.has(selectedType.typeID) ? $t('quickbar.inBar') : $t('quickbar.add') }}
+                  </n-button>
+                </div>
+              </div>
+              <!-- 和物品页同一套标签：描述、属性、技能、工业、被使用…以及市场（订单、行情分析） -->
+              <TypeAttributes
+                :key="`${selectedType.typeID}-${detailNonce}`"
+                :type="selectedType"
+                :initial-tab="detailTab"
+              >
+                <template #extra>
+                  <n-tab-pane
+                    v-for="extra in extraTabs"
+                    :key="`${selectedType.typeID}-${extra.key}`"
+                    :name="extra.key"
+                    :tab="$t(extra.labelKey)"
+                  >
+                    <component :is="componentOf(extra)" :type="selectedType" />
+                  </n-tab-pane>
+                </template>
+              </TypeAttributes>
+            </template>
+            <div v-else class="empty-note">
+              <strong>{{ $t('marketBrowser.noType') }}</strong>
+              <span>{{ $t('marketBrowser.noTypeHint') }}</span>
+            </div>
+          </div>
+        </n-tab-pane>
 
-      <div v-else class="panel-body">
-        <div class="empty-note">{{ $t('types.empty') }}</div>
-      </div>
+        <n-tab-pane key="groups" name="groups" :tab="$t('marketBrowser.tabGroups')" display-directive="show:lazy">
+          <div class="market-list">
+            <div v-if="loading" class="data-list">
+              <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">
+                <n-skeleton text style="width: 30%" />
+              </div>
+            </div>
+
+            <BrowserList
+              v-else-if="shownChildren.size > 0"
+              :ids="childIds"
+              :icon-url="childIcon"
+            >
+              <template #default="{ id }"><MarketGroupItem :group="childEntry(id)" /></template>
+            </BrowserList>
+
+            <BrowserList v-else-if="typeIds.length > 0" :ids="typeIds" :icon-url="typeIconUrl">
+              <template #default="{ id }">
+                <MarketGroupItem :type-id="id" :name="typeNames.get(id)" @select="selectType" />
+              </template>
+            </BrowserList>
+
+            <div v-else class="empty-note">{{ $t('types.empty') }}</div>
+          </div>
+        </n-tab-pane>
+      </n-tabs>
     </section>
   </ItemBrowserLayout>
 </template>
 
 <script setup lang="ts">
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
-import { computed, ref, watch } from 'vue';
+import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import MarketGroupRow from '@/modules/items/ui/MarketGroupRow.vue';
 import {
+  getGroup,
   getMarketGroup,
-  getMarketGroupPath,
   getRepresentativeTypes,
+  getSearchRowMap,
   getType,
   listMarketGroupChildren,
+  listRegions,
   pickLocale,
+  searchRowName,
   type RepresentativeTypes,
   type SdeMarketGroup,
+  type SdeRegion,
+  type SdeSearchRow,
   type SdeType,
 } from '@/core/sde';
 import { getMarketGroupTypeIds } from '@/core/capabilities/prices';
-import TypeListItems from '@/modules/items/ui/TypeListItems.vue';
+import { isGlobalMarketType } from '@/core/capabilities/prices/globalMarket';
+import { getSystemRow, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
+import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
+import MarketGroupItem, { type GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
+import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
+import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
+import TypeImage from '@/shared/type/TypeImage.vue';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
+import { crumbIconUrl, typeIconUrl } from '@/shared/type/iconUrl';
+import { useRoute, useRouter } from 'vue-router';
+import SystemSelect from '@/shared/market/SystemSelect.vue';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
+import { applyDefaultLocation } from '@/shared/market/defaultLocation';
+import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 const props = defineProps({
@@ -92,36 +166,171 @@ const loading = ref(true);
 const error = ref<string>();
 const notFound = ref(false);
 const group = ref<SdeMarketGroup>();
-const parents = ref<SdeMarketGroup[]>([]);
 const children = ref<SdeMarketGroup[]>([]);
+/** 当前分组下已发布的物品 */
 const typeIds = ref<number[]>([]);
+/** 搜索索引（只收已发布物品）：分组里有哪些物品、叫什么都从这里来，不用逐个请求 */
+const searchRows = shallowRef<Map<number, SdeSearchRow>>();
+const typeNames = computed(
+  () =>
+    new Map(
+      typeIds.value.map((id) => {
+        const row = searchRows.value?.get(id);
+        return [id, row && searchRowName(row, lang.value)];
+      }),
+    ),
+);
 const representatives = ref<RepresentativeTypes>();
-const page = ref(1);
-const pageSize = ref(25);
+const quickbar = useQuickbarStore();
+const market = useMarketPageStore();
+void applyDefaultLocation();
+const route = useRoute();
+const router = useRouter();
+
+/** 右侧两个标签：详情（所选物品的订单）/ 分组（当前分组下的物品，不分页，溢出滚动） */
+const tab = ref<'details' | 'groups'>('details');
+const selectedType = ref<SdeType>();
+const { tabs: extraTabs, componentOf } = useTypeTabs(selectedType);
+
+/** 左侧树定位：有分组按分组，没有就按所选物品自己的市场分组 */
+const layoutGroupId = computed(
+  () => (Number(props.marketgroupid) || undefined) ?? selectedType.value?.marketGroupID,
+);
+const isShip = ref(false);
+const selectedCategoryId = ref<number>();
+const fittingLink = computed(() =>
+  selectedType.value
+    ? router.resolve({ name: 'fitting', query: { ship: String(selectedType.value.typeID) } }).href
+    : '',
+);
+const selectedId = computed(() => {
+  const raw = Number(route.query.type);
+  return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+});
+
+/** 详情里先打开哪个标签：描述 / 对比 / 市场；nonce 让同一个物品再点按钮也能重新定位 */
+const detailTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'description');
+const detailNonce = ref(0);
+
+const selectType = (id: number, target = 'description') => {
+  detailTab.value = target;
+  detailNonce.value += 1;
+  void router.push({ query: { ...route.query, type: String(id), tab: target } });
+};
+
+watch(
+  selectedId,
+  async (id) => {
+    selectedType.value = id ? await getType(id) : undefined;
+    const typeGroup = selectedType.value
+      ? await getGroup(selectedType.value.groupID).catch(() => undefined)
+      : undefined;
+    selectedCategoryId.value = typeGroup?.categoryID;
+    isShip.value = typeGroup?.categoryID === 6;
+    // 详情和分组各是一条历史：选中物品 → 详情；返回到没有物品的那条 → 回到分组（没有分组就停在详情）
+    if (id) tab.value = 'details';
+    else if (props.marketgroupid !== undefined) tab.value = 'groups';
+  },
+  { immediate: true },
+);
+
+// 前进 / 后退时，详情里的标签（描述 / 对比 / 市场）跟着地址走
+watch(
+  () => route.query.tab,
+  (next) => {
+    if (typeof next === 'string' && next !== detailTab.value) {
+      detailTab.value = next;
+      detailNonce.value += 1;
+    }
+  },
+);
 
 const groupId = computed(() => (props.marketgroupid ? Number(props.marketgroupid) : undefined));
 
 const groupName = (entry: SdeMarketGroup) => pickLocale(entry.name, lang.value);
 
-const firstLine = (entry: SdeMarketGroup): string => {
-  const description = pickLocale(entry.description, lang.value) ?? '';
-  return description.split('\n')[0] ?? '';
+const fullText = (entry: SdeMarketGroup): string => pickLocale(entry.description, lang.value) ?? '';
+
+/** 子分组，按名称排序；下面没有已发布物品的不显示（代表物品索引没加载好时先全部显示） */
+const shownChildren = computed(
+  () =>
+    new Map(
+      children.value
+        .filter((child) => representatives.value?.byMarketGroup.has(child.marketGroupID) ?? true)
+        .sort((a, b) => groupName(a).localeCompare(groupName(b)))
+        .map((child) => [child.marketGroupID, child]),
+    ),
+);
+
+const childIds = computed(() => [...shownChildren.value.keys()]);
+
+const childEntry = (id: number): GroupEntry => {
+  const child = shownChildren.value.get(id)!;
+  return {
+    to: { name: 'market-group', params: { marketgroupid: id } },
+    name: groupName(child),
+    description: fullText(child),
+    iconId: child.iconID,
+    iconTypeId: representatives.value?.byMarketGroup.get(id),
+  };
 };
 
-const sortedChildren = computed(() =>
-  [...children.value].sort((a, b) => groupName(a).localeCompare(groupName(b))),
+const childIcon = (id: number) =>
+  crumbIconUrl(
+    shownChildren.value.get(id)?.iconID,
+    representatives.value?.byMarketGroup.get(id),
+    48,
+  );
+
+/** 标题：选中的物品，没选物品时是当前分组；都没有就只剩前面的小字 */
+const title = computed(() => {
+  if (selectedType.value) return pickLocale(selectedType.value.name, lang.value);
+  return group.value ? groupName(group.value) : '';
+});
+
+/** 标题前的小字写明看的是哪里的市场，跟着地点和范围走 */
+const systemRow = shallowRef<SdeSystemSearchRow>();
+const regions = shallowRef<SdeRegion[]>([]);
+watch(
+  () => market.systemId,
+  async (id) => {
+    const row = await getSystemRow(id).catch(() => undefined);
+    if (id === market.systemId) systemRow.value = row;
+  },
+  { immediate: true },
 );
+listRegions()
+  .then((list) => (regions.value = list))
+  .catch(() => undefined);
 
-const title = computed(() => (group.value ? groupName(group.value) : i18n.t('market.title')));
+const marketName = computed(() => {
+  // PLEX 等物品只有全宇宙统一市场，和所选地点无关
+  const global = selectedType.value !== undefined && isGlobalMarketType(selectedType.value.typeID);
+  if (global || market.mode === 'universe') return i18n.t('marketBrowser.titleUniverse');
+  if (market.mode === 'region') {
+    const region = regions.value.find((entry) => entry.regionID === market.location.regionId);
+    return region
+      ? i18n.t('marketBrowser.titleRegion', { name: pickLocale(region.name, lang.value) })
+      : i18n.t('market.title');
+  }
+  return systemRow.value
+    ? i18n.t('marketBrowser.titleSystem', { name: systemRowName(systemRow.value, lang.value) })
+    : i18n.t('market.title');
+});
 
-const pagedIds = computed(() =>
-  typeIds.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value),
-);
+const entryCount = computed(() => shownChildren.value.size || typeIds.value.length);
 
-// 分页条吸在视口底部，翻页后回到顶部，从新一页的第一条看起
-const goToPage = (next: number) => {
-  page.value = next;
-  window.scrollTo({ top: 0 });
+/** 物品记录（描述）和价格由看得见的行自己取，这里只要 id；索引取不到时退回问 ESI 再逐个过滤 */
+const listGroupTypeIds = async (id: number): Promise<number[]> => {
+  searchRows.value ??= await getSearchRowMap().catch(() => undefined);
+  if (searchRows.value) {
+    return [...searchRows.value.values()]
+      .filter((row) => row[4] === id)
+      .map((row) => row[0])
+      .sort((a, b) => a - b);
+  }
+  const records = await Promise.all((await getMarketGroupTypeIds(id)).map((typeId) => getType(typeId)));
+  return records.filter((type) => type?.published === true).map((type) => type!.typeID);
 };
 
 const load = async () => {
@@ -130,13 +339,10 @@ const load = async () => {
   notFound.value = false;
   children.value = [];
   typeIds.value = [];
-  parents.value = [];
   group.value = undefined;
-  page.value = 1;
 
+  const id = groupId.value;
   try {
-    const id = groupId.value;
-
     if (id === undefined) {
       children.value = await listMarketGroupChildren(null);
       return;
@@ -154,25 +360,32 @@ const load = async () => {
     }
 
     group.value = entry;
-    parents.value = await getMarketGroupPath(id);
 
     if (entry.hasTypes) {
-      const ids = await getMarketGroupTypeIds(id);
-      const types = await Promise.all(ids.map((typeId) => getType(typeId)));
-      typeIds.value = types
-        .filter((type): type is SdeType => Boolean(type) && type!.published === true)
-        .map((type) => type.typeID);
+      const ids = await listGroupTypeIds(id);
+      if (id !== groupId.value) return;
+      typeIds.value = ids;
     } else {
-      children.value = await listMarketGroupChildren(id);
+      const list = await listMarketGroupChildren(id);
+      if (id !== groupId.value) return;
+      children.value = list;
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loading.value = false;
+    if (id === groupId.value) loading.value = false;
   }
 };
 
 watch(groupId, load, { immediate: true });
+// 进入某个分组时切到分组标签；根页面没有分组，停在详情
+watch(
+  groupId,
+  (id) => {
+    if (id !== undefined && !selectedId.value) tab.value = 'groups';
+  },
+  { immediate: true },
+);
 
 // 图标是锦上添花：索引加载失败时保持通用图标，不影响列表
 getRepresentativeTypes()
@@ -185,74 +398,77 @@ getRepresentativeTypes()
   flex: 1;
 }
 
-/* 列表跟随页面滚动（只有一条滚动条），矮视口下分页条保持可见 */
-.market-pager {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: var(--panel);
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-
-.market-path {
-  flex-wrap: wrap;
-}
-
-.market-path a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.market-path a:hover {
-  color: var(--accent);
-}
-
-.market-group-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s4);
-  padding: var(--s4) var(--s5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-inset);
-  color: inherit;
-  text-decoration: none;
-  min-width: 0;
-}
-
-.market-group-row:hover {
-  border-color: var(--accent-dim);
-}
-
-.market-group-icon {
-  display: inline-flex;
+.panel-location {
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--muted);
 }
 
-.market-group-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  min-width: 0;
-}
-
-.market-group-name {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.market-group-desc {
+.panel-count {
   color: var(--muted);
   font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 标签内容占满面板剩余高度：详情整块滚动，分组由虚拟列表自己滚动 */
+.market-tabs {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--s4);
+}
+
+.market-tabs > :deep(.n-tab-pane) {
+  flex: 1;
+  min-height: 0;
+}
+
+.market-scroll,
+.market-list {
+  height: 100%;
+}
+
+.market-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.empty-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s7);
+  color: var(--muted);
+}
+
+.details-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) 0;
+}
+
+.details-head h2 {
+  margin: 0;
+  flex: 1;
+}
+
+.details-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.details-icon :deep(.n-image),
+.details-icon :deep(img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.details-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex: none;
 }
 </style>
