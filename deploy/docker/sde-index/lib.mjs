@@ -21,6 +21,7 @@ export const FILES = [
   'system-positions-2d.json',
   'map-universe.json',
   'wormholes.json',
+  'starbases.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;
@@ -119,7 +120,7 @@ export const runGenerator = ({ script, base, outDir }) =>
     );
   });
 
-/** 检查输出目录：15 个文件都在、能解析、release 字段一致。 */
+/** 检查输出目录：FILES 里的文件都在、能解析、release 字段一致。 */
 export const validate = (dir, release) => {
   for (const name of FILES) {
     const file = path.join(dir, name);

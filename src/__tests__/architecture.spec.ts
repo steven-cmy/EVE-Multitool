@@ -36,6 +36,7 @@ const MODULE_RANK = [
   'mining',
   'pi',
   'fitting',
+  'starbase',
   'rdf',
   'epoch',
   'battle-report',

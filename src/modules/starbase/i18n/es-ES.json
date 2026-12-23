@@ -1,0 +1,82 @@
+{
+  "starbase": {
+    "title": "Base estelar (POS)",
+    "kicker": "CPU, red de energía, resistencias y combustible de las torres de control",
+    "tab": "Base estelar",
+    "openTool": "Abrir en la herramienta de bases",
+    "addTool": "Añadir a la base estelar",
+    "missing": "El SDE no tiene datos utilizables de esta estructura",
+    "failed": "No se pudieron cargar los datos de bases estelares",
+    "retry": "Reintentar",
+    "noTowers": "El SDE no tiene datos de torres de control",
+    "tower": "Torre de control",
+    "duration": "{days} d {hours} h",
+    "size": {
+      "1": "Pequeña",
+      "2": "Mediana",
+      "3": "Grande"
+    },
+    "space": {
+      "label": "Sistema",
+      "high": "Alta seguridad",
+      "low": "Baja seguridad",
+      "null": "Seguridad nula / agujero de gusano"
+    },
+    "charter": {
+      "label": "Patente de la facción soberana",
+      "none": "Sin patente",
+      "need": "Patentes necesarias:",
+      "hint": "En alta seguridad, los sistemas de una facción consumen además una patente por hora; elige la facción arriba."
+    },
+    "structures": {
+      "title": "Estructuras",
+      "add": "Buscar y añadir una estructura",
+      "empty": "Aún no hay estructuras",
+      "online": "En línea",
+      "name": "Estructura",
+      "quantity": "Cantidad",
+      "remove": "Quitar",
+      "blocked": "No se puede anclar con el nivel de seguridad del sistema elegido"
+    },
+    "load": {
+      "title": "Carga",
+      "cpu": "CPU",
+      "power": "Red de energía",
+      "over": "Exceso de {amount}"
+    },
+    "resist": {
+      "title": "Resistencias del escudo",
+      "shield": "PV de escudo",
+      "ehp": "Escudo efectivo (daño repartido)",
+      "armor": "PV de blindaje",
+      "hull": "PV de estructura"
+    },
+    "fuel": {
+      "title": "Bloques de combustible",
+      "perHour": "Consumo por hora",
+      "perDay": "Consumo por día",
+      "perMonth": "Consumo en 30 días",
+      "capacity": "Depósito lleno",
+      "amount": "Cantidad",
+      "days": "Días",
+      "hours": "Horas",
+      "fill": "Calcular lleno",
+      "leftover": "{count} no alcanzan para otra hora y no cuentan en la duración",
+      "over": "Supera la capacidad: hacen falta {count} cargas"
+    },
+    "strontium": {
+      "title": "Estroncio para el modo reforzado",
+      "perHour": "Consumo por hora en modo reforzado",
+      "note": "La torre entra en modo reforzado cuando el escudo baja al 25 % y sale cuando se agota el estroncio. Las estructuras que necesitan CPU se desconectan, incluidas las plataformas endurecedoras de escudo."
+    },
+    "notes": {
+      "title": "Cómo se calcula",
+      "sovereignty": "La soberanía ya no reduce el consumo de combustible: el parche del 27 de junio de 2024 eliminó la bonificación del 25 %.",
+      "patch": "Notas del parche",
+      "stacking": "Varias plataformas endurecedoras sufren penalización por acumulación, según los atributos del SDE. Algunos jugadores indican que la ventana de gestión del juego no la incluye, así que las cifras pueden diferir.",
+      "cycle": "Según el SDE, la torre consume combustible una vez por hora, así que solo se cuentan horas completas. No se ha comprobado en el juego si el temporizador del modo reforzado hace lo mismo.",
+      "reinforced": "No hay fuentes fiables sobre si se siguen consumiendo bloques de combustible en modo reforzado; no se incluye.",
+      "list": "La lista de estructuras procede del SDE. Según fuentes de jugadores, algunas, como {bridge} o {jammer}, ya no funcionan en el juego."
+    }
+  }
+}
