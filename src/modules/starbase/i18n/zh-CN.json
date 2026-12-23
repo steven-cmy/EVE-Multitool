@@ -79,7 +79,7 @@
       "days": "天数",
       "hours": "小时数",
       "fill": "按装满算",
-      "leftover": "有 {count} 个不够再撑一小时，没有计入时长",
+      "leftover": "剩余 {count} 个不够用一小时，没有计入时长",
       "over": "超过舱容量，需要分 {count} 次装填"
     },
     "strontium": {

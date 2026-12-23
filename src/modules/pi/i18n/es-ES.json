@@ -31,9 +31,9 @@
       "title": "Habilidades de PI y su efecto",
       "cc": "Centro de mando hasta nivel {level}: CPU {cpu} tf, energía {power} MW",
       "colonies": "Hasta {count} colonias a la vez",
-      "range": "Teledetección escanea hasta {ly} al",
-      "rangeNone": "Teledetección nivel 0: no se puede escanear a distancia",
-      "customs": "Pericia en código aduanero {level}: impuesto de aduanas en alta −{level} % (modo «POCO de alta seguridad»)",
+      "range": "Detección remota escanea hasta {ly} al",
+      "rangeNone": "Detección remota nivel 0: no se puede escanear a distancia",
+      "customs": "Habilidad de código de aduanas {level}: impuesto de aduanas en alta −{level} % (modo «POCO de alta seguridad»)",
       "planetology": "Planetología y Planetología avanzada solo mejoran la precisión del escaneo; aquí no tienen efecto calculable."
     },
     "tax": {
@@ -94,7 +94,7 @@
       "rangeJumps": "Saltos máx. (0 = solo este sistema)",
       "rangeLy": "Años luz máx. (0 = solo este sistema)",
       "load": "Cargar planetas",
-      "useRemote": "Usar mi alcance de teledetección ({ly} al)",
+      "useRemote": "Usar mi alcance de detección remota ({ly} al)",
       "gateNote": "Los saltos solo siguen puertas estelares (sin agujeros de gusano ni puentes).",
       "summary": "Se contaron {systems} sistemas; {skipped} planetas no se pueden colonizar (fragmentados o calcinados) y se ignoran.",
       "clear": "Vaciar",
@@ -150,8 +150,8 @@
       "yield": "Producción",
       "perHour": "Por hora",
       "verifyTitle": "Qué está verificado y qué no",
-      "v1": "La fórmula y las constantes proceden de la documentación para desarrolladores de EVE (decaimiento {decay}, ruido {noise}); ambas coinciden con los valores por defecto del SDE (ecuDecayFactor 1683, ecuNoiseFactor 1687).",
-      "v2": "Esta implementación reproduce ciclo a ciclo el cálculo de referencia de la documentación (pruebas unitarias).",
+      "v1": "La fórmula y las constantes proceden de la documentación para desarrolladores de EVE (decaimiento {decay}, ruido {noise}); ambas coinciden con los valores por defecto del SDE.",
+      "v2": "Esta implementación reproduce ciclo a ciclo el cálculo de referencia de la documentación.",
       "v3": "Aún no se ha contrastado con datos reales del juego ni de ESI con sesión iniciada.",
       "v4": "Si qty_per_cycle de ESI ya incluye todos los cabezales y si se pueden sumar uno a uno son suposiciones sin verificar.",
       "formula": "Producción del ciclo i = floor(w × q / (1 + t × 0,012) × (1 + 0,8 × ruido)), con w = segundos del ciclo / 900, t = (i + 0,5) × w; ruido = media de tres términos coseno, nunca menor que 0."

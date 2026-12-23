@@ -253,7 +253,7 @@
       "perHour": "Pro Stunde (echte Dauer)",
       "note": "Kopien erben ME / TE des Originals. Gebühr und Dauer wachsen linear mit Kopien und Läufen; mehrere Aufträge ändern nur die echte Dauer, nicht die Gebühr. Der Verkaufspreis ist deine Eingabe; Marktpreise für BPCs werden nicht abgefragt."
     },
-    "sources": "Quellen: Kopierdauer und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausenattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht vollständig geprüft: Fixture 06 (Armageddon, Otitoh) weicht um 0,56 % von der Formel ab (der Screenshot zeigt weder Kostenindex noch Anlagensteuer), und die Herkunft des Zeitfaktors 0,85 (Science III oder Advanced Industry V) ist offen."
+    "sources": "Quellen: Kopierdauer und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausenattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht vollständig geprüft: Die Jobgebühr weicht um 0,56 % von einem Spiel-Screenshot ab (dieser zeigt weder Kostenindex noch Anlagensteuer), und die Herkunft des Zeitfaktors 0,85 (Science III oder Advanced Industry V) ist offen."
   },
   "invention": {
     "title": "Invention",
@@ -295,7 +295,7 @@
     "runsShort": "Durchl.",
     "best": "Günstigster je Durchlauf",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Decryptoren ändern Chance, ME/TE und Durchläufe – nicht nur nach Kosten je Kopie urteilen.",
-    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot (Fixture 04 zeigt die Gebühr als „-“).",
+    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot.",
     "picker": {
       "title": "Decryptor wählen",
       "auto": "Automatisch den besten wählen",
@@ -333,7 +333,7 @@
     "outcomes": "Mögliche Ergebnisse ({count})",
     "outcomesNote": "Ein Erfolg liefert eine der folgenden T3-Blaupausenkopien (das SDE nennt für jede dieselbe Wahrscheinlichkeit); die Kosten für ein bestimmtes Ergebnis nehmen gleiche Chancen an.",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Ob Decryptoren bei T3 gleich wirken, ist nicht belegt; als Schätzung gelten die T2-Regeln.",
-    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn reverse_engineering fehlt) und gleiche Chancen der Ergebnisse. Das Wiki hat keine Seite „Reverse Engineering“, und es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
+    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn kein Reverse-Engineering-Index vorliegt) und gleiche Chancen der Ergebnisse. Es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
     "outcomeT3": "T3-Blaupause"
   },
   "reaction": {
@@ -382,7 +382,7 @@
       "perSlotHour": "ISK pro Slot-Stunde",
       "note": "Netto = Erlös × (1 − Verkaufssteuer {tax}% − Maklergebühr {broker}%) − Materialien − Auftragsgebühr. Nur das Endprodukt wird bewertet; übrige Zwischenprodukte werden aufgelistet, aber nicht verkauft. Steuer und Gebühr sind in den Einstellungen änderbar."
     },
-    "sources": "Quellen: Auftragsgebühr nach der EVE-University-Wiki-Seite „Manufacturing“ und einem Spiel-Screenshot (Fixture 05, Athanor in Oijanen, innerhalb 0,1 %); Reaktions-Skills, Formeln und Rigs aus der SDE (Rigs nutzen eigene Attribute: Zeit 2713, Material 2714, Low-Sec ×1,0 und Null-Sec ×1,1, in High-Sec nicht nutzbar; Tatara Zeit ×0,75); Kostenindizes und angepasste Preise aus der ESI. Die Materialrundung max(Durchläufe, ceil(round(…, 2))) ist die Regel der Fertigung und für Reaktionen eine Schätzung; der Rig-Typ einer Formel wird aus der SDE-Gruppe abgeleitet (Schätzung).",
+    "sources": "Quellen: Auftragsgebühr nach der EVE-University-Wiki-Seite „Manufacturing“ und einem Spiel-Screenshot (innerhalb 0,1 %); Reaktions-Skills, Formeln und Rigs aus der SDE (Rigs: Low-Sec ×1,0 und Null-Sec ×1,1, in High-Sec nicht nutzbar; Tatara Zeit ×0,75); Kostenindizes und angepasste Preise aus der ESI. Die Materialrundung folgt der Regel der Fertigung und für Reaktionen eine Schätzung; der Rig-Typ einer Formel wird aus der SDE-Gruppe abgeleitet (Schätzung).",
     "rigs": "Reaktor-Rigs (max. {max})",
     "rigsPlaceholder": "Keine Rigs",
     "salesTax": "Verkaufssteuer (%)",

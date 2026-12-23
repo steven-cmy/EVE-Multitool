@@ -30,7 +30,7 @@
     "focus_fire_efficiency": "Focus Fire Efficiency",
     "isk_per_hour": "ISK/Hour",
     "isk_per_tick": "ISK/Tick(20mins)",
-    "disclaimer": "Note: These data are calculated by average data that are collected from players. While we try to make it as accurate as possible, the actual data may vary due to different factors. Please use it as a reference only.",
+    "disclaimer": "These numbers are averages of data collected from players. Actual results will vary, so use them as a reference only.",
     "threat_tier": {
       "0": "Minimal",
       "1": "Moderate",

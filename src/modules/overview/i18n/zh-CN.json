@@ -230,7 +230,7 @@
       },
       "broadcast": "（广播）",
       "locked": "锁定 {name}",
-      "combatNote": "血量是编造的，预览里假设锁定距离是 {range} km，不检查装备射程。指向正在对目标运行的装备时才有连线。",
+      "combatNote": "血量是示例数值，锁定距离按 {range} km 假设，不检查装备射程。指向正在对目标运行的装备时才显示连线。",
       "targets": "锁定的目标",
       "modules": "自己的装备",
       "health": "护盾 {shield}%，装甲 {armor}%，结构 {hull}%",

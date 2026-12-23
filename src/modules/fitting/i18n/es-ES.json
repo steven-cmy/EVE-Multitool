@@ -127,7 +127,7 @@
       "explosive": "Explosivo",
       "custom": "Personalizado",
       "reactive": "El blindaje reactivo se adapta",
-      "reactiveHint": "Solo cambia las resistencias si hay un Reactive Armor Hardener equipado.",
+      "reactiveHint": "Solo cambia las resistencias si hay un Endurecedor de blindaje reactivo equipado.",
       "noSideEffects": "Sin efectos secundarios",
       "single": "Daño único",
       "npcMenu": "Facciones PNJ",

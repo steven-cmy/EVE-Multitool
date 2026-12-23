@@ -45,7 +45,7 @@
       "region": "リージョン",
       "sovereignty": "領有権",
       "kills1h": "直近1時間のキル",
-      "killsValue": "艦船 {ships}、ポッド {pods}",
+      "killsValue": "艦船 {ships}、カプセル {pods}",
       "jumps1h": "直近1時間のジャンプ",
       "neighbours": "隣接する星系（ゲート）",
       "noGates": "スターゲートはありません。",
@@ -101,7 +101,7 @@
     },
     "jump": {
       "ship": "艦船",
-      "skill": "Jump Drive Calibration",
+      "skill": "ジャンプドライブキャリブレーション",
       "range": "ジャンプ距離：{ly} 光年",
       "pickShip": "艦船を選ぶとジャンプ距離が表示されます。",
       "inRange": "出発地の範囲内に {count} 星系",
@@ -130,7 +130,7 @@
       "period24": "24時間",
       "period168": "7日間",
       "playersOnly": "プレイヤーによるキルのみ",
-      "oneHour": "直近1時間はESIの艦船とポッドの数です。",
+      "oneHour": "直近1時間はESIの艦船とカプセルの数です。",
       "unavailable": "24時間と7日間のデータにはサーバーが必要ですが、現在利用できません。",
       "partial": "サーバーに完全なデータがあるのは {since} 以降です。"
     },
@@ -194,7 +194,7 @@
       },
       "activity": {
         "ships": "艦船キル",
-        "pods": "ポッドキル",
+        "pods": "カプセルキル",
         "npc": "NPCキル",
         "jumps": "ジャンプ数"
       },

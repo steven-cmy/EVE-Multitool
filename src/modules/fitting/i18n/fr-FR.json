@@ -127,7 +127,7 @@
       "explosive": "Explosif",
       "custom": "Personnalisé",
       "reactive": "Le blindage réactif s'adapte",
-      "reactiveHint": "Ne modifie les résistances que si un Reactive Armor Hardener est équipé.",
+      "reactiveHint": "Ne modifie les résistances que si un Renforcement de blindage réactif est équipé.",
       "noSideEffects": "Aucun effet secondaire",
       "single": "Dégât unique",
       "npcMenu": "Factions PNJ",

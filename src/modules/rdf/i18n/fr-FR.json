@@ -30,7 +30,7 @@
     "focus_fire_efficiency": "Efficacité du tir concentré",
     "isk_per_hour": "ISK/heure",
     "isk_per_tick": "ISK/tick (20 min)",
-    "disclaimer": "Remarque : ces données sont calculées à partir de moyennes recueillies auprès de joueurs. Nous visons la précision, mais les valeurs réelles peuvent varier selon divers facteurs. Utilisez-les uniquement à titre indicatif.",
+    "disclaimer": "Ces chiffres sont des moyennes de données fournies par des joueurs. Les résultats réels varient ; à utiliser à titre indicatif.",
     "threat_tier": {
       "0": "Minime",
       "1": "Modérée",
@@ -39,17 +39,17 @@
       "title": "Niveau de menace",
       "NaN": "-"
     },
-    "buyback_note": "Le Rampancy Data Dump est valorisé au prix de rachat fixe du système (illimité, l’ordre d’achat se renouvelle dès qu’il est épuisé) : profondeur de marché et liquidité ne comptent pas, aucune décote n’est appliquée.",
-    "buyback_price": "Prix de rachat par Data Dump",
+    "buyback_note": "Le Vidage de données Endémiques est valorisé au prix de rachat fixe du système (illimité, l’ordre d’achat se renouvelle dès qu’il est épuisé) : profondeur de marché et liquidité ne comptent pas, aucune décote n’est appliquée.",
+    "buyback_price": "Prix de rachat par vidage de données",
     "shop": {
-      "title": "Boutique Data Dump",
+      "title": "Boutique de vidages de données",
       "item": "Objet",
       "isk": "ISK boutique",
-      "dumps": "Data Dumps",
-      "per_dump": "ISK par Data Dump",
-      "effective": "Coût effectif (ISK + dumps au prix de rachat)",
+      "dumps": "Vidages de données",
+      "per_dump": "ISK par vidage de données",
+      "effective": "Coût effectif (ISK + vidages au prix de rachat)",
       "affordable": "Accessible avec ce run",
-      "hint": "Le coût effectif compte les Data Dumps au prix de rachat, soit ce à quoi vous renoncez en ne les vendant pas. L’échange n’a d’intérêt que si l’objet vaut davantage."
+      "hint": "Le coût effectif compte les vidages de données au prix de rachat, soit ce à quoi vous renoncez en ne les vendant pas. L’échange n’a d’intérêt que si l’objet vaut davantage."
     }
   }
 }

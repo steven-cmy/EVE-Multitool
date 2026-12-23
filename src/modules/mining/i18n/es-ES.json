@@ -20,8 +20,8 @@
       "implantNone": "Ninguno",
       "burst": "Ráfaga de mando",
       "burstNone": "Ninguna",
-      "burstOptimization": "Mining Laser Optimization (ciclo más corto)",
-      "burstEfficiency": "Mining Laser Efficiency (menos residuo)",
+      "burstOptimization": "Mejora de láser minero (ciclo más corto)",
+      "burstEfficiency": "Eficiencia de láser minero (menos residuo)",
       "burstStrength": "Multiplicador de potencia de la ráfaga",
       "burstEstimated": "La potencia de la ráfaga es una estimación, no verificada en el juego",
       "hold": "Capacidad de la bodega (m³)",
@@ -31,7 +31,7 @@
       "waste": "Probabilidad de residuo · consumo de la nube",
       "wasteNote": "El residuo no cambia lo que recoges por hora, solo agota la nube más rápido: por cada unidad recogida se gastan en la nube tantas unidades como indica el factor.",
       "holdFill": "Tiempo para llenar la bodega",
-      "needLevel": "{name} requiere Gas Cloud Harvesting {level}; tienes {have}, así que se usan 0 módulos.",
+      "needLevel": "{name} requiere Recolector de nubes de gas {level}; tienes {have}, así que se usan 0 módulos.",
       "noTurret": "Esta nave no tiene torretas y no puede montar un succionador de nubes de gas; usa un cosechador.",
       "noSlot": "Esta nave no tiene ranura alta utilizable o la habilidad está en nivel 0, así que no cabe ningún módulo."
     }
@@ -79,7 +79,7 @@
       "implantNone": "Ninguno",
       "burst": "Ráfaga de mando",
       "burstNone": "Ninguna",
-      "burstOptimization": "Mining Laser Optimization (ciclo más corto)",
+      "burstOptimization": "Mejora de láser minero (ciclo más corto)",
       "burstStrength": "Multiplicador de potencia de la ráfaga",
       "extra": "Producción extra (m³/h, drones, etc.)",
       "hold": "Bodega de mineral (m³)",

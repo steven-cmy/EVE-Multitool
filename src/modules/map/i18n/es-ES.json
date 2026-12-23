@@ -101,7 +101,7 @@
     },
     "jump": {
       "ship": "Nave",
-      "skill": "Jump Drive Calibration",
+      "skill": "Calibración de motor de salto",
       "range": "Alcance: {ly} al",
       "pickShip": "Elige una nave para ver su alcance de salto.",
       "inRange": "{count} sistemas al alcance del origen",

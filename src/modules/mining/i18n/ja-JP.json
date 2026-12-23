@@ -20,8 +20,8 @@
       "implantNone": "なし",
       "burst": "コマンドバースト",
       "burstNone": "なし",
-      "burstOptimization": "Mining Laser Optimization（サイクル短縮）",
-      "burstEfficiency": "Mining Laser Efficiency（残滓軽減）",
+      "burstOptimization": "採掘レーザー最適化（サイクル短縮）",
+      "burstEfficiency": "採掘レーザー効率（残滓軽減）",
       "burstStrength": "バースト強度の倍率",
       "burstEstimated": "バースト強度は推定値で、ゲーム内では未検証です",
       "hold": "貨物容量 (m³)",
@@ -31,7 +31,7 @@
       "waste": "残滓確率 · ガス雲の消費倍率",
       "wasteNote": "残滓は1時間あたりの採集量を変えず、ガス雲の消耗を早めるだけです。1単位採集するごとに、雲からは倍率の分だけ消費されます。",
       "holdFill": "貨物が満杯になるまでの時間",
-      "needLevel": "{name} には Gas Cloud Harvesting {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
+      "needLevel": "{name} にはガス雲採掘 {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
       "noTurret": "この艦船にはタレットがなく、ガス雲スクープを装備できません。ハーベスターを使ってください。",
       "noSlot": "この艦船には使えるハイスロットがないか、スキルがレベル0のため、モジュールを装備できません。"
     }
@@ -54,12 +54,12 @@
       "deleteConfirm": "「{name}」を削除しますか？他のツールからも削除されます。"
     },
     "title": "採掘",
-    "kicker": "鉱石 · 氷 · 衛星鉱石 · ガス",
-    "subtitle": "艦船、採掘・採取モジュール、クリスタル、スキル、インプラントを選ぶと、選択した市場の各鉱石・氷・衛星鉱石・ガス雲について1時間あたりのm³とISKを計算します。鉱石類は原石売り・圧縮売り・精製も比較できます。",
+    "kicker": "鉱石 · アイス · 衛星鉱石 · ガス",
+    "subtitle": "艦船、採掘・採取モジュール、クリスタル、スキル、インプラントを選ぶと、選択した市場の各鉱石・アイス・衛星鉱石・ガス雲について1時間あたりのm³とISKを計算します。鉱石類は原石売り・圧縮売り・精製も比較できます。",
     "priceAt": "価格：{location} / {basis}",
     "mode": {
       "ore": "鉱石",
-      "ice": "氷",
+      "ice": "アイス",
       "moon": "衛星鉱石",
       "gas": "ガス"
     },
@@ -79,7 +79,7 @@
       "implantNone": "なし",
       "burst": "コマンドバースト",
       "burstNone": "なし",
-      "burstOptimization": "Mining Laser Optimization（サイクル短縮）",
+      "burstOptimization": "採掘レーザー最適化（サイクル短縮）",
       "burstStrength": "バースト強度倍率",
       "extra": "追加採掘量（m³/時、ドローンなど）",
       "hold": "鉱石ホールド (m³)",
@@ -130,8 +130,8 @@
     },
     "entry": {
       "ore": "鉱石",
-      "ice": "氷",
-      "moon": "ムーン鉱石",
+      "ice": "アイス",
+      "moon": "衛星鉱石",
       "gas": "ガス雲",
       "text": "このアイテムは採掘ツールの「{kind}」タブにあり、あなたの艦船・モジュール・スキルでの毎時m³とISKを確認できます。",
       "open": "採掘ツールで開く"
