@@ -42,7 +42,7 @@ const open = async (props: Record<string, unknown> = {}) => {
     global: {
       plugins: [i18n],
       stubs: {
-        NModal: { template: '<div><slot /></div>' },
+        Modal: { template: '<div><slot /></div>' },
         RouterLink: { props: ['to'], template: '<a :data-scope="to.query?.scope"><slot /></a>' },
         SSOLogin: { props: ['scope'], template: '<i class="login" :data-scope="scope" />' },
         TypeImage: true,
