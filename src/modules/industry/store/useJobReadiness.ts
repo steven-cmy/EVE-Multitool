@@ -1,11 +1,10 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import type { SdeBlueprintSkill } from '@/core/industry';
-import { filterAssets } from '@/core/esi/characterData';
 import { SCOPE_ASSETS, SCOPE_BLUEPRINTS, SCOPE_JOBS, SCOPE_SKILLS } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { useCharacterStore } from '@/modules/character';
-import { mergeStock, stockFromAssets, type Stock } from '@/modules/industry/domain/plan/library';
+import { mergeStock, type Stock } from '@/modules/industry/domain/plan/library';
 import { occupied, parseRunning } from '@/modules/industry/domain/plan/running';
 import { slotCounts, type SlotPool, type SlotSkillIds } from '@/modules/industry/domain/plan/slots';
 import {
@@ -17,6 +16,8 @@ import {
   type SkillCheck,
   type SlotCheck,
 } from '@/modules/industry/domain/readiness';
+import { materialStock, type SiteFamily } from '@/modules/industry/domain/site';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { loadSlotSkillIds } from '@/modules/industry/store/usePlanCrew';
 import type { SkillSource } from '@/shared/skillLevels';
@@ -42,13 +43,15 @@ export interface ReadyAccess {
 export interface JobReadiness {
   /** 没选蓝图：什么都不判断 */
   active: boolean;
+  /** 没登录：只按设置计算，不判断有没有技能、材料和蓝图 */
+  simulated: boolean;
   skills: SkillCheck[];
   blueprint?: BlueprintCheck & { typeID: number };
   slots: SlotCheck;
   /** 没有库存数据时为 undefined */
   stock: Stock | undefined;
-  /** 库存只算了生产计划里选的位置 */
-  stockLimited: boolean;
+  /** 库存只算了哪个地点；undefined = 所有位置 */
+  stockPlace?: string;
   characterName?: string;
   /** 设施本身不能做这个活动的原因 */
   blocked?: string;
@@ -83,6 +86,7 @@ export function useJobReadiness(
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const plan = usePlanStore();
+  const sites = useSiteStore();
 
   const character = computed(() => tokens.activeCharacter);
   watch(
@@ -137,15 +141,19 @@ export function useJobReadiness(
     return api.level.value(typeID);
   };
 
-  const stockLimited = computed(
-    () => !!dataOf.value?.assets && plan.state.stock.useEsi && plan.state.stock.locationIds.length > 0,
-  );
+  /** 材料从生产地点算；选了“所有位置”或没有具体地点时不限 */
+  const stockSite = computed(() => {
+    const family: SiteFamily = request.value?.pool === 'reaction' ? 'reaction' : 'engineering';
+    const site = sites.siteOf(family);
+    return sites.owner.stockScope === 'site' && site.id !== undefined ? site : undefined;
+  });
   const stock = computed<Stock | undefined>(() => {
     const assets = dataOf.value?.assets;
     const pasted = plan.state.stock.enabled ? plan.state.stock.pasted : {};
     if (!assets) return Object.keys(pasted).length > 0 ? { ...pasted } : undefined;
-    const rows = filterAssets(assets, { locationIds: stockLimited.value ? plan.state.stock.locationIds : [] });
-    return mergeStock(stockFromAssets(rows), pasted);
+    const site = stockSite.value;
+    // 粘贴的库存没有地点，只在算所有位置时加上
+    return site ? materialStock(assets, site.id) : mergeStock(materialStock(assets), pasted);
   });
 
   const slotCheck = (pool: SlotPool, need: number): SlotCheck => {
@@ -174,7 +182,8 @@ export function useJobReadiness(
         : undefined,
       slots: slotCheck(current?.pool ?? 'manufacturing', current?.jobs ?? 1),
       stock: stock.value,
-      stockLimited: stockLimited.value,
+      simulated: !character.value,
+      stockPlace: stockSite.value && (stockSite.value.name ?? String(stockSite.value.id)),
       characterName: character.value?.name,
       blocked: current?.blocked,
       access: { skills: accessOf('skills'), assets: accessOf('assets'), blueprints: accessOf('blueprints'), jobs: accessOf('jobs') },

@@ -26,11 +26,11 @@ describe('图纸类共用配置的解析', () => {
     const d = parseBlueprintSetup(undefined);
     expect(d.structure).toBe('npc');
     expect(d.taxPercent).toBeCloseTo(0.25, 10);
-    const p = parseBlueprintSetup({ structure: 'sotiyo', systemId: 30000171, taxPercent: 500, rigTimePercent: 20, manualLevels: { 3409: 4, x: 1 } });
+    const p = parseBlueprintSetup({ structure: 'sotiyo', systemId: 30000171, taxPercent: 500, rigs: [43722, "x", -1], manualLevels: { 3409: 4, x: 1 } });
     expect(p.structure).toBe('sotiyo');
     expect(p.systemId).toBe(30000171);
     expect(p.taxPercent).toBe(100);
-    expect(p.rigTimePercent).toBe(0);
+    expect(p.rigs).toEqual([43722]);
     expect(p.manualLevels).toEqual({ 3409: 4 });
     expect(parseBlueprintSetup({ structure: 'bogus' }).structure).toBe('npc');
   });

@@ -23,6 +23,8 @@ export interface IndustrySetup {
   manualLevels: Record<number, number>;
   structure: StructureKind;
   systemId: number;
+  /** 选定的玩家建筑 typeID（由生产地点写入）；没有工程加成的建筑 structure 是 npc，但仍能装改装件 */
+  facilityTypeId?: number;
   /** 设施税 %（NPC 缺省 0.25，玩家建筑由主人设置，只能手填） */
   taxPercent: number;
   alpha: boolean;
@@ -66,9 +68,10 @@ export const parseIndustrySetup = (raw: unknown): IndustrySetup => {
     manualLevels: levels,
     structure,
     systemId: Math.floor(num(p.systemId, JITA_SYSTEM_ID, 1, Number.MAX_SAFE_INTEGER)),
+    facilityTypeId: Number.isInteger(p.facilityTypeId) ? (p.facilityTypeId as number) : undefined,
     taxPercent: num(p.taxPercent, DEFAULT_INDUSTRY_SETUP.taxPercent, 0, 100),
     alpha: p.alpha === true,
-    rigs: structure === 'npc' ? [] : rigs,
+    rigs: structure === 'npc' && !p.facilityTypeId ? [] : rigs,
     salesTaxPercent: num(p.salesTaxPercent, DEFAULT_INDUSTRY_SETUP.salesTaxPercent, 0, 100),
     brokerPercent: num(p.brokerPercent, DEFAULT_INDUSTRY_SETUP.brokerPercent, 0, 100),
   };

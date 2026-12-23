@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
-import { buildRigRows, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
+import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
@@ -299,7 +299,7 @@ const jumpShips = [];
 let jumpRangeBonus = 0;
 /** 制造改装件：typeID → 属性表（构建 rigs.json 用） */
 const rigAttributes = new Map();
-const RIG_GROUP_SET = new Set(MANUFACTURING_RIG_GROUPS);
+const RIG_GROUP_SET = new Set([...MANUFACTURING_RIG_GROUPS, ...LAB_RIG_GROUPS]);
 
 // 物品关系索引（type-relations.json）：详情页 Used by / Used with 标签用。
 // 技能需求属性：182/183/184/1285/1289/1290，对应等级 277/278/279/1286/1287/1288。
@@ -788,10 +788,14 @@ await readJsonl('races', (record) => {
 });
 
 // 制造改装件目录：数值与默认值同 getRigBonuses / getRigFitInfo（src/core/sde/industry.ts）
-const rigRows = buildRigRows(searchTypes, rigAttributes);
-fs.writeFileSync(RIGS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, rigs: rigRows }));
+const allRigRows = buildRigRows(searchTypes, rigAttributes);
+const labRigGroups = new Set(LAB_RIG_GROUPS);
+const rigRows = allRigRows.filter((row) => !labRigGroups.has(row.groupID));
+// 图纸类活动的改装件：同一套属性，单独列
+const labRigRows = allRigRows.filter((row) => labRigGroups.has(row.groupID));
+fs.writeFileSync(RIGS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, rigs: rigRows, labRigs: labRigRows }));
 console.log(
-  `[sde:index] wrote ${RIGS_OUT_FILE} (${(fs.statSync(RIGS_OUT_FILE).size / 1024).toFixed(1)} KB, ${rigRows.length} manufacturing rigs)`,
+  `[sde:index] wrote ${RIGS_OUT_FILE} (${(fs.statSync(RIGS_OUT_FILE).size / 1024).toFixed(1)} KB, ${rigRows.length} manufacturing rigs, ${labRigRows.length} lab rigs)`,
 );
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件

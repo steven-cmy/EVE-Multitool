@@ -93,7 +93,8 @@
       "state": {
         "ok": "满足",
         "missing": "缺少",
-        "unknown": "没有数据"
+        "unknown": "没有数据",
+        "sim": "模拟"
       },
       "login": "登录角色后才能判断是否满足。",
       "loginAction": "登录",
@@ -109,8 +110,11 @@
         "blueprints": "蓝图读取于 {time}",
         "jobs": "工业任务读取于 {time}"
       },
-      "stockLimited": "只算生产计划里选的库存位置。",
-      "failed": "读取失败"
+      "failed": "读取失败",
+      "simTitle": "模拟",
+      "simNote": "模拟：没有登录角色，只按设置计算，不判断你有没有技能、材料和蓝图。",
+      "stockAt": "只算 {place} 的机库和货柜。",
+      "stockAll": "算了所有位置的机库和货柜。"
     },
     "tip": {
       "items": "物品",
@@ -141,11 +145,7 @@
       "preset": "技能预设",
       "preset0": "全 0",
       "preset5": "全 V",
-      "rigs": "工程改装件（最多 {max} 个）",
       "rigsPlaceholder": "不装改装件",
-      "rigsNpc": "NPC 空间站不能装改装件",
-      "rigsApply": "适用于当前产物",
-      "rigsOther": "其他（对当前产物无效）",
       "rigLine": "{name}：材料 {material}%，时间 {time}%，在此星系放大 ×{mult}",
       "rigIdle": "对当前产物不生效",
       "calibration": "校准 {used} / {max}",
@@ -165,6 +165,47 @@
       "maxLevel": "最高等级",
       "levels": "研究级数",
       "jobsShort": "任务"
+    },
+    "installBlueprint": "请放入蓝图",
+    "site": {
+      "title": "生产地点",
+      "titleReaction": "反应地点",
+      "owned": "你有物品或任务的地点",
+      "found": "搜索结果",
+      "custom": "自己指定星系和建筑",
+      "placeholder": "搜索星系或空间站…",
+      "stock": "材料库存",
+      "stockSite": "只算这里",
+      "stockAll": "所有位置",
+      "stockNote": "只算机库和机库里货柜的物品，不算舰船货舱。",
+      "stockCustom": "没有选具体的空间站或建筑，材料按所有位置算，不含舰船货舱。",
+      "edit": "改装件和设施税",
+      "rigs": "改装件",
+      "rigsMax": "改装件（最多 {max} 个）",
+      "rigsUnset": "没填，按没装算",
+      "rigsManual": "{rigs}（手填）",
+      "none": "没装",
+      "taxUnset": "没填，按 {tax}% 算",
+      "taxManual": "{tax}%（手填）",
+      "npcTax": "{tax}%（NPC 空间站）",
+      "manualNote": "官方接口不提供改装件和设施税，需要手动填写。按角色和地点记住，所有工业活动共用。",
+      "rigsFailed": "改装件列表读取失败，请稍后重试。",
+      "save": "保存",
+      "clear": "清空",
+      "hidden": "有 {n} 个建筑读不到信息，可能没有停靠权限。",
+      "failed": "地点信息读取失败，请稍后重试。",
+      "reactionNote": "反应只能在低安、零安的精炼厂做，所以单独选。",
+      "rigGroup": {
+        "manufacturing": "制造",
+        "lab": "研究、复制、发明",
+        "reaction": "反应"
+      },
+      "need": {
+        "login": "登录后会列出你有物品的空间站和建筑。",
+        "grantAssets": "授权读取资产后，会列出你有物品的空间站和建筑。",
+        "loadAssets": "还没有资产数据，刷新后会列出你有物品的地点。",
+        "grantStructures": "授权读取建筑信息后，才能列出玩家建筑。"
+      }
     }
   },
   "research": {
@@ -236,8 +277,6 @@
       "system": "星系",
       "systemPlaceholder": "搜索星系…",
       "tax": "设施税（%）",
-      "rigTime": "改装件时间加成（%，基础值）",
-      "rigCost": "改装件费用加成（%，基础值）",
       "alpha": "Alpha 克隆（额外税）",
       "costIndex": "成本指数：{index}",
       "indexMissing": "成本指数暂时读不到，按 0 计",
@@ -419,8 +458,6 @@
       "note": "净利 = 收入 ×（1 − 销售税 {tax}% − 中介费 {broker}%）− 材料 − 任务费。只按最终产物估值；多余的中间产物只列出、不计入收入。税与费可在设置里修改。"
     },
     "sources": "数据来源：任务费公式取自 EVE University Wiki「Manufacturing」，与一张游戏截图相差不到 0.1%；反应技能、配方与改装件取自 SDE；成本指数与调整价取自 ESI。反应改装件的加成低安 ×1.0、零安 ×1.1，高安不能装；塔塔拉的时间 ×0.75。有两项是估算：材料取整沿用制造的规则；配方适用哪类改装件按 SDE 分组推断。",
-    "rigs": "反应改装件（最多 {max} 个）",
-    "rigsPlaceholder": "未装改装件",
     "salesTax": "销售税（%）",
     "brokerFee": "中介费（%）",
     "costIndexName": "反应",

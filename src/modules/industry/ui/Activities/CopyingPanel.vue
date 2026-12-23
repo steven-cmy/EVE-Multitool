@@ -138,8 +138,8 @@ const timeFactor = computed(() =>
   copyTimeFactor({
     science: api.level.value(SCIENCE_SKILL.science),
     advancedIndustry: api.level.value(SCIENCE_SKILL.advancedIndustry),
-    structureTime: api.timeBonus.value,
-    rigTimePercent: api.rigTime.value,
+    structureTime: api.timeBonusOf('copying'),
+    rigTimePercent: 0,
     security: api.security.value,
   }),
 );

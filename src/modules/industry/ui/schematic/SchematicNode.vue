@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * 示意图上的圆圈（画法依据 CCP 2014 年的工业界面设计稿）：圆环按条件分段，缺几项就亮几段橙色；
- * 中间的图形同时表示状态，不只靠颜色：满足是箭头，缺少是斜杠，没有数据是问号，不用判断时是空圈。
+ * 中间的图形同时表示状态，不只靠颜色：满足是箭头，缺少是斜杠，没有数据是问号，不用判断时是空圈；
+ * 模拟（没登录）是蓝色虚线圆环加箭头。
  */
 import { computed } from 'vue';
 import type { ReadyState } from '@/modules/industry/domain/readiness';
@@ -55,7 +56,7 @@ const k = computed(() => props.r / 19);
     <circle v-if="arcs.length === 0" class="isn-ring" :class="`is-${segments[0] ?? state}`" :cx="x" :cy="y" :r="ringR" :stroke-width="5 * k" />
     <path v-for="(arc, index) in arcs" :key="index" class="isn-ring" :class="`is-${arc.state}`" :d="arc.d" :stroke-width="5 * k" />
     <g :transform="`translate(${x} ${y}) scale(${k})`">
-      <path v-if="state === 'ok'" class="isn-chevron" d="M-3 -7 L4 0 L-3 7" />
+      <path v-if="state === 'ok' || state === 'sim'" class="isn-chevron" d="M-3 -7 L4 0 L-3 7" />
       <path v-else-if="state === 'missing'" class="isn-slash" d="M-7 7 L7 -7" />
       <text v-else-if="state === 'unknown'" class="isn-text" y="6">?</text>
     </g>
@@ -91,6 +92,11 @@ const k = computed(() => props.r / 19);
   stroke: #2f5a94;
 }
 
+.isn-ring.is-sim {
+  stroke: #2f5a94;
+  stroke-dasharray: 6 4;
+}
+
 .isn-ring.is-missing {
   stroke: #c24a18;
 }
@@ -100,7 +106,8 @@ const k = computed(() => props.r / 19);
   stroke: #33262a;
 }
 
-.isn:hover .isn-ring.is-ok {
+.isn:hover .isn-ring.is-ok,
+.isn:hover .isn-ring.is-sim {
   stroke: #4d8add;
 }
 

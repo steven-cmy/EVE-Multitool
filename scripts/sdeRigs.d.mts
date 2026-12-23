@@ -1,4 +1,5 @@
 export const MANUFACTURING_RIG_GROUPS: number[];
+export const LAB_RIG_GROUPS: number[];
 
 export interface RigRow {
   typeID: number;

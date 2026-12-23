@@ -33,7 +33,7 @@
             :jobs-used="result ? jobPlan.jobs : 0"
             :jobs-max="slotMax"
             :system-name="systemLabel || undefined"
-            :input-label="basisLabel(materialBasis)"
+            :input-label="stockLabel"
             :output-label="basisLabel(productBasis)"
             :payer-label="payerLabel"
             :can-start="Boolean(blueprint && productType)"
@@ -119,7 +119,7 @@
           <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{
             error
           }}</n-alert>
-          <n-alert v-else-if="!loadingProduct && !blueprint" type="info">
+          <n-alert v-else-if="!loadingProduct && productType && !blueprint" type="info">
             {{ i18n.t('industry.noBlueprint') }}
           </n-alert>
 
@@ -427,6 +427,7 @@ import { getGroup, getType, pickLocale, type SdeType } from '@/core/sde';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import ReadinessBar from '@/modules/industry/ui/schematic/ReadinessBar.vue';
+import { useSiteLabels } from '@/modules/industry/store/useSiteLabels';
 import IndustrySetup from '@/modules/industry/ui/IndustrySetup.vue';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -450,7 +451,6 @@ import {
   ALPHA_TAX,
   INDUSTRY_SKILL_TYPE_ID,
   SCC_SURCHARGE,
-  STRUCTURE_TYPE_IDS,
 } from '@/modules/industry/domain/constants';
 import {
   computeManufacturing,
@@ -517,7 +517,6 @@ const productInfo = computed<RigProduct | undefined>(() =>
 );
 const industry = useIndustrySetup(productInfo);
 const { setup, structureBonuses, costIndex, adjustedPrices, rigFactors, level } = industry;
-const structureKind = computed(() => setup.structure);
 
 const materialTypes = ref<Map<number, SdeType>>(new Map());
 const stats = ref<Map<number, MarketStats>>(new Map());
@@ -754,7 +753,7 @@ const SHIP_CATEGORY_ID = 6;
 
 const schematicTitle = computed(() => {
   if (!blueprint.value) {
-    return i18n.t('industry.pickProduct');
+    return '';
   }
   return `${productName.value} ${i18n.t('industry.blueprintSuffix')}`;
 });
@@ -783,11 +782,6 @@ const schematicDuration = computed(() =>
 );
 
 const schematicCost = computed(() => result.value?.jobCost);
-
-const FACILITY_NPC_RENDER_TYPE_ID = 1529;
-const facilityTypeID = computed(
-  () => STRUCTURE_TYPE_IDS[structureKind.value] ?? FACILITY_NPC_RENDER_TYPE_ID,
-);
 
 // ---- 活动：制造留在本页的示意图里，其余活动是同一页里的面板（旧独立路由重定向到这里）----
 const activity = computed<ActivityId>(() => parseActivity(route.query));
@@ -866,6 +860,7 @@ const openFacilities = () => {
 const openBlueprints = () => {
   industryTab.value = 'blueprints';
   void scrollToTabs();
+  document.querySelector<HTMLInputElement>('.industry-product input')?.focus({ preventScroll: true });
 };
 /** 把当前这次计算加入生产计划：产物数量 = 每流程产量 × 流程数 */
 const addToPlan = () => {
@@ -886,13 +881,7 @@ const systemLabel = computed(() => {
   return row ? systemRowName(row, lang.value) : '';
 });
 
-const facilityLabel = computed(() => {
-  const kind =
-    structureKind.value === 'npc'
-      ? i18n.t('industry.facilityNpc')
-      : structureKind.value.charAt(0).toUpperCase() + structureKind.value.slice(1);
-  return systemLabel.value ? `${systemLabel.value} - ${kind}` : kind;
-});
+const { facilityLabel, facilityTypeID, stockLabel } = useSiteLabels(() => 'engineering', systemLabel);
 
 /** 纯文本价格（title、示意图等不能放组件的地方）；页面里的价格一律用 PriceText */
 const formatIsk = (value: number): string => formatPrice(value, i18n.locale.value);
@@ -996,15 +985,15 @@ const onProductSelected = (row: SdeSearchRow) => {
   void loadProduct(row[0]);
 };
 
-/** 返回 true 表示已经根据本地保存的产物开始加载，不需要再加载默认产物 */
-const readParams = (loadStoredProduct = true): boolean => {
+/** 恢复上次的输入和产物 */
+const readParams = (loadStoredProduct = true) => {
   if (typeof localStorage === 'undefined') {
-    return false;
+    return;
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return false;
+      return;
     }
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (typeof parsed.runs === 'number') runs.value = Math.max(1, parsed.runs);
@@ -1012,16 +1001,12 @@ const readParams = (loadStoredProduct = true): boolean => {
     if (typeof parsed.te === 'number') te.value = Math.min(20, Math.max(0, parsed.te));
     materialBasis.value = parsePriceBasis(parsed.materialBasis, 'sellBest');
     productBasis.value = parsePriceBasis(parsed.productBasis, 'sellBest');
-    if (typeof parsed.productTypeID === 'number') {
-      if (loadStoredProduct) {
-        void loadProduct(parsed.productTypeID);
-      }
-      return true;
+    if (loadStoredProduct && typeof parsed.productTypeID === 'number') {
+      void loadProduct(parsed.productTypeID);
     }
   } catch {
     // 忽略损坏的本地存储
   }
-  return false;
 };
 
 const saveParams = () => {
@@ -1256,11 +1241,10 @@ const useEsiBlueprint = async (entry: EsiBlueprint) => {
 
 onMounted(async () => {
   const imported = parseIndustryImport(route.query);
-  const restored = readParams(!imported);
+  // 没有上次的选择时保持空界面，等用户放入蓝图
+  readParams(!imported);
   if (imported) {
     void applyImport(imported);
-  } else if (!restored) {
-    void loadProduct(587);
   }
 });
 

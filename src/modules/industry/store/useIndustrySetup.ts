@@ -24,9 +24,9 @@ import {
   STRUCTURE_CALIBRATION_FALLBACK,
   STRUCTURE_RIG_SIZE_FALLBACK,
   combineRigs,
-  totalCalibration,
   type RigProduct,
 } from '@/modules/industry/domain/rigs';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { industrySetup } from '@/modules/industry/domain/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
 
@@ -41,6 +41,8 @@ export type { RigCatalogEntry };
  */
 export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   const setup = industrySetup();
+  // 星系、建筑、税和改装件由生产地点写进 setup
+  useSiteStore();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const profiles = useProfileStore();
@@ -103,10 +105,11 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   // ---- 建筑：材料 / 费用 / 时间系数，改装件尺寸与校准 ----
   const structureBonuses = ref({ material: 1, cost: 1, time: 1 });
   const structureSlots = ref({ size: 0, calibration: 0 });
+  const facilityTypeId = computed(() => setup.facilityTypeId ?? STRUCTURE_TYPE_IDS[setup.structure] ?? undefined);
   watch(
-    () => setup.structure,
-    async (kind) => {
-      const typeID = STRUCTURE_TYPE_IDS[kind];
+    facilityTypeId,
+    async (typeID) => {
+      const kind = setup.structure;
       if (!typeID) {
         structureBonuses.value = { material: 1, cost: 1, time: 1 };
         structureSlots.value = { size: 0, calibration: 0 };
@@ -115,11 +118,11 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
       const [bonuses, slots] = await Promise.all([
         getEngineeringBonuses(typeID).catch(() => ({ material: 1, cost: 1, time: 1 })),
         getStructureRigSlots(typeID).catch(() => ({
-          size: STRUCTURE_RIG_SIZE_FALLBACK[kind as 'raitaru'],
-          calibration: STRUCTURE_CALIBRATION_FALLBACK[kind as 'raitaru'],
+          size: STRUCTURE_RIG_SIZE_FALLBACK[kind as 'raitaru'] ?? 0,
+          calibration: STRUCTURE_CALIBRATION_FALLBACK[kind as 'raitaru'] ?? 0,
         })),
       ]);
-      if (setup.structure !== kind) return;
+      if (facilityTypeId.value !== typeID) return;
       structureBonuses.value = bonuses;
       structureSlots.value = slots;
     },
@@ -147,15 +150,15 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     return catalogPromise;
   };
   watch(
-    () => setup.structure,
-    (kind) => {
-      if (kind !== 'npc') void loadCatalog();
+    facilityTypeId,
+    (typeID) => {
+      if (typeID) void loadCatalog();
     },
     { immediate: true },
   );
   /** 当前建筑能装的改装件（尺寸一致） */
   const fittableRigs = computed(() => {
-    if (setup.structure === 'npc') return [];
+    if (!facilityTypeId.value) return [];
     const size = structureSlots.value.size;
     return [...catalog.value.values()].filter((rig) => rig.size === size);
   });
@@ -164,10 +167,6 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
       const rig = catalog.value.get(id);
       return rig && rig.size === structureSlots.value.size ? [rig] : [];
     }),
-  );
-  const calibrationUsed = computed(() => totalCalibration(installedRigs.value.map((rig) => rig.calibration)));
-  const calibrationOver = computed(
-    () => structureSlots.value.calibration > 0 && calibrationUsed.value > structureSlots.value.calibration,
   );
 
   // ---- 星系 ----
@@ -233,8 +232,6 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     catalogLoading,
     fittableRigs,
     installedRigs,
-    calibrationUsed,
-    calibrationOver,
     systemRow,
     securityStatus,
     security,

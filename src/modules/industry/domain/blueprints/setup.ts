@@ -19,10 +19,8 @@ export interface BlueprintSetup {
   /** 设施税（%） */
   taxPercent: number;
   alpha: boolean;
-  /** 改装件基础时间加成（%，负数；0 = 没装），按所在星系安等放大 */
-  rigTimePercent: number;
-  /** 改装件基础费用加成（%，负数） */
-  rigCostPercent: number;
+  /** 所选地点装的改装件 typeID（由生产地点写入，含制造改装件；这里只用图纸类的） */
+  rigs: number[];
 }
 
 export const DEFAULT_BLUEPRINT_SETUP: BlueprintSetup = {
@@ -33,8 +31,7 @@ export const DEFAULT_BLUEPRINT_SETUP: BlueprintSetup = {
   systemId: JITA_SYSTEM_ID,
   taxPercent: FACILITY_TAX_NPC_DEFAULT * 100,
   alpha: false,
-  rigTimePercent: 0,
-  rigCostPercent: 0,
+  rigs: [],
 };
 
 const num = (value: unknown, fallback: number, min: number, max: number): number =>
@@ -55,8 +52,7 @@ export const parseBlueprintSetup = (raw: unknown): BlueprintSetup => {
     systemId: Math.floor(num(p.systemId, JITA_SYSTEM_ID, 1, Number.MAX_SAFE_INTEGER)),
     taxPercent: num(p.taxPercent, DEFAULT_BLUEPRINT_SETUP.taxPercent, 0, 100),
     alpha: p.alpha === true,
-    rigTimePercent: num(p.rigTimePercent, 0, -100, 0),
-    rigCostPercent: num(p.rigCostPercent, 0, -100, 0),
+    rigs: Array.isArray(p.rigs) ? p.rigs.filter((id): id is number => Number.isInteger(id) && id > 0).slice(0, 3) : [],
   };
 };
 
