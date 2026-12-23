@@ -57,7 +57,8 @@
     "format": {
       "url": "링크",
       "markdown": "Markdown",
-      "html": "HTML"
+      "html": "HTML",
+      "badge": "배지만"
     }
   }
 }

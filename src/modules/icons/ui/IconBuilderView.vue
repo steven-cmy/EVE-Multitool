@@ -146,6 +146,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { copyText } from '@/shared/copyText';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import {
+  badgePath,
   classicPath,
   classicResult,
   composePath,
@@ -298,10 +299,12 @@ const message = computed(() => {
 const formats = computed(() => {
   const link = shown.value ?? '';
   const alt = itemName.value || 'EVE icon';
+  const badge = badgePath(value.value);
   return [
     { key: 'url', text: link },
     { key: 'markdown', text: markdownImage(link, alt) },
     { key: 'html', text: htmlImage(link, alt, value.value.size) },
+    ...(badge ? [{ key: 'badge', text: base + badge }] : []),
   ];
 });
 const copy = async (format: { key: string; text: string }) => {
