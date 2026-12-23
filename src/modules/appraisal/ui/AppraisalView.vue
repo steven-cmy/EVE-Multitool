@@ -556,7 +556,7 @@ const allColumns = computed(() => [
     key: 'name',
     minWidth: NAME_COLUMN_WIDTH,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.name.localeCompare(b.name),
-    render: (row: AppraisalRow) => [
+    render: (row: AppraisalRow) => h('div', { class: 'appraisal-name' }, [
       h(
         RouterLink,
         {
@@ -596,7 +596,7 @@ const allColumns = computed(() => [
           )
         : undefined,
       noOrders(row) ? tag(i18n.t('appraisal.noMarket')) : undefined,
-    ],
+    ]),
   },
   {
     title: i18n.t('appraisal.column.quantity'),
@@ -1739,6 +1739,20 @@ watch(
   font-size: var(--t-sm);
   color: var(--muted);
   white-space: nowrap;
+}
+
+/* 名称后面的标签放不下时换行，不挤进旁边的列 */
+.appraisal-table :deep(.appraisal-name) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s2);
+  white-space: normal;
+}
+
+.appraisal-table :deep(.appraisal-name .appraisal-tag) {
+  margin-left: 0;
+  white-space: normal;
 }
 
 .appraisal-table :deep(.price) {

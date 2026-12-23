@@ -123,7 +123,8 @@ export interface DryWarning {
  * 2. 取最近 `windowSec` 秒窗口，周期数 ≥ `minCycles` 且平均每周期量 ≤ 满额 × `ratio` 即为“毁空”；
  * 3. 连续满足条件的秒合并为一段。
  * 平均量为 0（或满额也是 0）的段标记为 `zero`。
- * 注意：吸电在自己的电容比目标高时才有量，所以吸电为 0 也可能是“你比目标电容还高”。
+ * 注意：吸电一般在自己的电容比目标低时才有量，所以吸电为 0 也可能是“你比目标电容还高”。
+ * 例外：SDE 属性 nosOverride（1945）为 1 的舰船（血袭者系）不受这个限制。日志不记录自己的船型，这里不区分。
  */
 export function detectDry(bins: SecondBin[], cfg: DryConfig = DRY_DEFAULTS): DryWarning[] {
   type Pt = { t: number; n: number; gj: number };

@@ -206,7 +206,7 @@
     "root": "根目录",
     "menu": "更多操作",
     "empty": "快捷栏是空的。在物品详情里点“加入快捷栏”，再用文件夹整理。",
-    "copyMultibuy": "复制到 Multibuy",
+    "copyMultibuy": "复制到批量购买",
     "appraise": "送去估价",
     "import": "导入",
     "importHere": "导入到此文件夹",
@@ -217,7 +217,7 @@
     "importPlaceholder": "例如：\nTritanium 1000\n[Rifter, 我的配装]\n…",
     "importDo": "导入",
     "importDone": "已导入 {count} 种物品，{skipped} 行无法识别。",
-    "copied": "已复制，可在游戏里的 Multibuy 里粘贴",
+    "copied": "已复制，可粘贴到游戏的批量购买窗口",
     "copyFailed": "复制失败",
     "nothing": "没有可复制的物品",
     "qty": "个数"
