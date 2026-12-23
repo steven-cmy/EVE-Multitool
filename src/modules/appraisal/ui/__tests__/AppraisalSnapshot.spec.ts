@@ -214,6 +214,74 @@ describe('估价页：分享快照', () => {
     expect(copied.copy).toHaveBeenCalledTimes(2);
   });
 
+  /** 系数输入框：失去焦点才提交 */
+  const setCoefficient = async (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'], value: string) => {
+    const input = wrapper.find('[data-test="coefficient"] input');
+    await input.trigger('focus');
+    await input.setValue(value);
+    await input.trigger('blur');
+    await flushPromises();
+  };
+
+  it('系数：价格、小计、合计和复制都乘系数并高亮，不重新取价；改了系数要重新分享', async () => {
+    sessionStorage.setItem('appraisal-session', JSON.stringify({ text: 'Widget 10', mode: 'exact', submitted: 'Widget 10' }));
+    shared.create.mockResolvedValue('newId1234567');
+    const { wrapper } = await mountAt('/appraisal');
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1));
+    await flushPromises();
+    expect(wrapper.find('[data-test="coefficient-note"]').exists()).toBe(false);
+    expect(wrapper.findAll('.appraisal-adjusted')).toHaveLength(0);
+    await wrapper.find('[data-test="share-button"]').trigger('click');
+    await flushPromises();
+
+    await setCoefficient(wrapper, '90');
+    expect(wrapper.find('[data-test="coefficient-note"]').text()).toContain('90%');
+    const cells = wrapper.findAll('tbody tr td').map((td) => td.text());
+    expect(cells.slice(3, 7)).toEqual(['16.20', '18.00', '162.00', '180.00']);
+    expect(wrapper.findAll('tbody .appraisal-adjusted')).toHaveLength(4);
+    expect(wrapper.find('.appraisal-totals').text()).toContain('162.00');
+    expect(wrapper.find('.appraisal-totals').text()).toContain('×90%');
+    expect(walkBatch).toHaveBeenCalledTimes(1);
+    copied.copy.mockClear();
+    await wrapper.find('.appraisal-totals .price--copy').trigger('click');
+    expect(copied.copy).toHaveBeenCalledWith('162');
+
+    expect(wrapper.find('[data-test="share-button"]').text()).toBe('Share');
+    await wrapper.find('[data-test="share-button"]').trigger('click');
+    await flushPromises();
+    expect(shared.create.mock.calls[1]![1]).toMatchObject({ coefficient: 90, rows: [{ sell: 20 }] });
+    expect(localStorage.getItem('appraisal-coefficient')).toBe('90');
+
+    // 清空输入框回到 100%
+    await setCoefficient(wrapper, '');
+    expect(wrapper.find('[data-test="coefficient-note"]').exists()).toBe(false);
+    expect((wrapper.find('[data-test="coefficient"] input').element as HTMLInputElement).value).toBe('100');
+  });
+
+  it('打开带系数的快照：按快照的系数显示且不能改，不覆盖自己的系数；旧快照按 100%', async () => {
+    localStorage.setItem('appraisal-coefficient', '80');
+    shared.read.mockImplementation(async (id: string) => ({
+      id, kind: 'appraisal', createdAt: 1, expiresAt: null, data: id === 'old' ? snapshotData : { ...snapshotData, coefficient: 50 },
+    }));
+    const { wrapper, router } = await mountAt('/appraisal?share=new');
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(1));
+    await flushPromises();
+    expect(wrapper.text()).toContain('6.25');
+    expect(wrapper.find('[data-test="snapshot-banner"]').text()).toContain('Coefficient 50%');
+    const input = () => wrapper.find('[data-test="coefficient"] input').element as HTMLInputElement;
+    expect(input().disabled).toBe(true);
+
+    await router.push('/appraisal?share=old');
+    await vi.waitFor(() => expect(wrapper.text()).toContain('12.50'));
+    expect(wrapper.find('[data-test="coefficient-note"]').exists()).toBe(false);
+
+    await router.push('/appraisal');
+    await flushPromises();
+    expect(input().value).toBe('80');
+    expect(input().disabled).toBe(false);
+    expect(localStorage.getItem('appraisal-coefficient')).toBe('80');
+  });
+
   it('后端不提供分享时不显示分享按钮；保存失败显示原因', async () => {
     sessionStorage.setItem('appraisal-session', JSON.stringify({ text: 'Widget 10', mode: 'exact', submitted: 'Widget 10' }));
     shared.available.mockReturnValue(false);

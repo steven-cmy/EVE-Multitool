@@ -6,6 +6,10 @@ export interface RegionalDelta {
   percent: number;
 }
 
+/** 这个差价对用户是好是坏：买单价高于均价是好（卖得贵），卖单价低于均价是好（买得便宜） */
+export const isFavorable = (side: 'buy' | 'sell', delta: RegionalDelta): boolean =>
+  (side === 'buy') === (delta.direction === 'up');
+
 /**
  * 单价与星域均价比：高于均价是 up，低于是 down；相等、没有均价或没有成交价（0）时没有箭头。
  * 只用于成交模式的买卖单价列，小计列、快速模式、直连兜底都不显示。

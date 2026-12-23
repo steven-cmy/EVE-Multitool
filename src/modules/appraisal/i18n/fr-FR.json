@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Entrée pour évaluer",
     "pricingLabel": "Calcul du prix",
+    "coefficient": "Coefficient",
+    "coefficientHint": "Tous les prix sont multipliés par ce pourcentage : 90 donne 90 % du prix. 100 ne change rien.",
+    "coefficientFrozen": "L'instantané partagé garde le coefficient enregistré. Passez aux prix en direct pour le modifier.",
+    "coefficientNote": "Multiplié par {percent} % : les prix unitaires, sous-totaux et totaux ci-dessous sont des prix calculés, pas des prix de marché. ▲ / ▼ comparent toujours le prix de marché d'origine.",
     "pricing": {
       "walk": "Mode exécution"
     },
@@ -78,7 +82,7 @@
     "cancelledNote": "Annulé : {done} objets sur {total} estimés ; les autres ne sont pas comptés.",
     "regionalAbove": "{percent} % au-dessus de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent} % en dessous de la moyenne régionale (moyenne régionale {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ indiquent un prix unitaire au-dessus / en dessous de la moyenne régionale, qui est la moyenne du dernier jour de trading complet et peut différer légèrement du jeu. Source : ",
+    "regionalNote": "▲ / ▼ indiquent un prix unitaire au-dessus / en dessous de la moyenne régionale, qui est la moyenne du dernier jour de trading complet et peut différer légèrement du jeu. Vert : meilleur (prix d'achat plus élevé, prix de vente plus bas) ; rouge : moins bon. Source : ",
     "share": "Partager",
     "shareHint": "Enregistrer un instantané de ce résultat (objets, quantités et prix) et copier le lien",
     "copyLink": "Copier le lien",

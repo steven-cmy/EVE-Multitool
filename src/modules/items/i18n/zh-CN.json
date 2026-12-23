@@ -174,6 +174,9 @@
     "byCategory": "按分类显示"
   },
   "marketBrowser": {
+    "titleSystem": "{name}星系市场",
+    "titleRegion": "{name}星域市场",
+    "titleUniverse": "全宇宙市场",
     "tabDetails": "详情",
     "tabGroups": "分组",
     "noType": "未选择物品",
@@ -205,7 +208,9 @@
     "import": "导入",
     "importHere": "导入到此文件夹",
     "importTitle": "导入到快捷栏",
-    "importHint": "粘贴物品清单、EFT 配装、资产列表、合同等，识别后加入快捷栏并保留个数；已有的物品个数累加。",
+    "importFolderName": "导入 {time}",
+    "importHint": "粘贴物品清单、EFT 配装、资产列表、合同等，识别后放进一个自动新建的文件夹，并保留个数。",
+    "importHereHint": "粘贴物品清单、EFT 配装、资产列表、合同等，识别后加入快捷栏并保留个数；已有的物品个数累加。",
     "importPlaceholder": "例如：\nTritanium 1000\n[Rifter, 我的配装]\n…",
     "importDo": "导入",
     "importDone": "已导入 {count} 种物品，{skipped} 行没认出来。",

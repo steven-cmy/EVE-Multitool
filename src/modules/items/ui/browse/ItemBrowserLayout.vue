@@ -14,13 +14,8 @@
       <BrowserTree :selected-key="selectedKey" @path="crumbs = $event" />
     </aside>
     <div class="browser-main">
-      <nav v-if="crumbs.length" class="browser-path" :title="pathText" :aria-label="pathText">
-        <template v-for="(crumb, index) in crumbs" :key="index">
-          <span v-if="index" class="path-sep" aria-hidden="true">/</span>
-          <router-link :to="crumb.to" class="path-link">{{ crumb.name }}</router-link>
-        </template>
-      </nav>
-      <slot />
+      <!-- 面包屑由各页放在自己面板的标题栏下方（BrowserPath） -->
+      <slot :crumbs="crumbs" />
     </div>
     <MarketTicker class="browser-ticker" />
   </div>
@@ -145,30 +140,6 @@ watch(() => route.fullPath, () => (open.value = false));
   display: none;
 }
 
-.path-sep {
-  margin: 0 0.4em;
-}
-
-.path-link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.path-link:hover,
-.path-link:focus-visible {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.browser-path {
-  margin: 0;
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.85em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @media (max-width: 900px) {
   .browser {
     grid-template-columns: minmax(0, 1fr);
@@ -197,10 +168,6 @@ watch(() => route.fullPath, () => (open.value = false));
     color: var(--muted);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .browser-path {
-    display: none;
   }
 
   .browser-side {

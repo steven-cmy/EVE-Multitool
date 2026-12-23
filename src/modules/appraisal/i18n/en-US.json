@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Enter to appraise",
     "pricingLabel": "Pricing",
+    "coefficient": "Coefficient",
+    "coefficientHint": "Every price is multiplied by this percentage: enter 90 for 90% of the price. 100 means no change.",
+    "coefficientFrozen": "The shared snapshot keeps the coefficient it was saved with. Switch to live prices to change it.",
+    "coefficientNote": "Multiplied by {percent}%: the unit prices, subtotals and totals below are calculated prices, not market prices. ▲ / ▼ still compare the original market price.",
     "pricing": {
       "walk": "Fill mode"
     },
@@ -78,7 +82,7 @@
     "cancelledNote": "Cancelled: {done} of {total} items priced; the rest are not valued.",
     "regionalAbove": "{percent}% above the regional average (regional average {average} ISK, {date}, volume {volume})",
     "regionalBelow": "{percent}% below the regional average (regional average {average} ISK, {date}, volume {volume})",
-    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Source: ",
+    "regionalNote": "▲ / ▼ mark a unit price above / below the regional average, which is the average price of the latest full trading day and may differ slightly from the game. Green is better (higher buy price, lower sell price), red is worse. Source: ",
     "share": "Share",
     "shareHint": "Save a snapshot of this result (items, quantities and prices) and copy a link to it",
     "copyLink": "Copy link",

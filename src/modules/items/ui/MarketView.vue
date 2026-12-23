@@ -1,5 +1,6 @@
 <template>
   <ItemBrowserLayout
+    v-slot="{ crumbs }"
     mode="market"
     :market-group-id="layoutGroupId"
     :group-id="selectedType?.groupID"
@@ -27,6 +28,7 @@
           @update:model-value="market.setSystem"
         />
       </header>
+      <BrowserPath :crumbs="crumbs" />
 
       <n-tabs v-model:value="tab" type="line" class="market-tabs" :animated="false">
         <!-- key：详情第一次打开时才插进来，没有 key 会让分组列表重建、丢掉滚动位置 -->
@@ -113,6 +115,7 @@
 
 <script setup lang="ts">
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
+import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -122,14 +125,18 @@ import {
   getSearchRowMap,
   getType,
   listMarketGroupChildren,
+  listRegions,
   pickLocale,
   searchRowName,
   type RepresentativeTypes,
   type SdeMarketGroup,
+  type SdeRegion,
   type SdeSearchRow,
   type SdeType,
 } from '@/core/sde';
 import { getMarketGroupTypeIds } from '@/core/capabilities/prices';
+import { isGlobalMarketType } from '@/core/capabilities/prices/globalMarket';
+import { getSystemRow, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
 import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
 import MarketGroupItem, { type GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
 import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
@@ -275,7 +282,36 @@ const childIcon = (id: number) =>
     48,
   );
 
-const title = computed(() => (group.value ? groupName(group.value) : i18n.t('market.title')));
+/** 标题写明看的是哪里的市场，跟着地点和范围走；当前分组在下面的面包屑里 */
+const systemRow = shallowRef<SdeSystemSearchRow>();
+const regions = shallowRef<SdeRegion[]>([]);
+watch(
+  () => market.systemId,
+  async (id) => {
+    const row = await getSystemRow(id).catch(() => undefined);
+    if (id === market.systemId) systemRow.value = row;
+  },
+  { immediate: true },
+);
+listRegions()
+  .then((list) => (regions.value = list))
+  .catch(() => undefined);
+
+const title = computed(() => {
+  // PLEX 等物品只有全宇宙统一市场，和所选地点无关
+  const global =
+    tab.value === 'details' && selectedType.value !== undefined && isGlobalMarketType(selectedType.value.typeID);
+  if (global || market.mode === 'universe') return i18n.t('marketBrowser.titleUniverse');
+  if (market.mode === 'region') {
+    const region = regions.value.find((entry) => entry.regionID === market.location.regionId);
+    return region
+      ? i18n.t('marketBrowser.titleRegion', { name: pickLocale(region.name, lang.value) })
+      : i18n.t('market.title');
+  }
+  return systemRow.value
+    ? i18n.t('marketBrowser.titleSystem', { name: systemRowName(systemRow.value, lang.value) })
+    : i18n.t('market.title');
+});
 
 const entryCount = computed(() => shownChildren.value.size || typeIds.value.length);
 

@@ -1,6 +1,7 @@
 import type { AppraisalTypeInfo } from '@/modules/appraisal/domain/typeInfo';
 import type { AppraisalMode } from '@/modules/appraisal/domain/session';
 import { isAppraisalPricing, type AppraisalPricing, type WalkFill } from '@/modules/appraisal/domain/pricing';
+import { normalizeCoefficient } from '@/modules/appraisal/domain/coefficient';
 import type { AppraisalRow, RowKind } from '@/modules/appraisal/domain/row';
 import type { BpcBasis } from '@/modules/appraisal/domain/estimate';
 
@@ -30,6 +31,8 @@ export interface SnapshotData {
   savedAt: number;
   mode: AppraisalMode;
   pricing: AppraisalPricing;
+  /** 系数（百分比）；行里的价格是没乘过的原价。早期的快照没有这个字段，按 100 处理 */
+  coefficient?: number;
   location: SnapshotLocation;
   rows: StoredRow[];
   /** 估价结果的总行数；只在超过上限、没有全部保存时才有 */
@@ -41,6 +44,7 @@ export interface BuildInput {
   rows: readonly AppraisalRow[];
   mode: AppraisalMode;
   pricing: AppraisalPricing;
+  coefficient: number;
   location: SnapshotLocation;
   unrecognized: readonly string[];
   savedAt?: number;
@@ -62,6 +66,7 @@ export function buildSnapshot(input: BuildInput): SnapshotData {
     savedAt: input.savedAt ?? Date.now(),
     mode: input.mode,
     pricing: input.pricing,
+    coefficient: input.coefficient,
     location: input.location,
     rows: input.rows.slice(0, MAX_SNAPSHOT_ROWS).map(rowToStored),
     ...(input.rows.length > MAX_SNAPSHOT_ROWS ? { totalRows: input.rows.length } : {}),
@@ -164,6 +169,7 @@ export interface ParsedSnapshot {
   savedAt: number;
   mode: AppraisalMode;
   pricing: AppraisalPricing;
+  coefficient: number;
   location: SnapshotLocation;
   rows: ParsedRow[];
   /** 分享时没有全部保存：原来的总行数 */
@@ -192,6 +198,7 @@ export function parseSnapshot(raw: unknown): ParsedSnapshot | undefined {
     savedAt,
     mode: raw.mode === 'quick' ? 'quick' : 'exact',
     pricing: isAppraisalPricing(raw.pricing) ? raw.pricing : 'walk',
+    coefficient: normalizeCoefficient(raw.coefficient),
     location,
     rows,
     totalRows: int(raw.totalRows, rows.length + 1, Number.MAX_SAFE_INTEGER),

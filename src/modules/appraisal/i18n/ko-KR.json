@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Enter로 감정",
     "pricingLabel": "가격 계산 방식",
+    "coefficient": "계수",
+    "coefficientHint": "가져온 가격에 이 백분율을 곱합니다. 90을 입력하면 90%로 계산합니다. 100은 변경 없음입니다.",
+    "coefficientFrozen": "공유된 스냅샷은 저장 당시의 계수를 사용합니다. 변경하려면 실시간 가격으로 전환하세요.",
+    "coefficientNote": "계수 {percent}%를 곱했습니다. 아래 단가, 소계, 합계는 계산된 가격이며 원래 시장 가격이 아닙니다. ▲ / ▼ 는 계속 원래 시장 가격으로 비교합니다.",
     "pricing": {
       "walk": "체결 모드"
     },
@@ -78,7 +82,7 @@
     "cancelledNote": "취소됨: {total}개 중 {done}개를 감정했으며 나머지는 포함되지 않습니다.",
     "regionalAbove": "지역 평균보다 {percent}% 높음 (지역 평균 {average} ISK, 날짜 {date}, 거래량 {volume})",
     "regionalBelow": "지역 평균보다 {percent}% 낮음 (지역 평균 {average} ISK, 날짜 {date}, 거래량 {volume})",
-    "regionalNote": "▲ / ▼ 는 단가가 지역 평균보다 높음 / 낮음을 뜻합니다. 지역 평균은 가장 최근의 완전한 거래일 평균 가격이며 게임과 약간 다를 수 있습니다. 출처: ",
+    "regionalNote": "▲ / ▼ 는 단가가 지역 평균보다 높음 / 낮음을 뜻합니다. 지역 평균은 가장 최근의 완전한 거래일 평균 가격이며 게임과 약간 다를 수 있습니다. 초록색은 더 좋음(구매가가 더 높음, 판매가가 더 낮음), 빨간색은 더 나쁨을 뜻합니다. 출처: ",
     "share": "공유",
     "shareHint": "이 결과(아이템, 수량, 가격)의 스냅샷을 저장하고 링크를 복사합니다",
     "copyLink": "링크 복사",

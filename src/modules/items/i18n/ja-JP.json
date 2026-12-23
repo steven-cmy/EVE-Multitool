@@ -174,6 +174,9 @@
     "byCategory": "カテゴリ別に表示"
   },
   "marketBrowser": {
+    "titleSystem": "{name}星系マーケット",
+    "titleRegion": "{name}リージョンマーケット",
+    "titleUniverse": "全宇宙マーケット",
     "tabDetails": "詳細",
     "tabGroups": "グループ",
     "noType": "タイプ未選択",
@@ -205,7 +208,9 @@
     "import": "インポート",
     "importHere": "このフォルダにインポート",
     "importTitle": "クイックバーにインポート",
-    "importHint": "アイテム一覧、EFT フィット、アセット一覧、契約などを貼り付けます。数量つきで追加され、既存のものは加算されます。",
+    "importFolderName": "インポート {time}",
+    "importHint": "アイテム一覧、EFT フィット、アセット一覧、契約などを貼り付けます。新しいフォルダに数量つきで追加されます。",
+    "importHereHint": "アイテム一覧、EFT フィット、アセット一覧、契約などを貼り付けます。数量つきで追加され、既存のものは加算されます。",
     "importPlaceholder": "例：\nTritanium 1000\n[Rifter, マイフィット]\n…",
     "importDo": "インポート",
     "importDone": "{count} 種類を取り込みました（{skipped} 行は認識できませんでした）。",

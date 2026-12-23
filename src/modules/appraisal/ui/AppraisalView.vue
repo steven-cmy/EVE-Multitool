@@ -53,6 +53,28 @@
             </n-radio-button>
           </n-radio-group>
         </template>
+        <!-- 系数：取到的价格统一乘以这个百分比；看分享快照当时的价格时固定用保存时的系数 -->
+        <label
+          class="appraisal-coefficient"
+          :title="frozen ? i18n.t('appraisal.coefficientFrozen') : i18n.t('appraisal.coefficientHint')"
+        >
+          <span>{{ i18n.t('appraisal.coefficient') }}</span>
+          <n-input-number
+            :value="coefficient"
+            size="small"
+            :min="MIN_COEFFICIENT"
+            :max="MAX_COEFFICIENT"
+            :precision="2"
+            :format="formatCoefficient"
+            :show-button="false"
+            :update-value-on-input="false"
+            :disabled="frozen"
+            data-test="coefficient"
+            @update:value="coefficient = normalizeCoefficient($event)"
+          >
+            <template #suffix>%</template>
+          </n-input-number>
+        </label>
         <n-radio-group
           v-if="hasSections"
           v-model:value="scope"
@@ -122,43 +144,46 @@
       <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{ error }}</n-alert>
 
       <template v-if="rows.length > 0">
-        <div class="appraisal-totals">
+        <p v-if="adjusted" class="appraisal-adjusted-note" role="status" data-test="coefficient-note">
+          {{ i18n.t('appraisal.coefficientNote', { percent: coefficientText }) }}
+        </p>
+        <div class="appraisal-totals" :class="{ 'appraisal-totals--adjusted': adjusted }">
           <div v-if="mode === 'exact'" class="appraisal-total">
-            <span>{{ i18n.t('appraisal.totalBuy') }}</span>
-            <b class="num"><PriceText :value="totalBuy" copyable /></b>
+            <span>{{ priceTitle(i18n.t('appraisal.totalBuy')) }}</span>
+            <b class="num"><PriceText :value="scaled(totalBuy)" copyable /></b>
           </div>
           <div v-if="mode === 'exact'" class="appraisal-total">
-            <span>{{ i18n.t('appraisal.totalSell') }}</span>
-            <b class="num"><PriceText :value="totalSell" copyable /></b>
+            <span>{{ priceTitle(i18n.t('appraisal.totalSell')) }}</span>
+            <b class="num"><PriceText :value="scaled(totalSell)" copyable /></b>
           </div>
           <div v-if="mode === 'quick'" class="appraisal-total">
-            <span>{{ i18n.t('appraisal.totalReference') }}</span>
-            <b class="num"><PriceText :value="totalReference" copyable /></b>
+            <span>{{ priceTitle(i18n.t('appraisal.totalReference')) }}</span>
+            <b class="num"><PriceText :value="scaled(totalReference)" copyable /></b>
           </div>
           <!-- 准确价格的合计不变；这一格是加上 BPC 估价区间之后的范围，只在有估价时出现 -->
           <div v-if="hasEstimated" class="appraisal-total appraisal-range">
-            <span>{{ i18n.t('appraisal.totalRange') }}</span>
+            <span>{{ priceTitle(i18n.t('appraisal.totalRange')) }}</span>
             <template v-if="mode === 'exact'">
               <b class="num">
                 {{ i18n.t('appraisal.rangeSell') }}
-                <PriceText :value="totalSell + sumLow" copyable /> –
-                <PriceText :value="totalSell + sumHigh" copyable />
+                <PriceText :value="scaled(totalSell + sumLow)" copyable /> –
+                <PriceText :value="scaled(totalSell + sumHigh)" copyable />
               </b>
               <b class="num">
                 {{ i18n.t('appraisal.rangeBuy') }}
-                <PriceText :value="totalBuy + sumLow" copyable /> –
-                <PriceText :value="totalBuy + sumHigh" copyable />
+                <PriceText :value="scaled(totalBuy + sumLow)" copyable /> –
+                <PriceText :value="scaled(totalBuy + sumHigh)" copyable />
               </b>
             </template>
             <b v-else class="num">
               {{ i18n.t('appraisal.rangeReference') }}
-              <PriceText :value="totalReference + sumLow" copyable /> –
-              <PriceText :value="totalReference + sumHigh" copyable />
+              <PriceText :value="scaled(totalReference + sumLow)" copyable /> –
+              <PriceText :value="scaled(totalReference + sumHigh)" copyable />
             </b>
           </div>
           <div class="appraisal-total">
             <span>{{ i18n.t('appraisal.totalVolume') }}</span>
-            <b class="num"
+            <b class="num appraisal-volume"
               ><CopyValue :value="totalVolume"
                 >{{ totalVolume.toLocaleString(lang, { maximumFractionDigits: 2 }) }} m³</CopyValue
               ></b
@@ -277,7 +302,16 @@ import {
   type AppraisalPricing,
   type WalkFill,
 } from '@/modules/appraisal/domain/pricing';
-import { regionalDelta } from '@/modules/appraisal/domain/regional';
+import {
+  applyCoefficient,
+  DEFAULT_COEFFICIENT,
+  MAX_COEFFICIENT,
+  MIN_COEFFICIENT,
+  normalizeCoefficient,
+  readCoefficient,
+  writeCoefficient,
+} from '@/modules/appraisal/domain/coefficient';
+import { isFavorable, regionalDelta } from '@/modules/appraisal/domain/regional';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketStore } from '@/shared/market/MarketStore';
 import {
@@ -301,6 +335,8 @@ const text = ref(saved.text);
 /** 上一次点估价时的文本；改了输入框但还没点估价时，结果仍对应它 */
 const submitted = ref(saved.submitted);
 const pricing = ref<AppraisalPricing>(readAppraisalPricing());
+/** 系数（百分比）：只在显示和复制时相乘，行里和快照里存的都是原价 */
+const coefficient = ref(readCoefficient());
 /** 后发起的估价 / 取价覆盖先发起的 */
 let estimateRun = 0;
 let priceRun = 0;
@@ -330,6 +366,7 @@ interface SnapshotState {
   expiresAt?: number;
   mode: AppraisalMode;
   pricing: AppraisalPricing;
+  coefficient: number;
   location: SnapshotLocation;
   rows: AppraisalRow[];
   /** 分享时没有全部保存：保存了多少行、原来多少行 */
@@ -392,7 +429,27 @@ const totalVolume = computed(() =>
   rows.value.reduce((sum, row) => sum + row.volume * row.quantity, 0),
 );
 
-const price = (value: number | undefined) => h(PriceText, { value, copyable: true });
+/** 系数不是 100%：页面上的价格都是计算后的，要高亮标明 */
+const adjusted = computed(() => coefficient.value !== DEFAULT_COEFFICIENT);
+const scaled = (value: number): number => applyCoefficient(value, coefficient.value);
+const formatCoefficient = (value: number | null): string => (value === null ? '' : String(value));
+const coefficientText = computed(() =>
+  coefficient.value.toLocaleString(lang.value, { maximumFractionDigits: 2 }),
+);
+/** 价格列和合计的标题：用了系数时加上「×90%」 */
+const priceTitle = (title: string): string =>
+  adjusted.value ? `${title} ×${coefficientText.value}%` : title;
+
+/** 列标题多出「×90%」时把价格列加宽，免得标题被截断 */
+const titleExtra = computed(() => (adjusted.value ? 40 : 0));
+
+/** 表格里的价格都从这里出，统一乘系数并高亮（排序仍按原价，顺序相同） */
+const price = (value: number | undefined) =>
+  h(PriceText, {
+    value: value === undefined ? undefined : scaled(value),
+    copyable: true,
+    class: adjusted.value ? 'appraisal-adjusted' : undefined,
+  });
 
 /** 精确模式下取回价格后买卖单都没有：价格显示 0 不代表物品不值钱 */
 const noOrders = (row: AppraisalRow): boolean =>
@@ -456,7 +513,10 @@ const sideCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
   return title ? h('div', { class: 'appraisal-short', title }, [price(value)]) : price(value);
 };
 
-/** 买 / 卖单价列：单价比星域均价高 / 低时在后面加 ▲ / ▼（小计列、快速模式、直连兜底不显示） */
+/**
+ * 买 / 卖单价列：单价比星域均价高 / 低时在后面加 ▲ / ▼（小计列、快速模式、直连兜底不显示）。
+ * 颜色看好坏：买单价越高越好，卖单价越低越好；比较用原价，不受系数影响。
+ */
 const unitCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
   const cell = sideCell(side, row, value);
   const delta = isEstimated(row) ? undefined : regionalDelta(value, row.regionalAverage);
@@ -478,7 +538,7 @@ const unitCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
     cell,
     h(
       'span',
-      { class: ['appraisal-delta', delta.direction === 'up' ? 'appraisal-above' : 'appraisal-below'], title },
+      { class: ['appraisal-delta', isFavorable(side, delta) ? 'appraisal-better' : 'appraisal-worse'], title },
       `${delta.direction === 'up' ? '▲' : '▼'} ${percentText}%`,
     ),
   ]);
@@ -549,33 +609,33 @@ const allColumns = computed(() => [
   ...(mode.value === 'exact'
     ? [
         {
-          title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'buyAverage' : 'buy'}`),
+          title: priceTitle(i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'buyAverage' : 'buy'}`)),
           key: 'buy',
-          width: 200,
+          width: 200 + titleExtra.value,
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.buy - b.buy,
           align: 'right' as const,
           render: (row: AppraisalRow) => unitCell('buy', row, row.buy),
         },
         {
-          title: i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`),
+          title: priceTitle(i18n.t(`appraisal.column.${pricing.value === 'walk' ? 'sellAverage' : 'sell'}`)),
           key: 'sell',
-          width: 200,
+          width: 200 + titleExtra.value,
           sorter: (a: AppraisalRow, b: AppraisalRow) => a.sell - b.sell,
           align: 'right' as const,
           render: (row: AppraisalRow) => unitCell('sell', row, row.sell),
         },
         {
-          title: i18n.t('appraisal.column.buySubtotal'),
+          title: priceTitle(i18n.t('appraisal.column.buySubtotal')),
           key: 'buySubtotal',
-          width: 190,
+          width: 190 + titleExtra.value,
           sorter: (a: AppraisalRow, b: AppraisalRow) => buyValue(a) - buyValue(b),
           align: 'right' as const,
           render: (row: AppraisalRow) => sideCell('buy', row, buyValue(row)),
         },
         {
-          title: i18n.t('appraisal.column.sellSubtotal'),
+          title: priceTitle(i18n.t('appraisal.column.sellSubtotal')),
           key: 'sellSubtotal',
-          width: 190,
+          width: 190 + titleExtra.value,
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => sellValue(a) - sellValue(b),
           align: 'right' as const,
@@ -584,9 +644,9 @@ const allColumns = computed(() => [
       ]
     : [
         {
-          title: i18n.t('appraisal.column.reference'),
+          title: priceTitle(i18n.t('appraisal.column.reference')),
           key: 'reference',
-          width: 190,
+          width: 190 + titleExtra.value,
           sorter: (a: AppraisalRow, b: AppraisalRow) => (a.reference ?? 0) - (b.reference ?? 0),
           align: 'right' as const,
           render: (row: AppraisalRow) =>
@@ -597,9 +657,9 @@ const allColumns = computed(() => [
                 : price(row.reference),
         },
         {
-          title: i18n.t('appraisal.column.subtotal'),
+          title: priceTitle(i18n.t('appraisal.column.subtotal')),
           key: 'subtotal',
-          width: 190,
+          width: 190 + titleExtra.value,
           defaultSortOrder: 'descend' as const,
           sorter: (a: AppraisalRow, b: AppraisalRow) => referenceValue(a) - referenceValue(b),
           align: 'right' as const,
@@ -612,7 +672,7 @@ const allColumns = computed(() => [
   ...(hasEstimated.value
     ? [
         {
-          title: i18n.t('appraisal.column.estimate'),
+          title: priceTitle(i18n.t('appraisal.column.estimate')),
           key: 'estimate',
           width: 300,
           align: 'right' as const,
@@ -1158,10 +1218,15 @@ const onModeChange = () => {
 
 /** 程序改模式 / 计价方式时不触发下面的监听（不写本地设定，也不重新取价） */
 let applyingConfig = false;
-const applyConfig = async (nextMode: AppraisalMode, nextPricing: AppraisalPricing) => {
+const applyConfig = async (
+  nextMode: AppraisalMode,
+  nextPricing: AppraisalPricing,
+  nextCoefficient: number,
+) => {
   applyingConfig = true;
   mode.value = nextMode;
   pricing.value = nextPricing;
+  coefficient.value = nextCoefficient;
   await nextTick();
   applyingConfig = false;
 };
@@ -1179,6 +1244,16 @@ watch(pricing, (value) => {
     goLive();
     void refreshPrices();
   }
+});
+
+// 系数不影响取价，改了只重新显示
+watch(coefficient, (value) => {
+  // 看别人分享的快照时改的系数只对这一页有效，不覆盖自己的设定
+  if (applyingConfig || snapshot.value) {
+    return;
+  }
+  writeCoefficient(value);
+  resetShare();
 });
 
 onMounted(() => {
@@ -1282,6 +1357,7 @@ const onShare = async () => {
   shareStatus.value = '';
   shareError.value = '';
   const shared = rows.value;
+  const sharedCoefficient = coefficient.value;
   try {
     const id = await createSnapshot(
       'appraisal',
@@ -1289,12 +1365,13 @@ const onShare = async () => {
         rows: shared,
         mode: mode.value,
         pricing: pricing.value,
+        coefficient: sharedCoefficient,
         location: currentLocation(),
         unrecognized: unrecognized.value,
       }),
     );
-    // 等待期间结果变了（重新估价等）：这份快照不是现在看到的，不接管按钮
-    if (rows.value === shared) {
+    // 等待期间结果变了（重新估价、改了系数等）：这份快照不是现在看到的，不接管按钮
+    if (rows.value === shared && coefficient.value === sharedCoefficient) {
       shareId.value = id;
       await copyShareLink(id);
     }
@@ -1305,11 +1382,16 @@ const onShare = async () => {
   }
 };
 
+/** 结果变了：之前的分享链接不再对应现在的内容，按钮回到「分享」 */
+function resetShare() {
+  shareId.value = undefined;
+  shareStatus.value = '';
+  shareError.value = '';
+}
+
 watch(rows, () => {
   if (!snapshot.value) {
-    shareId.value = undefined;
-    shareStatus.value = '';
-    shareError.value = '';
+    resetShare();
   }
 });
 
@@ -1344,12 +1426,16 @@ const snapshotInfo = computed(() => {
   if (!current) {
     return '';
   }
-  const detail =
-    current.mode === 'quick'
-      ? i18n.t('appraisal.modeQuick')
-      : [i18n.t('appraisal.modeExact'), pricingText(current.pricing), snapshotLocationLabel.value]
-          .filter(Boolean)
-          .join(' · ');
+  const detail = [
+    ...(current.mode === 'quick'
+      ? [i18n.t('appraisal.modeQuick')]
+      : [i18n.t('appraisal.modeExact'), pricingText(current.pricing), snapshotLocationLabel.value]),
+    current.coefficient === DEFAULT_COEFFICIENT
+      ? ''
+      : `${i18n.t('appraisal.coefficient')} ${current.coefficient.toLocaleString(lang.value)}%`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return i18n.t('appraisal.snapshot.info', {
     time: new Date(current.savedAt).toLocaleString(lang.value),
     detail,
@@ -1408,13 +1494,14 @@ const openSnapshot = async (id: string) => {
       snapshotError.value = i18n.t('appraisal.snapshot.invalid');
       return;
     }
-    await applyConfig(parsed.mode, parsed.pricing);
+    await applyConfig(parsed.mode, parsed.pricing, parsed.coefficient);
     snapshot.value = {
       id,
       savedAt: parsed.savedAt,
       expiresAt: loaded.expiresAt ?? undefined,
       mode: parsed.mode,
       pricing: parsed.pricing,
+      coefficient: parsed.coefficient,
       location: parsed.location,
       rows: hydrated,
       cut: parsed.totalRows ? { shown: parsed.rows.length, total: parsed.totalRows } : undefined,
@@ -1448,7 +1535,7 @@ const openSnapshot = async (id: string) => {
 const atShare = (): boolean =>
   snapshot.value !== undefined || snapshotError.value !== undefined || snapshotLoading.value;
 
-/** 离开快照：恢复自己的模式和计价方式，去掉地址里的 share 参数 */
+/** 离开快照：恢复自己的模式、计价方式和系数，去掉地址里的 share 参数 */
 const leaveSnapshot = async () => {
   snapshotRun++;
   if (snapshotLoading.value) {
@@ -1460,7 +1547,7 @@ const leaveSnapshot = async () => {
   snapshotLocationLabel.value = '';
   priceView.value = 'snapshot';
   shareId.value = undefined;
-  await applyConfig(loadAppraisalSession().mode, readAppraisalPricing());
+  await applyConfig(loadAppraisalSession().mode, readAppraisalPricing(), readCoefficient());
   if (route?.query.share !== undefined) {
     await router.replace({ query: {} }).catch(() => undefined);
   }
@@ -1490,7 +1577,7 @@ const setPriceView = async (view: 'snapshot' | 'live') => {
   directNotice.value = false;
   if (view === 'snapshot') {
     priceView.value = 'snapshot';
-    await applyConfig(current.mode, current.pricing);
+    await applyConfig(current.mode, current.pricing, current.coefficient);
     rows.value = current.rows.map((row) => ({ ...row }));
     return;
   }
@@ -1547,6 +1634,34 @@ watch(
   .appraisal-actions :deep(.market-location-select) {
     width: 260px;
   }
+}
+
+.appraisal-coefficient {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+
+.appraisal-coefficient :deep(.n-input-number) {
+  width: 100px;
+}
+
+/* 用了系数：提示、合计和价格都用警示色，和市场原价区分开 */
+.appraisal-adjusted-note {
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--t-sm);
+}
+
+.appraisal-totals--adjusted .appraisal-total b:not(.appraisal-volume),
+.appraisal-table :deep(.appraisal-adjusted) {
+  color: var(--warn);
 }
 
 .appraisal-progress {
@@ -1644,15 +1759,17 @@ watch(
   white-space: nowrap;
 }
 
-.appraisal-table :deep(.appraisal-above) {
+.appraisal-table :deep(.appraisal-better) {
   color: var(--ok);
 }
 
-.appraisal-table :deep(.appraisal-below) {
+.appraisal-table :deep(.appraisal-worse) {
   color: var(--danger);
 }
 
-.appraisal-table :deep(.appraisal-short) {
+/* 挂单不足优先标红，包括乘过系数的价格 */
+.appraisal-table :deep(.appraisal-short),
+.appraisal-table :deep(.appraisal-short .appraisal-adjusted) {
   color: var(--danger);
 }
 
