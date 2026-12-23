@@ -610,6 +610,12 @@
         "ideal": "Todos los objetivos tienen un radio de señal infinito, así que la velocidad y el ángulo no afectan a los impactos ni cambian la curva. Introduce un radio de señal para ver el efecto.",
         "useOwn": "Usar este equipamiento como objetivo",
         "missile": "El daño de misiles, bombas, bombas inteligentes y proyectores vortónicos no depende del ángulo ni de la velocidad de esta nave, así que cambiarlos no mueve la curva."
+      },
+      "approach": {
+        "label": "Simular la aproximación",
+        "start": "Distancia inicial",
+        "tip": "Mueve ambas naves con el tiempo y cuenta el daño de los misiles cuando cada salva impacta de verdad. Al activarlo, el eje X pasa a ser el tiempo.",
+        "note": "Ambas naves parten de la distancia inicial y se mueven con la velocidad y el ángulo constantes de los diales. Los ángulos son siempre relativos a la línea entre las naves; al tocarse, permanecen juntas. El daño de los misiles cuenta al impactar; si no alcanzan al objetivo durante su tiempo de vuelo, fallan. Las demás armas usan la distancia al disparar. Se supone que los misiles aceleran desde el reposo sin heredar la velocidad de esta nave; no se cuentan la aceleración de las naves ni el vuelo de los drones. Pyfa no tiene un cálculo equivalente."
       }
     }
   }

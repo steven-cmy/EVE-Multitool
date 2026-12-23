@@ -33,7 +33,9 @@
         </n-input-number>
       </label>
       <label v-if="view.axis !== 'distance'" class="graph-field">
-        <span>{{ t('fitting.graph.distance') }}</span>
+        <span>{{
+          t(approaching ? 'fitting.graph.approach.start' : 'fitting.graph.distance')
+        }}</span>
         <n-input-number
           :value="view.distance === undefined ? null : view.distance / 1000"
           :min="0"
@@ -41,11 +43,24 @@
           :show-button="false"
           size="small"
           clearable
-          :placeholder="t('fitting.graph.anyDistance')"
+          :placeholder="
+            approaching && attacker
+              ? String(approachStart(attacker) / 1000)
+              : t('fitting.graph.anyDistance')
+          "
           @update:value="setDistance"
         >
           <template #suffix>km</template>
         </n-input-number>
+      </label>
+      <label class="graph-field" :title="t('fitting.graph.approach.tip')">
+        <n-switch
+          :value="approaching"
+          size="small"
+          class="graph-approach"
+          @update:value="setApproach"
+        />
+        <span>{{ t('fitting.graph.approach.label') }}</span>
       </label>
     </div>
 
@@ -57,7 +72,7 @@
     <DamageChart
       v-else
       :lines="lines"
-      :scale-key="`${view.axis}:${view.metric}`"
+      :scale-key="`${view.axis}:${view.metric}:${approaching}`"
       :range="range"
       :stepped="view.axis === 'time'"
       :x-title="`${t(`fitting.graph.axis.${view.axis}`)} (${axisUnit})`"
@@ -67,6 +82,8 @@
       :peak-label="t('fitting.graph.peak')"
       :label="t('fitting.graph.title')"
     />
+
+    <p v-if="approaching" class="graph-approach-note">{{ t('fitting.graph.approach.note') }}</p>
 
     <div class="graph-motion">
       <fieldset v-for="side in SIDES" :key="side.key">
@@ -237,6 +254,7 @@ import DamageChart, { type DamageLine } from '@/modules/fitting/ui/DamageChart.v
 import VectorDial from '@/modules/fitting/ui/VectorDial.vue';
 import type { FitSource } from '@/modules/fitting/ui/useFitScenario';
 import {
+  approachStart,
   autoRange,
   damageCurve,
   fitTarget,
@@ -385,6 +403,15 @@ const setAxis = (axis: PlotAxis) =>
     axis,
     range: undefined,
     metric: metricsFor(axis).includes(view.value.metric) ? view.value.metric : 'dps',
+  });
+/** 接近过程只有时间轴才有意义：打开时换到时间轴，换到别的横轴时不起作用 */
+const approaching = computed(
+  () => view.value.axis === 'time' && view.value.options.approach === true,
+);
+const setApproach = (on: boolean) =>
+  patch({
+    ...(on && view.value.axis !== 'time' ? { axis: 'time', range: undefined } : {}),
+    options: { ...view.value.options, approach: on || undefined },
   });
 const setRange = (value: number | null) =>
   patch({ range: value === null ? undefined : value * axisScale.value });
@@ -538,7 +565,8 @@ const ANGLE_FREE = new Set<WeaponKind>(['missile', 'smartbomb', 'bomb', 'guidedB
 const inertHint = computed<'ideal' | 'missile' | undefined>(() => {
   const weapons = props.attacker?.weapons ?? [];
   const { axis, targets: specs } = view.value;
-  if (weapons.length === 0 || specs.length === 0) {
+  // 接近过程里速度和角度决定什么时候命中，总有影响
+  if (weapons.length === 0 || specs.length === 0 || approaching.value) {
     return undefined;
   }
   if (
@@ -683,6 +711,12 @@ const useOwnFit = () => patch({ targets: [fitTargetOf(props.ownFit)] });
   max-width: 420px;
 }
 
+.graph-approach-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
 .graph-inert {
   margin: 0;
   color: var(--warn);

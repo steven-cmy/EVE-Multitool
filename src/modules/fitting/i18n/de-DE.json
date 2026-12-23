@@ -610,6 +610,12 @@
         "ideal": "Alle Ziele haben einen unendlichen Signaturradius; Geschwindigkeit und Winkel beeinflussen die Treffer daher nicht und ändern die Kurve nicht. Gib einen Signaturradius ein, um die Wirkung zu sehen.",
         "useOwn": "Diese Ausrüstung als Ziel verwenden",
         "missile": "Der Schaden von Raketen, Bomben, Smartbombs und Vorton Projectors hängt nicht vom Winkel oder der eigenen Geschwindigkeit ab; diese Werte ändern die Kurve nicht."
+      },
+      "approach": {
+        "label": "Annäherung simulieren",
+        "start": "Startentfernung",
+        "tip": "Bewegt beide Schiffe über die Zeit und zählt Lenkwaffenschaden, wenn jede Salve tatsächlich trifft. Beim Einschalten wechselt die X-Achse zur Zeit.",
+        "note": "Beide Schiffe beginnen bei der Startentfernung und bewegen sich mit konstanter Geschwindigkeit und dem Winkel der Scheiben. Winkel gelten immer relativ zur Verbindungslinie; nach dem Kontakt bleiben die Schiffe zusammen. Lenkwaffenschaden zählt beim Treffer; wer das Ziel innerhalb der Flugzeit nicht einholt, verfehlt. Andere Waffen verwenden die Entfernung beim Abfeuern. Annahme: Lenkwaffen beschleunigen aus dem Stand und übernehmen nicht die Geschwindigkeit dieses Schiffs; Schiffsbeschleunigung und Flugzeit der Drohnen zählen nicht. Pyfa hat keine vergleichbare Berechnung."
       }
     }
   }

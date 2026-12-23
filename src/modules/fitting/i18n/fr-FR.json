@@ -610,6 +610,12 @@
         "ideal": "Toutes les cibles ont un rayon de signature infini : la vitesse et l’angle n’influent pas sur les tirs et ne changent pas la courbe. Saisissez un rayon de signature pour voir l’effet.",
         "useOwn": "Utiliser cet équipement comme cible",
         "missile": "Les dégâts des missiles, bombes, bombes de proximité et projecteurs de vortons ne dépendent ni de l’angle ni de la vitesse de ce vaisseau ; les modifier ne change pas la courbe."
+      },
+      "approach": {
+        "label": "Simuler l’approche",
+        "start": "Distance de départ",
+        "tip": "Déplace les deux vaisseaux au fil du temps et compte les dégâts des missiles au moment où chaque salve touche. L’activation fait passer l’axe X au temps.",
+        "note": "Les deux vaisseaux partent de la distance de départ et se déplacent à la vitesse et à l’angle constants des cadrans. Les angles restent relatifs à la ligne entre les vaisseaux ; une fois au contact, ils restent ensemble. Les dégâts des missiles comptent à l’impact ; ceux qui ne rattrapent pas la cible pendant leur temps de vol la manquent. Les autres armes utilisent la distance au moment du tir. Hypothèse : les missiles accélèrent depuis l’arrêt sans hériter de la vitesse de ce vaisseau ; l’accélération des vaisseaux et le trajet des drones sont ignorés. Pyfa n’a pas de calcul équivalent."
       }
     }
   }
