@@ -1,6 +1,6 @@
 # 构建上下文是仓库根目录：docker build -f deploy/docker/sde-index/Dockerfile .
 # 只放生成脚本和入口，不装任何依赖（脚本只用 Node 内置模块）。
-FROM node:26.15.0-alpine3.25
+FROM node:26.15.1-alpine3.25
 LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/steven-cmy/EVE-Multitool"
 WORKDIR /app
