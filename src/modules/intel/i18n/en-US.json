@@ -143,7 +143,6 @@
     "shipPilots": "Top pilots of this ship",
     "paste": {
       "failed": "The clipboard is not a recognized character, corporation or alliance, check it and search manually",
-      "denied": "Cannot read the clipboard, paste into the box instead",
       "empty": "Clipboard is empty"
     }
   }

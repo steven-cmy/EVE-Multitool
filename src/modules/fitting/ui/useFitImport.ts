@@ -3,6 +3,8 @@ import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { computed, watch } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { normalizeBays } from '@/modules/fitting/domain/model';
+import { boosterItems, implantItems, settlePod } from '@/modules/fitting/domain/pod';
+import { loadPodSlots } from '@/modules/fitting/ui/loadPodSlots';
 import { newFitTarget } from '@/modules/fitting/domain/tabs';
 import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
 import { findTypeByExactName, getDogmaAttributes, getTypeDogma, getType } from '@/core/sde';
@@ -101,12 +103,35 @@ export function useFitImport(deps: FitImportDeps) {
     await router.replace({ query, hash: route.hash });
   };
 
-  /** 导入成功的提示；有认不出突变的无人机时说明按原版计算 */
-  const importedMessage = (format: string, unresolved = 0): string => {
-    const message = i18n.t('fitting.window.imported', { format });
-    return unresolved > 0
-      ? `${message} · ${i18n.t('fitting.window.droneMutationIgnored')}`
-      : message;
+  /** 导入成功的提示；有自动激活、跳过的物品或认不出突变的无人机时一并说明 */
+  const importedMessage = (
+    format: string,
+    notes: { activated: number; skipped?: string[]; unresolved?: number },
+  ): string => {
+    const parts = [i18n.t('fitting.window.imported', { format })];
+    if (notes.activated > 0) {
+      parts.push(i18n.t('fitting.window.podActivated', { count: notes.activated }));
+    }
+    if (notes.skipped?.length) {
+      parts.push(i18n.t('fitting.window.importSkipped', { names: notes.skipped.join(', ') }));
+    }
+    if (notes.unresolved) {
+      parts.push(i18n.t('fitting.window.droneMutationIgnored'));
+    }
+    return parts.join(' · ');
+  };
+
+  /**
+   * 导入前整理脑插 / 增效剂：货柜里的各移一件到空着的对应槽位，多余的和同槽位冲突的留在货柜。
+   * 分享链接本身写明了哪些激活、哪些在货柜，保持原样（`activateCargo` 传 false）。
+   */
+  const settleImported = async (imported: EsfFit, activateCargo = true) => {
+    const count = (target: EsfFit) => implantItems(target).length + boosterItems(target).length;
+    const settled = settlePod(imported, await loadPodSlots(imported), activateCargo);
+    return {
+      settled,
+      activated: activateCargo ? Math.max(0, count(settled) - count(imported)) : 0,
+    };
   };
 
   /** 装配弹窗的“导入装配工具”：/fitting?eft=<base64url 的 EFT 文本> */
@@ -118,16 +143,19 @@ export function useFitImport(deps: FitImportDeps) {
     try {
       const text = decodeEft(encoded);
       const parsed = parseEft(text);
-      const { fit: imported, unresolved } = await attachEftMutations(
-        await getEngineClient().importEft('eft', normalizeEft(text), { ...skillStore.skills }),
-        parsed,
+      const { fit: loaded, skipped } = await getEngineClient().importFit(
+        'eft',
+        normalizeEft(text),
+        { ...skillStore.skills },
       );
-      if (!applyImported(imported, parsed.fitName)) {
+      const { fit: imported, unresolved } = await attachEftMutations(loaded, parsed);
+      const { settled, activated } = await settleImported(imported);
+      if (!applyImported(settled, parsed.fitName)) {
         // 标签页开满：保留链接，关掉一个后刷新即可导入
         flash(i18n.t('fitting.window.maxTabs'));
         return;
       }
-      flash(importedMessage('EFT', unresolved));
+      flash(importedMessage('EFT', { activated, skipped, unresolved }));
       const query = { ...route.query };
       delete query.eft;
       await router.replace({ query, hash: route.hash });
@@ -144,8 +172,11 @@ export function useFitImport(deps: FitImportDeps) {
     }
     const link = extractEsfLink(raw) ?? raw.replace(/^esf1:/i, '');
     try {
-      const imported = await getEngineClient().importEft('esf', link, { ...skillStore.skills });
-      if (!applyImported(imported)) {
+      const { fit: imported } = await getEngineClient().importFit('esf', link, {
+        ...skillStore.skills,
+      });
+      const { settled } = await settleImported(imported, false);
+      if (!applyImported(settled)) {
         // 标签页开满：保留链接，关掉一个后刷新即可导入
         return;
       }
@@ -305,13 +336,14 @@ export function useFitImport(deps: FitImportDeps) {
 
       if (format === 'xml') {
         const imported = await buildXmlFit(text);
-        if (!applyImported(imported, imported.name)) {
+        const { settled, activated } = await settleImported(imported);
+        if (!applyImported(settled, imported.name)) {
           importError.value = i18n.t('fitting.window.maxTabs');
           return;
         }
         showImport.value = false;
         importText.value = '';
-        flash(i18n.t('fitting.window.imported', { format: 'XML' }));
+        flash(importedMessage('XML', { activated }));
         return;
       }
 
@@ -331,7 +363,7 @@ export function useFitImport(deps: FitImportDeps) {
       }
 
       const parsed = format === 'eft' ? parseEft(text) : undefined;
-      const loaded = await getEngineClient().importEft(format, payload as string, {
+      const { fit: loaded, skipped } = await getEngineClient().importFit(format, payload as string, {
         ...skillStore.skills,
       });
       const { fit: imported, unresolved } = parsed
@@ -342,13 +374,14 @@ export function useFitImport(deps: FitImportDeps) {
         (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
           ? imported.name
           : undefined);
-      if (!applyImported(imported, importedName)) {
+      const { settled, activated } = await settleImported(imported, format !== 'esf');
+      if (!applyImported(settled, importedName)) {
         importError.value = i18n.t('fitting.window.maxTabs');
         return;
       }
       showImport.value = false;
       importText.value = '';
-      flash(importedMessage(format.toUpperCase(), unresolved));
+      flash(importedMessage(format.toUpperCase(), { activated, skipped, unresolved }));
     } catch (err) {
       importError.value = err instanceof Error ? err.message : String(err);
     }
@@ -372,8 +405,11 @@ export function useFitImport(deps: FitImportDeps) {
 
   const importEsiFitting = async (fitting: EsiFittingSummary) => {
     try {
-      const imported = await getEngineClient().importEft('esi', fitting, { ...skillStore.skills });
-      if (!applyImported(imported, fitting.name)) {
+      const { fit: imported } = await getEngineClient().importFit('esi', fitting, {
+        ...skillStore.skills,
+      });
+      const { settled } = await settleImported(imported);
+      if (!applyImported(settled, fitting.name)) {
         esiError.value = i18n.t('fitting.window.maxTabs');
         return;
       }

@@ -218,7 +218,6 @@
       "snapshotSaved": "快照已保存",
       "invalidAbyssal": "无效：深渊装备没有随机属性值，不参与计算",
       "clipboardEmpty": "剪贴板是空的",
-      "clipboardDenied": "无法读取剪贴板，请允许访问或使用导入窗口",
       "noTabs": "没有打开的装配",
       "noTabsHint": "新建一个装配标签开始。",
       "emptyShipTitle": "尚未选择舰船",
@@ -276,7 +275,10 @@
         "addFighter": "添加舰载机…",
         "addCargo": "放入货柜…",
         "addDrone": "添加无人机…",
-        "fullImplants": "脑插槽已满"
+        "activate": "激活",
+        "activateHint": "装到克隆体上，不占货柜",
+        "deactivate": "停用",
+        "deactivateHint": "从克隆体取下，放回货柜"
       },
       "cloakActive": "隐身装置已开启，先关掉它才能开其它装备",
       "importDnaHint": "粘贴 DNA 或 fitting:… 链接",
@@ -292,7 +294,10 @@
         "remaining": "剩余",
         "over": "超出"
       },
-      "pasteFailed": "无法识别剪贴板内容，请检查后手动导入（{error}）"
+      "pasteFailed": "无法识别剪贴板内容，请检查后手动导入（{error}）",
+      "importing": "正在导入…",
+      "podActivated": "已激活 {count} 件脑插/增效剂",
+      "importSkipped": "已跳过无法识别的物品：{names}"
     },
     "browser": {
       "hullsTab": "舰船和装配",

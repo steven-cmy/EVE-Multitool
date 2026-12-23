@@ -1,23 +1,19 @@
 // @vitest-environment jsdom
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h, ref } from 'vue';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useBrPaste, type BrPasteDeps } from '../useBrPaste';
 
 const paste = async (text: string) => {
-  Object.defineProperty(navigator, 'clipboard', {
-    value: { readText: async () => text },
-    configurable: true,
-  });
-  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true }));
+  window.dispatchEvent(
+    Object.assign(new Event('paste', { cancelable: true }), {
+      clipboardData: { getData: () => text },
+    }),
+  );
   await flushPromises();
 };
 
 describe('useBrPaste', () => {
-  afterEach(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
-  });
-
   it('击杀链接直接查询，其它内容填进输入框并提示', async () => {
     const run = vi.fn(async () => undefined);
     const deps = {

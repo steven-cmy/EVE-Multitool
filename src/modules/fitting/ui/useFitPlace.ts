@@ -8,8 +8,6 @@ import {
   addDrone,
   addCargo,
   addFighter,
-  setBooster,
-  setImplant,
   firstEmptyIndex,
 } from '@/modules/fitting/domain/model';
 import { getTypeDogma } from '@/core/sde';
@@ -40,12 +38,11 @@ export type FitPlaceDeps = Pick<
   | 'violationText'
   | 'bayPopup'
   | 'typeName'
-  | 'indexByType'
   | 'primarySelected'
 > &
   Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab'> &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
-  Pick<ReturnType<typeof useFitBays>, 'boosterSlotOf' | 'freeImplantIndex'> &
+  Pick<ReturnType<typeof useFitBays>, 'activatePod'> &
   Pick<ReturnType<typeof useFitInfo>, 'counts' | 'rackTitles'>;
 
 export function useFitPlace(deps: FitPlaceDeps) {
@@ -65,13 +62,11 @@ export function useFitPlace(deps: FitPlaceDeps) {
     violationText,
     bayPopup,
     typeName,
-    indexByType,
     primarySelected,
     closeBay,
     newTab,
     updateFit,
-    boosterSlotOf,
-    freeImplantIndex,
+    activatePod,
     counts,
     rackTitles,
   } = deps;
@@ -171,18 +166,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
       return;
     }
     if (categoryID === 20) {
-      const groupID = indexByType.value.get(typeID)?.[2];
-      if (groupID === 303) {
-        const index = boosterSlotOf(typeID);
-        updateFit((current) => setBooster(current, index, typeID), 'booster');
-      } else {
-        const index = freeImplantIndex();
-        if (index < 0) {
-          flash(i18n.t('fitting.window.dock.fullImplants'));
-          return;
-        }
-        updateFit((current) => setImplant(current, index, typeID), 'implant');
-      }
+      await activatePod(typeID);
       return;
     }
     const kind = await slotKindOf(typeID);

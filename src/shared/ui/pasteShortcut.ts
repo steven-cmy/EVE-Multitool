@@ -16,44 +16,61 @@ export function isTextEditingTarget(target: EventTarget | null): boolean {
   );
 }
 
-export type ClipboardRead = { text: string } | { problem: 'denied' | 'empty' };
+export type ClipboardRead = { text: string } | { problem: 'empty' };
 
-export async function readClipboard(): Promise<ClipboardRead> {
-  let text: string;
-  try {
-    // 非安全上下文（http）下没有 navigator.clipboard，同样按读不到处理
-    text = await navigator.clipboard.readText();
-  } catch {
-    return { problem: 'denied' };
-  }
-  return text.trim() === '' ? { problem: 'empty' } : { text };
+export interface PasteShortcutOptions {
+  /** 焦点在单行输入框里时，内容明显是给页面的（例如整套装配）就返回 true，由页面接管 */
+  claimFromInput?: (text: string) => boolean;
 }
 
-/** 页面级 Ctrl+V：焦点不在输入框、也没选中文字时，读剪贴板交给页面识别 */
-export function usePasteShortcut(handle: (clipboard: ClipboardRead) => Promise<void>): void {
+/**
+ * 页面级 Ctrl+V：焦点不在输入框时，把粘贴的文字交给页面识别。
+ * 用浏览器的 paste 事件而不是 navigator.clipboard：不需要剪贴板权限，http 下也能用，
+ * 也不受键盘布局和页面上选中文字的影响。
+ */
+export function usePasteShortcut(
+  handle: (clipboard: ClipboardRead) => Promise<void>,
+  options: PasteShortcutOptions = {},
+): void {
   let busy = false;
-  const onKeydown = async (event: KeyboardEvent) => {
+  // 按住 Ctrl+V 不放时浏览器会连续触发 paste，只认第一次
+  let repeating = false;
+  const onKeydown = (event: KeyboardEvent) => {
+    repeating = event.repeat;
+  };
+  const onKeyup = () => {
+    repeating = false;
+  };
+  const onPaste = async (event: ClipboardEvent) => {
+    if (event.defaultPrevented) {
+      return;
+    }
+    const text = event.clipboardData?.getData('text/plain') ?? '';
     if (
-      !(event.ctrlKey || event.metaKey) ||
-      event.altKey ||
-      event.shiftKey ||
-      event.key.toLowerCase() !== 'v' ||
-      isTextEditingTarget(event.target) ||
-      (window.getSelection()?.toString() ?? '') !== ''
+      isTextEditingTarget(event.target) &&
+      !(event.target instanceof HTMLInputElement && options.claimFromInput?.(text))
     ) {
       return;
     }
     event.preventDefault();
-    if (event.repeat || busy) {
+    if (repeating || busy) {
       return;
     }
     busy = true;
     try {
-      await handle(await readClipboard());
+      await handle(text.trim() === '' ? { problem: 'empty' } : { text });
     } finally {
       busy = false;
     }
   };
-  onMounted(() => window.addEventListener('keydown', onKeydown));
-  onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+  onMounted(() => {
+    window.addEventListener('keydown', onKeydown);
+    window.addEventListener('keyup', onKeyup);
+    window.addEventListener('paste', onPaste);
+  });
+  onBeforeUnmount(() => {
+    window.removeEventListener('keydown', onKeydown);
+    window.removeEventListener('keyup', onKeyup);
+    window.removeEventListener('paste', onPaste);
+  });
 }

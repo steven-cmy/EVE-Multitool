@@ -218,7 +218,6 @@
       "snapshotSaved": "스냅샷 저장됨",
       "invalidAbyssal": "무효: 무작위 속성값이 없는 어비설 장비라 계산에 포함하지 않습니다",
       "clipboardEmpty": "클립보드가 비어 있습니다",
-      "clipboardDenied": "클립보드를 읽을 수 없습니다. 접근을 허용하거나 가져오기 창을 사용하세요",
       "noTabs": "열린 피팅 없음",
       "noTabsHint": "새 피팅 탭을 만들어 시작하세요.",
       "emptyShipTitle": "선택한 함선 없음",
@@ -276,7 +275,10 @@
         "addFighter": "함재기 추가…",
         "addCargo": "화물에 추가…",
         "addDrone": "드론 추가…",
-        "fullImplants": "임플란트 슬롯이 모두 사용 중입니다"
+        "activate": "활성화",
+        "activateHint": "클론으로 옮깁니다. 화물칸을 차지하지 않습니다",
+        "deactivate": "비활성화",
+        "deactivateHint": "클론에서 빼서 화물칸에 넣습니다"
       },
       "cloakActive": "클로킹 장치가 작동 중입니다. 먼저 해제하세요",
       "importDnaHint": "DNA 또는 fitting:… 링크를 붙여넣으세요",
@@ -292,7 +294,10 @@
         "remaining": "남음",
         "over": "초과"
       },
-      "pasteFailed": "클립보드 내용을 인식할 수 없습니다. 확인 후 직접 가져오세요 ({error})"
+      "pasteFailed": "클립보드 내용을 인식할 수 없습니다. 확인 후 직접 가져오세요 ({error})",
+      "importing": "가져오는 중…",
+      "podActivated": "활성화한 임플란트/부스터: {count}",
+      "importSkipped": "인식할 수 없는 아이템 건너뜀: {names}"
     },
     "browser": {
       "hullsTab": "함선 및 피팅",

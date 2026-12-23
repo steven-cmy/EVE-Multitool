@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
@@ -16,7 +16,7 @@ import { useFittingStore } from '@/modules/fitting/store/FittingStore';
 const engine = vi.hoisted(() => ({
   init: vi.fn<() => Promise<void>>(),
   calculate: vi.fn<(request: unknown) => Promise<unknown>>(),
-  importEft: vi.fn<() => Promise<unknown>>(),
+  importFit: vi.fn<() => Promise<unknown>>(),
 }));
 
 vi.mock('@/modules/fitting/domain/engine/client', () => ({ getEngineClient: () => engine }));
@@ -125,6 +125,8 @@ const open = async (url = '/fitting') => {
   return { wrapper, router };
 };
 
+enableAutoUnmount(afterEach);
+
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('locale', 'en-US');
@@ -136,7 +138,7 @@ beforeEach(() => {
   })) as unknown as typeof window.matchMedia;
   engine.init.mockReset().mockResolvedValue(undefined);
   engine.calculate.mockReset().mockResolvedValue(result);
-  engine.importEft.mockReset().mockResolvedValue(fitOf(DOMINIX));
+  engine.importFit.mockReset().mockResolvedValue({ fit: fitOf(DOMINIX), skipped: [] });
   market.stats
     .mockReset()
     .mockImplementation(
@@ -169,12 +171,13 @@ describe('分享链接 / 导入', () => {
   });
 
   it('导入带发射中舰载机的装配：全部进机库，放出数量保留', async () => {
-    engine.importEft.mockResolvedValue(
-      fitOf(DOMINIX, [
+    engine.importFit.mockResolvedValue({
+      skipped: [],
+      fit: fitOf(DOMINIX, [
         { type_id: 10, slot: { type: 'fighter_bay' }, quantity: 18, state: 'offline' },
         { type_id: 10, slot: { type: 'fighter_tube', index: 0 }, quantity: 9, state: 'active' },
       ]),
-    );
+    });
     await open('/fitting?fit=esf1:abc');
     const tab = stored().tabs.slice(-1)[0]!;
     expect(tab.fit.items).toEqual([
@@ -184,6 +187,39 @@ describe('分享链接 / 导入', () => {
     expect(engine.calculate.mock.calls.slice(-1)[0]![0]).toMatchObject({
       fighters: [{ typeID: 10, count: 9 }],
     });
+  });
+});
+
+describe('Ctrl+V 导入', () => {
+  const paste = async (text: string, target: EventTarget = document.body) => {
+    const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+      clipboardData: { getData: () => text },
+    });
+    target.dispatchEvent(event);
+    await flushPromises();
+    return event.defaultPrevented;
+  };
+  const eft = '[Dominix, 粘贴]\n\nDamage Control II\n';
+
+  it('页面任意位置粘贴直接导入', async () => {
+    seedTabs([fitOf(RIFTER)]);
+    const { wrapper } = await open();
+    expect(await paste(eft)).toBe(true);
+    wrapper.unmount();
+    expect(stored().tabs.map((tab) => tab.fit.ship.type_id)).toEqual([RIFTER, DOMINIX]);
+  });
+
+  it('焦点在单行输入框：整套装配照样导入，普通文字留给输入框', async () => {
+    seedTabs([fitOf(RIFTER)]);
+    const { wrapper } = await open();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    expect(await paste('Damage Control', input)).toBe(false);
+    expect(engine.importFit).not.toHaveBeenCalled();
+    expect(await paste(eft, input)).toBe(true);
+    expect(engine.importFit).toHaveBeenCalledTimes(1);
+    input.remove();
+    wrapper.unmount();
   });
 });
 

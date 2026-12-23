@@ -11,14 +11,11 @@ import {
   fighterStacks,
   firstEmptyIndex,
   fitsEqual,
-  implantItems,
   itemAt,
   nextState,
-  setBooster,
   setCargoQuantity,
   setCharge,
   setDroneQuantity,
-  setImplant,
   setModule,
   setShip,
   setState,
@@ -141,23 +138,6 @@ describe('fitting model', () => {
       expect(fit.items).toHaveLength(2);
       expect(stripTemplateAbyssal(fit, new Set())).toBe(fit);
     });
-  });
-
-  it('脑插每槽一个，替换时旧脑插进入货柜', () => {
-    let fit = setImplant(base(), 1, 1);
-    fit = setImplant(fit, 1, 2);
-    expect(implantItems(fit).map((item) => item.type_id)).toEqual([2]);
-    expect(cargoStacks(fit)).toEqual([{ typeID: 1, quantity: 1 }]);
-  });
-
-  it('增效剂每槽一个且默认生效，替换时旧件进入货柜', () => {
-    let fit = setBooster(base(), 2, 1);
-    expect(fit.items.find((item) => item.slot.type === 'booster')?.state).toBe('active');
-    fit = setBooster(fit, 2, 2);
-    const boosters = fit.items.filter((item) => item.slot.type === 'booster');
-    expect(boosters).toHaveLength(1);
-    expect(boosters[0]?.type_id).toBe(2);
-    expect(cargoStacks(fit)).toEqual([{ typeID: 1, quantity: 1 }]);
   });
 
   it('货柜/舰载机/无人机数量合并与夹取', () => {

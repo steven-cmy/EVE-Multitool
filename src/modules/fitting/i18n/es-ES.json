@@ -218,7 +218,6 @@
       "snapshotSaved": "Instantánea guardada",
       "invalidAbyssal": "No válido: módulo abisal sin atributos mutados, no se calcula",
       "clipboardEmpty": "El portapapeles está vacío",
-      "clipboardDenied": "No se puede leer el portapapeles, permite el acceso o usa la ventana de importar",
       "noTabs": "Ningún equipamiento abierto",
       "noTabsHint": "Crea una pestaña nueva para empezar.",
       "emptyShipTitle": "Ninguna nave seleccionada",
@@ -276,7 +275,10 @@
         "addFighter": "Añadir caza…",
         "addCargo": "Añadir a la carga…",
         "addDrone": "Añadir dron…",
-        "fullImplants": "Todas las ranuras de implante están ocupadas"
+        "activate": "Activar",
+        "activateHint": "Pasar al clon, no ocupa bodega",
+        "deactivate": "Desactivar",
+        "deactivateHint": "Quitar del clon y devolver a la bodega"
       },
       "cloakActive": "Hay un dispositivo de camuflaje activo: desactívalo primero",
       "importDnaHint": "Pega un DNA o un enlace fitting:…",
@@ -292,7 +294,10 @@
         "remaining": "Restante",
         "over": "Exceso"
       },
-      "pasteFailed": "No se reconoce el portapapeles, revísalo e impórtalo manualmente ({error})"
+      "pasteFailed": "No se reconoce el portapapeles, revísalo e impórtalo manualmente ({error})",
+      "importing": "Importando…",
+      "podActivated": "implantes/potenciadores activados: {count}",
+      "importSkipped": "objetos desconocidos omitidos: {names}"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",

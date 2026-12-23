@@ -150,6 +150,66 @@ export async function loadEftAnyLanguage(
   }
 }
 
+/** 去掉装配正文里叫 `name` 的物品：整行去掉，是弹药就只去掉弹药；正文里没有时返回 undefined */
+function dropEftName(eft: string, name: string): string | undefined {
+  const lines = eft.split(/\r?\n/);
+  // 突变段三行一组，少一行就乱了，不在里面删
+  const mutations = lines.findIndex((line) => /^\s*\[\d+\]/.test(line));
+  const end = mutations < 0 ? lines.length : mutations;
+  let found = false;
+  const kept = lines.flatMap((line, index) => {
+    if (index === 0 || index >= end) {
+      return [line];
+    }
+    const core = line
+      .trim()
+      .replace(/\s*\[\d+\]$/, '')
+      .replace(/\s*\/offline$/i, '')
+      .replace(/\s+x\d+$/i, '');
+    if (core === name || line.trim() === name || core.startsWith(`${name},`)) {
+      found = true;
+      return [];
+    }
+    const comma = core.lastIndexOf(',');
+    if (comma > 0 && core.slice(comma + 1).trim() === name) {
+      found = true;
+      const at = line.lastIndexOf(name);
+      return [line.slice(0, at).replace(/,\s*$/, '') + line.slice(at + name.length)];
+    }
+    return [line];
+  });
+  return found ? kept.join('\n') : undefined;
+}
+
+/**
+ * 导入 EFT，认不出的物品跳过并列在 `skipped` 里，不让一行坏掉整套装配。
+ * 舰船认不出时仍然报错。`[...]` 是其它语言写的空槽位，跳过但不用告诉用户。
+ */
+export async function loadEftLenient(
+  eft: string,
+  getNames: () => Promise<Uint8Array>,
+): Promise<{ fit: EsfFit; skipped: string[] }> {
+  const skipped: string[] = [];
+  let text = eft;
+  for (;;) {
+    try {
+      return { fit: await loadEftAnyLanguage(text, getNames), skipped };
+    } catch (error) {
+      const name = /unknown type:?\s+(.+?)\s*$/i.exec(
+        error instanceof Error ? error.message : String(error),
+      )?.[1];
+      const next = name && dropEftName(text, name);
+      if (!name || !next) {
+        throw error;
+      }
+      if (!/^\[.*\]$/.test(name)) {
+        skipped.push(name);
+      }
+      text = next;
+    }
+  }
+}
+
 /**
  * 引擎读出的突变属性是 Map，而界面的保存、撤销历史和送去计算都走 JSON，Map 会变成空对象。
  * 导入时统一换成普通对象（引擎两种都认）。

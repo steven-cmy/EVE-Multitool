@@ -16,7 +16,7 @@ export interface TheoreticalDps {
 export async function estimateTheoreticalDps(fitting: EsiFitting, skills: Record<number, number>): Promise<TheoreticalDps> {
   const client = getEngineClient();
   await client.init();
-  const fit = await client.importEft('esi', fitting, skills);
+  const { fit } = await client.importFit('esi', fitting, skills);
   const { stats } = await client.calculate({ fit, skills, validate: false });
   return { dps: stats.withReload.total, weaponDps: stats.weaponDps, droneDps: stats.droneDps, fighterDps: stats.fighterDps };
 }

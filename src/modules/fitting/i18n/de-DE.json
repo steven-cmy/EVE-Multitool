@@ -218,7 +218,6 @@
       "snapshotSaved": "Momentaufnahme gespeichert",
       "invalidAbyssal": "Ungültig: Abyssal-Modul ohne gewürfelte Attribute, wird nicht berechnet",
       "clipboardEmpty": "Zwischenablage ist leer",
-      "clipboardDenied": "Zwischenablage nicht lesbar, Zugriff erlauben oder das Importfenster nutzen",
       "noTabs": "Kein Fitting geöffnet",
       "noTabsHint": "Erstelle einen neuen Fitting-Tab, um zu beginnen.",
       "emptyShipTitle": "Kein Schiff ausgewählt",
@@ -276,7 +275,10 @@
         "addFighter": "Jäger hinzufügen…",
         "addCargo": "In den Frachtraum…",
         "addDrone": "Drohne hinzufügen…",
-        "fullImplants": "Alle Implantatslots sind belegt"
+        "activate": "Aktivieren",
+        "activateHint": "In den Klon einsetzen, belegt keinen Frachtraum",
+        "deactivate": "Deaktivieren",
+        "deactivateHint": "Aus dem Klon nehmen und in den Frachtraum legen"
       },
       "cloakActive": "Ein Tarngerät ist aktiv – deaktiviere es zuerst",
       "importDnaHint": "DNA oder fitting:…-Link einfügen",
@@ -292,7 +294,10 @@
         "remaining": "Verbleibend",
         "over": "Überschritten um"
       },
-      "pasteFailed": "Zwischenablage nicht erkannt, bitte prüfen und manuell importieren ({error})"
+      "pasteFailed": "Zwischenablage nicht erkannt, bitte prüfen und manuell importieren ({error})",
+      "importing": "Import läuft…",
+      "podActivated": "Implantate/Booster aktiviert: {count}",
+      "importSkipped": "unbekannte Gegenstände übersprungen: {names}"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",

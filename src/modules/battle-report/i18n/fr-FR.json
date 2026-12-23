@@ -278,7 +278,6 @@
     },
     "paste": {
       "failed": "Le presse-papiers n’est pas un lien ou un ID de killmail, vérifiez-le et cherchez manuellement",
-      "denied": "Impossible de lire le presse-papiers, collez directement dans le champ",
       "empty": "Le presse-papiers est vide"
     }
   }

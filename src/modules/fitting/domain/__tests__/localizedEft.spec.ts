@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { initEngineFromBytes, loadEftAnyLanguage } from '../engine/esf';
+import { initEngineFromBytes, loadEftAnyLanguage, loadEftLenient } from '../engine/esf';
 import { normalizeEft } from '../importDetect';
 import { parseEft } from '../eft';
 
@@ -34,5 +34,24 @@ describe('非英文与带空行的 EFT', () => {
     const text = '\n  \n[Rifter, a]\n\nDamage Control II\n';
     expect(parseEft(text).fitName).toBe('a');
     await expect(loadEftAnyLanguage(normalizeEft(text), getNames)).resolves.toBeTruthy();
+  });
+
+  it('认不出的物品跳过并列出来，其它语言写的空槽位不算', async () => {
+    const { fit, skipped } = await loadEftLenient(
+      '[Rifter, a]\nDamage Control II\n[空的低槽]\nNo Such Module, Hail S\n\n200mm AutoCannon II, No Such Ammo\n\nNo Such Cargo x5\nHail S x9\n',
+      getNames,
+    );
+    expect(skipped).toEqual(['No Such Module', 'No Such Ammo', 'No Such Cargo']);
+    expect(fit.items.map((item) => [item.slot.type, item.charge])).toEqual([
+      ['low', undefined],
+      ['high', undefined],
+      ['cargo', undefined],
+    ]);
+  });
+
+  it('舰船认不出时仍然报错', async () => {
+    await expect(loadEftLenient('[No Such Ship, a]\nDamage Control II\n', getNames)).rejects.toThrow(
+      /unknown/i,
+    );
   });
 });

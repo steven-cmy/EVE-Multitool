@@ -22,6 +22,12 @@ export interface CalcRequest {
 
 export type CalcResult = ComputeResult;
 
+export interface ImportResult {
+  fit: EsfFit;
+  /** EFT 里认不出、已跳过的物品名 */
+  skipped: string[];
+}
+
 /**
  * 引擎 Worker 客户端：主线程只负责发 Fit、收统计，WASM 计算在 Worker 里跑。
  * 计算请求按 id 配对，超时（5s）会 reject。
@@ -40,7 +46,7 @@ class EngineClient {
   >();
   private importPending = new Map<
     number,
-    { resolve: (fit: EsfFit) => void; reject: (error: Error) => void; timer: number }
+    { resolve: (result: ImportResult) => void; reject: (error: Error) => void; timer: number }
   >();
   private exportPending = new Map<
     number,
@@ -92,7 +98,7 @@ class EngineClient {
         if (entry) {
           window.clearTimeout(entry.timer);
           this.importPending.delete(data.id);
-          entry.resolve(data.fit);
+          entry.resolve({ fit: data.fit, skipped: data.skipped });
         }
         return;
       }
@@ -177,13 +183,13 @@ class EngineClient {
     });
   }
 
-  async importEft(
+  async importFit(
     format: 'eft' | 'dna' | 'esi' | 'esf',
     payload: string | import('@eveshipfit/dogma-engine').EsiFitting,
     skills: Record<number, number>,
-  ): Promise<EsfFit> {
+  ): Promise<ImportResult> {
     await this.ready();
-    return new Promise<EsfFit>((resolve, reject) => {
+    return new Promise<ImportResult>((resolve, reject) => {
       const id = this.nextId++;
       const timer = window.setTimeout(() => {
         this.importPending.delete(id);

@@ -143,7 +143,6 @@
     "shipPilots": "Häufigste Piloten dieses Schiffs",
     "paste": {
       "failed": "Die Zwischenablage enthält keinen erkannten Charakter, keine Korporation oder Allianz, bitte prüfen und manuell suchen",
-      "denied": "Zwischenablage nicht lesbar, bitte direkt in das Feld einfügen",
       "empty": "Zwischenablage ist leer"
     }
   }

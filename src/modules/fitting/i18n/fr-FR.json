@@ -218,7 +218,6 @@
       "snapshotSaved": "Instantané enregistré",
       "invalidAbyssal": "Invalide : module abyssal sans attributs tirés, non pris en compte",
       "clipboardEmpty": "Le presse-papiers est vide",
-      "clipboardDenied": "Impossible de lire le presse-papiers, autorisez l’accès ou utilisez la fenêtre d’import",
       "noTabs": "Aucun équipement ouvert",
       "noTabsHint": "Créez un nouvel onglet pour commencer.",
       "emptyShipTitle": "Aucun vaisseau sélectionné",
@@ -276,7 +275,10 @@
         "addFighter": "Ajouter un chasseur…",
         "addCargo": "Ajouter à la soute…",
         "addDrone": "Ajouter un drone…",
-        "fullImplants": "Tous les emplacements d'implant sont occupés"
+        "activate": "Activer",
+        "activateHint": "Placer sur le clone, sans occuper la soute",
+        "deactivate": "Désactiver",
+        "deactivateHint": "Retirer du clone et remettre en soute"
       },
       "cloakActive": "Un système de camouflage est actif : désactivez-le d'abord",
       "importDnaHint": "Collez un DNA ou un lien fitting:…",
@@ -292,7 +294,10 @@
         "remaining": "Restant",
         "over": "Dépassement"
       },
-      "pasteFailed": "Contenu du presse-papiers non reconnu, vérifiez-le et importez manuellement ({error})"
+      "pasteFailed": "Contenu du presse-papiers non reconnu, vérifiez-le et importez manuellement ({error})",
+      "importing": "Importation…",
+      "podActivated": "implants/boosters activés : {count}",
+      "importSkipped": "objets inconnus ignorés : {names}"
     },
     "browser": {
       "hullsTab": "Coques et équipements",
