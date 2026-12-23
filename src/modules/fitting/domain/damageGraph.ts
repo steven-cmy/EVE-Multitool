@@ -5,6 +5,7 @@ import type {
   CombatWeapon,
   DamageVector,
 } from './engine/combat';
+import { simulateApproach, type Impact } from './approachMotion';
 import { evaluate } from './engine/attributeCorrections';
 
 /**
@@ -53,6 +54,8 @@ export interface GraphOptions {
   lockRange: boolean;
   droneRange: boolean;
   drones: DroneMode;
+  /** 横轴为时间时按接近过程算：两船移动，导弹按实际命中的时刻计入。PyFa 没有这种算法 */
+  approach?: boolean;
 }
 
 const PENALTY_FREE: Pick<CombatChain, 'modifiers' | 'scrambled'> = { modifiers: [], scrambled: [] };
@@ -210,6 +213,12 @@ const inDroneRange = ({ attacker, params, options }: Scene): boolean =>
 const catchesUp = (speed: number, scene: Scene): boolean =>
   scene.options.drones === 'follow' || (scene.options.drones === 'auto' && speed >= scene.speed);
 
+/** 导弹、突破舱命中之后有多少伤害落到目标身上 */
+const impactFactor = (weapon: CombatWeapon, { target, speed, signature }: Scene): number =>
+  weapon.kind === 'breacher'
+    ? (target.damageResistance[6255] ?? 1)
+    : missileFactor(weapon, speed, signature);
+
 /** 一件武器打出的伤害有多少落到目标身上（不含抗性） */
 export function applicationOf(weapon: CombatWeapon, scene: Scene): number {
   const { attacker, target, params, speed, signature } = scene;
@@ -265,9 +274,8 @@ export function applicationOf(weapon: CombatWeapon, scene: Scene): number {
     case 'vorton':
       return rangeFactor(weapon.optimal, 0, distance) * missileFactor(weapon, speed, signature);
     case 'missile':
-      return flightFactor(weapon.flight, distance) * missileFactor(weapon, speed, signature);
     case 'breacher':
-      return flightFactor(weapon.flight, distance) * (target.damageResistance[6255] ?? 1);
+      return flightFactor(weapon.flight, distance) * impactFactor(weapon, scene);
     case 'smartbomb':
       return distance === undefined || distance <= weapon.optimal ? 1 : 0;
     case 'guidedBomb':
@@ -400,8 +408,11 @@ const sceneOf = (
 const cycleTime = (weapon: CombatWeapon): number => weapon.cycle + weapon.delay;
 
 /** 一件武器一次齐射落到目标身上的伤害（含抗性） */
-function landed(weapon: CombatWeapon, scene: Scene): number {
-  const application = applicationOf(weapon, scene);
+function landed(
+  weapon: CombatWeapon,
+  scene: Scene,
+  application = applicationOf(weapon, scene),
+): number {
   if (application === 0) {
     return 0;
   }
@@ -536,6 +547,120 @@ export interface GraphPoint {
   y: number;
 }
 
+/** 每件武器在 `seconds` 秒内的开火周期 */
+function scheduleOf(attacker: CombatProfile, seconds: number): Map<CombatWeapon, Shot[]> {
+  const squadrons = new Map<number, CombatWeapon[]>();
+  const schedule = new Map<CombatWeapon, Shot[]>();
+  for (const weapon of attacker.weapons) {
+    if (weapon.squadron !== undefined) {
+      squadrons.set(weapon.squadron, [...(squadrons.get(weapon.squadron) ?? []), weapon]);
+    } else {
+      schedule.set(weapon, shotsOf(weapon, seconds, weapon.shots));
+    }
+  }
+  for (const squadron of squadrons.values()) {
+    for (const [weapon, shots] of fighterShots(squadron, seconds)) {
+      schedule.set(weapon, shots);
+    }
+  }
+  return schedule;
+}
+
+/** 一次开火打出的伤害算在哪段时间里 */
+interface Strike {
+  start: number;
+  end: number;
+  damage: number;
+}
+
+/** 没设起始距离时从哪里开始接近：武器够得着、也锁得住的最远处，取整到公里 */
+export function approachStart(attacker: CombatProfile): number {
+  const reach = Math.max(
+    0,
+    ...attacker.weapons.map((weapon) =>
+      weapon.flight
+        ? weapon.flight.near
+        : weapon.kind === 'drone'
+          ? attacker.droneRange
+          : weapon.optimal + weapon.falloff,
+    ),
+  );
+  return Math.max(1000, Math.floor(Math.min(reach, attacker.lockRange) / 1000) * 1000);
+}
+
+/** 按接近过程算每次开火：导弹看命中那一刻，其他武器看开火那一刻的距离 */
+function approachStrikes(
+  seconds: number,
+  attacker: CombatProfile,
+  target: GraphTarget,
+  params: GraphParams,
+  options: GraphOptions,
+): (weapon: CombatWeapon, shot: Shot) => Strike | undefined {
+  // 距离不变时反复用到同一个场景
+  const scenes = new Map<number, Scene>();
+  const sceneAt = (distance: number): Scene => {
+    let scene = scenes.get(distance);
+    if (!scene) {
+      scene = sceneOf(attacker, target, { ...params, distance }, options);
+      scenes.set(distance, scene);
+    }
+    return scene;
+  };
+  const longest = Math.max(0, ...attacker.weapons.map((weapon) => weapon.flight?.seconds ?? 0));
+  const cycles = Math.max(0, ...attacker.weapons.map(cycleTime)) / 1000;
+  const motion = simulateApproach({
+    distance: params.distance ?? approachStart(attacker),
+    attacker: {
+      speed: attacker.speed.value * params.attackerSpeed,
+      angle: params.attackerAngle,
+      radius: attacker.radius,
+    },
+    target: { angle: params.targetAngle, radius: target.radius },
+    targetSpeed: (distance) => sceneAt(distance).speed,
+    until: seconds + cycles + Math.ceil(longest),
+  });
+  // 同型号的发射器一起开火，只追一次
+  const impacts = new Map<string, Impact | undefined>();
+  const impactOf = (flight: NonNullable<CombatWeapon['flight']>, launch: number) => {
+    const key = [flight.velocity, flight.ramp, flight.seconds, flight.limit, launch].join();
+    if (!impacts.has(key)) {
+      impacts.set(key, motion.impact(flight, launch));
+    }
+    return impacts.get(key);
+  };
+  return (weapon, { start, end }) => {
+    const fired = sceneAt(motion.distanceAt(start));
+    if (weapon.kind !== 'missile' && weapon.kind !== 'breacher') {
+      return { start, end, damage: landed(weapon, fired) };
+    }
+    const hit = weapon.flight && impactOf(weapon.flight, start);
+    if (!hit || (!weapon.lockless && !inLockRange(fired))) {
+      return undefined;
+    }
+    const scene = sceneAt(motion.distanceAt(hit.time));
+    const damage = landed(weapon, scene, hit.chance * impactFactor(weapon, scene));
+    // 摊到下一轮命中为止；冲得比导弹还快时最短按一秒算
+    const next = impactOf(weapon.flight!, end);
+    const cycle = end - start;
+    const gap = next ? Math.max(next.time - hit.time, Math.min(cycle, 1)) : cycle;
+    return { start: hit.time, end: hit.time + gap, damage };
+  };
+}
+
+/** 突破舱不叠加：每一刻只算还在起作用的里面最强的一个，返回每次变化后的每秒伤害 */
+function strongestBreach(strikes: Strike[]): GraphPoint[] {
+  const times = [...new Set(strikes.flatMap(({ start, end }) => [start, end]))];
+  return times
+    .sort((a, b) => a - b)
+    .map((x) => ({
+      x,
+      y: Math.max(
+        0,
+        ...strikes.filter(({ start, end }) => start <= x && x < end).map(({ damage }) => damage),
+      ),
+    }));
+}
+
 /** 从开火起随时间变化的 DPS、齐射或累计伤害（含换弹、充能），返回阶梯线的拐点 */
 export function damageOverTime(
   metric: GraphMetric | 'damage',
@@ -546,6 +671,13 @@ export function damageOverTime(
   options: GraphOptions,
 ): GraphPoint[] {
   const scene = sceneOf(attacker, target, params, options);
+  const strikeOf = options.approach
+    ? approachStrikes(seconds, attacker, target, params, options)
+    : (weapon: CombatWeapon, { start, end }: Shot): Strike => ({
+        start,
+        end,
+        damage: landed(weapon, scene),
+      });
   /** 时刻 → 数值变化多少 */
   const changes = new Map<number, number>();
   const change = (time: number, amount: number) => {
@@ -553,57 +685,46 @@ export function damageOverTime(
     changes.set(key, (changes.get(key) ?? 0) + amount);
   };
 
-  const squadrons = new Map<number, CombatWeapon[]>();
-  const schedule = new Map<CombatWeapon, Shot[]>();
-  for (const weapon of attacker.weapons) {
-    if (weapon.squadron !== undefined) {
-      squadrons.set(weapon.squadron, [...(squadrons.get(weapon.squadron) ?? []), weapon]);
-    } else if (!weapon.breach) {
-      schedule.set(weapon, shotsOf(weapon, seconds, weapon.shots));
-    }
-  }
-  for (const squadron of squadrons.values()) {
-    for (const [weapon, shots] of fighterShots(squadron, seconds)) {
-      schedule.set(weapon, shots);
-    }
-  }
-  for (const [weapon, shots] of schedule) {
-    const damage = landed(weapon, scene);
-    if (damage === 0) {
-      continue;
-    }
-    for (const { start, end, power } of shots) {
-      if (metric === 'damage') {
+  const breaches: Strike[] = [];
+  for (const [weapon, shots] of scheduleOf(attacker, seconds)) {
+    for (const shot of shots) {
+      const strike = strikeOf(weapon, shot);
+      if (!strike || strike.damage === 0) {
+        continue;
+      }
+      const { start, end } = strike;
+      const damage = strike.damage * shot.power;
+      if (weapon.breach) {
+        // 命中一秒后开始每秒造成伤害
+        const lasts = options.approach ? weapon.breach.seconds : Infinity;
+        breaches.push({ start: start + 1, end: start + 1 + lasts, damage });
+        if (!options.approach) {
+          break;
+        }
+      } else if (metric === 'damage') {
         for (let tick = 0; tick < weapon.ticks.count; tick++) {
-          change(
-            start + (weapon.ticks.delay + tick * weapon.ticks.interval) / 1000,
-            damage * power,
-          );
+          change(start + (weapon.ticks.delay + tick * weapon.ticks.interval) / 1000, damage);
         }
       } else {
-        const amount =
-          metric === 'volley'
-            ? damage * power
-            : (damage * power * weapon.ticks.count) / (end - start);
+        const amount = metric === 'volley' ? damage : (damage * weapon.ticks.count) / (end - start);
         change(start, amount);
         change(end, -amount);
       }
     }
   }
-  // 突破舱命中一秒后开始每秒造成伤害，和发射周期无关
-  const breach = Math.max(
-    0,
-    ...attacker.weapons.filter((weapon) => weapon.breach).map((weapon) => landed(weapon, scene)),
-  );
-  if (breach > 0) {
-    if (metric === 'damage') {
-      for (let time = 1; time <= seconds; time++) {
-        change(time, breach);
-      }
-    } else {
-      change(1, breach);
+  let breach = 0;
+  const steps = strongestBreach(breaches);
+  steps.forEach(({ x, y }, index) => {
+    if (metric !== 'damage') {
+      change(x, y - breach);
+      breach = y;
+      return;
     }
-  }
+    const until = Math.min(steps[index + 1]?.x ?? x, seconds + 1);
+    for (let time = x; y > 0 && time < until - 1e-6; time++) {
+      change(time, y);
+    }
+  });
 
   const points: GraphPoint[] = [];
   let value = 0;

@@ -168,6 +168,7 @@ export function parseGraph(raw: unknown): GraphSettings | undefined {
       lockRange: flag('lockRange'),
       droneRange: flag('droneRange'),
       drones: oneOf(options.drones, DRONE_MODES, 'auto'),
+      ...(options.approach === true ? { approach: true } : {}),
     },
     targets: Array.isArray(raw.targets)
       ? raw.targets.slice(0, MAX_TARGETS).flatMap(parseTarget)
