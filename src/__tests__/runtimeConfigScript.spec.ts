@@ -148,6 +148,7 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', { timeout: 30_000 
         expect.arrayContaining(["'self'", 'https://esi.evetech.net', 'https://api.itworks.cc']),
       );
       expect(connect).toContain('https://api.example.org');
+      expect(connect).toContain('wss://api.example.org');
       expect(connect).not.toContain('https://icons.example.org:8443');
       expect(text).toContain("script-src 'self' 'wasm-unsafe-eval'");
     }
