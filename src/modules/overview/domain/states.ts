@@ -7,11 +7,14 @@
 
 /** 可用作色标和背景的状态，顺序是客户端默认的优先级（靠前的先匹配） */
 export const APPEARANCE_STATES = [
-  13, 44, 52, 11, 12, 14, 15, 16, 45, 49, 19, 18, 9, 51, 50, 53, 10, 20, 21, 17, 48, 66, 68,
+  13, 44, 52, 11, 12, 14, 15, 16, 45, 49, 19, 18, 9, 51, 50, 53, 10, 21, 17, 48, 66, 68,
 ] as const;
 
 /** 残骸状态只在过滤预设里出现，不会出现在色标和背景里 */
 export const FILTER_ONLY_STATES = [36, 37] as const;
+
+/** 游戏已移除的状态：20 有悬赏。界面不列出，也不参与预览；旧文件里的内容原样保留 */
+export const REMOVED_STATES: ReadonlySet<number> = new Set([20]);
 
 export const FILTER_STATES: readonly number[] = [...APPEARANCE_STATES, ...FILTER_ONLY_STATES];
 
@@ -44,7 +47,6 @@ const FALLBACK: Record<number, string> = {
   17: '#b3b3b3',
   18: '#ff5900',
   19: '#bf0000',
-  20: '#000000',
   21: '#3380ff',
   44: '#ff5900',
   45: '#4d0080',

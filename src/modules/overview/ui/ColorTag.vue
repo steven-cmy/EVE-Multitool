@@ -43,7 +43,6 @@ const SYMBOLS: Record<number, string> = {
   17: EQUALS,
   18: MINUS,
   19: MINUS,
-  20: SKULL,
   21: BUBBLE,
   44: STAR,
   45: STAR,
