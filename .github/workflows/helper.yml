@@ -88,14 +88,19 @@ jobs:
     if: success() && needs.scope.outputs.heavy == 'true'
     timeout-minutes: 30
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILDS: ${{ matrix.builds }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: windows-x64, os: windows-latest, target: x86_64-pc-windows-msvc, exe: eve-helper.exe, archive: zip }
-          - { name: macos-arm64, os: macos-latest, target: aarch64-apple-darwin, exe: eve-helper, archive: tar }
-          - { name: macos-x64, os: macos-latest, target: x86_64-apple-darwin, exe: eve-helper, archive: tar }
-          - { name: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu, exe: eve-helper, archive: tar }
+          # builds：空格分隔的 <包名>=<目标平台>。两个 macOS 版本在同一台机器上先后编译，少占一台（macOS 机器常要排队）
+          - { name: windows-x64, os: windows-latest, builds: 'windows-x64=x86_64-pc-windows-msvc', archive: zip }
+          - { name: macos, os: macos-latest, builds: 'macos-arm64=aarch64-apple-darwin macos-x64=x86_64-apple-darwin', archive: tar }
+          - { name: linux-x64, os: ubuntu-latest, builds: 'linux-x64=x86_64-unknown-linux-gnu', archive: tar }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -106,24 +111,29 @@ jobs:
         working-directory: helper
         run: |
           rustup toolchain install
-          rustup target add ${{ matrix.target }}
+          for b in $BUILDS; do rustup target add "${b#*=}"; done
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: helper
-          key: ${{ matrix.target }}
+          key: ${{ matrix.name }}
       - name: Build
         working-directory: helper
-        run: cargo build --release --target ${{ matrix.target }}
+        run: for b in $BUILDS; do cargo build --release --target "${b#*=}"; done
       - name: License notices
-        run: node scripts/third-party-notices.mjs cargo --target ${{ matrix.target }} --out helper/THIRD-PARTY-NOTICES.txt helper/Cargo.toml
+        run: |
+          for b in $BUILDS; do
+            node scripts/third-party-notices.mjs cargo --target "${b#*=}" --out "helper/THIRD-PARTY-NOTICES-${b%%=*}.txt" helper/Cargo.toml
+          done
       - name: Package (zip)
         if: matrix.archive == 'zip'
         shell: pwsh
         run: |
           $dir = "eve-helper-${{ matrix.name }}"
           New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item "helper/target/${{ matrix.target }}/release/${{ matrix.exe }}" $dir
-          Copy-Item helper/README.md, LICENSE, NOTICE, helper/THIRD-PARTY-NOTICES.txt $dir
+          $target = $env:BUILDS.Split('=')[1]
+          Copy-Item "helper/target/$target/release/eve-helper.exe" $dir
+          Copy-Item helper/README.md, LICENSE, NOTICE $dir
+          Copy-Item "helper/THIRD-PARTY-NOTICES-${{ matrix.name }}.txt" "$dir/THIRD-PARTY-NOTICES.txt"
           Copy-Item helper/capture/third-party-notices.txt "$dir/THIRD-PARTY-NOTICES-capture-page.txt"
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
           $hash = (Get-FileHash "$dir.zip" -Algorithm SHA256).Hash.ToLower()
@@ -131,21 +141,25 @@ jobs:
       - name: Package (tar.gz)
         if: matrix.archive == 'tar'
         run: |
-          dir="eve-helper-${{ matrix.name }}"
-          mkdir "$dir"
-          cp "helper/target/${{ matrix.target }}/release/${{ matrix.exe }}" "$dir/"
-          cp helper/README.md LICENSE NOTICE helper/THIRD-PARTY-NOTICES.txt "$dir/"
-          cp helper/capture/third-party-notices.txt "$dir/THIRD-PARTY-NOTICES-capture-page.txt"
-          tar -czf "$dir.tar.gz" "$dir"
-          shasum -a 256 "$dir.tar.gz" > "$dir.tar.gz.sha256"
+          for b in $BUILDS; do
+            name="${b%%=*}"
+            dir="eve-helper-$name"
+            mkdir "$dir"
+            cp "helper/target/${b#*=}/release/eve-helper" "$dir/"
+            cp helper/README.md LICENSE NOTICE "$dir/"
+            cp "helper/THIRD-PARTY-NOTICES-$name.txt" "$dir/THIRD-PARTY-NOTICES.txt"
+            cp helper/capture/third-party-notices.txt "$dir/THIRD-PARTY-NOTICES-capture-page.txt"
+            tar -czf "$dir.tar.gz" "$dir"
+            shasum -a 256 "$dir.tar.gz" > "$dir.tar.gz.sha256"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: eve-helper-${{ matrix.name }}
           path: |
-            eve-helper-${{ matrix.name }}.zip
-            eve-helper-${{ matrix.name }}.zip.sha256
-            eve-helper-${{ matrix.name }}.tar.gz
-            eve-helper-${{ matrix.name }}.tar.gz.sha256
+            eve-helper-*.zip
+            eve-helper-*.zip.sha256
+            eve-helper-*.tar.gz
+            eve-helper-*.tar.gz.sha256
           if-no-files-found: ignore
           retention-days: 7
 
