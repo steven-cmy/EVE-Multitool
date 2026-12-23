@@ -359,7 +359,8 @@
       "applyMutaplasmid": "Применение мутаплазмида",
       "mutate": "Мутировавшие атрибуты",
       "revertMutation": "Отмена мутации",
-      "importItem": "Импорт предмета"
+      "importItem": "Импорт предмета",
+      "structureCore": "Квантовое ядро"
     },
     "tooltip": {
       "chargeDps": "DPS с зарядом"

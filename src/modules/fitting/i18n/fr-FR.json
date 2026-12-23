@@ -359,7 +359,8 @@
       "applyMutaplasmid": "Appliquer un mutaplasmide",
       "mutate": "Attributs mutés",
       "revertMutation": "Annuler la mutation",
-      "importItem": "Importer un objet"
+      "importItem": "Importer un objet",
+      "structureCore": "Réacteur quantique"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
