@@ -251,7 +251,7 @@ function siegeAllSides(): Draft {
   const { fort, foes } = garrison(kit, [3500, -1500, 9500], 5500);
   const left = kit.cloud([-7500, -4000, -1500], [6500, 4500, 6000]);
   const right = kit.cloud([15_500, -500, 10_000], [4000, 5000, 5500]);
-  const above = kit.cloud([-4500, 8000, 21_000], [6000, 2500, 4500]);
+  const above = kit.cloud([-4500, 8500, 12_000], [6000, 2500, 4000]);
   const own = kit.form({ muninn: 22, scimitar: 6, damnation: 2, sabre: 2, onyx: 1 }, left, FLEET);
   kit.form({ warrior: 8 }, left, { states: [11, 14] });
   kit.form({ megathron: 16, guardian: 5, falcon: 2 }, right, BLUE);
