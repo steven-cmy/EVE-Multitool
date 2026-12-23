@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import type { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import type { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
+import type { GraphSettings } from '@/modules/fitting/domain/graphSettings';
 import {
   scenarioOf,
   withoutScenario,
@@ -87,5 +88,12 @@ export function useFitScenario(deps: FitScenarioDeps) {
     );
   };
 
-  return { scenario, fitSources, boosterSources, newerFit, updateScenario };
+  /** DPS 模拟的设置跟着装配保存，但没有改变装配：不进模拟历史，也不用重算面板 */
+  const updateGraph = (graph: GraphSettings) =>
+    updateFit((current) => withScenario(current, { ...scenarioOf(current), graph }), 'graph', {
+      recordHistory: false,
+      recalculate: false,
+    });
+
+  return { scenario, fitSources, boosterSources, newerFit, updateScenario, updateGraph };
 }
