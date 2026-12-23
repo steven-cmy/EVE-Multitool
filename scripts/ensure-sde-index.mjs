@@ -101,6 +101,17 @@ const fittingFormatOutdated = () => {
   }
 };
 
+/** 母星索引要带炮台弹药 */
+const starbasesFormatOutdated = () => {
+  try {
+    return !Array.isArray(
+      JSON.parse(fs.readFileSync(path.join(dir, 'starbases.json'), 'utf8')).ammo,
+    );
+  } catch {
+    return true;
+  }
+};
+
 if (process.argv.includes('--force')) {
   if (!rebuild('forced')) {
     process.exitCode = 1;
@@ -111,6 +122,8 @@ if (process.argv.includes('--force')) {
   rebuild('types-search.json has an older row format');
 } else if (fittingFormatOutdated()) {
   rebuild('fitting-index.json has an older row format');
+} else if (starbasesFormatOutdated()) {
+  rebuild('starbases.json has an older format');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && generatorOutdated(dir)) {
   rebuild('the index was written by a different version of the generator');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {

@@ -72,7 +72,7 @@
       },
       "starbase": {
         "title": "Base stellaire (POS)",
-        "desc": "Planifiez une tour de contrôle et ses structures : processeur, réseau, résistances, carburant et strontium pour le mode renforcé."
+        "desc": "Planifiez une tour de contrôle et ses structures : processeur, réseau, résistances, DPS des batteries, carburant et strontium pour le mode renforcé."
       },
       "rdf": {
         "title": "RDF",

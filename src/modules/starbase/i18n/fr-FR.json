@@ -1,7 +1,7 @@
 {
   "starbase": {
     "title": "Base stellaire (POS)",
-    "kicker": "Processeur, réseau d’alimentation, résistances et carburant des tours de contrôle",
+    "kicker": "Processeur, réseau d’alimentation, résistances, DPS des batteries et carburant des tours de contrôle",
     "tab": "Base stellaire",
     "openTool": "Ouvrir dans l’outil de base stellaire",
     "addTool": "Ajouter à la base stellaire",
@@ -51,6 +51,24 @@
       "armor": "PV de blindage",
       "hull": "PV de coque"
     },
+    "weapons": {
+      "title": "Batteries",
+      "empty": "Aucune batterie dans le plan ; les munitions peuvent déjà être comparées ci-dessous",
+      "total": "Toutes les batteries en ligne",
+      "battery": "Batterie",
+      "ammo": "Munitions",
+      "volley": "Salve",
+      "cycle": "Intervalle de tir",
+      "range": "Portée",
+      "falloff": "Distance de perte de précision",
+      "types": "DPS par type",
+      "offline": "Hors ligne, non compté",
+      "compare": "Comparaison des munitions",
+      "perBattery": "Par batterie, bonus de la tour inclus",
+      "faction": "Afficher les munitions de faction",
+      "use": "Utiliser",
+      "using": "Utilisée"
+    },
     "fuel": {
       "title": "Blocs de carburant",
       "perHour": "Consommation par heure",
@@ -74,6 +92,7 @@
       "sovereignty": "La souveraineté ne réduit plus la consommation : le patch du 27 juin 2024 a supprimé le bonus de 25 %.",
       "patch": "Notes de patch",
       "stacking": "Plusieurs modules de renforcement subissent la pénalité de cumul, d’après les attributs du SDE. Des joueurs signalent que la fenêtre de gestion du jeu ne l’affiche pas ; les chiffres peuvent donc différer.",
+      "weapons": "Le DPS des batteries est théorique : dégâts des munitions × multiplicateur de dégâts ÷ intervalle de tir, avec les bonus de la tour d’après le SDE. Les chances de toucher, les résistances de la cible, le rechargement et le changement de cible ne sont pas pris en compte, et toutes les batteries sont supposées viser la même cible ; les dégâts réels sont donc plus faibles. La portée des missiles est vitesse × temps de vol. Les batteries verrouillent jusqu’à 500 km ; une portée supérieure ne sert à rien.",
       "cycle": "D’après le SDE, la tour consomme du carburant une fois par heure ; seules les heures complètes comptent. Il n’a pas été vérifié en jeu si le minuteur du mode renforcé suit la même règle.",
       "reinforced": "Aucune source fiable n’indique si les blocs de carburant sont encore consommés en mode renforcé ; ce n’est pas inclus.",
       "list": "La liste des structures vient du SDE. Selon des sources de joueurs, certaines, comme {bridge} et {jammer}, ne fonctionnent plus en jeu."

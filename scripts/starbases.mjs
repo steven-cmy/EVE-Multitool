@@ -1,5 +1,5 @@
 /**
- * 生成 public/sde/starbases.json（母星工具用）：控制塔、其他母星建筑和燃料表。全部来自 SDE。
+ * 生成 public/sde/starbases.json（母星工具用）：控制塔、其他母星建筑、燃料表和炮台弹药。全部来自 SDE。
  * 这里只做收集与整理，下载由 build-sde-index.mjs 负责。
  */
 
@@ -22,6 +22,67 @@ const ATTR = {
   strontiumBay: 1233,
   securityMin: 1946,
 };
+/** 炮台分组：激光、混合、射弹、导弹 */
+const LASER = 430;
+const HYBRID = 449;
+const PROJECTILE = 426;
+const MISSILE = 417;
+const WEAPON_GROUPS = new Set([LASER, HYBRID, PROJECTILE, MISSILE]);
+const WEAPON_ATTR = {
+  /** 射击间隔（毫秒） */
+  cycle: 51,
+  optimal: 54,
+  damage: 64,
+  lockRange: 76,
+  chargeSize: 128,
+  falloff: 158,
+  missileDamage: 212,
+  missileCycle: 506,
+  missileVelocity: 645,
+  missileFlightTime: 646,
+};
+const CHARGE_GROUPS = [604, 605, 606, 609, 610];
+/** 电磁、热能、动能、爆炸 */
+const AMMO_DAMAGE = [114, 118, 117, 116];
+const AMMO_ATTR = { velocity: 37, range: 120, flightTime: 281, metaGroup: 1692 };
+const FACTION_META = 4;
+/** 控制塔对各类炮台的加成（百分比）：属性 ID → 炮台分组和作用的数值 */
+const TOWER_BONUS = [
+  [728, LASER, 'damage'],
+  [750, LASER, 'optimal'],
+  [766, HYBRID, 'damage'],
+  [752, PROJECTILE, 'optimal'],
+  [753, PROJECTILE, 'falloff'],
+  [754, PROJECTILE, 'cycle'],
+  [755, MISSILE, 'cycle'],
+  [792, MISSILE, 'velocity'],
+];
+
+const weaponOf = (values) => {
+  const get = (id, fallback) => values.get(id) ?? fallback;
+  const common = {
+    lockRange: get(WEAPON_ATTR.lockRange, 0),
+    chargeGroups: CHARGE_GROUPS.filter((id) => values.get(id)).map((id) => values.get(id)),
+    ...(values.has(WEAPON_ATTR.chargeSize)
+      ? { chargeSize: values.get(WEAPON_ATTR.chargeSize) }
+      : {}),
+  };
+  return values.has(WEAPON_ATTR.missileCycle)
+    ? {
+        ...common,
+        cycle: get(WEAPON_ATTR.missileCycle, 0),
+        damage: get(WEAPON_ATTR.missileDamage, 1),
+        velocity: get(WEAPON_ATTR.missileVelocity, 1),
+        flightTime: get(WEAPON_ATTR.missileFlightTime, 1),
+      }
+    : {
+        ...common,
+        cycle: get(WEAPON_ATTR.cycle, 0),
+        damage: get(WEAPON_ATTR.damage, 1),
+        optimal: get(WEAPON_ATTR.optimal, 0),
+        falloff: get(WEAPON_ATTR.falloff, 0),
+      };
+};
 /** 电磁、热能、动能、爆炸：控制塔护盾的承伤比例，以及强化阵列的倍率 */
 const SHIELD_RESONANCE = [271, 274, 273, 272];
 const RESONANCE_MULTIPLIER = [133, 130, 131, 132];
@@ -33,6 +94,9 @@ export function createStarbasesCollector() {
   const dogma = new Map();
   /** 全部已发布物品的体积；燃料属于别的分类，读到燃料表时才知道要哪些 */
   const volumes = new Map();
+  /** 物品 → 分组。弹药属于别的分类，读完炮台才知道要哪些，所以先记下带伤害的物品 */
+  const typeGroups = new Map();
+  const damaging = new Map();
   /** typeID → 燃料表 */
   const resources = new Map();
 
@@ -44,14 +108,17 @@ export function createStarbasesCollector() {
     addType(record) {
       if (record.published !== true) return;
       volumes.set(record.typeID, record.volume ?? 0);
+      typeGroups.set(record.typeID, record.groupID);
       if (groups.has(record.groupID)) types.set(record.typeID, record);
     },
     addDogma(record) {
+      if (!typeGroups.has(record.typeID)) return;
+      const attributes = record.dogmaAttributes ?? [];
+      const values = () => new Map(attributes.map((a) => [a.attributeID, a.value]));
       if (types.has(record.typeID)) {
-        dogma.set(
-          record.typeID,
-          new Map((record.dogmaAttributes ?? []).map((a) => [a.attributeID, a.value])),
-        );
+        dogma.set(record.typeID, values());
+      } else if (attributes.some((a) => a.value > 0 && AMMO_DAMAGE.includes(a.attributeID))) {
+        damaging.set(record.typeID, values());
       }
     },
     addResources(record) {
@@ -78,6 +145,7 @@ export function createStarbasesCollector() {
             ...(values.has(ATTR.securityMax) ? { securityMax: get(ATTR.securityMax) } : {}),
             ...(values.has(ATTR.securityMin) ? { securityMin: get(ATTR.securityMin) } : {}),
             ...(multipliers.some((value) => value !== 1) ? { resonance: multipliers } : {}),
+            ...(WEAPON_GROUPS.has(record.groupID) ? { weapon: weaponOf(values) } : {}),
           });
           continue;
         }
@@ -87,6 +155,10 @@ export function createStarbasesCollector() {
         const strontium = rows.find((row) => row.purpose === PURPOSE.reinforced);
         // 没有燃料表的控制塔算不了消耗，不收
         if (!fuel || !strontium) continue;
+        const bonuses = {};
+        for (const [id, groupID, field] of TOWER_BONUS) {
+          if (get(id)) (bonuses[groupID] ??= {})[field] = get(id);
+        }
         towers.push({
           typeID,
           size: get(ATTR.size),
@@ -98,6 +170,7 @@ export function createStarbasesCollector() {
           resonance: SHIELD_RESONANCE.map((id) => get(id, 1)),
           fuelBay: record.capacity ?? 0,
           strontiumBay: get(ATTR.strontiumBay),
+          bonuses,
           fuel: fuelOf(fuel),
           strontium: fuelOf(strontium),
           /** 只有在这个势力的主权星系、安全等级不低于 minSecurity 时才消耗的宪章 */
@@ -112,11 +185,38 @@ export function createStarbasesCollector() {
         });
       }
       const usedGroups = new Set(structures.map((row) => row.groupID));
+      const weapons = structures.flatMap((row) => (row.weapon ? [row.weapon] : []));
+      const ammo = [];
+      for (const [typeID, values] of [...damaging].sort((a, b) => a[0] - b[0])) {
+        const groupID = typeGroups.get(typeID);
+        const size = values.get(WEAPON_ATTR.chargeSize);
+        const fits = weapons.some(
+          (weapon) =>
+            weapon.chargeGroups.includes(groupID) &&
+            (weapon.chargeSize === undefined || weapon.chargeSize === size),
+        );
+        if (!fits) continue;
+        ammo.push({
+          typeID,
+          groupID,
+          damage: AMMO_DAMAGE.map((id) => values.get(id) ?? 0),
+          ...(size === undefined ? {} : { size }),
+          ...(values.has(AMMO_ATTR.range) ? { range: values.get(AMMO_ATTR.range) } : {}),
+          ...(values.has(AMMO_ATTR.flightTime)
+            ? {
+                velocity: values.get(AMMO_ATTR.velocity) ?? 0,
+                flightTime: values.get(AMMO_ATTR.flightTime),
+              }
+            : {}),
+          ...(values.get(AMMO_ATTR.metaGroup) === FACTION_META ? { faction: true } : {}),
+        });
+      }
       return {
         groups: Object.fromEntries([...groups].filter(([id]) => usedGroups.has(id))),
         towers,
         structures,
         volumes: usedVolumes,
+        ammo,
       };
     },
   };

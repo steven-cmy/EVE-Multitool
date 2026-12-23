@@ -72,7 +72,7 @@
       },
       "starbase": {
         "title": "Starbase (POS)",
-        "desc": "Plan a control tower and its structures: CPU, powergrid, shield resistances, fuel blocks and strontium for reinforcement."
+        "desc": "Plan a control tower and its structures: CPU, powergrid, shield resistances, battery DPS, fuel blocks and strontium for reinforcement."
       },
       "rdf": {
         "title": "RDF",
