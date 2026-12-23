@@ -8,7 +8,7 @@ import {
   type ShipLabel,
 } from './profile';
 import { lineBreak } from './starter';
-import { APPEARANCE_STATES } from './states';
+import { APPEARANCE_STATES, REMOVED_STATES } from './states';
 
 /** 对配置的修改。都直接改传入的对象；撤销用的副本由界面那一层负责。 */
 
@@ -138,8 +138,11 @@ export const enabledOf = (profile: OverviewProfile, kind: AppearanceKind) =>
   kind === 'flag' ? profile.flagStates : profile.backgroundStates;
 
 export function setOrder(profile: OverviewProfile, kind: AppearanceKind, order: number[]): void {
-  if (kind === 'flag') profile.flagOrder = order;
-  else profile.backgroundOrder = order;
+  // 界面上看不到的已移除状态留在最后，不从文件里删掉
+  const removed = orderOf(profile, kind).filter((state) => REMOVED_STATES.has(state));
+  const next = [...order.filter((state) => !REMOVED_STATES.has(state)), ...removed];
+  if (kind === 'flag') profile.flagOrder = next;
+  else profile.backgroundOrder = next;
 }
 
 export function setEnabled(
@@ -173,7 +176,7 @@ export const fullOrder = (order: readonly string[], all: readonly string[]): str
 
 /** 色标或背景的优先级；文件里没列出的状态（多是后来新增的）和客户端一样接在后面 */
 export const priorityOf = (profile: OverviewProfile, kind: AppearanceKind): number[] => {
-  const own = orderOf(profile, kind);
+  const own = orderOf(profile, kind).filter((state) => !REMOVED_STATES.has(state));
   return [...own, ...APPEARANCE_STATES.filter((state) => !own.includes(state))];
 };
 

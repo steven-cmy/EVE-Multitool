@@ -5,11 +5,13 @@ import {
   labelsInOrder,
   move,
   moveLabel,
+  priorityOf,
   removePreset,
   renamePreset,
   setBracket,
   setLineBreak,
   setMembers,
+  setOrder,
   setShowAllBrackets,
   setStateMode,
   stateMode,
@@ -319,5 +321,18 @@ describe('文件里没写全的外观设置按客户端默认补上', () => {
     const profile = starter();
     profile.colors.flag_12 = 'purple';
     expect(markOf(profile, 'flag', [12])?.color).toBe('#9926e6');
+  });
+});
+
+describe('游戏已移除的状态（有悬赏）', () => {
+  it('不列出、不参与预览，但旧文件里的内容保留', () => {
+    const profile = starter();
+    profile.flagOrder = [20, 12, 11];
+    profile.flagStates = [11, 12, 20];
+    expect(priorityOf(profile, 'flag')).not.toContain(20);
+    expect(markOf(profile, 'flag', [20])).toBeUndefined();
+    setOrder(profile, 'flag', [11, 12]);
+    expect(profile.flagOrder).toEqual([11, 12, 20]);
+    expect(profile.flagStates).toContain(20);
   });
 });
