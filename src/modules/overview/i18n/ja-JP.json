@@ -170,7 +170,9 @@
         "ratting": "ラッティング",
         "mining": "採掘",
         "abyssal": "アビス",
-        "ess": "ESS"
+        "ess": "ESS",
+        "travel": "移動",
+        "hauling": "輸送"
       },
       "scene": {
         "relations": "さまざまな関係",
@@ -191,7 +193,13 @@
         "drones": "ローグドローン",
         "mainBank": "メインバンク",
         "entrance": "入口",
-        "reserveBank": "予備バンク"
+        "reserveBank": "予備バンク",
+        "highsecGate": "ハイセクのゲート",
+        "jumpBridge": "ヌルセクのジャンプブリッジ",
+        "shipcaster": "ローセクのシップキャスター",
+        "freighterGank": "フレイター襲撃",
+        "jumpFreighter": "ジャンプフレイター到着",
+        "undock": "積荷を載せて出港"
       },
       "structure": {
         "vulnerable": "脆弱",
@@ -217,7 +225,8 @@
       "health": "シールド {shield}%、アーマー {armor}%、ストラクチャ {hull}%",
       "combatHelp": "クリックで選択、Ctrl+クリックでロック、Ctrl+Shift+クリックでロック解除。モジュールはクリックで起動し、もう一度クリックするとサイクルの終わりに止まります。ロック中の対象がないときは、対象をクリックするまで点滅して待ちます。",
       "resetView": "視点をリセット",
-      "rotateHelp": "左ボタンを押したままドラッグすると視点を回せます。"
+      "rotateHelp": "左ボタンを押したままドラッグすると視点を回せます。",
+      "sortBy": "{column}で並べ替え"
     },
     "shipText": {
       "toggle": "艦船の文字を常に表示",

@@ -35,6 +35,13 @@ export const ICE_MODULES: readonly ShipModule[] = [
   { typeID: 22229, cycle: 200_000, targeted: true, opening: 0 },
   ...BARGE_MODULES,
 ];
+/** 赶路和运货：不打人，只有推进和抗性 */
+export const TRAVEL_MODULES: readonly ShipModule[] = [
+  { typeID: 12076, cycle: 10_000, targeted: false, opening: 'self' }, // 50MN 微型跃迁推进器 II
+  { typeID: 2281, cycle: 10_000, targeted: false, opening: 'self' }, // 多谱式护盾增强器 II
+  { typeID: 33915, cycle: 12_000, targeted: false }, // 中型微型跳跃引擎
+  { typeID: 10850, cycle: 3000, targeted: false }, // 中型护盾回充增量器 II
+];
 
 /**
  * 装备按钮的状态，和游戏一致：
@@ -111,8 +118,8 @@ export interface Health {
 }
 
 const ORE_ICONS = /asteroid|^harvestablecloud$/;
-/** 行星、虫洞 */
-const UNLOCKABLE_GROUPS = new Set([7, 988]);
+/** 恒星、行星、虫洞 */
+const UNLOCKABLE_GROUPS = new Set([6, 7, 988]);
 
 /** 行星之类的天体不能锁定 */
 export const canLock = (object: SampleObject): boolean => !UNLOCKABLE_GROUPS.has(object.groupID);

@@ -170,7 +170,9 @@
         "ratting": "Ratten",
         "mining": "Bergbau",
         "abyssal": "Abgrund",
-        "ess": "ESS"
+        "ess": "ESS",
+        "travel": "Reisen",
+        "hauling": "Transport"
       },
       "scene": {
         "relations": "Alle Beziehungen",
@@ -191,7 +193,13 @@
         "drones": "Raubdrohnen",
         "mainBank": "Hauptbank",
         "entrance": "Am Eingang",
-        "reserveBank": "Reservebank"
+        "reserveBank": "Reservebank",
+        "highsecGate": "Highsec-Tor",
+        "jumpBridge": "Nullsec-Sprungbrücke",
+        "shipcaster": "Lowsec-Shipcaster",
+        "freighterGank": "Überfall auf Frachter",
+        "jumpFreighter": "Sprungfrachter landet",
+        "undock": "Abdocken mit Fracht"
       },
       "structure": {
         "vulnerable": "Verwundbar",
@@ -217,7 +225,8 @@
       "health": "Schild {shield} %, Panzerung {armor} %, Struktur {hull} %",
       "combatHelp": "Klick wählt ein Objekt aus, Strg+Klick erfasst es, Strg+Umschalt+Klick hebt die Erfassung auf. Ein Klick startet ein Modul; ein weiterer stoppt es am Ende des Zyklus. Ohne Ziel blinkt das Modul, bis du ein Objekt anklickst.",
       "resetView": "Ansicht zurücksetzen",
-      "rotateHelp": "Mit gedrückter linker Maustaste ziehen, um die Ansicht zu drehen."
+      "rotateHelp": "Mit gedrückter linker Maustaste ziehen, um die Ansicht zu drehen.",
+      "sortBy": "Nach {column} sortieren"
     },
     "shipText": {
       "toggle": "Schiffstext immer zeigen",

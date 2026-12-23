@@ -170,7 +170,9 @@
         "ratting": "Ratting",
         "mining": "Mining",
         "abyssal": "Abyss",
-        "ess": "ESS"
+        "ess": "ESS",
+        "travel": "Travel",
+        "hauling": "Hauling"
       },
       "scene": {
         "relations": "All standings",
@@ -191,7 +193,13 @@
         "drones": "Rogue drones",
         "mainBank": "Main bank",
         "entrance": "At the entrance",
-        "reserveBank": "Reserve bank"
+        "reserveBank": "Reserve bank",
+        "highsecGate": "High-sec gate",
+        "jumpBridge": "Null-sec jump bridge",
+        "shipcaster": "Low-sec Shipcaster",
+        "freighterGank": "Freighter gank",
+        "jumpFreighter": "Jump freighter landing",
+        "undock": "Undocking with cargo"
       },
       "structure": {
         "vulnerable": "Vulnerable",
@@ -217,7 +225,8 @@
       "health": "Shield {shield}%, armor {armor}%, structure {hull}%",
       "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object.",
       "resetView": "Reset view",
-      "rotateHelp": "Hold the left mouse button and drag to rotate the view."
+      "rotateHelp": "Hold the left mouse button and drag to rotate the view.",
+      "sortBy": "Sort by {column}"
     },
     "shipText": {
       "toggle": "Always show ship text",

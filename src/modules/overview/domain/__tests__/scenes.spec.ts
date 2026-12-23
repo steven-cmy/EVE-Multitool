@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BRACKET_ICONS } from '@/shared/ui/brackets/icons';
-import { canLock } from '../combat';
+import { canLock, TRAVEL_MODULES } from '../combat';
 import { bracketLabel, displayName } from '../preview';
+import { isHostile } from '../samples';
 import sampleNames from '../sampleNames.json';
 import { buildScene, SCENE_CATEGORIES, SCENE_IDS } from '../scenes';
 import { buildStarter } from '../starter';
@@ -36,16 +37,42 @@ describe('示例场景', () => {
   it.each(SCENES)('%s：选中、锁定、攻击你和广播的对象都存在，锁定的都能锁定', (_, scene) => {
     const byID = new Map(scene.objects.map((item) => [item.id, item]));
     const { locked, damage, broadcasting } = scene.combat;
-    expect(locked.length).toBeGreaterThan(0);
+    // 赶路的不打人
+    expect(locked.length > 0 || scene.modules === TRAVEL_MODULES).toBe(true);
     expect(damage.length).toBeLessThanOrEqual(5);
-    for (const id of [scene.selected, ...locked, ...damage, ...broadcasting])
-      expect(byID.has(id)).toBe(true);
+    for (const item of [scene.selected, ...locked, ...damage, ...broadcasting])
+      expect(byID.has(item)).toBe(true);
     expect(locked.every((id) => canLock(byID.get(id)!))).toBe(true);
   });
 
   it('会战里对象多到会重叠', () => {
     for (const id of SCENE_CATEGORIES.battle)
       expect(buildScene(id).objects.length).toBeGreaterThan(130);
+  });
+
+  it('跑路的三套分别是星门、跳桥和弹射台', () => {
+    const chosen = SCENE_CATEGORIES.travel.map((id) => {
+      const scene = buildScene(id);
+      return scene.objects.find((item) => item.id === scene.selected)!.groupID;
+    });
+    expect(chosen).toEqual([10, 1408, 4549]);
+  });
+
+  it('战斗无人机不分大小都用同一个图标，电子战和岗哨不同', () => {
+    const icons = new Map(
+      SCENES.flatMap(([, scene]) => scene.objects)
+        .filter((item) => item.kind === 'drone')
+        .map((item) => [item.typeID, item.icon]),
+    );
+    expect([2488, 2185, 2446].map((id) => icons.get(id))).toEqual(Array(3).fill('droneattack_16'));
+    expect(icons.get(23705)).toBe('droneew_16');
+    expect(icons.get(28211)).toBe('dronesentry_16');
+  });
+
+  it('统合部不是敌对的，海盗是', () => {
+    const { objects } = buildScene('highsecGate');
+    expect(objects.filter((item) => item.kind === 'npc').some(isHostile)).toBe(false);
+    expect(buildScene('anomaly').objects.some(isHostile)).toBe(true);
   });
 
   it('海盗和冬眠者都另外存了名字，因为搜索索引里没有它们', () => {
@@ -86,6 +113,8 @@ describe('建筑的文字', () => {
 
   it('没有人停靠时显示 0，其他对象没有这个数字', () => {
     expect(bracketLabel(profile(), structure('tatara'), 'Tatara')).toContain('[0] 312 km');
+    const bridge = buildScene('jumpBridge').objects.find((item) => item.groupID === 1408)!;
+    expect(bracketLabel(profile(), bridge, 'Ansiblex Jump Bridge')).not.toContain('[');
     const rock = buildScene('belt').objects.find((item) => item.id.startsWith('veldspar'))!;
     expect(bracketLabel(profile(), rock, 'Veldspar')).toBe('Veldspar 11 km');
   });

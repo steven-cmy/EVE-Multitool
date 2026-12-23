@@ -1,6 +1,25 @@
-import { COMBAT_MODULES, ICE_MODULES, MINING_MODULES, type ShipModule } from './combat';
+import {
+  COMBAT_MODULES,
+  ICE_MODULES,
+  MINING_MODULES,
+  TRAVEL_MODULES,
+  type ShipModule,
+} from './combat';
 import { SAMPLES, SMALL_COMBAT, type Combat, type SampleObject } from './samples';
-import { BLUE, CORPMATE, CRIMINAL, FLEET, NEUTRAL, RED, sceneKit, SUSPECT, WAR } from './sceneKit';
+import {
+  BLUE,
+  CORPMATE,
+  CRIMINAL,
+  ENEMY_MILITIA,
+  FLEET,
+  MILITIA,
+  NEUTRAL,
+  OUTLAW,
+  RED,
+  sceneKit,
+  SUSPECT,
+  WAR,
+} from './sceneKit';
 
 /** 预览的场景：先选类别，再选一套。文字在 overview.preview.category 和 overview.preview.scene */
 export const SCENE_CATEGORIES = {
@@ -10,6 +29,8 @@ export const SCENE_CATEGORIES = {
   mining: ['belt', 'ice', 'moon', 'gas'],
   abyssal: ['triglavian', 'drifters', 'drones'],
   ess: ['mainBank', 'entrance', 'reserveBank'],
+  travel: ['highsecGate', 'jumpBridge', 'shipcaster'],
+  hauling: ['freighterGank', 'jumpFreighter', 'undock'],
 } as const;
 
 export type SceneCategory = keyof typeof SCENE_CATEGORIES;
@@ -22,6 +43,7 @@ export interface Scene {
   selected: string;
   modules: readonly ShipModule[];
 }
+/** 没有锁定目标的场景要写明一开始选中谁 */
 type Draft = Pick<Scene, 'objects' | 'combat'> & Partial<Scene>;
 
 /** 从一群里均匀挑几个 */
@@ -39,7 +61,7 @@ const relations = (): Draft => ({
 /** 星门上拦截：两个泡泡、一艘刚跳进来的运输舰，还有来搅局的 */
 function gateCamp(): Draft {
   const kit = sceneKit(11);
-  kit.put('stargate', [50, 30, 14_000]);
+  kit.put('stargate', [50, 30, 14_000], { shipName: 'Port Vesper' });
   kit.put('bubble', [40, 42, 16_000]);
   kit.put('bubble', [62, 40, 19_000]);
   const own = kit.fleet({ sabre: 1, loki: 1, muninn: 2, basilisk: 1 }, FLEET, [30, 62, 9, 12_000]);
@@ -50,7 +72,7 @@ function gateCamp(): Draft {
   kit.put('buzzard', [86, 22, 92_000], RED);
   kit.scatter(5, 'warrior', [55, 48, 8, 11_000], { states: [11, 14] });
   kit.scatter(4, 'wreck', [58, 52, 12, 14_000]);
-  kit.put('planet', [10, 14, 6_200_000_000]);
+  kit.put('planet', [10, 14, 6_200_000_000], { shipName: 'J100001 IV' });
   return kit.finish({
     locked: [hauler, pod, foes[0]!],
     damage: foes,
@@ -129,7 +151,7 @@ function fleets(): Draft {
     shipName: 'J100002 - Staging Two',
     structure: { docked: 186, state: 'vulnerable' },
   });
-  kit.put('stargate', [10, 18, 34_000_000]);
+  kit.put('stargate', [10, 18, 34_000_000], { shipName: 'Port Vesper' });
   return kit.finish({
     locked: pick(foes, 4),
     damage: pick(foes.slice(1), 5),
@@ -190,7 +212,8 @@ function siege(): Draft {
     WAR,
     [66, 44, 7, 44_000],
   );
-  kit.scatter(16, 'ogre', [54, 48, 8, 36_000], { states: [11, 14] });
+  kit.scatter(10, 'ogre', [54, 48, 8, 36_000], { states: [11, 14] });
+  kit.scatter(10, 'garde', [36, 58, 6, 27_000], { states: [11, 14] });
   kit.scatter(16, 'vespa', [44, 54, 8, 28_000], { states: [13, 19] });
   kit.scatter(4, 'bubble', [58, 46, 10, 40_000]);
   kit.scatter(12, 'wreck', [54, 48, 13, 38_000]);
@@ -241,6 +264,7 @@ function capitalRatting(): Draft {
   kit.scatter(3, 'firbolg', [54, 42, 5, 44_000], { states: [12, 14] });
   kit.put('paladin', [28, 74, 7800], FLEET);
   kit.put('depot', [34, 80, 3600], { states: [12, 14] });
+  kit.scatter(3, 'salvageDrone', [48, 62, 6, 24_000], { states: [12, 14] });
   kit.scatter(5, 'guristasLargeWreck', [54, 48, 13, 42_000]);
   kit.scatter(5, 'guristasMediumWreck', [46, 60, 13, 28_000], { states: [36, 37] });
   kit.put('stiletto', [84, 24, 130_000], WAR);
@@ -316,6 +340,7 @@ function ice(): Draft {
   kit.fleet({ mackinaw: 3, retriever: 4 }, NEUTRAL, [68, 54, 9, 21_000]);
   kit.fleet({ skiff: 2, orca: 1 }, BLUE, [54, 66, 7, 14_000]);
   kit.scatter(8, 'iceDrone', [44, 48, 6, 11_000], { states: [11, 14] });
+  kit.scatter(4, 'shieldBot', [30, 64, 5, 6500], { states: [11, 14] });
   kit.put('charon', [14, 44, 2400], CORPMATE);
   kit.put('raitaru', [86, 18, 240_000], {
     ...BLUE,
@@ -347,7 +372,7 @@ function moon(): Draft {
   kit.scatter(15, 'miningDrone', [48, 50, 8, 11_000], { states: [11, 14] });
   kit.put('guardian', [20, 74, 5000], CORPMATE);
   kit.put('prospect', [84, 64, 48_000], RED);
-  kit.put('planet', [90, 14, 380_000_000]);
+  kit.put('planet', [90, 14, 380_000_000], { shipName: 'J100001 IV' });
   return {
     ...kit.finish({ locked: rocks.slice(0, 2), broadcasting: own.slice(0, 1) }),
     modules: MINING_MODULES,
@@ -454,7 +479,7 @@ function entrance(): Draft {
   kit.put('malediction', [78, 26, 68_000], RED);
   kit.scatter(10, 'warrior', [50, 52, 8, 16_000], { states: [11, 14] });
   kit.scatter(3, 'wreck', [58, 62, 9, 24_000]);
-  kit.put('planet', [90, 16, 4_800_000_000]);
+  kit.put('planet', [90, 16, 4_800_000_000], { shipName: 'J100001 IV' });
   return kit.finish({
     locked: pick(foes, 3),
     damage: foes.slice(0, 4),
@@ -479,6 +504,159 @@ function reserveBank(): Draft {
   });
 }
 
+/** 高安赶路：星门边人来人往，统合部在场，交战军团的人混在里面等着 */
+function highsecGate(): Draft {
+  const kit = sceneKit(71);
+  const gate = kit.put('stargate', [56, 32, 14_000], { shipName: 'Port Vesper' });
+  kit.put('station', [14, 20, 41_000_000], { shipName: 'Amberfall VII - Vesper Trade Tower' });
+  kit.put('star', [90, 12, 1_900_000_000_000], { shipName: 'Amberfall - Star' });
+  kit.fleet(
+    { tayra: 2, charon: 1, leopard: 2, gila: 1, venture: 1, drake: 1 },
+    NEUTRAL,
+    [50, 48, 13, 15_000],
+  );
+  kit.fleet({ obelisk: 1 }, BLUE, [40, 40, 6, 21_000]);
+  const foes = kit.fleet({ tornado: 1, svipul: 1, proteus: 1 }, WAR, [70, 48, 6, 19_000]);
+  kit.put('loki', [76, 64, 32_000], SUSPECT);
+  kit.put('concordBattleship', [36, 26, 26_000], { neutral: true });
+  kit.scatter(2, 'concordCruiser', [38, 32, 5, 24_000], { neutral: true });
+  kit.scatter(3, 'concordFrigate', [42, 28, 6, 23_000], { neutral: true });
+  kit.put('wreck', [62, 66, 12_000]);
+  return {
+    ...kit.finish({ damage: foes.slice(0, 1) }),
+    selected: gate,
+    modules: TRAVEL_MODULES,
+  };
+}
+
+/** 00 赶路：自己联盟的跳桥前，敌方拦截舰先到了一步 */
+function jumpBridge(): Draft {
+  const kit = sceneKit(72);
+  const bridge = kit.put('jumpBridge', [54, 34, 9000], {
+    ...CORPMATE,
+    shipName: 'J100007 » J100008 - Fast Lane',
+    structure: { state: 'vulnerable' },
+  });
+  kit.put('fortizar', [20, 18, 480_000], {
+    ...BLUE,
+    shipName: 'J100007 - Halfway House',
+    structure: { docked: 21, state: 'vulnerable' },
+  });
+  kit.put('stargate', [86, 22, 610_000_000_000], { shipName: 'J100009' });
+  kit.put('star', [8, 60, 1_300_000_000_000], { shipName: 'J100007 - Star' });
+  const own = kit.fleet({ ishtar: 3, scimitar: 1, sabre: 1 }, FLEET, [34, 58, 8, 7000]);
+  kit.fleet({ crane: 1, capsule: 1 }, CORPMATE, [44, 46, 7, 8000]);
+  kit.fleet({ thanatos: 1, machariel: 1 }, BLUE, [28, 40, 7, 26_000]);
+  const foes = kit.fleet({ ares: 1, flycatcher: 1, hound: 2 }, RED, [70, 52, 7, 28_000]);
+  kit.put('bubble', [62, 44, 17_000]);
+  kit.scatter(3, 'wreck', [60, 62, 10, 20_000]);
+  return {
+    ...kit.finish({ damage: foes.slice(0, 2), broadcasting: own.slice(-1) }),
+    selected: bridge,
+    modules: TRAVEL_MODULES,
+  };
+}
+
+/** 低安赶路：舰船弹射台前等着发射的国民卫队，敌对国民卫队和海盗盯着他们 */
+function shipcaster(): Draft {
+  const kit = sceneKit(73);
+  const launcher = kit.put('shipcaster', [52, 30, 12_000]);
+  kit.put('stargate', [16, 16, 870_000_000_000], { shipName: 'Gray Hollow' });
+  kit.put('station', [84, 16, 190_000_000], { shipName: 'Coldharbor II - State War Academy' });
+  kit.put('star', [6, 44, 1_100_000_000_000], { shipName: 'Coldharbor - Star' });
+  const own = kit.fleet(
+    { hawk: 2, stork: 1, jackdaw: 1 },
+    { ...MILITIA, states: [11, 45] },
+    [34, 58, 8, 6500],
+  );
+  kit.fleet({ hawk: 1, catalyst: 2, cerberus: 1, badger: 1 }, MILITIA, [48, 46, 9, 9500]);
+  const foes = kit.fleet(
+    { retribution: 1, catalyst: 2, ishtar: 1 },
+    ENEMY_MILITIA,
+    [70, 48, 7, 27_000],
+  );
+  kit.fleet({ svipul: 1, machariel: 1 }, OUTLAW, [80, 66, 6, 46_000]);
+  kit.scatter(5, 'hammerhead', [54, 50, 6, 13_000], { states: [44] });
+  kit.scatter(4, 'wreck', [58, 62, 11, 15_000]);
+  return {
+    ...kit.finish({ damage: foes.slice(0, 3), broadcasting: own.slice(0, 1) }),
+    selected: launcher,
+    modules: TRAVEL_MODULES,
+  };
+}
+
+/** 高安货舰遭自爆：你在护航，一艘马克瑞在撞货舰，一群驱逐舰已经开火，统合部刚到 */
+function freighterGank(): Draft {
+  const kit = sceneKit(81);
+  const freighter = kit.put('charon', [44, 44, 6200], FLEET);
+  kit.put('machariel', [50, 38, 6800], NEUTRAL);
+  const gankers = [
+    ...kit.fleet({ talos: 3 }, CRIMINAL, [64, 48, 6, 17_000]),
+    ...kit.fleet({ catalyst: 14 }, CRIMINAL, [54, 50, 8, 9500]),
+  ];
+  kit.put('guardian', [30, 60, 5200], FLEET);
+  kit.put('badger', [76, 62, 24_000], SUSPECT);
+  kit.fleet({ tayra: 1, venture: 1, leopard: 1 }, NEUTRAL, [30, 32, 9, 38_000]);
+  kit.scatter(2, 'concordBattleship', [66, 32, 6, 21_000], { neutral: true });
+  kit.scatter(3, 'concordCruiser', [62, 36, 7, 18_000], { neutral: true });
+  kit.scatter(4, 'concordFrigate', [58, 40, 7, 15_000], { neutral: true });
+  kit.scatter(4, 'wreck', [56, 58, 8, 11_000]);
+  kit.scatter(3, 'capsule', [58, 56, 8, 12_000], CRIMINAL);
+  kit.put('stargate', [18, 18, 46_000], { shipName: 'Port Vesper' });
+  kit.put('star', [90, 14, 1_700_000_000_000], { shipName: 'Amberfall - Star' });
+  return kit.finish({
+    locked: [gankers[0]!, gankers[3]!],
+    damage: gankers,
+    broadcasting: [freighter],
+  });
+}
+
+/** 低安跳货：工业诱导开在自己的空堡边上，跳货刚落地，有人扑过来 */
+function jumpFreighter(): Draft {
+  const kit = sceneKit(82);
+  const home = kit.put('astrahus', [40, 34, 4800], {
+    ...CORPMATE,
+    shipName: 'Gray Hollow - Loading Dock',
+    structure: { docked: 5, state: 'vulnerable' },
+  });
+  kit.put('industrialCyno', [48, 44, 5600]);
+  kit.put('prospect', [47, 45, 5600], CORPMATE);
+  const own = kit.fleet({ rhea: 1, anshar: 1 }, FLEET, [54, 48, 5, 6400]);
+  kit.put('scimitar', [30, 58, 7200], FLEET);
+  const foes = kit.fleet({ proteus: 1, hound: 2, svipul: 1 }, RED, [72, 50, 7, 34_000]);
+  kit.put('buzzard', [84, 28, 150_000], OUTLAW);
+  kit.put('stargate', [12, 20, 720_000_000_000], { shipName: 'Coldharbor' });
+  kit.put('station', [88, 14, 96_000_000], { shipName: 'Gray Hollow V - Ore Processing' });
+  kit.put('star', [8, 70, 1_500_000_000_000], { shipName: 'Gray Hollow - Star' });
+  return {
+    ...kit.finish({ damage: foes.slice(0, 2), broadcasting: own.slice(0, 1) }),
+    selected: home,
+    modules: TRAVEL_MODULES,
+  };
+}
+
+/** 运货出站：空间站门口停满了船，交战军团的人和岗哨无人机守在外面 */
+function undock(): Draft {
+  const kit = sceneKit(83);
+  const station = kit.put('station', [40, 32, 1800], {
+    shipName: 'Amberfall VII - Vesper Trade Tower',
+  });
+  kit.fleet({ bustard: 1, crane: 1 }, FLEET, [46, 52, 5, 2600]);
+  kit.fleet({ mastodon: 1, obelisk: 1 }, CORPMATE, [36, 56, 6, 3400]);
+  kit.fleet(
+    { tayra: 2, badger: 2, charon: 1, rhea: 1, orca: 1, megathron: 1, leopard: 1, capsule: 2 },
+    NEUTRAL,
+    [48, 46, 12, 5200],
+  );
+  const foes = kit.fleet({ tornado: 2, legion: 1, guardian: 1 }, WAR, [70, 52, 6, 24_000]);
+  kit.scatter(5, 'garde', [68, 56, 4, 23_000], { states: [13, 19] });
+  kit.put('stork', [78, 34, 31_000], SUSPECT);
+  kit.scatter(3, 'jetcan', [56, 66, 8, 7800], { states: [48] });
+  kit.put('stargate', [14, 16, 540_000_000_000], { shipName: 'Port Vesper' });
+  kit.put('star', [90, 12, 1_900_000_000_000], { shipName: 'Amberfall - Star' });
+  return { ...kit.finish({ damage: foes }), selected: station, modules: TRAVEL_MODULES };
+}
+
 const DRAFTS: Record<SceneID, () => Draft> = {
   relations,
   gateCamp,
@@ -499,6 +677,12 @@ const DRAFTS: Record<SceneID, () => Draft> = {
   mainBank,
   entrance,
   reserveBank,
+  highsecGate,
+  jumpBridge,
+  shipcaster,
+  freighterGank,
+  jumpFreighter,
+  undock,
 };
 export const SCENE_IDS = Object.keys(DRAFTS) as SceneID[];
 
