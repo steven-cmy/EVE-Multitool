@@ -53,8 +53,12 @@ describe('computeFit 舰载机', () => {
   });
 
   it('舰载机刚好全部放进发射管时，直接用 post_load 的结果也算得一样', () => {
-    const source = thanatos();
-    expect(source.items.some((item) => item.slot.type === 'fighter_bay')).toBe(false);
+    const settled = thanatos();
+    const source = {
+      ...settled,
+      items: settled.items.filter((item) => item.slot.type !== 'fighter_bay'),
+    };
+    expect(source.items.some((item) => item.slot.type === 'fighter_tube')).toBe(true);
     const [stack] = fighterStacks(normalizeBays(source).fit);
     const fighters = requestAll([stack!]);
     const direct = computeFit(source, { fighters });
