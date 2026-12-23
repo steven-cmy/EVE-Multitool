@@ -9,13 +9,17 @@
  * 策略：
  *  - 文件缺失：运行 sde:index。
  *  - 本地索引的 release 和线上最新 release 不同：运行 sde:index 刷新。
+ *  - 生成脚本改过（public/sde/.generator 里的哈希不一致）：运行 sde:index。开发服务器运行期间由
+ *    sde-index-plugin.mjs 做同样的检查。
  *  - 查询线上 release 失败（离线、超时）：只警告“可能已过期”，不阻止启动。
  *  - 设置环境变量 SDE_INDEX_NO_REFRESH=1 可以跳过过期检查（只检查文件是否齐全）。
+ *  - `--force`（npm run sde:index）：不检查，直接重新生成；失败时退出码是 1。
  * 网络不可用时重新生成失败也只警告，不阻止启动（页面里会有明确的错误提示）。
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { generatorHash, generatorOutdated, writeGeneratorStamp } from './sdeGenerator.mjs';
 
 const REQUIRED = [
   'index.json',
@@ -64,12 +68,16 @@ async function latestRelease() {
 
 function rebuild(reason) {
   console.log(`[ensure:sde] ${reason}; running sde:index`);
+  const hash = generatorHash();
   const result = spawnSync(process.execPath, [path.join('scripts', 'build-sde-index.mjs')], {
     stdio: 'inherit',
   });
   if (result.status !== 0) {
     console.warn('[ensure:sde] sde:index failed (offline?). Run `npm run sde:index` when online.');
+    return false;
   }
+  writeGeneratorStamp(dir, hash);
+  return true;
 }
 
 /** 搜索索引每行要有 8 列（含体积、元组别）；旧格式的索引同一个 release 下也要重新生成 */
@@ -92,32 +100,18 @@ const fittingFormatOutdated = () => {
   }
 };
 
-/** 突变质体表（深渊装备编辑用）；测试用的固定索引没有这张表，所以只在允许刷新时检查 */
-const hasMutaplasmids = () =>
-  Boolean(JSON.parse(fs.readFileSync(path.join(dir, 'fitting-index.json'), 'utf8')).mutaplasmids);
-
-/** 建筑服务模块的槽位代码；同样只在允许刷新时检查 */
-const hasServiceSlots = () =>
-  JSON.parse(fs.readFileSync(path.join(dir, 'fitting-index.json'), 'utf8')).types.some(
-    (row) => row[5] === 6,
-  );
-
-/** 星系内地图要的反查表；测试用的固定索引没有这个文件，所以只在允许刷新时检查 */
-const hasEffectSuns = () =>
-  Boolean(JSON.parse(fs.readFileSync(path.join(dir, 'map-universe.json'), 'utf8')).effectSuns);
-
-if (missing.length > 0) {
+if (process.argv.includes('--force')) {
+  if (!rebuild('forced')) {
+    process.exitCode = 1;
+  }
+} else if (missing.length > 0) {
   rebuild(`missing ${missing.join(', ')}`);
 } else if (searchFormatOutdated()) {
   rebuild('types-search.json has an older row format');
 } else if (fittingFormatOutdated()) {
   rebuild('fitting-index.json has an older row format');
-} else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && !hasMutaplasmids()) {
-  rebuild('fitting-index.json has no mutaplasmid table');
-} else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && !hasServiceSlots()) {
-  rebuild('fitting-index.json has no service slot codes');
-} else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && !hasEffectSuns()) {
-  rebuild('map-universe.json has no effect sun table');
+} else if (process.env.SDE_INDEX_NO_REFRESH !== '1' && generatorOutdated(dir)) {
+  rebuild('the index was written by a different version of the generator');
 } else if (process.env.SDE_INDEX_NO_REFRESH !== '1') {
   const local = localRelease();
   const latest = await latestRelease();

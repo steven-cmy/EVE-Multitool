@@ -454,7 +454,14 @@
       "fuelToOnline": "Bloques de combustible para conectar",
       "fuelHint": "Módulos de servicio conectados, con las bonificaciones de la estructura; sin redondear",
       "blocked": "Módulos que no pueden conectarse",
-      "blockedHint": "No se permiten en el nivel de seguridad elegido y no se incluyen en los resultados"
+      "blockedHint": "No se permiten en el nivel de seguridad elegido y no se incluyen en los resultados",
+      "core": "Núcleo cuántico",
+      "coreInstalled": "Instalado",
+      "coreMissing": "No instalado",
+      "coreEmpty": "Ranura de núcleo cuántico vacía",
+      "coreInstall": "Haz clic para instalarlo",
+      "coreRemove": "Haz clic para quitarlo",
+      "coreHint": "No cambia las estadísticas. Sin núcleo, una estructura nueva se queda en la fase de activación con el casco expuesto, y no hay equipamiento de naves, anclaje ni reparación"
     }
   }
 }

@@ -215,7 +215,8 @@
       "subsystem": "Sous-systèmes",
       "service": "Emplacements de service",
       "drone": "Soute à drones",
-      "fighter": "Chasseurs"
+      "fighter": "Chasseurs",
+      "core": "Réacteur quantique"
     }
   }
 }

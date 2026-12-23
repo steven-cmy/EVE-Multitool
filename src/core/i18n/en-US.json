@@ -215,7 +215,8 @@
       "subsystem": "Subsystems",
       "service": "Service slots",
       "drone": "Drone bay",
-      "fighter": "Fighters"
+      "fighter": "Fighters",
+      "core": "Quantum core"
     }
   }
 }

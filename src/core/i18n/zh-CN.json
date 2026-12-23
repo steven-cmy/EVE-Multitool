@@ -215,7 +215,8 @@
       "subsystem": "子系统",
       "service": "服务槽",
       "drone": "无人机舱",
-      "fighter": "战斗机"
+      "fighter": "战斗机",
+      "core": "量子芯"
     }
   }
 }

@@ -109,6 +109,25 @@ describe('StatsPanel', () => {
     expect(render().text()).not.toContain('Full power');
   });
 
+  it('要求量子芯的建筑显示有没有装', async () => {
+    i18n.global.locale.value = 'en-US';
+    const core = { typeID: 56201, name: 'Core', installed: false };
+    const wrapper = mount(StatsPanel, {
+      props: {
+        stats: {
+          ...stats,
+          structure: { fullPower: false, fuelPerHour: 0, fuelToOnline: 0, securityBlocked: 0 },
+        } as unknown as FitStats,
+        conditions: useConditions(),
+        core,
+      },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.text()).toContain('Not installed');
+    await wrapper.setProps({ core: { ...core, installed: true } });
+    expect(wrapper.text()).not.toContain('Not installed');
+  });
+
   it('折叠状态在面板重新挂载后保持', async () => {
     const first = render();
     await first.find('.stats-group-head').trigger('click');

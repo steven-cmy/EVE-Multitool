@@ -199,6 +199,7 @@ import {
 } from '@/modules/fitting/domain/damageProfiles';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
+import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import {
   SECURITY_LEVELS,
   type Conditions,
@@ -226,6 +227,8 @@ const props = defineProps<{
   conditions: Conditions;
   /** 装了反应装甲时显示自适应开关 */
   showReactive?: boolean;
+  /** 建筑的量子核心；不需要核心的没有 */
+  core?: StructureCore;
 }>();
 const i18n = useI18n();
 
@@ -481,6 +484,16 @@ const structureGroups = (stats: FitStats): Group[] => {
       value: blocks(fuelToOnline),
     },
   ];
+  if (props.core) {
+    const { installed } = props.core;
+    rows.push({
+      key: 'core',
+      label: i18n.t('fitting.structure.core'),
+      value: i18n.t(`fitting.structure.${installed ? 'coreInstalled' : 'coreMissing'}`),
+      hint: i18n.t('fitting.structure.coreHint'),
+      danger: !installed,
+    });
+  }
   if (securityBlocked > 0) {
     rows.push({
       key: 'securityBlocked',
