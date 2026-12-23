@@ -362,7 +362,8 @@
       "importItem": "Import item",
       "structureCore": "Quantum core",
       "boosts": "Command boosts",
-      "environment": "Environment"
+      "environment": "Environment",
+      "graph": "DPS simulation"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
@@ -511,6 +512,78 @@
         "87177": "Triglavian System Effects - Minor Victory",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPS simulation",
+      "xAxis": "X axis",
+      "yAxis": "Y axis",
+      "range": "Range",
+      "auto": "Auto",
+      "distance": "Distance",
+      "anyDistance": "Within optimal",
+      "peak": "peak",
+      "attacker": "This ship",
+      "target": "Target",
+      "speed": "Speed",
+      "angle": "Angle",
+      "angleHint": "Angle between the direction of movement and the line between the ships; 90° is fully transversal",
+      "signature": "Signature radius",
+      "radius": "Ship radius",
+      "include": "Include",
+      "noWeapons": "This fit has no active modules, drones or fighters that deal damage",
+      "addTarget": "Add a target: a fit or a preset…",
+      "remove": "Remove",
+      "custom": "Custom target",
+      "ideal": "Ideal target (no resistances)",
+      "uniform": "Uniform resistances {percent}%",
+      "hint": "Average damage, without hit quality variance. Weapons that ramp up count at full power; the time axis starts from zero ramp and includes reloads. Fighter bombs are not counted. The formulas are checked against the Pyfa damage graph.",
+      "axis": {
+        "distance": "Distance",
+        "time": "Time",
+        "targetSpeed": "Target speed",
+        "targetSignature": "Target signature radius"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Volley",
+        "damage": "Damage dealt"
+      },
+      "options": {
+        "resists": "Target resistances",
+        "projected": "Webs, target painters, scramblers",
+        "lockRange": "Lock range",
+        "droneRange": "Drone control range"
+      },
+      "drones": {
+        "label": "Drones",
+        "auto": "Close in if fast enough",
+        "follow": "Always on target",
+        "stay": "Stay at this ship"
+      },
+      "layers": {
+        "shield": "Shield",
+        "armor": "Armor",
+        "hull": "Hull"
+      },
+      "resistMode": {
+        "label": "Resistances",
+        "auto": "Automatic layer",
+        "shield": "Shield resistances",
+        "armor": "Armor resistances",
+        "hull": "Hull resistances",
+        "weighted": "Weighted average"
+      },
+      "groups": {
+        "fits": "Fits",
+        "basic": "Basic",
+        "t1": "T1 ships",
+        "t2": "T2 ships",
+        "asteroid": "Asteroid belt NPCs",
+        "deadspace": "Deadspace NPCs",
+        "mission": "Mission and other NPCs",
+        "burnerTeam": "Burner teams",
+        "burner": "Burners"
       }
     }
   }

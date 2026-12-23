@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import { LINK_CATEGORIES, linkBuffs } from '../boosts';
-import { parseScenario, scenarioOf, withoutScenario, withScenario, type Scenario } from '../scenario';
+import { defaultGraph, parseGraph, type GraphSettings } from '../graphSettings';
+import {
+  parseScenario,
+  scenarioOf,
+  withoutScenario,
+  withScenario,
+  type Scenario,
+} from '../scenario';
 import { decodeScenario, encodeScenario, extractScenario } from '../scenarioLink';
 
 const fitOf = (ship: number): Fit => ({ ship: { type_id: ship }, items: [] });
@@ -36,6 +43,54 @@ describe('标准指挥加成', () => {
       expect(all).toEqual(single);
       expect(all.every((buff) => Number.isFinite(buff.value))).toBe(true);
     }
+  });
+});
+
+const graph: GraphSettings = {
+  ...defaultGraph(),
+  axis: 'time',
+  metric: 'damage',
+  range: 60,
+  distance: 12_000,
+  targets: [
+    ...defaultGraph().targets,
+    { kind: 'profile', resists: [0.1, 0, 0.5, 1], speed: 300, signature: 125, radius: 40 },
+    { kind: 'fit', name: '目标', fit: fitOf(587), skills: 'current', resistMode: 'armor' },
+  ],
+};
+
+describe('DPS 模拟的设置', () => {
+  it('分享参数往返一致，读不出的目标装配跳过', async () => {
+    const text = (await encodeScenario({ graph }, async (fit) => `esf1:ship${fit.ship.type_id}`))!;
+    expect(
+      await decodeScenario(text, async (esf) => fitOf(Number(esf.replace('ship', '')))),
+    ).toEqual({ graph });
+    const broken = await decodeScenario(text, async () => {
+      throw new Error('bad link');
+    });
+    expect(broken.graph?.targets).toHaveLength(2);
+  });
+
+  it('认不出的字段换成默认值，超出范围的不收', () => {
+    expect(parseGraph('x')).toBeUndefined();
+    expect(parseGraph({})).toEqual(defaultGraph());
+    const parsed = parseGraph({
+      axis: 'distance',
+      metric: 'damage',
+      range: -5,
+      targetSpeed: 9,
+      options: { resists: false, drones: 'nope' },
+      targets: [
+        { kind: 'profile', preset: 'nope', resists: [2, 'x', 0.5], signature: 0 },
+        { kind: 'fit', fit: {} },
+        null,
+      ],
+    });
+    expect(parsed).toEqual({
+      ...defaultGraph(),
+      options: { ...defaultGraph().options, resists: false },
+      targets: [{ kind: 'profile', resists: [0, 0, 0.5, 0], speed: 0, signature: null, radius: 0 }],
+    });
   });
 });
 

@@ -54,7 +54,7 @@ const ATTRIBUTE = {
  * 舰载机导弹能力一轮能打几发、每发回舰补给要多久。SDE 里没有这项数据，按中队角色取游戏里的数值
  * （和 PyFa 用的数值相同）。角色：1 制空、2 轻型攻击、4 重型攻击、5 重型远程。
  */
-const FIGHTER_MISSILES: Record<number, { shots: number; rearmPerShot: number }> = {
+export const FIGHTER_MISSILES: Record<number, { shots: number; rearmPerShot: number }> = {
   2: { shots: 12, rearmPerShot: 4000 },
   4: { shots: 6, rearmPerShot: 6000 },
   5: { shots: 3, rearmPerShot: 20000 },

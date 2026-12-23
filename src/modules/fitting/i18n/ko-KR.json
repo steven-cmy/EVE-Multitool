@@ -362,7 +362,8 @@
       "importItem": "장비 가져오기",
       "structureCore": "양자코어",
       "boosts": "커맨드 버스트 효과",
-      "environment": "환경 효과"
+      "environment": "환경 효과",
+      "graph": "DPS 시뮬레이션"
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"
@@ -511,6 +512,78 @@
         "87177": "트리글라비안 항성계 점령",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPS 시뮬레이션",
+      "xAxis": "가로축",
+      "yAxis": "세로축",
+      "range": "범위",
+      "auto": "자동",
+      "distance": "거리",
+      "anyDistance": "최적사거리 이내",
+      "peak": "최대",
+      "attacker": "내 함선",
+      "target": "대상",
+      "speed": "속도",
+      "angle": "각도",
+      "angleHint": "이동 방향과 두 함선을 잇는 선 사이의 각도입니다. 90°는 완전한 횡이동입니다",
+      "signature": "시그니처 반경",
+      "radius": "함선 반경",
+      "include": "포함",
+      "noWeapons": "이 피팅에는 피해를 주는 활성 모듈, 드론 또는 파이터가 없습니다",
+      "addTarget": "대상 추가: 피팅 또는 프리셋…",
+      "remove": "제거",
+      "custom": "사용자 지정 대상",
+      "ideal": "이상적인 대상 (저항 없음)",
+      "uniform": "균일 저항 {percent}%",
+      "hint": "명중 품질 편차를 제외한 평균 피해입니다. 피해가 점차 증가하는 무기는 최대치로 계산하며, 시간축은 처음부터 증가시키고 재장전을 포함합니다. 파이터 폭탄은 포함하지 않습니다. 계산식은 Pyfa 피해 그래프와 대조했습니다.",
+      "axis": {
+        "distance": "거리",
+        "time": "시간",
+        "targetSpeed": "대상 속도",
+        "targetSignature": "대상 시그니처 반경"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "일제사격 피해",
+        "damage": "누적 피해"
+      },
+      "options": {
+        "resists": "대상 저항",
+        "projected": "스테이시스 웹, 타겟 페인터, 스크램블러",
+        "lockRange": "락온 거리",
+        "droneRange": "드론 제어 범위"
+      },
+      "drones": {
+        "label": "드론",
+        "auto": "따라잡을 수 있으면 접근",
+        "follow": "항상 대상에 접근",
+        "stay": "내 함선 옆에 대기"
+      },
+      "layers": {
+        "shield": "실드",
+        "armor": "장갑",
+        "hull": "선체"
+      },
+      "resistMode": {
+        "label": "저항",
+        "auto": "자동 선택",
+        "shield": "실드 저항",
+        "armor": "장갑 저항",
+        "hull": "선체 저항",
+        "weighted": "가중 평균"
+      },
+      "groups": {
+        "fits": "피팅",
+        "basic": "기본",
+        "t1": "T1 함선",
+        "t2": "T2 함선",
+        "asteroid": "소행성 벨트 NPC",
+        "deadspace": "데드스페이스 NPC",
+        "mission": "미션 및 기타 NPC",
+        "burnerTeam": "Burner 팀",
+        "burner": "Burner"
       }
     }
   }

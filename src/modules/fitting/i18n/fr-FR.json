@@ -362,7 +362,8 @@
       "importItem": "Importer un objet",
       "structureCore": "Réacteur quantique",
       "boosts": "Bonus de commandement",
-      "environment": "Environnement"
+      "environment": "Environnement",
+      "graph": "Simulation de DPS"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
@@ -511,6 +512,78 @@
         "87177": "Victoire mineure triglavian",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "Simulation de DPS",
+      "xAxis": "Axe X",
+      "yAxis": "Axe Y",
+      "range": "Étendue",
+      "auto": "Automatique",
+      "distance": "Distance",
+      "anyDistance": "Optimale",
+      "peak": "maximum",
+      "attacker": "Ce vaisseau",
+      "target": "Cible",
+      "speed": "Vitesse",
+      "angle": "Angle",
+      "angleHint": "Angle entre la direction du déplacement et la ligne reliant les vaisseaux ; 90° est entièrement transversal",
+      "signature": "Rayon de signature",
+      "radius": "Rayon du vaisseau",
+      "include": "Inclure",
+      "noWeapons": "Cet équipement n’a aucun module actif, drone ou chasseur infligeant des dégâts",
+      "addTarget": "Ajouter une cible : équipement ou modèle…",
+      "remove": "Retirer",
+      "custom": "Cible personnalisée",
+      "ideal": "Cible idéale (sans résistances)",
+      "uniform": "Résistances uniformes {percent}%",
+      "hint": "Dégâts moyens, sans la variation de qualité des tirs. Les armes dont les dégâts augmentent comptent à pleine puissance ; l’axe du temps part de zéro et inclut les rechargements. Les bombes des chasseurs ne sont pas comptées. Les formules ont été vérifiées avec le graphique de dégâts de Pyfa.",
+      "axis": {
+        "distance": "Distance",
+        "time": "Temps",
+        "targetSpeed": "Vitesse de la cible",
+        "targetSignature": "Rayon de signature de la cible"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Salve",
+        "damage": "Dégâts infligés"
+      },
+      "options": {
+        "resists": "Résistances de la cible",
+        "projected": "Stases, marqueurs de cible, inhibiteurs",
+        "lockRange": "Portée de verrouillage",
+        "droneRange": "Portée de contrôle des drones"
+      },
+      "drones": {
+        "label": "Drones",
+        "auto": "Se rapprochent si assez rapides",
+        "follow": "Toujours sur la cible",
+        "stay": "Restent près du vaisseau"
+      },
+      "layers": {
+        "shield": "Bouclier",
+        "armor": "Blindage",
+        "hull": "Coque"
+      },
+      "resistMode": {
+        "label": "Résistances",
+        "auto": "Couche automatique",
+        "shield": "Résistances du bouclier",
+        "armor": "Résistances du blindage",
+        "hull": "Résistances de la coque",
+        "weighted": "Moyenne pondérée"
+      },
+      "groups": {
+        "fits": "Équipements",
+        "basic": "De base",
+        "t1": "Vaisseaux T1",
+        "t2": "Vaisseaux T2",
+        "asteroid": "PNJ des ceintures d’astéroïdes",
+        "deadspace": "PNJ de Deadspace",
+        "mission": "PNJ de mission et autres",
+        "burnerTeam": "Équipes Burner",
+        "burner": "Burner"
       }
     }
   }

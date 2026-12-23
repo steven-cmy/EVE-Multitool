@@ -4,6 +4,7 @@ import { stripTemplateAbyssal } from '@/modules/fitting/domain/model';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { FITTING_SECURITY } from '@/modules/fitting/ui/useConditions';
 import { scenarioOf, withoutScenario } from '@/modules/fitting/domain/scenario';
+import type { CombatProfile } from '@/modules/fitting/domain/engine/combat';
 import type { IncomingRequest } from '@/modules/fitting/domain/engine/incoming';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
@@ -97,8 +98,8 @@ export function useFitEngine(deps: FitEngineDeps) {
     };
   };
 
-  /** 按当前的技能、条件和放出的无人机计算任意一个装配 */
-  const calculateFit = async (target: EsfFit) => {
+  /** 按当前的技能、条件和放出的无人机计算任意一个装配；`combat` 另外给出伤害图用的数据 */
+  const calculateFit = async (target: EsfFit, options: { combat?: boolean } = {}) => {
     // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
     const requested = (
       stacks: { typeID: number; key?: string }[],
@@ -136,7 +137,45 @@ export function useFitEngine(deps: FitEngineDeps) {
       singleHit: kinds?.singleHit,
       incoming,
       validate: true,
+      combat: options.combat,
     });
+  };
+
+  /**
+   * 伤害图里当目标的装配：指定技能、和当前装配处在同样的环境里，不放无人机。
+   * 反应装甲按均匀伤害适应（对手打什么伤害由曲线决定，这里不来回迭代）。
+   */
+  const combatOfTarget = async (
+    target: EsfFit,
+    skills: 'all5' | 'current',
+    environment: number[],
+  ): Promise<CombatProfile | undefined> => {
+    const isStructure = isStructureType(target.ship.type_id);
+    const [kinds] = await Promise.all([
+      highSlotKinds(target).catch(() => undefined),
+      skills === 'all5' ? skillStore.ensureSkillIDs().catch(() => undefined) : undefined,
+    ]);
+    const result = await getEngineClient().calculate({
+      fit: stripTemplateAbyssal(withoutScenario(target), abyssalTypes.value),
+      skills:
+        skills === 'all5'
+          ? Object.fromEntries(skillStore.skillIDs.map((id) => [id, 5]))
+          : { ...skillStore.skills },
+      environment: {
+        damage_profile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
+        reactive_armor: 'damage_profile',
+        security: isStructure ? conditions.structureSecurity.value : FITTING_SECURITY,
+      },
+      turrets: kinds?.turrets,
+      singleHit: kinds?.singleHit,
+      incoming:
+        environment.length > 0 && !isStructure
+          ? { environment: [...environment], links: [], fits: [] }
+          : undefined,
+      validate: false,
+      combat: true,
+    });
+    return result.combat;
   };
 
   const recalculate = async () => {
@@ -185,5 +224,5 @@ export function useFitEngine(deps: FitEngineDeps) {
       engineError.value = err instanceof Error ? err.message : String(err);
     }
   };
-  return { recalculate, loadEngine, calculateFit };
+  return { recalculate, loadEngine, calculateFit, combatOfTarget };
 }

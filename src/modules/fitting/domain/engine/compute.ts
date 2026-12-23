@@ -10,8 +10,13 @@ import {
   resetDroneStates,
   type FitStats,
 } from './esf';
-import { correctAttributes, needsAttributeCorrection } from './attributeCorrections';
+import {
+  correctAttributes,
+  needsAttributeCorrection,
+  NO_ATTRIBUTE_CORRECTION,
+} from './attributeCorrections';
 import { capacitorOf } from './capacitorSimulation';
+import { combatProfile, type CombatProfile } from './combat';
 import { correctDps } from './dpsCorrections';
 import { moduleColumns } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
@@ -56,12 +61,15 @@ export interface ComputeInput {
   singleHit?: number[];
   damageProfile?: DamageProfile;
   validate?: boolean;
+  /** 另外给出伤害图用的数据 */
+  combat?: boolean;
 }
 
 export interface ComputeResult {
   stats: FitStats;
   violations: FitViolation[];
   limits: LaunchLimits;
+  combat?: CombatProfile;
 }
 
 const MODULE_RACKS = new Set(['high', 'medium', 'low', 'rig', 'subsystem', 'service']);
@@ -173,11 +181,14 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   }
   const dps = correctDps(calculated, calculation, new Set(input.singleHit ?? []));
   const shipOverrides = new Map<number, number>();
-  if (needsAttributeCorrection(calculated, calculation)) {
-    const corrected = correctAttributes(
-      calculated,
-      calculateFit(calculated, { validate: false, sources: true }),
-    );
+  let corrected = NO_ATTRIBUTE_CORRECTION;
+  const corrects = needsAttributeCorrection(calculated, calculation);
+  const detailed =
+    corrects || input.combat
+      ? calculateFit(calculated, { validate: false, sources: true })
+      : calculation;
+  if (corrects) {
+    corrected = correctAttributes(calculated, detailed);
     for (const [attribute, value] of corrected.ship) {
       shipOverrides.set(attribute, value);
     }
@@ -193,13 +204,33 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   );
   shipOverrides.set(esfAttribute('capacitorStablePercentage'), capacitor.percent);
   shipOverrides.set(esfAttribute('capacitorDepletesIn'), capacitor.depletesIn);
+  const stats: FitStats = {
+    ...readStats(calculation, input.damageProfile, dps, shipOverrides),
+    modules: moduleColumns(calculated, calculation),
+    structure: structureStats(calculated, calculation, blocked),
+  };
   return {
-    stats: {
-      ...readStats(calculation, input.damageProfile, dps, shipOverrides),
-      modules: moduleColumns(calculated, calculation),
-      structure: structureStats(calculated, calculation, blocked),
-    },
+    stats,
     violations: describeViolations(calculation, calculated),
     limits,
+    ...(input.combat
+      ? {
+          combat: combatProfile({
+            fit: calculated,
+            calculation: detailed,
+            correction: corrected,
+            singleHit: new Set(input.singleHit ?? []),
+            shipAttribute: (id) =>
+              shipOverrides.get(id) ?? detailed.ship.attributes.get(id)?.value ?? 0,
+            repairs: {
+              shield: stats.repairs.shield.hp,
+              armor: stats.repairs.armor.hp,
+              hull: stats.repairs.hull.hp,
+              passive: stats.repairs.passiveShield.hp,
+            },
+            isStructure: stats.structure !== undefined,
+          }),
+        }
+      : {}),
   };
 }

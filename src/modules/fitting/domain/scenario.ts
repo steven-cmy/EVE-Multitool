@@ -1,6 +1,7 @@
 import type { Fit } from '@eveshipfit/dogma-engine';
 import { isLinkKey } from './boosts';
 import { settleEnvironments } from './environments';
+import { parseGraph, type GraphSettings } from './graphSettings';
 
 /**
  * 装配以外的条件：谁给指挥加成、在什么环境里等。
@@ -36,6 +37,8 @@ export interface Scenario {
   boosts?: Boost[];
   /** 天象等环境效果的 typeID，见 environments.ts */
   environment?: number[];
+  /** DPS 模拟的目标和设置；不影响面板数值 */
+  graph?: GraphSettings;
 }
 
 export type ScenarioFit = Fit & { scenario?: Scenario };
@@ -108,8 +111,10 @@ export function parseScenario(raw: unknown): Scenario {
   const environment = Array.isArray(raw.environment)
     ? settleEnvironments((raw.environment as number[]).slice(0, 50))
     : [];
+  const graph = parseGraph(raw.graph);
   return {
     ...(boosts.length > 0 ? { boosts } : {}),
     ...(environment.length > 0 ? { environment } : {}),
+    ...(graph ? { graph } : {}),
   };
 }
