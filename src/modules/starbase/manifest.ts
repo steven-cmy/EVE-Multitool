@@ -1,4 +1,3 @@
-import { BuildingFortress } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 
@@ -12,9 +11,8 @@ export default defineModule({
     {
       route: 'starbase',
       order: 85,
-      // 加达里控制塔
-      eveIcon: 16213,
-      icon: BuildingFortress,
+      icon: 2193,
+      section: 'setup',
       group: 'combat',
       title: 'starbase.title',
       card: { title: 'home.cards.starbase.title', desc: 'home.cards.starbase.desc' },

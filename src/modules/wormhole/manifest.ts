@@ -1,4 +1,3 @@
-import { Tornado } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 
@@ -12,7 +11,7 @@ export default defineModule({
     {
       route: 'wormhole',
       order: 140,
-      icon: Tornado,
+      icon: 3736,
       group: 'navigation',
       title: 'wormhole.title',
       card: { title: 'home.cards.wormhole.title', desc: 'home.cards.wormhole.desc' },
