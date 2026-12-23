@@ -87,6 +87,8 @@ fn setup(name: &str) -> Router {
             ("bpo_overlay.png", solid(64, [0, 0, 0, 0])),
             ("bpc.png", solid(64, [40, 50, 60, 255])),
             ("bpc_overlay.png", solid(64, [0, 0, 0, 0])),
+            ("badge-new-meta-t4.png", solid(16, [120, 0, 0, 255])),
+            ("badge-old-meta-early-t1.png", solid(16, [1, 2, 3, 255])),
         ],
     );
     let store = Store::new(dir.join("store"));
@@ -293,6 +295,36 @@ async fn serves_single_badges() {
         get(&app, "/v1/icons/badges/clean/meta-t2.png").await.0,
         StatusCode::NOT_FOUND
     );
+}
+
+/// 没有物品使用的角标也能单独取图、单独画，并列在角标目录和接口说明里。
+#[tokio::test]
+async fn serves_badges_that_no_item_uses() {
+    let app = setup("unused-badge");
+    for (path, color) in [
+        ("new/meta-t4", [120, 0, 0, 255]),
+        ("old/meta-early-t1", [1, 2, 3, 255]),
+    ] {
+        let (status, png) = get(&app, &format!("/v1/icons/badges/{path}.png")).await;
+        assert_eq!(status, StatusCode::OK, "{path}");
+        assert_eq!(size(&png), (16, 16));
+        assert_eq!(pixel(&png, 3, 3), color);
+        let badge = path.replace('/', ":");
+        let (status, png) = get(&app, &format!("/v1/icons/compose/64.png?badges={badge}")).await;
+        assert_eq!(status, StatusCode::OK, "{badge}");
+        assert_eq!(pixel(&png, 3, 3), color);
+    }
+    let (status, png) = get(&app, "/v1/icons/badges/old/meta-t4.png").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(size(&png), (16, 16));
+
+    let list: serde_json::Value =
+        serde_json::from_slice(&get(&app, "/v1/icons/badges.json").await.1).unwrap();
+    let doc: serde_json::Value = serde_json::from_slice(&get(&app, "/v1/icons").await.1).unwrap();
+    for name in ["meta-t4", "meta-early-t1", "meta-early-t2", "meta-early-t3"] {
+        assert!(list["badges"][name].is_string(), "{name}");
+        assert!(doc["x-badges"][name].is_string(), "{name}");
+    }
 }
 
 #[tokio::test]

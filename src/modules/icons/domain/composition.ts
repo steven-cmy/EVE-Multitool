@@ -13,10 +13,6 @@ export const BADGES = {
     't1',
     't2',
     't3',
-    't4',
-    'early-t1',
-    'early-t2',
-    'early-t3',
     'faction',
     'deadspace',
     'officer',
@@ -29,12 +25,20 @@ export const BADGES = {
     'structure-t1',
     'structure-t2',
     'structure-faction',
+    't4',
+    'early-t1',
+    'early-t2',
+    'early-t3',
   ],
   clone: ['alpha', 'omega'],
   module: ['high', 'medium', 'low', 'rig', 'subsystem'],
 } as const;
 export type Corner = keyof typeof BADGES;
 export const CORNERS = Object.keys(BADGES) as Corner[];
+
+/** 未发布的角标：客户端里有，但没有物品使用；列在最后 */
+const UNPUBLISHED_BADGES: readonly string[] = ['t4', 'early-t1', 'early-t2', 'early-t3'];
+export const isUnpublishedBadge = (name: string) => UNPUBLISHED_BADGES.includes(name);
 
 /** 一套里有哪些角标：最早的科技等级图案只在旧版里 */
 export const badgeNames = (set: BadgeSet, corner: Corner): readonly string[] =>
@@ -109,6 +113,14 @@ export const compositionQuery = (composition: Composition): Record<string, strin
 export const isDrawable = (composition: Composition): boolean =>
   Boolean(composition.icon || composition.background) ||
   (!composition.overlay && placed(composition).length > 0);
+
+/** 只选了一个角标、没有别的内容时，这个角标原图（16×16）的地址 */
+export function badgePath(composition: Composition): string | undefined {
+  const [badge, ...others] = placed(composition);
+  if (!badge || others.length || composition.icon || composition.background || composition.overlay)
+    return undefined;
+  return `/badges/${badge.set}/${badge.name}.png`;
+}
 
 /**
  * 能用原有链接表示时返回它（旧版服务也认）：有图标，背景和叠加层同时是一种或都没有，角标出自同一套。

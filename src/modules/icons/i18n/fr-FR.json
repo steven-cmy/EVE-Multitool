@@ -57,7 +57,8 @@
     "format": {
       "url": "Lien",
       "markdown": "Markdown",
-      "html": "HTML"
+      "html": "HTML",
+      "badge": "Badge seul"
     }
   }
 }

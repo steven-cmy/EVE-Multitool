@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   badgeNames,
+  badgePath,
+  isUnpublishedBadge,
   classicPath,
   classicResult,
   composePath,
@@ -106,6 +108,24 @@ describe('图标组合的地址', () => {
 });
 
 describe('角标', () => {
+  it('只选一个角标时给出角标原图的地址，未发布的也一样', () => {
+    const path = (query: Record<string, string>) => badgePath(parseComposition(query));
+    expect(path({ icon: 'none', badges: 'new:meta-t4' })).toBe('/badges/new/meta-t4.png');
+    expect(path({ icon: 'none', badges: 'old:meta-early-t1' })).toBe(
+      '/badges/old/meta-early-t1.png',
+    );
+    expect(path({ icon: 'none', badges: 'new:meta-t4,new:clone-omega' })).toBeUndefined();
+    expect(path({ icon: '34', badges: 'new:meta-t4' })).toBeUndefined();
+    expect(path({ icon: 'none', background: 'bpo', badges: 'new:meta-t4' })).toBeUndefined();
+  });
+
+  it('未发布的角标排在每一行的最后', () => {
+    for (const set of ['old', 'new'] as const) {
+      const flags = badgeNames(set, 'meta').map(isUnpublishedBadge);
+      expect(flags.indexOf(true)).toBeGreaterThan(flags.lastIndexOf(false));
+    }
+  });
+
   it('T4 两套都有，最早的科技等级图案只在旧版里', () => {
     expect(badgeNames('new', 'meta')).toContain('t4');
     expect(badgeNames('old', 'meta')).toEqual(expect.arrayContaining(['t4', 'early-t1']));
