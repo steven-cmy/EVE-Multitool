@@ -9,6 +9,8 @@
     "item": "物品图标",
     "noItem": "不画物品图标",
     "removeItem": "去掉图标",
+    "look": "图标种类",
+    "product": "产物",
     "background": "背景",
     "overlay": "叠加层",
     "badges": "角标",
@@ -20,6 +22,7 @@
     "unsupported": "当前图标服务不支持：",
     "blocked": {
       "noIcon": "不画物品图标",
+      "copyLayers": "给蓝图拷贝图再加背景或叠加层",
       "ownBackground": "蓝图、反应公式和古文物的图标自带背景，再加一层背景或叠加层",
       "mixedLayers": "背景和叠加层一个用蓝图原版、一个用蓝图拷贝",
       "mixedBadges": "旧版和新版角标混用"

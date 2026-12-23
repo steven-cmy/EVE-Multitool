@@ -80,6 +80,21 @@ describe('图标组合的地址', () => {
     ]);
   });
 
+  it('蓝图拷贝图用原有的 _bpc 链接，可以加角标，不能再加图层或混用两套角标', () => {
+    const copy = make({ icon: 691, copy: true });
+    expect(classicPath(copy, true)).toBe('/clean/691_64_bpc.png');
+    const badges: Composition['badges'] = { meta: { set: 'new', name: 't2' } };
+    expect(classicResult({ ...copy, badges }, true)).toEqual({
+      path: '/clean/691_64_bpc.png?add=meta-t2&badges=new',
+      blocked: [],
+    });
+    expect(classicPath({ ...copy, background: 'bpc', overlay: 'bpc' }, true)).toBeUndefined();
+    const mixed = { ...badges, clone: { set: 'old', name: 'alpha' } as const };
+    expect(classicResult({ ...copy, overlay: 'bpo', badges: mixed }, true)).toEqual({
+      blocked: ['copyLayers', 'mixedBadges'],
+    });
+  });
+
   it('画不出东西的组合', () => {
     const badges: Composition['badges'] = { meta: { set: 'old', name: 't1' } };
     expect(isDrawable(make({ icon: undefined }))).toBe(false);
@@ -99,6 +114,8 @@ describe('页面网址', () => {
       size: '256',
     };
     expect(compositionQuery(parseComposition(query))).toEqual(query);
+    const copy = { icon: '691', look: 'copy', size: '128' };
+    expect(compositionQuery(parseComposition(copy))).toEqual(copy);
     const bad = {
       icon: '-3',
       background: 'xl',

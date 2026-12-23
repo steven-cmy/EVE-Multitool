@@ -9,6 +9,8 @@
     "item": "아이템 아이콘",
     "noItem": "아이템 아이콘 없음",
     "removeItem": "아이콘 제거",
+    "look": "아이콘 종류",
+    "product": "제품",
     "background": "배경",
     "overlay": "오버레이",
     "badges": "배지",
@@ -20,6 +22,7 @@
     "unsupported": "이 아이콘 서비스로는 다음을 할 수 없습니다:",
     "blocked": {
       "noIcon": "아이템 아이콘 생략",
+      "copyLayers": "블루프린트 사본 아이콘에 배경이나 오버레이 추가",
       "ownBackground": "이미 배경이 있는 블루프린트, 반응식, 유물 아이콘에 배경이나 오버레이 추가",
       "mixedLayers": "배경과 오버레이에 블루프린트 원본과 사본을 섞어 사용",
       "mixedBadges": "이전 배지와 새 배지를 섞어 사용"

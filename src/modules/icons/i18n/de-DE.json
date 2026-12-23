@@ -9,6 +9,8 @@
     "item": "Gegenstands-Icon",
     "noItem": "Kein Gegenstands-Icon",
     "removeItem": "Icon entfernen",
+    "look": "Symbolart",
+    "product": "Produkt",
     "background": "Hintergrund",
     "overlay": "Overlay",
     "badges": "Abzeichen",
@@ -20,6 +22,7 @@
     "unsupported": "Dieser Symboldienst kann Folgendes nicht:",
     "blocked": {
       "noIcon": "Das Gegenstandssymbol weglassen",
+      "copyLayers": "Dem Symbol der Blaupausenkopie Hintergrund oder Overlay hinzufügen",
       "ownBackground": "Blaupausen, Reaktionsformeln oder Relikten, deren Symbole bereits einen Hintergrund haben, Hintergrund oder Overlay hinzufügen",
       "mixedLayers": "Blaupausenoriginal und Blaupausenkopie als Hintergrund und Overlay mischen",
       "mixedBadges": "Alte und neue Abzeichen mischen"

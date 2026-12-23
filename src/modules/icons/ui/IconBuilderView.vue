@@ -16,16 +16,33 @@
           <div class="icons-controls">
             <div>
               <h2>{{ $t('icons.item') }}</h2>
-              <TypePicker @select="(row) => update({ icon: row[0] })" />
+              <TypePicker @select="(row) => update({ icon: row[0], copy: false })" />
               <p class="icons-item">
                 <span v-if="value.icon">
                   {{ itemName }} <span class="muted num">{{ value.icon }}</span>
                 </span>
                 <span v-else class="muted">{{ $t('icons.noItem') }}</span>
-                <n-button v-if="value.icon" size="tiny" @click="update({ icon: undefined })">{{
-                  $t('icons.removeItem')
-                }}</n-button>
+                <n-button
+                  v-if="value.icon"
+                  size="tiny"
+                  @click="update({ icon: undefined, copy: false })"
+                  >{{ $t('icons.removeItem') }}</n-button
+                >
               </p>
+            </div>
+
+            <div v-if="lookOptions.length > 1">
+              <h2 id="icons-look">{{ $t('icons.look') }}</h2>
+              <n-radio-group
+                size="small"
+                aria-labelledby="icons-look"
+                :value="currentLook"
+                @update:value="setLook"
+              >
+                <n-radio-button v-for="look in lookOptions" :key="look" :value="look">{{
+                  look === 'product' ? $t('icons.product') : $t(`icons.layer.${look}`)
+                }}</n-radio-button>
+              </n-radio-group>
             </div>
 
             <div v-for="layer in ['background', 'overlay'] as const" :key="layer">
@@ -130,11 +147,14 @@ import {
   SIZES,
   type Composition,
 } from '../domain/composition';
+import { findLooks, type Look, type Looks } from '../domain/looks';
 import { iconBase, loadImage, probeService, type ServiceSupport } from '../domain/service';
 import BadgePicker from './BadgePicker.vue';
 
-/** 图标自带背景的分类：蓝图（含反应公式）、遗物 */
-const OWN_BACKGROUND_CATEGORIES = [9, 34];
+/** 蓝图（含反应公式） */
+const BLUEPRINT_CATEGORY = 9;
+/** 图标自带背景的分类：蓝图、遗物 */
+const OWN_BACKGROUND_CATEGORIES = [BLUEPRINT_CATEGORY, 34];
 
 const { t } = useI18n();
 const route = useRoute();
@@ -149,12 +169,19 @@ onMounted(async () => {
 
 /** 组合只存在网址里，方便分享和后退 */
 const value = computed(() => parseComposition(route.query));
+/** 选了拷贝图；只对蓝图有意义，别的物品忽略这个参数 */
+const wantsCopy = computed(() => Boolean(value.value.copy && item.value?.isBlueprint));
 const update = (patch: Partial<Composition>) =>
   void router.replace({ query: compositionQuery({ ...value.value, ...patch }) });
 const setLayer = (layer: 'background' | 'overlay', next: string) =>
   update({ [layer]: LAYERS.find((kind) => kind === next) });
 
-const item = ref<{ id: number; name?: Localized; hasOwnBackground?: boolean }>();
+const item = ref<{
+  id: number;
+  name?: Localized;
+  hasOwnBackground?: boolean;
+  isBlueprint?: boolean;
+}>();
 watch(
   () => value.value.icon,
   async (id) => {
@@ -164,7 +191,30 @@ watch(
     if (value.value.icon !== id) return;
     // 分类查不到时不下结论：有自由组合接口就用它，没有就照普通物品试原有链接
     const hasOwnBackground = group && OWN_BACKGROUND_CATEGORIES.includes(group.categoryID);
-    item.value = { id, name: type?.name, hasOwnBackground };
+    const isBlueprint = group?.categoryID === BLUEPRINT_CATEGORY;
+    item.value = { id, name: type?.name, hasOwnBackground, isBlueprint };
+  },
+  { immediate: true },
+);
+
+/** 当前物品和它的产物或蓝图之间可以换的图标；在同一组里切换时不用重查 */
+const looks = ref<Looks>({});
+const lookOptions = computed(() => Object.keys(looks.value) as Look[]);
+const currentLook = computed<Look>(() => {
+  if (value.value.icon !== looks.value.bpo) return 'product';
+  return wantsCopy.value ? 'bpc' : 'bpo';
+});
+const setLook = (look: Look) => update({ icon: looks.value[look], copy: look === 'bpc' });
+watch(
+  () => value.value.icon,
+  async (id) => {
+    if (id && Object.values(looks.value).includes(id)) return;
+    looks.value = {};
+    if (!id || !base) return;
+    const found = await findLooks(id, (blueprint) =>
+      loadImage(`${base}/clean/${blueprint}_64_bpc.png`),
+    ).catch(() => ({}));
+    if (value.value.icon === id) looks.value = found;
   },
   { immediate: true },
 );
@@ -174,17 +224,22 @@ const itemName = computed(() =>
   value.value.icon && itemReady.value ? pickLocale(item.value?.name, lang.value) : '',
 );
 
-/** 服务是旧版时，原有链接能出的图；别的情况为空 */
+/** 只能用原有链接时（服务是旧版，或者要蓝图拷贝图）能出的图；别的情况为空 */
 const classic = computed(() =>
-  support.value === 'classic' && itemReady.value && isDrawable(value.value)
-    ? classicResult(value.value, item.value?.hasOwnBackground ?? false)
+  (support.value === 'classic' || (support.value === 'full' && wantsCopy.value)) &&
+  itemReady.value &&
+  isDrawable(value.value)
+    ? classicResult(
+        { ...value.value, copy: wantsCopy.value },
+        item.value?.hasOwnBackground ?? false,
+      )
     : undefined,
 );
 const blockers = computed(() => classic.value?.blocked ?? []);
 
 /** 当前组合的地址；画不出来、服务不支持或还没查完时为空 */
 const url = computed(() => {
-  const current = value.value;
+  const current = { ...value.value, copy: false };
   if (!support.value || support.value === 'offline') return undefined;
   if (!itemReady.value || !isDrawable(current)) return undefined;
   const path = classic.value

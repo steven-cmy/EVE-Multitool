@@ -9,6 +9,8 @@
     "item": "Icône d'objet",
     "noItem": "Sans icône d'objet",
     "removeItem": "Retirer l'icône",
+    "look": "Type d'icône",
+    "product": "Produit",
     "background": "Fond",
     "overlay": "Calque",
     "badges": "Badges",
@@ -20,6 +22,7 @@
     "unsupported": "Ce service d'icônes ne peut pas :",
     "blocked": {
       "noIcon": "Omettre l'icône de l'objet",
+      "copyLayers": "Ajouter un arrière-plan ou une superposition à l'icône de la copie de plan",
       "ownBackground": "Ajouter un arrière-plan ou une superposition aux plans, formules de réaction ou reliques, dont l'icône a déjà un arrière-plan",
       "mixedLayers": "Mélanger plan original et copie de plan pour l'arrière-plan et la superposition",
       "mixedBadges": "Mélanger anciens et nouveaux badges"

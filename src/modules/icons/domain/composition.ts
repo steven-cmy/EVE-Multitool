@@ -41,6 +41,8 @@ export interface PlacedBadge {
 export interface Composition {
   size: number;
   icon?: number;
+  /** 图标是蓝图时用它的拷贝图 */
+  copy?: boolean;
   background?: Layer;
   overlay?: Layer;
   badges: Partial<Record<Corner, PlacedBadge>>;
@@ -80,6 +82,7 @@ export function parseComposition(query: Record<string, unknown>): Composition {
   return {
     size: SIZES.find((size) => String(size) === query.size) ?? DEFAULT_SIZE,
     icon: icon === 'none' ? undefined : /^[1-9]\d{0,8}$/.test(icon) ? Number(icon) : DEFAULT_ICON,
+    ...(query.look === 'copy' && { copy: true }),
     background: oneOf(LAYERS, text(query.background)),
     overlay: oneOf(LAYERS, text(query.overlay)),
     badges,
@@ -88,6 +91,7 @@ export function parseComposition(query: Record<string, unknown>): Composition {
 
 export const compositionQuery = (composition: Composition): Record<string, string> => ({
   icon: String(composition.icon ?? 'none'),
+  ...(composition.copy && { look: 'copy' }),
   ...(composition.background && { background: composition.background }),
   ...(composition.overlay && { overlay: composition.overlay }),
   ...(badgeList(composition) && { badges: badgeList(composition) }),
@@ -102,25 +106,29 @@ export const isDrawable = (composition: Composition): boolean =>
 /**
  * 能用原有链接表示时返回它（旧版服务也认）：有图标，背景和叠加层同时是一种或都没有，角标出自同一套。
  * 蓝图、反应公式和遗物的图标自带背景，原有链接的 `_bpo` / `_bpc` 对它们是另外的意思，所以加了图层就不能用。
+ * 蓝图拷贝图（`copy`）就是蓝图的 `_bpc`。
  */
 export function classicPath(
   composition: Composition,
   hasOwnBackground: boolean,
 ): string | undefined {
-  const { icon, size, background, overlay } = composition;
-  if (!icon || background !== overlay || (background && hasOwnBackground)) return undefined;
+  const { icon, size, copy, background, overlay } = composition;
+  if (!icon || background !== overlay || (background && (hasOwnBackground || copy)))
+    return undefined;
   const badges = placed(composition);
   const set = badges[0]?.set;
   if (badges.some((badge) => badge.set !== set)) return undefined;
-  const file = `/clean/${icon}_${size}${background ? `_${background}` : ''}.png`;
+  const variant = copy ? 'bpc' : background;
+  const file = `/clean/${icon}_${size}${variant ? `_${variant}` : ''}.png`;
   return set ? `${file}?add=${badges.map((badge) => badge.name).join(',')}&badges=${set}` : file;
 }
 
 /** 原有链接做不到的地方 */
-export type ClassicBlocker = 'noIcon' | 'ownBackground' | 'mixedLayers' | 'mixedBadges';
+export type ClassicBlocker =
+  'noIcon' | 'copyLayers' | 'ownBackground' | 'mixedLayers' | 'mixedBadges';
 
 /**
- * 服务没有自由组合接口时，用原有链接出图。`_bpo` / `_bpc` 总是把背景和叠加层一起画，
+ * 只能用原有链接时（服务没有自由组合接口，或者要蓝图拷贝图）怎么出图。`_bpo` / `_bpc` 总是把背景和叠加层一起画，
  * 所以只选了其中一层时补上另一层（`added`）；真的做不到时列出是哪几项（`blocked`）。
  */
 export function classicResult(
@@ -131,7 +139,8 @@ export function classicResult(
   const look = background ?? overlay;
   const blocked: ClassicBlocker[] = [];
   if (!icon) blocked.push('noIcon');
-  if (icon && look && hasOwnBackground) blocked.push('ownBackground');
+  if (icon && look && composition.copy) blocked.push('copyLayers');
+  else if (icon && look && hasOwnBackground) blocked.push('ownBackground');
   if (background && overlay && background !== overlay) blocked.push('mixedLayers');
   if (new Set(placed(composition).map((badge) => badge.set)).size > 1) blocked.push('mixedBadges');
   if (blocked.length) return { blocked };
@@ -142,7 +151,7 @@ export function classicResult(
   };
 }
 
-/** 自由组合接口的地址 */
+/** 自由组合接口的地址；它没有蓝图拷贝图 */
 export function composePath(composition: Composition): string {
   const { icon, size, background, overlay } = composition;
   const badges = badgeList(composition);

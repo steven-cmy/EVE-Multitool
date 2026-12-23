@@ -9,6 +9,8 @@
     "item": "Icono del objeto",
     "noItem": "Sin icono de objeto",
     "removeItem": "Quitar icono",
+    "look": "Tipo de icono",
+    "product": "Producto",
     "background": "Fondo",
     "overlay": "Capa",
     "badges": "Insignias",
@@ -20,6 +22,7 @@
     "unsupported": "Este servicio de iconos no puede hacer lo siguiente:",
     "blocked": {
       "noIcon": "Omitir el icono del objeto",
+      "copyLayers": "Añadir fondo o superposición al icono de la copia de plano",
       "ownBackground": "Añadir fondo o superposición a planos, fórmulas de reacción o reliquias, cuyos iconos ya tienen fondo",
       "mixedLayers": "Mezclar plano original y copia de plano como fondo y superposición",
       "mixedBadges": "Mezclar insignias antiguas y nuevas"
