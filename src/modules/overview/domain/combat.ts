@@ -118,8 +118,8 @@ export interface Health {
 }
 
 const ORE_ICONS = /asteroid|^harvestablecloud$/;
-/** 恒星、行星、虫洞 */
-const UNLOCKABLE_GROUPS = new Set([6, 7, 988]);
+/** 恒星、行星、卫星、虫洞 */
+const UNLOCKABLE_GROUPS = new Set([6, 7, 8, 988]);
 
 /** 行星之类的天体不能锁定 */
 export const canLock = (object: SampleObject): boolean => !UNLOCKABLE_GROUPS.has(object.groupID);

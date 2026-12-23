@@ -7,6 +7,14 @@
     "ko": "온대 행성",
     "zh": "行星（温和）"
   },
+  "14": {
+    "en": "Moon",
+    "es": "Luna",
+    "fr": "Lune",
+    "ja": "衛星",
+    "ko": "위성",
+    "zh": "卫星"
+  },
   "16": {
     "en": "Stargate (Caldari System)",
     "es": "Portal estelar (sistema caldari)",
@@ -38,6 +46,14 @@
     "ja": "カルダリトレードステーション",
     "ko": "칼다리 무역 정거장",
     "zh": "空间站（加达里3）"
+  },
+  "2233": {
+    "en": "Customs Office",
+    "es": "Aduana",
+    "fr": "Bureau de douane",
+    "ja": "税関",
+    "ko": "세관 사무소",
+    "zh": "海关办公室"
   },
   "2384": {
     "en": "Guristas Imputor",
@@ -143,6 +159,14 @@
     "ko": "구리스타스 익스팅귀시",
     "zh": "古斯塔斯 泯灭者"
   },
+  "13113": {
+    "en": "Sansha Sentry Gun",
+    "es": "Torreta centinela sansha",
+    "fr": "Sentinelle sansha",
+    "ja": "サンシャセントリーガン",
+    "ko": "산샤 센트리 포탑",
+    "zh": "萨沙岗哨炮"
+  },
   "13542": {
     "en": "Domination Nephilim",
     "es": "Nephilim de los Dominantes",
@@ -159,6 +183,46 @@
     "ko": "드레드 구리스타스 이레디케이터",
     "zh": "恐惧古斯塔斯 根除者"
   },
+  "16814": {
+    "en": "Sansha Bunker",
+    "es": "Búnker sansha",
+    "fr": "Bunker sansha",
+    "ja": "サンシャバンカー",
+    "ko": "산샤 벙커",
+    "zh": "萨沙碉堡"
+  },
+  "17059": {
+    "en": "Centii Butcher",
+    "es": "Carnicero centii",
+    "fr": "Boucher centii",
+    "ja": "センチーブッチャー",
+    "ko": "센티 도살자",
+    "zh": "森提伊 屠夫"
+  },
+  "17062": {
+    "en": "Centum Slaughterer",
+    "es": "Matarife centum",
+    "fr": "Massacreur centum",
+    "ja": "セントゥムスロータラー",
+    "ko": "센툼 학살자",
+    "zh": "森塔姆 屠夫"
+  },
+  "17063": {
+    "en": "Centii Enslaver",
+    "es": "Esclavista centii",
+    "fr": "Esclavagiste centii",
+    "ja": "センチーエンスレイバー",
+    "ko": "센티 인슬레이버",
+    "zh": "森提伊 奴役者"
+  },
+  "17066": {
+    "en": "Centus Slave Lord",
+    "es": "Centus avasalladora",
+    "fr": "Seigneur des esclaves centus",
+    "ja": "センタス奴隷領主",
+    "ko": "센투스 슬레이브 로드",
+    "zh": "森屠斯 劳工君王"
+  },
   "17831": {
     "en": "Acceleration Gate",
     "es": "Portal de aceleración",
@@ -166,6 +230,13 @@
     "ja": "アクセラレーションゲート",
     "ko": "액셀레이션 게이트",
     "zh": "加速轨道"
+  },
+  "20376": {
+    "en": "Cosmos Heron",
+    "es": "Heron de Cosmos",
+    "ja": "コスモスヘロン",
+    "ko": "코스모스 헤론",
+    "zh": "深空 苍鹭级飞船"
   },
   "21094": {
     "en": "Cynosural Field",
@@ -198,6 +269,22 @@
     "ja": "ガリスタスエンフォーサー",
     "ko": "구리스타스 인포서",
     "zh": "古斯塔斯 强制者"
+  },
+  "24019": {
+    "en": "Centatis Specter",
+    "es": "Espectro centatis",
+    "fr": "Specter centatis",
+    "ja": "センタティススペクター",
+    "ko": "센타티스 스펙터",
+    "zh": "森塔提斯 幽灵"
+  },
+  "24157": {
+    "en": "Centus Overlord",
+    "es": "Señor supremo centus",
+    "fr": "Chef suprême centus",
+    "ja": "センタスオーバーロード",
+    "ko": "센투스 오버로드",
+    "zh": "森屠斯 大君王"
   },
   "26468": {
     "en": "Wreck",
@@ -238,6 +325,22 @@
     "ja": "ガリスタス大型船の残骸",
     "ko": "구리스타스 대형 함선 잔해",
     "zh": "古斯塔斯大型残骸"
+  },
+  "28147": {
+    "en": "Sansha Energy Neutralizer Sentry II",
+    "es": "Centinela neutralizador energético sansha II",
+    "fr": "Sentinelle de neutralisation d'énergie II sansha",
+    "ja": "サンシャエネルギーニュートラライザーセントリーII",
+    "ko": "산샤 에너지 뉴트럴라이저 센트리 II",
+    "zh": "萨沙能量中和炮塔 II"
+  },
+  "28650": {
+    "en": "Covert Cynosural Field I",
+    "es": "Campo cinosural encubierto I",
+    "fr": "Champ cynosural furtif I",
+    "ja": "潜伏用サイノシュラルフィールドI",
+    "ko": "코버트 사이노슈럴 필드 I",
+    "zh": "隐秘诱导力场 I"
   },
   "30192": {
     "en": "Sleepless Defender",
@@ -303,6 +406,38 @@
     "ko": "웜홀 K162",
     "zh": "虫洞 K162"
   },
+  "33262": {
+    "en": "Sansha Debris",
+    "es": "Escombros sanshas",
+    "fr": "Débris sansha",
+    "ja": "サンシャ残骸",
+    "ko": "산샤 함선 잔해",
+    "zh": "萨沙残片"
+  },
+  "33263": {
+    "en": "Sansha Rubble",
+    "es": "Escombros sanshas",
+    "fr": "Décombres sansha",
+    "ja": "サンシャ瓦礫",
+    "ko": "산샤 잔해 더미",
+    "zh": "萨沙碎片"
+  },
+  "33264": {
+    "en": "Sansha Remains",
+    "es": "Restos sanshas",
+    "fr": "Restes sansha",
+    "ja": "サンシャ遺品",
+    "ko": "산샤 잔해",
+    "zh": "萨沙残骸"
+  },
+  "33266": {
+    "en": "Sansha Info Shard",
+    "es": "Fragmento de información sansha",
+    "fr": "Partition de données sansha",
+    "ja": "サンシャ断片的情報",
+    "ko": "산샤 정보 보관소",
+    "zh": "萨沙信息碎片"
+  },
   "34495": {
     "en": "Drifter Battleship",
     "es": "Acorazado drifter",
@@ -310,6 +445,14 @@
     "ja": "漂流者の戦艦",
     "ko": "드리프터 배틀쉽",
     "zh": "流浪者战列舰"
+  },
+  "34832": {
+    "en": "Structure Command Node",
+    "es": "Nodo de mando de estructuras",
+    "fr": "Nœud de commande de structure",
+    "ja": "ストラクチャコマンドのノード",
+    "ko": "구조물 통제 노드",
+    "zh": "建筑指挥节点"
   },
   "37465": {
     "en": "Guristas Dreadnought",
@@ -519,5 +662,13 @@
     "ja": "連合惑星間艦艇キャスター",
     "ko": "연합 성간 함선전송기",
     "zh": "合众国星际舰船弹射台"
+  },
+  "81933": {
+    "en": "Skyhook Reagent Silo",
+    "es": "Depósito de reactivos de gancho orbital",
+    "fr": "Silo de réactif du grappin orbital",
+    "ja": "スカイフック反応試剤サイロ",
+    "ko": "스카이훅 촉매 사일로",
+    "zh": "天钩试剂储藏库"
   }
 }

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { defineComponent, nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -23,8 +24,17 @@ function setup() {
 }
 
 describe('总览编辑器：有没有会丢掉的改动', () => {
-  beforeEach(() => localStorage.clear());
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it('刚打开时没有；改了就有；撤销回原样又没有，重做又有', () => {
     const { editor, rename } = setup();
