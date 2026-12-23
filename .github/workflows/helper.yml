@@ -97,9 +97,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # builds：空格分隔的 <包名>=<目标平台>。两个 macOS 版本在同一台机器上先后编译，少占一台（macOS 机器常要排队）
+          # builds：空格分隔的 <包名>=<目标平台>。两个 macOS 版本在同一台机器上先后编译，少占一台；用 Intel 机器，Apple 芯片的机器常排不到，两个平台都能在上面交叉编译
           - { name: windows-x64, os: windows-latest, builds: 'windows-x64=x86_64-pc-windows-msvc', archive: zip }
-          - { name: macos, os: macos-latest, builds: 'macos-arm64=aarch64-apple-darwin macos-x64=x86_64-apple-darwin', archive: tar }
+          - { name: macos, os: macos-26-intel, builds: 'macos-arm64=aarch64-apple-darwin macos-x64=x86_64-apple-darwin', archive: tar }
           - { name: linux-x64, os: ubuntu-latest, builds: 'linux-x64=x86_64-unknown-linux-gnu', archive: tar }
     steps:
       - uses: actions/checkout@v7
