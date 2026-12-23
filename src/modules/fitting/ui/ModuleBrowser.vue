@@ -190,6 +190,8 @@ const props = defineProps<{
   savedFits: { id: string; name: string; shipTypeID?: number }[];
   /** 游戏内装配用到的舰船，和 `savedFits` 一起算作有装配的舰船 */
   gameShipTypes?: number[];
+  /** 当前是从列表里点开的游戏内装配：换船时留在“舰船和装配”，可以接着看下一个 */
+  stayOnHulls?: boolean;
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
   /** 环里能装弹药的装备（按类型去重）；点图标可过滤出它能装的所有弹药 */
@@ -790,7 +792,11 @@ const choose = (typeID: number) => {
 watch(
   () => props.ship?.typeID,
   (typeID) => {
-    tab.value = typeID ? 'modules' : 'hulls';
+    if (!typeID) {
+      tab.value = 'hulls';
+    } else if (!props.stayOnHulls) {
+      tab.value = 'modules';
+    }
   },
   { immediate: true },
 );

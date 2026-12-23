@@ -90,6 +90,7 @@
         <ModuleBrowser
           :saved-fits="savedFits"
           :game-ship-types="esiShipTypes"
+          :stay-on-hulls="activeTab.esi !== undefined"
           :charge-context="chargeContext"
           :charge-modules="chargeModules"
           :requested-tab="requestedTab"
@@ -1814,6 +1815,8 @@ onBeforeUnmount(() => {
 }
 
 .fw-violation-list {
+  max-height: 60vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
