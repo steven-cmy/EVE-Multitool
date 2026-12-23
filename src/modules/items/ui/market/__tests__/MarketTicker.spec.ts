@@ -17,8 +17,10 @@ vi.mock('@/core/capabilities/prices', async (original) => ({
   getMarketHistory: (...args: unknown[]) => api.history(...args),
 }));
 vi.mock('@/modules/items/store/QuickbarStore', () => ({
-  useQuickbarStore: () => ({ allTypeIds: Array.from({ length: 300 }, (_, index) => 50_000 + index) }),
+  useQuickbarStore: () => quickbar,
 }));
+
+const quickbar = vi.hoisted(() => ({ state: { pinned: [] as number[] } }));
 
 const mountTicker = () =>
   mount(MarketTicker, {
@@ -31,9 +33,11 @@ describe('滚动价格条', () => {
     setActivePinia(createPinia());
     api.stats.mockReset().mockResolvedValue({ sell: { best: 5, volume: 1, orderCount: 1 } });
     api.history.mockReset().mockResolvedValue([]);
+    quickbar.state.pinned = [];
   });
 
-  it('快捷栏很大时也只取有限个物品的价格', async () => {
+  it('钉住很多时也只取有限个物品的价格', async () => {
+    quickbar.state.pinned = Array.from({ length: 300 }, (_, index) => 50_000 + index);
     const wrapper = mountTicker();
     await flushPromises();
     expect(api.stats).toHaveBeenCalledTimes(TICKER_LIMIT);

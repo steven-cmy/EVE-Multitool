@@ -42,6 +42,35 @@ describe('市场快捷栏', () => {
     expect(store.has(34)).toBe(false);
   });
 
+  it('钉选：置顶列出且不重复，换文件夹保留，从快捷栏移除后取消', async () => {
+    const store = useQuickbarStore();
+    const folder = store.createFolder('矿物');
+    store.togglePin(34);
+    expect(store.state.pinned).toEqual([]);
+    store.add(34, 2);
+    store.add(35);
+    store.add(34, 7, folder);
+    store.add(36, 1, folder);
+    store.togglePin(36);
+    store.togglePin(34);
+    expect(store.pinnedEntries).toEqual([
+      { typeId: 36, qty: 1, folderId: folder },
+      { typeId: 34, qty: 2 },
+    ]);
+    expect(store.unpinnedItems).toEqual([{ typeId: 35, qty: 1 }]);
+    store.move(36, folder, undefined);
+    expect(store.isPinned(36)).toBe(true);
+    await nextTick();
+    setActivePinia(createPinia());
+    const again = useQuickbarStore();
+    expect(again.state.pinned).toEqual([36, 34]);
+    again.remove(36);
+    again.remove(34);
+    expect(again.state.pinned).toEqual([34]);
+    again.deleteFolder(folder);
+    expect(again.state.pinned).toEqual([]);
+  });
+
   it('文件夹重名时加序号', () => {
     const store = useQuickbarStore();
     expect(store.uniqueFolderName('导入')).toBe('导入');
@@ -81,6 +110,6 @@ describe('市场快捷栏', () => {
 
     localStorage.setItem('market-quickbar', '{"items":["x"],"folders":[{"id":1}]}');
     setActivePinia(createPinia());
-    expect(useQuickbarStore().state).toEqual({ items: [], folders: [] });
+    expect(useQuickbarStore().state).toEqual({ items: [], folders: [], pinned: [] });
   });
 });

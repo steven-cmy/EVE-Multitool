@@ -6,12 +6,15 @@ import type { HistoryEntry } from '@/core/capabilities/prices';
  */
 export const TICKER_TYPE_IDS = [34, 35, 36, 37, 38, 39, 40, 11399, 44992, 40520, 28668];
 
-/** 价格条最多显示多少个物品：快捷栏很大时只取前面的，避免一次发出几百个请求 */
+/** 价格条最多显示多少个物品：钉住很多时只取前面的，避免一次发出几百个请求 */
 export const TICKER_LIMIT = 30;
 
-/** 价格条显示的物品：常看的几个在前，再接快捷栏里的 */
-export const tickerTypeIds = (quickbar: readonly number[]): number[] =>
-  [...new Set([...TICKER_TYPE_IDS, ...quickbar])].slice(0, TICKER_LIMIT);
+/** 一个条目大约多宽（图标、名称、价格、涨跌），用来估算钉住的物品能不能铺满一屏 */
+const ITEM_WIDTH_PX = 240;
+
+/** 价格条显示的物品：快捷栏里钉住的；铺不满 `width` 时后面补上默认的几个。同一物品只出现一次 */
+export const tickerTypeIds = (pinned: readonly number[], width: number): number[] =>
+  [...new Set([...pinned, ...(pinned.length * ITEM_WIDTH_PX < width ? TICKER_TYPE_IDS : [])])].slice(0, TICKER_LIMIT);
 
 /** 当前价相对最近一个完整交易日均价的涨跌百分比；没有历史时为 undefined */
 export const changePercent = (price: number, history: HistoryEntry[]): number | undefined => {
