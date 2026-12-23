@@ -5,6 +5,7 @@ import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { normalizeBays } from '@/modules/fitting/domain/model';
 import { boosterItems, implantItems, podToCargo, settlePod } from '@/modules/fitting/domain/pod';
 import { loadPodSlots } from '@/modules/fitting/ui/loadPodSlots';
+import { fitSignature } from '@/modules/fitting/domain/esiFitting';
 import { newFitTarget } from '@/modules/fitting/domain/tabs';
 import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
 import { findTypeByExactName, getDogmaAttributes, getTypeDogma, getType } from '@/core/sde';
@@ -52,7 +53,7 @@ export type FitImportDeps = Pick<ReturnType<typeof useFitPlace>, 'onShip'> &
     | 'shipCapacity'
     | 'isStructureType'
   > &
-  Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab' | 'clone' | 'persist'> &
+  Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab' | 'replaceTab' | 'clone' | 'persist'> &
   Pick<ReturnType<typeof useFitEngine>, 'recalculate'> &
   Pick<ReturnType<typeof useFitModes>, 'loadShipModes'> &
   Pick<ReturnType<typeof useFitMutation>, 'importSingle'>;
@@ -83,6 +84,7 @@ export function useFitImport(deps: FitImportDeps) {
     isStructureType,
     closeBay,
     newTab,
+    replaceTab,
     clone,
     persist,
     recalculate,
@@ -231,12 +233,19 @@ export function useFitImport(deps: FitImportDeps) {
   );
 
   /** 导入永远不覆盖已有装配：当前标签页非空就开新标签页；开满时返回 false */
-  const applyImported = (imported: EsfFit, name?: string, esi?: EsiFitLink): boolean => {
+  const applyImported = (
+    imported: EsfFit,
+    name?: string,
+    esi?: EsiFitLink,
+    replaceCurrent = false,
+  ): boolean => {
     closeBay();
     const { fit: next, launched } = normalizeBays(imported);
-    if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse') {
+    const reuse = newFitTarget(tabs.value.length, activeTab.value && fit.value) === 'reuse';
+    const replace = replaceCurrent || (reuse && esi !== undefined);
+    if (replace || !reuse) {
       return Boolean(
-        newTab({
+        (replace ? replaceTab : newTab)({
           fit: next,
           name,
           esi,
@@ -414,10 +423,14 @@ export function useFitImport(deps: FitImportDeps) {
     }
   };
 
-  /** 打开角色保存在游戏里的装配，并记下它的来源；标签页开满时返回 false */
+  /**
+   * 打开角色保存在游戏里的装配，并记下它的来源；标签页开满时返回 false。
+   * `replaceCurrent` 在导入完成后才判断：这期间当前标签页可能又有改动。
+   */
   const openCharacterFitting = async (
     fitting: EsiFitting,
     characterId: number,
+    replaceCurrent: () => boolean = () => false,
   ): Promise<boolean> => {
     // 列表是 Vue 响应式对象，不能直接传给 Worker
     const payload = JSON.parse(JSON.stringify(fitting)) as EsiFitting;
@@ -426,7 +439,9 @@ export function useFitImport(deps: FitImportDeps) {
     });
     const { settled, activated } = await settleImported(imported);
     const { fitting_id: fittingId, name, description } = fitting;
-    if (!applyImported(settled, name, { characterId, fittingId, name, description })) {
+    const signature = fitSignature(settled, name);
+    const link = { characterId, fittingId, name, description, signature };
+    if (!applyImported(settled, name, link, replaceCurrent())) {
       return false;
     }
     flash(importedMessage('ESI', { activated }));

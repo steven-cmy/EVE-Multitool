@@ -13,12 +13,19 @@ import {
   strontiumStats,
   uniformEhp,
 } from '../stats';
+import { ammoFor, compareAmmo, weaponRows, weaponStats, weaponTotals } from '../weapons';
 
 /** 数值取自 SDE（2026-12-17 版）的艾玛大型控制塔 */
 const TOWER = 12235;
 const EM_ARRAY = 17187;
 const KINETIC_ARRAY = 17184;
 const LASER = 16694;
+const CRUISE = 16696;
+const MULTIFREQUENCY = 17686;
+const RADIO = 17682;
+const FACTION_CRYSTAL = 17690;
+const MEDIUM_CRYSTAL = 262;
+const MISSILE = 202;
 const REACTOR = 16869;
 const FUEL = 4247;
 const STRONTIUM = 16275;
@@ -41,6 +48,13 @@ const collect = () => {
   type(EM_ARRAY, 444);
   type(KINETIC_ARRAY, 444);
   type(LASER, 430);
+  collector.addGroup({ groupID: 417, categoryID: 23, name: { en: 'Mobile Missile Sentry' } });
+  type(CRUISE, 417);
+  type(MULTIFREQUENCY, 86);
+  type(RADIO, 86);
+  type(FACTION_CRYSTAL, 86);
+  type(MEDIUM_CRYSTAL, 86);
+  type(MISSILE, 386);
   type(REACTOR, 438);
   type(FUEL, 1136, { volume: 5 });
   type(STRONTIUM, 423, { volume: 3 });
@@ -53,6 +67,8 @@ const collect = () => {
       48: 5500,
       263: 4e7,
       265: 1e7,
+      728: 25,
+      750: 50,
       271: 1,
       272: 0.5,
       273: 0.75,
@@ -76,7 +92,46 @@ const collect = () => {
     });
   array(EM_ARRAY, { 133: 0.75 });
   array(KINETIC_ARRAY, { 131: 0.75 });
-  collector.addDogma({ typeID: LASER, dogmaAttributes: attributes({ 30: 450000, 50: 0 }) });
+  collector.addDogma({
+    typeID: LASER,
+    dogmaAttributes: attributes({
+      30: 450000,
+      50: 0,
+      51: 13500,
+      54: 375000,
+      64: 40,
+      76: 500000,
+      128: 4,
+      158: 100000,
+      604: 86,
+    }),
+  });
+  collector.addDogma({
+    typeID: CRUISE,
+    dogmaAttributes: attributes({
+      30: 40000,
+      50: 40,
+      76: 500000,
+      212: 1,
+      506: 24000,
+      604: 386,
+      645: 2,
+      646: 2.5,
+    }),
+  });
+  const crystal = (typeID: number, em: number, thermal: number, range: number, extra = {}) =>
+    collector.addDogma({
+      typeID,
+      dogmaAttributes: attributes({ 114: em, 118: thermal, 120: range, 128: 4, ...extra }),
+    });
+  crystal(MULTIFREQUENCY, 56, 40, 0.5);
+  crystal(RADIO, 40, 0, 1.6);
+  crystal(FACTION_CRYSTAL, 70, 50, 0.5, { 1692: 4 });
+  crystal(MEDIUM_CRYSTAL, 14, 10, 0.5, { 128: 2 });
+  collector.addDogma({
+    typeID: MISSILE,
+    dogmaAttributes: attributes({ 37: 4700, 114: 375, 281: 14000 }),
+  });
   collector.addDogma({
     typeID: REACTOR,
     dogmaAttributes: attributes({ 30: 250000, 50: 3000, 1032: 0.4 }),
@@ -124,7 +179,7 @@ describe('SDE 收集', () => {
   it('只有强化阵列带承伤倍率，分组只留有建筑的', () => {
     expect(data.structureByID.get(EM_ARRAY)!.resonance).toEqual([0.75, 1, 1, 1]);
     expect(data.structureByID.get(LASER)!.resonance).toBeUndefined();
-    expect(Object.keys(data.groups)).toEqual(['430', '438', '444']);
+    expect(Object.keys(data.groups)).toEqual(['417', '430', '438', '444']);
   });
 });
 
@@ -160,6 +215,76 @@ describe('负载和抗性', () => {
     ]);
     const lowOnly = { ...reactor, securityMin: 0.1 };
     expect(canAnchor(lowOnly, 'null')).toBe(false);
+  });
+});
+
+describe('炮台', () => {
+  const laser = data.structureByID.get(LASER)!;
+  const cruise = data.structureByID.get(CRUISE)!;
+  const ammo = (typeID: number) => data.ammo!.find((item) => item.typeID === typeID)!;
+
+  it('只收炮台装得下的弹药，尺寸不对的不收', () => {
+    expect(ammoFor(laser, data).map((item) => item.typeID)).toEqual([
+      RADIO,
+      MULTIFREQUENCY,
+      FACTION_CRYSTAL,
+    ]);
+    expect(ammoFor(cruise, data).map((item) => item.typeID)).toEqual([MISSILE]);
+    expect(ammoFor(data.structureByID.get(REACTOR)!, data)).toEqual([]);
+    expect(data.ammo).toHaveLength(4);
+  });
+
+  it('炮的伤害和射程计入控制塔加成，没有加成的失准范围不变', () => {
+    const stats = weaponStats(tower, laser, ammo(MULTIFREQUENCY))!;
+    // (56 + 40) × 40 × 1.25 = 4800，每 13.5 秒一次
+    expect(stats.volley).toBeCloseTo(4800);
+    expect(stats.dps).toBeCloseTo(4800 / 13.5);
+    expect(stats.dpsByType.map((value) => Math.round(value * 13.5))).toEqual([2800, 2000, 0, 0]);
+    expect(stats.range).toBeCloseTo(375000 * 1.5 * 0.5);
+    expect(stats.falloff).toBe(100000);
+  });
+
+  it('导弹射程是速度乘飞行时间，射速加成缩短间隔', () => {
+    const plain = weaponStats(tower, cruise, ammo(MISSILE))!;
+    expect(plain.dps).toBeCloseTo(15.625);
+    expect(plain.range).toBeCloseTo(4700 * 2 * 14 * 2.5);
+    expect(plain.falloff).toBeUndefined();
+    const caldari = { ...tower, bonuses: { 417: { cycle: -25, velocity: 50 } } };
+    const fast = weaponStats(caldari, cruise, ammo(MISSILE))!;
+    expect(fast.cycle).toBe(18);
+    expect(fast.dps).toBeCloseTo(375 / 18);
+    expect(fast.range).toBeCloseTo(plain.range * 1.5);
+  });
+
+  it('弹药按 DPS 排序，默认用最高的普通弹药', () => {
+    expect(compareAmmo(tower, laser, data).map((item) => item.ammo.typeID)).toEqual([
+      FACTION_CRYSTAL,
+      MULTIFREQUENCY,
+      RADIO,
+    ]);
+    const used = (ammoID?: number) =>
+      weaponRows(tower, [{ ...row(LASER), ...(ammoID ? { ammo: ammoID } : {}) }], data)[0]!.ammo
+        .typeID;
+    expect(used()).toBe(MULTIFREQUENCY);
+    expect(used(RADIO)).toBe(RADIO);
+  });
+
+  it('总和只算在线炮台，按数量相乘', () => {
+    const rows = weaponRows(tower, [row(LASER, 3), row(CRUISE, 5, false), row(REACTOR)], data);
+    expect(rows).toHaveLength(2);
+    expect(weaponTotals(rows).dps).toBeCloseTo((4800 / 13.5) * 3);
+    expect(weaponTotals([])).toEqual({ dps: 0, volley: 0, dpsByType: [0, 0, 0, 0] });
+  });
+
+  it('选的弹药写进网址，用不了的弹药去掉', () => {
+    const rows = [{ ...row(LASER, 2, false), ammo: RADIO }];
+    expect(planQuery({ ...defaultPlan(), rows }).items).toBe(`${LASER}x2a${RADIO}o`);
+    expect(parsePlan({ items: `${LASER}x2a${RADIO}o` }).rows).toEqual(rows);
+    const plan = { ...defaultPlan(), tower: TOWER };
+    expect(cleanPlan({ ...plan, rows }, data).rows).toEqual(rows);
+    expect(cleanPlan({ ...plan, rows: [{ ...row(LASER), ammo: MISSILE }] }, data).rows).toEqual([
+      row(LASER),
+    ]);
   });
 });
 

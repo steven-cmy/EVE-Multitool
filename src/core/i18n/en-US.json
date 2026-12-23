@@ -69,7 +69,7 @@
       },
       "starbase": {
         "title": "Starbase (POS)",
-        "desc": "Plan a control tower: fuel, resistances and structures."
+        "desc": "Plan a control tower: fuel, resistances and battery DPS."
       },
       "rdf": {
         "title": "RDF",

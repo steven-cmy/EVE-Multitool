@@ -69,7 +69,7 @@
       },
       "starbase": {
         "title": "Base estelar (POS)",
-        "desc": "Planifica una torre de control: combustible, resistencias y estructuras."
+        "desc": "Planifica una torre de control: combustible, resistencias y DPS de baterías."
       },
       "rdf": {
         "title": "RDF",

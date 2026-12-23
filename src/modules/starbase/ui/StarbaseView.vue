@@ -87,12 +87,10 @@
               unit="MW"
             />
             <h2>{{ $t('starbase.resist.title') }}</h2>
-            <dl class="sb-resists">
-              <div v-for="(type, index) in DAMAGE_TYPES" :key="type" :class="`is-${type}`">
-                <dt>{{ $t(`fitting.conditions.${type}`) }}</dt>
-                <dd class="num">{{ number(resists[index]! * 100, 1) }}%</dd>
-              </div>
-            </dl>
+            <TypeBars
+              :fills="resists"
+              :labels="resists.map((value) => `${number(value * 100, 1)}%`)"
+            />
             <dl class="sb-facts">
               <dt>{{ $t('starbase.resist.shield') }}</dt>
               <dd class="num">{{ number(tower.shield) }} HP</dd>
@@ -105,6 +103,16 @@
             </dl>
           </section>
         </div>
+
+        <WeaponCard
+          class="sb-box"
+          :tower="tower"
+          :rows="plan.rows"
+          :data="data"
+          :name-of="nameOf"
+          :matches="matches"
+          @ammo="setAmmo"
+        />
 
         <div v-if="fuel && strontium" class="sb-columns">
           <FuelCard
@@ -153,6 +161,7 @@
               >
             </li>
             <li>{{ $t('starbase.notes.stacking') }}</li>
+            <li>{{ $t('starbase.notes.weapons') }}</li>
             <li>{{ $t('starbase.notes.cycle') }}</li>
             <li>{{ $t('starbase.notes.reinforced') }}</li>
             <li>
@@ -177,7 +186,6 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
-import { DAMAGE_TYPES } from '../domain/data';
 import {
   addRow,
   cleanPlan,
@@ -199,7 +207,9 @@ import {
 import FuelCard from './FuelCard.vue';
 import LoadBar from './LoadBar.vue';
 import StructureRows from './StructureRows.vue';
+import TypeBars from './TypeBars.vue';
 import { useStarbase } from './useStarbase';
+import WeaponCard from './WeaponCard.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -231,6 +241,11 @@ const setTower = (typeID: number) =>
 const add = (typeID: number | null) => {
   if (typeID !== null) update({ rows: addRow(plan.value.rows, typeID) });
 };
+
+const setAmmo = (typeID: number, ammo: number) =>
+  update({
+    rows: plan.value.rows.map((row) => (row.typeID === typeID ? { ...row, ammo } : row)),
+  });
 
 const used = computed(() =>
   data.value ? loadOf(plan.value.rows, data.value) : { cpu: 0, power: 0 },
@@ -325,38 +340,6 @@ const charterOptions = computed(() => tower.value?.charters.map((row) => option(
   display: flex;
   flex-wrap: wrap;
   gap: var(--s2);
-}
-.sb-resists {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--s2);
-  margin: 0;
-}
-.sb-resists > div {
-  padding: var(--s2);
-  text-align: center;
-  border-bottom: 3px solid var(--c);
-}
-.sb-resists dt {
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-.sb-resists dd {
-  margin: 0;
-  font-size: var(--t-lg);
-}
-/* 和物品详情页、装配页的抗性条同色 */
-.is-em {
-  --c: #1f76b8;
-}
-.is-thermal {
-  --c: #b53a34;
-}
-.is-kinetic {
-  --c: #6e757b;
-}
-.is-explosive {
-  --c: #b7791f;
 }
 .sb-facts {
   display: grid;

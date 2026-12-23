@@ -69,7 +69,7 @@
       },
       "starbase": {
         "title": "Base stellaire (POS)",
-        "desc": "Planifiez une tour de contrôle : carburant, résistances et structures."
+        "desc": "Planifiez une tour de contrôle : carburant, résistances et DPS des batteries."
       },
       "rdf": {
         "title": "RDF",
