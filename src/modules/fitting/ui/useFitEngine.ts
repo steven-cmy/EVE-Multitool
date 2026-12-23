@@ -73,8 +73,13 @@ export function useFitEngine(deps: FitEngineDeps) {
 
   /** 装配上设置的外部影响；建筑不适用 */
   const incomingOf = async (target: EsfFit): Promise<IncomingRequest | undefined> => {
-    const boosts = (scenarioOf(target).boosts ?? []).filter((boost) => !boost.off);
-    if (boosts.length === 0 || isStructureType(target.ship.type_id)) {
+    const scenario = scenarioOf(target);
+    const boosts = (scenario.boosts ?? []).filter((boost) => !boost.off);
+    const environment = scenario.environment ?? [];
+    if (
+      (boosts.length === 0 && environment.length === 0) ||
+      isStructureType(target.ship.type_id)
+    ) {
       return undefined;
     }
     const fits = boosts.filter((boost) => boost.kind === 'fit');
@@ -83,6 +88,7 @@ export function useFitEngine(deps: FitEngineDeps) {
     }
     const all5 = Object.fromEntries(skillStore.skillIDs.map((id) => [id, 5]));
     return {
+      environment: [...environment],
       links: boosts.filter((boost) => boost.kind === 'links'),
       fits: fits.map((boost) => ({
         fit: stripTemplateAbyssal(boost.fit, abyssalTypes.value),

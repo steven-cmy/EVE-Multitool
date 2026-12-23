@@ -5,6 +5,7 @@ import type {
   Fit as EsfFit,
   Source,
 } from '@eveshipfit/dogma-engine';
+import { isIncursionPart } from '../environments';
 import { shotsPerClip } from './dpsCorrections';
 import { esfAttribute } from './esfAttributes';
 
@@ -22,6 +23,7 @@ import { esfAttribute } from './esfAttributes';
  * - 离线模块只保留离线时仍生效的效果（见 OFFLINE_EFFECTS）。
  * - 推进模块的速度加成和隐形装置的速度倍率排在同一条惩罚链里。
  * - 分流模块的倍率（扫描分辨率 ×10 等）和指挥脉冲的加成排在同一条惩罚链里（引擎按操作类型分开）。
+ * - 天象等环境效果的速度倍率和推进模块排在同一条惩罚链里；入侵对抗性和伤害的影响不受叠加惩罚。
  *
  * 做法：需要时让引擎附带每个属性的修正来源，按上述规则改动来源后重新计算属性值。
  */
@@ -215,6 +217,9 @@ const isRunning = (state: string): boolean => state === 'active' || state === 'o
 
 /** 装配里有没有需要补正的模块；有才让引擎附带来源再算一遍 */
 export function needsAttributeCorrection(fit: EsfFit, calculation: Calculation): boolean {
+  if (fit.incoming?.effects?.length) {
+    return true;
+  }
   return fit.items.some((item, index) => {
     if (!MODULE_RACKS.has(item.slot.type)) {
       return false;
@@ -313,6 +318,12 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
     }
   });
 
+  const incursion = (source: Source): boolean =>
+    source.from.type === 'projected' &&
+    isIncursionPart(
+      fit.incoming?.effects?.[source.from.index]?.type_id ?? 0,
+      source.effect_id ?? 0,
+    );
   const unpenalizeMjd = (source: Source) => source.effect_id === MJD_SIGNATURE_EFFECT;
   const offline = new Set(
     fit.items.flatMap((item, index) =>
@@ -326,6 +337,7 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
   for (const [attribute, current] of ship) {
     const sources = current.sources ?? [];
     const changesMjd = attribute === ATTRIBUTE.signatureRadius && sources.some(unpenalizeMjd);
+    const changesIncursion = sources.some(incursion);
     const dropped = sources.filter((source) => source.applied && offlineOnly(source));
     // 指挥脉冲的加成和分流模块的倍率（扫描分辨率 ×10 等）排在同一条惩罚链里
     const penalized = (source: Source) => source.applied && source.penalty !== undefined;
@@ -347,6 +359,7 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
     if (
       !extra.has(attribute) &&
       !changesMjd &&
+      !changesIncursion &&
       dropped.length === 0 &&
       !mergeBuffs &&
       !mergePropulsion
@@ -357,7 +370,8 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
     const modifiers = [
       ...modifiersOf(
         mergePropulsion ? kept.filter((source) => !propulsion(source)) : kept,
-        attribute === ATTRIBUTE.signatureRadius ? unpenalizeMjd : undefined,
+        (source) =>
+          incursion(source) || (attribute === ATTRIBUTE.signatureRadius && unpenalizeMjd(source)),
       ),
       ...(mergePropulsion
         ? kept.filter(propulsion).map((source) => ({
@@ -400,14 +414,16 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
   }
 
   // 攻城模块的武器加成单独计算叠加惩罚（不和超载、伤害模块等一起），DPS 和齐射按变化重算
-  const unpenalizeSiege = (source: Source) => source.effect_id === SIEGE_EFFECT;
+  // 入侵对炮台伤害的影响同样不受惩罚
+  const unpenalizeWeapon = (source: Source) =>
+    source.effect_id === SIEGE_EFFECT || incursion(source);
   const recompute = (value: AttributeValue | undefined): number | undefined => {
     if (
-      !value?.sources?.some((source) => unpenalizeSiege(source) && source.penalty !== undefined)
+      !value?.sources?.some((source) => unpenalizeWeapon(source) && source.penalty !== undefined)
     ) {
       return undefined;
     }
-    return evaluate(value.base, modifiersOf(value.sources, unpenalizeSiege));
+    return evaluate(value.base, modifiersOf(value.sources, unpenalizeWeapon));
   };
   fit.items.forEach((_, index) => {
     const item = calculation.items[index];

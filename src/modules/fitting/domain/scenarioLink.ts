@@ -18,6 +18,8 @@ type PackedBoost =
 
 interface Packed {
   b?: PackedBoost[];
+  /** 环境效果的 typeID */
+  e?: number[];
 }
 
 /** 没有附加条件时返回 undefined，链接和以前一样 */
@@ -35,6 +37,9 @@ export async function encodeScenario(
             : ['f', boost.name, await exportLink(boost.fit), boost.skills, boost.off ? 1 : 0],
       ),
     );
+  }
+  if (scenario.environment?.length) {
+    packed.e = scenario.environment;
   }
   return Object.keys(packed).length > 0 ? encodeEft(JSON.stringify(packed)) : undefined;
 }
@@ -79,7 +84,7 @@ export async function decodeScenario(
       }
     }),
   );
-  return parseScenario({ boosts });
+  return parseScenario({ boosts, environment: packed.e });
 }
 
 /** 从粘贴的分享链接里取出附加条件参数 */
