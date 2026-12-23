@@ -1671,6 +1671,7 @@ watch(
 
 .appraisal-note {
   margin: 0;
+  white-space: pre-line;
   font-size: var(--t-sm);
   color: var(--muted);
 }

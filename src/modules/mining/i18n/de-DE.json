@@ -54,13 +54,13 @@
       "deleteConfirm": "„{name}“ löschen? Der Charakter verschwindet auch aus den anderen Werkzeugen."
     },
     "title": "Bergbau",
-    "kicker": "Erz · Eis · Mondgestein · Gas",
-    "subtitle": "Wähle Schiff, Bergbau- oder Gasabbaumodule, Kristalle, Fertigkeiten und Implantate und erhalte m³ und ISK pro Stunde für jedes Erz, Eis, Mondgestein und jede Gaswolke auf dem gewählten Markt; bei Erzen vergleichst du Rohverkauf, Verkauf komprimiert und Wiederaufbereitung.",
+    "kicker": "Erz · Eis · Monderz · Gas",
+    "subtitle": "Wähle Schiff, Bergbau- oder Gasabbaumodule, Kristalle, Fertigkeiten und Implantate und erhalte m³ und ISK pro Stunde für jedes Erz, Eis, Monderz und jede Gaswolke auf dem gewählten Markt; bei Erzen vergleichst du Rohverkauf, Verkauf komprimiert und Wiederaufbereitung.",
     "priceAt": "Preise: {location} / {basis}",
     "mode": {
       "ore": "Erz",
       "ice": "Eis",
-      "moon": "Mondgestein",
+      "moon": "Monderz",
       "gas": "Gas"
     },
     "setup": {
@@ -106,7 +106,7 @@
       "group": "Gruppe",
       "allGroups": "Alle Gruppen",
       "onlyPriced": "Nur Erze mit Preis",
-      "moonNote": "Mondgestein wird nach den aufbereiteten Mineralien aus der SDE bewertet; Rohverkauf lohnt sich selten.",
+      "moonNote": "Monderz wird nach den aufbereiteten Mineralien aus der SDE bewertet; Rohverkauf lohnt sich selten.",
       "refineNote": "Der Aufbereitungswert nutzt Ertrag {yield}% und Steuer {tax}% (Standard: NPC-Station, alle Fertigkeiten V, keine Steuer). Passe das an deine Anlage an oder rechne genau im Aufbereitungswerkzeug.",
       "openReprocess": "Aufbereitung öffnen",
       "ore": "Erz",
@@ -131,7 +131,7 @@
     "entry": {
       "ore": "Erz",
       "ice": "Eis",
-      "moon": "Mondgestein",
+      "moon": "Monderz",
       "gas": "Gaswolke",
       "text": "Dieser Gegenstand steht im Reiter „{kind}“ des Bergbau-Werkzeugs, mit m³ und ISK pro Stunde für dein Schiff, deine Module und Fertigkeiten.",
       "open": "Im Bergbau-Werkzeug öffnen"

@@ -253,7 +253,7 @@
       "perHour": "Per hour (wall-clock)",
       "note": "Copies inherit the original’s ME / TE. Fee and time grow linearly with copies and runs; splitting into several jobs only changes the wall-clock time, not the fee. The sale price is yours to enter; the tool does not look up BPC market prices."
     },
-    "sources": "Sources: copy time and job-fee formulas from the EVE University Wiki “Research” and “Upwell structure” pages (CC BY-SA, formulas and numbers only); blueprint attributes from the SDE; cost indices and adjusted prices from ESI. Numbers marked “Estimate” are not fully checked: fixture 06 (Armageddon, Otitoh) differs from the formula by 0.56% (the screenshot shows neither cost index nor facility tax), and the origin of the 0.85 time factor (Science III or Advanced Industry V) is undecided."
+    "sources": "Sources: copy time and job-fee formulas from the EVE University Wiki “Research” and “Upwell structure” pages (CC BY-SA, formulas and numbers only); blueprint attributes from the SDE; cost indices and adjusted prices from ESI. Numbers marked “Estimate” are not fully checked: the job fee differs from an in-game screenshot by 0.56% (it shows neither cost index nor facility tax), and the origin of the 0.85 time factor (Science III or Advanced Industry V) is undecided."
   },
   "invention": {
     "title": "Invention",
@@ -295,7 +295,7 @@
     "runsShort": "runs",
     "best": "Lowest per run",
     "compareNote": "Click a row to use it; “lowest” compares the expected cost per run (decryptor price included). Decryptors change chance, ME/TE and runs, so do not judge by cost per copy alone.",
-    "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot (fixture 04 shows the job fee as “-”).",
+    "sources": "Sources: the success and output formulas come from the EVE University Wiki “Invention” page (CC BY-SA, formulas and numbers only), decryptors and blueprints from the SDE, cost indices and adjusted prices from ESI. Figures marked “estimate” are not fully verified: the skill divisors 30 / 40 are read from the page text, and the EIV base of the job fee and the skill / structure bonuses on time lack an in-game screenshot.",
     "picker": {
       "title": "Choose a decryptor",
       "auto": "Pick the best automatically",
@@ -333,7 +333,7 @@
     "outcomes": "Possible outcomes ({count})",
     "outcomesNote": "A success gives one of the T3 blueprint copies below (the SDE lists the same probability for each); the cost of one specific outcome assumes all outcomes are equally likely.",
     "compareNote": "Click a row to use it; “lowest” compares expected cost per run (decryptor price included). Whether decryptors affect T3 the same way has no source; the T2 rules are used as an estimate.",
-    "sources": "Sources: the relic condition table (26% / 21% / 14% chance, 20 / 10 / 3 runs, 1 hour base, relic and datacores consumed each attempt) comes from the EVE University Wiki “Tech 3 Production” page and the SDE (CC BY-SA, numbers only) and was cross-checked. Everything else is an estimate: the skill terms (borrowed from T2 invention), decryptor effects on T3, the T3 output ME / TE (taken as ME 2 / TE 4), the job fee and cost index (falls back to the invention index when reverse_engineering is missing), and equal odds between outcomes. The wiki has no “Reverse Engineering” page, and no in-game screenshot of a reverse-engineering job is available to check against.",
+    "sources": "Sources: the relic condition table (26% / 21% / 14% chance, 20 / 10 / 3 runs, 1 hour base, relic and datacores consumed each attempt) comes from the EVE University Wiki “Tech 3 Production” page and the SDE (CC BY-SA, numbers only) and was cross-checked. Everything else is an estimate: the skill terms (borrowed from T2 invention), decryptor effects on T3, the T3 output ME / TE (taken as ME 2 / TE 4), the job fee and cost index (falls back to the invention index when there is no reverse-engineering index), and equal odds between outcomes. No in-game screenshot of a reverse-engineering job is available to check against.",
     "outcomeT3": "T3 blueprint"
   },
   "reaction": {
@@ -382,7 +382,7 @@
       "perSlotHour": "ISK per slot-hour",
       "note": "Net = revenue × (1 − sales tax {tax}% − broker fee {broker}%) − materials − job fee. Only the final product is valued; leftover intermediates are listed but not sold. Tax and fee are editable in Setup."
     },
-    "sources": "Sources: job fee formula from the EVE University Wiki “Manufacturing” page and a game screenshot (fixture 05, Oijanen Athanor, within 0.1%); reaction skills, formulas and rigs from the SDE (rigs use their own attributes: time 2713, materials 2714, low-sec ×1.0 and null-sec ×1.1, not usable in high-sec; Tatara time ×0.75); cost indices and adjusted prices from ESI. Material rounding max(runs, ceil(round(…, 2))) is the manufacturing rule and is an estimate for reactions; the rig type of a formula is inferred from its SDE group (estimate).",
+    "sources": "Sources: job fee formula from the EVE University Wiki “Manufacturing” page and a game screenshot (within 0.1%); reaction skills, formulas and rigs from the SDE (rigs give low-sec ×1.0 and null-sec ×1.1, not usable in high-sec; Tatara time ×0.75); cost indices and adjusted prices from ESI. Material rounding follows the manufacturing rule and is an estimate for reactions; the rig type of a formula is inferred from its SDE group (estimate).",
     "rigs": "Reactor rigs (max {max})",
     "rigsPlaceholder": "No rigs",
     "salesTax": "Sales tax (%)",

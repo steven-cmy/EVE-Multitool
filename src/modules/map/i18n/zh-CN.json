@@ -45,7 +45,7 @@
       "region": "星域",
       "sovereignty": "主权",
       "kills1h": "近 1 小时击杀",
-      "killsValue": "舰船 {ships}，逃生舱 {pods}",
+      "killsValue": "舰船 {ships}，太空舱 {pods}",
       "jumps1h": "近 1 小时跳跃",
       "neighbours": "星门邻居",
       "noGates": "没有星门。",
@@ -96,12 +96,12 @@
     "route": {
       "shortest": "最短",
       "highsec": "只走高安",
-      "avoidUnsafe": "避开低安和 0.0",
+      "avoidUnsafe": "避开低安和零安",
       "jumps": "{count} 跳"
     },
     "jump": {
       "ship": "舰船",
-      "skill": "跳跃引擎校准",
+      "skill": "跳跃引擎校对理论",
       "range": "跳跃距离：{ly} 光年",
       "pickShip": "选择舰船后显示跳跃距离。",
       "inRange": "起点范围内有 {count} 个星系",
@@ -130,9 +130,9 @@
       "period24": "24 小时",
       "period168": "7 天",
       "playersOnly": "只看玩家击杀",
-      "oneHour": "近 1 小时按 ESI 的舰船与逃生舱击杀数计算。",
-      "unavailable": "24 小时和 7 天的数据需要服务端，目前连不上。",
-      "partial": "服务端只有 {since} 之后的完整数据。"
+      "oneHour": "近 1 小时按 ESI 的舰船与太空舱击杀数计算。",
+      "unavailable": "24 小时和 7 天的数据需要后端，目前连不上。",
+      "partial": "后端只有 {since} 之后的完整数据。"
     },
     "incursion": {
       "staging": "集结星系",
@@ -194,7 +194,7 @@
       },
       "activity": {
         "ships": "舰船击杀",
-        "pods": "逃生舱击杀",
+        "pods": "太空舱击杀",
         "npc": "NPC 击杀",
         "jumps": "跳跃数"
       },
@@ -209,7 +209,7 @@
       "days": "{days} 天",
       "hint": "输入名字后查询，在图上看它的击杀和损失分布（本站击杀库）。",
       "notFound": "找不到这个名字。",
-      "failed": "取不到数据：需要连接服务端。",
+      "failed": "取不到数据：需要连接后端。",
       "shown": "{name}：{count} 个星系有击杀或损失。",
       "incomplete": "数据不完整（超过单次上限或超出击杀库覆盖）。"
     },
@@ -231,10 +231,10 @@
       },
       "summaryValue": "约 {total} ISK，{systems} 个星系",
       "unplacedValue": "另有约 {count} ISK 的资产找不到所在星系（例如没有权限读取的私人建筑），没有计入图上。",
-      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机舱里的物品，实际价值会更高。"
+      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机挂舱里的物品，实际价值会更高。"
     },
     "retry": "重试",
-    "sourceFailed": "没有取到：{names}。图上和详情里缺少这些数据，不代表没有。",
+    "sourceFailed": "以下数据加载失败：{names}。图上和详情里没有显示，不代表实际没有。",
     "source": {
       "kills": "近 1 小时击杀",
       "jumps": "近 1 小时跳跃",

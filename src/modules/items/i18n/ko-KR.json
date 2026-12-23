@@ -146,9 +146,9 @@
         "research_material": "연구 도구에서 열기",
         "research_time": "연구 도구에서 열기",
         "copying": "복사 도구에서 열기",
-        "inventionOf": "이 청사진 발명하기",
+        "inventionOf": "이 블루프린트 발명하기",
         "reverse": "리버스 엔지니어링 도구에서 열기",
-        "reverseOf": "이 청사진 리버스 엔지니어링하기",
+        "reverseOf": "이 블루프린트 리버스 엔지니어링하기",
         "reaction": "반응 도구에서 열기"
       }
     },

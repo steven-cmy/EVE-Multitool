@@ -5,8 +5,8 @@
     "subtitle": "比较矿石精炼后的价值与直接卖出，价格取自当前选择的市场。",
     "facility": "设施",
     "facilityNpc": "NPC 空间站",
-    "facilityAthanor": "Athanor",
-    "facilityTatara": "Tatara",
+    "facilityAthanor": "阿塔诺",
+    "facilityTatara": "塔塔拉",
     "facilityUpwell": "其它 Upwell 建筑",
     "rig": "改装件",
     "rigNone": "无",
@@ -20,7 +20,7 @@
     "implantNone": "无",
     "tax": "税率",
     "yield": "产率",
-    "wholePortion": "只精炼整份（portionSize），不足一份的部分不计算。游戏只对整批总量向下取整，所以这里的单价是不取整的期望值。",
+    "wholePortion": "只精炼整份（精炼的最小批量），不足一份的部分不计算。游戏对整批产出向下取整，这里的单价没有取整，是平均值。",
     "column": {
       "ore": "矿石",
       "unitPrice": "单价",
@@ -56,7 +56,7 @@
     "kind": {
       "ore": "矿石",
       "ice": "冰矿",
-      "moon": "月矿"
+      "moon": "卫星矿石"
     },
     "modeBrowse": "分组浏览",
     "modePaste": "粘贴库存",

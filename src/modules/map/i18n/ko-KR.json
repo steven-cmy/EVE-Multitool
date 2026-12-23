@@ -45,7 +45,7 @@
       "region": "리전",
       "sovereignty": "주권",
       "kills1h": "최근 1시간 킬",
-      "killsValue": "함선 {ships}, 팟 {pods}",
+      "killsValue": "함선 {ships}, 캡슐 {pods}",
       "jumps1h": "최근 1시간 점프",
       "neighbours": "스타게이트 인접 성계",
       "noGates": "스타게이트가 없습니다.",
@@ -101,7 +101,7 @@
     },
     "jump": {
       "ship": "함선",
-      "skill": "Jump Drive Calibration",
+      "skill": "점프 드라이브 최적화",
       "range": "점프 거리: {ly} 광년",
       "pickShip": "함선을 고르면 점프 거리가 표시됩니다.",
       "inRange": "출발지 범위 안에 성계 {count}개",
@@ -130,7 +130,7 @@
       "period24": "24시간",
       "period168": "7일",
       "playersOnly": "플레이어 킬만",
-      "oneHour": "최근 1시간은 ESI의 함선과 팟 수입니다.",
+      "oneHour": "최근 1시간은 ESI의 함선과 캡슐 수입니다.",
       "unavailable": "24시간과 7일 데이터는 서버가 필요하지만 지금은 연결할 수 없습니다.",
       "partial": "서버에는 {since} 이후의 데이터만 온전합니다."
     },

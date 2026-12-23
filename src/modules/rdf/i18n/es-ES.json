@@ -30,7 +30,7 @@
     "focus_fire_efficiency": "Eficiencia de fuego concentrado",
     "isk_per_hour": "ISK/hora",
     "isk_per_tick": "ISK/tick (20 min)",
-    "disclaimer": "Nota: estos datos se calculan a partir de promedios recogidos por jugadores. Procuramos que sean precisos, pero los datos reales pueden variar por distintos factores. Úsalos solo como referencia.",
+    "disclaimer": "Estas cifras son promedios de datos aportados por jugadores. Los resultados reales variarán; úsalas solo como referencia.",
     "threat_tier": {
       "0": "Mínima",
       "1": "Moderada",
@@ -39,17 +39,17 @@
       "title": "Nivel de amenaza",
       "NaN": "-"
     },
-    "buyback_note": "El Rampancy Data Dump se valora al precio fijo de recompra del sistema (ilimitado; la orden de compra se renueva en cuanto se agota), así que no influyen la profundidad ni la liquidez del mercado ni se aplica descuento.",
-    "buyback_price": "Precio de recompra por Data Dump",
+    "buyback_note": "El Volcado de datos de descontrol se valora al precio fijo de recompra del sistema (ilimitado; la orden de compra se renueva en cuanto se agota), así que no influyen la profundidad ni la liquidez del mercado ni se aplica descuento.",
+    "buyback_price": "Precio de recompra por volcado de datos",
     "shop": {
-      "title": "Tienda de Data Dump",
+      "title": "Tienda de volcados de datos",
       "item": "Objeto",
       "isk": "ISK de tienda",
-      "dumps": "Data Dumps",
-      "per_dump": "ISK por Data Dump",
-      "effective": "Coste efectivo (ISK + dumps al precio de recompra)",
+      "dumps": "Volcados de datos",
+      "per_dump": "ISK por volcado de datos",
+      "effective": "Coste efectivo (ISK + volcados al precio de recompra)",
       "affordable": "Alcanzable con esta partida",
-      "hint": "El coste efectivo cuenta los Data Dumps al precio de recompra, es decir, lo que pierdes al no venderlos. Solo compensa canjear si el objeto vale más."
+      "hint": "El coste efectivo cuenta los volcados de datos al precio de recompra, es decir, lo que pierdes al no venderlos. Solo compensa canjear si el objeto vale más."
     }
   }
 }

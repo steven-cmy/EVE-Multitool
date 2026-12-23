@@ -279,6 +279,11 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 2. 在 `src/modules/<tool>/manifest.ts` 里描述工具（`defineModule`：路由、导航入口、可选的物品页标签和 `setup`），并加到 `src/app/modules.ts`。把模块加进 `src/__tests__/architecture.spec.ts` 的 `MODULE_RANK`；向上引用或跨模块引用会让该测试失败。
 3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。`icon` 填 `public/ui-icons/` 里的 iconID，不能和别的工具重复；数据来源有变化时同步关于页（`src/app/ui/AboutView.vue`）。
 4. 每个语言文件都要加文案：公共的在 `src/core/i18n/<语言>.json`，工具自己的在 `src/modules/<tool>/i18n/<语言>.json`。语言按需加载；单元测试检查各语言的 key 是否一致。
+   界面文案规则（各语言相同）：
+   - 先说清楚，再求短。直接写结论和要做的事，不用口语、客套和套话，不写实现细节；界面上已经看得出来的不重复。
+   - 数据来源和时效、计算假设和没计入的部分、不可撤销的操作、权限与隐私必须写明；版权声明用原文，不改写。
+   - 用词顺序：官方字段（SDE、客户端）→ 官方稿件的说法 → 该语言玩家社区的通用说法；仍拿不准先问维护者。没有官方译名的用原文，不自己翻译。
+   - 同一个东西全站只用一个词，例如中文用击毁报告、蓝图拷贝、太空舱、植入体、中介费、零安、后端。
 5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
 6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/shared/market/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/shared/market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/shared/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/core/capabilities/prices/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
 7. 物品详情页的标签由各模块在清单的 `typeTabs` 里登记（`src/core/modules/typeTabs.ts`）：每个标签一个组件文件，加一项登记和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。

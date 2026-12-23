@@ -101,7 +101,7 @@
     },
     "jump": {
       "ship": "Vaisseau",
-      "skill": "Jump Drive Calibration",
+      "skill": "Étalonnage du propulseur hyperspatial",
       "range": "Portée : {ly} al",
       "pickShip": "Choisissez un vaisseau pour voir sa portée de saut.",
       "inRange": "{count} systèmes à portée du départ",

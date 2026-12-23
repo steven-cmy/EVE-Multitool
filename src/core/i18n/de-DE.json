@@ -49,7 +49,7 @@
       },
       "mining": {
         "title": "Bergbau",
-        "desc": "Ertrag pro Stunde für Erz, Eis, Mondgestein und Gas."
+        "desc": "Ertrag pro Stunde für Erz, Eis, Monderz und Gas."
       },
       "reprocess": {
         "title": "Wiederaufbereitung",

@@ -2,14 +2,14 @@
   "pi": {
     "title": "行星开发",
     "kicker": "行星开发 PI",
-    "subtitle": "规划 P0–P4 生产链：数量、工厂、买还是自产、每小时 ISK；按手上的星球判断能做哪些配方；读取你的殖民地；模拟提取器衰减。",
+    "subtitle": "规划 P0–P4 生产链：数量、工厂、买还是自产、每小时 ISK。也可以按手上的行星查能做哪些产物，读取自己的殖民地，模拟采集控制器的产量衰减。",
     "estimate": "估算",
     "sources": "出处：配方来自 SDE，价格来自 ESI；表格与公式引用 EVE University Wiki（Planetary Industry、Planets、Planetary buildings、Skills:Planet Management）和 EVE 开发者文档（Planetary Industry → Extraction calculation）。",
     "tabs": {
       "recipe": "配方导向",
       "planet": "星球导向",
       "colonies": "我的殖民地",
-      "extractor": "提取器模型"
+      "extractor": "采集控制器模型"
     },
     "verified": {
       "sde": "已用 SDE 核实",
@@ -31,10 +31,10 @@
       "title": "PI 技能及其影响",
       "cc": "指挥中心最高 {level} 级：CPU {cpu} tf，电力 {power} MW",
       "colonies": "最多同时 {count} 个殖民地",
-      "range": "遥感可扫描 {ly} 光年内",
-      "rangeNone": "遥感 0 级：无法远程扫描",
-      "customs": "海关法规专精 {level} 级：高安海关税 −{level}%（用于“高安 POCO”税率模式）",
-      "planetology": "行星学与高级行星学只提高扫描精度，这里没有可计算的数值影响。"
+      "range": "遥测感应技术可扫描 {ly} 光年内",
+      "rangeNone": "遥测感应技术 0 级：无法远程扫描",
+      "customs": "海关操作专业理论 {level} 级：高安海关税 −{level}%（用于“高安 POCO”税率模式）",
+      "planetology": "行星学与高级行星学只提高扫描精度，不影响这里的计算。"
     },
     "tax": {
       "rate": "海关税率（%）",
@@ -44,7 +44,7 @@
       "highsec": "高安 POCO",
       "viaCc": "从指挥中心发射出口（×1.5）",
       "exportTarget": "卖出成品时缴出口税",
-      "highsecNote": "高安 POCO：10% NPC 税 + 玩家税 − 技能等级 = {rate}%（海关法规专精 {level} 级）。",
+      "highsecNote": "高安 POCO：10% NPC 税 + 玩家税 − 技能等级 = {rate}%（海关操作专业理论 {level} 级）。",
       "note": "出口费 = 基础价 × 税率（从指挥中心发射再 ×1.5）；进口费 = 基础价 × 税率 × 0.5。每单位基础价：P0 5、P1 400、P2 7,200、P3 60,000、P4 1,200,000 ISK（与 SDE 一致）。"
     },
     "recipe": {
@@ -61,7 +61,7 @@
       "perColony": "每殖民地利润 / 小时（估算）",
       "missingPrice": "有些价格缺失（这个市场没有订单），这些物品没有计入。",
       "loadingPrices": "正在读取价格…",
-      "facilities": "需要工厂：基础 {basic}、高级 {advanced}、高科技 {highTech}；提取器 ECU {ecus} 个。",
+      "facilities": "需要工厂：基础 {basic}、高级 {advanced}、高科技 {highTech}；采集控制器（ECU）{ecus} 个。",
       "load": " 负载约 CPU {cpu} tf、电力 {power} MW（不含链路）。",
       "cover": " 能覆盖全部 P0 的最少行星类型：{planets}。",
       "colonies": " 约需 {count} 个殖民地。",
@@ -77,12 +77,12 @@
       "extract": "提取",
       "buy": "购买",
       "factories": "工厂（精确 → 实建）",
-      "extractNote": "提取器",
+      "extractNote": "采集控制器",
       "price": "单价",
       "buyCost": "买入 / 小时",
       "taxCol": "税 / 小时",
       "shipped": "别的星球",
-      "star": "★ = 按成本更便宜的选项（买价 + 进口税 对比 自产；P0 提取视为零成本，除非按市价估值）。“别的星球”= 在另一颗星球上生产，要缴出口 + 进口税；P2 及以上默认勾选（估算）。"
+      "star": "★ 表示成本更低的选项：比较“买价 + 进口税”和自产成本，自己提取的 P0 按零成本算，除非选了按市价估值。“别的星球”指在另一颗行星上生产，要缴出口税和进口税；P2 及以上默认勾选（估算）。"
     },
     "planets": {
       "intro": "填入手里各类型星球的数量，或从星系（及其周边）载入。下表显示这些星球能提供原料的产物。",
@@ -94,7 +94,7 @@
       "rangeJumps": "最大跳数（0 = 仅本星系）",
       "rangeLy": "最大光年（0 = 仅本星系）",
       "load": "载入行星",
-      "useRemote": "用我的遥感范围（{ly} 光年）",
+      "useRemote": "用我的遥测感应技术能扫描的范围（{ly} 光年）",
       "gateNote": "跳数只按星门计算（不含虫洞和桥）。",
       "summary": "共统计 {systems} 个星系；{skipped} 颗行星不能殖民（破碎 / 烧焦），已忽略。",
       "clear": "清空",
@@ -131,7 +131,7 @@
       "hours": "小时",
       "hourUnit": "小时",
       "planetValue": "提取 ≈ {extraction} ISK/小时；工厂 ≈ {factories} ISK/小时",
-      "note": "当前速率来自提取器模型（尚未用实机数据核对）；工厂产出假设原料不断供。殖民地数据最多每 10 分钟刷新一次。"
+      "note": "当前速率来自采集控制器模型（尚未用实机数据核对）；工厂产出假设原料不断供。殖民地数据最多每 10 分钟刷新一次。"
     },
     "extractor": {
       "intro": "模拟一次提取程序：每个周期产量随程序推进而衰减，周期内还有波动。填入勘测（或 ESI qty_per_cycle）得到的每周期基础值。",
@@ -149,15 +149,15 @@
       "cycleNo": "周期",
       "yield": "产量",
       "perHour": "每小时",
-      "verifyTitle": "哪些验证过，哪些没有",
-      "v1": "公式和常量来自 EVE 开发者文档（衰减 {decay}、噪声 {noise}）；两个常量都与 SDE 属性默认值一致（ecuDecayFactor 1683、ecuNoiseFactor 1687）。",
-      "v2": "本实现的逐周期结果与文档里的参考算法一致（有单元测试）。",
+      "verifyTitle": "核对情况",
+      "v1": "公式和常量来自 EVE 开发者文档（衰减 {decay}、噪声 {noise}），两个常量都与 SDE 一致。",
+      "v2": "逐周期结果与文档里的参考算法一致。",
       "v3": "还没有用游戏实机或登录后的 ESI 殖民地数据对照过。",
       "v4": "ESI 的 qty_per_cycle 是否已含全部提取头、多个头能否直接各算一遍相加，都是没验证过的假设。",
       "formula": "第 i 个周期产量 = floor(w × q / (1 + t × 0.012) × (1 + 0.8 × 噪声))，其中 w = 周期秒数 / 900，t = (i + 0.5) × w；噪声 = 三个余弦项的平均值，不小于 0。"
     },
     "entry": {
-      "p0": "行星原材料（P0）：在行星上用提取器采集，再加工成 P1。",
+      "p0": "行星原材料（P0）：在行星上用采集控制器采集，再加工成 P1。",
       "tier": "行星产品，层级 P{tier}。",
       "inputs": "每个周期的输入",
       "usedIn": "用于生产",
