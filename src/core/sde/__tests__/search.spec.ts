@@ -18,6 +18,14 @@ const stubIndex = (ok = true) => {
   return fetchMock;
 };
 
+vi.mock('../queries', () => ({
+  getType: async (id: number) => {
+    if (id === 777) return { typeID: 777, groupID: 1, name: { en: 'Hidden' }, published: false };
+    if (id === 503) throw new Error('offline');
+    return undefined;
+  },
+}));
+
 const load = async () => await import('../search');
 
 beforeEach(() => {
@@ -72,6 +80,33 @@ describe('searchTypes', () => {
     const { searchTypes } = await load();
     const rows = await searchTypes('三钛', 1);
     expect(rows).toHaveLength(1);
+  });
+
+  it('默认不搜未发布的物品，也不下载它们的索引；打开后才下载', async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => ({
+        types: url.includes('unpublished') ? [[900, 'Tritanium Test', '', 1, 0, {}]] : TYPES,
+      }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { searchTypes } = await load();
+    expect((await searchTypes('trit')).map((row) => row[0])).toEqual([34, 35]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const rows = await searchTypes('trit', 50, { unpublished: true });
+    expect(rows.map((row) => row[0])).toEqual([34, 35, 900]);
+    expect(rows[2][8]).toBe(true);
+    expect(rows[0][8]).toBeFalsy();
+  });
+
+  it('索引里没有的物品 ID 可以直接查到；查不到或出错时没有结果', async () => {
+    const { searchTypes } = await load();
+    expect(await searchTypes('777')).toEqual([]);
+    const [row] = await searchTypes('777', 50, { anyId: true });
+    expect([row[0], row[1], row[8]]).toEqual([777, 'Hidden', true]);
+    expect(await searchTypes('778', 50, { anyId: true })).toEqual([]);
+    expect(await searchTypes('503', 50, { anyId: true })).toEqual([]);
   });
 
   it('索引缺失时抛出明确错误，并允许重试', async () => {

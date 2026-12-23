@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, ref } from 'vue';
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -35,6 +35,10 @@ const props = defineProps<{
   filter?: (row: SdeSearchRow) => boolean;
   /** 搜索结果上限（过滤在上限之后做，过滤很严时调大），默认 50 */
   limit?: number;
+  /** 也搜未发布的物品 */
+  unpublished?: boolean;
+  /** 输入物品 ID 时，没收进索引的（未发布的）也能直接选 */
+  anyId?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -81,6 +85,9 @@ const renderLabel = (option: SelectOption) => {
     h('span', { class: 'type-picker-icon' }, [h(TypeImage, { typeid: row[0] })]),
     h('span', { class: 'type-picker-names' }, [
       h('span', { class: 'type-picker-primary' }, primary),
+      row[8]
+        ? h('span', { class: 'type-picker-note' }, `${i18n.t('search.unpublished')} · ${row[0]}`)
+        : null,
     ]),
   ]);
 };
@@ -98,7 +105,10 @@ const runSearch = async (query: string) => {
   error.value = false;
 
   try {
-    const result = await searchTypes(normalized, props.limit ?? 50);
+    const result = await searchTypes(normalized, props.limit ?? 50, {
+      unpublished: props.unpublished,
+      anyId: props.anyId,
+    });
     if (id !== requestId) {
       return;
     }
@@ -116,7 +126,15 @@ const runSearch = async (query: string) => {
   }
 };
 
+let lastQuery = '';
+// 切换范围后，按已经输入的内容重新找
+watch(
+  () => props.unpublished,
+  () => void runSearch(lastQuery),
+);
+
 const onSearch = (query: string) => {
+  lastQuery = query;
   if (timer) {
     clearTimeout(timer);
   }
@@ -202,6 +220,11 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.type-picker-note {
+  font-size: var(--t-sm);
+  color: var(--muted);
 }
 
 .type-picker-error {

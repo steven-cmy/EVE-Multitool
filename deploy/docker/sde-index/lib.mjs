@@ -8,6 +8,7 @@ import path from 'node:path';
 export const FILES = [
   'index.json',
   'types-search.json',
+  'types-unpublished.json',
   'systems-search.json',
   'gates.json',
   'system-positions.json',

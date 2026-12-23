@@ -27,6 +27,8 @@ const OUT_DIR = process.env.SDE_OUT_DIR
   : path.join(process.cwd(), 'public', 'sde');
 const OUT_FILE = path.join(OUT_DIR, 'index.json');
 const SEARCH_OUT_FILE = path.join(OUT_DIR, 'types-search.json');
+/** 未发布的物品：单独一个文件，只有打开“包含未发布物品”时才下载 */
+const UNPUBLISHED_OUT_FILE = path.join(OUT_DIR, 'types-unpublished.json');
 const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
 const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
 const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
@@ -170,6 +172,7 @@ const typesResponse = await fetchOk(typesUrl);
 const groupTypes = {};
 /** @type {[number, string, string, number, number][]} typeID, en, zh, groupID, marketGroupID */
 const searchTypes = [];
+const unpublishedTypes = [];
 /** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
 const fittingTypes = [];
 /** 已发布物品 typeID → groupID，给关系索引用 */
@@ -252,6 +255,25 @@ for await (const line of reader) {
     }
   } else {
     entry.unpublished.push(record.typeID);
+    const names = record.name ?? {};
+    const en = cleanName(names.en);
+    // 大多没有翻译，各语言都是英文名：只留和英文不同的，文件小很多
+    const localizedNames = Object.fromEntries(
+      Object.entries(names)
+        .map(([lang, value]) => [lang, cleanName(value)])
+        .filter(([, value]) => value && value !== en),
+    );
+    const zh = cleanName(names.zh);
+    if (en || Object.keys(localizedNames).length > 0) {
+      unpublishedTypes.push([
+        record.typeID,
+        en,
+        zh === en ? '' : zh,
+        record.groupID,
+        typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
+        localizedNames,
+      ]);
+    }
   }
   wormholesCollector.addType(record);
   starbasesCollector.addType(record);
@@ -457,6 +479,15 @@ fs.writeFileSync(SEARCH_OUT_FILE, JSON.stringify(searchPayload));
 const searchSizeKb = (fs.statSync(SEARCH_OUT_FILE).size / 1024).toFixed(1);
 console.log(
   `[sde:index] wrote ${SEARCH_OUT_FILE} (${searchSizeKb} KB, ${publishedCount} published types)`,
+);
+
+unpublishedTypes.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  UNPUBLISHED_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, types: unpublishedTypes }),
+);
+console.log(
+  `[sde:index] wrote ${UNPUBLISHED_OUT_FILE} (${(fs.statSync(UNPUBLISHED_OUT_FILE).size / 1024).toFixed(1)} KB, ${unpublishedTypes.length} unpublished types)`,
 );
 
 // 星系搜索索引：工业计算器的设施选择、跳数排序都要用

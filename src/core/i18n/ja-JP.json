@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "アイテムを検索…",
+    "unpublished": "非公開",
     "indexMissing": "検索インデックスがありません。npm run sde:index を実行してください。"
   },
   "home": {

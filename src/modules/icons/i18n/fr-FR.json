@@ -7,6 +7,8 @@
     "classic": "Ce service d'icônes est une ancienne version et n'accepte que certaines combinaisons",
     "classicHint": "L'arrière-plan et la superposition sont dessinés ensemble, les badges doivent venir du même jeu et un objet est requis. Les autres combinaisons nécessitent un service plus récent.",
     "item": "Icône d'objet",
+    "searchPlaceholder": "Rechercher par nom ou ID de type…",
+    "includeUnpublished": "Inclure les objets non publiés",
     "noItem": "Sans icône d'objet",
     "removeItem": "Retirer l'icône",
     "look": "Type d'icône",
@@ -20,6 +22,7 @@
     "sizeNote": "Les icônes sources font 64 px ; les autres tailles sont rééchantillonnées.",
     "empty": "Rien à dessiner : choisissez un objet, un fond ou un badge. Un calque a besoin d'une icône ou d'un fond en dessous.",
     "failed": "Le service d'icônes n'a pas dessiné cette combinaison. L'objet n'a peut-être pas d'icône, ou le service n'a pas encore un badge choisi.",
+    "iconMissing": "Le service d'icônes n'a pas d'icône pour cet objet.",
     "unsupported": "Ce service d'icônes ne peut pas :",
     "blocked": {
       "noIcon": "Omettre l'icône de l'objet",

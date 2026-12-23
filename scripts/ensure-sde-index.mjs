@@ -24,6 +24,7 @@ import { generatorHash, generatorOutdated, writeGeneratorStamp } from './sdeGene
 const REQUIRED = [
   'index.json',
   'types-search.json',
+  'types-unpublished.json',
   'systems-search.json',
   'fitting-index.json',
   'type-relations.json',

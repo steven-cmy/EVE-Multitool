@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "搜索物品…",
+    "unpublished": "未发布",
     "indexMissing": "缺少搜索索引，请运行 npm run sde:index"
   },
   "home": {

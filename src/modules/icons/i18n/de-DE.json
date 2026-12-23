@@ -7,6 +7,8 @@
     "classic": "Dieser Icon-Dienst ist eine ältere Version und unterstützt nur einige Kombinationen",
     "classicHint": "Hintergrund und Overlay werden zusammen gezeichnet, Abzeichen müssen aus einem Satz stammen, und ein Gegenstand ist nötig. Andere Kombinationen brauchen einen neueren Dienst.",
     "item": "Gegenstands-Icon",
+    "searchPlaceholder": "Nach Gegenstandsname oder Typ-ID suchen…",
+    "includeUnpublished": "Unveröffentlichte Gegenstände einbeziehen",
     "noItem": "Kein Gegenstands-Icon",
     "removeItem": "Icon entfernen",
     "look": "Symbolart",
@@ -20,6 +22,7 @@
     "sizeNote": "Die Originale haben 64 px; andere Größen sind skaliert.",
     "empty": "Noch nichts zu zeichnen: Gegenstand, Hintergrund oder Abzeichen wählen. Ein Overlay braucht ein Icon oder einen Hintergrund darunter.",
     "failed": "Der Symboldienst hat diese Kombination nicht gezeichnet. Möglicherweise hat der Gegenstand kein Symbol, oder dem Dienst fehlt noch ein gewähltes Abzeichen.",
+    "iconMissing": "Der Symboldienst hat kein Symbol für diesen Gegenstand.",
     "unsupported": "Dieser Symboldienst kann Folgendes nicht:",
     "blocked": {
       "noIcon": "Das Gegenstandssymbol weglassen",

@@ -387,6 +387,8 @@ export type SdeSearchRow = [
   Record<string, string>?,
   number?,
   number?,
+  /** 未发布的物品是 true（只有用到未发布物品的搜索会返回） */
+  boolean?,
 ];
 
 /** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */
