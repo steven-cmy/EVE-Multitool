@@ -105,6 +105,19 @@ describe('DPS 模拟界面', () => {
     ]);
   });
 
+  it('打开接近过程时换到时间轴，换回别的横轴就不起作用', async () => {
+    const wrapper = open({ ...defaultGraph(), range: 50_000 });
+    await wrapper.find('.graph-approach').trigger('click');
+    const next = wrapper.emitted<[GraphSettings]>('update')![0]![0];
+    expect(next).toMatchObject({ axis: 'time', options: { approach: true } });
+    expect(next.range).toBeUndefined();
+    expect(wrapper.find('.graph-approach-note').exists()).toBe(false);
+    await wrapper.setProps({ settings: next });
+    expect(wrapper.find('.graph-approach-note').exists()).toBe(true);
+    await wrapper.setProps({ settings: { ...next, axis: 'distance' } });
+    expect(wrapper.find('.graph-approach-note').exists()).toBe(false);
+  });
+
   it('没有武器时说明原因', () => {
     expect(open(defaultGraph(), { weapons: [] }).find('.graph-note').text()).toBe(
       i18n.global.t('fitting.graph.noWeapons'),

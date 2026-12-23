@@ -1,4 +1,5 @@
 import type { Calculation, Fit as EsfFit, Source } from '@eveshipfit/dogma-engine';
+import type { MissileFlight } from '../approachMotion';
 import {
   modifiersOf,
   PROPULSION_EFFECT,
@@ -51,7 +52,7 @@ export interface CombatWeapon {
   explosionVelocity: number;
   reductionFactor: number;
   /** 导弹的两档射程和飞到远的那一档的概率（飞行时间不是整秒时按概率取整） */
-  flight?: { near: number; far: number; chance: number };
+  flight?: MissileFlight & { near: number; far: number; chance: number };
   /** 不需要锁定（自动索敌导弹、立体炸弹、炸弹、范围末日） */
   lockless: boolean;
   /** 泰坦的单体末日只能打旗舰 */
@@ -65,7 +66,7 @@ export interface CombatWeapon {
   /** 舰载机：同一中队的几种攻击编号相同，一起回舰补给 */
   squadron?: number;
   /** 突破舱：每秒伤害的上限和占目标总血量的比例 */
-  breach?: { absolute: number; relative: number };
+  breach?: { absolute: number; relative: number; seconds: number };
 }
 
 /** 停滞网、目标标记这类对目标的影响 */
@@ -256,13 +257,21 @@ function missileFlight(
     return undefined;
   }
   const seconds = Number((value(A.explosionDelay) / 1000 + shipRadius / velocity).toPrecision(9));
+  const limit = fof ? value(A.fofRange) : 0;
   const range = (time: number): number => {
     const distance = flightDistance(velocity, value(A.mass), value(A.agility), time);
-    const limit = fof ? value(A.fofRange) : 0;
     return Math.max(0, (limit > 0 ? Math.min(distance, limit) : distance) - shipRadius);
   };
   const near = Math.floor(seconds);
-  return { near: range(near), far: range(Math.ceil(seconds)), chance: seconds - near };
+  return {
+    near: range(near),
+    far: range(Math.ceil(seconds)),
+    chance: seconds - near,
+    velocity,
+    ramp: (value(A.mass) * value(A.agility)) / 1_000_000,
+    seconds,
+    ...(limit > 0 ? { limit } : {}),
+  };
 }
 
 export interface CombatInput {
@@ -405,7 +414,11 @@ export function combatProfile(input: CombatInput): CombatProfile {
         kind: 'breacher',
         volley: [0, 0, 0, 0],
         flight: missileFlight(charge!, shipRadius, false),
-        breach: { absolute: loaded(A.breachAbsolute), relative: loaded(A.breachRelative) / 100 },
+        breach: {
+          absolute: loaded(A.breachAbsolute),
+          relative: loaded(A.breachRelative) / 100,
+          seconds: loaded(A.breachDuration) / 1000,
+        },
       });
       return;
     }

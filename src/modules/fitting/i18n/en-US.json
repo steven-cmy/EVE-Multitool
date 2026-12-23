@@ -610,6 +610,12 @@
         "ideal": "All targets have an infinite signature radius, so speed and angle do not affect hits and changing them does not move the curve. Enter a signature radius to see the effect.",
         "useOwn": "Use this fit as the target",
         "missile": "Damage from missiles, bombs, smartbombs and vorton projectors does not depend on angle or on this ship’s speed, so changing those does not move the curve."
+      },
+      "approach": {
+        "label": "Simulate the approach",
+        "start": "Starting distance",
+        "tip": "Moves both ships over time and counts missile damage when each volley actually hits. Turning it on switches the X axis to time.",
+        "note": "Both ships start at the starting distance and move at the constant speed and angle on the dials. Angles stay relative to the line between the ships; once they touch, they stay together. Missile damage counts on impact, and missiles that cannot catch the target within their flight time miss. Other weapons use the distance when they fire. Missiles are assumed to accelerate from rest without inheriting this ship’s speed; ship acceleration and drone travel time are ignored. Pyfa has no such calculation to compare with."
       }
     }
   }
