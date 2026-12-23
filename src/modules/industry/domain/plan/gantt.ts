@@ -5,6 +5,7 @@
  * 余量为 0 的就是关键任务：它们晚，整份计划就晚。
  */
 import { jobDependencies, type AssignResult, type CrewMember } from './assign';
+import type { Transport } from './freight';
 import type { PlanJob, ResolvedPlan } from './resolve';
 import { SLOT_POOLS, type SlotPool } from './slots';
 
@@ -36,18 +37,36 @@ export interface GanttLink {
   critical: boolean;
 }
 
+/** 一段路在时间轴上的位置 */
+export interface GanttLeg {
+  key: string;
+  start: number;
+  end: number;
+  slack: number;
+  critical: boolean;
+  /** 直接等这批货的任务；成品运出的没有 */
+  waiting: string[];
+}
+
 export interface Gantt {
   lanes: GanttLane[];
   bars: Map<string, GanttBar>;
   links: GanttLink[];
   /** 没有角色能做的任务 */
   unassigned: PlanJob[];
+  /** 最后一个任务完工 */
   makespan: number;
+  legs: GanttLeg[];
+  /** 成品运到；没有运输时等于 makespan */
+  delivered: number;
 }
 
 const EPSILON = 0.5;
 
-export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: readonly Pick<CrewMember, 'id' | 'running'>[]): Gantt {
+export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: readonly Pick<CrewMember, 'id' | 'running'>[], transport?: Transport): Gantt {
+  const jobOf = new Map(plan.jobs.map((job) => [job.key, job]));
+  const lagStep = (from: string, to: string) => transport?.lag(jobOf.get(from)!, jobOf.get(to)!);
+  const lagOf = (from: string, to: string) => lagStep(from, to)?.seconds ?? 0;
   const preds = jobDependencies(plan);
   const bars = new Map<string, GanttBar>();
   const lanes = new Map<string, GanttLane>();
@@ -69,7 +88,11 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
       unassigned.push(job);
       continue;
     }
-    const ready = Math.max(0, ...(preds.get(job.key) ?? []).map((key) => (result.assignments.get(key)?.memberId ? result.assignments.get(key)!.end : 0)));
+    const ready = Math.max(
+      0,
+      ...(transport?.inbound(job) ?? []).map((step) => step.seconds),
+      ...(preds.get(job.key) ?? []).map((key) => (result.assignments.get(key)?.memberId ? result.assignments.get(key)!.end + lagOf(key, job.key) : 0)),
+    );
     const bar: GanttBar = {
       job,
       memberId: placed.memberId,
@@ -87,14 +110,14 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
   }
 
   // ---- 余量：从最后完工的往回推 ----
-  const nexts = new Map<string, string[]>();
-  const follow = (from: string, to: string) => (nexts.get(from) ?? nexts.set(from, []).get(from)!).push(to);
+  const nexts = new Map<string, { to: string; lag: number }[]>();
+  const follow = (from: string, to: string, lag = 0) => (nexts.get(from) ?? nexts.set(from, []).get(from)!).push({ to, lag });
   const links: GanttLink[] = [];
   for (const [to, list] of preds) {
     if (!bars.has(to)) continue;
     for (const from of list) {
       if (!bars.has(from)) continue;
-      follow(from, to);
+      follow(from, to, lagOf(from, to));
       links.push({ from, to, critical: false });
     }
   }
@@ -107,7 +130,7 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
     const known = latestStart.get(key);
     if (known !== undefined) return known;
     const bar = bars.get(key)!;
-    const end = Math.min(result.makespan, ...(nexts.get(key) ?? []).map(latest));
+    const end = Math.min(result.makespan, ...(nexts.get(key) ?? []).map((next) => latest(next.to) - next.lag));
     bar.slack = Math.max(0, end - bar.end);
     bar.critical = bar.slack < EPSILON;
     latestStart.set(key, end - (bar.end - bar.start));
@@ -116,8 +139,30 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
   for (const key of bars.keys()) latest(key);
   for (const link of links) {
     const [from, to] = [bars.get(link.from)!, bars.get(link.to)!];
-    link.critical = from.critical && to.critical && Math.abs(to.start - from.end) < EPSILON;
+    link.critical = from.critical && to.critical && Math.abs(to.start - from.end - lagOf(link.from, link.to)) < EPSILON;
   }
+
+  // ---- 运输 ----
+  const legs = new Map<string, GanttLeg>();
+  const place = (key: string, start: number, end: number, slack: number, job?: string) => {
+    const leg = legs.get(key) ?? { key, start, end, slack, critical: false, waiting: [] };
+    leg.start = Math.min(leg.start, start);
+    leg.end = Math.max(leg.end, end);
+    leg.slack = Math.min(leg.slack, slack);
+    leg.critical = leg.slack < EPSILON;
+    if (job && !leg.waiting.includes(job)) leg.waiting.push(job);
+    legs.set(key, leg);
+  };
+  for (const bar of bars.values()) {
+    for (const step of transport?.inbound(bar.job) ?? []) place(step.key, 0, step.seconds, Math.max(0, latest(bar.job.key) - step.seconds), bar.job.key);
+  }
+  for (const link of links) {
+    const step = lagStep(link.from, link.to);
+    if (!step) continue;
+    const { end } = bars.get(link.from)!;
+    place(step.key, end, end + step.seconds, Math.max(0, latest(link.to) - end - step.seconds), link.to);
+  }
+  for (const step of transport?.outbound ?? []) place(step.key, result.makespan, result.makespan + step.seconds, 0);
 
   const order = new Map(members.map((member, index) => [member.id, index]));
   return {
@@ -131,6 +176,8 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
     links,
     unassigned,
     makespan: result.makespan,
+    legs: [...legs.values()],
+    delivered: Math.max(result.makespan, ...(transport?.outbound ?? []).map((step) => result.makespan + step.seconds)),
   };
 }
 

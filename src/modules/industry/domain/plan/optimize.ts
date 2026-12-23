@@ -56,8 +56,10 @@ export interface OptimizeInput {
   overrides: Readonly<Record<number, NodeMethod>>;
   book: RecipeBook;
   env: PlanEnv;
-  /** 材料直接买的单价 */
+  /** 材料直接买的单价（有运费时是到手价） */
   prices: ReadonlyMap<number, number>;
+  /** 自己造的组件搬到下一步的运费（每个）；缺省 0 */
+  transfer?: (typeID: number) => number;
   objective: Objective;
   /** 一个任务小时值多少 ISK（maxProfit 的时间成本；maxIskPerHour 的下限），缺省 0 */
   slotHourValue?: number;
@@ -163,6 +165,7 @@ export interface EvalContext {
   objective: Objective;
   assumed: { me: number; te: number };
   library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  transfer?: (typeID: number) => number;
 }
 
 export interface Candidate {
@@ -210,7 +213,11 @@ export function evaluateBuild(
       seconds += Math.round(calc.invention.attempts * calc.invention.attemptSeconds);
     }
   }
-  if (cost !== undefined) cost *= quantity / (calc.runs * recipe.outputQuantity);
+  if (cost !== undefined) {
+    cost = cost * (quantity / (calc.runs * recipe.outputQuantity)) + quantity * (ctx.transfer?.(recipe.productTypeID) ?? 0);
+    // 运费算不出来时，和缺价格一样
+    if (Number.isNaN(cost)) cost = undefined;
+  }
   const weighted = cost === undefined ? Number.POSITIVE_INFINITY : cost + (ctx.lambda * seconds) / 3600;
   return { cost, seconds, weighted, calc, candidate };
 }
@@ -454,6 +461,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       objective: input.objective,
       assumed,
       library: input.library,
+      transfer: (typeID) => (targetIds.has(typeID) ? 0 : (input.transfer?.(typeID) ?? 0)),
     };
 
     for (const typeID of order) {

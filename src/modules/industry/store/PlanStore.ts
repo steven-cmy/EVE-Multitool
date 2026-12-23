@@ -11,6 +11,7 @@ import {
   type Objective,
 } from '@/modules/industry/domain/plan/types';
 import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
+import { defaultLeg, type LegSettings } from '@/modules/industry/domain/plan/freight';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
 import {
@@ -380,6 +381,16 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.crew.carry = value;
   }
 
+  // ---- 物流 ----
+  function setLeg(key: string, patch: Partial<LegSettings>) {
+    const { legs } = state.value.freight;
+    state.value.freight.legs = { ...legs, [key]: { ...(legs[key] ?? defaultLeg()), ...plain(patch) } };
+  }
+  /** 材料从哪个星系运来、成品运到哪里；不传就跟着取价地点 */
+  function setFreightEnd(end: 'originSystemId' | 'destinationSystemId', systemId: number | undefined) {
+    state.value.freight[end] = systemId;
+  }
+
   function setFacility(activity: Activity, id: string) {
     state.value.facilities = { ...state.value.facilities, [activity]: id };
   }
@@ -467,6 +478,8 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setCountRunning,
     setRounds,
     setCarry,
+    setLeg,
+    setFreightEnd,
     setFacility,
     useSiteFacilities,
     chooseCharacter,

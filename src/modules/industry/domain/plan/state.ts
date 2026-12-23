@@ -1,5 +1,6 @@
 /** 计划的可持久化状态（纯数据，解析时逐字段校验，损坏的存档退回默认值） */
 import { parseManualBlueprints, parseStock, type ManualBlueprint, type Stock } from './library';
+import { defaultFreight, parseFreight, type FreightState } from './freight';
 import type { PlanTarget } from './resolve';
 import { DEFAULT_INVENTION_PREFS } from './types';
 import type { Activity, InventionPrefs, Objective, SelfSource } from './types';
@@ -83,6 +84,8 @@ export interface PlanState {
   /** 各 T2 产物的发明偏好 */
   inventions: Record<number, InventionPrefs>;
   crew: CrewState;
+  /** 每段路怎么运 */
+  freight: FreightState;
   /** 蓝图库与库存读哪些已登录角色（空 = 只用当前角色） */
   ownedCharacterIds: number[];
   library: {
@@ -122,6 +125,7 @@ export const defaultPlanState = (): PlanState => ({
   slotHourValue: 0,
   inventions: {},
   crew: defaultCrew(),
+  freight: defaultFreight(),
   ownedCharacterIds: [],
   library: { useEsi: true, manual: [] },
   stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false },
@@ -225,6 +229,7 @@ export function parsePlanState(raw: unknown): PlanState {
     slotHourValue: finiteNonNegative(p.slotHourValue),
     inventions,
     crew: parseCrew(p.crew),
+    freight: parseFreight(p.freight),
     ownedCharacterIds: ids(p.ownedCharacterIds),
     library: { useEsi: libraryRaw.useEsi !== false, manual: parseManualBlueprints(libraryRaw.manual) },
     stock: {

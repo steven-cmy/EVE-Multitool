@@ -14,6 +14,7 @@
 import { planInvention } from './chain';
 import { scienceJobSeconds } from './science';
 import type { PlanEnv } from './env';
+import type { Transport } from './freight';
 import type { PlanJob, ResolvedPlan } from './resolve';
 import { occupied, type RunningJob } from './running';
 import { SLOT_POOLS, poolOf, type SlotCounts, type SlotPool } from './slots';
@@ -139,6 +140,8 @@ export interface AssignInput {
   members: readonly CrewMember[];
   /** 任务 key → 角色 id（手动指定） */
   manual?: Readonly<Record<string, string>>;
+  /** 运输：材料送到才能开工，中间品搬到才能做下一步 */
+  transport?: Transport;
 }
 
 /** 任务 key → 必须先做完的任务：材料先于使用它的任务，拷贝 → 发明 → 制造 */
@@ -171,6 +174,7 @@ export function jobDependencies(plan: ResolvedPlan): Map<string, string[]> {
 export function assignJobs(input: AssignInput): AssignResult {
   const { plan, book, members } = input;
   const manual = input.manual ?? {};
+  const { transport } = input;
   const warnings: AssignWarning[] = [];
   const byId = new Map(members.map((member) => [member.id, member] as const));
 
@@ -198,6 +202,9 @@ export function assignJobs(input: AssignInput): AssignResult {
   const succs = new Map<string, string[]>();
   for (const [key, list] of preds) for (const pred of list) (succs.get(pred) ?? succs.set(pred, []).get(pred)!).push(key);
 
+  const lagOf = (from: string, to: string) => transport?.lag(byKey.get(from)!, byKey.get(to)!)?.seconds ?? 0;
+  const arrivalOf = (key: string) => Math.max(0, ...(transport?.inbound(byKey.get(key)!) ?? []).map((step) => step.seconds));
+
   /** 剩余路径长度（用基准耗时）：值越大越先排 */
   const tail = new Map<string, number>();
   const tailOf = (key: string): number => {
@@ -205,7 +212,7 @@ export function assignJobs(input: AssignInput): AssignResult {
     if (known !== undefined) return known;
     tail.set(key, 0);
     const own = byKey.get(key)!.seconds;
-    const value = own + Math.max(0, ...(succs.get(key) ?? []).map(tailOf));
+    const value = own + Math.max(0, ...(succs.get(key) ?? []).map((next) => tailOf(next) + lagOf(key, next)));
     tail.set(key, value);
     return value;
   };
@@ -235,7 +242,7 @@ export function assignJobs(input: AssignInput): AssignResult {
   // ---- 列表排程 ----
   const done = new Map<string, JobAssignment>();
   const remaining = new Set(jobs.map((job) => job.key));
-  const finishOf = (key: string) => done.get(key)?.end ?? 0;
+  const finishOf = (key: string, next: string) => (done.has(key) ? done.get(key)!.end + lagOf(key, next) : 0);
   let guard = jobs.length + 1;
   while (remaining.size > 0 && guard-- > 0) {
     const ready = [...remaining].filter((key) => (preds.get(key) ?? []).every((pred) => !remaining.has(pred)));
@@ -246,7 +253,7 @@ export function assignJobs(input: AssignInput): AssignResult {
     const job = byKey.get(key)!;
     const pool = poolOf(job.kind);
     const options = optionsOf.get(key)!;
-    const readyAt = Math.max(0, ...(preds.get(key) ?? []).map(finishOf));
+    const readyAt = Math.max(arrivalOf(key), ...(preds.get(key) ?? []).map((pred) => finishOf(pred, key)));
 
     let candidates = options.eligible;
     let isManual = false;
