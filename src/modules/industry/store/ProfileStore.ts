@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/core/db/db';
 import {
@@ -15,6 +15,7 @@ import type {
   ProfileKind,
 } from '@/modules/industry/domain/plan/types';
 import { skillLevels, type SkillLevelRow } from '@/core/esi/characterData';
+import { useCharacterStore } from '@/modules/character';
 
 const LEGACY_KEY = 'industry-params';
 const MIGRATED_FLAG = 'industry-profiles-migrated';
@@ -23,6 +24,11 @@ type ProfileMap = {
   facility: FacilityProfile;
   character: CharacterProfile;
   price: PriceProfile;
+};
+
+const sameLevels = (a: Record<number, number>, b: Record<number, number>) => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => a[Number(key)] === b[Number(key)]);
 };
 
 /**
@@ -98,6 +104,25 @@ export const useProfileStore = defineStore('ProfileStore', () => {
     await upsert('character', profile);
     return profile;
   }
+
+  /**
+   * 角色技能重新读取后，已有的 ESI 档案跟着更新，否则各工具一直按第一次读到的技能计算。
+   * 只换技能表：手改的等级（overrides）和预设保留；还没有档案的角色由各工具按需生成。
+   */
+  const characterData = useCharacterStore().data;
+  watch(
+    () =>
+      characters.value.flatMap((profile) => {
+        const read = profile.source === 'esi' && profile.characterID ? characterData[profile.characterID]?.skills : undefined;
+        return read ? [{ profile, read }] : [];
+      }),
+    async (entries) => {
+      for (const { profile, read } of entries) {
+        const skills = skillLevels(read);
+        if (!sameLevels(profile.skills, skills)) await upsert('character', { ...profile, skills });
+      }
+    },
+  );
 
   const exportJson = () =>
     JSON.stringify(

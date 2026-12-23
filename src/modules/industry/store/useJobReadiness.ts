@@ -131,7 +131,7 @@ export function useJobReadiness(
   const levelOf = (typeID: number): number | undefined => {
     const kind = api.source.value.kind;
     if (kind === 'allV') return undefined;
-    // 登录角色直接看最近读到的技能：角色档案只在第一次读取时生成，刷新后不会跟着变
+    // 登录角色直接看读到的技能：档案里手改的等级是计算用的假设，不代表角色真的会
     if (kind === 'esi' && esiLevels.value) return esiLevels.value.get(typeID) ?? 0;
     if (kind === 'manual' && api.setup.manualLevels[typeID] === undefined) return undefined;
     return api.level.value(typeID);
