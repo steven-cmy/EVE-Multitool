@@ -251,12 +251,26 @@ export async function loadBackendMoves(id: number): Promise<CorpMoves> {
 }
 
 export const EVEWHO_BASE = 'https://evewho.com/api';
+/** EveWho 要求每 30 秒不超过 10 次请求（https://github.com/zKillboard/evewho） */
+const EVEWHO_LIMIT = 10;
+const EVEWHO_WINDOW_MS = 30_000;
+/** 和后端一样每个军团缓存一小时 */
+const EVEWHO_CACHE_MS = 3_600_000;
+const eveWhoCalls: number[] = [];
+const eveWhoCache = new Map<number, CorpMoves>();
 
 /**
  * 后端取不到时前端直接问 EveWho（它的接口带 `Access-Control-Allow-Origin: *`）：
- * 两个接口各取第 1 页，规则和后端一样。浏览器不能设置 User-Agent，按默认发；遇到 429 就放弃，由调用方退回击杀推断。
+ * 两个接口各取第 1 页，规则和后端一样。浏览器不能设置 User-Agent，按默认发；遇到 429 或本页已用满限额就放弃，
+ * 由调用方退回击杀推断。
  */
 export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
+  const now = Date.now();
+  const cached = eveWhoCache.get(id);
+  if (cached && now - cached.fetchedAt * 1000 < EVEWHO_CACHE_MS) return cached;
+  while (eveWhoCalls.length && now - eveWhoCalls[0]! >= EVEWHO_WINDOW_MS) eveWhoCalls.shift();
+  if (eveWhoCalls.length + 2 > EVEWHO_LIMIT) throw new IntelError('request');
+  eveWhoCalls.push(now, now);
   const page = async (kind: 'corpjoined' | 'corpdeparted') => {
     const response = await fetch(`${EVEWHO_BASE}/${kind}/${id}`, {
       headers: { Accept: 'application/json' },
@@ -267,11 +281,13 @@ export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
     return eveWhoMoves(await response.json());
   };
   const [joined, departed] = await Promise.all([page('corpjoined'), page('corpdeparted')]);
-  return {
+  const moves: CorpMoves = {
     joined: stillHere(joined),
     departed: gone(departed),
     fetchedAt: Math.floor(Date.now() / 1000),
     source: 'evewho',
     stale: false,
   };
+  eveWhoCache.set(id, moves);
+  return moves;
 }

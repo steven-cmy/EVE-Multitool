@@ -12,7 +12,7 @@ import { noticesPlugin } from './scripts/third-party-notices.mjs';
 import { sdeIndexPlugin } from './scripts/sde-index-plugin.mjs';
 /**
  * 内容安全策略（防泄漏措施 2）：只允许自己的脚本，禁止内联脚本和第三方脚本；
- * 网络只放行 ESI / SSO / SDE，图片只放行 EVE 官方图片域名。
+ * 网络只放行 ESI / SSO / SDE / zKillboard / EveWho 和后端（团队房间用 WebSocket，https 来源不包含 wss，要单独列），图片只放行 EVE 官方图片域名。
  * GitHub Pages 不能设响应头，所以构建时写进 index.html 的 meta；Docker/nginx 另有一份同内容的响应头
  * （nginx-security.conf，测试会校验两份一致）。开发服务器不加（HMR 需要内联脚本和 WebSocket）。
  * `style-src 'unsafe-inline'`：Naive UI 运行时会注入 <style>，样式注入的风险远小于脚本。
@@ -25,7 +25,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.evetech.net https://web.ccpgamescdn.com https://icons.itworks.cc https://api.itworks.cc",
   "font-src 'self' data:",
-  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com https://api.itworks.cc ws://127.0.0.1:* ws://localhost:*",
+  "connect-src 'self' https://esi.evetech.net https://login.eveonline.com https://sde.evetech.net https://zkillboard.com https://evewho.com https://api.itworks.cc wss://api.itworks.cc ws://127.0.0.1:* ws://localhost:*",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

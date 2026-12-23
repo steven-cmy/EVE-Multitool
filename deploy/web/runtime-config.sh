@@ -60,7 +60,8 @@ csp_origin() { # <变量名> <地址> <img|both>
   fi
   case " $IMG " in *" $origin "*) ;; *) IMG="${IMG:+$IMG }$origin" ;; esac
   if [ "$3" = both ]; then
-    case " $CONN " in *" $origin "*) ;; *) CONN="${CONN:+$CONN }$origin" ;; esac
+    # https 来源不包含 wss（团队房间的 WebSocket），两种都要列
+    case " $CONN " in *" $origin "*) ;; *) CONN="${CONN:+$CONN }$origin ws${origin#http}" ;; esac
   fi
 }
 
