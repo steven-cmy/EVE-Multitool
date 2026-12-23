@@ -74,13 +74,20 @@ pub struct BuildInfo {
     #[serde(rename = "generatedAt")]
     pub generated_at: String,
     pub types: BTreeMap<String, usize>,
+    /// 生成时的 `RECIPE`；早先的文件里没有，算 0。
+    #[serde(default)]
+    pub recipe: u32,
 }
 
 /// 游戏自带的角标。
-pub const BADGE_CATALOG: [(&str, &str); 22] = [
+pub const BADGE_CATALOG: [(&str, &str); 26] = [
     ("meta-t1", "Tech I"),
     ("meta-t2", "Tech II"),
     ("meta-t3", "Tech III"),
+    ("meta-t4", "Tech IV (not used by any item)"),
+    ("meta-early-t1", "Tech I, earliest artwork (old set only)"),
+    ("meta-early-t2", "Tech II, earliest artwork (old set only)"),
+    ("meta-early-t3", "Tech III, earliest artwork (old set only)"),
     ("meta-faction", "Faction"),
     ("meta-deadspace", "Deadspace"),
     ("meta-officer", "Officer"),
@@ -101,6 +108,21 @@ pub const BADGE_CATALOG: [(&str, &str); 22] = [
     ("clone-alpha", "Alpha clone"),
     ("clone-omega", "Omega clone"),
 ];
+
+/// 客户端里有、但没有物品使用的角标：生成器不导出它们，由 `utility-list.txt` 按 `badge-{套}-{名称}` 导出。
+pub const EXTRA_BADGES: [(&str, &str); 4] = [
+    ("new", "meta-t4"),
+    ("old", "meta-early-t1"),
+    ("old", "meta-early-t2"),
+    ("old", "meta-early-t3"),
+];
+
+/// 旧版 T4 角标：当前客户端已经没有旧版图案，用生成器自带的那张（它没有用到）。
+pub const OLD_T4_BADGE: &[u8] =
+    include_bytes!("../../../vendor/turtletools/eveicongenerator/src/rsc/overlay/old/Tech 4.png");
+
+/// 生成内容的版本：导出的文件有增减时加一，客户端版本没变也会重新生成一次。
+pub const RECIPE: u32 = 1;
 
 /// 角标名：`family-xxx[-yyy]`，只含小写字母数字。
 pub fn is_badge_name(name: &str) -> bool {

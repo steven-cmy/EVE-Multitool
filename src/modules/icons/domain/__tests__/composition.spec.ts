@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  badgeNames,
   classicPath,
   classicResult,
   composePath,
@@ -101,6 +102,17 @@ describe('图标组合的地址', () => {
     expect(isDrawable(make({ icon: undefined, badges: { meta: undefined } }))).toBe(false);
     expect(isDrawable(make({ icon: undefined, overlay: 'bpo', badges }))).toBe(false);
     expect(isDrawable(make({ icon: undefined, badges }))).toBe(true);
+  });
+});
+
+describe('角标', () => {
+  it('T4 两套都有，最早的科技等级图案只在旧版里', () => {
+    expect(badgeNames('new', 'meta')).toContain('t4');
+    expect(badgeNames('old', 'meta')).toEqual(expect.arrayContaining(['t4', 'early-t1']));
+    expect(badgeNames('new', 'meta')).not.toContain('early-t1');
+    const parse = (badges: string) => parseComposition({ badges }).badges.meta;
+    expect(parse('old:meta-early-t2')).toEqual({ set: 'old', name: 'early-t2' });
+    expect(parse('new:meta-early-t2')).toBeUndefined();
   });
 });
 

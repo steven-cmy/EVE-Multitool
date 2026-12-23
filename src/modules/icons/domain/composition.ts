@@ -13,6 +13,10 @@ export const BADGES = {
     't1',
     't2',
     't3',
+    't4',
+    'early-t1',
+    'early-t2',
+    'early-t3',
     'faction',
     'deadspace',
     'officer',
@@ -31,6 +35,10 @@ export const BADGES = {
 } as const;
 export type Corner = keyof typeof BADGES;
 export const CORNERS = Object.keys(BADGES) as Corner[];
+
+/** 一套里有哪些角标：最早的科技等级图案只在旧版里 */
+export const badgeNames = (set: BadgeSet, corner: Corner): readonly string[] =>
+  BADGES[corner].filter((name) => set === 'old' || !name.startsWith('early-'));
 
 export interface PlacedBadge {
   set: BadgeSet;
@@ -74,8 +82,7 @@ export function parseComposition(query: Record<string, unknown>): Composition {
     const [, set, corner, name] = /^(\w+):(\w+)-(.+)$/.exec(token) ?? [];
     const knownSet = oneOf(BADGE_SETS, set ?? '');
     const knownCorner = oneOf(CORNERS, corner ?? '');
-    const names: readonly string[] = knownCorner ? BADGES[knownCorner] : [];
-    if (knownSet && knownCorner && name && names.includes(name)) {
+    if (knownSet && knownCorner && name && badgeNames(knownSet, knownCorner).includes(name)) {
       badges[knownCorner] = { set: knownSet, name };
     }
   }

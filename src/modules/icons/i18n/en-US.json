@@ -14,11 +14,12 @@
     "background": "Background",
     "overlay": "Overlay",
     "badges": "Badges",
+    "missingBadges": "This icon service does not have {count} of these badges yet. They become available after it is updated.",
     "size": "Size (pixels)",
     "backgroundNote": "Some icons, such as ships, are opaque and hide the background; module icons let it show through.",
     "sizeNote": "Source icons are 64 px; other sizes are resampled.",
     "empty": "Nothing to draw yet: pick an item, a background or a badge. An overlay needs an icon or a background below it.",
-    "failed": "The icon service did not draw this combination. The item may have no icon.",
+    "failed": "The icon service did not draw this combination. The item may have no icon, or the service may not have a selected badge yet.",
     "unsupported": "This icon service cannot do the following:",
     "blocked": {
       "noIcon": "Leave out the item icon",
