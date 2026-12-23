@@ -360,7 +360,8 @@
       "mutate": "突变属性",
       "revertMutation": "还原突变",
       "importItem": "导入单件",
-      "structureCore": "量子芯"
+      "structureCore": "量子芯",
+      "boosts": "指挥加成"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"
@@ -463,6 +464,22 @@
       "coreInstall": "点击安装",
       "coreRemove": "点击取下",
       "coreHint": "不改变面板数值。没有量子芯时，新建筑停在启用阶段，船体暴露；装配、栓系和维修服务不可用"
+    },
+    "boosts": {
+      "title": "指挥加成",
+      "all": "{name}：全部",
+      "addLink": "添加标准加成…",
+      "addFit": "添加提供加成的装配…",
+      "noFits": "没有装着指挥脉冲波和弹药的装配",
+      "strengthLabel": "舰船加成",
+      "noShipBonus": "无舰船加成",
+      "shipBonus": "舰船加成 {percent}%/级",
+      "mindlink": "思维网络芯片",
+      "currentSkills": "当前技能",
+      "update": "更新",
+      "outdated": "原装配保存过新内容",
+      "remove": "移除",
+      "hint": "标准加成按满级技能和 T2 指挥脉冲波计算。同类加成只取最强的一个。"
     }
   }
 }

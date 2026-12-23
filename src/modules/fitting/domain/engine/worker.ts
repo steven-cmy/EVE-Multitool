@@ -12,6 +12,7 @@ import {
 } from '@eveshipfit/dogma-engine';
 import { initEngine, fetchNames, loadEftLenient, plainMutations } from './esf';
 import { computeFit, type ComputeResult } from './compute';
+import { applyIncoming, restoreStates, type IncomingRequest } from './incoming';
 
 /** 主线程 → Worker */
 export type EngineRequest =
@@ -28,6 +29,8 @@ export type EngineRequest =
       boosterEffects?: { typeID: number; effects: number[] }[];
       turrets?: number[];
       singleHit?: number[];
+      /** 外部影响：指挥加成等 */
+      incoming?: IncomingRequest;
       validate?: boolean;
     }
   | {
@@ -56,21 +59,6 @@ export type EngineResponse =
   | { type: 'error'; id?: number; message: string };
 
 let ready = false;
-
-/** post_load 会按默认效果重设状态；用主线程传入的槽位状态覆盖回去 */
-const slotKey = (item: EsfFit['items'][number]): string =>
-  `${item.slot.type}:${'index' in item.slot ? item.slot.index : ''}`;
-
-const restoreStates = (settled: EsfFit, source: EsfFit): EsfFit => {
-  const wanted = new Map(source.items.map((item) => [slotKey(item), item.state]));
-  return {
-    ...settled,
-    items: settled.items.map((item) => {
-      const state = wanted.get(slotKey(item));
-      return state ? { ...item, state } : item;
-    }),
-  };
-};
 
 /** names.dat.gz 和 sde.dat.gz 放在一起，初始化时记下地址 */
 let namesUrl = `${import.meta.env.BASE_URL}esf/names.dat.gz`;
@@ -186,7 +174,8 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         fit = post_load({ ...data.fit, character: { skills }, environment });
       }
 
-      const result = computeFit(restoreStates(fit, data.fit), {
+      const source = applyIncoming(restoreStates(fit, data.fit), data.incoming);
+      const result = computeFit(source, {
         drones: data.drones,
         fighters: data.fighters,
         boosterEffects: data.boosterEffects,

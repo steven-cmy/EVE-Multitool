@@ -67,7 +67,14 @@ terms, and nothing in this project grants any right to it.
    are derived from https://bitbucket.org/daimian/tripwire , which its README and
    package.json place under the MIT License (same terms as printed in item 4).
 
-7. Third-party libraries
+7. Pyfa
+   The standard command boost strengths in src/modules/fitting/domain/boosts.ts
+   follow https://github.com/pyfa-org/Pyfa (eos/saveddata/commandLink.py),
+   Copyright (C) 2010 Diego Duclos and contributors, licensed under the GNU
+   Lesser General Public License, version 2 or (at your option) any later version.
+   Those parts are used here under the GNU General Public License, version 3.
+
+8. Third-party libraries
    Libraries bundled into the builds keep their own licenses. The builds carry
    them in third-party-notices.txt (web pages) or THIRD-PARTY-NOTICES*.txt
    (server image and helper app).

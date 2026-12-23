@@ -360,7 +360,8 @@
       "mutate": "Mutierte Attribute",
       "revertMutation": "Mutation rückgängig",
       "importItem": "Gegenstand importieren",
-      "structureCore": "Quantenkern"
+      "structureCore": "Quantenkern",
+      "boosts": "Kommandoboni"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
@@ -463,6 +464,22 @@
       "coreInstall": "Zum Einbauen klicken",
       "coreRemove": "Zum Entfernen klicken",
       "coreHint": "Ändert die Werte nicht. Ohne Kern bleibt eine neue Struktur mit ungeschützter Hülle in der Onlinephase, und Schiffsausrüstung, Anbindung und Reparatur sind nicht verfügbar"
+    },
+    "boosts": {
+      "title": "Kommandoboni",
+      "all": "{name}: alle",
+      "addLink": "Standardboni hinzufügen…",
+      "addFit": "Fitting als Bonusquelle hinzufügen…",
+      "noFits": "Keine Fittings mit geladenem Command Burst",
+      "strengthLabel": "Schiffsbonus",
+      "noShipBonus": "Kein Schiffsbonus",
+      "shipBonus": "Schiffsbonus {percent}%/Stufe",
+      "mindlink": "Mindlink",
+      "currentSkills": "Aktuelle Skills",
+      "update": "Aktualisieren",
+      "outdated": "Das ursprüngliche Fitting wurde geändert gespeichert",
+      "remove": "Entfernen",
+      "hint": "Standardboni rechnen mit maximalen Skills und T2 Command Bursts. Von jeder Art zählt nur der stärkste Bonus."
     }
   }
 }

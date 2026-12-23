@@ -3,6 +3,8 @@ import { toEft } from '@/modules/fitting/domain/model';
 import { buildDna, buildFittingXml } from '@/modules/fitting/domain/formats';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+import { scenarioOf } from '@/modules/fitting/domain/scenario';
+import { encodeScenario, SCENARIO_PARAM } from '@/modules/fitting/domain/scenarioLink';
 import { loadExportDetails } from '@/modules/fitting/ui/loadExportDetails';
 
 export type FitExportDeps = Pick<
@@ -96,12 +98,19 @@ export function useFitExport(deps: FitExportDeps) {
     URL.revokeObjectURL(url);
   };
 
-  /** 分享链接：esf/1 链接，和 eveship.fit 的 ?fit= 参数兼容 */
+  /** 分享链接：esf/1 链接，和 eveship.fit 的 ?fit= 参数兼容；指挥加成等另放一个参数 */
   const shareLink = async () => {
     try {
-      const link = await getEngineClient().exportLink(fit.value);
+      const client = getEngineClient();
+      const link = await client.exportLink(fit.value);
+      const scenario = await encodeScenario(scenarioOf(fit.value), (own) => client.exportLink(own));
       const url = new URL(window.location.href);
       url.searchParams.set('fit', link.startsWith('esf1:') ? link : `esf1:${link}`);
+      if (scenario) {
+        url.searchParams.set(SCENARIO_PARAM, scenario);
+      } else {
+        url.searchParams.delete(SCENARIO_PARAM);
+      }
       await navigator.clipboard.writeText(url.toString());
       flash(i18n.t('fitting.window.shareCopied'));
     } catch (err) {

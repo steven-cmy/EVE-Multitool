@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load_eft, post_load, type Fit } from '@eveshipfit/dogma-engine';
 import { computeFit } from '../engine/compute';
+import { applyIncoming } from '../engine/incoming';
 import { initEngineFromBytes } from '../engine/esf';
 import type { FitStats } from '../engine/esf';
 import { normalizeBays } from '../model';
@@ -30,6 +31,8 @@ interface PyfaCase {
   fighters: [number, number][];
   implants: [number, number][];
   boosters: [number, number, number[]][];
+  /** 指挥加成：标准加成，和提供加成的装配（efts 里的键，全 5 技能） */
+  boosts?: { links: { link: string; strength: number; mindlink: boolean }[]; fits: string[] };
   expected: (number | boolean | null)[];
 }
 
@@ -53,6 +56,7 @@ const readFixture = (name: string): PyfaFixture =>
   JSON.parse(readFileSync(join(fixtureDir, name), 'utf8')) as PyfaFixture;
 const fixture = readFixture('cases.json');
 const structures = readFixture('structures.json');
+const boosts = readFixture('boosts.json');
 const known: Known = existsSync(knownPath)
   ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known)
   : {};
@@ -145,8 +149,15 @@ function computeCase(entry: PyfaCase, fixture: PyfaFixture): FitStats {
       return state ? { ...item, state } : item;
     }),
   };
+  const source = applyIncoming(normalizeBays(fit).fit, {
+    links: entry.boosts?.links,
+    fits: entry.boosts?.fits.map((id) => ({
+      fit: load_eft(fixture.efts[id]!),
+      skills: Object.fromEntries(fixture.skillIDs.map((skill) => [skill, 5])),
+    })),
+  });
   // 界面导入时把发射管里的舰载机收回舰载机舱，放出数量另行传入
-  return computeFit(normalizeBays(fit).fit, {
+  return computeFit(source, {
     drones: Object.entries(entry.drones).map(([typeID, count]) => ({
       typeID: Number(typeID),
       count,
@@ -272,7 +283,7 @@ function categorize(
 }
 
 describe('PyFa 对拍', () => {
-  const all = [fixture, structures].flatMap((source) =>
+  const all = [fixture, structures, boosts].flatMap((source) =>
     source.cases.map((entry) => ({ entry, source })),
   );
   it(`${all.length} 个用例和 PyFa 一致（已知差距除外）`, () => {

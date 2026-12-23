@@ -360,7 +360,8 @@
       "mutate": "Mutated attributes",
       "revertMutation": "Revert mutation",
       "importItem": "Import item",
-      "structureCore": "Quantum core"
+      "structureCore": "Quantum core",
+      "boosts": "Command boosts"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
@@ -463,6 +464,22 @@
       "coreInstall": "Click to install",
       "coreRemove": "Click to remove",
       "coreHint": "Does not change the stats. Without a core, a new structure stays in its onlining phase with the hull exposed, and ship fitting, tethering and repair services are disabled"
+    },
+    "boosts": {
+      "title": "Command boosts",
+      "all": "{name}: all",
+      "addLink": "Add standard boosts…",
+      "addFit": "Add a boosting fit…",
+      "noFits": "No fits with a loaded command burst",
+      "strengthLabel": "Ship bonus",
+      "noShipBonus": "No ship bonus",
+      "shipBonus": "Ship bonus {percent}%/level",
+      "mindlink": "Mindlink",
+      "currentSkills": "Current skills",
+      "update": "Update",
+      "outdated": "The original fit has been saved with changes",
+      "remove": "Remove",
+      "hint": "Standard boosts assume max skills and T2 command bursts. Only the strongest boost of each kind applies."
     }
   }
 }

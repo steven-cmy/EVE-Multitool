@@ -3,6 +3,8 @@ import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { stripTemplateAbyssal } from '@/modules/fitting/domain/model';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { FITTING_SECURITY } from '@/modules/fitting/ui/useConditions';
+import { scenarioOf, withoutScenario } from '@/modules/fitting/domain/scenario';
+import type { IncomingRequest } from '@/modules/fitting/domain/engine/incoming';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
 export type FitEngineDeps = Pick<
@@ -69,6 +71,26 @@ export function useFitEngine(deps: FitEngineDeps) {
     return { turrets: having(42), singleHit: having(6201) };
   };
 
+  /** 装配上设置的外部影响；建筑不适用 */
+  const incomingOf = async (target: EsfFit): Promise<IncomingRequest | undefined> => {
+    const boosts = (scenarioOf(target).boosts ?? []).filter((boost) => !boost.off);
+    if (boosts.length === 0 || isStructureType(target.ship.type_id)) {
+      return undefined;
+    }
+    const fits = boosts.filter((boost) => boost.kind === 'fit');
+    if (fits.some((boost) => boost.skills === 'all5')) {
+      await skillStore.ensureSkillIDs().catch(() => undefined);
+    }
+    const all5 = Object.fromEntries(skillStore.skillIDs.map((id) => [id, 5]));
+    return {
+      links: boosts.filter((boost) => boost.kind === 'links'),
+      fits: fits.map((boost) => ({
+        fit: stripTemplateAbyssal(boost.fit, abyssalTypes.value),
+        skills: boost.skills === 'all5' ? all5 : { ...skillStore.skills },
+      })),
+    };
+  };
+
   /** 按当前的技能、条件和放出的无人机计算任意一个装配 */
   const calculateFit = async (target: EsfFit) => {
     // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
@@ -86,10 +108,13 @@ export function useFitEngine(deps: FitEngineDeps) {
         effects: [...boosterSideEffects(item.type_id)],
       }));
 
-    const kinds = await highSlotKinds(target).catch(() => undefined);
+    const [kinds, incoming] = await Promise.all([
+      highSlotKinds(target).catch(() => undefined),
+      incomingOf(target),
+    ]);
     return getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(target, abyssalTypes.value))) as EsfFit,
+      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(withoutScenario(target), abyssalTypes.value))) as EsfFit,
       skills: { ...skillStore.skills },
       environment: {
         damage_profile: conditions.damageProfile.value,
@@ -103,6 +128,7 @@ export function useFitEngine(deps: FitEngineDeps) {
       boosterEffects,
       turrets: kinds?.turrets,
       singleHit: kinds?.singleHit,
+      incoming,
       validate: true,
     });
   };

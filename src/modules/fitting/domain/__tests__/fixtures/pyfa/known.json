@@ -224,5 +224,36 @@
  },
  "rich-140129906#v1": {
   "capState": "pyfa-cycle-rounding"
+ },
+ "nullsec-134564802#boost12": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "nullsec-137466402#boost14": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "w-space-137111527#boost16": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "abyssal-140276620#boost18": {
+  "capState": "pyfa-cycle-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-140636098#boost45": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "nullsec-139460565#boost53": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
  }
 }

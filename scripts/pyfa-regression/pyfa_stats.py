@@ -12,6 +12,9 @@ cases.json：[{id, eft, cfg}]，cfg 的字段：
   boosters        [{name, side: 'none'|'all'|'random'}]（不是增效剂的会被忽略）
   drones          'max' | 'random'
   mode            T3D 形态序号（None 不设）
+  environment     [typeID]，环境效果（虫洞、深渊天气、风暴等），和在 PyFa 里添加环境效果相同
+  links           [{type, strength, mindlink}]，PyFa 的通用指挥加成
+  boosters_fits   [eft]，提供指挥加成的装配（全 5 技能，模块全部激活）
 输出里带上 PyFa 实际采用的所有条件（模块状态、技能、植入体、增效剂副作用、无人机、舰载机、形态），
 另一边照着这些条件计算即可。
 """
@@ -46,7 +49,10 @@ for name in ('gui.fitCommands', 'gui.fitCommands.calc', 'gui.fitCommands.calc.mo
 from eos.const import FittingHardpoint, FittingModuleState, FittingSlot  # noqa: E402
 from eos.saveddata.booster import Booster  # noqa: E402
 from eos.saveddata.character import Character  # noqa: E402
+from eos.saveddata.commandLink import CommandLink  # noqa: E402
+from eos.saveddata.module import Module  # noqa: E402
 from eos.saveddata.damagePattern import DamagePattern  # noqa: E402
+from eos.saveddata.fit import Fit  # noqa: E402
 from eos.saveddata.implant import Implant  # noqa: E402
 from eos.utils.spoolSupport import SpoolOptions, SpoolType  # noqa: E402
 from service.market import Market  # noqa: E402
@@ -196,6 +202,40 @@ def mutate(eft, seed):
     return '\n'.join(out + (['', '\n\n'.join(sections)] if sections else []))
 
 
+# 提供加成的装配在 PyFa 里要先存进数据库才能关联；这里直接替换读取关联的两处，不写数据库
+class BoosterInfo:
+    active = True
+
+    def __init__(self, booster):
+        self.booster_fit = booster
+
+
+Fit.commandFits = property(lambda self: getattr(self, 'test_boosters', []))
+Fit.getCommandInfo = lambda self, _fit_id: BoosterInfo(self)
+
+
+def add_scenario(fit, cfg):
+    """环境效果和指挥加成：和 PyFa 界面里添加的效果相同"""
+    for type_id in cfg.get('environment', []):
+        beacon = Module(market.getItem(type_id))
+        beacon.state = FittingModuleState.ACTIVE
+        beacon.owner = fit
+        fit.projectedModules.append(beacon)
+        if beacon not in fit.projectedModules:
+            raise RuntimeError('environment %d rejected' % type_id)
+    for link in cfg.get('links', []):
+        fit.commandLinks.append(CommandLink(link['type'], link['strength'], link['mindlink']))
+    fit.test_boosters = []
+    for booster_eft in cfg.get('boosters_fits', []):
+        booster = importEft(booster_eft.splitlines())
+        booster.character = ALL5
+        for item in list(booster.modules) + list(booster.drones) + list(booster.fighters):
+            if getattr(item, 'owner', None) is None:
+                item.owner = booster
+        set_states(booster, {}, random.Random(1))
+        fit.test_boosters.append(booster)
+
+
 def compute(eft, cfg):
     rng = random.Random(cfg.get('seed', 0))
     if cfg.get('mutate') is not None:
@@ -234,6 +274,7 @@ def compute(eft, cfg):
         modes = list(fit.ship.modes)
         fit.mode = modes[cfg['mode'] % len(modes)]
 
+    add_scenario(fit, cfg)
     set_states(fit, cfg, rng)
     launch_drones(fit, cfg, rng)
     launch_fighters(fit)

@@ -14,6 +14,12 @@ import { parseSingleItem } from '@/modules/fitting/domain/mutation';
 import { attachEftMutations } from '@/modules/fitting/ui/resolveMutation';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 import { decodeEft } from '@/shared/fit/fit';
+import { withScenario } from '@/modules/fitting/domain/scenario';
+import {
+  decodeScenario,
+  extractScenario,
+  SCENARIO_PARAM,
+} from '@/modules/fitting/domain/scenarioLink';
 import type { EsiFitting } from '@/core/esi/fittings';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitBase, type EsiFitLink } from '@/modules/fitting/ui/useFitBase';
@@ -129,6 +135,20 @@ export function useFitImport(deps: FitImportDeps) {
     };
   };
 
+  /** 分享链接里的附加条件（指挥加成等）加到装配上；没有这个参数时原样返回 */
+  const attachScenario = async (imported: EsfFit, encoded: string | undefined | null) =>
+    encoded
+      ? withScenario(
+          imported,
+          await decodeScenario(encoded, async (esf) => {
+            const { fit: own } = await getEngineClient().importFit('esf', esf, {
+              ...skillStore.skills,
+            });
+            return own;
+          }),
+        )
+      : imported;
+
   /** 装配弹窗的“导入装配工具”：/fitting?eft=<base64url 的 EFT 文本> */
   const eftFromQuery = async () => {
     const encoded = new URLSearchParams(window.location.search).get('eft');
@@ -161,7 +181,8 @@ export function useFitImport(deps: FitImportDeps) {
 
   const importFromQuery = async () => {
     await eftFromQuery();
-    const raw = new URLSearchParams(window.location.search).get('fit');
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get('fit');
     if (!raw) {
       return;
     }
@@ -170,7 +191,10 @@ export function useFitImport(deps: FitImportDeps) {
       const { fit: imported } = await getEngineClient().importFit('esf', link, {
         ...skillStore.skills,
       });
-      const { settled } = await settleImported(imported, false);
+      const { settled } = await settleImported(
+        await attachScenario(imported, params.get(SCENARIO_PARAM)),
+        false,
+      );
       if (!applyImported(settled)) {
         // 标签页开满：保留链接，关掉一个后刷新即可导入
         return;
@@ -179,6 +203,7 @@ export function useFitImport(deps: FitImportDeps) {
       // 导入一次后从地址栏去掉，刷新不会重复导入
       const query = { ...route.query };
       delete query.fit;
+      delete query[SCENARIO_PARAM];
       await router.replace({ query, hash: route.hash });
     } catch (err) {
       flash(err instanceof Error ? err.message : String(err));
@@ -367,7 +392,10 @@ export function useFitImport(deps: FitImportDeps) {
       });
       const { fit: imported, unresolved } = parsed
         ? await attachEftMutations(loaded, parsed)
-        : { fit: loaded, unresolved: 0 };
+        : {
+            fit: format === 'esf' ? await attachScenario(loaded, extractScenario(text)) : loaded,
+            unresolved: 0,
+          };
       const importedName =
         parsed?.fitName ??
         (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
