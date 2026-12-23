@@ -118,6 +118,30 @@ describe('DPS 模拟界面', () => {
     expect(wrapper.find('.graph-approach-note').exists()).toBe(false);
   });
 
+  it('关闭接近过程时回到原来的横轴，不记得时回到距离', async () => {
+    const last = (wrapper: ReturnType<typeof open>) =>
+      wrapper.emitted<[GraphSettings]>('update')!.slice(-1)[0]![0];
+    const toggle = async (wrapper: ReturnType<typeof open>) => {
+      await wrapper.find('.graph-approach').trigger('click');
+      await wrapper.setProps({ settings: last(wrapper) });
+    };
+    const base = defaultGraph();
+    const saved = open({
+      ...base,
+      axis: 'time',
+      metric: 'damage',
+      options: { ...base.options, approach: true },
+    });
+    await toggle(saved);
+    expect(last(saved)).toMatchObject({ axis: 'distance', metric: 'dps' });
+    expect(last(saved).options.approach).toBeUndefined();
+
+    const timed = open({ ...base, axis: 'time', range: 60 });
+    await toggle(timed);
+    await toggle(timed);
+    expect(last(timed)).toMatchObject({ axis: 'time', range: 60 });
+  });
+
   it('没有武器时说明原因', () => {
     expect(open(defaultGraph(), { weapons: [] }).find('.graph-note').text()).toBe(
       i18n.global.t('fitting.graph.noWeapons'),
