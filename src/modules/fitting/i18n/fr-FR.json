@@ -188,6 +188,7 @@
       "low": "Emplacements inférieurs",
       "rig": "Optimisations",
       "subsystem": "Sous-systèmes",
+      "service": "Emplacements de service",
       "unknown": "Emplacement inconnu"
     },
     "stats": {
@@ -227,6 +228,7 @@
       "emptyLow": "Emplacement inférieur vide",
       "emptyRig": "Emplacement d'optimisation vide",
       "emptySub": "Emplacement de sous-système vide",
+      "emptyService": "Emplacement de service vide",
       "droneAdded": "{name} ajouté à la soute à drones",
       "cannotFit": "Cet objet ne peut pas être placé dans un emplacement",
       "noFreeSlot": "Aucun emplacement libre dans {slot}",
@@ -434,6 +436,25 @@
         "rateLimited": "Limité par ESI, réessayez dans {seconds} s.",
         "other": "Échec de la requête : {message}"
       }
+    },
+    "structure": {
+      "title": "Structure",
+      "fullPower": "Pleine puissance",
+      "lowPower": "Faible puissance",
+      "security": "Sécurité",
+      "securityHint": "Influe sur les bonus des optimisations et sur les modules pouvant être en ligne",
+      "securityLevel": {
+        "high_sec": "Haute sécurité",
+        "low_sec": "Basse sécurité",
+        "null_sec": "Sécurité nulle",
+        "wormhole": "Trou de ver"
+      },
+      "fuelPerHour": "Blocs de carburant / heure",
+      "fuelPerMonth": "Blocs de carburant / 30 jours",
+      "fuelToOnline": "Blocs de carburant pour la mise en ligne",
+      "fuelHint": "Modules de service en ligne, bonus de structure inclus ; non arrondi",
+      "blocked": "Modules ne pouvant être en ligne",
+      "blockedHint": "Interdits au niveau de sécurité choisi, donc exclus des résultats"
     }
   }
 }

@@ -443,8 +443,15 @@ const point = (angle: number, radius: number) => {
   return { x: 50 + p.x * RIM, y: 50 + p.y * RIM };
 };
 
-const RACK_GLYPH: Record<RackKind, string> = { high: 'H', medium: 'M', low: 'L', rig: 'R', subsystem: 'S' };
-const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem']);
+const RACK_GLYPH: Record<RackKind, string> = {
+  high: 'H',
+  medium: 'M',
+  low: 'L',
+  rig: 'R',
+  subsystem: 'S',
+  service: 'SV',
+};
+const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem', 'service']);
 
 /**
  * 提示默认从上方弹出；靠近页面上沿（放不下）就改从下方，靠近左右边缘就改成与该边对齐，避免被截断。
@@ -671,7 +678,7 @@ const tileArt = (() => {
     },
   };
 })();
-const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
@@ -679,7 +686,7 @@ const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length 
 const racks = computed(() =>
   RACK_ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
     const frame = FRAME_RACKS.has(kind);
-    const size = frame ? RING.FRAME : tileArt.width;
+    const size = kind === 'service' ? RING.SERVICE : frame ? RING.FRAME : tileArt.width;
     const ratio = frame ? 1 : tileArt.width / tileArt.height;
     const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
       const place = placeSlot(kind, index, ringCounts.value);

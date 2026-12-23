@@ -83,6 +83,21 @@
           </div>
         </div>
 
+        <div v-if="group.key === 'structure'" class="stats-security">
+          <span class="stats-label">{{ i18n.t('fitting.structure.security') }}</span>
+          <n-dropdown trigger="click" size="small" :options="securityOptions" @select="onSecurity">
+            <button
+              type="button"
+              class="stats-profile-select"
+              :title="i18n.t('fitting.structure.securityHint')"
+              @click.stop
+            >
+              <span>{{ securityLabel(conditions.structureSecurity.value) }}</span>
+              <span aria-hidden="true">▾</span>
+            </button>
+          </n-dropdown>
+        </div>
+
         <label
           v-if="group.key === 'defense' && showReactive"
           class="stats-reactive"
@@ -162,6 +177,7 @@ import { reactive } from 'vue';
 
 /** 分组的展开状态放在模块级：切到另一艘船时面板重新挂载也保持 */
 const open = reactive<Record<string, boolean>>({
+  structure: true,
   capacitor: true,
   attack: true,
   defense: true,
@@ -183,7 +199,11 @@ import {
 } from '@/modules/fitting/domain/damageProfiles';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
-import type { Conditions } from '@/modules/fitting/ui/useConditions';
+import {
+  SECURITY_LEVELS,
+  type Conditions,
+  type SecurityLevel,
+} from '@/modules/fitting/ui/useConditions';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import { resistance } from '@/modules/fitting/domain/format';
 import { dominantRepairLayer, type RepairLayer } from '@/modules/fitting/domain/repair';
@@ -370,6 +390,15 @@ const repairText = computed(() => {
   return `${fixedNumber(value, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
 });
 
+const securityLabel = (level: SecurityLevel): string =>
+  i18n.t(`fitting.structure.securityLevel.${level}`);
+const securityOptions = computed<DropdownOption[]>(() =>
+  SECURITY_LEVELS.map((key) => ({ key, label: securityLabel(key) })),
+);
+const onSecurity = (level: SecurityLevel) => {
+  conditions.structureSecurity.value = level;
+};
+
 interface Row {
   key: string;
   label: string;
@@ -425,6 +454,58 @@ const restrictionRows = (stats: FitStats): Row[] => {
 const dpsText = (burst: number, sustained: number): string =>
   `${fixedNumber(burst, 1)} (${fixedNumber(sustained, 1)}) dps`;
 
+/** Upwell 建筑：功率状态、服务模块燃料、所选安全等级下不能上线的装备 */
+const structureGroups = (stats: FitStats): Group[] => {
+  const structure = stats.structure;
+  if (!structure) {
+    return [];
+  }
+  const { fullPower, fuelPerHour, fuelToOnline, securityBlocked } = structure;
+  const blocks = (value: number) => fixedNumber(value, 2);
+  const rows: Row[] = [
+    {
+      key: 'fuelPerHour',
+      label: i18n.t('fitting.structure.fuelPerHour'),
+      value: blocks(fuelPerHour),
+      hint: i18n.t('fitting.structure.fuelHint'),
+    },
+    {
+      key: 'fuelPerMonth',
+      label: i18n.t('fitting.structure.fuelPerMonth'),
+      value: wholeNumber(fuelPerHour * 720),
+      hint: i18n.t('fitting.structure.fuelHint'),
+    },
+    {
+      key: 'fuelToOnline',
+      label: i18n.t('fitting.structure.fuelToOnline'),
+      value: blocks(fuelToOnline),
+    },
+  ];
+  if (securityBlocked > 0) {
+    rows.push({
+      key: 'securityBlocked',
+      label: i18n.t('fitting.structure.blocked'),
+      value: String(securityBlocked),
+      hint: i18n.t('fitting.structure.blockedHint'),
+      wide: true,
+      danger: true,
+    });
+  }
+  return [
+    {
+      key: 'structure',
+      title: i18n.t('fitting.structure.title'),
+      summary: i18n.t(`fitting.structure.${fullPower ? 'fullPower' : 'lowPower'}`),
+      danger: !fullPower,
+      success: fullPower,
+      rows,
+    },
+  ];
+};
+
+/** 建筑不会动，也没有无人机 */
+const SHIP_ONLY_GROUPS = new Set(['navigation', 'drones']);
+
 const groups = computed<Group[]>(() => {
   const stats = props.stats;
   const cap = stats.capacitor;
@@ -433,7 +514,8 @@ const groups = computed<Group[]>(() => {
   const totalDps = stats.weaponDps + stats.droneDps + stats.fighterDps;
   const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
 
-  return [
+  const all: Group[] = [
+    ...structureGroups(stats),
     {
       key: 'capacitor',
       title: i18n.t('fitting.panel.capacitor'),
@@ -469,11 +551,15 @@ const groups = computed<Group[]>(() => {
           value: dpsText(stats.weaponDps, stats.withReload.weapon),
           hint: i18n.t('fitting.rows.reloadHint'),
         },
-        {
-          key: 'droneDps',
-          label: i18n.t('fitting.rows.droneDps'),
-          value: `${fixedNumber(stats.droneDps, 1)} dps`,
-        },
+        ...(stats.structure
+          ? []
+          : [
+              {
+                key: 'droneDps',
+                label: i18n.t('fitting.rows.droneDps'),
+                value: `${fixedNumber(stats.droneDps, 1)} dps`,
+              },
+            ]),
         {
           key: 'fighterDps',
           label: i18n.t('fitting.rows.fighterDps'),
@@ -573,6 +659,7 @@ const groups = computed<Group[]>(() => {
       ],
     },
   ];
+  return stats.structure ? all.filter((group) => !SHIP_ONLY_GROUPS.has(group.key)) : all;
 });
 </script>
 
@@ -757,6 +844,13 @@ const groups = computed<Group[]>(() => {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+.stats-security {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .stats-reactive {

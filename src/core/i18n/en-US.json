@@ -213,6 +213,7 @@
       "low": "Low slots",
       "rig": "Rigs",
       "subsystem": "Subsystems",
+      "service": "Service slots",
       "drone": "Drone bay",
       "fighter": "Fighters"
     }

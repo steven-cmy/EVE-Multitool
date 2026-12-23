@@ -213,6 +213,7 @@
       "low": "低槽",
       "rig": "改装件",
       "subsystem": "子系统",
+      "service": "服务槽",
       "drone": "无人机舱",
       "fighter": "战斗机"
     }

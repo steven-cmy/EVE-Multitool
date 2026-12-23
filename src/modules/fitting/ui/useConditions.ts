@@ -8,9 +8,10 @@ import { DAMAGE_PRESETS } from '@/modules/fitting/domain/damageProfiles';
 
 /** uniform、单一类型、npc:<势力>、ammo:<typeID> 或 custom */
 export type DamagePreset = string;
-export type SecurityLevel = 'high_sec' | 'low_sec' | 'null_sec' | 'wormhole';
+export const SECURITY_LEVELS = ['high_sec', 'low_sec', 'null_sec', 'wormhole'] as const;
+export type SecurityLevel = (typeof SECURITY_LEVELS)[number];
 
-/** 界面不提供安全等级选项：按 0.0 计算，这里什么装备都能开启 */
+/** 舰船不提供安全等级选项：按 0.0 计算，这里什么装备都能开启。建筑另有选项（structureSecurity） */
 export const FITTING_SECURITY: SecurityLevel = 'null_sec';
 
 const STORAGE_KEY = 'fitting-conditions';
@@ -19,6 +20,8 @@ export function useConditions() {
   const damagePreset = ref<DamagePreset>('uniform');
   const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
   const reactiveAdapt = ref(true);
+  /** 建筑所在星系的安全等级：影响改装件加成和能上线的装备 */
+  const structureSecurity = ref<SecurityLevel>(FITTING_SECURITY);
   /** 键见 model.ts 的 droneKey：普通无人机是 typeID，突变无人机带上数值 */
   const activeDrones = ref<Record<string, number>>({});
   const activeFighters = ref<Record<number, number>>({});
@@ -38,6 +41,7 @@ export function useConditions() {
         damagePreset?: DamagePreset;
         damage?: Record<string, number>;
         reactiveAdapt?: boolean;
+        structureSecurity?: SecurityLevel;
         activeDrones?: Record<string, number>;
         activeFighters?: Record<number, number>;
         boosterSideEffectIDs?: Record<number, number[]>;
@@ -45,6 +49,9 @@ export function useConditions() {
       if (parsed.damagePreset) damagePreset.value = parsed.damagePreset;
       if (parsed.damage) damage.value = { ...damage.value, ...parsed.damage };
       if (typeof parsed.reactiveAdapt === 'boolean') reactiveAdapt.value = parsed.reactiveAdapt;
+      if (parsed.structureSecurity && SECURITY_LEVELS.includes(parsed.structureSecurity)) {
+        structureSecurity.value = parsed.structureSecurity;
+      }
       if (parsed.activeDrones) {
         activeDrones.value = Object.fromEntries(
           Object.entries(parsed.activeDrones).map(([key, count]) => [key, Number(count)]),
@@ -79,6 +86,7 @@ export function useConditions() {
           damagePreset: damagePreset.value,
           damage: damage.value,
           reactiveAdapt: reactiveAdapt.value,
+          structureSecurity: structureSecurity.value,
           activeDrones: activeDrones.value,
           activeFighters: activeFighters.value,
           boosterSideEffectIDs: boosterSideEffectIDs.value,
@@ -119,6 +127,7 @@ export function useConditions() {
     damagePreset,
     damage,
     reactiveAdapt,
+    structureSecurity,
     activeDrones,
     activeFighters,
     boosterSideEffectIDs,

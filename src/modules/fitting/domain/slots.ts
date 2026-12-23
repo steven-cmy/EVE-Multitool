@@ -16,6 +16,7 @@ export const SLOT_MARKER_EFFECTS: Record<number, SlotKind> = {
   13: 'mid',
   2663: 'rig',
   3772: 'subsystem',
+  6306: 'service',
 };
 
 /** fitting-index.json 里的 slotCode → 槽位（0 表示未知） */
@@ -25,6 +26,7 @@ export const SLOT_CODE_TO_KIND: Record<number, SlotKind> = {
   3: 'low',
   4: 'rig',
   5: 'subsystem',
+  6: 'service',
 };
 
 export const slotKindFromCode = (code: number | undefined): SlotKind | undefined =>

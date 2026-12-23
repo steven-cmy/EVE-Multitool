@@ -213,6 +213,7 @@
       "low": "로우 슬롯",
       "rig": "리그",
       "subsystem": "서브시스템",
+      "service": "서비스 슬롯",
       "drone": "드론 격납고",
       "fighter": "함재기"
     }

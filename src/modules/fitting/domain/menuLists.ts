@@ -17,14 +17,15 @@ export interface MenuListInput {
   allowed?: (row: MenuRow) => boolean;
 }
 
-const MODULE_CATEGORY = 7;
+/** 舰船装备和建筑装备 */
+const MODULE_CATEGORIES = new Set<unknown>([7, 66]);
 const FAMILY_COLUMN = 12;
 
 /** 装备行按槽位代码分桶：右键菜单只需要扫自己那一桶 */
 export function slotBuckets<T extends MenuRow>(rows: Iterable<T>): Map<number | undefined, T[]> {
   const buckets = new Map<number | undefined, T[]>();
   for (const row of rows) {
-    if (row[1] !== MODULE_CATEGORY) {
+    if (!MODULE_CATEGORIES.has(row[1])) {
       continue;
     }
     const slot = row[5] as number | undefined;
@@ -51,7 +52,8 @@ export function menuLists(input: MenuListInput): { variants: number[]; similar: 
   const meta = row[3] as number;
   const modules = [...input.rows].filter(
     (entry) =>
-      entry[1] === MODULE_CATEGORY &&
+      entry[1] === row[1] &&
+      MODULE_CATEGORIES.has(entry[1]) &&
       entry[0] !== self &&
       (slotCode === undefined || entry[5] === slotCode),
   );

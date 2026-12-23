@@ -17,6 +17,9 @@
   深渊装备的类型，没有属性，所以由 `pyfa_stats.py` 按种子随机选突变质体和基础装备，每项属性在
   突变范围内随机，写成 EFT 的突变格式；夹具里存的就是这份 EFT，两边读同一份。无人机和货柜里的
   深渊物品不突变。
+- `fixtures/pyfa/structures.json`：84 个 Upwell 建筑用例。建筑的损失很少，所以不用击杀记录，而是给 14 种
+  建筑各按固定种子随机装 3 套（装备、弹药、改装件、服务模块、Standup 舰载机），每套算一次基准和一次
+  随机条件。目前和 PyFa 全部一致，没有登记的差异。
 - `fixtures/pyfa/known.json`：已知的不一致，格式是“用例 → 字段 → 类别”。类别分两种：
   - 我们还没修的差距，例如 `security-status`（界面还没有安全等级输入）。
   - PyFa 自己不准、按引擎为准的地方，以 `pyfa-` 开头：`pyfa-rah-approx`（反应装甲近似）、
@@ -56,11 +59,13 @@ uv run --no-default-groups python db_update.py   # 用它自带的 staticdata �
 ```
 node scripts/pyfa-regression/generate.mjs pull  <缓存目录>
 node scripts/pyfa-regression/generate.mjs build <PyFa 目录> <缓存目录>
+node scripts/pyfa-regression/generate.mjs structures <PyFa 目录> <缓存目录>
 ```
 
 - `pull` 从 zKill 的文档接口拉损失记录并缓存。请求一个接一个发，间隔 1.5 秒，遇到 429 会按
   Retry-After 等待；已缓存的不会重复请求。
 - `build` 挑装配、调 PyFa 算答案，然后写出 `cases.json`。之后要用 `PYFA_UPDATE=1` 重写 `known.json`。
+- `structures` 写出 `structures.json`，不需要先 `pull`，但需要 `public/sde` 里的装配索引。
 
 ### 数据版本
 

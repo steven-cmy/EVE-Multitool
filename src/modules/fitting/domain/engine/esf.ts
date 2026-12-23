@@ -14,6 +14,7 @@ import wasmInit, {
 import { NO_CORRECTION, type DpsCorrection } from './dpsCorrections';
 import { ATTRIBUTES, esfAttribute } from './esfAttributes';
 import type { ModuleColumns } from './moduleColumns';
+import type { StructureStats } from './structure';
 import { droneKey, stackKey } from '../model';
 
 /**
@@ -457,7 +458,11 @@ export interface FitStats {
     turret: number;
     launcher: number;
     fighterTubes: number;
+    /** 建筑的服务槽；舰船是 0 */
+    service?: number;
   };
+  /** 只有 Upwell 建筑才有 */
+  structure?: StructureStats;
   navigation: { warpSpeed: number };
   /** 开着的模块带来的限制（见 readRestrictions）；旧调用方可能没有 */
   restrictions?: FitRestrictions;
@@ -781,6 +786,7 @@ export function readStats(
       turret: attr(ATTRIBUTES.turretSlots),
       launcher: attr(ATTRIBUTES.launcherSlots),
       fighterTubes: attr(2216),
+      service: attr(2056),
     },
     ...dpsStats(derived, correction),
   };

@@ -213,6 +213,7 @@
       "low": "Niedrigslots",
       "rig": "Rigs",
       "subsystem": "Subsysteme",
+      "service": "Dienstmodul-Slots",
       "drone": "Drohnenhangar",
       "fighter": "Jäger"
     }

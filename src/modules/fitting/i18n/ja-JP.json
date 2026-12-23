@@ -188,6 +188,7 @@
       "low": "ロースロット",
       "rig": "リグ",
       "subsystem": "サブシステム",
+      "service": "サービススロット",
       "unknown": "不明なスロット"
     },
     "stats": {
@@ -227,6 +228,7 @@
       "emptyLow": "空きロースロット",
       "emptyRig": "空きリグスロット",
       "emptySub": "空きサブシステムスロット",
+      "emptyService": "空きサービススロット",
       "droneAdded": "{name}をドローンベイに追加しました",
       "cannotFit": "このアイテムはスロットに装備できません",
       "noFreeSlot": "{slot}に空きがありません",
@@ -434,6 +436,25 @@
         "rateLimited": "ESIのレート制限中です。{seconds}秒後に再試行してください。",
         "other": "リクエストに失敗しました: {message}"
       }
+    },
+    "structure": {
+      "title": "ストラクチャ",
+      "fullPower": "フルパワー",
+      "lowPower": "ローパワー",
+      "security": "セキュリティ",
+      "securityHint": "リグのボーナスと、オンラインにできるモジュールに影響します",
+      "securityLevel": {
+        "high_sec": "ハイセク",
+        "low_sec": "ローセク",
+        "null_sec": "ゼロセク",
+        "wormhole": "ワームホール"
+      },
+      "fuelPerHour": "燃料ブロック / 時",
+      "fuelPerMonth": "燃料ブロック / 30日",
+      "fuelToOnline": "オンライン化に必要な燃料ブロック",
+      "fuelHint": "オンラインのサービスモジュールの合計（船体ボーナス込み、端数処理なし）",
+      "blocked": "オンラインにできないモジュール",
+      "blockedHint": "選択したセキュリティではオンラインにできないため、結果に含めていません"
     }
   }
 }

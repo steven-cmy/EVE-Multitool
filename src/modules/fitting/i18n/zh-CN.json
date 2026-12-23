@@ -188,6 +188,7 @@
       "low": "低槽",
       "rig": "改装件",
       "subsystem": "子系统",
+      "service": "服务槽",
       "unknown": "未知槽位"
     },
     "stats": {
@@ -227,6 +228,7 @@
       "emptyLow": "空的低槽",
       "emptyRig": "空的改装件槽",
       "emptySub": "空的子系统槽",
+      "emptyService": "空的服务槽",
       "droneAdded": "已把 {name} 放入无人机舱",
       "cannotFit": "这个物品不能装进槽位",
       "noFreeSlot": "{slot}没有空位了",
@@ -434,6 +436,25 @@
         "rateLimited": "被 ESI 限流，请 {seconds} 秒后再试。",
         "other": "请求失败：{message}"
       }
+    },
+    "structure": {
+      "title": "建筑",
+      "fullPower": "全功率",
+      "lowPower": "低功率",
+      "security": "安全等级",
+      "securityHint": "影响改装件加成，以及哪些装备能上线",
+      "securityLevel": {
+        "high_sec": "高安",
+        "low_sec": "低安",
+        "null_sec": "0.0",
+        "wormhole": "虫洞"
+      },
+      "fuelPerHour": "燃料块 / 小时",
+      "fuelPerMonth": "燃料块 / 30 天",
+      "fuelToOnline": "上线所需燃料块",
+      "fuelHint": "按在线的服务模块计算，已含建筑加成；没有取整",
+      "blocked": "不能上线的装备",
+      "blockedHint": "所选安全等级不允许这些装备上线，没有计入结果"
     }
   }
 }

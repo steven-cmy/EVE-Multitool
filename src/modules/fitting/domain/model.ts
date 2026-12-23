@@ -9,9 +9,10 @@ import { formatMutation } from './mutation';
  * 界面只读它、用这里的函数产生新的 `Fit`（不修改传入的对象）。
  */
 
-export type RackKind = 'high' | 'medium' | 'low' | 'rig' | 'subsystem';
+/** `service` 是建筑的服务槽，舰船没有 */
+export type RackKind = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'service';
 
-export const RACKS: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+export const RACKS: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 /** 状态循环：离线 → 在线 → 开启 → 过载 → 离线（和游戏里点击图标的顺序一致） */
 export const STATE_CYCLE: State[] = ['offline', 'online', 'active', 'overload'];
@@ -178,9 +179,15 @@ export function setCharge(
   );
 }
 
-/** 换舰船：保留 implant / booster / cargo / drone，丢弃按槽位装的装备 */
-export function setShip(fit: Fit, shipTypeID: number): Fit {
-  const keep = new Set(['implant', 'booster', 'cargo', 'drone_bay', 'fighter_bay']);
+/**
+ * 换舰船：保留 implant / booster / cargo / drone，丢弃按槽位装的装备。
+ * 舰船和建筑之间互换（`sameKind` 为 false）时只留货柜：建筑没有植入体、增效剂和无人机，
+ * 舰载机也是各用各的。
+ */
+export function setShip(fit: Fit, shipTypeID: number, sameKind = true): Fit {
+  const keep = new Set(
+    sameKind ? ['implant', 'booster', 'cargo', 'drone_bay', 'fighter_bay'] : ['cargo'],
+  );
   return {
     ...fit,
     ship: { ...fit.ship, type_id: shipTypeID },
@@ -386,6 +393,7 @@ export function removeFighter(fit: Fit, typeID: number): Fit {
 /**
  * 导入 / 载入的装配整理成界面使用的形式：发射管里的舰载机并回舰载机仓
  * （放出数量单独返回），同类型的无人机 / 舰载机合并成一条。
+ * 服务模块只有在线和离线，导入时标成开启的改为在线。
  */
 export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, number> } {
   const launched: Record<number, number> = {};
@@ -393,6 +401,11 @@ export function normalizeBays(fit: Fit): { fit: Fit; launched: Record<number, nu
   const items: FitItem[] = [];
   let changed = false;
   for (const item of fit.items) {
+    if (item.slot.type === 'service' && item.state !== 'offline' && item.state !== 'online') {
+      items.push({ ...item, state: 'online' });
+      changed = true;
+      continue;
+    }
     const tube = item.slot.type === 'fighter_tube';
     if (!tube && item.slot.type !== 'fighter_bay' && item.slot.type !== 'drone_bay') {
       items.push(item);
@@ -441,10 +454,11 @@ const EFT_RACKS: { kind: RackKind; empty: string }[] = [
   { kind: 'high', empty: 'High' },
   { kind: 'rig', empty: 'Rig' },
   { kind: 'subsystem', empty: 'Subsystem' },
+  { kind: 'service', empty: 'Service' },
 ];
 
 /**
- * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统，然后无人机、植入体与增效剂、货舱。
+ * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统 / 服务模块，然后无人机、植入体与增效剂、货舱。
  * 槽位中间的空位写成 `[Empty Low slot]`，重新导入时槽位序号才不会错位。
  * `nameOf` 必须返回**英文**名（EFT 只认英文）。
  *
@@ -553,7 +567,7 @@ export function withDisplayStates(
   if (!caps) {
     return fit;
   }
-  const racks = new Set(['high', 'medium', 'low']);
+  const racks = new Set(['high', 'medium', 'low', 'service']);
   return {
     ...fit,
     items: fit.items.map((item) =>

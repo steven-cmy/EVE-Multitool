@@ -12,6 +12,7 @@
  * 2. 左象限从上往下（逆时针）排：先是改装件，用和装备相同的角距；
  *    改装件之后剩下的那段弧，子系统（T3 巡洋，4 个）或模式（T3 驱逐，3 个）以弧的中点为中心排开，
  *    角距按它们自己的大小加间隙计算。
+ *    建筑的服务槽（最多 8 个）左象限放不下，单独排在环带内侧、圆盘下半部的一段弧上，从左到右。
  * 3. 径向：全息圆盘（舰船渲染图）铺满整个圆，外圈盖一条半透明的槽位轨道（环带），
  *    环带外面是资源刻度和外沿线。格子要完整落在环带里：
  *    - 外侧：弹药小格也是同心圆弧，外弧半径 = TRACK_OUTER；往里依次是间隙、格子外弧；
@@ -29,7 +30,7 @@
  *      点和图标贴着最外圈外沿（半径 = 外沿 − 点半径），已用的点实心，空的点空心。
  */
 
-export type RingRack = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'mode';
+export type RingRack = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'mode' | 'service';
 
 export const RING = {
   /** 环带内沿比格子内沿再往里留的距离 */
@@ -56,6 +57,10 @@ export const RING = {
   FRAME: 0.135,
   FRAME_MARGIN: 0.02,
   SUB_GAP: 0.055,
+  /** 建筑服务槽的八角框边长、间隙、中心半径 */
+  SERVICE: 0.13,
+  SERVICE_GAP: 0.03,
+  SERVICE_R: 0.63,
   /** 模式按钮直径和间隙 */
   MODE_D: 0.085,
   MODE_GAP: 0.06,
@@ -191,6 +196,11 @@ export function placeSlot(
       const step = pitch(RING.FRAME, RING.SUB_GAP, frameRadius());
       const angle = leftRemainder(index, counts.subsystem ?? 0, rigCount, step);
       return { angle, radius: frameRadius(), turn: 0, iconTurn: 0 };
+    }
+    case 'service': {
+      const step = pitch(RING.SERVICE, RING.SERVICE_GAP, RING.SERVICE_R);
+      const angle = AXIS.low + (((counts.service ?? 0) - 1) / 2 - index) * step;
+      return { angle, radius: RING.SERVICE_R, turn: 0, iconTurn: 0 };
     }
     case 'mode': {
       const step = pitch(RING.MODE_D, RING.MODE_GAP, frameRadius());

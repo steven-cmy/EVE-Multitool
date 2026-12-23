@@ -34,7 +34,7 @@ const setup = () => {
   const preview = useFitDragPreview({
     fit,
     stats: ref(stats(30)),
-    counts: computed(() => ({ high: 0, medium: 3, low: 0, rig: 0, subsystem: 0 })),
+    counts: computed(() => ({ high: 0, medium: 3, low: 0, rig: 0, subsystem: 0, service: 0 })),
     slotKindOf: async () => 'medium',
     calculate,
   });
