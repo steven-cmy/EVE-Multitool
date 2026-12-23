@@ -584,7 +584,9 @@
         "mission": "Mission and other NPCs",
         "burnerTeam": "Burner teams",
         "burner": "Burners"
-      }
+      },
+      "dialHint": "Drag or click to set angle and speed\nShift-click or right-click: snap to 15° and 5%\nMouse wheel: speed only\nArrow keys: left/right for angle, up/down for speed, Shift for larger steps",
+      "dialAngleHint": "Drag or click to set the angle\nShift-click or right-click: snap to 15°\nLeft/right arrow keys: change the angle, Shift for larger steps"
     }
   }
 }

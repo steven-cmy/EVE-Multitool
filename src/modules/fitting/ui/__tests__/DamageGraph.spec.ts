@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
 import { allLocales, loadMessages } from '@/core/i18n/__tests__/messages';
@@ -14,6 +15,7 @@ import {
 } from '@/modules/fitting/domain/graphSettings';
 import { TARGET_PRESET_GROUPS, TARGET_PRESETS } from '@/modules/fitting/domain/targetProfiles';
 import DamageGraph from '../DamageGraph.vue';
+import VectorDial from '../VectorDial.vue';
 
 const fit: Fit = { ship: { type_id: 587 }, items: [] };
 const open = (settings: GraphSettings, attacker?: Partial<CombatProfile>) =>
@@ -47,6 +49,30 @@ describe('DPS 模拟界面', () => {
       settings: { ...settings, targets: Array(MAX_TARGETS).fill(settings.targets[0]) },
     });
     expect(wrapper.find('.graph-add').exists()).toBe(false);
+  });
+
+  it('拖动圆盘先预览，松手只存一次；滚轮合起来存一次', async () => {
+    vi.useFakeTimers();
+    const wrapper = open(defaultGraph());
+    const dial = wrapper.findAllComponents(VectorDial)[0]!;
+    const speed = () => wrapper.findAllComponents({ name: 'InputNumber' })[1]!.props('value');
+    dial.vm.$emit('preview', { angle: -66, speed: 53 });
+    await nextTick();
+    expect(dial.props()).toMatchObject({ angle: -66, speed: 53 });
+    expect(speed()).toBe(53);
+    expect(wrapper.emitted('update')).toBeUndefined();
+    dial.vm.$emit('commit', { angle: -60, speed: 50 });
+    expect(wrapper.emitted('update')).toHaveLength(1);
+    expect(wrapper.emitted('update')![0]![0]).toMatchObject({
+      attackerAngle: -60,
+      attackerSpeed: 0.5,
+    });
+    dial.vm.$emit('nudge', { angle: 90, speed: 10 });
+    dial.vm.$emit('nudge', { angle: 90, speed: 20 });
+    vi.advanceTimersByTime(1000);
+    expect(wrapper.emitted('update')).toHaveLength(2);
+    expect(wrapper.emitted('update')![1]![0]).toMatchObject({ attackerSpeed: 0.2 });
+    vi.useRealTimers();
   });
 
   it('没有武器时说明原因', () => {

@@ -584,7 +584,9 @@
         "mission": "PNJ de mission et autres",
         "burnerTeam": "Équipes Burner",
         "burner": "Burner"
-      }
+      },
+      "dialHint": "Glissez ou cliquez pour régler l’angle et la vitesse\nMaj+clic ou clic droit : aligner sur 15° et 5%\nMolette : vitesse uniquement\nFlèches : gauche/droite pour l’angle, haut/bas pour la vitesse, Maj pour de plus grands pas",
+      "dialAngleHint": "Glissez ou cliquez pour régler l’angle\nMaj+clic ou clic droit : aligner sur 15°\nFlèches gauche/droite : modifier l’angle, Maj pour de plus grands pas"
     }
   }
 }

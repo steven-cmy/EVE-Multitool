@@ -584,7 +584,9 @@
         "mission": "任务和其他 NPC",
         "burnerTeam": "Burner 小队",
         "burner": "Burner"
-      }
+      },
+      "dialHint": "拖动或点击设置角度和速度\nShift+点击或右键：吸附到 15° 和 5%\n滚轮：只改速度\n方向键：左右改角度，上下改速度，加 Shift 走大步",
+      "dialAngleHint": "拖动或点击设置角度\nShift+点击或右键：吸附到 15°\n左右方向键：改角度，加 Shift 走大步"
     }
   }
 }

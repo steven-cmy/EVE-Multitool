@@ -584,7 +584,9 @@
         "mission": "Missions- und andere NPCs",
         "burnerTeam": "Burner-Teams",
         "burner": "Burner"
-      }
+      },
+      "dialHint": "Ziehen oder klicken, um Winkel und Geschwindigkeit festzulegen\nUmschalt+Klick oder Rechtsklick: auf 15° und 5% einrasten\nMausrad: nur Geschwindigkeit\nPfeiltasten: links/rechts für den Winkel, hoch/runter für die Geschwindigkeit, Umschalt für größere Schritte",
+      "dialAngleHint": "Ziehen oder klicken, um den Winkel festzulegen\nUmschalt+Klick oder Rechtsklick: auf 15° einrasten\nPfeiltasten links/rechts: Winkel ändern, Umschalt für größere Schritte"
     }
   }
 }
