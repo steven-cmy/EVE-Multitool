@@ -1,9 +1,23 @@
 <template>
   <aside class="preview" :aria-label="$t('overview.preview.title')">
-    <n-radio-group v-model:value="scene" size="small" name="overview-scene">
-      <n-radio-button value="small">{{ $t('overview.preview.scene.small') }}</n-radio-button>
-      <n-radio-button value="battle">{{ $t('overview.preview.scene.battle') }}</n-radio-button>
-    </n-radio-group>
+    <div class="scenes">
+      <div class="chips" role="group" :aria-label="$t('overview.preview.sceneType')">
+        <n-button
+          v-for="item in CATEGORIES"
+          :key="item"
+          size="small"
+          :type="item === category ? 'primary' : 'default'"
+          :aria-pressed="item === category"
+          @click="category = item"
+          >{{ $t(`overview.preview.category.${item}`) }}</n-button
+        >
+      </div>
+      <n-radio-group v-model:value="scene" size="small" name="overview-scene">
+        <n-radio v-for="item in SCENE_CATEGORIES[category]" :key="item" :value="item">{{
+          $t(`overview.preview.scene.${item}`)
+        }}</n-radio>
+      </n-radio-group>
+    </div>
 
     <div class="window">
       <div class="title">
@@ -119,6 +133,7 @@
       <CombatHud
         :targets="targets"
         :active-id="activeTarget"
+        :modules="current.modules"
         :states="moduleStates"
         :hairlines="option('showModuleHairlines')"
         @choose="choose"
@@ -131,7 +146,7 @@
         class="bracket"
         :class="{ selected: row.object.id === selectedID }"
         :style="{ left: `${row.at.x}%`, top: `${row.at.y}%` }"
-        :aria-label="row.object.pilot ?? typeName(row.object)"
+        :aria-label="nameOf(row.object)"
         @click="choose(row.object.id, $event)"
         @mouseenter="hoveredID = row.object.id"
         @mouseleave="hoveredID = undefined"
@@ -147,7 +162,10 @@
           />
         </span>
         <span v-if="hasText(row.object)" class="text" :class="{ left: row.at.x > 70 }">
-          <OverviewMarkup :text="labelOf(row.object)" />
+          <OverviewMarkup :text="bracketLabel(profile, row.object, typeName(row.object))" />
+          <span v-if="row.object.structure" class="sub">{{
+            $t(`overview.preview.structure.${row.object.structure.state}`)
+          }}</span>
         </span>
       </button>
       <n-button v-if="view.turned.value" size="tiny" class="reset" @click="view.reset">{{
@@ -160,20 +178,16 @@
         :checked="combat.locked.includes(selected.id)"
         :disabled="!canLock(selected)"
         @update:checked="(on: boolean) => setLocked(selected!.id, on)"
-        >{{
-          $t('overview.preview.locked', { name: selected.pilot ?? typeName(selected) })
-        }}</n-checkbox
+        >{{ $t('overview.preview.locked', { name: nameOf(selected) }) }}</n-checkbox
       >
-      <span>{{
-        $t('overview.preview.statesOf', { name: selected.pilot ?? typeName(selected) })
-      }}</span>
+      <span>{{ $t('overview.preview.statesOf', { name: nameOf(selected) }) }}</span>
       <n-select
         :value="selected.states"
         :options="stateOptions"
         multiple
         filterable
         size="small"
-        :aria-label="$t('overview.preview.statesOf', { name: selected.pilot ?? '' })"
+        :aria-label="$t('overview.preview.statesOf', { name: nameOf(selected) })"
         @update:value="setStates"
       />
     </div>
@@ -188,13 +202,15 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
 import {
   backgroundCss,
+  bracketLabel,
+  displayName,
   formatDistance,
   judgeTarget,
   markOf,
   rgbToHex,
-  shipLabelMarkup,
   takesMark,
   targetOf,
   visibleColumns,
@@ -203,13 +219,16 @@ import {
 import { canLock, healthOf, isRunning } from '@/modules/overview/domain/combat';
 import { optionOn, setOption, type OptionKey } from '@/modules/overview/domain/options';
 import { BRACKET_SHOW_ALL, type OverviewProfile } from '@/modules/overview/domain/profile';
+import sampleNames from '@/modules/overview/domain/sampleNames.json';
+import type { SampleObject } from '@/modules/overview/domain/samples';
 import {
-  battleCombat,
-  buildBattle,
-  SAMPLES,
-  SMALL_COMBAT,
-  type SampleObject,
-} from '@/modules/overview/domain/samples';
+  buildScene,
+  SCENE_CATEGORIES,
+  SCENE_IDS,
+  type Scene,
+  type SceneCategory,
+  type SceneID,
+} from '@/modules/overview/domain/scenes';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import BracketIcon from '@/shared/ui/BracketIcon.vue';
@@ -233,6 +252,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ activate: [index: number] }>();
 const { t, te } = useI18n();
+const language = useLanguageStore();
 const names = useTypeNames();
 
 const NUMERIC = new Set([
@@ -244,28 +264,34 @@ const NUMERIC = new Set([
   'ANGULARVELOCITY',
 ]);
 
-/** 小队：零星几个对象；会战：两百多个挤在一起 */
-const scene = ref<'small' | 'battle'>('small');
-const scenes = ref({ small: structuredClone([...SAMPLES]), battle: buildBattle() });
-const objects = computed<SampleObject[]>(() => scenes.value[scene.value]);
-// 游戏里只有指向或选中的对象才显示文字，所以先选中一艘舰船
-const selectedID = ref<string | undefined>('war');
+const CATEGORIES = Object.keys(SCENE_CATEGORIES) as SceneCategory[];
+const scene = ref<SceneID>('relations');
+/** 换类别时先看这一类的第一套 */
+const category = computed({
+  get: () =>
+    CATEGORIES.find((item) => (SCENE_CATEGORIES[item] as readonly string[]).includes(scene.value))!,
+  set: (next) => (scene.value = SCENE_CATEGORIES[next][0]),
+});
+/** 改过的状态和锁定，切到别的场景再回来还在 */
+const scenes = ref(
+  Object.fromEntries(SCENE_IDS.map((id) => [id, buildScene(id)])) as Record<SceneID, Scene>,
+);
+const current = computed(() => scenes.value[scene.value]);
+const objects = computed<SampleObject[]>(() => current.value.objects);
+const selectedID = ref<string | undefined>(current.value.selected);
 const hoveredID = ref<string>();
 const view = useSpaceView(useTemplateRef<HTMLElement>('spaceBox'), objects);
-watch(scene, (next) => {
-  selectedID.value = next === 'small' ? 'war' : 'ship-0';
+watch(scene, () => {
+  selectedID.value = current.value.selected;
+  hoveredID.value = undefined;
   view.reset();
 });
 const showHidden = ref(false);
 
 const option = (key: OptionKey) => optionOn(props.profile, key);
 
-/** 每个场景里锁定了谁、谁在打你、谁在广播 */
-const combats = ref({
-  small: structuredClone(SMALL_COMBAT),
-  battle: battleCombat(scenes.value.battle),
-});
-const combat = computed(() => combats.value[scene.value]);
+/** 锁定了谁、谁在打你、谁在广播 */
+const combat = computed(() => current.value.combat);
 /** 当前目标：最后点过的那个锁定对象；新锁定的只在没有当前目标时才成为当前目标 */
 const lastTarget = ref<string>();
 const activeTarget = computed(() =>
@@ -275,6 +301,7 @@ const activeTarget = computed(() =>
 );
 const { states: moduleStates, click: clickShipModule } = useModules(
   scene,
+  computed(() => current.value.modules),
   computed(() => combat.value.locked),
   activeTarget,
 );
@@ -284,7 +311,7 @@ function setLocked(id: string, on: boolean) {
   if (locked.includes(id) === on) return;
   // 锁定别的目标时，当前目标不变
   lastTarget.value = activeTarget.value;
-  combat.value.locked = on ? [...locked, id] : locked.filter((item) => item !== id);
+  current.value.combat.locked = on ? [...locked, id] : locked.filter((item) => item !== id);
 }
 
 /** 点对象：选中，锁定了的同时成为当前目标；Ctrl 锁定，Ctrl+Shift 解锁；有装备在等目标时直接锁定 */
@@ -326,9 +353,17 @@ const list = computed(() => targetOf(props.profile, tab.value?.overview ?? null)
 const space = computed(() => targetOf(props.profile, tab.value?.bracket ?? null));
 
 const isHidden = (verdict: Verdict) => verdict === 'type' || verdict === 'state';
-/** 搜索索引里没有的类型（未发布）用组名代替 */
-const typeName = (object: SampleObject) =>
-  names.rowOf(object.typeID) ? names.nameOf(object.typeID) : props.groups.groupName(object.groupID);
+/** 搜索索引里没有未发布的类型（海盗、星门之类），名字另外存着；都没有时用组名代替 */
+const typeName = (object: SampleObject) => {
+  if (names.rowOf(object.typeID)) return names.nameOf(object.typeID);
+  const extra = (sampleNames as Record<string, Record<string, string>>)[object.typeID];
+  return (
+    extra?.[language.getShortLocale() ?? 'en'] ??
+    extra?.en ??
+    props.groups.groupName(object.groupID)
+  );
+};
+const nameOf = (object: SampleObject) => displayName(object, typeName(object));
 
 const rows = computed(() =>
   objects.value.map((object) => ({
@@ -386,12 +421,12 @@ const targets = computed<Target[]>(() =>
     if (!row) return [];
     const { object } = row;
     const type = typeName(object);
-    const name = object.pilot ?? type;
+    const name = nameOf(object);
     return {
       object,
       at: view.points.value.get(id),
       name: object.corporation ? `${name} [${object.corporation}]` : name,
-      type: object.pilot && type,
+      type: name === type ? undefined : type,
       flag: row.flag,
       health: healthOf(object),
       modules: moduleStates.value.flatMap((state, index) =>
@@ -401,13 +436,6 @@ const targets = computed<Target[]>(() =>
   }),
 );
 
-/** bracket 旁的文字：舰船按“舰船文字”设置，其他对象是名称；后面跟着距离，沿用文字里没有关闭的样式 */
-const labelOf = (object: SampleObject) => {
-  const name = object.pilot
-    ? shipLabelMarkup(props.profile, object, typeName(object))
-    : typeName(object);
-  return `${name} ${formatDistance(object.distance)}`;
-};
 const columnName = (column: string) =>
   te(`overview.column.${column}`) ? t(`overview.column.${column}`) : column;
 
@@ -419,7 +447,7 @@ function cell(object: SampleObject, column: string): string {
     case 'DISTANCE':
       return formatDistance(object.distance);
     case 'NAME':
-      return object.pilot ?? typeName(object);
+      return nameOf(object);
     case 'TYPE':
       return typeName(object);
     case 'TAG':
@@ -461,6 +489,15 @@ function setStates(states: number[]) {
   display: grid;
   gap: var(--s4);
   min-width: 0;
+}
+.scenes {
+  display: grid;
+  gap: var(--s3);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
 }
 h3 {
   margin: var(--s2) 0 0;
@@ -650,6 +687,9 @@ code {
   max-width: 300px;
   text-shadow: 1px 1px 1px #000;
   pointer-events: none;
+}
+.sub {
+  display: block;
 }
 .text.left {
   right: 24px;

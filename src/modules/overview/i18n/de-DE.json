@@ -163,9 +163,40 @@
     },
     "preview": {
       "title": "Vorschau",
-      "scene": {
+      "sceneType": "Szenentyp",
+      "category": {
         "small": "Kleine Gruppe",
-        "battle": "Flottenschlacht"
+        "battle": "Flottenschlacht",
+        "ratting": "Ratten",
+        "mining": "Bergbau",
+        "abyssal": "Abgrund",
+        "ess": "ESS"
+      },
+      "scene": {
+        "relations": "Alle Beziehungen",
+        "gateCamp": "Torblockade",
+        "structures": "Bei Strukturen",
+        "fleets": "Flottengefecht",
+        "capitals": "Capital-Gefecht",
+        "siege": "Strukturbelagerung",
+        "anomaly": "Kampfanomalie",
+        "capitalRatting": "Capital-Ratten",
+        "sleepers": "Sleeper im Wurmloch",
+        "belt": "Asteroidengürtel",
+        "ice": "Eisgürtel",
+        "moon": "Mond-Bergbau",
+        "gas": "Gaswolke",
+        "triglavian": "Triglavia",
+        "drifters": "Drifter",
+        "drones": "Raubdrohnen",
+        "mainBank": "Hauptbank",
+        "entrance": "Am Eingang",
+        "reserveBank": "Reservebank"
+      },
+      "structure": {
+        "vulnerable": "Verwundbar",
+        "reinforced": "Verstärkt: 1T 4Std 12Min",
+        "anchoring": "Verankerung: 14Min 30Sek"
       },
       "window": "Übersicht",
       "space": "Klammern im All",

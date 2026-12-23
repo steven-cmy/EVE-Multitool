@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { optionOn, setOption } from '../options';
 import { parseProfile, serializeProfile } from '../profile';
-import { battleCombat, buildBattle, SAMPLES, SMALL_COMBAT } from '../samples';
 import { buildStarter } from '../starter';
 
 const starter = () =>
@@ -51,18 +50,5 @@ describe('总览文件末尾的开关', () => {
     expect(optionOn(profile, 'applyToStructures')).toBe(false);
     setOption(profile, 'applyToStructures', true);
     expect(profile.userSettings).toEqual([]);
-  });
-
-  it('示例里锁定和攻击你的对象都存在', () => {
-    const battle = buildBattle();
-    for (const [objects, combat] of [
-      [SAMPLES, SMALL_COMBAT],
-      [battle, battleCombat(battle)],
-    ] as const) {
-      const ids = new Set(objects.map((item) => item.id));
-      const used = [...combat.locked, ...combat.damage, ...combat.broadcasting];
-      expect(used.length).toBeGreaterThan(5);
-      expect(used.filter((id) => !ids.has(id))).toEqual([]);
-    }
   });
 });

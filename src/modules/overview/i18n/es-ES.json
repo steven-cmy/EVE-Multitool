@@ -163,9 +163,40 @@
     },
     "preview": {
       "title": "Vista previa",
-      "scene": {
+      "sceneType": "Tipo de escena",
+      "category": {
         "small": "Grupo pequeño",
-        "battle": "Batalla de flotas"
+        "battle": "Batalla de flotas",
+        "ratting": "Caza de PNJ",
+        "mining": "Minería",
+        "abyssal": "Abismo",
+        "ess": "ESS"
+      },
+      "scene": {
+        "relations": "Todas las relaciones",
+        "gateCamp": "Bloqueo de portal",
+        "structures": "Junto a estructuras",
+        "fleets": "Combate de flotas",
+        "capitals": "Combate de capitales",
+        "siege": "Asedio de estructura",
+        "anomaly": "Anomalía de combate",
+        "capitalRatting": "PNJ con capitales",
+        "sleepers": "Sleepers en agujero de gusano",
+        "belt": "Cinturón de asteroides",
+        "ice": "Cinturón de hielo",
+        "moon": "Minería lunar",
+        "gas": "Nube de gas",
+        "triglavian": "Triglavianos",
+        "drifters": "Drifters",
+        "drones": "Drones rebeldes",
+        "mainBank": "Banco principal",
+        "entrance": "En la entrada",
+        "reserveBank": "Banco de reserva"
+      },
+      "structure": {
+        "vulnerable": "Vulnerable",
+        "reinforced": "Reforzado: 1 d 4 h 12 min",
+        "anchoring": "Anclaje: 14 min 30 s"
       },
       "window": "Vista general",
       "space": "Corchetes en el espacio",

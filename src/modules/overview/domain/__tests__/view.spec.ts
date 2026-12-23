@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildBattle, SAMPLES, screenY } from '../samples';
+import { SAMPLES, screenY } from '../samples';
+import { buildScene, SCENE_CATEGORIES, SCENE_IDS } from '../scenes';
 import { placeInSpace, projector, START_ANGLE, turn } from '../view';
 
 const SIZE = { width: 672, height: 600 };
-const ALL = [...SAMPLES, ...buildBattle()];
+const ALL = SCENE_IDS.flatMap((id) => buildScene(id).objects);
 
 describe('太空画面的视角', () => {
   it('没转动时每个对象都在原来的画面位置', () => {
@@ -20,8 +21,8 @@ describe('太空画面的视角', () => {
       expect(Math.hypot(...placeInSpace(object, SIZE)) / object.distance).toBeCloseTo(1, 6);
   });
 
-  it('会战转到侧面，附近的对象仍然大多在画面里', () => {
-    const near = buildBattle().filter((item) => item.distance < 150_000);
+  it.each(SCENE_CATEGORIES.battle)('会战（%s）转到侧面，附近的对象仍然大多在画面里', (id) => {
+    const near = buildScene(id).objects.filter((item) => item.distance < 150_000);
     const project = projector(turn(START_ANGLE, Math.PI / 2 / 0.006, 0), SIZE);
     const inside = near.filter((item) => {
       const point = project(placeInSpace(item, SIZE));

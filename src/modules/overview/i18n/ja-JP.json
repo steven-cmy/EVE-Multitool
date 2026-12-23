@@ -163,9 +163,40 @@
     },
     "preview": {
       "title": "プレビュー",
+      "sceneType": "シーンの種類",
+      "category": {
+        "small": "小規模戦",
+        "battle": "艦隊戦",
+        "ratting": "ラッティング",
+        "mining": "採掘",
+        "abyssal": "アビス",
+        "ess": "ESS"
+      },
       "scene": {
-        "small": "小規模",
-        "battle": "艦隊戦"
+        "relations": "さまざまな関係",
+        "gateCamp": "ゲートキャンプ",
+        "structures": "ストラクチャ付近",
+        "fleets": "艦隊同士の撃ち合い",
+        "capitals": "主力艦の乱戦",
+        "siege": "ストラクチャ攻防",
+        "anomaly": "戦闘特異点",
+        "capitalRatting": "主力艦ラッティング",
+        "sleepers": "ワームホールのスリーパー",
+        "belt": "アステロイドベルト",
+        "ice": "アイスベルト",
+        "moon": "衛星採掘",
+        "gas": "ガス雲",
+        "triglavian": "トリグラビアン",
+        "drifters": "ドリフター",
+        "drones": "ローグドローン",
+        "mainBank": "メインバンク",
+        "entrance": "入口",
+        "reserveBank": "予備バンク"
+      },
+      "structure": {
+        "vulnerable": "脆弱",
+        "reinforced": "強化: 1日 4時間 12分",
+        "anchoring": "固定: 14分 30秒"
       },
       "window": "オーバービュー",
       "space": "宇宙のブラケット",

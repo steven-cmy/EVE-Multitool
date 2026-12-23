@@ -1,0 +1,514 @@
+import { COMBAT_MODULES, ICE_MODULES, MINING_MODULES, type ShipModule } from './combat';
+import { SAMPLES, SMALL_COMBAT, type Combat, type SampleObject } from './samples';
+import { BLUE, CORPMATE, CRIMINAL, FLEET, NEUTRAL, RED, sceneKit, SUSPECT, WAR } from './sceneKit';
+
+/** 预览的场景：先选类别，再选一套。文字在 overview.preview.category 和 overview.preview.scene */
+export const SCENE_CATEGORIES = {
+  small: ['relations', 'gateCamp', 'structures'],
+  battle: ['fleets', 'capitals', 'siege'],
+  ratting: ['anomaly', 'capitalRatting', 'sleepers'],
+  mining: ['belt', 'ice', 'moon', 'gas'],
+  abyssal: ['triglavian', 'drifters', 'drones'],
+  ess: ['mainBank', 'entrance', 'reserveBank'],
+} as const;
+
+export type SceneCategory = keyof typeof SCENE_CATEGORIES;
+export type SceneID = (typeof SCENE_CATEGORIES)[SceneCategory][number];
+
+export interface Scene {
+  objects: SampleObject[];
+  combat: Combat;
+  /** 一开始选中的对象：游戏里只有指向或选中的对象才显示文字 */
+  selected: string;
+  modules: readonly ShipModule[];
+}
+type Draft = Pick<Scene, 'objects' | 'combat'> & Partial<Scene>;
+
+/** 从一群里均匀挑几个 */
+const pick = (ids: readonly string[], count: number) => {
+  const step = Math.max(1, Math.floor(ids.length / count));
+  return ids.filter((_, index) => index % step === 0).slice(0, count);
+};
+
+/** 零星几个对象，每种关系各一个 */
+const relations = (): Draft => ({
+  objects: structuredClone([...SAMPLES]),
+  combat: structuredClone(SMALL_COMBAT),
+});
+
+/** 星门上拦截：两个泡泡、一艘刚跳进来的运输舰，还有来搅局的 */
+function gateCamp(): Draft {
+  const kit = sceneKit(11);
+  kit.put('stargate', [50, 30, 14_000]);
+  kit.put('bubble', [40, 42, 16_000]);
+  kit.put('bubble', [62, 40, 19_000]);
+  const own = kit.fleet({ sabre: 1, loki: 1, muninn: 2, basilisk: 1 }, FLEET, [30, 62, 9, 12_000]);
+  kit.put('stiletto', [48, 60, 9000], CORPMATE);
+  const hauler = kit.put('badger', [58, 34, 12_500], NEUTRAL);
+  const pod = kit.put('capsule', [68, 52, 15_000], NEUTRAL);
+  const foes = kit.fleet({ cerberus: 2, huginn: 1, jackdaw: 1 }, WAR, [78, 66, 7, 41_000]);
+  kit.put('buzzard', [86, 22, 92_000], RED);
+  kit.scatter(5, 'warrior', [55, 48, 8, 11_000], { states: [11, 14] });
+  kit.scatter(4, 'wreck', [58, 52, 12, 14_000]);
+  kit.put('planet', [10, 14, 6_200_000_000]);
+  return kit.finish({
+    locked: [hauler, pod, foes[0]!],
+    damage: foes,
+    broadcasting: own.slice(-1),
+  });
+}
+
+/** 几种建筑停在一起，敌我和状态各不相同，用来看建筑的文字 */
+function structures(): Draft {
+  const kit = sceneKit(12);
+  const home = kit.put('fortizar', [32, 34, 21_000], {
+    ...CORPMATE,
+    shipName: 'J100001 - Home Port',
+    structure: { docked: 34, state: 'vulnerable' },
+  });
+  kit.put('raitaru', [14, 58, 186_000], {
+    ...BLUE,
+    shipName: 'J100001 - Night Shift Works',
+    structure: { docked: 3, state: 'vulnerable' },
+  });
+  kit.put('tatara', [84, 14, 312_000], {
+    ...CORPMATE,
+    shipName: 'J100001 - Slag Heap',
+    structure: { docked: 0, state: 'reinforced' },
+  });
+  kit.put('astrahus', [72, 32, 164_000], {
+    ...WAR,
+    shipName: 'J100001 - Forward Camp',
+    structure: { docked: 12, state: 'reinforced' },
+  });
+  kit.put('athanor', [54, 12, 420_000], {
+    ...NEUTRAL,
+    shipName: 'J100001 - Do Not Knock',
+    structure: { docked: 1, state: 'vulnerable' },
+  });
+  kit.put('astrahus', [88, 60, 240_000], {
+    ...RED,
+    shipName: 'J100001 - Under New Management',
+    structure: { docked: 0, state: 'anchoring' },
+  });
+  kit.fleet({ guardian: 1, legion: 1, ishtar: 1 }, FLEET, [38, 58, 8, 9000]);
+  kit.put('charon', [24, 76, 6400], CORPMATE);
+  const foe = kit.put('proteus', [64, 62, 27_000], WAR);
+  kit.put('capsule', [50, 78, 3900], BLUE);
+  return { ...kit.finish({ locked: [foe], damage: [foe] }), selected: home };
+}
+
+/** 两支舰队对射：两百多个对象挤在一起，看重叠时还认不认得出来 */
+function fleets(): Draft {
+  const kit = sceneKit(20);
+  const own = kit.fleet(
+    { muninn: 26, scimitar: 7, damnation: 2, sabre: 3, stiletto: 3, apostle: 2 },
+    FLEET,
+    [32, 62, 4.5, 24_000],
+  );
+  kit.fleet({ ferox: 18, guardian: 4, thanatos: 3 }, BLUE, [24, 40, 4, 31_000]);
+  const foes = kit.fleet(
+    { eagle: 34, guardian: 9, damnation: 2, flycatcher: 4, ares: 4 },
+    WAR,
+    [60, 38, 5, 34_000],
+  );
+  kit.fleet(
+    { hurricane: 20, scimitar: 5, naglfar: 8, revelation: 4, avatar: 2 },
+    RED,
+    [70, 60, 4.5, 46_000],
+  );
+  // 看热闹的
+  kit.fleet({ machariel: 5, capsule: 6, sabre: 1 }, NEUTRAL, [48, 50, 14, 90_000]);
+  kit.scatter(18, 'warrior', [44, 52, 9, 24_000], { states: [11, 14] });
+  kit.scatter(18, 'warrior', [50, 44, 9, 30_000], { states: [13, 19] });
+  kit.scatter(8, 'templar', [56, 46, 8, 45_000], { states: [16] });
+  kit.scatter(16, 'wreck', [56, 46, 13, 55_000]);
+  kit.scatter(3, 'bubble', [58, 48, 12, 50_000]);
+  kit.put('fortizar', [82, 24, 210_000], {
+    ...RED,
+    shipName: 'J100002 - Staging Two',
+    structure: { docked: 186, state: 'vulnerable' },
+  });
+  kit.put('stargate', [10, 18, 34_000_000]);
+  return kit.finish({
+    locked: pick(foes, 4),
+    damage: pick(foes.slice(1), 5),
+    broadcasting: own.slice(-1),
+  });
+}
+
+/** 旗舰混战：诱导一开，泰坦、超级航母、无畏舰都在场，舰载机满天飞 */
+function capitals(): Draft {
+  const kit = sceneKit(21);
+  const own = kit.fleet(
+    { avatar: 4, aeon: 5, archon: 7, revelation: 16, apostle: 6, onyx: 2, sabre: 3 },
+    FLEET,
+    [30, 58, 6, 38_000],
+  );
+  const foes = kit.fleet(
+    { erebus: 5, nyx: 6, thanatos: 5, moros: 12, phoenix: 8, minokawa: 5 },
+    WAR,
+    [68, 40, 6, 62_000],
+  );
+  kit.fleet({ eagle: 14, basilisk: 4, flycatcher: 2 }, WAR, [60, 62, 6, 48_000]);
+  kit.fleet({ hound: 9 }, NEUTRAL, [48, 20, 9, 110_000]);
+  kit.scatter(18, 'templar', [58, 46, 8, 52_000], { states: [11, 14] });
+  kit.scatter(18, 'firbolg', [40, 52, 8, 34_000], { states: [13, 19] });
+  kit.scatter(2, 'cyno', [32, 52, 5, 36_000]);
+  kit.scatter(1, 'cyno', [68, 36, 3, 60_000]);
+  kit.scatter(5, 'bubble', [50, 48, 14, 45_000]);
+  kit.scatter(14, 'wreck', [52, 50, 14, 50_000]);
+  kit.scatter(6, 'capsule', [52, 50, 14, 50_000], NEUTRAL);
+  kit.put('keepstar', [14, 20, 260_000], {
+    ...CORPMATE,
+    shipName: 'J100003 - Capital City',
+    structure: { docked: 412, state: 'vulnerable' },
+  });
+  return kit.finish({
+    locked: pick(foes, 3),
+    damage: pick(foes.slice(1), 5),
+    broadcasting: own.slice(4, 5),
+  });
+}
+
+/** 建筑攻防：守方贴着自己的铁壁打，双方都带无人机和泡泡 */
+function siege(): Draft {
+  const kit = sceneKit(22);
+  const fort = kit.put('fortizar', [62, 34, 46_000], {
+    ...WAR,
+    shipName: 'J100004 - Last Stand',
+    structure: { docked: 57, state: 'vulnerable' },
+  });
+  const own = kit.fleet(
+    { megathron: 24, rokh: 10, guardian: 8, damnation: 2, stork: 2, falcon: 2, onyx: 1 },
+    FLEET,
+    [32, 60, 6, 28_000],
+  );
+  kit.fleet({ drake: 14, osprey: 4, moros: 6 }, BLUE, [18, 42, 5, 40_000]);
+  const foes = kit.fleet(
+    { machariel: 16, ferox: 18, scimitar: 7, sabre: 3, huginn: 3, naglfar: 4 },
+    WAR,
+    [66, 44, 7, 44_000],
+  );
+  kit.scatter(16, 'ogre', [54, 48, 8, 36_000], { states: [11, 14] });
+  kit.scatter(16, 'vespa', [44, 54, 8, 28_000], { states: [13, 19] });
+  kit.scatter(4, 'bubble', [58, 46, 10, 40_000]);
+  kit.scatter(12, 'wreck', [54, 48, 13, 38_000]);
+  kit.scatter(5, 'capsule', [50, 50, 14, 60_000], NEUTRAL);
+  return kit.finish({
+    locked: [...pick(foes, 3), fort],
+    damage: pick(foes.slice(1), 5),
+    broadcasting: own.slice(-3, -2),
+  });
+}
+
+/** 天使集团的战斗异常空间：伊什塔放出重型无人机，最远处是一艘主天使战列舰 */
+function anomaly(): Draft {
+  const kit = sceneKit(31);
+  const big = [
+    kit.put('dominationBattleship', [66, 28, 48_000]),
+    ...kit.scatter(4, 'angelBattleship', [56, 36, 9, 42_000]),
+    ...kit.scatter(2, 'angelGeneral', [60, 40, 9, 45_000]),
+  ];
+  kit.scatter(4, 'angelBattlecruiser', [48, 44, 9, 34_000]);
+  kit.scatter(4, 'angelCruiser', [44, 54, 10, 26_000]);
+  const small = [
+    ...kit.scatter(3, 'angelFrigate', [40, 60, 10, 14_000]),
+    ...kit.scatter(3, 'angelRaider', [52, 62, 10, 16_000]),
+  ];
+  kit.scatter(5, 'ogre', [56, 40, 4, 40_000], { states: [12, 14] });
+  kit.put('ishtar', [24, 66, 9000], FLEET);
+  kit.put('tractorUnit', [32, 74, 5200], { states: [12, 14] });
+  kit.scatter(5, 'angelLargeWreck', [54, 46, 13, 38_000]);
+  kit.scatter(6, 'angelSmallWreck', [44, 62, 13, 20_000], { states: [36, 37] });
+  kit.scatter(5, 'veldspar', [76, 66, 10, 60_000]);
+  return kit.finish({ locked: [big[0]!, small[0]!, big[1]!], damage: big });
+}
+
+/** 旗舰刷怪：古斯塔斯无畏舰出现，附近还有人赶来 */
+function capitalRatting(): Draft {
+  const kit = sceneKit(32);
+  const dread = kit.put('guristasDreadnought', [62, 26, 55_000]);
+  const big = [
+    ...kit.scatter(6, 'guristasBattleship', [56, 40, 9, 46_000]),
+    ...kit.scatter(2, 'dreadGuristasBattleship', [66, 44, 8, 50_000]),
+  ];
+  kit.scatter(4, 'guristasBattlecruiser', [48, 48, 9, 36_000]);
+  kit.scatter(4, 'guristasCruiser', [44, 56, 9, 30_000]);
+  kit.scatter(3, 'guristasDestroyer', [52, 60, 9, 22_000]);
+  kit.scatter(5, 'guristasFrigate', [42, 64, 9, 18_000]);
+  kit.put('thanatos', [18, 60, 24_000], CORPMATE);
+  kit.scatter(3, 'firbolg', [54, 42, 5, 44_000], { states: [12, 14] });
+  kit.put('paladin', [28, 74, 7800], FLEET);
+  kit.put('depot', [34, 80, 3600], { states: [12, 14] });
+  kit.scatter(5, 'guristasLargeWreck', [54, 48, 13, 42_000]);
+  kit.scatter(5, 'guristasMediumWreck', [46, 60, 13, 28_000], { states: [36, 37] });
+  kit.put('stiletto', [84, 24, 130_000], WAR);
+  kit.put('loki', [88, 40, 142_000], WAR);
+  return kit.finish({ locked: [dread, ...big.slice(0, 2)], damage: [dread, ...big] });
+}
+
+/** 虫洞里打冬眠者：流浪者战列舰也来了 */
+function sleepers(): Draft {
+  const kit = sceneKit(33);
+  const big = [
+    kit.put('drifter', [64, 30, 52_000]),
+    ...kit.scatter(3, 'sleepless', [56, 38, 8, 46_000]),
+    ...kit.scatter(2, 'sleeplessDefender', [62, 48, 8, 44_000]),
+  ];
+  const middle = [
+    ...kit.scatter(3, 'awakened', [48, 46, 9, 30_000]),
+    ...kit.scatter(2, 'awakenedSentinel', [52, 56, 9, 32_000]),
+  ];
+  kit.scatter(3, 'emergent', [42, 60, 9, 16_000]);
+  kit.scatter(2, 'emergentKeeper', [50, 66, 9, 18_000]);
+  const own = kit.fleet({ loki: 2, legion: 1, guardian: 2 }, FLEET, [24, 62, 7, 11_000]);
+  kit.scatter(4, 'sleeperLargeWreck', [56, 50, 13, 40_000]);
+  kit.scatter(4, 'gas320', [80, 64, 8, 38_000]);
+  kit.put('wormhole', [12, 22, 88_000]);
+  kit.put('buzzard', [88, 20, 120_000], NEUTRAL);
+  return kit.finish({
+    locked: [middle[0]!, big[0]!, big[1]!],
+    damage: big,
+    broadcasting: own.slice(-1),
+  });
+}
+
+/** 高安小行星带：逆戟鲸带队，旁边有海盗和来自爆的驱逐舰 */
+function belt(): Draft {
+  const kit = sceneKit(41);
+  const rocks = [
+    kit.put('veldspar', [44, 36, 11_000]),
+    kit.put('scordite', [52, 44, 12_500]),
+    ...kit.scatter(9, 'veldspar', [48, 40, 14, 18_000]),
+  ];
+  kit.scatter(6, 'scordite', [60, 34, 13, 24_000]);
+  kit.scatter(5, 'pyroxeres', [38, 30, 13, 26_000]);
+  kit.put('orca', [26, 62, 4200], FLEET);
+  const own = kit.fleet({ hulk: 2, mackinaw: 1, retriever: 2 }, FLEET, [36, 60, 8, 7000]);
+  kit.put('venture', [66, 62, 15_000], NEUTRAL);
+  kit.put('covetor', [74, 52, 19_000], NEUTRAL);
+  kit.scatter(10, 'miningDrone', [44, 50, 7, 9000], { states: [11, 14] });
+  kit.put('jetcan', [30, 72, 2100], { states: [12, 14] });
+  kit.put('jetcan', [72, 60, 17_500], { states: [48] });
+  const rats = kit.scatter(2, 'guristasFrigate', [64, 70, 6, 16_000]);
+  const gankers = kit.fleet({ catalyst: 3 }, CRIMINAL, [82, 34, 5, 31_000]);
+  kit.put('badger', [16, 76, 6800], SUSPECT);
+  return {
+    ...kit.finish({
+      locked: rocks.slice(0, 2),
+      damage: [...gankers, ...rats],
+      broadcasting: own.slice(0, 1),
+    }),
+    modules: MINING_MODULES,
+  };
+}
+
+/** 冰矿：几家人抢同一堆冰 */
+function ice(): Draft {
+  const kit = sceneKit(42);
+  const rock = kit.put('whiteGlaze', [46, 38, 13_000]);
+  kit.scatter(6, 'whiteGlaze', [48, 38, 12, 24_000]);
+  kit.scatter(4, 'glacialMass', [60, 32, 11, 32_000]);
+  kit.scatter(2, 'darkGlitter', [36, 28, 9, 36_000]);
+  kit.put('porpoise', [24, 64, 5100], FLEET);
+  kit.fleet({ mackinaw: 3, skiff: 1 }, FLEET, [34, 60, 8, 8000]);
+  kit.fleet({ mackinaw: 3, retriever: 4 }, NEUTRAL, [68, 54, 9, 21_000]);
+  kit.fleet({ skiff: 2, orca: 1 }, BLUE, [54, 66, 7, 14_000]);
+  kit.scatter(8, 'iceDrone', [44, 48, 6, 11_000], { states: [11, 14] });
+  kit.put('charon', [14, 44, 2400], CORPMATE);
+  kit.put('raitaru', [86, 18, 240_000], {
+    ...BLUE,
+    shipName: 'J100005 - Ice Box',
+    structure: { docked: 9, state: 'vulnerable' },
+  });
+  return { ...kit.finish({ locked: [rock] }), modules: ICE_MODULES };
+}
+
+/** 卫星矿：精炼厂旁边刚炸开的矿带，长须鲸放出采掘者 */
+function moon(): Draft {
+  const kit = sceneKit(43);
+  const rocks = [
+    kit.put('shiningMonazite', [50, 40, 12_000]),
+    kit.put('monazite', [58, 46, 14_000]),
+    ...kit.scatter(5, 'monazite', [54, 42, 11, 22_000]),
+    ...kit.scatter(3, 'shiningMonazite', [60, 34, 10, 26_000]),
+  ];
+  kit.scatter(7, 'zeolites', [44, 34, 13, 28_000]);
+  kit.scatter(7, 'bitumens', [66, 48, 12, 30_000]);
+  kit.put('athanor', [24, 26, 34_000], {
+    ...CORPMATE,
+    shipName: 'J100006 - Moon Shine',
+    structure: { docked: 16, state: 'vulnerable' },
+  });
+  kit.put('rorqual', [26, 58, 6200], FLEET);
+  kit.scatter(5, 'excavator', [46, 46, 6, 10_000], { states: [11, 14] });
+  const own = kit.fleet({ hulk: 5, covetor: 3 }, FLEET, [38, 60, 8, 8500]);
+  kit.scatter(15, 'miningDrone', [48, 50, 8, 11_000], { states: [11, 14] });
+  kit.put('guardian', [20, 74, 5000], CORPMATE);
+  kit.put('prospect', [84, 64, 48_000], RED);
+  kit.put('planet', [90, 14, 380_000_000]);
+  return {
+    ...kit.finish({ locked: rocks.slice(0, 2), broadcasting: own.slice(0, 1) }),
+    modules: MINING_MODULES,
+  };
+}
+
+/** 采气：云团之间有几艘采矿护卫舰，隐形轰炸舰盯上了他们 */
+function gas(): Draft {
+  const kit = sceneKit(44);
+  kit.scatter(6, 'gas320', [50, 42, 13, 16_000]);
+  kit.scatter(4, 'gasAmber', [62, 36, 12, 28_000]);
+  kit.fleet({ prospect: 2, venture: 3 }, FLEET, [38, 56, 9, 5200]);
+  kit.put('depot', [28, 72, 4400], { states: [12, 14] });
+  const rats = kit.scatter(2, 'emergent', [66, 58, 7, 21_000]);
+  kit.put('awakened', [70, 48, 26_000]);
+  const bomber = kit.put('hound', [82, 30, 33_000], WAR);
+  kit.put('proteus', [84, 44, 29_000], WAR);
+  kit.put('wormhole', [12, 24, 96_000]);
+  return kit.finish({ locked: [bomber, rats[0]!], damage: [bomber, ...rats] });
+}
+
+/** 深渊里每个房间都有贮藏和通往下一间的导管 */
+function pocket(kit: ReturnType<typeof sceneKit>, conduit: 'transferConduit' | 'originConduit') {
+  kit.put(conduit, [22, 26, 32_000]);
+  kit.put('cache', [46, 24, 27_000]);
+}
+
+/** 三神裔舰船，近处的护卫舰缠着你 */
+function triglavian(): Draft {
+  const kit = sceneKit(51);
+  pocket(kit, 'transferConduit');
+  const big = [
+    kit.put('renewingLeshak', [64, 32, 38_000]),
+    kit.put('strikingLeshak', [70, 44, 41_000]),
+    ...kit.scatter(2, 'harrowingVedmak', [56, 46, 8, 29_000]),
+    kit.put('starvingVedmak', [50, 38, 31_000]),
+  ];
+  kit.scatter(2, 'starvingDamavik', [44, 56, 8, 14_000]);
+  const webs = kit.scatter(2, 'tanglingDamavik', [54, 62, 8, 12_000]);
+  kit.put('ghostingDamavik', [62, 60, 17_000]);
+  kit.scatter(5, 'hammerhead', [48, 52, 4, 13_000], { states: [12, 14] });
+  kit.scatter(3, 'triglavianSmallWreck', [44, 66, 12, 16_000]);
+  kit.put('suppressor', [80, 26, 49_000]);
+  return kit.finish({ locked: [...webs, big[0]!], damage: big });
+}
+
+/** 三艘护卫舰一起进的深渊，遇到流浪者和冬眠者 */
+function drifters(): Draft {
+  const kit = sceneKit(52);
+  pocket(kit, 'transferConduit');
+  const big = [
+    kit.put('drifterFoothold', [62, 34, 34_000]),
+    ...kit.scatter(2, 'drifterEntangler', [56, 46, 7, 24_000]),
+    kit.put('lucidDeepwatcher', [72, 40, 42_000]),
+  ];
+  kit.scatter(2, 'lucidWatchman', [64, 54, 7, 28_000]);
+  const small = kit.scatter(3, 'lucidEscort', [48, 58, 8, 15_000]);
+  kit.scatter(2, 'ephialtes', [54, 66, 8, 13_000]);
+  const own = kit.fleet({ hawk: 1, retribution: 1 }, FLEET, [32, 62, 6, 6000]);
+  kit.scatter(2, 'wreck', [48, 68, 10, 14_000]);
+  return kit.finish({
+    locked: [big[1]!, small[0]!, big[0]!],
+    damage: big,
+    broadcasting: own.slice(0, 1),
+  });
+}
+
+/** 最后一间：一大群自由无人机围着主宰 */
+function drones(): Draft {
+  const kit = sceneKit(53);
+  pocket(kit, 'originConduit');
+  const boss = kit.put('overmind', [66, 34, 36_000]);
+  const swarm = kit.scatter(4, 'sparkneedle', [50, 52, 9, 13_000]);
+  const webs = kit.scatter(3, 'snarecaster', [56, 60, 9, 15_000]);
+  kit.scatter(2, 'plateforger', [62, 50, 8, 22_000]);
+  const middle = kit.scatter(3, 'embergrip', [58, 44, 8, 25_000]);
+  kit.put('jaguar', [30, 64, 5200], FLEET);
+  kit.scatter(4, 'wreck', [50, 64, 12, 15_000]);
+  return kit.finish({ locked: [webs[0]!, swarm[0]!, boss], damage: [boss, ...middle] });
+}
+
+/** 有人在偷主赏金池，守方刚进来一艘 */
+function mainBank(): Draft {
+  const kit = sceneKit(61);
+  kit.put('ess', [52, 36, 21_000]);
+  const thieves = [
+    kit.put('loki', [58, 40, 24_000], WAR),
+    kit.put('jackdaw', [48, 44, 17_500], WAR),
+  ];
+  kit.put('gila', [30, 62, 6800], FLEET);
+  kit.scatter(2, 'hammerhead', [50, 50, 5, 15_000], { states: [12, 14] });
+  kit.put('wreck', [66, 64, 31_000]);
+  return kit.finish({ locked: thieves, damage: thieves });
+}
+
+/** 监测装置外面的加速轨道，两边都在等 */
+function entrance(): Draft {
+  const kit = sceneKit(62);
+  kit.put('accelerationGate', [48, 32, 9000]);
+  const foes = kit.fleet({ cerberus: 3, scimitar: 1, svipul: 2 }, WAR, [66, 44, 7, 32_000]);
+  const own = kit.fleet({ ishtar: 3, guardian: 2, svipul: 1 }, FLEET, [30, 60, 7, 8000]);
+  kit.put('sabre', [56, 58, 14_000], FLEET);
+  kit.put('bubble', [52, 46, 13_000]);
+  kit.put('malediction', [78, 26, 68_000], RED);
+  kit.scatter(10, 'warrior', [50, 52, 8, 16_000], { states: [11, 14] });
+  kit.scatter(3, 'wreck', [58, 62, 9, 24_000]);
+  kit.put('planet', [90, 16, 4_800_000_000]);
+  return kit.finish({
+    locked: pick(foes, 3),
+    damage: foes.slice(0, 4),
+    broadcasting: own.slice(-2, -1),
+  });
+}
+
+/** 储备赏金池一打开，整个星域都会收到通知，几方人马都来了 */
+function reserveBank(): Draft {
+  const kit = sceneKit(63);
+  kit.put('ess', [50, 34, 26_000]);
+  const own = kit.fleet({ muninn: 9, scimitar: 3, huginn: 1 }, FLEET, [30, 58, 6, 15_000]);
+  const foes = kit.fleet({ eagle: 10, basilisk: 3, falcon: 1 }, WAR, [66, 46, 6, 36_000]);
+  kit.fleet({ hurricane: 6, osprey: 2 }, RED, [54, 68, 6, 44_000]);
+  kit.fleet({ gila: 2, capsule: 2 }, NEUTRAL, [78, 24, 6, 82_000]);
+  kit.scatter(10, 'hammerhead', [48, 50, 8, 22_000], { states: [13, 19] });
+  kit.scatter(7, 'wreck', [52, 48, 12, 30_000]);
+  return kit.finish({
+    locked: pick(foes, 3),
+    damage: pick(foes.slice(1), 5),
+    broadcasting: own.slice(-1),
+  });
+}
+
+const DRAFTS: Record<SceneID, () => Draft> = {
+  relations,
+  gateCamp,
+  structures,
+  fleets,
+  capitals,
+  siege,
+  anomaly,
+  capitalRatting,
+  sleepers,
+  belt,
+  ice,
+  moon,
+  gas,
+  triglavian,
+  drifters,
+  drones,
+  mainBank,
+  entrance,
+  reserveBank,
+};
+export const SCENE_IDS = Object.keys(DRAFTS) as SceneID[];
+
+export function buildScene(id: SceneID): Scene {
+  const draft = DRAFTS[id]();
+  return {
+    modules: COMBAT_MODULES,
+    selected: draft.combat.locked[0]!,
+    ...draft,
+    // 对你伤害最高的最多显示五个
+    combat: { ...draft.combat, damage: draft.combat.damage.slice(0, 5) },
+  };
+}

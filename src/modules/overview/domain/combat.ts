@@ -1,19 +1,39 @@
 import type { SampleObject } from './samples';
 
-/** 预览里自己船上的装备：真实类型和循环时间（毫秒）；targeted 的要有目标才能启动 */
+/**
+ * 预览里自己船上的装备：真实类型和循环时间（毫秒）；targeted 的要有目标才能启动。
+ * opening 是一开始就在运行的：打第几个目标，或者对自己用
+ */
 export interface ShipModule {
   typeID: number;
   cycle: number;
   targeted: boolean;
+  opening?: 0 | 1 | 'self';
 }
 
-export const SHIP_MODULES: readonly ShipModule[] = [
-  { typeID: 2889, cycle: 3750, targeted: true }, // 200mm 自动加农炮 II
-  { typeID: 13003, cycle: 6000, targeted: true }, // 小型能量中和器 II
-  { typeID: 448, cycle: 5000, targeted: true }, // 跃迁扰频器 II
+export const COMBAT_MODULES: readonly ShipModule[] = [
+  { typeID: 2889, cycle: 3750, targeted: true, opening: 0 }, // 200mm 自动加农炮 II
+  { typeID: 13003, cycle: 6000, targeted: true, opening: 1 }, // 小型能量中和器 II
+  { typeID: 448, cycle: 5000, targeted: true, opening: 0 }, // 跃迁扰频器 II
   { typeID: 527, cycle: 5000, targeted: true }, // 停滞缠绕光束 II
-  { typeID: 440, cycle: 10_000, targeted: false }, // 5MN 微型跃迁推进器 II
+  { typeID: 440, cycle: 10_000, targeted: false, opening: 'self' }, // 5MN 微型跃迁推进器 II
   { typeID: 1183, cycle: 6000, targeted: false }, // 小型装甲维修器 II
+];
+
+const BARGE_MODULES: readonly ShipModule[] = [
+  { typeID: 2281, cycle: 10_000, targeted: false, opening: 'self' }, // 多谱式护盾增强器 II
+  { typeID: 10850, cycle: 3000, targeted: false }, // 中型护盾回充增量器 II
+  { typeID: 12058, cycle: 10_000, targeted: false }, // 10MN 加力燃烧器 II
+];
+export const MINING_MODULES: readonly ShipModule[] = [
+  { typeID: 17912, cycle: 45_000, targeted: true, opening: 0 }, // 调制型露天采矿器 II
+  { typeID: 17912, cycle: 45_000, targeted: true, opening: 1 },
+  ...BARGE_MODULES,
+];
+export const ICE_MODULES: readonly ShipModule[] = [
+  { typeID: 22229, cycle: 200_000, targeted: true, opening: 0 }, // 冰矿采集器 II
+  { typeID: 22229, cycle: 200_000, targeted: true, opening: 0 },
+  ...BARGE_MODULES,
 ];
 
 /**
@@ -71,15 +91,18 @@ export function retarget(
   return state;
 }
 
-/** 一开始在运行的装备：火炮和扰频器打当前目标，中和器打第二个目标，推进器开着 */
-export function openingStates(locked: readonly string[], now: number): ModuleState[] {
-  const targets = [locked[0], locked[1] ?? locked[0], locked[0]];
-  return SHIP_MODULES.map((module, index) => {
-    if (module.targeted ? targets[index] : module.typeID === 440)
-      return start(module, targets[index], now);
-    return IDLE;
+/** 一开始在运行的装备；只锁定了一个目标时，打第二个目标的也打第一个 */
+export const openingStates = (
+  modules: readonly ShipModule[],
+  locked: readonly string[],
+  now: number,
+): ModuleState[] =>
+  modules.map((module) => {
+    if (module.opening === undefined) return IDLE;
+    if (module.opening === 'self') return start(module, undefined, now);
+    const target = locked[module.opening] ?? locked[0];
+    return target ? start(module, target, now) : IDLE;
   });
-}
 
 export interface Health {
   shield: number;
@@ -87,15 +110,16 @@ export interface Health {
   hull: number;
 }
 
-const ASTEROID_ICONS = /^asteroid/;
-const PLANET_GROUP = 7;
+const ORE_ICONS = /asteroid|^harvestablecloud$/;
+/** 行星、虫洞 */
+const UNLOCKABLE_GROUPS = new Set([7, 988]);
 
 /** 行星之类的天体不能锁定 */
-export const canLock = (object: SampleObject): boolean => object.groupID !== PLANET_GROUP;
+export const canLock = (object: SampleObject): boolean => !UNLOCKABLE_GROUPS.has(object.groupID);
 
-/** 编造的血量，同一个对象总是一样；先掉护盾，再掉装甲，最后掉结构。小行星没有血量 */
+/** 编造的血量，同一个对象总是一样；先掉护盾，再掉装甲，最后掉结构。矿石和气云没有血量 */
 export function healthOf(object: SampleObject): Health | undefined {
-  if (ASTEROID_ICONS.test(object.icon) || !canLock(object)) return undefined;
+  if (ORE_ICONS.test(object.icon) || !canLock(object)) return undefined;
   if (object.kind === 'structure' || object.kind === 'other')
     return { shield: 1, armor: 1, hull: 1 };
   let hash = 7;

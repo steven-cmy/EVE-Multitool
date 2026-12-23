@@ -17,7 +17,7 @@
         $t(`overview.shipText.status.${supported ? prefs.status.value : 'unsupported'}`)
       }}</span>
     </div>
-    <details class="hint" :open="helpOpen" @toggle="onToggle">
+    <details class="hint">
       <summary>{{ $t('overview.shipText.how') }}</summary>
       <dl>
         <template v-for="[system, path] in PATHS" :key="system">
@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { SHIP_TEXT_LINE } from '@/modules/overview/domain/prefs';
 import { copyText } from '@/shared/copyText';
 import { canSaveInPlace } from './filePicker';
@@ -66,15 +66,6 @@ const PATHS = [
 const supported = canSaveInPlace();
 const prefs = usePrefsFile(on);
 const problem = computed(() => ['notOpened', 'wrong', 'failed'].includes(prefs.status.value));
-
-/** 没法同步时自动展开手动修改方法 */
-const helpOpen = ref(!supported);
-watch(problem, (now) => {
-  if (now) helpOpen.value = true;
-});
-const onToggle = (event: Event) => {
-  helpOpen.value = (event.target as HTMLDetailsElement).open;
-};
 
 const copied = ref(false);
 async function copy() {
@@ -109,7 +100,13 @@ code.off {
 .bad {
   color: var(--warn);
 }
+/* 默认收起，所以标题要显眼 */
 summary {
+  padding: var(--s2) var(--s4);
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-weight: 600;
   cursor: pointer;
 }
 details > * {

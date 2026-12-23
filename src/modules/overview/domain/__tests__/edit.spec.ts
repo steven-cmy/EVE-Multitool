@@ -31,7 +31,7 @@ import {
   visibleColumns,
 } from '../preview';
 import { BRACKET_SHOW_ALL, parseProfile, serializeProfile } from '../profile';
-import { buildBattle, SAMPLES } from '../samples';
+import { SAMPLES } from '../samples';
 import { buildStarter } from '../starter';
 
 const group = (groupID: number, categoryID: number): SdeGroup => ({
@@ -279,14 +279,6 @@ describe('预览', () => {
 
   it('背景比色标暗，并且半透明', () => {
     expect(backgroundCss('#ff5900')).toBe('rgb(191 67 0 / 60%)');
-  });
-
-  it('会战场景每次都一样，对象多、编号不重复、都在画面里', () => {
-    const battle = buildBattle();
-    expect(battle).toEqual(buildBattle());
-    expect(battle.length).toBeGreaterThan(200);
-    expect(new Set(battle.map((item) => item.id)).size).toBe(battle.length);
-    expect(battle.every((item) => item.x >= 0 && item.x <= 100 && item.distance > 0)).toBe(true);
   });
 
   it('只替换文字里指定的那个颜色，透明度不动', () => {
