@@ -1,4 +1,3 @@
-import { Receipt } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import { on } from '@/core/events/bus';
 import { findTypeByExactName, getType } from '@/core/sde';
@@ -15,8 +14,15 @@ export default defineModule({
   setup: ({ router }) => {
     // 别的模块（市场快捷栏导入）要解析清单 / 配装时，用估价页同一套多格式解析
     registerItemListParser(async (text) => {
-      const { items, unrecognized } = await resolveLines(parseLines(text).lines, findTypeByExactName, getType);
-      return { entries: items.map((item) => ({ typeId: item.typeID, qty: item.quantity })), unrecognized };
+      const { items, unrecognized } = await resolveLines(
+        parseLines(text).lines,
+        findTypeByExactName,
+        getType,
+      );
+      return {
+        entries: items.map((item) => ({ typeId: item.typeID, qty: item.quantity })),
+        unrecognized,
+      };
     });
     on('items:appraise', ({ items }) => {
       if (items.length === 0) return;
@@ -28,8 +34,7 @@ export default defineModule({
     {
       route: 'appraisal',
       order: 20,
-      eveIcon: 40520,
-      icon: Receipt,
+      icon: 2512,
       group: 'appraisal',
       title: 'appraisal.title',
       card: { title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },

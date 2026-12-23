@@ -1,4 +1,3 @@
-import { FileAnalytics } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 
@@ -9,7 +8,8 @@ export default defineModule({
     {
       route: 'log-analysis',
       order: 110,
-      icon: FileAnalytics,
+      icon: 1192,
+      section: 'battle',
       group: 'combat',
       title: 'log.title',
       card: { title: 'home.cards.log.title', desc: 'home.cards.log.desc' },

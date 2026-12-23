@@ -1,4 +1,3 @@
-import { Flame } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 
@@ -9,8 +8,8 @@ export default defineModule({
     {
       route: 'battle-report',
       order: 100,
-      eveIcon: 638,
-      icon: Flame,
+      icon: 3947,
+      section: 'battle',
       group: 'combat',
       title: 'br.title',
       card: { title: 'home.cards.br.title', desc: 'home.cards.br.desc' },

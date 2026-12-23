@@ -14,11 +14,13 @@
     "menu": "Menú",
     "production": "Producción",
     "combat": "Combate",
-    "reference": "Herramientas y referencia",
+    "reference": "Objetos y herramientas",
     "sections": {
       "materials": "1 · Materiales",
       "manufacturing": "2 · Industria",
-      "planning": "3 · Planificación"
+      "planning": "3 · Planificación",
+      "setup": "Equipamiento y ajustes",
+      "battle": "Combate e inteligencia"
     },
     "external": {
       "label": "Enlaces externos",
@@ -36,83 +38,78 @@
     "kicker": "TERMINAL DE UTILIDADES DE NEW EDEN",
     "headline": "Herramientas para Nuevo Edén",
     "recent": "Usado recientemente",
-    "stats": {
-      "tools": "Herramientas",
-      "locales": "Idiomas",
-      "esi": "Fecha de compatibilidad ESI"
-    },
     "cards": {
       "items": {
         "title": "Explorador de objetos",
-        "desc": "Categorías, grupos y fichas completas de objetos directamente de la exportación de datos estáticos."
+        "desc": "Busca objetos por mercado o categoría: atributos, precios, órdenes y contratos."
       },
       "epoch": {
         "title": "Hora",
-        "desc": "Utilidades de hora EVE, hora local y marcas de tiempo de Discord."
+        "desc": "Hora EVE, zonas horarias y marcas de tiempo de Discord."
       },
       "mining": {
         "title": "Minería",
-        "desc": "Precios de mineral, hielo, mineral lunar y nubes de gas, con m³ e ISK por hora según nave, módulos, cristales, habilidades, implantes y ráfaga de mando; compara vender y refinar."
+        "desc": "Producción e ingresos por hora de mineral, hielo, lunas y gas."
       },
       "reprocess": {
         "title": "Reprocesado",
-        "desc": "Compara el valor refinado con la venta directa según tus habilidades, estructura e impuestos."
+        "desc": "Compara si conviene refinar o vender el mineral."
       },
       "appraisal": {
         "title": "Tasación",
-        "desc": "Pega una lista de objetos y tásala al mercado seleccionado o a precios de referencia de CCP."
+        "desc": "Pega una lista y tásala a precio de mercado o de referencia de CCP."
       },
       "industry": {
         "title": "Industria",
-        "desc": "Fabricación, investigación, copiado, invención, ingeniería inversa y reacciones: materiales, tiempo, coste del trabajo y beneficio de un plano."
+        "desc": "Materiales, coste y beneficio de fabricar, investigar, inventar y reaccionar."
       },
       "fitting": {
         "title": "Equipamiento",
-        "desc": "Crea equipamientos con estadísticas y precio al instante; importa y exporta EFT, DNA y ESI."
+        "desc": "Simula equipamientos de naves y estructuras, con atributos y precio."
       },
       "starbase": {
         "title": "Base estelar (POS)",
-        "desc": "Planifica una torre de control y sus estructuras: CPU, red de energía, resistencias, DPS de baterías, combustible y estroncio para el modo reforzado."
+        "desc": "Planifica una torre de control: combustible, resistencias y DPS de baterías."
       },
       "rdf": {
         "title": "RDF",
-        "desc": "Botín, EHP e ISK por hora estimados de los sitios de Rampancy."
+        "desc": "Botín, EHP e ISK por hora de los sitios de Rampancy."
       },
       "pi": {
         "title": "Industria planetaria",
-        "desc": "Planifica cadenas P0–P4 con comprar o fabricar, impuestos e ISK por hora; mira qué pueden producir tus planetas; lee tus colonias y modela el decaimiento del extractor."
+        "desc": "Planifica cadenas P0–P4 y consulta tus colonias."
       },
       "plan": {
         "title": "Plan de producción",
-        "desc": "Despliega un producto en su cadena completa, fusiona la demanda, compara comprar y fabricar y muestra beneficio e ISK por hora."
+        "desc": "Despliega la cadena completa, compara comprar y fabricar, reparte trabajos."
       },
       "br": {
         "title": "Informe de batalla",
-        "desc": "Encuentra los combates en torno a un killmail o a un sistema y una hora, y consulta el ISK, los puntos y las naves de cada bando."
+        "desc": "Encuentra un combate y sus pérdidas, puntos y naves por bando."
       },
       "log": {
         "title": "Análisis de registros",
-        "desc": "Fusiona los registros de combate de varios miembros: daño, reparaciones, neuts y control por jugador."
+        "desc": "Une registros de combate de la flota: daño, reparación y control."
       },
       "overview": {
         "title": "Editor de vista general",
-        "desc": "Edita perfiles de vista general exportados del juego: pestañas, ajustes, colores, corchetes y etiquetas, con vista previa."
+        "desc": "Edita una vista general exportada del juego, con vista previa."
       },
       "map": {
         "title": "Mapa estelar",
-        "desc": "Mapa 2D y 3D de Nuevo Edén con soberanía y bajas recientes, planificación de rutas y saltos."
+        "desc": "Mapa 2D y 3D con rutas por portales y saltos."
       },
       "systemMap": {
         "title": "Mapa del sistema solar",
-        "desc": "Mapa 3D de un sistema solar con planetas, lunas, cinturones, portales y estaciones, distancias y actividad."
+        "desc": "Planetas, portales y estaciones de un sistema, con distancias."
       },
       "wormhole": {
         "title": "Agujeros de gusano",
-        "desc": "Busca sistemas por clase, estáticos, efecto y planetas, además del destino, la masa y la duración de cada tipo de agujero."
+        "desc": "Busca sistemas por clase, estáticos y efecto, y todos los tipos de agujero."
       },
       "icons": {
         "title": "Compositor de iconos",
-        "desc": "Combina iconos de objetos, fondos de plano, capas e insignias y obtén un enlace de imagen listo para usar."
+        "desc": "Combina iconos, fondos e insignias en un enlace de imagen."
       }
     },
     "external": {
@@ -126,15 +123,43 @@
   "about": {
     "title": "Acerca de",
     "kicker": "COLOFÓN",
-    "headline": "Una pequeña caja de herramientas para capsulistas que funciona bien sin conexión.",
-    "intro": "EVE Multitool reúne las consultas entre las que yo saltaba constantemente: qué es realmente un objeto, qué hora es en New Eden, cuánto vale una nube de gas y cuánto paga un sitio de Rampancy. Es un sitio estático: no hace falta cuenta para los datos públicos y todo lo que guarda en caché se queda en tu navegador.",
-    "dataTitle": "Fuentes de datos",
-    "dataBody": "Los datos de objetos, grupos, categorías y dogma proceden de la exportación oficial de datos estáticos de EVE (SDE) por HTTP. Las estadísticas y precios de mercado vienen de ESI. El índice de grupos del SDE se regenera al compilar, así que los recuentos siempre siguen la versión actual.",
-    "buildTitle": "Tecnología",
-    "buildBody": "Vue 3 + Vite + Naive UI. Caché con Dexie / IndexedDB; los registros del SDE usan la caché HTTP del navegador.",
-    "sourceTitle": "Código fuente",
-    "sourceBody": "El proyecto está en GitHub. EVE Online, el logotipo de EVE y todos los recursos relacionados pertenecen a CCP hf.; esta herramienta es un trabajo de aficionados sin afiliación.",
-    "licenseBody": "Código con licencia GPL-3.0-only; el material de CCP queda excluido.",
+    "headline": "Una caja de herramientas web para capsulistas",
+    "intro": "EVE Multitool reúne {count} herramientas: objetos y mercado, tasación, industria, equipamiento, informes de batalla, mapas y más. Los datos públicos no requieren iniciar sesión, y no hay anuncios ni scripts de seguimiento.",
+    "devBuild": "Versión de desarrollo",
+    "links": {
+      "repo": "Código fuente",
+      "releases": "Notas de versión",
+      "issues": "Informar de un problema"
+    },
+    "sourcesTitle": "Fuentes de datos",
+    "sources": {
+      "sde": "Datos estáticos: objetos, planos, atributos, sistemas y cuerpos celestes",
+      "esi": "Órdenes de mercado, precios, soberanía, actividad de sistemas y, tras iniciar sesión, los datos de tu personaje",
+      "images": "Imágenes de personajes, corporaciones, alianzas y naves",
+      "zkill": "Killmails y valores en ISK para informes de batalla, inteligencia y mapas",
+      "everef": "Historial de mercado, contratos públicos, órdenes de todas las regiones y archivo de killmails",
+      "evewho": "Registros de entradas y salidas de corporaciones",
+      "tripwire": "Estáticos y orígenes de los agujeros de gusano",
+      "uniwiki": "Referencia para comprobar algunas fórmulas y cifras (CC BY-SA)"
+    },
+    "privacyTitle": "Privacidad e inicio de sesión",
+    "privacyLocal": "Los ajustes, los equipamientos locales y la caché se quedan en tu navegador. Los registros de combate y los archivos de vista general también se leen solo ahí.",
+    "privacyScopes": "Al iniciar sesión solo se pide leer tus habilidades. Los demás permisos se piden cuando los usas, y nunca permisos de corporación. Tus tokens de sesión no se envían al backend de este sitio.",
+    "privacyShared": "Una tasación o un informe de batalla solo se guarda en el backend cuando lo compartes, y cualquiera con el enlace puede abrirlo. Las salas de equipo del análisis de registros retransmiten resúmenes por segundo y no los guardan en disco.",
+    "versionTitle": "Versiones y backend",
+    "versionBody": "La versión estable está autoalojada. En GitHub Pages hay una vista previa de desarrollo con +dev en su número de versión. Usa el backend estable, así que algunas funciones nuevas esperan a que se actualice.",
+    "backendBody": "El backend guarda en caché y agrupa datos públicos. Si no está disponible, la página consulta directamente ESI y zKillboard, y se pausan funciones como los contratos públicos, las órdenes de todas las regiones, compartir y las salas de equipo.",
+    "creditsTitle": "Proyectos de código abierto utilizados",
+    "credits": {
+      "esf": "Motor y datos de equipamiento",
+      "turtletools": "Iconos de la interfaz y el generador de iconos del backend",
+      "pyfa": "Intensidad de los impulsos de mando y algunos efectos de entorno",
+      "evepraisal": "Algunas reglas para leer listas pegadas"
+    },
+    "creditsLibs": "Página web: {web}. Backend y asistente de registros: {server}.",
+    "licenseTitle": "Licencia y derechos de autor",
+    "licenseBody": "El código de este sitio se publica bajo GPL-3.0-only; el material de CCP queda excluido.",
+    "ccpBody": "Las marcas, imágenes, iconos, fuentes y datos de juego de EVE Online pertenecen a CCP hf. (nombre comercial Fenris Creations). Este es un proyecto de aficionados, sin afiliación ni respaldo de su parte.",
     "thirdParty": "Avisos de terceros",
     "chartsTitle": "Gráficas",
     "chartsBody": "Las gráficas de precios usan TradingView Lightweight Charts™, con licencia Apache 2.0.",
@@ -142,8 +167,7 @@
     "fittingDataVersion": "Versión de los datos de fitting",
     "sdeIndexVersion": "Versión del índice SDE",
     "generatedAt": "generado",
-    "historyTitle": "Historial de mercado",
-    "historyBody": "Los promedios regionales y el historial de todo el universo provienen del archivo diario de historial de mercado de EVE Ref, que republica el historial de mercado de ESI de CCP. Fuente: "
+    "backendVersion": "Versión del backend"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -162,7 +186,7 @@
     "grantMore": "Conceder más permisos",
     "logout": "Cerrar sesión",
     "addCharacter": "Añadir otro personaje",
-    "privacy": "De solo lectura por defecto; los permisos de escritura (fijar puntos de ruta, guardar o eliminar equipamientos en el juego) se piden solo cuando los usas. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
+    "privacy": "De solo lectura por defecto; los permisos de escritura (fijar puntos de ruta, abrir ventanas en el juego, guardar o eliminar equipamientos en el juego) se piden solo cuando los usas. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
     "manageApps": "Revocar acceso en la página de apps de terceros de CCP",
     "scopes": {
       "skills": "Leer habilidades",
@@ -188,7 +212,7 @@
       "validate": "Error de inicio de sesión: no se pudo verificar el token."
     },
     "whatIsAsked": "Qué permisos pide el inicio de sesión",
-    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura, salvo fijar puntos de ruta y guardar o eliminar equipamientos en el juego, que se piden solo cuando los usas."
+    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura, salvo fijar puntos de ruta, abrir ventanas en el juego y guardar o eliminar equipamientos en el juego, que se piden solo cuando los usas."
   },
   "settings": {
     "title": "Ajustes",

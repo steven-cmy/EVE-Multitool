@@ -1,4 +1,3 @@
-import { Diamond } from '@vicons/tabler';
 import { defineModule } from '@/core/modules/manifest';
 import routes from './routes';
 import { miningEntryKind } from './domain/entry';
@@ -10,9 +9,8 @@ export default defineModule({
     {
       route: 'mining',
       order: 30,
-      eveIcon: 22544,
       section: 'materials',
-      icon: Diamond,
+      icon: 1061,
       group: 'production',
       title: 'mining.title',
       card: { title: 'home.cards.mining.title', desc: 'home.cards.mining.desc' },

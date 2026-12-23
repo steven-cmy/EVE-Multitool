@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
+import ToolIcon from '@/app/ui/ToolIcon.vue';
 import { ChevronDown, ExternalLink as ExternalIcon, Menu2, X } from '@vicons/tabler';
 import {
   blocksOf,
@@ -129,6 +130,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
                   :class="{ 'is-active': activeTool === tool }"
                   @click="close"
                 >
+                  <ToolIcon :icon="tool.icon" :size="24" />
                   {{ $t(tool.title) }}
                 </RouterLink>
               </li>
@@ -143,6 +145,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
               :class="{ 'is-active': activeTool === tool }"
               @click="close"
             >
+              <ToolIcon :icon="tool.icon" :size="24" class="nav-icon-narrow" />
               {{ $t(tool.title) }}
             </RouterLink>
           </li>
@@ -177,6 +180,11 @@ ul {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
+}
+
+/* 直接排在顶栏的工具只在手机菜单里带图标，宽屏省地方 */
+.nav-icon-narrow {
+  display: none;
 }
 
 /* 宽屏由左上角标志回首页 */
@@ -236,7 +244,6 @@ ul {
   opacity: 0.85;
 }
 
-
 .nav-item.is-active {
   color: #dff6ff;
   background: var(--button-bg-primary);
@@ -287,7 +294,8 @@ ul {
 }
 
 .nav-sub .nav-item {
-  padding: var(--s4) var(--s5);
+  gap: var(--s4);
+  padding: var(--s3) var(--s5);
   border-color: transparent;
 }
 
@@ -347,8 +355,17 @@ ul {
   .nav-item {
     width: 100%;
     min-height: 44px;
-    justify-content: space-between;
+    gap: var(--s4);
     font-size: var(--t-md);
+  }
+
+  .nav-icon-narrow {
+    display: block;
+  }
+
+  .nav-caret,
+  .nav-ext-icon {
+    margin-left: auto;
   }
 
   .nav-sub {
