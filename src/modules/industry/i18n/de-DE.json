@@ -486,7 +486,6 @@
     "tree": {
       "colItem": "Gegenstand",
       "colQty": "Menge",
-      "colCompare": "Kaufen oder bauen",
       "colMethod": "Quelle",
       "collapse": "Zuklappen",
       "expand": "Aufklappen",
@@ -497,14 +496,11 @@
       "surplus": "+{n} Überschuss",
       "jobs": "{n} Aufträge",
       "self": "Eigenbeschaffung",
-      "buy": "Kaufen",
-      "build": "Bauen",
-      "noPrice": "Kein Preis",
       "empty": "Nichts anzuzeigen.",
       "method": "Quelle",
       "methodBuy": "Kaufen",
       "methodBuild": "Bauen",
-      "compareNote": "Bauen = Stückkosten × Bedarf. Selbst gebaute Materialien zählen mit ihren Baukosten, alle anderen nach deinen Preiseinstellungen. Mehrfach verwendete Gegenstände werden zusammengefasst.",
+      "compareNote": "Kauf- und Herstellungskosten gelten für die Menge dieser Zeile. Differenz = Herstellen − Kaufen; negativ heißt, Herstellen ist günstiger. Selbst hergestellte Materialien zählen mit ihren Herstellungskosten, alle anderen nach deinen Preiseinstellungen.",
       "src": {
         "esi": "ESI",
         "manual": "manuell",
@@ -886,8 +882,6 @@
       "target": "Produkt",
       "fold": "Materialien ausblenden",
       "unfold": "Materialien anzeigen",
-      "viewFlow": "Baum",
-      "viewList": "Liste",
       "uses": "{n}-mal verwendet",
       "invention": "Erfindung",
       "openTask": "Diesen Auftrag auf der Industrieseite öffnen",
@@ -896,6 +890,57 @@
       "zoomOut": "Verkleinern",
       "zoomReset": "Originalgröße",
       "fit": "Einpassen"
+    },
+    "views": {
+      "label": "Ansicht",
+      "flow": "Baum",
+      "list": "Tabelle",
+      "cost": "Kostenaufteilung",
+      "gantt": "Gantt-Diagramm"
+    },
+    "table": {
+      "buy": "Kaufen",
+      "build": "Herstellen",
+      "diff": "Differenz",
+      "share": "Kostenanteil",
+      "flat": "Ohne Ebenen",
+      "need": "Gesamtbedarf {total}",
+      "sort": "Nach dieser Spalte absteigend sortieren; erneut klicken zum Zurücksetzen"
+    },
+    "cost": {
+      "kind": {
+        "material": "Materialien",
+        "job": "Auftragskosten",
+        "science": "Erfindung und Kopieren",
+        "salesTax": "Verkaufssteuer",
+        "brokerFee": "Maklergebühr"
+      },
+      "gross": "Verkaufspreis",
+      "open": "Kostenaufteilung anzeigen",
+      "unknown": "Einige Gegenstände haben keinen Preis, daher ist keine Kostenaufteilung möglich.",
+      "ladder": "Vom Verkaufspreis zum Gewinn",
+      "ladderNote": "Prozentwerte beziehen sich auf den Verkaufspreis.",
+      "components": "Kosten nach Komponente",
+      "whole": "Gesamter Plan",
+      "total": "Kosten",
+      "own": "{name} (eigener Auftrag)",
+      "more": "{n} weitere anzeigen",
+      "less": "Weniger anzeigen",
+      "note": "Klicke auf eine selbst hergestellte Komponente, um ihre Aufteilung zu sehen. Ihre Auftrags- und Erfindungskosten bleiben in der jeweiligen Kategorie. Material aus dem Lager kostet hier nichts, Überschuss ist nicht enthalten."
+    },
+    "gantt": {
+      "sum": "Fertig in {time}: {jobs} Aufträge, davon {critical} kritisch.",
+      "waiting": "{n} Aufträge warten auf einen freien Platz.",
+      "critical": "Kritisch: Verzögert er sich, verzögert sich der ganze Plan",
+      "slack": "Darf sich bis zu {time} verspäten",
+      "wait": "Wartet {time} auf einen Platz",
+      "keyCritical": "Kritischer Auftrag",
+      "keySlack": "Zeitpuffer",
+      "keyBusy": "Laufender Auftrag",
+      "busy": "Laufender Auftrag, noch {time}",
+      "criticalList": "Kritische Aufträge (bestimmen das Ende)",
+      "unassigned": "{n} Aufträge kann kein Charakter ausführen, sie fehlen hier: {names}",
+      "noJob": "{name} wird gekauft und hat keinen Auftrag."
     }
   },
   "prices": {

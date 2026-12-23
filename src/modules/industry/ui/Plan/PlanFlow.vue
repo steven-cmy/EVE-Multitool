@@ -55,7 +55,7 @@ const layout = computed(() => layoutPlanFlow(flow.value, GEOMETRY));
 const cards = computed(() => flow.value.columns.flatMap((column) => column.nodes));
 
 // ---- 高亮 ----
-const focus = ref<number>();
+const focus = defineModel<number>('focus');
 const related = computed(() =>
   focus.value !== undefined && layout.value.nodes.has(focus.value) ? relatedFlowNodes(flow.value.edges, focus.value) : undefined,
 );

@@ -486,7 +486,6 @@
     "tree": {
       "colItem": "아이템",
       "colQty": "수량",
-      "colCompare": "구매 / 직접 제조",
       "colMethod": "조달 방법",
       "collapse": "접기",
       "expand": "펼치기",
@@ -497,14 +496,11 @@
       "surplus": "잉여 {n}",
       "jobs": "작업 {n}개",
       "self": "자체 조달",
-      "buy": "구매",
-      "build": "직접 제조",
-      "noPrice": "가격 없음",
       "empty": "표시할 내용이 없습니다.",
       "method": "조달 방법",
       "methodBuy": "구매",
       "methodBuild": "직접 제조",
-      "compareNote": "직접 제조 금액 = 단위 제조비 × 필요 수량. 직접 제조하는 재료는 그 제조비로, 나머지는 가격 설정으로 계산합니다. 여러 곳에 쓰이는 아이템은 합쳐서 계산합니다.",
+      "compareNote": "구매와 제조 금액은 이 행의 수량 기준입니다. 차액 = 제조 − 구매이며, 음수면 제조가 더 저렴합니다. 직접 제조하는 재료는 제조 비용으로, 나머지는 가격 설정으로 계산합니다.",
       "src": {
         "esi": "ESI",
         "manual": "직접 입력",
@@ -886,8 +882,6 @@
       "target": "완제품",
       "fold": "재료 접기",
       "unfold": "재료 펼치기",
-      "viewFlow": "트리",
-      "viewList": "목록",
       "uses": "{n}곳에서 사용",
       "invention": "발명 설정",
       "openTask": "이 작업을 산업 페이지에서 열기",
@@ -896,6 +890,57 @@
       "zoomOut": "축소",
       "zoomReset": "원래 크기",
       "fit": "전체 보기"
+    },
+    "views": {
+      "label": "보기",
+      "flow": "트리",
+      "list": "표",
+      "cost": "비용 구성",
+      "gantt": "간트 차트"
+    },
+    "table": {
+      "buy": "구매",
+      "build": "제조",
+      "diff": "차액",
+      "share": "비용 비중",
+      "flat": "계층 없이",
+      "need": "총 {total} 필요",
+      "sort": "이 열을 큰 순서로 정렬합니다. 다시 누르면 원래대로 돌아갑니다"
+    },
+    "cost": {
+      "kind": {
+        "material": "재료",
+        "job": "작업 비용",
+        "science": "발명 및 복사",
+        "salesTax": "판매세",
+        "brokerFee": "중개 수수료"
+      },
+      "gross": "판매가",
+      "open": "비용 구성 보기",
+      "unknown": "가격이 없는 아이템이 있어 비용 구성을 계산할 수 없습니다.",
+      "ladder": "판매가에서 이익까지",
+      "ladderNote": "비율은 판매가 기준입니다.",
+      "components": "구성품별 비용",
+      "whole": "전체 계획",
+      "total": "비용",
+      "own": "{name}(자체 작업)",
+      "more": "{n}개 더 보기",
+      "less": "접기",
+      "note": "직접 제조하는 구성품을 누르면 그 구성을 볼 수 있습니다. 작업 비용과 발명 비용은 각 분류에 그대로 남습니다. 재고로 충당한 재료는 비용에 넣지 않으며 잉여분도 제외합니다."
+    },
+    "gantt": {
+      "sum": "{time} 후 완료, 작업 {jobs}개 중 핵심 작업 {critical}개.",
+      "waiting": "{n}개 작업이 빈 슬롯을 기다립니다.",
+      "critical": "핵심 작업: 늦어지면 전체 계획이 늦어집니다",
+      "slack": "최대 {time}까지 늦어도 됩니다",
+      "wait": "슬롯 대기 {time}",
+      "keyCritical": "핵심 작업",
+      "keySlack": "여유 시간",
+      "keyBusy": "진행 중인 작업",
+      "busy": "진행 중인 작업, {time} 남음",
+      "criticalList": "핵심 작업(완료 시간을 결정)",
+      "unassigned": "할 수 있는 캐릭터가 없어 제외된 작업 {n}개: {names}",
+      "noJob": "{name}은(는) 구매하므로 작업이 없습니다."
     }
   },
   "prices": {

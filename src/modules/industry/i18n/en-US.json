@@ -486,7 +486,6 @@
     "tree": {
       "colItem": "Item",
       "colQty": "Qty",
-      "colCompare": "Buy vs build",
       "colMethod": "Source",
       "collapse": "Collapse",
       "expand": "Expand",
@@ -497,14 +496,11 @@
       "surplus": "+{n} surplus",
       "jobs": "{n} jobs",
       "self": "self-supplied",
-      "buy": "Buy",
-      "build": "Build",
-      "noPrice": "No price",
       "empty": "Nothing to show.",
       "method": "Source",
       "methodBuy": "Buy",
       "methodBuild": "Build",
-      "compareNote": "Build = unit cost × quantity needed. Materials you build are counted at their own build cost, the rest at your price settings. An item used in several places is counted together.",
+      "compareNote": "Buy and build amounts are for the quantity in this row. Difference = build − buy, so a negative number means building is cheaper. Materials you build count at their build cost; the rest use your price settings.",
       "src": {
         "esi": "ESI",
         "manual": "manual",
@@ -886,8 +882,6 @@
       "target": "Product",
       "fold": "Hide materials",
       "unfold": "Show materials",
-      "viewFlow": "Tree",
-      "viewList": "List",
       "uses": "used in {n} places",
       "invention": "Invention",
       "openTask": "Open this job on the Industry page",
@@ -896,6 +890,57 @@
       "zoomOut": "Zoom out",
       "zoomReset": "Actual size",
       "fit": "Fit"
+    },
+    "views": {
+      "label": "View",
+      "flow": "Tree",
+      "list": "Table",
+      "cost": "Cost breakdown",
+      "gantt": "Gantt chart"
+    },
+    "table": {
+      "buy": "Buy",
+      "build": "Build",
+      "diff": "Difference",
+      "share": "Share of cost",
+      "flat": "Flat list",
+      "need": "{total} needed in total",
+      "sort": "Sort this column from high to low; click again to reset"
+    },
+    "cost": {
+      "kind": {
+        "material": "Materials",
+        "job": "Job fees",
+        "science": "Invention & copying",
+        "salesTax": "Sales tax",
+        "brokerFee": "Broker fee"
+      },
+      "gross": "Sale price",
+      "open": "Show cost breakdown",
+      "unknown": "Some items have no price, so the cost breakdown can’t be calculated.",
+      "ladder": "From sale price to profit",
+      "ladderNote": "Percentages are shares of the sale price.",
+      "components": "Cost by component",
+      "whole": "Whole plan",
+      "total": "Cost",
+      "own": "{name} (its own job)",
+      "more": "Show {n} more",
+      "less": "Show less",
+      "note": "Click a component you build to see its own breakdown. Its job and invention fees stay in their own categories. Materials covered by stock cost nothing here, and surplus is left out."
+    },
+    "gantt": {
+      "sum": "Done in {time}: {jobs} jobs, {critical} of them critical.",
+      "waiting": "{n} job(s) wait for a free slot.",
+      "critical": "Critical: if it is late, the whole plan is late",
+      "slack": "Can be up to {time} late",
+      "wait": "Waits {time} for a slot",
+      "keyCritical": "Critical job",
+      "keySlack": "Time to spare",
+      "keyBusy": "Running job",
+      "busy": "Running job, {time} left",
+      "criticalList": "Critical jobs (they set the finish time)",
+      "unassigned": "{n} job(s) can’t be done by any character and are left out: {names}",
+      "noJob": "{name} is bought, so it has no job."
     }
   },
   "prices": {

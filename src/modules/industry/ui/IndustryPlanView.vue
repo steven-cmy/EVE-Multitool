@@ -10,6 +10,8 @@ import JobTable from '@/modules/industry/ui/Plan/JobTable.vue';
 import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
+import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
+import PlanGantt from '@/modules/industry/ui/Plan/PlanGantt.vue';
 import PlanChainNav from '@/modules/industry/ui/Plan/PlanChainNav.vue';
 import PlanSummary from '@/modules/industry/ui/Plan/PlanSummary.vue';
 import PlanFlow from '@/modules/industry/ui/Plan/PlanFlow.vue';
@@ -28,7 +30,8 @@ import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
 import { parsePlanQuery } from '@/modules/industry/domain/plan/entry';
 import { DEFAULT_ASSUMED_BLUEPRINT } from '@/modules/industry/domain/plan/resolve';
 import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
-import { buildTreeRows } from '@/modules/industry/domain/plan/tree';
+import { rowAmounts, type PlanSort } from '@/modules/industry/domain/plan/tableRow';
+import { buildFlatRows, buildTreeRows, type RowScore } from '@/modules/industry/domain/plan/tree';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const i18n = useI18n();
@@ -129,16 +132,23 @@ const collapseAll = () => {
   expanded.value = new Set();
 };
 const onlyDisagree = ref(false);
-// 树状图（材料在左、成品在右）或缩进列表；偏好存在本机，窄屏放不下横向的树，只用列表
+// 同一份计划的四种看法，选中的物品和来源选择共用；偏好存在本机，窄屏放不下横向的树，改用表格
+const VIEWS = ['flow', 'list', 'cost', 'gantt'] as const;
+type View = (typeof VIEWS)[number];
 const VIEW_KEY = 'plan-view-v1';
-const readView = (): 'flow' | 'list' => {
+const readView = (): View => {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'flow';
+    return VIEWS.find((name) => name === localStorage.getItem(VIEW_KEY)) ?? 'flow';
   } catch {
     return 'flow';
   }
 };
-const view = ref<'flow' | 'list'>(readView());
+const view = ref<View>(readView());
+/** 各视图共用的选中物品 */
+const focus = ref<number>();
+watch(plan, (next) => {
+  if (focus.value !== undefined && next && !next.nodes.has(focus.value)) focus.value = undefined;
+});
 watch(view, (value) => {
   try {
     localStorage.setItem(VIEW_KEY, value);
@@ -146,7 +156,27 @@ watch(view, (value) => {
     // 忽略存储错误
   }
 });
-const allRows = computed(() => (plan.value ? buildTreeRows(plan.value, collapsed.value) : []));
+const sort = ref<PlanSort>();
+const flat = ref(false);
+const shareOf = (typeID: number, quantity: number): number | undefined => {
+  const total = data.breakdown.value ? data.summary.value?.goodsCost : undefined;
+  const share = total ? (data.breakdown.value!.unit(typeID) * quantity) / total : Number.NaN;
+  return Number.isFinite(share) ? share : undefined;
+};
+const score = computed<RowScore | undefined>(() => {
+  if (sort.value === 'share') return shareOf;
+  if (sort.value !== 'diff') return undefined;
+  // 差额大的在前，不论哪一边更省
+  return (typeID, quantity) => {
+    const node = plan.value?.nodes.get(typeID);
+    const diff = node && rowAmounts(node, quantity, data.compares.value.get(typeID), data.materialPrices.value.get(typeID)).diff;
+    return diff === undefined ? undefined : Math.abs(diff);
+  };
+});
+const allRows = computed(() => {
+  if (!plan.value) return [];
+  return flat.value ? buildFlatRows(plan.value, score.value) : buildTreeRows(plan.value, collapsed.value, score.value);
+});
 const rows = computed(() =>
   onlyDisagree.value
     ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID))
@@ -240,8 +270,15 @@ const importPlan = () => {
 
 // ---- 窄屏：汇总固定在底部 ----
 const narrow = ref(false);
-const asList = computed(() => narrow.value || view.value === 'list');
+const shownView = computed<View>(() => (narrow.value && view.value === 'flow' ? 'list' : view.value));
+const viewOptions = computed(() => VIEWS.filter((name) => !narrow.value || name !== 'flow'));
 const summaryDrawer = ref(false);
+const views = ref<HTMLElement>();
+const openCosts = () => {
+  summaryDrawer.value = false;
+  view.value = 'cost';
+  views.value?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
 let media: MediaQueryList | undefined;
 const onMedia = () => (narrow.value = !!media?.matches);
 onMounted(() => {
@@ -349,8 +386,13 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :prices-loading="data.pricesLoading.value"
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
+          :steps="data.steps.value"
+          @costs="openCosts"
         />
-        <div class="plan-left">
+        <div ref="views" class="plan-left">
+          <n-radio-group :value="shownView" size="small" class="plan-views" :aria-label="i18n.t('plan.views.label')" @update:value="(value: View) => (view = value)">
+            <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
+          </n-radio-group>
           <div class="bp-row plan-tools">
             <n-button size="small" type="primary" :disabled="!data.optimal.value || data.disagreements.value.size === 0" @click="adopt">{{
               i18n.t(store.state.objective === 'minCost' ? 'plan.tools.cheapest' : 'plan.opt.adopt')
@@ -359,17 +401,15 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             <n-button size="small" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
             <n-button v-if="store.previous" size="small" @click="store.undoMethods()">{{ i18n.t('plan.tools.undo') }}</n-button>
             <span class="plan-spacer" />
-            <template v-if="anyBuilt">
+            <n-checkbox v-if="shownView === 'list'" v-model:checked="flat" size="small">{{ i18n.t('plan.table.flat') }}</n-checkbox>
+            <template v-if="anyBuilt && (shownView === 'flow' || (shownView === 'list' && !flat))">
               <n-button size="small" quaternary @click="expandAll">{{ i18n.t('plan.tools.expandAll') }}</n-button>
               <n-button size="small" quaternary @click="collapseAll">{{ i18n.t('plan.tools.collapseAll') }}</n-button>
             </template>
-            <n-radio-group v-if="!narrow" v-model:value="view" size="small">
-              <n-radio-button value="flow">{{ i18n.t('plan.flow.viewFlow') }}</n-radio-button>
-              <n-radio-button value="list">{{ i18n.t('plan.flow.viewList') }}</n-radio-button>
-            </n-radio-group>
           </div>
           <PlanFlow
-            v-if="!asList"
+            v-if="shownView === 'flow'"
+            v-model:focus="focus"
             :plan="plan"
             :collapsed="collapsed"
             :units="data.costs.value?.units"
@@ -388,14 +428,11 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
           />
-          <div v-if="asList" class="plan-tree-head" aria-hidden="true">
-            <span>{{ i18n.t('plan.tree.colItem') }}</span>
-            <span class="num">{{ i18n.t('plan.tree.colQty') }}</span>
-            <span>{{ i18n.t('plan.tree.colCompare') }}</span>
-            <span>{{ i18n.t('plan.tree.colMethod') }}</span>
-          </div>
           <PlanTree
-            v-if="asList"
+            v-else-if="shownView === 'list'"
+            v-model:focus="focus"
+            v-model:sort="sort"
+            :share-of="shareOf"
             :rows="rows"
             :compares="data.compares.value"
             :units="data.costs.value?.units"
@@ -411,7 +448,16 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
           />
-          <p class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
+          <PlanCost
+            v-else-if="shownView === 'cost'"
+            v-model:focus="focus"
+            :plan="plan"
+            :breakdown="data.breakdown.value"
+            :steps="data.steps.value"
+            :name-of="nameOf"
+          />
+          <PlanGantt v-else v-model:focus="focus" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" />
+          <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
         </div>
       </template>
 
@@ -549,6 +595,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :prices-loading="data.pricesLoading.value"
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
+          :steps="data.steps.value"
+          @costs="openCosts"
         />
       </n-drawer-content>
     </n-drawer>
@@ -607,15 +655,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   border-radius: 6px;
   padding: var(--s2);
 }
-.plan-tree-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px minmax(150px, 220px) auto;
-  gap: var(--s3);
-  padding: var(--s1) var(--s2);
-  font-size: var(--t-xs);
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.plan-views {
+  align-self: flex-start;
 }
 .plan-tabs {
   margin-top: var(--s3);
@@ -643,9 +684,6 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   color: var(--danger);
 }
 @media (max-width: 900px) {
-  .plan-tree-head {
-    display: none;
-  }
   .plan-page {
     padding-bottom: 56px;
   }
