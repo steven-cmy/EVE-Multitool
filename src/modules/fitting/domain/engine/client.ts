@@ -21,6 +21,8 @@ export interface CalcRequest {
   /** 外部影响：指挥加成等 */
   incoming?: IncomingRequest;
   validate?: boolean;
+  /** 另外返回伤害图用的数据 */
+  combat?: boolean;
 }
 
 export type CalcResult = ComputeResult;
@@ -128,7 +130,12 @@ class EngineClient {
         if (entry) {
           window.clearTimeout(entry.timer);
           this.pending.delete(data.id);
-          entry.resolve({ stats: data.stats, violations: data.violations, limits: data.limits });
+          entry.resolve({
+            stats: data.stats,
+            violations: data.violations,
+            limits: data.limits,
+            combat: data.combat,
+          });
         }
       }
     };

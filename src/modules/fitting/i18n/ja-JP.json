@@ -362,7 +362,8 @@
       "importItem": "装備をインポート",
       "structureCore": "クアンタムコア",
       "boosts": "コマンドバースト効果",
-      "environment": "環境効果"
+      "environment": "環境効果",
+      "graph": "DPSシミュレーション"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"
@@ -514,6 +515,78 @@
         "87177": "トリグラビアン辛勝",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPSシミュレーション",
+      "xAxis": "横軸",
+      "yAxis": "縦軸",
+      "range": "範囲",
+      "auto": "自動",
+      "distance": "距離",
+      "anyDistance": "最適射程内",
+      "peak": "最大",
+      "attacker": "自艦",
+      "target": "ターゲット",
+      "speed": "速度",
+      "angle": "角度",
+      "angleHint": "移動方向と両艦を結ぶ線の角度。90°で完全な横移動",
+      "signature": "シグネチャ半径",
+      "radius": "艦船の半径",
+      "include": "計算に含める",
+      "noWeapons": "このフィッティングにはダメージを与える起動中のモジュール、ドローン、戦闘機がありません",
+      "addTarget": "ターゲットを追加：フィッティングまたはプリセット…",
+      "remove": "削除",
+      "custom": "カスタムターゲット",
+      "ideal": "理想的なターゲット（レジスタンスなし）",
+      "uniform": "均一レジスタンス {percent}%",
+      "hint": "命中の質のばらつきを除いた平均ダメージです。ダメージが徐々に上がる兵器は最大値で計算し、時間軸は最初から上昇させリロードも含みます。戦闘機の爆弾は含みません。計算式はPyfaのダメージグラフと照合済みです。",
+      "axis": {
+        "distance": "距離",
+        "time": "時間",
+        "targetSpeed": "ターゲットの速度",
+        "targetSignature": "ターゲットのシグネチャ半径"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "斉射ダメージ",
+        "damage": "累計ダメージ"
+      },
+      "options": {
+        "resists": "ターゲットのレジスタンス",
+        "projected": "ウェブ、ターゲットペインター、スクランブラー",
+        "lockRange": "ロック距離",
+        "droneRange": "ドローン制御範囲"
+      },
+      "drones": {
+        "label": "ドローン",
+        "auto": "追いつける場合に接近",
+        "follow": "常にターゲットに接近",
+        "stay": "自艦のそばに待機"
+      },
+      "layers": {
+        "shield": "シールド",
+        "armor": "アーマー",
+        "hull": "船体"
+      },
+      "resistMode": {
+        "label": "レジスタンス",
+        "auto": "層を自動選択",
+        "shield": "シールドレジスタンス",
+        "armor": "アーマーレジスタンス",
+        "hull": "船体レジスタンス",
+        "weighted": "加重平均"
+      },
+      "groups": {
+        "fits": "フィッティング",
+        "basic": "基本",
+        "t1": "T1艦船",
+        "t2": "T2艦船",
+        "asteroid": "アステロイドベルトのNPC",
+        "deadspace": "デッドスペースのNPC",
+        "mission": "ミッションとその他のNPC",
+        "burnerTeam": "Burner チーム",
+        "burner": "Burner"
       }
     }
   }

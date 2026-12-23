@@ -22,6 +22,14 @@
       >
         ↷
       </button>
+      <button
+        v-if="hasShip && !isStructure"
+        type="button"
+        class="fw-btn"
+        @click="showGraph = true"
+      >
+        {{ i18n.t('fitting.graph.title') }}
+      </button>
       <button type="button" class="fw-btn" @click="showHistory = true">
         {{ i18n.t('fitting.window.history') }}
       </button>
@@ -502,6 +510,24 @@
       @clickoutside="menu.show = false"
     />
 
+    <!-- DPS 模拟 -->
+    <n-modal
+      v-model:show="showGraph"
+      preset="card"
+      :title="`${i18n.t('fitting.graph.title')} · ${fitName}`"
+      class="fw-modal is-wide"
+    >
+      <DamageGraph
+        :settings="graph"
+        :attacker="attacker"
+        :target-profiles="targetProfiles"
+        :sources="fitSources"
+        :type-name="typeName"
+        :error="graphError"
+        @update="(settings) => updateScenario({ graph: settings }, 'graph')"
+      />
+    </n-modal>
+
     <!-- 导出 -->
     <n-modal
       v-model:show="showExport"
@@ -622,6 +648,8 @@ import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
 import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
+import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
+import { useDamageGraph } from '@/modules/fitting/ui/useDamageGraph';
 import { useFitScenario } from '@/modules/fitting/ui/useFitScenario';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -723,7 +751,7 @@ const {
   historyLabel,
   violationText,
 } = useFitBase();
-const { recalculate, loadEngine, calculateFit } = useFitEngine({
+const { recalculate, loadEngine, calculateFit, combatOfTarget } = useFitEngine({
   hasShip,
   stats,
   launchLimits,
@@ -821,13 +849,20 @@ const {
   flash,
   recalculate,
 });
-const { scenario, boosterSources, newerFit, updateScenario } = useFitScenario({
+const { scenario, fitSources, boosterSources, newerFit, updateScenario } = useFitScenario({
   fit,
   tabs,
   activeTabId,
   fittingStore,
   indexByType,
   updateFit,
+});
+const { showGraph, graph, attacker, targetProfiles, graphError } = useDamageGraph({
+  fit,
+  stats,
+  scenario,
+  calculateFit,
+  combatOfTarget,
 });
 const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = useFitView({
   indexByType,
@@ -1942,5 +1977,9 @@ onBeforeUnmount(() => {
 <style>
 .fw-modal {
   width: min(560px, 94vw);
+}
+
+.fw-modal.is-wide {
+  width: min(980px, 96vw);
 }
 </style>

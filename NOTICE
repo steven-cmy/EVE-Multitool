@@ -74,6 +74,12 @@ terms, and nothing in this project grants any right to it.
    https://github.com/pyfa-org/Pyfa (eos/saveddata/commandLink.py, eos/effects.py),
    Copyright (C) 2010 Diego Duclos and contributors, licensed under the GNU
    Lesser General Public License, version 2 or (at your option) any later version.
+   The damage graph in src/modules/fitting/domain/damageGraph.ts and
+   src/modules/fitting/domain/engine/combat.ts follows graphs/data/fitDamageStats
+   of the same project, licensed under the GNU General Public License, version 3
+   or (at your option) any later version. The target presets in
+   src/modules/fitting/domain/targetProfiles.ts come from
+   eos/saveddata/targetProfile.py (GNU Lesser General Public License, as above).
    Those parts are used here under the GNU General Public License, version 3.
 
 8. Third-party libraries

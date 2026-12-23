@@ -362,7 +362,8 @@
       "importItem": "Gegenstand importieren",
       "structureCore": "Quantenkern",
       "boosts": "Kommandoboni",
-      "environment": "Umgebung"
+      "environment": "Umgebung",
+      "graph": "DPS-Simulation"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
@@ -514,6 +515,78 @@
         "87177": "Kleiner Triglavia-Sieg",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPS-Simulation",
+      "xAxis": "X-Achse",
+      "yAxis": "Y-Achse",
+      "range": "Bereich",
+      "auto": "Automatisch",
+      "distance": "Entfernung",
+      "anyDistance": "Optimal",
+      "peak": "Maximum",
+      "attacker": "Dieses Schiff",
+      "target": "Ziel",
+      "speed": "Geschwindigkeit",
+      "angle": "Winkel",
+      "angleHint": "Winkel zwischen Flugrichtung und Verbindungslinie der Schiffe; 90° ist vollständig transversal",
+      "signature": "Signaturradius",
+      "radius": "Schiffsradius",
+      "include": "Einbeziehen",
+      "noWeapons": "Diese Ausrüstung hat keine aktiven Module, Drohnen oder Jäger, die Schaden verursachen",
+      "addTarget": "Ziel hinzufügen: Ausrüstung oder Vorlage…",
+      "remove": "Entfernen",
+      "custom": "Eigenes Ziel",
+      "ideal": "Ideales Ziel (keine Resistenzen)",
+      "uniform": "Gleichmäßige Resistenzen {percent}%",
+      "hint": "Durchschnittsschaden ohne Schwankung der Trefferqualität. Waffen mit ansteigendem Schaden zählen mit voller Stärke; die Zeitachse beginnt ohne Anstieg und enthält Nachladezeiten. Jägerbomben werden nicht gezählt. Die Formeln wurden mit dem Schadensdiagramm von Pyfa abgeglichen.",
+      "axis": {
+        "distance": "Entfernung",
+        "time": "Zeit",
+        "targetSpeed": "Zielgeschwindigkeit",
+        "targetSignature": "Signaturradius des Ziels"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Salve",
+        "damage": "Verursachter Schaden"
+      },
+      "options": {
+        "resists": "Resistenzen des Ziels",
+        "projected": "Stasisnetze, Zielmarkierer, Warpstörer",
+        "lockRange": "Zielerfassungsreichweite",
+        "droneRange": "Drohnenkontrollreichweite"
+      },
+      "drones": {
+        "label": "Drohnen",
+        "auto": "Aufschließen, wenn schnell genug",
+        "follow": "Immer am Ziel",
+        "stay": "Beim Schiff bleiben"
+      },
+      "layers": {
+        "shield": "Schild",
+        "armor": "Panzerung",
+        "hull": "Hülle"
+      },
+      "resistMode": {
+        "label": "Resistenzen",
+        "auto": "Automatische Schicht",
+        "shield": "Schildresistenzen",
+        "armor": "Panzerungsresistenzen",
+        "hull": "Hüllenresistenzen",
+        "weighted": "Gewichteter Durchschnitt"
+      },
+      "groups": {
+        "fits": "Ausrüstungen",
+        "basic": "Allgemein",
+        "t1": "T1-Schiffe",
+        "t2": "T2-Schiffe",
+        "asteroid": "NPCs in Asteroidengürteln",
+        "deadspace": "Deadspace-NPCs",
+        "mission": "Missions- und andere NPCs",
+        "burnerTeam": "Burner-Teams",
+        "burner": "Burner"
       }
     }
   }

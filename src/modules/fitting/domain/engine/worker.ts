@@ -32,6 +32,8 @@ export type EngineRequest =
       /** 外部影响：指挥加成等 */
       incoming?: IncomingRequest;
       validate?: boolean;
+      /** 另外返回伤害图用的数据 */
+      combat?: boolean;
     }
   | {
       type: 'import';
@@ -183,6 +185,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         singleHit: data.singleHit,
         damageProfile: environment.damage_profile,
         validate: data.validate,
+        combat: data.combat,
       });
       self.postMessage({ type: 'result', id: data.id, ...result } satisfies EngineResponse);
     } catch (error) {

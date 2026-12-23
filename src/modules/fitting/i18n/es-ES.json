@@ -362,7 +362,8 @@
       "importItem": "Importar objeto",
       "structureCore": "Núcleo cuántico",
       "boosts": "Bonificaciones de mando",
-      "environment": "Entorno"
+      "environment": "Entorno",
+      "graph": "Simulación de DPS"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
@@ -514,6 +515,78 @@
         "87177": "Victoria triglaviana menor",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "Simulación de DPS",
+      "xAxis": "Eje X",
+      "yAxis": "Eje Y",
+      "range": "Rango",
+      "auto": "Automático",
+      "distance": "Distancia",
+      "anyDistance": "Óptimo",
+      "peak": "máximo",
+      "attacker": "Esta nave",
+      "target": "Objetivo",
+      "speed": "Velocidad",
+      "angle": "Ángulo",
+      "angleHint": "Ángulo entre la dirección de movimiento y la línea entre las naves; 90° es totalmente transversal",
+      "signature": "Radio de señal",
+      "radius": "Radio de la nave",
+      "include": "Incluir",
+      "noWeapons": "Este equipamiento no tiene módulos activos, drones ni cazas que causen daño",
+      "addTarget": "Añadir objetivo: equipamiento o preajuste…",
+      "remove": "Quitar",
+      "custom": "Objetivo personalizado",
+      "ideal": "Objetivo ideal (sin resistencias)",
+      "uniform": "Resistencias uniformes {percent}%",
+      "hint": "Daño medio, sin la variación de la calidad de impacto. Las armas cuyo daño aumenta cuentan a plena potencia; el eje de tiempo empieza desde cero e incluye las recargas. No se cuentan las bombas de los cazas. Las fórmulas se han comprobado con la gráfica de daño de Pyfa.",
+      "axis": {
+        "distance": "Distancia",
+        "time": "Tiempo",
+        "targetSpeed": "Velocidad del objetivo",
+        "targetSignature": "Radio de señal del objetivo"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "Salva",
+        "damage": "Daño causado"
+      },
+      "options": {
+        "resists": "Resistencias del objetivo",
+        "projected": "Redes, marcadores de objetivo e inhibidores",
+        "lockRange": "Alcance de fijación",
+        "droneRange": "Alcance de control de drones"
+      },
+      "drones": {
+        "label": "Drones",
+        "auto": "Acercarse si son rápidos",
+        "follow": "Siempre junto al objetivo",
+        "stay": "Junto a esta nave"
+      },
+      "layers": {
+        "shield": "Escudo",
+        "armor": "Blindaje",
+        "hull": "Casco"
+      },
+      "resistMode": {
+        "label": "Resistencias",
+        "auto": "Capa automática",
+        "shield": "Resistencias del escudo",
+        "armor": "Resistencias del blindaje",
+        "hull": "Resistencias del casco",
+        "weighted": "Media ponderada"
+      },
+      "groups": {
+        "fits": "Equipamientos",
+        "basic": "Básicos",
+        "t1": "Naves T1",
+        "t2": "Naves T2",
+        "asteroid": "PNJ de cinturones de asteroides",
+        "deadspace": "PNJ de Deadspace",
+        "mission": "PNJ de misiones y otros",
+        "burnerTeam": "Equipos Burner",
+        "burner": "Burner"
       }
     }
   }

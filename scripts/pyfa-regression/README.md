@@ -24,6 +24,10 @@
   各一次，另外 30 次由装着指挥脉冲波的装配提供加成，部分再叠几条标准加成，检查同类取最强。
 - `fixtures/pyfa/environments.json`：310 个环境影响用例。每种天象、风暴、深渊天气、入侵等（含每个等级）各用
   三艘不同的船算一次，另外 40 次把虫洞天象和标准指挥加成叠在一起。
+- `fixtures/pyfa/graphs.json`：126 套装配、378 个场景的伤害图取点（`damageGraph.spec.ts`），横轴有距离、时间、
+  目标速度和目标信号半径，目标有预设抗性和另一套装配。下面几处不按万分之一比较，原因写在测试里：
+  - 目标装着反应装甲（PyFa 近似计算）或微型跳跃力场发生器（PyFa 给它的信号半径加了叠加惩罚），放宽到 4%。
+  - 横轴是目标速度、目标本身不能动、又有停滞效果时不比较：PyFa 恒为 0，我们照常画出曲线。
 - `fixtures/pyfa/known.json`：已知的不一致，格式是“用例 → 字段 → 类别”。类别分两种：
   - 我们还没修的差距，例如 `security-status`（界面还没有安全等级输入）。
   - PyFa 自己不准、按引擎为准的地方，以 `pyfa-` 开头：`pyfa-rah-approx`（反应装甲近似）、
@@ -68,6 +72,7 @@ node scripts/pyfa-regression/generate.mjs build <PyFa 目录> <缓存目录>
 node scripts/pyfa-regression/generate.mjs structures <PyFa 目录> <缓存目录>
 node scripts/pyfa-regression/generate.mjs boosts <PyFa 目录> <缓存目录>
 node scripts/pyfa-regression/generate.mjs environments <PyFa 目录> <缓存目录>
+node scripts/pyfa-regression/generate.mjs graphs <PyFa 目录> <缓存目录>
 ```
 
 - `pull` 从 zKill 的文档接口拉损失记录并缓存。请求一个接一个发，间隔 1.5 秒，遇到 429 会按

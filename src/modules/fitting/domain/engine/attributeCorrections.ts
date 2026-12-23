@@ -91,13 +91,13 @@ const MJD_SIGNATURE_EFFECT = 4921;
  */
 const OFFLINE_EFFECTS = new Set([854, 3046]);
 /** 引擎内置的推进模块速度加成效果 */
-const PROPULSION_EFFECT = -50;
+export const PROPULSION_EFFECT = -50;
 /** 分流模块的效果 */
 const TRIAGE_EFFECT = 6581;
 /** 攻城 / 工业核心模块的加成效果 */
 const SIEGE_EFFECT = 6582;
 
-interface Modifier {
+export interface Modifier {
   operator: EffectOperator;
   value: number;
   penalized: boolean;
@@ -251,11 +251,27 @@ export interface AttributeCorrection {
   dps: number;
   dpsWithReload: number;
   volley: number;
+  /** 伤害或射速有补正的武器（按装备序号）：伤害倍率，和补正后的周期 */
+  weapons: Map<number, { damage: number; speed?: number }>;
 }
+
+export const NO_ATTRIBUTE_CORRECTION: AttributeCorrection = {
+  ship: new Map(),
+  dps: 0,
+  dpsWithReload: 0,
+  volley: 0,
+  weapons: new Map(),
+};
 
 /** `calculation` 必须带来源（calculate 的 sources 选项） */
 export function correctAttributes(fit: EsfFit, calculation: Calculation): AttributeCorrection {
-  const result: AttributeCorrection = { ship: new Map(), dps: 0, dpsWithReload: 0, volley: 0 };
+  const result: AttributeCorrection = {
+    ship: new Map(),
+    dps: 0,
+    dpsWithReload: 0,
+    volley: 0,
+    weapons: new Map(),
+  };
   const ship = calculation.ship.attributes;
   const fromItem = (sources: Source[] | undefined, index: number): boolean =>
     (sources ?? []).some((source) => source.from.type === 'item' && source.from.index === index);
@@ -452,6 +468,7 @@ export function correctAttributes(fit: EsfFit, calculation: Calculation): Attrib
     if (damageRatio === 1 && correctedSpeed === undefined) {
       return;
     }
+    result.weapons.set(index, { damage: damageRatio, speed: correctedSpeed });
     const oldSpeed = speed?.value ?? 0;
     const newSpeed = correctedSpeed ?? oldSpeed;
     const dps = read(ATTRIBUTE.dps);

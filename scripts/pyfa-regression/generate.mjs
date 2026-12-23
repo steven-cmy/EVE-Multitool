@@ -293,15 +293,16 @@ function build(pyfaDir, cacheDir) {
 }
 
 /** 调 PyFa 算出 cases 的答案，写成夹具 */
-function writeFixture(pyfaDir, cacheDir, cases, fixtureName) {
+function writeFixture(pyfaDir, cacheDir, cases, fixtureName, graphs) {
   const casesFile = join(cacheDir, 'cases.json');
   const resultsFile = join(cacheDir, 'results.json');
-  writeFileSync(casesFile, JSON.stringify(cases));
+  writeFileSync(casesFile, JSON.stringify(graphs ? { cases, graphs } : cases));
   execFileSync('uv', ['run', '--no-default-groups', 'python', join(here, 'pyfa_stats.py'), '.', casesFile, resultsFile], {
     cwd: pyfaDir,
     stdio: 'inherit',
   });
-  const results = JSON.parse(readFileSync(resultsFile, 'utf8'));
+  const output = JSON.parse(readFileSync(resultsFile, 'utf8'));
+  const results = graphs ? output.cases : output;
   const skillIDs = [...new Set(results.flatMap((result) => Object.keys(result.skills ?? {})).map(Number))].sort((a, b) => a - b);
   const byId = Object.fromEntries(cases.map((entry) => [entry.id, entry]));
   const out = [];
@@ -343,8 +344,20 @@ function writeFixture(pyfaDir, cacheDir, cases, fixtureName) {
     });
   }
   mkdirSync(fixtureDir, { recursive: true });
-  writeFileSync(join(fixtureDir, fixtureName), `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out })}\n`);
+  writeFileSync(join(fixtureDir, fixtureName), `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out, ...(graphs ? { graphs: solvedGraphs(graphs, output.graphs) } : {}) })}\n`);
   console.log(`cases ${out.length}`);
+}
+
+/** 伤害图取点的结果，算不出来的跳过 */
+function solvedGraphs(graphs, results) {
+  return graphs.flatMap((graph, index) => {
+    const { values, error, trace } = results[index];
+    if (error) {
+      console.warn(`skip graph ${index}: ${error} ${trace}`);
+      return [];
+    }
+    return [{ ...graph, values: values.map((value) => Number(value.toPrecision(8))) }];
+  });
 }
 
 /** Upwell 建筑：击杀记录很少，按索引里的限制随机装满，再随机状态、技能和伤害类型 */
@@ -507,9 +520,80 @@ async function environments(pyfaDir, cacheDir) {
   writeFixture(pyfaDir, cacheDir, cases, 'environments.json');
 }
 
+/** 伤害图：各种武器的装配互相当目标，另外打预设目标，随机取距离、速度、角度和选项 */
+function graphs(pyfaDir, cacheDir) {
+  mkdirSync(cacheDir, { recursive: true });
+  const { random, pick } = randomizer(31337);
+  const { efts } = JSON.parse(readFileSync(join(fixtureDir, 'cases.json'), 'utf8'));
+  const plain = Object.entries(efts).filter(([, eft]) => !/^\[1\] /m.test(eft));
+  // 每种对伤害图有影响的装备都挑几套，其余按舰船各取一套
+  const FEATURES = [
+    /Stasis (Webifier|Grappler)/, /Target Painter/, /Warp Scrambler/, /Warp Disruption Field Generator.*, /, /Smartbomb/,
+    /Bomb Launcher/, /Breacher Pod/, /Vorton/, /Doomsday|Lance|Reaper|Bosonic/, /Entropic Disintegrator/, /Auto-Targeting/,
+    /Torpedo Launcher/, /Cruise Missile Launcher/, /Rocket Launcher/, /(Light|Heavy) Missile Launcher/, /Railgun/, /Pulse Laser/,
+    /Berserker (SW|TP)-|Vespa|Warrior|Hobgoblin|Ogre|Garde|Curator|Bouncer|Warden|TP-/, /SW-\d+/,
+    /(Templar|Dragonfly|Firbolg|Einherji|Siren|Dromi|Cenobite|Scarab|Ametat|Termite|Antaeus|Gungnir|Malleus|Tyrfing|Mantis|Cyclops) (I|II) x/,
+  ];
+  const chosen = new Map();
+  for (const feature of FEATURES) {
+    const pool = plain.filter(([id, eft]) => feature.test(eft) && !chosen.has(id));
+    for (let index = 0; index < 8 && pool.length > 0; index++) {
+      const [entry] = pool.splice(Math.floor(random() * pool.length), 1);
+      chosen.set(entry[0], entry[1]);
+    }
+  }
+  const hulls = hullFits().filter(([id]) => !chosen.has(id));
+  for (let index = 0; index < hulls.length; index += 4) chosen.set(...hulls[index]);
+  const cases = [...chosen].map(([id, eft], index) => ({
+    id: `${id}#graph`,
+    eft,
+    cfg: { seed: index, drones: 'max', skills: index % 3 === 0 ? 'random' : 'all5' },
+  }));
+  const round = (value, digits = 2) => Number(value.toFixed(digits));
+  const profile = () => ({
+    resists: [0, 1, 2, 3].map(() => round(random() * 0.9)),
+    speed: pick([0, 150, 1200, 3500]),
+    signature: pick([null, 35, 125, 400, 3000]),
+    radius: pick([0, 40, 300]),
+    hp: pick([null, 5000, 200000]),
+  });
+  const list = cases.flatMap(({ id }) =>
+    [0, 1, 2].map((variant) => {
+      const reach = pick([3000, 15000, 40000, 120000]);
+      return {
+        attacker: id,
+        target: variant === 0 ? profile() : pick(cases).id,
+        resistMode: pick(['auto', 'auto', 'shield', 'armor', 'hull', 'weighted']),
+        params: {
+          ...(random() < 0.15 ? {} : { distance: Math.round(random() * reach) }),
+          attackerSpeed: pick([0, 0.5, 1]),
+          attackerAngle: pick([0, 90, 90, 210]),
+          targetSpeed: pick([0, 0.5, 1, 1]),
+          targetAngle: pick([0, 45, 90, 90]),
+        },
+        options: {
+          resists: random() < 0.7,
+          projected: random() < 0.7,
+          lockRange: random() < 0.5,
+          droneRange: random() < 0.5,
+          drones: pick(['auto', 'auto', 'follow', 'stay']),
+        },
+        points: [
+          ...[0, 1, 2, 3, 4].map(() => ['distance', pick(['dps', 'dps', 'volley']), Math.round(random() * reach)]),
+          ...[0, 1].map(() => ['targetSpeed', 'dps', Math.round(random() * 3000)]),
+          ...[0, 1].map(() => ['targetSignature', 'dps', Math.round(20 + random() * 800)]),
+          ...['dps', 'volley', 'damage', 'damage'].map((metric) => ['time', metric, round(random() * 200, 1)]),
+        ],
+      };
+    }),
+  );
+  writeFixture(pyfaDir, cacheDir, cases, 'graphs.json', list);
+}
+
 if (command === 'pull') await pull(args[0]);
 else if (command === 'build') build(resolve(args[0]), resolve(args[1]));
 else if (command === 'structures') structures(resolve(args[0]), resolve(args[1]));
 else if (command === 'boosts') await boosts(resolve(args[0]), resolve(args[1]));
 else if (command === 'environments') await environments(resolve(args[0]), resolve(args[1]));
-else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures|boosts|environments <pyfa-src> <cache>');
+else if (command === 'graphs') graphs(resolve(args[0]), resolve(args[1]));
+else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures|boosts|environments|graphs <pyfa-src> <cache>');

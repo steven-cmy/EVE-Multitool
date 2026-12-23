@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import type { Fit } from '@eveshipfit/dogma-engine';
+import i18n from '@/core/i18n';
+import { allLocales, loadMessages } from '@/core/i18n/__tests__/messages';
+import { curveValue } from '@/modules/fitting/domain/damageGraph';
+import type { CombatProfile } from '@/modules/fitting/domain/engine/combat';
+import {
+  defaultGraph,
+  MAX_TARGETS,
+  profileOf,
+  type GraphSettings,
+} from '@/modules/fitting/domain/graphSettings';
+import { TARGET_PRESET_GROUPS, TARGET_PRESETS } from '@/modules/fitting/domain/targetProfiles';
+import DamageGraph from '../DamageGraph.vue';
+
+const fit: Fit = { ship: { type_id: 587 }, items: [] };
+const open = (settings: GraphSettings, attacker?: Partial<CombatProfile>) =>
+  mount(DamageGraph, {
+    props: {
+      settings,
+      attacker: attacker as CombatProfile | undefined,
+      targetProfiles: [],
+      sources: [{ key: 'saved:a', name: '目标', shipTypeID: 587, fit }],
+      typeName: (id: number) => `type ${id}`,
+    },
+    global: { plugins: [i18n], stubs: { Select: true, InputNumber: true, Checkbox: true } },
+  });
+
+describe('DPS 模拟界面', () => {
+  it('能加预设和装配当目标，改过数值就不再是预设，满了不再给加', async () => {
+    const settings = defaultGraph();
+    const wrapper = open(settings);
+    const add = () => wrapper.findAllComponents({ name: 'Select' }).slice(-1)[0]!;
+    add().vm.$emit('update:value', 'preset:burner:17932');
+    add().vm.$emit('update:value', 'fit:saved:a');
+    const emitted = () => wrapper.emitted<[GraphSettings]>('update')!.map(([value]) => value);
+    expect(emitted()[0]!.targets[1]).toEqual(profileOf(TARGET_PRESETS.get('burner:17932')!));
+    expect(emitted()[1]!.targets[1]).toMatchObject({ kind: 'fit', name: '目标', fit });
+
+    const em = wrapper.find('.graph-target').findAllComponents({ name: 'InputNumber' })[0]!;
+    em.vm.$emit('update:value', 40);
+    expect(emitted()[2]!.targets[0]).toMatchObject({ preset: undefined, resists: [0.4, 0, 0, 0] });
+
+    await wrapper.setProps({
+      settings: { ...settings, targets: Array(MAX_TARGETS).fill(settings.targets[0]) },
+    });
+    expect(wrapper.find('.graph-add').exists()).toBe(false);
+  });
+
+  it('没有武器时说明原因', () => {
+    expect(open(defaultGraph(), { weapons: [] }).find('.graph-note').text()).toBe(
+      i18n.global.t('fitting.graph.noWeapons'),
+    );
+  });
+
+  it('每种语言都有预设用到的分组和势力名称', () => {
+    for (const locale of allLocales()) {
+      const { graph, conditions } = (
+        loadMessages(locale) as {
+          fitting: {
+            graph: { groups: Record<string, string> };
+            conditions: { npc: Record<string, string> };
+          };
+        }
+      ).fitting;
+      for (const group of TARGET_PRESET_GROUPS) {
+        expect(graph.groups[group.key]).toBeTruthy();
+        for (const { label } of group.presets) {
+          const faction = label.kind === 'npc' ? label.faction : undefined;
+          const race = label.kind === 'ship' ? label.race : undefined;
+          const key = faction ?? race;
+          expect(key === undefined || Boolean(conditions.npc[key])).toBe(true);
+        }
+      }
+    }
+  });
+});
+
+describe('曲线读数', () => {
+  const points = [
+    { x: 0, y: 10 },
+    { x: 10, y: 20 },
+    { x: 20, y: 0 },
+  ];
+  it('平滑线按比例取，阶梯线取左边的点', () => {
+    expect(curveValue(points, 5, false)).toBe(15);
+    expect(curveValue(points, 5, true)).toBe(10);
+    expect(curveValue(points, 20, false)).toBe(0);
+    expect(curveValue([], 5, false)).toBe(0);
+  });
+});

@@ -362,7 +362,8 @@
       "importItem": "导入单件",
       "structureCore": "量子芯",
       "boosts": "指挥加成",
-      "environment": "环境影响"
+      "environment": "环境影响",
+      "graph": "DPS 模拟"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"
@@ -514,6 +515,78 @@
         "87177": "三神裔小胜",
         "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
         "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
+    },
+    "graph": {
+      "title": "DPS 模拟",
+      "xAxis": "横轴",
+      "yAxis": "纵轴",
+      "range": "范围",
+      "auto": "自动",
+      "distance": "距离",
+      "anyDistance": "最佳射程内",
+      "peak": "最高",
+      "attacker": "本舰",
+      "target": "目标",
+      "speed": "速度",
+      "angle": "角度",
+      "angleHint": "移动方向和两船连线的夹角，90° 为横向",
+      "signature": "信号半径",
+      "radius": "舰船半径",
+      "include": "计入",
+      "noWeapons": "这套装配没有能造成伤害的激活装备、无人机或舰载机",
+      "addTarget": "添加目标：已有装配或预设…",
+      "remove": "移除",
+      "custom": "自定义目标",
+      "ideal": "理想目标（无抗性）",
+      "uniform": "均匀抗性 {percent}%",
+      "hint": "按平均伤害计算，不计命中质量的波动。伤害会逐渐升高的武器按升满计算，时间轴则从头升起并计入换弹。舰载机的炸弹不计入。公式与 Pyfa 的伤害图对照过。",
+      "axis": {
+        "distance": "距离",
+        "time": "时间",
+        "targetSpeed": "目标速度",
+        "targetSignature": "目标信号半径"
+      },
+      "metric": {
+        "dps": "DPS",
+        "volley": "齐射伤害",
+        "damage": "累计伤害"
+      },
+      "options": {
+        "resists": "目标抗性",
+        "projected": "停滞缠绕、目标标记、跃迁扰频",
+        "lockRange": "锁定距离",
+        "droneRange": "无人机控制距离"
+      },
+      "drones": {
+        "label": "无人机",
+        "auto": "追得上才贴近",
+        "follow": "始终贴近目标",
+        "stay": "停在本舰旁"
+      },
+      "layers": {
+        "shield": "护盾",
+        "armor": "装甲",
+        "hull": "结构"
+      },
+      "resistMode": {
+        "label": "抗性",
+        "auto": "自动选层",
+        "shield": "护盾抗性",
+        "armor": "装甲抗性",
+        "hull": "结构抗性",
+        "weighted": "各层加权平均"
+      },
+      "groups": {
+        "fits": "已有装配",
+        "basic": "基本",
+        "t1": "T1 舰船",
+        "t2": "T2 舰船",
+        "asteroid": "小行星带 NPC",
+        "deadspace": "死亡空间 NPC",
+        "mission": "任务和其他 NPC",
+        "burnerTeam": "Burner 小队",
+        "burner": "Burner"
       }
     }
   }

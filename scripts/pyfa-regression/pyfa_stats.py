@@ -15,6 +15,7 @@ cases.json：[{id, eft, cfg}]，cfg 的字段：
   environment     [typeID]，环境效果（虫洞、深渊天气、风暴等），和在 PyFa 里添加环境效果相同
   links           [{type, strength, mindlink}]，PyFa 的通用指挥加成
   boosters_fits   [eft]，提供指挥加成的装配（全 5 技能，模块全部激活）
+cases.json 也可以是 {cases, graphs}：graphs 是伤害图的取点，见 graph_values；输出相应变成 {cases, graphs}。
 输出里带上 PyFa 实际采用的所有条件（模块状态、技能、植入体、增效剂副作用、无人机、舰载机、形态），
 另一边照着这些条件计算即可。
 """
@@ -58,6 +59,13 @@ from eos.utils.spoolSupport import SpoolOptions, SpoolType  # noqa: E402
 from service.market import Market  # noqa: E402
 from service.port.eft import importEft  # noqa: E402
 import eos.db.saveddata.queries  # noqa: E402,F401
+import eos.config  # noqa: E402
+from eos.saveddata.targetProfile import TargetProfile  # noqa: E402
+from graphs.data.fitDamageStats import getter as graph_getters  # noqa: E402
+from graphs.data.fitDamageStats.cache import ProjectedDataCache, TimeCache  # noqa: E402
+from graphs.wrapper import SourceWrapper, TargetWrapper  # noqa: E402
+from service.const import GraphDpsDroneMode, TargetResistMode  # noqa: E402
+from service.settings import GraphSettings  # noqa: E402
 
 eos.db.saveddata_meta.create_all(eos.db.saveddata_engine)
 
@@ -236,7 +244,64 @@ def add_scenario(fit, cfg):
         fit.test_boosters.append(booster)
 
 
-def compute(eft, cfg):
+# 伤害图的攻击方和目标要用算好的装配，按用例 id 留着
+FITS = {}
+# 炸弹不算：两边的面板都不计它的伤害
+FIGHTER_ATTACKS = ('fighterAbilityAttackMissile', 'fighterAbilityMissiles')
+
+GETTERS = {
+    ('distance', 'dps'): graph_getters.Distance2DpsGetter,
+    ('distance', 'volley'): graph_getters.Distance2VolleyGetter,
+    ('targetSpeed', 'dps'): graph_getters.TgtSpeed2DpsGetter,
+    ('targetSpeed', 'volley'): graph_getters.TgtSpeed2VolleyGetter,
+    ('targetSignature', 'dps'): graph_getters.TgtSigRadius2DpsGetter,
+    ('targetSignature', 'volley'): graph_getters.TgtSigRadius2VolleyGetter,
+    ('time', 'dps'): graph_getters.Time2DpsGetter,
+    ('time', 'volley'): graph_getters.Time2VolleyGetter,
+    ('time', 'damage'): graph_getters.Time2InflictedDamageGetter,
+}
+
+
+def graph_values(graph):
+    """伤害图：{attacker, target: 用例 id 或 {resists, speed, signature, radius, hp}, resistMode, params, options,
+    points: [[横轴, 指标, x]]}，返回每个点的值"""
+    source = SourceWrapper(FITS[graph['attacker']], 1)
+    target = graph['target']
+    if isinstance(target, str):
+        item = FITS[target]
+    else:
+        em, thermal, kinetic, explosive = target['resists']
+        item = TargetProfile(emAmount=em, thermalAmount=thermal, kineticAmount=kinetic, explosiveAmount=explosive,
+                             maxVelocity=target['speed'], signatureRadius=target['signature'],
+                             radius=target['radius'], hp=target['hp'])
+    target = TargetWrapper(item, 1, 1)
+    target.resistMode = getattr(TargetResistMode, {'weighted': 'weightedAverage'}.get(graph['resistMode'], graph['resistMode']))
+    options = graph['options']
+    settings = GraphSettings.getInstance()
+    settings.set('mobileDroneMode', {
+        'auto': GraphDpsDroneMode.auto, 'follow': GraphDpsDroneMode.followTarget,
+        'stay': GraphDpsDroneMode.followAttacker}[options['drones']])
+    settings.set('ignoreDCR', not options['droneRange'])
+    settings.set('ignoreResists', not options['resists'])
+    settings.set('ignoreLockRange', not options['lockRange'])
+    settings.set('applyProjected', options['projected'])
+    params = graph['params']
+    misc = {
+        'time': None,
+        'distance': params.get('distance'),
+        'atkSpeed': params['attackerSpeed'] * source.getMaxVelocity(),
+        'atkAngle': params['attackerAngle'],
+        'tgtSpeed': params['targetSpeed'] * target.getMaxVelocity(),
+        'tgtAngle': params['targetAngle'],
+    }
+    holder = types.SimpleNamespace(_timeCache=TimeCache(), _projectedCache=ProjectedDataCache())
+    # 充能按满级算
+    eos.config.settings['globalDefaultSpoolupPercentage'] = 1.0
+    return [float(GETTERS[axis, metric](holder).getPoint(x=x, miscParams=misc, src=source, tgt=target))
+            for axis, metric, x in graph['points']]
+
+
+def compute(eft, cfg, case_id=None):
     rng = random.Random(cfg.get('seed', 0))
     if cfg.get('mutate') is not None:
         eft = mutate(eft, cfg['mutate'])
@@ -279,6 +344,7 @@ def compute(eft, cfg):
     launch_drones(fit, cfg, rng)
     launch_fighters(fit)
 
+    FITS[case_id] = fit
     states = []
     positions = {}
     for mod in fit.modules:
@@ -348,12 +414,38 @@ def compute(eft, cfg):
     }
 
 
-cases = json.load(open(in_path, encoding='utf-8'))
+source = json.load(open(in_path, encoding='utf-8'))
+cases = source['cases'] if isinstance(source, dict) else source
 results = []
 for case in cases:
     try:
-        results.append({'id': case['id'], **compute(case['eft'], case.get('cfg', {}))})
+        results.append({'id': case['id'], **compute(case['eft'], case.get('cfg', {}), case['id'])})
     except Exception as error:  # 单个用例出错不影响其他用例
         results.append({'id': case['id'], 'error': repr(error), 'trace': traceback.format_exc()[-800:]})
-json.dump(results, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False)
+# 面板的 DPS 计入舰载机的全部攻击，伤害图却只算启用的能力，默认只启用主攻击：全部启用后再取点
+for fit in FITS.values():
+    for fighter in fit.fighters:
+        for ability in fighter.abilities:
+            ability.active = ability.active or (
+                fighter.active and ability.attrPrefix in FIGHTER_ATTACKS)
+    fit.clear()
+    fit.calculateModifiedAttributes()
+
+graphs = []
+for graph in source.get('graphs', []) if isinstance(source, dict) else []:
+    try:
+        # 伤害图里计入换弹（和界面时间轴一致）
+        FITS[graph['attacker']].factorReload = True
+        FITS[graph['attacker']].clearFactorReloadDependentData()
+        graphs.append({'values': graph_values({**graph, 'points': [p for p in graph['points'] if p[0] == 'time']})})
+        FITS[graph['attacker']].factorReload = False
+        FITS[graph['attacker']].clearFactorReloadDependentData()
+        graphs[-1]['values'] = (graph_values({**graph, 'points': [p for p in graph['points'] if p[0] != 'time']})
+                                + graphs[-1]['values'])
+    except Exception as error:
+        graphs.append({'error': repr(error), 'trace': traceback.format_exc()[-800:]})
+output = {'cases': results, 'graphs': graphs} if isinstance(source, dict) else results
+json.dump(output, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False)
 print('%d cases, %d errors' % (len(results), sum(1 for result in results if 'error' in result)))
+if graphs:
+    print('%d graphs, %d errors' % (len(graphs), sum(1 for graph in graphs if 'error' in graph)))
