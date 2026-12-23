@@ -30,10 +30,23 @@ export function extractEsfLink(input: string): string | undefined {
 
 /** 引擎只认小写的 `/offline`；游戏、pyfa 和本站导出写的是 `/OFFLINE` */
 export const normalizeEft = (text: string): string =>
-  text
-    .trimStart()
+  dropTranslatedMarks(text.trimStart().replace(LOCALIZED_TAG, '$1'))
     .replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline')
     .replace(DRONE_MUTATION, '$1');
+
+/** 客户端的本地化标签，hint 里是英文名 */
+const LOCALIZED_TAG = /<localized hint="([^"]+)">.*?<\/localized>/gi;
+
+/** 客户端给翻译过的名字加的 `*`（在船名、物品名或弹药名末尾；装配名里的星号不动） */
+const dropTranslatedMarks = (text: string): string =>
+  text
+    .split('\n')
+    .map((line, index) =>
+      index === 0
+        ? line.replace(/^(\[[^,\]]+?)\*(?=,)/, '$1')
+        : line.replace(/\*(?=[ \t]*(?:,|\/offline|x\d+\s*$|\[\d+\]|\r?$))/gi, ''),
+    )
+    .join('\n');
 
 /**
  * 无人机行上的突变编号（PyFa 写成 `Hammerhead II x5 [1]`）。引擎的 EFT 解析不认，
@@ -65,3 +78,9 @@ export function detectImportFormat(input: string): ImportFormat {
   }
   return 'eft';
 }
+
+/** 是不是一整套装配（EFT 头、XML、DNA 或分享链接），用来判断输入框里的粘贴要不要交给页面导入 */
+export const looksLikeFit = (text: string): boolean =>
+  /^\s*\[[^,\]\r\n]+,[^\r\n]*\][ \t]*\r?\n/.test(text) ||
+  /^\s*(<\?xml|<fittings)/i.test(text) ||
+  detectImportFormat(text) !== 'eft';

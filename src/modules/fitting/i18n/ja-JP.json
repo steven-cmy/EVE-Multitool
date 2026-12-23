@@ -218,7 +218,6 @@
       "snapshotSaved": "スナップショットを保存しました",
       "invalidAbyssal": "無効：ランダム属性値のないアビサル装備のため計算に含めません",
       "clipboardEmpty": "クリップボードが空です",
-      "clipboardDenied": "クリップボードを読み取れません。アクセスを許可するかインポート画面を使ってください",
       "noTabs": "開いている装備構成はありません",
       "noTabsHint": "新しいタブを作成して始めてください。",
       "emptyShipTitle": "艦船が未選択です",
@@ -276,7 +275,10 @@
         "addFighter": "戦闘機を追加…",
         "addCargo": "カーゴに追加…",
         "addDrone": "ドローンを追加…",
-        "fullImplants": "インプラントスロットはすべて使用中です"
+        "activate": "有効化",
+        "activateHint": "クローンに移す（カーゴを占有しません）",
+        "deactivate": "無効化",
+        "deactivateHint": "クローンから外してカーゴに戻す"
       },
       "cloakActive": "遮蔽装置が起動中です。先に停止してください",
       "importDnaHint": "DNAまたはfitting:…リンクを貼り付け",
@@ -292,7 +294,10 @@
         "remaining": "残り",
         "over": "超過"
       },
-      "pasteFailed": "クリップボードの内容を認識できません。確認して手動でインポートしてください（{error}）"
+      "pasteFailed": "クリップボードの内容を認識できません。確認して手動でインポートしてください（{error}）",
+      "importing": "インポート中…",
+      "podActivated": "有効化したインプラント/ブースター：{count}",
+      "importSkipped": "認識できないアイテムをスキップ：{names}"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",

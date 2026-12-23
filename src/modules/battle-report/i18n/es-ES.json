@@ -278,7 +278,6 @@
     },
     "paste": {
       "failed": "El portapapeles no es un enlace o ID de killmail, revísalo y busca manualmente",
-      "denied": "No se puede leer el portapapeles, pega directamente en el cuadro",
       "empty": "El portapapeles está vacío"
     }
   }

@@ -143,7 +143,6 @@
     "shipPilots": "Pilotes les plus fréquents de ce vaisseau",
     "paste": {
       "failed": "Le presse-papiers ne correspond à aucun personnage, corporation ou alliance, vérifiez-le et cherchez manuellement",
-      "denied": "Impossible de lire le presse-papiers, collez directement dans le champ",
       "empty": "Le presse-papiers est vide"
     }
   }

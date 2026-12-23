@@ -123,6 +123,7 @@ export function xmlSlots(fitting: XmlFitting): {
  * 构建官方 XML fitting 文本（写法和 PyFa 一致）：
  * - 装备按槽位写 `<hardware slot="low slot 0" .../>`；子系统按子系统槽位排。
  * - 装填的弹药不写在槽位上（游戏只认每个槽位一件装备），按装填数量合并进货柜。
+ * - 激活的脑插 / 增效剂没有对应的槽位写法，也写进货柜（和 ESI 导出一致），重新导入时会自动激活。
  * - 突变装备写深渊装备名，并带 base_type / mutaplasmid / mutated_attrs。
  */
 export function buildFittingXml(
@@ -165,7 +166,7 @@ export function buildFittingXml(
       hardware.push(
         `<hardware slot="${slot}" type="${escapeXml(nameOf(item.type_id))}" qty="${item.quantity ?? 1}"${mutated(details.mutation(item))}/>`,
       );
-    } else if (item.slot.type === 'cargo') {
+    } else if (['cargo', 'implant', 'booster'].includes(item.slot.type)) {
       addCargo(item.type_id, item.quantity ?? 1);
     }
   }

@@ -9,14 +9,16 @@ import {
   addDrone,
   setDroneQuantity,
   removeDrone,
-  setImplant,
-  clearImplantToCargo,
-  setBooster,
-  clearBoosterToCargo,
   addFighter,
   setFighterQuantity,
   removeFighter,
 } from '@/modules/fitting/domain/model';
+import {
+  activatePodItem,
+  deactivatePodItem,
+  removePodItem,
+} from '@/modules/fitting/domain/pod';
+import { loadPodSlots } from '@/modules/fitting/ui/loadPodSlots';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
@@ -29,7 +31,7 @@ export type FitBaysDeps = Pick<
   | 'launchLimits'
   | 'fighters'
   | 'fit'
-  | 'indexByType'
+  | 'activeTabId'
   | 'bayPopup'
   | 'flash'
   | 'i18n'
@@ -46,7 +48,7 @@ export function useFitBays(deps: FitBaysDeps) {
     launchLimits,
     fighters,
     fit,
-    indexByType,
+    activeTabId,
     bayPopup,
     flash,
     i18n,
@@ -67,28 +69,23 @@ export function useFitBays(deps: FitBaysDeps) {
     fighterAllocation.value.counts[typeID] ?? 0;
   const fighterMaxActive = (typeID: number): number => fighterAllocation.value.max[typeID] ?? 0;
 
-  /** 第一个空脑插/增效剂槽；满了返回 -1 */
-  const freeImplantIndex = (): number => {
-    for (let index = 1; index <= 10; index++) {
-      if (
-        !fit.value.items.some(
-          (item) =>
-            item.slot.type === 'implant' && 'index' in item.slot && item.slot.index === index,
-        )
-      ) {
-        return index;
-      }
-    }
-    return -1;
-  };
-
-  const boosterSlotOf = (typeID: number): number => {
-    const slot = indexByType.value.get(typeID)?.[13] ?? 0;
-    return typeof slot === 'number' && slot > 0 ? slot : 1;
-  };
-
   const bayUpdate = (mutate: (current: EsfFit) => EsfFit, label: string) =>
     updateFit(mutate, label, { recordHistory: !bayPopup.value });
+
+  /** 激活一件脑插 / 增效剂：货柜里有就移过来，被换下的退回货柜 */
+  const activatePod = async (typeID: number) => {
+    const tab = activeTabId.value;
+    const slots = await loadPodSlots(fit.value, [typeID]);
+    if (activeTabId.value !== tab) {
+      return;
+    }
+    const slot = slots.get(typeID);
+    if (!slot) {
+      flash(i18n.t('fitting.window.cannotFit'));
+      return;
+    }
+    bayUpdate((current) => activatePodItem(current, slots, typeID), slot.kind);
+  };
 
   const onDockAction = (action: DockAction) => {
     switch (action.type) {
@@ -119,25 +116,17 @@ export function useFitBays(deps: FitBaysDeps) {
       case 'removeDrone':
         bayUpdate((current) => removeDrone(current, action.key), 'drone');
         break;
-      case 'addImplant': {
-        const index = freeImplantIndex();
-        if (index < 0) {
-          flash(i18n.t('fitting.window.dock.fullImplants'));
-          return;
-        }
-        bayUpdate((current) => setImplant(current, index, action.typeID), 'implant');
+      case 'activatePod':
+        void activatePod(action.typeID);
         break;
-      }
-      case 'removeImplant':
-        bayUpdate((current) => clearImplantToCargo(current, action.index), 'implant to cargo');
+      case 'deactivatePod':
+        bayUpdate(
+          (current) => deactivatePodItem(current, action.slot),
+          `${action.slot.kind} to cargo`,
+        );
         break;
-      case 'addBooster': {
-        const index = boosterSlotOf(action.typeID);
-        bayUpdate((current) => setBooster(current, index, action.typeID), 'booster');
-        break;
-      }
-      case 'removeBooster':
-        bayUpdate((current) => clearBoosterToCargo(current, action.index), 'booster to cargo');
+      case 'removePod':
+        bayUpdate((current) => removePodItem(current, action.slot), action.slot.kind);
         break;
       case 'setBoosterSideEffect': {
         const others = boosterSideEffects(action.typeID).filter((id) => id !== action.effectID);
@@ -174,8 +163,7 @@ export function useFitBays(deps: FitBaysDeps) {
     droneMaxActive,
     fighterActiveCount,
     fighterMaxActive,
-    freeImplantIndex,
-    boosterSlotOf,
+    activatePod,
     onDockAction,
   };
 }

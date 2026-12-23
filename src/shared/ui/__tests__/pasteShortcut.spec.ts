@@ -2,49 +2,69 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { usePasteShortcut } from '../pasteShortcut';
+import { usePasteShortcut, type PasteShortcutOptions } from '../pasteShortcut';
 
-const press = (target: EventTarget = document.body) =>
-  target.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true }),
-  );
-const setClipboard = (readText?: () => Promise<string>) =>
-  Object.defineProperty(navigator, 'clipboard', {
-    value: readText && { readText },
-    configurable: true,
+const paste = async (text: string, target: EventTarget = document.body) => {
+  const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+    clipboardData: { getData: () => text },
   });
+  target.dispatchEvent(event);
+  await flushPromises();
+  return event.defaultPrevented;
+};
+const setup = (options?: PasteShortcutOptions) => {
+  const handle = vi.fn(async () => undefined);
+  const wrapper = mount(
+    defineComponent({
+      setup() {
+        usePasteShortcut(handle, options);
+        return () => h('div');
+      },
+    }),
+  );
+  return { handle, wrapper };
+};
 
 describe('usePasteShortcut', () => {
-  afterEach(() => setClipboard(undefined));
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
 
-  it('读剪贴板交给页面；输入框里的 Ctrl+V 不接管', async () => {
-    const handle = vi.fn(async () => undefined);
-    const wrapper = mount(
-      defineComponent({
-        setup() {
-          usePasteShortcut(handle);
-          return () => h('div');
-        },
-      }),
-    );
-    setClipboard(async () => 'abc');
-    const input = document.createElement('input');
-    document.body.appendChild(input);
-    press(input);
-    await flushPromises();
+  it('粘贴的文字交给页面；输入框里的不接管', async () => {
+    const { handle, wrapper } = setup();
+    const input = document.body.appendChild(document.createElement('input'));
+    expect(await paste('abc', input)).toBe(false);
     expect(handle).not.toHaveBeenCalled();
-    press();
-    await flushPromises();
+    expect(await paste('abc')).toBe(true);
     expect(handle).toHaveBeenLastCalledWith({ text: 'abc' });
-    setClipboard(async () => '  ');
-    press();
-    await flushPromises();
+    await paste('  ');
     expect(handle).toHaveBeenLastCalledWith({ problem: 'empty' });
-    setClipboard(undefined);
-    press();
-    await flushPromises();
-    expect(handle).toHaveBeenLastCalledWith({ problem: 'denied' });
-    input.remove();
+    wrapper.unmount();
+    await paste('abc');
+    expect(handle).toHaveBeenCalledTimes(2);
+  });
+
+  it('页面认领的内容在单行输入框里也接管，多行文本框始终不接管', async () => {
+    const { handle, wrapper } = setup({ claimFromInput: (text) => text === 'fit' });
+    const input = document.body.appendChild(document.createElement('input'));
+    const area = document.body.appendChild(document.createElement('textarea'));
+    expect(await paste('word', input)).toBe(false);
+    expect(await paste('fit', area)).toBe(false);
+    expect(await paste('fit', input)).toBe(true);
+    expect(handle).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
+  it('按住不放只算一次', async () => {
+    const { handle, wrapper } = setup();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true }));
+    await paste('abc');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, repeat: true }));
+    await paste('abc');
+    expect(handle).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'v' }));
+    await paste('abc');
+    expect(handle).toHaveBeenCalledTimes(2);
     wrapper.unmount();
   });
 });

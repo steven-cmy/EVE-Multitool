@@ -60,6 +60,16 @@
             </button>
           </n-dropdown>
 
+          <button
+            v-if="row.podAction"
+            type="button"
+            class="dock-pod"
+            :title="i18n.t(`fitting.window.dock.${row.podAction}Hint`)"
+            @click="row.onPod?.()"
+          >
+            {{ i18n.t(`fitting.window.dock.${row.podAction}`) }}
+          </button>
+
           <button type="button" class="dock-remove" :title="i18n.t('fitting.window.dock.remove')" @click="row.onRemove?.()">
             ×
           </button>
@@ -106,13 +116,13 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadSideEffects, type BoosterSideEffect } from '@/modules/fitting/domain/boosters';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import {
-  boosterItems,
   cargoStacks,
   droneStacks,
   fighterStacks,
-  implantItems,
   stackKey,
 } from '@/modules/fitting/domain/model';
+import { boosterItems, implantItems, type PodSlot } from '@/modules/fitting/domain/pod';
+import { IMPLANT_CATEGORY } from '@/modules/fitting/ui/loadPodSlots';
 
 export type DockAction =
   | { type: 'addCargo'; typeID: number }
@@ -122,10 +132,9 @@ export type DockAction =
   | { type: 'setDrone'; key: string; quantity: number }
   | { type: 'setDroneActive'; key: string; quantity: number }
   | { type: 'removeDrone'; key: string }
-  | { type: 'addImplant'; typeID: number }
-  | { type: 'removeImplant'; index: number }
-  | { type: 'addBooster'; typeID: number }
-  | { type: 'removeBooster'; index: number }
+  | { type: 'activatePod'; typeID: number }
+  | { type: 'deactivatePod'; slot: PodSlot }
+  | { type: 'removePod'; slot: PodSlot }
   | { type: 'setBoosterSideEffect'; typeID: number; effectID: number; enabled: boolean }
   | { type: 'addFighter'; typeID: number }
   | { type: 'setFighter'; typeID: number; quantity: number }
@@ -250,43 +259,42 @@ interface DockRow {
   /** 突变菜单 */
   options?: DropdownOption[];
   onOption?: (option: string) => void;
+  /** 脑插 / 增效剂：在货柜里可以激活，激活的可以停用 */
+  podAction?: 'activate' | 'deactivate';
+  onPod?: () => void;
   onRemove?: () => void;
 }
 
-const implantRows = computed<DockRow[]>(() =>
-  implantItems(props.fit).map((item: FitItem) => ({
-    key: `implant-${'index' in item.slot ? item.slot.index : 0}`,
+const podRow = (item: FitItem): DockRow => {
+  const slot: PodSlot = {
+    kind: item.slot.type === 'booster' ? 'booster' : 'implant',
+    index: 'index' in item.slot ? item.slot.index : 0,
+  };
+  return {
+    key: `${slot.kind}-${slot.index}`,
     typeID: item.type_id,
-    slotLabel: `#${'index' in item.slot ? item.slot.index : ''}`,
-    onRemove: () =>
-      emit('action', {
-        type: 'removeImplant',
-        index: 'index' in item.slot ? item.slot.index : 0,
-      }),
-  })),
-);
+    slotLabel: `#${slot.index}`,
+    booster: slot.kind === 'booster',
+    podAction: 'deactivate',
+    onPod: () => emit('action', { type: 'deactivatePod', slot }),
+    onRemove: () => emit('action', { type: 'removePod', slot }),
+  };
+};
 
-const boosterRows = computed<DockRow[]>(() =>
-  boosterItems(props.fit).map((item: FitItem) => ({
-    key: `booster-${'index' in item.slot ? item.slot.index : 0}`,
-    typeID: item.type_id,
-    slotLabel: `#${'index' in item.slot ? item.slot.index : ''}`,
-    onRemove: () =>
-      emit('action', {
-        type: 'removeBooster',
-        index: 'index' in item.slot ? item.slot.index : 0,
-      }),
-    booster: true,
-  })),
-);
+const implantRows = computed<DockRow[]>(() => implantItems(props.fit).map(podRow));
+
+const boosterRows = computed<DockRow[]>(() => boosterItems(props.fit).map(podRow));
 
 const cargoRows = computed<DockRow[]>(() =>
-  cargoStacks(props.fit).map((stack) => ({
+  cargoStacks(props.fit).map((stack): DockRow => ({
     key: `cargo-${stack.typeID}`,
     typeID: stack.typeID,
     quantity: stack.quantity,
     onQuantity: (value) =>
       emit('action', { type: 'setCargo', typeID: stack.typeID, quantity: value }),
+    podAction:
+      categoryByType.value.get(stack.typeID) === IMPLANT_CATEGORY ? 'activate' : undefined,
+    onPod: () => emit('action', { type: 'activatePod', typeID: stack.typeID }),
     onRemove: () => emit('action', { type: 'removeCargo', typeID: stack.typeID }),
   })),
 );
@@ -336,7 +344,7 @@ const sections = computed(() => ([
       filter: implantFilter,
       placeholder: i18n.t('fitting.window.dock.addImplant'),
       onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'addImplant', typeID: row[0] }),
+        emit('action', { type: 'activatePod', typeID: row[0] }),
     },
   },
   {
@@ -348,7 +356,7 @@ const sections = computed(() => ([
       filter: boosterFilter,
       placeholder: i18n.t('fitting.window.dock.addBooster'),
       onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'addBooster', typeID: row[0] }),
+        emit('action', { type: 'activatePod', typeID: row[0] }),
     },
   },
   {
@@ -514,6 +522,22 @@ const sections = computed(() => ([
 .dock-effect-label {
   color: var(--muted);
   font-size: var(--t-xs);
+}
+
+.dock-pod {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--t-xs);
+}
+
+.dock-pod:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .dock-mutate,
