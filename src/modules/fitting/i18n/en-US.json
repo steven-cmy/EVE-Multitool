@@ -359,7 +359,8 @@
       "applyMutaplasmid": "Apply mutaplasmid",
       "mutate": "Mutated attributes",
       "revertMutation": "Revert mutation",
-      "importItem": "Import item"
+      "importItem": "Import item",
+      "structureCore": "Quantum core"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"

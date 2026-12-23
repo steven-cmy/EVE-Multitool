@@ -359,7 +359,8 @@
       "applyMutaplasmid": "施加突变质体",
       "mutate": "突变属性",
       "revertMutation": "还原突变",
-      "importItem": "导入单件"
+      "importItem": "导入单件",
+      "structureCore": "量子芯"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"

@@ -359,7 +359,8 @@
       "applyMutaplasmid": "Mutaplasmid anwenden",
       "mutate": "Mutierte Attribute",
       "revertMutation": "Mutation rückgängig",
-      "importItem": "Gegenstand importieren"
+      "importItem": "Gegenstand importieren",
+      "structureCore": "Quantenkern"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
