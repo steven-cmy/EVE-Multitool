@@ -14,14 +14,15 @@ const run = async (folderId?: string) => {
     props: { show: true, folderId },
     global: {
       plugins: [i18n],
-      components: {
-        NModal: { template: '<div><slot /><slot name="footer" /></div>' },
-        NInput: {
+      // naive-ui 组件自己的名字不带 N 前缀
+      stubs: {
+        Modal: { template: '<div><slot /><slot name="footer" /></div>' },
+        Input: {
           props: ['value'],
           emits: ['update:value'],
           template: '<textarea :value="value" @input="$emit(\'update:value\', $event.target.value)" />',
         },
-        NButton: { template: '<button><slot /></button>' },
+        Button: { template: '<button><slot /></button>' },
       },
     },
   });

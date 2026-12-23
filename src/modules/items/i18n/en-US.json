@@ -192,6 +192,9 @@
     "openMarket": "Open this item's market (system)"
   },
   "quickbar": {
+    "pin": "Pin to the top and the price ticker",
+    "unpin": "Unpin",
+    "pinned": "Pinned items",
     "add": "Add to quickbar",
     "inBar": "In quickbar",
     "remove": "Remove",
