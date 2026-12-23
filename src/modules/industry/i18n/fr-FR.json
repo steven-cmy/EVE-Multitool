@@ -19,8 +19,6 @@
     "facilityNpc": "Station PNJ",
     "system": "Système solaire",
     "alpha": "Clone Alpha",
-    "materialPrice": "Prix des matériaux",
-    "productPrice": "Prix du produit",
     "noBlueprint": "Cet objet n'a pas de plan de fabrication.",
     "jobCost": "Coût du travail",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "Durée moyenne par copie",
     "partJob": "Frais du travail d’invention",
     "partBpc": "Copie de plan T1 (1 cycle)",
-    "missingPrices": "Il manque le prix de certaines banques de données ; le coût est sous-estimé.",
     "noEiv": "Pas de valeur estimée (EIV) pour l’objet T1 ; les frais peuvent être 0.",
     "consumed": "Chaque tentative, réussie ou non, consomme les banques de données et le décrypteur et un cycle de la copie utilisée ; seul un succès donne une copie, donc coût attendu = coût par tentative ÷ chances de succès.",
     "t2Product": "Produit T2",
@@ -451,7 +448,7 @@
     "slotHint": "Les tâches de réaction durent de quelques heures à plusieurs jours et occupent un slot tout ce temps ; si les slots sont la limite, comparez l’ISK par heure de slot. La durée d’une chaîne suppose assez de slots et aucune attente entre les étapes.",
     "profit": {
       "title": "Production et profit",
-      "productPrice": "Prix du produit (marché choisi)",
+      "productPrice": "Prix du produit",
       "margin": "Marge sur le coût",
       "perHour": "ISK par heure (temps réel)",
       "perSlotHour": "ISK par heure de slot",
@@ -524,7 +521,7 @@
         "build": "Toujours fabriquer cet objet (épinglé)",
         "auto": "Laisser le plan décider (fabrique si une recette existe)"
       },
-      "compareNote": "« Fabriquer » valorise les matériaux à leur prix d’achat direct plus les frais de tâche (un seul niveau, sans recommandation). Un objet utilisé à plusieurs endroits forme une seule tâche fusionnée.",
+      "compareNote": "« Fabriquer » = coût unitaire × besoin. Les matériaux que vous fabriquez comptent à leur coût de fabrication ; les autres suivent les réglages de prix. Un objet utilisé à plusieurs endroits est regroupé.",
       "src": {
         "esi": "ESI",
         "manual": "manuel",
@@ -542,7 +539,11 @@
       "ownedRuns": "Exécutions BPC : {have} disponibles, {need} requises",
       "bpoOwned": "BPO (exécutions illimitées)",
       "fromStock": "−{n} du stock",
-      "fromStockTip": "Couvert par le stock : seul le reste est fabriqué ou acheté."
+      "fromStockTip": "Couvert par le stock : seul le reste est fabriqué ou acheté.",
+      "unitCost": "Fait maison",
+      "unitCostTip": "Coût unitaire : matériaux, frais de tâche et invention du lot entier ÷ production",
+      "editLevels": "Modifier ME / TE de {name}",
+      "levelsApply": "Appliquer"
     },
     "summary": {
       "title": "Résumé",
@@ -560,10 +561,13 @@
       "critical": "Chemin critique",
       "criticalNote": "Temps total des tâches {total} (avec assez d’emplacements : chemin critique)",
       "jobs": "Tâches",
-      "surplus": "Surplus non vendu : {name} × {n}",
+      "surplus": "Production en trop : {name} × {n}",
       "makespan": "Fini avec limite d’emplacements",
       "makespanNote": "Après assignation aux personnages ; {rounds} tour(s) sur l’emplacement le plus chargé",
-      "perMakespanHour": "ISK / heure avec limite d’emplacements"
+      "perMakespanHour": "ISK / heure avec limite d’emplacements",
+      "surplusCost": "Immobilisé en surplus",
+      "surplusNote": "La production en trop est listée à part à son coût et ne compte pas dans le bénéfice.",
+      "surplusItems": "Liste des surplus ({n})"
     },
     "jobs": {
       "activity": "Activité",
@@ -602,8 +606,6 @@
       "cost": "Coût",
       "self": "Auto-approvisionnement",
       "expected": "espéré (invention)",
-      "noPrice": "Pas de prix",
-      "manual": "Prix manuel",
       "markSelf": "Auto-approvisionner",
       "unmarkSelf": "Racheter",
       "selfTitle": "Matériaux auto-approvisionnés",
@@ -627,7 +629,7 @@
       "bpcShort": "Pas assez d’exécutions BPC pour {name} : il en manque {short} (copier ou acheter un BPC)."
     },
     "facility": {
-      "note": "Un profil d’installation par activité ; il fixe frais, durée et bonus de matériaux.",
+      "note": "Chaque activité suit les lieux ci-dessus (partagés avec la page Industrie), sauf si vous choisissez un autre profil d’installation.",
       "costIndex": "Indice de coût",
       "tax": "Taxe d’installation",
       "mismatch": "Cette structure ne peut pas faire cette activité",
@@ -659,7 +661,9 @@
       "reactionRigNote": "Les rigs de réaction viennent du SDE ; le bonus de structure suit la structure choisie.",
       "scienceNote": "Les rigs de structure scientifique pour invention et copie ne sont pas comptés (estimation).",
       "save": "Enregistrer",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "followSite": "Suivre le lieu de production",
+      "followReaction": "Suivre le lieu de réaction"
     },
     "profiles": {
       "source": {
@@ -671,10 +675,6 @@
       "manage": "Gérer les profils",
       "character": "Personnage",
       "price": "Prix",
-      "materialsLine": "Matériaux : {hub}, {side}, {method}",
-      "productsLine": "Produits : {hub}, {side}, {method}",
-      "materials": "Prix des matériaux",
-      "products": "Prix des produits",
       "side": {
         "sell": "Ordres de vente",
         "buy": "Ordres d’achat"
@@ -697,7 +697,6 @@
       "inventionSkillNote": "Les compétences d’invention absentes ici valent V pour un profil manuel et 0 pour un profil ESI si elles manquent.",
       "save": "Enregistrer",
       "delete": "Supprimer",
-      "hub": "Hub commercial",
       "sideLabel": "Sens des ordres",
       "methodLabel": "Méthode de prix",
       "salesTaxOverride": "Taxe de vente imposée (%)",
@@ -929,6 +928,58 @@
       "viewFlow": "Schéma",
       "viewList": "Liste",
       "noInvention": "Rien d'autre à régler pour cet objet."
+    }
+  },
+  "prices": {
+    "settings": "Réglages des prix",
+    "title": "Prix",
+    "shared": "Communs à la page Industrie et au plan de production.",
+    "materials": "Matériaux",
+    "products": "Produits",
+    "source": {
+      "label": "Source du prix",
+      "market": "Marché",
+      "stored": "Prix enregistrés"
+    },
+    "place": "Système ou région",
+    "placeSearch": "Chercher un système ou une région",
+    "region": "{name} (région)",
+    "storedFallback": "Les objets sans prix enregistré utilisent le prix du marché choisi sur cette ligne.",
+    "origin": {
+      "manual": "Manuel",
+      "stored": "Enregistré",
+      "market": "Marché"
+    },
+    "none": "Pas de prix",
+    "failed": "Impossible de charger les prix du marché. Réessayez plus tard ou saisissez-les.",
+    "missing": "Objets sans prix : {count}. Les coûts et bénéfices qui en dépendent affichent « — ». Cliquez sur « Pas de prix » pour en saisir un.",
+    "items": "Prix unitaires ({count})",
+    "edit": "Cliquer pour modifier le prix",
+    "editOf": "Modifier le prix : {name}",
+    "manual": "Prix manuel",
+    "apply": "Utiliser ce prix",
+    "toStored": "Ajouter aux prix enregistrés",
+    "restore": "Rétablir",
+    "restoreAll": "Tout rétablir ({count})",
+    "restoreAllConfirm": "Effacer tous les prix manuels ?",
+    "table": {
+      "open": "Prix enregistrés ({count})",
+      "title": "Prix enregistrés",
+      "note": "Utilisés quand la source du prix est « Prix enregistrés ». Conservés uniquement dans ce navigateur.",
+      "item": "Objet",
+      "price": "Prix unitaire",
+      "add": "Ajouter",
+      "paste": "Collez les prix, un par ligne : nom de l’objet puis prix",
+      "pasteApply": "Enregistrer",
+      "saveMarket": "Enregistrer les prix du marché des objets actuels ({count})",
+      "saved": "Objets enregistrés : {count}.",
+      "unknown": "Non reconnu : {names}",
+      "empty": "Aucun prix enregistré.",
+      "filter": "Filtrer",
+      "clear": "Tout effacer",
+      "clearConfirm": "Effacer tous les prix enregistrés ?",
+      "remove": "Supprimer {name}",
+      "more": "{count} autres non affichés. Utilisez le filtre pour les trouver."
     }
   }
 }

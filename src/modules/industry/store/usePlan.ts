@@ -1,5 +1,5 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
-import { getReferencePrices, getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
+import { getReferencePrices } from '@/core/capabilities/prices';
 import { getSkillBonus } from '@/core/industry';
 import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/core/sde';
 import { loadFacility, type LoadedFacility } from '@/modules/industry/store/planFacility';
@@ -23,8 +23,8 @@ import { buildEnv, type EnvParams, type PlanEnv } from '@/modules/industry/domai
 import { mergeStock } from '@/modules/industry/domain/plan/library';
 import { findDuplicates, inProgressOutputs, occupied } from '@/modules/industry/domain/plan/running';
 import { SLOT_POOLS, slotCounts, type SlotPool } from '@/modules/industry/domain/plan/slots';
-import { defaultCharacter, defaultFacility, defaultPrice } from '@/modules/industry/domain/plan/profiles';
-import { buildPriceTable, planUniverse } from '@/modules/industry/domain/plan/pricing';
+import { defaultCharacter, defaultFacility } from '@/modules/industry/domain/plan/profiles';
+import { planUniverse } from '@/modules/industry/domain/plan/pricing';
 import {
   ACCOUNTING_SKILL_TYPE_ID,
   BROKER_RELATIONS_SKILL_TYPE_ID,
@@ -37,6 +37,11 @@ import { buildRecipeBook } from '@/modules/industry/domain/plan/recipes';
 import { resolvePlan } from '@/modules/industry/domain/plan/resolve';
 import { inventionResolvers, optimize, type PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/modules/industry/domain/jobs/invention/invention';
+import { usePriceStore } from '@/modules/industry/store/PriceStore';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { planCosts } from '@/modules/industry/domain/plan/costs';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
+import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
@@ -46,7 +51,7 @@ import type {
   PriceProfile,
   RecipeBook,
 } from '@/modules/industry/domain/plan/types';
-import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
+import { PLAN_ACTIVITIES, SITE_FACILITY_ID } from '@/modules/industry/domain/plan/state';
 import { REACTION_ATTRIBUTE, REACTION_SKILL } from '@/modules/industry/domain/jobs/reaction/reaction';
 import { INDUSTRY_TIME_ATTRIBUTE_ID, ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID } from '@/modules/industry/domain/constants';
 import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
@@ -123,7 +128,21 @@ export function usePlan() {
   );
 
   // ---- 档案 ----
+  const sites = useSiteStore();
+  const siteFacility = (activity: Activity): FacilityProfile => {
+    const site = sites.siteOf(activity === 'reaction' ? 'reaction' : 'engineering');
+    const manual = sites.manualOf(site);
+    return {
+      id: SITE_FACILITY_ID,
+      name: site.name ?? '',
+      structure: activity === 'reaction' ? (reactionKind(site.typeId) ?? 'athanor') : engineeringKind(site.typeId),
+      systemID: site.systemId,
+      rigs: isPlayerSite(site) ? [...(manual.rigs ?? [])] : [],
+      taxByActivity: { [activity]: (manual.taxPercent ?? DEFAULT_TAX_PERCENT) / 100 },
+    };
+  };
   const facilityOf = (activity: Activity): FacilityProfile =>
+    (store.state.facilities[activity] === SITE_FACILITY_ID ? siteFacility(activity) : undefined) ??
     profiles.facilities.find((entry) => entry.id === store.state.facilities[activity]) ??
     profiles.facilities.find((entry) => entry.id === 'default-facility') ??
     defaultFacility();
@@ -167,9 +186,7 @@ export function usePlan() {
       profiles.characters.find((entry) => entry.id === 'default-character') ??
       defaultCharacter(),
   );
-  const priceProfile = computed<PriceProfile>(
-    () => profiles.prices.find((entry) => entry.id === store.state.priceId) ?? profiles.prices[0] ?? defaultPrice(),
-  );
+  const priceProfile = computed<PriceProfile>(() => usePriceStore().profile);
   const skillLevel = (skillID: number | undefined) =>
     skillID === undefined ? 0 : profileSkillLevel(character.value, skillID);
 
@@ -292,49 +309,10 @@ export function usePlan() {
       ? planUniverse(store.state.targets.map((t) => t.typeID), book.value, undefined, decryptors.value.map((d) => d.typeID))
       : [],
   );
-  const materialStats = shallowRef<Map<number, MarketStats>>(new Map());
-  const productStats = shallowRef<Map<number, MarketStats>>(new Map());
-  const priceProgress = ref<{ done: number; total: number }>();
-  let priceToken = 0;
-  watch(
-    () => [universe.value.slice().sort((a, b) => a - b).join(','), JSON.stringify(priceProfile.value)] as const,
-    async () => {
-      const mine = ++priceToken;
-      const ids = universe.value;
-      if (ids.length === 0) {
-        materialStats.value = new Map();
-        productStats.value = new Map();
-        priceProgress.value = undefined;
-        return;
-      }
-      const profile = priceProfile.value;
-      priceProgress.value = { done: 0, total: ids.length };
-      const progress = (done: number, total: number) => {
-        if (mine === priceToken) priceProgress.value = { done, total };
-      };
-      const [materials, products] = await Promise.all([
-        getMarketStatsBatch(profile.materials.location, ids, progress).catch(() => new Map<number, MarketStats>()),
-        getMarketStatsBatch(profile.products.location, ids).catch(() => new Map<number, MarketStats>()),
-      ]);
-      if (mine !== priceToken) return;
-      materialStats.value = materials;
-      productStats.value = products;
-      priceProgress.value = undefined;
-    },
-    { immediate: true },
-  );
-
-  const materialPrices = computed(() =>
-    buildPriceTable(
-      universe.value,
-      materialStats.value,
-      priceProfile.value.materials,
-      priceProfile.value.overrides,
-    ),
-  );
-  const productPrices = computed(() =>
-    buildPriceTable(universe.value, productStats.value, priceProfile.value.products, priceProfile.value.overrides),
-  );
+  const industryPrices = useIndustryPrices(universe);
+  const materialPrices = industryPrices.prices.materials;
+  const productPrices = industryPrices.prices.products;
+  const priceProgress = industryPrices.progress;
 
   const pricedDecryptors = computed<PricedDecryptor[]>(() =>
     decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
@@ -385,7 +363,7 @@ export function usePlan() {
     ),
   );
   const brokerApplies = computed(() => priceProfile.value.products.side === 'sell');
-  const pricesLoading = computed(() => !!priceProgress.value);
+  const pricesLoading = industryPrices.loading;
 
   const summarize = (target: ResolvedPlan) =>
     summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value });
@@ -430,10 +408,13 @@ export function usePlan() {
   });
   const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value) : []));
 
-  /** 买造并排对比（一层：造的材料按直接买计价），只算有配方的节点 */
+  /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
+  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value) : undefined));
   const compares = computed(() => {
     const result = new Map<number, NodeCompare>();
     if (!plan.value || !env.value || pricesLoading.value) return result;
+    const units = costs.value?.units;
+    const unitOf = (typeID: number) => units?.get(typeID) ?? materialPrices.value.get(typeID);
     for (const node of plan.value.nodes.values()) {
       const quantity = node.demand - node.fromStock;
       if (node.recipe && quantity > 0) {
@@ -443,6 +424,7 @@ export function usePlan() {
             owned: node.recipe.kind === 'manufacturing' ? owned.libraryOf(node.recipe.blueprintTypeID) : undefined,
             invention: resolvers.value?.inventionOption(node.typeID, quantity),
             purchase: resolvers.value?.bpcPurchase(node.typeID, quantity),
+            unitOf,
           }),
         );
       }
@@ -508,7 +490,9 @@ export function usePlan() {
     decryptors,
     pricedDecryptors,
     shopping,
+    costs,
     compares,
+    industryPrices,
     materialPrices,
     productPrices,
     rates,

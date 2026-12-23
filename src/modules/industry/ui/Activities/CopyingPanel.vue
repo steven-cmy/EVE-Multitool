@@ -7,13 +7,13 @@ import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { SCIENCE_SKILL, laboratorySlots } from '@/modules/industry/domain/blueprints/science';
 import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/modules/industry/domain/jobs/copying/copying';
@@ -28,7 +28,6 @@ const route = useRoute();
 const router = useRouter();
 const { nameOf } = useTypeNames();
 const api = useBlueprintSetup();
-const basis = usePriceBasis('copying-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'copying-input-v1';
 interface Input {
@@ -158,13 +157,15 @@ const plan = computed(() =>
 );
 
 const priceIds = computed(() => [...materials.value.map((m) => m.typeID), ...(productId.value ? [productId.value] : [])]);
-const { prices } = useItemPrices(priceIds, basis);
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
+const productPrices = priced.prices.products;
 const materialCostPerRun = computed(
   () =>
-    materials.value.reduce((sum, m) => sum + materialQuantity(m.quantity, input.runsPerCopy, input.me, 1) * (prices.value.get(m.typeID) ?? 0), 0) /
+    materials.value.reduce((sum, m) => sum + materialQuantity(m.quantity, input.runsPerCopy, input.me, 1) * priceOrNaN(prices.value, m.typeID), 0) /
     input.runsPerCopy,
 );
-const productValuePerRun = computed(() => (productId.value ? (prices.value.get(productId.value) ?? 0) * productQty.value : 0));
+const productValuePerRun = computed(() => (productId.value ? priceOrNaN(productPrices.value, productId.value) * productQty.value : 0));
 const share = computed(() =>
   plan.value ? amortize({ feePerRun: plan.value.feePerRun, materialCostPerRun: materialCostPerRun.value, productValuePerRun: productValuePerRun.value }) : undefined,
 );
@@ -255,7 +256,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="materials.map((m) => m.typeID)" :products="productId ? [productId] : []" :name-of="nameOf" />
 
       <n-alert v-if="error === 'notCopyable'" type="warning">{{ $t('copying.notCopyable') }}</n-alert>
       <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>

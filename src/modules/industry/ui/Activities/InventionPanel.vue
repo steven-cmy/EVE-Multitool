@@ -8,14 +8,14 @@ import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { SCIENCE_SKILL } from '@/modules/industry/domain/blueprints/science';
 import { copyTimeFactor, singleRunCopy } from '@/modules/industry/domain/jobs/copying/copying';
@@ -43,7 +43,6 @@ const route = useRoute();
 const router = useRouter();
 const { nameOf, rowOf, ready } = useTypeNames();
 const api = useBlueprintSetup();
-const basis = usePriceBasis('invention-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'invention-input-v1';
 interface Input {
@@ -176,9 +175,10 @@ const priceIds = computed(() => [
   ...decryptors.value.map((d) => d.typeID),
   ...(t2Product.value ? [t2Product.value.typeID] : []),
 ]);
-const { prices } = useItemPrices(priceIds, basis);
-const datacoreCost = computed(() => materials.value.reduce((sum, m) => sum + m.quantity * (prices.value.get(m.typeID) ?? 0), 0));
-const missingPrices = computed(() => materials.value.some((m) => !prices.value.has(m.typeID)));
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
+const productPrices = priced.prices.products;
+const datacoreCost = computed(() => materials.value.reduce((sum, m) => sum + m.quantity * priceOrNaN(prices.value, m.typeID), 0));
 
 // ---- T1 拷贝 ----
 const copyTimeFactorValue = computed(() =>
@@ -219,7 +219,7 @@ const plan = computed(() =>
     ? computeInventionPlan({
         ...baseInput.value,
         decryptor: chosenDecryptor.value,
-        decryptorPrice: chosenDecryptor.value ? (prices.value.get(chosenDecryptor.value.typeID) ?? 0) : 0,
+        decryptorPrice: chosenDecryptor.value ? priceOrNaN(prices.value, chosenDecryptor.value.typeID) : 0,
       })
     : undefined,
 );
@@ -227,7 +227,7 @@ const rows = computed(() =>
   blueprint.value && product.value
     ? compareDecryptors(baseInput.value, [
         { price: 0 },
-        ...decryptors.value.map((decryptor) => ({ decryptor, price: prices.value.get(decryptor.typeID) ?? 0 })),
+        ...decryptors.value.map((decryptor) => ({ decryptor, price: priceOrNaN(prices.value, decryptor.typeID) })),
       ])
     : [],
 );
@@ -243,9 +243,9 @@ const chooseDecryptor = (typeID: number | null) => {
   input.decryptor = typeID;
 };
 
-const productValue = computed(() => (t2Product.value ? (prices.value.get(t2Product.value.typeID) ?? 0) * t2Product.value.quantity : 0));
+const productValue = computed(() => (t2Product.value ? priceOrNaN(productPrices.value, t2Product.value.typeID) * t2Product.value.quantity : 0));
 const costShare = computed(() => (plan.value && productValue.value > 0 ? plan.value.expectedPerRun / productValue.value : undefined));
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—');
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 const toManufacturing = () => {
@@ -365,7 +365,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="[...materials, ...decryptors].map((m) => m.typeID)" :products="t2Product ? [t2Product.typeID] : []" :name-of="nameOf" />
 
       <n-alert v-if="error === 'notInventable'" type="warning">{{ $t('invention.notInventable') }}</n-alert>
       <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>
@@ -460,7 +460,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
                 </tr>
                 <tr v-for="m in materials" :key="m.typeID">
                   <td><TypeLabel :type-id="m.typeID" :name="nameOf(m.typeID)" /> × {{ m.quantity }}</td>
-                  <td class="num"><PriceText :value="m.quantity * (prices.get(m.typeID) ?? 0)" /></td>
+                  <td class="num"><PriceText :value="m.quantity * priceOrNaN(prices, m.typeID)" /></td>
                 </tr>
                 <tr v-if="chosenDecryptor">
                   <td><TypeLabel :type-id="chosenDecryptor.typeID" :name="nameOf(chosenDecryptor.typeID)" /></td>
@@ -473,7 +473,6 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
               </tbody>
             </table>
           </div>
-          <p v-if="missingPrices" class="bp-note bp-warn">{{ $t('invention.missingPrices') }}</p>
           <p v-if="t1Materials.length === 0 || (api.adjustedPrices.value.size > 0 && t1Eiv === 0)" class="bp-note bp-warn">{{ $t('invention.noEiv') }}</p>
           <p class="bp-note">{{ $t('invention.consumed') }}</p>
 

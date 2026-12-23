@@ -19,8 +19,6 @@
     "facilityNpc": "NPC 정거장",
     "system": "성계",
     "alpha": "알파 클론",
-    "materialPrice": "재료 가격",
-    "productPrice": "제품 가격",
     "noBlueprint": "이 아이템에는 제조 블루프린트가 없습니다.",
     "jobCost": "작업 비용",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "복사본당 평균 시간",
     "partJob": "발명 작업 비용",
     "partBpc": "T1 블루프린트 복사본(1회)",
-    "missingPrices": "가격이 없는 데이터코어가 있어 비용이 낮게 나옵니다.",
     "noEiv": "T1 아이템의 추정 가치(EIV)가 없어 작업 비용이 0일 수 있습니다.",
     "consumed": "성공 여부와 관계없이 매 시도마다 데이터코어와 해독기가 소모되고 투입 복사본의 1회가 사용됩니다. 성공해야 복사본을 얻으므로 기대 비용 = 시도당 비용 ÷ 성공 확률입니다.",
     "t2Product": "T2 제품",
@@ -451,7 +448,7 @@
     "slotHint": "반응 작업은 몇 시간에서 며칠이 걸리며 그동안 슬롯 하나를 차지합니다. 슬롯이 병목이면 슬롯 시간당 ISK를 비교하세요. 체인의 소요 시간은 슬롯이 충분하고 단계 사이에 대기가 없다고 가정합니다.",
     "profit": {
       "title": "산출과 이익",
-      "productPrice": "제품 가격(선택한 시장)",
+      "productPrice": "제품 가격",
       "margin": "비용 대비 이익률",
       "perHour": "시간당 ISK(실시간)",
       "perSlotHour": "슬롯 시간당 ISK",
@@ -524,7 +521,7 @@
         "build": "이 아이템은 항상 제조(고정)",
         "auto": "계획에 맡김(레시피가 있으면 제조)"
       },
-      "compareNote": "“제조”는 재료를 바로 구매하는 가격에 작업 비용을 더해 계산합니다(한 단계만, 추천 없음). 여러 곳에서 쓰는 아이템은 하나의 작업으로 합쳐집니다.",
+      "compareNote": "“제조” = 단가 × 필요 수량. 직접 만드는 재료는 제조 원가로, 나머지는 가격 설정으로 계산합니다. 여러 곳에서 쓰는 아이템은 합쳐서 계산합니다.",
       "src": {
         "esi": "ESI",
         "manual": "직접 입력",
@@ -542,7 +539,11 @@
       "ownedRuns": "BPC 런 수: 보유 {have}, 필요 {need}",
       "bpoOwned": "BPO(런 수 무제한)",
       "fromStock": "재고 {n} 차감",
-      "fromStockTip": "재고로 충당: 나머지만 제작하거나 구매합니다."
+      "fromStockTip": "재고로 충당: 나머지만 제작하거나 구매합니다.",
+      "unitCost": "직접 제조",
+      "unitCostTip": "직접 제조 단가: 전체 배치의 재료비·작업 비용·발명 비용 ÷ 생산량",
+      "editLevels": "{name}의 ME / TE 변경",
+      "levelsApply": "적용"
     },
     "summary": {
       "title": "요약",
@@ -560,10 +561,13 @@
       "critical": "임계 경로",
       "criticalNote": "작업 총 시간 {total}(슬롯이 충분하면 임계 경로 기준)",
       "jobs": "작업 수",
-      "surplus": "남는 수량(판매 제외): {name} × {n}",
+      "surplus": "초과 생산: {name} × {n}",
       "makespan": "슬롯 제한 하의 완료",
       "makespanNote": "캐릭터 배정 후; 가장 바쁜 슬롯 기준 {rounds}라운드",
-      "perMakespanHour": "ISK / 슬롯 제한 하의 시간"
+      "perMakespanHour": "ISK / 슬롯 제한 하의 시간",
+      "surplusCost": "잉여분에 묶인 비용",
+      "surplusNote": "초과 생산분은 제조 원가로 따로 표시하며 이익에 포함하지 않습니다.",
+      "surplusItems": "잉여 목록 ({n}종)"
     },
     "jobs": {
       "activity": "활동",
@@ -602,8 +606,6 @@
       "cost": "금액",
       "self": "자체 조달",
       "expected": "기댓값(발명)",
-      "noPrice": "가격 없음",
-      "manual": "수동 가격",
       "markSelf": "자체 조달로 표시",
       "unmarkSelf": "구매로 되돌리기",
       "selfTitle": "자체 조달 재료",
@@ -627,7 +629,7 @@
       "bpcShort": "{name}의 BPC 런 수가 부족합니다: {short}회 더 필요합니다(복사하거나 BPC를 구매하세요)."
     },
     "facility": {
-      "note": "활동마다 시설 프로필 하나를 사용하며 작업 비용·시간·재료 보너스를 결정합니다.",
+      "note": "각 활동은 위의 장소(산업 페이지와 공유)를 따르며, 별도의 시설 프로필을 고를 수도 있습니다.",
       "costIndex": "비용 지수",
       "tax": "시설 세금",
       "mismatch": "이 구조물에서는 이 활동을 할 수 없습니다",
@@ -659,7 +661,9 @@
       "reactionRigNote": "반응 리그는 SDE에서 가져오며 구조물 보너스는 선택한 구조물을 따릅니다.",
       "scienceNote": "발명·복사용 연구 구조물 리그는 반영하지 않습니다(추정).",
       "save": "저장",
-      "delete": "삭제"
+      "delete": "삭제",
+      "followSite": "생산 장소 따르기",
+      "followReaction": "반응 장소 따르기"
     },
     "profiles": {
       "source": {
@@ -671,10 +675,6 @@
       "manage": "프로필 관리",
       "character": "캐릭터",
       "price": "가격",
-      "materialsLine": "재료: {hub}, {side}, {method}",
-      "productsLine": "제품: {hub}, {side}, {method}",
-      "materials": "재료 가격",
-      "products": "제품 가격",
       "side": {
         "sell": "판매 주문",
         "buy": "구매 주문"
@@ -697,7 +697,6 @@
       "inventionSkillNote": "여기에 없는 발명 관련 스킬은 수동 프로필은 V, ESI 프로필에서 없으면 0으로 처리합니다.",
       "save": "저장",
       "delete": "삭제",
-      "hub": "시장 허브",
       "sideLabel": "주문 방향",
       "methodLabel": "가격 산출 방식",
       "salesTaxOverride": "판매세 직접 지정(%)",
@@ -929,6 +928,58 @@
       "viewFlow": "흐름도",
       "viewList": "목록",
       "noInvention": "이 아이템에는 더 설정할 항목이 없습니다."
+    }
+  },
+  "prices": {
+    "settings": "가격 설정",
+    "title": "가격",
+    "shared": "산업 페이지와 생산 계획이 함께 사용합니다.",
+    "materials": "재료",
+    "products": "제품",
+    "source": {
+      "label": "가격 출처",
+      "market": "시장",
+      "stored": "저장한 가격"
+    },
+    "place": "항성계 또는 지역",
+    "placeSearch": "항성계 또는 지역 검색",
+    "region": "{name} (지역)",
+    "storedFallback": "저장한 가격에 없는 아이템은 이 줄에서 고른 시장 가격을 사용합니다.",
+    "origin": {
+      "manual": "수동",
+      "stored": "저장",
+      "market": "시장"
+    },
+    "none": "가격 없음",
+    "failed": "시장 가격을 불러오지 못했습니다. 나중에 다시 시도하거나 직접 입력하세요.",
+    "missing": "가격이 없는 아이템: {count}. 관련 비용과 이익은 “—”로 표시됩니다. “가격 없음”을 눌러 입력할 수 있습니다.",
+    "items": "단가 ({count})",
+    "edit": "눌러서 가격 변경",
+    "editOf": "가격 변경: {name}",
+    "manual": "수동 가격",
+    "apply": "이 가격 사용",
+    "toStored": "저장한 가격에 추가",
+    "restore": "되돌리기",
+    "restoreAll": "모두 되돌리기 ({count})",
+    "restoreAllConfirm": "수동 가격을 모두 지울까요?",
+    "table": {
+      "open": "저장한 가격 ({count})",
+      "title": "저장한 가격",
+      "note": "가격 출처를 “저장한 가격”으로 고르면 사용됩니다. 이 브라우저에만 저장됩니다.",
+      "item": "아이템",
+      "price": "단가",
+      "add": "추가",
+      "paste": "가격 붙여넣기, 한 줄에 하나: 아이템 이름 가격",
+      "pasteApply": "저장",
+      "saveMarket": "현재 아이템의 시장 가격 저장 ({count})",
+      "saved": "저장한 아이템: {count}.",
+      "unknown": "인식하지 못함: {names}",
+      "empty": "저장한 가격이 없습니다.",
+      "filter": "필터",
+      "clear": "모두 삭제",
+      "clearConfirm": "저장한 가격을 모두 삭제할까요?",
+      "remove": "{name} 삭제",
+      "more": "{count}개가 더 있습니다. 필터로 찾으세요."
     }
   }
 }

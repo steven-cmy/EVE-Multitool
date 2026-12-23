@@ -16,18 +16,20 @@ import PlanFlow from '@/modules/industry/ui/Plan/PlanFlow.vue';
 import PlanTree from '@/modules/industry/ui/Plan/PlanTree.vue';
 import ProfileDrawer from '@/modules/industry/ui/Plan/ProfileDrawer.vue';
 import ProfilePanel from '@/modules/industry/ui/Plan/ProfilePanel.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import ShoppingList from '@/modules/industry/ui/Plan/ShoppingList.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
-import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import { copyText } from '@/modules/industry/store/copyText';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
 import { parsePlanQuery } from '@/modules/industry/domain/plan/entry';
+import { DEFAULT_ASSUMED_BLUEPRINT } from '@/modules/industry/domain/plan/resolve';
+import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
 import { buildTreeRows } from '@/modules/industry/domain/plan/tree';
-import type { NodeMethod, PriceProfile } from '@/modules/industry/domain/plan/types';
+import type { NodeMethod } from '@/modules/industry/domain/plan/types';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const i18n = useI18n();
@@ -50,23 +52,82 @@ const addTarget = () => {
   pending.value = null;
 };
 
-// 从物品详情页带参数进来：?add=<typeID>&qty=<n>
+/** 手填一张蓝图的 ME / TE；不给值就恢复成蓝图库或默认值 */
+const setBlueprint = (blueprintTypeID: number, value: { me: number; te: number } | undefined) => {
+  if (!value) return store.removeBlueprint(blueprintTypeID);
+  const owned = data.owned.libraryOf(blueprintTypeID);
+  store.upsertBlueprints([
+    { blueprintTypeID, ...value, original: owned?.original ?? true, runs: owned && !owned.original ? owned.ownedRuns : 1 },
+  ]);
+};
+
+// 从物品详情页或工业页带参数进来：?add=<typeID>&qty=<n>
 const applyQuery = () => {
   if (!store.ready || !data.bookReady.value) return;
   const query = parsePlanQuery(route.query);
   if (!query.add) return;
-  if (data.book.value.has(query.add)) store.addTarget(query.add, query.quantity ?? 1);
+  const recipe = data.book.value.get(query.add);
+  if (recipe) store.addTarget(query.add, query.quantity ?? 1);
+  if (recipe && query.carry) {
+    store.useSiteFacilities();
+    // 和计划现在用的不一样才记下来；T2 的蓝图由发明决定，不覆盖
+    const { me, te } = query.carry;
+    const owned = data.owned.libraryOf(recipe.blueprintTypeID);
+    const current = owned ?? DEFAULT_ASSUMED_BLUEPRINT;
+    if (recipe.kind === 'manufacturing' && !recipe.invention && me !== undefined && te !== undefined && (me !== current.me || te !== current.te)) {
+      setBlueprint(recipe.blueprintTypeID, { me, te });
+    }
+  }
   void router.replace({ name: 'industry-plan' });
 };
 watch([() => store.ready, data.bookReady, () => route.query], applyQuery, { immediate: true });
 
 // ---- 树 ----
-const collapsed = ref(new Set<number>());
+// 默认收起：只展开目标，和用户点了「造」或自己展开过的物品
+const EXPANDED_KEY = 'plan-expanded-v1';
+const readExpanded = (): Set<number> => {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '[]');
+    return new Set(Array.isArray(ids) ? ids.filter((id): id is number => Number.isInteger(id)) : []);
+  } catch {
+    return new Set();
+  }
+};
+const expanded = ref(readExpanded());
+const closedTargets = ref(new Set<number>());
+watch(expanded, (ids) => {
+  try {
+    localStorage.setItem(EXPANDED_KEY, JSON.stringify([...ids]));
+  } catch {
+    // 忽略存储错误
+  }
+});
+const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
+const buildIds = computed(() => (plan.value ? [...plan.value.nodes.values()].filter((node) => node.method === 'build').map((node) => node.typeID) : []));
+const collapsed = computed(
+  () => new Set(buildIds.value.filter((id) => (targetIds.value.has(id) ? closedTargets.value.has(id) : !expanded.value.has(id)))),
+);
+const withId = (ids: ReadonlySet<number>, typeID: number, on: boolean) => {
+  const next = new Set(ids);
+  if (on) next.add(typeID);
+  else next.delete(typeID);
+  return next;
+};
 const toggle = (typeID: number) => {
-  const next = new Set(collapsed.value);
-  if (next.has(typeID)) next.delete(typeID);
-  else next.add(typeID);
-  collapsed.value = next;
+  if (targetIds.value.has(typeID)) closedTargets.value = withId(closedTargets.value, typeID, !closedTargets.value.has(typeID));
+  else expanded.value = withId(expanded.value, typeID, !expanded.value.has(typeID));
+};
+const setMethod = (typeID: number, method: NodeMethod) => {
+  store.setMethod(typeID, method);
+  expanded.value = withId(expanded.value, typeID, method === 'build');
+};
+const expandAll = () => {
+  closedTargets.value = new Set();
+  expanded.value = new Set(buildIds.value);
+};
+const collapseAll = () => {
+  closedTargets.value = new Set();
+  expanded.value = new Set();
 };
 const onlyDisagree = ref(false);
 // 流程图（原材料在左、成品在右）或缩进列表；偏好存在本机
@@ -106,7 +167,9 @@ const adopt = () => {
 const recipeTypes = computed(() =>
   data.universe.value.filter((typeID) => data.book.value.has(typeID)),
 );
-const setAll = (method: NodeMethod) => store.setMethods(recipeTypes.value, method);
+/** 目标是这个计划要造的东西，「全买」只作用于组件 */
+const setAll = (method: NodeMethod) =>
+  store.setMethods(method === 'buy' ? recipeTypes.value.filter((typeID) => !targetIds.value.has(typeID)) : recipeTypes.value, method);
 
 // ---- 标签与抽屉 ----
 const tab = ref<'jobs' | 'batches' | 'shopping' | 'facilities' | 'profiles' | 'library'>('jobs');
@@ -141,7 +204,7 @@ const profileTab = ref<'character' | 'price'>('character');
 
 const systemNames = ref(new Map<number, string>());
 watch(
-  () => profiles.facilities.map((facility) => facility.systemID),
+  () => [...profiles.facilities.map((facility) => facility.systemID), ...PLAN_ACTIVITIES.map((activity) => data.facilityOf(activity).systemID)],
   async (ids) => {
     for (const id of new Set(ids)) {
       if (systemNames.value.has(id)) continue;
@@ -152,23 +215,13 @@ watch(
   },
   { immediate: true },
 );
+const usedFacilities = computed(() => ({
+  manufacturing: data.facilityOf('manufacturing'),
+  reaction: data.facilityOf('reaction'),
+  invention: data.facilityOf('invention'),
+  copying: data.facilityOf('copying'),
+}));
 const systemName = (id: number) => systemNames.value.get(id) ?? '';
-const hubKeyOf = (profile: PriceProfile, side: 'materials' | 'products') => {
-  const location = profile[side].location;
-  return TRADE_HUBS.find(
-    (hub) => hub.regionId === location.regionId && hub.stationId === location.stationId,
-  )?.key;
-};
-
-// ---- 手动价格：写进当前价格档案的 overrides ----
-const setOverride = async (typeID: number, value: number | undefined) => {
-  const profile = data.priceProfile.value;
-  const overrides = { ...profile.overrides };
-  if (value && value > 0) overrides[typeID] = value;
-  else delete overrides[typeID];
-  await profiles.upsert('price', { ...profile, overrides });
-};
-
 // ---- 导出 / 导入 ----
 const importing = ref(false);
 const importText = ref('');
@@ -299,13 +352,13 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         <n-button size="small" :disabled="!canReset" @click="store.resetAuto()">{{
           i18n.t('plan.tools.reset')
         }}</n-button>
-        <n-button size="small" quaternary @click="collapsed = new Set()">{{
+        <n-button size="small" quaternary @click="expandAll">{{
           i18n.t('plan.tools.expandAll')
         }}</n-button>
         <n-button
           size="small"
           quaternary
-          @click="collapsed = new Set(rows.filter((r) => r.expandable).map((r) => r.typeID))"
+          @click="collapseAll"
           >{{ i18n.t('plan.tools.collapseAll') }}</n-button
         >
         <span class="plan-spacer" />
@@ -353,6 +406,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :plan="plan"
             :collapsed="collapsed"
             :compares="data.compares.value"
+            :units="data.costs.value?.units"
             :prices="data.materialPrices.value"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
@@ -361,7 +415,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :decryptors="data.pricedDecryptors.value"
             :env="data.env.value"
             :only="onlyDisagree ? data.disagreements.value : undefined"
-            @method="(typeID, method) => store.setMethod(typeID, method)"
+            @method="setMethod"
+            @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
           />
@@ -375,6 +430,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             v-if="view === 'list'"
             :rows="rows"
             :compares="data.compares.value"
+            :units="data.costs.value?.units"
             :prices="data.materialPrices.value"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
@@ -382,7 +438,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :inventions="store.state.inventions"
             :decryptors="data.pricedDecryptors.value"
             :env="data.env.value"
-            @method="(typeID, method) => store.setMethod(typeID, method)"
+            @method="setMethod"
+            @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
           />
@@ -452,15 +509,16 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :plan="plan"
             :name-of="nameOf"
             :self-sources="store.state.selfSources"
-            :overrides="data.priceProfile.value.overrides"
+            :priced="data.industryPrices.items.materials.value"
+            :prices-loading="data.pricesLoading.value"
             @self="(typeID, source) => store.setSelfSource(typeID, source)"
-            @override="setOverride"
           />
         </section>
         <section v-show="tab === 'facilities'">
           <FacilityPanel
             :facilities="profiles.facilities"
             :selected="store.state.facilities"
+            :used="usedFacilities"
             :loaded="data.loaded.value"
             :system-name="systemName"
             @select="(activity, id) => store.setFacility(activity, id)"
@@ -474,10 +532,15 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :character-id="data.character.value.id"
             :price-id="data.priceProfile.value.id"
             :source-kind="data.skillSource.value.kind"
-            :hub-key-of="hubKeyOf"
             @character="(id) => store.chooseCharacter(id)"
             @price="(id) => store.choosePrice(id)"
             @manage="profileDrawer = true"
+          />
+          <PriceSettingsCard
+            :prices="data.industryPrices"
+            :materials="data.shopping.value.filter((line) => !line.bpc).map((line) => line.typeID)"
+            :products="store.state.targets.map((target) => target.typeID)"
+            :name-of="nameOf"
           />
         </section>
         <section v-show="tab === 'library'">

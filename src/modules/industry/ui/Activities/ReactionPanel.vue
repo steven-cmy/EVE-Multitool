@@ -3,14 +3,15 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import ReactionSetup from '@/modules/industry/ui/reaction/ReactionSetup.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import { useReactionSetup } from '@/modules/industry/store/useReactionSetup';
 import { useTypeNames } from '@/shared/type/useTypeNames';
@@ -37,7 +38,6 @@ const route = useRoute();
 const router = useRouter();
 const { nameOf, rowOf } = useTypeNames();
 const api = useReactionSetup();
-const basis = usePriceBasis('reaction-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'reaction-input-v1';
 interface Input {
@@ -127,16 +127,17 @@ const priceIds = computed(() => {
   if (root.value) ids.add(root.value.productTypeID);
   return [...ids];
 });
-const { prices } = useItemPrices(priceIds, basis);
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
 
 const rawRows = computed(() =>
   [...(chain.value?.raw.entries() ?? [])].map(([typeID, quantity]) => {
-    const unit = prices.value.get(typeID) ?? 0;
+    const unit = priceOrNaN(prices.value, typeID);
     return { typeID, quantity, unit, cost: quantity * unit };
   }),
 );
 const materialCost = computed(() => rawRows.value.reduce((sum, row) => sum + row.cost, 0));
-const productPrice = computed(() => (root.value ? (prices.value.get(root.value.productTypeID) ?? 0) : 0));
+const productPrice = computed(() => (root.value ? priceOrNaN(priced.prices.products.value, root.value.productTypeID) : 0));
 const revenue = computed(() => (first.value ? first.value.result.outputQuantity * productPrice.value : 0));
 const wallSeconds = computed(() => chain.value?.criticalSeconds ?? 0);
 const profit = computed(() => {
@@ -187,7 +188,7 @@ const schematicRows = computed<SchematicRow[]>(() => [
     key: 'items',
     icon: 'planetary',
     label: i18n.t('industry.tip.items'),
-    tiles: rawRows.value.map((row) => ({ typeID: row.typeID, quantity: row.quantity, name: nameOf(row.typeID), unitPrice: row.unit })),
+    tiles: rawRows.value.map((row) => ({ typeID: row.typeID, quantity: row.quantity, name: nameOf(row.typeID), unitPrice: prices.value.get(row.typeID) })),
     flex: true,
   },
 ]);
@@ -200,7 +201,7 @@ const stageSkills = computed(() =>
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 /** 「开始」：把这次反应的产物按数量加进生产计划 */
 const toPlan = () => {
-  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity));
+  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity, {}));
 };
 const stageRuns = computed(() => first.value?.runs ?? input.runs);
 const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
@@ -219,7 +220,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
       :blueprint-type-i-d="input.blueprint ?? undefined"
       :activities="input.blueprint ? table.get(input.blueprint)?.activities : undefined"
       :rows="schematicRows"
-      :product="{ typeID: root?.productTypeID, name: root ? nameOf(root.productTypeID) : '', quantity: first?.result.outputQuantity ?? 1, unitPrice: productPrice }"
+      :product="{ typeID: root?.productTypeID, name: root ? nameOf(root.productTypeID) : '', quantity: first?.result.outputQuantity ?? 1, unitPrice: productPrice > 0 ? productPrice : undefined }"
       :outcomes="root ? [{ typeID: root.productTypeID, name: nameOf(root.productTypeID), isItem: true }] : []"
       :outcome-index="root ? 0 : undefined"
       :outcome-stats="false"
@@ -250,7 +251,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="rawRows.map((row) => row.typeID)" :products="root ? [root.productTypeID] : []" :name-of="nameOf" :list="false" />
 
       <n-alert v-if="tableError" type="error" :title="$t('types.loadFailed')">{{ tableError }}</n-alert>
       <n-alert v-else-if="notReaction" type="warning">{{ $t('reaction.notReaction') }}</n-alert>
@@ -353,7 +354,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
                 <tr v-for="row in rawRows" :key="row.typeID">
                   <td><TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" /></td>
                   <td class="num">{{ row.quantity.toLocaleString() }}</td>
-                  <td class="num"><PriceText v-if="row.unit > 0" :value="row.unit" /><span v-else>—</span></td>
+                  <td class="num"><PriceCell :type-id="row.typeID" :name="nameOf(row.typeID)" :item="priced.items.materials.value.get(row.typeID)" :loading="priced.loading.value" /></td>
                   <td class="num"><PriceText v-if="row.unit > 0" :value="row.cost" /><span v-else>—</span></td>
                 </tr>
               </tbody>
@@ -408,7 +409,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
           <div class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('reaction.profit.productPrice') }}</span>
-              <strong><PriceText v-if="productPrice > 0" :value="productPrice" /><span v-else>—</span></strong>
+              <strong><PriceCell :type-id="root.productTypeID" :name="nameOf(root.productTypeID)" :item="priced.items.products.value.get(root.productTypeID)" :loading="priced.loading.value" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.revenue') }}</span>

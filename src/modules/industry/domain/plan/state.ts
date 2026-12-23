@@ -8,6 +8,8 @@ export const PLAN_ACTIVITIES: readonly Activity[] = ['manufacturing', 'reaction'
 
 export const DEFAULT_FACILITY_ID = 'default-facility';
 export const DEFAULT_REACTION_FACILITY_ID = 'plan-reaction-default';
+/** 不是设施档案，表示跟随工业页选的生产地点 */
+export const SITE_FACILITY_ID = 'production-site';
 
 /** 多角色：哪些角色档案参与、任务手动指定、任务拆分与结转设置 */
 export interface CrewState {
@@ -66,8 +68,10 @@ export interface PlanState {
   /** typeID → 买 / 造；自动不存 */
   overrides: Record<number, 'buy' | 'build'>;
   selfSources: Record<number, SelfSource>;
-  /** 各活动用哪个设施档案 */
+  /** 各活动用哪个设施档案；SITE_FACILITY_ID = 跟随工业页选的生产地点 */
   facilities: Record<Activity, string>;
+  /** 已经检查过要不要改成跟随生产地点（只在有这个选项之前保存的计划上做一次） */
+  siteChecked: boolean;
   characterId: string;
   /** 用户手选过角色档案；没选过时已登录的 ESI 角色优先 */
   characterChosen: boolean;
@@ -105,11 +109,12 @@ export const defaultPlanState = (): PlanState => ({
   overrides: {},
   selfSources: {},
   facilities: {
-    manufacturing: DEFAULT_FACILITY_ID,
-    reaction: DEFAULT_REACTION_FACILITY_ID,
-    invention: DEFAULT_FACILITY_ID,
-    copying: DEFAULT_FACILITY_ID,
+    manufacturing: SITE_FACILITY_ID,
+    reaction: SITE_FACILITY_ID,
+    invention: SITE_FACILITY_ID,
+    copying: SITE_FACILITY_ID,
   },
+  siteChecked: true,
   characterId: 'default-character',
   characterChosen: false,
   priceId: 'default-price',
@@ -212,6 +217,7 @@ export function parsePlanState(raw: unknown): PlanState {
     overrides,
     selfSources,
     facilities,
+    siteChecked: p.siteChecked === true,
     characterId: typeof p.characterId === 'string' && p.characterId ? p.characterId : fallback.characterId,
     characterChosen: p.characterChosen === true,
     priceId: typeof p.priceId === 'string' && p.priceId ? p.priceId : fallback.priceId,

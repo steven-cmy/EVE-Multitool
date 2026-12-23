@@ -48,7 +48,7 @@ interface Column {
   total: number;
 }
 const column = (plan: ResolvedPlan, summary: PlanSummary): Column => ({
-  cost: summary.totalCost,
+  cost: summary.goodsCost,
   profit: summary.profit,
   perHour: summary.perCriticalHour,
   critical: plan.criticalSeconds,

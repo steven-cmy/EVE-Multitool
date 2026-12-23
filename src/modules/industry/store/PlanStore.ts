@@ -1,7 +1,7 @@
 import { ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/core/db/db';
-import { MAX_ROUNDS, PLAN_ACTIVITIES, DEFAULT_REACTION_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/modules/industry/domain/plan/state';
+import { MAX_ROUNDS, PLAN_ACTIVITIES, DEFAULT_FACILITY_ID, DEFAULT_REACTION_FACILITY_ID, SITE_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/modules/industry/domain/plan/state';
 import {
   DEFAULT_INVENTION_PREFS,
   type NodeMethod,
@@ -11,6 +11,7 @@ import {
   type InventionPrefs,
   type Objective,
 } from '@/modules/industry/domain/plan/types';
+import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
@@ -28,6 +29,14 @@ const defaultReactionFacility = (): FacilityProfile => ({
   taxByActivity: { reaction: 0.025 },
 });
 
+/** 内容和自带的默认设施一样，也就是用户没改过 */
+const untouched = (facility: FacilityProfile | undefined, original: FacilityProfile) =>
+  !facility ||
+  (facility.structure === original.structure &&
+    facility.systemID === original.systemID &&
+    facility.rigs.length === 0 &&
+    JSON.stringify(facility.taxByActivity) === JSON.stringify(original.taxByActivity));
+
 /**
  * 当前生产计划：目标、买 / 造选择、自产原料、各活动用的设施档案、角色与价格档案。
  * 自动保存在 IndexedDB（`Plans` 表）；设施 / 角色 / 价格档案本身在 ProfileStore。
@@ -44,8 +53,21 @@ export const usePlanStore = defineStore('PlanStore', () => {
       await profiles.upsert('facility', defaultReactionFacility());
     }
     const row = await db.Plans.get(PLAN_ID).catch(() => undefined);
-    state.value = parsePlanState(row?.data);
+    state.value = followSite(row ? parsePlanState(row.data) : defaultPlanState());
     ready.value = true;
+  }
+
+  /** 以前保存的计划：一直用自带默认设施、也没改过它的活动，改为跟随生产地点；自己选过或改过的不动 */
+  function followSite(plan: PlanState): PlanState {
+    if (plan.siteChecked) return plan;
+    const { facilities } = useProfileStore();
+    for (const activity of PLAN_ACTIVITIES) {
+      const id = plan.facilities[activity];
+      const original = id === DEFAULT_FACILITY_ID ? defaultFacility() : id === DEFAULT_REACTION_FACILITY_ID ? defaultReactionFacility() : undefined;
+      if (original && untouched(facilities.find((facility) => facility.id === id), original)) plan.facilities[activity] = SITE_FACILITY_ID;
+    }
+    plan.siteChecked = true;
+    return plan;
   }
 
   const persist = () => {
@@ -223,6 +245,10 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setFacility(activity: Activity, id: string) {
     state.value.facilities = { ...state.value.facilities, [activity]: id };
   }
+  /** 从工业页带任务过来：这个计划的设施全部跟随生产地点 */
+  function useSiteFacilities() {
+    for (const activity of PLAN_ACTIVITIES) setFacility(activity, SITE_FACILITY_ID);
+  }
   function chooseCharacter(id: string) {
     state.value.characterId = id;
     state.value.characterChosen = true;
@@ -234,7 +260,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
   /** 导出 / 导入计划 JSON */
   const exportJson = () => JSON.stringify(state.value, null, 2);
   function importJson(text: string) {
-    state.value = parsePlanState(JSON.parse(text));
+    state.value = followSite(parsePlanState(JSON.parse(text)));
   }
 
   return {
@@ -274,6 +300,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setRounds,
     setCarry,
     setFacility,
+    useSiteFacilities,
     chooseCharacter,
     choosePrice,
     exportJson,

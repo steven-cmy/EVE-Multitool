@@ -19,8 +19,6 @@
     "facilityNpc": "NPC 空间站",
     "system": "星系",
     "alpha": "Alpha 克隆",
-    "materialPrice": "材料价格",
-    "productPrice": "产品价格",
     "noBlueprint": "该物品没有制造蓝图。",
     "jobCost": "任务费",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "平均每份拷贝的用时",
     "partJob": "发明任务费",
     "partBpc": "T1 蓝图拷贝（1 流程）",
-    "missingPrices": "有数据核心没有查到价格，成本偏低。",
     "noEiv": "没有取到 T1 物品的估算价值（EIV），任务费可能为 0。",
     "consumed": "每次尝试（无论成败）都会消耗数据核心和解码器，并用掉输入拷贝的 1 个流程；成功才得到蓝图拷贝，所以期望成本 = 单次成本 ÷ 成功率。",
     "t2Product": "T2 产物",
@@ -451,7 +448,7 @@
     "slotHint": "反应任务要几小时到几天，期间一直占用一个槽位。槽位不够用时，请比较每槽位小时 ISK。反应链的实际用时按槽位足够、各步骤之间不等待计算。",
     "profit": {
       "title": "产出与利润",
-      "productPrice": "产物单价（所选市场）",
+      "productPrice": "产物单价",
       "margin": "成本利润率",
       "perHour": "每小时 ISK（按实际用时）",
       "perSlotHour": "每槽位小时 ISK",
@@ -524,7 +521,7 @@
         "build": "这个物品一律自造（固定）",
         "auto": "交给计划决定（有配方就造）"
       },
-      "compareNote": "「造」按直接买材料的价格加任务费估算，只算一层，不作为推荐。同一物品在多处使用时合并成一个任务。",
+      "compareNote": "「造」= 单位造价 × 需求量。材料选了自己造的，按它的造价算；其余按价格设置算。同一物品在多处使用时合并计算。",
       "src": {
         "esi": "ESI",
         "manual": "手填",
@@ -542,7 +539,11 @@
       "ownedRuns": "BPC 流程数：拥有 {have}，需要 {need}",
       "bpoOwned": "原版 BPO（流程数不限）",
       "fromStock": "库存抵扣 {n}",
-      "fromStockTip": "由库存抵扣：只对剩余部分安排制造或购买。"
+      "fromStockTip": "由库存抵扣：只对剩余部分安排制造或购买。",
+      "unitCost": "自造",
+      "unitCostTip": "自造造价：材料、任务费和发明费的整批成本 ÷ 产量",
+      "editLevels": "修改 {name} 的 ME / TE",
+      "levelsApply": "应用"
     },
     "summary": {
       "title": "汇总",
@@ -560,10 +561,13 @@
       "critical": "关键路径",
       "criticalNote": "任务总时间 {total}（槽位足够时按关键路径）",
       "jobs": "任务数",
-      "surplus": "多余未卖出：{name} × {n}",
+      "surplus": "多造：{name} × {n}",
       "makespan": "槽位限制下完工",
       "makespanNote": "按角色分配后；最忙的槽位要做 {rounds} 轮",
-      "perMakespanHour": "ISK / 槽位约束下的小时"
+      "perMakespanHour": "ISK / 槽位约束下的小时",
+      "surplusCost": "余料占用",
+      "surplusNote": "多造出来的部分按造价单独列出，不算进利润。",
+      "surplusItems": "余料清单（{n} 种）"
     },
     "jobs": {
       "activity": "活动",
@@ -602,8 +606,6 @@
       "cost": "金额",
       "self": "自产",
       "expected": "期望值（发明）",
-      "noPrice": "无价格",
-      "manual": "手填价格",
       "markSelf": "标为自产",
       "unmarkSelf": "改回购买",
       "selfTitle": "自产原料",
@@ -627,7 +629,7 @@
       "bpcShort": "{name} 的 BPC 流程数不够：还差 {short} 个流程（需要再拷贝或购买 BPC）。"
     },
     "facility": {
-      "note": "每种活动各用一个设施档案，决定任务费、时间与材料加成。",
+      "note": "每种活动默认跟随上面的地点（和工业页共用），也可以单独换成一个设施档案。",
       "costIndex": "成本指数",
       "tax": "设施税",
       "mismatch": "这种建筑不能进行该活动",
@@ -659,7 +661,9 @@
       "reactionRigNote": "反应改装件取自 SDE；建筑加成跟随所选建筑。",
       "scienceNote": "发明与拷贝的科研建筑改装件未计入（估算）。",
       "save": "保存",
-      "delete": "删除"
+      "delete": "删除",
+      "followSite": "跟随生产地点",
+      "followReaction": "跟随反应地点"
     },
     "profiles": {
       "source": {
@@ -671,10 +675,6 @@
       "manage": "管理档案",
       "character": "角色",
       "price": "价格",
-      "materialsLine": "材料：{hub}，{side}，{method}",
-      "productsLine": "产物：{hub}，{side}，{method}",
-      "materials": "材料价格",
-      "products": "产物价格",
       "side": {
         "sell": "卖单",
         "buy": "买单"
@@ -697,7 +697,6 @@
       "inventionSkillNote": "这里没列出的发明相关技能：手填档案按 V、ESI 档案缺失时按 0。",
       "save": "保存",
       "delete": "删除",
-      "hub": "市场枢纽",
       "sideLabel": "订单方向",
       "methodLabel": "取价方式",
       "salesTaxOverride": "销售税覆盖（%）",
@@ -929,6 +928,58 @@
       "viewFlow": "流程图",
       "viewList": "列表",
       "noInvention": "这个物品没有更多可设置的内容。"
+    }
+  },
+  "prices": {
+    "settings": "价格设置",
+    "title": "价格",
+    "shared": "工业页和生产计划共用这一份。",
+    "materials": "材料",
+    "products": "产物",
+    "source": {
+      "label": "价格来源",
+      "market": "市场价",
+      "stored": "储存价格"
+    },
+    "place": "星系或星域",
+    "placeSearch": "搜索星系或星域",
+    "region": "{name}（星域）",
+    "storedFallback": "储存价格表里没有的物品，按这一行选的市场价算。",
+    "origin": {
+      "manual": "手动",
+      "stored": "储存",
+      "market": "市场"
+    },
+    "none": "没有价格",
+    "failed": "市场价没读到，请稍后再试，或手动填价格。",
+    "missing": "{count} 种物品没有价格。用到它们的成本和利润显示为“—”，点“没有价格”可以手动填。",
+    "items": "物品单价（{count}）",
+    "edit": "点击修改价格",
+    "editOf": "修改价格：{name}",
+    "manual": "手动价格",
+    "apply": "用这个价格",
+    "toStored": "存进储存价格",
+    "restore": "恢复",
+    "restoreAll": "全部恢复（{count}）",
+    "restoreAllConfirm": "清除全部手动价格？",
+    "table": {
+      "open": "储存价格表（{count}）",
+      "title": "储存价格表",
+      "note": "把“价格来源”选成“储存价格”后，按这张表取价。只存在这个浏览器里。",
+      "item": "物品",
+      "price": "单价",
+      "add": "添加",
+      "paste": "粘贴价格，每行一个：物品名称 价格",
+      "pasteApply": "存入",
+      "saveMarket": "存入当前物品的市场价（{count}）",
+      "saved": "已存入 {count} 种物品。",
+      "unknown": "没认出：{names}",
+      "empty": "还没有储存价格。",
+      "filter": "筛选",
+      "clear": "清空",
+      "clearConfirm": "清空整张储存价格表？",
+      "remove": "删除 {name}",
+      "more": "还有 {count} 种没显示，请用筛选查找。"
     }
   }
 }

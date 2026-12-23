@@ -7,13 +7,12 @@ import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { SCIENCE_SKILL, laboratorySlots } from '@/modules/industry/domain/blueprints/science';
 import { estimatedItemValue } from '@/modules/industry/domain/manufacturing';
@@ -37,7 +36,6 @@ const route = useRoute();
 const router = useRouter();
 const { nameOf } = useTypeNames();
 const api = useBlueprintSetup();
-const basis = usePriceBasis('research-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'research-input-v1';
 interface Input {
@@ -189,7 +187,8 @@ const parallelSeconds = computed(() =>
 const totalFee = computed(() => kinds.filter(has).reduce((sum, kind) => sum + results.value[kind].totalFee, 0));
 
 const priceIds = computed(() => materials.value.map((m) => m.typeID));
-const { prices } = useItemPrices(priceIds, basis);
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
 const payback = computed(() =>
   has('material') && materials.value.length
     ? researchPayback({
@@ -335,7 +334,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="priceIds" :name-of="nameOf" />
 
       <n-alert v-if="error === 'notResearchable'" type="warning">{{ $t('research.notResearchable') }}</n-alert>
       <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>
@@ -465,7 +464,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
             </div>
             <div class="bp-stat">
               <span>{{ $t('research.payback.breakEven') }}</span>
-              <strong>{{ payback.savedPerBatch > 0 ? `${num(payback.batches, 1)} / ${num(payback.runsToBreakEven, 0)}` : $t('research.payback.never') }}</strong>
+              <strong>{{ payback.savedPerBatch > 0 ? `${num(payback.batches, 1)} / ${num(payback.runsToBreakEven, 0)}` : Number.isNaN(payback.savedPerBatch) ? '—' : $t('research.payback.never') }}</strong>
             </div>
           </div>
           <p v-if="has('time') && manufacturing" class="bp-note">

@@ -19,8 +19,6 @@
     "facilityNpc": "Estación PNJ",
     "system": "Sistema solar",
     "alpha": "Clon Alfa",
-    "materialPrice": "Precio de materiales",
-    "productPrice": "Precio del producto",
     "noBlueprint": "Este objeto no tiene plano de fabricación.",
     "jobCost": "Coste del trabajo",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "Tiempo medio por copia",
     "partJob": "Tarifa del trabajo de invención",
     "partBpc": "Copia de plano T1 (1 ejecución)",
-    "missingPrices": "Faltan precios de algunos núcleos de datos; el coste está subestimado.",
     "noEiv": "Sin valor estimado (EIV) del objeto T1; la tarifa puede ser 0.",
     "consumed": "Cada intento, con éxito o no, consume los núcleos de datos y el desencriptador y una ejecución de la copia de entrada; solo un éxito da una copia, así que coste esperado = coste por intento ÷ probabilidad.",
     "t2Product": "Producto T2",
@@ -451,7 +448,7 @@
     "slotHint": "Los trabajos de reacción duran de horas a días y ocupan un slot todo el tiempo; si los slots son el límite, compara ISK por hora de slot. El tiempo total de una cadena supone slots suficientes y sin esperas entre pasos.",
     "profit": {
       "title": "Producción y beneficio",
-      "productPrice": "Precio del producto (mercado elegido)",
+      "productPrice": "Precio del producto",
       "margin": "Margen sobre el coste",
       "perHour": "ISK por hora (tiempo real)",
       "perSlotHour": "ISK por hora de slot",
@@ -524,7 +521,7 @@
         "build": "Fabricar siempre este objeto (fijado)",
         "auto": "Que decida el plan (fabrica si hay receta)"
       },
-      "compareNote": "«Fabricar» valora los materiales a su precio de compra directo más las tasas del trabajo (un solo nivel, sin recomendación). Un objeto usado en varios sitios es un único trabajo fusionado.",
+      "compareNote": "«Fabricar» = coste unitario × demanda. Los materiales que fabricas tú cuentan a su coste de fabricación; el resto usa los ajustes de precios. Un objeto usado en varios sitios se agrupa.",
       "src": {
         "esi": "ESI",
         "manual": "manual",
@@ -542,7 +539,11 @@
       "ownedRuns": "Ejecuciones de BPC: tienes {have}, necesitas {need}",
       "bpoOwned": "BPO (ejecuciones ilimitadas)",
       "fromStock": "−{n} del stock",
-      "fromStockTip": "Cubierto por el stock: solo se fabrica o compra el resto."
+      "fromStockTip": "Cubierto por el stock: solo se fabrica o compra el resto.",
+      "unitCost": "Fabricado",
+      "unitCostTip": "Coste unitario propio: materiales, tasas e invención de todo el lote ÷ producción",
+      "editLevels": "Editar ME / TE de {name}",
+      "levelsApply": "Aplicar"
     },
     "summary": {
       "title": "Resumen",
@@ -560,10 +561,13 @@
       "critical": "Ruta crítica",
       "criticalNote": "Tiempo total de trabajos {total} (con huecos suficientes: ruta crítica)",
       "jobs": "Trabajos",
-      "surplus": "Sobrante sin vender: {name} × {n}",
+      "surplus": "Producción extra: {name} × {n}",
       "makespan": "Termina con límite de ranuras",
       "makespanNote": "Tras asignar a personajes; {rounds} ronda(s) en la ranura más ocupada",
-      "perMakespanHour": "ISK / hora con límite de ranuras"
+      "perMakespanHour": "ISK / hora con límite de ranuras",
+      "surplusCost": "Retenido en sobrantes",
+      "surplusNote": "La producción extra se muestra aparte a su coste y no cuenta en el beneficio.",
+      "surplusItems": "Lista de sobrantes ({n})"
     },
     "jobs": {
       "activity": "Actividad",
@@ -602,8 +606,6 @@
       "cost": "Coste",
       "self": "Autoabastecimiento",
       "expected": "esperado (invención)",
-      "noPrice": "Sin precio",
-      "manual": "Precio manual",
       "markSelf": "Autoabastecer",
       "unmarkSelf": "Volver a comprar",
       "selfTitle": "Materiales autoabastecidos",
@@ -627,7 +629,7 @@
       "bpcShort": "Faltan ejecuciones de BPC para {name}: {short} más (copia o compra otro BPC)."
     },
     "facility": {
-      "note": "Un perfil de instalación por actividad; fija coste, tiempo y bonos de materiales.",
+      "note": "Cada actividad sigue los lugares de arriba (compartidos con la página de industria), salvo que elijas otro perfil de instalación.",
       "costIndex": "Índice de coste",
       "tax": "Impuesto de instalación",
       "mismatch": "Esta estructura no puede realizar esta actividad",
@@ -659,7 +661,9 @@
       "reactionRigNote": "Los rigs de reacción vienen del SDE; el bono de estructura sigue a la estructura elegida.",
       "scienceNote": "No se cuentan los rigs de estructuras científicas para invención y copia (estimación).",
       "save": "Guardar",
-      "delete": "Eliminar"
+      "delete": "Eliminar",
+      "followSite": "Seguir el lugar de producción",
+      "followReaction": "Seguir el lugar de reacción"
     },
     "profiles": {
       "source": {
@@ -671,10 +675,6 @@
       "manage": "Gestionar perfiles",
       "character": "Personaje",
       "price": "Precios",
-      "materialsLine": "Materiales: {hub}, {side}, {method}",
-      "productsLine": "Productos: {hub}, {side}, {method}",
-      "materials": "Precios de materiales",
-      "products": "Precios de productos",
       "side": {
         "sell": "Órdenes de venta",
         "buy": "Órdenes de compra"
@@ -697,7 +697,6 @@
       "inventionSkillNote": "Las habilidades de invención no listadas valen V en perfiles manuales y 0 en perfiles ESI si faltan.",
       "save": "Guardar",
       "delete": "Eliminar",
-      "hub": "Centro comercial",
       "sideLabel": "Tipo de órdenes",
       "methodLabel": "Método de precio",
       "salesTaxOverride": "Impuesto de ventas manual (%)",
@@ -929,6 +928,58 @@
       "viewFlow": "Diagrama",
       "viewList": "Lista",
       "noInvention": "No hay nada más que configurar para este objeto."
+    }
+  },
+  "prices": {
+    "settings": "Ajustes de precios",
+    "title": "Precios",
+    "shared": "Compartidos por la página de industria y el plan de producción.",
+    "materials": "Materiales",
+    "products": "Productos",
+    "source": {
+      "label": "Origen del precio",
+      "market": "Mercado",
+      "stored": "Precios guardados"
+    },
+    "place": "Sistema o región",
+    "placeSearch": "Buscar sistema o región",
+    "region": "{name} (región)",
+    "storedFallback": "Los objetos sin precio guardado usan el precio de mercado elegido en esta fila.",
+    "origin": {
+      "manual": "Manual",
+      "stored": "Guardado",
+      "market": "Mercado"
+    },
+    "none": "Sin precio",
+    "failed": "No se pudieron cargar los precios de mercado. Inténtalo más tarde o introdúcelos a mano.",
+    "missing": "Objetos sin precio: {count}. Los costes y beneficios que dependen de ellos muestran «—». Haz clic en «Sin precio» para introducirlo.",
+    "items": "Precios unitarios ({count})",
+    "edit": "Haz clic para cambiar el precio",
+    "editOf": "Cambiar precio: {name}",
+    "manual": "Precio manual",
+    "apply": "Usar este precio",
+    "toStored": "Añadir a precios guardados",
+    "restore": "Restaurar",
+    "restoreAll": "Restaurar todo ({count})",
+    "restoreAllConfirm": "¿Borrar todos los precios manuales?",
+    "table": {
+      "open": "Precios guardados ({count})",
+      "title": "Precios guardados",
+      "note": "Se usan cuando el origen del precio es «Precios guardados». Solo se guardan en este navegador.",
+      "item": "Objeto",
+      "price": "Precio unitario",
+      "add": "Añadir",
+      "paste": "Pega precios, uno por línea: nombre del objeto y precio",
+      "pasteApply": "Guardar",
+      "saveMarket": "Guardar precios de mercado de los objetos actuales ({count})",
+      "saved": "Objetos guardados: {count}.",
+      "unknown": "No reconocido: {names}",
+      "empty": "Aún no hay precios guardados.",
+      "filter": "Filtrar",
+      "clear": "Borrar todo",
+      "clearConfirm": "¿Borrar todos los precios guardados?",
+      "remove": "Quitar {name}",
+      "more": "{count} más sin mostrar. Usa el filtro para encontrarlos."
     }
   }
 }

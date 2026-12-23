@@ -43,23 +43,3 @@ export const priceOfStats = (stats: MarketStats | undefined, basis: PriceBasisIn
   const value = sidePrice(stats[basis.side], basis.method);
   return value > 0 ? value : undefined;
 };
-
-/** 价格表：手改价（档案 overrides）优先，其次市场统计 */
-export function buildPriceTable(
-  ids: readonly number[],
-  stats: ReadonlyMap<number, MarketStats>,
-  basis: PriceBasisInput,
-  overrides: Readonly<Record<number, number>> = {},
-): Map<number, number> {
-  const table = new Map<number, number>();
-  for (const id of ids) {
-    const manual = overrides[id];
-    if (typeof manual === 'number' && manual > 0) {
-      table.set(id, manual);
-      continue;
-    }
-    const price = priceOfStats(stats.get(id), basis);
-    if (price !== undefined) table.set(id, price);
-  }
-  return table;
-}
