@@ -20,7 +20,7 @@
     "unsupported": "当前图标服务不支持：",
     "blocked": {
       "noIcon": "不画物品图标",
-      "ownBackground": "蓝图、反应公式和遗物的图标自带背景，再加一层背景或叠加层",
+      "ownBackground": "蓝图、反应公式和古文物的图标自带背景，再加一层背景或叠加层",
       "mixedLayers": "背景和叠加层一个用蓝图原版、一个用蓝图拷贝",
       "mixedBadges": "旧版和新版角标混用"
     },
