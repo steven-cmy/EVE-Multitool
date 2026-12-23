@@ -720,7 +720,8 @@ export function readStats(
     ),
     sensorType,
     sensors,
-    maxTargets: derived('maxTargets'),
+    // 天象按百分比减少可锁定目标数时向上取整（和 PyFa 一致）
+    maxTargets: Math.ceil(derived('maxTargets') - 1e-6),
     mass: attr(4),
     inertia: attr(ATTRIBUTES.agility),
     alignTime: derived('alignTime'),

@@ -8,6 +8,8 @@
 //     按固定种子给每种 Upwell 建筑随机装配，写出 structures.json（不需要先 pull，需要 public/sde）。
 //   node scripts/pyfa-regression/generate.mjs boosts <PyFa 源码目录> <缓存目录>
 //     从 cases.json 的装配里挑一批，加上标准指挥加成和提供加成的装配，写出 boosts.json。
+//   node scripts/pyfa-regression/generate.mjs environments <PyFa 源码目录> <缓存目录>
+//     同上，加上天象等环境效果，写出 environments.json。
 //
 // 详见同目录 README.md。
 import { execFileSync } from 'node:child_process';
@@ -327,6 +329,7 @@ function writeFixture(pyfaDir, cacheDir, cases, fixtureName) {
       mode: result.mode,
       // 每个模块一段：槽位首字母 + 序号 + 状态首字母，例如 h0a = 高槽 0 激活
       ...(entry.boosts ? { boosts: entry.boosts } : {}),
+      ...(entry.environment ? { environment: entry.environment } : {}),
       states: result.states.map(([rack, index, , state]) => `${RACK_CODE[rack]}${index}${STATE_CODE[state]}`).join(' '),
       drones: result.drones,
       fighters: result.fighters,
@@ -468,8 +471,45 @@ async function boosts(pyfaDir, cacheDir) {
   writeFixture(pyfaDir, cacheDir, cases, 'boosts.json');
 }
 
+/** 环境效果：每种（每个等级）各用三艘不同的船，再加一批天象和指挥加成叠在一起的 */
+async function environments(pyfaDir, cacheDir) {
+  mkdirSync(cacheDir, { recursive: true });
+  const load = (path) => import(pathToFileURL(join(root, 'src/modules/fitting/domain', path)).href);
+  const { ENVIRONMENT_GROUPS } = await load('environments.ts');
+  const { LINK_CATEGORIES } = await load('boosts.ts');
+  const { random, pick } = randomizer(777);
+  const targets = hullFits();
+  const cases = [];
+  const add = (environment, links = []) => {
+    const [id, eft] = targets[cases.length % targets.length];
+    cases.push({
+      id: `${id}#env${cases.length}`,
+      eft,
+      environment,
+      ...(links.length > 0 ? { boosts: { links, fits: [] } } : {}),
+      cfg: {
+        seed: cases.length,
+        environment,
+        links: links.map((item) => ({ type: item.link, strength: item.strength, mindlink: item.mindlink })),
+      },
+    });
+  };
+  const ids = (key) => ENVIRONMENT_GROUPS.find((group) => group.key === key).options.map((option) => option.typeID);
+  for (let round = 0; round < 3; round++) {
+    for (const group of ENVIRONMENT_GROUPS) for (const option of group.options) add([option.typeID]);
+  }
+  for (let index = 0; index < 40; index++) {
+    add(
+      [pick(ids('wormhole'))],
+      [0, 1].map(() => ({ link: pick(LINK_CATEGORIES).key, strength: Math.floor(random() * 6), mindlink: random() < 0.5 })),
+    );
+  }
+  writeFixture(pyfaDir, cacheDir, cases, 'environments.json');
+}
+
 if (command === 'pull') await pull(args[0]);
 else if (command === 'build') build(resolve(args[0]), resolve(args[1]));
 else if (command === 'structures') structures(resolve(args[0]), resolve(args[1]));
 else if (command === 'boosts') await boosts(resolve(args[0]), resolve(args[1]));
-else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures|boosts <pyfa-src> <cache>');
+else if (command === 'environments') await environments(resolve(args[0]), resolve(args[1]));
+else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures|boosts|environments <pyfa-src> <cache>');

@@ -361,7 +361,8 @@
       "revertMutation": "Revert mutation",
       "importItem": "Import item",
       "structureCore": "Quantum core",
-      "boosts": "Command boosts"
+      "boosts": "Command boosts",
+      "environment": "Environment"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
@@ -405,7 +406,7 @@
       "needsLogin": "This character's login has expired.",
       "name": "Fitting name",
       "cancel": "Cancel",
-      "content": "Loaded charges and active implants and boosters go into the cargo hold; module states are not saved.",
+      "content": "Loaded charges and active implants and boosters go into the cargo hold; module states, boosts and environments are not saved.",
       "mutated": "{count} mutated modules or drones: in-game fittings only record the type, so the rolled values are lost.",
       "deleteOldFailed": "The new fitting is saved, but the old “{name}” was not deleted, so both exist now: {reason}",
       "unknown": "ESI did not confirm, so the fitting may or may not have been saved. Refresh the list in 5 minutes to check before trying again. The old fitting was not changed.",
@@ -477,6 +478,40 @@
       "outdated": "The original fit has been saved with changes",
       "remove": "Remove",
       "hint": "Standard boosts assume max skills and T2 command bursts. Only the strongest boost of each kind applies."
+    },
+    "environment": {
+      "title": "Environment",
+      "add": "Add a wormhole effect, storm, abyssal weather…",
+      "remove": "Remove",
+      "hint": "Values come from the game data. Effects that never occur together replace each other.",
+      "groups": {
+        "wormhole": "Wormhole effects",
+        "storm": "Metaliminal and ice storms",
+        "weather": "Abyssal weather",
+        "cloud": "Abyssal clouds",
+        "incursion": "Incursions",
+        "other": "Other"
+      },
+      "names": {
+        "47436": "Small Caustic Cloud",
+        "47439": "Small Bioluminescence Cloud",
+        "47440": "Medium Bioluminescence Cloud",
+        "47441": "Large Bioluminescence Cloud",
+        "47467": "Medium Caustic Cloud",
+        "47468": "Large Caustic Cloud",
+        "47472": "Medium Filament Cloud",
+        "47473": "Large Filament Cloud",
+        "47620": "Small Filament Cloud",
+        "47862": "Exotic Particle Storm",
+        "47863": "Dark Matter Field",
+        "47864": "Plasma Firestorm",
+        "47865": "Electrical Storm",
+        "47866": "Gamma-Ray Afterglow",
+        "87164": "Triglavian System Effects - Pochven",
+        "87177": "Triglavian System Effects - Minor Victory",
+        "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
+        "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
     }
   }
 }

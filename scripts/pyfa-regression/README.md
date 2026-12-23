@@ -22,11 +22,15 @@
   随机条件。目前和 PyFa 全部一致，没有登记的差异。
 - `fixtures/pyfa/boosts.json`：54 个指挥加成用例。装配取自 `cases.json`，每种标准加成（PyFa 的通用指挥链）
   各一次，另外 30 次由装着指挥脉冲波的装配提供加成，部分再叠几条标准加成，检查同类取最强。
+- `fixtures/pyfa/environments.json`：310 个环境影响用例。每种天象、风暴、深渊天气、入侵等（含每个等级）各用
+  三艘不同的船算一次，另外 40 次把虫洞天象和标准指挥加成叠在一起。
 - `fixtures/pyfa/known.json`：已知的不一致，格式是“用例 → 字段 → 类别”。类别分两种：
   - 我们还没修的差距，例如 `security-status`（界面还没有安全等级输入）。
   - PyFa 自己不准、按引擎为准的地方，以 `pyfa-` 开头：`pyfa-rah-approx`（反应装甲近似）、
     `pyfa-rounding`（CPU / 能量小数）、`pyfa-cycle-rounding`（循环时间的浮点误差直接截断，
-    电容差千分之几）、`pyfa-cargo-drones`（导入时把货柜里的无人机放进无人机舱）。
+    电容差千分之几）、`pyfa-cargo-drones`（导入时把货柜里的无人机放进无人机舱）、
+    `pyfa-agility-chain`（黑洞的惯性倍率在 SDE 里是相乘，PyFa 把它和改装件的百分比排在一条惩罚链里，
+    同一个天象的速度倍率却没有这样做）。
 
 只存 PyFa 算出的数字，不包含 PyFa 的代码。
 
@@ -63,13 +67,14 @@ node scripts/pyfa-regression/generate.mjs pull  <缓存目录>
 node scripts/pyfa-regression/generate.mjs build <PyFa 目录> <缓存目录>
 node scripts/pyfa-regression/generate.mjs structures <PyFa 目录> <缓存目录>
 node scripts/pyfa-regression/generate.mjs boosts <PyFa 目录> <缓存目录>
+node scripts/pyfa-regression/generate.mjs environments <PyFa 目录> <缓存目录>
 ```
 
 - `pull` 从 zKill 的文档接口拉损失记录并缓存。请求一个接一个发，间隔 1.5 秒，遇到 429 会按
   Retry-After 等待；已缓存的不会重复请求。
 - `build` 挑装配、调 PyFa 算答案，然后写出 `cases.json`。之后要用 `PYFA_UPDATE=1` 重写 `known.json`。
 - `structures` 写出 `structures.json`，不需要先 `pull`，但需要 `public/sde` 里的装配索引。
-- `boosts` 写出 `boosts.json`，用的是已有的 `cases.json`，不需要先 `pull`。
+- `boosts`、`environments` 写出同名的 JSON，用的是已有的 `cases.json`，不需要先 `pull`。
 
 ### 数据版本
 

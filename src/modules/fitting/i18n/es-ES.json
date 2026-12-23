@@ -361,7 +361,8 @@
       "revertMutation": "Revertir mutación",
       "importItem": "Importar objeto",
       "structureCore": "Núcleo cuántico",
-      "boosts": "Bonificaciones de mando"
+      "boosts": "Bonificaciones de mando",
+      "environment": "Entorno"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
@@ -405,7 +406,7 @@
       "needsLogin": "La sesión de este personaje ha caducado.",
       "name": "Nombre del equipamiento",
       "cancel": "Cancelar",
-      "content": "La munición cargada y los implantes y potenciadores activos van a la bodega; el estado de los módulos no se guarda.",
+      "content": "La munición cargada y los implantes y potenciadores activos van a la bodega; el estado de los módulos, las bonificaciones externas y el entorno no se guardan.",
       "mutated": "{count} módulos o drones mutados: el juego solo guarda el tipo, así que se pierden los valores mutados.",
       "deleteOldFailed": "El equipamiento nuevo está guardado, pero el anterior «{name}» no se eliminó y ahora existen ambos: {reason}",
       "unknown": "ESI no lo confirmó; puede que el equipamiento se haya guardado o no. Actualiza la lista en 5 minutos para comprobarlo antes de reintentar. El anterior no se ha modificado.",
@@ -477,6 +478,40 @@
       "outdated": "El ajuste original se ha guardado con cambios",
       "remove": "Quitar",
       "hint": "Las bonificaciones estándar suponen habilidades al máximo y estallidos de mando T2. De cada tipo solo cuenta la más fuerte."
+    },
+    "environment": {
+      "title": "Entorno",
+      "add": "Añadir efecto de agujero de gusano, tormenta, clima abisal…",
+      "remove": "Quitar",
+      "hint": "Los valores proceden de los datos del juego. Los efectos que nunca coinciden se sustituyen entre sí.",
+      "groups": {
+        "wormhole": "Efectos de agujero de gusano",
+        "storm": "Tormentas metaliminales y de hielo",
+        "weather": "Clima abisal",
+        "cloud": "Nubes abisales",
+        "incursion": "Incursiones",
+        "other": "Otros"
+      },
+      "names": {
+        "47436": "Nube cáustica pequeña",
+        "47439": "Nube bioluminiscente pequeña",
+        "47440": "Nube bioluminiscente mediana",
+        "47441": "Nube bioluminiscente grande",
+        "47467": "Nube cáustica mediana",
+        "47468": "Nube cáustica grande",
+        "47472": "Nube de filamento mediana",
+        "47473": "Nube de filamento grande",
+        "47620": "Nube de filamento pequeña",
+        "47862": "Tormenta de partículas exóticas",
+        "47863": "Campo de materia oscura",
+        "47864": "Tormenta ígnea de plasma",
+        "47865": "Tormenta eléctrica",
+        "47866": "Resplandor de rayos gamma",
+        "87164": "Última liminalidad",
+        "87177": "Victoria triglaviana menor",
+        "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
+        "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
     }
   }
 }

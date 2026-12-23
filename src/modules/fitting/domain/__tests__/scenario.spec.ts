@@ -12,6 +12,7 @@ const scenario: Scenario = {
     { kind: 'links', link: 'armor_rapid', strength: 0, mindlink: false, off: true },
     { kind: 'fit', name: '指挥舰', fit: fitOf(22474), skills: 'current' },
   ],
+  environment: [30850, 47439],
 };
 
 describe('标准指挥加成', () => {
@@ -41,7 +42,7 @@ describe('标准指挥加成', () => {
 describe('装配的附加条件', () => {
   it('空条件不留字段，装配和以前一样', () => {
     const fit = fitOf(587);
-    expect(withScenario(fit, { boosts: [] })).toEqual(fit);
+    expect(withScenario(fit, { boosts: [], environment: [] })).toEqual(fit);
     expect(withoutScenario(withScenario(fit, scenario))).toEqual(fit);
     expect(scenarioOf(withScenario(fit, scenario))).toEqual(scenario);
   });
@@ -56,8 +57,13 @@ describe('装配的附加条件', () => {
           { kind: 'fit', fit: { ship: {} } },
           null,
         ],
+        // 不认识的类型去掉；虫洞和风暴不会同时出现，留后选的
+        environment: [587, 'x', 30845, 56064, 56064],
       }),
-    ).toEqual({ boosts: [{ kind: 'links', link: 'mining_all', strength: 0, mindlink: false }] });
+    ).toEqual({
+      boosts: [{ kind: 'links', link: 'mining_all', strength: 0, mindlink: false }],
+      environment: [56064],
+    });
   });
 
   it('分享参数往返一致，没有条件时不加参数', async () => {

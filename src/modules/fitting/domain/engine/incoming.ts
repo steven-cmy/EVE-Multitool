@@ -1,5 +1,6 @@
-import { calculate, post_load } from '@eveshipfit/dogma-engine';
+import { beacon, calculate, post_load } from '@eveshipfit/dogma-engine';
 import type { Fit, ProjectedBuff } from '@eveshipfit/dogma-engine';
+import { expandEffects, hardcodedBuffs } from '../environments';
 import { linkBuffs } from '../boosts';
 import type { LinkBoost } from '../scenario';
 
@@ -8,6 +9,8 @@ export interface IncomingRequest {
   links?: Pick<LinkBoost, 'link' | 'strength' | 'mindlink'>[];
   /** 提供指挥加成的装配 */
   fits?: { fit: Fit; skills: Record<number, number> }[];
+  /** 天象等环境效果的 typeID */
+  environment?: number[];
 }
 
 const slotKey = (item: Fit['items'][number]): string =>
@@ -44,9 +47,15 @@ export function applyIncoming(target: Fit, request: IncomingRequest | undefined)
   if (!request) {
     return target;
   }
+  const beacons = (request.environment ?? []).map((typeID) => beacon(typeID));
   const buffs = [
+    ...beacons.flatMap((entry) => entry.buffs ?? []),
+    ...(request.environment ?? []).flatMap(hardcodedBuffs),
     ...(request.links ?? []).flatMap(linkBuffs),
     ...(request.fits ?? []).flatMap(({ fit, skills }) => boosterBuffs(fit, skills)),
   ];
-  return buffs.length > 0 ? { ...target, incoming: { buffs } } : target;
+  const effects = expandEffects(beacons.flatMap((entry) => entry.effects ?? []));
+  return buffs.length > 0 || effects.length > 0
+    ? { ...target, incoming: { buffs, effects } }
+    : target;
 }

@@ -255,5 +255,171 @@
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "nullsec-124986980#env0": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "nullsec-134564802#env12": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "nullsec-137466402#env14": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "w-space-137111527#env16": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "abyssal-140276620#env18": {
+  "capState": "pyfa-cycle-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-140636098#env45": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "nullsec-139460565#env53": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "abyssal-140683722#env58": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-140666236#env86": {
+  "cpuUsed": "pyfa-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-140685092#env90": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "nullsec-140683157#env93": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "lowsec-140685549#env101": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-134564802#env121": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "nullsec-137466402#env123": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "w-space-137111527#env125": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "abyssal-140276620#env127": {
+  "capState": "pyfa-cycle-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-140636098#env154": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "nullsec-139460565#env162": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "abyssal-140683722#env167": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "abyssal-105936185#env184": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "abyssal-105936169#env185": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "nullsec-140666236#env195": {
+  "cpuUsed": "pyfa-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
+ "lowsec-140685549#env210": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "w-space-140664831#env224": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "nullsec-134564802#env230": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "nullsec-137466402#env232": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "abyssal-140522449#env233": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "w-space-136605403#env235": {
+  "ehp.armor": "pyfa-rah-approx",
+  "erep.armor": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "abyssal-140276620#env236": {
+  "capState": "pyfa-cycle-rounding",
+  "powerUsed": "pyfa-rounding"
+ },
+ "nullsec-140636098#env263": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx"
+ },
+ "nullsec-139460565#env271": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.thermal": "pyfa-rah-approx",
+  "res.armor.kinetic": "pyfa-rah-approx"
+ },
+ "abyssal-140683722#env276": {
+  "powerUsed": "pyfa-rounding"
+ },
+ "abyssal-140683712#env277": {
+  "ehp.armor": "pyfa-rah-approx",
+  "res.armor.em": "pyfa-rah-approx",
+  "res.armor.explosive": "pyfa-rah-approx"
+ },
+ "w-space-140646527#env298": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "nullsec-140685223#env303": {
+  "agility": "pyfa-agility-chain",
+  "alignTime": "pyfa-agility-chain"
+ },
+ "nullsec-140666236#env304": {
+  "cpuUsed": "pyfa-rounding",
+  "powerUsed": "pyfa-rounding"
  }
 }
