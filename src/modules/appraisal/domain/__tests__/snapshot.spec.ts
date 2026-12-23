@@ -29,7 +29,7 @@ const row = (overrides: Partial<AppraisalRow> = {}): AppraisalRow => ({
 
 const location = { mode: 'hub' as const, hubKey: 'jita', regionId: 10000002 };
 const build = (rows: AppraisalRow[]) =>
-  buildSnapshot({ rows, mode: 'exact', pricing: 'walk', location, unrecognized: ['???'], savedAt: 1_700_000_000_000 });
+  buildSnapshot({ rows, mode: 'exact', pricing: 'walk', coefficient: 100, location, unrecognized: ['???'], savedAt: 1_700_000_000_000 });
 
 describe('估价快照', () => {
   it('保存物品、数量和当时的价格，不保存名称和体积', () => {
@@ -132,6 +132,7 @@ describe('估价快照', () => {
       rows,
       mode: 'quick',
       pricing: 'walk',
+      coefficient: 100,
       location,
       unrecognized: Array.from({ length: 500 }, () => 'x'.repeat(500)),
     });
@@ -139,9 +140,19 @@ describe('估价快照', () => {
     // 没有全部保存时记下总行数，打开的人才知道合计不完整
     expect(data.totalRows).toBe(MAX_SNAPSHOT_ROWS + 10);
     expect(parseSnapshot(JSON.parse(JSON.stringify(data)))!.totalRows).toBe(MAX_SNAPSHOT_ROWS + 10);
-    expect(buildSnapshot({ rows: rows.slice(0, 5), mode: 'quick', pricing: 'walk', location, unrecognized: [] })).not.toHaveProperty('totalRows');
+    expect(buildSnapshot({ rows: rows.slice(0, 5), mode: 'quick', pricing: 'walk', coefficient: 100, location, unrecognized: [] })).not.toHaveProperty('totalRows');
     expect(data.unrecognized).toHaveLength(100);
     expect(data.unrecognized[0]).toHaveLength(200);
+  });
+
+  it('系数随快照保存，行里仍是原价；没有系数的旧快照和坏的系数按 100', () => {
+    const saved = buildSnapshot({ rows: [row()], mode: 'exact', pricing: 'walk', coefficient: 87.5, location, unrecognized: [] });
+    expect(saved.rows[0]).toMatchObject({ buy: 4.5, sell: 5.5 });
+    const data = JSON.parse(JSON.stringify(saved));
+    expect(parseSnapshot(data)!.coefficient).toBe(87.5);
+    for (const bad of [undefined, null, '90', 0, -5, 1e9]) {
+      expect(parseSnapshot({ ...data, coefficient: bad })!.coefficient).toBe(100);
+    }
   });
 
   it('清掉价格：切到实时价格前不留快照里的价格', () => {

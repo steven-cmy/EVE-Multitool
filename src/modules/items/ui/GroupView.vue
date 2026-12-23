@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
+import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -77,7 +78,7 @@ watch(showUnpublished, (value) => {
 </script>
 
 <template>
-  <ItemBrowserLayout mode="category" :group-id="Number(groupid)">
+  <ItemBrowserLayout v-slot="{ crumbs }" mode="category" :group-id="Number(groupid)">
     <n-result v-if="error" status="error" :title="$t('types.loadFailed')" :description="error" />
     <n-result
       v-else-if="notFound"
@@ -96,6 +97,7 @@ watch(showUnpublished, (value) => {
         <span class="kicker">{{ $t('types.showUnpublished') }}</span>
         <n-switch v-model:value="showUnpublished" size="small" />
       </header>
+      <BrowserPath :crumbs="crumbs" />
 
       <div v-if="loading" class="data-list">
         <div v-for="index in 5" :key="`skeleton-${index}`" class="data-row-skeleton">

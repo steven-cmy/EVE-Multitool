@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import { parseImport } from './quickbarExport';
 
-/** 导入：粘贴物品清单、EFT 配装、资产列表等，识别后加入快捷栏（保留个数） */
+/**
+ * 导入：粘贴物品清单、EFT 配装、资产列表等，识别后加入快捷栏（保留个数）。
+ * 没指定文件夹时自动新建一个放进去，不和已有的物品混在一起；一种物品都没认出来就不建。
+ */
 const props = defineProps<{ show: boolean; folderId?: string }>();
 const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 
@@ -28,12 +31,17 @@ watch(
   },
 );
 
+const newFolder = (): string => {
+  const time = new Date().toLocaleString(i18n.locale.value, { dateStyle: 'short', timeStyle: 'short' });
+  return store.createFolder(store.uniqueFolderName(i18n.t('quickbar.importFolderName', { time })));
+};
+
 const run = async () => {
   if (!text.value.trim()) return;
   busy.value = true;
   try {
     const { entries, unrecognized } = await parseImport(text.value);
-    store.importEntries(entries, props.folderId);
+    if (entries.length > 0) store.importEntries(entries, props.folderId ?? newFolder());
     result.value = i18n.t('quickbar.importDone', { count: entries.length, skipped: unrecognized.length });
     if (unrecognized.length === 0) emit('update:show', false);
   } catch (error) {
@@ -52,7 +60,7 @@ const run = async () => {
     style="width: min(520px, calc(100vw - 32px))"
     @update:show="emit('update:show', $event)"
   >
-    <p class="import-hint">{{ i18n.t('quickbar.importHint') }}</p>
+    <p class="import-hint">{{ i18n.t(folderId ? 'quickbar.importHereHint' : 'quickbar.importHint') }}</p>
     <n-input
       v-model:value="text"
       type="textarea"

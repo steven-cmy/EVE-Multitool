@@ -174,6 +174,9 @@
     "byCategory": "Show by category"
   },
   "marketBrowser": {
+    "titleSystem": "{name} System Market",
+    "titleRegion": "{name} Region Market",
+    "titleUniverse": "Universe Market",
     "tabDetails": "Details",
     "tabGroups": "Groups",
     "noType": "No type selected",
@@ -205,7 +208,9 @@
     "import": "Import",
     "importHere": "Import into this folder",
     "importTitle": "Import into quickbar",
-    "importHint": "Paste an item list, EFT fit, asset list, contract and so on. Items are added with their quantities; existing ones add up.",
+    "importFolderName": "Import {time}",
+    "importHint": "Paste an item list, EFT fit, asset list, contract and so on. Items go into a new folder with their quantities.",
+    "importHereHint": "Paste an item list, EFT fit, asset list, contract and so on. Items are added with their quantities; existing ones add up.",
     "importPlaceholder": "For example:\nTritanium 1000\n[Rifter, My fit]\n…",
     "importDo": "Import",
     "importDone": "Imported {count} items; {skipped} lines not recognized.",

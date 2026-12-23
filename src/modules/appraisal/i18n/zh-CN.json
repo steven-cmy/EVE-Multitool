@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Enter 估价",
     "pricingLabel": "计价方式",
+    "coefficient": "系数",
+    "coefficientHint": "取到的价格统一乘以这个百分比，例如填 90 按 90% 计算；100 表示不调整。",
+    "coefficientFrozen": "分享的快照固定使用保存时的系数，切到实时价格后可以修改。",
+    "coefficientNote": "已乘以系数 {percent}%：下面的单价、小计和合计都是计算后的价格，不是市场原价。▲ / ▼ 仍按市场原价比较。",
     "pricing": {
       "walk": "成交模式"
     },
@@ -78,7 +82,7 @@
     "cancelledNote": "已取消：已估价 {done} / {total} 个物品，其余未计入。",
     "regionalAbove": "比星域均价高 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
     "regionalBelow": "比星域均价低 {percent}%（星域均价 {average} ISK，日期 {date}，成交量 {volume}）",
-    "regionalNote": "▲ / ▼ 表示单价高于 / 低于星域均价；星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。数据来源：",
+    "regionalNote": "▲ / ▼ 表示单价高于 / 低于星域均价；星域均价是最近一个完整交易日的均价，可能与游戏内略有差异。绿色表示更好（买单价更高、卖单价更低），红色表示更差。数据来源：",
     "share": "分享",
     "shareHint": "保存这次的估价快照（物品、数量和价格）并复制链接",
     "copyLink": "复制链接",

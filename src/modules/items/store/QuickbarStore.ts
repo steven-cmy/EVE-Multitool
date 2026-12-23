@@ -123,6 +123,15 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
     return id;
   };
 
+  /** 不和现有文件夹重名的名字：重名时加「 (2)」「 (3)」… */
+  const uniqueFolderName = (name: string): string => {
+    const taken = new Set(state.folders.map((entry) => entry.name));
+    const base = name.trim();
+    let candidate = base;
+    for (let n = 2; taken.has(candidate); n++) candidate = `${base} (${n})`;
+    return candidate;
+  };
+
   const renameFolder = (id: string, name: string) => {
     const entry = folder(id);
     if (entry && name.trim()) entry.name = name.trim();
@@ -162,6 +171,7 @@ export const useQuickbarStore = defineStore('QuickbarStore', () => {
     setQty,
     move,
     createFolder,
+    uniqueFolderName,
     renameFolder,
     deleteFolder,
     toggleFolder,

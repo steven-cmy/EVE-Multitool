@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { NPagination, NTabPane, NTabs } from 'naive-ui';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import i18n from '@/core/i18n';
+import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import MarketView from '../MarketView.vue';
 
 vi.mock('@/core/sde', async (original) => ({
@@ -19,7 +20,12 @@ vi.mock('@/core/sde', async (original) => ({
         [index + 1, `Item ${index + 1}`, '', 1, index < 60 ? 1 : 2],
       ]),
     ),
-  getType: async (id: number) => ({ typeID: id, published: true }),
+  getType: async (id: number) => ({ typeID: id, published: true, name: { en: `Item ${id}` } }),
+  listRegions: async () => [{ regionID: 10000002, name: { en: 'The Forge', zh: '伏尔戈' } }],
+}));
+vi.mock('@/core/sde/industry', async (original) => ({
+  ...(await original<typeof import('@/core/sde/industry')>()),
+  getSystemRow: async (id: number) => [id, 'Jita', '吉他', 10000002, {}, {}],
 }));
 
 const mountView = async () => {
@@ -34,7 +40,9 @@ const mountView = async () => {
       plugins: [createPinia(), i18n, router],
       components: { NTabs, NTabPane },
       stubs: {
-        ItemBrowserLayout: { template: '<div><slot /></div>' },
+        ItemBrowserLayout: {
+          template: '<div><slot :crumbs="[{ name: \'Ships\', to: \'/market/1\' }]" /></div>',
+        },
         BrowserList: {
           props: ['ids'],
           template: '<div class="list-stub"><div v-for="id in ids" :key="id"><slot :id="id" /></div></div>',
@@ -55,6 +63,23 @@ describe('市场浏览器', () => {
 
     expect(wrapper.findAll('market-group-item-stub')).toHaveLength(60);
     expect(wrapper.findComponent(NPagination).exists()).toBe(false);
+  });
+
+  it('标题按所选范围写明哪里的市场，面包屑在标题栏下方', async () => {
+    i18n.global.locale.value = 'en-US';
+    const wrapper = await mountView();
+    const store = useMarketPageStore();
+    const heading = () => wrapper.find('.panel-head h1').text();
+    store.setMode('hub');
+    await flushPromises();
+    expect(heading()).toBe('Jita System Market');
+    store.setMode('region');
+    await flushPromises();
+    expect(heading()).toBe('The Forge Region Market');
+    store.setMode('universe');
+    await flushPromises();
+    expect(heading()).toBe('Universe Market');
+    expect(wrapper.find('.panel-head + .browser-path').text()).toBe('Ships');
   });
 
   it('有详情和分组两个标签', async () => {

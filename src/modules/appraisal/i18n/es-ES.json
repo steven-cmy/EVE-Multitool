@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Ctrl+Intro para tasar",
     "pricingLabel": "Cálculo del precio",
+    "coefficient": "Coeficiente",
+    "coefficientHint": "Todos los precios se multiplican por este porcentaje: 90 equivale al 90 % del precio. 100 no cambia nada.",
+    "coefficientFrozen": "La instantánea compartida conserva el coeficiente con el que se guardó. Cambia a precios en vivo para modificarlo.",
+    "coefficientNote": "Multiplicado por {percent} %: los precios unitarios, subtotales y totales de abajo son precios calculados, no de mercado. ▲ / ▼ siguen comparando el precio de mercado original.",
     "pricing": {
       "walk": "Modo ejecución"
     },
@@ -78,7 +82,7 @@
     "cancelledNote": "Cancelado: {done} de {total} objetos tasados; el resto no se ha contado.",
     "regionalAbove": "{percent} % por encima del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
     "regionalBelow": "{percent} % por debajo del promedio regional (promedio regional {average} ISK, {date}, volumen {volume})",
-    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Fuente: ",
+    "regionalNote": "▲ / ▼ indican un precio unitario por encima / por debajo del promedio regional, que es el promedio del último día de comercio completo y puede diferir ligeramente del juego. Verde es mejor (precio de compra más alto, precio de venta más bajo), rojo es peor. Fuente: ",
     "share": "Compartir",
     "shareHint": "Guardar una instantánea de este resultado (objetos, cantidades y precios) y copiar el enlace",
     "copyLink": "Copiar enlace",

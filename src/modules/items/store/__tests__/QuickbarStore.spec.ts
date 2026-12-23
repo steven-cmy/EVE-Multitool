@@ -42,6 +42,14 @@ describe('市场快捷栏', () => {
     expect(store.has(34)).toBe(false);
   });
 
+  it('文件夹重名时加序号', () => {
+    const store = useQuickbarStore();
+    expect(store.uniqueFolderName('导入')).toBe('导入');
+    store.createFolder('导入');
+    store.createFolder('导入 (2)');
+    expect(store.uniqueFolderName(' 导入 ')).toBe('导入 (3)');
+  });
+
   it('批量导入累加个数', () => {
     const store = useQuickbarStore();
     store.add(35, 2);

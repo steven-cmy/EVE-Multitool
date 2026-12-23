@@ -65,6 +65,10 @@
     },
     "shortcutHint": "Strg+Enter zum Bewerten",
     "pricingLabel": "Preisberechnung",
+    "coefficient": "Faktor",
+    "coefficientHint": "Alle Preise werden mit diesem Prozentsatz multipliziert: 90 ergibt 90 % des Preises. 100 bedeutet keine Änderung.",
+    "coefficientFrozen": "Der geteilte Schnappschuss behält den gespeicherten Faktor. Zum Ändern auf aktuelle Preise umschalten.",
+    "coefficientNote": "Mit {percent} % multipliziert: Die Stückpreise, Zwischensummen und Summen unten sind berechnete Preise, keine Marktpreise. ▲ / ▼ vergleichen weiterhin den ursprünglichen Marktpreis.",
     "pricing": {
       "walk": "Ausführungsmodus"
     },
@@ -78,7 +82,7 @@
     "cancelledNote": "Abgebrochen: {done} von {total} Gegenständen bewertet; der Rest ist nicht berücksichtigt.",
     "regionalAbove": "{percent} % über dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
     "regionalBelow": "{percent} % unter dem Regionsdurchschnitt (Regionsdurchschnitt {average} ISK, {date}, Volumen {volume})",
-    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Quelle: ",
+    "regionalNote": "▲ / ▼ zeigen, ob ein Stückpreis über / unter dem Regionsdurchschnitt liegt. Das ist der Durchschnittspreis des letzten vollständigen Handelstags und kann leicht vom Spiel abweichen. Grün ist besser (höherer Kaufpreis, niedrigerer Verkaufspreis), Rot ist schlechter. Quelle: ",
     "share": "Teilen",
     "shareHint": "Eine Momentaufnahme dieses Ergebnisses (Gegenstände, Mengen und Preise) speichern und den Link kopieren",
     "copyLink": "Link kopieren",
