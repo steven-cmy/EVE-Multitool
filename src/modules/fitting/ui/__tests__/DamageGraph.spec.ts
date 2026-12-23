@@ -105,41 +105,24 @@ describe('DPS 模拟界面', () => {
     ]);
   });
 
-  it('打开接近过程时换到时间轴，换回别的横轴就不起作用', async () => {
-    const wrapper = open({ ...defaultGraph(), range: 50_000 });
+  it('接近过程的开关只在时间轴显示，开关时不换横轴', async () => {
+    const settings: GraphSettings = { ...defaultGraph(), axis: 'time', range: 60 };
+    const wrapper = open(settings);
+    const last = () => wrapper.emitted<[GraphSettings]>('update')!.slice(-1)[0]![0];
     await wrapper.find('.graph-approach').trigger('click');
-    const next = wrapper.emitted<[GraphSettings]>('update')![0]![0];
-    expect(next).toMatchObject({ axis: 'time', options: { approach: true } });
-    expect(next.range).toBeUndefined();
-    expect(wrapper.find('.graph-approach-note').exists()).toBe(false);
-    await wrapper.setProps({ settings: next });
+    expect(last()).toMatchObject({ axis: 'time', range: 60, options: { approach: true } });
+    await wrapper.setProps({ settings: last() });
     expect(wrapper.find('.graph-approach-note').exists()).toBe(true);
-    await wrapper.setProps({ settings: { ...next, axis: 'distance' } });
+
+    // 存着的开关在别的横轴上不起作用
+    await wrapper.setProps({ settings: { ...last(), axis: 'distance' } });
+    expect(wrapper.find('.graph-approach').exists()).toBe(false);
     expect(wrapper.find('.graph-approach-note').exists()).toBe(false);
-  });
 
-  it('关闭接近过程时回到原来的横轴，不记得时回到距离', async () => {
-    const last = (wrapper: ReturnType<typeof open>) =>
-      wrapper.emitted<[GraphSettings]>('update')!.slice(-1)[0]![0];
-    const toggle = async (wrapper: ReturnType<typeof open>) => {
-      await wrapper.find('.graph-approach').trigger('click');
-      await wrapper.setProps({ settings: last(wrapper) });
-    };
-    const base = defaultGraph();
-    const saved = open({
-      ...base,
-      axis: 'time',
-      metric: 'damage',
-      options: { ...base.options, approach: true },
-    });
-    await toggle(saved);
-    expect(last(saved)).toMatchObject({ axis: 'distance', metric: 'dps' });
-    expect(last(saved).options.approach).toBeUndefined();
-
-    const timed = open({ ...base, axis: 'time', range: 60 });
-    await toggle(timed);
-    await toggle(timed);
-    expect(last(timed)).toMatchObject({ axis: 'time', range: 60 });
+    await wrapper.setProps({ settings: { ...last(), axis: 'time' } });
+    await wrapper.find('.graph-approach').trigger('click');
+    expect(last()).toMatchObject({ axis: 'time', range: 60 });
+    expect(last().options.approach).toBeUndefined();
   });
 
   it('没有武器时说明原因', () => {
