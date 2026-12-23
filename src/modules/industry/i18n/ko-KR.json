@@ -76,6 +76,42 @@
     "maxRuns": "최대 횟수",
     "noOutcome": "선택한 결과물 없음",
     "selectOutcome": "결과물 선택",
+    "ready": {
+      "skills": "스킬",
+      "noSkills": "이 작업에는 필요한 스킬이 없습니다",
+      "blueprint": "블루프린트",
+      "needOriginal": "블루프린트 원본 필요",
+      "needCopy": "블루프린트 복사본 필요",
+      "needAny": "원본 또는 총 {runs}런의 복사본 필요",
+      "haveOriginal": "원본 보유",
+      "haveCopy": "복사본 보유, 남은 런 {runs}",
+      "haveNone": "캐릭터 블루프린트에 없음(코퍼레이션 블루프린트 제외)",
+      "job": "작업 슬롯",
+      "slotsNeed": "슬롯 {need}개 필요",
+      "slotsMax": "슬롯 {max}개 중 {need}개 필요",
+      "slotsFree": "슬롯 {need}개 필요, {max}개 중 {free}개 비어 있음",
+      "state": {
+        "ok": "충족",
+        "missing": "부족",
+        "unknown": "데이터 없음"
+      },
+      "login": "확인하려면 캐릭터로 로그인하세요.",
+      "loginAction": "로그인",
+      "noData": {
+        "skills": "이 캐릭터의 스킬 데이터가 아직 없습니다.",
+        "assets": "이 캐릭터의 자산 데이터가 아직 없습니다.",
+        "blueprints": "이 캐릭터의 블루프린트 데이터가 아직 없습니다.",
+        "jobs": "이 캐릭터의 산업 작업 데이터가 아직 없습니다."
+      },
+      "readAt": {
+        "skills": "스킬 읽은 시각: {time}",
+        "assets": "자산 읽은 시각: {time}",
+        "blueprints": "블루프린트 읽은 시각: {time}",
+        "jobs": "산업 작업 읽은 시각: {time}"
+      },
+      "stockLimited": "생산 계획에서 선택한 보관 위치만 계산합니다.",
+      "failed": "읽기 실패"
+    },
     "tip": {
       "items": "아이템",
       "minerals": "재료",

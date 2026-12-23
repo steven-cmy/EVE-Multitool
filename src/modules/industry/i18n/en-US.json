@@ -76,6 +76,42 @@
     "maxRuns": "Maximum runs",
     "noOutcome": "No outcome selected",
     "selectOutcome": "Select outcome",
+    "ready": {
+      "skills": "Skills",
+      "noSkills": "This activity requires no skills",
+      "blueprint": "Blueprint",
+      "needOriginal": "Requires a blueprint original",
+      "needCopy": "Requires a blueprint copy",
+      "needAny": "Requires an original, or copies with {runs} runs in total",
+      "haveOriginal": "You have an original",
+      "haveCopy": "You have copies with {runs} runs left",
+      "haveNone": "Not among the character’s blueprints (corporation blueprints not included)",
+      "job": "Job slots",
+      "slotsNeed": "Needs {need} slot(s)",
+      "slotsMax": "Needs {need} slot(s) of {max}",
+      "slotsFree": "Needs {need} slot(s); {free} of {max} free",
+      "state": {
+        "ok": "Met",
+        "missing": "Missing",
+        "unknown": "No data"
+      },
+      "login": "Log in a character to check this.",
+      "loginAction": "Log in",
+      "noData": {
+        "skills": "No skill data for this character yet.",
+        "assets": "No asset data for this character yet.",
+        "blueprints": "No blueprint data for this character yet.",
+        "jobs": "No industry job data for this character yet."
+      },
+      "readAt": {
+        "skills": "Skills read {time}",
+        "assets": "Assets read {time}",
+        "blueprints": "Blueprints read {time}",
+        "jobs": "Industry jobs read {time}"
+      },
+      "stockLimited": "Only counts the stock locations chosen in the production plan.",
+      "failed": "Could not read"
+    },
     "tip": {
       "items": "Items",
       "minerals": "Materials",

@@ -76,6 +76,42 @@
     "maxRuns": "Tiradas máximas",
     "noOutcome": "Ningún resultado seleccionado",
     "selectOutcome": "Seleccionar resultado",
+    "ready": {
+      "skills": "Habilidades",
+      "noSkills": "Esta actividad no requiere habilidades",
+      "blueprint": "Plano",
+      "needOriginal": "Requiere un plano original",
+      "needCopy": "Requiere una copia de plano",
+      "needAny": "Requiere un original o copias con {runs} ciclos en total",
+      "haveOriginal": "Tienes un original",
+      "haveCopy": "Tienes copias con {runs} ciclos restantes",
+      "haveNone": "No está entre los planos del personaje (sin contar los de la corporación)",
+      "job": "Ranuras de trabajo",
+      "slotsNeed": "Requiere {need} ranura(s)",
+      "slotsMax": "Requiere {need} de {max} ranuras",
+      "slotsFree": "Requiere {need} ranura(s); {free} de {max} libres",
+      "state": {
+        "ok": "Cumplido",
+        "missing": "Falta",
+        "unknown": "Sin datos"
+      },
+      "login": "Inicia sesión con un personaje para comprobarlo.",
+      "loginAction": "Iniciar sesión",
+      "noData": {
+        "skills": "Aún no hay datos de habilidades de este personaje.",
+        "assets": "Aún no hay datos de bienes de este personaje.",
+        "blueprints": "Aún no hay datos de planos de este personaje.",
+        "jobs": "Aún no hay datos de trabajos industriales de este personaje."
+      },
+      "readAt": {
+        "skills": "Habilidades leídas: {time}",
+        "assets": "Bienes leídos: {time}",
+        "blueprints": "Planos leídos: {time}",
+        "jobs": "Trabajos industriales leídos: {time}"
+      },
+      "stockLimited": "Solo cuenta las ubicaciones elegidas en el plan de producción.",
+      "failed": "Error al leer"
+    },
     "tip": {
       "items": "Objetos",
       "minerals": "Materiales",

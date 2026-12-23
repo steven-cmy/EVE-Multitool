@@ -76,6 +76,42 @@
     "maxRuns": "最大流程数",
     "noOutcome": "未选择产物",
     "selectOutcome": "选择产物",
+    "ready": {
+      "skills": "技能",
+      "noSkills": "这个活动不要求技能",
+      "blueprint": "蓝图",
+      "needOriginal": "需要蓝图原版",
+      "needCopy": "需要蓝图拷贝",
+      "needAny": "需要蓝图原版，或共 {runs} 流程的拷贝",
+      "haveOriginal": "你有原版",
+      "haveCopy": "你有拷贝，共剩 {runs} 流程",
+      "haveNone": "角色蓝图里没有（不含军团蓝图）",
+      "job": "任务槽位",
+      "slotsNeed": "需要 {need} 个槽位",
+      "slotsMax": "需要 {need} 个槽位，共 {max} 个",
+      "slotsFree": "需要 {need} 个槽位，空 {free} 个，共 {max} 个",
+      "state": {
+        "ok": "满足",
+        "missing": "缺少",
+        "unknown": "没有数据"
+      },
+      "login": "登录角色后才能判断是否满足。",
+      "loginAction": "登录",
+      "noData": {
+        "skills": "还没有角色技能数据。",
+        "assets": "还没有角色资产数据。",
+        "blueprints": "还没有角色蓝图数据。",
+        "jobs": "还没有角色工业任务数据。"
+      },
+      "readAt": {
+        "skills": "技能读取于 {time}",
+        "assets": "资产读取于 {time}",
+        "blueprints": "蓝图读取于 {time}",
+        "jobs": "工业任务读取于 {time}"
+      },
+      "stockLimited": "只算生产计划里选的库存位置。",
+      "failed": "读取失败"
+    },
     "tip": {
       "items": "物品",
       "minerals": "材料",

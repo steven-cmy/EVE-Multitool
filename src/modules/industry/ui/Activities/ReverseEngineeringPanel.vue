@@ -294,6 +294,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
       :cost="plan?.attemptTotal"
       :can-start="Boolean(plan && stageProduct && manufactured(stageProduct.typeID))"
+      :required-skills="relic && (reverse?.skills ?? [])"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
       @pick-slot="onPickSlot"
       @start="() => stageProduct && toManufacturing(stageProduct.typeID)"

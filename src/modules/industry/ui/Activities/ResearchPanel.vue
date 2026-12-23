@@ -221,6 +221,12 @@ const toManufacturing = () => {
   if (!productId.value) return;
   void router.push(industryImportLocation({ typeID: productId.value, activity: 'manufacturing', me: input.meTo, te: input.teTo }));
 };
+/** 当前这一类研究要求的技能 */
+const stageSkills = computed(() =>
+  blueprint.value
+    ? ((stageKind.value === 'te' ? blueprint.value.activities.research_time : blueprint.value.activities.research_material)?.skills ?? [])
+    : undefined,
+);
 const stageKind = computed<'me' | 'te'>(() => (parseResearchQuery(route.query).kind === 'time' ? 'te' : 'me'));
 const stageResearchKind = computed<ResearchKind>(() => (stageKind.value === 'te' ? 'time' : 'material'));
 
@@ -285,6 +291,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       :carry-te="input.teTo"
       :manufacture="productId ? { typeID: productId, me: input.meTo, te: input.teTo } : undefined"
       :can-start="Boolean(blueprint && productId)"
+      :required-skills="stageSkills"
       :runs="stageLevels"
       :max-runs="10"
       :max-runs-label="i18n.t('industry.research.maxLevel')"

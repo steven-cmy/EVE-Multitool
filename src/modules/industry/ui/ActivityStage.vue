@@ -7,13 +7,16 @@
 import { computed, nextTick, toRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { systemRowName, type BlueprintActivity, type SdeSystemSearchRow } from '@/core/industry';
+import { systemRowName, type BlueprintActivity, type SdeBlueprintSkill, type SdeSystemSearchRow } from '@/core/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { emit as emitEvent } from '@/core/events/bus';
 import { STRUCTURE_TYPE_IDS } from '@/modules/industry/domain/constants';
 import { useInventionSource } from '@/modules/industry/store/useInventionSource';
 import { activityLocation, availableActivities, type ManufactureCarry } from '@/modules/industry/domain/activities';
+import type { BlueprintNeed } from '@/modules/industry/domain/readiness';
+import { useJobReadiness, type ReadinessRequest, type ReadinessSkillApi } from '@/modules/industry/store/useJobReadiness';
 import IndustrySchematic, { type SchematicOutcome, type SchematicRow } from './IndustrySchematic.vue';
+import ReadinessBar from './schematic/ReadinessBar.vue';
 import type { ActivityKey } from './IndustryActivityBar.vue';
 
 // 布尔属性不传时 Vue 会当成 false：ME / 流程 / TE 条默认要显示，所以显式给默认值 true
@@ -21,7 +24,7 @@ const props = withDefaults(defineProps<{
   /** 当前活动在活动栏上的按钮：研究按 kind 是 me / te */
   activity: ActivityKey;
   /** 图纸类工具的设置（useBlueprintSetup）或反应的设置（useReactionSetup）：这里只读设施、星系和技能来源 */
-  api: { setup: { structure: string }; systemRow: Ref<SdeSystemSearchRow | undefined>; profile: Ref<{ name: string } | undefined> };
+  api: ReadinessSkillApi & { setup: { structure: string }; systemRow: Ref<SdeSystemSearchRow | undefined>; profile: Ref<{ name: string } | undefined> };
   title: string;
   blueprintTypeID?: number;
   /** 当前蓝图的活动表：决定活动栏上哪些按钮可点（没有蓝图时都可点） */
@@ -58,6 +61,10 @@ const props = withDefaults(defineProps<{
   jobsUsed?: number;
   jobsMax?: number;
   canStart?: boolean;
+  /** 这个活动要求的技能；undefined = 还没选蓝图，不判断开工条件 */
+  requiredSkills?: readonly SdeBlueprintSkill[];
+  /** 设施不能做这个活动的原因（例如高安不能反应） */
+  blocked?: string;
 }>(), { outcomeStats: true });
 const emit = defineEmits<{
   'update:runs': [value: number];
@@ -122,6 +129,22 @@ const facilityLabel = computed(() => {
 // 反应用的 Athanor / Tatara 不在制造建筑表里
 const STRUCTURE_RENDERS: Record<string, number | null> = { ...STRUCTURE_TYPE_IDS, athanor: 35835, tatara: 35836 };
 const facilityTypeID = computed(() => STRUCTURE_RENDERS[structure.value] ?? 1529);
+// 研究和复制要原版，发明耗拷贝，反应两种都行；逆向用的是遗物（按材料判断）
+const BLUEPRINT_NEED: Partial<Record<ActivityKey, BlueprintNeed>> = { me: 'original', te: 'original', copying: 'original', invention: 'copy', reaction: 'any' };
+const request = computed<ReadinessRequest | undefined>(() => {
+  if (!props.requiredSkills || !props.blueprintTypeID) return undefined;
+  const need = BLUEPRINT_NEED[props.activity];
+  return {
+    skills: props.requiredSkills,
+    blueprint: need ? { typeID: props.blueprintTypeID, need, runs: need === 'any' ? (props.runs ?? 1) : 1 } : undefined,
+    pool: props.activity === 'reaction' ? 'reaction' : 'science',
+    // 同一张原版的 ME 和 TE 只能先后研究，同时只占一个槽位
+    jobs: props.activity === 'me' || props.activity === 'te' ? 1 : Math.max(1, props.jobsUsed ?? 1),
+    blocked: props.blocked,
+  };
+});
+const readiness = useJobReadiness(props.api, request);
+
 const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('reprocess.manualSkills'));
 </script>
 
@@ -162,6 +185,7 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       :system-name="systemLabel || undefined"
       :payer-label="payerLabel"
       :can-start="canStart"
+      :readiness="readiness"
       @open-facilities="openFacilities"
       @open-blueprints="openBlueprints"
       @start="emit('start')"
@@ -174,6 +198,7 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       @appraise="onAppraise"
     />
   </div>
+  <ReadinessBar :rows="rows" :readiness="readiness" />
 </template>
 
 <style scoped>

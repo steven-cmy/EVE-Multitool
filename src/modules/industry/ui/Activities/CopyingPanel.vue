@@ -232,6 +232,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       :carry-te="input.te"
       :manufacture="manufactureCarry"
       :can-start="Boolean(manufacturedProduct)"
+      :required-skills="blueprint && (blueprint.activities.copying?.skills ?? [])"
       @start="toManufacturing"
       @update:runs="(value: number) => (input.runsPerCopy = value)"
       @update:me="(value: number) => (input.me = value)"

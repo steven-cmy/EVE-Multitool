@@ -37,6 +37,7 @@
             :output-label="basisLabel(productBasis)"
             :payer-label="payerLabel"
             :can-start="Boolean(blueprint && productType)"
+            :readiness="readiness"
             @open-facilities="openFacilities"
             @open-blueprints="openBlueprints"
             @start="addToPlan"
@@ -47,6 +48,7 @@
             @appraise="onAppraise"
           />
         </div>
+        <ReadinessBar :rows="schematicRows" :readiness="readiness" />
 
         <nav class="industry-tabs">
           <button
@@ -408,6 +410,7 @@ import { useInventionSource } from '@/modules/industry/store/useInventionSource'
 import { planLocation } from '@/modules/industry/domain/plan/entry';
 import { slotCounts, type SlotSkillIds } from '@/modules/industry/domain/plan/slots';
 import { loadSlotSkillIds } from '@/modules/industry/store/usePlanCrew';
+import { useJobReadiness } from '@/modules/industry/store/useJobReadiness';
 import { nextTick } from 'vue';
 import { inventionLocation } from '@/modules/industry/domain/jobs/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/modules/industry/domain/importLink';
@@ -423,6 +426,7 @@ import type { SdeSearchRow } from '@/core/sde';
 import { getGroup, getType, pickLocale, type SdeType } from '@/core/sde';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
+import ReadinessBar from '@/modules/industry/ui/schematic/ReadinessBar.vue';
 import IndustrySetup from '@/modules/industry/ui/IndustrySetup.vue';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -576,9 +580,9 @@ const splitText = computed(() => {
   return [...counts.entries()].map(([value, count]) => `${count} × ${value}`).join(' + ');
 });
 
-const onSchematicRuns = (value: number) => {
-  // 示意图的步进按“每个任务”的上限夹取；拆成多个任务时不改总流程数
-  if (jobPlan.value.jobs === 1) runs.value = value;
+const onSchematicRuns = (value: number, typed = false) => {
+  // 示意图的步进按“每个任务”的上限夹取；拆成多个任务时步进不改总流程数，直接输入才改
+  if (typed || jobPlan.value.jobs === 1) runs.value = value;
 };
 
 const brokerApplies = computed(() => basisSide(productBasis.value) === 'sell');
@@ -833,6 +837,20 @@ const slotMax = computed(() =>
   slotSkillIds.value.massProduction === undefined
     ? undefined
     : slotCounts((id) => industry.level.value(id), slotSkillIds.value).manufacturing,
+);
+/** 开工条件：示意图的连线和悬停说明用 */
+const readiness = useJobReadiness(
+  industry,
+  computed(() =>
+    blueprint.value
+      ? {
+          skills: blueprint.value.activities.manufacturing?.skills ?? [],
+          blueprint: { typeID: blueprint.value.blueprintTypeID, need: 'any' as const, runs: runs.value },
+          pool: 'manufacturing' as const,
+          jobs: jobPlan.value.jobs,
+        }
+      : undefined,
+  ),
 );
 const basisLabel = (basis: PriceBasis) =>
   `${i18n.t(`market.priceSide.${basisSide(basis)}`)} · ${i18n.t(`market.priceMethod.${basisMethod(basis)}`)}`;
