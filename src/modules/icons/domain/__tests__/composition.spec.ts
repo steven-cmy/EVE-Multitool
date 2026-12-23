@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classicPath,
+  classicResult,
   composePath,
   compositionQuery,
   htmlImage,
@@ -43,6 +44,40 @@ describe('图标组合的地址', () => {
     expect(composePath(make({ background: 'bpo', badges }))).toBe(
       '/compose/64.png?icon=587&background=bpo&badges=old:meta-t2,new:module-rig',
     );
+  });
+
+  it('服务没有自由组合接口时：只选了一层就补上另一层，用原有链接出图', () => {
+    const query = { icon: '34', background: 'bpo', badges: 'old:meta-t2', size: '64' };
+    expect(classicResult(parseComposition(query), false)).toEqual({
+      path: '/clean/34_64_bpo.png?add=meta-t2&badges=old',
+      added: 'overlay',
+      blocked: [],
+    });
+    expect(classicResult(make({ overlay: 'bpc' }), false)).toEqual({
+      path: '/clean/587_64_bpc.png',
+      added: 'background',
+      blocked: [],
+    });
+    expect(classicResult(make({ background: 'bpo', overlay: 'bpo' }), false)).toEqual({
+      path: '/clean/587_64_bpo.png',
+      blocked: [],
+    });
+    expect(classicResult(make(), true)).toEqual({ path: '/clean/587_64.png', blocked: [] });
+  });
+
+  it('服务没有自由组合接口时：做不到的写明是哪几项', () => {
+    const badges: Composition['badges'] = {
+      meta: { set: 'old', name: 't2' },
+      module: { set: 'new', name: 'rig' },
+    };
+    const blocked = (over: Partial<Composition>, own = false) =>
+      classicResult(make(over), own).blocked;
+    expect(blocked({ icon: undefined, background: 'bpo' })).toEqual(['noIcon']);
+    expect(blocked({ background: 'bpo' }, true)).toEqual(['ownBackground']);
+    expect(blocked({ background: 'bpo', overlay: 'bpc', badges })).toEqual([
+      'mixedLayers',
+      'mixedBadges',
+    ]);
   });
 
   it('画不出东西的组合', () => {

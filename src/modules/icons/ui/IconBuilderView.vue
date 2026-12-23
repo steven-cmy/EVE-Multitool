@@ -76,9 +76,19 @@
           <div class="icons-result">
             <div class="icons-preview" aria-live="polite">
               <img v-if="shown" :src="shown" :alt="itemName" />
-              <span v-else class="icons-message">{{ message }}</span>
+              <div v-else class="icons-message">
+                <p>{{ message }}</p>
+                <ul v-if="blockers.length">
+                  <li v-for="blocker in blockers" :key="blocker">
+                    {{ $t(`icons.blocked.${blocker}`) }}
+                  </li>
+                </ul>
+              </div>
             </div>
             <template v-if="shown">
+              <p v-if="classic?.added" class="icons-note">
+                {{ $t(`icons.added.${classic.added}`) }}
+              </p>
               <div v-for="format in formats" :key="format.key" class="icons-output">
                 <span class="muted">{{ $t(`icons.format.${format.key}`) }}</span>
                 <code>{{ format.text }}</code>
@@ -108,6 +118,7 @@ import { copyText } from '@/shared/copyText';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import {
   classicPath,
+  classicResult,
   composePath,
   compositionQuery,
   CORNERS,
@@ -143,7 +154,7 @@ const update = (patch: Partial<Composition>) =>
 const setLayer = (layer: 'background' | 'overlay', next: string) =>
   update({ [layer]: LAYERS.find((kind) => kind === next) });
 
-const item = ref<{ id: number; name?: Localized; hasOwnBackground: boolean }>();
+const item = ref<{ id: number; name?: Localized; hasOwnBackground?: boolean }>();
 watch(
   () => value.value.icon,
   async (id) => {
@@ -151,8 +162,8 @@ watch(
     const type = await getType(id).catch(() => undefined);
     const group = type && (await getGroup(type.groupID).catch(() => undefined));
     if (value.value.icon !== id) return;
-    // 分类查不到时按“自带背景”处理：改用自由组合接口，结果总是对的
-    const hasOwnBackground = !group || OWN_BACKGROUND_CATEGORIES.includes(group.categoryID);
+    // 分类查不到时不下结论：有自由组合接口就用它，没有就照普通物品试原有链接
+    const hasOwnBackground = group && OWN_BACKGROUND_CATEGORIES.includes(group.categoryID);
     item.value = { id, name: type?.name, hasOwnBackground };
   },
   { immediate: true },
@@ -163,14 +174,22 @@ const itemName = computed(() =>
   value.value.icon && itemReady.value ? pickLocale(item.value?.name, lang.value) : '',
 );
 
+/** 服务是旧版时，原有链接能出的图；别的情况为空 */
+const classic = computed(() =>
+  support.value === 'classic' && itemReady.value && isDrawable(value.value)
+    ? classicResult(value.value, item.value?.hasOwnBackground ?? false)
+    : undefined,
+);
+const blockers = computed(() => classic.value?.blocked ?? []);
+
 /** 当前组合的地址；画不出来、服务不支持或还没查完时为空 */
 const url = computed(() => {
   const current = value.value;
   if (!support.value || support.value === 'offline') return undefined;
   if (!itemReady.value || !isDrawable(current)) return undefined;
-  const path =
-    classicPath(current, item.value?.hasOwnBackground ?? true) ??
-    (support.value === 'full' ? composePath(current) : undefined);
+  const path = classic.value
+    ? classic.value.path
+    : (classicPath(current, item.value?.hasOwnBackground ?? true) ?? composePath(current));
   return path && base + path;
 });
 
@@ -195,7 +214,7 @@ const message = computed(() => {
   if (!isDrawable(value.value)) return t('icons.empty');
   if (failed.value) return t('icons.failed');
   if (support.value === 'offline') return t('icons.offline');
-  if (support.value === 'classic' && itemReady.value && !url.value) return t('icons.unsupported');
+  if (blockers.value.length) return t('icons.unsupported');
   return t('icons.loading');
 });
 
@@ -276,6 +295,14 @@ const copy = async (format: { key: string; text: string }) => {
   text-align: center;
   background: var(--panel-2);
   border-radius: var(--radius);
+}
+.icons-message p {
+  margin: 0;
+}
+.icons-message ul {
+  margin: var(--s3) 0 0;
+  padding-left: 1.2em;
+  text-align: left;
 }
 .icons-output {
   display: grid;

@@ -116,6 +116,32 @@ export function classicPath(
   return set ? `${file}?add=${badges.map((badge) => badge.name).join(',')}&badges=${set}` : file;
 }
 
+/** 原有链接做不到的地方 */
+export type ClassicBlocker = 'noIcon' | 'ownBackground' | 'mixedLayers' | 'mixedBadges';
+
+/**
+ * 服务没有自由组合接口时，用原有链接出图。`_bpo` / `_bpc` 总是把背景和叠加层一起画，
+ * 所以只选了其中一层时补上另一层（`added`）；真的做不到时列出是哪几项（`blocked`）。
+ */
+export function classicResult(
+  composition: Composition,
+  hasOwnBackground: boolean,
+): { path?: string; added?: 'background' | 'overlay'; blocked: ClassicBlocker[] } {
+  const { icon, background, overlay } = composition;
+  const look = background ?? overlay;
+  const blocked: ClassicBlocker[] = [];
+  if (!icon) blocked.push('noIcon');
+  if (icon && look && hasOwnBackground) blocked.push('ownBackground');
+  if (background && overlay && background !== overlay) blocked.push('mixedLayers');
+  if (new Set(placed(composition).map((badge) => badge.set)).size > 1) blocked.push('mixedBadges');
+  if (blocked.length) return { blocked };
+  return {
+    path: classicPath({ ...composition, background: look, overlay: look }, hasOwnBackground),
+    ...(background !== overlay && { added: background ? 'overlay' : 'background' }),
+    blocked,
+  };
+}
+
 /** 自由组合接口的地址 */
 export function composePath(composition: Composition): string {
   const { icon, size, background, overlay } = composition;
