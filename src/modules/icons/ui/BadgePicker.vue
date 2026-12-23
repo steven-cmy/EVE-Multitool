@@ -3,7 +3,7 @@
     <legend>{{ $t(`icons.corner.${corner}`) }}</legend>
     <div v-for="set in BADGE_SETS" :key="set" class="badge-row">
       <span class="muted badge-set">{{ $t(`icons.set.${set}`) }}</span>
-      <template v-for="name in BADGES[corner]" :key="name">
+      <template v-for="name in badgeNames(set, corner)" :key="name">
         <button
           v-if="!missing.has(`${set}/${name}`)"
           type="button"
@@ -23,6 +23,9 @@
         </button>
       </template>
     </div>
+    <p v-if="missing.size" class="muted badge-missing">
+      {{ $t('icons.missingBadges', { count: missing.size }) }}
+    </p>
   </fieldset>
 </template>
 
@@ -30,7 +33,7 @@
 import { reactive } from 'vue';
 import {
   BADGE_SETS,
-  BADGES,
+  badgeNames,
   type BadgeSet,
   type Corner,
   type PlacedBadge,
@@ -39,7 +42,7 @@ import {
 const props = defineProps<{ corner: Corner; base: string; value?: PlacedBadge }>();
 const emit = defineEmits<{ change: [value: PlacedBadge | undefined] }>();
 
-/** 这个版本的图标服务里没有的角标，不列出来 */
+/** 这个版本的图标服务里没有的角标：不列出来，只说明有几个 */
 const missing = reactive(new Set<string>());
 
 /** 再点一次已选的就取消 */
@@ -65,6 +68,10 @@ const toggle = (set: BadgeSet, name: string) => {
   align-items: center;
   gap: var(--s2);
   margin-bottom: var(--s2);
+}
+.badge-missing {
+  margin: 0;
+  font-size: var(--t-sm);
 }
 .badge-set {
   min-width: 4em;

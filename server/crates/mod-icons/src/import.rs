@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 use crate::layout::{
     asset_key, badge_key, blob_key, shard_index, shard_key, BuildInfo, Shard, TypeEntry,
-    BADGE_SETS, BLUEPRINT_ASSETS, BUILD_KEY, STYLES,
+    BADGE_SETS, BLUEPRINT_ASSETS, BUILD_KEY, EXTRA_BADGES, OLD_T4_BADGE, RECIPE, STYLES,
 };
 use crate::store::Store;
 
@@ -198,6 +198,21 @@ pub fn import(
             .map_err(|error| error.to_string())?;
     }
 
+    // 2c. 没有物品使用的角标。客户端以后可能删掉它们，缺了只警告，不影响其他图标发布
+    store
+        .put_if_changed(&badge_key("old", "meta-t4"), OLD_T4_BADGE)
+        .map_err(|error| error.to_string())?;
+    for (set, name) in EXTRA_BADGES {
+        match read_entry(&mut assets, &format!("badge-{set}-{name}.png")) {
+            Ok(bytes) => {
+                store
+                    .put_if_changed(&badge_key(set, name), &bytes)
+                    .map_err(|error| error.to_string())?;
+            }
+            Err(error) => tracing::warn!(set, name, %error, "unused badge is not in the client"),
+        }
+    }
+
     // 3. 变了的索引分片
     for (style, shards, _) in &indexes {
         for (number, shard) in shards {
@@ -217,6 +232,7 @@ pub fn import(
         build,
         generated_at: generated_at.to_owned(),
         types: report.types.clone(),
+        recipe: RECIPE,
     };
     store
         .put(

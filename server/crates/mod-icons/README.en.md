@@ -43,7 +43,7 @@ The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve
 - `add` draws the badges you name whether or not the item has them, in order; later ones cover earlier ones in the same corner.
 - `badges` picks the artwork: `old` (default) or `new`.
 
-Badge names are listed at `/badges.json`. The prefix decides the corner: `meta-*` top left, `clone-*` top right, `module-*` bottom right.
+Badge names are listed at `/badges.json`. The prefix decides the corner: `meta-*` top left, `clone-*` top right, `module-*` bottom right. `meta-t4` (both sets) and `meta-early-t1`, `meta-early-t2`, `meta-early-t3` (the earliest tech tier artwork, `old` only) ship with the client but no item uses them.
 
 Examples:
 

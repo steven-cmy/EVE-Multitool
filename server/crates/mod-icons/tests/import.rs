@@ -2,7 +2,8 @@ use std::io::Write;
 use std::path::Path;
 
 use eve_mod_icons::import::import;
-use eve_mod_icons::layout::{BuildInfo, Shard, BUILD_KEY};
+use eve_mod_icons::layout::{BuildInfo, Shard, BUILD_KEY, OLD_T4_BADGE};
+use eve_mod_icons::run::{is_current, stored_build};
 use eve_mod_icons::store::Store;
 use serde_json::json;
 
@@ -60,6 +61,8 @@ fn bundles(dir: &Path, clean_icon: &str) {
             ("bpo_overlay.png", png(21)),
             ("bpc.png", png(22)),
             ("bpc_overlay.png", png(23)),
+            ("badge-new-meta-t4.png", png(24)),
+            ("badge-old-meta-early-t1.png", png(25)),
         ],
     );
 }
@@ -87,6 +90,21 @@ fn imports_blobs_badges_assets_index_and_build_marker() {
         png(23)
     );
 
+    // 没有物品使用的角标；客户端里没有的（这里缺 early-t2、early-t3）跳过，不影响发布
+    assert_eq!(
+        store.get("badges/new/meta-t4.png").unwrap().unwrap(),
+        png(24)
+    );
+    assert_eq!(
+        store.get("badges/old/meta-early-t1.png").unwrap().unwrap(),
+        png(25)
+    );
+    assert_eq!(
+        store.get("badges/old/meta-t4.png").unwrap().unwrap(),
+        OLD_T4_BADGE
+    );
+    assert!(!store.exists("badges/old/meta-early-t2.png"));
+
     let shard: Shard =
         serde_json::from_slice(&store.get("index/clean/0.json").unwrap().unwrap()).unwrap();
     assert_eq!(shard["34"].i, "AAA.png");
@@ -112,6 +130,14 @@ fn imports_blobs_badges_assets_index_and_build_marker() {
 
     let info: BuildInfo = serde_json::from_slice(&store.get(BUILD_KEY).unwrap().unwrap()).unwrap();
     assert_eq!(info.build, 3000);
+
+    // 客户端版本相同，但仓库是用旧的导出清单生成的：要重新生成
+    assert!(is_current(&store, 3000));
+    assert!(!is_current(&store, 3001));
+    let before = json!({ "build": 3000, "generatedAt": "t", "types": {} });
+    store.put(BUILD_KEY, before.to_string().as_bytes()).unwrap();
+    assert_eq!(stored_build(&store), Some(3000));
+    assert!(!is_current(&store, 3000));
 }
 
 #[test]

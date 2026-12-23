@@ -43,7 +43,7 @@
 - `add`：画指定的角标，不管物品是否带有。按顺序叠加，同一角落后画的盖住先画的。
 - `badges`：角标图案，`old`（默认）或 `new`。
 
-角标名见 `/badges.json`，前缀决定位置：`meta-*` 左上、`clone-*` 右上、`module-*` 右下。
+角标名见 `/badges.json`，前缀决定位置：`meta-*` 左上、`clone-*` 右上、`module-*` 右下。`meta-t4`（两套都有）和 `meta-early-t1`、`meta-early-t2`、`meta-early-t3`（最早的科技等级图案，只在 `old`）是客户端里有、但没有物品使用的角标。
 
 示例：
 
