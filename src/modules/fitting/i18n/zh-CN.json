@@ -454,7 +454,14 @@
       "fuelToOnline": "上线所需燃料块",
       "fuelHint": "按在线的服务模块计算，已含建筑加成；没有取整",
       "blocked": "不能上线的装备",
-      "blockedHint": "所选安全等级不允许这些装备上线，没有计入结果"
+      "blockedHint": "所选安全等级不允许这些装备上线，没有计入结果",
+      "core": "量子芯",
+      "coreInstalled": "已安装",
+      "coreMissing": "未安装",
+      "coreEmpty": "空的量子芯槽",
+      "coreInstall": "点击安装",
+      "coreRemove": "点击取下",
+      "coreHint": "不改变面板数值。没有量子芯时，新建筑停在启用阶段，船体暴露；装配、栓系和维修服务不可用"
     }
   }
 }

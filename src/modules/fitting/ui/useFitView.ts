@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import type { ShipInfo } from '@/modules/fitting/domain/shipFilter';
 import { getTypeDogma, getType, CAPITAL_COLUMN } from '@/core/sde';
+import { CORE_GROUP, REQUIRED_CORE_ATTRIBUTE } from '@/modules/fitting/domain/structureCore';
 import { withDisplayStates } from '@/modules/fitting/domain/model';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
@@ -29,6 +30,7 @@ export function useFitView(deps: FitViewDeps) {
       groupID: row[2],
       rigSize,
       capital: capital === undefined ? undefined : capital > 0,
+      coreTypeID: attrOf(shipDogma.value, REQUIRED_CORE_ATTRIBUTE) || undefined,
     };
   });
 
@@ -134,6 +136,10 @@ export function useFitView(deps: FitViewDeps) {
           continue;
         }
         const type = await getType(item.type_id);
+        // 量子核心装在核心室里，不占货柜
+        if (item.slot.type === 'cargo' && type?.groupID === CORE_GROUP && isStructure.value) {
+          continue;
+        }
         const volume = (type?.volume ?? 0) * (item.quantity ?? 1);
         if (item.slot.type === 'drone_bay') {
           drone += volume;
@@ -204,8 +210,9 @@ export function useFitView(deps: FitViewDeps) {
     if (!isStructure.value) {
       return all;
     }
-    // 建筑没有无人机、植入体和增效剂；导入的装配里真有时仍然显示，方便去掉
+    // 建筑没有普通货柜、无人机、植入体和增效剂；导入的装配里真有时仍然显示，方便去掉
     const present: Partial<Record<BayKey, boolean>> = {
+      cargo: bays.value.cargo > 0,
       drones: bays.value.drone > 0,
       implants: implantCount.value > 0,
       boosters: boosterCount.value > 0,

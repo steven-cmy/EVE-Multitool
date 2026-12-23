@@ -9,6 +9,7 @@ import AutoImport from 'unplugin-auto-import/vite';
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers';
 import Components from 'unplugin-vue-components/vite';
 import { noticesPlugin } from './scripts/third-party-notices.mjs';
+import { sdeIndexPlugin } from './scripts/sde-index-plugin.mjs';
 /**
  * 内容安全策略（防泄漏措施 2）：只允许自己的脚本，禁止内联脚本和第三方脚本；
  * 网络只放行 ESI / SSO / SDE，图片只放行 EVE 官方图片域名。
@@ -89,6 +90,7 @@ export default defineConfig({
     vueDevTools(),
     cspPlugin(),
     notices.main(),
+    sdeIndexPlugin(),
     // visualizer({ open: true }),
     AutoImport({
       imports: [

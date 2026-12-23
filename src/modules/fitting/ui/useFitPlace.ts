@@ -19,6 +19,8 @@ import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitBays } from '@/modules/fitting/ui/useFitBays';
+import { CORE_GROUP, removeCore } from '@/modules/fitting/domain/structureCore';
+import type { useFitCore } from '@/modules/fitting/ui/useFitCore';
 import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
 
 export type FitPlaceDeps = Pick<
@@ -41,7 +43,9 @@ export type FitPlaceDeps = Pick<
   | 'primarySelected'
   | 'isStructure'
   | 'isStructureType'
+  | 'indexByType'
 > &
+  Pick<ReturnType<typeof useFitCore>, 'core' | 'placeCore'> &
   Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab'> &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
   Pick<ReturnType<typeof useFitBays>, 'activatePod'> &
@@ -67,6 +71,9 @@ export function useFitPlace(deps: FitPlaceDeps) {
     primarySelected,
     isStructure,
     isStructureType,
+    indexByType,
+    core,
+    placeCore,
     closeBay,
     newTab,
     updateFit,
@@ -89,9 +96,11 @@ export function useFitPlace(deps: FitPlaceDeps) {
     if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse' && !newTab()) {
       return;
     }
+    // 核心按建筑区分，换船体时取下
+    const oldCore = core.value?.typeID;
     updateFit((current) =>
       setShip(
-        current,
+        oldCore ? removeCore(current, oldCore) : current,
         typeID,
         isStructureType(current.ship.type_id) === isStructureType(typeID),
       ),
@@ -101,6 +110,9 @@ export function useFitPlace(deps: FitPlaceDeps) {
       showBrowser.value = false;
     }
   };
+
+  const isCore = (typeID: number): boolean =>
+    indexByType.value.get(typeID)?.[2] === CORE_GROUP;
 
   const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
     const dogma = await getTypeDogma(typeID);
@@ -166,6 +178,10 @@ export function useFitPlace(deps: FitPlaceDeps) {
       flash(i18n.t('fitting.window.cannotFit'));
       return;
     }
+    if (isCore(typeID)) {
+      placeCore(typeID);
+      return;
+    }
     if (categoryID === 18) {
       updateFit((current) => addDrone(current, typeID));
       flash(i18n.t('fitting.window.droneAdded', { name: typeName(typeID) }));
@@ -205,5 +221,5 @@ export function useFitPlace(deps: FitPlaceDeps) {
       showBrowser.value = false;
     }
   };
-  return { openBrowser, onShip, slotKindOf, validateCandidate, placeModule, onModule };
+  return { openBrowser, onShip, isCore, slotKindOf, validateCandidate, placeModule, onModule };
 }

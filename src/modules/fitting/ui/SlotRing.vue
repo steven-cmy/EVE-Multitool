@@ -187,6 +187,32 @@
       </div>
     </Teleport>
 
+    <!-- 建筑的量子核心：服务槽里侧单独一格，点一下装上或取下 -->
+    <button
+      v-if="core"
+      type="button"
+      class="slot is-frame kind-core"
+      :class="core.installed ? 'is-online' : 'is-empty'"
+      :style="coreStyle"
+      :title="coreTitle"
+      :aria-label="coreTitle"
+      :aria-pressed="core.installed"
+      @click.stop="emit('core')"
+    >
+      <span class="slot-ghost" aria-hidden="true"></span>
+      <span class="slot-plate"><span class="slot-fill"></span></span>
+      <span class="slot-face">
+        <img
+          v-if="core.installed"
+          class="slot-icon"
+          :src="iconUrl(core.typeID, true)"
+          :alt="core.name"
+          draggable="false"
+        />
+        <span v-else class="slot-glyph">QC</span>
+      </span>
+    </button>
+
     <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
     <button
       v-for="mode in modeSlots"
@@ -215,6 +241,7 @@ import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
+import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
 import {
   RING,
@@ -270,6 +297,8 @@ const props = defineProps<{
   preview?: GaugePreview;
   /** T3 驱逐舰的模式（其它舰船为空） */
   modes?: RingMode[];
+  /** 建筑的量子核心；舰船没有 */
+  core?: StructureCore;
   /** 弹药装载比例（键 `${kind}-${index}`）；不能装弹药的装备没有条目 */
   ammo?: Map<string, { ratio: number; count: number }>;
   /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标橙色警告 */
@@ -284,6 +313,7 @@ const emit = defineEmits<{
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   mode: [typeID: number];
+  core: [];
   drop: [kind: RackKind, index: number, payload: SlotDropPayload];
   'drop-ring': [payload: SlotDropPayload];
   unfit: [payload: SlotDropPayload];
@@ -739,6 +769,28 @@ const modeSlots = computed(() =>
     };
   }),
 );
+
+const coreStyle = computed(() => {
+  const { x, y } = point(180, RING.CORE_R * RIM);
+  return {
+    left: `${pct(x)}%`,
+    top: `${pct(y)}%`,
+    width: `${span(RING.SERVICE)}%`,
+    aspectRatio: '1',
+    '--turn': '0deg',
+    '--icon-turn': '0deg',
+    '--ghost-turn': '0deg',
+  };
+});
+const coreTitle = computed(() => {
+  const core = props.core;
+  return core
+    ? [
+        core.installed ? core.name : t('fitting.structure.coreEmpty'),
+        t(core.installed ? 'fitting.structure.coreRemove' : 'fitting.structure.coreInstall'),
+      ].join(' · ')
+    : '';
+});
 
 const onRingClick = (event: MouseEvent) => {
   const target = event.target as HTMLElement | null;

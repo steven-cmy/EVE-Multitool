@@ -219,7 +219,8 @@
       "subsystem": "サブシステム",
       "service": "サービススロット",
       "drone": "ドローンベイ",
-      "fighter": "戦闘機"
+      "fighter": "戦闘機",
+      "core": "クアンタムコア"
     }
   }
 }

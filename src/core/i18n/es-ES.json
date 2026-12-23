@@ -219,7 +219,8 @@
       "subsystem": "Subsistemas",
       "service": "Ranuras de servicio",
       "drone": "Bodega de drones",
-      "fighter": "Cazas"
+      "fighter": "Cazas",
+      "core": "Núcleo cuántico"
     }
   }
 }

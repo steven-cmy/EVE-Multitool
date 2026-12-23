@@ -204,8 +204,10 @@
           @activate="onSlotActivate"
           @inspect="onSlotInspect"
           @menu="onMenuSlot"
-          @drop="onSlotDrop"
-          @drop-ring="onLooseDrop"
+          :core="core"
+          @core="toggleCore"
+          @drop="(kind, index, payload) => dropCore(payload) || onSlotDrop(kind, index, payload)"
+          @drop-ring="(payload) => dropCore(payload) || onLooseDrop(payload)"
           @unfit="onUnfitDrop"
           @clear-selection="clearSelection"
         />
@@ -226,7 +228,12 @@
           @remove="onListRemove"
           @browse="onListBrowse"
           @menu="onMenuSlot"
-          @drop="onListDrop"
+          @drop="(kind, index, payload) => dropCore(payload) || onListDrop(kind, index, payload)"
+        />
+        <StructureCoreRow
+          v-if="mode !== 'mobile' && viewMode === 'list' && core"
+          :core="core"
+          @toggle="toggleCore"
         />
 
         <template v-else-if="mode === 'mobile'">
@@ -359,6 +366,7 @@
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           @select="onSelectRow"
         />
+        <StructureCoreRow v-if="mode === 'mobile' && core" :core="core" @toggle="toggleCore" />
 
         <div v-if="mode !== 'desktop'" class="fw-actions is-row">
           <button type="button" class="fw-btn is-primary" @click="openBrowser('modules')">
@@ -401,6 +409,7 @@
           :stats="stats"
           :conditions="conditions"
           :show-reactive="hasReactiveArmor"
+          :core="core"
         />
         <div v-else class="fw-banner">
           {{
@@ -592,7 +601,7 @@ import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
 import FitDock from '@/modules/fitting/ui/FitDock.vue';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
-import SlotRing from '@/modules/fitting/ui/SlotRing.vue';
+import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
 import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
@@ -609,6 +618,8 @@ import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitView } from '@/modules/fitting/ui/useFitView';
 import { useFitBays } from '@/modules/fitting/ui/useFitBays';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
+import { useFitCore } from '@/modules/fitting/ui/useFitCore';
+import StructureCoreRow from '@/modules/fitting/ui/StructureCoreRow.vue';
 import { useFitCharges } from '@/modules/fitting/ui/useFitCharges';
 import { useFitSlots } from '@/modules/fitting/ui/useFitSlots';
 import { useFitSaved } from '@/modules/fitting/ui/useFitSaved';
@@ -825,7 +836,16 @@ const {
   persist,
   recalculate,
 });
-const { openBrowser, onShip, slotKindOf, validateCandidate, placeModule, onModule } = useFitPlace({
+const { core, placeCore, toggleCore } = useFitCore({
+  fit,
+  shipDogma,
+  attrOf,
+  typeName,
+  flash,
+  i18n,
+  updateFit,
+});
+const { openBrowser, onShip, isCore, slotKindOf, validateCandidate, placeModule, onModule } = useFitPlace({
   requestedTab,
   mode,
   showBrowser,
@@ -844,6 +864,9 @@ const { openBrowser, onShip, slotKindOf, validateCandidate, placeModule, onModul
   primarySelected,
   isStructure,
   isStructureType,
+  indexByType,
+  core,
+  placeCore,
   closeBay,
   newTab,
   updateFit,
@@ -1083,6 +1106,15 @@ const { onKeydown } = useFitKeys({
   undoFit,
   openExport,
 });
+
+/** 量子核心拖到任何位置都装进核心槽；返回 true 表示已处理 */
+const dropCore = (payload: SlotDropPayload): boolean => {
+  if (payload.kind !== 'type' || !isCore(payload.typeID)) {
+    return false;
+  }
+  placeCore(payload.typeID);
+  return true;
+};
 
 // 装备索引晚于第一次计算加载完时，补算一次（排除无效的深渊装备）
 watch(abyssalTypes, () => void recalculate());

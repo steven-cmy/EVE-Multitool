@@ -454,7 +454,14 @@
       "fuelToOnline": "Fuel blocks to online",
       "fuelHint": "Online service modules, including hull bonuses; not rounded",
       "blocked": "Modules that cannot be online",
-      "blockedHint": "Not allowed online at the selected security level, so left out of the results"
+      "blockedHint": "Not allowed online at the selected security level, so left out of the results",
+      "core": "Quantum core",
+      "coreInstalled": "Installed",
+      "coreMissing": "Not installed",
+      "coreEmpty": "Empty quantum core slot",
+      "coreInstall": "Click to install",
+      "coreRemove": "Click to remove",
+      "coreHint": "Does not change the stats. Without a core, a new structure stays in its onlining phase with the hull exposed, and ship fitting, tethering and repair services are disabled"
     }
   }
 }

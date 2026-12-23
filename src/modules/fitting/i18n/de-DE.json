@@ -454,7 +454,14 @@
       "fuelToOnline": "Treibstoffblöcke zum Onlineschalten",
       "fuelHint": "Dienstmodule, die online sind, inklusive Strukturboni; nicht gerundet",
       "blocked": "Module, die nicht online sein können",
-      "blockedHint": "In der gewählten Sicherheitsstufe nicht erlaubt und daher nicht eingerechnet"
+      "blockedHint": "In der gewählten Sicherheitsstufe nicht erlaubt und daher nicht eingerechnet",
+      "core": "Quantenkern",
+      "coreInstalled": "Installiert",
+      "coreMissing": "Nicht installiert",
+      "coreEmpty": "Leerer Quantenkern-Slot",
+      "coreInstall": "Zum Einbauen klicken",
+      "coreRemove": "Zum Entfernen klicken",
+      "coreHint": "Ändert die Werte nicht. Ohne Kern bleibt eine neue Struktur mit ungeschützter Hülle in der Onlinephase, und Schiffsausrüstung, Anbindung und Reparatur sind nicht verfügbar"
     }
   }
 }

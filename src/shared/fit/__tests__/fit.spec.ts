@@ -60,6 +60,14 @@ describe('建筑损失', () => {
   });
 });
 
+describe('建筑的量子芯', () => {
+  it('180 是核心室，导出时按货柜物品写数量', () => {
+    const structure = normalizeFit(1, [item(180, 13), item(164, 10)], (id) => CHARGES.has(id));
+    expect(structure.slots.core).toEqual([{ typeID: 13, count: 1 }]);
+    expect(toEft(structure, 'x', (id) => names[id]!).trimEnd().endsWith('Rig x1')).toBe(true);
+  });
+});
+
 describe('toEft', () => {
   it('导出的文本能被 EFT 解析器原样读回', () => {
     const text = toEft(fit(), 'Lost [1]', (id) => names[id]!);

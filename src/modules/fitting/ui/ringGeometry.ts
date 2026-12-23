@@ -61,6 +61,8 @@ export const RING = {
   SERVICE: 0.13,
   SERVICE_GAP: 0.03,
   SERVICE_R: 0.63,
+  /** 建筑量子核心槽的中心半径（正下方，服务槽里侧） */
+  CORE_R: 0.42,
   /** 模式按钮直径和间隙 */
   MODE_D: 0.085,
   MODE_GAP: 0.06,

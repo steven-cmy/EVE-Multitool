@@ -11,6 +11,8 @@ import { allocateFighters } from '../launch';
 import { fighterStacks, normalizeBays, setModule, setShip } from '../model';
 import { podToCargo } from '../pod';
 import { shipAllowed } from '../shipFilter';
+import { hasCore, installCore, removeCore } from '../structureCore';
+import { buildPriceItems } from '../priceItems';
 import { moduleSlotKind, slotKindFromCode } from '../slots';
 import type { FittingIndexRow } from '@/core/sde';
 
@@ -114,6 +116,31 @@ describe('导入导出', () => {
   });
 });
 
+describe('量子芯', () => {
+  const CORE = 56201;
+  const empty = { ship: { type_id: ASTRAHUS }, items: [] } as unknown as Fit;
+
+  it('只装一个，可以取下', () => {
+    const twice = installCore(installCore(empty, CORE), CORE);
+    expect(twice.items).toMatchObject([{ type_id: CORE, slot: { type: 'cargo' }, quantity: 1 }]);
+    expect(hasCore(twice, CORE)).toBe(true);
+    expect(removeCore(twice, CORE).items).toEqual([]);
+    expect(removeCore(empty, CORE)).toBe(empty);
+  });
+
+  it('EFT 往返后仍是装上的，估价算一个', () => {
+    const fit = installCore(empty, CORE);
+    expect(hasCore(load_eft(save_eft(fit)), CORE)).toBe(true);
+    expect(buildPriceItems(fit, true, new Map())).toContainEqual({ typeID: CORE, quantity: 1 });
+    expect(buildEsiFitting(fit, 'test').items).toMatchObject([{ type_id: CORE, flag: 'Cargo' }]);
+  });
+
+  it('不改变计算结果', () => {
+    const fit = load(astrahus);
+    expect(computeFit(installCore(fit, CORE)).stats).toEqual(computeFit(fit).stats);
+  });
+});
+
 describe('建筑和舰船互换', () => {
   const items = [
     { type_id: 1, slot: { type: 'implant', index: 1 }, state: 'online' },
@@ -155,10 +182,17 @@ describe('可装配的范围', () => {
     expect(shipAllowed(row(87, 1652, 0), carrier)).toBe(true);
   });
 
+  it('量子芯只有本建筑要求的那一种能装', () => {
+    const core = row(66, 4086, 0);
+    expect(shipAllowed(core, { ...citadel, coreTypeID: 9 })).toBe(true);
+    expect(shipAllowed(core, { ...citadel, coreTypeID: 10 })).toBe(false);
+    expect(shipAllowed(core, citadel)).toBe(false);
+    expect(shipAllowed(core, carrier)).toBe(false);
+  });
+
   it('建筑没有无人机和植入体；没有槽位或市场分组的建筑物品装不上', () => {
     expect(shipAllowed(row(18, 100, 0), citadel)).toBe(false);
     expect(shipAllowed(row(20, 300, 0), citadel)).toBe(false);
-    expect(shipAllowed(row(66, 4086, 0), citadel)).toBe(false);
     expect(shipAllowed(row(66, 1984, 4, 0), citadel)).toBe(false);
     expect(shipAllowed(row(66, 1415, 6), citadel)).toBe(true);
   });

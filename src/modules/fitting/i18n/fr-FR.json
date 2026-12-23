@@ -454,7 +454,14 @@
       "fuelToOnline": "Blocs de carburant pour la mise en ligne",
       "fuelHint": "Modules de service en ligne, bonus de structure inclus ; non arrondi",
       "blocked": "Modules ne pouvant être en ligne",
-      "blockedHint": "Interdits au niveau de sécurité choisi, donc exclus des résultats"
+      "blockedHint": "Interdits au niveau de sécurité choisi, donc exclus des résultats",
+      "core": "Réacteur quantique",
+      "coreInstalled": "Installé",
+      "coreMissing": "Non installé",
+      "coreEmpty": "Emplacement de réacteur quantique vide",
+      "coreInstall": "Cliquer pour installer",
+      "coreRemove": "Cliquer pour retirer",
+      "coreHint": "Ne change pas les statistiques. Sans réacteur, une nouvelle structure reste en phase de mise en ligne, coque exposée, et l'équipement des vaisseaux, l'amarrage et les réparations sont indisponibles"
     }
   }
 }

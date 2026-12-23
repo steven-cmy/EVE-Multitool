@@ -219,7 +219,8 @@
       "subsystem": "서브시스템",
       "service": "서비스 슬롯",
       "drone": "드론 격납고",
-      "fighter": "함재기"
+      "fighter": "함재기",
+      "core": "양자코어"
     }
   }
 }
