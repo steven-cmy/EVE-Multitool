@@ -20,6 +20,14 @@ export const MANUFACTURING_RIG_GROUPS = [
 ];
 
 /**
+ * 图纸类活动（研究、复制、发明）的改装件组，与 src/modules/industry/domain/blueprints/labRigs.ts 的 LAB_RIG_COVERAGE 一致
+ * （单测会比对）。属性和制造改装件是同一套，单独列一份，不混进制造改装件的清单。
+ */
+export const LAB_RIG_GROUPS = [
+  1842, 1843, 1844, 1845, 1846, 1847, 1848, 1849, 1863, 1864, 1865, 1866, 1870,
+];
+
+/**
  * @param {Iterable<[number, ...unknown[]]>} searchRows types-search 的行：[typeID, en, zh, groupID, marketGroupID, names, …]
  * @param {Map<number, Map<number, number>>} attributes typeID → (属性 id → 值)，只需要包含制造改装件
  */

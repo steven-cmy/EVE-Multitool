@@ -185,7 +185,7 @@ const baseInput = computed(() => ({
   eiv: eiv.value,
   datacoreCost: datacoreCost.value,
   sdeSeconds: reverse.value?.time ?? 0,
-  timeFactor: inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonus.value),
+  timeFactor: inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonusOf('reverse_engineering')),
   relicPrice: relicPrice.value,
   outcomeCount: products.value.length,
   ...costParams.value,

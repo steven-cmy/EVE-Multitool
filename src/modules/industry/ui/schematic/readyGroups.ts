@@ -16,6 +16,7 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 export function tileState(tile: SchematicTile, ready: JobReadiness | undefined): ReadyState {
   if (!ready?.active || tile.placeholder) return 'idle';
+  if (ready.simulated) return 'sim';
   if (tile.blueprint) return ready.blueprint?.state ?? 'idle';
   return checkStock(ready.stock, tile.typeID, tile.quantity);
 }
@@ -38,6 +39,17 @@ export function schematicStates(rows: readonly SchematicRow[], ready: JobReadine
   );
   const materials = combineStates(Object.values(byRow));
   if (!ready?.active) return { rows: byRow, materials, skills: 'idle', all: 'idle', blueprint: 'idle', job: 'idle' };
+  // 模拟：只有设施做不了这个活动时才报缺少，其余都不判断
+  if (ready.simulated) {
+    return {
+      rows: byRow,
+      materials,
+      skills: 'sim',
+      all: 'sim',
+      blueprint: ready.blueprint ? 'sim' : 'idle',
+      job: ready.blocked ? 'missing' : 'sim',
+    };
+  }
   // 这个活动不要求技能时算满足
   const skills = ready.skills.length > 0 ? combineStates(ready.skills.map((skill) => skill.state)) : 'ok';
   return {
@@ -61,7 +73,7 @@ export function materialGroup(row: SchematicRow, ready: JobReadiness | undefined
       typeID: tile.typeID,
       name: tile.name ?? String(tile.typeID),
       need: tile.quantity,
-      have: tile.blueprint || !ready?.stock ? undefined : (ready.stock[tile.typeID] ?? 0),
+      have: tile.blueprint || ready?.simulated || !ready?.stock ? undefined : (ready.stock[tile.typeID] ?? 0),
       state: tileState(tile, ready),
     })),
   };
@@ -71,7 +83,7 @@ export function skillGroup(ready: JobReadiness, nameOf: (typeID: number) => stri
   return {
     label: t('industry.ready.skills'),
     icon: 'skills',
-    items: ready.skills.map((skill) => ({ ...skill, name: nameOf(skill.typeID) })),
+    items: ready.skills.map((skill) => ({ ...skill, ...(ready.simulated ? { have: undefined, state: 'sim' as const } : {}), name: nameOf(skill.typeID) })),
     lines: ready.skills.length === 0 ? [{ text: t('industry.ready.noSkills'), state: 'ok' }] : [],
   };
 }
@@ -96,7 +108,7 @@ export function blueprintGroup(ready: JobReadiness, t: Translate): TipGroup | un
     label: t('industry.ready.blueprint'),
     icon: 'blueprint',
     items: [],
-    lines: [{ text: need, state: check.state }, ...(have ? [{ text: have }] : [])],
+    lines: [{ text: need, state: ready.simulated ? 'sim' : check.state }, ...(have && !ready.simulated ? [{ text: have }] : [])],
   };
 }
 
@@ -112,7 +124,7 @@ export function jobGroup(ready: JobReadiness, t: Translate): TipGroup {
     label: t('industry.ready.job'),
     icon: 'job',
     items: [],
-    lines: [{ text, state }, ...(ready.blocked ? [{ text: ready.blocked, state: 'missing' as const }] : [])],
+    lines: [{ text, state: ready.simulated ? 'sim' : state }, ...(ready.blocked ? [{ text: ready.blocked, state: 'missing' as const }] : [])],
   };
 }
 
@@ -129,7 +141,12 @@ export function notesFor(kinds: readonly ReadyKind[], ready: JobReadiness | unde
   const notes = kinds.map((kind) => ({
     kind,
     access: ready.access[kind],
-    extra: kind === 'assets' && ready.stockLimited ? t('industry.ready.stockLimited') : undefined,
+    extra:
+      kind === 'assets' && ready.access.assets.status === 'loaded'
+        ? ready.stockPlace
+          ? t('industry.ready.stockAt', { place: ready.stockPlace })
+          : t('industry.ready.stockAll')
+        : undefined,
   }));
   // 没登录时几种数据的说明一样，只写一次
   return notes[0]?.access.status === 'login' ? notes.slice(0, 1) : notes;

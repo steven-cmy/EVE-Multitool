@@ -6,13 +6,14 @@
  */
 import { isOriginal, type ManualBlueprint, type RawBlueprint, type Stock } from './plan/library';
 
-/** ok 满足；missing 缺少；unknown 没有数据，无法判断；idle 这里没有要判断的东西（没选蓝图、可选槽位空着） */
-export type ReadyState = 'ok' | 'missing' | 'unknown' | 'idle';
+/** ok 满足；missing 缺少；unknown 登录了但没有数据，无法判断；sim 没登录，只是模拟；idle 这里没有要判断的东西（没选蓝图、可选槽位空着） */
+export type ReadyState = 'ok' | 'missing' | 'unknown' | 'sim' | 'idle';
 
 /** 合并几项：有一项缺少就是缺少，否则有一项没数据就是没数据 */
 export function combineStates(states: readonly ReadyState[]): ReadyState {
   if (states.includes('missing')) return 'missing';
   if (states.includes('unknown')) return 'unknown';
+  if (states.includes('sim')) return 'sim';
   return states.includes('ok') ? 'ok' : 'idle';
 }
 

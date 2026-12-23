@@ -185,8 +185,8 @@ const copyTimeFactorValue = computed(() =>
   copyTimeFactor({
     science: api.level.value(SCIENCE_SKILL.science),
     advancedIndustry: api.level.value(SCIENCE_SKILL.advancedIndustry),
-    structureTime: api.timeBonus.value,
-    rigTimePercent: api.rigTime.value,
+    structureTime: api.timeBonusOf('copying'),
+    rigTimePercent: 0,
     security: api.security.value,
   }),
 );
@@ -202,7 +202,7 @@ const bpc = computed<BpcSource>(() => {
   return { kind: 'copy', ...copy };
 });
 
-const timeFactor = computed(() => inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonus.value));
+const timeFactor = computed(() => inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonusOf('invention')));
 const baseInput = computed(() => ({
   baseProbability: product.value?.probability ?? 0,
   baseRuns: product.value?.quantity ?? 1,

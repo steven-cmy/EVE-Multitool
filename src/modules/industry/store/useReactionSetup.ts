@@ -27,6 +27,7 @@ import {
   type ReactionParams,
   type ReactionRigBonus,
 } from '@/modules/industry/domain/jobs/reaction/reaction';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { reactionSetup } from '@/modules/industry/domain/jobs/reaction/setup';
 
 /**
@@ -35,6 +36,7 @@ import { reactionSetup } from '@/modules/industry/domain/jobs/reaction/setup';
  */
 export function useReactionSetup() {
   const setup = reactionSetup();
+  useSiteStore();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const profiles = useProfileStore();

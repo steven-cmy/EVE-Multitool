@@ -93,7 +93,8 @@
       "state": {
         "ok": "Met",
         "missing": "Missing",
-        "unknown": "No data"
+        "unknown": "No data",
+        "sim": "Simulation"
       },
       "login": "Log in a character to check this.",
       "loginAction": "Log in",
@@ -109,8 +110,11 @@
         "blueprints": "Blueprints read {time}",
         "jobs": "Industry jobs read {time}"
       },
-      "stockLimited": "Only counts the stock locations chosen in the production plan.",
-      "failed": "Could not read"
+      "failed": "Could not read",
+      "simTitle": "Simulation",
+      "simNote": "Simulation: no character is logged in, so results use your settings only. Skills, materials and blueprints are not checked.",
+      "stockAt": "Only counts hangars and containers at {place}.",
+      "stockAll": "Counts hangars and containers at all locations."
     },
     "tip": {
       "items": "Items",
@@ -141,11 +145,7 @@
       "preset": "Skill preset",
       "preset0": "All 0",
       "preset5": "All V",
-      "rigs": "Engineering rigs (max {max})",
       "rigsPlaceholder": "No rigs",
-      "rigsNpc": "NPC stations have no rigs",
-      "rigsApply": "Apply to this product",
-      "rigsOther": "Other (no effect on this product)",
       "rigLine": "{name}: materials {material}%, time {time}%, scaled ×{mult} here",
       "rigIdle": "no effect on this product",
       "calibration": "Calibration {used} / {max}",
@@ -165,6 +165,47 @@
       "maxLevel": "Max level",
       "levels": "Levels to research",
       "jobsShort": "Jobs"
+    },
+    "installBlueprint": "Please install blueprint",
+    "site": {
+      "title": "Production location",
+      "titleReaction": "Reaction location",
+      "owned": "Where you have items or jobs",
+      "found": "Search results",
+      "custom": "Choose system and structure",
+      "placeholder": "Search system or station…",
+      "stock": "Material stock",
+      "stockSite": "This location only",
+      "stockAll": "All locations",
+      "stockNote": "Counts item hangars and containers in them, not ship cargo.",
+      "stockCustom": "No specific station or structure is chosen, so stock at all locations is counted, without ship cargo.",
+      "edit": "Rigs and facility tax",
+      "rigs": "Rigs",
+      "rigsMax": "Rigs (up to {max})",
+      "rigsUnset": "Not entered, counted as none",
+      "rigsManual": "{rigs} (entered by you)",
+      "none": "None fitted",
+      "taxUnset": "Not entered, using {tax}%",
+      "taxManual": "{tax}% (entered by you)",
+      "npcTax": "{tax}% (NPC station)",
+      "manualNote": "The official API does not provide rigs or facility tax, so enter them here. They are remembered per character and location, and used by every industry activity.",
+      "rigsFailed": "Could not load the rig list. Try again later.",
+      "save": "Save",
+      "clear": "Clear",
+      "hidden": "{n} structure(s) could not be read. You may not have docking access.",
+      "failed": "Could not load location details. Try again later.",
+      "reactionNote": "Reactions only run in refineries in low or null security, so this location is chosen separately.",
+      "rigGroup": {
+        "manufacturing": "Manufacturing",
+        "lab": "Research, copying, invention",
+        "reaction": "Reactions"
+      },
+      "need": {
+        "login": "Log in to list the stations and structures where you have items.",
+        "grantAssets": "Grant asset access to list the stations and structures where you have items.",
+        "loadAssets": "No asset data yet. Refresh to list where you have items.",
+        "grantStructures": "Grant structure access to list player structures."
+      }
     }
   },
   "research": {
@@ -236,8 +277,6 @@
       "system": "System",
       "systemPlaceholder": "Search systems…",
       "tax": "Facility tax (%)",
-      "rigTime": "Rig time bonus (%, base value)",
-      "rigCost": "Rig cost bonus (%, base value)",
       "alpha": "Alpha clone (extra tax)",
       "costIndex": "Cost index: {index}",
       "indexMissing": "Cost index unavailable, using 0",
@@ -419,8 +458,6 @@
       "note": "Net = revenue × (1 − sales tax {tax}% − broker fee {broker}%) − materials − job fee. Only the final product is valued; leftover intermediates are listed but not sold. Tax and fee are editable in Setup."
     },
     "sources": "Sources: job fee formula from the EVE University Wiki “Manufacturing” page and a game screenshot (within 0.1%); reaction skills, formulas and rigs from the SDE (rigs give low-sec ×1.0 and null-sec ×1.1, not usable in high-sec; Tatara time ×0.75); cost indices and adjusted prices from ESI. Material rounding follows the manufacturing rule and is an estimate for reactions; the rig type of a formula is inferred from its SDE group (estimate).",
-    "rigs": "Reactor rigs (max {max})",
-    "rigsPlaceholder": "No rigs",
     "salesTax": "Sales tax (%)",
     "brokerFee": "Broker fee (%)",
     "costIndexName": "Reaction",

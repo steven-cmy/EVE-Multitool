@@ -10,11 +10,11 @@ import { useI18n } from 'vue-i18n';
 import { systemRowName, type BlueprintActivity, type SdeBlueprintSkill, type SdeSystemSearchRow } from '@/core/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { emit as emitEvent } from '@/core/events/bus';
-import { STRUCTURE_TYPE_IDS } from '@/modules/industry/domain/constants';
 import { useInventionSource } from '@/modules/industry/store/useInventionSource';
 import { activityLocation, availableActivities, type ManufactureCarry } from '@/modules/industry/domain/activities';
 import type { BlueprintNeed } from '@/modules/industry/domain/readiness';
 import { useJobReadiness, type ReadinessRequest, type ReadinessSkillApi } from '@/modules/industry/store/useJobReadiness';
+import { useSiteLabels } from '@/modules/industry/store/useSiteLabels';
 import IndustrySchematic, { type SchematicOutcome, type SchematicRow } from './IndustrySchematic.vue';
 import ReadinessBar from './schematic/ReadinessBar.vue';
 import type { ActivityKey } from './IndustryActivityBar.vue';
@@ -116,19 +116,14 @@ const openFacilities = async () => {
 };
 const openBlueprints = () => scrollTo('.activity-panel .bp-row');
 
-const structure = computed(() => props.api.setup.structure);
 const systemLabel = computed(() => {
   const row = props.api.systemRow.value;
   return row ? systemRowName(row, lang.value) : '';
 });
-const facilityLabel = computed(() => {
-  const kind =
-    structure.value === 'npc' ? i18n.t('industry.facilityNpc') : structure.value.charAt(0).toUpperCase() + structure.value.slice(1);
-  return systemLabel.value ? `${systemLabel.value} - ${kind}` : kind;
-});
-// 反应用的 Athanor / Tatara 不在制造建筑表里
-const STRUCTURE_RENDERS: Record<string, number | null> = { ...STRUCTURE_TYPE_IDS, athanor: 35835, tatara: 35836 };
-const facilityTypeID = computed(() => STRUCTURE_RENDERS[structure.value] ?? 1529);
+const { facilityLabel, facilityTypeID, stockLabel } = useSiteLabels(
+  () => (props.activity === 'reaction' ? 'reaction' : 'engineering'),
+  systemLabel,
+);
 // 研究和复制要原版，发明耗拷贝，反应两种都行；逆向用的是遗物（按材料判断）
 const BLUEPRINT_NEED: Partial<Record<ActivityKey, BlueprintNeed>> = { me: 'original', te: 'original', copying: 'original', invention: 'copy', reaction: 'any' };
 const request = computed<ReadinessRequest | undefined>(() => {
@@ -165,6 +160,7 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       :hide-bonus="hideBonus"
       :facility-name="facilityLabel"
       :facility-type-i-d="facilityTypeID"
+      :input-label="stockLabel"
       :product="{ ...product, isShip: false }"
       :outcomes="outcomes"
       :outcome-index="outcomeIndex"

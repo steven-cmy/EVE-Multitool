@@ -93,7 +93,8 @@
       "state": {
         "ok": "충족",
         "missing": "부족",
-        "unknown": "데이터 없음"
+        "unknown": "데이터 없음",
+        "sim": "시뮬레이션"
       },
       "login": "확인하려면 캐릭터로 로그인하세요.",
       "loginAction": "로그인",
@@ -109,8 +110,11 @@
         "blueprints": "블루프린트 읽은 시각: {time}",
         "jobs": "산업 작업 읽은 시각: {time}"
       },
-      "stockLimited": "생산 계획에서 선택한 보관 위치만 계산합니다.",
-      "failed": "읽기 실패"
+      "failed": "읽기 실패",
+      "simTitle": "시뮬레이션",
+      "simNote": "시뮬레이션: 로그인한 캐릭터가 없어 설정만으로 계산합니다. 스킬, 재료, 블루프린트 보유 여부는 확인하지 않습니다.",
+      "stockAt": "{place}의 격납고와 컨테이너만 계산합니다.",
+      "stockAll": "모든 위치의 격납고와 컨테이너를 계산합니다."
     },
     "tip": {
       "items": "아이템",
@@ -141,11 +145,7 @@
       "preset": "스킬 프리셋",
       "preset0": "모두 0",
       "preset5": "모두 V",
-      "rigs": "엔지니어링 리그(최대 {max}개)",
       "rigsPlaceholder": "리그 없음",
-      "rigsNpc": "NPC 정거장에는 리그를 달 수 없습니다",
-      "rigsApply": "이 제품에 적용",
-      "rigsOther": "기타(이 제품에는 효과 없음)",
       "rigLine": "{name}: 재료 {material}%, 시간 {time}%, 이 성계에서 ×{mult} 적용",
       "rigIdle": "이 제품에는 효과 없음",
       "calibration": "캘리브레이션 {used} / {max}",
@@ -165,6 +165,47 @@
       "maxLevel": "최대 레벨",
       "levels": "연구 레벨 수",
       "jobsShort": "작업"
+    },
+    "installBlueprint": "블루프린트를 넣어 주세요",
+    "site": {
+      "title": "생산 위치",
+      "titleReaction": "반응 위치",
+      "owned": "아이템이나 작업이 있는 위치",
+      "found": "검색 결과",
+      "custom": "항성계와 구조물 직접 지정",
+      "placeholder": "항성계 또는 정거장 검색…",
+      "stock": "재료 재고",
+      "stockSite": "이 위치만",
+      "stockAll": "모든 위치",
+      "stockNote": "아이템 격납고와 그 안의 컨테이너를 계산하며, 함선 화물칸은 제외합니다.",
+      "stockCustom": "특정 정거장이나 구조물을 선택하지 않아 모든 위치를 계산합니다. 함선 화물칸은 제외합니다.",
+      "edit": "리그 및 시설 세금",
+      "rigs": "리그",
+      "rigsMax": "리그(최대 {max}개)",
+      "rigsUnset": "미입력, 없음으로 계산",
+      "rigsManual": "{rigs}(직접 입력)",
+      "none": "없음",
+      "taxUnset": "미입력, {tax}%로 계산",
+      "taxManual": "{tax}%(직접 입력)",
+      "npcTax": "{tax}%(NPC 정거장)",
+      "manualNote": "공식 API는 리그와 시설 세금을 제공하지 않으므로 여기에 입력해 주세요. 캐릭터와 위치별로 저장되며 모든 산업 활동에 사용됩니다.",
+      "rigsFailed": "리그 목록을 불러오지 못했습니다. 나중에 다시 시도해 주세요.",
+      "save": "저장",
+      "clear": "지우기",
+      "hidden": "구조물 {n}개의 정보를 읽지 못했습니다. 정박 권한이 없을 수 있습니다.",
+      "failed": "위치 정보를 불러오지 못했습니다. 나중에 다시 시도해 주세요.",
+      "reactionNote": "반응은 로우 또는 널 시큐리티의 정제소에서만 가능하므로 따로 선택합니다.",
+      "rigGroup": {
+        "manufacturing": "제조",
+        "lab": "연구, 복사, 발명",
+        "reaction": "반응"
+      },
+      "need": {
+        "login": "로그인하면 아이템이 있는 정거장과 구조물을 표시합니다.",
+        "grantAssets": "자산 읽기를 허용하면 아이템이 있는 위치를 표시합니다.",
+        "loadAssets": "아직 자산 데이터가 없습니다. 새로 고치면 아이템이 있는 위치를 표시합니다.",
+        "grantStructures": "구조물 정보 읽기를 허용하면 플레이어 구조물을 표시합니다."
+      }
     }
   },
   "research": {
@@ -236,8 +277,6 @@
       "system": "항성계",
       "systemPlaceholder": "항성계 검색…",
       "tax": "시설 세금 (%)",
-      "rigTime": "리그 시간 보너스 (%, 기본값)",
-      "rigCost": "리그 비용 보너스 (%, 기본값)",
       "alpha": "알파 클론 (추가 세금)",
       "costIndex": "비용 지수: {index}",
       "indexMissing": "비용 지수를 가져올 수 없어 0으로 계산합니다",
@@ -419,8 +458,6 @@
       "note": "순이익 = 매출 ×(1 − 판매세 {tax}% − 중개 수수료 {broker}%) − 재료 − 작업 비용. 최종 제품만 평가하며 남은 중간 생산물은 목록에만 표시하고 판매에 포함하지 않습니다. 세금과 수수료는 설정에서 바꿀 수 있습니다."
     },
     "sources": "출처: 작업 비용 공식은 EVE University Wiki의 \"Manufacturing\" 페이지와 게임 스크린샷(오차 0.1% 이내). 반응 스킬, 공식, 리그는 SDE(리그는 로섹 ×1.0, 널섹 ×1.1, 하이섹 장착 불가. 타타라 시간 ×0.75). 비용 지수와 조정 가격은 ESI. 재료 반올림은 제조 규칙을 따르며 반응에서는 추정입니다. 공식의 리그 종류는 SDE 그룹으로 추정합니다(추정).",
-    "rigs": "리액터 리그(최대 {max}개)",
-    "rigsPlaceholder": "리그 없음",
     "salesTax": "판매세(%)",
     "brokerFee": "중개 수수료(%)",
     "costIndexName": "반응",

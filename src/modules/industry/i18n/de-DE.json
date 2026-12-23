@@ -93,7 +93,8 @@
       "state": {
         "ok": "Erfüllt",
         "missing": "Fehlt",
-        "unknown": "Keine Daten"
+        "unknown": "Keine Daten",
+        "sim": "Simulation"
       },
       "login": "Zum Prüfen einen Charakter einloggen.",
       "loginAction": "Einloggen",
@@ -109,8 +110,11 @@
         "blueprints": "Blaupausen gelesen: {time}",
         "jobs": "Industrieaufträge gelesen: {time}"
       },
-      "stockLimited": "Zählt nur die im Produktionsplan gewählten Lagerorte.",
-      "failed": "Lesen fehlgeschlagen"
+      "failed": "Lesen fehlgeschlagen",
+      "simTitle": "Simulation",
+      "simNote": "Simulation: Kein Charakter ist eingeloggt. Berechnet wird nur mit deinen Einstellungen; Skills, Materialien und Blaupausen werden nicht geprüft.",
+      "stockAt": "Zählt nur Hangars und Container in {place}.",
+      "stockAll": "Zählt Hangars und Container an allen Orten."
     },
     "tip": {
       "items": "Gegenstände",
@@ -141,11 +145,7 @@
       "preset": "Skill-Vorgabe",
       "preset0": "Alle 0",
       "preset5": "Alle V",
-      "rigs": "Engineering-Rigs (max. {max})",
       "rigsPlaceholder": "Keine Rigs",
-      "rigsNpc": "NPC-Stationen haben keine Rigs",
-      "rigsApply": "Wirkt auf dieses Produkt",
-      "rigsOther": "Andere (ohne Wirkung auf dieses Produkt)",
       "rigLine": "{name}: Materialien {material} %, Zeit {time} %, hier skaliert ×{mult}",
       "rigIdle": "ohne Wirkung auf dieses Produkt",
       "calibration": "Kalibrierung {used} / {max}",
@@ -165,6 +165,47 @@
       "maxLevel": "Max. Stufe",
       "levels": "Zu erforschende Stufen",
       "jobsShort": "Aufträge"
+    },
+    "installBlueprint": "Bitte Blaupause einsetzen",
+    "site": {
+      "title": "Produktionsort",
+      "titleReaction": "Reaktionsort",
+      "owned": "Orte mit deinen Gegenständen oder Aufträgen",
+      "found": "Suchergebnisse",
+      "custom": "System und Struktur selbst wählen",
+      "placeholder": "System oder Station suchen…",
+      "stock": "Materialbestand",
+      "stockSite": "Nur dieser Ort",
+      "stockAll": "Alle Orte",
+      "stockNote": "Zählt Gegenstandshangars und Container darin, nicht den Schiffsfrachtraum.",
+      "stockCustom": "Keine bestimmte Station oder Struktur gewählt; der Bestand aller Orte zählt, ohne Schiffsfrachtraum.",
+      "edit": "Rigs und Anlagensteuer",
+      "rigs": "Rigs",
+      "rigsMax": "Rigs (max. {max})",
+      "rigsUnset": "Nicht angegeben, als keine gerechnet",
+      "rigsManual": "{rigs} (selbst eingetragen)",
+      "none": "Keine",
+      "taxUnset": "Nicht angegeben, {tax}% angenommen",
+      "taxManual": "{tax}% (selbst eingetragen)",
+      "npcTax": "{tax}% (NPC-Station)",
+      "manualNote": "Die offizielle API liefert weder Rigs noch Anlagensteuer, bitte hier eintragen. Sie werden pro Charakter und Ort gespeichert und für alle Industrieaktivitäten verwendet.",
+      "rigsFailed": "Rig-Liste konnte nicht geladen werden. Bitte später erneut versuchen.",
+      "save": "Speichern",
+      "clear": "Leeren",
+      "hidden": "{n} Struktur(en) nicht lesbar. Vielleicht fehlt dir das Andockrecht.",
+      "failed": "Ortsdaten konnten nicht geladen werden. Bitte später erneut versuchen.",
+      "reactionNote": "Reaktionen laufen nur in Raffinerien im Low- oder Nullsec, daher wird dieser Ort getrennt gewählt.",
+      "rigGroup": {
+        "manufacturing": "Produktion",
+        "lab": "Forschung, Kopieren, Erfindung",
+        "reaction": "Reaktionen"
+      },
+      "need": {
+        "login": "Nach dem Einloggen werden Stationen und Strukturen mit deinen Gegenständen aufgelistet.",
+        "grantAssets": "Erlaube den Zugriff auf Besitztümer, um Orte mit deinen Gegenständen aufzulisten.",
+        "loadAssets": "Noch keine Besitzdaten. Aktualisieren, um Orte mit deinen Gegenständen aufzulisten.",
+        "grantStructures": "Erlaube den Zugriff auf Strukturdaten, um Spielerstrukturen aufzulisten."
+      }
     }
   },
   "research": {
@@ -236,8 +277,6 @@
       "system": "System",
       "systemPlaceholder": "Systeme suchen…",
       "tax": "Anlagensteuer (%)",
-      "rigTime": "Rig-Zeitbonus (%, Basiswert)",
-      "rigCost": "Rig-Kostenbonus (%, Basiswert)",
       "alpha": "Alpha-Klon (Zusatzsteuer)",
       "costIndex": "Kostenindex: {index}",
       "indexMissing": "Kostenindex nicht verfügbar, 0 angenommen",
@@ -419,8 +458,6 @@
       "note": "Netto = Erlös × (1 − Verkaufssteuer {tax}% − Maklergebühr {broker}%) − Materialien − Auftragsgebühr. Nur das Endprodukt wird bewertet; übrige Zwischenprodukte werden aufgelistet, aber nicht verkauft. Steuer und Gebühr sind in den Einstellungen änderbar."
     },
     "sources": "Quellen: Auftragsgebühr nach der EVE-University-Wiki-Seite „Manufacturing“ und einem Spiel-Screenshot (innerhalb 0,1 %); Reaktions-Skills, Formeln und Rigs aus der SDE (Rigs: Low-Sec ×1,0 und Null-Sec ×1,1, in High-Sec nicht nutzbar; Tatara Zeit ×0,75); Kostenindizes und angepasste Preise aus der ESI. Die Materialrundung folgt der Regel der Fertigung und für Reaktionen eine Schätzung; der Rig-Typ einer Formel wird aus der SDE-Gruppe abgeleitet (Schätzung).",
-    "rigs": "Reaktor-Rigs (max. {max})",
-    "rigsPlaceholder": "Keine Rigs",
     "salesTax": "Verkaufssteuer (%)",
     "brokerFee": "Maklergebühr (%)",
     "costIndexName": "Reaktion",

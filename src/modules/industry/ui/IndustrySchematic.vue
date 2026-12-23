@@ -10,7 +10,7 @@
  * - 任务环：半径 80 的粗圈表示 任务流程数 / 最大流程数 的进度（制造橙色、科学蓝色），顶部有刻度。
  * - 右侧：设施、输入位置、产出、输出位置、时长与费用。
  * - 连线状态（画法依据 CCP 2014 年的工业界面设计稿）：满足是蓝色实线 + 箭头，缺少是橙色虚线 + 斜杠，
- *   没有数据是灰色点线 + 问号；哪一段看什么条件见 schematic/readyGroups.ts。
+ *   没有数据是灰色点线 + 问号，没登录（模拟）全部是蓝色虚线；哪一段看什么条件见 schematic/readyGroups.ts。
  * 所有位置都由下面的常量和行布局算法计算，不是逐元素硬编码。
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
@@ -22,6 +22,7 @@ import type { JobReadiness, ReadyKind } from '@/modules/industry/store/useJobRea
 import { KINDS_OF, blueprintGroup, jobGroup, materialGroup, notesFor, schematicStates, skillGroup, tileState } from './schematic/readyGroups';
 import SchematicTip from './schematic/SchematicTip.vue';
 import type { TipContent, TipGroup } from './schematic/SchematicTipBody.vue';
+import SchematicEmpty from './schematic/SchematicEmpty.vue';
 import SchematicNode from './schematic/SchematicNode.vue';
 import type { ReadyState } from '@/modules/industry/domain/readiness';
 import SchematicFacility from './schematic/SchematicFacility.vue';
@@ -508,8 +509,11 @@ const pickOutcome = (index: number) => {
   <div class="isc" :class="{ 'is-science': isScience }">
     <div ref="wrap" class="isc-wrap" :style="{ height: `${(stageH + 48) * scale}px` }">
       <div class="isc-stage" :style="{ width: `${stageW}px`, height: `${stageH + 48}px`, '--iab-w': `${stageW}px`, transform: `scale(${scale})` }">
-        <div class="isc-bp-title"><span class="isc-gear">⚙</span>{{ title }}</div>
+        <div v-if="blueprintTypeID" class="isc-bp-title"><span class="isc-gear">⚙</span>{{ title }}</div>
 
+        <SchematicEmpty v-if="!blueprintTypeID" :width="stageW" :height="stageH" :cx="CX" :cy="CY" @open="emit('open-blueprints')" />
+        <template v-else>
+        <span v-if="readiness?.simulated" class="isc-sim">{{ i18n.t('industry.ready.simTitle') }}</span>
         <svg class="isc-svg" :viewBox="`0 0 ${stageW} ${stageH}`" :width="stageW" :height="stageH">
           <!-- 行分隔带 -->
           <g class="isc-sep">
@@ -762,6 +766,8 @@ const pickOutcome = (index: number) => {
           @open-facilities="emit('open-facilities')"
         />
 
+        </template>
+
         <div class="isc-bar">
           <IndustryActivityBar
             :activity="activity"
@@ -933,6 +939,21 @@ const pickOutcome = (index: number) => {
   stroke-dasharray: 2 5;
 }
 
+.isc-lines .is-sim .isc-line {
+  stroke-dasharray: 8 5;
+}
+
+.isc-sim {
+  position: absolute;
+  left: 390px;
+  top: 6px;
+  z-index: 2;
+  padding: 1px 10px;
+  border: 1px dashed var(--ready-ok);
+  color: #8fbcf2;
+  font-size: var(--t-md);
+}
+
 .isc-slot-corner {
   fill: none;
   stroke: #cfcfd2;
@@ -992,6 +1013,10 @@ const pickOutcome = (index: number) => {
   display: block;
   height: 3px;
   background: var(--ready-ok);
+}
+
+.isc-tile.is-sim .isc-tile-bar {
+  background: repeating-linear-gradient(90deg, var(--ready-ok) 0 6px, #17273d 6px 9px);
 }
 
 .isc-tile.is-missing .isc-tile-bar {

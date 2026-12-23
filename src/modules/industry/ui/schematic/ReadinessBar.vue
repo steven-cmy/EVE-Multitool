@@ -49,6 +49,8 @@ const stateText = (item: Item) => {
   return count > 0 ? `${text} ${count}` : text;
 };
 
+const loginLink = computed(() => props.readiness.access.skills.link);
+
 const opened = ref<Key>();
 const content = computed<TipContent | undefined>(() => {
   const item = items.value.find((entry) => entry.key === opened.value);
@@ -58,6 +60,11 @@ const content = computed<TipContent | undefined>(() => {
 
 <template>
   <section v-if="readiness.active" class="rdb">
+    <p v-if="readiness.simulated" class="rdb-sim">
+      <i class="rdb-line" />
+      {{ i18n.t('industry.ready.simNote') }}
+      <router-link v-if="loginLink" :to="loginLink">{{ i18n.t('industry.ready.loginAction') }}</router-link>
+    </p>
     <div class="rdb-items">
       <button
         v-for="item in items"
@@ -129,6 +136,20 @@ const content = computed<TipContent | undefined>(() => {
 
 .rdb-item.is-ok .rdb-line {
   border-top: 2px solid #3f78c4;
+}
+
+.rdb-sim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 18px 0;
+}
+
+.rdb-sim .rdb-line,
+.rdb-item.is-sim .rdb-line {
+  border-top: 2px dashed #3f78c4;
 }
 
 .rdb-item.is-missing .rdb-line {

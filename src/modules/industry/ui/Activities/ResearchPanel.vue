@@ -154,8 +154,8 @@ const factorOf = (kind: ResearchKind) =>
     kind,
     researchSkill: api.level.value(kind === 'material' ? SCIENCE_SKILL.metallurgy : SCIENCE_SKILL.research),
     advancedIndustry: api.level.value(SCIENCE_SKILL.advancedIndustry),
-    structureTime: api.timeBonus.value,
-    rigTimePercent: api.rigTime.value,
+    structureTime: api.timeBonusOf(kind === 'material' ? 'researching_material_efficiency' : 'researching_time_efficiency'),
+    rigTimePercent: 0,
     security: api.security.value,
   });
 

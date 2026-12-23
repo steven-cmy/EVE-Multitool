@@ -93,7 +93,8 @@
       "state": {
         "ok": "Cumplido",
         "missing": "Falta",
-        "unknown": "Sin datos"
+        "unknown": "Sin datos",
+        "sim": "Simulación"
       },
       "login": "Inicia sesión con un personaje para comprobarlo.",
       "loginAction": "Iniciar sesión",
@@ -109,8 +110,11 @@
         "blueprints": "Planos leídos: {time}",
         "jobs": "Trabajos industriales leídos: {time}"
       },
-      "stockLimited": "Solo cuenta las ubicaciones elegidas en el plan de producción.",
-      "failed": "Error al leer"
+      "failed": "Error al leer",
+      "simTitle": "Simulación",
+      "simNote": "Simulación: no hay ningún personaje conectado. Solo se usan tus ajustes; no se comprueban habilidades, materiales ni planos.",
+      "stockAt": "Solo cuenta hangares y contenedores en {place}.",
+      "stockAll": "Cuenta hangares y contenedores de todas las ubicaciones."
     },
     "tip": {
       "items": "Objetos",
@@ -141,11 +145,7 @@
       "preset": "Preajuste de habilidades",
       "preset0": "Todas a 0",
       "preset5": "Todas a V",
-      "rigs": "Rigs de ingeniería (máx. {max})",
       "rigsPlaceholder": "Sin rigs",
-      "rigsNpc": "Las estaciones NPC no tienen rigs",
-      "rigsApply": "Afectan a este producto",
-      "rigsOther": "Otros (sin efecto en este producto)",
       "rigLine": "{name}: materiales {material} %, tiempo {time} %, escalado ×{mult} aquí",
       "rigIdle": "sin efecto en este producto",
       "calibration": "Calibración {used} / {max}",
@@ -165,6 +165,47 @@
       "maxLevel": "Nivel máx.",
       "levels": "Niveles a investigar",
       "jobsShort": "Trabajos"
+    },
+    "installBlueprint": "Coloca un plano",
+    "site": {
+      "title": "Lugar de producción",
+      "titleReaction": "Lugar de reacción",
+      "owned": "Donde tienes objetos o trabajos",
+      "found": "Resultados de búsqueda",
+      "custom": "Elegir sistema y estructura",
+      "placeholder": "Buscar sistema o estación…",
+      "stock": "Existencias de materiales",
+      "stockSite": "Solo este lugar",
+      "stockAll": "Todas las ubicaciones",
+      "stockNote": "Cuenta los hangares de objetos y sus contenedores, no la bodega de las naves.",
+      "stockCustom": "No hay estación ni estructura concreta; se cuentan todas las ubicaciones, sin la bodega de las naves.",
+      "edit": "Rigs e impuesto",
+      "rigs": "Rigs",
+      "rigsMax": "Rigs (máx. {max})",
+      "rigsUnset": "Sin indicar, se calcula sin rigs",
+      "rigsManual": "{rigs} (introducido por ti)",
+      "none": "Ninguno",
+      "taxUnset": "Sin indicar, se usa {tax}%",
+      "taxManual": "{tax}% (introducido por ti)",
+      "npcTax": "{tax}% (estación PNJ)",
+      "manualNote": "La API oficial no ofrece los rigs ni el impuesto de la instalación; introdúcelos aquí. Se guardan por personaje y lugar, y se usan en todas las actividades industriales.",
+      "rigsFailed": "No se pudo cargar la lista de rigs. Inténtalo más tarde.",
+      "save": "Guardar",
+      "clear": "Vaciar",
+      "hidden": "No se pudieron leer {n} estructura(s). Puede que no tengas permiso de atraque.",
+      "failed": "No se pudieron cargar los datos del lugar. Inténtalo más tarde.",
+      "reactionNote": "Las reacciones solo se hacen en refinerías de seguridad baja o nula, por eso este lugar se elige aparte.",
+      "rigGroup": {
+        "manufacturing": "Fabricación",
+        "lab": "Investigación, copia, invención",
+        "reaction": "Reacciones"
+      },
+      "need": {
+        "login": "Inicia sesión para ver las estaciones y estructuras donde tienes objetos.",
+        "grantAssets": "Autoriza la lectura de bienes para ver dónde tienes objetos.",
+        "loadAssets": "Aún no hay datos de bienes. Actualiza para ver dónde tienes objetos.",
+        "grantStructures": "Autoriza la lectura de estructuras para ver las de jugadores."
+      }
     }
   },
   "research": {
@@ -236,8 +277,6 @@
       "system": "Sistema",
       "systemPlaceholder": "Buscar sistemas…",
       "tax": "Impuesto de instalación (%)",
-      "rigTime": "Bonificación de tiempo del rig (%, valor base)",
-      "rigCost": "Bonificación de coste del rig (%, valor base)",
       "alpha": "Clon Alpha (impuesto extra)",
       "costIndex": "Índice de coste: {index}",
       "indexMissing": "Índice de coste no disponible, se usa 0",
@@ -419,8 +458,6 @@
       "note": "Neto = ingresos × (1 − impuesto de ventas {tax}% − comisión de corretaje {broker}%) − materiales − coste del trabajo. Solo se valora el producto final; los intermedios sobrantes se listan pero no se venden. El impuesto y la comisión se editan en la configuración."
     },
     "sources": "Fuentes: fórmula del coste del trabajo de la página «Manufacturing» de la Wiki de EVE University y una captura del juego (dentro del 0,1 %); habilidades, fórmulas y rigs de reacción del SDE (rigs: baja seguridad ×1,0 y nulsec ×1,1, no se pueden montar en alta seguridad; Tatara tiempo ×0,75); índices de coste y precios ajustados de ESI. El redondeo de materiales sigue la regla de fabricación y es una estimación para reacciones; el tipo de rig de una fórmula se deduce del grupo del SDE (estimación).",
-    "rigs": "Rigs de reactor (máx. {max})",
-    "rigsPlaceholder": "Sin rigs",
     "salesTax": "Impuesto de ventas (%)",
     "brokerFee": "Comisión de corretaje (%)",
     "costIndexName": "Reacción",
