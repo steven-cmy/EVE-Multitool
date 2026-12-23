@@ -28,6 +28,9 @@
       <button type="button" class="fw-btn" @click="shareLink">
         {{ i18n.t('fitting.window.share') }}
       </button>
+      <button type="button" class="fw-btn" @click="showEsi = true">
+        {{ i18n.t('fitting.character.title') }}
+      </button>
       <span v-if="engineStatus === 'loading'" class="fw-engine">
         {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
       </span>
@@ -475,7 +478,7 @@
       @clickoutside="menu.show = false"
     />
 
-    <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
+    <!-- 导出 -->
     <n-modal
       v-model:show="showExport"
       preset="card"
@@ -502,7 +505,7 @@
       </div>
     </n-modal>
 
-    <!-- 导入：EFT / DNA / ESI JSON / 角色的 ESI 装配 -->
+    <!-- 导入：EFT / DNA / XML / ESI JSON / ESF 链接 -->
     <n-modal
       v-model:show="showImport"
       preset="card"
@@ -523,36 +526,20 @@
           }}</n-button>
           <span v-if="importError" class="fw-import-error">{{ importError }}</span>
         </div>
-
-        <details class="fw-esi">
-          <summary>{{ i18n.t('fitting.editor.esi.title') }}</summary>
-          <div class="fw-esi-row">
-            <n-input
-              v-model:value="esiToken"
-              size="small"
-              type="password"
-              :placeholder="i18n.t('fitting.editor.esi.token')"
-            />
-            <n-input-number
-              v-model:value="esiCharacterID"
-              size="small"
-              :show-button="false"
-              :placeholder="i18n.t('fitting.editor.esi.character')"
-            />
-            <n-button size="small" :loading="esiLoading" @click="fetchEsiFittings">
-              {{ i18n.t('fitting.editor.esi.fetch') }}
-            </n-button>
-          </div>
-          <div v-if="esiError" class="fw-import-error">{{ esiError }}</div>
-          <div v-for="fitting in esiFittings" :key="fitting.fitting_id" class="fw-esi-item">
-            <span>{{ fitting.name }}</span>
-            <n-button size="tiny" @click="importEsiFitting(fitting)">{{
-              i18n.t('fitting.editor.esi.import')
-            }}</n-button>
-          </div>
-        </details>
       </div>
     </n-modal>
+
+    <EsiFittings
+      v-model:show="showEsi"
+      :fit="hasShip ? fit : undefined"
+      :name="fitName"
+      :tab-id="activeTabId"
+      :link="activeTab?.esi"
+      :type-name="typeName"
+      :open-fitting="openEsi"
+      @saved="onEsiSaved"
+      @removed="onEsiRemoved"
+    />
 
     <!-- 模拟历史：撤销/重做共用的快照栈 -->
     <n-modal
@@ -630,6 +617,8 @@ import { useFitImport } from '@/modules/fitting/ui/useFitImport';
 import { useFitAmmo } from '@/modules/fitting/ui/useFitAmmo';
 import { useFitKeys } from '@/modules/fitting/ui/useFitKeys';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
+import EsiFittings from '@/modules/fitting/ui/EsiFittings.vue';
+import { useFitCharacter } from '@/modules/fitting/ui/useFitCharacter';
 import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
 
 const {
@@ -682,14 +671,10 @@ const {
   viewMode,
   showImport,
   showExport,
+  showEsi,
   importFormat,
   importText,
   importError,
-  esiToken,
-  esiCharacterID,
-  esiFittings,
-  esiLoading,
-  esiError,
   menu,
   mode,
   bindViewport,
@@ -1033,8 +1018,7 @@ const {
   importFormatOptions,
   importPlaceholder,
   importFit,
-  fetchEsiFittings,
-  importEsiFitting,
+  openCharacterFitting,
 } = useFitImport({
   onShip,
   route,
@@ -1055,11 +1039,6 @@ const {
   importError,
   importText,
   showImport,
-  esiToken,
-  esiCharacterID,
-  esiError,
-  esiLoading,
-  esiFittings,
   shipDogma,
   shipCapacity,
   closeBay,
@@ -1069,6 +1048,16 @@ const {
   recalculate,
   loadShipModes,
   importSingle,
+});
+const { openEsi, onEsiSaved, onEsiRemoved } = useFitCharacter({
+  tabs,
+  activeTabId,
+  fitName,
+  flash,
+  i18n,
+  activateTab,
+  persistTabs,
+  openCharacterFitting,
 });
 const { ammo } = useFitAmmo({ fit, attrOf });
 const { onKeydown } = useFitKeys({
@@ -1858,20 +1847,6 @@ onBeforeUnmount(() => {
   font-size: var(--t-sm);
 }
 
-.fw-esi summary {
-  cursor: pointer;
-  color: var(--text-soft);
-  font-size: var(--t-sm);
-}
-
-.fw-esi-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  margin: var(--s3) 0;
-}
-
-.fw-esi-item,
 .fw-drone {
   display: flex;
   align-items: center;

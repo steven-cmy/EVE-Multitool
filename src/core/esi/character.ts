@@ -1,5 +1,5 @@
 /**
- * 角色相关的 ESI 接口（装配 / 技能 / 蓝图）。
+ * 角色相关的 ESI 接口（技能 / 蓝图）。
  *
  * 目前是"粘贴 access token"模式：OAuth 登录需要 VITE_EVE_ESI_CLIENT_ID（当前是占位值 123abc），
  * 等 Steven 注册 CCP 应用后再接 `src/core/esi/auth.ts` 的正式流程。
@@ -10,8 +10,6 @@ import { ESI_BASE } from './constants';
 import { esiFetch } from './rateLimit';
 import { esiSkillRowsToLevels, type EsiSkillRow, type SkillLevelRow } from './characterData';
 import type { EsiGet } from './types';
-
-export type EsiFittingSummary = EsiGet<'/characters/{character_id}/fittings'>[number];
 
 export type EsiBlueprint = EsiGet<'/characters/{character_id}/blueprints'>[number];
 
@@ -52,12 +50,6 @@ const requestAllPages = async <T>(path: string, token: string): Promise<T[]> => 
   }
   return rows;
 };
-
-export const fetchCharacterFittings = (
-  characterID: number,
-  token: string,
-): Promise<EsiFittingSummary[]> =>
-  request<EsiFittingSummary[]>(`/characters/${characterID}/fittings/?datasource=tranquility`, token);
 
 export const fetchCharacterSkills = (characterID: number, token: string): Promise<EsiSkillRow[]> =>
   request<EsiSkillRow[]>(`/characters/${characterID}/skills/?datasource=tranquility`, token);

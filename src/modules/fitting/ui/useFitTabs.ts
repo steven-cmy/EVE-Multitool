@@ -4,7 +4,7 @@ import { type FitHistoryEntry } from '@/modules/fitting/ui/useFitHistory';
 import { MAX_TABS } from '@/modules/fitting/domain/tabs';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
-import type { BayKey, FitTab } from '@/modules/fitting/ui/useFitBase';
+import type { BayKey, EsiFitLink, FitTab } from '@/modules/fitting/ui/useFitBase';
 
 export type FitTabsDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -162,6 +162,7 @@ export function useFitTabs(deps: FitTabsDeps) {
     fit?: EsfFit;
     name?: string;
     savedId?: string;
+    esi?: EsiFitLink;
     history?: FitHistoryEntry[];
     activeFighters?: Record<number, number>;
   }) => {
@@ -183,6 +184,7 @@ export function useFitTabs(deps: FitTabsDeps) {
         index: (initial?.history?.length ?? 1) - 1,
       },
       savedId: initial?.savedId,
+      esi: initial?.esi,
       activeDrones: {},
       activeFighters: { ...launched, ...initial?.activeFighters },
       boosterSideEffectIDs: {},

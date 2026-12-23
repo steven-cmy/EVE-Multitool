@@ -37,7 +37,8 @@
   - 最多 8 个标签页，圆环和列表视图，拖放，撤销/重做，模拟历史与快照
   - 实时属性，技能预设或从 ESI 导入技能，反应装甲开关，逐项设置增效剂副作用
   - 货舱、无人机舱、舰载机仓、植入体和增效剂；估价，可复制到批量购买（Multibuy）或打开估价页
-  - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接、ESI 角色装配）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
+  - 登录后可打开、编辑角色保存在游戏里的装配，再另存为新装配、覆盖原装配或删除（ESI 不提供军团装配）
+  - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
 - **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
 - **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开；也可以按联盟 / 军团查一段时间内的全部战斗（数据来自 zKillboard 和 ESI）
 - **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
@@ -56,7 +57,7 @@
 - **登录与角色数据**：EVE SSO 登录（可多角色），在「角色数据」页手动导入技能、蓝图、资产、工业任务和行星殖民地，供各工具使用；数据只存在本浏览器
 - **首页与搜索**：全站物品搜索、最近使用的工具，以及外部小游戏 [Fitdle](https://fitdle.itworks.cc/) 的入口
 
-装配工具里的 ESI 导入（技能、角色装配）目前仍需手动填入访问令牌和角色 ID；其他工具使用 SSO 登录。
+装配工具里从 ESI 导入技能目前仍需手动填入访问令牌和角色 ID；其他功能使用 SSO 登录。
 
 ## 语言
 
@@ -145,7 +146,7 @@ GitHub 只按默认分支（`master`）上的工作流文件执行定时和手�
 
 - 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
 - 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
-- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、建筑市场、自己的订单、角色位置和所乘舰船在用到对应功能时才申请。写权限只有两个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请（两个都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
+- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、建筑市场、自己的订单、角色位置、所乘舰船和游戏内装配在用到对应功能时才申请。写权限只有三个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请；`esi-fittings.write_fittings.v1`，只在装配工具里保存或删除角色的游戏内装配时申请（三个以及 `esi-fittings.read_fittings.v1` 都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
 - token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
 - 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
 - 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。

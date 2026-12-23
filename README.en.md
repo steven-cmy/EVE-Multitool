@@ -37,7 +37,8 @@ Listed in the order of the site navigation.
   - up to 8 tabs, ring and list views, drag and drop, undo/redo, simulation history and snapshots
   - live stats, skill presets or skills imported from ESI, reactive armor toggle, per-effect booster side effects
   - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
-  - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link, ESI character fittings) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
+  - after login, open and edit the fittings your characters saved in game, then save as new, overwrite or delete them (ESI has no corporation fittings)
+  - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
 - **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates
 - **Battle report**: find the engagements around a killmail or a system and time, with ISK, points and ships per side, group similar battles and merge or split them by hand ; or list all battles of an alliance or corporation over a period (zKillboard and ESI data)
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
@@ -56,7 +57,7 @@ Listed in the order of the site navigation.
 - **Sign-in and character data**: EVE SSO login (several characters); the character data page imports skills, blueprints, assets, industry jobs and planetary colonies on demand for the tools; data stays in this browser
 - **Home and search**: site-wide item search, recently used tools, and a link to the external [Fitdle](https://fitdle.itworks.cc/) guessing game
 
-The fitting tool's ESI imports (skills, character fittings) still take an access token and character ID that you paste in; the other tools use SSO login.
+The fitting tool's ESI skill import still takes an access token and character ID that you paste in; everything else uses SSO login.
 
 ## Languages
 
@@ -145,7 +146,7 @@ Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public
 
 - Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
 - Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
-- Read scopes are requested incrementally: login asks for skills only; blueprints, assets, industry jobs, planetary colonies, structure names, structure markets, your own orders, character location and ship type are requested when the matching feature is used. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, and `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list (both must be enabled on your EVE developer application); no corporation scopes.
+- Read scopes are requested incrementally: login asks for skills only; blueprints, assets, industry jobs, planetary colonies, structure names, structure markets, your own orders, character location, ship type and in-game fittings are requested when the matching feature is used. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list, and `esi-fittings.write_fittings.v1`, requested when you save or delete a character's in-game fitting in the fitting tool (all three, plus `esi-fittings.read_fittings.v1`, must be enabled on your EVE developer application); no corporation scopes.
 - Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
 - A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
 - Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.

@@ -62,11 +62,8 @@
         "item": "Single abyssal item"
       },
       "esi": {
-        "title": "Import from ESI",
         "token": "Access token (memory only)",
         "character": "Character ID",
-        "fetch": "Fetch fittings",
-        "import": "Import",
         "needInput": "Enter a token and character ID first"
       },
       "state": {
@@ -395,6 +392,48 @@
       "mismatch": "This mutaplasmid cannot be used on this item",
       "itemNotFound": "Item not found. The link may be wrong or the item no longer exists",
       "itemFailed": "Item lookup failed (HTTP {status})"
+    },
+    "character": {
+      "title": "Character fittings",
+      "login": "Log in to open and save the fittings your characters have in game.",
+      "corpNote": "Personal fittings only: ESI does not offer corporation fittings.",
+      "needRead": "Reading this character's fittings is not authorized yet.",
+      "needWrite": "Saving and deleting need one more permission, requested only now.",
+      "needsLogin": "This character's login has expired.",
+      "saveTitle": "Save current fitting",
+      "noFit": "Choose a ship before saving.",
+      "name": "Fitting name",
+      "saveNew": "Save as new",
+      "overwrite": "Overwrite “{name}”",
+      "confirmOverwrite": "ESI cannot edit a fitting: a new one is created first, then the old “{name}” is deleted. Deleting cannot be undone.",
+      "confirm": "Overwrite",
+      "cancel": "Cancel",
+      "content": "Loaded charges and active implants and boosters go into the cargo hold; module states are not saved.",
+      "mutated": "{count} mutated modules or drones: in-game fittings only record the type, so the rolled values are lost.",
+      "saved": "Saved to {character}",
+      "overwritten": "Overwritten on {character}",
+      "deleteOldFailed": "The new fitting is saved, but the old “{name}” was not deleted, so both exist now: {reason}",
+      "unknown": "ESI did not confirm, so the fitting may or may not have been saved. Refresh the list in 5 minutes to check before trying again. The old fitting was not changed.",
+      "list": "In-game fittings ({count})",
+      "search": "Search by fitting or ship",
+      "refresh": "Refresh",
+      "cacheNote": "The ESI list can be up to 5 minutes old.",
+      "empty": "No fittings",
+      "open": "Open",
+      "remove": "Delete",
+      "confirmRemove": "Delete “{name}” from the game? This cannot be undone.",
+      "removed": "Deleted “{name}”",
+      "problem": {
+        "empty": "The fitting has no items to save.",
+        "tooMany": "The fitting has {count} items, over the ESI limit of {max}.",
+        "name": "The name must be 1 to {max} characters."
+      },
+      "error": {
+        "unauthorized": "The login has expired. Log in again.",
+        "missingScope": "Not permitted. Authorize again.",
+        "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
+        "other": "Request failed: {message}"
+      }
     }
   }
 }

@@ -62,11 +62,8 @@
         "item": "Objet abyssal seul"
       },
       "esi": {
-        "title": "Importer depuis ESI",
         "token": "Jeton d'accès (en mémoire uniquement)",
         "character": "ID du personnage",
-        "fetch": "Récupérer les équipements",
-        "import": "Importer",
         "needInput": "Saisissez d'abord un jeton et un ID de personnage"
       },
       "state": {
@@ -395,6 +392,48 @@
       "mismatch": "Ce mutaplasmide ne s’applique pas à cet objet",
       "itemNotFound": "Objet introuvable. Le lien est peut-être erroné ou l’objet n’existe plus",
       "itemFailed": "Échec de la recherche de l’objet (HTTP {status})"
+    },
+    "character": {
+      "title": "Équipements du personnage",
+      "login": "Connectez-vous pour ouvrir et enregistrer les équipements de vos personnages en jeu.",
+      "corpNote": "Équipements personnels uniquement : ESI ne propose pas ceux de corporation.",
+      "needRead": "La lecture des équipements de ce personnage n'est pas encore autorisée.",
+      "needWrite": "L'enregistrement et la suppression demandent une autorisation de plus, sollicitée seulement maintenant.",
+      "needsLogin": "La connexion de ce personnage a expiré.",
+      "saveTitle": "Enregistrer l'équipement actuel",
+      "noFit": "Choisissez un vaisseau avant d'enregistrer.",
+      "name": "Nom de l'équipement",
+      "saveNew": "Enregistrer comme nouveau",
+      "overwrite": "Remplacer « {name} »",
+      "confirmOverwrite": "ESI ne peut pas modifier un équipement : un nouveau est créé, puis l'ancien « {name} » est supprimé. La suppression est définitive.",
+      "confirm": "Remplacer",
+      "cancel": "Annuler",
+      "content": "Les munitions chargées, implants et boosters actifs vont dans la soute ; l'état des modules n'est pas enregistré.",
+      "mutated": "{count} modules ou drones mutés : le jeu ne retient que le type, les valeurs mutées sont perdues.",
+      "saved": "Enregistré sur {character}",
+      "overwritten": "Remplacé sur {character}",
+      "deleteOldFailed": "Le nouvel équipement est enregistré, mais l'ancien « {name} » n'a pas été supprimé ; les deux existent : {reason}",
+      "unknown": "ESI n'a pas confirmé ; l'équipement a peut-être été enregistré, ou non. Actualisez la liste dans 5 minutes pour vérifier avant de réessayer. L'ancien n'a pas été modifié.",
+      "list": "Équipements en jeu ({count})",
+      "search": "Rechercher un équipement ou un vaisseau",
+      "refresh": "Actualiser",
+      "cacheNote": "La liste ESI peut avoir jusqu'à 5 minutes de retard.",
+      "empty": "Aucun équipement",
+      "open": "Ouvrir",
+      "remove": "Supprimer",
+      "confirmRemove": "Supprimer « {name} » du jeu ? Cette action est définitive.",
+      "removed": "« {name} » supprimé",
+      "problem": {
+        "empty": "L'équipement ne contient rien à enregistrer.",
+        "tooMany": "L'équipement contient {count} objets, la limite ESI est de {max}.",
+        "name": "Le nom doit compter de 1 à {max} caractères."
+      },
+      "error": {
+        "unauthorized": "La connexion a expiré. Reconnectez-vous.",
+        "missingScope": "Accès refusé. Autorisez à nouveau.",
+        "rateLimited": "Limité par ESI, réessayez dans {seconds} s.",
+        "other": "Échec de la requête : {message}"
+      }
     }
   }
 }

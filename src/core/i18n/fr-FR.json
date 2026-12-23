@@ -158,7 +158,7 @@
     "grantMore": "Accorder plus d'accès",
     "logout": "Se déconnecter",
     "addCharacter": "Ajouter un autre personnage",
-    "privacy": "Lecture seule par défaut ; la seule autorisation d'écriture (points de passage en jeu) n'est demandée qu'à l'usage. Les jetons restent uniquement dans ce navigateur : le jeton d'accès est en mémoire, le jeton de rafraîchissement expire après 30 jours sans utilisation. La déconnexion efface les données locales et révoque le jeton.",
+    "privacy": "Lecture seule par défaut ; les autorisations d'écriture (points de passage, enregistrement ou suppression d'équipements en jeu) ne sont demandées qu'à l'usage. Les jetons restent uniquement dans ce navigateur : le jeton d'accès est en mémoire, le jeton de rafraîchissement expire après 30 jours sans utilisation. La déconnexion efface les données locales et révoque le jeton.",
     "manageApps": "Révoquer l'accès sur la page des applications tierces de CCP",
     "scopes": {
       "skills": "Lire les compétences",
@@ -173,6 +173,8 @@
       "ship": "Lire le vaisseau actuel",
       "waypoint": "Définir des points de passage en jeu",
       "openWindow": "Ouvrir des fenêtres dans le client du jeu",
+      "fittingsRead": "Lire les équipements enregistrés en jeu",
+      "fittingsWrite": "Enregistrer et supprimer des équipements en jeu",
       "clones": "Lire les emplacements des clones",
       "contracts": "Lire vos contrats"
     },
@@ -182,7 +184,7 @@
       "validate": "Échec de connexion : le jeton n'a pas pu être vérifié."
     },
     "whatIsAsked": "Ce que la connexion demande",
-    "askedMore": "Seulement ceci au départ. Plans, actifs et travaux industriels sont demandés plus tard, lors de l'import dans un outil. Tout est en lecture seule, sauf les points de passage, demandés uniquement lors de l'envoi d'une route au jeu."
+    "askedMore": "Seulement ceci au départ. Plans, actifs et travaux industriels sont demandés plus tard, lors de l'import dans un outil. Tout est en lecture seule, sauf les points de passage et l'enregistrement ou la suppression d'équipements en jeu, demandés uniquement à l'usage."
   },
   "settings": {
     "title": "Paramètres",

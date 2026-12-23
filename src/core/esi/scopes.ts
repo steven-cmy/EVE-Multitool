@@ -1,6 +1,6 @@
 /**
- * 本应用会向 CCP 申请的 ESI scope。默认只读，不含军团类 scope；唯一的写权限（游戏内路点）按需申请：
- * 只有用户点「发送路点到游戏」时才申请。
+ * 本应用会向 CCP 申请的 ESI scope。默认只读，不含军团类 scope；写权限（游戏内路点、角色装配）
+ * 只在用户用到对应功能时才申请。
  * 采用增量授权：登录时默认只要技能，其余在对应工具里点“导入”时才申请。
  */
 
@@ -30,6 +30,11 @@ export const SCOPE_WAYPOINT = 'esi-ui.write_waypoint.v1';
 /** 在游戏里打开合同窗口（`POST /ui/openwindow/contract/`），只在点「在游戏里打开」时申请 */
 export const SCOPE_OPEN_WINDOW = 'esi-ui.open_window.v1';
 
+/** 读角色保存在游戏里的装配 */
+export const SCOPE_FITTINGS_READ = 'esi-fittings.read_fittings.v1';
+/** 新建、删除角色保存在游戏里的装配，只在保存或删除时申请 */
+export const SCOPE_FITTINGS_WRITE = 'esi-fittings.write_fittings.v1';
+
 /** 登录入口的默认 scope */
 export const DEFAULT_SCOPES = [SCOPE_SKILLS] as const;
 
@@ -54,6 +59,8 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_CONTRACTS, desc: 'sso.scopes.contracts' },
   { scope: SCOPE_WAYPOINT, desc: 'sso.scopes.waypoint' },
   { scope: SCOPE_OPEN_WINDOW, desc: 'sso.scopes.openWindow' },
+  { scope: SCOPE_FITTINGS_READ, desc: 'sso.scopes.fittingsRead' },
+  { scope: SCOPE_FITTINGS_WRITE, desc: 'sso.scopes.fittingsWrite' },
 ];
 
 const ALLOWED = new Set(SCOPE_CATALOG.map((entry) => entry.scope));
