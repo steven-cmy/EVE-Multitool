@@ -15,7 +15,7 @@ import { T, fakeBook, fakeEnv, fakePrices } from './world';
 
 const prices = fakePrices();
 const noTax = { salesTax: 0, brokerFee: 0 };
-const costOf = (plan: ResolvedPlan) => summarizePlan(plan, prices, prices, noTax).totalCost;
+const costOf = (plan: ResolvedPlan) => summarizePlan(plan, prices, prices, noTax).goodsCost;
 
 const input = (extra: Partial<OptimizeInput> = {}): OptimizeInput => ({
   targets: [

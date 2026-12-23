@@ -521,7 +521,7 @@
         "build": "Diesen Gegenstand immer bauen (fixiert)",
         "auto": "Der Plan entscheidet (baut, wenn ein Rezept existiert)"
       },
-      "compareNote": "„Bauen“ bewertet die Materialien zum direkten Kaufpreis plus Auftragskosten (nur eine Ebene, keine Empfehlung). Ein an mehreren Stellen benötigter Gegenstand ist ein zusammengefasster Auftrag.",
+      "compareNote": "„Bauen“ = Stückkosten × Bedarf. Selbst gebaute Materialien zählen zu ihren Baukosten, alle anderen nach den Preiseinstellungen. Mehrfach benötigte Gegenstände werden zusammengefasst.",
       "src": {
         "esi": "ESI",
         "manual": "manuell",
@@ -539,7 +539,11 @@
       "ownedRuns": "BPC-Läufe: vorhanden {have}, benötigt {need}",
       "bpoOwned": "BPO (unbegrenzte Läufe)",
       "fromStock": "−{n} aus Lager",
-      "fromStockTip": "Durch Lagerbestand gedeckt: nur der Rest wird gebaut oder gekauft."
+      "fromStockTip": "Durch Lagerbestand gedeckt: nur der Rest wird gebaut oder gekauft.",
+      "unitCost": "Eigenbau",
+      "unitCostTip": "Stückkosten im Eigenbau: Material-, Auftrags- und Erfindungskosten der ganzen Charge ÷ Ausbeute",
+      "editLevels": "ME / TE von {name} ändern",
+      "levelsApply": "Übernehmen"
     },
     "summary": {
       "title": "Zusammenfassung",
@@ -557,10 +561,13 @@
       "critical": "Kritischer Pfad",
       "criticalNote": "Gesamte Auftragszeit {total} (bei genug Slots gilt der kritische Pfad)",
       "jobs": "Aufträge",
-      "surplus": "Überschuss nicht verkauft: {name} × {n}",
+      "surplus": "Überproduktion: {name} × {n}",
       "makespan": "Fertig mit Slot-Grenzen",
       "makespanNote": "Nach Zuweisung an Charaktere; {rounds} Runde(n) auf dem ausgelastetsten Slot",
-      "perMakespanHour": "ISK / Stunde mit Slot-Grenzen"
+      "perMakespanHour": "ISK / Stunde mit Slot-Grenzen",
+      "surplusCost": "In Überschuss gebunden",
+      "surplusNote": "Überproduktion wird separat zu Herstellkosten aufgeführt und zählt nicht zum Gewinn.",
+      "surplusItems": "Überschussliste ({n})"
     },
     "jobs": {
       "activity": "Aktivität",
@@ -622,7 +629,7 @@
       "bpcShort": "Zu wenige BPC-Läufe für {name}: {short} weitere nötig (kopieren oder BPC kaufen)."
     },
     "facility": {
-      "note": "Pro Aktivität ein Anlagenprofil; es bestimmt Kosten, Zeit und Materialboni.",
+      "note": "Jede Aktivität folgt den Orten oben (gemeinsam mit der Industrieseite), sofern kein eigenes Anlagenprofil gewählt ist.",
       "costIndex": "Kostenindex",
       "tax": "Anlagensteuer",
       "mismatch": "Diese Struktur kann diese Aktivität nicht ausführen",
@@ -654,7 +661,9 @@
       "reactionRigNote": "Reaktions-Rigs stammen aus der SDE; der Strukturbonus folgt der gewählten Struktur.",
       "scienceNote": "Wissenschafts-Rigs für Erfindung und Kopie sind nicht berücksichtigt (Schätzung).",
       "save": "Speichern",
-      "delete": "Löschen"
+      "delete": "Löschen",
+      "followSite": "Produktionsort folgen",
+      "followReaction": "Reaktionsort folgen"
     },
     "profiles": {
       "source": {

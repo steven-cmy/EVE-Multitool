@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -18,6 +19,8 @@ import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type NodeMethod } from '@
 defineProps<{
   rows: TreeRow[];
   compares: Map<number, NodeCompare>;
+  /** 每个物品的单价；自己造的是单位造价。价格没取完时为空 */
+  units?: ReadonlyMap<number, number>;
   prices: Map<number, number>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
@@ -30,6 +33,7 @@ defineProps<{
 const emit = defineEmits<{
   method: [typeID: number, method: NodeMethod];
   toggle: [typeID: number];
+  blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
@@ -124,8 +128,17 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
             <span v-if="row.node.runs > 0" class="plan-badge plan-badge-build">
               {{ i18n.t('plan.tree.runs', { runs: compact(row.node.runs) }) }}
             </span>
-            <span v-if="row.node.runs > 0 && row.node.recipe?.kind === 'manufacturing'" class="plan-badge" :class="{ 'plan-badge-owned': row.node.origin === 'library' }" :title="originTip(row.node)">
-              ME{{ row.node.me }}/TE{{ row.node.te }}
+            <span
+              v-if="row.node.runs > 0 && row.node.recipe?.kind === 'manufacturing'"
+              class="plan-badge"
+              :class="{ 'plan-badge-owned': row.node.origin === 'library' }"
+              :title="originTip(row.node)"
+            >
+              <BlueprintLevels
+                :node="row.node"
+                :name="nameOf(row.typeID)"
+                @save="(value) => emit('blueprint', row.node.recipe!.blueprintTypeID, value)"
+              />
               <em>{{ originIcon(row.node) }} {{ originLabel(row.node) }}</em>
             </span>
             <span v-if="row.node.invention" class="plan-badge" :title="i18n.t('plan.tree.inventionTip', { p: (row.node.invention.probability * 100).toFixed(1) })">
@@ -138,6 +151,9 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
               {{ i18n.t('plan.tree.jobs', { n: row.node.jobPlan.jobs.length }) }}
             </span>
           </template>
+          <span v-if="!row.merged && row.node.method === 'build' && units?.has(row.typeID)" class="plan-badge plan-badge-made" :title="i18n.t('plan.tree.unitCostTip')">
+            {{ i18n.t('plan.tree.unitCost') }} <PriceText inline :value="units.get(row.typeID)!" />
+          </span>
           <span v-else-if="row.node.self" class="plan-badge plan-badge-self">{{ i18n.t('plan.tree.self') }}</span>
           <span v-if="!row.merged && row.node.fromStock > 0" class="plan-badge plan-badge-stock" :title="i18n.t('plan.tree.fromStockTip')">
             {{ i18n.t('plan.tree.fromStock', { n: compact(row.node.fromStock) }) }}
@@ -278,6 +294,9 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
 .plan-badge-stock {
   color: var(--ok);
   border-color: var(--ok);
+}
+.plan-badge-made {
+  color: var(--text);
 }
 .plan-badge-self {
   color: var(--ok);

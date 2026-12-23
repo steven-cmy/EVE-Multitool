@@ -521,7 +521,7 @@
         "build": "Toujours fabriquer cet objet (épinglé)",
         "auto": "Laisser le plan décider (fabrique si une recette existe)"
       },
-      "compareNote": "« Fabriquer » valorise les matériaux à leur prix d’achat direct plus les frais de tâche (un seul niveau, sans recommandation). Un objet utilisé à plusieurs endroits forme une seule tâche fusionnée.",
+      "compareNote": "« Fabriquer » = coût unitaire × besoin. Les matériaux que vous fabriquez comptent à leur coût de fabrication ; les autres suivent les réglages de prix. Un objet utilisé à plusieurs endroits est regroupé.",
       "src": {
         "esi": "ESI",
         "manual": "manuel",
@@ -539,7 +539,11 @@
       "ownedRuns": "Exécutions BPC : {have} disponibles, {need} requises",
       "bpoOwned": "BPO (exécutions illimitées)",
       "fromStock": "−{n} du stock",
-      "fromStockTip": "Couvert par le stock : seul le reste est fabriqué ou acheté."
+      "fromStockTip": "Couvert par le stock : seul le reste est fabriqué ou acheté.",
+      "unitCost": "Fait maison",
+      "unitCostTip": "Coût unitaire : matériaux, frais de tâche et invention du lot entier ÷ production",
+      "editLevels": "Modifier ME / TE de {name}",
+      "levelsApply": "Appliquer"
     },
     "summary": {
       "title": "Résumé",
@@ -557,10 +561,13 @@
       "critical": "Chemin critique",
       "criticalNote": "Temps total des tâches {total} (avec assez d’emplacements : chemin critique)",
       "jobs": "Tâches",
-      "surplus": "Surplus non vendu : {name} × {n}",
+      "surplus": "Production en trop : {name} × {n}",
       "makespan": "Fini avec limite d’emplacements",
       "makespanNote": "Après assignation aux personnages ; {rounds} tour(s) sur l’emplacement le plus chargé",
-      "perMakespanHour": "ISK / heure avec limite d’emplacements"
+      "perMakespanHour": "ISK / heure avec limite d’emplacements",
+      "surplusCost": "Immobilisé en surplus",
+      "surplusNote": "La production en trop est listée à part à son coût et ne compte pas dans le bénéfice.",
+      "surplusItems": "Liste des surplus ({n})"
     },
     "jobs": {
       "activity": "Activité",
@@ -622,7 +629,7 @@
       "bpcShort": "Pas assez d’exécutions BPC pour {name} : il en manque {short} (copier ou acheter un BPC)."
     },
     "facility": {
-      "note": "Un profil d’installation par activité ; il fixe frais, durée et bonus de matériaux.",
+      "note": "Chaque activité suit les lieux ci-dessus (partagés avec la page Industrie), sauf si vous choisissez un autre profil d’installation.",
       "costIndex": "Indice de coût",
       "tax": "Taxe d’installation",
       "mismatch": "Cette structure ne peut pas faire cette activité",
@@ -654,7 +661,9 @@
       "reactionRigNote": "Les rigs de réaction viennent du SDE ; le bonus de structure suit la structure choisie.",
       "scienceNote": "Les rigs de structure scientifique pour invention et copie ne sont pas comptés (estimation).",
       "save": "Enregistrer",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "followSite": "Suivre le lieu de production",
+      "followReaction": "Suivre le lieu de réaction"
     },
     "profiles": {
       "source": {

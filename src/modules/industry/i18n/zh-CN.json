@@ -521,7 +521,7 @@
         "build": "这个物品一律自造（固定）",
         "auto": "交给计划决定（有配方就造）"
       },
-      "compareNote": "「造」按直接买材料的价格加任务费估算，只算一层，不作为推荐。同一物品在多处使用时合并成一个任务。",
+      "compareNote": "「造」= 单位造价 × 需求量。材料选了自己造的，按它的造价算；其余按价格设置算。同一物品在多处使用时合并计算。",
       "src": {
         "esi": "ESI",
         "manual": "手填",
@@ -539,7 +539,11 @@
       "ownedRuns": "BPC 流程数：拥有 {have}，需要 {need}",
       "bpoOwned": "原版 BPO（流程数不限）",
       "fromStock": "库存抵扣 {n}",
-      "fromStockTip": "由库存抵扣：只对剩余部分安排制造或购买。"
+      "fromStockTip": "由库存抵扣：只对剩余部分安排制造或购买。",
+      "unitCost": "自造",
+      "unitCostTip": "自造造价：材料、任务费和发明费的整批成本 ÷ 产量",
+      "editLevels": "修改 {name} 的 ME / TE",
+      "levelsApply": "应用"
     },
     "summary": {
       "title": "汇总",
@@ -557,10 +561,13 @@
       "critical": "关键路径",
       "criticalNote": "任务总时间 {total}（槽位足够时按关键路径）",
       "jobs": "任务数",
-      "surplus": "多余未卖出：{name} × {n}",
+      "surplus": "多造：{name} × {n}",
       "makespan": "槽位限制下完工",
       "makespanNote": "按角色分配后；最忙的槽位要做 {rounds} 轮",
-      "perMakespanHour": "ISK / 槽位约束下的小时"
+      "perMakespanHour": "ISK / 槽位约束下的小时",
+      "surplusCost": "余料占用",
+      "surplusNote": "多造出来的部分按造价单独列出，不算进利润。",
+      "surplusItems": "余料清单（{n} 种）"
     },
     "jobs": {
       "activity": "活动",
@@ -622,7 +629,7 @@
       "bpcShort": "{name} 的 BPC 流程数不够：还差 {short} 个流程（需要再拷贝或购买 BPC）。"
     },
     "facility": {
-      "note": "每种活动各用一个设施档案，决定任务费、时间与材料加成。",
+      "note": "每种活动默认跟随上面的地点（和工业页共用），也可以单独换成一个设施档案。",
       "costIndex": "成本指数",
       "tax": "设施税",
       "mismatch": "这种建筑不能进行该活动",
@@ -654,7 +661,9 @@
       "reactionRigNote": "反应改装件取自 SDE；建筑加成跟随所选建筑。",
       "scienceNote": "发明与拷贝的科研建筑改装件未计入（估算）。",
       "save": "保存",
-      "delete": "删除"
+      "delete": "删除",
+      "followSite": "跟随生产地点",
+      "followReaction": "跟随反应地点"
     },
     "profiles": {
       "source": {

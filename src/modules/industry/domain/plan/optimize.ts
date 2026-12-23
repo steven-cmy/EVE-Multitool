@@ -15,6 +15,7 @@
  */
 import type { Decryptor } from '../invention';
 import type { InventionOption } from './chain';
+import { planCosts } from './costs';
 import { inventionTotalCost } from './chain';
 import type { PlanEnv } from './env';
 import type { LibraryEntry, Stock } from './library';
@@ -171,7 +172,7 @@ export interface Candidate {
 }
 
 export interface BuildEval {
-  /** 造的总成本；undefined = 有材料没价格 */
+  /** 造出需要的数量要多少钱（整批成本按产量分摊，余料不算）；undefined = 有材料没价格 */
   cost: number | undefined;
   /** 总工作秒数（任务 + 发明 / 拷贝 + 下层选择造的部分） */
   seconds: number;
@@ -209,6 +210,7 @@ export function evaluateBuild(
       seconds += Math.round(calc.invention.attempts * calc.invention.attemptSeconds);
     }
   }
+  if (cost !== undefined) cost *= quantity / (calc.runs * recipe.outputQuantity);
   const weighted = cost === undefined ? Number.POSITIVE_INFINITY : cost + (ctx.lambda * seconds) / 3600;
   return { cost, seconds, weighted, calc, candidate };
 }
@@ -627,7 +629,7 @@ export function optimize(input: OptimizeInput): OptimizeResult {
   };
 }
 
-/** 没有收入信息时的成本估计（买的叶子 + 任务费 + 发明期望值），maxIskPerHour 的默认评分用 */
+/** 没有收入信息时的成本估计（买的叶子 + 任务费 + 发明期望值 − 余料），maxIskPerHour 的默认评分用 */
 function estimateCost(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): number {
   let cost = 0;
   for (const [typeID, quantity] of plan.leaves) {
@@ -642,7 +644,8 @@ function estimateCost(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): 
       if (Number.isFinite(total.cost)) cost += total.cost;
     }
   }
-  return cost;
+  const { surplusCost } = planCosts(plan, prices);
+  return Number.isFinite(surplusCost) ? cost - surplusCost : cost;
 }
 
 /**

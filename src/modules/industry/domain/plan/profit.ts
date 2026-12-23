@@ -1,9 +1,11 @@
 /**
  * 利润汇总：收入 = 产出 × 价格 × (1 − 销售税 − 经纪费)；
- * 利润 = 收入 − (购买的材料 + 任务费 + 发明成本)。
+ * 利润 = 收入 − (购买的材料 + 任务费 + 发明成本 − 余料占用的部分)。
+ * 有价格缺失时相关的合计是 NaN，界面显示成“—”，不按 0 算。
  * 材料价格与产品价格各自一张表（可以来自不同的市场中心）。
  */
 import { inventionTotalCost } from './chain';
+import { planCosts, type SurplusCost } from './costs';
 import type { LibraryEntry } from './library';
 import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
 import type { PlanEnv } from './env';
@@ -55,9 +57,14 @@ export interface PlanSummary {
   jobFees: number;
   /** 发明成本：尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
   inventionCost: number;
+  /** 这次一共要花的钱，包括多造出来的余料 */
   totalCost: number;
+  /** 余料占用的花费：多造出来的成品和中间品，不算进利润 */
+  surplusCost: number;
+  /** 成品的成本 = 总花费 − 余料占用 */
+  goodsCost: number;
   profit: number;
-  /** 利润 ÷ 总成本 */
+  /** 利润 ÷ 成品的成本 */
   margin: number | undefined;
   /** 利润 ÷ 所有任务工作小时之和 */
   perTaskHour: number | undefined;
@@ -66,8 +73,8 @@ export interface PlanSummary {
   /** 缺价格的物品（材料 / 产品 / 数据核心），界面标红框并给 warning */
   missingMaterials: number[];
   missingProducts: number[];
-  /** 目标之外多出来的产出（不计入收入） */
-  surplus: { typeID: number; quantity: number }[];
+  /** 多造出来的成品和中间品（不计入收入，也不计入利润） */
+  surplus: SurplusCost[];
 }
 
 export interface SummaryOptions {
@@ -91,6 +98,7 @@ export function summarizePlan(
     if (price === undefined) missingProducts.push(target.typeID);
     else gross += price * target.quantity;
   }
+  if (missingProducts.length > 0) gross = Number.NaN;
   const fees = gross * (rates.salesTax + (options.brokerApplies ? rates.brokerFee : 0));
 
   let materialCost = 0;
@@ -104,6 +112,7 @@ export function summarizePlan(
     if (price === undefined) missingMaterials.add(typeID);
     else materialCost += quantity * price;
   }
+  if (missingMaterials.size > 0) materialCost = Number.NaN;
 
   let jobFees = 0;
   for (const node of plan.nodes.values()) jobFees += node.jobPlan?.jobCost ?? 0;
@@ -111,7 +120,7 @@ export function summarizePlan(
   let inventionCost = 0;
   for (const use of plan.inventions) {
     const cost = inventionTotalCost(use, (typeID) => materialPrices.get(typeID));
-    inventionCost += cost.cost;
+    inventionCost += cost.missing.length > 0 ? Number.NaN : cost.cost;
     for (const id of cost.missing) missingMaterials.add(id);
   }
 
@@ -119,13 +128,10 @@ export function summarizePlan(
 
   const totalCost = materialCost + jobFees + inventionCost;
   const netRevenue = gross - fees;
-  const profit = netRevenue - totalCost;
-  const perHour = (seconds: number) => (seconds > 0 ? (profit / seconds) * 3600 : undefined);
-
-  const surplus = plan.targets.flatMap((target) => {
-    const node = plan.nodes.get(target.typeID);
-    return node && node.surplus > 0 ? [{ typeID: target.typeID, quantity: node.surplus }] : [];
-  });
+  const { surplus, surplusCost } = planCosts(plan, materialPrices);
+  const goodsCost = totalCost - surplusCost;
+  const profit = netRevenue - goodsCost;
+  const perHour = (seconds: number) => (seconds > 0 && !Number.isNaN(profit) ? (profit / seconds) * 3600 : undefined);
 
   return {
     gross,
@@ -135,8 +141,10 @@ export function summarizePlan(
     jobFees,
     inventionCost,
     totalCost,
+    surplusCost,
+    goodsCost,
     profit,
-    margin: totalCost > 0 ? profit / totalCost : undefined,
+    margin: goodsCost > 0 && !Number.isNaN(profit) ? profit / goodsCost : undefined,
     perTaskHour: perHour(plan.totalSeconds),
     perCriticalHour: perHour(plan.criticalSeconds),
     missingMaterials: [...missingMaterials],
@@ -148,15 +156,16 @@ export function summarizePlan(
 export interface NodeCompare {
   /** 直接买的总价；没有价格为 undefined */
   buy: number | undefined;
-  /** 造的总价：下层材料按「直接买」计价 + 任务费 + 发明成本；材料缺价格为 undefined */
+  /** 造的总价 = 单位造价 × 需求量（多造的余料不算在内）；材料缺价格为 undefined */
   build: number | undefined;
+  /** 整批的材料、任务费、发明成本 */
   materials: number | undefined;
   jobFee: number;
   invention: number;
 }
 
 /**
- * 买造并排对比（一层，不递归、不做推荐）：造的材料全部按直接买的价格算。
+ * 买造并排对比：材料默认按直接买的价格算；给了 unitOf 就用它，计划里选了自己造的材料由此按造价计入。
  * 多层最优在 optimize.ts。node 为已解析的节点，需求量取合并后的 demand。
  */
 export function compareNode(
@@ -164,13 +173,13 @@ export function compareNode(
   recipe: Recipe,
   demand: number,
   prices: ReadonlyMap<number, number>,
-  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry } = {},
+  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry; unitOf?: (typeID: number) => number | undefined } = {},
 ): NodeCompare {
   const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase, options.owned);
   let materials: number | undefined = 0;
   for (const material of calc.jobPlan.materials) {
-    const price = prices.get(material.typeID);
-    if (price === undefined) {
+    const price = options.unitOf ? options.unitOf(material.typeID) : prices.get(material.typeID);
+    if (price === undefined || Number.isNaN(price)) {
       materials = undefined;
       break;
     }
@@ -186,7 +195,10 @@ export function compareNode(
   const buyPrice = prices.get(recipe.productTypeID);
   return {
     buy: buyPrice === undefined ? undefined : buyPrice * demand,
-    build: materials === undefined || inventionMissing ? undefined : materials + calc.jobPlan.jobCost + invention,
+    build:
+      materials === undefined || inventionMissing
+        ? undefined
+        : ((materials + calc.jobPlan.jobCost + invention) * demand) / (calc.runs * recipe.outputQuantity),
     materials,
     jobFee: calc.jobPlan.jobCost,
     invention,

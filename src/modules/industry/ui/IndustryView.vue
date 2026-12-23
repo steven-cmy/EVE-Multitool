@@ -873,7 +873,7 @@ const addToPlan = () => {
   const typeID = productType.value?.typeID;
   if (!typeID) return;
   const quantity = result.value ? result.value.baseQuantity * runs.value : undefined;
-  void router.push(planLocation(typeID, quantity));
+  void router.push(planLocation(typeID, quantity, { me: me.value, te: te.value }));
 };
 // 示意图下方活动栏：材料 / 时间研究都进研究面板，用 kind 区分
 const onActivitySelect = (next: ActivityKey) => {

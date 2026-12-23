@@ -521,7 +521,7 @@
         "build": "이 아이템은 항상 제조(고정)",
         "auto": "계획에 맡김(레시피가 있으면 제조)"
       },
-      "compareNote": "“제조”는 재료를 바로 구매하는 가격에 작업 비용을 더해 계산합니다(한 단계만, 추천 없음). 여러 곳에서 쓰는 아이템은 하나의 작업으로 합쳐집니다.",
+      "compareNote": "“제조” = 단가 × 필요 수량. 직접 만드는 재료는 제조 원가로, 나머지는 가격 설정으로 계산합니다. 여러 곳에서 쓰는 아이템은 합쳐서 계산합니다.",
       "src": {
         "esi": "ESI",
         "manual": "직접 입력",
@@ -539,7 +539,11 @@
       "ownedRuns": "BPC 런 수: 보유 {have}, 필요 {need}",
       "bpoOwned": "BPO(런 수 무제한)",
       "fromStock": "재고 {n} 차감",
-      "fromStockTip": "재고로 충당: 나머지만 제작하거나 구매합니다."
+      "fromStockTip": "재고로 충당: 나머지만 제작하거나 구매합니다.",
+      "unitCost": "직접 제조",
+      "unitCostTip": "직접 제조 단가: 전체 배치의 재료비·작업 비용·발명 비용 ÷ 생산량",
+      "editLevels": "{name}의 ME / TE 변경",
+      "levelsApply": "적용"
     },
     "summary": {
       "title": "요약",
@@ -557,10 +561,13 @@
       "critical": "임계 경로",
       "criticalNote": "작업 총 시간 {total}(슬롯이 충분하면 임계 경로 기준)",
       "jobs": "작업 수",
-      "surplus": "남는 수량(판매 제외): {name} × {n}",
+      "surplus": "초과 생산: {name} × {n}",
       "makespan": "슬롯 제한 하의 완료",
       "makespanNote": "캐릭터 배정 후; 가장 바쁜 슬롯 기준 {rounds}라운드",
-      "perMakespanHour": "ISK / 슬롯 제한 하의 시간"
+      "perMakespanHour": "ISK / 슬롯 제한 하의 시간",
+      "surplusCost": "잉여분에 묶인 비용",
+      "surplusNote": "초과 생산분은 제조 원가로 따로 표시하며 이익에 포함하지 않습니다.",
+      "surplusItems": "잉여 목록 ({n}종)"
     },
     "jobs": {
       "activity": "활동",
@@ -622,7 +629,7 @@
       "bpcShort": "{name}의 BPC 런 수가 부족합니다: {short}회 더 필요합니다(복사하거나 BPC를 구매하세요)."
     },
     "facility": {
-      "note": "활동마다 시설 프로필 하나를 사용하며 작업 비용·시간·재료 보너스를 결정합니다.",
+      "note": "각 활동은 위의 장소(산업 페이지와 공유)를 따르며, 별도의 시설 프로필을 고를 수도 있습니다.",
       "costIndex": "비용 지수",
       "tax": "시설 세금",
       "mismatch": "이 구조물에서는 이 활동을 할 수 없습니다",
@@ -654,7 +661,9 @@
       "reactionRigNote": "반응 리그는 SDE에서 가져오며 구조물 보너스는 선택한 구조물을 따릅니다.",
       "scienceNote": "발명·복사용 연구 구조물 리그는 반영하지 않습니다(추정).",
       "save": "저장",
-      "delete": "삭제"
+      "delete": "삭제",
+      "followSite": "생산 장소 따르기",
+      "followReaction": "반응 장소 따르기"
     },
     "profiles": {
       "source": {

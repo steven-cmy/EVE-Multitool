@@ -57,9 +57,14 @@ const warnings = computed(() => {
         <dt>{{ i18n.t('plan.summary.jobFees') }}</dt>
         <dd><PriceText :value="summary.jobFees" /></dd>
       </div>
-      <div v-if="summary.inventionCost > 0">
+      <div v-if="summary.inventionCost !== 0">
         <dt>{{ i18n.t('plan.summary.invention') }}</dt>
         <dd><PriceText :value="summary.inventionCost" /></dd>
+      </div>
+      <div v-if="summary.surplus.length">
+        <dt>{{ i18n.t('plan.summary.surplusCost') }}</dt>
+        <dd><PriceText :value="summary.surplusCost" /></dd>
+        <small class="bp-note">{{ i18n.t('plan.summary.surplusNote') }}</small>
       </div>
       <div class="plan-profit" :class="{ 'is-negative': summary.profit < 0 }">
         <dt>{{ i18n.t('plan.summary.profit') }}</dt>
@@ -99,11 +104,14 @@ const warnings = computed(() => {
         <dd class="num">{{ plan.jobs.length }}</dd>
       </div>
     </dl>
-    <ul v-if="summary.surplus.length" class="bp-note plan-surplus">
+    <details v-if="summary.surplus.length" class="bp-note">
+      <summary>{{ i18n.t('plan.summary.surplusItems', { n: summary.surplus.length }) }}</summary>
+      <ul class="plan-surplus">
       <li v-for="entry in summary.surplus" :key="entry.typeID">
-        {{ i18n.t('plan.summary.surplus', { name: nameOf(entry.typeID), n: entry.quantity.toLocaleString() }) }}
+        {{ i18n.t('plan.summary.surplus', { name: nameOf(entry.typeID), n: entry.quantity.toLocaleString() }) }} · <PriceText inline compact :value="entry.cost" />
       </li>
     </ul>
+    </details>
     <n-alert v-for="text in warnings" :key="text" type="warning" class="plan-warning" :bordered="false">{{ text }}</n-alert>
   </aside>
 </template>

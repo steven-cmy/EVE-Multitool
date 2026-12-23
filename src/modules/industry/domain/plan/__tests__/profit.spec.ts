@@ -3,6 +3,7 @@ import type { MarketStats } from '@/core/capabilities/prices/stats';
 import { inventionTotalCost } from '../chain';
 import { priceValues, resolvePrices } from '../../prices';
 import { planUniverse } from '../pricing';
+import { planCosts } from '../costs';
 import { compareNode, summarizePlan, tradeRates } from '../profit';
 import { resolvePlan } from '../resolve';
 import { shoppingLines, shoppingText } from '../shopping';
@@ -37,15 +38,17 @@ describe('summarizePlan', () => {
     expect(summary.jobFees).toBeCloseTo([...plan.nodes.values()].reduce((s, n) => s + (n.jobPlan?.jobCost ?? 0), 0), 10);
     expect(summary.gross).toBe(1_000_000);
     expect(summary.fees).toBeCloseTo(1_000_000 * (0.075 * 0.45 + 0.015), 6);
-    expect(summary.profit).toBeCloseTo(summary.netRevenue - summary.totalCost, 6);
+    expect(summary.goodsCost).toBeCloseTo(summary.totalCost - summary.surplusCost, 6);
+    expect(summary.profit).toBeCloseTo(summary.netRevenue - summary.goodsCost, 6);
     expect(summary.totalCost).toBeCloseTo(summary.materialCost + summary.jobFees + summary.inventionCost, 6);
     expect(summary.inventionCost).toBe(0);
-    expect(summary.margin).toBeCloseTo(summary.profit / summary.totalCost, 10);
+    expect(summary.margin).toBeCloseTo(summary.profit / summary.goodsCost, 10);
     expect(summary.perTaskHour).toBeCloseTo((summary.profit / plan.totalSeconds) * 3600, 6);
     expect(summary.perCriticalHour).toBeCloseTo((summary.profit / plan.criticalSeconds) * 3600, 6);
     // 一共 5 个任务：Ship 1 + Widget 1 + Component 1 …… 关键路径比总工作时间短
     expect(plan.criticalSeconds).toBeLessThanOrEqual(plan.totalSeconds);
-    expect(summary.surplus).toEqual([]);
+    // Component 需要 45，两流程造 50：多的 5 个按单位造价列成余料
+    expect(summary.surplus.map(({ typeID, quantity }) => ({ typeID, quantity }))).toEqual([{ typeID: T.component, quantity: 5 }]);
   });
 
   it('直接卖给买单不收经纪费', () => {
@@ -55,13 +58,16 @@ describe('summarizePlan', () => {
     expect(maker.fees - taker.fees).toBeCloseTo(1_000_000 * 0.03, 6);
   });
 
-  it('缺价格：材料缺价不计入成本并列出，产品缺价收入为 0', () => {
+  it('缺价格：列出缺的物品，成本、收入和利润都是未知，不按 0 算', () => {
     const partial = new Map(prices);
     partial.delete(T.pye);
     const summary = summarizePlan(plan, partial, new Map(), tradeRates(5, 5));
     expect(summary.missingMaterials).toEqual([T.pye]);
     expect(summary.missingProducts).toEqual([T.ship]);
-    expect(summary.gross).toBe(0);
+    expect(summary.gross).toBeNaN();
+    expect(summary.materialCost).toBeNaN();
+    expect(summary.profit).toBeNaN();
+    expect(summary.margin).toBeUndefined();
   });
 
   it('材料与产品价格各自独立（不同市场）', () => {
@@ -75,7 +81,8 @@ describe('summarizePlan', () => {
   it('剩余产出不计入收入但会列出', () => {
     const p = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: {}, targets: [{ typeID: T.component, quantity: 10 }] });
     const summary = summarizePlan(p, prices, prices, tradeRates(0, 0));
-    expect(summary.surplus).toEqual([{ typeID: T.component, quantity: 15 }]);
+    expect(summary.surplus).toEqual([{ typeID: T.component, quantity: 15, cost: expect.closeTo((summary.totalCost * 15) / 25, 6) }]);
+    expect(summary.goodsCost).toBeCloseTo((summary.totalCost * 10) / 25, 6);
     expect(summary.gross).toBe(10 * 400);
   });
 
@@ -140,7 +147,47 @@ describe('pricing', () => {
   });
 });
 
-describe('compareNode（一层买 / 造对比，不做推荐）', () => {
+describe('planCosts（自造造价）', () => {
+  const prices = fakePrices();
+  const plan = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: {}, targets: [{ typeID: T.ship, quantity: 10 }] });
+
+  it('自己造的组件用整批成本 ÷ 产量当单价，再带进上一级', () => {
+    const { units } = planCosts(plan, prices);
+    const component = plan.nodes.get(T.component)!;
+    const batch = component.materials.reduce((sum, m) => sum + m.quantity * prices.get(m.typeID)!, component.jobPlan!.jobCost);
+    expect(units.get(T.component)).toBeCloseTo(batch / component.produced, 10);
+    const ship = plan.nodes.get(T.ship)!;
+    const shipBatch = ship.materials.reduce((sum, m) => sum + m.quantity * units.get(m.typeID)!, ship.jobPlan!.jobCost);
+    expect(units.get(T.ship)).toBeCloseTo(shipBatch / ship.produced, 10);
+  });
+
+  it('成品成本 + 余料 = 总花费，有库存抵扣时也成立', () => {
+    for (const stock of [undefined, { [T.component]: 10, [T.trit]: 100 }]) {
+      const p = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: {}, targets: [{ typeID: T.ship, quantity: 10 }], stock });
+      const summary = summarizePlan(p, prices, new Map([[T.ship, 0]]), tradeRates(5, 5));
+      const spent = new Map(planCosts(p, prices).surplus.map((entry) => [entry.typeID, entry.cost]));
+      expect([...spent.values()].reduce((a, b) => a + b, 0)).toBeCloseTo(summary.surplusCost, 10);
+      expect(summary.goodsCost + summary.surplusCost).toBeCloseTo(summary.totalCost, 6);
+      expect(summary.goodsCost).toBeGreaterThan(0);
+    }
+  });
+
+  it('材料没有价格时造价未知', () => {
+    const partial = new Map(prices);
+    partial.delete(T.pye);
+    expect(planCosts(plan, partial).units.get(T.component)).toBeNaN();
+  });
+});
+
+describe('compareNode（买 / 造对比，不做推荐）', () => {
+  it('材料选了自己造时按它的造价算；多造的余料不算在内', () => {
+    const recipe = fakeBook().get(T.component)!;
+    const base = compareNode(fakeEnv(), recipe, 25, fakePrices());
+    const half = compareNode(fakeEnv(), recipe, 25, fakePrices(), { unitOf: (id) => fakePrices().get(id)! / 2 });
+    expect(half.materials).toBe(24);
+    expect(compareNode(fakeEnv(), recipe, 10, fakePrices()).build).toBeCloseTo((base.build! * 10) / 25, 10);
+  });
+
   it('造的材料按直接买计价', () => {
     const prices = fakePrices();
     const recipe = fakeBook().get(T.component)!;

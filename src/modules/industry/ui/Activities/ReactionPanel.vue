@@ -201,7 +201,7 @@ const stageSkills = computed(() =>
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 /** 「开始」：把这次反应的产物按数量加进生产计划 */
 const toPlan = () => {
-  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity));
+  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity, {}));
 };
 const stageRuns = computed(() => first.value?.runs ?? input.runs);
 const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);

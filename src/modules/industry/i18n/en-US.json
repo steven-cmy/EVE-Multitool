@@ -521,7 +521,7 @@
         "build": "Always build this item (pinned)",
         "auto": "Let the plan decide (builds when a recipe exists)"
       },
-      "compareNote": "“Build” prices the materials at their direct buy price plus job fees (one level only, no recommendation). An item used in several places is one merged job.",
+      "compareNote": "“Build” = unit cost × demand. Materials you build yourself count at their own build cost; the rest use the price settings. An item used in several places is merged.",
       "src": {
         "esi": "ESI",
         "manual": "manual",
@@ -539,7 +539,11 @@
       "ownedRuns": "BPC runs: have {have}, need {need}",
       "bpoOwned": "BPO (unlimited runs)",
       "fromStock": "−{n} from stock",
-      "fromStockTip": "Covered by your stock: only the rest is built or bought."
+      "fromStockTip": "Covered by your stock: only the rest is built or bought.",
+      "unitCost": "Self-made",
+      "unitCostTip": "Self-made unit cost: whole-batch materials, job and invention costs ÷ output",
+      "editLevels": "Edit ME / TE of {name}",
+      "levelsApply": "Apply"
     },
     "summary": {
       "title": "Summary",
@@ -557,10 +561,13 @@
       "critical": "Critical path",
       "criticalNote": "Total job time {total} (with enough slots)",
       "jobs": "Jobs",
-      "surplus": "Surplus not sold: {name} × {n}",
+      "surplus": "Extra output: {name} × {n}",
       "makespan": "Done with slot limits",
       "makespanNote": "After assigning to characters; {rounds} round(s) on the busiest slot",
-      "perMakespanHour": "ISK / slot-limited hour"
+      "perMakespanHour": "ISK / slot-limited hour",
+      "surplusCost": "Tied up in surplus",
+      "surplusNote": "Extra output is listed separately at cost and is not part of the profit.",
+      "surplusItems": "Surplus items ({n})"
     },
     "jobs": {
       "activity": "Activity",
@@ -622,7 +629,7 @@
       "bpcShort": "Not enough BPC runs for {name}: {short} more runs needed (copy or buy another BPC)."
     },
     "facility": {
-      "note": "One facility profile per activity; they decide job cost, time and material bonuses.",
+      "note": "Each activity follows the sites above (shared with the Industry page) unless you pick a separate facility profile.",
       "costIndex": "Cost index",
       "tax": "Facility tax",
       "mismatch": "This structure cannot run this activity",
@@ -654,7 +661,9 @@
       "reactionRigNote": "Reaction rigs are applied from the SDE; the structure bonus follows the chosen structure.",
       "scienceNote": "Science-structure rigs for invention and copying are not counted (estimate).",
       "save": "Save",
-      "delete": "Delete"
+      "delete": "Delete",
+      "followSite": "Follow production site",
+      "followReaction": "Follow reaction site"
     },
     "profiles": {
       "source": {

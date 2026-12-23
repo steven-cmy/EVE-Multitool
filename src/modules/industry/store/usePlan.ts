@@ -39,6 +39,9 @@ import { inventionResolvers, optimize, type PricedDecryptor } from '@/modules/in
 import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/modules/industry/domain/jobs/invention/invention';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { planCosts } from '@/modules/industry/domain/plan/costs';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
+import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
@@ -48,7 +51,7 @@ import type {
   PriceProfile,
   RecipeBook,
 } from '@/modules/industry/domain/plan/types';
-import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
+import { PLAN_ACTIVITIES, SITE_FACILITY_ID } from '@/modules/industry/domain/plan/state';
 import { REACTION_ATTRIBUTE, REACTION_SKILL } from '@/modules/industry/domain/jobs/reaction/reaction';
 import { INDUSTRY_TIME_ATTRIBUTE_ID, ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID } from '@/modules/industry/domain/constants';
 import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
@@ -125,7 +128,21 @@ export function usePlan() {
   );
 
   // ---- 档案 ----
+  const sites = useSiteStore();
+  const siteFacility = (activity: Activity): FacilityProfile => {
+    const site = sites.siteOf(activity === 'reaction' ? 'reaction' : 'engineering');
+    const manual = sites.manualOf(site);
+    return {
+      id: SITE_FACILITY_ID,
+      name: site.name ?? '',
+      structure: activity === 'reaction' ? (reactionKind(site.typeId) ?? 'athanor') : engineeringKind(site.typeId),
+      systemID: site.systemId,
+      rigs: isPlayerSite(site) ? [...(manual.rigs ?? [])] : [],
+      taxByActivity: { [activity]: (manual.taxPercent ?? DEFAULT_TAX_PERCENT) / 100 },
+    };
+  };
   const facilityOf = (activity: Activity): FacilityProfile =>
+    (store.state.facilities[activity] === SITE_FACILITY_ID ? siteFacility(activity) : undefined) ??
     profiles.facilities.find((entry) => entry.id === store.state.facilities[activity]) ??
     profiles.facilities.find((entry) => entry.id === 'default-facility') ??
     defaultFacility();
@@ -391,10 +408,13 @@ export function usePlan() {
   });
   const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value) : []));
 
-  /** 买造并排对比（一层：造的材料按直接买计价），只算有配方的节点 */
+  /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
+  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value) : undefined));
   const compares = computed(() => {
     const result = new Map<number, NodeCompare>();
     if (!plan.value || !env.value || pricesLoading.value) return result;
+    const units = costs.value?.units;
+    const unitOf = (typeID: number) => units?.get(typeID) ?? materialPrices.value.get(typeID);
     for (const node of plan.value.nodes.values()) {
       const quantity = node.demand - node.fromStock;
       if (node.recipe && quantity > 0) {
@@ -404,6 +424,7 @@ export function usePlan() {
             owned: node.recipe.kind === 'manufacturing' ? owned.libraryOf(node.recipe.blueprintTypeID) : undefined,
             invention: resolvers.value?.inventionOption(node.typeID, quantity),
             purchase: resolvers.value?.bpcPurchase(node.typeID, quantity),
+            unitOf,
           }),
         );
       }
@@ -469,6 +490,7 @@ export function usePlan() {
     decryptors,
     pricedDecryptors,
     shopping,
+    costs,
     compares,
     industryPrices,
     materialPrices,

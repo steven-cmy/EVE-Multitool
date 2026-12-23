@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -22,6 +23,8 @@ const props = defineProps<{
   plan: ResolvedPlan;
   collapsed: ReadonlySet<number>;
   compares: Map<number, NodeCompare>;
+  /** 每个物品的单价；自己造的是单位造价。价格没取完时为空 */
+  units?: ReadonlyMap<number, number>;
   prices: Map<number, number>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
@@ -35,6 +38,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   method: [typeID: number, method: NodeMethod];
   toggle: [typeID: number];
+  blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
@@ -140,8 +144,12 @@ const edgeTitle = (edge: { from: number; to: number; quantity: number }) =>
               <span v-if="entry.node.method === 'build' && entry.node.runs > 0" class="plan-flow-badge">
                 {{ i18n.t('plan.tree.runs', { runs: compact(entry.node.runs) }) }}
               </span>
-              <span v-if="entry.node.method === 'build' && entry.node.runs > 0 && entry.node.recipe?.kind === 'manufacturing'" class="plan-flow-badge">
-                ME{{ entry.node.me }}/TE{{ entry.node.te }}
+              <span v-if="entry.node.method === 'build' && entry.node.runs > 0 && entry.node.recipe?.kind === 'manufacturing'" class="plan-flow-badge" @click.stop>
+                <BlueprintLevels
+                  :node="entry.node"
+                  :name="nameOf(entry.typeID)"
+                  @save="(value) => emit('blueprint', entry.node.recipe!.blueprintTypeID, value)"
+                />
               </span>
               <span v-if="entry.node.fromStock > 0" class="plan-flow-badge plan-flow-stock">
                 {{ i18n.t('plan.tree.fromStock', { n: compact(entry.node.fromStock) }) }}
