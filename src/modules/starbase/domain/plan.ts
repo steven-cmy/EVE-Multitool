@@ -1,4 +1,5 @@
 import type { StarbaseData } from './data';
+import { ammoFor } from './weapons';
 
 /** 一份母星配置。整份配置都写在网址里，可以直接分享 */
 
@@ -10,6 +11,8 @@ export interface PlanRow {
   typeID: number;
   quantity: number;
   online: boolean;
+  /** 炮台用的弹药；不填就用默认弹药 */
+  ammo?: number;
 }
 
 export interface StarbasePlan {
@@ -35,17 +38,22 @@ const wholeNumber = (text: unknown, max: number): number | undefined => {
   return Math.min(Number(text), max);
 };
 
-/** `17184x2,17185x1o`：物品 ID x 数量，结尾的 o 表示离线 */
+/** `17184x2,17185x1o,16694x3a17672`：物品 ID x 数量，a 后面是弹药 ID，结尾的 o 表示离线 */
 const parseRows = (text: unknown): PlanRow[] => {
   if (typeof text !== 'string') return [];
   const rows = new Map<number, PlanRow>();
   for (const part of text.split(',')) {
-    const match = /^(\d+)x(\d+)(o?)$/.exec(part);
+    const match = /^(\d+)x(\d+)(?:a(\d+))?(o?)$/.exec(part);
     if (!match) continue;
     const typeID = Number(match[1]);
     const quantity = Math.min(Number(match[2]), MAX_QUANTITY);
     if (quantity > 0 && !rows.has(typeID)) {
-      rows.set(typeID, { typeID, quantity, online: !match[3] });
+      rows.set(typeID, {
+        typeID,
+        quantity,
+        online: !match[4],
+        ...(match[3] ? { ammo: Number(match[3]) } : {}),
+      });
     }
   }
   return [...rows.values()];
@@ -72,7 +80,10 @@ export const planQuery = (plan: StarbasePlan): PlanQuery => ({
   ...(plan.rows.length
     ? {
         items: plan.rows
-          .map((row) => `${row.typeID}x${row.quantity}${row.online ? '' : 'o'}`)
+          .map(
+            (row) =>
+              `${row.typeID}x${row.quantity}${row.ammo ? `a${row.ammo}` : ''}${row.online ? '' : 'o'}`,
+          )
           .join(','),
       }
     : {}),
@@ -82,7 +93,7 @@ export const planQuery = (plan: StarbasePlan): PlanQuery => ({
   ...(plan.strontium === undefined ? {} : { strontium: String(plan.strontium) }),
 });
 
-/** 去掉 SDE 里不存在的控制塔、建筑和宪章（链接写错，或物品已被移除） */
+/** 去掉 SDE 里不存在的控制塔、建筑和宪章，以及炮台用不了的弹药（链接写错，或物品已被移除） */
 export const cleanPlan = (plan: StarbasePlan, data: StarbaseData): StarbasePlan => {
   const tower =
     data.towerByID.get(plan.tower) ?? data.towerByID.get(DEFAULT_TOWER) ?? data.towers[0];
@@ -90,7 +101,12 @@ export const cleanPlan = (plan: StarbasePlan, data: StarbaseData): StarbasePlan 
   return {
     ...rest,
     tower: tower?.typeID ?? plan.tower,
-    rows: plan.rows.filter((row) => data.structureByID.has(row.typeID)),
+    rows: plan.rows.flatMap(({ ammo, ...row }) => {
+      const structure = data.structureByID.get(row.typeID);
+      if (!structure) return [];
+      const usable = ammoFor(structure, data).some((item) => item.typeID === ammo);
+      return [usable ? { ...row, ammo } : row];
+    }),
     ...(tower?.charters.some((row) => row.typeID === charter) ? { charter } : {}),
   };
 };

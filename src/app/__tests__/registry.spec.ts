@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { blocksOf, toolForRoute, toolSections, tools, toolsIn, type Tool } from '../registry';
+import { getUiIconUrl } from '@/core/sde/uiIcon';
+import {
+  blocksOf,
+  externalLinks,
+  toolForRoute,
+  toolSections,
+  tools,
+  toolsIn,
+  type Tool,
+} from '../registry';
 
 const fake = (route: string, section?: Tool['section']): Tool => ({ ...tools[0]!, route, section });
 
@@ -12,7 +21,9 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
       fake('refine', 'materials'),
     ]);
     expect(blocks.map((b) => b.section)).toEqual([null, 'materials', 'manufacturing', 'planning']);
-    expect(blocksOf([fake('mfg', 'manufacturing')]).map((b) => b.section)).toEqual(['manufacturing']);
+    expect(blocksOf([fake('mfg', 'manufacturing')]).map((b) => b.section)).toEqual([
+      'manufacturing',
+    ]);
   });
 
   it('现有工具的分段：精炼、采矿、行星开发在材料，工业（含各活动）在工业，计划在计划', () => {
@@ -24,10 +35,29 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
     ]);
   });
 
+  it('装配与战斗分成两段：配置在前，战斗在后', () => {
+    expect(
+      blocksOf(toolsIn('combat')).map((b) => [b.section, b.tools.map((t) => t.route)]),
+    ).toEqual([
+      ['setup', ['fitting', 'starbase', 'overview']],
+      ['battle', ['rdf', 'battle-report', 'intel', 'log-analysis']],
+    ]);
+  });
+
+  it('每个入口的图标都随站点打包，且互不重复', () => {
+    const icons = [...tools, ...externalLinks].map((entry) => entry.icon);
+    expect(icons.filter((icon) => !getUiIconUrl(icon))).toEqual([]);
+    expect(new Set(icons).size).toBe(icons.length);
+  });
+
   it('所有工具的 section 都是合法值，旧路由名保持不变', () => {
     const sections = tools.flatMap((tool) => (tool.section ? [tool.section] : []));
     expect(sections.filter((section) => !toolSections.includes(section))).toEqual([]);
-    expect(['mining', 'reprocess', 'pi', 'industry', 'industry-plan'].every((r) => tools.some((t) => t.route === r))).toBe(true);
+    expect(
+      ['mining', 'reprocess', 'pi', 'industry', 'industry-plan'].every((r) =>
+        tools.some((t) => t.route === r),
+      ),
+    ).toBe(true);
   });
 
   it('旧的独立工具路由名都归到「工业」下，高亮和最近使用不丢', () => {

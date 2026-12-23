@@ -14,11 +14,13 @@
     "menu": "Menu",
     "production": "Production",
     "combat": "Combat",
-    "reference": "Tools & reference",
+    "reference": "Items & tools",
     "sections": {
       "materials": "1 · Materials",
       "manufacturing": "2 · Industry",
-      "planning": "3 · Planning"
+      "planning": "3 · Planning",
+      "setup": "Fitting & setup",
+      "battle": "Combat & intel"
     },
     "external": {
       "label": "External links",
@@ -36,83 +38,78 @@
     "kicker": "NEW EDEN UTILITY TERMINAL",
     "headline": "Tools for New Eden",
     "recent": "Recently used",
-    "stats": {
-      "tools": "Tools",
-      "locales": "Locales",
-      "esi": "ESI compat date"
-    },
     "cards": {
       "items": {
         "title": "Item browser",
-        "desc": "Categories, groups and full item dossiers straight from the static data export."
+        "desc": "Look up items by market or category: stats, price history, orders and contracts."
       },
       "epoch": {
         "title": "Time",
-        "desc": "EVE time, local time and Discord timestamp helpers."
+        "desc": "EVE time, time zones and Discord timestamps."
       },
       "mining": {
         "title": "Mining",
-        "desc": "Ore, ice, moon ore and gas cloud prices, with m³ and ISK per hour by ship, modules, crystals, skills, implants and command burst; compare selling and refining."
+        "desc": "Yield and income per hour for ore, ice, moon ore and gas."
       },
       "reprocess": {
         "title": "Reprocessing",
-        "desc": "Compare ore refine value with direct sale, using your skills, structure and tax."
+        "desc": "See whether refining or selling ore pays more."
       },
       "appraisal": {
         "title": "Appraisal",
-        "desc": "Paste a list of items and value it at the selected market or CCP reference prices."
+        "desc": "Paste a list and value it at a market or at CCP reference prices."
       },
       "industry": {
         "title": "Industry",
-        "desc": "Manufacturing, research, copying, invention, reverse engineering and reactions: materials, time, job cost and profit for a blueprint."
+        "desc": "Materials, cost and profit for building, research, invention and reactions."
       },
       "fitting": {
         "title": "Fitting",
-        "desc": "Build ship fittings with live stats and price, and import or export EFT, DNA and ESI."
+        "desc": "Simulate ship and structure fits with stats and price."
       },
       "starbase": {
         "title": "Starbase (POS)",
-        "desc": "Plan a control tower and its structures: CPU, powergrid, shield resistances, fuel blocks and strontium for reinforcement."
+        "desc": "Plan a control tower: fuel, resistances and battery DPS."
       },
       "rdf": {
         "title": "RDF",
-        "desc": "Rampancy site loot, EHP and ISK per hour estimates."
+        "desc": "Rampancy site loot, EHP and ISK per hour."
       },
       "pi": {
         "title": "Planetary Industry",
-        "desc": "Plan P0–P4 chains with buy vs make, taxes and ISK per hour; see what your planets can produce; read your colonies and model extractor decay."
+        "desc": "Plan P0–P4 chains and check your own colonies."
       },
       "plan": {
         "title": "Production Plan",
-        "desc": "Expand a product into its full chain, merge demand, compare buying and building, and see profit and ISK per hour."
+        "desc": "Expand the full chain, compare buying and building, assign jobs."
       },
       "br": {
         "title": "Battle report",
-        "desc": "Find the fights around a killmail or a system and time, and see ISK, points and ships for each side."
+        "desc": "Find a fight and see losses, points and ships per side."
       },
       "log": {
         "title": "Log analysis",
-        "desc": "Merge the combat logs of several fleet members: damage, repairs, neuts and control per player."
+        "desc": "Merge fleet combat logs: damage, repairs and control."
       },
       "overview": {
         "title": "Overview editor",
-        "desc": "Edit overview profiles exported from the game: tabs, presets, colors, brackets and ship labels, with a live preview."
+        "desc": "Edit an overview exported from the game, with a live preview."
       },
       "map": {
         "title": "Star map",
-        "desc": "2D and 3D map of New Eden with sovereignty and recent kills, route and jump planning."
+        "desc": "2D and 3D map with gate routes and jump planning."
       },
       "systemMap": {
         "title": "Solar system map",
-        "desc": "3D map inside a solar system with planets, moons, belts, stargates and stations, distances and system activity."
+        "desc": "Planets, gates and stations in a system, with distances."
       },
       "wormhole": {
         "title": "Wormholes",
-        "desc": "Look up wormhole systems by class, statics, effect and planets, plus where each wormhole type leads, its mass and lifetime."
+        "desc": "Look up systems by class, statics and effect, plus every hole type."
       },
       "icons": {
         "title": "Icon Builder",
-        "desc": "Combine item icons, blueprint backgrounds, overlays and badges, and get an image link you can use right away."
+        "desc": "Combine item icons, backgrounds and badges into an image link."
       }
     },
     "external": {
@@ -126,15 +123,43 @@
   "about": {
     "title": "About",
     "kicker": "COLOPHON",
-    "headline": "A small, offline-friendly toolbox for capsuleers.",
-    "intro": "EVE Multitool collects the lookups I kept tabbing between: what an item actually is, what time it is in New Eden, what a gas cloud is worth, and what a Rampancy site pays out. It is a static site — no account required for public data, and everything it caches stays in your browser.",
-    "dataTitle": "Data sources",
-    "dataBody": "Item, group, category and dogma data come from the official EVE static data export (SDE) over HTTP. Market statistics and prices come from ESI. The SDE group index is regenerated at build time, so item counts always track the current release.",
-    "buildTitle": "Build",
-    "buildBody": "Vue 3 + Vite + Naive UI. Cached with Dexie / IndexedDB; SDE records rely on the browser HTTP cache.",
-    "sourceTitle": "Source",
-    "sourceBody": "The project lives on GitHub. EVE Online, the EVE logo and all related assets belong to CCP hf.; this tool is unaffiliated fan work.",
-    "licenseBody": "Code licensed under GPL-3.0-only; CCP materials are excluded.",
+    "headline": "A web toolbox for capsuleers",
+    "intro": "EVE Multitool puts {count} tools in one place: items and market, appraisal, industry, fitting, battle reports, maps and more. Public data needs no login, and there are no ads or tracking scripts.",
+    "devBuild": "Development build",
+    "links": {
+      "repo": "Source code",
+      "releases": "Release notes",
+      "issues": "Report an issue"
+    },
+    "sourcesTitle": "Data sources",
+    "sources": {
+      "sde": "Static data: items, blueprints, attributes, systems and celestials",
+      "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
+      "images": "Character, corporation, alliance and ship images",
+      "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
+      "everef": "Market history, public contracts, all-region orders and the killmail archive",
+      "evewho": "Records of members joining and leaving corporations",
+      "tripwire": "Wormhole statics and origins",
+      "uniwiki": "Reference for checking some formulas and figures (CC BY-SA)"
+    },
+    "privacyTitle": "Privacy and login",
+    "privacyLocal": "Settings, local fits and caches stay in your browser. Combat logs and overview files are also read only there.",
+    "privacyScopes": "Login asks only to read your skills. Other permissions are requested when you use them, and corporation permissions never are. Your login tokens are not sent to this site’s backend.",
+    "privacyShared": "An appraisal or battle report is stored on this site’s backend only when you share it, and anyone with the link can open it. Team rooms in log analysis relay per-second summaries and do not save them to disk.",
+    "versionTitle": "Versions and backend",
+    "versionBody": "The release version is self-hosted. GitHub Pages carries a development preview with +dev in its version. It talks to the release backend, so some new features wait for a backend update.",
+    "backendBody": "The backend caches and combines public data. When it is unavailable, the page asks ESI and zKillboard directly, and features such as public contracts, all-region orders, sharing and team rooms pause.",
+    "creditsTitle": "Open source projects used",
+    "credits": {
+      "esf": "Fitting engine and fitting data",
+      "turtletools": "Interface icons, and the backend’s item icon generator",
+      "pyfa": "Command boost strengths and some environment effect values",
+      "evepraisal": "Some parsing rules for pasted item lists"
+    },
+    "creditsLibs": "Web page: {web}. Backend and log helper: {server}.",
+    "licenseTitle": "License and copyright",
+    "licenseBody": "This site’s code is released under GPL-3.0-only; CCP materials are excluded.",
+    "ccpBody": "EVE Online trademarks, images, icons, fonts and game data belong to CCP hf. (brand name Fenris Creations). This is a fan project, not affiliated with or endorsed by them.",
     "thirdParty": "Third-party notices",
     "chartsTitle": "Charts",
     "chartsBody": "Price charts are drawn with TradingView Lightweight Charts™, under the Apache 2.0 license.",
@@ -142,8 +167,7 @@
     "fittingDataVersion": "Fitting data version",
     "sdeIndexVersion": "SDE index release",
     "generatedAt": "generated",
-    "historyTitle": "Market history",
-    "historyBody": "Regional average prices and universe-wide history come from EVE Ref's daily market history archive, which republishes CCP's ESI market history. Source: "
+    "backendVersion": "Backend version"
   },
   "notFound": {
     "title": "Page not found",
@@ -162,7 +186,7 @@
     "grantMore": "Grant more access",
     "logout": "Log out",
     "addCharacter": "Add another character",
-    "privacy": "Read-only by default; write permissions (setting in-game waypoints, saving or deleting in-game fittings) are requested only when you use them. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
+    "privacy": "Read-only by default; write permissions (setting in-game waypoints, opening windows in the game client, saving or deleting in-game fittings) are requested only when you use them. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
     "manageApps": "Revoke access on CCP's third-party apps page",
     "scopes": {
       "skills": "Read skills",
@@ -188,7 +212,7 @@
       "validate": "Login failed: the token could not be verified."
     },
     "whatIsAsked": "What login asks for",
-    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only, except setting waypoints and saving or deleting in-game fittings, which are requested only when you use them."
+    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only, except setting waypoints, opening windows in the game client and saving or deleting in-game fittings, which are requested only when you use them."
   },
   "settings": {
     "title": "Settings",

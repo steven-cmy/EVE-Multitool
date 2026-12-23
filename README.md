@@ -40,9 +40,9 @@
   - 支持 Upwell 建筑（堡垒、工程复合体、精炼厂等）：服务槽、量子芯、建筑改装件、Standup 舰载机，全功率状态、燃料消耗，按安全等级计算加成并停用不能上线的装备
   - 指挥加成来源（标准加成或另一套装配）和环境影响（虫洞天象、超阈限风暴、深渊天气、入侵等），随保存和分享链接带上
   - DPS 模拟：按距离、时间、目标速度或信号半径画 DPS、齐射和累计伤害曲线，计入炮台命中、导弹应用、无人机、停滞缠绕和目标标记；最多同时比较 4 个目标（预设抗性、自定义或另一套装配）
-  - 登录后可打开、编辑角色保存在游戏里的装配，再另存为新装配、覆盖原装配或删除（ESI 不提供军团装配）
+  - 登录后左侧列表按角色和舰船显示保存在游戏里的装配，点开直接编辑，保存即同步到 ESI；也可另存到其他角色或本地，或删除（ESI 不提供军团装配）
   - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
-- **母星（POS）**（`/starbase`）：选控制塔和母星建筑，计算 CPU、能量栅格、护盾抗性（含叠加惩罚），以及燃料块、势力宪章和增强用锶包合物的消耗与可维持时长；配置写在网址里，可直接分享。和舰船装配工具分开，不算炮台伤害
+- **母星（POS）**（`/starbase`）：选控制塔和母星建筑，计算 CPU、能量栅格、护盾抗性（含叠加惩罚）、炮台用各种弹药的理论 DPS 和射程，以及燃料块、势力宪章和增强用锶包合物的消耗与可维持时长；配置写在网址里，可直接分享。和舰船装配工具分开
 - **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
 - **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开；也可以按联盟 / 军团查一段时间内的全部战斗（数据来自 zKillboard 和 ESI）
 - **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
@@ -277,7 +277,7 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 
 1. 新建 `src/modules/<tool>/`：`domain/`（逻辑）、`ui/`（页面与组件）、`i18n/<语言>.json`（文案）。其他模块只能通过它的 `index.ts` 引用它。
 2. 在 `src/modules/<tool>/manifest.ts` 里描述工具（`defineModule`：路由、导航入口、可选的物品页标签和 `setup`），并加到 `src/app/modules.ts`。把模块加进 `src/__tests__/architecture.spec.ts` 的 `MODULE_RANK`；向上引用或跨模块引用会让该测试失败。
-3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。
+3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。`icon` 填 `public/ui-icons/` 里的 iconID，不能和别的工具重复；数据来源有变化时同步关于页（`src/app/ui/AboutView.vue`）。
 4. 每个语言文件都要加文案：公共的在 `src/core/i18n/<语言>.json`，工具自己的在 `src/modules/<tool>/i18n/<语言>.json`。语言按需加载；单元测试检查各语言的 key 是否一致。
 5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
 6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/shared/market/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/shared/market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/shared/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/core/capabilities/prices/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。

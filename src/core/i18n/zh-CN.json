@@ -14,11 +14,13 @@
     "menu": "菜单",
     "production": "工业与资源",
     "combat": "装配与战斗",
-    "reference": "工具与资料",
+    "reference": "物品与工具",
     "sections": {
       "materials": "① 材料",
       "manufacturing": "② 工业",
-      "planning": "③ 计划"
+      "planning": "③ 计划",
+      "setup": "装配与配置",
+      "battle": "战斗与情报"
     },
     "external": {
       "label": "外部链接",
@@ -36,83 +38,78 @@
     "kicker": "新伊甸工具终端",
     "headline": "新伊甸工具箱",
     "recent": "最近使用",
-    "stats": {
-      "tools": "工具",
-      "locales": "语言",
-      "esi": "ESI 兼容日期"
-    },
     "cards": {
       "items": {
         "title": "物品浏览器",
-        "desc": "分类、分组与完整物品档案，直接来自静态数据导出。"
+        "desc": "按市场或分类查物品，看属性、价格走势、订单和合同。"
       },
       "epoch": {
         "title": "时间",
-        "desc": "EVE 时间、本地时间与 Discord 时间戳工具。"
+        "desc": "EVE 时间、时区换算和 Discord 时间戳。"
       },
       "mining": {
         "title": "采矿",
-        "desc": "矿石、冰、月矿和气云价格，按舰船、模块、晶体、技能、植入体和指挥爆发算每小时采集量与收益，并比较卖出与精炼。"
+        "desc": "矿石、冰、月矿和气云的每小时产量与收益。"
       },
       "reprocess": {
         "title": "精炼",
-        "desc": "按技能、建筑与税率比较矿石精炼价值与直接卖出的差额。"
+        "desc": "比较精炼和直接卖矿哪个更划算。"
       },
       "appraisal": {
         "title": "粘贴估价",
-        "desc": "粘贴物品清单，按所选市场或 CCP 参考价估价。"
+        "desc": "粘贴清单，按所选市场或 CCP 参考价估价。"
       },
       "industry": {
         "title": "工业",
-        "desc": "制造、研究、复制、发明、逆向工程与反应：按蓝图计算材料、时间、任务费与利润。"
+        "desc": "制造、研究、发明和反应的材料、费用与利润。"
       },
       "fitting": {
         "title": "装配",
-        "desc": "模拟舰船装配，实时查看属性和估价，支持 EFT、DNA、ESI 导入导出。"
+        "desc": "模拟舰船和建筑装配，看属性和价格。"
       },
       "starbase": {
         "title": "母星（POS）",
-        "desc": "规划控制塔和母星建筑：CPU、能量栅格、护盾抗性、燃料块和增强用的锶包合物。"
+        "desc": "规划控制塔和母星建筑，算燃料、抗性和炮台 DPS。"
       },
       "rdf": {
         "title": "猖獗无人机",
-        "desc": "据点收益、EHP 与每小时 ISK 估算。"
+        "desc": "估算据点收益、EHP 和每小时 ISK。"
       },
       "pi": {
         "title": "行星开发",
-        "desc": "规划 P0–P4 生产链：买还是自产、税、每小时 ISK；看你的星球能做什么；读取殖民地并模拟提取器衰减。"
+        "desc": "规划 P0–P4 生产链，查看自己的殖民地。"
       },
       "plan": {
         "title": "生产计划",
-        "desc": "把产物展开成完整产业链，合并需求，并排对比买与造，给出利润和每小时 ISK。"
+        "desc": "展开整条产业链，对比买和造，分配任务。"
       },
       "br": {
         "title": "战报",
-        "desc": "从一封击毁报告或某个星系与时间出发，找出相关战斗，看每一方的 ISK、点数和舰船。"
+        "desc": "找出一场战斗，看各方损失、点数和舰船。"
       },
       "log": {
         "title": "日志分析",
-        "desc": "合并多名队员的战斗日志，按玩家看伤害、维修、中和和被控。"
+        "desc": "合并多人战斗日志，看伤害、维修和被控。"
       },
       "overview": {
         "title": "总览编辑器",
-        "desc": "编辑游戏导出的总览配置：标签页、预设分组、颜色、bracket 和舰船文字，边改边预览。"
+        "desc": "编辑游戏导出的总览配置，边改边预览。"
       },
       "map": {
         "title": "星图",
-        "desc": "新伊甸 2D / 3D 星图，带主权和近期击杀，支持路线与跳跃规划。"
+        "desc": "2D / 3D 星图，规划星门路线和跳跃。"
       },
       "systemMap": {
         "title": "星系内地图",
-        "desc": "星系内的 3D 地图：行星、卫星、小行星带、星门和空间站，可测距，并显示星系近期活动。"
+        "desc": "看星系里的行星、星门和空间站，可测距。"
       },
       "wormhole": {
         "title": "虫洞",
-        "desc": "查虫洞星系的等级、固定洞、效应和行星，以及每种虫洞的去向、质量和寿命。"
+        "desc": "查虫洞星系的等级、固定洞、效应和虫洞类型。"
       },
       "icons": {
         "title": "图标组合",
-        "desc": "自由组合物品图标、蓝图背景、叠加层和角标，生成可以直接使用的图片链接。"
+        "desc": "组合物品图标、背景和角标，生成图片链接。"
       }
     },
     "external": {
@@ -131,15 +128,43 @@
   "about": {
     "title": "关于",
     "kicker": "版本信息",
-    "headline": "一个轻量、可离线使用的飞行员工具箱。",
-    "intro": "EVE Multitool 把我反复切换的几个查询收在一处：某个物品到底是什么、新伊甸现在几点、一团气云值多少钱、一个猖獗无人机据点能带来多少收益。它是纯静态站点——公共数据不需要登录，缓存只留在你自己的浏览器里。",
-    "dataTitle": "数据来源",
-    "dataBody": "物品、分组、分类与属性数据来自官方的 EVE 静态数据导出（SDE，HTTP 接口）。市场统计与价格来自 ESI。分组索引在构建时重新生成，因此物品数量始终跟随当前 release。",
-    "buildTitle": "构建",
-    "buildBody": "Vue 3 + Vite + Naive UI，Dexie / IndexedDB 做请求缓存，SDE 记录依赖浏览器 HTTP 缓存。",
-    "sourceTitle": "源码",
-    "sourceBody": "项目托管在 GitHub。EVE Online、EVE 标识及相关素材归 CCP hf. 所有，本工具为无隶属关系的爱好者作品。",
-    "licenseBody": "代码按 GPL-3.0-only 许可发布，CCP 素材除外。",
+    "headline": "新伊甸飞行员的网页工具箱",
+    "intro": "EVE Multitool 把 {count} 个工具放在一起：物品与市场、估价、工业、装配、战报、地图等。公开数据不需要登录，也没有广告和统计脚本。",
+    "devBuild": "开发版",
+    "links": {
+      "repo": "源码",
+      "releases": "更新记录",
+      "issues": "反馈问题"
+    },
+    "sourcesTitle": "数据来源",
+    "sources": {
+      "sde": "物品、蓝图、属性、星系和天体等静态数据",
+      "esi": "市场订单、价格、主权、星系活动，以及登录后的角色数据",
+      "images": "角色、军团、联盟和舰船图片",
+      "zkill": "击杀报告与 ISK 价值，用于战报、角色情报和地图",
+      "everef": "市场历史、公开合同、全部星域订单和历史击杀归档",
+      "evewho": "军团成员的加入与离开记录",
+      "tripwire": "虫洞的固定洞和来源资料",
+      "uniwiki": "部分公式和数值的核对来源（CC BY-SA）"
+    },
+    "privacyTitle": "隐私与登录",
+    "privacyLocal": "设置、本地装配和缓存只存在你的浏览器里；战斗日志和总览文件也只在浏览器里解析。",
+    "privacyScopes": "登录时只申请读取技能，其余权限用到时才申请，不申请军团权限。登录凭证不会发给本站后端。",
+    "privacyShared": "只有你主动分享时，估价或战报的内容才会存到本站后端，拿到链接的人都能看。日志分析的团队房间只转发每秒汇总，不落盘。",
+    "versionTitle": "版本与后端",
+    "versionBody": "正式版自托管发布；GitHub Pages 上是开发版预览，版本号带 +dev 后缀。开发版连接正式后端，部分新功能要等后端更新后才能用。",
+    "backendBody": "后端负责缓存和汇总公开数据。它不可用时，网页会直接访问 ESI 和 zKillboard，公开合同、全部星域订单、分享和团队房间等功能暂停。",
+    "creditsTitle": "使用的开源项目",
+    "credits": {
+      "esf": "装配计算引擎和装配数据",
+      "turtletools": "界面图标，以及后端的物品图标生成器",
+      "pyfa": "指挥加成和部分环境效果的数值",
+      "evepraisal": "估价粘贴格式的部分解析规则"
+    },
+    "creditsLibs": "网页：{web}。后端和日志小程序：{server}。",
+    "licenseTitle": "许可与版权",
+    "licenseBody": "本站代码按 GPL-3.0-only 发布，CCP 的素材不在其中。",
+    "ccpBody": "EVE Online 的商标、图片、图标、字体和游戏数据归 CCP hf.（品牌名 Fenris Creations）所有。本站是爱好者作品，与其没有隶属关系，也未获其背书。",
     "thirdParty": "第三方许可声明",
     "chartsTitle": "图表",
     "chartsBody": "价格图表使用 TradingView Lightweight Charts™ 绘制，遵循 Apache 2.0 许可。",
@@ -147,8 +172,7 @@
     "fittingDataVersion": "配装数据版本",
     "sdeIndexVersion": "SDE 索引版本",
     "generatedAt": "生成于",
-    "historyTitle": "市场历史",
-    "historyBody": "星域均价和全宇宙历史来自 EVE Ref 的每日市场历史归档（整理自 CCP 的 ESI 市场历史）。数据来源："
+    "backendVersion": "后端版本"
   },
   "errors": {
     "esiRateLimited": "ESI 请求过于频繁，请在 {seconds} 秒后重试。",
@@ -162,7 +186,7 @@
     "grantMore": "授权更多权限",
     "logout": "退出",
     "addCharacter": "添加其他角色",
-    "privacy": "默认只读；写权限（设置游戏内路点、保存或删除游戏内装配）只在你使用时才申请。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
+    "privacy": "默认只读；写权限（设置游戏内路点、在游戏里打开窗口、保存或删除游戏内装配）只在你使用时才申请。token 只保存在本浏览器：access token 仅在内存，refresh token 闲置 30 天后作废。退出会清除本机数据并撤销 token。",
     "manageApps": "到 CCP 第三方应用页面撤销授权",
     "scopes": {
       "skills": "读取技能",
@@ -188,7 +212,7 @@
       "validate": "登录失败：token 校验未通过。"
     },
     "whatIsAsked": "登录会申请哪些权限",
-    "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。写权限只有设置路点和保存、删除游戏内装配，都只在你使用时申请；其余全部为只读。"
+    "askedMore": "一开始只申请这一项。蓝图、资产、工业任务要等你在工具里点导入时才会申请。写权限只有设置路点、在游戏里打开窗口和保存、删除游戏内装配，都只在你使用时申请；其余全部为只读。"
   },
   "settings": {
     "title": "设置",

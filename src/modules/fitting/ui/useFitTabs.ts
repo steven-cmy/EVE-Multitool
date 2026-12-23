@@ -158,25 +158,21 @@ export function useFitTabs(deps: FitTabsDeps) {
       ? crypto.randomUUID()
       : `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
-  const newTab = (initial?: {
+  interface TabContent {
     fit?: EsfFit;
     name?: string;
     savedId?: string;
     esi?: EsiFitLink;
     history?: FitHistoryEntry[];
     activeFighters?: Record<number, number>;
-  }) => {
-    closeBay();
-    if (tabs.value.length >= MAX_TABS) {
-      flash(i18n.t('fitting.window.maxTabs'));
-      return undefined;
-    }
-    syncActiveTab();
+  }
+
+  const buildTab = (id: string, initial?: TabContent): FitTab => {
     const { fit: emptyFit, launched } = normalizeBays(
       initial?.fit ?? ({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit),
     );
-    const tab: FitTab = {
-      id: createTabId(),
+    return {
+      id,
       name: initial?.name ?? i18n.t('fitting.window.newFit'),
       fit: clone(emptyFit),
       history: {
@@ -189,8 +185,32 @@ export function useFitTabs(deps: FitTabsDeps) {
       activeFighters: { ...launched, ...initial?.activeFighters },
       boosterSideEffectIDs: {},
     };
+  };
+
+  const newTab = (initial?: TabContent) => {
+    closeBay();
+    if (tabs.value.length >= MAX_TABS) {
+      flash(i18n.t('fitting.window.maxTabs'));
+      return undefined;
+    }
+    syncActiveTab();
+    const tab = buildTab(createTabId(), initial);
     tabs.value = [...tabs.value, tab];
     activeTabId.value = tab.id;
+    loadTab(tab);
+    persistTabs();
+    return tab;
+  };
+
+  /** 在当前标签页里换成另一套装配；历史重新开始，撤销不会退回上一套 */
+  const replaceTab = (initial: TabContent) => {
+    closeBay();
+    const id = activeTabId.value;
+    if (!id) {
+      return newTab(initial);
+    }
+    const tab = buildTab(id, initial);
+    tabs.value = tabs.value.map((entry) => (entry.id === id ? tab : entry));
     loadTab(tab);
     persistTabs();
     return tab;
@@ -282,6 +302,7 @@ export function useFitTabs(deps: FitTabsDeps) {
     flushTabs,
     activateTab,
     newTab,
+    replaceTab,
     closeTab,
     restoreTabs,
   };

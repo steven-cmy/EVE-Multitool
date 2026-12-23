@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolveConfig, type Plugin } from 'vite';
 import { describe, expect, it } from 'vitest';
+import { ZKILL_BASE } from '@/core/capabilities/kills/zkill';
+import { SDE_BASE } from '@/core/sde/client';
+import { EVEWHO_BASE } from '@/modules/intel/domain/api';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const html = readFileSync(`${root}index.html`, 'utf8');
@@ -25,6 +28,19 @@ describe('内容安全策略', () => {
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-(eval|inline)'/);
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("connect-src 'self' https://esi.evetech.net https://login.eveonline.com");
+  });
+
+  it('页面直连的地址都在 connect-src 里，后端同时放行 https 和 wss', async () => {
+    const connect = /connect-src ([^;]+)/.exec(metaCsp(await built()))?.[1]?.split(' ') ?? [];
+    for (const base of [ZKILL_BASE, SDE_BASE, EVEWHO_BASE])
+      expect(connect).toContain(new URL(base).origin);
+    const backend = /^VITE_BACKEND_BASE=(\S+)/m.exec(
+      readFileSync(`${root}.env.production`, 'utf8'),
+    )?.[1];
+    const origin = new URL(backend!).origin;
+    expect(connect).toContain(origin);
+    // https 来源不包含 wss：漏了它团队房间的 WebSocket 会被拦
+    expect(connect).toContain(origin.replace(/^http/, 'ws'));
   });
 
   it('开发服务器不加 CSP（HMR 需要内联脚本）', async () => {

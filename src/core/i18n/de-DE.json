@@ -14,11 +14,13 @@
     "menu": "Menü",
     "production": "Produktion",
     "combat": "Kampf",
-    "reference": "Werkzeuge & Referenz",
+    "reference": "Gegenstände & Werkzeuge",
     "sections": {
       "materials": "1 · Materialien",
       "manufacturing": "2 · Industrie",
-      "planning": "3 · Planung"
+      "planning": "3 · Planung",
+      "setup": "Ausrüstung & Einstellungen",
+      "battle": "Kampf & Aufklärung"
     },
     "external": {
       "label": "Externe Links",
@@ -36,43 +38,38 @@
     "kicker": "NEW-EDEN-DIENSTTERMINAL",
     "headline": "Werkzeuge für New Eden",
     "recent": "Zuletzt benutzt",
-    "stats": {
-      "tools": "Werkzeuge",
-      "locales": "Sprachen",
-      "esi": "ESI-Kompatibilitätsdatum"
-    },
     "cards": {
       "items": {
         "title": "Gegenstandsbrowser",
-        "desc": "Kategorien, Gruppen und vollständige Gegenstandsdaten direkt aus dem statischen Datenexport."
+        "desc": "Gegenstände nach Markt oder Kategorie: Werte, Preisverlauf, Aufträge und Verträge."
       },
       "epoch": {
         "title": "Zeit",
-        "desc": "Hilfen für EVE-Zeit, Ortszeit und Discord-Zeitstempel."
+        "desc": "EVE-Zeit, Zeitzonen und Discord-Zeitstempel."
       },
       "mining": {
         "title": "Bergbau",
-        "desc": "Preise für Erz, Eis, Mondgestein und Gaswolken mit m³ und ISK pro Stunde nach Schiff, Modulen, Kristallen, Fertigkeiten, Implantaten und Kommandoschub; Verkauf und Aufbereitung im Vergleich."
+        "desc": "Ertrag pro Stunde für Erz, Eis, Mondgestein und Gas."
       },
       "reprocess": {
         "title": "Wiederaufbereitung",
-        "desc": "Vergleiche Raffineriewert und Direktverkauf mit deinen Skills, deiner Struktur und Steuer."
+        "desc": "Zeigt, ob Aufbereiten oder Verkaufen mehr bringt."
       },
       "appraisal": {
         "title": "Bewertung",
-        "desc": "Füge eine Gegenstandsliste ein und bewerte sie zu Marktpreisen oder CCP-Referenzpreisen."
+        "desc": "Liste einfügen und zu Markt- oder CCP-Referenzpreisen bewerten."
       },
       "industry": {
         "title": "Industrie",
-        "desc": "Herstellung, Forschung, Kopieren, Erfindung, Reverse Engineering und Reaktionen: Materialien, Zeit, Auftragskosten und Gewinn für eine Blaupause."
+        "desc": "Material, Kosten und Gewinn für Herstellung, Forschung, Erfindung und Reaktionen."
       },
       "fitting": {
         "title": "Schiffsausrüstung",
-        "desc": "Fittings bauen mit Live-Werten und Preis, Import und Export als EFT, DNA und ESI."
+        "desc": "Schiffe und Strukturen ausrüsten, mit Werten und Preis."
       },
       "starbase": {
         "title": "Sternenbasis (POS)",
-        "desc": "Kontrollturm und Strukturen planen: CPU, Energienetz, Schildresistenzen, Treibstoffblöcke und Strontium für den Verstärkungsmodus."
+        "desc": "Kontrollturm planen: Treibstoff, Resistenzen und Geschütz-DPS."
       },
       "rdf": {
         "title": "RDF",
@@ -80,39 +77,39 @@
       },
       "pi": {
         "title": "Planetare Industrie",
-        "desc": "Plane P0–P4-Ketten mit Kaufen oder Herstellen, Steuern und ISK pro Stunde; sieh, was deine Planeten herstellen können; lies Kolonien und modelliere den Extraktor-Abbau."
+        "desc": "P0–P4-Ketten planen und eigene Kolonien ansehen."
       },
       "plan": {
         "title": "Produktionsplan",
-        "desc": "Entfaltet ein Produkt zur vollständigen Kette, fasst den Bedarf zusammen, vergleicht Kaufen und Bauen und zeigt Gewinn und ISK pro Stunde."
+        "desc": "Ganze Kette entfalten, Kaufen und Bauen vergleichen, Aufträge verteilen."
       },
       "br": {
         "title": "Kampfbericht",
-        "desc": "Finde Gefechte rund um einen Killmail oder ein System samt Zeitpunkt und sieh ISK, Punkte und Schiffe jeder Seite."
+        "desc": "Gefecht finden: Verluste, Punkte und Schiffe jeder Seite."
       },
       "log": {
         "title": "Logauswertung",
-        "desc": "Kampflogs mehrerer Flottenmitglieder zusammenführen: Schaden, Reparaturen, Neuts und Kontrolle pro Spieler."
+        "desc": "Kampflogs der Flotte zusammenführen: Schaden, Reparatur, Kontrolle."
       },
       "overview": {
         "title": "Übersichts-Editor",
-        "desc": "Exportierte Übersichtsprofile bearbeiten: Tabs, Voreinstellungen, Farben, Klammern und Schiffsbeschriftung mit Live-Vorschau."
+        "desc": "Exportierte Übersicht bearbeiten, mit Live-Vorschau."
       },
       "map": {
         "title": "Sternenkarte",
-        "desc": "2D- und 3D-Karte von New Eden mit Souveränität und aktuellen Abschüssen, Routen- und Sprungplanung."
+        "desc": "2D- und 3D-Karte mit Routen- und Sprungplanung."
       },
       "systemMap": {
         "title": "Sonnensystemkarte",
-        "desc": "3D-Karte eines Sonnensystems mit Planeten, Monden, Gürteln, Sprungtoren und Stationen, Entfernungen und Aktivität."
+        "desc": "Planeten, Sprungtore und Stationen eines Systems, mit Entfernungen."
       },
       "wormhole": {
         "title": "Wurmlöcher",
-        "desc": "Wurmloch-Systeme nach Klasse, Statics, Effekt und Planeten suchen, dazu Ziel, Masse und Lebensdauer jedes Typs."
+        "desc": "Systeme nach Klasse, Statics und Effekt, dazu alle Wurmlochtypen."
       },
       "icons": {
         "title": "Icon-Baukasten",
-        "desc": "Icons, Blaupausen-Hintergründe, Overlays und Abzeichen frei kombinieren und einen fertigen Bildlink erhalten."
+        "desc": "Icons, Hintergründe und Abzeichen zu einem Bildlink kombinieren."
       }
     },
     "external": {
@@ -126,15 +123,43 @@
   "about": {
     "title": "Über",
     "kicker": "IMPRESSUM",
-    "headline": "Eine kleine, offlinefreundliche Werkzeugkiste für Kapselpiloten.",
-    "intro": "EVE Multitool bündelt die Nachschlagewerke, zwischen denen ich ständig gewechselt habe: was ein Gegenstand wirklich ist, wie spät es in New Eden ist, was eine Gaswolke wert ist und was eine Rampancy-Anlage einbringt. Es ist eine statische Website – für öffentliche Daten ist kein Konto nötig, und alles Zwischengespeicherte bleibt in deinem Browser.",
-    "dataTitle": "Datenquellen",
-    "dataBody": "Gegenstands-, Gruppen-, Kategorie- und Dogma-Daten stammen aus dem offiziellen statischen EVE-Datenexport (SDE) über HTTP. Marktstatistiken und Preise kommen von ESI. Der SDE-Gruppenindex wird beim Build neu erzeugt, sodass die Anzahlen immer dem aktuellen Stand entsprechen.",
-    "buildTitle": "Technik",
-    "buildBody": "Vue 3 + Vite + Naive UI. Zwischengespeichert mit Dexie / IndexedDB; SDE-Datensätze nutzen den HTTP-Cache des Browsers.",
-    "sourceTitle": "Quellcode",
-    "sourceBody": "Das Projekt liegt auf GitHub. EVE Online, das EVE-Logo und alle zugehörigen Inhalte gehören CCP hf.; dieses Werkzeug ist ein unabhängiges Fanprojekt.",
-    "licenseBody": "Code unter GPL-3.0-only; CCP-Material ist ausgenommen.",
+    "headline": "Ein Web-Werkzeugkasten für Kapselpiloten",
+    "intro": "EVE Multitool vereint {count} Werkzeuge: Gegenstände und Markt, Bewertung, Industrie, Schiffsausrüstung, Kampfberichte, Karten und mehr. Öffentliche Daten brauchen keine Anmeldung, und es gibt weder Werbung noch Tracking-Skripte.",
+    "devBuild": "Entwicklungsversion",
+    "links": {
+      "repo": "Quellcode",
+      "releases": "Versionshinweise",
+      "issues": "Problem melden"
+    },
+    "sourcesTitle": "Datenquellen",
+    "sources": {
+      "sde": "Statische Daten: Gegenstände, Blaupausen, Attribute, Systeme und Himmelskörper",
+      "esi": "Marktaufträge, Preise, Souveränität, Systemaktivität und nach der Anmeldung deine Charakterdaten",
+      "images": "Bilder von Charakteren, Corporations, Allianzen und Schiffen",
+      "zkill": "Killmails und ISK-Werte für Kampfberichte, Aufklärung und Karten",
+      "everef": "Marktverlauf, öffentliche Verträge, Aufträge aller Regionen und das Killmail-Archiv",
+      "evewho": "Ein- und Austritte von Corporation-Mitgliedern",
+      "tripwire": "Statics und Herkunft der Wurmlöcher",
+      "uniwiki": "Abgleich einiger Formeln und Werte (CC BY-SA)"
+    },
+    "privacyTitle": "Datenschutz und Anmeldung",
+    "privacyLocal": "Einstellungen, lokale Ausrüstungen und Zwischenspeicher bleiben in deinem Browser. Auch Kampflogs und Übersichtsdateien werden nur dort gelesen.",
+    "privacyScopes": "Die Anmeldung fragt nur nach Lesezugriff auf deine Skills. Weitere Berechtigungen werden erst bei Nutzung angefordert, Corporation-Berechtigungen nie. Deine Anmelde-Tokens gehen nicht an das Backend dieser Seite.",
+    "privacyShared": "Eine Bewertung oder ein Kampfbericht wird nur beim Teilen im Backend gespeichert; jeder mit dem Link kann den Inhalt öffnen. Teamräume der Logauswertung leiten Sekundensummen weiter und speichern sie nicht auf der Festplatte.",
+    "versionTitle": "Versionen und Backend",
+    "versionBody": "Die Release-Version wird selbst gehostet. Auf GitHub Pages liegt eine Entwicklungsvorschau mit +dev in der Versionsnummer. Sie nutzt das Release-Backend, daher warten manche neuen Funktionen auf ein Backend-Update.",
+    "backendBody": "Das Backend speichert öffentliche Daten zwischen und fasst sie zusammen. Ist es nicht erreichbar, fragt die Seite ESI und zKillboard direkt ab; öffentliche Verträge, Aufträge aller Regionen, Teilen und Teamräume pausieren.",
+    "creditsTitle": "Verwendete Open-Source-Projekte",
+    "credits": {
+      "esf": "Fitting-Engine und Fitting-Daten",
+      "turtletools": "Oberflächen-Icons und der Icon-Generator des Backends",
+      "pyfa": "Stärke der Kommandoboni und einige Umgebungseffekte",
+      "evepraisal": "Einige Regeln zum Lesen eingefügter Listen"
+    },
+    "creditsLibs": "Webseite: {web}. Backend und Log-Helfer: {server}.",
+    "licenseTitle": "Lizenz und Urheberrecht",
+    "licenseBody": "Der Code dieser Seite steht unter GPL-3.0-only; CCP-Material ist ausgenommen.",
+    "ccpBody": "Marken, Bilder, Icons, Schriften und Spieldaten von EVE Online gehören CCP hf. (Markenname Fenris Creations). Dies ist ein Fanprojekt ohne Verbindung zu CCP hf. und ohne deren Unterstützung.",
     "thirdParty": "Hinweise zu Drittanbietern",
     "chartsTitle": "Diagramme",
     "chartsBody": "Die Preisdiagramme werden mit TradingView Lightweight Charts™ gezeichnet (Apache-2.0-Lizenz).",
@@ -142,8 +167,7 @@
     "fittingDataVersion": "Version der Fitting-Daten",
     "sdeIndexVersion": "SDE-Index-Release",
     "generatedAt": "erzeugt",
-    "historyTitle": "Marktverlauf",
-    "historyBody": "Die Regionsdurchschnittspreise und der universumsweite Verlauf stammen aus dem täglichen Marktverlauf-Archiv von EVE Ref, das den ESI-Marktverlauf von CCP weiterverbreitet. Quelle: "
+    "backendVersion": "Backend-Version"
   },
   "notFound": {
     "title": "Seite nicht gefunden",
@@ -162,7 +186,7 @@
     "grantMore": "Weitere Rechte erteilen",
     "logout": "Abmelden",
     "addCharacter": "Weiteren Charakter hinzufügen",
-    "privacy": "Standardmäßig nur Lesezugriff; Schreibberechtigungen (Wegpunkte im Spiel setzen, Ausrüstungen im Spiel speichern oder löschen) werden erst bei Nutzung angefordert. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
+    "privacy": "Standardmäßig nur Lesezugriff; Schreibberechtigungen (Wegpunkte im Spiel setzen, Fenster im Spielclient öffnen, Ausrüstungen im Spiel speichern oder löschen) werden erst bei Nutzung angefordert. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
     "manageApps": "Zugriff auf der Drittanbieter-Seite von CCP widerrufen",
     "scopes": {
       "skills": "Fertigkeiten lesen",
@@ -188,7 +212,7 @@
       "validate": "Anmeldung fehlgeschlagen: Das Token konnte nicht verifiziert werden."
     },
     "whatIsAsked": "Welche Rechte die Anmeldung anfordert",
-    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt, außer dem Setzen von Wegpunkten und dem Speichern oder Löschen von Ausrüstungen im Spiel; beides wird erst bei Nutzung angefordert."
+    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt, außer dem Setzen von Wegpunkten, dem Öffnen von Fenstern im Spielclient und dem Speichern oder Löschen von Ausrüstungen im Spiel; das wird erst bei Nutzung angefordert."
   },
   "settings": {
     "title": "Einstellungen",
