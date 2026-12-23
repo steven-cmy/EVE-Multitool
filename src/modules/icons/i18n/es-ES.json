@@ -21,7 +21,7 @@
     "backgroundNote": "Algunos iconos, como los de naves, son opacos y tapan el fondo; los de módulos lo dejan ver.",
     "sizeNote": "Los iconos originales son de 64 px; los demás tamaños se reescalan.",
     "empty": "Aún no hay nada que dibujar: elige un objeto, un fondo o una insignia. Una capa necesita un icono o un fondo debajo.",
-    "failed": "El servicio de iconos no dibujó esta combinación. Puede que el objeto no tenga icono o que el servicio aún no tenga una insignia elegida.",
+    "failed": "El servicio de iconos no dibujó esta combinación. Puede que aún no tenga una insignia elegida.",
     "iconMissing": "El servicio de iconos no tiene icono para este objeto.",
     "unsupported": "Este servicio de iconos no puede hacer lo siguiente:",
     "blocked": {

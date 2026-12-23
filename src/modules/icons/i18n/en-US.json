@@ -21,7 +21,7 @@
     "backgroundNote": "Some icons, such as ships, are opaque and hide the background; module icons let it show through.",
     "sizeNote": "Source icons are 64 px; other sizes are resampled.",
     "empty": "Nothing to draw yet: pick an item, a background or a badge. An overlay needs an icon or a background below it.",
-    "failed": "The icon service did not draw this combination. The item may have no icon, or the service may not have a selected badge yet.",
+    "failed": "The icon service did not draw this combination. It may not have a selected badge yet.",
     "iconMissing": "The icon service has no icon for this item.",
     "unsupported": "This icon service cannot do the following:",
     "blocked": {
