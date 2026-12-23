@@ -398,21 +398,28 @@ const metricOptions = computed(() =>
     label: t(`fitting.graph.metric.${value}`),
   })),
 );
-const setAxis = (axis: PlotAxis) =>
-  patch({
-    axis,
-    range: undefined,
-    metric: metricsFor(axis).includes(view.value.metric) ? view.value.metric : 'dps',
-  });
-/** 接近过程只有时间轴才有意义：打开时换到时间轴，换到别的横轴时不起作用 */
+const axisChange = (axis: PlotAxis): Partial<GraphSettings> => ({
+  axis,
+  range: undefined,
+  metric: metricsFor(axis).includes(view.value.metric) ? view.value.metric : 'dps',
+});
+const setAxis = (axis: PlotAxis) => patch(axisChange(axis));
+/** 接近过程只有时间轴才有意义：打开时换到时间轴，关闭时换回原来的横轴；换到别的横轴时不起作用 */
 const approaching = computed(
   () => view.value.axis === 'time' && view.value.options.approach === true,
 );
-const setApproach = (on: boolean) =>
+/** 打开接近过程之前的横轴；重新打开窗口后不记得，按默认的距离 */
+let axisBefore: PlotAxis = 'distance';
+const setApproach = (on: boolean) => {
+  if (on) {
+    axisBefore = view.value.axis;
+  }
+  const axis = on ? 'time' : axisBefore;
   patch({
-    ...(on && view.value.axis !== 'time' ? { axis: 'time', range: undefined } : {}),
+    ...(axis === view.value.axis ? {} : axisChange(axis)),
     options: { ...view.value.options, approach: on || undefined },
   });
+};
 const setRange = (value: number | null) =>
   patch({ range: value === null ? undefined : value * axisScale.value });
 
