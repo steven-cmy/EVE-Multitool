@@ -57,6 +57,7 @@
     <DamageChart
       v-else
       :lines="lines"
+      :scale-key="`${view.axis}:${view.metric}`"
       :range="range"
       :stepped="view.axis === 'time'"
       :x-title="`${t(`fitting.graph.axis.${view.axis}`)} (${axisUnit})`"
@@ -134,6 +135,13 @@
         </label>
       </fieldset>
     </div>
+
+    <p v-if="inertHint" class="graph-inert">
+      {{ t(`fitting.graph.inert.${inertHint}`) }}
+      <button v-if="inertHint === 'ideal'" type="button" class="graph-own" @click="useOwnFit">
+        {{ t('fitting.graph.inert.useOwn') }}
+      </button>
+    </p>
 
     <section class="graph-targets">
       <div v-for="(target, index) in view.targets" :key="index" class="graph-target">
@@ -238,7 +246,11 @@ import {
   type GraphTarget,
   type ResistMode,
 } from '@/modules/fitting/domain/damageGraph';
-import type { CombatProfile, DamageVector } from '@/modules/fitting/domain/engine/combat';
+import type {
+  CombatProfile,
+  DamageVector,
+  WeaponKind,
+} from '@/modules/fitting/domain/engine/combat';
 import {
   AXIS_LIMIT,
   DRONE_MODES,
@@ -247,6 +259,7 @@ import {
   PLOT_AXES,
   profileOf,
   RESIST_MODES,
+  type FitTarget,
   type GraphSettings,
   type PlotAxis,
   type PlotMetric,
@@ -268,6 +281,8 @@ const props = defineProps<{
   /** 和 settings.targets 一一对应，只有装配目标才有 */
   targetProfiles: (CombatProfile | undefined)[];
   sources: FitSource[];
+  /** 正在编辑的这套装配，也能当目标 */
+  ownFit: FitSource;
   typeName: (typeID: number) => string;
   error?: string;
 }>();
@@ -500,22 +515,44 @@ const setResist = (index: number, target: ProfileTarget, type: number, percent: 
     ) as DamageVector,
   });
 
+const fitTargetOf = (source: FitSource): FitTarget => ({
+  kind: 'fit',
+  name: source.name,
+  fit: JSON.parse(JSON.stringify(withoutScenario(source.fit))) as Fit,
+  skills: 'all5',
+  resistMode: 'auto',
+});
+
 const addTarget = (value: string) => {
   const preset = value.startsWith('preset:') ? TARGET_PRESETS.get(value.slice(7)) : undefined;
   const source = props.sources.find((entry) => `fit:${entry.key}` === value);
-  const added: TargetSpec | undefined = preset
-    ? profileOf(preset)
-    : source && {
-        kind: 'fit',
-        name: source.name,
-        fit: JSON.parse(JSON.stringify(withoutScenario(source.fit))) as Fit,
-        skills: 'all5',
-        resistMode: 'auto',
-      };
+  const added: TargetSpec | undefined = preset ? profileOf(preset) : source && fitTargetOf(source);
   if (added) {
     patch({ targets: [...view.value.targets, added] });
   }
 };
+
+/* ---------- 改了数值曲线也不会动的情况 ---------- */
+/** 伤害只看目标速度和信号半径，和角度、本舰速度无关的武器 */
+const ANGLE_FREE = new Set<WeaponKind>(['missile', 'smartbomb', 'bomb', 'guidedBomb', 'vorton']);
+const inertHint = computed<'ideal' | 'missile' | undefined>(() => {
+  const weapons = props.attacker?.weapons ?? [];
+  const { axis, targets: specs } = view.value;
+  if (weapons.length === 0 || specs.length === 0) {
+    return undefined;
+  }
+  if (
+    axis !== 'targetSignature' &&
+    specs.every((target) => target.kind === 'profile' && target.signature === null) &&
+    // 无人机、舰载机追不追得上还要看速度
+    !weapons.some((weapon) => weapon.kind === 'drone' || weapon.kind === 'fighter')
+  ) {
+    return 'ideal';
+  }
+  return weapons.every((weapon) => ANGLE_FREE.has(weapon.kind)) ? 'missile' : undefined;
+});
+/** 换掉没有信号半径的目标，用这套装配自己 */
+const useOwnFit = () => patch({ targets: [fitTargetOf(props.ownFit)] });
 </script>
 
 <style scoped>
@@ -644,6 +681,23 @@ const addTarget = (value: string) => {
 
 .graph-add {
   max-width: 420px;
+}
+
+.graph-inert {
+  margin: 0;
+  color: var(--warn);
+  font-size: var(--t-sm);
+}
+
+.graph-own {
+  margin-left: var(--s2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .graph-hint {

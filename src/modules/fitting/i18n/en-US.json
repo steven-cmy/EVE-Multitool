@@ -362,8 +362,7 @@
       "importItem": "Import item",
       "structureCore": "Quantum core",
       "boosts": "Command boosts",
-      "environment": "Environment",
-      "graph": "DPS simulation"
+      "environment": "Environment"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
@@ -586,7 +585,12 @@
         "burner": "Burners"
       },
       "dialHint": "Drag or click to set angle and speed\nShift-click or right-click: snap to 15° and 5%\nMouse wheel: speed only\nArrow keys: left/right for angle, up/down for speed, Shift for larger steps",
-      "dialAngleHint": "Drag or click to set the angle\nShift-click or right-click: snap to 15°\nLeft/right arrow keys: change the angle, Shift for larger steps"
+      "dialAngleHint": "Drag or click to set the angle\nShift-click or right-click: snap to 15°\nLeft/right arrow keys: change the angle, Shift for larger steps",
+      "inert": {
+        "ideal": "All targets have an infinite signature radius, so speed and angle do not affect hits and changing them does not move the curve. Enter a signature radius to see the effect.",
+        "useOwn": "Use this fit as the target",
+        "missile": "Damage from missiles, bombs, smartbombs and vorton projectors does not depend on angle or on this ship’s speed, so changing those does not move the curve."
+      }
     }
   }
 }
