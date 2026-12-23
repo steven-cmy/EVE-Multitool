@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@eveshipfit/dogma-engine": "15.3.0",
-    "@eveshipfit/sde": "14.3820848.2",
+    "@eveshipfit/sde": "14.3857798.0",
     "axios": "^1.22.0",
     "dexie": "^4.4.4",
     "jose": "^6.3.1",

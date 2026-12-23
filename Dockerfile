@@ -1,5 +1,5 @@
 # ---- 构建阶段 ----
-FROM node:26.15.0-alpine3.25 AS build
+FROM node:26.15.1-alpine3.25 AS build
 WORKDIR /app
 
 # 先拷依赖清单，利用 Docker 层缓存（package.json 没变时 npm ci 不会重跑）
@@ -18,7 +18,7 @@ RUN npm run sde:index
 RUN npm run build
 
 # ---- 运行阶段 ----
-FROM nginx:1.31.0-alpine
+FROM nginx:1.31.11-alpine
 LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/steven-cmy/EVE-Multitool"
 COPY --from=build /app/dist /usr/share/nginx/html
