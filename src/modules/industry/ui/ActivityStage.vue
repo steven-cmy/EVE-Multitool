@@ -16,6 +16,7 @@ import { activityLocation, availableActivities, type ManufactureCarry } from '@/
 import type { BlueprintNeed } from '@/modules/industry/domain/readiness';
 import { useJobReadiness, type ReadinessRequest, type ReadinessSkillApi } from '@/modules/industry/store/useJobReadiness';
 import IndustrySchematic, { type SchematicOutcome, type SchematicRow } from './IndustrySchematic.vue';
+import ReadinessBar from './schematic/ReadinessBar.vue';
 import type { ActivityKey } from './IndustryActivityBar.vue';
 
 // 布尔属性不传时 Vue 会当成 false：ME / 流程 / TE 条默认要显示，所以显式给默认值 true
@@ -137,7 +138,8 @@ const request = computed<ReadinessRequest | undefined>(() => {
     skills: props.requiredSkills,
     blueprint: need ? { typeID: props.blueprintTypeID, need, runs: need === 'any' ? (props.runs ?? 1) : 1 } : undefined,
     pool: props.activity === 'reaction' ? 'reaction' : 'science',
-    jobs: Math.max(1, props.jobsUsed ?? 1),
+    // 同一张原版的 ME 和 TE 只能先后研究，同时只占一个槽位
+    jobs: props.activity === 'me' || props.activity === 'te' ? 1 : Math.max(1, props.jobsUsed ?? 1),
     blocked: props.blocked,
   };
 });
@@ -196,6 +198,7 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       @appraise="onAppraise"
     />
   </div>
+  <ReadinessBar :rows="rows" :readiness="readiness" />
 </template>
 
 <style scoped>

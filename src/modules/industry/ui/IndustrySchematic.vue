@@ -9,16 +9,21 @@
  *   离中心水平线近的走水平线，远的走 45° 斜线；被连到的内圈弧段高亮。
  * - 任务环：半径 80 的粗圈表示 任务流程数 / 最大流程数 的进度（制造橙色、科学蓝色），顶部有刻度。
  * - 右侧：设施、输入位置、产出、输出位置、时长与费用。
+ * - 连线状态（画法依据 CCP 2014 年的工业界面设计稿）：满足是蓝色实线 + 箭头，缺少是橙色虚线 + 斜杠，
+ *   没有数据是灰色点线 + 问号；哪一段看什么条件见 schematic/readyGroups.ts。
  * 所有位置都由下面的常量和行布局算法计算，不是逐元素硬编码。
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { clamp, iconUrl } from './schematic/helpers';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import type { JobReadiness, ReadyKind } from '@/modules/industry/store/useJobReadiness';
-import { KINDS_OF, blueprintGroup, jobGroup, materialGroup, schematicStates, skillGroup, tileState } from './schematic/readyGroups';
-import SchematicTip, { type TipGroup, type TipNote } from './schematic/SchematicTip.vue';
+import { KINDS_OF, blueprintGroup, jobGroup, materialGroup, notesFor, schematicStates, skillGroup, tileState } from './schematic/readyGroups';
+import SchematicTip from './schematic/SchematicTip.vue';
+import type { TipContent, TipGroup } from './schematic/SchematicTipBody.vue';
+import SchematicNode from './schematic/SchematicNode.vue';
+import type { ReadyState } from '@/modules/industry/domain/readiness';
 import SchematicFacility from './schematic/SchematicFacility.vue';
 import SchematicOutcomePanel from './schematic/SchematicOutcome.vue';
 import SchematicTotals from './schematic/SchematicTotals.vue';
@@ -122,7 +127,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  'update:runs': [value: number];
+  /** typed：直接输入的数字（微调按钮为 undefined） */
+  'update:runs': [value: number, typed?: boolean];
   'update:me': [value: number];
   'update:te': [value: number];
   'select-outcome': [index: number];
@@ -154,6 +160,8 @@ const R_IN = 176; // 内圈弧线
 const R_NODE = 248; // 节点所在的外圈
 const NODE_R = 19;
 const MARKER_R = 123;
+const JOB_X = CX + 71; // 槽位节点：图标和 ME / TE 框之间
+const JOB_R = 11;
 const PANEL_X = 790;
 
 // ---- 缩放 ----
@@ -243,11 +251,13 @@ const contactPoint = (nodeX: number, nodeY: number) => {
 };
 
 const geometry = computed(() => {
-  const lines: string[] = [];
+  const lines: { d: string; state: ReadyState }[] = [];
   const contacts: { x: number; y: number }[] = [];
   const cy = CY.value;
 
   for (const placed of layout.value.placed) {
+    const state = states.value.rows[placed.row.key] ?? 'idle';
+    const push = (d: string) => lines.push({ d, state });
     const count = placed.row.tiles.length;
     const rowLines = placed.lines;
     const rowRight = (index: number) =>
@@ -255,14 +265,14 @@ const geometry = computed(() => {
     const lineY = (index: number) => placed.contentTop + index * LINE_PITCH + LINE_H / 2;
 
     if (rowLines === 1) {
-      lines.push(`M${rowRight(0) + 2} ${placed.nodeY} H${placed.nodeX - NODE_R}`);
+      push(`M${rowRight(0) + 2} ${placed.nodeY} H${placed.nodeX - NODE_R}`);
     } else {
       const elbow = rowRight(0) + 8;
       for (let index = 0; index < rowLines; index += 1) {
-        lines.push(`M${rowRight(index) + 2} ${lineY(index)} H${elbow}`);
+        push(`M${rowRight(index) + 2} ${lineY(index)} H${elbow}`);
       }
-      lines.push(`M${elbow} ${lineY(0)} V${lineY(rowLines - 1)}`);
-      lines.push(`M${elbow} ${placed.nodeY} H${placed.nodeX - NODE_R}`);
+      push(`M${elbow} ${lineY(0)} V${lineY(rowLines - 1)}`);
+      push(`M${elbow} ${placed.nodeY} H${placed.nodeX - NODE_R}`);
     }
 
     const contact = contactPoint(placed.nodeX, placed.nodeY);
@@ -273,13 +283,17 @@ const geometry = computed(() => {
           y: placed.nodeY + (contact.y - placed.nodeY) / Math.abs(contact.y - placed.nodeY || 1) * NODE_R * Math.SQRT1_2,
         }
       : { x: placed.nodeX + NODE_R, y: placed.nodeY };
-    lines.push(`M${start.x} ${start.y} L${contact.x} ${contact.y}`);
+    push(`M${start.x} ${start.y} L${contact.x} ${contact.y}`);
   }
 
-  // 内圈 → 标记，标记 → 图标，图标 → 右侧面板
-  lines.push(`M${CX - R_IN} ${cy} H${CX - MARKER_R - NODE_R}`);
-  lines.push(`M${CX - MARKER_R + NODE_R} ${cy} H${CX - 50}`);
-  lines.push(`M${CX + 50} ${cy} H${PANEL_X + dx.value}`);
+  // 内圈 → 汇总圆圈（材料），汇总圆圈 → 图标（技能），图标 → 右侧面板（槽位和设施）
+  const { materials, skills, job } = states.value;
+  if (layout.value.placed.length > 0) {
+    lines.push({ d: `M${CX - R_IN} ${cy} H${CX - MARKER_R - NODE_R}`, state: materials });
+  }
+  lines.push({ d: `M${CX - MARKER_R + NODE_R} ${cy} H${CX - 50}`, state: skills });
+  lines.push({ d: `M${CX + 50} ${cy} H${JOB_X - JOB_R}`, state: job });
+  lines.push({ d: `M${JOB_X + JOB_R} ${cy} H${PANEL_X + dx.value}`, state: job });
 
   let arc = '';
   if (contacts.length > 0) {
@@ -292,6 +306,15 @@ const geometry = computed(() => {
   }
   return { lines, arc };
 });
+
+/** 每组材料的圆圈按物品分段；汇总圆圈按“技能 + 各组材料”分段 */
+const segmentsOf = (row: SchematicRow) => row.tiles.map((tile) => tileState(tile, props.readiness));
+const allSegments = computed(() => [
+  ...(props.readiness?.active ? [states.value.skills] : []),
+  ...layout.value.placed.map((placed) => states.value.rows[placed.row.key] ?? 'idle'),
+]);
+const stateText = (state: ReadyState) => (state === 'idle' ? '' : i18n.t(`industry.ready.state.${state}`));
+const nodeLabel = (label: string, state: ReadyState) => [label, stateText(state)].filter(Boolean).join('：');
 
 /** 粗圈进度：任务流程数 / 最大流程数 */
 const progress = computed(() => {
@@ -328,22 +351,20 @@ const stepValue = (kind: 'me' | 'te', delta: number) => {
 
 const onRunsStep = (delta: number) => emit('update:runs', clamp(props.runs + delta, 1, Math.max(1, props.maxRuns)));
 
+/** 和游戏一样可以直接输入流程数；超出上限按上限，不是数字就还原 */
+const onRunsInput = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const value = Math.round(Number(input.value));
+  if (input.value.trim() !== '' && Number.isFinite(value)) {
+    emit('update:runs', clamp(value, 1, Math.max(1, props.maxRuns)), true);
+  }
+  void nextTick(() => (input.value = String(props.runs)));
+};
+
 // ---- 悬停统计提示框 ----
 const hovered = ref<{ key: string; x: number; y: number }>();
 
-const notesFor = (kinds: readonly ReadyKind[]): TipNote[] => {
-  const ready = props.readiness;
-  if (!ready?.active) return [];
-  const notes = kinds.map((kind) => ({
-    kind,
-    access: ready.access[kind],
-    extra: kind === 'assets' && ready.stockLimited ? i18n.t('industry.ready.stockLimited') : undefined,
-  }));
-  // 没登录时几种数据的说明一样，只写一次
-  return notes[0]?.access.status === 'login' ? notes.slice(0, 1) : notes;
-};
-
-const tipFor = (key: string) => {
+const tipFor = (key: string): TipContent => {
   const groups: TipGroup[] = [];
   const ready = props.readiness?.active ? props.readiness : undefined;
   let price = 0;
@@ -355,7 +376,7 @@ const tipFor = (key: string) => {
 
   if (key === 'job') {
     if (ready) groups.push(jobGroup(ready, i18n.t));
-    return { groups, price, volume, totals: false, notes: notesFor(KINDS_OF.job) };
+    return { groups, price, volume, totals: false, notes: notesFor(KINDS_OF.job, props.readiness, i18n.t) };
   }
 
   if (key === 'product') {
@@ -369,7 +390,7 @@ const tipFor = (key: string) => {
     });
     price = (product.unitPrice ?? 0) * product.quantity;
     volume = (product.volume ?? 0) * product.quantity;
-    return { groups, price, volume, totals: true, notes: blueprint ? notesFor(KINDS_OF.product) : [] };
+    return { groups, price, volume, totals: true, notes: blueprint ? notesFor(KINDS_OF.product, props.readiness, i18n.t) : [] };
   }
 
   if (key === 'all' && ready) groups.push(skillGroup(ready, nameOf, i18n.t));
@@ -390,7 +411,7 @@ const tipFor = (key: string) => {
     price,
     volume,
     totals: price > 0 || volume > 0,
-    notes: notesFor(onlyBlueprint ? KINDS_OF.product : key === 'all' ? KINDS_OF.all : KINDS_OF.material),
+    notes: notesFor(onlyBlueprint ? KINDS_OF.product : key === 'all' ? KINDS_OF.all : KINDS_OF.material, props.readiness, i18n.t),
   };
 };
 
@@ -541,10 +562,12 @@ const pickOutcome = (index: number) => {
             <path class="isc-tick" :d="`M${CX} ${CY - R_RING - 14} V${CY - R_RING - 4} h6`" />
           </g>
 
-          <g class="isc-arc"><path v-if="geometry.arc" :d="geometry.arc" /></g>
           <g class="isc-lines">
-            <path v-for="(path, index) in geometry.lines" :key="index" class="isc-line-base" :d="path" />
-            <path v-for="(path, index) in geometry.lines" :key="`d${index}`" class="isc-line-dash" :d="path" />
+            <g v-if="geometry.arc" :class="`is-${states.materials}`"><path class="isc-line-base" :d="geometry.arc" /><path class="isc-line" :d="geometry.arc" /></g>
+            <g v-for="(line, index) in geometry.lines" :key="index" :class="`is-${line.state}`">
+              <path class="isc-line-base" :d="line.d" />
+              <path class="isc-line" :d="line.d" />
+            </g>
           </g>
 
           <!-- 底部输出槽 -->
@@ -571,7 +594,7 @@ const pickOutcome = (index: number) => {
             v-for="(tile, index) in placed.row.tiles"
             :key="`${tile.typeID}-${index}`"
             class="isc-tile"
-            :class="{ 'is-placeholder': tile.placeholder, 'is-action': tile.action }"
+            :class="[`is-${tileState(tile, readiness)}`, { 'is-placeholder': tile.placeholder, 'is-action': tile.action }]"
             :title="tile.name"
             :role="tile.action ? 'button' : undefined"
             :tabindex="tile.action ? 0 : undefined"
@@ -595,39 +618,48 @@ const pickOutcome = (index: number) => {
               <TypeImage v-else-if="!tile.placeholder" :typeid="tile.typeID" />
               <i v-else-if="tile.action" class="isc-tile-plus">+</i>
             </div>
+            <i class="isc-tile-bar" />
             <div class="isc-tile-qty">{{ tile.placeholder ? '' : formatCompactQuantity(tile.quantity) }}</div>
           </div>
         </template>
 
         <!-- 节点（悬停显示该节点下全部材料的统计） -->
         <svg class="isc-svg isc-nodes" :viewBox="`0 0 ${stageW} ${stageH}`" :width="stageW" :height="stageH">
-          <g
+          <SchematicNode
             v-for="placed in layout.placed"
             :key="placed.row.key"
-            class="isc-node"
-            @mouseenter="showTip(placed.row.key, placed.nodeX, placed.nodeY)"
-            @mouseleave="hideTipLater"
-            @click="pinTip(placed.row.key, placed.nodeX, placed.nodeY)"
-          >
-            <circle class="isc-node-hit" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R + 4" />
-            <circle class="isc-node-bg" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R - 3" />
-            <circle class="isc-node-ring" :cx="placed.nodeX" :cy="placed.nodeY" :r="NODE_R - 3" />
-            <path
-              class="isc-node-chevron"
-              :d="`M${placed.nodeX - 3} ${placed.nodeY - 8} L${placed.nodeX + 4} ${placed.nodeY} L${placed.nodeX - 3} ${placed.nodeY + 8}`"
-            />
-          </g>
-          <g
-            class="isc-node is-marker"
-            @mouseenter="showTip('all', CX - MARKER_R, CY)"
-            @mouseleave="hideTipLater"
-            @click="pinTip('all', CX - MARKER_R, CY)"
-          >
-            <circle class="isc-node-hit" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R + 4" />
-            <circle class="isc-node-bg" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R - 3" />
-            <circle class="isc-node-ring" :cx="CX - MARKER_R" :cy="CY" :r="NODE_R - 3" />
-            <path class="isc-marker-slash" :d="`M${CX - MARKER_R - 8} ${CY + 8} L${CX - MARKER_R + 8} ${CY - 8}`" />
-          </g>
+            :x="placed.nodeX"
+            :y="placed.nodeY"
+            :r="NODE_R"
+            :state="states.rows[placed.row.key] ?? 'idle'"
+            :segments="segmentsOf(placed.row)"
+            :label="nodeLabel(placed.row.label, states.rows[placed.row.key] ?? 'idle')"
+            @show="showTip(placed.row.key, placed.nodeX, placed.nodeY)"
+            @hide="hideTipLater"
+            @pin="pinTip(placed.row.key, placed.nodeX, placed.nodeY)"
+          />
+          <SchematicNode
+            :x="CX - MARKER_R"
+            :y="CY"
+            :r="NODE_R"
+            :state="states.all"
+            :segments="allSegments"
+            :label="nodeLabel(`${i18n.t('industry.ready.skills')} + ${i18n.t('industry.materials')}`, states.all)"
+            @show="showTip('all', CX - MARKER_R, CY)"
+            @hide="hideTipLater"
+            @pin="pinTip('all', CX - MARKER_R, CY)"
+          />
+          <SchematicNode
+            :x="JOB_X"
+            :y="CY"
+            :r="JOB_R"
+            :state="states.job"
+            :segments="[states.job]"
+            :label="nodeLabel(i18n.t('industry.ready.job'), states.job)"
+            @show="showTip('job', JOB_X, CY)"
+            @hide="hideTipLater"
+            @pin="pinTip('job', JOB_X, CY)"
+          />
         </svg>
 
         <!-- 圆环内文字 / 控件 -->
@@ -637,10 +669,17 @@ const pickOutcome = (index: number) => {
         </div>
         <div
           class="isc-center-icon"
+          :class="`is-${states.blueprint}`"
+          role="button"
+          tabindex="0"
+          :aria-label="nodeLabel(i18n.t('industry.ready.blueprint'), states.blueprint)"
           :style="{ left: `${CX}px`, top: `${CY}px` }"
           @mouseenter="showTip('product', CX, CY - 40)"
           @mouseleave="hideTipLater"
+          @click="pinTip('product', CX, CY - 40)"
+          @keydown.enter="pinTip('product', CX, CY - 40)"
         >
+          <b v-if="states.blueprint === 'missing' || states.blueprint === 'unknown'" class="isc-center-mark">{{ states.blueprint === 'missing' ? '✕' : '?' }}</b>
           <i class="isc-corner is-tl" /><i class="isc-corner is-tr" /><i class="isc-corner is-bl" /><i class="isc-corner is-br" />
           <img v-if="blueprintIcon" :src="blueprintIcon" alt="" />
         </div>
@@ -648,7 +687,7 @@ const pickOutcome = (index: number) => {
           <span>{{ runsLabel ?? i18n.t('industry.jobRuns') }}</span>
         </div>
         <div v-if="!hideRuns" class="isc-runs" :style="{ left: `${CX - 46}px`, top: `${CY + 115}px` }">
-          <b class="num">{{ runs }}</b>
+          <input class="num" inputmode="numeric" :value="runs" :aria-label="runsLabel ?? i18n.t('industry.jobRuns')" @change="onRunsInput" @focus="($event.target as HTMLInputElement).select()" />
           <span class="isc-spin">
             <i @click="onRunsStep(1)">▲</i><i @click="onRunsStep(-1)">▼</i>
           </span>
@@ -747,10 +786,19 @@ const pickOutcome = (index: number) => {
   --accent-ring: #f59300;
   --accent-dim: #3a2300;
   --blue: #3c8fe0;
+  --ready-ok: #3f78c4;
+  --ready-missing: #e2571c;
+  --ready-unknown: #77767c;
   background: var(--panel-inset);
   border: 1px solid var(--line);
   font-family: 'Eve Sans Neue', var(--font-ui);
   color: var(--text);
+}
+
+/* 说明可能伸到示意图外，打开时要盖住下面的表单 */
+.isc:has(.isc-tip) {
+  position: relative;
+  z-index: 5;
 }
 
 .isc.is-science {
@@ -850,60 +898,39 @@ const pickOutcome = (index: number) => {
   stroke-width: 3;
 }
 
-.isc-arc path {
+/* 连线：满足蓝色实线，缺少橙色虚线，没有数据灰色点线 */
+.isc-lines path {
   fill: none;
-  stroke: #6b2d13;
-  stroke-width: 2;
 }
 
 .isc-line-base {
-  fill: none;
-  stroke: #2d1c18;
+  stroke: #17273d;
   stroke-width: 5;
 }
 
-.isc-line-dash {
-  fill: none;
-  stroke: #8a3a14;
+.isc-line {
+  stroke: var(--ready-ok);
   stroke-width: 2;
-  stroke-dasharray: 7 6;
 }
 
-
-/* 节点 */
-.isc-node {
-  pointer-events: auto;
-  cursor: help;
+.isc-lines .is-missing .isc-line-base {
+  stroke: #2d1c18;
 }
 
-.isc-node-hit {
-  fill: transparent;
+.isc-lines .is-missing .isc-line {
+  stroke: var(--ready-missing);
+  stroke-dasharray: 8 5;
 }
 
-.isc-node-bg {
-  fill: #171619;
+.isc-lines .is-unknown .isc-line-base,
+.isc-lines .is-idle .isc-line-base {
+  stroke: transparent;
 }
 
-.isc-node-ring {
-  fill: none;
-  stroke: #5d2816;
-  stroke-width: 6;
-  stroke-dasharray: 22 6.4;
-}
-
-.isc-node:hover .isc-node-ring {
-  stroke: #a2421d;
-}
-
-.isc-node-chevron {
-  fill: none;
-  stroke: #e6e1d8;
-  stroke-width: 2.4;
-}
-
-.isc-marker-slash {
-  stroke: #ff6a1a;
-  stroke-width: 3;
+.isc-lines .is-unknown .isc-line,
+.isc-lines .is-idle .isc-line {
+  stroke: var(--ready-unknown);
+  stroke-dasharray: 2 5;
 }
 
 .isc-slot-corner {
@@ -956,26 +983,29 @@ const pickOutcome = (index: number) => {
   height: 56px;
   display: grid;
   place-items: center;
-  border: 1px solid #5c2616;
-  background: radial-gradient(circle at 50% 58%, #3d2119 0%, #231a1d 62%, #1d191d 100%);
+  border: 1px solid #3a393f;
+  border-bottom: 0;
+  background: #15161b;
 }
 
-.isc-tile-icon::before,
-.isc-tile-icon::after {
-  content: '';
-  position: absolute;
-  left: 7px;
-  right: 7px;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, #c4501c 0 5px, transparent 5px 10px);
+.isc-tile-bar {
+  display: block;
+  height: 3px;
+  background: var(--ready-ok);
 }
 
-.isc-tile-icon::before {
-  top: 2px;
+.isc-tile.is-missing .isc-tile-bar {
+  background: repeating-linear-gradient(90deg, var(--ready-missing) 0 6px, #2d1c18 6px 9px);
 }
 
-.isc-tile-icon::after {
-  bottom: 2px;
+.isc-tile.is-unknown .isc-tile-bar,
+.isc-tile.is-idle .isc-tile-bar {
+  background: repeating-linear-gradient(90deg, #55545a 0 2px, transparent 2px 5px);
+}
+
+.isc-tile.is-missing .isc-tile-icon,
+.isc-tile.is-missing .isc-tile-qty {
+  border-color: #7a3317;
 }
 
 .isc-tile-icon :deep(img) {
@@ -984,16 +1014,14 @@ const pickOutcome = (index: number) => {
 }
 
 .isc-tile-qty {
-  margin-top: 3px;
   height: 16px;
   line-height: 14px;
   text-align: center;
   font-size: var(--t-base);
   color: #d3d2d6;
-  border: 1px solid #5c2616;
-  background-color: #1f1b1f;
-  background-image: radial-gradient(circle, #2c262c 1px, transparent 1.2px);
-  background-size: 5px 5px;
+  border: 1px solid #3a393f;
+  border-top: 0;
+  background-color: #1b1c21;
 }
 
 .isc-tile.is-action {
@@ -1010,11 +1038,11 @@ const pickOutcome = (index: number) => {
   font-style: normal;
   font-size: 2rem;
   line-height: 1;
-  color: #9a6a52;
+  color: #8f8e92;
 }
 
 .isc-tile.is-placeholder .isc-tile-icon {
-  background: repeating-linear-gradient(135deg, #2a1812 0 3px, #1b1517 3px 6px);
+  background: repeating-linear-gradient(135deg, #22242a 0 3px, #15161b 3px 6px);
 }
 
 
@@ -1050,6 +1078,36 @@ const pickOutcome = (index: number) => {
   place-items: center;
 }
 
+.isc-center-icon.is-missing .isc-corner {
+  border-color: var(--ready-missing);
+}
+
+.isc-center-icon.is-unknown .isc-corner {
+  border-color: var(--ready-unknown);
+}
+
+.isc-center-mark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #171619;
+  border: 2px solid var(--ready-unknown);
+  color: #e6e6e9;
+  font-size: var(--t-sm);
+  line-height: 1;
+}
+
+.isc-center-icon.is-missing .isc-center-mark {
+  border-color: var(--ready-missing);
+  color: var(--ready-missing);
+}
+
 .isc-center-icon img {
   width: 76px;
   height: 76px;
@@ -1083,7 +1141,17 @@ const pickOutcome = (index: number) => {
   border: 1px solid #1d1b20;
 }
 
-.isc-runs b {
+.isc-runs:focus-within {
+  border-color: var(--accent-ring);
+}
+
+.isc-runs input {
+  width: 60px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: inherit;
   font-size: var(--t-xl);
   font-weight: 400;
   color: #efeff1;
@@ -1116,8 +1184,8 @@ const pickOutcome = (index: number) => {
   align-items: center;
   gap: 4px;
   padding: 0 4px;
-  background: repeating-linear-gradient(135deg, #2c1a1a 0 3px, #1c1416 3px 6px);
-  border: 1px solid #38292a;
+  background: #15161b;
+  border: 1px solid #3a393f;
 }
 
 .isc-bonus svg {
@@ -1133,7 +1201,7 @@ const pickOutcome = (index: number) => {
 
 .isc-bonus u {
   text-decoration: none;
-  color: #e4120e;
+  color: #a9a8ac;
   font-size: var(--t-md);
   cursor: pointer;
 }

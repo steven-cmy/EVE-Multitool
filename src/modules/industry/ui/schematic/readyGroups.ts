@@ -10,7 +10,7 @@
 import type { JobReadiness, ReadyKind } from '@/modules/industry/store/useJobReadiness';
 import { checkStock, combineStates, type ReadyState } from '@/modules/industry/domain/readiness';
 import type { SchematicRow, SchematicTile } from '../IndustrySchematic.vue';
-import type { TipGroup } from './SchematicTip.vue';
+import type { TipGroup, TipNote } from './SchematicTipBody.vue';
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
@@ -123,3 +123,14 @@ export const KINDS_OF: Record<'material' | 'all' | 'product' | 'job', ReadyKind[
   product: ['blueprints'],
   job: ['skills', 'jobs'],
 };
+
+export function notesFor(kinds: readonly ReadyKind[], ready: JobReadiness | undefined, t: Translate): TipNote[] {
+  if (!ready?.active) return [];
+  const notes = kinds.map((kind) => ({
+    kind,
+    access: ready.access[kind],
+    extra: kind === 'assets' && ready.stockLimited ? t('industry.ready.stockLimited') : undefined,
+  }));
+  // 没登录时几种数据的说明一样，只写一次
+  return notes[0]?.access.status === 'login' ? notes.slice(0, 1) : notes;
+}

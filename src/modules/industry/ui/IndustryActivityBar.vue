@@ -246,9 +246,11 @@ const jobsLabel = () =>
 
 .iab-start {
   position: absolute;
-  left: 1103px;
+  right: 16px;
   top: 6px;
-  width: 81px;
+  min-width: 126px;
+  padding: 0 14px;
+  white-space: nowrap;
   height: 38px;
   color: #6f6e72;
   font-size: var(--t-lg);

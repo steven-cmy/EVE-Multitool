@@ -122,10 +122,17 @@ export function useJobReadiness(
     };
   };
 
+  const esiLevels = computed(() => {
+    const rows = dataOf.value?.skills?.skills;
+    return rows && new Map(rows.map((row) => [row.skill_id, row.active_skill_level]));
+  });
+
   /** 默认的“全 V”只是计算用的假设，不能当成角色真的会；手动口径下只认填过的技能 */
   const levelOf = (typeID: number): number | undefined => {
     const kind = api.source.value.kind;
     if (kind === 'allV') return undefined;
+    // 登录角色直接看最近读到的技能：角色档案只在第一次读取时生成，刷新后不会跟着变
+    if (kind === 'esi' && esiLevels.value) return esiLevels.value.get(typeID) ?? 0;
     if (kind === 'manual' && api.setup.manualLevels[typeID] === undefined) return undefined;
     return api.level.value(typeID);
   };

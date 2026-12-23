@@ -48,6 +48,7 @@
             @appraise="onAppraise"
           />
         </div>
+        <ReadinessBar :rows="schematicRows" :readiness="readiness" />
 
         <nav class="industry-tabs">
           <button
@@ -425,6 +426,7 @@ import type { SdeSearchRow } from '@/core/sde';
 import { getGroup, getType, pickLocale, type SdeType } from '@/core/sde';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
+import ReadinessBar from '@/modules/industry/ui/schematic/ReadinessBar.vue';
 import IndustrySetup from '@/modules/industry/ui/IndustrySetup.vue';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
 import TypeImage from '@/shared/type/TypeImage.vue';
@@ -578,9 +580,9 @@ const splitText = computed(() => {
   return [...counts.entries()].map(([value, count]) => `${count} × ${value}`).join(' + ');
 });
 
-const onSchematicRuns = (value: number) => {
-  // 示意图的步进按“每个任务”的上限夹取；拆成多个任务时不改总流程数
-  if (jobPlan.value.jobs === 1) runs.value = value;
+const onSchematicRuns = (value: number, typed = false) => {
+  // 示意图的步进按“每个任务”的上限夹取；拆成多个任务时步进不改总流程数，直接输入才改
+  if (typed || jobPlan.value.jobs === 1) runs.value = value;
 };
 
 const brokerApplies = computed(() => basisSide(productBasis.value) === 'sell');
