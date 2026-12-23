@@ -163,18 +163,17 @@ describe('computeFit 增效剂副作用', () => {
 
 describe('外部指挥加成', () => {
   const target = () => load('[Drake, target]\n\nLarge Shield Extender II\n');
-  const booster = load_eft(
-    '[Claymore, boosts]\n\n\nShield Command Burst II, Shield Extension Charge\n',
-  );
+  const booster = () =>
+    load_eft('[Claymore, boosts]\n\n\nShield Command Burst II, Shield Extension Charge\n');
   const shield = (fit: Fit) => computeFit(fit).stats.ehp.shield;
 
   it('由另一套装配提供；离线的指挥脉冲波不算', () => {
     const base = shield(target());
-    const boosted = shield(applyIncoming(target(), { fits: [{ fit: booster, skills }] }));
+    const boosted = shield(applyIncoming(target(), { fits: [{ fit: booster(), skills }] }));
     expect(boosted).toBeGreaterThan(base * 1.1);
     const offline: Fit = {
-      ...booster,
-      items: booster.items.map((item) => ({ ...item, state: 'offline' })),
+      ...booster(),
+      items: booster().items.map((item) => ({ ...item, state: 'offline' })),
     };
     expect(shield(applyIncoming(target(), { fits: [{ fit: offline, skills }] }))).toBe(base);
   });
