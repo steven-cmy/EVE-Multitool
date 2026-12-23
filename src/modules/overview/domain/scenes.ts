@@ -5,7 +5,7 @@ import {
   TRAVEL_MODULES,
   type ShipModule,
 } from './combat';
-import { SAMPLES, SMALL_COMBAT, type Combat, type SampleObject } from './samples';
+import { SAMPLES, SMALL_COMBAT, type Combat, type SampleObject, type Vec3 } from './samples';
 import {
   BLUE,
   CORPMATE,
@@ -24,7 +24,7 @@ import {
 /** 预览的场景：先选类别，再选一套。文字在 overview.preview.category 和 overview.preview.scene */
 export const SCENE_CATEGORIES = {
   small: ['relations', 'gateCamp', 'structures'],
-  battle: ['fleets', 'capitals', 'siege'],
+  battle: ['fleets', 'capitals', 'siege', 'siegeAllSides'],
   ratting: ['anomaly', 'capitalRatting', 'sleepers'],
   mining: ['belt', 'ice', 'moon', 'gas'],
   abyssal: ['triglavian', 'drifters', 'drones'],
@@ -159,29 +159,36 @@ function fleets(): Draft {
   });
 }
 
-/** 旗舰混战：诱导一开，泰坦、超级航母、无畏舰都在场，舰载机满天飞 */
+/** 旗舰混战：诱导开在对方脸上，双方的旗舰、护航、舰载机、无人机和残骸全搅在一团里，分不出阵线 */
 function capitals(): Draft {
   const kit = sceneKit(21);
-  const own = kit.fleet(
+  const brawl = kit.cloud([1000, -1500, 3000], [15_000, 6500, 14_000]);
+  const own = kit.form(
     { avatar: 4, aeon: 5, archon: 7, revelation: 16, apostle: 6, onyx: 2, sabre: 3 },
+    brawl,
     FLEET,
-    [30, 58, 6, 38_000],
   );
-  const foes = kit.fleet(
-    { erebus: 5, nyx: 6, thanatos: 5, moros: 12, phoenix: 8, minokawa: 5 },
+  const foes = kit.form(
+    {
+      erebus: 5,
+      nyx: 6,
+      thanatos: 5,
+      moros: 12,
+      phoenix: 8,
+      minokawa: 5,
+      eagle: 10,
+      basilisk: 3,
+      flycatcher: 2,
+    },
+    brawl,
     WAR,
-    [68, 40, 6, 62_000],
   );
-  kit.fleet({ eagle: 14, basilisk: 4, flycatcher: 2 }, WAR, [60, 62, 6, 48_000]);
-  kit.fleet({ hound: 9 }, NEUTRAL, [48, 20, 9, 110_000]);
-  kit.scatter(18, 'templar', [58, 46, 8, 52_000], { states: [11, 14] });
-  kit.scatter(18, 'firbolg', [40, 52, 8, 34_000], { states: [13, 19] });
-  kit.scatter(2, 'cyno', [32, 52, 5, 36_000]);
-  kit.scatter(1, 'cyno', [68, 36, 3, 60_000]);
-  kit.scatter(5, 'bubble', [50, 48, 14, 45_000]);
-  kit.scatter(14, 'wreck', [52, 50, 14, 50_000]);
-  kit.scatter(6, 'capsule', [52, 50, 14, 50_000], NEUTRAL);
-  kit.put('keepstar', [14, 20, 260_000], {
+  kit.form({ naglfar: 5, machariel: 6, scimitar: 3 }, brawl, BLUE);
+  kit.form({ hound: 5, capsule: 7 }, brawl, NEUTRAL);
+  kit.form({ templar: 16, warrior: 10 }, brawl, { states: [11, 14] });
+  kit.form({ firbolg: 16, vespa: 10 }, brawl, { states: [13, 19] });
+  kit.form({ cyno: 3, bubble: 6, wreck: 18 }, brawl);
+  kit.put('keepstar', [14, 12, 260_000], {
     ...CORPMATE,
     shipName: 'J100003 - Capital City',
     structure: { docked: 412, state: 'vulnerable' },
@@ -193,31 +200,64 @@ function capitals(): Draft {
   });
 }
 
-/** 建筑攻防：守方贴着自己的铁壁打，双方都带无人机和泡泡 */
+/** 守方：铁壁在正中，舰船贴着它的碰撞球面散开，前后上下都有 */
+function garrison(kit: ReturnType<typeof sceneKit>, center: Vec3, radius: number) {
+  const fort = kit.put(
+    'fortizar',
+    { place: center },
+    {
+      ...WAR,
+      shipName: 'J100004 - Last Stand',
+      structure: { docked: 57, state: 'vulnerable' },
+    },
+  );
+  const surface = kit.shell(center, radius);
+  const foes = kit.form(
+    { machariel: 16, ferox: 18, scimitar: 7, sabre: 3, huginn: 3, naglfar: 4 },
+    surface,
+    WAR,
+  );
+  kit.form({ vespa: 12 }, surface, { states: [13, 19] });
+  kit.form({ wreck: 8, capsule: 3 }, surface);
+  return { fort, foes };
+}
+
+/** 建筑攻防，单路：攻方的舰队全从一边压上来 */
 function siege(): Draft {
   const kit = sceneKit(22);
-  const fort = kit.put('fortizar', [62, 34, 46_000], {
-    ...WAR,
-    shipName: 'J100004 - Last Stand',
-    structure: { docked: 57, state: 'vulnerable' },
-  });
-  const own = kit.fleet(
+  const { fort, foes } = garrison(kit, [8000, -500, 11_000], 7000);
+  const wing = kit.cloud([-6500, -1500, 0], [9500, 6000, 8000]);
+  const own = kit.form(
     { megathron: 24, rokh: 10, guardian: 8, damnation: 2, stork: 2, falcon: 2, onyx: 1 },
+    wing,
     FLEET,
-    [32, 60, 6, 28_000],
   );
-  kit.fleet({ drake: 14, osprey: 4, moros: 6 }, BLUE, [18, 42, 5, 40_000]);
-  const foes = kit.fleet(
-    { machariel: 16, ferox: 18, scimitar: 7, sabre: 3, huginn: 3, naglfar: 4 },
-    WAR,
-    [66, 44, 7, 44_000],
-  );
-  kit.scatter(10, 'ogre', [54, 48, 8, 36_000], { states: [11, 14] });
-  kit.scatter(10, 'garde', [36, 58, 6, 27_000], { states: [11, 14] });
-  kit.scatter(16, 'vespa', [44, 54, 8, 28_000], { states: [13, 19] });
-  kit.scatter(4, 'bubble', [58, 46, 10, 40_000]);
-  kit.scatter(12, 'wreck', [54, 48, 13, 38_000]);
-  kit.scatter(5, 'capsule', [50, 50, 14, 60_000], NEUTRAL);
+  kit.form({ drake: 14, osprey: 4, moros: 6 }, wing, BLUE);
+  kit.form({ garde: 10 }, wing, { states: [11, 14] });
+  // 冲在前面的无人机和两边之间的泡泡
+  const front = kit.cloud([3000, -1000, 6000], [3500, 4500, 3500]);
+  kit.form({ ogre: 10 }, front, { states: [11, 14] });
+  kit.form({ bubble: 3, wreck: 6 }, front);
+  return kit.finish({
+    locked: [...pick(foes, 3), fort],
+    damage: pick(foes.slice(1), 5),
+    broadcasting: own.slice(-3, -2),
+  });
+}
+
+/** 建筑攻防，多路：自己的舰队从左边进攻，盟友从右边和上方同时压过来 */
+function siegeAllSides(): Draft {
+  const kit = sceneKit(23);
+  const { fort, foes } = garrison(kit, [3500, -1500, 9500], 5500);
+  const left = kit.cloud([-7500, -4000, -1500], [6500, 4500, 6000]);
+  const right = kit.cloud([15_500, -500, 10_000], [4000, 5000, 5500]);
+  const above = kit.cloud([-4500, 8000, 21_000], [6000, 2500, 4500]);
+  const own = kit.form({ muninn: 22, scimitar: 6, damnation: 2, sabre: 2, onyx: 1 }, left, FLEET);
+  kit.form({ warrior: 8 }, left, { states: [11, 14] });
+  kit.form({ megathron: 16, guardian: 5, falcon: 2 }, right, BLUE);
+  kit.form({ garde: 8 }, right, { states: [16] });
+  kit.form({ ishtar: 14, basilisk: 4, huginn: 1 }, above, CORPMATE);
+  kit.form({ ogre: 8 }, above, { states: [12, 14] });
   return kit.finish({
     locked: [...pick(foes, 3), fort],
     damage: pick(foes.slice(1), 5),
@@ -664,6 +704,7 @@ const DRAFTS: Record<SceneID, () => Draft> = {
   fleets,
   capitals,
   siege,
+  siegeAllSides,
   anomaly,
   capitalRatting,
   sleepers,

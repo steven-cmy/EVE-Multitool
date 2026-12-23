@@ -107,7 +107,6 @@
           </n-tabs>
         </div>
         <PreviewPanel
-          :edit="edit"
           :profile="profile"
           :active="active"
           :groups="groups"

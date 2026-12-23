@@ -6,6 +6,8 @@ export type SampleKind = 'ship' | 'drone' | 'npc' | 'structure' | 'other';
 /** 建筑的状态，文字在 overview.preview.structure 里 */
 export type StructureState = 'vulnerable' | 'reinforced' | 'anchoring';
 
+export type Vec3 = readonly [number, number, number];
+
 /** 预览用的假想对象：类型是真实的，驾驶员和军团是编的 */
 export interface SampleObject {
   id: string;
@@ -32,9 +34,11 @@ export interface SampleObject {
   radial?: number;
   transversal?: number;
   size: number;
-  /** 太空画面里的位置（百分比） */
+  /** 起始画面里的位置（百分比）；有 place 时不用 */
   x: number;
   y: number;
+  /** 讲究前后左右站位的场景直接给位置：起始视角下从自己舰船往右、往上、往远处多少（画面里的米） */
+  place?: Vec3;
 }
 
 /** 画面上方留给目标栏，下方留给自己的装备，对象都画在中间这段 */

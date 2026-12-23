@@ -9,7 +9,7 @@ const ALL = SCENE_IDS.flatMap((id) => buildScene(id).objects);
 describe('太空画面的视角', () => {
   it('没转动时每个对象都在原来的画面位置', () => {
     const project = projector(START_ANGLE, SIZE);
-    for (const object of ALL) {
+    for (const object of ALL.filter((item) => !item.place)) {
       const point = project(placeInSpace(object, SIZE))!;
       expect(point.x).toBeCloseTo(object.x, 4);
       expect(point.y).toBeCloseTo(screenY(object.y), 4);

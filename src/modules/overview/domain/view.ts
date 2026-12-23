@@ -1,11 +1,10 @@
-import { screenY, type SampleObject } from './samples';
+import { screenY, type SampleObject, type Vec3 } from './samples';
 
 /**
  * 太空画面的视角：镜头绕着自己的舰船转，舰船在画面正中。
  * 示例对象给的是起始画面里的位置和距离，这里先反推出它们在太空里的位置，再按转过的角度投影。
  * 方向、速度和俯仰范围跟星图一致（近处的对象跟着鼠标走，俯仰最多到正上方和正下方）。
  */
-type Vec3 = readonly [number, number, number];
 
 export interface ViewAngle {
   /** 弧度 */
@@ -62,8 +61,19 @@ const inFront = (object: SampleObject) => {
   return sum % 2 === 0;
 };
 
+const fromStartView = ([x, y, z]: Vec3): Vec3 => {
+  const { right, up, forward } = axes(START_ANGLE);
+  return [0, 1, 2].map((i) => right[i]! * x + up[i]! * y + forward[i]! * z) as unknown as Vec3;
+};
+
 /** 对象相对自己舰船的位置（米）：起始视角下正好落在给定的画面位置，远近按 drawnDistance */
 export function placeInSpace(object: SampleObject, size: ViewSize): Vec3 {
+  if (object.place) {
+    // 窄屏上整体缩小，形状不变
+    const scale = Math.min(1, size.width / size.height);
+    const [x, y, z] = object.place;
+    return fromStartView([x * scale, y * scale, z * scale]);
+  }
   const f = focal(size);
   const dx = ((object.x / 100 - 0.5) * size.width) / f;
   const dy = ((0.5 - screenY(object.y) / 100) * size.height) / f;
@@ -74,9 +84,7 @@ export function placeInSpace(object: SampleObject, size: ViewSize): Vec3 {
   const half = Math.sqrt(Math.max(0, room));
   const near = (CAMERA_DISTANCE - half) / a;
   const depth = inFront(object) && near > NEAR * 2 ? near : (CAMERA_DISTANCE + half) / a;
-  const { right, up, forward } = axes(START_ANGLE);
-  const [x, y, z] = [dx * depth, dy * depth, depth - CAMERA_DISTANCE];
-  return [0, 1, 2].map((i) => right[i]! * x + up[i]! * y + forward[i]! * z) as unknown as Vec3;
+  return fromStartView([dx * depth, dy * depth, depth - CAMERA_DISTANCE]);
 }
 
 /** 返回投影函数；转到镜头后面的没有画面位置 */
