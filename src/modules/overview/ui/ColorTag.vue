@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-/** 色标：图标右下角的 11px 方块，符号由状态决定（照游戏画的，不确定的状态不画符号）；小型只有 5px 色块 */
+/** 色标：图标右下角的 11px 方块，符号由状态决定（对照客户端的总览设置画的）；小型只有 5px 色块 */
 const props = defineProps<{ state: number; color: string; blink?: boolean; small?: boolean }>();
 
 const STAR =
@@ -53,9 +53,11 @@ const SYMBOLS: Record<number, string> = {
   51: SKULL,
   52: SKULL,
   53: TARGET,
+  66: STAR,
+  68: SKULL,
 };
-/** 罪犯、可疑者、有限交战只有带颜色的骷髅，没有底色 */
-const BARE = new Set([50, 51, 52]);
+/** 嫌犯、罪犯、限时交战、惩罚计时器只有带颜色的骷髅，没有底色 */
+const BARE = new Set([50, 51, 52, 68]);
 
 const symbol = computed(() => SYMBOLS[props.state]);
 const bare = computed(() => BARE.has(props.state));
@@ -65,5 +67,9 @@ const bare = computed(() => BARE.has(props.state));
 .color-tag {
   display: block;
   shape-rendering: geometricPrecision;
+}
+/* 色标闪得比背景快 */
+.color-tag.overview-blink {
+  animation-duration: 0.25s;
 }
 </style>

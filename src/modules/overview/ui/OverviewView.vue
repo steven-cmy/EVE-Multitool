@@ -313,13 +313,13 @@ function download() {
 </style>
 
 <style>
-/* 色标和背景的闪烁，编辑器和预览共用 */
+/* 色标和背景的闪烁，编辑器和预览共用；和客户端一样是渐隐渐现，不是一亮一灭 */
 .overview-blink {
-  animation: overview-blink 1s steps(2, jump-none) infinite;
+  animation: overview-blink 0.375s ease-in-out infinite alternate;
 }
 @keyframes overview-blink {
   to {
-    opacity: 0.1;
+    opacity: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
