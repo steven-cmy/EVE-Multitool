@@ -2,6 +2,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
@@ -9,6 +10,7 @@ import FittingView from '../FittingView.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import FitDock from '@/modules/fitting/ui/FitDock.vue';
+import EsiFittings from '@/modules/fitting/ui/EsiFittings.vue';
 import { useFittingStore } from '@/modules/fitting/store/FittingStore';
 
 /** 界面层回归测试：引擎和 SDE 用桩，只看 FittingView 的行为 */
@@ -16,7 +18,7 @@ import { useFittingStore } from '@/modules/fitting/store/FittingStore';
 const engine = vi.hoisted(() => ({
   init: vi.fn<() => Promise<void>>(),
   calculate: vi.fn<(request: unknown) => Promise<unknown>>(),
-  importFit: vi.fn<() => Promise<unknown>>(),
+  importFit: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
 }));
 
 vi.mock('@/modules/fitting/domain/engine/client', () => ({ getEngineClient: () => engine }));
@@ -116,6 +118,7 @@ const open = async (url = '/fitting') => {
         FitListView: true,
         FitDock: true,
         FittingSettings: true,
+        EsiFittings: true,
         StatsPanel: true,
         EveHtml: true,
       },
@@ -369,5 +372,38 @@ describe('估价', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('角色的游戏内装配', () => {
+  const fitting = { fitting_id: 9, name: 'Alpha', description: 'd', ship_type_id: RIFTER, items: [] };
+  const dialog = (wrapper: Awaited<ReturnType<typeof open>>['wrapper']) =>
+    wrapper.getComponent(EsiFittings);
+
+  it('打开后记下来源；再次打开同一份切到已有标签页；删除后来源清除', async () => {
+    seedTabs([fitOf(DOMINIX)]);
+    // 真的引擎在 Worker 里，参数必须能结构化克隆（界面传来的是响应式对象）
+    engine.importFit.mockImplementation(async (...args: unknown[]) => {
+      structuredClone(args[1]);
+      return { fit: fitOf(RIFTER), skipped: [] };
+    });
+    const { wrapper } = await open();
+    expect(await dialog(wrapper).props('openFitting')(reactive(fitting), 7)).toBe(true);
+    await flushPromises();
+    const link = { characterId: 7, fittingId: 9, name: 'Alpha', description: 'd' };
+    expect(dialog(wrapper).props('link')).toEqual(link);
+    expect(stored().tabs).toHaveLength(2);
+
+    expect(await dialog(wrapper).props('openFitting')(fitting, 7)).toBe(true);
+    expect(stored().tabs).toHaveLength(2);
+
+    const tabId = dialog(wrapper).props('tabId');
+    dialog(wrapper).vm.$emit('saved', tabId, { ...link, fittingId: 10, name: 'Beta' });
+    await flushPromises();
+    expect(stored().tabs[1]).toMatchObject({ name: 'Beta', esi: { fittingId: 10 } });
+
+    dialog(wrapper).vm.$emit('removed', 7, { ...fitting, fitting_id: 10 });
+    await flushPromises();
+    expect(dialog(wrapper).props('link')).toBeUndefined();
   });
 });

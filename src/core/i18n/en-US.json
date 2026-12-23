@@ -158,7 +158,7 @@
     "grantMore": "Grant more access",
     "logout": "Log out",
     "addCharacter": "Add another character",
-    "privacy": "Read-only by default; the one write permission (setting in-game waypoints) is requested only when you use it. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
+    "privacy": "Read-only by default; write permissions (setting in-game waypoints, saving or deleting in-game fittings) are requested only when you use them. Tokens stay in this browser only: the access token lives in memory, the refresh token expires after 30 days without use. Logging out wipes local data and revokes the token.",
     "manageApps": "Revoke access on CCP's third-party apps page",
     "scopes": {
       "skills": "Read skills",
@@ -173,6 +173,8 @@
       "ship": "Read current ship",
       "waypoint": "Set in-game waypoints",
       "openWindow": "Open windows in the game client",
+      "fittingsRead": "Read fittings saved in game",
+      "fittingsWrite": "Save and delete in-game fittings",
       "clones": "Read clone locations",
       "contracts": "Read your contracts"
     },
@@ -182,7 +184,7 @@
       "validate": "Login failed: the token could not be verified."
     },
     "whatIsAsked": "What login asks for",
-    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only, except setting waypoints, which is requested only when you send a route to the game."
+    "askedMore": "Only this at first. Blueprints, assets and industry jobs are requested later, when you import them in a tool. Everything is read-only, except setting waypoints and saving or deleting in-game fittings, which are requested only when you use them."
   },
   "settings": {
     "title": "Settings",

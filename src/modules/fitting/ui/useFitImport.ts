@@ -14,9 +14,9 @@ import { parseSingleItem } from '@/modules/fitting/domain/mutation';
 import { attachEftMutations } from '@/modules/fitting/ui/resolveMutation';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 import { decodeEft } from '@/shared/fit/fit';
-import { fetchCharacterFittings, type EsiFittingSummary } from '@/core/esi/character';
+import type { EsiFitting } from '@/core/esi/fittings';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
-import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+import { useFitBase, type EsiFitLink } from '@/modules/fitting/ui/useFitBase';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
 import { useFitModes } from '@/modules/fitting/ui/useFitModes';
@@ -42,11 +42,6 @@ export type FitImportDeps = Pick<ReturnType<typeof useFitPlace>, 'onShip'> &
     | 'importError'
     | 'importText'
     | 'showImport'
-    | 'esiToken'
-    | 'esiCharacterID'
-    | 'esiError'
-    | 'esiLoading'
-    | 'esiFittings'
     | 'shipDogma'
     | 'shipCapacity'
   > &
@@ -76,11 +71,6 @@ export function useFitImport(deps: FitImportDeps) {
     importError,
     importText,
     showImport,
-    esiToken,
-    esiCharacterID,
-    esiError,
-    esiLoading,
-    esiFittings,
     shipDogma,
     shipCapacity,
     closeBay,
@@ -211,7 +201,7 @@ export function useFitImport(deps: FitImportDeps) {
   );
 
   /** 导入永远不覆盖已有装配：当前标签页非空就开新标签页；开满时返回 false */
-  const applyImported = (imported: EsfFit, name?: string): boolean => {
+  const applyImported = (imported: EsfFit, name?: string, esi?: EsiFitLink): boolean => {
     closeBay();
     const { fit: next, launched } = normalizeBays(imported);
     if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse') {
@@ -219,6 +209,7 @@ export function useFitImport(deps: FitImportDeps) {
         newTab({
           fit: next,
           name,
+          esi,
           history: [{ fit: clone(next), label: 'import', at: Date.now() }],
           activeFighters: launched,
         }),
@@ -230,6 +221,9 @@ export function useFitImport(deps: FitImportDeps) {
       fitName.value = name;
     }
     activeId.value = undefined;
+    if (activeTab.value) {
+      activeTab.value.esi = esi;
+    }
     conditions.activeDrones.value = {};
     conditions.activeFighters.value = launched;
     selected.value = [];
@@ -387,36 +381,23 @@ export function useFitImport(deps: FitImportDeps) {
     }
   };
 
-  const fetchEsiFittings = async () => {
-    if (!esiToken.value.trim() || !esiCharacterID.value) {
-      esiError.value = i18n.t('fitting.editor.esi.needInput');
-      return;
+  /** 打开角色保存在游戏里的装配，并记下它的来源；标签页开满时返回 false */
+  const openCharacterFitting = async (
+    fitting: EsiFitting,
+    characterId: number,
+  ): Promise<boolean> => {
+    // 列表是 Vue 响应式对象，不能直接传给 Worker
+    const payload = JSON.parse(JSON.stringify(fitting)) as EsiFitting;
+    const { fit: imported } = await getEngineClient().importFit('esi', payload, {
+      ...skillStore.skills,
+    });
+    const { settled, activated } = await settleImported(imported);
+    const { fitting_id: fittingId, name, description } = fitting;
+    if (!applyImported(settled, name, { characterId, fittingId, name, description })) {
+      return false;
     }
-    esiLoading.value = true;
-    esiError.value = undefined;
-    try {
-      esiFittings.value = await fetchCharacterFittings(esiCharacterID.value, esiToken.value);
-    } catch (err) {
-      esiError.value = err instanceof Error ? err.message : String(err);
-    } finally {
-      esiLoading.value = false;
-    }
-  };
-
-  const importEsiFitting = async (fitting: EsiFittingSummary) => {
-    try {
-      const { fit: imported } = await getEngineClient().importFit('esi', fitting, {
-        ...skillStore.skills,
-      });
-      const { settled } = await settleImported(imported);
-      if (!applyImported(settled, fitting.name)) {
-        esiError.value = i18n.t('fitting.window.maxTabs');
-        return;
-      }
-      showImport.value = false;
-    } catch (err) {
-      esiError.value = err instanceof Error ? err.message : String(err);
-    }
+    flash(importedMessage('ESI', { activated }));
+    return true;
   };
 
   /* ---------- 联动 ---------- */
@@ -445,7 +426,6 @@ export function useFitImport(deps: FitImportDeps) {
     importFormatOptions,
     importPlaceholder,
     importFit,
-    fetchEsiFittings,
-    importEsiFitting,
+    openCharacterFitting,
   };
 }

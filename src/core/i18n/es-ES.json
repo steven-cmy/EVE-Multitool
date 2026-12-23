@@ -158,7 +158,7 @@
     "grantMore": "Conceder más permisos",
     "logout": "Cerrar sesión",
     "addCharacter": "Añadir otro personaje",
-    "privacy": "De solo lectura por defecto; el único permiso de escritura (fijar puntos de ruta en el juego) se pide solo cuando lo usas. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
+    "privacy": "De solo lectura por defecto; los permisos de escritura (fijar puntos de ruta, guardar o eliminar equipamientos en el juego) se piden solo cuando los usas. Los tokens solo permanecen en este navegador: el token de acceso vive en memoria y el de actualización caduca tras 30 días sin uso. Al cerrar sesión se borran los datos locales y se revoca el token.",
     "manageApps": "Revocar acceso en la página de apps de terceros de CCP",
     "scopes": {
       "skills": "Leer habilidades",
@@ -173,6 +173,8 @@
       "ship": "Leer la nave actual",
       "waypoint": "Fijar puntos de ruta en el juego",
       "openWindow": "Abrir ventanas en el cliente del juego",
+      "fittingsRead": "Leer los equipamientos guardados en el juego",
+      "fittingsWrite": "Guardar y eliminar equipamientos en el juego",
       "clones": "Leer ubicaciones de clones",
       "contracts": "Leer tus contratos"
     },
@@ -182,7 +184,7 @@
       "validate": "Error de inicio de sesión: no se pudo verificar el token."
     },
     "whatIsAsked": "Qué permisos pide el inicio de sesión",
-    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura, salvo fijar puntos de ruta, que se pide solo al enviar una ruta al juego."
+    "askedMore": "Al principio solo esto. Planos, activos y trabajos industriales se piden más tarde, al importarlos en una herramienta. Todo es de solo lectura, salvo fijar puntos de ruta y guardar o eliminar equipamientos en el juego, que se piden solo cuando los usas."
   },
   "settings": {
     "title": "Ajustes",

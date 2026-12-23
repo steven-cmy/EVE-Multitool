@@ -20,7 +20,14 @@ import {
   fighterStacks,
 } from '@/modules/fitting/domain/model';
 import { type BrowserTab } from '@/modules/fitting/ui/ModuleBrowser.vue';
-import { type EsiFittingSummary } from '@/core/esi/character';
+
+/** 标签页对应的游戏内装配（从角色装配打开，或已保存到角色） */
+export interface EsiFitLink {
+  characterId: number;
+  fittingId: number;
+  name: string;
+  description: string;
+}
 
 export interface FitTab {
   id: string;
@@ -28,6 +35,7 @@ export interface FitTab {
   fit: EsfFit;
   history: { entries: FitHistoryEntry[]; index: number };
   savedId?: string;
+  esi?: EsiFitLink;
   activeDrones: Record<string, number>;
   activeFighters: Record<number, number>;
   boosterSideEffectIDs: Record<number, number[]>;
@@ -105,14 +113,10 @@ export function useFitBase() {
   const viewMode = ref<'ring' | 'list'>('ring');
   const showImport = ref(false);
   const showExport = ref(false);
+  const showEsi = ref(false);
   const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf' | 'item'>('auto');
   const importText = ref('');
   const importError = ref<string>();
-  const esiToken = ref('');
-  const esiCharacterID = ref<number | null>(null);
-  const esiFittings = ref<EsiFittingSummary[]>([]);
-  const esiLoading = ref(false);
-  const esiError = ref<string>();
 
   const menu = reactive({ show: false, x: 0, y: 0, kind: 'high' as RackKind, index: 0 });
 
@@ -263,14 +267,10 @@ export function useFitBase() {
     viewMode,
     showImport,
     showExport,
+    showEsi,
     importFormat,
     importText,
     importError,
-    esiToken,
-    esiCharacterID,
-    esiFittings,
-    esiLoading,
-    esiError,
     menu,
     mode,
     bindViewport,

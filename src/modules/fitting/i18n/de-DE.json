@@ -62,11 +62,8 @@
         "item": "Einzelner Abyss-Gegenstand"
       },
       "esi": {
-        "title": "Aus ESI importieren",
         "token": "Zugriffstoken (nur im Arbeitsspeicher)",
         "character": "Charakter-ID",
-        "fetch": "Fittings abrufen",
-        "import": "Importieren",
         "needInput": "Gib zuerst Token und Charakter-ID ein"
       },
       "state": {
@@ -395,6 +392,48 @@
       "mismatch": "Dieses Mutaplasmid passt nicht zu diesem Gegenstand",
       "itemNotFound": "Gegenstand nicht gefunden. Der Link ist falsch oder der Gegenstand existiert nicht mehr",
       "itemFailed": "Abfrage fehlgeschlagen (HTTP {status})"
+    },
+    "character": {
+      "title": "Charakter-Ausrüstungen",
+      "login": "Melde dich an, um die im Spiel gespeicherten Ausrüstungen deiner Charaktere zu öffnen und zu speichern.",
+      "corpNote": "Nur persönliche Ausrüstungen: ESI bietet keine Corporation-Ausrüstungen an.",
+      "needRead": "Das Lesen der Ausrüstungen dieses Charakters ist noch nicht autorisiert.",
+      "needWrite": "Speichern und Löschen brauchen eine weitere Berechtigung, die erst jetzt angefordert wird.",
+      "needsLogin": "Die Anmeldung dieses Charakters ist abgelaufen.",
+      "saveTitle": "Aktuelle Ausrüstung speichern",
+      "noFit": "Wähle zuerst ein Schiff.",
+      "name": "Name der Ausrüstung",
+      "saveNew": "Als neu speichern",
+      "overwrite": "„{name}“ überschreiben",
+      "confirmOverwrite": "ESI kann Ausrüstungen nicht ändern: Zuerst wird eine neue angelegt, danach die alte „{name}“ gelöscht. Das Löschen ist endgültig.",
+      "confirm": "Überschreiben",
+      "cancel": "Abbrechen",
+      "content": "Geladene Munition sowie aktive Implantate und Booster kommen in den Frachtraum; Modulzustände werden nicht gespeichert.",
+      "mutated": "{count} mutierte Module oder Drohnen: Ausrüstungen im Spiel speichern nur den Typ, die mutierten Werte gehen verloren.",
+      "saved": "Bei {character} gespeichert",
+      "overwritten": "Bei {character} überschrieben",
+      "deleteOldFailed": "Die neue Ausrüstung ist gespeichert, aber die alte „{name}“ wurde nicht gelöscht; beide sind jetzt vorhanden: {reason}",
+      "unknown": "ESI hat nicht bestätigt; die Ausrüstung wurde vielleicht gespeichert, vielleicht nicht. Aktualisiere die Liste in 5 Minuten, bevor du es erneut versuchst. Die alte Ausrüstung blieb unverändert.",
+      "list": "Ausrüstungen im Spiel ({count})",
+      "search": "Nach Ausrüstung oder Schiff suchen",
+      "refresh": "Aktualisieren",
+      "cacheNote": "Die ESI-Liste kann bis zu 5 Minuten alt sein.",
+      "empty": "Keine Ausrüstungen",
+      "open": "Öffnen",
+      "remove": "Löschen",
+      "confirmRemove": "„{name}“ aus dem Spiel löschen? Das ist endgültig.",
+      "removed": "„{name}“ gelöscht",
+      "problem": {
+        "empty": "Die Ausrüstung enthält nichts zum Speichern.",
+        "tooMany": "Die Ausrüstung hat {count} Einträge, mehr als das ESI-Limit von {max}.",
+        "name": "Der Name muss 1 bis {max} Zeichen lang sein."
+      },
+      "error": {
+        "unauthorized": "Die Anmeldung ist abgelaufen. Bitte erneut anmelden.",
+        "missingScope": "Keine Berechtigung. Bitte erneut autorisieren.",
+        "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
+        "other": "Anfrage fehlgeschlagen: {message}"
+      }
     }
   }
 }

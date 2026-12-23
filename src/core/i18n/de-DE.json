@@ -158,7 +158,7 @@
     "grantMore": "Weitere Rechte erteilen",
     "logout": "Abmelden",
     "addCharacter": "Weiteren Charakter hinzufügen",
-    "privacy": "Standardmäßig nur Lesezugriff; die einzige Schreibberechtigung (Wegpunkte im Spiel setzen) wird erst bei Nutzung angefordert. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
+    "privacy": "Standardmäßig nur Lesezugriff; Schreibberechtigungen (Wegpunkte im Spiel setzen, Ausrüstungen im Spiel speichern oder löschen) werden erst bei Nutzung angefordert. Tokens bleiben nur in diesem Browser: Das Access-Token liegt im Speicher, das Refresh-Token verfällt nach 30 Tagen ohne Nutzung. Beim Abmelden werden lokale Daten gelöscht und das Token widerrufen.",
     "manageApps": "Zugriff auf der Drittanbieter-Seite von CCP widerrufen",
     "scopes": {
       "skills": "Fertigkeiten lesen",
@@ -173,6 +173,8 @@
       "ship": "Aktuelles Schiff lesen",
       "waypoint": "Wegpunkte im Spiel setzen",
       "openWindow": "Fenster im Spielclient öffnen",
+      "fittingsRead": "Im Spiel gespeicherte Ausrüstungen lesen",
+      "fittingsWrite": "Ausrüstungen im Spiel speichern und löschen",
       "clones": "Klon-Standorte lesen",
       "contracts": "Eigene Verträge lesen"
     },
@@ -182,7 +184,7 @@
       "validate": "Anmeldung fehlgeschlagen: Das Token konnte nicht verifiziert werden."
     },
     "whatIsAsked": "Welche Rechte die Anmeldung anfordert",
-    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt, außer dem Setzen von Wegpunkten; das wird erst beim Senden einer Route ans Spiel angefordert."
+    "askedMore": "Zunächst nur dies. Blaupausen, Besitz und Industrieaufträge werden erst beim Import im jeweiligen Werkzeug angefordert. Alles ist schreibgeschützt, außer dem Setzen von Wegpunkten und dem Speichern oder Löschen von Ausrüstungen im Spiel; beides wird erst bei Nutzung angefordert."
   },
   "settings": {
     "title": "Einstellungen",
