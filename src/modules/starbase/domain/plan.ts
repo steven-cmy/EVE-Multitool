@@ -28,7 +28,7 @@ export interface StarbasePlan {
 
 /** 加达里大型控制塔 */
 export const DEFAULT_TOWER = 16213;
-const MAX_QUANTITY = 999;
+export const MAX_QUANTITY = 999;
 const MAX_FUEL = 100_000_000;
 
 export const defaultPlan = (): StarbasePlan => ({ tower: DEFAULT_TOWER, rows: [], space: 'null' });

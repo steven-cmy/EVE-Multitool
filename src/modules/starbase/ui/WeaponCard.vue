@@ -15,6 +15,7 @@
           <thead>
             <tr>
               <th scope="col">{{ $t('starbase.weapons.battery') }}</th>
+              <th scope="col">{{ $t('starbase.structures.quantity') }}</th>
               <th scope="col">{{ $t('starbase.weapons.ammo') }}</th>
               <th scope="col" class="right">DPS</th>
               <th scope="col" class="right">{{ $t('starbase.weapons.volley') }}</th>
@@ -31,10 +32,16 @@
             >
               <td>
                 <TypeLabel :type-id="item.row.typeID" :name="nameOf(item.row.typeID)" />
-                <span class="num"> × {{ item.row.quantity }}</span>
                 <div v-if="!item.row.online" class="muted wp-small">
                   {{ $t('starbase.weapons.offline') }}
                 </div>
+              </td>
+              <td>
+                <QuantityInput
+                  :value="item.row.quantity"
+                  :name="nameOf(item.row.typeID)"
+                  @update="(quantity) => emit('change', item.row.typeID, { quantity })"
+                />
               </td>
               <td class="wp-ammo">
                 <n-select
@@ -45,7 +52,7 @@
                   :input-props="{
                     'aria-label': `${$t('starbase.weapons.ammo')} ${nameOf(item.row.typeID)}`,
                   }"
-                  @update:value="(ammo: number) => emit('ammo', item.row.typeID, ammo)"
+                  @update:value="(ammo: number) => emit('change', item.row.typeID, { ammo })"
                 />
               </td>
               <td class="num right">{{ number(item.stats.dps * item.row.quantity) }}</td>
@@ -121,7 +128,7 @@
                 v-else
                 size="tiny"
                 :aria-label="`${$t('starbase.weapons.use')} ${nameOf(ammo.typeID)}`"
-                @click="emit('ammo', inPlan.row.typeID, ammo.typeID)"
+                @click="emit('change', inPlan.row.typeID, { ammo: ammo.typeID })"
                 >{{ $t('starbase.weapons.use') }}</n-button
               >
             </td>
@@ -139,6 +146,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { ControlTower, StarbaseData } from '../domain/data';
 import type { PlanRow } from '../domain/plan';
 import { compareAmmo, weaponRows, weaponTotals, type WeaponRow } from '../domain/weapons';
+import QuantityInput from './QuantityInput.vue';
 import TypeBars from './TypeBars.vue';
 import { useStarbase } from './useStarbase';
 
@@ -149,7 +157,7 @@ const props = defineProps<{
   nameOf: (typeID: number) => string;
   matches: (pattern: string, item: SelectOption) => boolean;
 }>();
-const emit = defineEmits<{ ammo: [batteryID: number, ammoID: number] }>();
+const emit = defineEmits<{ change: [typeID: number, patch: Partial<PlanRow>] }>();
 const { groupName, number } = useStarbase();
 
 const weapons = computed(() => weaponRows(props.tower, props.rows, props.data));
