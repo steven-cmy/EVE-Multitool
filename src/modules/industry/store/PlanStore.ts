@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { db } from '@/core/db/db';
 import { MAX_ROUNDS, PLAN_ACTIVITIES, DEFAULT_FACILITY_ID, DEFAULT_REACTION_FACILITY_ID, SITE_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/modules/industry/domain/plan/state';
@@ -13,9 +13,35 @@ import {
 import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
+import {
+  LEGACY_PLAN_ID,
+  SHARED_ID,
+  addBlueprints,
+  blankLike,
+  cleanName,
+  newPlanId,
+  parsePlanFile,
+  parseSavedPlan,
+  parseShared,
+  serializePlans,
+  sharedOf,
+  type SavedPlan,
+} from '@/modules/industry/domain/plan/plans';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 
-const PLAN_ID = 'current';
+/** 第一份计划的 id 固定，两个标签页同时第一次打开也只会有一份 */
+const FIRST_PLAN_ID = 'plan-first';
+/** 这台设备上次打开的计划 */
+const ACTIVE_KEY = 'plan-active-v1';
+const readActive = (): string | null => {
+  try {
+    return localStorage.getItem(ACTIVE_KEY);
+  } catch {
+    return null;
+  }
+};
+const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
 /** 默认反应设施：Oijanen 的 Athanor（低安，夹具 05 同款），税 2.5% */
 const OIJANEN_SYSTEM_ID = 30000186;
 
@@ -37,23 +63,76 @@ const untouched = (facility: FacilityProfile | undefined, original: FacilityProf
     JSON.stringify(facility.taxByActivity) === JSON.stringify(original.taxByActivity));
 
 /**
- * 当前生产计划：目标、买 / 造选择、自产原料、各活动用的设施档案、角色与价格档案。
- * 自动保存在 IndexedDB（`Plans` 表）；设施 / 角色 / 价格档案本身在 ProfileStore。
+ * 生产计划：可以存多份，`state` 是打开着的那一份（目标、买 / 造选择、自产原料、各活动用的设施档案）。
+ * 蓝图库、技能来源和价格档案所有计划共用，换计划时不变。
+ * 自动保存在 IndexedDB（`Plans` 表，一份一行）；设施 / 角色 / 价格档案本身在 ProfileStore。
  */
 export const usePlanStore = defineStore('PlanStore', () => {
   const state = ref<PlanState>(defaultPlanState());
   const ready = ref(false);
+  /** 全部计划；打开着的那份的内容以 state 为准 */
+  const plans = ref<SavedPlan[]>([]);
+  const activeId = ref('');
+  /** 存不进本机（浏览器禁用或空间不够） */
+  const saveFailed = ref(false);
+  /** 没读出已有的计划时什么都不写，免得盖掉它们 */
+  let readable = false;
   let saving: ReturnType<typeof setTimeout> | undefined;
+  /** 上次存下的内容，没变就不写，也不改更新时间 */
+  let savedState = '';
+  let savedShared = '';
 
-  async function load() {
+  const active = computed(() => plans.value.find((entry) => entry.id === activeId.value));
+
+  /** 页面上几处会同时要求读取，合成一次 */
+  let loading: Promise<void> | undefined;
+  const load = (): Promise<void> => (loading ??= read().finally(() => (loading = undefined)));
+
+  async function read() {
+    await flush();
     const profiles = useProfileStore();
     if (!profiles.ready) await profiles.load();
     if (!profiles.facilities.some((facility) => facility.id === DEFAULT_REACTION_FACILITY_ID)) {
       await profiles.upsert('facility', defaultReactionFacility());
     }
-    const row = await db.Plans.get(PLAN_ID).catch(() => undefined);
-    state.value = followSite(row ? parsePlanState(row.data) : defaultPlanState());
+    const stored = await db.Plans.toArray().catch(() => undefined);
+    readable = stored !== undefined;
+    saveFailed.value = !readable;
+    const rows = stored ?? [];
+    const legacy = rows.find((row) => row.id === LEGACY_PLAN_ID);
+    const sharedRow = rows.find((row) => row.id === SHARED_ID);
+    const list = rows.filter((row) => row.id !== LEGACY_PLAN_ID && row.id !== SHARED_ID).map((row) => parseSavedPlan(row.id, row.data));
+    // 第一次用多份计划：以前那份搬成第一份
+    if (!sharedRow && list.length === 0 && legacy) list.push({ ...record('', parsePlanState(legacy.data)), id: FIRST_PLAN_ID });
+    const shared = sharedRow ? parseShared(sharedRow.data) : sharedOf(list[0]?.state ?? defaultPlanState());
+    if (list.length === 0) list.push({ ...record('', { ...defaultPlanState(), ...shared }), id: FIRST_PLAN_ID });
+    plans.value = list;
+    const wanted = activeId.value || readActive();
+    const first = list.find((entry) => entry.id === wanted) ?? list.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+    savedShared = sharedRow ? JSON.stringify(shared) : '';
+    show(first, shared, rows.some((row) => row.id === first.id));
     ready.value = true;
+    if (!sharedRow) await flush();
+  }
+
+  function record(name: string, content: PlanState): SavedPlan {
+    const now = Date.now();
+    return { id: newPlanId(now), name, createdAt: now, updatedAt: now, state: content };
+  }
+
+  /** 打开一份计划；共用的选择沿用现在的 */
+  function show(entry: SavedPlan, shared = sharedOf(state.value), stored = true) {
+    const next = { ...plain(entry.state), ...plain(shared) };
+    savedState = stored ? JSON.stringify(next) : '';
+    followSite(next);
+    previous.value = undefined;
+    activeId.value = entry.id;
+    state.value = next;
+    try {
+      localStorage.setItem(ACTIVE_KEY, entry.id);
+    } catch {
+      // 忽略存储错误
+    }
   }
 
   /** 以前保存的计划：一直用自带默认设施、也没改过它的活动，改为跟随生产地点；自己选过或改过的不动 */
@@ -69,13 +148,85 @@ export const usePlanStore = defineStore('PlanStore', () => {
     return plan;
   }
 
-  const persist = () => {
+  /** 把还没写进去的改动立刻存下 */
+  async function flush() {
     clearTimeout(saving);
-    saving = setTimeout(() => {
-      void db.Plans.put({ id: PLAN_ID, data: JSON.parse(JSON.stringify(state.value)) }).catch(() => undefined);
-    }, 300);
+    const entry = active.value;
+    if (!entry) return;
+    const rows: { id: string; data: unknown }[] = [];
+    const text = JSON.stringify(state.value);
+    const shared = JSON.stringify(sharedOf(state.value));
+    if (text !== savedState) {
+      if (savedState) entry.updatedAt = Date.now();
+      entry.state = JSON.parse(text) as PlanState;
+      rows.push(rowOf(entry));
+    }
+    if (shared !== savedShared) rows.push({ id: SHARED_ID, data: JSON.parse(shared) });
+    if (!rows.length) return;
+    if (await write(rows)) {
+      savedState = activeId.value === entry.id ? text : savedState;
+      savedShared = shared;
+    }
+  }
+  const rowOf = (entry: SavedPlan) => ({ id: entry.id, data: plain(entry) });
+  const write = async (rows: { id: string; data: unknown }[]): Promise<boolean> => {
+    if (!readable) return false;
+    const done = await db.Plans.bulkPut(rows).then(
+      () => true,
+      () => false,
+    );
+    saveFailed.value = !done;
+    return done;
   };
-  watch(state, () => ready.value && persist(), { deep: true });
+  watch(
+    state,
+    () => {
+      if (!ready.value) return;
+      clearTimeout(saving);
+      saving = setTimeout(() => void flush(), 300);
+    },
+    { deep: true },
+  );
+  // 切到后台或关掉页面时不等那 300 毫秒
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && ready.value) void flush();
+    });
+  }
+
+  // ---- 多份计划 ----
+  async function openPlan(id: string) {
+    if (id === activeId.value) return;
+    await flush();
+    const entry = plans.value.find((candidate) => candidate.id === id);
+    if (entry) show(entry);
+  }
+  async function addPlan(name: string, content: PlanState) {
+    await flush();
+    const entry = record(cleanName(name), plain(content));
+    plans.value.push(entry);
+    show(entry, undefined, false);
+    await flush();
+  }
+  const createPlan = () => addPlan('', blankLike(state.value));
+  const duplicatePlan = (name: string) => addPlan(name, state.value);
+  async function renamePlan(name: string) {
+    const entry = active.value;
+    if (!entry) return;
+    entry.name = cleanName(name);
+    await write([rowOf({ ...entry, state: state.value })]);
+  }
+  /** 删掉打开着的计划，换到最近改过的另一份；删的是最后一份就新建一份空的 */
+  async function deletePlan() {
+    clearTimeout(saving);
+    const id = activeId.value;
+    const blank = blankLike(state.value);
+    await db.Plans.delete(id).catch(() => (saveFailed.value = true));
+    plans.value = plans.value.filter((entry) => entry.id !== id);
+    if (plans.value.length === 0) return addPlan('', blank);
+    show(plans.value.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a)));
+    await flush();
+  }
 
   function addTarget(typeID: number, quantity: number) {
     const q = Math.max(1, Math.floor(quantity));
@@ -244,15 +395,45 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.priceId = id;
   }
 
-  /** 导出 / 导入计划 JSON */
-  const exportJson = () => JSON.stringify(state.value, null, 2);
-  function importJson(text: string) {
-    state.value = followSite(parsePlanState(JSON.parse(text)));
+  /** 导出：打开着的一份，或全部 */
+  async function exportPlans(all = false): Promise<string> {
+    await flush();
+    const list = all ? plans.value : plans.value.filter((entry) => entry.id === activeId.value);
+    // 蓝图库是共用的，每份都写现在的
+    return serializePlans(
+      list.map((entry) => ({ ...entry, state: { ...entry.state, ...sharedOf(state.value) } })),
+      useProfileStore().facilities,
+    );
+  }
+  /** 导入：都加成新的计划，不动已有的；打开第一份，返回份数。不是计划文件会抛错 */
+  async function importPlans(text: string): Promise<number> {
+    const file = parsePlanFile(text);
+    await flush();
+    const profiles = useProfileStore();
+    for (const facility of file.facilities) {
+      if (!profiles.facilities.some((entry) => entry.id === facility.id)) await profiles.upsert('facility', facility);
+    }
+    const added = file.plans.map((entry) => record(entry.name, entry.state));
+    plans.value.push(...added);
+    await write(added.map(rowOf));
+    show(added[0]!, { ...sharedOf(state.value), library: addBlueprints(state.value.library, file.plans.map((entry) => entry.state)) }, false);
+    await flush();
+    return added.length;
   }
 
   return {
     state,
     ready,
+    plans,
+    activeId,
+    active,
+    saveFailed,
+    flush,
+    openPlan,
+    createPlan,
+    duplicatePlan,
+    renamePlan,
+    deletePlan,
     activities: PLAN_ACTIVITIES,
     load,
     addTarget,
@@ -290,7 +471,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     useSiteFacilities,
     chooseCharacter,
     choosePrice,
-    exportJson,
-    importJson,
+    exportPlans,
+    importPlans,
   };
 });
