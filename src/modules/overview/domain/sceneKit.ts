@@ -1,4 +1,4 @@
-import type { Combat, SampleObject } from './samples';
+import type { Combat, SampleObject, Vec3 } from './samples';
 import { SAMPLE_TYPES, type SampleTypeKey } from './sampleTypes';
 
 const FIRST = ['Ada', 'Bran', 'Cato', 'Dax', 'Edda', 'Finn', 'Gwen', 'Hale', 'Iris', 'Joss'];
@@ -20,6 +20,11 @@ export const OUTLAW: Side = { states: [9], corporation: 'PIRA' };
 
 /** 一群对象的中心和散开程度（画面百分比）、到你的距离（米） */
 export type Area = readonly [x: number, y: number, spread: number, distance: number];
+
+/** 每次给出一个太空位置，见 SampleObject.place */
+export type Formation = () => Vec3;
+/** 列表里的距离是画面里的几倍：会战摊开几十公里，画面里收紧才放得下 */
+const PLACE_SCALE = 3;
 
 /** 固定种子的伪随机数：每次打开都是同一个场面，改配置前后才好对比 */
 function seeded(seed: number) {
@@ -58,11 +63,15 @@ export function sceneKit(seed: number) {
   /** 放一个对象，返回它的编号 */
   function put(
     key: SampleTypeKey,
-    [x, y, distance]: readonly [x: number, y: number, distance: number],
+    at: readonly [x: number, y: number, distance: number] | { place: Vec3 },
     more: Partial<SampleObject> = {},
   ): string {
     const [typeID, groupID, icon, kind, size, top] = SAMPLE_TYPES[key];
     const id = `${key}-${objects.length}`;
+    const [x, y, distance] =
+      'place' in at
+        ? [50, 50, Math.max(1200, Math.round(Math.hypot(...at.place) * PLACE_SCALE))]
+        : at;
     objects.push({
       id,
       typeID,
@@ -77,6 +86,7 @@ export function sceneKit(seed: number) {
       size,
       x,
       y,
+      ...('place' in at && { place: at.place }),
     });
     return id;
   }
@@ -105,10 +115,43 @@ export function sceneKit(seed: number) {
       scatter(count, key as SampleTypeKey, area, side),
     );
 
+  const direction = (): Vec3 => {
+    const up = random() * 2 - 1;
+    const turn = random() * Math.PI * 2;
+    const flat = Math.sqrt(1 - up * up);
+    return [flat * Math.cos(turn), up, flat * Math.sin(turn)];
+  };
+  /** 挤成一团：椭球里到处都有，中间稍密 */
+  const cloud =
+    (center: Vec3, radii: Vec3): Formation =>
+    () => {
+      const out = direction();
+      const far = Math.sqrt(random());
+      return [0, 1, 2].map((i) => center[i]! + out[i]! * radii[i]! * far) as unknown as Vec3;
+    };
+  /** 贴着球面，略有里外 */
+  const shell =
+    (center: Vec3, radius: number): Formation =>
+    () => {
+      const out = direction();
+      const far = radius * (1 + random() * 0.08);
+      return [0, 1, 2].map((i) => center[i]! + out[i]! * far) as unknown as Vec3;
+    };
+
+  /** 按阵形放 */
+  const form = (
+    counts: Partial<Record<SampleTypeKey, number>>,
+    formation: Formation,
+    more?: Partial<SampleObject>,
+  ) =>
+    Object.entries(counts).flatMap(([key, count]) =>
+      Array.from({ length: count }, () => put(key as SampleTypeKey, { place: formation() }, more)),
+    );
+
   const finish = (combat: Partial<Combat> = {}) => ({
     objects,
     combat: { locked: [], damage: [], broadcasting: [], ...combat },
   });
 
-  return { put, scatter, fleet, finish };
+  return { put, scatter, fleet, cloud, shell, form, finish };
 }

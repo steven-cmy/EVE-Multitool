@@ -126,14 +126,6 @@
       >
       <code>bracket: {{ tab?.bracket ?? 'null' }}</code>
     </div>
-    <div class="switches">
-      <n-checkbox
-        :checked="option('targetCrosshair')"
-        @update:checked="(on: boolean) => edit((draft) => setOption(draft, 'targetCrosshair', on))"
-        >{{ $t('overview.option.targetCrosshair') }}</n-checkbox
-      >
-      <code>targetCrosshair: {{ option('targetCrosshair') }}</code>
-    </div>
     <ShipTextToggle v-model:on="shipText" />
     <p v-if="space.kind === 'unknown'" class="hint">{{ $t('overview.preview.builtin') }}</p>
     <div
@@ -241,7 +233,7 @@ import {
   type Verdict,
 } from '@/modules/overview/domain/preview';
 import { canLock, healthOf, isRunning } from '@/modules/overview/domain/combat';
-import { optionOn, setOption, type OptionKey } from '@/modules/overview/domain/options';
+import { optionOn, type OptionKey } from '@/modules/overview/domain/options';
 import { BRACKET_SHOW_ALL, type OverviewProfile } from '@/modules/overview/domain/profile';
 import sampleNames from '@/modules/overview/domain/sampleNames.json';
 import { isHostile, type SampleObject } from '@/modules/overview/domain/samples';
@@ -267,7 +259,6 @@ import ColorTag from './ColorTag.vue';
 import OverviewMarkup from './OverviewMarkup.vue';
 import ShipTextToggle from './ShipTextToggle.vue';
 import SpaceOverlay from './SpaceOverlay.vue';
-import type { Edit } from './useEditor';
 import type { Groups } from './useGroups';
 import { useModules } from './useModules';
 import type { ShowAll } from './useShowAll';
@@ -278,7 +269,6 @@ const props = defineProps<{
   active: number;
   groups: Groups;
   showAll: ShowAll;
-  edit: Edit;
 }>();
 const emit = defineEmits<{ activate: [index: number] }>();
 const { t, te } = useI18n();

@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { BRACKET_ICONS } from '@/shared/ui/brackets/icons';
 import { canLock, TRAVEL_MODULES } from '../combat';
 import { bracketLabel, displayName } from '../preview';
-import { isHostile } from '../samples';
+import { isHostile, type SampleObject } from '../samples';
 import sampleNames from '../sampleNames.json';
 import { buildScene, SCENE_CATEGORIES, SCENE_IDS } from '../scenes';
 import { buildStarter } from '../starter';
 import enUS from '../../i18n/en-US.json';
 
 const SCENES = SCENE_IDS.map((id) => [id, buildScene(id)] as const);
+const apart = (a: SampleObject, b: SampleObject) =>
+  Math.hypot(...a.place!.map((part, i) => part - b.place![i]!));
+const isEnemy = (item: SampleObject) => item.corporation === 'WAR';
 const structure = (id: string) =>
   buildScene('structures').objects.find((item) => item.id.startsWith(id))!;
 
@@ -48,6 +51,37 @@ describe('示例场景', () => {
   it('会战里对象多到会重叠', () => {
     for (const id of SCENE_CATEGORIES.battle)
       expect(buildScene(id).objects.length).toBeGreaterThan(130);
+  });
+
+  it('旗舰混战里双方搅在一起：每艘船附近敌我都有', () => {
+    const ships = buildScene('capitals').objects.filter((item) => item.kind === 'ship');
+    const mixed = ships.filter((ship) => {
+      const near = [...ships].sort((a, b) => apart(ship, a) - apart(ship, b)).slice(1, 13);
+      return near.some(isEnemy) && !near.every(isEnemy);
+    });
+    expect(mixed.length / ships.length).toBeGreaterThan(0.95);
+  });
+
+  it.each([
+    ['siege', 1],
+    ['siegeAllSides', 3],
+  ] as const)('%s：守方围着建筑一圈，攻方从 %i 个方向来，都在球面外', (id, sides) => {
+    const { objects } = buildScene(id);
+    const fort = objects.find((item) => item.typeID === 35833)!;
+    const ships = objects.filter((item) => item.kind === 'ship' && item.pilot);
+    const guards = ships.filter(isEnemy);
+    const range = guards.map((item) => apart(item, fort));
+    const radius = Math.min(...range);
+    expect(Math.max(...range) / radius).toBeLessThan(1.1);
+    // 八个方位都有守方
+    const octants = new Set(
+      guards.map((item) => item.place!.map((part, i) => part > fort.place![i]!).join()),
+    );
+    expect(octants.size).toBe(8);
+    const attackers = ships.filter((item) => !isEnemy(item) && item.corporation);
+    expect(attackers.every((item) => apart(item, fort) > radius)).toBe(true);
+    const groups = new Set(attackers.map((item) => item.states.join()));
+    expect(id === 'siege' ? 1 : groups.size).toBe(sides);
   });
 
   it('跑路的三套分别是星门、跳桥和弹射台', () => {
