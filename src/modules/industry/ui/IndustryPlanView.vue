@@ -13,6 +13,7 @@ import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
 import PlanGantt from '@/modules/industry/ui/Plan/PlanGantt.vue';
 import PlanChainNav from '@/modules/industry/ui/Plan/PlanChainNav.vue';
+import PlanSwitcher from '@/modules/industry/ui/Plan/PlanSwitcher.vue';
 import PlanSummary from '@/modules/industry/ui/Plan/PlanSummary.vue';
 import PlanFlow from '@/modules/industry/ui/Plan/PlanFlow.vue';
 import PlanTree from '@/modules/industry/ui/Plan/PlanTree.vue';
@@ -23,7 +24,6 @@ import ShoppingList from '@/modules/industry/ui/Plan/ShoppingList.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
-import { copyText } from '@/modules/industry/store/copyText';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
@@ -250,24 +250,6 @@ const usedFacilities = computed(() => ({
   copying: data.facilityOf('copying'),
 }));
 const systemName = (id: number) => systemNames.value.get(id) ?? '';
-// ---- 导出 / 导入 ----
-const importing = ref(false);
-const importText = ref('');
-const importError = ref(false);
-const exportPlan = async () => {
-  await copyText(store.exportJson());
-};
-const importPlan = () => {
-  try {
-    store.importJson(importText.value);
-    importing.value = false;
-    importText.value = '';
-    importError.value = false;
-  } catch {
-    importError.value = true;
-  }
-};
-
 // ---- 窄屏：汇总固定在底部 ----
 const narrow = ref(false);
 const shownView = computed<View>(() => (narrow.value && view.value === 'flow' ? 'list' : view.value));
@@ -305,6 +287,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         data.bookError.value
       }}</n-alert>
 
+      <PlanSwitcher v-if="store.ready" :name-of="nameOf" />
+
       <div class="bp-row plan-add">
         <label class="bp-field plan-picker">
           <span>{{ i18n.t('plan.add.product') }}</span>
@@ -330,8 +314,6 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           i18n.t('plan.add.button')
         }}</n-button>
         <span class="plan-spacer" />
-        <n-button size="small" quaternary @click="exportPlan">{{ i18n.t('plan.tools.export') }}</n-button>
-        <n-button size="small" quaternary @click="importing = !importing">{{ i18n.t('plan.tools.import') }}</n-button>
         <n-button size="small" quaternary :disabled="!store.state.targets.length" @click="store.clearTargets()">{{
           i18n.t('plan.tools.clear')
         }}</n-button>
@@ -357,20 +339,6 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           >
         </li>
       </ul>
-
-      <div v-if="importing" class="bp-row">
-        <n-input
-          v-model:value="importText"
-          type="textarea"
-          :rows="3"
-          :placeholder="i18n.t('plan.tools.importHint')"
-          style="flex: 1 1 320px"
-        />
-        <n-button size="small" type="primary" @click="importPlan">{{
-          i18n.t('plan.tools.importApply')
-        }}</n-button>
-        <span v-if="importError" class="bp-warn">{{ i18n.t('plan.tools.importError') }}</span>
-      </div>
 
       <n-skeleton v-if="!data.bookReady.value && !data.bookError.value" text :repeat="4" />
       <p v-else-if="!store.state.targets.length" class="bp-note plan-empty">

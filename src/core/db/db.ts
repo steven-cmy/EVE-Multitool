@@ -53,7 +53,7 @@ export interface ProfileRow {
   data: unknown;
 }
 
-/** 生产计划（当前计划自动保存，id = 'current'），`data` 的形状见 `tools/industry/plan/state.ts` */
+/** 生产计划：一份一行，另有一行 `shared` 是共用的选择；`data` 的形状见 `modules/industry/domain/plan/plans.ts` */
 export interface PlanRow {
   id: string;
   data: unknown;
