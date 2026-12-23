@@ -1,6 +1,7 @@
 import type { Fit } from '@eveshipfit/dogma-engine';
 import type { DroneMode, GraphAxis, GraphMetric, GraphOptions, ResistMode } from './damageGraph';
 import type { DamageVector } from './engine/combat';
+import { normalizeAngle } from './vectorDial';
 import { TARGET_PRESETS, type TargetPreset } from './targetProfiles';
 
 /** DPS 模拟的设置：跟着装配保存、撤销和分享，见 scenario.ts */
@@ -39,7 +40,7 @@ export interface GraphSettings {
   range?: number;
   /** 横轴不是距离时用的距离（米）；不设时武器总在最佳射程内 */
   distance?: number;
-  /** 占最大速度的比例 0–1，和与连线的夹角（度） */
+  /** 占最大速度的比例 0–1，和与连线的夹角（度，-180 到 180） */
   attackerSpeed: number;
   attackerAngle: number;
   targetSpeed: number;
@@ -158,9 +159,9 @@ export function parseGraph(raw: unknown): GraphSettings | undefined {
     ...(range === undefined ? {} : { range }),
     ...(distance === undefined ? {} : { distance }),
     attackerSpeed: numberIn(raw.attackerSpeed, 0, 1) ?? base.attackerSpeed,
-    attackerAngle: numberIn(raw.attackerAngle, 0, 360) ?? base.attackerAngle,
+    attackerAngle: normalizeAngle(numberIn(raw.attackerAngle, -360, 360) ?? base.attackerAngle),
     targetSpeed: numberIn(raw.targetSpeed, 0, 1) ?? base.targetSpeed,
-    targetAngle: numberIn(raw.targetAngle, 0, 360) ?? base.targetAngle,
+    targetAngle: normalizeAngle(numberIn(raw.targetAngle, -360, 360) ?? base.targetAngle),
     options: {
       resists: flag('resists'),
       projected: flag('projected'),

@@ -2,7 +2,7 @@
   <div class="graph">
     <div class="graph-bar">
       <n-select
-        :value="settings.axis"
+        :value="view.axis"
         :options="axisOptions"
         size="small"
         class="graph-axis"
@@ -10,7 +10,7 @@
         @update:value="setAxis"
       />
       <n-select
-        :value="settings.metric"
+        :value="view.metric"
         :options="metricOptions"
         size="small"
         class="graph-axis"
@@ -20,9 +20,9 @@
       <label class="graph-field">
         <span>{{ t('fitting.graph.range') }}</span>
         <n-input-number
-          :value="settings.range === undefined ? null : settings.range / axisScale"
+          :value="view.range === undefined ? null : view.range / axisScale"
           :min="1 / axisScale"
-          :max="AXIS_LIMIT[settings.axis] / axisScale"
+          :max="AXIS_LIMIT[view.axis] / axisScale"
           :show-button="false"
           size="small"
           clearable
@@ -32,10 +32,10 @@
           <template #suffix>{{ axisUnit }}</template>
         </n-input-number>
       </label>
-      <label v-if="settings.axis !== 'distance'" class="graph-field">
+      <label v-if="view.axis !== 'distance'" class="graph-field">
         <span>{{ t('fitting.graph.distance') }}</span>
         <n-input-number
-          :value="settings.distance === undefined ? null : settings.distance / 1000"
+          :value="view.distance === undefined ? null : view.distance / 1000"
           :min="0"
           :max="1000"
           :show-button="false"
@@ -58,8 +58,8 @@
       v-else
       :lines="lines"
       :range="range"
-      :stepped="settings.axis === 'time'"
-      :x-title="`${t(`fitting.graph.axis.${settings.axis}`)} (${axisUnit})`"
+      :stepped="view.axis === 'time'"
+      :x-title="`${t(`fitting.graph.axis.${view.axis}`)} (${axisUnit})`"
       :x-unit="axisUnit"
       :format-x="formatX"
       :format-y="formatY"
@@ -70,33 +70,46 @@
     <div class="graph-motion">
       <fieldset v-for="side in SIDES" :key="side.key">
         <legend>{{ t(`fitting.graph.${side.key}`) }}</legend>
-        <label class="graph-field">
-          <span>{{ t('fitting.graph.speed') }}</span>
-          <n-input-number
-            :value="Math.round(settings[side.speed] * 100)"
-            :min="0"
-            :max="100"
-            :step="10"
-            size="small"
-            :disabled="side.key === 'target' && settings.axis === 'targetSpeed'"
-            @update:value="(value: number | null) => setSpeed(side.speed, value)"
-          >
-            <template #suffix>%</template>
-          </n-input-number>
-        </label>
-        <label class="graph-field">
-          <span :title="t('fitting.graph.angleHint')">{{ t('fitting.graph.angle') }}</span>
-          <n-input-number
-            :value="settings[side.angle]"
-            :min="0"
-            :max="360"
-            :step="15"
-            size="small"
-            @update:value="(value: number | null) => setAngle(side.angle, value)"
-          >
-            <template #suffix>°</template>
-          </n-input-number>
-        </label>
+        <VectorDial
+          :angle="view[side.angle]"
+          :speed="Math.round(view[side.speed] * 100)"
+          :direction-only="angleOnly(side.key)"
+          :label="`${t(`fitting.graph.${side.key}`)} · ${t('fitting.graph.angle')} / ${t('fitting.graph.speed')}`"
+          :value-text="dialText(side)"
+          :hint="t(angleOnly(side.key) ? 'fitting.graph.dialAngleHint' : 'fitting.graph.dialHint')"
+          @preview="(value) => previewMotion(side, value)"
+          @commit="(value) => commitMotion(side, value)"
+          @nudge="(value) => nudgeMotion(side, value)"
+        />
+        <div class="graph-fields">
+          <label class="graph-field">
+            <span>{{ t('fitting.graph.speed') }}</span>
+            <n-input-number
+              :value="Math.round(view[side.speed] * 100)"
+              :min="0"
+              :max="100"
+              :step="10"
+              size="small"
+              :disabled="angleOnly(side.key)"
+              @update:value="(value: number | null) => setSpeed(side.speed, value)"
+            >
+              <template #suffix>%</template>
+            </n-input-number>
+          </label>
+          <label class="graph-field">
+            <span :title="t('fitting.graph.angleHint')">{{ t('fitting.graph.angle') }}</span>
+            <n-input-number
+              :value="view[side.angle]"
+              :min="-180"
+              :max="180"
+              :step="15"
+              size="small"
+              @update:value="(value: number | null) => setAngle(side.angle, value)"
+            >
+              <template #suffix>°</template>
+            </n-input-number>
+          </label>
+        </div>
       </fieldset>
       <fieldset>
         <legend>{{ t('fitting.graph.include') }}</legend>
@@ -104,7 +117,7 @@
           v-for="key in OPTION_KEYS"
           :key="key"
           size="small"
-          :checked="settings.options[key]"
+          :checked="view.options[key]"
           @update:checked="(on: boolean) => patchOptions({ [key]: on })"
         >
           {{ t(`fitting.graph.options.${key}`) }}
@@ -112,7 +125,7 @@
         <label class="graph-field">
           <span>{{ t('fitting.graph.drones.label') }}</span>
           <n-select
-            :value="settings.options.drones"
+            :value="view.options.drones"
             :options="droneOptions"
             size="small"
             class="graph-drones"
@@ -123,7 +136,7 @@
     </div>
 
     <section class="graph-targets">
-      <div v-for="(target, index) in settings.targets" :key="index" class="graph-target">
+      <div v-for="(target, index) in view.targets" :key="index" class="graph-target">
         <span class="graph-swatch" :style="{ background: COLORS[index] }" />
         <b class="graph-target-name" :title="names[index]">{{ names[index] }}</b>
         <template v-if="target.kind === 'profile'">
@@ -188,13 +201,13 @@
           class="graph-remove"
           :aria-label="t('fitting.graph.remove')"
           :title="t('fitting.graph.remove')"
-          @click="patch({ targets: settings.targets.filter((_, at) => at !== index) })"
+          @click="patch({ targets: view.targets.filter((_, at) => at !== index) })"
         >
           ×
         </button>
       </div>
       <n-select
-        v-if="settings.targets.length < MAX_TARGETS"
+        v-if="view.targets.length < MAX_TARGETS"
         :value="null"
         :options="targetOptions"
         size="small"
@@ -209,10 +222,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import DamageChart, { type DamageLine } from '@/modules/fitting/ui/DamageChart.vue';
+import VectorDial from '@/modules/fitting/ui/VectorDial.vue';
 import type { FitSource } from '@/modules/fitting/ui/useFitScenario';
 import {
   autoRange,
@@ -244,9 +258,11 @@ import {
   TARGET_PRESETS,
   type TargetPreset,
 } from '@/modules/fitting/domain/targetProfiles';
+import type { DialValue } from '@/modules/fitting/domain/vectorDial';
 import { withoutScenario } from '@/modules/fitting/domain/scenario';
 
 const props = defineProps<{
+  /** 已保存的设置；界面和画图用下面的 view，拖动圆盘时先变 */
   settings: GraphSettings;
   attacker?: CombatProfile;
   /** 和 settings.targets 一一对应，只有装配目标才有 */
@@ -273,9 +289,51 @@ const SIDES = [
 ] as const;
 const DAMAGE_CONTROL = 2048;
 
-const patch = (change: Partial<GraphSettings>) => emit('update', { ...props.settings, ...change });
+/* ---------- 圆盘 ---------- */
+type Motion = Pick<
+  GraphSettings,
+  'attackerSpeed' | 'attackerAngle' | 'targetSpeed' | 'targetAngle'
+>;
+type Side = (typeof SIDES)[number];
+/** 拖动中还没保存的速度和角度：曲线马上跟着变，松手才存一次，免得塞满撤销记录 */
+const draft = ref<Partial<Motion>>();
+const view = computed<GraphSettings>(() => ({ ...props.settings, ...draft.value }));
+
+const patch = (change: Partial<GraphSettings>) => {
+  const next = { ...view.value, ...change };
+  clearTimeout(nudgeTimer);
+  draft.value = undefined;
+  emit('update', next);
+};
+const previewMotion = (side: Side, value: DialValue) => {
+  clearTimeout(nudgeTimer);
+  draft.value = { ...draft.value, [side.angle]: value.angle, [side.speed]: value.speed / 100 };
+};
+const commitMotion = (side: Side, value: DialValue) => {
+  previewMotion(side, value);
+  patch({});
+};
+let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
+const nudgeMotion = (side: Side, value: DialValue) => {
+  previewMotion(side, value);
+  nudgeTimer = setTimeout(() => patch({}), 400);
+};
+onBeforeUnmount(() => {
+  if (draft.value) {
+    patch({});
+  }
+});
+/** 横轴就是目标速度时，目标只能调角度 */
+const angleOnly = (side: Side['key']): boolean =>
+  side === 'target' && view.value.axis === 'targetSpeed';
+const dialText = (side: Side): string =>
+  [
+    `${view.value[side.angle]}°`,
+    ...(angleOnly(side.key) ? [] : [`${Math.round(view.value[side.speed] * 100)}%`]),
+  ].join(', ');
+
 const patchOptions = (change: Partial<GraphOptions>) =>
-  patch({ options: { ...props.settings.options, ...change } });
+  patch({ options: { ...view.value.options, ...change } });
 const setSpeed = (key: 'attackerSpeed' | 'targetSpeed', percent: number | null) => {
   if (percent !== null) {
     patch({ [key]: percent / 100 });
@@ -295,14 +353,14 @@ const UNITS: Record<PlotAxis, string> = {
   targetSpeed: 'm/s',
   targetSignature: 'm',
 };
-const axisUnit = computed(() => UNITS[props.settings.axis]);
+const axisUnit = computed(() => UNITS[view.value.axis]);
 /** 界面上的一个单位等于内部的多少（距离内部用米） */
-const axisScale = computed(() => (props.settings.axis === 'distance' ? 1000 : 1));
+const axisScale = computed(() => (view.value.axis === 'distance' ? 1000 : 1));
 const axisOptions = computed(() =>
   PLOT_AXES.map((value) => ({ value, label: t(`fitting.graph.axis.${value}`) })),
 );
 const metricOptions = computed(() =>
-  metricsFor(props.settings.axis).map((value) => ({
+  metricsFor(view.value.axis).map((value) => ({
     value,
     label: t(`fitting.graph.metric.${value}`),
   })),
@@ -311,7 +369,7 @@ const setAxis = (axis: PlotAxis) =>
   patch({
     axis,
     range: undefined,
-    metric: metricsFor(axis).includes(props.settings.metric) ? props.settings.metric : 'dps',
+    metric: metricsFor(axis).includes(view.value.metric) ? view.value.metric : 'dps',
   });
 const setRange = (value: number | null) =>
   patch({ range: value === null ? undefined : value * axisScale.value });
@@ -327,7 +385,7 @@ const formatY = (value: number): string =>
 
 /* ---------- 曲线 ---------- */
 const targets = computed<(GraphTarget | undefined)[]>(() =>
-  props.settings.targets.map((target, index) => {
+  view.value.targets.map((target, index) => {
     if (target.kind === 'profile') {
       return profileTarget(target);
     }
@@ -336,15 +394,16 @@ const targets = computed<(GraphTarget | undefined)[]>(() =>
   }),
 );
 const range = computed(() => {
-  const { settings, attacker } = props;
-  if (settings.range !== undefined) {
-    return settings.range;
+  const { attacker } = props;
+  if (view.value.range !== undefined) {
+    return view.value.range;
   }
   const known = targets.value.filter((target): target is GraphTarget => target !== undefined);
-  return attacker ? autoRange(settings.axis, attacker, known) : 1;
+  return attacker ? autoRange(view.value.axis, attacker, known) : 1;
 });
 const lines = computed<DamageLine[]>(() => {
-  const { attacker, settings } = props;
+  const { attacker } = props;
+  const { axis, metric, options } = view.value;
   if (!attacker) {
     return [];
   }
@@ -355,15 +414,7 @@ const lines = computed<DamageLine[]>(() => {
             key: String(index),
             name: names.value[index]!,
             color: COLORS[index]!,
-            points: damageCurve(
-              settings.axis,
-              settings.metric,
-              range.value,
-              attacker,
-              target,
-              settings,
-              settings.options,
-            ),
+            points: damageCurve(axis, metric, range.value, attacker, target, view.value, options),
           },
         ]
       : [],
@@ -391,7 +442,7 @@ const presetName = ({ label }: TargetPreset): string => {
   }
 };
 const names = computed(() =>
-  props.settings.targets.map((target) => {
+  view.value.targets.map((target) => {
     if (target.kind === 'fit') {
       return target.name || props.typeName(target.fit.ship.type_id);
     }
@@ -437,7 +488,7 @@ const droneOptions = computed(() =>
 );
 
 const setTarget = (index: number, target: TargetSpec) =>
-  patch({ targets: props.settings.targets.map((entry, at) => (at === index ? target : entry)) });
+  patch({ targets: view.value.targets.map((entry, at) => (at === index ? target : entry)) });
 
 /** 改过数值就不再是那个预设 */
 const editProfile = (index: number, target: ProfileTarget, change: Partial<ProfileTarget>) =>
@@ -462,7 +513,7 @@ const addTarget = (value: string) => {
         resistMode: 'auto',
       };
   if (added) {
-    patch({ targets: [...props.settings.targets, added] });
+    patch({ targets: [...view.value.targets, added] });
   }
 };
 </script>
@@ -599,5 +650,10 @@ const addTarget = (value: string) => {
   margin: 0;
   color: var(--muted);
   font-size: var(--t-xs);
+}
+.graph-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
 }
 </style>

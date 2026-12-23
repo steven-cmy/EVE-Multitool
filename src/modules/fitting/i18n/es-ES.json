@@ -584,7 +584,9 @@
         "mission": "PNJ de misiones y otros",
         "burnerTeam": "Equipos Burner",
         "burner": "Burner"
-      }
+      },
+      "dialHint": "Arrastra o haz clic para fijar el ángulo y la velocidad\nMayús+clic o clic derecho: ajustar a 15° y 5%\nRueda del ratón: solo la velocidad\nFlechas: izquierda/derecha para el ángulo, arriba/abajo para la velocidad, Mayús para pasos mayores",
+      "dialAngleHint": "Arrastra o haz clic para fijar el ángulo\nMayús+clic o clic derecho: ajustar a 15°\nFlechas izquierda/derecha: cambiar el ángulo, Mayús para pasos mayores"
     }
   }
 }

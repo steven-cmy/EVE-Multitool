@@ -77,7 +77,10 @@ terms, and nothing in this project grants any right to it.
    The damage graph in src/modules/fitting/domain/damageGraph.ts and
    src/modules/fitting/domain/engine/combat.ts follows graphs/data/fitDamageStats
    of the same project, licensed under the GNU General Public License, version 3
-   or (at your option) any later version. The target presets in
+   or (at your option) any later version. The speed and angle dial in
+   src/modules/fitting/ui/VectorDial.vue and
+   src/modules/fitting/domain/vectorDial.ts follows graphs/gui/vector.py under
+   the same license. The target presets in
    src/modules/fitting/domain/targetProfiles.ts come from
    eos/saveddata/targetProfile.py (GNU Lesser General Public License, as above).
    Those parts are used here under the GNU General Public License, version 3.
