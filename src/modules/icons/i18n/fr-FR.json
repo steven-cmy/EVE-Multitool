@@ -5,7 +5,7 @@
     "unconfigured": "Aucun service d'icônes n'est configuré : cette page est inutilisable.",
     "offline": "Le service d'icônes est injoignable. Réessayez plus tard.",
     "classic": "Ce service d'icônes est une ancienne version et n'accepte que certaines combinaisons",
-    "classicHint": "Le fond et le calque doivent être identiques, les badges venir du même jeu, et un objet est requis. Les autres combinaisons demandent un service plus récent.",
+    "classicHint": "L'arrière-plan et la superposition sont dessinés ensemble, les badges doivent venir du même jeu et un objet est requis. Les autres combinaisons nécessitent un service plus récent.",
     "item": "Icône d'objet",
     "noItem": "Sans icône d'objet",
     "removeItem": "Retirer l'icône",
@@ -17,7 +17,17 @@
     "sizeNote": "Les icônes sources font 64 px ; les autres tailles sont rééchantillonnées.",
     "empty": "Rien à dessiner : choisissez un objet, un fond ou un badge. Un calque a besoin d'une icône ou d'un fond en dessous.",
     "failed": "Le service n'a pas dessiné cette combinaison. L'objet n'a peut-être pas d'icône.",
-    "unsupported": "Ce service d'icônes n'accepte pas encore cette combinaison.",
+    "unsupported": "Ce service d'icônes ne peut pas :",
+    "blocked": {
+      "noIcon": "Omettre l'icône de l'objet",
+      "ownBackground": "Ajouter un arrière-plan ou une superposition aux plans, formules de réaction ou reliques, dont l'icône a déjà un arrière-plan",
+      "mixedLayers": "Mélanger plan original et copie de plan pour l'arrière-plan et la superposition",
+      "mixedBadges": "Mélanger anciens et nouveaux badges"
+    },
+    "added": {
+      "background": "Ce service d'icônes dessine toujours l'arrière-plan et la superposition ensemble ; cette image a donc aussi l'arrière-plan.",
+      "overlay": "Ce service d'icônes dessine toujours l'arrière-plan et la superposition ensemble ; cette image a donc aussi la superposition."
+    },
     "loading": "Chargement…",
     "copy": "Copier",
     "copied": "Copié",

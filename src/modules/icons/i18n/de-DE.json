@@ -5,7 +5,7 @@
     "unconfigured": "Es ist kein Icon-Dienst eingerichtet, daher ist diese Seite nicht nutzbar.",
     "offline": "Der Icon-Dienst ist nicht erreichbar. Bitte später erneut versuchen.",
     "classic": "Dieser Icon-Dienst ist eine ältere Version und unterstützt nur einige Kombinationen",
-    "classicHint": "Hintergrund und Overlay müssen gleich sein, Abzeichen aus einem Satz stammen, und ein Gegenstand ist nötig. Andere Kombinationen brauchen einen neueren Dienst.",
+    "classicHint": "Hintergrund und Overlay werden zusammen gezeichnet, Abzeichen müssen aus einem Satz stammen, und ein Gegenstand ist nötig. Andere Kombinationen brauchen einen neueren Dienst.",
     "item": "Gegenstands-Icon",
     "noItem": "Kein Gegenstands-Icon",
     "removeItem": "Icon entfernen",
@@ -17,7 +17,17 @@
     "sizeNote": "Die Originale haben 64 px; andere Größen sind skaliert.",
     "empty": "Noch nichts zu zeichnen: Gegenstand, Hintergrund oder Abzeichen wählen. Ein Overlay braucht ein Icon oder einen Hintergrund darunter.",
     "failed": "Der Icon-Dienst hat diese Kombination nicht gezeichnet. Vielleicht hat der Gegenstand kein Icon.",
-    "unsupported": "Dieser Icon-Dienst unterstützt diese Kombination noch nicht.",
+    "unsupported": "Dieser Symboldienst kann Folgendes nicht:",
+    "blocked": {
+      "noIcon": "Das Gegenstandssymbol weglassen",
+      "ownBackground": "Blaupausen, Reaktionsformeln oder Relikten, deren Symbole bereits einen Hintergrund haben, Hintergrund oder Overlay hinzufügen",
+      "mixedLayers": "Blaupausenoriginal und Blaupausenkopie als Hintergrund und Overlay mischen",
+      "mixedBadges": "Alte und neue Abzeichen mischen"
+    },
+    "added": {
+      "background": "Dieser Symboldienst zeichnet Hintergrund und Overlay immer zusammen, daher enthält dieses Bild auch den Hintergrund.",
+      "overlay": "Dieser Symboldienst zeichnet Hintergrund und Overlay immer zusammen, daher enthält dieses Bild auch das Overlay."
+    },
     "loading": "Lädt…",
     "copy": "Kopieren",
     "copied": "Kopiert",
