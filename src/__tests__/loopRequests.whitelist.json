@@ -11,6 +11,11 @@
       "reason": "只读战报里出现的少量 typeID 的名称与分组，战报页的数据量由单场战斗决定；不是估值，没有批量接口可用。"
     },
     {
+      "file": "fitting/ui/useBayDrag.ts",
+      "call": "getType",
+      "reason": "从货柜拖弹药上弹时，读弹药和能装它的装备（几种以内）的容量和体积，用来算要用掉多少发。"
+    },
+    {
       "file": "fitting/ui/useFitAmmo.ts",
       "call": "getType",
       "reason": "配装里的装备槽位（最多约 50 件）逐个读体积等信息，数量由配装大小限定；配装页没有批量记录接口。"

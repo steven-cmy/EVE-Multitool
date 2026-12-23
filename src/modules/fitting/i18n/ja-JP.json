@@ -296,7 +296,25 @@
       "pasteFailed": "クリップボードの内容を認識できません。確認して手動でインポートしてください（{error}）",
       "importing": "インポート中…",
       "podActivated": "有効化したインプラント/ブースター：{count}",
-      "importSkipped": "認識できないアイテムをスキップ：{names}"
+      "importSkipped": "認識できないアイテムをスキップ：{names}",
+      "drag": {
+        "handle": "ドラッグで装備、装填、別のベイへの移動、削除",
+        "back": "元に戻す",
+        "fit": "{name} を装備",
+        "load": "{modules} 個のモジュールに {count} 発を装填",
+        "activate": "{name} を有効化",
+        "move": "{bay}へ移動（{count}）",
+        "remove": "{name} ×{count} を削除",
+        "removeBecause": "{reason}。放すと {name} ×{count} を削除します",
+        "removed": "{name} ×{count} を削除しました",
+        "undo": "元に戻す",
+        "cannotHold": "{bay}にはこのアイテムを入れられないため、元の場所に残します",
+        "mutatedDrone": "変異ドローンはカーゴに入れると変異属性を失うため、元の場所に残します",
+        "alreadyActive": "同じアイテムがすでに有効です",
+        "alreadyLoaded": "この弾薬はすでに装填済みのため、元の場所に残します",
+        "coreInstalled": "クアンタムコアは設置済みです",
+        "failed": "データを読み込めなかったため、元の場所に残します"
+      }
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
@@ -363,7 +381,9 @@
       "structureCore": "クアンタムコア",
       "boosts": "コマンドバースト効果",
       "environment": "環境効果",
-      "graph": "DPSシミュレーション"
+      "graph": "DPSシミュレーション",
+      "removeItem": "ベイのアイテムを削除",
+      "moveItem": "ベイのアイテムを移動"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"

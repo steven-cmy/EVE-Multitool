@@ -296,7 +296,25 @@
       "pasteFailed": "无法识别剪贴板内容，请检查后手动导入（{error}）",
       "importing": "正在导入…",
       "podActivated": "已激活 {count} 件脑插/增效剂",
-      "importSkipped": "已跳过无法识别的物品：{names}"
+      "importSkipped": "已跳过无法识别的物品：{names}",
+      "drag": {
+        "handle": "拖动可以装上、上弹、移到别的舱或删除",
+        "back": "放回原处",
+        "fit": "装上 {name}",
+        "load": "给 {modules} 件装备上弹，用掉 {count} 发",
+        "activate": "激活 {name}",
+        "move": "移到{bay}（{count} 件）",
+        "remove": "删除 {name} ×{count}",
+        "removeBecause": "{reason}，松手会删除 {name} ×{count}",
+        "removed": "已删除 {name} ×{count}",
+        "undo": "撤销",
+        "cannotHold": "{bay}放不了这种物品，留在原处",
+        "mutatedDrone": "突变无人机放进货柜会丢掉突变属性，留在原处",
+        "alreadyActive": "已经激活了同一种",
+        "alreadyLoaded": "已经装着这种弹药，留在原处",
+        "coreInstalled": "量子芯已经装上",
+        "failed": "数据没有读到，物品留在原处"
+      }
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -363,7 +381,9 @@
       "structureCore": "量子芯",
       "boosts": "指挥加成",
       "environment": "环境影响",
-      "graph": "DPS 模拟"
+      "graph": "DPS 模拟",
+      "removeItem": "删除舱内物品",
+      "moveItem": "移动舱内物品"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"

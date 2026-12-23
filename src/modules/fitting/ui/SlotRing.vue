@@ -106,6 +106,8 @@
         :style="slot.style"
         :title="slot.name"
         :aria-label="slot.name"
+        :data-slot-kind="rack.kind"
+        :data-slot-index="slot.index"
         :draggable="Boolean(slot.item)"
         @mouseenter="onSlotEnter"
         @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
@@ -236,7 +238,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useThemeVars } from 'naive-ui';
 import { gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
-import { endFitDrag, fitDrag, startFitDrag } from './dragState';
+import { endFitDrag, fitDrag, startFitDrag, setIconDragImage } from './dragState';
 import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
@@ -335,21 +337,6 @@ const onEscape = (event: KeyboardEvent) => {
   }
 };
 
-/** 拖拽预览只显示装备图标，不显示格子底板 */
-const setIconDragImage = (event: DragEvent, typeID: number) => {
-  const icon = iconUrl(typeID);
-  if (!icon || !event.dataTransfer) {
-    return;
-  }
-  const image = new Image();
-  image.src = icon;
-  image.style.cssText =
-    'position:fixed;top:-200px;left:-200px;width:40px;height:40px;pointer-events:none;';
-  document.body.appendChild(image);
-  event.dataTransfer.setDragImage(image, 20, 20);
-  window.setTimeout(() => image.remove(), 0);
-};
-
 const onDragStart = (
   event: DragEvent,
   kind: RackKind,
@@ -376,7 +363,7 @@ const onDragStart = (
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'move';
   }
-  setIconDragImage(event, item.type_id);
+  setIconDragImage(event, iconUrl(item.type_id));
 };
 
 const onDragOver = (kind: RackKind, index: number) => {

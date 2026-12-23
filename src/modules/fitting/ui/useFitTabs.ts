@@ -69,6 +69,22 @@ export function useFitTabs(deps: FitTabsDeps) {
     baySnapshot = undefined;
   };
 
+  /**
+   * 舱室弹窗开着时单独记一步历史（弹窗里的修改平时到关闭才记一次）：
+   * 先补记之前没记的修改，执行后以新的装配为起点，关闭弹窗时不会重复记录。
+   */
+  const bayStep = (apply: () => void) => {
+    if (!bayPopup.value) {
+      apply();
+      return;
+    }
+    if (baySnapshot && !fitsEqual(fit.value, baySnapshot)) {
+      history.record(fit.value, 'bay edit');
+    }
+    apply();
+    baySnapshot = JSON.parse(JSON.stringify(fit.value)) as EsfFit;
+  };
+
   const toggleBay = (key: BayKey) => {
     if (bayPopup.value === key) {
       closeBay();
@@ -296,6 +312,7 @@ export function useFitTabs(deps: FitTabsDeps) {
   return {
     closeBay,
     toggleBay,
+    bayStep,
     clone,
     persistTabs,
     persist,

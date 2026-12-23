@@ -296,7 +296,25 @@
       "pasteFailed": "No se reconoce el portapapeles, revísalo e impórtalo manualmente ({error})",
       "importing": "Importando…",
       "podActivated": "implantes/potenciadores activados: {count}",
-      "importSkipped": "objetos desconocidos omitidos: {names}"
+      "importSkipped": "objetos desconocidos omitidos: {names}",
+      "drag": {
+        "handle": "Arrastra para equipar, cargar, mover o quitar",
+        "back": "Devolver a su sitio",
+        "fit": "Equipar {name}",
+        "load": "Cargar {modules} módulos con {count} cargas",
+        "activate": "Activar {name}",
+        "move": "Mover a {bay} ({count})",
+        "remove": "Quitar {name} ×{count}",
+        "removeBecause": "{reason}. Al soltar se quita {name} ×{count}",
+        "removed": "Se quitó {name} ×{count}",
+        "undo": "Deshacer",
+        "cannotHold": "{bay} no admite este objeto; se queda en su sitio",
+        "mutatedDrone": "Un dron mutado perdería sus atributos en la bodega; se queda en su sitio",
+        "alreadyActive": "El mismo objeto ya está activo",
+        "alreadyLoaded": "Esta munición ya está cargada; se queda en su sitio",
+        "coreInstalled": "El núcleo cuántico ya está instalado",
+        "failed": "No se pudieron leer los datos; el objeto se queda en su sitio"
+      }
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
@@ -363,7 +381,9 @@
       "structureCore": "Núcleo cuántico",
       "boosts": "Bonificaciones de mando",
       "environment": "Entorno",
-      "graph": "Simulación de DPS"
+      "graph": "Simulación de DPS",
+      "removeItem": "Quitar objeto de la bodega",
+      "moveItem": "Mover objeto de la bodega"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"

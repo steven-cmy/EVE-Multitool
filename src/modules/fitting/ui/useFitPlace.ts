@@ -139,6 +139,23 @@ export function useFitPlace(deps: FitPlaceDeps) {
     }
   };
 
+  /** 把装备放进槽位后的装配，以及拦住它的限制 */
+  const moduleCandidate = async (
+    base: EsfFit,
+    kind: RackKind,
+    index: number,
+    typeID: number,
+  ): Promise<{ candidate: EsfFit; blocked?: Violation }> => {
+    const dogma = await getTypeDogma(typeID);
+    // 服务模块只有在线和离线
+    const state: State =
+      kind !== 'service' && dogma?.dogmaEffects.some((effect) => effect.isDefault)
+        ? 'active'
+        : 'online';
+    const candidate = setModule(base, kind, index, typeID, state);
+    return { candidate, blocked: await validateCandidate(candidate) };
+  };
+
   const placeModule = async (
     kind: RackKind,
     index: number,
@@ -149,14 +166,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
       flash(i18n.t('fitting.window.emptyShipTitle'));
       return false;
     }
-    const dogma = await getTypeDogma(typeID);
-    // 服务模块只有在线和离线
-    const state: State =
-      kind !== 'service' && dogma?.dogmaEffects.some((effect) => effect.isDefault)
-        ? 'active'
-        : 'online';
-    const candidate = setModule(fit.value, kind, index, typeID, state);
-    const blocked = await validateCandidate(candidate);
+    const { candidate, blocked } = await moduleCandidate(fit.value, kind, index, typeID);
     if (blocked) {
       flash(violationText(blocked));
       return false;
@@ -221,5 +231,14 @@ export function useFitPlace(deps: FitPlaceDeps) {
       showBrowser.value = false;
     }
   };
-  return { openBrowser, onShip, isCore, slotKindOf, validateCandidate, placeModule, onModule };
+  return {
+    openBrowser,
+    onShip,
+    isCore,
+    slotKindOf,
+    validateCandidate,
+    moduleCandidate,
+    placeModule,
+    onModule,
+  };
 }

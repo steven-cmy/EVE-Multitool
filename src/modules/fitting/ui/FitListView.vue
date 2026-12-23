@@ -47,6 +47,8 @@
           },
         ]"
         :title="slot.invalid ? invalidLabel : undefined"
+        :data-slot-kind="rack.kind"
+        :data-slot-index="slot.index"
         :draggable="Boolean(slot.item)"
         @click="onRowClick($event, rack.kind, slot.index)"
         @dblclick="onRowDblclick($event, rack.kind, slot.index, Boolean(slot.item))"
