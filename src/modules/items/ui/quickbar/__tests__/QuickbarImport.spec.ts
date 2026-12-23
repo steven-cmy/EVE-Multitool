@@ -14,7 +14,7 @@ const run = async (folderId?: string) => {
     props: { show: true, folderId },
     global: {
       plugins: [i18n],
-      stubs: {
+      components: {
         NModal: { template: '<div><slot /><slot name="footer" /></div>' },
         NInput: {
           props: ['value'],
