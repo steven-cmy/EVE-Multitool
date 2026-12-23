@@ -1,10 +1,8 @@
 /**
- * 计划页流程图布局（纯函数）：把合并后的计划摆成“从左到右”的图，
- * 最左是采购的原料与自产叶子，最右是目标成品；同一物品只有一个节点，多处用到就多条连线汇入。
+ * 计划页树状图布局（纯函数）：成品在最右边，材料从左边汇入；同一物品只有一个节点，多处用到就多条连线汇入。
  *
- * 列 = 可见子图里的“离叶子最远的步数”：没有展开上游的节点（买、没配方、自产、已折叠）在第 0 列，
- * 造出来的节点 = 1 + 它所有输入里最大的列；没有被任何节点使用的成品统一放在最右列。
- * 折叠沿用树的语义：折叠一个节点，它只有这条路径可达的上游就从图里隐藏。
+ * 列 = 离成品最远的步数：成品在最右列，它的材料在左边一列，自己造的材料再往左展开一列。
+ * 折叠沿用列表的语义：折叠一个节点，它只有这条路径可达的上游就从图里隐藏。
  * 数量口径不在这里算：连线数量直接取自 `resolvePlan` 的节点材料。
  */
 import { routeEdge, type RouteBox } from '@/shared/flowRoute';
@@ -22,6 +20,8 @@ export interface FlowNode {
   expanded: boolean;
   /** 没有被任何可见节点使用：成品 */
   root: boolean;
+  /** 被几个可见节点用到 */
+  uses: number;
 }
 
 export interface FlowEdge {
@@ -66,21 +66,20 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
   };
   for (const target of plan.targets) walk(target.typeID);
 
-  const column = new Map<number, number>();
-  const level = (typeID: number): number => {
-    const known = column.get(typeID);
+  const uses = new Map<number, number>();
+  for (const edge of edges) uses.set(edge.from, (uses.get(edge.from) ?? 0) + 1);
+
+  // 离成品最远的步数：被多处用到的物品排在所有使用者的左边
+  const steps = new Map<number, number>();
+  const distance = (typeID: number): number => {
+    const known = steps.get(typeID);
     if (known !== undefined) return known;
-    const inputs = edges.filter((edge) => edge.to === typeID);
-    const value = inputs.length === 0 ? 0 : 1 + Math.max(...inputs.map((edge) => level(edge.from)));
-    column.set(typeID, value);
+    const value = Math.max(0, ...edges.filter((edge) => edge.from === typeID).map((edge) => distance(edge.to) + 1));
+    steps.set(typeID, value);
     return value;
   };
-  for (const typeID of visible) level(typeID);
-
-  const consumed = new Set(edges.map((edge) => edge.from));
-  const lastColumn = Math.max(0, ...column.values());
-  // 成品统一放最右列（成品列不会因为某个成品层数少而偏左）
-  for (const typeID of visible) if (!consumed.has(typeID) && (column.get(typeID) ?? 0) > 0) column.set(typeID, lastColumn);
+  for (const typeID of visible) distance(typeID);
+  const lastColumn = Math.max(0, ...steps.values());
 
   const nodes: FlowNode[] = [...visible].map((typeID) => {
     const node = plan.nodes.get(typeID)!;
@@ -89,11 +88,12 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
     return {
       typeID,
       node,
-      column: column.get(typeID) ?? 0,
+      column: lastColumn - (steps.get(typeID) ?? 0),
       kind: node.method === 'build' && node.recipe ? node.recipe.kind : 'buy',
       expandable: buildable,
       expanded: expandedHere && buildable,
-      root: !consumed.has(typeID),
+      root: !uses.has(typeID),
+      uses: uses.get(typeID) ?? 0,
     };
   });
 
@@ -105,7 +105,9 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
     hasTarget: false,
   }));
 
-  // 最右列按目标顺序；其余列从右往左按“下游节点平均行号”排，减少交叉
+  // 最右列按目标顺序；其余列从右往左按“下游节点平均行号”排，减少交叉；同分的按配方里的先后
+  const recipeOrder = new Map<number, number>();
+  for (const edge of edges) if (!recipeOrder.has(edge.from)) recipeOrder.set(edge.from, recipeOrder.size);
   const rowOf = new Map<number, number>();
   const record = (col: FlowColumn) => col.nodes.forEach((entry, row) => rowOf.set(entry.typeID, row));
   const last = columns[columns.length - 1]!;
@@ -119,7 +121,7 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
     };
     col.nodes = col.nodes
       .map((entry) => ({ entry, score: score(entry) }))
-      .sort((a, b) => a.score - b.score || (targetOrder.get(a.entry.typeID) ?? 1e9) - (targetOrder.get(b.entry.typeID) ?? 1e9) || a.entry.typeID - b.entry.typeID)
+      .sort((a, b) => a.score - b.score || (recipeOrder.get(a.entry.typeID) ?? 0) - (recipeOrder.get(b.entry.typeID) ?? 0))
       .map((item) => item.entry);
     record(col);
   }
@@ -132,7 +134,10 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
 
 export interface FlowGeometry {
   cardWidth: number;
+  /** 自己造的节点 */
   cardHeight: number;
+  /** 能选来源、但现在是买的节点 */
+  choiceHeight: number;
   /** 没有配方的叶子（只能买）用矮卡 */
   compactHeight: number;
   gapX: number;
@@ -151,19 +156,63 @@ export interface PlanFlowLayout {
   edges: PlacedFlowEdge[];
 }
 
-/** 每列竖直居中；位置和连线由几何参数直接算出，不依赖 DOM 测量 */
+/**
+ * 一列卡片各自想要的中心位置 → 不重叠的上边缘：想要的位置冲突时，挨在一起的几张整体取平均。
+ * 顺序不变，返回值与输入一一对应。
+ */
+export function stackCards(cards: readonly { center: number; height: number }[], gap: number): number[] {
+  const groups: { top: number; height: number; tops: number[]; count: number }[] = [];
+  for (const card of cards) {
+    let group = { top: card.center - card.height / 2, height: card.height, tops: [0], count: 1 };
+    let previous = groups[groups.length - 1];
+    while (previous && previous.top + previous.height + gap > group.top) {
+      groups.pop();
+      const offset = previous.height + gap;
+      const count = previous.count + group.count;
+      group = {
+        top: (previous.top * previous.count + (group.top - offset) * group.count) / count,
+        height: offset + group.height,
+        tops: [...previous.tops, ...group.tops.map((top) => top + offset)],
+        count,
+      };
+      previous = groups[groups.length - 1];
+    }
+    groups.push(group);
+  }
+  return groups.flatMap((group) => group.tops.map((top) => group.top + top));
+}
+
+/** 材料围着用到它的节点排开，节点对着自己的材料；位置和连线由几何参数直接算出，不依赖 DOM 测量 */
 export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry): PlanFlowLayout {
   const { cardWidth, gapX, gapY, headerHeight } = geometry;
-  const heightOf = (entry: FlowNode) => (entry.node.recipe ? geometry.cardHeight : geometry.compactHeight);
-  const columnHeight = (col: FlowColumn) => col.nodes.reduce((sum, entry) => sum + heightOf(entry), 0) + Math.max(0, col.nodes.length - 1) * gapY;
-  const inner = Math.max(geometry.cardHeight, ...flow.columns.map(columnHeight));
+  const heightOf = (entry: FlowNode) =>
+    !entry.node.recipe ? geometry.compactHeight : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
+  const centers = new Map<number, number>();
+  const place = (col: FlowColumn, wanted: (typeID: number) => number[]) => {
+    const cards = col.nodes.map((entry) => {
+      const near = wanted(entry.typeID).flatMap((id) => centers.get(id) ?? []);
+      const center = near.length ? near.reduce((sum, value) => sum + value, 0) / near.length : (centers.get(entry.typeID) ?? 0);
+      return { center, height: heightOf(entry) };
+    });
+    stackCards(cards, gapY).forEach((top, index) => centers.set(col.nodes[index]!.typeID, top + cards[index]!.height / 2));
+  };
+  const consumers = (typeID: number) => flow.edges.filter((edge) => edge.from === typeID).map((edge) => edge.to);
+  const inputs = (typeID: number) => flow.edges.filter((edge) => edge.to === typeID).map((edge) => edge.from);
+  const leftward = [...flow.columns].reverse();
+  for (const col of leftward) place(col, consumers);
+  for (const col of flow.columns) place(col, inputs);
+  for (const col of leftward.slice(1)) place(col, consumers);
+
+  const all = flow.columns.flatMap((col) => col.nodes);
+  const top = Math.min(...all.map((entry) => centers.get(entry.typeID)! - heightOf(entry) / 2), Infinity);
   const nodes = new Map<number, { x: number; y: number; h: number }>();
+  let bottom = headerHeight;
   flow.columns.forEach((col, c) => {
-    let y = headerHeight + (inner - columnHeight(col)) / 2;
     for (const entry of col.nodes) {
       const h = heightOf(entry);
+      const y = Math.round(centers.get(entry.typeID)! - h / 2 - top + headerHeight);
       nodes.set(entry.typeID, { x: c * (cardWidth + gapX), y, h });
-      y += h + gapY;
+      bottom = Math.max(bottom, y + h);
     }
   });
   const columnOf = new Map<number, number>();
@@ -184,7 +233,7 @@ export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry): PlanFlow
     return [{ ...edge, path }];
   });
   const count = Math.max(1, flow.columns.length);
-  return { width: count * cardWidth + (count - 1) * gapX, height: headerHeight + inner + gapY, nodes, edges };
+  return { width: count * cardWidth + (count - 1) * gapX, height: bottom + gapY, nodes, edges };
 }
 
 /** 点选一个节点：它的全部上游（原料方向）和下游（成品方向）节点，含自己 */

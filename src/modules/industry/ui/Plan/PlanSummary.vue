@@ -38,72 +38,64 @@ const warnings = computed(() => {
 </script>
 
 <template>
-  <aside class="plan-summary" :aria-busy="pricesLoading">
-    <h2>{{ i18n.t('plan.summary.title') }}</h2>
+  <aside class="plan-summary" :aria-label="i18n.t('plan.summary.title')" :aria-busy="pricesLoading">
     <p v-if="progress" class="bp-note">{{ i18n.t('plan.summary.loading', { done: progress.done, total: progress.total }) }}</p>
     <dl>
+      <div class="plan-profit" :class="{ 'is-negative': summary.profit < 0 }">
+        <dt>{{ i18n.t('plan.summary.profit') }}</dt>
+        <dd><PriceText inline :value="summary.profit" /></dd>
+        <small class="bp-note">{{ i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
+      </div>
       <div>
         <dt>{{ i18n.t('plan.summary.revenue') }}</dt>
-        <dd><PriceText :value="summary.netRevenue" /></dd>
+        <dd><PriceText inline :value="summary.netRevenue" /></dd>
         <small class="bp-note">
-          {{ i18n.t('plan.summary.revenueNote') }} <PriceText inline :value="summary.gross" /> − <PriceText inline :value="summary.fees" />
+          {{ i18n.t('plan.summary.revenueNote') }} <PriceText inline compact :value="summary.gross" /> − <PriceText inline compact :value="summary.fees" />
         </small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.materials') }}</dt>
-        <dd><PriceText :value="summary.materialCost" /></dd>
+        <dd><PriceText inline :value="summary.materialCost" /></dd>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.jobFees') }}</dt>
-        <dd><PriceText :value="summary.jobFees" /></dd>
-      </div>
-      <div v-if="summary.inventionCost !== 0">
-        <dt>{{ i18n.t('plan.summary.invention') }}</dt>
-        <dd><PriceText :value="summary.inventionCost" /></dd>
+        <dd><PriceText inline :value="summary.jobFees" /></dd>
+        <small v-if="summary.inventionCost !== 0" class="bp-note">{{ i18n.t('plan.summary.invention') }} <PriceText inline compact :value="summary.inventionCost" /></small>
       </div>
       <div v-if="summary.surplus.length">
         <dt>{{ i18n.t('plan.summary.surplusCost') }}</dt>
-        <dd><PriceText :value="summary.surplusCost" /></dd>
+        <dd><PriceText inline :value="summary.surplusCost" /></dd>
         <small class="bp-note">{{ i18n.t('plan.summary.surplusNote') }}</small>
       </div>
-      <div class="plan-profit" :class="{ 'is-negative': summary.profit < 0 }">
-        <dt>{{ i18n.t('plan.summary.profit') }}</dt>
-        <dd><PriceText :value="summary.profit" /></dd>
-        <small class="bp-note">{{ i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
-      </div>
       <div>
-        <dt>{{ i18n.t('plan.summary.perTaskHour') }}</dt>
-        <dd>
-          <PriceText v-if="summary.perTaskHour !== undefined" :value="summary.perTaskHour" />
-          <template v-else>—</template>
-        </dd>
-      </div>
-      <div>
-        <dt>{{ i18n.t('plan.summary.perCriticalHour') }}</dt>
-        <dd>
-          <PriceText v-if="summary.perCriticalHour !== undefined" :value="summary.perCriticalHour" />
-          <template v-else>—</template>
-        </dd>
-      </div>
-      <div>
-        <dt>{{ i18n.t('plan.summary.critical') }}</dt>
-        <dd class="num">{{ formatJobDuration(plan.criticalSeconds) }}</dd>
-        <small class="bp-note">{{ i18n.t('plan.summary.criticalNote', { total: formatJobDuration(plan.totalSeconds) }) }}</small>
-      </div>
-      <div v-if="schedule && schedule.makespan > 0">
         <dt>{{ i18n.t('plan.summary.makespan') }}</dt>
-        <dd class="num">{{ formatJobDuration(schedule.makespan) }}</dd>
-        <small class="bp-note">{{ i18n.t('plan.summary.makespanNote', { rounds: schedule.rounds }) }}</small>
-      </div>
-      <div v-if="perMakespanHour !== undefined">
-        <dt>{{ i18n.t('plan.summary.perMakespanHour') }}</dt>
-        <dd><PriceText :value="perMakespanHour" /></dd>
-      </div>
-      <div>
-        <dt>{{ i18n.t('plan.summary.jobs') }}</dt>
-        <dd class="num">{{ plan.jobs.length }}</dd>
+        <dd class="num">{{ formatJobDuration(schedule && schedule.makespan > 0 ? schedule.makespan : plan.criticalSeconds) }}</dd>
+        <small class="bp-note">{{ i18n.t('plan.summary.jobs') }} {{ plan.jobs.length }}</small>
       </div>
     </dl>
+    <details class="bp-note">
+      <summary>{{ i18n.t('plan.summary.more') }}</summary>
+      <dl>
+        <div>
+          <dt>{{ i18n.t('plan.summary.perTaskHour') }}</dt>
+          <dd><PriceText v-if="summary.perTaskHour !== undefined" inline :value="summary.perTaskHour" /><template v-else>—</template></dd>
+        </div>
+        <div>
+          <dt>{{ i18n.t('plan.summary.perCriticalHour') }}</dt>
+          <dd><PriceText v-if="summary.perCriticalHour !== undefined" inline :value="summary.perCriticalHour" /><template v-else>—</template></dd>
+        </div>
+        <div v-if="perMakespanHour !== undefined">
+          <dt>{{ i18n.t('plan.summary.perMakespanHour') }}</dt>
+          <dd><PriceText inline :value="perMakespanHour" /></dd>
+          <small v-if="schedule">{{ i18n.t('plan.summary.makespanNote', { rounds: schedule.rounds }) }}</small>
+        </div>
+        <div>
+          <dt>{{ i18n.t('plan.summary.critical') }}</dt>
+          <dd class="num">{{ formatJobDuration(plan.criticalSeconds) }}</dd>
+          <small>{{ i18n.t('plan.summary.criticalNote', { total: formatJobDuration(plan.totalSeconds) }) }}</small>
+        </div>
+      </dl>
+    </details>
     <details v-if="summary.surplus.length" class="bp-note">
       <summary>{{ i18n.t('plan.summary.surplusItems', { n: summary.surplus.length }) }}</summary>
       <ul class="plan-surplus">
@@ -126,18 +118,21 @@ const warnings = computed(() => {
   border-radius: 6px;
   min-width: 0;
 }
-.plan-summary h2 {
-  margin: 0;
-  font-size: var(--t-md);
-}
 dl {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--s2);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--s3) var(--s4);
   margin: 0;
+}
+details dl {
+  margin-top: var(--s2);
+}
+summary {
+  cursor: pointer;
 }
 dl > div {
   display: grid;
+  align-content: start;
   gap: 2px;
 }
 dt {
@@ -164,10 +159,5 @@ dd {
 }
 .plan-warning {
   font-size: var(--t-sm);
-}
-@media (max-width: 1024px) {
-  dl {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  }
 }
 </style>

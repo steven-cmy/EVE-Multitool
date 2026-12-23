@@ -2,6 +2,8 @@
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
+import PlanSource from './PlanSource.vue';
+import { useNodeInfo } from './useNodeInfo';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -10,10 +12,10 @@ import type { TreeRow } from '@/modules/industry/domain/plan/tree';
 import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { NodeEvaluation, PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
-import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type NodeMethod } from '@/modules/industry/domain/plan/types';
+import { DEFAULT_INVENTION_PREFS, type InventionPrefs } from '@/modules/industry/domain/plan/types';
 
 /**
- * 物料树：左边是物品与用量，右边是买 / 造并排对比和三态按钮（买 | 造 | 自动，点选即固定）。
+ * 物料树：左边是物品与用量，右边是买 / 自己造并排对比和来源选择；手机上代替树状图。
  * 同一物品在多处出现时只在第一处展开，其余标「已合并」。缺价格的节点红框。
  */
 defineProps<{
@@ -31,36 +33,14 @@ defineProps<{
   env?: PlanEnv;
 }>();
 const emit = defineEmits<{
-  method: [typeID: number, method: NodeMethod];
+  method: [typeID: number, method: 'buy' | 'build'];
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
-const short = (value: number) =>
-  Math.abs(value).toLocaleString(i18n.locale.value, { notation: 'compact', maximumFractionDigits: 1 });
-
-/** 推荐徽标：推荐的办法 + 看得见的依据（差额、每任务小时节省、没有价格等） */
-const recText = (evaluation: NodeEvaluation): { label: string; basis: string } => {
-  const label = i18n.t(evaluation.recommended === 'build' ? 'plan.opt.rec.build' : 'plan.opt.rec.buy');
-  const r = evaluation.reasons;
-  let basis = '';
-  if (r.includes('targetBuilt')) basis = i18n.t('plan.opt.basis.targetBuilt');
-  else if (r.includes('fastest')) basis = i18n.t('plan.opt.basis.fastest');
-  else if (r.includes('noBuyPrice')) basis = i18n.t('plan.opt.basis.noBuyPrice');
-  else if (r.includes('noBuildCost')) basis = i18n.t('plan.opt.basis.noBuildCost');
-  else if (evaluation.delta !== undefined) {
-    basis = i18n.t(evaluation.recommended === 'build' ? 'plan.opt.basis.buildSaves' : 'plan.opt.basis.buySaves', {
-      saved: short(evaluation.delta),
-    });
-    if (evaluation.recommended === 'build' && evaluation.iskPerHourSaved !== undefined) {
-      basis += ' · ' + i18n.t('plan.opt.basis.perHour', { value: short(evaluation.iskPerHourSaved) });
-    }
-    if (r.includes('timeValue')) basis += ' · ' + i18n.t('plan.opt.basis.timeValue');
-  }
-  return { label, basis };
-};
+const { sources, cheaper, taskLocation } = useNodeInfo();
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
 const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
   node.origin === 'library' ? (node.blueprint?.source ?? 'manual') : node.origin;
@@ -80,7 +60,6 @@ const originTip = (node: PlanNode) => {
   return i18n.t(`plan.tree.srcTip.${key}`);
 };
 const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
-const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
 </script>
 
 <template>
@@ -109,18 +88,8 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
         <span v-else class="plan-toggle plan-toggle-empty" />
         <TypeImage :typeid="row.typeID" class="plan-icon" />
         <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" />
-        <span
-          v-if="evaluations?.get(row.typeID) && !row.merged && row.node.recipe"
-          class="plan-rec"
-          :class="{
-            'is-disagree': evaluations.get(row.typeID)!.chosen !== row.node.method,
-            'is-pinned': row.node.requested !== 'auto',
-          }"
-          :title="evaluations.get(row.typeID)!.reasons.map((reason) => i18n.t(`plan.opt.reason.${reason}`)).join(' · ')"
-        >
-          <b>{{ recText(evaluations.get(row.typeID)!).label }}</b>
-          <span v-if="recText(evaluations.get(row.typeID)!).basis">{{ recText(evaluations.get(row.typeID)!).basis }}</span>
-          <em v-if="row.node.requested !== 'auto'">{{ i18n.t('plan.opt.pinned') }}</em>
+        <span v-if="!row.merged && row.depth > 0 && cheaper(row.node, compares.get(row.typeID), evaluations?.get(row.typeID))" class="plan-rec">
+          {{ cheaper(row.node, compares.get(row.typeID), evaluations?.get(row.typeID)) }}
         </span>
         <span class="plan-badges">
           <span v-if="row.merged" class="plan-badge">{{ i18n.t('plan.tree.merged', { total: compact(row.node.demand) }) }}</span>
@@ -184,21 +153,17 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
       </div>
 
       <div class="plan-method">
-        <template v-if="row.node.recipe">
-          <div class="plan-seg" role="group" :aria-label="i18n.t('plan.tree.method')">
-            <button
-              v-for="method in METHODS"
-              :key="method"
-              type="button"
-              :class="{ 'is-active': row.node.requested === method }"
-              :title="i18n.t(`plan.tree.methodTip.${method}`)"
-              @click="emit('method', row.typeID, method)"
-            >
-              {{ i18n.t(`plan.tree.method${method === 'buy' ? 'Buy' : method === 'build' ? 'Build' : 'Auto'}`) }}
-            </button>
-          </div>
-        </template>
-        <span v-else class="plan-badge">{{ i18n.t('plan.tree.methodBuy') }}</span>
+        <PlanSource
+          v-if="row.node.recipe && row.depth > 0"
+          :value="row.node.method"
+          :options="sources"
+          :label="i18n.t('plan.tree.method')"
+          @change="(method) => emit('method', row.typeID, method)"
+        />
+        <span v-else-if="row.depth > 0" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
+        <router-link v-if="!row.merged && taskLocation(row.node)" :to="taskLocation(row.node)!" class="plan-open" :title="i18n.t('plan.flow.openTask')">{{
+          i18n.t('plan.flow.openTaskShort')
+        }}</router-link>
       </div>
     </div>
       <InventionRow
@@ -325,52 +290,22 @@ const METHODS: NodeMethod[] = ['buy', 'build', 'auto'];
   color: var(--text);
   font-weight: 600;
 }
-.plan-seg {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  overflow: hidden;
+.plan-method {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s1) var(--s3);
 }
-.plan-seg button {
-  padding: 2px 10px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.plan-seg button:last-child {
-  border-right: 0;
-}
-.plan-seg button.is-active {
-  background: var(--accent-soft);
-  color: var(--text);
+.plan-open {
+  color: var(--accent);
 }
 .plan-empty {
   padding: var(--s4);
 }
 .plan-rec {
-  flex: 1 1 100%;
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  align-items: baseline;
-  font-size: 0.78em;
-  color: var(--muted);
-}
-.plan-rec b {
   color: var(--ok);
-  font-weight: 600;
-}
-.plan-rec.is-disagree b {
-  color: var(--warn, #e0a030);
-}
-.plan-rec em {
-  font-style: normal;
-  padding: 0 5px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  font-size: 0.86em;
 }
 .plan-inv {
   margin-left: calc(var(--s2) + var(--depth) * 18px + 24px);

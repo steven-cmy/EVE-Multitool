@@ -4,7 +4,6 @@ import { db } from '@/core/db/db';
 import { MAX_ROUNDS, PLAN_ACTIVITIES, DEFAULT_FACILITY_ID, DEFAULT_REACTION_FACILITY_ID, SITE_FACILITY_ID, defaultPlanState, parsePlanState, type PlanState } from '@/modules/industry/domain/plan/state';
 import {
   DEFAULT_INVENTION_PREFS,
-  type NodeMethod,
   type SelfSource,
   type Activity,
   type FacilityProfile,
@@ -95,24 +94,29 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.targets = [];
   }
 
-  /** 点选即固定（pinned）；选回自动就清掉这一项 */
-  function setMethod(typeID: number, method: NodeMethod) {
-    const next = { ...state.value.overrides };
-    if (method === 'auto') delete next[typeID];
-    else next[typeID] = method;
-    state.value.overrides = next;
+  /** 一次改掉所有组件的来源之前的样子，用来撤销；单独改过任何一个就不再保留 */
+  const previous = ref<Pick<PlanState, 'overrides' | 'inventions'>>();
+  const keepPrevious = () => {
+    previous.value = { overrides: { ...state.value.overrides }, inventions: { ...state.value.inventions } };
+  };
+  function undoMethods() {
+    if (!previous.value) return;
+    state.value.overrides = previous.value.overrides;
+    state.value.inventions = previous.value.inventions;
+    previous.value = undefined;
   }
-  /** 全买 / 全造：给指定物品全部设同一个选择 */
-  function setMethods(typeIDs: readonly number[], method: NodeMethod) {
+  /** 组件的来源；买是默认，不用记 */
+  function setMethod(typeID: number, method: 'buy' | 'build') {
     const next = { ...state.value.overrides };
-    for (const typeID of typeIDs) {
-      if (method === 'auto') delete next[typeID];
-      else next[typeID] = method;
-    }
+    if (method === 'build') next[typeID] = method;
+    else delete next[typeID];
     state.value.overrides = next;
+    previous.value = undefined;
   }
-  function resetMethods() {
-    state.value.overrides = {};
+  /** 所有组件一次选好：列出的自己造，其余买 */
+  function buildOnly(typeIDs: readonly number[]) {
+    keepPrevious();
+    state.value.overrides = Object.fromEntries(typeIDs.map((typeID) => [typeID, 'build' as const]));
   }
 
   function setObjective(objective: Objective) {
@@ -126,16 +130,9 @@ export const usePlanStore = defineStore('PlanStore', () => {
     const current = state.value.inventions[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
     state.value.inventions = { ...state.value.inventions, [typeID]: { ...current, ...patch } };
   }
-  /**
-   * 采用最优：只改没固定的节点（把推荐写成固定值）；发明偏好里选「自动」的，把最优里选的买 / 发明、T1 来源、解码器写进去。
-   * 已经固定的（买 / 造、T2 买 / 发明、T1 买 / 拷贝、解码器指定）保持不动。
-   */
+  /** 按最优方案选：组件的来源全部换掉；发明偏好里选「自动」的，把最优里选的买 / 发明、T1 来源、解码器写进去，指定过的不动 */
   function adoptOptimum(methods: ReadonlyMap<number, 'buy' | 'build'>, inventions: ReadonlyMap<number, InventionDecision>) {
-    const next = { ...state.value.overrides };
-    for (const [typeID, method] of methods) {
-      if (state.value.overrides[typeID] === undefined) next[typeID] = method;
-    }
-    state.value.overrides = next;
+    buildOnly([...methods].filter(([, method]) => method === 'build').map(([typeID]) => typeID));
     const prefs = { ...state.value.inventions };
     for (const [typeID, decision] of inventions) {
       const current = prefs[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
@@ -149,16 +146,6 @@ export const usePlanStore = defineStore('PlanStore', () => {
     }
     state.value.inventions = prefs;
   }
-  /** 全部回到自动：买 / 造选择和发明选择（保留手填的买价） */
-  function resetAuto() {
-    state.value.overrides = {};
-    const prefs: typeof state.value.inventions = {};
-    for (const [key, value] of Object.entries(state.value.inventions)) {
-      prefs[Number(key)] = { ...DEFAULT_INVENTION_PREFS, t2Price: value.t2Price, t1Price: value.t1Price };
-    }
-    state.value.inventions = prefs;
-  }
-
   function setSelfSource(typeID: number, source: SelfSource | undefined) {
     const next = { ...state.value.selfSources };
     if (source) next[typeID] = { unitCost: Math.max(0, source.unitCost), perHour: Math.max(0, source.perHour) };
@@ -273,13 +260,13 @@ export const usePlanStore = defineStore('PlanStore', () => {
     removeTarget,
     clearTargets,
     setMethod,
-    setMethods,
-    resetMethods,
+    buildOnly,
+    previous,
+    undoMethods,
     setObjective,
     setSlotHourValue,
     setInventionPrefs,
     adoptOptimum,
-    resetAuto,
     setSelfSource,
     setOwnedCharacters,
     setLibraryEsi,

@@ -5,7 +5,6 @@
     "tabs": {
       "blueprints": "Blueprints",
       "facilities": "Facilities",
-      "jobs": "Jobs",
       "research": "My blueprints"
     },
     "outcome": "Outcome",
@@ -22,13 +21,7 @@
     "noBlueprint": "This item has no manufacturing blueprint.",
     "jobCost": "Job cost",
     "tree": {
-      "title": "Manufacturing tree",
-      "depth": "Depth",
-      "build": "Expand tree",
-      "copy": "Copy purchase list",
-      "copied": "Copied",
-      "extra": "surplus {count}",
-      "purchases": "Purchase list"
+      "copied": "Copied"
     },
     "invention": {
       "runs": "BPC runs",
@@ -36,11 +29,6 @@
       "runsLabel": "Runs",
       "expectedCopy": "Exp. cost / copy",
       "expectedRun": "Exp. cost / run"
-    },
-    "esiBp": {
-      "title": "Blueprints from ESI",
-      "fetch": "Fetch blueprints",
-      "use": "Use"
     },
     "breakdown": "Breakdown",
     "costIndex": "System cost index",
@@ -466,7 +454,7 @@
   "plan": {
     "kicker": "Industry · Planning",
     "title": "Production Plan",
-    "subtitle": "Pick products and quantities: the whole chain (T1 → T2, reactions → components → raw materials) is expanded and demand is merged per item. Rounding happens once per merged demand with each tool’s own rules, then every job is priced with its facility. Compare buying and building per item.",
+    "subtitle": "Pick products and quantities, then decide for each component whether to buy or build it. Demand for the same item is merged before rounding, and every job is priced at your production site.",
     "empty": "Add a product above to build a plan.",
     "add": {
       "product": "Product",
@@ -484,7 +472,6 @@
     "tools": {
       "allBuy": "Buy all",
       "allBuild": "Build all",
-      "reset": "Reset to auto",
       "expandAll": "Expand all",
       "collapseAll": "Collapse all",
       "export": "Copy plan JSON",
@@ -492,13 +479,15 @@
       "importHint": "Paste a plan JSON",
       "importApply": "Apply",
       "importError": "This is not a valid plan.",
-      "clear": "Clear targets"
+      "clear": "Clear targets",
+      "cheapest": "Pick the cheapest",
+      "undo": "Undo"
     },
     "tree": {
       "colItem": "Item",
       "colQty": "Qty",
       "colCompare": "Buy vs build",
-      "colMethod": "Method",
+      "colMethod": "Source",
       "collapse": "Collapse",
       "expand": "Expand",
       "merged": "merged · {total} in total",
@@ -512,16 +501,10 @@
       "build": "Build",
       "noPrice": "No price",
       "empty": "Nothing to show.",
-      "method": "Buy or build",
+      "method": "Source",
       "methodBuy": "Buy",
       "methodBuild": "Build",
-      "methodAuto": "Auto",
-      "methodTip": {
-        "buy": "Always buy this item (pinned)",
-        "build": "Always build this item (pinned)",
-        "auto": "Let the plan decide (builds when a recipe exists)"
-      },
-      "compareNote": "“Build” = unit cost × demand. Materials you build yourself count at their own build cost; the rest use the price settings. An item used in several places is merged.",
+      "compareNote": "Build = unit cost × quantity needed. Materials you build are counted at their own build cost, the rest at your price settings. An item used in several places is counted together.",
       "src": {
         "esi": "ESI",
         "manual": "manual",
@@ -567,7 +550,8 @@
       "perMakespanHour": "ISK / slot-limited hour",
       "surplusCost": "Tied up in surplus",
       "surplusNote": "Extra output is listed separately at cost and is not part of the profit.",
-      "surplusItems": "Surplus items ({n})"
+      "surplusItems": "Surplus items ({n})",
+      "more": "More figures"
     },
     "jobs": {
       "activity": "Activity",
@@ -592,9 +576,11 @@
       "jobs": "Jobs",
       "shopping": "Shopping list",
       "facilities": "Facilities",
-      "profiles": "Profiles",
+      "profiles": "Prices & skills",
       "library": "Blueprints & stock",
-      "batches": "Batches & surplus"
+      "batches": "Batches & surplus",
+      "crew": "Characters & slots",
+      "optimize": "Optimization"
     },
     "shopping": {
       "copy": "Copy list",
@@ -720,40 +706,19 @@
       },
       "slotValue": "Value of a job hour",
       "adopt": "Adopt optimum",
-      "reset": "Reset to auto",
       "loading": "Waiting for prices before computing the optimum…",
       "current": "Current",
       "optimal": "Optimum",
       "cost": "Total cost",
       "onlyDisagree": "Only items that differ from the optimum ({n})",
       "atOptimum": "The current plan already matches the optimum.",
-      "rec": {
-        "build": "Recommend: build",
-        "buy": "Recommend: buy"
-      },
-      "pinned": "pinned",
       "basis": {
-        "targetBuilt": "the target itself is built",
-        "fastest": "fastest: buying takes no time",
-        "noBuyPrice": "no market price to buy at",
-        "noBuildCost": "a material has no price, so building cannot be costed",
+        "deepSaves": "building materials too saves {saved}",
         "buildSaves": "building saves {saved}",
-        "buySaves": "buying saves {saved}",
-        "perHour": "{value} ISK per job hour",
-        "timeValue": "job time counted"
+        "buySaves": "buying saves {saved}"
       },
       "reason": {
-        "pinned": "You pinned this choice",
-        "noRecipe": "No recipe",
-        "noBuyPrice": "No buy price",
-        "noBuildCost": "Build cost unknown",
-        "buildCheaper": "Building is cheaper",
-        "buyCheaper": "Buying is cheaper",
-        "timeValue": "Decided by the value of job time",
-        "fastest": "Shortest-time rule: buy when possible",
-        "targetBuilt": "Targets are always recommended to be built (pin buy yourself to override)",
-        "selfSupplied": "Self-supplied",
-        "slotLimit": "Bought because the slot-hours in the planning window run out (lowest saving per job hour)"
+        "noBuyPrice": "No buy price"
       },
       "capacityDropped": "Slot limit: these items are bought instead of built to stay within the planning window: {names}",
       "capacityOver": "Still over the slot-hour limit: the remaining builds are pinned or are the targets."
@@ -915,19 +880,22 @@
       "single": "Set rounds to 2 or more to compare."
     },
     "flow": {
-      "label": "Plan flow chart",
-      "hint": "Raw materials on the left, products on the right. Click a card to highlight its whole chain; ◂ folds its upstream.",
+      "label": "Production plan tree",
+      "hint": "The product is on the right, materials come in from the left. Choose “Build” to open an item’s materials; drag empty space to move, Ctrl + scroll to zoom.",
+      "short": "Not enough in stock, needs buying",
       "target": "Product",
-      "kind": {
-        "buy": "Buy",
-        "reaction": "Reaction",
-        "manufacturing": "Manufacturing"
-      },
-      "fold": "Fold upstream",
-      "unfold": "Show upstream",
-      "viewFlow": "Flow chart",
+      "fold": "Hide materials",
+      "unfold": "Show materials",
+      "viewFlow": "Tree",
       "viewList": "List",
-      "noInvention": "Nothing more to set for this item."
+      "uses": "used in {n} places",
+      "invention": "Invention",
+      "openTask": "Open this job on the Industry page",
+      "openTaskShort": "Industry",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Actual size",
+      "fit": "Fit"
     }
   },
   "prices": {
@@ -980,6 +948,8 @@
       "clearConfirm": "Delete all saved prices?",
       "remove": "Remove {name}",
       "more": "{count} more not shown. Use the filter to find them."
-    }
+    },
+    "bySkill": "By skill: {value}",
+    "bySkillNote": "Leave empty to calculate from skills. Shared by the Industry page and the production plan."
   }
 }

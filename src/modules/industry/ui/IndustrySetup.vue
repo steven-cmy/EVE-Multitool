@@ -11,7 +11,7 @@ import ProductionSiteCard from '@/modules/industry/ui/site/ProductionSiteCard.vu
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 /**
- * 制造工具的设置面板：技能来源与等级（含一键预设）、生产地点（星系、建筑、税、改装件）、Alpha、销售税与经纪费。改装件的数值读 SDE，哪些对当前产物生效按组推断（标「估算」）。
+ * 制造工具的设置面板：技能来源与等级（含一键预设）、生产地点（星系、建筑、税、改装件）、Alpha。改装件的数值读 SDE，哪些对当前产物生效按组推断（标「估算」）。
  */
 const props = defineProps<{
   api: ReturnType<typeof useIndustrySetup>;
@@ -115,16 +115,6 @@ const rigLines = computed(() =>
     </div>
 
     <ProductionSiteCard family="engineering" />
-    <div class="bp-grid">
-      <label class="bp-field">
-        <span>{{ $t('reaction.salesTax') }}</span>
-        <n-input-number v-model:value="setup.salesTaxPercent" :min="0" :max="100" :step="0.1" size="small" />
-      </label>
-      <label class="bp-field">
-        <span>{{ $t('reaction.brokerFee') }}</span>
-        <n-input-number v-model:value="setup.brokerPercent" :min="0" :max="100" :step="0.1" size="small" />
-      </label>
-    </div>
     <ul class="bp-list">
       <li>
         {{ $t('blueprint.setup.costIndex', { index: `${$t('industry.costIndex')} ${(api.costIndex.value * 100).toFixed(2)}%` }) }}

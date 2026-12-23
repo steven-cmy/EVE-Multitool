@@ -1,0 +1,48 @@
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
+import { industryImportLocation } from '@/modules/industry/domain/importLink';
+import { reactionLocation } from '@/modules/industry/domain/jobs/reaction/entry';
+import type { NodeEvaluation } from '@/modules/industry/domain/plan/optimize';
+import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
+import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
+
+/** 树状图和列表共用的节点说明：来源选项、换哪种更省、在工业页打开的链接 */
+export function useNodeInfo() {
+  const i18n = useI18n();
+  const sources = computed(() => [
+    { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
+    { value: 'build' as const, label: i18n.t('plan.tree.methodBuild') },
+  ]);
+  const short = (value: number) =>
+    Math.abs(value).toLocaleString(i18n.locale.value, { notation: 'compact', maximumFractionDigits: 1 });
+  /**
+   * 换一种来源更省时说明能省多少；已经是更省的就不说。
+   * 先按计划现在的选择比（只换这一个）；只换它不省、连它的材料也自己造才省的，单独说明。
+   */
+  const cheaper = (node: PlanNode, compare: NodeCompare | undefined, evaluation: NodeEvaluation | undefined): string => {
+    if (!node.recipe || !compare || node.fromStock >= node.demand || evaluation?.reasons.includes('targetBuilt')) return '';
+    const { buy, build } = compare;
+    if (buy === undefined) return node.method === 'buy' && build !== undefined ? i18n.t('plan.opt.reason.noBuyPrice') : '';
+    if (build === undefined) return '';
+    if (node.method === 'buy' && build < buy) return i18n.t('plan.opt.basis.buildSaves', { saved: short(buy - build) });
+    const deeper = evaluation?.chosen === 'build' && (evaluation.delta ?? 0) < 0;
+    if (deeper) return build > buy ? i18n.t('plan.opt.basis.deepSaves', { saved: short(evaluation.delta!) }) : '';
+    return node.method === 'build' && buy < build ? i18n.t('plan.opt.basis.buySaves', { saved: short(build - buy) }) : '';
+  };
+  /** 发明出来的或买来的蓝图拷贝：带第一个任务过去，流程数受拷贝限制 */
+  const taskLocation = (node: PlanNode): RouteLocationRaw | undefined => {
+    if (!node.recipe || node.runs <= 0) return undefined;
+    if (node.recipe.kind === 'reaction') return reactionLocation(node.recipe.blueprintTypeID, node.runs);
+    const copy = node.origin === 'invented' || node.origin === 'bought';
+    return industryImportLocation({
+      typeID: node.typeID,
+      activity: 'manufacturing',
+      me: node.me,
+      te: node.te,
+      runs: copy ? (node.jobPlan?.jobs[0]?.runs ?? node.runs) : node.runs,
+      bpc: copy || undefined,
+    });
+  };
+  return { sources, cheaper, taskLocation };
+}

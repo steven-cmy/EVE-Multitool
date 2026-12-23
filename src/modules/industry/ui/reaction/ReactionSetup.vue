@@ -8,7 +8,7 @@ import ProductionSiteCard from '@/modules/industry/ui/site/ProductionSiteCard.vu
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 /**
- * 反应工具的设置面板：技能来源与等级、设施（Athanor / Tatara、星系、税、最多 3 个反应改装件）、销售税与经纪费。
+ * 反应工具的设置面板：技能来源与等级、设施（Athanor / Tatara、星系、税、最多 3 个反应改装件）。
  * 反应的建筑和改装件用独立的 SDE 属性，数值读 SDE，不与制造共用。
  */
 const props = defineProps<{
@@ -88,16 +88,6 @@ const rigLines = computed(() =>
     </div>
 
     <ProductionSiteCard family="reaction" />
-    <div class="bp-grid">
-      <label class="bp-field">
-        <span>{{ $t('reaction.salesTax') }}</span>
-        <n-input-number v-model:value="setup.salesTaxPercent" :min="0" :max="100" :step="0.1" size="small" />
-      </label>
-      <label class="bp-field">
-        <span>{{ $t('reaction.brokerFee') }}</span>
-        <n-input-number v-model:value="setup.brokerPercent" :min="0" :max="100" :step="0.1" size="small" />
-      </label>
-    </div>
     <ul class="bp-list">
       <li>
         {{ $t('blueprint.setup.costIndex', { index: `${$t('reaction.costIndexName')} ${(api.costIndex.value * 100).toFixed(2)}%` }) }}

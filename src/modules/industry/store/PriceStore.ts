@@ -5,11 +5,13 @@ import { useMarketStore } from '@/shared/market/MarketStore';
 import { defaultPrice } from '@/modules/industry/domain/plan/profiles';
 import type { PriceProfile, PriceSide } from '@/modules/industry/domain/plan/types';
 import { isUntouched, parsePriceTable } from '@/modules/industry/domain/prices';
+import { DEFAULT_INDUSTRY_SETUP, industrySetup } from '@/modules/industry/domain/setup';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 
 export const STORED_PRICES_KEY = 'industry-stored-prices-v1';
 const SHARED_FLAG = 'industry-prices-shared-v1';
+const SHARED_FEES_FLAG = 'industry-fees-shared-v1';
 const INDUSTRY_PARAMS_KEY = 'industry-params';
 
 const readJson = (key: string): unknown => {
@@ -88,14 +90,26 @@ export const usePriceStore = defineStore('IndustryPriceStore', () => {
     }));
   };
 
+  /** 工业页以前手填的销售税和中介费：改过默认值、计划里也没填过的，搬过来一次 */
+  const adoptFees = async () => {
+    if (localStorage.getItem(SHARED_FEES_FLAG)) return;
+    localStorage.setItem(SHARED_FEES_FLAG, '1');
+    const { salesTaxPercent, brokerPercent } = industrySetup();
+    const salesTax = salesTaxPercent === DEFAULT_INDUSTRY_SETUP.salesTaxPercent ? undefined : salesTaxPercent / 100;
+    const brokerFee = brokerPercent === DEFAULT_INDUSTRY_SETUP.brokerPercent ? undefined : brokerPercent / 100;
+    if (salesTax === undefined && brokerFee === undefined) return;
+    await update((current) => ({ ...current, products: { ...current.products, salesTax: current.products.salesTax ?? salesTax, brokerFee: current.products.brokerFee ?? brokerFee } }));
+  };
+
   let loading: Promise<void> | undefined;
   const ensure = () => {
     loading ??= (async () => {
       if (!plan.ready) await plan.load();
       await adoptIndustryPage().catch(() => undefined);
+      await adoptFees().catch(() => undefined);
     })();
     return loading;
   };
 
-  return { profile, ready, stored, ensure, setSide, setManual, clearManual, store, removeStored, clearStored };
+  return { profile, ready, stored, ensure, update, setSide, setManual, clearManual, store, removeStored, clearStored };
 });

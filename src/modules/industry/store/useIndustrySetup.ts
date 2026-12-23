@@ -27,6 +27,8 @@ import {
   type RigProduct,
 } from '@/modules/industry/domain/rigs';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
+import { useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
+import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
 import { industrySetup } from '@/modules/industry/domain/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
 
@@ -43,6 +45,7 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
   const setup = industrySetup();
   // 星系、建筑、税和改装件由生产地点写进 setup
   useSiteStore();
+  useSkillChoiceStore();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const profiles = useProfileStore();
@@ -75,12 +78,12 @@ export function useIndustrySetup(product: Ref<RigProduct | undefined>) {
     },
     { immediate: true },
   );
-  const level = computed(() =>
-    levelResolver(
-      profile.value ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base } : undefined,
-      setup.manualLevels,
-    ),
-  );
+  const level = computed(() => {
+    const chosen = profile.value;
+    return chosen
+      ? (skillID: number | undefined) => (skillID === undefined ? 0 : profileSkillLevel(chosen, skillID))
+      : levelResolver(undefined, setup.manualLevels);
+  });
   /** 手填口径下一键把制造相关技能设成同一等级（预设） */
   const applyPreset = (value: number) => {
     setup.manualLevels = {
