@@ -488,7 +488,7 @@
       "all": "{name}: alle",
       "addLink": "Standardboni hinzufügen…",
       "addFit": "Fitting als Bonusquelle hinzufügen…",
-      "noFits": "Keine Fittings mit geladenem Command Burst",
+      "noFits": "Keine Fittings mit geladener Kommandosalve",
       "strengthLabel": "Schiffsbonus",
       "noShipBonus": "Kein Schiffsbonus",
       "shipBonus": "Schiffsbonus {percent}%/Stufe",
@@ -497,7 +497,7 @@
       "update": "Aktualisieren",
       "outdated": "Das ursprüngliche Fitting wurde geändert gespeichert",
       "remove": "Entfernen",
-      "hint": "Standardboni rechnen mit maximalen Skills und T2 Command Bursts. Von jeder Art zählt nur der stärkste Bonus."
+      "hint": "Standardboni rechnen mit maximalen Skills und T2-Kommandosalven. Von jeder Art zählt nur der stärkste Bonus."
     },
     "environment": {
       "title": "Umgebung",
