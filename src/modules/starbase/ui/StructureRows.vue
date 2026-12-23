@@ -29,19 +29,10 @@
             </div>
           </td>
           <td>
-            <n-input-number
-              size="small"
-              class="quantity"
+            <QuantityInput
               :value="row.quantity"
-              :min="1"
-              :max="999"
-              :precision="0"
-              :input-props="{
-                'aria-label': `${$t('starbase.structures.quantity')} ${nameOf(row.typeID)}`,
-              }"
-              @update:value="
-                (quantity: number | null) => quantity && patch(row.typeID, { quantity })
-              "
+              :name="nameOf(row.typeID)"
+              @update="(quantity) => patch(row.typeID, { quantity })"
             />
           </td>
           <td class="num right">{{ number(row.structure.cpu * row.quantity) }}</td>
@@ -69,6 +60,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { StarbaseData } from '../domain/data';
 import type { PlanRow, Space } from '../domain/plan';
 import { canAnchor } from '../domain/stats';
+import QuantityInput from './QuantityInput.vue';
 import { useStarbase } from './useStarbase';
 
 const props = defineProps<{
@@ -124,9 +116,6 @@ const remove = (typeID: number) =>
 }
 .rows .name {
   min-width: 150px;
-}
-.quantity {
-  width: 100px;
 }
 .blocked {
   color: var(--danger);

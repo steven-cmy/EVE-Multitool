@@ -111,7 +111,7 @@
           :data="data"
           :name-of="nameOf"
           :matches="matches"
-          @ammo="setAmmo"
+          @change="patchRow"
         />
 
         <div v-if="fuel && strontium" class="sb-columns">
@@ -192,6 +192,7 @@ import {
   parsePlan,
   planQuery,
   SPACES,
+  type PlanRow,
   type Space,
   type StarbasePlan,
 } from '../domain/plan';
@@ -242,9 +243,9 @@ const add = (typeID: number | null) => {
   if (typeID !== null) update({ rows: addRow(plan.value.rows, typeID) });
 };
 
-const setAmmo = (typeID: number, ammo: number) =>
+const patchRow = (typeID: number, patch: Partial<PlanRow>) =>
   update({
-    rows: plan.value.rows.map((row) => (row.typeID === typeID ? { ...row, ammo } : row)),
+    rows: plan.value.rows.map((row) => (row.typeID === typeID ? { ...row, ...patch } : row)),
   });
 
 const used = computed(() =>
