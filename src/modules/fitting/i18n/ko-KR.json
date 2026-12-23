@@ -359,7 +359,8 @@
       "applyMutaplasmid": "뮤타플라즈미드 적용",
       "mutate": "변이 속성",
       "revertMutation": "변이 되돌리기",
-      "importItem": "장비 가져오기"
+      "importItem": "장비 가져오기",
+      "structureCore": "양자코어"
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"

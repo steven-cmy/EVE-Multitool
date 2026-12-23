@@ -359,7 +359,8 @@
       "applyMutaplasmid": "Aplicar mutaplásmido",
       "mutate": "Atributos mutados",
       "revertMutation": "Revertir mutación",
-      "importItem": "Importar objeto"
+      "importItem": "Importar objeto",
+      "structureCore": "Núcleo cuántico"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"

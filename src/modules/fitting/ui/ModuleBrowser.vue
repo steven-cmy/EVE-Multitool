@@ -578,8 +578,18 @@ const dragStart = (event: DragEvent, typeID: number) => {
   }
 };
 
+// 数据加载完、换船后也要重算：加载期间就输入的搜索词否则会一直停在“没有找到”
 watch(
-  [query, tab, () => props.slotFilter, remainingOnly, totalOnly, () => props.resources],
+  [
+    query,
+    tab,
+    () => props.slotFilter,
+    remainingOnly,
+    totalOnly,
+    () => props.resources,
+    () => props.ship,
+    ready,
+  ],
   async () => {
     const text = query.value.trim();
     const token = ++searchToken;

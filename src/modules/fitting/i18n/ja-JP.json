@@ -359,7 +359,8 @@
       "applyMutaplasmid": "変異プラスミドを適用",
       "mutate": "変異属性",
       "revertMutation": "変異を元に戻す",
-      "importItem": "装備をインポート"
+      "importItem": "装備をインポート",
+      "structureCore": "クアンタムコア"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"
