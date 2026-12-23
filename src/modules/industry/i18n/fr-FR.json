@@ -76,6 +76,42 @@
     "maxRuns": "Séries maximales",
     "noOutcome": "Aucun résultat sélectionné",
     "selectOutcome": "Choisir un résultat",
+    "ready": {
+      "skills": "Compétences",
+      "noSkills": "Cette activité ne requiert aucune compétence",
+      "blueprint": "Plan",
+      "needOriginal": "Requiert un plan original",
+      "needCopy": "Requiert une copie de plan",
+      "needAny": "Requiert un original ou des copies totalisant {runs} cycles",
+      "haveOriginal": "Vous avez un original",
+      "haveCopy": "Vous avez des copies avec {runs} cycles restants",
+      "haveNone": "Absent des plans du personnage (plans de corporation non compris)",
+      "job": "Emplacements de tâche",
+      "slotsNeed": "Requiert {need} emplacement(s)",
+      "slotsMax": "Requiert {need} emplacement(s) sur {max}",
+      "slotsFree": "Requiert {need} emplacement(s) ; {free} libres sur {max}",
+      "state": {
+        "ok": "Rempli",
+        "missing": "Manquant",
+        "unknown": "Aucune donnée"
+      },
+      "login": "Connectez un personnage pour vérifier.",
+      "loginAction": "Se connecter",
+      "noData": {
+        "skills": "Pas encore de données de compétences pour ce personnage.",
+        "assets": "Pas encore de données de biens pour ce personnage.",
+        "blueprints": "Pas encore de données de plans pour ce personnage.",
+        "jobs": "Pas encore de données de tâches industrielles pour ce personnage."
+      },
+      "readAt": {
+        "skills": "Compétences lues : {time}",
+        "assets": "Biens lus : {time}",
+        "blueprints": "Plans lus : {time}",
+        "jobs": "Tâches industrielles lues : {time}"
+      },
+      "stockLimited": "Ne compte que les emplacements choisis dans le plan de production.",
+      "failed": "Échec de la lecture"
+    },
     "tip": {
       "items": "Objets",
       "minerals": "Matériaux",

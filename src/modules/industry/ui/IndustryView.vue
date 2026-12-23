@@ -37,6 +37,7 @@
             :output-label="basisLabel(productBasis)"
             :payer-label="payerLabel"
             :can-start="Boolean(blueprint && productType)"
+            :readiness="readiness"
             @open-facilities="openFacilities"
             @open-blueprints="openBlueprints"
             @start="addToPlan"
@@ -408,6 +409,7 @@ import { useInventionSource } from '@/modules/industry/store/useInventionSource'
 import { planLocation } from '@/modules/industry/domain/plan/entry';
 import { slotCounts, type SlotSkillIds } from '@/modules/industry/domain/plan/slots';
 import { loadSlotSkillIds } from '@/modules/industry/store/usePlanCrew';
+import { useJobReadiness } from '@/modules/industry/store/useJobReadiness';
 import { nextTick } from 'vue';
 import { inventionLocation } from '@/modules/industry/domain/jobs/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/modules/industry/domain/importLink';
@@ -833,6 +835,20 @@ const slotMax = computed(() =>
   slotSkillIds.value.massProduction === undefined
     ? undefined
     : slotCounts((id) => industry.level.value(id), slotSkillIds.value).manufacturing,
+);
+/** 开工条件：示意图的连线和悬停说明用 */
+const readiness = useJobReadiness(
+  industry,
+  computed(() =>
+    blueprint.value
+      ? {
+          skills: blueprint.value.activities.manufacturing?.skills ?? [],
+          blueprint: { typeID: blueprint.value.blueprintTypeID, need: 'any' as const, runs: runs.value },
+          pool: 'manufacturing' as const,
+          jobs: jobPlan.value.jobs,
+        }
+      : undefined,
+  ),
 );
 const basisLabel = (basis: PriceBasis) =>
   `${i18n.t(`market.priceSide.${basisSide(basis)}`)} · ${i18n.t(`market.priceMethod.${basisMethod(basis)}`)}`;

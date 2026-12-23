@@ -76,6 +76,42 @@
     "maxRuns": "最大実行回数",
     "noOutcome": "成果物が選択されていません",
     "selectOutcome": "成果物を選択",
+    "ready": {
+      "skills": "スキル",
+      "noSkills": "この作業に必要なスキルはありません",
+      "blueprint": "ブループリント",
+      "needOriginal": "ブループリントオリジナルが必要",
+      "needCopy": "ブループリントコピーが必要",
+      "needAny": "オリジナル、または合計 {runs} ランのコピーが必要",
+      "haveOriginal": "オリジナルを所有",
+      "haveCopy": "コピーを所有（残り {runs} ラン）",
+      "haveNone": "キャラクターのブループリントにありません（コーポレーション所有分は含みません）",
+      "job": "ジョブスロット",
+      "slotsNeed": "スロットが {need} 個必要",
+      "slotsMax": "{max} 個中 {need} 個のスロットが必要",
+      "slotsFree": "スロットが {need} 個必要（空き {free} / {max}）",
+      "state": {
+        "ok": "満たしている",
+        "missing": "不足",
+        "unknown": "データなし"
+      },
+      "login": "確認するにはキャラクターでログインしてください。",
+      "loginAction": "ログイン",
+      "noData": {
+        "skills": "このキャラクターのスキルデータはまだありません。",
+        "assets": "このキャラクターの資産データはまだありません。",
+        "blueprints": "このキャラクターのブループリントデータはまだありません。",
+        "jobs": "このキャラクターの産業ジョブデータはまだありません。"
+      },
+      "readAt": {
+        "skills": "スキル取得：{time}",
+        "assets": "資産取得：{time}",
+        "blueprints": "ブループリント取得：{time}",
+        "jobs": "産業ジョブ取得：{time}"
+      },
+      "stockLimited": "生産計画で選んだ保管場所だけを数えます。",
+      "failed": "取得に失敗しました"
+    },
     "tip": {
       "items": "アイテム",
       "minerals": "素材",

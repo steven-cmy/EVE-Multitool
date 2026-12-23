@@ -15,7 +15,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { clamp, iconUrl } from './schematic/helpers';
-import SchematicTip, { type TipGroup } from './schematic/SchematicTip.vue';
+import { useTypeNames } from '@/shared/type/useTypeNames';
+import type { JobReadiness, ReadyKind } from '@/modules/industry/store/useJobReadiness';
+import { KINDS_OF, blueprintGroup, jobGroup, materialGroup, schematicStates, skillGroup, tileState } from './schematic/readyGroups';
+import SchematicTip, { type TipGroup, type TipNote } from './schematic/SchematicTip.vue';
 import SchematicFacility from './schematic/SchematicFacility.vue';
 import SchematicOutcomePanel from './schematic/SchematicOutcome.vue';
 import SchematicTotals from './schematic/SchematicTotals.vue';
@@ -112,6 +115,8 @@ const props = withDefaults(
     outcomeRunsLabel?: string;
     /** 产出名下右侧的补充信息（发明的期望成本、研究的任务数） */
     outcomeExtra?: { label: string; cost?: number; value?: string }[];
+    /** 开工条件：技能、材料、蓝图、槽位；决定连线状态和悬停说明 */
+    readiness?: JobReadiness;
   }>(),
   { outcomeStats: true },
 );
@@ -129,6 +134,8 @@ const emit = defineEmits<{
   appraise: [items: { typeID?: number; name: string; quantity: number }[]];
 }>();
 const i18n = useI18n();
+const { nameOf } = useTypeNames();
+const states = computed(() => schematicStates(props.rows, props.readiness));
 
 // ---- 常量（都量自截图）----
 const STAGE_W = 1200;
@@ -324,8 +331,21 @@ const onRunsStep = (delta: number) => emit('update:runs', clamp(props.runs + del
 // ---- 悬停统计提示框 ----
 const hovered = ref<{ key: string; x: number; y: number }>();
 
+const notesFor = (kinds: readonly ReadyKind[]): TipNote[] => {
+  const ready = props.readiness;
+  if (!ready?.active) return [];
+  const notes = kinds.map((kind) => ({
+    kind,
+    access: ready.access[kind],
+    extra: kind === 'assets' && ready.stockLimited ? i18n.t('industry.ready.stockLimited') : undefined,
+  }));
+  // 没登录时几种数据的说明一样，只写一次
+  return notes[0]?.access.status === 'login' ? notes.slice(0, 1) : notes;
+};
+
 const tipFor = (key: string) => {
   const groups: TipGroup[] = [];
+  const ready = props.readiness?.active ? props.readiness : undefined;
   let price = 0;
   let volume = 0;
   const addTile = (tile: SchematicTile) => {
@@ -333,40 +353,45 @@ const tipFor = (key: string) => {
     volume += (tile.volume ?? 0) * tile.quantity;
   };
 
+  if (key === 'job') {
+    if (ready) groups.push(jobGroup(ready, i18n.t));
+    return { groups, price, volume, totals: false, notes: notesFor(KINDS_OF.job) };
+  }
+
   if (key === 'product') {
     const product = props.product;
+    const blueprint = ready && blueprintGroup(ready, i18n.t);
+    if (blueprint) groups.push(blueprint);
     groups.push({
       label: i18n.t('industry.outcome'),
       icon: 'outcome',
-      items: [{ typeID: product.typeID ?? 0, name: product.name, need: product.quantity, have: product.quantity }],
+      items: [{ typeID: product.typeID ?? 0, name: product.name, need: product.quantity }],
     });
     price = (product.unitPrice ?? 0) * product.quantity;
     volume = (product.volume ?? 0) * product.quantity;
-    return { groups, price, volume };
+    return { groups, price, volume, totals: true, notes: blueprint ? notesFor(KINDS_OF.product) : [] };
   }
 
+  if (key === 'all' && ready) groups.push(skillGroup(ready, nameOf, i18n.t));
   for (const placed of layout.value.placed) {
     if (key !== 'all' && placed.row.key !== key) {
       continue;
     }
-    const tiles = placed.row.tiles.filter((tile) => !tile.placeholder);
-    if (tiles.length === 0) {
+    const group = materialGroup(placed.row, props.readiness);
+    if (!group) {
       continue;
     }
-    groups.push({
-      label: placed.row.label,
-      icon: placed.row.icon,
-      items: tiles.map((tile) => ({
-        typeID: tile.typeID,
-        name: tile.name ?? String(tile.typeID),
-        need: tile.quantity,
-        // 工具不读库存，已有数量固定为 0
-        have: 0,
-      })),
-    });
-    tiles.forEach(addTile);
+    groups.push(group);
+    placed.row.tiles.filter((tile) => !tile.placeholder).forEach(addTile);
   }
-  return { groups, price, volume };
+  const onlyBlueprint = key !== 'all' && layout.value.placed.find((placed) => placed.row.key === key)?.row.icon === 'blueprint';
+  return {
+    groups,
+    price,
+    volume,
+    totals: price > 0 || volume > 0,
+    notes: notesFor(onlyBlueprint ? KINDS_OF.product : key === 'all' ? KINDS_OF.all : KINDS_OF.material),
+  };
 };
 
 const tip = computed(() => (hovered.value ? tipFor(hovered.value.key) : undefined));
@@ -375,8 +400,8 @@ const tipStyle = computed(() => {
   if (!hovered.value || !tip.value) {
     return {};
   }
-  const rows = tip.value.groups.reduce((sum, group) => sum + group.items.length + 1, 0);
-  const height = rows * 28 + 84;
+  const rows = tip.value.groups.reduce((sum, group) => sum + group.items.length + (group.lines?.length ?? 0) + 1, 0);
+  const height = rows * 28 + tip.value.notes.length * 30 + (tip.value.totals ? 84 : 20);
   const above = hovered.value.y - NODE_R - 12 - height > -60;
   const left = clamp(hovered.value.x - 60, 4, stageW.value - 580);
   return {
@@ -427,6 +452,7 @@ const hideTipLater = () => {
 const tipItems = computed(() => {
   const grouped = new Map<string, { typeID?: number; name: string; quantity: number }>();
   for (const group of tip.value?.groups ?? []) {
+    if (group.icon === 'skills') continue;
     for (const item of group.items) {
       const key = `${item.typeID}:${item.name}`;
       const existing = grouped.get(key);
@@ -652,6 +678,7 @@ const pickOutcome = (index: number) => {
           @leave="hideTipLater"
           @close="closeTip"
           @appraise="emit('appraise', tipItems)"
+          @refresh="(kind: ReadyKind) => readiness?.refresh(kind)"
         />
 
         <!-- 右侧面板 -->

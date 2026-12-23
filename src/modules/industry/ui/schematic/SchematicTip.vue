@@ -3,22 +3,39 @@ import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import type { ReadyState } from '@/modules/industry/domain/readiness';
+import type { ReadyAccess, ReadyKind } from '@/modules/industry/store/useJobReadiness';
 import type { RowIcon } from '../IndustrySchematic.vue';
 
 export interface TipItem {
   typeID: number;
   name: string;
   need: number;
-  have: number;
+  /** 没有数据时为 undefined：只写需要多少，不写成 0 */
+  have?: number;
+  state?: ReadyState;
+}
+export interface TipLine {
+  text: string;
+  state?: ReadyState;
 }
 export interface TipGroup {
   label: string;
-  icon: RowIcon | 'outcome';
+  icon: RowIcon | 'outcome' | 'skills' | 'job';
   items: TipItem[];
+  /** 没有物品的条目（蓝图、槽位）用文字写 */
+  lines?: TipLine[];
+}
+/** 某种角色数据的情况：缺数据时给出登录 / 授权 / 读取的操作 */
+export interface TipNote {
+  kind: ReadyKind;
+  access: ReadyAccess;
+  /** 补充说明（例如库存只算了哪些位置） */
+  extra?: string;
 }
 
 defineProps<{
-  tip: { groups: TipGroup[]; price: number; volume: number };
+  tip: { groups: TipGroup[]; price: number; volume: number; totals: boolean; notes: TipNote[] };
   tipStyle: Record<string, string>;
   pinned: boolean;
 }>();
@@ -27,8 +44,15 @@ const emit = defineEmits<{
   leave: [];
   close: [];
   appraise: [];
+  refresh: [kind: ReadyKind];
 }>();
 const i18n = useI18n();
+
+const MARKS: Partial<Record<ReadyState, string>> = { ok: '✓', missing: '✕', unknown: '?' };
+const markOf = (state: ReadyState | undefined) => (state ? MARKS[state] : undefined);
+const stateLabel = (state: ReadyState | undefined) =>
+  state && state !== 'idle' ? i18n.t(`industry.ready.state.${state}`) : undefined;
+const timeText = (value: number) => new Date(value).toLocaleString(i18n.locale.value);
 
 const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 </script>
@@ -51,20 +75,47 @@ const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFrac
       <div v-for="item in group.items" :key="item.typeID" class="isc-tip-row">
         <TypeImage :typeid="item.typeID" class="isc-tip-icon" />
         <TypeLabel class="isc-tip-name" :type-id="item.typeID" :name="item.name" :icon="false" />
-        <span class="isc-tip-count num" :class="{ 'is-short': item.have < item.need }">
-          {{ item.have.toLocaleString('en-US') }} / {{ item.need.toLocaleString('en-US') }}
+        <span class="isc-tip-count num" :class="`is-${item.state ?? 'idle'}`" :title="stateLabel(item.state)">
+          <template v-if="item.have !== undefined">{{ item.have.toLocaleString('en-US') }} / </template>{{ item.need.toLocaleString('en-US') }}
+          <i v-if="markOf(item.state)">{{ markOf(item.state) }}</i>
         </span>
       </div>
+      <div v-for="line in group.lines" :key="line.text" class="isc-tip-row">
+        <span class="isc-tip-text">{{ line.text }}</span>
+        <span v-if="markOf(line.state)" class="isc-tip-count" :class="`is-${line.state}`" :title="stateLabel(line.state)"><i>{{ markOf(line.state) }}</i></span>
+      </div>
     </template>
-    <div class="isc-tip-total">
+    <p v-for="note in tip.notes" :key="note.kind" class="isc-tip-note">
+      <template v-if="note.access.status === 'login'">
+        {{ i18n.t('industry.ready.login') }}
+        <router-link v-if="note.access.link" :to="note.access.link">{{ i18n.t('industry.ready.loginAction') }}</router-link>
+      </template>
+      <template v-else-if="note.access.status === 'grant'">
+        {{ i18n.t(`industry.ready.noData.${note.kind}`) }}
+        <router-link v-if="note.access.link" :to="note.access.link">{{ i18n.t('character.grant') }}</router-link>
+      </template>
+      <template v-else>
+        {{
+          note.access.updatedAt && note.access.status === 'loaded'
+            ? i18n.t(`industry.ready.readAt.${note.kind}`, { time: timeText(note.access.updatedAt) })
+            : i18n.t(`industry.ready.noData.${note.kind}`)
+        }}
+        <button type="button" :disabled="note.access.loading" @click="emit('refresh', note.kind)">
+          {{ i18n.t('character.refresh') }}
+        </button>
+        <span v-if="note.access.failed" role="alert">{{ i18n.t('industry.ready.failed') }}</span>
+      </template>
+      <template v-if="note.extra">{{ note.extra }}</template>
+    </p>
+    <div v-if="tip.totals" class="isc-tip-total">
       <span>{{ i18n.t('industry.tip.price') }}</span>
       <b class="num"><PriceText inline :value="tip.price" /></b>
     </div>
-    <div class="isc-tip-total">
+    <div v-if="tip.totals" class="isc-tip-total">
       <span>{{ i18n.t('industry.tip.volume') }}</span>
       <b class="num">{{ fmtVolume(tip.volume) }} m³</b>
     </div>
-    <div class="isc-tip-actions">
+    <div v-if="tip.totals" class="isc-tip-actions">
       <button type="button" class="isc-tip-appraise" @click="emit('appraise')">
         {{ i18n.t('industry.tip.appraise') }}
       </button>
@@ -140,11 +191,41 @@ const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFrac
 }
 
 .isc-tip-count {
+  color: #a9a8ac;
+  white-space: nowrap;
+}
+
+.isc-tip-count i {
+  margin-left: 6px;
+  font-style: normal;
+}
+
+.isc-tip-count.is-ok {
   color: #8fe05a;
 }
 
-.isc-tip-count.is-short {
+.isc-tip-count.is-missing {
   color: #ff4310;
+}
+
+.isc-tip-text {
+  flex: 1;
+}
+
+.isc-tip-note {
+  margin: 10px 0 0;
+  font-size: var(--t-md);
+  color: #a9a8ac;
+}
+
+.isc-tip-note button {
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .isc-tip-total {

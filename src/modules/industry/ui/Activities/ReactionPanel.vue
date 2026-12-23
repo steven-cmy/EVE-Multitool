@@ -191,6 +191,12 @@ const schematicRows = computed<SchematicRow[]>(() => [
     flex: true,
   },
 ]);
+/** 整条反应链每一级要求的技能（同一技能由开工条件取最高） */
+const stageSkills = computed(() =>
+  root.value
+    ? (chain.value?.stages ?? []).flatMap((stage) => table.value.get(stage.recipe.blueprintTypeID)?.activities.reaction?.skills ?? [])
+    : undefined,
+);
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 /** 「开始」：把这次反应的产物按数量加进生产计划 */
 const toPlan = () => {
@@ -224,6 +230,8 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
       :jobs-used="totalJobs"
       :jobs-max="slots"
       :can-start="Boolean(root && first)"
+      :required-skills="stageSkills"
+      :blocked="api.blocked.value ? $t('reaction.blocked') : undefined"
       hide-bonus
       @start="toPlan"
       @update:runs="(value: number) => (input.runs = value)"

@@ -332,6 +332,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
       :cost="plan?.attemptTotal"
       :manufacture="manufactureCarry"
       :can-start="Boolean(plan && t2Product)"
+      :required-skills="blueprint && (invention?.skills ?? [])"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
       @pick-slot="onPickSlot"
       @start="toManufacturing"

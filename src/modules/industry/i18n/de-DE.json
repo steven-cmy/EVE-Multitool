@@ -76,6 +76,42 @@
     "maxRuns": "Maximale Durchläufe",
     "noOutcome": "Kein Ergebnis ausgewählt",
     "selectOutcome": "Ergebnis wählen",
+    "ready": {
+      "skills": "Skills",
+      "noSkills": "Diese Aktivität erfordert keine Skills",
+      "blueprint": "Blaupause",
+      "needOriginal": "Benötigt eine Originalblaupause",
+      "needCopy": "Benötigt eine Blaupausenkopie",
+      "needAny": "Benötigt ein Original oder Kopien mit insgesamt {runs} Durchläufen",
+      "haveOriginal": "Du hast ein Original",
+      "haveCopy": "Du hast Kopien mit noch {runs} Durchläufen",
+      "haveNone": "Nicht unter den Blaupausen des Charakters (ohne Corporation-Blaupausen)",
+      "job": "Auftragsslots",
+      "slotsNeed": "Benötigt {need} Slot(s)",
+      "slotsMax": "Benötigt {need} von {max} Slots",
+      "slotsFree": "Benötigt {need} Slot(s); {free} von {max} frei",
+      "state": {
+        "ok": "Erfüllt",
+        "missing": "Fehlt",
+        "unknown": "Keine Daten"
+      },
+      "login": "Zum Prüfen einen Charakter einloggen.",
+      "loginAction": "Einloggen",
+      "noData": {
+        "skills": "Noch keine Skilldaten für diesen Charakter.",
+        "assets": "Noch keine Inventardaten für diesen Charakter.",
+        "blueprints": "Noch keine Blaupausendaten für diesen Charakter.",
+        "jobs": "Noch keine Industrieauftragsdaten für diesen Charakter."
+      },
+      "readAt": {
+        "skills": "Skills gelesen: {time}",
+        "assets": "Inventar gelesen: {time}",
+        "blueprints": "Blaupausen gelesen: {time}",
+        "jobs": "Industrieaufträge gelesen: {time}"
+      },
+      "stockLimited": "Zählt nur die im Produktionsplan gewählten Lagerorte.",
+      "failed": "Lesen fehlgeschlagen"
+    },
     "tip": {
       "items": "Gegenstände",
       "minerals": "Materialien",
