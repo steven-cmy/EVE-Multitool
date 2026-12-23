@@ -360,7 +360,8 @@
       "mutate": "Atributos mutados",
       "revertMutation": "Revertir mutación",
       "importItem": "Importar objeto",
-      "structureCore": "Núcleo cuántico"
+      "structureCore": "Núcleo cuántico",
+      "boosts": "Bonificaciones de mando"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
@@ -463,6 +464,22 @@
       "coreInstall": "Haz clic para instalarlo",
       "coreRemove": "Haz clic para quitarlo",
       "coreHint": "No cambia las estadísticas. Sin núcleo, una estructura nueva se queda en la fase de activación con el casco expuesto, y no hay equipamiento de naves, anclaje ni reparación"
+    },
+    "boosts": {
+      "title": "Bonificaciones de mando",
+      "all": "{name}: todas",
+      "addLink": "Añadir bonificación estándar…",
+      "addFit": "Añadir un ajuste que bonifica…",
+      "noFits": "No hay ajustes con un estallido de mando cargado",
+      "strengthLabel": "Bonificación de nave",
+      "noShipBonus": "Sin bonificación de nave",
+      "shipBonus": "Bonificación de nave {percent} %/nivel",
+      "mindlink": "Neuroenlace",
+      "currentSkills": "Habilidades actuales",
+      "update": "Actualizar",
+      "outdated": "El ajuste original se ha guardado con cambios",
+      "remove": "Quitar",
+      "hint": "Las bonificaciones estándar suponen habilidades al máximo y estallidos de mando T2. De cada tipo solo cuenta la más fuerte."
     }
   }
 }

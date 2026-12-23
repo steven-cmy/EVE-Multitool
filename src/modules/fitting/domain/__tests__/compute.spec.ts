@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { load_eft, post_load, type Fit } from '@eveshipfit/dogma-engine';
 import { computeFit } from '../engine/compute';
+import { applyIncoming } from '../engine/incoming';
 import { initEngineFromBytes } from '../engine/esf';
 import { normalizeEft } from '../importDetect';
 import { droneStacks, fighterStacks, normalizeBays } from '../model';
@@ -157,5 +158,32 @@ describe('computeFit 增效剂副作用', () => {
       computeFit(fit, { boosterEffects: [{ typeID, effects }] }).stats.shieldHp;
     // 2737 = 护盾容量惩罚
     expect(shield([2737])).toBeLessThan(shield([]));
+  });
+});
+
+describe('外部指挥加成', () => {
+  const target = () => load('[Drake, target]\n\nLarge Shield Extender II\n');
+  const booster = load_eft(
+    '[Claymore, boosts]\n\n\nShield Command Burst II, Shield Extension Charge\n',
+  );
+  const shield = (fit: Fit) => computeFit(fit).stats.ehp.shield;
+
+  it('由另一套装配提供；离线的指挥脉冲波不算', () => {
+    const base = shield(target());
+    const boosted = shield(applyIncoming(target(), { fits: [{ fit: booster, skills }] }));
+    expect(boosted).toBeGreaterThan(base * 1.1);
+    const offline: Fit = {
+      ...booster,
+      items: booster.items.map((item) => ({ ...item, state: 'offline' })),
+    };
+    expect(shield(applyIncoming(target(), { fits: [{ fit: offline, skills }] }))).toBe(base);
+  });
+
+  it('同类加成只取最强的一个', () => {
+    const weak = { link: 'shield_extension', strength: 0, mindlink: false };
+    const strong = { link: 'shield_all', strength: 5, mindlink: true };
+    const best = shield(applyIncoming(target(), { links: [strong] }));
+    expect(shield(applyIncoming(target(), { links: [weak, strong] }))).toBe(best);
+    expect(shield(applyIncoming(target(), { links: [weak] }))).toBeLessThan(best);
   });
 });

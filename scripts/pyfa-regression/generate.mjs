@@ -6,6 +6,8 @@
 //     按功能标签挑装配、生成条件，调 PyFa 算答案，写出夹具。
 //   node scripts/pyfa-regression/generate.mjs structures <PyFa 源码目录> <缓存目录>
 //     按固定种子给每种 Upwell 建筑随机装配，写出 structures.json（不需要先 pull，需要 public/sde）。
+//   node scripts/pyfa-regression/generate.mjs boosts <PyFa 源码目录> <缓存目录>
+//     从 cases.json 的装配里挑一批，加上标准指挥加成和提供加成的装配，写出 boosts.json。
 //
 // 详见同目录 README.md。
 import { execFileSync } from 'node:child_process';
@@ -315,6 +317,7 @@ function writeFixture(pyfaDir, cacheDir, cases, fixtureName) {
     const entry = byId[result.id];
     // 突变装配用 PyFa 实际算的那份（带突变属性）
     efts[result.id.split('#')[0]] = result.eft ?? entry.eft;
+    Object.assign(efts, entry.extraEfts);
     out.push({
       id: result.id,
       damage: entry.cfg.damage ?? [1, 1, 1, 1],
@@ -323,6 +326,7 @@ function writeFixture(pyfaDir, cacheDir, cases, fixtureName) {
       skills: uniform ? levels[0] : levels.join(''),
       mode: result.mode,
       // 每个模块一段：槽位首字母 + 序号 + 状态首字母，例如 h0a = 高槽 0 激活
+      ...(entry.boosts ? { boosts: entry.boosts } : {}),
       states: result.states.map(([rack, index, , state]) => `${RACK_CODE[rack]}${index}${STATE_CODE[state]}`).join(' '),
       drones: result.drones,
       fighters: result.fighters,
@@ -411,7 +415,61 @@ function structures(pyfaDir, cacheDir) {
   writeFixture(pyfaDir, cacheDir, cases, 'structures.json');
 }
 
+/** 固定种子的随机数 */
+function randomizer(start) {
+  let seed = start;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  return { random, pick: (list) => list[Math.floor(random() * list.length)] };
+}
+
+/** 从已有夹具里每种舰船取一套不带突变的装配 */
+function hullFits() {
+  const { efts } = JSON.parse(readFileSync(join(fixtureDir, 'cases.json'), 'utf8'));
+  const seen = new Set();
+  return Object.entries(efts).filter(([, eft]) => {
+    const hull = /^\[([^,]+),/.exec(eft)[1];
+    if (seen.has(hull) || /^\[1\] /m.test(eft)) return false;
+    seen.add(hull);
+    return true;
+  });
+}
+
+/** 指挥加成：每种标准加成至少几次，另外由装着指挥脉冲波的装配提供 */
+async function boosts(pyfaDir, cacheDir) {
+  mkdirSync(cacheDir, { recursive: true });
+  const { LINK_CATEGORIES } = await import(pathToFileURL(join(root, 'src/modules/fitting/domain/boosts.ts')).href);
+  const { random, pick } = randomizer(4242);
+  const { efts } = JSON.parse(readFileSync(join(fixtureDir, 'cases.json'), 'utf8'));
+  const boosters = Object.keys(efts).filter((id) => /Command Burst I+, .+ Charge|Mining Foreman Burst I+, /.test(efts[id]));
+  const targets = hullFits();
+  const keys = LINK_CATEGORIES.flatMap((category) => [category.key, ...category.links.map((link) => link.key)]);
+  const link = (key) => ({ link: key, strength: Math.floor(random() * 6), mindlink: random() < 0.5 });
+  const cases = [];
+  const add = (index, entry) => {
+    const [id, eft] = targets[index % targets.length];
+    cases.push({
+      id: `${id}#boost${index}`,
+      eft,
+      boosts: entry,
+      extraEfts: Object.fromEntries(entry.fits.map((fit) => [fit, efts[fit]])),
+      cfg: {
+        seed: index,
+        links: entry.links.map((item) => ({ type: item.link, strength: item.strength, mindlink: item.mindlink })),
+        boosters_fits: entry.fits.map((fit) => efts[fit]),
+      },
+    });
+  };
+  keys.forEach((key, index) => add(index, { links: [link(key)], fits: [] }));
+  // 几条叠在一起：同类取最强
+  for (let index = 0; index < 30; index++) {
+    const links = Array.from({ length: Math.floor(random() * 4) }, () => link(pick(keys)));
+    add(keys.length + index, { links, fits: [pick(boosters), ...(random() < 0.4 ? [pick(boosters)] : [])] });
+  }
+  writeFixture(pyfaDir, cacheDir, cases, 'boosts.json');
+}
+
 if (command === 'pull') await pull(args[0]);
 else if (command === 'build') build(resolve(args[0]), resolve(args[1]));
 else if (command === 'structures') structures(resolve(args[0]), resolve(args[1]));
-else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures <pyfa-src> <cache>');
+else if (command === 'boosts') await boosts(resolve(args[0]), resolve(args[1]));
+else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures|boosts <pyfa-src> <cache>');

@@ -1,6 +1,7 @@
 import type { Environment, Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import type { EngineRequest, EngineResponse } from './worker';
 import type { ComputeResult } from './compute';
+import type { IncomingRequest } from './incoming';
 
 export type EngineStage = 'engine' | 'data' | 'init';
 export type EngineProgress = (stage: EngineStage) => void;
@@ -17,6 +18,8 @@ export interface CalcRequest {
   turrets?: number[];
   /** 收割者类末日武器的 typeID */
   singleHit?: number[];
+  /** 外部影响：指挥加成等 */
+  incoming?: IncomingRequest;
   validate?: boolean;
 }
 

@@ -418,6 +418,14 @@
               : i18n.t('fitting.window.waitEngine')
           }}
         </div>
+        <BoostPanel
+          v-if="hasShip && !isStructure"
+          :boosts="scenario.boosts ?? []"
+          :sources="boosterSources"
+          :type-name="typeName"
+          :newer-fit="newerFit"
+          @update="(boosts) => updateScenario({ boosts }, 'boosts')"
+        />
         <FittingSettings />
       </aside>
     </div>
@@ -606,6 +614,8 @@ import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
 import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
+import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
+import { useFitScenario } from '@/modules/fitting/ui/useFitScenario';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';
@@ -803,6 +813,14 @@ const {
   activeTab,
   flash,
   recalculate,
+});
+const { scenario, boosterSources, newerFit, updateScenario } = useFitScenario({
+  fit,
+  tabs,
+  activeTabId,
+  fittingStore,
+  indexByType,
+  updateFit,
 });
 const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = useFitView({
   indexByType,

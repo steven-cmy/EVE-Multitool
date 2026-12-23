@@ -360,7 +360,8 @@
       "mutate": "Attributs mutés",
       "revertMutation": "Annuler la mutation",
       "importItem": "Importer un objet",
-      "structureCore": "Réacteur quantique"
+      "structureCore": "Réacteur quantique",
+      "boosts": "Bonus de commandement"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
@@ -463,6 +464,22 @@
       "coreInstall": "Cliquer pour installer",
       "coreRemove": "Cliquer pour retirer",
       "coreHint": "Ne change pas les statistiques. Sans réacteur, une nouvelle structure reste en phase de mise en ligne, coque exposée, et l'équipement des vaisseaux, l'amarrage et les réparations sont indisponibles"
+    },
+    "boosts": {
+      "title": "Bonus de commandement",
+      "all": "{name} : tous",
+      "addLink": "Ajouter un bonus standard…",
+      "addFit": "Ajouter un fitting qui donne des bonus…",
+      "noFits": "Aucun fitting avec une salve de commandement chargée",
+      "strengthLabel": "Bonus de vaisseau",
+      "noShipBonus": "Aucun bonus de vaisseau",
+      "shipBonus": "Bonus de vaisseau {percent} %/niveau",
+      "mindlink": "Lien neural",
+      "currentSkills": "Compétences actuelles",
+      "update": "Mettre à jour",
+      "outdated": "Le fitting d’origine a été enregistré avec des modifications",
+      "remove": "Retirer",
+      "hint": "Les bonus standard supposent des compétences au maximum et des salves de commandement T2. Seul le plus fort de chaque type s’applique."
     }
   }
 }
