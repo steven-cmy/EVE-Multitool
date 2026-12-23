@@ -118,7 +118,7 @@ export function visibleColumns(profile: OverviewProfile, tab?: OverviewTab): str
 const labelValue = (type: string | null, object: SampleObject, typeName: string) => {
   switch (type) {
     case 'pilot name':
-      return object.pilot;
+      return displayName(object, typeName);
     case 'corporation':
       return object.corporation;
     case 'alliance':
@@ -144,7 +144,28 @@ const wrap = (label: ShipLabel, body: string) => {
   return out;
 };
 
-/** 太空里舰船旁边的文字（EVE 标记文本）；没有对应内容的段（比如没有联盟）整段跳过 */
+/** 总览的名称列和目标栏用的名字：舰船是驾驶员，建筑是它自己的名字，其他是类型名 */
+export const displayName = (object: SampleObject, typeName: string): string =>
+  object.pilot ?? (object.kind === 'structure' ? object.shipName : undefined) ?? typeName;
+
+/**
+ * 太空里 bracket 旁边的文字（EVE 标记文本）。建筑和舰船一样按“舰船文字”设置显示，
+ * 驾驶员那一段是建筑的名字。后面跟着停靠人数和距离，沿用文字里没有关闭的样式。
+ */
+export function bracketLabel(
+  profile: OverviewProfile,
+  object: SampleObject,
+  typeName: string,
+): string {
+  const labelled = object.pilot !== undefined || object.kind === 'structure';
+  return [
+    labelled ? shipLabelMarkup(profile, object, typeName) : typeName,
+    ...(object.structure ? [`[${object.structure.docked}]`] : []),
+    formatDistance(object.distance),
+  ].join(' ');
+}
+
+/** “舰船文字”设置拼出来的文字；没有对应内容的段（比如没有联盟）整段跳过 */
 export function shipLabelMarkup(
   profile: OverviewProfile,
   object: SampleObject,

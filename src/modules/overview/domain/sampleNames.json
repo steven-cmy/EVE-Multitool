@@ -1,0 +1,467 @@
+{
+  "11": {
+    "en": "Planet (Temperate)",
+    "es": "Planeta (templado)",
+    "fr": "Planète (tempérée)",
+    "ja": "惑星（温暖）",
+    "ko": "온대 행성",
+    "zh": "行星（温和）"
+  },
+  "16": {
+    "en": "Stargate (Caldari System)",
+    "es": "Portal estelar (sistema caldari)",
+    "fr": "Portail stellaire (système caldari)",
+    "ja": "スターゲート（カルダリシステム）",
+    "ko": "스타게이트 (칼다리 항성계)",
+    "zh": "星门（加达里星系）"
+  },
+  "23": {
+    "en": "Cargo Container",
+    "es": "Contenedor de carga",
+    "fr": "Conteneur de fret",
+    "ja": "カーゴコンテナ",
+    "ko": "화물 컨테이너",
+    "zh": "集装箱货柜"
+  },
+  "54": {
+    "en": "Caldari Logistics Station",
+    "es": "Estación logística caldari",
+    "fr": "Station logistique caldari",
+    "ja": "カルダリ物流ステーション",
+    "ko": "칼다리 지원 정거장",
+    "zh": "空间站（加达里4）"
+  },
+  "2384": {
+    "en": "Guristas Imputor",
+    "es": "Imputor de los Guristas",
+    "fr": "Imputateur guristas",
+    "ja": "ガリスタスインピュター",
+    "ko": "구리스타스 임퓨터",
+    "zh": "古斯塔斯 输入者"
+  },
+  "10013": {
+    "en": "Angel Hijacker",
+    "es": "Secuestrador de los Ángeles",
+    "fr": "Pirate angel",
+    "ja": "エンジェルハイジャッカー",
+    "ko": "엔젤 카르텔 납치범",
+    "zh": "天使集团 劫持者"
+  },
+  "10016": {
+    "en": "Angel Raider",
+    "es": "Saqueador de los Ángeles",
+    "fr": "Raider angel",
+    "ja": "エンジェルレイダー",
+    "ko": "엔젤 카르텔 레이더",
+    "zh": "天使集团 奇袭者"
+  },
+  "11029": {
+    "en": "Guristas Destructor",
+    "es": "Destructor de los Guristas",
+    "fr": "Destructeur guristas",
+    "ja": "ガリスタスデストラクター",
+    "ko": "구리스타스 디스트럭터",
+    "zh": "古斯塔斯 捣毁者"
+  },
+  "11036": {
+    "en": "Guristas Killer",
+    "es": "Homicida de los Guristas",
+    "fr": "Tueur guristas",
+    "ja": "ガリスタスキラー",
+    "ko": "구리스타스 킬러",
+    "zh": "古斯塔斯 杀手"
+  },
+  "11894": {
+    "en": "Angel Breaker",
+    "es": "Quebrantador de los Ángeles",
+    "fr": "Briseur angel",
+    "ja": "エンジェルブレイカー",
+    "ko": "엔젤 카르텔 브레이커",
+    "zh": "天使集团 破阵者"
+  },
+  "11899": {
+    "en": "Angel General",
+    "es": "General de los Ángeles",
+    "fr": "Général angel",
+    "ja": "エンジェルジェネラル",
+    "ko": "엔젤 카르텔 장군",
+    "zh": "天使集团 将军"
+  },
+  "11900": {
+    "en": "Angel Warlord",
+    "es": "Señor de la guerra de los Ángeles",
+    "fr": "Seigneur de guerre angel",
+    "ja": "エンジェルウォーロード",
+    "ko": "엔젤 카르텔 워로드",
+    "zh": "天使集团 军阀"
+  },
+  "11935": {
+    "en": "Guristas Extinguisher",
+    "es": "Extintor de los Guristas",
+    "fr": "Extincteur guristas",
+    "ja": "ガリスタスエクスティンギッシャー",
+    "ko": "구리스타스 익스팅귀시",
+    "zh": "古斯塔斯 泯灭者"
+  },
+  "13542": {
+    "en": "Domination Nephilim",
+    "es": "Nephilim de los Dominantes",
+    "fr": "Nephilim domination",
+    "ja": "ドミネーションネピリム",
+    "ko": "도미네이션 네피림",
+    "zh": "主天使 捺菲力姆"
+  },
+  "13588": {
+    "en": "Dread Guristas Eradicator",
+    "es": "Erradicador de los Guristas Aterradores",
+    "fr": "Éradicateur dread guristas",
+    "ja": "ドレッドガリスタスエラディケイター",
+    "ko": "드레드 구리스타스 이레디케이터",
+    "zh": "恐惧古斯塔斯 根除者"
+  },
+  "17831": {
+    "en": "Acceleration Gate",
+    "es": "Portal de aceleración",
+    "fr": "Portail d'accélération",
+    "ja": "アクセラレーションゲート",
+    "ko": "액셀레이션 게이트",
+    "zh": "加速轨道"
+  },
+  "21094": {
+    "en": "Cynosural Field",
+    "es": "Campo cinosural",
+    "fr": "Champ cynosural",
+    "ja": "サイノシュラルフィールド",
+    "ko": "사이노슈럴 필드",
+    "zh": "诱导力场"
+  },
+  "22822": {
+    "en": "Angel Legionnaire",
+    "es": "Legionario de los Ángeles",
+    "fr": "Légionnaire angel",
+    "ja": "エンジェルレジオネラ",
+    "ko": "엔젤 카르텔 레지네어",
+    "zh": "天使集团 退伍军人"
+  },
+  "23312": {
+    "en": "Guristas Nihilist",
+    "es": "Nihilista de los Guristas",
+    "fr": "Nihiliste guristas",
+    "ja": "ガリスタスニヒリスト",
+    "ko": "구리스타스 니힐리스트",
+    "zh": "古斯塔斯 虚无者"
+  },
+  "23322": {
+    "en": "Guristas Enforcer",
+    "es": "Enforcer de los Guristas",
+    "fr": "Bourreau guristas",
+    "ja": "ガリスタスエンフォーサー",
+    "ko": "구리스타스 인포서",
+    "zh": "古斯塔斯 强制者"
+  },
+  "26468": {
+    "en": "Wreck",
+    "es": "Restos",
+    "fr": "Épave",
+    "ja": "残骸",
+    "ko": "잔해",
+    "zh": "残骸"
+  },
+  "26561": {
+    "en": "Angel Small Wreck",
+    "es": "Restos pequeños de los Ángeles",
+    "fr": "Épave de vaisseau léger angel",
+    "ja": "エンジェル小型船の残骸",
+    "ko": "엔젤 카르텔 소형 함선 잔해",
+    "zh": "天使联合企业小型残骸"
+  },
+  "26563": {
+    "en": "Angel Large Wreck",
+    "es": "Restos grandes de los Ángeles",
+    "fr": "Épave de vaisseau lourd angel",
+    "ja": "エンジェル大型船の残骸",
+    "ko": "엔젤 카르텔 대형 함선 잔해",
+    "zh": "天使联合企业大型残骸"
+  },
+  "26574": {
+    "en": "Guristas Medium Wreck",
+    "es": "Restos medianos de los Guristas",
+    "fr": "Épave de vaisseau intermédiaire guristas",
+    "ja": "ガリスタス中型船の残骸",
+    "ko": "구리스타스 중형 함선 잔해",
+    "zh": "古斯塔斯中型残骸"
+  },
+  "26575": {
+    "en": "Guristas Large Wreck",
+    "es": "Restos grandes de los Guristas",
+    "fr": "Épave de vaisseau lourd guristas",
+    "ja": "ガリスタス大型船の残骸",
+    "ko": "구리스타스 대형 함선 잔해",
+    "zh": "古斯塔斯大型残骸"
+  },
+  "30192": {
+    "en": "Sleepless Defender",
+    "es": "Defensor insomne",
+    "fr": "Défenseur insomniaque",
+    "ja": "眠らないディフェンダー",
+    "ko": "잠들지 않는 디펜더",
+    "zh": "长明防卫者"
+  },
+  "30199": {
+    "en": "Sleepless Guardian",
+    "es": "Guardián insomne",
+    "fr": "Guardian insomniaque",
+    "ja": "眠らないガーディアン",
+    "ko": "잠들지 않는 가디언",
+    "zh": "长明守卫"
+  },
+  "30200": {
+    "en": "Awakened Patroller",
+    "es": "Patrullero despertado",
+    "fr": "Patrouilleur éveillé",
+    "ja": "警戒中のパトロール",
+    "ko": "깨어난 순찰선",
+    "zh": "苏醒的巡逻者"
+  },
+  "30206": {
+    "en": "Awakened Sentinel",
+    "es": "Centinela despertado",
+    "fr": "Sentinelle éveillée",
+    "ja": "警戒中のセンチネル",
+    "ko": "깨어난 센티넬",
+    "zh": "苏醒的卫士"
+  },
+  "30209": {
+    "en": "Emergent Patroller",
+    "es": "Patrullero emergente",
+    "fr": "Patrouilleur émergent",
+    "ja": "緊急のパトロール",
+    "ko": "이머전트 순찰선",
+    "zh": "新生巡逻者"
+  },
+  "30216": {
+    "en": "Emergent Keeper",
+    "es": "Custodio emergente",
+    "fr": "Keeper émergent",
+    "ja": "緊急の番人",
+    "ko": "이머전트 키퍼",
+    "zh": "新生看护者"
+  },
+  "30459": {
+    "en": "Sleeper Large Wreck",
+    "es": "Restos sleepers grandes",
+    "fr": "Grande épave sleeper",
+    "ja": "スリーパー大型船の残骸",
+    "ko": "슬리퍼 대형 함선 잔해",
+    "zh": "冬眠者大型残骸"
+  },
+  "30831": {
+    "en": "Wormhole K162",
+    "es": "Agujero de gusano K162",
+    "fr": "Trou de ver K162",
+    "ja": "ワームホールK162",
+    "ko": "웜홀 K162",
+    "zh": "虫洞 K162"
+  },
+  "34495": {
+    "en": "Drifter Battleship",
+    "es": "Acorazado drifter",
+    "fr": "Cuirassé drifter",
+    "ja": "漂流者の戦艦",
+    "ko": "드리프터 배틀쉽",
+    "zh": "流浪者战列舰"
+  },
+  "37465": {
+    "en": "Guristas Dreadnought",
+    "es": "Superacorazado de los Guristas",
+    "fr": "Dreadnought guristas",
+    "ja": "ガリスタスの攻城艦",
+    "ko": "구리스타스 드레드노트",
+    "zh": "古斯塔斯无畏舰"
+  },
+  "47437": {
+    "de": "Kurzstrecken-Triglavia-Suppressor abweichender Automaten",
+    "en": "Short-Range Deviant Automata Suppressor",
+    "es": "Supresor de Discordante Autómata de corto alcance",
+    "fr": "Suppresseur d'automates déviants à courte portée",
+    "ja": "近距離逸脱したオートマタサプレッサー",
+    "ko": "단거리 디바이언트 오토마타 억제기",
+    "ru": "Подавитель непокорных автоматов ближнего радиуса действия",
+    "zh": "近距异常自动装置抑制器"
+  },
+  "47685": {
+    "en": "Transfer Conduit (Triglavian)",
+    "es": "Conducto de transferencia (triglaviano)",
+    "fr": "Conduit de transfert (Triglavian)",
+    "ja": "移送コンジット（トリグラビアン）",
+    "ko": "트리글라비안 연결 전송기",
+    "zh": "传输导管(三神裔)"
+  },
+  "47686": {
+    "en": "Origin Conduit (Triglavian)",
+    "es": "Conducto de origen (triglaviano)",
+    "fr": "Conduit d'origine (Triglavian)",
+    "ja": "オリジン・コンジット（トリグラビアン）",
+    "ko": "트리글라비안 귀환 전송기",
+    "zh": "初始导管(三神裔)"
+  },
+  "47847": {
+    "en": "Sparkneedle Tessella",
+    "es": "Tessella de ataque chispeante",
+    "fr": "Tessella d'aiguille-étincelle",
+    "ja": "スパークニードル・テッセラ",
+    "ko": "스파크니들 테셀라",
+    "zh": "闪针 泰斯拉"
+  },
+  "47851": {
+    "en": "Snarecaster Tessella",
+    "es": "Tessella trampera",
+    "fr": "Tessella de lance-piège",
+    "ja": "スネアキャスター・テッセラ",
+    "ko": "스네어캐스터 테셀라",
+    "zh": "诱捕 泰斯拉"
+  },
+  "47860": {
+    "en": "Plateforger Tessella",
+    "es": "Tessella forjador",
+    "fr": "Tessella de forge-blindage",
+    "ja": "プレートフォージャー・テッセラ",
+    "ko": "장갑제련자 테셀라",
+    "zh": "熔铸 泰斯拉"
+  },
+  "47878": {
+    "en": "Bathyic Abyssal Overmind",
+    "es": "Overmind abisal bathyic",
+    "fr": "Suresprit abyssal Bathyic",
+    "ja": "バシイック・アビサル・オーバーマインド",
+    "ko": "베이틱 어비설 오버마인드",
+    "zh": "巴希克深渊主宰"
+  },
+  "47953": {
+    "en": "Drifter Foothold Battleship",
+    "es": "Acorazado de posición drifter",
+    "fr": "Cuirassé d'ancrage Drifter",
+    "ja": "ドリフター制圧戦艦",
+    "ko": "드리프터 본대 배틀쉽",
+    "zh": "流浪者支点战列舰"
+  },
+  "47958": {
+    "en": "Drifter Entanglement Cruiser",
+    "es": "Crucero de entrelazamiento drifter",
+    "fr": "Croiseur d'intrication Drifter",
+    "ja": "ドリフター・エンタングルメント巡洋艦",
+    "ko": "드리프터 인탱글먼트 크루저",
+    "zh": "流浪者缠绕巡洋舰"
+  },
+  "48086": {
+    "en": "Ghosting Damavik",
+    "es": "Damavik desorientadora",
+    "fr": "Damavik fantomatique",
+    "ja": "ゴースティング・ダマヴィク",
+    "ko": "고스트 다마비크",
+    "zh": "游荡的达玛维克级"
+  },
+  "48087": {
+    "en": "Starving Vedmak",
+    "es": "Vedmak famélica",
+    "fr": "Vedmak affamé",
+    "ja": "スターヴィング・ヴェドマック",
+    "ko": "스타브 베드마크",
+    "zh": "饥饿的维德马克级"
+  },
+  "48088": {
+    "en": "Tangling Damavik",
+    "es": "Damavik enredadora",
+    "fr": "Damavik enchevêtré",
+    "ja": "タングリング・ダマヴィク",
+    "ko": "탱글러 다마비크",
+    "zh": "纠结的达玛维克级"
+  },
+  "48090": {
+    "en": "Starving Damavik",
+    "es": "Damavik privadora",
+    "fr": "Damavik affamé",
+    "ja": "スターヴィング・ダマヴィク",
+    "ko": "스타브 다마비크",
+    "zh": "饥饿的达玛维克级"
+  },
+  "48091": {
+    "en": "Harrowing Vedmak",
+    "es": "Vedmak devastadora",
+    "fr": "Vedmak déchirant",
+    "ja": "ハローイング・ヴェドマック",
+    "ko": "해로우 베드마크",
+    "zh": "可怕的维德马克级"
+  },
+  "48122": {
+    "en": "Striking Leshak",
+    "es": "Leshak canceladora",
+    "fr": "Leshak frappant",
+    "ja": "ストライキング・レシャク",
+    "ko": "스트라이커 레샤크",
+    "zh": "醒目的勒沙克级"
+  },
+  "48123": {
+    "en": "Renewing Leshak",
+    "es": "Leshak renovadora",
+    "fr": "Leshak renouvelé",
+    "ja": "リニューイング・レシャク",
+    "ko": "리뉴 레샤크",
+    "zh": "复原的勒沙克级"
+  },
+  "48234": {
+    "en": "Ephialtes Lancer",
+    "es": "Lancer Ephialtes",
+    "fr": "Lancier Ephialtes",
+    "ja": "エフィアルテス・ランサー",
+    "ko": "에피알테스 랜서",
+    "zh": "厄菲阿尔特 执矛者"
+  },
+  "48241": {
+    "en": "Lucid Escort",
+    "es": "Escolta lúcido",
+    "fr": "Escorteur lucide",
+    "ja": "ルシッド護衛艦",
+    "ko": "루시드 호위함",
+    "zh": "清醒的 护航者"
+  },
+  "48248": {
+    "en": "Lucid Watchman",
+    "es": "Vigía lúcido",
+    "fr": "Veilleur lucide",
+    "ja": "ルシッド・ウォッチマン",
+    "ko": "루시드 경비선",
+    "zh": "清醒的 看守者"
+  },
+  "48252": {
+    "en": "Lucid Deepwatcher",
+    "es": "Vigía profundo lúcido",
+    "fr": "Scrutateur lucide",
+    "ja": "ルシッド・ディープウォーター",
+    "ko": "루시드 딥워쳐",
+    "zh": "清醒的 深度观察者"
+  },
+  "48263": {
+    "en": "Embergrip Tessera",
+    "fr": "Tessera de poigne de braise",
+    "ja": "エンバーグリップ・テッセラ",
+    "ko": "엠버그립 테세라",
+    "zh": "余烬之握 泰塞拉"
+  },
+  "49689": {
+    "en": "Triglavian Biocombinative Cache",
+    "es": "Reserva biocombinativa triglaviana",
+    "fr": "Cache triglavian biocombinative",
+    "ja": "トリグラビアン・バイオコンビナティブキャッシュ",
+    "ko": "트리글라비안 바이오결합형 저장고",
+    "zh": "三神裔生化结合贮藏"
+  },
+  "52414": {
+    "en": "Triglavian Small Wreck",
+    "es": "Restos triglavianos pequeños",
+    "fr": "Épave de vaisseau léger triglavian",
+    "ja": "小規模なトリグラビアンの残骸",
+    "ko": "트리글라비안 소형 잔해",
+    "zh": "三神裔小型残骸"
+  }
+}

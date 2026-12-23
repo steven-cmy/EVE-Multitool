@@ -5,17 +5,18 @@ import {
   isRunning,
   openingStates,
   retarget,
-  SHIP_MODULES,
   type ModuleState,
+  type ShipModule,
 } from '@/modules/overview/domain/combat';
 
 /** 自己船上装备的运行状态：点击、跑完一轮后停下、目标变化。换场景时重新开场 */
 export function useModules(
   scene: Ref<string>,
+  modules: Ref<readonly ShipModule[]>,
   locked: Ref<readonly string[]>,
   active: Ref<string | undefined>,
 ) {
-  const states = ref<ModuleState[]>(openingStates(locked.value, Date.now()));
+  const states = ref<ModuleState[]>(openingStates(modules.value, locked.value, Date.now()));
   const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   const clear = (index: number) => {
@@ -25,7 +26,7 @@ export function useModules(
   const clearAll = () => [...timers.keys()].forEach(clear);
 
   function click(index: number) {
-    const module = SHIP_MODULES[index]!;
+    const module = modules.value[index]!;
     const before = states.value[index]!;
     const now = Date.now();
     const after = clickModule(module, before, active.value, now);
@@ -46,11 +47,11 @@ export function useModules(
   watch([scene, locked, active], ([nextScene], [lastScene]) => {
     if (nextScene !== lastScene) {
       clearAll();
-      states.value = openingStates(locked.value, Date.now());
+      states.value = openingStates(modules.value, locked.value, Date.now());
       return;
     }
     states.value = states.value.map((state, index) => {
-      const next = retarget(SHIP_MODULES[index]!, state, locked.value, active.value, Date.now());
+      const next = retarget(modules.value[index]!, state, locked.value, active.value, Date.now());
       if (!isRunning(next)) clear(index);
       return next;
     });

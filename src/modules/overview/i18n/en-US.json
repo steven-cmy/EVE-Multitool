@@ -163,9 +163,40 @@
     },
     "preview": {
       "title": "Preview",
-      "scene": {
+      "sceneType": "Scene type",
+      "category": {
         "small": "Small gang",
-        "battle": "Fleet battle"
+        "battle": "Fleet battle",
+        "ratting": "Ratting",
+        "mining": "Mining",
+        "abyssal": "Abyss",
+        "ess": "ESS"
+      },
+      "scene": {
+        "relations": "All standings",
+        "gateCamp": "Gate camp",
+        "structures": "At structures",
+        "fleets": "Fleet fight",
+        "capitals": "Capital brawl",
+        "siege": "Structure siege",
+        "anomaly": "Combat anomaly",
+        "capitalRatting": "Capital ratting",
+        "sleepers": "Wormhole Sleepers",
+        "belt": "Asteroid belt",
+        "ice": "Ice belt",
+        "moon": "Moon mining",
+        "gas": "Gas cloud",
+        "triglavian": "Triglavians",
+        "drifters": "Drifters",
+        "drones": "Rogue drones",
+        "mainBank": "Main bank",
+        "entrance": "At the entrance",
+        "reserveBank": "Reserve bank"
+      },
+      "structure": {
+        "vulnerable": "Vulnerable",
+        "reinforced": "Reinforced: 1d 4h 12m",
+        "anchoring": "Anchoring: 14m 30s"
       },
       "window": "Overview",
       "space": "Brackets in space",

@@ -163,9 +163,40 @@
     },
     "preview": {
       "title": "미리보기",
-      "scene": {
+      "sceneType": "장면 종류",
+      "category": {
         "small": "소규모",
-        "battle": "함대전"
+        "battle": "함대전",
+        "ratting": "랫팅",
+        "mining": "채굴",
+        "abyssal": "어비설",
+        "ess": "ESS"
+      },
+      "scene": {
+        "relations": "여러 관계",
+        "gateCamp": "게이트 캠프",
+        "structures": "구조물 주변",
+        "fleets": "함대 교전",
+        "capitals": "캐피탈 난전",
+        "siege": "구조물 공방",
+        "anomaly": "전투 사이트",
+        "capitalRatting": "캐피탈 랫팅",
+        "sleepers": "웜홀 슬리퍼",
+        "belt": "소행성 벨트",
+        "ice": "아이스 벨트",
+        "moon": "위성 채굴",
+        "gas": "가스 성운",
+        "triglavian": "트리글라비안",
+        "drifters": "드리프터",
+        "drones": "로그 드론",
+        "mainBank": "주 저장고",
+        "entrance": "입구",
+        "reserveBank": "예비 저장고"
+      },
+      "structure": {
+        "vulnerable": "취약",
+        "reinforced": "강화: 1일 4시간 12분",
+        "anchoring": "위치 고정 중: 14분 30초"
       },
       "window": "오버뷰",
       "space": "우주 브래킷",

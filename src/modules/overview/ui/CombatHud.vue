@@ -59,7 +59,7 @@
             @mouseenter="hovered = index"
             @mouseleave="hovered = undefined"
           >
-            <img :src="typeIconUrl(SHIP_MODULES[index]!.typeID)" alt="" />
+            <img :src="typeIconUrl(modules[index]!.typeID)" alt="" />
           </button>
         </div>
       </div>
@@ -67,8 +67,8 @@
 
     <div class="modules" role="group" :aria-label="$t('overview.preview.modules')">
       <button
-        v-for="(module, index) in SHIP_MODULES"
-        :key="module.typeID"
+        v-for="(module, index) in modules"
+        :key="index"
         type="button"
         class="module"
         :class="[states[index]!.status, { hovered: hovered === index }]"
@@ -100,9 +100,9 @@ import { ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   isRunning,
-  SHIP_MODULES,
   type Health,
   type ModuleState,
+  type ShipModule,
 } from '@/modules/overview/domain/combat';
 import { formatDistance } from '@/modules/overview/domain/preview';
 import type { SampleObject } from '@/modules/overview/domain/samples';
@@ -127,6 +127,7 @@ export interface Target {
 const props = defineProps<{
   targets: Target[];
   activeId?: string;
+  modules: readonly ShipModule[];
   states: ModuleState[];
   hairlines: boolean;
 }>();
@@ -153,7 +154,7 @@ const healthText = (health: Health) =>
     armor: percent(health.armor),
     hull: percent(health.hull),
   });
-const moduleName = (index: number) => names.nameOf(SHIP_MODULES[index]!.typeID);
+const moduleName = (index: number) => names.nameOf(props.modules[index]!.typeID);
 const sinceOf = (index: number) => {
   const state = props.states[index]!;
   return isRunning(state) ? state.since : undefined;
