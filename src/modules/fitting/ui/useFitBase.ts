@@ -28,6 +28,8 @@ export interface EsiFitLink {
   fittingId: number;
   name: string;
   description: string;
+  /** 打开或保存时的内容；和现在的不同就是有改动（旧数据没有，当作有改动） */
+  signature?: string;
 }
 
 export interface FitTab {
@@ -118,7 +120,6 @@ export function useFitBase() {
   const viewMode = ref<'ring' | 'list'>('ring');
   const showImport = ref(false);
   const showExport = ref(false);
-  const showEsi = ref(false);
   const importFormat = ref<'auto' | 'eft' | 'dna' | 'xml' | 'esi' | 'esf' | 'item'>('auto');
   const importText = ref('');
   const importError = ref<string>();
@@ -274,7 +275,6 @@ export function useFitBase() {
     viewMode,
     showImport,
     showExport,
-    showEsi,
     importFormat,
     importText,
     importError,

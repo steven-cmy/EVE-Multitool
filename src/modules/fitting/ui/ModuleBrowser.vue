@@ -80,7 +80,8 @@
     </div>
 
     <div class="browser-list">
-      <!-- 已保存的装配（舰船和装配标签） -->
+      <!-- 游戏内装配（装配页放进来），然后是保存在浏览器里的 -->
+      <slot v-if="tab === 'hulls'" name="fits" :query="query" />
       <template v-if="tab === 'hulls' && !query && savedFits.length > 0">
         <div class="browser-heading">{{ i18n.t('fitting.browser.saved') }}</div>
         <button
@@ -92,8 +93,10 @@
         >
           <span class="browser-row-name">{{ saved.name }}</span>
         </button>
-        <div class="browser-heading">{{ i18n.t('fitting.browser.hulls') }}</div>
       </template>
+      <div v-if="tab === 'hulls' && !query" class="browser-heading">
+        {{ i18n.t('fitting.browser.hulls') }}
+      </div>
 
       <div v-if="tab === 'charges' && activeChargeContext" class="browser-heading">
         {{ i18n.t('fitting.browser.chargesFor', { module: activeChargeContext.moduleName }) }}
@@ -185,6 +188,8 @@ export type BrowserTab = 'hulls' | 'modules' | 'charges';
 
 const props = defineProps<{
   savedFits: { id: string; name: string; shipTypeID?: number }[];
+  /** 游戏内装配用到的舰船，和 `savedFits` 一起算作有装配的舰船 */
+  gameShipTypes?: number[];
   /** 当前选中的装备能装的弹药组；没有时弹药标签显示整棵市场树 */
   chargeContext?: { groups: number[]; size?: number; moduleName: string };
   /** 环里能装弹药的装备（按类型去重）；点图标可过滤出它能装的所有弹药 */
@@ -235,9 +240,9 @@ const fittedShipsOnly = ref(false);
 const savedShipIDs = computed(
   () =>
     new Set(
-      props.savedFits
-        .map((fit) => fit.shipTypeID)
-        .filter((id): id is number => typeof id === 'number' && id > 0),
+      [...props.savedFits.map((fit) => fit.shipTypeID), ...(props.gameShipTypes ?? [])].filter(
+        (id): id is number => typeof id === 'number' && id > 0,
+      ),
     ),
 );
 const query = ref('');

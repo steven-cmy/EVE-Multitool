@@ -28,9 +28,6 @@
       <button type="button" class="fw-btn" @click="shareLink">
         {{ i18n.t('fitting.window.share') }}
       </button>
-      <button type="button" class="fw-btn" @click="showEsi = true">
-        {{ i18n.t('fitting.character.title') }}
-      </button>
       <span v-if="engineStatus === 'loading'" class="fw-engine">
         {{ i18n.t(`fitting.engine.${engineStage}`) }} — {{ engineProgress }}%
       </span>
@@ -47,12 +44,20 @@
         :class="{ 'is-active': tab.id === activeTabId }"
         @click="activateTab(tab.id)"
       >
+        <span
+          v-if="unsavedTabs.has(tab.id)"
+          class="fw-tab-unsaved"
+          role="img"
+          :title="i18n.t('fitting.character.unsaved')"
+          :aria-label="i18n.t('fitting.character.unsaved')"
+          >●</span
+        >
         <span class="fw-tab-name">{{ tab.name || i18n.t('fitting.window.newFit') }}</span>
         <button
           type="button"
           class="fw-tab-close"
           :aria-label="i18n.t('fitting.window.closeTab')"
-          @click.stop="closeTab(tab.id)"
+          @click.stop="requestCloseTab(tab.id)"
         >
           ×
         </button>
@@ -67,11 +72,24 @@
       </button>
     </div>
 
+    <div v-if="esiNotice && !showSaveAs" class="fw-banner is-error fw-esi-notice" role="alert">
+      <span>{{ esiNotice }}</span>
+      <button
+        type="button"
+        class="fw-tab-close"
+        :aria-label="i18n.t('fitting.character.dismiss')"
+        @click="esiNotice = undefined"
+      >
+        ×
+      </button>
+    </div>
+
     <div v-if="activeTab" class="fw-body">
       <!-- 左栏：舰船和装配 / 装备 / 弹药 -->
       <aside v-if="mode === 'desktop'" class="fw-left">
         <ModuleBrowser
           :saved-fits="savedFits"
+          :game-ship-types="esiShipTypes"
           :charge-context="chargeContext"
           :charge-modules="chargeModules"
           :requested-tab="requestedTab"
@@ -83,18 +101,36 @@
           @charge="onCharge"
           @load-saved="loadSaved"
           @clear-slot-filter="slotFilter = undefined"
-        />
+        >
+          <template #fits="{ query }">
+            <EsiFitList
+              v-bind="esiListProps"
+              :query="query"
+              @open="openEsi"
+              @remove="removeEsi"
+              @refresh="loadList"
+            />
+          </template>
+        </ModuleBrowser>
         <div class="fw-actions">
           <button type="button" class="fw-btn" @click="showImport = true">
             {{ i18n.t('fitting.window.import') }}
           </button>
-          <button type="button" class="fw-btn" @click="saveFit">
+          <button type="button" class="fw-btn is-save" :disabled="busy" @click="save">
             {{ i18n.t('fitting.editor.save') }}
+          </button>
+          <button type="button" class="fw-btn" :disabled="busy" @click="openSaveAs">
+            {{ i18n.t('fitting.character.saveAs') }}
           </button>
           <button type="button" class="fw-btn" @click="openExport">
             {{ i18n.t('fitting.editor.export') }}
           </button>
-          <button type="button" class="fw-btn" :disabled="!activeId" @click="removeSaved">
+          <button
+            type="button"
+            class="fw-btn"
+            :disabled="busy || !canRemove"
+            @click="removeCurrent"
+          >
             {{ i18n.t('fitting.editor.delete') }}
           </button>
         </div>
@@ -116,7 +152,7 @@
                 class="fw-violations"
                 :aria-label="i18n.t('fitting.editor.violations')"
               >
-                <span aria-hidden="true">⚠</span> {{ violations.length }}
+                <span aria-hidden="true">⚠</span> {{ groupedViolations.length }}
               </button>
             </template>
             <div class="fw-violation-list">
@@ -125,9 +161,12 @@
                   <span>{{ group.label }}</span>
                   <b v-if="group.count > 1" class="num">×{{ group.count }}</b>
                 </div>
-                <details v-if="group.details.length > 0">
+                <details v-if="group.lines.length > 0">
                   <summary>{{ i18n.t('fitting.editor.detail') }}</summary>
-                  <div v-for="(detail, index) in group.details" :key="index">{{ detail }}</div>
+                  <div v-for="(line, index) in group.lines" :key="index" class="fw-violation-line">
+                    <b v-if="line.title">{{ line.title }}</b>
+                    <div v-for="item in line.items" :key="item">{{ item }}</div>
+                  </div>
                 </details>
               </div>
             </div>
@@ -375,8 +414,11 @@
           <button type="button" class="fw-btn" @click="showImport = true">
             {{ i18n.t('fitting.window.import') }}
           </button>
-          <button type="button" class="fw-btn" @click="saveFit">
+          <button type="button" class="fw-btn is-save" :disabled="busy" @click="save">
             {{ i18n.t('fitting.editor.save') }}
+          </button>
+          <button type="button" class="fw-btn" :disabled="busy" @click="openSaveAs">
+            {{ i18n.t('fitting.character.saveAs') }}
           </button>
           <button type="button" class="fw-btn" @click="openExport">
             {{ i18n.t('fitting.editor.export') }}
@@ -436,6 +478,13 @@
       <button type="button" class="fw-btn is-primary" @click="newTab()">
         {{ i18n.t('fitting.window.newTab') }}
       </button>
+      <EsiFitList
+        class="fw-empty-fits"
+        v-bind="esiListProps"
+        @open="openEsi"
+        @remove="removeEsi"
+        @refresh="loadList"
+      />
     </div>
 
     <!-- 突变属性编辑：桌面盖住左栏，圆环和属性面板都看得到；平板 / 手机贴在底部 -->
@@ -468,6 +517,7 @@
       >
         <ModuleBrowser
           :saved-fits="savedFits"
+          :game-ship-types="esiShipTypes"
           :charge-context="chargeContext"
           :charge-modules="chargeModules"
           :requested-tab="requestedTab"
@@ -479,7 +529,17 @@
           @charge="onCharge"
           @load-saved="loadSaved"
           @clear-slot-filter="slotFilter = undefined"
-        />
+        >
+          <template #fits="{ query }">
+            <EsiFitList
+              v-bind="esiListProps"
+              :query="query"
+              @open="openEsi"
+              @remove="removeEsi"
+              @refresh="loadList"
+            />
+          </template>
+        </ModuleBrowser>
       </n-drawer-content>
     </n-drawer>
 
@@ -547,17 +607,36 @@
       </div>
     </n-modal>
 
-    <EsiFittings
-      v-model:show="showEsi"
-      :fit="hasShip ? fit : undefined"
+    <FitSaveAs
+      v-model:show="showSaveAs"
       :name="fitName"
-      :tab-id="activeTabId"
-      :link="activeTab?.esi"
-      :type-name="typeName"
-      :open-fitting="openEsi"
-      @saved="onEsiSaved"
-      @removed="onEsiRemoved"
+      :sections="sections"
+      :character-id="activeTab?.esi?.characterId"
+      :mutated="mutatedCount(fit)"
+      :busy="busy"
+      :error="esiNotice"
+      @save="saveAs"
     />
+
+    <n-modal
+      :show="question !== undefined"
+      preset="card"
+      :title="question?.action"
+      class="fw-modal"
+      @update:show="answer(false)"
+    >
+      <div class="fw-import">
+        <p class="fw-question">{{ question?.text }}</p>
+        <div class="fw-import-actions">
+          <n-button class="fw-question-ok" size="small" type="error" @click="answer(true)">{{
+            question?.action
+          }}</n-button>
+          <n-button size="small" @click="answer(false)">{{
+            i18n.t('fitting.character.cancel')
+          }}</n-button>
+        </div>
+      </div>
+    </n-modal>
 
     <!-- 模拟历史：撤销/重做共用的快照栈 -->
     <n-modal
@@ -639,8 +718,10 @@ import { useFitImport } from '@/modules/fitting/ui/useFitImport';
 import { useFitAmmo } from '@/modules/fitting/ui/useFitAmmo';
 import { useFitKeys } from '@/modules/fitting/ui/useFitKeys';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
-import EsiFittings from '@/modules/fitting/ui/EsiFittings.vue';
-import { useFitCharacter } from '@/modules/fitting/ui/useFitCharacter';
+import EsiFitList from '@/modules/fitting/ui/EsiFitList.vue';
+import FitSaveAs from '@/modules/fitting/ui/FitSaveAs.vue';
+import { useFitEsi } from '@/modules/fitting/ui/useFitEsi';
+import { mutatedCount } from '@/modules/fitting/domain/esiFitting';
 import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
 
 const {
@@ -695,7 +776,6 @@ const {
   viewMode,
   showImport,
   showExport,
-  showEsi,
   importFormat,
   importText,
   importError,
@@ -765,6 +845,7 @@ const {
   flushTabs,
   activateTab,
   newTab,
+  replaceTab,
   closeTab,
   restoreTabs,
 } = useFitTabs({
@@ -1092,22 +1173,59 @@ const {
   isStructureType,
   closeBay,
   newTab,
+  replaceTab,
   clone,
   persist,
   recalculate,
   loadShipModes,
   importSingle,
 });
-const { openEsi, onEsiSaved, onEsiRemoved } = useFitCharacter({
+const {
+  sections,
+  esiShipTypes,
+  busy,
+  esiNotice,
+  showSaveAs,
+  question,
+  answer,
+  unsavedTabs,
+  loadList,
+  openEsi,
+  save,
+  openSaveAs,
+  saveAs,
+  removeEsi,
+  canRemove,
+  removeCurrent,
+  requestCloseTab,
+} = useFitEsi({
   tabs,
   activeTabId,
+  activeTab,
+  activeId,
+  fit,
   fitName,
+  history,
+  hasShip,
+  fittingStore,
+  mode,
+  showBrowser,
   flash,
   i18n,
   activateTab,
+  closeTab,
   persistTabs,
+  clone,
+  saveFit,
+  removeSaved,
   openCharacterFitting,
 });
+const esiListProps = computed(() => ({
+  sections: sections.value,
+  link: activeTab.value?.esi,
+  busy: busy.value,
+  typeName,
+}));
 const { ammo } = useFitAmmo({ fit, attrOf });
 const { onKeydown } = useFitKeys({
   flash,
@@ -1250,6 +1368,29 @@ onBeforeUnmount(() => {
 .fw-tab-name {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.fw-tab-unsaved {
+  color: var(--fw-amber);
+  font-size: 9px;
+}
+
+.fw-esi-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: var(--s4) var(--s6) 0;
+}
+
+.fw-question {
+  margin: 0;
+}
+
+.fw-empty-fits {
+  width: min(360px, 100%);
+  max-height: 420px;
+  overflow-y: auto;
 }
 
 .fw-tab-close {
@@ -1681,6 +1822,14 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px;
   color: var(--danger);
+}
+
+.fw-violation-line {
+  margin-top: 4px;
+}
+
+.fw-violation-line b {
+  color: var(--text-soft);
 }
 
 .fw-violation-group details {
