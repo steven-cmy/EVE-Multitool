@@ -70,6 +70,10 @@
         "title": "Équipement",
         "desc": "Composez vos équipements avec stats et prix en direct ; import et export EFT, DNA et ESI."
       },
+      "starbase": {
+        "title": "Base stellaire (POS)",
+        "desc": "Planifiez une tour de contrôle et ses structures : processeur, réseau, résistances, carburant et strontium pour le mode renforcé."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Butin, PV effectifs et ISK par heure estimés des sites Rampancy."

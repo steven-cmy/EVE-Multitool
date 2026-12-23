@@ -70,6 +70,10 @@
         "title": "Schiffsausrüstung",
         "desc": "Fittings bauen mit Live-Werten und Preis, Import und Export als EFT, DNA und ESI."
       },
+      "starbase": {
+        "title": "Sternenbasis (POS)",
+        "desc": "Kontrollturm und Strukturen planen: CPU, Energienetz, Schildresistenzen, Treibstoffblöcke und Strontium für den Verstärkungsmodus."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Beute, EHP und ISK pro Stunde für Rampancy-Anlagen."

@@ -18,6 +18,7 @@ import pi from '@/modules/pi/manifest';
 import rdf from '@/modules/rdf/manifest';
 import map from '@/modules/map/manifest';
 import reprocess from '@/modules/reprocess/manifest';
+import starbase from '@/modules/starbase/manifest';
 import wormhole from '@/modules/wormhole/manifest';
 import icons from '@/modules/icons/manifest';
 
@@ -31,6 +32,7 @@ export const allManifests: ModuleManifest[] = [
   pi,
   industry,
   fitting,
+  starbase,
   rdf,
   map,
   wormhole,

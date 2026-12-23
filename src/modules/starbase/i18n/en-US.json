@@ -1,0 +1,82 @@
+{
+  "starbase": {
+    "title": "Starbase (POS)",
+    "kicker": "CPU, powergrid, resistances and fuel of control towers",
+    "tab": "Starbase",
+    "openTool": "Open in the starbase tool",
+    "addTool": "Add to the starbase plan",
+    "missing": "The SDE has no usable data for this structure",
+    "failed": "Could not load the starbase data",
+    "retry": "Retry",
+    "noTowers": "The SDE has no control tower data",
+    "tower": "Control tower",
+    "duration": "{days} d {hours} h",
+    "size": {
+      "1": "Small",
+      "2": "Medium",
+      "3": "Large"
+    },
+    "space": {
+      "label": "System",
+      "high": "High-sec",
+      "low": "Low-sec",
+      "null": "Null-sec / wormhole"
+    },
+    "charter": {
+      "label": "Charter of the sovereign faction",
+      "none": "No charter needed",
+      "need": "Charters needed:",
+      "hint": "High-sec systems held by a faction also use one charter per hour; choose the faction above."
+    },
+    "structures": {
+      "title": "Structures",
+      "add": "Search and add a structure",
+      "empty": "No structures added yet",
+      "online": "Online",
+      "name": "Structure",
+      "quantity": "Quantity",
+      "remove": "Remove",
+      "blocked": "Cannot be anchored at the security level of the selected system"
+    },
+    "load": {
+      "title": "Load",
+      "cpu": "CPU",
+      "power": "Powergrid",
+      "over": "Over by {amount}"
+    },
+    "resist": {
+      "title": "Shield resistances",
+      "shield": "Shield HP",
+      "ehp": "Effective shield (even damage)",
+      "armor": "Armor HP",
+      "hull": "Structure HP"
+    },
+    "fuel": {
+      "title": "Fuel blocks",
+      "perHour": "Used per hour",
+      "perDay": "Used per day",
+      "perMonth": "Used per 30 days",
+      "capacity": "Full bay",
+      "amount": "Quantity",
+      "days": "Days",
+      "hours": "Hours",
+      "fill": "Use a full bay",
+      "leftover": "{count} are not enough for another hour and are left out of the duration",
+      "over": "More than the bay holds: needs {count} fills"
+    },
+    "strontium": {
+      "title": "Strontium for reinforcement",
+      "perHour": "Used per hour while reinforced",
+      "note": "The tower enters reinforced mode when its shield drops to 25% and leaves it when the strontium runs out. Structures that need CPU go offline while reinforced, shield hardening arrays included."
+    },
+    "notes": {
+      "title": "How this is calculated",
+      "sovereignty": "Sovereignty no longer lowers tower fuel use: the 27 June 2024 patch removed the 25% bonus.",
+      "patch": "Patch notes",
+      "stacking": "Several hardening arrays are stacking penalised, as the SDE attributes indicate. Players have reported that the in-game management window leaves the penalty out, so its numbers may differ.",
+      "cycle": "The SDE has towers use fuel once per hour, so only full hours are counted. Whether the reinforcement timer also uses full hours has not been checked in game.",
+      "reinforced": "No reliable source says whether fuel blocks are still used while reinforced, so that is not included.",
+      "list": "The structure list comes from the SDE. According to player sources some of them, such as {bridge} and {jammer}, no longer do anything in game."
+    }
+  }
+}

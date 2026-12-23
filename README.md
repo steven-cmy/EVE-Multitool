@@ -40,6 +40,7 @@
   - 支持 Upwell 建筑（堡垒、工程复合体、精炼厂等）：服务槽、量子芯、建筑改装件、Standup 舰载机，全功率状态、燃料消耗，按安全等级计算加成并停用不能上线的装备
   - 登录后可打开、编辑角色保存在游戏里的装配，再另存为新装配、覆盖原装配或删除（ESI 不提供军团装配）
   - 装配保存在浏览器本地，分享链接，导入（EFT、DNA、XML、ESI JSON、ESF 链接）和导出（EFT、DNA、XML、ESF、ESF 链接、ESI JSON）
+- **母星（POS）**（`/starbase`）：选控制塔和母星建筑，计算 CPU、能量栅格、护盾抗性（含叠加惩罚），以及燃料块、势力宪章和增强用锶包合物的消耗与可维持时长；配置写在网址里，可直接分享。和舰船装配工具分开，不算炮台伤害
 - **RDF 计算器**：猖獗站点掉落、有效血量和每小时收益估算
 - **战报**：从一封击毁报告或星系与时间出发，找出相关战斗，统计每一方的 ISK、点数和舰船，相似战斗分组、可手动合并或拆开；也可以按联盟 / 军团查一段时间内的全部战斗（数据来自 zKillboard 和 ESI）
 - **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
@@ -258,7 +259,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 src/
   app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
   modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
-                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、wormhole），内含 manifest.ts、routes.ts、
+                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、starbase、wormhole），内含 manifest.ts、routes.ts、
                 index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
   shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
   core/         自身没有界面：ESI/SDE/HTTP/后端客户端、数据库、i18n、设置、SSO、事件、模块清单定义、能力层（价格、击杀）

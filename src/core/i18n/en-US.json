@@ -70,6 +70,10 @@
         "title": "Fitting",
         "desc": "Build ship fittings with live stats and price, and import or export EFT, DNA and ESI."
       },
+      "starbase": {
+        "title": "Starbase (POS)",
+        "desc": "Plan a control tower and its structures: CPU, powergrid, shield resistances, fuel blocks and strontium for reinforcement."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Rampancy site loot, EHP and ISK per hour estimates."
