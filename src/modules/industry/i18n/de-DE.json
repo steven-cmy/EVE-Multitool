@@ -5,7 +5,6 @@
     "tabs": {
       "blueprints": "Blaupausen",
       "facilities": "Einrichtungen",
-      "jobs": "Aufträge",
       "research": "Meine Blaupausen"
     },
     "outcome": "Ergebnis",
@@ -22,13 +21,7 @@
     "noBlueprint": "Für diesen Gegenstand gibt es keine Fertigungsblaupause.",
     "jobCost": "Auftragskosten",
     "tree": {
-      "title": "Fertigungsbaum",
-      "depth": "Tiefe",
-      "build": "Baum aufklappen",
-      "copy": "Einkaufsliste kopieren",
-      "copied": "Kopiert",
-      "extra": "Überschuss {count}",
-      "purchases": "Einkaufsliste"
+      "copied": "Kopiert"
     },
     "invention": {
       "runs": "BPK-Durchläufe",
@@ -36,11 +29,6 @@
       "runsLabel": "Durchläufe",
       "expectedCopy": "Erw. Kosten / Kopie",
       "expectedRun": "Erw. Kosten / Durchlauf"
-    },
-    "esiBp": {
-      "title": "Blaupausen aus ESI",
-      "fetch": "Blaupausen abrufen",
-      "use": "Verwenden"
     },
     "breakdown": "Aufschlüsselung",
     "costIndex": "Systemkostenindex",
@@ -466,7 +454,7 @@
   "plan": {
     "kicker": "Industrie · Planung",
     "title": "Produktionsplan",
-    "subtitle": "Produkte und Mengen wählen: Die ganze Kette (T1 → T2, Reaktionen → Komponenten → Rohstoffe) wird entfaltet und der Bedarf je Gegenstand zusammengefasst. Gerundet wird einmal pro zusammengefasstem Bedarf nach den Regeln der jeweiligen Werkzeuge, dann wird jeder Auftrag mit seiner Anlage berechnet. Kaufen und Bauen lassen sich je Gegenstand vergleichen.",
+    "subtitle": "Produkte und Mengen wählen und dann für jede Komponente entscheiden, ob sie gekauft oder gebaut wird. Der Bedarf je Gegenstand wird vor dem Runden zusammengefasst, jeder Auftrag nach deinem Produktionsort berechnet.",
     "empty": "Fügen Sie oben ein Produkt hinzu, um einen Plan zu erstellen.",
     "add": {
       "product": "Produkt",
@@ -484,7 +472,6 @@
     "tools": {
       "allBuy": "Alles kaufen",
       "allBuild": "Alles bauen",
-      "reset": "Auf Auto zurücksetzen",
       "expandAll": "Alle aufklappen",
       "collapseAll": "Alle zuklappen",
       "export": "Plan-JSON kopieren",
@@ -492,13 +479,15 @@
       "importHint": "Plan-JSON einfügen",
       "importApply": "Anwenden",
       "importError": "Das ist kein gültiger Plan.",
-      "clear": "Ziele leeren"
+      "clear": "Ziele leeren",
+      "cheapest": "Günstigste Wahl",
+      "undo": "Rückgängig"
     },
     "tree": {
       "colItem": "Gegenstand",
       "colQty": "Menge",
-      "colCompare": "Kaufen vs Bauen",
-      "colMethod": "Methode",
+      "colCompare": "Kaufen oder bauen",
+      "colMethod": "Quelle",
       "collapse": "Zuklappen",
       "expand": "Aufklappen",
       "merged": "zusammengefasst · gesamt {total}",
@@ -512,16 +501,10 @@
       "build": "Bauen",
       "noPrice": "Kein Preis",
       "empty": "Nichts anzuzeigen.",
-      "method": "Kaufen oder bauen",
+      "method": "Quelle",
       "methodBuy": "Kaufen",
       "methodBuild": "Bauen",
-      "methodAuto": "Auto",
-      "methodTip": {
-        "buy": "Diesen Gegenstand immer kaufen (fixiert)",
-        "build": "Diesen Gegenstand immer bauen (fixiert)",
-        "auto": "Der Plan entscheidet (baut, wenn ein Rezept existiert)"
-      },
-      "compareNote": "„Bauen“ = Stückkosten × Bedarf. Selbst gebaute Materialien zählen zu ihren Baukosten, alle anderen nach den Preiseinstellungen. Mehrfach benötigte Gegenstände werden zusammengefasst.",
+      "compareNote": "Bauen = Stückkosten × Bedarf. Selbst gebaute Materialien zählen mit ihren Baukosten, alle anderen nach deinen Preiseinstellungen. Mehrfach verwendete Gegenstände werden zusammengefasst.",
       "src": {
         "esi": "ESI",
         "manual": "manuell",
@@ -567,7 +550,8 @@
       "perMakespanHour": "ISK / Stunde mit Slot-Grenzen",
       "surplusCost": "In Überschuss gebunden",
       "surplusNote": "Überproduktion wird separat zu Herstellkosten aufgeführt und zählt nicht zum Gewinn.",
-      "surplusItems": "Überschussliste ({n})"
+      "surplusItems": "Überschussliste ({n})",
+      "more": "Weitere Werte"
     },
     "jobs": {
       "activity": "Aktivität",
@@ -592,9 +576,11 @@
       "jobs": "Aufträge",
       "shopping": "Einkaufsliste",
       "facilities": "Anlagen",
-      "profiles": "Profile",
+      "profiles": "Preise & Skills",
       "library": "Blaupausen & Lager",
-      "batches": "Chargen & Überschuss"
+      "batches": "Chargen & Überschuss",
+      "crew": "Charaktere & Slots",
+      "optimize": "Optimierung"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -720,40 +706,19 @@
       },
       "slotValue": "Wert einer Auftragsstunde",
       "adopt": "Optimum übernehmen",
-      "reset": "Auf Auto zurücksetzen",
       "loading": "Warte auf Preise, dann wird das Optimum berechnet…",
       "current": "Aktuell",
       "optimal": "Optimum",
       "cost": "Gesamtkosten",
       "onlyDisagree": "Nur Gegenstände, die vom Optimum abweichen ({n})",
       "atOptimum": "Der aktuelle Plan entspricht bereits dem Optimum.",
-      "rec": {
-        "build": "Empfehlung: bauen",
-        "buy": "Empfehlung: kaufen"
-      },
-      "pinned": "fixiert",
       "basis": {
-        "targetBuilt": "das Ziel selbst wird gebaut",
-        "fastest": "am schnellsten: Kaufen braucht keine Zeit",
-        "noBuyPrice": "kein Marktpreis zum Kaufen",
-        "noBuildCost": "ein Material hat keinen Preis, Baukosten nicht berechenbar",
+        "deepSaves": "mit eigenen Materialien {saved} sparen",
         "buildSaves": "Bauen spart {saved}",
-        "buySaves": "Kaufen spart {saved}",
-        "perHour": "{value} ISK pro Auftragsstunde",
-        "timeValue": "Auftragszeit berücksichtigt"
+        "buySaves": "Kaufen spart {saved}"
       },
       "reason": {
-        "pinned": "Diese Wahl wurde von Ihnen fixiert",
-        "noRecipe": "Kein Rezept",
-        "noBuyPrice": "Kein Kaufpreis",
-        "noBuildCost": "Baukosten unbekannt",
-        "buildCheaper": "Bauen ist günstiger",
-        "buyCheaper": "Kaufen ist günstiger",
-        "timeValue": "Durch den Wert der Auftragszeit entschieden",
-        "fastest": "Kürzeste-Zeit-Regel: kaufen, wenn möglich",
-        "targetBuilt": "Ziele werden immer zum Bauen empfohlen (Kaufen selbst fixieren)",
-        "selfSupplied": "Eigenbeschaffung",
-        "slotLimit": "Gekauft, weil die Slot-Stunden im Planungsfenster aufgebraucht sind (geringste Ersparnis pro Auftragsstunde)"
+        "noBuyPrice": "Kein Kaufpreis"
       },
       "capacityDropped": "Slot-Grenze: Diese Artikel werden gekauft statt gebaut, um im Planungsfenster zu bleiben: {names}",
       "capacityOver": "Slot-Stunden weiter überschritten: Die übrigen Eigenbauten sind fixiert oder die Ziele selbst."
@@ -915,19 +880,22 @@
       "single": "Für den Vergleich die Runden auf mindestens 2 setzen."
     },
     "flow": {
-      "label": "Planungs-Flussdiagramm",
-      "hint": "Rohstoffe links, Produkte rechts. Karte anklicken, um die ganze Kette hervorzuheben; ◂ klappt die Vorstufen ein.",
+      "label": "Baum des Produktionsplans",
+      "hint": "Das Produkt steht rechts, Materialien kommen von links. „Bauen“ öffnet die Materialien eines Gegenstands; freie Fläche ziehen zum Verschieben, Strg + Mausrad zum Zoomen.",
+      "short": "Nicht genug auf Lager, muss gekauft werden",
       "target": "Produkt",
-      "kind": {
-        "buy": "Kauf",
-        "reaction": "Reaktion",
-        "manufacturing": "Herstellung"
-      },
-      "fold": "Vorstufen einklappen",
-      "unfold": "Vorstufen anzeigen",
-      "viewFlow": "Flussdiagramm",
+      "fold": "Materialien ausblenden",
+      "unfold": "Materialien anzeigen",
+      "viewFlow": "Baum",
       "viewList": "Liste",
-      "noInvention": "Für diesen Gegenstand gibt es nichts weiter einzustellen."
+      "uses": "{n}-mal verwendet",
+      "invention": "Erfindung",
+      "openTask": "Diesen Auftrag auf der Industrieseite öffnen",
+      "openTaskShort": "Industrie",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "zoomReset": "Originalgröße",
+      "fit": "Einpassen"
     }
   },
   "prices": {
@@ -980,6 +948,8 @@
       "clearConfirm": "Alle gespeicherten Preise löschen?",
       "remove": "{name} entfernen",
       "more": "{count} weitere nicht angezeigt. Über den Filter suchen."
-    }
+    },
+    "bySkill": "Nach Skill: {value}",
+    "bySkillNote": "Leer lassen, um nach Skills zu rechnen. Gilt für Industrieseite und Produktionsplan."
   }
 }

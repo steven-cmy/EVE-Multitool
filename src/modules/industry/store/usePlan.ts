@@ -26,11 +26,8 @@ import { SLOT_POOLS, slotCounts, type SlotPool } from '@/modules/industry/domain
 import { defaultCharacter, defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { planUniverse } from '@/modules/industry/domain/plan/pricing';
 import {
-  ACCOUNTING_SKILL_TYPE_ID,
-  BROKER_RELATIONS_SKILL_TYPE_ID,
   compareNode,
   summarizePlan,
-  tradeRates,
   type NodeCompare,
 } from '@/modules/industry/domain/plan/profit';
 import { buildRecipeBook } from '@/modules/industry/domain/plan/recipes';
@@ -38,6 +35,8 @@ import { resolvePlan } from '@/modules/industry/domain/plan/resolve';
 import { inventionResolvers, optimize, type PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/modules/industry/domain/jobs/invention/invention';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
+import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
+import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
@@ -70,6 +69,7 @@ export function usePlan() {
   const characters = useCharacterStore();
   const { nameOf, rowOf, ready: namesReady } = useTypeNames();
   const owned = usePlanOwned();
+  const { industry: sharedSkills } = useSkillChoiceStore();
 
   onMounted(() => void store.load());
 
@@ -176,16 +176,19 @@ export function usePlan() {
   const firstMember = computed(() =>
     store.state.crew.memberIds.map((id) => profiles.characters.find((entry) => entry.id === id)).find((entry) => !!entry),
   );
-  /** 实际使用的角色档案：多角色时取第一个参与的角色；未登录也没选过 → 默认档案（全 V，界面标「未登录，按全 V」） */
-  const character = computed<CharacterProfile>(
-    () =>
-      firstMember.value ??
-      (skillSource.value.id === MANUAL_SOURCE_ID
-        ? profiles.characters.find((entry) => entry.id === store.state.characterId)
-        : profiles.characters.find((entry) => entry.id === skillSource.value.id)) ??
-      profiles.characters.find((entry) => entry.id === 'default-character') ??
-      defaultCharacter(),
-  );
+  /** 实际使用的角色档案：多角色时取第一个参与的角色；选「手动输入」或未登录时，等级和工业页手填的一样，没填的按 V */
+  const character = computed<CharacterProfile>(() => {
+    if (firstMember.value) return firstMember.value;
+    const { id } = skillSource.value;
+    const wanted = id === MANUAL_SOURCE_ID ? store.state.characterId : id;
+    const found =
+      profiles.characters.find((entry) => entry.id === wanted) ??
+      profiles.characters.find((entry) => entry.id === DEFAULT_CHARACTER_ID) ??
+      defaultCharacter();
+    const alpha = found.alpha || sharedSkills.alpha;
+    if (found.id !== DEFAULT_CHARACTER_ID || sharedSkills.profileId !== MANUAL_SOURCE_ID) return { ...found, alpha };
+    return { ...found, alpha, preset: 'custom', base: 5, skills: { ...sharedSkills.manualLevels }, accounting: 5, brokerRelations: 5 };
+  });
   const priceProfile = computed<PriceProfile>(() => usePriceStore().profile);
   const skillLevel = (skillID: number | undefined) =>
     skillID === undefined ? 0 : profileSkillLevel(character.value, skillID);
@@ -318,7 +321,7 @@ export function usePlan() {
     decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
   );
 
-  // ---- 当前计划：没固定的节点按 auto（有配方就造）；T2 的发明选择按偏好（解码器自动才挑最优） ----
+  // ---- 当前计划：目标自己造，组件没选过的按买；T2 的发明选择按偏好（解码器自动才挑最优） ----
   const resolvers = computed(() =>
     env.value && bookReady.value
       ? inventionResolvers({
@@ -339,11 +342,18 @@ export function usePlan() {
     const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
     return mergeStock(owned.stock.value ?? {}, inProgress);
   });
+  /** 目标一定要造，组件默认买，选了「自己造」才展开下一层 */
+  const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
+  const methods = computed(() =>
+    Object.fromEntries(Object.entries(store.state.overrides).filter(([typeID]) => !targetIds.value.has(Number(typeID)))),
+  );
+  const autoMethod = (typeID: number): 'buy' | 'build' => (targetIds.value.has(typeID) ? 'build' : 'buy');
   const plan = computed(() =>
     env.value && bookReady.value && store.ready && resolvers.value
       ? resolvePlan({
           targets: store.state.targets,
-          overrides: store.state.overrides,
+          overrides: methods.value,
+          autoMethod,
           book: book.value,
           env: env.value,
           selfSources: store.state.selfSources,
@@ -355,14 +365,8 @@ export function usePlan() {
       : undefined,
   );
 
-  const rates = computed(() =>
-    tradeRates(
-      profileSkillLevel(character.value, ACCOUNTING_SKILL_TYPE_ID),
-      profileSkillLevel(character.value, BROKER_RELATIONS_SKILL_TYPE_ID),
-      { salesTax: priceProfile.value.products.salesTax, brokerFee: priceProfile.value.products.brokerFee },
-    ),
-  );
-  const brokerApplies = computed(() => priceProfile.value.products.side === 'sell');
+  const fees = useTradeFees((skillID) => profileSkillLevel(character.value, skillID));
+  const { rates, brokerApplies } = fees;
   const pricesLoading = industryPrices.loading;
 
   const summarize = (target: ResolvedPlan) =>
@@ -374,7 +378,8 @@ export function usePlan() {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
     return optimize({
       targets: store.state.targets,
-      overrides: store.state.overrides,
+      // 每个组件都重新比较，不管现在选的是什么
+      overrides: {},
       book: book.value,
       env: env.value,
       prices: materialPrices.value,
@@ -396,7 +401,7 @@ export function usePlan() {
     });
   });
   const optimalSummary = computed(() => (optimal.value ? summarize(optimal.value.plan) : undefined));
-  /** 当前计划里的买 / 造与最优不一致的物品（固定的不算：固定就是用户的选择） */
+  /** 当前计划里的来源与最优不一致的物品 */
   const disagreements = computed(() => {
     const result = new Set<number>();
     if (!plan.value || !optimal.value) return result;
@@ -445,7 +450,8 @@ export function usePlan() {
     if (!plan.value || !env.value || !bookReady.value || store.state.crew.rounds < 2 || resolvers.value === undefined) return undefined;
     const base = {
       targets: store.state.targets,
-      overrides: store.state.overrides,
+      overrides: methods.value,
+      autoMethod,
       book: book.value,
       env: env.value,
       selfSources: store.state.selfSources,
@@ -495,8 +501,7 @@ export function usePlan() {
     industryPrices,
     materialPrices,
     productPrices,
-    rates,
-    brokerApplies,
+    fees,
     universe,
     priceProgress,
     pricesLoading,

@@ -5,7 +5,6 @@
     "tabs": {
       "blueprints": "Planos",
       "facilities": "Instalaciones",
-      "jobs": "Trabajos",
       "research": "Mis planos"
     },
     "outcome": "Resultado",
@@ -22,13 +21,7 @@
     "noBlueprint": "Este objeto no tiene plano de fabricación.",
     "jobCost": "Coste del trabajo",
     "tree": {
-      "title": "Árbol de fabricación",
-      "depth": "Profundidad",
-      "build": "Expandir árbol",
-      "copy": "Copiar lista de compra",
-      "copied": "Copiado",
-      "extra": "excedente {count}",
-      "purchases": "Lista de compra"
+      "copied": "Copiado"
     },
     "invention": {
       "runs": "Tiradas del BPC",
@@ -36,11 +29,6 @@
       "runsLabel": "Tiradas",
       "expectedCopy": "Coste esp. / copia",
       "expectedRun": "Coste esp. / ejecución"
-    },
-    "esiBp": {
-      "title": "Planos desde ESI",
-      "fetch": "Obtener planos",
-      "use": "Usar"
     },
     "breakdown": "Desglose",
     "costIndex": "Índice de coste del sistema",
@@ -466,7 +454,7 @@
   "plan": {
     "kicker": "Industria · Planificación",
     "title": "Plan de producción",
-    "subtitle": "Elige productos y cantidades: se despliega toda la cadena (T1 → T2, reacciones → componentes → materias primas) y se fusiona la demanda por objeto. El redondeo se hace una sola vez sobre la demanda fusionada con las reglas de cada herramienta y cada trabajo se calcula con su instalación. Compara comprar y fabricar objeto por objeto.",
+    "subtitle": "Elige productos y cantidades y decide para cada componente si comprarlo o fabricarlo. La demanda de un mismo objeto se une antes de redondear y cada trabajo se calcula con tu lugar de producción.",
     "empty": "Añade un producto arriba para crear un plan.",
     "add": {
       "product": "Producto",
@@ -484,7 +472,6 @@
     "tools": {
       "allBuy": "Comprar todo",
       "allBuild": "Fabricar todo",
-      "reset": "Restablecer a auto",
       "expandAll": "Expandir todo",
       "collapseAll": "Contraer todo",
       "export": "Copiar JSON del plan",
@@ -492,13 +479,15 @@
       "importHint": "Pega el JSON del plan",
       "importApply": "Aplicar",
       "importError": "No es un plan válido.",
-      "clear": "Vaciar objetivos"
+      "clear": "Vaciar objetivos",
+      "cheapest": "Elegir lo más barato",
+      "undo": "Deshacer"
     },
     "tree": {
       "colItem": "Objeto",
       "colQty": "Cant.",
-      "colCompare": "Comprar vs fabricar",
-      "colMethod": "Método",
+      "colCompare": "Comprar o fabricar",
+      "colMethod": "Origen",
       "collapse": "Contraer",
       "expand": "Expandir",
       "merged": "fusionado · total {total}",
@@ -512,16 +501,10 @@
       "build": "Fabricar",
       "noPrice": "Sin precio",
       "empty": "Nada que mostrar.",
-      "method": "Comprar o fabricar",
+      "method": "Origen",
       "methodBuy": "Comprar",
       "methodBuild": "Fabricar",
-      "methodAuto": "Auto",
-      "methodTip": {
-        "buy": "Comprar siempre este objeto (fijado)",
-        "build": "Fabricar siempre este objeto (fijado)",
-        "auto": "Que decida el plan (fabrica si hay receta)"
-      },
-      "compareNote": "«Fabricar» = coste unitario × demanda. Los materiales que fabricas tú cuentan a su coste de fabricación; el resto usa los ajustes de precios. Un objeto usado en varios sitios se agrupa.",
+      "compareNote": "Fabricar = coste unitario × cantidad necesaria. Los materiales que fabricas cuentan a su coste; el resto, según tus precios. Un objeto usado en varios sitios se cuenta junto.",
       "src": {
         "esi": "ESI",
         "manual": "manual",
@@ -567,7 +550,8 @@
       "perMakespanHour": "ISK / hora con límite de ranuras",
       "surplusCost": "Retenido en sobrantes",
       "surplusNote": "La producción extra se muestra aparte a su coste y no cuenta en el beneficio.",
-      "surplusItems": "Lista de sobrantes ({n})"
+      "surplusItems": "Lista de sobrantes ({n})",
+      "more": "Más datos"
     },
     "jobs": {
       "activity": "Actividad",
@@ -592,9 +576,11 @@
       "jobs": "Trabajos",
       "shopping": "Lista de compras",
       "facilities": "Instalaciones",
-      "profiles": "Perfiles",
+      "profiles": "Precios y habilidades",
       "library": "Planos y existencias",
-      "batches": "Lotes y sobrante"
+      "batches": "Lotes y sobrante",
+      "crew": "Personajes y ranuras",
+      "optimize": "Optimización"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -720,40 +706,19 @@
       },
       "slotValue": "Valor de una hora de trabajo",
       "adopt": "Adoptar el óptimo",
-      "reset": "Restablecer a auto",
       "loading": "Esperando los precios para calcular el óptimo…",
       "current": "Actual",
       "optimal": "Óptimo",
       "cost": "Coste total",
       "onlyDisagree": "Solo objetos que difieren del óptimo ({n})",
       "atOptimum": "El plan actual ya es el óptimo.",
-      "rec": {
-        "build": "Recomendado: fabricar",
-        "buy": "Recomendado: comprar"
-      },
-      "pinned": "fijado",
       "basis": {
-        "targetBuilt": "el objetivo se fabrica",
-        "fastest": "más rápido: comprar no lleva tiempo",
-        "noBuyPrice": "sin precio de mercado para comprar",
-        "noBuildCost": "un material no tiene precio, no se puede calcular el coste",
+        "deepSaves": "fabricando también los materiales: {saved} menos",
         "buildSaves": "fabricar ahorra {saved}",
-        "buySaves": "comprar ahorra {saved}",
-        "perHour": "{value} ISK por hora de trabajo",
-        "timeValue": "tiempo de trabajo incluido"
+        "buySaves": "comprar ahorra {saved}"
       },
       "reason": {
-        "pinned": "Has fijado esta elección",
-        "noRecipe": "Sin receta",
-        "noBuyPrice": "Sin precio de compra",
-        "noBuildCost": "Coste de fabricación desconocido",
-        "buildCheaper": "Fabricar es más barato",
-        "buyCheaper": "Comprar es más barato",
-        "timeValue": "Decidido por el valor del tiempo de trabajo",
-        "fastest": "Regla de menor tiempo: comprar si es posible",
-        "targetBuilt": "Los objetivos siempre se recomienda fabricarlos (fija comprar tú mismo)",
-        "selfSupplied": "Autoabastecido",
-        "slotLimit": "Se compra porque se agotan las horas de ranura de la ventana (menor ahorro por hora de trabajo)"
+        "noBuyPrice": "Sin precio de compra"
       },
       "capacityDropped": "Límite de ranuras: estos objetos se compran en vez de fabricarse para no salir de la ventana de planificación: {names}",
       "capacityOver": "Se sigue superando el límite de horas de ranura: las fabricaciones restantes están fijadas o son los objetivos."
@@ -915,19 +880,22 @@
       "single": "Pon las rondas en 2 o más para comparar."
     },
     "flow": {
-      "label": "Diagrama de flujo del plan",
-      "hint": "Materias primas a la izquierda, productos a la derecha. Pulsa una tarjeta para resaltar su cadena; ◂ pliega sus etapas previas.",
+      "label": "Árbol del plan de producción",
+      "hint": "El producto está a la derecha y los materiales entran por la izquierda. Elige «Fabricar» para abrir sus materiales; arrastra el fondo para mover, Ctrl + rueda para ampliar.",
+      "short": "No hay suficiente en stock, hay que comprar",
       "target": "Producto",
-      "kind": {
-        "buy": "Compra",
-        "reaction": "Reacción",
-        "manufacturing": "Fabricación"
-      },
-      "fold": "Plegar etapas previas",
-      "unfold": "Mostrar etapas previas",
-      "viewFlow": "Diagrama",
+      "fold": "Ocultar materiales",
+      "unfold": "Mostrar materiales",
+      "viewFlow": "Árbol",
       "viewList": "Lista",
-      "noInvention": "No hay nada más que configurar para este objeto."
+      "uses": "se usa en {n} sitios",
+      "invention": "Invención",
+      "openTask": "Abrir este trabajo en la página de industria",
+      "openTaskShort": "Industria",
+      "zoomIn": "Ampliar",
+      "zoomOut": "Reducir",
+      "zoomReset": "Tamaño real",
+      "fit": "Ver todo"
     }
   },
   "prices": {
@@ -980,6 +948,8 @@
       "clearConfirm": "¿Borrar todos los precios guardados?",
       "remove": "Quitar {name}",
       "more": "{count} más sin mostrar. Usa el filtro para encontrarlos."
-    }
+    },
+    "bySkill": "Por habilidad: {value}",
+    "bySkillNote": "Déjalo vacío para calcularlo por habilidades. Se comparte entre la página de industria y el plan."
   }
 }

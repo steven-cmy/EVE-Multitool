@@ -21,6 +21,8 @@ import {
 import { labRigFactors } from '@/modules/industry/domain/blueprints/labRigs';
 import { loadLabRigCatalog, type RigCatalogEntry } from '@/modules/industry/store/rigCatalog';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
+import { useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
+import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
 import { blueprintSetup } from '@/modules/industry/domain/blueprints/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
 
@@ -32,6 +34,7 @@ export function useBlueprintSetup() {
   const setup = blueprintSetup();
   // 星系、建筑、税和改装件由生产地点写进 setup
   useSiteStore();
+  useSkillChoiceStore();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const profiles = useProfileStore();
@@ -64,12 +67,12 @@ export function useBlueprintSetup() {
     },
     { immediate: true },
   );
-  const level = computed(() =>
-    levelResolver(
-      profile.value ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base } : undefined,
-      setup.manualLevels,
-    ),
-  );
+  const level = computed(() => {
+    const chosen = profile.value;
+    return chosen
+      ? (skillID: number | undefined) => (skillID === undefined ? 0 : profileSkillLevel(chosen, skillID))
+      : levelResolver(undefined, setup.manualLevels);
+  });
 
   // ---- 设施 ----
   const structureBonus = ref({ ...STRUCTURE_SCIENCE_BONUS[setup.structure] });

@@ -13,6 +13,7 @@ import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
+import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useReactionSetup } from '@/modules/industry/store/useReactionSetup';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { planLocation } from '@/modules/industry/domain/plan/entry';
@@ -137,6 +138,7 @@ const rawRows = computed(() =>
   }),
 );
 const materialCost = computed(() => rawRows.value.reduce((sum, row) => sum + row.cost, 0));
+const fees = useTradeFees((skillID) => api.level.value(skillID));
 const productPrice = computed(() => (root.value ? priceOrNaN(priced.prices.products.value, root.value.productTypeID) : 0));
 const revenue = computed(() => (first.value ? first.value.result.outputQuantity * productPrice.value : 0));
 const wallSeconds = computed(() => chain.value?.criticalSeconds ?? 0);
@@ -146,8 +148,8 @@ const profit = computed(() => {
     revenue: revenue.value,
     materialCost: materialCost.value,
     jobFee: chain.value.fee,
-    salesTaxPercent: api.setup.salesTaxPercent,
-    brokerPercent: api.setup.brokerPercent,
+    salesTaxPercent: fees.salesTaxPercent.value,
+    brokerPercent: fees.brokerPercent.value,
   };
   return {
     ...reactionProfit({ ...common, seconds: wallSeconds.value }),
@@ -251,7 +253,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
         </n-collapse-item>
       </n-collapse>
 
-      <PriceSettingsCard :prices="priced" :materials="rawRows.map((row) => row.typeID)" :products="root ? [root.productTypeID] : []" :name-of="nameOf" :list="false" />
+      <PriceSettingsCard :prices="priced" :materials="rawRows.map((row) => row.typeID)" :products="root ? [root.productTypeID] : []" :name-of="nameOf" :fees="fees" :list="false" />
 
       <n-alert v-if="tableError" type="error" :title="$t('types.loadFailed')">{{ tableError }}</n-alert>
       <n-alert v-else-if="notReaction" type="warning">{{ $t('reaction.notReaction') }}</n-alert>
@@ -432,7 +434,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
               <strong><PriceText :value="profit.perSlotHour" /></strong>
             </div>
           </div>
-          <p class="bp-note">{{ $t('reaction.profit.note', { tax: api.setup.salesTaxPercent, broker: api.setup.brokerPercent }) }}</p>
+          <p class="bp-note">{{ $t('reaction.profit.note', { tax: fees.salesTaxPercent.value, broker: fees.brokerPercent.value }) }}</p>
         </section>
       </template>
       <p class="bp-sources">{{ $t('reaction.sources') }}</p>

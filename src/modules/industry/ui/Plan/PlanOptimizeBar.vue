@@ -10,7 +10,7 @@ import type { Objective } from '@/modules/industry/domain/plan/types';
 
 /**
  * 顶部「当前 vs 最优」：优化目标、任务小时价值、当前方案与最优方案的成本 / 利润 / 每小时 ISK / 时间并排，
- * 「采用最优」只改没固定的节点，「重置为自动」清掉所有固定。可只看和最优有分歧的节点。
+ * 「采用最优」把每个组件的来源换成最优方案里的。可只看和最优不同的节点。
  */
 const props = defineProps<{
   objective: Objective;
@@ -22,8 +22,6 @@ const props = defineProps<{
   /** 当前与最优不一致的物品数 */
   disagreements: number;
   onlyDisagree: boolean;
-  /** 有任何固定 / 发明偏好可以重置 */
-  canReset: boolean;
   loading: boolean;
   nameOf?: (typeID: number) => string;
 }>();
@@ -31,7 +29,6 @@ const emit = defineEmits<{
   objective: [value: Objective];
   slot: [value: number];
   adopt: [];
-  reset: [];
   filter: [value: boolean];
 }>();
 const i18n = useI18n();
@@ -77,7 +74,6 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </label>
       <span class="plan-spacer" />
       <n-button size="small" type="primary" :disabled="!optimal || disagreements === 0" @click="emit('adopt')">{{ i18n.t('plan.opt.adopt') }}</n-button>
-      <n-button size="small" :disabled="!canReset" @click="emit('reset')">{{ i18n.t('plan.opt.reset') }}</n-button>
     </div>
 
     <p class="bp-note">{{ i18n.t(`plan.opt.objectiveNote.${objective}`) }}</p>

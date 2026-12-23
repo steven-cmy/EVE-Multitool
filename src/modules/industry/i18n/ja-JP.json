@@ -5,7 +5,6 @@
     "tabs": {
       "blueprints": "設計図",
       "facilities": "施設",
-      "jobs": "ジョブ",
       "research": "自分の設計図"
     },
     "outcome": "成果物",
@@ -22,13 +21,7 @@
     "noBlueprint": "このアイテムには製造設計図がありません。",
     "jobCost": "ジョブ費用",
     "tree": {
-      "title": "製造ツリー",
-      "depth": "深さ",
-      "build": "ツリーを展開",
-      "copy": "購入リストをコピー",
-      "copied": "コピーしました",
-      "extra": "余り {count}",
-      "purchases": "購入リスト"
+      "copied": "コピーしました"
     },
     "invention": {
       "runs": "BPCの実行回数",
@@ -36,11 +29,6 @@
       "runsLabel": "実行回数",
       "expectedCopy": "期待コスト/コピー",
       "expectedRun": "期待コスト/ラン"
-    },
-    "esiBp": {
-      "title": "ESIから設計図を取得",
-      "fetch": "設計図を取得",
-      "use": "使用"
     },
     "breakdown": "内訳",
     "costIndex": "星系コスト指数",
@@ -466,7 +454,7 @@
   "plan": {
     "kicker": "産業 · 計画",
     "title": "生産計画",
-    "subtitle": "製品と数量を選ぶと、T1 → T2、反応 → 部品 → 原料までの全工程を展開し、アイテムごとに需要を統合します。丸めは統合後の需要に対して各ツールと同じ規則で 1 回だけ行い、ジョブは施設ごとに計算します。アイテムごとに購入と製造を比較できます。",
+    "subtitle": "製品と数量を選び、部品ごとに購入か自作かを決めます。同じアイテムの需要はまとめてから端数処理し、各ジョブは生産場所で計算します。",
     "empty": "上で製品を追加すると計画が作成されます。",
     "add": {
       "product": "製品",
@@ -483,8 +471,7 @@
     },
     "tools": {
       "allBuy": "すべて購入",
-      "allBuild": "すべて製造",
-      "reset": "自動に戻す",
+      "allBuild": "すべて自作",
       "expandAll": "すべて展開",
       "collapseAll": "すべて折りたたむ",
       "export": "計画 JSON をコピー",
@@ -492,13 +479,15 @@
       "importHint": "計画 JSON を貼り付け",
       "importApply": "適用",
       "importError": "有効な計画ではありません。",
-      "clear": "ターゲットを消去"
+      "clear": "ターゲットを消去",
+      "cheapest": "最も安い方法を選ぶ",
+      "undo": "元に戻す"
     },
     "tree": {
       "colItem": "アイテム",
       "colQty": "数量",
-      "colCompare": "購入 vs 製造",
-      "colMethod": "方法",
+      "colCompare": "購入と自作",
+      "colMethod": "入手方法",
       "collapse": "折りたたむ",
       "expand": "展開",
       "merged": "統合済み · 合計 {total}",
@@ -509,19 +498,13 @@
       "jobs": "{n} ジョブ",
       "self": "自給",
       "buy": "購入",
-      "build": "製造",
+      "build": "自作",
       "noPrice": "価格なし",
       "empty": "表示する内容がありません。",
-      "method": "購入か製造か",
+      "method": "入手方法",
       "methodBuy": "買う",
-      "methodBuild": "作る",
-      "methodAuto": "自動",
-      "methodTip": {
-        "buy": "このアイテムは常に購入（固定）",
-        "build": "このアイテムは常に製造（固定）",
-        "auto": "計画に任せる（レシピがあれば製造）"
-      },
-      "compareNote": "「製造」= 単価 × 必要数。自作する材料はその製造原価で、それ以外は価格設定で計算します。複数箇所で使うアイテムはまとめて計算します。",
+      "methodBuild": "自作",
+      "compareNote": "「自作」の金額 = 単位製造費 × 必要数。自作する材料はその製造費で、それ以外は価格設定で計算します。複数の場所で使うアイテムはまとめて計算します。",
       "src": {
         "esi": "ESI",
         "manual": "手入力",
@@ -567,7 +550,8 @@
       "perMakespanHour": "ISK / スロット制限下の時間",
       "surplusCost": "余剰分の費用",
       "surplusNote": "作りすぎた分は製造原価で別に表示し、利益には含めません。",
-      "surplusItems": "余剰リスト（{n} 種）"
+      "surplusItems": "余剰リスト（{n} 種）",
+      "more": "その他の数値"
     },
     "jobs": {
       "activity": "活動",
@@ -592,9 +576,11 @@
       "jobs": "ジョブ一覧",
       "shopping": "購入リスト",
       "facilities": "施設",
-      "profiles": "プロファイル",
+      "profiles": "価格とスキル",
       "library": "ブループリントと在庫",
-      "batches": "バッチと余り"
+      "batches": "バッチと余り",
+      "crew": "キャラクターとスロット",
+      "optimize": "最適化"
     },
     "shopping": {
       "copy": "リストをコピー",
@@ -720,40 +706,19 @@
       },
       "slotValue": "ジョブ 1 時間の価値",
       "adopt": "最適案を採用",
-      "reset": "自動に戻す",
       "loading": "価格の取得後に最適案を計算します…",
       "current": "現在",
       "optimal": "最適",
       "cost": "総コスト",
       "onlyDisagree": "最適案と異なるアイテムのみ（{n}）",
       "atOptimum": "現在の案はすでに最適です。",
-      "rec": {
-        "build": "推奨：製造",
-        "buy": "推奨：購入"
-      },
-      "pinned": "固定",
       "basis": {
-        "targetBuilt": "目標そのものは製造します",
-        "fastest": "最短：購入に時間はかかりません",
-        "noBuyPrice": "購入できる市場価格がありません",
-        "noBuildCost": "材料に価格がなく、製造コストを算出できません",
-        "buildSaves": "製造で {saved} 節約",
-        "buySaves": "購入で {saved} 節約",
-        "perHour": "ジョブ時間あたり {value} ISK",
-        "timeValue": "ジョブ時間を加味"
+        "deepSaves": "材料も自作で {saved} 節約",
+        "buildSaves": "自作で {saved} 節約",
+        "buySaves": "購入で {saved} 節約"
       },
       "reason": {
-        "pinned": "この選択は固定されています",
-        "noRecipe": "レシピなし",
-        "noBuyPrice": "購入価格なし",
-        "noBuildCost": "製造コスト不明",
-        "buildCheaper": "製造のほうが安い",
-        "buyCheaper": "購入のほうが安い",
-        "timeValue": "ジョブ時間の価値で決まりました",
-        "fastest": "最短時間ルール：買えるものは購入",
-        "targetBuilt": "目標は常に製造を推奨します（購入にしたい場合は自分で固定してください）",
-        "selfSupplied": "自給",
-        "slotLimit": "計画ウィンドウのスロット時間が足りないため購入（ジョブ時間あたりの節約が最小）"
+        "noBuyPrice": "購入価格なし"
       },
       "capacityDropped": "スロット制限：計画ウィンドウに収めるため、次のアイテムは製造せず購入にします：{names}",
       "capacityOver": "スロット時間がまだ超過しています：残りの製造は固定されているか目標そのものです。"
@@ -915,19 +880,22 @@
       "single": "比較するにはラウンド数を 2 以上にしてください。"
     },
     "flow": {
-      "label": "計画フロー図",
-      "hint": "左が原材料、右が製品です。カードをクリックすると上流と下流を強調表示し、◂ で上流を折りたためます。",
-      "target": "製品",
-      "kind": {
-        "buy": "購入",
-        "reaction": "リアクション",
-        "manufacturing": "製造"
-      },
-      "fold": "上流を折りたたむ",
-      "unfold": "上流を表示",
-      "viewFlow": "フロー図",
+      "label": "生産計画ツリー",
+      "hint": "右が完成品で、材料は左から入ります。「自作」を選ぶと材料が左に開きます。空いた場所をドラッグして移動、Ctrl + ホイールで拡大縮小。",
+      "short": "在庫不足、購入が必要",
+      "target": "完成品",
+      "fold": "材料を隠す",
+      "unfold": "材料を表示",
+      "viewFlow": "ツリー",
       "viewList": "リスト",
-      "noInvention": "このアイテムで設定できる項目はありません。"
+      "uses": "{n} か所で使用",
+      "invention": "発明の設定",
+      "openTask": "このジョブを工業ページで開く",
+      "openTaskShort": "工業",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "zoomReset": "元のサイズ",
+      "fit": "全体表示"
     }
   },
   "prices": {
@@ -980,6 +948,8 @@
       "clearConfirm": "保存した価格をすべて削除しますか？",
       "remove": "{name} を削除",
       "more": "他に {count} 件あります。絞り込みで探してください。"
-    }
+    },
+    "bySkill": "スキルで計算：{value}",
+    "bySkillNote": "空欄ならスキルで計算します。工業ページと生産計画で共通です。"
   }
 }
