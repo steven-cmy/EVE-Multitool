@@ -16,13 +16,15 @@ export interface SampleObject {
   states: number[];
   /** 驾驶员；没有驾驶员的对象显示类型名 */
   pilot?: string;
-  /** 舰船的名字，或者建筑的名字（游戏里建筑的名字总是以星系名开头） */
+  /** NPC 不是敌对的（比如统合部），图标不染红 */
+  neutral?: boolean;
+  /** 舰船的名字，或者建筑、星门、空间站、天体自己的名字（游戏里建筑和天体总是以星系名开头） */
   shipName?: string;
   corporation?: string;
   alliance?: string;
   tag?: string;
-  /** 只有建筑有：停靠在里面的人数和状态 */
-  structure?: { docked: number; state: StructureState };
+  /** 只有建筑有：停靠在里面的人数（跳桥不能停靠，没有这一项）和状态 */
+  structure?: { docked?: number; state: StructureState };
   /** 米 */
   distance: number;
   /** 米/秒：总速度、径向、横向 */
@@ -195,7 +197,7 @@ export const SAMPLES: readonly SampleObject[] = [
     id: 'drone',
     typeID: 2185,
     groupID: 100,
-    icon: 'dronemediumscout_16',
+    icon: 'droneattack_16',
     kind: 'drone',
     states: [13],
     distance: 3100,
@@ -252,6 +254,7 @@ export const SAMPLES: readonly SampleObject[] = [
     icon: 'stargate',
     kind: 'other',
     states: [],
+    shipName: 'Port Vesper',
     distance: 58000,
     size: 15000,
     x: 28,
@@ -264,6 +267,7 @@ export const SAMPLES: readonly SampleObject[] = [
     icon: 'station',
     kind: 'other',
     states: [],
+    shipName: 'J100001 IV - Vesper Freight Depot',
     distance: 74000000,
     size: 22000,
     x: 8,
@@ -304,12 +308,17 @@ export const SAMPLES: readonly SampleObject[] = [
     icon: 'planet',
     kind: 'other',
     states: [],
+    shipName: 'J100001 IV',
     distance: 9400000000,
     size: 6100000,
     x: 93,
     y: 64,
   },
 ];
+
+/** 敌对 NPC 的图标是红色的 */
+export const isHostile = (object: SampleObject): boolean =>
+  object.kind === 'npc' && !object.neutral;
 
 /** 示例里的战斗情况：锁定的目标、对你伤害最高的五个对象（从高到低）、在舰队里广播的人 */
 export interface Combat {

@@ -170,7 +170,9 @@
         "ratting": "刷怪",
         "mining": "挖矿",
         "abyssal": "深渊",
-        "ess": "ESS"
+        "ess": "ESS",
+        "travel": "跑路",
+        "hauling": "运货"
       },
       "scene": {
         "relations": "各种关系",
@@ -191,7 +193,13 @@
         "drones": "自由无人机",
         "mainBank": "主赏金池",
         "entrance": "入口拦截",
-        "reserveBank": "储备赏金池"
+        "reserveBank": "储备赏金池",
+        "highsecGate": "高安星门",
+        "jumpBridge": "00 跳桥",
+        "shipcaster": "低安弹射台",
+        "freighterGank": "货舰遭自爆",
+        "jumpFreighter": "跳货落地",
+        "undock": "运货出站"
       },
       "structure": {
         "vulnerable": "可被攻击",
@@ -217,7 +225,8 @@
       "health": "护盾 {shield}%，装甲 {armor}%，结构 {hull}%",
       "combatHelp": "点对象选中，Ctrl+点击锁定，Ctrl+Shift+点击解锁。点装备启动，再点一次会跑完这一轮再停；没有锁定目标时，装备会闪着等你点一个对象。",
       "resetView": "复位视角",
-      "rotateHelp": "在画面上按住左键拖动可以转动视角。"
+      "rotateHelp": "在画面上按住左键拖动可以转动视角。",
+      "sortBy": "按{column}排序"
     },
     "shipText": {
       "toggle": "始终显示舰船文字",

@@ -170,7 +170,9 @@
         "ratting": "Chasse aux PNJ",
         "mining": "Extraction",
         "abyssal": "Abysses",
-        "ess": "ESS"
+        "ess": "ESS",
+        "travel": "Voyage",
+        "hauling": "Transport"
       },
       "scene": {
         "relations": "Toutes les relations",
@@ -191,7 +193,13 @@
         "drones": "Drones renégats",
         "mainBank": "Banque principale",
         "entrance": "À l’entrée",
-        "reserveBank": "Banque de réserve"
+        "reserveBank": "Banque de réserve",
+        "highsecGate": "Portail en haute sécurité",
+        "jumpBridge": "Pont de saut en zone 0.0",
+        "shipcaster": "Shipcaster en basse sécurité",
+        "freighterGank": "Attaque suicide d’un cargo",
+        "jumpFreighter": "Arrivée d’un cargo de saut",
+        "undock": "Sortie avec cargaison"
       },
       "structure": {
         "vulnerable": "Vulnérable",
@@ -217,7 +225,8 @@
       "health": "Bouclier {shield} %, blindage {armor} %, structure {hull} %",
       "combatHelp": "Clic pour sélectionner un objet, Ctrl+clic pour le verrouiller, Ctrl+Maj+clic pour le déverrouiller. Un clic active un module ; un second l’arrête à la fin du cycle. Sans cible, le module clignote jusqu’à ce que vous cliquiez sur un objet.",
       "resetView": "Réinitialiser la vue",
-      "rotateHelp": "Maintenez le bouton gauche et faites glisser pour tourner la vue."
+      "rotateHelp": "Maintenez le bouton gauche et faites glisser pour tourner la vue.",
+      "sortBy": "Trier par {column}"
     },
     "shipText": {
       "toggle": "Toujours afficher le texte des vaisseaux",

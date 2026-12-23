@@ -144,9 +144,9 @@ const wrap = (label: ShipLabel, body: string) => {
   return out;
 };
 
-/** 总览的名称列和目标栏用的名字：舰船是驾驶员，建筑是它自己的名字，其他是类型名 */
+/** 总览的名称列和目标栏用的名字：舰船是驾驶员，建筑和天体是自己的名字，其他是类型名 */
 export const displayName = (object: SampleObject, typeName: string): string =>
-  object.pilot ?? (object.kind === 'structure' ? object.shipName : undefined) ?? typeName;
+  object.pilot ?? object.shipName ?? typeName;
 
 /**
  * 太空里 bracket 旁边的文字（EVE 标记文本）。建筑和舰船一样按“舰船文字”设置显示，
@@ -159,8 +159,8 @@ export function bracketLabel(
 ): string {
   const labelled = object.pilot !== undefined || object.kind === 'structure';
   return [
-    labelled ? shipLabelMarkup(profile, object, typeName) : typeName,
-    ...(object.structure ? [`[${object.structure.docked}]`] : []),
+    labelled ? shipLabelMarkup(profile, object, typeName) : displayName(object, typeName),
+    ...(object.structure?.docked === undefined ? [] : [`[${object.structure.docked}]`]),
     formatDistance(object.distance),
   ].join(' ');
 }
@@ -190,6 +190,12 @@ export const plainText = (markup: string): string =>
   markup.replace(/<\/?[a-z][^>]*>/gi, '').trim() || markup;
 
 const AU = 149597870700;
+
+/** 角速度（度/秒）；游戏里显示两位小数 */
+export const angularVelocity = (object: SampleObject): number | undefined =>
+  object.transversal === undefined
+    ? undefined
+    : ((object.transversal / Math.max(1, object.distance)) * 180) / Math.PI;
 
 export function formatDistance(meters: number): string {
   if (meters < 10_000) return `${Math.round(meters).toLocaleString('en-US')} m`;

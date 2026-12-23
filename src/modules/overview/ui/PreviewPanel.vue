@@ -42,9 +42,32 @@
         <table :class="{ small: option('useSmallText') }">
           <thead>
             <tr>
-              <th v-for="column in columns" :key="column" :class="{ num: NUMERIC.has(column) }">
-                <template v-if="column !== 'ICON'">{{ columnName(column) }}</template>
-                <span v-if="column === 'DISTANCE'" class="sort" aria-hidden="true"></span>
+              <th
+                v-for="column in columns"
+                :key="column"
+                :class="{ num: NUMERIC.has(column) }"
+                :aria-sort="
+                  column !== sorting.column
+                    ? 'none'
+                    : sorting.ascending
+                      ? 'ascending'
+                      : 'descending'
+                "
+              >
+                <button
+                  type="button"
+                  :title="$t('overview.preview.sortBy', { column: columnName(column) })"
+                  :aria-label="$t('overview.preview.sortBy', { column: columnName(column) })"
+                  @click="sorting = nextSorting(sorting, column)"
+                >
+                  <template v-if="column !== 'ICON'">{{ columnName(column) }}</template>
+                  <span
+                    v-if="column === sorting.column"
+                    class="sort"
+                    :class="{ down: !sorting.ascending }"
+                    aria-hidden="true"
+                  ></span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -68,7 +91,7 @@
                   :style="{ background: backgroundCss(row.background.color) }"
                 ></span>
                 <span v-if="column === 'ICON'" class="icon">
-                  <BracketIcon :icon="row.object.icon" :hostile="row.object.kind === 'npc'" />
+                  <BracketIcon :icon="row.object.icon" :hostile="isHostile(row.object)" />
                   <ColorTag
                     v-if="row.flag"
                     class="flag"
@@ -152,7 +175,7 @@
         @mouseleave="hoveredID = undefined"
       >
         <span class="icon">
-          <BracketIcon :icon="row.object.icon" :hostile="row.object.kind === 'npc'" />
+          <BracketIcon :icon="row.object.icon" :hostile="isHostile(row.object)" />
           <ColorTag
             v-if="row.flag"
             class="flag"
@@ -204,6 +227,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import {
+  angularVelocity,
   backgroundCss,
   bracketLabel,
   displayName,
@@ -220,7 +244,7 @@ import { canLock, healthOf, isRunning } from '@/modules/overview/domain/combat';
 import { optionOn, setOption, type OptionKey } from '@/modules/overview/domain/options';
 import { BRACKET_SHOW_ALL, type OverviewProfile } from '@/modules/overview/domain/profile';
 import sampleNames from '@/modules/overview/domain/sampleNames.json';
-import type { SampleObject } from '@/modules/overview/domain/samples';
+import { isHostile, type SampleObject } from '@/modules/overview/domain/samples';
 import {
   buildScene,
   SCENE_CATEGORIES,
@@ -229,6 +253,12 @@ import {
   type SceneCategory,
   type SceneID,
 } from '@/modules/overview/domain/scenes';
+import {
+  compareRows,
+  DEFAULT_SORTING,
+  nextSorting,
+  type Sorting,
+} from '@/modules/overview/domain/sorting';
 import { FILTER_STATES } from '@/modules/overview/domain/states';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import BracketIcon from '@/shared/ui/BracketIcon.vue';
@@ -368,6 +398,8 @@ const nameOf = (object: SampleObject) => displayName(object, typeName(object));
 const rows = computed(() =>
   objects.value.map((object) => ({
     object,
+    name: nameOf(object),
+    type: typeName(object),
     listed: judgeTarget(object, list.value),
     inSpace: judgeTarget(object, space.value),
     ...(takesMark(props.profile, object.kind) && {
@@ -378,15 +410,17 @@ const rows = computed(() =>
 );
 const broadcastRank = (row: { object: SampleObject }) =>
   Number(combat.value.broadcasting.includes(row.object.id));
-const listRows = computed(() =>
-  rows.value
+const sorting = ref<Sorting>(DEFAULT_SORTING);
+const listRows = computed(() => {
+  const compare = compareRows(sorting.value, columns.value);
+  return rows.value
     .filter((row) => showHidden.value || !isHidden(row.listed))
     .sort(
       (a, b) =>
         (option('overviewBroadcastsToTop') ? broadcastRank(b) - broadcastRank(a) : 0) ||
-        a.object.distance - b.object.distance,
-    ),
-);
+        compare(a, b),
+    );
+});
 /** 近的画在远的上面 */
 const spaceRows = computed(() =>
   rows.value
@@ -465,9 +499,7 @@ function cell(object: SampleObject, column: string): string {
     case 'TRANSVERSALVELOCITY':
       return speed(object.transversal);
     case 'ANGULARVELOCITY':
-      return object.transversal === undefined
-        ? '-'
-        : (object.transversal / object.distance).toFixed(5);
+      return angularVelocity(object)?.toFixed(2) ?? '-';
     default:
       return '';
   }
@@ -547,11 +579,35 @@ th {
   position: sticky;
   z-index: 2;
   top: 0;
-  padding: var(--s2) var(--s4);
+  padding: 0;
   background: #1c1f21;
   color: #8f9396;
   font-weight: 400;
   text-align: left;
+}
+/* 整格都能点 */
+th button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 22px;
+  padding: var(--s2) var(--s4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+th button:hover {
+  color: #d6d6d6;
+}
+th button:focus-visible {
+  outline: 1px solid #d6d6d6;
+  outline-offset: -1px;
+}
+.sort.down {
+  transform: rotate(180deg);
 }
 .sort {
   display: inline-block;

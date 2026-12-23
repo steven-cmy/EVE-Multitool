@@ -14,6 +14,9 @@ export const RED: Side = { states: [18], corporation: 'GRIM', alliance: 'RIVL' }
 export const NEUTRAL: Side = { states: [48], corporation: 'NEWB' };
 export const SUSPECT: Side = { states: [50, 48], corporation: 'ROCK' };
 export const CRIMINAL: Side = { states: [51, 9, 48], corporation: 'SOLO' };
+export const MILITIA: Side = { states: [45], corporation: 'STPR' };
+export const ENEMY_MILITIA: Side = { states: [44], corporation: 'FDUN' };
+export const OUTLAW: Side = { states: [9], corporation: 'PIRA' };
 
 /** 一群对象的中心和散开程度（画面百分比）、到你的距离（米） */
 export type Area = readonly [x: number, y: number, spread: number, distance: number];

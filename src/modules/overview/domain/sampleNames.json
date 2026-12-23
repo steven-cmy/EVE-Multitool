@@ -31,6 +31,14 @@
     "ko": "칼다리 지원 정거장",
     "zh": "空间站（加达里4）"
   },
+  "1531": {
+    "en": "Caldari Trading Station",
+    "es": "Estación de comercio caldari",
+    "fr": "Station commerciale caldari",
+    "ja": "カルダリトレードステーション",
+    "ko": "칼다리 무역 정거장",
+    "zh": "空间站（加达里3）"
+  },
   "2384": {
     "en": "Guristas Imputor",
     "es": "Imputor de los Guristas",
@@ -38,6 +46,14 @@
     "ja": "ガリスタスインピュター",
     "ko": "구리스타스 임퓨터",
     "zh": "古斯塔斯 输入者"
+  },
+  "3800": {
+    "en": "Sun M0 (Orange radiant)",
+    "es": "Sol M0 (naranja radiante)",
+    "fr": "Soleil M0 (rayonnante orange)",
+    "ja": "恒星M0（放射型オレンジ）",
+    "ko": "M0 항성 (방사성 오렌지색거성)",
+    "zh": "恒星M0 (橙色灼热)"
   },
   "10013": {
     "en": "Angel Hijacker",
@@ -55,6 +71,22 @@
     "ko": "엔젤 카르텔 레이더",
     "zh": "天使集团 奇袭者"
   },
+  "10037": {
+    "en": "DED Special Operation Officer",
+    "es": "Oficial de operaciones especiales del DED",
+    "fr": "Officier opérations spéciales DED",
+    "ja": "DED特殊部隊士官",
+    "ko": "DED 특수작전부대 장교",
+    "zh": "DED特勤队军官"
+  },
+  "10038": {
+    "en": "DED Special Operation Captain",
+    "es": "Capitán de operaciones especiales del DED",
+    "fr": "Capitaine opérations spéciales DED",
+    "ja": "DED特殊部隊長",
+    "ko": "DED 특수작전부대 커맨드쉽",
+    "zh": "DED特勤上尉"
+  },
   "11029": {
     "en": "Guristas Destructor",
     "es": "Destructor de los Guristas",
@@ -70,6 +102,14 @@
     "ja": "ガリスタスキラー",
     "ko": "구리스타스 킬러",
     "zh": "古斯塔斯 杀手"
+  },
+  "11128": {
+    "en": "DED Special Operation Commander",
+    "es": "Comandante de operaciones especiales del DED",
+    "fr": "Commandant opérations spéciales DED",
+    "ja": "DED特殊部隊司令官",
+    "ko": "DED 특수작전부대 커맨드쉽",
+    "zh": "DED特勤队指挥官"
   },
   "11894": {
     "en": "Angel Breaker",
@@ -463,5 +503,21 @@
     "ja": "小規模なトリグラビアンの残骸",
     "ko": "트리글라비안 소형 잔해",
     "zh": "三神裔小型残骸"
+  },
+  "52696": {
+    "en": "Industrial Cynosural Field",
+    "es": "Campo cinosural industrial",
+    "fr": "Champ cynosural industriel",
+    "ja": "工業サイノシュラルフィールド",
+    "ko": "인더스트리얼 사이노슈럴 필드",
+    "zh": "工业诱导力场"
+  },
+  "76466": {
+    "en": "State Interstellar Shipcaster",
+    "es": "Lanzador interestelar del Estado",
+    "fr": "Lance-vaisseaux interstellaire de l'État",
+    "ja": "連合惑星間艦艇キャスター",
+    "ko": "연합 성간 함선전송기",
+    "zh": "合众国星际舰船弹射台"
   }
 }
