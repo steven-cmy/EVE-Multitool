@@ -29,6 +29,7 @@ const setup = (tabFull: boolean) => {
     fit: ref({ ship: { type_id: 0 }, items: [{}] }),
     shipDogma: ref(),
     shipCapacity: ref(0),
+    isStructureType: () => false,
     closeBay: () => undefined,
     clone: (value: unknown) => value,
   };

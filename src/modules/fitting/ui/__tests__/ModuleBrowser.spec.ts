@@ -80,7 +80,7 @@ describe('ModuleBrowser 舰船标签', () => {
     expect(groups[3]!.find('.crumb-icon img').exists()).toBe(false);
   });
 
-  it('建筑排在舰船后面，不分势力，点一下就选中', async () => {
+  it('建筑排在舰船后面，不分势力，双击换上', async () => {
     localStorage.setItem('locale', 'en-US');
     const wrapper = mount(ModuleBrowser, {
       props: { savedFits: [] },
@@ -89,7 +89,7 @@ describe('ModuleBrowser 舰船标签', () => {
     await flushPromises();
     await wrapper.findAll('.browser-group')[2]!.trigger('click');
     expect(wrapper.findAll('.browser-group')).toHaveLength(3);
-    await wrapper.find('.browser-type').trigger('click');
+    await wrapper.find('.browser-type').trigger('dblclick');
     expect(wrapper.emitted('ship')?.[0]).toEqual([35832]);
   });
 });
