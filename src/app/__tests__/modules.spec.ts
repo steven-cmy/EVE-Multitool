@@ -36,6 +36,7 @@ describe('模块清单', () => {
       'industry',
       'industry-plan',
       'fitting',
+      'starbase',
       'rdf',
       'battle-report',
       'intel',
@@ -59,6 +60,7 @@ describe('模块清单', () => {
       'pi',
       'mine',
       'wormhole',
+      'starbase',
     ]);
   });
 });

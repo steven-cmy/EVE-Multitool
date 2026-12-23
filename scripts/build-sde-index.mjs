@@ -17,6 +17,7 @@ import { computeTypeFlags } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
+import { createStarbasesCollector } from './starbases.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -44,6 +45,7 @@ const RELATIONS_OUT_FILE = path.join(OUT_DIR, 'type-relations.json');
 const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
 const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
+const STARBASES_OUT_FILE = path.join(OUT_DIR, 'starbases.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
@@ -79,6 +81,7 @@ const groupsResponse = await fetchOk(groupsUrl);
 const groupCategory = new Map();
 /** [groupID, categoryID, 英文名]，给工具清单索引用 */
 const groupRecords = [];
+const starbasesCollector = createStarbasesCollector();
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(groupsResponse.body),
   crlfDelay: Infinity,
@@ -91,6 +94,7 @@ for await (const line of readline.createInterface({
     const record = JSON.parse(trimmed);
     if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
       groupCategory.set(record.groupID, record.categoryID);
+      starbasesCollector.addGroup(record);
       groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
     }
   } catch {
@@ -250,6 +254,7 @@ for await (const line of reader) {
     entry.unpublished.push(record.typeID);
   }
   wormholesCollector.addType(record);
+  starbasesCollector.addType(record);
   typeCount++;
 }
 
@@ -314,6 +319,7 @@ for await (const line of readline.createInterface({
     continue;
   }
   wormholesCollector.addDogma(record);
+  starbasesCollector.addDogma(record);
   if (record.typeID === SKILL_JUMP_DRIVE_CALIBRATION) {
     jumpRangeBonus =
       (record.dogmaAttributes ?? []).find((a) => a.attributeID === ATTRIBUTE_JUMP_RANGE_BONUS)?.value ?? 0;
@@ -632,6 +638,20 @@ if (wormholes.systems.length < MIN_WORMHOLE_SYSTEM_COUNT) {
     `[sde:index] wormhole system count ${wormholes.systems.length} < ${MIN_WORMHOLE_SYSTEM_COUNT}, looks like a broken download`,
   );
   process.exit(1);
+}
+
+await readJsonl('controlTowerResources', (record) => starbasesCollector.addResources(record));
+const starbases = starbasesCollector.finish();
+fs.writeFileSync(
+  STARBASES_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...starbases }),
+);
+console.log(
+  `[sde:index] wrote ${STARBASES_OUT_FILE} (${(fs.statSync(STARBASES_OUT_FILE).size / 1024).toFixed(1)} KB, ${starbases.towers.length} control towers, ${starbases.structures.length} structures)`,
+);
+// 只警告：游戏以后移除母星时，不应该连累其他索引
+if (starbases.towers.length === 0) {
+  console.warn('[sde:index] no control towers found, the starbase tool will be empty');
 }
 
 // 星门连接图：订单标记在本地算路线和跳数（只存无向边的星系 ID 对）

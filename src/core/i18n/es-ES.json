@@ -70,6 +70,10 @@
         "title": "Equipamiento",
         "desc": "Crea equipamientos con estadísticas y precio al instante; importa y exporta EFT, DNA y ESI."
       },
+      "starbase": {
+        "title": "Base estelar (POS)",
+        "desc": "Planifica una torre de control y sus estructuras: CPU, red de energía, resistencias, combustible y estroncio para el modo reforzado."
+      },
       "rdf": {
         "title": "RDF",
         "desc": "Botín, EHP e ISK por hora estimados de los sitios de Rampancy."

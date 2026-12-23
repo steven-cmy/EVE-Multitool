@@ -33,6 +33,7 @@ const REQUIRED = [
   'system-positions-2d.json',
   'map-universe.json',
   'wormholes.json',
+  'starbases.json',
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';
