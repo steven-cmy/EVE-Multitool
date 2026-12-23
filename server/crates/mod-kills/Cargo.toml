@@ -20,7 +20,7 @@ eve-mod-sde.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 rand = "0.10"
-base64 = "0.22"
+base64 = "0.23"
 utoipa.workspace = true
 
 [dev-dependencies]
