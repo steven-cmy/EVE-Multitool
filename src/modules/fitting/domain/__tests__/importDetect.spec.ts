@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectImportFormat, extractEsfLink, looksLikeFit, normalizeEft } from '../importDetect';
+import { detectImportFormat, extractEsfLink, normalizeEft } from '../importDetect';
 
 describe('detectImportFormat', () => {
   it('EFT 以 [Ship, Name] 开头', () => {
@@ -40,16 +40,6 @@ describe('extractEsfLink', () => {
 
   it('普通 EFT 不认', () => {
     expect(extractEsfLink('[Rifter, x]')).toBeUndefined();
-  });
-});
-
-describe('looksLikeFit', () => {
-  it('整套装配才算，搜索词和单个物品名不算', () => {
-    expect(looksLikeFit('[Rifter, a]\r\nDamage Control II\r\n')).toBe(true);
-    expect(looksLikeFit('<?xml version="1.0"?><fittings/>')).toBe(true);
-    expect(looksLikeFit('587:2048;1::')).toBe(true);
-    expect(looksLikeFit('Damage Control II')).toBe(false);
-    expect(looksLikeFit('[Empty Low slot]')).toBe(false);
   });
 });
 

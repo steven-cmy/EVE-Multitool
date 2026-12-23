@@ -1,4 +1,3 @@
-import { looksLikeFit } from '@/modules/fitting/domain/importDetect';
 import { isTextEditingTarget, usePasteShortcut } from '@/shared/ui/pasteShortcut';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitImport } from '@/modules/fitting/ui/useFitImport';
@@ -42,32 +41,29 @@ export function useFitKeys(deps: FitKeysDeps) {
     showImport.value = true;
     flash(notice);
   };
-  usePasteShortcut(
-    async (clipboard) => {
-      if ('problem' in clipboard) {
-        openWithNotice(i18n.t('fitting.window.clipboardEmpty'));
-        return;
-      }
-      importFormat.value = 'auto';
-      importText.value = clipboard.text;
-      // 第一次导入要等引擎或各语言物品名下载，超过片刻就提示正在导入
-      const notice = () => flash(i18n.t('fitting.window.importing'));
-      const delay = window.setTimeout(notice, 400);
-      const repeat = window.setInterval(notice, 2600);
-      try {
-        await importFit();
-      } finally {
-        window.clearTimeout(delay);
-        window.clearInterval(repeat);
-      }
-      if (importError.value) {
-        openWithNotice(i18n.t('fitting.window.pasteFailed', { error: importError.value }));
-      } else {
-        showExport.value = false;
-      }
-    },
-    { claimFromInput: looksLikeFit },
-  );
+  usePasteShortcut(async (clipboard) => {
+    if ('problem' in clipboard) {
+      openWithNotice(i18n.t('fitting.window.clipboardEmpty'));
+      return;
+    }
+    importFormat.value = 'auto';
+    importText.value = clipboard.text;
+    // 第一次导入要等引擎或各语言物品名下载，超过片刻就提示正在导入
+    const notice = () => flash(i18n.t('fitting.window.importing'));
+    const delay = window.setTimeout(notice, 400);
+    const repeat = window.setInterval(notice, 2600);
+    try {
+      await importFit();
+    } finally {
+      window.clearTimeout(delay);
+      window.clearInterval(repeat);
+    }
+    if (importError.value) {
+      openWithNotice(i18n.t('fitting.window.pasteFailed', { error: importError.value }));
+    } else {
+      showExport.value = false;
+    }
+  });
 
   const onKeydown = (event: KeyboardEvent) => {
     if (!(event.ctrlKey || event.metaKey) || isTextEditingTarget(event.target)) {

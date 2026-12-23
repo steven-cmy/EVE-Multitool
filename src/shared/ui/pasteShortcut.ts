@@ -18,20 +18,12 @@ export function isTextEditingTarget(target: EventTarget | null): boolean {
 
 export type ClipboardRead = { text: string } | { problem: 'empty' };
 
-export interface PasteShortcutOptions {
-  /** 焦点在单行输入框里时，内容明显是给页面的（例如整套装配）就返回 true，由页面接管 */
-  claimFromInput?: (text: string) => boolean;
-}
-
 /**
- * 页面级 Ctrl+V：焦点不在输入框时，把粘贴的文字交给页面识别。
+ * 页面级 Ctrl+V：焦点不在输入框时，把粘贴的文字交给页面识别；在输入框里始终是普通粘贴。
  * 用浏览器的 paste 事件而不是 navigator.clipboard：不需要剪贴板权限，http 下也能用，
  * 也不受键盘布局和页面上选中文字的影响。
  */
-export function usePasteShortcut(
-  handle: (clipboard: ClipboardRead) => Promise<void>,
-  options: PasteShortcutOptions = {},
-): void {
+export function usePasteShortcut(handle: (clipboard: ClipboardRead) => Promise<void>): void {
   let busy = false;
   // 按住 Ctrl+V 不放时浏览器会连续触发 paste，只认第一次
   let repeating = false;
@@ -42,14 +34,8 @@ export function usePasteShortcut(
     repeating = false;
   };
   const onPaste = async (event: ClipboardEvent) => {
-    if (event.defaultPrevented) {
-      return;
-    }
     const text = event.clipboardData?.getData('text/plain') ?? '';
-    if (
-      isTextEditingTarget(event.target) &&
-      !(event.target instanceof HTMLInputElement && options.claimFromInput?.(text))
-    ) {
+    if (event.defaultPrevented || isTextEditingTarget(event.target)) {
       return;
     }
     event.preventDefault();
