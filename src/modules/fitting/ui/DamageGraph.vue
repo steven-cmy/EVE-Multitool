@@ -53,7 +53,11 @@
           <template #suffix>km</template>
         </n-input-number>
       </label>
-      <label class="graph-field" :title="t('fitting.graph.approach.tip')">
+      <label
+        v-if="view.axis === 'time'"
+        class="graph-field"
+        :title="t('fitting.graph.approach.tip')"
+      >
         <n-switch
           :value="approaching"
           size="small"
@@ -398,28 +402,17 @@ const metricOptions = computed(() =>
     label: t(`fitting.graph.metric.${value}`),
   })),
 );
-const axisChange = (axis: PlotAxis): Partial<GraphSettings> => ({
-  axis,
-  range: undefined,
-  metric: metricsFor(axis).includes(view.value.metric) ? view.value.metric : 'dps',
-});
-const setAxis = (axis: PlotAxis) => patch(axisChange(axis));
-/** 接近过程只有时间轴才有意义：打开时换到时间轴，关闭时换回原来的横轴；换到别的横轴时不起作用 */
+const setAxis = (axis: PlotAxis) =>
+  patch({
+    axis,
+    range: undefined,
+    metric: metricsFor(axis).includes(view.value.metric) ? view.value.metric : 'dps',
+  });
+/** 接近过程只有时间轴才有意义：别的横轴不显示开关，存着的开关也不起作用 */
 const approaching = computed(
   () => view.value.axis === 'time' && view.value.options.approach === true,
 );
-/** 打开接近过程之前的横轴；重新打开窗口后不记得，按默认的距离 */
-let axisBefore: PlotAxis = 'distance';
-const setApproach = (on: boolean) => {
-  if (on) {
-    axisBefore = view.value.axis;
-  }
-  const axis = on ? 'time' : axisBefore;
-  patch({
-    ...(axis === view.value.axis ? {} : axisChange(axis)),
-    options: { ...view.value.options, approach: on || undefined },
-  });
-};
+const setApproach = (on: boolean) => patchOptions({ approach: on || undefined });
 const setRange = (value: number | null) =>
   patch({ range: value === null ? undefined : value * axisScale.value });
 

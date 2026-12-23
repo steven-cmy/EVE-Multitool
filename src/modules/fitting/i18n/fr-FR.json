@@ -614,7 +614,7 @@
       "approach": {
         "label": "Simuler l’approche",
         "start": "Distance de départ",
-        "tip": "Déplace les deux vaisseaux au fil du temps et compte les dégâts des missiles au moment où chaque salve touche. L’activation fait passer l’axe X au temps.",
+        "tip": "Déplace les deux vaisseaux au fil du temps et compte les dégâts des missiles au moment où chaque salve touche.",
         "note": "Les deux vaisseaux partent de la distance de départ et se déplacent à la vitesse et à l’angle constants des cadrans. Les angles restent relatifs à la ligne entre les vaisseaux ; une fois au contact, ils restent ensemble. Les dégâts des missiles comptent à l’impact ; ceux qui ne rattrapent pas la cible pendant leur temps de vol la manquent. Les autres armes utilisent la distance au moment du tir. Hypothèse : les missiles accélèrent depuis l’arrêt sans hériter de la vitesse de ce vaisseau ; l’accélération des vaisseaux et le trajet des drones sont ignorés. Pyfa n’a pas de calcul équivalent."
       }
     }
