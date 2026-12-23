@@ -146,7 +146,7 @@
       "zero": "{who}: {type} auf {other} ist 0.",
       "low": "{who}: {type} auf {other} ist nahe 0.",
       "detail": "Durchschnitt {per} GJ pro Zyklus (voll ≈ {full} GJ), {cycles} Zyklen, {from}–{to} UTC.",
-      "nosHint": "Ein Nosferatu saugt nur, wenn dein Kondensator niedriger als der des Ziels ist; dein eigener kann also einfach höher sein.",
+      "nosHint": "Ein Nosferatu saugt normalerweise nur, wenn dein Kondensator niedriger als der des Ziels ist; dein eigener kann also einfach höher sein. Für Schiffe der Blood Raider (etwa Cruor, Ashimmu und Bhaalgorn) gilt das nicht.",
       "none": "Gerade ist nichts leergesaugt.",
       "noneOffline": "In diesen Logs wurde nichts leergesaugt."
     },
