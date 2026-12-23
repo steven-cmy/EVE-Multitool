@@ -14,7 +14,7 @@ Listed in the order of the site navigation.
 - **Market**: browse market groups; item pages show order stats and price analysis for a trade hub or region:
   - price history (range bars, SMA/EMA, Bollinger bands, high/low channel, volume or turnover, volatility, volume spikes, log scale, fullscreen, CSV and PNG export), with adjustable settings saved in the browser
   - liquidity score, order depth chart and slippage calculator
-  - comparison of the five trade hubs and hauling opportunities (data is requested only on demand)
+  - comparison of the five trade hubs and hauling opportunities (loaded when the tab is opened; on demand when the backend is unavailable)
   - charts use [TradingView](https://www.tradingview.com/) Lightweight Charts™
   - order list: public single-item contracts (needs the backend), structure markets and markers for your own orders (after sign-in and authorization), a few trade hubs or all regions (all regions needs the backend)
 

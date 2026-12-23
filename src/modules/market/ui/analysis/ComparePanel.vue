@@ -14,14 +14,16 @@
         :label="i18n.t(loaded.size > 0 ? 'market.chart.refreshCompare' : 'market.chart.loadCompare')"
         class="compare-load"
         :loading="loading"
-        :disabled="settings.compare.hubs.length === 0"
-        @click="load"
+        :disabled="selectedHubs.length === 0"
+        @click="load(selectedHubs)"
       />
     </div>
     <p class="compare-note">{{ i18n.t('market.chart.compareNote') }}</p>
+    <p v-if="manual" class="compare-note">{{ i18n.t('market.chart.compareManual') }}</p>
+    <p v-if="ordersTime" class="compare-note compare-time">{{ ordersTime }}</p>
 
-    <n-alert v-if="errors.length > 0" type="error" :title="i18n.t('types.loadFailed')">
-      <div v-for="item in errors" :key="item">{{ item }}</div>
+    <n-alert v-if="errors.size > 0" type="error" :title="i18n.t('types.loadFailed')">
+      <div v-for="[key, message] in errors" :key="key">{{ hubName(key) }}: {{ message }}</div>
     </n-alert>
 
     <template v-if="rows.length > 0">
@@ -101,17 +103,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
 import { Refresh } from '@vicons/tabler';
+import { backendState, isBackendOnline } from '@/core/backend';
 import {
   getMarketHistory,
   getMarketOrders,
+  getUniverseOrders,
   type HistoryEntry,
   type MarketOrder,
 } from '@/core/capabilities/prices';
-import { getTradeHub, TRADE_HUBS } from '@/core/capabilities/prices/hubs';
+import { getTradeHub, TRADE_HUBS, type TradeHub } from '@/core/capabilities/prices/hubs';
 import { getSolarSystem, pickLocale, type SdeSolarSystem } from '@/core/sde';
 import { useChartSettingsStore } from '@/modules/market/store/ChartSettingsStore';
 import { bookPrice, findArbitrage } from '@/modules/market/domain/arbitrage';
@@ -134,11 +138,18 @@ const settings = computed(() => store.settings);
 
 interface HubData {
   history: HistoryEntry[];
+  /** 可能含其他地点的订单；建订单簿时按中心空间站过滤 */
   orders: MarketOrder[];
+  /** 订单时间（毫秒时间戳）：后端给的是采集时间，直连时是取回的时间 */
+  ordersAt: number;
+  viaBackend: boolean;
 }
 
-const loading = ref(false);
-const errors = ref<string[]>([]);
+/** 正在请求的中心 */
+const pending = shallowRef(new Set<string>());
+const loading = computed(() => pending.value.size > 0);
+/** 中心 key → 失败原因 */
+const errors = shallowRef(new Map<string, string>());
 const loaded = shallowRef(new Map<string, HubData>());
 const systems = shallowRef(new Map<string, SdeSolarSystem>());
 
@@ -150,11 +161,18 @@ const hubName = (key: string): string => {
   return system ? pickLocale(system.name, lang.value) : (getTradeHub(key)?.key ?? key);
 };
 
+const selectedHubs = computed(() =>
+  TRADE_HUBS.filter((hub) => settings.value.compare.hubs.includes(hub.key)),
+);
+
+/** 后端不可用：数据只能由浏览器逐个中心请求 ESI，等用户点按钮 */
+const manual = computed(
+  () => backendState.value === 'offline' || backendState.value === 'disabled',
+);
+
 /** 勾选且已经取到数据的中心 */
 const active = computed(() =>
-  TRADE_HUBS.filter(
-    (hub) => settings.value.compare.hubs.includes(hub.key) && loaded.value.has(hub.key),
-  ).map((hub) => {
+  selectedHubs.value.filter((hub) => loaded.value.has(hub.key)).map((hub) => {
     const data = loaded.value.get(hub.key)!;
     return {
       hub,
@@ -223,30 +241,82 @@ const opportunities = computed(() =>
   ),
 );
 
-/** 只在点按钮时请求；请求走共享限流器，订单与历史按 ESI 的缓存时间复用 */
-const load = async () => {
-  loading.value = true;
-  errors.value = [];
-  const hubs = TRADE_HUBS.filter((hub) => settings.value.compare.hubs.includes(hub.key));
-  const next = new Map(loaded.value);
+/** 画面上最旧的一份订单的时间 */
+const ordersTime = computed(() => {
+  const shown = active.value.map(({ hub }) => loaded.value.get(hub.key)!);
+  if (shown.length === 0) {
+    return undefined;
+  }
+  const time = new Date(Math.min(...shown.map((item) => item.ordersAt)));
+  return i18n.t(
+    shown.every((item) => item.viaBackend)
+      ? 'market.chart.compareOrdersTime'
+      : 'market.chart.compareFetchedTime',
+    { time: time.toLocaleString(i18n.locale.value) },
+  );
+});
+
+const messageOf = (err: unknown): string =>
+  (err as { message?: string })?.message ?? String(err);
+
+/**
+ * 取这些中心的历史和订单。后端在线时所有中心的订单只要一次请求，并带采集时间；
+ * 后端没有覆盖到的中心和直连时按星域逐个取。
+ */
+const load = async (hubs: TradeHub[]) => {
+  const keys = hubs.map((hub) => hub.key);
+  pending.value = new Set([...pending.value, ...keys]);
+  errors.value = new Map([...errors.value].filter(([key]) => !keys.includes(key)));
+  const universe = isBackendOnline()
+    ? getUniverseOrders(props.typeId).catch(() => undefined)
+    : undefined;
+
+  const ordersOf = async (hub: TradeHub): Promise<Omit<HubData, 'history'>> => {
+    const all = await universe;
+    if (all?.loadedRegions.includes(hub.regionId)) {
+      return { orders: all.orders, ordersAt: all.oldestFetchedAt, viaBackend: true };
+    }
+    const orders = await getMarketOrders(hub.regionId, props.typeId);
+    return { orders, ordersAt: Date.now(), viaBackend: false };
+  };
+
+  const next = new Map<string, HubData>();
+  const failed = new Map<string, string>();
   await Promise.all(
     hubs.map(async (hub) => {
       try {
         const [history, orders] = await Promise.all([
           getMarketHistory(hub.regionId, props.typeId),
-          getMarketOrders(hub.regionId, props.typeId),
+          ordersOf(hub),
         ]);
-        next.set(hub.key, { history, orders });
+        next.set(hub.key, { history, ...orders });
       } catch (err) {
-        next.delete(hub.key);
-        const message = (err as { message?: string })?.message ?? String(err);
-        errors.value.push(`${hubName(hub.key)}: ${message}`);
+        failed.set(hub.key, messageOf(err));
       }
     }),
   );
-  loaded.value = next;
-  loading.value = false;
+  // 等待期间别的中心可能已经取完，按最新的状态合并
+  loaded.value = new Map([
+    ...[...loaded.value].filter(([key]) => !failed.has(key)),
+    ...next,
+  ]);
+  errors.value = new Map([...errors.value, ...failed]);
+  pending.value = new Set([...pending.value].filter((key) => !keys.includes(key)));
 };
+
+/** 后端在线时自动补齐勾选了但还没有数据的中心；面板只在打开这个标签后才挂载 */
+watch(
+  [selectedHubs, backendState],
+  () => {
+    const missing = selectedHubs.value.filter(
+      (hub) => !loaded.value.has(hub.key) && !pending.value.has(hub.key),
+    );
+    if (isBackendOnline() && missing.length > 0) {
+      void load(missing);
+    }
+  },
+  { immediate: true },
+);
 
 onMounted(async () => {
   try {
