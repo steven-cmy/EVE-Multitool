@@ -585,7 +585,8 @@
         :sources="fitSources"
         :type-name="typeName"
         :error="graphError"
-        @update="(settings) => updateScenario({ graph: settings }, 'graph')"
+        :own-fit="{ key: 'own', name: fitName, shipTypeID: fit.ship.type_id, fit }"
+        @update="updateGraph"
       />
     </n-modal>
 
@@ -931,7 +932,7 @@ const {
   flash,
   recalculate,
 });
-const { scenario, fitSources, boosterSources, newerFit, updateScenario } = useFitScenario({
+const { scenario, fitSources, boosterSources, newerFit, updateScenario, updateGraph } = useFitScenario({
   fit,
   tabs,
   activeTabId,

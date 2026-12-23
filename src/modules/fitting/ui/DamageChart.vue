@@ -75,6 +75,8 @@ export interface DamageLine {
 
 const props = defineProps<{
   lines: DamageLine[];
+  /** 坐标轴的种类；变了就重新定纵轴范围 */
+  scaleKey: string;
   /** 横轴到多少 */
   range: number;
   /** 时间轴是阶梯线 */
@@ -111,9 +113,20 @@ const ticks = (max: number, count: number): number[] => {
   return Array.from({ length: Math.floor(max / step + 1e-9) + 1 }, (_, index) => index * step);
 };
 
-/** 顶上留一点空；全是 0 时也要有刻度 */
-const top = computed(
-  () => (Math.max(0, ...props.lines.map((line) => peak(line.points))) || 1) * 1.08,
+/**
+ * 纵轴顶端。每次都按最高点缩放的话，改抗性这类整体升降只会让刻度变、线看起来不动；
+ * 所以先保持不动，放不下或者矮得看不清了才重新定。
+ */
+const highest = computed(() => Math.max(0, ...props.lines.map((line) => peak(line.points))));
+const top = ref(1);
+watch(
+  [highest, () => props.scaleKey],
+  ([value, key], [, previous]) => {
+    if (key !== previous || value > top.value || value < top.value * 0.35) {
+      top.value = (value || 1) * 1.08;
+    }
+  },
+  { immediate: true, flush: 'sync' },
 );
 const yTicks = computed(() => ticks(top.value, 5));
 const xTicks = computed(() => ticks(props.range, width.value < 480 ? 4 : 8));

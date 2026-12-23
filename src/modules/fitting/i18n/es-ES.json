@@ -362,8 +362,7 @@
       "importItem": "Importar objeto",
       "structureCore": "Núcleo cuántico",
       "boosts": "Bonificaciones de mando",
-      "environment": "Entorno",
-      "graph": "Simulación de DPS"
+      "environment": "Entorno"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
@@ -586,7 +585,12 @@
         "burner": "Burner"
       },
       "dialHint": "Arrastra o haz clic para fijar el ángulo y la velocidad\nMayús+clic o clic derecho: ajustar a 15° y 5%\nRueda del ratón: solo la velocidad\nFlechas: izquierda/derecha para el ángulo, arriba/abajo para la velocidad, Mayús para pasos mayores",
-      "dialAngleHint": "Arrastra o haz clic para fijar el ángulo\nMayús+clic o clic derecho: ajustar a 15°\nFlechas izquierda/derecha: cambiar el ángulo, Mayús para pasos mayores"
+      "dialAngleHint": "Arrastra o haz clic para fijar el ángulo\nMayús+clic o clic derecho: ajustar a 15°\nFlechas izquierda/derecha: cambiar el ángulo, Mayús para pasos mayores",
+      "inert": {
+        "ideal": "Todos los objetivos tienen un radio de señal infinito, así que la velocidad y el ángulo no afectan a los impactos ni cambian la curva. Introduce un radio de señal para ver el efecto.",
+        "useOwn": "Usar este equipamiento como objetivo",
+        "missile": "El daño de misiles, bombas, bombas inteligentes y proyectores vortónicos no depende del ángulo ni de la velocidad de esta nave, así que cambiarlos no mueve la curva."
+      }
     }
   }
 }

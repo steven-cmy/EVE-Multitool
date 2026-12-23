@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
@@ -18,6 +18,7 @@ import DamageGraph from '../DamageGraph.vue';
 import VectorDial from '../VectorDial.vue';
 
 const fit: Fit = { ship: { type_id: 587 }, items: [] };
+const ownFit: Fit = { ship: { type_id: 588 }, items: [] };
 const open = (settings: GraphSettings, attacker?: Partial<CombatProfile>) =>
   mount(DamageGraph, {
     props: {
@@ -25,6 +26,7 @@ const open = (settings: GraphSettings, attacker?: Partial<CombatProfile>) =>
       attacker: attacker as CombatProfile | undefined,
       targetProfiles: [],
       sources: [{ key: 'saved:a', name: '目标', shipTypeID: 587, fit }],
+      ownFit: { key: 'own', name: '本装配', shipTypeID: 588, fit: ownFit },
       typeName: (id: number) => `type ${id}`,
     },
     global: { plugins: [i18n], stubs: { Select: true, InputNumber: true, Checkbox: true } },
@@ -73,6 +75,34 @@ describe('DPS 模拟界面', () => {
     expect(wrapper.emitted('update')).toHaveLength(2);
     expect(wrapper.emitted('update')![1]![0]).toMatchObject({ attackerSpeed: 0.2 });
     vi.useRealTimers();
+  });
+
+  it('改速度和角度没有效果时说明原因，并能换成本装配当目标', async () => {
+    const weapon = { kind: 'turret', optimal: 1000, falloff: 1000, lockless: true };
+    const wrapper = shallowMount(DamageGraph, {
+      props: {
+        settings: defaultGraph(),
+        targetProfiles: [],
+        sources: [],
+        ownFit: { key: 'own', name: '本装配', shipTypeID: 588, fit: ownFit },
+        typeName: String,
+      },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.find('.graph-inert').exists()).toBe(false);
+    // 只看提示，曲线用不到的武器数据不用给全
+    const noWeaponDamage = { ticks: { count: 1 }, volley: [0, 0, 0, 0], cycle: 1000 };
+    await wrapper.setProps({
+      attacker: {
+        weapons: [{ ...weapon, ...noWeaponDamage }],
+        speed: { value: 0 },
+        projectors: [],
+      } as unknown as CombatProfile,
+    });
+    await wrapper.find('.graph-own').trigger('click');
+    expect(wrapper.emitted<[GraphSettings]>('update')![0]![0].targets).toMatchObject([
+      { kind: 'fit', name: '本装配', fit: ownFit },
+    ]);
   });
 
   it('没有武器时说明原因', () => {

@@ -1,5 +1,6 @@
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { fitsEqual, normalizeBays } from '@/modules/fitting/domain/model';
+import { scenarioOf, withScenario } from '@/modules/fitting/domain/scenario';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
@@ -54,7 +55,7 @@ export function useFitEdit(deps: FitEditDeps) {
   const updateFit = (
     mutate: (current: EsfFit) => EsfFit,
     label = 'edit',
-    options: { recordHistory?: boolean } = {},
+    options: { recordHistory?: boolean; recalculate?: boolean } = {},
   ) => {
     const next = mutate(fit.value);
     if (fitsEqual(next, fit.value)) {
@@ -66,15 +67,20 @@ export function useFitEdit(deps: FitEditDeps) {
     }
     fittingStore.markDirty();
     persist();
-    void recalculate();
+    if (options.recalculate !== false) {
+      void recalculate();
+    }
   };
 
   const applyHistoryFit = (next: EsfFit | undefined) => {
     if (!next) {
       return;
     }
+    // DPS 模拟的设置不算历史：撤销、重做、跳转都保留现在的
+    const { graph } = scenarioOf(fit.value);
     // 旧版本记录的历史里可能还有放在发射管里的舰载机
-    fit.value = normalizeBays(next).fit;
+    const { fit: restored } = normalizeBays(next);
+    fit.value = withScenario(restored, { ...scenarioOf(restored), graph });
     fittingStore.markDirty();
     persist();
     void recalculate();
