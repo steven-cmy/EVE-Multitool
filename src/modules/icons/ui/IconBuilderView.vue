@@ -16,10 +16,22 @@
           <div class="icons-controls">
             <div>
               <h2>{{ $t('icons.item') }}</h2>
-              <TypePicker @select="(row) => update({ icon: row[0], copy: false })" />
+              <TypePicker
+                any-id
+                :unpublished="unpublished"
+                :placeholder="$t('icons.searchPlaceholder')"
+                @select="(row) => update({ icon: row[0], copy: false })"
+              />
+              <label class="icons-switch">
+                <n-switch v-model:value="unpublished" size="small" />
+                <span>{{ $t('icons.includeUnpublished') }}</span>
+              </label>
               <p class="icons-item">
                 <span v-if="value.icon">
                   {{ itemName }} <span class="muted num">{{ value.icon }}</span>
+                  <span v-if="itemReady && item?.published === false" class="muted">
+                    · {{ $t('search.unpublished') }}</span
+                  >
                 </span>
                 <span v-else class="muted">{{ $t('icons.noItem') }}</span>
                 <n-button
@@ -161,6 +173,9 @@ const route = useRoute();
 const router = useRouter();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 
+/** 搜索时包含未发布的物品，每次打开页面都是关的 */
+const unpublished = ref(false);
+
 const base = iconBase();
 const support = ref<ServiceSupport>();
 onMounted(async () => {
@@ -181,6 +196,7 @@ const item = ref<{
   name?: Localized;
   hasOwnBackground?: boolean;
   isBlueprint?: boolean;
+  published?: boolean;
 }>();
 watch(
   () => value.value.icon,
@@ -192,7 +208,8 @@ watch(
     // 分类查不到时不下结论：有自由组合接口就用它，没有就照普通物品试原有链接
     const hasOwnBackground = group && OWN_BACKGROUND_CATEGORIES.includes(group.categoryID);
     const isBlueprint = group?.categoryID === BLUEPRINT_CATEGORY;
-    item.value = { id, name: type?.name, hasOwnBackground, isBlueprint };
+    const { name, published } = type ?? {};
+    item.value = { id, name, hasOwnBackground, isBlueprint, published };
   },
   { immediate: true },
 );
@@ -251,14 +268,19 @@ const url = computed(() => {
 /** 已经确认能加载的地址；换组合时先留着上一张，避免闪烁 */
 const shown = ref<string>();
 const failed = ref(false);
+/** 画不出来是因为这个物品没有图标 */
+const iconMissing = ref(false);
 const copied = ref<string>();
 watch(
   url,
   async (next) => {
     failed.value = false;
     copied.value = undefined;
+    const icon = value.value.icon;
     const ok = next !== undefined && (await loadImage(next));
+    const noIcon = !ok && next && icon ? !(await loadImage(`${base}/clean/${icon}_64.png`)) : false;
     if (url.value !== next) return;
+    iconMissing.value = noIcon;
     shown.value = ok ? next : undefined;
     failed.value = next !== undefined && !ok;
   },
@@ -267,7 +289,7 @@ watch(
 
 const message = computed(() => {
   if (!isDrawable(value.value)) return t('icons.empty');
-  if (failed.value) return t('icons.failed');
+  if (failed.value) return t(iconMissing.value ? 'icons.iconMissing' : 'icons.failed');
   if (support.value === 'offline') return t('icons.offline');
   if (blockers.value.length) return t('icons.unsupported');
   return t('icons.loading');
@@ -324,6 +346,13 @@ const copy = async (format: { key: string; text: string }) => {
   align-items: center;
   gap: var(--s4);
   margin: var(--s3) 0 0;
+}
+.icons-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s3);
+  cursor: pointer;
 }
 .icons-note {
   margin: var(--s3) 0 0;

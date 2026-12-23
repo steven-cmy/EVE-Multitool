@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "Buscar objetos…",
+    "unpublished": "No publicado",
     "indexMissing": "Falta el índice de búsqueda. Ejecuta npm run sde:index."
   },
   "home": {
