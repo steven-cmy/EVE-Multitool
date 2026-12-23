@@ -171,12 +171,16 @@
         "mining": "채굴",
         "abyssal": "어비설",
         "ess": "ESS",
+        "territory": "영토",
+        "exploration": "탐사",
         "travel": "이동",
         "hauling": "운송"
       },
       "scene": {
         "relations": "여러 관계",
+        "allStates": "모든 상태",
         "gateCamp": "게이트 캠프",
+        "blackOps": "블랙옵스 기습",
         "structures": "구조물 주변",
         "fleets": "함대 교전",
         "capitals": "캐피탈 난전",
@@ -184,6 +188,7 @@
         "siegeAllSides": "구조물 공방 (여러 방향)",
         "anomaly": "전투 사이트",
         "capitalRatting": "캐피탈 랫팅",
+        "deadspace": "데드스페이스",
         "sleepers": "웜홀 슬리퍼",
         "belt": "소행성 벨트",
         "ice": "아이스 벨트",
@@ -195,6 +200,11 @@
         "mainBank": "주 저장고",
         "entrance": "입구",
         "reserveBank": "예비 저장고",
+        "sovereignty": "자치권 쟁탈",
+        "skyhook": "스카이훅",
+        "starbase": "스타베이스 공방",
+        "relicSite": "유물 지역",
+        "wormholeRolling": "웜홀 붕괴 작업",
         "highsecGate": "하이 시큐리티 게이트",
         "jumpBridge": "널 시큐리티 점프 브리지",
         "shipcaster": "로우 시큐리티 쉽캐스터",
@@ -227,7 +237,8 @@
       "combatHelp": "클릭하면 선택, Ctrl+클릭하면 락온, Ctrl+Shift+클릭하면 락온 해제입니다. 모듈을 클릭하면 작동하고, 다시 클릭하면 현재 사이클이 끝난 뒤 멈춥니다. 락온한 대상이 없으면 대상을 클릭할 때까지 깜박이며 기다립니다.",
       "resetView": "시점 초기화",
       "rotateHelp": "왼쪽 버튼을 누른 채 끌면 시점을 돌릴 수 있습니다.",
-      "sortBy": "{column} 기준 정렬"
+      "sortBy": "{column} 기준 정렬",
+      "help": "사용 방법"
     },
     "shipText": {
       "toggle": "함선 문구 항상 표시",
@@ -292,6 +303,12 @@
         "showModuleHairlines": "모듈을 가리키는 동안 모듈, 대상, 타겟 바를 선으로 잇습니다.",
         "showInTargetRange": "락온 거리 안에 있는 대상 주위에 작은 표시가 나타납니다."
       }
+    },
+    "discard": {
+      "title": "현재 설정을 바꿀까요?",
+      "text": "저장하거나 내보내지 않은 변경 사항이 있습니다. 계속하면 사라지며 되돌릴 수 없습니다.",
+      "ok": "버리고 계속",
+      "cancel": "취소"
     }
   }
 }

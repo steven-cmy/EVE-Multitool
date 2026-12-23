@@ -6,6 +6,7 @@ import { isHostile, type SampleObject } from '../samples';
 import sampleNames from '../sampleNames.json';
 import { buildScene, SCENE_CATEGORIES, SCENE_IDS } from '../scenes';
 import { buildStarter } from '../starter';
+import { FILTER_STATES } from '../states';
 import enUS from '../../i18n/en-US.json';
 
 const SCENES = SCENE_IDS.map((id) => [id, buildScene(id)] as const);
@@ -20,7 +21,7 @@ describe('示例场景', () => {
     const listed = Object.values(SCENE_CATEGORIES).flat();
     expect([...listed].sort()).toEqual([...SCENE_IDS].sort());
     for (const items of Object.values(SCENE_CATEGORIES))
-      expect(items.length).toBeGreaterThanOrEqual(3);
+      expect(items.length).toBeGreaterThanOrEqual(2);
     const texts = JSON.stringify(enUS);
     for (const id of [...listed, ...Object.keys(SCENE_CATEGORIES)])
       expect(texts).toContain(`"${id}":`);
@@ -46,6 +47,13 @@ describe('示例场景', () => {
     for (const item of [scene.selected, ...locked, ...damage, ...broadcasting])
       expect(byID.has(item)).toBe(true);
     expect(locked.every((id) => canLock(byID.get(id)!))).toBe(true);
+  });
+
+  it('全部状态：每种状态正好一个，按默认优先级由近到远', () => {
+    const { objects } = buildScene('allStates');
+    expect(objects.map((item) => item.states)).toEqual(FILTER_STATES.map((state) => [state]));
+    const range = objects.map((item) => item.distance);
+    expect(range).toEqual([...range].sort((a, b) => a - b));
   });
 
   it('会战里对象多到会重叠', () => {
@@ -109,7 +117,7 @@ describe('示例场景', () => {
     expect(buildScene('anomaly').objects.some(isHostile)).toBe(true);
   });
 
-  it('海盗和冬眠者都另外存了名字，因为搜索索引里没有它们', () => {
+  it('NPC 都另外存了名字，因为搜索索引里没有它们', () => {
     const npcs = SCENES.flatMap(([, scene]) => scene.objects).filter((item) => item.kind === 'npc');
     expect(npcs.length).toBeGreaterThan(50);
     const known = new Set(Object.keys(sampleNames));

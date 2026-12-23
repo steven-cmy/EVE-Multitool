@@ -171,12 +171,16 @@
         "mining": "Bergbau",
         "abyssal": "Abgrund",
         "ess": "ESS",
+        "territory": "Territorium",
+        "exploration": "Erkundung",
         "travel": "Reisen",
         "hauling": "Transport"
       },
       "scene": {
         "relations": "Alle Beziehungen",
+        "allStates": "Alle Zustände",
         "gateCamp": "Torblockade",
+        "blackOps": "Black-Ops-Überfall",
         "structures": "Bei Strukturen",
         "fleets": "Flottengefecht",
         "capitals": "Capital-Gefecht",
@@ -184,6 +188,7 @@
         "siegeAllSides": "Strukturbelagerung, mehrere Seiten",
         "anomaly": "Kampfanomalie",
         "capitalRatting": "Capital-Ratten",
+        "deadspace": "Deadspace",
         "sleepers": "Sleeper im Wurmloch",
         "belt": "Asteroidengürtel",
         "ice": "Eisgürtel",
@@ -195,6 +200,11 @@
         "mainBank": "Hauptbank",
         "entrance": "Am Eingang",
         "reserveBank": "Reservebank",
+        "sovereignty": "Souveränität",
+        "skyhook": "Skyhook",
+        "starbase": "Sternenbasis-Belagerung",
+        "relicSite": "Reliktstätte",
+        "wormholeRolling": "Wurmloch schließen",
         "highsecGate": "Highsec-Tor",
         "jumpBridge": "Nullsec-Sprungbrücke",
         "shipcaster": "Lowsec-Shipcaster",
@@ -227,7 +237,8 @@
       "combatHelp": "Klick wählt ein Objekt aus, Strg+Klick erfasst es, Strg+Umschalt+Klick hebt die Erfassung auf. Ein Klick startet ein Modul; ein weiterer stoppt es am Ende des Zyklus. Ohne Ziel blinkt das Modul, bis du ein Objekt anklickst.",
       "resetView": "Ansicht zurücksetzen",
       "rotateHelp": "Mit gedrückter linker Maustaste ziehen, um die Ansicht zu drehen.",
-      "sortBy": "Nach {column} sortieren"
+      "sortBy": "Nach {column} sortieren",
+      "help": "Bedienung"
     },
     "shipText": {
       "toggle": "Schiffstext immer zeigen",
@@ -292,6 +303,12 @@
         "showModuleHairlines": "Verbindet Modul, Objekt und Zielleiste, solange du auf ein Modul zeigst.",
         "showInTargetRange": "Kleine Marken um Objekte innerhalb deiner Zielerfassungsreichweite."
       }
+    },
+    "discard": {
+      "title": "Aktuelles Profil ersetzen?",
+      "text": "Es enthält Änderungen, die weder gespeichert noch exportiert sind. Beim Fortfahren gehen sie verloren und lassen sich nicht wiederherstellen.",
+      "ok": "Verwerfen und fortfahren",
+      "cancel": "Abbrechen"
     }
   }
 }

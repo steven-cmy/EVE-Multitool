@@ -195,6 +195,7 @@ watch(
   position: absolute;
   z-index: 2;
   inset: 0;
+  container: hud / size;
   color: #fff;
   font-size: 11px;
   line-height: 1.25;
@@ -410,6 +411,29 @@ button {
   .face {
     width: 62px;
     height: 62px;
+  }
+}
+/* 画面矮时按钮缩小，少挡一些 bracket */
+@container hud (max-height: 380px) {
+  .target {
+    width: 72px;
+  }
+  .face {
+    width: 54px;
+    height: 54px;
+  }
+  .weapon,
+  .weapon img {
+    width: 21px;
+    height: 21px;
+  }
+  .module {
+    width: 40px;
+    height: 40px;
+  }
+  .module img {
+    width: 27px;
+    height: 27px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

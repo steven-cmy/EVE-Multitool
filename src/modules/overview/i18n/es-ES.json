@@ -171,12 +171,16 @@
         "mining": "Minería",
         "abyssal": "Abismo",
         "ess": "ESS",
+        "territory": "Territorio",
+        "exploration": "Exploración",
         "travel": "Viaje",
         "hauling": "Transporte"
       },
       "scene": {
         "relations": "Todas las relaciones",
+        "allStates": "Todos los estados",
         "gateCamp": "Bloqueo de portal",
+        "blackOps": "Emboscada de operaciones encubiertas",
         "structures": "Junto a estructuras",
         "fleets": "Combate de flotas",
         "capitals": "Combate de capitales",
@@ -184,6 +188,7 @@
         "siegeAllSides": "Asedio de estructura, varios frentes",
         "anomaly": "Anomalía de combate",
         "capitalRatting": "PNJ con capitales",
+        "deadspace": "Espacio muerto",
         "sleepers": "Sleepers en agujero de gusano",
         "belt": "Cinturón de asteroides",
         "ice": "Cinturón de hielo",
@@ -195,6 +200,11 @@
         "mainBank": "Banco principal",
         "entrance": "En la entrada",
         "reserveBank": "Banco de reserva",
+        "sovereignty": "Soberanía",
+        "skyhook": "Skyhook",
+        "starbase": "Asedio de base estelar",
+        "relicSite": "Sitio de reliquias",
+        "wormholeRolling": "Cerrar un agujero de gusano",
         "highsecGate": "Portal en seguridad alta",
         "jumpBridge": "Puente de salto en seguridad nula",
         "shipcaster": "Shipcaster en seguridad baja",
@@ -227,7 +237,8 @@
       "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto.",
       "resetView": "Restablecer vista",
       "rotateHelp": "Mantén pulsado el botón izquierdo y arrastra para girar la vista.",
-      "sortBy": "Ordenar por {column}"
+      "sortBy": "Ordenar por {column}",
+      "help": "Cómo funciona"
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",
@@ -292,6 +303,12 @@
         "showModuleHairlines": "Une el módulo, el objeto y la barra de objetivos mientras apuntas a un módulo.",
         "showInTargetRange": "Pequeñas marcas alrededor de los objetos dentro de tu alcance de fijación."
       }
+    },
+    "discard": {
+      "title": "¿Reemplazar el perfil actual?",
+      "text": "Tiene cambios sin guardar ni exportar. Si continúas, se perderán y no se podrá deshacer.",
+      "ok": "Descartar y continuar",
+      "cancel": "Cancelar"
     }
   }
 }

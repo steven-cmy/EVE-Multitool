@@ -14,6 +14,8 @@ const MERGE_MS = 900;
 interface Stored {
   name: string;
   yaml: string;
+  /** 有还没保存或导出的改动；旧草稿没有这一项，按有处理 */
+  unsaved?: boolean;
 }
 
 /** 当前编辑的配置：每次修改都先复制一份再改，旧的留给撤销；自动存在浏览器里 */
@@ -22,20 +24,25 @@ export function useEditor() {
   const fileName = ref('overview');
   const past = shallowRef<OverviewProfile[]>([]);
   const future = shallowRef<OverviewProfile[]>([]);
+  /** 刚打开、保存或导出时的配置：和现在的不是同一份，就有还没保存的改动（撤销回来的是原来那份） */
+  const settled = shallowRef<OverviewProfile>();
   let lastKey = '';
   let lastAt = 0;
 
   function open(next: OverviewProfile, name: string) {
     profile.value = next;
+    settled.value = next;
     fileName.value = name;
     past.value = [];
     future.value = [];
     lastKey = '';
   }
 
-  function openText(text: string, name: string) {
-    open(parseProfile(text), name);
-  }
+  /** 这份配置已经保存或导出 */
+  const settle = (done: OverviewProfile) => {
+    settled.value = done;
+  };
+  const unsaved = computed(() => profile.value !== settled.value);
 
   /** `key` 相同的连续修改合并成一步 */
   function edit(change: (draft: OverviewProfile) => void, key = '') {
@@ -79,7 +86,11 @@ export function useEditor() {
     timer = undefined;
     if (!profile.value) return;
     try {
-      const stored: Stored = { name: fileName.value, yaml: serializeProfile(profile.value) };
+      const stored: Stored = {
+        name: fileName.value,
+        yaml: serializeProfile(profile.value),
+        unsaved: unsaved.value,
+      };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
     } catch (error) {
       console.warn('[overview] could not save the draft:', error);
@@ -96,7 +107,8 @@ export function useEditor() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const stored = JSON.parse(raw) as Stored;
-      openText(stored.yaml, stored.name);
+      open(parseProfile(stored.yaml), stored.name);
+      if (stored.unsaved !== false) settled.value = undefined;
     } catch (error) {
       console.warn('[overview] could not restore the draft:', error);
     }
@@ -107,7 +119,7 @@ export function useEditor() {
     flush();
   });
 
-  watch([profile, fileName], () => {
+  watch([profile, fileName, settled], () => {
     clearTimeout(timer);
     timer = setTimeout(save, 500);
   });
@@ -116,7 +128,8 @@ export function useEditor() {
     profile,
     fileName,
     open,
-    openText,
+    settle,
+    unsaved,
     edit,
     undo,
     redo,

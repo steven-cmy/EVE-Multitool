@@ -20,15 +20,18 @@ import {
   SUSPECT,
   WAR,
 } from './sceneKit';
+import { APPEARANCE_STATES, FILTER_ONLY_STATES } from './states';
 
 /** 预览的场景：先选类别，再选一套。文字在 overview.preview.category 和 overview.preview.scene */
 export const SCENE_CATEGORIES = {
-  small: ['relations', 'gateCamp', 'structures'],
+  small: ['relations', 'allStates', 'gateCamp', 'blackOps', 'structures'],
   battle: ['fleets', 'capitals', 'siege', 'siegeAllSides'],
-  ratting: ['anomaly', 'capitalRatting', 'sleepers'],
+  ratting: ['anomaly', 'capitalRatting', 'deadspace', 'sleepers'],
   mining: ['belt', 'ice', 'moon', 'gas'],
   abyssal: ['triglavian', 'drifters', 'drones'],
   ess: ['mainBank', 'entrance', 'reserveBank'],
+  territory: ['sovereignty', 'skyhook', 'starbase'],
+  exploration: ['relicSite', 'wormholeRolling'],
   travel: ['highsecGate', 'jumpBridge', 'shipcaster'],
   hauling: ['freighterGank', 'jumpFreighter', 'undock'],
 } as const;
@@ -58,6 +61,28 @@ const relations = (): Draft => ({
   combat: structuredClone(SMALL_COMBAT),
 });
 
+/** 色标和背景的每一种状态各来一个，按默认的优先级由近到远排，用来挑颜色 */
+function allStates(): Draft {
+  const kit = sceneKit(13);
+  const hulls = ['cerberus', 'drake', 'jaguar', 'megathron', 'catalyst', 'badger'] as const;
+  const AGENT = 21;
+  const ids = APPEARANCE_STATES.map((state, index) => {
+    const at = [
+      14 + (index % 6) * 14,
+      14 + Math.floor(index / 6) * 22,
+      2500 + index * 1500,
+    ] as const;
+    return state === AGENT
+      ? kit.put('agent', at, { states: [state], neutral: true })
+      : kit.put(hulls[index % hulls.length]!, at, { states: [state], corporation: 'DEMO' });
+  });
+  // 残骸的两种状态只能用来过滤
+  FILTER_ONLY_STATES.forEach((state, index) =>
+    kit.put('wreck', [70 + index * 14, 80, 40_000 + index * 1500], { states: [state] }),
+  );
+  return kit.finish({ locked: ids.slice(0, 1), damage: ids.slice(0, 1) });
+}
+
 /** 星门上拦截：两个泡泡、一艘刚跳进来的运输舰，还有来搅局的 */
 function gateCamp(): Draft {
   const kit = sceneKit(11);
@@ -76,6 +101,29 @@ function gateCamp(): Draft {
   return kit.finish({
     locked: [hauler, pod, foes[0]!],
     damage: foes,
+    broadcasting: own.slice(-1),
+  });
+}
+
+/** 黑隐特勤舰带着隐形轰炸舰，从隐秘诱导跳到一艘刷怪航母旁边，炸弹已经出膛 */
+function blackOps(): Draft {
+  const kit = sceneKit(14);
+  const prey = kit.put('thanatos', [58, 38, 18_000], WAR);
+  kit.scatter(3, 'templar', [48, 48, 8, 12_000], { states: [13, 19] });
+  kit.put('covertCyno', [44, 40, 15_000]);
+  kit.put('proteus', [45, 41, 15_000], FLEET);
+  const own = kit.fleet({ hound: 4, purifier: 3 }, FLEET, [34, 58, 9, 26_000]);
+  kit.fleet({ sin: 1, widow: 1 }, FLEET, [30, 40, 7, 21_000]);
+  kit.put('hyena', [52, 60, 16_500], FLEET);
+  kit.scatter(3, 'bomb', [46, 52, 5, 13_000], { states: [11, 14] });
+  // 来救人的
+  const rescue = kit.fleet({ sabre: 1, loki: 1, basilisk: 1 }, WAR, [78, 58, 7, 48_000]);
+  kit.scatter(3, 'angelBattleship', [70, 28, 7, 42_000]);
+  kit.scatter(4, 'angelLargeWreck', [64, 50, 12, 33_000]);
+  kit.put('planet', [10, 14, 5_100_000_000], { shipName: 'J100001 IV' });
+  return kit.finish({
+    locked: [prey, rescue[0]!],
+    damage: [prey, ...rescue.slice(0, 2)],
     broadcasting: own.slice(-1),
   });
 }
@@ -164,7 +212,17 @@ function capitals(): Draft {
   const kit = sceneKit(21);
   const brawl = kit.cloud([1000, -1500, 3000], [15_000, 6500, 14_000]);
   const own = kit.form(
-    { avatar: 4, aeon: 5, archon: 7, revelation: 16, apostle: 6, onyx: 2, sabre: 3 },
+    {
+      avatar: 4,
+      aeon: 5,
+      archon: 7,
+      revelation: 14,
+      bane: 3,
+      monitor: 1,
+      apostle: 6,
+      onyx: 2,
+      sabre: 3,
+    },
     brawl,
     FLEET,
   );
@@ -187,7 +245,8 @@ function capitals(): Draft {
   kit.form({ hound: 5, capsule: 7 }, brawl, NEUTRAL);
   kit.form({ templar: 16, warrior: 10 }, brawl, { states: [11, 14] });
   kit.form({ firbolg: 16, vespa: 10 }, brawl, { states: [13, 19] });
-  kit.form({ cyno: 3, bubble: 6, wreck: 18 }, brawl);
+  kit.form({ tyrfing: 8 }, brawl, { states: [13, 19] });
+  kit.form({ cyno: 3, cynoInhibitor: 2, bubble: 6, wreck: 18 }, brawl);
   kit.put('keepstar', [14, 12, 260_000], {
     ...CORPMATE,
     shipName: 'J100003 - Capital City',
@@ -310,6 +369,25 @@ function capitalRatting(): Draft {
   kit.put('stiletto', [84, 24, 130_000], WAR);
   kit.put('loki', [88, 40, 142_000], WAR);
   return kit.finish({ locked: [dread, ...big.slice(0, 2)], damage: [dread, ...big] });
+}
+
+/** 萨沙的死亡空间：碉堡和岗哨炮守着通往下一间的加速轨道 */
+function deadspace(): Draft {
+  const kit = sceneKit(34);
+  kit.put('accelerationGate', [24, 24, 52_000]);
+  kit.put('sanshaBunker', [58, 26, 46_000]);
+  const boss = kit.put('centusOverlord', [62, 34, 41_000]);
+  const big = kit.scatter(3, 'centusSlaveLord', [66, 42, 9, 38_000]);
+  kit.scatter(2, 'centatisSpecter', [54, 44, 8, 31_000]);
+  kit.scatter(4, 'centumSlaughterer', [50, 50, 10, 24_000]);
+  const small = kit.scatter(4, 'centiiButcher', [44, 60, 10, 11_000]);
+  kit.scatter(2, 'centiiEnslaver', [52, 66, 8, 9000]);
+  kit.scatter(4, 'sanshaSentry', [58, 30, 12, 43_000]);
+  kit.put('sanshaNeutSentry', [70, 28, 47_000]);
+  kit.scatter(5, 'hammerhead', [46, 56, 5, 12_000], { states: [12, 14] });
+  kit.put('tractorUnit', [32, 72, 3200], { states: [12, 14] });
+  kit.put('wreck', [38, 64, 7000], { states: [36] });
+  return kit.finish({ locked: [small[0]!, small[1]!, boss], damage: [boss, ...big] });
 }
 
 /** 虫洞里打冬眠者：流浪者战列舰也来了 */
@@ -544,6 +622,110 @@ function reserveBank(): Draft {
   });
 }
 
+/** 主权争夺：指挥节点散在各处，小型舰船在上面读条，对面过来打断 */
+function sovereignty(): Draft {
+  const kit = sceneKit(91);
+  const node = kit.put('commandNode', [48, 40, 18_000]);
+  kit.put('sovHub', [18, 20, 290_000], { ...WAR, shipName: 'J100009' });
+  kit.put('cynoJammer', [84, 18, 410_000], {
+    ...WAR,
+    shipName: 'J100009 - No Entry',
+    structure: { state: 'vulnerable' },
+  });
+  kit.put('jumpUnit', [38, 50, 14_000], { states: [11, 14] });
+  const own = kit.fleet({ hawk: 3, kirin: 2, svipul: 2, hyena: 1 }, FLEET, [34, 58, 9, 12_000]);
+  const foes = kit.fleet({ jaguar: 3, jackdaw: 2, kirin: 1, sabre: 1 }, WAR, [64, 50, 8, 31_000]);
+  kit.put('stiletto', [54, 30, 24_000], BLUE);
+  kit.scatter(6, 'warrior', [50, 48, 8, 17_000], { states: [13, 19] });
+  kit.scatter(4, 'wreck', [56, 60, 11, 22_000]);
+  kit.put('stargate', [90, 60, 330_000_000_000], { shipName: 'J100008' });
+  kit.put('star', [8, 60, 1_200_000_000_000], { shipName: 'J100009 - Star' });
+  return kit.finish({
+    locked: [...pick(foes, 2), node],
+    damage: foes.slice(0, 4),
+    broadcasting: own.slice(0, 1),
+  });
+}
+
+/** 天钩：有人来偷试剂，旁边还有海关办公室和雇佣兵巢穴 */
+function skyhook(): Draft {
+  const kit = sceneKit(92);
+  kit.put('planet', [50, 8, 31_000_000], { shipName: 'J100001 III' });
+  kit.put('skyhook', [46, 30, 34_000], { ...CORPMATE, shipName: 'J100001 III - Skyhook' });
+  const silo = kit.put('reagentSilo', [54, 36, 27_000], CORPMATE);
+  kit.put('customsOffice', [16, 24, 210_000], {
+    ...CORPMATE,
+    shipName: 'J100001 III - Customs Office',
+  });
+  kit.put('mercenaryDen', [84, 28, 160_000], NEUTRAL);
+  const thieves = kit.fleet({ legion: 1, cerberus: 2, sabre: 1 }, RED, [62, 46, 7, 24_000]);
+  kit.put('crane', [56, 42, 25_500], RED);
+  const own = kit.fleet({ ishtar: 2, svipul: 1, scimitar: 1 }, FLEET, [32, 60, 8, 9000]);
+  kit.scatter(5, 'hammerhead', [50, 54, 6, 15_000], { states: [11, 14] });
+  kit.scatter(2, 'wreck', [58, 64, 9, 18_000]);
+  return {
+    ...kit.finish({ locked: pick(thieves, 2), damage: thieves, broadcasting: own.slice(-1) }),
+    selected: silo,
+  };
+}
+
+/** 打母星：控制塔、炮台和机库都立在卫星旁边，无畏舰已经架好 */
+function starbase(): Draft {
+  const kit = sceneKit(93);
+  kit.put('moon', [82, 10, 9_400_000], { shipName: 'J100002 VI - Moon 3' });
+  const tower = kit.put('controlTower', [56, 30, 42_000], WAR);
+  kit.scatter(6, 'artillery', [56, 32, 12, 33_000], WAR);
+  kit.scatter(3, 'scramBattery', [58, 34, 12, 34_000], WAR);
+  kit.put('hangarArray', [60, 26, 44_000], WAR);
+  kit.put('shipArray', [52, 26, 45_000], WAR);
+  const dreads = kit.fleet({ naglfar: 4, revelation: 3, bane: 1 }, FLEET, [30, 56, 8, 7000]);
+  kit.fleet({ guardian: 3, onyx: 1, monitor: 1 }, FLEET, [24, 66, 8, 9000]);
+  kit.put('cynoInhibitor', [42, 60, 11_000], { states: [11, 14] });
+  kit.put('bubble', [48, 50, 19_000]);
+  const foes = kit.fleet({ thanatos: 1, hurricane: 3, scimitar: 1 }, WAR, [70, 52, 7, 39_000]);
+  kit.scatter(4, 'templar', [50, 54, 8, 21_000], { states: [13, 19] });
+  kit.scatter(3, 'wreck', [56, 62, 10, 27_000]);
+  return kit.finish({
+    locked: [foes[0]!, foes[1]!, tower],
+    damage: foes,
+    broadcasting: dreads.slice(0, 1),
+  });
+}
+
+/** 遗迹地点：几个货柜有没打开的、打开的和拿空的，附近有人盯上了你 */
+function relicSite(): Draft {
+  const kit = sceneKit(94);
+  const target = kit.put('sanshaRubble', [50, 42, 4600]);
+  kit.scatter(2, 'sanshaRemains', [60, 36, 12, 21_000]);
+  kit.put('sanshaRubble', [70, 50, 28_000]);
+  kit.put('sanshaDebris', [40, 52, 6200]);
+  kit.scatter(2, 'sanshaShard', [32, 44, 12, 17_000]);
+  kit.put('scanInhibitor', [36, 68, 5400], { states: [12, 14] });
+  kit.put('buzzard', [66, 60, 24_000], NEUTRAL);
+  kit.put('loki', [78, 34, 31_000], RED);
+  kit.put('stargate', [12, 18, 480_000_000_000], { shipName: 'J100008' });
+  kit.put('star', [90, 14, 1_300_000_000_000], { shipName: 'J100001 - Star' });
+  return { ...kit.finish({ locked: [target] }), modules: TRAVEL_MODULES };
+}
+
+/** 压虫洞：战列舰来回跳把洞压塌，扫描探针已经围过来 */
+function wormholeRolling(): Draft {
+  const kit = sceneKit(95);
+  const hole = kit.put('wormhole', [50, 32, 3100]);
+  const own = kit.fleet({ megathron: 3, onyx: 1, guardian: 1 }, FLEET, [40, 50, 9, 6800]);
+  kit.put('phoenix', [34, 40, 5200], FLEET);
+  kit.scatter(6, 'scannerProbe', [52, 24, 14, 61_000]);
+  kit.put('depot', [24, 70, 11_000], { states: [12, 14] });
+  kit.put('bubble', [56, 40, 5900]);
+  const foes = kit.fleet({ legion: 2, proteus: 1, sabre: 1 }, WAR, [68, 48, 7, 14_000]);
+  kit.put('buzzard', [84, 22, 46_000], RED);
+  kit.scatter(2, 'wreck', [60, 62, 9, 12_000]);
+  return {
+    ...kit.finish({ locked: pick(foes, 2), damage: foes, broadcasting: own.slice(-1) }),
+    selected: hole,
+  };
+}
+
 /** 高安赶路：星门边人来人往，统合部在场，交战军团的人混在里面等着 */
 function highsecGate(): Draft {
   const kit = sceneKit(71);
@@ -699,7 +881,9 @@ function undock(): Draft {
 
 const DRAFTS: Record<SceneID, () => Draft> = {
   relations,
+  allStates,
   gateCamp,
+  blackOps,
   structures,
   fleets,
   capitals,
@@ -707,6 +891,7 @@ const DRAFTS: Record<SceneID, () => Draft> = {
   siegeAllSides,
   anomaly,
   capitalRatting,
+  deadspace,
   sleepers,
   belt,
   ice,
@@ -718,6 +903,11 @@ const DRAFTS: Record<SceneID, () => Draft> = {
   mainBank,
   entrance,
   reserveBank,
+  sovereignty,
+  skyhook,
+  starbase,
+  relicSite,
+  wormholeRolling,
   highsecGate,
   jumpBridge,
   shipcaster,

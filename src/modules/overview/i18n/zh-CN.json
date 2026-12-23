@@ -171,12 +171,16 @@
         "mining": "挖矿",
         "abyssal": "深渊",
         "ess": "ESS",
+        "territory": "领地",
+        "exploration": "探索",
         "travel": "跑路",
         "hauling": "运货"
       },
       "scene": {
         "relations": "各种关系",
+        "allStates": "全部状态",
         "gateCamp": "星门拦截",
+        "blackOps": "黑隐突袭",
         "structures": "建筑旁",
         "fleets": "舰队对射",
         "capitals": "旗舰混战",
@@ -184,6 +188,7 @@
         "siegeAllSides": "建筑攻防（多路进攻）",
         "anomaly": "战斗异常空间",
         "capitalRatting": "旗舰刷怪",
+        "deadspace": "死亡空间",
         "sleepers": "虫洞冬眠者",
         "belt": "小行星带",
         "ice": "冰带",
@@ -195,6 +200,11 @@
         "mainBank": "主赏金池",
         "entrance": "入口拦截",
         "reserveBank": "储备赏金池",
+        "sovereignty": "主权争夺",
+        "skyhook": "天钩",
+        "starbase": "母星攻防",
+        "relicSite": "遗迹地点",
+        "wormholeRolling": "压虫洞",
         "highsecGate": "高安星门",
         "jumpBridge": "00 跳桥",
         "shipcaster": "低安弹射台",
@@ -227,7 +237,8 @@
       "combatHelp": "点对象选中，Ctrl+点击锁定，Ctrl+Shift+点击解锁。点装备启动，再点一次会跑完这一轮再停；没有锁定目标时，装备会闪着等你点一个对象。",
       "resetView": "复位视角",
       "rotateHelp": "在画面上按住左键拖动可以转动视角。",
-      "sortBy": "按{column}排序"
+      "sortBy": "按{column}排序",
+      "help": "操作说明"
     },
     "shipText": {
       "toggle": "始终显示舰船文字",
@@ -292,6 +303,12 @@
         "showModuleHairlines": "指向装备时，把装备、对象和目标栏连起来。",
         "showInTargetRange": "在锁定距离内的对象，图标四周有小标记。"
       }
+    },
+    "discard": {
+      "title": "替换当前配置？",
+      "text": "当前配置有还没保存或导出的改动，继续会丢掉这些改动，而且不能撤销。",
+      "ok": "丢弃并继续",
+      "cancel": "取消"
     }
   }
 }
