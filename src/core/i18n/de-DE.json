@@ -72,7 +72,7 @@
       },
       "starbase": {
         "title": "Sternenbasis (POS)",
-        "desc": "Kontrollturm und Strukturen planen: CPU, Energienetz, Schildresistenzen, Treibstoffblöcke und Strontium für den Verstärkungsmodus."
+        "desc": "Kontrollturm und Strukturen planen: CPU, Energienetz, Schildresistenzen, Geschütz-DPS, Treibstoffblöcke und Strontium für den Verstärkungsmodus."
       },
       "rdf": {
         "title": "RDF",

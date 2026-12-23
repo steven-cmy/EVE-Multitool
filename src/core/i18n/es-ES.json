@@ -72,7 +72,7 @@
       },
       "starbase": {
         "title": "Base estelar (POS)",
-        "desc": "Planifica una torre de control y sus estructuras: CPU, red de energía, resistencias, combustible y estroncio para el modo reforzado."
+        "desc": "Planifica una torre de control y sus estructuras: CPU, red de energía, resistencias, DPS de baterías, combustible y estroncio para el modo reforzado."
       },
       "rdf": {
         "title": "RDF",

@@ -14,6 +14,45 @@ export interface CharterRow extends FuelRow {
   minSecurity: number;
 }
 
+/** 控制塔对一类炮台的加成（百分比；cycle 为负就是射得更快） */
+export interface WeaponBonus {
+  damage?: number;
+  optimal?: number;
+  falloff?: number;
+  cycle?: number;
+  velocity?: number;
+}
+
+/** 炮台的武器数值。炮有 optimal / falloff，导弹有 velocity / flightTime（都是弹药数值的倍率） */
+export interface Weapon {
+  /** 射击间隔（毫秒） */
+  cycle: number;
+  /** 伤害倍率 */
+  damage: number;
+  /** 最大锁定距离（米） */
+  lockRange: number;
+  chargeGroups: number[];
+  chargeSize?: number;
+  optimal?: number;
+  falloff?: number;
+  velocity?: number;
+  flightTime?: number;
+}
+
+export interface Ammo {
+  typeID: number;
+  groupID: number;
+  /** 按 DAMAGE_TYPES 的顺序 */
+  damage: number[];
+  size?: number;
+  /** 炮的最佳射程倍率 */
+  range?: number;
+  /** 导弹速度（米/秒）和飞行时间（毫秒） */
+  velocity?: number;
+  flightTime?: number;
+  faction?: boolean;
+}
+
 export interface ControlTower {
   typeID: number;
   /** 1 小、2 中、3 大 */
@@ -29,6 +68,8 @@ export interface ControlTower {
   fuelBay: number;
   /** 锶包合物舱容量（m³） */
   strontiumBay: number;
+  /** 炮台分组 → 加成；旧索引没有 */
+  bonuses?: Record<string, WeaponBonus>;
   fuel: FuelRow;
   strontium: FuelRow;
   charters: CharterRow[];
@@ -44,6 +85,7 @@ export interface StarbaseStructure {
   securityMin?: number;
   /** 护盾强化阵列的承伤倍率，按 DAMAGE_TYPES 的顺序 */
   resonance?: number[];
+  weapon?: Weapon;
 }
 
 export interface StarbasesFile {
@@ -52,6 +94,8 @@ export interface StarbasesFile {
   structures: StarbaseStructure[];
   /** 燃料的单位体积（m³） */
   volumes: Record<string, number>;
+  /** 炮台能用的弹药；旧索引没有 */
+  ammo?: Ammo[];
 }
 
 export interface StarbaseData extends StarbasesFile {

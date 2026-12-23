@@ -1,7 +1,7 @@
 {
   "starbase": {
     "title": "Starbase (POS)",
-    "kicker": "CPU, powergrid, resistances and fuel of control towers",
+    "kicker": "CPU, powergrid, resistances, battery DPS and fuel of control towers",
     "tab": "Starbase",
     "openTool": "Open in the starbase tool",
     "addTool": "Add to the starbase plan",
@@ -51,6 +51,24 @@
       "armor": "Armor HP",
       "hull": "Structure HP"
     },
+    "weapons": {
+      "title": "Batteries",
+      "empty": "No batteries in the plan yet; ammo can already be compared below",
+      "total": "All online batteries",
+      "battery": "Battery",
+      "ammo": "Ammo",
+      "volley": "Volley",
+      "cycle": "Rate of fire",
+      "range": "Range",
+      "falloff": "Falloff",
+      "types": "DPS by type",
+      "offline": "Offline, not in the total",
+      "compare": "Ammo comparison",
+      "perBattery": "Per battery, tower bonuses included",
+      "faction": "Show faction ammo",
+      "use": "Use",
+      "using": "In use"
+    },
     "fuel": {
       "title": "Fuel blocks",
       "perHour": "Used per hour",
@@ -74,6 +92,7 @@
       "sovereignty": "Sovereignty no longer lowers tower fuel use: the 27 June 2024 patch removed the 25% bonus.",
       "patch": "Patch notes",
       "stacking": "Several hardening arrays are stacking penalised, as the SDE attributes indicate. Players have reported that the in-game management window leaves the penalty out, so its numbers may differ.",
+      "weapons": "Battery DPS is theoretical: ammo damage × damage multiplier ÷ rate of fire, with the tower bonuses from the SDE. Hit chance, target resistances, reloading and target switching are left out and all batteries are assumed to shoot the same target, so real damage is lower. Missile range is velocity × flight time. Batteries lock targets up to 500 km away, so range beyond that is of no use.",
       "cycle": "The SDE has towers use fuel once per hour, so only full hours are counted. Whether the reinforcement timer also uses full hours has not been checked in game.",
       "reinforced": "No reliable source says whether fuel blocks are still used while reinforced, so that is not included.",
       "list": "The structure list comes from the SDE. According to player sources some of them, such as {bridge} and {jammer}, no longer do anything in game."
