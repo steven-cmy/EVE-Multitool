@@ -39,6 +39,8 @@ export type FitPlaceDeps = Pick<
   | 'bayPopup'
   | 'typeName'
   | 'primarySelected'
+  | 'isStructure'
+  | 'isStructureType'
 > &
   Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab'> &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
@@ -63,6 +65,8 @@ export function useFitPlace(deps: FitPlaceDeps) {
     bayPopup,
     typeName,
     primarySelected,
+    isStructure,
+    isStructureType,
     closeBay,
     newTab,
     updateFit,
@@ -85,7 +89,13 @@ export function useFitPlace(deps: FitPlaceDeps) {
     if (newFitTarget(tabs.value.length, activeTab.value && fit.value) !== 'reuse' && !newTab()) {
       return;
     }
-    updateFit((current) => setShip(current, typeID));
+    updateFit((current) =>
+      setShip(
+        current,
+        typeID,
+        isStructureType(current.ship.type_id) === isStructureType(typeID),
+      ),
+    );
     selected.value = [];
     if (mode.value !== 'desktop') {
       showBrowser.value = false;
@@ -95,10 +105,10 @@ export function useFitPlace(deps: FitPlaceDeps) {
   const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
     const dogma = await getTypeDogma(typeID);
     const kind = moduleSlotKind((dogma?.dogmaEffects ?? []).map((effect) => effect.effectID));
-    if (kind === 'high' || kind === 'low' || kind === 'rig' || kind === 'subsystem') {
-      return kind;
+    if (kind === 'unknown') {
+      return undefined;
     }
-    return kind === 'mid' ? 'medium' : undefined;
+    return kind === 'mid' ? 'medium' : kind;
   };
 
   /** 放置前用引擎校验船体/槽位/改装件限制；resource/skill 只警告不阻断 */
@@ -128,9 +138,11 @@ export function useFitPlace(deps: FitPlaceDeps) {
       return false;
     }
     const dogma = await getTypeDogma(typeID);
-    const state: State = dogma?.dogmaEffects.some((effect) => effect.isDefault)
-      ? 'active'
-      : 'online';
+    // 服务模块只有在线和离线
+    const state: State =
+      kind !== 'service' && dogma?.dogmaEffects.some((effect) => effect.isDefault)
+        ? 'active'
+        : 'online';
     const candidate = setModule(fit.value, kind, index, typeID, state);
     const blocked = await validateCandidate(candidate);
     if (blocked) {
@@ -150,12 +162,16 @@ export function useFitPlace(deps: FitPlaceDeps) {
     if (bayPopup.value) {
       closeBay();
     }
+    if (isStructure.value && (categoryID === 18 || categoryID === 20)) {
+      flash(i18n.t('fitting.window.cannotFit'));
+      return;
+    }
     if (categoryID === 18) {
       updateFit((current) => addDrone(current, typeID));
       flash(i18n.t('fitting.window.droneAdded', { name: typeName(typeID) }));
       return;
     }
-    if ([22, 23, 65, 66].includes(categoryID)) {
+    if ([22, 23, 65].includes(categoryID)) {
       updateFit((current) => addCargo(current, typeID), 'cargo');
       flash(i18n.t('fitting.window.cargoAdded', { name: typeName(typeID) }));
       return;

@@ -275,6 +275,7 @@
                   :drone-max-active="droneMaxActive"
                   :fighter-max-active="fighterMaxActive"
                   :booster-side-effects="boosterSideEffects"
+                  :structure="isStructure"
                   :only="chip.key"
                   :mutation-options="(key: string) => mutationOptions(droneTargets(key))"
                   @action="onDockAction"
@@ -658,6 +659,8 @@ const {
   snapshotName,
   cloakTypes,
   indexByType,
+  isStructureType,
+  isStructure,
   abyssalTypes,
   invalidSlots,
   variants,
@@ -705,6 +708,7 @@ const { recalculate, loadEngine, calculateFit } = useFitEngine({
   fit,
   boosterSideEffects,
   abyssalTypes,
+  isStructureType,
   skillStore,
   engineError,
   engineProgress,
@@ -797,6 +801,7 @@ const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = us
   attrOf,
   shipCapacity,
   i18n,
+  isStructure,
 });
 const {
   droneActiveCount,
@@ -837,6 +842,8 @@ const { openBrowser, onShip, slotKindOf, validateCandidate, placeModule, onModul
   bayPopup,
   typeName,
   primarySelected,
+  isStructure,
+  isStructureType,
   closeBay,
   newTab,
   updateFit,
@@ -1041,6 +1048,7 @@ const {
   showImport,
   shipDogma,
   shipCapacity,
+  isStructureType,
   closeBay,
   newTab,
   clone,

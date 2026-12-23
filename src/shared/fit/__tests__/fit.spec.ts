@@ -49,6 +49,17 @@ describe('normalizeFit', () => {
   });
 });
 
+describe('建筑损失', () => {
+  it('164–171 是服务槽，写在改装件和子系统之后', () => {
+    const structure = normalizeFit(1, [item(164, 10), item(165, 10), item(92, 13)], (id) =>
+      CHARGES.has(id),
+    );
+    expect(structure.slots.service).toMatchObject([{ typeID: 10, count: 2 }]);
+    const text = toEft(structure, 'x', (id) => names[id]!);
+    expect(text.indexOf('Rig')).toBeLessThan(text.indexOf('Gun'));
+  });
+});
+
 describe('toEft', () => {
   it('导出的文本能被 EFT 解析器原样读回', () => {
     const text = toEft(fit(), 'Lost [1]', (id) => names[id]!);

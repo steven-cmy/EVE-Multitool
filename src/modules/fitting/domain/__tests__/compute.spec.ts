@@ -46,10 +46,24 @@ describe('computeFit 舰载机', () => {
     const all = computeFit(fit, { fighters: requestAll([stack!]) });
     expect(all.stats.fighterDps).toBeCloseTo(
       one.stats.fighterDps *
-        Math.min(27, squadron * Math.min(all.limits.tubes, all.limits.classTubes.light)),
+        Math.min(27, squadron * Math.min(all.limits.tubes, all.limits.classTubes.light!)),
       3,
     );
     expect(all.violations).toEqual([]);
+  });
+
+  it('舰载机刚好全部放进发射管时，直接用 post_load 的结果也算得一样', () => {
+    const source = thanatos();
+    expect(source.items.some((item) => item.slot.type === 'fighter_bay')).toBe(false);
+    const [stack] = fighterStacks(normalizeBays(source).fit);
+    const fighters = requestAll([stack!]);
+    const direct = computeFit(source, { fighters });
+    expect(direct.limits.squadronSize[stack!.typeID]).toBeGreaterThan(1);
+    expect(direct.stats.fighterDps).toBeCloseTo(
+      computeFit(normalizeBays(source).fit, { fighters }).stats.fighterDps,
+      6,
+    );
+    expect(computeFit(source).stats.fighterDps).toBe(0);
   });
 
   it('导入后的放出数量算出和引擎导入结果相同的 DPS', () => {

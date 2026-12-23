@@ -121,6 +121,7 @@ import {
   fighterStacks,
   stackKey,
 } from '@/modules/fitting/domain/model';
+import { isStandupFighter } from '@/modules/fitting/domain/shipFilter';
 import { boosterItems, implantItems, type PodSlot } from '@/modules/fitting/domain/pod';
 import { IMPLANT_CATEGORY } from '@/modules/fitting/ui/loadPodSlots';
 
@@ -153,6 +154,8 @@ const props = defineProps<{
   boosterSideEffects: (typeID: number) => number[];
   /** 某一组无人机的突变菜单项；没有可用的突变质体时为空 */
   mutationOptions?: (key: string) => DropdownOption[];
+  /** 建筑：舰载机只列 Standup 的 */
+  structure?: boolean;
   only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
 }>();
 
@@ -366,7 +369,7 @@ const sections = computed(() => ([
     rows: fighterRows.value,
     add: {
       filter: (row: SdeSearchRow) =>
-        isCategory(row, 87) && !isCopy(row[0]),
+        isCategory(row, 87) && isStandupFighter(row[3]) === props.structure,
       placeholder: i18n.t('fitting.window.dock.addFighter'),
       onSelect: (row: SdeSearchRow) =>
         emit('action', { type: 'addFighter', typeID: row[0] }),

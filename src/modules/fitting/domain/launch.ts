@@ -6,7 +6,9 @@
  * 多种类型按装配里的顺序分配。
  */
 
-export type FighterClass = 'light' | 'support' | 'heavy';
+/** 建筑的发射管只能放 Standup 舰载机，舰船的只能放普通舰载机，所以分开算 */
+export type FighterClass =
+  'light' | 'support' | 'heavy' | 'standupLight' | 'standupSupport' | 'standupHeavy';
 
 export interface LaunchLimits {
   /** 舰船无人机带宽 */
@@ -20,7 +22,7 @@ export interface LaunchLimits {
   /** typeID → 一个中队的最大架数 */
   squadronSize: Record<number, number>;
   /** 舰船对每类舰载机开放的发射管数量 */
-  classTubes: Record<FighterClass, number>;
+  classTubes: Partial<Record<FighterClass, number>>;
   /** typeID → 舰载机类别 */
   fighterClass: Record<number, FighterClass>;
 }
@@ -100,13 +102,13 @@ export function allocateFighters(
   const classTubes = { ...limits.classTubes };
   const free = (typeID: number): number => {
     const group = limits.fighterClass[typeID];
-    return group ? Math.min(tubes, classTubes[group]) : tubes;
+    return group ? Math.min(tubes, classTubes[group] ?? 0) : tubes;
   };
   const occupy = (typeID: number, used: number) => {
     tubes -= used;
     const group = limits.fighterClass[typeID];
     if (group) {
-      classTubes[group] -= used;
+      classTubes[group] = (classTubes[group] ?? 0) - used;
     }
   };
   for (const stack of stacks) {

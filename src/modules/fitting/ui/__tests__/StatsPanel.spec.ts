@@ -81,6 +81,34 @@ describe('StatsPanel', () => {
     );
   });
 
+  it('建筑显示功率状态、燃料和安全等级，不显示航行和无人机', async () => {
+    i18n.global.locale.value = 'en-US';
+    const conditions = useConditions();
+    const wrapper = mount(StatsPanel, {
+      props: {
+        stats: {
+          ...stats,
+          structure: { fullPower: true, fuelPerHour: 7.5, fuelToOnline: 540, securityBlocked: 1 },
+        } as unknown as FitStats,
+        conditions,
+      },
+      global: { plugins: [i18n] },
+    });
+    const text = wrapper.text();
+    expect(text).toContain('Full power');
+    expect(text).toContain('5,400');
+    expect(text).toContain('Modules that cannot be online');
+    expect(text).not.toContain(i18n.global.t('fitting.panel.navigation'));
+    const dropdown = wrapper
+      .findAllComponents({ name: 'Dropdown' })
+      .find((entry) =>
+        (entry.props('options') as { key: string }[]).some((option) => option.key === 'low_sec'),
+      )!;
+    (dropdown.props('onSelect') as (key: string) => void)('low_sec');
+    expect(conditions.structureSecurity.value).toBe('low_sec');
+    expect(render().text()).not.toContain('Full power');
+  });
+
   it('折叠状态在面板重新挂载后保持', async () => {
     const first = render();
     await first.find('.stats-group-head').trigger('click');

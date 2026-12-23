@@ -108,6 +108,7 @@ export function useFitInfo(deps: FitInfoDeps) {
       rig: Math.min(3, slots?.rig ?? attrOf(dogma, 1137)),
       // 游戏里 T3 巡洋舰只有 4 个子系统位（核心 / 防御 / 攻击 / 推进）；SDE 的 maxSubSystems 还是旧值 5
       subsystem: Math.min(4, attrOf(dogma, 1367)),
+      service: Math.min(8, slots?.service ?? attrOf(dogma, 2056)),
     };
   });
 
@@ -117,6 +118,7 @@ export function useFitInfo(deps: FitInfoDeps) {
     low: i18n.t('fitting.slots.low'),
     rig: i18n.t('fitting.slots.rig'),
     subsystem: i18n.t('fitting.slots.subsystem'),
+    service: i18n.t('fitting.slots.service'),
   }));
 
   const emptyLabels = computed<Record<RackKind, string>>(() => ({
@@ -125,6 +127,7 @@ export function useFitInfo(deps: FitInfoDeps) {
     low: i18n.t('fitting.window.emptyLow'),
     rig: i18n.t('fitting.window.emptyRig'),
     subsystem: i18n.t('fitting.window.emptySub'),
+    service: i18n.t('fitting.window.emptyService'),
   }));
 
   const stateLabels = computed<Record<State, string>>(() => ({

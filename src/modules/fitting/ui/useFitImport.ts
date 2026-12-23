@@ -3,7 +3,7 @@ import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { computed, watch } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { normalizeBays } from '@/modules/fitting/domain/model';
-import { boosterItems, implantItems, settlePod } from '@/modules/fitting/domain/pod';
+import { boosterItems, implantItems, podToCargo, settlePod } from '@/modules/fitting/domain/pod';
 import { loadPodSlots } from '@/modules/fitting/ui/loadPodSlots';
 import { newFitTarget } from '@/modules/fitting/domain/tabs';
 import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
@@ -44,6 +44,7 @@ export type FitImportDeps = Pick<ReturnType<typeof useFitPlace>, 'onShip'> &
     | 'showImport'
     | 'shipDogma'
     | 'shipCapacity'
+    | 'isStructureType'
   > &
   Pick<ReturnType<typeof useFitTabs>, 'closeBay' | 'newTab' | 'clone' | 'persist'> &
   Pick<ReturnType<typeof useFitEngine>, 'recalculate'> &
@@ -73,6 +74,7 @@ export function useFitImport(deps: FitImportDeps) {
     showImport,
     shipDogma,
     shipCapacity,
+    isStructureType,
     closeBay,
     newTab,
     clone,
@@ -116,6 +118,9 @@ export function useFitImport(deps: FitImportDeps) {
    * 分享链接本身写明了哪些激活、哪些在货柜，保持原样（`activateCargo` 传 false）。
    */
   const settleImported = async (imported: EsfFit, activateCargo = true) => {
+    if (isStructureType(imported.ship.type_id)) {
+      return { settled: podToCargo(imported), activated: 0 };
+    }
     const count = (target: EsfFit) => implantItems(target).length + boosterItems(target).length;
     const settled = settlePod(imported, await loadPodSlots(imported), activateCargo);
     return {

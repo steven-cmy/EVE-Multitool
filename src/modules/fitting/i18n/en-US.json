@@ -188,6 +188,7 @@
       "low": "Low slots",
       "rig": "Rigs",
       "subsystem": "Subsystems",
+      "service": "Service slots",
       "unknown": "Unknown slot"
     },
     "stats": {
@@ -227,6 +228,7 @@
       "emptyLow": "Empty low slot",
       "emptyRig": "Empty rig slot",
       "emptySub": "Empty subsystem slot",
+      "emptyService": "Empty service slot",
       "droneAdded": "Added {name} to the drone bay",
       "cannotFit": "This item cannot be fitted to a slot",
       "noFreeSlot": "No free slot in {slot}",
@@ -434,6 +436,25 @@
         "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
         "other": "Request failed: {message}"
       }
+    },
+    "structure": {
+      "title": "Structure",
+      "fullPower": "Full power",
+      "lowPower": "Low power",
+      "security": "Security",
+      "securityHint": "Affects rig bonuses and which modules can be online",
+      "securityLevel": {
+        "high_sec": "High-sec",
+        "low_sec": "Low-sec",
+        "null_sec": "Null-sec",
+        "wormhole": "Wormhole"
+      },
+      "fuelPerHour": "Fuel blocks / hour",
+      "fuelPerMonth": "Fuel blocks / 30 days",
+      "fuelToOnline": "Fuel blocks to online",
+      "fuelHint": "Online service modules, including hull bonuses; not rounded",
+      "blocked": "Modules that cannot be online",
+      "blockedHint": "Not allowed online at the selected security level, so left out of the results"
     }
   }
 }

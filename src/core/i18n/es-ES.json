@@ -213,6 +213,7 @@
       "low": "Ranuras bajas",
       "rig": "Mejoras",
       "subsystem": "Subsistemas",
+      "service": "Ranuras de servicio",
       "drone": "Bodega de drones",
       "fighter": "Cazas"
     }

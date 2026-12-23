@@ -142,7 +142,7 @@ const dropKey = ref<string>();
 /** Shift 连选的起点 */
 const anchor = ref<SlotRef>();
 
-const ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem'];
+const ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 const iconUrl = (typeID: number): string => {
   try {

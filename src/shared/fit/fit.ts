@@ -11,6 +11,7 @@ export const FIT_SLOT_KINDS = [
   'low',
   'rig',
   'subsystem',
+  'service',
   'drone',
   'fighter',
 ] as const;
@@ -34,6 +35,7 @@ export function slotOfFlag(flag: number): FitSlotKind | undefined {
   if (flag >= 27 && flag <= 34) return 'high';
   if (flag >= 92 && flag <= 99) return 'rig';
   if (flag >= 125 && flag <= 132) return 'subsystem';
+  if (flag >= 164 && flag <= 171) return 'service';
   if (flag === 87) return 'drone';
   if (flag >= 158 && flag <= 163) return 'fighter';
   return undefined;
@@ -87,8 +89,17 @@ export function normalizeFit(
   return { shipTypeID, slots };
 }
 
-/** EFT 的段落顺序：低、中、高、改装件、子系统、无人机、战斗机 */
-const EFT_ORDER: FitSlotKind[] = ['low', 'mid', 'high', 'rig', 'subsystem', 'drone', 'fighter'];
+/** EFT 的段落顺序：低、中、高、改装件、子系统、服务模块、无人机、战斗机 */
+const EFT_ORDER: FitSlotKind[] = [
+  'low',
+  'mid',
+  'high',
+  'rig',
+  'subsystem',
+  'service',
+  'drone',
+  'fighter',
+];
 
 /** `nameOf` 要给英文名 */
 export function toEft(fit: NormalizedFit, name: string, nameOf: (typeID: number) => string): string {

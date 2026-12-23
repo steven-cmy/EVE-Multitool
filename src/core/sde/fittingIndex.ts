@@ -4,7 +4,7 @@
  * 每行 `[typeID, categoryID, groupID, metaGroupID, marketGroupID, slotCode, cpu, power, calibration,
  * shipTypes, shipGroups, rigSize]`；
  * 只含已发布的舰船、装备、弹药、无人机、增效剂、子系统、改装件和技能。
- * slotCode：0 unknown / 1 high / 2 mid / 3 low / 4 rig / 5 subsystem。
+ * slotCode：0 unknown / 1 high / 2 mid / 3 low / 4 rig / 5 subsystem / 6 service（建筑的服务槽）。
  * shipTypes/shipGroups 为限制该物品的船型/船组（0 表示无限制），rigSize 为改装件尺寸。
  * familyID 为变种家族根，boosterSlot 为 SDE 增效剂槽位（属性 1087）。
  * 之后依次是无人机带宽、fitsToShipType（子系统限定的船型，属性 1380，0 表示无限制）、舰船的 factionID（非舰船为 0）、meta 等级（属性 633，没有为 0）。

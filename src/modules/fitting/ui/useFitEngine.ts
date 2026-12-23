@@ -19,6 +19,7 @@ export type FitEngineDeps = Pick<
   | 'fit'
   | 'boosterSideEffects'
   | 'abyssalTypes'
+  | 'isStructureType'
   | 'skillStore'
   | 'engineError'
   | 'engineProgress'
@@ -39,6 +40,7 @@ export function useFitEngine(deps: FitEngineDeps) {
     fit,
     boosterSideEffects,
     abyssalTypes,
+    isStructureType,
     skillStore,
     engineError,
     engineProgress,
@@ -92,7 +94,9 @@ export function useFitEngine(deps: FitEngineDeps) {
       environment: {
         damage_profile: conditions.damageProfile.value,
         reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
-        security: FITTING_SECURITY,
+        security: isStructureType(target.ship.type_id)
+          ? conditions.structureSecurity.value
+          : FITTING_SECURITY,
       },
       drones: requested(drones.value, conditions.activeDrones.value),
       fighters: requested(fighters.value, conditions.activeFighters.value),

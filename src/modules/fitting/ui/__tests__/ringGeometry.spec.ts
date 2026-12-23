@@ -89,6 +89,22 @@ describe('ringGeometry', () => {
     }
   });
 
+  it('建筑的服务槽从左到右排在环带内侧，8 个也互不重叠', () => {
+    const counts = { high: 8, medium: 8, low: 6, rig: 3, service: 8 };
+    const places = Array.from({ length: 8 }, (_, index) => placeSlot('service', index, counts));
+    const points = places.map(({ angle, radius }) => {
+      const a = (angle * Math.PI) / 180;
+      return [radius * Math.sin(a), -radius * Math.cos(a)] as const;
+    });
+    for (let i = 1; i < points.length; i++) {
+      const [x, y] = points[i]!;
+      const [px, py] = points[i - 1]!;
+      expect(x).toBeGreaterThan(px);
+      expect(Math.hypot(x - px, y - py)).toBeGreaterThan(RING.SERVICE);
+    }
+    expect(RING.SERVICE_R + RING.SERVICE / 2).toBeLessThan(bandInner());
+  });
+
   it('资源弧和硬点的角度和截图吻合（±3°）', () => {
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(3);
     // Vargur：电网 137.7° → 91.5°，CPU 137.7° → 181.5°，校准值 312.2° → 278.5°

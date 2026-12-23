@@ -1,5 +1,5 @@
 /**
- * PyFa 对拍：fixtures/pyfa/cases.json 里是 PyFa 在同样条件下算出的结果（生成方法见
+ * PyFa 对拍：fixtures/pyfa/ 的 cases.json（舰船）和 structures.json（建筑）是 PyFa 在同样条件下算出的结果（生成方法见
  * scripts/pyfa-regression/README.md），这里用界面同一条计算路径（post_load → computeFit）
  * 逐字段比较，相对误差超过万分之一算不一致。
  *
@@ -49,7 +49,10 @@ type Known = Record<string, Record<string, string>>;
 const root = process.cwd();
 const fixtureDir = join(root, 'src/modules/fitting/domain/__tests__/fixtures/pyfa');
 const knownPath = join(fixtureDir, 'known.json');
-const fixture = JSON.parse(readFileSync(join(fixtureDir, 'cases.json'), 'utf8')) as PyfaFixture;
+const readFixture = (name: string): PyfaFixture =>
+  JSON.parse(readFileSync(join(fixtureDir, name), 'utf8')) as PyfaFixture;
+const fixture = readFixture('cases.json');
+const structures = readFixture('structures.json');
 const known: Known = existsSync(knownPath)
   ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known)
   : {};
@@ -80,7 +83,7 @@ const STATES: Record<string, Fit['items'][number]['state']> = {
 };
 const MODULE_RACKS = new Set(Object.values(RACKS));
 
-function skillsOf(entry: PyfaCase): Record<number, number> {
+function skillsOf(entry: PyfaCase, fixture: PyfaFixture): Record<number, number> {
   const levels =
     typeof entry.skills === 'number'
       ? fixture.skillIDs.map(() => entry.skills as number)
@@ -89,7 +92,7 @@ function skillsOf(entry: PyfaCase): Record<number, number> {
 }
 
 /** 按 PyFa 采用的条件搭好装配，走界面同样的计算 */
-function computeCase(entry: PyfaCase): FitStats {
+function computeCase(entry: PyfaCase, fixture: PyfaFixture): FitStats {
   const loaded = load_eft(fixture.efts[entry.id.split('#')[0]!]!);
   const states = new Map(
     entry.states
@@ -123,7 +126,7 @@ function computeCase(entry: PyfaCase): FitStats {
     ...loaded,
     ship: entry.mode ? { ...loaded.ship, mode: entry.mode } : loaded.ship,
     items,
-    character: { skills: skillsOf(entry) },
+    character: { skills: skillsOf(entry, fixture) },
     environment: {
       damage_profile: damageProfile,
       reactive_armor: 'damage_profile',
@@ -148,7 +151,11 @@ function computeCase(entry: PyfaCase): FitStats {
       typeID: Number(typeID),
       count,
     })),
-    fighters: entry.fighters.map(([typeID, count]) => ({ typeID, count })),
+    // 同一种舰载机占几个发射管时，PyFa 每管一条，我们按种类合计
+    fighters: [...new Set(entry.fighters.map(([typeID]) => typeID))].map((typeID) => ({
+      typeID,
+      count: entry.fighters.reduce((sum, [id, count]) => sum + (id === typeID ? count : 0), 0),
+    })),
     boosterEffects: entry.boosters.map(([typeID, , effects]) => ({ typeID, effects })),
     turrets: fixture.turretTypes,
     singleHit: fixture.singleHitTypes,
@@ -219,8 +226,14 @@ const same = (expected: number | boolean | null, value: number | boolean): boole
 };
 
 /** 给新出现的不一致归类（只在 PYFA_UPDATE 时用），对应 known.json 里的类别 */
-function categorize(entry: PyfaCase, field: string, expected: number, value: number): string {
-  const eft = fixture.efts[entry.id.split('#')[0]!]!;
+function categorize(
+  entry: PyfaCase,
+  source: PyfaFixture,
+  field: string,
+  expected: number,
+  value: number,
+): string {
+  const eft = source.efts[entry.id.split('#')[0]!]!;
   const has = (pattern: RegExp) => pattern.test(eft);
   const overheated = entry.states.split(' ').some((code) => code.endsWith('h'));
   // PyFa 把循环时间的浮点误差直接截断（8669.9999 → 8669 毫秒），电容结果差千分之几
@@ -229,7 +242,7 @@ function categorize(entry: PyfaCase, field: string, expected: number, value: num
   if (field === 'capStable' || field === 'capState') return 'capacitor-model';
   if (/^(cpu|power)Used$/.test(field) && Math.abs(expected - value) < 0.05) return 'pyfa-rounding';
   // PyFa 导入 EFT 时把货柜里的无人机放进无人机舱（舰船本身没有无人机舱也照放）
-  if (field === 'droneDps' && value === 0 && fixture.efts[entry.id.split('#')[0]!]!.includes('x5\n'))
+  if (field === 'droneDps' && value === 0 && eft.includes('x5\n'))
     return 'pyfa-cargo-drones';
   if (/^(res\.armor|ehp\.armor|erep\.armor)/.test(field) && has(/Reactive Armor Hardener/))
     return 'pyfa-rah-approx';
@@ -259,19 +272,22 @@ function categorize(entry: PyfaCase, field: string, expected: number, value: num
 }
 
 describe('PyFa 对拍', () => {
-  it(`${fixture.cases.length} 个用例和 PyFa 一致（已知差距除外）`, () => {
+  const all = [fixture, structures].flatMap((source) =>
+    source.cases.map((entry) => ({ entry, source })),
+  );
+  it(`${all.length} 个用例和 PyFa 一致（已知差距除外）`, () => {
     const found: Known = {};
     const details: string[] = [];
-    for (const entry of fixture.cases) {
-      const stats = computeCase(entry);
-      fixture.fields.forEach((field, index) => {
+    for (const { entry, source } of all) {
+      const stats = computeCase(entry, source);
+      source.fields.forEach((field, index) => {
         const expected = entry.expected[index] ?? null;
         const value = actual(stats, field);
         if (!same(expected, value)) {
           // 重写 known.json 时重新归类；平时沿用登记的类别
           const category =
             (process.env.PYFA_UPDATE ? undefined : known[entry.id]?.[field]) ??
-            categorize(entry, field, Number(expected ?? 0), Number(value));
+            categorize(entry, source, field, Number(expected ?? 0), Number(value));
           (found[entry.id] ??= {})[field] = category;
           details.push(
             `${entry.id} ${field}: pyfa ${String(expected)} ours ${String(value)} [${category}]`,

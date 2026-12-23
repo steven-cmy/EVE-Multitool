@@ -188,6 +188,7 @@
       "low": "Niedrigslots",
       "rig": "Modifikationen",
       "subsystem": "Subsysteme",
+      "service": "Dienstmodul-Slots",
       "unknown": "Unbekannter Slot"
     },
     "stats": {
@@ -227,6 +228,7 @@
       "emptyLow": "Leerer Niedrigslot",
       "emptyRig": "Leerer Modifikationsslot",
       "emptySub": "Leerer Subsystemslot",
+      "emptyService": "Leerer Dienstmodul-Slot",
       "droneAdded": "{name} in den Drohnenhangar gelegt",
       "cannotFit": "Dieser Gegenstand passt in keinen Slot",
       "noFreeSlot": "Kein freier Slot in {slot}",
@@ -434,6 +436,25 @@
         "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
         "other": "Anfrage fehlgeschlagen: {message}"
       }
+    },
+    "structure": {
+      "title": "Struktur",
+      "fullPower": "Volle Energie",
+      "lowPower": "Niedrige Energie",
+      "security": "Sicherheit",
+      "securityHint": "Beeinflusst Modifikationsboni und welche Module online sein können",
+      "securityLevel": {
+        "high_sec": "Highsec",
+        "low_sec": "Lowsec",
+        "null_sec": "Nullsec",
+        "wormhole": "Wurmloch"
+      },
+      "fuelPerHour": "Treibstoffblöcke / Stunde",
+      "fuelPerMonth": "Treibstoffblöcke / 30 Tage",
+      "fuelToOnline": "Treibstoffblöcke zum Onlineschalten",
+      "fuelHint": "Dienstmodule, die online sind, inklusive Strukturboni; nicht gerundet",
+      "blocked": "Module, die nicht online sein können",
+      "blockedHint": "In der gewählten Sicherheitsstufe nicht erlaubt und daher nicht eingerechnet"
     }
   }
 }

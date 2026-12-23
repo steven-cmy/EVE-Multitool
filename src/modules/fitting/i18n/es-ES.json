@@ -188,6 +188,7 @@
       "low": "Ranuras bajas",
       "rig": "Accesorios",
       "subsystem": "Subsistemas",
+      "service": "Ranuras de servicio",
       "unknown": "Ranura desconocida"
     },
     "stats": {
@@ -227,6 +228,7 @@
       "emptyLow": "Ranura baja vacía",
       "emptyRig": "Ranura de accesorio vacía",
       "emptySub": "Ranura de subsistema vacía",
+      "emptyService": "Ranura de servicio vacía",
       "droneAdded": "{name} añadido a la bodega de drones",
       "cannotFit": "Este objeto no se puede equipar en una ranura",
       "noFreeSlot": "No hay ranuras libres en {slot}",
@@ -434,6 +436,25 @@
         "rateLimited": "ESI limitó las peticiones; reintenta en {seconds} s.",
         "other": "Error en la petición: {message}"
       }
+    },
+    "structure": {
+      "title": "Estructura",
+      "fullPower": "Potencia máxima",
+      "lowPower": "Baja potencia",
+      "security": "Seguridad",
+      "securityHint": "Afecta a las bonificaciones de los accesorios y a los módulos que pueden estar conectados",
+      "securityLevel": {
+        "high_sec": "Seguridad alta",
+        "low_sec": "Seguridad baja",
+        "null_sec": "Seguridad nula",
+        "wormhole": "Agujero de gusano"
+      },
+      "fuelPerHour": "Bloques de combustible / hora",
+      "fuelPerMonth": "Bloques de combustible / 30 días",
+      "fuelToOnline": "Bloques de combustible para conectar",
+      "fuelHint": "Módulos de servicio conectados, con las bonificaciones de la estructura; sin redondear",
+      "blocked": "Módulos que no pueden conectarse",
+      "blockedHint": "No se permiten en el nivel de seguridad elegido y no se incluyen en los resultados"
     }
   }
 }

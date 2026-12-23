@@ -4,6 +4,8 @@
 //     从 zKill 的文档接口按空间和舰船类别拉损失记录，转成 EFT，存进缓存目录。
 //   node scripts/pyfa-regression/generate.mjs build <PyFa 源码目录> <缓存目录>
 //     按功能标签挑装配、生成条件，调 PyFa 算答案，写出夹具。
+//   node scripts/pyfa-regression/generate.mjs structures <PyFa 源码目录> <缓存目录>
+//     按固定种子给每种 Upwell 建筑随机装配，写出 structures.json（不需要先 pull，需要 public/sde）。
 //
 // 详见同目录 README.md。
 import { execFileSync } from 'node:child_process';
@@ -13,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-const fixturePath = join(root, 'src/modules/fitting/domain/__tests__/fixtures/pyfa/cases.json');
+const fixtureDir = join(root, 'src/modules/fitting/domain/__tests__/fixtures/pyfa');
 const [command, ...args] = process.argv.slice(2);
 
 async function loadEngine() {
@@ -282,6 +284,12 @@ function build(pyfaDir, cacheDir) {
     cases.push({ id: `${id}#base`, eft, cfg: { seed: 1 } });
     count.extra = (count.extra ?? 0) + 1;
   }
+  writeFixture(pyfaDir, cacheDir, cases, 'cases.json');
+  console.log(`tags ${Object.entries(count).sort().map(([tag, n]) => `${tag}:${n}`).join(' ')}`);
+}
+
+/** 调 PyFa 算出 cases 的答案，写成夹具 */
+function writeFixture(pyfaDir, cacheDir, cases, fixtureName) {
   const casesFile = join(cacheDir, 'cases.json');
   const resultsFile = join(cacheDir, 'results.json');
   writeFileSync(casesFile, JSON.stringify(cases));
@@ -327,11 +335,83 @@ function build(pyfaDir, cacheDir) {
       }),
     });
   }
-  mkdirSync(dirname(fixturePath), { recursive: true });
-  writeFileSync(fixturePath, `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out })}\n`);
-  console.log(`cases ${out.length}; tags ${Object.entries(count).sort().map(([tag, n]) => `${tag}:${n}`).join(' ')}`);
+  mkdirSync(fixtureDir, { recursive: true });
+  writeFileSync(join(fixtureDir, fixtureName), `${JSON.stringify({ pyfaSde: 3798390, skillIDs, turretTypes, singleHitTypes, fields, efts, cases: out })}\n`);
+  console.log(`cases ${out.length}`);
+}
+
+/** Upwell 建筑：击杀记录很少，按索引里的限制随机装满，再随机状态、技能和伤害类型 */
+function structures(pyfaDir, cacheDir) {
+  mkdirSync(cacheDir, { recursive: true });
+  const { types } = JSON.parse(readFileSync(join(root, 'public/sde/fitting-index.json'), 'utf8'));
+  const names = new Map(
+    JSON.parse(readFileSync(join(root, 'public/sde/types-search.json'), 'utf8')).types.map(([id, name]) => [id, name]),
+  );
+  // 建筑：typeID、分组、改装件尺寸、[高, 中, 低, 改装, 服务]、[轻型, 支援, 重型] 发射管
+  const HULLS = [
+    [35825, 1404, 2, [3, 2, 1, 3, 3], [0, 0, 0]], [35826, 1404, 3, [4, 3, 2, 3, 5], [3, 3, 0]],
+    [35827, 1404, 4, [6, 4, 3, 3, 6], [5, 4, 2]], [35832, 1657, 2, [4, 4, 3, 3, 3], [3, 1, 0]],
+    [35833, 1657, 3, [6, 5, 4, 3, 5], [5, 2, 2]], [35834, 1657, 4, [8, 6, 5, 3, 7], [5, 5, 5]],
+    [35835, 1406, 2, [3, 3, 1, 3, 3], [0, 0, 0]], [35836, 1406, 3, [5, 4, 3, 3, 5], [3, 3, 0]],
+    [40340, 1657, 4, [8, 8, 6, 3, 8], [5, 5, 5]], [47512, 1657, 3, [7, 5, 4, 3, 7], [5, 2, 2]],
+    [47513, 1657, 3, [7, 5, 4, 3, 7], [5, 2, 2]], [47514, 1657, 3, [7, 5, 4, 3, 7], [5, 2, 2]],
+    [47515, 1657, 3, [7, 5, 4, 3, 7], [5, 2, 2]], [47516, 1657, 3, [7, 5, 4, 3, 7], [5, 2, 2]],
+  ];
+  const SERVICE_GROUPS = new Set([1415, 1321, 1322, 1324, 1887]);
+  const FIGHTER_GROUPS = [4777, 4778, 4779];
+  // 发射器分组 → 弹药
+  const CHARGES = {
+    1327: ['Standup Super-heavy Torpedo', 'Standup XL Cruise Missile'],
+    1562: ['Standup Cruise Missile', 'Standup Heavy Missile', 'Standup Light Missile'],
+    1328: ['Standup Heavy Guided Bomb', 'Standup Light Guided Bomb'],
+  };
+  let seed = 20250;
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const list = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
+  const cases = [];
+  for (const [hull, group, size, slots, tubes] of HULLS) {
+    const allowed = types.filter((row) => {
+      if (row[1] !== 66 || (!row[4] && !SERVICE_GROUPS.has(row[2]))) return false;
+      const [ships, groups] = [list(row[9]), list(row[10])];
+      return (!ships.length && !groups.length) || ships.includes(hull) || groups.includes(group);
+    });
+    for (let index = 0; index < 3; index++) {
+      const lines = [];
+      slots.forEach((count, rack) => {
+        const pool = allowed.filter((row) =>
+          rack === 4 ? SERVICE_GROUPS.has(row[2]) : row[5] === rack + 1 && (rack !== 3 || row[11] === size),
+        );
+        for (let slot = 0; slot < count; slot++) {
+          const row = pick(pool);
+          const charge = CHARGES[row[2]] ? `, ${pick(CHARGES[row[2]])}` : '';
+          lines.push(`${names.get(row[0])}${charge}`);
+        }
+        lines.push('');
+      });
+      FIGHTER_GROUPS.forEach((fighterGroup, kind) => {
+        const pool = types.filter((row) => row[2] === fighterGroup);
+        for (let tube = 0; tube < Math.min(tubes[kind], 2); tube++) lines.push(`${names.get(pick(pool)[0])} x3`);
+      });
+      const id = `structure-${hull}-${index}`;
+      const eft = [`[${names.get(hull)}, ${id}]`, ...lines, ''].join('\n');
+      cases.push({ id: `${id}#base`, eft, cfg: { seed: 1 } });
+      cases.push({
+        id: `${id}#v1`,
+        eft,
+        cfg: {
+          seed: Math.floor(random() * 1e9),
+          damage: pick(PROFILES),
+          states: 'random',
+          skills: pick(['all4', 'all3', 'random', 'random']),
+        },
+      });
+    }
+  }
+  writeFixture(pyfaDir, cacheDir, cases, 'structures.json');
 }
 
 if (command === 'pull') await pull(args[0]);
 else if (command === 'build') build(resolve(args[0]), resolve(args[1]));
-else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache>');
+else if (command === 'structures') structures(resolve(args[0]), resolve(args[1]));
+else console.error('usage: generate.mjs pull <cache> | build <pyfa-src> <cache> | structures <pyfa-src> <cache>');

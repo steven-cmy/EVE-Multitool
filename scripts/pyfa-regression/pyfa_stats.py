@@ -128,8 +128,10 @@ def launch_drones(fit, cfg, rng):
 def launch_fighters(fit):
     """按顺序放进发射管（总数和各类别都不超），能力用 PyFa 的默认。"""
     tubes = int(fit.ship.getModifiedItemAttr('fighterTubes') or 0)
+    # 建筑用另一套发射管属性，只能放 Standup 舰载机
+    prefix = 'Standup' if fit.isStructure else ''
     per_class = {name: int(fit.ship.getModifiedItemAttr('fighter%sSlots' % name) or 0)
-                 for name in ('Light', 'Support', 'Heavy')}
+                 for name in (prefix + 'Light', prefix + 'Support', prefix + 'Heavy')}
     for fighter in fit.fighters:
         group = next((name for name in per_class if fighter.getModifiedItemAttr('fighterSquadronIs' + name)), None)
         if tubes > 0 and group and per_class[group] > 0 and fighter.amount > 0:
@@ -264,7 +266,8 @@ def compute(eft, cfg):
         'maxTargetRange': fit.maxTargetRange, 'scanResolution': ship_attr(fit, 'scanResolution'),
         'scanStrength': fit.scanStrength, 'maxTargets': fit.maxTargets,
         'mass': ship_attr(fit, 'mass'), 'agility': ship_attr(fit, 'agility'), 'alignTime': fit.alignTime,
-        'warpSpeed': fit.warpSpeed,
+        # 建筑不会跃迁，PyFa 给的是默认值
+        'warpSpeed': None if fit.isStructure else fit.warpSpeed,
         'capacitorCapacity': ship_attr(fit, 'capacitorCapacity'), 'rechargeRate': ship_attr(fit, 'rechargeRate'),
         'capStable': bool(fit.capStable), 'capState': fit.capState,
         'cpuOutput': ship_attr(fit, 'cpuOutput'), 'powerOutput': ship_attr(fit, 'powerOutput'),

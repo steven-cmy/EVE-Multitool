@@ -8,11 +8,11 @@ import type { BayKey } from '@/modules/fitting/ui/useFitBase';
 
 export type FitViewDeps = Pick<
   ReturnType<typeof useFitBase>,
-  'indexByType' | 'fit' | 'shipDogma' | 'stats' | 'attrOf' | 'shipCapacity' | 'i18n'
+  'indexByType' | 'fit' | 'shipDogma' | 'stats' | 'attrOf' | 'shipCapacity' | 'i18n' | 'isStructure'
 >;
 
 export function useFitView(deps: FitViewDeps) {
-  const { indexByType, fit, shipDogma, stats, attrOf, shipCapacity, i18n } = deps;
+  const { indexByType, fit, shipDogma, stats, attrOf, shipCapacity, i18n, isStructure } = deps;
   /** 浏览器船体过滤：当前舰船类型/船组/改装件尺寸 */
   const browserShip = computed<ShipInfo | undefined>(() => {
     const row = indexByType.value.get(fit.value.ship.type_id);
@@ -165,7 +165,7 @@ export function useFitView(deps: FitViewDeps) {
   );
 
   const bayChips = computed<{ key: BayKey; icon: string; label: string; value: string }[]>(() => {
-    const chips: { key: BayKey; icon: string; label: string; value: string }[] = [
+    const all: { key: BayKey; icon: string; label: string; value: string }[] = [
       {
         key: 'cargo',
         icon: '▣',
@@ -180,14 +180,14 @@ export function useFitView(deps: FitViewDeps) {
       },
     ];
     if (bays.value.fighterCapacity > 0) {
-      chips.push({
+      all.push({
         key: 'fighters',
         icon: '✦',
         label: i18n.t('fitting.window.dock.fighters'),
         value: `${fixedNumber(bays.value.fighter, 1)} / ${fixedNumber(bays.value.fighterCapacity, 1)} m³`,
       });
     }
-    chips.push(
+    all.push(
       {
         key: 'implants',
         icon: '◇',
@@ -201,7 +201,16 @@ export function useFitView(deps: FitViewDeps) {
         value: `${boosterCount.value}`,
       },
     );
-    return chips;
+    if (!isStructure.value) {
+      return all;
+    }
+    // 建筑没有无人机、植入体和增效剂；导入的装配里真有时仍然显示，方便去掉
+    const present: Partial<Record<BayKey, boolean>> = {
+      drones: bays.value.drone > 0,
+      implants: implantCount.value > 0,
+      boosters: boosterCount.value > 0,
+    };
+    return all.filter((chip) => present[chip.key] ?? true);
   });
   return { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips };
 }

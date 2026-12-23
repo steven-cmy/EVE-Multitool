@@ -1,6 +1,6 @@
 import type { Calculation, DamageProfile, Fit as EsfFit, Violation } from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type FighterClass, type LaunchLimits } from '../launch';
-import { droneStacks, fighterStacks, stackKey, stripOffline } from '../model';
+import { droneStacks, fighterStacks, normalizeBays, stackKey, stripOffline } from '../model';
 import {
   applyActiveDrones,
   applyActiveFighters,
@@ -15,6 +15,7 @@ import { capacitorOf } from './capacitorSimulation';
 import { correctDps } from './dpsCorrections';
 import { moduleColumns } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
+import { securityBlocked, structureStats } from './structure';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
 
@@ -33,6 +34,9 @@ const FIGHTER_CLASSES: { name: FighterClass; flag: number; tubes: number }[] = [
   { name: 'light', flag: 2212, tubes: 2217 },
   { name: 'support', flag: 2213, tubes: 2218 },
   { name: 'heavy', flag: 2214, tubes: 2219 },
+  { name: 'standupLight', flag: 2740, tubes: 2737 },
+  { name: 'standupSupport', flag: 2741, tubes: 2738 },
+  { name: 'standupHeavy', flag: 2742, tubes: 2739 },
 ];
 
 /**
@@ -107,7 +111,7 @@ function readLimits(fit: EsfFit): LaunchLimits {
     squadronSize,
     classTubes: Object.fromEntries(
       FIGHTER_CLASSES.map((entry) => [entry.name, ship(entry.tubes)]),
-    ) as Record<FighterClass, number>,
+    ) as LaunchLimits['classTubes'],
     fighterClass,
   };
 }
@@ -128,7 +132,8 @@ const describeViolations = (calculation: Calculation, calculated: EsfFit): FitVi
 
 /** `source` 是已经 post_load 过、带角色技能和环境的装配 */
 export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeResult {
-  let fit = resetDroneStates(source);
+  // post_load 会把舰载机放进发射管；先收回机库，放出数量以请求为准
+  let fit = resetDroneStates(normalizeBays(source).fit);
   const limits = readLimits(fit);
   const requested = (entries: { typeID: number; count: number; key?: string }[] | undefined) =>
     Object.fromEntries((entries ?? []).map((entry) => [stackKey(entry), entry.count]));
@@ -154,8 +159,18 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   );
   fit = applyBoosterSideEffects(fit, input.boosterEffects ?? []);
 
-  const calculated = forCalculation(fit);
-  const calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  let calculated = forCalculation(fit);
+  let calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  const blocked = securityBlocked(calculated, calculation, source.environment?.security);
+  if (blocked.size > 0) {
+    calculated = {
+      ...calculated,
+      items: calculated.items.map((item, index) =>
+        blocked.has(index) ? { ...item, state: 'offline' as const } : item,
+      ),
+    };
+    calculation = calculateFit(calculated, { validate: input.validate ?? true });
+  }
   const dps = correctDps(calculated, calculation, new Set(input.singleHit ?? []));
   const shipOverrides = new Map<number, number>();
   if (needsAttributeCorrection(calculated, calculation)) {
@@ -182,6 +197,7 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
     stats: {
       ...readStats(calculation, input.damageProfile, dps, shipOverrides),
       modules: moduleColumns(calculated, calculation),
+      structure: structureStats(calculated, calculation, blocked),
     },
     violations: describeViolations(calculation, calculated),
     limits,

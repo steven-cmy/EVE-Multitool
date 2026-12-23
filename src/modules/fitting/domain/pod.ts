@@ -135,6 +135,15 @@ export function removePodItem(fit: Fit, slot: PodSlot): Fit {
   return { ...fit, items: fit.items.filter((item) => !inSlot(item, slot)) };
 }
 
+/** 克隆体上的全部放回货柜（建筑没有驾驶员的克隆体） */
+export function podToCargo(fit: Fit): Fit {
+  const pod = podItems(fit);
+  return pod.reduce((next, item) => moveItemToCargo(next, item.type_id), {
+    ...fit,
+    items: fit.items.filter((item) => !isPodItem(item)),
+  });
+}
+
 /** 停用一件：放回货柜 */
 export function deactivatePodItem(fit: Fit, slot: PodSlot): Fit {
   const item = fit.items.find((entry) => inSlot(entry, slot));

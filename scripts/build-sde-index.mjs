@@ -263,7 +263,7 @@ for (const key of Object.keys(groupTypes)) {
 }
 
 // 装配索引补充槽位类型和 CPU/PG/校准需求。
-// 槽位标记效果：12 high / 13 mid / 11 low / 2663 rig / 3772 subsystem。
+// 槽位标记效果：12 high / 13 mid / 11 low / 2663 rig / 3772 subsystem / 6306 service（建筑）。
 // 这里不用 public/sde/index.json 的 groupTypes，而是直接读 typeDogma，保证每个 typeID 都有数据。
 const fittingIDs = new Set(fittingTypes.map((row) => row[0]));
 const typeStats = new Map();
@@ -355,7 +355,7 @@ for await (const line of readline.createInterface({
     continue;
   }
   const effects = new Set((record.dogmaEffects ?? []).map((effect) => effect.effectID));
-  const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : 0;
+  const slot = effects.has(12) ? 1 : effects.has(13) ? 2 : effects.has(11) ? 3 : effects.has(2663) ? 4 : effects.has(3772) ? 5 : effects.has(6306) ? 6 : 0;
   const attributes = new Map((record.dogmaAttributes ?? []).map((entry) => [entry.attributeID, entry.value]));
   const shipTypes = shipTypeAttributes
     .map((id) => attributes.get(id))

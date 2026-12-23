@@ -10,6 +10,7 @@ const RACK_FLAG: Partial<Record<FitItem['slot']['type'], string>> = {
   low: 'LoSlot',
   rig: 'RigSlot',
   subsystem: 'SubSystemSlot',
+  service: 'ServiceSlot',
 };
 
 const flagOf = (item: FitItem): EsiFlag => {

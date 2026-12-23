@@ -14,6 +14,16 @@ export interface ShipInfo {
 const STRUCTURE_CATEGORY = 65;
 const STRUCTURE_MODULE_CATEGORY = 66;
 const MODULE_CATEGORY = 7;
+const FIGHTER_CATEGORY = 87;
+/** 建筑用的 Standup 舰载机（轻型 / 支援 / 重型） */
+const STANDUP_FIGHTER_GROUPS = new Set([4777, 4778, 4779]);
+/** 建筑用不上的分类：无人机、植入体和增效剂、子系统 */
+const SHIP_ONLY_CATEGORIES = new Set([18, 20, 32]);
+
+export const isStandupFighter = (groupID: number): boolean => STANDUP_FIGHTER_GROUPS.has(groupID);
+
+export const isStructureCategory = (categoryID: number | undefined): boolean =>
+  categoryID === STRUCTURE_CATEGORY;
 
 const asList = (value: number[] | number | null | undefined): number[] =>
   Array.isArray(value) ? value.filter((entry) => entry > 0) : [];
@@ -28,7 +38,9 @@ const asList = (value: number[] | number | null | undefined): number[] =>
  * - 子系统另有 fitsToShipType（属性 1380）：必须正好是这一艘船型，与上面两类限制同时成立；
  * - 改装件还需要尺寸一致；
  * - 旗舰尺寸的装备只能装在旗舰（或建筑）上；
- * - 建筑装备只能装在建筑上，舰船装备不能装在建筑上。
+ * - 建筑装备只能装在建筑上，舰船装备不能装在建筑上；没有槽位的建筑物品（量子核心等）和
+ *   没有市场分组的旧前哨站改装件装不上；
+ * - 建筑只能用 Standup 舰载机，舰船只能用普通舰载机；建筑没有无人机、植入体和增效剂。
  */
 export function shipAllowed(
   row: FittingIndexRow,
@@ -77,6 +89,19 @@ export function shipAllowed(
     (ship.categoryID === STRUCTURE_CATEGORY) !== (row[1] === STRUCTURE_MODULE_CATEGORY)
   ) {
     return false;
+  }
+
+  if (ship.categoryID !== undefined) {
+    const structure = isStructureCategory(ship.categoryID);
+    if (row[1] === FIGHTER_CATEGORY && isStandupFighter(row[2]) !== structure) {
+      return false;
+    }
+    if (structure && SHIP_ONLY_CATEGORIES.has(row[1])) {
+      return false;
+    }
+    if (row[1] === STRUCTURE_MODULE_CATEGORY && (!row[5] || row[4] <= 0)) {
+      return false;
+    }
   }
 
   const rigSize = row[11] ?? 0;

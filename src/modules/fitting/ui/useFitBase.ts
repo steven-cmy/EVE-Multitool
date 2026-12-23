@@ -19,6 +19,7 @@ import {
   droneStacks,
   fighterStacks,
 } from '@/modules/fitting/domain/model';
+import { isStructureCategory } from '@/modules/fitting/domain/shipFilter';
 import { type BrowserTab } from '@/modules/fitting/ui/ModuleBrowser.vue';
 
 /** 标签页对应的游戏内装配（从角色装配打开，或已保存到角色） */
@@ -88,6 +89,10 @@ export function useFitBase() {
   /** 隐形装置（groupID 330）——开隐身会关闭其它装备，隐身期间其它装备不能开启 */
   const cloakTypes = ref<Set<number>>(new Set());
   const indexByType = ref<Map<number, FittingIndexRow>>(new Map());
+  const isStructureType = (typeID: number): boolean =>
+    isStructureCategory(indexByType.value.get(typeID)?.[1]);
+  /** 当前装配的是 Upwell 建筑：有服务槽，没有植入体、增效剂和无人机，也不能移动 */
+  const isStructure = computed(() => isStructureType(fit.value.ship.type_id));
   /** 深渊装备（元组 15）的 typeID；没有随机属性值的不参与计算，槽位上标记为无效 */
   const abyssalTypes = computed(
     () =>
@@ -254,6 +259,8 @@ export function useFitBase() {
     snapshotName,
     cloakTypes,
     indexByType,
+    isStructureType,
+    isStructure,
     abyssalTypes,
     invalidSlots,
     variants,

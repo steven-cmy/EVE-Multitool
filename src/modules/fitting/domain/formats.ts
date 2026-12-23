@@ -70,6 +70,7 @@ const RACK_SLOT: Record<string, RackKind> = {
   high: 'high',
   rig: 'rig',
   subsystem: 'subsystem',
+  service: 'service',
 };
 
 /** 把 XML hardware 解析成槽位；type 名称由调用方解析成 typeID。 */
@@ -90,7 +91,7 @@ export function xmlSlots(fitting: XmlFitting): {
     name: fitting.name,
     shipName: fitting.ship,
     items: fitting.hardware.map((entry) => {
-      const match = /^(low|med|medium|hi|high|rig|subsystem)\s+slot\s+(\d+)$/i.exec(entry.slot);
+      const match = /^(low|med|medium|hi|high|rig|subsystem|service)\s+slot\s+(\d+)$/i.exec(entry.slot);
       if (match) {
         return {
           slot: entry.slot,
@@ -139,6 +140,7 @@ export function buildFittingXml(
     { kind: 'high', label: 'hi' },
     { kind: 'rig', label: 'rig' },
     { kind: 'subsystem', label: 'subsystem' },
+    { kind: 'service', label: 'service' },
   ];
   const cargo = new Map<number, number>();
   const mutated = (mutation: MutationDetails | undefined): string =>
@@ -202,7 +204,7 @@ export function buildDna(fit: Fit, details: ExportDetails = NO_EXPORT_DETAILS): 
   const charges = new Map<number, number>();
   const add = (map: Map<number, number>, typeID: number, quantity: number) =>
     map.set(typeID, (map.get(typeID) ?? 0) + quantity);
-  for (const kind of ['high', 'medium', 'low', 'rig'] as const) {
+  for (const kind of ['high', 'medium', 'low', 'rig', 'service'] as const) {
     for (const item of inRack(kind)) {
       add(modules, item.type_id, 1);
       if (item.charge) {
