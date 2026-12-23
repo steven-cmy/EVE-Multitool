@@ -212,6 +212,12 @@
           </n-popover>
           <span class="fw-spacer"></span>
           <span v-if="notice" class="fw-notice" role="status">{{ notice }}</span>
+          <span v-if="removedNotice" class="fw-notice" role="status">
+            {{ removedNotice }}
+            <button type="button" class="fw-notice-undo" @click="undoRemoved">
+              {{ i18n.t('fitting.window.drag.undo') }}
+            </button>
+          </span>
           <button
             v-if="hasShip && mode !== 'mobile'"
             type="button"
@@ -234,6 +240,7 @@
 
         <SlotRing
           v-if="mode !== 'mobile' && hasShip && viewMode === 'ring'"
+          data-fit-area
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -261,6 +268,7 @@
         />
         <FitListView
           v-else-if="mode !== 'mobile' && hasShip"
+          data-fit-area
           :fit="displayFit"
           :counts="counts"
           :names="names"
@@ -280,6 +288,7 @@
         />
         <StructureCoreRow
           v-if="mode !== 'mobile' && viewMode === 'list' && core"
+          data-fit-area
           :core="core"
           @toggle="toggleCore"
         />
@@ -305,7 +314,13 @@
         <!-- CPU / 电网 / 校准：剩余/总量，超出时红色（游戏里是 -44.0/408.0） -->
         <div v-if="stats" class="fw-resources">
           <div class="fw-bays">
-            <div v-for="chip in bayChips" :key="chip.key" class="fw-bay-wrap">
+            <div
+              v-for="chip in bayChips"
+              :key="chip.key"
+              class="fw-bay-wrap"
+              :class="{ 'is-drop': bayOver === chip.key }"
+              :data-bay="chip.key"
+            >
               <button type="button" class="fw-bay" @click="toggleBay(chip.key)">
                 <span class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
                 <span class="num">{{ chip.value }}</span>
@@ -332,6 +347,8 @@
                   :booster-side-effects="boosterSideEffects"
                   :structure="isStructure"
                   :only="chip.key"
+                  :draggable="mode !== 'mobile'"
+                  @grab="startBayDrag"
                   :mutation-options="(key: string) => mutationOptions(droneTargets(key))"
                   @action="onDockAction"
                   @mutation="
@@ -711,6 +728,7 @@
         </n-button>
       </div>
     </n-modal>
+    <BayDragHint />
   </section>
 </template>
 
@@ -720,6 +738,8 @@ import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
 import FitDock from '@/modules/fitting/ui/FitDock.vue';
+import BayDragHint from '@/modules/fitting/ui/BayDragHint.vue';
+import { useBayDrag } from '@/modules/fitting/ui/useBayDrag';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
@@ -876,6 +896,7 @@ const {
 const {
   closeBay,
   toggleBay,
+  bayStep,
   clone,
   persistTabs,
   persist,
@@ -988,7 +1009,16 @@ const { core, placeCore, toggleCore } = useFitCore({
   i18n,
   updateFit,
 });
-const { openBrowser, onShip, isCore, slotKindOf, validateCandidate, placeModule, onModule } = useFitPlace({
+const {
+  openBrowser,
+  onShip,
+  isCore,
+  slotKindOf,
+  validateCandidate,
+  moduleCandidate,
+  placeModule,
+  onModule,
+} = useFitPlace({
   requestedTab,
   mode,
   showBrowser,
@@ -1017,18 +1047,45 @@ const { openBrowser, onShip, isCore, slotKindOf, validateCandidate, placeModule,
   counts,
   rackTitles,
 });
-const { chargeSpecOf, applyChargeToAll, groupsOf, chargeContext, chargeModules, onCharge } =
-  useFitCharges({
-    fit,
-    flash,
-    i18n,
-    primarySelected,
-    selectedDogma,
-    typeName,
-    mode,
-    showBrowser,
-    updateFit,
-  });
+const {
+  chargeSpecOf,
+  chargeUsers,
+  applyChargeToAll,
+  groupsOf,
+  chargeContext,
+  chargeModules,
+  onCharge,
+} = useFitCharges({
+  fit,
+  flash,
+  i18n,
+  primarySelected,
+  selectedDogma,
+  typeName,
+  mode,
+  showBrowser,
+  updateFit,
+});
+const { startBayDrag, bayOver, removedNotice, undoRemoved } = useBayDrag({
+  fit,
+  selected,
+  indexByType,
+  isStructure,
+  core,
+  isCore,
+  counts,
+  rackTitles,
+  typeName,
+  violationText,
+  flash,
+  i18n,
+  slotKindOf,
+  moduleCandidate,
+  chargeUsers,
+  updateFit,
+  undoFit,
+  bayStep,
+});
 const {
   loadMutationData,
   editor: mutationEditor,
@@ -1926,6 +1983,20 @@ onBeforeUnmount(() => {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.fw-notice-undo {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fw-bay-wrap.is-drop > .fw-bay {
+  outline: 1px solid var(--accent);
+  color: var(--accent);
 }
 
 .fw-bay:hover {

@@ -1,6 +1,11 @@
 <template>
   <div class="dock">
-    <section v-for="section in sections" :key="section.key" class="dock-section">
+    <section
+      v-for="section in sections"
+      :key="section.key"
+      class="dock-section"
+      :data-bay="section.key"
+    >
       <button v-if="!only" type="button" class="dock-head" :aria-expanded="open[section.key]" @click="toggle(section.key)">
         <span class="dock-caret" :class="{ 'is-open': open[section.key] }">▸</span>
         <span class="dock-title">{{ section.title }}</span>
@@ -14,10 +19,18 @@
           class="dock-row"
           :class="{ 'is-mutated': row.mutated }"
         >
-          <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" />
-          <span class="dock-name">
-            <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
-            <small v-if="row.slotLabel" class="dock-slot">{{ row.slotLabel }}</small>
+          <!-- 只有图标和名字能拖，数量框里仍可以用鼠标选字 -->
+          <span
+            class="dock-grab"
+            :draggable="draggable"
+            :title="draggable ? i18n.t('fitting.window.drag.handle') : undefined"
+            @dragstart.stop="onDragStart($event, row.stack)"
+          >
+            <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" :draggable="false" />
+            <span class="dock-name">
+              <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" new-tab />
+              <small v-if="row.slotLabel" class="dock-slot">{{ row.slotLabel }}</small>
+            </span>
           </span>
 
           <n-input-number
@@ -121,6 +134,8 @@ import {
   fighterStacks,
   stackKey,
 } from '@/modules/fitting/domain/model';
+import type { BayStack } from '@/modules/fitting/domain/bayDrag';
+import { setIconDragImage } from '@/modules/fitting/ui/dragState';
 import { isStandupFighter } from '@/modules/fitting/domain/shipFilter';
 import { boosterItems, implantItems, type PodSlot } from '@/modules/fitting/domain/pod';
 import { IMPLANT_CATEGORY } from '@/modules/fitting/ui/loadPodSlots';
@@ -157,13 +172,26 @@ const props = defineProps<{
   /** 建筑：舰载机只列 Standup 的 */
   structure?: boolean;
   only?: 'implants' | 'boosters' | 'fighters' | 'cargo' | 'drones';
+  /** 物品能不能拖出去（手机上没有圆环，不能拖） */
+  draggable?: boolean;
 }>();
 
 const emit = defineEmits<{
   action: [action: DockAction];
   /** 无人机的突变菜单：哪一组、选了哪一项 */
   mutation: [key: string, option: string];
+  /** 开始拖动一叠物品 */
+  grab: [event: DragEvent, stack: BayStack];
 }>();
+
+const onDragStart = (event: DragEvent, stack: BayStack) => {
+  if (!props.draggable) {
+    event.preventDefault();
+    return;
+  }
+  setIconDragImage(event, iconUrl(stack.typeID));
+  emit('grab', event, stack);
+};
 
 const i18n = useI18n();
 
@@ -250,6 +278,7 @@ const capacityText = (used: number, total: number): string =>
 interface DockRow {
   key: string;
   typeID: number;
+  stack: BayStack;
   quantity?: number;
   active?: number;
   maxActive?: number;
@@ -276,6 +305,11 @@ const podRow = (item: FitItem): DockRow => {
   return {
     key: `${slot.kind}-${slot.index}`,
     typeID: item.type_id,
+    stack: {
+      bay: slot.kind === 'booster' ? 'boosters' : 'implants',
+      typeID: item.type_id,
+      slot,
+    },
     slotLabel: `#${slot.index}`,
     booster: slot.kind === 'booster',
     podAction: 'deactivate',
@@ -292,6 +326,7 @@ const cargoRows = computed<DockRow[]>(() =>
   cargoStacks(props.fit).map((stack): DockRow => ({
     key: `cargo-${stack.typeID}`,
     typeID: stack.typeID,
+    stack: { bay: 'cargo', typeID: stack.typeID },
     quantity: stack.quantity,
     onQuantity: (value) =>
       emit('action', { type: 'setCargo', typeID: stack.typeID, quantity: value }),
@@ -308,6 +343,7 @@ const droneRows = computed<DockRow[]>(() =>
     return {
       key: `drone-${key}`,
       typeID: stack.typeID,
+      stack: { bay: 'drones', typeID: stack.typeID, key },
       quantity: stack.quantity,
       mutated: Boolean(stack.item),
       slotLabel: stack.item?.mutation && nameOf(stack.item.mutation.base),
@@ -323,9 +359,10 @@ const droneRows = computed<DockRow[]>(() =>
 );
 
 const fighterRows = computed<DockRow[]>(() =>
-  fighterStacks(props.fit).map((stack) => ({
+  fighterStacks(props.fit).map((stack): DockRow => ({
     key: `fighter-${stack.typeID}`,
     typeID: stack.typeID,
+    stack: { bay: 'fighters', typeID: stack.typeID },
     quantity: stack.quantity,
     active: Math.min(stack.quantity, props.fighterActive(stack.typeID)),
     maxActive: props.fighterMaxActive(stack.typeID),
@@ -474,6 +511,18 @@ const sections = computed(() => ([
   border-top: 0;
 }
 
+.dock-grab {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dock-grab[draggable='true'] {
+  cursor: grab;
+}
+
 .dock-icon {
   width: 22px;
   height: 22px;
@@ -488,7 +537,7 @@ const sections = computed(() => ([
   color: var(--text-soft);
 }
 
-.dock-row.is-mutated .dock-name {
+.dock-row.is-mutated .dock-grab {
   flex-basis: calc(100% - 28px);
 }
 

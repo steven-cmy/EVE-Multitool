@@ -296,7 +296,25 @@
       "pasteFailed": "클립보드 내용을 인식할 수 없습니다. 확인 후 직접 가져오세요 ({error})",
       "importing": "가져오는 중…",
       "podActivated": "활성화한 임플란트/부스터: {count}",
-      "importSkipped": "인식할 수 없는 아이템 건너뜀: {names}"
+      "importSkipped": "인식할 수 없는 아이템 건너뜀: {names}",
+      "drag": {
+        "handle": "끌어서 장착, 장전, 다른 칸으로 이동 또는 제거",
+        "back": "제자리에 두기",
+        "fit": "{name} 장착",
+        "load": "모듈 {modules}개에 {count}발 장전",
+        "activate": "{name} 활성화",
+        "move": "{bay}(으)로 이동 ({count})",
+        "remove": "{name} ×{count} 제거",
+        "removeBecause": "{reason}. 놓으면 {name} ×{count} 제거",
+        "removed": "{name} ×{count} 제거됨",
+        "undo": "실행 취소",
+        "cannotHold": "{bay}에 넣을 수 없는 아이템이라 제자리에 둡니다",
+        "mutatedDrone": "변이 드론은 화물칸에 넣으면 변이 속성을 잃으므로 제자리에 둡니다",
+        "alreadyActive": "같은 아이템이 이미 활성화되어 있습니다",
+        "alreadyLoaded": "이미 장전된 탄약이라 제자리에 둡니다",
+        "coreInstalled": "양자코어가 이미 설치되어 있습니다",
+        "failed": "데이터를 읽지 못해 제자리에 둡니다"
+      }
     },
     "browser": {
       "hullsTab": "함선 및 피팅",
@@ -362,7 +380,9 @@
       "importItem": "장비 가져오기",
       "structureCore": "양자코어",
       "boosts": "커맨드 버스트 효과",
-      "environment": "환경 효과"
+      "environment": "환경 효과",
+      "removeItem": "칸 아이템 제거",
+      "moveItem": "칸 아이템 이동"
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"

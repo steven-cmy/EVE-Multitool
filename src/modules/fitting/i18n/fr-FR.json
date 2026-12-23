@@ -296,7 +296,25 @@
       "pasteFailed": "Contenu du presse-papiers non reconnu, vérifiez-le et importez manuellement ({error})",
       "importing": "Importation…",
       "podActivated": "implants/boosters activés : {count}",
-      "importSkipped": "objets inconnus ignorés : {names}"
+      "importSkipped": "objets inconnus ignorés : {names}",
+      "drag": {
+        "handle": "Glisser pour équiper, charger, déplacer ou retirer",
+        "back": "Remettre en place",
+        "fit": "Équiper {name}",
+        "load": "Charger {modules} modules avec {count} munitions",
+        "activate": "Activer {name}",
+        "move": "Déplacer vers {bay} ({count})",
+        "remove": "Retirer {name} ×{count}",
+        "removeBecause": "{reason}. Relâcher retire {name} ×{count}",
+        "removed": "{name} ×{count} retiré",
+        "undo": "Annuler",
+        "cannotHold": "{bay} : cet objet ne peut pas y aller, il reste en place",
+        "mutatedDrone": "Un drone muté perdrait ses attributs en soute, il reste en place",
+        "alreadyActive": "Le même objet est déjà actif",
+        "alreadyLoaded": "Cette munition est déjà chargée, elle reste en place",
+        "coreInstalled": "Le réacteur quantique est déjà installé",
+        "failed": "Données illisibles, l'objet reste en place"
+      }
     },
     "browser": {
       "hullsTab": "Coques et équipements",
@@ -362,7 +380,9 @@
       "importItem": "Importer un objet",
       "structureCore": "Réacteur quantique",
       "boosts": "Bonus de commandement",
-      "environment": "Environnement"
+      "environment": "Environnement",
+      "removeItem": "Objet de soute retiré",
+      "moveItem": "Objet de soute déplacé"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"

@@ -296,7 +296,25 @@
       "pasteFailed": "Zwischenablage nicht erkannt, bitte prüfen und manuell importieren ({error})",
       "importing": "Import läuft…",
       "podActivated": "Implantate/Booster aktiviert: {count}",
-      "importSkipped": "unbekannte Gegenstände übersprungen: {names}"
+      "importSkipped": "unbekannte Gegenstände übersprungen: {names}",
+      "drag": {
+        "handle": "Ziehen zum Einbauen, Laden, Verschieben oder Entfernen",
+        "back": "Zurücklegen",
+        "fit": "{name} einbauen",
+        "load": "{modules} Module laden, {count} Schuss verbraucht",
+        "activate": "{name} aktivieren",
+        "move": "Verschieben nach: {bay} ({count})",
+        "remove": "{name} ×{count} entfernen",
+        "removeBecause": "{reason}. Loslassen entfernt {name} ×{count}",
+        "removed": "{name} ×{count} entfernt",
+        "undo": "Rückgängig",
+        "cannotHold": "{bay}: Dieser Gegenstand passt nicht hinein und bleibt an seinem Platz",
+        "mutatedDrone": "Eine mutierte Drohne würde im Frachtraum ihre Attribute verlieren und bleibt an ihrem Platz",
+        "alreadyActive": "Der gleiche Gegenstand ist bereits aktiv",
+        "alreadyLoaded": "Diese Munition ist bereits geladen und bleibt an ihrem Platz",
+        "coreInstalled": "Der Quantenkern ist bereits eingebaut",
+        "failed": "Daten konnten nicht gelesen werden, der Gegenstand bleibt an seinem Platz"
+      }
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -362,7 +380,9 @@
       "importItem": "Gegenstand importieren",
       "structureCore": "Quantenkern",
       "boosts": "Kommandoboni",
-      "environment": "Umgebung"
+      "environment": "Umgebung",
+      "removeItem": "Gegenstand entfernt",
+      "moveItem": "Gegenstand verschoben"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"

@@ -296,7 +296,25 @@
       "pasteFailed": "Could not recognize the clipboard, check it and import manually ({error})",
       "importing": "Importing…",
       "podActivated": "implants/boosters activated: {count}",
-      "importSkipped": "skipped unknown items: {names}"
+      "importSkipped": "skipped unknown items: {names}",
+      "drag": {
+        "handle": "Drag to fit, load, move to another bay or remove",
+        "back": "Put back",
+        "fit": "Fit {name}",
+        "load": "Load {modules} modules, using {count} rounds",
+        "activate": "Activate {name}",
+        "move": "Move to {bay} ({count})",
+        "remove": "Remove {name} ×{count}",
+        "removeBecause": "{reason}. Dropping removes {name} ×{count}",
+        "removed": "Removed {name} ×{count}",
+        "undo": "Undo",
+        "cannotHold": "{bay} cannot hold this item, it stays where it was",
+        "mutatedDrone": "A mutated drone would lose its attributes in cargo, it stays where it was",
+        "alreadyActive": "The same item is already active",
+        "alreadyLoaded": "This charge is already loaded, it stays where it was",
+        "coreInstalled": "The quantum core is already installed",
+        "failed": "Data could not be read, the item stays where it was"
+      }
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -362,7 +380,9 @@
       "importItem": "Import item",
       "structureCore": "Quantum core",
       "boosts": "Command boosts",
-      "environment": "Environment"
+      "environment": "Environment",
+      "removeItem": "Remove bay item",
+      "moveItem": "Move bay item"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
