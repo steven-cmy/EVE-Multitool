@@ -78,9 +78,3 @@ export function detectImportFormat(input: string): ImportFormat {
   }
   return 'eft';
 }
-
-/** 是不是一整套装配（EFT 头、XML、DNA 或分享链接），用来判断输入框里的粘贴要不要交给页面导入 */
-export const looksLikeFit = (text: string): boolean =>
-  /^\s*\[[^,\]\r\n]+,[^\r\n]*\][ \t]*\r?\n/.test(text) ||
-  /^\s*(<\?xml|<fittings)/i.test(text) ||
-  detectImportFormat(text) !== 'eft';

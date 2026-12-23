@@ -209,15 +209,13 @@ describe('Ctrl+V 导入', () => {
     expect(stored().tabs.map((tab) => tab.fit.ship.type_id)).toEqual([RIFTER, DOMINIX]);
   });
 
-  it('焦点在单行输入框：整套装配照样导入，普通文字留给输入框', async () => {
+  it('焦点在输入框里只是普通粘贴，不导入', async () => {
     seedTabs([fitOf(RIFTER)]);
     const { wrapper } = await open();
     const input = document.createElement('input');
     document.body.appendChild(input);
-    expect(await paste('Damage Control', input)).toBe(false);
+    expect(await paste(eft, input)).toBe(false);
     expect(engine.importFit).not.toHaveBeenCalled();
-    expect(await paste(eft, input)).toBe(true);
-    expect(engine.importFit).toHaveBeenCalledTimes(1);
     input.remove();
     wrapper.unmount();
   });
