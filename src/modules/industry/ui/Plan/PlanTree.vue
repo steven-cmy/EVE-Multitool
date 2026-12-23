@@ -8,6 +8,7 @@ import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
+import { rowAmounts, type PlanSort } from '@/modules/industry/domain/plan/tableRow';
 import type { TreeRow } from '@/modules/industry/domain/plan/tree';
 import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
@@ -15,10 +16,11 @@ import type { NodeEvaluation, PricedDecryptor } from '@/modules/industry/domain/
 import { DEFAULT_INVENTION_PREFS, type InventionPrefs } from '@/modules/industry/domain/plan/types';
 
 /**
- * 物料树：左边是物品与用量，右边是买 / 自己造并排对比和来源选择；手机上代替树状图。
- * 同一物品在多处出现时只在第一处展开，其余标「已合并」。缺价格的节点红框。
+ * 成本表：一行一个物品，按层缩进；买价、造价、差额、来源和占总成本的比例。
+ * 金额都按这一行的用量算。同一物品在多处出现时只在第一处展开，其余标「已合并」。缺价格的节点红框。
+ * 手机上每个物品排成几行，内容和操作一样。
  */
-defineProps<{
+const props = defineProps<{
   rows: TreeRow[];
   compares: Map<number, NodeCompare>;
   /** 每个物品的单价；自己造的是单位造价。价格没取完时为空 */
@@ -31,7 +33,11 @@ defineProps<{
   inventions: Record<number, InventionPrefs>;
   decryptors: PricedDecryptor[];
   env?: PlanEnv;
+  /** 这么多用量占总成本的比例；价格不全时为 undefined */
+  shareOf: (typeID: number, quantity: number) => number | undefined;
 }>();
+const focus = defineModel<number>('focus');
+const sort = defineModel<PlanSort | undefined>('sort');
 const emit = defineEmits<{
   method: [typeID: number, method: 'buy' | 'build'];
   toggle: [typeID: number];
@@ -40,6 +46,8 @@ const emit = defineEmits<{
 }>();
 const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
+/** 分摊到这一行的用量可能不足一个，小数保留一位 */
+const amount = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: value < 10 ? 1 : 0 });
 const { sources, cheaper, taskLocation } = useNodeInfo();
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
 const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
@@ -59,21 +67,57 @@ const originTip = (node: PlanNode) => {
   }
   return i18n.t(`plan.tree.srcTip.${key}`);
 };
+const amounts = (row: TreeRow) => rowAmounts(row.node, row.quantity, props.compares.get(row.typeID), props.prices.get(row.typeID));
+const percent = (row: TreeRow) => {
+  const share = props.shareOf(row.typeID, row.quantity);
+  return share === undefined ? '—' : `${(share * 100).toFixed(1)}%`;
+};
+const canInvent = (row: TreeRow) =>
+  !!(props.env && !row.merged && row.node.method === 'build' && row.node.origin !== 'library' && row.node.runs > 0 && row.node.recipe?.invention);
+const toggleSort = (key: PlanSort) => (sort.value = sort.value === key ? undefined : key);
+/** 点一行就选中它；点里面的按钮和链接不算 */
+const pick = (event: MouseEvent, typeID: number) => {
+  if ((event.target as Element).closest('button, a, input')) return;
+  focus.value = focus.value === typeID ? undefined : typeID;
+};
 const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
 </script>
 
 <template>
-  <div class="plan-tree" role="tree">
+  <div class="plan-tree" role="treegrid">
+    <div class="plan-tree-head" role="row">
+      <span role="columnheader">{{ i18n.t('plan.tree.colItem') }}</span>
+      <span role="columnheader" class="num">{{ i18n.t('plan.tree.colQty') }}</span>
+      <span role="columnheader" class="num">{{ i18n.t('plan.table.buy') }}</span>
+      <span role="columnheader" class="num">{{ i18n.t('plan.table.build') }}</span>
+      <button
+        v-for="column in [{ key: 'diff' as const, label: i18n.t('plan.table.diff') }, { key: 'share' as const, label: i18n.t('plan.table.share') }]"
+        :key="column.key"
+        type="button"
+        class="plan-sort"
+        :class="[`plan-sort-${column.key}`, { 'is-active': sort === column.key }]"
+        :aria-pressed="sort === column.key"
+        :title="i18n.t('plan.table.sort')"
+        @click="toggleSort(column.key)"
+      >
+        {{ column.label }} {{ sort === column.key ? '▼' : '↕' }}
+      </button>
+      <span role="columnheader">{{ i18n.t('plan.tree.colMethod') }}</span>
+    </div>
     <template v-for="row in rows" :key="row.key">
     <div
       class="plan-row"
       :class="{
         'is-missing': !pricesLoading && row.node.method === 'buy' && !row.node.self && !prices.has(row.typeID),
         'is-merged': row.merged,
+        'is-focus': focus === row.typeID,
       }"
       :style="{ '--depth': row.depth }"
-      role="treeitem"
+      role="row"
+      :aria-level="row.depth + 1"
+      :aria-selected="focus === row.typeID"
       :aria-expanded="row.expandable ? row.expanded : undefined"
+      @click="pick($event, row.typeID)"
     >
       <div class="plan-name">
         <button
@@ -88,12 +132,13 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         <span v-else class="plan-toggle plan-toggle-empty" />
         <TypeImage :typeid="row.typeID" class="plan-icon" />
         <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" :icon="false" />
-        <span v-if="!row.merged && row.depth > 0 && cheaper(row.node, compares.get(row.typeID), evaluations?.get(row.typeID))" class="plan-rec">
+        <span v-if="!row.merged && !row.root && cheaper(row.node, compares.get(row.typeID), evaluations?.get(row.typeID))" class="plan-rec">
           {{ cheaper(row.node, compares.get(row.typeID), evaluations?.get(row.typeID)) }}
         </span>
         <span class="plan-badges">
           <span v-if="row.merged" class="plan-badge">{{ i18n.t('plan.tree.merged', { total: compact(row.node.demand) }) }}</span>
-          <template v-else-if="row.node.method === 'build'">
+          <span v-else-if="row.node.demand - row.quantity >= 0.5" class="plan-badge">{{ i18n.t('plan.table.need', { total: compact(row.node.demand) }) }}</span>
+          <template v-if="!row.merged && row.node.method === 'build'">
             <span v-if="row.node.runs > 0" class="plan-badge plan-badge-build">
               {{ i18n.t('plan.tree.runs', { runs: compact(row.node.runs) }) }}
             </span>
@@ -130,47 +175,47 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         </span>
       </div>
 
-      <div class="plan-qty num">{{ compact(row.quantity) }}</div>
+      <div class="plan-qty num">{{ amount(row.quantity) }}</div>
 
-      <div class="plan-compare">
-        <template v-if="row.node.recipe && !row.merged">
-          <span class="plan-cmp" :class="{ 'is-current': row.node.method === 'buy' }">
-            <small>{{ i18n.t('plan.tree.buy') }}</small>
-            <PriceText v-if="compares.get(row.typeID)?.buy !== undefined" :value="compares.get(row.typeID)!.buy!" compact />
-            <span v-else class="plan-dash">—</span>
-          </span>
-          <span class="plan-cmp" :class="{ 'is-current': row.node.method === 'build' }">
-            <small>{{ i18n.t('plan.tree.build') }}</small>
-            <PriceText v-if="compares.get(row.typeID)?.build !== undefined" :value="compares.get(row.typeID)!.build!" compact />
-            <span v-else class="plan-dash">—</span>
-          </span>
-        </template>
-        <span v-else-if="!row.node.recipe && !row.merged" class="plan-cmp">
-          <small>{{ i18n.t('plan.tree.buy') }}</small>
-          <PriceText v-if="prices.get(row.typeID) !== undefined" :value="prices.get(row.typeID)! * row.node.demand" compact />
-          <span v-else class="plan-dash" :title="i18n.t('plan.tree.noPrice')">—</span>
-        </span>
+      <div v-for="side in ['buy', 'build'] as const" :key="side" class="plan-cmp num" :class="[`plan-${side}`, { 'is-current': row.node.recipe && row.node.method === side }]">
+        <small>{{ i18n.t(`plan.table.${side}`) }}</small>
+        <PriceText v-if="amounts(row)[side] !== undefined" inline compact currency="" :value="amounts(row)[side]!" />
+        <span v-else class="plan-dash">{{ pricesLoading ? '…' : '—' }}</span>
+      </div>
+      <div class="plan-cmp num plan-diff" :class="{ 'is-saving': (amounts(row).diff ?? 0) < 0 }">
+        <small>{{ i18n.t('plan.table.diff') }}</small>
+        <template v-if="amounts(row).diff !== undefined"
+          >{{ amounts(row).diff! > 0 ? '+' : '' }}<PriceText inline compact currency="" :value="amounts(row).diff!"
+        /></template>
+        <span v-else class="plan-dash">—</span>
+      </div>
+      <div class="plan-cmp num plan-share">
+        <small>{{ i18n.t('plan.table.share') }}</small>
+        <span>{{ percent(row) }}</span>
       </div>
 
       <div class="plan-method">
         <PlanSource
-          v-if="row.node.recipe && row.depth > 0"
+          v-if="row.node.recipe && !row.root"
           :value="row.node.method"
           :options="sources"
           :label="i18n.t('plan.tree.method')"
           @change="(method) => emit('method', row.typeID, method)"
         />
-        <span v-else-if="row.depth > 0" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
+        <span v-else-if="!row.root" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
+        <button v-if="canInvent(row)" type="button" class="plan-link" :aria-expanded="focus === row.typeID" @click="focus = focus === row.typeID ? undefined : row.typeID">
+          {{ i18n.t('plan.flow.invention') }}
+        </button>
         <router-link v-if="!row.merged && taskLocation(row.node)" :to="taskLocation(row.node)!" class="plan-open" :title="i18n.t('plan.flow.openTask')">{{
           i18n.t('plan.flow.openTaskShort')
         }}</router-link>
       </div>
     </div>
       <InventionRow
-        v-if="env && row.node.method === 'build' && row.node.origin !== 'library' && row.node.runs > 0 && !row.merged && row.node.recipe?.invention"
+        v-if="env && focus === row.typeID && canInvent(row)"
         class="plan-inv"
         :style="{ '--depth': row.depth }"
-        :source="row.node.recipe.invention"
+        :source="row.node.recipe!.invention!"
         :prefs="inventions[row.typeID] ?? defaultPrefs()"
         :env="env"
         :decryptors="decryptors"
@@ -189,9 +234,10 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
   flex-direction: column;
   min-width: 0;
 }
-.plan-row {
+.plan-row,
+.plan-tree-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px minmax(150px, 220px) auto;
+  grid-template-columns: minmax(0, 1fr) 84px 92px 92px 104px 92px 210px;
   gap: var(--s2) var(--s3);
   align-items: center;
   padding: var(--s1) var(--s2);
@@ -199,6 +245,36 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
   border-bottom: 1px solid var(--line);
   border-left: 2px solid transparent;
   font-size: var(--t-sm);
+}
+.plan-tree-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--s1) var(--s2);
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.plan-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.plan-sort:hover,
+.plan-sort.is-active {
+  color: var(--text);
+}
+.plan-row {
+  cursor: pointer;
+}
+.plan-row.is-focus {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
 }
 .plan-row.is-missing {
   border: 1px solid var(--danger);
@@ -269,22 +345,20 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
 .plan-qty {
   text-align: right;
 }
-.plan-compare {
-  display: flex;
-  gap: var(--s3);
-  min-width: 0;
-}
 .plan-cmp {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
   min-width: 0;
   color: var(--muted);
+  text-align: right;
 }
 .plan-cmp small {
-  font-size: 0.72em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  display: none;
+  font-size: 0.8em;
+}
+.plan-diff.is-saving {
+  color: var(--ok);
+}
+.plan-share {
+  color: var(--text);
 }
 .plan-cmp.is-current {
   color: var(--text);
@@ -294,11 +368,16 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--s1) var(--s3);
 }
-.plan-open {
+.plan-open,
+.plan-link {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--accent);
+  font: inherit;
+  cursor: pointer;
 }
 .plan-empty {
   padding: var(--s4);
@@ -310,12 +389,22 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
 .plan-inv {
   margin-left: calc(var(--s2) + var(--depth) * 18px + 24px);
 }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
+  .plan-tree-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .plan-tree-head > span {
+    display: none;
+  }
   .plan-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-areas:
-      'name qty'
-      'compare method';
+      'name name name qty'
+      'buy build diff share'
+      'method method method method';
+    padding-left: calc(var(--s2) + min(var(--depth), 5) * 12px);
   }
   .plan-name {
     grid-area: name;
@@ -323,11 +412,27 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
   .plan-qty {
     grid-area: qty;
   }
-  .plan-compare {
-    grid-area: compare;
+  .plan-buy {
+    grid-area: buy;
+  }
+  .plan-build {
+    grid-area: build;
+  }
+  .plan-diff {
+    grid-area: diff;
+  }
+  .plan-share {
+    grid-area: share;
   }
   .plan-method {
     grid-area: method;
+  }
+  .plan-cmp {
+    text-align: left;
+  }
+  .plan-cmp small {
+    display: block;
+    color: var(--muted);
   }
 }
 </style>

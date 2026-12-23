@@ -38,7 +38,9 @@ import { usePriceStore } from '@/modules/industry/store/PriceStore';
 import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
+import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
@@ -415,6 +417,11 @@ export function usePlan() {
 
   /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
   const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value) : undefined));
+  /** 成本构成，和从售价到利润依次扣掉的各项 */
+  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, materialPrices.value) : undefined));
+  const steps = computed(() =>
+    summary.value && breakdown.value ? priceSteps(summary.value, breakdown.value.of().parts, rates.value, brokerApplies.value) : undefined,
+  );
   const compares = computed(() => {
     const result = new Map<number, NodeCompare>();
     if (!plan.value || !env.value || pricesLoading.value) return result;
@@ -443,6 +450,7 @@ export function usePlan() {
       ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual })
       : undefined,
   );
+  const gantt = computed(() => (plan.value && assignment.value ? buildGantt(plan.value, assignment.value, members.value) : undefined));
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
   /** 多批次预览（结转 vs 不结转）；只有 1 轮时不算 */
@@ -473,6 +481,7 @@ export function usePlan() {
     members,
     freeSlots,
     assignment,
+    gantt,
     duplicates,
     surplus,
     roundsPreview,
@@ -497,6 +506,8 @@ export function usePlan() {
     pricedDecryptors,
     shopping,
     costs,
+    breakdown,
+    steps,
     compares,
     industryPrices,
     materialPrices,

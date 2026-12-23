@@ -59,7 +59,7 @@ export function planCosts(plan: ResolvedPlan, prices: ReadonlyMap<number, number
   return { units, surplus: surplus.reverse(), surplusCost };
 }
 
-function inventionCostOrNaN(use: Parameters<typeof inventionTotalCost>[0], prices: ReadonlyMap<number, number>): number {
+export function inventionCostOrNaN(use: Parameters<typeof inventionTotalCost>[0], prices: ReadonlyMap<number, number>): number {
   const total = inventionTotalCost(use, (typeID) => prices.get(typeID));
   return total.missing.length > 0 ? Number.NaN : total.cost;
 }

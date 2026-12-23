@@ -486,7 +486,6 @@
     "tree": {
       "colItem": "Objet",
       "colQty": "Qté",
-      "colCompare": "Acheter ou fabriquer",
       "colMethod": "Source",
       "collapse": "Replier",
       "expand": "Déplier",
@@ -497,14 +496,11 @@
       "surplus": "+{n} en surplus",
       "jobs": "{n} tâches",
       "self": "auto-approvisionné",
-      "buy": "Acheter",
-      "build": "Fabriquer",
-      "noPrice": "Pas de prix",
       "empty": "Rien à afficher.",
       "method": "Source",
       "methodBuy": "Acheter",
       "methodBuild": "Fabriquer",
-      "compareNote": "Fabriquer = coût unitaire × quantité nécessaire. Les matériaux que vous fabriquez comptent à leur coût, les autres selon vos prix. Un objet utilisé à plusieurs endroits est compté ensemble.",
+      "compareNote": "Les montants d’achat et de fabrication portent sur la quantité de la ligne. Écart = fabrication − achat ; négatif, fabriquer coûte moins cher. Les matériaux que vous fabriquez comptent à leur coût de fabrication, les autres selon vos réglages de prix.",
       "src": {
         "esi": "ESI",
         "manual": "manuel",
@@ -886,8 +882,6 @@
       "target": "Produit",
       "fold": "Masquer les matériaux",
       "unfold": "Afficher les matériaux",
-      "viewFlow": "Arbre",
-      "viewList": "Liste",
       "uses": "utilisé à {n} endroits",
       "invention": "Invention",
       "openTask": "Ouvrir cette tâche sur la page Industrie",
@@ -896,6 +890,57 @@
       "zoomOut": "Réduire",
       "zoomReset": "Taille réelle",
       "fit": "Tout voir"
+    },
+    "views": {
+      "label": "Affichage",
+      "flow": "Arbre",
+      "list": "Tableau",
+      "cost": "Répartition des coûts",
+      "gantt": "Diagramme de Gantt"
+    },
+    "table": {
+      "buy": "Achat",
+      "build": "Fabrication",
+      "diff": "Écart",
+      "share": "Part du coût",
+      "flat": "Sans niveaux",
+      "need": "Besoin total {total}",
+      "sort": "Trier cette colonne par ordre décroissant ; cliquer à nouveau pour annuler"
+    },
+    "cost": {
+      "kind": {
+        "material": "Matériaux",
+        "job": "Frais de tâche",
+        "science": "Invention et copie",
+        "salesTax": "Taxe de vente",
+        "brokerFee": "Frais de courtage"
+      },
+      "gross": "Prix de vente",
+      "open": "Voir la répartition des coûts",
+      "unknown": "Certains objets n’ont pas de prix, la répartition ne peut pas être calculée.",
+      "ladder": "Du prix de vente au profit",
+      "ladderNote": "Les pourcentages sont calculés sur le prix de vente.",
+      "components": "Coût par composant",
+      "whole": "Tout le plan",
+      "total": "Coût",
+      "own": "{name} (sa propre tâche)",
+      "more": "Afficher {n} de plus",
+      "less": "Afficher moins",
+      "note": "Cliquez sur un composant fabriqué pour voir sa répartition. Ses frais de tâche et d’invention restent dans leur catégorie. Les matériaux pris dans le stock ne coûtent rien ici et le surplus n’est pas compté."
+    },
+    "gantt": {
+      "sum": "Terminé en {time} : {jobs} tâches, dont {critical} critiques.",
+      "waiting": "{n} tâches attendent un emplacement libre.",
+      "critical": "Critique : si elle est en retard, tout le plan l’est",
+      "slack": "Peut prendre jusqu’à {time} de retard",
+      "wait": "Attend un emplacement pendant {time}",
+      "keyCritical": "Tâche critique",
+      "keySlack": "Marge",
+      "keyBusy": "Tâche en cours",
+      "busy": "Tâche en cours, reste {time}",
+      "criticalList": "Tâches critiques (elles fixent la fin)",
+      "unassigned": "Aucun personnage ne peut faire {n} tâches, absentes ici : {names}",
+      "noJob": "{name} est acheté et n’a pas de tâche."
     }
   },
   "prices": {

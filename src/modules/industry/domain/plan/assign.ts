@@ -141,6 +141,33 @@ export interface AssignInput {
   manual?: Readonly<Record<string, string>>;
 }
 
+/** 任务 key → 必须先做完的任务：材料先于使用它的任务，拷贝 → 发明 → 制造 */
+export function jobDependencies(plan: ResolvedPlan): Map<string, string[]> {
+  const jobsOfNode = new Map<number, PlanJob[]>();
+  for (const job of plan.jobs) {
+    const list = jobsOfNode.get(job.typeID);
+    if (list) list.push(job);
+    else jobsOfNode.set(job.typeID, [job]);
+  }
+  const preds = new Map<string, string[]>();
+  for (const job of plan.jobs) {
+    const list: string[] = [];
+    const node = plan.nodes.get(job.typeID);
+    if (job.kind === 'manufacturing' || job.kind === 'reaction') {
+      for (const material of node?.materials ?? []) {
+        for (const other of jobsOfNode.get(material.typeID) ?? []) {
+          if (other.kind === 'manufacturing' || other.kind === 'reaction') list.push(other.key);
+        }
+      }
+      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'invention') list.push(other.key);
+    } else if (job.kind === 'invention') {
+      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'copying') list.push(other.key);
+    }
+    preds.set(job.key, list);
+  }
+  return preds;
+}
+
 export function assignJobs(input: AssignInput): AssignResult {
   const { plan, book, members } = input;
   const manual = input.manual ?? {};
@@ -167,28 +194,7 @@ export function assignJobs(input: AssignInput): AssignResult {
   // ---- 任务、前置、报价 ----
   const jobs = plan.jobs;
   const byKey = new Map(jobs.map((job) => [job.key, job] as const));
-  const jobsOfNode = new Map<number, PlanJob[]>();
-  for (const job of jobs) {
-    const list = jobsOfNode.get(job.typeID);
-    if (list) list.push(job);
-    else jobsOfNode.set(job.typeID, [job]);
-  }
-  const preds = new Map<string, string[]>();
-  for (const job of jobs) {
-    const list: string[] = [];
-    const node = plan.nodes.get(job.typeID);
-    if (job.kind === 'manufacturing' || job.kind === 'reaction') {
-      for (const material of node?.materials ?? []) {
-        for (const other of jobsOfNode.get(material.typeID) ?? []) {
-          if (other.kind === 'manufacturing' || other.kind === 'reaction') list.push(other.key);
-        }
-      }
-      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'invention') list.push(other.key);
-    } else if (job.kind === 'invention') {
-      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'copying') list.push(other.key);
-    }
-    preds.set(job.key, list);
-  }
+  const preds = jobDependencies(plan);
   const succs = new Map<string, string[]>();
   for (const [key, list] of preds) for (const pred of list) (succs.get(pred) ?? succs.set(pred, []).get(pred)!).push(key);
 

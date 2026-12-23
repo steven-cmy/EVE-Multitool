@@ -486,7 +486,6 @@
     "tree": {
       "colItem": "物品",
       "colQty": "用量",
-      "colCompare": "买 vs 自己造",
       "colMethod": "来源",
       "collapse": "折叠",
       "expand": "展开",
@@ -497,14 +496,11 @@
       "surplus": "剩余 {n}",
       "jobs": "{n} 个任务",
       "self": "自产",
-      "buy": "买",
-      "build": "自己造",
-      "noPrice": "无价格",
       "empty": "没有可显示的内容。",
       "method": "来源",
       "methodBuy": "买",
       "methodBuild": "自己造",
-      "compareNote": "“自己造”的金额 = 单位造价 × 需求量。材料选了自己造的，按它的造价算；其余按价格设置算。同一物品在多处使用时合并计算。",
+      "compareNote": "买价和造价按这一行的用量算，差额 = 造价 − 买价，负数表示自己造更省。材料选了自己造的，按它的造价算；其余按价格设置算。",
       "src": {
         "esi": "ESI",
         "manual": "手填",
@@ -886,8 +882,6 @@
       "target": "成品",
       "fold": "收起材料",
       "unfold": "展开材料",
-      "viewFlow": "树状图",
-      "viewList": "列表",
       "uses": "用于 {n} 处",
       "invention": "发明设置",
       "openTask": "在工业页打开这个任务",
@@ -896,6 +890,57 @@
       "zoomOut": "缩小",
       "zoomReset": "恢复原大小",
       "fit": "看全图"
+    },
+    "views": {
+      "label": "查看方式",
+      "flow": "树状图",
+      "list": "表格",
+      "cost": "成本构成",
+      "gantt": "甘特图"
+    },
+    "table": {
+      "buy": "买价",
+      "build": "造价",
+      "diff": "差额",
+      "share": "占总成本",
+      "flat": "不分层",
+      "need": "总需求 {total}",
+      "sort": "点一下按这一列从大到小排，再点一下恢复"
+    },
+    "cost": {
+      "kind": {
+        "material": "材料",
+        "job": "任务费",
+        "science": "发明和拷贝",
+        "salesTax": "销售税",
+        "brokerFee": "中介费"
+      },
+      "gross": "售价",
+      "open": "看成本构成",
+      "unknown": "有物品没有价格，算不出成本构成。",
+      "ladder": "从售价到利润",
+      "ladderNote": "百分比是占售价的比例。",
+      "components": "钱花在哪些组件上",
+      "whole": "整份计划",
+      "total": "成本",
+      "own": "{name}（自己的任务）",
+      "more": "再显示 {n} 项",
+      "less": "收起",
+      "note": "点自己造的组件，可以看它的构成。组件里的任务费和发明费仍算在各自的分类里；库存抵扣的材料不算花费，余料不算在内。"
+    },
+    "gantt": {
+      "sum": "{time} 完工，共 {jobs} 个任务，其中 {critical} 个是关键任务。",
+      "waiting": "{n} 个任务要等空槽位。",
+      "critical": "关键任务：晚了整份计划就晚",
+      "slack": "最多可以晚 {time}",
+      "wait": "等空槽位 {time}",
+      "keyCritical": "关键任务",
+      "keySlack": "可以晚的时间",
+      "keyBusy": "正在跑的任务",
+      "busy": "正在跑的任务，还剩 {time}",
+      "criticalList": "关键任务（决定完工时间）",
+      "unassigned": "{n} 个任务没有角色能做，没有排进来：{names}",
+      "noJob": "{name} 是买来的，没有任务。"
     }
   },
   "prices": {

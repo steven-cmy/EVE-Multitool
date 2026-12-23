@@ -1,0 +1,413 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { formatJobDuration } from '@/modules/industry/ui/format';
+import { relatedJobs, timeTicks, type Gantt, type GanttBar, type GanttLane } from '@/modules/industry/domain/plan/gantt';
+import type { CrewMember } from '@/modules/industry/domain/plan/assign';
+import './planCharts.css';
+
+/**
+ * 甘特图：每行一个角色的一个槽位，横轴是从现在起的时间。
+ * ◆ 是关键任务（晚了整份计划就晚），后面的细线是还能晚多久；点任务看它的前后依赖。
+ */
+const props = defineProps<{
+  gantt?: Gantt;
+  members: readonly CrewMember[];
+  nameOf: (typeID: number) => string;
+}>();
+const focus = defineModel<number>('focus');
+const i18n = useI18n();
+
+const ROW = 34;
+const HEAD = 28;
+const BAR = 22;
+
+// ---- 大小 ----
+const scroller = ref<HTMLElement>();
+const room = ref(900);
+const labelWidth = computed(() => (room.value < 620 ? 96 : 190));
+const zoom = ref(1);
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  observer = new ResizeObserver(([entry]) => {
+    if (entry) room.value = entry.contentRect.width;
+  });
+  if (scroller.value) observer.observe(scroller.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+
+const lanes = computed(() => props.gantt?.lanes ?? []);
+const span = computed(() => Math.max(1, props.gantt?.makespan ?? 0, ...lanes.value.map((lane) => lane.busy)));
+const plotWidth = computed(() => Math.max(240, room.value - labelWidth.value - 16) * zoom.value);
+const x = (seconds: number) => (seconds / span.value) * plotWidth.value;
+const ticks = computed(() => timeTicks(span.value, Math.floor(plotWidth.value / 90)));
+const tickLabel = (seconds: number) => {
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.round((seconds % 86_400) / 3600);
+  return days > 0 ? `${days}D${hours > 0 ? ` ${hours}h` : ''}` : `${hours}h`;
+};
+
+// ---- 行 ----
+const memberName = (id: string) => props.members.find((member) => member.id === id)?.name ?? '—';
+const laneLabel = (lane: GanttLane) => `${i18n.t(`plan.crew.pool.${lane.pool}`)} ${lane.slot + 1}`;
+const height = computed(() => HEAD + lanes.value.length * ROW);
+const laneOf = computed(() => new Map(lanes.value.flatMap((lane, index) => lane.bars.map((bar) => [bar.job.key, index] as const))));
+const many = computed(() => new Set(lanes.value.map((lane) => lane.memberId)).size > 1);
+
+// ---- 选中 ----
+const activeKey = ref<string>();
+watch(focus, (typeID) => {
+  if (activeKey.value && props.gantt?.bars.get(activeKey.value)?.job.typeID !== typeID) activeKey.value = undefined;
+});
+const picked = computed(() => {
+  const gantt = props.gantt;
+  if (!gantt || focus.value === undefined) return [];
+  const all = [...gantt.bars.values()].filter((bar) => bar.job.typeID === focus.value);
+  const one = activeKey.value ? all.filter((bar) => bar.job.key === activeKey.value) : [];
+  return one.length ? one : all;
+});
+const related = computed(() =>
+  picked.value.length && props.gantt
+    ? relatedJobs(
+        props.gantt.links,
+        picked.value.map((bar) => bar.job.key),
+      )
+    : undefined,
+);
+const pick = (bar: GanttBar) => {
+  if (activeKey.value === bar.job.key) {
+    activeKey.value = undefined;
+    focus.value = undefined;
+    return;
+  }
+  focus.value = bar.job.typeID;
+  activeKey.value = bar.job.key;
+};
+
+/** 没选中时只画关键路径，选中后画它的全部前后依赖，免得线太多看不清 */
+const links = computed(() => {
+  const gantt = props.gantt;
+  if (!gantt) return [];
+  return gantt.links
+    .filter((link) => (related.value ? related.value.has(link.from) && related.value.has(link.to) : link.critical))
+    .map((link) => {
+      const [from, to] = [gantt.bars.get(link.from)!, gantt.bars.get(link.to)!];
+      const [x1, x2] = [x(from.end), x(to.start)];
+      const y1 = HEAD + laneOf.value.get(link.from)! * ROW + ROW / 2;
+      const y2 = HEAD + laneOf.value.get(link.to)! * ROW + ROW / 2;
+      const bend = Math.max(14, Math.min(60, (x2 - x1) / 2));
+      return { key: `${link.from}>${link.to}`, critical: link.critical, path: `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}` };
+    });
+});
+
+/** 拷贝和发明的产物和制造同名，前面加上活动 */
+const barName = (bar: GanttBar) =>
+  bar.job.kind === 'copying' || bar.job.kind === 'invention'
+    ? `${i18n.t(`plan.activity.${bar.job.kind}`)} · ${props.nameOf(bar.job.typeID)}`
+    : props.nameOf(bar.job.typeID);
+/** 余量的线画到同一槽位的下一个任务为止 */
+const slackWidth = (lane: GanttLane, at: number) => {
+  const bar = lane.bars[at]!;
+  const next = lane.bars[at + 1];
+  return Math.max(0, x(Math.min(bar.slack, next ? next.start - bar.end : Infinity)) - 2);
+};
+
+const title = (bar: GanttBar) =>
+  [
+    `${bar.critical ? '◆ ' : ''}${props.nameOf(bar.job.typeID)}`,
+    `${i18n.t(`plan.activity.${bar.job.kind}`)} · ${i18n.t('plan.tree.runs', { runs: bar.job.runs.toLocaleString(i18n.locale.value) })}`,
+    `${memberName(bar.memberId)} · ${formatJobDuration(bar.start)} → ${formatJobDuration(bar.end)}`,
+    slackText(bar),
+    waitText(bar),
+  ]
+    .filter(Boolean)
+    .join('\n');
+const slackText = (bar: GanttBar) =>
+  bar.critical ? i18n.t('plan.gantt.critical') : i18n.t('plan.gantt.slack', { time: formatJobDuration(bar.slack) });
+const waitText = (bar: GanttBar) => (bar.wait > 0 ? i18n.t('plan.gantt.wait', { time: formatJobDuration(bar.wait) }) : '');
+
+const bars = computed(() => [...(props.gantt?.bars.values() ?? [])].sort((a, b) => a.start - b.start || a.end - b.end));
+/** 下面的清单：选中时列它的任务，否则列关键任务 */
+const listed = computed(() => (picked.value.length ? picked.value : bars.value.filter((bar) => bar.critical)));
+const waiting = computed(() => bars.value.filter((bar) => bar.wait > 0).length);
+const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const).filter((pool) => lanes.value.some((lane) => lane.pool === pool)));
+</script>
+
+<template>
+  <div class="plan-charts plan-gantt">
+    <div class="plan-gantt-bar">
+      <span v-if="gantt && bars.length" class="plan-gantt-sum">
+        {{ i18n.t('plan.gantt.sum', { time: formatJobDuration(gantt.makespan), jobs: bars.length, critical: bars.filter((bar) => bar.critical).length }) }}
+        <template v-if="waiting"> {{ i18n.t('plan.gantt.waiting', { n: waiting }) }}</template>
+      </span>
+      <n-button-group size="tiny" class="plan-gantt-zoom">
+        <n-button :disabled="zoom <= 1" :aria-label="i18n.t('plan.flow.zoomOut')" @click="zoom = Math.max(1, zoom / 1.5)">−</n-button>
+        <n-button @click="zoom = 1">{{ i18n.t('plan.flow.fit') }}</n-button>
+        <n-button :disabled="zoom >= 20" :aria-label="i18n.t('plan.flow.zoomIn')" @click="zoom = Math.min(20, zoom * 1.5)">+</n-button>
+      </n-button-group>
+    </div>
+    <ul class="plan-gantt-keys">
+      <li v-for="kind in kinds" :key="kind"><i :class="`is-${kind}`" />{{ i18n.t(`plan.crew.pool.${kind}`) }}</li>
+      <li>◆ {{ i18n.t('plan.gantt.keyCritical') }}</li>
+      <li><i class="is-slack" />{{ i18n.t('plan.gantt.keySlack') }}</li>
+      <li v-if="lanes.some((lane) => lane.busy > 0)"><i class="is-busy" />{{ i18n.t('plan.gantt.keyBusy') }}</li>
+    </ul>
+
+    <n-alert v-if="gantt?.unassigned.length" type="warning" :bordered="false">{{
+      i18n.t('plan.gantt.unassigned', { n: gantt.unassigned.length, names: [...new Set(gantt.unassigned.map((job) => nameOf(job.typeID)))].join(', ') })
+    }}</n-alert>
+
+    <div ref="scroller" class="plan-gantt-scroll">
+      <div v-if="lanes.length" class="plan-gantt-stage" :style="{ width: `${labelWidth + plotWidth + 16}px`, height: `${height}px` }">
+        <div class="plan-gantt-labels" :style="{ width: `${labelWidth}px`, paddingTop: `${HEAD}px` }">
+          <div v-for="lane in lanes" :key="lane.key" :style="{ height: `${ROW}px` }" :title="`${memberName(lane.memberId)} · ${laneLabel(lane)}`">
+            <span>{{ laneLabel(lane) }}</span>
+            <small v-if="many">{{ memberName(lane.memberId) }}</small>
+          </div>
+        </div>
+        <div class="plan-gantt-plot" :style="{ left: `${labelWidth}px`, width: `${plotWidth}px` }">
+          <div v-for="tick in ticks" :key="tick" class="plan-gantt-tick" :style="{ left: `${x(tick)}px` }">
+            <span>{{ tickLabel(tick) }}</span>
+          </div>
+          <div v-for="(lane, index) in lanes" :key="lane.key" class="plan-gantt-lane" :style="{ top: `${HEAD + index * ROW}px`, height: `${ROW}px` }">
+            <i
+              v-if="lane.busy > 0"
+              class="plan-gantt-busy"
+              :style="{ width: `${x(lane.busy)}px`, height: `${BAR}px` }"
+              :title="i18n.t('plan.gantt.busy', { time: formatJobDuration(lane.busy) })"
+            />
+          </div>
+          <svg class="plan-gantt-links" :width="plotWidth" :height="height" aria-hidden="true">
+            <path v-for="link in links" :key="link.key" :d="link.path" :class="{ 'is-critical': link.critical }" />
+          </svg>
+          <template v-for="(lane, index) in lanes" :key="lane.key">
+            <template v-for="(bar, at) in lane.bars" :key="bar.job.key">
+              <i
+                v-if="!bar.critical"
+                class="plan-gantt-slack"
+                :class="{ 'is-dim': related && !related.has(bar.job.key) }"
+                :style="{ left: `${x(bar.end)}px`, top: `${HEAD + index * ROW + ROW / 2 - 1}px`, width: `${slackWidth(lane, at)}px` }"
+              />
+              <button
+                type="button"
+                class="plan-gantt-job"
+                :class="[
+                  `is-${bar.job.kind}`,
+                  { 'is-critical': bar.critical, 'is-dim': related && !related.has(bar.job.key), 'is-focus': picked.includes(bar) },
+                ]"
+                :style="{
+                  left: `${x(bar.start)}px`,
+                  top: `${HEAD + index * ROW + (ROW - BAR) / 2}px`,
+                  width: `${Math.max(6, x(bar.end - bar.start) - 2)}px`,
+                  height: `${BAR}px`,
+                }"
+                :title="title(bar)"
+                :aria-label="title(bar)"
+                @click="pick(bar)"
+              >
+                <span v-if="x(bar.end - bar.start) > 26">{{ bar.critical ? '◆ ' : '' }}{{ barName(bar) }}</span>
+              </button>
+            </template>
+          </template>
+        </div>
+      </div>
+      <p v-else class="bp-note">{{ i18n.t(gantt ? 'plan.jobs.empty' : 'plan.opt.loading') }}</p>
+    </div>
+
+    <section v-if="listed.length" class="plan-gantt-list">
+      <strong>{{ picked.length ? nameOf(focus!) : i18n.t('plan.gantt.criticalList') }}</strong>
+      <ol>
+        <li v-for="bar in listed" :key="bar.job.key">
+          <button type="button" @click="pick(bar)">{{ bar.critical ? '◆ ' : '' }}{{ nameOf(bar.job.typeID) }}</button>
+          <span>{{ i18n.t(`plan.activity.${bar.job.kind}`) }} · {{ i18n.t('plan.tree.runs', { runs: bar.job.runs.toLocaleString(i18n.locale.value) }) }}</span>
+          <span v-if="many">{{ memberName(bar.memberId) }}</span>
+          <span class="num">{{ formatJobDuration(bar.start) }} → {{ formatJobDuration(bar.end) }}</span>
+          <span v-if="picked.length">{{ slackText(bar) }}</span>
+          <span v-if="bar.wait > 0" class="plan-gantt-wait">{{ waitText(bar) }}</span>
+        </li>
+      </ol>
+    </section>
+    <p v-if="gantt && focus !== undefined && !picked.length" class="bp-note">{{ i18n.t('plan.gantt.noJob', { name: nameOf(focus) }) }}</p>
+  </div>
+</template>
+
+<style scoped>
+.plan-gantt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+.plan-gantt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  font-size: var(--t-sm);
+}
+.plan-gantt-zoom {
+  margin-left: auto;
+}
+.plan-gantt-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-soft);
+  font-size: var(--t-sm);
+}
+.plan-gantt-keys i {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--fill);
+}
+.plan-gantt-keys i.is-slack {
+  width: 20px;
+  height: 0;
+  vertical-align: middle;
+  border-top: 2px dotted var(--muted);
+  border-radius: 0;
+}
+.plan-gantt-keys i.is-busy,
+.plan-gantt-busy {
+  background: repeating-linear-gradient(135deg, var(--line-strong) 0 3px, transparent 3px 7px);
+}
+.plan-gantt-scroll {
+  max-height: 72vh;
+  overflow: auto;
+}
+.plan-gantt-stage {
+  position: relative;
+}
+.plan-gantt-labels {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  height: 100%;
+  border-right: 1px solid var(--line-strong);
+  background: var(--panel);
+}
+.plan-gantt-labels div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding-right: var(--s2);
+  font-size: var(--t-sm);
+  line-height: 15px;
+  white-space: nowrap;
+}
+.plan-gantt-labels small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.plan-gantt-plot {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.plan-gantt-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line-soft);
+}
+.plan-gantt-tick span {
+  padding-left: 4px;
+  color: var(--muted);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+}
+.plan-gantt-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line-soft);
+}
+.plan-gantt-links {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.plan-gantt-links path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+.plan-gantt-links path.is-critical {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.plan-gantt-slack {
+  position: absolute;
+  border-top: 2px dotted var(--muted);
+}
+.plan-gantt-job {
+  position: absolute;
+  z-index: 2;
+  overflow: hidden;
+  padding: 0 5px;
+  border: 1px solid var(--fill);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fill) 38%, var(--panel));
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.plan-gantt-job.is-critical {
+  border: 2px solid var(--text);
+  line-height: 16px;
+}
+.plan-gantt-job.is-focus {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.is-dim {
+  opacity: 0.25;
+}
+.plan-gantt-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: var(--t-sm);
+}
+.plan-gantt-list ol {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.plan-gantt-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s4);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text-soft);
+}
+.plan-gantt-list button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.plan-gantt-wait {
+  color: var(--warn);
+}
+</style>

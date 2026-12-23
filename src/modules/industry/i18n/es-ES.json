@@ -486,7 +486,6 @@
     "tree": {
       "colItem": "Objeto",
       "colQty": "Cant.",
-      "colCompare": "Comprar o fabricar",
       "colMethod": "Origen",
       "collapse": "Contraer",
       "expand": "Expandir",
@@ -497,14 +496,11 @@
       "surplus": "+{n} sobrante",
       "jobs": "{n} trabajos",
       "self": "autoabastecido",
-      "buy": "Comprar",
-      "build": "Fabricar",
-      "noPrice": "Sin precio",
       "empty": "Nada que mostrar.",
       "method": "Origen",
       "methodBuy": "Comprar",
       "methodBuild": "Fabricar",
-      "compareNote": "Fabricar = coste unitario × cantidad necesaria. Los materiales que fabricas cuentan a su coste; el resto, según tus precios. Un objeto usado en varios sitios se cuenta junto.",
+      "compareNote": "Los importes de compra y fabricación son para la cantidad de esta fila. Diferencia = fabricar − comprar; en negativo, fabricar sale más barato. Los materiales que fabricas cuentan a su coste de fabricación; el resto, según tus ajustes de precios.",
       "src": {
         "esi": "ESI",
         "manual": "manual",
@@ -886,8 +882,6 @@
       "target": "Producto",
       "fold": "Ocultar materiales",
       "unfold": "Mostrar materiales",
-      "viewFlow": "Árbol",
-      "viewList": "Lista",
       "uses": "se usa en {n} sitios",
       "invention": "Invención",
       "openTask": "Abrir este trabajo en la página de industria",
@@ -896,6 +890,57 @@
       "zoomOut": "Reducir",
       "zoomReset": "Tamaño real",
       "fit": "Ver todo"
+    },
+    "views": {
+      "label": "Vista",
+      "flow": "Árbol",
+      "list": "Tabla",
+      "cost": "Desglose de costes",
+      "gantt": "Diagrama de Gantt"
+    },
+    "table": {
+      "buy": "Comprar",
+      "build": "Fabricar",
+      "diff": "Diferencia",
+      "share": "% del coste",
+      "flat": "Sin niveles",
+      "need": "{total} en total",
+      "sort": "Ordenar esta columna de mayor a menor; pulsa otra vez para restablecer"
+    },
+    "cost": {
+      "kind": {
+        "material": "Materiales",
+        "job": "Tasas de trabajo",
+        "science": "Invención y copia",
+        "salesTax": "Impuesto de venta",
+        "brokerFee": "Comisión de corretaje"
+      },
+      "gross": "Precio de venta",
+      "open": "Ver desglose de costes",
+      "unknown": "Hay objetos sin precio, así que no se puede calcular el desglose.",
+      "ladder": "Del precio de venta al beneficio",
+      "ladderNote": "Los porcentajes son sobre el precio de venta.",
+      "components": "Coste por componente",
+      "whole": "Todo el plan",
+      "total": "Coste",
+      "own": "{name} (su propio trabajo)",
+      "more": "Mostrar {n} más",
+      "less": "Mostrar menos",
+      "note": "Pulsa un componente que fabricas para ver su desglose. Sus tasas de trabajo e invención siguen en su categoría. Los materiales del inventario no cuentan como gasto y el excedente no se incluye."
+    },
+    "gantt": {
+      "sum": "Termina en {time}: {jobs} trabajos, {critical} críticos.",
+      "waiting": "{n} trabajos esperan una ranura libre.",
+      "critical": "Crítico: si se retrasa, se retrasa todo el plan",
+      "slack": "Puede retrasarse hasta {time}",
+      "wait": "Espera {time} una ranura",
+      "keyCritical": "Trabajo crítico",
+      "keySlack": "Margen",
+      "keyBusy": "Trabajo en curso",
+      "busy": "Trabajo en curso, quedan {time}",
+      "criticalList": "Trabajos críticos (marcan el final)",
+      "unassigned": "Ningún personaje puede hacer {n} trabajos y no aparecen aquí: {names}",
+      "noJob": "{name} se compra, no tiene trabajo."
     }
   },
   "prices": {

@@ -2,8 +2,10 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
+import PlanCostBar from './PlanCostBar.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import type { AssignResult } from '@/modules/industry/domain/plan/assign';
+import type { PriceSteps } from '@/modules/industry/domain/plan/breakdown';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 
@@ -15,7 +17,10 @@ const props = defineProps<{
   progress?: { done: number; total: number };
   /** 多角色分配后的排程（槽位 + 先后约束下的完工时间） */
   schedule?: AssignResult;
+  /** 从售价到利润依次扣掉的各项；价格没取完时为空 */
+  steps?: PriceSteps;
 }>();
+const emit = defineEmits<{ costs: [] }>();
 const i18n = useI18n();
 
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(1)}%`);
@@ -73,6 +78,7 @@ const warnings = computed(() => {
         <small class="bp-note">{{ i18n.t('plan.summary.jobs') }} {{ plan.jobs.length }}</small>
       </div>
     </dl>
+    <PlanCostBar v-if="steps" :steps="steps" @open="emit('costs')" />
     <details class="bp-note">
       <summary>{{ i18n.t('plan.summary.more') }}</summary>
       <dl>
