@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MarketStats } from '@/core/capabilities/prices/stats';
 import { inventionTotalCost } from '../chain';
-import { buildPriceTable, planUniverse } from '../pricing';
+import { priceValues, resolvePrices } from '../../prices';
+import { planUniverse } from '../pricing';
 import { compareNode, summarizePlan, tradeRates } from '../profit';
 import { resolvePlan } from '../resolve';
 import { shoppingLines, shoppingText } from '../shopping';
@@ -122,10 +123,11 @@ describe('pricing', () => {
       [1, stat(10, 20)],
       [2, stat(0, 0)],
     ]);
-    expect(buildPriceTable([1, 2, 3], stats, { side: 'sell', method: 'best' }).get(1)).toBe(20);
-    expect(buildPriceTable([1], stats, { side: 'buy', method: 'best' }).get(1)).toBe(10);
-    expect(buildPriceTable([1], stats, { side: 'sell', method: 'fivePercent' }).get(1)).toBeCloseTo(22, 10);
-    const table = buildPriceTable([1, 2, 3], stats, { side: 'sell', method: 'best' }, { 3: 7 });
+    const priced = (...args: Parameters<typeof resolvePrices>) => priceValues(resolvePrices(...args));
+    expect(priced([1, 2, 3], stats, { side: 'sell', method: 'best' }).get(1)).toBe(20);
+    expect(priced([1], stats, { side: 'buy', method: 'best' }).get(1)).toBe(10);
+    expect(priced([1], stats, { side: 'sell', method: 'fivePercent' }).get(1)).toBeCloseTo(22, 10);
+    const table = priced([1, 2, 3], stats, { side: 'sell', method: 'best' }, { 3: 7 });
     expect([...table.keys()].sort()).toEqual([1, 3]);
     expect(table.get(3)).toBe(7);
   });

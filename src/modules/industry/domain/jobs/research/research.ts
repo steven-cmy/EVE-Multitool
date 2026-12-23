@@ -202,7 +202,7 @@ export function researchPayback(input: PaybackInput): PaybackResult {
     input.materials.reduce(
       (sum, m) =>
         sum +
-        materialQuantity(m.quantity, input.runs, me, input.materialBonus ?? 1) * (input.prices.get(m.typeID) ?? 0),
+        materialQuantity(m.quantity, input.runs, me, input.materialBonus ?? 1) * (input.prices.get(m.typeID) ?? Number.NaN),
       0,
     );
   const costBefore = cost(input.meFrom);

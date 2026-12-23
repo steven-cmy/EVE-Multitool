@@ -16,18 +16,18 @@ import PlanFlow from '@/modules/industry/ui/Plan/PlanFlow.vue';
 import PlanTree from '@/modules/industry/ui/Plan/PlanTree.vue';
 import ProfileDrawer from '@/modules/industry/ui/Plan/ProfileDrawer.vue';
 import ProfilePanel from '@/modules/industry/ui/Plan/ProfilePanel.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import ShoppingList from '@/modules/industry/ui/Plan/ShoppingList.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
-import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import { copyText } from '@/modules/industry/store/copyText';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
 import { parsePlanQuery } from '@/modules/industry/domain/plan/entry';
 import { buildTreeRows } from '@/modules/industry/domain/plan/tree';
-import type { NodeMethod, PriceProfile } from '@/modules/industry/domain/plan/types';
+import type { NodeMethod } from '@/modules/industry/domain/plan/types';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const i18n = useI18n();
@@ -153,22 +153,6 @@ watch(
   { immediate: true },
 );
 const systemName = (id: number) => systemNames.value.get(id) ?? '';
-const hubKeyOf = (profile: PriceProfile, side: 'materials' | 'products') => {
-  const location = profile[side].location;
-  return TRADE_HUBS.find(
-    (hub) => hub.regionId === location.regionId && hub.stationId === location.stationId,
-  )?.key;
-};
-
-// ---- 手动价格：写进当前价格档案的 overrides ----
-const setOverride = async (typeID: number, value: number | undefined) => {
-  const profile = data.priceProfile.value;
-  const overrides = { ...profile.overrides };
-  if (value && value > 0) overrides[typeID] = value;
-  else delete overrides[typeID];
-  await profiles.upsert('price', { ...profile, overrides });
-};
-
 // ---- 导出 / 导入 ----
 const importing = ref(false);
 const importText = ref('');
@@ -452,9 +436,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :plan="plan"
             :name-of="nameOf"
             :self-sources="store.state.selfSources"
-            :overrides="data.priceProfile.value.overrides"
+            :priced="data.industryPrices.items.materials.value"
+            :prices-loading="data.pricesLoading.value"
             @self="(typeID, source) => store.setSelfSource(typeID, source)"
-            @override="setOverride"
           />
         </section>
         <section v-show="tab === 'facilities'">
@@ -474,10 +458,15 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :character-id="data.character.value.id"
             :price-id="data.priceProfile.value.id"
             :source-kind="data.skillSource.value.kind"
-            :hub-key-of="hubKeyOf"
             @character="(id) => store.chooseCharacter(id)"
             @price="(id) => store.choosePrice(id)"
             @manage="profileDrawer = true"
+          />
+          <PriceSettingsCard
+            :prices="data.industryPrices"
+            :materials="data.shopping.value.filter((line) => !line.bpc).map((line) => line.typeID)"
+            :products="store.state.targets.map((target) => target.typeID)"
+            :name-of="nameOf"
           />
         </section>
         <section v-show="tab === 'library'">

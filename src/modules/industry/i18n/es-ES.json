@@ -19,8 +19,6 @@
     "facilityNpc": "Estación PNJ",
     "system": "Sistema solar",
     "alpha": "Clon Alfa",
-    "materialPrice": "Precio de materiales",
-    "productPrice": "Precio del producto",
     "noBlueprint": "Este objeto no tiene plano de fabricación.",
     "jobCost": "Coste del trabajo",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "Tiempo medio por copia",
     "partJob": "Tarifa del trabajo de invención",
     "partBpc": "Copia de plano T1 (1 ejecución)",
-    "missingPrices": "Faltan precios de algunos núcleos de datos; el coste está subestimado.",
     "noEiv": "Sin valor estimado (EIV) del objeto T1; la tarifa puede ser 0.",
     "consumed": "Cada intento, con éxito o no, consume los núcleos de datos y el desencriptador y una ejecución de la copia de entrada; solo un éxito da una copia, así que coste esperado = coste por intento ÷ probabilidad.",
     "t2Product": "Producto T2",
@@ -451,7 +448,7 @@
     "slotHint": "Los trabajos de reacción duran de horas a días y ocupan un slot todo el tiempo; si los slots son el límite, compara ISK por hora de slot. El tiempo total de una cadena supone slots suficientes y sin esperas entre pasos.",
     "profit": {
       "title": "Producción y beneficio",
-      "productPrice": "Precio del producto (mercado elegido)",
+      "productPrice": "Precio del producto",
       "margin": "Margen sobre el coste",
       "perHour": "ISK por hora (tiempo real)",
       "perSlotHour": "ISK por hora de slot",
@@ -602,8 +599,6 @@
       "cost": "Coste",
       "self": "Autoabastecimiento",
       "expected": "esperado (invención)",
-      "noPrice": "Sin precio",
-      "manual": "Precio manual",
       "markSelf": "Autoabastecer",
       "unmarkSelf": "Volver a comprar",
       "selfTitle": "Materiales autoabastecidos",
@@ -671,10 +666,6 @@
       "manage": "Gestionar perfiles",
       "character": "Personaje",
       "price": "Precios",
-      "materialsLine": "Materiales: {hub}, {side}, {method}",
-      "productsLine": "Productos: {hub}, {side}, {method}",
-      "materials": "Precios de materiales",
-      "products": "Precios de productos",
       "side": {
         "sell": "Órdenes de venta",
         "buy": "Órdenes de compra"
@@ -697,7 +688,6 @@
       "inventionSkillNote": "Las habilidades de invención no listadas valen V en perfiles manuales y 0 en perfiles ESI si faltan.",
       "save": "Guardar",
       "delete": "Eliminar",
-      "hub": "Centro comercial",
       "sideLabel": "Tipo de órdenes",
       "methodLabel": "Método de precio",
       "salesTaxOverride": "Impuesto de ventas manual (%)",
@@ -929,6 +919,58 @@
       "viewFlow": "Diagrama",
       "viewList": "Lista",
       "noInvention": "No hay nada más que configurar para este objeto."
+    }
+  },
+  "prices": {
+    "settings": "Ajustes de precios",
+    "title": "Precios",
+    "shared": "Compartidos por la página de industria y el plan de producción.",
+    "materials": "Materiales",
+    "products": "Productos",
+    "source": {
+      "label": "Origen del precio",
+      "market": "Mercado",
+      "stored": "Precios guardados"
+    },
+    "place": "Sistema o región",
+    "placeSearch": "Buscar sistema o región",
+    "region": "{name} (región)",
+    "storedFallback": "Los objetos sin precio guardado usan el precio de mercado elegido en esta fila.",
+    "origin": {
+      "manual": "Manual",
+      "stored": "Guardado",
+      "market": "Mercado"
+    },
+    "none": "Sin precio",
+    "failed": "No se pudieron cargar los precios de mercado. Inténtalo más tarde o introdúcelos a mano.",
+    "missing": "Objetos sin precio: {count}. Los costes y beneficios que dependen de ellos muestran «—». Haz clic en «Sin precio» para introducirlo.",
+    "items": "Precios unitarios ({count})",
+    "edit": "Haz clic para cambiar el precio",
+    "editOf": "Cambiar precio: {name}",
+    "manual": "Precio manual",
+    "apply": "Usar este precio",
+    "toStored": "Añadir a precios guardados",
+    "restore": "Restaurar",
+    "restoreAll": "Restaurar todo ({count})",
+    "restoreAllConfirm": "¿Borrar todos los precios manuales?",
+    "table": {
+      "open": "Precios guardados ({count})",
+      "title": "Precios guardados",
+      "note": "Se usan cuando el origen del precio es «Precios guardados». Solo se guardan en este navegador.",
+      "item": "Objeto",
+      "price": "Precio unitario",
+      "add": "Añadir",
+      "paste": "Pega precios, uno por línea: nombre del objeto y precio",
+      "pasteApply": "Guardar",
+      "saveMarket": "Guardar precios de mercado de los objetos actuales ({count})",
+      "saved": "Objetos guardados: {count}.",
+      "unknown": "No reconocido: {names}",
+      "empty": "Aún no hay precios guardados.",
+      "filter": "Filtrar",
+      "clear": "Borrar todo",
+      "clearConfirm": "¿Borrar todos los precios guardados?",
+      "remove": "Quitar {name}",
+      "more": "{count} más sin mostrar. Usa el filtro para encontrarlos."
     }
   }
 }

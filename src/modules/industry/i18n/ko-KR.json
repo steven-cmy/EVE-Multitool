@@ -19,8 +19,6 @@
     "facilityNpc": "NPC 정거장",
     "system": "성계",
     "alpha": "알파 클론",
-    "materialPrice": "재료 가격",
-    "productPrice": "제품 가격",
     "noBlueprint": "이 아이템에는 제조 블루프린트가 없습니다.",
     "jobCost": "작업 비용",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "복사본당 평균 시간",
     "partJob": "발명 작업 비용",
     "partBpc": "T1 블루프린트 복사본(1회)",
-    "missingPrices": "가격이 없는 데이터코어가 있어 비용이 낮게 나옵니다.",
     "noEiv": "T1 아이템의 추정 가치(EIV)가 없어 작업 비용이 0일 수 있습니다.",
     "consumed": "성공 여부와 관계없이 매 시도마다 데이터코어와 해독기가 소모되고 투입 복사본의 1회가 사용됩니다. 성공해야 복사본을 얻으므로 기대 비용 = 시도당 비용 ÷ 성공 확률입니다.",
     "t2Product": "T2 제품",
@@ -451,7 +448,7 @@
     "slotHint": "반응 작업은 몇 시간에서 며칠이 걸리며 그동안 슬롯 하나를 차지합니다. 슬롯이 병목이면 슬롯 시간당 ISK를 비교하세요. 체인의 소요 시간은 슬롯이 충분하고 단계 사이에 대기가 없다고 가정합니다.",
     "profit": {
       "title": "산출과 이익",
-      "productPrice": "제품 가격(선택한 시장)",
+      "productPrice": "제품 가격",
       "margin": "비용 대비 이익률",
       "perHour": "시간당 ISK(실시간)",
       "perSlotHour": "슬롯 시간당 ISK",
@@ -602,8 +599,6 @@
       "cost": "금액",
       "self": "자체 조달",
       "expected": "기댓값(발명)",
-      "noPrice": "가격 없음",
-      "manual": "수동 가격",
       "markSelf": "자체 조달로 표시",
       "unmarkSelf": "구매로 되돌리기",
       "selfTitle": "자체 조달 재료",
@@ -671,10 +666,6 @@
       "manage": "프로필 관리",
       "character": "캐릭터",
       "price": "가격",
-      "materialsLine": "재료: {hub}, {side}, {method}",
-      "productsLine": "제품: {hub}, {side}, {method}",
-      "materials": "재료 가격",
-      "products": "제품 가격",
       "side": {
         "sell": "판매 주문",
         "buy": "구매 주문"
@@ -697,7 +688,6 @@
       "inventionSkillNote": "여기에 없는 발명 관련 스킬은 수동 프로필은 V, ESI 프로필에서 없으면 0으로 처리합니다.",
       "save": "저장",
       "delete": "삭제",
-      "hub": "시장 허브",
       "sideLabel": "주문 방향",
       "methodLabel": "가격 산출 방식",
       "salesTaxOverride": "판매세 직접 지정(%)",
@@ -929,6 +919,58 @@
       "viewFlow": "흐름도",
       "viewList": "목록",
       "noInvention": "이 아이템에는 더 설정할 항목이 없습니다."
+    }
+  },
+  "prices": {
+    "settings": "가격 설정",
+    "title": "가격",
+    "shared": "산업 페이지와 생산 계획이 함께 사용합니다.",
+    "materials": "재료",
+    "products": "제품",
+    "source": {
+      "label": "가격 출처",
+      "market": "시장",
+      "stored": "저장한 가격"
+    },
+    "place": "항성계 또는 지역",
+    "placeSearch": "항성계 또는 지역 검색",
+    "region": "{name} (지역)",
+    "storedFallback": "저장한 가격에 없는 아이템은 이 줄에서 고른 시장 가격을 사용합니다.",
+    "origin": {
+      "manual": "수동",
+      "stored": "저장",
+      "market": "시장"
+    },
+    "none": "가격 없음",
+    "failed": "시장 가격을 불러오지 못했습니다. 나중에 다시 시도하거나 직접 입력하세요.",
+    "missing": "가격이 없는 아이템: {count}. 관련 비용과 이익은 “—”로 표시됩니다. “가격 없음”을 눌러 입력할 수 있습니다.",
+    "items": "단가 ({count})",
+    "edit": "눌러서 가격 변경",
+    "editOf": "가격 변경: {name}",
+    "manual": "수동 가격",
+    "apply": "이 가격 사용",
+    "toStored": "저장한 가격에 추가",
+    "restore": "되돌리기",
+    "restoreAll": "모두 되돌리기 ({count})",
+    "restoreAllConfirm": "수동 가격을 모두 지울까요?",
+    "table": {
+      "open": "저장한 가격 ({count})",
+      "title": "저장한 가격",
+      "note": "가격 출처를 “저장한 가격”으로 고르면 사용됩니다. 이 브라우저에만 저장됩니다.",
+      "item": "아이템",
+      "price": "단가",
+      "add": "추가",
+      "paste": "가격 붙여넣기, 한 줄에 하나: 아이템 이름 가격",
+      "pasteApply": "저장",
+      "saveMarket": "현재 아이템의 시장 가격 저장 ({count})",
+      "saved": "저장한 아이템: {count}.",
+      "unknown": "인식하지 못함: {names}",
+      "empty": "저장한 가격이 없습니다.",
+      "filter": "필터",
+      "clear": "모두 삭제",
+      "clearConfirm": "저장한 가격을 모두 삭제할까요?",
+      "remove": "{name} 삭제",
+      "more": "{count}개가 더 있습니다. 필터로 찾으세요."
     }
   }
 }

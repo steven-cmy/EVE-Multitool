@@ -51,6 +51,8 @@ export interface PriceSide {
   location: MarketLocation;
   side: 'sell' | 'buy';
   method: PriceMethod;
+  /** 不写就是市场价；储存价格表里没有的物品仍按上面的市场口径取 */
+  source?: 'market' | 'stored';
 }
 
 export interface PriceProfile {

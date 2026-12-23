@@ -3,6 +3,8 @@ import { copyText } from '@/modules/industry/store/copyText';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
+import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
+import type { PricedItem } from '@/modules/industry/domain/prices';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import { shoppingText, type ShoppingLine } from '@/modules/industry/domain/plan/shopping';
@@ -13,10 +15,11 @@ const props = defineProps<{
   plan: ResolvedPlan;
   nameOf: (typeID: number) => string;
   selfSources: Record<number, SelfSource>;
-  /** 当前价格档案里手填的单价 */
-  overrides: Record<number, number>;
+  /** 材料单价和来源 */
+  priced: ReadonlyMap<number, PricedItem>;
+  pricesLoading: boolean;
 }>();
-const emit = defineEmits<{ self: [typeID: number, source: SelfSource | undefined]; override: [typeID: number, value: number | undefined] }>();
+const emit = defineEmits<{ self: [typeID: number, source: SelfSource | undefined] }>();
 const i18n = useI18n();
 
 const copied = ref(false);
@@ -49,7 +52,7 @@ const leafCandidates = () => [...props.plan.leaves.keys()].filter((typeID) => !p
           </tr>
         </thead>
         <tbody>
-          <tr v-for="line in lines" :key="line.typeID" :class="{ 'plan-missing': line.unitPrice === undefined }">
+          <tr v-for="line in lines" :key="line.typeID" :class="{ 'plan-missing': line.unitPrice === undefined && !pricesLoading }">
             <td>
               <TypeLabel :type-id="line.typeID" :name="nameOf(line.typeID)" :icon="false" />
               <small v-if="line.expected" class="bp-note"> · {{ i18n.t('plan.shopping.expected') }}</small>
@@ -58,18 +61,8 @@ const leafCandidates = () => [...props.plan.leaves.keys()].filter((typeID) => !p
             <td class="num">{{ line.quantity.toLocaleString() }}</td>
             <td class="num">
               <div class="plan-price-cell">
-                <PriceText v-if="line.unitPrice !== undefined" :value="line.unitPrice" />
-                <n-input-number
-                  v-if="!line.bpc"
-                  :value="overrides[line.typeID] ?? null"
-                  :min="0"
-                  :show-button="false"
-                  clearable
-                  size="tiny"
-                  class="plan-override"
-                  :placeholder="line.unitPrice === undefined ? i18n.t('plan.shopping.noPrice') : i18n.t('plan.shopping.manual')"
-                  @update:value="(v: number | null) => emit('override', line.typeID, v ?? undefined)"
-                />
+                <PriceText v-if="line.bpc" :value="line.unitPrice" />
+                <PriceCell v-else :type-id="line.typeID" :name="nameOf(line.typeID)" :item="priced.get(line.typeID)" :loading="pricesLoading" />
               </div>
             </td>
             <td class="num"><PriceText v-if="line.cost !== undefined" :value="Math.round(line.cost)" /></td>
@@ -129,9 +122,6 @@ const leafCandidates = () => [...props.plan.leaves.keys()].filter((typeID) => !p
   align-items: center;
   justify-content: flex-end;
   gap: var(--s2);
-}
-.plan-override {
-  width: 96px;
 }
 .plan-missing td {
   background: var(--danger-soft);

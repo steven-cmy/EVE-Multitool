@@ -19,8 +19,6 @@
     "facilityNpc": "NPCステーション",
     "system": "星系",
     "alpha": "アルファクローン",
-    "materialPrice": "素材価格",
-    "productPrice": "製品価格",
     "noBlueprint": "このアイテムには製造設計図がありません。",
     "jobCost": "ジョブ費用",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "コピー 1 枚あたりの平均時間",
     "partJob": "発明ジョブ費用",
     "partBpc": "T1 ブループリントコピー（1 ラン）",
-    "missingPrices": "価格のないデータコアがあり、コストは低めです。",
     "noEiv": "T1 アイテムの推定価値（EIV）を取得できず、ジョブ費用が 0 の可能性があります。",
     "consumed": "成否にかかわらず、毎回データコアと解読器を消費し、投入コピーを 1 ラン使います。成功時のみコピーが得られるので、期待コスト = 1 回のコスト ÷ 成功率です。",
     "t2Product": "T2 製品",
@@ -451,7 +448,7 @@
     "slotHint": "リアクションは数時間から数日かかり、その間ずっとスロットを占有します。スロットが制約のときはスロット時間あたりのISKで比較してください。チェーンの所要時間はスロットが十分あり、工程間の待ちがない前提です。",
     "profit": {
       "title": "生産と利益",
-      "productPrice": "製品価格（選択した市場）",
+      "productPrice": "製品価格",
       "margin": "コストに対する利益率",
       "perHour": "1時間あたりのISK（実時間）",
       "perSlotHour": "スロット時間あたりのISK",
@@ -602,8 +599,6 @@
       "cost": "金額",
       "self": "自給",
       "expected": "期待値（発明）",
-      "noPrice": "価格なし",
-      "manual": "手動価格",
       "markSelf": "自給にする",
       "unmarkSelf": "購入に戻す",
       "selfTitle": "自給する材料",
@@ -671,10 +666,6 @@
       "manage": "プロファイルを管理",
       "character": "キャラクター",
       "price": "価格",
-      "materialsLine": "材料：{hub}、{side}、{method}",
-      "productsLine": "製品：{hub}、{side}、{method}",
-      "materials": "材料価格",
-      "products": "製品価格",
       "side": {
         "sell": "売り注文",
         "buy": "買い注文"
@@ -697,7 +688,6 @@
       "inventionSkillNote": "ここにない発明関連スキルは、手動プロファイルでは V、ESI プロファイルで欠けている場合は 0 として扱います。",
       "save": "保存",
       "delete": "削除",
-      "hub": "マーケットハブ",
       "sideLabel": "注文の種類",
       "methodLabel": "価格の取り方",
       "salesTaxOverride": "売上税の上書き（%）",
@@ -929,6 +919,58 @@
       "viewFlow": "フロー図",
       "viewList": "リスト",
       "noInvention": "このアイテムで設定できる項目はありません。"
+    }
+  },
+  "prices": {
+    "settings": "価格設定",
+    "title": "価格",
+    "shared": "工業ページと生産計画で共通です。",
+    "materials": "素材",
+    "products": "製品",
+    "source": {
+      "label": "価格の取得元",
+      "market": "マーケット",
+      "stored": "保存した価格"
+    },
+    "place": "システムまたはリージョン",
+    "placeSearch": "システムまたはリージョンを検索",
+    "region": "{name}（リージョン）",
+    "storedFallback": "保存した価格にないアイテムは、この行で選んだマーケット価格を使います。",
+    "origin": {
+      "manual": "手動",
+      "stored": "保存",
+      "market": "マーケット"
+    },
+    "none": "価格なし",
+    "failed": "マーケット価格を読み込めませんでした。後でもう一度試すか、手動で入力してください。",
+    "missing": "価格のないアイテム：{count}。関係するコストと利益は「—」と表示されます。「価格なし」をクリックすると入力できます。",
+    "items": "単価（{count}）",
+    "edit": "クリックして価格を変更",
+    "editOf": "価格を変更：{name}",
+    "manual": "手動の価格",
+    "apply": "この価格を使う",
+    "toStored": "保存した価格に追加",
+    "restore": "元に戻す",
+    "restoreAll": "すべて元に戻す（{count}）",
+    "restoreAllConfirm": "手動の価格をすべて消去しますか？",
+    "table": {
+      "open": "保存した価格（{count}）",
+      "title": "保存した価格",
+      "note": "価格の取得元を「保存した価格」にすると使われます。このブラウザにのみ保存されます。",
+      "item": "アイテム",
+      "price": "単価",
+      "add": "追加",
+      "paste": "価格を貼り付け（1行に1つ：アイテム名 価格）",
+      "pasteApply": "保存",
+      "saveMarket": "現在のアイテムのマーケット価格を保存（{count}）",
+      "saved": "保存したアイテム：{count}。",
+      "unknown": "認識できません：{names}",
+      "empty": "保存した価格はまだありません。",
+      "filter": "絞り込み",
+      "clear": "すべて削除",
+      "clearConfirm": "保存した価格をすべて削除しますか？",
+      "remove": "{name} を削除",
+      "more": "他に {count} 件あります。絞り込みで探してください。"
     }
   }
 }

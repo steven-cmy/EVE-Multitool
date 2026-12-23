@@ -1,5 +1,5 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
-import { getReferencePrices, getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
+import { getReferencePrices } from '@/core/capabilities/prices';
 import { getSkillBonus } from '@/core/industry';
 import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/core/sde';
 import { loadFacility, type LoadedFacility } from '@/modules/industry/store/planFacility';
@@ -23,8 +23,8 @@ import { buildEnv, type EnvParams, type PlanEnv } from '@/modules/industry/domai
 import { mergeStock } from '@/modules/industry/domain/plan/library';
 import { findDuplicates, inProgressOutputs, occupied } from '@/modules/industry/domain/plan/running';
 import { SLOT_POOLS, slotCounts, type SlotPool } from '@/modules/industry/domain/plan/slots';
-import { defaultCharacter, defaultFacility, defaultPrice } from '@/modules/industry/domain/plan/profiles';
-import { buildPriceTable, planUniverse } from '@/modules/industry/domain/plan/pricing';
+import { defaultCharacter, defaultFacility } from '@/modules/industry/domain/plan/profiles';
+import { planUniverse } from '@/modules/industry/domain/plan/pricing';
 import {
   ACCOUNTING_SKILL_TYPE_ID,
   BROKER_RELATIONS_SKILL_TYPE_ID,
@@ -37,6 +37,8 @@ import { buildRecipeBook } from '@/modules/industry/domain/plan/recipes';
 import { resolvePlan } from '@/modules/industry/domain/plan/resolve';
 import { inventionResolvers, optimize, type PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/modules/industry/domain/jobs/invention/invention';
+import { usePriceStore } from '@/modules/industry/store/PriceStore';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
@@ -167,9 +169,7 @@ export function usePlan() {
       profiles.characters.find((entry) => entry.id === 'default-character') ??
       defaultCharacter(),
   );
-  const priceProfile = computed<PriceProfile>(
-    () => profiles.prices.find((entry) => entry.id === store.state.priceId) ?? profiles.prices[0] ?? defaultPrice(),
-  );
+  const priceProfile = computed<PriceProfile>(() => usePriceStore().profile);
   const skillLevel = (skillID: number | undefined) =>
     skillID === undefined ? 0 : profileSkillLevel(character.value, skillID);
 
@@ -292,49 +292,10 @@ export function usePlan() {
       ? planUniverse(store.state.targets.map((t) => t.typeID), book.value, undefined, decryptors.value.map((d) => d.typeID))
       : [],
   );
-  const materialStats = shallowRef<Map<number, MarketStats>>(new Map());
-  const productStats = shallowRef<Map<number, MarketStats>>(new Map());
-  const priceProgress = ref<{ done: number; total: number }>();
-  let priceToken = 0;
-  watch(
-    () => [universe.value.slice().sort((a, b) => a - b).join(','), JSON.stringify(priceProfile.value)] as const,
-    async () => {
-      const mine = ++priceToken;
-      const ids = universe.value;
-      if (ids.length === 0) {
-        materialStats.value = new Map();
-        productStats.value = new Map();
-        priceProgress.value = undefined;
-        return;
-      }
-      const profile = priceProfile.value;
-      priceProgress.value = { done: 0, total: ids.length };
-      const progress = (done: number, total: number) => {
-        if (mine === priceToken) priceProgress.value = { done, total };
-      };
-      const [materials, products] = await Promise.all([
-        getMarketStatsBatch(profile.materials.location, ids, progress).catch(() => new Map<number, MarketStats>()),
-        getMarketStatsBatch(profile.products.location, ids).catch(() => new Map<number, MarketStats>()),
-      ]);
-      if (mine !== priceToken) return;
-      materialStats.value = materials;
-      productStats.value = products;
-      priceProgress.value = undefined;
-    },
-    { immediate: true },
-  );
-
-  const materialPrices = computed(() =>
-    buildPriceTable(
-      universe.value,
-      materialStats.value,
-      priceProfile.value.materials,
-      priceProfile.value.overrides,
-    ),
-  );
-  const productPrices = computed(() =>
-    buildPriceTable(universe.value, productStats.value, priceProfile.value.products, priceProfile.value.overrides),
-  );
+  const industryPrices = useIndustryPrices(universe);
+  const materialPrices = industryPrices.prices.materials;
+  const productPrices = industryPrices.prices.products;
+  const priceProgress = industryPrices.progress;
 
   const pricedDecryptors = computed<PricedDecryptor[]>(() =>
     decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
@@ -385,7 +346,7 @@ export function usePlan() {
     ),
   );
   const brokerApplies = computed(() => priceProfile.value.products.side === 'sell');
-  const pricesLoading = computed(() => !!priceProgress.value);
+  const pricesLoading = industryPrices.loading;
 
   const summarize = (target: ResolvedPlan) =>
     summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value });
@@ -509,6 +470,7 @@ export function usePlan() {
     pricedDecryptors,
     shopping,
     compares,
+    industryPrices,
     materialPrices,
     productPrices,
     rates,

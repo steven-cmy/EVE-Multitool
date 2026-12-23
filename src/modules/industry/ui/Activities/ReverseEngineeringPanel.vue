@@ -6,14 +6,14 @@ import { getBlueprint, type SdeBlueprint } from '@/core/industry';
 import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue';
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { SCIENCE_SKILL } from '@/modules/industry/domain/blueprints/science';
 import { industryImportLocation } from '@/modules/industry/domain/importLink';
@@ -38,7 +38,6 @@ const route = useRoute();
 const router = useRouter();
 const { nameOf, rowOf, ready } = useTypeNames();
 const api = useBlueprintSetup();
-const basis = usePriceBasis('reverse-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'reverse-input-v1';
 interface Input {
@@ -162,13 +161,13 @@ const priceIds = computed(() => [
   ...materials.value.map((m) => m.typeID),
   ...decryptors.value.map((d) => d.typeID),
 ]);
-const { prices } = useItemPrices(priceIds, basis);
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
 // 遗物没有市场分类，和别的物品放进同一个批量请求会整批 400，所以单独查
 const relicIds = computed(() => (input.relic ? [input.relic] : []));
-const { prices: relicPrices } = useItemPrices(relicIds, basis);
-const datacoreCost = computed(() => materials.value.reduce((sum, m) => sum + m.quantity * (prices.value.get(m.typeID) ?? 0), 0));
-const missingPrices = computed(() => materials.value.some((m) => !prices.value.has(m.typeID)));
-const marketRelicPrice = computed(() => (input.relic ? (relicPrices.value.get(input.relic) ?? 0) : 0));
+const relicPriced = useIndustryPrices(relicIds);
+const datacoreCost = computed(() => materials.value.reduce((sum, m) => sum + m.quantity * priceOrNaN(prices.value, m.typeID), 0));
+const marketRelicPrice = computed(() => (input.relic ? priceOrNaN(relicPriced.prices.materials.value, input.relic) : 0));
 const relicPrice = computed(() => (input.relicMode === 'free' ? 0 : input.relicMode === 'manual' ? input.relicPrice : marketRelicPrice.value));
 
 // ---- 计算 ----
@@ -195,7 +194,7 @@ const plan = computed(() =>
     ? computeReverse({
         ...baseInput.value,
         decryptor: chosenDecryptor.value,
-        decryptorPrice: chosenDecryptor.value ? (prices.value.get(chosenDecryptor.value.typeID) ?? 0) : 0,
+        decryptorPrice: chosenDecryptor.value ? priceOrNaN(prices.value, chosenDecryptor.value.typeID) : 0,
       })
     : undefined,
 );
@@ -205,7 +204,7 @@ const rows = computed(() => {
   void outcomeCount;
   return compareDecryptors({ ...rest, bpc: { kind: 'buy', price } }, [
     { price: 0 },
-    ...decryptors.value.map((decryptor) => ({ decryptor, price: prices.value.get(decryptor.typeID) ?? 0 })),
+    ...decryptors.value.map((decryptor) => ({ decryptor, price: priceOrNaN(prices.value, decryptor.typeID) })),
   ]);
 });
 
@@ -223,7 +222,7 @@ const onPickSlot = (payload: { rowKey: string; action: string }) => {
   if (payload.action === 'decryptor') pickerOpen.value = true;
 };
 
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—');
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const toManufacturing = (blueprint: number) => {
   const item = manufactured(blueprint);
@@ -245,7 +244,7 @@ const stageRows = computed<SchematicRow[]>(() => [
     key: 'items',
     icon: 'items',
     label: i18n.t('industry.tip.items'),
-    tiles: input.relic ? [{ typeID: input.relic, quantity: 1, name: nameOf(input.relic), unitPrice: relicPrice.value }] : [],
+    tiles: input.relic ? [{ typeID: input.relic, quantity: 1, name: nameOf(input.relic), unitPrice: Number.isNaN(relicPrice.value) ? undefined : relicPrice.value }] : [],
     flex: true,
   },
   { key: 'datacores', icon: 'datacores', label: i18n.t('industry.tip.datacores'), tiles: materials.value.map((m) => stageTile(m.typeID, m.quantity)), flex: false },
@@ -324,7 +323,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="[...materials, ...decryptors].map((m) => m.typeID)" :name-of="nameOf" />
 
       <n-alert v-if="error === 'notRelic' || !isRelic" type="warning">{{ $t('reverse.notRelic') }}</n-alert>
       <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>
@@ -419,7 +418,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
                 </tr>
                 <tr v-for="m in materials" :key="m.typeID">
                   <td><TypeLabel :type-id="m.typeID" :name="nameOf(m.typeID)" /> × {{ m.quantity }}</td>
-                  <td class="num"><PriceText :value="m.quantity * (prices.get(m.typeID) ?? 0)" /></td>
+                  <td class="num"><PriceText :value="m.quantity * priceOrNaN(prices, m.typeID)" /></td>
                 </tr>
                 <tr v-if="chosenDecryptor">
                   <td><TypeLabel :type-id="chosenDecryptor.typeID" :name="nameOf(chosenDecryptor.typeID)" /></td>
@@ -432,7 +431,6 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
               </tbody>
             </table>
           </div>
-          <p v-if="missingPrices" class="bp-note bp-warn">{{ $t('invention.missingPrices') }}</p>
           <p class="bp-note">{{ $t('reverse.consumed') }}</p>
         </section>
 

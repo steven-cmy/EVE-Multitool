@@ -19,8 +19,6 @@
     "facilityNpc": "NPC 空间站",
     "system": "星系",
     "alpha": "Alpha 克隆",
-    "materialPrice": "材料价格",
-    "productPrice": "产品价格",
     "noBlueprint": "该物品没有制造蓝图。",
     "jobCost": "任务费",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "平均每份拷贝的用时",
     "partJob": "发明任务费",
     "partBpc": "T1 蓝图拷贝（1 流程）",
-    "missingPrices": "有数据核心没有查到价格，成本偏低。",
     "noEiv": "没有取到 T1 物品的估算价值（EIV），任务费可能为 0。",
     "consumed": "每次尝试（无论成败）都会消耗数据核心和解码器，并用掉输入拷贝的 1 个流程；成功才得到蓝图拷贝，所以期望成本 = 单次成本 ÷ 成功率。",
     "t2Product": "T2 产物",
@@ -451,7 +448,7 @@
     "slotHint": "反应任务要几小时到几天，期间一直占用一个槽位。槽位不够用时，请比较每槽位小时 ISK。反应链的实际用时按槽位足够、各步骤之间不等待计算。",
     "profit": {
       "title": "产出与利润",
-      "productPrice": "产物单价（所选市场）",
+      "productPrice": "产物单价",
       "margin": "成本利润率",
       "perHour": "每小时 ISK（按实际用时）",
       "perSlotHour": "每槽位小时 ISK",
@@ -602,8 +599,6 @@
       "cost": "金额",
       "self": "自产",
       "expected": "期望值（发明）",
-      "noPrice": "无价格",
-      "manual": "手填价格",
       "markSelf": "标为自产",
       "unmarkSelf": "改回购买",
       "selfTitle": "自产原料",
@@ -671,10 +666,6 @@
       "manage": "管理档案",
       "character": "角色",
       "price": "价格",
-      "materialsLine": "材料：{hub}，{side}，{method}",
-      "productsLine": "产物：{hub}，{side}，{method}",
-      "materials": "材料价格",
-      "products": "产物价格",
       "side": {
         "sell": "卖单",
         "buy": "买单"
@@ -697,7 +688,6 @@
       "inventionSkillNote": "这里没列出的发明相关技能：手填档案按 V、ESI 档案缺失时按 0。",
       "save": "保存",
       "delete": "删除",
-      "hub": "市场枢纽",
       "sideLabel": "订单方向",
       "methodLabel": "取价方式",
       "salesTaxOverride": "销售税覆盖（%）",
@@ -929,6 +919,58 @@
       "viewFlow": "流程图",
       "viewList": "列表",
       "noInvention": "这个物品没有更多可设置的内容。"
+    }
+  },
+  "prices": {
+    "settings": "价格设置",
+    "title": "价格",
+    "shared": "工业页和生产计划共用这一份。",
+    "materials": "材料",
+    "products": "产物",
+    "source": {
+      "label": "价格来源",
+      "market": "市场价",
+      "stored": "储存价格"
+    },
+    "place": "星系或星域",
+    "placeSearch": "搜索星系或星域",
+    "region": "{name}（星域）",
+    "storedFallback": "储存价格表里没有的物品，按这一行选的市场价算。",
+    "origin": {
+      "manual": "手动",
+      "stored": "储存",
+      "market": "市场"
+    },
+    "none": "没有价格",
+    "failed": "市场价没读到，请稍后再试，或手动填价格。",
+    "missing": "{count} 种物品没有价格。用到它们的成本和利润显示为“—”，点“没有价格”可以手动填。",
+    "items": "物品单价（{count}）",
+    "edit": "点击修改价格",
+    "editOf": "修改价格：{name}",
+    "manual": "手动价格",
+    "apply": "用这个价格",
+    "toStored": "存进储存价格",
+    "restore": "恢复",
+    "restoreAll": "全部恢复（{count}）",
+    "restoreAllConfirm": "清除全部手动价格？",
+    "table": {
+      "open": "储存价格表（{count}）",
+      "title": "储存价格表",
+      "note": "把“价格来源”选成“储存价格”后，按这张表取价。只存在这个浏览器里。",
+      "item": "物品",
+      "price": "单价",
+      "add": "添加",
+      "paste": "粘贴价格，每行一个：物品名称 价格",
+      "pasteApply": "存入",
+      "saveMarket": "存入当前物品的市场价（{count}）",
+      "saved": "已存入 {count} 种物品。",
+      "unknown": "没认出：{names}",
+      "empty": "还没有储存价格。",
+      "filter": "筛选",
+      "clear": "清空",
+      "clearConfirm": "清空整张储存价格表？",
+      "remove": "删除 {name}",
+      "more": "还有 {count} 种没显示，请用筛选查找。"
     }
   }
 }

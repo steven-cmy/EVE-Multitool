@@ -19,8 +19,6 @@
     "facilityNpc": "NPC-Station",
     "system": "Sonnensystem",
     "alpha": "Alpha-Klon",
-    "materialPrice": "Materialpreis",
-    "productPrice": "Produktpreis",
     "noBlueprint": "Für diesen Gegenstand gibt es keine Fertigungsblaupause.",
     "jobCost": "Auftragskosten",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "Durchschnittsdauer je Kopie",
     "partJob": "Invention-Auftragsgebühr",
     "partBpc": "T1-Blaupausenkopie (1 Durchlauf)",
-    "missingPrices": "Für einige Datenkerne fehlt der Preis, die Kosten sind zu niedrig.",
     "noEiv": "Kein geschätzter Gegenstandswert (EIV) für den T1-Gegenstand; die Gebühr kann 0 sein.",
     "consumed": "Jeder Versuch, ob erfolgreich oder nicht, verbraucht Datenkerne und Decryptor und einen Durchlauf der eingesetzten Kopie; nur ein Erfolg liefert eine Kopie, daher erwartete Kosten = Kosten je Versuch ÷ Erfolgschance.",
     "t2Product": "T2-Produkt",
@@ -451,7 +448,7 @@
     "slotHint": "Reaktionsaufträge laufen Stunden bis Tage und belegen die ganze Zeit einen Slot; sind Slots der Engpass, vergleiche ISK pro Slot-Stunde. Die Gesamtdauer einer Kette setzt genug Slots und keine Wartezeit zwischen den Schritten voraus.",
     "profit": {
       "title": "Ausbeute und Gewinn",
-      "productPrice": "Produktpreis (gewählter Markt)",
+      "productPrice": "Produktpreis",
       "margin": "Marge auf die Kosten",
       "perHour": "ISK pro Stunde (Echtzeit)",
       "perSlotHour": "ISK pro Slot-Stunde",
@@ -602,8 +599,6 @@
       "cost": "Kosten",
       "self": "Eigenbeschaffung",
       "expected": "erwartet (Erfindung)",
-      "noPrice": "Kein Preis",
-      "manual": "Eigener Preis",
       "markSelf": "Selbst beschaffen",
       "unmarkSelf": "Wieder kaufen",
       "selfTitle": "Selbst beschaffte Materialien",
@@ -671,10 +666,6 @@
       "manage": "Profile verwalten",
       "character": "Charakter",
       "price": "Preise",
-      "materialsLine": "Materialien: {hub}, {side}, {method}",
-      "productsLine": "Produkte: {hub}, {side}, {method}",
-      "materials": "Materialpreise",
-      "products": "Produktpreise",
       "side": {
         "sell": "Verkaufsaufträge",
         "buy": "Kaufaufträge"
@@ -697,7 +688,6 @@
       "inventionSkillNote": "Hier nicht aufgeführte Erfindungsfertigkeiten gelten bei manuellen Profilen als V, bei fehlenden ESI-Daten als 0.",
       "save": "Speichern",
       "delete": "Löschen",
-      "hub": "Handelsknoten",
       "sideLabel": "Auftragsseite",
       "methodLabel": "Preismethode",
       "salesTaxOverride": "Verkaufssteuer überschreiben (%)",
@@ -929,6 +919,58 @@
       "viewFlow": "Flussdiagramm",
       "viewList": "Liste",
       "noInvention": "Für diesen Gegenstand gibt es nichts weiter einzustellen."
+    }
+  },
+  "prices": {
+    "settings": "Preiseinstellungen",
+    "title": "Preise",
+    "shared": "Gilt für die Industrieseite und den Produktionsplan.",
+    "materials": "Materialien",
+    "products": "Produkte",
+    "source": {
+      "label": "Preisquelle",
+      "market": "Markt",
+      "stored": "Gespeicherte Preise"
+    },
+    "place": "System oder Region",
+    "placeSearch": "System oder Region suchen",
+    "region": "{name} (Region)",
+    "storedFallback": "Für Gegenstände ohne gespeicherten Preis gilt der Marktpreis aus dieser Zeile.",
+    "origin": {
+      "manual": "Manuell",
+      "stored": "Gespeichert",
+      "market": "Markt"
+    },
+    "none": "Kein Preis",
+    "failed": "Marktpreise konnten nicht geladen werden. Später erneut versuchen oder Preise manuell eingeben.",
+    "missing": "Gegenstände ohne Preis: {count}. Davon abhängige Kosten und Gewinne zeigen „—“. Auf „Kein Preis“ klicken, um einen einzugeben.",
+    "items": "Stückpreise ({count})",
+    "edit": "Klicken, um den Preis zu ändern",
+    "editOf": "Preis ändern: {name}",
+    "manual": "Manueller Preis",
+    "apply": "Preis verwenden",
+    "toStored": "Zu gespeicherten Preisen",
+    "restore": "Zurücksetzen",
+    "restoreAll": "Alle zurücksetzen ({count})",
+    "restoreAllConfirm": "Alle manuellen Preise löschen?",
+    "table": {
+      "open": "Gespeicherte Preise ({count})",
+      "title": "Gespeicherte Preise",
+      "note": "Wird verwendet, wenn als Preisquelle „Gespeicherte Preise“ gewählt ist. Nur in diesem Browser gespeichert.",
+      "item": "Gegenstand",
+      "price": "Stückpreis",
+      "add": "Hinzufügen",
+      "paste": "Preise einfügen, pro Zeile: Gegenstand, dann Preis",
+      "pasteApply": "Speichern",
+      "saveMarket": "Marktpreise der aktuellen Gegenstände speichern ({count})",
+      "saved": "Gespeicherte Gegenstände: {count}.",
+      "unknown": "Nicht erkannt: {names}",
+      "empty": "Noch keine gespeicherten Preise.",
+      "filter": "Filtern",
+      "clear": "Alle löschen",
+      "clearConfirm": "Alle gespeicherten Preise löschen?",
+      "remove": "{name} entfernen",
+      "more": "{count} weitere nicht angezeigt. Über den Filter suchen."
     }
   }
 }

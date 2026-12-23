@@ -19,8 +19,6 @@
     "facilityNpc": "NPC station",
     "system": "Solar system",
     "alpha": "Alpha clone",
-    "materialPrice": "Material price",
-    "productPrice": "Product price",
     "noBlueprint": "This item has no manufacturing blueprint.",
     "jobCost": "Job cost",
     "tree": {
@@ -358,7 +356,6 @@
     "expectedTime": "Average time per copy",
     "partJob": "Invention job fee",
     "partBpc": "T1 blueprint copy (1 run)",
-    "missingPrices": "Some datacores have no price, so the cost is understated.",
     "noEiv": "No estimated item value (EIV) for the T1 item; the job fee may be 0.",
     "consumed": "Every attempt, successful or not, consumes the datacores and the decryptor and uses one run of the input copy; only a success yields a blueprint copy, so expected cost = cost per attempt ÷ success chance.",
     "t2Product": "T2 product",
@@ -451,7 +448,7 @@
     "slotHint": "Reaction jobs run for hours to days and occupy a slot the whole time; compare ISK per slot-hour when slots are the limit. The wall-clock time of a chain assumes enough slots and no waiting between steps.",
     "profit": {
       "title": "Output and profit",
-      "productPrice": "Product price (selected market)",
+      "productPrice": "Product price",
       "margin": "Margin on cost",
       "perHour": "ISK per hour (wall-clock)",
       "perSlotHour": "ISK per slot-hour",
@@ -602,8 +599,6 @@
       "cost": "Cost",
       "self": "Self-supply",
       "expected": "expected (invention)",
-      "noPrice": "No price",
-      "manual": "Manual price",
       "markSelf": "Self-supply",
       "unmarkSelf": "Back to buying",
       "selfTitle": "Self-supplied materials",
@@ -671,10 +666,6 @@
       "manage": "Manage profiles",
       "character": "Character",
       "price": "Prices",
-      "materialsLine": "Materials: {hub}, {side}, {method}",
-      "productsLine": "Products: {hub}, {side}, {method}",
-      "materials": "Material prices",
-      "products": "Product prices",
       "side": {
         "sell": "Sell orders",
         "buy": "Buy orders"
@@ -697,7 +688,6 @@
       "inventionSkillNote": "Invention skills not listed here are taken as level V for manual profiles and 0 for ESI profiles when missing.",
       "save": "Save",
       "delete": "Delete",
-      "hub": "Market hub",
       "sideLabel": "Order side",
       "methodLabel": "Price method",
       "salesTaxOverride": "Sales tax override (%)",
@@ -929,6 +919,58 @@
       "viewFlow": "Flow chart",
       "viewList": "List",
       "noInvention": "Nothing more to set for this item."
+    }
+  },
+  "prices": {
+    "settings": "Price settings",
+    "title": "Prices",
+    "shared": "Shared by the Industry page and the production plan.",
+    "materials": "Materials",
+    "products": "Products",
+    "source": {
+      "label": "Price source",
+      "market": "Market",
+      "stored": "Saved prices"
+    },
+    "place": "System or region",
+    "placeSearch": "Search system or region",
+    "region": "{name} (region)",
+    "storedFallback": "Items missing from your saved prices use the market price chosen in this row.",
+    "origin": {
+      "manual": "Manual",
+      "stored": "Saved",
+      "market": "Market"
+    },
+    "none": "No price",
+    "failed": "Could not load market prices. Try again later or enter prices manually.",
+    "missing": "Items without a price: {count}. Costs and profit that depend on them show “—”. Click “No price” to enter one.",
+    "items": "Unit prices ({count})",
+    "edit": "Click to change the price",
+    "editOf": "Change price: {name}",
+    "manual": "Manual price",
+    "apply": "Use this price",
+    "toStored": "Add to saved prices",
+    "restore": "Restore",
+    "restoreAll": "Restore all ({count})",
+    "restoreAllConfirm": "Clear all manual prices?",
+    "table": {
+      "open": "Saved prices ({count})",
+      "title": "Saved prices",
+      "note": "Used when “Price source” is set to “Saved prices”. Stored only in this browser.",
+      "item": "Item",
+      "price": "Unit price",
+      "add": "Add",
+      "paste": "Paste prices, one per line: item name, then price",
+      "pasteApply": "Save",
+      "saveMarket": "Save market prices of current items ({count})",
+      "saved": "Items saved: {count}.",
+      "unknown": "Not recognised: {names}",
+      "empty": "No saved prices yet.",
+      "filter": "Filter",
+      "clear": "Clear all",
+      "clearConfirm": "Delete all saved prices?",
+      "remove": "Remove {name}",
+      "more": "{count} more not shown. Use the filter to find them."
     }
   }
 }

@@ -370,8 +370,9 @@ const tipFor = (key: string): TipContent => {
   const ready = props.readiness?.active ? props.readiness : undefined;
   let price = 0;
   let volume = 0;
+  // 有一种没有价格，总价就不给，不把它当成 0
   const addTile = (tile: SchematicTile) => {
-    price += (tile.unitPrice ?? 0) * tile.quantity;
+    price += (tile.unitPrice ?? Number.NaN) * tile.quantity;
     volume += (tile.volume ?? 0) * tile.quantity;
   };
 
@@ -389,7 +390,7 @@ const tipFor = (key: string): TipContent => {
       icon: 'outcome',
       items: [{ typeID: product.typeID ?? 0, name: product.name, need: product.quantity }],
     });
-    price = (product.unitPrice ?? 0) * product.quantity;
+    price = (product.unitPrice ?? Number.NaN) * product.quantity;
     volume = (product.volume ?? 0) * product.quantity;
     return { groups, price, volume, totals: true, notes: blueprint ? notesFor(KINDS_OF.product, props.readiness, i18n.t) : [] };
   }
@@ -411,7 +412,7 @@ const tipFor = (key: string): TipContent => {
     groups,
     price,
     volume,
-    totals: price > 0 || volume > 0,
+    totals: price > 0 || volume > 0 || Number.isNaN(price),
     notes: notesFor(onlyBlueprint ? KINDS_OF.product : key === 'all' ? KINDS_OF.all : KINDS_OF.material, props.readiness, i18n.t),
   };
 };
