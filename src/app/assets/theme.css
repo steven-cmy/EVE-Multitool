@@ -230,6 +230,11 @@ hr {
   padding-bottom: var(--s4);
 }
 
+/* 内容更多、需要更高的页面（总览编辑器） */
+.shell > .content:has(> .page-fill.tall) {
+  min-height: 650px;
+}
+
 .content > .page-fill {
   flex: 1;
   min-height: 0;

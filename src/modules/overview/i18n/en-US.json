@@ -227,7 +227,8 @@
       "combatHelp": "Click an object to select it, Ctrl+click to lock, Ctrl+Shift+click to unlock. Click a module to start it; click again and it stops at the end of the cycle. With nothing locked, a module blinks until you click an object.",
       "resetView": "Reset view",
       "rotateHelp": "Hold the left mouse button and drag to rotate the view.",
-      "sortBy": "Sort by {column}"
+      "sortBy": "Sort by {column}",
+      "help": "How it works"
     },
     "shipText": {
       "toggle": "Always show ship text",
@@ -292,6 +293,12 @@
         "showModuleHairlines": "Connects the module, the object and the target bar while you point at a module.",
         "showInTargetRange": "Small marks around objects within your targeting range."
       }
+    },
+    "discard": {
+      "title": "Replace the current profile?",
+      "text": "It has changes you have not saved or exported. Continuing discards them, and this cannot be undone.",
+      "ok": "Discard and continue",
+      "cancel": "Cancel"
     }
   }
 }

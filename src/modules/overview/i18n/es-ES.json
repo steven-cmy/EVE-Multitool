@@ -227,7 +227,8 @@
       "combatHelp": "Clic para seleccionar un objeto, Ctrl+clic para fijarlo, Ctrl+Mayús+clic para soltarlo. Un clic activa un módulo; otro clic lo detiene al acabar el ciclo. Sin objetivo fijado, el módulo parpadea hasta que hagas clic en un objeto.",
       "resetView": "Restablecer vista",
       "rotateHelp": "Mantén pulsado el botón izquierdo y arrastra para girar la vista.",
-      "sortBy": "Ordenar por {column}"
+      "sortBy": "Ordenar por {column}",
+      "help": "Cómo funciona"
     },
     "shipText": {
       "toggle": "Mostrar siempre el texto de las naves",
@@ -292,6 +293,12 @@
         "showModuleHairlines": "Une el módulo, el objeto y la barra de objetivos mientras apuntas a un módulo.",
         "showInTargetRange": "Pequeñas marcas alrededor de los objetos dentro de tu alcance de fijación."
       }
+    },
+    "discard": {
+      "title": "¿Reemplazar el perfil actual?",
+      "text": "Tiene cambios sin guardar ni exportar. Si continúas, se perderán y no se podrá deshacer.",
+      "ok": "Descartar y continuar",
+      "cancel": "Cancelar"
     }
   }
 }

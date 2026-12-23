@@ -4,42 +4,48 @@
       <n-checkbox :checked="on" @update:checked="(next: boolean) => prefs.set(next)">{{
         $t('overview.shipText.toggle')
       }}</n-checkbox>
-      <code :class="{ off: !on }">prefs.ini: {{ SHIP_TEXT_LINE }}</code>
-    </div>
-    <div class="switches">
+      <code :class="{ off: !on }">{{ SHIP_TEXT_LINE }}</code>
       <n-button v-if="supported" size="tiny" @click="prefs.pick()">{{
         $t('overview.shipText.pick')
       }}</n-button>
       <n-button v-if="prefs.linked.value" size="tiny" @click="prefs.unlink()">{{
         $t('overview.shipText.unlink')
       }}</n-button>
-      <span class="hint" role="status" :class="{ bad: problem }">{{
-        $t(`overview.shipText.status.${supported ? prefs.status.value : 'unsupported'}`)
-      }}</span>
-    </div>
-    <details class="hint">
-      <summary>{{ $t('overview.shipText.how') }}</summary>
-      <dl>
-        <template v-for="[system, path] in PATHS" :key="system">
-          <dt>{{ system }}</dt>
-          <dd>
-            <code>{{ path }}</code>
-          </dd>
+      <n-popover trigger="click" placement="bottom-end" :width="460">
+        <template #trigger>
+          <n-button size="tiny" type="primary">{{ $t('overview.shipText.how') }}</n-button>
         </template>
-      </dl>
-      <p>{{ $t('overview.shipText.where') }}</p>
-      <ol>
-        <li>{{ $t('overview.shipText.close') }}</li>
-        <li>
-          {{ $t('overview.shipText.edit') }} <code>{{ SHIP_TEXT_LINE }}</code>
-          <n-button size="tiny" @click="copy">{{
-            copied ? $t('overview.shipText.copied') : $t('overview.shipText.copy')
-          }}</n-button>
-        </li>
-        <li>{{ $t('overview.shipText.restart') }}</li>
-      </ol>
-      <p>{{ $t('overview.shipText.warning') }}</p>
-    </details>
+        <div class="how">
+          <dl>
+            <template v-for="[system, path] in PATHS" :key="system">
+              <dt>{{ system }}</dt>
+              <dd>
+                <code>{{ path }}</code>
+              </dd>
+            </template>
+          </dl>
+          <p>{{ $t('overview.shipText.where') }}</p>
+          <ol>
+            <li>{{ $t('overview.shipText.close') }}</li>
+            <li>
+              {{ $t('overview.shipText.edit') }} <code>{{ SHIP_TEXT_LINE }}</code>
+              <n-button size="tiny" @click="copy">{{
+                copied ? $t('overview.shipText.copied') : $t('overview.shipText.copy')
+              }}</n-button>
+            </li>
+            <li>{{ $t('overview.shipText.restart') }}</li>
+          </ol>
+          <p>{{ $t('overview.shipText.warning') }}</p>
+        </div>
+      </n-popover>
+    </div>
+    <span
+      v-if="!supported || prefs.status.value !== 'none'"
+      class="hint"
+      role="status"
+      :class="{ bad: problem }"
+      >{{ $t(`overview.shipText.status.${supported ? prefs.status.value : 'unsupported'}`) }}</span
+    >
   </div>
 </template>
 
@@ -100,17 +106,12 @@ code.off {
 .bad {
   color: var(--warn);
 }
-/* 默认收起，所以标题要显眼 */
-summary {
-  padding: var(--s2) var(--s4);
-  border-left: 3px solid var(--accent);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-}
-details > * {
-  margin: var(--s3) 0;
+.how {
+  display: grid;
+  gap: var(--s3);
+  max-height: 60vh;
+  overflow-y: auto;
+  font-size: var(--t-sm);
 }
 dl {
   display: grid;
@@ -118,6 +119,10 @@ dl {
   gap: var(--s2) var(--s4);
 }
 dd {
+  margin: 0;
+}
+dl,
+ol {
   margin: 0;
 }
 ol {

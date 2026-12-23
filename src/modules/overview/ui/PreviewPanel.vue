@@ -1,5 +1,5 @@
 <template>
-  <aside class="preview" :aria-label="$t('overview.preview.title')">
+  <aside class="preview" :class="{ stretch: fill }" :aria-label="$t('overview.preview.title')">
     <div class="scenes">
       <div class="chips" role="group" :aria-label="$t('overview.preview.sceneType')">
         <n-button
@@ -11,6 +11,18 @@
           @click="category = item"
           >{{ $t(`overview.preview.category.${item}`) }}</n-button
         >
+        <n-popover trigger="click" placement="bottom-end" :width="420">
+          <template #trigger>
+            <n-button size="small" class="help" quaternary>{{
+              $t('overview.preview.help')
+            }}</n-button>
+          </template>
+          <div class="notes">
+            <p>{{ $t('overview.preview.rotateHelp') }} {{ $t('overview.preview.combatHelp') }}</p>
+            <p>{{ $t('overview.preview.combatNote', { range: LOCK_RANGE / 1000 }) }}</p>
+            <p>{{ $t('overview.preview.note') }}</p>
+          </div>
+        </n-popover>
       </div>
       <n-radio-group v-model:value="scene" size="small" name="overview-scene">
         <n-radio v-for="item in SCENE_CATEGORIES[category]" :key="item" :value="item">{{
@@ -114,10 +126,8 @@
         <p v-if="listRows.length === 0" class="hint inside">{{ $t('overview.preview.empty') }}</p>
       </div>
     </div>
-    <n-checkbox v-model:checked="showHidden">{{ $t('overview.preview.showHidden') }}</n-checkbox>
-
-    <h3>{{ $t('overview.preview.space') }}</h3>
     <div class="switches">
+      <n-checkbox v-model:checked="showHidden">{{ $t('overview.preview.showHidden') }}</n-checkbox>
       <n-checkbox
         :checked="tab?.bracket === BRACKET_SHOW_ALL"
         :disabled="!tab"
@@ -131,6 +141,8 @@
     <div
       ref="spaceBox"
       class="space"
+      role="group"
+      :aria-label="$t('overview.preview.space')"
       :class="{ dragging: view.dragging.value }"
       @pointerdown="view.down"
       @pointermove="view.move"
@@ -195,22 +207,17 @@
         @update:checked="(on: boolean) => setLocked(selected!.id, on)"
         >{{ $t('overview.preview.locked', { name: nameOf(selected) }) }}</n-checkbox
       >
-      <span>{{ $t('overview.preview.statesOf', { name: nameOf(selected) }) }}</span>
       <n-select
         :value="selected.states"
         :options="stateOptions"
         multiple
         filterable
+        max-tag-count="responsive"
         size="small"
         :aria-label="$t('overview.preview.statesOf', { name: nameOf(selected) })"
         @update:value="setStates"
       />
     </div>
-    <p class="hint">
-      {{ $t('overview.preview.rotateHelp') }} {{ $t('overview.preview.combatHelp') }}
-    </p>
-    <p class="hint">{{ $t('overview.preview.combatNote', { range: LOCK_RANGE / 1000 }) }}</p>
-    <p class="hint">{{ $t('overview.preview.note') }}</p>
   </aside>
 </template>
 
@@ -269,6 +276,8 @@ const props = defineProps<{
   active: number;
   groups: Groups;
   showAll: ShowAll;
+  /** 高度由外面定：列表和太空画面分掉剩下的高度 */
+  fill: boolean;
 }>();
 const emit = defineEmits<{ activate: [index: number] }>();
 const { t, te } = useI18n();
@@ -521,9 +530,16 @@ function setStates(states: number[]) {
   flex-wrap: wrap;
   gap: var(--s2);
 }
-h3 {
-  margin: var(--s2) 0 0;
-  font-size: var(--t-base);
+.help {
+  margin-left: auto;
+}
+.notes {
+  display: grid;
+  gap: var(--s3);
+  font-size: var(--t-sm);
+}
+.notes p {
+  margin: 0;
 }
 /* 仿照游戏里的总览窗口 */
 .window {
@@ -744,8 +760,34 @@ code {
 }
 .states {
   display: grid;
-  gap: var(--s2);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2) var(--s4);
   font-size: var(--t-sm);
+}
+/* 占满一屏：没有滚动条，列表用滚轮滚动，和游戏里一样露出多少算多少 */
+.stretch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  min-height: 0;
+}
+.stretch .window {
+  display: flex;
+  flex: 2 1 0;
+  flex-direction: column;
+  min-height: 120px;
+}
+.stretch .scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  scrollbar-width: none;
+}
+.stretch .space {
+  flex: 3 1 0;
+  height: auto;
+  min-height: 220px;
 }
 .hint.inside {
   padding: var(--s2) var(--s4);

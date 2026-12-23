@@ -1,65 +1,78 @@
 <template>
-  <section class="panel">
+  <section class="panel" :class="{ 'page-fill tall': fill }">
     <header class="panel-head">
       <span class="panel-kicker">{{ $t('overview.kicker') }}</span>
       <h1>{{ $t('overview.title') }}</h1>
     </header>
     <div class="panel-body body" @dragover.prevent @drop.prevent="onDrop">
-      <div class="toolbar">
-        <n-button size="small" type="primary" @click="importFile">{{
-          $t('overview.import')
-        }}</n-button>
-        <input
-          ref="picker"
-          type="file"
-          accept=".yaml,.yml"
-          class="file"
-          :aria-label="$t('overview.import')"
-          @change="onPick"
-        />
-        <n-button size="small" :disabled="!groups.groups.value.length" @click="startNew">{{
-          $t('overview.new')
-        }}</n-button>
-        <template v-if="profile">
-          <n-button size="small" :disabled="!canUndo" @click="undo">{{
-            $t('overview.undo')
+      <div class="top">
+        <div class="toolbar">
+          <n-button size="small" type="primary" @click="importFile">{{
+            $t('overview.import')
           }}</n-button>
-          <n-button size="small" :disabled="!canRedo" @click="redo">{{
-            $t('overview.redo')
+          <input
+            ref="picker"
+            type="file"
+            accept=".yaml,.yml"
+            class="file"
+            :aria-label="$t('overview.import')"
+            @change="onPick"
+          />
+          <n-button size="small" :disabled="!groups.groups.value.length" @click="startNew">{{
+            $t('overview.new')
           }}</n-button>
-          <span class="spacer"></span>
-          <n-input
-            v-model:value="fileName"
-            size="small"
-            class="file-name"
-            :aria-label="$t('overview.fileName')"
-          >
-            <template #suffix>.yaml</template>
-          </n-input>
-          <n-button
-            v-if="disk.name.value"
-            size="small"
-            class="save"
-            type="primary"
-            :disabled="!disk.dirty.value"
-            @click="save()"
-            >{{ $t('overview.save', { name: disk.name.value }) }}</n-button
-          >
-          <n-button
-            size="small"
-            :type="disk.name.value ? 'default' : 'primary'"
-            @click="download"
-            >{{ $t('overview.export') }}</n-button
-          >
-        </template>
+          <template v-if="profile">
+            <n-button size="small" :disabled="!canUndo" @click="undo">{{
+              $t('overview.undo')
+            }}</n-button>
+            <n-button size="small" :disabled="!canRedo" @click="redo">{{
+              $t('overview.redo')
+            }}</n-button>
+            <span class="spacer"></span>
+            <n-input
+              v-model:value="fileName"
+              size="small"
+              class="file-name"
+              :aria-label="$t('overview.fileName')"
+            >
+              <template #suffix>.yaml</template>
+            </n-input>
+            <n-button
+              v-if="disk.name.value"
+              size="small"
+              class="save"
+              type="primary"
+              :disabled="!disk.dirty.value"
+              @click="save()"
+              >{{ $t('overview.save', { name: disk.name.value }) }}</n-button
+            >
+            <n-button
+              size="small"
+              :type="disk.name.value ? 'default' : 'primary'"
+              @click="download"
+              >{{ $t('overview.export') }}</n-button
+            >
+          </template>
+        </div>
+
+        <n-alert v-if="problem" type="error" closable @close="problem = ''">{{ problem }}</n-alert>
+
+        <n-alert v-if="conflict" type="warning" closable @close="conflict = false">
+          {{ $t('overview.saveChanged', { name: disk.name.value }) }}
+          <n-button size="tiny" @click="save(true)">{{ $t('overview.saveAnyway') }}</n-button>
+        </n-alert>
       </div>
-
-      <n-alert v-if="problem" type="error" closable @close="problem = ''">{{ problem }}</n-alert>
-
-      <n-alert v-if="conflict" type="warning" closable @close="conflict = false">
-        {{ $t('overview.saveChanged', { name: disk.name.value }) }}
-        <n-button size="tiny" @click="save(true)">{{ $t('overview.saveAnyway') }}</n-button>
-      </n-alert>
+      <n-modal
+        preset="dialog"
+        type="warning"
+        :show="replacing !== undefined"
+        :title="$t('overview.discard.title')"
+        :content="$t('overview.discard.text')"
+        :positive-text="$t('overview.discard.ok')"
+        :negative-text="$t('overview.discard.cancel')"
+        @positive-click="replacing?.()"
+        @update:show="replacing = undefined"
+      />
 
       <div v-if="!profile" class="intro">
         <p>{{ $t('overview.intro') }}</p>
@@ -105,24 +118,25 @@
               <OptionsEditor :profile="profile" :edit="edit" />
             </n-tab-pane>
           </n-tabs>
+          <p class="hint">{{ $t('overview.step3') }} {{ $t('overview.privacy') }}</p>
         </div>
         <PreviewPanel
           :profile="profile"
           :active="active"
           :groups="groups"
           :show-all="showAll"
+          :fill="fill"
           @activate="activate"
         />
       </div>
-      <p v-if="profile" class="hint">{{ $t('overview.step3') }} {{ $t('overview.privacy') }}</p>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { OverviewError, serializeProfile } from '@/modules/overview/domain/profile';
+import { OverviewError, parseProfile, serializeProfile } from '@/modules/overview/domain/profile';
 import { buildStarter } from '@/modules/overview/domain/starter';
 import AppearanceEditor from './AppearanceEditor.vue';
 import ColumnsEditor from './ColumnsEditor.vue';
@@ -138,7 +152,8 @@ import { useGroups } from './useGroups';
 import { useShowAll } from './useShowAll';
 
 const { t } = useI18n();
-const { profile, fileName, open, openText, edit, undo, redo, canUndo, canRedo } = useEditor();
+const { profile, fileName, open, settle, unsaved, edit, undo, redo, canUndo, canRedo } =
+  useEditor();
 const disk = useDiskFile(profile);
 const groups = useGroups();
 const showAll = useShowAll(profile, edit);
@@ -148,6 +163,24 @@ const picker = ref<HTMLInputElement>();
 const problem = ref('');
 /** 要保存时发现文件在外面被改过，等用户决定 */
 const conflict = ref(false);
+
+/** 两栏时占满一屏，左边的设置自己滚动；窄屏上下排列，整页滚动 */
+const wide = ref(false);
+const fill = computed(() => wide.value && profile.value !== undefined);
+const media = window.matchMedia?.('(min-width: 1101px)');
+const onWidth = () => (wide.value = media?.matches ?? false);
+onMounted(() => {
+  onWidth();
+  media?.addEventListener('change', onWidth);
+});
+onBeforeUnmount(() => media?.removeEventListener('change', onWidth));
+
+/** 等用户确认的替换。打开别的配置会连撤销记录一起清掉，有没保存的改动时先问 */
+const replacing = shallowRef<() => void>();
+function replace(run: () => void) {
+  if (unsaved.value) replacing.value = run;
+  else run();
+}
 
 const wantedTab = ref(0);
 // 撤销可能让标签页变少，序号要跟着收回来
@@ -171,16 +204,20 @@ const MAX_BYTES = 5_000_000;
 async function read(file: File | undefined, handle?: FileSystemFileHandle) {
   if (!file) return;
   problem.value = '';
-  conflict.value = false;
   if (file.size > MAX_BYTES) {
     problem.value = t('overview.error.tooLarge');
     return;
   }
   try {
     const text = await file.text();
-    openText(text, file.name.replace(/\.ya?ml$/i, ''));
-    disk.bind(handle, text);
-    activate(0);
+    // 先确认读得懂，再问要不要替换
+    const next = parseProfile(text);
+    replace(() => {
+      conflict.value = false;
+      open(next, file.name.replace(/\.ya?ml$/i, ''));
+      disk.bind(handle, text);
+      activate(0);
+    });
   } catch (error) {
     problem.value =
       error instanceof OverviewError
@@ -220,13 +257,16 @@ async function onDrop(event: DragEvent) {
 async function save(force = false) {
   problem.value = '';
   conflict.value = false;
+  const current = profile.value;
   const result = await disk.save(force);
-  if (result === 'changed') conflict.value = true;
+  if (result === 'saved' && current) settle(current);
+  else if (result === 'changed') conflict.value = true;
   else if (result !== 'saved')
     problem.value = t(`overview.error.${result}`, { name: disk.name.value ?? '' });
 }
 
-function startNew() {
+const startNew = () => replace(openStarter);
+function openStarter() {
   problem.value = '';
   conflict.value = false;
   open(
@@ -252,6 +292,7 @@ function download() {
   link.download = `${fileName.value.replace(/[\\/:*?"<>|]/g, '_').trim() || 'overview'}.yaml`;
   link.click();
   URL.revokeObjectURL(url);
+  settle(profile.value);
 }
 </script>
 
@@ -259,6 +300,10 @@ function download() {
 .body {
   display: grid;
   gap: var(--s6);
+}
+.top {
+  display: grid;
+  gap: var(--s4);
 }
 .toolbar {
   display: flex;
@@ -283,17 +328,45 @@ function download() {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--s8);
-  align-items: start;
-}
-/* 预览跟着滚动，改设置时一直看得到 */
-.columns > :last-child {
-  position: sticky;
-  top: var(--s6);
-  max-height: calc(100vh - 2 * var(--s6));
-  overflow-y: auto;
 }
 .edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s4);
   min-width: 0;
+}
+/* 占满一屏：预览撑满高度，设置在标签页下面自己滚动 */
+.page-fill,
+.page-fill .edit {
+  display: flex;
+  flex-direction: column;
+}
+/* 预览从标题栏下面一直到底，工具栏只占左边 */
+.page-fill .body {
+  flex: 1;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s4) var(--s8);
+  min-height: 0;
+}
+.page-fill .columns {
+  display: contents;
+}
+.page-fill .columns > :last-child {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.page-fill .edit {
+  min-height: 0;
+}
+.page-fill .edit > :deep(.n-tabs) {
+  flex: 1;
+  min-height: 0;
+}
+.page-fill .edit > :deep(.n-tabs > .n-tab-pane) {
+  flex: 1;
+  min-height: 0;
+  padding-right: var(--s4);
+  overflow-y: auto;
 }
 .hint {
   margin: 0;
@@ -303,10 +376,6 @@ function download() {
 @media (max-width: 1100px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .columns > :last-child {
-    position: static;
-    max-height: none;
   }
 }
 </style>

@@ -227,7 +227,8 @@
       "combatHelp": "Clic pour sélectionner un objet, Ctrl+clic pour le verrouiller, Ctrl+Maj+clic pour le déverrouiller. Un clic active un module ; un second l’arrête à la fin du cycle. Sans cible, le module clignote jusqu’à ce que vous cliquiez sur un objet.",
       "resetView": "Réinitialiser la vue",
       "rotateHelp": "Maintenez le bouton gauche et faites glisser pour tourner la vue.",
-      "sortBy": "Trier par {column}"
+      "sortBy": "Trier par {column}",
+      "help": "Mode d’emploi"
     },
     "shipText": {
       "toggle": "Toujours afficher le texte des vaisseaux",
@@ -292,6 +293,12 @@
         "showModuleHairlines": "Relie le module, l’objet et la barre des cibles quand vous pointez un module.",
         "showInTargetRange": "Petites marques autour des objets à portée de verrouillage."
       }
+    },
+    "discard": {
+      "title": "Remplacer le profil actuel ?",
+      "text": "Il contient des modifications ni enregistrées ni exportées. Si vous continuez, elles seront perdues définitivement.",
+      "ok": "Abandonner et continuer",
+      "cancel": "Annuler"
     }
   }
 }
