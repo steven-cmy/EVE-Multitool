@@ -85,9 +85,9 @@ const renderLabel = (option: SelectOption) => {
     h('span', { class: 'type-picker-icon' }, [h(TypeImage, { typeid: row[0] })]),
     h('span', { class: 'type-picker-names' }, [
       h('span', { class: 'type-picker-primary' }, primary),
-      row[8]
-        ? h('span', { class: 'type-picker-note' }, `${i18n.t('search.unpublished')} · ${row[0]}`)
-        : null,
+      ...(row[8]
+        ? [h('span', { class: 'type-picker-note' }, `${i18n.t('search.unpublished')} · ${row[0]}`)]
+        : []),
     ]),
   ]);
 };
