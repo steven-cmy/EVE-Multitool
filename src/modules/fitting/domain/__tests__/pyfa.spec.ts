@@ -33,6 +33,8 @@ interface PyfaCase {
   boosters: [number, number, number[]][];
   /** 指挥加成：标准加成，和提供加成的装配（efts 里的键，全 5 技能） */
   boosts?: { links: { link: string; strength: number; mindlink: boolean }[]; fits: string[] };
+  /** 环境效果的 typeID */
+  environment?: number[];
   expected: (number | boolean | null)[];
 }
 
@@ -57,6 +59,7 @@ const readFixture = (name: string): PyfaFixture =>
 const fixture = readFixture('cases.json');
 const structures = readFixture('structures.json');
 const boosts = readFixture('boosts.json');
+const environments = readFixture('environments.json');
 const known: Known = existsSync(knownPath)
   ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known)
   : {};
@@ -150,6 +153,7 @@ function computeCase(entry: PyfaCase, fixture: PyfaFixture): FitStats {
     }),
   };
   const source = applyIncoming(normalizeBays(fit).fit, {
+    environment: entry.environment,
     links: entry.boosts?.links,
     fits: entry.boosts?.fits.map((id) => ({
       fit: load_eft(fixture.efts[id]!),
@@ -236,6 +240,9 @@ const same = (expected: number | boolean | null, value: number | boolean): boole
   return Math.abs(value - reference) <= 1e-4 * Math.max(Math.abs(reference), 1e-3);
 };
 
+const BLACK_HOLES = [30845, 30850, 30851, 30852, 30853, 30854];
+const isBlackHole = (typeID: number) => BLACK_HOLES.includes(typeID);
+
 /** 给新出现的不一致归类（只在 PYFA_UPDATE 时用），对应 known.json 里的类别 */
 function categorize(
   entry: PyfaCase,
@@ -253,10 +260,12 @@ function categorize(
   if (field === 'capStable' || field === 'capState') return 'capacitor-model';
   if (/^(cpu|power)Used$/.test(field) && Math.abs(expected - value) < 0.05) return 'pyfa-rounding';
   // PyFa 导入 EFT 时把货柜里的无人机放进无人机舱（舰船本身没有无人机舱也照放）
-  if (field === 'droneDps' && value === 0 && eft.includes('x5\n'))
-    return 'pyfa-cargo-drones';
+  if (field === 'droneDps' && value === 0 && eft.includes('x5\n')) return 'pyfa-cargo-drones';
   if (/^(res\.armor|ehp\.armor|erep\.armor)/.test(field) && has(/Reactive Armor Hardener/))
     return 'pyfa-rah-approx';
+  // 黑洞的惯性倍率在 SDE 里是相乘，PyFa 却把它和改装件的百分比排在一条惩罚链里（速度倍率没有这样做）
+  if (/^(agility|alignTime)$/.test(field) && entry.environment?.some(isBlackHole))
+    return 'pyfa-agility-chain';
   if (field === 'signatureRadius') {
     if (has(/Warp Disruption Field Generator/)) return 'wdfg-signature';
     if (has(/Micro Jump Field Generator/)) return 'mjfg-signature';
@@ -283,7 +292,7 @@ function categorize(
 }
 
 describe('PyFa 对拍', () => {
-  const all = [fixture, structures, boosts].flatMap((source) =>
+  const all = [fixture, structures, boosts, environments].flatMap((source) =>
     source.cases.map((entry) => ({ entry, source })),
   );
   it(`${all.length} 个用例和 PyFa 一致（已知差距除外）`, () => {

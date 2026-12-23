@@ -1,8 +1,9 @@
 import type { Fit } from '@eveshipfit/dogma-engine';
 import { isLinkKey } from './boosts';
+import { settleEnvironments } from './environments';
 
 /**
- * 装配以外的条件：谁给指挥加成等。
+ * 装配以外的条件：谁给指挥加成、在什么环境里等。
  *
  * 直接挂在装配对象上（引擎不认识这个字段，会忽略），这样标签页、保存、撤销都自动带上它。
  * 分享链接里单独用一个参数，`?fit=` 本身保持和 eveship.fit 兼容。
@@ -33,6 +34,8 @@ export type Boost = LinkBoost | FitBoost;
 
 export interface Scenario {
   boosts?: Boost[];
+  /** 天象等环境效果的 typeID，见 environments.ts */
+  environment?: number[];
 }
 
 export type ScenarioFit = Fit & { scenario?: Scenario };
@@ -102,5 +105,11 @@ export function parseScenario(raw: unknown): Scenario {
     return {};
   }
   const boosts = Array.isArray(raw.boosts) ? raw.boosts.slice(0, 20).flatMap(parseBoost) : [];
-  return boosts.length > 0 ? { boosts } : {};
+  const environment = Array.isArray(raw.environment)
+    ? settleEnvironments((raw.environment as number[]).slice(0, 50))
+    : [];
+  return {
+    ...(boosts.length > 0 ? { boosts } : {}),
+    ...(environment.length > 0 ? { environment } : {}),
+  };
 }

@@ -361,7 +361,8 @@
       "revertMutation": "Отмена мутации",
       "importItem": "Импорт предмета",
       "structureCore": "Квантовое ядро",
-      "boosts": "Командные бонусы"
+      "boosts": "Командные бонусы",
+      "environment": "Окружение"
     },
     "tooltip": {
       "chargeDps": "DPS с зарядом"
@@ -480,6 +481,40 @@
       "outdated": "Исходный фит был сохранён с изменениями",
       "remove": "Убрать",
       "hint": "Стандартные бонусы рассчитаны для максимальных навыков и T2 Command Burst. Действует только самый сильный бонус каждого вида."
+    },
+    "environment": {
+      "title": "Окружение",
+      "add": "Добавить эффект червоточины, шторм, погоду Бездны…",
+      "remove": "Убрать",
+      "hint": "Значения взяты из данных игры. Эффекты, которые не встречаются вместе, заменяют друг друга.",
+      "groups": {
+        "wormhole": "Эффекты червоточин",
+        "storm": "Металиминальные и ледяные штормы",
+        "weather": "Погода Бездны",
+        "cloud": "Облака Бездны",
+        "incursion": "Вторжения",
+        "other": "Прочее"
+      },
+      "names": {
+        "47436": "Small Caustic Cloud",
+        "47439": "Small Bioluminescence Cloud",
+        "47440": "Medium Bioluminescence Cloud",
+        "47441": "Large Bioluminescence Cloud",
+        "47467": "Medium Caustic Cloud",
+        "47468": "Large Caustic Cloud",
+        "47472": "Medium Filament Cloud",
+        "47473": "Large Filament Cloud",
+        "47620": "Small Filament Cloud",
+        "47862": "Exotic Particle Storm",
+        "47863": "Dark Matter Field",
+        "47864": "Plasma Firestorm",
+        "47865": "Electrical Storm",
+        "47866": "Gamma-Ray Afterglow",
+        "87164": "Последнее ограничение",
+        "87177": "Незначительная победа Триглава",
+        "92609": "FW Battlecruiser Dungeon +1 BC Skill Level Proximity Effect",
+        "95625": "FW ELT-5 Dungeon Tactical Destroyer Proximity Effect"
+      }
     }
   }
 }

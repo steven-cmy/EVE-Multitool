@@ -69,7 +69,9 @@ terms, and nothing in this project grants any right to it.
 
 7. Pyfa
    The standard command boost strengths in src/modules/fitting/domain/boosts.ts
-   follow https://github.com/pyfa-org/Pyfa (eos/saveddata/commandLink.py),
+   and the environment effect values that the SDE does not state in
+   src/modules/fitting/domain/environments.ts follow
+   https://github.com/pyfa-org/Pyfa (eos/saveddata/commandLink.py, eos/effects.py),
    Copyright (C) 2010 Diego Duclos and contributors, licensed under the GNU
    Lesser General Public License, version 2 or (at your option) any later version.
    Those parts are used here under the GNU General Public License, version 3.

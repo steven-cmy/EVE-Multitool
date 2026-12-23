@@ -426,6 +426,12 @@
           :newer-fit="newerFit"
           @update="(boosts) => updateScenario({ boosts }, 'boosts')"
         />
+        <EnvironmentPanel
+          v-if="hasShip && !isStructure"
+          :environment="scenario.environment ?? []"
+          :type-name="typeName"
+          @update="(environment) => updateScenario({ environment }, 'environment')"
+        />
         <FittingSettings />
       </aside>
     </div>
@@ -615,6 +621,7 @@ import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeIn
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
+import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
 import { useFitScenario } from '@/modules/fitting/ui/useFitScenario';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
 import PriceText from '@/shared/price/PriceText.vue';
