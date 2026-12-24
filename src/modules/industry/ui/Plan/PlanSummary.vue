@@ -241,7 +241,7 @@ dd {
 }
 /* 横条第一次还没算出来时也留着位置 */
 .plan-summary-bar {
-  min-height: 40px;
+  min-height: 64px;
 }
 .is-busy .plan-summary-bar,
 .is-busy small {

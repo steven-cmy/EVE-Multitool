@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { COST_KINDS, type CostBreakdown, type CostComponent, type PriceSteps } from '@/modules/industry/domain/plan/breakdown';
+import { useCostOrder } from '@/modules/industry/store/useCostOrder';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import './planCharts.css';
 
@@ -21,12 +22,14 @@ const focus = defineModel<number>('focus');
 const i18n = useI18n();
 
 // ---- 售价 → 利润 ----
+/** 和上面横条用同一个顺序 */
+const { arrange } = useCostOrder();
 const ladder = computed(() => {
   const steps = props.steps;
   if (!steps || !Number.isFinite(steps.profit)) return undefined;
   let left = steps.gross;
   const rows = [{ key: 'gross', from: 0, to: steps.gross, value: steps.gross }];
-  for (const step of steps.steps) {
+  for (const step of arrange(steps.steps)) {
     if (step.cost === 0 && step.key.startsWith('freight')) continue;
     rows.push({ key: step.key, from: left - step.cost, to: left, value: -step.cost });
     left -= step.cost;

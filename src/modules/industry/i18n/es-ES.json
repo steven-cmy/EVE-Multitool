@@ -976,7 +976,18 @@
       "own": "{name} (su propio trabajo)",
       "more": "Mostrar {n} más",
       "less": "Mostrar menos",
-      "note": "Pulsa un componente que fabricas para ver su desglose. Sus tasas de trabajo e invención siguen en su categoría. Los materiales del inventario no cuentan como gasto y el excedente no se incluye."
+      "note": "Pulsa un componente que fabricas para ver su desglose. Sus tasas de trabajo e invención siguen en su categoría. Los materiales del inventario no cuentan como gasto y el excedente no se incluye.",
+      "resetOrder": "Restablecer orden",
+      "pick": "Selecciona elementos para ver cuánto supera su total el punto de equilibrio. Arrastra para reordenar.",
+      "pickTotal": "Selecciona elementos para ver su total. Arrastra para reordenar.",
+      "clear": "Quitar selección",
+      "picked": "Total seleccionado",
+      "room": "Margen hasta el equilibrio tras los demás costes",
+      "over": "Lo supera en",
+      "left": "Sobran",
+      "restOver": "Los demás costes ya lo superan en",
+      "line": "Punto de equilibrio (precio de venta)",
+      "lineTip": "La barra incluye costes, impuestos, comisiones y transporte. Lo que pasa de esta línea es pérdida."
     },
     "gantt": {
       "sum": "Termina en {time}: {jobs} trabajos, {critical} críticos.",

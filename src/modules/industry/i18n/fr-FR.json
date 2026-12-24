@@ -976,7 +976,18 @@
       "own": "{name} (sa propre tâche)",
       "more": "Afficher {n} de plus",
       "less": "Afficher moins",
-      "note": "Cliquez sur un composant fabriqué pour voir sa répartition. Ses frais de tâche et d’invention restent dans leur catégorie. Les matériaux pris dans le stock ne coûtent rien ici et le surplus n’est pas compté."
+      "note": "Cliquez sur un composant fabriqué pour voir sa répartition. Ses frais de tâche et d’invention restent dans leur catégorie. Les matériaux pris dans le stock ne coûtent rien ici et le surplus n’est pas compté.",
+      "resetOrder": "Rétablir l'ordre",
+      "pick": "Sélectionnez des éléments pour voir de combien leur total dépasse le seuil de rentabilité. Faites glisser pour réordonner.",
+      "pickTotal": "Sélectionnez des éléments pour voir leur total. Faites glisser pour réordonner.",
+      "clear": "Effacer la sélection",
+      "picked": "Total sélectionné",
+      "room": "Marge avant le seuil après les autres coûts",
+      "over": "Dépassement",
+      "left": "Reste",
+      "restOver": "Les autres coûts dépassent déjà de",
+      "line": "Seuil de rentabilité (prix de vente)",
+      "lineTip": "La barre comprend les coûts, les taxes, les frais et le transport. Tout ce qui dépasse cette ligne est une perte."
     },
     "gantt": {
       "sum": "Terminé en {time} : {jobs} tâches, dont {critical} critiques.",

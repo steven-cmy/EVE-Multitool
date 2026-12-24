@@ -976,7 +976,18 @@
       "own": "{name} (its own job)",
       "more": "Show {n} more",
       "less": "Show less",
-      "note": "Click a component you build to see its own breakdown. Its job and invention fees stay in their own categories. Materials covered by stock cost nothing here, and surplus is left out."
+      "note": "Click a component you build to see its own breakdown. Its job and invention fees stay in their own categories. Materials covered by stock cost nothing here, and surplus is left out.",
+      "resetOrder": "Reset order",
+      "pick": "Select items to see how far their total goes past break-even. Drag to reorder.",
+      "pickTotal": "Select items to see their total. Drag to reorder.",
+      "clear": "Clear selection",
+      "picked": "Selected total",
+      "room": "Room before break-even after other costs",
+      "over": "Over by",
+      "left": "Left",
+      "restOver": "Other costs already over by",
+      "line": "Break-even (sale price)",
+      "lineTip": "The bar includes costs, taxes, fees and freight. Anything past this line is a loss."
     },
     "gantt": {
       "sum": "Done in {time}: {jobs} jobs, {critical} of them critical.",
