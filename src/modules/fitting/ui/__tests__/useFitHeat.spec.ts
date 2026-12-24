@@ -12,7 +12,17 @@ const HEAT: Record<number, { damage: number; absorption: number; cycle: number; 
   4: { damage: 1, absorption: 0.02, cycle: 3, hp: 40 },
 };
 
-const setup = (states: Record<number, string> = {}) => {
+const HEAT_STATS = {
+  heat: { generation: 1, attenuation: { high: 0.5, medium: 0.5, low: 0.5 } },
+  modules: {
+    'medium-0': { heat: HEAT[1] },
+    'medium-1': { heat: HEAT[2] },
+    'medium-2': { heat: HEAT[3] },
+    'high-0': { heat: HEAT[4] },
+  },
+};
+
+const setup = (states: Record<number, string> = {}, initial: object = {}) => {
   const fit = ref({
     ship: { type_id: 587 },
     items: [
@@ -36,9 +46,10 @@ const setup = (states: Record<number, string> = {}) => {
   const updateFit = vi.fn((mutate: (current: Fit) => Fit) => {
     fit.value = mutate(fit.value);
   });
+  const stats = ref(initial);
   const heat = useFitHeat({
     fit,
-    stats: ref({}),
+    stats,
     selected: ref([{ kind: 'medium', index: 0 }]),
     flash: vi.fn(),
     i18n: { t: (key: string) => key },
@@ -47,7 +58,7 @@ const setup = (states: Record<number, string> = {}) => {
     calculateFit,
     updateFit,
   } as unknown as FitHeatDeps);
-  return { fit, heat, calculateFit, updateFit };
+  return { fit, stats, heat, calculateFit, updateFit };
 };
 
 const open = async (heat: ReturnType<typeof useFitHeat>) => {
@@ -110,5 +121,37 @@ describe('useFitHeat', () => {
       [4, 0, 'active'],
     ]);
     expect(heat.showHeat.value).toBe(false);
+  });
+});
+
+describe('超载装备比优化后早烧毁的百分比', () => {
+  it('没有标超载时不显示；标了的显示差多少', () => {
+    expect(setup({}, HEAT_STATS).heat.heatLoss.value).toEqual({});
+    // 微曲和扰断相邻，优化后被动装备隔在中间，两件都能撑得更久
+    const loss = setup({ 1: 'overload', 2: 'overload' }, HEAT_STATS).heat.heatLoss.value;
+    expect(Object.keys(loss).sort()).toEqual(['medium-0', 'medium-1']);
+    expect(loss['medium-0']!.text).toMatch(/^-\d+%$/);
+  });
+
+  it('百分比等于窗口里前后时间的差', async () => {
+    const { heat } = setup({ 1: 'overload', 2: 'overload' }, HEAT_STATS);
+    const [row] = (await open(heat)).rows;
+    const percent = Math.round((1 - row!.before / row!.after) * 100);
+    expect(heat.heatLoss.value['medium-0']!.text).toBe(`-${percent}%`);
+  });
+
+  it('只有一件超载时放在哪里都一样，不显示', () => {
+    expect(setup({ 1: 'overload' }, HEAT_STATS).heat.heatLoss.value).toEqual({});
+  });
+
+  it('按自己的优先级应用后，再打开窗口沿用这个优先级', async () => {
+    const { heat } = setup({ 1: 'overload', 2: 'overload' }, HEAT_STATS);
+    await open(heat);
+    heat.setHeatChoice('medium-2', { priority: 'high' });
+    heat.applyHeatOrder();
+    await flushPromises();
+    const rack = await open(heat);
+    expect(rack.rows.find((row) => row.typeID === 3)!.priority).toBe('high');
+    expect(rack.rows.find((row) => row.typeID === 1)!.priority).toBe('high');
   });
 });

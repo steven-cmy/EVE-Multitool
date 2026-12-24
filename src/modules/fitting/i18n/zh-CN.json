@@ -641,7 +641,8 @@
         "high": "高",
         "normal": "中",
         "low": "低"
-      }
+      },
+      "loss": "按现在的槽位顺序，预计 {current} 烧毁，比优化后（{optimized}）早 {percent}%。"
     }
   }
 }

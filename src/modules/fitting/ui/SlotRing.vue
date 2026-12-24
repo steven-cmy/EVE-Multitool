@@ -154,6 +154,9 @@
         </span>
         <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
         <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
+        <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
+          heatLoss[`${rack.kind}-${slot.index}`]!.text
+        }}</i>
       </button>
         </template>
         <ItemTooltip
@@ -162,6 +165,7 @@
           :chargeTypeID="slot.item.charge?.type_id"
           :stateLabel="slot.item.state"
           :mutation="slot.item.mutation"
+          :note="heatLoss?.[`${rack.kind}-${slot.index}`]?.title"
         />
       </n-tooltip>
       </template>
@@ -244,6 +248,7 @@ import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
 import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
+import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
 import {
   RING,
@@ -306,6 +311,8 @@ const props = defineProps<{
   /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标橙色警告 */
   invalid?: Set<string>;
   invalidLabel?: string;
+  /** 超载装备比优化后的顺序早烧毁多少（键 `${kind}-${index}`） */
+  heatLoss?: Record<string, HeatLoss>;
 }>();
 
 const emit = defineEmits<{
@@ -1131,6 +1138,24 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   font-weight: 700;
   line-height: 1;
   transform: rotate(var(--icon-turn, 0deg));
+  pointer-events: none;
+}
+
+/* 超载装备比优化后的顺序早烧毁的百分比 */
+.slot-heat {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(10, 14, 18, 0.88);
+  color: var(--warn);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(var(--icon-turn, 0deg));
   pointer-events: none;
 }
 

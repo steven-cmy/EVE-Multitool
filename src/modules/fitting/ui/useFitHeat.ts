@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
+import { minutesSeconds } from '@/modules/fitting/domain/gameFormat';
 import { itemAt } from '@/modules/fitting/domain/model';
 import {
   HEAT_RACKS,
@@ -55,6 +56,13 @@ export interface HeatRackView {
   moved: boolean;
 }
 
+/** 装配页上超载装备的提示：现在的顺序比优化后早烧毁多少 */
+export interface HeatLoss {
+  /** 例如 `-14%` */
+  text: string;
+  title: string;
+}
+
 const NO_HEAT: ModuleHeat = { damage: 0, absorption: 0, cycle: 0, hp: 40 };
 
 /** 按超载热量优化槽位顺序的窗口：打开时计算每件装备超载时的热量属性，勾选和优先级改动后立即重排 */
@@ -66,6 +74,12 @@ export function useFitHeat(deps: FitHeatDeps) {
   /** 高中低槽里没离线的装备全部超载时的计算结果（超载会改变循环时间） */
   const heated = shallowRef<FitStats>();
   const choices = ref<Record<string, HeatChoice>>({});
+  /**
+   * 应用过的优先级（键 `舰船:装备`），本次打开页面期间有效：再打开窗口时沿用，
+   * 装配页的百分比也按它算，否则按自己的优先级排好后仍会显示没优化。
+   */
+  const remembered = ref<Record<string, HeatPriority>>({});
+  const memoryKey = (typeID: number) => `${fit.value.ship.type_id}:${typeID}`;
 
   const defaults = (result: FitStats): Record<string, HeatChoice> => {
     const items = fit.value.items.flatMap((item) => {
@@ -84,7 +98,7 @@ export function useFitHeat(deps: FitHeatDeps) {
         const overheat = heatable && (!marked || item.state === 'overload');
         const active = item.state !== 'offline' && caps.value?.activatable.has(item.type_id);
         const priority: HeatPriority = overheat ? 'high' : active ? 'normal' : 'low';
-        return [key, { overheat, priority }];
+        return [key, { overheat, priority: remembered.value[memoryKey(item.type_id)] ?? priority }];
       }),
     );
   };
@@ -120,10 +134,9 @@ export function useFitHeat(deps: FitHeatDeps) {
 
   const heatLoading = computed(() => !heated.value && !heatError.value);
 
-  const heatRacks = computed<HeatRackView[]>(() => {
-    const result = heated.value;
-    const ship = result?.heat;
-    if (!result || !ship) {
+  const racksOf = (result: FitStats, chosen: Record<string, HeatChoice>): HeatRackView[] => {
+    const ship = result.heat;
+    if (!ship) {
       return [];
     }
     const size = HEAT_RACKS.reduce((sum, kind) => sum + counts.value[kind], counts.value.rig);
@@ -135,7 +148,7 @@ export function useFitHeat(deps: FitHeatDeps) {
       const count = counts.value[kind];
       const positions = Array.from({ length: count }, (_, index) => index);
       const slots = positions.map((index): HeatSlot | undefined => {
-        const choice = choices.value[`${kind}-${index}`];
+        const choice = chosen[`${kind}-${index}`];
         return choice && itemAt(fit.value, kind, index)
           ? { ...choice, heat: result.modules?.[`${kind}-${index}`]?.heat ?? NO_HEAT }
           : undefined;
@@ -189,7 +202,55 @@ export function useFitHeat(deps: FitHeatDeps) {
         },
       ];
     });
-  });
+  };
+
+  const heatRacks = computed(() => (heated.value ? racksOf(heated.value, choices.value) : []));
+
+  /**
+   * 标为超载的装备现在的预计烧毁时间比优化后短百分之几，键 `槽位-序号`。
+   * 已经最好、或优化后反而更短（让位给别的装备）的不列。
+   */
+  const heatLoss = shallowRef<Record<string, HeatLoss>>({});
+  watch(
+    // 最后一项让切换语言后提示文字跟着变
+    [stats, caps, remembered, () => i18n.t('fitting.heat.title')],
+    () => {
+      const result = stats.value;
+      const marked = fit.value.items.some(
+        (item) =>
+          item.state === 'overload' &&
+          'index' in item.slot &&
+          canOverheat(result?.modules?.[`${item.slot.type}-${item.slot.index}`]?.heat),
+      );
+      if (!result || !marked) {
+        heatLoss.value = {};
+        return;
+      }
+      heatLoss.value = Object.fromEntries(
+        racksOf(result, defaults(result)).flatMap((rack) =>
+          rack.rows.flatMap((row) => {
+            const percent = Math.round((1 - row.before / row.after) * 100);
+            return row.overheat && percent >= 1
+              ? [
+                  [
+                    row.key,
+                    {
+                      text: `-${percent}%`,
+                      title: i18n.t('fitting.heat.loss', {
+                        percent,
+                        current: minutesSeconds(row.before),
+                        optimized: minutesSeconds(row.after),
+                      }),
+                    },
+                  ],
+                ]
+              : [];
+          }),
+        ),
+      );
+    },
+    { immediate: true },
+  );
 
   const setHeatChoice = (key: string, change: Partial<HeatChoice>) => {
     const choice = choices.value[key];
@@ -198,8 +259,36 @@ export function useFitHeat(deps: FitHeatDeps) {
     }
   };
 
+  /** 记下和默认不同的优先级；同型装备选得不一样时没法按型号记，保持默认 */
+  const rememberPriorities = () => {
+    const result = heated.value;
+    if (!result) {
+      return;
+    }
+    const next = { ...remembered.value };
+    const rows = heatRacks.value.flatMap((rack) => rack.rows);
+    for (const { typeID } of rows) {
+      delete next[memoryKey(typeID)];
+    }
+    remembered.value = next;
+    const usual = defaults(result);
+    const changed = new Set(
+      rows.filter((row) => usual[row.key]?.priority !== row.priority).map((row) => row.typeID),
+    );
+    for (const typeID of changed) {
+      const priorities = new Set(
+        rows.filter((row) => row.typeID === typeID).map((row) => row.priority),
+      );
+      if (priorities.size === 1) {
+        next[memoryKey(typeID)] = [...priorities][0]!;
+      }
+    }
+    remembered.value = { ...next };
+  };
+
   const applyHeatOrder = () => {
     const moves = heatRacks.value.filter((rack) => rack.moved);
+    rememberPriorities();
     showHeat.value = false;
     if (moves.length === 0) {
       return;
@@ -213,5 +302,5 @@ export function useFitHeat(deps: FitHeatDeps) {
     flash(i18n.t('fitting.heat.applied'));
   };
 
-  return { showHeat, heatRacks, heatError, heatLoading, setHeatChoice, applyHeatOrder };
+  return { showHeat, heatRacks, heatError, heatLoading, heatLoss, setHeatChoice, applyHeatOrder };
 }
