@@ -40,11 +40,18 @@ describe('计划状态：发明偏好与目标', () => {
       t2Price: undefined,
       t1Price: 12,
     });
-    const state = parsePlanState({ objective: 'nope', slotHourValue: -3, inventions: { '300': { t2: 'buy', decryptor: 'auto' }, abc: {} } });
+    const state = parsePlanState({ objective: 'nope', jobHourValue: -3, inventions: { '300': { t2: 'buy', decryptor: 'auto' }, abc: {} } });
     expect(state.objective).toBe('minCost');
-    expect(state.slotHourValue).toBe(0);
+    expect(state.jobHourValue).toBe(0);
     expect(Object.keys(state.inventions)).toEqual(['300']);
     expect(state.inventions[300]).toMatchObject({ t2: 'buy', decryptor: 'auto' });
     expect(parsePlanState(JSON.parse(JSON.stringify(defaultPlanState())))).toEqual(defaultPlanState());
+  });
+
+  it('旧计划的“最高利润”换成最低成本，任务小时价值留着；以前不看价值的目标不会突然用上', () => {
+    expect(parsePlanState({ objective: 'maxProfit', slotHourValue: 500 })).toMatchObject({ objective: 'minCost', jobHourValue: 500 });
+    expect(parsePlanState({ objective: 'maxIskPerHour', slotHourValue: 500 })).toMatchObject({ objective: 'maxIskPerHour', jobHourValue: 500 });
+    expect(parsePlanState({ objective: 'minCost', slotHourValue: 500 })).toMatchObject({ objective: 'minCost', jobHourValue: 0 });
+    expect(parsePlanState({ objective: 'minCost', jobHourValue: 500 }).jobHourValue).toBe(500);
   });
 });

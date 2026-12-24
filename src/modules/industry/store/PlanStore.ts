@@ -16,6 +16,7 @@ import { defaultLeg, type LegSettings } from '@/modules/industry/domain/plan/fre
 import { newSelfSource } from '@/modules/industry/domain/plan/supply';
 import type { RefiningState } from '@/modules/industry/domain/plan/refining';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
+import { withDecisions, type Sources } from '@/modules/industry/domain/plan/process';
 import type { PlanRun } from '@/modules/industry/domain/plan/run';
 import { leftoversOf, unusedPile } from '@/modules/industry/domain/plan/runStock';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
@@ -253,23 +254,38 @@ export const usePlanStore = defineStore('PlanStore', () => {
     const target = state.value.targets.find((entry) => entry.typeID === typeID);
     if (target) target.quantity = Math.max(1, Math.floor(quantity) || 1);
   }
+  /** 成品的自定义单价；不给就用回市场价 */
+  function setSalePrice(typeID: number, price?: number) {
+    const rest = { ...state.value.salePrices };
+    delete rest[typeID];
+    state.value.salePrices = price !== undefined && Number.isFinite(price) && price > 0 ? { ...rest, [typeID]: price } : rest;
+  }
   function removeTarget(typeID: number) {
     state.value.targets = state.value.targets.filter((target) => target.typeID !== typeID);
+    setSalePrice(typeID);
   }
   function clearTargets() {
     state.value.targets = [];
+    state.value.salePrices = {};
   }
 
   /** 一次改掉所有组件的来源之前的样子，用来撤销；单独改过任何一个就不再保留 */
-  const previous = ref<Pick<PlanState, 'overrides' | 'inventions' | 'selfSources'>>();
-  const keepPrevious = () => {
-    previous.value = { overrides: { ...state.value.overrides }, inventions: { ...state.value.inventions }, selfSources: { ...state.value.selfSources } };
+  const previous = ref<Sources>();
+  const sources = (): Sources => {
+    const { overrides, inventions, selfSources, blueprints, refining, cheapest } = state.value;
+    return { overrides, inventions, selfSources, blueprints, refining, cheapest };
   };
+  const keepPrevious = () => {
+    previous.value = plain(sources());
+  };
+  /** 几个流程一起换来源；分几步换时，撤销回到第一步之前 */
+  function setSources(next: Sources, first = true) {
+    if (first) keepPrevious();
+    Object.assign(state.value, next);
+  }
   function undoMethods() {
     if (!previous.value) return;
-    state.value.overrides = previous.value.overrides;
-    state.value.inventions = previous.value.inventions;
-    state.value.selfSources = previous.value.selfSources;
+    Object.assign(state.value, previous.value);
     previous.value = undefined;
   }
   /** 组件的来源；买是默认，不用记 */
@@ -289,34 +305,25 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setObjective(objective: Objective) {
     state.value.objective = objective;
   }
-  function setSlotHourValue(value: number) {
-    state.value.slotHourValue = Math.max(0, Number.isFinite(value) ? value : 0);
+  function setJobHourValue(value: number) {
+    state.value.jobHourValue = Math.max(0, Number.isFinite(value) ? value : 0);
   }
   /** 改某个 T2 产物的发明偏好（部分字段） */
   function setInventionPrefs(typeID: number, patch: Partial<InventionPrefs>) {
     const current = state.value.inventions[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
     state.value.inventions = { ...state.value.inventions, [typeID]: { ...current, ...patch } };
+    previous.value = undefined;
   }
   /** 改某个组件的图纸来源（部分字段） */
   function setBlueprintPrefs(typeID: number, patch: Partial<BlueprintPrefs>) {
     const current = state.value.blueprints[typeID] ?? { way: 'own' as const };
     state.value.blueprints = { ...state.value.blueprints, [typeID]: { ...current, ...patch } };
+    previous.value = undefined;
   }
   /** 按最优方案选：组件的来源全部换掉；发明偏好里选「自动」的，把最优里选的买 / 发明、T1 来源、解码器写进去，指定过的不动 */
   function adoptOptimum(methods: ReadonlyMap<number, 'buy' | 'build'>, inventions: ReadonlyMap<number, InventionDecision>) {
     buildOnly([...methods].filter(([, method]) => method === 'build').map(([typeID]) => typeID));
-    const prefs = { ...state.value.inventions };
-    for (const [typeID, decision] of inventions) {
-      const current = prefs[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
-      prefs[typeID] = {
-        ...current,
-        t2: current.t2 === 'auto' ? decision.t2 : current.t2,
-        t1: current.t1 === 'auto' && decision.t2 === 'invent' ? decision.t1 : current.t1,
-        decryptor:
-          current.decryptor === 'auto' && decision.t2 === 'invent' ? (decision.decryptorTypeID ?? 'none') : current.decryptor,
-      };
-    }
-    state.value.inventions = prefs;
+    state.value.inventions = withDecisions(sources(), inventions).inventions;
   }
   /** 行星开发的各级一次选好：列出的自己产、自己采，scope 里其余的买 */
   function setPlanetary(scope: Iterable<number>, make: readonly number[], mine: readonly number[]) {
@@ -340,6 +347,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     if (source) next[typeID] = { ...source, unitCost: Math.max(0, source.unitCost), perHour: Math.max(0, source.perHour) };
     else delete next[typeID];
     state.value.selfSources = next;
+    previous.value = undefined;
   }
 
   // ---- 蓝图库与库存 ----
@@ -374,6 +382,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
   }
   function setRefining(patch: Partial<RefiningState>) {
     state.value.refining = { ...state.value.refining, ...patch };
+    previous.value = undefined;
   }
   function setBuyEvery(days: number) {
     state.value.buyEvery = days;
@@ -544,6 +553,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     load,
     addTarget,
     setTargetQuantity,
+    setSalePrice,
     removeTarget,
     clearTargets,
     setMethod,
@@ -551,9 +561,11 @@ export const usePlanStore = defineStore('PlanStore', () => {
     previous,
     undoMethods,
     setPlanetary,
+    sources,
+    setSources,
     setPlanetaryDays,
     setObjective,
-    setSlotHourValue,
+    setJobHourValue,
     setInventionPrefs,
     setBlueprintPrefs,
     adoptOptimum,

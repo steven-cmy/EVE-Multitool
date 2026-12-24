@@ -95,8 +95,8 @@ const pick = (entry: CostComponent) => {
             <span class="num plan-share">{{ row.share }}</span>
           </li>
         </ol>
-        <p v-else class="bp-note">{{ i18n.t('plan.cost.unknown') }}</p>
-        <p class="bp-note">{{ i18n.t('plan.cost.ladderNote') }}</p>
+        <p v-else class="bp-note">{{ i18n.t(steps && !Number.isFinite(steps.gross) && Number.isFinite(view.total) ? 'plan.noSell.ladder' : 'plan.cost.unknown') }}</p>
+        <p v-if="ladder" class="bp-note">{{ i18n.t('plan.cost.ladderNote') }}</p>
       </section>
 
       <section>

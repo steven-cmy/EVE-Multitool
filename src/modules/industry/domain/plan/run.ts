@@ -206,47 +206,106 @@ export interface StepState {
   missing: Flow[];
 }
 
-export function stepState(run: PlanRun, step: RunStep, ledger = ledgerOf(run)): StepState {
-  const order = new Map(run.steps.map((entry, index) => [entry, index]));
-  const rank = (entry: RunStep) => order.get(entry) ?? 0;
-  const earlier = (a: RunStep, b: RunStep) => a.start - b.start || rank(a) - rank(b);
-  const state: StepState = { ready: true, waiting: [], missing: [] };
+/** 某种东西在某几个地点：谁还会送来，谁还要用 */
+interface Traffic {
+  /** 还会送来的，按送到的先后 */
+  suppliers: { step: RunStep; quantity: number }[];
+  /** 还会送来多少 */
+  coming: number;
+  /** 还没拿走材料的步骤，按开工先后；total 是到这一步为止一共要多少 */
+  takers: { start: number; rank: number; total: number }[];
+}
+
+/** 一次算很多步时共用：按物品分好的步骤。计划一变就要重新建 */
+export interface StepIndex {
+  rank: ReadonlyMap<string, number>;
+  sources: (place: number) => number[];
+  traffic: (typeID: number, place: number) => Traffic;
+}
+
+export function indexSteps(run: PlanRun): StepIndex {
+  const rank = new Map(run.steps.map((step, index) => [step.id, index]));
+  const places = new Map<number, number[]>();
+  const sources = (place: number) => places.get(place) ?? places.set(place, sourcesOf(run, place)).get(place)!;
+  const gives = new Map<number, { step: RunStep; flow: Flow }[]>();
+  const takes = new Map<number, { step: RunStep; flow: Flow }[]>();
+  const add = (map: typeof gives, step: RunStep, flow: Flow) => (map.get(flow.typeID) ?? map.set(flow.typeID, []).get(flow.typeID)!).push({ step, flow });
+  for (const step of run.steps) {
+    if (!isOpen(step)) continue;
+    for (const flow of step.gives) add(gives, step, flow);
+    if (step.status !== 'doing' || partial(step)) for (const flow of step.takes) add(takes, step, flow);
+  }
+  const known = new Map<string, Traffic>();
+  const build = (typeID: number, place: number): Traffic => {
+    const from = sources(place);
+    const bySupplier = new Map<RunStep, number>();
+    for (const { step, flow } of gives.get(typeID) ?? []) {
+      if (from.includes(flow.place)) bySupplier.set(step, (bySupplier.get(step) ?? 0) + flow.quantity - gotOf(step, typeID));
+    }
+    const suppliers = [...bySupplier]
+      .flatMap(([step, quantity]) => (quantity > 0 ? [{ step, quantity }] : []))
+      .sort((a, b) => a.step.end - b.step.end || rank.get(a.step.id)! - rank.get(b.step.id)!);
+    let total = 0;
+    const takers = (takes.get(typeID) ?? [])
+      .filter(({ flow }) => sources(flow.place).some((entry) => entry !== ANYWHERE && from.includes(entry)))
+      .sort((a, b) => a.step.start - b.step.start || rank.get(a.step.id)! - rank.get(b.step.id)!)
+      .map(({ step, flow }) => ({ start: step.start, rank: rank.get(step.id)!, total: (total += flow.quantity - (partial(step) ? gotOf(step, typeID) : 0)) }));
+    return { suppliers, coming: suppliers.reduce((sum, entry) => sum + entry.quantity, 0), takers };
+  };
+  return {
+    rank,
+    sources,
+    traffic: (typeID, place) => {
+      const key = `${typeID}@${place}`;
+      return known.get(key) ?? known.set(key, build(typeID, place)).get(key)!;
+    },
+  };
+}
+
+/** 比这一步先开工的一共要用多少 */
+function takenBefore({ takers }: Traffic, start: number, rank: number): number {
+  let [low, high] = [0, takers.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    const entry = takers[middle]!;
+    if (entry.start < start || (entry.start === start && entry.rank < rank)) low = middle + 1;
+    else high = middle;
+  }
+  return low > 0 ? takers[low - 1]!.total : 0;
+}
+
+export function stepState(run: PlanRun, step: RunStep, ledger = ledgerOf(run), index = indexSteps(run)): StepState {
+  const waiting = new Set<string>();
+  const missing: Flow[] = [];
+  let ready = true;
   if (step.job?.original) {
-    for (const other of run.steps) if (other.asset && isOpen(other) && other.gives.some((flow) => flow.typeID === step.job!.blueprintTypeID)) state.waiting.push(other.id);
-    state.ready = !state.waiting.length;
+    for (const other of run.steps) if (other.asset && isOpen(other) && other.gives.some((flow) => flow.typeID === step.job!.blueprintTypeID)) waiting.add(other.id);
+    ready = !waiting.size;
   }
   for (const flow of step.takes) {
     const need = flow.quantity - (partial(step) ? gotOf(step, flow.typeID) : 0);
-    const places = sourcesOf(run, flow.place);
-    const have = amountAt(ledger.held, places, flow.typeID);
+    const have = amountAt(ledger.held, index.sources(flow.place), flow.typeID);
     if (enough(have, need)) continue;
-    state.ready = false;
-    let expected = have;
+    ready = false;
+    const traffic = index.traffic(flow.typeID, flow.place);
     // 分几次送来的，先到的给先开工的用；轮到这一步时够了就不等后面几次
-    let before = 0;
-    const suppliers: { other: RunStep; quantity: number }[] = [];
-    for (const other of run.steps) {
-      if (other.id === step.id || !isOpen(other)) continue;
-      const quantity = other.gives.reduce(
-        (sum, given) => sum + (given.typeID === flow.typeID && places.includes(given.place) ? given.quantity - gotOf(other, given.typeID) : 0),
-        0,
-      );
-      if (quantity > 0) suppliers.push({ other, quantity });
-      if (other.status === 'doing' && !partial(other)) continue;
-      for (const taken of other.takes) {
-        if (taken.typeID === flow.typeID && earlier(other, step) < 0 && sourcesOf(run, taken.place).some((place) => place !== ANYWHERE && places.includes(place))) {
-          before += taken.quantity - (partial(other) ? gotOf(other, taken.typeID) : 0);
-        }
+    const until = need + takenBefore(traffic, step.start, index.rank.get(step.id) ?? 0);
+    let expected = have;
+    let own = 0;
+    for (const { step: other, quantity } of traffic.suppliers) {
+      if (other.id === step.id) {
+        own = quantity;
+        continue;
       }
-    }
-    suppliers.sort((a, b) => a.other.end - b.other.end || rank(a.other) - rank(b.other));
-    for (const { other, quantity } of suppliers) {
-      if (!enough(expected, need + before) && !state.waiting.includes(other.id)) state.waiting.push(other.id);
+      if (enough(expected, until)) break;
+      waiting.add(other.id);
       expected += quantity;
     }
-    if (!enough(expected, need)) state.missing.push({ ...flow, quantity: need - expected });
+    if (enough(expected, need)) continue;
+    // 上面没提前停下，就是全部送来的都算进去了
+    missing.push({ ...flow, quantity: need - (have + traffic.coming - own) });
   }
-  return state;
+  return { ready, waiting: [...waiting], missing };
 }
 
 /** 手上的和还会送来的，按开工先后分给各步，分不到的就是缺的。几步合用一种东西时，单看每一步都够，合起来可能不够 */
@@ -257,11 +316,13 @@ export function shortages(run: PlanRun, ledger = ledgerOf(run)): Map<string, Flo
   const open = run.steps.filter((step) => step.status === 'todo' || (step.status === 'doing' && partial(step)));
   for (const step of open) for (const flow of step.gives) put(pool, { ...flow, quantity: flow.quantity - gotOf(step, flow.typeID) });
   const short = new Map<string, Flow[]>();
+  const places = new Map<number, number[]>();
+  const sources = (place: number) => places.get(place) ?? places.set(place, sourcesOf(run, place)).get(place)!;
   for (const step of [...open].sort((a, b) => a.start - b.start || a.end - b.end)) {
     for (const flow of step.takes) {
       const need = flow.quantity - (partial(step) ? gotOf(step, flow.typeID) : 0);
       let left = need;
-      for (const place of sourcesOf(run, flow.place)) {
+      for (const place of sources(flow.place)) {
         const have = pool.get(place)?.get(flow.typeID) ?? 0;
         const used = Math.min(have, left);
         if (used > 0) pool.get(place)!.set(flow.typeID, have - used);
@@ -284,12 +345,13 @@ export interface RunBoard {
 export function boardOf(run: PlanRun): RunBoard {
   const ledger = ledgerOf(run);
   const short = shortages(run, ledger);
+  const index = indexSteps(run);
   const board: RunBoard = { doing: [], ready: [], blocked: [], done: [] };
   for (const step of run.steps) {
     if (step.status === 'done') board.done.push(step);
     else if (step.status === 'doing' && !partial(step)) board.doing.push(step);
     else {
-      const state = stepState(run, step, ledger);
+      const state = stepState(run, step, ledger, index);
       if (state.ready) board.ready.push(step);
       else board.blocked.push({ step, state: { ...state, missing: short.get(step.id) ?? [] } });
     }
@@ -305,12 +367,13 @@ export function boardOf(run: PlanRun): RunBoard {
 /** 做这一步之前还没完成的全部步骤，先后顺序排好 */
 export function openBefore(run: PlanRun, id: string): RunStep[] {
   const ledger = ledgerOf(run);
+  const index = indexSteps(run);
   const byId = new Map(run.steps.map((step) => [step.id, step]));
   const seen = new Set([id]);
   const result: RunStep[] = [];
   const visit = (step: RunStep) => {
     if (step.status === 'doing' && !partial(step)) return;
-    for (const other of stepState(run, step, ledger).waiting) {
+    for (const other of stepState(run, step, ledger, index).waiting) {
       if (seen.has(other)) continue;
       seen.add(other);
       visit(byId.get(other)!);
@@ -329,6 +392,7 @@ export function projectTimes(run: PlanRun, now: number): Map<string, { start: nu
   const times = new Map<string, { start: number; end: number }>();
   const byId = new Map(run.steps.map((step) => [step.id, step]));
   const ledger = ledgerOf(run);
+  const index = indexSteps(run);
   const visit = (step: RunStep): { start: number; end: number } => {
     const known = times.get(step.id);
     if (known) return known;
@@ -339,7 +403,8 @@ export function projectTimes(run: PlanRun, now: number): Map<string, { start: nu
       times.set(step.id, { start: step.startedAt ?? now, end: Math.max(now, step.dueAt ?? step.end) });
     } else {
       times.set(step.id, { start: now, end: now });
-      const start = Math.max(now, onSchedule(step) ? step.start : now, ...stepState(run, step, ledger).waiting.map((id) => visit(byId.get(id)!).end));
+      let start = onSchedule(step) ? Math.max(now, step.start) : now;
+      for (const id of stepState(run, step, ledger, index).waiting) start = Math.max(start, visit(byId.get(id)!).end);
       times.set(step.id, { start, end: start + (step.end - step.start) });
     }
     return times.get(step.id)!;

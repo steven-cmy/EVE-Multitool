@@ -9,6 +9,8 @@ import type { Objective } from './types';
 
 export const CAPITAL_OBJECTIVES = ['minCapital', 'maxReturn'] as const satisfies readonly Objective[];
 export type CapitalObjective = (typeof CAPITAL_OBJECTIVES)[number];
+/** 没有售价就比不了的目标 */
+export const needsSalePrice = (objective: Objective): boolean => objective === 'maxIskPerHour' || objective === 'maxReturn';
 export const isCapitalObjective = (objective: Objective): objective is CapitalObjective => (CAPITAL_OBJECTIVES as readonly Objective[]).includes(objective);
 
 export interface CapitalGoal {
@@ -27,9 +29,10 @@ export interface CapitalScore {
   perDay: number;
 }
 
-/** 离条件还差多少，0 就是符合；算不出来的当作差得最远 */
+/** 离条件还差多少，0 就是符合；算不出来的当作差得最远。亏本时拖得越久平均每天亏得越少，回报率没有意义，所以要先赚钱 */
 export function shortfall(score: CapitalScore, goal: CapitalGoal): number {
-  const miss = goal.objective === 'minCapital' ? (goal.minProfit === undefined ? 0 : goal.minProfit - score.profit) : goal.budget === undefined ? 0 : score.peak - goal.budget;
+  const loss = score.profit > 0 ? 0 : 1 - score.profit;
+  const miss = goal.objective === 'minCapital' ? (goal.minProfit === undefined ? 0 : goal.minProfit - score.profit) : loss + (goal.budget === undefined ? 0 : Math.max(0, score.peak - goal.budget));
   return Number.isNaN(miss) ? Number.POSITIVE_INFINITY : Math.max(0, miss);
 }
 

@@ -583,7 +583,8 @@
       "total": "{jobs} tâches · {rounds} tour(s) · fini dans {finish}",
       "member": "Personnage",
       "unassigned": "Non assignée",
-      "window": "Début → fin"
+      "window": "Début → fin",
+      "more": "Afficher plus (encore {n})"
     },
     "activity": {
       "manufacturing": "Fabrication",
@@ -623,17 +624,19 @@
       "original": "Plan original"
     },
     "warn": {
-      "cycle": "Recette circulaire pour {name} : achat forcé.",
-      "depth": "Chaîne trop profonde pour {name} : dépliage arrêté, achat.",
-      "missingPrice": "Pas de prix pour {name}.",
-      "noRecipe": "{name} n’a pas de recette : achat uniquement.",
-      "reactionBlocked": "{name} ne peut pas être réagi dans l’installation choisie (Athanor/Tatara requis).",
+      "cycle": "Recette circulaire, achat à la place : {name}.",
+      "depth": "Chaîne trop profonde, achat à la place : {name}.",
+      "missingPrice": "Pas de prix : {name}.",
+      "noRecipe": "Pas de recette, achat uniquement : {name}.",
+      "reactionBlocked": "Réaction impossible dans l’installation choisie (Athanor ou Tatara requis) : {name}.",
       "iterations": "La demande n’a pas convergé en {limit} itérations.",
-      "unknownSkill": "Données de compétence manquantes pour {name}.",
-      "zeroProbability": "La chance d’invention de {name} est 0 : achat.",
+      "unknownSkill": "Données de compétence manquantes : {name}.",
+      "zeroProbability": "La chance d’invention est 0, achat à la place : {name}.",
       "missingMaterials": "Matériaux sans prix : {names}",
-      "missingProducts": "Produits sans prix : {names}",
-      "bpcShort": "Pas assez d’exécutions BPC pour {name} : il en manque {short} (copier ou acheter un BPC)."
+      "bpcShort": "Pas assez de cycles sur les copies de plans, à copier ou acheter : {name}.",
+      "shortBy": "{name} (il manque {n} cycles)",
+      "many": "{names} et d’autres, {n} au total",
+      "all": "Les {n}"
     },
     "facility": {
       "note": "Chaque activité suit les lieux ci-dessus (partagés avec la page Industrie), sauf si vous choisissez un autre profil d’installation.",
@@ -715,15 +718,13 @@
       "objectiveLabel": "Objectif",
       "objective": {
         "minCost": "Coût minimal",
-        "maxProfit": "Profit maximal",
-        "maxIskPerHour": "ISK par heure maximal",
+        "maxIskPerHour": "Profit maximal par heure de tâche",
         "minTime": "Durée minimale",
         "minCapital": "Capital immobilisé minimal",
         "maxReturn": "Rendement du capital maximal"
       },
       "objectiveNote": {
-        "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée).",
-        "maxProfit": "Comme le coût minimal, mais chaque heure de tâche est valorisée à la valeur ci-dessous (objectifs et revenu fixes). À 0, identique au coût minimal.",
+        "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée). À prix de vente fixes, le coût minimal donne aussi le profit maximal. Si vous indiquez la valeur d’une heure de tâche, chaque heure compte aussi comme un coût.",
         "maxIskPerHour": "Maximise profit ÷ heures de tâche totales (itératif). Les plans sans tâche n’ont pas de valeur horaire et sont ignorés ; la valeur ci-dessous est un plancher.",
         "minTime": "Fin la plus rapide : tout objet ayant un prix est acheté, les objectifs eux-mêmes sont fabriqués.",
         "minCapital": "Essaie l’achat ou la fabrication de chaque composant, déroule tout le plan dans le temps et cherche le pic le plus bas. Sources des plans, production planétaire et transport restent inchangés.",
@@ -758,8 +759,9 @@
       "searching": "Comparaison en cours, {n} essayés…",
       "stopped": "Arrêté après {n} essais. Il peut y avoir mieux. Adoptez-le pour poursuivre.",
       "unmetProfit": "Aucune option n’atteint ce bénéfice. Le plus élevé trouvé est",
-      "unmetBudget": "Aucune option ne respecte cette limite. Le pic le plus bas trouvé est",
-      "compare": "Comparer le capital"
+      "unmetBudget": "Aucune option n’est à la fois rentable et sous la limite. La plus proche : profit",
+      "compare": "Comparer le capital",
+      "allLoss": "Aucune option essayée n’est rentable, le rendement n’a donc pas de sens ici. Essayez plutôt le coût minimal ou le capital immobilisé minimal. Le meilleur profit trouvé est"
     },
     "inv": {
       "t2": "Copie de plan T2",
@@ -857,7 +859,7 @@
       "maxJobHours": "Heures max. par tâche (0 = illimité)",
       "windowHours": "Fenêtre de planification (0 = illimitée)",
       "countRunning": "Compter la production des tâches en cours comme stock",
-      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé. La fenêtre ne compte que pour « ISK par heure max. » : elle limite les heures d’emplacement utilisables.",
+      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé. La fenêtre ne compte que pour « Profit maximal par heure de tâche » : elle limite les heures d’emplacement utilisables.",
       "colMember": "Personnage",
       "colTasks": "Tâches",
       "colRounds": "Tours",
@@ -896,9 +898,10 @@
       },
       "warn": {
         "overSlots": "Emplacements dépassés : {pool} demande {jobs} tâches mais les personnages choisis n’ont que {slots} emplacements libres — environ {rounds} tour(s) (emplacements estimés).",
-        "noEligible": "Aucun personnage choisi ne peut lancer la tâche pour {name} : il manque {skills}.",
-        "manualIneligible": "{member} n’a pas les compétences pour {name} ({skills}) ; assignation automatique à la place.",
-        "duplicate": "{name} ({activity}) : {running} cycles sont déjà en cours, le plan en demande {planned} — ne le lancez pas deux fois (ou comptez la production en cours comme stock)."
+        "noEligible": "Tâches non assignées, durée ou coût inconnus : {names}.",
+        "manualIneligible": "{n} tâches confiées à {member} demandent des compétences manquantes ({skills}) ; elles ont été assignées automatiquement.",
+        "duplicate": "{name} ({activity}) : {running} cycles sont déjà en cours, le plan en demande {planned} — ne le lancez pas deux fois (ou comptez la production en cours comme stock).",
+        "duplicates": "{n} produits ont déjà des tâches en cours ; évitez de les lancer deux fois"
       }
     },
     "batch": {
@@ -1430,7 +1433,20 @@
       },
       "copyBuy": "Copier les achats",
       "buyTip": "Colonnes nom et quantité, uniquement les achats faits ici",
-      "made": "{n} articles produits ici, rien à apporter"
+      "made": "{n} articles produits ici, rien à apporter",
+      "copyAll": "Tout copier",
+      "copyAllTip": "Tout ce qu’il faut ici, sans déduire ce que vous avez ; ce qui est produit ici n’est pas inclus",
+      "group": "Grouper par activité",
+      "kinds": "{n} types",
+      "activity": {
+        "manufacturing": "Fabrication",
+        "reaction": "Réactions",
+        "copying": "Copie",
+        "invention": "Invention et rétro-ingénierie",
+        "refine": "Retraitement",
+        "planet": "Industrie planétaire",
+        "other": "Autres"
+      }
     },
     "planetary": {
       "title": "Industrie planétaire : acheter ou produire",
@@ -1491,6 +1507,75 @@
       "copy": "Copier cet achat",
       "noteOnce": "On suppose que tous les matériaux sont achetés au début.",
       "noteEvery": "Les matériaux sont achetés tous les {n} jours, avant leur utilisation."
+    },
+    "noSell": {
+      "unit": "Coût unitaire",
+      "need": "Saisissez un prix de vente pour voir le bénéfice",
+      "note": "Sans prix de vente : {names}. Les coûts sont calculés normalement, mais pas le bénéfice du plan entier. Pour l’obtenir, saisissez un prix de vente dans la liste des produits ci-dessus.",
+      "ladder": "Sans prix de vente, il n’y a pas de détail du prix de vente au bénéfice. La répartition des coûts ci-dessous n’est pas concernée.",
+      "option": "{name} (prix de vente requis)",
+      "objective": "Cet objectif a besoin des prix de vente et ne s’applique pas pour l’instant. Sans prix de vente : {names}. Saisissez-en un, ou utilisez le coût minimal, la durée minimale ou le capital immobilisé minimal.",
+      "minProfit": "Sans prix de vente, le bénéfice minimum n’est pas pris en compte."
+    },
+    "sale": {
+      "custom": "Personnalisé",
+      "none": "Pas de prix de vente, cliquez pour en saisir un",
+      "note": "Prix de vente pour ce plan uniquement. Les autres plans et les prix des matériaux ne changent pas."
+    },
+    "busy": "Calcul en cours…",
+    "process": {
+      "title": "Source de chaque procédé",
+      "buy": "Acheter",
+      "cheapest": "Le moins cher",
+      "mixed": "Mixte",
+      "unused": "Inutile : le niveau supérieur est acheté",
+      "comma": ", ",
+      "leftovers": "{n} objets sans recette et impossibles à extraire restent à acheter : {names}",
+      "unpriced": "{n} plans sans prix de référence sont restés inchangés",
+      "name": {
+        "manufacturing": "Fabrication",
+        "reaction": "Réactions",
+        "blueprint": "Plans",
+        "planetary": "Industrie planétaire",
+        "refining": "Retraitement",
+        "mining": "Extraction"
+      },
+      "own": {
+        "manufacturing": "Fabriquer",
+        "reaction": "Produire",
+        "blueprint": "Copier et inventer",
+        "planetary": "Produire",
+        "refining": "Retraiter",
+        "mining": "Extraire"
+      },
+      "about": {
+        "manufacturing": "Les produits finis sont toujours fabriqués",
+        "reaction": "Matériaux issus de réactions",
+        "blueprint": "La fabrication utilise vos originaux ; T2 et T3 sont copiés, inventés ou obtenus par rétro-ingénierie, ou achetés en copies",
+        "planetary": "De P1 à P4 et matières premières planétaires. Le moins cher garde votre choix de matières premières",
+        "refining": "Minéraux, matériaux lunaires et produits de glace : les acheter, ou acheter du minerai et le retraiter",
+        "mining": "Minerai, glace et gaz. Ce que vous extrayez compte à sa valeur de vente ; le minerai ne compte que si le retraitement est activé"
+      },
+      "ownOriginal": "Utiliser les miens"
+    },
+    "skills": {
+      "effect": {
+        "time": "durée des tâches",
+        "success": "chance d’invention",
+        "yield": "rendement du retraitement"
+      },
+      "blocked": "Compétences manquantes : aucun personnage choisi ne peut lancer {n} tâches",
+      "partial": "Certains personnages n’ont pas les compétences ; ces tâches sont confiées à ceux qui les ont",
+      "need": "niveau {n} requis",
+      "member": "{name} a le niveau {n}",
+      "jobs": "concerne {n} tâches ({kinds} produits)",
+      "product": "{name} ({activity}) : {n} tâches, niveau {level} requis",
+      "capable": "Personnages ayant cette compétence : {names}",
+      "capableBlocked": "{names} avec cette compétence, mais il en manque d’autres",
+      "slower": "Lancement possible, mais le niveau 5 serait mieux ({n})",
+      "short": "{name} (niveau {n})",
+      "lead": "Les personnages choisis manquent de compétences, {n} tâches ne peuvent pas démarrer : {names}.",
+      "open": "Voir les compétences manquantes"
     }
   },
   "prices": {

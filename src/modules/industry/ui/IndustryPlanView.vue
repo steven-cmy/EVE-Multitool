@@ -15,7 +15,7 @@ import PlanPlanetary from '@/modules/industry/ui/Plan/PlanPlanetary.vue';
 import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
-import { isCapitalObjective } from '@/modules/industry/domain/plan/capitalSearch';
+import { isCapitalObjective, needsSalePrice } from '@/modules/industry/domain/plan/capitalSearch';
 import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
 import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
@@ -32,6 +32,7 @@ import ProfileDrawer from '@/modules/industry/ui/Plan/ProfileDrawer.vue';
 import ProfilePanel from '@/modules/industry/ui/Plan/ProfilePanel.vue';
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import PlanBom from '@/modules/industry/ui/Plan/PlanBom.vue';
+import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -42,6 +43,8 @@ import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanRun from '@/modules/industry/ui/Plan/PlanRun.vue';
 import { usePlanRun } from '@/modules/industry/store/usePlanRun';
+import PlanProcesses from '@/modules/industry/ui/Plan/PlanProcesses.vue';
+import type { ProcessChoice } from '@/modules/industry/domain/plan/process';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
 import { canJumpTo } from '@/shared/route/jump';
 import { parseRouteOffer } from '@/shared/route/routePlan';
@@ -61,7 +64,9 @@ const route = useRoute();
 const router = useRouter();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 const data = usePlan();
-const { store, profiles, nameOf, plan, summary, run } = data;
+const { store, profiles, nameOf, summary, run, busy } = data;
+/** 换了一份计划、还没算完时，不拿上一份的结果顶着 */
+const plan = computed(() => (data.planId.value === store.activeId ? data.plan.value : undefined));
 const execution = usePlanRun(data);
 
 // ---- 加入目标 ----
@@ -201,6 +206,10 @@ const shareOf = (typeID: number, quantity: number): number | undefined => {
   const share = total ? (data.breakdown.value!.unit(typeID) * quantity) / total : Number.NaN;
   return Number.isFinite(share) ? share : undefined;
 };
+/** 一件成品的成本；已经做完、不在计划里的没有 */
+const unitCost = (typeID: number) => (plan.value?.nodes.has(typeID) ? (data.breakdown.value?.unit(typeID) ?? Number.NaN) : Number.NaN);
+/** 不看自定义售价时，这个成品按多少钱卖 */
+const listed = (typeID: number) => data.industryPrices.items.products.value.get(typeID);
 const score = computed<RowScore | undefined>(() => {
   if (sort.value === 'share') return shareOf;
   if (sort.value !== 'diff') return undefined;
@@ -220,30 +229,31 @@ const rows = computed(() =>
     ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID))
     : allRows.value,
 );
-/** 行星产物不跟着“全部自己造”走，已经选了自己产的保留 */
-const recipeTypes = computed(() =>
-  data.universe.value.filter((typeID) => {
-    const recipe = data.book.value.get(typeID);
-    return !!recipe && !targetIds.value.has(typeID) && (recipe.kind !== 'planetary' || store.state.overrides[typeID] === 'build');
-  }),
-);
 // 一次换掉所有组件的来源后，只留第一层，要看哪一支再展开
 const adopt = () => {
   const optimal = data.optimal.value;
-  if (!optimal) return;
+  // 还在算时手上的方案是按改之前的条件挑的
+  if (!optimal || busy.value) return;
   store.adoptOptimum(optimal.methods, optimal.inventions);
   collapseAll();
 };
 /** 按资金挑的方案要先看过对比再采用 */
 const byCapital = computed(() => isCapitalObjective(store.state.objective));
-const openOptimize = () => {
-  tab.value = 'optimize';
+const openTab = (name: (typeof TABS)[number]) => {
+  tab.value = name;
   void nextTick(() => document.querySelector('.plan-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 };
-const setAll = (method: 'buy' | 'build') => {
-  store.buildOnly(method === 'build' ? recipeTypes.value : []);
+/** 所有流程一起换 */
+const setAll = (choice: ProcessChoice) => {
+  void data.chooseSources(
+    data.processes.value.map((entry) => entry.process),
+    choice,
+  );
   collapseAll();
 };
+const allAre = (choice: ProcessChoice) => data.processes.value.every((entry) => entry.status === choice);
+/** 目标就是花钱最少时，按钮把所有流程都按省钱的来；别的目标只换推荐的组件 */
+const simplyCheapest = computed(() => store.state.objective === 'minCost' && !store.state.jobHourValue);
 const anyBuilt = computed(() => buildIds.value.some((typeID) => !targetIds.value.has(typeID)));
 /** 用了库存抵扣：树上能看出哪些材料不够 */
 const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning || !!data.pile.value);
@@ -445,7 +455,10 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       </div>
     </header>
 
-    <div class="panel-body bp-body">
+    <div class="panel-body bp-body" :aria-busy="busy">
+      <div v-if="(busy || data.choosing.value) && plan && summary" class="plan-busy" role="status">
+        <span><i class="plan-spin" />{{ i18n.t('plan.busy') }}</span>
+      </div>
       <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{
         data.bookError.value
       }}</n-alert>
@@ -494,6 +507,25 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             style="width: 100px"
             @update:value="(v: number | null) => store.setTargetQuantity(target.typeID, v ?? 1)"
           />
+          <span class="plan-target-price">
+            {{ i18n.t('plan.noSell.unit') }} <PriceText inline :value="unitCost(target.typeID)" />
+          </span>
+          <span class="plan-target-price">
+            {{ i18n.t('plan.cost.gross') }}
+            <PriceCell
+              :type-id="target.typeID"
+              :name="nameOf(target.typeID)"
+              :item="listed(target.typeID)"
+              :loading="data.pricesLoading.value"
+              sale
+              :custom="store.state.salePrices[target.typeID]"
+              @custom="(price) => store.setSalePrice(target.typeID, price)"
+            />
+            <template v-if="store.state.salePrices[target.typeID] !== undefined">
+              <span v-if="listed(target.typeID)">{{ i18n.t(`prices.origin.${listed(target.typeID)!.origin}`) }} <PriceText inline :value="listed(target.typeID)!.price" /></span>
+              <n-button size="tiny" quaternary @click="store.setSalePrice(target.typeID)">{{ i18n.t('prices.restore') }}</n-button>
+            </template>
+          </span>
           <n-button
             size="tiny"
             quaternary
@@ -530,18 +562,21 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
+          :gaps="data.skillGaps.value"
           @costs="openCosts"
+          @skills="openTab('crew')"
         />
         <div v-if="plan.targets.length || run" ref="views" class="plan-left">
           <n-radio-group :value="shownView" size="small" class="plan-views" :aria-label="i18n.t('plan.views.label')" @update:value="(value: View) => (view = value)">
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
-            <n-button size="small" type="primary" :disabled="!byCapital && (!data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
-              i18n.t(store.state.objective === 'minCost' ? 'plan.tools.cheapest' : byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
+            <n-button v-if="simplyCheapest" size="small" type="primary" :disabled="busy || data.choosing.value || data.pricesLoading.value || allAre('cheapest')" @click="setAll('cheapest')">{{ i18n.t('plan.tools.cheapest') }}</n-button>
+            <n-button v-else size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openTab('optimize') : adopt()">{{
+              i18n.t(byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
-            <n-button size="small" :disabled="!anyBuilt" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
-            <n-button size="small" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
+            <n-button size="small" :disabled="data.choosing.value || allAre('buy')" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
+            <n-button size="small" :disabled="data.choosing.value || allAre('build')" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
             <n-button v-if="store.previous" size="small" @click="store.undoMethods()">{{ i18n.t('plan.tools.undo') }}</n-button>
             <span class="plan-spacer" />
             <n-checkbox v-if="shownView === 'list'" v-model:checked="flat" size="small">{{ i18n.t('plan.table.flat') }}</n-checkbox>
@@ -550,6 +585,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
               <n-button size="small" quaternary @click="collapseAll">{{ i18n.t('plan.tools.collapseAll') }}</n-button>
             </template>
           </div>
+          <PlanProcesses v-if="shownView !== 'capital'" :data="data" :name-of="nameOf" />
           <PlanFlow
             v-if="shownView === 'flow'"
             v-model:focus="focus"
@@ -642,6 +678,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </div>
       </template>
 
+      <p v-else-if="busy" class="plan-busy-first" role="status"><i class="plan-spin" />{{ i18n.t('plan.busy') }}</p>
+
       <template v-if="plan && summary">
         <div class="eve-tabs plan-tabs" role="tablist">
           <button
@@ -657,7 +695,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             {{ i18n.t(`plan.tabs.${name}`) }}
           </button>
         </div>
-        <section v-show="tab === 'jobs'">
+        <section v-if="tab === 'jobs'">
           <JobTable
             :plan="plan"
             :name-of="nameOf"
@@ -674,14 +712,14 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         <section v-show="tab === 'optimize'">
           <PlanOptimizeBar
             :objective="store.state.objective"
-            :slot-hour-value="store.state.slotHourValue"
+            :job-hour-value="store.state.jobHourValue"
             :plan="plan"
             :summary="summary"
             :optimal="data.optimal.value"
             :optimal-summary="data.optimalSummary.value"
             :disagreements="data.disagreements.value.size"
             :only-disagree="onlyDisagree"
-            :loading="data.pricesLoading.value || (!byCapital && !data.optimal.value)"
+            :loading="busy || data.pricesLoading.value || (!byCapital && !data.optimal.value && !(data.unsold.value && needsSalePrice(store.state.objective)))"
             :current-capital="data.currentCapital.value?.found"
             :optimal-capital="data.optimalCapital.value"
             :running="!!run"
@@ -698,7 +736,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @buy-every="(days) => store.setBuyEvery(days)"
             :name-of="nameOf"
             @objective="(value) => store.setObjective(value)"
-            @slot="(value) => store.setSlotHourValue(value)"
+            @slot="(value) => store.setJobHourValue(value)"
             @adopt="adopt"
             @filter="(value) => (onlyDisagree = value)"
           />
@@ -789,9 +827,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     <!-- 窄屏：汇总固定在底部，点开看全部 -->
     <div v-if="narrow && plan && summary && !run" class="plan-bar" @click="summaryDrawer = true">
       <span
-        >{{ i18n.t('plan.summary.profit') }}
-        <b :class="{ 'is-negative': summary.profit < 0 }"
-          ><PriceText inline :value="summary.profit" /></b
+        >{{ i18n.t(data.unsold.value ? 'plan.opt.cost' : 'plan.summary.profit') }}
+        <b :class="{ 'is-negative': !data.unsold.value && summary.profit < 0 }"
+          ><PriceText inline :value="data.unsold.value ? summary.goodsCost : summary.profit" /></b
       ></span>
       <span v-if="summary.perCriticalHour !== undefined" class="plan-bar-hour"
         >{{ i18n.t('plan.summary.perCriticalHourShort') }}
@@ -812,7 +850,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
+          :gaps="data.skillGaps.value"
           @costs="openCosts"
+          @skills="openTab('crew')"
         />
       </n-drawer-content>
     </n-drawer>
@@ -844,8 +884,67 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   padding: 0;
   list-style: none;
 }
+/* 只用 transform 和 opacity：这两样不靠页面主线程，算得正忙时也照样转 */
+.plan-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent, currentColor);
+  border-radius: 50%;
+  animation: plan-spin 0.8s linear infinite;
+  will-change: transform;
+}
+@keyframes plan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 很快就算完的不闪一下 */
+@keyframes plan-busy-in {
+  from {
+    opacity: 0;
+  }
+}
+.plan-busy {
+  position: sticky;
+  top: var(--s3);
+  z-index: 5;
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.plan-busy span,
+.plan-busy-first {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  animation: plan-busy-in 0.12s linear 0.15s backwards;
+}
+.plan-busy span {
+  height: max-content;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel, #10161c);
+  font-size: var(--t-sm);
+}
+.plan-busy-first {
+  justify-content: center;
+  padding: var(--s4);
+  color: var(--muted);
+}
+.plan-target-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+  font-size: var(--t-xs);
+  color: var(--muted);
+  white-space: nowrap;
+}
 .plan-targets li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
   padding: 2px var(--s2);

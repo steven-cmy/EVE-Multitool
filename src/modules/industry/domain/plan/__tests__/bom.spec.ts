@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bomOf, bomText, boughtHere, madeHere, outsideOf, outstanding, purchases, shortOf, type BomSite } from '../bom';
+import { bomOf, bomText, boughtHere, everything, madeHere, outsideOf, outstanding, purchases, shortOf, splitLine, type BomSite } from '../bom';
 import { ANYWHERE, finishStep, startStep, type Flow, type PlanRun, type RunStep } from '../run';
 
 const [JITA, HOME, REACT] = [1, 2, 3];
@@ -63,6 +63,28 @@ describe('按地点的物料清单', () => {
     expect(lineOf(sites, HOME, BAR)!.sources).toEqual([expect.objectContaining({ kind: 'coming', quantity: 100 })]);
     run = startStep(finishStep(run, 'in:1:2', 3), 'part', 4);
     expect(lineOf(bomOf(run), HOME, BAR)).toMatchObject({ need: 40, have: 40 });
+  });
+
+  it('按活动拆开：运走的按运到以后的用途分，每一列加起来不变；复制全部不扣已有的', () => {
+    const both = [
+      step('buy', 'buy', [], [flow(BAR, 100, JITA)], { cost: 500 }),
+      haul(JITA, HOME, 'in', [[BAR, 100]]),
+      step('goo', 'job', [flow(BAR, 33, HOME)], [flow(GOO, 5, HOME)], { job: { ...job(GOO)!, kind: 'reaction' } }),
+      step('ship', 'job', [flow(GOO, 5, HOME), flow(BAR, 67, HOME)], [flow(SHIP, 1, HOME)], { job: job(SHIP) }),
+    ];
+    const sites = bomOf(runOf(both, { opening: [flow(BAR, 10, JITA)] }));
+    const bought = lineOf(sites, JITA, BAR)!;
+    const parts = splitLine(bought);
+    expect(parts.map((part) => [part.activity, part.line.need])).toEqual([
+      ['manufacturing', 67],
+      ['reaction', 33],
+    ]);
+    expect(parts.reduce((sum, part) => sum + part.line.have, 0)).toBe(bought.have);
+    expect(parts.reduce((sum, part) => sum + boughtHere(part.line)!.cost, 0)).toBeCloseTo(boughtHere(bought)!.cost);
+    expect(splitLine(lineOf(sites, HOME, GOO)!)).toEqual([{ activity: 'manufacturing', line: lineOf(sites, HOME, GOO) }]);
+    expect(everything(sites[0]!)).toEqual([{ typeID: BAR, quantity: 100 }]);
+    // 在这里做出来的不用备
+    expect(everything(sites[1]!)).toEqual([{ typeID: BAR, quantity: 100 }]);
   });
 
   it('没选运法时没有运输步骤，两边也都写清楚', () => {

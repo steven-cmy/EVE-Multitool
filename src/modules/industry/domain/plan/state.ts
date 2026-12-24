@@ -6,6 +6,7 @@ import { defaultRefining, parseRefining, type RefiningState } from './refining';
 import { parseSelfSource } from './supply';
 import type { PlanTarget } from './resolve';
 import { parseRun, type PlanRun } from './run';
+import { parseCheapest, type Process } from './process';
 import { BLUEPRINT_WAYS, DEFAULT_INVENTION_PREFS } from './types';
 import type { Activity, BlueprintPrefs, InventionPrefs, Objective, SelfSource } from './types';
 
@@ -70,9 +71,13 @@ export function parseCrew(raw: unknown): CrewState {
 export interface PlanState {
   version: 1;
   targets: PlanTarget[];
+  /** 成品的自定义单价，只在这份计划里代替市场价；同一种物品当材料用时不看它 */
+  salePrices: Record<number, number>;
   /** typeID → 买 / 造；自动不存 */
   overrides: Record<number, 'buy' | 'build'>;
   selfSources: Record<number, SelfSource>;
+  /** 整个流程按省钱选过的，记下当时选了什么；后来改过就对不上了 */
+  cheapest: Partial<Record<Process, string>>;
   /** 各活动用哪个设施档案；SITE_FACILITY_ID = 跟随工业页选的生产地点 */
   facilities: Record<Activity, string>;
   /** 已经检查过要不要改成跟随生产地点（只在有这个选项之前保存的计划上做一次） */
@@ -83,8 +88,8 @@ export interface PlanState {
   priceId: string;
   /** 优化目标（推荐与「采用最优」按它来） */
   objective: Objective;
-  /** 一个任务小时折多少 ISK（maxProfit / maxIskPerHour 用） */
-  slotHourValue: number;
+  /** 一个任务小时折多少 ISK（minCost / maxIskPerHour 用），0 = 不折 */
+  jobHourValue: number;
   /** 最少资金占用时利润不能低于多少；没填就不限 */
   minProfit?: number;
   /** 资金回报率最高时最高占用不能超过多少；没填就不限 */
@@ -133,8 +138,10 @@ export interface PlanState {
 export const defaultPlanState = (): PlanState => ({
   version: 1,
   targets: [],
+  salePrices: {},
   overrides: {},
   selfSources: {},
+  cheapest: {},
   facilities: {
     manufacturing: SITE_FACILITY_ID,
     reaction: SITE_FACILITY_ID,
@@ -146,7 +153,7 @@ export const defaultPlanState = (): PlanState => ({
   characterChosen: false,
   priceId: 'default-price',
   objective: 'minCost',
-  slotHourValue: 0,
+  jobHourValue: 0,
   buyEvery: 0,
   inventions: {},
   blueprints: {},
@@ -159,7 +166,7 @@ export const defaultPlanState = (): PlanState => ({
   stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false, usePile: true },
 });
 
-const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
+const OBJECTIVES: readonly Objective[] = ['minCost', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
 
 const optionalPrice = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
@@ -197,6 +204,17 @@ const positiveInt = (value: unknown): number | undefined =>
 
 const finiteNonNegative = (value: unknown, fallback = 0): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+
+/** 只留现在的成品的，0 和负数不算价格 */
+function parseSalePrices(raw: unknown, targets: readonly PlanTarget[]): Record<number, number> {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    targets.flatMap(({ typeID }) => {
+      const price = optionalPrice(v[typeID]);
+      return price ? [[typeID, price]] : [];
+    }),
+  );
+}
 
 export function parsePlanState(raw: unknown): PlanState {
   const fallback = defaultPlanState();
@@ -263,6 +281,7 @@ export function parsePlanState(raw: unknown): PlanState {
   return {
     version: 1,
     targets,
+    salePrices: parseSalePrices(p.salePrices, targets),
     overrides,
     selfSources,
     facilities,
@@ -271,7 +290,9 @@ export function parsePlanState(raw: unknown): PlanState {
     characterChosen: p.characterChosen === true,
     priceId: typeof p.priceId === 'string' && p.priceId ? p.priceId : fallback.priceId,
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
-    slotHourValue: finiteNonNegative(p.slotHourValue),
+    // 以前叫 slotHourValue，而且最低成本不看它；“最高利润”并进了最低成本，它的价值要留着
+    jobHourValue: finiteNonNegative(p.jobHourValue ?? (p.objective === 'maxProfit' || p.objective === 'maxIskPerHour' ? (p as Record<string, unknown>).slotHourValue : 0)),
+    cheapest: parseCheapest(p.cheapest),
     minProfit: optionalPrice(p.minProfit),
     budget: optionalPrice(p.budget),
     buyEvery: finiteNonNegative(p.buyEvery),

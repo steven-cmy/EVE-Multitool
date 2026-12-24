@@ -583,7 +583,8 @@
       "total": "{jobs} jobs · {rounds} round(s) · done in {finish}",
       "member": "Character",
       "unassigned": "Unassigned",
-      "window": "Start → end"
+      "window": "Start → end",
+      "more": "Show more ({n} left)"
     },
     "activity": {
       "manufacturing": "Manufacturing",
@@ -623,17 +624,19 @@
       "original": "Blueprint original"
     },
     "warn": {
-      "cycle": "Circular recipe at {name}: it is forced to be bought.",
-      "depth": "Chain too deep at {name}: expansion stopped and it is bought.",
-      "missingPrice": "No price for {name}.",
-      "noRecipe": "{name} has no recipe and can only be bought.",
-      "reactionBlocked": "{name} cannot be reacted in the chosen facility (Athanor/Tatara needed).",
+      "cycle": "Circular recipe, bought instead: {name}.",
+      "depth": "Chain too deep, bought instead: {name}.",
+      "missingPrice": "No price: {name}.",
+      "noRecipe": "No recipe, can only be bought: {name}.",
+      "reactionBlocked": "Cannot be reacted in the chosen facility (Athanor or Tatara needed): {name}.",
       "iterations": "Demand did not converge within {limit} iterations.",
-      "unknownSkill": "Skill data missing for {name}.",
-      "zeroProbability": "Invention chance for {name} is 0, so it is bought.",
+      "unknownSkill": "Skill data missing: {name}.",
+      "zeroProbability": "Invention chance is 0, bought instead: {name}.",
       "missingMaterials": "Materials without a price: {names}",
-      "missingProducts": "Products without a price: {names}",
-      "bpcShort": "Not enough BPC runs for {name}: {short} more runs needed (copy or buy another BPC)."
+      "bpcShort": "Not enough blueprint copy runs, copy or buy more: {name}.",
+      "shortBy": "{name} ({n} runs short)",
+      "many": "{names} and more, {n} in total",
+      "all": "All {n}"
     },
     "facility": {
       "note": "Each activity follows the sites above (shared with the Industry page) unless you pick a separate facility profile.",
@@ -715,15 +718,13 @@
       "objectiveLabel": "Objective",
       "objective": {
         "minCost": "Lowest cost",
-        "maxProfit": "Highest profit",
-        "maxIskPerHour": "Highest ISK per hour",
+        "maxIskPerHour": "Most profit per job hour",
         "minTime": "Shortest time",
         "minCapital": "Least capital tied up",
         "maxReturn": "Highest return on capital"
       },
       "objectiveNote": {
-        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention).",
-        "maxProfit": "Same as lowest cost, but every job hour is charged at the value below (the targets and revenue are fixed). With 0 it equals lowest cost.",
+        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention). With fixed selling prices, lowest cost is also highest profit. If you set a value for a job hour, each job hour also counts as cost.",
         "maxIskPerHour": "Maximises profit ÷ total job hours (iterative). Plans with no jobs have no hourly figure and are skipped; the value below is a floor.",
         "minTime": "Fastest finish: buy every item that has a price, but the targets themselves are still built.",
         "minCapital": "Tries buying or building each component, runs the whole plan through time, and looks for the lowest peak. Blueprint sources, planetary production and transport stay as chosen.",
@@ -758,8 +759,9 @@
       "searching": "Comparing, {n} tried so far…",
       "stopped": "Stopped after {n} tries. There may be a better one. Adopt it to keep looking.",
       "unmetProfit": "No option reaches that profit. The highest found is",
-      "unmetBudget": "No option stays within that limit. The lowest peak found is",
-      "compare": "Compare capital"
+      "unmetBudget": "No option both makes a profit and stays within the limit. The closest: profit",
+      "compare": "Compare capital",
+      "allLoss": "None of the options tried makes a profit, so the return means nothing here. Try lowest cost or least capital tied up instead. The best profit found is"
     },
     "inv": {
       "t2": "T2 blueprint copy",
@@ -857,7 +859,7 @@
       "maxJobHours": "Max hours per job (0 = no limit)",
       "windowHours": "Planning window (0 = no limit)",
       "countRunning": "Count output of running jobs as stock",
-      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher. The window only matters for “max ISK per hour”: it limits the slot-hours the plan may use.",
+      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher. The window only matters for “Most profit per job hour”: it limits the slot-hours the plan may use.",
       "colMember": "Character",
       "colTasks": "Jobs",
       "colRounds": "Rounds",
@@ -896,9 +898,10 @@
       },
       "warn": {
         "overSlots": "Over slot capacity: {pool} needs {jobs} jobs but the selected characters have {slots} free slots — about {rounds} round(s) (slots are an estimate).",
-        "noEligible": "No selected character can run the job for {name}: missing {skills}.",
-        "manualIneligible": "{member} lacks the skills for {name} ({skills}); it was assigned automatically instead.",
-        "duplicate": "{name} ({activity}): {running} runs are already running, the plan needs {planned} — don’t start it twice (or count running output as stock)."
+        "noEligible": "These jobs could not be assigned because their time or cost is unknown: {names}.",
+        "manualIneligible": "{n} jobs given to {member} need skills they lack ({skills}); they were assigned automatically.",
+        "duplicate": "{name} ({activity}): {running} runs are already running, the plan needs {planned} — don’t start it twice (or count running output as stock).",
+        "duplicates": "{n} products already have jobs running; avoid starting them twice"
       }
     },
     "batch": {
@@ -1430,7 +1433,20 @@
       },
       "copyBuy": "Copy what to buy",
       "buyTip": "Name and quantity columns; only what you buy here",
-      "made": "{n} items made here, nothing extra to bring"
+      "made": "{n} items made here, nothing extra to bring",
+      "copyAll": "Copy all",
+      "copyAllTip": "Everything this place needs, without deducting what you have; items made here are left out",
+      "group": "Group by activity",
+      "kinds": "{n} items",
+      "activity": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reactions",
+        "copying": "Copying",
+        "invention": "Invention and reverse engineering",
+        "refine": "Reprocessing",
+        "planet": "Planetary Industry",
+        "other": "Other"
+      }
     },
     "planetary": {
       "title": "Planetary industry: buy or produce",
@@ -1491,6 +1507,75 @@
       "copy": "Copy this purchase",
       "noteOnce": "Materials are assumed to be bought all at the start.",
       "noteEvery": "Materials are bought every {n} days, in time for use."
+    },
+    "noSell": {
+      "unit": "Unit cost",
+      "need": "Enter a sale price to see the profit",
+      "note": "No sale price: {names}. Costs are calculated as usual, but not the profit of the whole plan. Enter a sale price in the product list above to get it.",
+      "ladder": "Without a sale price there is no breakdown from sale price to profit. The cost breakdown below is not affected.",
+      "option": "{name} (needs a sale price)",
+      "objective": "This goal needs sale prices, so it does not apply now. No sale price: {names}. Enter one, or use lowest cost, shortest time or least capital tied up.",
+      "minProfit": "Without a sale price, the minimum profit is ignored."
+    },
+    "sale": {
+      "custom": "Custom",
+      "none": "No sale price, click to enter",
+      "note": "Sale price for this plan only. Other plans and material prices are not affected."
+    },
+    "busy": "Calculating…",
+    "process": {
+      "title": "Source of each process",
+      "buy": "Buy",
+      "cheapest": "Cheapest",
+      "mixed": "Mixed",
+      "unused": "Not needed: the level above is bought",
+      "comma": ", ",
+      "leftovers": "{n} items have no recipe and cannot be harvested, so they are still bought: {names}",
+      "unpriced": "{n} blueprints have no reference price and were left as they were",
+      "name": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reactions",
+        "blueprint": "Blueprints",
+        "planetary": "Planetary Industry",
+        "refining": "Reprocessing",
+        "mining": "Mining"
+      },
+      "own": {
+        "manufacturing": "Build",
+        "reaction": "Build",
+        "blueprint": "Copy and invent",
+        "planetary": "Produce",
+        "refining": "Reprocess",
+        "mining": "Mine"
+      },
+      "about": {
+        "manufacturing": "The final products are always built",
+        "reaction": "Materials made by reactions",
+        "blueprint": "Manufacturing uses your own originals; T2 and T3 are copied, invented or reverse engineered, or bought as copies",
+        "planetary": "P1 to P4 and raw planetary materials. Cheapest keeps your current choice of raw materials",
+        "refining": "Minerals, moon materials and ice products: buy them, or buy ore and reprocess it",
+        "mining": "Ore, ice and gas. What you mine counts at what it would sell for; ore only matters with reprocessing on"
+      },
+      "ownOriginal": "Use my own"
+    },
+    "skills": {
+      "effect": {
+        "time": "job time",
+        "success": "invention chance",
+        "yield": "reprocessing yield"
+      },
+      "blocked": "Skills missing: none of the selected characters can start {n} jobs",
+      "partial": "Some characters lack the skills; these jobs went to characters who have them",
+      "need": "needs level {n}",
+      "member": "{name} has level {n}",
+      "jobs": "affects {n} jobs ({kinds} products)",
+      "product": "{name} ({activity}): {n} jobs, needs level {level}",
+      "capable": "Characters with this skill: {names}",
+      "capableBlocked": "{names} have this skill but lack others",
+      "slower": "Jobs can start, but training these to level 5 helps ({n})",
+      "short": "{name} (level {n})",
+      "lead": "The selected characters lack skills, so {n} jobs cannot start: {names}.",
+      "open": "Show missing skills"
     }
   },
   "prices": {

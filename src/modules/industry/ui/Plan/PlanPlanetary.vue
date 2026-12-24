@@ -13,6 +13,7 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
 const { store, planetary } = props.data;
+props.data.need('planetaryWays');
 const use = computed(() => props.data.planetaryUse.value);
 const limit = computed(() => planetary.colonyLimit.value);
 

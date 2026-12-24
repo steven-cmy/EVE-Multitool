@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import { searchCapital, type SearchInput, type SearchResult } from '@/modules/industry/domain/plan/capitalSearch';
 
 /** 改动停下多久再开始算；每次最多连着算多久，中间让页面有空响应 */
@@ -6,8 +6,10 @@ const [SETTLE_MS, SLICE_MS] = [250, 24];
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** 在后台一点点挑资金上最好的方案；计划一变就从头再来。source 没有值时不算 */
-export function useCapitalSearch<T>(source: () => SearchInput<T> | undefined) {
+export function useCapitalSearch<T>(source: Readonly<Ref<SearchInput<T> | undefined>>) {
   const result = shallowRef<SearchResult<T>>();
+  /** 结果是按哪一份条件找的；条件已经变了就不能用 */
+  const found = shallowRef<SearchInput<T>>();
   const searching = ref(false);
   const tried = ref(0);
   let turn = 0;
@@ -19,6 +21,7 @@ export function useCapitalSearch<T>(source: () => SearchInput<T> | undefined) {
       let next = attempts.next();
       while (!next.done && performance.now() < until) next = attempts.next();
       if (next.done) {
+        found.value = input;
         result.value = next.value;
         searching.value = false;
         return;
@@ -39,5 +42,5 @@ export function useCapitalSearch<T>(source: () => SearchInput<T> | undefined) {
     { immediate: true },
   );
   onScopeDispose(() => (turn += 1));
-  return { result, searching, tried };
+  return { result, found, searching, tried };
 }

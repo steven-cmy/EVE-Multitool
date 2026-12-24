@@ -177,7 +177,8 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
           continue;
         }
         addPart(step, time.start + wait * DAY, rest, (step.cost ?? Number.NaN) * rest, (flow) => flow.quantity - gotOf(step, flow.typeID));
-        const listing = step.kind === 'sell' && wait > 0 ? (step.income ?? Number.NaN) * rest * listingShare : 0;
+        // 没有售价就不知道经纪费多少，不算进占用，别的照常
+        const listing = step.kind === 'sell' && wait > 0 ? (step.income ?? 0) * rest * listingShare : 0;
         if (listing !== 0) {
           // 挂单时付，卖掉时收回；利润里已经扣过
           add(time.start, step.takes.map((flow) => ({ ...flow, quantity: flow.quantity - gotOf(step, flow.typeID) })), () => {
@@ -316,7 +317,8 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
     profit,
     yield: known ? profit / average : undefined,
     yieldPerDay: known ? profit / average / days : undefined,
-    payback: unsold ? undefined : (end - start) / 1000,
+    // 没有售价，不知道收不收得回
+    payback: unsold || !Number.isFinite(profit) ? undefined : (end - start) / 1000,
   };
 }
 

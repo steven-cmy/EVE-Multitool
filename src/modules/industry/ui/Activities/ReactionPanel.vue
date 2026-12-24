@@ -144,6 +144,8 @@ const materialCost = computed(() => rawRows.value.reduce((sum, row) => sum + row
 const fees = useTradeFees((skillID) => api.level.value(skillID));
 const productPrice = computed(() => (root.value ? priceOrNaN(priced.prices.products.value, root.value.productTypeID) : 0));
 const revenue = computed(() => (first.value ? first.value.result.outputQuantity * productPrice.value : 0));
+/** 材料加任务费；没有售价时只看它 */
+const totalCost = computed(() => materialCost.value + (chain.value?.fee ?? 0));
 const wallSeconds = computed(() => chain.value?.criticalSeconds ?? 0);
 const profit = computed(() => {
   if (!chain.value) return undefined;
@@ -426,6 +428,14 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
           <h2>{{ $t('reaction.profit.title') }}</h2>
           <div class="bp-stats">
             <div class="bp-stat">
+              <span>{{ $t('plan.opt.cost') }}</span>
+              <strong><PriceText :value="totalCost" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('plan.noSell.unit') }}</span>
+              <strong><PriceText :value="totalCost / (first?.result.outputQuantity ?? 0)" /></strong>
+            </div>
+            <div class="bp-stat">
               <span>{{ $t('reaction.profit.productPrice') }}</span>
               <strong><PriceCell :type-id="root.productTypeID" :name="nameOf(root.productTypeID)" :item="priced.items.products.value.get(root.productTypeID)" :loading="priced.loading.value" /></strong>
             </div>
@@ -450,6 +460,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
               <strong><PriceText :value="profit.perSlotHour" /></strong>
             </div>
           </div>
+          <p v-if="!priced.loading.value && Number.isNaN(productPrice)" class="bp-note">{{ $t('plan.noSell.need') }}</p>
           <p class="bp-note">{{ $t('reaction.profit.note', { tax: fees.salesTaxPercent.value, broker: fees.brokerPercent.value }) }}</p>
         </section>
       </template>

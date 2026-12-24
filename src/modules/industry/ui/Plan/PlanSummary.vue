@@ -5,6 +5,7 @@ import { formatJobDuration } from '@/modules/industry/ui/format';
 import PlanCostBar from './PlanCostBar.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import type { AssignResult } from '@/modules/industry/domain/plan/assign';
+import type { SkillGaps } from '@/modules/industry/domain/plan/skillGaps';
 import type { PriceSteps } from '@/modules/industry/domain/plan/breakdown';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
@@ -23,10 +24,12 @@ const props = defineProps<{
   steps?: PriceSteps;
   /** 用掉的囤货：入库成本，和现在卖掉能拿多少 */
   stock?: { cost: number; sell: number };
+  /** 参与的角色都开不了的任务，和缺的技能 */
+  gaps?: SkillGaps;
   /** 自产的材料按多少钱算进成本，和真正要付多少 */
   own?: { value: number; spend: number | undefined };
 }>();
-const emit = defineEmits<{ costs: [] }>();
+const emit = defineEmits<{ costs: []; skills: [] }>();
 const i18n = useI18n();
 
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(1)}%`);
@@ -36,26 +39,50 @@ const perMakespanHour = computed(() =>
   props.schedule && props.schedule.makespan > 0 ? (props.summary.profit / props.schedule.makespan) * 3600 : undefined,
 );
 
+/** 没有售价的成品：只算成本 */
+const unsold = computed(() => (props.pricesLoading ? [] : props.summary.missingProducts));
+const single = computed(() => (props.plan.targets.length === 1 ? props.plan.targets[0]!.quantity : undefined));
+
+/** 一条最多写几个名字，全部的展开看 */
+const SHOWN = 5;
+const shorten = (names: readonly string[]) => {
+  const comma = i18n.t('plan.process.comma');
+  return names.length > SHOWN ? i18n.t('plan.warn.many', { names: names.slice(0, SHOWN).join(comma), n: names.length }) : names.join(comma);
+};
+/** 同一种问题合成一条 */
 const warnings = computed(() => {
-  const list: string[] = [];
-  const names = (ids: number[]) => ids.map((id) => props.nameOf(id)).join(', ');
+  const list: { key: string; text: string; all: string[] }[] = [];
+  const push = (key: string, all: string[], params: Record<string, unknown> = {}) => list.push({ key, text: i18n.t(`plan.warn.${key}`, { name: shorten(all), names: shorten(all), ...params }), all: all.length > SHOWN ? all : [] });
+  const byKind = new Map<string, string[]>();
   for (const warning of props.plan.warnings) {
-    list.push(i18n.t(`plan.warn.${warning.kind}`, { name: 'typeID' in warning ? props.nameOf(warning.typeID) : '', limit: 'limit' in warning ? warning.limit : 0, short: 'short' in warning ? warning.short : 0 }));
+    if (warning.kind === 'iterations') push(warning.kind, [], { limit: warning.limit });
+    // 没有价格的材料下面一起列
+    else if (warning.kind !== 'missingPrice' || !props.summary.missingMaterials.includes(warning.typeID)) {
+      const name = props.nameOf(warning.typeID);
+      const text = warning.kind === 'bpcShort' ? i18n.t('plan.warn.shortBy', { name, n: warning.short }) : name;
+      byKind.set(warning.kind, [...(byKind.get(warning.kind) ?? []), text]);
+    }
   }
-  if (props.summary.missingMaterials.length) list.push(i18n.t('plan.warn.missingMaterials', { names: names(props.summary.missingMaterials) }));
-  if (props.summary.missingProducts.length) list.push(i18n.t('plan.warn.missingProducts', { names: names(props.summary.missingProducts) }));
+  for (const [kind, names] of byKind) push(kind, [...new Set(names)]);
+  if (props.summary.missingMaterials.length) push('missingMaterials', props.summary.missingMaterials.map(props.nameOf));
   return list;
 });
+const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill) => i18n.t('plan.skills.short', { name: props.nameOf(skill.typeID), n: skill.level }))));
 </script>
 
 <template>
   <aside class="plan-summary" :aria-label="i18n.t('plan.summary.title')" :aria-busy="pricesLoading">
     <p v-if="progress" class="bp-note">{{ i18n.t('plan.summary.loading', { done: progress.done, total: progress.total }) }}</p>
     <dl>
+      <div class="plan-total" :class="{ 'is-lead': unsold.length }">
+        <dt>{{ i18n.t('plan.opt.cost') }}</dt>
+        <dd><PriceText inline :value="summary.goodsCost" /></dd>
+        <small v-if="single && single > 1" class="bp-note">{{ i18n.t('plan.noSell.unit') }} <PriceText inline :value="summary.goodsCost / single" /></small>
+      </div>
       <div class="plan-profit" :class="{ 'is-negative': summary.profit < 0 }">
         <dt>{{ i18n.t('plan.summary.profit') }}</dt>
         <dd><PriceText inline :value="summary.profit" /></dd>
-        <small class="bp-note">{{ i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
+        <small class="bp-note">{{ unsold.length ? i18n.t('plan.noSell.need') : i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.revenue') }}</dt>
@@ -147,7 +174,18 @@ const warnings = computed(() => {
       </li>
     </ul>
     </details>
-    <n-alert v-for="text in warnings" :key="text" type="warning" class="plan-warning" :bordered="false">{{ text }}</n-alert>
+    <n-alert v-if="unsold.length" type="info" class="plan-warning" :bordered="false">{{ i18n.t('plan.noSell.note', { names: unsold.map(nameOf).join(', ') }) }}</n-alert>
+    <n-alert v-if="gaps?.blocked.length" type="warning" class="plan-warning" :bordered="false">
+      {{ i18n.t('plan.skills.lead', { n: gaps.blockedJobs, names: skillNames }) }}
+      <n-button size="tiny" @click="emit('skills')">{{ i18n.t('plan.skills.open') }}</n-button>
+    </n-alert>
+    <n-alert v-for="warning in warnings" :key="warning.key" type="warning" class="plan-warning" :bordered="false">
+      {{ warning.text }}
+      <details v-if="warning.all.length">
+        <summary>{{ i18n.t('plan.warn.all', { n: warning.all.length }) }}</summary>
+        {{ warning.all.join(i18n.t('plan.process.comma')) }}
+      </details>
+    </n-alert>
   </aside>
 </template>
 
@@ -163,7 +201,7 @@ const warnings = computed(() => {
 }
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
   gap: var(--s3) var(--s4);
   margin: 0;
 }
@@ -187,6 +225,16 @@ dt {
 dd {
   margin: 0;
   font-size: var(--t-md);
+}
+.plan-profit {
+  order: -1;
+}
+.plan-total.is-lead {
+  order: -2;
+}
+.plan-total.is-lead dd {
+  font-size: var(--t-lg);
+  font-weight: 600;
 }
 .plan-profit dd {
   font-size: var(--t-lg);

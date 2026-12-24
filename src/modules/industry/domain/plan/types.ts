@@ -172,8 +172,8 @@ export type Warning =
 // P2：全链发明与最优推荐
 // ---------------------------------------------------------------------------
 
-/** 优化目标：最低成本 / 最高利润（可把任务小时折成钱）/ 最高每小时 ISK / 最短时间 / 最少资金占用 / 资金回报率最高 */
-export type Objective = 'minCost' | 'maxProfit' | 'maxIskPerHour' | 'minTime' | 'minCapital' | 'maxReturn';
+/** 优化目标：最低成本（可把任务小时折成钱）/ 每个任务小时赚最多 / 最短时间 / 最少资金占用 / 资金回报率最高 */
+export type Objective = 'minCost' | 'maxIskPerHour' | 'minTime' | 'minCapital' | 'maxReturn';
 
 /** T2 BPC：买现成的 / 发明 / 交给计划决定 */
 export type T2Mode = 'buy' | 'invent' | 'auto';

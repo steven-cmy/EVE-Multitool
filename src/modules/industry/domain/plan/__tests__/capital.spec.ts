@@ -66,6 +66,14 @@ describe('资金占用', () => {
     expect(result.average).toBeCloseTo((1100 + 2 * 1150 + 7 * 1210) / 10, 6);
     expect(result.yieldPerDay).toBeCloseTo(result.yield! / 10, 9);
   });
+  it('没有售价：占用照常算，利润、回报率和收回时间不给', () => {
+    const unsold = steps().map((entry) => (entry.kind === 'sell' ? { ...entry, income: undefined } : entry));
+    const result = capitalOf({ run: runOf({ steps: unsold }), now: NOW, sellDays: 4, listingShare: 0.02 })!;
+    expect(result.peak.total).toBeCloseTo(1210, 6);
+    expect(result.profit).toBeNaN();
+    expect(result.yieldPerDay).toBeUndefined();
+    expect(result.payback).toBeUndefined();
+  });
   it('没填多久卖掉：只算到成品备齐，成品一直压着', () => {
     const result = capitalOf({ run: runOf(), now: NOW })!;
     balanced(result);

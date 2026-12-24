@@ -583,7 +583,8 @@
       "total": "{jobs} 个任务 · {rounds} 轮 · {finish} 完工",
       "member": "角色",
       "unassigned": "未分配",
-      "window": "开始 → 结束"
+      "window": "开始 → 结束",
+      "more": "再显示一些（还有 {n} 个）"
     },
     "activity": {
       "manufacturing": "制造",
@@ -623,17 +624,19 @@
       "original": "蓝图原版"
     },
     "warn": {
-      "cycle": "{name} 的配方形成循环，已强制改为购买。",
-      "depth": "{name} 处产业链过深，已停止展开并改为购买。",
-      "missingPrice": "{name} 没有价格。",
-      "noRecipe": "{name} 没有配方，只能购买。",
-      "reactionBlocked": "{name} 无法在所选设施反应（需要阿塔诺/塔塔拉）。",
+      "cycle": "配方互相循环，已经改成购买：{name}。",
+      "depth": "产业链太长，没有再往下展开，已经改成购买：{name}。",
+      "missingPrice": "没有价格：{name}。",
+      "noRecipe": "没有配方，只能购买：{name}。",
+      "reactionBlocked": "所选设施不能做反应（需要阿塔诺或塔塔拉）：{name}。",
       "iterations": "需求算了 {limit} 轮仍没有稳定下来，结果可能不准。",
-      "unknownSkill": "缺少 {name} 的技能数据。",
-      "zeroProbability": "{name} 的发明成功率为 0，改为购买。",
+      "unknownSkill": "缺少技能数据：{name}。",
+      "zeroProbability": "发明成功率是 0，已经改成购买：{name}。",
       "missingMaterials": "以下材料没有价格：{names}",
-      "missingProducts": "以下产物没有价格：{names}",
-      "bpcShort": "{name} 的 BPC 流程数不够：还差 {short} 个流程（需要再拷贝或购买 BPC）。"
+      "bpcShort": "拷贝图的流程数不够，需要再拷贝或者购买：{name}。",
+      "shortBy": "{name}（还差 {n} 个流程）",
+      "many": "{names} 等 {n} 种",
+      "all": "全部 {n} 种"
     },
     "facility": {
       "note": "每种活动默认跟随上面的地点（和工业页共用），也可以单独换成一个设施档案。",
@@ -715,15 +718,13 @@
       "objectiveLabel": "优化目标",
       "objective": {
         "minCost": "最低成本",
-        "maxProfit": "最高利润",
-        "maxIskPerHour": "最高每小时 ISK",
+        "maxIskPerHour": "每个任务小时赚最多",
         "minTime": "最短时间",
         "minCapital": "最少资金占用",
         "maxReturn": "资金回报率最高"
       },
       "objectiveNote": {
-        "minCost": "逐个物品选买或造，使总 ISK 最低（材料 + 任务费 + 发明期望值）。",
-        "maxProfit": "在最低成本的基础上，每个任务小时再按下面填的价值计入成本。填 0 时等于最低成本。",
+        "minCost": "逐个物品选买或造，使总 ISK 最低（材料 + 任务费 + 发明期望值）。卖价固定时，成本最低也就是利润最高。填了任务小时价值，每个任务小时也按它计入成本。",
         "maxIskPerHour": "使「利润 ÷ 任务总小时」最高。没有任务的方案算不出每小时收益，不参与比较。下面填的价值是下限。",
         "minTime": "最快完工：有价格的物品一律购买，目标产物本身仍然自造。",
         "minCapital": "逐个组件换着买或造，把整份计划按时间走一遍，找最高占用最低的。图纸来源、行星开发和运法照现在选的。",
@@ -758,8 +759,9 @@
       "searching": "正在比较，已经试了 {n} 种…",
       "stopped": "试了 {n} 种后停下，可能还有更好的。采用后会接着找。",
       "unmetProfit": "没有找到利润够的方案，试过的里最高是",
-      "unmetBudget": "没有找到占用够低的方案，试过的里最低是",
-      "compare": "比较资金占用"
+      "unmetBudget": "没有找到既赚钱、占用又不超过上限的方案。最接近的：利润",
+      "compare": "比较资金占用",
+      "allLoss": "试过的方案都不赚钱，这时回报率没有意义。可以改用“最低成本”或“最少资金占用”。最好的一种利润是"
     },
     "inv": {
       "t2": "T2 蓝图拷贝",
@@ -857,7 +859,7 @@
       "maxJobHours": "每任务最长小时（0 = 不限）",
       "windowHours": "计划窗口（0 = 不限）",
       "countRunning": "把在跑任务的产出算作库存",
-      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。计划窗口只对「最高每小时 ISK」有用：限制计划可使用的槽位小时。",
+      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。计划窗口只对「每个任务小时赚最多」有用：限制计划可使用的槽位小时。",
       "colMember": "角色",
       "colTasks": "任务",
       "colRounds": "轮数",
@@ -896,9 +898,10 @@
       },
       "warn": {
         "overSlots": "超出槽位：{pool}需要 {jobs} 个任务，但所选角色只有 {slots} 个空闲槽位——约需 {rounds} 轮（槽位为估算）。",
-        "noEligible": "所选角色都无法开 {name} 的任务：缺少 {skills}。",
-        "manualIneligible": "{member} 技能不足，不能做 {name}（缺：{skills}），已改为自动分配。",
-        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程。注意不要重复开工，也可以打开「把在跑任务的产出算作库存」。"
+        "noEligible": "这些任务没法分配，算不出时间或费用：{names}。",
+        "manualIneligible": "指定给{member}的 {n} 个任务技能不够（缺：{skills}），已经改成自动分配。",
+        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程。注意不要重复开工，也可以打开「把在跑任务的产出算作库存」。",
+        "duplicates": "{n} 种产物已经有任务在跑，注意不要重复开工"
       }
     },
     "batch": {
@@ -1430,7 +1433,20 @@
       },
       "copyBuy": "复制要买的",
       "buyTip": "名称和数量两列，只有要在这里买的",
-      "made": "在这里自己做的 {n} 种，不用另外准备"
+      "made": "在这里自己做的 {n} 种，不用另外准备",
+      "copyAll": "复制全部",
+      "copyAllTip": "这里要备齐的全部数量，不扣已有的；在这里自己做的不包括",
+      "group": "按活动类型分组",
+      "kinds": "{n} 种",
+      "activity": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "copying": "拷贝",
+        "invention": "发明和逆向工程",
+        "refine": "精炼",
+        "planet": "行星开发",
+        "other": "其他"
+      }
     },
     "planetary": {
       "title": "行星开发：买，还是自己产",
@@ -1491,6 +1507,75 @@
       "copy": "复制这一次要买的",
       "noteOnce": "材料按一开始就全部买齐算。",
       "noteEvery": "材料按每 {n} 天买一次、赶在用到之前买算。"
+    },
+    "noSell": {
+      "unit": "单位成本",
+      "need": "填上售价才能算利润",
+      "note": "没有售价：{names}。成本照常算，整份计划的利润先不算。在上面的成品栏填上售价就会算。",
+      "ladder": "没有售价，看不到从售价到利润的分解。下面的成本构成不受影响。",
+      "option": "{name}（需要售价）",
+      "objective": "这个目标要用到售价，现在不适用。没有售价：{names}。可以填上售价，或者改用最低成本、最短时间、最少资金占用。",
+      "minProfit": "没有售价，“利润不低于”这个条件先不算。"
+    },
+    "sale": {
+      "custom": "自定义",
+      "none": "没有售价，点击填写",
+      "note": "这份计划的售价，不影响其他计划和材料价格。"
+    },
+    "busy": "正在计算…",
+    "process": {
+      "title": "每个流程怎么来",
+      "buy": "买",
+      "cheapest": "按省钱的来",
+      "mixed": "有买有造",
+      "unused": "上一级是买的，现在用不到",
+      "comma": "、",
+      "leftovers": "没有配方也采不到，还是要买的有 {n} 种：{names}",
+      "unpriced": "{n} 种图纸没有参考价，保持原样",
+      "name": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "blueprint": "图纸",
+        "planetary": "行星开发",
+        "refining": "精炼",
+        "mining": "采矿"
+      },
+      "own": {
+        "manufacturing": "自己造",
+        "reaction": "自己造",
+        "blueprint": "自己拷贝和发明",
+        "planetary": "自己产",
+        "refining": "自己精炼",
+        "mining": "自己采"
+      },
+      "about": {
+        "manufacturing": "成品自己不算，成品总是自己造",
+        "reaction": "用反应做出来的材料",
+        "blueprint": "制造用自己的原版；T2、T3 自己拷贝、发明或逆向工程，或者买拷贝",
+        "planetary": "P1 到 P4，和行星上的原材料。按省钱的来时，原材料采不采照你现在选的",
+        "refining": "矿物、卫星矿物、冰产物：直接买，还是买矿来精炼",
+        "mining": "矿、冰、气云。自己采的按卖掉能拿多少算；矿要选了精炼才用得上"
+      },
+      "ownOriginal": "用自己的"
+    },
+    "skills": {
+      "effect": {
+        "time": "影响任务时间",
+        "success": "影响发明成功率",
+        "yield": "影响精炼产率"
+      },
+      "blocked": "技能不够，有 {n} 个任务所有参与的角色都开不了",
+      "partial": "有的角色技能不够，这些任务已经分给技能够的角色",
+      "need": "需要 {n} 级",
+      "member": "{name}现在 {n} 级",
+      "jobs": "影响 {n} 个任务（{kinds} 种产物）",
+      "product": "{name}（{activity}）：{n} 个任务，需要 {level} 级",
+      "capable": "技能够的角色：{names}",
+      "capableBlocked": "{names}的这个技能够，但还缺别的技能",
+      "slower": "不影响开工，练到 5 级会更好的技能（{n} 个）",
+      "short": "{name}（需要 {n} 级）",
+      "lead": "参与的角色技能不够，有 {n} 个任务开不了：{names}。",
+      "open": "看缺哪些技能"
     }
   },
   "prices": {

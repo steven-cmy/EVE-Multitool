@@ -182,6 +182,39 @@ export function jobDependencies(plan: ResolvedPlan): Map<string, string[]> {
   return preds;
 }
 
+/** 每次取出最小的数 */
+class MinHeap {
+  private readonly items: number[] = [];
+  push(value: number) {
+    const { items } = this;
+    let at = items.push(value) - 1;
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (items[up]! <= value) break;
+      items[at] = items[up]!;
+      at = up;
+    }
+    items[at] = value;
+  }
+  pop(): number | undefined {
+    const { items } = this;
+    const first = items[0];
+    const last = items.pop();
+    if (first === undefined || last === undefined || !items.length) return first;
+    let at = 0;
+    for (;;) {
+      let next = at * 2 + 1;
+      if (next >= items.length) break;
+      if (next + 1 < items.length && items[next + 1]! < items[next]!) next += 1;
+      if (items[next]! >= last) break;
+      items[at] = items[next]!;
+      at = next;
+    }
+    items[at] = last;
+    return first;
+  }
+}
+
 export function assignJobs(input: AssignInput): AssignResult {
   const { plan, book, members } = input;
   const manual = input.manual ?? {};
@@ -252,19 +285,25 @@ export function assignJobs(input: AssignInput): AssignResult {
 
   // ---- 列表排程 ----
   const done = new Map<string, JobAssignment>();
-  const remaining = new Set(jobs.map((job) => job.key));
+  // 剩余路径长的先排，一样长的按 key；前置都排完的才进队
+  const order = jobs.map((job) => job.key).sort((a, b) => tailOf(b) - tailOf(a) || a.localeCompare(b));
+  const rankOf = new Map(order.map((key, rank) => [key, rank]));
+  const blocking = new Map(jobs.map((job) => [job.key, preds.get(job.key)?.length ?? 0]));
+  const ready = new MinHeap();
+  order.forEach((key, rank) => !blocking.get(key) && ready.push(rank));
   const finishOf = (key: string, next: string) => (done.has(key) ? done.get(key)!.end + lagOf(key, next) : 0);
-  let guard = jobs.length + 1;
-  while (remaining.size > 0 && guard-- > 0) {
-    const ready = [...remaining].filter((key) => (preds.get(key) ?? []).every((pred) => !remaining.has(pred)));
-    if (ready.length === 0) break;
-    ready.sort((a, b) => tailOf(b) - tailOf(a) || a.localeCompare(b));
-    const key = ready[0]!;
-    remaining.delete(key);
+  for (let rank = ready.pop(); rank !== undefined; rank = ready.pop()) {
+    const key = order[rank]!;
+    for (const next of succs.get(key) ?? []) {
+      const left = blocking.get(next)! - 1;
+      blocking.set(next, left);
+      if (left === 0) ready.push(rankOf.get(next)!);
+    }
     const job = byKey.get(key)!;
     const pool = poolOf(job.kind);
     const options = optionsOf.get(key)!;
-    const readyAt = Math.max(arrivalOf(key), ...(preds.get(key) ?? []).map((pred) => finishOf(pred, key)));
+    let readyAt = arrivalOf(key);
+    for (const pred of preds.get(key) ?? []) readyAt = Math.max(readyAt, finishOf(pred, key));
 
     let candidates = options.eligible;
     let isManual = false;

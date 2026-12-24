@@ -89,7 +89,7 @@ const stopped = computed(() => {
 
 // ---- 运输清单 ----
 const cargo = computed(() => {
-  const prices = props.leg.kind === 'out' ? props.data.productPrices.value : props.data.materialPrices.value;
+  const prices = props.leg.kind === 'out' ? props.data.salePrices.value : props.data.materialPrices.value;
   return [...props.leg.items]
     .map(([typeID, quantity]) => ({
       typeID,

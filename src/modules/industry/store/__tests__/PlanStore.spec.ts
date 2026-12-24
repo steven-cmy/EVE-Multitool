@@ -121,6 +121,22 @@ describe('多份计划', () => {
     expect(store.state.library.manual[0]?.me).toBe(10);
   });
 
+  it('自定义售价跟着这份计划走，去掉成品就一起去掉', async () => {
+    let store = await opened();
+    store.addTarget(587, 1);
+    store.addTarget(588, 1);
+    store.setSalePrice(587, 5e6);
+    store.setSalePrice(588, 0);
+    expect(store.state.salePrices).toEqual({ 587: 5e6 });
+    store = await reopen();
+    expect(store.state.salePrices).toEqual({ 587: 5e6 });
+    store.setSalePrice(588, 7e6);
+    store.removeTarget(587);
+    expect(store.state.salePrices).toEqual({ 588: 7e6 });
+    store.setSalePrice(588);
+    expect(store.state.salePrices).toEqual({});
+  });
+
   it('以前复制的单份 JSON 能导入；不是计划就报错，什么都不变', async () => {
     const store = await opened();
     await store.importPlans(JSON.stringify({ ...defaultPlanState(), targets: [{ typeID: 5, quantity: 6 }] }));

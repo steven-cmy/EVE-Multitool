@@ -25,6 +25,18 @@ describe('summarizePlan', () => {
   const plan = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: {}, targets: [{ typeID: T.ship, quantity: 10 }] });
   const prices = fakePrices();
 
+  it('有一种成品没有售价：成本照算，整份计划不给利润，也不当成 0 收入', () => {
+    const two = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: {}, targets: [{ typeID: T.ship, quantity: 10 }, { typeID: T.component, quantity: 3 }] });
+    const sale = new Map(prices);
+    sale.delete(T.ship);
+    const summary = summarizePlan(two, prices, sale, tradeRates(5, 5));
+    expect(summary.missingProducts).toEqual([T.ship]);
+    expect(summary.goodsCost).toBe(summarizePlan(two, prices, prices, tradeRates(5, 5)).goodsCost);
+    expect(summary.goodsCost).toBeGreaterThan(0);
+    expect(summary.profit).toBeNaN();
+    expect([summary.margin, summary.perTaskHour, summary.perCriticalHour]).toEqual([undefined, undefined, undefined]);
+  });
+
   it('黄金样例：全造 Ship ×10 的材料、任务费、收入与利润', () => {
     const summary = summarizePlan(plan, prices, prices, tradeRates(5, 5));
     // 叶子：Trit 941 × 6 + Pyerite 4 × 12

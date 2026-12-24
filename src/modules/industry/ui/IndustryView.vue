@@ -153,6 +153,19 @@
               </div>
 
               <div class="industry-card">
+                <span class="industry-card-title">{{ i18n.t('plan.opt.cost') }}</span>
+                <b class="industry-stat num"><PriceText :value="result.materialCost + result.jobCost" /></b>
+                <span class="industry-card-note">
+                  {{ i18n.t('plan.noSell.unit') }}
+                  <PriceText inline :value="(result.materialCost + result.jobCost) / (result.baseQuantity * runs)" />
+                </span>
+                <span class="industry-card-note">
+                  {{ i18n.t('industry.materialCost') }}
+                  <PriceText inline :value="result.materialCost" />
+                </span>
+              </div>
+
+              <div class="industry-card">
                 <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
                 <b class="industry-stat num" :class="{ 'is-negative': result.profit < 0 }">
                   <PriceText :value="result.profit" />
@@ -166,10 +179,7 @@
                     :loading="priced.loading.value"
                   />
                 </span>
-                <span class="industry-card-note">
-                  {{ i18n.t('industry.materialCost') }}
-                  <PriceText inline :value="result.materialCost" />
-                </span>
+                <span v-if="!priced.loading.value && Number.isNaN(result.productValue)" class="industry-card-note">{{ i18n.t('plan.noSell.need') }}</span>
                 <span class="industry-card-note">
                   {{
                     i18n.t('industry.salesFees', {
