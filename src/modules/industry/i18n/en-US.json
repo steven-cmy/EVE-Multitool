@@ -624,16 +624,19 @@
       "original": "Blueprint original"
     },
     "warn": {
-      "cycle": "Circular recipe at {name}: it is forced to be bought.",
-      "depth": "Chain too deep at {name}: expansion stopped and it is bought.",
-      "missingPrice": "No price for {name}.",
-      "noRecipe": "{name} has no recipe and can only be bought.",
-      "reactionBlocked": "{name} cannot be reacted in the chosen facility (Athanor/Tatara needed).",
+      "cycle": "Circular recipe, bought instead: {name}.",
+      "depth": "Chain too deep, bought instead: {name}.",
+      "missingPrice": "No price: {name}.",
+      "noRecipe": "No recipe, can only be bought: {name}.",
+      "reactionBlocked": "Cannot be reacted in the chosen facility (Athanor or Tatara needed): {name}.",
       "iterations": "Demand did not converge within {limit} iterations.",
-      "unknownSkill": "Skill data missing for {name}.",
-      "zeroProbability": "Invention chance for {name} is 0, so it is bought.",
+      "unknownSkill": "Skill data missing: {name}.",
+      "zeroProbability": "Invention chance is 0, bought instead: {name}.",
       "missingMaterials": "Materials without a price: {names}",
-      "bpcShort": "Not enough BPC runs for {name}: {short} more runs needed (copy or buy another BPC)."
+      "bpcShort": "Not enough blueprint copy runs, copy or buy more: {name}.",
+      "shortBy": "{name} ({n} runs short)",
+      "many": "{names} and more, {n} in total",
+      "all": "All {n}"
     },
     "facility": {
       "note": "Each activity follows the sites above (shared with the Industry page) unless you pick a separate facility profile.",
@@ -856,7 +859,7 @@
       "maxJobHours": "Max hours per job (0 = no limit)",
       "windowHours": "Planning window (0 = no limit)",
       "countRunning": "Count output of running jobs as stock",
-      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher. The window only matters for “max ISK per hour”: it limits the slot-hours the plan may use.",
+      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher. The window only matters for “Most profit per job hour”: it limits the slot-hours the plan may use.",
       "colMember": "Character",
       "colTasks": "Jobs",
       "colRounds": "Rounds",
@@ -895,9 +898,10 @@
       },
       "warn": {
         "overSlots": "Over slot capacity: {pool} needs {jobs} jobs but the selected characters have {slots} free slots — about {rounds} round(s) (slots are an estimate).",
-        "noEligible": "No selected character can run the job for {name}: missing {skills}.",
-        "manualIneligible": "{member} lacks the skills for {name} ({skills}); it was assigned automatically instead.",
-        "duplicate": "{name} ({activity}): {running} runs are already running, the plan needs {planned} — don’t start it twice (or count running output as stock)."
+        "noEligible": "These jobs could not be assigned because their time or cost is unknown: {names}.",
+        "manualIneligible": "{n} jobs given to {member} need skills they lack ({skills}); they were assigned automatically.",
+        "duplicate": "{name} ({activity}): {running} runs are already running, the plan needs {planned} — don’t start it twice (or count running output as stock).",
+        "duplicates": "{n} products already have jobs running; avoid starting them twice"
       }
     },
     "batch": {
@@ -1553,6 +1557,25 @@
         "mining": "Ore, ice and gas. What you mine counts at what it would sell for; ore only matters with reprocessing on"
       },
       "ownOriginal": "Use my own"
+    },
+    "skills": {
+      "effect": {
+        "time": "job time",
+        "success": "invention chance",
+        "yield": "reprocessing yield"
+      },
+      "blocked": "Skills missing: none of the selected characters can start {n} jobs",
+      "partial": "Some characters lack the skills; these jobs went to characters who have them",
+      "need": "needs level {n}",
+      "member": "{name} has level {n}",
+      "jobs": "affects {n} jobs ({kinds} products)",
+      "product": "{name} ({activity}): {n} jobs, needs level {level}",
+      "capable": "Characters with this skill: {names}",
+      "capableBlocked": "{names} have this skill but lack others",
+      "slower": "Jobs can start, but training these to level 5 helps ({n})",
+      "short": "{name} (level {n})",
+      "lead": "The selected characters lack skills, so {n} jobs cannot start: {names}.",
+      "open": "Show missing skills"
     }
   },
   "prices": {

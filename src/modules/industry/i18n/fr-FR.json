@@ -624,16 +624,19 @@
       "original": "Plan original"
     },
     "warn": {
-      "cycle": "Recette circulaire pour {name} : achat forcé.",
-      "depth": "Chaîne trop profonde pour {name} : dépliage arrêté, achat.",
-      "missingPrice": "Pas de prix pour {name}.",
-      "noRecipe": "{name} n’a pas de recette : achat uniquement.",
-      "reactionBlocked": "{name} ne peut pas être réagi dans l’installation choisie (Athanor/Tatara requis).",
+      "cycle": "Recette circulaire, achat à la place : {name}.",
+      "depth": "Chaîne trop profonde, achat à la place : {name}.",
+      "missingPrice": "Pas de prix : {name}.",
+      "noRecipe": "Pas de recette, achat uniquement : {name}.",
+      "reactionBlocked": "Réaction impossible dans l’installation choisie (Athanor ou Tatara requis) : {name}.",
       "iterations": "La demande n’a pas convergé en {limit} itérations.",
-      "unknownSkill": "Données de compétence manquantes pour {name}.",
-      "zeroProbability": "La chance d’invention de {name} est 0 : achat.",
+      "unknownSkill": "Données de compétence manquantes : {name}.",
+      "zeroProbability": "La chance d’invention est 0, achat à la place : {name}.",
       "missingMaterials": "Matériaux sans prix : {names}",
-      "bpcShort": "Pas assez d’exécutions BPC pour {name} : il en manque {short} (copier ou acheter un BPC)."
+      "bpcShort": "Pas assez de cycles sur les copies de plans, à copier ou acheter : {name}.",
+      "shortBy": "{name} (il manque {n} cycles)",
+      "many": "{names} et d’autres, {n} au total",
+      "all": "Les {n}"
     },
     "facility": {
       "note": "Chaque activité suit les lieux ci-dessus (partagés avec la page Industrie), sauf si vous choisissez un autre profil d’installation.",
@@ -856,7 +859,7 @@
       "maxJobHours": "Heures max. par tâche (0 = illimité)",
       "windowHours": "Fenêtre de planification (0 = illimitée)",
       "countRunning": "Compter la production des tâches en cours comme stock",
-      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé. La fenêtre ne compte que pour « ISK par heure max. » : elle limite les heures d’emplacement utilisables.",
+      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé. La fenêtre ne compte que pour « Profit maximal par heure de tâche » : elle limite les heures d’emplacement utilisables.",
       "colMember": "Personnage",
       "colTasks": "Tâches",
       "colRounds": "Tours",
@@ -895,9 +898,10 @@
       },
       "warn": {
         "overSlots": "Emplacements dépassés : {pool} demande {jobs} tâches mais les personnages choisis n’ont que {slots} emplacements libres — environ {rounds} tour(s) (emplacements estimés).",
-        "noEligible": "Aucun personnage choisi ne peut lancer la tâche pour {name} : il manque {skills}.",
-        "manualIneligible": "{member} n’a pas les compétences pour {name} ({skills}) ; assignation automatique à la place.",
-        "duplicate": "{name} ({activity}) : {running} cycles sont déjà en cours, le plan en demande {planned} — ne le lancez pas deux fois (ou comptez la production en cours comme stock)."
+        "noEligible": "Tâches non assignées, durée ou coût inconnus : {names}.",
+        "manualIneligible": "{n} tâches confiées à {member} demandent des compétences manquantes ({skills}) ; elles ont été assignées automatiquement.",
+        "duplicate": "{name} ({activity}) : {running} cycles sont déjà en cours, le plan en demande {planned} — ne le lancez pas deux fois (ou comptez la production en cours comme stock).",
+        "duplicates": "{n} produits ont déjà des tâches en cours ; évitez de les lancer deux fois"
       }
     },
     "batch": {
@@ -1553,6 +1557,25 @@
         "mining": "Minerai, glace et gaz. Ce que vous extrayez compte à sa valeur de vente ; le minerai ne compte que si le retraitement est activé"
       },
       "ownOriginal": "Utiliser les miens"
+    },
+    "skills": {
+      "effect": {
+        "time": "durée des tâches",
+        "success": "chance d’invention",
+        "yield": "rendement du retraitement"
+      },
+      "blocked": "Compétences manquantes : aucun personnage choisi ne peut lancer {n} tâches",
+      "partial": "Certains personnages n’ont pas les compétences ; ces tâches sont confiées à ceux qui les ont",
+      "need": "niveau {n} requis",
+      "member": "{name} a le niveau {n}",
+      "jobs": "concerne {n} tâches ({kinds} produits)",
+      "product": "{name} ({activity}) : {n} tâches, niveau {level} requis",
+      "capable": "Personnages ayant cette compétence : {names}",
+      "capableBlocked": "{names} avec cette compétence, mais il en manque d’autres",
+      "slower": "Lancement possible, mais le niveau 5 serait mieux ({n})",
+      "short": "{name} (niveau {n})",
+      "lead": "Les personnages choisis manquent de compétences, {n} tâches ne peuvent pas démarrer : {names}.",
+      "open": "Voir les compétences manquantes"
     }
   },
   "prices": {

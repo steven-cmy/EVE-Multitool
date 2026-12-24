@@ -624,16 +624,19 @@
       "original": "Blaupausenoriginal"
     },
     "warn": {
-      "cycle": "Zyklisches Rezept bei {name}: wird erzwungen gekauft.",
-      "depth": "Kette bei {name} zu tief: Entfaltung gestoppt, wird gekauft.",
-      "missingPrice": "Kein Preis für {name}.",
-      "noRecipe": "{name} hat kein Rezept und kann nur gekauft werden.",
-      "reactionBlocked": "{name} lässt sich in der gewählten Anlage nicht reagieren (Athanor/Tatara nötig).",
+      "cycle": "Zyklisches Rezept, wird stattdessen gekauft: {name}.",
+      "depth": "Kette zu tief, wird stattdessen gekauft: {name}.",
+      "missingPrice": "Kein Preis: {name}.",
+      "noRecipe": "Kein Rezept, nur kaufbar: {name}.",
+      "reactionBlocked": "In der gewählten Anlage nicht reagierbar (Athanor oder Tatara nötig): {name}.",
       "iterations": "Der Bedarf konvergierte nicht innerhalb von {limit} Iterationen.",
-      "unknownSkill": "Fertigkeitsdaten für {name} fehlen.",
-      "zeroProbability": "Erfindungschance für {name} ist 0, daher wird gekauft.",
+      "unknownSkill": "Skilldaten fehlen: {name}.",
+      "zeroProbability": "Erfindungschance ist 0, wird stattdessen gekauft: {name}.",
       "missingMaterials": "Materialien ohne Preis: {names}",
-      "bpcShort": "Zu wenige BPC-Läufe für {name}: {short} weitere nötig (kopieren oder BPC kaufen)."
+      "bpcShort": "Zu wenige Läufe auf den Blaupausenkopien, kopieren oder kaufen: {name}.",
+      "shortBy": "{name} ({n} Läufe fehlen)",
+      "many": "{names} und weitere, insgesamt {n}",
+      "all": "Alle {n}"
     },
     "facility": {
       "note": "Jede Aktivität folgt den Orten oben (gemeinsam mit der Industrieseite), sofern kein eigenes Anlagenprofil gewählt ist.",
@@ -856,7 +859,7 @@
       "maxJobHours": "Max. Stunden pro Auftrag (0 = unbegrenzt)",
       "windowHours": "Planungsfenster (0 = unbegrenzt)",
       "countRunning": "Ausgabe laufender Aufträge als Lager zählen",
-      "settingsNote": "Aufträge werden nach Blaupausen-Durchläufen und deinem Stundenlimit geteilt; jeder Auftrag rundet seine Materialien selbst, die Summe kann daher etwas höher ausfallen. Das Fenster wirkt nur bei „Max. ISK pro Stunde“: Es begrenzt die nutzbaren Slot-Stunden.",
+      "settingsNote": "Aufträge werden nach Blaupausen-Durchläufen und deinem Stundenlimit geteilt; jeder Auftrag rundet seine Materialien selbst, die Summe kann daher etwas höher ausfallen. Das Fenster wirkt nur bei „Höchster Gewinn pro Auftragsstunde“: Es begrenzt die nutzbaren Slot-Stunden.",
       "colMember": "Charakter",
       "colTasks": "Aufträge",
       "colRounds": "Runden",
@@ -895,9 +898,10 @@
       },
       "warn": {
         "overSlots": "Slots überschritten: {pool} braucht {jobs} Aufträge, die gewählten Charaktere haben aber nur {slots} freie Slots — etwa {rounds} Runde(n) (Slots sind eine Schätzung).",
-        "noEligible": "Kein gewählter Charakter kann den Auftrag für {name} ausführen: es fehlt {skills}.",
-        "manualIneligible": "{member} hat nicht die Skills für {name} ({skills}); stattdessen automatisch zugewiesen.",
-        "duplicate": "{name} ({activity}): {running} Durchläufe laufen bereits, der Plan braucht {planned} — nicht doppelt starten (oder laufende Ausgabe als Lager zählen)."
+        "noEligible": "Diese Aufträge konnten nicht zugewiesen werden, weil Dauer oder Kosten unbekannt sind: {names}.",
+        "manualIneligible": "{n} Aufträge für {member} brauchen fehlende Skills ({skills}); sie wurden automatisch zugewiesen.",
+        "duplicate": "{name} ({activity}): {running} Durchläufe laufen bereits, der Plan braucht {planned} — nicht doppelt starten (oder laufende Ausgabe als Lager zählen).",
+        "duplicates": "Für {n} Produkte laufen bereits Aufträge; nicht doppelt starten"
       }
     },
     "batch": {
@@ -1553,6 +1557,25 @@
         "mining": "Erz, Eis und Gas. Selbst Abgebautes zählt mit dem Verkaufswert; Erz zählt nur bei aktiver Wiederaufbereitung"
       },
       "ownOriginal": "Eigene nutzen"
+    },
+    "skills": {
+      "effect": {
+        "time": "Auftragsdauer",
+        "success": "Erfindungschance",
+        "yield": "Ausbeute der Wiederaufbereitung"
+      },
+      "blocked": "Skills fehlen: Kein gewählter Charakter kann {n} Aufträge starten",
+      "partial": "Einigen Charakteren fehlen Skills; diese Aufträge gingen an Charaktere, die sie haben",
+      "need": "braucht Stufe {n}",
+      "member": "{name} hat Stufe {n}",
+      "jobs": "betrifft {n} Aufträge ({kinds} Produkte)",
+      "product": "{name} ({activity}): {n} Aufträge, braucht Stufe {level}",
+      "capable": "Charaktere mit diesem Skill: {names}",
+      "capableBlocked": "{names} mit diesem Skill, aber andere fehlen",
+      "slower": "Start möglich, Stufe 5 wäre aber besser ({n})",
+      "short": "{name} (Stufe {n})",
+      "lead": "Den gewählten Charakteren fehlen Skills, {n} Aufträge können nicht starten: {names}.",
+      "open": "Fehlende Skills zeigen"
     }
   },
   "prices": {

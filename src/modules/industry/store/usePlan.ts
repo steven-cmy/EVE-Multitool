@@ -48,11 +48,13 @@ import { freightByItem, freightRates, legBetween, planFreight, planetaryWindow, 
 import { chooseRefined, isRefined as isRefinedIn, refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { listTypeIdsByGroup } from '@/core/sde';
 import { cheapestPlanetary, planetaryBelow, planetaryChoice, planetaryKey, planetaryNodes, planetaryScope, PLANETARY_WAYS, withTaxes, type PlanetaryChoice } from '@/modules/industry/domain/plan/planetary';
+import { REPROCESSING_EFFICIENCY_SKILL_ID, REPROCESSING_SKILL_ID } from '@/shared/refining/yield';
 import { rawMaterials } from '@/shared/planetary/graph';
 import { usePlanPlanetary } from '@/modules/industry/store/usePlanPlanetary';
 import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type Objective, type SupplyTool } from '@/modules/industry/domain/plan/types';
 import { newSelfSource, pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
+import { skillGaps as skillGapsOf } from '@/modules/industry/domain/plan/skillGaps';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
@@ -981,6 +983,13 @@ export function usePlan() {
       ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transport.value })
       : undefined,
   );
+  /** 技能不够的提示；精炼要看总的两个技能和每种矿自己的 */
+  const skillGaps = computed(() => {
+    if (!plan.value || !bookReady.value || !members.value.length) return undefined;
+    const ores = new Set(refining.value?.ores.map((ore) => ore.typeID));
+    const skills = ores.size ? [REPROCESSING_SKILL_ID, REPROCESSING_EFFICIENCY_SKILL_ID, ...refinery.ores.value.filter((ore) => ores.has(ore.typeID)).map((ore) => ore.skillID)] : [];
+    return skillGapsOf(plan.value, book.value, members.value, skills);
+  });
   const gantt = computed(() => (plan.value && assignment.value ? buildGantt(plan.value, assignment.value, members.value, transport.value) : undefined));
   interface Scheduled {
     plan: ResolvedPlan;
@@ -1141,7 +1150,7 @@ export function usePlan() {
 
   // ---- 分段算，算完一起给页面看 ----
   const { shown, busy, need } = useSettled(
-    { planId, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput },
+    { planId, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput },
     {
       initial: { planId: '', unsold: false, paidPrices: new Map(), supplies: new Map(), inventions: {}, shopping: [], compares: new Map(), disagreements: new Set(), duplicates: [], surplus: [] },
       steps: [transport, draft, bySpend],

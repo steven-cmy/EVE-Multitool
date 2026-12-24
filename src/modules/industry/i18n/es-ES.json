@@ -624,16 +624,19 @@
       "original": "Plano original"
     },
     "warn": {
-      "cycle": "Receta circular en {name}: se fuerza la compra.",
-      "depth": "Cadena demasiado profunda en {name}: se detiene y se compra.",
-      "missingPrice": "Sin precio para {name}.",
-      "noRecipe": "{name} no tiene receta: solo se puede comprar.",
-      "reactionBlocked": "{name} no se puede reaccionar en la instalación elegida (se necesita Athanor/Tatara).",
+      "cycle": "Receta circular, se compra: {name}.",
+      "depth": "Cadena demasiado profunda, se compra: {name}.",
+      "missingPrice": "Sin precio: {name}.",
+      "noRecipe": "Sin receta, solo se puede comprar: {name}.",
+      "reactionBlocked": "No se puede reaccionar en la instalación elegida (se necesita Athanor o Tatara): {name}.",
       "iterations": "La demanda no convergió en {limit} iteraciones.",
-      "unknownSkill": "Faltan datos de habilidades para {name}.",
-      "zeroProbability": "La probabilidad de invención de {name} es 0: se compra.",
+      "unknownSkill": "Faltan datos de habilidades: {name}.",
+      "zeroProbability": "La probabilidad de invención es 0, se compra: {name}.",
       "missingMaterials": "Materiales sin precio: {names}",
-      "bpcShort": "Faltan ejecuciones de BPC para {name}: {short} más (copia o compra otro BPC)."
+      "bpcShort": "Faltan ciclos en las copias de planos; copia o compra más: {name}.",
+      "shortBy": "{name} (faltan {n} ciclos)",
+      "many": "{names} y más, {n} en total",
+      "all": "Los {n}"
     },
     "facility": {
       "note": "Cada actividad sigue los lugares de arriba (compartidos con la página de industria), salvo que elijas otro perfil de instalación.",
@@ -856,7 +859,7 @@
       "maxJobHours": "Horas máximas por trabajo (0 = sin límite)",
       "windowHours": "Ventana de planificación (0 = sin límite)",
       "countRunning": "Contar la producción de los trabajos en curso como existencias",
-      "settingsNote": "Los trabajos se dividen por ejecuciones del plano y tu límite de horas; cada trabajo redondea sus propios materiales, por lo que el total puede subir un poco. La ventana solo importa en «máx. ISK por hora»: limita las horas de ranura que puede usar el plan.",
+      "settingsNote": "Los trabajos se dividen por ejecuciones del plano y tu límite de horas; cada trabajo redondea sus propios materiales, por lo que el total puede subir un poco. La ventana solo importa en «Mayor beneficio por hora de trabajo»: limita las horas de ranura que puede usar el plan.",
       "colMember": "Personaje",
       "colTasks": "Trabajos",
       "colRounds": "Rondas",
@@ -895,9 +898,10 @@
       },
       "warn": {
         "overSlots": "Ranuras superadas: {pool} necesita {jobs} trabajos pero los personajes elegidos tienen {slots} ranuras libres — unas {rounds} ronda(s) (las ranuras son una estimación).",
-        "noEligible": "Ningún personaje elegido puede hacer el trabajo de {name}: falta {skills}.",
-        "manualIneligible": "{member} no tiene las habilidades para {name} ({skills}); se asignó automáticamente a otro.",
-        "duplicate": "{name} ({activity}): ya hay {running} ejecuciones en curso y el plan necesita {planned} — no lo inicies dos veces (o cuenta la producción en curso como existencias)."
+        "noEligible": "No se pudieron asignar porque no se conoce su duración o coste: {names}.",
+        "manualIneligible": "{n} trabajos asignados a {member} requieren habilidades que le faltan ({skills}); se asignaron automáticamente.",
+        "duplicate": "{name} ({activity}): ya hay {running} ejecuciones en curso y el plan necesita {planned} — no lo inicies dos veces (o cuenta la producción en curso como existencias).",
+        "duplicates": "{n} productos ya tienen trabajos en curso; evita iniciarlos dos veces"
       }
     },
     "batch": {
@@ -1553,6 +1557,25 @@
         "mining": "Mineral, hielo y gas. Lo extraído cuenta por lo que valdría al venderlo; el mineral solo cuenta con el reprocesado activado"
       },
       "ownOriginal": "Usar los míos"
+    },
+    "skills": {
+      "effect": {
+        "time": "duración del trabajo",
+        "success": "probabilidad de invención",
+        "yield": "rendimiento de reprocesado"
+      },
+      "blocked": "Faltan habilidades: ningún personaje elegido puede iniciar {n} trabajos",
+      "partial": "A algunos personajes les faltan habilidades; estos trabajos se asignaron a quienes las tienen",
+      "need": "requiere nivel {n}",
+      "member": "{name} tiene nivel {n}",
+      "jobs": "afecta a {n} trabajos ({kinds} productos)",
+      "product": "{name} ({activity}): {n} trabajos, requiere nivel {level}",
+      "capable": "Personajes con esta habilidad: {names}",
+      "capableBlocked": "{names} con esta habilidad, pero faltan otras",
+      "slower": "Se puede empezar, pero conviene subirlas a nivel 5 ({n})",
+      "short": "{name} (nivel {n})",
+      "lead": "A los personajes elegidos les faltan habilidades y {n} trabajos no pueden empezar: {names}.",
+      "open": "Ver habilidades que faltan"
     }
   },
   "prices": {

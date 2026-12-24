@@ -624,16 +624,19 @@
       "original": "蓝图原版"
     },
     "warn": {
-      "cycle": "{name} 的配方形成循环，已强制改为购买。",
-      "depth": "{name} 处产业链过深，已停止展开并改为购买。",
-      "missingPrice": "{name} 没有价格。",
-      "noRecipe": "{name} 没有配方，只能购买。",
-      "reactionBlocked": "{name} 无法在所选设施反应（需要阿塔诺/塔塔拉）。",
+      "cycle": "配方互相循环，已经改成购买：{name}。",
+      "depth": "产业链太长，没有再往下展开，已经改成购买：{name}。",
+      "missingPrice": "没有价格：{name}。",
+      "noRecipe": "没有配方，只能购买：{name}。",
+      "reactionBlocked": "所选设施不能做反应（需要阿塔诺或塔塔拉）：{name}。",
       "iterations": "需求算了 {limit} 轮仍没有稳定下来，结果可能不准。",
-      "unknownSkill": "缺少 {name} 的技能数据。",
-      "zeroProbability": "{name} 的发明成功率为 0，改为购买。",
+      "unknownSkill": "缺少技能数据：{name}。",
+      "zeroProbability": "发明成功率是 0，已经改成购买：{name}。",
       "missingMaterials": "以下材料没有价格：{names}",
-      "bpcShort": "{name} 的 BPC 流程数不够：还差 {short} 个流程（需要再拷贝或购买 BPC）。"
+      "bpcShort": "拷贝图的流程数不够，需要再拷贝或者购买：{name}。",
+      "shortBy": "{name}（还差 {n} 个流程）",
+      "many": "{names} 等 {n} 种",
+      "all": "全部 {n} 种"
     },
     "facility": {
       "note": "每种活动默认跟随上面的地点（和工业页共用），也可以单独换成一个设施档案。",
@@ -856,7 +859,7 @@
       "maxJobHours": "每任务最长小时（0 = 不限）",
       "windowHours": "计划窗口（0 = 不限）",
       "countRunning": "把在跑任务的产出算作库存",
-      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。计划窗口只对「最高每小时 ISK」有用：限制计划可使用的槽位小时。",
+      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。计划窗口只对「每个任务小时赚最多」有用：限制计划可使用的槽位小时。",
       "colMember": "角色",
       "colTasks": "任务",
       "colRounds": "轮数",
@@ -895,9 +898,10 @@
       },
       "warn": {
         "overSlots": "超出槽位：{pool}需要 {jobs} 个任务，但所选角色只有 {slots} 个空闲槽位——约需 {rounds} 轮（槽位为估算）。",
-        "noEligible": "所选角色都无法开 {name} 的任务：缺少 {skills}。",
-        "manualIneligible": "{member} 技能不足，不能做 {name}（缺：{skills}），已改为自动分配。",
-        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程。注意不要重复开工，也可以打开「把在跑任务的产出算作库存」。"
+        "noEligible": "这些任务没法分配，算不出时间或费用：{names}。",
+        "manualIneligible": "指定给{member}的 {n} 个任务技能不够（缺：{skills}），已经改成自动分配。",
+        "duplicate": "{name}（{activity}）已有 {running} 流程在跑，计划里还需要 {planned} 流程。注意不要重复开工，也可以打开「把在跑任务的产出算作库存」。",
+        "duplicates": "{n} 种产物已经有任务在跑，注意不要重复开工"
       }
     },
     "batch": {
@@ -1553,6 +1557,25 @@
         "mining": "矿、冰、气云。自己采的按卖掉能拿多少算；矿要选了精炼才用得上"
       },
       "ownOriginal": "用自己的"
+    },
+    "skills": {
+      "effect": {
+        "time": "影响任务时间",
+        "success": "影响发明成功率",
+        "yield": "影响精炼产率"
+      },
+      "blocked": "技能不够，有 {n} 个任务所有参与的角色都开不了",
+      "partial": "有的角色技能不够，这些任务已经分给技能够的角色",
+      "need": "需要 {n} 级",
+      "member": "{name}现在 {n} 级",
+      "jobs": "影响 {n} 个任务（{kinds} 种产物）",
+      "product": "{name}（{activity}）：{n} 个任务，需要 {level} 级",
+      "capable": "技能够的角色：{names}",
+      "capableBlocked": "{names}的这个技能够，但还缺别的技能",
+      "slower": "不影响开工，练到 5 级会更好的技能（{n} 个）",
+      "short": "{name}（需要 {n} 级）",
+      "lead": "参与的角色技能不够，有 {n} 个任务开不了：{names}。",
+      "open": "看缺哪些技能"
     }
   },
   "prices": {

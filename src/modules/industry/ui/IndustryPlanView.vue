@@ -239,8 +239,8 @@ const adopt = () => {
 };
 /** 按资金挑的方案要先看过对比再采用 */
 const byCapital = computed(() => isCapitalObjective(store.state.objective));
-const openOptimize = () => {
-  tab.value = 'optimize';
+const openTab = (name: (typeof TABS)[number]) => {
+  tab.value = name;
   void nextTick(() => document.querySelector('.plan-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 };
 /** 所有流程一起换 */
@@ -562,7 +562,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
+          :gaps="data.skillGaps.value"
           @costs="openCosts"
+          @skills="openTab('crew')"
         />
         <div v-if="plan.targets.length || run" ref="views" class="plan-left">
           <n-radio-group :value="shownView" size="small" class="plan-views" :aria-label="i18n.t('plan.views.label')" @update:value="(value: View) => (view = value)">
@@ -570,7 +572,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
             <n-button v-if="simplyCheapest" size="small" type="primary" :disabled="busy || data.choosing.value || data.pricesLoading.value || allAre('cheapest')" @click="setAll('cheapest')">{{ i18n.t('plan.tools.cheapest') }}</n-button>
-            <n-button v-else size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
+            <n-button v-else size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openTab('optimize') : adopt()">{{
               i18n.t(byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
             <n-button size="small" :disabled="data.choosing.value || allAre('buy')" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
@@ -848,7 +850,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
+          :gaps="data.skillGaps.value"
           @costs="openCosts"
+          @skills="openTab('crew')"
         />
       </n-drawer-content>
     </n-drawer>
