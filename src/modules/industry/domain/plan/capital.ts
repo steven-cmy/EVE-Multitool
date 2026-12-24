@@ -76,8 +76,9 @@ const merge = (into: Lot, lot: Lot) => {
 
 export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput): CapitalResult | undefined {
   const times = projectTimes(run, now);
-  const blueprints = new Set(run.steps.flatMap((step) => (step.job ? [step.job.blueprintTypeID] : [])));
   const products = new Set(run.steps.flatMap((step) => (step.kind === 'sell' ? step.takes.map((flow) => flow.typeID) : [])));
+  // 要卖的拷贝是成品，不是生产用掉的图纸
+  const blueprints = new Set(run.steps.flatMap((step) => (step.job && !products.has(step.job.blueprintTypeID) ? [step.job.blueprintTypeID] : [])));
   const made = new Set(run.steps.flatMap((step) => (step.job || step.kind === 'planet' ? step.gives.map((flow) => flow.typeID) : [])));
 
   /** 地点 → 物品 → 手上的一批 */

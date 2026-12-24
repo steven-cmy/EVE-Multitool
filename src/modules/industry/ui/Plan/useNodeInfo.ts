@@ -10,7 +10,7 @@ import { choiceRequestQuery } from '@/modules/industry/domain/plan/choice';
 import type { NodeEvaluation } from '@/modules/industry/domain/plan/optimize';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
-import type { InventionPrefs, SupplyTool } from '@/modules/industry/domain/plan/types';
+import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type SupplyTool } from '@/modules/industry/domain/plan/types';
 import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 
 /** 树状图和列表共用的节点说明：来源选项、换哪种更省、在工业页打开的链接 */
@@ -45,10 +45,19 @@ export function useNodeInfo() {
     if (deeper) return build > buy ? i18n.t('plan.opt.basis.deepSaves', { saved: short(evaluation.delta!) }) : '';
     return node.method === 'build' && buy < build ? i18n.t('plan.opt.basis.buySaves', { saved: short(build - buy) }) : '';
   };
+  /** 一张卡片上写几个流程；成品是图纸拷贝时写几张、每张几个流程 */
+  const amountText = (node: PlanNode, format: (value: number) => string) =>
+    node.recipe?.kind === 'blueprint'
+      ? i18n.t('plan.bp.copies', { n: format(node.runs), runs: format(node.invention?.bpcRuns ?? node.copying?.runs ?? 1) })
+      : i18n.t('plan.tree.runs', { runs: format(node.runs) });
   /** 发明出来的或买来的蓝图拷贝：带第一个任务过去，流程数受拷贝限制 */
   const taskLocation = (node: PlanNode): RouteLocationRaw | undefined => {
     if (!node.recipe || node.runs <= 0 || node.recipe.kind === 'planetary') return undefined;
     if (node.recipe.kind === 'reaction') return reactionLocation(node.recipe.blueprintTypeID, node.runs, choiceRequestQuery({ typeID: node.typeID, plan: store.activeId }));
+    if (node.recipe.kind === 'blueprint') {
+      if (node.recipe.invention) return scienceLocations(node, store.state.inventions[node.typeID] ?? DEFAULT_INVENTION_PREFS)?.invention;
+      return copyingLocation(node.typeID, { runs: String(node.copying?.runs ?? 1), copies: String(node.runs), me: String(node.me), te: String(node.te), ...choiceRequestQuery({ typeID: node.typeID, plan: store.activeId }) });
+    }
     const copy = node.origin === 'invented' || node.origin === 'bought' || node.origin === 'copied';
     return industryImportLocation({
       typeID: node.typeID,
@@ -74,5 +83,5 @@ export function useNodeInfo() {
       }),
     };
   };
-  return { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations };
+  return { amountText, sourcesOf, supplySources, cheaper, taskLocation, scienceLocations };
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { newSelfSource, parseSupplyOffer, supplyTotals } from '@/modules/industry/domain/plan/supply';
+import type { PricedItem } from '@/modules/industry/domain/prices';
 import type { BlueprintPrefs } from '@/modules/industry/domain/plan/types';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -76,6 +77,7 @@ const pickable = (row: SdeSearchRow) => data.book.value.has(row[0]);
 const onPick = (row: SdeSearchRow) => {
   pending.value = row[0];
 };
+const pendingCopy = computed(() => !!pending.value && data.book.value.get(pending.value)?.kind === 'blueprint');
 const addTarget = () => {
   if (!pending.value) return;
   store.addTarget(pending.value, quantity.value);
@@ -209,7 +211,11 @@ const shareOf = (typeID: number, quantity: number): number | undefined => {
 /** 一件成品的成本；已经做完、不在计划里的没有 */
 const unitCost = (typeID: number) => (plan.value?.nodes.has(typeID) ? (data.breakdown.value?.unit(typeID) ?? Number.NaN) : Number.NaN);
 /** 不看自定义售价时，这个成品按多少钱卖 */
-const listed = (typeID: number) => data.industryPrices.items.products.value.get(typeID);
+const listed = (typeID: number): PricedItem | undefined => {
+  const contract = data.copyPrices.value.get(typeID);
+  if (contract !== undefined) return { price: contract, origin: 'contract' };
+  return data.copyGoals.value.has(typeID) ? undefined : data.industryPrices.items.products.value.get(typeID);
+};
 const score = computed<RowScore | undefined>(() => {
   if (sort.value === 'share') return shareOf;
   if (sort.value !== 'diff') return undefined;
@@ -338,7 +344,7 @@ watch(
     // 加成新目标的不用等计划算好；改已有组件的要先看它还在不在
     if (!choice.quantity && !current && store.state.targets.length) return;
     takenOffer = query;
-    const { typeID, quantity: count, invention, build, levels } = choice;
+    const { typeID, quantity: count, invention, build, levels, runs } = choice;
     const recipe = data.book.value.get(typeID);
     const ok = !!recipe && (count ? true : choice.plan === store.activeId && !!current?.nodes.has(typeID));
     if (ok) {
@@ -348,9 +354,10 @@ watch(
       }
       for (const id of build ?? []) if (data.book.value.has(id)) store.setMethod(id, 'build');
       if (invention && recipe.invention) store.setInventionPrefs(typeID, { t2: 'invent', ...invention });
+      if (recipe.kind === 'blueprint' && !recipe.invention) store.setBlueprintPrefs(typeID, { ...levels, ...(runs ? { runs } : {}) });
       if (levels && recipe.kind === 'manufacturing') setBlueprint(recipe.blueprintTypeID, levels);
     }
-    choiceNote.value = { ok, typeID, levels };
+    choiceNote.value = { ok, typeID, levels: recipe?.kind === 'manufacturing' ? levels : undefined };
     void router.replace({ name: 'industry-plan' });
   },
   { immediate: true },
@@ -478,7 +485,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           />
         </label>
         <label class="bp-field">
-          <span>{{ i18n.t('plan.add.quantity') }}</span>
+          <span>{{ i18n.t(pendingCopy ? 'plan.copy.count' : 'plan.add.quantity') }}</span>
           <n-input-number
             v-model:value="quantity"
             :min="1"
@@ -499,6 +506,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       <ul v-if="store.state.targets.length" class="plan-targets">
         <li v-for="target in store.state.targets" :key="target.typeID">
           <TypeLabel :type-id="target.typeID" :name="nameOf(target.typeID)" />
+          <span v-if="data.copyGoals.value.has(target.typeID)" class="plan-target-price" :title="i18n.t('plan.copy.saleNote')">{{ i18n.t('plan.copy.goal', data.copyGoals.value.get(target.typeID)!) }}</span>
           <n-input-number
             :value="target.quantity"
             :min="1"
@@ -521,6 +529,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
               :custom="store.state.salePrices[target.typeID]"
               @custom="(price) => store.setSalePrice(target.typeID, price)"
             />
+            <small v-if="data.copyPrices.value.has(target.typeID) && store.state.salePrices[target.typeID] === undefined">{{ i18n.t('plan.copy.asked') }}</small>
             <template v-if="store.state.salePrices[target.typeID] !== undefined">
               <span v-if="listed(target.typeID)">{{ i18n.t(`prices.origin.${listed(target.typeID)!.origin}`) }} <PriceText inline :value="listed(target.typeID)!.price" /></span>
               <n-button size="tiny" quaternary @click="store.setSalePrice(target.typeID)">{{ i18n.t('prices.restore') }}</n-button>
@@ -571,12 +580,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
-            <n-button v-if="simplyCheapest" size="small" type="primary" :disabled="busy || data.choosing.value || data.pricesLoading.value || allAre('cheapest')" @click="setAll('cheapest')">{{ i18n.t('plan.tools.cheapest') }}</n-button>
-            <n-button v-else size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openTab('optimize') : adopt()">{{
+            <n-button v-if="simplyCheapest && data.processes.value.length" size="small" type="primary" :disabled="busy || data.choosing.value || data.pricesLoading.value || allAre('cheapest')" @click="setAll('cheapest')">{{ i18n.t('plan.tools.cheapest') }}</n-button>
+            <n-button v-else-if="!simplyCheapest" size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openTab('optimize') : adopt()">{{
               i18n.t(byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
-            <n-button size="small" :disabled="data.choosing.value || allAre('buy')" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
-            <n-button size="small" :disabled="data.choosing.value || allAre('build')" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
+            <n-button v-if="data.processes.value.length" size="small" :disabled="data.choosing.value || allAre('buy')" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
+            <n-button v-if="data.processes.value.length" size="small" :disabled="data.choosing.value || allAre('build')" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
             <n-button v-if="store.previous" size="small" @click="store.undoMethods()">{{ i18n.t('plan.tools.undo') }}</n-button>
             <span class="plan-spacer" />
             <n-checkbox v-if="shownView === 'list'" v-model:checked="flat" size="small">{{ i18n.t('plan.table.flat') }}</n-checkbox>

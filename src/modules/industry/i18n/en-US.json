@@ -457,7 +457,7 @@
     "empty": "Add a product above to build a plan.",
     "add": {
       "product": "Product",
-      "placeholder": "Search an item you can manufacture or react",
+      "placeholder": "Search for an item to build, or a blueprint to invent or copy",
       "quantity": "Quantity",
       "button": "Add to plan",
       "remove": "Remove"
@@ -1138,7 +1138,8 @@
         "refine": "Refine {n} compressed ores",
         "refineOne": "Refine {name} × {n}",
         "planet": "Planetary production: {name} × {n}",
-        "planetMany": "Planetary production: {n} products"
+        "planetMany": "Planetary production: {n} products",
+        "copy": "{activity}: {name}, {n} copies"
       },
       "act": {
         "buyAll": "All bought",
@@ -1576,6 +1577,19 @@
       "short": "{name} (level {n})",
       "lead": "The selected characters lack skills, so {n} jobs cannot start: {names}.",
       "open": "Show missing skills"
+    },
+    "copy": {
+      "title": "Copy settings",
+      "count": "Copies",
+      "goal": "Copy · {runs} runs each · ME{me}/TE{te}",
+      "asked": "Asking price, not a completed sale",
+      "saleNote": "Blueprint copies can only be sold by contract. The reference is a lower asking price from public contracts, scaled to the runs per copy; you can enter your own price. Taxes and fees follow the price settings; what contracts really charge has not been verified.",
+      "levels": "A copy has the same ME and TE as its original. The original in your library is used if there is one, otherwise ME 10 and TE 20; you can change them here. Copying needs an original.",
+      "t1Own": "Copy {n}",
+      "t1Buy": "Buy {n} copies",
+      "add": "Copies only: add {name} to the production plan",
+      "addTip": "The plan stops at the blueprint copy and does not manufacture",
+      "n": "{n} copies"
     }
   },
   "prices": {
@@ -1596,7 +1610,8 @@
     "origin": {
       "manual": "Manual",
       "stored": "Saved",
-      "market": "Market"
+      "market": "Market",
+      "contract": "Contract"
     },
     "none": "No price",
     "failed": "Could not load market prices. Try again later or enter prices manually.",

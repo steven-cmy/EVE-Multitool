@@ -8,10 +8,11 @@
  */
 import { routeEdge, type RouteBox } from '@/shared/flowRoute';
 import { blueprintWays } from './blueprints';
+import { inventionMaterials } from './chain';
 import type { RefiningMix, RefiningOre } from './refining';
 import type { PlanNode, ResolvedPlan } from './resolve';
 
-export type FlowKind = 'buy' | 'planetary' | 'reaction' | 'manufacturing' | 'refine' | 'ore' | 'blueprint';
+export type FlowKind = 'buy' | 'planetary' | 'reaction' | 'manufacturing' | 'refine' | 'ore' | 'blueprint' | 'input' | 'copy';
 
 /** 精炼节点的编号。矿用负的物品编号，不和计划里的物品混在一起 */
 export const REFINERY = -1;
@@ -19,8 +20,11 @@ export const oreKey = (typeID: number): number => -typeID;
 /** 图纸节点按产物编号，排在矿的编号之外 */
 const BLUEPRINT_BASE = 1e9;
 export const blueprintKey = (productTypeID: number): number => -BLUEPRINT_BASE - productTypeID;
+/** 发明材料的节点按物品编号，排在图纸之外：和计划里买来的同一种物品分开画 */
+const INPUT_BASE = 2e9;
+export const inputKey = (typeID: number): number => -INPUT_BASE - typeID;
 /** 图纸节点 → 产物；别的节点没有 */
-export const blueprintProduct = (key: number): number | undefined => (key < -BLUEPRINT_BASE ? -key - BLUEPRINT_BASE : undefined);
+export const blueprintProduct = (key: number): number | undefined => (key < -BLUEPRINT_BASE && key > -INPUT_BASE ? -key - BLUEPRINT_BASE : undefined);
 
 export interface FlowRefining {
   typeID: number;
@@ -49,7 +53,21 @@ export interface FlowBlueprint {
   uses: number;
 }
 
-export type FlowCard = FlowNode | FlowRefining | FlowBlueprint;
+/** 发明要用的东西：成品是图纸拷贝时画在它左边 */
+export interface FlowInput {
+  typeID: number;
+  node?: undefined;
+  ore?: undefined;
+  input: { typeID: number; quantity: number; /** T1 拷贝：自己拷贝时是任务费，买来时是买价；材料没有，按材料价格算 */ copy?: { cost: number; own: boolean } };
+  column: number;
+  kind: 'input';
+  expandable: false;
+  expanded: false;
+  root: false;
+  uses: number;
+}
+
+export type FlowCard = FlowNode | FlowRefining | FlowBlueprint | FlowInput;
 
 export interface FlowNode {
   typeID: number;
@@ -87,7 +105,7 @@ export interface PlanFlow {
   edges: FlowEdge[];
 }
 
-const KIND_ORDER: FlowKind[] = ['blueprint', 'ore', 'refine', 'buy', 'planetary', 'reaction', 'manufacturing'];
+const KIND_ORDER: FlowKind[] = ['input', 'blueprint', 'ore', 'refine', 'buy', 'planetary', 'reaction', 'copy', 'manufacturing'];
 
 export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>, mix?: RefiningMix, blueprints = false): PlanFlow {
   const children = (node: PlanNode): PlanNode['materials'] =>
@@ -116,6 +134,23 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
     products.set(key, node);
     visible.add(key);
     edges.push({ from: key, to: typeID, quantity: node.bpcPurchase?.count ?? node.copying?.count ?? node.invention?.bpcCount ?? 1 });
+  }
+
+  // 成品就是图纸拷贝：它没有往下的组件，画出发明用的 T1 拷贝、数据核心和解码器
+  const inputs = new Map<number, FlowInput['input']>();
+  for (const { typeID } of plan.targets) {
+    const node = plan.nodes.get(typeID);
+    const use = node?.recipe?.kind === 'blueprint' ? node.invention : undefined;
+    if (!use || !Number.isFinite(use.attempts)) continue;
+    const copies = use.option.t1 === 'free' ? [] : [{ typeID: use.source.t1BlueprintTypeID, quantity: use.attempts, copy: { own: use.option.t1 === 'copy', cost: use.attempts * (use.option.t1 === 'copy' ? use.copyFee : (use.option.t1Price ?? Number.NaN)) } }];
+    for (const part of [...copies, ...inventionMaterials(use)] as FlowInput['input'][]) {
+      if (part.quantity <= 0) continue;
+      const key = inputKey(part.typeID);
+      const same = inputs.get(key);
+      inputs.set(key, same ? { ...same, quantity: same.quantity + part.quantity, ...(same.copy && part.copy ? { copy: { own: same.copy.own && part.copy.own, cost: same.copy.cost + part.copy.cost } } : {}) } : part);
+      visible.add(key);
+      edges.push({ from: key, to: typeID, quantity: part.quantity });
+    }
   }
 
   // 精炼：一种矿同时炼出好几种材料，所以只有一个精炼节点，连到每种用得上的材料
@@ -147,6 +182,8 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
     const column = lastColumn - (steps.get(typeID) ?? 0);
     const product = products.get(typeID);
     if (product) return { typeID, product, column, kind: 'blueprint', expandable: false, expanded: false, root: false, uses: 1 };
+    const input = inputs.get(typeID);
+    if (input) return { typeID, input, column, kind: 'input', expandable: false, expanded: false, root: false, uses: uses.get(typeID) ?? 0 };
     if (typeID < 0) {
       const refinery = typeID === REFINERY;
       return { typeID, ore: ores.get(typeID), column, kind: refinery ? 'refine' : 'ore', expandable: refinery, expanded: refinery && ores.size > 0, root: false, uses: uses.get(typeID) ?? 0 };
@@ -158,7 +195,8 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
       typeID,
       node,
       column,
-      kind: node.method === 'build' && node.recipe ? node.recipe.kind : 'buy',
+      // copy：成品是图纸拷贝；blueprint 留给画在产物左边的图纸
+      kind: node.method !== 'build' || !node.recipe ? 'buy' : node.recipe.kind === 'blueprint' ? 'copy' : node.recipe.kind,
       expandable: buildable,
       expanded: expandedHere && buildable,
       root: !uses.has(typeID),
@@ -256,7 +294,7 @@ export function stackCards(cards: readonly { center: number; height: number }[],
 export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry, choosable?: { has: (typeID: number) => boolean }): PlanFlowLayout {
   const { cardWidth, gapX, gapY, headerHeight } = geometry;
   const heightOf = (entry: FlowCard) =>
-    !entry.node ? (entry.ore || entry.kind === 'blueprint' ? geometry.choiceHeight : geometry.cardHeight) : !entry.node.recipe ? (choosable?.has(entry.typeID) ? geometry.choiceHeight : geometry.compactHeight) : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
+    entry.kind === 'input' ? geometry.compactHeight : !entry.node ? (entry.ore || entry.kind === 'blueprint' ? geometry.choiceHeight : geometry.cardHeight) : !entry.node.recipe ? (choosable?.has(entry.typeID) ? geometry.choiceHeight : geometry.compactHeight) : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
   const centers = new Map<number, number>();
   const place = (col: FlowColumn, wanted: (typeID: number) => number[]) => {
     const cards = col.nodes.map((entry) => {

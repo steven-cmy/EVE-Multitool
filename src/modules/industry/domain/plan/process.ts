@@ -52,6 +52,8 @@ export function processScope(input: {
   for (const typeID of input.universe) {
     const recipe = input.book.get(typeID);
     if (recipe) {
+      // 成品本身就是图纸拷贝的：总是自己发明或拷贝，不在这里选
+      if (recipe.kind === 'blueprint') continue;
       if (!targets.has(typeID)) items[recipe.kind].push(typeID);
       const ways = blueprintWays(recipe);
       if (ways.includes('copy') || ways.includes('invent')) {

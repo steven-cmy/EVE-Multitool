@@ -107,9 +107,9 @@ export interface InventionSource {
   copyRequiredSkills?: SkillReq[];
 }
 
-/** 生产某个物品的一种办法（制造、反应，或在行星上生产） */
+/** 生产某个物品的一种办法：制造、反应、在行星上生产；blueprint 是图纸拷贝本身当成品，发明（逆向工程）或拷贝出来就算做完 */
 export interface Recipe {
-  kind: 'manufacturing' | 'reaction' | 'planetary';
+  kind: 'manufacturing' | 'reaction' | 'planetary' | 'blueprint';
   blueprintTypeID: number;
   productTypeID: number;
   /** 每流程产量 */
@@ -130,6 +130,8 @@ export interface Recipe {
   /** 制造：拷贝这张蓝图 1 个流程的基础秒数和要的技能；不能拷贝的没有 */
   copySeconds?: number;
   copySkills?: SkillReq[];
+  /** 图纸当成品：用这张图纸制造要的材料，只用来算拷贝任务费，不是要准备的东西 */
+  copyMaterials?: BaseMaterial[];
   /** 行星开发：每个周期付多少海关税；跟着计划里其他物品的选择变（planetary.ts） */
   feePerRun?: number;
 }

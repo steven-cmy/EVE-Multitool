@@ -184,7 +184,7 @@ export interface BuildEval {
   cost: number | undefined;
   /** 总工作秒数（任务 + 发明 / 拷贝 + 下层选择造的部分） */
   seconds: number;
-  /** cost + lambda × 小时；cost 缺失时为 Infinity */
+  /** cost + lambda × 小时；cost 缺失时为 Infinity。成品是图纸拷贝时按每个流程算：各种解码器出来的流程数不一样 */
   weighted: number;
   /** 只算蓝图（发明或买拷贝）的钱：别的材料缺价格、总价比不了时，用它挑发明方案 */
   blueprintCost: number;
@@ -228,8 +228,9 @@ export function evaluateBuild(
     // 运费算不出来时，和缺价格一样
     if (Number.isNaN(cost)) cost = undefined;
   }
-  const weighted = cost === undefined ? Number.POSITIVE_INFINITY : cost + (ctx.lambda * seconds) / 3600;
-  return { cost, seconds, weighted, blueprintCost: Number.isNaN(copies) ? Number.POSITIVE_INFINITY : science + copies, calc, candidate };
+  const each = recipe.kind === 'blueprint' ? (calc.invention?.bpcRuns ?? 1) : 1;
+  const weighted = cost === undefined ? Number.POSITIVE_INFINITY : (cost + (ctx.lambda * seconds) / 3600) / each;
+  return { cost, seconds, weighted, blueprintCost: Number.isNaN(copies) ? Number.POSITIVE_INFINITY : (science + copies) / each, calc, candidate };
 }
 
 /** 比较两个评估：minTime 先比时间再比钱，其余比加权成本；a 严格更好返回 true */
@@ -249,15 +250,16 @@ export function inventionCandidates(
   decryptors: readonly PricedDecryptor[],
   owned?: LibraryEntry,
 ): Candidate[] {
-  const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
+  const copyIsGoal = recipe.kind === 'blueprint';
+  const source = recipe.kind === 'manufacturing' || copyIsGoal ? recipe.invention : undefined;
   // 蓝图库里已有这张蓝图：不发明也不买，只有一种办法
-  if (!source || owned) return [{}];
+  if (!source || (owned && !copyIsGoal)) return [{}];
   const prefs = prefsInput ?? DEFAULT_INVENTION_PREFS;
   const result: Candidate[] = [];
 
   // 选了买就是买，没有价格时成本算不出来，不会悄悄换成发明
-  const t2Invent = prefs.t2 !== 'buy';
-  const t2Buy = prefs.t2 === 'buy' || (prefs.t2 === 'auto' && prefs.t2Price !== undefined);
+  const t2Invent = copyIsGoal || prefs.t2 !== 'buy';
+  const t2Buy = !copyIsGoal && (prefs.t2 === 'buy' || (prefs.t2 === 'auto' && prefs.t2Price !== undefined));
   if (t2Invent) {
     // T3：没有拷贝这一说，手填了价格就按手填的，否则按市场价；没指定古文物时每种都比
     const relics = source.relics ? (source.relics.some((entry) => entry.t1BlueprintTypeID === prefs.relic) ? [prefs.relic] : source.relics.map((entry) => entry.t1BlueprintTypeID)) : [undefined];
@@ -706,7 +708,7 @@ function fitCapacity(
       if (node.method !== 'build' || !node.recipe || !evaluation || targets.has(node.typeID)) continue;
       const pinned = input.overrides[node.typeID];
       if (pinned === 'build' || pinned === 'buy') continue;
-      if (node.recipe.kind === 'planetary' || !state.pools.includes(poolOf(node.recipe.kind))) continue;
+      if (node.recipe.kind === 'planetary' || node.recipe.kind === 'blueprint' || !state.pools.includes(poolOf(node.recipe.kind))) continue;
       if (evaluation.buyCost === undefined) continue;
       const saved = evaluation.delta === undefined ? 0 : -evaluation.delta;
       const density = evaluation.iskPerHourSaved ?? saved;

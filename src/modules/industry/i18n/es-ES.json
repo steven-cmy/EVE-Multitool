@@ -457,7 +457,7 @@
     "empty": "Añade un producto arriba para crear un plan.",
     "add": {
       "product": "Producto",
-      "placeholder": "Busca un objeto fabricable",
+      "placeholder": "Busca un objeto para fabricar o un plano para inventar o copiar",
       "quantity": "Cantidad",
       "button": "Añadir al plan",
       "remove": "Quitar"
@@ -1138,7 +1138,8 @@
         "refine": "Refinar {n} menas comprimidas",
         "refineOne": "Refinar {name} × {n}",
         "planet": "Producción planetaria: {name} × {n}",
-        "planetMany": "Producción planetaria: {n} productos"
+        "planetMany": "Producción planetaria: {n} productos",
+        "copy": "{activity}: {name}, {n} copias"
       },
       "act": {
         "buyAll": "Todo comprado",
@@ -1576,6 +1577,19 @@
       "short": "{name} (nivel {n})",
       "lead": "A los personajes elegidos les faltan habilidades y {n} trabajos no pueden empezar: {names}.",
       "open": "Ver habilidades que faltan"
+    },
+    "copy": {
+      "title": "Ajustes de la copia",
+      "count": "Copias",
+      "goal": "Copia · {runs} ciclos cada una · ME{me}/TE{te}",
+      "asked": "Precio pedido, no una venta cerrada",
+      "saleNote": "Las copias de planos solo se venden por contrato. La referencia es un precio pedido bajo de los contratos públicos, ajustado a los ciclos por copia; puedes poner tu propio precio. Los impuestos siguen los ajustes de precios; lo que cobran de verdad los contratos no se ha comprobado.",
+      "levels": "Una copia tiene la misma ME y TE que su original. Si está en tu biblioteca se usan sus valores; si no, ME 10 y TE 20. Puedes cambiarlos aquí. Para copiar hace falta el original.",
+      "t1Own": "Copiar {n}",
+      "t1Buy": "Comprar {n} copias",
+      "add": "Solo copias: añadir {name} al plan de producción",
+      "addTip": "El plan termina en la copia del plano, sin fabricar",
+      "n": "{n} copias"
     }
   },
   "prices": {
@@ -1596,7 +1610,8 @@
     "origin": {
       "manual": "Manual",
       "stored": "Guardado",
-      "market": "Mercado"
+      "market": "Mercado",
+      "contract": "Contrato"
     },
     "none": "Sin precio",
     "failed": "No se pudieron cargar los precios de mercado. Inténtalo más tarde o introdúcelos a mano.",

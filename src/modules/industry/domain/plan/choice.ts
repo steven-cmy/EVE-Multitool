@@ -22,8 +22,10 @@ export interface PlanChoice {
   invention?: Partial<InventionPrefs>;
   /** 改成自己造的物品 */
   build?: number[];
-  /** 蓝图改按这个等级算（研究后） */
+  /** 蓝图改按这个等级算（研究后）；成品是自己拷贝的图纸时，是拷贝的等级 */
   levels?: { me: number; te: number };
+  /** 成品是自己拷贝的图纸：每张几个流程 */
+  runs?: number;
 }
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);
@@ -77,6 +79,7 @@ export const choiceLocation = (choice: PlanChoice): RouteLocationRaw => ({
     ...(choice.quantity ? { qty: String(choice.quantity) } : {}),
     ...inventionQuery(choice.invention),
     ...(choice.levels ? { me: String(choice.levels.me), te: String(choice.levels.te) } : {}),
+    ...(choice.runs ? { runs: String(choice.runs) } : {}),
     ...(choice.build?.length ? { build: choice.build.join(',') } : {}),
   },
 });
@@ -96,5 +99,6 @@ export function parseChoice(query: Record<string, unknown>): PlanChoice | undefi
     invention: parseInvention(query),
     build: build.length ? build : undefined,
     levels: me !== undefined && te !== undefined ? { me, te } : undefined,
+    ...(positive(query.runs) ? { runs: positive(query.runs) } : {}),
   };
 }

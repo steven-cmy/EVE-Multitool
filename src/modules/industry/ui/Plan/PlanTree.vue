@@ -79,7 +79,7 @@ const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
 /** 分摊到这一行的用量可能不足一个，小数保留一位 */
 const amount = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: value < 10 ? 1 : 0 });
-const { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
+const { amountText, sourcesOf, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
 const { refineSources, refineHint } = useRefineInfo();
 const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoading ? refineHint(props.refined, typeID, props.market?.get(typeID)) : undefined);
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
@@ -108,7 +108,7 @@ const percent = (row: TreeRow) => {
 const canInvent = (row: TreeRow) =>
   !!(props.env && !row.merged && row.node.method === 'build' && row.node.origin !== 'library' && row.node.runs > 0 && row.node.recipe?.invention);
 const hasBlueprint = (row: TreeRow) =>
-  !row.merged && row.node.method === 'build' && row.node.runs > 0 && !!row.node.recipe && blueprintWays(row.node.recipe).length > 0;
+  !row.merged && row.node.method === 'build' && row.node.runs > 0 && !!row.node.recipe && (row.node.recipe.kind === 'blueprint' || blueprintWays(row.node.recipe).length > 0);
 const toggleSort = (key: PlanSort) => (sort.value = sort.value === key ? undefined : key);
 /** 点一行就选中它；点里面的按钮和链接不算 */
 const pick = (event: MouseEvent, typeID: number) => {
@@ -175,7 +175,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
           <span v-else-if="row.node.demand - row.quantity >= 0.5" class="plan-badge">{{ i18n.t('plan.table.need', { total: compact(row.node.demand) }) }}</span>
           <template v-if="!row.merged && row.node.method === 'build'">
             <span v-if="row.node.runs > 0" class="plan-badge plan-badge-build">
-              {{ i18n.t('plan.tree.runs', { runs: compact(row.node.runs) }) }}
+              {{ amountText(row.node, compact) }}
             </span>
             <span
               v-if="row.node.runs > 0 && row.node.recipe?.kind === 'manufacturing'"
@@ -190,7 +190,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
               />
               <em>{{ originIcon(row.node) }} {{ originLabel(row.node) }}</em>
             </span>
-            <span v-if="row.node.invention" class="plan-badge" :title="i18n.t('plan.tree.inventionTip', { p: (row.node.invention.probability * 100).toFixed(1) })">
+            <span v-if="row.node.invention && row.node.recipe?.kind !== 'blueprint'" class="plan-badge" :title="i18n.t('plan.tree.inventionTip', { p: (row.node.invention.probability * 100).toFixed(1) })">
               {{ i18n.t('plan.tree.bpc', { n: row.node.invention.bpcCount }) }}
             </span>
             <span v-if="row.node.surplus > 0" class="plan-badge plan-badge-surplus">
@@ -259,7 +259,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         <span v-else-if="!row.root" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
         <small v-if="!row.merged && refinable.has(row.typeID) && hintOf(row.typeID)" :class="hintOf(row.typeID)!.good ? 'plan-rec' : 'plan-dash'">{{ hintOf(row.typeID)!.text }}</small>
         <button v-if="hasBlueprint(row)" type="button" class="plan-link" :aria-expanded="focus === row.typeID" @click="focus = focus === row.typeID ? undefined : row.typeID">
-          {{ i18n.t(canInvent(row) ? 'plan.flow.invention' : 'plan.bp.title') }}
+          {{ i18n.t(canInvent(row) ? 'plan.flow.invention' : row.node.recipe!.kind === 'blueprint' ? 'plan.copy.title' : 'plan.bp.title') }}
         </button>
         <router-link v-if="!row.merged && taskLocation(row.node)" :to="taskLocation(row.node)!" class="plan-open" :title="i18n.t('plan.flow.openTask')">{{
           i18n.t('plan.flow.openTaskShort')
@@ -281,6 +281,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         class="plan-inv"
         :style="{ '--depth': row.depth }"
         :source="row.node.recipe!.invention!"
+        :goal="row.node.recipe!.kind === 'blueprint'"
         :used-relic="row.node.invention?.source.relic ? row.node.invention.source.t1BlueprintTypeID : undefined"
         :prefs="inventions[row.typeID] ?? defaultPrefs()"
         :priced="priced[row.typeID]"

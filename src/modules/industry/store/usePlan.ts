@@ -36,7 +36,7 @@ import {
   type NodeCompare,
 } from '@/modules/industry/domain/plan/profit';
 import { buildRecipeBook } from '@/modules/industry/domain/plan/recipes';
-import { resolvePlan } from '@/modules/industry/domain/plan/resolve';
+import { calcBuild, resolvePlan } from '@/modules/industry/domain/plan/resolve';
 import { inventionResolvers, optimize, type OptimizeResult, type PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/modules/industry/domain/jobs/invention/invention';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
@@ -64,7 +64,7 @@ import { isCapitalObjective, needsSalePrice, shortfall, type SearchInput, type T
 import { chooseProcess, markCheapest, withDecisions, processesOf, processScope, processStatus, withBuilt, withMinedGas, withMinedOres, type Process, type ProcessChoice } from '@/modules/industry/domain/plan/process';
 import { useSettled } from '@/modules/industry/store/useSettled';
 import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
-import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
+import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals, withoutGoalCopies } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
 import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain/plan/scale';
 import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
@@ -125,8 +125,10 @@ export function usePlan() {
   );
   onScopeDispose(() => clearInterval(ticking));
   const ledger = computed(() => (run.value ? ledgerOf(run.value) : undefined));
-  /** 手上和快到手的全部东西 */
-  const onHand = computed(() => (ledger.value ? usable(ledger.value) : undefined));
+  /** 成品是图纸拷贝（只发明或只拷贝，不制造） */
+  const isCopy = (typeID: number) => baseBook.value.get(typeID)?.kind === 'blueprint';
+  /** 手上和快到手的全部东西；要拿去卖的图纸拷贝不算在内 */
+  const onHand = computed(() => (ledger.value ? withoutGoalCopies(usable(ledger.value), store.state.targets, ledger.value, isCopy) : undefined));
   const goals = computed(() => (ledger.value ? remainingTargets(store.state.targets, ledger.value) : store.state.targets));
 
   // ---- 配方簿 ----
@@ -410,14 +412,14 @@ export function usePlan() {
     }),
   );
   const industryPrices = useIndustryPrices(
-    computed(() => [...new Set([...universe.value, ...marketOriginals.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])].filter((typeID) => !relicIds.value.includes(typeID))),
+    computed(() => [...new Set([...universe.value, ...marketOriginals.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])].filter((typeID) => !relicIds.value.includes(typeID) && (!isCopy(typeID) || marketOriginals.value.includes(typeID)))),
     relicIds,
   );
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
-  /** 成品按多少钱卖：自定义的先用。囤货和自产按卖掉算的价值仍看 productPrices */
+  /** 成品按多少钱卖：自定义的先用，图纸拷贝看合同（市场上同一个编号卖的是原版）。囤货和自产按卖掉算的价值仍看 productPrices */
   const salePrices = computed<ReadonlyMap<number, number>>(
-    () => new Map([...productPrices.value, ...Object.entries(store.state.salePrices).map(([typeID, price]) => [Number(typeID), price] as const)]),
+    () => new Map([...[...productPrices.value].filter(([typeID]) => !copyGoals.value.has(typeID)), ...copyPrices.value, ...Object.entries(store.state.salePrices).map(([typeID, price]) => [Number(typeID), price] as const)]),
   );
   const priceProgress = industryPrices.progress;
 
@@ -474,11 +476,11 @@ export function usePlan() {
     const list: { use: 'copy' | 'input' | 'original'; request: ContractPriceRequest }[] = [];
     for (const typeID of universe.value) {
       const recipe = baseBook.value.get(typeID);
-      if (!recipe || recipe.kind === 'planetary') continue;
+      if (!recipe || recipe.kind === 'planetary' || (recipe.kind === 'blueprint' && !recipe.invention)) continue;
       const prefs = store.state.blueprints[typeID];
       const typeId = recipe.blueprintTypeID;
       if (recipe.invention) {
-        list.push({ use: 'copy', request: { typeId, copy: true, runs: 1, me: 2, te: 4 } });
+        if (recipe.kind !== 'blueprint') list.push({ use: 'copy', request: { typeId, copy: true, runs: 1, me: 2, te: 4 } });
         if (!recipe.invention.relic) list.push({ use: 'input', request: { typeId: recipe.invention.t1BlueprintTypeID, copy: true, runs: 1 } });
         continue;
       }
@@ -488,17 +490,6 @@ export function usePlan() {
     return list;
   });
   const contracts = shallowRef<ReadonlyMap<string, ContractPrice>>(new Map());
-  watch(
-    [() => contractRequests.value.map((entry) => contractKey(entry.request)).join(), backendState],
-    async (_, __, onCleanup) => {
-      let stale = false;
-      onCleanup(() => (stale = true));
-      const missing = contractRequests.value.map((entry) => entry.request).filter((request) => !contracts.value.has(contractKey(request)));
-      const found = missing.length ? await getContractPrices(missing) : undefined;
-      if (!stale && found?.size) contracts.value = new Map([...contracts.value, ...found]);
-    },
-    { immediate: true },
-  );
   const blueprintPrices = computed<BlueprintPrices>(() => {
     const prices = { copy: new Map<number, number>(), input: new Map<number, number>(), original: new Map<number, number>() };
     for (const { use, request } of contractRequests.value) {
@@ -555,6 +546,41 @@ export function usePlan() {
           objective: store.state.objective,
         })
       : undefined,
+  );
+  /** 成品是图纸拷贝的：做出来的每张几个流程、ME 和 TE。和做几张没有关系 */
+  const copyGoals = computed(() => {
+    const goals = new Map<number, { runs: number; me: number; te: number }>();
+    if (!env.value || !resolvers.value) return goals;
+    for (const { typeID } of store.state.targets) {
+      const recipe = baseBook.value.get(typeID);
+      if (recipe?.kind !== 'blueprint') continue;
+      const made = calcBuild(env.value, recipe, 1, undefined, resolvers.value.inventionOption(typeID, 1), undefined, undefined, 0, blueprintOf(typeID));
+      goals.set(typeID, { runs: made.invention?.bpcRuns ?? made.copying!.runs, me: made.me, te: made.te });
+    }
+    return goals;
+  });
+  const goalRequest = (typeId: number, { runs, me, te }: { runs: number; me: number; te: number }): ContractPriceRequest => ({ typeId, copy: true, runs, me, te });
+  const wantedContracts = computed(() => [...contractRequests.value.map((entry) => entry.request), ...[...copyGoals.value].map(([typeID, copy]) => goalRequest(typeID, copy))]);
+  watch(
+    [() => wantedContracts.value.map(contractKey).join(), backendState],
+    async (_, __, onCleanup) => {
+      let stale = false;
+      onCleanup(() => (stale = true));
+      const missing = wantedContracts.value.filter((request) => !contracts.value.has(contractKey(request)));
+      const found = missing.length ? await getContractPrices(missing) : undefined;
+      if (!stale && found?.size) contracts.value = new Map([...contracts.value, ...found]);
+    },
+    { immediate: true },
+  );
+  /** 这样的一张拷贝在公开合同里的挂价，取较低的四分之一处 */
+  const copyPrices = computed(
+    () =>
+      new Map(
+        [...copyGoals.value].flatMap(([typeID, copy]) => {
+          const price = contracts.value.get(contractKey(goalRequest(typeID, copy)))?.low;
+          return price === undefined ? [] : [[typeID, price] as const];
+        }),
+      ),
   );
   /** 库存：库存抵扣 +（可选）ESI 在制品的产出 */
   const stock = computed(() => {
@@ -1206,6 +1232,8 @@ export function usePlan() {
     materialPrices,
     productPrices,
     salePrices,
+    copyGoals,
+    copyPrices,
     fees,
     universe,
     priceProgress,

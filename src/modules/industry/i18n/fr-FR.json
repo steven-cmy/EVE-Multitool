@@ -457,7 +457,7 @@
     "empty": "Ajoutez un produit ci-dessus pour créer un plan.",
     "add": {
       "product": "Produit",
-      "placeholder": "Rechercher un objet fabricable",
+      "placeholder": "Chercher un objet à produire, ou un plan à inventer ou copier",
       "quantity": "Quantité",
       "button": "Ajouter au plan",
       "remove": "Retirer"
@@ -1138,7 +1138,8 @@
         "refine": "Raffiner {n} minerais compressés",
         "refineOne": "Raffiner {name} × {n}",
         "planet": "Production planétaire : {name} × {n}",
-        "planetMany": "Production planétaire : {n} produits"
+        "planetMany": "Production planétaire : {n} produits",
+        "copy": "{activity} : {name}, {n} copies"
       },
       "act": {
         "buyAll": "Tout acheté",
@@ -1576,6 +1577,19 @@
       "short": "{name} (niveau {n})",
       "lead": "Les personnages choisis manquent de compétences, {n} tâches ne peuvent pas démarrer : {names}.",
       "open": "Voir les compétences manquantes"
+    },
+    "copy": {
+      "title": "Réglages de la copie",
+      "count": "Copies",
+      "goal": "Copie · {runs} cycles chacune · ME{me}/TE{te}",
+      "asked": "Prix demandé, pas une vente conclue",
+      "saleNote": "Les copies de plans ne se vendent que par contrat. La référence est un prix demandé plutôt bas des contrats publics, ramené aux cycles par copie ; vous pouvez saisir votre prix. Les taxes suivent les réglages de prix ; les frais réels des contrats n’ont pas été vérifiés.",
+      "levels": "Une copie a les mêmes ME et TE que son original. S’il est dans votre bibliothèque, ses valeurs sont utilisées, sinon ME 10 et TE 20 ; modifiable ici. Il faut un original pour copier.",
+      "t1Own": "Copier {n}",
+      "t1Buy": "Acheter {n} copies",
+      "add": "Copies seulement : ajouter {name} au plan de production",
+      "addTip": "Le plan s’arrête à la copie du plan, sans fabrication",
+      "n": "{n} copies"
     }
   },
   "prices": {
@@ -1596,7 +1610,8 @@
     "origin": {
       "manual": "Manuel",
       "stored": "Enregistré",
-      "market": "Marché"
+      "market": "Marché",
+      "contract": "Contrat"
     },
     "none": "Pas de prix",
     "failed": "Impossible de charger les prix du marché. Réessayez plus tard ou saisissez-les.",

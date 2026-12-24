@@ -21,7 +21,7 @@ export interface BlueprintChoice {
   way: 'copy' | 'buyCopy' | 'buyOriginal';
   me: number;
   te: number;
-  /** 买来的拷贝每张几个流程；没写就按每个任务要用的 */
+  /** 买来的、或者当成品的拷贝每张几个流程；没写就按每个任务要用的 */
   runs?: number;
   /** 手填的价格：每张 */
   price?: number;
@@ -53,7 +53,7 @@ export const blueprintCost = (part: { bpcPurchase?: CopyPurchase; copying?: Copy
 
 /** 能选哪几种；T2 和 T3 的发明、买拷贝在 InventionPrefs 里选 */
 export function blueprintWays(recipe: Recipe): BlueprintWay[] {
-  if (recipe.kind === 'planetary') return [];
+  if (recipe.kind === 'planetary' || recipe.kind === 'blueprint') return [];
   if (recipe.kind === 'reaction') return ['own', 'buyOriginal'];
   if (recipe.invention) return ['own', 'invent', 'buyCopy'];
   return ['own', ...(recipe.copySeconds ? (['copy'] as const) : []), 'buyCopy', 'buyOriginal'];
@@ -62,12 +62,17 @@ export function blueprintWays(recipe: Recipe): BlueprintWay[] {
 /** 拷贝任务要用的数据，和发明里拷贝 T1 蓝图是同一种任务 */
 export const copySource = (recipe: Recipe): Pick<InventionSource, 'copySeconds' | 't1Materials' | 't1BlueprintTypeID' | 'relic'> => ({
   copySeconds: recipe.copySeconds ?? 0,
-  t1Materials: recipe.materials,
+  t1Materials: recipe.copyMaterials ?? recipe.materials,
   t1BlueprintTypeID: recipe.blueprintTypeID,
 });
 
-/** 用户的选择 → 计划怎么算。自己拷贝时用自己那张原版的 ME 和 TE，没有就按研究满的算 */
+/** 用户的选择 → 计划怎么算。自己拷贝时用自己那张原版的 ME 和 TE，没有就按研究满的算；拷贝当成品时，每张默认拷满流程 */
 export function blueprintChoice(recipe: Recipe, prefs: BlueprintPrefs | undefined, owned: LibraryEntry | undefined, prices: BlueprintPrices, bought = false): BlueprintChoice | undefined {
+  if (recipe.kind === 'blueprint' && !recipe.invention) {
+    const mine = owned?.original ? owned : undefined;
+    const runs = Math.min(recipe.maxProductionLimit, Math.max(1, prefs?.runs ?? recipe.maxProductionLimit));
+    return { way: 'copy', me: prefs?.me ?? mine?.me ?? 10, te: prefs?.te ?? mine?.te ?? 20, runs };
+  }
   if (!prefs || recipe.invention) return undefined;
   const { way, me, te, runs } = prefs;
   if (way === 'own' || way === 'invent' || !blueprintWays(recipe).includes(way)) return undefined;

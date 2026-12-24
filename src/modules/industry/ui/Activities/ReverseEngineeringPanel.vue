@@ -250,7 +250,8 @@ const choice = computed(() => {
   const item = stageProduct.value ? manufactured(stageProduct.value.typeID) : undefined;
   if (!plan.value || !item || !input.relic) return undefined;
   return {
-    typeID: item,
+    // 计划里的成品就是这张图纸拷贝时，带回给它
+    typeID: request.value?.typeID === stageProduct.value!.typeID ? stageProduct.value!.typeID : item,
     quantity: plan.value.runs,
     invention: {
       relic: input.relic,
@@ -259,6 +260,8 @@ const choice = computed(() => {
     },
   };
 });
+/** 只逆向工程、拿图纸拷贝去卖 */
+const copyChoice = computed(() => (choice.value ? { name: nameOf(stageProduct.value!.typeID), choice: { ...choice.value, typeID: stageProduct.value!.typeID, quantity: 1 } } : undefined));
 /** 「加入计划」：从计划来的带回那份计划，否则加成新目标 */
 const toPlan = () => {
   if (!choice.value) return;
@@ -303,7 +306,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       <h2>{{ $t('reverse.title') }}</h2>
       <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
     </header>
-    <PlanChoiceBar :request="request" :matches="!!choice && request?.typeID === choice.typeID" :name="choice ? nameOf(choice.typeID) : ''" :choice="choice" />
+    <PlanChoiceBar :request="request" :matches="!!choice && request?.typeID === choice.typeID" :name="choice ? nameOf(choice.typeID) : ''" :choice="choice" :copy="copyChoice" />
     <ActivityStage
       activity="reverse"
       :api="api"
