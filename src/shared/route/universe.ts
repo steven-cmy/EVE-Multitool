@@ -17,6 +17,8 @@ interface MapFile {
   jumpRangeBonus: number;
   effectSuns?: [number, number][];
   starStations?: [number, number][];
+  /** [星系, ...NPC 空间站]；旧索引里没有 */
+  stations?: number[][];
 }
 
 /** 深渊等特殊空间从这个 ID 开始，星图不画 */
@@ -28,6 +30,8 @@ export interface Universe {
   regions: ReadonlyMap<number, string>;
   jumpShips: [typeID: number, baseLy: number][];
   jumpRangeBonus: number;
+  /** 星系 → NPC 空间站；索引太旧时没有 */
+  stations?: ReadonlyMap<number, number[]>;
 }
 
 let mapFile: Promise<MapFile> | undefined;
@@ -98,5 +102,6 @@ export async function loadUniverse(lang: string): Promise<Universe> {
     regions: new Map(world.regions.map(([id, n]) => [id, name(n)])),
     jumpShips: world.jumpShips,
     jumpRangeBonus: world.jumpRangeBonus,
+    stations: world.stations && new Map(world.stations.map(([id, ...ids]) => [id!, ids])),
   };
 }

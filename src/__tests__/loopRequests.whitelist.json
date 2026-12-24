@@ -161,7 +161,7 @@
       "reason": "读一个物品需要的技能名称（个位数）。"
     },
     {
-      "file": "map/ui/MapView.vue",
+      "file": "map/ui/useJumpPlan.ts",
       "call": "getType",
       "reason": "带跳跃引擎的舰船名称，固定几十艘（SDE 静态记录，有缓存）；没有批量记录接口。"
     },

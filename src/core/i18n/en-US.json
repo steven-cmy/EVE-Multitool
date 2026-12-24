@@ -138,7 +138,7 @@
       "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
       "images": "Character, corporation, alliance and ship images",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
-      "everef": "Market history, public contracts, all-region orders and the killmail archive",
+      "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
       "evewho": "Records of members joining and leaving corporations",
       "tripwire": "Wormhole statics and origins",
       "uniwiki": "Reference for checking some formulas and figures (CC BY-SA)"
@@ -200,6 +200,7 @@
       "location": "Read character location",
       "planets": "Read planetary colonies",
       "ship": "Read current ship",
+      "searchStructures": "List structures you have access to",
       "waypoint": "Set in-game waypoints",
       "openWindow": "Open windows in the game client",
       "fittingsRead": "Read fittings saved in game",

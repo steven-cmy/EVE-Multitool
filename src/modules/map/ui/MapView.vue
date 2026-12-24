@@ -6,269 +6,150 @@
     </header>
     <div class="panel-body">
       <p v-if="failed" role="alert">{{ $t('map.failed') }}</p>
-      <div class="toolbar">
-        <n-radio-group v-model:value="mode" size="small" name="map-mode">
-          <n-radio-button value="2d">2D</n-radio-button>
-          <n-radio-button value="3d">3D</n-radio-button>
-        </n-radio-group>
-        <label class="field">
-          <span class="muted">{{ $t('map.color.label') }}</span>
-          <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
-        </label>
-        <label v-if="coloring.variants" class="field">
-          <n-select
-            v-model:value="variant"
-            size="small"
-            :options="variantOptions"
-            :aria-label="$t('map.color.variant')"
-          />
-        </label>
-        <template v-if="coloringID === 'entity'">
-          <n-input
-            v-model:value="entityText"
-            size="small"
-            class="entity-input"
-            :placeholder="$t('map.entity.placeholder')"
-            :aria-label="$t('map.entity.placeholder')"
-            @keyup.enter="searchEntity"
-          />
-          <n-button size="small" :loading="entityState === 'loading'" @click="searchEntity">{{
-            $t('map.entity.search')
-          }}</n-button>
-          <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
-            <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
-              $t('map.entity.days', { days })
-            }}</n-radio-button>
-          </n-radio-group>
-        </template>
-        <template v-if="coloringID === 'kills'">
-          <n-radio-group v-model:value="period" size="small" name="map-period">
-            <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
-              $t(`map.heat.period${hours}`)
-            }}</n-radio-button>
-          </n-radio-group>
-          <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
-            $t('map.heat.playersOnly')
-          }}</n-checkbox>
-        </template>
-        <SystemPicker
-          class="search"
-          :value="selected"
-          :systems="systems"
-          :placeholder="$t('map.search')"
-          @update:value="(id: number | undefined) => id && select(id, true)"
-        />
-      </div>
-      <p v-if="heatFailed && period !== 1" role="alert">{{ $t('map.heat.unavailable') }}</p>
-      <p v-else-if="heat?.partialSince && period !== 1" class="muted">
-        {{ $t('map.heat.partial', { since: new Date(heat.partialSince * 1000).toLocaleString() }) }}
-      </p>
-      <p v-if="coloringID === 'kills' && period === 1" class="muted">
-        {{ $t('map.heat.oneHour') }}
-      </p>
-      <p v-if="extraHeatFailed && ['killValue', 'killTrend'].includes(coloringID)" role="alert">
-        {{ $t('map.heat.unavailable') }}
-      </p>
-      <p v-if="failedSources.length" role="alert" data-test="source-failed">
-        {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
-        <n-button size="tiny" @click="ensureSources(failedSources)">{{ $t('map.retry') }}</n-button>
-      </p>
-      <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
-        <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
-        <template v-else-if="entityState === 'notFound'">{{ $t('map.entity.notFound') }}</template>
-        <template v-else-if="entityState === 'failed'">{{ $t('map.entity.failed') }}</template>
-        <template v-else-if="entityState === 'ready' && entity">
-          {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
-          <span v-if="entity.incomplete" class="muted">{{ $t('map.entity.incomplete') }}</span>
-        </template>
-      </p>
-      <ul v-if="legend" class="legend">
-        <li v-for="[color, text] in legend" :key="text">
-          <span class="swatch" :style="{ background: color }" />
-          {{ text.startsWith('map.') ? $t(text) : text }}
-        </li>
-      </ul>
       <div class="layout">
         <div class="stage">
-          <div ref="container" class="canvas" role="application" :aria-label="$t('map.title')">
-            <div ref="overlay" class="overlay" />
+          <div class="frame">
+            <div ref="container" class="canvas" role="application" :aria-label="$t('map.title')">
+              <div ref="overlay" class="overlay" />
+            </div>
+            <div class="tools" role="toolbar" :aria-label="$t('map.panels.label')">
+              <n-button
+                v-for="id in PANELS"
+                :key="id"
+                size="small"
+                :type="panel === id ? 'primary' : 'default'"
+                :aria-expanded="panel === id"
+                :data-test="`panel-${id}`"
+                @click="panel = panel === id ? '' : id"
+                >{{ id === 'display' ? displaySummary : $t(`map.tabs.${id}`) }}</n-button
+              >
+            </div>
+            <ul v-if="legend" class="legend">
+              <li v-for="[color, text] in legend" :key="text">
+                <span class="swatch" :style="{ background: color }" />
+                {{ text.startsWith('map.') ? $t(text) : text }}
+              </li>
+            </ul>
+            <p v-if="!universe && !failed" class="stage-note" role="status">
+              {{ $t('map.loading') }}
+            </p>
           </div>
-          <p v-if="!universe && !failed" class="stage-note" role="status">
-            {{ $t('map.loading') }}
-          </p>
-          <p class="stage-hint muted">{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
-        </div>
-        <aside v-if="universe && graph" class="side">
-          <n-tabs v-model:value="tab" type="line" size="small">
-            <n-tab-pane name="detail" :tab="$t('map.tabs.detail')">
-              <SystemPanel
-                :universe="universe"
-                :graph="graph"
-                :system-id="selected"
-                :lang="lang"
-                :sovereignty="sourceValues.sovereignty"
-                :kills="sourceValues.kills"
-                :period="period"
-                :heat="heat"
-                :jumps="sourceValues.jumps"
-                :sources="sourceValues"
-                :entity="entity?.systems"
-                :mine="mineTotals"
-                :mark="selected ? marks[selected] : undefined"
-                @select="(id) => select(id, true)"
-                @from="planFrom"
-                @via="planVia"
-                @to="planTo"
-                @avoid="planAvoid"
-                @mark="setMark"
-              />
-            </n-tab-pane>
-            <n-tab-pane name="route" :tab="$t('map.tabs.route')">
-              <div class="plan">
-                <SystemPicker
-                  :value="from"
-                  :systems="systems"
-                  :placeholder="$t('map.plan.from')"
-                  @update:value="(v) => (from = v)"
-                />
-                <SystemPicker
-                  :value="via"
-                  multiple
-                  :systems="systems"
-                  :placeholder="$t('map.plan.via')"
-                  @update:value="(v) => (via = v ?? [])"
-                />
-                <SystemPicker
-                  :value="to"
-                  :systems="systems"
-                  :placeholder="$t('map.plan.to')"
-                  @update:value="(v) => (to = v)"
-                />
-                <SystemPicker
-                  :value="avoid"
-                  multiple
-                  :systems="systems"
-                  :placeholder="$t('map.plan.avoid')"
-                  @update:value="(v) => (avoid = v ?? [])"
-                />
-                <n-radio-group v-model:value="routeMode" size="small" name="map-route-mode">
-                  <n-radio-button value="shortest">{{ $t('map.route.shortest') }}</n-radio-button>
-                  <n-radio-button value="highsec">{{ $t('map.route.highsec') }}</n-radio-button>
-                  <n-radio-button value="avoid">{{ $t('map.route.avoidUnsafe') }}</n-radio-button>
-                </n-radio-group>
-                <p v-if="!route" class="muted">{{ $t('map.plan.pick') }}</p>
-                <template v-else>
-                  <p v-if="route.failed" role="alert">
-                    {{
-                      $t('map.plan.noRoute', {
-                        from: nameOf(route.failed[0]),
-                        to: nameOf(route.failed[1]),
-                      })
-                    }}
-                  </p>
-                  <template v-else>
-                    <p>{{ $t('map.route.jumps', { count: route.systems.length - 1 }) }}</p>
-                    <n-button v-if="canHandBack" size="small" type="primary" @click="handBack('route')">{{
-                      $t('map.plan.handBack')
-                    }}</n-button>
-                    <SendWaypoints :targets="stops.slice(1)" :all="route.systems.slice(1)" />
-                  </template>
-                  <RouteList
-                    :rows="routeRows"
-                    :regions="universe.regions"
-                    @select="(id) => select(id, true)"
-                  />
-                </template>
-              </div>
-            </n-tab-pane>
-            <n-tab-pane name="jump" :tab="$t('map.tabs.jump')">
-              <div class="plan">
-                <n-select
-                  v-model:value="shipID"
+          <div v-if="panel && universe && graph" ref="toolPanel" class="tool-panel">
+            <div v-if="panel === 'display'" class="plan" data-test="display-panel">
+              <n-radio-group v-model:value="mode" size="small" name="map-mode">
+                <n-radio-button value="2d">2D</n-radio-button>
+                <n-radio-button value="3d">3D</n-radio-button>
+              </n-radio-group>
+              <label class="field">
+                <span class="muted">{{ $t('map.color.label') }}</span>
+                <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
+              </label>
+              <label v-if="coloring.variants" class="field">
+                <span class="muted">{{ $t('map.color.variant') }}</span>
+                <n-select v-model:value="variant" size="small" :options="variantOptions" />
+              </label>
+              <template v-if="coloringID === 'entity'">
+                <n-input
+                  v-model:value="entityText"
                   size="small"
-                  filterable
-                  :options="shipOptions"
-                  :placeholder="$t('map.jump.ship')"
-                  :aria-label="$t('map.jump.ship')"
+                  class="entity-input"
+                  :placeholder="$t('map.entity.placeholder')"
+                  :aria-label="$t('map.entity.placeholder')"
+                  @keyup.enter="searchEntity"
                 />
-                <label class="field">
-                  <span class="muted">{{ $t('map.jump.skill') }}</span>
-                  <n-input-number v-model:value="skill" size="small" :min="0" :max="5" />
-                </label>
-                <p v-if="range" class="num">{{ $t('map.jump.range', { ly: range.toFixed(2) }) }}</p>
-                <SystemPicker
-                  :value="from"
-                  :systems="systems"
-                  :placeholder="$t('map.plan.from')"
-                  @update:value="(v) => (from = v)"
+                <n-button size="small" :loading="entityState === 'loading'" @click="searchEntity">{{
+                  $t('map.entity.search')
+                }}</n-button>
+                <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
+                  <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
+                    $t('map.entity.days', { days })
+                  }}</n-radio-button>
+                </n-radio-group>
+              </template>
+              <template v-if="coloringID === 'kills'">
+                <n-radio-group v-model:value="period" size="small" name="map-period">
+                  <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
+                    $t(`map.heat.period${hours}`)
+                  }}</n-radio-button>
+                </n-radio-group>
+                <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
+                  $t('map.heat.playersOnly')
+                }}</n-checkbox>
+              </template>
+              <h3>{{ $t('map.labels.title') }}</h3>
+              <label class="field">
+                <span class="muted">{{ $t('map.labels.region') }}</span>
+                <n-select
+                  v-model:value="labelSettings.region"
+                  size="small"
+                  :options="regionLabelOptions"
+                  data-test="region-labels"
                 />
-                <SystemPicker
-                  :value="via"
-                  multiple
-                  :systems="systems"
-                  :placeholder="$t('map.plan.via')"
-                  @update:value="(v) => (via = v ?? [])"
-                />
-                <SystemPicker
-                  :value="to"
-                  :systems="systems"
-                  :placeholder="$t('map.plan.to')"
-                  @update:value="(v) => (to = v)"
-                />
-                <SystemPicker
-                  :value="avoid"
-                  multiple
-                  :systems="systems"
-                  :placeholder="$t('map.plan.avoid')"
-                  @update:value="(v) => (avoid = v ?? [])"
-                />
-                <p v-if="!range" class="muted">{{ $t('map.jump.pickShip') }}</p>
-                <p v-else-if="from" class="muted">
-                  {{ $t('map.jump.inRange', { count: inRange.length }) }}
+              </label>
+              <n-checkbox v-model:checked="labelSettings.constellation">{{
+                $t('map.labels.constellation')
+              }}</n-checkbox>
+              <n-checkbox v-model:checked="labelSettings.system">{{
+                $t('map.labels.system')
+              }}</n-checkbox>
+              <p class="muted small">{{ $t('map.labels.note') }}</p>
+            </div>
+            <div v-else-if="panel === 'route'" class="plan">
+              <RouteStops v-bind="stopProps" v-on="stopEvents" />
+              <n-radio-group v-model:value="routeMode" size="small" name="map-route-mode">
+                <n-radio-button value="shortest">{{ $t('map.route.shortest') }}</n-radio-button>
+                <n-radio-button value="highsec">{{ $t('map.route.highsec') }}</n-radio-button>
+                <n-radio-button value="avoid">{{ $t('map.route.avoidUnsafe') }}</n-radio-button>
+              </n-radio-group>
+              <p v-if="!route" class="muted">{{ $t('map.plan.pick') }}</p>
+              <template v-else>
+                <p v-if="route.failed" role="alert">
+                  {{
+                    $t('map.plan.noRoute', {
+                      from: nameOf(route.failed[0]),
+                      to: nameOf(route.failed[1]),
+                    })
+                  }}
                 </p>
-                <p class="muted">{{ $t('map.jump.rule') }}</p>
-                <template v-if="jumpRoute">
-                  <p v-if="jumpRoute.failed" role="alert">
-                    {{
-                      $t('map.plan.noRoute', {
-                        from: nameOf(jumpRoute.failed[0]),
-                        to: nameOf(jumpRoute.failed[1]),
-                      })
-                    }}
-                  </p>
-                  <p v-else>
-                    {{
-                      $t('map.jump.hops', {
-                        count: jumpRoute.systems.length - 1,
-                        ly: jumpTotal.toFixed(2),
-                      })
-                    }}
-                  </p>
+                <template v-else>
+                  <p>{{ $t('map.route.jumps', { count: route.systems.length - 1 }) }}</p>
                   <n-button
-                    v-if="canHandBack && !jumpRoute.failed"
+                    v-if="canHandBack"
                     size="small"
                     type="primary"
-                    @click="handBack('jump')"
+                    @click="handBack('route')"
                     >{{ $t('map.plan.handBack') }}</n-button
                   >
-                  <RouteList
-                    :rows="jumpRows"
-                    :regions="universe.regions"
-                    @select="(id) => select(id, true)"
-                  />
+                  <SendWaypoints :targets="stops.slice(1)" :all="route.systems.slice(1)" />
                 </template>
-              </div>
-            </n-tab-pane>
-            <n-tab-pane name="mine" :tab="$t('map.tabs.mine')">
-              <MinePanel
-                :holdings="holdings"
-                :variant="mineKind"
-                :universe="universe"
-                @select="(id) => select(id, true)"
-                @variant="chooseMine"
-              />
-            </n-tab-pane>
-            <n-tab-pane name="marks" :tab="$t('map.tabs.marks')">
+                <RouteList
+                  :systems="routeSystems"
+                  :stops="stops"
+                  :regions="universe.regions"
+                  @select="(id) => select(id, true)"
+                />
+              </template>
+            </div>
+            <JumpPanel
+              v-else-if="panel === 'jump'"
+              :plan="jump"
+              :universe="universe"
+              :can-hand-back="canHandBack"
+              :kills="sourceValues.kills"
+              @select="(id) => select(id, true)"
+              @hand-back="handBack('jump')"
+            >
+              <template #stops><RouteStops v-bind="stopProps" v-on="stopEvents" /></template>
+            </JumpPanel>
+            <MinePanel
+              v-else-if="panel === 'mine'"
+              :holdings="holdings"
+              :variant="mineKind"
+              :universe="universe"
+              @select="(id) => select(id, true)"
+              @variant="chooseMine"
+            />
+            <template v-else-if="panel === 'marks'">
               <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
               <ul v-else class="marks">
                 <li v-for="row in markList" :key="row.system.id">
@@ -281,8 +162,77 @@
                   }}</n-button>
                 </li>
               </ul>
-            </n-tab-pane>
-          </n-tabs>
+            </template>
+          </div>
+          <p class="stage-hint muted">{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
+        </div>
+        <aside v-if="universe && graph" class="side">
+          <SystemPicker
+            :value="selected"
+            :systems="systems"
+            :placeholder="$t('map.search')"
+            @update:value="(id: number | undefined) => id && select(id, true)"
+          />
+          <dl v-if="stops.length" class="summary" data-test="route-summary">
+            <dt>{{ $t(pathKind === 'jump' ? 'map.tabs.jump' : 'map.tabs.route') }}</dt>
+            <dd>
+              {{ from ? nameOf(from) : '—' }} → {{ to ? nameOf(to) : '—' }}
+              <span v-if="pathJumps" class="muted">{{
+                $t('map.route.jumps', { count: pathJumps })
+              }}</span>
+            </dd>
+          </dl>
+          <p v-if="heatFailed && period !== 1" role="alert">{{ $t('map.heat.unavailable') }}</p>
+          <p v-else-if="heat?.partialSince && period !== 1" class="muted">
+            {{
+              $t('map.heat.partial', { since: new Date(heat.partialSince * 1000).toLocaleString() })
+            }}
+          </p>
+          <p v-if="coloringID === 'kills' && period === 1" class="muted">
+            {{ $t('map.heat.oneHour') }}
+          </p>
+          <p v-if="extraHeatFailed && ['killValue', 'killTrend'].includes(coloringID)" role="alert">
+            {{ $t('map.heat.unavailable') }}
+          </p>
+          <p v-if="failedSources.length" role="alert" data-test="source-failed">
+            {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
+            <n-button size="tiny" @click="ensureSources(failedSources)">{{
+              $t('map.retry')
+            }}</n-button>
+          </p>
+          <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
+            <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
+            <template v-else-if="entityState === 'notFound'">{{
+              $t('map.entity.notFound')
+            }}</template>
+            <template v-else-if="entityState === 'failed'">{{ $t('map.entity.failed') }}</template>
+            <template v-else-if="entityState === 'ready' && entity">
+              {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
+              <span v-if="entity.incomplete" class="muted">{{ $t('map.entity.incomplete') }}</span>
+            </template>
+          </p>
+          <SystemPanel
+            ref="detail"
+            :universe="universe"
+            :graph="graph"
+            :system-id="selected"
+            :lang="lang"
+            :sovereignty="sourceValues.sovereignty"
+            :kills="sourceValues.kills"
+            :period="period"
+            :heat="heat"
+            :jumps="sourceValues.jumps"
+            :sources="sourceValues"
+            :entity="entity?.systems"
+            :mine="mineTotals"
+            :mark="selected ? marks[selected] : undefined"
+            @select="(id) => select(id, true)"
+            @from="planFrom"
+            @via="planVia"
+            @to="planTo"
+            @avoid="planAvoid"
+            @mark="setMark"
+          />
         </aside>
       </div>
     </div>
@@ -291,13 +241,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  nextTick,
+  reactive,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateGraph } from '@/core/sde/gates';
-import { pickLocale } from '@/core/sde/locale';
-import { getType } from '@/core/sde/queries';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
@@ -305,12 +262,8 @@ import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring'
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
 import { killScale } from '../domain/scale';
-import {
-  FIRST_UNKNOWN_SPACE_ID,
-  jumpRange,
-  lightYears,
-  systemsInRange,
-} from '@/shared/route/jump';
+import { copyText } from '@/shared/copyText';
+import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import {
   ENTITY_WINDOWS,
   loadEntityHeat,
@@ -318,12 +271,22 @@ import {
   type EntityWindow,
 } from '../domain/entityHeat';
 import { HOLDING_KINDS, type HoldingKind } from '../domain/holdings';
+import {
+  loadLabelSettings,
+  REGION_LABELS,
+  regionNeighbours,
+  saveLabelSettings,
+  shownRegions,
+} from '../domain/mapLabels';
+import { PLACE_FILTERS } from '../domain/docking';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
-import { gateRouteOf, jumpRouteOf, routeQuery } from '@/shared/route/routePlan';
+import { gateRouteOf, routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
+import JumpPanel from './JumpPanel.vue';
 import RouteList from './RouteList.vue';
+import RouteStops from './RouteStops.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
@@ -331,6 +294,7 @@ import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
 import { useHoldings } from './useHoldings';
+import { useJumpPlan } from './useJumpPlan';
 import { useSources } from './useSources';
 
 const i18n = useI18n();
@@ -379,13 +343,24 @@ const coloringID = ref(
   COLORINGS.some((c) => c.id === query('color')) ? query('color') : 'security',
 );
 const selected = ref<number | undefined>(Number(query('system')) || undefined);
-const tab = ref(query('tab') || 'detail');
+/** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route、tab=jump 打开 */
+const PANELS = ['display', 'route', 'jump', 'mine', 'marks'] as const;
+type PanelID = (typeof PANELS)[number] | '';
+const panel = ref<PanelID>(PANELS.find((id) => id === query('tab')) ?? '');
+/** 图上画的是星门路线还是跳跃路线：最后打开的那个，面板收起后仍然画着 */
+const pathKind = ref<'route' | 'jump'>(
+  panel.value === 'jump' || (panel.value !== 'route' && query('path') === 'jump')
+    ? 'jump'
+    : 'route',
+);
+watch(panel, (id) => {
+  if (id === 'route' || id === 'jump') pathKind.value = id;
+});
 const from = ref<number | undefined>(Number(query('from')) || undefined);
 const to = ref<number | undefined>(Number(query('to')) || undefined);
 const via = ref<number[]>(numbers(query('via')));
 const avoid = ref<number[]>(numbers(query('avoid')));
 const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
-const shipID = ref<number | null>(Number(query('ship')) || null);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
 const playersOnly = ref(query('players') === '1');
 const variantQuery = ref(query('variant'));
@@ -399,10 +374,32 @@ const entityText = ref('');
 const entityName = ref('');
 const entity = shallowRef<EntityHeat>();
 const entityState = ref<'idle' | 'loading' | 'ready' | 'notFound' | 'failed'>('idle');
-const skill = ref<number | null>(query('jdc') ? Number(query('jdc')) : 5);
+const level = (key: string) => {
+  const value = Number(query(key) || 5);
+  return Number.isInteger(value) && value >= 0 && value <= 5 ? value : 5;
+};
+const jump = useJumpPlan(
+  { universe, lang, from, to, via, avoid, active: computed(() => pathKind.value === 'jump') },
+  {
+    shipID: Number(query('ship')) || null,
+    calibration: level('jdc'),
+    conservation: level('jfc'),
+    freighters: level('jf'),
+    filter: PLACE_FILTERS.find((id) => id === query('stop')) ?? 'any',
+    picks: numbers(query('mids')),
+  },
+);
 
-const urlState = [mode, coloringID, selected, tab, from, to, via, avoid, routeMode, shipID, skill];
-watch([...urlState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
+const urlState = [mode, coloringID, selected, panel, pathKind, from, to, via, avoid, routeMode];
+const jumpState = [
+  jump.shipID,
+  jump.calibration,
+  jump.conservation,
+  jump.freighters,
+  jump.filter,
+  jump.picks,
+];
+watch([...urlState, ...jumpState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
@@ -410,14 +407,20 @@ watch([...urlState, period, playersOnly, variantQuery, entityRef, entityDays], (
   put('view', mode.value === '3d' ? '3d' : undefined);
   put('color', coloringID.value === 'security' ? undefined : coloringID.value);
   put('system', selected.value);
-  put('tab', tab.value === 'detail' ? undefined : tab.value);
+  put('tab', panel.value);
+  put('path', pathKind.value === 'jump' && panel.value !== 'jump' ? 'jump' : undefined);
   put('from', from.value);
   put('to', to.value);
   put('via', via.value.join(','));
   put('avoid', avoid.value.join(','));
   put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
-  put('ship', shipID.value);
-  put('jdc', shipID.value ? skill.value : undefined);
+  const ship = jump.shipID.value;
+  put('ship', ship);
+  put('jdc', ship ? jump.calibration.value : undefined);
+  put('jfc', ship && jump.conservation.value !== 5 ? jump.conservation.value : undefined);
+  put('jf', ship && jump.freighters.value !== 5 ? jump.freighters.value : undefined);
+  put('stop', jump.filter.value === 'any' ? undefined : jump.filter.value);
+  put('mids', jump.isPicked.value ? jump.picks.value.join(',') : undefined);
   put('period', period.value === 1 ? undefined : period.value);
   put('players', playersOnly.value ? 1 : undefined);
   put('variant', coloring.value.variants ? variant.value : undefined);
@@ -554,60 +557,48 @@ const canHandBack = computed(
 );
 const handBack = (kind: 'route' | 'jump') => {
   if (!from.value || !to.value) return;
-  const offer = { ...routePlan(from.value, to.value), tab: kind, ship: shipID.value ?? undefined };
+  const plan = routePlan(from.value, to.value);
+  const offer = {
+    ...plan,
+    via: kind === 'jump' ? jump.handBackVia() : plan.via,
+    tab: kind,
+    ship: jump.shipID.value ?? undefined,
+  };
   router.push({ name: user.use, query: { ...routeQuery(offer), key: user.key } });
 };
 const route = computed(() => {
   if (!graph.value || !universe.value || !from.value || !to.value) return undefined;
   return gateRouteOf(systems.value, graph.value, routePlan(from.value, to.value));
 });
-const routeRows = computed(() =>
-  (route.value?.systems ?? []).flatMap((id) => {
-    const system = systems.value.get(id);
-    return system ? [{ system }] : [];
-  }),
+const routeSystems = computed(() =>
+  (route.value?.systems ?? []).flatMap((id) => systems.value.get(id) ?? []),
 );
+/** 图上画的那条路线 */
+const path = computed(
+  () => (pathKind.value === 'jump' ? jump.route.value : route.value)?.systems ?? [],
+);
+const pathJumps = computed(() => Math.max(0, path.value.length - 1));
+const stopProps = computed(() => ({
+  systems: systems.value,
+  from: from.value,
+  to: to.value,
+  via: via.value,
+  avoid: avoid.value,
+}));
+const stopEvents = {
+  from: (id: number | undefined) => (from.value = id),
+  to: (id: number | undefined) => (to.value = id),
+  via: (ids: number[]) => (via.value = ids),
+  avoid: (ids: number[]) => (avoid.value = ids),
+};
 
-const shipNames = shallowRef(new Map<number, string>());
-const shipOptions = computed(() =>
-  (universe.value?.jumpShips ?? [])
-    .map(([id, base]) => ({ value: id, label: `${shipNames.value.get(id) ?? id} (${base} ly)` }))
-    .sort((a, b) => a.label.localeCompare(b.label)),
-);
-watch([universe, lang], async () => {
-  const entries = await Promise.all(
-    (universe.value?.jumpShips ?? []).map(
-      async ([id]) => [id, pickLocale((await getType(id))?.name, lang.value)] as const,
-    ),
-  );
-  shipNames.value = new Map(entries.filter(([, name]) => name));
+/** 收起时按钮上写着现在的显示方式 */
+const displaySummary = computed(() => {
+  const shown = coloring.value.variants
+    ? ` · ${i18n.t(`map.variant.${coloring.value.id}.${variant.value}`)}`
+    : '';
+  return `${mode.value.toUpperCase()} · ${i18n.t(`map.color.${coloring.value.id}`)}${shown}`;
 });
-const range = computed(() => {
-  const ship = universe.value?.jumpShips.find(([id]) => id === shipID.value);
-  return ship ? jumpRange(ship[1], skill.value ?? 0, universe.value!.jumpRangeBonus) : undefined;
-});
-const inRange = computed(() => {
-  const origin = systems.value.get(from.value ?? 0);
-  return tab.value === 'jump' && origin && range.value
-    ? systemsInRange(origin, systems.value.values(), range.value)
-    : [];
-});
-const jumpRoute = computed(() => {
-  if (tab.value !== 'jump' || !universe.value || !range.value || !from.value || !to.value) {
-    return undefined;
-  }
-  return jumpRouteOf(systems.value, routePlan(from.value, to.value), range.value);
-});
-const jumpRows = computed(() =>
-  (jumpRoute.value?.systems ?? []).flatMap((id, index, all) => {
-    const system = systems.value.get(id);
-    const previous = systems.value.get(all[index - 1] ?? 0);
-    return system
-      ? [{ system, distance: previous ? lightYears(previous, system) : undefined }]
-      : [];
-  }),
-);
-const jumpTotal = computed(() => jumpRows.value.reduce((sum, row) => sum + (row.distance ?? 0), 0));
 
 const markList = computed(() =>
   Object.entries(marks.value).flatMap(([id, mark]) => {
@@ -625,6 +616,7 @@ const setMark = (id: number, mark: SystemMark | undefined) => {
 
 // ---------- 画布 ----------
 const container = ref<HTMLElement>();
+const toolPanel = ref<HTMLElement>();
 const overlay = ref<HTMLElement>();
 let map: StarMap | undefined;
 
@@ -664,16 +656,59 @@ const paint = () => {
 const highlight = () => {
   if (!map) return;
   const entries: { id: number; color: string }[] = [];
-  entries.push(...inRange.value.map((r) => ({ id: r.system.id, color: '#2f9fb5' })));
+  entries.push(...jump.inRange.value.map((r) => ({ id: r.system.id, color: '#2f9fb5' })));
   entries.push(...Object.keys(marks.value).map((id) => ({ id: Number(id), color: '#ffd54a' })));
   entries.push(...avoid.value.map((id) => ({ id, color: '#ff4d4f' })));
+  // 换一站时标出能换的星系
+  entries.push(
+    ...(panel.value === 'jump' ? jump.matching.value : []).map((r) => ({
+      id: r.system.id,
+      color: '#7ae582',
+    })),
+  );
   entries.push(...stops.value.map((id) => ({ id, color: '#35e0ff' })));
   if (selected.value) entries.push({ id: selected.value, color: '#ffffff' });
   map.setRings(entries);
-  const path = tab.value === 'jump' ? jumpRoute.value?.systems : route.value?.systems;
-  map.setRoute(path ?? [], tab.value === 'jump' ? '#ff9f43' : '#35e0ff');
-  map.setSphere(tab.value === 'jump' && range.value ? from.value : undefined, range.value ?? 0);
+  const jumping = pathKind.value === 'jump';
+  map.setRoute(path.value, jumping ? '#ff9f43' : '#35e0ff');
+  map.setSphere(jumping && jump.range.value ? from.value : undefined, jump.range.value ?? 0);
+  // 跳跃路线的每一站都要停，都写名称
+  map.setPinned([
+    ...(selected.value ? [selected.value] : []),
+    ...stops.value,
+    ...(jumping ? path.value : []),
+  ]);
 };
+
+// ---------- 名称 ----------
+const labelSettings = reactive(loadLabelSettings());
+const regionLabelOptions = computed(() =>
+  REGION_LABELS.map((value) => ({ value, label: i18n.t(`map.labels.regions.${value}`) })),
+);
+const neighbourRegions = computed(() =>
+  graph.value ? regionNeighbours(systems.value, graph.value) : new Map<number, Set<number>>(),
+);
+const gatesOf = (id: number) => graph.value?.get(id)?.length ?? 0;
+const labelSource = shallowRef<LabelLevels>();
+const drawLabels = () => {
+  if (!map || !labelSource.value) return;
+  const { region, constellation, system } = labelSource.value;
+  const home = systems.value.get(selected.value ?? 0)?.regionID;
+  const shown = shownRegions(labelSettings.region, home, neighbourRegions.value);
+  map.setLabels(
+    {
+      region: shown ? region.filter((label) => shown.has(label.id)) : region,
+      constellation: labelSettings.constellation ? constellation : [],
+      system,
+    },
+    labelSettings.system,
+  );
+};
+watch(labelSettings, (value) => {
+  saveLabelSettings(value);
+  drawLabels();
+});
+watch(selected, () => labelSettings.region !== 'all' && drawLabels());
 
 const rebuild = () => {
   const world = universe.value;
@@ -689,7 +724,7 @@ const rebuild = () => {
     edges,
     points.filter((p) => p.id < FIRST_UNKNOWN_SPACE_ID),
   );
-  const labels: LabelLevels = {
+  labelSource.value = {
     region: centroidLabels(
       points,
       (s) => s.regionID,
@@ -700,52 +735,84 @@ const rebuild = () => {
       (s) => s.constellationID,
       (id) => world.constellations.get(id)?.name,
     ),
-    system: points.map((p) => ({ ...p, text: nameOf(p.id) })),
+    // 星门多的星系优先显示
+    system: points
+      .map((p) => ({ ...p, text: nameOf(p.id) }))
+      .sort((a, b) => gatesOf(b.id) - gatesOf(a.id) || a.id - b.id),
   };
-  map.setLabels(labels);
+  drawLabels();
   paint();
 };
 
 const select = (id: number, focus = false) => {
   selected.value = id;
   if (focus) map?.focus(id);
-  else tab.value = 'detail';
 };
 
+/** 已经开着跳跃计划时留在那里，否则打开路线 */
+const openPlanner = () => {
+  if (panel.value !== 'jump') panel.value = pathKind.value;
+};
 const planFrom = (id: number) => {
   from.value = id;
-  tab.value = 'route';
+  openPlanner();
 };
 const planTo = (id: number) => {
   to.value = id;
-  tab.value = 'route';
+  openPlanner();
 };
-const planVia = (id: number) => (via.value = [...via.value, id]);
+const planVia = (id: number) => {
+  if (!via.value.includes(id)) via.value = [...via.value, id];
+  openPlanner();
+};
 const planAvoid = (id: number) => (avoid.value = [...new Set([...avoid.value, id])]);
 
-/** 3D 的右键菜单 */
+/** 右键菜单（触屏长按） */
 const menu = ref<InstanceType<typeof MapMenu>>();
+const detail = ref<InstanceType<typeof SystemPanel>>();
+const sendWaypoint = async (id: number, append: boolean) => {
+  // 结果和授权提示显示在右侧这个星系的详情里
+  select(id);
+  await nextTick();
+  detail.value?.sendWaypoint(append);
+};
 const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
   const t = i18n.t;
-  const items: MapMenuItem[] = [];
+  const items: (MapMenuItem | 'line')[] = [];
   const add = (label: string, run: () => void) => items.push({ label, run });
   if (id) {
+    const known = id < FIRST_UNKNOWN_SPACE_ID;
+    add(t('map.menu.detail'), () => select(id));
     add(t('map.menu.center'), () => {
       select(id);
       map?.center(id);
     });
     add(t('map.local.focus'), () => select(id, true));
-    add(t('map.menu.detail'), () => select(id));
+    items.push('line');
+    add(t('map.actions.from'), () => planFrom(id));
+    add(t('map.actions.via'), () => planVia(id));
+    add(t('map.actions.to'), () => planTo(id));
+    if (avoid.value.includes(id)) {
+      add(t('map.actions.unavoid'), () => (avoid.value = avoid.value.filter((x) => x !== id)));
+    } else {
+      add(t('map.actions.avoid'), () => planAvoid(id));
+    }
+    items.push('line');
+    if (known) {
+      add(t('map.waypoint.setDestination'), () => void sendWaypoint(id, false));
+      add(t('map.waypoint.appendOne'), () => void sendWaypoint(id, true));
+    }
+    add(t(marks.value[id] ? 'map.marks.remove' : 'map.marks.add'), () =>
+      setMark(id, marks.value[id] ? undefined : { note: '' }),
+    );
+    add(t('map.menu.copyName'), () => void copyText(nameOf(id)));
+    items.push('line');
     add(t('map.detail.openSystemMap'), () => router.push({ name: 'system-map', params: { id } }));
-    if (id >= FIRST_UNKNOWN_SPACE_ID) {
+    if (!known) {
       add(t('map.detail.openWormhole'), () =>
         router.push({ name: 'wormhole-system', params: { system: id } }),
       );
     }
-    add(t('map.actions.from'), () => planFrom(id));
-    add(t('map.actions.via'), () => planVia(id));
-    add(t('map.actions.to'), () => planTo(id));
-    add(t('map.actions.avoid'), () => planAvoid(id));
   } else {
     add(t('map.menu.reset'), () => map?.reset());
   }
@@ -850,13 +917,23 @@ const loadDetail = () => {
   void loadHeat();
 };
 
-watch([mode, universe, graph], rebuild);
+watch([universe, graph], rebuild);
+watch(mode, () => {
+  // 换 2D / 3D 时选中的星系留在画面中间，远近不变
+  const zoom = map?.zoom;
+  rebuild();
+  if (selected.value) map?.focus(selected.value, zoom);
+});
+watch(pathKind, (kind) => kind === 'jump' && void ensureSources(['kills']), { immediate: true });
 watch(coloring, async (next) => {
   if (next.id === 'entity' && entityRef.value && entityState.value === 'idle') void loadEntity();
   await loadNeeded(next.needs);
   paint();
 });
-watch([tab, selected, stops, avoid, marks, inRange, jumpRoute, route], highlight);
+watch(
+  [panel, selected, stops, avoid, marks, path, pathKind, jump.inRange, jump.matching, jump.range],
+  highlight,
+);
 watch(selected, loadDetail);
 watch(period, async () => {
   heat.value = undefined;
@@ -882,12 +959,20 @@ onMounted(async () => {
       onPick: (id) => select(id),
       onMenu: openMenu,
       onPress: () => menu.value?.close(),
+      // 窄屏上面板在图的下面，不挡图
+      covered: () => {
+        const el = toolPanel.value;
+        return el && getComputedStyle(el).position === 'absolute' ? el.offsetLeft + el.offsetWidth : 0;
+      },
     });
   } catch {
     failed.value = true;
     return;
   }
   await load();
+  // 面板先画出来，取景才知道要让开多少
+  await nextTick();
+  map?.resize();
   rebuild();
   void ensureExtraHeat();
   if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
@@ -896,37 +981,80 @@ onMounted(async () => {
   loadDetail();
   if (selected.value) map?.focus(selected.value);
 });
+watch(
+  () => !!toolPanel.value,
+  () => map?.resize(),
+  { flush: 'post' },
+);
 onBeforeUnmount(() => map?.dispose());
 </script>
 
 <style scoped>
-.entity-input {
-  width: 14rem;
-}
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  align-items: center;
-}
 .field {
   display: flex;
   gap: var(--s2);
   align-items: center;
+  justify-content: space-between;
 }
 .field .n-select {
-  width: 170px;
+  width: 180px;
+  flex: none;
 }
-.search {
-  flex: 1;
-  min-width: 180px;
-}
-.legend {
+.tools {
+  position: absolute;
+  top: var(--s2);
+  left: var(--s2);
+  right: var(--s2);
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s3);
+  gap: var(--s1);
+  pointer-events: none;
+}
+.tools > * {
+  pointer-events: auto;
+}
+.tools :deep(.n-button:not(.n-button--primary-type)) {
+  background: var(--panel);
+}
+.tool-panel {
+  position: absolute;
+  top: 44px;
+  left: var(--s2);
+  width: 350px;
+  max-width: calc(100% - 2 * var(--s2));
+  max-height: calc(min(72vh, 820px) - 56px);
+  overflow-y: auto;
+  padding: var(--s3);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.legend {
+  position: absolute;
+  right: var(--s2);
+  bottom: var(--s2);
+  margin: 0;
+  padding: var(--s1) var(--s2);
   list-style: none;
-  padding: 0;
+  font-size: var(--t-sm);
+  color: #c9d3e3;
+  background: rgb(11 15 22 / 0.75);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s1) var(--s3);
+  margin: var(--s3) 0;
+}
+.summary dt {
+  color: var(--muted);
+}
+.summary dd {
+  margin: 0;
+}
+.small {
   font-size: var(--t-sm);
 }
 .swatch {
@@ -939,11 +1067,13 @@ onBeforeUnmount(() => map?.dispose());
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--s4);
-  margin-top: var(--s3);
 }
 .stage {
   position: relative;
   min-width: 0;
+}
+.frame {
+  position: relative;
 }
 .canvas {
   position: relative;
@@ -966,19 +1096,37 @@ onBeforeUnmount(() => map?.dispose());
   top: 0;
   white-space: nowrap;
   color: #c9d3e3;
-  font-size: 11px;
-  text-shadow: 0 0 3px #000;
+  font:
+    11px system-ui,
+    sans-serif;
+  line-height: 14px;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
 }
 .overlay :deep(button.map-label) {
   background: none;
   border: 0;
-  padding: 2px 4px;
+  padding: 0 4px;
   cursor: pointer;
   pointer-events: auto;
 }
 .overlay :deep(.map-label-region) {
-  font-size: 12px;
-  font-weight: 600;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  line-height: 18px;
+  color: #f0d9a0;
+}
+.overlay :deep(.map-label-constellation) {
+  font:
+    12px system-ui,
+    sans-serif;
+  line-height: 16px;
+  color: #8fb4d9;
+}
+.overlay :deep(.map-label-strong) {
+  color: #fff;
 }
 .stage-note {
   position: absolute;
@@ -1000,6 +1148,10 @@ onBeforeUnmount(() => map?.dispose());
   display: flex;
   flex-direction: column;
   gap: var(--s2);
+}
+.plan p,
+.plan h3 {
+  margin: 0;
 }
 .marks {
   list-style: none;
@@ -1029,6 +1181,14 @@ onBeforeUnmount(() => map?.dispose());
   }
   .canvas {
     height: 62vh;
+  }
+  /* 手机上放在图下面，不挡图 */
+  .tool-panel {
+    position: static;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    margin-top: var(--s2);
   }
   .side {
     max-height: none;

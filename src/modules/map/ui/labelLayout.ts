@@ -1,0 +1,60 @@
+/** 星图文字的排布（纯函数）：按优先顺序逐个放，和已经放下的重叠就换位置，都放不下就不显示 */
+export type LabelPlacement = 'center' | 'below' | 'above' | 'right';
+
+export interface LabelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** 依次尝试的位置 */
+  places: readonly LabelPlacement[];
+  /** 一定要显示：没有空位时放在第一个位置 */
+  forced?: boolean;
+}
+
+export interface PlacedLabel {
+  index: number;
+  left: number;
+  top: number;
+}
+
+/** 文字和星系圆点之间的距离、文字之间至少留的空隙 */
+const DOT_GAP = 7;
+const GAP = 3;
+
+const corner = (box: LabelBox, place: LabelPlacement): [left: number, top: number] => {
+  if (place === 'right') return [box.x + DOT_GAP + 1, box.y - box.height / 2];
+  const left = box.x - box.width / 2;
+  if (place === 'center') return [left, box.y - box.height / 2];
+  return [left, place === 'below' ? box.y + DOT_GAP : box.y - DOT_GAP - box.height];
+};
+
+export function layoutLabels(boxes: Iterable<LabelBox>, limit: number): PlacedLabel[] {
+  const placed: PlacedLabel[] = [];
+  const taken: [left: number, top: number, right: number, bottom: number][] = [];
+  let index = -1;
+  for (const box of boxes) {
+    index++;
+    if (placed.length >= limit) break;
+    let spot: [number, number] | undefined;
+    for (const place of box.places) {
+      const [left, top] = corner(box, place);
+      const free = taken.every(
+        (t) =>
+          left >= t[2] + GAP ||
+          left + box.width + GAP <= t[0] ||
+          top >= t[3] ||
+          top + box.height <= t[1],
+      );
+      if (free) {
+        spot = [left, top];
+        break;
+      }
+    }
+    if (!spot && box.forced) spot = corner(box, box.places[0]!);
+    if (!spot) continue;
+    placed.push({ index, left: spot[0], top: spot[1] });
+    taken.push([spot[0], spot[1], spot[0] + box.width, spot[1] + box.height]);
+  }
+  return placed;
+}

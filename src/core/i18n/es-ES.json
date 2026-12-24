@@ -138,7 +138,7 @@
       "esi": "Órdenes de mercado, precios, soberanía, actividad de sistemas y, tras iniciar sesión, los datos de tu personaje",
       "images": "Imágenes de personajes, corporaciones, alianzas y naves",
       "zkill": "Killmails y valores en ISK para informes de batalla, inteligencia y mapas",
-      "everef": "Historial de mercado, contratos públicos, órdenes de todas las regiones y archivo de killmails",
+      "everef": "Historial de mercado, contratos públicos, estructuras públicas, órdenes de todas las regiones y archivo de killmails",
       "evewho": "Registros de entradas y salidas de corporaciones",
       "tripwire": "Estáticos y orígenes de los agujeros de gusano",
       "uniwiki": "Referencia para comprobar algunas fórmulas y cifras (CC BY-SA)"
@@ -200,6 +200,7 @@
       "location": "Leer la ubicación del personaje",
       "planets": "Leer colonias planetarias",
       "ship": "Leer la nave actual",
+      "searchStructures": "Ver las estructuras a las que tienes acceso",
       "waypoint": "Fijar puntos de ruta en el juego",
       "openWindow": "Abrir ventanas en el cliente del juego",
       "fittingsRead": "Leer los equipamientos guardados en el juego",

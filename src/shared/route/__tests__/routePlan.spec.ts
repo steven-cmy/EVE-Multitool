@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildGateGraph } from '@/core/sde/gateRoute';
-import { gateRouteOf, jumpDelivery, jumpDistances, mapRouteLocation, parseRouteOffer } from '../routePlan';
+import { gateRouteOf, jumpDelivery, jumpDistances, mapRouteLocation, parseRouteOffer, pickedJumpRoute } from '../routePlan';
 import type { MapSystem } from '../types';
 
 const system = (id: number, x: number, security: number): MapSystem => ({
@@ -33,5 +33,17 @@ describe('共用路线', () => {
     const { query } = mapRouteLocation(offer, { use: 'industry-plan', key: 'in:1:4' });
     expect(parseRouteOffer(query)).toEqual({ ...offer, key: 'in:1:4' });
     expect(parseRouteOffer({ from: '1', to: '4' })).toBeUndefined();
+  });
+  it('自己挑的每一站：每一跳都够得到、途经点都经过才用', () => {
+    const jump = { from: 1, to: 3, via: [], avoid: [] };
+    expect(pickedJumpRoute(systems, jump, 5, [2])).toEqual([1, 2, 3]);
+    expect(pickedJumpRoute(systems, jump, 5, [])).toBeUndefined();
+    // 换了跳得近的船、避开了这一站、加了没经过的途经点，都改用自动路线
+    expect(pickedJumpRoute(systems, jump, 3, [2])).toBeUndefined();
+    expect(pickedJumpRoute(systems, { ...jump, avoid: [2] }, 5, [2])).toBeUndefined();
+    expect(pickedJumpRoute(systems, { ...jump, via: [4] }, 5, [2])).toBeUndefined();
+    expect(pickedJumpRoute(systems, { ...jump, via: [2] }, 5, [2])).toEqual([1, 2, 3]);
+    // 高安不能作跳点
+    expect(pickedJumpRoute(systems, { ...jump, to: 4 }, 5, [2, 3])).toBeUndefined();
   });
 });

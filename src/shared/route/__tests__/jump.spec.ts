@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canJumpTo, findJumpRoute, jumpRange, planJumpRoute, systemsInRange } from '../jump';
+import { canJumpTo, findJumpRoute, jumpAlternatives, jumpRange, planJumpRoute, systemsInRange } from '../jump';
 import type { MapSystem } from '../types';
 
 const system = (id: number, x: number, security = -0.5, regionID = 1): MapSystem => ({
@@ -66,5 +66,21 @@ describe('findJumpRoute', () => {
       systems: [a, c],
       failed: [c, far],
     });
+  });
+});
+
+describe('换一站', () => {
+  // a(0) 和 far(12) 之间能停的：b(4)、c(8)；高安的 d 不行
+  it('只列和前后两站都够得到的，总距离短的在前', () => {
+    const rows = jumpAlternatives(systems, a!, e!, 8.5);
+    expect(rows.map((row) => row.system.id)).toEqual([c, b]);
+    expect(rows[0]).toMatchObject({ before: 8, after: 4 });
+    expect(jumpAlternatives(systems, a!, e!, 8).map((row) => row.system.id)).toEqual([c]);
+    expect(jumpAlternatives(systems, a!, e!, 8.5, new Set([c!])).map((row) => row.system.id)).toEqual([b]);
+  });
+  it('跳数一样时先走优先的星系，但不为它多跳一次', () => {
+    expect(findJumpRoute(systems, a!, e!, 8.5)).toEqual([a, c, e]);
+    expect(findJumpRoute(systems, a!, e!, 8.5, undefined, (id) => id === b)).toEqual([a, b, e]);
+    expect(findJumpRoute(systems, a!, e!, 12, undefined, (id) => id === b)).toEqual([a, e]);
   });
 });

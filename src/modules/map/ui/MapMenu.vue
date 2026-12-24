@@ -15,7 +15,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef } from 'vue';
 
-/** 3D 地图的右键菜单：标题（点中的东西）加几项操作 */
+/** 地图的右键菜单：标题（点中的东西）加几项操作；'line' 是分隔线 */
 export interface MapMenuItem {
   label: string;
   run: () => void;
@@ -24,7 +24,8 @@ export interface MapMenuItem {
 const show = ref(false);
 const at = ref({ x: 0, y: 0 });
 const title = ref('');
-const items = shallowRef<MapMenuItem[]>([]);
+type Entry = MapMenuItem | 'line';
+const items = shallowRef<Entry[]>([]);
 const options = computed(() => [
   ...(title.value
     ? [
@@ -32,10 +33,12 @@ const options = computed(() => [
         { key: 'line', type: 'divider' },
       ]
     : []),
-  ...items.value.map((item, key) => ({ key, label: item.label })),
+  ...items.value.map((item, key) =>
+    item === 'line' ? { key: `line-${key}`, type: 'divider' } : { key, label: item.label },
+  ),
 ]);
 
-const open = async (page: { x: number; y: number }, name: string, list: MapMenuItem[]) => {
+const open = async (page: { x: number; y: number }, name: string, list: Entry[]) => {
   // 已经开着时先关掉，不然位置不更新
   show.value = false;
   await nextTick();
@@ -47,7 +50,8 @@ const open = async (page: { x: number; y: number }, name: string, list: MapMenuI
 const close = () => (show.value = false);
 const onSelect = (key: string | number) => {
   show.value = false;
-  items.value[Number(key)]?.run();
+  const item = items.value[Number(key)];
+  if (item && item !== 'line') item.run();
 };
 defineExpose({ open, close });
 </script>

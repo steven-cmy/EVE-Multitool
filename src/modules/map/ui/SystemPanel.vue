@@ -62,7 +62,7 @@
     <router-link class="br-link" :to="battleReport">{{
       $t('map.detail.openBattleReport')
     }}</router-link>
-    <SendWaypoints :targets="[system.id]" single />
+    <SendWaypoints ref="waypoints" :targets="[system.id]" single />
     <div class="mark">
       <n-input
         :value="mark?.note ?? ''"
@@ -135,6 +135,8 @@ const emit = defineEmits<{
   mark: [id: number, mark: SystemMark | undefined];
 }>();
 const i18n = useI18n();
+const waypoints = ref<InstanceType<typeof SendWaypoints>>();
+defineExpose({ sendWaypoint: (append: boolean) => waypoints.value?.send(append) });
 
 /** 把这个星系最近 24 小时带进战报页（战报页接受 systems、from、to） */
 const battleReport = computed(() => {
