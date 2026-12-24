@@ -815,7 +815,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           <PriceSettingsCard
             :prices="data.industryPrices"
             :materials="data.shopping.value.filter((line) => !line.bpc).map((line) => line.typeID)"
-            :products="store.state.targets.map((target) => target.typeID)"
+            :products="store.state.targets.map((target) => target.typeID).filter((typeID) => !data.copyGoals.value.has(typeID))"
             :name-of="nameOf"
             :fees="data.fees"
             :contract="data.copyGoals.value.size > 0"
