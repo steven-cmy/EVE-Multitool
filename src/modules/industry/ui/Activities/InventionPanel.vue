@@ -19,6 +19,7 @@ import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
+import IskInput from '@/shared/price/IskInput.vue';
 import { SCIENCE_SKILL } from '@/modules/industry/domain/blueprints/science';
 import { copyTimeFactor, singleRunCopy } from '@/modules/industry/domain/jobs/copying/copying';
 import { estimatedItemValue } from '@/modules/industry/domain/manufacturing';
@@ -454,7 +455,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
             </label>
             <label v-if="input.bpcMode === 'buy'" class="bp-field">
               <span>{{ $t('invention.bpcPrice') }}</span>
-              <n-input-number v-model:value="input.bpcPrice" :min="0" :show-button="false" size="small" />
+              <IskInput v-model:value="input.bpcPrice" />
             </label>
           </div>
           <p class="bp-note">{{ $t('invention.skillsNote', { enc: skills.encryption, s1: skills.science1, s2: skills.science2 }) }}</p>

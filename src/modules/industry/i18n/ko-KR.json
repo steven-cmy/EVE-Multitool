@@ -617,7 +617,7 @@
       "self": "자체 조달",
       "expected": "기댓값(발명)",
       "markSelf": "자체 조달로 표시",
-      "selfCost": "단위 비용(ISK)",
+      "selfCost": "단위 비용",
       "selfRate": "시간당 수량",
       "empty": "구매할 것이 없습니다.",
       "bpc": "블루프린트 사본",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "구매 가격 없음"
       },
-      "minProfit": "최소 이익 (ISK)",
-      "budget": "최고 금액 한도 (ISK)",
+      "minProfit": "최소 이익",
+      "budget": "최고 금액 한도",
       "noLimit": "제한 없음",
       "buyOnce": "지금은 처음에 모두 구매하는 것으로 계산합니다. 나누어 구매하면 보통 묶이는 금액이 줄어듭니다.",
       "runningNote": "실행 중에는 다시 고르지 않습니다. 계획으로 돌아가면 비교할 수 있습니다.",

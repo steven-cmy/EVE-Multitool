@@ -4,6 +4,7 @@
  */
 import type { MarketStats } from '@/core/capabilities/prices/stats';
 import type { MarketLocation } from '@/core/capabilities/prices/source';
+import { parseIsk } from '@/shared/price/parseIsk';
 import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import { priceOfStats } from './plan/pricing';
 import type { PriceProfile, PriceSide } from './plan/types';
@@ -57,21 +58,10 @@ export function parsePriceTable(raw: unknown): Record<number, number> {
   return table;
 }
 
-/** `1,234.56`、`1.234,56`、`5,20`、`5.2 ISK` 都能读；读不出或不大于 0 返回 undefined */
-export function parsePriceNumber(text: string): number | undefined {
-  let value = text.replace(/isk\.?$/i, '').replace(/[\s\u00a0\u202f'_]/g, '');
-  if (!/^\d[\d.,]*$/.test(value)) return undefined;
-  const comma = value.lastIndexOf(',');
-  const dot = value.lastIndexOf('.');
-  if (comma >= 0 && dot >= 0) {
-    value = comma > dot ? value.replace(/\./g, '').replace(',', '.') : value.replace(/,/g, '');
-  } else if (comma >= 0) {
-    value = /^\d{1,3}(,\d{3})+$/.test(value) ? value.replace(/,/g, '') : value.replace(',', '.');
-  } else if (value.indexOf('.') !== dot) {
-    value = value.replace(/\./g, '');
-  }
-  const number = Number(value);
-  return usable(number) ? number : undefined;
+/** 和 ISK 输入框读法相同（千分位、简写）；读不出或不大于 0 返回 undefined */
+export function parsePriceNumber(text: string, locale = 'en-US'): number | undefined {
+  const value = parseIsk(text, locale);
+  return usable(value) ? value : undefined;
 }
 
 export interface PriceLine {
@@ -82,7 +72,7 @@ export interface PriceLine {
 }
 
 /** 粘贴价格：每行一个“物品名称 价格”，名称也可以是物品 ID；从表格复制的行取最后一列当价格 */
-export function parsePriceLines(text: string): { rows: PriceLine[]; skipped: string[] } {
+export function parsePriceLines(text: string, locale = 'en-US'): { rows: PriceLine[]; skipped: string[] } {
   const rows: PriceLine[] = [];
   const skipped: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
@@ -99,7 +89,7 @@ export function parsePriceLines(text: string): { rows: PriceLine[]; skipped: str
       name = match?.[1];
       amount = match?.[2];
     }
-    const price = amount === undefined ? undefined : parsePriceNumber(amount);
+    const price = amount === undefined ? undefined : parsePriceNumber(amount, locale);
     if (!name || price === undefined) skipped.push(line);
     else rows.push({ ref: /^\d+$/.test(name) ? Number(name) : name, price, line });
   }

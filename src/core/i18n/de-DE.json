@@ -248,5 +248,10 @@
       "fighter": "Jäger",
       "core": "Quantenkern"
     }
+  },
+  "iskInput": {
+    "invalid": "Nicht erkannt, Betrag unverändert. Vollständige Zahl oder Kurzform eingeben, z. B. 1,5 Mrd, 200 Mio, 1,5b oder 200m.",
+    "min": "Darf nicht kleiner als {n} ISK sein, Betrag unverändert.",
+    "max": "Darf nicht größer als {n} ISK sein, Betrag unverändert."
   }
 }

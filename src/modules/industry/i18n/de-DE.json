@@ -617,7 +617,7 @@
       "self": "Eigenbeschaffung",
       "expected": "erwartet (Erfindung)",
       "markSelf": "Selbst beschaffen",
-      "selfCost": "Stückkosten (ISK)",
+      "selfCost": "Stückkosten",
       "selfRate": "Einheiten pro Stunde",
       "empty": "Nichts zu kaufen.",
       "bpc": "Blaupausenkopie",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "Kein Kaufpreis"
       },
-      "minProfit": "Gewinn mindestens (ISK)",
-      "budget": "Höchststand maximal (ISK)",
+      "minProfit": "Gewinn mindestens",
+      "budget": "Höchststand maximal",
       "noLimit": "Kein Limit",
       "buyOnce": "Alles wird zu Beginn gekauft. Einkauf in Teilen bindet meist weniger Kapital.",
       "runningNote": "Während der Ausführung nicht verfügbar. Zum Vergleichen zur Planung zurückkehren.",

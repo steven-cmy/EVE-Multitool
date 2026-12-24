@@ -617,7 +617,7 @@
       "self": "Autoabastecimiento",
       "expected": "esperado (invención)",
       "markSelf": "Autoabastecer",
-      "selfCost": "Coste unitario (ISK)",
+      "selfCost": "Coste unitario",
       "selfRate": "Unidades por hora",
       "empty": "Nada que comprar.",
       "bpc": "Copia de plano",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "Sin precio de compra"
       },
-      "minProfit": "Beneficio mínimo (ISK)",
-      "budget": "Máximo inmovilizado (ISK)",
+      "minProfit": "Beneficio mínimo",
+      "budget": "Máximo inmovilizado",
       "noLimit": "Sin límite",
       "buyOnce": "Ahora todo se compra al principio. Comprar por partes suele inmovilizar menos.",
       "runningNote": "No disponible durante la ejecución. Vuelve a la planificación para comparar.",

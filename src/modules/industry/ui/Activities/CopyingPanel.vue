@@ -18,6 +18,7 @@ import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
+import IskInput from '@/shared/price/IskInput.vue';
 import { SCIENCE_SKILL, laboratorySlots } from '@/modules/industry/domain/blueprints/science';
 import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/modules/industry/domain/jobs/copying/copying';
 import { planLocation } from '@/modules/industry/domain/plan/entry';
@@ -404,7 +405,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
           </div>
           <label class="bp-field" style="max-width: 260px">
             <span>{{ $t('copying.amortize.salePrice') }}</span>
-            <n-input-number v-model:value="input.salePrice" :min="0" :show-button="false" size="small" />
+            <IskInput v-model:value="input.salePrice" clearable />
           </label>
           <ContractFeeFields v-if="profit" :fees="fees" />
           <div v-if="profit" class="bp-stats">

@@ -162,7 +162,7 @@
       "brokerFee": "중개 수수료 %",
       "cargo": "화물 용량 m³",
       "haulCost": "m³당 운송비",
-      "budget": "예산 (ISK)",
+      "budget": "예산",
       "minMargin": "최소 이익률 %",
       "retry": "다시 시도",
       "noOrders": "이 위치에는 주문이 없습니다.",

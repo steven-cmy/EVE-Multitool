@@ -162,7 +162,7 @@
       "brokerFee": "Comisión de corredor %",
       "cargo": "Bodega m³",
       "haulCost": "Coste por m³",
-      "budget": "Presupuesto (ISK)",
+      "budget": "Presupuesto",
       "minMargin": "Margen mínimo %",
       "retry": "Reintentar",
       "noOrders": "No hay órdenes en esta ubicación.",

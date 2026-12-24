@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
+import IskInput from '@/shared/price/IskInput.vue';
 import type { PricedItem } from '@/modules/industry/domain/prices';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
 
@@ -67,16 +68,7 @@ const save = () => {
       <strong>{{ name }}</strong>
       <small v-if="sale" class="price-origin">{{ i18n.t('plan.sale.note') }}</small>
       <small v-if="sale && item" class="price-origin">{{ i18n.t(`prices.origin.${item.origin}`) }} <PriceText inline :value="item.price" /></small>
-      <n-input-number
-        v-model:value="draft"
-        :min="0"
-        :show-button="false"
-        size="small"
-        :placeholder="i18n.t('prices.manual')"
-        :input-props="{ 'aria-label': i18n.t('prices.manual') }"
-      >
-        <template #suffix>ISK</template>
-      </n-input-number>
+      <IskInput v-model:value="draft" live :placeholder="i18n.t('prices.manual')" :label="i18n.t('prices.manual')" />
       <div class="price-edit-actions">
         <n-button size="small" type="primary" attr-type="submit" :disabled="!usable()">{{ i18n.t('prices.apply') }}</n-button>
         <n-button v-if="!sale" size="small" :disabled="!usable()" @click="save">{{ i18n.t('prices.toStored') }}</n-button>
