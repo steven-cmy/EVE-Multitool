@@ -717,13 +717,17 @@
         "minCost": "Lowest cost",
         "maxProfit": "Highest profit",
         "maxIskPerHour": "Highest ISK per hour",
-        "minTime": "Shortest time"
+        "minTime": "Shortest time",
+        "minCapital": "Least capital tied up",
+        "maxReturn": "Highest return on capital"
       },
       "objectiveNote": {
         "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention).",
         "maxProfit": "Same as lowest cost, but every job hour is charged at the value below (the targets and revenue are fixed). With 0 it equals lowest cost.",
         "maxIskPerHour": "Maximises profit ÷ total job hours (iterative). Plans with no jobs have no hourly figure and are skipped; the value below is a floor.",
-        "minTime": "Fastest finish: buy every item that has a price, but the targets themselves are still built."
+        "minTime": "Fastest finish: buy every item that has a price, but the targets themselves are still built.",
+        "minCapital": "Tries buying or building each component, runs the whole plan through time, and looks for the lowest peak. Blueprint sources, planetary production and transport stay as chosen.",
+        "maxReturn": "Tries buying or building each component and looks for the highest daily return (profit ÷ average capital ÷ days). If no selling time is set, it only counts until the products are ready. Blueprint sources, planetary production and transport stay as chosen."
       },
       "slotValue": "Value of a job hour",
       "adopt": "Adopt optimum",
@@ -743,7 +747,19 @@
         "noBuyPrice": "No buy price"
       },
       "capacityDropped": "Slot limit: these items are bought instead of built to stay within the planning window: {names}",
-      "capacityOver": "Still over the slot-hour limit: the remaining builds are pinned or are the targets."
+      "capacityOver": "Still over the slot-hour limit: the remaining builds are pinned or are the targets.",
+      "minProfit": "Profit at least (ISK)",
+      "budget": "Peak at most (ISK)",
+      "noLimit": "No limit",
+      "buyOnce": "Materials are bought all at the start. Buying in batches usually ties up less.",
+      "runningNote": "Not available while the plan is running. Return to planning to compare.",
+      "finish": "Products ready",
+      "perDay": "Daily return on capital",
+      "searching": "Comparing, {n} tried so far…",
+      "stopped": "Stopped after {n} tries. There may be a better one. Adopt it to keep looking.",
+      "unmetProfit": "No option reaches that profit. The highest found is",
+      "unmetBudget": "No option stays within that limit. The lowest peak found is",
+      "compare": "Compare capital"
     },
     "inv": {
       "t2": "T2 blueprint copy",
@@ -1194,7 +1210,9 @@
         "jobs": "Job changes (runs)",
         "apply": "Apply"
       },
-      "unsure": "Known after replanning"
+      "unsure": "Known after replanning",
+      "plannedAt": "planned {at}",
+      "waitBuy": "Nothing to do now. The next purchase is on {at}."
     },
     "pile": {
       "title": "Stockpile",
@@ -1263,7 +1281,7 @@
       "time": "Time",
       "table": "Show as a table",
       "chart": "Capital over time, peak {peak} at {time}",
-      "note": "Capital is the cost already paid and not yet recovered by selling. Materials turning into products only change category and are never counted twice. All materials are assumed to be bought at the start. Collateral and stock you already had are not included. Return is profit divided by average capital.",
+      "note": "Capital is the cost already paid and not yet recovered by selling. Materials turning into products only change category and are never counted twice. Collateral and stock you already had are not included. Return is profit divided by average capital.",
       "kind": {
         "materials": "Materials",
         "making": "In production",
@@ -1453,6 +1471,19 @@
       "copyNote": "Uses the ME and TE of the original in your library.",
       "copyAssumed": "No original in your library, so ME 10 and TE 20 are assumed. Copying requires an original.",
       "originalNote": "Originals are reusable and resellable: the price counts as tied-up cash, not cost. One original runs one job at a time."
+    },
+    "stage": {
+      "label": "Buying materials",
+      "once": "All at the start",
+      "every": "Every {n} days",
+      "tip": "When split, each material is bought in time for the job that uses it, transport time included. No job starts later.",
+      "all": "All purchases",
+      "batch": "No. {n} · {at}",
+      "times": "{text} ({list})",
+      "comma": ", ",
+      "copy": "Copy this purchase",
+      "noteOnce": "Materials are assumed to be bought all at the start.",
+      "noteEvery": "Materials are bought every {n} days, in time for use."
     }
   },
   "prices": {

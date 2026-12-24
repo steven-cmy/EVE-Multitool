@@ -37,9 +37,12 @@ const money = computed(() => {
 });
 
 // ---- 现在可以做的：采购合成一组 ----
-const buying = computed(() => board.value!.ready.filter((step) => step.kind === 'buy' && !step.self));
+/** 分批采购：还没到时候的放到后面，想提前买也可以 */
+const laterBuys = computed(() => board.value!.ready.filter((step) => step.kind === 'buy' && step.status === 'todo' && step.start - now.value > 3_600_000));
+const due = computed(() => board.value!.ready.filter((step) => !laterBuys.value.includes(step)));
+const buying = computed(() => due.value.filter((step) => step.kind === 'buy' && !step.self));
 const grouped = computed(() => buying.value.length > 1);
-const single = computed(() => (grouped.value ? board.value!.ready.filter((step) => !buying.value.includes(step)) : board.value!.ready));
+const single = computed(() => (grouped.value ? due.value.filter((step) => !buying.value.includes(step)) : due.value));
 const buyCost = computed(() => buying.value.reduce((sum, step) => sum + (step.cost ?? Number.NaN) * (1 - progressOf(step)), 0));
 const openBuys = ref(false);
 const openLater = ref(false);
@@ -138,7 +141,7 @@ const updated = computed(() => crew.updatedAt('jobs'));
 
       <section class="plan-run-part">
         <h3>{{ i18n.t('plan.run.now') }}</h3>
-        <p v-if="!board.ready.length" class="bp-note">{{ i18n.t(board.doing.length ? 'plan.run.waitDoing' : 'plan.run.nothing') }}</p>
+        <p v-if="!due.length" class="bp-note">{{ laterBuys.length ? i18n.t('plan.run.waitBuy', { at: clock(laterBuys[0]!.start) }) : i18n.t(board.doing.length ? 'plan.run.waitDoing' : 'plan.run.nothing') }}</p>
         <div v-if="grouped" class="plan-run-group">
           <div class="plan-run-group-head">
             <button type="button" class="plan-run-fold" :aria-expanded="openBuys" @click="openBuys = !openBuys">
@@ -154,11 +157,12 @@ const updated = computed(() => crew.updatedAt('jobs'));
         <PlanRunStep v-for="step in single" :key="step.id" :step="step" :data="data" :execution="execution" :name-of="nameOf" @mark="request" @edit="editing = $event" />
       </section>
 
-      <section v-if="board.blocked.length" class="plan-run-part">
+      <section v-if="board.blocked.length || laterBuys.length" class="plan-run-part">
         <button type="button" class="plan-run-fold" :aria-expanded="openLater" @click="openLater = !openLater">
-          <span aria-hidden="true">{{ openLater ? '▾' : '▸' }}</span> {{ i18n.t('plan.run.blocked', { n: board.blocked.length }) }}
+          <span aria-hidden="true">{{ openLater ? '▾' : '▸' }}</span> {{ i18n.t('plan.run.blocked', { n: board.blocked.length + laterBuys.length }) }}
         </button>
         <template v-if="openLater">
+          <PlanRunStep v-for="step in laterBuys" :key="step.id" :step="step" :data="data" :execution="execution" :name-of="nameOf" @mark="request" @edit="editing = $event" />
           <PlanRunStep
             v-for="{ step, state } in board.blocked"
             :key="step.id"

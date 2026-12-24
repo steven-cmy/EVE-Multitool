@@ -85,6 +85,12 @@ export interface PlanState {
   objective: Objective;
   /** 一个任务小时折多少 ISK（maxProfit / maxIskPerHour 用） */
   slotHourValue: number;
+  /** 最少资金占用时利润不能低于多少；没填就不限 */
+  minProfit?: number;
+  /** 资金回报率最高时最高占用不能超过多少；没填就不限 */
+  budget?: number;
+  /** 每隔几天买一次材料，赶在用到之前买；0 就是一开始全部买齐 */
+  buyEvery: number;
   /** 各 T2 产物的发明偏好 */
   inventions: Record<number, InventionPrefs>;
   /** 各组件的图纸从哪里来，按产物存；没有就是用已有的 */
@@ -141,6 +147,7 @@ export const defaultPlanState = (): PlanState => ({
   priceId: 'default-price',
   objective: 'minCost',
   slotHourValue: 0,
+  buyEvery: 0,
   inventions: {},
   blueprints: {},
   crew: defaultCrew(),
@@ -152,7 +159,7 @@ export const defaultPlanState = (): PlanState => ({
   stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false, usePile: true },
 });
 
-const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime'];
+const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
 
 const optionalPrice = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
@@ -265,6 +272,9 @@ export function parsePlanState(raw: unknown): PlanState {
     priceId: typeof p.priceId === 'string' && p.priceId ? p.priceId : fallback.priceId,
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
     slotHourValue: finiteNonNegative(p.slotHourValue),
+    minProfit: optionalPrice(p.minProfit),
+    budget: optionalPrice(p.budget),
+    buyEvery: finiteNonNegative(p.buyEvery),
     inventions,
     blueprints,
     crew: parseCrew(p.crew),

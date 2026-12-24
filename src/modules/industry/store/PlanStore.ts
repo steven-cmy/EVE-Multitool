@@ -375,6 +375,12 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setRefining(patch: Partial<RefiningState>) {
     state.value.refining = { ...state.value.refining, ...patch };
   }
+  function setBuyEvery(days: number) {
+    state.value.buyEvery = days;
+  }
+  function setCapitalLimits(patch: Pick<PlanState, 'minProfit' | 'budget'>) {
+    Object.assign(state.value, patch);
+  }
   function setSellDays(days: number | undefined) {
     state.value.sellDays = days;
   }
@@ -560,6 +566,8 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setStockEnabled,
     setStockEsi,
     setSellDays,
+    setBuyEvery,
+    setCapitalLimits,
     setRefining,
     setMinedOre,
     setUsePile,

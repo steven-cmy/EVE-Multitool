@@ -40,6 +40,8 @@ const money = computed(() => {
 });
 const verb = computed(() => (props.step.leg ? 'haul' : props.step.job ? 'job' : props.step.self ? 'self' : props.step.kind));
 const canBegin = computed(() => props.step.status === 'todo' && !partial(props.step) && props.step.kind !== 'refine');
+/** 分批采购时，还没到买的时候 */
+const later = computed(() => props.step.status === 'todo' && props.step.start - props.execution.now.value > 3_600_000);
 const reset = () => props.execution.update((run) => resetStep(run, props.step.id));
 </script>
 
@@ -49,6 +51,7 @@ const reset = () => props.execution.update((run) => resetStep(run, props.step.id
       <strong>{{ titleOf(step) }}</strong>
       <span class="bp-note run-step-facts">
         <span v-if="step.leg">{{ i18n.t(`plan.freight.mode.${step.leg.mode}`) }}</span>
+        <span v-if="later">{{ i18n.t('plan.run.plannedAt', { at: clock(step.start) }) }}</span>
         <span v-if="member">{{ member }}</span>
         <span v-if="step.status === 'doing' && !partial(step)">{{
           left > 0 ? i18n.t('plan.run.dueIn', { time: formatJobDuration(left), at: clock(step.dueAt ?? step.end) }) : i18n.t(step.job ? 'plan.run.dueJob' : 'plan.run.dueHaul')

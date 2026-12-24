@@ -717,13 +717,17 @@
         "minCost": "Menor coste",
         "maxProfit": "Mayor beneficio",
         "maxIskPerHour": "Mayor ISK por hora",
-        "minTime": "Menor tiempo"
+        "minTime": "Menor tiempo",
+        "minCapital": "Menor capital inmovilizado",
+        "maxReturn": "Mayor rentabilidad del capital"
       },
       "objectiveNote": {
         "minCost": "Elige comprar o fabricar por objeto para minimizar el ISK total (materiales + trabajos + invención esperada).",
         "maxProfit": "Igual que menor coste, pero cada hora de trabajo se valora con el valor de abajo (objetivos e ingresos fijos). Con 0 equivale a menor coste.",
         "maxIskPerHour": "Maximiza beneficio ÷ horas de trabajo totales (iterativo). Los planes sin trabajos no tienen cifra por hora y se omiten; el valor de abajo es un mínimo.",
-        "minTime": "Finalización más rápida: se compra todo lo que tiene precio, pero los objetivos se fabrican."
+        "minTime": "Finalización más rápida: se compra todo lo que tiene precio, pero los objetivos se fabrican.",
+        "minCapital": "Prueba a comprar o fabricar cada componente, recorre todo el plan en el tiempo y busca el máximo más bajo. El origen de los planos, la producción planetaria y el transporte no cambian.",
+        "maxReturn": "Prueba a comprar o fabricar cada componente y busca la mayor rentabilidad diaria (beneficio ÷ capital medio ÷ días). Sin plazo de venta, solo cuenta hasta tener los productos listos. El origen de los planos, la producción planetaria y el transporte no cambian."
       },
       "slotValue": "Valor de una hora de trabajo",
       "adopt": "Adoptar el óptimo",
@@ -743,7 +747,19 @@
         "noBuyPrice": "Sin precio de compra"
       },
       "capacityDropped": "Límite de ranuras: estos objetos se compran en vez de fabricarse para no salir de la ventana de planificación: {names}",
-      "capacityOver": "Se sigue superando el límite de horas de ranura: las fabricaciones restantes están fijadas o son los objetivos."
+      "capacityOver": "Se sigue superando el límite de horas de ranura: las fabricaciones restantes están fijadas o son los objetivos.",
+      "minProfit": "Beneficio mínimo (ISK)",
+      "budget": "Máximo inmovilizado (ISK)",
+      "noLimit": "Sin límite",
+      "buyOnce": "Ahora todo se compra al principio. Comprar por partes suele inmovilizar menos.",
+      "runningNote": "No disponible durante la ejecución. Vuelve a la planificación para comparar.",
+      "finish": "Productos listos",
+      "perDay": "Rentabilidad diaria del capital",
+      "searching": "Comparando, {n} probados…",
+      "stopped": "Detenido tras {n} intentos. Puede haber uno mejor. Aplícalo para seguir buscando.",
+      "unmetProfit": "Ninguna opción alcanza ese beneficio. El mayor encontrado es",
+      "unmetBudget": "Ninguna opción respeta ese límite. El máximo más bajo encontrado es",
+      "compare": "Comparar capital"
     },
     "inv": {
       "t2": "Copia de plano T2",
@@ -1194,7 +1210,9 @@
         "jobs": "Cambios en trabajos (ejecuciones)",
         "apply": "Aplicar"
       },
-      "unsure": "Se sabrá al replanificar"
+      "unsure": "Se sabrá al replanificar",
+      "plannedAt": "previsto {at}",
+      "waitBuy": "Ahora no hay nada que hacer. La próxima compra es el {at}."
     },
     "pile": {
       "title": "Reservas",
@@ -1263,7 +1281,7 @@
       "time": "Tiempo",
       "table": "Ver como tabla",
       "chart": "Capital en el tiempo, máximo {peak} a las {time}",
-      "note": "El capital es el coste ya pagado y aún no recuperado con ventas. Cuando el material pasa a producto solo cambia de categoría. Se supone que todo el material se compra al principio. No incluye garantías ni existencias previas. La rentabilidad es el beneficio dividido por el capital medio.",
+      "note": "El capital es el coste ya pagado y aún no recuperado con ventas. Cuando el material pasa a producto solo cambia de categoría. No incluye garantías ni existencias previas. La rentabilidad es el beneficio dividido por el capital medio.",
       "kind": {
         "materials": "Materiales",
         "making": "En producción",
@@ -1453,6 +1471,19 @@
       "copyNote": "Usa el ME y TE del original de tu biblioteca.",
       "copyAssumed": "No hay original en tu biblioteca; se suponen ME 10 y TE 20. Para copiar hace falta un original.",
       "originalNote": "Los originales se reutilizan y se revenden: su precio cuenta como capital inmovilizado, no como coste. Cada original admite un trabajo a la vez."
+    },
+    "stage": {
+      "label": "Compra de materiales",
+      "once": "Todo al principio",
+      "every": "Cada {n} días",
+      "tip": "Si se reparte, cada material se compra a tiempo para el trabajo que lo usa, contando el transporte. Ningún trabajo empieza más tarde.",
+      "all": "Todas las compras",
+      "batch": "N.º {n} · {at}",
+      "times": "{text} ({list})",
+      "comma": ", ",
+      "copy": "Copiar esta compra",
+      "noteOnce": "Se supone que todos los materiales se compran al principio.",
+      "noteEvery": "Los materiales se compran cada {n} días, antes de usarlos."
     }
   },
   "prices": {

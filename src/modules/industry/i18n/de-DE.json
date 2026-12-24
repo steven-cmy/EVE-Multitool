@@ -717,13 +717,17 @@
         "minCost": "Niedrigste Kosten",
         "maxProfit": "Höchster Gewinn",
         "maxIskPerHour": "Höchste ISK pro Stunde",
-        "minTime": "Kürzeste Zeit"
+        "minTime": "Kürzeste Zeit",
+        "minCapital": "Geringste Kapitalbindung",
+        "maxReturn": "Höchste Kapitalrendite"
       },
       "objectiveNote": {
         "minCost": "Wählt je Gegenstand Kaufen oder Bauen, sodass die gesamten ISK (Material + Aufträge + erwartete Erfindung) minimal sind.",
         "maxProfit": "Wie niedrigste Kosten, aber jede Auftragsstunde wird mit dem Wert unten bewertet (Ziele und Erlös fest). Bei 0 identisch mit niedrigsten Kosten.",
         "maxIskPerHour": "Maximiert Gewinn ÷ gesamte Auftragsstunden (iterativ). Pläne ohne Aufträge haben keinen Stundenwert und entfallen; der Wert unten ist eine Untergrenze.",
-        "minTime": "Schnellste Fertigstellung: alles mit Preis wird gekauft, die Ziele selbst werden gebaut."
+        "minTime": "Schnellste Fertigstellung: alles mit Preis wird gekauft, die Ziele selbst werden gebaut.",
+        "minCapital": "Probiert für jede Komponente Kauf oder Bau, spielt den ganzen Plan zeitlich durch und sucht den niedrigsten Höchststand. Blaupausenquellen, Planetenproduktion und Transport bleiben wie gewählt.",
+        "maxReturn": "Probiert für jede Komponente Kauf oder Bau und sucht die höchste Tagesrendite (Gewinn ÷ durchschnittliches Kapital ÷ Tage). Ohne Verkaufsdauer wird nur bis zur Fertigstellung gerechnet. Blaupausenquellen, Planetenproduktion und Transport bleiben wie gewählt."
       },
       "slotValue": "Wert einer Auftragsstunde",
       "adopt": "Optimum übernehmen",
@@ -743,7 +747,19 @@
         "noBuyPrice": "Kein Kaufpreis"
       },
       "capacityDropped": "Slot-Grenze: Diese Artikel werden gekauft statt gebaut, um im Planungsfenster zu bleiben: {names}",
-      "capacityOver": "Slot-Stunden weiter überschritten: Die übrigen Eigenbauten sind fixiert oder die Ziele selbst."
+      "capacityOver": "Slot-Stunden weiter überschritten: Die übrigen Eigenbauten sind fixiert oder die Ziele selbst.",
+      "minProfit": "Gewinn mindestens (ISK)",
+      "budget": "Höchststand maximal (ISK)",
+      "noLimit": "Kein Limit",
+      "buyOnce": "Alles wird zu Beginn gekauft. Einkauf in Teilen bindet meist weniger Kapital.",
+      "runningNote": "Während der Ausführung nicht verfügbar. Zum Vergleichen zur Planung zurückkehren.",
+      "finish": "Produkte fertig",
+      "perDay": "Kapitalrendite pro Tag",
+      "searching": "Vergleich läuft, {n} geprüft…",
+      "stopped": "Nach {n} Versuchen beendet. Es kann bessere geben. Nach dem Übernehmen wird weitergesucht.",
+      "unmetProfit": "Keine Variante erreicht diesen Gewinn. Der höchste gefundene ist",
+      "unmetBudget": "Keine Variante bleibt unter dem Limit. Der niedrigste gefundene Höchststand ist",
+      "compare": "Kapital vergleichen"
     },
     "inv": {
       "t2": "T2-Blaupausenkopie",
@@ -1194,7 +1210,9 @@
         "jobs": "Auftragsänderungen (Durchläufe)",
         "apply": "Übernehmen"
       },
-      "unsure": "Erst nach Neuplanung bekannt"
+      "unsure": "Erst nach Neuplanung bekannt",
+      "plannedAt": "geplant {at}",
+      "waitBuy": "Jetzt ist nichts zu tun. Der nächste Einkauf ist am {at}."
     },
     "pile": {
       "title": "Vorrat",
@@ -1263,7 +1281,7 @@
       "time": "Zeit",
       "table": "Als Tabelle anzeigen",
       "chart": "Kapital im Zeitverlauf, Höchststand {peak} nach {time}",
-      "note": "Kapital sind bezahlte Kosten, die noch nicht durch Verkäufe zurückgeflossen sind. Wird Material zum Produkt, wechselt nur die Kategorie. Alle Materialien gelten als zu Beginn gekauft. Sicherheiten und vorhandener Bestand zählen nicht. Rendite = Gewinn geteilt durch durchschnittliches Kapital.",
+      "note": "Kapital sind bezahlte Kosten, die noch nicht durch Verkäufe zurückgeflossen sind. Wird Material zum Produkt, wechselt nur die Kategorie. Sicherheiten und vorhandener Bestand zählen nicht. Rendite = Gewinn geteilt durch durchschnittliches Kapital.",
       "kind": {
         "materials": "Material",
         "making": "In Produktion",
@@ -1453,6 +1471,19 @@
       "copyNote": "Verwendet ME und TE des Originals in deiner Bibliothek.",
       "copyAssumed": "Kein Original in deiner Bibliothek; ME 10 und TE 20 werden angenommen. Zum Kopieren brauchst du ein Original.",
       "originalNote": "Originale sind wiederverwendbar und verkäuflich: Der Preis zählt als gebundenes Kapital, nicht als Kosten. Ein Original führt nur einen Auftrag gleichzeitig aus."
+    },
+    "stage": {
+      "label": "Materialeinkauf",
+      "once": "Alles zu Beginn",
+      "every": "Alle {n} Tage",
+      "tip": "Bei Aufteilung wird jedes Material rechtzeitig vor dem Auftrag gekauft, der es braucht, Transportzeit eingerechnet. Kein Auftrag startet später.",
+      "all": "Alle Einkäufe",
+      "batch": "Nr. {n} · {at}",
+      "times": "{text} ({list})",
+      "comma": ", ",
+      "copy": "Diesen Einkauf kopieren",
+      "noteOnce": "Es wird angenommen, dass alle Materialien zu Beginn gekauft werden.",
+      "noteEvery": "Materialien werden alle {n} Tage rechtzeitig vor Gebrauch gekauft."
     }
   },
   "prices": {

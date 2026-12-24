@@ -22,7 +22,7 @@ import {
   INDUSTRY_SKILL_TYPE_ID,
 } from '@/modules/industry/domain/constants';
 import { blueprintChoice, pricedInvention, type BlueprintPrices } from '@/modules/industry/domain/plan/blueprints';
-import { assignJobs, type CrewMember } from '@/modules/industry/domain/plan/assign';
+import { assignJobs, type AssignResult, type CrewMember } from '@/modules/industry/domain/plan/assign';
 import { projectRounds, surplusOf } from '@/modules/industry/domain/plan/carry';
 import { buildEnv, type EnvParams, type PlanEnv } from '@/modules/industry/domain/plan/env';
 import { mergeStock } from '@/modules/industry/domain/plan/library';
@@ -37,14 +37,14 @@ import {
 } from '@/modules/industry/domain/plan/profit';
 import { buildRecipeBook } from '@/modules/industry/domain/plan/recipes';
 import { resolvePlan } from '@/modules/industry/domain/plan/resolve';
-import { inventionResolvers, optimize, type PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
+import { inventionResolvers, optimize, type OptimizeResult, type PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import { DECRYPTOR_GROUP_ID, parseDecryptor, type Decryptor } from '@/modules/industry/domain/jobs/invention/invention';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
 import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
-import { freightByItem, freightRates, legBetween, planFreight, planetaryWindow, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
+import { freightByItem, freightRates, legBetween, planFreight, planetaryWindow, planTransport, type FreightInput, type FreightSites, type PlanFreight } from '@/modules/industry/domain/plan/freight';
 import { chooseRefined, isRefined as isRefinedIn, refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { listTypeIdsByGroup } from '@/core/sde';
 import { currentWay, planetaryBelow, planetaryChoice, planetaryNodes, planetaryScope, PLANETARY_WAYS, withTaxes, type PlanetaryWay } from '@/modules/industry/domain/plan/planetary';
@@ -57,14 +57,16 @@ import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
-import { capitalOf } from '@/modules/industry/domain/plan/capital';
+import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/capital';
+import { isCapitalObjective, shortfall, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
+import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
 import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
 import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain/plan/scale';
 import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
 import { doingJobs } from '@/modules/industry/domain/plan/runMatch';
 import { bomOf } from '@/modules/industry/domain/plan/bom';
-import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
+import { shoppingLines, type ShoppingLine } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
   Activity,
@@ -706,7 +708,7 @@ export function usePlan() {
   // ---- 最优推荐：价格取完后才算（没有价格就没有比较） ----
   /** 行星开发由用户自己选，推荐不替他改：选了自己产的照旧，没选的只比买价 */
   const chosenPlanets = computed(() => new Set(planetaryNodes(plan.value!).map((node) => node.typeID)));
-  const optimal = computed(() => {
+  const bySpend = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
     return optimize({
       targets: goals.value,
@@ -717,7 +719,8 @@ export function usePlan() {
       planetarySeconds: planetarySeconds.value,
       prices: landedPrices.value,
       transfer: rateOf.value.transfer,
-      objective: store.state.objective,
+      // 按资金挑时，从最省钱的方案开始找
+      objective: isCapitalObjective(store.state.objective) ? 'minCost' : store.state.objective,
       slotHourValue: store.state.slotHourValue,
       decryptors: pricedDecryptors.value,
       invention: inventions.value,
@@ -734,6 +737,24 @@ export function usePlan() {
         return { profit: s.profit, seconds: candidate.totalSeconds };
       },
     });
+  });
+  /** 能换的组件：目标一定要造，行星开发由用户自己选 */
+  const swappable = (typeID: number) => !targetIds.value.has(typeID) && !!baseBook.value.get(typeID) && baseBook.value.get(typeID)!.kind !== 'planetary';
+  const optimal = computed((): OptimizeResult | undefined => {
+    const base = bySpend.value;
+    const { objective, minProfit, budget } = store.state;
+    if (!base || !isCapitalObjective(objective)) return base;
+    const found = capitalSearch.result.value;
+    if (!found?.trial.score || shortfall(found.trial.score, { objective, minProfit, budget }) > 0) return undefined;
+    const methodOf = (typeID: number, method: 'buy' | 'build') => (!swappable(typeID) ? method : found.build.has(typeID) && found.trial.open.has(typeID) ? 'build' : 'buy');
+    return {
+      ...base,
+      plan: found.trial.value,
+      methods: new Map([...base.methods].map(([typeID, method]) => [typeID, methodOf(typeID, method)])),
+      evaluations: new Map([...base.evaluations].map(([typeID, entry]) => [typeID, { ...entry, chosen: methodOf(typeID, entry.chosen) }])),
+      // 发明照现在的设置算的，采用时也不改
+      inventions: new Map(),
+    };
   });
   const optimalSummary = computed(() => (optimal.value ? summarize(optimal.value.plan) : undefined));
   /** 当前计划里的来源与最优不一致的物品 */
@@ -787,41 +808,47 @@ export function usePlan() {
   });
 
   // ---- 分配与排程（按各角色自己的技能重算每个任务） ----
-  const transport = computed(() => {
-    if (!plan.value || !freight.value) return undefined;
-    const base = planTransport(plan.value, freight.value, freightSites.value, refining.value);
-    const extra = cargoOf(plan.value, refining.value);
-    const have = ledgerFor(plan.value);
-    return have && extra ? withArrivals(base, plan.value, freight.value, freightSites.value, have, extra, now.value) : base;
-  });
+  const transportOf = (target: ResolvedPlan, moved: PlanFreight, mix?: RefiningMix) => {
+    const base = planTransport(target, moved, freightSites.value, mix);
+    const extra = cargoOf(target, mix);
+    const have = ledgerFor(target);
+    return have && extra ? withArrivals(base, target, moved, freightSites.value, have, extra, now.value) : base;
+  };
+  const transport = computed(() => (plan.value && freight.value ? transportOf(plan.value, freight.value, refining.value) : undefined));
   const assignment = computed(() =>
     plan.value && bookReady.value && members.value.length > 0
       ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transport.value })
       : undefined,
   );
   const gantt = computed(() => (plan.value && assignment.value ? buildGantt(plan.value, assignment.value, members.value, transport.value) : undefined));
-  /** 现在这份计划要做的步骤；价格、角色没准备好时没有 */
-  const freshSteps = () => {
-    if (!plan.value || !freight.value || !assignment.value || pricesLoading.value) return undefined;
+  interface Scheduled {
+    plan: ResolvedPlan;
+    freight: PlanFreight;
+    assignment: AssignResult;
+    shopping: readonly ShoppingLine[];
+    refining?: RefiningMix;
+  }
+  const stepsFor = (scheduled: Scheduled) => {
     const at = Date.now();
-    const outbound = Math.max(0, ...freight.value.legs.filter((leg) => leg.kind === 'out').map((leg) => leg.estimate.seconds ?? 0));
+    const outbound = Math.max(0, ...scheduled.freight.legs.filter((leg) => leg.kind === 'out').map((leg) => leg.estimate.seconds ?? 0));
     const coming = (ledger.value?.coming ?? []).filter((flow) => targetIds.value.has(flow.typeID)).map((flow) => Math.max(0, flow.at - at) / 1000 + outbound);
     const share = 1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0);
     const modes = new Map(freightData.legs.value.map((leg) => [leg.key, store.state.freight.legs[leg.key]?.mode ?? 'none']));
+    const links = openLinks(freightSites.value, (key) => modes.get(key) ?? 'none');
+    const delivered = Math.max(scheduled.assignment.makespan + outbound, ...coming);
     return {
       now: at,
       sites: freightSites.value,
-      links: openLinks(freightSites.value, (key) => modes.get(key) ?? 'none'),
+      links,
+      delivered,
       steps: buildSteps({
-        plan: plan.value,
-        freight: freight.value,
+        ...scheduled,
         sites: freightSites.value,
         freightInput: freightInput.value,
-        assignment: assignment.value,
-        shopping: shopping.value,
-        refining: refining.value,
         targets: store.state.targets,
-        delivered: Math.max(assignment.value.makespan + outbound, ...coming),
+        delivered,
+        buyEvery: store.state.buyEvery,
+        links,
         netPrice: (typeID) => {
           const price = productPrices.value.get(typeID);
           return price === undefined ? undefined : price * share;
@@ -832,6 +859,11 @@ export function usePlan() {
       }),
     };
   };
+  /** 现在这份计划要做的步骤；价格、角色没准备好时没有 */
+  const freshSteps = () =>
+    plan.value && freight.value && assignment.value && !pricesLoading.value
+      ? stepsFor({ plan: plan.value, freight: freight.value, assignment: assignment.value, shopping: shopping.value, refining: refining.value })
+      : undefined;
   /** 规划时当作现在就开始执行 */
   const draft = computed(() => {
     if (pricesLoading.value || run.value) return undefined;
@@ -843,13 +875,53 @@ export function usePlan() {
     const current = run.value ?? draft.value?.run;
     return current && bomOf(current);
   });
+  const sellOptions = computed(() => {
+    const broker = brokerApplies.value ? rates.value.brokerFee : 0;
+    return { sellDays: store.state.sellDays, listingShare: broker / (1 - rates.value.salesTax - broker) };
+  });
   /** 每个时间点压了多少钱：执行中看实际进度，规划时当作现在就开始 */
   const capital = computed(() => {
     if (pricesLoading.value) return undefined;
-    const broker = brokerApplies.value ? rates.value.brokerFee : 0;
-    const options = { sellDays: store.state.sellDays, listingShare: broker / (1 - rates.value.salesTax - broker) };
-    if (run.value) return capitalOf({ run: run.value, now: now.value, ...options });
-    return draft.value && capitalOf({ ...draft.value, ...options });
+    if (run.value) return capitalOf({ run: run.value, now: now.value, ...sellOptions.value });
+    return draft.value && capitalOf({ ...draft.value, ...sellOptions.value });
+  });
+  /** 换一种选法，把整份计划按时间走一遍：多久做完、每个时间点压多少钱 */
+  const simulate = (target: ResolvedPlan): { capital: CapitalResult; seconds: number } | undefined => {
+    if (!bookReady.value || !members.value.length || pricesLoading.value) return undefined;
+    const mix = mixFor(target);
+    const moved = freightOf(target, mix);
+    const assigned = assignJobs({ plan: target, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transportOf(target, moved, mix) });
+    const fresh = stepsFor({ plan: target, freight: moved, assignment: assigned, shopping: shoppingLines(target, materialPrices.value, onHand.value, mix), refining: mix });
+    const pileUsed = withPileFreight(usedPile(target), moved.stock);
+    const found = capitalOf({ run: startRun(fresh.steps, target, fresh.sites, fresh.links, fresh.now, pileUsed), now: fresh.now, ...sellOptions.value });
+    return found && { capital: found, seconds: fresh.delivered };
+  };
+  /** 现在的方案和推荐的方案，资金上怎么样；执行中不比 */
+  const currentCapital = computed(() => (plan.value && !run.value ? { plan: plan.value, found: simulate(plan.value) } : undefined));
+  const optimalCapital = computed(() => (optimal.value && !run.value ? simulate(optimal.value.plan) : undefined));
+  const capitalSearch = useCapitalSearch<ResolvedPlan>(() => {
+    const { objective, minProfit, budget } = store.state;
+    // 计划或任何条件一变，模拟的结果就会重算，从而重新找
+    if (!isCapitalObjective(objective) || run.value || !members.value.length || !bySpend.value || !currentCapital.value) return undefined;
+    const kept = Object.fromEntries(Object.entries(methods.value).filter(([typeID]) => !swappable(Number(typeID))));
+    const chosen = (list: Iterable<readonly [number, 'buy' | 'build']>) => new Set([...list].flatMap(([typeID, method]) => (method === 'build' && swappable(typeID) ? [typeID] : [])));
+    const items = universe.value.filter(swappable);
+    const cheapest = chosen(bySpend.value.methods);
+    return {
+      goal: { objective, minProfit, budget },
+      items,
+      seeds: [chosen(Object.entries(methods.value).map(([typeID, method]) => [Number(typeID), method] as const)), cheapest, new Set(), new Set(items)],
+      hint: cheapest,
+      evaluate: (build): Trial<ResolvedPlan> => {
+        const target = resolveWith(book.value, { ...kept, ...Object.fromEntries([...build].map((typeID) => [typeID, 'build' as const])) })!;
+        const capital = simulate(target)?.capital;
+        return {
+          score: capital && { peak: capital.peak.total, profit: capital.profit, perDay: capital.yieldPerDay ?? Number.NaN },
+          open: new Set([...target.nodes.values()].flatMap((node) => (swappable(node.typeID) && !node.self && node.fromStock < node.demand ? [node.typeID] : []))),
+          value: target,
+        };
+      },
+    };
   });
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
@@ -960,6 +1032,9 @@ export function usePlan() {
     summary,
     optimal,
     optimalSummary,
+    capitalSearch,
+    currentCapital,
+    optimalCapital,
     disagreements,
     decryptors,
     pricedDecryptors,

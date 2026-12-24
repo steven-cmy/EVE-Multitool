@@ -2,18 +2,21 @@
 /** 按地点的物料清单：每个地点一组，写明要备齐什么、已有多少、还缺多少、缺的从哪里来 */
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { bomText, boughtHere, outstanding, shortOf, type BomLine, type BomSite, type BomSource } from '@/modules/industry/domain/plan/bom';
+import { bomText, boughtAt, boughtHere, buyDates, outstanding, shortOf, type BomLine, type BomSite, type BomSource } from '@/modules/industry/domain/plan/bom';
 import { newSelfSource } from '@/modules/industry/domain/plan/supply';
 import { copyText } from '@/modules/industry/store/copyText';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import PlanBuyEvery from './PlanBuyEvery.vue';
+import { useStepText } from './useStepText';
 import { useSystemNames } from './useSystemNames';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
 const { store, run } = props.data;
+const { clock } = useStepText(props.data, props.nameOf);
 
 const sites = computed(() => props.data.bom.value);
 const systemName = useSystemNames(() => (sites.value ?? []).flatMap((site) => [site.place, ...site.lines.flatMap((line) => [...line.to.map((entry) => entry.place), ...line.sources.map((source) => source.from ?? 0)])]).filter((id) => id > 0));
@@ -22,17 +25,28 @@ const rolesOf = (site: BomSite) => site.roles.map((role) => i18n.t(`plan.bom.rol
 
 const whole = (value: number) => Math.max(0, Math.ceil(value - 1e-6)).toLocaleString(i18n.locale.value);
 const onlyShort = ref(false);
+/** 分几次买时，只看哪一次的：地点 → 第几次 */
+const picked = ref<Record<number, number>>({});
+const batchOf = (site: BomSite): number | undefined => buyDates(site)[picked.value[site.place] ?? -1]?.at;
+const batchOptions = (site: BomSite) => [
+  { value: -1, label: i18n.t('plan.stage.all') },
+  ...buyDates(site).map(({ at }, index) => ({ value: index, label: i18n.t('plan.stage.batch', { n: index + 1, at: clock(at) }) })),
+];
 const rows = (site: BomSite) => {
   const cost = (line: BomLine) => boughtHere(line)?.cost ?? 0;
   return site.lines
     .filter((line) => !onlyShort.value || shortOf(line) > 0)
+    .filter((line) => batchOf(site) === undefined || boughtHere(line)?.batches.some((batch) => batch.at === batchOf(site)))
     .sort((a, b) => b.missing - a.missing || (cost(b) || 0) - (cost(a) || 0) || a.typeID - b.typeID);
 };
-const sourceText = (source: BomSource) => {
+const costAt = (site: BomSite, line: BomLine) => boughtHere(line)?.batches.find((batch) => batch.at === batchOf(site))?.cost ?? boughtHere(line)!.cost;
+const sourceText = (site: BomSite, source: BomSource) => {
   const what = source.kind === 'haul' ? i18n.t('plan.bom.from.haul', { place: placeName(source.from ?? 0) }) : i18n.t(`plan.bom.from.${source.kind}`);
-  return `${what} ${whole(source.quantity)}`;
+  const text = `${what} ${whole(source.quantity)}`;
+  return source.batches.length && buyDates(site).length > 1 ? i18n.t('plan.stage.times', { text, list: source.batches.map((batch) => `${clock(batch.at)} × ${whole(batch.quantity)}`).join(i18n.t('plan.stage.comma')) }) : text;
 };
-const totalOf = (site: BomSite) => site.lines.reduce((sum, line) => sum + (boughtHere(line)?.cost ?? 0), 0);
+const totalOf = (site: BomSite) =>
+  buyDates(site).find((entry) => entry.at === batchOf(site))?.cost ?? site.lines.reduce((sum, line) => sum + (boughtHere(line)?.cost ?? 0), 0);
 const buysAt = (site: BomSite) => site.lines.some(boughtHere);
 
 /** 蓝图拷贝和发明材料要注明 */
@@ -48,8 +62,12 @@ const canSelf = (line: BomLine) => {
 };
 
 const copied = ref<number>();
+const toCopy = (site: BomSite) => {
+  const at = batchOf(site);
+  return at === undefined ? outstanding(site) : boughtAt(site, at);
+};
 const copy = async (site: BomSite) => {
-  copied.value = (await copyText(bomText(outstanding(site), props.nameOf))) ? site.place : undefined;
+  copied.value = (await copyText(bomText(toCopy(site), props.nameOf))) ? site.place : undefined;
   setTimeout(() => (copied.value = undefined), 2000);
 };
 </script>
@@ -61,6 +79,7 @@ const copy = async (site: BomSite) => {
     <template v-else>
       <div class="bp-row plan-bom-bar">
         <span class="bp-note">{{ i18n.t('plan.bom.note') }}</span>
+        <PlanBuyEvery v-if="!run" :model-value="store.state.buyEvery" @update:model-value="(days) => store.setBuyEvery(days)" />
         <n-checkbox v-model:checked="onlyShort" size="small">{{ i18n.t('plan.bom.onlyShort') }}</n-checkbox>
       </div>
       <section v-for="site in sites" :key="site.place" class="bp-card plan-bom-site">
@@ -68,8 +87,17 @@ const copy = async (site: BomSite) => {
           <h3>{{ placeName(site.place) }}</h3>
           <span class="bp-note">{{ rolesOf(site) }}</span>
           <span class="plan-bom-space" />
+          <n-select
+            v-if="buyDates(site).length > 1"
+            size="small"
+            style="width: 200px"
+            :value="picked[site.place] ?? -1"
+            :options="batchOptions(site)"
+            :aria-label="i18n.t('plan.stage.label')"
+            @update:value="(value: number) => (picked = { ...picked, [site.place]: value })"
+          />
           <span v-if="buysAt(site)">{{ i18n.t('plan.bom.spend') }} <b><PriceText v-if="Number.isFinite(totalOf(site))" inline compact :value="totalOf(site)" /><template v-else>—</template></b></span>
-          <n-button size="small" :disabled="!outstanding(site).length" :title="i18n.t('plan.bom.copyTip')" @click="copy(site)">{{ i18n.t(copied === site.place ? 'plan.shopping.copied' : 'plan.bom.copy') }}</n-button>
+          <n-button size="small" :disabled="!toCopy(site).length" :title="i18n.t('plan.bom.copyTip')" @click="copy(site)">{{ i18n.t(copied === site.place ? 'plan.shopping.copied' : batchOf(site) === undefined ? 'plan.bom.copy' : 'plan.stage.copy') }}</n-button>
         </header>
         <p v-if="!rows(site).length" class="bp-note">{{ i18n.t('plan.bom.complete') }}</p>
         <div v-else class="bom-table" role="table">
@@ -91,7 +119,7 @@ const copy = async (site: BomSite) => {
             <span role="cell" class="num bom-have"><small>{{ i18n.t('plan.bom.have') }}</small>{{ whole(line.have) }}</span>
             <span role="cell" class="num bom-short" :class="{ 'is-done': shortOf(line) === 0 }"><small>{{ i18n.t('plan.bom.short') }}</small>{{ shortOf(line) > 0 ? whole(shortOf(line)) : '✓' }}</span>
             <span role="cell" class="bom-source">
-              <span v-for="source in line.sources" :key="`${source.kind}-${source.from}`">{{ sourceText(source) }}</span>
+              <span v-for="source in line.sources" :key="`${source.kind}-${source.from}`">{{ sourceText(site, source) }}</span>
               <span v-if="line.missing > 0" class="bom-missing">⚠ {{ i18n.t('plan.bom.missing', { n: whole(line.missing) }) }}</span>
               <span v-for="entry in line.to" :key="`to-${entry.place}`" class="bom-to">→ {{ i18n.t('plan.bom.to', { place: placeName(entry.place), n: whole(entry.quantity) }) }}</span>
               <n-button v-if="canSelf(line)" size="tiny" quaternary @click="store.setSelfSource(line.typeID, newSelfSource())">{{ i18n.t('plan.shopping.markSelf') }}</n-button>
@@ -103,7 +131,7 @@ const copy = async (site: BomSite) => {
               </template>
             </span>
             <span role="cell" class="num bom-cost">
-              <template v-if="boughtHere(line)"><PriceText v-if="Number.isFinite(boughtHere(line)!.cost)" inline compact :value="boughtHere(line)!.cost" /><template v-else>—</template></template>
+              <template v-if="boughtHere(line)"><PriceText v-if="Number.isFinite(costAt(site, line))" inline compact :value="costAt(site, line)" /><template v-else>—</template></template>
             </span>
           </div>
         </div>

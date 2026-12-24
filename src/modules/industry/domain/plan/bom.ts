@@ -21,6 +21,15 @@ export interface BomSource {
   from?: number;
   /** 当地买的：计划里一共花多少；缺价格时是 NaN */
   cost: number;
+  /** 当地买的：什么时候买多少 */
+  batches: BomBatch[];
+}
+
+export interface BomBatch {
+  /** 毫秒时间戳 */
+  at: number;
+  quantity: number;
+  cost: number;
 }
 
 export interface BomLine {
@@ -54,6 +63,8 @@ interface Pool {
   from?: number;
   /** 每个多少钱 */
   unit: number;
+  /** 买的：什么时候 */
+  at?: number;
 }
 
 export function bomOf(run: PlanRun): BomSite[] {
@@ -70,11 +81,11 @@ export function bomOf(run: PlanRun): BomSite[] {
     const kind = step.kind === 'haul' ? 'haul' : step.kind === 'refine' || step.kind === 'planet' ? step.kind : step.kind === 'job' ? 'make' : step.self ? 'self' : 'buy';
     for (const flow of step.gives) {
       const unit = kind === 'buy' ? (step.cost ?? Number.NaN) / flow.quantity : 0;
-      pool({ place: flow.place, typeID: flow.typeID, left: flow.quantity - gotOf(step, flow.typeID), kind, from: step.leg?.from, unit });
+      pool({ place: flow.place, typeID: flow.typeID, left: flow.quantity - gotOf(step, flow.typeID), kind, from: step.leg?.from, unit, at: kind === 'buy' ? step.start : undefined });
     }
   }
   const rank = (entry: Pool) => (entry.kind === 'have' ? -1 : BOM_SOURCES.indexOf(entry.kind));
-  pools.sort((a, b) => rank(a) - rank(b));
+  pools.sort((a, b) => rank(a) - rank(b) || (a.at ?? 0) - (b.at ?? 0));
 
   const sites = new Map<number, Map<number, BomLine>>();
   const lineOf = (place: number, typeID: number): BomLine => {
@@ -84,11 +95,19 @@ export function bomOf(run: PlanRun): BomSite[] {
     site.set(typeID, line);
     return line;
   };
-  const addSource = (line: BomLine, source: BomSource) => {
+  const addSource = (line: BomLine, { at, ...rest }: Omit<BomSource, 'batches'> & { at?: number }) => {
+    const source: BomSource = { ...rest, batches: at === undefined ? [] : [{ at, quantity: rest.quantity, cost: rest.cost }] };
     const same = line.sources.find((entry) => entry.kind === source.kind && entry.from === source.from);
     if (same) {
       same.quantity += source.quantity;
       same.cost += source.cost;
+      for (const batch of source.batches) {
+        const known = same.batches.find((entry) => entry.at === batch.at);
+        if (known) {
+          known.quantity += batch.quantity;
+          known.cost += batch.cost;
+        } else same.batches.push(batch);
+      }
     } else line.sources.push(source);
   };
   const addTo = (line: BomLine, place: number, quantity: number) => {
@@ -110,7 +129,7 @@ export function bomOf(run: PlanRun): BomSite[] {
       const line = lineOf(place, typeID);
       line.need += used;
       if (entry.kind === 'have') line.have += used;
-      else addSource(line, { kind: entry.kind, from: entry.from, quantity: used, cost: used * entry.unit });
+      else addSource(line, { kind: entry.kind, from: entry.from, quantity: used, cost: used * entry.unit, at: entry.at });
       if (to !== undefined) addTo(line, to, used);
     }
     return left > EPSILON ? left : 0;
@@ -155,7 +174,7 @@ export function bomOf(run: PlanRun): BomSite[] {
     for (const flow of step.asset ? step.gives : []) {
       const line = lineOf(flow.place, flow.typeID);
       line.need += flow.quantity;
-      addSource(line, { kind: 'buy', quantity: flow.quantity, cost: step.cost ?? Number.NaN });
+      addSource(line, { kind: 'buy', quantity: flow.quantity, cost: step.cost ?? Number.NaN, at: step.start });
     }
   }
 
@@ -192,6 +211,19 @@ export const outstanding = (site: BomSite): { typeID: number; quantity: number }
   site.lines.flatMap((line) => {
     const quantity = shortOf(line) - line.sources.reduce((sum, source) => sum + (LOCAL.includes(source.kind) ? source.quantity : 0), 0);
     return quantity > EPSILON ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
+  });
+
+/** 这个地点分几次买：每次什么时候、一共多少钱 */
+export function buyDates(site: BomSite): { at: number; cost: number }[] {
+  const dates = new Map<number, number>();
+  for (const line of site.lines) for (const { at, cost } of boughtHere(line)?.batches ?? []) dates.set(at, (dates.get(at) ?? 0) + cost);
+  return [...dates].map(([at, cost]) => ({ at, cost })).sort((a, b) => a.at - b.at);
+}
+/** 某一次要买的 */
+export const boughtAt = (site: BomSite, at: number): { typeID: number; quantity: number }[] =>
+  site.lines.flatMap((line) => {
+    const batch = boughtHere(line)?.batches.find((entry) => entry.at === at);
+    return batch ? [{ typeID: line.typeID, quantity: Math.ceil(batch.quantity - EPSILON) }] : [];
   });
 
 /** 每行「名称 + 制表符 + 数量」，游戏里复制物品栏也是这个格式 */
