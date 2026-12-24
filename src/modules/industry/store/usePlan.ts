@@ -47,7 +47,7 @@ import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakd
 import { freightByItem, freightRates, legBetween, planFreight, planetaryWindow, planTransport, type FreightInput, type FreightSites, type PlanFreight } from '@/modules/industry/domain/plan/freight';
 import { chooseRefined, isRefined as isRefinedIn, refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { listTypeIdsByGroup } from '@/core/sde';
-import { currentWay, planetaryBelow, planetaryChoice, planetaryNodes, planetaryScope, PLANETARY_WAYS, withTaxes, type PlanetaryWay } from '@/modules/industry/domain/plan/planetary';
+import { cheapestPlanetary, planetaryBelow, planetaryChoice, planetaryKey, planetaryNodes, planetaryScope, PLANETARY_WAYS, withTaxes, type PlanetaryChoice } from '@/modules/industry/domain/plan/planetary';
 import { rawMaterials } from '@/shared/planetary/graph';
 import { usePlanPlanetary } from '@/modules/industry/store/usePlanPlanetary';
 import { DEFAULT_INVENTION_PREFS, type SupplyTool } from '@/modules/industry/domain/plan/types';
@@ -67,7 +67,7 @@ import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
 import { doingJobs } from '@/modules/industry/domain/plan/runMatch';
 import { bomOf } from '@/modules/industry/domain/plan/bom';
 import { shoppingLines, type ShoppingLine } from '@/modules/industry/domain/plan/shopping';
-import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
+import type { PlanNode, ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
   Activity,
   CharacterProfile,
@@ -671,24 +671,41 @@ export function usePlan() {
     const graph = planetary.graph.value;
     if (!graph || !plan.value) return undefined;
     const { roots, all } = planetaryScope(graph, plan.value);
-    return all.size ? { roots, all, way: currentWay(graph, all, plan.value), colonies: planetary.coloniesOf(plan.value) } : undefined;
+    return all.size ? { roots, all, colonies: planetary.coloniesOf(plan.value) } : undefined;
   });
   const planetaryWays = computed(() => {
     const graph = planetary.graph.value;
     const use = planetaryUse.value;
     if (!graph || !use || pricesLoading.value) return undefined;
-    return PLANETARY_WAYS.flatMap((way) => {
-      const { make, mine } = planetaryChoice(graph, use.all, way);
-      // 只用到 P1 时，进口加工和直接买是一回事
-      if (way === 'import' && make.every((typeID) => targetIds.value.has(typeID))) return [];
-      const rest = <T>(record: Readonly<Record<number, T>>) => Object.fromEntries(Object.entries(record).filter(([typeID]) => !use.all.has(Number(typeID))));
+    const rest = <T>(record: Readonly<Record<number, T>>) => Object.fromEntries(Object.entries(record).filter(([typeID]) => !use.all.has(Number(typeID))));
+    const planOf = ({ make, mine }: PlanetaryChoice) => {
       const overrides = { ...rest(methods.value), ...Object.fromEntries(make.map((typeID) => [typeID, 'build' as const])) };
       const sources = pricedSources({ ...rest(store.state.selfSources), ...Object.fromEntries(mine.map((typeID) => [typeID, store.state.selfSources[typeID] ?? newSelfSource('pi')])) }, sellPrice);
       const counted = resolveWith(baseBook.value, overrides, sources);
       const taxed = counted && planetary.taxesOf(counted);
-      const target = taxed && resolveWith(withTaxes(baseBook.value, taxed), overrides, sources);
-      return target ? [{ way, plan: target, summary: summarize(target), colonies: planetary.coloniesOf(target) }] : [];
+      return taxed && resolveWith(withTaxes(baseBook.value, taxed), overrides, sources);
+    };
+    const now = planetaryKey(graph, plan.value!);
+    const choices = PLANETARY_WAYS.map((way) => ({ way, choice: planetaryChoice(graph, use.all, way) }));
+    const mined = [...use.all].filter((typeID) => !graph.byOutput.has(typeID) && plan.value!.nodes.get(typeID)?.self);
+    const built = [...use.all].filter((typeID) => store.state.overrides[typeID] === 'build');
+    const cheapest = cheapestPlanetary(graph, use.all, mined, [built, ...choices.map((entry) => entry.choice.make)], (choice) => {
+      const target = planOf(choice);
+      return target ? summarize(target).totalCost : Number.NaN;
     });
+    // 结果一样的做法只列一次，比如只用到 P1 时，买 P1 进来加工就是直接买
+    const seen = new Set<string>();
+    // 目标本身就是行星产物时没有“全部买”，叫成从哪一级买进来：同样的结果留级别最低的那个名字
+    if ([...targetIds.value].some((typeID) => graph.byOutput.has(typeID))) choices.reverse();
+    const listed = [...choices, { way: 'cheapest' as const, choice: cheapest }].flatMap(({ way, choice }) => {
+      const target = planOf(choice);
+      const key = target && planetaryKey(graph, target);
+      if (!target || key === undefined || seen.has(key)) return [];
+      seen.add(key);
+      return [{ way, choice, current: key === now, summary: summarize(target), colonies: planetary.coloniesOf(target) }];
+    });
+    const order = [...PLANETARY_WAYS, 'cheapest' as const];
+    return listed.sort((a, b) => order.indexOf(a.way) - order.indexOf(b.way));
   });
   /** 这种产物往下各级里，现在选了自己产和自己采的 */
   const planetaryMade = (typeID: number) =>
@@ -697,11 +714,9 @@ export function usePlan() {
       return id !== typeID && (!!node?.self || (node?.recipe?.kind === 'planetary' && node.method === 'build'));
     });
   const planetaryTime = computed(() => (plan.value && freight.value ? planetaryWindow(plan.value, freight.value, freightSites.value) : undefined));
-  const setPlanetaryWay = (way: PlanetaryWay) => {
-    const graph = planetary.graph.value;
+  const usePlanetary = ({ make, mine }: PlanetaryChoice) => {
     const all = planetaryUse.value?.all;
-    if (!graph || !all) return;
-    const { make, mine } = planetaryChoice(graph, all, way);
+    if (!all) return;
     store.setPlanetary(all, make.filter((typeID) => !targetIds.value.has(typeID)), mine);
   };
 
@@ -758,6 +773,7 @@ export function usePlan() {
   });
   const optimalSummary = computed(() => (optimal.value ? summarize(optimal.value.plan) : undefined));
   /** 当前计划里的来源与最优不一致的物品 */
+  const blueprintKey = ({ origin, invention }: PlanNode) => (invention ? `${origin}:${invention.option.t1}:${invention.option.decryptor?.typeID ?? 0}` : origin);
   const disagreements = computed(() => {
     const result = new Set<number>();
     if (!plan.value || !optimal.value) return result;
@@ -766,7 +782,10 @@ export function usePlan() {
     if (store.state.objective === 'minCost' && freight.value?.legs.some((leg) => leg.estimate.cost > 0) && now !== undefined && best !== undefined && now >= best) return result;
     for (const [typeID, evaluation] of optimal.value.evaluations) {
       const node = plan.value.nodes.get(typeID);
-      if (node?.recipe && node.method !== evaluation.chosen && node.fromStock < node.demand) result.add(typeID);
+      if (!node?.recipe || node.fromStock >= node.demand) continue;
+      // 都是自己造，但 T2 蓝图一个买一个发明，或者解码器不同，也算不一致
+      const best = optimal.value.plan.nodes.get(typeID);
+      if (node.method !== evaluation.chosen || (best && node.method === 'build' && blueprintKey(node) !== blueprintKey(best))) result.add(typeID);
     }
     return result;
   });
@@ -1015,7 +1034,7 @@ export function usePlan() {
     planetaryUse,
     planetaryTime,
     planetaryWays,
-    setPlanetaryWay,
+    usePlanetary,
     planetaryMade,
     refinery,
     refiningOffer,

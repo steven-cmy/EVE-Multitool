@@ -1427,15 +1427,21 @@
         "buy": "buy here:",
         "self": "own supply:",
         "planet": "produced on planets here:"
-      }
+      },
+      "copyBuy": "Copy what to buy",
+      "buyTip": "Name and quantity columns; only what you buy here",
+      "made": "{n} items made here, nothing extra to bring"
     },
     "planetary": {
       "title": "Planetary industry: buy or produce",
-      "note": "You can choose to buy or produce each level from P1 to P4 in the tree. This compares whole approaches. Raw materials you extract cost what they would sell for now.",
+      "note": "You can choose to buy or produce each level from P1 to P4 in the tree. This compares whole approaches; identical results are listed once. Raw materials you extract cost what they would sell for now.",
       "way": {
         "buy": "Buy everything",
+        "buyP3": "Buy P3 and process it",
+        "buyP2": "Buy P2 and process it",
         "import": "Buy P1 and process it",
         "mine": "Extract and produce it all",
+        "cheapest": "Buy or process, cheaper at each level",
         "now": "Chosen level by level"
       },
       "use": "Use",
@@ -1448,7 +1454,8 @@
       "over": "Over the {n} planets your skills allow. More days means fewer planets.",
       "estimate": "Planet counts are estimates. Your skills allow {n} at once. Customs rate and output per extractor control unit are shared with the planetary industry page and changed there.",
       "ships": "Moved to another planet for the next step",
-      "shipsNote": "Ticked items pay export and import tax once each. Others stay on the same planet and pay none."
+      "shipsNote": "Ticked items pay export and import tax once each. Others stay on the same planet and pay none.",
+      "lowest": "Lowest cost"
     },
     "bp": {
       "title": "Blueprint source",

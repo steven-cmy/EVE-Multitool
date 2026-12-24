@@ -1427,15 +1427,21 @@
         "buy": "acheter ici :",
         "self": "production propre :",
         "planet": "produit sur les planètes ici :"
-      }
+      },
+      "copyBuy": "Copier les achats",
+      "buyTip": "Colonnes nom et quantité, uniquement les achats faits ici",
+      "made": "{n} articles produits ici, rien à apporter"
     },
     "planetary": {
       "title": "Industrie planétaire : acheter ou produire",
-      "note": "Dans l’arbre, chaque niveau de P1 à P4 peut être acheté ou produit. Ici, on compare des approches complètes. Les matières premières extraites comptent à leur valeur de vente actuelle.",
+      "note": "Dans l’arbre, chaque niveau de P1 à P4 peut être acheté ou produit. Ici, on compare des approches complètes ; les résultats identiques n’apparaissent qu’une fois. Les matières premières extraites comptent à leur valeur de vente actuelle.",
       "way": {
         "buy": "Tout acheter",
+        "buyP3": "Acheter du P3 et le transformer",
+        "buyP2": "Acheter du P2 et le transformer",
         "import": "Acheter du P1 et le transformer",
         "mine": "Tout extraire et produire",
+        "cheapest": "Acheter ou transformer, le moins cher par niveau",
         "now": "Choisi niveau par niveau"
       },
       "use": "Utiliser",
@@ -1448,7 +1454,8 @@
       "over": "Dépasse les {n} planètes permises par vos compétences. Avec plus de jours, il en faut moins.",
       "estimate": "Le nombre de planètes est une estimation. Vos compétences en permettent {n} à la fois. Le taux de douane et la production par unité d’extraction se modifient sur la page d’industrie planétaire et sont partagés.",
       "ships": "Transférés sur une autre planète pour la suite",
-      "shipsNote": "Les objets cochés paient une fois l’export et l’import. Les autres restent sur la même planète et ne paient rien."
+      "shipsNote": "Les objets cochés paient une fois l’export et l’import. Les autres restent sur la même planète et ne paient rien.",
+      "lowest": "Coût le plus bas"
     },
     "bp": {
       "title": "Source du plan",
