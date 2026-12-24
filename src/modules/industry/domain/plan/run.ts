@@ -23,6 +23,10 @@ export interface Flow {
   quantity: number;
   /** 星系，ANYWHERE = 不限 */
   place: number;
+  /** 运输时这种货分摊的运费；从囤货里拿的，当初花了多少 */
+  cost?: number;
+  /** 开始执行时从囤货里拿的 */
+  pile?: boolean;
 }
 
 export interface RunStep {
@@ -77,6 +81,8 @@ export interface PlanRun {
   opening: Flow[];
   /** 开始执行时的整份计划，之后不改 */
   baseline: RunBaseline;
+  /** 剩下的东西已经放进囤货 */
+  stored?: { at: number; place: number };
   /** 重排过几次 */
   revision: number;
   /** 用户说过和这份计划无关的游戏任务，不再自动对上 */
@@ -315,42 +321,6 @@ export function projectTimes(run: PlanRun, now: number): Map<string, { start: nu
   return times;
 }
 
-export interface RunTotals {
-  /** 全部做完的时间 */
-  finish: number;
-  /** 已经付出的，和按计划还要付的 */
-  spent: number;
-  cost: number;
-  earned: number;
-  income: number;
-  profit: number;
-}
-
-export function runTotals(run: PlanRun, now: number): RunTotals {
-  const totals = { finish: run.finishedAt ?? 0, spent: 0, cost: 0, earned: 0, income: 0 };
-  if (!run.finishedAt) for (const time of projectTimes(run, now).values()) totals.finish = Math.max(totals.finish, time.end);
-  for (const step of run.steps) {
-    const share = progressOf(step);
-    const cost = step.cost ?? Number.NaN;
-    const begun = step.status !== 'todo';
-    const settled = step.status === 'done' || (begun && !partial(step));
-    const paid = step.paid ?? (!begun || (partial(step) && share === 0) ? 0 : partial(step) ? cost * share : cost);
-    // 出售没有花费，收入已经扣过税费
-    if (step.kind !== 'sell') {
-      totals.spent += paid;
-      totals.cost += paid + (settled ? 0 : cost * (1 - share));
-      totals.earned += step.earned ?? 0;
-      totals.income += step.earned ?? 0;
-      continue;
-    }
-    const income = step.income ?? Number.NaN;
-    const earned = step.earned ?? (share === 0 ? 0 : income * share);
-    totals.earned += earned;
-    totals.income += earned + (step.status === 'done' ? 0 : income * (1 - share));
-  }
-  return { ...totals, profit: totals.income - totals.cost };
-}
-
 // ---------------------------------------------------------------------------
 // 更新进度
 // ---------------------------------------------------------------------------
@@ -438,7 +408,7 @@ const parseFlows = (raw: unknown): Flow[] =>
     const v = object(entry);
     const typeID = typeId(v.typeID);
     const quantity = amount(v.quantity);
-    return typeID && quantity !== undefined ? [{ typeID, quantity, place: amount(v.place) ?? ANYWHERE }] : [];
+    return typeID && quantity !== undefined ? [{ typeID, quantity, place: amount(v.place) ?? ANYWHERE, cost: amount(v.cost), pile: v.pile === true || undefined }] : [];
   });
 
 function parseStep(raw: unknown): RunStep[] {
@@ -495,7 +465,7 @@ const parseSteps = (raw: unknown): RunStep[] => {
 const parseSites = (raw: unknown): FreightSites | undefined => {
   const v = object(raw);
   const [engineering, reaction] = [typeId(v.engineering), typeId(v.reaction)];
-  return engineering && reaction ? { engineering, reaction, materials: typeId(v.materials), products: typeId(v.products) } : undefined;
+  return engineering && reaction ? { engineering, reaction, materials: typeId(v.materials), products: typeId(v.products), stockpile: typeId(v.stockpile) } : undefined;
 };
 const parseLinks = (raw: unknown): [number, number][] =>
   list(raw).flatMap((entry) => {
@@ -512,6 +482,8 @@ export function parseRun(raw: unknown): PlanRun | undefined {
   if (startedAt === undefined || !sites || !steps.length) return undefined;
   const ignored = list(v.ignoredJobs).flatMap((id) => typeId(id) ?? []);
   const base = object(v.baseline);
+  const stored = object(v.stored);
+  const [storedAt, storedPlace] = [num(stored.at), typeId(stored.place)];
   const before = object(v.previous);
   const beforeSites = parseSites(before.sites);
   const beforeSteps = parseSteps(before.steps);
@@ -522,6 +494,7 @@ export function parseRun(raw: unknown): PlanRun | undefined {
     links: parseLinks(v.links),
     steps,
     opening: parseFlows(v.opening),
+    stored: storedAt !== undefined && storedPlace ? { at: storedAt, place: storedPlace } : undefined,
     baseline: { finish: num(base.finish) ?? startedAt, cost: num(base.cost), income: num(base.income), steps: parseSteps(base.steps) },
     revision: Math.floor(amount(v.revision) ?? 0),
     ignoredJobs: ignored.length ? ignored : undefined,

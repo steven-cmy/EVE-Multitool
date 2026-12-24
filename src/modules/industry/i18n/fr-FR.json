@@ -594,7 +594,8 @@
       "batches": "Lots et excédent",
       "crew": "Personnages et emplacements",
       "optimize": "Optimisation",
-      "freight": "Transport"
+      "freight": "Transport",
+      "stockpile": "Réserve"
     },
     "shopping": {
       "copy": "Copier la liste",
@@ -1173,6 +1174,56 @@
         "apply": "Appliquer"
       },
       "unsure": "Connu après replanification"
+    },
+    "pile": {
+      "title": "Réserve",
+      "note": "Les restes des plans terminés vont ici, avec leur coût. Les plans suivants les utilisent d’abord, puis achètent ou fabriquent le reste. Commun à tous les plans.",
+      "place": "Lieu de la réserve",
+      "follow": "Suivre le lieu de production",
+      "use": "Utiliser d’abord la réserve dans ce plan",
+      "running": "Le plan est en cours ; la réserve nécessaire a été prélevée au démarrage.",
+      "elsewhere": "Il y a aussi des réserves ailleurs. Cliquez pour les utiliser :",
+      "kinds": "{place} · {n} types",
+      "failed": "La réserve n’a pas pu être enregistrée sur cet appareil.",
+      "mismatch": "Les personnages choisis possèdent moins que noté. La note est peut-être périmée, ou les objets sont dans un hangar de corporation :",
+      "mismatchItem": "{name} : noté {n}, possédé {seen}",
+      "empty": "Aucune réserve à {place} pour l’instant.",
+      "item": "Objet",
+      "quantity": "Quantité",
+      "unit": "Coût unitaire moyen",
+      "cost": "Coût",
+      "sell": "Vendre maintenant",
+      "gain": "Gain si vendu",
+      "used": "Utilisé par ce plan",
+      "unknown": "Inconnu",
+      "total": "Total",
+      "sellNote": "« Vendre maintenant » suit vos prix de produit, taxes et frais déduits. Sans coût unitaire, le prix actuel du matériau est utilisé.",
+      "manual": "Ajouter à la main",
+      "pick": "Rechercher un objet…",
+      "surplusIn": "Les restes ne sont pas comptés dans le coût. Ils représentent",
+      "leftTitle": "Il reste {n} types d’objets",
+      "leftNote": "Placés dans la réserve, ils seront utilisés en premier par les plans suivants. Les copies de plans en trop ne sont pas notées.",
+      "leftCost": "Coût :",
+      "store": "Ajouter à la réserve",
+      "stored": "Ajouté à la réserve de {place}.",
+      "away": "Certains objets sont à {from}. Déplacez-les avant de les noter à {to}.",
+      "usedCost": "Réserve utilisée",
+      "usedSell": "Si vendue maintenant"
+    },
+    "scale": {
+      "title": "Produire plus à la fois",
+      "note": "Un lot correspond à tous vos objectifs actuels. Produire plus réduit les pertes d’arrondi et répartit le coût des trajets, mais immobilise plus d’ISK.",
+      "running": "Le plan est en cours. Revenez à la planification pour comparer.",
+      "flat": "Produire plus n’économise presque rien.",
+      "enough": "À {n} lots, l’essentiel des économies est fait. Au-delà, vous immobilisez surtout plus d’ISK.",
+      "factor": "Lots",
+      "unit": "Coût par lot",
+      "saved": "Économie par lot",
+      "total": "ISK nécessaires",
+      "lasts": "Restes suffisants pour (lots)",
+      "lastsItem": "suffit pour {n} lots de plus",
+      "time": "Durée",
+      "foot": "Le coût comprend le transport, pas les restes. Stock, réserve et effet des gros volumes sur les prix ne sont pas pris en compte."
     }
   },
   "prices": {

@@ -6,7 +6,9 @@ import { inventionMaterials } from './chain';
 import type { AssignResult } from './assign';
 import { legItemCost, legKey, siteOfKind, WAIT_KEY, type FreightInput, type FreightSites, type LegKind, type PlanFreight, type Transport, type TransportStep } from './freight';
 import type { PlanTarget, ResolvedPlan } from './resolve';
-import { ANYWHERE, gotOf, isOpen, partial, progressOf, runTotals, settle, usable, type Flow, type Ledger, type PlanRun, type RunStep, type RunTotals } from './run';
+import { ANYWHERE, gotOf, isOpen, partial, progressOf, settle, usable, type Flow, type Ledger, type PlanRun, type RunStep } from './run';
+import { runTotals, type RunTotals } from './runStock';
+import { pileTotal, type PileUse } from './stockpile';
 import type { ShoppingLine } from './shopping';
 
 /** 还要造多少目标：卖掉的、手上的、正在造的都不用再造 */
@@ -122,6 +124,16 @@ export function withArrivals(
   };
 }
 
+/** 规划时把囤货和库存当成已经在手上的：囤货在囤货地点，别的库存不限地点 */
+export function pileLedger(plan: ResolvedPlan, pile: PileUse): Ledger {
+  const rest = new Map<number, number>();
+  for (const node of plan.nodes.values()) {
+    const other = node.fromStock - (pile.quantity.get(node.typeID) ?? 0);
+    if (other > 0) rest.set(node.typeID, other);
+  }
+  return { held: new Map([[ANYWHERE, rest], [pile.place, pileTotal(pile)]]), coming: [], sold: new Map() };
+}
+
 export interface StepInput {
   plan: ResolvedPlan;
   freight: PlanFreight;
@@ -186,11 +198,12 @@ export function buildSteps(input: StepInput): RunStep[] {
     for (const items of groups) {
       const start = leg.kind === 'in' ? 0 : leg.kind === 'out' ? Math.max(0, input.delivered - seconds) : madeAt(items[0]![0]);
       const flows = (place: number): Flow[] => items.map(([typeID, quantity]) => ({ typeID, quantity, place }));
-      const cost = items.reduce((sum, [typeID, quantity]) => sum + legItemCost(leg, typeID, quantity, input.freightInput), 0);
+      const each = items.map(([typeID, quantity]) => legItemCost(leg, typeID, quantity, input.freightInput));
+      const cost = each.reduce((sum, value) => sum + value, 0);
       add(leg.kind === 'move' ? `${leg.key}:${items[0]![0]}` : leg.key, {
         kind: 'haul',
         takes: flows(leg.from),
-        gives: flows(leg.to),
+        gives: flows(leg.to).map((flow, index) => ({ ...flow, cost: known(each[index]) })),
         cost: known(leg.kind === 'move' ? cost : leg.estimate.cost),
         start: at(start),
         end: at(start + seconds),
@@ -258,9 +271,10 @@ export function openLinks(sites: FreightSites, modeOf: (key: string) => string):
     if (from !== to && modeOf(legKey(kind, from, to)) === 'none') pairs.set(`${from}:${to}`, [from, to]);
   };
   const makers = [...new Set([sites.engineering, sites.reaction])];
+  const holders = sites.stockpile ? [...new Set([...makers, sites.stockpile])] : makers;
   for (const to of makers) {
     if (sites.materials) link('in', sites.materials, to);
-    for (const from of makers) if (from !== sites.materials) link('move', from, to);
+    for (const from of holders) if (from !== sites.materials) link('move', from, to);
   }
   if (sites.products) for (const from of makers) link('out', from, sites.products);
   // 没写卖出地点：造好就算能卖
@@ -307,13 +321,19 @@ export function replaceOpen(run: PlanRun, fresh: readonly RunStep[], sites: Frei
   };
 }
 
-export function startRun(steps: RunStep[], plan: ResolvedPlan, sites: FreightSites, links: [number, number][], now: number): PlanRun {
+export function startRun(steps: RunStep[], plan: ResolvedPlan, sites: FreightSites, links: [number, number][], now: number, pile?: PileUse): PlanRun {
+  const taken = pile ? pileTotal(pile) : new Map<number, number>();
   const run: PlanRun = {
     startedAt: now,
     sites: { ...sites },
     links,
     steps,
-    opening: [...plan.nodes.values()].filter((node) => node.fromStock > 0).map((node) => ({ typeID: node.typeID, quantity: node.fromStock, place: ANYWHERE })),
+    opening: [
+      ...[...plan.nodes.values()]
+        .map((node) => ({ typeID: node.typeID, quantity: node.fromStock - (pile?.quantity.get(node.typeID) ?? 0), place: ANYWHERE }))
+        .filter((flow) => flow.quantity > 0),
+      ...[...taken].map(([typeID, quantity]) => ({ typeID, quantity, place: pile!.place, cost: known(pile!.unit.get(typeID)! * quantity), pile: true })),
+    ],
     baseline: { finish: now, steps: JSON.parse(JSON.stringify(steps)) as RunStep[] },
     revision: 0,
   };

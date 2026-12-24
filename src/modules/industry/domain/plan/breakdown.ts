@@ -7,7 +7,8 @@
 import { inventionCostOrNaN } from './costs';
 import type { FreightCosts } from './freight';
 import type { PlanSummary, TradeRates } from './profit';
-import type { ResolvedPlan } from './resolve';
+import type { PlanNode, ResolvedPlan } from './resolve';
+import { nodeSpend, scienceSpend, type PileUse } from './stockpile';
 
 export const COST_KINDS = ['material', 'job', 'science', 'freight'] as const;
 export type CostKind = (typeof COST_KINDS)[number];
@@ -56,8 +57,16 @@ const toParts = (lines: Lines): CostParts => {
 };
 export const partsTotal = (parts: CostParts): number => COST_KINDS.reduce((sum, kind) => sum + parts[kind], 0);
 
-export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, freight?: Pick<FreightCosts, 'unit' | 'science'>): CostBreakdown {
+export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, freight?: Pick<FreightCosts, 'unit' | 'science'>, pile?: PileUse): CostBreakdown {
   const carry = (typeID: number) => freight?.unit.get(typeID) ?? 0;
+  /** 每用掉一个里，由囤货抵掉的部分 */
+  const fromPile = (node: PlanNode): Lines => {
+    const { cost, freight: carried } = nodeSpend(node, pile);
+    return new Map<Key, number>([
+      [`material:${node.typeID}`, cost / node.demand],
+      [`freight:${node.typeID}`, carried / node.demand],
+    ]);
+  };
   /** 每用掉一个的花费明细 */
   const spent = new Map<number, Lines>();
   /** 自己造的：每造一个，自己的任务费和发明费 */
@@ -77,17 +86,19 @@ export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
           : [],
       ),
     );
+    if (pile) add(spent.get(node.typeID)!, fromPile(node), 1);
   }
   for (const typeID of [...plan.order].reverse()) {
     const node = plan.nodes.get(typeID);
     if (!node || node.runs === 0) continue;
+    const covered = node.invention ? scienceSpend(node.invention, prices, pile) : { cost: 0, freight: 0 };
     const mine: Lines = new Map<Key, number>([
       [`job:${typeID}`, (node.jobPlan?.jobCost ?? 0) / node.produced],
       [
         `science:${typeID}`,
-        ((node.bpcPurchase?.total ?? 0) + (node.invention ? inventionCostOrNaN(node.invention, prices) : 0)) / node.produced,
+        ((node.bpcPurchase?.total ?? 0) + (node.invention ? inventionCostOrNaN(node.invention, prices) : 0) + covered.cost) / node.produced,
       ],
-      [`freight:${typeID}`, (freight?.science.get(typeID) ?? 0) / node.produced],
+      [`freight:${typeID}`, ((freight?.science.get(typeID) ?? 0) + covered.freight) / node.produced],
     ]);
     own.set(typeID, mine);
     const share = (node.demand - node.fromStock) / node.demand;
@@ -95,6 +106,7 @@ export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
     add(lines, mine, share);
     for (const material of node.materials) add(lines, spent.get(material.typeID), (material.quantity / node.produced) * share);
     add(lines, new Map<Key, number>([[`freight:${typeID}`, carry(typeID)]]), share);
+    if (pile) add(lines, fromPile(node), 1);
     spent.set(typeID, lines);
   }
 
@@ -119,6 +131,7 @@ export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
       const made = root.quantity * ((node.demand - node.fromStock) / node.demand);
       component(root.typeID, true, own.get(root.typeID), made);
       component(root.typeID, true, new Map<Key, number>([[`freight:${root.typeID}`, carry(root.typeID)]]), made);
+      if (pile) component(root.typeID, true, fromPile(node), root.quantity);
       for (const material of node.materials) {
         component(material.typeID, false, spent.get(material.typeID), (material.quantity / node.produced) * made);
       }

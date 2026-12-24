@@ -8,7 +8,8 @@
  */
 import { inventionTotalCost } from './chain';
 import type { FreightCosts } from './freight';
-import type { ResolvedPlan } from './resolve';
+import type { PlanNode, ResolvedPlan } from './resolve';
+import { nodeSpend, scienceSpend, type PileUse } from './stockpile';
 
 export interface SurplusCost {
   typeID: number;
@@ -22,15 +23,19 @@ export interface PlanCosts {
   /** 单价加上运到要用它的地方的运费；没有运费时和 units 一样 */
   landed: Map<number, number>;
   surplus: SurplusCost[];
-  /** 余料占用的实际花费（库存抵扣的材料不花钱） */
+  /** 余料占用的实际花费（库存抵扣的材料不花钱，囤货按入库成本） */
   surplusCost: number;
 }
 
-export function planCosts(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, freight?: Pick<FreightCosts, 'unit' | 'science'>): PlanCosts {
+export function planCosts(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, freight?: Pick<FreightCosts, 'unit' | 'science'>, pile?: PileUse): PlanCosts {
   const units = new Map<number, number>();
   const landed = new Map<number, number>();
   const carry = (typeID: number) => freight?.unit.get(typeID) ?? 0;
-  /** 每用掉一个实际花的钱：由库存抵扣的部分不花钱 */
+  const fromPile = (node: PlanNode) => {
+    const spend = nodeSpend(node, pile);
+    return spend.cost + spend.freight;
+  };
+  /** 每用掉一个实际花的钱：由库存抵扣的部分不花钱，囤货按入库成本 */
   const spent = new Map<number, number>();
   const surplus: SurplusCost[] = [];
   let surplusCost = 0;
@@ -41,7 +46,7 @@ export function planCosts(plan: ResolvedPlan, prices: ReadonlyMap<number, number
     const bought = node.method === 'buy' ? node.demand - node.fromStock : 0;
     units.set(node.typeID, unit);
     landed.set(node.typeID, unit + carry(node.typeID));
-    spent.set(node.typeID, bought > 0 ? ((unit + carry(node.typeID)) * bought) / node.demand : 0);
+    spent.set(node.typeID, ((bought > 0 ? (unit + carry(node.typeID)) * bought : 0) + fromPile(node)) / node.demand);
   }
 
   // order 是父节点在前，倒过来就是材料先算好
@@ -55,10 +60,11 @@ export function planCosts(plan: ResolvedPlan, prices: ReadonlyMap<number, number
       (node.invention ? inventionCostOrNaN(node.invention, prices) : 0);
     const batch = (table: ReadonlyMap<number, number>) =>
       node.materials.reduce((sum, material) => sum + material.quantity * (table.get(material.typeID) ?? Number.NaN), fees);
+    const covered = node.invention ? scienceSpend(node.invention, prices, pile) : undefined;
     units.set(typeID, batch(landed) / node.produced);
     landed.set(typeID, units.get(typeID)! + carry(typeID));
-    const spentEach = batch(spent) / node.produced;
-    spent.set(typeID, ((spentEach + carry(typeID)) * (node.demand - node.fromStock)) / node.demand);
+    const spentEach = (batch(spent) + (covered ? covered.cost + covered.freight : 0)) / node.produced;
+    spent.set(typeID, ((spentEach + carry(typeID)) * (node.demand - node.fromStock) + fromPile(node)) / node.demand);
     if (node.surplus > 0) {
       const cost = spentEach * node.surplus;
       surplus.push({ typeID, quantity: node.surplus, cost });

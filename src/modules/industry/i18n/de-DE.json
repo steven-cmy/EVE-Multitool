@@ -594,7 +594,8 @@
       "batches": "Chargen & Überschuss",
       "crew": "Charaktere & Slots",
       "optimize": "Optimierung",
-      "freight": "Transport"
+      "freight": "Transport",
+      "stockpile": "Vorrat"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -1173,6 +1174,56 @@
         "apply": "Übernehmen"
       },
       "unsure": "Erst nach Neuplanung bekannt"
+    },
+    "pile": {
+      "title": "Vorrat",
+      "note": "Hier liegt, was von fertigen Plänen übrig ist, samt Kosten. Spätere Pläne verbrauchen es zuerst und kaufen oder bauen den Rest. Gilt für alle Pläne.",
+      "place": "Lagerort",
+      "follow": "Wie Produktionsort",
+      "use": "Vorrat in diesem Plan zuerst verbrauchen",
+      "running": "Der Plan läuft; der benötigte Vorrat wurde beim Start entnommen.",
+      "elsewhere": "Anderswo liegt auch Vorrat. Zum Verwenden klicken:",
+      "kinds": "{place} · {n} Arten",
+      "failed": "Der Vorrat konnte auf diesem Gerät nicht gespeichert werden.",
+      "mismatch": "Die gewählten Charaktere besitzen weniger als vermerkt. Der Eintrag ist womöglich veraltet, oder die Ware liegt im Corporation-Hangar:",
+      "mismatchItem": "{name}: vermerkt {n}, Besitz {seen}",
+      "empty": "In {place} liegt noch kein Vorrat.",
+      "item": "Gegenstand",
+      "quantity": "Menge",
+      "unit": "Ø Stückkosten",
+      "cost": "Kosten",
+      "sell": "Jetzt verkaufen",
+      "gain": "Gewinn bei Verkauf",
+      "used": "Für diesen Plan",
+      "unknown": "Unbekannt",
+      "total": "Summe",
+      "sellNote": "„Jetzt verkaufen“ nutzt die Produktpreise abzüglich Steuern und Gebühren. Ohne Stückkosten gilt beim Verbrauch der aktuelle Materialpreis.",
+      "manual": "Manuell hinzufügen",
+      "pick": "Gegenstand suchen…",
+      "surplusIn": "Übriges ist nicht in den Kosten enthalten. Darin stecken",
+      "leftTitle": "{n} Arten von Gegenständen übrig",
+      "leftNote": "Im Vorrat werden sie von späteren Plänen zuerst verbraucht. Übrige Blaupausenkopien werden nicht erfasst.",
+      "leftCost": "Kosten:",
+      "store": "In den Vorrat",
+      "stored": "Dem Vorrat in {place} hinzugefügt.",
+      "away": "Einiges liegt in {from}. Vor dem Eintrag in {to} dorthin bringen.",
+      "usedCost": "Verbrauchter Vorrat",
+      "usedSell": "Jetzt verkauft"
+    },
+    "scale": {
+      "title": "Mehr auf einmal herstellen",
+      "note": "Ein Satz sind alle aktuellen Ziele. Größere Mengen senken Rundungsverluste und verteilen die Fahrtkosten, binden aber mehr ISK.",
+      "running": "Der Plan läuft. Zum Vergleichen zur Planung zurückkehren.",
+      "flat": "Größere Mengen sparen fast nichts.",
+      "enough": "Bei {n} Sätzen ist der Großteil gespart. Darüber hinaus wird vor allem mehr ISK gebunden.",
+      "factor": "Sätze",
+      "unit": "Kosten je Satz",
+      "saved": "Ersparnis je Satz",
+      "total": "Benötigte ISK",
+      "lasts": "Reste reichen für bis zu (Sätze)",
+      "lastsItem": "reicht für {n} weitere Sätze",
+      "time": "Dauer",
+      "foot": "Kosten inklusive Fracht, ohne Reste. Bestand, Vorrat und die Wirkung großer Aufträge auf Marktpreise sind nicht berücksichtigt."
     }
   },
   "prices": {

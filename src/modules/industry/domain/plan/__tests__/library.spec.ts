@@ -361,7 +361,7 @@ describe('计划存档里的蓝图库与库存', () => {
   it('默认值：用 ESI、没有手填；库存默认关闭', () => {
     const state = defaultPlanState();
     expect(state.library).toEqual({ useEsi: true, manual: [] });
-    expect(state.stock).toEqual({ useEsi: false, locationIds: [], pasted: {}, enabled: false });
+    expect(state.stock).toEqual({ useEsi: false, locationIds: [], pasted: {}, enabled: false, usePile: true });
     expect(state.ownedCharacterIds).toEqual([]);
   });
 
@@ -374,7 +374,7 @@ describe('计划存档里的蓝图库与库存', () => {
     });
     expect(parsed.library.useEsi).toBe(false);
     expect(parsed.library.manual).toEqual([{ blueprintTypeID: 1102, me: 8, te: 16, original: true, runs: 1 }]);
-    expect(parsed.stock).toEqual({ enabled: true, useEsi: true, locationIds: [60003760], pasted: { 34: 100 } });
+    expect(parsed.stock).toEqual({ enabled: true, useEsi: true, locationIds: [60003760], pasted: { 34: 100 }, usePile: true });
     expect(parsed.ownedCharacterIds).toEqual([1, 2]);
   });
 });

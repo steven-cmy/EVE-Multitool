@@ -594,7 +594,8 @@
       "batches": "Batches & surplus",
       "crew": "Characters & slots",
       "optimize": "Optimization",
-      "freight": "Transport"
+      "freight": "Transport",
+      "stockpile": "Stockpile"
     },
     "shopping": {
       "copy": "Copy list",
@@ -1173,6 +1174,56 @@
         "apply": "Apply"
       },
       "unsure": "Known after replanning"
+    },
+    "pile": {
+      "title": "Stockpile",
+      "note": "Leftovers from finished plans go here, with what they cost. Later plans use them first, then buy or build the rest. Shared by all plans.",
+      "place": "Stockpile location",
+      "follow": "Follow production site",
+      "use": "Use the stockpile first in this plan",
+      "running": "This plan is running; the stockpile it needs was taken when it started.",
+      "elsewhere": "There is stock elsewhere. Click to use it:",
+      "kinds": "{place} · {n} items",
+      "failed": "The stockpile could not be saved on this device.",
+      "mismatch": "The selected characters’ assets hold less than recorded. The record may be outdated, or the items are in a corporation hangar:",
+      "mismatchItem": "{name}: recorded {n}, assets {seen}",
+      "empty": "Nothing stockpiled in {place} yet.",
+      "item": "Item",
+      "quantity": "Quantity",
+      "unit": "Average unit cost",
+      "cost": "Cost",
+      "sell": "Sell now",
+      "gain": "Gain if sold",
+      "used": "Used by this plan",
+      "unknown": "Unknown",
+      "total": "Total",
+      "sellNote": "“Sell now” uses your product price settings, after taxes and fees. Items without a unit cost are valued at the current material price when used.",
+      "manual": "Add manually",
+      "pick": "Search items…",
+      "surplusIn": "Leftovers are not counted in the cost. They hold",
+      "leftTitle": "{n} kinds of items left over",
+      "leftNote": "Put them in the stockpile and later plans will use them first. Spare blueprint copies are not recorded.",
+      "leftCost": "They cost",
+      "store": "Add to stockpile",
+      "stored": "Added to the stockpile in {place}.",
+      "away": "Some items are in {from}. Move them before recording them in {to}.",
+      "usedCost": "Stockpile used",
+      "usedSell": "Worth if sold now"
+    },
+    "scale": {
+      "title": "Making more at once",
+      "note": "One set is everything in your current targets. Making more reduces rounding loss and spreads the cost of each trip, but ties up more ISK.",
+      "running": "This plan is running. Go back to planning to compare.",
+      "flat": "Making more saves almost nothing.",
+      "enough": "At {n} sets you already get most of the savings. Beyond that you mainly tie up more ISK.",
+      "factor": "Sets",
+      "unit": "Cost per set",
+      "saved": "Saved per set",
+      "total": "ISK needed",
+      "lasts": "Leftovers last up to (sets)",
+      "lastsItem": "enough for {n} more sets",
+      "time": "Time to finish",
+      "foot": "Cost includes freight but not leftovers. Stock, stockpile and the effect of large orders on market prices are not considered."
     }
   },
   "prices": {

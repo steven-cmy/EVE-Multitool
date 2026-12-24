@@ -21,6 +21,8 @@ const props = defineProps<{
   delivered?: number;
   /** 从售价到利润依次扣掉的各项；价格没取完时为空 */
   steps?: PriceSteps;
+  /** 用掉的囤货：入库成本，和现在卖掉能拿多少 */
+  stock?: { cost: number; sell: number };
 }>();
 const emit = defineEmits<{ costs: [] }>();
 const i18n = useI18n();
@@ -63,6 +65,11 @@ const warnings = computed(() => {
       <div>
         <dt>{{ i18n.t('plan.summary.materials') }}</dt>
         <dd><PriceText inline :value="summary.materialCost" /></dd>
+      </div>
+      <div v-if="stock">
+        <dt>{{ i18n.t('plan.pile.usedCost') }}</dt>
+        <dd><PriceText v-if="Number.isFinite(stock.cost)" inline :value="stock.cost" /><template v-else>—</template></dd>
+        <small v-if="Number.isFinite(stock.sell)" class="bp-note">{{ i18n.t('plan.pile.usedSell') }} <PriceText inline compact :value="stock.sell" /></small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.jobFees') }}</dt>
