@@ -110,7 +110,7 @@
       "toJump": "Use jump drive",
       "detour": "Gate from here to…",
       "detourTo": "Gate to which system",
-      "shipForTime": "Pick a ship to estimate the time",
+      "shipForTime": "Pick a ship to estimate the time and find routes",
       "shipFailed": "The ship data could not be loaded. Pick the ship again later.",
       "align": "Align time (s)",
       "pass": "Pass time (s)",
@@ -129,7 +129,25 @@
         "departure": "{from} is a wormhole system; you cannot jump from there.",
         "entry": "This ship cannot take a stargate into {to}."
       },
-      "cooldownOnly": "Cooldown {cooldown}"
+      "cooldownOnly": "Cooldown {cooldown}",
+      "find": "Find a route",
+      "findFastest": "Fastest",
+      "findLimited": "Limit fatigue",
+      "maxFatigue": "Max fatigue on arrival (min)",
+      "startFatigue": "Fatigue at departure (min)",
+      "startCooldown": "Cooldown at departure (min)",
+      "findRun": "Find route",
+      "findUndo": "Undo",
+      "findNote": "Considers gates and jumps, and where waiting longer saves time overall. Replaces the current legs; start, destination and waypoints stay the same. The result is approximate and may be slightly slower than the true fastest route.",
+      "findPartial": "The route is too complex to search fully. This is the fastest one found so far.",
+      "findNone": "No route found with the current settings.",
+      "findTired": "Not possible. The lowest fatigue on arrival here is {fatigue}.",
+      "findFailed": "The calculation failed. Try again.",
+      "speed": "Sub-warp speed (m/s)",
+      "autopilot": "Using autopilot for gates",
+      "autopilotNote": "Autopilot leaves warp 10 km from the gate and flies to within 2.5 km to jump. An empty speed assumes Navigation V and no modules.",
+      "cooldownHold": "Cooldown {cooldown}, {wait} left to wait, including {hold} extra to let fatigue decay",
+      "waitFirst": "Wait {wait} before leaving"
     },
     "jump": {
       "ship": "Ship",
@@ -151,7 +169,7 @@
       "legs": "{before} + {after} ly",
       "kills": "{count} kills in the last hour",
       "more": "Show more",
-      "assume": "Assumes no fatigue at the start and jumping as soon as each cooldown ends. Fuel is rounded up per jump and ignores fitted modules."
+      "assume": "Assumes jumping as soon as each cooldown ends, except where extra waiting is shown. Fuel is rounded up per jump and ignores fitted modules."
     },
     "waypoint": {
       "send": "Send waypoints to game",

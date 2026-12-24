@@ -14,7 +14,7 @@
       <n-radio-button value="jump">{{ $t('map.route.allJump') }}</n-radio-button>
     </n-radio-group>
     <n-radio-group
-      v-if="hasGate || !legs.length"
+      v-if="hasGate || ship || !legs.length"
       :value="mode"
       size="small"
       name="map-route-mode"
@@ -64,7 +64,18 @@
           @update:value="(value: number | null) => (pass = value ?? DEFAULT_PASS_SECONDS)"
         />
       </label>
-      <template v-if="hasJump">
+      <label v-if="ship && hasGate" class="field">
+        <span class="muted">{{ $t('map.route.speed') }}</span>
+        <n-input-number
+          v-model:value="speed"
+          size="small"
+          :min="1"
+          :show-button="false"
+          :placeholder="defaultSpeed?.toFixed(0)"
+          data-test="speed"
+        />
+      </label>
+      <template v-if="hasJump || ship?.jump">
         <label class="field">
           <span class="muted">{{ $t('map.jump.skill') }}</span>
           <n-input-number v-model:value="calibration" size="small" :min="0" :max="5" />
@@ -86,6 +97,28 @@
             data-test="place-filter"
           />
         </label>
+        <label class="field">
+          <span class="muted">{{ $t('map.route.startFatigue') }}</span>
+          <n-input-number
+            v-model:value="startFatigue"
+            size="small"
+            :min="0"
+            :max="MAX_FATIGUE"
+            placeholder="0"
+            data-test="start-fatigue"
+          />
+        </label>
+        <label class="field">
+          <span class="muted">{{ $t('map.route.startCooldown') }}</span>
+          <n-input-number
+            v-model:value="startCooldown"
+            size="small"
+            :min="0"
+            :max="MAX_COOLDOWN"
+            placeholder="0"
+            data-test="start-cooldown"
+          />
+        </label>
         <p v-if="range" class="muted">
           {{ $t('map.jump.range', { ly: range.toFixed(2) }) }}
           <template v-if="jumpFrom">{{
@@ -94,7 +127,41 @@
         </p>
       </template>
 
-      <BusyArea :busy="busy">
+      <section v-if="ship" class="find" data-test="find-route">
+        <h3>{{ $t('map.route.find') }}</h3>
+        <n-radio-group v-if="ship.jump" v-model:value="limited" size="small" name="map-find">
+          <n-radio-button :value="false">{{ $t('map.route.findFastest') }}</n-radio-button>
+          <n-radio-button :value="true">{{ $t('map.route.findLimited') }}</n-radio-button>
+        </n-radio-group>
+        <label v-if="ship.jump && limited" class="field">
+          <span class="muted">{{ $t('map.route.maxFatigue') }}</span>
+          <n-input-number
+            v-model:value="maxFatigue"
+            size="small"
+            :min="0"
+            :max="MAX_FATIGUE"
+            placeholder="0"
+            data-test="max-fatigue"
+          />
+        </label>
+        <n-space size="small">
+          <n-button
+            size="small"
+            type="primary"
+            :loading="finding"
+            data-test="find"
+            @click="find(!!ship.jump && limited)"
+            >{{ $t('map.route.findRun') }}</n-button
+          >
+          <n-button v-if="canUndoFind" size="small" data-test="undo-find" @click="undoFind">{{
+            $t('map.route.findUndo')
+          }}</n-button>
+        </n-space>
+        <p v-if="findText" role="alert" data-test="find-result">{{ findText }}</p>
+        <p class="muted small">{{ $t('map.route.findNote') }}</p>
+      </section>
+
+      <BusyArea :busy="busy || finding">
         <dl v-if="!failed" class="totals" data-test="route-totals">
           <template v-if="totals.gates">
             <dt>{{ $t('map.route.gate') }}</dt>
@@ -113,6 +180,10 @@
           <template v-if="ship && time">
             <dt class="strong">{{ $t('map.route.total') }}</dt>
             <dd class="num strong" data-test="route-time">{{ duration(time.total) }}</dd>
+            <template v-if="autopilot">
+              <dt>{{ $t('map.route.autopilot') }}</dt>
+              <dd class="num" data-test="autopilot-time">{{ duration(autopilot.total) }}</dd>
+            </template>
             <template v-if="hasJump">
               <template v-if="totals.gates">
                 <dt class="part">{{ $t('map.route.gateTime') }}</dt>
@@ -129,6 +200,7 @@
         </dl>
         <p v-if="ship && time" class="muted small">
           {{ $t('map.route.timeNote') }}
+          <template v-if="autopilot">{{ $t('map.route.autopilotNote') }}</template>
           <template v-if="hasJump">{{ $t('map.jump.assume') }}</template>
         </p>
         <n-space size="small">
@@ -140,7 +212,7 @@
             @click="emit('handBack')"
             >{{ $t('map.plan.handBack') }}</n-button
           >
-          <n-button v-if="isPicked" size="small" @click="resetPicks">{{
+          <n-button v-if="isPicked && !canUndoFind" size="small" @click="resetPicks">{{
             $t('map.jump.resetPicks')
           }}</n-button>
         </n-space>
@@ -182,6 +254,9 @@
                 >{{ $t(leg.kind === 'gate' ? 'map.route.toJump' : 'map.route.toGate') }}</n-button
               >
             </div>
+            <p v-if="waitFirst(index)" class="small" data-test="wait-first">
+              {{ waitFirst(index) }}
+            </p>
             <template v-if="leg.failed">
               <p role="alert" data-test="leg-failed">{{ reason(leg) }}</p>
               <div class="line">
@@ -309,6 +384,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatQuantity } from '@/shared/price/format';
 import { DEFAULT_PASS_SECONDS } from '@/shared/route/gateTime';
+import { MAX_COOLDOWN, MAX_FATIGUE } from '@/shared/route/jumpCost';
 import type { RouteLeg } from '@/shared/route/mixedRoute';
 import type { RouteMode } from '@/shared/route/routing';
 import type { Universe } from '@/shared/route/universe';
@@ -346,6 +422,17 @@ const {
   shipFailed,
   align,
   defaultAlign,
+  speed,
+  defaultSpeed,
+  startFatigue,
+  startCooldown,
+  maxFatigue,
+  finding,
+  findResult,
+  find,
+  canUndoFind,
+  undoFind,
+  autopilot,
   pass,
   calibration,
   conservation,
@@ -380,6 +467,17 @@ const {
 } = props.plan;
 
 const expanded = ref(false);
+/** 自动找路线：是否限制到达时的疲劳 */
+const limited = ref(false);
+const findText = computed(() => {
+  const result = findResult.value;
+  if (!result) return '';
+  if (result === 'error') return i18n.t('map.route.findFailed');
+  if (!('failed' in result)) return result.complete ? '' : i18n.t('map.route.findPartial');
+  return result.minFatigue === undefined
+    ? i18n.t('map.route.findNone')
+    : i18n.t('map.route.findTired', { fatigue: duration(Math.ceil(result.minFatigue) * 60) });
+});
 const hasHidden = computed(() =>
   legs.value.some((leg) => leg.kind === 'gate' && leg.systems.length > 2),
 );
@@ -410,18 +508,28 @@ const summary = (index: number) => {
         });
   return ship.value && spent ? `${length} · ${duration(spent.travel + spent.wait)}` : length;
 };
-/** 跳完以后的冷却；后面不再跳就不用等 */
+/** 第一次起跳前、过门段出发前要干等的时间 */
+const waitFirst = (index: number) => {
+  const spent = time.value?.legs[index];
+  if (!spent) return '';
+  const earlier = time.value!.legs.slice(0, index).some((leg) => leg.hops.length);
+  const wait = !spent.hops.length ? spent.wait : earlier ? 0 : spent.hops[0]!.wait * 60;
+  return wait >= 1 ? i18n.t('map.route.waitFirst', { wait: duration(wait) }) : '';
+};
+/** 跳完以后的冷却，和下一次起跳前还要等多久；后面不再跳就不用等 */
 const cooling = (leg: number, hop: number) => {
-  const timer = time.value?.legs[leg]?.timers[hop];
-  const more =
-    hop < hops.value[leg]!.length - 1 ||
-    legs.value.slice(leg + 1).some((next) => next.kind === 'jump');
-  return timer && more
-    ? i18n.t(timer.wait < timer.cooldown ? 'map.route.cooldown' : 'map.route.cooldownOnly', {
-        cooldown: duration(timer.cooldown * 60),
-        wait: duration(timer.wait * 60),
-      })
-    : '';
+  const all = time.value?.legs ?? [];
+  const next =
+    all[leg]?.hops[hop + 1] ?? all.slice(leg + 1).find((row) => row.hops.length)?.hops[0];
+  const here = all[leg]?.hops[hop];
+  if (!here || !next) return '';
+  const same = Math.abs(next.wait - here.cooldown) < 1 / 60;
+  const key = next.hold * 60 >= 1 ? 'cooldownHold' : same ? 'cooldownOnly' : 'cooldown';
+  return i18n.t(`map.route.${key}`, {
+    cooldown: duration(here.cooldown * 60),
+    wait: duration(next.wait * 60),
+    hold: duration(next.hold * 60),
+  });
 };
 const reason = (leg: RouteLeg) =>
   leg.failed === 'path'
@@ -447,6 +555,16 @@ const reason = (leg: RouteLeg) =>
 .field > :last-child {
   width: 170px;
   flex: none;
+}
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  padding: var(--s2) 0;
+  border-block: 1px solid var(--border);
+}
+.find h3 {
+  margin: 0;
 }
 .totals {
   display: grid;

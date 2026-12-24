@@ -110,7 +110,7 @@
       "toJump": "Usar salto",
       "detour": "Desde aquí, por portales a…",
       "detourTo": "A qué sistema por portales",
-      "shipForTime": "Elige una nave para estimar el tiempo",
+      "shipForTime": "Elige una nave para estimar el tiempo y buscar rutas",
       "shipFailed": "No se pudieron cargar los datos de la nave. Vuelve a elegirla más tarde.",
       "align": "Tiempo de alineación (s)",
       "pass": "Tiempo de paso (s)",
@@ -129,7 +129,25 @@
         "departure": "{from} es un sistema de agujero de gusano; no se puede saltar desde allí.",
         "entry": "Esta nave no puede entrar por portal en {to}."
       },
-      "cooldownOnly": "Espera {cooldown}"
+      "cooldownOnly": "Espera {cooldown}",
+      "find": "Buscar ruta",
+      "findFastest": "Más rápida",
+      "findLimited": "Limitar fatiga",
+      "maxFatigue": "Fatiga máx. al llegar (min)",
+      "startFatigue": "Fatiga al salir (min)",
+      "startCooldown": "Espera al salir (min)",
+      "findRun": "Buscar ruta",
+      "findUndo": "Deshacer",
+      "findNote": "Tiene en cuenta portales y saltos, y dónde esperar más ahorra tiempo en total. Sustituye los tramos actuales; origen, destino y puntos de paso no cambian. El resultado es aproximado y puede ser algo más lento que la ruta óptima.",
+      "findPartial": "La ruta es demasiado compleja para buscarla por completo. Esta es la más rápida encontrada.",
+      "findNone": "No hay ruta con los ajustes actuales.",
+      "findTired": "No es posible. La fatiga mínima al llegar aquí es {fatigue}.",
+      "findFailed": "El cálculo ha fallado. Inténtalo de nuevo.",
+      "speed": "Velocidad subwarp (m/s)",
+      "autopilot": "Portales con piloto automático",
+      "autopilotNote": "El piloto automático sale de warp a 10 km del portal y se acerca a 2,5 km. Si no indicas la velocidad, se supone Navegación V y sin módulos.",
+      "cooldownHold": "Espera {cooldown}, quedan {wait}, de ellos {hold} más para reducir la fatiga",
+      "waitFirst": "Espera {wait} antes de salir"
     },
     "jump": {
       "ship": "Nave",
@@ -151,7 +169,7 @@
       "legs": "{before} + {after} al",
       "kills": "{count} bajas en la última hora",
       "more": "Mostrar más",
-      "assume": "Se supone que sales sin fatiga y saltas en cuanto acaba cada espera. El combustible se redondea hacia arriba en cada salto y no incluye módulos."
+      "assume": "Se supone que saltas en cuanto acaba cada espera, salvo donde se indica una espera adicional. El combustible se redondea hacia arriba en cada salto y no incluye módulos."
     },
     "waypoint": {
       "send": "Enviar ruta al juego",

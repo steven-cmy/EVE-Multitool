@@ -110,7 +110,7 @@
       "toJump": "改为跳跃",
       "detour": "从这里过门到…",
       "detourTo": "过门到哪个星系",
-      "shipForTime": "选舰船后估算用时",
+      "shipForTime": "选舰船后估算用时、自动找路线",
       "shipFailed": "舰船数据加载失败，请稍后再选一次。",
       "align": "对齐时间（秒）",
       "pass": "通过时间（秒）",
@@ -129,7 +129,25 @@
         "departure": "{from} 是虫洞星系，不能从这里起跳。",
         "entry": "这艘船不能过星门进入 {to}。"
       },
-      "cooldownOnly": "冷却 {cooldown}"
+      "cooldownOnly": "冷却 {cooldown}",
+      "find": "自动找路线",
+      "findFastest": "最快",
+      "findLimited": "限制疲劳",
+      "maxFatigue": "到达时疲劳上限（分钟）",
+      "startFatigue": "出发时的疲劳（分钟）",
+      "startCooldown": "出发时的冷却（分钟）",
+      "findRun": "找路线",
+      "findUndo": "撤销",
+      "findNote": "过门和跳跃都会考虑，也会算在哪里多等一会更快。找到后替换现在的走法，起点、终点和途经点不变。结果是近似值，可能比真正最快的略慢。",
+      "findPartial": "路线太复杂，没有搜完。这是目前找到的最快路线。",
+      "findNone": "按当前设置找不到路线。",
+      "findTired": "做不到。到达这个终点时，疲劳最低是 {fatigue}。",
+      "findFailed": "计算失败，请重试。",
+      "speed": "常规速度（m/s）",
+      "autopilot": "过门用自动导航",
+      "autopilotNote": "自动导航在离星门 10 公里处结束跃迁，再飞到 2.5 公里以内过门；速度不填时按导航学五级、不装装备计算。",
+      "cooldownHold": "冷却 {cooldown}，还要等 {wait}，其中多等 {hold} 让疲劳消退",
+      "waitFirst": "出发前等 {wait}"
     },
     "jump": {
       "ship": "舰船",
@@ -151,7 +169,7 @@
       "legs": "{before} + {after} 光年",
       "kills": "近 1 小时击杀 {count}",
       "more": "显示更多",
-      "assume": "按出发时没有疲劳、每次冷却结束就跳计算。燃料每跳向上取整，不含舰船装备的影响。"
+      "assume": "除了标明要多等的地方，都按冷却一结束就跳计算。燃料每跳向上取整，不含舰船装备的影响。"
     },
     "waypoint": {
       "send": "发送路点到游戏",
