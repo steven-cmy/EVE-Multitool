@@ -63,6 +63,7 @@ export function inventionSources(
 /**
  * 产物 → 配方（制造和反应）。同一产物有多张蓝图时取 blueprintTypeID 最小的；
  * 制造优先于反应（两者实际不会重叠）。T2 配方带上发明来源。
+ * 能发明或拷贝的图纸自己也是一种产物，按蓝图编号放进来：每次得到一张拷贝。
  */
 export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
   const table = [...source.blueprints];
@@ -78,7 +79,31 @@ export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
     book.set(recipe.productTypeID, recipe);
   };
 
+  const putCopy = (blueprint: SdeBlueprint) => {
+    const { manufacturing, copying } = blueprint.activities;
+    const { blueprintTypeID } = blueprint;
+    const invention = invented.get(blueprintTypeID);
+    if (!manufacturing?.products?.length || (!invention && !copying?.time)) return;
+    put({
+      kind: 'blueprint',
+      blueprintTypeID,
+      productTypeID: blueprintTypeID,
+      outputQuantity: 1,
+      baseTimeSeconds: 0,
+      materials: [],
+      maxProductionLimit: Math.max(1, blueprint.maxProductionLimit ?? 1),
+      ...(invention
+        ? { invention }
+        : {
+            copySeconds: copying!.time,
+            copySkills: skillReqs(copying!.skills),
+            copyMaterials: (manufacturing.materials ?? []).map((m) => ({ typeID: m.typeID, quantity: m.quantity })),
+          }),
+    });
+  };
+
   for (const blueprint of table) {
+    putCopy(blueprint);
     const manufacturing = blueprint.activities.manufacturing;
     const product = manufacturing?.products?.[0];
     if (manufacturing && product && manufacturing.materials?.length) {

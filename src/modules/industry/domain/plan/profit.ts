@@ -236,7 +236,8 @@ export function compareNode(
     invention += Number.isFinite(cost.cost) ? cost.cost : 0;
     inventionMissing ||= cost.missing.length > 0;
   }
-  const buyPrice = prices.get(recipe.productTypeID);
+  // 同一个编号在市场上卖的是原版，不能拿来和拷贝比
+  const buyPrice = recipe.kind === 'blueprint' ? undefined : prices.get(recipe.productTypeID);
   return {
     buy: buyPrice === undefined ? undefined : buyPrice * demand,
     build:

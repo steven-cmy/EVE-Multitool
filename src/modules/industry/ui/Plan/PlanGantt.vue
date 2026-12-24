@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import { relatedJobs, timeTicks, type Gantt, type GanttBar, type GanttLane } from '@/modules/industry/domain/plan/gantt';
 import type { CapitalResult } from '@/modules/industry/domain/plan/capital';
+import { jobItem } from '@/modules/industry/domain/plan/resolve';
 import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
 import type { CrewMember } from '@/modules/industry/domain/plan/assign';
 import { formatCompactPrice } from '@/shared/price/format';
@@ -159,8 +160,13 @@ const links = computed(() => {
 /** 拷贝和发明的产物和制造同名，前面加上活动 */
 const barName = (bar: GanttBar) =>
   bar.job.kind === 'copying' || bar.job.kind === 'invention'
-    ? `${i18n.t(`plan.activity.${bar.job.kind}`)} · ${props.nameOf(bar.job.typeID)}`
+    ? `${i18n.t(`plan.activity.${bar.job.kind}`)} · ${props.nameOf(jobItem(bar.job))}`
     : props.nameOf(bar.job.typeID);
+/** 拷贝任务数的是张数，其余是流程数 */
+const sizeOf = ({ job }: GanttBar) => {
+  const amount = job.runs.toLocaleString(i18n.locale.value);
+  return job.kind === 'copying' ? i18n.t('plan.copy.n', { n: amount }) : i18n.t('plan.tree.runs', { runs: amount });
+};
 /** 余量的线画到同一槽位的下一个任务为止 */
 const slackWidth = (lane: GanttLane, at: number) => {
   const bar = lane.bars[at]!;
@@ -170,8 +176,8 @@ const slackWidth = (lane: GanttLane, at: number) => {
 
 const title = (bar: GanttBar) =>
   [
-    `${bar.critical ? '◆ ' : ''}${props.nameOf(bar.job.typeID)}`,
-    `${i18n.t(`plan.activity.${bar.job.kind}`)} · ${i18n.t('plan.tree.runs', { runs: bar.job.runs.toLocaleString(i18n.locale.value) })}`,
+    `${bar.critical ? '◆ ' : ''}${props.nameOf(jobItem(bar.job))}`,
+    `${i18n.t(`plan.activity.${bar.job.kind}`)} · ${sizeOf(bar)}`,
     `${memberName(bar.memberId)} · ${formatJobDuration(bar.start)} → ${formatJobDuration(bar.end)}`,
     slackText(bar),
     waitText(bar),
@@ -323,8 +329,8 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
       <strong>{{ picked.length ? nameOf(focus!) : i18n.t('plan.gantt.criticalList') }}</strong>
       <ol>
         <li v-for="bar in listed" :key="bar.job.key">
-          <button type="button" @click="pick(bar)">{{ bar.critical ? '◆ ' : '' }}{{ nameOf(bar.job.typeID) }}</button>
-          <span>{{ i18n.t(`plan.activity.${bar.job.kind}`) }} · {{ i18n.t('plan.tree.runs', { runs: bar.job.runs.toLocaleString(i18n.locale.value) }) }}</span>
+          <button type="button" @click="pick(bar)">{{ bar.critical ? '◆ ' : '' }}{{ nameOf(jobItem(bar.job)) }}</button>
+          <span>{{ i18n.t(`plan.activity.${bar.job.kind}`) }} · {{ sizeOf(bar) }}</span>
           <span v-if="many">{{ memberName(bar.memberId) }}</span>
           <span class="num">{{ formatJobDuration(bar.start) }} → {{ formatJobDuration(bar.end) }}</span>
           <span v-if="picked.length">{{ slackText(bar) }}</span>

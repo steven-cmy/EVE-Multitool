@@ -260,10 +260,12 @@ const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).to
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 /** 带进计划的选择；手上已有的拷贝当作 0 价买来的 */
+const wantsCopy = computed(() => !!product.value && request.value?.typeID === product.value.typeID);
 const choice = computed(() =>
   plan.value && t2Product.value
     ? {
-        typeID: t2Product.value.typeID,
+        // 计划里的成品就是这张图纸拷贝时，带回给它
+        typeID: wantsCopy.value ? product.value!.typeID : t2Product.value.typeID,
         quantity: plan.value.runs * t2Product.value.quantity,
         invention: {
           ...(input.bpcMode === 'copy' ? { t1: 'copy' as const } : { t1: 'buy' as const, t1Price: input.bpcMode === 'free' ? 0 : input.bpcPrice }),
@@ -272,6 +274,8 @@ const choice = computed(() =>
       }
     : undefined,
 );
+/** 只发明、拿图纸拷贝去卖 */
+const copyChoice = computed(() => (choice.value && product.value ? { name: nameOf(product.value.typeID), choice: { ...choice.value, typeID: product.value.typeID, quantity: 1 } } : undefined));
 /** 「加入计划」：从计划来的带回那份计划，否则加成新目标 */
 const toPlan = () => {
   if (!choice.value) return;
@@ -341,7 +345,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
       <h2>{{ $t('invention.title') }}</h2>
       <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
     </header>
-    <PlanChoiceBar :request="request" :matches="request?.typeID === t2Product?.typeID" :name="t2Product ? nameOf(t2Product.typeID) : ''" :choice="choice" />
+    <PlanChoiceBar :request="request" :matches="!!choice && request?.typeID === choice.typeID" :name="choice ? nameOf(choice.typeID) : ''" :choice="choice" :copy="copyChoice" />
     <ActivityStage
       activity="invention"
       :api="api"

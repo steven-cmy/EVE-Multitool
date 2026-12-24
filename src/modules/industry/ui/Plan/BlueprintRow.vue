@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** 图纸来源：用已有的、自己拷贝、发明、买拷贝、买原版。compact 是树状图卡片里的两行，完整的多出价格和 ME、TE */
+/**
+ * 图纸来源：用已有的、自己拷贝、发明、买拷贝、买原版。compact 是树状图卡片里的两行，完整的多出价格和 ME、TE。
+ * 成品本身就是图纸拷贝时没有来源可选：自己拷贝的写每张几个流程和 ME、TE，发明的在下面的发明设置里选。
+ */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { blueprintWays } from '@/modules/industry/domain/plan/blueprints';
@@ -21,6 +24,7 @@ const emit = defineEmits<{ change: [patch: Partial<BlueprintPrefs>] }>();
 const i18n = useI18n();
 const whole = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 1 });
 
+const goal = computed(() => props.node.recipe?.kind === 'blueprint');
 const invents = computed(() => !!props.node.recipe?.invention);
 const way = computed<BlueprintWay>(() => {
   const { node } = props;
@@ -41,6 +45,7 @@ const text = computed(() => {
   const copies = node.bpcPurchase ?? node.copying;
   if (copies) return copies.count > 0 ? i18n.t('plan.bp.copies', { n: whole(copies.count), runs: whole(copies.runs) }) : i18n.t('plan.bp.enough');
   if (node.original) return node.original.price === 0 ? i18n.t('plan.bp.enough') : i18n.t('plan.bp.one');
+  if (node.invention && goal.value) return i18n.t('plan.bp.copies', { n: whole(node.runs), runs: whole(node.invention.bpcRuns) });
   if (node.invention) return i18n.t('plan.tree.bpc', { n: whole(node.invention.bpcCount) });
   if (node.origin === 'library') return i18n.t(node.blueprint?.original ? 'blueprint.owned.bpo' : 'blueprint.owned.bpc');
   return node.recipe?.kind === 'reaction' ? i18n.t('plan.bp.way.own') : i18n.t('plan.tree.src.assumed');
@@ -63,7 +68,15 @@ const set = (key: 'me' | 'te' | 'runs' | 'copyPrice' | 'originalPrice', value: n
       <span>{{ text }}<template v-if="levels"> · {{ levels }}</template></span>
       <b v-if="cost !== undefined" class="num"><PriceText v-if="Number.isFinite(cost)" inline compact :value="cost" /><template v-else>—</template></b>
     </div>
-    <div class="bp-source-line">
+    <div v-if="goal && !invents" class="bp-source-line">
+      <label
+        >{{ i18n.t('plan.bp.runs') }}
+        <n-input-number :value="node.copying?.runs" :min="1" :max="node.recipe!.maxProductionLimit" :precision="0" size="tiny" @update:value="(value: number | null) => set('runs', value)"
+      /></label>
+      <label>ME <n-input-number :value="node.me" :min="0" :max="10" :precision="0" size="tiny" @update:value="(value: number | null) => set('me', value)" /></label>
+      <label>TE <n-input-number :value="node.te" :min="0" :max="20" :precision="0" size="tiny" @update:value="(value: number | null) => set('te', value)" /></label>
+    </div>
+    <div v-else-if="!goal" class="bp-source-line">
       <n-select :value="way" :options="options" size="tiny" class="bp-source-way" :aria-label="i18n.t('plan.bp.title')" @update:value="(value: BlueprintWay) => emit('change', { way: value })" />
       <template v-if="!compact && buys">
         <template v-if="node.recipe!.kind === 'manufacturing'">
@@ -82,7 +95,7 @@ const set = (key: 'me' | 'te' | 'runs' | 'copyPrice' | 'originalPrice', value: n
     </div>
     <template v-if="!compact">
       <p v-if="unknown" class="bp-note bp-warn">{{ i18n.t('plan.bp.noPrice') }}</p>
-      <p v-if="way === 'copy'" class="bp-note">{{ i18n.t(owned?.original ? 'plan.bp.copyNote' : 'plan.bp.copyAssumed') }}</p>
+      <p v-if="way === 'copy'" class="bp-note">{{ i18n.t(goal ? 'plan.copy.levels' : owned?.original ? 'plan.bp.copyNote' : 'plan.bp.copyAssumed') }}</p>
       <p v-else-if="way === 'buyOriginal'" class="bp-note">{{ i18n.t('plan.bp.originalNote') }}</p>
     </template>
   </div>

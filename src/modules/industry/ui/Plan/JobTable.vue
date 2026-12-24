@@ -5,7 +5,7 @@ import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { AssignResult, CrewMember } from '@/modules/industry/domain/plan/assign';
-import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
+import { jobItem, type ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 
 const props = defineProps<{
   plan: ResolvedPlan;
@@ -64,7 +64,7 @@ const multi = computed(() => props.members.length > 1);
       <tbody>
         <tr v-for="job in shown" :key="job.key" :class="{ 'plan-job-unassigned': assignment && !assignment.assignments.get(job.key)?.memberId }">
           <td>{{ i18n.t(`plan.activity.${job.kind}`) }}</td>
-          <td><TypeLabel :type-id="job.typeID" :name="nameOf(job.typeID)" :icon="false" /></td>
+          <td><TypeLabel :type-id="jobItem(job)" :name="nameOf(jobItem(job))" :icon="false" /></td>
           <td class="num">{{ job.runs.toLocaleString() }}</td>
           <td class="plan-job-member">
             <n-select

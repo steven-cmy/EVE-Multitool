@@ -457,7 +457,7 @@
     "empty": "Fügen Sie oben ein Produkt hinzu, um einen Plan zu erstellen.",
     "add": {
       "product": "Produkt",
-      "placeholder": "Herstellbaren Gegenstand suchen",
+      "placeholder": "Gegenstand zum Herstellen oder Blaupause zum Erfinden/Kopieren suchen",
       "quantity": "Menge",
       "button": "Zum Plan",
       "remove": "Entfernen"
@@ -1138,7 +1138,8 @@
         "refine": "{n} komprimierte Erze raffinieren",
         "refineOne": "{name} × {n} raffinieren",
         "planet": "Planetenproduktion: {name} × {n}",
-        "planetMany": "Planetenproduktion: {n} Produkte"
+        "planetMany": "Planetenproduktion: {n} Produkte",
+        "copy": "{activity}: {name}, {n} Kopien"
       },
       "act": {
         "buyAll": "Alles gekauft",
@@ -1576,6 +1577,19 @@
       "short": "{name} (Stufe {n})",
       "lead": "Den gewählten Charakteren fehlen Skills, {n} Aufträge können nicht starten: {names}.",
       "open": "Fehlende Skills zeigen"
+    },
+    "copy": {
+      "title": "Kopie-Einstellungen",
+      "count": "Kopien",
+      "goal": "Kopie · je {runs} Durchläufe · ME{me}/TE{te}",
+      "asked": "Angebotspreis, kein erzielter Verkaufspreis",
+      "saleNote": "Blaupausenkopien lassen sich nur per Vertrag verkaufen. Der Richtwert ist ein niedriger Angebotspreis aus öffentlichen Verträgen, umgerechnet auf die Durchläufe pro Kopie; du kannst einen eigenen Preis eintragen. Steuern und Gebühren folgen den Preiseinstellungen; was Verträge wirklich kosten, wurde nicht geprüft.",
+      "levels": "Eine Kopie hat dieselbe ME und TE wie das Original. Liegt das Original in deiner Bibliothek, gelten dessen Werte, sonst ME 10 und TE 20; hier änderbar. Zum Kopieren brauchst du ein Original.",
+      "t1Own": "{n} kopieren",
+      "t1Buy": "{n} Kopien kaufen",
+      "add": "Nur Kopien: {name} zum Produktionsplan hinzufügen",
+      "addTip": "Der Plan endet bei der Blaupausenkopie, ohne Fertigung",
+      "n": "{n} Kopien"
     }
   },
   "prices": {
@@ -1596,7 +1610,8 @@
     "origin": {
       "manual": "Manuell",
       "stored": "Gespeichert",
-      "market": "Markt"
+      "market": "Markt",
+      "contract": "Vertrag"
     },
     "none": "Kein Preis",
     "failed": "Marktpreise konnten nicht geladen werden. Später erneut versuchen oder Preise manuell eingeben.",

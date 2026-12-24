@@ -23,6 +23,16 @@ export function remainingTargets(targets: readonly PlanTarget[], ledger: Ledger)
   });
 }
 
+/** 手上的东西去掉已经算作成品的图纸拷贝：那几张要拿去卖，不能再当成制造或发明用的 */
+export function withoutGoalCopies(have: ReadonlyMap<number, number>, targets: readonly PlanTarget[], ledger: Ledger, isCopy: (typeID: number) => boolean): ReadonlyMap<number, number> {
+  const rest = new Map(have);
+  for (const { typeID, quantity } of targets) {
+    if (!isCopy(typeID) || !rest.has(typeID)) continue;
+    rest.set(typeID, rest.get(typeID)! - Math.min(rest.get(typeID)!, Math.max(0, quantity - (ledger.sold.get(typeID) ?? 0))));
+  }
+  return rest;
+}
+
 /** 手上的货不在要用的地方：要跟着运的部分，路段 → 物品 → 数量 */
 export function stockCargo(plan: ResolvedPlan, sites: FreightSites, ledger: Ledger, targets: readonly PlanTarget[], refining?: RefiningMix): Map<string, Map<number, number>> {
   const cargo = new Map<string, Map<number, number>>();

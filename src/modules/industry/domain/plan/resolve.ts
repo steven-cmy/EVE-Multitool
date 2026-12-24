@@ -75,6 +75,9 @@ export interface BlueprintUse {
   neededRuns: number;
 }
 
+/** 任务名字里写的物品：拷贝任务写被拷贝的那张图纸，其余写它为哪个物品做 */
+export const jobItem = (job: Pick<PlanJob, 'kind' | 'typeID' | 'blueprintTypeID'>): number => (job.kind === 'copying' ? job.blueprintTypeID : job.typeID);
+
 export interface PlanJob {
   key: string;
   kind: JobKind;
@@ -175,6 +178,19 @@ export function calcBuild(
   chosen?: BlueprintChoice,
 ): BuildCalc {
   const runs = Math.max(1, Math.ceil(quantity / recipe.outputQuantity));
+  if (recipe.kind === 'blueprint') {
+    // 图纸拷贝本身就是成品：发明或拷贝完就结束，没有制造任务，也没有往下的材料
+    const jobPlan: JobPlan = { jobs: [], materials: [], jobCost: 0, totalSeconds: 0, longestSeconds: 0, maxRunsPerJob: runs, limit: 'none' };
+    if (recipe.invention) {
+      const invention = planInvention(env, recipe.invention, inventionOption ?? DEFAULT_INVENTION_OPTION, runs);
+      return { runs, me: invention.me, te: invention.te, origin: 'invented', jobPlan, invention };
+    }
+    const each = chosen?.runs ?? recipe.maxProductionLimit;
+    const single = env.copyOne(copySource(recipe));
+    const fee = single.fee * each;
+    const { me, te } = chosen ?? assumed;
+    return { runs, me, te, origin: 'copied', jobPlan, copying: { count: runs, runs: each, secondsExact: (single.secondsExact ?? single.seconds) * each, fee, cost: runs * fee } };
+  }
   const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
   const lacking = (jobs: number) => Math.max(0, Math.ceil(jobs - copies - 1e-6));
   if (chosen && !source) {
@@ -342,9 +358,10 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     }
     const chosen = input.blueprint?.(typeID);
     const owned = recipe.kind === 'manufacturing' && !chosen ? input.library?.(recipe.blueprintTypeID) : undefined;
+    const { kind } = recipe;
     const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity), owned, spare.get(recipe.blueprintTypeID), chosen);
     const { runs, me, te, jobPlan, invention, origin, bpcPurchase, blueprint, copying, original } = calc;
-    if (invention || bpcPurchase || copying) takeSpare(recipe.blueprintTypeID, jobPlan.jobs.length);
+    if (kind !== 'blueprint' && (invention || bpcPurchase || copying)) takeSpare(recipe.blueprintTypeID, jobPlan.jobs.length);
     if (blueprint && Number.isFinite(blueprint.ownedRuns) && blueprint.ownedRuns < blueprint.neededRuns) {
       warn({ kind: 'bpcShort', typeID, short: blueprint.neededRuns - blueprint.ownedRuns });
     }
@@ -361,8 +378,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     }
 
     let seconds = jobPlan.totalSeconds;
-    const { kind } = recipe;
-    if (kind !== 'planetary') jobPlan.jobs.forEach((job, index) =>
+    if (kind !== 'planetary' && kind !== 'blueprint') jobPlan.jobs.forEach((job, index) =>
       jobs.push({
         key: `${kind}:${typeID}:${index}`,
         kind,

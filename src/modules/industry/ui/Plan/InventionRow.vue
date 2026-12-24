@@ -15,6 +15,8 @@ import type { InventionSource, InventionPrefs, T1ChoiceMode, T2Mode } from '@/mo
  */
 const props = defineProps<{
   source: InventionSource;
+  /** 成品就是发明出来的图纸拷贝：不能改成买 */
+  goal?: boolean;
   /** 现在算进计划的那种古文物 */
   usedRelic?: number;
   prefs: InventionPrefs;
@@ -46,6 +48,8 @@ const rows = computed(() => {
   return compareDecryptorOptions(props.env, props.source, option, props.decryptors, (typeID) => props.prices.get(typeID));
 });
 const wait = (price: number | undefined, label: string) => (price === undefined ? label : formatCompactPrice(price));
+/** 没有选成买 */
+const invents = computed(() => props.goal || props.prefs.t2 !== 'buy');
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 const relicOptions = computed(() => [
   { value: 0, label: props.usedRelic ? i18n.t('plan.inv.relicAutoUsed', { name: props.nameOf(props.usedRelic) }) : i18n.t('plan.inv.decryptorAuto') },
@@ -56,7 +60,7 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
 
 <template>
   <div class="inv-row">
-    <div class="inv-line">
+    <div v-if="!goal" class="inv-line">
       <span class="inv-label">{{ i18n.t(source.relic ? 'reverse.outcomeT3' : 'plan.inv.t2') }}</span>
       <div class="plan-seg" role="group" :aria-label="i18n.t('plan.inv.t2')">
         <button v-for="mode in T2_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t2 === mode }" :title="source.relic ? undefined : i18n.t(`plan.inv.t2Tip.${mode}`)" @click="emit('prefs', { t2: mode })">
@@ -77,7 +81,7 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
         @update:value="(v: number | null) => emit('prefs', { t2Price: v ?? undefined })"
       />
     </div>
-    <div v-if="prefs.t2 !== 'buy' && source.relics" class="inv-line">
+    <div v-if="invents && source.relics" class="inv-line">
       <span class="inv-label">{{ i18n.t('reverse.relic') }}</span>
       <n-select :value="prefs.relic ?? 0" :options="relicOptions" size="tiny" class="inv-relic" style="min-width: 200px; max-width: 320px" @update:value="(v: number) => emit('prefs', { relic: v || undefined })" />
       <div class="plan-seg" role="group" :aria-label="i18n.t('reverse.relicPrice')">
@@ -97,8 +101,8 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
         @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
       />
     </div>
-    <p v-if="prefs.t2 !== 'buy' && source.relics && relicMissing" class="bp-note bp-warn inv-note">{{ i18n.t('plan.inv.noRelicPrice') }}</p>
-    <div v-if="prefs.t2 !== 'buy' && !source.relic" class="inv-line">
+    <p v-if="invents && source.relics && relicMissing" class="bp-note bp-warn inv-note">{{ i18n.t('plan.inv.noRelicPrice') }}</p>
+    <div v-if="invents && !source.relic" class="inv-line">
       <span class="inv-label">{{ i18n.t('plan.inv.t1') }}</span>
       <div class="plan-seg" role="group" :aria-label="i18n.t('plan.inv.t1')">
         <button v-for="mode in T1_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t1 === mode }" :title="i18n.t(`plan.inv.t1Tip.${mode}`)" @click="emit('prefs', { t1: mode })">
@@ -120,14 +124,14 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
       />
       <router-link v-if="links?.copying && prefs.t1 !== 'buy'" :to="links.copying">{{ i18n.t('plan.choice.openCopying') }}</router-link>
     </div>
-    <div v-if="prefs.t2 !== 'buy'" class="inv-line">
+    <div v-if="invents" class="inv-line">
       <span class="inv-label">{{ i18n.t('plan.inv.decryptor') }}</span>
       <n-select :value="prefs.decryptor" :options="decryptorOptions" size="tiny" style="min-width: 200px; max-width: 280px" @update:value="(v: 'none' | 'auto' | number) => emit('prefs', { decryptor: v })" />
       <router-link v-if="links" :to="links.invention">{{ i18n.t(source.relic ? 'plan.choice.openReverse' : 'plan.choice.openInvention') }}</router-link>
     </div>
     <p v-if="chosenNote" class="bp-note inv-note">{{ chosenNote }}</p>
 
-    <details v-if="prefs.t2 !== 'buy' && decryptors.length" class="inv-compare">
+    <details v-if="invents && decryptors.length" class="inv-compare">
       <summary>{{ i18n.t('plan.inv.compare') }}</summary>
       <div class="inv-table-wrap">
         <table class="bp-table inv-table">

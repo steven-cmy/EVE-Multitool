@@ -9,7 +9,8 @@ import { priceOfStats } from './plan/pricing';
 import type { PriceProfile, PriceSide } from './plan/types';
 
 export type PriceTable = Readonly<Record<number, number>>;
-export type PriceOrigin = 'manual' | 'stored' | 'market';
+/** contract：公开合同里的挂价，只用在图纸拷贝上 */
+export type PriceOrigin = 'manual' | 'stored' | 'market' | 'contract';
 export interface PricedItem {
   price: number;
   origin: PriceOrigin;

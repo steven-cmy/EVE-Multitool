@@ -197,8 +197,18 @@ const manufacturedProduct = computed(() => blueprint.value?.activities.manufactu
 const manufactureCarry = computed(() =>
   manufacturedProduct.value ? { typeID: manufacturedProduct.value, me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true } : undefined,
 );
-/** 计划里这个组件的 T1 拷贝改成自己拷 */
-const choice = computed(() => (request.value ? { typeID: request.value.typeID, invention: { t1: 'copy' as const } } : undefined));
+/** 拿拷贝去卖：这张图纸的拷贝当成品 */
+const copyChoice = computed(() =>
+  blueprint.value && manufacturedProduct.value && !error.value
+    ? { typeID: blueprint.value.blueprintTypeID, quantity: input.copies, runs: input.runsPerCopy, levels: { me: input.me, te: input.te } }
+    : undefined,
+);
+/** 计划里这个组件的 T1 拷贝改成自己拷；计划要的就是这种拷贝时，把流程数和等级带回去 */
+const choice = computed(() => {
+  if (!request.value) return undefined;
+  if (request.value.typeID === copyChoice.value?.typeID) return { ...copyChoice.value, quantity: undefined };
+  return { typeID: request.value.typeID, invention: { t1: 'copy' as const } };
+});
 /** 现在算的就是计划要的那张蓝图 */
 const matches = computed(() => !!request.value && input.blueprint === parseCopyingQuery(route.query).blueprintTypeID);
 /** 「加入计划」：从计划来的带回那份计划，否则把这些拷贝能造的数量加成新目标 */
@@ -216,11 +226,11 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
     </header>
     <PlanChoiceBar
-      v-if="request && matches"
       :request="request"
-      matches
-      :name="nameOf(request.typeID)"
-      :choice="choice"
+      :matches="matches"
+      :name="request ? nameOf(request.typeID) : ''"
+      :choice="matches ? choice : undefined"
+      :copy="copyChoice && { name: nameOf(copyChoice.typeID), choice: copyChoice }"
     />
     <ActivityStage
       activity="copying"
