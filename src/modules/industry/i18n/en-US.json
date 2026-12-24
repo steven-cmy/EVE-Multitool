@@ -1296,7 +1296,17 @@
       "mineTime": "Mining takes {time}",
       "buyInstead": "Buy instead",
       "mineApplied": "{name} is now mined by you, with the hourly output filled in.",
-      "addMined": "Pick an ore to mine"
+      "addMined": "Pick an ore to mine",
+      "source": "Refine",
+      "none": "Cannot be refined here, bought instead",
+      "details": "Mix details",
+      "leftKinds": "Left over: {n} types",
+      "counted": "Ore cost and tax are already included in the material prices above.",
+      "scope": "What to refine",
+      "scopeCheapest": "Whatever is cheaper",
+      "scopePicked": "Only selected",
+      "costsMore": "Costs more",
+      "sourceSaves": "Refining saves {saved}"
     },
     "supply": {
       "title": "Materials you supply yourself",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlanFlow, layoutPlanFlow, relatedFlowNodes, stackCards } from '../flow';
+import { buildPlanFlow, layoutPlanFlow, oreKey, REFINERY, relatedFlowNodes, stackCards } from '../flow';
+import type { RefiningMix, RefiningOre } from '../refining';
 import { resolvePlan } from '../resolve';
 import { T, fakeBook, fakeEnv } from './world';
 
@@ -71,7 +72,7 @@ describe('buildPlanFlow', () => {
     expect(edge.path.startsWith(`M${from.x + 200} ${from.y + from.h / 2}`)).toBe(true);
     expect(edge.path.endsWith(`${ship.x} ${ship.y + ship.h / 2}`)).toBe(true);
     // 没有配方的叶子用矮卡
-    const leaf = flow.columns[0]!.nodes.find((entry) => !entry.node.recipe);
+    const leaf = flow.columns[0]!.nodes.find((entry) => !entry.node?.recipe);
     expect(layout.nodes.get(leaf!.typeID)!.h).toBe(40);
     expect(ship.h).toBe(100);
     const related = relatedFlowNodes(flow.edges, T.ship);
@@ -93,5 +94,34 @@ describe('stackCards', () => {
       boxes.slice(1).forEach((box, index) => expect(box.y).toBeGreaterThanOrEqual(boxes[index]!.y + boxes[index]!.h + 9));
     }
     expect(Math.min(...[...layout.nodes.values()].map((box) => box.y))).toBe(24);
+  });
+});
+
+describe('精炼来源', () => {
+  const ore = (typeID: number): RefiningOre => ({ typeID, portions: 1, quantity: 100, owned: 0, yieldRatio: 1, unitPrice: 1, cost: 100, mined: false, seconds: 0 });
+  const mineral = (typeID: number, used: number, left = 0) => [typeID, { typeID, need: used, refined: used + left, used, left, unitCost: 1, unitFreight: 0 }] as const;
+  const mix: RefiningMix = { place: 1, ores: [ore(9001), ore(9002)], minerals: new Map([mineral(T.trit, 50), mineral(T.pye, 20, 5), mineral(999, 0, 7)]), oreCost: 200, tax: 0, total: 200, direct: 300, mineSeconds: 0 };
+  const cardsOf = (flow: ReturnType<typeof buildPlanFlow>) => flow.columns.flatMap((col) => col.nodes);
+
+  it('整份计划只有一个精炼节点，连到用得上的材料；矿在最左边', () => {
+    const flow = buildPlanFlow(plan, new Set(), mix);
+    const cards = cardsOf(flow);
+    expect(cards.filter((entry) => entry.kind === 'refine')).toHaveLength(1);
+    expect(flow.edges.filter((edge) => edge.from === REFINERY)).toEqual([
+      { from: REFINERY, to: T.trit, quantity: 50 },
+      { from: REFINERY, to: T.pye, quantity: 20 },
+    ]);
+    expect(flow.columns[0]!.nodes.map((entry) => entry.typeID)).toEqual([oreKey(9001), oreKey(9002)]);
+    const column = new Map(cards.map((entry) => [entry.typeID, entry.column]));
+    for (const edge of flow.edges) expect(column.get(edge.from)!).toBeLessThan(column.get(edge.to)!);
+    expect(layoutPlanFlow(flow, geometry).edges).toHaveLength(flow.edges.length);
+  });
+
+  it('没有搭配时和原来一样；收起精炼只藏矿；材料都收起来时不画', () => {
+    expect(buildPlanFlow(plan, new Set(), undefined)).toEqual(buildPlanFlow(plan, new Set()));
+    const folded = cardsOf(buildPlanFlow(plan, new Set([REFINERY]), mix));
+    expect(folded.some((entry) => entry.kind === 'ore')).toBe(false);
+    expect(folded.find((entry) => entry.kind === 'refine')).toMatchObject({ expandable: true, expanded: false });
+    expect(cardsOf(buildPlanFlow(plan, new Set([T.ship]), mix))).toHaveLength(1);
   });
 });

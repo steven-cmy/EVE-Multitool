@@ -1296,7 +1296,17 @@
       "mineTime": "采完要 {time}",
       "buyInstead": "改为买",
       "mineApplied": "{name} 改为自己采，每小时产量已填好。",
-      "addMined": "选一种自己采的矿"
+      "addMined": "选一种自己采的矿",
+      "source": "精炼",
+      "none": "精炼不到，照常买",
+      "details": "搭配明细",
+      "leftKinds": "多出来 {n} 种",
+      "counted": "矿钱和税已经摊进上面的材料价格。",
+      "scope": "精炼哪些材料",
+      "scopeCheapest": "哪种省就用哪种",
+      "scopePicked": "只精炼选中的",
+      "costsMore": "多花",
+      "sourceSaves": "精炼省 {saved}"
     },
     "supply": {
       "title": "自己提供的材料",

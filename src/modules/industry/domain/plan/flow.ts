@@ -4,11 +4,32 @@
  * 列 = 离成品最远的步数：成品在最右列，它的材料在左边一列，自己造的材料再往左展开一列。
  * 折叠沿用列表的语义：折叠一个节点，它只有这条路径可达的上游就从图里隐藏。
  * 数量口径不在这里算：连线数量直接取自 `resolvePlan` 的节点材料。
+ * 启用精炼时，精炼得到的材料左边再接两列：整份计划共用的一个精炼节点，和它要的矿。数量取自精炼的搭配。
  */
 import { routeEdge, type RouteBox } from '@/shared/flowRoute';
+import type { RefiningMix, RefiningOre } from './refining';
 import type { PlanNode, ResolvedPlan } from './resolve';
 
-export type FlowKind = 'buy' | 'reaction' | 'manufacturing';
+export type FlowKind = 'buy' | 'reaction' | 'manufacturing' | 'refine' | 'ore';
+
+/** 精炼节点的编号。矿用负的物品编号，不和计划里的物品混在一起 */
+export const REFINERY = -1;
+export const oreKey = (typeID: number): number => -typeID;
+
+export interface FlowRefining {
+  typeID: number;
+  node?: undefined;
+  /** 矿的节点才有；没有的是精炼节点 */
+  ore?: RefiningOre;
+  column: number;
+  kind: 'refine' | 'ore';
+  expandable: boolean;
+  expanded: boolean;
+  root: false;
+  uses: number;
+}
+
+export type FlowCard = FlowNode | FlowRefining;
 
 export interface FlowNode {
   typeID: number;
@@ -34,8 +55,8 @@ export interface FlowEdge {
 
 export interface FlowColumn {
   index: number;
-  nodes: FlowNode[];
-  /** 本列出现的类别，按 buy → reaction → manufacturing 排 */
+  nodes: FlowCard[];
+  /** 本列出现的类别，按 ore → refine → buy → reaction → manufacturing 排 */
   kinds: FlowKind[];
   /** 本列含成品 */
   hasTarget: boolean;
@@ -46,9 +67,9 @@ export interface PlanFlow {
   edges: FlowEdge[];
 }
 
-const KIND_ORDER: FlowKind[] = ['buy', 'reaction', 'manufacturing'];
+const KIND_ORDER: FlowKind[] = ['ore', 'refine', 'buy', 'reaction', 'manufacturing'];
 
-export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>): PlanFlow {
+export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>, mix?: RefiningMix): PlanFlow {
   const children = (node: PlanNode): PlanNode['materials'] =>
     node.method === 'build' && !collapsed.has(node.typeID) ? node.materials.filter((m) => m.quantity > 0 && plan.nodes.has(m.typeID)) : [];
 
@@ -66,6 +87,16 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
   };
   for (const target of plan.targets) walk(target.typeID);
 
+  // 精炼：一种矿同时炼出好几种材料，所以只有一个精炼节点，连到每种用得上的材料
+  const refined = mix?.ores.length ? [...mix.minerals.values()].filter((mineral) => mineral.used > 0 && visible.has(mineral.typeID)) : [];
+  const ores = new Map((refined.length && !collapsed.has(REFINERY) ? mix!.ores : []).map((ore) => [oreKey(ore.typeID), ore]));
+  if (refined.length) visible.add(REFINERY);
+  for (const mineral of refined) edges.push({ from: REFINERY, to: mineral.typeID, quantity: mineral.used });
+  for (const [key, ore] of ores) {
+    visible.add(key);
+    edges.push({ from: key, to: REFINERY, quantity: ore.quantity });
+  }
+
   const uses = new Map<number, number>();
   for (const edge of edges) uses.set(edge.from, (uses.get(edge.from) ?? 0) + 1);
 
@@ -81,14 +112,19 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
   for (const typeID of visible) distance(typeID);
   const lastColumn = Math.max(0, ...steps.values());
 
-  const nodes: FlowNode[] = [...visible].map((typeID) => {
+  const nodes: FlowCard[] = [...visible].map((typeID): FlowCard => {
+    const column = lastColumn - (steps.get(typeID) ?? 0);
+    if (typeID < 0) {
+      const refinery = typeID === REFINERY;
+      return { typeID, ore: ores.get(typeID), column, kind: refinery ? 'refine' : 'ore', expandable: refinery, expanded: refinery && ores.size > 0, root: false, uses: uses.get(typeID) ?? 0 };
+    }
     const node = plan.nodes.get(typeID)!;
     const expandedHere = node.method === 'build' && !collapsed.has(typeID);
     const buildable = node.method === 'build' && node.materials.some((m) => m.quantity > 0 && plan.nodes.has(m.typeID));
     return {
       typeID,
       node,
-      column: lastColumn - (steps.get(typeID) ?? 0),
+      column,
       kind: node.method === 'build' && node.recipe ? node.recipe.kind : 'buy',
       expandable: buildable,
       expanded: expandedHere && buildable,
@@ -115,7 +151,7 @@ export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>
   record(last);
   for (let c = columns.length - 2; c >= 0; c--) {
     const col = columns[c]!;
-    const score = (entry: FlowNode) => {
+    const score = (entry: FlowCard) => {
       const rows = edges.filter((edge) => edge.from === entry.typeID && rowOf.has(edge.to)).map((edge) => rowOf.get(edge.to)!);
       return rows.length ? rows.reduce((sum, row) => sum + row, 0) / rows.length : Infinity;
     };
@@ -186,8 +222,8 @@ export function stackCards(cards: readonly { center: number; height: number }[],
 /** choosable：没有配方、但也能选来源的物品（行星开发） */
 export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry, choosable?: { has: (typeID: number) => boolean }): PlanFlowLayout {
   const { cardWidth, gapX, gapY, headerHeight } = geometry;
-  const heightOf = (entry: FlowNode) =>
-    !entry.node.recipe ? (choosable?.has(entry.typeID) ? geometry.choiceHeight : geometry.compactHeight) : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
+  const heightOf = (entry: FlowCard) =>
+    !entry.node ? (entry.ore ? geometry.choiceHeight : geometry.cardHeight) : !entry.node.recipe ? (choosable?.has(entry.typeID) ? geometry.choiceHeight : geometry.compactHeight) : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
   const centers = new Map<number, number>();
   const place = (col: FlowColumn, wanted: (typeID: number) => number[]) => {
     const cards = col.nodes.map((entry) => {
