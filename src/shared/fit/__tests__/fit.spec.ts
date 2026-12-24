@@ -81,7 +81,7 @@ describe('toEft', () => {
       ['Rig'],
       ['Warrior II x5'],
     ]);
-    expect(parsed.blocks[2]!.map((line) => line.charge)).toEqual(['Ammo', 'Ammo', 'Other Ammo']);
+    expect(parsed.blocks[2]!.map((line) => line.charge)).toEqual(['Ammo', 'Other Ammo', 'Ammo']);
   });
 
   it('保持击杀邮件里的槽位顺序，中间的空槽写成空槽', () => {
