@@ -36,7 +36,7 @@ export interface RefinedFrom {
 
 /** 棱柱石：分类上不属于小行星，但它是采来的矿石 */
 const PRISMATICITE_GROUP_ID = 4915;
-const COMPRESSED_GAS_GROUP_ID = 4168;
+export const COMPRESSED_GAS_GROUP_ID = 4168;
 /** 可采集气云、残骸里的合金与复合物（Refinables）、反应产出的粗糙原料和粗糙矿物 */
 const RAW_MATERIAL_GROUP_IDS = new Set([711, 355, 428, 4932]);
 
@@ -104,6 +104,28 @@ export function refinedFrom(input: RefinedFromInput): RefinedFrom {
       .filter((group) => group.rows.length > 0),
     others: [...section('material'), ...section('gas')],
     items: section('items'),
+  };
+}
+
+export interface RefineOutput {
+  typeID: number;
+  quantity: number;
+  quantityMax?: number;
+}
+
+/** 一份精炼出什么（产率 100%）；oneOfMany：每次只得到其中一种 */
+export function refineOutputs(record: SdeTypeMaterial | undefined): { outputs: RefineOutput[]; oneOfMany: boolean } {
+  const random = record?.randomizedMaterials ?? [];
+  return {
+    outputs: [
+      ...(record?.materials ?? []).map((entry) => ({ typeID: entry.materialTypeID, quantity: entry.quantity })),
+      ...random.map((entry) => ({
+        typeID: entry.materialTypeID,
+        quantity: entry.quantityMin,
+        quantityMax: entry.quantityMax,
+      })),
+    ],
+    oneOfMany: random.length > 1,
   };
 }
 

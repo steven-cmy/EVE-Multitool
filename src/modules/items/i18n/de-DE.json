@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Verwendet von",
       "usedWith": "Verwendet mit",
+      "refinesInto": "Aufbereitet zu",
       "refinedFrom": "Aufbereitet aus",
       "industry": "Industrie",
       "process": "Prozess",
@@ -179,6 +180,14 @@
       "random": "Ein Bereich bedeutet, dass die Menge darin zufällig ausfällt.",
       "oneOf": "{name} ergibt jedes Mal nur eines von mehreren Mineralien.",
       "empty": "Kein Gegenstand lässt sich dazu aufbereiten."
+    },
+    "refines": {
+      "item": "Ergebnis",
+      "each": "Ertrag pro Einheit",
+      "portion": "Eine Charge umfasst {count} Einheiten; ein Rest unter einer vollen Charge kann nicht aufbereitet werden.",
+      "scrap": "Die Aufbereitung nutzt den Skill „Scrapmetal Processing“; die Ausbeute beträgt höchstens 55 %.",
+      "gas": "Komprimiertes Gas wird dekomprimiert, nicht aufbereitet; dabei geht ein Teil verloren.",
+      "open": "In der Wiederaufbereitung öffnen"
     }
   },
   "browse": {
