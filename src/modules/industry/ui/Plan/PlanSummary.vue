@@ -17,6 +17,8 @@ const props = defineProps<{
   progress?: { done: number; total: number };
   /** 多角色分配后的排程（槽位 + 先后约束下的完工时间） */
   schedule?: AssignResult;
+  /** 成品送到卖出地点的时间；没有运输时等于完工 */
+  delivered?: number;
   /** 从售价到利润依次扣掉的各项；价格没取完时为空 */
   steps?: PriceSteps;
 }>();
@@ -67,6 +69,16 @@ const warnings = computed(() => {
         <dd><PriceText inline :value="summary.jobFees" /></dd>
         <small v-if="summary.inventionCost !== 0" class="bp-note">{{ i18n.t('plan.summary.invention') }} <PriceText inline compact :value="summary.inventionCost" /></small>
       </div>
+      <div v-if="summary.freightIn + summary.freightOut !== 0">
+        <dt>{{ i18n.t('plan.cost.kind.freight') }}</dt>
+        <dd>
+          <PriceText v-if="Number.isFinite(summary.freightIn + summary.freightOut)" inline :value="summary.freightIn + summary.freightOut" /><template v-else>—</template>
+        </dd>
+        <small v-if="Number.isFinite(summary.freightIn + summary.freightOut)" class="bp-note">
+          {{ i18n.t('plan.freight.inbound') }} <PriceText inline compact :value="summary.freightIn" /> · {{ i18n.t('plan.freight.outbound') }}
+          <PriceText inline compact :value="summary.freightOut" />
+        </small>
+      </div>
       <div v-if="summary.surplus.length">
         <dt>{{ i18n.t('plan.summary.surplusCost') }}</dt>
         <dd><PriceText inline :value="summary.surplusCost" /></dd>
@@ -76,6 +88,9 @@ const warnings = computed(() => {
         <dt>{{ i18n.t('plan.summary.makespan') }}</dt>
         <dd class="num">{{ formatJobDuration(schedule && schedule.makespan > 0 ? schedule.makespan : plan.criticalSeconds) }}</dd>
         <small class="bp-note">{{ i18n.t('plan.summary.jobs') }} {{ plan.jobs.length }}</small>
+        <small v-if="schedule && delivered && delivered > schedule.makespan" class="bp-note"
+          >{{ i18n.t('plan.freight.delivered') }} {{ formatJobDuration(delivered) }}</small
+        >
       </div>
     </dl>
     <PlanCostBar v-if="steps" :steps="steps" @open="emit('costs')" />

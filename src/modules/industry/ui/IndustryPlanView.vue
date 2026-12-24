@@ -11,6 +11,7 @@ import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
+import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
 import PlanGantt from '@/modules/industry/ui/Plan/PlanGantt.vue';
 import PlanChainNav from '@/modules/industry/ui/Plan/PlanChainNav.vue';
 import PlanSwitcher from '@/modules/industry/ui/Plan/PlanSwitcher.vue';
@@ -27,6 +28,10 @@ import TypePicker from '@/shared/type/TypePicker.vue';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
+import { canJumpTo } from '@/modules/map/domain/jump';
+import { parseRouteOffer } from '@/modules/map/domain/routePlan';
+import { defaultLeg } from '@/modules/industry/domain/plan/freight';
+import { applyOffer } from '@/modules/industry/domain/plan/freightRoute';
 import { parsePlanQuery } from '@/modules/industry/domain/plan/entry';
 import { DEFAULT_ASSUMED_BLUEPRINT } from '@/modules/industry/domain/plan/resolve';
 import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
@@ -199,8 +204,26 @@ const anyBuilt = computed(() => buildIds.value.some((typeID) => !targetIds.value
 const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning);
 
 // ---- 标签与抽屉 ----
-const TABS = ['shopping', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'library'] as const;
+const TABS = ['shopping', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'library'] as const;
 const tab = ref<(typeof TABS)[number]>('shopping');
+
+// 从星图带回路线：?key=<哪一段路>&from=&to=&…，等星系数据下载好再采用
+const routeNote = ref<{ ok: boolean; key: string }>();
+watch(
+  [() => store.ready, data.freightData.systems, data.freightData.legs, () => route.query],
+  ([ready, systems, legs, query]) => {
+    const offer = parseRouteOffer(query);
+    if (!offer || !ready || !systems.size) return;
+    const leg = legs.find((entry) => entry.key === offer.key);
+    const goal = leg && systems.get(leg.to);
+    const patch = leg && goal ? applyOffer(leg, store.state.freight.legs[leg.key] ?? defaultLeg(), offer, canJumpTo(goal)) : undefined;
+    if (patch) store.setLeg(offer.key, patch);
+    routeNote.value = { ok: !!patch, key: offer.key };
+    tab.value = 'freight';
+    void router.replace({ name: 'industry-plan' });
+  },
+  { immediate: true },
+);
 
 // 配方要求的技能：自定义角色档案里可以单独设等级
 const relevantSkills = computed(() => {
@@ -355,6 +378,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
           :steps="data.steps.value"
+          :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
         />
         <div ref="views" class="plan-left">
@@ -390,6 +414,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :decryptors="data.pricedDecryptors.value"
             :env="data.env.value"
             :stock-on="stockOn"
+            :freight="data.itemFreight.value"
+            :leg-of="data.edgeLeg"
+            :system-name="data.freightData.systemName"
             :only="onlyDisagree ? data.disagreements.value : undefined"
             @method="setMethod"
             @blueprint="setBlueprint"
@@ -401,6 +428,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             v-model:focus="focus"
             v-model:sort="sort"
             :share-of="shareOf"
+            :freight="data.itemFreight.value"
             :rows="rows"
             :compares="data.compares.value"
             :units="data.costs.value?.units"
@@ -424,7 +452,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :steps="data.steps.value"
             :name-of="nameOf"
           />
-          <PlanGantt v-else v-model:focus="focus" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" />
+          <PlanGantt v-else v-model:focus="focus" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :system-name="data.freightData.systemName" />
           <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
         </div>
       </template>
@@ -500,6 +528,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @self="(typeID, source) => store.setSelfSource(typeID, source)"
           />
         </section>
+        <section v-if="tab === 'freight'">
+          <n-alert v-if="routeNote" :type="routeNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="routeNote = undefined">{{
+            i18n.t(routeNote.ok ? 'plan.freight.applied' : 'plan.freight.mismatch')
+          }}</n-alert>
+          <PlanFreight :data="data" :name-of="nameOf" :active="routeNote?.ok ? routeNote.key : undefined" />
+        </section>
         <section v-show="tab === 'facilities'">
           <FacilityPanel
             :facilities="profiles.facilities"
@@ -564,6 +598,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
           :steps="data.steps.value"
+          :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
         />
       </n-drawer-content>

@@ -27,6 +27,7 @@ const ladder = computed(() => {
   let left = steps.gross;
   const rows = [{ key: 'gross', from: 0, to: steps.gross, value: steps.gross }];
   for (const step of steps.steps) {
+    if (step.cost === 0 && step.key.startsWith('freight')) continue;
     rows.push({ key: step.key, from: left - step.cost, to: left, value: -step.cost });
     left -= step.cost;
   }
@@ -55,6 +56,8 @@ const canOpen = (typeID: number) => (props.plan.nodes.get(typeID)?.runs ?? 0) > 
 /** 只有自己造的才有下层；选中的是买的材料就看整份计划，并标出它那一行 */
 const scope = computed(() => (focus.value !== undefined && canOpen(focus.value) ? focus.value : undefined));
 const view = computed(() => props.breakdown?.of(scope.value));
+/** 没有运费时图例不列 */
+const kinds = computed(() => COST_KINDS.filter((kind) => kind !== 'freight' || view.value?.parts.freight !== 0));
 const showAll = ref(false);
 const LIMIT = 12;
 const components = computed(() => view.value?.components ?? []);
@@ -108,7 +111,7 @@ const pick = (entry: CostComponent) => {
           </template>
           <span class="num">{{ i18n.t('plan.cost.total') }} <PriceText inline compact :value="view.total" /></span>
           <ul class="plan-cost-keys">
-            <li v-for="kind in COST_KINDS" :key="kind">
+            <li v-for="kind in kinds" :key="kind">
               <i :class="`is-${kind}`" />{{ i18n.t(`plan.cost.kind.${kind}`) }} <small>{{ share(view.parts[kind]) }}</small>
             </li>
           </ul>

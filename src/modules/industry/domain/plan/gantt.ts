@@ -42,6 +42,8 @@ export interface GanttLeg {
   key: string;
   start: number;
   end: number;
+  /** 每一批的出发和到达；组件是造好一批搬一批 */
+  parts: { start: number; end: number; critical: boolean }[];
   slack: number;
   critical: boolean;
   /** 直接等这批货的任务；成品运出的没有 */
@@ -145,11 +147,14 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
   // ---- 运输 ----
   const legs = new Map<string, GanttLeg>();
   const place = (key: string, start: number, end: number, slack: number, job?: string) => {
-    const leg = legs.get(key) ?? { key, start, end, slack, critical: false, waiting: [] };
+    const leg = legs.get(key) ?? { key, start, end, parts: [], slack, critical: false, waiting: [] };
     leg.start = Math.min(leg.start, start);
     leg.end = Math.max(leg.end, end);
     leg.slack = Math.min(leg.slack, slack);
     leg.critical = leg.slack < EPSILON;
+    const part = leg.parts.find((entry) => Math.abs(entry.start - start) < EPSILON);
+    if (part) part.critical ||= slack < EPSILON;
+    else leg.parts.push({ start, end, critical: slack < EPSILON });
     if (job && !leg.waiting.includes(job)) leg.waiting.push(job);
     legs.set(key, leg);
   };
@@ -197,6 +202,13 @@ export function relatedJobs(links: readonly GanttLink[], keys: readonly string[]
       }
     }
   }
+  return result;
+}
+
+/** 这些任务停下时，跟着做不了的全部任务（含它们自己） */
+export function laterJobs(links: readonly GanttLink[], keys: readonly string[]): Set<string> {
+  const result = new Set(keys);
+  for (const key of result) for (const link of links) if (link.from === key) result.add(link.to);
   return result;
 }
 

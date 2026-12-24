@@ -593,7 +593,8 @@
       "library": "Blueprints et stock",
       "batches": "Lots et excédent",
       "crew": "Personnages et emplacements",
-      "optimize": "Optimisation"
+      "optimize": "Optimisation",
+      "freight": "Transport"
     },
     "shopping": {
       "copy": "Copier la liste",
@@ -930,7 +931,9 @@
         "job": "Frais de tâche",
         "science": "Invention et copie",
         "salesTax": "Taxe de vente",
-        "brokerFee": "Frais de courtage"
+        "brokerFee": "Frais de courtage",
+        "freight": "Fret",
+        "freightOut": "Fret des produits"
       },
       "gross": "Prix de vente",
       "open": "Voir la répartition des coûts",
@@ -958,6 +961,92 @@
       "criticalList": "Tâches critiques (elles fixent la fin)",
       "unassigned": "Aucun personnage ne peut faire {n} tâches, absentes ici : {names}",
       "noJob": "{name} est acheté et n’a pas de tâche."
+    },
+    "freight": {
+      "intro": "Choisissez un mode de transport pour chaque trajet. Coût et durée comptent dans le profit, le choix acheter ou fabriquer et le diagramme de Gantt ; les trajets sans choix ne comptent pas.",
+      "origin": "Provenance des matériaux",
+      "destination": "Destination des produits",
+      "follow": "Utiliser le lieu des prix",
+      "failed": "Les données de route ou de volume n’ont pas pu être chargées ; le fret peut manquer. Rechargez la page.",
+      "same": "Matériaux, production et vente sont dans le même système : rien à transporter.",
+      "inbound": "Fret des matériaux",
+      "outbound": "Fret des produits",
+      "delivered": "Produits livrés",
+      "estimate": "Durées estimées selon l’alignement et la vitesse de warp, avec 24 UA en moyenne par système ; les sauts ajoutent leur temps de recharge. Le chargement n’est pas compté ; saisissez vos heures par trajet si besoin.",
+      "kind": {
+        "in": "Matériaux entrants",
+        "move": "Transfert de composants",
+        "out": "Produits sortants"
+      },
+      "volume": "Volume",
+      "value": "Valeur de la cargaison",
+      "items": "Types d’objets : {n}",
+      "mode": {
+        "label": "Mode",
+        "none": "Ne pas compter",
+        "self": "Transport personnel",
+        "jump": "Fret par saut",
+        "courier": "Contrat de livraison"
+      },
+      "col": {
+        "trips": "Voyages",
+        "cost": "Coût",
+        "perM3": "Par m³",
+        "time": "Durée",
+        "loss": "Perte en cas d’échec"
+      },
+      "ship": "Vaisseau",
+      "capacity": "Soute m³",
+      "hours": "Heures par trajet",
+      "auto": "Estimé",
+      "gateRoute": "{jumps} sauts, {mode}",
+      "route": {
+        "shortest": "le plus court",
+        "highsec": "haute sécurité seule",
+        "avoid": "en évitant basse et nulle"
+      },
+      "jumpRoute": "Sauts : {jumps}, {ly} al au total",
+      "landing": ", arrivée à {system}, puis {jumps} sauts par portail",
+      "fuel": "Carburant",
+      "openMap": "Modifier la route sur la carte",
+      "applied": "La route de la carte est utilisée.",
+      "mismatch": "Le départ ou l’arrivée sur la carte ne correspond pas à ce trajet ; la route n’a pas été utilisée.",
+      "quote": "Récompense totale",
+      "rate": "ISK par m³",
+      "percent": "% de la garantie",
+      "collateral": "Garantie",
+      "days": "Jours avant livraison",
+      "maxVolume": "m³ max par contrat",
+      "unpriced": "Aucune récompense saisie ; elle compte pour 0.",
+      "chipTime": "Transport {time}",
+      "issue": {
+        "volume": "Le volume de certains objets est inconnu.",
+        "value": "Certains objets n’ont pas de prix ; la valeur est inconnue.",
+        "route": "Aucune route trouvée.",
+        "fuelPrice": "Les isotopes n’ont pas de prix.",
+        "ship": "Les données du vaisseau ne sont pas encore chargées."
+      },
+      "loss": {
+        "title": "Si la cargaison n’arrive pas",
+        "courier": "La cargaison est perdue et vous gardez la garantie du transporteur.",
+        "self": "Sans garantie quand vous transportez vous-même : toute la valeur est perdue.",
+        "net": "Perte nette :",
+        "short": "La garantie est inférieure à la valeur de",
+        "match": "Mettre la garantie à la valeur",
+        "invested": "Déjà investi dans cette cargaison :",
+        "rebuy": "La transporter à nouveau après rachat prend {time}.",
+        "remake": "La refabriquer et la transporter prend {time}.",
+        "stops": "Tâches qui s’arrêteraient : {n} ({names})",
+        "refund": "Aucune source officielle ne dit si la récompense est remboursée ; elle n’est pas comptée ici."
+      },
+      "template": {
+        "use": "Utiliser un modèle",
+        "name": "Nom du modèle",
+        "save": "Enregistrer comme modèle",
+        "remove": "Supprimer le modèle"
+      },
+      "cargo": "Liste de cargaison",
+      "moveNote": "Dans le diagramme de Gantt, chaque lot part dès qu’il est fabriqué ; le coût et les voyages supposent un transport groupé."
     }
   },
   "prices": {

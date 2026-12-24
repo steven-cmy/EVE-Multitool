@@ -5,6 +5,8 @@ import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
 import PlanSource from './PlanSource.vue';
 import { useNodeInfo } from './useNodeInfo';
+import { formatJobDuration } from '@/modules/industry/ui/format';
+import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -36,6 +38,11 @@ const props = defineProps<{
   env?: PlanEnv;
   /** 正在用库存抵扣：库存不够的材料画成橙色虚线 */
   stockOn: boolean;
+  /** 每种物品在路上的运费和时间；没选运法时没有 */
+  freight?: ReadonlyMap<number, { cost: number; seconds: number }>;
+  /** 这条连线要走哪一段路 */
+  legOf: (from: number, to: number) => FreightLeg | undefined;
+  systemName: (systemID: number) => string;
   /** 只看分歧项：给出集合时，集合外的节点淡化 */
   only?: ReadonlySet<number>;
 }>();
@@ -81,8 +88,25 @@ const isShort = (typeID: number) => {
   const node = props.plan.nodes.get(typeID);
   return props.stockOn && node?.method === 'buy' && !node.self && needed(node) > 0;
 };
-const edgeTitle = (edge: { from: number; to: number; quantity: number }) =>
-  `${props.nameOf(edge.from)} → ${props.nameOf(edge.to)}: ${whole(edge.quantity)}`;
+const legText = (leg: FreightLeg) =>
+  [
+    i18n.t(`plan.freight.mode.${leg.estimate.mode}`),
+    `${props.systemName(leg.from)} → ${props.systemName(leg.to)}`,
+    formatJobDuration(leg.estimate.seconds ?? 0),
+  ].join(' · ');
+const edgeTitle = (edge: { from: number; to: number; quantity: number }) => {
+  const leg = props.legOf(edge.from, edge.to);
+  return `${props.nameOf(edge.from)} → ${props.nameOf(edge.to)}: ${whole(edge.quantity)}${leg ? `\n${legText(leg)}` : ''}`;
+};
+/** 要运输的连线，在起点旁画一个标记 */
+const marks = computed(() =>
+  layout.value.edges.flatMap((edge) => {
+    const leg = props.legOf(edge.from, edge.to);
+    const card = layout.value.nodes.get(edge.from);
+    if (!leg || !card) return [];
+    return [{ ...edge, key: `${edge.from}-${edge.to}`, x: card.x + GEOMETRY.cardWidth + 14, y: card.y + card.h / 2, text: legText(leg) }];
+  }),
+);
 
 // ---- 缩放和拖动 ----
 const viewport = ref<HTMLElement>();
@@ -201,6 +225,20 @@ const toggle = (typeID: number) => {
               <title>{{ edgeTitle(edge) }}</title>
             </path>
           </svg>
+          <span
+            v-for="mark in marks"
+            :key="mark.key"
+            class="plan-flow-truck"
+            :class="{ 'is-dim': related && !edgeLit(mark.from, mark.to) }"
+            :style="{ left: `${mark.x}px`, top: `${mark.y}px` }"
+            :title="mark.text"
+            role="img"
+            :aria-label="mark.text"
+          >
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+              <path d="M1 3h8v7H1zM10 5h3l2 3v2h-5zM2.500 12a1.500 1.500 0 1 0 3 0 1.500 1.500 0 1 0-3 0zM10.500 12a1.500 1.500 0 1 0 3 0 1.500 1.500 0 1 0-3 0z" />
+            </svg>
+          </span>
           <div
             v-for="entry in cards"
             :key="entry.typeID"
@@ -223,7 +261,11 @@ const toggle = (typeID: number) => {
             @keydown.enter.self="toggleFocus(entry.typeID)"
             @keydown.space.self.prevent="toggleFocus(entry.typeID)"
           >
-            <div v-if="entry.uses > 1 || entry.node.fromStock > 0" class="plan-flow-chips">
+            <div v-if="entry.uses > 1 || entry.node.fromStock > 0 || freight?.has(entry.typeID)" class="plan-flow-chips">
+              <span v-if="freight?.has(entry.typeID)" class="plan-flow-chip is-freight"
+                >{{ freight.get(entry.typeID)!.cost === 0 ? i18n.t('plan.freight.chipTime', { time: formatJobDuration(freight.get(entry.typeID)!.seconds) }) : i18n.t('plan.cost.kind.freight') }}
+                <PriceText v-if="freight.get(entry.typeID)!.cost > 0" inline compact currency="" :value="freight.get(entry.typeID)!.cost"
+              /></span>
               <span v-if="entry.node.fromStock > 0" class="plan-flow-chip is-stock">{{
                 i18n.t('plan.tree.fromStock', { n: whole(entry.node.fromStock) })
               }}</span>
@@ -417,6 +459,26 @@ const toggle = (typeID: number) => {
   font-size: 11px;
   line-height: 16px;
   white-space: nowrap;
+}
+.plan-flow-chip.is-freight {
+  border-color: #9a7bea;
+}
+.plan-flow-truck {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 1px solid #9a7bea;
+  border-radius: 50%;
+  background: var(--panel);
+}
+.plan-flow-truck path {
+  fill: var(--text);
+}
+.plan-flow-truck.is-dim {
+  opacity: 0.2;
 }
 .plan-flow-chip.is-stock {
   border-color: var(--ok);

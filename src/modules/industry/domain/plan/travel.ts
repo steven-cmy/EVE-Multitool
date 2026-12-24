@@ -5,6 +5,8 @@
  * 跳跃燃料 = 光年 × 每光年用量 × 技能减免，冷却和疲劳按 EVE University：Jump drives；货船类的疲劳距离按 10% 算。
  * 官方没写燃料怎么取整，这里每跳向上取整。
  */
+import { jumpRange } from '@/modules/map/domain/jump';
+
 const AU = 149_597_870_700;
 /** 两座星门之间平均跃迁多远：SDE 里同星系星门两两距离的中位数约 24 AU */
 export const GATE_WARP_AU = 24;
@@ -51,29 +53,28 @@ export const DEFAULT_JUMP_HAULER = 28844;
 
 export type LevelOf = (skillID: number) => number;
 
-/** 把技能加成算进船的数值 */
+/** 把技能加成算进船的数值；不在上面列表里的船没有货舱加成 */
 export function skilledShip(base: ShipSpec, level: LevelOf): ShipSpec {
   const hauler = HAULERS.find((entry) => entry.typeID === base.typeID);
-  if (!hauler) return base;
-  const racial = level(hauler.racial);
-  const large = hauler.typeID !== 648;
+  const racial = hauler ? level(hauler.racial) : 0;
+  const large = base.typeID !== 648;
   const agility =
     base.agility *
     (1 - 0.02 * level(TRAVEL_SKILLS.spaceshipCommand)) *
     (1 - 0.05 * level(TRAVEL_SKILLS.evasiveManeuvering)) *
     (large ? 1 - 0.05 * level(TRAVEL_SKILLS.advancedSpaceshipCommand) : 1) *
-    (hauler.jump ? 1 - 0.05 * racial : 1);
+    (hauler?.jump ? 1 - 0.05 * racial : 1);
   return {
     ...base,
     agility,
     capacity: base.capacity * (1 + 0.05 * racial),
     jump: base.jump && {
       ...base.jump,
-      rangeLy: base.jump.rangeLy * (1 + 0.2 * level(TRAVEL_SKILLS.jumpDriveCalibration)),
+      rangeLy: jumpRange(base.jump.rangeLy, level(TRAVEL_SKILLS.jumpDriveCalibration), 20),
       fuelPerLy:
         base.jump.fuelPerLy *
         (1 - 0.1 * level(TRAVEL_SKILLS.jumpFuelConservation)) *
-        (1 - 0.1 * level(TRAVEL_SKILLS.jumpFreighters)),
+        (hauler?.jump ? 1 - 0.1 * level(TRAVEL_SKILLS.jumpFreighters) : 1),
     },
   };
 }
@@ -104,12 +105,12 @@ export function gateSeconds(ship: ShipSpec, jumps: number): number {
 export const jumpFuel = (ship: ShipSpec, lightYears: readonly number[]): number =>
   lightYears.reduce((sum, ly) => sum + Math.ceil(ly * (ship.jump?.fuelPerLy ?? 0) - 1e-9), 0);
 
-/** 连续跳跃要等的冷却，最后一跳之后不用等；疲劳在等待时按 1:1 消退 */
-export function jumpWaitSeconds(lightYears: readonly number[]): number {
+/** 连续跳跃要等的冷却，最后一跳之后不用等；疲劳在等待时按 1:1 消退。货船只按一成距离算疲劳 */
+export function jumpWaitSeconds(lightYears: readonly number[], hauler = true): number {
   let fatigue = 0;
   let minutes = 0;
   lightYears.forEach((ly, index) => {
-    const effective = ly * 0.1;
+    const effective = hauler ? ly * 0.1 : ly;
     const cooldown = Math.min(30, Math.max(fatigue / 10, 1 + effective));
     fatigue = Math.min(300, Math.max(fatigue, 10) * (1 + effective));
     if (index === lightYears.length - 1) return;

@@ -8,7 +8,9 @@
  */
 import type { PlanJob, PlanNode, ResolvedPlan } from './resolve';
 import { inventionMaterials } from './chain';
-import { gateSeconds, jumpFuel, jumpWaitSeconds, DEFAULT_HAULER, DEFAULT_JUMP_HAULER, GATE_SECONDS, type ShipSpec } from './travel';
+import { ROUTE_MODES } from '@/modules/map/domain/routePlan';
+import type { RouteMode } from '@/modules/map/domain/routing';
+import { gateSeconds, jumpFuel, jumpWaitSeconds, DEFAULT_HAULER, DEFAULT_JUMP_HAULER, GATE_SECONDS, HAULERS, type ShipSpec } from './travel';
 
 export const FREIGHT_MODES = ['none', 'self', 'jump', 'courier'] as const;
 export type FreightMode = (typeof FREIGHT_MODES)[number];
@@ -37,6 +39,15 @@ export interface LegSettings {
   capacity?: number;
   /** 手填的单程小时 */
   hours?: number;
+  /** 走星门的路线：和星图的路线规划是同一组条件 */
+  routeMode: RouteMode;
+  via: number[];
+  avoid: number[];
+  /** 跳跃路线：和星图的跳跃规划是同一组条件 */
+  jumpVia: number[];
+  jumpAvoid: number[];
+  /** 跳货最后跳到哪里（终点在高安时）；不填就自动找最近的 */
+  landing?: number;
   courier: CourierTerms;
 }
 
@@ -51,6 +62,11 @@ export const defaultLeg = (): LegSettings => ({
   mode: 'none',
   shipTypeID: DEFAULT_HAULER,
   jumpShipTypeID: DEFAULT_JUMP_HAULER,
+  routeMode: 'avoid',
+  via: [],
+  avoid: [],
+  jumpVia: [],
+  jumpAvoid: [],
   courier: { perM3: 0, collateralPercent: 0, days: 0 },
 });
 export const defaultFreight = (): FreightState => ({ legs: {} });
@@ -59,6 +75,8 @@ const amount = (value: unknown): number => (typeof value === 'number' && Number.
 const optional = (value: unknown, min = 0): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= min ? value : undefined;
 const id = (value: unknown): number | undefined => (Number.isInteger(value) && (value as number) > 0 ? (value as number) : undefined);
+
+const idList = (value: unknown): number[] => (Array.isArray(value) ? value.flatMap((entry) => id(entry) ?? []) : []);
 
 export function parseLeg(raw: unknown): LegSettings {
   const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -69,6 +87,12 @@ export function parseLeg(raw: unknown): LegSettings {
     jumpShipTypeID: id(v.jumpShipTypeID) ?? DEFAULT_JUMP_HAULER,
     capacity: optional(v.capacity, 1),
     hours: optional(v.hours),
+    routeMode: ROUTE_MODES.find((mode) => mode === v.routeMode) ?? 'avoid',
+    via: idList(v.via),
+    avoid: idList(v.avoid),
+    jumpVia: idList(v.jumpVia),
+    jumpAvoid: idList(v.jumpAvoid),
+    landing: id(v.landing),
     courier: {
       quote: optional(c.quote),
       perM3: amount(c.perM3),
@@ -174,7 +198,8 @@ export function possibleLegs(sites: FreightSites): Omit<Cargo, 'items'>[] {
 export interface JumpPath {
   /** 每一跳多少光年 */
   lightYears: number[];
-  /** 跳完之后还要走几道星门（终点在高安，诱导开不进去） */
+  /** 跳到哪里，之后还要走几道星门（终点在高安，诱导开不进去） */
+  landing?: number;
   gates: number;
 }
 
@@ -258,7 +283,7 @@ export function estimateLeg(settings: LegSettings, mode: FreightMode, load: Load
     // 趟数多时疲劳很快到上限，只模拟前 60 跳，其余按比例
     const all = path.lightYears.length * ways;
     const sample = Array.from({ length: Math.min(60, all) }, (_, index) => path.lightYears[index % path.lightYears.length]!);
-    const wait = jumpWaitSeconds(sample) * (sample.length > 1 ? (all - 1) / (sample.length - 1) : 1);
+    const wait = jumpWaitSeconds(sample, HAULERS.some((entry) => entry.typeID === ship.typeID)) * (sample.length > 1 ? (all - 1) / (sample.length - 1) : 1);
     seconds = wait + all * GATE_SECONDS + gateSeconds(ship, path.gates) * ways;
   }
   return result({
@@ -446,6 +471,37 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
       .filter((leg) => leg.kind === 'out' && leg.estimate.mode !== 'none')
       .map((leg) => ({ key: leg.key, seconds: leg.estimate.seconds ?? 0 })),
   };
+}
+
+/** 每种物品在路上的运费和时间；同一种物品走几段路时费用相加，时间取最长的 */
+export function freightByItem(
+  freight: PlanFreight,
+  input: Pick<FreightInput, 'volumes' | 'materialPrices' | 'productPrices'>,
+): Map<number, { cost: number; seconds: number }> {
+  const result = new Map<number, { cost: number; seconds: number }>();
+  for (const leg of freight.legs) {
+    if (leg.estimate.mode === 'none') continue;
+    const prices = leg.kind === 'out' ? input.productPrices : input.materialPrices;
+    for (const [typeID, quantity] of leg.items) {
+      const entry = result.get(typeID) ?? { cost: 0, seconds: 0 };
+      entry.cost +=
+        share(leg.estimate.byVolume, leg.load.volume, quantity * (input.volumes.get(typeID) ?? Number.NaN)) +
+        share(leg.estimate.byValue, leg.load.value, quantity * (prices.get(typeID) ?? Number.NaN));
+      entry.seconds = Math.max(entry.seconds, leg.estimate.seconds ?? 0);
+      result.set(typeID, entry);
+    }
+  }
+  return result;
+}
+
+/** 从一种物品到用它的那个产物，中间要不要走一段选了运法的路 */
+export function legBetween(plan: ResolvedPlan, freight: PlanFreight, sites: FreightSites, from: number, to: number): FreightLeg | undefined {
+  const [child, node] = [plan.nodes.get(from), plan.nodes.get(to)];
+  if (!child || !node?.recipe) return undefined;
+  const origin = made(child) ? siteOfKind(child.recipe!.kind, sites) : sites.materials;
+  const key = origin && legKey(made(child) ? 'move' : 'in', origin, siteOfKind(node.recipe.kind, sites));
+  const leg = freight.legs.find((entry) => entry.key === key);
+  return leg && leg.estimate.mode !== 'none' && leg.items.has(from) ? leg : undefined;
 }
 
 // ---------------------------------------------------------------------------

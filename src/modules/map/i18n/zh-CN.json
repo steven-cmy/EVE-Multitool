@@ -91,7 +91,8 @@
       "to": "终点星系",
       "avoid": "避开的星系",
       "pick": "请选择起点和终点。",
-      "noRoute": "按当前设置找不到从 {from} 到 {to} 的路线。"
+      "noRoute": "按当前设置找不到从 {from} 到 {to} 的路线。",
+      "handBack": "采用这条路线"
     },
     "route": {
       "shortest": "最短",

@@ -168,6 +168,9 @@
                   </p>
                   <template v-else>
                     <p>{{ $t('map.route.jumps', { count: route.systems.length - 1 }) }}</p>
+                    <n-button v-if="canHandBack" size="small" type="primary" @click="handBack('route')">{{
+                      $t('map.plan.handBack')
+                    }}</n-button>
                     <SendWaypoints :targets="stops.slice(1)" :all="route.systems.slice(1)" />
                   </template>
                   <RouteList
@@ -241,6 +244,13 @@
                       })
                     }}
                   </p>
+                  <n-button
+                    v-if="canHandBack && !jumpRoute.failed"
+                    size="small"
+                    type="primary"
+                    @click="handBack('jump')"
+                    >{{ $t('map.plan.handBack') }}</n-button
+                  >
                   <RouteList
                     :rows="jumpRows"
                     :regions="universe.regions"
@@ -299,7 +309,6 @@ import {
   FIRST_UNKNOWN_SPACE_ID,
   jumpRange,
   lightYears,
-  planJumpRoute,
   systemsInRange,
 } from '../domain/jump';
 import {
@@ -310,7 +319,8 @@ import {
 } from '../domain/entityHeat';
 import { HOLDING_KINDS, type HoldingKind } from '../domain/holdings';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
-import { planRoute, type RouteMode } from '../domain/routing';
+import type { RouteMode } from '../domain/routing';
+import { gateRouteOf, jumpRouteOf, routeQuery } from '../domain/routePlan';
 import type { MapMode, MapSystem } from '../domain/types';
 import { loadUniverse, type Universe } from '../domain/universe';
 import RouteList from './RouteList.vue';
@@ -415,6 +425,8 @@ watch([...urlState, period, playersOnly, variantQuery, entityRef, entityDays], (
     put('entity', `${entityRef.value.kind}:${entityRef.value.id}`);
     put('edays', entityDays.value === 30 ? undefined : entityDays.value);
   }
+  put('use', user.use);
+  put('key', user.key);
   router.replace({ query: next }).catch(() => undefined);
 });
 
@@ -528,13 +540,26 @@ const legend = computed(() => {
 const stops = computed(() =>
   [from.value, ...via.value, to.value].filter((id): id is number => !!id),
 );
+const routePlan = (start: number, end: number) => ({
+  from: start,
+  to: end,
+  via: via.value,
+  avoid: avoid.value,
+  mode: routeMode.value,
+});
+/** 从别的工具打开时，把路线带回那个页面 */
+const user = { use: query('use'), key: query('key') };
+const canHandBack = computed(
+  () => !!user.key && router.hasRoute(user.use) && !!from.value && !!to.value,
+);
+const handBack = (kind: 'route' | 'jump') => {
+  if (!from.value || !to.value) return;
+  const offer = { ...routePlan(from.value, to.value), tab: kind, ship: shipID.value ?? undefined };
+  router.push({ name: user.use, query: { ...routeQuery(offer), key: user.key } });
+};
 const route = computed(() => {
   if (!graph.value || !universe.value || !from.value || !to.value) return undefined;
-  return planRoute(graph.value, stops.value, {
-    mode: routeMode.value,
-    avoid: new Set(avoid.value),
-    securityOf: (id) => systems.value.get(id)?.security ?? 0,
-  });
+  return gateRouteOf(systems.value, graph.value, routePlan(from.value, to.value));
 });
 const routeRows = computed(() =>
   (route.value?.systems ?? []).flatMap((id) => {
@@ -571,7 +596,7 @@ const jumpRoute = computed(() => {
   if (tab.value !== 'jump' || !universe.value || !range.value || !from.value || !to.value) {
     return undefined;
   }
-  return planJumpRoute(systems.value, stops.value, range.value, new Set(avoid.value));
+  return jumpRouteOf(systems.value, routePlan(from.value, to.value), range.value);
 });
 const jumpRows = computed(() =>
   (jumpRoute.value?.systems ?? []).flatMap((id, index, all) => {

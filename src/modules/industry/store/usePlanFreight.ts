@@ -3,13 +3,12 @@ import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import type { MarketLocation } from '@/core/capabilities/prices';
 import { getSearchRowMap, getType, getTypeDogma } from '@/core/sde';
 import { loadGateGraph } from '@/core/sde/gates';
-import { jumpsFrom, type GateGraph } from '@/core/sde/gateRoute';
+import type { GateGraph } from '@/core/sde/gateRoute';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { canJumpTo, findJumpRoute, lightYears } from '@/modules/map/domain/jump';
-import { findRoute } from '@/modules/map/domain/routing';
+import { gateRouteOf, jumpDelivery, jumpDistances } from '@/modules/map/domain/routePlan';
 import { loadUniverse, type Universe } from '@/modules/map/domain/universe';
-import { possibleLegs, defaultLeg, type FreightSites, type FreightState, type JumpPath, type LegContext } from '@/modules/industry/domain/plan/freight';
-import { HAULERS, skilledShip, type LevelOf, type ShipSpec } from '@/modules/industry/domain/plan/travel';
+import { possibleLegs, defaultLeg, type FreightSites, type FreightState, type LegContext } from '@/modules/industry/domain/plan/freight';
+import { HAULERS, skilledShip, TRAVEL_SKILLS, type LevelOf, type ShipSpec } from '@/modules/industry/domain/plan/travel';
 
 /** 四族同位素，跳货的燃料 */
 export const ISOTOPES = [16274, 17887, 17888, 17889];
@@ -44,28 +43,6 @@ async function loadShip(typeID: number): Promise<ShipSpec | undefined> {
     speed,
     jump: rangeLy && fuelTypeID && fuelPerLy ? { rangeLy, fuelTypeID, fuelPerLy } : undefined,
   };
-}
-
-/** 跳跃路线；终点在高安时先跳到附近能开诱导的星系，再走星门 */
-function jumpPathOf(universe: Universe, graph: GateGraph, from: number, to: number, range: number): JumpPath | undefined {
-  const goal = universe.systems.get(to);
-  if (!goal) return undefined;
-  const ends = canJumpTo(goal)
-    ? [[to, 0] as const]
-    : [...jumpsFrom(graph, to)]
-        .filter(([id]) => {
-          const system = universe.systems.get(id);
-          return id !== from && !!system && canJumpTo(system);
-        })
-        .sort((a, b) => a[1] - b[1])
-        .slice(0, 5);
-  for (const [end, gates] of ends) {
-    const route = findJumpRoute(universe.systems, from, end, range);
-    if (!route) continue;
-    const systems = route.map((id) => universe.systems.get(id)!);
-    return { lightYears: systems.slice(1).map((system, index) => lightYears(systems[index]!, system)), gates };
-  }
-  return undefined;
 }
 
 /** 物流要用的数据：打包体积、路线、货船、同位素价格。路段的费用和时间在 plan/freight.ts 里算 */
@@ -109,16 +86,22 @@ export function usePlanFreight(input: {
   const universe = shallowRef<Universe>();
   const graph = shallowRef<GateGraph>();
   const ships = shallowRef<ReadonlyMap<number, ShipSpec>>(new Map());
+  /** 列表里的货船，加上从星图带回来的别的船 */
+  const shipIDs = computed(() => {
+    const used = Object.values(input.state.value.legs).flatMap((leg) => [leg.shipTypeID, leg.jumpShipTypeID]);
+    return [...new Set([...HAULERS.map((entry) => entry.typeID), ...used])].join();
+  });
   const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
   watch(
-    [() => legs.value.length > 0, lang],
-    async ([needed]) => {
+    [() => legs.value.length > 0, lang, shipIDs],
+    async ([needed, , list]) => {
       if (!needed) return;
+      const wanted = list.split(',').map(Number);
       try {
         const [world, gates, specs] = await Promise.all([
           loadUniverse(lang.value),
           loadGateGraph(),
-          ships.value.size ? [...ships.value.values()] : Promise.all(HAULERS.map((entry) => loadShip(entry.typeID))),
+          Promise.all(wanted.map((typeID) => ships.value.get(typeID) ?? loadShip(typeID))),
         ]);
         universe.value = world;
         graph.value = gates;
@@ -145,24 +128,27 @@ export function usePlanFreight(input: {
       const ship = skilled.value.get(settings.shipTypeID);
       const jumpShip = skilled.value.get(settings.jumpShipTypeID);
       const range = jumpShip?.jump?.rangeLy;
-      const route =
-        world && gates
-          ? once(`gate:${leg.from}:${leg.to}`, () =>
-              findRoute(gates, leg.from, leg.to, { mode: 'avoid', securityOf: (id) => world.systems.get(id)?.security ?? 0 }),
-            )
+      const plan = { from: leg.from, to: leg.to, via: settings.via, avoid: settings.avoid, mode: settings.routeMode };
+      const jump = { from: leg.from, to: leg.to, via: settings.jumpVia, avoid: settings.jumpAvoid };
+      const route = world && gates ? once(`gate:${JSON.stringify(plan)}`, () => gateRouteOf(world.systems, gates, plan)) : undefined;
+      const delivery =
+        world && gates && range
+          ? once(`jump:${JSON.stringify(jump)}:${range}:${settings.landing}`, () => jumpDelivery(world.systems, gates, jump, range, settings.landing))
           : undefined;
       result.set(leg.key, {
         ship,
         jumpShip,
-        gateJumps: route && route.length - 1,
-        jumpPath: world && gates && range ? once(`jump:${leg.from}:${leg.to}:${range}`, () => jumpPathOf(world, gates, leg.from, leg.to, range)) : undefined,
+        gateJumps: route && !route.failed ? route.systems.length - 1 : undefined,
+        jumpPath: delivery && { lightYears: jumpDistances(world!.systems, delivery.systems), landing: delivery.landing, gates: delivery.gates },
         fuelPrice: jumpShip?.jump && input.prices.value.get(jumpShip.jump.fuelTypeID),
       });
     }
     return result;
   });
   const systemName = (id: number) => universe.value?.systems.get(id)?.name ?? '…';
-  return { volumes, contexts, legs, ships: skilled, systemName, failed };
+  const systems = computed(() => universe.value?.systems ?? new Map());
+  const jumpSkill = computed(() => input.level(TRAVEL_SKILLS.jumpDriveCalibration));
+  return { volumes, jumpSkill, contexts, legs, ships: skilled, systems, systemName, failed };
 }
 
 export type PlanFreightData = ReturnType<typeof usePlanFreight>;

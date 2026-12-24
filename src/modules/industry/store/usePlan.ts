@@ -40,7 +40,7 @@ import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/st
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
-import { freightRates, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
+import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
@@ -413,6 +413,10 @@ export function usePlan() {
   const summarize = (target: ResolvedPlan) =>
     summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: freightOf(target) });
   const freight = computed(() => (plan.value ? freightOf(plan.value) : undefined));
+  /** 图上标运输用：每种物品的运费和时间，两个物品之间走哪一段路 */
+  const itemFreight = computed(() => (freight.value ? freightByItem(freight.value, freightInput.value) : undefined));
+  const edgeLeg = (from: number, to: number) =>
+    plan.value && freight.value ? legBetween(plan.value, freight.value, freightSites.value, from, to) : undefined;
   /** 比较买和造用的到手价：市场价加运费，运费按装满算 */
   const rateOf = computed(() =>
     freightRates({
@@ -562,6 +566,8 @@ export function usePlan() {
     priceProfile,
     plan,
     freight,
+    itemFreight,
+    edgeLeg,
     freightSites,
     freightData,
     env,

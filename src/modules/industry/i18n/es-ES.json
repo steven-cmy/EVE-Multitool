@@ -593,7 +593,8 @@
       "library": "Planos y existencias",
       "batches": "Lotes y sobrante",
       "crew": "Personajes y ranuras",
-      "optimize": "Optimización"
+      "optimize": "Optimización",
+      "freight": "Transporte"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -930,7 +931,9 @@
         "job": "Tasas de trabajo",
         "science": "Invención y copia",
         "salesTax": "Impuesto de venta",
-        "brokerFee": "Comisión de corretaje"
+        "brokerFee": "Comisión de corretaje",
+        "freight": "Flete",
+        "freightOut": "Flete de productos"
       },
       "gross": "Precio de venta",
       "open": "Ver desglose de costes",
@@ -958,6 +961,92 @@
       "criticalList": "Trabajos críticos (marcan el final)",
       "unassigned": "Ningún personaje puede hacer {n} trabajos y no aparecen aquí: {names}",
       "noJob": "{name} se compra, no tiene trabajo."
+    },
+    "freight": {
+      "intro": "Elige cómo transportar cada tramo. El coste y el tiempo cuentan en el beneficio, en comprar o fabricar y en el diagrama de Gantt; los tramos sin elegir no cuentan.",
+      "origin": "Origen de los materiales",
+      "destination": "Destino de los productos",
+      "follow": "Usar el lugar de precios",
+      "failed": "No se pudieron cargar los datos de rutas o volúmenes; puede faltar el flete. Recarga la página.",
+      "same": "Los materiales, la producción y la venta están en el mismo sistema; no hay nada que transportar.",
+      "inbound": "Flete de materiales",
+      "outbound": "Flete de productos",
+      "delivered": "Productos entregados",
+      "estimate": "Los tiempos son estimaciones según alineación y velocidad de warp, con 24 UA de media por sistema; al saltar se suman los enfriamientos. No incluye carga y descarga; puedes escribir tus horas por trayecto.",
+      "kind": {
+        "in": "Entrada de materiales",
+        "move": "Traslado de componentes",
+        "out": "Salida de productos"
+      },
+      "volume": "Volumen",
+      "value": "Valor de la carga",
+      "items": "Tipos de objeto: {n}",
+      "mode": {
+        "label": "Método",
+        "none": "No contar",
+        "self": "Transporte propio",
+        "jump": "Carga por salto",
+        "courier": "Contrato de mensajería"
+      },
+      "col": {
+        "trips": "Viajes",
+        "cost": "Coste",
+        "perM3": "Por m³",
+        "time": "Tiempo",
+        "loss": "Pérdida si falla"
+      },
+      "ship": "Nave",
+      "capacity": "Bodega m³",
+      "hours": "Horas por trayecto",
+      "auto": "Estimado",
+      "gateRoute": "{jumps} saltos, {mode}",
+      "route": {
+        "shortest": "ruta más corta",
+        "highsec": "solo alta seguridad",
+        "avoid": "evitando baja y nula"
+      },
+      "jumpRoute": "Saltos: {jumps}, {ly} al en total",
+      "landing": ", llegada a {system} y luego {jumps} saltos por portal",
+      "fuel": "Combustible",
+      "openMap": "Cambiar la ruta en el mapa",
+      "applied": "Se usa la ruta del mapa.",
+      "mismatch": "El origen o destino del mapa no coincide con este tramo; no se usó la ruta.",
+      "quote": "Recompensa total",
+      "rate": "ISK por m³",
+      "percent": "% de la garantía",
+      "collateral": "Garantía",
+      "days": "Días hasta la entrega",
+      "maxVolume": "m³ máx. por contrato",
+      "unpriced": "Aún no hay recompensa; cuenta como 0.",
+      "chipTime": "Transporte {time}",
+      "issue": {
+        "volume": "Falta el volumen de algunos objetos.",
+        "value": "Algunos objetos no tienen precio; se desconoce el valor.",
+        "route": "No se encontró ruta.",
+        "fuelPrice": "Los isótopos no tienen precio.",
+        "ship": "Aún no se han cargado los datos de la nave."
+      },
+      "loss": {
+        "title": "Si la carga no llega",
+        "courier": "Pierdes la carga y te quedas con la garantía del transportista.",
+        "self": "Si transportas tú no hay garantía: se pierde todo el valor.",
+        "net": "Pérdida neta:",
+        "short": "La garantía es inferior al valor en",
+        "match": "Igualar la garantía al valor",
+        "invested": "Ya invertido en esta carga:",
+        "rebuy": "Volver a transportarla tras recomprar lleva {time}.",
+        "remake": "Fabricarla y transportarla otra vez lleva {time}.",
+        "stops": "Trabajos que se detendrían: {n} ({names})",
+        "refund": "No hay confirmación oficial de si se devuelve la recompensa; no se cuenta aquí."
+      },
+      "template": {
+        "use": "Usar plantilla",
+        "name": "Nombre de la plantilla",
+        "save": "Guardar como plantilla",
+        "remove": "Eliminar plantilla"
+      },
+      "cargo": "Lista de carga",
+      "moveNote": "En el diagrama de Gantt cada lote se transporta en cuanto se fabrica; el coste y los viajes suponen moverlo todo junto."
     }
   },
   "prices": {

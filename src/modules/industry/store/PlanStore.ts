@@ -384,7 +384,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
   // ---- 物流 ----
   function setLeg(key: string, patch: Partial<LegSettings>) {
     const { legs } = state.value.freight;
-    state.value.freight.legs = { ...legs, [key]: { ...(legs[key] ?? defaultLeg()), ...plain(patch) } };
+    state.value.freight.legs = { ...legs, [key]: { ...(legs[key] ?? defaultLeg()), ...patch } };
   }
   /** 材料从哪个星系运来、成品运到哪里；不传就跟着取价地点 */
   function setFreightEnd(end: 'originSystemId' | 'destinationSystemId', systemId: number | undefined) {

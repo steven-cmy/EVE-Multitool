@@ -14,7 +14,7 @@ const known = computed(() => Number.isFinite(props.steps.profit) && props.steps.
 const spent = computed(() => props.steps.steps.reduce((sum, step) => sum + step.cost, 0));
 const full = computed(() => Math.max(props.steps.gross, spent.value));
 const segments = computed(() => [
-  ...props.steps.steps.map((step) => ({ key: step.key as string, cost: step.cost })),
+  ...props.steps.steps.filter((step) => step.cost !== 0 || !step.key.startsWith('freight')).map((step) => ({ key: step.key as string, cost: step.cost })),
   ...(props.steps.profit > 0 ? [{ key: 'profit', cost: props.steps.profit }] : []),
 ]);
 const percent = (cost: number) => `${((cost / props.steps.gross) * 100).toFixed(1)}%`;
