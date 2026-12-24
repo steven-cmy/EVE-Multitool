@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Utilisé par",
       "usedWith": "Utilisé avec",
+      "refinesInto": "Produits du retraitement",
       "refinedFrom": "Issu du retraitement",
       "industry": "Industrie",
       "process": "Processus",
@@ -179,6 +180,14 @@
       "random": "Une plage indique une quantité aléatoire comprise dans celle-ci.",
       "oneOf": "{name} ne donne à chaque fois qu’un seul minéral parmi plusieurs.",
       "empty": "Aucun objet ne donne celui-ci par retraitement."
+    },
+    "refines": {
+      "item": "Produit",
+      "each": "Obtenu par unité",
+      "portion": "Un lot compte {count} unités ; un reste inférieur à un lot complet ne peut pas être retraité.",
+      "scrap": "Son retraitement dépend de la compétence « Traitement de la ferraille » ; le rendement maximal est de 55 %.",
+      "gas": "Le gaz comprimé est décompressé, pas retraité ; une partie est perdue.",
+      "open": "Ouvrir dans l’outil de retraitement"
     }
   },
   "browse": {

@@ -32,6 +32,8 @@ export interface TypeFlags {
   usedWith: number[];
   /** 能由别的物品精炼得到的物品；旧索引没有 */
   refinedFrom?: number[];
+  /** 能精炼出东西的物品；旧索引没有 */
+  refinesInto?: number[];
 }
 
 /**
@@ -79,7 +81,7 @@ export const loadTypeRelations = loadJson<TypeRelations>('type-relations.json');
 export const loadTypeFlags = loadJson<TypeFlags>('type-flags.json');
 
 let flagSets: Promise<
-  Record<'manufacturing' | 'reaction' | 'usedBy' | 'usedWith' | 'refinedFrom', Set<number>>
+  Record<'manufacturing' | 'reaction' | 'usedBy' | 'usedWith' | 'refinedFrom' | 'refinesInto', Set<number>>
 > | null = null;
 
 /** 这个物品有哪些标签有内容；文件读不到时抛错（调用方决定怎么降级） */
@@ -89,6 +91,7 @@ export async function getTypeTabFlags(typeID: number): Promise<{
   usedBy: boolean;
   usedWith: boolean;
   refinedFrom: boolean;
+  refinesInto: boolean;
 }> {
   if (!flagSets) {
     flagSets = loadTypeFlags()
@@ -98,6 +101,7 @@ export async function getTypeTabFlags(typeID: number): Promise<{
         usedBy: new Set(data.usedBy),
         usedWith: new Set(data.usedWith),
         refinedFrom: new Set(data.refinedFrom ?? []),
+        refinesInto: new Set(data.refinesInto ?? []),
       }))
       .catch((error) => {
         flagSets = null;
@@ -111,5 +115,6 @@ export async function getTypeTabFlags(typeID: number): Promise<{
     usedBy: sets.usedBy.has(typeID),
     usedWith: sets.usedWith.has(typeID),
     refinedFrom: sets.refinedFrom.has(typeID),
+    refinesInto: sets.refinesInto.has(typeID),
   };
 }

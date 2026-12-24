@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Usado por",
       "usedWith": "Se usa con",
+      "refinesInto": "Resultado del reprocesado",
       "refinedFrom": "Se obtiene al reprocesar",
       "industry": "Industria",
       "process": "Proceso",
@@ -179,6 +180,14 @@
       "random": "Un intervalo indica una cantidad aleatoria dentro de él.",
       "oneOf": "{name} da cada vez solo uno de varios minerales.",
       "empty": "Ningún objeto se reprocesa en este."
+    },
+    "refines": {
+      "item": "Resultado",
+      "each": "Se obtiene por unidad",
+      "portion": "Un lote son {count} unidades; lo que no llegue a un lote completo no se puede reprocesar.",
+      "scrap": "Se reprocesa con la habilidad «Procesamiento de chatarra»; el rendimiento máximo es del 55 %.",
+      "gas": "El gas comprimido se descomprime, no se reprocesa; en el proceso se pierde una parte.",
+      "open": "Abrir en la herramienta de reprocesado"
     }
   },
   "browse": {

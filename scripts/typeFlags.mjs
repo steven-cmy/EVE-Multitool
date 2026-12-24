@@ -11,6 +11,7 @@
  *  - fittingRows  装配索引行 [typeID, categoryID, groupID, meta, market, slot, cpu, power, cal, shipTypes, shipGroups, ...]
  *  - materialIDs  蓝图（制造 / 反应 / 发明）里出现过的材料 typeID
  *  - manufacturing / reaction  有对应蓝图活动的产物 typeID
+ *  - refinesInto  自己能精炼出东西的已发布物品 typeID
  *  - refinedFrom  能由别的已发布物品精炼得到的 typeID（见 createRefiningCollector）
  */
 const SHIP_CATEGORY_ID = 6;
@@ -29,6 +30,7 @@ export function computeTypeFlags({
   manufacturing,
   reaction,
   refinedFrom,
+  refinesInto,
 }) {
   const usedBy = new Set(materialIDs);
   const usedWith = new Set();
@@ -78,6 +80,7 @@ export function computeTypeFlags({
     usedBy: sorted(usedBy),
     usedWith: sorted(usedWith),
     refinedFrom: sorted(new Set(refinedFrom)),
+    refinesInto: sorted(new Set(refinesInto)),
   };
 }
 
@@ -89,6 +92,8 @@ export function createRefiningCollector() {
   /** @type {Map<number, number>} typeID → 每份个数 */
   const sources = new Map();
   const materialIDs = new Set();
+  /** @type {number[]} */
+  const sourceIDs = [];
   /** @type {[number, number][]} */
   const portions = [];
   return {
@@ -103,6 +108,7 @@ export function createRefiningCollector() {
       if (portion === undefined || materials.length === 0) {
         return;
       }
+      sourceIDs.push(record.typeID);
       for (const material of materials) {
         materialIDs.add(material.materialTypeID);
       }
@@ -111,6 +117,6 @@ export function createRefiningCollector() {
       }
     },
     /** portions 摊平成 [typeID, 每份个数, …]，只列每份不是 1 个的 */
-    finish: () => ({ materialIDs, portions: portions.sort((a, b) => a[0] - b[0]).flat() }),
+    finish: () => ({ materialIDs, sourceIDs, portions: portions.sort((a, b) => a[0] - b[0]).flat() }),
   };
 }

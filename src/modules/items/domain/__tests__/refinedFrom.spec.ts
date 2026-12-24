@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SdeSearchRow, SdeTypeMaterial } from '@/core/sde';
-import { formatAmount, refinedFrom } from '../refinedFrom';
+import { formatAmount, refinedFrom, refineOutputs } from '../refinedFrom';
 
 const row = (id: number, en: string, group: number, volume: number): [number, SdeSearchRow] => [
   id,
@@ -65,6 +65,18 @@ describe('refinedFrom', () => {
     expect(others.map((s) => s.key)).toEqual(['gas']);
     expect(items[0]!.entries[0]).toMatchObject({ typeID: 587, portion: 1, quantity: 32000 });
     expect(run([makes(587, 1)], 35)).toEqual({ ores: [], others: [], items: [] });
+  });
+
+  it('精炼产出：固定的和随机的都列出来，没有记录时为空', () => {
+    expect(refineOutputs(makes(1230, 400))).toEqual({ outputs: [{ typeID: 34, quantity: 400 }], oneOfMany: false });
+    expect(refineOutputs({ typeID: 90041, materials: [], randomizedMaterials: [range(34), range(35)] })).toEqual({
+      outputs: [
+        { typeID: 34, quantity: 10, quantityMax: 20 },
+        { typeID: 35, quantity: 10, quantityMax: 20 },
+      ],
+      oneOfMany: true,
+    });
+    expect(refineOutputs(undefined).outputs).toEqual([]);
   });
 
   it('数量按语言分组，范围用短横连接', () => {

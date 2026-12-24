@@ -35,6 +35,13 @@ export default defineModule({
         byFlags(ctx.type.typeID, (flags) => flags.usedWith),
     },
     {
+      key: 'refinesInto',
+      labelKey: 'types.tabs.refinesInto',
+      order: 24,
+      component: () => import('./ui/tabs/RefinesIntoTab.vue'),
+      supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinesInto),
+    },
+    {
       key: 'refinedFrom',
       labelKey: 'types.tabs.refinedFrom',
       order: 25,

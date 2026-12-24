@@ -878,13 +878,14 @@ const typeFlags = computeTypeFlags({
   manufacturing: manufacturingProducts,
   reaction: reactionProducts,
   refinedFrom: refining.materialIDs,
+  refinesInto: refining.sourceIDs,
 });
 fs.writeFileSync(
   TYPE_FLAGS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, ...typeFlags }),
 );
 console.log(
-  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom)`,
+  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {

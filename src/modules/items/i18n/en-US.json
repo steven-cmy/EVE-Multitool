@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Used by",
       "usedWith": "Used with",
+      "refinesInto": "Reprocesses into",
       "refinedFrom": "Reprocessed from",
       "industry": "Industry",
       "process": "Process",
@@ -179,6 +180,14 @@
       "random": "A range means the amount is random within it.",
       "oneOf": "{name} gives only one of several minerals each time.",
       "empty": "Nothing reprocesses into this item."
+    },
+    "refines": {
+      "item": "Output",
+      "each": "Yield per unit",
+      "portion": "One portion is {count} units; anything short of a full portion cannot be reprocessed.",
+      "scrap": "It is reprocessed with the Scrapmetal Processing skill, at 55% at most.",
+      "gas": "Compressed gas is decompressed, not reprocessed; some gas is lost in the process.",
+      "open": "Open in the reprocessing tool"
     }
   },
   "browse": {
