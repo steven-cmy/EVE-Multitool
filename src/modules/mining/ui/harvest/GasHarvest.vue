@@ -14,6 +14,7 @@
         class="harvest-filter-select"
       />
     </div>
+    <PlanRequest v-if="request && wanted" :request="request" :name="wanted.name" :per-hour="wanted.unitsPerHour" :ore="false" />
     <n-data-table
       :single-line="false"
       :columns="columns"
@@ -43,6 +44,8 @@ import { computed, h, nextTick, onMounted, reactive, ref, watch, type PropType }
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { basisPrice, type PriceBasis } from '@/shared/market/priceBasis';
+import type { SupplyRequest } from '@/modules/industry';
+import PlanRequest from '@/modules/mining/ui/PlanRequest.vue';
 import MinerBreakdown from '@/modules/mining/ui/MinerBreakdown.vue';
 import type { FleetGasRate } from '@/modules/mining/domain/fleet';
 
@@ -59,6 +62,8 @@ const props = defineProps({
     type: String as PropType<PriceBasis>,
     required: true,
   },
+  /** 生产计划要的数量 */
+  request: { type: Object as PropType<SupplyRequest | undefined>, required: false, default: undefined },
   /** 从物品详情页跳来时要定位的气云 typeID */
   focusTypeId: { type: Number, required: false, default: undefined },
   /** 采集配置算出的每小时采集量；没有时只显示价格列 */
@@ -128,6 +133,8 @@ const gases = computed<Gas[]>(() =>
     };
   }),
 );
+
+const wanted = computed(() => gases.value.find((gas) => gas.typeId === props.request?.typeID));
 
 const visibleGases = computed(() =>
   gases.value.filter(

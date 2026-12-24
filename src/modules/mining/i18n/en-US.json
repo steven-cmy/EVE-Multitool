@@ -135,6 +135,12 @@
       "gas": "Gas cloud",
       "text": "This item is listed in the {kind} tab of the mining tool, with m³ and ISK per hour for your ship, modules and skills.",
       "open": "Open in the mining tool"
+    },
+    "plan": {
+      "need": "The production plan needs {name} × {n}",
+      "time": "With the setup above you mine {rate} per hour, enough in {time}",
+      "noRate": "Set up the ship and modules above to see how long it takes.",
+      "back": "Use in the plan"
     }
   }
 }

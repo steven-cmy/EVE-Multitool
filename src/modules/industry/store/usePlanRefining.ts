@@ -7,7 +7,7 @@ import { refiningMix, refiningNeeds, refiningSite, type RefiningMix, type Refini
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 
 /** 买压缩矿自己精炼要用的数据：有哪些矿、产率、税。设施和精炼页共用，技能用计划里的角色 */
-export function usePlanRefining(input: { state: Ref<RefiningState>; sites: Ref<FreightSites>; level: (skillID: number) => number }) {
+export function usePlanRefining(input: { state: Ref<RefiningState>; sites: Ref<FreightSites>; level: (skillID: number) => number; sellPrice: (typeID: number) => number | undefined }) {
   const settings = useRefiningSettings();
   /** 精炼标签页打开着：没启用也要能看到比较结果 */
   const open = ref(false);
@@ -35,6 +35,7 @@ export function usePlanRefining(input: { state: Ref<RefiningState>; sites: Ref<F
       efficiency: input.level(REPROCESSING_EFFICIENCY_SKILL_ID),
       oreProcessing: input.level(ore.skillID),
     });
+  const mined = computed(() => new Map(Object.entries(input.state.value.mine).map(([typeID, perHour]) => [Number(typeID), { price: input.sellPrice(Number(typeID)) ?? Number.NaN, perHour }])));
   const exclude = computed(() => new Set(input.state.value.exclude));
   const mixOf = (
     plan: ResolvedPlan,
@@ -54,6 +55,7 @@ export function usePlanRefining(input: { state: Ref<RefiningState>; sites: Ref<F
       inbound: (typeID) => inbound(typeID, place),
       exclude: exclude.value,
       have,
+      mined: mined.value,
     });
   };
   return { open, ready, ores, typeIDs, tax, yieldOf, mixOf };

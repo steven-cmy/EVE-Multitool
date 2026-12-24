@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
 import PlanSource from './PlanSource.vue';
+import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import { useNodeInfo } from './useNodeInfo';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -30,8 +31,8 @@ const props = defineProps<{
   prices: ReadonlyMap<number, number>;
   /** 买压缩矿自己精炼的部分 */
   refined?: RefiningMix;
-  /** 行星开发能产的物品 */
-  supplies: ReadonlySet<number>;
+  /** 不用配方也能自己产的物品，和算它的工具 */
+  supplies: ReadonlyMap<number, SupplyTool>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   /** 最优推荐的逐节点评估（价格没取完时为空） */
@@ -219,7 +220,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         <PlanSource
           v-else-if="!row.root && supplies.has(row.typeID)"
           :value="row.node.self ? 'own' : 'buy'"
-          :options="supplySources"
+          :options="supplySources(supplies.get(row.typeID)!)"
           :label="i18n.t('plan.tree.method')"
           @change="(value) => emit('supply', row.typeID, value === 'own')"
         />

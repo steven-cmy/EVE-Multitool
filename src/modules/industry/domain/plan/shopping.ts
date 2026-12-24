@@ -1,6 +1,6 @@
 import { shoppingListText, type BaseMaterial } from '../manufacturing';
 import { inventionMaterials } from './chain';
-import type { RefiningMix } from './refining';
+import { boughtOre, type RefiningMix } from './refining';
 import type { ResolvedPlan } from './resolve';
 
 export interface ShoppingLine {
@@ -34,7 +34,7 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
     add(typeID, Math.ceil(quantity - (refining?.minerals.get(typeID)?.used ?? 0) - 1e-6), false);
   }
   for (const ore of refining?.ores ?? []) {
-    add(ore.typeID, ore.quantity - ore.owned, false);
+    add(ore.typeID, boughtOre(ore), false);
     if (quantities.has(ore.typeID)) quantities.get(ore.typeID)!.ore = true;
   }
   for (const use of plan.inventions) {

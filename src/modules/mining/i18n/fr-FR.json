@@ -135,6 +135,12 @@
       "gas": "Nuage de gaz",
       "text": "Cet objet figure dans l’onglet « {kind} » de l’outil de minage, avec m³ et ISK par heure selon votre vaisseau, modules et compétences.",
       "open": "Ouvrir dans l’outil de minage"
+    },
+    "plan": {
+      "need": "Le plan de production a besoin de {name} × {n}",
+      "time": "Avec la configuration ci-dessus, {rate} par heure, durée {time}",
+      "noRate": "Configurez le vaisseau et les modules ci-dessus pour connaître la durée.",
+      "back": "Utiliser dans le plan"
     }
   }
 }

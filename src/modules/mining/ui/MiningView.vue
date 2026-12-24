@@ -8,8 +8,12 @@ import MiningOres, { type OreMode } from '@/modules/mining/ui/MiningOres.vue';
 import MiningFleet from '@/modules/mining/ui/MiningFleet.vue';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
+import { parseSupplyRequest, type SupplyRequest } from '@/modules/industry';
+import { miningEntryKind } from '@/modules/mining/domain/entry';
 import {
+  getGroup,
   getSolarSystem,
+  getType,
   listRegions,
   pickLocale,
   type SdeRegion,
@@ -55,7 +59,22 @@ watch(
   },
 );
 // 从物品详情页跳来时的定位目标；只在进入页面时用一次
+// 生产计划带来的矿或气：先看是哪一类，切到对应页签再显示表格
+const request: SupplyRequest | undefined = parseSupplyRequest(route.query);
+const placed = ref(!request);
+const placeRequest = async ({ typeID }: SupplyRequest) => {
+  try {
+    const type = await getType(typeID);
+    const group = type && (await getGroup(type.groupID));
+    const found = type && miningEntryKind(group?.categoryID, type.groupID);
+    if (found) mode.value = found;
+  } finally {
+    placed.value = true;
+  }
+};
+if (request) void placeRequest(request);
 const focusTypeId = (() => {
+  if (request) return request.typeID;
   const value = Number(route.query.type);
   return Number.isInteger(value) && value > 0 ? value : undefined;
 })();
@@ -183,9 +202,10 @@ onMounted(async () => {
       </div>
       <p class="mining-price-note">{{ priceNote }}</p>
       <p class="mining-price-note">{{ i18n.t('market.fivePercentNote') }}</p>
-      <div class="mining-table">
+      <div v-if="placed" class="mining-table">
         <GasHarvest
           v-if="isGas"
+          :request="request"
           :region-id="marketStore.location.regionId"
           :station-id="marketStore.location.stationId"
           :price-basis="basis"
@@ -194,6 +214,7 @@ onMounted(async () => {
         />
         <MiningOres
           v-else
+          :request="request"
           :mode="oreMode"
           :focus-type-id="focusTypeId"
           :region-id="marketStore.location.regionId"

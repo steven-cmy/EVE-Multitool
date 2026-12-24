@@ -53,6 +53,7 @@ describe('和工具互相带数据', () => {
     const offer = { typeID: 9832, via: 'pi' as const, perHour: 12.5, spend: 340.25, planets: 3, plan: 'p1' };
     expect(parseSupplyOffer(queryOf(supplyOfferLocation(offer)))).toEqual(offer);
     expect(parseSupplyOffer(queryOf(supplyOfferLocation({ ...offer, spend: undefined })))!.spend).toBeUndefined();
+    expect(parseSupplyOffer(queryOf(supplyOfferLocation({ typeID: 62516, via: 'mining', perHour: 900, spend: 0, ore: true })))).toMatchObject({ via: 'mining', ore: true, spend: 0 });
     expect(parseSupplyOffer({ supply: '9832', via: 'pi', rate: '0' })).toBeUndefined();
     expect(parseSupplyOffer({ supply: '9832', via: 'x', rate: '5' })).toBeUndefined();
   });

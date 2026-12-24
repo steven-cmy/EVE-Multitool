@@ -135,6 +135,12 @@
       "gas": "Nube de gas",
       "text": "Este objeto aparece en la pestaña «{kind}» de la herramienta de minería, con m³ e ISK por hora según tu nave, módulos y habilidades.",
       "open": "Abrir en la herramienta de minería"
+    },
+    "plan": {
+      "need": "El plan de producción necesita {name} × {n}",
+      "time": "Con la configuración de arriba extraes {rate} por hora; suficiente en {time}",
+      "noRate": "Configura arriba la nave y los módulos para ver cuánto tarda.",
+      "back": "Usar en el plan"
     }
   }
 }

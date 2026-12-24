@@ -43,7 +43,8 @@ import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
 import { refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
-import { getPlanetSchematics } from '@/core/sde';
+import { getPlanetSchematics, listTypeIdsByGroup } from '@/core/sde';
+import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import { pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
@@ -77,6 +78,9 @@ export { profileSkillLevel };
  * 生产计划页的全部数据：配方簿（SDE）、设施 / 角色 / 价格档案、市场价、计划展开、利润汇总。
  * 计算全在 tools/industry/plan 的纯函数里，这里只做取数和接线。
  */
+/** 气云：不精炼，直接当反应的材料 */
+const GAS_CLOUD_GROUP_ID = 711;
+
 export function usePlan() {
   const store = usePlanStore();
   const profiles = useProfileStore();
@@ -372,7 +376,7 @@ export function usePlan() {
       stockpile: run.value ? run.value.sites.stockpile : pileStock.value.size ? pilePlace.value : undefined,
     };
   });
-  const refinery = usePlanRefining({ state: computed(() => store.state.refining), sites: freightSites, level: (skillID) => profileSkillLevel(character.value, skillID) });
+  const refinery = usePlanRefining({ state: computed(() => store.state.refining), sites: freightSites, level: (skillID) => profileSkillLevel(character.value, skillID), sellPrice: (typeID) => sellPrice(typeID) });
   const industryPrices = useIndustryPrices(computed(() => [...new Set([...universe.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])]));
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
@@ -445,19 +449,24 @@ export function usePlan() {
     const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
     return mergeStock(have ?? {}, inProgress);
   });
-  /** 行星开发能产的物品 */
-  const planetary = shallowRef<ReadonlySet<number>>(new Set());
-  void getPlanetSchematics().then(
-    (rows) => (planetary.value = new Set(rows.flatMap((row) => row.types.map((type) => type.typeID)))),
+  /** 不用配方也能自己产的物品，和算它的工具：行星开发的产物、气云 */
+  const supplies = shallowRef<ReadonlyMap<number, SupplyTool>>(new Map());
+  void Promise.all([getPlanetSchematics(), listTypeIdsByGroup(GAS_CLOUD_GROUP_ID, false)]).then(
+    ([rows, gases]) => {
+      supplies.value = new Map([
+        ...rows.flatMap((row) => row.types.map((type): [number, SupplyTool] => [type.typeID, 'pi'])),
+        ...gases.map((typeID): [number, SupplyTool] => [typeID, 'mining']),
+      ]);
+    },
     () => undefined,
   );
+  /** 卖掉一个能拿到多少，已扣税费 */
+  const sellPrice = (typeID: number): number | undefined => {
+    const price = productPrices.value.get(typeID);
+    return price === undefined ? undefined : price * (1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0));
+  };
   /** 自产的按卖掉能拿多少算时，用产物价格扣掉税费 */
-  const selfSources = computed(() =>
-    pricedSources(store.state.selfSources, (typeID) => {
-      const price = productPrices.value.get(typeID);
-      return price === undefined ? undefined : price * (1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0));
-    }),
-  );
+  const selfSources = computed(() => pricedSources(store.state.selfSources, sellPrice));
   /** 目标一定要造，组件默认买，选了「自己造」才展开下一层 */
   const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
   const methods = computed(() =>
@@ -614,7 +623,7 @@ export function usePlan() {
   // ---- 分配与排程（按各角色自己的技能重算每个任务） ----
   const transport = computed(() => {
     if (!plan.value || !freight.value) return undefined;
-    const base = planTransport(plan.value, freight.value, freightSites.value);
+    const base = planTransport(plan.value, freight.value, freightSites.value, refining.value);
     const extra = cargoOf(plan.value, refining.value);
     const have = ledgerFor(plan.value);
     return have && extra ? withArrivals(base, plan.value, freight.value, freightSites.value, have, extra, now.value) : base;
@@ -710,7 +719,7 @@ export function usePlan() {
       const moved = planFreight(target, { ...freightInput.value, refining: mix });
       const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, refining: mix });
       const placed = members.value.length
-        ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value) })
+        ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value, mix) })
         : undefined;
       return scaleRow(factor, target, total, placed?.makespan);
     });
@@ -749,7 +758,7 @@ export function usePlan() {
     now,
     ledger,
     freshSteps,
-    planetary,
+    supplies,
     refinery,
     refiningOffer,
     refining,

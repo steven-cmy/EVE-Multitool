@@ -5,6 +5,7 @@ import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import { reactionLocation } from '@/modules/industry/domain/jobs/reaction/entry';
 import type { NodeEvaluation } from '@/modules/industry/domain/plan/optimize';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
+import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 
 /** 树状图和列表共用的节点说明：来源选项、换哪种更省、在工业页打开的链接 */
@@ -14,11 +15,11 @@ export function useNodeInfo() {
     { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
     { value: 'build' as const, label: i18n.t('plan.tree.methodBuild') },
   ]);
-  /** 没有配方、但行星开发能产的 */
-  const supplySources = computed(() => [
+  /** 没有配方、但行星开发或采气能得到的 */
+  const supplySources = (tool: SupplyTool) => [
     { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
-    { value: 'own' as const, label: i18n.t('plan.supply.pi') },
-  ]);
+    { value: 'own' as const, label: i18n.t(`plan.supply.${tool}`) },
+  ];
   const short = (value: number) =>
     Math.abs(value).toLocaleString(i18n.locale.value, { notation: 'compact', maximumFractionDigits: 1 });
   /**

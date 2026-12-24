@@ -1275,7 +1275,7 @@
       "count": "Einschließlich Raffinationssteuer, Fracht und direkt gekaufter Mineralien.",
       "leftWorth": "Übrige Mineralien machen davon",
       "leftEnd": " aus und gelten nicht als Einnahme.",
-      "ore": "Zu kaufendes Erz",
+      "ore": "Komprimiertes Erz",
       "owned": "{n} schon vorhanden",
       "skip": "Auslassen",
       "skipped": "Ausgelassen:",
@@ -1287,18 +1287,24 @@
       "buy": "Noch zu kaufen",
       "left": "Übrig",
       "forRefining": "zum Raffinieren",
-      "chip": "Raffiniert {n} %"
+      "chip": "Raffiniert {n} %",
+      "mined": "Selbst abgebautes Erz",
+      "minedNote": "Zählt mit dem heutigen Verkaufserlös und gilt als direkt zum Aufbereitungsort geliefert, ohne Fracht. Die Erze werden nacheinander abgebaut, dann aufbereitet.",
+      "unused": "Diesmal nicht genutzt",
+      "mineTime": "Abbau dauert {time}",
+      "buyInstead": "Doch kaufen",
+      "mineApplied": "{name} baust du jetzt selbst ab, die Stundenmenge ist eingetragen.",
+      "addMined": "Erz zum Abbauen wählen"
     },
     "supply": {
       "title": "Selbst beschaffte Materialien",
       "note": "Diese Materialien könntest du verkaufen, daher zählen sie standardmäßig mit dem heutigen Verkaufserlös, nicht mit null. Tatsächliche Ausgaben stehen separat.",
-      "empty": "Keines der zu kaufenden Materialien stammt aus der Planetenindustrie. Andere kannst du in der Einkaufsliste als Eigenproduktion markieren.",
+      "empty": "Unter den zu kaufenden Materialien sind keine Planetenprodukte und kein Gas. Eigenen Erzabbau wählst du unter Raffination, andere Materialien markierst du in der Einkaufsliste.",
       "value": "Als Kosten gezählt",
       "spend": "Tatsächlich bezahlt",
       "inside": "Davon eigene",
       "own": "{name} selbst produzieren",
       "pi": "Planeten",
-      "openPi": "In der Planetenindustrie berechnen",
       "basis": "Kostenbasis",
       "market": "Verkaufserlös heute",
       "manual": "Selbst eingeben",
@@ -1307,7 +1313,13 @@
       "planets": "etwa {n} Planeten",
       "moved": "{n} weitere Materialien produzierst du selbst, siehe Eigenproduktion.",
       "applied": "{name} wird jetzt selbst produziert, Menge und Ausgaben sind eingetragen.",
-      "mismatch": "Dieser Plan muss {name} nicht kaufen, daher wurde nichts übernommen."
+      "mismatch": "Dieser Plan muss {name} nicht kaufen, daher wurde nichts übernommen.",
+      "mining": "Selbst abbauen",
+      "open": {
+        "pi": "In der Planetenindustrie berechnen",
+        "mining": "Im Bergbau berechnen"
+      },
+      "ores": "{n} Erze baust du selbst ab, änderbar im Tab Raffination."
     }
   },
   "prices": {

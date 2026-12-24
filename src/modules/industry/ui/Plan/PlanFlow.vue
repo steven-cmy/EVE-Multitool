@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
 import PlanSource from './PlanSource.vue';
+import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import { useNodeInfo } from './useNodeInfo';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
@@ -32,8 +33,8 @@ const props = defineProps<{
   prices: ReadonlyMap<number, number>;
   /** 买压缩矿自己精炼的部分 */
   refined?: RefiningMix;
-  /** 行星开发能产的物品 */
-  supplies: ReadonlySet<number>;
+  /** 不用配方也能自己产的物品，和算它的工具 */
+  supplies: ReadonlyMap<number, SupplyTool>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   compares: ReadonlyMap<number, NodeCompare>;
@@ -327,7 +328,7 @@ const toggle = (typeID: number) => {
             <div v-else-if="supplies.has(entry.typeID)" class="plan-flow-line" @click.stop>
               <PlanSource
                 :value="entry.node.self ? 'own' : 'buy'"
-                :options="supplySources"
+                :options="supplySources(supplies.get(entry.typeID)!)"
                 :label="i18n.t('plan.tree.method')"
                 @change="(value) => emit('supply', entry.typeID, value === 'own')"
               />

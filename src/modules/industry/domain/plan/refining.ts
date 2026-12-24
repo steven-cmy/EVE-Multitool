@@ -23,9 +23,11 @@ export interface RefiningState {
   place: RefiningPlace;
   /** 不想买的矿 */
   exclude: number[];
+  /** 自己采的矿：每小时采多少个，0 = 不计时间 */
+  mine: Record<number, number>;
 }
 
-export const defaultRefining = (): RefiningState => ({ enabled: false, place: 'materials', exclude: [] });
+export const defaultRefining = (): RefiningState => ({ enabled: false, place: 'materials', exclude: [], mine: {} });
 
 export function parseRefining(raw: unknown): RefiningState {
   const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -33,8 +35,16 @@ export function parseRefining(raw: unknown): RefiningState {
     enabled: v.enabled === true,
     place: REFINING_PLACES.find((place) => place === v.place) ?? 'materials',
     exclude: Array.isArray(v.exclude) ? [...new Set(v.exclude.filter((id): id is number => Number.isInteger(id) && id > 0))] : [],
+    mine: parseMine(v.mine),
   };
 }
+
+const parseMine = (raw: unknown): Record<number, number> =>
+  Object.fromEntries(
+    Object.entries(raw && typeof raw === 'object' ? raw : {})
+      .filter(([typeID, perHour]) => /^[1-9]\d*$/.test(typeID) && Number.isFinite(perHour) && perHour >= 0)
+      .map(([typeID, perHour]) => [Number(typeID), perHour as number]),
+  );
 
 export const refiningSite = (sites: FreightSites, place: RefiningPlace): number =>
   (place === 'materials' ? sites.materials : sites[place]) ?? ANYWHERE;
@@ -71,6 +81,8 @@ export interface RefiningInput {
   exclude?: ReadonlySet<number>;
   /** 手上已经有的矿，不用再花钱买 */
   have?: ReadonlyMap<number, number>;
+  /** 自己采的矿：按卖掉能拿多少算，直接送到精炼的地方，没有运费 */
+  mined?: ReadonlyMap<number, { price: number; perHour: number }>;
 }
 
 export interface RefiningOre {
@@ -81,9 +93,15 @@ export interface RefiningOre {
   owned: number;
   yieldRatio: number;
   unitPrice: number;
-  /** 要买的那部分花多少 */
+  /** 要买的那部分花多少；自己采的按卖掉能拿多少算 */
   cost: number;
+  mined: boolean;
+  /** 自己采要多久，没填产量时是 0 */
+  seconds: number;
 }
+
+/** 要花钱买、也要运的数量 */
+export const boughtOre = (ore: RefiningOre): number => (ore.mined ? 0 : ore.quantity - ore.owned);
 
 export interface RefiningMineral {
   typeID: number;
@@ -107,6 +125,8 @@ export interface RefiningMix {
   /** 这样搭配一共花多少（含运费和还要直接买的矿物），和全部直接买矿物花多少 */
   total: number;
   direct: number;
+  /** 自己采的矿一种接一种采，全部采完要多久 */
+  mineSeconds: number;
 }
 
 /** 每种矿物里有多少是精炼来的，0 到 1 */
@@ -122,7 +142,8 @@ export function refiningMix(input: RefiningInput): RefiningMix | undefined {
   const needs = new Map([...input.needs].filter(([typeID, quantity]) => quantity > 0 && Number.isFinite(landed(typeID))));
   const candidates = input.ores.flatMap((ore) => {
     const owned = Math.floor((input.have?.get(ore.typeID) ?? 0) / ore.portion + 1e-9);
-    const each = landed(ore.typeID) * ore.portion;
+    const mined = input.mined?.get(ore.typeID);
+    const each = (mined ? mined.price : landed(ore.typeID)) * ore.portion;
     const buyable = Number.isFinite(each) && !input.exclude?.has(ore.typeID);
     if (!buyable && owned <= 0) return [];
     if (!ore.materials.some((material) => needs.has(material.materialTypeID))) return [];
@@ -131,7 +152,7 @@ export function refiningMix(input: RefiningInput): RefiningMix | undefined {
     const value = ore.materials.reduce((sum, material) => sum + material.quantity * yieldRatio * prices.get(material.materialTypeID)!, 0);
     /** 取多少份刚好满足需要量最小的那种矿物，求解时用它当一个单位 */
     const unit = 1 / Math.max(...ore.materials.map((material) => (material.quantity * yieldRatio) / (needs.get(material.materialTypeID) ?? Number.POSITIVE_INFINITY)), 1e-12);
-    return [{ ore, owned, unit, each: buyable ? each : Number.POSITIVE_INFINITY, buyable, yieldRatio, tax: value * input.tax }];
+    return [{ ore, mined, owned, unit, each: buyable ? each : Number.POSITIVE_INFINITY, buyable, yieldRatio, tax: value * input.tax }];
   });
   if (!needs.size || !candidates.length) return undefined;
 
@@ -218,11 +239,13 @@ export function refiningMix(input: RefiningInput): RefiningMix | undefined {
     const { typeID, portion } = entry.ore;
     const quantity = count * portion;
     const owned = Math.min(quantity, entry.owned * portion);
-    const cost = quantity > owned ? (quantity - owned) * prices.get(typeID)! : 0;
+    const mined = entry.mined;
+    const unitPrice = mined ? mined.price : (prices.get(typeID) ?? Number.NaN);
+    const cost = quantity > owned ? (quantity - owned) * unitPrice : 0;
     oreCost += cost;
     tax += count * entry.tax;
-    if (quantity > owned) oreFreight += (quantity - owned) * inbound(typeID);
-    ores.push({ typeID, portions: count, quantity, owned, yieldRatio: entry.yieldRatio, unitPrice: prices.get(typeID) ?? Number.NaN, cost });
+    if (quantity > owned && !mined) oreFreight += (quantity - owned) * inbound(typeID);
+    ores.push({ typeID, portions: count, quantity, owned, yieldRatio: entry.yieldRatio, unitPrice, cost, mined: !!mined, seconds: mined && mined.perHour > 0 ? Math.round(((quantity - owned) / mined.perHour) * 3600) : 0 });
   });
   // 一批矿出好几种矿物：花的钱按各自的市价分摊
   const value = [...refined].reduce((sum, [typeID, quantity]) => sum + quantity * prices.get(typeID)!, 0);
@@ -234,7 +257,7 @@ export function refiningMix(input: RefiningInput): RefiningMix | undefined {
     const used = Math.min(need, made);
     minerals.set(typeID, { typeID, need, refined: made, used, left: made - used, unitCost: each(typeID, oreCost + tax), unitFreight: each(typeID, oreFreight) });
   }
-  return { place: input.place, ores: ores.sort((a, b) => b.cost - a.cost || a.typeID - b.typeID), minerals, oreCost, tax, total, direct };
+  return { place: input.place, ores: ores.sort((a, b) => b.cost - a.cost || a.typeID - b.typeID), minerals, oreCost, tax, total, direct, mineSeconds: ores.reduce((sum, ore) => sum + ore.seconds, 0) };
 }
 
 /** 材料的单价：精炼来的按摊到的矿钱和税，直接买的按市价，按数量平均 */

@@ -4,7 +4,7 @@
  */
 import { inventionMaterials } from './chain';
 import type { AssignResult } from './assign';
-import { legItemCost, legKey, siteOfKind, WAIT_KEY, type FreightInput, type FreightSites, type LegKind, type PlanFreight, type Transport, type TransportStep } from './freight';
+import { legDelay, legItemCost, legKey, siteOfKind, WAIT_KEY, type FreightInput, type FreightSites, type LegKind, type PlanFreight, type Transport, type TransportStep } from './freight';
 import type { RefiningMix } from './refining';
 import type { PlanTarget, ResolvedPlan } from './resolve';
 import { ANYWHERE, gotOf, isOpen, partial, progressOf, settle, usable, type Flow, type Ledger, type PlanRun, type RunStep } from './run';
@@ -193,8 +193,23 @@ export function buildSteps(input: StepInput): RunStep[] {
 
   if (input.refining?.ores.length) {
     const { ores, minerals, place, tax } = input.refining;
-    // 矿运到了才能精炼
-    const arrive = Math.max(0, ...freight.legs.filter((leg) => leg.to === place && ores.some((ore) => leg.items.has(ore.typeID))).map((leg) => leg.estimate.seconds ?? 0));
+    // 自己采的矿一种接一种采
+    let mined = 0;
+    for (const ore of ores) {
+      if (!ore.mined || ore.quantity <= ore.owned) continue;
+      add(`self:${ore.typeID}`, {
+        kind: 'buy',
+        self: true,
+        takes: [],
+        gives: [{ typeID: ore.typeID, quantity: ore.quantity - ore.owned, place: ANYWHERE }],
+        cost: known(ore.cost),
+        start: at(mined),
+        end: at(mined + ore.seconds),
+      });
+      mined += ore.seconds;
+    }
+    // 矿采完、运到了才能精炼
+    const arrive = Math.max(mined, ...freight.legs.filter((leg) => leg.to === place && ores.some((ore) => leg.items.has(ore.typeID))).map((leg) => leg.estimate.seconds ?? 0));
     add('refine', {
       kind: 'refine',
       takes: ores.map((ore) => ({ typeID: ore.typeID, quantity: ore.quantity, place })),
@@ -215,7 +230,7 @@ export function buildSteps(input: StepInput): RunStep[] {
     // 组件造好一种搬一种，材料和成品一起运
     const groups = leg.kind === 'move' ? [...leg.items].map((item) => [item]) : [[...leg.items]];
     for (const items of groups) {
-      const start = leg.kind === 'in' ? 0 : leg.kind === 'out' ? Math.max(0, input.delivered - seconds) : madeAt(items[0]![0]);
+      const start = leg.kind === 'in' ? legDelay(leg, input.refining) : leg.kind === 'out' ? Math.max(0, input.delivered - seconds) : madeAt(items[0]![0]);
       const flows = (place: number): Flow[] => items.map(([typeID, quantity]) => ({ typeID, quantity, place }));
       const each = items.map(([typeID, quantity]) => legItemCost(leg, typeID, quantity, input.freightInput));
       const cost = each.reduce((sum, value) => sum + value, 0);

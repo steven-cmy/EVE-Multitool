@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CompressedOre } from '@/shared/refining/ores';
 import { costBreakdown } from '../breakdown';
-import { defaultLeg, legKey, planCargo, planFreight, type FreightSites, type LegSettings } from '../freight';
+import { defaultLeg, legKey, planCargo, planFreight, planTransport, type FreightSites, type LegSettings } from '../freight';
 import { summarizePlan } from '../profit';
 import { defaultRefining, parseRefining, refinedPrices, refinedShare, refiningMix, refiningNeeds, type RefiningInput } from '../refining';
 import { resolvePlan } from '../resolve';
@@ -75,7 +75,26 @@ describe('买压缩矿自己精炼', () => {
   });
   it('设置读坏的内容回到默认', () => {
     expect(parseRefining(null)).toEqual(defaultRefining());
-    expect(parseRefining({ enabled: 1, place: 'x', exclude: [5, 5, 'a', -1] })).toEqual({ enabled: false, place: 'materials', exclude: [5] });
+    expect(parseRefining({ enabled: 1, place: 'x', exclude: [5, 5, 'a', -1] })).toEqual({ enabled: false, place: 'materials', exclude: [5], mine: {} });
+    expect(parseRefining({ mine: { 5: 100, 6: -1, 0: 3, x: 4, 7: 'a' } }).mine).toEqual({ 5: 100 });
+  });
+});
+
+describe('自己采的矿', () => {
+  const mined = new Map([[VELD, { price: 6, perHour: 1000 }]]);
+  it('按卖掉的钱算，不加运费，算出要采多久', () => {
+    const mix = refiningMix(input({ ores: [ores[0]!], inbound: () => 100, mined }))!;
+    const [entry] = mix.ores;
+    expect(entry).toMatchObject({ typeID: VELD, mined: true, unitPrice: 6, cost: entry!.quantity * 6, seconds: Math.round(entry!.quantity * 3.6) });
+    expect(mix.mineSeconds).toBe(entry!.seconds);
+    expect(mix.minerals.get(34)!.unitFreight).toBe(0);
+  });
+  it('没有卖价时不用它，不当成不要钱', () => {
+    expect(refiningMix(input({ ores: [ores[0]!], mined: new Map([[VELD, { price: Number.NaN, perHour: 10 }]]) }))).toBeUndefined();
+  });
+  it('手上已有的不用再采', () => {
+    const mix = refiningMix(input({ ores: [ores[0]!], have: new Map([[VELD, 500]]), mined }))!;
+    expect(mix.ores[0]!.seconds).toBe(Math.round((mix.ores[0]!.quantity - 500) * 3.6));
   });
 });
 
@@ -101,6 +120,21 @@ describe('精炼接进计划', () => {
     expect(mix.ores.length).toBeGreaterThan(0);
     expect(inboundItems(mix).get(T.trit) ?? 0).toBeCloseTo(trit * (1 - refinedShare(mix, T.trit)), 6);
     for (const entry of mix.ores) expect(inboundItems(mix).get(entry.typeID)).toBe(entry.quantity);
+  });
+  it('自己采的矿不买也不运，采完才能开工或运走', () => {
+    const mined = new Map([[VELD, { price: 1, perHour: 1000 }]]);
+    for (const place of ['materials', 'engineering'] as const) {
+      const here = place === 'materials' ? JITA : HOME;
+      const mix = refiningMix(input({ ores: [ores[0]!], place: here, needs: refiningNeeds(plan, sites, place), prices: all, mined }))!;
+      expect(mix.mineSeconds).toBeGreaterThan(0);
+      expect(shoppingLines(plan, all, undefined, mix).map((line) => line.typeID)).not.toContain(VELD);
+      const freight = planFreight(plan, { ...freightInput, refining: mix });
+      expect(freight.legs.some((leg) => leg.items.has(VELD))).toBe(false);
+      const job = plan.jobs.find((entry) => plan.nodes.get(entry.typeID)!.materials.some((material) => material.typeID === T.trit))!;
+      const latest = Math.max(...planTransport(plan, freight, sites, mix).inbound(job).map((step) => step.seconds));
+      const haul = freight.legs.find((leg) => leg.kind === 'in')?.estimate.seconds ?? 0;
+      expect(latest).toBe(place === 'materials' ? mix.mineSeconds + haul : Math.max(mix.mineSeconds, haul));
+    }
   });
   it('成本构成的各项加起来等于总成本，运费一分不少', () => {
     for (const place of ['materials', 'engineering'] as const) {

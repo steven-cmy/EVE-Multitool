@@ -237,28 +237,35 @@ watch(
 );
 
 // 从行星开发等工具带回来的结果：?supply=<typeID>&via=&rate=…，先回到原来那份计划，算好了再采用
-const supplyNote = ref<{ ok: boolean; typeID: number }>();
+/** 地址要等一会儿才清掉，这期间计划重算不能再采用一次 */
+let takenOffer: unknown;
+const supplyNote = ref<{ ok: boolean; typeID: number; ore?: boolean }>();
 watch(
   [() => store.ready, plan, () => route.query],
   async ([ready, current, query]) => {
     const offer = parseSupplyOffer(query);
-    if (!offer || !ready || (!current && store.state.targets.length)) return;
+    if (!offer || !ready || query === takenOffer || (!current && store.state.targets.length)) return;
     if (offer.plan && offer.plan !== store.activeId && store.plans.some((entry) => entry.id === offer.plan)) {
       await store.openPlan(offer.plan);
       return;
     }
-    const ok = !!current?.leaves.has(offer.typeID) && (!offer.plan || offer.plan === store.activeId);
-    if (ok) {
+    takenOffer = query;
+    const here = !!current && (!offer.plan || offer.plan === store.activeId);
+    const ok = here && (offer.ore || current.leaves.has(offer.typeID));
+    if (ok && offer.ore) {
+      store.setMinedOre(offer.typeID, offer.perHour);
+      store.setRefining({ enabled: true });
+    } else if (ok) {
       const { via, perHour, spend, planets } = offer;
       store.setSelfSource(offer.typeID, { ...(store.state.selfSources[offer.typeID] ?? newSelfSource()), via, perHour, spend, planets });
     }
-    supplyNote.value = { ok, typeID: offer.typeID };
-    tab.value = 'supply';
+    supplyNote.value = { ok, typeID: offer.typeID, ore: ok && offer.ore };
+    tab.value = ok && offer.ore ? 'refine' : 'supply';
     void router.replace({ name: 'industry-plan' });
   },
   { immediate: true },
 );
-const setSupply = (typeID: number, own: boolean) => store.setSelfSource(typeID, own ? newSelfSource('pi') : undefined);
+const setSupply = (typeID: number, own: boolean) => store.setSelfSource(typeID, own ? newSelfSource(data.supplies.value.get(typeID)) : undefined);
 
 // 配方要求的技能：自定义角色档案里可以单独设等级
 const relevantSkills = computed(() => {
@@ -433,7 +440,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
           :stock="pileValue"
-          :own="supplyTotals(plan)"
+          :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
@@ -473,7 +480,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :env="data.env.value"
             :stock-on="stockOn"
             :freight="data.itemFreight.value"
-            :supplies="data.planetary.value"
+            :supplies="data.supplies.value"
             :leg-of="data.edgeLeg"
             :system-name="data.freightData.systemName"
             :only="onlyDisagree ? data.disagreements.value : undefined"
@@ -487,7 +494,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             v-else-if="shownView === 'list'"
             v-model:focus="focus"
             v-model:sort="sort"
-            :supplies="data.planetary.value"
+            :supplies="data.supplies.value"
             :share-of="shareOf"
             :freight="data.itemFreight.value"
             :rows="rows"
@@ -602,12 +609,15 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           />
         </section>
         <section v-if="tab === 'supply'">
-          <n-alert v-if="supplyNote" :type="supplyNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="supplyNote = undefined">{{
+          <n-alert v-if="supplyNote && !supplyNote.ore" :type="supplyNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="supplyNote = undefined">{{
             i18n.t(supplyNote.ok ? 'plan.supply.applied' : 'plan.supply.mismatch', { name: nameOf(supplyNote.typeID) })
           }}</n-alert>
           <PlanSupply :data="data" :name-of="nameOf" />
         </section>
         <section v-if="tab === 'refine'">
+          <n-alert v-if="supplyNote?.ore" type="success" :bordered="false" closable @close="supplyNote = undefined">{{
+            i18n.t('plan.refine.mineApplied', { name: nameOf(supplyNote.typeID) })
+          }}</n-alert>
           <PlanRefining :data="data" :name-of="nameOf" />
         </section>
         <section v-if="tab === 'freight'">
@@ -683,7 +693,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
           :stock="pileValue"
-          :own="supplyTotals(plan)"
+          :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
