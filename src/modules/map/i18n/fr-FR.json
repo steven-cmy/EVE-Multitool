@@ -421,7 +421,8 @@
       "avoid": "Éviter les gate camps",
       "blocked": "Aucune route ne reste si ces gate camps sont évités.",
       "detour": "Sauts ajoutés pour éviter les gate camps : {count}.",
-      "passed": "Gate camps sur cette route : {count}"
+      "passed": "Gate camps sur cette route : {count}",
+      "earlier": "Camps plus anciens sur cette période : {count}."
     }
   }
 }

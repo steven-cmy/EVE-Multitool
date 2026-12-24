@@ -27,6 +27,7 @@
       <CampList
         v-else
         :camps="camps"
+        latest
         :universe="universe"
         :now="now"
         @select="(id) => emit('select', id)"

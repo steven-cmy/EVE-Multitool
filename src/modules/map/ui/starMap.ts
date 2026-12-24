@@ -129,6 +129,9 @@ const triangle = (): CanvasTexture => {
   context.closePath();
   context.fillStyle = '#fff';
   context.fill();
+  // 黑边：和同色的星系点分得开
+  context.lineWidth = 7;
+  context.stroke();
   return new CanvasTexture(canvas);
 };
 

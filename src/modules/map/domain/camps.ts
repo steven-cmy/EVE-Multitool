@@ -70,11 +70,12 @@ export const campsWithin = (
   range: CampRange,
 ): GateCamp[] => camps.filter((camp) => now - camp.lastAt <= range * 3600);
 
-/** 数据截止到什么时候：后端算的时间，和它收到击杀的时间，取较早的 */
-export const campsAsOf = (data: GateCamps): number => Math.min(data.generatedAt, data.caughtUpAt);
+/** 数据截止到什么时候：后端算的时间，和它收到击杀的时间，取较早的；后端还没追上时没有 */
+export const campsAsOf = (data: GateCamps): number | undefined =>
+  data.caughtUpAt ? Math.min(data.generatedAt, data.caughtUpAt) : undefined;
 
 export const campsBehind = (data: GateCamps, now: number): boolean =>
-  now - campsAsOf(data) > BEHIND_SECONDS;
+  now - (campsAsOf(data) ?? 0) > BEHIND_SECONDS;
 
 /** 后端的完整数据没有覆盖到所选范围的起点时，返回从什么时候起才完整 */
 export const campsPartialSince = (
@@ -94,6 +95,17 @@ export function campAvoid(camps: readonly GateCamp[], kinds: ReadonlySet<CampKin
       .map((camp) => gateKey(camp.systemId, camp.destinationId)),
   );
   return gates.size ? { systems: new Set(), gates } : NOTHING_TO_AVOID;
+}
+
+/** 每道门只留最近的一次，`earlier` 是范围内更早的次数；列表要新的在前 */
+export function latestPerGate(camps: readonly GateCamp[]): { camp: GateCamp; earlier: number }[] {
+  const byGate = new Map<number, { camp: GateCamp; earlier: number }>();
+  for (const camp of camps) {
+    const row = byGate.get(camp.gateId);
+    if (row) row.earlier += 1;
+    else byGate.set(camp.gateId, { camp, earlier: 0 });
+  }
+  return [...byGate.values()];
 }
 
 export const sameGates = (a: RouteAvoid, b: RouteAvoid): boolean =>

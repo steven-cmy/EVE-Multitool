@@ -29,10 +29,11 @@
     </p>
     <template v-if="passed.length">
       <p role="alert" data-test="camp-passed">
-        {{ $t('map.camp.passed', { count: passed.length }) }}
+        {{ $t('map.camp.passed', { count: gateCount }) }}
       </p>
       <CampList
         :camps="passed"
+        latest
         :universe="universe"
         :now="now"
         @select="(id) => emit('select', id)"
@@ -76,6 +77,7 @@ const gateLegs = computed(() => props.plan.legs.value.filter((leg) => leg.kind =
 const passed = computed(() => [
   ...new Set(gateLegs.value.flatMap((leg) => campsOnPath(routeCamps.value, leg.systems))),
 ]);
+const gateCount = computed(() => new Set(passed.value.map((camp) => camp.gateId)).size);
 const detour = computed(() => {
   if (!gates.value.gates.size) return { extra: 0, blocked: false };
   const systems = new Set(props.avoid);
@@ -113,7 +115,7 @@ const detour = computed(() => {
   justify-content: space-between;
 }
 .field .n-select {
-  width: 170px;
+  width: 200px;
   flex: none;
 }
 p {

@@ -421,7 +421,8 @@
       "avoid": "避开堵门",
       "blocked": "避开这些堵门后没有可走的路线。",
       "detour": "为避开堵门多走 {count} 跳。",
-      "passed": "路线会经过 {count} 处堵门："
+      "passed": "路线会经过 {count} 道被堵的星门：",
+      "earlier": "范围内更早还有 {count} 次堵门。"
     }
   }
 }

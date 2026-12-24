@@ -421,7 +421,8 @@
       "avoid": "Gatecamps meiden",
       "blocked": "Ohne diese Gatecamps bleibt keine Route übrig.",
       "detour": "Zusätzliche Sprünge, um Gatecamps zu meiden: {count}.",
-      "passed": "Gatecamps auf dieser Route: {count}"
+      "passed": "Gatecamps auf dieser Route: {count}",
+      "earlier": "Frühere Camps in diesem Zeitraum: {count}."
     }
   }
 }

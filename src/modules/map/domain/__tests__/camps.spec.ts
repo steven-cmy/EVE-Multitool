@@ -3,12 +3,14 @@ import { setBackendBase } from '@/core/backend';
 import { gateAvoided, NOTHING_TO_AVOID } from '@/shared/route/routeAvoid';
 import {
   campAvoid,
+  campsAsOf,
   campDetour,
   campKinds,
   campsBehind,
   campsOnPath,
   campsPartialSince,
   campsWithin,
+  latestPerGate,
   loadCampSettings,
   loadGateCamps,
   sameGates,
@@ -60,11 +62,21 @@ describe('堵门', () => {
     };
     expect(campsBehind(data, now + 60)).toBe(false);
     expect(campsBehind({ ...data, caughtUpAt: now - 1000 }, now)).toBe(true);
+    expect(campsAsOf({ ...data, caughtUpAt: 0 })).toBeUndefined();
+    expect(campsBehind({ ...data, caughtUpAt: 0 }, now)).toBe(true);
     expect(campsPartialSince(data, now, 3)).toBeUndefined();
     expect(campsPartialSince(data, now, 6)).toBe(now - 4 * 3600);
     const full = { ...data, coveredFrom: now - 86_400 };
     expect(campsPartialSince(full, now, 24)).toBeUndefined();
     expect(campsPartialSince(full, now + 600, 24)).toBeUndefined();
+  });
+
+  it('同一道门的几次堵门合成一行，只留最近的', () => {
+    const [a, b, c] = [camp(), camp({ gateId: 51 }), camp({ lastAt: 100 })];
+    expect(latestPerGate([a, b, c])).toEqual([
+      { camp: a, earlier: 1 },
+      { camp: b, earlier: 0 },
+    ]);
   });
 
   it('只避开选中的种类，两个方向都不走', () => {

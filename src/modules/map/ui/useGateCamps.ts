@@ -72,9 +72,10 @@ export function useGateCamps(remember = true) {
     avoid,
     now,
     /** 数据截止到几分钟前 */
-    age: computed(() =>
-      data.value ? Math.max(0, Math.floor((now.value - campsAsOf(data.value)) / 60)) : undefined,
-    ),
+    age: computed(() => {
+      const at = data.value && campsAsOf(data.value);
+      return at ? Math.max(0, Math.floor((now.value - at) / 60)) : undefined;
+    }),
     partialSince: computed(
       () => data.value && campsPartialSince(data.value, now.value, settings.range),
     ),

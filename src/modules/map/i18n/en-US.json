@@ -421,7 +421,8 @@
       "avoid": "Avoid gate camps",
       "blocked": "No route is left when these gate camps are avoided.",
       "detour": "Avoiding gate camps adds jumps: {count}.",
-      "passed": "Gate camps on this route: {count}"
+      "passed": "Gate camps on this route: {count}",
+      "earlier": "Earlier camps in this range: {count}."
     }
   }
 }

@@ -1,6 +1,6 @@
 <template>
   <ul class="camps">
-    <li v-for="camp in camps" :key="`${camp.gateId}-${camp.firstAt}`" data-test="camp">
+    <li v-for="{ camp, earlier } in rows" :key="`${camp.gateId}-${camp.firstAt}`" data-test="camp">
       <div class="line">
         <span
           v-for="kind in campKinds(camp)"
@@ -42,15 +42,17 @@
           $t('map.camp.smartbombs', { count: camp.smartbombKills })
         }}</template>
         <template v-if="bubbles(camp)">{{ $t('map.camp.interdictors') }}</template>
+        <template v-if="earlier">{{ $t('map.camp.earlier', { count: earlier }) }}</template>
       </p>
     </li>
   </ul>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Universe } from '@/shared/route/universe';
-import { CAMP_COLOR, campKinds, type GateCamp } from '../domain/camps';
+import { CAMP_COLOR, campKinds, latestPerGate, type GateCamp } from '../domain/camps';
 import SystemLine from './SystemLine.vue';
 
 /** 一批堵门：在哪道门、哪一种、最近一次击杀和依据 */
@@ -59,9 +61,14 @@ const props = defineProps<{
   universe: Universe;
   /** 现在的时间，秒 */
   now: number;
+  /** 每道门只列最近的一次 */
+  latest?: boolean;
 }>();
 const emit = defineEmits<{ select: [id: number] }>();
 
+const rows = computed(() =>
+  props.latest ? latestPerGate(props.camps) : props.camps.map((camp) => ({ camp, earlier: 0 })),
+);
 const i18n = useI18n();
 const duration = (seconds: number) => {
   const minutes = Math.max(0, Math.floor(seconds / 60));
