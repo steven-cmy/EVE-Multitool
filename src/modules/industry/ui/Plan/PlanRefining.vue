@@ -95,7 +95,7 @@ const openTool = () => {
       <p class="bp-note">{{ i18n.t('plan.refine.shared') }}</p>
     </section>
 
-    <n-skeleton v-if="!refinery.ready.value || data.pricesLoading.value" text :repeat="4" />
+    <n-skeleton v-if="!refinery.ready.value || data.unpriced.value" text :repeat="4" />
     <n-alert v-else-if="!refinery.ores.value.length" type="warning" :bordered="false">{{ i18n.t('plan.refine.noData') }}</n-alert>
     <p v-else-if="!offer" class="bp-note">{{ i18n.t('plan.refine.nothing') }}</p>
     <template v-else>

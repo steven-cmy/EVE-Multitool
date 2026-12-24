@@ -60,7 +60,6 @@
       "profitDay": "Beneficio / día",
       "perColony": "Beneficio por colonia / h (estimación)",
       "missingPrice": "Faltan algunos precios (sin órdenes en este mercado); esos artículos no se cuentan.",
-      "loadingPrices": "Cargando precios…",
       "facilities": "Fábricas necesarias: {basic} básicas, {advanced} avanzadas, {highTech} de alta tecnología; {ecus} unidades de control de extracción.",
       "load": " Carga ≈ {cpu} tf de CPU, {power} MW de energía (sin enlaces).",
       "cover": " Tipos de planeta que cubren todo el P0: {planets}.",

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { computed, effectScope, ref, type EffectScope } from 'vue';
-import { useSettled } from '@/modules/industry/store/useSettled';
+import { useSettled } from '@/shared/settled/useSettled';
 
 let scope: EffectScope | undefined;
 afterEach(() => scope?.stop());
@@ -47,5 +47,23 @@ describe('分段计算', () => {
     input.value = 2;
     await wait();
     expect(count).toBe(1);
+  });
+
+  it('要等的时候接着看上一次的，等完才换', async () => {
+    const [input, loading] = [ref(1), ref(false)];
+    const doubled = computed(() => (loading.value ? undefined : input.value * 2));
+    scope = effectScope();
+    const { shown, busy } = scope.run(() => useSettled({ doubled }, { initial: {}, hold: (last) => loading.value && last.doubled !== undefined }))!;
+    await wait();
+    expect(shown.doubled.value).toBe(2);
+
+    loading.value = true;
+    input.value = 5;
+    await wait();
+    expect([shown.doubled.value, busy.value]).toEqual([2, true]);
+
+    loading.value = false;
+    await wait();
+    expect([shown.doubled.value, busy.value]).toEqual([10, false]);
   });
 });

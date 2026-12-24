@@ -119,7 +119,7 @@
           <n-skeleton v-if="loadingProduct" text :repeat="4" />
 
           <template v-if="result && blueprint">
-            <div class="industry-cards">
+            <div class="industry-cards busy-values" :class="{ 'is-busy': priced.loading.value }">
               <div class="industry-card">
                 <span class="industry-card-title"
                   >{{ i18n.t('industry.jobCost') }} <FormulaTag formula="manufacturing.jobCost"
@@ -155,7 +155,7 @@
 
               <div class="industry-card">
                 <span class="industry-card-title">{{ i18n.t('plan.opt.cost') }}</span>
-                <b class="industry-stat num"><PriceText :value="result.materialCost + result.jobCost" /></b>
+                <b class="industry-stat num busy-num"><PriceText :value="result.materialCost + result.jobCost" /></b>
                 <span class="industry-card-note">
                   {{ i18n.t('plan.noSell.unit') }}
                   <PriceText inline :value="(result.materialCost + result.jobCost) / (result.baseQuantity * runs)" />
@@ -168,7 +168,7 @@
 
               <div class="industry-card">
                 <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
-                <b class="industry-stat num" :class="{ 'is-negative': result.profit < 0 }">
+                <b class="industry-stat num busy-num" :class="{ 'is-negative': result.profit < 0 }">
                   <PriceText :value="result.profit" />
                 </b>
                 <span v-if="productType" class="industry-card-note">
@@ -194,7 +194,7 @@
 
               <div class="industry-card">
                 <span class="industry-card-title">{{ i18n.t('industry.perHour') }}</span>
-                <b class="industry-stat num" :class="{ 'is-negative': (result.perHour ?? 0) < 0 }">
+                <b class="industry-stat num busy-num" :class="{ 'is-negative': (result.perHour ?? 0) < 0 }">
                   <PriceText v-if="result.perHour !== undefined" :value="result.perHour" />
                   <template v-else>—</template>
                 </b>
@@ -243,7 +243,7 @@
                   i18n.t('industry.tree.copied')
                 }}</span>
               </h3>
-              <div class="bp-table-wrap">
+              <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
                 <table class="bp-table">
                   <thead>
                     <tr>
@@ -269,7 +269,7 @@
                     </tr>
                   </tbody>
                 </table>
-              </div>
+              </div></BusyArea>
               <p class="industry-card-note">{{ i18n.t('industry.roundingNote') }}</p>
             </div>
           </template>
@@ -330,6 +330,7 @@ import { useSiteLabels } from '@/modules/industry/store/useSiteLabels';
 import IndustrySetup from '@/modules/industry/ui/IndustrySetup.vue';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';

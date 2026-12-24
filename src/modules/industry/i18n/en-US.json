@@ -549,7 +549,6 @@
     },
     "summary": {
       "title": "Summary",
-      "loading": "Loading prices {done}/{total}…",
       "revenue": "Revenue (after tax)",
       "revenueNote": "Gross − sales tax & broker fee:",
       "materials": "Materials",
@@ -755,7 +754,6 @@
       "runningNote": "Not available while the plan is running. Return to planning to compare.",
       "finish": "Products ready",
       "perDay": "Daily return on capital",
-      "searching": "Comparing, {n} tried so far…",
       "stopped": "Stopped after {n} tries. There may be a better one. Adopt it to keep looking.",
       "unmetProfit": "No option reaches that profit. The highest found is",
       "unmetBudget": "No option both makes a profit and stays within the limit. The closest: profit",

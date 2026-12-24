@@ -549,7 +549,6 @@
     },
     "summary": {
       "title": "Résumé",
-      "loading": "Chargement des prix {done}/{total}…",
       "revenue": "Revenu (après taxes)",
       "revenueNote": "Brut − taxe de vente et frais de courtage :",
       "materials": "Matériaux",
@@ -755,7 +754,6 @@
       "runningNote": "Indisponible pendant l’exécution. Revenez à la planification pour comparer.",
       "finish": "Produits prêts",
       "perDay": "Rendement du capital par jour",
-      "searching": "Comparaison en cours, {n} essayés…",
       "stopped": "Arrêté après {n} essais. Il peut y avoir mieux. Adoptez-le pour poursuivre.",
       "unmetProfit": "Aucune option n’atteint ce bénéfice. Le plus élevé trouvé est",
       "unmetBudget": "Aucune option n’est à la fois rentable et sous la limite. La plus proche : profit",

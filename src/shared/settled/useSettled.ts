@@ -25,13 +25,14 @@ type Initial<T extends Sources> = { [K in keyof T as undefined extends T[K]['val
  * 算起来费时间的结果，分段算完再一起换给页面看：
  *  - 任何一项的来源一变就重新算，中间又变了就丢掉重来，所以连着改只算最后一次，旧结果也不会盖住新的；
  *  - 没算完时页面看到的还是上一次的整套结果，各项之间不会一新一旧；
- *  - lazy 里的只在有人要用（need）时才算。
+ *  - lazy 里的只在有人要用（need）时才算；
+ *  - hold 返回 true 时先不换，页面接着看上一次的，也还算在忙；等它变回 false 再算。给的是上一次换出去的那一套。
  */
 export function useSettled<T extends Sources>(
   live: T,
-  options: { initial: Initial<T>; /** 中间结果，单独占一段 */ steps?: readonly Readonly<Ref<unknown>>[]; lazy?: readonly (keyof T & string)[] },
+  options: { initial: Initial<T>; /** 中间结果，单独占一段 */ steps?: readonly Readonly<Ref<unknown>>[]; lazy?: readonly (keyof T & string)[]; hold?: (last: Partial<{ [K in keyof T]: T[K]['value'] }>) => boolean },
 ) {
-  const { steps = [], lazy = [] } = options;
+  const { steps = [], lazy = [], hold } = options;
   const initial = options.initial as Record<string, unknown>;
   const names = Object.keys(live) as (keyof T & string)[];
   const shown = Object.fromEntries(names.map((name) => [name, shallowRef(initial[name])])) as Record<string, ShallowRef<unknown>>;
@@ -39,10 +40,14 @@ export function useSettled<T extends Sources>(
   const busy = ref(true);
   const active = () => names.filter((name) => !lazy.includes(name) || (wanted.get(name) ?? 0) > 0);
 
+  let last: Partial<{ [K in keyof T]: T[K]['value'] }> = {};
   let turn = 0;
   let cost = Number.POSITIVE_INFINITY;
   const settle = async (mine: number) => {
     await (cost < QUICK_MS ? Promise.resolve() : painted());
+    if (mine !== turn) return;
+    // 要等的时候不白算；effect 记住在等什么，变了会再来
+    if (hold?.(last)) return void effect.run();
     let since = performance.now();
     let spent = 0;
     // 一项一项先算好；computed 会记住结果，最后一起取时不用再算
@@ -57,8 +62,10 @@ export function useSettled<T extends Sources>(
     }
     if (mine !== turn) return;
     const next = effect.run();
+    if (!next) return;
     cost = spent + performance.now() - since;
     for (const [name, value] of next) shown[name]!.value = value;
+    last = Object.fromEntries(next) as typeof last;
     busy.value = false;
   };
   const restart = () => {
@@ -78,7 +85,7 @@ export function useSettled<T extends Sources>(
       });
     });
   };
-  const effect = new ReactiveEffect(() => active().map((name) => [name, live[name]!.value] as const));
+  const effect = new ReactiveEffect(() => (hold?.(last) ? undefined : active().map((name) => [name, live[name]!.value] as const)));
   effect.scheduler = restart;
   restart();
   onScopeDispose(() => {

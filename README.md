@@ -290,6 +290,10 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 7. 物品详情页的标签由各模块在清单的 `typeTabs` 里登记（`src/core/modules/typeTabs.ts`）：每个标签一个组件文件，加一项登记和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。
 8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/modules/industry/domain/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]`（`bpc=1` 表示蓝图副本，流程上限取传入的 runs，发明工具的“送去制造”用它）。`type` 永远是产物，不是蓝图。其它活动用 `src/modules/industry/domain/jobs/<活动>/entry.ts` 里的入口函数（`researchLocation`、`copyingLocation`、`inventionLocation`、`reverseLocation`、`reactionLocation`）打开，它们现在返回 `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…`（活动解析与标签切换在 `src/modules/industry/domain/activities.ts`，各活动面板在 `src/modules/industry/ui/Activities/`）。
 9. 所有 ISK 金额都必须用 `PriceText`（`src/shared/price/PriceText.vue`）按会计格式显示：模板里写 `<PriceText :value="price" />`，表格 `render` 里写 `h(PriceText, { value })`（该列加 `align: 'right'`）。`ISK` 前缀靠左、数值靠右，固定两位小数；千分位和小数点随界面语言（`Intl.NumberFormat`，强制分组，所以西班牙语四位数也分组）；空值或非有限数显示 `—`；负数保留前置负号。前缀和千分位符号用 CSS 绘制（`user-select: none`，不在 DOM 文本里），因此复制价格得到的是纯数值，例如 `1234567.89`。属性：`compact`（M/B 紧凑写法，仅用于空间极紧处，如装配窗口的价格按钮）、`inline`（用在句子中间）、`currency`（传空字符串则不显示前缀）。价格列要留足宽度（约 170px）。放不下组件的纯文本场合（`title`、图表标签、拼接字符串）用 `src/shared/price/format.ts` 的 `formatPrice(value, locale)`，非价格的数量/体积用 `formatQuantity`。不要自己对价格调用 `toLocaleString` 或 `toFixed`。
+10. 改动后要重算的数字和表格，全站用同一套显示（`src/shared/settled/`）：旧结果留在原位变淡，上面叠转圈，不写“正在计算”；0.2 秒内算完的不显示转圈，出现和消失都不能让页面移位。
+    - 单个数字：外层加 `busy-values`，在算时再加 `is-busy`；每个数字的元素加 `busy-num`，数字本身要包一层标签（`PriceText` 或 `<span>`）。
+    - 表格、图、清单：用 `<BusyArea :busy="…">` 包住，每块一个大转圈，不要逐格转。
+    - 一次计算超过约 0.1 秒的，用 `useSettled({ 结果 }, { initial, steps, lazy, hold })` 分段算，页面不会卡住：算完前看到的是上一次的整套结果，连着改只算最后一次。每一项都是一个 `computed`，单项很久的要再拆开放进 `steps`；`hold` 用来在重新取价格时先不换结果。返回的 `busy` 接到上面两种显示。例子见 `src/modules/industry/store/usePlan.ts`。
 
 ## 文档索引
 

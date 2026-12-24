@@ -7,6 +7,7 @@ import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import ReactionSetup from '@/modules/industry/ui/reaction/ReactionSetup.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
@@ -227,7 +228,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('reaction.title') }}</h2>
       <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
@@ -360,7 +361,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
 
         <section class="bp-card">
           <h2>{{ $t('reaction.materials') }} <FormulaTag formula="reaction.materialQuantity" /></h2>
-          <div class="bp-table-wrap">
+          <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
             <table class="bp-table">
               <thead>
                 <tr>
@@ -385,7 +386,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </div></BusyArea>
           <div class="bp-row">
             <n-button size="small" @click="copyList">{{ copied ? $t('reaction.copied') : $t('reaction.copyList') }}</n-button>
           </div>
@@ -429,11 +430,11 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
           <div class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('plan.opt.cost') }}</span>
-              <strong><PriceText :value="totalCost" /></strong>
+              <strong class="busy-num"><PriceText :value="totalCost" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('plan.noSell.unit') }}</span>
-              <strong><PriceText :value="totalCost / (first?.result.outputQuantity ?? 0)" /></strong>
+              <strong class="busy-num"><PriceText :value="totalCost / (first?.result.outputQuantity ?? 0)" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('reaction.profit.productPrice') }}</span>
@@ -441,23 +442,23 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.revenue') }}</span>
-              <strong><PriceText :value="revenue" /></strong>
+              <strong class="busy-num"><PriceText :value="revenue" /></strong>
             </div>
             <div v-if="profit" class="bp-stat">
               <span>{{ $t('copying.amortize.net') }}</span>
-              <strong><PriceText :value="profit.net" /></strong>
+              <strong class="busy-num"><PriceText :value="profit.net" /></strong>
             </div>
             <div v-if="profit" class="bp-stat">
               <span>{{ $t('reaction.profit.margin') }}</span>
-              <strong>{{ percent(profit.margin) }}</strong>
+              <strong class="busy-num"><span>{{ percent(profit.margin) }}</span></strong>
             </div>
             <div v-if="profit" class="bp-stat">
               <span>{{ $t('reaction.profit.perHour') }}</span>
-              <strong><PriceText :value="profit.perHour" /></strong>
+              <strong class="busy-num"><PriceText :value="profit.perHour" /></strong>
             </div>
             <div v-if="profit" class="bp-stat">
               <span>{{ $t('reaction.profit.perSlotHour') }}</span>
-              <strong><PriceText :value="profit.perSlotHour" /></strong>
+              <strong class="busy-num"><PriceText :value="profit.perSlotHour" /></strong>
             </div>
           </div>
           <p v-if="!priced.loading.value && Number.isNaN(productPrice)" class="bp-note">{{ $t('plan.noSell.need') }}</p>

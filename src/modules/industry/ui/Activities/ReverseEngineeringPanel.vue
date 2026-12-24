@@ -9,6 +9,7 @@ import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
@@ -301,7 +302,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('reverse.title') }}</h2>
       <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
@@ -428,11 +429,11 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
             </div>
             <div class="bp-stat">
               <span>{{ $t('reverse.perAny') }} <FormulaTag formula="reverse.outcomePick" /></span>
-              <strong><PriceText :value="plan.expectedPerBpc" /></strong>
+              <strong class="busy-num"><PriceText :value="plan.expectedPerBpc" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.perRun') }}</span>
-              <strong><PriceText :value="plan.expectedPerRun" /></strong>
+              <strong class="busy-num"><PriceText :value="plan.expectedPerRun" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.time') }} <FormulaTag formula="reverse.jobTime" /></span>
@@ -495,7 +496,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
 
         <section class="bp-card">
           <h2>{{ $t('invention.compare') }}</h2>
-          <div class="bp-table-wrap">
+          <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
             <table class="bp-table">
               <thead>
                 <tr>
@@ -534,7 +535,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
                 </tr>
               </tbody>
             </table>
-          </div>
+          </div></BusyArea>
           <p class="bp-note">{{ $t('reverse.compareNote') }}</p>
         </section>
       </template>

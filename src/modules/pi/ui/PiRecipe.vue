@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PiFlow from '@/modules/pi/ui/PiFlow.vue';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { usePiPrices } from '@/modules/pi/store/usePi';
 import { supplyOfferLocation, type SupplyRequest } from '@/modules/industry';
@@ -222,36 +223,35 @@ void showRate.value;
         </template>
         <router-link v-if="backToPlan" :to="backToPlan">{{ $t(wanted ? 'pi.want.back' : 'pi.want.add') }}</router-link>
       </div>
-      <div class="pi-stats">
+      <div class="pi-stats busy-values" :class="{ 'is-busy': loading }">
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.revenue') }}</span>
-          <strong><PriceText :value="plan.revenue" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.revenue" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.purchase') }}</span>
-          <strong><PriceText :value="plan.purchaseCost" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.purchaseCost" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.taxes') }}</span>
-          <strong><PriceText :value="plan.taxCost" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.taxCost" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.profit') }}</span>
-          <strong><PriceText :value="plan.profit" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.profit" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.profitDay') }}</span>
-          <strong><PriceText :value="plan.profit === undefined ? undefined : plan.profit * 24" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.profit === undefined ? undefined : plan.profit * 24" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.perColony') }}</span>
-          <strong><PriceText :value="perColony" /></strong>
+          <strong class="busy-num"><PriceText :value="perColony" /></strong>
         </div>
       </div>
-      <p v-if="plan.missingPrices.length || plan.revenue === undefined" class="pi-note pi-warn">
+      <p v-if="!loading && (plan.missingPrices.length || plan.revenue === undefined)" class="pi-note pi-warn">
         {{ $t('pi.recipe.missingPrice') }}
       </p>
-      <p v-if="loading" class="pi-note">{{ $t('pi.recipe.loadingPrices') }}</p>
 
       <p class="pi-note">
         <n-tag size="small" type="warning" :bordered="false">{{ $t('pi.estimate') }}</n-tag>
@@ -287,6 +287,7 @@ void showRate.value;
         <n-radio-button value="table">{{ $t('pi.flow.viewTable') }}</n-radio-button>
       </n-radio-group>
 
+      <BusyArea :busy="loading">
       <PiFlow
         v-if="setup.recipeView === 'flow'"
         :plan="plan"
@@ -355,6 +356,7 @@ void showRate.value;
           </tbody>
         </table>
       </div>
+      </BusyArea>
       <p class="pi-note">{{ $t('pi.recipe.star') }}</p>
     </template>
   </section>

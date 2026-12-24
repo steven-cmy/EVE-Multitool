@@ -280,7 +280,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('research.title') }}</h2>
       <p class="panel-sub">{{ $t('research.subtitle') }}</p>
@@ -464,15 +464,15 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
           <div v-if="payback" class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('research.payback.before') }}</span>
-              <strong><PriceText :value="payback.costBefore" /></strong>
+              <strong class="busy-num"><PriceText :value="payback.costBefore" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('research.payback.after') }}</span>
-              <strong><PriceText :value="payback.costAfter" /></strong>
+              <strong class="busy-num"><PriceText :value="payback.costAfter" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('research.payback.saved') }}</span>
-              <strong><PriceText :value="payback.savedPerBatch" /></strong>
+              <strong class="busy-num"><PriceText :value="payback.savedPerBatch" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('research.payback.breakEven') }}</span>

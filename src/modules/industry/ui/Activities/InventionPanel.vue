@@ -12,6 +12,7 @@ import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
@@ -345,7 +346,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('invention.title') }}</h2>
       <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
@@ -476,11 +477,11 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.perBpc') }}</span>
-              <strong><PriceText :value="plan.expectedPerBpc" /></strong>
+              <strong class="busy-num"><PriceText :value="plan.expectedPerBpc" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.perRun') }}</span>
-              <strong><PriceText :value="plan.expectedPerRun" /></strong>
+              <strong class="busy-num"><PriceText :value="plan.expectedPerRun" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.time') }} <FormulaTag formula="invention.jobTime" /></span>
@@ -523,7 +524,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.productValue') }}</span>
-              <strong><PriceText :value="productValue" /></strong>
+              <strong class="busy-num"><PriceText :value="productValue" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.costShare') }}</span>
@@ -537,7 +538,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
 
         <section class="bp-card">
           <h2>{{ $t('invention.compare') }}</h2>
-          <div class="bp-table-wrap">
+          <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
             <table class="bp-table">
               <thead>
                 <tr>
@@ -576,7 +577,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
                 </tr>
               </tbody>
             </table>
-          </div>
+          </div></BusyArea>
           <p class="bp-note">{{ $t('invention.compareNote') }}</p>
         </section>
       </template>
