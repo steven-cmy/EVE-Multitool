@@ -29,7 +29,7 @@
             </div>
             <ul v-if="legend || campLegend.length" class="legend">
               <li v-for="kind in campLegend" :key="kind">
-                <span class="swatch camp" :style="{ background: CAMP_COLOR[kind] }" />
+                <span class="swatch camp" :class="kind" :style="{ background: CAMP_COLOR[kind] }" />
                 {{ $t(`map.camp.kinds.${kind}`) }}
               </li>
               <li v-for="[color, text] in legend ?? []" :key="text">
@@ -253,6 +253,7 @@
           />
         </aside>
       </div>
+      <FinePrint>{{ $t('map.finePrint') }}</FinePrint>
     </div>
     <MapMenu ref="menu" />
   </section>
@@ -275,6 +276,7 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateDistance, type GateDistance } from '@/core/sde/gatePositions';
 import { loadGateGraph } from '@/core/sde/gates';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
+import FinePrint from '@/shared/ui/FinePrint.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
 import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring';
@@ -316,7 +318,7 @@ import { parsePicks, picksText } from '@/shared/route/mixedRoute';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
-import { CAMP_COLOR, CAMP_KINDS, campKinds, campsOnPath } from '../domain/camps';
+import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, campsOnPath } from '../domain/camps';
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
@@ -819,15 +821,18 @@ const NEXT_COLOR = { gate: '#c9f7ff', jump: '#ffe0bd' };
 const PASSED_COLOR = '#3d4a5c';
 const HERE_COLOR = '#5dff8f';
 
-/** 画在图上的堵门：先画旧的，同一道门新的在上面；超过 1 小时的颜色变暗 */
+/** 画在图上的堵门：越热越亮，热的盖在上面 */
+const CAMP_GLOW = { high: 1, medium: 0.7, low: 0.45, faint: 0.28 };
 const campMarks = computed(() =>
   gateCamps.settings.layer
-    ? [...gateCamps.camps.value].reverse().map((camp) => ({
-        from: camp.systemId,
-        to: camp.destinationId,
-        kinds: campKinds(camp),
-        faded: campsNow.value - camp.lastAt > 3600,
-      }))
+    ? [...gateCamps.camps.value]
+        .sort((a, b) => CAMP_HEATS.indexOf(b.heat) - CAMP_HEATS.indexOf(a.heat))
+        .map((camp) => ({
+          from: camp.systemId,
+          to: camp.destinationId,
+          kinds: camp.kinds,
+          glow: CAMP_GLOW[camp.heat],
+        }))
     : [],
 );
 const campLegend = computed(() =>
@@ -835,11 +840,12 @@ const campLegend = computed(() =>
 );
 const paintCamps = () =>
   map?.setGateMarks(
-    campMarks.value.map(({ from, to, kinds, faded }) => ({
+    campMarks.value.map(({ from, to, kinds, glow }) => ({
       from,
       to,
       color: CAMP_COLOR[kinds[0]!],
-      faded,
+      glow,
+      diamond: kinds[0] === 'fleet',
     })),
   );
 
@@ -1306,6 +1312,9 @@ onBeforeUnmount(() => map?.dispose());
 .swatch.camp {
   border-radius: 0;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.swatch.camp.fleet {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 .layout {
   display: grid;

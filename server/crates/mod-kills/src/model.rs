@@ -381,7 +381,34 @@ pub struct KillHeat {
     pub systems: Vec<KillHeatSystem>,
 }
 
-/// 一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。
+/// 普通堵门、用立体炸弹的堵门、大型舰队战。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum CampKind {
+    Normal,
+    Smartbomb,
+    Fleet,
+}
+
+/// 热度，按“之后一小时内这道门又有击杀”的比例分档：high 约 32%，medium 约 13%，low 约 5%，faint 约 2%。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum CampHeat {
+    High,
+    Medium,
+    Low,
+    Faint,
+}
+
+/// 一种船型（SDE 分组）有几个人开。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CampShips {
+    pub group_id: i64,
+    pub pilots: usize,
+}
+
+/// 一道近 24 小时有过击杀的星门。同一道门的舰队战和其余击杀分成两条。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KillCamp {
@@ -390,28 +417,22 @@ pub struct KillCamp {
     pub gate_id: i64,
     /// 星门通往的星系
     pub destination_id: i64,
-    /// 这次堵门的击杀数
+    /// 普通和立体炸弹可以同时有；舰队战单独一条
+    pub kinds: Vec<CampKind>,
+    pub heat: CampHeat,
+    /// 近 24 小时的击杀次数；同一个人的船和太空舱算一次
     pub kills: usize,
-    /// 其中互相独立的次数：同一个人的船和太空舱、一次交火里的多个受害者只算一次
-    pub incidents: usize,
-    /// 不同的受害者人数
-    pub victims: usize,
-    /// 参与过的攻击者人数
+    /// 最近一段时间里的玩家攻击者人数（去重，大概数）
     pub attackers: usize,
-    /// 玩家伤害过半来自立体炸弹的击杀数；武器资料暂时查不到时不出现
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub smartbomb_kills: Option<usize>,
-    /// 攻击者里有拦截舰或重型拦截巡洋舰的击杀数；舰船资料暂时查不到时不出现
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub interdictor_kills: Option<usize>,
-    /// 这次堵门里第一次和最近一次击杀的时间（秒级时间戳）
-    pub first_at: i64,
+    /// 他们的主要船型，人多的在前；舰船资料还没查到时可能不全
+    pub ships: Vec<CampShips>,
+    /// 最近一次击杀的时间（秒级时间戳）
     pub last_at: i64,
     /// 最近几封击杀的 ID，新的在前
     pub kill_ids: Vec<i64>,
 }
 
-/// 近期的堵门。没有列出的星门不代表安全。
+/// 近期在星门上的击杀。没有列出的星门不代表安全。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KillCamps {
@@ -419,11 +440,11 @@ pub struct KillCamps {
     pub generated_at: i64,
     /// 往前看了多少秒
     pub window_seconds: i64,
-    /// 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出
+    /// 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的击杀可能没有列出
     pub covered_from: i64,
     /// 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
     pub caught_up_at: i64,
-    /// 按最近一次击杀从新到旧
+    /// 热的在前
     pub camps: Vec<KillCamp>,
 }
 

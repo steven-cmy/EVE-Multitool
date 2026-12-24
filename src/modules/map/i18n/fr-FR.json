@@ -7,6 +7,7 @@
     "search": "Rechercher un système",
     "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu.",
     "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu.",
+    "finePrint": "La situation dans l’espace peut changer à tout moment. Les données peuvent être retardées ou incomplètes et sont fournies à titre indicatif. Utilisation à vos propres risques.",
     "color": {
       "label": "Colorer par",
       "security": "Sécurité",
@@ -420,29 +421,39 @@
     "camp": {
       "kinds": {
         "normal": "Gate camp",
-        "smartbomb": "Camp à bombes de proximité"
+        "smartbomb": "Camp à bombes de proximité",
+        "fleet": "Bataille de flottes"
       },
       "range": "Période",
       "hours": "{hours} h",
       "sameRange": "Comme sur la carte ({hours} h)",
       "last": "Dernier kill il y a {ago}",
       "gateTo": "portail vers",
-      "basis": "Base : {kills} kills en {span}, {victims} victimes, jusqu’à {attackers} attaquants.",
-      "smartbombs": "Dont avec des bombes de proximité : {count}.",
-      "interdictors": "Des interdicteurs ou des croiseurs d’interdiction lourds ont participé.",
-      "layer": "Afficher les gate camps sur la carte",
+      "heats": {
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Faible",
+        "faint": "Très faible"
+      },
+      "heatOf": "Danger : {heat}",
+      "leastHeat": "Danger minimal",
+      "anyHeat": "Tous",
+      "andAbove": "{heat} et plus",
+      "crew": "Environ {count} pilotes, surtout {ships}.",
+      "people": "Environ {count} pilotes.",
+      "kills": "Kills ces dernières 24 h : {count}.",
+      "layer": "Afficher les gate camps et les batailles de flottes sur la carte",
       "updated": "Données mises à jour il y a {minutes} min.",
-      "none": "Aucun gate camp détecté ces {hours} dernières heures.",
-      "rule": "Un gate camp est retenu quand le même groupe tue au moins deux joueurs, l’un après l’autre, près du même portail. Après plus de 45 minutes d’arrêt, un retour compte comme un nouveau camp. Les grandes batailles de flottes sont exclues.",
-      "older": "Les camps dont le dernier kill date de plus d’une heure sont assombris sur la carte. Plus le kill est ancien, plus le groupe a de chances d’être parti.",
+      "none": "Aucun portail correspondant ces {hours} dernières heures.",
+      "rule": "Un portail est marqué quand un joueur est tué à côté par d’autres joueurs. Le vaisseau et la capsule d’un même joueur comptent une fois ; les kills de PNJ ne comptent pas. Les combats d’au moins 30 attaquants et 5 victimes sont listés à part comme batailles de flottes.",
+      "heatRule": "Le danger est calculé à partir du nombre de kills et de leur ancienneté. Il indique la probabilité d’un autre kill à ce portail dans l’heure qui suit. Vérifiée sur des kills réels, la part observée était d’environ 32 % (élevé), 13 % (moyen), 5 % (faible) et 2 % (très faible).",
       "notSafe": "Un portail non marqué n’est pas forcément sûr : un camp n’est détecté qu’après des kills.",
       "unavailable": "Les données sur les gate camps sont indisponibles pour le moment. La carte et les routes fonctionnent, mais les camps ne sont ni marqués ni évités.",
       "behind": "Les données de kills ont du retard. De nouveaux gate camps peuvent ne pas encore être marqués.",
-      "avoid": "Éviter les gate camps",
-      "blocked": "Aucune route ne reste si ces gate camps sont évités.",
-      "detour": "Sauts ajoutés pour éviter les gate camps : {count}.",
-      "passed": "Gate camps sur cette route : {count}",
-      "earlier": "Camps plus anciens sur cette période : {count}."
+      "avoid": "Éviter les portails avec",
+      "blocked": "Aucune route ne reste si ces portails sont évités.",
+      "detour": "Sauts ajoutés pour éviter ces portails : {count}.",
+      "passed": "Portails de cette route à danger moyen ou élevé : {count}"
     },
     "share": {
       "copy": "Copier le lien de partage",
@@ -509,10 +520,10 @@
         "back": "Aucun chemin par les portails ne rejoint l’itinéraire.",
         "esi": "Impossible de lire les données du personnage. Réessayez."
       },
-      "camps": "Portails devant vous avec un gate camp depuis moins d’une heure : {count}.",
+      "camps": "Portails devant vous à danger élevé : {count}.",
       "campsNew": "Il y a eu de nouveaux kills depuis le début de la navigation.",
-      "campsOld": "Gate camps plus anciens devant vous : {count} portails",
-      "detour": "Éviter les gate camps et recalculer",
+      "campsMild": "Portails devant vous à danger plus faible : {count}",
+      "detour": "Éviter ces portails et recalculer",
       "waypoints": "Le pilote automatique du jeu choisit sa route selon les réglages du client. Envoyez au jeu chaque prochain système à portail pour qu’il suive cet itinéraire.",
       "list": "Reste : {gates} portails, {jumps} sauts",
       "note": "L’ESI n’indique que le système actuel, ni la progression du warp ni l’état du pilote automatique. Le décompte dans un système est estimé, puis corrigé à l’entrée du suivant. L’arrivée correspond à l’entrée dans le système final. L’approche du portail en pilote automatique est comprise ; son délai de réaction ne l’est pas, faute de valeur fiable."

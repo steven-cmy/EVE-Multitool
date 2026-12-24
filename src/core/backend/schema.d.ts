@@ -189,7 +189,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；
+         * 近 24 小时有玩家被杀的星门和各自的热度，大型舰队战单独列出。每分钟重算一次；
          *     要看更短的时间，按 `lastAt` 筛选。
          */
         get: operations["camps"];
@@ -887,6 +887,22 @@ export interface components {
          * @enum {string}
          */
         Basis: "exact" | "any_me" | "type";
+        /**
+         * @description 热度，按“之后一小时内这道门又有击杀”的比例分档：high 约 32%，medium 约 13%，low 约 5%，faint 约 2%。
+         * @enum {string}
+         */
+        CampHeat: "high" | "medium" | "low" | "faint";
+        /**
+         * @description 普通堵门、用立体炸弹的堵门、大型舰队战。
+         * @enum {string}
+         */
+        CampKind: "normal" | "smartbomb" | "fleet";
+        /** @description 一种船型（SDE 分组）有几个人开。 */
+        CampShips: {
+            /** Format: int64 */
+            groupId: number;
+            pilots: number;
+        };
         ContractDetailResponse: components["schemas"]["ContractTerms"] & {
             items: components["schemas"]["ContractItem"][];
             /**
@@ -1223,45 +1239,40 @@ export interface components {
             /** Format: int64 */
             shipTypeID?: number | null;
         };
-        /** @description 一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。 */
+        /** @description 一道近 24 小时有过击杀的星门。同一道门的舰队战和其余击杀分成两条。 */
         KillCamp: {
-            /** @description 参与过的攻击者人数 */
+            /** @description 最近一段时间里的玩家攻击者人数（去重，大概数） */
             attackers: number;
             /**
              * Format: int64
              * @description 星门通往的星系
              */
             destinationId: number;
-            /**
-             * Format: int64
-             * @description 这次堵门里第一次和最近一次击杀的时间（秒级时间戳）
-             */
-            firstAt: number;
             /** Format: int64 */
             gateId: number;
-            /** @description 其中互相独立的次数：同一个人的船和太空舱、一次交火里的多个受害者只算一次 */
-            incidents: number;
-            /** @description 攻击者里有拦截舰或重型拦截巡洋舰的击杀数；舰船资料暂时查不到时不出现 */
-            interdictorKills?: number | null;
+            heat: components["schemas"]["CampHeat"];
             /** @description 最近几封击杀的 ID，新的在前 */
             killIds: number[];
-            /** @description 这次堵门的击杀数 */
+            /** @description 近 24 小时的击杀次数；同一个人的船和太空舱算一次 */
             kills: number;
-            /** Format: int64 */
+            /** @description 普通和立体炸弹可以同时有；舰队战单独一条 */
+            kinds: components["schemas"]["CampKind"][];
+            /**
+             * Format: int64
+             * @description 最近一次击杀的时间（秒级时间戳）
+             */
             lastAt: number;
-            /** @description 玩家伤害过半来自立体炸弹的击杀数；武器资料暂时查不到时不出现 */
-            smartbombKills?: number | null;
+            /** @description 他们的主要船型，人多的在前；舰船资料还没查到时可能不全 */
+            ships: components["schemas"]["CampShips"][];
             /**
              * Format: int64
              * @description 星门所在的星系
              */
             systemId: number;
-            /** @description 不同的受害者人数 */
-            victims: number;
         };
-        /** @description 近期的堵门。没有列出的星门不代表安全。 */
+        /** @description 近期在星门上的击杀。没有列出的星门不代表安全。 */
         KillCamps: {
-            /** @description 按最近一次击杀从新到旧 */
+            /** @description 热的在前 */
             camps: components["schemas"]["KillCamp"][];
             /**
              * Format: int64
@@ -1270,7 +1281,7 @@ export interface components {
             caughtUpAt: number;
             /**
              * Format: int64
-             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出
+             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的击杀可能没有列出
              */
             coveredFrom: number;
             /**

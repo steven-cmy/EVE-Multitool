@@ -69,8 +69,10 @@ export interface GateMark {
   from: number;
   to: number;
   color: string;
-  /** 颜色变暗 */
-  faded?: boolean;
+  /** 亮度，0 到 1 */
+  glow: number;
+  /** 画成菱形，不是三角形 */
+  diamond?: boolean;
 }
 
 export type LabelLevel = keyof LabelLevels;
@@ -117,15 +119,13 @@ const dot = (ring: boolean): CanvasTexture => {
   return new CanvasTexture(canvas);
 };
 
-/** 堵门的标记：三角形，和星系的圆点、圆圈区分开 */
-const triangle = (): CanvasTexture => {
+/** 星门上的标记：三角形或菱形，和星系的圆点、圆圈区分开 */
+const polygon = (...corners: [number, number][]): CanvasTexture => {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const context = canvas.getContext('2d')!;
   context.beginPath();
-  context.moveTo(32, 5);
-  context.lineTo(61, 57);
-  context.lineTo(3, 57);
+  for (const [x, y] of corners) context.lineTo(x, y);
   context.closePath();
   context.fillStyle = '#fff';
   context.fill();
@@ -134,6 +134,8 @@ const triangle = (): CanvasTexture => {
   context.stroke();
   return new CanvasTexture(canvas);
 };
+const triangle = () => polygon([32, 5], [61, 57], [3, 57]);
+const diamond = () => polygon([32, 3], [61, 32], [32, 61], [3, 32]);
 
 const material = (size: number, ring = false, shape = dot(ring)) =>
   new PointsMaterial({
@@ -160,7 +162,7 @@ export class StarMap {
   private rings?: Points;
   private route?: LineSegments2;
   private sphere?: Mesh;
-  private marks?: Points;
+  private marks: Points[] = [];
   private markLines?: LineSegments2;
   private labels: LabelLevels = { region: [], constellation: [], system: [] };
   private labelOf = new Map<number, MapLabel>();
@@ -536,15 +538,17 @@ export class StarMap {
 
   /** 在星门上做标记：连线靠近 from 的一半加粗，再放一个三角 */
   setGateMarks(marks: readonly GateMark[]) {
-    this.clearObject(this.marks);
-    this.clearObject(this.markLines);
-    this.marks = undefined;
+    for (const object of [...this.marks, this.markLines]) this.clearObject(object);
+    this.marks = [];
     this.markLines = undefined;
     const lines: number[] = [];
     const lineColors: number[] = [];
-    const spots: number[] = [];
-    const colors: number[] = [];
-    for (const { from, to, color, faded } of marks) {
+    const shapes = [triangle, diamond].map((shape) => ({
+      shape,
+      spots: [] as number[],
+      colors: [] as number[],
+    }));
+    for (const { from, to, color, glow, diamond: other } of marks) {
       const a = this.points[this.index.get(from) ?? -1];
       const b = this.points[this.index.get(to) ?? -1];
       if (!a || !b) continue;
@@ -553,13 +557,14 @@ export class StarMap {
         a.y + (b.y - a.y) * t,
         a.z + (b.z - a.z) * t,
       ];
-      const { r, g, b: blue } = new Color(color).multiplyScalar(faded ? 0.4 : 1);
+      const { r, g, b: blue } = new Color(color).multiplyScalar(glow);
       lines.push(...at(0), ...at(0.5));
       lineColors.push(r, g, blue, r, g, blue);
-      spots.push(...at(0.25));
-      colors.push(r, g, blue);
+      const target = shapes[other ? 1 : 0]!;
+      target.spots.push(...at(0.25));
+      target.colors.push(r, g, blue);
     }
-    if (spots.length) {
+    if (lines.length) {
       this.markLines = new LineSegments2(
         new LineSegmentsGeometry().setPositions(lines).setColors(lineColors),
         new LineMaterial({
@@ -569,13 +574,18 @@ export class StarMap {
           transparent: true,
         }),
       );
+      this.markLines.renderOrder = 3;
+      this.scene.add(this.markLines);
+    }
+    for (const { shape, spots, colors } of shapes) {
+      if (!spots.length) continue;
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
-      this.marks = new Points(geometry, material(15, false, triangle()));
-      this.markLines.renderOrder = 3;
-      this.marks.renderOrder = 5;
-      this.scene.add(this.markLines, this.marks);
+      const points = new Points(geometry, material(15, false, shape()));
+      points.renderOrder = 5;
+      this.marks.push(points);
+      this.scene.add(points);
     }
     this.requestRender();
   }
@@ -841,7 +851,7 @@ export class StarMap {
       this.rings,
       this.route,
       this.sphere,
-      this.marks,
+      ...this.marks,
       this.markLines,
     ]) {
       this.clearObject(object);

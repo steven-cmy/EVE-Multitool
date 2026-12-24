@@ -5,12 +5,10 @@ import {
   campAvoid,
   campsAsOf,
   campDetour,
-  campKinds,
   campsBehind,
   campsOnPath,
   campsPartialSince,
   campsWithin,
-  latestPerGate,
   loadCampSettings,
   loadGateCamps,
   sameGates,
@@ -23,32 +21,26 @@ const camp = (over: Partial<GateCamp> = {}): GateCamp => ({
   systemId: 1,
   gateId: 50,
   destinationId: 2,
+  kinds: ['normal'],
+  heat: 'high',
   kills: 6,
-  incidents: 3,
-  victims: 3,
   attackers: 4,
-  smartbombKills: 0,
-  interdictorKills: 0,
-  firstAt: 1000,
+  ships: [{ groupId: 27, pilots: 3 }],
   lastAt: 2000,
   killIds: [9],
   ...over,
 });
 
 describe('堵门', () => {
-  it('按立体炸弹的击杀数分种类，可以两种都是', () => {
-    expect(campKinds(camp())).toEqual(['normal']);
-    expect(campKinds(camp({ smartbombKills: undefined }))).toEqual(['normal']);
-    expect(campKinds(camp({ smartbombKills: 1 }))).toEqual(['normal']);
-    expect(campKinds(camp({ smartbombKills: 6 }))).toEqual(['smartbomb']);
-    expect(campKinds(camp({ smartbombKills: 3 }))).toEqual(['smartbomb', 'normal']);
-  });
-
-  it('按最近一次击杀的时间筛选范围', () => {
-    const camps = [camp(), camp({ gateId: 51, lastAt: 2000 - 7200 })];
-    expect(campsWithin(camps, 2060, 1).map((row) => row.gateId)).toEqual([50]);
-    expect(campsWithin(camps, 2060, 3).map((row) => row.gateId)).toEqual([50, 51]);
-    expect(campsWithin(camps, 2000 + 3601, 1)).toEqual([]);
+  it('按最近一次击杀的时间和热度筛选', () => {
+    const camps = [camp(), camp({ gateId: 51, lastAt: 2000 - 7200, heat: 'low' })];
+    const ids = (...args: [number, 1 | 3, ('medium' | 'low')?]) =>
+      campsWithin(camps, ...args).map((row) => row.gateId);
+    expect(ids(2060, 1)).toEqual([50]);
+    expect(ids(2060, 3)).toEqual([50, 51]);
+    expect(ids(2060, 3, 'low')).toEqual([50, 51]);
+    expect(ids(2060, 3, 'medium')).toEqual([50]);
+    expect(ids(2000 + 3601, 1)).toEqual([]);
   });
 
   it('数据落后或覆盖不到所选范围时要能看出来', () => {
@@ -71,16 +63,8 @@ describe('堵门', () => {
     expect(campsPartialSince(full, now + 600, 24)).toBeUndefined();
   });
 
-  it('同一道门的几次堵门合成一行，只留最近的', () => {
-    const [a, b, c] = [camp(), camp({ gateId: 51 }), camp({ lastAt: 100 })];
-    expect(latestPerGate([a, b, c])).toEqual([
-      { camp: a, earlier: 1 },
-      { camp: b, earlier: 0 },
-    ]);
-  });
-
   it('只避开选中的种类，两个方向都不走', () => {
-    const camps = [camp(), camp({ systemId: 3, destinationId: 4, smartbombKills: 6 })];
+    const camps = [camp(), camp({ systemId: 3, destinationId: 4, kinds: ['smartbomb', 'normal'] })];
     expect(campAvoid(camps, new Set())).toBe(NOTHING_TO_AVOID);
     const bombs = campAvoid(camps, new Set(['smartbomb']));
     expect(gateAvoided(bombs, 4, 3)).toBe(true);
@@ -108,15 +92,24 @@ describe('堵门', () => {
 
   it('选择存在本机，坏数据用默认值', () => {
     let saved = '';
-    const chosen: CampSettings = { layer: false, range: 6, avoid: ['smartbomb'], avoidRange: 1 };
+    const chosen: CampSettings = {
+      layer: false,
+      range: 6,
+      heat: 'medium',
+      avoid: ['smartbomb', 'fleet'],
+      avoidRange: 1,
+      avoidHeat: 'low',
+    };
     saveCampSettings(chosen, { setItem: (_, v) => (saved = v) });
     expect(loadCampSettings({ getItem: () => saved })).toEqual(chosen);
-    for (const bad of [null, 'null', '{', '{"avoid":"x","range":5}'])
+    for (const bad of [null, 'null', '{', '{"avoid":"x","range":5,"heat":"hot"}'])
       expect(loadCampSettings({ getItem: () => bad })).toEqual({
         layer: true,
         range: 1,
+        heat: 'low',
         avoid: [],
         avoidRange: null,
+        avoidHeat: 'high',
       });
   });
 });

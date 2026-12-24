@@ -1,7 +1,6 @@
 /**
- * 堵门：后端从近 24 小时的击杀里找出在同一道星门上反复击杀过路人的同一伙人（`/v1/kills/camps`），
- * 停手很久再来的算另一次。这里再按最近一次击杀的时间筛选要看的范围。
- * 没有列出的星门不代表安全。
+ * 堵门：后端给近 24 小时有玩家被杀的每道星门一个热度（`/v1/kills/camps`），大型舰队战单独列出。
+ * 这里再按最近一次击杀的时间和热度筛选。没有列出的星门不代表安全。
  */
 import { backendBase, backendUrl } from '@/core/backend';
 import { gateKey, NOTHING_TO_AVOID, type RouteAvoid } from '@/shared/route/routeAvoid';
@@ -12,17 +11,16 @@ export interface GateCamp {
   gateId: number;
   /** 星门通往的星系 */
   destinationId: number;
+  /** 普通和立体炸弹可以同时有；舰队战单独一条 */
+  kinds: CampKind[];
+  heat: CampHeat;
+  /** 近 24 小时的击杀次数，同一个人的船和太空舱算一次 */
   kills: number;
-  /** 互相独立的击杀次数 */
-  incidents: number;
-  victims: number;
+  /** 最近一段时间里的攻击者人数，大概数 */
   attackers: number;
-  /** 用立体炸弹的击杀数；后端暂时查不到武器资料时没有 */
-  smartbombKills?: number;
-  /** 攻击者里有拦截舰或重型拦截巡洋舰的击杀数 */
-  interdictorKills?: number;
+  /** 他们的主要船型（SDE 分组），人多的在前 */
+  ships: { groupId: number; pilots: number }[];
   /** 秒级时间戳 */
-  firstAt: number;
   lastAt: number;
   /** 新的在前 */
   killIds: number[];
@@ -37,9 +35,19 @@ export interface GateCamps {
   camps: GateCamp[];
 }
 
-export type CampKind = 'normal' | 'smartbomb';
-export const CAMP_KINDS: CampKind[] = ['normal', 'smartbomb'];
-export const CAMP_COLOR: Record<CampKind, string> = { normal: '#ff5a5f', smartbomb: '#e06bff' };
+export type CampKind = 'normal' | 'smartbomb' | 'fleet';
+export const CAMP_KINDS: CampKind[] = ['normal', 'smartbomb', 'fleet'];
+export const CAMP_COLOR: Record<CampKind, string> = {
+  normal: '#ff5a5f',
+  smartbomb: '#e06bff',
+  fleet: '#f4f7ff',
+};
+
+/** 热度，热的在前。分档对应之后一小时内又有击杀的比例，见 server/crates/mod-kills/src/camps.rs */
+export type CampHeat = 'high' | 'medium' | 'low' | 'faint';
+export const CAMP_HEATS: CampHeat[] = ['high', 'medium', 'low', 'faint'];
+export const atLeast = (heat: CampHeat, least: CampHeat): boolean =>
+  CAMP_HEATS.indexOf(heat) <= CAMP_HEATS.indexOf(least);
 
 /** 可选的时间范围，小时 */
 export type CampRange = 1 | 3 | 6 | 24;
@@ -55,20 +63,14 @@ export async function loadGateCamps(fetchImpl: typeof fetch = fetch): Promise<Ga
   return (await response.json()) as GateCamps;
 }
 
-/** 一处可以两种都是：有人用立体炸弹，也有人用普通武器 */
-export function campKinds(camp: GateCamp): CampKind[] {
-  const bombs = camp.smartbombKills ?? 0;
-  const smartbomb = bombs >= 2 || bombs * 2 > camp.kills;
-  const normal = !smartbomb || camp.kills - bombs >= 2;
-  return [...(smartbomb ? (['smartbomb'] as const) : []), ...(normal ? (['normal'] as const) : [])];
-}
-
-/** 最近一次击杀在所选范围内的；`now` 是秒 */
+/** 最近一次击杀在所选范围内、热度也够的；`now` 是秒 */
 export const campsWithin = (
   camps: readonly GateCamp[],
   now: number,
   range: CampRange,
-): GateCamp[] => camps.filter((camp) => now - camp.lastAt <= range * 3600);
+  least: CampHeat = 'faint',
+): GateCamp[] =>
+  camps.filter((camp) => now - camp.lastAt <= range * 3600 && atLeast(camp.heat, least));
 
 /** 数据截止到什么时候：后端算的时间，和它收到击杀的时间，取较早的；后端还没追上时没有 */
 export const campsAsOf = (data: GateCamps): number | undefined =>
@@ -91,21 +93,10 @@ export const campsPartialSince = (
 export function campAvoid(camps: readonly GateCamp[], kinds: ReadonlySet<CampKind>): RouteAvoid {
   const gates = new Set(
     camps
-      .filter((camp) => campKinds(camp).some((kind) => kinds.has(kind)))
+      .filter((camp) => camp.kinds.some((kind) => kinds.has(kind)))
       .map((camp) => gateKey(camp.systemId, camp.destinationId)),
   );
   return gates.size ? { systems: new Set(), gates } : NOTHING_TO_AVOID;
-}
-
-/** 每道门只留最近的一次，`earlier` 是范围内更早的次数；列表要新的在前 */
-export function latestPerGate(camps: readonly GateCamp[]): { camp: GateCamp; earlier: number }[] {
-  const byGate = new Map<number, { camp: GateCamp; earlier: number }>();
-  for (const camp of camps) {
-    const row = byGate.get(camp.gateId);
-    if (row) row.earlier += 1;
-    else byGate.set(camp.gateId, { camp, earlier: 0 });
-  }
-  return [...byGate.values()];
 }
 
 export const sameGates = (a: RouteAvoid, b: RouteAvoid): boolean =>
@@ -155,12 +146,30 @@ export interface CampSettings {
   layer: boolean;
   /** 图上和列表看多久以内的 */
   range: CampRange;
+  /** 图上和列表从哪一档热度看起 */
+  heat: CampHeat;
   /** 路线避开哪几种 */
   avoid: CampKind[];
   /** 路线避开多久以内的；空 = 和图上相同 */
   avoidRange: CampRange | null;
+  /** 路线从哪一档热度开始避开 */
+  avoidHeat: CampHeat;
 }
 
+/**
+ * 默认只避开“高”：在真实击杀上试算，平均多走约 0.6 跳，贸易枢纽之间约 1.7 跳。
+ * 从“中”开始避开平均多 1.4 到 2.9 跳，从“低”开始多 3 到 5 跳以上，还可能走不通。
+ */
+const DEFAULTS: CampSettings = {
+  layer: true,
+  range: 1,
+  heat: 'low',
+  avoid: [],
+  avoidRange: null,
+  avoidHeat: 'high',
+};
+
+const heatOf = (value: unknown) => CAMP_HEATS.find((heat) => heat === value);
 const rangeOf = (value: unknown) => CAMP_RANGES.find((range) => range === value);
 
 export const loadCampSettings = (
@@ -170,12 +179,14 @@ export const loadCampSettings = (
     const value = JSON.parse(storage.getItem(KEY) ?? '{}') as Partial<CampSettings> | null;
     return {
       layer: value?.layer !== false,
-      range: rangeOf(value?.range) ?? 1,
+      range: rangeOf(value?.range) ?? DEFAULTS.range,
+      heat: heatOf(value?.heat) ?? DEFAULTS.heat,
+      avoidHeat: heatOf(value?.avoidHeat) ?? DEFAULTS.avoidHeat,
       avoidRange: rangeOf(value?.avoidRange) ?? null,
       avoid: CAMP_KINDS.filter((kind) => Array.isArray(value?.avoid) && value.avoid.includes(kind)),
     };
   } catch {
-    return { layer: true, range: 1, avoid: [], avoidRange: null };
+    return { ...DEFAULTS };
   }
 };
 

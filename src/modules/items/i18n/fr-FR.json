@@ -218,7 +218,8 @@
     "compare": "Comparer",
     "ticker": "Bandeau des prix",
     "market": "Marché",
-    "openMarket": "Ouvrir le marché de l'objet (système)"
+    "openMarket": "Ouvrir le marché de l'objet (système)",
+    "finePrint": "Le marché peut changer à tout moment. Les prix et estimations peuvent être retardés ou inexacts et sont fournis à titre indicatif. Vous échangez à vos propres risques."
   },
   "quickbar": {
     "pin": "Épingler en haut et dans le bandeau des prix",

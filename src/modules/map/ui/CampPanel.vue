@@ -13,6 +13,10 @@
         $t('map.camp.hours', { hours })
       }}</n-radio-button>
     </n-radio-group>
+    <label class="field">
+      <span class="muted small">{{ $t('map.camp.leastHeat') }}</span>
+      <n-select v-model:value="settings.heat" size="small" :options="heats" data-test="camp-heat" />
+    </label>
     <CampStatus :state="state" />
     <p v-if="age !== undefined" class="muted small" data-test="camp-age">
       {{ $t('map.camp.updated', { minutes: age }) }}
@@ -27,7 +31,6 @@
       <CampList
         v-else
         :camps="camps"
-        latest
         :universe="universe"
         :now="now"
         @select="(id) => emit('select', id)"
@@ -35,7 +38,7 @@
     </template>
     <p class="muted small">
       {{ $t('map.camp.rule') }}
-      <template v-if="settings.range > 1">{{ $t('map.camp.older') }}</template>
+      {{ $t('map.camp.heatRule') }}
     </p>
     <p class="small">{{ $t('map.camp.notSafe') }}</p>
   </div>
@@ -44,6 +47,7 @@
 <script setup lang="ts">
 import type { Universe } from '@/shared/route/universe';
 import { CAMP_RANGES } from '../domain/camps';
+import { useHeatOptions } from './useHeatOptions';
 import CampList from './CampList.vue';
 import CampStatus from './CampStatus.vue';
 import type { GateCampsState } from './useGateCamps';
@@ -52,6 +56,7 @@ import type { GateCampsState } from './useGateCamps';
 const props = defineProps<{ state: GateCampsState; universe: Universe }>();
 const emit = defineEmits<{ select: [id: number] }>();
 const { settings, camps, now, ready, age, partialSince } = props.state;
+const heats = useHeatOptions();
 </script>
 
 <style scoped>
@@ -60,6 +65,16 @@ const { settings, camps, now, ready, age, partialSince } = props.state;
   flex-direction: column;
   gap: var(--s2);
   padding: 0;
+}
+.field {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: space-between;
+}
+.field .n-select {
+  width: 200px;
+  flex: none;
 }
 p {
   margin: 0;

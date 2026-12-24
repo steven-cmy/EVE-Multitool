@@ -7,6 +7,7 @@
     "search": "Search systems",
     "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll zooms. Touch: one finger pans, two fingers zoom, long press opens the menu.",
     "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu.",
+    "finePrint": "Conditions in space can change at any time. Data may be delayed or incomplete and is provided for reference only. Use at your own risk.",
     "color": {
       "label": "Color by",
       "security": "Security",
@@ -420,29 +421,39 @@
     "camp": {
       "kinds": {
         "normal": "Gate camp",
-        "smartbomb": "Smartbomb camp"
+        "smartbomb": "Smartbomb camp",
+        "fleet": "Fleet battle"
       },
       "range": "Time range",
       "hours": "{hours} h",
       "sameRange": "Same as map ({hours} h)",
       "last": "Last kill {ago} ago",
       "gateTo": "gate to",
-      "basis": "Based on {kills} kills over {span}: {victims} victims, up to {attackers} attackers.",
-      "smartbombs": "{count} kills used smartbombs.",
-      "interdictors": "Interdictors or heavy interdiction cruisers were involved.",
-      "layer": "Show gate camps on the map",
+      "heats": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+        "faint": "Very low"
+      },
+      "heatOf": "Heat: {heat}",
+      "leastHeat": "Minimum heat",
+      "anyHeat": "All",
+      "andAbove": "{heat} and above",
+      "crew": "About {count} pilots, mainly {ships}.",
+      "people": "About {count} pilots.",
+      "kills": "Kills in the last 24 h: {count}.",
+      "layer": "Show gate camps and fleet battles on the map",
       "updated": "Data updated {minutes} min ago.",
-      "none": "No gate camps detected in the last {hours} h.",
-      "rule": "A gate camp means the same group killed at least two players, one after another, near the same stargate. If they stop for more than 45 minutes and return, it counts as a new camp. Large fleet fights are excluded.",
-      "older": "Camps whose last kill was more than 1 hour ago are dimmed on the map. The older the kill, the more likely the campers have left.",
+      "none": "No matching gates in the last {hours} h.",
+      "rule": "A stargate is marked when a player is killed next to it by other players. A ship and pod lost by the same player count once; kills by NPCs do not count. Fights with at least 30 attackers and 5 victims are listed separately as fleet battles.",
+      "heatRule": "Heat is calculated from the number of kills and how long ago they happened. It shows how likely another kill at the gate is within the next hour. Checked against real kills, the actual rates were about 32% for high, 13% for medium, 5% for low and 2% for very low.",
       "notSafe": "An unmarked gate is not necessarily safe: a camp can only be detected after it has made kills.",
       "unavailable": "Gate camp data is currently unavailable. The map and routes still work, but camps are not marked or avoided.",
       "behind": "Kill data is delayed. New gate camps may not be marked yet.",
-      "avoid": "Avoid gate camps",
-      "blocked": "No route is left when these gate camps are avoided.",
-      "detour": "Avoiding gate camps adds jumps: {count}.",
-      "passed": "Gate camps on this route: {count}",
-      "earlier": "Earlier camps in this range: {count}."
+      "avoid": "Avoid gates with",
+      "blocked": "No route is left when these gates are avoided.",
+      "detour": "Avoiding these gates adds jumps: {count}.",
+      "passed": "Gates on this route with medium or high heat: {count}"
     },
     "share": {
       "copy": "Copy share link",
@@ -509,10 +520,10 @@
         "back": "No gate route leads back to the planned route.",
         "esi": "Could not read character data. Try again."
       },
-      "camps": "Gates ahead camped within the last hour: {count}.",
+      "camps": "Gates ahead with high heat: {count}.",
       "campsNew": "There were new kills since navigation started.",
-      "campsOld": "Older camps ahead: {count} gates",
-      "detour": "Avoid camps and replan",
+      "campsMild": "Cooler gates ahead: {count}",
+      "detour": "Avoid these gates and replan",
       "waypoints": "The in-game autopilot picks its route from the client’s own settings. Send every upcoming gate system to the game to make it follow this route.",
       "list": "Left: {gates} gates, {jumps} jumps",
       "note": "ESI only reports the current system, not warp progress or autopilot status. The countdown within a system is an estimate and is corrected when you enter the next one. Arrival means entering the destination system. The autopilot’s approach to each gate is included; its own reaction delay is not, because there is no reliable figure."

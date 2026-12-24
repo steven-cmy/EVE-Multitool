@@ -218,7 +218,8 @@
     "compare": "Vergleichen",
     "ticker": "Preisticker",
     "market": "Markt",
-    "openMarket": "Markt dieses Gegenstands öffnen (System)"
+    "openMarket": "Markt dieses Gegenstands öffnen (System)",
+    "finePrint": "Die Marktlage kann sich jederzeit ändern. Preise und Schätzungen können verzögert oder ungenau sein und dienen nur zur Orientierung. Handel auf eigenes Risiko."
   },
   "quickbar": {
     "pin": "Oben und im Preisticker anheften",

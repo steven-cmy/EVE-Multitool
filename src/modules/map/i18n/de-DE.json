@@ -7,6 +7,7 @@
     "search": "Systeme suchen",
     "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü.",
     "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü.",
+    "finePrint": "Die Lage im All kann sich jederzeit ändern. Die Daten können verzögert oder unvollständig sein und dienen nur zur Orientierung. Nutzung auf eigenes Risiko.",
     "color": {
       "label": "Färben nach",
       "security": "Sicherheitsstatus",
@@ -420,29 +421,39 @@
     "camp": {
       "kinds": {
         "normal": "Gatecamp",
-        "smartbomb": "Smartbomb-Camp"
+        "smartbomb": "Smartbomb-Camp",
+        "fleet": "Flottenkampf"
       },
       "range": "Zeitraum",
       "hours": "{hours} h",
       "sameRange": "Wie auf der Karte ({hours} h)",
       "last": "Letzter Abschuss vor {ago}",
       "gateTo": "Sternentor nach",
-      "basis": "Grundlage: {kills} Abschüsse in {span}, {victims} Opfer, bis zu {attackers} Angreifer.",
-      "smartbombs": "Davon mit Smartbombs: {count}.",
-      "interdictors": "Interdictors oder schwere Unterbrechungskreuzer waren beteiligt.",
-      "layer": "Gatecamps auf der Karte anzeigen",
+      "heats": {
+        "high": "Hoch",
+        "medium": "Mittel",
+        "low": "Niedrig",
+        "faint": "Sehr niedrig"
+      },
+      "heatOf": "Gefahr: {heat}",
+      "leastHeat": "Mindestgefahr",
+      "anyHeat": "Alle",
+      "andAbove": "{heat} und höher",
+      "crew": "Etwa {count} Piloten, vor allem {ships}.",
+      "people": "Etwa {count} Piloten.",
+      "kills": "Abschüsse in den letzten 24 h: {count}.",
+      "layer": "Gatecamps und Flottenkämpfe auf der Karte anzeigen",
       "updated": "Daten vor {minutes} min aktualisiert.",
-      "none": "In den letzten {hours} h wurden keine Gatecamps erkannt.",
-      "rule": "Als Gatecamp gilt, wenn dieselbe Gruppe nahe demselben Sternentor nacheinander mindestens zwei Spieler abschießt. Nach mehr als 45 Minuten Pause zählt es als neues Camp. Große Flottenkämpfe werden nicht gezählt.",
-      "older": "Camps, deren letzter Abschuss mehr als 1 Stunde zurückliegt, sind auf der Karte dunkler. Je älter der Abschuss, desto eher ist die Gruppe schon weg.",
+      "none": "Keine passenden Sternentore in den letzten {hours} h.",
+      "rule": "Ein Sternentor wird markiert, wenn daneben ein Spieler von anderen Spielern abgeschossen wird. Schiff und Kapsel desselben Spielers zählen einmal, Abschüsse durch NPCs zählen nicht. Kämpfe mit mindestens 30 Angreifern und 5 Opfern werden getrennt als Flottenkampf aufgeführt.",
+      "heatRule": "Die Gefahr wird aus der Zahl der Abschüsse und ihrem Alter berechnet. Sie zeigt, wie wahrscheinlich ein weiterer Abschuss an diesem Tor in der nächsten Stunde ist. An echten Abschüssen geprüft, lag der Anteil bei etwa 32 % (hoch), 13 % (mittel), 5 % (niedrig) und 2 % (sehr niedrig).",
       "notSafe": "Ein nicht markiertes Sternentor ist nicht unbedingt sicher: Ein Camp wird erst nach Abschüssen erkannt.",
       "unavailable": "Gatecamp-Daten sind derzeit nicht verfügbar. Karte und Routen funktionieren weiter, Camps werden aber weder markiert noch gemieden.",
       "behind": "Die Abschussdaten sind verzögert. Neue Gatecamps sind eventuell noch nicht markiert.",
-      "avoid": "Gatecamps meiden",
-      "blocked": "Ohne diese Gatecamps bleibt keine Route übrig.",
-      "detour": "Zusätzliche Sprünge, um Gatecamps zu meiden: {count}.",
-      "passed": "Gatecamps auf dieser Route: {count}",
-      "earlier": "Frühere Camps in diesem Zeitraum: {count}."
+      "avoid": "Tore meiden mit",
+      "blocked": "Ohne diese Sternentore bleibt keine Route übrig.",
+      "detour": "Zusätzliche Sprünge, um diese Tore zu meiden: {count}.",
+      "passed": "Tore auf dieser Route mit mittlerer oder hoher Gefahr: {count}"
     },
     "share": {
       "copy": "Link zum Teilen kopieren",
@@ -509,10 +520,10 @@
         "back": "Kein Weg durch Sternentore führt zurück zur Route.",
         "esi": "Charakterdaten konnten nicht gelesen werden. Versuche es erneut."
       },
-      "camps": "Tore voraus mit Gatecamp in der letzten Stunde: {count}.",
+      "camps": "Tore voraus mit hoher Gefahr: {count}.",
       "campsNew": "Seit dem Start der Navigation gab es neue Abschüsse.",
-      "campsOld": "Ältere Gatecamps voraus: {count} Tore",
-      "detour": "Gatecamps meiden und neu planen",
+      "campsMild": "Tore voraus mit geringerer Gefahr: {count}",
+      "detour": "Diese Tore meiden und neu planen",
       "waypoints": "Der Autopilot im Spiel wählt die Route nach den Einstellungen des Clients. Sende jedes kommende Torsystem ans Spiel, damit er dieser Route folgt.",
       "list": "Übrig: {gates} Tore, {jumps} Sprünge",
       "note": "Die ESI liefert nur das aktuelle System, weder Warpfortschritt noch Autopilotstatus. Der Countdown im System ist geschätzt und wird beim Eintritt ins nächste korrigiert. Ankunft heißt Eintritt ins Zielsystem. Der Anflug des Autopiloten ans Tor ist enthalten, seine Reaktionsverzögerung nicht, da verlässliche Werte fehlen."
