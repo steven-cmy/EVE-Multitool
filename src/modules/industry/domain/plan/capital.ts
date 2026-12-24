@@ -262,14 +262,14 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
   const ready = (event: Event) =>
     event.takes.every((flow) => {
       let have = 0;
-      for (const place of placesFor(flow)) have += held.get(place)?.get(flow.typeID)?.quantity ?? 0;
+      for (const place of sourcesOf(run, flow.place)) have += held.get(place)?.get(flow.typeID)?.quantity ?? 0;
       return have >= flow.quantity - Math.max(EPSILON, flow.quantity * 1e-9);
     });
   const queue = events.map((event, index) => ({ event, index })).sort((a, b) => a.event.at - b.event.at || a.index - b.index).map(({ event }) => event);
   if (queue[0]!.at > start) record(start);
   while (queue.length) {
     const { at } = queue[0]!;
-    // 同一时刻可能有好几步，先做东西齐了的
+    // 同一时刻可能有好几步，先做东西已经在当地的；没运到就开工的排最后
     let same = queue.findIndex((event) => event.at > at);
     if (same < 0) same = queue.length;
     const batch = queue.splice(0, same);
