@@ -172,6 +172,14 @@
       "viewFlow": "Schéma",
       "viewTable": "Tableau",
       "shippedShort": "Expédié"
+    },
+    "want": {
+      "need": "Le plan de production a besoin de {name} × {n}",
+      "days": "Jours pour produire",
+      "planets": "Environ {n} planètes nécessaires, compétences : {max}",
+      "tooMany": "Environ {n} planètes nécessaires, mais seulement {max} permises. Prévoyez plus de jours.",
+      "back": "Utiliser dans le plan",
+      "add": "Ajouter au plan de production"
     }
   }
 }

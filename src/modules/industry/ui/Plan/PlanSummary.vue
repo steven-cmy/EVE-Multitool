@@ -23,6 +23,8 @@ const props = defineProps<{
   steps?: PriceSteps;
   /** 用掉的囤货：入库成本，和现在卖掉能拿多少 */
   stock?: { cost: number; sell: number };
+  /** 自产的材料按多少钱算进成本，和真正要付多少 */
+  own?: { value: number; spend: number | undefined };
 }>();
 const emit = defineEmits<{ costs: [] }>();
 const i18n = useI18n();
@@ -65,6 +67,10 @@ const warnings = computed(() => {
       <div>
         <dt>{{ i18n.t('plan.summary.materials') }}</dt>
         <dd><PriceText inline :value="summary.materialCost" /></dd>
+        <small v-if="own && Number.isFinite(own.value)" class="bp-note">
+          {{ i18n.t('plan.supply.inside') }} <PriceText inline compact :value="own.value" />
+          <template v-if="own.spend !== undefined"> · {{ i18n.t('plan.supply.spend') }} <PriceText inline compact :value="own.spend" /></template>
+        </small>
       </div>
       <div v-if="stock">
         <dt>{{ i18n.t('plan.pile.usedCost') }}</dt>

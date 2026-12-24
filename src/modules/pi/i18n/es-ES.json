@@ -172,6 +172,14 @@
       "viewFlow": "Diagrama",
       "viewTable": "Tabla",
       "shippedShort": "Enviado"
+    },
+    "want": {
+      "need": "El plan de producción necesita {name} × {n}",
+      "days": "Días para producirlo",
+      "planets": "Hacen falta unos {n} planetas; tus habilidades permiten {max}",
+      "tooMany": "Hacen falta unos {n} planetas pero solo puedes tener {max}. Da más días.",
+      "back": "Usar en el plan",
+      "add": "Añadir al plan de producción"
     }
   }
 }

@@ -172,6 +172,14 @@
       "viewFlow": "流程图",
       "viewTable": "表格",
       "shippedShort": "运回"
+    },
+    "want": {
+      "need": "生产计划需要 {name} × {n}",
+      "days": "几天产够",
+      "planets": "约需 {n} 颗行星，技能允许 {max} 颗",
+      "tooMany": "约需 {n} 颗行星，超过技能允许的 {max} 颗，把天数调长",
+      "back": "用到计划里",
+      "add": "加到生产计划"
     }
   }
 }

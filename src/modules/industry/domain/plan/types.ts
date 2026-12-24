@@ -128,12 +128,24 @@ export interface Recipe {
 /** 产物 typeID → 配方 */
 export type RecipeBook = Map<number, Recipe>;
 
+/** 能算自产材料的工具：行星开发、采矿 */
+export const SUPPLY_TOOLS = ['pi', 'mining'] as const;
+export type SupplyTool = (typeof SUPPLY_TOOLS)[number];
+
 /** 买 / 造之外，叶子原料也可以标成「自产」（采矿、PI、精炼、采集），按手填单位成本和产量计 */
 export interface SelfSource {
-  /** 每个的成本（ISK），默认 0 */
+  /** 每个的成本（ISK） */
   unitCost: number;
   /** 每小时产量（个），0 = 不计时间 */
   perHour: number;
+  /** 按现在卖掉能拿到多少算，不用 unitCost 里存的数 */
+  market?: boolean;
+  /** 用哪个工具算的 */
+  via?: SupplyTool;
+  /** 每个真正要付的钱，如海关税；没算过时没有 */
+  spend?: number;
+  /** 行星开发要几颗行星 */
+  planets?: number;
 }
 
 export type Warning =

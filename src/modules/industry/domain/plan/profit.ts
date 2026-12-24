@@ -119,6 +119,8 @@ export function summarizePlan(
   for (const [typeID, quantity] of plan.leaves) {
     const node = plan.nodes.get(typeID);
     if (node?.self) {
+      // 按卖掉的钱算、却没有价格的，也算缺价格
+      if (Number.isNaN(node.self.unitCost)) missingMaterials.add(typeID);
       materialCost += quantity * node.self.unitCost;
       continue;
     }

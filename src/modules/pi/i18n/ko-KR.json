@@ -172,6 +172,14 @@
       "viewFlow": "흐름도",
       "viewTable": "표",
       "shippedShort": "운송"
+    },
+    "want": {
+      "need": "생산 계획에 {name} × {n} 필요",
+      "days": "며칠 안에 생산",
+      "planets": "행성 약 {n}개 필요, 스킬 한도 {max}개",
+      "tooMany": "행성 약 {n}개가 필요하지만 한도는 {max}개입니다. 기간을 늘리세요.",
+      "back": "계획에 사용",
+      "add": "생산 계획에 추가"
     }
   }
 }

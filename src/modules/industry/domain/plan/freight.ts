@@ -512,7 +512,9 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
           return !!child && !made(child) && boughtShare(child) > 0;
         });
       const found = needs ? step('in', sites.materials, siteOfKind(job.kind, sites)) : undefined;
-      return found ? [found] : [];
+      // 自己产的要等产够
+      const own = isScience(job) ? 0 : Math.max(0, ...(node?.materials ?? []).map((material) => plan.nodes.get(material.typeID)).map((child) => (child?.self ? child.seconds : 0)));
+      return [...(found ? [found] : []), ...(own > 0 ? [{ key: WAIT_KEY, seconds: own }] : [])];
     },
     lag: (from, to) => (isScience(from) || isScience(to) ? undefined : step('move', siteOfKind(from.kind, sites), siteOfKind(to.kind, sites))),
     outbound: freight.legs

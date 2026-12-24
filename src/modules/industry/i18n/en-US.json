@@ -546,7 +546,7 @@
       "loading": "Loading prices {done}/{total}…",
       "revenue": "Revenue (after tax)",
       "revenueNote": "Gross − sales tax & broker fee:",
-      "materials": "Materials bought",
+      "materials": "Materials",
       "jobFees": "Job fees",
       "invention": "Invention (expected)",
       "profit": "Profit",
@@ -596,7 +596,8 @@
       "optimize": "Optimization",
       "freight": "Transport",
       "stockpile": "Stockpile",
-      "refine": "Refining"
+      "refine": "Refining",
+      "supply": "Own supply"
     },
     "shopping": {
       "copy": "Copy list",
@@ -609,9 +610,6 @@
       "self": "Self-supply",
       "expected": "expected (invention)",
       "markSelf": "Self-supply",
-      "unmarkSelf": "Back to buying",
-      "selfTitle": "Self-supplied materials",
-      "selfNote": "Mined, harvested or produced yourself: priced at the unit cost you enter (default 0, an assumption) and timed at the rate you enter.",
       "selfCost": "Unit cost (ISK)",
       "selfRate": "Units per hour",
       "empty": "Nothing to buy.",
@@ -1290,6 +1288,26 @@
       "left": "Left over",
       "forRefining": "for refining",
       "chip": "Refined {n}%"
+    },
+    "supply": {
+      "title": "Materials you supply yourself",
+      "note": "You could sell these materials, so by default they cost what they would sell for now, not zero. What you actually pay is shown separately.",
+      "empty": "None of the materials to buy come from planetary industry. Other materials can be marked as self-made in the shopping list.",
+      "value": "Counted as cost",
+      "spend": "Actually paid",
+      "inside": "Of which your own",
+      "own": "Produce {name} yourself",
+      "pi": "Planetary",
+      "openPi": "Work out in planetary industry",
+      "basis": "Cost basis",
+      "market": "What selling now would bring",
+      "manual": "Enter it yourself",
+      "noRate": "No time counted",
+      "time": "Takes {time}",
+      "planets": "about {n} planets",
+      "moved": "{n} more materials are your own supply. See the Own supply tab.",
+      "applied": "{name} is now your own supply, with output and spending filled in.",
+      "mismatch": "This plan does not need to buy {name}, so nothing was added."
     }
   },
   "prices": {

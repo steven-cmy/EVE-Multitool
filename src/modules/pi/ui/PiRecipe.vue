@@ -5,6 +5,7 @@ import PiFlow from '@/modules/pi/ui/PiFlow.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { usePiPrices } from '@/modules/pi/store/usePi';
+import { supplyOfferLocation, type SupplyRequest } from '@/modules/industry';
 import type { PriceBasis } from '@/shared/market/priceBasis';
 import { defaultRate, defaultShipped, modesFromRecommendation, planChain, recommendModes, type Mode } from '@/modules/pi/domain/chain';
 import { estimateColonies } from '@/modules/pi/domain/colony';
@@ -20,6 +21,10 @@ const props = defineProps<{
   basis: PriceBasis;
   customs: number;
   ccLevel: number;
+  /** 技能允许同时有几颗殖民行星 */
+  colonyLimit: number;
+  /** 生产计划要的数量 */
+  request?: SupplyRequest;
 }>();
 const i18n = useI18n();
 const setup = piSetup();
@@ -108,6 +113,23 @@ const perColony = computed(() =>
   plan.value?.profit !== undefined && estimate.value?.colonies ? plan.value.profit / estimate.value.colonies : undefined,
 );
 
+// ---- 生产计划要的材料 ----
+const wanted = computed(() => (props.request?.typeID === target.value ? props.request : undefined));
+const days = computed({
+  get: () => (wanted.value && rate.value > 0 ? Math.round((wanted.value.need / rate.value / 24) * 10) / 10 : null),
+  set: (value: number | null) => {
+    if (wanted.value && value && value > 0) setup.rate = wanted.value.need / (value * 24);
+  },
+});
+/** 每个要付的钱：海关税，加上买来的原料；有缺价格的就不给 */
+const spend = computed(() => {
+  const now = plan.value;
+  return now && rate.value > 0 && !now.missingPrices.length && !loading.value ? (now.purchaseCost + now.taxCost) / rate.value : undefined;
+});
+const backToPlan = computed(() =>
+  target.value ? supplyOfferLocation({ typeID: target.value, via: 'pi', perHour: rate.value, spend: spend.value, planets: estimate.value?.colonies, plan: wanted.value?.plan }) : undefined,
+);
+
 const setMode = (id: number, mode: Mode) => {
   setup.modes = { ...setup.modes, [id]: mode };
 };
@@ -185,6 +207,19 @@ void showRate.value;
 
     <p v-if="!target" class="pi-note">{{ $t('pi.recipe.empty') }}</p>
     <template v-else-if="plan">
+      <div class="pi-want">
+        <template v-if="wanted">
+          <strong>{{ $t('pi.want.need', { n: num(wanted.need, 0), name: nameOf(target) }) }}</strong>
+          <label class="pi-field pi-field-days">
+            <span>{{ $t('pi.want.days') }}</span>
+            <n-input-number v-model:value="days" :min="0.1" :precision="1" size="small" />
+          </label>
+          <span v-if="estimate?.colonies" :class="{ 'pi-warn': estimate.colonies > colonyLimit }">{{
+            $t(estimate.colonies > colonyLimit ? 'pi.want.tooMany' : 'pi.want.planets', { n: estimate.colonies, max: colonyLimit })
+          }}</span>
+        </template>
+        <router-link v-if="backToPlan" :to="backToPlan">{{ $t(wanted ? 'pi.want.back' : 'pi.want.add') }}</router-link>
+      </div>
       <div class="pi-stats">
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.revenue') }}</span>
@@ -347,6 +382,17 @@ void showRate.value;
 }
 .pi-field-wide {
   flex: 1 1 280px;
+}
+.pi-want {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2) var(--s4);
+  font-size: var(--t-sm);
+}
+.pi-field-days {
+  min-width: 0;
+  width: 140px;
 }
 .pi-checks {
   display: flex;

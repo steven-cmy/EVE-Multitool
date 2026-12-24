@@ -101,7 +101,12 @@ export const usePlanStore = defineStore('PlanStore', () => {
     if (!profiles.facilities.some((facility) => facility.id === DEFAULT_REACTION_FACILITY_ID)) {
       await profiles.upsert('facility', defaultReactionFacility());
     }
-    const stored = await db.Plans.toArray().catch(() => undefined);
+    // 再次进来时页面已经能用，读取期间可能又有改动（如工具带回来的结果），先存下再读，不能盖掉
+    let stored: { id: string; data: unknown }[] | undefined;
+    do {
+      await flush();
+      stored = await db.Plans.toArray().catch(() => undefined);
+    } while (stored && ready.value && !saveFailed.value && JSON.stringify(state.value) !== savedState);
     readable = stored !== undefined;
     saveFailed.value = !readable;
     const rows = stored ?? [];
@@ -307,7 +312,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
   }
   function setSelfSource(typeID: number, source: SelfSource | undefined) {
     const next = { ...state.value.selfSources };
-    if (source) next[typeID] = { unitCost: Math.max(0, source.unitCost), perHour: Math.max(0, source.perHour) };
+    if (source) next[typeID] = { ...source, unitCost: Math.max(0, source.unitCost), perHour: Math.max(0, source.perHour) };
     else delete next[typeID];
     state.value.selfSources = next;
   }

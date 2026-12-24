@@ -2,6 +2,7 @@
 import { parseManualBlueprints, parseStock, type ManualBlueprint, type Stock } from './library';
 import { defaultFreight, parseFreight, type FreightState } from './freight';
 import { defaultRefining, parseRefining, type RefiningState } from './refining';
+import { parseSelfSource } from './supply';
 import type { PlanTarget } from './resolve';
 import { parseRun, type PlanRun } from './run';
 import { DEFAULT_INVENTION_PREFS } from './types';
@@ -200,10 +201,8 @@ export function parsePlanState(raw: unknown): PlanState {
   if (p.selfSources && typeof p.selfSources === 'object') {
     for (const [key, value] of Object.entries(p.selfSources)) {
       const typeID = positiveInt(Number(key));
-      const v = value as Record<string, unknown> | null;
-      if (typeID && v && typeof v === 'object') {
-        selfSources[typeID] = { unitCost: finiteNonNegative(v.unitCost), perHour: finiteNonNegative(v.perHour) };
-      }
+      const source = parseSelfSource(value);
+      if (typeID && source) selfSources[typeID] = source;
     }
   }
 

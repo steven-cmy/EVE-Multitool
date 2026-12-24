@@ -172,6 +172,14 @@
       "viewFlow": "Flussdiagramm",
       "viewTable": "Tabelle",
       "shippedShort": "Transport"
+    },
+    "want": {
+      "need": "Der Produktionsplan braucht {name} × {n}",
+      "days": "Tage bis fertig",
+      "planets": "Etwa {n} Planeten nötig, Skills erlauben {max}",
+      "tooMany": "Etwa {n} Planeten nötig, Skills erlauben nur {max}. Mehr Tage einplanen.",
+      "back": "Im Plan verwenden",
+      "add": "Zum Produktionsplan hinzufügen"
     }
   }
 }
