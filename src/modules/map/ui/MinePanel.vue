@@ -76,7 +76,7 @@ import { SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { formatCompactPrice } from '@/shared/price/format';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { HOLDING_KINDS, HOLDING_SCOPE, type HoldingKind } from '../domain/holdings';
-import type { Universe } from '../domain/universe';
+import type { Universe } from '@/shared/route/universe';
 import type { useHoldings } from './useHoldings';
 
 const props = defineProps<{

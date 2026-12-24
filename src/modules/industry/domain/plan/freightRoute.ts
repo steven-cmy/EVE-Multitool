@@ -1,5 +1,5 @@
 /** 物流和星图之间传路线，以及运法模板（纯函数） */
-import type { RouteOffer } from '@/modules/map/domain/routePlan';
+import type { RouteOffer } from '@/shared/route/routePlan';
 import { parseLeg, type Cargo, type LegSettings } from './freight';
 
 type Ends = Pick<Cargo, 'from' | 'to'>;

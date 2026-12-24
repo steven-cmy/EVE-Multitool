@@ -3,8 +3,8 @@
  * （名称用 i18n 键 `map.color.<id>`），页面的下拉框和图例自动带上。
  */
 import { formatCompactPrice } from '@/shared/price/format';
-import { securityColor } from './security';
-import type { MapSystem } from './types';
+import { securityColor } from '@/shared/route/security';
+import type { MapSystem } from '@/shared/route/types';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
 import { HOLDING_KINDS } from './holdings';

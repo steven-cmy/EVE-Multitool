@@ -8,7 +8,7 @@ import { HAULERS } from '@/modules/industry/domain/plan/travel';
 import { copyText } from '@/modules/industry/store/copyText';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import { formatJobDuration } from '@/modules/industry/ui/format';
-import { mapRouteLocation } from '@/modules/map/domain/routePlan';
+import { mapRouteLocation } from '@/shared/route/routePlan';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 

@@ -17,8 +17,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { searchSystems } from '@/core/sde/industry';
-import { displaySecurity } from '../domain/security';
-import type { MapSystem } from '../domain/types';
+import { displaySecurity } from '@/shared/route/security';
+import type { MapSystem } from '@/shared/route/types';
 
 const props = defineProps<{
   value?: number | number[] | null;
