@@ -1411,7 +1411,7 @@
       "source": "Woher",
       "spend": "Hier kaufen",
       "copy": "Fehlendes kopieren",
-      "copyTip": "Spalten Name und Menge, ohne vor Ort Hergestelltes oder Raffiniertes",
+      "copyTip": "Spalten Name und Menge; selbst Hergestelltes fehlt, egal wo es entsteht",
       "complete": "Alles vorhanden.",
       "empty": "Nichts vorzubereiten.",
       "anywhere": "Kein Ort gewählt",
@@ -1438,7 +1438,7 @@
       "buyTip": "Spalten Name und Menge, nur was hier gekauft wird",
       "made": "{n} Artikel werden hier hergestellt, nichts extra nötig",
       "copyAll": "Alles kopieren",
-      "copyAllTip": "Alles, was hier gebraucht wird, ohne Abzug des Vorhandenen; hier Hergestelltes fehlt",
+      "copyAllTip": "Was hier gebraucht wird, ohne Abzug des Vorhandenen; selbst Hergestelltes fehlt, egal wo es entsteht",
       "group": "Nach Aktivität gruppieren",
       "kinds": "{n} Arten",
       "activity": {
@@ -1449,7 +1449,9 @@
         "refine": "Wiederaufbereitung",
         "planet": "Planetenindustrie",
         "other": "Sonstiges"
-      }
+      },
+      "own": "(selbst hergestellt)",
+      "ownPart": "(davon {n} selbst hergestellt)"
     },
     "planetary": {
       "title": "Planetare Industrie: kaufen oder produzieren",

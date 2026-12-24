@@ -113,3 +113,74 @@ describe('按地点的物料清单', () => {
     expect(bomText([{ typeID: 1, quantity: 5 }, { typeID: 2, quantity: 7 }], (id) => `N${id}`)).toBe('N1\t5\nN2\t7');
   });
 });
+
+describe('自己造的不进复制的列表', () => {
+  const COPY = 60;
+  const typesIn = (site: BomSite) => [...outstanding(site), ...everything(site), ...purchases(site)].map((item) => item.typeID);
+  const reaction = [
+    step('buy', 'buy', [], [flow(ORE, 10, JITA)], { cost: 100 }),
+    haul(JITA, REACT, 'in', [[ORE, 10]]),
+    step('goo', 'job', [flow(ORE, 10, REACT)], [flow(GOO, 8, REACT)], { job: { ...job(GOO)!, kind: 'reaction' } }),
+    haul(REACT, HOME, 'move', [[GOO, 8]]),
+    step('ship', 'job', [flow(GOO, 8, HOME)], [flow(SHIP, 1, HOME)], { job: job(SHIP) }),
+  ];
+
+  it('别处造好运来的：照样显示来源，但不复制；钱只算原材料', () => {
+    const sites = bomOf(runOf(reaction));
+    expect(lineOf(sites, HOME, GOO)).toMatchObject({ need: 8, sources: [{ kind: 'haul', from: REACT, quantity: 8, made: 8 }] });
+    expect(sites.flatMap(typesIn).filter((id) => id !== ORE)).toEqual([]);
+    expect(sites.flatMap((site) => site.lines).reduce((sum, line) => sum + (boughtHere(line)?.cost ?? 0), 0)).toBe(100);
+  });
+
+  it('没选运法、转两次运输也一样', () => {
+    const linked = bomOf(runOf(reaction.filter((entry) => entry.kind !== 'haul'), { links: [[JITA, REACT], [REACT, HOME]] }));
+    expect(linked.flatMap(typesIn)).not.toContain(GOO);
+    const twice = bomOf(runOf([...reaction.slice(0, 3), haul(REACT, JITA, 'move', [[GOO, 8]]), haul(JITA, HOME, 'in', [[GOO, 8]]), reaction[4]!]));
+    expect(lineOf(twice, HOME, GOO)!.sources[0]!.made).toBeCloseTo(8);
+    expect(twice.flatMap(typesIn)).not.toContain(GOO);
+  });
+
+  it('执行中：正在做的、做完等着运的、已经运到的都不复制', () => {
+    let run = finishStep(finishStep(runOf(reaction), 'buy', 1), 'in:1:3', 2);
+    for (const change of [
+      (now: PlanRun) => startStep(now, 'goo', 3),
+      (now: PlanRun) => finishStep(now, 'goo', 4),
+      (now: PlanRun) => startStep(now, 'move:3:2', 5),
+      (now: PlanRun) => finishStep(now, 'move:3:2', 6),
+    ]) {
+      run = change(run);
+      expect(bomOf(run).flatMap(typesIn)).not.toContain(GOO);
+    }
+    expect(lineOf(bomOf(run), HOME, GOO)).toMatchObject({ have: 8, haveMade: 8 });
+  });
+
+  it('一部分精炼、一部分买的，只复制买的那部分；分组后加起来不变', () => {
+    const mixed = [
+      step('buy', 'buy', [], [flow(BAR, 40, JITA), flow(ORE, 10, JITA)], { cost: 500 }),
+      step('melt', 'refine', [flow(ORE, 10, JITA)], [flow(BAR, 60, JITA)]),
+      haul(JITA, HOME, 'in', [[BAR, 100]]),
+      step('ship', 'job', [flow(BAR, 100, HOME)], [flow(SHIP, 1, HOME)], { job: job(SHIP) }),
+    ];
+    const sites = bomOf(runOf(mixed));
+    expect(lineOf(sites, HOME, BAR)!.sources[0]).toMatchObject({ quantity: 100, made: 60 });
+    expect(outstanding(sites.find((site) => site.place === HOME)!)).toEqual([{ typeID: BAR, quantity: 40 }]);
+    expect(everything(sites.find((site) => site.place === HOME)!)).toEqual([{ typeID: BAR, quantity: 40 }]);
+    expect(purchases(sites[0]!).find((item) => item.typeID === BAR)).toEqual({ typeID: BAR, quantity: 40 });
+  });
+
+  it('行星上产的和自己拷贝的图纸也算自己造；本来就有、计划不造的照常列', () => {
+    const run = runOf(
+      [
+        step('pi', 'planet', [], [flow(GOO, 8, REACT)]),
+        haul(REACT, HOME, 'move', [[GOO, 8]]),
+        step('copy', 'job', [], [flow(COPY, 1, REACT)], { job: { ...job(COPY)!, kind: 'copying' } }),
+        haul(REACT, HOME, 'copies', [[COPY, 1]]),
+        step('ship', 'job', [flow(GOO, 8, HOME), flow(COPY, 1, HOME), flow(BAR, 5, HOME)], [flow(SHIP, 1, HOME)], { job: job(SHIP) }),
+      ],
+      { opening: [flow(BAR, 5, HOME)] },
+    );
+    const home = bomOf(run).find((site) => site.place === HOME)!;
+    expect(outstanding(home)).toEqual([]);
+    expect(everything(home)).toEqual([{ typeID: BAR, quantity: 5 }]);
+  });
+});

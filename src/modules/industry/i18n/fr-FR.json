@@ -1411,7 +1411,7 @@
       "source": "Provenance",
       "spend": "À acheter ici",
       "copy": "Copier les manquants",
-      "copyTip": "Colonnes nom et quantité, sans ce qui est fabriqué ou raffiné ici",
+      "copyTip": "Colonnes nom et quantité, sans ce que le plan fabrique, où que ce soit",
       "complete": "Tout est là.",
       "empty": "Rien à préparer.",
       "anywhere": "Aucun lieu défini",
@@ -1438,7 +1438,7 @@
       "buyTip": "Colonnes nom et quantité, uniquement les achats faits ici",
       "made": "{n} articles produits ici, rien à apporter",
       "copyAll": "Tout copier",
-      "copyAllTip": "Tout ce qu’il faut ici, sans déduire ce que vous avez ; ce qui est produit ici n’est pas inclus",
+      "copyAllTip": "Ce qu’il faut ici, sans déduire ce que vous avez ; sans ce que le plan fabrique, où que ce soit",
       "group": "Grouper par activité",
       "kinds": "{n} types",
       "activity": {
@@ -1449,7 +1449,9 @@
         "refine": "Retraitement",
         "planet": "Industrie planétaire",
         "other": "Autres"
-      }
+      },
+      "own": "(fabriqué par vous)",
+      "ownPart": "(dont {n} fabriqués par vous)"
     },
     "planetary": {
       "title": "Industrie planétaire : acheter ou produire",

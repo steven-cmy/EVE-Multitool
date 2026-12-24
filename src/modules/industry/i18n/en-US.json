@@ -1411,7 +1411,7 @@
       "source": "Where it comes from",
       "spend": "Buy here",
       "copy": "Copy what is short",
-      "copyTip": "Name and quantity columns; items made or refined here are left out",
+      "copyTip": "Name and quantity columns; anything the plan makes is left out, wherever it is made",
       "complete": "Everything is here.",
       "empty": "Nothing to prepare.",
       "anywhere": "No location set",
@@ -1438,7 +1438,7 @@
       "buyTip": "Name and quantity columns; only what you buy here",
       "made": "{n} items made here, nothing extra to bring",
       "copyAll": "Copy all",
-      "copyAllTip": "Everything this place needs, without deducting what you have; items made here are left out",
+      "copyAllTip": "What this place needs, without deducting what you have; anything the plan makes is left out, wherever it is made",
       "group": "Group by activity",
       "kinds": "{n} items",
       "activity": {
@@ -1449,7 +1449,9 @@
         "refine": "Reprocessing",
         "planet": "Planetary Industry",
         "other": "Other"
-      }
+      },
+      "own": "(own production)",
+      "ownPart": "({n} own production)"
     },
     "planetary": {
       "title": "Planetary industry: buy or produce",

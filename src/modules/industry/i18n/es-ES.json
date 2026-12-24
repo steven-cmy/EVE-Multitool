@@ -1411,7 +1411,7 @@
       "source": "De dónde viene",
       "spend": "Comprar aquí",
       "copy": "Copiar lo que falta",
-      "copyTip": "Columnas de nombre y cantidad; no incluye lo fabricado o refinado aquí",
+      "copyTip": "Columnas de nombre y cantidad; no incluye lo que fabrica el plan, sea donde sea",
       "complete": "Aquí está todo.",
       "empty": "No hay nada que preparar.",
       "anywhere": "Sin lugar definido",
@@ -1438,7 +1438,7 @@
       "buyTip": "Columnas de nombre y cantidad; solo lo que se compra aquí",
       "made": "{n} artículos se hacen aquí, no hay que traerlos",
       "copyAll": "Copiar todo",
-      "copyAllTip": "Todo lo que hace falta aquí, sin descontar lo que ya tienes; no incluye lo que se fabrica aquí",
+      "copyAllTip": "Lo que hace falta aquí, sin descontar lo que ya tienes; no incluye lo que fabrica el plan, sea donde sea",
       "group": "Agrupar por actividad",
       "kinds": "{n} tipos",
       "activity": {
@@ -1449,7 +1449,9 @@
         "refine": "Reprocesado",
         "planet": "Industria planetaria",
         "other": "Otros"
-      }
+      },
+      "own": "(fabricado por ti)",
+      "ownPart": "({n} fabricados por ti)"
     },
     "planetary": {
       "title": "Industria planetaria: comprar o producir",
