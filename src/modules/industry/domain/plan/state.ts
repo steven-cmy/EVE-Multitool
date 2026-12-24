@@ -165,6 +165,7 @@ export function parseInventionPrefs(raw: unknown): InventionPrefs {
           : DEFAULT_INVENTION_PREFS.decryptor,
     t2Price: optionalPrice(v.t2Price),
     t1Price: optionalPrice(v.t1Price),
+    relic: positiveInt(v.relic),
   };
 }
 

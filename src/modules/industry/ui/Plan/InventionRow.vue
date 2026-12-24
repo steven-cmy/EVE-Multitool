@@ -14,13 +14,15 @@ import type { InventionSource, InventionPrefs, T1ChoiceMode, T2Mode } from '@/mo
  */
 const props = defineProps<{
   source: InventionSource;
+  /** 现在算进计划的那种古文物 */
+  usedRelic?: number;
   prefs: InventionPrefs;
   env: PlanEnv;
   decryptors: PricedDecryptor[];
   prices: ReadonlyMap<number, number>;
   nameOf: (typeID: number) => string;
   /** 带着现在的设置去发明页、复制页 */
-  links?: { invention: RouteLocationRaw; copying: RouteLocationRaw };
+  links?: { invention: RouteLocationRaw; copying?: RouteLocationRaw };
   /** 当前实际用到的发明方案说明（最优里选了什么） */
   chosenNote?: string;
 }>();
@@ -37,18 +39,23 @@ const decryptorOptions = computed(() => [
 ]);
 
 const rows = computed(() => {
-  const option: InventionOption = { t1: props.prefs.t1 === 'buy' ? 'buy' : 'copy', t1Price: props.prefs.t1Price ?? 0 };
+  const option: InventionOption = { t1: props.prefs.t1 === 'buy' ? 'buy' : 'copy', t1Price: props.prefs.t1Price ?? 0, relic: props.prefs.relic ?? props.usedRelic };
   return compareDecryptorOptions(props.env, props.source, option, props.decryptors, (typeID) => props.prices.get(typeID));
 });
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+const relicOptions = computed(() => [
+  { value: 0, label: props.usedRelic ? i18n.t('plan.inv.relicAutoUsed', { name: props.nameOf(props.usedRelic) }) : i18n.t('plan.inv.decryptorAuto') },
+  ...(props.source.relics ?? []).map((entry) => ({ value: entry.t1BlueprintTypeID, label: props.nameOf(entry.t1BlueprintTypeID) })),
+]);
+const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.has(props.prefs.relic ?? props.usedRelic ?? props.source.t1BlueprintTypeID));
 </script>
 
 <template>
   <div class="inv-row">
     <div class="inv-line">
-      <span class="inv-label">{{ i18n.t('plan.inv.t2') }}</span>
+      <span class="inv-label">{{ i18n.t(source.relic ? 'reverse.outcomeT3' : 'plan.inv.t2') }}</span>
       <div class="plan-seg" role="group" :aria-label="i18n.t('plan.inv.t2')">
-        <button v-for="mode in T2_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t2 === mode }" :title="i18n.t(`plan.inv.t2Tip.${mode}`)" @click="emit('prefs', { t2: mode })">
+        <button v-for="mode in T2_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t2 === mode }" :title="source.relic ? undefined : i18n.t(`plan.inv.t2Tip.${mode}`)" @click="emit('prefs', { t2: mode })">
           {{ i18n.t(`plan.inv.t2Mode.${mode}`) }}
         </button>
       </div>
@@ -60,12 +67,33 @@ const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
         :show-button="false"
         size="tiny"
         clearable
-        :placeholder="i18n.t('plan.inv.t2Price')"
+        :placeholder="i18n.t(source.relic ? 'reverse.outcomeT3' : 'plan.inv.t2Price')"
         style="width: 140px"
         @update:value="(v: number | null) => emit('prefs', { t2Price: v ?? undefined })"
       />
     </div>
-    <div v-if="prefs.t2 !== 'buy'" class="inv-line">
+    <div v-if="prefs.t2 !== 'buy' && source.relics" class="inv-line">
+      <span class="inv-label">{{ i18n.t('reverse.relic') }}</span>
+      <n-select :value="prefs.relic ?? 0" :options="relicOptions" size="tiny" class="inv-relic" style="min-width: 200px; max-width: 320px" @update:value="(v: number) => emit('prefs', { relic: v || undefined })" />
+      <div class="plan-seg" role="group" :aria-label="i18n.t('reverse.relicPrice')">
+        <button type="button" :class="{ 'is-active': prefs.t1 !== 'buy' }" @click="emit('prefs', { t1: 'auto' })">{{ i18n.t('reverse.priceMarket') }}</button>
+        <button type="button" :class="{ 'is-active': prefs.t1 === 'buy' }" @click="emit('prefs', { t1: 'buy' })">{{ i18n.t('reverse.priceManual') }}</button>
+      </div>
+      <n-input-number
+        v-if="prefs.t1 === 'buy'"
+        :value="prefs.t1Price"
+        :min="0"
+        :precision="0"
+        :show-button="false"
+        size="tiny"
+        clearable
+        :placeholder="i18n.t('reverse.relicPriceInput')"
+        style="width: 140px"
+        @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
+      />
+    </div>
+    <p v-if="prefs.t2 !== 'buy' && source.relics && relicMissing" class="bp-note bp-warn inv-note">{{ i18n.t('plan.inv.noRelicPrice') }}</p>
+    <div v-if="prefs.t2 !== 'buy' && !source.relic" class="inv-line">
       <span class="inv-label">{{ i18n.t('plan.inv.t1') }}</span>
       <div class="plan-seg" role="group" :aria-label="i18n.t('plan.inv.t1')">
         <button v-for="mode in T1_MODES" :key="mode" type="button" :class="{ 'is-active': prefs.t1 === mode }" :title="i18n.t(`plan.inv.t1Tip.${mode}`)" @click="emit('prefs', { t1: mode })">
@@ -84,12 +112,12 @@ const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
         style="width: 140px"
         @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
       />
-      <router-link v-if="links && prefs.t1 !== 'buy'" :to="links.copying">{{ i18n.t('plan.choice.openCopying') }}</router-link>
+      <router-link v-if="links?.copying && prefs.t1 !== 'buy'" :to="links.copying">{{ i18n.t('plan.choice.openCopying') }}</router-link>
     </div>
     <div v-if="prefs.t2 !== 'buy'" class="inv-line">
       <span class="inv-label">{{ i18n.t('plan.inv.decryptor') }}</span>
       <n-select :value="prefs.decryptor" :options="decryptorOptions" size="tiny" style="min-width: 200px; max-width: 280px" @update:value="(v: 'none' | 'auto' | number) => emit('prefs', { decryptor: v })" />
-      <router-link v-if="links" :to="links.invention">{{ i18n.t('plan.choice.openInvention') }}</router-link>
+      <router-link v-if="links" :to="links.invention">{{ i18n.t(source.relic ? 'plan.choice.openReverse' : 'plan.choice.openInvention') }}</router-link>
     </div>
     <p v-if="chosenNote" class="bp-note inv-note">{{ chosenNote }}</p>
 
@@ -125,7 +153,7 @@ const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
           </tbody>
         </table>
       </div>
-      <p class="bp-note">{{ i18n.t('plan.inv.compareNote') }}</p>
+      <p class="bp-note">{{ i18n.t(source.relic ? 'plan.inv.compareNoteRelic' : 'plan.inv.compareNote') }}</p>
     </details>
   </div>
 </template>

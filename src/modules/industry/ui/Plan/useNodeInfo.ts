@@ -5,6 +5,7 @@ import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import { reactionLocation } from '@/modules/industry/domain/jobs/reaction/entry';
 import { copyingLocation } from '@/modules/industry/domain/jobs/copying/entry';
 import { inventionLocation } from '@/modules/industry/domain/jobs/invention/entry';
+import { reverseLocation } from '@/modules/industry/domain/jobs/reverse/entry';
 import { choiceRequestQuery } from '@/modules/industry/domain/plan/choice';
 import type { NodeEvaluation } from '@/modules/industry/domain/plan/optimize';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
@@ -56,9 +57,10 @@ export function useNodeInfo() {
     });
   };
   /** 带着这个组件现在的设置去发明页、复制页；拷贝份数 = 期望的尝试次数 */
-  const scienceLocations = (node: PlanNode, prefs: InventionPrefs): { invention: RouteLocationRaw; copying: RouteLocationRaw } | undefined => {
-    const source = node.recipe?.invention;
+  const scienceLocations = (node: PlanNode, prefs: InventionPrefs): { invention: RouteLocationRaw; copying?: RouteLocationRaw } | undefined => {
+    const source = node.invention?.source ?? node.recipe?.invention;
     if (!source) return undefined;
+    if (source.relic) return { invention: reverseLocation(source.t1BlueprintTypeID, source.t2BlueprintTypeID, choiceRequestQuery({ typeID: node.typeID, plan: store.activeId, invention: prefs })) };
     const attempts = node.invention?.attempts;
     return {
       invention: inventionLocation(source.t1BlueprintTypeID, source.t2BlueprintTypeID, choiceRequestQuery({ typeID: node.typeID, plan: store.activeId, invention: prefs })),

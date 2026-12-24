@@ -377,7 +377,11 @@ export function usePlan() {
     };
   });
   const refinery = usePlanRefining({ state: computed(() => store.state.refining), sites: freightSites, level: (skillID) => profileSkillLevel(character.value, skillID), sellPrice: (typeID) => sellPrice(typeID) });
-  const industryPrices = useIndustryPrices(computed(() => [...new Set([...universe.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])]));
+  const relicIds = computed(() => [...new Set(universe.value.flatMap((typeID) => book.value.get(typeID)?.invention?.relics?.map((entry) => entry.t1BlueprintTypeID) ?? []))]);
+  const industryPrices = useIndustryPrices(
+    computed(() => [...new Set([...universe.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])].filter((typeID) => !relicIds.value.includes(typeID))),
+    relicIds,
+  );
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
   const priceProgress = industryPrices.progress;
@@ -386,7 +390,7 @@ export function usePlan() {
   const freightData = usePlanFreight({
     sites: freightSites,
     state: computed(() => store.state.freight),
-    typeIDs: computed(() => [...new Set([...universe.value, ...refinery.typeIDs.value])]),
+    typeIDs: computed(() => [...new Set([...universe.value, ...relicIds.value, ...refinery.typeIDs.value])]),
     level: (skillID) => profileSkillLevel(character.value, skillID),
     prices: materialPrices,
   });

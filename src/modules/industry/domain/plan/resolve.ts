@@ -312,7 +312,6 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     if (blueprint && Number.isFinite(blueprint.ownedRuns) && blueprint.ownedRuns < blueprint.neededRuns) {
       warn({ kind: 'bpcShort', typeID, short: blueprint.neededRuns - blueprint.ownedRuns });
     }
-    const invented = recipe.invention;
     const option = invention?.option;
     if (invention) {
       if (input.onHand) invention.covered = new Map(inventionMaterials(invention).map((material) => [material.typeID, takeSpare(material.typeID, material.quantity)] as const).filter(([, used]) => used > 0));
@@ -347,7 +346,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       if (option!.t1 === 'copy') lanes.push({ kind: 'copying', exact: invention.copySecondsExact, fee: invention.copyFee });
       const longest: number[] = [];
       for (const lane of lanes) {
-        const ready = lane.kind === 'copying' ? takeSpare(invented!.t1BlueprintTypeID, invention.attempts) : 0;
+        const ready = lane.kind === 'copying' ? takeSpare(invention.source.t1BlueprintTypeID, invention.attempts) : 0;
         const split = splitAttempts(invention.attempts - ready, lane.exact, cap);
         let laneLongest = 0;
         split.perJob.forEach((attempts, index) => {
@@ -358,7 +357,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
             key: index === 0 ? `${lane.kind}:${typeID}` : `${lane.kind}:${typeID}:${index}`,
             kind: lane.kind,
             typeID,
-            blueprintTypeID: invented!.t1BlueprintTypeID,
+            blueprintTypeID: invention.source.t1BlueprintTypeID,
             runs: scienceRuns(attempts),
             seconds: laneSeconds,
             cost: attempts * lane.fee,

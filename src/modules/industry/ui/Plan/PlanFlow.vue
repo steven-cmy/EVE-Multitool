@@ -356,6 +356,7 @@ const toggle = (typeID: number) => {
       <strong>{{ nameOf(focus) }} · {{ i18n.t('plan.flow.invention') }}</strong>
       <InventionRow
         :source="focusNode.recipe!.invention!"
+        :used-relic="focusNode.invention?.source.relic ? focusNode.invention.source.t1BlueprintTypeID : undefined"
         :prefs="inventions[focus] ?? defaultPrefs()"
         :links="scienceLocations(focusNode, inventions[focus] ?? defaultPrefs())"
         :env="env"

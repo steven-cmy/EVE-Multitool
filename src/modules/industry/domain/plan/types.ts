@@ -83,6 +83,10 @@ export interface SkillReq {
 
 /** 一张 T2 蓝图由哪张 T1 蓝图发明（SDE 发明活动） */
 export interface InventionSource {
+  /** 来源是 T3 的古文物：每次尝试消耗一个，不是蓝图拷贝；t1BlueprintTypeID 就是这个古文物 */
+  relic?: boolean;
+  /** 能逆向出同一种蓝图的各种古文物（完整 / 残缺 / 破损），成功率高的在前，包括自己 */
+  relics?: InventionSource[];
   t1BlueprintTypeID: number;
   t2BlueprintTypeID: number;
   /** SDE 发明产物的基础概率 */
@@ -182,6 +186,8 @@ export interface InventionPrefs {
   t2Price?: number;
   /** 买 T1 BPC 时每张的价格（手填） */
   t1Price?: number;
+  /** T3：用哪种古文物；没有 = 自动选期望成本最低的。t1 为 buy 时按 t1Price 算，否则按市场价 */
+  relic?: number;
 }
 
 export const DEFAULT_INVENTION_PREFS: InventionPrefs = { t2: 'auto', t1: 'auto', decryptor: 'none' };

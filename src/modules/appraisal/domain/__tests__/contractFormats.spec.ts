@@ -285,10 +285,10 @@ describe('BPC 估价区间', () => {
     expect(result).toEqual({ basis: 'removed', low: 0, high: 0, lossMaking: false });
   });
 
-  it('T3：下限 = 逆向工程期望成本（遗物 + 数据核心 + 任务费）÷ 成功率 × 产物种类数，按流程摊开', () => {
+  it('T3：下限 = 逆向工程期望成本（遗物 + 数据核心 + 任务费）÷ 成功率，按流程摊开（产物由玩家选）', () => {
     // 任务费 = 遗物 adjusted 10 × 0.02 × 0.0925；数据核心 3×10；遗物 200；成功率 0.26 × (1 + 5/40 + 10/30)
     const attempt = 10 * 0.02 * 0.0925 + 3 * 10 + 200;
-    const perRun = ((attempt / (0.26 * (1 + 5 / 40 + 10 / 30))) * 2) / 20;
+    const perRun = attempt / (0.26 * (1 + 5 / 40 + 10 / 30)) / 20;
     const result = estimate(t3, 5);
     expect(result.basis).toBe('reverse');
     expect(result.low).toBeCloseTo(perRun * 5, 6);

@@ -1,6 +1,7 @@
 import type { SdeBlueprint } from '@/core/sde/types';
 import { classifyInventionSkills } from '../invention';
 import { recipeOf as reactionRecipeOf } from '@/modules/industry/domain/jobs/reaction/recipes';
+import { isRelicGroup } from '../jobs/reverse/entry';
 import type { InventionSource, Recipe, RecipeBook } from './types';
 import type { RigProduct } from '../rigs';
 
@@ -17,10 +18,11 @@ export interface RecipeBookSource {
 const skillReqs = (skills: readonly { typeID: number; level: number }[] | undefined) =>
   (skills ?? []).map((skill) => ({ typeID: skill.typeID, level: skill.level }));
 
-/** 蓝图 → 发明来源：T2 蓝图 typeID → 能发明它的 T1 蓝图（取 typeID 最小的） */
+/** 蓝图 → 发明来源：T2 蓝图 typeID → 能发明它的 T1 蓝图（取 typeID 最小的）；T3 蓝图 → 成功率最高的古文物，其余的在 relics 里 */
 export function inventionSources(
   blueprints: readonly SdeBlueprint[],
   englishNameOf: (typeID: number) => string,
+  groupOf: (typeID: number) => number | undefined = () => undefined,
 ): Map<number, InventionSource> {
   const result = new Map<number, InventionSource>();
   for (const blueprint of blueprints) {
@@ -31,10 +33,12 @@ export function inventionSources(
       quantity: m.quantity,
     }));
     const skills = classifyInventionSkills((invention.skills ?? []).map((s) => s.typeID), englishNameOf);
+    const relic = isRelicGroup(groupOf(blueprint.blueprintTypeID));
     for (const product of invention.products) {
       const existing = result.get(product.typeID);
-      if (existing && existing.t1BlueprintTypeID < blueprint.blueprintTypeID) continue;
-      result.set(product.typeID, {
+      if (!relic && existing && existing.t1BlueprintTypeID < blueprint.blueprintTypeID) continue;
+      const source: InventionSource = {
+        ...(relic ? { relic } : {}),
         t1BlueprintTypeID: blueprint.blueprintTypeID,
         t2BlueprintTypeID: product.typeID,
         baseProbability: product.probability ?? 0,
@@ -46,7 +50,11 @@ export function inventionSources(
         skills,
         requiredSkills: skillReqs(invention.skills),
         copyRequiredSkills: skillReqs(blueprint.activities.copying?.skills),
-      });
+      };
+      if (relic) {
+        const relics = [...(existing?.relics ?? []), source].sort((a, b) => b.baseProbability - a.baseProbability || a.t1BlueprintTypeID - b.t1BlueprintTypeID);
+        result.set(product.typeID, { ...relics[0]!, relics });
+      } else result.set(product.typeID, source);
     }
   }
   return result;
@@ -58,7 +66,7 @@ export function inventionSources(
  */
 export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
   const table = [...source.blueprints];
-  const invented = inventionSources(table, source.englishNameOf);
+  const invented = inventionSources(table, source.englishNameOf, source.groupOf);
   const book: RecipeBook = new Map();
 
   const put = (recipe: Recipe) => {

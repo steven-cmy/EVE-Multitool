@@ -139,7 +139,9 @@ export function buildEnv(params: EnvParams): PlanEnv {
     science1: level(source.skills.sciences[0]),
     science2: level(source.skills.sciences[1]),
   });
-  const t1Eiv = (source: InventionSource) => estimatedItemValue(source.t1Materials, 1, adjustedPrices);
+  // 古文物没有制造材料，和逆向工程页一样按它自己的调整价算
+  const t1Eiv = (source: InventionSource) =>
+    source.relic ? (adjustedPrices.get(source.t1BlueprintTypeID) ?? 0) : estimatedItemValue(source.t1Materials, 1, adjustedPrices);
 
   return {
     reactionBlocked: reaction.blocked,

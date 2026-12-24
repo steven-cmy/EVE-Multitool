@@ -387,13 +387,12 @@
     "noRelicPrice": "Pas de prix de marché pour cette relique (elles se vendent peu, prix souvent peu fiables) : coût sous-estimé ; passez en manuel.",
     "output": "Plan T3 ME / TE / cycles",
     "perAny": "Coût attendu par copie de plan T3",
-    "perSpecific": "Coût attendu pour un résultat précis (sur {count})",
     "partRelic": "Relique (1 consommée par tentative)",
     "consumed": "Chaque tentative, réussie ou non, consomme la relique, les banques de données et le décrypteur ; seul un succès donne une copie de plan T3, donc coût attendu = coût par tentative ÷ chances de succès.",
     "outcomes": "Résultats possibles ({count})",
-    "outcomesNote": "Un succès donne l’une des copies de plan T3 ci-dessous (le SDE indique la même probabilité pour chacune) ; le coût d’un résultat précis suppose des chances égales.",
+    "outcomesNote": "Vous choisissez le résultat au lancement ; un succès donne une copie de ce plan T3.",
     "compareNote": "Cliquez sur une ligne pour l’utiliser ; « moins cher » compare le coût attendu par cycle (prix du décrypteur inclus). Rien ne confirme que les décrypteurs agissent pareil sur T3 ; règles T2 en estimation.",
-    "sources": "Sources : le tableau d’état des reliques (26 % / 21 % / 14 %, 20 / 10 / 3 cycles, 1 heure de base, relique et banques de données consommées à chaque tentative) vient du wiki EVE University « Tech 3 Production » et du SDE (CC BY-SA, chiffres seulement) et a été recoupé. Tout le reste est une estimation : termes de compétence (repris de l’invention T2), effet des décrypteurs sur T3, ME / TE du plan T3 (ME 2 / TE 4), frais et indice de coût (repli sur l’indice d’invention s’il n’y a pas d’indice de rétro-ingénierie) et résultats équiprobables. Aucune capture en jeu ne permet de vérifier.",
+    "sources": "Sources : le tableau d’état des reliques (26 % / 21 % / 14 %, 20 / 10 / 3 cycles, 1 heure de base, relique et banques de données consommées à chaque tentative) vient du wiki EVE University « Tech 3 Production » et du SDE (CC BY-SA, chiffres seulement) et a été recoupé. Tout le reste est une estimation : termes de compétence (repris de l’invention T2), effet des décrypteurs sur T3, ME / TE du plan T3 (ME 2 / TE 4), frais et indice de coût (repli sur l’indice d’invention s’il n’y a pas d’indice de rétro-ingénierie). Aucune capture en jeu ne permet de vérifier.",
     "outcomeT3": "Plan T3"
   },
   "reaction": {
@@ -771,7 +770,10 @@
       "perBpc": "Coût espéré / BPC",
       "perRun": "Par cycle",
       "best": "minimal",
-      "compareNote": "Coût espéré = (invention + copie + datacores + décrypteur + BPC T1 achetée) ÷ chance de réussite. Les décrypteurs sans prix de marché sont exclus d’« Auto »."
+      "compareNote": "Coût espéré = (invention + copie + datacores + décrypteur + BPC T1 achetée) ÷ chance de réussite. Les décrypteurs sans prix de marché sont exclus d’« Auto ».",
+      "relicAutoUsed": "Auto (actuellement {name})",
+      "noRelicPrice": "Aucun prix de marché pour cette relique : le coût ne peut pas être calculé. Vous pouvez saisir un prix.",
+      "compareNoteRelic": "Coût attendu = (frais + relique + datacores + décrypteur) ÷ chance de succès. Les décrypteurs sans prix de marché sont exclus du mode auto."
     },
     "lib": {
       "charactersTitle": "Personnages",
@@ -1329,7 +1331,8 @@
       "openCopying": "Ouvrir dans la copie",
       "applied": "Les réglages de {name} sont repris dans le plan.",
       "mismatch": "Ce plan ne contient plus {name}, rien n’a été modifié.",
-      "researched": "{name} utilise maintenant ME{me}/TE{te}. Le coût et la durée de recherche ne sont pas inclus dans ce plan."
+      "researched": "{name} utilise maintenant ME{me}/TE{te}. Le coût et la durée de recherche ne sont pas inclus dans ce plan.",
+      "openReverse": "Ouvrir dans l’ingénierie inverse"
     },
     "research": {
       "title": "La recherche de plans est-elle rentable ?",
