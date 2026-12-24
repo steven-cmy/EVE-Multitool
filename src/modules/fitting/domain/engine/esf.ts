@@ -14,6 +14,7 @@ import wasmInit, {
 import { NO_CORRECTION, type DpsCorrection } from './dpsCorrections';
 import { ATTRIBUTES, esfAttribute } from './esfAttributes';
 import type { ModuleColumns } from './moduleColumns';
+import type { ShipHeat } from '../heatOrder';
 import type { StructureStats } from './structure';
 import { droneKey, stackKey } from '../model';
 
@@ -151,7 +152,48 @@ export async function loadEftAnyLanguage(
   }
 }
 
-/** 去掉装配正文里叫 `name` 的物品：整行去掉，是弹药就只去掉弹药；正文里没有时返回 undefined */
+/** 引擎的槽位 → EFT 空槽位里的写法 */
+const EMPTY_RACK: Partial<Record<string, string>> = {
+  low: 'Low',
+  medium: 'Med',
+  high: 'High',
+  rig: 'Rig',
+  subsystem: 'Subsystem',
+  service: 'Service',
+};
+
+/** 这一行 EFT 属于哪一排（EFT 写法）；不是装在槽位上的物品，或认不出时为 undefined */
+function rackOfLine(line: string): string | undefined {
+  const empty = /^\s*\[empty (\w+) slot\]\s*$/i.exec(line)?.[1]?.toLowerCase();
+  if (empty) {
+    return Object.values(EMPTY_RACK).find((rack) => rack?.toLowerCase() === empty);
+  }
+  try {
+    // 突变编号要有对应的突变段才能读，这里只看装备本身
+    const item = load_eft(`[Rifter, x]\n${line.replace(/\s*\[\d+\]\s*$/, '')}\n`).items[0];
+    return item && EMPTY_RACK[item.slot.type];
+  } catch {
+    return undefined;
+  }
+}
+
+/** 按同一段里最近的装备判断第 `at` 行是哪一排的空槽，写成引擎认识的空槽 */
+function emptySlotAt(lines: readonly string[], at: number): string | undefined {
+  for (const step of [-1, 1]) {
+    for (let index = at + step; index > 0 && lines[index]?.trim(); index += step) {
+      const rack = rackOfLine(lines[index]!);
+      if (rack) {
+        return `[Empty ${rack} slot]`;
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * 去掉装配正文里叫 `name` 的物品：装在槽位上的换成空槽，后面的装备才不会往前移；
+ * 是弹药就只去掉弹药；正文里没有时返回 undefined
+ */
 function dropEftName(eft: string, name: string): string | undefined {
   const lines = eft.split(/\r?\n/);
   // 突变段三行一组，少一行就乱了，不在里面删
@@ -169,7 +211,8 @@ function dropEftName(eft: string, name: string): string | undefined {
       .replace(/\s+x\d+$/i, '');
     if (core === name || line.trim() === name || core.startsWith(`${name},`)) {
       found = true;
-      return [];
+      const empty = /\s+x\d+$/i.test(line.trim()) ? undefined : emptySlotAt(lines, index);
+      return empty ? [empty] : [];
     }
     const comma = core.lastIndexOf(',');
     if (comma > 0 && core.slice(comma + 1).trim() === name) {
@@ -184,7 +227,7 @@ function dropEftName(eft: string, name: string): string | undefined {
 
 /**
  * 导入 EFT，认不出的物品跳过并列在 `skipped` 里，不让一行坏掉整套装配。
- * 舰船认不出时仍然报错。`[...]` 是其它语言写的空槽位，跳过但不用告诉用户。
+ * 舰船认不出时仍然报错。`[...]` 是其它语言写的空槽位，换成英文写法，不用告诉用户。
  */
 export async function loadEftLenient(
   eft: string,
@@ -468,6 +511,8 @@ export interface FitStats {
   restrictions?: FitRestrictions;
   /** 每个模块的数值列（列表模式用），键为 `${槽位}-${序号}`；旧调用方可能没有 */
   modules?: Record<string, ModuleColumns>;
+  /** 舰船的热量属性（排槽位顺序用）；旧调用方可能没有 */
+  heat?: ShipHeat;
   drones: { bandwidth: number; bandwidthUsed: number; bayCapacity: number; active: number };
   weaponDps: number;
   weaponVolley: number;

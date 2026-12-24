@@ -84,6 +84,38 @@ describe('toEft', () => {
     expect(parsed.blocks[2]!.map((line) => line.charge)).toEqual(['Ammo', 'Ammo', 'Other Ammo']);
   });
 
+  it('保持击杀邮件里的槽位顺序，中间的空槽写成空槽', () => {
+    const text = toEft(
+      normalizeFit(
+        1,
+        [item(33, 10), item(27, 10), item(27, 201, 80), item(30, 12), item(20, 12), item(93, 13)],
+        (id) => CHARGES.has(id),
+      ),
+      'x',
+      (id) => names[id]!,
+    );
+    expect(text).toBe(
+      [
+        '[Rifter, x]',
+        '',
+        '[Empty Med slot]',
+        'Web',
+        '',
+        'Gun, Ammo',
+        '[Empty High slot]',
+        '[Empty High slot]',
+        'Web',
+        '[Empty High slot]',
+        '[Empty High slot]',
+        'Gun',
+        '',
+        '[Empty Rig slot]',
+        'Rig',
+        '',
+      ].join('\n'),
+    );
+  });
+
   it('链接编码可逆，中文也可以', () => {
     const text = '[Rifter, 测试 ~?]\n\nGun\n';
     expect(encodeEft(text)).not.toMatch(/[+/=]/);
