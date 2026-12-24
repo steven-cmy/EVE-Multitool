@@ -30,6 +30,8 @@ const props = defineProps<{
   prices: ReadonlyMap<number, number>;
   /** 买压缩矿自己精炼的部分 */
   refined?: RefiningMix;
+  /** 行星开发能产的物品 */
+  supplies: ReadonlySet<number>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   /** 最优推荐的逐节点评估（价格没取完时为空） */
@@ -46,6 +48,7 @@ const focus = defineModel<number>('focus');
 const sort = defineModel<PlanSort | undefined>('sort');
 const emit = defineEmits<{
   method: [typeID: number, method: 'buy' | 'build'];
+  supply: [typeID: number, own: boolean];
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
@@ -54,7 +57,7 @@ const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
 /** 分摊到这一行的用量可能不足一个，小数保留一位 */
 const amount = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: value < 10 ? 1 : 0 });
-const { sources, cheaper, taskLocation } = useNodeInfo();
+const { sources, supplySources, cheaper, taskLocation } = useNodeInfo();
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
 const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
   node.origin === 'library' ? (node.blueprint?.source ?? 'manual') : node.origin;
@@ -212,6 +215,13 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
           :options="sources"
           :label="i18n.t('plan.tree.method')"
           @change="(method) => emit('method', row.typeID, method)"
+        />
+        <PlanSource
+          v-else-if="!row.root && supplies.has(row.typeID)"
+          :value="row.node.self ? 'own' : 'buy'"
+          :options="supplySources"
+          :label="i18n.t('plan.tree.method')"
+          @change="(value) => emit('supply', row.typeID, value === 'own')"
         />
         <span v-else-if="!row.root" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
         <button v-if="canInvent(row)" type="button" class="plan-link" :aria-expanded="focus === row.typeID" @click="focus = focus === row.typeID ? undefined : row.typeID">

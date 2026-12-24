@@ -32,6 +32,8 @@ const props = defineProps<{
   prices: ReadonlyMap<number, number>;
   /** 买压缩矿自己精炼的部分 */
   refined?: RefiningMix;
+  /** 行星开发能产的物品 */
+  supplies: ReadonlySet<number>;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   compares: ReadonlyMap<number, NodeCompare>;
@@ -51,17 +53,18 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   method: [typeID: number, method: 'buy' | 'build'];
+  supply: [typeID: number, own: boolean];
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
-const { sources, cheaper, taskLocation } = useNodeInfo();
+const { sources, supplySources, cheaper, taskLocation } = useNodeInfo();
 
 const GEOMETRY = { cardWidth: 268, cardHeight: 130, choiceHeight: 106, compactHeight: 76, gapX: 72, gapY: 20, headerHeight: 14 };
 const STEP = GEOMETRY.cardWidth + GEOMETRY.gapX;
 const flow = computed(() => buildPlanFlow(props.plan, props.collapsed));
-const layout = computed(() => layoutPlanFlow(flow.value, GEOMETRY));
+const layout = computed(() => layoutPlanFlow(flow.value, GEOMETRY, props.supplies));
 const cards = computed(() => flow.value.columns.flatMap((column) => column.nodes));
 
 // ---- 高亮 ----
@@ -84,7 +87,11 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
 const whole = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
 const needed = (node: PlanNode) => node.demand - node.fromStock;
 const unitOf = (node: PlanNode) =>
-  props.units?.get(node.typeID) ?? (node.method === 'buy' && !node.self ? props.prices.get(node.typeID) : undefined);
+  node.self
+    ? Number.isFinite(node.self.unitCost)
+      ? node.self.unitCost
+      : undefined
+    : (props.units?.get(node.typeID) ?? (node.method === 'buy' ? props.prices.get(node.typeID) : undefined));
 const noPrice = (node: PlanNode) =>
   !props.pricesLoading && node.method === 'buy' && !node.self && needed(node) > 0 && !props.prices.has(node.typeID);
 const isShort = (typeID: number) => {
@@ -316,6 +323,14 @@ const toggle = (typeID: number) => {
               <span class="plan-flow-save" :title="cheaper(entry.node, compares.get(entry.typeID), evaluations?.get(entry.typeID))">{{
                 cheaper(entry.node, compares.get(entry.typeID), evaluations?.get(entry.typeID))
               }}</span>
+            </div>
+            <div v-else-if="supplies.has(entry.typeID)" class="plan-flow-line" @click.stop>
+              <PlanSource
+                :value="entry.node.self ? 'own' : 'buy'"
+                :options="supplySources"
+                :label="i18n.t('plan.tree.method')"
+                @change="(value) => emit('supply', entry.typeID, value === 'own')"
+              />
             </div>
             <div v-if="taskLocation(entry.node)" class="plan-flow-line plan-flow-task" @click.stop>
               <span class="num">{{ i18n.t('plan.tree.runs', { runs: whole(entry.node.runs) }) }}</span>

@@ -14,6 +14,11 @@ export function useNodeInfo() {
     { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
     { value: 'build' as const, label: i18n.t('plan.tree.methodBuild') },
   ]);
+  /** 没有配方、但行星开发能产的 */
+  const supplySources = computed(() => [
+    { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
+    { value: 'own' as const, label: i18n.t('plan.supply.pi') },
+  ]);
   const short = (value: number) =>
     Math.abs(value).toLocaleString(i18n.locale.value, { notation: 'compact', maximumFractionDigits: 1 });
   /**
@@ -44,5 +49,5 @@ export function useNodeInfo() {
       bpc: copy || undefined,
     });
   };
-  return { sources, cheaper, taskLocation };
+  return { sources, supplySources, cheaper, taskLocation };
 }

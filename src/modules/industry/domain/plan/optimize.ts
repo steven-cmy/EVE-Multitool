@@ -395,7 +395,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
   // ---- 单位价格 ----
   const buyUnit = (typeID: number): Unit | undefined => {
     const own = self[typeID];
-    if (own) return { cost: own.unitCost, seconds: own.perHour > 0 ? 3600 / own.perHour : 0 };
+    if (own) return Number.isNaN(own.unitCost) ? undefined : { cost: own.unitCost, seconds: own.perHour > 0 ? 3600 / own.perHour : 0 };
     const price = prices.get(typeID);
     return price === undefined ? undefined : { cost: price, seconds: 0 };
   };

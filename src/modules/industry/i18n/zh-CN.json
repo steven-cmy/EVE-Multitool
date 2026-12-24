@@ -546,7 +546,7 @@
       "loading": "正在取价 {done}/{total}…",
       "revenue": "收入（扣税）",
       "revenueNote": "总额 − 销售税与中介费：",
-      "materials": "购买的材料",
+      "materials": "材料",
       "jobFees": "任务费",
       "invention": "发明成本（期望）",
       "profit": "利润",
@@ -596,7 +596,8 @@
       "optimize": "优化",
       "freight": "运输",
       "stockpile": "囤货",
-      "refine": "精炼"
+      "refine": "精炼",
+      "supply": "自产"
     },
     "shopping": {
       "copy": "复制清单",
@@ -609,9 +610,6 @@
       "self": "自产",
       "expected": "期望值（发明）",
       "markSelf": "标为自产",
-      "unmarkSelf": "改回购买",
-      "selfTitle": "自产原料",
-      "selfNote": "自己采矿、采集或生产的原料：按你填的单位成本计价（默认 0，属于假设），按你填的每小时产量计时。",
       "selfCost": "单位成本（ISK）",
       "selfRate": "每小时产量",
       "empty": "没有需要购买的东西。",
@@ -1290,6 +1288,26 @@
       "left": "多出来",
       "forRefining": "用来精炼",
       "chip": "精炼 {n}%"
+    },
+    "supply": {
+      "title": "自己提供的材料",
+      "note": "自己产的材料也能卖掉，所以默认按现在卖掉能拿多少算进成本，不当作零成本。真正要付的钱另外列出。",
+      "empty": "这份计划要买的材料里没有行星开发的产物。别的材料可以在购物清单里标为自产。",
+      "value": "算进成本",
+      "spend": "实际要付",
+      "inside": "其中自产的",
+      "own": "自己产 {name}",
+      "pi": "行星开发",
+      "openPi": "在行星开发里算",
+      "basis": "成本怎么算",
+      "market": "现在卖掉能拿多少",
+      "manual": "自己填",
+      "noRate": "不计时间",
+      "time": "产够要 {time}",
+      "planets": "约 {n} 颗行星",
+      "moved": "另有 {n} 种材料自产，详情在“自产”里。",
+      "applied": "{name} 改由自己产，产量和花费已填好。",
+      "mismatch": "这份计划现在不用买 {name}，所以没有加进来。"
     }
   },
   "prices": {

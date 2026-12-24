@@ -53,6 +53,16 @@ describe('多份计划', () => {
     expect(store.plans).toHaveLength(1);
   });
 
+  it('再次进页面重新读取时，读取期间的改动不会被盖掉', async () => {
+    const store = await opened();
+    store.addTarget(1, 2);
+    const reading = store.load();
+    store.setSelfSource(44, { unitCost: 0, perHour: 3, market: true, via: 'pi' });
+    await reading;
+    expect(store.state.selfSources[44]).toMatchObject({ perHour: 3, via: 'pi' });
+    expect((await reopen()).state.selfSources[44]).toMatchObject({ perHour: 3 });
+  });
+
   it('各存各的，关掉再开还是上次打开的那份；蓝图库和技能来源共用', async () => {
     let store = await opened();
     const first = store.activeId;

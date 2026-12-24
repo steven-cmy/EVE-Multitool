@@ -546,7 +546,7 @@
       "loading": "Chargement des prix {done}/{total}…",
       "revenue": "Revenu (après taxes)",
       "revenueNote": "Brut − taxe de vente et frais de courtage :",
-      "materials": "Matériaux achetés",
+      "materials": "Matériaux",
       "jobFees": "Frais de tâche",
       "invention": "Invention (espéré)",
       "profit": "Profit",
@@ -596,7 +596,8 @@
       "optimize": "Optimisation",
       "freight": "Transport",
       "stockpile": "Réserve",
-      "refine": "Raffinage"
+      "refine": "Raffinage",
+      "supply": "Production propre"
     },
     "shopping": {
       "copy": "Copier la liste",
@@ -609,9 +610,6 @@
       "self": "Auto-approvisionnement",
       "expected": "espéré (invention)",
       "markSelf": "Auto-approvisionner",
-      "unmarkSelf": "Racheter",
-      "selfTitle": "Matériaux auto-approvisionnés",
-      "selfNote": "Extrait, récolté ou produit par vous : valorisé au coût unitaire saisi (0 par défaut, une hypothèse) et chronométré selon la cadence saisie.",
       "selfCost": "Coût unitaire (ISK)",
       "selfRate": "Unités par heure",
       "empty": "Rien à acheter.",
@@ -1290,6 +1288,26 @@
       "left": "En trop",
       "forRefining": "à raffiner",
       "chip": "Raffiné {n} %"
+    },
+    "supply": {
+      "title": "Matériaux que vous fournissez",
+      "note": "Vous pourriez vendre ces matériaux : ils comptent donc par défaut pour leur prix de vente actuel, pas pour zéro. Vos dépenses réelles sont affichées à part.",
+      "empty": "Aucun matériau à acheter ne vient de l’industrie planétaire. Les autres peuvent être marqués comme produits soi-même dans la liste d’achats.",
+      "value": "Compté comme coût",
+      "spend": "Réellement payé",
+      "inside": "Dont les vôtres",
+      "own": "Produire {name} soi-même",
+      "pi": "Planétaire",
+      "openPi": "Calculer en industrie planétaire",
+      "basis": "Base du coût",
+      "market": "Prix de vente actuel",
+      "manual": "Saisie manuelle",
+      "noRate": "Temps non compté",
+      "time": "Prend {time}",
+      "planets": "environ {n} planètes",
+      "moved": "{n} autres matériaux sont de votre production, voir l’onglet Production propre.",
+      "applied": "{name} est désormais produit par vous, avec production et dépenses renseignées.",
+      "mismatch": "Ce plan n’a pas besoin d’acheter {name}, rien n’a été ajouté."
     }
   },
   "prices": {

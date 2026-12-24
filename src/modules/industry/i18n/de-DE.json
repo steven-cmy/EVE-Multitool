@@ -546,7 +546,7 @@
       "loading": "Preise werden geladen {done}/{total}…",
       "revenue": "Erlös (nach Steuern)",
       "revenueNote": "Brutto − Verkaufssteuer & Maklergebühr:",
-      "materials": "Gekaufte Materialien",
+      "materials": "Materialien",
       "jobFees": "Auftragskosten",
       "invention": "Erfindung (erwartet)",
       "profit": "Gewinn",
@@ -596,7 +596,8 @@
       "optimize": "Optimierung",
       "freight": "Transport",
       "stockpile": "Vorrat",
-      "refine": "Raffination"
+      "refine": "Raffination",
+      "supply": "Eigenproduktion"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -609,9 +610,6 @@
       "self": "Eigenbeschaffung",
       "expected": "erwartet (Erfindung)",
       "markSelf": "Selbst beschaffen",
-      "unmarkSelf": "Wieder kaufen",
-      "selfTitle": "Selbst beschaffte Materialien",
-      "selfNote": "Selbst abgebaut, geerntet oder produziert: bewertet mit den eingegebenen Stückkosten (Standard 0, eine Annahme), Zeit nach der eingegebenen Rate.",
       "selfCost": "Stückkosten (ISK)",
       "selfRate": "Einheiten pro Stunde",
       "empty": "Nichts zu kaufen.",
@@ -1290,6 +1288,26 @@
       "left": "Übrig",
       "forRefining": "zum Raffinieren",
       "chip": "Raffiniert {n} %"
+    },
+    "supply": {
+      "title": "Selbst beschaffte Materialien",
+      "note": "Diese Materialien könntest du verkaufen, daher zählen sie standardmäßig mit dem heutigen Verkaufserlös, nicht mit null. Tatsächliche Ausgaben stehen separat.",
+      "empty": "Keines der zu kaufenden Materialien stammt aus der Planetenindustrie. Andere kannst du in der Einkaufsliste als Eigenproduktion markieren.",
+      "value": "Als Kosten gezählt",
+      "spend": "Tatsächlich bezahlt",
+      "inside": "Davon eigene",
+      "own": "{name} selbst produzieren",
+      "pi": "Planeten",
+      "openPi": "In der Planetenindustrie berechnen",
+      "basis": "Kostenbasis",
+      "market": "Verkaufserlös heute",
+      "manual": "Selbst eingeben",
+      "noRate": "Zeit zählt nicht",
+      "time": "Dauert {time}",
+      "planets": "etwa {n} Planeten",
+      "moved": "{n} weitere Materialien produzierst du selbst, siehe Eigenproduktion.",
+      "applied": "{name} wird jetzt selbst produziert, Menge und Ausgaben sind eingetragen.",
+      "mismatch": "Dieser Plan muss {name} nicht kaufen, daher wurde nichts übernommen."
     }
   },
   "prices": {

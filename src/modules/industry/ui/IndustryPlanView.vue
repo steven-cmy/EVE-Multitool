@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { newSelfSource, parseSupplyOffer, supplyTotals } from '@/modules/industry/domain/plan/supply';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -9,6 +10,7 @@ import FacilityPanel from '@/modules/industry/ui/Plan/FacilityPanel.vue';
 import JobTable from '@/modules/industry/ui/Plan/JobTable.vue';
 import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
 import PlanRefining from '@/modules/industry/ui/Plan/PlanRefining.vue';
+import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
 import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
@@ -213,7 +215,7 @@ const anyBuilt = computed(() => buildIds.value.some((typeID) => !targetIds.value
 const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning || !!data.pile.value);
 
 // ---- 标签与抽屉 ----
-const TABS = ['shopping', 'refine', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
+const TABS = ['shopping', 'supply', 'refine', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
 const tab = ref<(typeof TABS)[number]>('shopping');
 
 // 从星图带回路线：?key=<哪一段路>&from=&to=&…，等星系数据下载好再采用
@@ -233,6 +235,30 @@ watch(
   },
   { immediate: true },
 );
+
+// 从行星开发等工具带回来的结果：?supply=<typeID>&via=&rate=…，先回到原来那份计划，算好了再采用
+const supplyNote = ref<{ ok: boolean; typeID: number }>();
+watch(
+  [() => store.ready, plan, () => route.query],
+  async ([ready, current, query]) => {
+    const offer = parseSupplyOffer(query);
+    if (!offer || !ready || (!current && store.state.targets.length)) return;
+    if (offer.plan && offer.plan !== store.activeId && store.plans.some((entry) => entry.id === offer.plan)) {
+      await store.openPlan(offer.plan);
+      return;
+    }
+    const ok = !!current?.leaves.has(offer.typeID) && (!offer.plan || offer.plan === store.activeId);
+    if (ok) {
+      const { via, perHour, spend, planets } = offer;
+      store.setSelfSource(offer.typeID, { ...(store.state.selfSources[offer.typeID] ?? newSelfSource()), via, perHour, spend, planets });
+    }
+    supplyNote.value = { ok, typeID: offer.typeID };
+    tab.value = 'supply';
+    void router.replace({ name: 'industry-plan' });
+  },
+  { immediate: true },
+);
+const setSupply = (typeID: number, own: boolean) => store.setSelfSource(typeID, own ? newSelfSource('pi') : undefined);
 
 // 配方要求的技能：自定义角色档案里可以单独设等级
 const relevantSkills = computed(() => {
@@ -407,6 +433,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
           :stock="pileValue"
+          :own="supplyTotals(plan)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
@@ -446,10 +473,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :env="data.env.value"
             :stock-on="stockOn"
             :freight="data.itemFreight.value"
+            :supplies="data.planetary.value"
             :leg-of="data.edgeLeg"
             :system-name="data.freightData.systemName"
             :only="onlyDisagree ? data.disagreements.value : undefined"
             @method="setMethod"
+            @supply="setSupply"
             @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
@@ -458,6 +487,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             v-else-if="shownView === 'list'"
             v-model:focus="focus"
             v-model:sort="sort"
+            :supplies="data.planetary.value"
             :share-of="shareOf"
             :freight="data.itemFreight.value"
             :rows="rows"
@@ -472,6 +502,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :decryptors="data.pricedDecryptors.value"
             :env="data.env.value"
             @method="setMethod"
+            @supply="setSupply"
             @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
@@ -565,11 +596,16 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :lines="data.shopping.value"
             :plan="plan"
             :name-of="nameOf"
-            :self-sources="store.state.selfSources"
             :priced="data.industryPrices.items.materials.value"
             :prices-loading="data.pricesLoading.value"
             @self="(typeID, source) => store.setSelfSource(typeID, source)"
           />
+        </section>
+        <section v-if="tab === 'supply'">
+          <n-alert v-if="supplyNote" :type="supplyNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="supplyNote = undefined">{{
+            i18n.t(supplyNote.ok ? 'plan.supply.applied' : 'plan.supply.mismatch', { name: nameOf(supplyNote.typeID) })
+          }}</n-alert>
+          <PlanSupply :data="data" :name-of="nameOf" />
         </section>
         <section v-if="tab === 'refine'">
           <PlanRefining :data="data" :name-of="nameOf" />
@@ -647,6 +683,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
           :stock="pileValue"
+          :own="supplyTotals(plan)"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"

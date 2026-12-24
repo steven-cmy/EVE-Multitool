@@ -8,6 +8,7 @@ import PiPlanets from '@/modules/pi/ui/PiPlanets.vue';
 import PiRecipe from '@/modules/pi/ui/PiRecipe.vue';
 import PiSkills from '@/modules/pi/ui/PiSkills.vue';
 import { usePiGraph, usePiSkills } from '@/modules/pi/store/usePi';
+import { parseSupplyRequest, type SupplyRequest } from '@/modules/industry';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 import { PI_TABS, piSetup, type PiTab } from '@/modules/pi/domain/setup';
 
@@ -21,13 +22,18 @@ const showSkills = ref(false);
 
 /** 从星系内地图带过来的星系：星球导向页载入它的行星 */
 const incoming = ref<number>();
+/** 生产计划要的材料：算多久能产够，再带回去 */
+const request = ref<SupplyRequest>();
+/** 默认按这么多天产够 */
+const REQUEST_DAYS = 7;
 // 链接参数：?target=<物品 id> 预选产物（物品详情页的入口用），?tab= 选页签，?system=<星系 id> 载入这个星系的行星
 const applyQuery = () => {
   const target = Number(route.query.target);
   if (Number.isInteger(target) && target > 0) {
     setup.target = target;
     setup.tab = 'recipe';
-    setup.rate = undefined;
+    request.value = parseSupplyRequest(route.query);
+    setup.rate = request.value ? request.value.need / (REQUEST_DAYS * 24) : undefined;
   }
   const tab = route.query.tab;
   if (typeof tab === 'string' && PI_TABS.includes(tab as PiTab)) setup.tab = tab as PiTab;
@@ -91,6 +97,8 @@ const openRecipe = (typeID: number) => {
           :basis="basis"
           :customs="derived.customs"
           :cc-level="derived.ccLevel"
+          :colony-limit="derived.colonies"
+          :request="request"
         />
         <PiPlanets
           v-else-if="setup.tab === 'planet'"

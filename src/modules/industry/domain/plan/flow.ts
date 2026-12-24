@@ -183,10 +183,11 @@ export function stackCards(cards: readonly { center: number; height: number }[],
 }
 
 /** 材料围着用到它的节点排开，节点对着自己的材料；位置和连线由几何参数直接算出，不依赖 DOM 测量 */
-export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry): PlanFlowLayout {
+/** choosable：没有配方、但也能选来源的物品（行星开发） */
+export function layoutPlanFlow(flow: PlanFlow, geometry: FlowGeometry, choosable?: ReadonlySet<number>): PlanFlowLayout {
   const { cardWidth, gapX, gapY, headerHeight } = geometry;
   const heightOf = (entry: FlowNode) =>
-    !entry.node.recipe ? geometry.compactHeight : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
+    !entry.node.recipe ? (choosable?.has(entry.typeID) ? geometry.choiceHeight : geometry.compactHeight) : entry.node.method === 'build' ? geometry.cardHeight : geometry.choiceHeight;
   const centers = new Map<number, number>();
   const place = (col: FlowColumn, wanted: (typeID: number) => number[]) => {
     const cards = col.nodes.map((entry) => {

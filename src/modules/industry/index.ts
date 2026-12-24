@@ -4,6 +4,7 @@ export { isEstimated } from './domain/formulaSources';
 export { computeInventionPlan } from './domain/jobs/invention/invention';
 export { computeReverse } from './domain/jobs/reverse/reverse';
 export { computeManufacturing, estimatedItemValue, manufacturingProfit } from './domain/manufacturing';
+export { parseSupplyRequest, supplyOfferLocation, type SupplyRequest } from './domain/plan/supply';
 export { withSkillLevel } from './domain/plan/skills';
 export { type CharacterProfile } from './domain/plan/types';
 export { useProfileStore } from './store/ProfileStore';

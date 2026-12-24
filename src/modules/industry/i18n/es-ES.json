@@ -546,7 +546,7 @@
       "loading": "Cargando precios {done}/{total}…",
       "revenue": "Ingresos (tras impuestos)",
       "revenueNote": "Bruto − impuesto de ventas y comisión:",
-      "materials": "Materiales comprados",
+      "materials": "Materiales",
       "jobFees": "Tasas de trabajo",
       "invention": "Invención (esperado)",
       "profit": "Beneficio",
@@ -596,7 +596,8 @@
       "optimize": "Optimización",
       "freight": "Transporte",
       "stockpile": "Reservas",
-      "refine": "Refinado"
+      "refine": "Refinado",
+      "supply": "Producción propia"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -609,9 +610,6 @@
       "self": "Autoabastecimiento",
       "expected": "esperado (invención)",
       "markSelf": "Autoabastecer",
-      "unmarkSelf": "Volver a comprar",
-      "selfTitle": "Materiales autoabastecidos",
-      "selfNote": "Minado, recolectado o producido por ti: se valora con el coste unitario que indiques (0 por defecto, un supuesto) y el tiempo según el ritmo indicado.",
       "selfCost": "Coste unitario (ISK)",
       "selfRate": "Unidades por hora",
       "empty": "Nada que comprar.",
@@ -1290,6 +1288,26 @@
       "left": "Sobra",
       "forRefining": "para refinar",
       "chip": "Refinado {n} %"
+    },
+    "supply": {
+      "title": "Materiales que aportas tú",
+      "note": "Podrías vender estos materiales, así que por defecto cuentan por lo que darían ahora, no como coste cero. Lo que pagas de verdad se muestra aparte.",
+      "empty": "Ningún material por comprar procede de la industria planetaria. Otros se pueden marcar como propios en la lista de compras.",
+      "value": "Contado como coste",
+      "spend": "Pago real",
+      "inside": "De ellos, propios",
+      "own": "Producir {name} tú mismo",
+      "pi": "Planetaria",
+      "openPi": "Calcular en industria planetaria",
+      "basis": "Base del coste",
+      "market": "Lo que daría venderlo ahora",
+      "manual": "Introducir a mano",
+      "noRate": "Sin contar tiempo",
+      "time": "Tarda {time}",
+      "planets": "unos {n} planetas",
+      "moved": "Otros {n} materiales son de producción propia; consulta esa pestaña.",
+      "applied": "{name} pasa a ser producción propia, con producción y gasto rellenados.",
+      "mismatch": "Este plan no necesita comprar {name}, así que no se añadió nada."
     }
   },
   "prices": {

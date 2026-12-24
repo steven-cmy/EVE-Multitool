@@ -43,6 +43,8 @@ import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
 import { refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
+import { getPlanetSchematics } from '@/core/sde';
+import { pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
@@ -443,6 +445,19 @@ export function usePlan() {
     const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
     return mergeStock(have ?? {}, inProgress);
   });
+  /** 行星开发能产的物品 */
+  const planetary = shallowRef<ReadonlySet<number>>(new Set());
+  void getPlanetSchematics().then(
+    (rows) => (planetary.value = new Set(rows.flatMap((row) => row.types.map((type) => type.typeID)))),
+    () => undefined,
+  );
+  /** 自产的按卖掉能拿多少算时，用产物价格扣掉税费 */
+  const selfSources = computed(() =>
+    pricedSources(store.state.selfSources, (typeID) => {
+      const price = productPrices.value.get(typeID);
+      return price === undefined ? undefined : price * (1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0));
+    }),
+  );
   /** 目标一定要造，组件默认买，选了「自己造」才展开下一层 */
   const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
   const methods = computed(() =>
@@ -458,7 +473,7 @@ export function usePlan() {
           autoMethod,
           book: book.value,
           env: env.value,
-          selfSources: store.state.selfSources,
+          selfSources: selfSources.value,
           library: owned.libraryOf,
           stock: stock.value,
           inventionOption: resolvers.value.inventionOption,
@@ -536,7 +551,7 @@ export function usePlan() {
       slotHourValue: store.state.slotHourValue,
       decryptors: pricedDecryptors.value,
       invention: store.state.inventions,
-      selfSources: store.state.selfSources,
+      selfSources: selfSources.value,
       library: owned.libraryOf,
       stock: stock.value,
       capacity:
@@ -663,7 +678,7 @@ export function usePlan() {
       autoMethod,
       book: book.value,
       env: env.value,
-      selfSources: store.state.selfSources,
+      selfSources: selfSources.value,
       library: owned.libraryOf,
       stock: stock.value,
       inventionOption: resolvers.value.inventionOption,
@@ -686,7 +701,7 @@ export function usePlan() {
         autoMethod,
         book: book.value,
         env: current,
-        selfSources: store.state.selfSources,
+        selfSources: selfSources.value,
         library: owned.libraryOf,
         inventionOption: resolve.inventionOption,
         bpcPurchase: resolve.bpcPurchase,
@@ -734,6 +749,7 @@ export function usePlan() {
     now,
     ledger,
     freshSteps,
+    planetary,
     refinery,
     refiningOffer,
     refining,
