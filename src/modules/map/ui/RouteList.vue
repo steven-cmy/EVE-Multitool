@@ -13,7 +13,7 @@
 </template>
 
 <script setup lang="ts">
-import type { MapSystem } from '../domain/types';
+import type { MapSystem } from '@/shared/route/types';
 import SecurityTag from './SecurityTag.vue';
 
 defineProps<{

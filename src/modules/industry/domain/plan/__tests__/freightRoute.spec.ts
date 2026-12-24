@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapRouteLocation, parseRouteOffer } from '@/modules/map/domain/routePlan';
+import { mapRouteLocation, parseRouteOffer } from '@/shared/route/routePlan';
 import { defaultLeg } from '../freight';
 import { applyOffer, fromTemplate, offerOf, parseTemplates } from '../freightRoute';
 

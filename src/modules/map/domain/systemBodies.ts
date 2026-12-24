@@ -16,7 +16,7 @@ import type {
   SdeStar,
 } from '@/core/sde/types';
 import type { Vec3 } from './orbit';
-import { loadUnlistedBodies } from './universe';
+import { loadUnlistedBodies } from '@/shared/route/universe';
 
 export const BODY_KINDS = ['star', 'effect', 'planet', 'moon', 'belt', 'gate', 'station'] as const;
 export type BodyKind = (typeof BODY_KINDS)[number];

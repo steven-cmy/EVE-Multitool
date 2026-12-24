@@ -60,7 +60,7 @@ vi.mock('@/core/sde/queries', () => ({
   getType: async (id: number) => ({ name: { en: `Type ${id}` } }),
 }));
 const unlisted = vi.fn<(id: number) => Promise<{ sunIDs: number[]; stationIDs: number[] }>>();
-vi.mock('../universe', () => ({ loadUnlistedBodies: (id: number) => unlisted(id) }));
+vi.mock('@/shared/route/universe', () => ({ loadUnlistedBodies: (id: number) => unlisted(id) }));
 
 beforeEach(() => {
   records = base;

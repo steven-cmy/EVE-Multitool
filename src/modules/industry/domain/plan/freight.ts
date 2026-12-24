@@ -8,8 +8,8 @@
  */
 import type { PlanJob, PlanNode, ResolvedPlan } from './resolve';
 import { inventionMaterials } from './chain';
-import { ROUTE_MODES } from '@/modules/map/domain/routePlan';
-import type { RouteMode } from '@/modules/map/domain/routing';
+import { ROUTE_MODES } from '@/shared/route/routePlan';
+import type { RouteMode } from '@/shared/route/routing';
 import { gateSeconds, jumpFuel, jumpWaitSeconds, DEFAULT_HAULER, DEFAULT_JUMP_HAULER, GATE_SECONDS, HAULERS, type ShipSpec } from './travel';
 
 export const FREIGHT_MODES = ['none', 'self', 'jump', 'courier'] as const;

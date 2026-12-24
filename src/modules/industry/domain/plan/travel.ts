@@ -5,7 +5,7 @@
  * 跳跃燃料 = 光年 × 每光年用量 × 技能减免，冷却和疲劳按 EVE University：Jump drives；货船类的疲劳距离按 10% 算。
  * 官方没写燃料怎么取整，这里每跳向上取整。
  */
-import { jumpRange } from '@/modules/map/domain/jump';
+import { jumpRange } from '@/shared/route/jump';
 
 const AU = 149_597_870_700;
 /** 两座星门之间平均跃迁多远：SDE 里同星系星门两两距离的中位数约 24 AU */

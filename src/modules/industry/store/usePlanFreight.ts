@@ -5,8 +5,8 @@ import { getSearchRowMap, getType, getTypeDogma } from '@/core/sde';
 import { loadGateGraph } from '@/core/sde/gates';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { gateRouteOf, jumpDelivery, jumpDistances } from '@/modules/map/domain/routePlan';
-import { loadUniverse, type Universe } from '@/modules/map/domain/universe';
+import { gateRouteOf, jumpDelivery, jumpDistances } from '@/shared/route/routePlan';
+import { loadUniverse, type Universe } from '@/shared/route/universe';
 import { possibleLegs, defaultLeg, type FreightSites, type FreightState, type LegContext } from '@/modules/industry/domain/plan/freight';
 import { HAULERS, skilledShip, TRAVEL_SKILLS, type LevelOf, type ShipSpec } from '@/modules/industry/domain/plan/travel';
 

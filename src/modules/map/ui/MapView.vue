@@ -310,7 +310,7 @@ import {
   jumpRange,
   lightYears,
   systemsInRange,
-} from '../domain/jump';
+} from '@/shared/route/jump';
 import {
   ENTITY_WINDOWS,
   loadEntityHeat,
@@ -319,10 +319,10 @@ import {
 } from '../domain/entityHeat';
 import { HOLDING_KINDS, type HoldingKind } from '../domain/holdings';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
-import type { RouteMode } from '../domain/routing';
-import { gateRouteOf, jumpRouteOf, routeQuery } from '../domain/routePlan';
-import type { MapMode, MapSystem } from '../domain/types';
-import { loadUniverse, type Universe } from '../domain/universe';
+import type { RouteMode } from '@/shared/route/routing';
+import { gateRouteOf, jumpRouteOf, routeQuery } from '@/shared/route/routePlan';
+import type { MapMode, MapSystem } from '@/shared/route/types';
+import { loadUniverse, type Universe } from '@/shared/route/universe';
 import RouteList from './RouteList.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';

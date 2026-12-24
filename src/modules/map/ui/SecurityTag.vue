@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import { displaySecurity, securityColor } from '../domain/security';
+import { displaySecurity, securityColor } from '@/shared/route/security';
 
 defineProps<{ security: number }>();
 </script>

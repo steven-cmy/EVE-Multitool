@@ -137,8 +137,8 @@ import {
   type SystemBodies,
   type SystemBody,
 } from '../domain/systemBodies';
-import type { MapSystem } from '../domain/types';
-import { loadUniverse, type Universe } from '../domain/universe';
+import type { MapSystem } from '@/shared/route/types';
+import { loadUniverse, type Universe } from '@/shared/route/universe';
 import BodyList from './BodyList.vue';
 import BodyPanel from './BodyPanel.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
