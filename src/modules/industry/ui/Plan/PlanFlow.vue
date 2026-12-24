@@ -60,7 +60,7 @@ const emit = defineEmits<{
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
-const { sources, supplySources, cheaper, taskLocation } = useNodeInfo();
+const { sources, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
 
 const GEOMETRY = { cardWidth: 268, cardHeight: 130, choiceHeight: 106, compactHeight: 76, gapX: 72, gapY: 20, headerHeight: 14 };
 const STEP = GEOMETRY.cardWidth + GEOMETRY.gapX;
@@ -357,6 +357,7 @@ const toggle = (typeID: number) => {
       <InventionRow
         :source="focusNode.recipe!.invention!"
         :prefs="inventions[focus] ?? defaultPrefs()"
+        :links="scienceLocations(focusNode, inventions[focus] ?? defaultPrefs())"
         :env="env"
         :decryptors="decryptors"
         :prices="prices"

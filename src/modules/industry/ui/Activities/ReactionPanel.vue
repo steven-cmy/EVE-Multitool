@@ -16,7 +16,6 @@ import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDe
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useReactionSetup } from '@/modules/industry/store/useReactionSetup';
 import { useTypeNames } from '@/shared/type/useTypeNames';
-import { planLocation } from '@/modules/industry/domain/plan/entry';
 import { parseReactionQuery } from '@/modules/industry/domain/jobs/reaction/entry';
 import {
   REACTION_KINDS,
@@ -33,6 +32,8 @@ import type { SdeBlueprint } from '@/core/sde/types';
 import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import type { SchematicRow } from '@/modules/industry/ui/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
@@ -84,6 +85,8 @@ onMounted(async () => {
   }
 });
 
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseReactionQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) {
@@ -201,9 +204,21 @@ const stageSkills = computed(() =>
     : undefined,
 );
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
-/** 「开始」：把这次反应的产物按数量加进生产计划 */
+/** 带进计划的选择：展开了中间产物的，每一级都改成自己做 */
+const choice = computed(() =>
+  root.value && chain.value && first.value
+    ? {
+        typeID: root.value.productTypeID,
+        quantity: first.value.result.outputQuantity,
+        build: chain.value.stages.map((stage) => stage.recipe.productTypeID),
+      }
+    : undefined,
+);
+const matches = computed(() => !!request.value && request.value.typeID === root.value?.productTypeID);
+/** 「开始」：从计划来的带回那份计划，否则把产物按数量加进生产计划 */
 const toPlan = () => {
-  if (root.value) void router.push(planLocation(root.value.productTypeID, first.value?.result.outputQuantity, {}));
+  if (!choice.value) return;
+  void router.push(choiceLocation(matches.value ? { ...choice.value, quantity: undefined, plan: request.value!.plan } : choice.value));
 };
 const stageRuns = computed(() => first.value?.runs ?? input.runs);
 const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
@@ -215,6 +230,7 @@ const stageMaxRuns = computed(() => stageRows.value[0]?.maxRuns ?? input.runs);
       <h2>{{ $t('reaction.title') }}</h2>
       <p class="panel-sub">{{ $t('reaction.subtitle') }}</p>
     </header>
+    <PlanChoiceBar :request="request" :matches="matches" :name="root ? nameOf(root.productTypeID) : ''" :choice="choice" />
     <ActivityStage
       activity="reaction"
       :api="api"

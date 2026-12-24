@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
 import PriceText from '@/shared/price/PriceText.vue';
 import { compareDecryptorOptions, type InventionOption } from '@/modules/industry/domain/plan/chain';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
@@ -18,6 +19,8 @@ const props = defineProps<{
   decryptors: PricedDecryptor[];
   prices: ReadonlyMap<number, number>;
   nameOf: (typeID: number) => string;
+  /** 带着现在的设置去发明页、复制页 */
+  links?: { invention: RouteLocationRaw; copying: RouteLocationRaw };
   /** 当前实际用到的发明方案说明（最优里选了什么） */
   chosenNote?: string;
 }>();
@@ -81,10 +84,12 @@ const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
         style="width: 140px"
         @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
       />
+      <router-link v-if="links && prefs.t1 !== 'buy'" :to="links.copying">{{ i18n.t('plan.choice.openCopying') }}</router-link>
     </div>
     <div v-if="prefs.t2 !== 'buy'" class="inv-line">
       <span class="inv-label">{{ i18n.t('plan.inv.decryptor') }}</span>
       <n-select :value="prefs.decryptor" :options="decryptorOptions" size="tiny" style="min-width: 200px; max-width: 280px" @update:value="(v: 'none' | 'auto' | number) => emit('prefs', { decryptor: v })" />
+      <router-link v-if="links" :to="links.invention">{{ i18n.t('plan.choice.openInvention') }}</router-link>
     </div>
     <p v-if="chosenNote" class="bp-note inv-note">{{ chosenNote }}</p>
 

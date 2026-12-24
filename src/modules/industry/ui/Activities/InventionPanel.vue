@@ -37,6 +37,8 @@ import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import DecryptorPicker from '@/modules/industry/ui/DecryptorPicker.vue';
 import type { SchematicRow, SchematicTile } from '@/modules/industry/ui/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
@@ -111,10 +113,19 @@ const select = (id: number | null) => {
 };
 const pickOwned = (row: EsiBlueprintRow) => select(row.type_id);
 
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseInventionQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
   if (query.outcome) input.outcome = query.outcome;
+  const wanted = request.value?.invention;
+  if (wanted?.t1) input.bpcMode = wanted.t1 === 'buy' ? 'buy' : 'copy';
+  if (wanted?.t1Price !== undefined) input.bpcPrice = wanted.t1Price;
+  if (wanted?.decryptor !== undefined) {
+    input.decryptorAuto = wanted.decryptor === 'auto';
+    input.decryptor = typeof wanted.decryptor === 'number' ? wanted.decryptor : null;
+  }
 };
 onMounted(applyQuery);
 watch(() => route.query, applyQuery);
@@ -248,6 +259,25 @@ const costShare = computed(() => (plan.value && productValue.value > 0 ? plan.va
 const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—');
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 
+/** 带进计划的选择；手上已有的拷贝当作 0 价买来的 */
+const choice = computed(() =>
+  plan.value && t2Product.value
+    ? {
+        typeID: t2Product.value.typeID,
+        quantity: plan.value.runs * t2Product.value.quantity,
+        invention: {
+          ...(input.bpcMode === 'copy' ? { t1: 'copy' as const } : { t1: 'buy' as const, t1Price: input.bpcMode === 'free' ? 0 : input.bpcPrice }),
+          decryptor: input.decryptorAuto ? ('auto' as const) : (chosenDecryptor.value?.typeID ?? ('none' as const)),
+        },
+      }
+    : undefined,
+);
+/** 「加入计划」：从计划来的带回那份计划，否则加成新目标 */
+const toPlan = () => {
+  if (!choice.value) return;
+  const wanted = request.value?.typeID === choice.value.typeID ? request.value : undefined;
+  void router.push(choiceLocation(wanted ? { ...choice.value, quantity: undefined, plan: wanted.plan } : choice.value));
+};
 const toManufacturing = () => {
   if (!plan.value || !t2Product.value) return;
   void router.push(
@@ -311,6 +341,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
       <h2>{{ $t('invention.title') }}</h2>
       <p class="panel-sub">{{ $t('invention.subtitle') }}</p>
     </header>
+    <PlanChoiceBar :request="request" :matches="request?.typeID === t2Product?.typeID" :name="t2Product ? nameOf(t2Product.typeID) : ''" :choice="choice" />
     <ActivityStage
       activity="invention"
       :api="api"
@@ -335,7 +366,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
       :required-skills="blueprint && (invention?.skills ?? [])"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
       @pick-slot="onPickSlot"
-      @start="toManufacturing"
+      @start="toPlan"
     />
     <DecryptorPicker
       v-model:show="pickerOpen"

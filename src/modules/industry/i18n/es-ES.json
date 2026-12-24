@@ -1320,6 +1320,15 @@
         "mining": "Calcular en minería"
       },
       "ores": "Extraes tú mismo {n} minerales; cámbialos en la pestaña de refinado."
+    },
+    "choice": {
+      "for": "Para {name} del plan de producción",
+      "back": "Usar en el plan",
+      "add": "Añadir {name} al plan de producción",
+      "openInvention": "Abrir en invención",
+      "openCopying": "Abrir en copiado",
+      "applied": "Los ajustes de {name} ya están en el plan.",
+      "mismatch": "Este plan ya no contiene {name}, así que no se cambió nada."
     }
   },
   "prices": {

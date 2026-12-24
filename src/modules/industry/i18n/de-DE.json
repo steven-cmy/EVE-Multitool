@@ -1320,6 +1320,15 @@
         "mining": "Im Bergbau berechnen"
       },
       "ores": "{n} Erze baust du selbst ab, änderbar im Tab Raffination."
+    },
+    "choice": {
+      "for": "Für {name} im Produktionsplan",
+      "back": "Im Plan verwenden",
+      "add": "{name} zum Produktionsplan hinzufügen",
+      "openInvention": "In Erfindung öffnen",
+      "openCopying": "In Kopieren öffnen",
+      "applied": "Die Einstellungen für {name} sind im Plan übernommen.",
+      "mismatch": "Dieser Plan enthält {name} nicht mehr, daher wurde nichts geändert."
     }
   },
   "prices": {
