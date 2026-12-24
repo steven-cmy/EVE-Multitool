@@ -6,11 +6,8 @@ import { planUniverse } from '../pricing';
 import { planCosts } from '../costs';
 import { compareNode, summarizePlan, tradeRates } from '../profit';
 import { resolvePlan } from '../resolve';
-import { shoppingLines, shoppingText } from '../shopping';
+import { shoppingLines } from '../shopping';
 import { T, fakeBook, fakeEnv, fakePrices } from './world';
-
-const names: Record<number, string> = { [T.trit]: 'Tritanium', [T.pye]: 'Pyerite', [T.mex]: 'Mexallon', [T.gas]: 'Gas' };
-const nameOf = (id: number) => names[id] ?? String(id);
 
 describe('tradeRates', () => {
   it('Accounting 每级 −11% 销售税，Broker Relations 每级 −0.3 个百分点，档案手填优先', () => {
@@ -115,7 +112,6 @@ describe('shopping', () => {
     });
     const lines = shoppingLines(plan, fakePrices());
     expect(lines.map((l) => l.typeID)).toEqual([T.trit]);
-    expect(shoppingText(lines, nameOf)).toBe(`Tritanium x ${lines[0]!.quantity}`);
   });
 });
 

@@ -586,7 +586,7 @@
     },
     "tabs": {
       "jobs": "Aufträge",
-      "shopping": "Einkaufsliste",
+      "shopping": "Stückliste",
       "facilities": "Anlagen",
       "profiles": "Preise & Skills",
       "library": "Blaupausen & Lager",
@@ -1311,7 +1311,7 @@
     "supply": {
       "title": "Selbst beschaffte Materialien",
       "note": "Diese Materialien könntest du verkaufen, daher zählen sie standardmäßig mit dem heutigen Verkaufserlös, nicht mit null. Tatsächliche Ausgaben stehen separat.",
-      "empty": "Unter den zu kaufenden Materialien sind keine Planetenprodukte und kein Gas. Eigenen Erzabbau wählst du unter Raffination, andere Materialien markierst du in der Einkaufsliste.",
+      "empty": "Unter den zu kaufenden Materialien sind keine Planetenprodukte und kein Gas. Eigenen Erzabbau wählst du unter Raffination, andere Materialien markierst du in der Stückliste.",
       "value": "Als Kosten gezählt",
       "spend": "Tatsächlich bezahlt",
       "inside": "Davon eigene",
@@ -1358,6 +1358,37 @@
       "open": "In Forschung öffnen",
       "none": "Dieser Plan nutzt keine Original-Blaupause, die noch erforscht werden kann.",
       "assumed": "{n} weitere Blaupausen sind nicht erfasst; der Plan nimmt ME10/TE20 an. Klicke im Baum auf ME/TE und trage die echten Stufen ein, dann erscheinen sie hier."
+    },
+    "bom": {
+      "note": "Was jeder Ort braucht. Käufe werden nur am Kaufort berechnet, Weitertransport zählt nicht doppelt.",
+      "onlyShort": "Nur Fehlendes",
+      "need": "Bedarf",
+      "have": "Vorhanden",
+      "short": "Fehlt",
+      "source": "Woher",
+      "spend": "Hier kaufen",
+      "copy": "Fehlendes kopieren",
+      "copyTip": "Spalten Name und Menge, ohne vor Ort Hergestelltes oder Raffiniertes",
+      "complete": "Alles vorhanden.",
+      "empty": "Nichts vorzubereiten.",
+      "anywhere": "Kein Ort gewählt",
+      "missing": "{n} ungeklärt, neu planen",
+      "to": "{n} nach {place}",
+      "role": {
+        "buy": "Einkauf",
+        "refine": "Raffination",
+        "reaction": "Reaktionen",
+        "engineering": "Fertigung",
+        "stockpile": "Vorrat"
+      },
+      "from": {
+        "haul": "aus {place}:",
+        "coming": "unterwegs oder in Arbeit:",
+        "make": "hier hergestellt:",
+        "refine": "hier raffiniert:",
+        "buy": "hier kaufen:",
+        "self": "Eigenproduktion:"
+      }
     }
   },
   "prices": {
