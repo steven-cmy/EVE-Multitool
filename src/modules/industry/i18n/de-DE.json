@@ -1328,7 +1328,23 @@
       "openInvention": "In Erfindung öffnen",
       "openCopying": "In Kopieren öffnen",
       "applied": "Die Einstellungen für {name} sind im Plan übernommen.",
-      "mismatch": "Dieser Plan enthält {name} nicht mehr, daher wurde nichts geändert."
+      "mismatch": "Dieser Plan enthält {name} nicht mehr, daher wurde nichts geändert.",
+      "researched": "{name} rechnet jetzt mit ME{me}/TE{te}. Forschungskosten und -zeit sind nicht im Plan enthalten."
+    },
+    "research": {
+      "title": "Lohnt sich die Blaupausenforschung",
+      "note": "Zeigt, was die Forschung deiner Original-Blaupausen auf ME10/TE20 bei den Durchläufen dieses Plans spart. Die Forschungsgebühr ist geschätzt und nicht im Plan enthalten.",
+      "blueprint": "Produkt und aktuelle Stufen",
+      "planRuns": "Durchläufe im Plan",
+      "saved": "Gespartes Material im Plan",
+      "fee": "ME-Forschung: Gebühr und Zeit",
+      "breakEven": "Lohnt sich ab",
+      "runs": "{n} Durchläufe",
+      "never": "Keine Ersparnis",
+      "timeSaved": "Gesparte Bauzeit bei TE20",
+      "open": "In Forschung öffnen",
+      "none": "Dieser Plan nutzt keine Original-Blaupause, die noch erforscht werden kann.",
+      "assumed": "{n} weitere Blaupausen sind nicht erfasst; der Plan nimmt ME10/TE20 an. Klicke im Baum auf ME/TE und trage die echten Stufen ein, dann erscheinen sie hier."
     }
   },
   "prices": {

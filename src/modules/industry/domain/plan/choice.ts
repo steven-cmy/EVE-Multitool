@@ -22,6 +22,8 @@ export interface PlanChoice {
   invention?: Partial<InventionPrefs>;
   /** 改成自己造的物品 */
   build?: number[];
+  /** 蓝图改按这个等级算（研究后） */
+  levels?: { me: number; te: number };
 }
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);
@@ -59,6 +61,11 @@ export function parseChoiceRequest(query: Record<string, unknown>): ChoiceReques
   return typeID && plan ? { typeID, plan, invention: parseInvention(query) } : undefined;
 }
 
+const level = (value: unknown, max: number): number | undefined => {
+  const raw = first(value);
+  return raw && /^\d+$/.test(raw) && Number(raw) <= max ? Number(raw) : undefined;
+};
+
 export const choiceLocation = (choice: PlanChoice): RouteLocationRaw => ({
   name: 'industry-plan',
   query: {
@@ -66,6 +73,7 @@ export const choiceLocation = (choice: PlanChoice): RouteLocationRaw => ({
     ...(choice.plan ? { plan: choice.plan } : {}),
     ...(choice.quantity ? { qty: String(choice.quantity) } : {}),
     ...inventionQuery(choice.invention),
+    ...(choice.levels ? { me: String(choice.levels.me), te: String(choice.levels.te) } : {}),
     ...(choice.build?.length ? { build: choice.build.join(',') } : {}),
   },
 });
@@ -76,5 +84,14 @@ export function parseChoice(query: Record<string, unknown>): PlanChoice | undefi
   const quantity = positive(query.qty);
   if (!typeID || (!plan && !quantity)) return undefined;
   const build = (first(query.build) ?? '').split(',').flatMap((raw) => positive(raw) ?? []);
-  return { typeID, plan, quantity, invention: parseInvention(query), build: build.length ? build : undefined };
+  const me = level(query.me, 10);
+  const te = level(query.te, 20);
+  return {
+    typeID,
+    plan,
+    quantity,
+    invention: parseInvention(query),
+    build: build.length ? build : undefined,
+    levels: me !== undefined && te !== undefined ? { me, te } : undefined,
+  };
 }
