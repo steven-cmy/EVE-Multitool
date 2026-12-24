@@ -110,7 +110,7 @@ describe('成品是图纸拷贝', () => {
     expect(blueprintProduct(inputKey(T1))).toBeUndefined();
   });
 
-  it('T1 拷贝在资金占用里是没卖出的成品', () => {
+  it('要卖的拷贝做多了算余料，不当成生产用掉的图纸', () => {
     const run = {
       startedAt: 0,
       sites: { materials: 1, engineering: 1, reaction: 1, products: 1 },
@@ -119,12 +119,12 @@ describe('成品是图纸拷贝', () => {
       baseline: { finish: 0, steps: [] },
       revision: 0,
       steps: [
-        { id: 'copy', kind: 'job', status: 'todo', takes: [], gives: [{ typeID: T1, quantity: 4, place: 1 }], cost: 80, start: 0, end: 1000, job: { kind: 'copying', typeID: T1, blueprintTypeID: T1, runs: 4 } },
+        { id: 'copy', kind: 'job', status: 'todo', takes: [], gives: [{ typeID: T1, quantity: 5, place: 1 }], cost: 100, start: 0, end: 1000, job: { kind: 'copying', typeID: T1, blueprintTypeID: T1, runs: 4 } },
         { id: 'sell', kind: 'sell', status: 'todo', takes: [{ typeID: T1, quantity: 4, place: 1 }], gives: [], income: 500, start: 1000, end: 1000 },
       ],
     } as unknown as PlanRun;
     const result = capitalOf({ run, now: 0, sellDays: 1 })!;
-    expect(Math.max(...result.points.map((point) => point.parts.products))).toBeCloseTo(80, 6);
+    expect(Math.max(...result.points.map((point) => point.parts.surplus))).toBeCloseTo(20, 6);
   });
 
   it('从复制页带过来的流程数和等级能读回来', () => {
