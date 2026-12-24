@@ -12,8 +12,8 @@
  *   发明：每次尝试 = 发明任务费 + 数据核心 + 输入的 T1 副本（按拷贝成本），除以成功率得到每份期望成本，
  *   再按每流程摊开、乘以这份 BPC 的流程数。技能全 V、不用解码器。多个 T1 来源时取最便宜的一条。
  * - T3 蓝图：只能由遗物逆向工程得到（SDE 里遗物是只有 invention 活动的记录，产物是 T3 蓝图）→ 按逆向工程成本，
- *   口径同 tools/reverse：每次尝试消耗 1 个遗物 + 数据核心 + 任务费，除以成功率；产物是随机抽的，
- *   按各产物等概率估算指定某一种的期望成本（× 产物种类数），再按每流程摊开。遗物状态不同概率与流程数不同，取最便宜的。
+ *   口径同 tools/reverse：每次尝试消耗 1 个遗物 + 数据核心 + 任务费，除以成功率；
+ *   产物由玩家选，期望成本 = 单次成本 ÷ 成功率，再按每流程摊开。遗物状态不同概率与流程数不同，取最便宜的。
  * - 有拷贝活动的 T1 蓝图（市场上有 BPO 出售）→ 按拷贝任务费（EIV × 0.02 × 流程数 × 费率，见 copying.ts）。
  * - 其余 → 没有重置路径，下限 0。
  * 上限 = 剩余价值：成品净收入 − 材料 − 任务费 − 要求的利润（见 residualValue），是造的人最多愿意付的价。
@@ -154,10 +154,9 @@ const inventionCostPerRun = (
       sdeSeconds: 0,
       timeFactor: 1,
       relicPrice,
-      outcomeCount: invention.products?.length ?? 1,
     });
-    return Number.isFinite(reverse.expectedPerSpecific)
-      ? reverse.expectedPerSpecific / reverse.runs
+    return Number.isFinite(reverse.expectedPerBpc)
+      ? reverse.expectedPerBpc / reverse.runs
       : undefined;
   }
 

@@ -238,6 +238,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         class="plan-inv"
         :style="{ '--depth': row.depth }"
         :source="row.node.recipe!.invention!"
+        :used-relic="row.node.invention?.source.relic ? row.node.invention.source.t1BlueprintTypeID : undefined"
         :prefs="inventions[row.typeID] ?? defaultPrefs()"
         :links="scienceLocations(row.node, inventions[row.typeID] ?? defaultPrefs())"
         :env="env"

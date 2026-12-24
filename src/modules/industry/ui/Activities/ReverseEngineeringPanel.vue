@@ -32,6 +32,8 @@ import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import DecryptorPicker from '@/modules/industry/ui/DecryptorPicker.vue';
 import type { SchematicRow, SchematicTile } from '@/modules/industry/ui/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
@@ -104,10 +106,19 @@ const select = (id: number | null) => {
   input.relic = id;
   input.outcome = null;
 };
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseReverseQuery(route.query);
   if (query.relic && query.relic !== input.relic) select(query.relic);
   if (query.outcome) input.outcome = query.outcome;
+  const wanted = request.value?.invention;
+  if (wanted?.t1) input.relicMode = wanted.t1 !== 'buy' ? 'market' : wanted.t1Price === 0 ? 'free' : 'manual';
+  if (wanted?.t1Price) input.relicPrice = wanted.t1Price;
+  if (wanted?.decryptor !== undefined) {
+    input.decryptorAuto = wanted.decryptor === 'auto';
+    input.decryptor = typeof wanted.decryptor === 'number' ? wanted.decryptor : null;
+  }
 };
 onMounted(applyQuery);
 watch(() => route.query, applyQuery);
@@ -186,7 +197,6 @@ const baseInput = computed(() => ({
   sdeSeconds: reverse.value?.time ?? 0,
   timeFactor: inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonusOf('reverse_engineering')),
   relicPrice: relicPrice.value,
-  outcomeCount: products.value.length,
   ...costParams.value,
 }));
 const plan = computed(() =>
@@ -200,8 +210,7 @@ const plan = computed(() =>
 );
 const rows = computed(() => {
   if (!relic.value || !base.value) return [];
-  const { relicPrice: price, outcomeCount, ...rest } = baseInput.value;
-  void outcomeCount;
+  const { relicPrice: price, ...rest } = baseInput.value;
   return compareDecryptors({ ...rest, bpc: { kind: 'buy', price } }, [
     { price: 0 },
     ...decryptors.value.map((decryptor) => ({ decryptor, price: priceOrNaN(prices.value, decryptor.typeID) })),
@@ -235,6 +244,27 @@ const manufactureCarry = computed(() => {
   const item = stageProduct.value ? manufactured(stageProduct.value.typeID) : undefined;
   return plan.value && item ? { typeID: item, me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true } : undefined;
 });
+
+/** 带进计划的选择；手上已有的古文物当作 0 价买来的 */
+const choice = computed(() => {
+  const item = stageProduct.value ? manufactured(stageProduct.value.typeID) : undefined;
+  if (!plan.value || !item || !input.relic) return undefined;
+  return {
+    typeID: item,
+    quantity: plan.value.runs,
+    invention: {
+      relic: input.relic,
+      ...(input.relicMode === 'market' ? { t1: 'auto' as const } : { t1: 'buy' as const, t1Price: relicPrice.value }),
+      decryptor: input.decryptorAuto ? ('auto' as const) : (chosenDecryptor.value?.typeID ?? ('none' as const)),
+    },
+  };
+});
+/** 「加入计划」：从计划来的带回那份计划，否则加成新目标 */
+const toPlan = () => {
+  if (!choice.value) return;
+  const wanted = request.value?.typeID === choice.value.typeID ? request.value : undefined;
+  void router.push(choiceLocation(wanted ? { ...choice.value, quantity: undefined, plan: wanted.plan } : choice.value));
+};
 
 // ---- 示意图舞台：左边是遗物、数据核心和解码器，右边是逆向出的 T3 蓝图 ----
 const i18n = useI18n();
@@ -273,6 +303,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       <h2>{{ $t('reverse.title') }}</h2>
       <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
     </header>
+    <PlanChoiceBar :request="request" :matches="!!choice && request?.typeID === choice.typeID" :name="choice ? nameOf(choice.typeID) : ''" :choice="choice" />
     <ActivityStage
       activity="reverse"
       :api="api"
@@ -296,7 +327,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       :required-skills="relic && (reverse?.skills ?? [])"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
       @pick-slot="onPickSlot"
-      @start="() => stageProduct && toManufacturing(stageProduct.typeID)"
+      @start="toPlan"
     />
     <DecryptorPicker
       v-model:show="pickerOpen"
@@ -393,12 +424,8 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
               <strong><PriceText :value="plan.attemptTotal" /></strong>
             </div>
             <div class="bp-stat">
-              <span>{{ $t('reverse.perAny') }}</span>
+              <span>{{ $t('reverse.perAny') }} <FormulaTag formula="reverse.outcomePick" /></span>
               <strong><PriceText :value="plan.expectedPerBpc" /></strong>
-            </div>
-            <div class="bp-stat">
-              <span>{{ $t('reverse.perSpecific', { count: products.length }) }} <FormulaTag formula="reverse.outcomePick" /></span>
-              <strong><PriceText :value="plan.expectedPerSpecific" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.perRun') }}</span>

@@ -387,13 +387,12 @@
     "noRelicPrice": "No hay precio de mercado de esta reliquia (se comercian poco y los precios suelen ser poco fiables), el coste está subestimado; pasa a manual.",
     "output": "Plano T3 ME / TE / ejecuciones",
     "perAny": "Coste esperado por copia de plano T3",
-    "perSpecific": "Coste esperado de un resultado concreto (de {count})",
     "partRelic": "Reliquia (1 consumida por intento)",
     "consumed": "Cada intento, con éxito o no, consume la reliquia, los núcleos de datos y el desencriptador; solo un éxito da una copia de plano T3, así que coste esperado = coste por intento ÷ probabilidad.",
     "outcomes": "Resultados posibles ({count})",
-    "outcomesNote": "Un éxito da una de las copias de plano T3 de abajo (el SDE da la misma probabilidad a cada una); el coste de un resultado concreto supone que todos son equiprobables.",
+    "outcomesNote": "Eliges el resultado al iniciar el trabajo; si tiene éxito obtienes una copia de ese plano T3.",
     "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del desencriptador). No hay fuente de que los desencriptadores actúen igual en T3; se usan las reglas de T2 como estimación.",
-    "sources": "Fuentes: la tabla de estado de reliquias (26 % / 21 % / 14 %, 20 / 10 / 3 ejecuciones, 1 hora base, reliquia y núcleos consumidos en cada intento) viene de la wiki de EVE University «Tech 3 Production» y del SDE (CC BY-SA, solo cifras) y está contrastada. Todo lo demás es estimación: términos de habilidad (de la invención T2), efecto de desencriptadores en T3, ME / TE del plano T3 (ME 2 / TE 4), tarifa e índice de coste (recurre al de invención si no hay índice de ingeniería inversa) y resultados equiprobables. No hay captura del juego de un trabajo de ingeniería inversa para comprobar.",
+    "sources": "Fuentes: la tabla de estado de reliquias (26 % / 21 % / 14 %, 20 / 10 / 3 ejecuciones, 1 hora base, reliquia y núcleos consumidos en cada intento) viene de la wiki de EVE University «Tech 3 Production» y del SDE (CC BY-SA, solo cifras) y está contrastada. Todo lo demás es estimación: términos de habilidad (de la invención T2), efecto de desencriptadores en T3, ME / TE del plano T3 (ME 2 / TE 4), tarifa e índice de coste (recurre al de invención si no hay índice de ingeniería inversa). No hay captura del juego de un trabajo de ingeniería inversa para comprobar.",
     "outcomeT3": "Plano T3"
   },
   "reaction": {
@@ -771,7 +770,10 @@
       "perBpc": "Coste esperado / BPC",
       "perRun": "Por ejecución",
       "best": "mínimo",
-      "compareNote": "Coste esperado = (invención + copia + datacores + decriptor + BPC T1 comprada) ÷ probabilidad de éxito. Los decriptores sin precio de mercado quedan fuera de «Auto»."
+      "compareNote": "Coste esperado = (invención + copia + datacores + decriptor + BPC T1 comprada) ÷ probabilidad de éxito. Los decriptores sin precio de mercado quedan fuera de «Auto».",
+      "relicAutoUsed": "Automático (ahora {name})",
+      "noRelicPrice": "No hay precio de mercado para esta reliquia, así que no se puede calcular el coste. Puedes introducir un precio.",
+      "compareNoteRelic": "Coste esperado = (tarifa + reliquia + núcleos de datos + desencriptador) ÷ probabilidad de éxito. Los desencriptadores sin precio de mercado no entran en Automático."
     },
     "lib": {
       "charactersTitle": "Personajes",
@@ -1329,7 +1331,8 @@
       "openCopying": "Abrir en copiado",
       "applied": "Los ajustes de {name} ya están en el plan.",
       "mismatch": "Este plan ya no contiene {name}, así que no se cambió nada.",
-      "researched": "{name} usa ahora ME{me}/TE{te}. El coste y el tiempo de investigación no se incluyen en este plan."
+      "researched": "{name} usa ahora ME{me}/TE{te}. El coste y el tiempo de investigación no se incluyen en este plan.",
+      "openReverse": "Abrir en ingeniería inversa"
     },
     "research": {
       "title": "¿Vale la pena investigar los planos?",

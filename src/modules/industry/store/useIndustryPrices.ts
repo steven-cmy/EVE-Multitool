@@ -3,8 +3,12 @@ import { getMarketStatsBatch, type MarketLocation, type MarketStats } from '@/co
 import { priceValues, resolvePrices } from '@/modules/industry/domain/prices';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
 
-/** 一批物品按共用价格设置取价；`items` 带来源，`prices` 只有数字。没有价格的物品两边都不在 */
-export function useIndustryPrices(ids: Ref<number[]>) {
+/**
+ * 一批物品按共用价格设置取价；`items` 带来源，`prices` 只有数字。没有价格的物品两边都不在
+ * apart：没有市场分类的物品（T3 古文物）。和别的物品放进同一个批量请求会整批失败，所以单独查，结果合在一起
+ */
+export function useIndustryPrices(main: Ref<number[]>, apart: Ref<number[]> = ref([])) {
+  const ids = computed(() => (apart.value.length ? [...new Set([...main.value, ...apart.value])] : main.value));
   const store = usePriceStore();
   onMounted(() => void store.ensure());
 
@@ -16,8 +20,9 @@ export function useIndustryPrices(ids: Ref<number[]>) {
   let token = 0;
   const load = async () => {
     const mine = ++token;
-    const list = [...new Set(ids.value)];
-    if (!store.ready || list.length === 0) {
+    const list = [...new Set(main.value)];
+    const extra = [...new Set(apart.value)];
+    if (!store.ready || list.length + extra.length === 0) {
       loading.value = false;
       progress.value = undefined;
       return;
@@ -28,11 +33,17 @@ export function useIndustryPrices(ids: Ref<number[]>) {
     const onProgress = (done: number, total: number) => {
       if (mine === token) progress.value = { done, total };
     };
-    const read = (location: MarketLocation, report?: typeof onProgress) =>
-      getMarketStatsBatch(location, list, report).catch(() => {
-        if (mine === token) failed.value = true;
-        return new Map<number, MarketStats>();
-      });
+    const batch = async (location: MarketLocation, typeIDs: number[], report?: typeof onProgress) =>
+      typeIDs.length === 0
+        ? new Map<number, MarketStats>()
+        : getMarketStatsBatch(location, typeIDs, report).catch(() => {
+            if (mine === token) failed.value = true;
+            return new Map<number, MarketStats>();
+          });
+    const read = async (location: MarketLocation, report?: typeof onProgress) => {
+      const [a, b] = await Promise.all([batch(location, list, report), batch(location, extra)]);
+      return extra.length ? new Map([...a, ...b]) : a;
+    };
     const { materials, products } = store.profile;
     const same = JSON.stringify(materials.location) === JSON.stringify(products.location);
     const first = read(materials.location, onProgress);

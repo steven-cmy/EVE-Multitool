@@ -17,6 +17,8 @@ export interface InventionOption {
   t1: T1Mode;
   /** t1 为 buy 时每份 T1 BPC 的价格 */
   t1Price?: number;
+  /** T3：用哪种古文物，缺省是成功率最高的 */
+  relic?: number;
 }
 
 export const DEFAULT_INVENTION_OPTION: InventionOption = { t1: 'copy' };
@@ -52,10 +54,14 @@ export interface InventionUse {
 
 export function planInvention(
   env: PlanEnv,
-  source: InventionSource,
-  option: InventionOption,
+  given: InventionSource,
+  wanted: InventionOption,
   bpcCount: number,
 ): InventionUse {
+  const source = given.relics?.find((entry) => entry.t1BlueprintTypeID === wanted.relic) ?? given;
+  // 古文物不用拷贝：手填价格时和买来的拷贝一样算，否则和数据核心一样按市场价买
+  const market = source.relic && wanted.t1 !== 'buy';
+  const option: InventionOption = market ? { ...wanted, t1: 'free' } : wanted;
   const base = env.invention(source, option.decryptor);
   const copy = option.t1 === 'copy' ? env.copyOne(source) : { fee: 0, seconds: 0 };
   return {
@@ -74,7 +80,7 @@ export function planInvention(
     copySeconds: copy.seconds,
     inventionSecondsExact: base.inventionSecondsExact ?? base.inventionSeconds,
     copySecondsExact: copy.secondsExact ?? copy.seconds,
-    datacores: source.datacores,
+    datacores: market ? [...source.datacores, { typeID: source.t1BlueprintTypeID, quantity: 1 }] : source.datacores,
   };
 }
 

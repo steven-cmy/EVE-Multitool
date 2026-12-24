@@ -266,7 +266,7 @@ export function buildSteps(input: StepInput): RunStep[] {
       else {
         const needed = new Map(use.covered);
         for (const material of inventionMaterials(use)) needed.set(material.typeID, (needed.get(material.typeID) ?? 0) + material.quantity);
-        for (const [typeID, quantity] of needed) if (quantity > 0 && typeID !== job.blueprintTypeID) takes.push({ typeID, quantity: quantity * share, place });
+        for (const [typeID, quantity] of needed) if (quantity > 0 && (use.option.t1 === 'free' || typeID !== job.blueprintTypeID)) takes.push({ typeID, quantity: quantity * share, place });
         if (use.option.t1 !== 'free') takes.push({ typeID: job.blueprintTypeID, quantity: attempts, place });
         gives.push({ typeID: node.recipe.blueprintTypeID, quantity: use.bpcCount * share, place });
       }

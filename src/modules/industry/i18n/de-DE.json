@@ -387,13 +387,12 @@
     "noRelicPrice": "Kein Marktpreis für dieses Relikt gefunden (Relikte werden selten gehandelt, Preise oft unzuverlässig); Kosten sind zu niedrig – auf manuell umstellen.",
     "output": "T3-Blaupause ME / TE / Durchläufe",
     "perAny": "Erwartete Kosten je T3-Blaupausenkopie",
-    "perSpecific": "Erwartete Kosten für ein bestimmtes Ergebnis (von {count})",
     "partRelic": "Relikt (1 pro Versuch verbraucht)",
     "consumed": "Jeder Versuch, ob erfolgreich oder nicht, verbraucht Relikt, Datenkerne und Decryptor; nur ein Erfolg liefert eine T3-Blaupausenkopie, daher erwartete Kosten = Kosten je Versuch ÷ Erfolgschance.",
     "outcomes": "Mögliche Ergebnisse ({count})",
-    "outcomesNote": "Ein Erfolg liefert eine der folgenden T3-Blaupausenkopien (das SDE nennt für jede dieselbe Wahrscheinlichkeit); die Kosten für ein bestimmtes Ergebnis nehmen gleiche Chancen an.",
+    "outcomesNote": "Du wählst das Ergebnis beim Start des Auftrags; ein Erfolg liefert eine Kopie dieser T3-Blaupause.",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Ob Decryptoren bei T3 gleich wirken, ist nicht belegt; als Schätzung gelten die T2-Regeln.",
-    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn kein Reverse-Engineering-Index vorliegt) und gleiche Chancen der Ergebnisse. Es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
+    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn kein Reverse-Engineering-Index vorliegt). Es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
     "outcomeT3": "T3-Blaupause"
   },
   "reaction": {
@@ -771,7 +770,10 @@
       "perBpc": "Erwartete Kosten / BPC",
       "perRun": "Pro Durchlauf",
       "best": "niedrigste",
-      "compareNote": "Erwartete Kosten = (Erfindung + Kopie + Datacores + Decryptor + gekaufte T1-BPC) ÷ Erfolgschance. Decryptoren ohne Marktpreis bleiben bei „Auto“ außen vor."
+      "compareNote": "Erwartete Kosten = (Erfindung + Kopie + Datacores + Decryptor + gekaufte T1-BPC) ÷ Erfolgschance. Decryptoren ohne Marktpreis bleiben bei „Auto“ außen vor.",
+      "relicAutoUsed": "Automatisch (jetzt {name})",
+      "noRelicPrice": "Für dieses Relikt gibt es keinen Marktpreis, daher lassen sich die Kosten nicht berechnen. Du kannst einen Preis eingeben.",
+      "compareNoteRelic": "Erwartete Kosten = (Auftragsgebühr + Relikt + Datenkerne + Decryptor) ÷ Erfolgschance. Decryptoren ohne Marktpreis bleiben bei „Automatisch“ außen vor."
     },
     "lib": {
       "charactersTitle": "Charaktere",
@@ -1329,7 +1331,8 @@
       "openCopying": "In Kopieren öffnen",
       "applied": "Die Einstellungen für {name} sind im Plan übernommen.",
       "mismatch": "Dieser Plan enthält {name} nicht mehr, daher wurde nichts geändert.",
-      "researched": "{name} rechnet jetzt mit ME{me}/TE{te}. Forschungskosten und -zeit sind nicht im Plan enthalten."
+      "researched": "{name} rechnet jetzt mit ME{me}/TE{te}. Forschungskosten und -zeit sind nicht im Plan enthalten.",
+      "openReverse": "In Reverse Engineering öffnen"
     },
     "research": {
       "title": "Lohnt sich die Blaupausenforschung",

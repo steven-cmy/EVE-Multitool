@@ -1,4 +1,4 @@
-import type { RouteLocationRaw } from 'vue-router';
+import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router';
 import { inventionLocation } from '../invention/entry';
 
 /**
@@ -13,11 +13,11 @@ export const RELIC_GROUP_IDS: readonly number[] = [971, 990, 991, 992, 993, 997]
 
 export const isRelicGroup = (groupID: number | undefined): boolean => groupID !== undefined && RELIC_GROUP_IDS.includes(groupID);
 
-export const reverseLocation = (relicTypeID: number, outcome?: number): RouteLocationRaw => ({
+export const reverseLocation = (relicTypeID: number, outcome?: number, extra?: LocationQueryRaw): RouteLocationRaw => ({
   name: 'industry',
   query: outcome
-    ? { activity: 'reverse', relic: String(relicTypeID), outcome: String(outcome) }
-    : { activity: 'reverse', relic: String(relicTypeID) },
+    ? { ...extra, activity: 'reverse', relic: String(relicTypeID), outcome: String(outcome) }
+    : { ...extra, activity: 'reverse', relic: String(relicTypeID) },
 });
 
 /** 详情页入口：来源是遗物就去逆向工程，是普通 T1 蓝图就去发明 */

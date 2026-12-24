@@ -36,6 +36,7 @@ const inventionQuery = (prefs: Partial<InventionPrefs> | undefined): LocationQue
   ...(prefs?.t1 ? { t1: prefs.t1 } : {}),
   ...(prefs?.t1Price !== undefined && Number.isFinite(prefs.t1Price) ? { t1Price: String(prefs.t1Price) } : {}),
   ...(prefs?.decryptor !== undefined ? { decryptor: String(prefs.decryptor) } : {}),
+  ...(prefs?.relic ? { relic: String(prefs.relic) } : {}),
 });
 
 function parseInvention(query: Record<string, unknown>): Partial<InventionPrefs> | undefined {
@@ -44,10 +45,12 @@ function parseInvention(query: Record<string, unknown>): Partial<InventionPrefs>
   const price = rawPrice ? Number(rawPrice) : Number.NaN;
   const raw = first(query.decryptor);
   const decryptor: DecryptorChoice | undefined = raw === 'none' || raw === 'auto' ? raw : positive(raw);
+  const relic = positive(query.relic);
   const prefs: Partial<InventionPrefs> = {
     ...(t1 ? { t1 } : {}),
     ...(price >= 0 && Number.isFinite(price) ? { t1Price: price } : {}),
     ...(decryptor !== undefined ? { decryptor } : {}),
+    ...(relic ? { relic } : {}),
   };
   return Object.keys(prefs).length ? prefs : undefined;
 }

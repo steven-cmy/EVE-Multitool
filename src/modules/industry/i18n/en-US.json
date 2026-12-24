@@ -387,13 +387,12 @@
     "noRelicPrice": "No market price found for this relic (relics trade rarely and prices are often unreliable), so the cost is understated; switch to manual.",
     "output": "T3 blueprint ME / TE / runs",
     "perAny": "Expected cost per T3 blueprint copy",
-    "perSpecific": "Expected cost for one specific outcome (of {count})",
     "partRelic": "Relic (1 consumed per attempt)",
     "consumed": "Every attempt, successful or not, consumes the relic, the datacores and the decryptor; only a success yields a T3 blueprint copy, so expected cost = cost per attempt ÷ success chance.",
     "outcomes": "Possible outcomes ({count})",
-    "outcomesNote": "A success gives one of the T3 blueprint copies below (the SDE lists the same probability for each); the cost of one specific outcome assumes all outcomes are equally likely.",
+    "outcomesNote": "You choose the outcome when starting the job; a success gives a copy of that T3 blueprint.",
     "compareNote": "Click a row to use it; “lowest” compares expected cost per run (decryptor price included). Whether decryptors affect T3 the same way has no source; the T2 rules are used as an estimate.",
-    "sources": "Sources: the relic condition table (26% / 21% / 14% chance, 20 / 10 / 3 runs, 1 hour base, relic and datacores consumed each attempt) comes from the EVE University Wiki “Tech 3 Production” page and the SDE (CC BY-SA, numbers only) and was cross-checked. Everything else is an estimate: the skill terms (borrowed from T2 invention), decryptor effects on T3, the T3 output ME / TE (taken as ME 2 / TE 4), the job fee and cost index (falls back to the invention index when there is no reverse-engineering index), and equal odds between outcomes. No in-game screenshot of a reverse-engineering job is available to check against.",
+    "sources": "Sources: the relic condition table (26% / 21% / 14% chance, 20 / 10 / 3 runs, 1 hour base, relic and datacores consumed each attempt) comes from the EVE University Wiki “Tech 3 Production” page and the SDE (CC BY-SA, numbers only) and was cross-checked. Everything else is an estimate: the skill terms (borrowed from T2 invention), decryptor effects on T3, the T3 output ME / TE (taken as ME 2 / TE 4), the job fee and cost index (falls back to the invention index when there is no reverse-engineering index). No in-game screenshot of a reverse-engineering job is available to check against.",
     "outcomeT3": "T3 blueprint"
   },
   "reaction": {
@@ -771,7 +770,10 @@
       "perBpc": "Expected cost / BPC",
       "perRun": "Per run",
       "best": "lowest",
-      "compareNote": "Expected cost = (invention fee + copy fee + datacores + decryptor + bought T1 BPC) ÷ success chance. Decryptors without a market price are left out of Auto."
+      "compareNote": "Expected cost = (invention fee + copy fee + datacores + decryptor + bought T1 BPC) ÷ success chance. Decryptors without a market price are left out of Auto.",
+      "relicAutoUsed": "Auto (now {name})",
+      "noRelicPrice": "No market price was found for this relic, so its cost cannot be calculated. You can enter a price instead.",
+      "compareNoteRelic": "Expected cost = (job fee + relic + datacores + decryptor) ÷ success chance. Decryptors without a market price are left out of Auto."
     },
     "lib": {
       "charactersTitle": "Characters",
@@ -1329,7 +1331,8 @@
       "openCopying": "Open in copying",
       "applied": "The settings for {name} are now in the plan.",
       "mismatch": "This plan no longer contains {name}, so nothing was changed.",
-      "researched": "{name} now uses ME{me}/TE{te}. Research cost and time are not part of this plan."
+      "researched": "{name} now uses ME{me}/TE{te}. Research cost and time are not part of this plan.",
+      "openReverse": "Open in reverse engineering"
     },
     "research": {
       "title": "Is blueprint research worth it",
