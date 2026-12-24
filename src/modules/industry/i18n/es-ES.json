@@ -915,7 +915,8 @@
       "flow": "Árbol",
       "list": "Tabla",
       "cost": "Desglose de costes",
-      "gantt": "Diagrama de Gantt"
+      "gantt": "Diagrama de Gantt",
+      "capital": "Capital"
     },
     "table": {
       "buy": "Comprar",
@@ -1224,6 +1225,33 @@
       "lastsItem": "alcanza para {n} lotes más",
       "time": "Duración",
       "foot": "El coste incluye el transporte, no los sobrantes. No se consideran existencias, reservas ni el efecto de grandes órdenes en el mercado."
+    },
+    "capital": {
+      "sellDays": "Días para vender los productos",
+      "sellNone": "Sin definir",
+      "sellAsk": "Tú indicas cuánto se tarda en vender. Si no, el gráfico acaba al tener listos los productos y no muestra la recuperación.",
+      "sellNote": "Se supone que todo se vende ese día.",
+      "unknown": "No se puede calcular: falta un precio o ningún personaje puede hacer los trabajos.",
+      "peak": "Máximo",
+      "average": "Media",
+      "after": "{time} tras el inicio",
+      "payback": "Tiempo hasta vender",
+      "loss": "El plan da pérdidas: no se recupera todo.",
+      "yield": "Rentabilidad del capital",
+      "perDay": "{n} al día",
+      "now": "Ahora",
+      "time": "Tiempo",
+      "table": "Ver como tabla",
+      "chart": "Capital en el tiempo, máximo {peak} a las {time}",
+      "note": "El capital es el coste ya pagado y aún no recuperado con ventas. Cuando el material pasa a producto solo cambia de categoría. Se supone que todo el material se compra al principio. No incluye garantías ni existencias previas. La rentabilidad es el beneficio dividido por el capital medio.",
+      "kind": {
+        "materials": "Materiales",
+        "making": "En producción",
+        "products": "Productos sin vender",
+        "transit": "En transporte",
+        "surplus": "Sobrantes",
+        "fees": "Costes pagados"
+      }
     }
   },
   "prices": {

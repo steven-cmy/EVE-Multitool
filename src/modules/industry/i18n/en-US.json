@@ -915,7 +915,8 @@
       "flow": "Tree",
       "list": "Table",
       "cost": "Cost breakdown",
-      "gantt": "Gantt chart"
+      "gantt": "Gantt chart",
+      "capital": "Capital"
     },
     "table": {
       "buy": "Buy",
@@ -1224,6 +1225,33 @@
       "lastsItem": "enough for {n} more sets",
       "time": "Time to finish",
       "foot": "Cost includes freight but not leftovers. Stock, stockpile and the effect of large orders on market prices are not considered."
+    },
+    "capital": {
+      "sellDays": "Days to sell the products",
+      "sellNone": "Not set",
+      "sellAsk": "You decide how long selling takes. Until it is set, the chart ends when the products are ready and shows no payback.",
+      "sellNote": "Assumes everything sells on that day.",
+      "unknown": "Cannot be calculated: a price is missing, or no character can run the jobs.",
+      "peak": "Peak",
+      "average": "Average",
+      "after": "{time} after the start",
+      "payback": "Time until sold",
+      "loss": "This plan makes a loss, so not all of it comes back.",
+      "yield": "Return on capital",
+      "perDay": "{n} per day",
+      "now": "Now",
+      "time": "Time",
+      "table": "Show as a table",
+      "chart": "Capital over time, peak {peak} at {time}",
+      "note": "Capital is the cost already paid and not yet recovered by selling. Materials turning into products only change category and are never counted twice. All materials are assumed to be bought at the start. Collateral and stock you already had are not included. Return is profit divided by average capital.",
+      "kind": {
+        "materials": "Materials",
+        "making": "In production",
+        "products": "Unsold products",
+        "transit": "In transit",
+        "surplus": "Leftovers",
+        "fees": "Fees paid"
+      }
     }
   },
   "prices": {

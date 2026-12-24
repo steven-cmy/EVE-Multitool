@@ -87,6 +87,8 @@ export interface PlanState {
   crew: CrewState;
   /** 每段路怎么运 */
   freight: FreightState;
+  /** 成品备齐后多少天卖掉；没填就不估 */
+  sellDays?: number;
   /** 开始执行以后的步骤和进度；没有就是还在规划 */
   run?: PlanRun;
   /** 蓝图库与库存读哪些已登录角色（空 = 只用当前角色） */
@@ -237,6 +239,7 @@ export function parsePlanState(raw: unknown): PlanState {
     inventions,
     crew: parseCrew(p.crew),
     freight: parseFreight(p.freight),
+    sellDays: optionalPrice(p.sellDays),
     run: parseRun(p.run),
     ownedCharacterIds: ids(p.ownedCharacterIds),
     library: { useEsi: libraryRaw.useEsi !== false, manual: parseManualBlueprints(libraryRaw.manual) },

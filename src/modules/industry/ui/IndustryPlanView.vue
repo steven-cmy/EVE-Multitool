@@ -10,6 +10,7 @@ import JobTable from '@/modules/industry/ui/Plan/JobTable.vue';
 import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
+import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
 import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
 import PlanGantt from '@/modules/industry/ui/Plan/PlanGantt.vue';
@@ -144,8 +145,8 @@ const collapseAll = () => {
   expanded.value = new Set();
 };
 const onlyDisagree = ref(false);
-// 同一份计划的四种看法，选中的物品和来源选择共用；偏好存在本机，窄屏放不下横向的树，改用表格
-const VIEWS = ['flow', 'list', 'cost', 'gantt'] as const;
+// 同一份计划的几种看法，选中的物品和来源选择共用；偏好存在本机，窄屏放不下横向的树，改用表格
+const VIEWS = ['flow', 'list', 'cost', 'gantt', 'capital'] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_KEY = 'plan-view-v1';
 const readView = (): View => {
@@ -294,8 +295,10 @@ const usedFacilities = computed(() => ({
 const systemName = (id: number) => systemNames.value.get(id) ?? '';
 // ---- 窄屏：汇总固定在底部 ----
 const narrow = ref(false);
-const shownView = computed<View>(() => (narrow.value && view.value === 'flow' ? 'list' : view.value));
-const viewOptions = computed(() => VIEWS.filter((name) => !narrow.value || name !== 'flow'));
+/** 执行到没有新任务要安排时，只剩资金可看 */
+const nothingLeft = computed(() => !plan.value?.targets.length);
+const shownView = computed<View>(() => (nothingLeft.value ? 'capital' : narrow.value && view.value === 'flow' ? 'list' : view.value));
+const viewOptions = computed(() => VIEWS.filter((name) => (nothingLeft.value ? name === 'capital' : !narrow.value || name !== 'flow')));
 const summaryDrawer = ref(false);
 const views = ref<HTMLElement>();
 const openCosts = () => {
@@ -407,11 +410,11 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
         />
-        <div v-if="plan.targets.length" ref="views" class="plan-left">
+        <div v-if="plan.targets.length || run" ref="views" class="plan-left">
           <n-radio-group :value="shownView" size="small" class="plan-views" :aria-label="i18n.t('plan.views.label')" @update:value="(value: View) => (view = value)">
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
-          <div class="bp-row plan-tools">
+          <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
             <n-button size="small" type="primary" :disabled="!data.optimal.value || data.disagreements.value.size === 0" @click="adopt">{{
               i18n.t(store.state.objective === 'minCost' ? 'plan.tools.cheapest' : 'plan.opt.adopt')
             }}</n-button>
@@ -478,7 +481,15 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :steps="data.steps.value"
             :name-of="nameOf"
           />
-          <PlanGantt v-else v-model:focus="focus" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :system-name="data.freightData.systemName" />
+          <PlanCapital
+            v-else-if="shownView === 'capital'"
+            :sell-days="store.state.sellDays"
+            :capital="data.capital.value"
+            :loading="data.pricesLoading.value"
+            :now="run && !run.finishedAt ? data.now.value : undefined"
+            @update:sell-days="(days) => store.setSellDays(days)"
+          />
+          <PlanGantt v-else v-model:focus="focus" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :system-name="data.freightData.systemName" />
           <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
         </div>
       </template>

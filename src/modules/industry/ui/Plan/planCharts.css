@@ -8,25 +8,31 @@
   --chart-6: #9a7bea;
 }
 .plan-charts .is-material,
+.plan-charts .is-materials,
 .plan-charts .is-manufacturing {
   --fill: var(--chart-1);
 }
 .plan-charts .is-job,
+.plan-charts .is-making,
 .plan-charts .is-reaction {
   --fill: var(--chart-2);
 }
 .plan-charts .is-science,
+.plan-charts .is-products,
 .plan-charts .is-copying,
 .plan-charts .is-invention {
   --fill: var(--chart-3);
 }
 .plan-charts .is-freight,
+.plan-charts .is-transit,
 .plan-charts .is-freightOut {
   --fill: var(--chart-6);
 }
+.plan-charts .is-surplus,
 .plan-charts .is-salesTax {
   --fill: var(--chart-4);
 }
+.plan-charts .is-fees,
 .plan-charts .is-brokerFee {
   --fill: var(--chart-5);
 }

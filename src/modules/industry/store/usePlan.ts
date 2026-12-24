@@ -46,7 +46,8 @@ import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
-import { buildSteps, openLinks, pileLedger, remainingTargets, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
+import { capitalOf } from '@/modules/industry/domain/plan/capital';
+import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
 import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain/plan/scale';
 import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
@@ -617,6 +618,16 @@ export function usePlan() {
       }),
     };
   };
+  /** 每个时间点压了多少钱：执行中看实际进度，规划时当作现在就开始 */
+  const capital = computed(() => {
+    if (pricesLoading.value) return undefined;
+    const broker = brokerApplies.value ? rates.value.brokerFee : 0;
+    const options = { sellDays: store.state.sellDays, listingShare: broker / (1 - rates.value.salesTax - broker) };
+    if (run.value) return capitalOf({ run: run.value, now: now.value, ...options });
+    const fresh = freshSteps();
+    if (!fresh || !plan.value) return undefined;
+    return capitalOf({ run: startRun(fresh.steps, plan.value, fresh.sites, fresh.links, fresh.now, pile.value), now: fresh.now, ...options });
+  });
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
   /** 多批次预览（结转 vs 不结转）；只有 1 轮时不算 */
@@ -678,6 +689,7 @@ export function usePlan() {
     freeSlots,
     assignment,
     gantt,
+    capital,
     duplicates,
     surplus,
     roundsPreview,

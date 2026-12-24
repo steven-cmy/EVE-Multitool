@@ -333,6 +333,9 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setStockEnabled(enabled: boolean) {
     state.value.stock.enabled = enabled;
   }
+  function setSellDays(days: number | undefined) {
+    state.value.sellDays = days;
+  }
   function setUsePile(use: boolean) {
     state.value.stock.usePile = use;
   }
@@ -511,6 +514,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     clearBlueprints,
     setStockEnabled,
     setStockEsi,
+    setSellDays,
     setUsePile,
     setPilePlace,
     beginRun,
