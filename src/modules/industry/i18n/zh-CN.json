@@ -1429,7 +1429,20 @@
       },
       "copyBuy": "复制要买的",
       "buyTip": "名称和数量两列，只有要在这里买的",
-      "made": "在这里自己做的 {n} 种，不用另外准备"
+      "made": "在这里自己做的 {n} 种，不用另外准备",
+      "copyAll": "复制全部",
+      "copyAllTip": "这里要备齐的全部数量，不扣已有的；在这里自己做的不包括",
+      "group": "按活动类型分组",
+      "kinds": "{n} 种",
+      "activity": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "copying": "拷贝",
+        "invention": "发明和逆向工程",
+        "refine": "精炼",
+        "planet": "行星开发",
+        "other": "其他"
+      }
     },
     "planetary": {
       "title": "行星开发：买，还是自己产",

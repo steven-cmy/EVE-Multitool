@@ -1429,7 +1429,20 @@
       },
       "copyBuy": "Copy what to buy",
       "buyTip": "Name and quantity columns; only what you buy here",
-      "made": "{n} items made here, nothing extra to bring"
+      "made": "{n} items made here, nothing extra to bring",
+      "copyAll": "Copy all",
+      "copyAllTip": "Everything this place needs, without deducting what you have; items made here are left out",
+      "group": "Group by activity",
+      "kinds": "{n} items",
+      "activity": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reactions",
+        "copying": "Copying",
+        "invention": "Invention and reverse engineering",
+        "refine": "Reprocessing",
+        "planet": "Planetary Industry",
+        "other": "Other"
+      }
     },
     "planetary": {
       "title": "Planetary industry: buy or produce",

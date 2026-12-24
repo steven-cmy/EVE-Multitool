@@ -1429,7 +1429,20 @@
       },
       "copyBuy": "Copiar lo que hay que comprar",
       "buyTip": "Columnas de nombre y cantidad; solo lo que se compra aquí",
-      "made": "{n} artículos se hacen aquí, no hay que traerlos"
+      "made": "{n} artículos se hacen aquí, no hay que traerlos",
+      "copyAll": "Copiar todo",
+      "copyAllTip": "Todo lo que hace falta aquí, sin descontar lo que ya tienes; no incluye lo que se fabrica aquí",
+      "group": "Agrupar por actividad",
+      "kinds": "{n} tipos",
+      "activity": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacciones",
+        "copying": "Copia",
+        "invention": "Invención e ingeniería inversa",
+        "refine": "Reprocesado",
+        "planet": "Industria planetaria",
+        "other": "Otros"
+      }
     },
     "planetary": {
       "title": "Industria planetaria: comprar o producir",

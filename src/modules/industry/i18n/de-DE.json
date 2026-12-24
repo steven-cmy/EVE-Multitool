@@ -1429,7 +1429,20 @@
       },
       "copyBuy": "Einkaufsliste kopieren",
       "buyTip": "Spalten Name und Menge, nur was hier gekauft wird",
-      "made": "{n} Artikel werden hier hergestellt, nichts extra nötig"
+      "made": "{n} Artikel werden hier hergestellt, nichts extra nötig",
+      "copyAll": "Alles kopieren",
+      "copyAllTip": "Alles, was hier gebraucht wird, ohne Abzug des Vorhandenen; hier Hergestelltes fehlt",
+      "group": "Nach Aktivität gruppieren",
+      "kinds": "{n} Arten",
+      "activity": {
+        "manufacturing": "Fertigung",
+        "reaction": "Reaktionen",
+        "copying": "Kopieren",
+        "invention": "Erfindung und Reverse Engineering",
+        "refine": "Wiederaufbereitung",
+        "planet": "Planetenindustrie",
+        "other": "Sonstiges"
+      }
     },
     "planetary": {
       "title": "Planetare Industrie: kaufen oder produzieren",

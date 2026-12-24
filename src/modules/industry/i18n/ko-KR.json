@@ -1429,7 +1429,20 @@
       },
       "copyBuy": "구매할 것 복사",
       "buyTip": "이름과 수량 두 열이며, 여기서 구매하는 것만 포함합니다",
-      "made": "여기서 만드는 {n}종, 따로 준비할 필요 없음"
+      "made": "여기서 만드는 {n}종, 따로 준비할 필요 없음",
+      "copyAll": "전체 복사",
+      "copyAllTip": "이곳에 필요한 전체 수량입니다. 보유량은 빼지 않으며, 여기서 만드는 것은 제외됩니다",
+      "group": "활동별로 묶기",
+      "kinds": "{n}종",
+      "activity": {
+        "manufacturing": "제조",
+        "reaction": "반응",
+        "copying": "복사",
+        "invention": "발명 및 역설계",
+        "refine": "재처리",
+        "planet": "행성 산업",
+        "other": "기타"
+      }
     },
     "planetary": {
       "title": "행성 개발: 구매 또는 직접 생산",
