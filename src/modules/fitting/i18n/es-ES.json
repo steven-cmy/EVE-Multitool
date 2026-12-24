@@ -641,7 +641,8 @@
         "high": "Alta",
         "normal": "Media",
         "low": "Baja"
-      }
+      },
+      "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized})."
     }
   }
 }

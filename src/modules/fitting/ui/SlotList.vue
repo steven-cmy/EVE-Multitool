@@ -28,6 +28,12 @@
           </span>
         </span>
         <span v-if="slot.invalid" class="slot-warn" aria-hidden="true">!</span>
+        <span
+          v-if="heatLoss?.[`${rack.kind}-${slot.index}`]"
+          class="slot-heat num"
+          :title="heatLoss[`${rack.kind}-${slot.index}`]!.title"
+          >{{ heatLoss[`${rack.kind}-${slot.index}`]!.text }}</span
+        >
         <span v-if="slot.item" class="slot-state">{{ stateLabels[slot.item.state] }}</span>
       </button>
     </section>
@@ -38,6 +44,7 @@
 import { computed } from 'vue';
 import type { Fit, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
+import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
 import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
 
 const props = defineProps<{
@@ -49,6 +56,8 @@ const props = defineProps<{
   stateLabels: Record<State, string>;
   invalid?: Set<string>;
   invalidLabel?: string;
+  /** 超载装备比优化后的顺序早烧毁多少（键 `${kind}-${index}`） */
+  heatLoss?: Record<string, HeatLoss>;
 }>();
 
 const emit = defineEmits<{
@@ -211,6 +220,12 @@ const racks = computed(() =>
 
 .slot-state {
   color: var(--muted);
+  font-size: var(--t-xs);
+}
+
+.slot-heat {
+  flex: none;
+  color: var(--warn);
   font-size: var(--t-xs);
 }
 </style>

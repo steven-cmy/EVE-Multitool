@@ -263,6 +263,7 @@
           :ammo="ammo"
           :invalid="invalidSlots"
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
+          :heat-loss="heatLoss"
           @mode="onSelectMode"
           @activate="onSlotActivate"
           @inspect="onSlotInspect"
@@ -287,6 +288,7 @@
           :invalid="invalidSlots"
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           :modules="stats?.modules"
+          :heat-loss="heatLoss"
           @state="onListState"
           @select="onListSelect"
           @remove="onListRemove"
@@ -437,6 +439,7 @@
           :state-labels="stateLabels"
           :invalid="invalidSlots"
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
+          :heat-loss="heatLoss"
           @select="onSelectRow"
         />
         <StructureCoreRow v-if="mode === 'mobile' && core" :core="core" @toggle="toggleCore" />
@@ -1009,7 +1012,15 @@ const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = us
   i18n,
   isStructure,
 });
-const { showHeat, heatRacks, heatError, heatLoading, setHeatChoice, applyHeatOrder } = useFitHeat({
+const {
+  showHeat,
+  heatRacks,
+  heatError,
+  heatLoading,
+  heatLoss,
+  setHeatChoice,
+  applyHeatOrder,
+} = useFitHeat({
   fit,
   stats,
   selected,
