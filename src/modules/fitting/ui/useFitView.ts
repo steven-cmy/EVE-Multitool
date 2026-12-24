@@ -88,7 +88,7 @@ export function useFitView(deps: FitViewDeps) {
     launcher: { used: hardpointsUsed.value.launcher, total: stats.value?.slots.launcher ?? 0 },
   }));
 
-  /** 能开启的装备（有默认效果）和能过载的装备（有 heatDamage(1211) 属性） */
+  /** 能开启的装备（有默认效果）和能超载的装备（有 heatDamage(1211) 属性） */
   const caps = ref<{ activatable: Set<number>; heatable: Set<number> }>();
 
   watch(

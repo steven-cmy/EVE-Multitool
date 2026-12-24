@@ -1,5 +1,6 @@
 import type { FitItem } from '@eveshipfit/dogma-engine';
 import type { Mutaplasmid } from '@/core/sde';
+import type { RackKind } from './model';
 
 /** 引擎的突变信息，外加用的是哪种突变质体（引擎不管质体；分享链接里没有这一项） */
 export type RolledMutation = NonNullable<FitItem['mutation']> & { mutaplasmid?: number };
@@ -24,6 +25,8 @@ export interface ExportDetails {
   chargesLoaded(item: FitItem): number;
   /** 是不是弹药类物品（DNA 只写货柜里的弹药） */
   isCharge(typeID: number): boolean;
+  /** 每排的槽位数；给了就把末尾和整排的空槽也写进 EFT，不给时只写中间的空槽 */
+  slots?: Partial<Record<RackKind, number>>;
 }
 
 export const NO_EXPORT_DETAILS: ExportDetails = {

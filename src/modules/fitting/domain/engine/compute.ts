@@ -18,7 +18,7 @@ import {
 import { capacitorOf } from './capacitorSimulation';
 import { combatProfile, type CombatProfile } from './combat';
 import { correctDps } from './dpsCorrections';
-import { moduleColumns } from './moduleColumns';
+import { moduleColumns, shipHeat } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
 import { securityBlocked, structureStats } from './structure';
 
@@ -207,6 +207,7 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   const stats: FitStats = {
     ...readStats(calculation, input.damageProfile, dps, shipOverrides),
     modules: moduleColumns(calculated, calculation),
+    heat: shipHeat(calculation),
     structure: structureStats(calculated, calculation, blocked),
   };
   return {

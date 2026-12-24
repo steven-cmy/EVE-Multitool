@@ -245,6 +245,7 @@
       "importHint": "Paste EFT / DNA / ESI JSON / an eveship.fit share link, or a single abyssal item (in-game item link or an item copied from PyFa). The format is detected automatically.",
       "importBadLink": "Could not find an esf link in the text.",
       "droneMutationIgnored": "some mutated drones were not recognized and are calculated as their unmutated versions",
+      "dnaNoOrder": "DNA does not store slot positions or empty slots. On import, modules fill each rack from the first slot. Use another format to keep the order.",
       "imported": "Imported {format} fit",
       "variants": "Variants",
       "similar": "Similar",
@@ -370,6 +371,7 @@
       "placeModule": "Place module",
       "dropModule": "Drag in module",
       "swapModule": "Swap modules",
+      "heatOrder": "Optimize slot order",
       "copyModule": "Copy module",
       "unfitModule": "Unfit module",
       "loadCharge": "Load charge",
@@ -616,6 +618,29 @@
         "start": "Starting distance",
         "tip": "Moves both ships over time and counts missile damage when each volley actually hits.",
         "note": "Both ships start at the starting distance and move at the constant speed and angle on the dials. Angles stay relative to the line between the ships; once they touch, they stay together. Missile damage counts on impact, and missiles that cannot catch the target within their flight time miss. Other weapons use the distance when they fire. Missiles are assumed to accelerate from rest without inheriting this ship’s speed; ship acceleration and drone travel time are ignored. Pyfa has no such calculation to compare with."
+      }
+    },
+    "heat": {
+      "title": "Optimize slot order",
+      "hint": "Puts modules that are not overheated and empty slots between the overheated ones, so neighbors take less heat damage. Modules only move within their rack and keep their charges and states. Higher priority modules are protected first.",
+      "nothing": "There are no modules to rearrange.",
+      "emptySlot": "Empty slot",
+      "module": "Module",
+      "overheat": "Overheat",
+      "priority": "Priority",
+      "slot": "Slot",
+      "burnout": "Estimated burnout",
+      "burnoutHint": "Estimates assume all checked modules overheat continuously, starting with no heat. In game, each damage roll is random.",
+      "current": "Current",
+      "optimized": "Optimized",
+      "same": "The current order is already the best.",
+      "cold": "No module is set to overheat, so nothing needs to move.",
+      "apply": "Apply",
+      "applied": "Slot order updated. You can undo this.",
+      "level": {
+        "high": "High",
+        "normal": "Medium",
+        "low": "Low"
       }
     }
   }

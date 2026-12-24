@@ -30,6 +30,14 @@
       >
         {{ i18n.t('fitting.graph.title') }}
       </button>
+      <button
+        v-if="hasShip && !isStructure"
+        type="button"
+        class="fw-btn"
+        @click="showHeat = true"
+      >
+        {{ i18n.t('fitting.heat.title') }}
+      </button>
       <button type="button" class="fw-btn" @click="showHistory = true">
         {{ i18n.t('fitting.window.history') }}
       </button>
@@ -607,6 +615,24 @@
       />
     </n-modal>
 
+    <!-- 按超载热量优化槽位顺序 -->
+    <n-modal
+      v-model:show="showHeat"
+      preset="card"
+      :title="`${i18n.t('fitting.heat.title')} · ${fitName}`"
+      class="fw-modal is-heat"
+    >
+      <HeatOrder
+        :racks="heatRacks"
+        :loading="heatLoading"
+        :error="heatError"
+        :titles="rackTitles"
+        :type-name="typeName"
+        @change="setHeatChoice"
+        @apply="applyHeatOrder"
+      />
+    </n-modal>
+
     <!-- 导出 -->
     <n-modal
       v-model:show="showExport"
@@ -616,6 +642,9 @@
     >
       <div class="fw-import">
         <n-select v-model:value="exportFormat" :options="exportFormats" size="small" />
+        <span v-if="exportFormat === 'dna'" class="fw-export-note">{{
+          i18n.t('fitting.window.dnaNoOrder')
+        }}</span>
         <n-input
           :value="exportText"
           type="textarea"
@@ -750,6 +779,8 @@ import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
 import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
 import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
+import HeatOrder from '@/modules/fitting/ui/HeatOrder.vue';
+import { useFitHeat } from '@/modules/fitting/ui/useFitHeat';
 import { useDamageGraph } from '@/modules/fitting/ui/useDamageGraph';
 import { useFitScenario } from '@/modules/fitting/ui/useFitScenario';
 import FittingSettings from '@/modules/fitting/ui/FittingSettings.vue';
@@ -977,6 +1008,17 @@ const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = us
   shipCapacity,
   i18n,
   isStructure,
+});
+const { showHeat, heatRacks, heatError, heatLoading, setHeatChoice, applyHeatOrder } = useFitHeat({
+  fit,
+  stats,
+  selected,
+  flash,
+  i18n,
+  counts,
+  caps,
+  calculateFit,
+  updateFit,
 });
 const {
   droneActiveCount,
@@ -1233,7 +1275,17 @@ const {
   copyExport,
   downloadExport,
   shareLink,
-} = useFitExport({ activeTab, fit, fitName, englishName, typeName, flash, showExport, i18n });
+} = useFitExport({
+  activeTab,
+  fit,
+  fitName,
+  englishName,
+  typeName,
+  flash,
+  showExport,
+  i18n,
+  counts,
+});
 const { loadShipModes, shipModes, onSelectMode } = useFitModes({
   fit,
   lang,
@@ -2166,6 +2218,11 @@ onBeforeUnmount(() => {
   gap: var(--s4);
 }
 
+.fw-export-note {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
 .fw-import-error {
   color: #ff8a80;
   font-size: var(--t-sm);
@@ -2205,5 +2262,9 @@ onBeforeUnmount(() => {
 
 .fw-modal.is-wide {
   width: min(980px, 96vw);
+}
+
+.fw-modal.is-heat {
+  width: min(760px, 96vw);
 }
 </style>

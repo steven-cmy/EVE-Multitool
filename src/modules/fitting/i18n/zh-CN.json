@@ -70,7 +70,7 @@
         "online": "在线",
         "active": "开启",
         "offline": "离线",
-        "overload": "过载"
+        "overload": "超载"
       },
       "rules": {
         "resource": "资源不足",
@@ -245,6 +245,7 @@
       "importHint": "粘贴 EFT / DNA / ESI JSON / eveship.fit 分享链接，或单个深渊装备（游戏物品链接、PyFa 复制的装备），会自动识别格式。",
       "importBadLink": "文本里没有找到 esf 链接。",
       "droneMutationIgnored": "有突变无人机无法识别，按原版计算",
+      "dnaNoOrder": "DNA 不记录槽位位置和空槽，导入后装备会从每排的第一个槽位排起。需要保留顺序时请用其他格式。",
       "imported": "已导入 {format} 装配",
       "variants": "变种",
       "similar": "相似",
@@ -370,6 +371,7 @@
       "placeModule": "放置装备",
       "dropModule": "拖入装备",
       "swapModule": "交换装备",
+      "heatOrder": "优化槽位顺序",
       "copyModule": "复制装备",
       "unfitModule": "卸下装备",
       "loadCharge": "装填弹药",
@@ -616,6 +618,29 @@
         "start": "起始距离",
         "tip": "按时间推进两船的位置，导弹按实际命中的时刻计入伤害。",
         "note": "两船从起始距离出发，按圆盘的速度和角度匀速移动；角度始终相对两船连线，贴上后不再分开。导弹命中时才计入伤害，飞行时间内追不上算未命中；其他武器按开火时的距离计算。假设导弹从静止加速，不继承本舰速度；不计舰船加减速和无人机飞行时间。Pyfa 没有这种算法，结果无法对照。"
+      }
+    },
+    "heat": {
+      "title": "优化槽位顺序",
+      "hint": "把不超载的装备和空槽隔在超载的装备之间，减少相邻装备受到的热量损伤。只在同一排里移动，装备、弹药和状态不变；优先级高的装备先保护。",
+      "nothing": "没有可以调整的装备。",
+      "emptySlot": "空槽",
+      "module": "装备",
+      "overheat": "超载",
+      "priority": "优先级",
+      "slot": "槽位",
+      "burnout": "预计烧毁时间",
+      "burnoutHint": "预计时间按勾选的装备从没有热量开始、同时持续超载来估算；游戏里每次是否受损是随机的。",
+      "current": "当前",
+      "optimized": "优化后",
+      "same": "现在的顺序已经最好。",
+      "cold": "没有勾选会超载的装备，不需要调整。",
+      "apply": "应用",
+      "applied": "已调整槽位顺序，可以撤销",
+      "level": {
+        "high": "高",
+        "normal": "中",
+        "low": "低"
       }
     }
   }

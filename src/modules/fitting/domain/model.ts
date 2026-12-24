@@ -14,7 +14,7 @@ export type RackKind = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'servic
 
 export const RACKS: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
-/** 状态循环：离线 → 在线 → 开启 → 过载 → 离线（和游戏里点击图标的顺序一致） */
+/** 状态循环：离线 → 在线 → 开启 → 超载 → 离线（和游戏里点击图标的顺序一致） */
 export const STATE_CYCLE: State[] = ['offline', 'online', 'active', 'overload'];
 
 const isRack = (item: FitItem, kind: RackKind, index: number): boolean =>
@@ -459,7 +459,8 @@ const EFT_RACKS: { kind: RackKind; empty: string }[] = [
 
 /**
  * 导出 EFT 文本。顺序：低 / 中 / 高 / 改装件 / 子系统 / 服务模块，然后无人机、植入体与增效剂、货舱。
- * 槽位中间的空位写成 `[Empty Low slot]`，重新导入时槽位序号才不会错位。
+ * 空槽写成 `[Empty Low slot]`，重新导入时槽位序号才不会错位（CCP 的格式说明确认游戏导入时认这种写法）。
+ * 子系统末尾的空位不补：CCP 的说明里没有这种空槽。
  * `nameOf` 必须返回**英文**名（EFT 只认英文）。
  *
  * 突变装备按 PyFa 的写法：装备行写原版装备名加 ` [n]`，文末每件一段
@@ -476,10 +477,14 @@ export function toEft(
 
   for (const { kind, empty } of EFT_RACKS) {
     const items = itemsOf(fit, kind);
-    if (items.length === 0) {
+    const slots = kind === 'subsystem' ? 0 : (details.slots?.[kind] ?? 0);
+    const last = Math.max(
+      slots - 1,
+      ...items.map((item) => ('index' in item.slot ? item.slot.index : 0)),
+    );
+    if (last < 0) {
       continue;
     }
-    const last = Math.max(...items.map((item) => ('index' in item.slot ? item.slot.index : 0)));
     const block: string[] = [];
     for (let index = 0; index <= last; index++) {
       const item = itemAt(fit, kind, index);
@@ -544,7 +549,7 @@ export function toEft(
 
 /**
  * 界面上显示的状态：引擎里的状态是“请求的状态”，被动装备（没有默认效果）只能在线，
- * 不能开启；没有过载属性的装备不能过载。这样被动装备不会显示成绿色。
+ * 不能开启；没有超载属性的装备不能超载。这样被动装备不会显示成绿色。
  */
 export function displayState(
   state: State,
