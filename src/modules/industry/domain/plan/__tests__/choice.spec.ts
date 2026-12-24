@@ -14,6 +14,9 @@ describe('发明、复制、反应和计划之间带的选择', () => {
     expect(parseChoice(queryOf(choiceLocation(choice)))).toMatchObject(choice);
     expect(parseChoice(queryOf(choiceLocation({ typeID: 30303, plan: 'p1', build: [30303, 16670] })))).toMatchObject({ build: [30303, 16670] });
   });
+  it('研究后的等级带回计划，0 也有效', () => {
+    expect(parseChoice(queryOf(choiceLocation({ typeID: 587, plan: 'p1', levels: { me: 0, te: 20 } })))).toMatchObject({ levels: { me: 0, te: 20 } });
+  });
   it('不是从计划来的要有数量，写错的参数不采用', () => {
     expect(parseChoice({ choose: '11999' })).toBeUndefined();
     expect(parseChoice({ choose: '11999', qty: '3', t1: 'x', t1Price: '-1', decryptor: 'y', build: 'a,0' })).toEqual({ typeID: 11999, quantity: 3 });

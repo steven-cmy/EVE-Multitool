@@ -16,7 +16,6 @@ import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { SCIENCE_SKILL, laboratorySlots } from '@/modules/industry/domain/blueprints/science';
 import { estimatedItemValue } from '@/modules/industry/domain/manufacturing';
-import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import { parseResearchQuery } from '@/modules/industry/domain/jobs/research/entry';
 import {
   computeResearch,
@@ -30,6 +29,9 @@ import {
 import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import type { SchematicRow } from '@/modules/industry/ui/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import { planLocation } from '@/modules/industry/domain/plan/entry';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
@@ -116,12 +118,15 @@ const pickOwned = (row: EsiBlueprintRow) => {
 // 链接参数：?blueprint=<蓝图 id>（物品详情页的入口用）
 // 从制造 / 复制切过来时还带着当前 ME / TE：作为研究的起点（只在这组参数变化时套用，不覆盖之后的手动修改）
 let appliedKey = '';
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseResearchQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
   const key = `${query.blueprintTypeID}:${query.me}:${query.te}`;
   if (key === appliedKey) return;
   appliedKey = key;
+  if (query.runs) input.runs = query.runs;
   if (query.me !== undefined) {
     input.meFrom = query.me;
     input.meTo = Math.max(query.me, 10);
@@ -215,10 +220,16 @@ const skillIds = [
 
 // ---- 示意图舞台：研究没有材料，产出是目标 ME / TE 的蓝图 ----
 const i18n = useI18n();
-/** 「开始」：带着研究后的 ME / TE 去制造这张蓝图的产物 */
-const toManufacturing = () => {
-  if (!productId.value) return;
-  void router.push(industryImportLocation({ typeID: productId.value, activity: 'manufacturing', me: input.meTo, te: input.teTo }));
+/** 带回计划的选择：这张蓝图改按研究后的等级算 */
+const choice = computed(() => (productId.value ? { typeID: productId.value, levels: { me: input.meTo, te: input.teTo } } : undefined));
+const matches = computed(() => !!request.value && request.value.typeID === productId.value);
+/** 「加入计划」：从计划来的带回那份计划，否则按研究后的等级把产物加成新目标 */
+const toPlan = () => {
+  if (!choice.value) return;
+  const output = manufacturing.value?.products?.[0]?.quantity ?? 1;
+  void router.push(
+    matches.value ? choiceLocation({ ...choice.value, plan: request.value!.plan }) : planLocation(choice.value.typeID, input.runs * output, choice.value.levels),
+  );
 };
 /** 当前这一类研究要求的技能 */
 const stageSkills = computed(() =>
@@ -274,6 +285,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       <h2>{{ $t('research.title') }}</h2>
       <p class="panel-sub">{{ $t('research.subtitle') }}</p>
     </header>
+    <PlanChoiceBar v-if="matches" :request="request" matches :name="productId ? nameOf(productId) : ''" :choice="choice" />
     <ActivityStage
       :activity="stageKind"
       :api="api"
@@ -309,7 +321,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       @update:runs="setLevels"
       @update:me="setTargetMe"
       @update:te="setTargetTe"
-      @start="toManufacturing"
+      @start="toPlan"
     />
       <div class="bp-row">
         <label class="bp-field" style="min-width: 280px; flex: 1 1 320px">

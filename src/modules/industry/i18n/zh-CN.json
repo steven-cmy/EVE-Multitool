@@ -1328,7 +1328,23 @@
       "openInvention": "在发明页打开",
       "openCopying": "在复制页打开",
       "applied": "{name} 的设置已经用到计划里。",
-      "mismatch": "这份计划里现在没有 {name}，所以没有改动。"
+      "mismatch": "这份计划里现在没有 {name}，所以没有改动。",
+      "researched": "{name} 的蓝图改按 ME{me}/TE{te} 算。研究费和研究时间没有算进这份计划。"
+    },
+    "research": {
+      "title": "蓝图研究划不划算",
+      "note": "按这份计划的流程数，看自己的蓝图原版研究到 ME10/TE20 能省多少。研究费是估算，没有算进计划。",
+      "blueprint": "产物和现在的等级",
+      "planRuns": "计划流程数",
+      "saved": "这份计划省的材料",
+      "fee": "ME 研究费和时间",
+      "breakEven": "回本",
+      "runs": "{n} 流程",
+      "never": "不省材料",
+      "timeSaved": "TE20 省的制造时间",
+      "open": "在研究页打开",
+      "none": "这份计划没有用到还能研究的蓝图原版。",
+      "assumed": "另有 {n} 种蓝图没有记录，计划按 ME10/TE20 算。在树状图里点 ME/TE 改成真实等级，就会列在这里。"
     }
   },
   "prices": {

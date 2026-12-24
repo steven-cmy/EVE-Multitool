@@ -1,4 +1,4 @@
-import type { RouteLocationRaw } from 'vue-router';
+import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router';
 import type { BlueprintActivity } from '@/core/sde/types';
 import type { ResearchKind } from './research';
 
@@ -9,9 +9,9 @@ import type { ResearchKind } from './research';
 export const researchActivityKind = (activity: BlueprintActivity): ResearchKind | undefined =>
   activity === 'research_material' ? 'material' : activity === 'research_time' ? 'time' : undefined;
 
-export const researchLocation = (blueprintTypeID: number, kind?: ResearchKind): RouteLocationRaw => ({
+export const researchLocation = (blueprintTypeID: number, kind?: ResearchKind, extra?: LocationQueryRaw): RouteLocationRaw => ({
   name: 'industry',
-  query: kind ? { activity: 'research', blueprint: String(blueprintTypeID), kind } : { activity: 'research', blueprint: String(blueprintTypeID) },
+  query: kind ? { activity: 'research', blueprint: String(blueprintTypeID), kind, ...extra } : { activity: 'research', blueprint: String(blueprintTypeID), ...extra },
 });
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);
@@ -28,6 +28,8 @@ export interface ResearchQuery {
   /** 从别的活动切过来时带的 ME / TE：当前等级 */
   me?: number;
   te?: number;
+  /** 回本分析的流程数 */
+  runs?: number;
 }
 
 export const parseResearchQuery = (query: Record<string, unknown>): ResearchQuery => {
@@ -39,5 +41,6 @@ export const parseResearchQuery = (query: Record<string, unknown>): ResearchQuer
     kind: kind === 'material' || kind === 'time' ? kind : undefined,
     me: level(query.me, 10),
     te: level(query.te, 20),
+    runs: level(query.runs, 1_000_000) || undefined,
   };
 };

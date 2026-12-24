@@ -1328,7 +1328,23 @@
       "openInvention": "Ouvrir dans l’invention",
       "openCopying": "Ouvrir dans la copie",
       "applied": "Les réglages de {name} sont repris dans le plan.",
-      "mismatch": "Ce plan ne contient plus {name}, rien n’a été modifié."
+      "mismatch": "Ce plan ne contient plus {name}, rien n’a été modifié.",
+      "researched": "{name} utilise maintenant ME{me}/TE{te}. Le coût et la durée de recherche ne sont pas inclus dans ce plan."
+    },
+    "research": {
+      "title": "La recherche de plans est-elle rentable ?",
+      "note": "Montre ce que fait économiser la recherche de vos plans originaux jusqu’à ME10/TE20 pour les cycles de ce plan. Le coût de recherche est estimé et non inclus dans le plan.",
+      "blueprint": "Produit et niveaux actuels",
+      "planRuns": "Cycles du plan",
+      "saved": "Matériaux économisés",
+      "fee": "Coût et durée ME",
+      "breakEven": "Rentable après",
+      "runs": "{n} cycles",
+      "never": "Aucune économie",
+      "timeSaved": "Temps gagné à TE20",
+      "open": "Ouvrir dans la recherche",
+      "none": "Ce plan n’utilise aucun plan original pouvant encore être recherché.",
+      "assumed": "{n} autres plans ne sont pas enregistrés : ME10/TE20 est supposé. Cliquez sur ME/TE dans l’arbre pour saisir les vrais niveaux et les voir ici."
     }
   },
   "prices": {

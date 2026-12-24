@@ -1328,7 +1328,23 @@
       "openInvention": "Open in invention",
       "openCopying": "Open in copying",
       "applied": "The settings for {name} are now in the plan.",
-      "mismatch": "This plan no longer contains {name}, so nothing was changed."
+      "mismatch": "This plan no longer contains {name}, so nothing was changed.",
+      "researched": "{name} now uses ME{me}/TE{te}. Research cost and time are not part of this plan."
+    },
+    "research": {
+      "title": "Is blueprint research worth it",
+      "note": "Shows what researching your original blueprints to ME10/TE20 saves for the runs in this plan. The research fee is an estimate and is not part of the plan.",
+      "blueprint": "Product and current levels",
+      "planRuns": "Runs in plan",
+      "saved": "Materials saved in this plan",
+      "fee": "ME research fee and time",
+      "breakEven": "Pays off after",
+      "runs": "{n} runs",
+      "never": "No savings",
+      "timeSaved": "Build time saved at TE20",
+      "open": "Open in research",
+      "none": "This plan uses no original blueprint that can still be researched.",
+      "assumed": "{n} more blueprints are not recorded, so the plan assumes ME10/TE20. Click ME/TE in the tree to enter the real levels and they will appear here."
     }
   },
   "prices": {

@@ -1328,7 +1328,23 @@
       "openInvention": "Abrir en invención",
       "openCopying": "Abrir en copiado",
       "applied": "Los ajustes de {name} ya están en el plan.",
-      "mismatch": "Este plan ya no contiene {name}, así que no se cambió nada."
+      "mismatch": "Este plan ya no contiene {name}, así que no se cambió nada.",
+      "researched": "{name} usa ahora ME{me}/TE{te}. El coste y el tiempo de investigación no se incluyen en este plan."
+    },
+    "research": {
+      "title": "¿Vale la pena investigar los planos?",
+      "note": "Muestra cuánto se ahorra al investigar tus planos originales hasta ME10/TE20 con las tandas de este plan. La tarifa es una estimación y no se incluye en el plan.",
+      "blueprint": "Producto y niveles actuales",
+      "planRuns": "Tandas del plan",
+      "saved": "Materiales ahorrados",
+      "fee": "Tarifa y tiempo de ME",
+      "breakEven": "Se amortiza tras",
+      "runs": "{n} tandas",
+      "never": "Sin ahorro",
+      "timeSaved": "Tiempo ahorrado con TE20",
+      "open": "Abrir en investigación",
+      "none": "Este plan no usa ningún plano original que aún se pueda investigar.",
+      "assumed": "Otros {n} planos no están registrados y el plan supone ME10/TE20. Haz clic en ME/TE en el árbol e introduce los niveles reales para verlos aquí."
     }
   },
   "prices": {

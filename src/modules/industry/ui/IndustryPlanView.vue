@@ -22,6 +22,7 @@ import PlanSwitcher from '@/modules/industry/ui/Plan/PlanSwitcher.vue';
 import PlanScale from '@/modules/industry/ui/Plan/PlanScale.vue';
 import PlanStockpile from '@/modules/industry/ui/Plan/PlanStockpile.vue';
 import PlanSummary from '@/modules/industry/ui/Plan/PlanSummary.vue';
+import PlanResearch from '@/modules/industry/ui/Plan/PlanResearch.vue';
 import PlanFlow from '@/modules/industry/ui/Plan/PlanFlow.vue';
 import PlanTree from '@/modules/industry/ui/Plan/PlanTree.vue';
 import ProfileDrawer from '@/modules/industry/ui/Plan/ProfileDrawer.vue';
@@ -268,7 +269,7 @@ watch(
 );
 
 // 从发明、复制、反应页带回来的选择：?choose=<typeID>[&plan=|&qty=]&t1=&decryptor=&build=
-const choiceNote = ref<{ ok: boolean; typeID: number }>();
+const choiceNote = ref<{ ok: boolean; typeID: number; levels?: { me: number; te: number } }>();
 watch(
   [() => store.ready, data.bookReady, plan, () => route.query],
   async ([ready, bookReady, current, query]) => {
@@ -281,7 +282,7 @@ watch(
     // 加成新目标的不用等计划算好；改已有组件的要先看它还在不在
     if (!choice.quantity && !current && store.state.targets.length) return;
     takenOffer = query;
-    const { typeID, quantity: count, invention, build } = choice;
+    const { typeID, quantity: count, invention, build, levels } = choice;
     const recipe = data.book.value.get(typeID);
     const ok = !!recipe && (count ? true : choice.plan === store.activeId && !!current?.nodes.has(typeID));
     if (ok) {
@@ -291,8 +292,9 @@ watch(
       }
       for (const id of build ?? []) if (data.book.value.has(id)) store.setMethod(id, 'build');
       if (invention && recipe.invention) store.setInventionPrefs(typeID, { t2: 'invent', ...invention });
+      if (levels && recipe.kind === 'manufacturing') setBlueprint(recipe.blueprintTypeID, levels);
     }
-    choiceNote.value = { ok, typeID };
+    choiceNote.value = { ok, typeID, levels };
     void router.replace({ name: 'industry-plan' });
   },
   { immediate: true },
@@ -453,7 +455,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       </ul>
 
       <n-alert v-if="choiceNote" :type="choiceNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="choiceNote = undefined">{{
-        i18n.t(choiceNote.ok ? 'plan.choice.applied' : 'plan.choice.mismatch', { name: nameOf(choiceNote.typeID) })
+        i18n.t(!choiceNote.ok ? 'plan.choice.mismatch' : choiceNote.levels ? 'plan.choice.researched' : 'plan.choice.applied', { name: nameOf(choiceNote.typeID), ...choiceNote.levels })
       }}</n-alert>
       <n-skeleton v-if="!data.bookReady.value && !data.bookError.value" text :repeat="4" />
       <p v-else-if="!store.state.targets.length" class="bp-note plan-empty">
@@ -695,6 +697,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           <PlanStockpile :data="data" :name-of="nameOf" />
         </section>
         <section v-show="tab === 'library'">
+          <PlanResearch v-if="tab === 'library'" :plan="plan" :prices="data.materialPrices.value" :name-of="nameOf" />
           <PlanLibrary
             :owned="data.owned"
             :name-of="nameOf"
