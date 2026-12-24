@@ -1427,15 +1427,21 @@
         "buy": "hier kaufen:",
         "self": "Eigenproduktion:",
         "planet": "hier auf Planeten produziert:"
-      }
+      },
+      "copyBuy": "Einkaufsliste kopieren",
+      "buyTip": "Spalten Name und Menge, nur was hier gekauft wird",
+      "made": "{n} Artikel werden hier hergestellt, nichts extra nötig"
     },
     "planetary": {
       "title": "Planetare Industrie: kaufen oder produzieren",
-      "note": "Im Baum lässt sich jede Stufe von P1 bis P4 einzeln kaufen oder produzieren. Hier werden ganze Vorgehensweisen verglichen. Selbst geförderte Rohstoffe zählen mit ihrem heutigen Verkaufswert.",
+      "note": "Im Baum lässt sich jede Stufe von P1 bis P4 einzeln kaufen oder produzieren. Hier werden ganze Vorgehensweisen verglichen, gleiche Ergebnisse nur einmal. Selbst geförderte Rohstoffe zählen mit ihrem heutigen Verkaufswert.",
       "way": {
         "buy": "Alles kaufen",
+        "buyP3": "P3 kaufen und verarbeiten",
+        "buyP2": "P2 kaufen und verarbeiten",
         "import": "P1 kaufen und verarbeiten",
         "mine": "Alles selbst fördern und produzieren",
+        "cheapest": "Kaufen oder verarbeiten, je Stufe das Günstigere",
         "now": "Stufenweise gewählt"
       },
       "use": "Übernehmen",
@@ -1448,7 +1454,8 @@
       "over": "Mehr als die {n} Planeten, die deine Skills erlauben. Mehr Tage bedeuten weniger Planeten.",
       "estimate": "Die Planetenzahlen sind Schätzungen. Deine Skills erlauben {n} gleichzeitig. Zollsatz und Förderung je Extraktor-Steuereinheit werden auf der Seite für planetare Industrie geändert und gemeinsam genutzt.",
       "ships": "Zur Weiterverarbeitung auf einen anderen Planeten",
-      "shipsNote": "Markierte Waren zahlen je einmal Export- und Importzoll. Die anderen bleiben auf demselben Planeten und zahlen nichts."
+      "shipsNote": "Markierte Waren zahlen je einmal Export- und Importzoll. Die anderen bleiben auf demselben Planeten und zahlen nichts.",
+      "lowest": "Niedrigste Kosten"
     },
     "bp": {
       "title": "Blaupausenquelle",

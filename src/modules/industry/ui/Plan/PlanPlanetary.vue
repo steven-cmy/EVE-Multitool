@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/** 行星开发：全部买、买 P1 进来加工、从采集做到底，并排比花多少钱、要几颗行星 */
+/** 行星开发：从哪一级买进来加工，还是从采集做到底，并排比花多少钱、要几颗行星 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { isShipped, planetaryNodes, type PlanetaryColonies, type PlanetaryWay } from '@/modules/industry/domain/plan/planetary';
+import { isShipped, planetaryNodes, type PlanetaryChoice, type PlanetaryColonies, type PlanetaryWay } from '@/modules/industry/domain/plan/planetary';
 import { supplyRequestQuery } from '@/modules/industry/domain/plan/supply';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -17,25 +17,28 @@ const use = computed(() => props.data.planetaryUse.value);
 const limit = computed(() => planetary.colonyLimit.value);
 
 interface Row {
-  key: PlanetaryWay | 'now';
+  key: PlanetaryWay | 'cheapest' | 'now';
+  choice?: PlanetaryChoice;
   cost: number;
   customs: number;
   colonies?: PlanetaryColonies;
   current: boolean;
 }
 const rows = computed<Row[]>(() => {
-  const ways: Row[] = (props.data.planetaryWays.value ?? []).map(({ way, summary, colonies }) => ({
+  const ways: Row[] = (props.data.planetaryWays.value ?? []).map(({ way, choice, current, summary, colonies }) => ({
     key: way,
+    choice,
     cost: summary.totalCost,
     customs: summary.customs,
     colonies,
-    current: use.value?.way === way,
+    current,
   }));
   const now = props.data.summary.value;
   return ways.length && now && !ways.some((row) => row.current)
     ? [...ways, { key: 'now', cost: now.totalCost, customs: now.customs, colonies: use.value?.colonies, current: true }]
     : ways;
 });
+const lowest = computed(() => Math.min(...rows.value.map((row) => row.cost)));
 const planets = (estimate: ColonyEstimate | undefined) => (!estimate ? '0' : (estimate.colonies?.toLocaleString(i18n.locale.value) ?? i18n.t('plan.planetary.unfit')));
 const over = (row: Row) => (row.colonies?.total ?? 0) > limit.value;
 
@@ -86,7 +89,8 @@ const tools = computed(() => {
         <div class="plan-planetary-head">
           <strong>{{ i18n.t(`plan.planetary.way.${row.key}`) }}</strong>
           <span v-if="row.current" class="bp-note">{{ i18n.t('plan.planetary.using') }}</span>
-          <n-button v-else size="small" @click="row.key !== 'now' && data.setPlanetaryWay(row.key)">{{ i18n.t('plan.planetary.use') }}</n-button>
+          <span v-if="rows.length > 1 && row.cost === lowest" class="plan-gain">{{ i18n.t('plan.planetary.lowest') }}</span>
+          <n-button v-if="!row.current && row.choice" size="small" @click="data.usePlanetary(row.choice)">{{ i18n.t('plan.planetary.use') }}</n-button>
         </div>
         <dl>
           <div>
@@ -127,6 +131,10 @@ const tools = computed(() => {
 </template>
 
 <style scoped>
+.plan-gain {
+  color: var(--ok);
+  font-size: var(--t-sm);
+}
 .plan-planetary-undo {
   align-self: flex-end;
 }

@@ -5,7 +5,7 @@ import { assignJobs, type CrewMember } from '../assign';
 import { bomOf } from '../bom';
 import { costBreakdown } from '../breakdown';
 import { defaultLeg, legKey, planFreight, planTransport, type FreightSites, type LegContext } from '../freight';
-import { currentWay, planetaryChoice, planetaryColonies, planetaryGroups, planetaryRecipes, planetaryScope, planetaryTaxes, withTaxes, type PlanetaryRules, type PlanetaryWay } from '../planetary';
+import { cheapestPlanetary, planetaryChoice, planetaryColonies, planetaryGroups, planetaryKey, planetaryRecipes, planetaryScope, planetaryTaxes, withTaxes, type PlanetaryRules, type PlanetaryWay } from '../planetary';
 import { summarizePlan, tradeRates } from '../profit';
 import { resolvePlan } from '../resolve';
 import { parseRun, stepState } from '../run';
@@ -113,14 +113,34 @@ describe('行星开发的海关税', () => {
 });
 
 describe('选哪一级自己产', () => {
-  it('三种整套做法各选哪些，认得出现在是哪一种', () => {
+  it('整套做法各选哪些，认得出现在是哪一种', () => {
     const { plan, scope } = planOf({ target: [FUEL, 40], way: 'mine' });
     expect(scope.roots.sort()).toEqual([WATER, COOLANT].sort());
     expect(planetaryChoice(graph, scope.all, 'import')).toEqual({ make: [COOLANT], mine: [] });
-    expect(currentWay(graph, scope.all, plan)).toBe('mine');
-    for (const way of ['buy', 'import'] as const) expect(currentWay(graph, scope.all, planOf({ target: [FUEL, 40], way }).plan)).toBe(way);
+    const keyOf = (input: Input) => planetaryKey(graph, planOf({ target: [FUEL, 40], ...input }).plan);
+    expect(planetaryKey(graph, plan)).toBe(keyOf({ way: 'mine' }));
+    // 用不到 P3、P4，从那两级买进来就是全部买
+    expect([keyOf({ way: 'buyP3' }), keyOf({ way: 'buyP2' })]).toEqual([keyOf({ way: 'buy' }), keyOf({ way: 'buy' })]);
+    expect(new Set([keyOf({ way: 'buy' }), keyOf({ way: 'import' }), keyOf({ way: 'mine' })]).size).toBe(3);
     // 只有一种 P1 自己产：混着选的
-    expect(currentWay(graph, scope.all, planOf({ target: [FUEL, 40], make: [WATER] }).plan)).toBeUndefined();
+    expect([keyOf({ way: 'buy' }), keyOf({ way: 'import' }), keyOf({ way: 'mine' })]).not.toContain(keyOf({ make: [WATER] }));
+  });
+
+  it('从 P2 买进来，只自己产 P3 和 P4', () => {
+    const { scope } = planOf({ target: [P3, 30] });
+    expect(planetaryChoice(graph, scope.all, 'buyP2')).toEqual({ make: [P3], mine: [] });
+    expect(planetaryChoice(graph, scope.all, 'buyP3').make).toEqual([]);
+  });
+
+  it('每级挑便宜的：能找到要同时换两个才省的搭配，不替用户加采集', () => {
+    const { scope } = planOf({ target: [P3, 30] });
+    const costs = new Map([['', 100], [`${P3}`, 120], [`${COOLANT}`, 100], [`${P3},${COOLANT}`, 80]]);
+    const costOf = ({ make }: { make: number[] }) => costs.get(make.join()) ?? 200;
+    const seeds = (['buy', 'import'] as const).map((way) => planetaryChoice(graph, scope.all, way).make);
+    const found = cheapestPlanetary(graph, [P3, COOLANT, WATER, LIQUID], [], seeds, costOf);
+    expect(found).toEqual({ make: [P3, COOLANT], mine: [] });
+    // 算不出价格的不选
+    expect(cheapestPlanetary(graph, [P3], [], [[P3]], ({ make }) => (make.length ? Number.NaN : 5)).make).toEqual([]);
   });
 
   it('不占工业任务，总时间按填的天数算；互相供料的一起做，不叠加', () => {

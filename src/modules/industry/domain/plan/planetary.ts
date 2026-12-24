@@ -182,8 +182,8 @@ export function planetaryColonies(
   return { extraction, factory, total: parts.every((entry) => entry.colonies !== undefined) ? parts.reduce((sum, entry) => sum + entry.colonies!, 0) : undefined };
 }
 
-export const PLANETARY_WAYS = ['buy', 'import', 'mine'] as const;
-/** 直接买 / 买 P1 进来加工 / 从采集做到底 */
+export const PLANETARY_WAYS = ['buy', 'buyP3', 'buyP2', 'import', 'mine'] as const;
+/** 直接买 / 买 P3、P2、P1 进来加工 / 从采集做到底 */
 export type PlanetaryWay = (typeof PLANETARY_WAYS)[number];
 
 export interface PlanetaryChoice {
@@ -217,22 +217,58 @@ export function planetaryScope(graph: PiGraph, plan: ResolvedPlan): { roots: num
   return { roots: [...roots], all: planetaryBelow(graph, ...roots) };
 }
 
+/** 每种做法从哪一级开始自己产 */
+const LOWEST: Record<PlanetaryWay, number> = { buy: Number.POSITIVE_INFINITY, buyP3: 4, buyP2: 3, import: 2, mine: 1 };
+
 export function planetaryChoice(graph: PiGraph, scope: Iterable<number>, way: PlanetaryWay): PlanetaryChoice {
   const ids = [...scope];
   return {
-    make: way === 'buy' ? [] : ids.filter((typeID) => tierOf(graph, typeID) >= (way === 'mine' ? 1 : 2)),
+    make: ids.filter((typeID) => tierOf(graph, typeID) >= LOWEST[way]),
     mine: way === 'mine' ? ids.filter((typeID) => tierOf(graph, typeID) === 0) : [],
   };
 }
 
-/** 现在选的正好是哪一种；混着选的没有 */
-export function currentWay(graph: PiGraph, scope: ReadonlySet<number>, plan: ResolvedPlan): PlanetaryWay | undefined {
-  // 目标本身一定是自己产
-  const targets = new Set(plan.targets.map((target) => target.typeID));
-  const same = (ids: number[], chosen: (typeID: number) => boolean, tiers: (tier: number) => boolean) =>
-    [...scope].filter((typeID) => !targets.has(typeID) && tiers(tierOf(graph, typeID))).every((typeID) => ids.includes(typeID) === chosen(typeID));
-  return PLANETARY_WAYS.find((way) => {
-    const { make, mine } = planetaryChoice(graph, scope, way);
-    return same(make, (typeID) => plan.nodes.get(typeID)?.method === 'build', (tier) => tier > 0) && same(mine, (typeID) => !!plan.nodes.get(typeID)?.self, (tier) => tier === 0);
-  });
+/** 计划里真正自己产、自己采的是哪些；两种选法得到同样的计划时相等 */
+export function planetaryKey(graph: PiGraph, plan: ResolvedPlan): string {
+  const made = [...plan.nodes.values()].filter((node) => (node.recipe?.kind === 'planetary' && node.method === 'build' && node.runs > 0) || (!!node.self && graph.tier.has(node.typeID)));
+  return made
+    .map((node) => node.typeID)
+    .sort((a, b) => a - b)
+    .join();
+}
+
+/**
+ * 每一级买还是自己产，哪种搭配最省钱：从几种整套做法里最便宜的开始，逐个换着试，直到换哪个都不再省。
+ * 自己采的照 mine，不替用户加；P1 的原材料都是自己采的才会试着自己产。
+ */
+export function cheapestPlanetary(graph: PiGraph, scope: Iterable<number>, mine: readonly number[], seeds: readonly (readonly number[])[], costOf: (choice: PlanetaryChoice) => number): PlanetaryChoice {
+  const ids = [...scope];
+  const own = new Set(mine);
+  const open = ids
+    .filter((typeID) => tierOf(graph, typeID) >= 2 || (tierOf(graph, typeID) === 1 && graph.byOutput.get(typeID)!.inputs.every((input) => own.has(input.typeID))))
+    .sort((a, b) => tierOf(graph, b) - tierOf(graph, a) || a - b);
+  const tried = new Map<string, number>();
+  const score = (make: ReadonlySet<number>) => {
+    const list = open.filter((typeID) => make.has(typeID));
+    const key = list.join();
+    if (!tried.has(key)) {
+      const cost = costOf({ make: list, mine: [...own] });
+      tried.set(key, Number.isFinite(cost) ? cost : Number.POSITIVE_INFINITY);
+    }
+    return tried.get(key)!;
+  };
+  let best = new Set<number>();
+  for (const seed of seeds) if (score(new Set(seed)) < score(best)) best = new Set(seed);
+  for (let improved = true; improved; ) {
+    improved = false;
+    for (const typeID of open) {
+      const next = new Set(best);
+      if (!next.delete(typeID)) next.add(typeID);
+      if (score(next) < score(best) - 0.01) {
+        best = next;
+        improved = true;
+      }
+    }
+  }
+  return { make: open.filter((typeID) => best.has(typeID)), mine: [...own] };
 }

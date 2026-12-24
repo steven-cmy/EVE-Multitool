@@ -2,7 +2,7 @@
 /** 按地点的物料清单：每个地点一组，写明要备齐什么、已有多少、还缺多少、缺的从哪里来 */
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { bomText, boughtAt, boughtHere, buyDates, outstanding, shortOf, type BomLine, type BomSite, type BomSource } from '@/modules/industry/domain/plan/bom';
+import { bomText, boughtAt, boughtHere, buyDates, madeHere, outsideOf, outstanding, purchases, type BomLine, type BomSite, type BomSource } from '@/modules/industry/domain/plan/bom';
 import { newSelfSource } from '@/modules/industry/domain/plan/supply';
 import { copyText } from '@/modules/industry/store/copyText';
 import type { usePlan } from '@/modules/industry/store/usePlan';
@@ -35,10 +35,12 @@ const batchOptions = (site: BomSite) => [
 const rows = (site: BomSite) => {
   const cost = (line: BomLine) => boughtHere(line)?.cost ?? 0;
   return site.lines
-    .filter((line) => !onlyShort.value || shortOf(line) > 0)
+    .filter((line) => !madeHere(line) && (!onlyShort.value || outsideOf(line) > 0))
     .filter((line) => batchOf(site) === undefined || boughtHere(line)?.batches.some((batch) => batch.at === batchOf(site)))
     .sort((a, b) => b.missing - a.missing || (cost(b) || 0) - (cost(a) || 0) || a.typeID - b.typeID);
 };
+/** 就在这里做出来的，分开列，免得当成还要准备 */
+const made = (site: BomSite) => (batchOf(site) === undefined ? site.lines.filter(madeHere) : []);
 const costAt = (site: BomSite, line: BomLine) => boughtHere(line)?.batches.find((batch) => batch.at === batchOf(site))?.cost ?? boughtHere(line)!.cost;
 const sourceText = (site: BomSite, source: BomSource) => {
   const what = source.kind === 'haul' ? i18n.t('plan.bom.from.haul', { place: placeName(source.from ?? 0) }) : i18n.t(`plan.bom.from.${source.kind}`);
@@ -64,7 +66,7 @@ const canSelf = (line: BomLine) => {
 const copied = ref<number>();
 const toCopy = (site: BomSite) => {
   const at = batchOf(site);
-  return at === undefined ? outstanding(site) : boughtAt(site, at);
+  return at !== undefined ? boughtAt(site, at) : buysAt(site) ? purchases(site) : outstanding(site);
 };
 const copy = async (site: BomSite) => {
   copied.value = (await copyText(bomText(toCopy(site), props.nameOf))) ? site.place : undefined;
@@ -97,7 +99,7 @@ const copy = async (site: BomSite) => {
             @update:value="(value: number) => (picked = { ...picked, [site.place]: value })"
           />
           <span v-if="buysAt(site)">{{ i18n.t('plan.bom.spend') }} <b><PriceText v-if="Number.isFinite(totalOf(site))" inline compact :value="totalOf(site)" /><template v-else>—</template></b></span>
-          <n-button size="small" :disabled="!toCopy(site).length" :title="i18n.t('plan.bom.copyTip')" @click="copy(site)">{{ i18n.t(copied === site.place ? 'plan.shopping.copied' : batchOf(site) === undefined ? 'plan.bom.copy' : 'plan.stage.copy') }}</n-button>
+          <n-button size="small" :disabled="!toCopy(site).length" :title="i18n.t(buysAt(site) ? 'plan.bom.buyTip' : 'plan.bom.copyTip')" @click="copy(site)">{{ i18n.t(copied === site.place ? 'plan.shopping.copied' : batchOf(site) !== undefined ? 'plan.stage.copy' : buysAt(site) ? 'plan.bom.copyBuy' : 'plan.bom.copy') }}</n-button>
         </header>
         <p v-if="!rows(site).length" class="bp-note">{{ i18n.t('plan.bom.complete') }}</p>
         <div v-else class="bom-table" role="table">
@@ -117,7 +119,7 @@ const copy = async (site: BomSite) => {
             </span>
             <span role="cell" class="num bom-need"><small>{{ i18n.t('plan.bom.need') }}</small>{{ whole(line.need) }}</span>
             <span role="cell" class="num bom-have"><small>{{ i18n.t('plan.bom.have') }}</small>{{ whole(line.have) }}</span>
-            <span role="cell" class="num bom-short" :class="{ 'is-done': shortOf(line) === 0 }"><small>{{ i18n.t('plan.bom.short') }}</small>{{ shortOf(line) > 0 ? whole(shortOf(line)) : '✓' }}</span>
+            <span role="cell" class="num bom-short" :class="{ 'is-done': outsideOf(line) === 0 }"><small>{{ i18n.t('plan.bom.short') }}</small>{{ outsideOf(line) > 0 ? whole(outsideOf(line)) : '✓' }}</span>
             <span role="cell" class="bom-source">
               <span v-for="source in line.sources" :key="`${source.kind}-${source.from}`">{{ sourceText(site, source) }}</span>
               <span v-if="line.missing > 0" class="bom-missing">⚠ {{ i18n.t('plan.bom.missing', { n: whole(line.missing) }) }}</span>
@@ -135,6 +137,15 @@ const copy = async (site: BomSite) => {
             </span>
           </div>
         </div>
+        <details v-if="made(site).length" class="plan-bom-made">
+          <summary>{{ i18n.t('plan.bom.made', { n: made(site).length }) }}</summary>
+          <ul>
+            <li v-for="line in made(site)" :key="line.typeID">
+              <TypeLabel :type-id="line.typeID" :name="nameOf(line.typeID)" />
+              <span class="bp-note">{{ [line.have > 0 ? `${i18n.t('plan.bom.have')} ${whole(line.have)}` : '', ...line.sources.map((source) => sourceText(site, source))].filter(Boolean).join(' · ') }}</span>
+            </li>
+          </ul>
+        </details>
       </section>
     </template>
   </div>
@@ -209,6 +220,30 @@ const copy = async (site: BomSite) => {
 }
 .bom-row.is-missing {
   background: var(--danger-soft);
+}
+
+.plan-bom-made {
+  margin-top: var(--s2);
+}
+.plan-bom-made summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.plan-bom-made ul {
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: var(--s1) var(--s3);
+}
+.plan-bom-made li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-width: 0;
 }
 @media (max-width: 1000px) {
   .bom-head {

@@ -1427,15 +1427,21 @@
         "buy": "comprar aquí:",
         "self": "producción propia:",
         "planet": "producido en planetas de aquí:"
-      }
+      },
+      "copyBuy": "Copiar lo que hay que comprar",
+      "buyTip": "Columnas de nombre y cantidad; solo lo que se compra aquí",
+      "made": "{n} artículos se hacen aquí, no hay que traerlos"
     },
     "planetary": {
       "title": "Industria planetaria: comprar o producir",
-      "note": "En el árbol puedes elegir comprar o producir cada nivel de P1 a P4. Aquí se comparan enfoques completos. La materia prima que extraes cuesta lo que obtendrías al venderla ahora.",
+      "note": "En el árbol puedes elegir comprar o producir cada nivel de P1 a P4. Aquí se comparan enfoques completos; los resultados iguales aparecen una vez. La materia prima que extraes cuesta lo que obtendrías al venderla ahora.",
       "way": {
         "buy": "Comprar todo",
+        "buyP3": "Comprar P3 y procesarlo",
+        "buyP2": "Comprar P2 y procesarlo",
         "import": "Comprar P1 y procesarlo",
         "mine": "Extraer y producir todo",
+        "cheapest": "Comprar o procesar, lo más barato por nivel",
         "now": "Elegido por niveles"
       },
       "use": "Usar",
@@ -1448,7 +1454,8 @@
       "over": "Supera los {n} planetas que permiten tus habilidades. Con más días hacen falta menos planetas.",
       "estimate": "El número de planetas es una estimación. Tus habilidades permiten {n} a la vez. La tasa de aduanas y la producción por unidad de extracción se cambian en la página de industria planetaria y se comparten.",
       "ships": "Se llevan a otro planeta para seguir",
-      "shipsNote": "Los marcados pagan una vez exportación e importación. Los demás se quedan en el mismo planeta y no pagan."
+      "shipsNote": "Los marcados pagan una vez exportación e importación. Los demás se quedan en el mismo planeta y no pagan.",
+      "lowest": "Menor coste"
     },
     "bp": {
       "title": "Origen del plano",

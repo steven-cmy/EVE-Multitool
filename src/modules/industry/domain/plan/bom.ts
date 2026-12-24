@@ -203,13 +203,29 @@ export const shortOf = (line: BomLine): number => {
   const short = line.need - line.have;
   return short > EPSILON ? short : 0;
 };
+/** 就在这个地点做出来的 */
+const localOf = (line: BomLine): number => line.sources.reduce((sum, source) => sum + (LOCAL.includes(source.kind) ? source.quantity : 0), 0);
+/** 还要从外面弄来多少：当地造、当地精炼的不算缺 */
+export const outsideOf = (line: BomLine): number => {
+  const outside = shortOf(line) - localOf(line);
+  return outside > EPSILON ? outside : 0;
+};
+/** 缺的全部就在这里做，不用另外准备 */
+export const madeHere = (line: BomLine): boolean => localOf(line) > 0 && outsideOf(line) === 0;
 /** 在这个地点买的 */
 export const boughtHere = (line: BomLine): BomSource | undefined => line.sources.find((source) => source.kind === 'buy');
 
 /** 这个地点还要从外面弄来的：当地造和当地精炼的不列 */
 export const outstanding = (site: BomSite): { typeID: number; quantity: number }[] =>
   site.lines.flatMap((line) => {
-    const quantity = shortOf(line) - line.sources.reduce((sum, source) => sum + (LOCAL.includes(source.kind) ? source.quantity : 0), 0);
+    const quantity = outsideOf(line);
+    return quantity > 0 ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
+  });
+
+/** 在这个地点要买的：会从别处运来的不列，免得买重 */
+export const purchases = (site: BomSite): { typeID: number; quantity: number }[] =>
+  site.lines.flatMap((line) => {
+    const quantity = (boughtHere(line)?.quantity ?? 0) + line.missing;
     return quantity > EPSILON ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
   });
 

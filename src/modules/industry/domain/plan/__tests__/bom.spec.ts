@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bomOf, bomText, boughtHere, outstanding, shortOf, type BomSite } from '../bom';
+import { bomOf, bomText, boughtHere, madeHere, outsideOf, outstanding, purchases, shortOf, type BomSite } from '../bom';
 import { ANYWHERE, finishStep, startStep, type Flow, type PlanRun, type RunStep } from '../run';
 
 const [JITA, HOME, REACT] = [1, 2, 3];
@@ -45,6 +45,11 @@ describe('按地点的物料清单', () => {
     // 买的只在采购地点算一次
     expect(sites.flatMap((site) => site.lines).reduce((sum, line) => sum + (boughtHere(line)?.quantity ?? 0), 0)).toBe(100);
     expect(outstanding(sites[1]!)).toEqual([{ typeID: BAR, quantity: 100 }]);
+    // 要运来的不能再买一次；当地造的不算还缺
+    expect([purchases(sites[0]!), purchases(sites[1]!)]).toEqual([[{ typeID: BAR, quantity: 100 }], []]);
+    const part = lineOf(sites, HOME, PART)!;
+    expect([madeHere(part), outsideOf(part), shortOf(part)]).toEqual([true, 0, 5]);
+    expect(madeHere(lineOf(sites, HOME, BAR)!)).toBe(false);
   });
 
   it('跟着执行进度变：买到的算已有，路上的单独写，用掉的不再要', () => {
