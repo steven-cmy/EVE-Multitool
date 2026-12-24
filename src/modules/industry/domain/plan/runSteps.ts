@@ -12,6 +12,7 @@ import { ANYWHERE, gotOf, isOpen, partial, progressOf, settle, usable, type Flow
 import { runTotals, type RunTotals } from './runStock';
 import { pileTotal, type PileUse } from './stockpile';
 import type { ShoppingLine } from './shopping';
+import { stageBuys } from './staging';
 
 /** 还要造多少目标：卖掉的、手上的、正在造的都不用再造 */
 export function remainingTargets(targets: readonly PlanTarget[], ledger: Ledger): PlanTarget[] {
@@ -141,7 +142,7 @@ export interface StepInput {
   plan: ResolvedPlan;
   freight: PlanFreight;
   sites: FreightSites;
-  freightInput: Pick<FreightInput, 'volumes' | 'materialPrices' | 'productPrices'>;
+  freightInput: Pick<FreightInput, 'volumes' | 'materialPrices' | 'productPrices' | 'contexts'>;
   assignment: AssignResult;
   shopping: readonly ShoppingLine[];
   refining?: RefiningMix;
@@ -155,6 +156,9 @@ export interface StepInput {
   sold?: ReadonlyMap<number, number>;
   /** 每次重排用新的编号，不和留下来的撞上 */
   revision: number;
+  /** 每隔几天买一次；没填或 0 就是一开始全部买齐 */
+  buyEvery?: number;
+  links?: readonly (readonly [number, number])[];
 }
 
 const known = (value: number | undefined) => (value !== undefined && Number.isFinite(value) ? value : undefined);
@@ -314,7 +318,7 @@ export function buildSteps(input: StepInput): RunStep[] {
       end: at(input.delivered),
     });
   }
-  return steps;
+  return input.buyEvery ? stageBuys(steps, { every: input.buyEvery * 86_400, now, freight, freightInput: input.freightInput, links: input.links ?? [] }) : steps;
 }
 
 /** 两地之间没有运输步骤的，东西直接能用；卖出地点也一样 */

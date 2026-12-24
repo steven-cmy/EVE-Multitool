@@ -207,6 +207,9 @@ export interface StepState {
 }
 
 export function stepState(run: PlanRun, step: RunStep, ledger = ledgerOf(run)): StepState {
+  const order = new Map(run.steps.map((entry, index) => [entry, index]));
+  const rank = (entry: RunStep) => order.get(entry) ?? 0;
+  const earlier = (a: RunStep, b: RunStep) => a.start - b.start || rank(a) - rank(b);
   const state: StepState = { ready: true, waiting: [], missing: [] };
   if (step.job?.original) {
     for (const other of run.steps) if (other.asset && isOpen(other) && other.gives.some((flow) => flow.typeID === step.job!.blueprintTypeID)) state.waiting.push(other.id);
@@ -219,15 +222,27 @@ export function stepState(run: PlanRun, step: RunStep, ledger = ledgerOf(run)): 
     if (enough(have, need)) continue;
     state.ready = false;
     let expected = have;
+    // 分几次送来的，先到的给先开工的用；轮到这一步时够了就不等后面几次
+    let before = 0;
+    const suppliers: { other: RunStep; quantity: number }[] = [];
     for (const other of run.steps) {
       if (other.id === step.id || !isOpen(other)) continue;
       const quantity = other.gives.reduce(
         (sum, given) => sum + (given.typeID === flow.typeID && places.includes(given.place) ? given.quantity - gotOf(other, given.typeID) : 0),
         0,
       );
-      if (quantity <= 0) continue;
+      if (quantity > 0) suppliers.push({ other, quantity });
+      if (other.status === 'doing' && !partial(other)) continue;
+      for (const taken of other.takes) {
+        if (taken.typeID === flow.typeID && earlier(other, step) < 0 && sourcesOf(run, taken.place).some((place) => place !== ANYWHERE && places.includes(place))) {
+          before += taken.quantity - (partial(other) ? gotOf(other, taken.typeID) : 0);
+        }
+      }
+    }
+    suppliers.sort((a, b) => a.other.end - b.other.end || rank(a.other) - rank(b.other));
+    for (const { other, quantity } of suppliers) {
+      if (!enough(expected, need + before) && !state.waiting.includes(other.id)) state.waiting.push(other.id);
       expected += quantity;
-      if (!state.waiting.includes(other.id)) state.waiting.push(other.id);
     }
     if (!enough(expected, need)) state.missing.push({ ...flow, quantity: need - expected });
   }
@@ -307,7 +322,9 @@ export function openBefore(run: PlanRun, id: string): RunStep[] {
   return result;
 }
 
-/** 按现在的进度往后推每一步的起止。任务要等槽位，不早于计划；买、运、卖前面好了就能开始 */
+/** 任务要等槽位，采购和运材料可能分几批：都不早于计划 */
+const onSchedule = (step: RunStep) => !!step.job || (step.kind === 'buy' && !step.self) || !!step.leg?.key.startsWith('in:');
+/** 按现在的进度往后推每一步的起止；不按计划时间的，前面好了就能开始 */
 export function projectTimes(run: PlanRun, now: number): Map<string, { start: number; end: number }> {
   const times = new Map<string, { start: number; end: number }>();
   const byId = new Map(run.steps.map((step) => [step.id, step]));
@@ -322,7 +339,7 @@ export function projectTimes(run: PlanRun, now: number): Map<string, { start: nu
       times.set(step.id, { start: step.startedAt ?? now, end: Math.max(now, step.dueAt ?? step.end) });
     } else {
       times.set(step.id, { start: now, end: now });
-      const start = Math.max(now, step.job ? step.start : now, ...stepState(run, step, ledger).waiting.map((id) => visit(byId.get(id)!).end));
+      const start = Math.max(now, onSchedule(step) ? step.start : now, ...stepState(run, step, ledger).waiting.map((id) => visit(byId.get(id)!).end));
       times.set(step.id, { start, end: start + (step.end - step.start) });
     }
     return times.get(step.id)!;

@@ -7,6 +7,7 @@ import { timeTicks } from '@/modules/industry/domain/plan/gantt';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import { formatCompactPrice } from '@/shared/price/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import PlanBuyEvery from './PlanBuyEvery.vue';
 import './planCharts.css';
 
 const props = defineProps<{
@@ -16,6 +17,7 @@ const props = defineProps<{
   now?: number;
 }>();
 const sellDays = defineModel<number | undefined>('sellDays');
+const buyEvery = defineModel<number>('buyEvery', { required: true });
 const i18n = useI18n();
 
 const HEIGHT = 260;
@@ -111,6 +113,7 @@ const table = computed(() => {
           @update:value="(value: number | null) => (sellDays = value ?? undefined)"
         />
       </label>
+      <PlanBuyEvery v-if="now === undefined" v-model="buyEvery" />
       <p class="bp-note">{{ i18n.t(sellDays === undefined ? 'plan.capital.sellAsk' : 'plan.capital.sellNote') }}</p>
     </div>
     <n-skeleton v-if="loading" text :repeat="4" />
@@ -161,7 +164,7 @@ const table = computed(() => {
         <span class="plan-capital-sum">{{ i18n.t('plan.pile.total') }}<b class="num">{{ formatCompactPrice(hover.point.total) }}</b></span>
       </div>
     </div>
-    <p v-if="capital" class="bp-note">{{ i18n.t('plan.capital.note') }}</p>
+    <p v-if="capital" class="bp-note">{{ i18n.t('plan.capital.note') }} {{ i18n.t(buyEvery > 0 ? 'plan.stage.noteEvery' : 'plan.stage.noteOnce', { n: buyEvery }) }}</p>
     <details v-if="capital">
       <summary class="bp-note">{{ i18n.t('plan.capital.table') }}</summary>
       <div class="bp-table-wrap">

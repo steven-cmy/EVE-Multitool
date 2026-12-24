@@ -15,6 +15,7 @@ import PlanPlanetary from '@/modules/industry/ui/Plan/PlanPlanetary.vue';
 import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
+import { isCapitalObjective } from '@/modules/industry/domain/plan/capitalSearch';
 import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
 import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
@@ -232,6 +233,12 @@ const adopt = () => {
   if (!optimal) return;
   store.adoptOptimum(optimal.methods, optimal.inventions);
   collapseAll();
+};
+/** 按资金挑的方案要先看过对比再采用 */
+const byCapital = computed(() => isCapitalObjective(store.state.objective));
+const openOptimize = () => {
+  tab.value = 'optimize';
+  void nextTick(() => document.querySelector('.plan-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 };
 const setAll = (method: 'buy' | 'build') => {
   store.buildOnly(method === 'build' ? recipeTypes.value : []);
@@ -530,8 +537,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
-            <n-button size="small" type="primary" :disabled="!data.optimal.value || data.disagreements.value.size === 0" @click="adopt">{{
-              i18n.t(store.state.objective === 'minCost' ? 'plan.tools.cheapest' : 'plan.opt.adopt')
+            <n-button size="small" type="primary" :disabled="!byCapital && (!data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
+              i18n.t(store.state.objective === 'minCost' ? 'plan.tools.cheapest' : byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
             <n-button size="small" :disabled="!anyBuilt" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
             <n-button size="small" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
@@ -623,6 +630,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           <PlanCapital
             v-else-if="shownView === 'capital'"
             :sell-days="store.state.sellDays"
+            :buy-every="store.state.buyEvery"
+            @update:buy-every="(days) => store.setBuyEvery(days)"
             :capital="data.capital.value"
             :loading="data.pricesLoading.value"
             :now="run && !run.finishedAt ? data.now.value : undefined"
@@ -672,7 +681,21 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :optimal-summary="data.optimalSummary.value"
             :disagreements="data.disagreements.value.size"
             :only-disagree="onlyDisagree"
-            :loading="data.pricesLoading.value || !data.optimal.value"
+            :loading="data.pricesLoading.value || (!byCapital && !data.optimal.value)"
+            :current-capital="data.currentCapital.value?.found"
+            :optimal-capital="data.optimalCapital.value"
+            :running="!!run"
+            :searching="data.capitalSearch.searching.value"
+            :tried="data.capitalSearch.result.value?.tried ?? data.capitalSearch.tried.value"
+            :best="data.capitalSearch.result.value?.trial.score"
+            :stopped="!!data.capitalSearch.result.value?.stopped"
+            :min-profit="store.state.minProfit"
+            :budget="store.state.budget"
+            :buy-every="store.state.buyEvery"
+            :can-undo="!!store.previous"
+            @undo="store.undoMethods()"
+            @limits="(value) => store.setCapitalLimits(value)"
+            @buy-every="(days) => store.setBuyEvery(days)"
             :name-of="nameOf"
             @objective="(value) => store.setObjective(value)"
             @slot="(value) => store.setSlotHourValue(value)"

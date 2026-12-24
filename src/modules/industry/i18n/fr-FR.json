@@ -717,13 +717,17 @@
         "minCost": "Coût minimal",
         "maxProfit": "Profit maximal",
         "maxIskPerHour": "ISK par heure maximal",
-        "minTime": "Durée minimale"
+        "minTime": "Durée minimale",
+        "minCapital": "Capital immobilisé minimal",
+        "maxReturn": "Rendement du capital maximal"
       },
       "objectiveNote": {
         "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée).",
         "maxProfit": "Comme le coût minimal, mais chaque heure de tâche est valorisée à la valeur ci-dessous (objectifs et revenu fixes). À 0, identique au coût minimal.",
         "maxIskPerHour": "Maximise profit ÷ heures de tâche totales (itératif). Les plans sans tâche n’ont pas de valeur horaire et sont ignorés ; la valeur ci-dessous est un plancher.",
-        "minTime": "Fin la plus rapide : tout objet ayant un prix est acheté, les objectifs eux-mêmes sont fabriqués."
+        "minTime": "Fin la plus rapide : tout objet ayant un prix est acheté, les objectifs eux-mêmes sont fabriqués.",
+        "minCapital": "Essaie l’achat ou la fabrication de chaque composant, déroule tout le plan dans le temps et cherche le pic le plus bas. Sources des plans, production planétaire et transport restent inchangés.",
+        "maxReturn": "Essaie l’achat ou la fabrication de chaque composant et cherche le meilleur rendement par jour (bénéfice ÷ capital moyen ÷ jours). Sans délai de vente, le calcul s’arrête quand les produits sont prêts. Sources des plans, production planétaire et transport restent inchangés."
       },
       "slotValue": "Valeur d’une heure de tâche",
       "adopt": "Adopter l’optimum",
@@ -743,7 +747,19 @@
         "noBuyPrice": "Pas de prix d’achat"
       },
       "capacityDropped": "Limite d’emplacements : ces objets sont achetés au lieu d’être fabriqués pour rester dans la fenêtre de planification : {names}",
-      "capacityOver": "Limite d’heures d’emplacement toujours dépassée : les fabrications restantes sont fixées ou sont les cibles."
+      "capacityOver": "Limite d’heures d’emplacement toujours dépassée : les fabrications restantes sont fixées ou sont les cibles.",
+      "minProfit": "Bénéfice minimum (ISK)",
+      "budget": "Pic maximum (ISK)",
+      "noLimit": "Sans limite",
+      "buyOnce": "Tout est acheté au début. Acheter en plusieurs fois immobilise en général moins de capital.",
+      "runningNote": "Indisponible pendant l’exécution. Revenez à la planification pour comparer.",
+      "finish": "Produits prêts",
+      "perDay": "Rendement du capital par jour",
+      "searching": "Comparaison en cours, {n} essayés…",
+      "stopped": "Arrêté après {n} essais. Il peut y avoir mieux. Adoptez-le pour poursuivre.",
+      "unmetProfit": "Aucune option n’atteint ce bénéfice. Le plus élevé trouvé est",
+      "unmetBudget": "Aucune option ne respecte cette limite. Le pic le plus bas trouvé est",
+      "compare": "Comparer le capital"
     },
     "inv": {
       "t2": "Copie de plan T2",
@@ -1194,7 +1210,9 @@
         "jobs": "Changements de tâches (cycles)",
         "apply": "Appliquer"
       },
-      "unsure": "Connu après replanification"
+      "unsure": "Connu après replanification",
+      "plannedAt": "prévu {at}",
+      "waitBuy": "Rien à faire pour le moment. Le prochain achat est le {at}."
     },
     "pile": {
       "title": "Réserve",
@@ -1263,7 +1281,7 @@
       "time": "Temps",
       "table": "Afficher en tableau",
       "chart": "Capital dans le temps, maximum {peak} après {time}",
-      "note": "Le capital est le coût déjà payé et pas encore récupéré par la vente. Un matériau devenu produit change seulement de catégorie. Tous les matériaux sont supposés achetés au début. Cautions et stock existant exclus. Rendement = bénéfice divisé par le capital moyen.",
+      "note": "Le capital est le coût déjà payé et pas encore récupéré par la vente. Un matériau devenu produit change seulement de catégorie. Cautions et stock existant exclus. Rendement = bénéfice divisé par le capital moyen.",
       "kind": {
         "materials": "Matériaux",
         "making": "En production",
@@ -1453,6 +1471,19 @@
       "copyNote": "Utilise les ME et TE de l’original de votre bibliothèque.",
       "copyAssumed": "Pas d’original dans votre bibliothèque : ME 10 et TE 20 supposés. Il faut un original pour copier.",
       "originalNote": "Un original est réutilisable et revendable : son prix compte comme trésorerie immobilisée, pas comme coût. Un seul travail à la fois par original."
+    },
+    "stage": {
+      "label": "Achat des matériaux",
+      "once": "Tout au début",
+      "every": "Tous les {n} jours",
+      "tip": "En plusieurs fois, chaque matériau est acheté à temps pour le travail qui l’utilise, transport compris. Aucun travail ne commence plus tard.",
+      "all": "Tous les achats",
+      "batch": "N° {n} · {at}",
+      "times": "{text} ({list})",
+      "comma": ", ",
+      "copy": "Copier cet achat",
+      "noteOnce": "On suppose que tous les matériaux sont achetés au début.",
+      "noteEvery": "Les matériaux sont achetés tous les {n} jours, avant leur utilisation."
     }
   },
   "prices": {
