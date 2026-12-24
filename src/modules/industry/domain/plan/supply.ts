@@ -9,7 +9,8 @@ import type { ResolvedPlan } from './resolve';
 import { SUPPLY_TOOLS, type SelfSource, type SupplyTool } from './types';
 
 /** 新标成自产的：按卖掉能拿多少算，产量还没填 */
-export const newSelfSource = (via?: SupplyTool): SelfSource => ({ unitCost: 0, perHour: 0, market: true, via });
+/** 行星上采集不用付钱，海关税另外算 */
+export const newSelfSource = (via?: SupplyTool): SelfSource => ({ unitCost: 0, perHour: 0, market: true, via, ...(via === 'pi' ? { spend: 0 } : {}) });
 
 const amount = (value: unknown): number | undefined => {
   const parsed = typeof value === 'number' ? value : typeof value === 'string' && value !== '' ? Number(value) : Number.NaN;
