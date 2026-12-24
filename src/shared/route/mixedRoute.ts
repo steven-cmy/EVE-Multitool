@@ -9,6 +9,7 @@ import type { LegKind } from './legKinds';
 import { pickedJumpRoute } from './routePlan';
 import { gateAvoided, type RouteAvoid } from './routeAvoid';
 import { findRoute, type RouteMode } from './routing';
+import { securityClass } from './security';
 import type { MapSystem } from './types';
 
 /**
@@ -24,7 +25,7 @@ export interface RouteLeg {
   /** 途经的星系，含两端；走不通时为空 */
   systems: number[];
   failed?: LegFailure;
-  /** 跳跃段用的是用户自己挑的站 */
+  /** 途中每一站都是定好的：用户挑的，或自动找出来的 */
   picked?: boolean;
 }
 
@@ -42,6 +43,26 @@ export interface MixedPlan {
   picks?: ReadonlyMap<string, readonly number[]>;
 }
 
+/** 定好的过门路线；有一道门不能走，或经过要避开的星系时返回 undefined，改用自动路线 */
+function pickedGateRoute(
+  systems: ReadonlyMap<number, MapSystem>,
+  graph: GateGraph,
+  { avoid, limits, mode }: MixedPlan,
+  route: readonly number[],
+): number[] | undefined {
+  const open = route.slice(1).every((id, index) => {
+    const here = route[index]!;
+    if (!graph.get(here)?.includes(id) || gateAvoided(avoid, here, id)) return false;
+    if (limits && gateBlocked(systems.get(id), limits)) return false;
+    if (index === route.length - 2) return true;
+    return (
+      !avoid.systems.has(id) &&
+      (mode !== 'highsec' || securityClass(systems.get(id)?.security ?? 0) === 'high')
+    );
+  });
+  return open ? [...route] : undefined;
+}
+
 export const legKey = (from: number, to: number): string => `${from}>${to}`;
 
 export function planLegs(
@@ -56,8 +77,11 @@ export function planLegs(
     const kind = plan.kinds[index] ?? 'gate';
     const fail = (failed: LegFailure): RouteLeg => ({ kind, from, to, systems: [], failed });
     const goal = systems.get(to);
+    const picks = plan.picks?.get(legKey(from, to));
     if (kind === 'gate') {
       if (limits && from !== to && gateBlocked(goal, limits)) return fail('entry');
+      const fixed = picks && pickedGateRoute(systems, graph, plan, [from, ...picks, to]);
+      if (fixed) return { kind, from, to, systems: fixed, picked: true };
       const path = findRoute(graph, from, to, {
         mode: plan.mode,
         avoid,
@@ -70,7 +94,6 @@ export function planLegs(
     if (from >= FIRST_UNKNOWN_SPACE_ID) return fail('departure');
     if (goal && !canJumpTo(goal)) return fail('landing');
     if (!range) return fail('ship');
-    const picks = plan.picks?.get(legKey(from, to));
     const picked =
       picks && pickedJumpRoute(systems, { from, to, via: [], avoid: [...avoid] }, range, picks);
     if (picked) return { kind, from, to, systems: picked, picked: true };
@@ -81,12 +104,12 @@ export function planLegs(
 
 // ---- 地址栏 ----
 
-/** 自己挑过的站：把每个跳跃段的站和途经点连成一串，和只有跳跃时的写法一样 */
+/** 定好的站：把每一段的站和途经点连成一串 */
 export function picksText(legs: readonly RouteLeg[]): string {
   if (!legs.some((leg) => leg.picked)) return '';
   return legs
     .flatMap((leg, index) => [
-      ...(leg.kind === 'jump' ? leg.systems.slice(1, -1) : []),
+      ...(leg.picked ? leg.systems.slice(1, -1) : []),
       ...(index < legs.length - 1 ? [leg.to] : []),
     ])
     .join(',');

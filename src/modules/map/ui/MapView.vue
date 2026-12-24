@@ -275,6 +275,7 @@ import {
 } from '../domain/mapLabels';
 import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
+import { holdsText, parseHolds } from '../domain/editRoute';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
 import { kindsText, parseKinds } from '@/shared/route/legKinds';
@@ -406,6 +407,9 @@ const plan = useRoutePlan(
     conservation: level('jfc'),
     freighters: level('jf'),
     align: Number(query('align')) > 0 ? Number(query('align')) : null,
+    speed: Number(query('speed')) > 0 ? Number(query('speed')) : null,
+    auto: numbers(query('auto')),
+    holds: parseHolds(query('holds'), firstStops),
     filter: PLACE_FILTERS.find((id) => id === query('stop')) ?? 'any',
     // 还没选好起点和终点时，也要记住打开的是跳跃
     kinds: parseKinds(query('legs'), Math.max(1, firstStops.length - 1), oldJump ? 'jump' : 'gate'),
@@ -421,6 +425,8 @@ const planState = [
   plan.conservation,
   plan.freighters,
   plan.align,
+  plan.speed,
+  plan.holds,
   plan.filter,
   plan.kinds,
   plan.legs,
@@ -443,6 +449,9 @@ watch([...urlState, ...planState, period, playersOnly, variantQuery, entityRef, 
   const ship = plan.shipID.value;
   put('ship', ship);
   put('align', ship ? plan.align.value : undefined);
+  put('speed', ship ? plan.speed.value : undefined);
+  put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
+  put('holds', holdsText(stops.value, plan.holds.value));
   if (ship && plan.hasJump.value) {
     put('jdc', plan.calibration.value);
     put('jfc', plan.conservation.value !== 5 ? plan.conservation.value : undefined);

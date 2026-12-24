@@ -1,5 +1,6 @@
 import { keepKinds, type LegKind } from '@/shared/route/legKinds';
 import { legKey, type RouteLeg } from '@/shared/route/mixedRoute';
+import type { FastestStep } from '@/shared/route/fastest';
 import type { RouteOffer } from '@/shared/route/routePlan';
 
 /** 可以改的那部分路线：起点、途经点、终点，每一段的走法，和自己挑过的跳跃站 */
@@ -7,6 +8,8 @@ export interface RouteDraft {
   stops: readonly number[];
   kinds: readonly LegKind[];
   picks: ReadonlyMap<string, readonly number[]>;
+  /** legKey → 多等几分钟：跳跃段每一跳之前（冷却结束后）各一个，过门段出发前一个 */
+  holds?: ReadonlyMap<string, readonly number[]>;
 }
 
 /** 跳跃段的一部分单独成段时，中途每一站照旧 */
@@ -15,8 +18,17 @@ const keepStations = (picks: Map<string, readonly number[]>, systems: readonly n
     picks.set(legKey(systems[0]!, systems[systems.length - 1]!), systems.slice(1, -1));
 };
 
+/** 改过的那一段不再多等，其他段照旧 */
+const dropHold = (draft: RouteDraft, leg: number) => {
+  if (!draft.holds) return undefined;
+  const holds = new Map(draft.holds);
+  holds.delete(legKey(draft.stops[leg]!, draft.stops[leg + 1]!));
+  return holds;
+};
+
 export const setKind = (draft: RouteDraft, leg: number, kind: LegKind): RouteDraft => ({
   ...draft,
+  holds: dropHold(draft, leg),
   kinds: draft.kinds.map((old, index) => (index === leg ? kind : old)),
 });
 
@@ -48,6 +60,7 @@ export function hopByGate(
       ...draft.kinds.slice(leg + 1),
     ],
     picks,
+    holds: dropHold(draft, leg),
   };
 }
 
@@ -68,6 +81,7 @@ export function gateFrom(
       stops: [...stops.slice(0, leg + 1), systems[at]!, target, ...stops.slice(leg + 1)],
       kinds: [...kinds.slice(0, leg), 'jump', 'gate', ...kinds.slice(leg)],
       picks,
+      holds: dropHold(draft, leg),
     };
   }
   const next = at === 0 ? leg : leg + 1;
@@ -75,6 +89,7 @@ export function gateFrom(
     stops: [...stops.slice(0, next + 1), target, ...stops.slice(next + 1)],
     kinds: [...kinds.slice(0, next), 'gate', ...kinds.slice(next)],
     picks,
+    holds: draft.holds,
   };
 }
 
@@ -105,12 +120,13 @@ export function swapStation(
 ): RouteDraft {
   const here = legs[leg]!.systems;
   const picks = new Map(draft.picks);
+  const holds = dropHold(draft, leg);
   if (at < here.length - 1) {
     picks.set(
       legKey(here[0]!, here[here.length - 1]!),
       here.slice(1, -1).map((old, index) => (index === at - 1 ? id : old)),
     );
-    return { ...draft, picks };
+    return { ...draft, picks, holds };
   }
   keepStations(picks, [...here.slice(0, -1), id]);
   keepStations(picks, [id, ...legs[leg + 1]!.systems.slice(1)]);
@@ -118,7 +134,68 @@ export function swapStation(
     ...draft,
     stops: draft.stops.map((old, index) => (index === leg + 1 ? id : old)),
     picks,
+    holds,
   };
+}
+
+/**
+ * 自动找到的路线：连着的过门、连着的跳跃各成一段，途中每一站和多等的时间都定下来。
+ * auto 是自动加的途经点；再找一次时不算用户的要求。
+ */
+export function foundDraft(
+  wanted: readonly number[],
+  steps: readonly FastestStep[],
+): { draft: RouteDraft; auto: number[] } {
+  const stops = [wanted[0]!];
+  const kinds: LegKind[] = [];
+  const picks = new Map<string, readonly number[]>();
+  const holds = new Map<string, readonly number[]>();
+  const auto: number[] = [];
+  let next = 1;
+  let here = wanted[0]!;
+  let route = [here];
+  let waits: number[] = [];
+  steps.forEach((step, index) => {
+    route.push(step.to);
+    waits.push(step.hold);
+    here = step.to;
+    const reached = here === wanted[next];
+    // 过门段中途要多等时，从那里另起一段
+    const after = steps[index + 1];
+    if (!reached && after?.kind === step.kind && !(after.kind === 'gate' && after.hold)) return;
+    if (reached) next++;
+    else auto.push(here);
+    const key = legKey(route[0]!, here);
+    keepStations(picks, route);
+    const kept = step.kind === 'jump' ? waits : waits.slice(0, 1);
+    if (kept.some((wait) => wait > 0)) holds.set(key, kept);
+    stops.push(here);
+    kinds.push(step.kind);
+    route = [here];
+    waits = [];
+  });
+  return { draft: { stops, kinds, picks, holds }, auto };
+}
+
+/** 多等的时间写进地址栏：每段之间用 _，每一跳之间用逗号，单位秒 */
+export const holdsText = (stops: readonly number[], holds: RouteDraft['holds']): string => {
+  const rows = stops
+    .slice(1)
+    .map((to, index) =>
+      (holds?.get(legKey(stops[index]!, to)) ?? []).map((wait) => Math.round(wait * 60)),
+    );
+  return rows.some((row) => row.some(Boolean)) ? rows.map((row) => row.join()).join('_') : '';
+};
+export function parseHolds(text: string, stops: readonly number[]): Map<string, number[]> {
+  const rows = text ? text.split('_') : [];
+  const out = new Map<string, number[]>();
+  if (rows.length !== stops.length - 1) return out;
+  rows.forEach((row, index) => {
+    const waits = row.split(',').map((seconds) => Number(seconds) / 60);
+    if (row && waits.every((wait) => wait >= 0 && wait <= 600))
+      out.set(legKey(stops[index]!, stops[index + 1]!), waits);
+  });
+  return out;
 }
 
 /** 途经点在别处改过以后，走法跟着星系走 */
@@ -139,7 +216,12 @@ export function plainOffer(
   const from = legs[0]!.from;
   const goal = legs[legs.length - 1]!.to;
   if (legs.every((leg) => leg.kind === 'gate'))
-    return { tab: 'route', from, to: goal, via: legs.slice(1).map((leg) => leg.from) };
+    return {
+      tab: 'route',
+      from,
+      to: goal,
+      via: legs.flatMap((leg) => (leg.picked ? leg.systems : [from, leg.to]).slice(1)).slice(0, -1),
+    };
   const walks = legs[legs.length - 1]!.kind === 'gate';
   if (walks && canLand(goal)) return undefined;
   const jumps = walks ? legs.slice(0, -1) : legs;

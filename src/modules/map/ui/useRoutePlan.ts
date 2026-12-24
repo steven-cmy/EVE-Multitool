@@ -1,13 +1,17 @@
-import { computed, ref, shallowRef, watch, type Ref } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import { loadFittingIndexRows } from '@/core/sde/fittingIndex';
 import type { GateDistance } from '@/core/sde/gatePositions';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { pickLocale } from '@/core/sde/locale';
 import { getGroup, getType } from '@/core/sde/queries';
 import { getSearchRowMap, searchRowName } from '@/core/sde/search';
+import type { FastestResult } from '@/shared/route/fastest';
+import { runFastest } from '@/shared/route/fastestClient';
 import {
   alignSeconds,
+  crawlSeconds,
   gateWarps,
+  NAVIGATION_SPEED,
   routeTime,
   skilledAgility,
   type TimedLeg,
@@ -21,7 +25,7 @@ import {
 } from '@/shared/route/jump';
 import { hopFuel, skilledFuelPerLy } from '@/shared/route/jumpCost';
 import type { LegKind } from '@/shared/route/legKinds';
-import { planLegs, type RouteLeg } from '@/shared/route/mixedRoute';
+import { legKey, planLegs, type RouteLeg } from '@/shared/route/mixedRoute';
 import { usePassSeconds } from '@/shared/route/passSeconds';
 import { mergeAvoid, type RouteAvoid } from '@/shared/route/routeAvoid';
 import { jumpDistances } from '@/shared/route/routePlan';
@@ -31,6 +35,7 @@ import type { Universe } from '@/shared/route/universe';
 import { useSettled } from '@/shared/settled/useSettled';
 import { matchesPlaces, shipSize, type PlaceFilter } from '../domain/docking';
 import {
+  foundDraft,
   gateFrom,
   hopByGate,
   kindsFor,
@@ -67,6 +72,11 @@ export interface RouteSettings {
   freighters: number;
   /** 手填的对齐时间，秒 */
   align: number | null;
+  /** 手填的常规速度，m/s；只用来算自动导航 */
+  speed: number | null;
+  /** 自动找路线时加的途经点 */
+  auto: number[];
+  holds?: ReadonlyMap<string, readonly number[]>;
   filter: PlaceFilter;
   kinds: LegKind[];
   picks: ReadonlyMap<string, readonly number[]>;
@@ -97,6 +107,14 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
   const conservation = ref<number | null>(start.conservation);
   const freighters = ref<number | null>(start.freighters);
   const align = ref<number | null>(start.align);
+  const speed = ref<number | null>(start.speed);
+  /** 出发时已有的，分钟；是角色自己的状态，不写进地址栏 */
+  const startFatigue = ref<number | null>(null);
+  const startCooldown = ref<number | null>(null);
+  const startTimer = computed(() => ({
+    fatigue: startFatigue.value ?? 0,
+    cooldown: startCooldown.value ?? 0,
+  }));
   const filter = ref<PlaceFilter>(start.filter);
 
   // ---- 每一段怎么走 ----
@@ -108,6 +126,7 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     stops: stops.value,
     kinds: start.kinds,
     picks: start.picks,
+    holds: start.holds,
   });
   const kinds = computed(() => (from.value && to.value ? kindsFor(draft.value, stops.value) : []));
   const hasJump = computed(() => kinds.value.includes('jump'));
@@ -206,7 +225,7 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     { immediate: true },
   );
   // 对齐时间是给那艘船填的
-  watch(shipID, () => (align.value = null));
+  watch(shipID, () => (align.value = speed.value = null));
 
   const shipOptions = computed(() => {
     const listed = hasJump.value ? jumpShips.value : allShips.value;
@@ -277,6 +296,8 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
       },
   );
 
+  const defaultSpeed = computed(() => ship.value && ship.value.speed * NAVIGATION_SPEED);
+
   // ---- 路线 ----
   const places = usePlaces(universe, size);
   watch(hasJump, (on) => on && void places.loadPublic(), { immediate: true });
@@ -320,10 +341,18 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
   );
   const timed = computed(() =>
     legs.value.map((leg, index): TimedLeg => {
-      if (leg.kind === 'jump') return { kind: 'jump', lightYears: hops.value[index]! };
+      const holds = draft.value.holds?.get(legKey(leg.from, leg.to));
+      if (leg.kind === 'jump')
+        return {
+          kind: 'jump',
+          lightYears: hops.value[index]!,
+          // 站数变了，原来的等待就对不上了
+          holds: holds?.length === hops.value[index]!.length ? holds : undefined,
+        };
       const previous = legs.value[index - 1];
       return {
         kind: 'gate',
+        hold: holds?.length === 1 ? holds[0] : undefined,
         gates: Math.max(0, leg.systems.length - 1),
         warps: gateWarps(leg.systems, distance.value, {
           before:
@@ -333,12 +362,20 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
       };
     }),
   );
-  const time = computed(() =>
+  const timeWith = (crawl: number) =>
     legs.value.length && !failed.value
       ? routeTime(timed.value, flight.value, {
           multiplier: ship.value?.fatigue ?? 1,
           pass: pass.value,
+          start: startTimer.value,
+          crawl,
         })
+      : undefined;
+  const time = computed(() => timeWith(0));
+  /** 过门都用自动导航时 */
+  const autopilot = computed(() =>
+    flight.value && hasGate.value
+      ? timeWith(crawlSeconds(flight.value.align, speed.value || defaultSpeed.value!))
       : undefined,
   );
   const fuelOf = (ly: number) => (fuelPerLy.value ? hopFuel(ly, fuelPerLy.value) : undefined);
@@ -381,6 +418,75 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     { immediate: true },
   );
 
+  // ---- 自动找路线 ----
+  const maxFatigue = ref<number | null>(null);
+  const auto = shallowRef<ReadonlySet<number>>(new Set(start.auto));
+  const wanted = computed(() =>
+    stops.value.filter(
+      (id, index) => !index || index === stops.value.length - 1 || !auto.value.has(id),
+    ),
+  );
+  const finding = ref(false);
+  /** 没找到，或没搜完；路线改过以后就不再显示 */
+  const findResult = shallowRef<FastestResult | 'error'>();
+  const before = shallowRef<{ draft: RouteDraft; auto: ReadonlySet<number> }>();
+  let running: ReturnType<typeof runFastest> | undefined;
+  const cancelFind = () => {
+    running?.cancel();
+    running = undefined;
+    finding.value = false;
+  };
+  onScopeDispose(cancelFind);
+  watch([stops, kinds, avoided, mode, shipID, range, filter], () => {
+    cancelFind();
+    findResult.value = undefined;
+  });
+  const find = async (limited: boolean) => {
+    cancelFind();
+    findResult.value = undefined;
+    if (!universe.value || !graph.value || !ship.value || !flight.value) return;
+    const [systems, goals] = [universe.value.systems, wanted.value];
+    const job = (running = runFastest({
+      systems,
+      graph: graph.value,
+      stops: goals,
+      avoid: avoided.value,
+      mode: mode.value,
+      limits: { ...ship.value.limits },
+      range: range.value ?? 0,
+      multiplier: ship.value.fatigue,
+      pass: pass.value,
+      flight: { ...flight.value },
+      start: startTimer.value,
+      maxFatigue: limited ? (maxFatigue.value ?? 0) : undefined,
+      landings:
+        filter.value === 'any'
+          ? undefined
+          : new Set(
+              [...systems.keys()].filter((id) => matchesPlaces(places.placesIn(id), filter.value)),
+            ),
+    }));
+    finding.value = true;
+    const result = await job.result.catch(() => 'error' as const);
+    if (running !== job) return;
+    cancelFind();
+    if (result !== 'error' && !('failed' in result)) {
+      const found = foundDraft(goals, result.steps);
+      before.value = { draft: now(), auto: auto.value };
+      auto.value = new Set(found.auto);
+      apply(found.draft);
+      // 换路线触发的清空先跑完
+      await nextTick();
+    }
+    findResult.value = result;
+  };
+  const undoFind = () => {
+    if (!before.value) return;
+    auto.value = before.value.auto;
+    apply(before.value.draft);
+    before.value = undefined;
+  };
+
   // ---- 换一站 ----
   const open = ref<Station>();
   watch([stops, kinds, avoided, range], () => (open.value = undefined));
@@ -415,6 +521,20 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     freighters,
     align,
     defaultAlign,
+    speed,
+    defaultSpeed,
+    startFatigue,
+    startCooldown,
+    holds: computed(() => draft.value.holds),
+    auto,
+    maxFatigue,
+    finding,
+    findResult,
+    find,
+    canUndoFind: computed(() => !!before.value),
+    undoFind,
+    timed,
+    autopilot,
     pass,
     filter,
     shipOptions,
