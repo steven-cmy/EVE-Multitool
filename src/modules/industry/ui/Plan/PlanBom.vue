@@ -39,7 +39,7 @@ const buysAt = (site: BomSite) => site.lines.some(boughtHere);
 const listed = computed(() => new Map(props.data.shopping.value.map((line) => [line.typeID, line])));
 const noteOf = (typeID: number) => {
   const line = listed.value.get(typeID);
-  return line?.bpc ? i18n.t('plan.shopping.bpc') : line?.ore ? i18n.t('plan.refine.forRefining') : line?.expected ? i18n.t('plan.shopping.expected') : '';
+  return line?.bpc ? i18n.t(line.original ? 'plan.shopping.original' : 'plan.shopping.bpc') : line?.ore ? i18n.t('plan.refine.forRefining') : line?.expected ? i18n.t('plan.shopping.expected') : '';
 };
 const canSelf = (line: BomLine) => {
   const node = props.data.plan.value?.nodes.get(line.typeID);

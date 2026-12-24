@@ -1,9 +1,19 @@
+<script lang="ts">
+import { ref as shared } from 'vue';
+
+/** 图上要不要画图纸；换个视图再回来还是一样 */
+const showBlueprints = shared(true);
+</script>
+
 <script setup lang="ts">
 import { refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
+import BlueprintRow from './BlueprintRow.vue';
 import InventionRow from './InventionRow.vue';
+import { blueprintWays } from '@/modules/industry/domain/plan/blueprints';
+import type { LibraryEntry } from '@/modules/industry/domain/plan/library';
 import PlanRefineCard from './PlanRefineCard.vue';
 import PlanSource from './PlanSource.vue';
 import { useRefineInfo } from './useRefineInfo';
@@ -14,12 +24,12 @@ import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import { buildPlanFlow, layoutPlanFlow, REFINERY, relatedFlowNodes, type FlowNode, type FlowRefining } from '@/modules/industry/domain/plan/flow';
+import { buildPlanFlow, layoutPlanFlow, blueprintProduct, REFINERY, relatedFlowNodes, type FlowBlueprint, type FlowNode, type FlowRefining } from '@/modules/industry/domain/plan/flow';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { NodeEvaluation, PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
 import type { PlanNode, ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
-import { DEFAULT_INVENTION_PREFS, type InventionPrefs } from '@/modules/industry/domain/plan/types';
+import { DEFAULT_INVENTION_PREFS, type BlueprintPrefs, type InventionPrefs } from '@/modules/industry/domain/plan/types';
 
 /**
  * 计划树状图：成品在最右边，材料从左边汇入。每个物品一张卡：用量、单价、金额和来源；
@@ -48,6 +58,12 @@ const props = defineProps<{
   compares: ReadonlyMap<number, NodeCompare>;
   evaluations?: ReadonlyMap<number, NodeEvaluation>;
   inventions: Record<number, InventionPrefs>;
+  /** 补上合同价以后的发明设置 */
+  priced: Record<number, InventionPrefs>;
+  /** 选定的图纸来源 */
+  blueprints: Record<number, BlueprintPrefs>;
+  /** 蓝图库里有的 */
+  ownedOf: (blueprintTypeID: number) => LibraryEntry | undefined;
   decryptors: PricedDecryptor[];
   env?: PlanEnv;
   /** 正在用库存抵扣：库存不够的材料画成橙色虚线 */
@@ -69,6 +85,7 @@ const emit = defineEmits<{
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
+  source: [typeID: number, patch: Partial<BlueprintPrefs>];
 }>();
 const i18n = useI18n();
 const { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
@@ -77,13 +94,18 @@ const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoad
 
 const GEOMETRY = { cardWidth: 268, cardHeight: 130, choiceHeight: 106, compactHeight: 76, gapX: 72, gapY: 20, headerHeight: 14 };
 const STEP = GEOMETRY.cardWidth + GEOMETRY.gapX;
-const flow = computed(() => buildPlanFlow(props.plan, props.collapsed, props.refined));
+const flow = computed(() => buildPlanFlow(props.plan, props.collapsed, props.refined, showBlueprints.value));
 const layout = computed(() => layoutPlanFlow(flow.value, GEOMETRY, { has: (typeID) => props.supplies.has(typeID) || props.refinable.has(typeID) }));
 const all = computed(() => flow.value.columns.flatMap((column) => column.nodes));
 const cards = computed(() => all.value.filter((entry): entry is FlowNode => entry.node !== undefined));
-const refineCards = computed(() => all.value.filter((entry): entry is FlowRefining => entry.node === undefined));
-/** 连线两端的名字：矿用物品名，精炼节点就叫精炼 */
-const labelOf = (id: number) => (id === REFINERY ? i18n.t('plan.refine.source') : props.nameOf(Math.abs(id)));
+const refineCards = computed(() => all.value.filter((entry): entry is FlowRefining => entry.kind === 'refine' || entry.kind === 'ore'));
+const blueprintCards = computed(() => all.value.filter((entry): entry is FlowBlueprint => entry.kind === 'blueprint'));
+/** 连线两端的名字：矿用物品名，精炼节点就叫精炼，图纸用蓝图的名字 */
+const labelOf = (id: number) => {
+  const product = blueprintProduct(id);
+  if (product !== undefined) return props.nameOf(props.plan.nodes.get(product)?.recipe?.blueprintTypeID ?? 0);
+  return id === REFINERY ? i18n.t('plan.refine.source') : props.nameOf(Math.abs(id));
+};
 const share = (typeID: number) => Math.round(refinedShare(props.refined, typeID) * 100);
 
 // ---- 高亮 ----
@@ -97,7 +119,9 @@ const edgeLit = (from: number, to: number) => related.value?.has(from) === true 
 const toggleFocus = (typeID: number) => {
   focus.value = focus.value === typeID ? undefined : typeID;
 };
-const focusNode = computed(() => (focus.value !== undefined ? props.plan.nodes.get(focus.value) : undefined));
+/** 点图纸和点用它的物品，下面显示的设置是同一份 */
+const focusNode = computed(() => (focus.value !== undefined ? props.plan.nodes.get(blueprintProduct(focus.value) ?? focus.value) : undefined));
+const hasBlueprint = (node: PlanNode) => node.method === 'build' && node.runs > 0 && !!node.recipe && blueprintWays(node.recipe).length > 0;
 const canInvent = (node: PlanNode | undefined) =>
   !!(props.env && node && node.method === 'build' && node.origin !== 'library' && node.runs > 0 && node.recipe?.invention);
 const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
@@ -221,6 +245,7 @@ const toggle = (typeID: number) => {
     <div class="plan-flow-bar">
       <span class="plan-flow-hint">{{ i18n.t('plan.flow.hint') }}</span>
       <span v-if="stockOn" class="plan-flow-hint"><i class="plan-flow-key" />{{ i18n.t('plan.flow.short') }}</span>
+      <n-checkbox v-model:checked="showBlueprints" size="small" class="plan-flow-show">{{ i18n.t('plan.bp.show') }}</n-checkbox>
       <n-button-group size="tiny" class="plan-flow-zoom">
         <n-button :aria-label="i18n.t('plan.flow.zoomOut')" :title="i18n.t('plan.flow.zoomOut')" @click="zoomTo(scale / 1.2)">−</n-button>
         <n-button :title="i18n.t('plan.flow.zoomReset')" @click="zoomTo(1)">{{ Math.round(scale * 100) }}%</n-button>
@@ -410,21 +435,61 @@ const toggle = (typeID: number) => {
             </button>
             <PlanRefineCard :mix="refined!" :ore="entry.ore" :name-of="nameOf" :system-name="systemName" @details="emit('details')" />
           </div>
+          <div
+            v-for="entry in blueprintCards"
+            :key="entry.typeID"
+            class="plan-flow-card is-refine"
+            :class="{ 'is-dim': dimmed(entry.typeID), 'is-focus': focus === entry.typeID }"
+            :style="{
+              left: `${layout.nodes.get(entry.typeID)!.x}px`,
+              top: `${layout.nodes.get(entry.typeID)!.y}px`,
+              width: `${GEOMETRY.cardWidth}px`,
+              height: `${layout.nodes.get(entry.typeID)!.h}px`,
+            }"
+            tabindex="0"
+            :aria-label="labelOf(entry.typeID)"
+            :aria-pressed="focus === entry.typeID"
+            @click="toggleFocus(entry.typeID)"
+            @keydown.enter.self="toggleFocus(entry.typeID)"
+            @keydown.space.self.prevent="toggleFocus(entry.typeID)"
+          >
+            <div class="plan-flow-title" :title="labelOf(entry.typeID)">
+              <TypeImage :typeid="entry.product.recipe!.blueprintTypeID" class="plan-flow-icon" />
+              <span class="plan-flow-name">{{ labelOf(entry.typeID) }}</span>
+            </div>
+            <BlueprintRow
+              compact
+              :node="entry.product"
+              :prefs="blueprints[entry.product.typeID]"
+              :owned="ownedOf(entry.product.recipe!.blueprintTypeID)"
+              :prices-loading="pricesLoading"
+              @change="(patch) => emit('source', entry.product.typeID, patch)"
+            />
+          </div>
         </div>
       </div>
     </div>
-    <div v-if="focus !== undefined && env && focusNode && canInvent(focusNode)" class="plan-flow-detail">
-      <strong>{{ nameOf(focus) }} · {{ i18n.t('plan.flow.invention') }}</strong>
+    <div v-if="focusNode && hasBlueprint(focusNode)" class="plan-flow-detail">
+      <strong>{{ nameOf(focusNode.typeID) }} · {{ i18n.t('plan.bp.title') }}</strong>
+      <BlueprintRow
+        :node="focusNode"
+        :prefs="blueprints[focusNode.typeID]"
+        :owned="ownedOf(focusNode.recipe!.blueprintTypeID)"
+        :prices-loading="pricesLoading"
+        @change="(patch) => emit('source', focusNode!.typeID, patch)"
+      />
       <InventionRow
+        v-if="env && canInvent(focusNode)"
         :source="focusNode.recipe!.invention!"
         :used-relic="focusNode.invention?.source.relic ? focusNode.invention.source.t1BlueprintTypeID : undefined"
-        :prefs="inventions[focus] ?? defaultPrefs()"
-        :links="scienceLocations(focusNode, inventions[focus] ?? defaultPrefs())"
+        :prefs="inventions[focusNode.typeID] ?? defaultPrefs()"
+        :priced="priced[focusNode.typeID]"
+        :links="scienceLocations(focusNode, inventions[focusNode.typeID] ?? defaultPrefs())"
         :env="env"
         :decryptors="decryptors"
         :prices="prices"
         :name-of="nameOf"
-        @prefs="(patch) => emit('invention', focus!, patch)"
+        @prefs="(patch) => emit('invention', focusNode!.typeID, patch)"
       />
     </div>
   </div>

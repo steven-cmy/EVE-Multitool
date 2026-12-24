@@ -43,6 +43,7 @@
 .plan-charts .is-loss {
   --fill: var(--danger);
 }
+.plan-charts .is-blueprints,
 .plan-charts .is-customs {
   --fill: #8c96a3;
 }

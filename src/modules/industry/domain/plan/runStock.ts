@@ -19,7 +19,7 @@ function unitCosts(run: PlanRun): (typeID: number, place: number) => number {
   };
   for (const flow of run.opening) add(arrived, flow, flow.quantity);
   for (const step of run.steps) {
-    if (step.status === 'todo' || step.kind === 'sell') continue;
+    if (step.status === 'todo' || step.kind === 'sell' || step.asset) continue;
     for (const flow of step.gives) add(arrived, flow, gotOf(step, flow.typeID));
     if (step.kind !== 'haul') {
       for (const flow of step.gives) makers.set(flow.typeID, [...(makers.get(flow.typeID) ?? []), step]);
@@ -107,16 +107,22 @@ export interface RunTotals {
   income: number;
   /** 会剩下的东西占的花费，不算进成本和利润 */
   surplus: number;
+  /** 买原版图纸付的钱，不算进成本和利润 */
+  assets: number;
   profit: number;
 }
 
 export function runTotals(run: PlanRun, now: number): RunTotals {
-  const totals = { finish: run.finishedAt ?? 0, spent: 0, cost: 0, earned: 0, income: 0, surplus: surplusCostOf(run) };
+  const totals = { finish: run.finishedAt ?? 0, spent: 0, cost: 0, earned: 0, income: 0, surplus: surplusCostOf(run), assets: 0 };
   // 从囤货里拿的，花的是当初入库的钱
   for (const flow of run.opening) if (flow.pile) totals.cost += flow.cost ?? Number.NaN;
   totals.spent = totals.cost;
   if (!run.finishedAt) for (const time of projectTimes(run, now).values()) totals.finish = Math.max(totals.finish, time.end);
   for (const step of run.steps) {
+    if (step.asset) {
+      totals.assets += step.paid ?? step.cost ?? Number.NaN;
+      continue;
+    }
     const share = progressOf(step);
     const cost = step.cost ?? Number.NaN;
     const begun = step.status !== 'todo';

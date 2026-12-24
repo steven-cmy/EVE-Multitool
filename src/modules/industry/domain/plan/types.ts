@@ -127,6 +127,9 @@ export interface Recipe {
   invention?: InventionSource;
   /** 开这个制造 / 反应任务需要的技能（SDE） */
   requiredSkills?: SkillReq[];
+  /** 制造：拷贝这张蓝图 1 个流程的基础秒数和要的技能；不能拷贝的没有 */
+  copySeconds?: number;
+  copySkills?: SkillReq[];
   /** 行星开发：每个周期付多少海关税；跟着计划里其他物品的选择变（planetary.ts） */
   feePerRun?: number;
 }
@@ -190,6 +193,22 @@ export interface InventionPrefs {
   t1Price?: number;
   /** T3：用哪种古文物；没有 = 自动选期望成本最低的。t1 为 buy 时按 t1Price 算，否则按市场价 */
   relic?: number;
+}
+
+/** 图纸来源：用已有的 / 自己拷贝 / 买拷贝 / 买原版；invent 只用于 T2 和 T3，表示有现成的也另外发明或买拷贝 */
+export const BLUEPRINT_WAYS = ['own', 'copy', 'invent', 'buyCopy', 'buyOriginal'] as const;
+export type BlueprintWay = (typeof BLUEPRINT_WAYS)[number];
+
+/** 某个组件的图纸来源（按产物 typeID 存）；没有就是用已有的 */
+export interface BlueprintPrefs {
+  way: BlueprintWay;
+  /** 手填的价格：每张 */
+  copyPrice?: number;
+  originalPrice?: number;
+  /** 要买的那种图纸的 ME、TE，和拷贝的流程数 */
+  me?: number;
+  te?: number;
+  runs?: number;
 }
 
 export const DEFAULT_INVENTION_PREFS: InventionPrefs = { t2: 'auto', t1: 'auto', decryptor: 'none' };

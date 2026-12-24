@@ -522,14 +522,18 @@
         "manual": "manuell",
         "invented": "erfunden",
         "bought": "gekauft",
-        "assumed": "angenommen"
+        "assumed": "angenommen",
+        "copied": "kopiert",
+        "original": "Original gekauft"
       },
       "srcEsiTip": "Echte ME / TE aus Ihrer ESI-Blaupausenbibliothek.",
       "srcManualTip": "Von Hand in der Blaupausenbibliothek eingetragene ME / TE.",
       "srcTip": {
         "invented": "Invention-Ergebnis: ME 2 / TE 4 plus Decryptor-Modifikatoren (Schätzung).",
-        "bought": "Gekaufte T2-BPC: Läufe, ME und TE sind Annahmen (ME 2 / TE 4, SDE-Basisläufe).",
-        "assumed": "Keine Blaupause in der Bibliothek: T1 wird mit ME 10 / TE 20 angenommen (Annahme)."
+        "bought": "Eine gekaufte Blaupausenkopie.",
+        "assumed": "Keine Blaupause in der Bibliothek: T1 wird mit ME 10 / TE 20 angenommen (Annahme).",
+        "copied": "Selbst kopierte Blaupause. Gebühr und Zeit des Kopierauftrags sind enthalten.",
+        "original": "Gekauftes Original, zählt nicht zu den Kosten. Ein Original kann nur einen Auftrag gleichzeitig ausführen."
       },
       "ownedRuns": "BPC-Läufe: vorhanden {have}, benötigt {need}",
       "bpoOwned": "BPO (unbegrenzte Läufe)",
@@ -564,7 +568,9 @@
       "surplusCost": "In Überschuss gebunden",
       "surplusNote": "Überproduktion wird separat zu Herstellkosten aufgeführt und zählt nicht zum Gewinn.",
       "surplusItems": "Überschussliste ({n})",
-      "more": "Weitere Werte"
+      "more": "Weitere Werte",
+      "originals": "Gekaufte Blaupausenoriginale",
+      "originalsNote": "Wiederverwendbar und verkäuflich, daher nicht in Kosten oder Gewinn enthalten"
     },
     "jobs": {
       "activity": "Aktivität",
@@ -613,7 +619,8 @@
       "selfCost": "Stückkosten (ISK)",
       "selfRate": "Einheiten pro Stunde",
       "empty": "Nichts zu kaufen.",
-      "bpc": "BPC · Preis von Hand"
+      "bpc": "Blaupausenkopie",
+      "original": "Blaupausenoriginal"
     },
     "warn": {
       "cycle": "Zyklisches Rezept bei {name}: wird erzwungen gekauft.",
@@ -750,9 +757,9 @@
         "auto": "Auto"
       },
       "t2Tip": {
-        "buy": "Fertige T2-BPC kaufen (Preis nötig)",
+        "buy": "Fertige T2-BPC kaufen (ohne Eingabe gilt der Vertragsreferenzpreis)",
         "invent": "Selbst erfinden",
-        "auto": "Standard: erfinden; bei eingetragenem Preis vergleicht das Optimum"
+        "auto": "Standardmäßig Erfindung; gibt es einen Kaufpreis, vergleicht das Optimum ihn"
       },
       "t1Mode": {
         "buy": "Kaufen",
@@ -760,9 +767,9 @@
         "auto": "Auto"
       },
       "t1Tip": {
-        "buy": "Kein BPO: pro Versuch eine T1-BPC kaufen (Preis nötig)",
+        "buy": "Kein BPO: je Versuch eine T1-BPC kaufen (ohne Eingabe gilt der Vertragsreferenzpreis)",
         "copy": "BPO vorhanden: zuerst kopieren",
-        "auto": "Standard: kopieren; bei eingetragenem Preis vergleicht das Optimum"
+        "auto": "Standardmäßig Kopieren; gibt es einen Kaufpreis, vergleicht das Optimum ihn"
       },
       "t2Price": "Preis je T2-BPC",
       "t1Price": "Preis je T1-BPC",
@@ -1263,7 +1270,8 @@
         "products": "Unverkaufte Produkte",
         "transit": "Unterwegs",
         "surplus": "Reste",
-        "fees": "Bezahlte Gebühren"
+        "fees": "Bezahlte Gebühren",
+        "blueprints": "Blaupausenoriginale"
       }
     },
     "refine": {
@@ -1423,6 +1431,28 @@
       "estimate": "Die Planetenzahlen sind Schätzungen. Deine Skills erlauben {n} gleichzeitig. Zollsatz und Förderung je Extraktor-Steuereinheit werden auf der Seite für planetare Industrie geändert und gemeinsam genutzt.",
       "ships": "Zur Weiterverarbeitung auf einen anderen Planeten",
       "shipsNote": "Markierte Waren zahlen je einmal Export- und Importzoll. Die anderen bleiben auf demselben Planeten und zahlen nichts."
+    },
+    "bp": {
+      "title": "Blaupausenquelle",
+      "show": "Blaupausen anzeigen",
+      "way": {
+        "own": "Vorhandene nutzen",
+        "copy": "Selbst kopieren",
+        "invent": "Selbst erfinden",
+        "reverse": "Selbst rückentwickeln",
+        "buyCopy": "Kopie kaufen",
+        "buyOriginal": "Original kaufen"
+      },
+      "copies": "{n} Kopien, je {runs} Durchläufe",
+      "enough": "Bereits vorhanden",
+      "one": "1 kaufen",
+      "runs": "Durchläufe je Kopie",
+      "price": "Preis je Stück",
+      "priceTip": "Leer lassen für den Referenzpreis: ein niedriger Preis aus öffentlichen Verträgen, bei Originalen zuerst der Marktpreis.",
+      "noPrice": "Kein Preis gefunden, daher lassen sich Kosten oder gebundenes Kapital nicht berechnen. Du kannst einen eingeben.",
+      "copyNote": "Verwendet ME und TE des Originals in deiner Bibliothek.",
+      "copyAssumed": "Kein Original in deiner Bibliothek; ME 10 und TE 20 werden angenommen. Zum Kopieren brauchst du ein Original.",
+      "originalNote": "Originale sind wiederverwendbar und verkäuflich: Der Preis zählt als gebundenes Kapital, nicht als Kosten. Ein Original führt nur einen Auftrag gleichzeitig aus."
     }
   },
   "prices": {

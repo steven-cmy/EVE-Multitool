@@ -93,6 +93,8 @@ export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
         rigProduct: source.rigProductOf(product.typeID),
         invention: invented.get(blueprint.blueprintTypeID),
         requiredSkills: skillReqs(manufacturing.skills),
+        copySeconds: blueprint.activities.copying?.time,
+        copySkills: skillReqs(blueprint.activities.copying?.skills),
       });
     }
     const reaction = reactionRecipeOf(blueprint, source.groupOf);

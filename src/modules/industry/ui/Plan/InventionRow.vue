@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import PriceText from '@/shared/price/PriceText.vue';
+import { formatCompactPrice } from '@/shared/price/format';
 import { compareDecryptorOptions, type InventionOption } from '@/modules/industry/domain/plan/chain';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
@@ -10,13 +11,15 @@ import type { InventionSource, InventionPrefs, T1ChoiceMode, T2Mode } from '@/mo
 
 /**
  * T2 产物的发明行：T2 BPC（买 | 发明 | 自动）、T1 BPC（买 | 拷贝 | 自动）、解码器（不用 / 自动 / 指定），
- * 买价手填；下方可展开解码器对比表（成功率、出图 ME/TE/流程、每张 / 每流程期望成本，最低的标出）。
+ * 买价可以手填，没填用合同里的；下方可展开解码器对比表（成功率、出图 ME/TE/流程、每张 / 每流程期望成本，最低的标出）。
  */
 const props = defineProps<{
   source: InventionSource;
   /** 现在算进计划的那种古文物 */
   usedRelic?: number;
   prefs: InventionPrefs;
+  /** 没手填的价格用合同价补上的设置 */
+  priced?: InventionPrefs;
   env: PlanEnv;
   decryptors: PricedDecryptor[];
   prices: ReadonlyMap<number, number>;
@@ -39,9 +42,10 @@ const decryptorOptions = computed(() => [
 ]);
 
 const rows = computed(() => {
-  const option: InventionOption = { t1: props.prefs.t1 === 'buy' ? 'buy' : 'copy', t1Price: props.prefs.t1Price ?? 0, relic: props.prefs.relic ?? props.usedRelic };
+  const option: InventionOption = { t1: props.prefs.t1 === 'buy' ? 'buy' : 'copy', t1Price: props.prefs.t1Price ?? props.priced?.t1Price, relic: props.prefs.relic ?? props.usedRelic };
   return compareDecryptorOptions(props.env, props.source, option, props.decryptors, (typeID) => props.prices.get(typeID));
 });
+const wait = (price: number | undefined, label: string) => (price === undefined ? label : formatCompactPrice(price));
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 const relicOptions = computed(() => [
   { value: 0, label: props.usedRelic ? i18n.t('plan.inv.relicAutoUsed', { name: props.nameOf(props.usedRelic) }) : i18n.t('plan.inv.decryptorAuto') },
@@ -67,7 +71,8 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
         :show-button="false"
         size="tiny"
         clearable
-        :placeholder="i18n.t(source.relic ? 'reverse.outcomeT3' : 'plan.inv.t2Price')"
+        :placeholder="wait(priced?.t2Price, i18n.t(source.relic ? 'reverse.outcomeT3' : 'plan.inv.t2Price'))"
+        :title="i18n.t('plan.bp.priceTip')"
         style="width: 140px"
         @update:value="(v: number | null) => emit('prefs', { t2Price: v ?? undefined })"
       />
@@ -108,7 +113,8 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
         :show-button="false"
         size="tiny"
         clearable
-        :placeholder="i18n.t('plan.inv.t1Price')"
+        :placeholder="wait(priced?.t1Price, i18n.t('plan.inv.t1Price'))"
+        :title="i18n.t('plan.bp.priceTip')"
         style="width: 140px"
         @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
       />

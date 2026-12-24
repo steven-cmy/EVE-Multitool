@@ -6,6 +6,7 @@ import {
   DEFAULT_INVENTION_PREFS,
   type SelfSource,
   type Activity,
+  type BlueprintPrefs,
   type FacilityProfile,
   type InventionPrefs,
   type Objective,
@@ -296,6 +297,11 @@ export const usePlanStore = defineStore('PlanStore', () => {
     const current = state.value.inventions[typeID] ?? { ...DEFAULT_INVENTION_PREFS };
     state.value.inventions = { ...state.value.inventions, [typeID]: { ...current, ...patch } };
   }
+  /** 改某个组件的图纸来源（部分字段） */
+  function setBlueprintPrefs(typeID: number, patch: Partial<BlueprintPrefs>) {
+    const current = state.value.blueprints[typeID] ?? { way: 'own' as const };
+    state.value.blueprints = { ...state.value.blueprints, [typeID]: { ...current, ...patch } };
+  }
   /** 按最优方案选：组件的来源全部换掉；发明偏好里选「自动」的，把最优里选的买 / 发明、T1 来源、解码器写进去，指定过的不动 */
   function adoptOptimum(methods: ReadonlyMap<number, 'buy' | 'build'>, inventions: ReadonlyMap<number, InventionDecision>) {
     buildOnly([...methods].filter(([, method]) => method === 'build').map(([typeID]) => typeID));
@@ -543,6 +549,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setObjective,
     setSlotHourValue,
     setInventionPrefs,
+    setBlueprintPrefs,
     adoptOptimum,
     setSelfSource,
     setOwnedCharacters,

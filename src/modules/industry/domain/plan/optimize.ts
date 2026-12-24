@@ -15,6 +15,7 @@
  */
 import type { Decryptor } from '../invention';
 import type { InventionOption } from './chain';
+import { blueprintCost, type BlueprintChoice } from './blueprints';
 import { planCosts } from './costs';
 import { inventionTotalCost } from './chain';
 import type { PlanEnv } from './env';
@@ -69,6 +70,8 @@ export interface OptimizeInput {
   assumed?: { me: number; te: number };
   /** 蓝图库：拥有的蓝图用真实 ME / TE，T2 不再发明 */
   library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  /** 图纸另外拷贝或买的 */
+  blueprint?: (productTypeID: number) => BlueprintChoice | undefined;
   /** 库存：抵扣需求（目标除外） */
   stock?: Readonly<Stock>;
   selfSources?: Readonly<Record<number, SelfSource>>;
@@ -166,6 +169,7 @@ export interface EvalContext {
   objective: Objective;
   assumed: { me: number; te: number };
   library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  blueprint?: (productTypeID: number) => BlueprintChoice | undefined;
   transfer?: (typeID: number) => number;
 }
 
@@ -195,7 +199,7 @@ export function evaluateBuild(
   ctx: EvalContext,
   candidate: Candidate,
 ): BuildEval {
-  const calc = calcBuild(env, recipe, quantity, ctx.assumed, candidate.option, candidate.purchase, ctx.library?.(recipe.blueprintTypeID));
+  const calc = calcBuild(env, recipe, quantity, ctx.assumed, candidate.option, candidate.purchase, ctx.library?.(recipe.blueprintTypeID), 0, ctx.blueprint?.(recipe.productTypeID));
   let cost: number | undefined = calc.jobPlan.jobCost;
   let seconds = calc.jobPlan.totalSeconds;
   for (const material of calc.jobPlan.materials) {
@@ -207,7 +211,9 @@ export function evaluateBuild(
     cost += material.quantity * unit.cost;
     seconds += material.quantity * unit.seconds;
   }
-  if (cost !== undefined && calc.bpcPurchase) cost += calc.bpcPurchase.total;
+  const copies = blueprintCost(calc);
+  if (cost !== undefined) cost += copies;
+  if (calc.copying) seconds += Math.round(calc.copying.count * calc.copying.secondsExact);
   const total = calc.invention && inventionTotalCost(calc.invention, ctx.priceOf);
   const science = !total ? 0 : Number.isFinite(total.cost) && total.missing.length === 0 ? total.cost : Number.POSITIVE_INFINITY;
   if (cost !== undefined && calc.invention && total) {
@@ -223,7 +229,7 @@ export function evaluateBuild(
     if (Number.isNaN(cost)) cost = undefined;
   }
   const weighted = cost === undefined ? Number.POSITIVE_INFINITY : cost + (ctx.lambda * seconds) / 3600;
-  return { cost, seconds, weighted, blueprintCost: science + (calc.bpcPurchase?.total ?? 0), calc, candidate };
+  return { cost, seconds, weighted, blueprintCost: Number.isNaN(copies) ? Number.POSITIVE_INFINITY : science + copies, calc, candidate };
 }
 
 /** 比较两个评估：minTime 先比时间再比钱，其余比加权成本；a 严格更好返回 true */
@@ -249,8 +255,9 @@ export function inventionCandidates(
   const prefs = prefsInput ?? DEFAULT_INVENTION_PREFS;
   const result: Candidate[] = [];
 
-  const t2Invent = prefs.t2 !== 'buy' || prefs.t2Price === undefined;
-  const t2Buy = prefs.t2 === 'buy' ? prefs.t2Price !== undefined : prefs.t2 === 'auto' && prefs.t2Price !== undefined;
+  // 选了买就是买，没有价格时成本算不出来，不会悄悄换成发明
+  const t2Invent = prefs.t2 !== 'buy';
+  const t2Buy = prefs.t2 === 'buy' || (prefs.t2 === 'auto' && prefs.t2Price !== undefined);
   if (t2Invent) {
     // T3：没有拷贝这一说，手填了价格就按手填的，否则按市场价；没指定古文物时每种都比
     const relics = source.relics ? (source.relics.some((entry) => entry.t1BlueprintTypeID === prefs.relic) ? [prefs.relic] : source.relics.map((entry) => entry.t1BlueprintTypeID)) : [undefined];
@@ -268,7 +275,7 @@ export function inventionCandidates(
       for (const t1 of t1Options) {
         for (const decryptor of decryptorOptions) {
           result.push({
-            option: { decryptor, t1, t1Price: t1 === 'buy' ? (prefs.t1Price ?? 0) : undefined, ...(relic ? { relic } : {}) },
+            option: { decryptor, t1, t1Price: t1 === 'buy' ? prefs.t1Price : undefined, ...(relic ? { relic } : {}) },
             decision: { t2: 'invent', t1, decryptorTypeID: decryptor?.typeID },
           });
         }
@@ -276,7 +283,7 @@ export function inventionCandidates(
     }
   }
   if (t2Buy) {
-    result.push({ purchase: { price: prefs.t2Price! }, decision: { t2: 'buy', t1: 'copy' } });
+    result.push({ purchase: { price: prefs.t2Price ?? Number.NaN }, decision: { t2: 'buy', t1: 'copy' } });
   }
   return result.length > 0 ? result : [{ option: { t1: 'copy' }, decision: { t2: 'invent', t1: 'copy' } }];
 }
@@ -427,6 +434,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       selfSources: input.selfSources,
       planetarySeconds: input.planetarySeconds,
       library: input.library,
+      blueprint: input.blueprint,
       stock: input.stock,
       maxDepth,
       inventionOption: (typeID) => candidates.get(typeID)?.option ?? { t1: 'copy' },
@@ -471,6 +479,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       objective: input.objective,
       assumed,
       library: input.library,
+      blueprint: input.blueprint,
       transfer: (typeID) => (targetIds.has(typeID) ? 0 : (input.transfer?.(typeID) ?? 0)),
     };
 
@@ -578,6 +587,7 @@ export function resolveOptimal(
     assumed: input.assumed,
     selfSources: input.selfSources,
     library: input.library,
+    blueprint: input.blueprint,
     stock: input.stock,
     maxDepth: input.maxDepth,
     inventionOption: (typeID) => candidates.get(typeID)?.option ?? { t1: 'copy' },
@@ -657,7 +667,8 @@ function estimateCost(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): 
   }
   for (const node of plan.nodes.values()) {
     cost += node.jobPlan?.jobCost ?? 0;
-    cost += node.bpcPurchase?.total ?? 0;
+    const copies = blueprintCost(node);
+    if (Number.isFinite(copies)) cost += copies;
     if (node.invention) {
       const total = inventionTotalCost(node.invention, (typeID) => prices.get(typeID));
       if (Number.isFinite(total.cost)) cost += total.cost;

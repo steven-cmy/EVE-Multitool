@@ -522,14 +522,18 @@
         "manual": "manuel",
         "invented": "inventé",
         "bought": "acheté",
-        "assumed": "supposé"
+        "assumed": "supposé",
+        "copied": "copié",
+        "original": "original acheté"
       },
       "srcEsiTip": "ME / TE réels de votre bibliothèque de blueprints ESI.",
       "srcManualTip": "ME / TE saisis à la main dans la bibliothèque de blueprints.",
       "srcTip": {
         "invented": "Résultat d’invention : ME 2 / TE 4 plus modificateurs du décrypteur (estimation).",
-        "bought": "BPC T2 acheté : exécutions, ME et TE sont des suppositions (ME 2 / TE 4, exécutions de base SDE).",
-        "assumed": "Aucun blueprint dans la bibliothèque : les T1 sont supposés ME 10 / TE 20 (supposition)."
+        "bought": "Une copie de plan achetée.",
+        "assumed": "Aucun blueprint dans la bibliothèque : les T1 sont supposés ME 10 / TE 20 (supposition).",
+        "copied": "Copie faite par vous. Les frais et la durée du travail de copie sont inclus.",
+        "original": "Original acheté, non compté dans le coût. Un original ne permet qu’un travail à la fois."
       },
       "ownedRuns": "Exécutions BPC : {have} disponibles, {need} requises",
       "bpoOwned": "BPO (exécutions illimitées)",
@@ -564,7 +568,9 @@
       "surplusCost": "Immobilisé en surplus",
       "surplusNote": "La production en trop est listée à part à son coût et ne compte pas dans le bénéfice.",
       "surplusItems": "Liste des surplus ({n})",
-      "more": "Plus de chiffres"
+      "more": "Plus de chiffres",
+      "originals": "Plans originaux achetés",
+      "originalsNote": "Réutilisables et revendables, donc hors coût et bénéfice"
     },
     "jobs": {
       "activity": "Activité",
@@ -613,7 +619,8 @@
       "selfCost": "Coût unitaire (ISK)",
       "selfRate": "Unités par heure",
       "empty": "Rien à acheter.",
-      "bpc": "BPC · prix saisi à la main"
+      "bpc": "Copie de plan",
+      "original": "Plan original"
     },
     "warn": {
       "cycle": "Recette circulaire pour {name} : achat forcé.",
@@ -750,9 +757,9 @@
         "auto": "Auto"
       },
       "t2Tip": {
-        "buy": "Acheter une copie T2 toute faite (prix requis)",
+        "buy": "Acheter une BPC T2 prête (sans prix saisi, prix de référence des contrats)",
         "invent": "L’inventer soi-même",
-        "auto": "Invention par défaut ; l’optimum compare avec le prix saisi"
+        "auto": "Invention par défaut ; s’il y a un prix d’achat, l’optimum le compare"
       },
       "t1Mode": {
         "buy": "Acheter",
@@ -760,9 +767,9 @@
         "auto": "Auto"
       },
       "t1Tip": {
-        "buy": "Pas de BPO : acheter une BPC T1 par essai (prix requis)",
+        "buy": "Pas de BPO : acheter une BPC T1 par tentative (sans prix saisi, prix de référence des contrats)",
         "copy": "BPO possédé : copier d’abord",
-        "auto": "Copie par défaut ; l’optimum compare avec le prix saisi"
+        "auto": "Copie par défaut ; s’il y a un prix d’achat, l’optimum le compare"
       },
       "t2Price": "Prix par BPC T2",
       "t1Price": "Prix par BPC T1",
@@ -1263,7 +1270,8 @@
         "products": "Produits invendus",
         "transit": "En transit",
         "surplus": "Restes",
-        "fees": "Frais payés"
+        "fees": "Frais payés",
+        "blueprints": "Plans originaux"
       }
     },
     "refine": {
@@ -1423,6 +1431,28 @@
       "estimate": "Le nombre de planètes est une estimation. Vos compétences en permettent {n} à la fois. Le taux de douane et la production par unité d’extraction se modifient sur la page d’industrie planétaire et sont partagés.",
       "ships": "Transférés sur une autre planète pour la suite",
       "shipsNote": "Les objets cochés paient une fois l’export et l’import. Les autres restent sur la même planète et ne paient rien."
+    },
+    "bp": {
+      "title": "Source du plan",
+      "show": "Afficher les plans",
+      "way": {
+        "own": "Utiliser l’existant",
+        "copy": "Copier moi-même",
+        "invent": "Inventer moi-même",
+        "reverse": "Rétro-ingénierie par moi-même",
+        "buyCopy": "Acheter une copie",
+        "buyOriginal": "Acheter l’original"
+      },
+      "copies": "{n} copies, {runs} cycles chacune",
+      "enough": "Déjà disponible",
+      "one": "En acheter 1",
+      "runs": "Cycles par copie",
+      "price": "Prix unitaire",
+      "priceTip": "Laisser vide pour le prix de référence : un prix bas des contrats publics ou, pour un original, d’abord le prix du marché.",
+      "noPrice": "Aucun prix trouvé : coût ou trésorerie immobilisée impossible à calculer. Vous pouvez en saisir un.",
+      "copyNote": "Utilise les ME et TE de l’original de votre bibliothèque.",
+      "copyAssumed": "Pas d’original dans votre bibliothèque : ME 10 et TE 20 supposés. Il faut un original pour copier.",
+      "originalNote": "Un original est réutilisable et revendable : son prix compte comme trésorerie immobilisée, pas comme coût. Un seul travail à la fois par original."
     }
   },
   "prices": {

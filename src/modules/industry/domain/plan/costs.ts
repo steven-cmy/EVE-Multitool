@@ -6,6 +6,7 @@
  * 有运费时，买来的材料加上运到生产地点的运费；在两个生产地点之间搬的组件，运费算到用它的那一步。
  * 价格不全时结果是 NaN，界面显示成“—”，不按 0 算。
  */
+import { blueprintCost } from './blueprints';
 import { inventionTotalCost } from './chain';
 import type { FreightCosts } from './freight';
 import type { PlanNode, ResolvedPlan } from './resolve';
@@ -55,7 +56,7 @@ export function planCosts(plan: ResolvedPlan, prices: ReadonlyMap<number, number
     if (!node || node.runs === 0) continue;
     const fees =
       (node.jobPlan?.jobCost ?? 0) +
-      (node.bpcPurchase?.total ?? 0) +
+      blueprintCost(node) +
       (freight?.science.get(typeID) ?? 0) +
       (node.invention ? inventionCostOrNaN(node.invention, prices) : 0);
     const batch = (table: ReadonlyMap<number, number>) =>

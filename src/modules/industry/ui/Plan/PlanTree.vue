@@ -2,7 +2,10 @@
 import { refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
+import BlueprintRow from './BlueprintRow.vue';
 import InventionRow from './InventionRow.vue';
+import { blueprintWays } from '@/modules/industry/domain/plan/blueprints';
+import type { LibraryEntry } from '@/modules/industry/domain/plan/library';
 import PlanRefineRows from './PlanRefineRows.vue';
 import PlanSource from './PlanSource.vue';
 import { useRefineInfo } from './useRefineInfo';
@@ -18,7 +21,7 @@ import type { TreeRow } from '@/modules/industry/domain/plan/tree';
 import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { NodeEvaluation, PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
-import { DEFAULT_INVENTION_PREFS, type InventionPrefs } from '@/modules/industry/domain/plan/types';
+import { DEFAULT_INVENTION_PREFS, type BlueprintPrefs, type InventionPrefs } from '@/modules/industry/domain/plan/types';
 
 /**
  * 成本表：一行一个物品，按层缩进；买价、造价、差额、来源和占总成本的比例。
@@ -46,6 +49,12 @@ const props = defineProps<{
   /** 最优推荐的逐节点评估（价格没取完时为空） */
   evaluations?: ReadonlyMap<number, NodeEvaluation>;
   inventions: Record<number, InventionPrefs>;
+  /** 补上合同价以后的发明设置 */
+  priced: Record<number, InventionPrefs>;
+  /** 选定的图纸来源 */
+  blueprints: Record<number, BlueprintPrefs>;
+  /** 蓝图库里有的 */
+  ownedOf: (blueprintTypeID: number) => LibraryEntry | undefined;
   decryptors: PricedDecryptor[];
   env?: PlanEnv;
   /** 每种物品在路上的运费和时间；没选运法时没有 */
@@ -64,6 +73,7 @@ const emit = defineEmits<{
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
+  source: [typeID: number, patch: Partial<BlueprintPrefs>];
 }>();
 const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
@@ -73,9 +83,9 @@ const { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations } = us
 const { refineSources, refineHint } = useRefineInfo();
 const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoading ? refineHint(props.refined, typeID, props.market?.get(typeID)) : undefined);
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
-const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
+const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' | 'copied' | 'original' =>
   node.origin === 'library' ? (node.blueprint?.source ?? 'manual') : node.origin;
-const ICONS = { esi: '◉', manual: '✎', invented: '⚗', bought: '$', assumed: '≈' } as const;
+const ICONS = { esi: '◉', manual: '✎', invented: '⚗', bought: '$', copied: '⎘', original: '★', assumed: '≈' } as const;
 const originIcon = (node: PlanNode) => ICONS[originKey(node)];
 const originLabel = (node: PlanNode) => i18n.t(`plan.tree.src.${originKey(node)}`);
 const originTip = (node: PlanNode) => {
@@ -97,6 +107,8 @@ const percent = (row: TreeRow) => {
 };
 const canInvent = (row: TreeRow) =>
   !!(props.env && !row.merged && row.node.method === 'build' && row.node.origin !== 'library' && row.node.runs > 0 && row.node.recipe?.invention);
+const hasBlueprint = (row: TreeRow) =>
+  !row.merged && row.node.method === 'build' && row.node.runs > 0 && !!row.node.recipe && blueprintWays(row.node.recipe).length > 0;
 const toggleSort = (key: PlanSort) => (sort.value = sort.value === key ? undefined : key);
 /** 点一行就选中它；点里面的按钮和链接不算 */
 const pick = (event: MouseEvent, typeID: number) => {
@@ -246,14 +258,24 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         />
         <span v-else-if="!row.root" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
         <small v-if="!row.merged && refinable.has(row.typeID) && hintOf(row.typeID)" :class="hintOf(row.typeID)!.good ? 'plan-rec' : 'plan-dash'">{{ hintOf(row.typeID)!.text }}</small>
-        <button v-if="canInvent(row)" type="button" class="plan-link" :aria-expanded="focus === row.typeID" @click="focus = focus === row.typeID ? undefined : row.typeID">
-          {{ i18n.t('plan.flow.invention') }}
+        <button v-if="hasBlueprint(row)" type="button" class="plan-link" :aria-expanded="focus === row.typeID" @click="focus = focus === row.typeID ? undefined : row.typeID">
+          {{ i18n.t(canInvent(row) ? 'plan.flow.invention' : 'plan.bp.title') }}
         </button>
         <router-link v-if="!row.merged && taskLocation(row.node)" :to="taskLocation(row.node)!" class="plan-open" :title="i18n.t('plan.flow.openTask')">{{
           i18n.t('plan.flow.openTaskShort')
         }}</router-link>
       </div>
     </div>
+      <BlueprintRow
+        v-if="focus === row.typeID && hasBlueprint(row)"
+        class="plan-inv"
+        :style="{ '--depth': row.depth }"
+        :node="row.node"
+        :prefs="blueprints[row.typeID]"
+        :owned="ownedOf(row.node.recipe!.blueprintTypeID)"
+        :prices-loading="pricesLoading"
+        @change="(patch) => emit('source', row.typeID, patch)"
+      />
       <InventionRow
         v-if="env && focus === row.typeID && canInvent(row)"
         class="plan-inv"
@@ -261,6 +283,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         :source="row.node.recipe!.invention!"
         :used-relic="row.node.invention?.source.relic ? row.node.invention.source.t1BlueprintTypeID : undefined"
         :prefs="inventions[row.typeID] ?? defaultPrefs()"
+        :priced="priced[row.typeID]"
         :links="scienceLocations(row.node, inventions[row.typeID] ?? defaultPrefs())"
         :env="env"
         :decryptors="decryptors"

@@ -168,9 +168,10 @@ describe('T2 发明链：买 / 发明、T1 买 / 拷贝、解码器', () => {
     expect(dearBuy.plan.inventions).toHaveLength(1);
   });
 
-  it('T2 选「买」但没填价格时仍按发明算（没有价格不能买）', () => {
+  it('T2 选「买」但没有价格时照样按买算，成本是未知，不悄悄换成发明', () => {
     const result = optimize(input({ ...frigate, invention: inv({ t2: 'buy' }) }));
-    expect(result.inventions.get(T.frigate)?.t2).toBe('invent');
+    expect(result.inventions.get(T.frigate)?.t2).toBe('buy');
+    expect(result.plan.nodes.get(T.frigate)!.bpcPurchase?.total).toBeNaN();
   });
 
   it('T1 BPC：买价低于自己拷贝的成本 → 买；选「拷贝」则不用买', () => {

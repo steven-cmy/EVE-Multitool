@@ -522,14 +522,18 @@
         "manual": "manual",
         "invented": "inventado",
         "bought": "comprado",
-        "assumed": "supuesto"
+        "assumed": "supuesto",
+        "copied": "copiado",
+        "original": "original comprado"
       },
       "srcEsiTip": "ME / TE reales de tu biblioteca de planos de ESI.",
       "srcManualTip": "ME / TE introducidos a mano en la biblioteca de planos.",
       "srcTip": {
         "invented": "Resultado de invención: ME 2 / TE 4 más modificadores del decriptador (estimación).",
-        "bought": "BPC T2 comprado: ejecuciones, ME y TE son supuestos (ME 2 / TE 4, ejecuciones base del SDE).",
-        "assumed": "Sin plano en la biblioteca: los T1 se suponen ME 10 / TE 20 (supuesto)."
+        "bought": "Una copia de plano comprada.",
+        "assumed": "Sin plano en la biblioteca: los T1 se suponen ME 10 / TE 20 (supuesto).",
+        "copied": "Copia hecha por ti. Se incluyen la tasa y el tiempo del trabajo de copia.",
+        "original": "Original comprado; no cuenta como coste. Un original solo admite un trabajo a la vez."
       },
       "ownedRuns": "Ejecuciones de BPC: tienes {have}, necesitas {need}",
       "bpoOwned": "BPO (ejecuciones ilimitadas)",
@@ -564,7 +568,9 @@
       "surplusCost": "Retenido en sobrantes",
       "surplusNote": "La producción extra se muestra aparte a su coste y no cuenta en el beneficio.",
       "surplusItems": "Lista de sobrantes ({n})",
-      "more": "Más datos"
+      "more": "Más datos",
+      "originals": "Planos originales comprados",
+      "originalsNote": "Reutilizables y revendibles; no cuentan en el coste ni en el beneficio"
     },
     "jobs": {
       "activity": "Actividad",
@@ -613,7 +619,8 @@
       "selfCost": "Coste unitario (ISK)",
       "selfRate": "Unidades por hora",
       "empty": "Nada que comprar.",
-      "bpc": "BPC · precio introducido a mano"
+      "bpc": "Copia de plano",
+      "original": "Plano original"
     },
     "warn": {
       "cycle": "Receta circular en {name}: se fuerza la compra.",
@@ -750,9 +757,9 @@
         "auto": "Auto"
       },
       "t2Tip": {
-        "buy": "Comprar una copia T2 hecha (requiere precio)",
+        "buy": "Comprar una BPC T2 hecha (sin precio propio se usa el de referencia de contratos)",
         "invent": "Inventarlo uno mismo",
-        "auto": "Inventa por defecto; el óptimo compara con el precio indicado"
+        "auto": "Por defecto se inventa; si hay precio de compra, el óptimo lo compara"
       },
       "t1Mode": {
         "buy": "Comprar",
@@ -760,9 +767,9 @@
         "auto": "Auto"
       },
       "t1Tip": {
-        "buy": "Sin BPO: comprar una BPC T1 por intento (requiere precio)",
+        "buy": "Sin BPO: comprar una BPC T1 por intento (sin precio propio se usa el de referencia de contratos)",
         "copy": "Tienes el BPO: copiar primero",
-        "auto": "Copia por defecto; el óptimo compara con el precio indicado"
+        "auto": "Por defecto se copia; si hay precio de compra, el óptimo lo compara"
       },
       "t2Price": "Precio por BPC T2",
       "t1Price": "Precio por BPC T1",
@@ -1263,7 +1270,8 @@
         "products": "Productos sin vender",
         "transit": "En transporte",
         "surplus": "Sobrantes",
-        "fees": "Costes pagados"
+        "fees": "Costes pagados",
+        "blueprints": "Planos originales"
       }
     },
     "refine": {
@@ -1423,6 +1431,28 @@
       "estimate": "El número de planetas es una estimación. Tus habilidades permiten {n} a la vez. La tasa de aduanas y la producción por unidad de extracción se cambian en la página de industria planetaria y se comparten.",
       "ships": "Se llevan a otro planeta para seguir",
       "shipsNote": "Los marcados pagan una vez exportación e importación. Los demás se quedan en el mismo planeta y no pagan."
+    },
+    "bp": {
+      "title": "Origen del plano",
+      "show": "Mostrar planos",
+      "way": {
+        "own": "Usar el que tengo",
+        "copy": "Copiarlo yo",
+        "invent": "Inventarlo yo",
+        "reverse": "Ingeniería inversa propia",
+        "buyCopy": "Comprar copia",
+        "buyOriginal": "Comprar original"
+      },
+      "copies": "{n} copias, {runs} ciclos cada una",
+      "enough": "Ya disponible",
+      "one": "Comprar 1",
+      "runs": "Ciclos por copia",
+      "price": "Precio por unidad",
+      "priceTip": "Déjalo vacío para usar el precio de referencia: uno bajo de los contratos públicos; en originales, primero el de mercado.",
+      "noPrice": "No se encontró precio; no se puede calcular el coste o el capital inmovilizado. Puedes introducir uno.",
+      "copyNote": "Usa el ME y TE del original de tu biblioteca.",
+      "copyAssumed": "No hay original en tu biblioteca; se suponen ME 10 y TE 20. Para copiar hace falta un original.",
+      "originalNote": "Los originales se reutilizan y se revenden: su precio cuenta como capital inmovilizado, no como coste. Cada original admite un trabajo a la vez."
     }
   },
   "prices": {

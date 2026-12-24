@@ -522,14 +522,18 @@
         "manual": "manual",
         "invented": "invented",
         "bought": "bought",
-        "assumed": "assumed"
+        "assumed": "assumed",
+        "copied": "copied",
+        "original": "original bought"
       },
       "srcEsiTip": "Real ME / TE from your ESI blueprint library.",
       "srcManualTip": "ME / TE you entered by hand in the blueprint library.",
       "srcTip": {
         "invented": "Invention output: ME 2 / TE 4 plus decryptor modifiers (estimate).",
-        "bought": "Bought T2 BPC: runs, ME and TE are assumptions (ME 2 / TE 4, SDE base runs).",
-        "assumed": "No blueprint in the library: T1 blueprints are assumed to be ME 10 / TE 20 (assumption)."
+        "bought": "A bought blueprint copy.",
+        "assumed": "No blueprint in the library: T1 blueprints are assumed to be ME 10 / TE 20 (assumption).",
+        "copied": "A copy you make yourself. The copying job’s fee and time are included.",
+        "original": "A bought original, not counted as cost. One original can run only one job at a time."
       },
       "ownedRuns": "BPC runs: have {have}, need {need}",
       "bpoOwned": "BPO (unlimited runs)",
@@ -564,7 +568,9 @@
       "surplusCost": "Tied up in surplus",
       "surplusNote": "Extra output is listed separately at cost and is not part of the profit.",
       "surplusItems": "Surplus items ({n})",
-      "more": "More figures"
+      "more": "More figures",
+      "originals": "Blueprint originals bought",
+      "originalsNote": "Reusable and resellable, so not counted in cost or profit"
     },
     "jobs": {
       "activity": "Activity",
@@ -613,7 +619,8 @@
       "selfCost": "Unit cost (ISK)",
       "selfRate": "Units per hour",
       "empty": "Nothing to buy.",
-      "bpc": "BPC · price entered by hand"
+      "bpc": "Blueprint copy",
+      "original": "Blueprint original"
     },
     "warn": {
       "cycle": "Circular recipe at {name}: it is forced to be bought.",
@@ -750,9 +757,9 @@
         "auto": "Auto"
       },
       "t2Tip": {
-        "buy": "Buy a ready-made T2 BPC (needs a price)",
+        "buy": "Buy a finished T2 BPC (uses the contract reference price if you enter none)",
         "invent": "Invent it yourself",
-        "auto": "Invent by default; the optimum compares with the buy price if you entered one"
+        "auto": "Invents by default; when there is a buy price, the optimum compares it"
       },
       "t1Mode": {
         "buy": "Buy",
@@ -760,9 +767,9 @@
         "auto": "Auto"
       },
       "t1Tip": {
-        "buy": "No BPO: buy the T1 BPC for each attempt (needs a price)",
+        "buy": "No BPO: buy one T1 BPC per attempt (uses the contract reference price if you enter none)",
         "copy": "You own the BPO: copy it first",
-        "auto": "Copy by default; the optimum compares with the buy price if you entered one"
+        "auto": "Copies by default; when there is a buy price, the optimum compares it"
       },
       "t2Price": "Price per T2 BPC",
       "t1Price": "Price per T1 BPC",
@@ -1263,7 +1270,8 @@
         "products": "Unsold products",
         "transit": "In transit",
         "surplus": "Leftovers",
-        "fees": "Fees paid"
+        "fees": "Fees paid",
+        "blueprints": "Blueprint originals"
       }
     },
     "refine": {
@@ -1423,6 +1431,28 @@
       "estimate": "Planet counts are estimates. Your skills allow {n} at once. Customs rate and output per extractor control unit are shared with the planetary industry page and changed there.",
       "ships": "Moved to another planet for the next step",
       "shipsNote": "Ticked items pay export and import tax once each. Others stay on the same planet and pay none."
+    },
+    "bp": {
+      "title": "Blueprint source",
+      "show": "Show blueprints",
+      "way": {
+        "own": "Use what I have",
+        "copy": "Copy it myself",
+        "invent": "Invent it myself",
+        "reverse": "Reverse engineer it myself",
+        "buyCopy": "Buy a copy",
+        "buyOriginal": "Buy the original"
+      },
+      "copies": "{n} copies, {runs} runs each",
+      "enough": "Already have it",
+      "one": "Buy 1",
+      "runs": "Runs per copy",
+      "price": "Price each",
+      "priceTip": "Leave empty to use the reference price: a lower-range public contract price, or the market price first for originals.",
+      "noPrice": "No price found, so cost or tied-up cash can’t be calculated. You can enter one.",
+      "copyNote": "Uses the ME and TE of the original in your library.",
+      "copyAssumed": "No original in your library, so ME 10 and TE 20 are assumed. Copying requires an original.",
+      "originalNote": "Originals are reusable and resellable: the price counts as tied-up cash, not cost. One original runs one job at a time."
     }
   },
   "prices": {

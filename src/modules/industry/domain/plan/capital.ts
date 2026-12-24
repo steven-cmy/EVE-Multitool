@@ -4,12 +4,13 @@
  *  - 把步骤按时间走一遍。货值跟着东西走：材料开工后变成在制品，造好变成组件或成品，只换分类，不重复加；
  *  - 任务费、运费、中介费付了就算「已付的费用」，等用它们做出来的东西卖掉时一起收回；
  *  - 卖掉时收回的是成本，不是售价，所以全部卖完后只剩余料；
+ *  - 原版图纸能一直用：买的钱一直算占用，不随成品卖掉收回；
  *  - 押金由承运方垫付，不算。
  */
 import { gotOf, partial, progressOf, projectTimes, sourcesOf, weightOf, type Flow, type PlanRun, type RunStep } from './run';
 import { runTotals } from './runStock';
 
-export const CAPITAL_KINDS = ['materials', 'making', 'products', 'transit', 'surplus', 'fees'] as const;
+export const CAPITAL_KINDS = ['materials', 'making', 'products', 'transit', 'surplus', 'fees', 'blueprints'] as const;
 export type CapitalKind = (typeof CAPITAL_KINDS)[number];
 export type CapitalParts = Record<CapitalKind, number>;
 
@@ -85,6 +86,8 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
   const moving = new Map<string, Lot>();
   /** 没有东西可跟的费用：全丢了的货、失败的发明 */
   let sunk = 0;
+  /** 买原版图纸的钱 */
+  let assets = 0;
   let paid = 0;
   let released = 0;
   /** 还有成品不知道什么时候卖掉 */
@@ -139,7 +142,8 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
     if (step.kind === 'buy') {
       add(at, [], () => {
         paid += money;
-        spread(step.gives.map((flow) => ({ flow, quantity: quantityOf(flow), weight: quantityOf(flow) })), { quantity: 0, goods: money, fees: 0 });
+        if (step.asset) assets += money;
+        else spread(step.gives.map((flow) => ({ flow, quantity: quantityOf(flow), weight: quantityOf(flow) })), { quantity: 0, goods: money, fees: 0 });
       });
       return;
     }
@@ -227,7 +231,7 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
   // ---- 按时间走 ----
   const points: CapitalPoint[] = [];
   const record = (at: number) => {
-    const parts: CapitalParts = { materials: 0, making: 0, products: 0, transit: 0, surplus: 0, fees: sunk };
+    const parts: CapitalParts = { materials: 0, making: 0, products: 0, transit: 0, surplus: 0, fees: sunk, blueprints: assets };
     const totals = new Map<number, Lot>();
     for (const here of held.values()) for (const [typeID, lot] of here) merge(totals.get(typeID) ?? totals.set(typeID, noLot()).get(typeID)!, lot);
     for (const [typeID, lot] of totals) {

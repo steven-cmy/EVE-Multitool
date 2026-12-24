@@ -49,7 +49,7 @@ export function useNodeInfo() {
   const taskLocation = (node: PlanNode): RouteLocationRaw | undefined => {
     if (!node.recipe || node.runs <= 0 || node.recipe.kind === 'planetary') return undefined;
     if (node.recipe.kind === 'reaction') return reactionLocation(node.recipe.blueprintTypeID, node.runs, choiceRequestQuery({ typeID: node.typeID, plan: store.activeId }));
-    const copy = node.origin === 'invented' || node.origin === 'bought';
+    const copy = node.origin === 'invented' || node.origin === 'bought' || node.origin === 'copied';
     return industryImportLocation({
       typeID: node.typeID,
       activity: 'manufacturing',

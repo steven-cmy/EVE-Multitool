@@ -15,7 +15,7 @@ export type T1Mode = 'copy' | 'buy' | 'free';
 export interface InventionOption {
   decryptor?: Decryptor;
   t1: T1Mode;
-  /** t1 为 buy 时每份 T1 BPC 的价格 */
+  /** t1 为 buy 时每份 T1 BPC 的价格；没有就是不知道 */
   t1Price?: number;
   /** T3：用哪种古文物，缺省是成功率最高的 */
   relic?: number;
@@ -101,7 +101,10 @@ export function attemptMaterialCost(
     if (price === undefined) missing.push(use.option.decryptor.typeID);
     else cost += price;
   }
-  if (use.option.t1 === 'buy') cost += Math.max(0, use.option.t1Price ?? 0);
+  if (use.option.t1 === 'buy') {
+    if (use.option.t1Price === undefined) missing.push(use.source.t1BlueprintTypeID);
+    else cost += Math.max(0, use.option.t1Price);
+  }
   return { cost, missing };
 }
 
