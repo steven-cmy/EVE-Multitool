@@ -6,6 +6,7 @@ import { defaultRefining, parseRefining, type RefiningState } from './refining';
 import { parseSelfSource } from './supply';
 import type { PlanTarget } from './resolve';
 import { parseRun, type PlanRun } from './run';
+import { parseGoals, type TargetGoals } from './deadline';
 import { parseCheapest, type Process } from './process';
 import { BLUEPRINT_WAYS, DEFAULT_INVENTION_PREFS } from './types';
 import type { Activity, BlueprintPrefs, InventionPrefs, Objective, SelfSource } from './types';
@@ -69,6 +70,8 @@ export interface PlanState {
   targets: PlanTarget[];
   /** 成品的自定义单价，只在这份计划里代替市场价；同一种物品当材料用时不看它 */
   salePrices: Record<number, number>;
+  /** 成品的优先级和要求完工的时间；没有就是普通、不限时间 */
+  goals: TargetGoals;
   /** typeID → 买 / 造；自动不存 */
   overrides: Record<number, 'buy' | 'build'>;
   selfSources: Record<number, SelfSource>;
@@ -137,6 +140,7 @@ export const defaultPlanState = (): PlanState => ({
   version: 1,
   targets: [],
   salePrices: {},
+  goals: {},
   overrides: {},
   selfSources: {},
   cheapest: {},
@@ -280,6 +284,7 @@ export function parsePlanState(raw: unknown): PlanState {
     version: 1,
     targets,
     salePrices: parseSalePrices(p.salePrices, targets),
+    goals: parseGoals(p.goals, targets),
     overrides,
     selfSources,
     facilities,

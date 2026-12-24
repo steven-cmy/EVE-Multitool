@@ -1631,6 +1631,46 @@
       "add": "Nur Kopien: {name} zum Produktionsplan hinzufügen",
       "addTip": "Der Plan endet bei der Blaupausenkopie, ohne Fertigung",
       "n": "{n} Kopien"
+    },
+    "goal": {
+      "priority": "Priorität",
+      "priorities": {
+        "high": "Hoch",
+        "normal": "Normal",
+        "low": "Niedrig"
+      },
+      "due": "Fertig bis",
+      "none": "Kein Limit",
+      "finish": "Voraussichtlich fertig",
+      "done": "Fertig",
+      "late": "Voraussichtlich {time} zu spät.",
+      "block": {
+        "slot": "Engpass: {step}, wartet {time} auf einen freien Slot ({pool}).",
+        "original": "Engpass: {step}, wartet {time} auf das Blaupausen-Original.",
+        "work": "Engpass: {step}, dauert {time}.",
+        "skill": "Nicht planbar: Kein Charakter kann {step} ausführen."
+      },
+      "note": "Fertig heißt, das Produkt ist hergestellt; der Abtransport ist nicht enthalten. Bei knappen Slots kommen Produkte mit höherer Priorität zuerst, danach die mit dem frühesten nötigen Start. Gemeinsam genutzte Komponenten richten sich nach dem dringendsten Produkt.",
+      "running": " Nach einer Änderung werden vorhandene Schritte erst mit „Rest neu planen“ aktualisiert."
+    },
+    "conflict": {
+      "title": "Slot-Konflikte mit anderen Plänen",
+      "note": "Pläne werden getrennt geplant und weichen einander nicht aus. Unten stehen die Zeiträume, in denen bei gleichzeitiger Ausführung Slots fehlen. Berücksichtigte laufende Pläne: {n}.",
+      "drafts": "Noch nicht gestartete Pläne einbeziehen",
+      "draftsHint": "{n} verfügbar, gerechnet ab jetzt",
+      "merge": "Zu neuem Plan zusammenführen",
+      "mergeNote": "Alle Produkte werden dann gemeinsam geplant; die ursprünglichen Pläne bleiben erhalten. Komponenten, die in einem der Pläne selbst hergestellt werden, werden auch im neuen Plan selbst hergestellt. Bei anderen Abweichungen gelten die Einstellungen dieses Plans. Manuell zugewiesene Charaktere werden nicht übernommen.",
+      "mergeRunning": "Laufende Pläne können nicht zusammengeführt werden.",
+      "unread": "Für diese Pläne gibt es noch keine Zeitplanung. Bitte einmal öffnen: {names}",
+      "pool": "Slot-Art",
+      "when": "Zeitraum",
+      "short": "Fehlende Slots",
+      "plans": "Betroffene Pläne",
+      "none": "Keine Slot-Konflikte.",
+      "more": "{n} weitere anzeigen",
+      "less": "Weniger anzeigen",
+      "alert": "Zu wenige Slots bei gleichzeitiger Ausführung mit „{plans}“: {member}, {pool}, {from} bis {to}, bis zu {n} fehlen.",
+      "view": "Alle anzeigen ({n})"
     }
   },
   "prices": {

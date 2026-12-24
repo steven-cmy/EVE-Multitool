@@ -2,22 +2,14 @@
 /** 多份计划：切换、新建、改名、复制、删除、导出和导入 */
 import { computed, h, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { SavedPlan } from '@/modules/industry/domain/plan/plans';
+import { usePlanTitle } from '@/modules/industry/ui/Plan/usePlanTitle';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 
 const props = defineProps<{ nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
 const store = usePlanStore();
 
-/** 没起名字的按产物显示 */
-const titleOf = (entry: SavedPlan): string => {
-  if (entry.name) return entry.name;
-  const targets = entry.id === store.activeId ? store.state.targets : entry.state.targets;
-  const first = targets[0];
-  if (!first) return i18n.t('plan.saved.untitled');
-  const title = `${props.nameOf(first.typeID)} × ${i18n.n(first.quantity)}`;
-  return targets.length > 1 ? i18n.t('plan.saved.more', { name: title, count: targets.length }) : title;
-};
+const titleOf = usePlanTitle(props.nameOf);
 const title = computed(() => (store.active ? titleOf(store.active) : ''));
 const options = computed(() =>
   [...store.plans]

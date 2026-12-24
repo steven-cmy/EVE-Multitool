@@ -56,6 +56,8 @@ import { DEFAULT_INVENTION_PREFS, type BlueprintPrefs, type InventionPrefs, type
 import { newSelfSource, pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { skillGaps as skillGapsOf } from '@/modules/industry/domain/plan/skillGaps';
+import { targetTimings } from '@/modules/industry/domain/plan/deadline';
+import { slotUses } from '@/modules/industry/domain/plan/conflicts';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
@@ -1010,7 +1012,7 @@ export function usePlan() {
   const transport = computed(() => (plan.value && freight.value ? transportOf(plan.value, freight.value, refining.value) : undefined));
   const assignment = computed(() =>
     plan.value && bookReady.value && members.value.length > 0
-      ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transport.value })
+      ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual, goals: store.state.goals, transport: transport.value })
       : undefined,
   );
   /** 技能不够的提示；精炼要看总的两个技能和每种矿自己的 */
@@ -1069,6 +1071,18 @@ export function usePlan() {
     const fresh = freshSteps();
     return fresh && plan.value ? { now: fresh.now, run: startRun(fresh.steps, plan.value, fresh.sites, fresh.links, fresh.now, pile.value) } : undefined;
   });
+  /** 各成品什么时候完工、赶不赶得上，和这份计划要占用的槽位 */
+  const timings = computed(() => {
+    const current = run.value ?? draft.value?.run;
+    if (!current) return undefined;
+    const at = run.value ? now.value : draft.value!.now;
+    return {
+      now: at,
+      targets: targetTimings(current, store.state.targets, store.state.goals, at),
+      // 进行中的已经算在角色正在进行的任务里
+      uses: slotUses(current, at, (step) => step.status !== 'doing'),
+    };
+  });
   /** 每个地点要备齐什么；执行中跟着进度变 */
   const bom = computed(() => {
     const current = run.value ?? draft.value?.run;
@@ -1095,7 +1109,7 @@ export function usePlan() {
     if (!bookReady.value || !members.value.length || pricesLoading.value) return undefined;
     const mix = mixFor(target);
     const moved = freightOf(target, mix);
-    const assigned = assignJobs({ plan: target, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transportOf(target, moved, mix) });
+    const assigned = assignJobs({ plan: target, book: book.value, members: members.value, manual: store.state.crew.manual, goals: store.state.goals, transport: transportOf(target, moved, mix) });
     const fresh = stepsFor({ plan: target, freight: moved, assignment: assigned, shopping: shoppingLines(target, materialPrices.value, onHand.value, mix), refining: mix });
     const pileUsed = withPileFreight(usedPile(target), moved.stock);
     const found = capitalOf({ run: startRun(fresh.steps, target, fresh.sites, fresh.links, fresh.now, pileUsed), now: fresh.now, ...sellOptions.value });
@@ -1242,7 +1256,7 @@ export function usePlan() {
       const moved = planFreight(target, { ...freightInput.value, refining: mix });
       const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, contract: contract.value, freight: moved, refining: mix });
       const placed = members.value.length
-        ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value, mix) })
+        ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, goals: store.state.goals, transport: planTransport(target, moved, freightSites.value, mix) })
         : undefined;
       return scaleRow(factor, target, total, placed?.makespan);
     });
@@ -1251,7 +1265,7 @@ export function usePlan() {
 
   // ---- 分段算，算完一起给页面看 ----
   const { shown, busy, need } = useSettled(
-    { planId, unpriced: pricesLoading, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput, savingsInput },
+    { planId, unpriced: pricesLoading, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, timings, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput, savingsInput },
     {
       initial: { planId: '', unpriced: true, unsold: false, paidPrices: new Map(), supplies: new Map(), inventions: {}, shopping: [], compares: new Map(), disagreements: new Set(), duplicates: [], surplus: [] },
       steps: [transport, draft, bySpend],

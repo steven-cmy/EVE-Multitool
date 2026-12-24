@@ -17,6 +17,8 @@ import { newSelfSource } from '@/modules/industry/domain/plan/supply';
 import type { RefiningState } from '@/modules/industry/domain/plan/refining';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import { withDecisions, type Sources } from '@/modules/industry/domain/plan/process';
+import type { SavedUse } from '@/modules/industry/domain/plan/conflicts';
+import { parseGoals, type TargetGoal } from '@/modules/industry/domain/plan/deadline';
 import type { PlanRun } from '@/modules/industry/domain/plan/run';
 import { leftoversOf, unusedPile } from '@/modules/industry/domain/plan/runStock';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
@@ -27,6 +29,7 @@ import {
   addBlueprints,
   blankLike,
   cleanName,
+  mergePlans,
   newPlanId,
   parsePlanFile,
   parseSavedPlan,
@@ -225,6 +228,24 @@ export const usePlanStore = defineStore('PlanStore', () => {
   const createPlan = () => addPlan('', blankLike(state.value));
   /** 复制出来的从规划开始，不带执行进度 */
   const duplicatePlan = (name: string) => addPlan(name, { ...state.value, run: undefined });
+  /** 和别的计划并成一份新的，原来的都留着 */
+  const mergeWith = (ids: readonly string[], name: string, primaryId: string) =>
+    addPlan(
+      name,
+      mergePlans(
+        plain(state.value),
+        plans.value.filter((entry) => ids.includes(entry.id) && entry.id !== activeId.value).map((entry) => entry.state),
+        primaryId,
+      ),
+    );
+  /** 记下这份计划排出来的槽位占用；不算改动，不动更新时间 */
+  async function setUses(id: string, uses: SavedUse[] | undefined) {
+    const entry = plans.value.find((candidate) => candidate.id === id);
+    if (!entry || JSON.stringify(entry.uses) === JSON.stringify(uses)) return;
+    entry.uses = uses;
+    // 打开着的那份内容有改动时，稍后会一起存
+    if (id !== activeId.value || JSON.stringify(state.value) === savedState) await write([rowOf(entry)]);
+  }
   async function renamePlan(name: string) {
     const entry = active.value;
     if (!entry) return;
@@ -260,12 +281,18 @@ export const usePlanStore = defineStore('PlanStore', () => {
     delete rest[typeID];
     state.value.salePrices = price !== undefined && Number.isFinite(price) && price > 0 ? { ...rest, [typeID]: price } : rest;
   }
+  /** 成品的优先级或要求完工的时间；给 undefined 就去掉 */
+  function setGoal(typeID: number, patch: Partial<TargetGoal>) {
+    state.value.goals = parseGoals({ ...state.value.goals, [typeID]: { ...state.value.goals[typeID], ...patch } }, state.value.targets);
+  }
   function removeTarget(typeID: number) {
     state.value.targets = state.value.targets.filter((target) => target.typeID !== typeID);
     setSalePrice(typeID);
+    setGoal(typeID, {});
   }
   function clearTargets() {
     state.value.targets = [];
+    state.value.goals = {};
     state.value.salePrices = {};
   }
 
@@ -547,6 +574,9 @@ export const usePlanStore = defineStore('PlanStore', () => {
     openPlan,
     createPlan,
     duplicatePlan,
+    mergeWith,
+    setUses,
+    setGoal,
     renamePlan,
     deletePlan,
     activities: PLAN_ACTIVITIES,

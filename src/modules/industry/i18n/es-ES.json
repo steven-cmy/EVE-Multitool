@@ -1631,6 +1631,46 @@
       "add": "Solo copias: añadir {name} al plan de producción",
       "addTip": "El plan termina en la copia del plano, sin fabricar",
       "n": "{n} copias"
+    },
+    "goal": {
+      "priority": "Prioridad",
+      "priorities": {
+        "high": "Alta",
+        "normal": "Normal",
+        "low": "Baja"
+      },
+      "due": "Terminar antes de",
+      "none": "Sin límite",
+      "finish": "Fin previsto",
+      "done": "Terminado",
+      "late": "Retraso previsto: {time}.",
+      "block": {
+        "slot": "Causa del retraso: {step}, espera {time} por una ranura libre ({pool}).",
+        "original": "Causa del retraso: {step}, espera {time} por el plano original.",
+        "work": "Causa del retraso: {step}, tarda {time}.",
+        "skill": "No se puede programar: ningún personaje puede realizar {step}."
+      },
+      "note": "Terminado significa que el producto está fabricado; no incluye su transporte. Si faltan ranuras, van primero los productos de mayor prioridad y, después, los que deben empezar antes. Los componentes compartidos siguen al producto más urgente.",
+      "running": " Tras un cambio, los pasos existentes solo se actualizan con «Replanificar el resto»."
+    },
+    "conflict": {
+      "title": "Conflictos de ranuras con otros planes",
+      "note": "Los planes se programan por separado y no se evitan entre sí. Abajo figuran los periodos en los que faltan ranuras si se ejecutan a la vez. Planes en curso incluidos: {n}.",
+      "drafts": "Incluir planes sin iniciar",
+      "draftsHint": "{n} disponibles, contados desde ahora",
+      "merge": "Combinar en un plan nuevo",
+      "mergeNote": "Todos los productos se programan juntos; los planes originales se conservan. Los componentes que se fabrican en alguno de los planes se fabrican también en el nuevo. Si difieren otros ajustes, se usan los de este plan. No se conservan los personajes asignados manualmente.",
+      "mergeRunning": "Los planes en curso no se pueden combinar.",
+      "unread": "Estos planes aún no tienen programación. Ábrelos una vez: {names}",
+      "pool": "Tipo de ranura",
+      "when": "Periodo",
+      "short": "Ranuras que faltan",
+      "plans": "Planes en conflicto",
+      "none": "Sin conflictos de ranuras.",
+      "more": "Mostrar {n} más",
+      "less": "Mostrar menos",
+      "alert": "Faltan ranuras al ejecutar a la vez «{plans}»: {member}, {pool}, del {from} al {to}, faltan hasta {n}.",
+      "view": "Ver todo ({n})"
     }
   },
   "prices": {
