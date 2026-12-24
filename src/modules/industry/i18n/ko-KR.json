@@ -1296,7 +1296,17 @@
       "mineTime": "채굴 시간 {time}",
       "buyInstead": "구매로 변경",
       "mineApplied": "{name}을(를) 직접 채굴로 바꾸고 시간당 생산량을 입력했습니다.",
-      "addMined": "채굴할 광석 선택"
+      "addMined": "채굴할 광석 선택",
+      "source": "정제",
+      "none": "정제로 얻을 수 없어 구매",
+      "details": "조합 상세",
+      "leftKinds": "남음 {n}종",
+      "counted": "광물 비용과 세금은 위 재료 가격에 이미 포함되어 있습니다.",
+      "scope": "정제할 재료",
+      "scopeCheapest": "더 싼 쪽",
+      "scopePicked": "선택한 것만",
+      "costsMore": "추가 비용",
+      "sourceSaves": "정제 시 {saved} 절약"
     },
     "supply": {
       "title": "직접 조달하는 재료",

@@ -3,7 +3,7 @@ import type { CompressedOre } from '@/shared/refining/ores';
 import { costBreakdown } from '../breakdown';
 import { defaultLeg, legKey, planCargo, planFreight, planTransport, type FreightSites, type LegSettings } from '../freight';
 import { summarizePlan } from '../profit';
-import { defaultRefining, parseRefining, refinedPrices, refinedShare, refiningMix, refiningNeeds, type RefiningInput } from '../refining';
+import { chooseRefined, defaultRefining, isRefined, parseRefining, refinedPrices, refinedShare, refiningMix, refiningNeeds, type RefiningInput } from '../refining';
 import { resolvePlan } from '../resolve';
 import { capitalAt, capitalOf } from '../capital';
 import type { PlanRun, RunStep } from '../run';
@@ -77,6 +77,50 @@ describe('买压缩矿自己精炼', () => {
     expect(parseRefining(null)).toEqual(defaultRefining());
     expect(parseRefining({ enabled: 1, place: 'x', exclude: [5, 5, 'a', -1] })).toEqual({ enabled: false, place: 'materials', exclude: [5], mine: {} });
     expect(parseRefining({ mine: { 5: 100, 6: -1, 0: 3, x: 4, 7: 'a' } }).mine).toEqual({ 5: 100 });
+  });
+});
+
+describe('指定哪些材料要精炼', () => {
+  const dear = new Map([...prices, [VELD, 30], [SCORD, 30], [MIXED, 60]]);
+  it('选了就精炼，直接买更便宜也一样；没选的照常买', () => {
+    expect(refiningMix(input({ prices: dear }))!.ores).toEqual([]);
+    const mix = refiningMix(input({ prices: dear, only: new Set([34]) }))!;
+    expect(refinedShare(mix, 34)).toBeGreaterThan(0.99);
+    expect(mix.total).toBeGreaterThan(mix.direct);
+    let sum = mix.oreCost + mix.tax;
+    for (const mineral of mix.minerals.values()) sum += (mineral.need - mineral.used) * prices.get(mineral.typeID)!;
+    expect(sum).toBeCloseTo(mix.total, 6);
+  });
+  it('矿只按选中的材料买，顺带炼出来的先抵扣', () => {
+    const needs = new Map([[34, 10_000], [35, 1_000_000]]);
+    const mix = refiningMix(input({ needs, only: new Set([34]) }))!;
+    const trit = mix.minerals.get(34)!;
+    expect(trit.used).toBeGreaterThan(9_990);
+    expect(trit.left).toBeLessThan(1_000);
+    const pye = mix.minerals.get(35)!;
+    expect(pye.used).toBeGreaterThan(0);
+    expect(pye.used).toBe(pye.refined);
+    expect(mix.total).toBeLessThan(mix.direct);
+  });
+  it('只用能炼出选中材料的矿；选中的都用不上时没有搭配', () => {
+    const mix = refiningMix(input({ only: new Set([35]) }))!;
+    expect(mix.ores.map((entry) => entry.typeID)).not.toContain(VELD);
+    expect(refiningMix(input({ only: new Set([36]) }))).toBeUndefined();
+  });
+  it('逐个改成精炼或买，一个都不剩时关掉', () => {
+    const off = { ...defaultRefining(), items: [35] };
+    expect(isRefined(off, undefined, 35)).toBe(false);
+    expect(chooseRefined(off, undefined, 34, true)).toEqual({ enabled: true, items: [34] });
+    const one = { ...defaultRefining(), enabled: true, items: [34] };
+    expect(isRefined(one, undefined, 34)).toBe(true);
+    expect(chooseRefined(one, undefined, 34, false)).toEqual({ enabled: false, items: undefined });
+    // 原来是哪种省就用哪种：从现在靠精炼得到的那些改起
+    const mix = refiningMix(input())!;
+    const all = { ...defaultRefining(), enabled: true };
+    expect(isRefined(all, mix, 34)).toBe(true);
+    expect(chooseRefined(all, mix, 34, false).items ?? []).not.toContain(34);
+    expect(parseRefining({ enabled: true, items: [34, 34, 'x'] }).items).toEqual([34]);
+    expect(parseRefining({ enabled: true, items: [] })).not.toHaveProperty('items');
   });
 });
 

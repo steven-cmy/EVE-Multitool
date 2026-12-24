@@ -1296,7 +1296,17 @@
       "mineTime": "Abbau dauert {time}",
       "buyInstead": "Doch kaufen",
       "mineApplied": "{name} baust du jetzt selbst ab, die Stundenmenge ist eingetragen.",
-      "addMined": "Erz zum Abbauen wählen"
+      "addMined": "Erz zum Abbauen wählen",
+      "source": "Raffinieren",
+      "none": "Hier nicht raffinierbar, wird gekauft",
+      "details": "Details",
+      "leftKinds": "Übrig: {n} Arten",
+      "counted": "Erzkosten und Steuer sind in den Materialpreisen oben enthalten.",
+      "scope": "Was raffinieren",
+      "scopeCheapest": "Was günstiger ist",
+      "scopePicked": "Nur ausgewählte",
+      "costsMore": "Mehrkosten",
+      "sourceSaves": "Raffinieren spart {saved}"
     },
     "supply": {
       "title": "Selbst beschaffte Materialien",

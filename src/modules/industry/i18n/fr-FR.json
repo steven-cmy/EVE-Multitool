@@ -1296,7 +1296,17 @@
       "mineTime": "Extraction : {time}",
       "buyInstead": "Acheter plutôt",
       "mineApplied": "Vous extrayez désormais {name}, la production horaire est renseignée.",
-      "addMined": "Choisir un minerai à extraire"
+      "addMined": "Choisir un minerai à extraire",
+      "source": "Raffiner",
+      "none": "Raffinage impossible, acheté",
+      "details": "Détails",
+      "leftKinds": "En trop : {n} types",
+      "counted": "Le coût du minerai et la taxe sont déjà inclus dans les prix ci-dessus.",
+      "scope": "Quoi raffiner",
+      "scopeCheapest": "Le moins cher",
+      "scopePicked": "Sélection seulement",
+      "costsMore": "Surcoût",
+      "sourceSaves": "Raffiner économise {saved}"
     },
     "supply": {
       "title": "Matériaux que vous fournissez",

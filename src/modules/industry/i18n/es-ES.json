@@ -1296,7 +1296,17 @@
       "mineTime": "Extraerlo tarda {time}",
       "buyInstead": "Comprar",
       "mineApplied": "Ahora extraes tú {name}, con la producción por hora rellenada.",
-      "addMined": "Elige un mineral que extraer"
+      "addMined": "Elige un mineral que extraer",
+      "source": "Refinar",
+      "none": "No se puede refinar, se compra",
+      "details": "Detalles",
+      "leftKinds": "Sobran {n} tipos",
+      "counted": "El coste de la mena y el impuesto ya están incluidos en los precios de arriba.",
+      "scope": "Qué refinar",
+      "scopeCheapest": "Lo más barato",
+      "scopePicked": "Solo lo elegido",
+      "costsMore": "Cuesta más",
+      "sourceSaves": "Refinar ahorra {saved}"
     },
     "supply": {
       "title": "Materiales que aportas tú",
