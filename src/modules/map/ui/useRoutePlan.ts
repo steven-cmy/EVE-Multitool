@@ -372,11 +372,13 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
         })
       : undefined;
   const time = computed(() => timeWith(0));
+  /** 自动导航每道门多花几秒 */
+  const crawl = computed(() =>
+    flight.value ? crawlSeconds(flight.value.align, speed.value || defaultSpeed.value!) : 0,
+  );
   /** 过门都用自动导航时 */
   const autopilot = computed(() =>
-    flight.value && hasGate.value
-      ? timeWith(crawlSeconds(flight.value.align, speed.value || defaultSpeed.value!))
-      : undefined,
+    flight.value && hasGate.value ? timeWith(crawl.value) : undefined,
   );
   const fuelOf = (ly: number) => (fuelPerLy.value ? hopFuel(ly, fuelPerLy.value) : undefined);
   const totals = computed(() => {
@@ -536,6 +538,11 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     timed,
     autopilot,
     shipName: computed(() => chosen.value?.name),
+    avoided,
+    flight,
+    crawl,
+    /** 现在的样子，load 可以换回来 */
+    snapshot: (): [RouteDraft, readonly number[]] => [now(), [...auto.value]],
     /** 整条换成给定的路线 */
     load: (next: RouteDraft, added: readonly number[]) => {
       auto.value = new Set(added);

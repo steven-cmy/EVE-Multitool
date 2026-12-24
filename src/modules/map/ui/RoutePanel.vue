@@ -224,6 +224,7 @@
         <p v-if="canHandBack && !failed && !offer" class="muted small">
           {{ $t('map.route.cannotHandBack') }}
         </p>
+        <NavStart v-if="!failed && path.systems.length > 1" :nav="nav" />
         <SendWaypoints
           v-if="!hasJump && !failed"
           :targets="stops.slice(1)"
@@ -402,10 +403,12 @@ import { PLACE_FILTERS } from '../domain/docking';
 import DetourPicker from './DetourPicker.vue';
 import JumpAlternatives from './JumpAlternatives.vue';
 import PlaceTags from './PlaceTags.vue';
+import NavStart from './NavStart.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import SystemLine from './SystemLine.vue';
 import ShareRoute from './ShareRoute.vue';
 import { useDuration } from './useDuration';
+import type { Navigation } from './useNavigation';
 import type { RoutePlanner } from './useRoutePlan';
 
 /** 路线：每一段过门或跳跃。有跳跃段时才出现跳跃的设置 */
@@ -413,6 +416,7 @@ const props = defineProps<{
   plan: RoutePlanner;
   universe: Universe;
   mode: RouteMode;
+  nav: Navigation;
   canHandBack: boolean;
   /** 分享链接；路线还没算好时没有 */
   shareLink?: string;

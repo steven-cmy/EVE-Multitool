@@ -460,6 +460,62 @@
         "version": "Este enlace es de una versión más reciente. Recarga la página y ábrelo de nuevo.",
         "broken": "El enlace está incompleto o dañado. Pide otra copia."
       }
+    },
+    "nav": {
+      "start": "Iniciar navegación",
+      "active": "Navegando",
+      "arrived": "Has llegado",
+      "close": "Cerrar",
+      "stop": "Terminar navegación",
+      "startNote": "Actualiza el tiempo restante y la llegada según el sistema de tu personaje. Requiere autorización. Si no eliges nave, se usa la actual.",
+      "needLogin": "La navegación lee datos del personaje. Inicia sesión y autoriza: {scopes}.",
+      "needScope": "A {name} le faltan estas autorizaciones: {scopes}.",
+      "took": "Llegada a {system} en {time}.",
+      "nextGate": "Siguiente sistema: por el portal",
+      "nextJump": "Siguiente sistema: salto de {ly} al",
+      "remaining": "Tiempo restante",
+      "eta": "Llegada prevista",
+      "cooldown": "Espera de salto",
+      "fatigue": "Fatiga de salto",
+      "timerEsi": "La espera y la fatiga vienen de la ESI y pueden tener hasta 5 minutos de retraso.",
+      "timerGuess": "La espera y la fatiga se estiman desde el salto hasta que la ESI se actualice.",
+      "ready": "Listo para saltar",
+      "left": "hasta el portal (estimado)",
+      "over": "más de lo estimado",
+      "cooling": "hasta que acabe la espera y puedas saltar",
+      "resting": "esperando a que baje la fatiga",
+      "docked": "El tiempo se detiene al estar atracado o desconectado",
+      "pace": {
+        "manual": "Estimado para vuelo manual, según tu tiempo real por sistema.",
+        "autopilot": "Estimado para piloto automático, según tu tiempo real por sistema.",
+        "unknown": "Aún no se sabe si vuelas a mano o con piloto automático. Se calcula en manual, ajustado a tu ritmo real."
+      },
+      "away": "{system} no está en la ruta.",
+      "replan": "Recalcular desde aquí",
+      "goBack": "Volver a la ruta",
+      "otherShip": "Pilotas {now}, pero los tiempos y la ruta son para {planned}.",
+      "useShip": "Recalcular para esta nave",
+      "offline": "El personaje está desconectado. El tiempo está en pausa y seguirá al conectarse.",
+      "suspended": "El personaje lleva más de 15 minutos desconectado. Ya no se lee la ubicación.",
+      "resume": "Reanudar navegación",
+      "trouble": {
+        "auth": "La autorización ha caducado o falta. La ubicación ya no se actualiza. Autoriza de nuevo.",
+        "limited": "La ESI está limitando las peticiones. Se reintentará solo. Los tiempos parten de la última ubicación conocida.",
+        "lost": "La ubicación del personaje no está disponible. Se reintentará solo. Los tiempos parten de la última ubicación conocida."
+      },
+      "failure": {
+        "ship": "No se pudieron cargar los datos de la nave. Inténtalo de nuevo.",
+        "route": "No hay ruta desde aquí con esta nave y lo que evitas. La ruta actual no ha cambiado.",
+        "back": "Ningún camino por portales vuelve a la ruta.",
+        "esi": "No se pudieron leer los datos del personaje. Inténtalo de nuevo."
+      },
+      "camps": "Portales por delante con gate camp en la última hora: {count}.",
+      "campsNew": "Ha habido bajas nuevas desde que empezó la navegación.",
+      "campsOld": "Gate camps anteriores por delante: {count} portales",
+      "detour": "Evitar gate camps y recalcular",
+      "waypoints": "El piloto automático del juego elige la ruta según los ajustes del cliente. Envía al juego cada próximo sistema con portal para que siga esta ruta.",
+      "list": "Quedan: {gates} portales, {jumps} saltos",
+      "note": "La ESI solo indica el sistema actual, no el avance del warp ni el estado del piloto automático. La cuenta atrás dentro de un sistema es una estimación y se corrige al entrar en el siguiente. La llegada es al entrar en el sistema de destino. Se incluye el acercamiento del piloto automático al portal, pero no su retardo de reacción, porque no hay un dato fiable."
     }
   }
 }

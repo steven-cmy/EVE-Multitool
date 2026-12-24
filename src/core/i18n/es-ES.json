@@ -206,7 +206,9 @@
       "fittingsRead": "Leer los equipamientos guardados en el juego",
       "fittingsWrite": "Guardar y eliminar equipamientos en el juego",
       "clones": "Leer ubicaciones de clones",
-      "contracts": "Leer tus contratos"
+      "contracts": "Leer tus contratos",
+      "online": "Leer si está conectado",
+      "fatigue": "Leer la fatiga de salto"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",

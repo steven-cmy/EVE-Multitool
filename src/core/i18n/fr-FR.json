@@ -206,7 +206,9 @@
       "fittingsRead": "Lire les équipements enregistrés en jeu",
       "fittingsWrite": "Enregistrer et supprimer des équipements en jeu",
       "clones": "Lire les emplacements des clones",
-      "contracts": "Lire vos contrats"
+      "contracts": "Lire vos contrats",
+      "online": "Lire le statut en ligne",
+      "fatigue": "Lire la fatigue de saut"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",

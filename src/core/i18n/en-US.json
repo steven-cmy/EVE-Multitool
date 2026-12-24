@@ -206,7 +206,9 @@
       "fittingsRead": "Read fittings saved in game",
       "fittingsWrite": "Save and delete in-game fittings",
       "clones": "Read clone locations",
-      "contracts": "Read your contracts"
+      "contracts": "Read your contracts",
+      "online": "Read online status",
+      "fatigue": "Read jump fatigue"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",

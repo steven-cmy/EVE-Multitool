@@ -580,8 +580,11 @@ export class StarMap {
     this.requestRender();
   }
 
-  /** 按顺序连起一条路线，光点沿着它从起点跑到终点；colors[i] 是第 i 个到下一个的颜色 */
-  setRoute(route: readonly number[], colors: readonly string[]) {
+  /**
+   * 按顺序连起一条路线，光点沿着它从起点跑到终点；colors[i] 是第 i 个到下一个的颜色。
+   * 导航时给 next：光点只在第 next 个到下一个之间跑。
+   */
+  setRoute(route: readonly number[], colors: readonly string[], next?: number) {
     this.clearObject(this.route);
     this.route = undefined;
     this.clearObject(this.pulse?.dots);
@@ -612,7 +615,10 @@ export class StarMap {
       this.route = new LineSegments2(geometry, paint);
       this.route.renderOrder = 2;
       this.scene.add(this.route);
-      this.addPulse(ids, tints);
+      const only = next === undefined ? -1 : ids.indexOf(route[next]!);
+      if (only >= 0 && only < tints.length)
+        this.addPulse(ids.slice(only, only + 2), tints.slice(only, only + 1));
+      else this.addPulse(ids, tints);
     }
     this.requestRender();
   }

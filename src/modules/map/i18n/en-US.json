@@ -460,6 +460,62 @@
         "version": "This link was made by a newer version. Refresh the page and open it again.",
         "broken": "The share link is incomplete or damaged. Ask for a new copy."
       }
+    },
+    "nav": {
+      "start": "Start navigation",
+      "active": "Navigating",
+      "arrived": "Arrived",
+      "close": "Close",
+      "stop": "End navigation",
+      "startNote": "Updates the time left and arrival time from your character’s system. Needs authorization. If no ship is selected, your current ship is used.",
+      "needLogin": "Navigation reads character data. Log in and authorize: {scopes}.",
+      "needScope": "{name} still needs to authorize: {scopes}.",
+      "took": "Arrived in {system} after {time}.",
+      "nextGate": "Next system: take the gate",
+      "nextJump": "Next system: jump {ly} ly",
+      "remaining": "Time left",
+      "eta": "Arrival",
+      "cooldown": "Jump cooldown",
+      "fatigue": "Jump fatigue",
+      "timerEsi": "Cooldown and fatigue come from ESI and can be up to 5 minutes old.",
+      "timerGuess": "Cooldown and fatigue are estimated from the time of the jump until ESI updates.",
+      "ready": "Ready to jump",
+      "left": "until the gate (estimate)",
+      "over": "longer than estimated",
+      "cooling": "until the cooldown ends and you can jump",
+      "resting": "waiting for fatigue to decay",
+      "docked": "The clock is stopped while docked or offline",
+      "pace": {
+        "manual": "Estimated for manual gate travel, based on your actual time per system.",
+        "autopilot": "Estimated for autopilot, based on your actual time per system.",
+        "unknown": "Not yet clear whether you fly manually or on autopilot. Using manual travel, adjusted to your actual pace."
+      },
+      "away": "{system} is not on the route.",
+      "replan": "Replan from here",
+      "goBack": "Return to the route",
+      "otherShip": "You are flying {now}, but times and route are for {planned}.",
+      "useShip": "Recalculate for this ship",
+      "offline": "The character is offline. The clock is paused and resumes after login.",
+      "suspended": "The character has been offline for over 15 minutes. Location updates have stopped.",
+      "resume": "Resume navigation",
+      "trouble": {
+        "auth": "Authorization expired or is missing. The location no longer updates. Authorize again.",
+        "limited": "ESI is rate limiting. Retrying automatically. Times are based on the last known location.",
+        "lost": "The character’s location is unavailable. Retrying automatically. Times are based on the last known location."
+      },
+      "failure": {
+        "ship": "Could not load ship data. Try again.",
+        "route": "No route found from this location with this ship and what you avoid. The current route is unchanged.",
+        "back": "No gate route leads back to the planned route.",
+        "esi": "Could not read character data. Try again."
+      },
+      "camps": "Gates ahead camped within the last hour: {count}.",
+      "campsNew": "There were new kills since navigation started.",
+      "campsOld": "Older camps ahead: {count} gates",
+      "detour": "Avoid camps and replan",
+      "waypoints": "The in-game autopilot picks its route from the client’s own settings. Send every upcoming gate system to the game to make it follow this route.",
+      "list": "Left: {gates} gates, {jumps} jumps",
+      "note": "ESI only reports the current system, not warp progress or autopilot status. The countdown within a system is an estimate and is corrected when you enter the next one. Arrival means entering the destination system. The autopilot’s approach to each gate is included; its own reaction delay is not, because there is no reliable figure."
     }
   }
 }
