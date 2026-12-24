@@ -53,6 +53,7 @@ export function blankLike(state: PlanState): PlanState {
     siteChecked: state.siteChecked,
     objective: state.objective,
     jobHourValue: state.jobHourValue,
+    targetMargin: state.targetMargin,
     buyEvery: state.buyEvery,
     crew: { ...state.crew, memberIds: [...state.crew.memberIds], manual: {}, rounds: 1 },
     freight: JSON.parse(JSON.stringify(state.freight)) as PlanState['freight'],

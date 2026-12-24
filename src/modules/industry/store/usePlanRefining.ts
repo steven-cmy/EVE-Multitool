@@ -13,7 +13,9 @@ export function usePlanRefining(input: { state: Ref<RefiningState>; sites: Ref<F
   const open = ref(false);
   /** 比较自己采矿划不划算时，也要先取矿的价格 */
   const comparing = ref(false);
-  const active = computed(() => open.value || comparing.value || input.state.value.enabled);
+  /** 成本页要比较买矿精炼划不划算 */
+  const saving = ref(false);
+  const active = computed(() => open.value || comparing.value || saving.value || input.state.value.enabled);
   const ores = shallowRef<CompressedOre[]>([]);
   const ready = ref(false);
   void loadCompressedOres().then((list) => {
@@ -59,5 +61,5 @@ export function usePlanRefining(input: { state: Ref<RefiningState>; sites: Ref<F
       mined: mined.value,
     });
   };
-  return { open, comparing, ready, ores, refinable, typeIDs, tax, yieldOf, mixOf };
+  return { open, comparing, saving, ready, ores, refinable, typeIDs, tax, yieldOf, mixOf };
 }

@@ -49,6 +49,7 @@ import { usePlanRun } from '@/modules/industry/store/usePlanRun';
 import PlanProcesses from '@/modules/industry/ui/Plan/PlanProcesses.vue';
 import type { ProcessChoice } from '@/modules/industry/domain/plan/process';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
+import PlanSavings from '@/modules/industry/ui/Plan/PlanSavings.vue';
 import { canJumpTo } from '@/shared/route/jump';
 import { parseRouteOffer } from '@/shared/route/routePlan';
 import { defaultLeg } from '@/modules/industry/domain/plan/freight';
@@ -575,9 +576,11 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :stock="pileValue"
           :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
+          :margin="store.state.targetMargin"
           :delivered="data.gantt.value?.delivered"
           :gaps="data.skillGaps.value"
           @costs="openCosts"
+          @margin="store.setTargetMargin"
           @skills="openTab('crew')"
         />
         <div v-if="plan.targets.length || run" ref="views" class="plan-left">
@@ -677,7 +680,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :breakdown="data.breakdown.value"
             :steps="data.steps.value"
             :name-of="nameOf"
-          />
+          >
+            <PlanSavings v-if="!run" :data="data" :name-of="nameOf" />
+          </PlanCost>
           <PlanCapital
             v-else-if="shownView === 'capital'"
             :sell-days="store.state.sellDays"
@@ -868,9 +873,11 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :stock="pileValue"
           :own="supplyTotals(plan, data.refining.value)"
           :steps="data.steps.value"
+          :margin="store.state.targetMargin"
           :delivered="data.gantt.value?.delivered"
           :gaps="data.skillGaps.value"
           @costs="openCosts"
+          @margin="store.setTargetMargin"
           @skills="openTab('crew')"
         />
       </n-drawer-content>
