@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PI_SETUP, parseSetup } from '../setup';
+import { DEFAULT_PI_SETUP, parseSetup } from '@/shared/planetary/setup';
 
 describe('PI 配置解析', () => {
   it('空值回到默认', () => {

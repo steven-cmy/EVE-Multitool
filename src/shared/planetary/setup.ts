@@ -1,10 +1,12 @@
 /**
  * 行星开发工具所有面板共用的一份配置（技能来源、税、目标、手填星球数量、提取器参数），改动即写回本机存储。
  */
-import { reactive, watch } from 'vue';
+import { effectScope, reactive, watch } from 'vue';
 import { PLANET_KEYS, type PlanetKey } from './planets';
-import type { Mode } from './chain';
 import { MANUAL_SOURCE_ID } from '@/shared/skillLevels';
+
+/** make：自己生产（P0 即自己提取）；buy：从市场买来运进殖民地 */
+export type Mode = 'make' | 'buy';
 
 export const STORAGE_KEY = 'pi-setup-v1';
 
@@ -131,16 +133,19 @@ let shared: PiSetup | undefined;
 export const piSetup = (): PiSetup => {
   if (!shared) {
     shared = reactive<PiSetup>(read()) as PiSetup;
-    watch(
-      shared,
-      () => {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(shared));
-        } catch {
-          // 忽略存储错误
-        }
-      },
-      { deep: true },
+    // 几个页面共用，不能随第一个用到它的页面一起停掉
+    effectScope(true).run(() =>
+      watch(
+        shared!,
+        () => {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(shared));
+          } catch {
+            // 忽略存储错误
+          }
+        },
+        { deep: true },
+      ),
     );
   }
   return shared;

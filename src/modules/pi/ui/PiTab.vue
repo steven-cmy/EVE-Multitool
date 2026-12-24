@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import type { SdeType } from '@/core/sde';
 import { usePiGraph } from '@/modules/pi/store/usePi';
-import { tierOf } from '@/modules/pi/domain/graph';
+import { tierOf } from '@/shared/planetary/graph';
 import { piEntryLocation } from '@/modules/pi/domain/entry';
 import { TabError } from '@/modules/items';
 import TypeLabel from '@/shared/type/TypeLabel.vue';

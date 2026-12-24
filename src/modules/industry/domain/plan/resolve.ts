@@ -13,6 +13,7 @@ import { stockCovers, type LibraryEntry, type LibrarySource, type Stock } from '
 import { DEFAULT_INVENTION_OPTION, inventionMaterials, planInvention, type InventionOption, type InventionUse } from './chain';
 import type { PlanEnv } from './env';
 import { planJobs, type JobPlan } from './jobs';
+import { onPlanet } from './planetary';
 import { scienceJobSeconds, scienceRuns, splitAttempts } from './science';
 import type { JobKind, NodeMethod, Recipe, RecipeBook, SelfSource, Warning } from './types';
 
@@ -55,6 +56,8 @@ export interface ResolveInput {
   /** 执行中的计划：手上和正在做的 T2 拷贝（张）、T1 拷贝（份）、发明材料，typeID → 数量 */
   onHand?: ReadonlyMap<number, number>;
   maxDepth?: number;
+  /** 行星上的生产一共要多久，秒 */
+  planetarySeconds?: number;
 }
 
 export type BlueprintOrigin = 'assumed' | 'invented' | 'bought' | 'library';
@@ -129,6 +132,8 @@ export interface ResolvedPlan {
   totalSeconds: number;
   /** 槽位足够时的最短墙钟时间 */
   criticalSeconds: number;
+  /** 行星上的生产一共要多久，秒；没有在行星上生产的是 0 */
+  planetarySeconds: number;
   warnings: Warning[];
 }
 
@@ -183,8 +188,8 @@ export function calcBuild(
   }
   const option = source ? (inventionOption ?? DEFAULT_INVENTION_OPTION) : undefined;
   const base = source && option ? planInvention(env, source, option, 1) : undefined;
-  const me = recipe.kind === 'reaction' ? 0 : (base?.me ?? assumed.me);
-  const te = recipe.kind === 'reaction' ? 0 : (base?.te ?? assumed.te);
+  const me = recipe.kind === 'manufacturing' ? (base?.me ?? assumed.me) : 0;
+  const te = recipe.kind === 'manufacturing' ? (base?.te ?? assumed.te) : 0;
   const runLimit = base ? base.bpcRuns : recipe.maxProductionLimit;
   const jobPlan = planJobs(env, recipe, runs, me, te, runLimit);
   // 每个制造任务用一张 T2 BPC：张数 = 任务数
@@ -325,10 +330,11 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     }
 
     let seconds = jobPlan.totalSeconds;
-    jobPlan.jobs.forEach((job, index) =>
+    const { kind } = recipe;
+    if (kind !== 'planetary') jobPlan.jobs.forEach((job, index) =>
       jobs.push({
-        key: `${recipe.kind}:${typeID}:${index}`,
-        kind: recipe.kind,
+        key: `${kind}:${typeID}:${index}`,
+        kind,
         typeID,
         blueprintTypeID: recipe.blueprintTypeID,
         runs: job.runs,
@@ -431,13 +437,18 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
   for (const node of nodes.values()) {
     if (node.method === 'buy') node.finishSeconds = node.seconds;
   }
+  // 行星上的几级是同时生产的，合起来只算一段时间
+  const planetarySeconds = [...nodes.values()].some(onPlanet) ? (input.planetarySeconds ?? 0) : 0;
+  const starts = new Map<number, number>();
   for (const typeID of [...order].reverse()) {
     const node = nodes.get(typeID)!;
     let ready = node.scienceSeconds ?? 0;
     for (const material of node.materials) {
-      ready = Math.max(ready, nodes.get(material.typeID)?.finishSeconds ?? 0);
+      const child = nodes.get(material.typeID);
+      ready = Math.max(ready, onPlanet(node) && onPlanet(child) ? starts.get(material.typeID)! : (child?.finishSeconds ?? 0));
     }
-    node.finishSeconds = ready + (node.jobPlan?.longestSeconds ?? 0);
+    starts.set(typeID, ready);
+    node.finishSeconds = ready + (onPlanet(node) ? planetarySeconds : (node.jobPlan?.longestSeconds ?? 0));
   }
   let critical = 0;
   for (const target of targets) critical = Math.max(critical, nodes.get(target.typeID)?.finishSeconds ?? 0);
@@ -451,6 +462,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     inventions,
     totalSeconds: [...nodes.values()].reduce((sum, node) => sum + node.seconds, 0),
     criticalSeconds: critical,
+    planetarySeconds,
     warnings,
   };
 }

@@ -60,7 +60,8 @@ const basisOptions = computed(() => [
             />
             <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" />
             <span class="num">× {{ whole(row.need) }}</span>
-            <router-link v-if="row.tool" :to="toolLink(row.tool, row.typeID, row.need)" class="plan-supply-link">{{ i18n.t(`plan.supply.open.${row.tool}`) }}</router-link>
+            <!-- 行星原材料在上面按产物打开 -->
+            <router-link v-if="row.tool === 'mining'" :to="toolLink(row.tool, row.typeID, row.need)" class="plan-supply-link">{{ i18n.t(`plan.supply.open.${row.tool}`) }}</router-link>
           </div>
           <div v-if="row.self" class="bp-row">
             <label class="bp-field">

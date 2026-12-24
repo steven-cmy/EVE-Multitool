@@ -57,7 +57,7 @@ const canOpen = (typeID: number) => (props.plan.nodes.get(typeID)?.runs ?? 0) > 
 const scope = computed(() => (focus.value !== undefined && canOpen(focus.value) ? focus.value : undefined));
 const view = computed(() => props.breakdown?.of(scope.value));
 /** 没有运费时图例不列 */
-const kinds = computed(() => COST_KINDS.filter((kind) => kind !== 'freight' || view.value?.parts.freight !== 0));
+const kinds = computed(() => COST_KINDS.filter((kind) => !['freight', 'customs'].includes(kind) || view.value?.parts[kind] !== 0));
 const showAll = ref(false);
 const LIMIT = 12;
 const components = computed(() => view.value?.components ?? []);

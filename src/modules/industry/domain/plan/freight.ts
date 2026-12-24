@@ -8,6 +8,7 @@
  */
 import type { PlanJob, PlanNode, ResolvedPlan } from './resolve';
 import { inventionMaterials } from './chain';
+import { onPlanet, planetaryNodes } from './planetary';
 import type { RefiningMix } from './refining';
 import { ROUTE_MODES } from '@/shared/route/routePlan';
 import type { RouteMode } from '@/shared/route/routing';
@@ -56,6 +57,8 @@ export interface FreightState {
   /** 材料从哪个星系运来、成品运到哪个星系；不填就跟着取价地点 */
   originSystemId?: number;
   destinationSystemId?: number;
+  /** 行星开发的行星在哪个星系；不填就和制造在一起 */
+  planetSystemId?: number;
   legs: Record<string, LegSettings>;
 }
 
@@ -111,6 +114,7 @@ export function parseFreight(raw: unknown): FreightState {
   return {
     originSystemId: id(v.originSystemId),
     destinationSystemId: id(v.destinationSystemId),
+    planetSystemId: id(v.planetSystemId),
     legs: Object.fromEntries(legs.filter(([key]) => LEG_KEY.test(key)).map(([key, leg]) => [key, parseLeg(leg)])),
   };
 }
@@ -124,6 +128,8 @@ export interface FreightSites {
   materials?: number;
   engineering: number;
   reaction: number;
+  /** 行星开发的行星在哪里；没写就和制造在一起 */
+  planet?: number;
   /** 成品卖到哪里 */
   products?: number;
   /** 要用的囤货放在哪里 */
@@ -142,7 +148,7 @@ export interface Cargo {
 /** 存档里认得的路段编号 */
 export const LEG_KEY = /^(in|move|out):\d+:\d+$/;
 export const legKey = (kind: LegKind, from: number, to: number) => `${kind}:${from}:${to}`;
-export const siteOfKind = (kind: string, sites: FreightSites) => (kind === 'reaction' ? sites.reaction : sites.engineering);
+export const siteOfKind = (kind: string, sites: FreightSites) => (kind === 'reaction' ? sites.reaction : kind === 'planetary' ? (sites.planet ?? sites.engineering) : sites.engineering);
 const made = (node: PlanNode | undefined): node is PlanNode => !!node && node.runs > 0;
 /** 在别处买矿、运到生产地点再精炼：那里用的矿物有多少不用从买的地方运 */
 const refinedHere = (refining: RefiningMix | undefined, typeID: number, here: number) => {
@@ -198,6 +204,15 @@ export function possibleLegs(sites: FreightSites): Omit<Cargo, 'items'>[] {
     ['move', sites.engineering, sites.reaction],
     ...(sites.stockpile && sites.stockpile !== sites.materials
       ? ([['move', sites.stockpile, sites.engineering], ['move', sites.stockpile, sites.reaction]] as [LegKind, number, number][])
+      : []),
+    ...(sites.planet
+      ? ([
+          ['in', sites.materials, sites.planet],
+          ['move', sites.planet, sites.engineering],
+          ['move', sites.planet, sites.reaction],
+          ['move', sites.stockpile === sites.materials ? undefined : sites.stockpile, sites.planet],
+          ['out', sites.planet, sites.products],
+        ] as [LegKind, number | undefined, number | undefined][])
       : []),
     ['out', sites.engineering, sites.products],
     ['out', sites.reaction, sites.products],
@@ -449,6 +464,8 @@ export function freightRates(
     loads?: ReadonlyMap<string, Load>;
     /** 只给反应用的材料 */
     reactionOnly: (typeID: number) => boolean;
+    /** 只给行星加工用的材料 */
+    planetOnly?: (typeID: number) => boolean;
     recipeKind: (typeID: number) => string | undefined;
   },
 ): { inbound: (typeID: number, to?: number) => number; transfer: (typeID: number) => number } {
@@ -465,7 +482,7 @@ export function freightRates(
     const part = (each: number, of: ReadonlyMap<number, number>) => (each === 0 ? 0 : each * (of.get(typeID) ?? Number.NaN));
     return part(rate.perM3, input.volumes) + part(rate.perIsk, input.materialPrices);
   };
-  const destination = (typeID: number) => (input.reactionOnly(typeID) ? sites.reaction : sites.engineering);
+  const destination = (typeID: number) => siteOfKind(input.planetOnly?.(typeID) ? 'planetary' : input.reactionOnly(typeID) ? 'reaction' : 'manufacturing', sites);
   return {
     /** 不写运到哪里，就是要用它的地方 */
     inbound: (typeID, to = destination(typeID)) => cost('in', sites.materials, to, typeID),
@@ -494,6 +511,8 @@ export interface Transport {
   lag: (from: PlanJob, to: PlanJob) => TransportStep | undefined;
   /** 成品运出去 */
   outbound: TransportStep[];
+  /** 直接在行星上产出的成品什么时候好 */
+  ready?: number;
 }
 
 /** 自己采的矿精炼出来以后才能运走：这一段路要晚多久出发 */
@@ -502,6 +521,19 @@ export const legDelay = (leg: Pick<FreightLeg, 'kind' | 'from' | 'items'>, refin
     ? refining.mineSeconds
     : 0;
 
+/** 行星上的生产从什么时候到什么时候：要运进去的东西都到了才开始 */
+export function planetaryWindow(plan: ResolvedPlan, freight: PlanFreight, sites: FreightSites): { start: number; end: number } | undefined {
+  const needs = new Set(planetaryNodes(plan).flatMap((node) => node.materials.map((material) => material.typeID)));
+  if (!needs.size) return undefined;
+  const here = siteOfKind('planetary', sites);
+  const start = Math.max(
+    0,
+    ...[...needs].map((typeID) => (plan.nodes.get(typeID)?.self ? plan.nodes.get(typeID)!.seconds : 0)),
+    ...freight.legs.filter((leg) => leg.to === here && leg.kind !== 'out' && leg.estimate.mode !== 'none' && [...leg.items.keys()].some((typeID) => needs.has(typeID))).map((leg) => leg.estimate.seconds ?? 0),
+  );
+  return { start, end: start + plan.planetarySeconds };
+}
+
 export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: FreightSites, refining?: RefiningMix): Transport {
   const byKey = new Map(freight.legs.map((leg) => [leg.key, leg]));
   const step = (kind: LegKind, from: number | undefined, to: number): TransportStep | undefined => {
@@ -509,6 +541,13 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
     if (!leg || leg.estimate.mode === 'none') return undefined;
     const start = legDelay(leg, refining);
     return { key: leg.key, seconds: start + (leg.estimate.seconds ?? 0), ...(start > 0 ? { start } : {}) };
+  };
+  const planets = planetaryWindow(plan, freight, sites);
+  /** 行星上产的，做好了再运过来 */
+  const fromPlanets = (node: PlanNode | undefined, to: number): TransportStep[] => {
+    if (!planets || !node?.materials.some((material) => onPlanet(plan.nodes.get(material.typeID)))) return [];
+    const move = step('move', siteOfKind('planetary', sites), to);
+    return [move ? { key: move.key, start: planets.end, seconds: planets.end + move.seconds } : { key: WAIT_KEY, seconds: planets.end }];
   };
   const isScience = (job: PlanJob) => job.kind === 'invention' || job.kind === 'copying';
   return {
@@ -529,12 +568,13 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
         return refining && (refining.minerals.get(typeID)?.used ?? 0) > 0 ? refining.mineSeconds : 0;
       });
       const own = isScience(job) ? 0 : Math.max(0, ...waits);
-      return [...(found ? [found] : []), ...(own > 0 ? [{ key: WAIT_KEY, seconds: own }] : [])];
+      return [...(found ? [found] : []), ...(own > 0 ? [{ key: WAIT_KEY, seconds: own }] : []), ...(isScience(job) ? [] : fromPlanets(node, siteOfKind(job.kind, sites)))];
     },
     lag: (from, to) => (isScience(from) || isScience(to) ? undefined : step('move', siteOfKind(from.kind, sites), siteOfKind(to.kind, sites))),
     outbound: freight.legs
       .filter((leg) => leg.kind === 'out' && leg.estimate.mode !== 'none')
       .map((leg) => ({ key: leg.key, seconds: leg.estimate.seconds ?? 0 })),
+    ready: plan.targets.some((target) => onPlanet(plan.nodes.get(target.typeID))) ? planets?.end : undefined,
   };
 }
 

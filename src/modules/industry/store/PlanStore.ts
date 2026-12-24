@@ -12,6 +12,7 @@ import {
 } from '@/modules/industry/domain/plan/types';
 import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { defaultLeg, type LegSettings } from '@/modules/industry/domain/plan/freight';
+import { newSelfSource } from '@/modules/industry/domain/plan/supply';
 import type { RefiningState } from '@/modules/industry/domain/plan/refining';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import type { PlanRun } from '@/modules/industry/domain/plan/run';
@@ -259,14 +260,15 @@ export const usePlanStore = defineStore('PlanStore', () => {
   }
 
   /** 一次改掉所有组件的来源之前的样子，用来撤销；单独改过任何一个就不再保留 */
-  const previous = ref<Pick<PlanState, 'overrides' | 'inventions'>>();
+  const previous = ref<Pick<PlanState, 'overrides' | 'inventions' | 'selfSources'>>();
   const keepPrevious = () => {
-    previous.value = { overrides: { ...state.value.overrides }, inventions: { ...state.value.inventions } };
+    previous.value = { overrides: { ...state.value.overrides }, inventions: { ...state.value.inventions }, selfSources: { ...state.value.selfSources } };
   };
   function undoMethods() {
     if (!previous.value) return;
     state.value.overrides = previous.value.overrides;
     state.value.inventions = previous.value.inventions;
+    state.value.selfSources = previous.value.selfSources;
     previous.value = undefined;
   }
   /** 组件的来源；买是默认，不用记 */
@@ -309,6 +311,23 @@ export const usePlanStore = defineStore('PlanStore', () => {
       };
     }
     state.value.inventions = prefs;
+  }
+  /** 行星开发的各级一次选好：列出的自己产、自己采，scope 里其余的买 */
+  function setPlanetary(scope: Iterable<number>, make: readonly number[], mine: readonly number[]) {
+    keepPrevious();
+    const overrides = { ...state.value.overrides };
+    const sources = { ...state.value.selfSources };
+    for (const typeID of scope) {
+      delete overrides[typeID];
+      if (!mine.includes(typeID)) delete sources[typeID];
+    }
+    for (const typeID of make) overrides[typeID] = 'build';
+    for (const typeID of mine) sources[typeID] ??= newSelfSource('pi');
+    state.value.overrides = overrides;
+    state.value.selfSources = sources;
+  }
+  function setPlanetaryDays(days: number) {
+    if (days > 0) state.value.planetaryDays = days;
   }
   function setSelfSource(typeID: number, source: SelfSource | undefined) {
     const next = { ...state.value.selfSources };
@@ -451,7 +470,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.freight.legs = { ...legs, [key]: { ...(legs[key] ?? defaultLeg()), ...patch } };
   }
   /** 材料从哪个星系运来、成品运到哪里；不传就跟着取价地点 */
-  function setFreightEnd(end: 'originSystemId' | 'destinationSystemId', systemId: number | undefined) {
+  function setFreightEnd(end: 'originSystemId' | 'destinationSystemId' | 'planetSystemId', systemId: number | undefined) {
     state.value.freight[end] = systemId;
   }
 
@@ -519,6 +538,8 @@ export const usePlanStore = defineStore('PlanStore', () => {
     buildOnly,
     previous,
     undoMethods,
+    setPlanetary,
+    setPlanetaryDays,
     setObjective,
     setSlotHourValue,
     setInventionPrefs,

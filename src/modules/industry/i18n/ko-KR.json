@@ -538,7 +538,8 @@
       "unitCost": "직접 제조",
       "unitCostTip": "직접 제조 단가: 전체 배치의 재료비·작업 비용·발명 비용 ÷ 생산량",
       "editLevels": "{name}의 ME / TE 변경",
-      "levelsApply": "적용"
+      "levelsApply": "적용",
+      "methodPlanet": "직접 생산"
     },
     "summary": {
       "title": "요약",
@@ -728,7 +729,8 @@
       "basis": {
         "deepSaves": "재료도 직접 제조 시 {saved} 절약",
         "buildSaves": "직접 제조 시 {saved} 절약",
-        "buySaves": "구매 시 {saved} 절약"
+        "buySaves": "구매 시 {saved} 절약",
+        "produceSaves": "직접 생산 시 {saved} 절약"
       },
       "reason": {
         "noBuyPrice": "구매 가격 없음"
@@ -936,7 +938,8 @@
         "salesTax": "판매세",
         "brokerFee": "중개 수수료",
         "freight": "운송비",
-        "freightOut": "완제품 운송비"
+        "freightOut": "완제품 운송비",
+        "customs": "관세"
       },
       "gross": "판매가",
       "open": "비용 구성 보기",
@@ -1049,7 +1052,9 @@
         "remove": "템플릿 삭제"
       },
       "cargo": "운송 목록",
-      "moveNote": "간트 차트에서는 완성되는 배치마다 옮깁니다. 비용과 횟수는 한꺼번에 옮기는 것으로 계산합니다."
+      "moveNote": "간트 차트에서는 완성되는 배치마다 옮깁니다. 비용과 횟수는 한꺼번에 옮기는 것으로 계산합니다.",
+      "planet": "행성이 있는 성계",
+      "followMaking": "제조 장소와 동일"
     },
     "run": {
       "start": "계획 시작",
@@ -1105,13 +1110,16 @@
         "job": "{activity}: {name}, {runs}회",
         "haul": "{what} 운송: {from} → {to}",
         "refine": "압축 광물 {n}종 정제",
-        "refineOne": "{name} × {n} 정제"
+        "refineOne": "{name} × {n} 정제",
+        "planet": "행성 생산: {name} × {n}",
+        "planetMany": "행성 생산: {n}종"
       },
       "act": {
         "buyAll": "모두 구매함",
         "start": {
           "haul": "출발함",
-          "job": "시작함"
+          "job": "시작함",
+          "planet": "시작함"
         },
         "done": {
           "buy": "구매함",
@@ -1119,7 +1127,8 @@
           "haul": "도착함",
           "job": "인도함",
           "sell": "판매함",
-          "refine": "정제 완료"
+          "refine": "정제 완료",
+          "planet": "생산 완료"
         },
         "edit": "실제 값 입력",
         "reset": "시작 전으로 되돌리기"
@@ -1316,7 +1325,7 @@
       "spend": "실제 지출",
       "inside": "그중 직접 조달",
       "own": "{name} 직접 생산",
-      "pi": "행성 개발",
+      "pi": "직접 추출",
       "basis": "비용 계산 기준",
       "market": "지금 팔 때 받는 금액",
       "manual": "직접 입력",
@@ -1331,7 +1340,9 @@
         "pi": "행성 개발에서 계산",
         "mining": "채굴에서 계산"
       },
-      "ores": "직접 채굴하는 광석 {n}종은 정제 탭에서 바꿀 수 있습니다."
+      "ores": "직접 채굴하는 광석 {n}종은 정제 탭에서 바꿀 수 있습니다.",
+      "levels": "{name}의 단계별 선택을 계획에 반영했습니다.",
+      "planetary": "행성 개발"
     },
     "choice": {
       "for": "생산 계획의 {name}용",
@@ -1379,7 +1390,8 @@
         "refine": "정제",
         "reaction": "반응",
         "engineering": "제조",
-        "stockpile": "비축"
+        "stockpile": "비축",
+        "planet": "행성"
       },
       "from": {
         "haul": "{place}에서",
@@ -1387,8 +1399,30 @@
         "make": "여기서 제작",
         "refine": "여기서 정제",
         "buy": "여기서 구매",
-        "self": "직접 조달"
+        "self": "직접 조달",
+        "planet": "이곳 행성에서 생산"
       }
+    },
+    "planetary": {
+      "title": "행성 개발: 구매 또는 직접 생산",
+      "note": "P1부터 P4까지 단계별로 구매할지 생산할지 트리에서 고를 수 있습니다. 여기서는 전체 방식을 비교합니다. 직접 추출한 원자재는 지금 팔 때 받을 금액을 비용으로 계산합니다.",
+      "way": {
+        "buy": "모두 구매",
+        "import": "P1을 구매해 가공",
+        "mine": "추출부터 모두 직접",
+        "now": "단계별 선택"
+      },
+      "use": "적용",
+      "using": "사용 중",
+      "cost": "계획 총비용",
+      "mining": "추출 행성",
+      "factory": "가공 전용 행성",
+      "unfit": "배치 불가",
+      "days": "생산에 쓸 일수",
+      "over": "스킬로 가능한 {n}개를 넘습니다. 일수를 늘리면 필요한 행성이 줄어듭니다.",
+      "estimate": "행성 수는 추정치입니다. 현재 스킬로 동시에 {n}개까지 쓸 수 있습니다. 관세율과 추출 제어 장치당 생산량은 행성 개발 페이지에서 바꾸며 함께 사용합니다.",
+      "ships": "다른 행성으로 옮겨 가공하는 것",
+      "shipsNote": "선택한 품목은 수출세와 수입세를 한 번씩 냅니다. 나머지는 같은 행성에서 이어서 가공하며 세금이 없습니다."
     }
   },
   "prices": {

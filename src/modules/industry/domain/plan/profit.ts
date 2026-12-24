@@ -58,6 +58,8 @@ export interface PlanSummary {
   materialCost: number;
   /** 制造 / 反应任务费 */
   jobFees: number;
+  /** 行星开发的海关税 */
+  customs: number;
   /** 发明成本：尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
   inventionCost: number;
   /** 用掉的囤货当初花的钱；抵掉的发明材料算在发明成本里 */
@@ -133,7 +135,11 @@ export function summarizePlan(
   if (missingMaterials.size > 0) materialCost = Number.NaN;
 
   let jobFees = 0;
-  for (const node of plan.nodes.values()) jobFees += node.jobPlan?.jobCost ?? 0;
+  let customs = 0;
+  for (const node of plan.nodes.values()) {
+    if (node.recipe?.kind === 'planetary') customs += node.jobPlan?.jobCost ?? 0;
+    else jobFees += node.jobPlan?.jobCost ?? 0;
+  }
 
   let inventionCost = 0;
   for (const use of plan.inventions) {
@@ -148,7 +154,7 @@ export function summarizePlan(
   const freightOut = options.freight?.outbound ?? 0;
   let stockCost = 0;
   for (const node of plan.nodes.values()) stockCost += nodeSpend(node, options.pile).cost;
-  const totalCost = materialCost + stockCost + jobFees + inventionCost + freightIn;
+  const totalCost = materialCost + stockCost + jobFees + customs + inventionCost + freightIn;
   const netRevenue = gross - fees;
   const made = planCosts(plan, materialPrices, options.freight, options.pile);
   const surplus = [...made.surplus, ...left.map(({ typeID, quantity, cost }) => ({ typeID, quantity, cost }))];
@@ -163,6 +169,7 @@ export function summarizePlan(
     netRevenue,
     materialCost,
     jobFees,
+    customs,
     inventionCost,
     stockCost,
     freightIn,

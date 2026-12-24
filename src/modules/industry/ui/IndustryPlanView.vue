@@ -10,6 +10,7 @@ import FacilityPanel from '@/modules/industry/ui/Plan/FacilityPanel.vue';
 import JobTable from '@/modules/industry/ui/Plan/JobTable.vue';
 import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
 import PlanRefining from '@/modules/industry/ui/Plan/PlanRefining.vue';
+import PlanPlanetary from '@/modules/industry/ui/Plan/PlanPlanetary.vue';
 import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
@@ -33,6 +34,7 @@ import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import { pileTotal } from '@/modules/industry/domain/plan/stockpile';
+import { planetaryBelow } from '@/modules/industry/domain/plan/planetary';
 import { surplusLasts } from '@/modules/industry/domain/plan/scale';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -140,6 +142,12 @@ const toggle = (typeID: number) => {
 };
 const setMethod = (typeID: number, method: 'buy' | 'build') => {
   store.setMethod(typeID, method);
+  const recipe = data.book.value.get(typeID);
+  if (recipe?.kind === 'planetary') {
+    store.setSelfSource(typeID, undefined);
+    // 自己产 P1，原材料就是自己采的
+    if (method === 'build') for (const { typeID: input } of recipe.materials) if (data.supplies.value.get(input) === 'pi' && !store.state.selfSources[input]) store.setSelfSource(input, newSelfSource('pi'));
+  }
   expanded.value = withId(expanded.value, typeID, method === 'build');
 };
 const expandAll = () => {
@@ -203,7 +211,13 @@ const rows = computed(() =>
     ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID))
     : allRows.value,
 );
-const recipeTypes = computed(() => data.universe.value.filter((typeID) => data.book.value.has(typeID) && !targetIds.value.has(typeID)));
+/** 行星产物不跟着“全部自己造”走，已经选了自己产的保留 */
+const recipeTypes = computed(() =>
+  data.universe.value.filter((typeID) => {
+    const recipe = data.book.value.get(typeID);
+    return !!recipe && !targetIds.value.has(typeID) && (recipe.kind !== 'planetary' || store.state.overrides[typeID] === 'build');
+  }),
+);
 // 一次换掉所有组件的来源后，只留第一层，要看哪一支再展开
 const adopt = () => {
   const optimal = data.optimal.value;
@@ -244,7 +258,7 @@ watch(
 // 从行星开发等工具带回来的结果：?supply=<typeID>&via=&rate=…，先回到原来那份计划，算好了再采用
 /** 地址要等一会儿才清掉，这期间计划重算不能再采用一次 */
 let takenOffer: unknown;
-const supplyNote = ref<{ ok: boolean; typeID: number; ore?: boolean }>();
+const supplyNote = ref<{ ok: boolean; typeID: number; ore?: boolean; levels?: boolean }>();
 watch(
   [() => store.ready, plan, () => route.query],
   async ([ready, current, query]) => {
@@ -256,18 +270,29 @@ watch(
     }
     takenOffer = query;
     const here = !!current && (!offer.plan || offer.plan === store.activeId);
-    const ok = here && (offer.ore || current.leaves.has(offer.typeID));
+    const graph = data.planetary.graph.value;
+    const levels = offer.make && graph?.byOutput.has(offer.typeID) ? offer.make : undefined;
+    const ok = here && (offer.ore || (levels ? current.nodes.has(offer.typeID) : current.leaves.has(offer.typeID)));
     if (ok && offer.ore) {
       store.setMinedOre(offer.typeID, offer.perHour);
       // 只精炼选中的材料时，把这种矿能出的也加上，不然用不上它
       const { enabled, items } = store.state.refining;
       const gives = data.refinery.ores.value.find((ore) => ore.typeID === offer.typeID)?.materials.map((material) => material.materialTypeID) ?? [];
       store.setRefining({ enabled: true, items: enabled && items ? [...new Set([...items, ...gives.filter((id) => current.leaves.has(id))])] : undefined });
+    } else if (ok && levels) {
+      // 每一级都带回来了：在计划里展开，不当作一个整体
+      const below = planetaryBelow(graph!, offer.typeID);
+      const chosen = levels.filter((id) => below.has(id));
+      store.setPlanetary(
+        below,
+        [...(targetIds.value.has(offer.typeID) ? [] : [offer.typeID]), ...chosen.filter((id) => graph!.byOutput.has(id))],
+        chosen.filter((id) => !graph!.byOutput.has(id)),
+      );
     } else if (ok) {
       const { via, perHour, spend, planets } = offer;
       store.setSelfSource(offer.typeID, { ...(store.state.selfSources[offer.typeID] ?? newSelfSource()), via, perHour, spend, planets });
     }
-    supplyNote.value = { ok, typeID: offer.typeID, ore: ok && offer.ore };
+    supplyNote.value = { ok, typeID: offer.typeID, ore: ok && offer.ore, levels: !!levels };
     tab.value = ok && offer.ore ? 'refine' : 'supply';
     void router.replace({ name: 'industry-plan' });
   },
@@ -587,7 +612,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :now="run && !run.finishedAt ? data.now.value : undefined"
             @update:sell-days="(days) => store.setSellDays(days)"
           />
-          <PlanGantt v-else v-model:focus="focus" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :system-name="data.freightData.systemName" />
+          <PlanGantt v-else v-model:focus="focus" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :planets="data.planetaryTime.value" :system-name="data.freightData.systemName" />
           <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
         </div>
       </template>
@@ -660,8 +685,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </section>
         <section v-if="tab === 'supply'">
           <n-alert v-if="supplyNote && !supplyNote.ore" :type="supplyNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="supplyNote = undefined">{{
-            i18n.t(supplyNote.ok ? 'plan.supply.applied' : 'plan.supply.mismatch', { name: nameOf(supplyNote.typeID) })
+            i18n.t(supplyNote.ok ? (supplyNote.levels ? 'plan.supply.levels' : 'plan.supply.applied') : 'plan.supply.mismatch', { name: nameOf(supplyNote.typeID) })
           }}</n-alert>
+          <PlanPlanetary :data="data" :name-of="nameOf" />
           <PlanSupply :data="data" :name-of="nameOf" />
         </section>
         <section v-if="tab === 'refine'">

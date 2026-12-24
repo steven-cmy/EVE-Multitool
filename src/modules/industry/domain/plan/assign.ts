@@ -317,7 +317,7 @@ export function assignJobs(input: AssignInput): AssignResult {
       },
     );
   }
-  let makespan = 0;
+  let makespan = transport?.ready ?? 0;
   let jobCost = 0;
   for (const assignment of done.values()) {
     const load = loads.get(assignment.memberId!)!;

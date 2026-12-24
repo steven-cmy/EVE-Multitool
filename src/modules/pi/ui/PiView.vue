@@ -10,7 +10,7 @@ import PiSkills from '@/modules/pi/ui/PiSkills.vue';
 import { usePiGraph, usePiSkills } from '@/modules/pi/store/usePi';
 import { parseSupplyRequest, type SupplyRequest } from '@/modules/industry';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
-import { PI_TABS, piSetup, type PiTab } from '@/modules/pi/domain/setup';
+import { PI_TABS, piSetup, type PiTab } from '@/shared/planetary/setup';
 
 const route = useRoute();
 const router = useRouter();
@@ -26,6 +26,21 @@ const incoming = ref<number>();
 const request = ref<SupplyRequest>();
 /** 默认按这么多天产够 */
 const REQUEST_DAYS = 7;
+/** 计划里每一级选了买还是自己产，照着设 */
+const applyLevels = () => {
+  const make = request.value?.make;
+  if (!make || !graph.value) return;
+  const modes = { ...setup.modes };
+  const walk = (typeID: number) => {
+    for (const input of graph.value!.byOutput.get(typeID)?.inputs ?? []) {
+      modes[input.typeID] = make.includes(input.typeID) ? 'make' : 'buy';
+      walk(input.typeID);
+    }
+  };
+  walk(request.value!.typeID);
+  setup.modes = modes;
+};
+watch(graph, applyLevels);
 // 链接参数：?target=<物品 id> 预选产物（物品详情页的入口用），?tab= 选页签，?system=<星系 id> 载入这个星系的行星
 const applyQuery = () => {
   const target = Number(route.query.target);
@@ -34,6 +49,7 @@ const applyQuery = () => {
     setup.tab = 'recipe';
     request.value = parseSupplyRequest(route.query);
     setup.rate = request.value ? request.value.need / (REQUEST_DAYS * 24) : undefined;
+    applyLevels();
   }
   const tab = route.query.tab;
   if (typeof tab === 'string' && PI_TABS.includes(tab as PiTab)) setup.tab = tab as PiTab;

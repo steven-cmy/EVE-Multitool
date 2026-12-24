@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { usePiSkills } from '@/modules/pi/store/usePi';
 import { MANUAL_SOURCE_ID } from '@/shared/skillLevels';
-import { PI_SKILL, COMMAND_CENTER_LEVELS } from '@/modules/pi/domain/skills';
-import { piSetup } from '@/modules/pi/domain/setup';
+import { PI_SKILL, COMMAND_CENTER_LEVELS } from '@/shared/planetary/skills';
+import { piSetup } from '@/shared/planetary/setup';
 
 const props = defineProps<{ nameOf: (typeID: number) => string }>();
 const i18n = useI18n();

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DECAY_FACTOR, NOISE_FACTOR, programSummary } from '@/modules/pi/domain/extractor';
-import { piSetup } from '@/modules/pi/domain/setup';
+import { piSetup } from '@/shared/planetary/setup';
 
 const i18n = useI18n();
 const setup = piSetup();

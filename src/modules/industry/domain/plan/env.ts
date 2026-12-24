@@ -148,6 +148,10 @@ export function buildEnv(params: EnvParams): PlanEnv {
     maxJobSeconds: params.maxJobSeconds,
     level,
     runJob(recipe, runs, me, te) {
+      if (recipe.kind === 'planetary') {
+        const materials = recipe.materials.map(({ typeID, quantity }) => ({ typeID, quantity: quantity * runs }));
+        return { materials, timeSeconds: 0, jobCost: (recipe.feePerRun ?? 0) * runs, eiv: 0 };
+      }
       if (recipe.kind === 'reaction') {
         const result = computeReaction(toReactionRecipe(recipe), runs, reactionParams);
         return {

@@ -28,6 +28,7 @@
 .plan-charts .is-freightOut {
   --fill: var(--chart-6);
 }
+.plan-charts .is-planetary,
 .plan-charts .is-surplus,
 .plan-charts .is-salesTax {
   --fill: var(--chart-4);
@@ -41,6 +42,9 @@
 }
 .plan-charts .is-loss {
   --fill: var(--danger);
+}
+.plan-charts .is-customs {
+  --fill: #8c96a3;
 }
 .plan-charts .is-gross {
   --fill: var(--muted);

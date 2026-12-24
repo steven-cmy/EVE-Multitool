@@ -538,7 +538,8 @@
       "unitCost": "Fait maison",
       "unitCostTip": "Coût unitaire : matériaux, frais de tâche et invention du lot entier ÷ production",
       "editLevels": "Modifier ME / TE de {name}",
-      "levelsApply": "Appliquer"
+      "levelsApply": "Appliquer",
+      "methodPlanet": "Produire"
     },
     "summary": {
       "title": "Résumé",
@@ -728,7 +729,8 @@
       "basis": {
         "deepSaves": "en fabriquant aussi les matériaux : {saved} de moins",
         "buildSaves": "fabriquer économise {saved}",
-        "buySaves": "acheter économise {saved}"
+        "buySaves": "acheter économise {saved}",
+        "produceSaves": "produire économise {saved}"
       },
       "reason": {
         "noBuyPrice": "Pas de prix d’achat"
@@ -936,7 +938,8 @@
         "salesTax": "Taxe de vente",
         "brokerFee": "Frais de courtage",
         "freight": "Fret",
-        "freightOut": "Fret des produits"
+        "freightOut": "Fret des produits",
+        "customs": "Douane"
       },
       "gross": "Prix de vente",
       "open": "Voir la répartition des coûts",
@@ -1049,7 +1052,9 @@
         "remove": "Supprimer le modèle"
       },
       "cargo": "Liste de cargaison",
-      "moveNote": "Dans le diagramme de Gantt, chaque lot part dès qu’il est fabriqué ; le coût et les voyages supposent un transport groupé."
+      "moveNote": "Dans le diagramme de Gantt, chaque lot part dès qu’il est fabriqué ; le coût et les voyages supposent un transport groupé.",
+      "planet": "Système de vos planètes",
+      "followMaking": "Comme la fabrication"
     },
     "run": {
       "start": "Lancer le plan",
@@ -1105,13 +1110,16 @@
         "job": "{activity} : {name}, cycles : {runs}",
         "haul": "Transporter {what} : {from} → {to}",
         "refine": "Raffiner {n} minerais compressés",
-        "refineOne": "Raffiner {name} × {n}"
+        "refineOne": "Raffiner {name} × {n}",
+        "planet": "Production planétaire : {name} × {n}",
+        "planetMany": "Production planétaire : {n} produits"
       },
       "act": {
         "buyAll": "Tout acheté",
         "start": {
           "haul": "Parti",
-          "job": "Lancé"
+          "job": "Lancé",
+          "planet": "Commencé"
         },
         "done": {
           "buy": "Acheté",
@@ -1119,7 +1127,8 @@
           "haul": "Arrivé",
           "job": "Livré",
           "sell": "Vendu",
-          "refine": "Raffiné"
+          "refine": "Raffiné",
+          "planet": "Produit"
         },
         "edit": "Saisir le réel",
         "reset": "Marquer comme non commencé"
@@ -1316,7 +1325,7 @@
       "spend": "Réellement payé",
       "inside": "Dont les vôtres",
       "own": "Produire {name} soi-même",
-      "pi": "Planétaire",
+      "pi": "Extraire",
       "basis": "Base du coût",
       "market": "Prix de vente actuel",
       "manual": "Saisie manuelle",
@@ -1331,7 +1340,9 @@
         "pi": "Calculer en industrie planétaire",
         "mining": "Calculer en extraction"
       },
-      "ores": "Vous extrayez {n} minerais vous-même, modifiables dans l’onglet Raffinage."
+      "ores": "Vous extrayez {n} minerais vous-même, modifiables dans l’onglet Raffinage.",
+      "levels": "Votre choix pour chaque niveau de {name} est maintenant dans le plan.",
+      "planetary": "Planétaire"
     },
     "choice": {
       "for": "Pour {name} dans le plan de production",
@@ -1379,7 +1390,8 @@
         "refine": "Raffinage",
         "reaction": "Réactions",
         "engineering": "Fabrication",
-        "stockpile": "Réserve"
+        "stockpile": "Réserve",
+        "planet": "Planètes"
       },
       "from": {
         "haul": "depuis {place} :",
@@ -1387,8 +1399,30 @@
         "make": "fabriqué ici :",
         "refine": "raffiné ici :",
         "buy": "acheter ici :",
-        "self": "production propre :"
+        "self": "production propre :",
+        "planet": "produit sur les planètes ici :"
       }
+    },
+    "planetary": {
+      "title": "Industrie planétaire : acheter ou produire",
+      "note": "Dans l’arbre, chaque niveau de P1 à P4 peut être acheté ou produit. Ici, on compare des approches complètes. Les matières premières extraites comptent à leur valeur de vente actuelle.",
+      "way": {
+        "buy": "Tout acheter",
+        "import": "Acheter du P1 et le transformer",
+        "mine": "Tout extraire et produire",
+        "now": "Choisi niveau par niveau"
+      },
+      "use": "Utiliser",
+      "using": "Utilisé",
+      "cost": "Coût total du plan",
+      "mining": "Planètes d’extraction",
+      "factory": "Planètes de transformation seule",
+      "unfit": "Ne rentre pas",
+      "days": "Jours pour produire",
+      "over": "Dépasse les {n} planètes permises par vos compétences. Avec plus de jours, il en faut moins.",
+      "estimate": "Le nombre de planètes est une estimation. Vos compétences en permettent {n} à la fois. Le taux de douane et la production par unité d’extraction se modifient sur la page d’industrie planétaire et sont partagés.",
+      "ships": "Transférés sur une autre planète pour la suite",
+      "shipsNote": "Les objets cochés paient une fois l’export et l’import. Les autres restent sur la même planète et ne paient rien."
     }
   },
   "prices": {

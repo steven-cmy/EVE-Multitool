@@ -8,11 +8,11 @@ import { usePiPrices } from '@/modules/pi/store/usePi';
 import { supplyOfferLocation, type SupplyRequest } from '@/modules/industry';
 import type { PriceBasis } from '@/shared/market/priceBasis';
 import { defaultRate, defaultShipped, modesFromRecommendation, planChain, recommendModes, type Mode } from '@/modules/pi/domain/chain';
-import { estimateColonies } from '@/modules/pi/domain/colony';
-import { productsOfTier, type PiGraph, type Tier } from '@/modules/pi/domain/graph';
-import { PLANET_KEYS } from '@/modules/pi/domain/planets';
-import { piSetup } from '@/modules/pi/domain/setup';
-import { highsecPocoRatePercent } from '@/modules/pi/domain/tax';
+import { estimateColonies } from '@/shared/planetary/estimate';
+import { productsOfTier, type PiGraph, type Tier } from '@/shared/planetary/graph';
+import { PLANET_KEYS } from '@/shared/planetary/planets';
+import { piSetup } from '@/shared/planetary/setup';
+import { highsecPocoRatePercent } from '@/shared/planetary/tax';
 import { ref, toRef } from 'vue';
 
 const props = defineProps<{
@@ -126,8 +126,10 @@ const spend = computed(() => {
   const now = plan.value;
   return now && rate.value > 0 && !now.missingPrices.length && !loading.value ? (now.purchaseCost + now.taxCost) / rate.value : undefined;
 });
+/** 往下各级里自己产的、自己采的，带回生产计划 */
+const made = computed(() => (plan.value?.nodes ?? []).filter((node) => node.typeID !== target.value && node.mode === 'make').map((node) => node.typeID));
 const backToPlan = computed(() =>
-  target.value ? supplyOfferLocation({ typeID: target.value, via: 'pi', perHour: rate.value, spend: spend.value, planets: estimate.value?.colonies, plan: wanted.value?.plan }) : undefined,
+  target.value ? supplyOfferLocation({ typeID: target.value, via: 'pi', perHour: rate.value, spend: spend.value, planets: estimate.value?.colonies, plan: wanted.value?.plan, make: made.value }) : undefined,
 );
 
 const setMode = (id: number, mode: Mode) => {

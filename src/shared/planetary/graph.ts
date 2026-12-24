@@ -110,3 +110,6 @@ export const FACILITY_LOAD: Record<FacilityKind, { cpu: number; power: number }>
 /** 每小时一个工厂满负荷的产出（单位/小时） */
 export const outputPerHour = (schematic: Schematic): number =>
   (schematic.output.quantity * 3600) / schematic.cycleTime;
+
+/** 默认哪些自产中间品要出口 + 进口：P2 及以上（P0 提取与 P1 加工通常在同一颗行星） */
+export const DEFAULT_SHIPPED_FROM: Tier = 2;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planChain, recommendModes, modesFromRecommendation } from '../chain';
-import { exportFeePerUnit, importFeePerUnit, highsecPocoRatePercent } from '../tax';
-import { productsOfTier } from '../graph';
+import { exportFeePerUnit, importFeePerUnit, highsecPocoRatePercent } from '@/shared/planetary/tax';
+import { productsOfTier } from '@/shared/planetary/graph';
 import { graph, idOf } from './helpers';
 
 const noTax = { ratePercent: 0, viaCommandCenter: false };

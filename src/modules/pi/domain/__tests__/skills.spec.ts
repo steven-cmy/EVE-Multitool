@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commandCenterAt, linkLoad, maxColonies, maxCommandCenterLevel, remoteSensingRangeLy } from '../skills';
+import { commandCenterAt, linkLoad, maxColonies, maxCommandCenterLevel, remoteSensingRangeLy } from '@/shared/planetary/skills';
 
 describe('PI 技能', () => {
   it('殖民地数 = 1 + Interplanetary Consolidation 等级', () => {

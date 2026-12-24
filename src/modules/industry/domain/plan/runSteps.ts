@@ -4,7 +4,8 @@
  */
 import { inventionMaterials } from './chain';
 import type { AssignResult } from './assign';
-import { legDelay, legItemCost, legKey, siteOfKind, WAIT_KEY, type FreightInput, type FreightSites, type LegKind, type PlanFreight, type Transport, type TransportStep } from './freight';
+import { legDelay, legItemCost, legKey, planetaryWindow, siteOfKind, WAIT_KEY, type FreightInput, type FreightSites, type LegKind, type PlanFreight, type Transport, type TransportStep } from './freight';
+import { onPlanet, planetaryGroups } from './planetary';
 import type { RefiningMix } from './refining';
 import type { PlanTarget, ResolvedPlan } from './resolve';
 import { ANYWHERE, gotOf, isOpen, partial, progressOf, settle, usable, type Flow, type Ledger, type PlanRun, type RunStep } from './run';
@@ -222,8 +223,24 @@ export function buildSteps(input: StepInput): RunStep[] {
     });
   }
 
+  const planets = planetaryWindow(plan, freight, sites);
+  for (const { takes, gives, tax, nodes } of planets ? planetaryGroups(plan) : []) {
+    const place = siteOfKind('planetary', sites);
+    const worth = [...gives].map(([typeID, quantity]) => quantity * (input.freightInput.materialPrices.get(typeID) ?? Number.NaN));
+    // 有一种没有价格就都按数量分，不混着算
+    const priced = worth.every((value) => Number.isFinite(value));
+    add(`planet:${Math.min(...nodes.map((node) => node.typeID))}`, {
+      kind: 'planet',
+      takes: [...takes].map(([typeID, quantity]) => ({ typeID, quantity, place })),
+      gives: [...gives].map(([typeID, quantity], index) => ({ typeID, quantity, place, cost: priced ? worth[index] : undefined })),
+      cost: known(tax),
+      start: at(planets!.start),
+      end: at(planets!.end),
+    });
+  }
+
   const madeAt = (typeID: number) =>
-    Math.max(0, ...plan.jobs.filter((job) => job.typeID === typeID && (job.kind === 'manufacturing' || job.kind === 'reaction')).map((job) => assignment.assignments.get(job.key)?.end ?? 0));
+    onPlanet(plan.nodes.get(typeID)) ? planets!.end : Math.max(0, ...plan.jobs.filter((job) => job.typeID === typeID && (job.kind === 'manufacturing' || job.kind === 'reaction')).map((job) => assignment.assignments.get(job.key)?.end ?? 0));
   for (const leg of freight.legs) {
     const { mode, seconds = 0, collateral } = leg.estimate;
     if (mode === 'none') continue;
@@ -304,7 +321,7 @@ export function openLinks(sites: FreightSites, modeOf: (key: string) => string):
   const link = (kind: LegKind, from: number, to: number) => {
     if (from !== to && modeOf(legKey(kind, from, to)) === 'none') pairs.set(`${from}:${to}`, [from, to]);
   };
-  const makers = [...new Set([sites.engineering, sites.reaction])];
+  const makers = [...new Set([sites.engineering, sites.reaction, sites.planet ?? sites.engineering])];
   const holders = sites.stockpile ? [...new Set([...makers, sites.stockpile])] : makers;
   for (const to of makers) {
     if (sites.materials) link('in', sites.materials, to);

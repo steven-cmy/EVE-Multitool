@@ -21,6 +21,9 @@ export function useNodeInfo() {
     { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
     { value: 'build' as const, label: i18n.t('plan.tree.methodBuild') },
   ]);
+  const planetSources = computed(() => [sources.value[0]!, { value: 'build' as const, label: i18n.t('plan.tree.methodPlanet') }]);
+  /** 行星产物没有工业任务，叫“自己产” */
+  const sourcesOf = (node: PlanNode) => (node.recipe?.kind === 'planetary' ? planetSources.value : sources.value);
   /** 没有配方、但行星开发或采气能得到的 */
   const supplySources = (tool: SupplyTool) => [
     { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
@@ -37,14 +40,14 @@ export function useNodeInfo() {
     const { buy, build } = compare;
     if (buy === undefined) return node.method === 'buy' && build !== undefined ? i18n.t('plan.opt.reason.noBuyPrice') : '';
     if (build === undefined) return '';
-    if (node.method === 'buy' && build < buy) return i18n.t('plan.opt.basis.buildSaves', { saved: short(buy - build) });
+    if (node.method === 'buy' && build < buy) return i18n.t(node.recipe.kind === 'planetary' ? 'plan.opt.basis.produceSaves' : 'plan.opt.basis.buildSaves', { saved: short(buy - build) });
     const deeper = evaluation?.chosen === 'build' && (evaluation.delta ?? 0) < 0;
     if (deeper) return build > buy ? i18n.t('plan.opt.basis.deepSaves', { saved: short(evaluation.delta!) }) : '';
     return node.method === 'build' && buy < build ? i18n.t('plan.opt.basis.buySaves', { saved: short(build - buy) }) : '';
   };
   /** 发明出来的或买来的蓝图拷贝：带第一个任务过去，流程数受拷贝限制 */
   const taskLocation = (node: PlanNode): RouteLocationRaw | undefined => {
-    if (!node.recipe || node.runs <= 0) return undefined;
+    if (!node.recipe || node.runs <= 0 || node.recipe.kind === 'planetary') return undefined;
     if (node.recipe.kind === 'reaction') return reactionLocation(node.recipe.blueprintTypeID, node.runs, choiceRequestQuery({ typeID: node.typeID, plan: store.activeId }));
     const copy = node.origin === 'invented' || node.origin === 'bought';
     return industryImportLocation({
@@ -71,5 +74,5 @@ export function useNodeInfo() {
       }),
     };
   };
-  return { sources, supplySources, cheaper, taskLocation, scienceLocations };
+  return { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations };
 }

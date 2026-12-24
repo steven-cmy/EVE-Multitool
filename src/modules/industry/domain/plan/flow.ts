@@ -10,7 +10,7 @@ import { routeEdge, type RouteBox } from '@/shared/flowRoute';
 import type { RefiningMix, RefiningOre } from './refining';
 import type { PlanNode, ResolvedPlan } from './resolve';
 
-export type FlowKind = 'buy' | 'reaction' | 'manufacturing' | 'refine' | 'ore';
+export type FlowKind = 'buy' | 'planetary' | 'reaction' | 'manufacturing' | 'refine' | 'ore';
 
 /** 精炼节点的编号。矿用负的物品编号，不和计划里的物品混在一起 */
 export const REFINERY = -1;
@@ -56,7 +56,7 @@ export interface FlowEdge {
 export interface FlowColumn {
   index: number;
   nodes: FlowCard[];
-  /** 本列出现的类别，按 ore → refine → buy → reaction → manufacturing 排 */
+  /** 本列出现的类别，按 ore → refine → buy → planetary → reaction → manufacturing 排 */
   kinds: FlowKind[];
   /** 本列含成品 */
   hasTarget: boolean;
@@ -67,7 +67,7 @@ export interface PlanFlow {
   edges: FlowEdge[];
 }
 
-const KIND_ORDER: FlowKind[] = ['ore', 'refine', 'buy', 'reaction', 'manufacturing'];
+const KIND_ORDER: FlowKind[] = ['ore', 'refine', 'buy', 'planetary', 'reaction', 'manufacturing'];
 
 export function buildPlanFlow(plan: ResolvedPlan, collapsed: ReadonlySet<number>, mix?: RefiningMix): PlanFlow {
   const children = (node: PlanNode): PlanNode['materials'] =>

@@ -41,11 +41,14 @@ import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/st
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
-import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
+import { freightByItem, freightRates, legBetween, planFreight, planetaryWindow, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
 import { chooseRefined, isRefined as isRefinedIn, refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
-import { getPlanetSchematics, listTypeIdsByGroup } from '@/core/sde';
+import { listTypeIdsByGroup } from '@/core/sde';
+import { currentWay, planetaryBelow, planetaryChoice, planetaryNodes, planetaryScope, PLANETARY_WAYS, withTaxes, type PlanetaryWay } from '@/modules/industry/domain/plan/planetary';
+import { rawMaterials } from '@/shared/planetary/graph';
+import { usePlanPlanetary } from '@/modules/industry/store/usePlanPlanetary';
 import type { SupplyTool } from '@/modules/industry/domain/plan/types';
-import { pricedSources } from '@/modules/industry/domain/plan/supply';
+import { newSelfSource, pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
@@ -118,7 +121,7 @@ export function usePlan() {
   const goals = computed(() => (ledger.value ? remainingTargets(store.state.targets, ledger.value) : store.state.targets));
 
   // ---- 配方簿 ----
-  const book = shallowRef<RecipeBook>(new Map());
+  const industryBook = shallowRef<RecipeBook>(new Map());
   const bookReady = ref(false);
   const bookError = ref<string>();
   watch(
@@ -126,10 +129,10 @@ export function usePlan() {
     async (ready) => {
       if (!ready || bookReady.value) return;
       try {
-        await ensureReactionRigDefs();
+        await Promise.all([ensureReactionRigDefs(), planetary.load()]);
         const [table, fitting] = await Promise.all([loadBlueprintMap(), loadFittingIndexRows().catch(() => [])]);
         const fit = new Map(fitting.map((row) => [row[0], row] as const));
-        book.value = buildRecipeBook({
+        industryBook.value = buildRecipeBook({
           blueprints: table.values(),
           rigProductOf: (id) => {
             const row = fit.get(id);
@@ -148,6 +151,9 @@ export function usePlan() {
     },
     { immediate: true },
   );
+
+  /** 加上行星开发的配方，还没有算海关税 */
+  const baseBook = computed<RecipeBook>(() => new Map([...planetary.recipes.value, ...industryBook.value]));
 
   // ---- 解码器（SDE 解码器组，属性 1112 / 1113 / 1114 / 1124） ----
   const decryptors = shallowRef<Decryptor[]>([]);
@@ -236,6 +242,13 @@ export function usePlan() {
   const priceProfile = computed<PriceProfile>(() => usePriceStore().profile);
   const skillLevel = (skillID: number | undefined) =>
     skillID === undefined ? 0 : profileSkillLevel(character.value, skillID);
+
+  const planetary = usePlanPlanetary({ level: (skillID) => profileSkillLevel(character.value, skillID), days: computed(() => store.state.planetaryDays) });
+  /** 有没有选在行星上生产的 */
+  const usesPlanets = computed(() => {
+    const made = [...store.state.targets.map((target) => target.typeID), ...Object.keys(store.state.overrides).map(Number).filter((typeID) => store.state.overrides[typeID] === 'build')];
+    return made.some((typeID) => planetary.graph.value?.byOutput.has(typeID));
+  });
 
   // ---- 设施数据 ----
   const loaded = shallowRef<Partial<Record<Activity, LoadedFacility>>>({});
@@ -363,22 +376,23 @@ export function usePlan() {
   // ---- 价格 ----
   const universe = computed(() =>
     bookReady.value
-      ? planUniverse(store.state.targets.map((t) => t.typeID), book.value, undefined, decryptors.value.map((d) => d.typeID))
+      ? planUniverse(store.state.targets.map((t) => t.typeID), baseBook.value, undefined, decryptors.value.map((d) => d.typeID))
       : [],
   );
   /** 生产地点和买卖地点不在同一个星系时才有运输 */
   const freightSites = computed<FreightSites>(() => {
-    const { originSystemId, destinationSystemId } = store.state.freight;
+    const { originSystemId, destinationSystemId, planetSystemId } = store.state.freight;
     return {
       materials: originSystemId ?? systemOfLocation(priceProfile.value.materials.location),
       engineering: facilityOf('manufacturing').systemID,
       reaction: facilityOf('reaction').systemID,
+      planet: planetSystemId ?? (usesPlanets.value ? facilityOf('manufacturing').systemID : undefined),
       products: destinationSystemId ?? systemOfLocation(priceProfile.value.products.location),
       stockpile: run.value ? run.value.sites.stockpile : pileStock.value.size ? pilePlace.value : undefined,
     };
   });
   const refinery = usePlanRefining({ state: computed(() => store.state.refining), sites: freightSites, level: (skillID) => profileSkillLevel(character.value, skillID), sellPrice: (typeID) => sellPrice(typeID) });
-  const relicIds = computed(() => [...new Set(universe.value.flatMap((typeID) => book.value.get(typeID)?.invention?.relics?.map((entry) => entry.t1BlueprintTypeID) ?? []))]);
+  const relicIds = computed(() => [...new Set(universe.value.flatMap((typeID) => baseBook.value.get(typeID)?.invention?.relics?.map((entry) => entry.t1BlueprintTypeID) ?? []))]);
   const industryPrices = useIndustryPrices(
     computed(() => [...new Set([...universe.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])].filter((typeID) => !relicIds.value.includes(typeID))),
     relicIds,
@@ -416,15 +430,23 @@ export function usePlan() {
     return have && stockCargo(target, freightSites.value, have, ledger.value ? store.state.targets : [], mix);
   };
   const freightOf = (target: ResolvedPlan, mix?: RefiningMix) => planFreight(target, { ...freightInput.value, extra: cargoOf(target, mix), refining: mix });
-  /** 这份计划里用到某种材料的只有反应 */
-  const reactionOnly = computed(() => {
-    const used = new Map<number, boolean>();
+  /** 每种材料在这份计划里可能用在哪几类生产上 */
+  const usedBy = computed(() => {
+    const used = new Map<number, Set<string>>();
     for (const typeID of universe.value) {
-      const recipe = book.value.get(typeID);
-      for (const material of recipe?.materials ?? []) used.set(material.typeID, (used.get(material.typeID) ?? true) && recipe!.kind === 'reaction');
+      const recipe = baseBook.value.get(typeID);
+      for (const material of recipe?.materials ?? []) used.set(material.typeID, (used.get(material.typeID) ?? new Set()).add(recipe!.kind));
     }
     return used;
   });
+  const reactionOnly = (typeID: number) => {
+    const kinds = usedBy.value.get(typeID);
+    return !!kinds?.has('reaction') && !kinds.has('manufacturing');
+  };
+  const planetOnly = (typeID: number) => {
+    const kinds = usedBy.value.get(typeID);
+    return kinds?.size === 1 && kinds.has('planetary');
+  };
 
   const pricedDecryptors = computed<PricedDecryptor[]>(() =>
     decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
@@ -434,7 +456,7 @@ export function usePlan() {
   const resolvers = computed(() =>
     env.value && bookReady.value
       ? inventionResolvers({
-          book: book.value,
+          book: baseBook.value,
           env: env.value,
           prices: materialPrices.value,
           invention: store.state.inventions,
@@ -451,19 +473,18 @@ export function usePlan() {
     if (onHand.value) return Object.fromEntries([...onHand.value].map(([typeID, quantity]) => [typeID, Math.floor(quantity + 1e-6)]));
     const have = stockWithPile(owned.stock.value, store.state.stock.enabled ? owned.esiStock.value : {}, pileStock.value);
     if (!store.state.crew.countRunning || !bookReady.value) return have;
-    const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
+    const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, baseBook.value));
     return mergeStock(have ?? {}, inProgress);
   });
-  /** 不用配方也能自己产的物品，和算它的工具：行星开发的产物、气云 */
-  const supplies = shallowRef<ReadonlyMap<number, SupplyTool>>(new Map());
-  void Promise.all([getPlanetSchematics(), listTypeIdsByGroup(GAS_CLOUD_GROUP_ID, false)]).then(
-    ([rows, gases]) => {
-      supplies.value = new Map([
-        ...rows.flatMap((row) => row.types.map((type): [number, SupplyTool] => [type.typeID, 'pi'])),
-        ...gases.map((typeID): [number, SupplyTool] => [typeID, 'mining']),
-      ]);
-    },
-    () => undefined,
+  /** 没有配方、但能自己采的物品，和算它的工具：行星原材料、气云 */
+  const gases = shallowRef<number[]>([]);
+  void listTypeIdsByGroup(GAS_CLOUD_GROUP_ID, false).then((ids) => (gases.value = ids), () => undefined);
+  const supplies = computed<ReadonlyMap<number, SupplyTool>>(
+    () =>
+      new Map([
+        ...(planetary.graph.value ? rawMaterials(planetary.graph.value) : []).map((typeID): [number, SupplyTool] => [typeID, 'pi']),
+        ...gases.value.map((typeID): [number, SupplyTool] => [typeID, 'mining']),
+      ]),
   );
   /** 卖掉一个能拿到多少，已扣税费 */
   const sellPrice = (typeID: number): number | undefined => {
@@ -478,23 +499,29 @@ export function usePlan() {
     Object.fromEntries(Object.entries(store.state.overrides).filter(([typeID]) => !targetIds.value.has(Number(typeID)))),
   );
   const autoMethod = (typeID: number): 'buy' | 'build' => (targetIds.value.has(typeID) ? 'build' : 'buy');
-  const plan = computed(() =>
+  const planetarySeconds = computed(() => store.state.planetaryDays * 86_400);
+  const resolveWith = (recipes: RecipeBook, overrides = methods.value, sources = selfSources.value) =>
     env.value && bookReady.value && store.ready && resolvers.value
       ? resolvePlan({
           targets: goals.value,
           onHand: onHand.value ?? (pileStock.value.size ? pileStock.value : undefined),
-          overrides: methods.value,
+          overrides,
           autoMethod,
-          book: book.value,
+          book: recipes,
           env: env.value,
-          selfSources: selfSources.value,
+          planetarySeconds: planetarySeconds.value,
+          selfSources: sources,
           library: owned.libraryOf,
           stock: stock.value,
           inventionOption: resolvers.value.inventionOption,
           bpcPurchase: resolvers.value.bpcPurchase,
         })
-      : undefined,
-  );
+      : undefined;
+  // 海关税要看每种东西有多少运出行星，所以先算一遍数量
+  const quantities = computed(() => resolveWith(baseBook.value));
+  const taxes = computed(() => quantities.value && planetary.taxesOf(quantities.value));
+  const book = computed(() => (taxes.value ? withTaxes(baseBook.value, taxes.value) : baseBook.value));
+  const plan = computed(() => (quantities.value && planetaryNodes(quantities.value).length ? resolveWith(book.value) : quantities.value));
 
   const fees = useTradeFees((skillID) => profileSkillLevel(character.value, skillID));
   const { rates, brokerApplies } = fees;
@@ -537,8 +564,9 @@ export function usePlan() {
     freightRates({
       ...freightInput.value,
       loads: new Map(baseFreight.value?.legs.map((leg) => [leg.key, leg.load])),
-      reactionOnly: (typeID) => reactionOnly.value.get(typeID) === true,
-      recipeKind: (typeID) => book.value.get(typeID)?.kind,
+      reactionOnly,
+      planetOnly,
+      recipeKind: (typeID) => baseBook.value.get(typeID)?.kind,
     }),
   );
   const landedPrices = computed(() => {
@@ -556,15 +584,57 @@ export function usePlan() {
   });
   const summary = computed(() => (plan.value ? summarize(plan.value) : undefined));
 
+  // ---- 行星开发：几种做法各花多少 ----
+  const planetaryUse = computed(() => {
+    const graph = planetary.graph.value;
+    if (!graph || !plan.value) return undefined;
+    const { roots, all } = planetaryScope(graph, plan.value);
+    return all.size ? { roots, all, way: currentWay(graph, all, plan.value), colonies: planetary.coloniesOf(plan.value) } : undefined;
+  });
+  const planetaryWays = computed(() => {
+    const graph = planetary.graph.value;
+    const use = planetaryUse.value;
+    if (!graph || !use || pricesLoading.value) return undefined;
+    return PLANETARY_WAYS.flatMap((way) => {
+      const { make, mine } = planetaryChoice(graph, use.all, way);
+      // 只用到 P1 时，进口加工和直接买是一回事
+      if (way === 'import' && make.every((typeID) => targetIds.value.has(typeID))) return [];
+      const rest = <T>(record: Readonly<Record<number, T>>) => Object.fromEntries(Object.entries(record).filter(([typeID]) => !use.all.has(Number(typeID))));
+      const overrides = { ...rest(methods.value), ...Object.fromEntries(make.map((typeID) => [typeID, 'build' as const])) };
+      const sources = pricedSources({ ...rest(store.state.selfSources), ...Object.fromEntries(mine.map((typeID) => [typeID, store.state.selfSources[typeID] ?? newSelfSource('pi')])) }, sellPrice);
+      const counted = resolveWith(baseBook.value, overrides, sources);
+      const taxed = counted && planetary.taxesOf(counted);
+      const target = taxed && resolveWith(withTaxes(baseBook.value, taxed), overrides, sources);
+      return target ? [{ way, plan: target, summary: summarize(target), colonies: planetary.coloniesOf(target) }] : [];
+    });
+  });
+  /** 这种产物往下各级里，现在选了自己产和自己采的 */
+  const planetaryMade = (typeID: number) =>
+    [...planetaryBelow(planetary.graph.value!, typeID)].filter((id) => {
+      const node = plan.value?.nodes.get(id);
+      return id !== typeID && (!!node?.self || (node?.recipe?.kind === 'planetary' && node.method === 'build'));
+    });
+  const planetaryTime = computed(() => (plan.value && freight.value ? planetaryWindow(plan.value, freight.value, freightSites.value) : undefined));
+  const setPlanetaryWay = (way: PlanetaryWay) => {
+    const graph = planetary.graph.value;
+    const all = planetaryUse.value?.all;
+    if (!graph || !all) return;
+    const { make, mine } = planetaryChoice(graph, all, way);
+    store.setPlanetary(all, make.filter((typeID) => !targetIds.value.has(typeID)), mine);
+  };
+
   // ---- 最优推荐：价格取完后才算（没有价格就没有比较） ----
+  /** 行星开发由用户自己选，推荐不替他改：选了自己产的照旧，没选的只比买价 */
+  const chosenPlanets = computed(() => new Set(planetaryNodes(plan.value!).map((node) => node.typeID)));
   const optimal = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
     return optimize({
       targets: goals.value,
       // 每个组件都重新比较，不管现在选的是什么
-      overrides: {},
-      book: book.value,
+      overrides: Object.fromEntries([...chosenPlanets.value].map((typeID) => [typeID, 'build' as const])),
+      book: new Map([...book.value].filter(([typeID, recipe]) => recipe.kind !== 'planetary' || chosenPlanets.value.has(typeID))),
       env: env.value,
+      planetarySeconds: planetarySeconds.value,
       prices: landedPrices.value,
       transfer: rateOf.value.transfer,
       objective: store.state.objective,
@@ -615,17 +685,20 @@ export function usePlan() {
     const unitOf = (typeID: number) => landed.get(typeID) ?? landedPrices.value.get(typeID);
     for (const node of plan.value.nodes.values()) {
       const quantity = node.demand - node.fromStock;
-      if (node.recipe && quantity > 0) {
-        result.set(
-          node.typeID,
-          compareNode(env.value, node.recipe, quantity, landedPrices.value, {
+      const recipe = book.value.get(node.typeID);
+      if (recipe && quantity > 0) {
+        const compared =
+          compareNode(env.value, recipe, quantity, landedPrices.value, {
             transfer: targetIds.value.has(node.typeID) ? 0 : rateOf.value.transfer(node.typeID),
-            owned: node.recipe.kind === 'manufacturing' ? owned.libraryOf(node.recipe.blueprintTypeID) : undefined,
+            owned: recipe.kind === 'manufacturing' ? owned.libraryOf(recipe.blueprintTypeID) : undefined,
             invention: resolvers.value?.inventionOption(node.typeID, quantity),
             purchase: resolvers.value?.bpcPurchase(node.typeID, quantity),
             unitOf,
-          }),
-        );
+          });
+        // 给别的行星加工用的，买进来和跨行星运都要付进口税
+        const customs = taxes.value?.imports.get(node.typeID);
+        const plus = (cost: number | undefined, each = 0) => (cost === undefined ? undefined : cost + each * quantity);
+        result.set(node.typeID, { ...compared, buy: plus(compared.buy, customs?.buy), build: plus(compared.build, customs?.make) });
       }
     }
     return result;
@@ -703,6 +776,7 @@ export function usePlan() {
     if (!plan.value || !env.value || !bookReady.value || store.state.crew.rounds < 2 || resolvers.value === undefined) return undefined;
     const base = {
       targets: goals.value,
+      planetarySeconds: planetarySeconds.value,
       overrides: methods.value,
       autoMethod,
       book: book.value,
@@ -726,6 +800,7 @@ export function usePlan() {
     const rows = SCALE_FACTORS.map((factor) => {
       const target = resolvePlan({
         targets: store.state.targets.map(({ typeID, quantity }) => ({ typeID, quantity: quantity * factor })),
+        planetarySeconds: planetarySeconds.value,
         overrides: methods.value,
         autoMethod,
         book: book.value,
@@ -780,6 +855,12 @@ export function usePlan() {
     ledger,
     freshSteps,
     supplies,
+    planetary,
+    planetaryUse,
+    planetaryTime,
+    planetaryWays,
+    setPlanetaryWay,
+    planetaryMade,
     refinery,
     refiningOffer,
     refining,

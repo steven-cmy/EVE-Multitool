@@ -1,5 +1,5 @@
 /**
- * 成本构成：把花掉的钱按「材料 / 任务费 / 发明和拷贝 / 运费」分开，逐层往上汇总时保留分类。
+ * 成本构成：把花掉的钱按「材料 / 任务费 / 发明和拷贝 / 海关税 / 运费」分开，逐层往上汇总时保留分类。
  *
  * 口径和 costs.ts 一致：按实际花费（库存抵扣的不花钱），余料占用的部分不算进成品，
  * 所以整份计划各类之和 = 汇总里的成品成本。价格不全的那一类是 NaN，界面显示成“—”。
@@ -10,7 +10,7 @@ import type { PlanSummary, TradeRates } from './profit';
 import type { PlanNode, ResolvedPlan } from './resolve';
 import { nodeSpend, scienceSpend, type PileUse } from './stockpile';
 
-export const COST_KINDS = ['material', 'job', 'science', 'freight'] as const;
+export const COST_KINDS = ['material', 'job', 'science', 'customs', 'freight'] as const;
 export type CostKind = (typeof COST_KINDS)[number];
 export type CostParts = Record<CostKind, number>;
 
@@ -51,7 +51,7 @@ const toLines = (lines: Lines): CostLine[] =>
     .filter((line) => line.cost !== 0)
     .sort((a, b) => (Number.isNaN(b.cost) ? 1 : Number.isNaN(a.cost) ? -1 : b.cost - a.cost));
 const toParts = (lines: Lines): CostParts => {
-  const parts: CostParts = { material: 0, job: 0, science: 0, freight: 0 };
+  const parts: CostParts = { material: 0, job: 0, science: 0, customs: 0, freight: 0 };
   for (const [key, cost] of lines) parts[key.split(':')[0] as CostKind] += cost;
   return parts;
 };
@@ -93,7 +93,7 @@ export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
     if (!node || node.runs === 0) continue;
     const covered = node.invention ? scienceSpend(node.invention, prices, pile) : { cost: 0, freight: 0 };
     const mine: Lines = new Map<Key, number>([
-      [`job:${typeID}`, (node.jobPlan?.jobCost ?? 0) / node.produced],
+      [`${node.recipe?.kind === 'planetary' ? 'customs' : 'job'}:${typeID}`, (node.jobPlan?.jobCost ?? 0) / node.produced],
       [
         `science:${typeID}`,
         ((node.bpcPurchase?.total ?? 0) + (node.invention ? inventionCostOrNaN(node.invention, prices) : 0) + covered.cost) / node.produced,
