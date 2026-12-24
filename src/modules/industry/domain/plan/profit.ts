@@ -1,11 +1,12 @@
 /**
  * 利润汇总：收入 = 产出 × 价格 × (1 − 销售税 − 经纪费)；
- * 利润 = 收入 − (购买的材料 + 任务费 + 发明成本 − 余料占用的部分)。
+ * 利润 = 收入 − 成品运费 − (购买的材料 + 任务费 + 发明成本 + 材料运费 − 余料占用的部分)。
  * 有价格缺失时相关的合计是 NaN，界面显示成“—”，不按 0 算。
  * 材料价格与产品价格各自一张表（可以来自不同的市场中心）。
  */
 import { inventionTotalCost } from './chain';
 import { planCosts, type SurplusCost } from './costs';
+import type { FreightCosts } from './freight';
 import type { LibraryEntry } from './library';
 import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
 import type { PlanEnv } from './env';
@@ -57,7 +58,11 @@ export interface PlanSummary {
   jobFees: number;
   /** 发明成本：尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
   inventionCost: number;
-  /** 这次一共要花的钱，包括多造出来的余料 */
+  /** 材料和中间品的运费 */
+  freightIn: number;
+  /** 成品运去卖的运费，不算进成品的成本 */
+  freightOut: number;
+  /** 造出成品一共要花的钱，包括多造出来的余料 */
   totalCost: number;
   /** 余料占用的花费：多造出来的成品和中间品，不算进利润 */
   surplusCost: number;
@@ -80,6 +85,7 @@ export interface PlanSummary {
 export interface SummaryOptions {
   /** 挂卖单才收经纪费；直接卖给买单传 false */
   brokerApplies: boolean;
+  freight?: FreightCosts;
 }
 
 export function summarizePlan(
@@ -126,11 +132,13 @@ export function summarizePlan(
 
   for (const node of plan.nodes.values()) inventionCost += node.bpcPurchase?.total ?? 0;
 
-  const totalCost = materialCost + jobFees + inventionCost;
+  const freightIn = options.freight?.inbound ?? 0;
+  const freightOut = options.freight?.outbound ?? 0;
+  const totalCost = materialCost + jobFees + inventionCost + freightIn;
   const netRevenue = gross - fees;
-  const { surplus, surplusCost } = planCosts(plan, materialPrices);
+  const { surplus, surplusCost } = planCosts(plan, materialPrices, options.freight);
   const goodsCost = totalCost - surplusCost;
-  const profit = netRevenue - goodsCost;
+  const profit = netRevenue - freightOut - goodsCost;
   const perHour = (seconds: number) => (seconds > 0 && !Number.isNaN(profit) ? (profit / seconds) * 3600 : undefined);
 
   return {
@@ -140,6 +148,8 @@ export function summarizePlan(
     materialCost,
     jobFees,
     inventionCost,
+    freightIn,
+    freightOut,
     totalCost,
     surplusCost,
     goodsCost,
@@ -166,14 +176,14 @@ export interface NodeCompare {
 
 /**
  * 买造并排对比：材料默认按直接买的价格算；给了 unitOf 就用它，计划里选了自己造的材料由此按造价计入。
- * 多层最优在 optimize.ts。node 为已解析的节点，需求量取合并后的 demand。
+ * transfer 是造好后每个要搬到下一步的运费。多层最优在 optimize.ts。node 为已解析的节点，需求量取合并后的 demand。
  */
 export function compareNode(
   env: PlanEnv,
   recipe: Recipe,
   demand: number,
   prices: ReadonlyMap<number, number>,
-  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry; unitOf?: (typeID: number) => number | undefined } = {},
+  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry; unitOf?: (typeID: number) => number | undefined; transfer?: number } = {},
 ): NodeCompare {
   const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase, options.owned);
   let materials: number | undefined = 0;
@@ -198,7 +208,7 @@ export function compareNode(
     build:
       materials === undefined || inventionMissing
         ? undefined
-        : ((materials + calc.jobPlan.jobCost + invention) * demand) / (calc.runs * recipe.outputQuantity),
+        : ((materials + calc.jobPlan.jobCost + invention) * demand) / (calc.runs * recipe.outputQuantity) + (options.transfer ?? 0) * demand,
     materials,
     jobFee: calc.jobPlan.jobCost,
     invention,

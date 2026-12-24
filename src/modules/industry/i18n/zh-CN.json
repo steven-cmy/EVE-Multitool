@@ -593,7 +593,8 @@
       "library": "蓝图库与库存",
       "batches": "批次与剩余",
       "crew": "角色与槽位",
-      "optimize": "优化"
+      "optimize": "优化",
+      "freight": "运输"
     },
     "shopping": {
       "copy": "复制清单",
@@ -930,7 +931,9 @@
         "job": "任务费",
         "science": "发明和拷贝",
         "salesTax": "销售税",
-        "brokerFee": "中介费"
+        "brokerFee": "中介费",
+        "freight": "运费",
+        "freightOut": "成品运费"
       },
       "gross": "售价",
       "open": "看成本构成",
@@ -958,6 +961,92 @@
       "criticalList": "关键任务（决定完工时间）",
       "unassigned": "{n} 个任务没有角色能做，没有排进来：{names}",
       "noJob": "{name} 是买来的，没有任务。"
+    },
+    "freight": {
+      "intro": "给每段路选一种运法。运费和时间会算进利润、买还是造的比较和甘特图；没选的路段不算。",
+      "origin": "材料从哪里运来",
+      "destination": "成品运到哪里",
+      "follow": "跟随取价地点",
+      "failed": "路线或体积数据没有下载成功，运费可能算不出来。刷新页面再试。",
+      "same": "材料来源、生产地点和卖出地点在同一个星系，没有要运的路段。",
+      "inbound": "材料和组件运费",
+      "outbound": "成品运费",
+      "delivered": "成品送到",
+      "estimate": "时间是估算：按船的对齐和跃迁速度，每个星系平均跃迁 24 AU；跳货另算跳跃冷却。装卸时间没有算，可以手填单程小时。",
+      "kind": {
+        "in": "运入材料",
+        "move": "搬运组件",
+        "out": "运出成品"
+      },
+      "volume": "体积",
+      "value": "货值",
+      "items": "{n} 种物品",
+      "mode": {
+        "label": "运法",
+        "none": "不算运输",
+        "self": "自己运",
+        "jump": "跳货",
+        "courier": "运输公司"
+      },
+      "col": {
+        "trips": "趟数",
+        "cost": "费用",
+        "perM3": "每 m³",
+        "time": "耗时",
+        "loss": "没送到会亏"
+      },
+      "ship": "舰船",
+      "capacity": "货舱 m³",
+      "hours": "单程小时",
+      "auto": "自动估算",
+      "gateRoute": "{jumps} 跳，{mode}",
+      "route": {
+        "shortest": "最短",
+        "highsec": "只走高安",
+        "avoid": "避开低安和零安"
+      },
+      "jumpRoute": "{jumps} 次跳跃，共 {ly} 光年",
+      "landing": "，跳到 {system}，再走 {jumps} 跳星门",
+      "fuel": "燃料",
+      "openMap": "在星图里改路线",
+      "applied": "已采用星图里的路线。",
+      "mismatch": "星图里的起点或终点和这段路不一样，没有采用。",
+      "quote": "总运费",
+      "rate": "每 m³ 运费",
+      "percent": "押金的百分比 %",
+      "collateral": "押金",
+      "days": "预计几天送到",
+      "maxVolume": "每份合同上限 m³",
+      "unpriced": "还没填运费，先按 0 算。",
+      "chipTime": "运输 {time}",
+      "issue": {
+        "volume": "有物品查不到体积。",
+        "value": "有物品没有价格，算不出货值。",
+        "route": "找不到路线。",
+        "fuelPrice": "同位素没有价格。",
+        "ship": "舰船数据还没有下载好。"
+      },
+      "loss": {
+        "title": "万一没送到",
+        "courier": "货没了，对方的押金归你。",
+        "self": "自己运没有押金，全部货值都是损失。",
+        "net": "净损失",
+        "short": "押金比货值少",
+        "match": "押金设为货值",
+        "invested": "这批货已经投入的成本：",
+        "rebuy": "重新买齐后再运一次要 {time}。",
+        "remake": "重新造一批再运要 {time}。",
+        "stops": "会停下 {n} 个任务：{names}",
+        "refund": "没送到时运费退不退，没有找到官方说明，这里没有算。"
+      },
+      "template": {
+        "use": "使用模板",
+        "name": "模板名称",
+        "save": "存为模板",
+        "remove": "删除模板"
+      },
+      "cargo": "运输清单",
+      "moveNote": "甘特图里组件造好一批就搬一批；费用和趟数按合在一起运算。"
     }
   },
   "prices": {

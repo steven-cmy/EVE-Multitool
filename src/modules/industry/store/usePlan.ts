@@ -5,6 +5,7 @@ import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/core/sde'
 import { loadFacility, type LoadedFacility } from '@/modules/industry/store/planFacility';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { usePlanCrew } from '@/modules/industry/store/usePlanCrew';
+import { ISOTOPES, systemOfLocation, usePlanFreight } from '@/modules/industry/store/usePlanFreight';
 import { usePlanOwned } from '@/modules/industry/store/usePlanOwned';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import { useTypeNames } from '@/shared/type/useTypeNames';
@@ -39,6 +40,7 @@ import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/st
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
+import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
@@ -314,10 +316,47 @@ export function usePlan() {
       ? planUniverse(store.state.targets.map((t) => t.typeID), book.value, undefined, decryptors.value.map((d) => d.typeID))
       : [],
   );
-  const industryPrices = useIndustryPrices(universe);
+  /** 生产地点和买卖地点不在同一个星系时才有运输 */
+  const freightSites = computed<FreightSites>(() => {
+    const { originSystemId, destinationSystemId } = store.state.freight;
+    return {
+      materials: originSystemId ?? systemOfLocation(priceProfile.value.materials.location),
+      engineering: facilityOf('manufacturing').systemID,
+      reaction: facilityOf('reaction').systemID,
+      products: destinationSystemId ?? systemOfLocation(priceProfile.value.products.location),
+    };
+  });
+  const industryPrices = useIndustryPrices(computed(() => (universe.value.length ? [...new Set([...universe.value, ...ISOTOPES])] : [])));
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
   const priceProgress = industryPrices.progress;
+
+  // ---- 物流 ----
+  const freightData = usePlanFreight({
+    sites: freightSites,
+    state: computed(() => store.state.freight),
+    typeIDs: universe,
+    level: (skillID) => profileSkillLevel(character.value, skillID),
+    prices: materialPrices,
+  });
+  const freightInput = computed<FreightInput>(() => ({
+    sites: freightSites.value,
+    state: store.state.freight,
+    volumes: freightData.volumes.value,
+    materialPrices: materialPrices.value,
+    productPrices: productPrices.value,
+    contexts: freightData.contexts.value,
+  }));
+  const freightOf = (target: ResolvedPlan) => planFreight(target, freightInput.value);
+  /** 这份计划里用到某种材料的只有反应 */
+  const reactionOnly = computed(() => {
+    const used = new Map<number, boolean>();
+    for (const typeID of universe.value) {
+      const recipe = book.value.get(typeID);
+      for (const material of recipe?.materials ?? []) used.set(material.typeID, (used.get(material.typeID) ?? true) && recipe!.kind === 'reaction');
+    }
+    return used;
+  });
 
   const pricedDecryptors = computed<PricedDecryptor[]>(() =>
     decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
@@ -372,7 +411,29 @@ export function usePlan() {
   const pricesLoading = industryPrices.loading;
 
   const summarize = (target: ResolvedPlan) =>
-    summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value });
+    summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: freightOf(target) });
+  const freight = computed(() => (plan.value ? freightOf(plan.value) : undefined));
+  /** 图上标运输用：每种物品的运费和时间，两个物品之间走哪一段路 */
+  const itemFreight = computed(() => (freight.value ? freightByItem(freight.value, freightInput.value) : undefined));
+  const edgeLeg = (from: number, to: number) =>
+    plan.value && freight.value ? legBetween(plan.value, freight.value, freightSites.value, from, to) : undefined;
+  /** 比较买和造用的到手价：市场价加运费，运费按装满算 */
+  const rateOf = computed(() =>
+    freightRates({
+      ...freightInput.value,
+      loads: new Map(freight.value?.legs.map((leg) => [leg.key, leg.load])),
+      reactionOnly: (typeID) => reactionOnly.value.get(typeID) === true,
+      recipeKind: (typeID) => book.value.get(typeID)?.kind,
+    }),
+  );
+  const landedPrices = computed(() => {
+    const landed = new Map<number, number>();
+    for (const [typeID, price] of materialPrices.value) {
+      const cost = price + rateOf.value.inbound(typeID);
+      if (Number.isFinite(cost)) landed.set(typeID, cost);
+    }
+    return landed;
+  });
   const summary = computed(() => (plan.value ? summarize(plan.value) : undefined));
 
   // ---- 最优推荐：价格取完后才算（没有价格就没有比较） ----
@@ -384,7 +445,8 @@ export function usePlan() {
       overrides: {},
       book: book.value,
       env: env.value,
-      prices: materialPrices.value,
+      prices: landedPrices.value,
+      transfer: rateOf.value.transfer,
       objective: store.state.objective,
       slotHourValue: store.state.slotHourValue,
       decryptors: pricedDecryptors.value,
@@ -407,6 +469,9 @@ export function usePlan() {
   const disagreements = computed(() => {
     const result = new Set<number>();
     if (!plan.value || !optimal.value) return result;
+    // 推荐按装满算运费，实际没装满时现在的选法可能反而更好
+    const [now, best] = [summary.value?.profit, optimalSummary.value?.profit];
+    if (store.state.objective === 'minCost' && freight.value?.legs.some((leg) => leg.estimate.cost > 0) && now !== undefined && best !== undefined && now >= best) return result;
     for (const [typeID, evaluation] of optimal.value.evaluations) {
       const node = plan.value.nodes.get(typeID);
       if (node?.recipe && node.method !== evaluation.chosen && node.fromStock < node.demand) result.add(typeID);
@@ -416,23 +481,25 @@ export function usePlan() {
   const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value) : []));
 
   /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
-  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value) : undefined));
+  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value, freight.value) : undefined));
   /** 成本构成，和从售价到利润依次扣掉的各项 */
-  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, materialPrices.value) : undefined));
+  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, materialPrices.value, freight.value) : undefined));
   const steps = computed(() =>
     summary.value && breakdown.value ? priceSteps(summary.value, breakdown.value.of().parts, rates.value, brokerApplies.value) : undefined,
   );
   const compares = computed(() => {
     const result = new Map<number, NodeCompare>();
     if (!plan.value || !env.value || pricesLoading.value) return result;
-    const units = costs.value?.units;
-    const unitOf = (typeID: number) => units?.get(typeID) ?? materialPrices.value.get(typeID);
+    const unit = new Map([...plan.value.nodes.values()].filter((node) => node.runs > 0).map((node) => [node.typeID, rateOf.value.transfer(node.typeID)]));
+    const { landed } = planCosts(plan.value, landedPrices.value, { unit, science: new Map() });
+    const unitOf = (typeID: number) => landed.get(typeID) ?? landedPrices.value.get(typeID);
     for (const node of plan.value.nodes.values()) {
       const quantity = node.demand - node.fromStock;
       if (node.recipe && quantity > 0) {
         result.set(
           node.typeID,
-          compareNode(env.value, node.recipe, quantity, materialPrices.value, {
+          compareNode(env.value, node.recipe, quantity, landedPrices.value, {
+            transfer: targetIds.value.has(node.typeID) ? 0 : rateOf.value.transfer(node.typeID),
             owned: node.recipe.kind === 'manufacturing' ? owned.libraryOf(node.recipe.blueprintTypeID) : undefined,
             invention: resolvers.value?.inventionOption(node.typeID, quantity),
             purchase: resolvers.value?.bpcPurchase(node.typeID, quantity),
@@ -445,12 +512,13 @@ export function usePlan() {
   });
 
   // ---- 分配与排程（按各角色自己的技能重算每个任务） ----
+  const transport = computed(() => (plan.value && freight.value ? planTransport(plan.value, freight.value, freightSites.value) : undefined));
   const assignment = computed(() =>
     plan.value && bookReady.value && members.value.length > 0
-      ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual })
+      ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transport.value })
       : undefined,
   );
-  const gantt = computed(() => (plan.value && assignment.value ? buildGantt(plan.value, assignment.value, members.value) : undefined));
+  const gantt = computed(() => (plan.value && assignment.value ? buildGantt(plan.value, assignment.value, members.value, transport.value) : undefined));
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
   /** 多批次预览（结转 vs 不结转）；只有 1 轮时不算 */
@@ -497,6 +565,11 @@ export function usePlan() {
     skillSource,
     priceProfile,
     plan,
+    freight,
+    itemFreight,
+    edgeLeg,
+    freightSites,
+    freightData,
     env,
     summary,
     optimal,

@@ -42,7 +42,7 @@ export function parseSavedPlan(id: string, raw: unknown): SavedPlan {
   return { id, name: cleanName(v.name), createdAt, updatedAt: time(v.updatedAt) || createdAt, state: parsePlanState(v.state) };
 }
 
-/** 新计划沿用上一份的设施、角色和库存来源，产物、组件来源和手填的数量从头开始 */
+/** 新计划沿用上一份的设施、角色、运输方式和库存来源，产物、组件来源和手填的数量从头开始 */
 export function blankLike(state: PlanState): PlanState {
   return {
     ...defaultPlanState(),
@@ -52,6 +52,7 @@ export function blankLike(state: PlanState): PlanState {
     objective: state.objective,
     slotHourValue: state.slotHourValue,
     crew: { ...state.crew, memberIds: [...state.crew.memberIds], manual: {}, rounds: 1 },
+    freight: JSON.parse(JSON.stringify(state.freight)) as PlanState['freight'],
     ownedCharacterIds: [...state.ownedCharacterIds],
     stock: { ...state.stock, locationIds: [...state.stock.locationIds], pasted: {} },
   };

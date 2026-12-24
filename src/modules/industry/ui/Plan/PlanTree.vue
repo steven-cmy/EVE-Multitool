@@ -4,6 +4,7 @@ import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
 import PlanSource from './PlanSource.vue';
 import { useNodeInfo } from './useNodeInfo';
+import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -33,6 +34,8 @@ const props = defineProps<{
   inventions: Record<number, InventionPrefs>;
   decryptors: PricedDecryptor[];
   env?: PlanEnv;
+  /** 每种物品在路上的运费和时间；没选运法时没有 */
+  freight?: ReadonlyMap<number, { cost: number; seconds: number }>;
   /** 这么多用量占总成本的比例；价格不全时为 undefined */
   shareOf: (typeID: number, quantity: number) => number | undefined;
 }>();
@@ -169,6 +172,10 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
             {{ i18n.t('plan.tree.unitCost') }} <PriceText inline :value="units.get(row.typeID)!" />
           </span>
           <span v-else-if="row.node.self" class="plan-badge plan-badge-self">{{ i18n.t('plan.tree.self') }}</span>
+          <span v-if="!row.merged && freight?.has(row.typeID)" class="plan-badge">
+            {{ freight.get(row.typeID)!.cost === 0 ? i18n.t('plan.freight.chipTime', { time: formatJobDuration(freight.get(row.typeID)!.seconds) }) : i18n.t('plan.cost.kind.freight') }}
+            <PriceText v-if="freight.get(row.typeID)!.cost > 0" inline compact :value="freight.get(row.typeID)!.cost" />
+          </span>
           <span v-if="!row.merged && row.node.fromStock > 0" class="plan-badge plan-badge-stock" :title="i18n.t('plan.tree.fromStockTip')">
             {{ i18n.t('plan.tree.fromStock', { n: compact(row.node.fromStock) }) }}
           </span>

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import { relatedJobs, timeTicks, type Gantt, type GanttBar, type GanttLane } from '@/modules/industry/domain/plan/gantt';
+import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
 import type { CrewMember } from '@/modules/industry/domain/plan/assign';
 import './planCharts.css';
 
@@ -14,6 +15,9 @@ const props = defineProps<{
   gantt?: Gantt;
   members: readonly CrewMember[];
   nameOf: (typeID: number) => string;
+  /** 每一段路：运法和起止星系 */
+  legs: readonly FreightLeg[];
+  systemName: (systemID: number) => string;
 }>();
 const focus = defineModel<number>('focus');
 const i18n = useI18n();
@@ -37,7 +41,7 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const lanes = computed(() => props.gantt?.lanes ?? []);
-const span = computed(() => Math.max(1, props.gantt?.makespan ?? 0, ...lanes.value.map((lane) => lane.busy)));
+const span = computed(() => Math.max(1, props.gantt?.delivered ?? 0, ...lanes.value.map((lane) => lane.busy)));
 const plotWidth = computed(() => Math.max(240, room.value - labelWidth.value - 16) * zoom.value);
 const x = (seconds: number) => (seconds / span.value) * plotWidth.value;
 const ticks = computed(() => timeTicks(span.value, Math.floor(plotWidth.value / 90)));
@@ -50,7 +54,22 @@ const tickLabel = (seconds: number) => {
 // ---- 行 ----
 const memberName = (id: string) => props.members.find((member) => member.id === id)?.name ?? '—';
 const laneLabel = (lane: GanttLane) => `${i18n.t(`plan.crew.pool.${lane.pool}`)} ${lane.slot + 1}`;
-const height = computed(() => HEAD + lanes.value.length * ROW);
+/** 运输排在最上面，一段路一行 */
+const trips = computed(() =>
+  (props.gantt?.legs ?? []).flatMap((bar) => {
+    const leg = props.legs.find((entry) => entry.key === bar.key);
+    if (!leg) return [];
+    const name = `${props.systemName(leg.from)} → ${props.systemName(leg.to)}`;
+    const text = [
+      `${bar.critical ? '◆ ' : ''}${i18n.t(`plan.freight.kind.${leg.kind}`)} · ${name}`,
+      i18n.t(`plan.freight.mode.${leg.estimate.mode}`),
+    ].join('\n');
+    const parts = bar.parts.map((part) => ({ ...part, text: `${text}\n${formatJobDuration(part.start)} → ${formatJobDuration(part.end)}` }));
+    return [{ ...bar, parts, leg, name, text }];
+  }),
+);
+const topOf = (row: number) => HEAD + (trips.value.length + row) * ROW;
+const height = computed(() => topOf(lanes.value.length));
 const laneOf = computed(() => new Map(lanes.value.flatMap((lane, index) => lane.bars.map((bar) => [bar.job.key, index] as const))));
 const many = computed(() => new Set(lanes.value.map((lane) => lane.memberId)).size > 1);
 
@@ -88,16 +107,29 @@ const pick = (bar: GanttBar) => {
 const links = computed(() => {
   const gantt = props.gantt;
   if (!gantt) return [];
-  return gantt.links
+  const curve = (x1: number, y1: number, x2: number, y2: number) => {
+    const bend = Math.max(14, Math.min(60, (x2 - x1) / 2));
+    return `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`;
+  };
+  const middle = (key: string) => topOf(laneOf.value.get(key)!) + ROW / 2;
+  // 等货的任务：没选中时只画一送到就开工的关键任务
+  const arrivals = trips.value.flatMap((trip, row) =>
+    trip.waiting.flatMap((key) => {
+      const bar = gantt.bars.get(key)!;
+      const critical = trip.critical && bar.critical && trip.parts.some((part) => Math.abs(bar.start - part.end) < 1);
+      // 等的是开工前最后送到的那一批
+      const from = Math.max(...trip.parts.map((part) => part.end).filter((end) => end <= bar.start + 1));
+      if (!Number.isFinite(from) || !(related.value ? related.value.has(key) : critical)) return [];
+      return [{ key: `${trip.key}>${key}`, critical, path: curve(x(from), HEAD + row * ROW + ROW / 2, x(bar.start), middle(key)) }];
+    }),
+  );
+  const between = gantt.links
     .filter((link) => (related.value ? related.value.has(link.from) && related.value.has(link.to) : link.critical))
     .map((link) => {
       const [from, to] = [gantt.bars.get(link.from)!, gantt.bars.get(link.to)!];
-      const [x1, x2] = [x(from.end), x(to.start)];
-      const y1 = HEAD + laneOf.value.get(link.from)! * ROW + ROW / 2;
-      const y2 = HEAD + laneOf.value.get(link.to)! * ROW + ROW / 2;
-      const bend = Math.max(14, Math.min(60, (x2 - x1) / 2));
-      return { key: `${link.from}>${link.to}`, critical: link.critical, path: `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}` };
+      return { key: `${link.from}>${link.to}`, critical: link.critical, path: curve(x(from.end), middle(link.from), x(to.start), middle(link.to)) };
     });
+  return [...arrivals, ...between];
 });
 
 /** 拷贝和发明的产物和制造同名，前面加上活动 */
@@ -138,6 +170,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
     <div class="plan-gantt-bar">
       <span v-if="gantt && bars.length" class="plan-gantt-sum">
         {{ i18n.t('plan.gantt.sum', { time: formatJobDuration(gantt.makespan), jobs: bars.length, critical: bars.filter((bar) => bar.critical).length }) }}
+        <template v-if="gantt.delivered > gantt.makespan"> {{ i18n.t('plan.freight.delivered') }} {{ formatJobDuration(gantt.delivered) }}</template>
         <template v-if="waiting"> {{ i18n.t('plan.gantt.waiting', { n: waiting }) }}</template>
       </span>
       <n-button-group size="tiny" class="plan-gantt-zoom">
@@ -148,6 +181,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
     </div>
     <ul class="plan-gantt-keys">
       <li v-for="kind in kinds" :key="kind"><i :class="`is-${kind}`" />{{ i18n.t(`plan.crew.pool.${kind}`) }}</li>
+      <li v-if="trips.length"><i class="is-freight" />{{ i18n.t('plan.tabs.freight') }}</li>
       <li>◆ {{ i18n.t('plan.gantt.keyCritical') }}</li>
       <li><i class="is-slack" />{{ i18n.t('plan.gantt.keySlack') }}</li>
       <li v-if="lanes.some((lane) => lane.busy > 0)"><i class="is-busy" />{{ i18n.t('plan.gantt.keyBusy') }}</li>
@@ -160,6 +194,10 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
     <div ref="scroller" class="plan-gantt-scroll">
       <div v-if="lanes.length" class="plan-gantt-stage" :style="{ width: `${labelWidth + plotWidth + 16}px`, height: `${height}px` }">
         <div class="plan-gantt-labels" :style="{ width: `${labelWidth}px`, paddingTop: `${HEAD}px` }">
+          <div v-for="trip in trips" :key="trip.key" :style="{ height: `${ROW}px` }" :title="trip.text">
+            <span>{{ i18n.t(`plan.freight.kind.${trip.leg.kind}`) }}</span>
+            <small>{{ trip.name }}</small>
+          </div>
           <div v-for="lane in lanes" :key="lane.key" :style="{ height: `${ROW}px` }" :title="`${memberName(lane.memberId)} · ${laneLabel(lane)}`">
             <span>{{ laneLabel(lane) }}</span>
             <small v-if="many">{{ memberName(lane.memberId) }}</small>
@@ -169,7 +207,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
           <div v-for="tick in ticks" :key="tick" class="plan-gantt-tick" :style="{ left: `${x(tick)}px` }">
             <span>{{ tickLabel(tick) }}</span>
           </div>
-          <div v-for="(lane, index) in lanes" :key="lane.key" class="plan-gantt-lane" :style="{ top: `${HEAD + index * ROW}px`, height: `${ROW}px` }">
+          <div v-for="(lane, index) in lanes" :key="lane.key" class="plan-gantt-lane" :style="{ top: `${topOf(index)}px`, height: `${ROW}px` }">
             <i
               v-if="lane.busy > 0"
               class="plan-gantt-busy"
@@ -180,13 +218,32 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
           <svg class="plan-gantt-links" :width="plotWidth" :height="height" aria-hidden="true">
             <path v-for="link in links" :key="link.key" :d="link.path" :class="{ 'is-critical': link.critical }" />
           </svg>
+          <template v-for="(trip, row) in trips" :key="trip.key">
+          <div
+            v-for="part in trip.parts"
+            :key="part.start"
+            class="plan-gantt-job plan-gantt-trip is-freight"
+            :class="{ 'is-critical': part.critical }"
+            :style="{
+              left: `${x(part.start)}px`,
+              top: `${HEAD + row * ROW + (ROW - BAR) / 2}px`,
+              width: `${Math.max(6, x(part.end - part.start) - 2)}px`,
+              height: `${BAR}px`,
+            }"
+            :title="part.text"
+            role="img"
+            :aria-label="part.text"
+          >
+            <span v-if="x(part.end - part.start) > 26">{{ part.critical ? '◆ ' : '' }}{{ i18n.t(`plan.freight.mode.${trip.leg.estimate.mode}`) }}</span>
+          </div>
+          </template>
           <template v-for="(lane, index) in lanes" :key="lane.key">
             <template v-for="(bar, at) in lane.bars" :key="bar.job.key">
               <i
                 v-if="!bar.critical"
                 class="plan-gantt-slack"
                 :class="{ 'is-dim': related && !related.has(bar.job.key) }"
-                :style="{ left: `${x(bar.end)}px`, top: `${HEAD + index * ROW + ROW / 2 - 1}px`, width: `${slackWidth(lane, at)}px` }"
+                :style="{ left: `${x(bar.end)}px`, top: `${topOf(index) + ROW / 2 - 1}px`, width: `${slackWidth(lane, at)}px` }"
               />
               <button
                 type="button"
@@ -197,7 +254,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
                 ]"
                 :style="{
                   left: `${x(bar.start)}px`,
-                  top: `${HEAD + index * ROW + (ROW - BAR) / 2}px`,
+                  top: `${topOf(index) + (ROW - BAR) / 2}px`,
                   width: `${Math.max(6, x(bar.end - bar.start) - 2)}px`,
                   height: `${BAR}px`,
                 }"
@@ -371,6 +428,10 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
 .plan-gantt-job.is-critical {
   border: 2px solid var(--text);
   line-height: 16px;
+}
+.plan-gantt-trip {
+  box-sizing: border-box;
+  cursor: default;
 }
 .plan-gantt-job.is-focus {
   box-shadow: 0 0 0 2px var(--accent);

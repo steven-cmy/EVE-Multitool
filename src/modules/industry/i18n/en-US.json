@@ -593,7 +593,8 @@
       "library": "Blueprints & stock",
       "batches": "Batches & surplus",
       "crew": "Characters & slots",
-      "optimize": "Optimization"
+      "optimize": "Optimization",
+      "freight": "Transport"
     },
     "shopping": {
       "copy": "Copy list",
@@ -930,7 +931,9 @@
         "job": "Job fees",
         "science": "Invention & copying",
         "salesTax": "Sales tax",
-        "brokerFee": "Broker fee"
+        "brokerFee": "Broker fee",
+        "freight": "Freight",
+        "freightOut": "Product freight"
       },
       "gross": "Sale price",
       "open": "Show cost breakdown",
@@ -958,6 +961,92 @@
       "criticalList": "Critical jobs (they set the finish time)",
       "unassigned": "{n} job(s) can’t be done by any character and are left out: {names}",
       "noJob": "{name} is bought, so it has no job."
+    },
+    "freight": {
+      "intro": "Choose how to haul each leg. Cost and time count toward profit, buy-or-build and the Gantt chart; legs without a choice are left out.",
+      "origin": "Materials come from",
+      "destination": "Products go to",
+      "follow": "Use price location",
+      "failed": "Route or volume data could not be loaded, so freight may be missing. Reload the page to try again.",
+      "same": "Materials, production and sales are in the same system, so there is nothing to haul.",
+      "inbound": "Freight for materials",
+      "outbound": "Freight for products",
+      "delivered": "Products delivered",
+      "estimate": "Times are estimates from the ship’s align and warp speed with an average 24 AU warp per system; jumping adds jump cooldowns. Loading time is not included; type your own one-way hours if needed.",
+      "kind": {
+        "in": "Materials in",
+        "move": "Move components",
+        "out": "Products out"
+      },
+      "volume": "Volume",
+      "value": "Cargo value",
+      "items": "Item types: {n}",
+      "mode": {
+        "label": "Method",
+        "none": "Do not count",
+        "self": "Haul it yourself",
+        "jump": "Jump freight",
+        "courier": "Courier contract"
+      },
+      "col": {
+        "trips": "Trips",
+        "cost": "Cost",
+        "perM3": "Per m³",
+        "time": "Time",
+        "loss": "Loss if it fails"
+      },
+      "ship": "Ship",
+      "capacity": "Cargo hold m³",
+      "hours": "Hours one way",
+      "auto": "Estimated",
+      "gateRoute": "{jumps} jumps, {mode}",
+      "route": {
+        "shortest": "shortest",
+        "highsec": "high-sec only",
+        "avoid": "avoiding low and null"
+      },
+      "jumpRoute": "Jumps: {jumps}, {ly} ly in total",
+      "landing": ", landing in {system}, then {jumps} gate jumps",
+      "fuel": "Fuel",
+      "openMap": "Change route on the map",
+      "applied": "The route from the map is now used.",
+      "mismatch": "The start or destination on the map does not match this leg, so the route was not used.",
+      "quote": "Total reward",
+      "rate": "ISK per m³",
+      "percent": "% of collateral",
+      "collateral": "Collateral",
+      "days": "Days to deliver",
+      "maxVolume": "Max m³ per contract",
+      "unpriced": "No reward entered yet, so it counts as 0.",
+      "chipTime": "Transport {time}",
+      "issue": {
+        "volume": "Some items have no known volume.",
+        "value": "Some items have no price, so the cargo value is unknown.",
+        "route": "No route found.",
+        "fuelPrice": "The isotopes have no price.",
+        "ship": "Ship data has not loaded yet."
+      },
+      "loss": {
+        "title": "If the cargo never arrives",
+        "courier": "The cargo is gone and you keep the carrier’s collateral.",
+        "self": "There is no collateral when you haul it yourself, so the full cargo value is lost.",
+        "net": "Net loss:",
+        "short": "Collateral is below cargo value by",
+        "match": "Set collateral to cargo value",
+        "invested": "Already spent on this cargo:",
+        "rebuy": "Hauling it again after buying new materials takes {time}.",
+        "remake": "Building and hauling it again takes {time}.",
+        "stops": "Jobs that would stop: {n} ({names})",
+        "refund": "We found no official statement on whether the reward is refunded, so it is not counted here."
+      },
+      "template": {
+        "use": "Use a template",
+        "name": "Template name",
+        "save": "Save as template",
+        "remove": "Delete template"
+      },
+      "cargo": "Cargo list",
+      "moveNote": "The Gantt chart moves each batch as soon as it is built; cost and trips assume everything is moved together."
     }
   },
   "prices": {

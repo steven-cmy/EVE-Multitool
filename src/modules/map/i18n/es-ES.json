@@ -91,7 +91,8 @@
       "to": "Destino",
       "avoid": "Sistemas a evitar",
       "pick": "Elige un origen y un destino.",
-      "noRoute": "No hay ruta de {from} a {to} con estos ajustes."
+      "noRoute": "No hay ruta de {from} a {to} con estos ajustes.",
+      "handBack": "Usar esta ruta"
     },
     "route": {
       "shortest": "Más corta",

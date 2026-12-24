@@ -5,6 +5,7 @@
   --chart-3: #00a888;
   --chart-4: #d28e05;
   --chart-5: #e24d8b;
+  --chart-6: #9a7bea;
 }
 .plan-charts .is-material,
 .plan-charts .is-manufacturing {
@@ -18,6 +19,10 @@
 .plan-charts .is-copying,
 .plan-charts .is-invention {
   --fill: var(--chart-3);
+}
+.plan-charts .is-freight,
+.plan-charts .is-freightOut {
+  --fill: var(--chart-6);
 }
 .plan-charts .is-salesTax {
   --fill: var(--chart-4);

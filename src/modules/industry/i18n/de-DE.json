@@ -593,7 +593,8 @@
       "library": "Blaupausen & Lager",
       "batches": "Chargen & Überschuss",
       "crew": "Charaktere & Slots",
-      "optimize": "Optimierung"
+      "optimize": "Optimierung",
+      "freight": "Transport"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -930,7 +931,9 @@
         "job": "Auftragskosten",
         "science": "Erfindung und Kopieren",
         "salesTax": "Verkaufssteuer",
-        "brokerFee": "Maklergebühr"
+        "brokerFee": "Maklergebühr",
+        "freight": "Fracht",
+        "freightOut": "Fracht für Produkte"
       },
       "gross": "Verkaufspreis",
       "open": "Kostenaufteilung anzeigen",
@@ -958,6 +961,92 @@
       "criticalList": "Kritische Aufträge (bestimmen das Ende)",
       "unassigned": "{n} Aufträge kann kein Charakter ausführen, sie fehlen hier: {names}",
       "noJob": "{name} wird gekauft und hat keinen Auftrag."
+    },
+    "freight": {
+      "intro": "Wähle für jede Strecke eine Transportart. Kosten und Zeit fließen in Gewinn, Kauf-oder-Bau-Vergleich und Gantt-Diagramm ein; Strecken ohne Auswahl zählen nicht.",
+      "origin": "Materialien kommen aus",
+      "destination": "Produkte gehen nach",
+      "follow": "Preisort verwenden",
+      "failed": "Routen- oder Volumendaten konnten nicht geladen werden, Frachtkosten fehlen eventuell. Lade die Seite neu.",
+      "same": "Materialien, Produktion und Verkauf liegen im selben System, es gibt nichts zu transportieren.",
+      "inbound": "Fracht für Materialien",
+      "outbound": "Fracht für Produkte",
+      "delivered": "Produkte geliefert",
+      "estimate": "Zeiten sind Schätzungen aus Ausrichtung und Warpgeschwindigkeit bei durchschnittlich 24 AE pro System; beim Springen kommen Abklingzeiten dazu. Ladezeiten fehlen; trage bei Bedarf eigene Stunden ein.",
+      "kind": {
+        "in": "Materialien hin",
+        "move": "Komponenten umlagern",
+        "out": "Produkte weg"
+      },
+      "volume": "Volumen",
+      "value": "Warenwert",
+      "items": "Gegenstandstypen: {n}",
+      "mode": {
+        "label": "Transportart",
+        "none": "Nicht einrechnen",
+        "self": "Selbst fliegen",
+        "jump": "Sprungfracht",
+        "courier": "Kuriervertrag"
+      },
+      "col": {
+        "trips": "Fahrten",
+        "cost": "Kosten",
+        "perM3": "Pro m³",
+        "time": "Dauer",
+        "loss": "Verlust bei Ausfall"
+      },
+      "ship": "Schiff",
+      "capacity": "Frachtraum m³",
+      "hours": "Stunden pro Strecke",
+      "auto": "Geschätzt",
+      "gateRoute": "{jumps} Sprünge, {mode}",
+      "route": {
+        "shortest": "kürzeste Route",
+        "highsec": "nur Highsec",
+        "avoid": "Low und Null meiden"
+      },
+      "jumpRoute": "Sprünge: {jumps}, insgesamt {ly} Lj",
+      "landing": ", Ziel {system}, dann {jumps} Torsprünge",
+      "fuel": "Treibstoff",
+      "openMap": "Route auf der Karte ändern",
+      "applied": "Die Route von der Karte wird jetzt verwendet.",
+      "mismatch": "Start oder Ziel auf der Karte passen nicht zu dieser Strecke, die Route wurde nicht übernommen.",
+      "quote": "Gesamtbelohnung",
+      "rate": "ISK pro m³",
+      "percent": "% der Sicherheit",
+      "collateral": "Sicherheit",
+      "days": "Tage bis zur Lieferung",
+      "maxVolume": "Max. m³ pro Vertrag",
+      "unpriced": "Noch keine Belohnung eingetragen, sie zählt als 0.",
+      "chipTime": "Transport {time}",
+      "issue": {
+        "volume": "Bei einigen Gegenständen fehlt das Volumen.",
+        "value": "Einige Gegenstände haben keinen Preis, der Warenwert ist unbekannt.",
+        "route": "Keine Route gefunden.",
+        "fuelPrice": "Die Isotope haben keinen Preis.",
+        "ship": "Schiffsdaten sind noch nicht geladen."
+      },
+      "loss": {
+        "title": "Falls die Fracht nie ankommt",
+        "courier": "Die Fracht ist weg, du behältst die Sicherheit des Kuriers.",
+        "self": "Beim eigenen Transport gibt es keine Sicherheit, der volle Warenwert ist verloren.",
+        "net": "Nettoverlust:",
+        "short": "Sicherheit liegt unter dem Warenwert um",
+        "match": "Sicherheit auf Warenwert setzen",
+        "invested": "Bereits in diese Fracht investiert:",
+        "rebuy": "Nach dem Nachkauf dauert ein neuer Transport {time}.",
+        "remake": "Neu herstellen und transportieren dauert {time}.",
+        "stops": "Aufträge, die stehen bleiben: {n} ({names})",
+        "refund": "Ob die Belohnung erstattet wird, ist offiziell nicht belegt und hier nicht eingerechnet."
+      },
+      "template": {
+        "use": "Vorlage verwenden",
+        "name": "Name der Vorlage",
+        "save": "Als Vorlage speichern",
+        "remove": "Vorlage löschen"
+      },
+      "cargo": "Frachtliste",
+      "moveNote": "Im Gantt-Diagramm wird jede Charge sofort nach der Fertigung transportiert; Kosten und Fahrten gelten für einen gemeinsamen Transport."
     }
   },
   "prices": {
