@@ -113,6 +113,7 @@ fn fights_are_not_camps() {
     // 互有损失
     let mut lost = kill(10, 100, &[1]);
     lost.victim_side = Some(Side::Alliance(9_000));
+    lost.attackers[0].side = Some(Side::Alliance(1));
     let traded = vec![kill(0, 1, &[100]), lost, kill(20, 2, &[100])];
     assert!(detect(traded).is_empty());
     // 舰队战
