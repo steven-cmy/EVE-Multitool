@@ -12,6 +12,7 @@ import { romanLevel } from '@/core/sde/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import type { UsageEntry, UsageSection } from '@/modules/items/domain/usage';
+import { formatAmount } from '@/modules/items/domain/refinedFrom';
 
 /**
  * Used by / Used with 共用的列表：按物品组分块，物品名用 TypeLabel。
@@ -105,6 +106,11 @@ const blocks = computed<Block[]>(() =>
     .filter((block) => block.total > 0),
 );
 
+const amountText = (entry: UsageEntry) => {
+  const text = `×${formatAmount(entry, i18n.locale.value)}`;
+  return (entry.portion ?? 1) > 1 ? `${i18n.t('types.refined.per', { count: entry.portion })} ${text}` : text;
+};
+
 const showMore = (key: string) => {
   limits.value = { ...limits.value, [key]: (limits.value[key] ?? PAGE_SIZE) + PAGE_SIZE };
 };
@@ -126,7 +132,7 @@ const showMore = (key: string) => {
           <li v-for="entry in group.entries" :key="entry.typeID">
             <TypeLabel :type-id="entry.typeID" :name="entry.name" />
             <span v-if="entry.level" class="usage-meta num">{{ romanLevel(entry.level) }}</span>
-            <span v-else-if="entry.quantity" class="usage-meta num">×{{ entry.quantity }}</span>
+            <span v-else-if="entry.quantity" class="usage-meta num">{{ amountText(entry) }}</span>
           </li>
         </ul>
       </div>

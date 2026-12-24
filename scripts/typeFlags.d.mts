@@ -6,6 +6,7 @@ export interface TypeFlagsInput {
   materialIDs: Iterable<number>;
   manufacturing: Iterable<number>;
   reaction: Iterable<number>;
+  refinedFrom: Iterable<number>;
 }
 
 export interface TypeFlagsResult {
@@ -13,6 +14,19 @@ export interface TypeFlagsResult {
   reaction: number[];
   usedBy: number[];
   usedWith: number[];
+  refinedFrom: number[];
 }
 
 export function computeTypeFlags(input: TypeFlagsInput): TypeFlagsResult;
+
+export interface RefiningRecord {
+  typeID: number;
+  materials?: { materialTypeID: number }[];
+  randomizedMaterials?: { materialTypeID: number }[];
+}
+
+export function createRefiningCollector(): {
+  addType(typeID: number, englishName: string | undefined, portionSize: number | undefined): void;
+  addMaterials(record: RefiningRecord): void;
+  finish(): { materialIDs: Set<number>; portions: number[] };
+};

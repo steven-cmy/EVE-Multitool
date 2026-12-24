@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Used by",
       "usedWith": "Used with",
+      "refinedFrom": "Reprocessed from",
       "industry": "Industry",
       "process": "Process",
       "pi": "Planetary",
@@ -159,6 +160,25 @@
       "corporation": "Corporation",
       "quantity": "Quantity",
       "requiredItems": "Required items"
+    },
+    "refined": {
+      "ore": "Ore",
+      "ice": "Ice",
+      "moon": "Moon ore",
+      "material": "Other raw materials",
+      "gas": "Compressed gas (by decompression)",
+      "items": "Modules, ships and other items",
+      "item": "Source",
+      "portion": "Units per portion",
+      "amount": "Yield per portion",
+      "perM3": "Yield per m³",
+      "per": "Per {count}:",
+      "note": "Amounts assume a 100% yield; multiply by your own yield for the actual result.",
+      "perM3Note": "Yield per m³ uses the uncompressed volume.",
+      "itemsNote": "Modules, ships and similar items reprocess at 55% at most.",
+      "random": "A range means the amount is random within it.",
+      "oneOf": "{name} gives only one of several minerals each time.",
+      "empty": "Nothing reprocesses into this item."
     }
   },
   "browse": {

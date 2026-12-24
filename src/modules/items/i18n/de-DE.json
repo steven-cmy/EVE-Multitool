@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Verwendet von",
       "usedWith": "Verwendet mit",
+      "refinedFrom": "Aufbereitet aus",
       "industry": "Industrie",
       "process": "Prozess",
       "pi": "Planetar",
@@ -159,6 +160,25 @@
       "corporation": "Konzern",
       "quantity": "Menge",
       "requiredItems": "Benötigte Gegenstände"
+    },
+    "refined": {
+      "ore": "Erz",
+      "ice": "Eis",
+      "moon": "Monderz",
+      "material": "Andere Rohstoffe",
+      "gas": "Komprimiertes Gas (durch Dekomprimierung)",
+      "items": "Module, Schiffe und andere Gegenstände",
+      "item": "Quelle",
+      "portion": "Einheiten pro Charge",
+      "amount": "Ertrag pro Charge",
+      "perM3": "Ertrag pro m³",
+      "per": "Pro {count}:",
+      "note": "Die Mengen gelten für 100 % Ausbeute; multipliziere sie mit deiner eigenen Ausbeute.",
+      "perM3Note": "Der Ertrag pro m³ bezieht sich auf das unkomprimierte Volumen.",
+      "itemsNote": "Module, Schiffe und ähnliche Gegenstände haben höchstens 55 % Ausbeute.",
+      "random": "Ein Bereich bedeutet, dass die Menge darin zufällig ausfällt.",
+      "oneOf": "{name} ergibt jedes Mal nur eines von mehreren Mineralien.",
+      "empty": "Kein Gegenstand lässt sich dazu aufbereiten."
     }
   },
   "browse": {

@@ -37,6 +37,7 @@ describe('type-flags 加载', () => {
       reaction: false,
       usedBy: false,
       usedWith: false,
+      refinedFrom: false,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

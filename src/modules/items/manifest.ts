@@ -35,6 +35,13 @@ export default defineModule({
         byFlags(ctx.type.typeID, (flags) => flags.usedWith),
     },
     {
+      key: 'refinedFrom',
+      labelKey: 'types.tabs.refinedFrom',
+      order: 25,
+      component: () => import('./ui/tabs/RefinedFromTab.vue'),
+      supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinedFrom),
+    },
+    {
       key: 'lpOffers',
       labelKey: 'types.tabs.lpOffers',
       order: 30,
