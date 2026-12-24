@@ -3,6 +3,7 @@ import { toEft } from '@/modules/fitting/domain/model';
 import { buildDna, buildFittingXml } from '@/modules/fitting/domain/formats';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
 import { scenarioOf } from '@/modules/fitting/domain/scenario';
 import { encodeScenario, SCENARIO_PARAM } from '@/modules/fitting/domain/scenarioLink';
 import { loadExportDetails } from '@/modules/fitting/ui/loadExportDetails';
@@ -10,10 +11,11 @@ import { loadExportDetails } from '@/modules/fitting/ui/loadExportDetails';
 export type FitExportDeps = Pick<
   ReturnType<typeof useFitBase>,
   'activeTab' | 'fit' | 'fitName' | 'englishName' | 'typeName' | 'flash' | 'showExport' | 'i18n'
->;
+> &
+  Pick<ReturnType<typeof useFitInfo>, 'counts'>;
 
 export function useFitExport(deps: FitExportDeps) {
-  const { activeTab, fit, fitName, englishName, typeName, flash, showExport, i18n } = deps;
+  const { activeTab, fit, fitName, englishName, typeName, flash, showExport, i18n, counts } = deps;
   const exportFormat = ref<'eft' | 'dna' | 'xml' | 'esf' | 'esf-link' | 'esi'>('eft');
   const exportText = ref('');
   const exportBusy = ref(false);
@@ -29,7 +31,7 @@ export function useFitExport(deps: FitExportDeps) {
           fit.value,
           fitName.value,
           englishName,
-          await loadExportDetails(fit.value),
+          { ...(await loadExportDetails(fit.value)), slots: counts.value },
         );
       } else if (exportFormat.value === 'dna') {
         exportText.value = buildDna(fit.value, await loadExportDetails(fit.value));

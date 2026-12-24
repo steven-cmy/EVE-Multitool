@@ -3,6 +3,7 @@
  *
  * pyfa 导出的 DNA 常常包在 EVE HTML 链接里，并且实体被转义：
  *   &lt;url=fitting:28665:...::&gt;RDF&lt;/url&gt;
+ * DNA 不记录槽位序号，也没有空槽，导入时每排按出现的先后从第一个槽位排起。
  * 引擎的 `load_dna` 只接受 `fitting:...` 或裸 DNA，所以先解码这四个实体、再去掉 <url> 包装。
  */
 

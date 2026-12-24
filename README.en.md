@@ -38,6 +38,7 @@ Listed in the order of the site navigation.
   - live stats, skill presets or skills imported from ESI, reactive armor toggle, per-effect booster side effects
   - cargo, drone bay, fighter bay, implants and boosters; price estimate with Multibuy copy and appraisal
   - after login, the left list shows the fittings your characters saved in game, by character and ship; open one to edit it, and Save syncs it to ESI. You can also save it to another character or locally, or delete it (ESI has no corporation fittings)
+  - slot order optimizer: rearranges high, mid and low slots by which modules overheat and their priority, so neighbors take less heat damage; shows a before / after comparison first and can be undone
   - fits saved in the browser, share links, import (EFT, DNA, XML, ESI JSON, ESF link) and export (EFT, DNA, XML, ESF, ESF link, ESI JSON)
 - **Starbase (POS)** (`/starbase`): pick a control tower and structures to get CPU, powergrid and shield resistances (stacking penalised), theoretical battery DPS and range with every ammo type, plus use and duration of fuel blocks, faction charters and strontium for reinforcement; the plan lives in the URL, so it can be shared. Separate from ship fitting
 - **RDF calculator**: Rampancy site loot, EHP and ISK per hour estimates

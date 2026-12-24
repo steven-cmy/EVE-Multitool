@@ -245,6 +245,7 @@
       "importHint": "Collez un EFT / DNA / JSON ESI / lien eveship.fit, ou un seul objet abyssal (lien d’objet du jeu ou objet copié depuis PyFa). Le format est détecté automatiquement.",
       "importBadLink": "Aucun lien ESF trouvé dans le texte.",
       "droneMutationIgnored": "certains drones mutés n’ont pas été reconnus et sont calculés comme les drones d’origine",
+      "dnaNoOrder": "Le format DNA n’enregistre ni la position des emplacements ni les emplacements vides. À l’importation, les modules remplissent chaque rangée depuis le premier emplacement. Utilisez un autre format pour garder l’ordre.",
       "imported": "Équipement {format} importé",
       "variants": "Variantes",
       "similar": "Similaires",
@@ -370,6 +371,7 @@
       "placeModule": "Module placé",
       "dropModule": "Module glissé",
       "swapModule": "Modules échangés",
+      "heatOrder": "Ordre des emplacements optimisé",
       "copyModule": "Copier le module",
       "unfitModule": "Module retiré",
       "loadCharge": "Charge insérée",
@@ -616,6 +618,29 @@
         "start": "Distance de départ",
         "tip": "Déplace les deux vaisseaux au fil du temps et compte les dégâts des missiles au moment où chaque salve touche.",
         "note": "Les deux vaisseaux partent de la distance de départ et se déplacent à la vitesse et à l’angle constants des cadrans. Les angles restent relatifs à la ligne entre les vaisseaux ; une fois au contact, ils restent ensemble. Les dégâts des missiles comptent à l’impact ; ceux qui ne rattrapent pas la cible pendant leur temps de vol la manquent. Les autres armes utilisent la distance au moment du tir. Hypothèse : les missiles accélèrent depuis l’arrêt sans hériter de la vitesse de ce vaisseau ; l’accélération des vaisseaux et le trajet des drones sont ignorés. Pyfa n’a pas de calcul équivalent."
+      }
+    },
+    "heat": {
+      "title": "Optimiser l’ordre des emplacements",
+      "hint": "Place les modules non surchauffés et les emplacements vides entre les modules surchauffés, afin que les modules voisins subissent moins de dégâts de chaleur. Les modules ne bougent que dans leur rangée et gardent leurs munitions et leur état. Les modules prioritaires sont protégés en premier.",
+      "nothing": "Aucun module à réorganiser.",
+      "emptySlot": "Emplacement vide",
+      "module": "Module",
+      "overheat": "Surchauffe",
+      "priority": "Priorité",
+      "slot": "Emplacement",
+      "burnout": "Temps estimé avant destruction",
+      "burnoutHint": "L’estimation suppose que tous les modules cochés sont surchauffés en continu, sans chaleur au départ. En jeu, chaque tirage de dégâts est aléatoire.",
+      "current": "Actuel",
+      "optimized": "Optimisé",
+      "same": "L’ordre actuel est déjà le meilleur.",
+      "cold": "Aucun module n’est coché pour la surchauffe, il n’y a rien à déplacer.",
+      "apply": "Appliquer",
+      "applied": "Ordre des emplacements modifié. Vous pouvez annuler.",
+      "level": {
+        "high": "Haute",
+        "normal": "Moyenne",
+        "low": "Basse"
       }
     }
   }
