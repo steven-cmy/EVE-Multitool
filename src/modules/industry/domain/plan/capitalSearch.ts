@@ -1,20 +1,20 @@
 /**
- * 按资金挑每个组件买还是造：最少资金占用，或资金回报率最高。
+ * 按整份计划的时间挑每个组件买还是造：最高每小时 ISK、最少资金占用，或资金回报率最高。
  *
- * 占用要把整份计划按时间走一遍才知道，不能像成本那样逐个物品算，所以一个一个换着试：
+ * 总时间和占用都要把整份计划按时间走一遍才知道，不能像成本那样逐个物品算，所以一个一个换着试：
  * 从几个现成的方案里最好的一个开始，每次只换一个组件，变好就留下，直到换哪个都不再变好。
  * 这样得到的不保证是所有组合里最好的，但一定不比起点差。
  */
 import type { Objective } from './types';
 
-export const CAPITAL_OBJECTIVES = ['minCapital', 'maxReturn'] as const satisfies readonly Objective[];
-export type CapitalObjective = (typeof CAPITAL_OBJECTIVES)[number];
+export const TIMED_OBJECTIVES = ['maxIskPerHour', 'minCapital', 'maxReturn'] as const satisfies readonly Objective[];
+export type TimedObjective = (typeof TIMED_OBJECTIVES)[number];
 /** 没有售价就比不了的目标 */
 export const needsSalePrice = (objective: Objective): boolean => objective === 'maxIskPerHour' || objective === 'maxReturn';
-export const isCapitalObjective = (objective: Objective): objective is CapitalObjective => (CAPITAL_OBJECTIVES as readonly Objective[]).includes(objective);
+export const isTimedObjective = (objective: Objective): objective is TimedObjective => (TIMED_OBJECTIVES as readonly Objective[]).includes(objective);
 
 export interface CapitalGoal {
-  objective: CapitalObjective;
+  objective: TimedObjective;
   /** 利润不能低于多少（最少资金占用） */
   minProfit?: number;
   /** 最高占用不能超过多少（资金回报率最高） */
@@ -27,24 +27,30 @@ export interface CapitalScore {
   profit: number;
   /** 平均每天的回报率 */
   perDay: number;
+  /** 利润 ÷ 从开工到成品备齐的小时数，不管同时占多少槽位 */
+  perHour: number;
 }
 
-/** 离条件还差多少，0 就是符合；算不出来的当作差得最远。亏本时拖得越久平均每天亏得越少，回报率没有意义，所以要先赚钱 */
+/** 利润 ÷ 总时间，每小时多少 ISK；没有时间就算不出来 */
+export const iskPerHour = (profit: number, seconds: number | undefined): number | undefined => (seconds !== undefined && seconds > 0 && Number.isFinite(profit) ? (profit / seconds) * 3600 : undefined);
+
+/** 离条件还差多少，0 就是符合；算不出来的当作差得最远。亏本时拖得越久平均下来亏得越少，每小时 ISK 和回报率都没有意义，所以要先赚钱 */
 export function shortfall(score: CapitalScore, goal: CapitalGoal): number {
   const loss = score.profit > 0 ? 0 : 1 - score.profit;
-  const miss = goal.objective === 'minCapital' ? (goal.minProfit === undefined ? 0 : goal.minProfit - score.profit) : loss + (goal.budget === undefined ? 0 : Math.max(0, score.peak - goal.budget));
+  const miss = goal.objective === 'minCapital' ? (goal.minProfit === undefined ? 0 : goal.minProfit - score.profit) : loss + (goal.objective !== 'maxReturn' || goal.budget === undefined ? 0 : Math.max(0, score.peak - goal.budget));
   return Number.isNaN(miss) ? Number.POSITIVE_INFINITY : Math.max(0, miss);
 }
 
 const CENT = 0.01;
-/** a 比 b 好：先看符不符合条件，再看目标，一样时占用少的看利润，回报率一样的看占用 */
+/** a 比 b 好：先看符不符合条件，再看目标，一样时占用少的看利润，每小时 ISK 一样的看利润，回报率一样的看占用 */
 export function betterFor(goal: CapitalGoal, a: CapitalScore | undefined, b: CapitalScore | undefined): boolean {
-  const value = (score: CapitalScore | undefined) => (score === undefined ? Number.NaN : goal.objective === 'minCapital' ? -score.peak : score.perDay);
+  const value = (score: CapitalScore | undefined) => (score === undefined ? Number.NaN : goal.objective === 'minCapital' ? -score.peak : goal.objective === 'maxIskPerHour' ? score.perHour : score.perDay);
   if (Number.isNaN(value(a))) return false;
   if (Number.isNaN(value(b))) return true;
   const [missA, missB] = [shortfall(a!, goal), shortfall(b!, goal)];
   if (Math.max(missA, missB) > CENT && missA !== missB) return missA < missB;
   if (goal.objective === 'minCapital') return Math.abs(a!.peak - b!.peak) > CENT ? a!.peak < b!.peak : a!.profit > b!.profit + CENT;
+  if (goal.objective === 'maxIskPerHour') return Math.abs(a!.perHour - b!.perHour) > CENT ? a!.perHour > b!.perHour : a!.profit > b!.profit + CENT;
   return Math.abs(a!.perDay - b!.perDay) > 1e-9 ? a!.perDay > b!.perDay : a!.peak < b!.peak - CENT;
 }
 

@@ -558,21 +558,20 @@
       "profit": "Profit",
       "margin": "Marge {value}",
       "perTaskHour": "ISK / heure de tâche",
-      "perCriticalHour": "ISK / heure du chemin critique",
-      "perCriticalHourShort": "ISK/h",
       "critical": "Chemin critique",
       "criticalNote": "Temps total des tâches {total} (avec assez d’emplacements : chemin critique)",
       "jobs": "Tâches",
       "surplus": "Production en trop : {name} × {n}",
       "makespan": "Fini avec limite d’emplacements",
       "makespanNote": "Après assignation aux personnages ; {rounds} tour(s) sur l’emplacement le plus chargé",
-      "perMakespanHour": "ISK / heure avec limite d’emplacements",
       "surplusCost": "Immobilisé en surplus",
       "surplusNote": "La production en trop est listée à part à son coût et ne compte pas dans le bénéfice.",
       "surplusItems": "Liste des surplus ({n})",
       "more": "Plus de chiffres",
       "originals": "Plans originaux achetés",
-      "originalsNote": "Réutilisables et revendables, donc hors coût et bénéfice"
+      "originalsNote": "Réutilisables et revendables, donc hors coût et bénéfice",
+      "perHour": "ISK / heure (temps total)",
+      "perHourShort": "ISK/h"
     },
     "jobs": {
       "activity": "Activité",
@@ -720,14 +719,14 @@
       "objectiveLabel": "Objectif",
       "objective": {
         "minCost": "Coût minimal",
-        "maxIskPerHour": "Profit maximal par heure de tâche",
+        "maxIskPerHour": "ISK par heure maximal",
         "minTime": "Durée minimale",
         "minCapital": "Capital immobilisé minimal",
         "maxReturn": "Rendement du capital maximal"
       },
       "objectiveNote": {
-        "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée). À prix de vente fixes, le coût minimal donne aussi le profit maximal. Si vous indiquez la valeur d’une heure de tâche, chaque heure compte aussi comme un coût.",
-        "maxIskPerHour": "Maximise profit ÷ heures de tâche totales (itératif). Les plans sans tâche n’ont pas de valeur horaire et sont ignorés ; la valeur ci-dessous est un plancher.",
+        "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée). À prix de vente fixes, le coût minimal donne aussi le profit maximal. Si vous indiquez la valeur d’une heure de tâche, chaque heure compte aussi comme un coût. Les heures de tâche ne comptent que les tâches qui occupent un emplacement industriel, pas les planètes ni le minage.",
+        "maxIskPerHour": "Maximise profit ÷ temps total. Le temps total va du début jusqu’à ce que les produits soient prêts, quel que soit le nombre d’emplacements utilisés. Chaque composant est tour à tour acheté ou fabriqué ; sources des plans, planètes et transport restent tels que choisis.",
         "minTime": "Fin la plus rapide : tout objet ayant un prix est acheté, les objectifs eux-mêmes sont fabriqués.",
         "minCapital": "Essaie l’achat ou la fabrication de chaque composant, déroule tout le plan dans le temps et cherche le pic le plus bas. Sources des plans, production planétaire et transport restent inchangés.",
         "maxReturn": "Essaie l’achat ou la fabrication de chaque composant et cherche le meilleur rendement par jour (bénéfice ÷ capital moyen ÷ jours). Sans délai de vente, le calcul s’arrête quand les produits sont prêts. Sources des plans, production planétaire et transport restent inchangés."
@@ -749,8 +748,6 @@
       "reason": {
         "noBuyPrice": "Pas de prix d’achat"
       },
-      "capacityDropped": "Limite d’emplacements : ces objets sont achetés au lieu d’être fabriqués pour rester dans la fenêtre de planification : {names}",
-      "capacityOver": "Limite d’heures d’emplacement toujours dépassée : les fabrications restantes sont fixées ou sont les cibles.",
       "minProfit": "Bénéfice minimum (ISK)",
       "budget": "Pic maximum (ISK)",
       "noLimit": "Sans limite",
@@ -763,7 +760,9 @@
       "unmetProfit": "Aucune option n’atteint ce bénéfice. Le plus élevé trouvé est",
       "unmetBudget": "Aucune option n’est à la fois rentable et sous la limite. La plus proche : profit",
       "compare": "Comparer le capital",
-      "allLoss": "Aucune option essayée n’est rentable, le rendement n’a donc pas de sens ici. Essayez plutôt le coût minimal ou le capital immobilisé minimal. Le meilleur profit trouvé est"
+      "allLoss": "Aucune option essayée n’est rentable, le rendement n’a donc pas de sens ici. Essayez plutôt le coût minimal ou le capital immobilisé minimal. Le meilleur profit trouvé est",
+      "allLossHour": "Aucune option essayée n’est rentable, l’ISK par heure ne peut donc pas être comparé. Essayez plutôt le coût minimal. Le meilleur profit trouvé est",
+      "unknownTime": "Temps total impossible à calculer : il manque un prix, ou aucun personnage ne peut lancer les travaux."
     },
     "inv": {
       "t2": "Copie de plan T2",
@@ -859,9 +858,8 @@
       "placeholder": "Par défaut : {name}",
       "importSkills": "Importer les compétences des personnages connectés ({n})",
       "maxJobHours": "Heures max. par tâche (0 = illimité)",
-      "windowHours": "Fenêtre de planification (0 = illimitée)",
       "countRunning": "Compter la production des tâches en cours comme stock",
-      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé. La fenêtre ne compte que pour « Profit maximal par heure de tâche » : elle limite les heures d’emplacement utilisables.",
+      "settingsNote": "Les tâches sont découpées selon les cycles du blueprint et votre limite d’heures ; chaque tâche arrondit ses propres matériaux, le total peut donc être légèrement plus élevé.",
       "colMember": "Personnage",
       "colTasks": "Tâches",
       "colRounds": "Tours",
@@ -1411,7 +1409,7 @@
       "source": "Provenance",
       "spend": "À acheter ici",
       "copy": "Copier les manquants",
-      "copyTip": "Colonnes nom et quantité, sans ce qui est fabriqué ou raffiné ici",
+      "copyTip": "Colonnes nom et quantité, sans ce que le plan fabrique, où que ce soit",
       "complete": "Tout est là.",
       "empty": "Rien à préparer.",
       "anywhere": "Aucun lieu défini",
@@ -1438,7 +1436,7 @@
       "buyTip": "Colonnes nom et quantité, uniquement les achats faits ici",
       "made": "{n} articles produits ici, rien à apporter",
       "copyAll": "Tout copier",
-      "copyAllTip": "Tout ce qu’il faut ici, sans déduire ce que vous avez ; ce qui est produit ici n’est pas inclus",
+      "copyAllTip": "Ce qu’il faut ici, sans déduire ce que vous avez ; sans ce que le plan fabrique, où que ce soit",
       "group": "Grouper par activité",
       "kinds": "{n} types",
       "activity": {
@@ -1449,7 +1447,9 @@
         "refine": "Retraitement",
         "planet": "Industrie planétaire",
         "other": "Autres"
-      }
+      },
+      "own": "(fabriqué par vous)",
+      "ownPart": "(dont {n} fabriqués par vous)"
     },
     "planetary": {
       "title": "Industrie planétaire : acheter ou produire",

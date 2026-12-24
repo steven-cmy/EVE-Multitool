@@ -5,7 +5,7 @@ import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import type { OptimizeResult } from '@/modules/industry/domain/plan/optimize';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
-import { isCapitalObjective, needsSalePrice, shortfall, type CapitalScore } from '@/modules/industry/domain/plan/capitalSearch';
+import { iskPerHour, isTimedObjective, needsSalePrice, shortfall, type CapitalScore } from '@/modules/industry/domain/plan/capitalSearch';
 import type { CapitalResult } from '@/modules/industry/domain/plan/capital';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type { Objective } from '@/modules/industry/domain/plan/types';
@@ -17,7 +17,7 @@ interface Simulated {
 }
 
 /**
- * 顶部「当前 vs 最优」：优化目标、任务小时价值、当前方案与最优方案的成本 / 利润 / 每任务小时 ISK / 时间并排，
+ * 顶部「当前 vs 最优」：优化目标、任务小时价值、当前方案与最优方案的成本 / 利润 / 每小时 ISK / 时间并排，
  * 「采用最优」把每个组件的来源换成最优方案里的。可只看和最优不同的节点。
  */
 const props = defineProps<{
@@ -36,7 +36,7 @@ const props = defineProps<{
   currentCapital?: Simulated;
   optimalCapital?: Simulated;
   running: boolean;
-  /** 按资金挑时：正在试、试了几种、找到的最好的 */
+  /** 按时间或资金挑时：正在试、试了几种、找到的最好的 */
   searching: boolean;
   tried: number;
   best?: CapitalScore;
@@ -69,14 +69,16 @@ const options = computed(() =>
 );
 /** 选着的目标要用售价，现在算不了 */
 const blocked = computed(() => unsold.value.length > 0 && needsSalePrice(props.objective));
-const showSlot = computed(() => props.objective === 'minCost' || props.objective === 'maxIskPerHour');
+const showSlot = computed(() => props.objective === 'minCost');
 
-const byCapital = computed(() => isCapitalObjective(props.objective));
+/** 要把整份计划按时间走一遍才能比的 */
+const byTime = computed(() => isTimedObjective(props.objective));
+const byCapital = computed(() => byTime.value && props.objective !== 'maxIskPerHour');
 /** 找到的最好的也不符合条件 */
 const unmet = computed(() => {
   const { objective, best, budget } = props;
   const minProfit = unsold.value.length ? undefined : props.minProfit;
-  return isCapitalObjective(objective) && !!best && shortfall(best, { objective, minProfit, budget }) > 0;
+  return isTimedObjective(objective) && !!best && shortfall(best, { objective, minProfit, budget }) > 0;
 });
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(2)}%`);
 
@@ -93,8 +95,8 @@ interface Column {
 const column = (plan: ResolvedPlan, summary: PlanSummary, capital: Simulated | undefined): Column => ({
   cost: summary.goodsCost,
   profit: summary.profit,
-  // 和“每个任务小时赚最多”用同一个算法
-  perHour: summary.perTaskHour,
+  // 和“最高每小时 ISK”用同一个算法
+  perHour: iskPerHour(summary.profit, capital?.seconds),
   critical: plan.criticalSeconds,
   total: plan.totalSeconds,
   peak: capital?.capital.peak.total,
@@ -106,8 +108,6 @@ const best = computed(() => (props.optimal && props.optimalSummary ? column(prop
 const profitGain = computed(() => (best.value ? best.value.profit - current.value.profit : undefined));
 /** 算不出利润时，看总成本差多少 */
 const costChange = computed(() => (unsold.value.length && best.value ? best.value.cost - current.value.cost : undefined));
-const capacity = computed(() => props.optimal?.capacity);
-const capacityNames = computed(() => (capacity.value?.dropped ?? []).map((id) => props.nameOf?.(id) ?? String(id)).join(', '));
 const notConverged = computed(() => props.optimal?.warnings.some((warning) => warning.kind === 'iterations') ?? false);
 </script>
 
@@ -145,7 +145,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
 
     <p v-if="byCapital && buyEvery === 0 && !running" class="bp-note">{{ i18n.t('plan.opt.buyOnce') }}</p>
 
-    <div v-if="byCapital && running" class="bp-note">{{ i18n.t('plan.opt.runningNote') }}</div>
+    <div v-if="byTime && running" class="bp-note">{{ i18n.t('plan.opt.runningNote') }}</div>
     <div v-else-if="loading" class="bp-note">{{ i18n.t('plan.opt.loading') }}</div>
     <table v-else class="plan-opt-table">
       <thead>
@@ -177,7 +177,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
           </td>
         </tr>
         <tr>
-          <th>{{ i18n.t('plan.summary.perTaskHour') }}</th>
+          <th>{{ i18n.t('plan.summary.perHour') }}</th>
           <td class="num"><PriceText v-if="current.perHour !== undefined" inline compact :value="current.perHour" /><template v-else>—</template></td>
           <td class="num"><PriceText v-if="best?.perHour !== undefined" inline compact :value="best.perHour" /><template v-else>—</template></td>
         </tr>
@@ -206,11 +206,11 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </tbody>
     </table>
 
-    <template v-if="byCapital && !running && !loading && !blocked">
+    <template v-if="byTime && !running && !loading && !blocked">
       <p v-if="searching" class="bp-note" role="status">{{ i18n.t('plan.opt.searching', { n: tried }) }}</p>
-      <p v-else-if="!best && !props.best" class="bp-note">{{ i18n.t('plan.capital.unknown') }}</p>
+      <p v-else-if="!best && !props.best" class="bp-note">{{ i18n.t(byCapital ? 'plan.capital.unknown' : 'plan.opt.unknownTime') }}</p>
       <p v-else-if="unmet" class="bp-note bp-warn" role="status">
-        {{ i18n.t(objective === 'minCapital' ? 'plan.opt.unmetProfit' : budget === undefined ? 'plan.opt.allLoss' : 'plan.opt.unmetBudget') }}
+        {{ i18n.t(objective === 'minCapital' ? 'plan.opt.unmetProfit' : objective === 'maxIskPerHour' ? 'plan.opt.allLossHour' : budget === undefined ? 'plan.opt.allLoss' : 'plan.opt.unmetBudget') }}
         <PriceText v-if="Number.isFinite(props.best!.profit)" inline compact :value="props.best!.profit" />
         <template v-if="objective === 'maxReturn' && budget !== undefined && Number.isFinite(props.best!.peak)"> · {{ i18n.t('plan.capital.peak') }} <PriceText inline compact :value="props.best!.peak" /></template>
       </p>
@@ -224,8 +224,6 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </label>
       <span v-if="optimal && disagreements === 0" class="plan-gain">{{ i18n.t('plan.opt.atOptimum') }}</span>
     </div>
-    <p v-if="capacity && capacity.dropped.length" class="bp-note" role="status">{{ i18n.t('plan.opt.capacityDropped', { names: capacityNames }) }}</p>
-    <p v-if="capacity && capacity.stillOver.length" class="bp-note bp-warn" role="status">{{ i18n.t('plan.opt.capacityOver') }}</p>
     <n-alert v-if="notConverged" type="warning" :bordered="false">{{ i18n.t('plan.warn.iterations', { limit: 5 }) }}</n-alert>
   </section>
 </template>

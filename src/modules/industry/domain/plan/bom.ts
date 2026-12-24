@@ -4,6 +4,8 @@
  *  - 从执行步骤推出来，和运输清单、执行进度是同一份数据；规划时用现在就开始会有的步骤；
  *  - 采购地点也是一个地点：要准备的是买来运走的东西，写明运到哪里；
  *  - 同一批货在出发地和目的地各出现一次，但只在买的那个地点算采购和金额；
+ *  - 自己造的（制造、反应、精炼、行星上产、拷贝和发明）可以显示，但不进任何复制的列表，从别处运来的也一样；
+ *    一部分自己造、一部分买的，只复制买的那部分；
  *  - 手上的和会送来的先分给先处理的需要，分出去就减掉，不会两处都算成自己的。
  */
 import { ANYWHERE, gotOf, ledgerOf, partial, type PlanRun } from './run';
@@ -17,6 +19,8 @@ export type BomSourceKind = (typeof BOM_SOURCES)[number];
 export interface BomSource {
   kind: BomSourceKind;
   quantity: number;
+  /** 其中计划里自己造出来的 */
+  made: number;
   /** 运来的：从哪里 */
   from?: number;
   /** 当地买的：计划里一共花多少；缺价格时是 NaN */
@@ -36,6 +40,8 @@ export interface BomLine {
   typeID: number;
   need: number;
   have: number;
+  /** 已有的里面自己造出来的 */
+  haveMade: number;
   sources: BomSource[];
   /** 没有任何步骤会送来的，要重排才有着落 */
   missing: number;
@@ -69,6 +75,8 @@ interface Pool {
   from?: number;
   /** 每个多少钱 */
   unit: number;
+  /** 自己造的占多少，0 到 1；运来的要看出发地 */
+  made: number;
   /** 买的：什么时候 */
   at?: number;
 }
@@ -79,15 +87,25 @@ export function bomOf(run: PlanRun): BomSite[] {
   const pool = (entry: Pool) => {
     if (entry.left > EPSILON) pools.push(entry);
   };
-  for (const [place, here] of ledger.held) for (const [typeID, left] of here) pool({ place, typeID, left, kind: 'have', unit: 0 });
-  for (const { place, typeID, quantity } of ledger.coming) pool({ place, typeID, left: quantity, kind: 'coming', unit: 0 });
+  const origin = originsOf(run);
+  /** 手上和路上的分不出是哪一批：没有买过的都算自己造的，也买过的最多算到造出来的数 */
+  const madeShare = (typeID: number, quantity: number): number => {
+    const { made = false, bought = false, done = 0 } = origin.get(typeID) ?? {};
+    if (!made || !(quantity > 0)) return 0;
+    if (!bought) return 1;
+    const used = Math.min(quantity, done);
+    origin.set(typeID, { made, bought, done: done - used });
+    return used / quantity;
+  };
+  for (const [place, here] of ledger.held) for (const [typeID, left] of here) pool({ place, typeID, left, kind: 'have', unit: 0, made: madeShare(typeID, left) });
+  for (const { place, typeID, quantity } of ledger.coming) pool({ place, typeID, left: quantity, kind: 'coming', unit: 0, made: madeShare(typeID, quantity) });
   const open = run.steps.filter((step) => step.status === 'todo' || (step.status === 'doing' && partial(step)));
   for (const step of open) {
     if (step.asset) continue;
     const kind = step.kind === 'haul' ? 'haul' : step.kind === 'refine' || step.kind === 'planet' ? step.kind : step.kind === 'job' ? 'make' : step.self ? 'self' : 'buy';
     for (const flow of step.gives) {
       const unit = kind === 'buy' ? (step.cost ?? Number.NaN) / flow.quantity : 0;
-      pool({ place: flow.place, typeID: flow.typeID, left: flow.quantity - gotOf(step, flow.typeID), kind, from: step.leg?.from, unit, at: kind === 'buy' ? step.start : undefined });
+      pool({ place: flow.place, typeID: flow.typeID, left: flow.quantity - gotOf(step, flow.typeID), kind, from: step.leg?.from, unit, made: LOCAL.includes(kind) ? 1 : 0, at: kind === 'buy' ? step.start : undefined });
     }
   }
   const rank = (entry: Pool) => (entry.kind === 'have' ? -1 : BOM_SOURCES.indexOf(entry.kind));
@@ -100,7 +118,7 @@ export function bomOf(run: PlanRun): BomSite[] {
   const lineOf = (place: number, typeID: number): BomLine => {
     const site = sites.get(place) ?? new Map<number, BomLine>();
     sites.set(place, site);
-    const line = site.get(typeID) ?? { typeID, need: 0, have: 0, sources: [], missing: 0, to: [], uses: new Map() };
+    const line = site.get(typeID) ?? { typeID, need: 0, have: 0, haveMade: 0, sources: [], missing: 0, to: [], uses: new Map() };
     site.set(typeID, line);
     return line;
   };
@@ -109,6 +127,7 @@ export function bomOf(run: PlanRun): BomSite[] {
     const same = line.sources.find((entry) => entry.kind === source.kind && entry.from === source.from);
     if (same) {
       same.quantity += source.quantity;
+      same.made += source.made;
       same.cost += source.cost;
       for (const batch of source.batches) {
         const known = same.batches.find((entry) => entry.at === batch.at);
@@ -127,6 +146,17 @@ export function bomOf(run: PlanRun): BomSite[] {
     if (same) same.quantity += quantity;
     else line.to.push({ place, quantity });
   };
+  /** 从一个地点运到另一个地点的：多少是在那里造的，多少又是从更远的地方运来的 */
+  const moves = new Map<string, Move>();
+  const moveKey = (from: number, to: number, typeID: number) => `${from}:${to}:${typeID}`;
+  const addMove = (to: number, place: number, entry: Pool, quantity: number) => {
+    const key = moveKey(place, to, entry.typeID);
+    const move = moves.get(key) ?? { quantity: 0, made: 0, hauled: [] };
+    moves.set(key, move);
+    move.quantity += quantity;
+    if (entry.kind === 'haul' && entry.from !== undefined) move.hauled.push({ from: entry.from, quantity });
+    else move.made += quantity * entry.made;
+  };
   /** 从一个地点（和不限地点的）拿，返回还差多少。运走的不算当地造出来的：那是产出，不用备 */
   const supply = (place: number, typeID: number, quantity: number, { to, activity }: { to?: number; activity?: BomActivity }): number => {
     let left = quantity;
@@ -137,12 +167,15 @@ export function bomOf(run: PlanRun): BomSite[] {
       if (used <= EPSILON) continue;
       entry.left -= used;
       left -= used;
+      if (to !== undefined) addMove(to, place, entry, used);
       if (to !== undefined && LOCAL.includes(entry.kind)) continue;
       const line = lineOf(place, typeID);
       line.need += used;
       addUse(line, activity, used);
-      if (entry.kind === 'have') line.have += used;
-      else addSource(line, { kind: entry.kind, from: entry.from, quantity: used, cost: used * entry.unit, at: entry.at });
+      if (entry.kind === 'have') {
+        line.have += used;
+        line.haveMade += used * entry.made;
+      } else addSource(line, { kind: entry.kind, from: entry.from, quantity: used, made: used * entry.made, cost: used * entry.unit, at: entry.at });
       if (to !== undefined) addTo(line, to, used);
     }
     return left > EPSILON ? left : 0;
@@ -178,7 +211,7 @@ export function bomOf(run: PlanRun): BomSite[] {
     for (const [from, to] of run.links) {
       if (to !== place || left <= 0) continue;
       const rest = supply(from, typeID, left, { to: place });
-      if (left - rest > EPSILON) addSource(line, { kind: 'haul', from, quantity: left - rest, cost: 0 });
+      if (left - rest > EPSILON) addSource(line, { kind: 'haul', from, quantity: left - rest, made: 0, cost: 0 });
       left = rest;
     }
     line.missing += left;
@@ -190,7 +223,20 @@ export function bomOf(run: PlanRun): BomSite[] {
       const line = lineOf(flow.place, flow.typeID);
       line.need += flow.quantity;
       addUse(line, run.steps.find((entry) => entry.job?.blueprintTypeID === flow.typeID)?.job?.kind, flow.quantity);
-      addSource(line, { kind: 'buy', quantity: flow.quantity, cost: step.cost ?? Number.NaN, at: step.start });
+      addSource(line, { kind: 'buy', quantity: flow.quantity, made: 0, cost: step.cost ?? Number.NaN, at: step.start });
+    }
+  }
+
+  /** 从 from 运到 to 的里面，自己造的占多少 */
+  const madeMoved = (from: number, to: number, typeID: number, seen: readonly number[] = []): number => {
+    const move = moves.get(moveKey(from, to, typeID));
+    if (!move || seen.includes(from)) return 0;
+    const made = move.hauled.reduce((sum, entry) => sum + entry.quantity * madeMoved(entry.from, from, typeID, [...seen, from]), move.made);
+    return made / move.quantity;
+  };
+  for (const [place, lines] of sites) {
+    for (const line of lines.values()) {
+      for (const source of line.sources) if (source.kind === 'haul' && source.from !== undefined) source.made = source.quantity * madeMoved(source.from, place, line.typeID);
     }
   }
 
@@ -214,6 +260,31 @@ export function bomOf(run: PlanRun): BomSite[] {
     .map(([place, lines]) => ({ place, roles: BOM_ROLES.filter((role) => roles.get(place)?.has(role)), lines: [...lines.values()].filter((line) => line.need > EPSILON) }))
     .filter((site) => site.lines.length > 0)
     .sort((a, b) => orderOf(a.place) - orderOf(b.place) || a.place - b.place);
+}
+
+interface Move {
+  quantity: number;
+  made: number;
+  hauled: { from: number; quantity: number }[];
+}
+
+/** 每种东西在计划里是不是自己造、有没有买，已经造出来或正在造的有多少 */
+function originsOf(run: PlanRun) {
+  const origins = new Map<number, { made: boolean; bought: boolean; done: number }>();
+  for (const step of run.steps) {
+    const makes = step.kind === 'job' || step.kind === 'refine' || step.kind === 'planet';
+    if (!makes && (step.kind !== 'buy' || step.asset)) continue;
+    for (const flow of step.gives) {
+      const known = origins.get(flow.typeID) ?? { made: false, bought: false, done: 0 };
+      if (makes) {
+        known.made = true;
+        if (step.status === 'done') known.done += gotOf(step, flow.typeID);
+        else if (step.status === 'doing') known.done += flow.quantity;
+      } else known.bought = true;
+      origins.set(flow.typeID, known);
+    }
+  }
+  return origins;
 }
 
 /** 运走的部分按运到以后的用途分；运到哪里都没人用的算其他 */
@@ -254,9 +325,10 @@ export function splitLine(line: BomLine): { activity: BomActivity; line: BomLine
         ...line,
         need: cut(line.need),
         have: cut(line.have),
+        haveMade: money(line.haveMade),
         missing: cut(line.missing),
         sources: line.sources
-          .map((source) => ({ ...source, quantity: cut(source.quantity), cost: money(source.cost), batches: source.batches.map((batch) => ({ ...batch, quantity: cut(batch.quantity), cost: money(batch.cost) })) }))
+          .map((source) => ({ ...source, quantity: cut(source.quantity), made: Math.min(cut(source.quantity), money(source.made)), cost: money(source.cost), batches: source.batches.map((batch) => ({ ...batch, quantity: cut(batch.quantity), cost: money(batch.cost) })) }))
           .filter((source) => source.quantity > 0),
         to: line.to.map((entry) => ({ ...entry, quantity: cut(entry.quantity) })).filter((entry) => entry.quantity > 0),
         uses: new Map([[activity, amount]]),
@@ -282,18 +354,21 @@ export const madeHere = (line: BomLine): boolean => localOf(line) > 0 && outside
 /** 在这个地点买的 */
 export const boughtHere = (line: BomLine): BomSource | undefined => line.sources.find((source) => source.kind === 'buy');
 
-/** 这个地点还要从外面弄来的：当地造和当地精炼的不列 */
+/** 会送来的里面自己造的，不管是不是在这里造 */
+const madeOf = (line: BomLine): number => line.sources.reduce((sum, source) => sum + source.made, 0);
+
+/** 这个地点还要从外面弄来的：自己造的都不列，不管在哪里造 */
 export const outstanding = (site: BomSite): { typeID: number; quantity: number }[] =>
   site.lines.flatMap((line) => {
-    const quantity = outsideOf(line);
-    return quantity > 0 ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
+    const quantity = shortOf(line) - madeOf(line);
+    return quantity > EPSILON ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
   });
 
-/** 这个地点要备齐的全部数量，不扣已有的；就在这里做出来的不列 */
+/** 这个地点要备齐的全部数量，不扣已有的；自己造的都不列 */
 export const everything = (site: BomSite): { typeID: number; quantity: number }[] =>
   site.lines.flatMap((line) => {
-    const quantity = line.need - localOf(line);
-    return quantity > EPSILON && !madeHere(line) ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
+    const quantity = line.need - line.haveMade - madeOf(line);
+    return quantity > EPSILON ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
   });
 
 /** 在这个地点要买的：会从别处运来的不列，免得买重 */

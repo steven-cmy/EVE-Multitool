@@ -122,7 +122,7 @@ describe('分批采购', () => {
 });
 
 describe('按资金挑方案', () => {
-  const score = (peak: number, profit = 0, perDay = 0): CapitalScore => ({ peak, profit, perDay });
+  const score = (peak: number, profit = 0, perDay = 0): CapitalScore => ({ peak, profit, perDay, perHour: 0 });
   it('占用低的好，一样时利润高的好；算不出来的最差', () => {
     const goal = { objective: 'minCapital' as const };
     expect(betterFor(goal, score(10), score(20, 100))).toBe(true);

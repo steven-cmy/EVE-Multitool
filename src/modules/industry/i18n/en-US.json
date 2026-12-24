@@ -558,21 +558,20 @@
       "profit": "Profit",
       "margin": "Margin {value}",
       "perTaskHour": "ISK / job hour",
-      "perCriticalHour": "ISK / critical-path hour",
-      "perCriticalHourShort": "ISK/h",
       "critical": "Critical path",
       "criticalNote": "Total job time {total} (with enough slots)",
       "jobs": "Jobs",
       "surplus": "Extra output: {name} × {n}",
       "makespan": "Done with slot limits",
       "makespanNote": "After assigning to characters; {rounds} round(s) on the busiest slot",
-      "perMakespanHour": "ISK / slot-limited hour",
       "surplusCost": "Tied up in surplus",
       "surplusNote": "Extra output is listed separately at cost and is not part of the profit.",
       "surplusItems": "Surplus items ({n})",
       "more": "More figures",
       "originals": "Blueprint originals bought",
-      "originalsNote": "Reusable and resellable, so not counted in cost or profit"
+      "originalsNote": "Reusable and resellable, so not counted in cost or profit",
+      "perHour": "ISK / hour (total time)",
+      "perHourShort": "ISK/h"
     },
     "jobs": {
       "activity": "Activity",
@@ -720,14 +719,14 @@
       "objectiveLabel": "Objective",
       "objective": {
         "minCost": "Lowest cost",
-        "maxIskPerHour": "Most profit per job hour",
+        "maxIskPerHour": "Highest ISK per hour",
         "minTime": "Shortest time",
         "minCapital": "Least capital tied up",
         "maxReturn": "Highest return on capital"
       },
       "objectiveNote": {
-        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention). With fixed selling prices, lowest cost is also highest profit. If you set a value for a job hour, each job hour also counts as cost.",
-        "maxIskPerHour": "Maximises profit ÷ total job hours (iterative). Plans with no jobs have no hourly figure and are skipped; the value below is a floor.",
+        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention). With fixed selling prices, lowest cost is also highest profit. If you set a value for a job hour, each job hour also counts as cost. Job hours only count jobs that use an industry slot, not planets or mining.",
+        "maxIskPerHour": "Maximises profit ÷ total time. Total time runs from the start until the products are ready, however many slots are in use. Components are switched between buy and build one at a time; blueprint sources, planets and freight stay as chosen.",
         "minTime": "Fastest finish: buy every item that has a price, but the targets themselves are still built.",
         "minCapital": "Tries buying or building each component, runs the whole plan through time, and looks for the lowest peak. Blueprint sources, planetary production and transport stay as chosen.",
         "maxReturn": "Tries buying or building each component and looks for the highest daily return (profit ÷ average capital ÷ days). If no selling time is set, it only counts until the products are ready. Blueprint sources, planetary production and transport stay as chosen."
@@ -749,8 +748,6 @@
       "reason": {
         "noBuyPrice": "No buy price"
       },
-      "capacityDropped": "Slot limit: these items are bought instead of built to stay within the planning window: {names}",
-      "capacityOver": "Still over the slot-hour limit: the remaining builds are pinned or are the targets.",
       "minProfit": "Profit at least (ISK)",
       "budget": "Peak at most (ISK)",
       "noLimit": "No limit",
@@ -763,7 +760,9 @@
       "unmetProfit": "No option reaches that profit. The highest found is",
       "unmetBudget": "No option both makes a profit and stays within the limit. The closest: profit",
       "compare": "Compare capital",
-      "allLoss": "None of the options tried makes a profit, so the return means nothing here. Try lowest cost or least capital tied up instead. The best profit found is"
+      "allLoss": "None of the options tried makes a profit, so the return means nothing here. Try lowest cost or least capital tied up instead. The best profit found is",
+      "allLossHour": "None of the options tried makes a profit, so ISK per hour cannot be compared. Try lowest cost instead. The best profit found is",
+      "unknownTime": "Total time cannot be calculated: a price is missing, or no character can run the jobs."
     },
     "inv": {
       "t2": "T2 blueprint copy",
@@ -859,9 +858,8 @@
       "placeholder": "Default: {name}",
       "importSkills": "Import skills of logged-in characters ({n})",
       "maxJobHours": "Max hours per job (0 = no limit)",
-      "windowHours": "Planning window (0 = no limit)",
       "countRunning": "Count output of running jobs as stock",
-      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher. The window only matters for “Most profit per job hour”: it limits the slot-hours the plan may use.",
+      "settingsNote": "Jobs are split by blueprint runs and your hours cap; each job rounds its own materials, so the total can be slightly higher.",
       "colMember": "Character",
       "colTasks": "Jobs",
       "colRounds": "Rounds",
@@ -1411,7 +1409,7 @@
       "source": "Where it comes from",
       "spend": "Buy here",
       "copy": "Copy what is short",
-      "copyTip": "Name and quantity columns; items made or refined here are left out",
+      "copyTip": "Name and quantity columns; anything the plan makes is left out, wherever it is made",
       "complete": "Everything is here.",
       "empty": "Nothing to prepare.",
       "anywhere": "No location set",
@@ -1438,7 +1436,7 @@
       "buyTip": "Name and quantity columns; only what you buy here",
       "made": "{n} items made here, nothing extra to bring",
       "copyAll": "Copy all",
-      "copyAllTip": "Everything this place needs, without deducting what you have; items made here are left out",
+      "copyAllTip": "What this place needs, without deducting what you have; anything the plan makes is left out, wherever it is made",
       "group": "Group by activity",
       "kinds": "{n} items",
       "activity": {
@@ -1449,7 +1447,9 @@
         "refine": "Reprocessing",
         "planet": "Planetary Industry",
         "other": "Other"
-      }
+      },
+      "own": "(own production)",
+      "ownPart": "({n} own production)"
     },
     "planetary": {
       "title": "Planetary industry: buy or produce",

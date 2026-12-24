@@ -440,9 +440,6 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setMaxJobHours(hours: number) {
     state.value.crew.maxJobHours = Math.max(0, Number.isFinite(hours) ? hours : 0);
   }
-  function setWindowHours(hours: number) {
-    state.value.crew.windowHours = Math.max(0, Number.isFinite(hours) ? hours : 0);
-  }
   function setCountRunning(value: boolean) {
     state.value.crew.countRunning = value;
   }
@@ -594,7 +591,6 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setJobMember,
     clearJobMembers,
     setMaxJobHours,
-    setWindowHours,
     setCountRunning,
     setRounds,
     setCarry,

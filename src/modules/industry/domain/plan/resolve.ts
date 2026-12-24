@@ -138,7 +138,7 @@ export interface ResolvedPlan {
   leaves: Map<number, number>;
   jobs: PlanJob[];
   inventions: InventionUse[];
-  /** 所有任务的总工作时间（槽位 × 秒） */
+  /** 所有占工业槽位的任务的总工作时间（槽位 × 秒）；行星开发和采矿不算 */
   totalSeconds: number;
   /** 槽位足够时的最短墙钟时间 */
   criticalSeconds: number;
@@ -512,7 +512,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     leaves,
     jobs,
     inventions,
-    totalSeconds: [...nodes.values()].reduce((sum, node) => sum + node.seconds, 0),
+    totalSeconds: [...nodes.values()].reduce((sum, node) => sum + (node.self ? 0 : node.seconds), 0),
     criticalSeconds: critical,
     planetarySeconds,
     warnings,

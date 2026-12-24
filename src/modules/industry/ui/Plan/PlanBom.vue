@@ -78,7 +78,9 @@ const made = (site: BomSite) => (batchOf(site) === undefined ? site.lines.filter
 const costAt = (site: BomSite, line: BomLine) => boughtHere(line)?.batches.find((batch) => batch.at === batchOf(site))?.cost ?? boughtHere(line)!.cost;
 const sourceText = (site: BomSite, source: BomSource) => {
   const what = source.kind === 'haul' ? i18n.t('plan.bom.from.haul', { place: placeName(source.from ?? 0) }) : i18n.t(`plan.bom.from.${source.kind}`);
-  const text = `${what} ${whole(source.quantity)}`;
+  // 当地造的本来就写着，别处运来的要说明是自己造的
+  const own = (source.kind === 'haul' || source.kind === 'coming') && whole(source.made) !== '0' ? ` ${source.quantity - source.made < 0.5 ? i18n.t('plan.bom.own') : i18n.t('plan.bom.ownPart', { n: whole(source.made) })}` : '';
+  const text = `${what} ${whole(source.quantity)}${own}`;
   return source.batches.length && buyDates(site).length > 1 ? i18n.t('plan.stage.times', { text, list: source.batches.map((batch) => `${clock(batch.at)} × ${whole(batch.quantity)}`).join(i18n.t('plan.stage.comma')) }) : text;
 };
 const totalOf = (site: BomSite) =>

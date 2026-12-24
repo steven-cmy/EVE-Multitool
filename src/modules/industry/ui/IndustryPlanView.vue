@@ -16,7 +16,7 @@ import PlanPlanetary from '@/modules/industry/ui/Plan/PlanPlanetary.vue';
 import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
-import { isCapitalObjective, needsSalePrice } from '@/modules/industry/domain/plan/capitalSearch';
+import { iskPerHour, isTimedObjective, needsSalePrice } from '@/modules/industry/domain/plan/capitalSearch';
 import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
 import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
@@ -245,8 +245,9 @@ const adopt = () => {
   store.adoptOptimum(optimal.methods, optimal.inventions);
   collapseAll();
 };
-/** 按资金挑的方案要先看过对比再采用 */
-const byCapital = computed(() => isCapitalObjective(store.state.objective));
+/** 要看整份计划时间的目标，要先看过对比再采用 */
+const byCapital = computed(() => isTimedObjective(store.state.objective));
+const perHour = computed(() => data.summary.value && iskPerHour(data.summary.value.profit, data.gantt.value?.delivered));
 const openTab = (name: (typeof TABS)[number]) => {
   tab.value = name;
   void nextTick(() => document.querySelector('.plan-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
@@ -843,9 +844,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         <b :class="{ 'is-negative': !data.unsold.value && summary.profit < 0 }"
           ><PriceText inline :value="data.unsold.value ? summary.goodsCost : summary.profit" /></b
       ></span>
-      <span v-if="summary.perCriticalHour !== undefined" class="plan-bar-hour"
-        >{{ i18n.t('plan.summary.perCriticalHourShort') }}
-        <PriceText inline compact :value="summary.perCriticalHour"
+      <span v-if="perHour !== undefined" class="plan-bar-hour"
+        >{{ i18n.t('plan.summary.perHourShort') }}
+        <PriceText inline compact :value="perHour"
       /></span>
       <span class="plan-bar-more">▴</span>
     </div>

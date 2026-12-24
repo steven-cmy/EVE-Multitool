@@ -7,6 +7,7 @@ import PriceText from '@/shared/price/PriceText.vue';
 import type { AssignResult } from '@/modules/industry/domain/plan/assign';
 import type { SkillGaps } from '@/modules/industry/domain/plan/skillGaps';
 import type { PriceSteps } from '@/modules/industry/domain/plan/breakdown';
+import { iskPerHour } from '@/modules/industry/domain/plan/capitalSearch';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 
@@ -34,10 +35,7 @@ const i18n = useI18n();
 
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(1)}%`);
 
-/** 利润 ÷ 槽位约束下的完工小时 */
-const perMakespanHour = computed(() =>
-  props.schedule && props.schedule.makespan > 0 ? (props.summary.profit / props.schedule.makespan) * 3600 : undefined,
-);
+const perHour = computed(() => iskPerHour(props.summary.profit, props.delivered));
 
 /** 没有售价的成品：只算成本 */
 const unsold = computed(() => (props.pricesLoading ? [] : props.summary.missingProducts));
@@ -147,17 +145,13 @@ const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill
       <summary>{{ i18n.t('plan.summary.more') }}</summary>
       <dl>
         <div>
-          <dt>{{ i18n.t('plan.summary.perTaskHour') }}</dt>
-          <dd><PriceText v-if="summary.perTaskHour !== undefined" inline :value="summary.perTaskHour" /><template v-else>—</template></dd>
+          <dt>{{ i18n.t('plan.summary.perHour') }}</dt>
+          <dd><PriceText v-if="perHour !== undefined" inline :value="perHour" /><template v-else>—</template></dd>
+          <small v-if="schedule">{{ i18n.t('plan.summary.makespanNote', { rounds: schedule.rounds }) }}</small>
         </div>
         <div>
-          <dt>{{ i18n.t('plan.summary.perCriticalHour') }}</dt>
-          <dd><PriceText v-if="summary.perCriticalHour !== undefined" inline :value="summary.perCriticalHour" /><template v-else>—</template></dd>
-        </div>
-        <div v-if="perMakespanHour !== undefined">
-          <dt>{{ i18n.t('plan.summary.perMakespanHour') }}</dt>
-          <dd><PriceText inline :value="perMakespanHour" /></dd>
-          <small v-if="schedule">{{ i18n.t('plan.summary.makespanNote', { rounds: schedule.rounds }) }}</small>
+          <dt>{{ i18n.t('plan.summary.perTaskHour') }}</dt>
+          <dd><PriceText v-if="summary.perTaskHour !== undefined" inline :value="summary.perTaskHour" /><template v-else>—</template></dd>
         </div>
         <div>
           <dt>{{ i18n.t('plan.summary.critical') }}</dt>
