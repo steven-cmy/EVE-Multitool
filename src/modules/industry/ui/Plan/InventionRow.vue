@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import PriceText from '@/shared/price/PriceText.vue';
 import { formatCompactPrice } from '@/shared/price/format';
+import IskInput from '@/shared/price/IskInput.vue';
 import { compareDecryptorOptions, type InventionOption } from '@/modules/industry/domain/plan/chain';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
@@ -67,17 +68,15 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
           {{ i18n.t(`plan.inv.t2Mode.${mode}`) }}
         </button>
       </div>
-      <n-input-number
+      <IskInput
         v-if="prefs.t2 !== 'invent'"
         :value="prefs.t2Price"
-        :min="0"
         :precision="0"
-        :show-button="false"
         size="tiny"
         clearable
         :placeholder="wait(priced?.t2Price, i18n.t(source.relic ? 'reverse.outcomeT3' : 'plan.inv.t2Price'))"
         :title="i18n.t('plan.bp.priceTip')"
-        style="width: 140px"
+        style="width: 160px"
         @update:value="(v: number | null) => emit('prefs', { t2Price: v ?? undefined })"
       />
     </div>
@@ -88,16 +87,14 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
         <button type="button" :class="{ 'is-active': prefs.t1 !== 'buy' }" @click="emit('prefs', { t1: 'auto' })">{{ i18n.t('reverse.priceMarket') }}</button>
         <button type="button" :class="{ 'is-active': prefs.t1 === 'buy' }" @click="emit('prefs', { t1: 'buy' })">{{ i18n.t('reverse.priceManual') }}</button>
       </div>
-      <n-input-number
+      <IskInput
         v-if="prefs.t1 === 'buy'"
         :value="prefs.t1Price"
-        :min="0"
         :precision="0"
-        :show-button="false"
         size="tiny"
         clearable
         :placeholder="i18n.t('reverse.relicPriceInput')"
-        style="width: 140px"
+        style="width: 160px"
         @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
       />
     </div>
@@ -109,17 +106,15 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
           {{ i18n.t(`plan.inv.t1Mode.${mode}`) }}
         </button>
       </div>
-      <n-input-number
+      <IskInput
         v-if="prefs.t1 !== 'copy'"
         :value="prefs.t1Price"
-        :min="0"
         :precision="0"
-        :show-button="false"
         size="tiny"
         clearable
         :placeholder="wait(priced?.t1Price, i18n.t('plan.inv.t1Price'))"
         :title="i18n.t('plan.bp.priceTip')"
-        style="width: 140px"
+        style="width: 160px"
         @update:value="(v: number | null) => emit('prefs', { t1Price: v ?? undefined })"
       />
       <router-link v-if="links?.copying && prefs.t1 !== 'buy'" :to="links.copying">{{ i18n.t('plan.choice.openCopying') }}</router-link>

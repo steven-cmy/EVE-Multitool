@@ -162,7 +162,7 @@
       "brokerFee": "Maklergebühr %",
       "cargo": "Laderaum m³",
       "haulCost": "Frachtkosten je m³",
-      "budget": "Budget (ISK)",
+      "budget": "Budget",
       "minMargin": "Mindestmarge %",
       "retry": "Erneut versuchen",
       "noOrders": "Keine Aufträge an diesem Ort.",

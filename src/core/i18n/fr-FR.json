@@ -248,5 +248,10 @@
       "fighter": "Chasseurs",
       "core": "Réacteur quantique"
     }
+  },
+  "iskInput": {
+    "invalid": "Non reconnu, montant inchangé. Saisissez le nombre complet ou une forme courte : 1,5 Md, 200 M, 1,5b ou 15k.",
+    "min": "Ne peut pas être inférieur à {n} ISK, montant inchangé.",
+    "max": "Ne peut pas être supérieur à {n} ISK, montant inchangé."
   }
 }

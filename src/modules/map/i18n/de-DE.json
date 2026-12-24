@@ -36,7 +36,8 @@
       "route": "Route",
       "marks": "Markierungen",
       "mine": "Meins",
-      "display": "Anzeige"
+      "display": "Anzeige",
+      "camps": "Gatecamps"
     },
     "detail": {
       "empty": "Wähle ein System auf der Karte oder suche danach.",
@@ -413,6 +414,33 @@
       "constellation": "Konstellationsnamen",
       "system": "Sonnensystemnamen",
       "note": "Konstellations- und Systemnamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen."
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gatecamp",
+        "smartbomb": "Smartbomb-Camp"
+      },
+      "range": "Zeitraum",
+      "hours": "{hours} h",
+      "sameRange": "Wie auf der Karte ({hours} h)",
+      "last": "Letzter Abschuss vor {ago}",
+      "gateTo": "Sternentor nach",
+      "basis": "Grundlage: {kills} Abschüsse in {span}, {victims} Opfer, bis zu {attackers} Angreifer.",
+      "smartbombs": "Davon mit Smartbombs: {count}.",
+      "interdictors": "Interdictors oder schwere Unterbrechungskreuzer waren beteiligt.",
+      "layer": "Gatecamps auf der Karte anzeigen",
+      "updated": "Daten vor {minutes} min aktualisiert.",
+      "none": "In den letzten {hours} h wurden keine Gatecamps erkannt.",
+      "rule": "Als Gatecamp gilt, wenn dieselbe Gruppe nahe demselben Sternentor nacheinander mindestens zwei Spieler abschießt. Nach mehr als 45 Minuten Pause zählt es als neues Camp. Große Flottenkämpfe werden nicht gezählt.",
+      "older": "Camps, deren letzter Abschuss mehr als 1 Stunde zurückliegt, sind auf der Karte dunkler. Je älter der Abschuss, desto eher ist die Gruppe schon weg.",
+      "notSafe": "Ein nicht markiertes Sternentor ist nicht unbedingt sicher: Ein Camp wird erst nach Abschüssen erkannt.",
+      "unavailable": "Gatecamp-Daten sind derzeit nicht verfügbar. Karte und Routen funktionieren weiter, Camps werden aber weder markiert noch gemieden.",
+      "behind": "Die Abschussdaten sind verzögert. Neue Gatecamps sind eventuell noch nicht markiert.",
+      "avoid": "Gatecamps meiden",
+      "blocked": "Ohne diese Gatecamps bleibt keine Route übrig.",
+      "detour": "Zusätzliche Sprünge, um Gatecamps zu meiden: {count}.",
+      "passed": "Gatecamps auf dieser Route: {count}",
+      "earlier": "Frühere Camps in diesem Zeitraum: {count}."
     }
   }
 }

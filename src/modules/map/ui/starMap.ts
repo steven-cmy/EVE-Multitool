@@ -64,6 +64,15 @@ export interface LabelLevels {
   system: MapLabel[];
 }
 
+/** 画在 from 通往 to 的那道星门上 */
+export interface GateMark {
+  from: number;
+  to: number;
+  color: string;
+  /** 颜色变暗 */
+  faded?: boolean;
+}
+
 export type LabelLevel = keyof LabelLevels;
 
 export interface StarMapEvents {
@@ -108,10 +117,28 @@ const dot = (ring: boolean): CanvasTexture => {
   return new CanvasTexture(canvas);
 };
 
-const material = (size: number, ring = false) =>
+/** 堵门的标记：三角形，和星系的圆点、圆圈区分开 */
+const triangle = (): CanvasTexture => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d')!;
+  context.beginPath();
+  context.moveTo(32, 5);
+  context.lineTo(61, 57);
+  context.lineTo(3, 57);
+  context.closePath();
+  context.fillStyle = '#fff';
+  context.fill();
+  // 黑边：和同色的星系点分得开
+  context.lineWidth = 7;
+  context.stroke();
+  return new CanvasTexture(canvas);
+};
+
+const material = (size: number, ring = false, shape = dot(ring)) =>
   new PointsMaterial({
     size,
-    map: dot(ring),
+    map: shape,
     vertexColors: true,
     sizeAttenuation: false,
     transparent: true,
@@ -133,6 +160,8 @@ export class StarMap {
   private rings?: Points;
   private route?: LineSegments2;
   private sphere?: Mesh;
+  private marks?: Points;
+  private markLines?: LineSegments2;
   private labels: LabelLevels = { region: [], constellation: [], system: [] };
   private labelOf = new Map<number, MapLabel>();
   /** 不管放大到哪一级都显示名称的星系（选中的、路线的起止点）；path 是路线上的其他星系 */
@@ -281,6 +310,7 @@ export class StarMap {
     this.setRoute([], []);
     this.setRings([]);
     this.setSphere(undefined, 0);
+    this.setGateMarks([]);
 
     const geometry = new BufferGeometry();
     geometry.setAttribute(
@@ -500,6 +530,52 @@ export class StarMap {
       this.rings = new Points(geometry, material(13, true));
       this.rings.renderOrder = 3;
       this.scene.add(this.rings);
+    }
+    this.requestRender();
+  }
+
+  /** 在星门上做标记：连线靠近 from 的一半加粗，再放一个三角 */
+  setGateMarks(marks: readonly GateMark[]) {
+    this.clearObject(this.marks);
+    this.clearObject(this.markLines);
+    this.marks = undefined;
+    this.markLines = undefined;
+    const lines: number[] = [];
+    const lineColors: number[] = [];
+    const spots: number[] = [];
+    const colors: number[] = [];
+    for (const { from, to, color, faded } of marks) {
+      const a = this.points[this.index.get(from) ?? -1];
+      const b = this.points[this.index.get(to) ?? -1];
+      if (!a || !b) continue;
+      const at = (t: number) => [
+        a.x + (b.x - a.x) * t,
+        a.y + (b.y - a.y) * t,
+        a.z + (b.z - a.z) * t,
+      ];
+      const { r, g, b: blue } = new Color(color).multiplyScalar(faded ? 0.4 : 1);
+      lines.push(...at(0), ...at(0.5));
+      lineColors.push(r, g, blue, r, g, blue);
+      spots.push(...at(0.25));
+      colors.push(r, g, blue);
+    }
+    if (spots.length) {
+      this.markLines = new LineSegments2(
+        new LineSegmentsGeometry().setPositions(lines).setColors(lineColors),
+        new LineMaterial({
+          vertexColors: true,
+          linewidth: 4,
+          depthTest: false,
+          transparent: true,
+        }),
+      );
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
+      geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+      this.marks = new Points(geometry, material(15, false, triangle()));
+      this.markLines.renderOrder = 3;
+      this.marks.renderOrder = 5;
+      this.scene.add(this.markLines, this.marks);
     }
     this.requestRender();
   }
@@ -753,7 +829,15 @@ export class StarMap {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.controls?.dispose();
-    for (const object of [this.cloud, this.gates, this.rings, this.route, this.sphere]) {
+    for (const object of [
+      this.cloud,
+      this.gates,
+      this.rings,
+      this.route,
+      this.sphere,
+      this.marks,
+      this.markLines,
+    ]) {
       this.clearObject(object);
     }
     this.clearObject(this.pulse?.dots);

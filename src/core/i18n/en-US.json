@@ -248,5 +248,10 @@
       "fighter": "Fighters",
       "core": "Quantum core"
     }
+  },
+  "iskInput": {
+    "invalid": "Not recognised, amount unchanged. Enter a full number or a short form such as 1.5b, 200m or 15k.",
+    "min": "Cannot be less than {n} ISK, amount unchanged.",
+    "max": "Cannot be more than {n} ISK, amount unchanged."
   }
 }

@@ -407,6 +407,28 @@
         }
       }
     },
+    "/v1/kills/camps": {
+      "get": {
+        "tags": [],
+        "summary": "近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；\n要看更短的时间，按 `lastAt` 筛选。",
+        "operationId": "camps",
+        "responses": {
+          "200": {
+            "description": "堵门列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillCamps"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有算出结果"
+          }
+        }
+      }
+    },
     "/v1/kills/copresence/{id}": {
       "get": {
         "tags": [],
@@ -2767,6 +2789,131 @@
               "null"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "KillCamp": {
+        "type": "object",
+        "description": "一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。",
+        "required": [
+          "systemId",
+          "gateId",
+          "destinationId",
+          "kills",
+          "incidents",
+          "victims",
+          "attackers",
+          "firstAt",
+          "lastAt",
+          "killIds"
+        ],
+        "properties": {
+          "attackers": {
+            "type": "integer",
+            "description": "参与过的攻击者人数",
+            "minimum": 0
+          },
+          "destinationId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "星门通往的星系"
+          },
+          "firstAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "这次堵门里第一次和最近一次击杀的时间（秒级时间戳）"
+          },
+          "gateId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "incidents": {
+            "type": "integer",
+            "description": "其中互相独立的次数：同一个人的船和太空舱、一次交火里的多个受害者只算一次",
+            "minimum": 0
+          },
+          "interdictorKills": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "攻击者里有拦截舰或重型拦截巡洋舰的击杀数；舰船资料暂时查不到时不出现",
+            "minimum": 0
+          },
+          "killIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "最近几封击杀的 ID，新的在前"
+          },
+          "kills": {
+            "type": "integer",
+            "description": "这次堵门的击杀数",
+            "minimum": 0
+          },
+          "lastAt": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "smartbombKills": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "玩家伤害过半来自立体炸弹的击杀数；武器资料暂时查不到时不出现",
+            "minimum": 0
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "星门所在的星系"
+          },
+          "victims": {
+            "type": "integer",
+            "description": "不同的受害者人数",
+            "minimum": 0
+          }
+        }
+      },
+      "KillCamps": {
+        "type": "object",
+        "description": "近期的堵门。没有列出的星门不代表安全。",
+        "required": [
+          "generatedAt",
+          "windowSeconds",
+          "coveredFrom",
+          "caughtUpAt",
+          "camps"
+        ],
+        "properties": {
+          "camps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillCamp"
+            },
+            "description": "按最近一次击杀从新到旧"
+          },
+          "caughtUpAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时"
+          },
+          "coveredFrom": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出"
+          },
+          "generatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计算时间（秒级时间戳），也是窗口的终点"
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "往前看了多少秒"
           }
         }
       },

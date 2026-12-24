@@ -10,6 +10,7 @@ import SystemSelect from '@/shared/market/SystemSelect.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
+import IskInput from '@/shared/price/IskInput.vue';
 import { useSystemNames } from './useSystemNames';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
@@ -131,14 +132,13 @@ const known = (value: number) => Number.isFinite(value);
                   <n-input-number :value="row.item.quantity" :min="1" :precision="0" :show-button="false" size="tiny" style="width: 100px" :aria-label="i18n.t('plan.pile.quantity')" @update:value="(v: number | null) => setQuantity(row.item, v)" />
                 </td>
                 <td class="num">
-                  <n-input-number
-                    :value="row.unit === undefined ? null : Math.round(row.unit * 100) / 100"
-                    :min="0"
-                    :show-button="false"
+                  <IskInput
+                    :value="row.unit"
                     size="tiny"
-                    style="width: 120px"
+                    clearable
+                    style="width: 160px"
                     :placeholder="i18n.t('plan.pile.unknown')"
-                    :aria-label="i18n.t('plan.pile.unit')"
+                    :label="i18n.t('plan.pile.unit')"
                     @update:value="(v: number | null) => setUnit(row.item, v)"
                   />
                 </td>
@@ -178,7 +178,7 @@ const known = (value: number) => Number.isFinite(value);
           </label>
           <label class="bp-field">
             <span>{{ i18n.t('plan.pile.unit') }}</span>
-            <n-input-number v-model:value="unit" :min="0" size="small" style="width: 140px" :placeholder="i18n.t('plan.pile.unknown')" />
+            <IskInput v-model:value="unit" style="width: 180px" :placeholder="i18n.t('plan.pile.unknown')" />
           </label>
           <n-button size="small" type="primary" :disabled="!pending || !quantity" @click="add">{{ i18n.t('plan.lib.add') }}</n-button>
         </div>

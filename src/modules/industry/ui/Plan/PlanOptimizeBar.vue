@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import IskInput from '@/shared/price/IskInput.vue';
 import type { OptimizeResult } from '@/modules/industry/domain/plan/optimize';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
 import { iskPerHour, isTimedObjective, needsSalePrice, shortfall, type CapitalScore } from '@/modules/industry/domain/plan/capitalSearch';
@@ -122,17 +123,17 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </label>
       <label v-if="showSlot" class="bp-field">
         <span>{{ i18n.t('plan.opt.slotValue') }}</span>
-        <n-input-number :value="jobHourValue" :min="0" :precision="0" size="small" style="width: 150px" @update:value="(v: number | null) => emit('slot', v ?? 0)">
-          <template #suffix>ISK/h</template>
-        </n-input-number>
+        <IskInput :value="jobHourValue" :precision="0" style="width: 170px" @update:value="(v: number | null) => emit('slot', v ?? 0)">
+          <template #suffix>/h</template>
+        </IskInput>
       </label>
       <label v-if="objective === 'minCapital'" class="bp-field">
         <span>{{ i18n.t('plan.opt.minProfit') }}</span>
-        <n-input-number :value="minProfit ?? null" :disabled="unsold.length > 0" :min="0" :precision="0" size="small" clearable style="width: 170px" :placeholder="i18n.t('plan.opt.noLimit')" @update:value="(v: number | null) => emit('limits', { minProfit: v ?? undefined })" />
+        <IskInput :value="minProfit" :disabled="unsold.length > 0" :precision="0" clearable style="width: 190px" :placeholder="i18n.t('plan.opt.noLimit')" @update:value="(v: number | null) => emit('limits', { minProfit: v ?? undefined })" />
       </label>
       <label v-if="objective === 'maxReturn'" class="bp-field">
         <span>{{ i18n.t('plan.opt.budget') }}</span>
-        <n-input-number :value="budget ?? null" :min="0" :precision="0" size="small" clearable style="width: 170px" :placeholder="i18n.t('plan.opt.noLimit')" @update:value="(v: number | null) => emit('limits', { budget: v ?? undefined })" />
+        <IskInput :value="budget" :precision="0" clearable style="width: 190px" :placeholder="i18n.t('plan.opt.noLimit')" @update:value="(v: number | null) => emit('limits', { budget: v ?? undefined })" />
       </label>
       <PlanBuyEvery v-if="byCapital && !running" :model-value="buyEvery" @update:model-value="(days) => emit('buyEvery', days)" />
       <span class="plan-spacer" />

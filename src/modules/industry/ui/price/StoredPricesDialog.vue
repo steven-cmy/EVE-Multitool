@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { findTypeByExactName, type SdeSearchRow } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
+import IskInput from '@/shared/price/IskInput.vue';
 import { parsePriceLines } from '@/modules/industry/domain/prices';
 import { usePriceStore } from '@/modules/industry/store/PriceStore';
 
@@ -29,7 +30,7 @@ const reading = ref(false);
 const paste = async () => {
   reading.value = true;
   try {
-    const { rows, skipped } = parsePriceLines(text.value);
+    const { rows, skipped } = parsePriceLines(text.value, i18n.locale.value);
     const table: Record<number, number> = {};
     const unknown = [...skipped];
     for (const row of rows) {
@@ -75,7 +76,7 @@ const change = (typeID: number, value: number | null) => {
         </label>
         <label class="bp-field">
           <span>{{ i18n.t('prices.table.price') }}</span>
-          <n-input-number v-model:value="price" :min="0" :show-button="false" style="width: 150px" @keyup.enter="add" />
+          <IskInput v-model:value="price" live size="medium" style="width: 190px" @keyup.enter="add" />
         </label>
         <n-button type="primary" :disabled="!pending || !price" @click="add">{{ i18n.t('prices.table.add') }}</n-button>
       </div>
@@ -103,13 +104,9 @@ const change = (typeID: number, value: number | null) => {
         <ul class="stored-list">
           <li v-for="row in rows.slice(0, LIMIT)" :key="row.typeID">
             <TypeLabel :type-id="row.typeID" :name="row.name" />
-            <n-input-number
+            <IskInput
               :value="row.price"
-              :min="0"
-              :show-button="false"
-              size="small"
-              :input-props="{ 'aria-label': row.name }"
-              :update-value-on-input="false"
+              :label="row.name"
               @update:value="(value: number | null) => change(row.typeID, value)"
             />
             <n-button size="small" quaternary :aria-label="i18n.t('prices.table.remove', { name: row.name })" @click="store.removeStored(row.typeID)">✕</n-button>

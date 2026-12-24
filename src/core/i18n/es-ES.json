@@ -248,5 +248,10 @@
       "fighter": "Cazas",
       "core": "Núcleo cuántico"
     }
+  },
+  "iskInput": {
+    "invalid": "No reconocido, importe sin cambios. Escribe el número completo o una forma corta como 1,5b, 200m, 200 millones o 15k.",
+    "min": "No puede ser menor que {n} ISK, importe sin cambios.",
+    "max": "No puede ser mayor que {n} ISK, importe sin cambios."
   }
 }

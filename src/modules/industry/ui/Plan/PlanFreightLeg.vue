@@ -11,6 +11,7 @@ import { formatJobDuration } from '@/modules/industry/ui/format';
 import { mapRouteLocation } from '@/shared/route/routePlan';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import IskInput from '@/shared/price/IskInput.vue';
 
 /** 一段路：几种运法并排比较，选中的那种在下面填细节；再往下是没送到会怎样，和这段路的运输清单 */
 const props = defineProps<{
@@ -232,22 +233,16 @@ const forget = () => {
     <div v-else-if="settings.mode === 'courier'" class="bp-row plan-leg-terms">
       <label class="bp-field">
         <span>{{ i18n.t('plan.freight.quote') }}</span>
-        <n-input-number
-          :value="settings.courier.quote ?? null"
-          :min="0"
-          size="small"
-          :show-button="false"
+        <IskInput
+          :value="settings.courier.quote"
           @update:value="(v: number | null) => terms({ quote: v ?? undefined })"
         />
       </label>
       <template v-if="settings.courier.quote === undefined">
         <label class="bp-field">
           <span>{{ i18n.t('plan.freight.rate') }}</span>
-          <n-input-number
+          <IskInput
             :value="settings.courier.perM3"
-            :min="0"
-            size="small"
-            :show-button="false"
             @update:value="(v: number | null) => terms({ perM3: v ?? 0 })"
           />
         </label>
@@ -265,11 +260,8 @@ const forget = () => {
       </template>
       <label class="bp-field">
         <span>{{ i18n.t('plan.freight.collateral') }}</span>
-        <n-input-number
-          :value="settings.courier.collateral ?? null"
-          :min="0"
-          size="small"
-          :show-button="false"
+        <IskInput
+          :value="settings.courier.collateral"
           :placeholder="Number.isFinite(leg.load.value) ? whole(leg.load.value) : ''"
           @update:value="(v: number | null) => terms({ collateral: v ?? undefined })"
         />
