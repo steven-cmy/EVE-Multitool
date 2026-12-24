@@ -21,6 +21,7 @@
       {{ $t('mining.table.refineNote', { yield: yieldPercent, tax: taxPercent }) }}
       <router-link to="/reprocess">{{ $t('mining.table.openReprocess') }}</router-link>
     </p>
+    <PlanRequest v-if="request && wanted" :request="request" :name="wanted.name" :per-hour="wanted.perHour" ore />
     <n-data-table
       :single-line="false"
       :columns="columns"
@@ -48,6 +49,8 @@ import type { FleetCrystal, FleetOreRate } from '@/modules/mining/domain/fleet';
 import { basisPrice, type PriceBasis } from '@/shared/market/priceBasis';
 import { loadOreRows, type OreRow } from '@/modules/mining/domain/data';
 import { computeOreValue, haulTripsPerHour, type OreValue } from '@/modules/mining/domain/engine';
+import type { SupplyRequest } from '@/modules/industry';
+import PlanRequest from '@/modules/mining/ui/PlanRequest.vue';
 import { listOreGroups } from '@/modules/reprocess';
 import { refinedValuePerUnit } from '@/modules/reprocess';
 
@@ -59,6 +62,8 @@ const props = defineProps({
   stationId: { type: Number, required: false, default: undefined },
   priceBasis: { type: String as PropType<PriceBasis>, required: true },
   rate: { type: Object as PropType<FleetOreRate | undefined>, required: false, default: undefined },
+  /** 生产计划要的数量 */
+  request: { type: Object as PropType<SupplyRequest | undefined>, required: false, default: undefined },
   /** 从物品详情页跳来时要定位的矿石 typeID（压缩矿会映射到原矿那一行） */
   focusTypeId: { type: Number, required: false, default: undefined },
   /** 精炼产率与税率（百分数） */
@@ -179,6 +184,15 @@ const rows = computed<Row[]>(() => {
       hasPrice: rawPrice > 0 || (compressedPrice ?? 0) > 0 || !missing,
     };
   });
+});
+
+/** 计划要的是压缩矿：原矿的产量换成压缩后的 */
+const wanted = computed(() => {
+  const row = props.request && rows.value.find((entry) => entry.compressedTypeId === props.request!.typeID);
+  const source = row && oreRows.value.find((entry) => entry.raw.typeID === row.typeId);
+  return row && source?.compressed
+    ? { name: pickLocale(source.compressed.type.name, lang.value), perHour: row.value.rawUnitsPerHour * source.compressedPerRaw }
+    : undefined;
 });
 
 const isFocusRow = (row: Row) =>

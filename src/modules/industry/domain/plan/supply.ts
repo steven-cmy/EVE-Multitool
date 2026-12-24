@@ -4,6 +4,7 @@
  *  - 计划带着物品和数量去对应工具，工具算好每小时产多少、每个花多少，再带回来。
  */
 import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router';
+import type { RefiningMix } from './refining';
 import type { ResolvedPlan } from './resolve';
 import { SUPPLY_TOOLS, type SelfSource, type SupplyTool } from './types';
 
@@ -35,7 +36,7 @@ export const pricedSources = (sources: Readonly<Record<number, SelfSource>>, sel
   );
 
 /** 自产材料一共按多少钱算进成本，和真正要付多少；有一种没算过花费，就不给合计 */
-export function supplyTotals(plan: ResolvedPlan): { value: number; spend: number | undefined } | undefined {
+export function supplyTotals(plan: ResolvedPlan, refining?: RefiningMix): { value: number; spend: number | undefined } | undefined {
   let value = 0;
   let spend: number | undefined = 0;
   let any = false;
@@ -46,6 +47,12 @@ export function supplyTotals(plan: ResolvedPlan): { value: number; spend: number
     value += quantity * self.unitCost;
     const each = self.spend ?? (self.market ? undefined : self.unitCost);
     spend = spend === undefined || each === undefined ? undefined : spend + quantity * each;
+  }
+  // 自己采的矿不用付钱，精炼税另外算在材料里
+  for (const ore of refining?.ores ?? []) {
+    if (!ore.mined) continue;
+    any = true;
+    value += ore.cost;
   }
   return any ? { value, spend } : undefined;
 }
@@ -61,6 +68,8 @@ export interface SupplyRequest {
 export interface SupplyOffer extends Pick<SelfSource, 'perHour' | 'spend' | 'planets'> {
   typeID: number;
   via: SupplyTool;
+  /** 拿来精炼的矿，不是计划直接要的材料 */
+  ore?: boolean;
   /** 从某份计划来的，回到那一份 */
   plan?: string;
 }
@@ -90,6 +99,7 @@ export const supplyOfferLocation = (offer: SupplyOffer): RouteLocationRaw => ({
     rate: String(offer.perHour),
     ...(offer.spend !== undefined && Number.isFinite(offer.spend) ? { spend: String(offer.spend) } : {}),
     ...(offer.planets ? { planets: String(offer.planets) } : {}),
+    ...(offer.ore ? { ore: '1' } : {}),
     ...(offer.plan ? { plan: offer.plan } : {}),
   },
 });
@@ -99,5 +109,5 @@ export function parseSupplyOffer(query: Record<string, unknown>): SupplyOffer | 
   const perHour = positive(query.rate);
   const via = SUPPLY_TOOLS.find((tool) => tool === first(query.via));
   if (!typeID || !perHour || !via) return undefined;
-  return { typeID, perHour, via, spend: amount(first(query.spend)), planets: positive(query.planets), plan: first(query.plan) };
+  return { typeID, perHour, via, spend: amount(first(query.spend)), planets: positive(query.planets), ore: first(query.ore) === '1' || undefined, plan: first(query.plan) };
 }

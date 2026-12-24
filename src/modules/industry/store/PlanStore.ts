@@ -339,6 +339,14 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setStockEnabled(enabled: boolean) {
     state.value.stock.enabled = enabled;
   }
+  /** 这种矿自己采，每小时采多少；undefined = 还是买 */
+  function setMinedOre(typeID: number, perHour: number | undefined) {
+    const { mine, exclude } = state.value.refining;
+    const next = { ...mine };
+    if (perHour === undefined) delete next[typeID];
+    else next[typeID] = Math.max(0, perHour);
+    setRefining({ mine: next, exclude: exclude.filter((id) => id !== typeID) });
+  }
   function setRefining(patch: Partial<RefiningState>) {
     state.value.refining = { ...state.value.refining, ...patch };
   }
@@ -525,6 +533,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setStockEsi,
     setSellDays,
     setRefining,
+    setMinedOre,
     setUsePile,
     setPilePlace,
     beginRun,

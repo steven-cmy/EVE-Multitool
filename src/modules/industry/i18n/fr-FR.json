@@ -1275,7 +1275,7 @@
       "count": "Taxe de raffinage, transport et minéraux achetés directement compris.",
       "leftWorth": "Les minéraux restants représentent",
       "leftEnd": ", sans être comptés comme revenu.",
-      "ore": "Minerai compressé à acheter",
+      "ore": "Minerai compressé",
       "owned": "{n} déjà en stock",
       "skip": "Ignorer",
       "skipped": "Ignorés :",
@@ -1287,18 +1287,24 @@
       "buy": "Reste à acheter",
       "left": "En trop",
       "forRefining": "à raffiner",
-      "chip": "Raffiné {n} %"
+      "chip": "Raffiné {n} %",
+      "mined": "Minerai extrait par vous",
+      "minedNote": "Compté à son prix de vente actuel et considéré livré sur le lieu de raffinage, sans transport. Les minerais sont extraits l’un après l’autre, puis raffinés.",
+      "unused": "Non utilisé cette fois",
+      "mineTime": "Extraction : {time}",
+      "buyInstead": "Acheter plutôt",
+      "mineApplied": "Vous extrayez désormais {name}, la production horaire est renseignée.",
+      "addMined": "Choisir un minerai à extraire"
     },
     "supply": {
       "title": "Matériaux que vous fournissez",
       "note": "Vous pourriez vendre ces matériaux : ils comptent donc par défaut pour leur prix de vente actuel, pas pour zéro. Vos dépenses réelles sont affichées à part.",
-      "empty": "Aucun matériau à acheter ne vient de l’industrie planétaire. Les autres peuvent être marqués comme produits soi-même dans la liste d’achats.",
+      "empty": "Aucun produit planétaire ni gaz parmi les matériaux à acheter. Choisissez l’extraction dans l’onglet Raffinage et marquez les autres matériaux dans la liste d’achats.",
       "value": "Compté comme coût",
       "spend": "Réellement payé",
       "inside": "Dont les vôtres",
       "own": "Produire {name} soi-même",
       "pi": "Planétaire",
-      "openPi": "Calculer en industrie planétaire",
       "basis": "Base du coût",
       "market": "Prix de vente actuel",
       "manual": "Saisie manuelle",
@@ -1307,7 +1313,13 @@
       "planets": "environ {n} planètes",
       "moved": "{n} autres matériaux sont de votre production, voir l’onglet Production propre.",
       "applied": "{name} est désormais produit par vous, avec production et dépenses renseignées.",
-      "mismatch": "Ce plan n’a pas besoin d’acheter {name}, rien n’a été ajouté."
+      "mismatch": "Ce plan n’a pas besoin d’acheter {name}, rien n’a été ajouté.",
+      "mining": "Extraire",
+      "open": {
+        "pi": "Calculer en industrie planétaire",
+        "mining": "Calculer en extraction"
+      },
+      "ores": "Vous extrayez {n} minerais vous-même, modifiables dans l’onglet Raffinage."
     }
   },
   "prices": {

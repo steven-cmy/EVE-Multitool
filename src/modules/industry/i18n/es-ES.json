@@ -1275,7 +1275,7 @@
       "count": "Incluye el impuesto de refinado, el transporte y los minerales comprados directamente.",
       "leftWorth": "Los minerales sobrantes suponen",
       "leftEnd": " y no se cuentan como ingreso.",
-      "ore": "Mena comprimida a comprar",
+      "ore": "Mena comprimida",
       "owned": "{n} ya en tu poder",
       "skip": "Omitir",
       "skipped": "Omitidas:",
@@ -1287,18 +1287,24 @@
       "buy": "Falta comprar",
       "left": "Sobra",
       "forRefining": "para refinar",
-      "chip": "Refinado {n} %"
+      "chip": "Refinado {n} %",
+      "mined": "Mineral que extraes tú",
+      "minedNote": "Cuenta por lo que daría venderlo ahora y se considera entregado donde se refina, sin transporte. Los minerales se extraen uno tras otro y luego se refinan.",
+      "unused": "No se usa esta vez",
+      "mineTime": "Extraerlo tarda {time}",
+      "buyInstead": "Comprar",
+      "mineApplied": "Ahora extraes tú {name}, con la producción por hora rellenada.",
+      "addMined": "Elige un mineral que extraer"
     },
     "supply": {
       "title": "Materiales que aportas tú",
       "note": "Podrías vender estos materiales, así que por defecto cuentan por lo que darían ahora, no como coste cero. Lo que pagas de verdad se muestra aparte.",
-      "empty": "Ningún material por comprar procede de la industria planetaria. Otros se pueden marcar como propios en la lista de compras.",
+      "empty": "Entre los materiales por comprar no hay productos planetarios ni gas. Elige extraer mineral en la pestaña de refinado y marca otros materiales como propios en la lista de compras.",
       "value": "Contado como coste",
       "spend": "Pago real",
       "inside": "De ellos, propios",
       "own": "Producir {name} tú mismo",
       "pi": "Planetaria",
-      "openPi": "Calcular en industria planetaria",
       "basis": "Base del coste",
       "market": "Lo que daría venderlo ahora",
       "manual": "Introducir a mano",
@@ -1307,7 +1313,13 @@
       "planets": "unos {n} planetas",
       "moved": "Otros {n} materiales son de producción propia; consulta esa pestaña.",
       "applied": "{name} pasa a ser producción propia, con producción y gasto rellenados.",
-      "mismatch": "Este plan no necesita comprar {name}, así que no se añadió nada."
+      "mismatch": "Este plan no necesita comprar {name}, así que no se añadió nada.",
+      "mining": "Extraer",
+      "open": {
+        "pi": "Calcular en industria planetaria",
+        "mining": "Calcular en minería"
+      },
+      "ores": "Extraes tú mismo {n} minerales; cámbialos en la pestaña de refinado."
     }
   },
   "prices": {

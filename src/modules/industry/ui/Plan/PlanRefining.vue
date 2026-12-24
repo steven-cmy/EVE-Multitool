@@ -9,6 +9,9 @@ import PriceText from '@/shared/price/PriceText.vue';
 import RefiningFacilityForm from '@/shared/refining/RefiningFacilityForm.vue';
 import { sendToRefining } from '@/shared/refining/queue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import PlanSource from './PlanSource.vue';
+import { supplyRequestQuery } from '@/modules/industry/domain/plan/supply';
+import { formatJobDuration } from '@/modules/industry/ui/format';
 import { useSystemNames } from './useSystemNames';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
@@ -36,6 +39,24 @@ const left = computed(() => minerals.value.reduce((sum, entry) => sum + entry.le
 const excluded = computed(() => store.state.refining.exclude);
 const exclude = (typeID: number) => store.setRefining({ exclude: [...excluded.value, typeID] });
 const allow = (typeID: number) => store.setRefining({ exclude: excluded.value.filter((id) => id !== typeID) });
+const sources = computed(() => [
+  { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
+  { value: 'mine' as const, label: i18n.t('plan.supply.mining') },
+]);
+/** 自己采的矿，这次没用上的也列出来 */
+const mined = computed(() =>
+  Object.entries(store.state.refining.mine).map(([id, perHour]) => {
+    const ore = offer.value?.ores.find((entry) => entry.typeID === Number(id));
+    return { typeID: Number(id), perHour, quantity: ore ? ore.quantity - ore.owned : 0, seconds: ore?.seconds ?? 0 };
+  }),
+);
+/** 能精炼出这份计划要的东西的矿，还没选的 */
+const oreOptions = computed(() =>
+  refinery.ores.value
+    .filter((ore) => store.state.refining.mine[ore.typeID] === undefined && ore.materials.some((material) => (offer.value?.minerals.get(material.materialTypeID)?.need ?? 0) > 0))
+    .map((ore) => ({ value: ore.typeID, label: props.nameOf(ore.typeID) })),
+);
+const miningLink = (typeID: number, quantity: number) => ({ name: 'mining', query: supplyRequestQuery({ typeID, need: Math.max(1, quantity), plan: store.activeId }) });
 const amount = (value: number) => Math.max(0, Math.ceil(value - 1e-6)).toLocaleString(i18n.locale.value);
 
 const openTool = () => {
@@ -110,7 +131,15 @@ const openTool = () => {
                   <td class="num">{{ (ore.yieldRatio * 100).toFixed(1) }}%</td>
                   <td class="num"><PriceText v-if="Number.isFinite(ore.unitPrice)" inline :value="ore.unitPrice" /><template v-else>—</template></td>
                   <td class="num"><PriceText inline compact :value="ore.cost" /></td>
-                  <td><n-button size="tiny" quaternary @click="exclude(ore.typeID)">{{ i18n.t('plan.refine.skip') }}</n-button></td>
+                  <td>
+                    <PlanSource
+                      :value="ore.mined ? 'mine' : 'buy'"
+                      :options="sources"
+                      :label="i18n.t('plan.tree.method')"
+                      @change="(value) => store.setMinedOre(ore.typeID, value === 'mine' ? 0 : undefined)"
+                    />
+                    <n-button v-if="!ore.mined" size="tiny" quaternary @click="exclude(ore.typeID)">{{ i18n.t('plan.refine.skip') }}</n-button>
+                  </td>
                 </tr>
               </tbody>
               <tfoot>
@@ -129,6 +158,38 @@ const openTool = () => {
         </p>
         <div v-if="offer.ores.length">
           <n-button size="small" @click="openTool">{{ i18n.t('plan.refine.open') }}</n-button>
+        </div>
+      </section>
+
+      <section class="bp-card">
+        <h3>{{ i18n.t('plan.refine.mined') }}</h3>
+        <p class="bp-note">{{ i18n.t('plan.refine.minedNote') }}</p>
+        <n-select
+          :value="null"
+          :options="oreOptions"
+          :placeholder="i18n.t('plan.refine.addMined')"
+          filterable
+          size="small"
+          class="plan-refine-pick"
+          @update:value="(typeID: number) => store.setMinedOre(typeID, 0)"
+        />
+        <div v-for="ore in mined" :key="ore.typeID" class="bp-row plan-refine-mined">
+          <TypeLabel :type-id="ore.typeID" :name="nameOf(ore.typeID)" />
+          <span class="num">{{ ore.quantity > 0 ? `× ${amount(ore.quantity)}` : i18n.t('plan.refine.unused') }}</span>
+          <label class="bp-field">
+            <span>{{ i18n.t('plan.shopping.selfRate') }}</span>
+            <n-input-number
+              size="small"
+              :value="ore.perHour ? Math.round(ore.perHour * 100) / 100 : null"
+              :min="0"
+              :show-button="false"
+              :placeholder="i18n.t('plan.supply.noRate')"
+              @update:value="(value: number | null) => store.setMinedOre(ore.typeID, value ?? 0)"
+            />
+          </label>
+          <span v-if="ore.seconds" class="bp-note">{{ i18n.t('plan.refine.mineTime', { time: formatJobDuration(ore.seconds) }) }}</span>
+          <router-link :to="miningLink(ore.typeID, ore.quantity)">{{ i18n.t('plan.supply.open.mining') }}</router-link>
+          <n-button size="tiny" quaternary @click="store.setMinedOre(ore.typeID, undefined)">{{ i18n.t('plan.refine.buyInstead') }}</n-button>
         </div>
       </section>
 
@@ -168,6 +229,12 @@ const openTool = () => {
 .plan-refine-place {
   flex: 1 1 240px;
   max-width: 380px;
+}
+.plan-refine-pick {
+  max-width: 320px;
+}
+.plan-refine-mined {
+  align-items: center;
 }
 .plan-refine-lead {
   margin: 0;

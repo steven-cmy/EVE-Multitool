@@ -1275,7 +1275,7 @@
       "count": "Includes refining tax, freight and minerals still bought directly.",
       "leftWorth": "Leftover minerals account for",
       "leftEnd": ", not counted as income.",
-      "ore": "Compressed ore to buy",
+      "ore": "Compressed ore",
       "owned": "{n} already owned",
       "skip": "Skip",
       "skipped": "Skipped:",
@@ -1287,18 +1287,24 @@
       "buy": "Still to buy",
       "left": "Left over",
       "forRefining": "for refining",
-      "chip": "Refined {n}%"
+      "chip": "Refined {n}%",
+      "mined": "Ore you mine",
+      "minedNote": "Costed at what it would sell for now and treated as delivered to the refining site, with no freight. Ores are mined one after another, then refined.",
+      "unused": "Not used this time",
+      "mineTime": "Mining takes {time}",
+      "buyInstead": "Buy instead",
+      "mineApplied": "{name} is now mined by you, with the hourly output filled in.",
+      "addMined": "Pick an ore to mine"
     },
     "supply": {
       "title": "Materials you supply yourself",
       "note": "You could sell these materials, so by default they cost what they would sell for now, not zero. What you actually pay is shown separately.",
-      "empty": "None of the materials to buy come from planetary industry. Other materials can be marked as self-made in the shopping list.",
+      "empty": "None of the materials to buy are planetary products or gas. Choose to mine ore in the Refining tab, and mark other materials as self-made in the shopping list.",
       "value": "Counted as cost",
       "spend": "Actually paid",
       "inside": "Of which your own",
       "own": "Produce {name} yourself",
       "pi": "Planetary",
-      "openPi": "Work out in planetary industry",
       "basis": "Cost basis",
       "market": "What selling now would bring",
       "manual": "Enter it yourself",
@@ -1307,7 +1313,13 @@
       "planets": "about {n} planets",
       "moved": "{n} more materials are your own supply. See the Own supply tab.",
       "applied": "{name} is now your own supply, with output and spending filled in.",
-      "mismatch": "This plan does not need to buy {name}, so nothing was added."
+      "mismatch": "This plan does not need to buy {name}, so nothing was added.",
+      "mining": "Mine it",
+      "open": {
+        "pi": "Work out in planetary industry",
+        "mining": "Work out in mining"
+      },
+      "ores": "{n} ores are mined by you. Change them in the Refining tab."
     }
   },
   "prices": {

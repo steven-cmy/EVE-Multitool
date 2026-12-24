@@ -160,7 +160,7 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
     legs.set(key, leg);
   };
   for (const bar of bars.values()) {
-    for (const step of transport?.inbound(bar.job) ?? []) place(step.key, 0, step.seconds, Math.max(0, latest(bar.job.key) - step.seconds), bar.job.key);
+    for (const step of transport?.inbound(bar.job) ?? []) place(step.key, step.start ?? 0, step.seconds, Math.max(0, latest(bar.job.key) - step.seconds), bar.job.key);
   }
   for (const link of links) {
     const step = lagStep(link.from, link.to);

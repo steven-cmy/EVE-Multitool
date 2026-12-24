@@ -3,7 +3,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { newSelfSource, supplyRequestQuery, supplyTotals } from '@/modules/industry/domain/plan/supply';
-import type { SelfSource } from '@/modules/industry/domain/plan/types';
+import type { SelfSource, SupplyTool } from '@/modules/industry/domain/plan/types';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -11,20 +11,21 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
-const { store, planetary } = props.data;
+const { store, supplies } = props.data;
 
 const rows = computed(() => {
   const plan = props.data.plan.value;
   if (!plan) return [];
   return [...plan.leaves]
-    .map(([typeID, need]) => ({ typeID, need, self: plan.nodes.get(typeID)?.self, pi: planetary.value.has(typeID) }))
-    .filter((row) => row.pi || row.self)
+    .map(([typeID, need]) => ({ typeID, need, self: plan.nodes.get(typeID)?.self, tool: supplies.value.get(typeID) }))
+    .filter((row) => row.tool || row.self)
     .sort((a, b) => Number(!!b.self) - Number(!!a.self) || a.typeID - b.typeID);
 });
-const totals = computed(() => (props.data.plan.value ? supplyTotals(props.data.plan.value) : undefined));
+const totals = computed(() => (props.data.plan.value ? supplyTotals(props.data.plan.value, props.data.refining.value) : undefined));
 const whole = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
 const patch = (typeID: number, change: Partial<SelfSource>) => store.setSelfSource(typeID, { ...(store.state.selfSources[typeID] ?? newSelfSource()), ...change });
-const toolLink = (typeID: number, need: number) => ({ name: 'pi', query: supplyRequestQuery({ typeID, need, plan: store.activeId ?? '' }) });
+const minedOres = computed(() => props.data.refining.value?.ores.filter((ore) => ore.mined).length ?? 0);
+const toolLink = (tool: SupplyTool, typeID: number, need: number) => ({ name: tool, query: supplyRequestQuery({ typeID, need, plan: store.activeId ?? '' }) });
 const basisOptions = computed(() => [
   { value: 'market', label: i18n.t('plan.supply.market') },
   { value: 'manual', label: i18n.t('plan.supply.manual') },
@@ -35,7 +36,8 @@ const basisOptions = computed(() => [
   <section class="bp-card">
     <h3>{{ i18n.t('plan.supply.title') }}</h3>
     <p class="bp-note">{{ i18n.t('plan.supply.note') }}</p>
-    <p v-if="!rows.length" class="bp-note">{{ i18n.t('plan.supply.empty') }}</p>
+    <p v-if="minedOres" class="bp-note">{{ i18n.t('plan.supply.ores', { n: minedOres }) }}</p>
+    <p v-if="!rows.length && !minedOres" class="bp-note">{{ i18n.t('plan.supply.empty') }}</p>
     <template v-else>
       <dl v-if="totals" class="plan-supply-totals">
         <div>
@@ -54,11 +56,11 @@ const basisOptions = computed(() => [
               size="small"
               :value="!!row.self"
               :aria-label="i18n.t('plan.supply.own', { name: nameOf(row.typeID) })"
-              @update:value="(on: boolean) => store.setSelfSource(row.typeID, on ? newSelfSource(row.pi ? 'pi' : undefined) : undefined)"
+              @update:value="(on: boolean) => store.setSelfSource(row.typeID, on ? newSelfSource(row.tool) : undefined)"
             />
             <TypeLabel :type-id="row.typeID" :name="nameOf(row.typeID)" />
             <span class="num">× {{ whole(row.need) }}</span>
-            <router-link v-if="row.pi" :to="toolLink(row.typeID, row.need)" class="plan-supply-link">{{ i18n.t('plan.supply.openPi') }}</router-link>
+            <router-link v-if="row.tool" :to="toolLink(row.tool, row.typeID, row.need)" class="plan-supply-link">{{ i18n.t(`plan.supply.open.${row.tool}`) }}</router-link>
           </div>
           <div v-if="row.self" class="bp-row">
             <label class="bp-field">

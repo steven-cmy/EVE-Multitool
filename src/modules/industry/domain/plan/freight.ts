@@ -176,7 +176,7 @@ export function planCargo(plan: ResolvedPlan, sites: FreightSites, extra?: Reado
       for (const material of inventionMaterials(node.invention)) load('in', sites.materials, sites.engineering, material.typeID, material.quantity);
     }
   }
-  for (const ore of refining?.ores ?? []) load('in', sites.materials, refining!.place, ore.typeID, ore.quantity - ore.owned);
+  for (const ore of refining?.ores ?? []) load('in', sites.materials, refining!.place, ore.typeID, ore.mined ? 0 : ore.quantity - ore.owned);
   for (const target of plan.targets) {
     const node = plan.nodes.get(target.typeID);
     if (made(node)) load('out', siteOfKind(node.recipe!.kind, sites), sites.products, target.typeID, target.quantity);
@@ -420,7 +420,7 @@ export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreigh
   // 矿的运费按价值摊到精炼出来的矿物上，用不上的那部分另外记
   const refined = new Map<number, number>();
   const { refining } = input;
-  const oreFreight = (refining?.ores ?? []).reduce((sum, ore) => sum + costOf('in', sites.materials, refining!.place, ore.typeID, ore.quantity - ore.owned), 0);
+  const oreFreight = (refining?.ores ?? []).reduce((sum, ore) => sum + costOf('in', sites.materials, refining!.place, ore.typeID, ore.mined ? 0 : ore.quantity - ore.owned), 0);
   if (refining && oreFreight !== 0) {
     const worth = (typeID: number, quantity: number) => quantity * (input.materialPrices.get(typeID) ?? Number.NaN);
     const all = [...refining.minerals.values()].reduce((sum, mineral) => sum + (mineral.refined > 0 ? worth(mineral.typeID, mineral.refined) : 0), 0);
@@ -483,6 +483,8 @@ export const WAIT_KEY = 'wait';
 export interface TransportStep {
   key: string;
   seconds: number;
+  /** 不是马上出发的，离现在多少秒才走；seconds 是送到的时间 */
+  start?: number;
 }
 
 export interface Transport {
@@ -494,11 +496,19 @@ export interface Transport {
   outbound: TransportStep[];
 }
 
-export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: FreightSites): Transport {
+/** 自己采的矿精炼出来以后才能运走：这一段路要晚多久出发 */
+export const legDelay = (leg: Pick<FreightLeg, 'kind' | 'from' | 'items'>, refining: RefiningMix | undefined): number =>
+  refining && refining.mineSeconds > 0 && leg.kind === 'in' && leg.from === refining.place && [...leg.items.keys()].some((typeID) => (refining.minerals.get(typeID)?.used ?? 0) > 0)
+    ? refining.mineSeconds
+    : 0;
+
+export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: FreightSites, refining?: RefiningMix): Transport {
   const byKey = new Map(freight.legs.map((leg) => [leg.key, leg]));
   const step = (kind: LegKind, from: number | undefined, to: number): TransportStep | undefined => {
     const leg = from ? byKey.get(legKey(kind, from, to)) : undefined;
-    return leg && leg.estimate.mode !== 'none' ? { key: leg.key, seconds: leg.estimate.seconds ?? 0 } : undefined;
+    if (!leg || leg.estimate.mode === 'none') return undefined;
+    const start = legDelay(leg, refining);
+    return { key: leg.key, seconds: start + (leg.estimate.seconds ?? 0), ...(start > 0 ? { start } : {}) };
   };
   const isScience = (job: PlanJob) => job.kind === 'invention' || job.kind === 'copying';
   return {
@@ -513,7 +523,12 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
         });
       const found = needs ? step('in', sites.materials, siteOfKind(job.kind, sites)) : undefined;
       // 自己产的要等产够
-      const own = isScience(job) ? 0 : Math.max(0, ...(node?.materials ?? []).map((material) => plan.nodes.get(material.typeID)).map((child) => (child?.self ? child.seconds : 0)));
+      const waits = (node?.materials ?? []).map(({ typeID }) => {
+        const child = plan.nodes.get(typeID);
+        if (child?.self) return child.seconds;
+        return refining && (refining.minerals.get(typeID)?.used ?? 0) > 0 ? refining.mineSeconds : 0;
+      });
+      const own = isScience(job) ? 0 : Math.max(0, ...waits);
       return [...(found ? [found] : []), ...(own > 0 ? [{ key: WAIT_KEY, seconds: own }] : [])];
     },
     lag: (from, to) => (isScience(from) || isScience(to) ? undefined : step('move', siteOfKind(from.kind, sites), siteOfKind(to.kind, sites))),

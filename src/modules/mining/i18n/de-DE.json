@@ -135,6 +135,12 @@
       "gas": "Gaswolke",
       "text": "Dieser Gegenstand steht im Reiter „{kind}“ des Bergbau-Werkzeugs, mit m³ und ISK pro Stunde für dein Schiff, deine Module und Fertigkeiten.",
       "open": "Im Bergbau-Werkzeug öffnen"
+    },
+    "plan": {
+      "need": "Der Produktionsplan braucht {name} × {n}",
+      "time": "Mit der Konfiguration oben {rate} pro Stunde, genug nach {time}",
+      "noRate": "Richte oben Schiff und Module ein, um die Dauer zu sehen.",
+      "back": "Im Plan verwenden"
     }
   }
 }
