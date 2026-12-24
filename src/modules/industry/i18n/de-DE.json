@@ -915,7 +915,8 @@
       "flow": "Baum",
       "list": "Tabelle",
       "cost": "Kostenaufteilung",
-      "gantt": "Gantt-Diagramm"
+      "gantt": "Gantt-Diagramm",
+      "capital": "Kapital"
     },
     "table": {
       "buy": "Kaufen",
@@ -1224,6 +1225,33 @@
       "lastsItem": "reicht für {n} weitere Sätze",
       "time": "Dauer",
       "foot": "Kosten inklusive Fracht, ohne Reste. Bestand, Vorrat und die Wirkung großer Aufträge auf Marktpreise sind nicht berücksichtigt."
+    },
+    "capital": {
+      "sellDays": "Tage bis zum Verkauf",
+      "sellNone": "Offen",
+      "sellAsk": "Wie lange der Verkauf dauert, legst du fest. Ohne Angabe endet die Kurve, sobald die Ware bereit ist, ohne Rückfluss.",
+      "sellNote": "Angenommen wird, dass alles an diesem Tag verkauft wird.",
+      "unknown": "Nicht berechenbar: Ein Preis fehlt, oder kein Charakter kann die Aufträge ausführen.",
+      "peak": "Höchststand",
+      "average": "Durchschnitt",
+      "after": "{time} nach Beginn",
+      "payback": "Zeit bis zum Verkauf",
+      "loss": "Der Plan macht Verlust, nicht alles kommt zurück.",
+      "yield": "Kapitalrendite",
+      "perDay": "{n} pro Tag",
+      "now": "Jetzt",
+      "time": "Zeit",
+      "table": "Als Tabelle anzeigen",
+      "chart": "Kapital im Zeitverlauf, Höchststand {peak} nach {time}",
+      "note": "Kapital sind bezahlte Kosten, die noch nicht durch Verkäufe zurückgeflossen sind. Wird Material zum Produkt, wechselt nur die Kategorie. Alle Materialien gelten als zu Beginn gekauft. Sicherheiten und vorhandener Bestand zählen nicht. Rendite = Gewinn geteilt durch durchschnittliches Kapital.",
+      "kind": {
+        "materials": "Material",
+        "making": "In Produktion",
+        "products": "Unverkaufte Produkte",
+        "transit": "Unterwegs",
+        "surplus": "Reste",
+        "fees": "Bezahlte Gebühren"
+      }
     }
   },
   "prices": {

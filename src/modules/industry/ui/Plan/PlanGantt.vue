@@ -3,8 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import { relatedJobs, timeTicks, type Gantt, type GanttBar, type GanttLane } from '@/modules/industry/domain/plan/gantt';
+import type { CapitalResult } from '@/modules/industry/domain/plan/capital';
 import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
 import type { CrewMember } from '@/modules/industry/domain/plan/assign';
+import { formatCompactPrice } from '@/shared/price/format';
 import './planCharts.css';
 
 /**
@@ -18,12 +20,16 @@ const props = defineProps<{
   /** 每一段路：运法和起止星系 */
   legs: readonly FreightLeg[];
   systemName: (systemID: number) => string;
+  /** 占用的资金，画在同一条时间轴上 */
+  capital?: CapitalResult;
+  now: number;
 }>();
 const focus = defineModel<number>('focus');
 const i18n = useI18n();
 
 const ROW = 34;
-const HEAD = 28;
+const AXIS = 28;
+const MONEY = 46;
 const BAR = 22;
 
 // ---- 大小 ----
@@ -68,7 +74,22 @@ const trips = computed(() =>
     return [{ ...bar, parts, leg, name, text }];
   }),
 );
-const topOf = (row: number) => HEAD + (trips.value.length + row) * ROW;
+const HEAD = computed(() => AXIS + (money.value ? MONEY : 0));
+/** 规划时从现在算起；执行中只画现在以后的 */
+const money = computed(() => {
+  const { capital } = props;
+  if (!capital || !(capital.peak.total > 0)) return undefined;
+  const from = Math.max(capital.start, props.now);
+  const shown = capital.points.filter((point, index) => (capital.points[index + 1]?.at ?? Infinity) > from && (point.at - from) / 1000 <= span.value);
+  if (!shown.length) return undefined;
+  const peak = Math.max(...shown.map((point) => point.total));
+  const level = (total: number) => AXIS + 4 + (1 - total / peak) * (MONEY - 8);
+  const at = (time: number) => x(Math.min(span.value, Math.max(0, (time - from) / 1000)));
+  const line = shown.flatMap((point, index) => [`${at(point.at)},${level(point.total)}`, `${at(shown[index + 1]?.at ?? Infinity)},${level(point.total)}`]);
+  const base = AXIS + MONEY - 4;
+  return { peak, path: `0,${base} ${line.join(' ')} ${x(span.value)},${base}` };
+});
+const topOf = (row: number) => HEAD.value + (trips.value.length + row) * ROW;
 const height = computed(() => topOf(lanes.value.length));
 const laneOf = computed(() => new Map(lanes.value.flatMap((lane, index) => lane.bars.map((bar) => [bar.job.key, index] as const))));
 const many = computed(() => new Set(lanes.value.map((lane) => lane.memberId)).size > 1);
@@ -120,7 +141,7 @@ const links = computed(() => {
       // 等的是开工前最后送到的那一批
       const from = Math.max(...trip.parts.map((part) => part.end).filter((end) => end <= bar.start + 1));
       if (!Number.isFinite(from) || !(related.value ? related.value.has(key) : critical)) return [];
-      return [{ key: `${trip.key}>${key}`, critical, path: curve(x(from), HEAD + row * ROW + ROW / 2, x(bar.start), middle(key)) }];
+      return [{ key: `${trip.key}>${key}`, critical, path: curve(x(from), HEAD.value + row * ROW + ROW / 2, x(bar.start), middle(key)) }];
     }),
   );
   const between = gantt.links
@@ -193,7 +214,11 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
 
     <div ref="scroller" class="plan-gantt-scroll">
       <div v-if="lanes.length" class="plan-gantt-stage" :style="{ width: `${labelWidth + plotWidth + 16}px`, height: `${height}px` }">
-        <div class="plan-gantt-labels" :style="{ width: `${labelWidth}px`, paddingTop: `${HEAD}px` }">
+        <div class="plan-gantt-labels" :style="{ width: `${labelWidth}px`, paddingTop: `${AXIS}px` }">
+          <div v-if="money" :style="{ height: `${MONEY}px` }" :title="i18n.t('plan.capital.note')">
+            <span>{{ i18n.t('plan.views.capital') }}</span>
+            <small>{{ i18n.t('plan.capital.peak') }} {{ formatCompactPrice(money.peak) }}</small>
+          </div>
           <div v-for="trip in trips" :key="trip.key" :style="{ height: `${ROW}px` }" :title="trip.text">
             <span>{{ i18n.t(`plan.freight.kind.${trip.leg.kind}`) }}</span>
             <small>{{ trip.name }}</small>
@@ -215,6 +240,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
               :title="i18n.t('plan.gantt.busy', { time: formatJobDuration(lane.busy) })"
             />
           </div>
+          <svg v-if="money" class="plan-gantt-money" :width="plotWidth" :height="HEAD" aria-hidden="true"><polygon :points="money.path" /></svg>
           <svg class="plan-gantt-links" :width="plotWidth" :height="height" aria-hidden="true">
             <path v-for="link in links" :key="link.key" :d="link.path" :class="{ 'is-critical': link.critical }" />
           </svg>
@@ -389,6 +415,15 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
   display: flex;
   align-items: center;
   border-bottom: 1px solid var(--line-soft);
+}
+.plan-gantt-money {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.plan-gantt-money polygon {
+  fill: color-mix(in srgb, var(--accent) 35%, transparent);
+  stroke: var(--accent);
 }
 .plan-gantt-links {
   position: absolute;

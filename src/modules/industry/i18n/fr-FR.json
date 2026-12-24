@@ -915,7 +915,8 @@
       "flow": "Arbre",
       "list": "Tableau",
       "cost": "Répartition des coûts",
-      "gantt": "Diagramme de Gantt"
+      "gantt": "Diagramme de Gantt",
+      "capital": "Capital"
     },
     "table": {
       "buy": "Achat",
@@ -1224,6 +1225,33 @@
       "lastsItem": "suffit pour {n} lots de plus",
       "time": "Durée",
       "foot": "Le coût comprend le transport, pas les restes. Stock, réserve et effet des gros volumes sur les prix ne sont pas pris en compte."
+    },
+    "capital": {
+      "sellDays": "Jours pour vendre les produits",
+      "sellNone": "Non défini",
+      "sellAsk": "Vous indiquez la durée de vente. Sans cela, la courbe s’arrête quand les produits sont prêts, sans retour des fonds.",
+      "sellNote": "On suppose que tout est vendu ce jour-là.",
+      "unknown": "Calcul impossible : il manque un prix, ou aucun personnage ne peut lancer les travaux.",
+      "peak": "Maximum",
+      "average": "Moyenne",
+      "after": "{time} après le début",
+      "payback": "Temps jusqu’à la vente",
+      "loss": "Ce plan est à perte : tout n’est pas récupéré.",
+      "yield": "Rendement du capital",
+      "perDay": "{n} par jour",
+      "now": "Maintenant",
+      "time": "Temps",
+      "table": "Afficher en tableau",
+      "chart": "Capital dans le temps, maximum {peak} après {time}",
+      "note": "Le capital est le coût déjà payé et pas encore récupéré par la vente. Un matériau devenu produit change seulement de catégorie. Tous les matériaux sont supposés achetés au début. Cautions et stock existant exclus. Rendement = bénéfice divisé par le capital moyen.",
+      "kind": {
+        "materials": "Matériaux",
+        "making": "En production",
+        "products": "Produits invendus",
+        "transit": "En transit",
+        "surplus": "Restes",
+        "fees": "Frais payés"
+      }
     }
   },
   "prices": {
