@@ -1,4 +1,4 @@
-import type { RouteLocationRaw } from 'vue-router';
+import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router';
 import type { BlueprintActivity } from '@/core/sde/types';
 
 /**
@@ -9,11 +9,11 @@ import type { BlueprintActivity } from '@/core/sde/types';
  */
 export const isReactionActivity = (activity: BlueprintActivity): boolean => activity === 'reaction';
 
-export const reactionLocation = (blueprintTypeID: number, runs?: number): RouteLocationRaw => ({
+export const reactionLocation = (blueprintTypeID: number, runs?: number, extra?: LocationQueryRaw): RouteLocationRaw => ({
   name: 'industry',
   query: runs
-    ? { activity: 'reaction', blueprint: String(blueprintTypeID), runs: String(runs) }
-    : { activity: 'reaction', blueprint: String(blueprintTypeID) },
+    ? { activity: 'reaction', blueprint: String(blueprintTypeID), runs: String(runs), ...extra }
+    : { activity: 'reaction', blueprint: String(blueprintTypeID), ...extra },
 });
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);

@@ -1320,6 +1320,15 @@
         "mining": "Calculer en extraction"
       },
       "ores": "Vous extrayez {n} minerais vous-même, modifiables dans l’onglet Raffinage."
+    },
+    "choice": {
+      "for": "Pour {name} dans le plan de production",
+      "back": "Utiliser dans le plan",
+      "add": "Ajouter {name} au plan de production",
+      "openInvention": "Ouvrir dans l’invention",
+      "openCopying": "Ouvrir dans la copie",
+      "applied": "Les réglages de {name} sont repris dans le plan.",
+      "mismatch": "Ce plan ne contient plus {name}, rien n’a été modifié."
     }
   },
   "prices": {

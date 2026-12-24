@@ -1320,6 +1320,15 @@
         "mining": "Work out in mining"
       },
       "ores": "{n} ores are mined by you. Change them in the Refining tab."
+    },
+    "choice": {
+      "for": "For {name} in the production plan",
+      "back": "Use in the plan",
+      "add": "Add {name} to the production plan",
+      "openInvention": "Open in invention",
+      "openCopying": "Open in copying",
+      "applied": "The settings for {name} are now in the plan.",
+      "mismatch": "This plan no longer contains {name}, so nothing was changed."
     }
   },
   "prices": {

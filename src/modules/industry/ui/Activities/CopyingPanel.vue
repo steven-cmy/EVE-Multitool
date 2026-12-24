@@ -17,11 +17,13 @@ import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { SCIENCE_SKILL, laboratorySlots } from '@/modules/industry/domain/blueprints/science';
 import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/modules/industry/domain/jobs/copying/copying';
+import { planLocation } from '@/modules/industry/domain/plan/entry';
 import { parseCopyingQuery } from '@/modules/industry/domain/jobs/copying/entry';
-import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import { estimatedItemValue, materialQuantity } from '@/modules/industry/domain/manufacturing';
 import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
@@ -109,6 +111,8 @@ const pickOwned = (row: EsiBlueprintRow) => {
 // 链接参数：?blueprint=<蓝图 id>[&runs=][&copies=]（物品详情页的入口用）
 // 从制造 / 研究切过来时带着 ME / TE：拷贝继承原蓝图的等级（只在这组参数变化时套用）
 let appliedKey = '';
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseCopyingQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
@@ -193,11 +197,14 @@ const manufacturedProduct = computed(() => blueprint.value?.activities.manufactu
 const manufactureCarry = computed(() =>
   manufacturedProduct.value ? { typeID: manufacturedProduct.value, me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true } : undefined,
 );
-const toManufacturing = () => {
-  if (!manufacturedProduct.value) return;
-  void router.push(
-    industryImportLocation({ typeID: manufacturedProduct.value, activity: 'manufacturing', me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true }),
-  );
+/** 计划里这个组件的 T1 拷贝改成自己拷 */
+const choice = computed(() => (request.value ? { typeID: request.value.typeID, invention: { t1: 'copy' as const } } : undefined));
+/** 现在算的就是计划要的那张蓝图 */
+const matches = computed(() => !!request.value && input.blueprint === parseCopyingQuery(route.query).blueprintTypeID);
+/** 「加入计划」：从计划来的带回那份计划，否则把这些拷贝能造的数量加成新目标 */
+const toPlan = () => {
+  if (matches.value && choice.value) void router.push(choiceLocation({ ...choice.value, plan: request.value!.plan }));
+  else if (manufacturedProduct.value) void router.push(planLocation(manufacturedProduct.value, input.runsPerCopy * input.copies * productQty.value, { me: input.me, te: input.te }));
 };
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 </script>
@@ -208,6 +215,13 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       <h2>{{ $t('copying.title') }}</h2>
       <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
     </header>
+    <PlanChoiceBar
+      v-if="request && matches"
+      :request="request"
+      matches
+      :name="nameOf(request.typeID)"
+      :choice="choice"
+    />
     <ActivityStage
       activity="copying"
       :api="api"
@@ -234,7 +248,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       :manufacture="manufactureCarry"
       :can-start="Boolean(manufacturedProduct)"
       :required-skills="blueprint && (blueprint.activities.copying?.skills ?? [])"
-      @start="toManufacturing"
+      @start="toPlan"
       @update:runs="(value: number) => (input.runsPerCopy = value)"
       @update:me="(value: number) => (input.me = value)"
       @update:te="(value: number) => (input.te = value)"

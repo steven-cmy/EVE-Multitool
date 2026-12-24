@@ -1320,6 +1320,15 @@
         "mining": "채굴에서 계산"
       },
       "ores": "직접 채굴하는 광석 {n}종은 정제 탭에서 바꿀 수 있습니다."
+    },
+    "choice": {
+      "for": "생산 계획의 {name}용",
+      "back": "계획에 사용",
+      "add": "생산 계획에 {name} 추가",
+      "openInvention": "발명에서 열기",
+      "openCopying": "복사에서 열기",
+      "applied": "{name} 설정을 계획에 적용했습니다.",
+      "mismatch": "이 계획에 {name}이(가) 없어 변경하지 않았습니다."
     }
   },
   "prices": {

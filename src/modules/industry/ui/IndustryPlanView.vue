@@ -42,6 +42,7 @@ import { canJumpTo } from '@/shared/route/jump';
 import { parseRouteOffer } from '@/shared/route/routePlan';
 import { defaultLeg } from '@/modules/industry/domain/plan/freight';
 import { applyOffer } from '@/modules/industry/domain/plan/freightRoute';
+import { parseChoice } from '@/modules/industry/domain/plan/choice';
 import { parsePlanQuery } from '@/modules/industry/domain/plan/entry';
 import { DEFAULT_ASSUMED_BLUEPRINT } from '@/modules/industry/domain/plan/resolve';
 import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
@@ -265,6 +266,37 @@ watch(
   },
   { immediate: true },
 );
+
+// 从发明、复制、反应页带回来的选择：?choose=<typeID>[&plan=|&qty=]&t1=&decryptor=&build=
+const choiceNote = ref<{ ok: boolean; typeID: number }>();
+watch(
+  [() => store.ready, data.bookReady, plan, () => route.query],
+  async ([ready, bookReady, current, query]) => {
+    const choice = parseChoice(query);
+    if (!choice || !ready || !bookReady || query === takenOffer) return;
+    if (choice.plan && choice.plan !== store.activeId && store.plans.some((entry) => entry.id === choice.plan)) {
+      await store.openPlan(choice.plan);
+      return;
+    }
+    // 加成新目标的不用等计划算好；改已有组件的要先看它还在不在
+    if (!choice.quantity && !current && store.state.targets.length) return;
+    takenOffer = query;
+    const { typeID, quantity: count, invention, build } = choice;
+    const recipe = data.book.value.get(typeID);
+    const ok = !!recipe && (count ? true : choice.plan === store.activeId && !!current?.nodes.has(typeID));
+    if (ok) {
+      if (count) {
+        store.addTarget(typeID, count);
+        store.useSiteFacilities();
+      }
+      for (const id of build ?? []) if (data.book.value.has(id)) store.setMethod(id, 'build');
+      if (invention && recipe.invention) store.setInventionPrefs(typeID, { t2: 'invent', ...invention });
+    }
+    choiceNote.value = { ok, typeID };
+    void router.replace({ name: 'industry-plan' });
+  },
+  { immediate: true },
+);
 const setSupply = (typeID: number, own: boolean) => store.setSelfSource(typeID, own ? newSelfSource(data.supplies.value.get(typeID)) : undefined);
 
 // 配方要求的技能：自定义角色档案里可以单独设等级
@@ -420,6 +452,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </li>
       </ul>
 
+      <n-alert v-if="choiceNote" :type="choiceNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="choiceNote = undefined">{{
+        i18n.t(choiceNote.ok ? 'plan.choice.applied' : 'plan.choice.mismatch', { name: nameOf(choiceNote.typeID) })
+      }}</n-alert>
       <n-skeleton v-if="!data.bookReady.value && !data.bookError.value" text :repeat="4" />
       <p v-else-if="!store.state.targets.length" class="bp-note plan-empty">
         {{ i18n.t('plan.empty') }}

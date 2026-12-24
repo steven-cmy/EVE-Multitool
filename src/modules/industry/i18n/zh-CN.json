@@ -1320,6 +1320,15 @@
         "mining": "在采矿里算"
       },
       "ores": "另有 {n} 种矿自己采，在“精炼”里改。"
+    },
+    "choice": {
+      "for": "为生产计划里的 {name} 计算",
+      "back": "用到计划里",
+      "add": "把 {name} 加到生产计划",
+      "openInvention": "在发明页打开",
+      "openCopying": "在复制页打开",
+      "applied": "{name} 的设置已经用到计划里。",
+      "mismatch": "这份计划里现在没有 {name}，所以没有改动。"
     }
   },
   "prices": {

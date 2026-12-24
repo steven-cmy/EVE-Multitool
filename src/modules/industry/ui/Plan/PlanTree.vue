@@ -58,7 +58,7 @@ const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
 /** 分摊到这一行的用量可能不足一个，小数保留一位 */
 const amount = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: value < 10 ? 1 : 0 });
-const { sources, supplySources, cheaper, taskLocation } = useNodeInfo();
+const { sources, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
 const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
   node.origin === 'library' ? (node.blueprint?.source ?? 'manual') : node.origin;
@@ -239,6 +239,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         :style="{ '--depth': row.depth }"
         :source="row.node.recipe!.invention!"
         :prefs="inventions[row.typeID] ?? defaultPrefs()"
+        :links="scienceLocations(row.node, inventions[row.typeID] ?? defaultPrefs())"
         :env="env"
         :decryptors="decryptors"
         :prices="prices"
