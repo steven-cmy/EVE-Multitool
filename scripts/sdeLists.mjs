@@ -9,6 +9,7 @@
  *  - modifiers    "施加属性:被修改属性" → 带有这种 dogma 效果修改关系的已发布物品 typeID（LIST_MODIFIERS）。
  *  - asteroidKinds 小行星分类下已发布分组 → 'ore' | 'ice' | 'moon'（按分组里物品的市场分组祖先判断）。
  *  - reactionRigs 反应改装件 [typeID, 尺寸(1547), 档次(422), 适用反应类型位掩码, 时间加成%, 材料加成%]。
+ *  - compressedOres 压缩矿 / 冰 / 月矿 [typeID, 每份个数, 精炼技能, 材料, 数量, 材料, 数量, …]，数量是一份的产出（产率 100% 时）。
  *  - reactionFormulaKinds 反应配方（蓝图）物品组 → 反应类型：SDE 只有组名（Composite / Polymer / Biochemical Reaction Formulas），
  *    按组名前缀判断；认不出的组（如 Molecular-Forged）不登记，界面让用户手选。
  */
@@ -49,6 +50,10 @@ const RIG_TIME_ATTR = 2713;
 const RIG_MATERIAL_ATTR = 2714;
 const RIG_SIZE_ATTR = 1547;
 const TECH_LEVEL_ATTR = 422;
+/** 物品对应的精炼技能 */
+const REPROCESSING_SKILL_ATTR = 790;
+/** 旧的 “Batch Compressed” 已淘汰，材料数量是 100 个的量，不收 */
+const COMPRESSED_PATTERN = /^compressed /i;
 
 /** 蓝图分类；反应配方组的名字都以 Reaction Formulas 结尾 */
 export const BLUEPRINT_CATEGORY_ID = 9;
@@ -67,6 +72,8 @@ export function createListsCollector({ effects }) {
   const modifiers = new Map(LIST_MODIFIERS.map(([from, to]) => [`${from}:${to}`, []]));
   /** @type {[number, number][]} 小行星分类下的已发布物品 [groupID, marketGroupID] */
   const asteroidTypes = [];
+  /** @type {Map<number, { portion: number, skill: number, materials: number[] }>} */
+  const compressed = new Map();
   /** @type {number[][]} */
   const reactionRigs = [];
   /** @type {Record<number, string>} */
@@ -82,9 +89,20 @@ export function createListsCollector({ effects }) {
     },
 
     /** 已发布物品：只记小行星分类的 [groupID, marketGroupID]，其余用不到 */
-    addType(typeID, groupID, marketGroupID, categoryID) {
+    addType(typeID, groupID, marketGroupID, categoryID, { name, portionSize } = {}) {
       if (categoryID === ASTEROID_CATEGORY_ID) {
+        if (COMPRESSED_PATTERN.test(name ?? '')) {
+          compressed.set(typeID, { portion: portionSize > 0 ? portionSize : 1, skill: 0, materials: [] });
+        }
         asteroidTypes.push([groupID, typeof marketGroupID === 'number' ? marketGroupID : 0]);
+      }
+    },
+
+    /** 精炼产出（typeMaterials.jsonl 的一行）；要在 addType 之后 */
+    addMaterials(record) {
+      const entry = compressed.get(record.typeID);
+      if (entry) {
+        entry.materials = (record.materials ?? []).flatMap((material) => [material.materialTypeID, material.quantity]);
       }
     },
 
@@ -96,6 +114,11 @@ export function createListsCollector({ effects }) {
         if (typeof value === 'number' && value !== 0) {
           list.push(record.typeID);
         }
+      }
+
+      const ore = compressed.get(record.typeID);
+      if (ore) {
+        ore.skill = values.get(REPROCESSING_SKILL_ATTR) ?? 0;
       }
 
       let rigKinds = 0;
@@ -163,6 +186,10 @@ export function createListsCollector({ effects }) {
         asteroidKinds,
         reactionRigs: reactionRigs.sort((a, b) => a[0] - b[0]),
         reactionFormulaKinds,
+        compressedOres: [...compressed]
+          .filter(([, entry]) => entry.materials.length > 0)
+          .sort((a, b) => a[0] - b[0])
+          .map(([typeID, entry]) => [typeID, entry.portion, entry.skill, ...entry.materials]),
       };
     },
   };

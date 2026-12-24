@@ -57,6 +57,17 @@ describe('构建期清单收集器（合成数据）', () => {
     ]);
   });
 
+  it('压缩矿：每份个数、精炼技能和一份的产出；原矿和没有产出的不收', () => {
+    const collector = createListsCollector({ effects });
+    collector.addType(40, 462, 30, 25, { name: 'Compressed Veldspar', portionSize: 100 });
+    collector.addType(41, 462, 30, 25, { name: 'Veldspar', portionSize: 100 });
+    collector.addType(42, 462, 30, 25, { name: 'Compressed Nothing', portionSize: 100 });
+    collector.addMaterials({ typeID: 40, materials: [{ materialTypeID: 34, quantity: 400 }] });
+    collector.addMaterials({ typeID: 41, materials: [{ materialTypeID: 34, quantity: 400 }] });
+    collector.addDogma({ typeID: 40, ...dogma({ 790: 60377 }) });
+    expect(collector.finish({ marketGroupParent: new Map() }).compressedOres).toEqual([[40, 100, 60377, 34, 400]]);
+  });
+
   it('小行星组按市场分组祖先分类：冰、月矿、其余为矿石；新增的月矿组自动归对', () => {
     const parents = new Map<number, number | undefined>([
       [10, 1855], // 冰矿子分组 → Ice Ores

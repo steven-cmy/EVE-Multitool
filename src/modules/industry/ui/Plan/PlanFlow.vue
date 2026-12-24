@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
@@ -28,7 +29,9 @@ const props = defineProps<{
   collapsed: ReadonlySet<number>;
   /** 每个物品的单价；自己造的是单位造价。价格没取完时为空 */
   units?: ReadonlyMap<number, number>;
-  prices: Map<number, number>;
+  prices: ReadonlyMap<number, number>;
+  /** 买压缩矿自己精炼的部分 */
+  refined?: RefiningMix;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   compares: ReadonlyMap<number, NodeCompare>;
@@ -269,6 +272,7 @@ const toggle = (typeID: number) => {
               <span v-if="entry.node.fromStock > 0" class="plan-flow-chip is-stock">{{
                 i18n.t('plan.tree.fromStock', { n: whole(entry.node.fromStock) })
               }}</span>
+              <span v-if="refinedShare(refined, entry.typeID) > 0" class="plan-flow-chip">{{ i18n.t('plan.refine.chip', { n: Math.round(refinedShare(refined, entry.typeID) * 100) }) }}</span>
               <span v-if="entry.uses > 1" class="plan-flow-chip">{{ i18n.t('plan.flow.uses', { n: entry.uses }) }}</span>
             </div>
             <button

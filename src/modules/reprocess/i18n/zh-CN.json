@@ -73,6 +73,13 @@
     "missingPrices": "{names} 缺少价格，按 0 计算。",
     "unrecognizedTitle": "无法识别",
     "unrefinableTitle": "不可精炼",
-    "leftoverNote": "直接卖出价值只统计被精炼的整份部分；不足一份的剩余留在机库里。"
+    "leftoverNote": "直接卖出价值只统计被精炼的整份部分；不足一份的剩余留在机库里。",
+    "deposit": {
+      "to": "记进囤货，地点",
+      "save": "记进囤货",
+      "saved": "已记进囤货",
+      "failed": "没有存进去，请再试一次。",
+      "note": "精炼好以后再记。成本按这些矿直接卖掉的钱加精炼税算，生产计划会先用它。"
+    }
   }
 }

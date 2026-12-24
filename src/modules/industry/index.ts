@@ -7,4 +7,6 @@ export { computeManufacturing, estimatedItemValue, manufacturingProfit } from '.
 export { withSkillLevel } from './domain/plan/skills';
 export { type CharacterProfile } from './domain/plan/types';
 export { useProfileStore } from './store/ProfileStore';
+export { useSiteStore } from './store/SiteStore';
+export { useStockpileStore } from './store/StockpileStore';
 export { formatJobDuration } from './ui/format';

@@ -4,9 +4,9 @@
  * 流程：同一物品先合并数量 → splitPortions 拆成整份与剩余 → 整批取整算产出 → 跨行合并产出 → 估价。
  * 不足一份的剩余不精炼，也不计入“直接卖出”的对比基数（对比的是同一批被精炼掉的东西）。
  */
-import { mergeOutputs, splitPortions, type OutputLine } from './catalog';
-import type { ReprocessItem } from './data';
-import { reprocessBatchOutput } from './yield';
+import { mergeOutputs, splitPortions, type OutputLine } from '@/shared/refining/catalog';
+import type { ReprocessItem } from '@/shared/refining/data';
+import { reprocessBatchOutput } from '@/shared/refining/yield';
 
 export interface InventoryLine {
   typeID: number;
@@ -132,4 +132,11 @@ export function computeInventory(
     difference: refinedValue - directValue,
     missingPrices: [...missing],
   };
+}
+
+/** 精炼出来的东西算多少成本：矿直接卖掉的钱加上精炼税，按各自的价值分；有缺价格的就不写成本 */
+export function depositCosts(inventory: InventoryResult): { typeID: number; quantity: number; cost?: number }[] {
+  const total = inventory.directValue + inventory.grossValue - inventory.refinedValue;
+  const known = inventory.missingPrices.length === 0 && inventory.grossValue > 0;
+  return inventory.outputs.map(({ typeID, quantity, value }) => ({ typeID, quantity, cost: known ? (total * value) / inventory.grossValue : undefined }));
 }

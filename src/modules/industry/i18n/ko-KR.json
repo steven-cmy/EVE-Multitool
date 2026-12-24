@@ -595,7 +595,8 @@
       "crew": "캐릭터와 슬롯",
       "optimize": "최적화",
       "freight": "운송",
-      "stockpile": "비축"
+      "stockpile": "비축",
+      "refine": "정제"
     },
     "shopping": {
       "copy": "목록 복사",
@@ -1102,7 +1103,9 @@
         "self": "{name} × {n} 직접 준비",
         "sell": "{name} × {n} 판매",
         "job": "{activity}: {name}, {runs}회",
-        "haul": "{what} 운송: {from} → {to}"
+        "haul": "{what} 운송: {from} → {to}",
+        "refine": "압축 광물 {n}종 정제",
+        "refineOne": "{name} × {n} 정제"
       },
       "act": {
         "buyAll": "모두 구매함",
@@ -1115,7 +1118,8 @@
           "self": "준비함",
           "haul": "도착함",
           "job": "인도함",
-          "sell": "판매함"
+          "sell": "판매함",
+          "refine": "정제 완료"
         },
         "edit": "실제 값 입력",
         "reset": "시작 전으로 되돌리기"
@@ -1252,6 +1256,40 @@
         "surplus": "남는 물건",
         "fees": "지불한 비용"
       }
+    },
+    "refine": {
+      "title": "미네랄을 살지, 압축 광물을 사서 정제할지",
+      "note": "압축된 광물, 얼음, 위성 광물 중 가장 저렴한 조합을 고릅니다. 직접 사는 편이 싼 미네랄은 그대로 삽니다.",
+      "use": "이 조합으로 구매",
+      "where": "정제 장소",
+      "place": {
+        "materials": "재료를 사는 곳",
+        "engineering": "제조하는 곳",
+        "reaction": "반응하는 곳"
+      },
+      "shared": "시설, 임플란트, 세율은 정제 페이지와 공유합니다. 스킬은 이 계획의 캐릭터를 따릅니다.",
+      "noData": "압축 광물 데이터를 불러올 수 없습니다.",
+      "nothing": "구매할 재료 중 정제로 얻을 수 있는 것이 없거나 가격이 없습니다.",
+      "direct": "지금은 직접 사는 편이 싸서 정제할 필요가 없습니다.",
+      "costDirect": "전부 직접 구매",
+      "costMix": "아래 조합",
+      "saves": "절약",
+      "count": "정제 세금, 운송비, 직접 사는 미네랄을 포함합니다.",
+      "leftWorth": "남는 미네랄 몫은",
+      "leftEnd": "이며 수입으로 계산하지 않습니다.",
+      "ore": "구매할 압축 광물",
+      "owned": "보유 {n}",
+      "skip": "제외",
+      "skipped": "제외한 것:",
+      "tax": "정제 세금",
+      "open": "정제 페이지에서 열기",
+      "minerals": "정제로 얻는 것",
+      "need": "필요",
+      "refined": "정제 획득",
+      "buy": "직접 구매",
+      "left": "남음",
+      "forRefining": "정제용",
+      "chip": "정제 {n}%"
     }
   },
   "prices": {

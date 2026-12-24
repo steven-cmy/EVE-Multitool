@@ -595,7 +595,8 @@
       "crew": "Characters & slots",
       "optimize": "Optimization",
       "freight": "Transport",
-      "stockpile": "Stockpile"
+      "stockpile": "Stockpile",
+      "refine": "Refining"
     },
     "shopping": {
       "copy": "Copy list",
@@ -1102,7 +1103,9 @@
         "self": "Gather {name} × {n}",
         "sell": "Sell {name} × {n}",
         "job": "{activity}: {name}, runs: {runs}",
-        "haul": "Haul {what}: {from} → {to}"
+        "haul": "Haul {what}: {from} → {to}",
+        "refine": "Refine {n} compressed ores",
+        "refineOne": "Refine {name} × {n}"
       },
       "act": {
         "buyAll": "All bought",
@@ -1115,7 +1118,8 @@
           "self": "Ready",
           "haul": "Arrived",
           "job": "Delivered",
-          "sell": "Sold"
+          "sell": "Sold",
+          "refine": "Refined"
         },
         "edit": "Enter actuals",
         "reset": "Mark as not started"
@@ -1252,6 +1256,40 @@
         "surplus": "Leftovers",
         "fees": "Fees paid"
       }
+    },
+    "refine": {
+      "title": "Buy minerals, or buy compressed ore and refine it",
+      "note": "Picks the cheapest mix of all compressed ore, ice and moon ore. Minerals that are cheaper to buy directly are still bought directly.",
+      "use": "Use this mix",
+      "where": "Refine at",
+      "place": {
+        "materials": "Where materials are bought",
+        "engineering": "Where manufacturing runs",
+        "reaction": "Where reactions run"
+      },
+      "shared": "Facility, implant and tax are shared with the refining page. Skills come from this plan’s character.",
+      "noData": "Compressed ore data could not be loaded.",
+      "nothing": "None of the materials to buy can come from refining, or their prices are missing.",
+      "direct": "Buying directly is cheaper right now, so there is nothing to refine.",
+      "costDirect": "Buy everything directly",
+      "costMix": "With the mix below",
+      "saves": "Saves",
+      "count": "Includes refining tax, freight and minerals still bought directly.",
+      "leftWorth": "Leftover minerals account for",
+      "leftEnd": ", not counted as income.",
+      "ore": "Compressed ore to buy",
+      "owned": "{n} already owned",
+      "skip": "Skip",
+      "skipped": "Skipped:",
+      "tax": "Refining tax",
+      "open": "Open in the refining page",
+      "minerals": "What refining gives",
+      "need": "Needed",
+      "refined": "Refined",
+      "buy": "Still to buy",
+      "left": "Left over",
+      "forRefining": "for refining",
+      "chip": "Refined {n}%"
     }
   },
   "prices": {

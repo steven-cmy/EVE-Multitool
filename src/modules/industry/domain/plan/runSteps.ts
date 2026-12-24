@@ -5,6 +5,7 @@
 import { inventionMaterials } from './chain';
 import type { AssignResult } from './assign';
 import { legItemCost, legKey, siteOfKind, WAIT_KEY, type FreightInput, type FreightSites, type LegKind, type PlanFreight, type Transport, type TransportStep } from './freight';
+import type { RefiningMix } from './refining';
 import type { PlanTarget, ResolvedPlan } from './resolve';
 import { ANYWHERE, gotOf, isOpen, partial, progressOf, settle, usable, type Flow, type Ledger, type PlanRun, type RunStep } from './run';
 import { runTotals, type RunTotals } from './runStock';
@@ -21,7 +22,7 @@ export function remainingTargets(targets: readonly PlanTarget[], ledger: Ledger)
 }
 
 /** 手上的货不在要用的地方：要跟着运的部分，路段 → 物品 → 数量 */
-export function stockCargo(plan: ResolvedPlan, sites: FreightSites, ledger: Ledger, targets: readonly PlanTarget[]): Map<string, Map<number, number>> {
+export function stockCargo(plan: ResolvedPlan, sites: FreightSites, ledger: Ledger, targets: readonly PlanTarget[], refining?: RefiningMix): Map<string, Map<number, number>> {
   const cargo = new Map<string, Map<number, number>>();
   const load = (kind: LegKind, from: number, to: number, typeID: number, quantity: number) => {
     if (!(quantity > 1e-6)) return;
@@ -57,6 +58,7 @@ export function stockCargo(plan: ResolvedPlan, sites: FreightSites, ledger: Ledg
     }
     for (const [typeID, quantity] of node.invention?.covered ?? []) needs.push({ typeID, quantity, place: sites.engineering });
   }
+  for (const ore of refining?.ores ?? []) needs.push({ typeID: ore.typeID, quantity: ore.owned, place: refining!.place });
   // 先让每一处用掉本地的，剩下的缺口再从别处运
   for (const need of needs) need.quantity -= use(need.place, need.typeID, need.quantity);
   for (const need of needs) need.quantity -= use(ANYWHERE, need.typeID, need.quantity);
@@ -141,6 +143,7 @@ export interface StepInput {
   freightInput: Pick<FreightInput, 'volumes' | 'materialPrices' | 'productPrices'>;
   assignment: AssignResult;
   shopping: readonly ShoppingLine[];
+  refining?: RefiningMix;
   /** 用户要的全部目标，不是还没造的 */
   targets: readonly PlanTarget[];
   /** 成品送到，离现在多少秒 */
@@ -185,6 +188,22 @@ export function buildSteps(input: StepInput): RunStep[] {
       cost: known(node.self.unitCost * quantity),
       start: now,
       end: at(node.seconds),
+    });
+  }
+
+  if (input.refining?.ores.length) {
+    const { ores, minerals, place, tax } = input.refining;
+    // 矿运到了才能精炼
+    const arrive = Math.max(0, ...freight.legs.filter((leg) => leg.to === place && ores.some((ore) => leg.items.has(ore.typeID))).map((leg) => leg.estimate.seconds ?? 0));
+    add('refine', {
+      kind: 'refine',
+      takes: ores.map((ore) => ({ typeID: ore.typeID, quantity: ore.quantity, place })),
+      gives: [...minerals.values()]
+        .filter((mineral) => mineral.refined > 0)
+        .map(({ typeID, refined }) => ({ typeID, quantity: refined, place, cost: known(refined * (input.freightInput.materialPrices.get(typeID) ?? Number.NaN)) })),
+      cost: known(tax),
+      start: at(arrive),
+      end: at(arrive),
     });
   }
 

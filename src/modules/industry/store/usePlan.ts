@@ -6,6 +6,7 @@ import { loadFacility, type LoadedFacility } from '@/modules/industry/store/plan
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { usePlanCrew } from '@/modules/industry/store/usePlanCrew';
 import { ISOTOPES, systemOfLocation, usePlanFreight } from '@/modules/industry/store/usePlanFreight';
+import { usePlanRefining } from '@/modules/industry/store/usePlanRefining';
 import { usePlanOwned } from '@/modules/industry/store/usePlanOwned';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import { useTypeNames } from '@/shared/type/useTypeNames';
@@ -41,6 +42,7 @@ import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
+import { refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
@@ -368,7 +370,8 @@ export function usePlan() {
       stockpile: run.value ? run.value.sites.stockpile : pileStock.value.size ? pilePlace.value : undefined,
     };
   });
-  const industryPrices = useIndustryPrices(computed(() => [...new Set([...universe.value, ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])]));
+  const refinery = usePlanRefining({ state: computed(() => store.state.refining), sites: freightSites, level: (skillID) => profileSkillLevel(character.value, skillID) });
+  const industryPrices = useIndustryPrices(computed(() => [...new Set([...universe.value, ...(universe.value.length ? refinery.typeIDs.value : []), ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])]));
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
   const priceProgress = industryPrices.progress;
@@ -377,7 +380,7 @@ export function usePlan() {
   const freightData = usePlanFreight({
     sites: freightSites,
     state: computed(() => store.state.freight),
-    typeIDs: universe,
+    typeIDs: computed(() => [...new Set([...universe.value, ...refinery.typeIDs.value])]),
     level: (skillID) => profileSkillLevel(character.value, skillID),
     prices: materialPrices,
   });
@@ -397,11 +400,11 @@ export function usePlan() {
     return used && pileLedger(target, used);
   };
   /** 手上的货不在要用的地方，也要运 */
-  const cargoOf = (target: ResolvedPlan) => {
+  const cargoOf = (target: ResolvedPlan, mix?: RefiningMix) => {
     const have = ledgerFor(target);
-    return have && stockCargo(target, freightSites.value, have, ledger.value ? store.state.targets : []);
+    return have && stockCargo(target, freightSites.value, have, ledger.value ? store.state.targets : [], mix);
   };
-  const freightOf = (target: ResolvedPlan) => planFreight(target, { ...freightInput.value, extra: cargoOf(target) });
+  const freightOf = (target: ResolvedPlan, mix?: RefiningMix) => planFreight(target, { ...freightInput.value, extra: cargoOf(target, mix), refining: mix });
   /** 这份计划里用到某种材料的只有反应 */
   const reactionOnly = computed(() => {
     const used = new Map<number, boolean>();
@@ -468,11 +471,26 @@ export function usePlan() {
   const { rates, brokerApplies } = fees;
   const pricesLoading = industryPrices.loading;
 
-  const summarize = (target: ResolvedPlan) => {
-    const moved = freightOf(target);
-    return summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock) });
+  // ---- 精炼：买压缩矿代替一部分矿物。先按没有精炼时的运费挑矿，不会互相等 ----
+  const baseFreight = computed(() => (plan.value ? freightOf(plan.value) : undefined));
+  const mixOf = (target: ResolvedPlan) =>
+    pricesLoading.value ? undefined : refinery.mixOf(target, materialPrices.value, rateOf.value.inbound, onHand.value);
+  const mixFor = (target: ResolvedPlan) => {
+    const mix = store.state.refining.enabled ? mixOf(target) : undefined;
+    return mix?.ores.length ? mix : undefined;
   };
-  const freight = computed(() => (plan.value ? freightOf(plan.value) : undefined));
+  /** 现在这份计划最省钱的搭配，没启用时也算给人看 */
+  const refiningOffer = computed(() => (plan.value && (refinery.open.value || store.state.refining.enabled) ? mixOf(plan.value) : undefined));
+  const refining = computed(() => (store.state.refining.enabled && refiningOffer.value?.ores.length ? refiningOffer.value : undefined));
+  /** 材料实际的单价：精炼来的按摊到的矿钱 */
+  const paidPrices = computed(() => (plan.value ? refinedPrices(plan.value, materialPrices.value, refining.value) : materialPrices.value));
+
+  const summarize = (target: ResolvedPlan) => {
+    const mix = mixFor(target);
+    const moved = freightOf(target, mix);
+    return summarizePlan(target, refinedPrices(target, materialPrices.value, mix), productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock), refining: mix });
+  };
+  const freight = computed(() => (plan.value && refining.value ? freightOf(plan.value, refining.value) : baseFreight.value));
   /** 这份计划用掉的囤货 */
   const pile = computed(() => (plan.value ? withPileFreight(usedPile(plan.value), freight.value?.stock) : undefined));
   /** 图上标运输用：每种物品的运费和时间，两个物品之间走哪一段路 */
@@ -483,7 +501,7 @@ export function usePlan() {
   const rateOf = computed(() =>
     freightRates({
       ...freightInput.value,
-      loads: new Map(freight.value?.legs.map((leg) => [leg.key, leg.load])),
+      loads: new Map(baseFreight.value?.legs.map((leg) => [leg.key, leg.load])),
       reactionOnly: (typeID) => reactionOnly.value.get(typeID) === true,
       recipeKind: (typeID) => book.value.get(typeID)?.kind,
     }),
@@ -491,7 +509,12 @@ export function usePlan() {
   const landedPrices = computed(() => {
     const landed = new Map<number, number>();
     for (const [typeID, price] of materialPrices.value) {
-      const cost = price + rateOf.value.inbound(typeID);
+      // 精炼来的那部分：摊到的矿钱和税，运费按在哪里精炼算
+      const mineral = refining.value?.minerals.get(typeID);
+      const share = refinedShare(refining.value, typeID);
+      const own = refining.value?.place === (freightSites.value.materials ?? 0);
+      const inbound = rateOf.value.inbound(typeID);
+      const cost = share > 0 ? price + inbound + share * (mineral!.unitCost - price + (own ? 0 : mineral!.unitFreight - inbound)) : price + inbound;
       if (Number.isFinite(cost)) landed.set(typeID, cost);
     }
     return landed;
@@ -540,12 +563,12 @@ export function usePlan() {
     }
     return result;
   });
-  const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value, onHand.value) : []));
+  const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value, onHand.value, refining.value) : []));
 
   /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
-  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value, freight.value, pile.value) : undefined));
+  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, paidPrices.value, freight.value, pile.value) : undefined));
   /** 成本构成，和从售价到利润依次扣掉的各项 */
-  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, materialPrices.value, freight.value, pile.value) : undefined));
+  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, paidPrices.value, freight.value, pile.value) : undefined));
   const steps = computed(() =>
     summary.value && breakdown.value ? priceSteps(summary.value, breakdown.value.of().parts, rates.value, brokerApplies.value) : undefined,
   );
@@ -577,7 +600,7 @@ export function usePlan() {
   const transport = computed(() => {
     if (!plan.value || !freight.value) return undefined;
     const base = planTransport(plan.value, freight.value, freightSites.value);
-    const extra = cargoOf(plan.value);
+    const extra = cargoOf(plan.value, refining.value);
     const have = ledgerFor(plan.value);
     return have && extra ? withArrivals(base, plan.value, freight.value, freightSites.value, have, extra, now.value) : base;
   });
@@ -606,6 +629,7 @@ export function usePlan() {
         freightInput: freightInput.value,
         assignment: assignment.value,
         shopping: shopping.value,
+        refining: refining.value,
         targets: store.state.targets,
         delivered: Math.max(assignment.value.makespan + outbound, ...coming),
         netPrice: (typeID) => {
@@ -667,8 +691,9 @@ export function usePlan() {
         inventionOption: resolve.inventionOption,
         bpcPurchase: resolve.bpcPurchase,
       });
-      const moved = planFreight(target, freightInput.value);
-      const total = summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved });
+      const mix = mixFor(target);
+      const moved = planFreight(target, { ...freightInput.value, refining: mix });
+      const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, refining: mix });
       const placed = members.value.length
         ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value) })
         : undefined;
@@ -709,6 +734,10 @@ export function usePlan() {
     now,
     ledger,
     freshSteps,
+    refinery,
+    refiningOffer,
+    refining,
+    paidPrices,
     freight,
     itemFreight,
     edgeLeg,

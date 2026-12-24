@@ -12,6 +12,7 @@ import {
 } from '@/modules/industry/domain/plan/types';
 import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { defaultLeg, type LegSettings } from '@/modules/industry/domain/plan/freight';
+import type { RefiningState } from '@/modules/industry/domain/plan/refining';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import type { PlanRun } from '@/modules/industry/domain/plan/run';
 import { leftoversOf, unusedPile } from '@/modules/industry/domain/plan/runStock';
@@ -333,6 +334,9 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setStockEnabled(enabled: boolean) {
     state.value.stock.enabled = enabled;
   }
+  function setRefining(patch: Partial<RefiningState>) {
+    state.value.refining = { ...state.value.refining, ...patch };
+  }
   function setSellDays(days: number | undefined) {
     state.value.sellDays = days;
   }
@@ -515,6 +519,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setStockEnabled,
     setStockEsi,
     setSellDays,
+    setRefining,
     setUsePile,
     setPilePlace,
     beginRun,

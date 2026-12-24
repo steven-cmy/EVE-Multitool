@@ -13,7 +13,7 @@ type Outcome = 'done' | 'lost' | 'late' | 'failed';
 const pieces = partial(props.step);
 const selling = props.step.kind === 'sell';
 const courier = props.step.leg?.mode === 'courier';
-const outcomes: Outcome[] = pieces ? [] : props.step.leg ? ['done', 'lost', 'late'] : ['done', 'failed', 'late'];
+const outcomes: Outcome[] = pieces || props.step.kind === 'refine' ? [] : props.step.leg ? ['done', 'lost', 'late'] : ['done', 'failed', 'late'];
 const outcome = ref<Outcome>(outcomes.find((entry) => entry === props.step.issue) ?? 'done');
 const flows = outputOf(props.step);
 

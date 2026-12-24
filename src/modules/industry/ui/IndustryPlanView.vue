@@ -8,6 +8,7 @@ import FacilityDrawer from '@/modules/industry/ui/Plan/FacilityDrawer.vue';
 import FacilityPanel from '@/modules/industry/ui/Plan/FacilityPanel.vue';
 import JobTable from '@/modules/industry/ui/Plan/JobTable.vue';
 import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
+import PlanRefining from '@/modules/industry/ui/Plan/PlanRefining.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
 import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
@@ -182,7 +183,7 @@ const score = computed<RowScore | undefined>(() => {
   // 差额大的在前，不论哪一边更省
   return (typeID, quantity) => {
     const node = plan.value?.nodes.get(typeID);
-    const diff = node && rowAmounts(node, quantity, data.compares.value.get(typeID), data.materialPrices.value.get(typeID)).diff;
+    const diff = node && rowAmounts(node, quantity, data.compares.value.get(typeID), data.paidPrices.value.get(typeID)).diff;
     return diff === undefined ? undefined : Math.abs(diff);
   };
 });
@@ -212,7 +213,7 @@ const anyBuilt = computed(() => buildIds.value.some((typeID) => !targetIds.value
 const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning || !!data.pile.value);
 
 // ---- 标签与抽屉 ----
-const TABS = ['shopping', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
+const TABS = ['shopping', 'refine', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
 const tab = ref<(typeof TABS)[number]>('shopping');
 
 // 从星图带回路线：?key=<哪一段路>&from=&to=&…，等星系数据下载好再采用
@@ -434,7 +435,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :plan="plan"
             :collapsed="collapsed"
             :units="data.costs.value?.units"
-            :prices="data.materialPrices.value"
+            :prices="data.paidPrices.value"
+            :refined="data.refining.value"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
             :compares="data.compares.value"
@@ -461,7 +463,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :rows="rows"
             :compares="data.compares.value"
             :units="data.costs.value?.units"
-            :prices="data.materialPrices.value"
+            :prices="data.paidPrices.value"
+            :refined="data.refining.value"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
             :evaluations="data.optimal.value?.evaluations"
@@ -567,6 +570,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :prices-loading="data.pricesLoading.value"
             @self="(typeID, source) => store.setSelfSource(typeID, source)"
           />
+        </section>
+        <section v-if="tab === 'refine'">
+          <PlanRefining :data="data" :name-of="nameOf" />
         </section>
         <section v-if="tab === 'freight'">
           <n-alert v-if="routeNote" :type="routeNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="routeNote = undefined">{{
