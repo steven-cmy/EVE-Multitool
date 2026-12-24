@@ -715,15 +715,13 @@
       "objectiveLabel": "Objetivo",
       "objective": {
         "minCost": "Menor coste",
-        "maxProfit": "Mayor beneficio",
-        "maxIskPerHour": "Mayor ISK por hora",
+        "maxIskPerHour": "Mayor beneficio por hora de trabajo",
         "minTime": "Menor tiempo",
         "minCapital": "Menor capital inmovilizado",
         "maxReturn": "Mayor rentabilidad del capital"
       },
       "objectiveNote": {
-        "minCost": "Elige comprar o fabricar por objeto para minimizar el ISK total (materiales + trabajos + invención esperada).",
-        "maxProfit": "Igual que menor coste, pero cada hora de trabajo se valora con el valor de abajo (objetivos e ingresos fijos). Con 0 equivale a menor coste.",
+        "minCost": "Elige comprar o fabricar por objeto para minimizar el ISK total (materiales + trabajos + invención esperada). Con precios de venta fijos, el menor coste es también el mayor beneficio. Si indicas un valor por hora de trabajo, cada hora también cuenta como coste.",
         "maxIskPerHour": "Maximiza beneficio ÷ horas de trabajo totales (iterativo). Los planes sin trabajos no tienen cifra por hora y se omiten; el valor de abajo es un mínimo.",
         "minTime": "Finalización más rápida: se compra todo lo que tiene precio, pero los objetivos se fabrican.",
         "minCapital": "Prueba a comprar o fabricar cada componente, recorre todo el plan en el tiempo y busca el máximo más bajo. El origen de los planos, la producción planetaria y el transporte no cambian.",
@@ -758,8 +756,9 @@
       "searching": "Comparando, {n} probados…",
       "stopped": "Detenido tras {n} intentos. Puede haber uno mejor. Aplícalo para seguir buscando.",
       "unmetProfit": "Ninguna opción alcanza ese beneficio. El mayor encontrado es",
-      "unmetBudget": "Ninguna opción respeta ese límite. El máximo más bajo encontrado es",
-      "compare": "Comparar capital"
+      "unmetBudget": "Ninguna opción da beneficio y respeta el límite. La más cercana: beneficio",
+      "compare": "Comparar capital",
+      "allLoss": "Ninguna opción probada da beneficio, así que la rentabilidad no significa nada aquí. Usa menor coste o menor capital inmovilizado. El mejor beneficio encontrado es"
     },
     "inv": {
       "t2": "Copia de plano T2",

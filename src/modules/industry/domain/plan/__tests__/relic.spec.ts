@@ -52,7 +52,7 @@ describe('T3：古文物算进计划', () => {
     expect(inventionCandidates(book.get(HULL)!, { t2: 'invent', t1: 'auto', decryptor: 'none', relic: WRECKED }, []).map((entry) => entry.option?.relic)).toEqual([WRECKED]);
   });
   it('别的材料缺价格时，仍按古文物和任务的钱挑最便宜的', () => {
-    const pick = (table: Map<number, number>) => inventionResolvers({ book, env, prices: table, objective: 'maxProfit' }).inventionOption(HULL, 1)?.relic;
+    const pick = (table: Map<number, number>) => inventionResolvers({ book, env, prices: table, objective: 'minCost' }).inventionOption(HULL, 1)?.relic;
     expect(pick(prices)).toBe(WRECKED);
     expect(pick(new Map([...prices].filter(([typeID]) => typeID !== T.trit)))).toBe(WRECKED);
   });

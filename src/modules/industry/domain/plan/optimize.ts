@@ -6,7 +6,7 @@
  *  - 需求量与买 / 造互相影响（一个节点改成买，下层需求就变了），所以「展开 → DP → 再展开」迭代到决定不再变化，
  *    最多 MAX_ITERATIONS 次，不收敛给出 iterations 警告；
  *  - 目标产物本身始终推荐「造」（买目标要用户自己固定）；
- *  - 目标：minCost 只看钱；maxProfit 把每个任务小时折成 slotHourValue 的钱（目标产出固定时收入不变，所以等价于带时间成本的最低成本）；
+ *  - 目标：minCost 看总花费，填了 slotHourValue 时每个任务小时也折成钱（目标产出固定时收入不变，所以成本最低就是利润最高）；
  *    maxIskPerHour 用 Dinkelbach 迭代最大化「利润 ÷ 任务总小时」；minTime 能买就买，时间最短；
  *  - T2 产物同时在「买 BPC / 发明」「买 T1 BPC / 拷贝」「解码器」三个维度里选期望成本最低的组合。
  *  - 槽位约束（capacity，仅 maxIskPerHour）：给定各槽位池在计划窗口内的可用槽位秒数，超出时只保留「自造节省 ÷ 增加的任务小时」
@@ -62,7 +62,7 @@ export interface OptimizeInput {
   /** 自己造的组件搬到下一步的运费（每个）；缺省 0 */
   transfer?: (typeID: number) => number;
   objective: Objective;
-  /** 一个任务小时值多少 ISK（maxProfit 的时间成本；maxIskPerHour 的下限），缺省 0 */
+  /** 一个任务小时值多少 ISK（minCost 的时间成本；maxIskPerHour 的下限），缺省 0 */
   slotHourValue?: number;
   decryptors?: readonly PricedDecryptor[];
   /** 各 T2 产物的发明偏好（缺省 = DEFAULT_INVENTION_PREFS） */
@@ -336,7 +336,7 @@ export function inventionResolvers(input: {
       return price === undefined ? undefined : { cost: price, seconds: 0 };
     },
     priceOf,
-    lambda: input.objective === 'maxProfit' ? (input.slotHourValue ?? 0) : 0,
+    lambda: (input.objective ?? 'minCost') === 'minCost' ? (input.slotHourValue ?? 0) : 0,
     objective: input.objective === 'minTime' ? 'minTime' : 'minCost',
     assumed: input.assumed ?? DEFAULT_ASSUMED_BLUEPRINT,
     library: input.library,
@@ -601,7 +601,7 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     for (const [key, value] of Object.entries(input.overrides)) if (value === 'buy' || value === 'build') map.set(Number(key), value);
     return map;
   };
-  const baseLambda = input.objective === 'maxProfit' || input.objective === 'maxIskPerHour' ? Math.max(0, input.slotHourValue ?? 0) : 0;
+  const baseLambda = input.objective === 'minCost' || input.objective === 'maxIskPerHour' ? Math.max(0, input.slotHourValue ?? 0) : 0;
   let lambda = baseLambda;
   let output = solve(input, lambda);
   let plan = resolveOptimal(input, output.methods, output.candidates);

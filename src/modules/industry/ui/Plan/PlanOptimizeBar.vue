@@ -17,12 +17,12 @@ interface Simulated {
 }
 
 /**
- * 顶部「当前 vs 最优」：优化目标、任务小时价值、当前方案与最优方案的成本 / 利润 / 每小时 ISK / 时间并排，
+ * 顶部「当前 vs 最优」：优化目标、任务小时价值、当前方案与最优方案的成本 / 利润 / 每任务小时 ISK / 时间并排，
  * 「采用最优」把每个组件的来源换成最优方案里的。可只看和最优不同的节点。
  */
 const props = defineProps<{
   objective: Objective;
-  slotHourValue: number;
+  jobHourValue: number;
   plan: ResolvedPlan;
   summary: PlanSummary;
   optimal?: OptimizeResult;
@@ -57,9 +57,9 @@ const emit = defineEmits<{
 }>();
 const i18n = useI18n();
 
-const OBJECTIVES: Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
+const OBJECTIVES: Objective[] = ['minCost', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
 const options = computed(() => OBJECTIVES.map((value) => ({ value, label: i18n.t(`plan.opt.objective.${value}`) })));
-const showSlot = computed(() => props.objective === 'maxProfit' || props.objective === 'maxIskPerHour');
+const showSlot = computed(() => props.objective === 'minCost' || props.objective === 'maxIskPerHour');
 
 const byCapital = computed(() => isCapitalObjective(props.objective));
 /** 找到的最好的也不符合条件 */
@@ -82,7 +82,8 @@ interface Column {
 const column = (plan: ResolvedPlan, summary: PlanSummary, capital: Simulated | undefined): Column => ({
   cost: summary.goodsCost,
   profit: summary.profit,
-  perHour: summary.perCriticalHour,
+  // 和“每个任务小时赚最多”用同一个算法
+  perHour: summary.perTaskHour,
   critical: plan.criticalSeconds,
   total: plan.totalSeconds,
   peak: capital?.capital.peak.total,
@@ -106,7 +107,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </label>
       <label v-if="showSlot" class="bp-field">
         <span>{{ i18n.t('plan.opt.slotValue') }}</span>
-        <n-input-number :value="slotHourValue" :min="0" :precision="0" size="small" style="width: 150px" @update:value="(v: number | null) => emit('slot', v ?? 0)">
+        <n-input-number :value="jobHourValue" :min="0" :precision="0" size="small" style="width: 150px" @update:value="(v: number | null) => emit('slot', v ?? 0)">
           <template #suffix>ISK/h</template>
         </n-input-number>
       </label>
@@ -156,7 +157,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
           </td>
         </tr>
         <tr>
-          <th>{{ i18n.t('plan.summary.perCriticalHour') }}</th>
+          <th>{{ i18n.t('plan.summary.perTaskHour') }}</th>
           <td class="num"><PriceText v-if="current.perHour !== undefined" inline compact :value="current.perHour" /><template v-else>—</template></td>
           <td class="num"><PriceText v-if="best?.perHour !== undefined" inline compact :value="best.perHour" /><template v-else>—</template></td>
         </tr>
@@ -189,8 +190,9 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       <p v-if="searching" class="bp-note" role="status">{{ i18n.t('plan.opt.searching', { n: tried }) }}</p>
       <p v-else-if="!best && !props.best" class="bp-note">{{ i18n.t('plan.capital.unknown') }}</p>
       <p v-else-if="unmet" class="bp-note bp-warn" role="status">
-        {{ i18n.t(objective === 'minCapital' ? 'plan.opt.unmetProfit' : 'plan.opt.unmetBudget') }}
-        <PriceText v-if="Number.isFinite(objective === 'minCapital' ? props.best!.profit : props.best!.peak)" inline compact :value="objective === 'minCapital' ? props.best!.profit : props.best!.peak" />
+        {{ i18n.t(objective === 'minCapital' ? 'plan.opt.unmetProfit' : budget === undefined ? 'plan.opt.allLoss' : 'plan.opt.unmetBudget') }}
+        <PriceText v-if="Number.isFinite(props.best!.profit)" inline compact :value="props.best!.profit" />
+        <template v-if="objective === 'maxReturn' && budget !== undefined && Number.isFinite(props.best!.peak)"> · {{ i18n.t('plan.capital.peak') }} <PriceText inline compact :value="props.best!.peak" /></template>
       </p>
       <p v-else-if="stopped" class="bp-note">{{ i18n.t('plan.opt.stopped', { n: tried }) }}</p>
     </template>

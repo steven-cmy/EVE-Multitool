@@ -83,8 +83,8 @@ export interface PlanState {
   priceId: string;
   /** 优化目标（推荐与「采用最优」按它来） */
   objective: Objective;
-  /** 一个任务小时折多少 ISK（maxProfit / maxIskPerHour 用） */
-  slotHourValue: number;
+  /** 一个任务小时折多少 ISK（minCost / maxIskPerHour 用），0 = 不折 */
+  jobHourValue: number;
   /** 最少资金占用时利润不能低于多少；没填就不限 */
   minProfit?: number;
   /** 资金回报率最高时最高占用不能超过多少；没填就不限 */
@@ -146,7 +146,7 @@ export const defaultPlanState = (): PlanState => ({
   characterChosen: false,
   priceId: 'default-price',
   objective: 'minCost',
-  slotHourValue: 0,
+  jobHourValue: 0,
   buyEvery: 0,
   inventions: {},
   blueprints: {},
@@ -159,7 +159,7 @@ export const defaultPlanState = (): PlanState => ({
   stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false, usePile: true },
 });
 
-const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
+const OBJECTIVES: readonly Objective[] = ['minCost', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
 
 const optionalPrice = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
@@ -271,7 +271,8 @@ export function parsePlanState(raw: unknown): PlanState {
     characterChosen: p.characterChosen === true,
     priceId: typeof p.priceId === 'string' && p.priceId ? p.priceId : fallback.priceId,
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
-    slotHourValue: finiteNonNegative(p.slotHourValue),
+    // 以前叫 slotHourValue，而且最低成本不看它；“最高利润”并进了最低成本，它的价值要留着
+    jobHourValue: finiteNonNegative(p.jobHourValue ?? (p.objective === 'maxProfit' || p.objective === 'maxIskPerHour' ? (p as Record<string, unknown>).slotHourValue : 0)),
     minProfit: optionalPrice(p.minProfit),
     budget: optionalPrice(p.budget),
     buyEvery: finiteNonNegative(p.buyEvery),

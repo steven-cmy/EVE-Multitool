@@ -543,7 +543,7 @@ export function usePlan() {
           invention: inventions.value,
           decryptors: pricedDecryptors.value,
           library: libraryOf,
-          slotHourValue: store.state.slotHourValue,
+          slotHourValue: store.state.jobHourValue,
           objective: store.state.objective,
         })
       : undefined,
@@ -736,7 +736,7 @@ export function usePlan() {
       transfer: rateOf.value.transfer,
       // 按资金挑时，从最省钱的方案开始找
       objective: isCapitalObjective(store.state.objective) ? 'minCost' : store.state.objective,
-      slotHourValue: store.state.slotHourValue,
+      slotHourValue: isCapitalObjective(store.state.objective) ? 0 : store.state.jobHourValue,
       decryptors: pricedDecryptors.value,
       invention: inventions.value,
       selfSources: selfSources.value,
@@ -779,7 +779,7 @@ export function usePlan() {
     if (!plan.value || !optimal.value) return result;
     // 推荐按装满算运费，实际没装满时现在的选法可能反而更好
     const [now, best] = [summary.value?.profit, optimalSummary.value?.profit];
-    if (store.state.objective === 'minCost' && freight.value?.legs.some((leg) => leg.estimate.cost > 0) && now !== undefined && best !== undefined && now >= best) return result;
+    if (store.state.objective === 'minCost' && !store.state.jobHourValue && freight.value?.legs.some((leg) => leg.estimate.cost > 0) && now !== undefined && best !== undefined && now >= best) return result;
     for (const [typeID, evaluation] of optimal.value.evaluations) {
       const node = plan.value.nodes.get(typeID);
       if (!node?.recipe || node.fromStock >= node.demand) continue;

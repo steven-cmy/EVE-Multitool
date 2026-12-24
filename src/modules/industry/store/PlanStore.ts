@@ -289,8 +289,8 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setObjective(objective: Objective) {
     state.value.objective = objective;
   }
-  function setSlotHourValue(value: number) {
-    state.value.slotHourValue = Math.max(0, Number.isFinite(value) ? value : 0);
+  function setJobHourValue(value: number) {
+    state.value.jobHourValue = Math.max(0, Number.isFinite(value) ? value : 0);
   }
   /** 改某个 T2 产物的发明偏好（部分字段） */
   function setInventionPrefs(typeID: number, patch: Partial<InventionPrefs>) {
@@ -553,7 +553,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setPlanetary,
     setPlanetaryDays,
     setObjective,
-    setSlotHourValue,
+    setJobHourValue,
     setInventionPrefs,
     setBlueprintPrefs,
     adoptOptimum,

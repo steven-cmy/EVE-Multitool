@@ -715,15 +715,13 @@
       "objectiveLabel": "Objective",
       "objective": {
         "minCost": "Lowest cost",
-        "maxProfit": "Highest profit",
-        "maxIskPerHour": "Highest ISK per hour",
+        "maxIskPerHour": "Most profit per job hour",
         "minTime": "Shortest time",
         "minCapital": "Least capital tied up",
         "maxReturn": "Highest return on capital"
       },
       "objectiveNote": {
-        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention).",
-        "maxProfit": "Same as lowest cost, but every job hour is charged at the value below (the targets and revenue are fixed). With 0 it equals lowest cost.",
+        "minCost": "Picks buy or build per item to minimise total ISK (materials + job fees + expected invention). With fixed selling prices, lowest cost is also highest profit. If you set a value for a job hour, each job hour also counts as cost.",
         "maxIskPerHour": "Maximises profit ÷ total job hours (iterative). Plans with no jobs have no hourly figure and are skipped; the value below is a floor.",
         "minTime": "Fastest finish: buy every item that has a price, but the targets themselves are still built.",
         "minCapital": "Tries buying or building each component, runs the whole plan through time, and looks for the lowest peak. Blueprint sources, planetary production and transport stay as chosen.",
@@ -758,8 +756,9 @@
       "searching": "Comparing, {n} tried so far…",
       "stopped": "Stopped after {n} tries. There may be a better one. Adopt it to keep looking.",
       "unmetProfit": "No option reaches that profit. The highest found is",
-      "unmetBudget": "No option stays within that limit. The lowest peak found is",
-      "compare": "Compare capital"
+      "unmetBudget": "No option both makes a profit and stays within the limit. The closest: profit",
+      "compare": "Compare capital",
+      "allLoss": "None of the options tried makes a profit, so the return means nothing here. Try lowest cost or least capital tied up instead. The best profit found is"
     },
     "inv": {
       "t2": "T2 blueprint copy",

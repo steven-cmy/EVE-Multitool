@@ -116,9 +116,9 @@ describe('optimize（动态规划）', () => {
     expect(time.methods.get(T.component)).toBe('buy');
   });
 
-  it('maxProfit：把任务小时折成钱，价值足够高时少造', () => {
-    const cheap = optimize(input({ objective: 'maxProfit', slotHourValue: 0 }));
-    const dear = optimize(input({ objective: 'maxProfit', slotHourValue: 1e9 }));
+  it('minCost 填了任务小时价值：把任务小时折成钱，价值足够高时少造', () => {
+    const cheap = optimize(input({ objective: 'minCost', slotHourValue: 0 }));
+    const dear = optimize(input({ objective: 'minCost', slotHourValue: 1e9 }));
     expect(dear.plan.totalSeconds).toBeLessThanOrEqual(cheap.plan.totalSeconds);
     expect([...dear.methods.values()].filter((m) => m === 'build').length).toBeLessThanOrEqual(
       [...cheap.methods.values()].filter((m) => m === 'build').length,

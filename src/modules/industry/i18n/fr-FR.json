@@ -715,15 +715,13 @@
       "objectiveLabel": "Objectif",
       "objective": {
         "minCost": "Coût minimal",
-        "maxProfit": "Profit maximal",
-        "maxIskPerHour": "ISK par heure maximal",
+        "maxIskPerHour": "Profit maximal par heure de tâche",
         "minTime": "Durée minimale",
         "minCapital": "Capital immobilisé minimal",
         "maxReturn": "Rendement du capital maximal"
       },
       "objectiveNote": {
-        "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée).",
-        "maxProfit": "Comme le coût minimal, mais chaque heure de tâche est valorisée à la valeur ci-dessous (objectifs et revenu fixes). À 0, identique au coût minimal.",
+        "minCost": "Choisit achat ou fabrication par objet pour minimiser les ISK totaux (matériaux + tâches + invention espérée). À prix de vente fixes, le coût minimal donne aussi le profit maximal. Si vous indiquez la valeur d’une heure de tâche, chaque heure compte aussi comme un coût.",
         "maxIskPerHour": "Maximise profit ÷ heures de tâche totales (itératif). Les plans sans tâche n’ont pas de valeur horaire et sont ignorés ; la valeur ci-dessous est un plancher.",
         "minTime": "Fin la plus rapide : tout objet ayant un prix est acheté, les objectifs eux-mêmes sont fabriqués.",
         "minCapital": "Essaie l’achat ou la fabrication de chaque composant, déroule tout le plan dans le temps et cherche le pic le plus bas. Sources des plans, production planétaire et transport restent inchangés.",
@@ -758,8 +756,9 @@
       "searching": "Comparaison en cours, {n} essayés…",
       "stopped": "Arrêté après {n} essais. Il peut y avoir mieux. Adoptez-le pour poursuivre.",
       "unmetProfit": "Aucune option n’atteint ce bénéfice. Le plus élevé trouvé est",
-      "unmetBudget": "Aucune option ne respecte cette limite. Le pic le plus bas trouvé est",
-      "compare": "Comparer le capital"
+      "unmetBudget": "Aucune option n’est à la fois rentable et sous la limite. La plus proche : profit",
+      "compare": "Comparer le capital",
+      "allLoss": "Aucune option essayée n’est rentable, le rendement n’a donc pas de sens ici. Essayez plutôt le coût minimal ou le capital immobilisé minimal. Le meilleur profit trouvé est"
     },
     "inv": {
       "t2": "Copie de plan T2",

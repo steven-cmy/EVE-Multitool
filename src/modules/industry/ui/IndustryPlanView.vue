@@ -538,7 +538,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
             <n-button size="small" type="primary" :disabled="!byCapital && (!data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
-              i18n.t(store.state.objective === 'minCost' ? 'plan.tools.cheapest' : byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
+              i18n.t(store.state.objective === 'minCost' && !store.state.jobHourValue ? 'plan.tools.cheapest' : byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
             <n-button size="small" :disabled="!anyBuilt" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
             <n-button size="small" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
@@ -674,7 +674,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         <section v-show="tab === 'optimize'">
           <PlanOptimizeBar
             :objective="store.state.objective"
-            :slot-hour-value="store.state.slotHourValue"
+            :job-hour-value="store.state.jobHourValue"
             :plan="plan"
             :summary="summary"
             :optimal="data.optimal.value"
@@ -698,7 +698,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @buy-every="(days) => store.setBuyEvery(days)"
             :name-of="nameOf"
             @objective="(value) => store.setObjective(value)"
-            @slot="(value) => store.setSlotHourValue(value)"
+            @slot="(value) => store.setJobHourValue(value)"
             @adopt="adopt"
             @filter="(value) => (onlyDisagree = value)"
           />
