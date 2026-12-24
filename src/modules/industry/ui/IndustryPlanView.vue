@@ -14,6 +14,13 @@ import PlanBatches from '@/modules/industry/ui/Plan/PlanBatches.vue';
 import PlanRefining from '@/modules/industry/ui/Plan/PlanRefining.vue';
 import PlanPlanetary from '@/modules/industry/ui/Plan/PlanPlanetary.vue';
 import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
+import PlanConflicts from '@/modules/industry/ui/Plan/PlanConflicts.vue';
+import PlanTargetGoal from '@/modules/industry/ui/Plan/PlanTargetGoal.vue';
+import { usePlanTitle } from '@/modules/industry/ui/Plan/usePlanTitle';
+import { useStepText } from '@/modules/industry/ui/Plan/useStepText';
+import { usePlanConflicts } from '@/modules/industry/store/usePlanConflicts';
+import type { TargetTiming } from '@/modules/industry/domain/plan/deadline';
+import { jobItem } from '@/modules/industry/domain/plan/resolve';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
 import { iskPerHour, isTimedObjective, needsSalePrice } from '@/modules/industry/domain/plan/capitalSearch';
@@ -73,6 +80,35 @@ const { store, profiles, nameOf, summary, run, busy } = data;
 /** 换了一份计划、还没算完时，不拿上一份的结果顶着 */
 const plan = computed(() => (data.planId.value === store.activeId ? data.plan.value : undefined));
 const execution = usePlanRun(data);
+
+// ---- 要求完工的时间，和别的计划抢槽位 ----
+const conflicts = usePlanConflicts(data);
+const { conflicts: slotConflicts } = conflicts;
+const { titleOf: stepTitle, clock } = useStepText(data, nameOf);
+const planTitle = usePlanTitle(nameOf);
+const timingOf = (typeID: number) => (data.planId.value === store.activeId ? data.timings.value?.targets.find((entry) => entry.typeID === typeID) : undefined);
+/** 卡住的步骤可能分成好几个任务，只写活动和物品 */
+const blockedStep = ({ blocker }: TargetTiming) =>
+  !blocker ? '' : blocker.step.job ? `${i18n.t(`plan.activity.${blocker.step.job.kind}`)} ${nameOf(jobItem(blocker.step.job))}` : stepTitle(blocker.step);
+const firstConflict = computed(() => {
+  const first = slotConflicts.value[0];
+  return (
+    first && {
+      plans: store.plans.filter((entry) => first.planIds.includes(entry.id)).map(planTitle).join(', '),
+      member: data.members.value.find((member) => member.id === first.memberId)?.name ?? '—',
+      pool: i18n.t(`plan.crew.pool.${first.pool}`),
+      from: clock(first.start),
+      to: clock(first.end),
+      n: first.short,
+    }
+  );
+});
+/** 排程图上标出要求完工的时间 */
+const dues = computed(() =>
+  (data.timings.value?.targets ?? []).flatMap((entry) =>
+    entry.due === undefined || entry.done ? [] : [{ typeID: entry.typeID, at: Math.max(0, (entry.due - data.timings.value!.now) / 1000), label: `${nameOf(entry.typeID)} · ${i18n.t('plan.goal.due')} ${clock(entry.due)}`, late: !!entry.late }],
+  ),
+);
 
 // ---- 加入目标 ----
 const pending = ref<number | null>(null);
@@ -548,9 +584,23 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @click="store.removeTarget(target.typeID)"
             >✕</n-button
           >
+          <PlanTargetGoal
+            :goal="store.state.goals[target.typeID]"
+            :timing="timingOf(target.typeID)"
+            :ranked="store.state.targets.length > 1"
+            :name="nameOf(target.typeID)"
+            :clock="clock"
+            :step-name="blockedStep"
+            @change="(patch) => store.setGoal(target.typeID, patch)"
+          />
         </li>
       </ul>
 
+      <p v-if="Object.keys(store.state.goals).length" class="bp-note">{{ i18n.t('plan.goal.note') }}{{ run && !run.finishedAt ? i18n.t('plan.goal.running') : '' }}</p>
+      <n-alert v-if="firstConflict" type="warning" :bordered="false">
+        {{ i18n.t('plan.conflict.alert', firstConflict) }}
+        <n-button size="tiny" @click="openTab('crew')">{{ i18n.t('plan.conflict.view', { n: slotConflicts.length }) }}</n-button>
+      </n-alert>
       <n-alert v-if="choiceNote" :type="choiceNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="choiceNote = undefined">{{
         i18n.t(!choiceNote.ok ? 'plan.choice.mismatch' : choiceNote.levels ? 'plan.choice.researched' : 'plan.choice.applied', { name: nameOf(choiceNote.typeID), ...choiceNote.levels })
       }}</n-alert>
@@ -693,7 +743,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :now="run && !run.finishedAt ? data.now.value : undefined"
             @update:sell-days="(days) => store.setSellDays(days)"
           />
-          <PlanGantt v-else v-model:focus="focus" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :planets="data.planetaryTime.value" :system-name="data.freightData.systemName" />
+          <PlanGantt v-else v-model:focus="focus" :dues="dues" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :planets="data.planetaryTime.value" :system-name="data.freightData.systemName" />
           </BusyArea>
           <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
         </div>
@@ -730,6 +780,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </section>
         <section v-show="tab === 'crew'">
           <PlanCrew :data="data" :name-of="nameOf" @manage="((profileTab = 'character'), (profileDrawer = true))" />
+          <PlanConflicts :data="data" :found="conflicts" :name-of="nameOf" />
         </section>
         <section v-show="tab === 'optimize'">
           <PlanOptimizeBar
@@ -903,8 +954,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   max-width: 480px;
 }
 .plan-targets {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
   gap: var(--s2) var(--s3);
   margin: 0;
   padding: 0;

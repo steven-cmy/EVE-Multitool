@@ -1631,6 +1631,46 @@
       "add": "Copies only: add {name} to the production plan",
       "addTip": "The plan stops at the blueprint copy and does not manufacture",
       "n": "{n} copies"
+    },
+    "goal": {
+      "priority": "Priority",
+      "priorities": {
+        "high": "High",
+        "normal": "Normal",
+        "low": "Low"
+      },
+      "due": "Finish by",
+      "none": "No limit",
+      "finish": "Expected finish",
+      "done": "Finished",
+      "late": "Expected to be {time} late.",
+      "block": {
+        "slot": "Held up at: {step}, waiting {time} for a free slot ({pool}).",
+        "original": "Held up at: {step}, waiting {time} for the blueprint original.",
+        "work": "Held up at: {step}, which takes {time}.",
+        "skill": "Cannot be scheduled: no character can run {step}."
+      },
+      "note": "Finish means the product is built; shipping it out is not included. When slots are short, higher-priority products go first, then those that must start earliest. Components shared by several products follow the most urgent one.",
+      "running": " After a change, use “Reschedule remaining steps” to update the existing steps."
+    },
+    "conflict": {
+      "title": "Slot conflicts with other plans",
+      "note": "Plans are scheduled separately and do not avoid each other. Periods with too few slots when they run at the same time are listed below. Plans in progress included: {n}.",
+      "drafts": "Include plans not yet started",
+      "draftsHint": "{n} available, counted as starting now",
+      "merge": "Merge into a new plan",
+      "mergeNote": "All products are then scheduled together; the original plans are kept. Components built in any of the plans are built in the merged plan. Where other settings differ, this plan’s are used. Manually assigned characters are not kept.",
+      "mergeRunning": "Plans in progress cannot be merged.",
+      "unread": "No schedule data for these plans yet. Open each once: {names}",
+      "pool": "Slot type",
+      "when": "Period",
+      "short": "Slots short",
+      "plans": "Conflicting plans",
+      "none": "No slot conflicts.",
+      "more": "Show {n} more",
+      "less": "Show less",
+      "alert": "Not enough slots when run together with “{plans}”: {member}, {pool}, {from} to {to}, up to {n} short.",
+      "view": "View all ({n})"
     }
   },
   "prices": {

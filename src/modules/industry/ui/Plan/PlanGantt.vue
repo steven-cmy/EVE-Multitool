@@ -26,6 +26,8 @@ const props = defineProps<{
   /** 占用的资金，画在同一条时间轴上 */
   capital?: CapitalResult;
   now: number;
+  /** 各成品要求完工的时间，离现在多少秒 */
+  dues?: readonly { typeID: number; at: number; label: string; late: boolean }[];
 }>();
 const focus = defineModel<number>('focus');
 const i18n = useI18n();
@@ -53,6 +55,7 @@ const lanes = computed(() => props.gantt?.lanes ?? []);
 const span = computed(() => Math.max(1, props.gantt?.delivered ?? 0, props.planets?.end ?? 0, ...lanes.value.map((lane) => lane.busy)));
 const plotWidth = computed(() => Math.max(240, room.value - labelWidth.value - 16) * zoom.value);
 const x = (seconds: number) => (seconds / span.value) * plotWidth.value;
+const flags = computed(() => (props.dues ?? []).filter((due) => due.at <= span.value));
 const ticks = computed(() => timeTicks(span.value, Math.floor(plotWidth.value / 90)));
 const tickLabel = (seconds: number) => {
   const days = Math.floor(seconds / 86_400);
@@ -215,6 +218,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
       <li v-if="planets"><i class="is-planetary" />{{ i18n.t('plan.supply.planetary') }}</li>
       <li>◆ {{ i18n.t('plan.gantt.keyCritical') }}</li>
       <li><i class="is-slack" />{{ i18n.t('plan.gantt.keySlack') }}</li>
+      <li v-if="flags.length">⚑ {{ i18n.t('plan.goal.due') }}</li>
       <li v-if="lanes.some((lane) => lane.busy > 0)"><i class="is-busy" />{{ i18n.t('plan.gantt.keyBusy') }}</li>
     </ul>
 
@@ -245,6 +249,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
           <div v-for="tick in ticks" :key="tick" class="plan-gantt-tick" :style="{ left: `${x(tick)}px` }">
             <span>{{ tickLabel(tick) }}</span>
           </div>
+          <div v-for="flag in flags" :key="flag.typeID" class="plan-gantt-due" :class="{ 'is-late': flag.late }" :style="{ left: `${x(flag.at)}px` }" :title="flag.label" role="img" :aria-label="flag.label"><span>⚑</span></div>
           <div v-for="(lane, index) in lanes" :key="lane.key" class="plan-gantt-lane" :style="{ top: `${topOf(index)}px`, height: `${ROW}px` }">
             <i
               v-if="lane.busy > 0"
@@ -435,6 +440,22 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
   color: var(--muted);
   font-size: var(--t-xs);
   white-space: nowrap;
+}
+.plan-gantt-due {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  bottom: 0;
+  border-left: 2px dashed var(--text);
+}
+.plan-gantt-due.is-late {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.plan-gantt-due span {
+  padding-left: 2px;
+  font-size: var(--t-xs);
+  line-height: 1;
 }
 .plan-gantt-lane {
   position: absolute;
