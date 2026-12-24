@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { getReferencePrices } from '@/core/capabilities/prices';
 import { getSkillBonus } from '@/core/industry';
 import { getSearchRowMap, getTypeDogma, loadFittingIndexRows } from '@/core/sde';
@@ -45,6 +45,9 @@ import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
+import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
+import { buildSteps, openLinks, remainingTargets, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
+import { doingJobs } from '@/modules/industry/domain/plan/runMatch';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
@@ -76,6 +79,26 @@ export function usePlan() {
   const { industry: sharedSkills } = useSkillChoiceStore();
 
   onMounted(() => void store.load());
+
+  // ---- 执行中：下面全部计算只算剩下还没开始的部分 ----
+  const run = computed(() => store.state.run);
+  /** 现在的时间，执行中每半分钟走一次 */
+  const now = ref(Date.now());
+  let ticking: ReturnType<typeof setInterval> | undefined;
+  watch(
+    () => !!run.value && !run.value.finishedAt,
+    (active) => {
+      clearInterval(ticking);
+      now.value = Date.now();
+      if (active) ticking = setInterval(() => (now.value = Date.now()), 30_000);
+    },
+    { immediate: true },
+  );
+  onScopeDispose(() => clearInterval(ticking));
+  const ledger = computed(() => (run.value ? ledgerOf(run.value) : undefined));
+  /** 手上和快到手的全部东西 */
+  const onHand = computed(() => (ledger.value ? usable(ledger.value) : undefined));
+  const goals = computed(() => (ledger.value ? remainingTargets(store.state.targets, ledger.value) : store.state.targets));
 
   // ---- 配方簿 ----
   const book = shallowRef<RecipeBook>(new Map());
@@ -298,7 +321,11 @@ export function usePlan() {
           running: crew.runningOf(profile),
         },
       ];
-    }),
+    }).map((member, index) => ({
+      ...member,
+      // 手动标成进行中的任务也占着槽位
+      running: [...member.running, ...(run.value ? doingJobs(run.value, now.value, (id) => id === member.id || (index === 0 && !crew.memberProfiles.value.some((profile) => profile.id === id))) : [])],
+    })),
   );
   /** 各槽位池里所有参与角色的空闲槽位（总槽位 − 在跑任务） */
   const freeSlots = computed(() => {
@@ -347,7 +374,9 @@ export function usePlan() {
     productPrices: productPrices.value,
     contexts: freightData.contexts.value,
   }));
-  const freightOf = (target: ResolvedPlan) => planFreight(target, freightInput.value);
+  /** 执行中：手上的货不在要用的地方，也要运 */
+  const cargoOf = (target: ResolvedPlan) => (ledger.value ? stockCargo(target, freightSites.value, ledger.value, store.state.targets) : undefined);
+  const freightOf = (target: ResolvedPlan) => planFreight(target, { ...freightInput.value, extra: cargoOf(target) });
   /** 这份计划里用到某种材料的只有反应 */
   const reactionOnly = computed(() => {
     const used = new Map<number, boolean>();
@@ -379,6 +408,8 @@ export function usePlan() {
   );
   /** 库存：库存抵扣 +（可选）ESI 在制品的产出 */
   const stock = computed(() => {
+    // 开始执行时用到的库存已经记在流水里，不再另外扣一次
+    if (onHand.value) return Object.fromEntries([...onHand.value].map(([typeID, quantity]) => [typeID, Math.floor(quantity + 1e-6)]));
     if (!store.state.crew.countRunning || !bookReady.value) return owned.stock.value;
     const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
     return mergeStock(owned.stock.value ?? {}, inProgress);
@@ -392,7 +423,8 @@ export function usePlan() {
   const plan = computed(() =>
     env.value && bookReady.value && store.ready && resolvers.value
       ? resolvePlan({
-          targets: store.state.targets,
+          targets: goals.value,
+          onHand: onHand.value,
           overrides: methods.value,
           autoMethod,
           book: book.value,
@@ -440,7 +472,7 @@ export function usePlan() {
   const optimal = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
     return optimize({
-      targets: store.state.targets,
+      targets: goals.value,
       // 每个组件都重新比较，不管现在选的是什么
       overrides: {},
       book: book.value,
@@ -478,7 +510,7 @@ export function usePlan() {
     }
     return result;
   });
-  const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value) : []));
+  const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value, onHand.value) : []));
 
   /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
   const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value, freight.value) : undefined));
@@ -512,20 +544,56 @@ export function usePlan() {
   });
 
   // ---- 分配与排程（按各角色自己的技能重算每个任务） ----
-  const transport = computed(() => (plan.value && freight.value ? planTransport(plan.value, freight.value, freightSites.value) : undefined));
+  const transport = computed(() => {
+    if (!plan.value || !freight.value) return undefined;
+    const base = planTransport(plan.value, freight.value, freightSites.value);
+    const extra = cargoOf(plan.value);
+    return ledger.value && extra ? withArrivals(base, plan.value, freight.value, freightSites.value, ledger.value, extra, now.value) : base;
+  });
   const assignment = computed(() =>
     plan.value && bookReady.value && members.value.length > 0
       ? assignJobs({ plan: plan.value, book: book.value, members: members.value, manual: store.state.crew.manual, transport: transport.value })
       : undefined,
   );
   const gantt = computed(() => (plan.value && assignment.value ? buildGantt(plan.value, assignment.value, members.value, transport.value) : undefined));
+  /** 现在这份计划要做的步骤；价格、角色没准备好时没有 */
+  const freshSteps = () => {
+    if (!plan.value || !freight.value || !assignment.value || pricesLoading.value) return undefined;
+    const at = Date.now();
+    const outbound = Math.max(0, ...freight.value.legs.filter((leg) => leg.kind === 'out').map((leg) => leg.estimate.seconds ?? 0));
+    const coming = (ledger.value?.coming ?? []).filter((flow) => targetIds.value.has(flow.typeID)).map((flow) => Math.max(0, flow.at - at) / 1000 + outbound);
+    const share = 1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0);
+    const modes = new Map(freightData.legs.value.map((leg) => [leg.key, store.state.freight.legs[leg.key]?.mode ?? 'none']));
+    return {
+      now: at,
+      sites: freightSites.value,
+      links: openLinks(freightSites.value, (key) => modes.get(key) ?? 'none'),
+      steps: buildSteps({
+        plan: plan.value,
+        freight: freight.value,
+        sites: freightSites.value,
+        freightInput: freightInput.value,
+        assignment: assignment.value,
+        shopping: shopping.value,
+        targets: store.state.targets,
+        delivered: Math.max(assignment.value.makespan + outbound, ...coming),
+        netPrice: (typeID) => {
+          const price = productPrices.value.get(typeID);
+          return price === undefined ? undefined : price * share;
+        },
+        now: at,
+        sold: ledger.value?.sold,
+        revision: run.value ? run.value.revision + 1 : 0,
+      }),
+    };
+  };
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
   /** 多批次预览（结转 vs 不结转）；只有 1 轮时不算 */
   const roundsPreview = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || store.state.crew.rounds < 2 || resolvers.value === undefined) return undefined;
     const base = {
-      targets: store.state.targets,
+      targets: goals.value,
       overrides: methods.value,
       autoMethod,
       book: book.value,
@@ -565,6 +633,10 @@ export function usePlan() {
     skillSource,
     priceProfile,
     plan,
+    run,
+    now,
+    ledger,
+    freshSteps,
     freight,
     itemFreight,
     edgeLeg,

@@ -2,6 +2,7 @@
 import { parseManualBlueprints, parseStock, type ManualBlueprint, type Stock } from './library';
 import { defaultFreight, parseFreight, type FreightState } from './freight';
 import type { PlanTarget } from './resolve';
+import { parseRun, type PlanRun } from './run';
 import { DEFAULT_INVENTION_PREFS } from './types';
 import type { Activity, InventionPrefs, Objective, SelfSource } from './types';
 
@@ -86,6 +87,8 @@ export interface PlanState {
   crew: CrewState;
   /** 每段路怎么运 */
   freight: FreightState;
+  /** 开始执行以后的步骤和进度；没有就是还在规划 */
+  run?: PlanRun;
   /** 蓝图库与库存读哪些已登录角色（空 = 只用当前角色） */
   ownedCharacterIds: number[];
   library: {
@@ -230,6 +233,7 @@ export function parsePlanState(raw: unknown): PlanState {
     inventions,
     crew: parseCrew(p.crew),
     freight: parseFreight(p.freight),
+    run: parseRun(p.run),
     ownedCharacterIds: ids(p.ownedCharacterIds),
     library: { useEsi: libraryRaw.useEsi !== false, manual: parseManualBlueprints(libraryRaw.manual) },
     stock: {

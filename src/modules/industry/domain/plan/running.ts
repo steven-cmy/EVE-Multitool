@@ -19,6 +19,12 @@ export interface RawJob {
   status: string;
   start_date: string;
   end_date: string;
+  /** 交付的时间 */
+  completed_date?: string;
+  /** 发明成功了几次 */
+  successful_runs?: number;
+  /** 开工时付的任务费 */
+  cost?: number;
 }
 
 export const ACTIVITY_POOL: Record<number, SlotPool> = {

@@ -5,7 +5,7 @@
  * 余量为 0 的就是关键任务：它们晚，整份计划就晚。
  */
 import { jobDependencies, type AssignResult, type CrewMember } from './assign';
-import type { Transport } from './freight';
+import { WAIT_KEY, type Transport } from './freight';
 import type { PlanJob, ResolvedPlan } from './resolve';
 import { SLOT_POOLS, type SlotPool } from './slots';
 
@@ -147,6 +147,7 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
   // ---- 运输 ----
   const legs = new Map<string, GanttLeg>();
   const place = (key: string, start: number, end: number, slack: number, job?: string) => {
+    if (key === WAIT_KEY) return;
     const leg = legs.get(key) ?? { key, start, end, parts: [], slack, critical: false, waiting: [] };
     leg.start = Math.min(leg.start, start);
     leg.end = Math.max(leg.end, end);

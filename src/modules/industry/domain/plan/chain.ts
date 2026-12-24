@@ -46,6 +46,8 @@ export interface InventionUse {
   copySecondsExact: number;
   /** 每次尝试的数据核心 */
   datacores: BaseMaterial[];
+  /** 执行中的计划：手上已经有的发明材料，不用再买 */
+  covered?: ReadonlyMap<number, number>;
 }
 
 export function planInvention(
@@ -118,7 +120,8 @@ export function inventionMaterials(use: InventionUse): BaseMaterial[] {
   if (use.option.decryptor) {
     result.push({ typeID: use.option.decryptor.typeID, quantity: Math.ceil(Math.round(use.attempts * 100) / 100) });
   }
-  return result;
+  if (!use.covered) return result;
+  return result.map((material) => ({ ...material, quantity: Math.max(0, material.quantity - (use.covered!.get(material.typeID) ?? 0)) }));
 }
 
 export interface DecryptorRow {

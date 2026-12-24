@@ -1047,6 +1047,132 @@
       },
       "cargo": "Liste de cargaison",
       "moveNote": "Dans le diagramme de Gantt, chaque lot part dès qu’il est fabriqué ; le coût et les voyages supposent un transport groupé."
+    },
+    "run": {
+      "start": "Lancer le plan",
+      "startNote": "Une fois lancé, le plan indique quoi faire maintenant ; mettez à jour l’avancement et comparez-le au plan initial.",
+      "title": "En cours",
+      "finished": "Terminé",
+      "progress": "{done} étapes sur {total} terminées",
+      "replan": "Replanifier le reste",
+      "undo": "Annuler la replanification",
+      "stop": "Arrêter le plan",
+      "stopConfirm": "Retour à la planification ; l’avancement enregistré sera supprimé.",
+      "finish": "Fin prévue",
+      "finishedAt": "Terminé le",
+      "back": "Revenir à la planification",
+      "cost": "Coût total",
+      "profit": "Bénéfice",
+      "spent": "Déjà dépensé",
+      "asPlanned": "Comme prévu",
+      "later": "{time} de retard sur le plan",
+      "earlier": "{time} d’avance sur le plan",
+      "more": "De plus que prévu :",
+      "less": "De moins que prévu :",
+      "doing": "En cours",
+      "now": "À faire maintenant",
+      "waitDoing": "Rien à faire pour l’instant. Attendez la fin des étapes ci-dessus.",
+      "nothing": "Il manque quelque chose à toutes les étapes restantes. Replanifiez d’abord le reste.",
+      "buyAll": "Acheter {n} articles",
+      "blocked": "Plus tard ({n})",
+      "done": "Terminé ({n})",
+      "waiting": "En attente de : {names}",
+      "waitMore": "{names} et d’autres ({n} étapes)",
+      "missing": "Il manque {names} ; aucune étape ne le fournira",
+      "takes": "Durée : {time}",
+      "dueIn": "Encore {time}, fin {at}",
+      "dueJob": "Temps écoulé, prêt à être livré",
+      "dueHaul": "Temps écoulé, vérifiez l’arrivée",
+      "linked": "Lié à une tâche en jeu",
+      "issueOf": "{name} : {issue}",
+      "stuck": "Étapes auxquelles il manque quelque chose qu’aucune autre ne fournit : {n}.",
+      "drifted": "Les objectifs ont changé ; les étapes suivent encore les anciens.",
+      "dismiss": "Ignorer",
+      "cancel": "Annuler",
+      "auto": "Les tâches industrielles sont lues depuis le jeu. Marquez vous-même les achats, transports et ventes.",
+      "readAt": "Dernière lecture : {time}.",
+      "synced": "Mises à jour depuis les tâches en jeu : {n}.",
+      "manual": "Marquez l’avancement vous-même. Après connexion et choix d’un personnage, les tâches sont lues depuis le jeu.",
+      "rest": "Ci-dessous, seulement ce qui n’a pas commencé. Après un changement de source, de personnage ou de transport, choisissez « Replanifier le reste » pour mettre à jour les étapes.",
+      "restNone": "Tout est fabriqué ou en fabrication. Rien de nouveau à planifier.",
+      "name": {
+        "buy": "Acheter {name} × {n}",
+        "self": "Récolter {name} × {n}",
+        "sell": "Vendre {name} × {n}",
+        "job": "{activity} : {name}, cycles : {runs}",
+        "haul": "Transporter {what} : {from} → {to}"
+      },
+      "act": {
+        "buyAll": "Tout acheté",
+        "start": {
+          "haul": "Parti",
+          "job": "Lancé"
+        },
+        "done": {
+          "buy": "Acheté",
+          "self": "Prêt",
+          "haul": "Arrivé",
+          "job": "Livré",
+          "sell": "Vendu"
+        },
+        "edit": "Saisir le réel",
+        "reset": "Marquer comme non commencé"
+      },
+      "issue": {
+        "lost": "Jamais arrivé",
+        "late": "En retard",
+        "short": "Quantité insuffisante",
+        "failed": "Moins obtenu que prévu"
+      },
+      "before": {
+        "title": "Des étapes précédentes ne sont pas terminées",
+        "text": "Étapes encore ouvertes : {n}. Les marquer aussi comme terminées ? Coûts et quantités suivent le plan et restent modifiables.",
+        "yes": "Tout marquer comme terminé"
+      },
+      "match": {
+        "runs": "Une tâche en jeu a {runs} cycles, ce qui diffère du plan. Est-ce « {name} » ?",
+        "earlier": "Une tâche en jeu a commencé avant ce plan. Est-ce « {name} » ?",
+        "before": "« {name} » a commencé en jeu, mais des étapes précédentes restent ouvertes : {n}. Les marquer comme terminées ?",
+        "cancelled": "« {name} » a été annulé en jeu. L’enregistrer comme sans résultat ?",
+        "yes": "Oui, mettre à jour",
+        "failed": "Enregistrer sans résultat",
+        "no": "Hors de ce plan"
+      },
+      "actual": {
+        "outcome": "Résultat",
+        "haul": {
+          "done": "Arrivé",
+          "lost": "Jamais arrivé",
+          "late": "Sera en retard"
+        },
+        "job": {
+          "done": "Livré",
+          "failed": "Échec",
+          "late": "Finira en retard"
+        },
+        "due": "Nouvelle heure prévue",
+        "partNote": "Saisissez les totaux à ce jour. Vous pourrez les mettre à jour plusieurs fois.",
+        "planned": "Prévu {n}",
+        "paid": "Coût réel",
+        "earned": "Revenu réel (après taxes)",
+        "collateral": "Garantie reçue",
+        "refund": "La récompense est notée comme non payée. Aucune source officielle ne dit si elle est remboursée ; saisissez-la si ce n’est pas le cas.",
+        "save": "Enregistrer"
+      },
+      "diff": {
+        "title": "Replanifier le reste",
+        "note": "Les étapes terminées et en cours restent ; seules celles non commencées sont remplacées.",
+        "same": "Recalculé ; le résultat est identique aux étapes actuelles.",
+        "before": "Actuel",
+        "planned": "Plan initial",
+        "after": "Après",
+        "change": "Écart",
+        "buy": "À acheter en plus",
+        "skip": "Plus nécessaire",
+        "jobs": "Changements de tâches (cycles)",
+        "apply": "Appliquer"
+      },
+      "unsure": "Connu après replanification"
     }
   },
   "prices": {

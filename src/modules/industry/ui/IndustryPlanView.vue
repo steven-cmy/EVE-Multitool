@@ -27,6 +27,8 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import PlanRun from '@/modules/industry/ui/Plan/PlanRun.vue';
+import { usePlanRun } from '@/modules/industry/store/usePlanRun';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
 import { canJumpTo } from '@/shared/route/jump';
 import { parseRouteOffer } from '@/shared/route/routePlan';
@@ -44,7 +46,8 @@ const route = useRoute();
 const router = useRouter();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 const data = usePlan();
-const { store, profiles, nameOf, plan, summary } = data;
+const { store, profiles, nameOf, plan, summary, run } = data;
+const execution = usePlanRun(data);
 
 // ---- 加入目标 ----
 const pending = ref<number | null>(null);
@@ -311,6 +314,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       }}</n-alert>
 
       <PlanSwitcher v-if="store.ready" :name-of="nameOf" />
+      <PlanRun v-if="run" :key="store.activeId" :data="data" :execution="execution" :name-of="nameOf" />
 
       <div class="bp-row plan-add">
         <label class="bp-field plan-picker">
@@ -369,8 +373,13 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       </p>
 
       <template v-else-if="plan && summary">
+        <div v-if="!run" class="bp-row plan-start">
+          <n-button type="primary" :disabled="!execution.canStart.value" @click="execution.start()">{{ i18n.t('plan.run.start') }}</n-button>
+          <span class="bp-note">{{ i18n.t('plan.run.startNote') }}</span>
+        </div>
+        <p v-else-if="!run.finishedAt" class="bp-note">{{ i18n.t(plan.targets.length ? 'plan.run.rest' : 'plan.run.restNone') }}</p>
         <PlanSummary
-          v-if="!narrow"
+          v-if="!narrow && !run"
           :plan="plan"
           :summary="summary"
           :name-of="nameOf"
@@ -381,7 +390,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
         />
-        <div ref="views" class="plan-left">
+        <div v-if="plan.targets.length" ref="views" class="plan-left">
           <n-radio-group :value="shownView" size="small" class="plan-views" :aria-label="i18n.t('plan.views.label')" @update:value="(value: View) => (view = value)">
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
@@ -576,7 +585,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     </div>
 
     <!-- 窄屏：汇总固定在底部，点开看全部 -->
-    <div v-if="narrow && plan && summary" class="plan-bar" @click="summaryDrawer = true">
+    <div v-if="narrow && plan && summary && !run" class="plan-bar" @click="summaryDrawer = true">
       <span
         >{{ i18n.t('plan.summary.profit') }}
         <b :class="{ 'is-negative': summary.profit < 0 }"
@@ -640,6 +649,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   border-radius: 4px;
 }
 .plan-tools {
+  align-items: center;
+}
+.plan-start {
   align-items: center;
 }
 .plan-spacer {

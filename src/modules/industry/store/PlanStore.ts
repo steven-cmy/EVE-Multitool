@@ -13,6 +13,7 @@ import {
 import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { defaultLeg, type LegSettings } from '@/modules/industry/domain/plan/freight';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
+import type { PlanRun } from '@/modules/industry/domain/plan/run';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
 import {
   LEGACY_PLAN_ID,
@@ -210,7 +211,8 @@ export const usePlanStore = defineStore('PlanStore', () => {
     await flush();
   }
   const createPlan = () => addPlan('', blankLike(state.value));
-  const duplicatePlan = (name: string) => addPlan(name, state.value);
+  /** 复制出来的从规划开始，不带执行进度 */
+  const duplicatePlan = (name: string) => addPlan(name, { ...state.value, run: undefined });
   async function renamePlan(name: string) {
     const entry = active.value;
     if (!entry) return;
@@ -381,6 +383,13 @@ export const usePlanStore = defineStore('PlanStore', () => {
     state.value.crew.carry = value;
   }
 
+  // ---- 执行 ----
+  /** 更新执行进度；全部做完就记下完成的时间。不传 = 回到规划 */
+  function setRun(run: PlanRun | undefined) {
+    const last = run?.steps.every((step) => step.status === 'done') ? Math.max(...run.steps.map((step) => step.doneAt ?? 0)) : undefined;
+    state.value.run = run && { ...run, finishedAt: last };
+  }
+
   // ---- 物流 ----
   function setLeg(key: string, patch: Partial<LegSettings>) {
     const { legs } = state.value.freight;
@@ -478,6 +487,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setCountRunning,
     setRounds,
     setCarry,
+    setRun,
     setLeg,
     setFreightEnd,
     setFacility,

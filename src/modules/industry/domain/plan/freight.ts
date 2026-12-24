@@ -110,7 +110,7 @@ export function parseFreight(raw: unknown): FreightState {
   return {
     originSystemId: id(v.originSystemId),
     destinationSystemId: id(v.destinationSystemId),
-    legs: Object.fromEntries(legs.filter(([key]) => /^(in|move|out):\d+:\d+$/.test(key)).map(([key, leg]) => [key, parseLeg(leg)])),
+    legs: Object.fromEntries(legs.filter(([key]) => LEG_KEY.test(key)).map(([key, leg]) => [key, parseLeg(leg)])),
   };
 }
 
@@ -136,13 +136,15 @@ export interface Cargo {
   items: Map<number, number>;
 }
 
+/** 存档里认得的路段编号 */
+export const LEG_KEY = /^(in|move|out):\d+:\d+$/;
 export const legKey = (kind: LegKind, from: number, to: number) => `${kind}:${from}:${to}`;
-const siteOfKind = (kind: string, sites: FreightSites) => (kind === 'reaction' ? sites.reaction : sites.engineering);
+export const siteOfKind = (kind: string, sites: FreightSites) => (kind === 'reaction' ? sites.reaction : sites.engineering);
 const made = (node: PlanNode | undefined): node is PlanNode => !!node && node.runs > 0;
 /** 要花钱买的那部分占用量的比例；自产的原料当作就在生产地点 */
 const boughtShare = (node: PlanNode) => (node.method === 'buy' && !node.self ? (node.demand - node.fromStock) / node.demand : 0);
 
-export function planCargo(plan: ResolvedPlan, sites: FreightSites): Cargo[] {
+export function planCargo(plan: ResolvedPlan, sites: FreightSites, extra?: ReadonlyMap<string, ReadonlyMap<number, number>>): Cargo[] {
   const legs = new Map<string, Cargo>();
   const load = (kind: LegKind, from: number | undefined, to: number | undefined, typeID: number, quantity: number) => {
     if (!from || !to || from === to || !(quantity > 0)) return;
@@ -169,6 +171,10 @@ export function planCargo(plan: ResolvedPlan, sites: FreightSites): Cargo[] {
   for (const target of plan.targets) {
     const node = plan.nodes.get(target.typeID);
     if (made(node)) load('out', siteOfKind(node.recipe!.kind, sites), sites.products, target.typeID, target.quantity);
+  }
+  for (const [key, items] of extra ?? []) {
+    const [kind, from, to] = key.split(':');
+    for (const [typeID, quantity] of items) load(kind as LegKind, Number(from), Number(to), typeID, quantity);
   }
   const order: LegKind[] = ['in', 'move', 'out'];
   return [...legs.values()].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
@@ -342,6 +348,8 @@ export interface FreightInput {
   materialPrices: ReadonlyMap<number, number>;
   productPrices: ReadonlyMap<number, number>;
   contexts: ReadonlyMap<string, LegContext>;
+  /** 已经有、但还不在要用的地方的货：路段 → 物品 → 数量 */
+  extra?: ReadonlyMap<string, ReadonlyMap<number, number>>;
 }
 
 const settingsOf = (state: FreightState, key: string) => state.legs[key] ?? defaultLeg();
@@ -349,7 +357,7 @@ const share = (part: number, whole: number, portion: number) => (part === 0 || p
 
 export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreight {
   const { sites } = input;
-  const legs = planCargo(plan, sites).map((cargo): FreightLeg => {
+  const legs = planCargo(plan, sites, input.extra).map((cargo): FreightLeg => {
     const prices = cargo.kind === 'out' ? input.productPrices : input.materialPrices;
     const load = { volume: 0, value: 0 };
     for (const [typeID, quantity] of cargo.items) {
@@ -432,6 +440,9 @@ export function freightRates(
 // 时间：材料没到不能开工
 // ---------------------------------------------------------------------------
 
+/** 甘特图上不画的等待：东西已经在做或在路上，等它到手 */
+export const WAIT_KEY = 'wait';
+
 export interface TransportStep {
   key: string;
   seconds: number;
@@ -473,6 +484,15 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
   };
 }
 
+/** 一段路的费用里，某种物品分摊多少 */
+export function legItemCost(leg: FreightLeg, typeID: number, quantity: number, input: Pick<FreightInput, 'volumes' | 'materialPrices' | 'productPrices'>): number {
+  const prices = leg.kind === 'out' ? input.productPrices : input.materialPrices;
+  return (
+    share(leg.estimate.byVolume, leg.load.volume, quantity * (input.volumes.get(typeID) ?? Number.NaN)) +
+    share(leg.estimate.byValue, leg.load.value, quantity * (prices.get(typeID) ?? Number.NaN))
+  );
+}
+
 /** 每种物品在路上的运费和时间；同一种物品走几段路时费用相加，时间取最长的 */
 export function freightByItem(
   freight: PlanFreight,
@@ -481,12 +501,9 @@ export function freightByItem(
   const result = new Map<number, { cost: number; seconds: number }>();
   for (const leg of freight.legs) {
     if (leg.estimate.mode === 'none') continue;
-    const prices = leg.kind === 'out' ? input.productPrices : input.materialPrices;
     for (const [typeID, quantity] of leg.items) {
       const entry = result.get(typeID) ?? { cost: 0, seconds: 0 };
-      entry.cost +=
-        share(leg.estimate.byVolume, leg.load.volume, quantity * (input.volumes.get(typeID) ?? Number.NaN)) +
-        share(leg.estimate.byValue, leg.load.value, quantity * (prices.get(typeID) ?? Number.NaN));
+      entry.cost += legItemCost(leg, typeID, quantity, input);
       entry.seconds = Math.max(entry.seconds, leg.estimate.seconds ?? 0);
       result.set(typeID, entry);
     }
