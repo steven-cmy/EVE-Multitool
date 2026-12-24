@@ -549,7 +549,6 @@
     },
     "summary": {
       "title": "Resumen",
-      "loading": "Cargando precios {done}/{total}…",
       "revenue": "Ingresos (tras impuestos)",
       "revenueNote": "Bruto − impuesto de ventas y comisión:",
       "materials": "Materiales",
@@ -755,7 +754,6 @@
       "runningNote": "No disponible durante la ejecución. Vuelve a la planificación para comparar.",
       "finish": "Productos listos",
       "perDay": "Rentabilidad diaria del capital",
-      "searching": "Comparando, {n} probados…",
       "stopped": "Detenido tras {n} intentos. Puede haber uno mejor. Aplícalo para seguir buscando.",
       "unmetProfit": "Ninguna opción alcanza ese beneficio. El mayor encontrado es",
       "unmetBudget": "Ninguna opción da beneficio y respeta el límite. La más cercana: beneficio",

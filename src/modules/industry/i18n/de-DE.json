@@ -549,7 +549,6 @@
     },
     "summary": {
       "title": "Zusammenfassung",
-      "loading": "Preise werden geladen {done}/{total}…",
       "revenue": "Erlös (nach Steuern)",
       "revenueNote": "Brutto − Verkaufssteuer & Maklergebühr:",
       "materials": "Materialien",
@@ -755,7 +754,6 @@
       "runningNote": "Während der Ausführung nicht verfügbar. Zum Vergleichen zur Planung zurückkehren.",
       "finish": "Produkte fertig",
       "perDay": "Kapitalrendite pro Tag",
-      "searching": "Vergleich läuft, {n} geprüft…",
       "stopped": "Nach {n} Versuchen beendet. Es kann bessere geben. Nach dem Übernehmen wird weitergesucht.",
       "unmetProfit": "Keine Variante erreicht diesen Gewinn. Der höchste gefundene ist",
       "unmetBudget": "Keine Variante bringt Gewinn und bleibt unter dem Limit. Am nächsten: Gewinn",

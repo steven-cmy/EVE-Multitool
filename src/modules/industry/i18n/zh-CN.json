@@ -549,7 +549,6 @@
     },
     "summary": {
       "title": "汇总",
-      "loading": "正在取价 {done}/{total}…",
       "revenue": "收入（扣税）",
       "revenueNote": "总额 − 销售税与中介费：",
       "materials": "材料",
@@ -755,7 +754,6 @@
       "runningNote": "执行中不重新挑。停止执行回到规划后可以比较。",
       "finish": "成品备齐",
       "perDay": "每天资金回报率",
-      "searching": "正在比较，已经试了 {n} 种…",
       "stopped": "试了 {n} 种后停下，可能还有更好的。采用后会接着找。",
       "unmetProfit": "没有找到利润够的方案，试过的里最高是",
       "unmetBudget": "没有找到既赚钱、占用又不超过上限的方案。最接近的：利润",

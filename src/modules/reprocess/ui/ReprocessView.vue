@@ -90,12 +90,12 @@
       <p class="reprocess-note">{{ i18n.t('reprocess.wholePortion') }}</p>
 
       <template v-if="mode === 'browse'">
-        <n-skeleton v-if="loading" text :repeat="5" />
+        <n-skeleton v-if="loading && !sortedRows.length" text :repeat="5" />
         <n-alert v-else-if="error" type="error" :title="i18n.t('types.loadFailed')">
           {{ error }}
         </n-alert>
+        <BusyArea v-else :busy="loading">
         <n-data-table
-          v-else
           :columns="columns"
           :data="sortedRows"
           :scroll-x="760"
@@ -105,6 +105,7 @@
           :single-line="false"
           @update:sorter="onSorter"
         />
+        </BusyArea>
       </template>
 
       <template v-else>
@@ -198,6 +199,7 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch, type VNode } from 'vue';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import { formatQuantity } from '@/shared/price/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { storeToRefs } from 'pinia';
@@ -811,19 +813,22 @@ const loadSkillNames = async () => {
 const loadOres = async () => {
   loading.value = true;
   error.value = undefined;
-  items.value = [];
+  const groupId = selectedGroupId.value;
 
   try {
-    const groupId = selectedGroupId.value;
     if (groupId === undefined) {
+      items.value = [];
       return;
     }
-    items.value = await loadGroupItems(groupId);
+    // 取到之前先留着原来那一组；中途又换了组，旧的不要盖住新的
+    const loaded = await loadGroupItems(groupId);
+    if (groupId !== selectedGroupId.value) return;
+    items.value = loaded;
     await Promise.all([loadPrices(), loadSkillNames()]);
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (groupId === selectedGroupId.value) error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loading.value = false;
+    if (groupId === selectedGroupId.value) loading.value = false;
   }
 };
 

@@ -35,6 +35,7 @@ import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue
 import PlanBom from '@/modules/industry/ui/Plan/PlanBom.vue';
 import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { BLUEPRINT_ICON } from '@/shared/type/blueprintIcon';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -270,6 +271,9 @@ const stockOn = computed(() => store.state.stock.enabled || store.state.crew.cou
 // ---- 标签与抽屉 ----
 const TABS = ['shopping', 'supply', 'refine', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
 const tab = ref<(typeof TABS)[number]>('shopping');
+/** 内容跟着计划重算的标签；优化自己有转圈，其余的是设置 */
+const COMPUTED_TABS: readonly (typeof TABS)[number][] = ['shopping', 'supply', 'refine', 'freight', 'jobs', 'batches'];
+const working = computed(() => busy.value || data.choosing.value);
 
 // 从星图带回路线：?key=<哪一段路>&from=&to=&…，等星系数据下载好再采用
 const routeNote = ref<{ ok: boolean; key: string }>();
@@ -385,7 +389,7 @@ const stockUsed = computed(() =>
   plan.value ? [...plan.value.nodes.values()].filter((node) => node.fromStock > 0) : [],
 );
 const stockValue = computed(() => {
-  if (data.pricesLoading.value) return undefined;
+  if (data.unpriced.value) return undefined;
   let total = 0;
   for (const node of stockUsed.value)
     total += node.fromStock * (data.materialPrices.value.get(node.typeID) ?? Number.NaN);
@@ -394,7 +398,7 @@ const stockValue = computed(() => {
 /** 用掉的囤货当初花了多少，不用它、现在卖掉能拿多少 */
 const pileValue = computed(() => {
   const { pile } = data;
-  if (!pile.value || data.pricesLoading.value) return undefined;
+  if (!pile.value || data.unpriced.value) return undefined;
   const share = 1 - data.fees.rates.value.salesTax - (data.fees.brokerApplies.value ? data.fees.rates.value.brokerFee : 0);
   const total = { cost: 0, sell: 0 };
   for (const [typeID, quantity] of pileTotal(pile.value)) {
@@ -466,9 +470,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     </header>
 
     <div class="panel-body bp-body" :aria-busy="busy">
-      <div v-if="(busy || data.choosing.value) && plan && summary" class="plan-busy" role="status">
-        <span><i class="plan-spin" />{{ i18n.t('plan.busy') }}</span>
-      </div>
+      <span class="sr-only" role="status">{{ working ? i18n.t('plan.busy') : '' }}</span>
       <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{
         data.bookError.value
       }}</n-alert>
@@ -506,7 +508,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         }}</n-button>
       </div>
 
-      <ul v-if="store.state.targets.length" class="plan-targets">
+      <ul v-if="store.state.targets.length" class="plan-targets busy-values" :class="{ 'is-busy': working }">
         <li v-for="target in store.state.targets" :key="target.typeID">
           <TypeLabel :type-id="target.typeID" :name="nameOf(target.typeID)" />
           <span v-if="data.copyGoals.value.has(target.typeID)" class="plan-target-price" :title="i18n.t('plan.copy.saleNote')">{{ i18n.t('plan.copy.goal', data.copyGoals.value.get(target.typeID)!) }}</span>
@@ -519,7 +521,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @update:value="(v: number | null) => store.setTargetQuantity(target.typeID, v ?? 1)"
           />
           <span class="plan-target-price">
-            {{ i18n.t('plan.noSell.unit') }} <PriceText inline :value="unitCost(target.typeID)" />
+            {{ i18n.t('plan.noSell.unit') }} <span class="busy-num plan-target-cost"><PriceText inline :value="unitCost(target.typeID)" /></span>
           </span>
           <span class="plan-target-price">
             {{ i18n.t('plan.cost.gross') }}
@@ -567,8 +569,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :plan="plan"
           :summary="summary"
           :name-of="nameOf"
-          :prices-loading="data.pricesLoading.value"
-          :progress="data.priceProgress.value"
+          :prices-loading="data.unpriced.value"
+          :busy="working"
           :schedule="data.assignment.value"
           :stock="pileValue"
           :own="supplyTotals(plan, data.refining.value)"
@@ -598,6 +600,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             </template>
           </div>
           <PlanProcesses v-if="shownView !== 'capital'" :data="data" :name-of="nameOf" />
+          <BusyArea :busy="working">
           <PlanFlow
             v-if="shownView === 'flow'"
             v-model:focus="focus"
@@ -610,7 +613,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :refinable="data.refinery.refinable.value"
             :is-refined="data.isRefined"
             :name-of="nameOf"
-            :prices-loading="data.pricesLoading.value"
+            :prices-loading="data.unpriced.value"
             :compares="data.compares.value"
             :evaluations="data.optimal.value?.evaluations"
             :inventions="store.state.inventions"
@@ -650,7 +653,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :refinable="data.refinery.refinable.value"
             :is-refined="data.isRefined"
             :name-of="nameOf"
-            :prices-loading="data.pricesLoading.value"
+            :prices-loading="data.unpriced.value"
             :evaluations="data.optimal.value?.evaluations"
             :inventions="store.state.inventions"
             :priced="data.inventions.value"
@@ -681,16 +684,17 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :buy-every="store.state.buyEvery"
             @update:buy-every="(days) => store.setBuyEvery(days)"
             :capital="data.capital.value"
-            :loading="data.pricesLoading.value"
+            :loading="data.unpriced.value"
             :now="run && !run.finishedAt ? data.now.value : undefined"
             @update:sell-days="(days) => store.setSellDays(days)"
           />
           <PlanGantt v-else v-model:focus="focus" :capital="data.capital.value" :now="run ? data.now.value : 0" :gantt="data.gantt.value" :members="data.members.value" :name-of="nameOf" :legs="data.freight.value?.legs ?? []" :planets="data.planetaryTime.value" :system-name="data.freightData.systemName" />
+          </BusyArea>
           <p v-if="shownView === 'list'" class="bp-note">{{ i18n.t('plan.tree.compareNote') }}</p>
         </div>
       </template>
 
-      <p v-else-if="busy" class="plan-busy-first" role="status"><i class="plan-spin" />{{ i18n.t('plan.busy') }}</p>
+      <div v-else-if="busy" class="plan-busy-first" aria-hidden="true"><i class="busy-ring" /></div>
 
       <template v-if="plan && summary">
         <div class="eve-tabs plan-tabs" role="tablist">
@@ -707,6 +711,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             {{ i18n.t(`plan.tabs.${name}`) }}
           </button>
         </div>
+        <BusyArea :busy="working && COMPUTED_TABS.includes(tab)">
         <section v-if="tab === 'jobs'">
           <JobTable
             :plan="plan"
@@ -731,7 +736,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :optimal-summary="data.optimalSummary.value"
             :disagreements="data.disagreements.value.size"
             :only-disagree="onlyDisagree"
-            :loading="busy || data.pricesLoading.value || (!byCapital && !data.optimal.value && !(data.unsold.value && needsSalePrice(store.state.objective)))"
+            :unpriced="data.unpriced.value"
+            :loading="working || data.pricesLoading.value || (!byCapital && !data.optimal.value && !(data.unsold.value && needsSalePrice(store.state.objective)))"
             :current-capital="data.currentCapital.value?.found"
             :optimal-capital="data.optimalCapital.value"
             :running="!!run"
@@ -764,7 +770,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :preview="data.roundsPreview.value"
             :name-of="nameOf"
             :prices="data.materialPrices.value"
-            :prices-loading="data.pricesLoading.value"
+            :prices-loading="data.unpriced.value"
             @rounds="(value) => store.setRounds(value)"
             @carry="(value) => store.setCarry(value)"
           />
@@ -834,20 +840,20 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :stock-items="stockUsed.length"
           />
         </section>
+        </BusyArea>
       </template>
     </div>
 
     <!-- 窄屏：汇总固定在底部，点开看全部 -->
-    <div v-if="narrow && plan && summary && !run" class="plan-bar" @click="summaryDrawer = true">
+    <div v-if="narrow && plan && summary && !run" class="plan-bar busy-values" :class="{ 'is-busy': working }" @click="summaryDrawer = true">
       <span
         >{{ i18n.t(data.unsold.value ? 'plan.opt.cost' : 'plan.summary.profit') }}
-        <b :class="{ 'is-negative': !data.unsold.value && summary.profit < 0 }"
+        <b class="busy-num" :class="{ 'is-negative': !data.unsold.value && summary.profit < 0 }"
           ><PriceText inline :value="data.unsold.value ? summary.goodsCost : summary.profit" /></b
       ></span>
       <span v-if="perHour !== undefined" class="plan-bar-hour"
         >{{ i18n.t('plan.summary.perHourShort') }}
-        <PriceText inline compact :value="perHour"
-      /></span>
+        <span class="busy-num"><PriceText inline compact :value="perHour" /></span></span>
       <span class="plan-bar-more">▴</span>
     </div>
     <n-drawer v-if="plan && summary" v-model:show="summaryDrawer" placement="bottom" height="75%">
@@ -856,8 +862,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :plan="plan"
           :summary="summary"
           :name-of="nameOf"
-          :prices-loading="data.pricesLoading.value"
-          :progress="data.priceProgress.value"
+          :prices-loading="data.unpriced.value"
+          :busy="working"
           :schedule="data.assignment.value"
           :stock="pileValue"
           :own="supplyTotals(plan, data.refining.value)"
@@ -897,55 +903,15 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   padding: 0;
   list-style: none;
 }
-/* 只用 transform 和 opacity：这两样不靠页面主线程，算得正忙时也照样转 */
-.plan-spin {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--line);
-  border-top-color: var(--accent, currentColor);
-  border-radius: 50%;
-  animation: plan-spin 0.8s linear infinite;
-  will-change: transform;
-}
-@keyframes plan-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* 很快就算完的不闪一下 */
-@keyframes plan-busy-in {
-  from {
-    opacity: 0;
-  }
-}
-.plan-busy {
-  position: sticky;
-  top: var(--s3);
-  z-index: 5;
-  height: 0;
-  display: flex;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-.plan-busy span,
 .plan-busy-first {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  animation: plan-busy-in 0.12s linear 0.15s backwards;
+  display: grid;
+  place-content: center;
+  min-height: 240px;
 }
-.plan-busy span {
-  height: max-content;
-  padding: var(--s1) var(--s3);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel, #10161c);
-  font-size: var(--t-sm);
-}
-.plan-busy-first {
-  justify-content: center;
-  padding: var(--s4);
-  color: var(--muted);
+/* 留够位数，数字变长变短不推旁边的 */
+.plan-target-cost {
+  min-width: 17ch;
+  text-align: end;
 }
 .plan-target-price {
   display: inline-flex;
@@ -1003,15 +969,18 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   right: 0;
   bottom: 0;
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: var(--s3);
   padding: var(--s3) var(--s4);
   background: var(--panel);
   border-top: 1px solid var(--line-strong);
   font-size: var(--t-sm);
   cursor: pointer;
+}
+.plan-bar .busy-num {
+  display: inline-block;
 }
 .plan-bar b {
   color: var(--ok);

@@ -16,7 +16,8 @@ const props = defineProps<{
   summary: PlanSummary;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
-  progress?: { done: number; total: number };
+  /** 正在重算：数字还是上一次的 */
+  busy: boolean;
   /** 多角色分配后的排程（槽位 + 先后约束下的完工时间） */
   schedule?: AssignResult;
   /** 成品送到卖出地点的时间；没有运输时等于完工 */
@@ -69,29 +70,28 @@ const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill
 </script>
 
 <template>
-  <aside class="plan-summary" :aria-label="i18n.t('plan.summary.title')" :aria-busy="pricesLoading">
-    <p v-if="progress" class="bp-note">{{ i18n.t('plan.summary.loading', { done: progress.done, total: progress.total }) }}</p>
+  <aside class="plan-summary busy-values" :class="{ 'is-busy': busy }" :aria-label="i18n.t('plan.summary.title')" :aria-busy="busy">
     <dl>
       <div class="plan-total" :class="{ 'is-lead': unsold.length }">
         <dt>{{ i18n.t('plan.opt.cost') }}</dt>
-        <dd><PriceText inline :value="summary.goodsCost" /></dd>
+        <dd class="busy-num"><PriceText inline :value="summary.goodsCost" /></dd>
         <small v-if="single && single > 1" class="bp-note">{{ i18n.t('plan.noSell.unit') }} <PriceText inline :value="summary.goodsCost / single" /></small>
       </div>
       <div class="plan-profit" :class="{ 'is-negative': summary.profit < 0 }">
         <dt>{{ i18n.t('plan.summary.profit') }}</dt>
-        <dd><PriceText inline :value="summary.profit" /></dd>
+        <dd class="busy-num"><PriceText inline :value="summary.profit" /></dd>
         <small class="bp-note">{{ unsold.length ? i18n.t('plan.noSell.need') : i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.revenue') }}</dt>
-        <dd><PriceText inline :value="summary.netRevenue" /></dd>
+        <dd class="busy-num"><PriceText inline :value="summary.netRevenue" /></dd>
         <small class="bp-note">
           {{ i18n.t('plan.summary.revenueNote') }} <PriceText inline compact :value="summary.gross" /> − <PriceText inline compact :value="summary.fees" />
         </small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.materials') }}</dt>
-        <dd><PriceText inline :value="summary.materialCost" /></dd>
+        <dd class="busy-num"><PriceText inline :value="summary.materialCost" /></dd>
         <small v-if="own && Number.isFinite(own.value)" class="bp-note">
           {{ i18n.t('plan.supply.inside') }} <PriceText inline compact :value="own.value" />
           <template v-if="own.spend !== undefined"> · {{ i18n.t('plan.supply.spend') }} <PriceText inline compact :value="own.spend" /></template>
@@ -99,26 +99,26 @@ const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill
       </div>
       <div v-if="stock">
         <dt>{{ i18n.t('plan.pile.usedCost') }}</dt>
-        <dd><PriceText v-if="Number.isFinite(stock.cost)" inline :value="stock.cost" /><template v-else>—</template></dd>
+        <dd class="busy-num"><PriceText v-if="Number.isFinite(stock.cost)" inline :value="stock.cost" /><template v-else>—</template></dd>
         <small v-if="Number.isFinite(stock.sell)" class="bp-note">{{ i18n.t('plan.pile.usedSell') }} <PriceText inline compact :value="stock.sell" /></small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.jobFees') }}</dt>
-        <dd><PriceText inline :value="summary.jobFees" /></dd>
+        <dd class="busy-num"><PriceText inline :value="summary.jobFees" /></dd>
         <small v-if="summary.inventionCost !== 0" class="bp-note">{{ i18n.t('plan.cost.kind.science') }} <PriceText inline compact :value="summary.inventionCost" /></small>
       </div>
       <div v-if="summary.originals !== 0">
         <dt>{{ i18n.t('plan.summary.originals') }}</dt>
-        <dd><PriceText v-if="Number.isFinite(summary.originals)" inline :value="summary.originals" /><template v-else>—</template></dd>
+        <dd class="busy-num"><PriceText v-if="Number.isFinite(summary.originals)" inline :value="summary.originals" /><template v-else>—</template></dd>
         <small class="bp-note">{{ i18n.t('plan.summary.originalsNote') }}</small>
       </div>
       <div v-if="summary.customs !== 0">
         <dt>{{ i18n.t('plan.cost.kind.customs') }}</dt>
-        <dd><PriceText v-if="Number.isFinite(summary.customs)" inline :value="summary.customs" /><template v-else>—</template></dd>
+        <dd class="busy-num"><PriceText v-if="Number.isFinite(summary.customs)" inline :value="summary.customs" /><template v-else>—</template></dd>
       </div>
       <div v-if="summary.freightIn + summary.freightOut !== 0">
         <dt>{{ i18n.t('plan.cost.kind.freight') }}</dt>
-        <dd>
+        <dd class="busy-num">
           <PriceText v-if="Number.isFinite(summary.freightIn + summary.freightOut)" inline :value="summary.freightIn + summary.freightOut" /><template v-else>—</template>
         </dd>
         <small v-if="Number.isFinite(summary.freightIn + summary.freightOut)" class="bp-note">
@@ -128,34 +128,34 @@ const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill
       </div>
       <div v-if="summary.surplus.length">
         <dt>{{ i18n.t('plan.summary.surplusCost') }}</dt>
-        <dd><PriceText inline :value="summary.surplusCost" /></dd>
+        <dd class="busy-num"><PriceText inline :value="summary.surplusCost" /></dd>
         <small class="bp-note">{{ i18n.t('plan.summary.surplusNote') }}</small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.makespan') }}</dt>
-        <dd class="num">{{ formatJobDuration(schedule && schedule.makespan > 0 ? schedule.makespan : plan.criticalSeconds) }}</dd>
+        <dd class="num busy-num"><span>{{ formatJobDuration(schedule && schedule.makespan > 0 ? schedule.makespan : plan.criticalSeconds) }}</span></dd>
         <small class="bp-note">{{ i18n.t('plan.summary.jobs') }} {{ plan.jobs.length }}</small>
         <small v-if="schedule && delivered && delivered > schedule.makespan" class="bp-note"
           >{{ i18n.t('plan.freight.delivered') }} {{ formatJobDuration(delivered) }}</small
         >
       </div>
     </dl>
-    <PlanCostBar v-if="steps" :steps="steps" @open="emit('costs')" />
+    <div class="plan-summary-bar"><PlanCostBar v-if="steps" :steps="steps" @open="emit('costs')" /></div>
     <details class="bp-note">
       <summary>{{ i18n.t('plan.summary.more') }}</summary>
       <dl>
         <div>
           <dt>{{ i18n.t('plan.summary.perHour') }}</dt>
-          <dd><PriceText v-if="perHour !== undefined" inline :value="perHour" /><template v-else>—</template></dd>
+          <dd class="busy-num"><PriceText v-if="perHour !== undefined" inline :value="perHour" /><template v-else>—</template></dd>
           <small v-if="schedule">{{ i18n.t('plan.summary.makespanNote', { rounds: schedule.rounds }) }}</small>
         </div>
         <div>
           <dt>{{ i18n.t('plan.summary.perTaskHour') }}</dt>
-          <dd><PriceText v-if="summary.perTaskHour !== undefined" inline :value="summary.perTaskHour" /><template v-else>—</template></dd>
+          <dd class="busy-num"><PriceText v-if="summary.perTaskHour !== undefined" inline :value="summary.perTaskHour" /><template v-else>—</template></dd>
         </div>
         <div>
           <dt>{{ i18n.t('plan.summary.critical') }}</dt>
-          <dd class="num">{{ formatJobDuration(plan.criticalSeconds) }}</dd>
+          <dd class="num busy-num"><span>{{ formatJobDuration(plan.criticalSeconds) }}</span></dd>
           <small>{{ i18n.t('plan.summary.criticalNote', { total: formatJobDuration(plan.totalSeconds) }) }}</small>
         </div>
       </dl>
@@ -217,6 +217,7 @@ dt {
   letter-spacing: 0.04em;
 }
 dd {
+  width: fit-content;
   margin: 0;
   font-size: var(--t-md);
 }
@@ -237,6 +238,15 @@ dd {
 }
 .plan-profit.is-negative dd {
   color: var(--danger);
+}
+/* 横条第一次还没算出来时也留着位置 */
+.plan-summary-bar {
+  min-height: 40px;
+}
+.is-busy .plan-summary-bar,
+.is-busy small {
+  opacity: 0.4;
+  transition: opacity 0.15s linear 0.2s;
 }
 .plan-surplus {
   margin: 0;

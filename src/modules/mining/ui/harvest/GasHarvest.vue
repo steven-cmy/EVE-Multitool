@@ -15,15 +15,16 @@
       />
     </div>
     <PlanRequest v-if="request && wanted" :request="request" :name="wanted.name" :per-hour="wanted.unitsPerHour" :ore="false" />
+    <BusyArea :busy="loading">
     <n-data-table
       :single-line="false"
       :columns="columns"
       :data="visibleGases"
-      :loading="loading"
       :scroll-x="rate ? 1080 : 630"
       :row-key="(row: Gas) => row.typeId"
       :row-class-name="(row: Gas) => (row.typeId === focusTypeId ? 'row-focus' : '')"
-    />
+    ><template v-if="loading" #empty><span /></template></n-data-table>
+    </BusyArea>
   </template>
 </template>
 
@@ -42,6 +43,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore.ts';
 import type { DataTableBaseColumn, DataTableColumns } from 'naive-ui';
 import { computed, h, nextTick, onMounted, reactive, ref, watch, type PropType } from 'vue';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { basisPrice, type PriceBasis } from '@/shared/market/priceBasis';
 import type { SupplyRequest } from '@/modules/industry';

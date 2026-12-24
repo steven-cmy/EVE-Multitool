@@ -63,7 +63,7 @@ import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
 import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/capital';
 import { iskPerHour, isTimedObjective, needsSalePrice, shortfall, type SearchInput, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
 import { chooseProcess, markCheapest, withDecisions, processesOf, processScope, processStatus, withBuilt, withMinedGas, withMinedOres, type Process, type ProcessChoice } from '@/modules/industry/domain/plan/process';
-import { useSettled } from '@/modules/industry/store/useSettled';
+import { useSettled } from '@/shared/settled/useSettled';
 import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
 import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals, withoutGoalCopies } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
@@ -423,7 +423,6 @@ export function usePlan() {
   const salePrices = computed<ReadonlyMap<number, number>>(
     () => new Map([...[...productPrices.value].filter(([typeID]) => !copyGoals.value.has(typeID)), ...copyPrices.value, ...Object.entries(store.state.salePrices).map(([typeID, price]) => [Number(typeID), price] as const)]),
   );
-  const priceProgress = industryPrices.progress;
 
   // ---- 物流 ----
   const freightData = usePlanFreight({
@@ -1187,11 +1186,13 @@ export function usePlan() {
 
   // ---- 分段算，算完一起给页面看 ----
   const { shown, busy, need } = useSettled(
-    { planId, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput },
+    { planId, unpriced: pricesLoading, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput },
     {
-      initial: { planId: '', unsold: false, paidPrices: new Map(), supplies: new Map(), inventions: {}, shopping: [], compares: new Map(), disagreements: new Set(), duplicates: [], surplus: [] },
+      initial: { planId: '', unpriced: true, unsold: false, paidPrices: new Map(), supplies: new Map(), inventions: {}, shopping: [], compares: new Map(), disagreements: new Set(), duplicates: [], surplus: [] },
       steps: [transport, draft, bySpend],
       lazy: ['planetaryWays', 'roundsPreview', 'scaling'],
+      // 同一份计划再取价格时，接着看上一次的，不让各处先空掉再填回来
+      hold: (last) => pricesLoading.value && last.unpriced === false && !!last.plan && last.planId === planId.value,
     },
   );
   const capitalSearch = useCapitalSearch<ResolvedPlan>(shown.searchInput);
@@ -1248,7 +1249,6 @@ export function usePlan() {
     blueprintIconOf,
     fees,
     universe,
-    priceProgress,
     pricesLoading,
     referenceError,
   };

@@ -1064,6 +1064,53 @@ hr {
   border: 0;
 }
 
+/* ---------- 正在重算 ---------- */
+
+/* 转圈：只用 transform 和 opacity，这两样不靠页面主线程，算得正忙时也照样转；0.2 秒内算完的不闪 */
+.busy-ring,
+.busy-values.is-busy .busy-num::after {
+  box-sizing: border-box;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--accent, currentColor);
+  border-radius: 50%;
+  animation:
+    busy-in 0.12s linear 0.2s backwards,
+    busy-turn 0.8s linear infinite;
+  will-change: transform;
+}
+@keyframes busy-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes busy-in {
+  from {
+    opacity: 0;
+  }
+}
+.busy-ring {
+  display: block;
+  width: 52px;
+  aspect-ratio: 1;
+  border-width: 5px;
+}
+/* 单个数字：外层 busy-values，算的时候加 is-busy；数字留在原位变淡，转圈叠在上面，不占位置 */
+.busy-num {
+  position: relative;
+}
+.busy-values.is-busy .busy-num > * {
+  opacity: 0.3;
+  transition: opacity 0.15s linear 0.2s;
+}
+.busy-values.is-busy .busy-num::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 1.5em;
+  height: 1.5em;
+  margin: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

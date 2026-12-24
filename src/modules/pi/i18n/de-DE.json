@@ -60,7 +60,6 @@
       "profitDay": "Gewinn / Tag",
       "perColony": "Gewinn pro Kolonie / Std. (Schätzung)",
       "missingPrice": "Einige Preise fehlen (keine Aufträge an diesem Markt); diese Posten zählen nicht.",
-      "loadingPrices": "Preise werden geladen …",
       "facilities": "Benötigte Fabriken: {basic} Basis, {advanced} Fortgeschritten, {highTech} Hochtechnologie; {ecus} Extraktor-Steuereinheiten.",
       "load": " Last ≈ {cpu} tf CPU, {power} MW Energie (ohne Verbindungen).",
       "cover": " Planetentypen, die alle P0 abdecken: {planets}.",

@@ -30,6 +30,8 @@ const props = defineProps<{
   /** 当前与最优不一致的物品数 */
   disagreements: number;
   onlyDisagree: boolean;
+  /** 价格第一次还没取完 */
+  unpriced: boolean;
   loading: boolean;
   nameOf?: (typeID: number) => string;
   /** 按时间走一遍的结果；执行中不比 */
@@ -59,7 +61,7 @@ const i18n = useI18n();
 
 const OBJECTIVES: Objective[] = ['minCost', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
 /** 没有售价的成品 */
-const unsold = computed(() => (props.loading ? [] : props.summary.missingProducts));
+const unsold = computed(() => (props.unpriced ? [] : props.summary.missingProducts));
 const options = computed(() =>
   OBJECTIVES.map((value) => {
     const disabled = unsold.value.length > 0 && needsSalePrice(value);
@@ -146,8 +148,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
     <p v-if="byCapital && buyEvery === 0 && !running" class="bp-note">{{ i18n.t('plan.opt.buyOnce') }}</p>
 
     <div v-if="byTime && running" class="bp-note">{{ i18n.t('plan.opt.runningNote') }}</div>
-    <div v-else-if="loading" class="bp-note">{{ i18n.t('plan.opt.loading') }}</div>
-    <table v-else class="plan-opt-table">
+    <table v-else class="plan-opt-table busy-values" :class="{ 'is-busy': loading || (searching && !blocked) }" :aria-busy="loading || searching">
       <thead>
         <tr>
           <th />
@@ -158,8 +159,8 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       <tbody>
         <tr>
           <th>{{ i18n.t('plan.opt.cost') }}</th>
-          <td class="num"><PriceText inline compact :value="current.cost" /></td>
-          <td class="num"><PriceText v-if="best" inline compact :value="best.cost" /><template v-else>—</template>
+          <td class="num" :class="{ 'busy-num': loading }"><PriceText inline compact :value="current.cost" /></td>
+          <td class="num busy-num"><PriceText v-if="best" inline compact :value="best.cost" /><template v-else>—</template>
             <small v-if="costChange !== undefined && Math.abs(costChange) >= 1" :class="costChange < 0 ? 'plan-gain' : 'plan-loss'">
               {{ costChange > 0 ? '+' : '' }}<PriceText inline compact :value="costChange" />
             </small>
@@ -167,8 +168,8 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
         </tr>
         <tr>
           <th>{{ i18n.t('plan.summary.profit') }}</th>
-          <td class="num"><PriceText inline compact :value="current.profit" /></td>
-          <td class="num">
+          <td class="num" :class="{ 'busy-num': loading }"><PriceText inline compact :value="current.profit" /></td>
+          <td class="num busy-num">
             <PriceText v-if="best" inline compact :value="best.profit" />
             <template v-else>—</template>
             <small v-if="profitGain !== undefined && Math.abs(profitGain) >= 1" :class="profitGain > 0 ? 'plan-gain' : 'plan-loss'">
@@ -178,44 +179,46 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
         </tr>
         <tr>
           <th>{{ i18n.t('plan.summary.perHour') }}</th>
-          <td class="num"><PriceText v-if="current.perHour !== undefined" inline compact :value="current.perHour" /><template v-else>—</template></td>
-          <td class="num"><PriceText v-if="best?.perHour !== undefined" inline compact :value="best.perHour" /><template v-else>—</template></td>
+          <td class="num" :class="{ 'busy-num': loading }"><PriceText v-if="current.perHour !== undefined" inline compact :value="current.perHour" /><template v-else>—</template></td>
+          <td class="num busy-num"><PriceText v-if="best?.perHour !== undefined" inline compact :value="best.perHour" /><template v-else>—</template></td>
         </tr>
         <tr>
           <th>{{ i18n.t('plan.summary.critical') }}</th>
-          <td class="num">{{ formatJobDuration(current.critical) }}</td>
-          <td class="num">{{ best ? formatJobDuration(best.critical) : '—' }}</td>
+          <td class="num" :class="{ 'busy-num': loading }"><span>{{ formatJobDuration(current.critical) }}</span></td>
+          <td class="num busy-num"><span>{{ best ? formatJobDuration(best.critical) : '—' }}</span></td>
         </tr>
         <template v-if="!running">
           <tr>
             <th>{{ i18n.t('plan.opt.finish') }}</th>
-            <td class="num">{{ current.seconds === undefined ? '—' : formatJobDuration(current.seconds) }}</td>
-            <td class="num">{{ best?.seconds === undefined ? '—' : formatJobDuration(best.seconds) }}</td>
+            <td class="num" :class="{ 'busy-num': loading }"><span>{{ current.seconds === undefined ? '—' : formatJobDuration(current.seconds) }}</span></td>
+            <td class="num busy-num"><span>{{ best?.seconds === undefined ? '—' : formatJobDuration(best.seconds) }}</span></td>
           </tr>
           <tr>
             <th>{{ i18n.t('plan.capital.peak') }}</th>
-            <td class="num"><PriceText v-if="current.peak !== undefined" inline compact :value="current.peak" /><template v-else>—</template></td>
-            <td class="num"><PriceText v-if="best?.peak !== undefined" inline compact :value="best.peak" /><template v-else>—</template></td>
+            <td class="num" :class="{ 'busy-num': loading }"><PriceText v-if="current.peak !== undefined" inline compact :value="current.peak" /><template v-else>—</template></td>
+            <td class="num busy-num"><PriceText v-if="best?.peak !== undefined" inline compact :value="best.peak" /><template v-else>—</template></td>
           </tr>
           <tr>
             <th>{{ i18n.t('plan.opt.perDay') }}</th>
-            <td class="num">{{ percent(current.perDay) }}</td>
-            <td class="num">{{ percent(best?.perDay) }}</td>
+            <td class="num" :class="{ 'busy-num': loading }"><span>{{ percent(current.perDay) }}</span></td>
+            <td class="num busy-num"><span>{{ percent(best?.perDay) }}</span></td>
           </tr>
         </template>
       </tbody>
     </table>
 
-    <template v-if="byTime && !running && !loading && !blocked">
-      <p v-if="searching" class="bp-note" role="status">{{ i18n.t('plan.opt.searching', { n: tried }) }}</p>
-      <p v-else-if="!best && !props.best" class="bp-note">{{ i18n.t(byCapital ? 'plan.capital.unknown' : 'plan.opt.unknownTime') }}</p>
+    <!-- 一直留着一行，出现和消失都不推下面的 -->
+    <div v-if="byTime && !running" class="plan-opt-state" role="status">
+      <template v-if="!loading && !blocked && !searching">
+      <p v-if="!best && !props.best" class="bp-note">{{ i18n.t(byCapital ? 'plan.capital.unknown' : 'plan.opt.unknownTime') }}</p>
       <p v-else-if="unmet" class="bp-note bp-warn" role="status">
         {{ i18n.t(objective === 'minCapital' ? 'plan.opt.unmetProfit' : objective === 'maxIskPerHour' ? 'plan.opt.allLossHour' : budget === undefined ? 'plan.opt.allLoss' : 'plan.opt.unmetBudget') }}
         <PriceText v-if="Number.isFinite(props.best!.profit)" inline compact :value="props.best!.profit" />
         <template v-if="objective === 'maxReturn' && budget !== undefined && Number.isFinite(props.best!.peak)"> · {{ i18n.t('plan.capital.peak') }} <PriceText inline compact :value="props.best!.peak" /></template>
       </p>
       <p v-else-if="stopped" class="bp-note">{{ i18n.t('plan.opt.stopped', { n: tried }) }}</p>
-    </template>
+      </template>
+    </div>
 
     <div class="plan-opt-foot">
       <label class="plan-opt-filter">
@@ -250,6 +253,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
 .plan-opt-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: var(--t-sm);
 }
 .plan-opt-table th,
@@ -267,6 +271,9 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
 }
 .plan-opt-table .num {
   text-align: right;
+}
+.plan-opt-state {
+  min-height: 1.6em;
 }
 .plan-opt-foot {
   display: flex;

@@ -22,15 +22,16 @@
       <router-link to="/reprocess">{{ $t('mining.table.openReprocess') }}</router-link>
     </p>
     <PlanRequest v-if="request && wanted" :request="request" :name="wanted.name" :per-hour="wanted.perHour" ore />
+    <BusyArea :busy="loading">
     <n-data-table
       :single-line="false"
       :columns="columns"
       :data="visibleRows"
-      :loading="loading"
       :scroll-x="scrollX"
       :row-key="(row: Row) => row.typeId"
       :row-class-name="(row: Row) => (isFocusRow(row) ? 'row-focus' : '')"
-    />
+    ><template v-if="loading" #empty><span /></template></n-data-table>
+    </BusyArea>
   </template>
 </template>
 
@@ -43,6 +44,7 @@ import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/price
 import i18n from '@/core/i18n';
 import { useLanguageStore } from '@/core/settings/LanguageStore.ts';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import MinerBreakdown from '@/modules/mining/ui/MinerBreakdown.vue';
 import type { FleetCrystal, FleetOreRate } from '@/modules/mining/domain/fleet';
@@ -234,18 +236,22 @@ const loadPrices = async () => {
 };
 
 // 平铺：一次载入当前类别下所有矿石组，分组只是过滤
+let turn = 0;
 const loadAll = async () => {
+  const mine = ++turn;
   loading.value = true;
   try {
     const ids = groupOptions.value.map((option) => option.value);
     const lists = await Promise.all(ids.map((id) => loadOreRows(id)));
+    // 又换了类别：旧的不要盖住新的
+    if (mine !== turn) return;
     oreRows.value = lists.flat().sort((a, b) => a.raw.typeID - b.raw.typeID);
     await loadPrices();
     error.value = undefined;
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (mine === turn) error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loading.value = false;
+    if (mine === turn) loading.value = false;
   }
 };
 

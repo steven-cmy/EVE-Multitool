@@ -227,7 +227,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('copying.title') }}</h2>
       <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
@@ -391,15 +391,15 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.materials') }}</span>
-              <strong><PriceText :value="materialCostPerRun" /></strong>
+              <strong class="busy-num"><PriceText :value="materialCostPerRun" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.shareMaterials') }}</span>
-              <strong>{{ percent(share?.shareOfMaterials) }}</strong>
+              <strong class="busy-num"><span>{{ percent(share?.shareOfMaterials) }}</span></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.shareProduct') }}</span>
-              <strong>{{ percent(share?.shareOfProduct) }}</strong>
+              <strong class="busy-num"><span>{{ percent(share?.shareOfProduct) }}</span></strong>
             </div>
           </div>
           <label class="bp-field" style="max-width: 260px">
