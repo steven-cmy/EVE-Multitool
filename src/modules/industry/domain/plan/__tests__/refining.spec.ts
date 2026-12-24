@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CompressedOre } from '@/shared/refining/ores';
 import { costBreakdown } from '../breakdown';
-import { planCargo, planFreight, defaultLeg, type FreightSites, type LegSettings } from '../freight';
+import { defaultLeg, legKey, planCargo, planFreight, type FreightSites, type LegSettings } from '../freight';
 import { summarizePlan } from '../profit';
 import { defaultRefining, parseRefining, refinedPrices, refinedShare, refiningMix, refiningNeeds, type RefiningInput } from '../refining';
 import { resolvePlan } from '../resolve';
-import { capitalOf } from '../capital';
+import { capitalAt, capitalOf } from '../capital';
 import type { PlanRun, RunStep } from '../run';
 import { shoppingLines } from '../shopping';
 import { T, fakeBook, fakeEnv, fakePrices } from './world';
@@ -84,12 +84,12 @@ describe('精炼接进计划', () => {
   const plan = resolvePlan({ book: fakeBook(), env: fakeEnv(), overrides: { [T.component]: 'build', [T.widget]: 'build' }, targets: [{ typeID: T.ship, quantity: 40 }] });
   const courier: LegSettings = { ...defaultLeg(), mode: 'courier', courier: { perM3: 1, collateralPercent: 0, days: 2 } };
   const volumes = new Map([...all.keys(), T.ship, T.component, T.widget].map((id) => [id, id === VELD || id === SCORD ? 0.5 : 0.01]));
-  const freightInput = { sites, state: { legs: { in: courier } }, volumes, materialPrices: all, productPrices: all, contexts: new Map() };
+  const freightInput = { sites, state: { legs: { [legKey('in', JITA, HOME)]: courier } }, volumes, materialPrices: all, productPrices: all, contexts: new Map() };
   const mixAt = (place: 'materials' | 'engineering') =>
     refiningMix(input({ place: place === 'materials' ? JITA : HOME, needs: refiningNeeds(plan, sites, place), prices: all, tax: 0.01 }))!;
 
   const trit = plan.leaves.get(T.trit)!;
-  const inboundItems = (mix: ReturnType<typeof mixAt>) => planCargo(plan, sites, undefined, mix).find((entry) => entry.key === 'in')!.items;
+  const inboundItems = (mix: ReturnType<typeof mixAt>) => planCargo(plan, sites, undefined, mix).find((entry) => entry.kind === 'in')!.items;
   it('在买的地方精炼：运的还是矿物', () => {
     const mix = mixAt('materials');
     expect(mix.ores.length).toBeGreaterThan(0);
@@ -112,11 +112,12 @@ describe('精炼接进计划', () => {
       const legs = freight.legs.reduce((sum, leg) => sum + leg.estimate.cost, 0);
       const allocated = [...plan.leaves.keys()].reduce((sum, typeID) => sum + (freight.unit.get(typeID) ?? 0) * (plan.nodes.get(typeID)?.demand ?? 0), 0);
       const left = [...(freight.refined?.values() ?? [])].reduce((sum, cost) => sum + cost, 0);
+      expect(legs).toBeGreaterThan(0);
       expect(allocated + left).toBeCloseTo(legs, 4);
       const minerals = [...mix.minerals.values()].reduce((sum, mineral) => sum + (mineral.need - mineral.used) * all.get(mineral.typeID)!, 0);
       const others = [...plan.leaves].filter(([typeID]) => !mix.minerals.has(typeID)).reduce((sum, [typeID, quantity]) => sum + quantity * all.get(typeID)!, 0);
       expect(summary.materialCost).toBeCloseTo(mix.oreCost + mix.tax + minerals + others, 4);
-      expect(parts).toBeTruthy();
+      expect(parts.of().total).toBeCloseTo(summary.goodsCost, 4);
     }
   });
   it('购物清单：矿替掉精炼得到的矿物', () => {
@@ -144,7 +145,7 @@ describe('精炼接进计划', () => {
     };
     const result = capitalOf({ run, now: 0, sellDays: 1 })!;
     for (const point of result.points) expect(point.total).toBeCloseTo(point.outstanding, 6);
-    // 100 个三钛没有地方用：占四分之一价值，算余料
-    expect(result.points[result.points.length - 1]!.parts.surplus).toBeCloseTo(250, 6);
+    // 100 个三钛没有地方用：占四分之一价值，算余料；另外四分之三里，75 是精炼的费用
+    expect(capitalAt(result.points, 1000)!.parts).toMatchObject({ surplus: 250, making: 675 });
   });
 });
