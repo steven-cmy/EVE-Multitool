@@ -255,7 +255,8 @@
       "bpc": "Kopie",
       "runs": "Läufe",
       "use": "Wählen",
-      "more": "{count} weitere – mit dem Filter eingrenzen."
+      "more": "{count} weitere – mit dem Filter eingrenzen.",
+      "copyFirst": "Erfindung braucht eine Kopie; zuerst kopieren"
     },
     "setup": {
       "facility": "Anlage",
@@ -310,9 +311,10 @@
       "shareProduct": "Anteil am Produktwert",
       "salePrice": "Verkaufspreis je Kopie (optional)",
       "revenue": "Verkaufserlös",
-      "net": "Netto nach Auftragsgebühr",
+      "net": "Netto nach Vertrags- und Auftragsgebühren",
       "perHour": "Pro Stunde (echte Dauer)",
-      "note": "Kopien erben ME / TE des Originals. Gebühr und Dauer wachsen linear mit Kopien und Läufen; mehrere Aufträge ändern nur die echte Dauer, nicht die Gebühr. Der Verkaufspreis ist deine Eingabe; Marktpreise für BPCs werden nicht abgefragt."
+      "note": "Kopien erben ME / TE des Originals. Gebühr und Dauer wachsen linear mit Kopien und Läufen; mehrere Aufträge ändern nur die echte Dauer, nicht die Gebühr. Der Verkaufspreis ist deine Eingabe; Marktpreise für BPCs werden nicht abgefragt.",
+      "contract": "Vertragsgebühren (Schätzung)"
     },
     "sources": "Quellen: Kopierdauer und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausenattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht vollständig geprüft: Die Jobgebühr weicht um 0,56 % von einem Spiel-Screenshot ab (dieser zeigt weder Kostenindex noch Anlagensteuer), und die Herkunft des Zeitfaktors 0,85 (Science III oder Advanced Industry V) ist offen."
   },
@@ -1583,7 +1585,7 @@
       "count": "Kopien",
       "goal": "Kopie · je {runs} Durchläufe · ME{me}/TE{te}",
       "asked": "Angebotspreis, kein erzielter Verkaufspreis",
-      "saleNote": "Blaupausenkopien lassen sich nur per Vertrag verkaufen. Der Richtwert ist ein niedriger Angebotspreis aus öffentlichen Verträgen, umgerechnet auf die Durchläufe pro Kopie; du kannst einen eigenen Preis eintragen. Steuern und Gebühren folgen den Preiseinstellungen; was Verträge wirklich kosten, wurde nicht geprüft.",
+      "saleNote": "Blaupausenkopien lassen sich nur per Vertrag verkaufen. Der Richtwert ist ein niedriger Angebotspreis aus öffentlichen Verträgen, umgerechnet auf die Durchläufe pro Kopie; du kannst einen eigenen Preis eintragen. Die Gebühren sind für einen eigenen Vertrag geschätzt und in den Preiseinstellungen änderbar.",
       "levels": "Eine Kopie hat dieselbe ME und TE wie das Original. Liegt das Original in deiner Bibliothek, gelten dessen Werte, sonst ME 10 und TE 20; hier änderbar. Zum Kopieren brauchst du ein Original.",
       "t1Own": "{n} kopieren",
       "t1Buy": "{n} Kopien kaufen",
@@ -1645,6 +1647,15 @@
       "more": "{count} weitere nicht angezeigt. Über den Filter suchen."
     },
     "bySkill": "Nach Skill: {value}",
-    "bySkillNote": "Leer lassen, um nach Skills zu rechnen. Gilt für Industrieseite und Produktionsplan."
+    "bySkillNote": "Leer lassen, um nach Skills zu rechnen. Gilt für Industrieseite und Produktionsplan.",
+    "contract": {
+      "title": "Blaupausenkopien per Vertrag verkaufen",
+      "days": "Laufzeit",
+      "dayCount": "{n} Tage",
+      "per": "Kopien pro Vertrag",
+      "all": "Alle in einem",
+      "estimate": "Schätzung: {value}",
+      "note": "Wer einen Vertrag annimmt, zahlt keine Gebühr; alles trägt der Aussteller. Offizielle Sätze gibt es nicht, daher sind sie aus Wallet-Einträgen von Spielern geschätzt: Die Maklergebühr fällt beim Einstellen an und steigt mit der Laufzeit, die Verkaufssteuer beim Abschluss, jeweils mindestens 10.000 ISK pro Vertrag. Ein eingetragener Satz wird direkt auf den Gesamtpreis angewendet. Die Kaution wird erstattet und zählt nicht als Kosten."
+    }
   }
 }

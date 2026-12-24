@@ -33,10 +33,12 @@ onBeforeUnmount(() => clearInterval(timer));
 
 const waitSeconds = computed(() => Math.ceil(owned.waitMs(now.value) / 1000));
 const LIMIT = 200;
+/** 拷贝不能再拷贝，也不能研究 */
+const ORIGINAL_ONLY: BlueprintActivity[] = ['copying', 'research_material', 'research_time'];
 const rows = computed(() => {
   const text = filter.value.trim().toLowerCase();
   return owned.rows.value
-    .filter((row) => has(row.type_id, props.activity))
+    .filter((row) => has(row.type_id, props.activity) && (!ORIGINAL_ONLY.includes(props.activity) || isOriginal(row)))
     .filter((row) => !text || props.nameOf(row.type_id).toLowerCase().includes(text))
     .sort((a, b) => props.nameOf(a.type_id).localeCompare(props.nameOf(b.type_id)));
 });
@@ -85,8 +87,11 @@ const updated = computed(() =>
             </thead>
             <tbody>
               <tr v-for="row in rows.slice(0, LIMIT)" :key="row.item_id">
-                <td><TypeLabel :type-id="row.type_id" :name="nameOf(row.type_id)" :icon="false" /></td>
-                <td>{{ isOriginal(row) ? $t('blueprint.owned.bpo') : $t('blueprint.owned.bpc') }}</td>
+                <td><TypeLabel :type-id="row.type_id" :name="nameOf(row.type_id)" :variation="isOriginal(row) ? 'bp' : 'bpc'" /></td>
+                <td>
+                  {{ isOriginal(row) ? $t('blueprint.owned.bpo') : $t('blueprint.owned.bpc') }}
+                  <small v-if="activity === 'invention' && isOriginal(row)" class="bp-note">{{ $t('blueprint.owned.copyFirst') }}</small>
+                </td>
                 <td class="num">{{ row.material_efficiency }}</td>
                 <td class="num">{{ row.time_efficiency }}</td>
                 <td class="num">{{ isOriginal(row) ? '∞' : row.runs }}</td>

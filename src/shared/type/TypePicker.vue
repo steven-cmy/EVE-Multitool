@@ -25,6 +25,7 @@ import { computed, h, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';
 import TypeImage from '@/shared/type/TypeImage.vue';
+import type { TypeVariation } from '@/shared/type/blueprintIcon';
 import { preloadSearchIndex, searchRowName, searchTypes, type SdeSearchRow } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { resolveLocalized } from '@/core/i18n/community';
@@ -39,6 +40,8 @@ const props = defineProps<{
   unpublished?: boolean;
   /** 输入物品 ID 时，没收进索引的（未发布的）也能直接选 */
   anyId?: boolean;
+  /** 只搜蓝图时，结果用原版还是拷贝的图标 */
+  variation?: TypeVariation;
 }>();
 
 const emit = defineEmits<{
@@ -82,7 +85,7 @@ const renderLabel = (option: SelectOption) => {
   const primary = primaryName(row);
 
   return h('div', { class: 'type-picker-label' }, [
-    h('span', { class: 'type-picker-icon' }, [h(TypeImage, { typeid: row[0] })]),
+    h('span', { class: 'type-picker-icon' }, [h(TypeImage, { typeid: row[0], variation: props.variation })]),
     h('span', { class: 'type-picker-names' }, [
       h('span', { class: 'type-picker-primary' }, primary),
       ...(row[8]

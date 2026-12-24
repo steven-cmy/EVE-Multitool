@@ -7,6 +7,7 @@ import type { PriceMethod } from '@/shared/market/priceMethod';
 import type { StructureKind } from '../constants';
 import type { ReactionKind } from '@/modules/industry/domain/jobs/reaction/reaction';
 import type { BaseMaterial } from '../manufacturing';
+import type { ContractSettings } from './contractFees';
 import type { RigProduct } from '../rigs';
 
 /** 研究类先不做 */
@@ -59,7 +60,7 @@ export interface PriceProfile {
   id: string;
   name: string;
   materials: PriceSide;
-  products: PriceSide & { salesTax?: number; brokerFee?: number };
+  products: PriceSide & { salesTax?: number; brokerFee?: number; contract?: ContractSettings };
   /** 用户手改某物价格：typeID → 单价 */
   overrides: Record<number, number>;
 }

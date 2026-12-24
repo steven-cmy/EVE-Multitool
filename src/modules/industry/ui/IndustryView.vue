@@ -19,6 +19,7 @@
             :title="schematicTitle"
             :rows="schematicRows"
             :blueprint-type-i-d="blueprint?.blueprintTypeID"
+            :blueprint-copy="isBpc"
             :runs="jobPlan.perJob[0] ?? runs"
             :max-runs="jobPlan.maxRunsPerJob"
             :max-runs-label="i18n.t('industry.maxRuns')"

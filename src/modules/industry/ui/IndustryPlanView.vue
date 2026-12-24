@@ -2,7 +2,7 @@
 import { newSelfSource, parseSupplyOffer, supplyTotals } from '@/modules/industry/domain/plan/supply';
 import type { PricedItem } from '@/modules/industry/domain/prices';
 import type { BlueprintPrefs } from '@/modules/industry/domain/plan/types';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { getSystemRow, systemRowName } from '@/core/industry';
@@ -36,6 +36,7 @@ import PlanBom from '@/modules/industry/ui/Plan/PlanBom.vue';
 import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import { BLUEPRINT_ICON } from '@/shared/type/blueprintIcon';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import { pileTotal } from '@/modules/industry/domain/plan/stockpile';
 import { planetaryBelow } from '@/modules/industry/domain/plan/planetary';
@@ -65,6 +66,7 @@ const route = useRoute();
 const router = useRouter();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 const data = usePlan();
+provide(BLUEPRINT_ICON, data.blueprintIconOf);
 const { store, profiles, nameOf, summary, run, busy } = data;
 /** 换了一份计划、还没算完时，不拿上一份的结果顶着 */
 const plan = computed(() => (data.planId.value === store.activeId ? data.plan.value : undefined));
@@ -816,6 +818,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :products="store.state.targets.map((target) => target.typeID)"
             :name-of="nameOf"
             :fees="data.fees"
+            :contract="data.copyGoals.value.size > 0"
           />
         </section>
         <section v-if="tab === 'stockpile'">

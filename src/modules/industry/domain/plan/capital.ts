@@ -48,7 +48,7 @@ export interface CapitalInput {
   /** 成品备齐后多少天卖掉；没填就不算出售 */
   sellDays?: number;
   /** 挂单时付的中介费 ÷ 卖掉到手的钱 */
-  listingShare?: number;
+  listingShare?: (typeID: number) => number;
 }
 
 const DAY = 86_400_000;
@@ -74,7 +74,7 @@ const merge = (into: Lot, lot: Lot) => {
   into.fees += lot.fees;
 };
 
-export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput): CapitalResult | undefined {
+export function capitalOf({ run, now, sellDays, listingShare }: CapitalInput): CapitalResult | undefined {
   const times = projectTimes(run, now);
   const products = new Set(run.steps.flatMap((step) => (step.kind === 'sell' ? step.takes.map((flow) => flow.typeID) : [])));
   // 要卖的拷贝是成品，不是生产用掉的图纸
@@ -179,7 +179,7 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
         }
         addPart(step, time.start + wait * DAY, rest, (step.cost ?? Number.NaN) * rest, (flow) => flow.quantity - gotOf(step, flow.typeID));
         // 没有售价就不知道经纪费多少，不算进占用，别的照常
-        const listing = step.kind === 'sell' && wait > 0 ? (step.income ?? 0) * rest * listingShare : 0;
+        const listing = step.kind === 'sell' && wait > 0 ? (step.income ?? 0) * rest * (listingShare?.(step.takes[0]!.typeID) ?? 0) : 0;
         if (listing !== 0) {
           // 挂单时付，卖掉时收回；利润里已经扣过
           add(time.start, step.takes.map((flow) => ({ ...flow, quantity: flow.quantity - gotOf(step, flow.typeID) })), () => {

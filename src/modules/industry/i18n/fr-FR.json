@@ -255,7 +255,8 @@
       "bpc": "Copie",
       "runs": "Cycles",
       "use": "Utiliser",
-      "more": "{count} de plus — affine avec le filtre."
+      "more": "{count} de plus — affine avec le filtre.",
+      "copyFirst": "L’invention exige une copie ; copiez d’abord"
     },
     "setup": {
       "facility": "Installation",
@@ -310,9 +311,10 @@
       "shareProduct": "Part de la valeur du produit",
       "salePrice": "Prix de vente par copie (facultatif)",
       "revenue": "Recettes de vente",
-      "net": "Net après les frais",
+      "net": "Net après frais de contrat et de tâche",
       "perHour": "Par heure (durée réelle)",
-      "note": "Les copies héritent du ME / TE de l’original. Frais et durée croissent linéairement avec copies et cycles ; répartir en plusieurs tâches ne change que la durée réelle, pas les frais. Le prix de vente est à saisir ; l’outil ne consulte pas les prix des BPC."
+      "note": "Les copies héritent du ME / TE de l’original. Frais et durée croissent linéairement avec copies et cycles ; répartir en plusieurs tâches ne change que la durée réelle, pas les frais. Le prix de vente est à saisir ; l’outil ne consulte pas les prix des BPC.",
+      "contract": "Frais de contrat (estimation)"
     },
     "sources": "Sources : durée de copie et formule des frais issues du wiki EVE University (« Research », « Upwell structure » ; CC BY-SA, formules et chiffres seulement) ; attributs des plans issus du SDE ; indices de coût et prix ajustés issus d’ESI. Les chiffres marqués « Estimation » ne sont pas entièrement vérifiés : les frais s’écartent de 0,56 % d’une capture en jeu (qui n’affiche ni l’indice de coût ni la taxe d’installation) et l’origine du facteur de temps 0,85 (Science III ou Industrie avancée V) reste indécise."
   },
@@ -1583,7 +1585,7 @@
       "count": "Copies",
       "goal": "Copie · {runs} cycles chacune · ME{me}/TE{te}",
       "asked": "Prix demandé, pas une vente conclue",
-      "saleNote": "Les copies de plans ne se vendent que par contrat. La référence est un prix demandé plutôt bas des contrats publics, ramené aux cycles par copie ; vous pouvez saisir votre prix. Les taxes suivent les réglages de prix ; les frais réels des contrats n’ont pas été vérifiés.",
+      "saleNote": "Les copies de plans ne se vendent que par contrat. La référence est un prix demandé plutôt bas des contrats publics, ramené aux cycles par copie ; vous pouvez saisir votre prix. Les frais sont estimés pour un contrat que vous publiez ; modifiables dans les réglages de prix.",
       "levels": "Une copie a les mêmes ME et TE que son original. S’il est dans votre bibliothèque, ses valeurs sont utilisées, sinon ME 10 et TE 20 ; modifiable ici. Il faut un original pour copier.",
       "t1Own": "Copier {n}",
       "t1Buy": "Acheter {n} copies",
@@ -1645,6 +1647,15 @@
       "more": "{count} autres non affichés. Utilisez le filtre pour les trouver."
     },
     "bySkill": "Selon compétence : {value}",
-    "bySkillNote": "Laissez vide pour calculer selon les compétences. Commun à la page Industrie et au plan."
+    "bySkillNote": "Laissez vide pour calculer selon les compétences. Commun à la page Industrie et au plan.",
+    "contract": {
+      "title": "Vendre des copies de plans par contrat",
+      "days": "Durée",
+      "dayCount": "{n} jours",
+      "per": "Copies par contrat",
+      "all": "Toutes dans un seul",
+      "estimate": "Estimation : {value}",
+      "note": "Accepter un contrat est gratuit ; l’émetteur paie tous les frais. Il n’existe pas de taux officiels, ils sont estimés d’après des relevés de joueurs : le courtage se paie à la publication et augmente avec la durée, la taxe de vente à la conclusion, avec un minimum de 10 000 ISK chacun par contrat. Un taux saisi s’applique directement au prix total. Le dépôt est remboursé et ne compte pas comme un coût."
+    }
   }
 }

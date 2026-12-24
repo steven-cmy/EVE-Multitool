@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { SdeBlueprint } from '@/core/sde/types';
 import { blueprintChoice, blueprintWays } from '../blueprints';
-import { costBreakdown } from '../breakdown';
+import { blueprintIcons, usesCopy } from '../blueprintIcons';
+import { costBreakdown, priceSteps } from '../breakdown';
 import { capitalOf } from '../capital';
 import { inventionTotalCost } from '../chain';
+import { contractTerms } from '../contractFees';
 import { choiceLocation, parseChoice } from '../choice';
 import { buildPlanFlow, blueprintProduct, inputKey } from '../flow';
 import { inventionCandidates, inventionResolvers } from '../optimize';
@@ -130,5 +132,28 @@ describe('成品是图纸拷贝', () => {
   it('从复制页带过来的流程数和等级能读回来', () => {
     const choice = { typeID: T1, quantity: 5, runs: 10, levels: { me: 8, te: 14 } };
     expect(parseChoice((choiceLocation(choice) as { query: Record<string, unknown> }).query)).toMatchObject(choice);
+  });
+});
+
+describe('图纸拷贝挂合同卖', () => {
+  it('费用按合同算，市场单的税率不管；扣完各项等于利润', () => {
+    const plan = planOf(T2, 10);
+    const contract = contractTerms(5, 5, { days: 28 });
+    const summary = summarizePlan(plan, prices, new Map([[T2, 3_000_000]]), rates, { brokerApplies: false, contract });
+    expect(summary.brokerFee).toBeCloseTo(211_500, 4);
+    expect(summary.salesTax).toBeCloseTo(150_000, 4);
+    const ladder = priceSteps(summary, costBreakdown(plan, prices).of().parts);
+    expect(ladder.steps.reduce((left, step) => left - step.cost, ladder.gross)).toBeCloseTo(summary.profit, 4);
+  });
+  it('图标：发明的投入和产出是拷贝，拷贝的产出也是拷贝', () => {
+    expect(Object.fromEntries(blueprintIcons(planOf(T2, 10), new Map()))).toEqual({ [T2]: 'bpc', [T1]: 'bpc' });
+    expect(blueprintIcons(planOf(T1, 2), new Map()).get(T1)).toBe('bpc');
+  });
+  it('制造看用的是哪种：没有记录和自己的原版是原版，买来的拷贝是拷贝', () => {
+    expect(usesCopy({ origin: 'assumed' })).toBe(false);
+    expect(usesCopy({ origin: 'original' })).toBe(false);
+    expect(usesCopy({ origin: 'bought' })).toBe(true);
+    expect(usesCopy({ origin: 'library', blueprint: { original: false } as never })).toBe(true);
+    expect(usesCopy({ origin: 'library', blueprint: { original: true } as never })).toBe(false);
   });
 });

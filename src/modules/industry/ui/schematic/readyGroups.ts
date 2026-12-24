@@ -73,6 +73,7 @@ export function materialGroup(row: SchematicRow, ready: JobReadiness | undefined
       typeID: tile.typeID,
       name: tile.name ?? String(tile.typeID),
       need: tile.quantity,
+      blueprint: tile.blueprint,
       have: tile.blueprint || ready?.simulated || !ready?.stock ? undefined : (ready.stock[tile.typeID] ?? 0),
       state: tileState(tile, ready),
     })),

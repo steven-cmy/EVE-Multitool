@@ -7,7 +7,7 @@
 import { blueprintCost } from './blueprints';
 import { inventionCostOrNaN } from './costs';
 import type { FreightCosts } from './freight';
-import type { PlanSummary, TradeRates } from './profit';
+import type { PlanSummary } from './profit';
 import type { PlanNode, ResolvedPlan } from './resolve';
 import { nodeSpend, scienceSpend, type PileUse } from './stockpile';
 
@@ -164,13 +164,13 @@ export interface PriceSteps {
 }
 
 /** 从售价到利润：先扣成品的成本，再扣卖出时的税费和成品运费 */
-export function priceSteps(summary: PlanSummary, parts: CostParts, rates: TradeRates, brokerApplies: boolean): PriceSteps {
+export function priceSteps(summary: PlanSummary, parts: CostParts): PriceSteps {
   return {
     gross: summary.gross,
     steps: [
       ...COST_KINDS.map((key) => ({ key, cost: parts[key] })),
-      { key: 'salesTax' as const, cost: summary.gross * rates.salesTax },
-      { key: 'brokerFee' as const, cost: brokerApplies ? summary.gross * rates.brokerFee : 0 },
+      { key: 'salesTax' as const, cost: summary.salesTax },
+      { key: 'brokerFee' as const, cost: summary.brokerFee },
       { key: 'freightOut' as const, cost: summary.freightOut },
     ].filter((step) => step.cost !== 0),
     profit: summary.profit,

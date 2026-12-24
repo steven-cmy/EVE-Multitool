@@ -6,6 +6,7 @@
  */
 import { blueprintCost, type BlueprintChoice } from './blueprints';
 import { inventionTotalCost } from './chain';
+import { contractFees, type ContractTerms, type SaleFees } from './contractFees';
 import { planCosts, type SurplusCost } from './costs';
 import type { FreightCosts } from './freight';
 import { refiningLeft, type RefiningMix } from './refining';
@@ -54,6 +55,8 @@ export interface PlanSummary {
   gross: number;
   /** 销售税 + 经纪费 */
   fees: number;
+  salesTax: number;
+  brokerFee: number;
   netRevenue: number;
   /** 买入的材料（含发明用的数据核心 / 解码器期望值；自产按手填单价） */
   materialCost: number;
@@ -94,11 +97,28 @@ export interface PlanSummary {
 export interface SummaryOptions {
   /** 挂卖单才收经纪费；直接卖给买单传 false */
   brokerApplies: boolean;
+  /** 图纸拷贝挂合同卖，费用和市场单不同；不传就都按市场单 */
+  contract?: ContractTerms;
   freight?: FreightCosts;
   /** 用掉的囤货 */
   pile?: PileUse;
   /** 买压缩矿自己精炼；材料单价要传 refinedPrices 算过的 */
   refining?: RefiningMix;
+}
+
+/** 图纸拷贝上不了市场，只能挂合同 */
+const soldByContract = (plan: ResolvedPlan, typeID: number) => plan.nodes.get(typeID)?.recipe?.kind === 'blueprint';
+
+/** 卖出去要付的税费：挂合同的按合同算，其他按市场单算 */
+export function saleFees(
+  gross: number,
+  quantity: number,
+  byContract: boolean,
+  rates: TradeRates,
+  { brokerApplies, contract }: Pick<SummaryOptions, 'brokerApplies' | 'contract'>,
+): SaleFees {
+  if (byContract && contract) return contractFees(gross, quantity, contract);
+  return { salesTax: gross * rates.salesTax, brokerFee: brokerApplies ? gross * rates.brokerFee : 0 };
 }
 
 export function summarizePlan(
@@ -112,13 +132,21 @@ export function summarizePlan(
   const missingProducts: number[] = [];
 
   let gross = 0;
+  let salesTax = 0;
+  let brokerFee = 0;
   for (const target of plan.targets) {
     const price = productPrices.get(target.typeID);
     if (price === undefined) missingProducts.push(target.typeID);
-    else gross += price * target.quantity;
+    else {
+      const value = price * target.quantity;
+      const sale = saleFees(value, target.quantity, soldByContract(plan, target.typeID), rates, options);
+      gross += value;
+      salesTax += sale.salesTax;
+      brokerFee += sale.brokerFee;
+    }
   }
-  if (missingProducts.length > 0) gross = Number.NaN;
-  const fees = gross * (rates.salesTax + (options.brokerApplies ? rates.brokerFee : 0));
+  if (missingProducts.length > 0) gross = salesTax = brokerFee = Number.NaN;
+  const fees = salesTax + brokerFee;
 
   let materialCost = 0;
   for (const [typeID, quantity] of plan.leaves) {
@@ -175,6 +203,8 @@ export function summarizePlan(
   return {
     gross,
     fees,
+    salesTax,
+    brokerFee,
     netRevenue,
     materialCost,
     jobFees,

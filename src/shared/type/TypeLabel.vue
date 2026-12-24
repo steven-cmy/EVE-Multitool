@@ -15,6 +15,7 @@ import { computed, inject } from 'vue';
 import { RouterLink } from 'vue-router';
 import { getImageUrl } from '@/core/images';
 import TypeIdTag from './TypeIdTag.vue';
+import { BLUEPRINT_ICON, type TypeVariation } from './blueprintIcon';
 import { SHOW_UNPUBLISHED } from './showUnpublished';
 
 /**
@@ -31,11 +32,14 @@ const props = withDefaults(
     link?: boolean;
     /** 在新标签页打开 */
     newTab?: boolean;
+    /** 蓝图用原版还是拷贝的图标 */
+    variation?: TypeVariation;
   }>(),
   { icon: true, link: true, newTab: false },
 );
 
 const showUnpublished = inject(SHOW_UNPUBLISHED, false);
+const blueprintIcon = inject(BLUEPRINT_ICON, undefined);
 const showIcon = computed(() => props.icon);
 const linked = computed(() => props.link && Number.isInteger(props.typeId) && props.typeId > 0);
 
@@ -46,7 +50,7 @@ const linkAttrs = computed(() => ({
 
 const icon = computed(() => {
   try {
-    return getImageUrl({ id: props.typeId, category: 'types', variation: 'icon', size: 64 });
+    return getImageUrl({ id: props.typeId, category: 'types', variation: props.variation ?? blueprintIcon?.(props.typeId) ?? 'icon', size: 64 });
   } catch {
     return '';
   }

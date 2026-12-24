@@ -30,7 +30,7 @@ describe('成本构成', () => {
   it('从售价依次扣掉各项，剩下的就是利润', () => {
     const plan = planOf(T.ship, 10);
     const summary = summarizePlan(plan, prices, prices, rates);
-    const result = priceSteps(summary, costBreakdown(plan, prices).of().parts, rates, true);
+    const result = priceSteps(summary, costBreakdown(plan, prices).of().parts);
     const left = result.steps.reduce((sum, step) => sum - step.cost, result.gross);
     expect(left).toBeCloseTo(summary.profit, 4);
   });
