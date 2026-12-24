@@ -17,13 +17,21 @@ export function routePath(points: readonly RoutePoint[]): RoutePath {
   return { points, lengths, total: lengths[lengths.length - 1]! };
 }
 
-export function pointAt({ points, lengths }: RoutePath, distance: number): RoutePoint {
-  let [low, high] = [0, points.length - 1];
+/** 走过 distance 时在第几段上 */
+export function segmentAt({ lengths }: RoutePath, distance: number): number {
+  let [low, high] = [0, lengths.length - 1];
   while (high - low > 1) {
     const middle = (low + high) >> 1;
     if (lengths[middle]! <= distance) low = middle;
     else high = middle;
   }
+  return low;
+}
+
+export function pointAt(path: RoutePath, distance: number): RoutePoint {
+  const { points, lengths } = path;
+  const low = segmentAt(path, distance);
+  const high = low + 1;
   const [a, b] = [points[low]!, points[high]!];
   const span = lengths[high]! - lengths[low]!;
   const t = span ? Math.min(1, Math.max(0, (distance - lengths[low]!) / span)) : 0;

@@ -6,8 +6,8 @@ import { MinQueue } from './queue';
 import { securityClass } from './security';
 import type { MapSystem } from './types';
 
-const POCHVEN_REGION = 10000070;
-const ZARZAKH = 30100000;
+export const POCHVEN_REGION = 10000070;
+export const ZARZAKH = 30100000;
 /** 虫洞等未知空间从这个 ID 开始 */
 export const FIRST_UNKNOWN_SPACE_ID = 31000000;
 

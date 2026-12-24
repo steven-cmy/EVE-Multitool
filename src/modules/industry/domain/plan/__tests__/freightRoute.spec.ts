@@ -11,9 +11,12 @@ describe('路线在物流和星图之间来回带', () => {
     const settings = { ...defaultLeg(), via: [2], avoid: [9], hours: 3 };
     expect(applyOffer(leg, settings, roundTrip(offerOf(leg, settings, 'route')), false)).toEqual({ mode: 'self', routeMode: 'avoid', via: [2], avoid: [9], hours: undefined });
   });
-  it('跳跃路线：终点在高安时，星图里的终点就是落地星系；换了船要重新取货舱', () => {
+  it('跳跃路线：终点在高安时，最后一段过门；带回来的终点是落地星系，换了船要重新取货舱', () => {
     const settings = { ...defaultLeg(), jumpVia: [2], capacity: 5 };
-    const offer = roundTrip(offerOf(leg, settings, 'jump', 3, 5));
+    const sent = offerOf(leg, settings, 'jump', 3, 5);
+    expect(sent).toMatchObject({ from: 1, to: 4, via: [2, 3], legs: ['jump', 'jump', 'gate'] });
+    expect(mapRouteLocation(sent).query).toMatchObject({ legs: 'jjg' });
+    const offer = roundTrip({ ...sent, to: 3, via: [2] });
     expect(offer).toMatchObject({ from: 1, to: 3, ship: settings.jumpShipTypeID });
     expect(applyOffer(leg, settings, { ...offer, ship: 28848 }, false)).toMatchObject({ mode: 'jump', landing: 3, jumpVia: [2], jumpShipTypeID: 28848, capacity: undefined });
     expect(applyOffer(leg, settings, offer, true)).toBeUndefined();

@@ -15,6 +15,10 @@ export interface RouteOptions {
   mode: RouteMode;
   avoid?: ReadonlySet<number>;
   securityOf: (id: number) => number;
+  /** 船进不去的星系，终点也不行 */
+  blocked?: (id: number) => boolean;
+  /** 不能走的星门连接 */
+  closed?: (from: number, to: number) => boolean;
 }
 
 const UNSAFE_PENALTY = 100_000;
@@ -24,7 +28,7 @@ export function findRoute(
   graph: GateGraph,
   from: number,
   to: number,
-  { mode, avoid, securityOf }: RouteOptions,
+  { mode, avoid, securityOf, blocked, closed }: RouteOptions,
 ): number[] | undefined {
   if (from === to) return [from];
   const best = new Map<number, number>([[from, 0]]);
@@ -40,7 +44,7 @@ export function findRoute(
     }
     if (cost > best.get(value)!) continue;
     for (const next of graph.get(value) ?? []) {
-      if (next !== to && avoid?.has(next)) continue;
+      if (blocked?.(next) || closed?.(value, next) || (next !== to && avoid?.has(next))) continue;
       const safe = securityClass(securityOf(next)) === 'high';
       if (mode === 'highsec' && !safe && next !== to) continue;
       const total = cost + 1 + (mode === 'avoid' && !safe ? UNSAFE_PENALTY : 0);

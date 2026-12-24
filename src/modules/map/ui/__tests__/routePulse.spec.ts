@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { pointAt, pulseCount, pulseDots, routePath, TAIL } from '../routePulse';
+import { pointAt, pulseCount, pulseDots, routePath, segmentAt, TAIL } from '../routePulse';
 
 const path = routePath([
   [0, 0, 0],
@@ -9,6 +9,7 @@ const path = routePath([
 
 it('按走过的长度取位置', () => {
   expect(path.total).toBe(15);
+  expect([0, 4.9, 5, 99].map((at) => segmentAt(path, at))).toEqual([0, 0, 1, 1]);
   expect(pointAt(path, 0)).toEqual([0, 0, 0]);
   expect(pointAt(path, 5)).toEqual([3, 4, 0]);
   expect(pointAt(path, 10)).toEqual([3, 4, 5]);
