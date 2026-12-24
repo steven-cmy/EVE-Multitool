@@ -24,6 +24,9 @@ export const SCOPE_CLONES = 'esi-clones.read_clones.v1';
 /** 读自己的合同（`GET /characters/{id}/contracts`，星图里按起点位置汇总） */
 export const SCOPE_CONTRACTS = 'esi-contracts.read_character_contracts.v1';
 
+/** 按名称搜索角色看得到的玩家建筑（`GET /characters/{id}/search`，星图的跳跃规划里找能停靠的建筑） */
+export const SCOPE_SEARCH_STRUCTURES = 'esi-search.search_structures.v1';
+
 /** 写游戏内自动导航路点（`POST /ui/autopilot/waypoint/`），只在发送路点时申请 */
 export const SCOPE_WAYPOINT = 'esi-ui.write_waypoint.v1';
 
@@ -57,6 +60,7 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_PLANETS, desc: 'sso.scopes.planets' },
   { scope: SCOPE_CLONES, desc: 'sso.scopes.clones' },
   { scope: SCOPE_CONTRACTS, desc: 'sso.scopes.contracts' },
+  { scope: SCOPE_SEARCH_STRUCTURES, desc: 'sso.scopes.searchStructures' },
   { scope: SCOPE_WAYPOINT, desc: 'sso.scopes.waypoint' },
   { scope: SCOPE_OPEN_WINDOW, desc: 'sso.scopes.openWindow' },
   { scope: SCOPE_FITTINGS_READ, desc: 'sso.scopes.fittingsRead' },

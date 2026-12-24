@@ -5,7 +5,7 @@
     "loading": "Loading map data…",
     "failed": "The map could not be loaded. Check your connection and that your browser supports WebGL.",
     "search": "Search systems",
-    "hint2d": "Drag to pan, scroll or pinch to zoom. Click a system for details.",
+    "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll zooms. Touch: one finger pans, two fingers zoom, long press opens the menu.",
     "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu.",
     "color": {
       "label": "Color by",
@@ -33,11 +33,11 @@
       "none": "Unclaimed"
     },
     "tabs": {
-      "detail": "Details",
       "route": "Route",
       "jump": "Jump",
       "marks": "Marks",
-      "mine": "Mine"
+      "mine": "Mine",
+      "display": "Display"
     },
     "detail": {
       "empty": "Pick a system on the map or search for one.",
@@ -77,7 +77,8 @@
       "from": "Start here",
       "via": "Add stop",
       "to": "Go here",
-      "avoid": "Avoid"
+      "avoid": "Avoid",
+      "unavoid": "Stop avoiding"
     },
     "marks": {
       "note": "Note for your mark",
@@ -98,7 +99,9 @@
       "shortest": "Shortest",
       "highsec": "High-sec only",
       "avoidUnsafe": "Avoid low and null",
-      "jumps": "{count} jumps"
+      "jumps": "{count} jumps",
+      "showAll": "Show every system on the way",
+      "between": "{count} systems in between"
     },
     "jump": {
       "ship": "Ship",
@@ -108,7 +111,20 @@
       "inRange": "{count} systems in range of the start",
       "rule": "Jumps cannot end in high-security space, Pochven, Zarzakh or wormhole space.",
       "hops": "{count} jumps, {ly} ly in total",
-      "ly": "{ly} ly"
+      "ly": "{ly} ly",
+      "conservation": "Jump Fuel Conservation",
+      "freighters": "Jump Freighters",
+      "swap": "Change",
+      "resetPicks": "Back to automatic route",
+      "wait": "Cooldown wait on the way",
+      "fatigue": "Jump fatigue on arrival",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} isotopes",
+      "alternatives": "{count} systems are in range of both neighbouring stops; {shown} match the docking filter.",
+      "legs": "{before} + {after} ly",
+      "kills": "{count} kills in the last hour",
+      "more": "Show more",
+      "assume": "Assumes no fatigue at the start and jumping as soon as each cooldown ends. Fuel is rounded up per jump and ignores fitted modules."
     },
     "waypoint": {
       "send": "Send waypoints to game",
@@ -316,7 +332,42 @@
     "menu": {
       "center": "Center",
       "detail": "Show details",
-      "reset": "Reset view"
+      "reset": "Reset view",
+      "copyName": "Copy system name"
+    },
+    "panels": {
+      "label": "Star map tools"
+    },
+    "place": {
+      "filter": "Docking on the way",
+      "filters": {
+        "any": "Any system",
+        "station": "With an NPC station",
+        "dock": "With a station or structure you can dock at",
+        "tether": "Docking or tethering only"
+      },
+      "stations": "NPC stations {count}",
+      "dock": "Can dock {count}",
+      "tether": "Tether only {count}",
+      "searched": "Checked {done} of {count} systems for structures you have access to.",
+      "searchMore": "Check {count} more",
+      "noStations": "Station data has not been updated yet, so NPC stations are not shown.",
+      "publicFailed": "Public structures could not be loaded.",
+      "note": "Can dock: you have access and the chosen ship fits. Tether only: you have access but the chosen ship is too large to dock. Public structures come from EVE Ref and may be out of date. ESI does not say whether a structure is abandoned; abandoned structures do not offer tethering.",
+      "login": "Log in and authorize to also see structures you have docking access to."
+    },
+    "labels": {
+      "title": "Names",
+      "region": "Region names",
+      "regions": {
+        "none": "None",
+        "selected": "Of the selected system",
+        "neighbours": "Selected and neighbouring",
+        "all": "All"
+      },
+      "constellation": "Constellation names",
+      "system": "Solar system names",
+      "note": "Constellation and system names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names."
     }
   }
 }

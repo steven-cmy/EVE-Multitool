@@ -5,7 +5,7 @@
     "loading": "正在加载星图数据…",
     "failed": "星图加载失败。请检查网络，并确认浏览器支持 WebGL。",
     "search": "搜索星系",
-    "hint2d": "拖动平移，滚轮或双指缩放，点击星系看详情。",
+    "hint2d": "左键单击选中，双击移近，拖动平移，右键单击打开菜单，滚轮缩放。触屏：单指平移，双指缩放，长按打开菜单。",
     "hint3d": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮缩放。触屏：单指旋转，双指平移和缩放，长按打开菜单。",
     "color": {
       "label": "着色",
@@ -33,11 +33,11 @@
       "none": "无主权"
     },
     "tabs": {
-      "detail": "详情",
       "route": "路线",
       "jump": "跳跃",
       "marks": "标记",
-      "mine": "我的"
+      "mine": "我的",
+      "display": "显示"
     },
     "detail": {
       "empty": "在图上点选星系，或搜索一个。",
@@ -77,7 +77,8 @@
       "from": "设为起点",
       "via": "加途经点",
       "to": "设为终点",
-      "avoid": "避开"
+      "avoid": "避开",
+      "unavoid": "取消避开"
     },
     "marks": {
       "note": "标记备注",
@@ -98,7 +99,9 @@
       "shortest": "最短",
       "highsec": "只走高安",
       "avoidUnsafe": "避开低安和零安",
-      "jumps": "{count} 跳"
+      "jumps": "{count} 跳",
+      "showAll": "显示途中全部星系",
+      "between": "途经 {count} 个星系"
     },
     "jump": {
       "ship": "舰船",
@@ -108,7 +111,20 @@
       "inRange": "起点范围内有 {count} 个星系",
       "rule": "跳跃目的地不能是高安、波赫文、扎尔扎克或虫洞星系。",
       "hops": "{count} 次跳跃，共 {ly} 光年",
-      "ly": "{ly} 光年"
+      "ly": "{ly} 光年",
+      "conservation": "跳跃引擎燃料节约技术",
+      "freighters": "战略货舰操作",
+      "swap": "换星系",
+      "resetPicks": "恢复自动路线",
+      "wait": "途中等待冷却",
+      "fatigue": "到达时的跳跃疲劳",
+      "duration": "{hours} 小时 {minutes} 分",
+      "hopFuel": "同位素 {count}",
+      "alternatives": "{count} 个星系和前后两站都在跳跃距离内，符合停靠条件的有 {shown} 个。",
+      "legs": "{before} + {after} 光年",
+      "kills": "近 1 小时击杀 {count}",
+      "more": "显示更多",
+      "assume": "按出发时没有疲劳、每次冷却结束就跳计算。燃料每跳向上取整，不含舰船装备的影响。"
     },
     "waypoint": {
       "send": "发送路点到游戏",
@@ -316,7 +332,42 @@
     "menu": {
       "center": "居中",
       "detail": "查看详情",
-      "reset": "重置视角"
+      "reset": "重置视角",
+      "copyName": "复制星系名"
+    },
+    "panels": {
+      "label": "星图工具"
+    },
+    "place": {
+      "filter": "中途停靠",
+      "filters": {
+        "any": "不限",
+        "station": "有 NPC 空间站",
+        "dock": "有可停靠的空间站或建筑",
+        "tether": "可停靠或只能驻留"
+      },
+      "stations": "NPC 空间站 {count}",
+      "dock": "可停靠 {count}",
+      "tether": "只能驻留 {count}",
+      "searched": "已查询 {done} / {count} 个星系里你有权限的建筑。",
+      "searchMore": "再查 {count} 个",
+      "noStations": "空间站数据还没有更新，暂时不显示 NPC 空间站。",
+      "publicFailed": "公开建筑加载失败。",
+      "note": "可停靠：有权限，而且所选舰船能停进去。只能驻留：有权限，但所选舰船停不进去。公开建筑来自 EVE Ref，可能有延迟。ESI 不提供建筑是否已断电废弃，这类建筑不能驻留。",
+      "login": "登录并授权后，还会显示你有停靠权限的建筑。"
+    },
+    "labels": {
+      "title": "名称",
+      "region": "星域名称",
+      "regions": {
+        "none": "不显示",
+        "selected": "选中星系所在的",
+        "neighbours": "选中的和相邻的",
+        "all": "全部"
+      },
+      "constellation": "星座名称",
+      "system": "星系名称",
+      "note": "星座和星系名称在放大后出现，重叠的会先隐藏。选中的星系和路线上的站点总会显示名称。"
     }
   }
 }

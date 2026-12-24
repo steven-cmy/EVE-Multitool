@@ -5,7 +5,7 @@
     "loading": "Kartendaten werden geladen…",
     "failed": "Die Karte konnte nicht geladen werden. Prüfe die Verbindung und ob dein Browser WebGL unterstützt.",
     "search": "Systeme suchen",
-    "hint2d": "Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. System anklicken für Details.",
+    "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü.",
     "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü.",
     "color": {
       "label": "Färben nach",
@@ -33,11 +33,11 @@
       "none": "Nicht beansprucht"
     },
     "tabs": {
-      "detail": "Details",
       "route": "Route",
       "jump": "Sprung",
       "marks": "Markierungen",
-      "mine": "Meins"
+      "mine": "Meins",
+      "display": "Anzeige"
     },
     "detail": {
       "empty": "Wähle ein System auf der Karte oder suche danach.",
@@ -77,7 +77,8 @@
       "from": "Hier starten",
       "via": "Zwischenziel",
       "to": "Hierhin",
-      "avoid": "Meiden"
+      "avoid": "Meiden",
+      "unavoid": "Nicht mehr meiden"
     },
     "marks": {
       "note": "Notiz zur Markierung",
@@ -98,7 +99,9 @@
       "shortest": "Kürzeste",
       "highsec": "Nur Highsec",
       "avoidUnsafe": "Low und Null meiden",
-      "jumps": "{count} Sprünge"
+      "jumps": "{count} Sprünge",
+      "showAll": "Alle Systeme auf dem Weg anzeigen",
+      "between": "{count} Systeme dazwischen"
     },
     "jump": {
       "ship": "Schiff",
@@ -108,7 +111,20 @@
       "inRange": "{count} Systeme in Reichweite des Starts",
       "rule": "Sprünge können nicht im Highsec, in Pochven, Zarzakh oder im Wurmlochraum enden.",
       "hops": "{count} Sprünge, insgesamt {ly} Lj",
-      "ly": "{ly} Lj"
+      "ly": "{ly} Lj",
+      "conservation": "Jump Fuel Conservation",
+      "freighters": "Jump Freighters",
+      "swap": "Ändern",
+      "resetPicks": "Zurück zur automatischen Route",
+      "wait": "Wartezeit unterwegs (Cooldown)",
+      "fatigue": "Sprungermüdung bei Ankunft",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} Isotope",
+      "alternatives": "{count} Systeme liegen in Reichweite beider Nachbarstopps, {shown} passen zum Andockfilter.",
+      "legs": "{before} + {after} Lj",
+      "kills": "{count} Abschüsse in der letzten Stunde",
+      "more": "Mehr anzeigen",
+      "assume": "Annahme: keine Ermüdung beim Start, Sprung sofort nach jedem Cooldown. Treibstoff wird pro Sprung aufgerundet, Module sind nicht berücksichtigt."
     },
     "waypoint": {
       "send": "Wegpunkte ans Spiel senden",
@@ -316,7 +332,42 @@
     "menu": {
       "center": "Zentrieren",
       "detail": "Details anzeigen",
-      "reset": "Ansicht zurücksetzen"
+      "reset": "Ansicht zurücksetzen",
+      "copyName": "Systemnamen kopieren"
+    },
+    "panels": {
+      "label": "Werkzeuge der Sternenkarte"
+    },
+    "place": {
+      "filter": "Andocken unterwegs",
+      "filters": {
+        "any": "Beliebig",
+        "station": "Mit NPC-Station",
+        "dock": "Mit Station oder Struktur zum Andocken",
+        "tether": "Andocken oder nur Vertäuung"
+      },
+      "stations": "NPC-Stationen {count}",
+      "dock": "Andocken möglich {count}",
+      "tether": "Nur Vertäuung {count}",
+      "searched": "{done} von {count} Systemen auf Strukturen mit Zugriff geprüft.",
+      "searchMore": "{count} weitere prüfen",
+      "noStations": "Die Stationsdaten sind noch nicht aktualisiert, NPC-Stationen werden nicht angezeigt.",
+      "publicFailed": "Öffentliche Strukturen konnten nicht geladen werden.",
+      "note": "Andocken möglich: Zugriff vorhanden und das gewählte Schiff passt hinein. Nur Vertäuung: Zugriff vorhanden, das Schiff ist aber zu groß zum Andocken. Öffentliche Strukturen stammen von EVE Ref und können veraltet sein. ESI gibt nicht an, ob eine Struktur aufgegeben ist; dort ist keine Vertäuung möglich.",
+      "login": "Nach Anmeldung und Freigabe werden auch Strukturen angezeigt, an denen du andocken darfst."
+    },
+    "labels": {
+      "title": "Namen",
+      "region": "Regionsnamen",
+      "regions": {
+        "none": "Keine",
+        "selected": "Des gewählten Systems",
+        "neighbours": "Gewählte und benachbarte",
+        "all": "Alle"
+      },
+      "constellation": "Konstellationsnamen",
+      "system": "Sonnensystemnamen",
+      "note": "Konstellations- und Systemnamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen."
     }
   }
 }

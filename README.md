@@ -52,7 +52,7 @@
 
 ### 导航与时间
 
-- **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或击杀着色（近 1 小时来自 ESI，24 小时和 7 天需要后端），星系详情与最近击杀、本地标记、星门路线和跳跃规划，可把路线作为自动导航路点发送到游戏
+- **星图**（`/map`）：新伊甸 2D / 3D 星图，按安等、星域、主权或击杀着色（近 1 小时来自 ESI，24 小时和 7 天需要后端），星系详情与最近击杀、本地标记、星门路线和跳跃规划（中途每一站都能换成别的星系，标出 NPC 空间站、可停靠和只能驻留的建筑，算同位素、冷却和疲劳），可把路线作为自动导航路点发送到游戏
 - **星系内地图**（`/map/system/<星系 ID>`）：按游戏内的坐标和轨道画出一个星系的恒星、行星、卫星、小行星带、星门和 NPC 空间站（含虫洞星系），可选中查看详情、测距，从星门进入相邻星系；同时显示近 1 小时跳跃、刷怪和击杀、行星类型统计，并与星图和行星开发工具互相链接。玩家建筑不在静态数据里，图上没有
 - **虫洞**（`/wormhole`）：按等级、固定洞去向、效应、行星和是否破碎筛选全部虫洞星系；星系页列出固定洞、可能的随机洞、效应数值、天体和 zKillboard 击杀活跃时段；另有虫洞类型对照表（来源 × 去向、质量、寿命）。数据来自 SDE，只有固定洞和虫洞来源用 Tripwire 的社区资料（`node scripts/build-wormhole-statics.mjs` 手动更新）
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
@@ -151,7 +151,7 @@ GitHub 只按默认分支（`master`）上的工作流文件执行定时和手�
 
 - 在 `.env.development` / `.env.production` 里设置 `VITE_EVE_ESI_CLIENT_ID`（`client_id` 是公开信息）。
 - 在 <https://developers.eveonline.com/applications> 登记回调地址，必须与 `<站点域名><base 路径>sso/callback` 逐字符一致：本地开发是 `http://localhost:5173/sso/callback`，GitHub Pages 是 `https://<用户>.github.io/<仓库>/sso/callback`。每个环境各登记一条。
-- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、建筑市场、自己的订单、角色位置、所乘舰船和游戏内装配在用到对应功能时才申请。写权限只有三个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请；`esi-fittings.write_fittings.v1`，只在装配工具里保存或删除角色的游戏内装配时申请（三个以及 `esi-fittings.read_fittings.v1` 都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
+- 读权限按需增量申请：登录时只要技能，蓝图、资产、工业任务、行星殖民地、建筑名称、按名称搜索建筑、建筑市场、自己的订单、角色位置、所乘舰船和游戏内装配在用到对应功能时才申请。写权限只有三个：`esi-ui.write_waypoint.v1`，只在星图里把路线发送到游戏时申请；`esi-ui.open_window.v1`，只在市场订单列表里点“在游戏里打开”合同时申请；`esi-fittings.write_fittings.v1`，只在装配工具里保存或删除角色的游戏内装配时申请（三个以及 `esi-fittings.read_fittings.v1` 都要在你的 EVE 开发者应用里勾选）；不申请军团权限。
 - token：access token 只在内存里；refresh token 存在 `localStorage`，闲置 30 天作废。退出会清除本机数据并向 CCP 撤销 token。
 - 启用严格的内容安全策略（Pages 用构建出的 `index.html` 里的 meta，Docker 用 `nginx-security.conf` 的响应头，两份内容由测试保证一致）。日志里的 token 和授权码会被脱敏。
 - 依赖由 lockfile 锁定（`npm ci`），升级走 Dependabot 的 PR。
@@ -312,7 +312,7 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 
 - **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）和官方图片服务
 - [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图、虫洞）
-- [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用）
+- [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用），公开建筑列表（星图直接读取）
 - [EveWho](https://evewho.com/)：军团加入与离开记录（角色情报）
 - [EVE University Wiki](https://wiki.eveuniversity.org/)：部分公式与数值的核对来源（CC BY-SA，只引用公式和数字）
 

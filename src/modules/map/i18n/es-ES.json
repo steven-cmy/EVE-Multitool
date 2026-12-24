@@ -5,7 +5,7 @@
     "loading": "Cargando datos del mapa…",
     "failed": "No se pudo cargar el mapa. Comprueba la conexión y que tu navegador admita WebGL.",
     "search": "Buscar sistemas",
-    "hint2d": "Arrastra para desplazar, rueda o pellizco para ampliar. Pulsa un sistema para ver detalles.",
+    "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú.",
     "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú.",
     "color": {
       "label": "Colorear por",
@@ -33,11 +33,11 @@
       "none": "Sin reclamar"
     },
     "tabs": {
-      "detail": "Detalles",
       "route": "Ruta",
       "jump": "Salto",
       "marks": "Marcas",
-      "mine": "Mío"
+      "mine": "Mío",
+      "display": "Visualización"
     },
     "detail": {
       "empty": "Elige un sistema en el mapa o búscalo.",
@@ -77,7 +77,8 @@
       "from": "Salir de aquí",
       "via": "Añadir parada",
       "to": "Ir aquí",
-      "avoid": "Evitar"
+      "avoid": "Evitar",
+      "unavoid": "Dejar de evitar"
     },
     "marks": {
       "note": "Nota de la marca",
@@ -98,7 +99,9 @@
       "shortest": "Más corta",
       "highsec": "Solo alta seguridad",
       "avoidUnsafe": "Evitar baja y nula",
-      "jumps": "{count} saltos"
+      "jumps": "{count} saltos",
+      "showAll": "Mostrar todos los sistemas del camino",
+      "between": "{count} sistemas intermedios"
     },
     "jump": {
       "ship": "Nave",
@@ -108,7 +111,20 @@
       "inRange": "{count} sistemas al alcance del origen",
       "rule": "Los saltos no pueden terminar en alta seguridad, Pochven, Zarzakh ni en agujeros de gusano.",
       "hops": "{count} saltos, {ly} al en total",
-      "ly": "{ly} al"
+      "ly": "{ly} al",
+      "conservation": "Conservación de combustible de salto",
+      "freighters": "Cargueros de salto",
+      "swap": "Cambiar",
+      "resetPicks": "Volver a la ruta automática",
+      "wait": "Espera entre saltos",
+      "fatigue": "Fatiga de salto al llegar",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} isótopos",
+      "alternatives": "{count} sistemas están al alcance de las dos paradas vecinas; {shown} cumplen el filtro de acoplamiento.",
+      "legs": "{before} + {after} al",
+      "kills": "{count} bajas en la última hora",
+      "more": "Mostrar más",
+      "assume": "Se supone que sales sin fatiga y saltas en cuanto acaba cada espera. El combustible se redondea hacia arriba en cada salto y no incluye módulos."
     },
     "waypoint": {
       "send": "Enviar ruta al juego",
@@ -316,7 +332,42 @@
     "menu": {
       "center": "Centrar",
       "detail": "Ver detalles",
-      "reset": "Restablecer vista"
+      "reset": "Restablecer vista",
+      "copyName": "Copiar el nombre del sistema"
+    },
+    "panels": {
+      "label": "Herramientas del mapa estelar"
+    },
+    "place": {
+      "filter": "Acoplamiento en ruta",
+      "filters": {
+        "any": "Cualquier sistema",
+        "station": "Con estación PNJ",
+        "dock": "Con estación o estructura donde acoplarse",
+        "tether": "Acoplarse o solo amarre"
+      },
+      "stations": "Estaciones PNJ {count}",
+      "dock": "Puede acoplarse {count}",
+      "tether": "Solo amarre {count}",
+      "searched": "Estructuras con acceso comprobadas en {done} de {count} sistemas.",
+      "searchMore": "Comprobar {count} más",
+      "noStations": "Los datos de estaciones aún no se han actualizado; no se muestran estaciones PNJ.",
+      "publicFailed": "No se han podido cargar las estructuras públicas.",
+      "note": "Puede acoplarse: tienes acceso y la nave elegida cabe. Solo amarre: tienes acceso, pero la nave es demasiado grande para acoplarse. Las estructuras públicas vienen de EVE Ref y pueden estar desactualizadas. La ESI no indica si una estructura está abandonada; en ellas no hay amarre.",
+      "login": "Inicia sesión y autoriza para ver también las estructuras donde puedes acoplarte."
+    },
+    "labels": {
+      "title": "Nombres",
+      "region": "Nombres de regiones",
+      "regions": {
+        "none": "Ninguno",
+        "selected": "Del sistema seleccionado",
+        "neighbours": "Seleccionada y vecinas",
+        "all": "Todos"
+      },
+      "constellation": "Nombres de constelaciones",
+      "system": "Nombres de sistemas solares",
+      "note": "Los nombres de constelaciones y sistemas aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre."
     }
   }
 }
