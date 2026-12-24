@@ -57,6 +57,7 @@ import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/doma
 import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain/plan/scale';
 import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
 import { doingJobs } from '@/modules/industry/domain/plan/runMatch';
+import { bomOf } from '@/modules/industry/domain/plan/bom';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
@@ -676,15 +677,24 @@ export function usePlan() {
       }),
     };
   };
+  /** 规划时当作现在就开始执行 */
+  const draft = computed(() => {
+    if (pricesLoading.value || run.value) return undefined;
+    const fresh = freshSteps();
+    return fresh && plan.value ? { now: fresh.now, run: startRun(fresh.steps, plan.value, fresh.sites, fresh.links, fresh.now, pile.value) } : undefined;
+  });
+  /** 每个地点要备齐什么；执行中跟着进度变 */
+  const bom = computed(() => {
+    const current = run.value ?? draft.value?.run;
+    return current && bomOf(current);
+  });
   /** 每个时间点压了多少钱：执行中看实际进度，规划时当作现在就开始 */
   const capital = computed(() => {
     if (pricesLoading.value) return undefined;
     const broker = brokerApplies.value ? rates.value.brokerFee : 0;
     const options = { sellDays: store.state.sellDays, listingShare: broker / (1 - rates.value.salesTax - broker) };
     if (run.value) return capitalOf({ run: run.value, now: now.value, ...options });
-    const fresh = freshSteps();
-    if (!fresh || !plan.value) return undefined;
-    return capitalOf({ run: startRun(fresh.steps, plan.value, fresh.sites, fresh.links, fresh.now, pile.value), now: fresh.now, ...options });
+    return draft.value && capitalOf({ ...draft.value, ...options });
   });
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
@@ -749,6 +759,7 @@ export function usePlan() {
     assignment,
     gantt,
     capital,
+    bom,
     duplicates,
     surplus,
     roundsPreview,

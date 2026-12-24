@@ -586,7 +586,7 @@
     },
     "tabs": {
       "jobs": "Trabajos",
-      "shopping": "Lista de compras",
+      "shopping": "Lista de materiales",
       "facilities": "Instalaciones",
       "profiles": "Precios y habilidades",
       "library": "Planos y existencias",
@@ -1311,7 +1311,7 @@
     "supply": {
       "title": "Materiales que aportas tú",
       "note": "Podrías vender estos materiales, así que por defecto cuentan por lo que darían ahora, no como coste cero. Lo que pagas de verdad se muestra aparte.",
-      "empty": "Entre los materiales por comprar no hay productos planetarios ni gas. Elige extraer mineral en la pestaña de refinado y marca otros materiales como propios en la lista de compras.",
+      "empty": "Entre los materiales por comprar no hay productos planetarios ni gas. Elige extraer mineral en la pestaña de refinado y marca otros materiales como propios en la lista de materiales.",
       "value": "Contado como coste",
       "spend": "Pago real",
       "inside": "De ellos, propios",
@@ -1358,6 +1358,37 @@
       "open": "Abrir en investigación",
       "none": "Este plan no usa ningún plano original que aún se pueda investigar.",
       "assumed": "Otros {n} planos no están registrados y el plan supone ME10/TE20. Haz clic en ME/TE en el árbol e introduce los niveles reales para verlos aquí."
+    },
+    "bom": {
+      "note": "Lo que necesita cada lugar. Las compras solo se cobran donde se compran; lo transportado no se cuenta dos veces.",
+      "onlyShort": "Solo lo que falta",
+      "need": "Necesario",
+      "have": "Disponible",
+      "short": "Falta",
+      "source": "De dónde viene",
+      "spend": "Comprar aquí",
+      "copy": "Copiar lo que falta",
+      "copyTip": "Columnas de nombre y cantidad; no incluye lo fabricado o refinado aquí",
+      "complete": "Aquí está todo.",
+      "empty": "No hay nada que preparar.",
+      "anywhere": "Sin lugar definido",
+      "missing": "{n} sin origen, replanifica",
+      "to": "enviar {n} a {place}",
+      "role": {
+        "buy": "Compras",
+        "refine": "Refinado",
+        "reaction": "Reacciones",
+        "engineering": "Fabricación",
+        "stockpile": "Reserva"
+      },
+      "from": {
+        "haul": "desde {place}:",
+        "coming": "en camino o en curso:",
+        "make": "fabricado aquí:",
+        "refine": "refinado aquí:",
+        "buy": "comprar aquí:",
+        "self": "producción propia:"
+      }
     }
   },
   "prices": {

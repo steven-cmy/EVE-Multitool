@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { bomOf, bomText, boughtHere, outstanding, shortOf, type BomSite } from '../bom';
+import { ANYWHERE, finishStep, startStep, type Flow, type PlanRun, type RunStep } from '../run';
+
+const [JITA, HOME, REACT] = [1, 2, 3];
+const [ORE, BAR, PART, SHIP, GOO] = [10, 20, 30, 40, 50];
+const flow = (typeID: number, quantity: number, place: number): Flow => ({ typeID, quantity, place });
+const step = (id: string, kind: RunStep['kind'], takes: Flow[], gives: Flow[], extra: Partial<RunStep> = {}): RunStep => ({ id, kind, status: 'todo', takes, gives, start: 0, end: 0, ...extra });
+const job = (typeID: number): RunStep['job'] => ({ kind: 'manufacturing', typeID, blueprintTypeID: typeID + 1000, runs: 1 });
+const haul = (from: number, to: number, kind: string, items: [number, number][]) =>
+  step(`${kind}:${from}:${to}`, 'haul', items.map(([id, n]) => flow(id, n, from)), items.map(([id, n]) => flow(id, n, to)), { leg: { key: `${kind}:${from}:${to}`, from, to, mode: 'self' } });
+const runOf = (steps: RunStep[], patch: Partial<PlanRun> = {}): PlanRun => ({
+  startedAt: 0,
+  sites: { materials: JITA, engineering: HOME, reaction: REACT, products: JITA },
+  links: [],
+  steps,
+  opening: [],
+  baseline: { finish: 0, steps: [] },
+  revision: 0,
+  ...patch,
+});
+const lineOf = (sites: BomSite[], place: number, typeID: number) => sites.find((site) => site.place === place)?.lines.find((line) => line.typeID === typeID);
+
+const steps = [
+  step('buy', 'buy', [], [flow(BAR, 100, JITA)], { cost: 500 }),
+  haul(JITA, HOME, 'in', [[BAR, 100]]),
+  step('part', 'job', [flow(BAR, 60, HOME)], [flow(PART, 5, HOME)], { job: job(PART) }),
+  step('ship', 'job', [flow(PART, 5, HOME), flow(BAR, 40, HOME)], [flow(SHIP, 1, HOME)], { job: job(SHIP) }),
+  haul(HOME, JITA, 'out', [[SHIP, 1]]),
+];
+
+describe('按地点的物料清单', () => {
+  it('采购地点写买什么、运到哪；生产地点写缺的从哪来', () => {
+    const sites = bomOf(runOf(steps));
+    expect(sites.map((site) => [site.place, site.roles])).toEqual([
+      [JITA, ['buy']],
+      [HOME, ['engineering']],
+    ]);
+    expect(lineOf(sites, JITA, BAR)).toMatchObject({ need: 100, have: 0, missing: 0, to: [{ place: HOME, quantity: 100 }] });
+    expect(boughtHere(lineOf(sites, JITA, BAR)!)).toMatchObject({ quantity: 100, cost: 500 });
+    expect(lineOf(sites, HOME, BAR)).toMatchObject({ need: 100, sources: [{ kind: 'haul', from: JITA, quantity: 100 }] });
+    expect(lineOf(sites, HOME, PART)!.sources).toEqual([expect.objectContaining({ kind: 'make', quantity: 5 })]);
+    // 成品是产出，不用备
+    expect(sites.flatMap((site) => site.lines).some((line) => line.typeID === SHIP)).toBe(false);
+    // 买的只在采购地点算一次
+    expect(sites.flatMap((site) => site.lines).reduce((sum, line) => sum + (boughtHere(line)?.quantity ?? 0), 0)).toBe(100);
+    expect(outstanding(sites[1]!)).toEqual([{ typeID: BAR, quantity: 100 }]);
+  });
+
+  it('跟着执行进度变：买到的算已有，路上的单独写，用掉的不再要', () => {
+    let run = finishStep(runOf(steps), 'buy', 1);
+    let sites = bomOf(run);
+    expect(lineOf(sites, JITA, BAR)).toMatchObject({ need: 100, have: 100, sources: [] });
+    expect(shortOf(lineOf(sites, JITA, BAR)!)).toBe(0);
+    run = startStep(run, 'in:1:2', 2);
+    sites = bomOf(run);
+    expect(lineOf(sites, JITA, BAR)).toBeUndefined();
+    expect(lineOf(sites, HOME, BAR)!.sources).toEqual([expect.objectContaining({ kind: 'coming', quantity: 100 })]);
+    run = startStep(finishStep(run, 'in:1:2', 3), 'part', 4);
+    expect(lineOf(bomOf(run), HOME, BAR)).toMatchObject({ need: 40, have: 40 });
+  });
+
+  it('没选运法时没有运输步骤，两边也都写清楚', () => {
+    const sites = bomOf(runOf(steps.filter((entry) => entry.kind !== 'haul'), { links: [[JITA, HOME]] }));
+    expect(lineOf(sites, HOME, BAR)).toMatchObject({ need: 100, missing: 0, sources: [{ kind: 'haul', from: JITA, quantity: 100 }] });
+    expect(lineOf(sites, JITA, BAR)).toMatchObject({ need: 100, to: [{ place: HOME, quantity: 100 }] });
+  });
+
+  it('别处造出来运走的不算那里要备的；几处共用的存货不会算两遍', () => {
+    const run = runOf(
+      [
+        step('goo', 'job', [flow(ORE, 10, REACT)], [flow(GOO, 8, REACT)], { job: job(GOO) }),
+        haul(REACT, HOME, 'move', [[GOO, 8]]),
+        step('ship', 'job', [flow(GOO, 8, HOME), flow(ORE, 10, HOME)], [flow(SHIP, 1, HOME)], { job: job(SHIP) }),
+      ],
+      { opening: [flow(ORE, 15, ANYWHERE)] },
+    );
+    const sites = bomOf(run);
+    expect(lineOf(sites, REACT, GOO)).toBeUndefined();
+    const ore = [lineOf(sites, REACT, ORE)!, lineOf(sites, HOME, ORE)!];
+    expect(ore.reduce((sum, line) => sum + line.have, 0)).toBe(15);
+    expect(ore.reduce((sum, line) => sum + line.missing, 0)).toBe(5);
+  });
+
+  it('复制成名称和数量两列', () => {
+    expect(bomText([{ typeID: 1, quantity: 5 }, { typeID: 2, quantity: 7 }], (id) => `N${id}`)).toBe('N1\t5\nN2\t7');
+  });
+});

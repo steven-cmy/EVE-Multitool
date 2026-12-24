@@ -1,0 +1,187 @@
+/**
+ * 按地点的物料清单：每个地点要备齐什么、已有多少、还缺多少、缺的从哪里来。
+ *
+ *  - 从执行步骤推出来，和运输清单、执行进度是同一份数据；规划时用现在就开始会有的步骤；
+ *  - 采购地点也是一个地点：要准备的是买来运走的东西，写明运到哪里；
+ *  - 同一批货在出发地和目的地各出现一次，但只在买的那个地点算采购和金额；
+ *  - 手上的和会送来的先分给先处理的需要，分出去就减掉，不会两处都算成自己的。
+ */
+import { ANYWHERE, gotOf, ledgerOf, partial, type PlanRun } from './run';
+
+/** 运来、路上或正在做、当地造、当地精炼、当地买、自己准备 */
+export const BOM_SOURCES = ['haul', 'coming', 'make', 'refine', 'buy', 'self'] as const;
+export type BomSourceKind = (typeof BOM_SOURCES)[number];
+
+export interface BomSource {
+  kind: BomSourceKind;
+  quantity: number;
+  /** 运来的：从哪里 */
+  from?: number;
+  /** 当地买的：计划里一共花多少；缺价格时是 NaN */
+  cost: number;
+}
+
+export interface BomLine {
+  typeID: number;
+  need: number;
+  have: number;
+  sources: BomSource[];
+  /** 没有任何步骤会送来的，要重排才有着落 */
+  missing: number;
+  /** 要运走的部分运到哪里 */
+  to: { place: number; quantity: number }[];
+}
+
+/** 这个地点在计划里用来做什么；一个地点可以身兼数职 */
+export const BOM_ROLES = ['buy', 'refine', 'reaction', 'engineering', 'stockpile'] as const;
+export type BomRole = (typeof BOM_ROLES)[number];
+
+export interface BomSite {
+  place: number;
+  roles: BomRole[];
+  lines: BomLine[];
+}
+
+const EPSILON = 1e-6;
+
+interface Pool {
+  place: number;
+  typeID: number;
+  left: number;
+  kind: BomSourceKind | 'have';
+  from?: number;
+  /** 每个多少钱 */
+  unit: number;
+}
+
+export function bomOf(run: PlanRun): BomSite[] {
+  const ledger = ledgerOf(run);
+  const pools: Pool[] = [];
+  const pool = (entry: Pool) => {
+    if (entry.left > EPSILON) pools.push(entry);
+  };
+  for (const [place, here] of ledger.held) for (const [typeID, left] of here) pool({ place, typeID, left, kind: 'have', unit: 0 });
+  for (const { place, typeID, quantity } of ledger.coming) pool({ place, typeID, left: quantity, kind: 'coming', unit: 0 });
+  const open = run.steps.filter((step) => step.status === 'todo' || (step.status === 'doing' && partial(step)));
+  for (const step of open) {
+    const kind = step.kind === 'haul' ? 'haul' : step.kind === 'refine' ? 'refine' : step.kind === 'job' ? 'make' : step.self ? 'self' : 'buy';
+    for (const flow of step.gives) {
+      const unit = kind === 'buy' ? (step.cost ?? Number.NaN) / flow.quantity : 0;
+      pool({ place: flow.place, typeID: flow.typeID, left: flow.quantity - gotOf(step, flow.typeID), kind, from: step.leg?.from, unit });
+    }
+  }
+  const rank = (entry: Pool) => (entry.kind === 'have' ? -1 : BOM_SOURCES.indexOf(entry.kind));
+  pools.sort((a, b) => rank(a) - rank(b));
+
+  const sites = new Map<number, Map<number, BomLine>>();
+  const lineOf = (place: number, typeID: number): BomLine => {
+    const site = sites.get(place) ?? new Map<number, BomLine>();
+    sites.set(place, site);
+    const line = site.get(typeID) ?? { typeID, need: 0, have: 0, sources: [], missing: 0, to: [] };
+    site.set(typeID, line);
+    return line;
+  };
+  const addSource = (line: BomLine, source: BomSource) => {
+    const same = line.sources.find((entry) => entry.kind === source.kind && entry.from === source.from);
+    if (same) {
+      same.quantity += source.quantity;
+      same.cost += source.cost;
+    } else line.sources.push(source);
+  };
+  const addTo = (line: BomLine, place: number, quantity: number) => {
+    const same = line.to.find((entry) => entry.place === place);
+    if (same) same.quantity += quantity;
+    else line.to.push({ place, quantity });
+  };
+  /** 从一个地点（和不限地点的）拿，返回还差多少。运走的不算当地造出来的：那是产出，不用备 */
+  const supply = (place: number, typeID: number, quantity: number, to?: number): number => {
+    let left = quantity;
+    for (const entry of pools) {
+      if (left <= EPSILON) break;
+      if (entry.typeID !== typeID || (entry.place !== place && entry.place !== ANYWHERE)) continue;
+      const used = Math.min(entry.left, left);
+      if (used <= EPSILON) continue;
+      entry.left -= used;
+      left -= used;
+      if (to !== undefined && (entry.kind === 'make' || entry.kind === 'refine')) continue;
+      const line = lineOf(place, typeID);
+      line.need += used;
+      if (entry.kind === 'have') line.have += used;
+      else addSource(line, { kind: entry.kind, from: entry.from, quantity: used, cost: used * entry.unit });
+      if (to !== undefined) addTo(line, to, used);
+    }
+    return left > EPSILON ? left : 0;
+  };
+
+  const short: { place: number; typeID: number; quantity: number }[] = [];
+  for (const step of open) {
+    if (step.kind !== 'job' && step.kind !== 'refine') continue;
+    for (const { place, typeID, quantity } of step.takes) {
+      const left = supply(place, typeID, quantity);
+      if (left > 0) short.push({ place, typeID, quantity: left });
+    }
+  }
+  for (const step of open) {
+    // 成品运去卖，不是要备的料
+    if (step.kind !== 'haul' || !step.leg || step.leg.key.startsWith('out:')) continue;
+    for (const { place, typeID, quantity } of step.takes) {
+      const left = supply(place, typeID, quantity, step.leg.to);
+      if (left <= 0) continue;
+      const line = lineOf(place, typeID);
+      line.need += left;
+      line.missing += left;
+      addTo(line, step.leg.to, left);
+    }
+  }
+  // 两地之间没选运法：没有运输步骤，但东西还是要从那边拿过来
+  for (const { place, typeID, quantity } of short) {
+    const line = lineOf(place, typeID);
+    line.need += quantity;
+    let left = quantity;
+    for (const [from, to] of run.links) {
+      if (to !== place || left <= 0) continue;
+      const rest = supply(from, typeID, left, place);
+      if (left - rest > EPSILON) addSource(line, { kind: 'haul', from, quantity: left - rest, cost: 0 });
+      left = rest;
+    }
+    line.missing += left;
+  }
+
+  const roles = new Map<number, Set<BomRole>>();
+  const addRole = (place: number | undefined, role: BomRole) => {
+    if (place !== undefined) roles.set(place, (roles.get(place) ?? new Set()).add(role));
+  };
+  addRole(run.sites.stockpile, 'stockpile');
+  for (const step of open) {
+    if (step.kind === 'buy' && !step.self) for (const flow of step.gives) addRole(flow.place, 'buy');
+    if (step.kind === 'refine') for (const flow of step.takes) addRole(flow.place, 'refine');
+    if (step.job) for (const flow of step.gives) addRole(flow.place, step.job.kind === 'reaction' ? 'reaction' : 'engineering');
+  }
+
+  const { materials, reaction, engineering, stockpile } = run.sites;
+  const order = [materials, reaction, engineering, stockpile];
+  const orderOf = (place: number) => (order.includes(place) ? order.indexOf(place) : order.length);
+  return [...sites]
+    .map(([place, lines]) => ({ place, roles: BOM_ROLES.filter((role) => roles.get(place)?.has(role)), lines: [...lines.values()].filter((line) => line.need > EPSILON) }))
+    .filter((site) => site.lines.length > 0)
+    .sort((a, b) => orderOf(a.place) - orderOf(b.place) || a.place - b.place);
+}
+
+/** 还缺多少 */
+export const shortOf = (line: BomLine): number => {
+  const short = line.need - line.have;
+  return short > EPSILON ? short : 0;
+};
+/** 在这个地点买的 */
+export const boughtHere = (line: BomLine): BomSource | undefined => line.sources.find((source) => source.kind === 'buy');
+
+/** 这个地点还要从外面弄来的：当地造和当地精炼的不列 */
+export const outstanding = (site: BomSite): { typeID: number; quantity: number }[] =>
+  site.lines.flatMap((line) => {
+    const quantity = shortOf(line) - line.sources.reduce((sum, source) => sum + (source.kind === 'make' || source.kind === 'refine' ? source.quantity : 0), 0);
+    return quantity > EPSILON ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
+  });
+
+/** 每行「名称 + 制表符 + 数量」，游戏里复制物品栏也是这个格式 */
+export const bomText = (items: readonly { typeID: number; quantity: number }[], nameOf: (typeID: number) => string): string =>
+  items.map((item) => `${nameOf(item.typeID)}\t${item.quantity}`).join('\n');

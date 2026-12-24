@@ -586,7 +586,7 @@
     },
     "tabs": {
       "jobs": "Jobs",
-      "shopping": "Shopping list",
+      "shopping": "Bill of materials",
       "facilities": "Facilities",
       "profiles": "Prices & skills",
       "library": "Blueprints & stock",
@@ -1311,7 +1311,7 @@
     "supply": {
       "title": "Materials you supply yourself",
       "note": "You could sell these materials, so by default they cost what they would sell for now, not zero. What you actually pay is shown separately.",
-      "empty": "None of the materials to buy are planetary products or gas. Choose to mine ore in the Refining tab, and mark other materials as self-made in the shopping list.",
+      "empty": "None of the materials to buy are planetary products or gas. Choose to mine ore in the Refining tab, and mark other materials as self-made in the bill of materials.",
       "value": "Counted as cost",
       "spend": "Actually paid",
       "inside": "Of which your own",
@@ -1358,6 +1358,37 @@
       "open": "Open in research",
       "none": "This plan uses no original blueprint that can still be researched.",
       "assumed": "{n} more blueprints are not recorded, so the plan assumes ME10/TE20. Click ME/TE in the tree to enter the real levels and they will appear here."
+    },
+    "bom": {
+      "note": "What each location needs. Purchases are only priced where you buy them; goods shipped on are not counted twice.",
+      "onlyShort": "Only what is short",
+      "need": "Need",
+      "have": "Have",
+      "short": "Short",
+      "source": "Where it comes from",
+      "spend": "Buy here",
+      "copy": "Copy what is short",
+      "copyTip": "Name and quantity columns; items made or refined here are left out",
+      "complete": "Everything is here.",
+      "empty": "Nothing to prepare.",
+      "anywhere": "No location set",
+      "missing": "{n} unaccounted for, reschedule",
+      "to": "ship {n} to {place}",
+      "role": {
+        "buy": "Purchasing",
+        "refine": "Refining",
+        "reaction": "Reactions",
+        "engineering": "Manufacturing",
+        "stockpile": "Stockpile"
+      },
+      "from": {
+        "haul": "from {place}:",
+        "coming": "on the way or in progress:",
+        "make": "made here:",
+        "refine": "refined here:",
+        "buy": "buy here:",
+        "self": "own supply:"
+      }
     }
   },
   "prices": {
