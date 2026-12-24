@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assignJobs, type CrewMember } from '../assign';
-import { costBreakdown, partsTotal, priceSteps } from '../breakdown';
+import { compareSteps, costBreakdown, moveStep, partsTotal, PRICE_STEP_KEYS, priceStepOrder, priceSteps } from '../breakdown';
 import { buildGantt, relatedJobs, timeTicks } from '../gantt';
 import { inventionResolvers } from '../optimize';
 import { summarizePlan } from '../profit';
@@ -141,5 +141,28 @@ describe('甘特图', () => {
     expect(timeTicks(19 * 86400, 10)).toHaveLength(10);
     expect(timeTicks(5400, 6)).toEqual([0, 3600]);
     expect(timeTicks(4000 * 86400, 8).length).toBeLessThanOrEqual(9);
+  });
+});
+
+describe('成本各项的顺序', () => {
+  it('挪到某一项的位置', () => {
+    const order = priceStepOrder(['material', 'job', 'science']);
+    expect(moveStep(order, 'material', 'science').slice(0, 3)).toEqual(['job', 'science', 'material']);
+    expect(moveStep(order, 'science', 'material').slice(0, 3)).toEqual(['science', 'material', 'job']);
+  });
+  it('存下来的缺项补在后面，不认识的和坏掉的不用', () => {
+    expect(priceStepOrder(['salesTax', 'nope', 'material']).slice(0, 3)).toEqual(['salesTax', 'material', 'job']);
+    expect(priceStepOrder(['salesTax', 'nope', 'material'])).toHaveLength(PRICE_STEP_KEYS.length);
+    expect(priceStepOrder({})).toEqual(PRICE_STEP_KEYS);
+  });
+  it('选中的几项和保本线比：先放其余的，看超出或还剩多少', () => {
+    const steps = [
+      { key: 'material' as const, cost: 90 },
+      { key: 'job' as const, cost: 20 },
+      { key: 'salesTax' as const, cost: 10 },
+    ];
+    expect(compareSteps(100, steps, new Set(['job', 'salesTax']))).toEqual({ total: 30, room: 10, over: 20, restOver: 0 });
+    expect(compareSteps(150, steps, new Set(['job']))).toEqual({ total: 20, room: 50, over: -30, restOver: 0 });
+    expect(compareSteps(80, steps, new Set(['job']))).toEqual({ total: 20, room: 0, over: 20, restOver: 20 });
   });
 });

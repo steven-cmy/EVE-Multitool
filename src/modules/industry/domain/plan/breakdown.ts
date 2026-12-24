@@ -163,6 +163,33 @@ export interface PriceSteps {
   profit: number;
 }
 
+export const PRICE_STEP_KEYS: readonly PriceStepKey[] = [...COST_KINDS, 'salesTax', 'brokerFee', 'freightOut'];
+
+/** 存下来的顺序：不认识的丢掉，没有的按默认顺序补在后面 */
+export const priceStepOrder = (saved: unknown): PriceStepKey[] => {
+  const known = Array.isArray(saved) ? PRICE_STEP_KEYS.filter((key) => saved.includes(key)).sort((a, b) => saved.indexOf(a) - saved.indexOf(b)) : [];
+  return [...known, ...PRICE_STEP_KEYS.filter((key) => !known.includes(key))];
+};
+
+/** 把一项挪到另一项的位置 */
+export function moveStep(order: readonly PriceStepKey[], key: PriceStepKey, onto: PriceStepKey): PriceStepKey[] {
+  const at = order.indexOf(onto);
+  const rest = order.filter((name) => name !== key);
+  return [...rest.slice(0, at), key, ...rest.slice(at)];
+}
+
+/**
+ * 选中的几项和保本线比：先放其余的，剩下多少位置给选中的。
+ * 售价里要扣的（成本、税费、成品运费）都在条里，所以保本线就是售价。
+ */
+export function compareSteps(gross: number, steps: PriceSteps['steps'], picked: ReadonlySet<PriceStepKey>) {
+  const sum = (list: PriceSteps['steps']) => list.reduce((total, step) => total + step.cost, 0);
+  const total = sum(steps.filter((step) => picked.has(step.key)));
+  const free = gross - sum(steps.filter((step) => !picked.has(step.key)));
+  const room = Math.max(0, free);
+  return { total, /** 线内留给它们的 */ room, /** 正数是超出，负数是还剩 */ over: total - room, /** 其余的自己已经超出多少 */ restOver: Math.max(0, -free) };
+}
+
 /** 从售价到利润：先扣成品的成本，再扣卖出时的税费和成品运费 */
 export function priceSteps(summary: PlanSummary, parts: CostParts): PriceSteps {
   return {

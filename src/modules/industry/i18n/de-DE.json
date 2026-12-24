@@ -976,7 +976,18 @@
       "own": "{name} (eigener Auftrag)",
       "more": "{n} weitere anzeigen",
       "less": "Weniger anzeigen",
-      "note": "Klicke auf eine selbst hergestellte Komponente, um ihre Aufteilung zu sehen. Ihre Auftrags- und Erfindungskosten bleiben in der jeweiligen Kategorie. Material aus dem Lager kostet hier nichts, Überschuss ist nicht enthalten."
+      "note": "Klicke auf eine selbst hergestellte Komponente, um ihre Aufteilung zu sehen. Ihre Auftrags- und Erfindungskosten bleiben in der jeweiligen Kategorie. Material aus dem Lager kostet hier nichts, Überschuss ist nicht enthalten.",
+      "resetOrder": "Reihenfolge zurücksetzen",
+      "pick": "Posten auswählen, um zu sehen, wie weit ihre Summe die Gewinnschwelle überschreitet. Zum Umordnen ziehen.",
+      "pickTotal": "Posten auswählen, um ihre Summe zu sehen. Zum Umordnen ziehen.",
+      "clear": "Auswahl aufheben",
+      "picked": "Summe der Auswahl",
+      "room": "Nach den übrigen Kosten bis zur Gewinnschwelle frei",
+      "over": "Überschritten um",
+      "left": "Übrig",
+      "restOver": "Übrige Kosten bereits darüber um",
+      "line": "Gewinnschwelle (Verkaufspreis)",
+      "lineTip": "Der Balken enthält Kosten, Steuern, Gebühren und Fracht. Alles hinter dieser Linie ist Verlust."
     },
     "gantt": {
       "sum": "Fertig in {time}: {jobs} Aufträge, davon {critical} kritisch.",
