@@ -5,17 +5,20 @@ import { searchCapital, type SearchInput, type SearchResult } from '@/modules/in
 const [SETTLE_MS, SLICE_MS] = [250, 24];
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** 在后台一点点挑资金上最好的方案；计划一变就从头再来。source 没有值时不算 */
-export function useCapitalSearch<T>(source: Readonly<Ref<SearchInput<T> | undefined>>) {
-  const result = shallowRef<SearchResult<T>>();
+/** 在后台一点点挑资金上最好的方案 */
+export const useCapitalSearch = <T>(source: Readonly<Ref<SearchInput<T> | undefined>>) => useSearch<SearchInput<T>, SearchResult<T> | undefined>(source, searchCapital);
+
+/** 要试很多次的，在后台一点点试；条件一变就从头再来。source 没有值时不算 */
+export function useSearch<I extends object, R>(source: Readonly<Ref<I | undefined>>, run: (input: I) => Generator<number, R>) {
+  const result = shallowRef<R>();
   /** 结果是按哪一份条件找的；条件已经变了就不能用 */
-  const found = shallowRef<SearchInput<T>>();
+  const found = shallowRef<I>();
   const searching = ref(false);
   const tried = ref(0);
   let turn = 0;
-  const search = async (input: SearchInput<T>, mine: number) => {
+  const search = async (input: I, mine: number) => {
     await sleep(SETTLE_MS);
-    const attempts = searchCapital(input);
+    const attempts = run(input);
     while (mine === turn) {
       const until = performance.now() + SLICE_MS;
       let next = attempts.next();

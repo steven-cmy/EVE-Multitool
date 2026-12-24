@@ -24,6 +24,8 @@ const props = defineProps<{
   delivered?: number;
   /** 从售价到利润依次扣掉的各项；价格没取完时为空 */
   steps?: PriceSteps;
+  /** 想赚百分之几 */
+  margin?: number;
   /** 用掉的囤货：入库成本，和现在卖掉能拿多少 */
   stock?: { cost: number; sell: number };
   /** 参与的角色都开不了的任务，和缺的技能 */
@@ -31,7 +33,7 @@ const props = defineProps<{
   /** 自产的材料按多少钱算进成本，和真正要付多少 */
   own?: { value: number; spend: number | undefined };
 }>();
-const emit = defineEmits<{ costs: []; skills: [] }>();
+const emit = defineEmits<{ costs: []; skills: []; margin: [percent: number | undefined] }>();
 const i18n = useI18n();
 
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(1)}%`);
@@ -140,7 +142,7 @@ const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill
         >
       </div>
     </dl>
-    <div class="plan-summary-bar"><PlanCostBar v-if="steps" :steps="steps" @open="emit('costs')" /></div>
+    <div class="plan-summary-bar"><PlanCostBar v-if="steps" :steps="steps" :margin="margin" @open="emit('costs')" @margin="(percent) => emit('margin', percent)" /></div>
     <details class="bp-note">
       <summary>{{ i18n.t('plan.summary.more') }}</summary>
       <dl>
@@ -241,7 +243,7 @@ dd {
 }
 /* 横条第一次还没算出来时也留着位置 */
 .plan-summary-bar {
-  min-height: 64px;
+  min-height: 120px;
 }
 .is-busy .plan-summary-bar,
 .is-busy small {

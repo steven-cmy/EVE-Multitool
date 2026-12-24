@@ -390,6 +390,9 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setCapitalLimits(patch: Pick<PlanState, 'minProfit' | 'budget'>) {
     Object.assign(state.value, patch);
   }
+  function setTargetMargin(percent: number | undefined) {
+    state.value.targetMargin = percent;
+  }
   function setSellDays(days: number | undefined) {
     state.value.sellDays = days;
   }
@@ -577,6 +580,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     setSellDays,
     setBuyEvery,
     setCapitalLimits,
+    setTargetMargin,
     setRefining,
     setMinedOre,
     setUsePile,

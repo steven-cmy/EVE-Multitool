@@ -88,6 +88,8 @@ export interface PlanState {
   jobHourValue: number;
   /** 最少资金占用时利润不能低于多少；没填就不限 */
   minProfit?: number;
+  /** 想赚百分之几（利润 ÷ 成本）；没有就只看保本 */
+  targetMargin?: number;
   /** 资金回报率最高时最高占用不能超过多少；没填就不限 */
   budget?: number;
   /** 每隔几天买一次材料，赶在用到之前买；0 就是一开始全部买齐 */
@@ -290,6 +292,7 @@ export function parsePlanState(raw: unknown): PlanState {
     jobHourValue: finiteNonNegative(p.jobHourValue ?? (p.objective === 'maxProfit' || p.objective === 'maxIskPerHour' ? (p as Record<string, unknown>).slotHourValue : 0)),
     cheapest: parseCheapest(p.cheapest),
     minProfit: optionalPrice(p.minProfit),
+    targetMargin: optionalPrice(p.targetMargin),
     budget: optionalPrice(p.budget),
     buyEvery: finiteNonNegative(p.buyEvery),
     inventions,

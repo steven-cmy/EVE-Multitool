@@ -102,6 +102,8 @@ const pick = (entry: CostComponent) => {
         <p v-if="ladder" class="bp-note">{{ i18n.t('plan.cost.ladderNote') }}</p>
       </section>
 
+      <slot />
+
       <section>
         <h3>{{ i18n.t('plan.cost.components') }}</h3>
         <div class="plan-cost-path">

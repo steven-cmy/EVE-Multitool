@@ -44,7 +44,7 @@ import { usePriceStore } from '@/modules/industry/store/PriceStore';
 import { DEFAULT_CHARACTER_ID, useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
 import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
-import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
+import { costBreakdown, priceSteps, partsTotal, type CostParts } from '@/modules/industry/domain/plan/breakdown';
 import { freightByItem, freightRates, legBetween, planFreight, planetaryWindow, planTransport, type FreightInput, type FreightSites, type PlanFreight } from '@/modules/industry/domain/plan/freight';
 import { chooseRefined, isRefined as isRefinedIn, refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { listTypeIdsByGroup } from '@/core/sde';
@@ -52,7 +52,7 @@ import { cheapestPlanetary, planetaryBelow, planetaryChoice, planetaryKey, plane
 import { REPROCESSING_EFFICIENCY_SKILL_ID, REPROCESSING_SKILL_ID } from '@/shared/refining/yield';
 import { rawMaterials } from '@/shared/planetary/graph';
 import { usePlanPlanetary } from '@/modules/industry/store/usePlanPlanetary';
-import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type Objective, type SupplyTool } from '@/modules/industry/domain/plan/types';
+import { DEFAULT_INVENTION_PREFS, type BlueprintPrefs, type InventionPrefs, type Objective, type SupplyTool } from '@/modules/industry/domain/plan/types';
 import { newSelfSource, pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { skillGaps as skillGapsOf } from '@/modules/industry/domain/plan/skillGaps';
@@ -64,7 +64,8 @@ import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/ca
 import { iskPerHour, isTimedObjective, needsSalePrice, shortfall, type SearchInput, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
 import { chooseProcess, markCheapest, withDecisions, processesOf, processScope, processStatus, withBuilt, withMinedGas, withMinedOres, type Process, type ProcessChoice } from '@/modules/industry/domain/plan/process';
 import { useSettled } from '@/shared/settled/useSettled';
-import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
+import { findSavings, withSavings, type SavingChange, type SavingsInput } from '@/modules/industry/domain/plan/savings';
+import { useCapitalSearch, useSearch } from '@/modules/industry/store/useCapitalSearch';
 import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals, withoutGoalCopies } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
 import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain/plan/scale';
@@ -81,7 +82,7 @@ import type {
   PriceProfile,
   RecipeBook,
 } from '@/modules/industry/domain/plan/types';
-import { PLAN_ACTIVITIES, SITE_FACILITY_ID } from '@/modules/industry/domain/plan/state';
+import { PLAN_ACTIVITIES, SITE_FACILITY_ID, type PlanState } from '@/modules/industry/domain/plan/state';
 import { REACTION_ATTRIBUTE, REACTION_SKILL } from '@/modules/industry/domain/jobs/reaction/reaction';
 import { INDUSTRY_TIME_ATTRIBUTE_ID, ADVANCED_INDUSTRY_TIME_ATTRIBUTE_ID } from '@/modules/industry/domain/constants';
 import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
@@ -504,10 +505,11 @@ export function usePlan() {
   });
   /** 执行中已经买了的原版 */
   const boughtOriginals = computed(() => new Set((run.value?.steps ?? []).filter((step) => step.asset && step.status !== 'todo').flatMap((step) => step.gives.map((flow) => flow.typeID))));
-  const blueprintOf = (typeID: number) => {
+  const blueprintFrom = (prefs: Readonly<Record<number, BlueprintPrefs>>) => (typeID: number) => {
     const recipe = baseBook.value.get(typeID);
-    return recipe && blueprintChoice(recipe, store.state.blueprints[typeID], owned.libraryOf(recipe.blueprintTypeID), blueprintPrices.value, boughtOriginals.value.has(recipe.blueprintTypeID));
+    return recipe && blueprintChoice(recipe, prefs[typeID], owned.libraryOf(recipe.blueprintTypeID), blueprintPrices.value, boughtOriginals.value.has(recipe.blueprintTypeID));
   };
+  const blueprintOf = (typeID: number) => blueprintFrom(store.state.blueprints)(typeID);
   /** 选了另外发明或买拷贝的 T2，不用库里现成的 */
   const notFromLibrary = computed(
     () =>
@@ -520,34 +522,35 @@ export function usePlan() {
   );
   const libraryOf = (blueprintTypeID: number) => (notFromLibrary.value.has(blueprintTypeID) ? undefined : owned.libraryOf(blueprintTypeID));
   /** 发明设置，没手填的价格用合同里的补上 */
-  const inventions = computed(() => {
-    const result = { ...store.state.inventions };
+  const inventionsFrom = (prefs: Readonly<Record<number, InventionPrefs>>) => {
+    const result = { ...prefs };
     for (const typeID of universe.value) {
       const recipe = baseBook.value.get(typeID);
       if (recipe?.invention) result[typeID] = pricedInvention(recipe, result[typeID] ?? DEFAULT_INVENTION_PREFS, blueprintPrices.value);
     }
     return result;
-  });
+  };
+  const inventions = computed(() => inventionsFrom(store.state.inventions));
 
   const pricedDecryptors = computed<PricedDecryptor[]>(() =>
     decryptors.value.map((decryptor) => ({ decryptor, price: materialPrices.value.get(decryptor.typeID) })),
   );
 
   // ---- 当前计划：目标自己造，组件没选过的按买；T2 的发明选择按偏好（解码器自动才挑最优） ----
-  const resolvers = computed(() =>
+  const resolversFor = (invention: Readonly<Record<number, InventionPrefs>>) =>
     env.value && bookReady.value
       ? inventionResolvers({
           book: baseBook.value,
           env: env.value,
           prices: materialPrices.value,
-          invention: inventions.value,
+          invention,
           decryptors: pricedDecryptors.value,
           library: libraryOf,
           slotHourValue: store.state.jobHourValue,
           objective: store.state.objective,
         })
-      : undefined,
-  );
+      : undefined;
+  const resolvers = computed(() => resolversFor(inventions.value));
   /** 成品是图纸拷贝的：做出来的每张几个流程、ME 和 TE。和做几张没有关系 */
   const copyGoals = computed(() => {
     const goals = new Map<number, { runs: number; me: number; te: number }>();
@@ -620,13 +623,12 @@ export function usePlan() {
   const selfSources = computed(() => pricedSources(store.state.selfSources, sellPrice));
   /** 目标一定要造，组件默认买，选了「自己造」才展开下一层 */
   const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
-  const methods = computed(() =>
-    Object.fromEntries(Object.entries(store.state.overrides).filter(([typeID]) => !targetIds.value.has(Number(typeID)))),
-  );
+  const methodsFrom = (overrides: PlanState['overrides']) => Object.fromEntries(Object.entries(overrides).filter(([typeID]) => !targetIds.value.has(Number(typeID))));
+  const methods = computed(() => methodsFrom(store.state.overrides));
   const autoMethod = (typeID: number): 'buy' | 'build' => (targetIds.value.has(typeID) ? 'build' : 'buy');
   const planetarySeconds = computed(() => store.state.planetaryDays * 86_400);
-  const resolveWith = (recipes: RecipeBook, overrides = methods.value, sources = selfSources.value) =>
-    env.value && bookReady.value && store.ready && resolvers.value
+  const resolveWith = (recipes: RecipeBook, overrides = methods.value, sources = selfSources.value, ways = { resolvers: resolvers.value, blueprint: blueprintOf }) =>
+    env.value && bookReady.value && store.ready && ways.resolvers
       ? resolvePlan({
           targets: goals.value,
           onHand: onHand.value ?? (pileStock.value.size ? pileStock.value : undefined),
@@ -637,10 +639,10 @@ export function usePlan() {
           planetarySeconds: planetarySeconds.value,
           selfSources: sources,
           library: libraryOf,
-          blueprint: blueprintOf,
+          blueprint: ways.blueprint,
           stock: stock.value,
-          inventionOption: resolvers.value.inventionOption,
-          bpcPurchase: resolvers.value.bpcPurchase,
+          inventionOption: ways.resolvers.inventionOption,
+          bpcPurchase: ways.resolvers.bpcPurchase,
         })
       : undefined;
   // 海关税要看每种东西有多少运出行星，所以先算一遍数量
@@ -719,12 +721,12 @@ export function usePlan() {
     return all.size ? { roots, all, colonies: planetary.coloniesOf(plan.value) } : undefined;
   });
   /** 换一套来源会是什么样的计划，海关税按它自己的数量算 */
-  const planFor = (overrides: Readonly<Record<number, 'buy' | 'build'>>, sources = selfSources.value) => {
-    const counted = resolveWith(baseBook.value, overrides, sources);
+  const planFor = (overrides: Readonly<Record<number, 'buy' | 'build'>>, sources = selfSources.value, ways?: Parameters<typeof resolveWith>[3]) => {
+    const counted = resolveWith(baseBook.value, overrides, sources, ways);
     if (!counted || !planetaryNodes(counted).length) return counted && { plan: counted, book: baseBook.value };
     const rates = planetary.taxesOf(counted);
     const taxed = rates ? withTaxes(baseBook.value, rates) : baseBook.value;
-    const target = resolveWith(taxed, overrides, sources);
+    const target = resolveWith(taxed, overrides, sources, ways);
     return target && { plan: target, book: taxed };
   };
   const planetaryWays = computed(() => {
@@ -1129,6 +1131,69 @@ export function usePlan() {
       },
     };
   });
+  // ---- 怎么省：每次换一处，整份计划重算 ----
+  /** 自己造的组件，下面几层照最省钱的方案选 */
+  const cheapestBuilt = computed(() => {
+    if (!bySpend.value) return new Set<number>();
+    const found = store.state.objective === 'minCost' && !store.state.jobHourValue ? bySpend.value : optimizeWith({ objective: 'minCost', slotHourValue: 0, planets: chosenPlanets.value, book: book.value });
+    return new Set([...found.methods].flatMap(([typeID, method]) => (method === 'build' && swappable(typeID) ? [typeID] : [])));
+  });
+  const savingChanges = (target: ResolvedPlan): SavingChange[] => {
+    const list: SavingChange[] = [];
+    const below = (typeID: number, seen = new Set<number>()): Set<number> => {
+      for (const material of book.value.get(typeID)?.materials ?? []) {
+        if (seen.has(material.typeID) || !cheapestBuilt.value.has(material.typeID)) continue;
+        seen.add(material.typeID);
+        below(material.typeID, seen);
+      }
+      return seen;
+    };
+    for (const node of target.nodes.values()) {
+      const { typeID, recipe } = node;
+      if (node.self || !recipe || node.fromStock >= node.demand) continue;
+      if (swappable(typeID)) {
+        list.push({ kind: 'method', typeID, method: node.method === 'buy' ? 'build' : 'buy', also: [] });
+        const also = node.method === 'buy' ? [...below(typeID)].filter((id) => methods.value[id] !== 'build') : [];
+        if (also.length) list.push({ kind: 'method', typeID, method: 'build', also });
+      }
+      if (node.method !== 'build') continue;
+      const way = store.state.blueprints[typeID]?.way;
+      if (!recipe.invention && (way === 'copy' || way === 'buyCopy')) list.push({ kind: 'copy', typeID, way: way === 'copy' ? 'buyCopy' : 'copy' });
+      const prefs = inventions.value[typeID];
+      if (node.invention) {
+        const { decryptor, t1 } = node.invention.option;
+        if (!recipe.invention?.relic) list.push({ kind: 't1', typeID, t1: t1 === 'buy' ? 'copy' : 'buy' });
+        // 成品就是图纸拷贝时，换解码器做出来的不是同一种东西，不能比
+        if (recipe.kind === 'blueprint') continue;
+        if (decryptor) list.push({ kind: 'decryptor', typeID, decryptor: 'none' });
+        for (const entry of pricedDecryptors.value) if (entry.price !== undefined && entry.decryptor.typeID !== decryptor?.typeID) list.push({ kind: 'decryptor', typeID, decryptor: entry.decryptor.typeID });
+        list.push({ kind: 't2', typeID, t2: 'buy' });
+      } else if (recipe.invention && node.origin === 'bought' && prefs?.t2 === 'buy') list.push({ kind: 't2', typeID, t2: 'invent' });
+    }
+    if (!store.state.refining.enabled) list.push({ kind: 'refining' });
+    return list;
+  };
+  const partsWith = (changes: readonly SavingChange[]): CostParts | undefined => {
+    const next = withSavings(store.sources(), changes);
+    const touched = (kind: SavingChange['kind'][]) => changes.some((change) => kind.includes(change.kind));
+    const target = planFor(methodsFrom(next.overrides), selfSources.value, {
+      resolvers: touched(['decryptor', 't1', 't2']) ? resolversFor(inventionsFrom(next.inventions)) : resolvers.value,
+      blueprint: touched(['copy']) ? blueprintFrom(next.blueprints) : blueprintOf,
+    })?.plan;
+    if (!target) return undefined;
+    const mix = next.refining.enabled ? mixOf(target) : undefined;
+    const used = mix?.ores.length ? mix : undefined;
+    const moved = freightOf(target, used);
+    return costBreakdown(target, refinedPrices(target, materialPrices.value, used), moved, withPileFreight(usedPile(target), moved.stock)).of().parts;
+  };
+  /** 打开成本页才算；执行中不算 */
+  const savingsInput = computed((): SavingsInput | undefined => {
+    if (run.value || !plan.value || !breakdown.value || !refinery.ready.value) return undefined;
+    const now = breakdown.value.of().parts;
+    if (!Number.isFinite(partsTotal(now))) return undefined;
+    return { now, changes: savingChanges(plan.value), evaluate: partsWith };
+  });
+  const adoptSavings = (changes: readonly SavingChange[]) => store.setSources(withSavings(store.sources(), changes));
   const planId = computed(() => store.activeId);
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
@@ -1186,16 +1251,17 @@ export function usePlan() {
 
   // ---- 分段算，算完一起给页面看 ----
   const { shown, busy, need } = useSettled(
-    { planId, unpriced: pricesLoading, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput },
+    { planId, unpriced: pricesLoading, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, skillGaps, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput, savingsInput },
     {
       initial: { planId: '', unpriced: true, unsold: false, paidPrices: new Map(), supplies: new Map(), inventions: {}, shopping: [], compares: new Map(), disagreements: new Set(), duplicates: [], surplus: [] },
       steps: [transport, draft, bySpend],
-      lazy: ['planetaryWays', 'roundsPreview', 'scaling'],
+      lazy: ['planetaryWays', 'roundsPreview', 'scaling', 'savingsInput'],
       // 同一份计划再取价格时，接着看上一次的，不让各处先空掉再填回来
       hold: (last) => pricesLoading.value && last.unpriced === false && !!last.plan && last.planId === planId.value,
     },
   );
   const capitalSearch = useCapitalSearch<ResolvedPlan>(shown.searchInput);
+  const savings = useSearch(shown.savingsInput, findSavings);
 
   return {
     ...shown,
@@ -1238,6 +1304,8 @@ export function usePlan() {
     freightData,
     env,
     capitalSearch,
+    savings,
+    adoptSavings,
     decryptors,
     pricedDecryptors,
     industryPrices,

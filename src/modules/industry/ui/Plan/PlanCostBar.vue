@@ -3,12 +3,13 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
 import { compareSteps, COST_KINDS, type PriceStepKey, type PriceSteps } from '@/modules/industry/domain/plan/breakdown';
+import { targetLine } from '@/modules/industry/domain/plan/savings';
 import { useCostOrder } from '@/modules/industry/store/useCostOrder';
 import './planCharts.css';
 
-/** 一条横条看完售价花到了哪里：材料、任务费、发明和拷贝、税费，剩下的是利润；竖线是保本线，整条超过它就是亏。点选几项，它们排到最后，看合计超出多少；也可以拖动换顺序 */
-const props = defineProps<{ steps: PriceSteps }>();
-const emit = defineEmits<{ open: [] }>();
+/** 一条横条看完售价花到了哪里：材料、任务费、发明和拷贝、税费，剩下的是利润；竖线是保本线，整条超过它就是亏。设了想赚的百分比，再画一条目标成本线。点选几项，它们排到最后，看合计超出多少；也可以拖动换顺序 */
+const props = defineProps<{ steps: PriceSteps; /** 想赚百分之几（利润 ÷ 成本） */ margin?: number }>();
+const emit = defineEmits<{ open: []; margin: [percent: number | undefined] }>();
 const i18n = useI18n();
 
 /** 没有售价时只看成本：各项占总成本多少 */
@@ -28,7 +29,21 @@ const toggle = (key: PriceStepKey) => {
   if (!next.delete(key)) next.add(key);
   chosen.value = next;
 };
-const result = computed(() => (picked.value.size ? compareSteps(props.steps.gross, costs.value, picked.value) : undefined));
+/** 目标成本线；没设想赚多少时没有 */
+const target = computed(() => (costOnly.value || props.margin === undefined ? undefined : targetLine(props.steps, props.margin)));
+const line = computed(() => target.value ?? props.steps.gross);
+/** 整条比线多多少；负数是还没到 */
+const gap = computed(() => spent.value - line.value);
+const result = computed(() => (picked.value.size ? compareSteps(line.value, costs.value, picked.value) : undefined));
+const overText = (over: number) => i18n.t(`plan.cost.${over > 0 ? (target.value === undefined ? 'over' : 'overTarget') : target.value === undefined ? 'left' : 'leftTarget'}`);
+/** 线上的说明：靠右时写在线的左边，不会伸出去 */
+const marks = computed(() => {
+  const place = (value: number) => {
+    const at = (value / full.value) * 100;
+    return { line: { left: `calc(${at}% - 2px)` }, side: at > 50 ? { right: `${100 - at}%` } : { left: `calc(${at}% - 2px)` } };
+  };
+  return { even: place(props.steps.gross), target: target.value === undefined ? undefined : place(target.value) };
+});
 /** 条上选中的排到最后；下面的标签不跟着动，方便接着点 */
 const drawn = computed(() => [...costs.value.filter((step) => !picked.value.has(step.key)), ...costs.value.filter((step) => picked.value.has(step.key))]);
 /** 每段从哪里开始，占多宽 */
@@ -101,6 +116,9 @@ const label = (key: string) => (key === 'profit' ? i18n.t('plan.summary.profit')
 <template>
   <div class="plan-charts plan-cost-bar">
     <template v-if="known">
+      <div v-if="!costOnly" class="plan-cost-line">
+        <span v-if="marks.target" class="is-target" :style="marks.target.side" :title="i18n.t('plan.cost.targetTip', { n: margin })">{{ i18n.t('plan.cost.targetLine', { n: margin }) }} <PriceText inline compact currency="" :value="target!" /></span>
+      </div>
       <div class="plan-cost-track" aria-hidden="true">
         <i
           v-for="segment in segments"
@@ -109,7 +127,11 @@ const label = (key: string) => (key === 'profit' ? i18n.t('plan.summary.profit')
           :style="{ left: `${segment.left}%`, width: `calc(${segment.width}% - 2px)` }"
           :title="`${label(segment.key)} ${percent(segment.cost)}`"
         />
-        <b v-if="!costOnly" class="plan-cost-mark" :style="{ left: `calc(${(steps.gross / full) * 100}% - 2px)` }" />
+        <b v-if="!costOnly" class="plan-cost-mark" :style="marks.even.line" />
+        <b v-if="marks.target" class="plan-cost-mark is-target" :style="marks.target.line" />
+      </div>
+      <div v-if="!costOnly" class="plan-cost-line">
+        <span :style="marks.even.side" :title="i18n.t('plan.cost.lineTip')">{{ i18n.t('plan.cost.line') }} <PriceText inline compact currency="" :value="steps.gross" /></span>
       </div>
       <ul ref="list" class="plan-cost-legend">
         <li v-for="(step, index) in costs" :key="step.key" :data-key="step.key">
@@ -131,23 +153,27 @@ const label = (key: string) => (key === 'profit' ? i18n.t('plan.summary.profit')
           <PriceText inline compact currency="" :value="steps.profit" />
           <small>{{ percent(steps.profit) }}</small>
         </li>
-        <li v-if="!costOnly" :title="i18n.t('plan.cost.lineTip')">
-          <i class="is-mark" />{{ i18n.t('plan.cost.line') }} <PriceText inline compact currency="" :value="steps.gross" />
-        </li>
       </ul>
     </template>
     <span v-else class="bp-note">{{ i18n.t('plan.cost.unknown') }}</span>
+    <label v-if="known && !costOnly" class="plan-cost-margin">
+      {{ i18n.t('plan.cost.target') }}
+      <n-input-number :value="margin ?? null" :min="0" :max="1000" :precision="1" :show-button="false" size="tiny" clearable :placeholder="i18n.t('plan.cost.unset')" @update:value="(value: number | null) => emit('margin', value ?? undefined)">
+        <template #suffix>%</template>
+      </n-input-number>
+    </label>
     <div v-if="known" class="plan-cost-tip" role="status">
       <template v-if="result">
         <span>{{ i18n.t('plan.cost.picked') }} <strong><PriceText inline compact currency="" :value="result.total" /></strong><template v-if="costOnly"> {{ percent(result.total) }}</template></span>
         <template v-if="!costOnly">
           <span>{{ i18n.t('plan.cost.room') }} <strong><PriceText inline compact currency="" :value="result.room" /></strong></span>
-          <span :class="result.over > 0 ? 'is-over' : 'is-left'">{{ i18n.t(result.over > 0 ? 'plan.cost.over' : 'plan.cost.left') }} <strong><PriceText inline compact currency="" :value="Math.abs(result.over)" /></strong></span>
+          <span :class="result.over > 0 ? 'is-over' : 'is-left'">{{ overText(result.over) }} <strong><PriceText inline compact currency="" :value="Math.abs(result.over)" /></strong></span>
           <span v-if="result.restOver > 0" class="is-over">{{ i18n.t('plan.cost.restOver') }} <strong><PriceText inline compact currency="" :value="result.restOver" /></strong></span>
         </template>
         <button type="button" class="plan-cost-open" @click="chosen = new Set()">{{ i18n.t('plan.cost.clear') }}</button>
       </template>
-      <span v-else>{{ i18n.t(costOnly ? 'plan.cost.pickTotal' : 'plan.cost.pick') }}</span>
+      <span v-else-if="target !== undefined" :class="gap > 0 ? 'is-over' : 'is-left'">{{ overText(gap) }} <strong><PriceText inline compact currency="" :value="Math.abs(gap)" /></strong></span>
+      <span v-if="!result">{{ i18n.t(costOnly ? 'plan.cost.pickTotal' : 'plan.cost.pick') }}</span>
       <button type="button" class="plan-cost-open" :disabled="!order.changed.value" @click="order.reset">{{ i18n.t('plan.cost.resetOrder') }}</button>
     </div>
     <button type="button" class="plan-cost-open" @click="emit('open')">{{ i18n.t('plan.cost.open') }}</button>
@@ -185,6 +211,33 @@ const label = (key: string) => (key === 'profit' ? i18n.t('plan.summary.profit')
   bottom: -4px;
   width: 2px;
   background: var(--text);
+}
+.plan-cost-mark.is-target {
+  background: repeating-linear-gradient(var(--warn) 0 4px, transparent 4px 6px);
+}
+/* 两条线各占一行说明，靠得再近也不会叠在一起 */
+.plan-cost-line {
+  position: relative;
+  flex: 1 1 100%;
+  height: 18px;
+  margin-block: calc(var(--s2) * -1 + 4px);
+  font-size: var(--t-sm);
+}
+.plan-cost-line > span {
+  position: absolute;
+  white-space: nowrap;
+}
+.plan-cost-line .is-target {
+  color: var(--warn);
+}
+.plan-cost-margin {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: var(--t-sm);
+}
+.plan-cost-margin :deep(.n-input-number) {
+  width: 92px;
 }
 /* 整个标签都能按住拖；手机上从标签开始的手势用来拖，不滚动页面 */
 .plan-cost-item {
@@ -258,13 +311,6 @@ const label = (key: string) => (key === 'profit' ? i18n.t('plan.summary.profit')
   margin-right: 6px;
   border-radius: 2px;
   background: var(--fill);
-}
-.plan-cost-legend i.is-mark {
-  width: 2px;
-  height: 14px;
-  vertical-align: -2px;
-  border-radius: 0;
-  background: var(--text);
 }
 .plan-cost-legend small {
   margin-left: 4px;
