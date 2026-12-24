@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/camps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；
+         *     要看更短的时间，按 `lastAt` 筛选。
+         */
+        get: operations["camps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/copresence/{id}": {
         parameters: {
             query?: never;
@@ -1203,6 +1223,67 @@ export interface components {
             /** Format: int64 */
             shipTypeID?: number | null;
         };
+        /** @description 一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。 */
+        KillCamp: {
+            /** @description 参与过的攻击者人数 */
+            attackers: number;
+            /**
+             * Format: int64
+             * @description 星门通往的星系
+             */
+            destinationId: number;
+            /**
+             * Format: int64
+             * @description 这次堵门里第一次和最近一次击杀的时间（秒级时间戳）
+             */
+            firstAt: number;
+            /** Format: int64 */
+            gateId: number;
+            /** @description 其中互相独立的次数：同一个人的船和太空舱、一次交火里的多个受害者只算一次 */
+            incidents: number;
+            /** @description 攻击者里有拦截舰或重型拦截巡洋舰的击杀数；舰船资料暂时查不到时不出现 */
+            interdictorKills?: number | null;
+            /** @description 最近几封击杀的 ID，新的在前 */
+            killIds: number[];
+            /** @description 这次堵门的击杀数 */
+            kills: number;
+            /** Format: int64 */
+            lastAt: number;
+            /** @description 玩家伤害过半来自立体炸弹的击杀数；武器资料暂时查不到时不出现 */
+            smartbombKills?: number | null;
+            /**
+             * Format: int64
+             * @description 星门所在的星系
+             */
+            systemId: number;
+            /** @description 不同的受害者人数 */
+            victims: number;
+        };
+        /** @description 近期的堵门。没有列出的星门不代表安全。 */
+        KillCamps: {
+            /** @description 按最近一次击杀从新到旧 */
+            camps: components["schemas"]["KillCamp"][];
+            /**
+             * Format: int64
+             * @description 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
+             */
+            caughtUpAt: number;
+            /**
+             * Format: int64
+             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出
+             */
+            coveredFrom: number;
+            /**
+             * Format: int64
+             * @description 计算时间（秒级时间戳），也是窗口的终点
+             */
+            generatedAt: number;
+            /**
+             * Format: int64
+             * @description 往前看了多少秒
+             */
+            windowSeconds: number;
+        };
         KillFitItem: {
             /** Format: int64 */
             flag: number;
@@ -2224,6 +2305,33 @@ export interface operations {
                 content?: never;
             };
             /** @description 后端没有启用这个来源 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    camps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 堵门列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillCamps"];
+                };
+            };
+            /** @description 还没有算出结果 */
             503: {
                 headers: {
                     [name: string]: unknown;
