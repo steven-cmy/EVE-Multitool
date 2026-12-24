@@ -148,7 +148,9 @@
       "autopilot": "Portales con piloto automático",
       "autopilotNote": "El piloto automático sale de warp a 10 km del portal y se acerca a 2,5 km. Si no indicas la velocidad, se supone Navegación V y sin módulos.",
       "cooldownHold": "Espera {cooldown}, quedan {wait}, de ellos {hold} más para reducir la fatiga",
-      "waitFirst": "Espera {wait} antes de salir"
+      "waitFirst": "Espera {wait} antes de salir",
+      "cooldownDone": "Espera {cooldown}, termina antes del próximo salto",
+      "settings": "Nave, habilidades y fatiga al salir"
     },
     "jump": {
       "ship": "Nave",
@@ -162,7 +164,7 @@
       "freighters": "Cargueros de salto",
       "swap": "Cambiar",
       "resetPicks": "Volver a la ruta automática",
-      "wait": "Espera entre saltos",
+      "wait": "Espera en el camino",
       "fatigue": "Fatiga de salto al llegar",
       "duration": "{hours} h {minutes} min",
       "hopFuel": "{count} isótopos",

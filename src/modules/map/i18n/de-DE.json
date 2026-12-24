@@ -148,7 +148,9 @@
       "autopilot": "Mit Autopilot durch Tore",
       "autopilotNote": "Der Autopilot beendet den Warp 10 km vor dem Tor und fliegt bis auf 2,5 km heran. Ohne Angabe gelten Navigation V und keine Module.",
       "cooldownHold": "Cooldown {cooldown}, noch {wait} warten, davon {hold} extra zum Abbau der Ermüdung",
-      "waitFirst": "Vor dem Aufbruch {wait} warten"
+      "waitFirst": "Vor dem Aufbruch {wait} warten",
+      "cooldownDone": "Cooldown {cooldown}, vor dem nächsten Sprung abgelaufen",
+      "settings": "Schiff, Skills und Ermüdung beim Start"
     },
     "jump": {
       "ship": "Schiff",
@@ -162,7 +164,7 @@
       "freighters": "Jump Freighters",
       "swap": "Ändern",
       "resetPicks": "Zurück zur automatischen Route",
-      "wait": "Wartezeit unterwegs (Cooldown)",
+      "wait": "Wartezeit unterwegs",
       "fatigue": "Sprungermüdung bei Ankunft",
       "duration": "{hours} h {minutes} min",
       "hopFuel": "{count} Isotope",

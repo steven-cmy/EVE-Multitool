@@ -148,7 +148,9 @@
       "autopilot": "Using autopilot for gates",
       "autopilotNote": "Autopilot leaves warp 10 km from the gate and flies to within 2.5 km to jump. An empty speed assumes Navigation V and no modules.",
       "cooldownHold": "Cooldown {cooldown}, {wait} left to wait, including {hold} extra to let fatigue decay",
-      "waitFirst": "Wait {wait} before leaving"
+      "waitFirst": "Wait {wait} before leaving",
+      "cooldownDone": "Cooldown {cooldown}, over before the next jump",
+      "settings": "Ship, skills and fatigue at departure"
     },
     "jump": {
       "ship": "Ship",
@@ -162,7 +164,7 @@
       "freighters": "Jump Freighters",
       "swap": "Change",
       "resetPicks": "Back to automatic route",
-      "wait": "Cooldown wait on the way",
+      "wait": "Waiting on the way",
       "fatigue": "Jump fatigue on arrival",
       "duration": "{hours} h {minutes} min",
       "hopFuel": "{count} isotopes",

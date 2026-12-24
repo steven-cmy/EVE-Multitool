@@ -148,7 +148,9 @@
       "autopilot": "게이트에서 자동항법 사용",
       "autopilotNote": "자동항법은 게이트 10 km 앞에서 워프를 끝내고 2.5 km 이내로 비행합니다. 속도를 비워 두면 항법 V, 모듈 없음으로 계산합니다.",
       "cooldownHold": "재사용 대기 {cooldown}, 남은 대기 {wait}(피로도를 낮추기 위한 추가 {hold} 포함)",
-      "waitFirst": "출발 전 {wait} 대기"
+      "waitFirst": "출발 전 {wait} 대기",
+      "cooldownDone": "재사용 대기 {cooldown}, 다음 점프 전에 끝남",
+      "settings": "함선, 스킬, 출발 시 피로도"
     },
     "jump": {
       "ship": "함선",

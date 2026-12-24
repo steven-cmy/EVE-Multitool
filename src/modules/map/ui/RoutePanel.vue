@@ -41,53 +41,80 @@
         @update:show="(show: boolean) => show && loadShips()"
       />
       <p v-if="shipFailed" role="alert">{{ $t('map.route.shipFailed') }}</p>
-      <label v-if="ship" class="field">
-        <span class="muted">{{ $t('map.route.align') }}</span>
-        <n-input-number
-          v-model:value="align"
-          size="small"
-          :min="0.1"
-          :precision="2"
-          :show-button="false"
-          :placeholder="defaultAlign?.toFixed(2)"
-          data-test="align"
-        />
-      </label>
-      <label v-if="ship" class="field">
-        <span class="muted">{{ $t('map.route.pass') }}</span>
-        <n-input-number
-          :value="pass"
-          size="small"
-          :min="0"
-          :max="600"
-          data-test="pass"
-          @update:value="(value: number | null) => (pass = value ?? DEFAULT_PASS_SECONDS)"
-        />
-      </label>
-      <label v-if="ship && hasGate" class="field">
-        <span class="muted">{{ $t('map.route.speed') }}</span>
-        <n-input-number
-          v-model:value="speed"
-          size="small"
-          :min="1"
-          :show-button="false"
-          :placeholder="defaultSpeed?.toFixed(0)"
-          data-test="speed"
-        />
-      </label>
+      <details v-if="ship || hasJump" class="settings" data-test="route-settings">
+        <summary>{{ $t('map.route.settings') }}</summary>
+        <label v-if="ship" class="field">
+          <span class="muted">{{ $t('map.route.align') }}</span>
+          <n-input-number
+            v-model:value="align"
+            size="small"
+            :min="0.1"
+            :precision="2"
+            :show-button="false"
+            :placeholder="defaultAlign?.toFixed(2)"
+            data-test="align"
+          />
+        </label>
+        <label v-if="ship" class="field">
+          <span class="muted">{{ $t('map.route.pass') }}</span>
+          <n-input-number
+            :value="pass"
+            size="small"
+            :min="0"
+            :max="600"
+            data-test="pass"
+            @update:value="(value: number | null) => (pass = value ?? DEFAULT_PASS_SECONDS)"
+          />
+        </label>
+        <label v-if="ship && hasGate" class="field">
+          <span class="muted">{{ $t('map.route.speed') }}</span>
+          <n-input-number
+            v-model:value="speed"
+            size="small"
+            :min="1"
+            :show-button="false"
+            :placeholder="defaultSpeed?.toFixed(0)"
+            data-test="speed"
+          />
+        </label>
+        <template v-if="hasJump || ship?.jump">
+          <label class="field">
+            <span class="muted">{{ $t('map.jump.skill') }}</span>
+            <n-input-number v-model:value="calibration" size="small" :min="0" :max="5" />
+          </label>
+          <label class="field">
+            <span class="muted">{{ $t('map.jump.conservation') }}</span>
+            <n-input-number v-model:value="conservation" size="small" :min="0" :max="5" />
+          </label>
+          <label v-if="isFreighter" class="field">
+            <span class="muted">{{ $t('map.jump.freighters') }}</span>
+            <n-input-number v-model:value="freighters" size="small" :min="0" :max="5" />
+          </label>
+          <label class="field">
+            <span class="muted">{{ $t('map.route.startFatigue') }}</span>
+            <n-input-number
+              v-model:value="startFatigue"
+              size="small"
+              :min="0"
+              :max="MAX_FATIGUE"
+              placeholder="0"
+              data-test="start-fatigue"
+            />
+          </label>
+          <label class="field">
+            <span class="muted">{{ $t('map.route.startCooldown') }}</span>
+            <n-input-number
+              v-model:value="startCooldown"
+              size="small"
+              :min="0"
+              :max="MAX_COOLDOWN"
+              placeholder="0"
+              data-test="start-cooldown"
+            />
+          </label>
+        </template>
+      </details>
       <template v-if="hasJump || ship?.jump">
-        <label class="field">
-          <span class="muted">{{ $t('map.jump.skill') }}</span>
-          <n-input-number v-model:value="calibration" size="small" :min="0" :max="5" />
-        </label>
-        <label class="field">
-          <span class="muted">{{ $t('map.jump.conservation') }}</span>
-          <n-input-number v-model:value="conservation" size="small" :min="0" :max="5" />
-        </label>
-        <label v-if="isFreighter" class="field">
-          <span class="muted">{{ $t('map.jump.freighters') }}</span>
-          <n-input-number v-model:value="freighters" size="small" :min="0" :max="5" />
-        </label>
         <label class="field">
           <span class="muted">{{ $t('map.place.filter') }}</span>
           <n-select
@@ -95,28 +122,6 @@
             size="small"
             :options="filterOptions"
             data-test="place-filter"
-          />
-        </label>
-        <label class="field">
-          <span class="muted">{{ $t('map.route.startFatigue') }}</span>
-          <n-input-number
-            v-model:value="startFatigue"
-            size="small"
-            :min="0"
-            :max="MAX_FATIGUE"
-            placeholder="0"
-            data-test="start-fatigue"
-          />
-        </label>
-        <label class="field">
-          <span class="muted">{{ $t('map.route.startCooldown') }}</span>
-          <n-input-number
-            v-model:value="startCooldown"
-            size="small"
-            :min="0"
-            :max="MAX_COOLDOWN"
-            placeholder="0"
-            data-test="start-cooldown"
           />
         </label>
         <p v-if="range" class="muted">
@@ -524,7 +529,9 @@ const cooling = (leg: number, hop: number) => {
   const here = all[leg]?.hops[hop];
   if (!here || !next) return '';
   const same = Math.abs(next.wait - here.cooldown) < 1 / 60;
-  const key = next.hold * 60 >= 1 ? 'cooldownHold' : same ? 'cooldownOnly' : 'cooldown';
+  const done = next.wait * 60 < 1;
+  const waits = same ? 'cooldownOnly' : done ? 'cooldownDone' : 'cooldown';
+  const key = next.hold * 60 >= 1 ? 'cooldownHold' : waits;
   return i18n.t(`map.route.${key}`, {
     cooldown: duration(here.cooldown * 60),
     wait: duration(next.wait * 60),
@@ -555,6 +562,13 @@ const reason = (leg: RouteLeg) =>
 .field > :last-child {
   width: 170px;
   flex: none;
+}
+.settings summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.settings > .field {
+  margin-top: var(--s2);
 }
 .find {
   display: flex;

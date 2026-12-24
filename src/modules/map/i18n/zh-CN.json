@@ -148,7 +148,9 @@
       "autopilot": "过门用自动导航",
       "autopilotNote": "自动导航在离星门 10 公里处结束跃迁，再飞到 2.5 公里以内过门；速度不填时按导航学五级、不装装备计算。",
       "cooldownHold": "冷却 {cooldown}，还要等 {wait}，其中多等 {hold} 让疲劳消退",
-      "waitFirst": "出发前等 {wait}"
+      "waitFirst": "出发前等 {wait}",
+      "cooldownDone": "冷却 {cooldown}，下次起跳前已走完",
+      "settings": "舰船、技能和出发时的疲劳"
     },
     "jump": {
       "ship": "舰船",
@@ -162,7 +164,7 @@
       "freighters": "战略货舰操作",
       "swap": "换星系",
       "resetPicks": "恢复自动路线",
-      "wait": "途中等待冷却",
+      "wait": "途中等待",
       "fatigue": "到达时的跳跃疲劳",
       "duration": "{hours} 小时 {minutes} 分",
       "hopFuel": "同位素 {count}",

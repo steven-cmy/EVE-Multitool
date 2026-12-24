@@ -148,7 +148,9 @@
       "autopilot": "ゲートでオートパイロットを使用",
       "autopilotNote": "オートパイロットはゲートから 10 km でワープを終え、2.5 km 以内まで飛行します。速度が空欄の場合、航行技術 V・装備なしとして計算します。",
       "cooldownHold": "クールダウン {cooldown}、残り待ち時間 {wait}（うち {hold} は疲労を減らすための追加）",
-      "waitFirst": "出発前に {wait} 待つ"
+      "waitFirst": "出発前に {wait} 待つ",
+      "cooldownDone": "クールダウン {cooldown}、次のジャンプ前に終了",
+      "settings": "艦船、スキル、出発時の疲労"
     },
     "jump": {
       "ship": "艦船",
