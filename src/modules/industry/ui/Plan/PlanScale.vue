@@ -8,6 +8,8 @@ import PriceText from '@/shared/price/PriceText.vue';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan> }>();
 const i18n = useI18n();
+props.data.need('scaling');
+props.data.need('roundsPreview');
 const scaling = computed(() => props.data.scaling.value);
 const first = computed(() => scaling.value?.rows[0]);
 const known = (value: number) => Number.isFinite(value);

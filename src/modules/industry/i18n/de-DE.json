@@ -583,7 +583,8 @@
       "total": "{jobs} Aufträge · {rounds} Runde(n) · fertig in {finish}",
       "member": "Charakter",
       "unassigned": "Nicht zugewiesen",
-      "window": "Start → Ende"
+      "window": "Start → Ende",
+      "more": "Mehr anzeigen (noch {n})"
     },
     "activity": {
       "manufacturing": "Fertigung",
@@ -1503,7 +1504,8 @@
       "custom": "Eigener Preis",
       "none": "Kein Verkaufspreis, zum Eingeben klicken",
       "note": "Verkaufspreis nur für diesen Plan. Andere Pläne und Materialpreise bleiben unverändert."
-    }
+    },
+    "busy": "Wird berechnet…"
   },
   "prices": {
     "settings": "Preiseinstellungen",

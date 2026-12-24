@@ -58,7 +58,8 @@ import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
 import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/capital';
-import { isCapitalObjective, needsSalePrice, shortfall, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
+import { isCapitalObjective, needsSalePrice, shortfall, type SearchInput, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
+import { useSettled } from '@/modules/industry/store/useSettled';
 import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
 import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
@@ -640,10 +641,11 @@ export function usePlan() {
   /** 图上标运输用：每种物品的运费和时间，两个物品之间走哪一段路 */
   const itemFreight = computed(() => (freight.value ? freightByItem(freight.value, freightInput.value) : undefined));
   const edgeLeg = (from: number, to: number) => {
-    if (!plan.value || !freight.value) return undefined;
+    const [target, moved] = [shown.plan.value, shown.freight.value];
+    if (!target || !moved) return undefined;
     // 矿：从买材料的地方运到精炼的地方
-    if (from < 0) return freight.value.legs.find((leg) => leg.kind === 'in' && leg.estimate.mode !== 'none' && leg.to === refining.value?.place && leg.items.has(-from));
-    return legBetween(plan.value, freight.value, freightSites.value, from, to);
+    if (from < 0) return moved.legs.find((leg) => leg.kind === 'in' && leg.estimate.mode !== 'none' && leg.to === shown.refining.value?.place && leg.items.has(-from));
+    return legBetween(target, moved, freightSites.value, from, to);
   };
   /** 比较买和造用的到手价：市场价加运费，运费按装满算 */
   const rateOf = computed(() =>
@@ -772,7 +774,7 @@ export function usePlan() {
     const base = bySpend.value;
     const { objective, minProfit, budget } = capitalGoal.value;
     if (!base || !isCapitalObjective(objective)) return base;
-    const found = capitalSearch.result.value;
+    const found = capitalSearch.found.value === searchInput.value ? capitalSearch.result.value : undefined;
     if (!found?.trial.score || shortfall(found.trial.score, { objective, minProfit, budget }) > 0) return undefined;
     const methodOf = (typeID: number, method: 'buy' | 'build') => (!swappable(typeID) ? method : found.build.has(typeID) && found.trial.open.has(typeID) ? 'build' : 'buy');
     return {
@@ -932,7 +934,7 @@ export function usePlan() {
   /** 现在的方案和推荐的方案，资金上怎么样；执行中不比 */
   const currentCapital = computed(() => (plan.value && !run.value ? { plan: plan.value, found: simulate(plan.value) } : undefined));
   const optimalCapital = computed(() => (optimal.value && !run.value ? simulate(optimal.value.plan) : undefined));
-  const capitalSearch = useCapitalSearch<ResolvedPlan>(() => {
+  const searchInput = computed((): SearchInput<ResolvedPlan> | undefined => {
     const { objective, minProfit, budget } = capitalGoal.value;
     // 计划或任何条件一变，模拟的结果就会重算，从而重新找
     if (!isCapitalObjective(objective) || run.value || !members.value.length || !bySpend.value || !currentCapital.value) return undefined;
@@ -956,6 +958,7 @@ export function usePlan() {
       },
     };
   });
+  const planId = computed(() => store.activeId);
   const duplicates = computed(() => (plan.value ? findDuplicates(plan.value, crew.allRunning.value) : []));
   const surplus = computed(() => (plan.value ? surplusOf(plan.value) : []));
   /** 多批次预览（结转 vs 不结转）；只有 1 轮时不算 */
@@ -1010,23 +1013,28 @@ export function usePlan() {
     return { rows, enough: enoughFactor(rows) };
   });
 
+  // ---- 分段算，算完一起给页面看 ----
+  const { shown, busy, need } = useSettled(
+    { planId, plan, summary, unsold, refiningOffer, refining, paidPrices, freight, itemFreight, pile, supplies, inventions, shopping, costs, breakdown, steps, compares, optimal, optimalSummary, disagreements, assignment, gantt, bom, capital, currentCapital, optimalCapital, duplicates, surplus, planetaryUse, planetaryTime, planetaryWays, roundsPreview, scaling, searchInput },
+    {
+      initial: { planId: '', unsold: false, paidPrices: new Map(), supplies: new Map(), inventions: {}, shopping: [], compares: new Map(), disagreements: new Set(), duplicates: [], surplus: [] },
+      steps: [transport, draft, bySpend],
+      lazy: ['planetaryWays', 'roundsPreview', 'scaling'],
+    },
+  );
+  const capitalSearch = useCapitalSearch<ResolvedPlan>(shown.searchInput);
+
   return {
+    ...shown,
+    busy,
+    need,
     store,
     stockpile,
-    pile,
     pilePlace,
-    scaling,
     owned,
     crew,
     members,
     freeSlots,
-    assignment,
-    gantt,
-    capital,
-    bom,
-    duplicates,
-    surplus,
-    roundsPreview,
     profiles,
     nameOf,
     rowOf,
@@ -1038,46 +1046,23 @@ export function usePlan() {
     character,
     skillSource,
     priceProfile,
-    plan,
     run,
     now,
     ledger,
     freshSteps,
-    supplies,
     planetary,
-    planetaryUse,
-    planetaryTime,
-    planetaryWays,
     usePlanetary,
     planetaryMade,
     refinery,
-    refiningOffer,
-    refining,
     isRefined,
     setRefined,
-    paidPrices,
-    freight,
-    itemFreight,
     edgeLeg,
     freightSites,
     freightData,
     env,
-    summary,
-    unsold,
-    optimal,
-    optimalSummary,
     capitalSearch,
-    currentCapital,
-    optimalCapital,
-    disagreements,
     decryptors,
     pricedDecryptors,
-    inventions,
-    shopping,
-    costs,
-    breakdown,
-    steps,
-    compares,
     industryPrices,
     materialPrices,
     productPrices,

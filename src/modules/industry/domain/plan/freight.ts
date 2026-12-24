@@ -8,6 +8,7 @@
  */
 import type { PlanJob, PlanNode, ResolvedPlan } from './resolve';
 import { inventionMaterials } from './chain';
+import type { JobKind } from './types';
 import { onPlanet, planetaryNodes } from './planetary';
 import type { RefiningMix } from './refining';
 import { ROUTE_MODES } from '@/shared/route/routePlan';
@@ -550,6 +551,9 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
     return [move ? { key: move.key, start: planets.end, seconds: planets.end + move.seconds } : { key: WAIT_KEY, seconds: planets.end }];
   };
   const isScience = (job: PlanJob) => job.kind === 'invention' || job.kind === 'copying';
+  // 两个任务之间走哪段路只看各是什么活动；任务多时要问几十万次，记下来
+  const moves: Partial<Record<JobKind, Partial<Record<JobKind, { step?: TransportStep }>>>> = {};
+  const moveOf = (from: JobKind, to: JobKind) => ((moves[from] ??= {})[to] ??= { step: step('move', siteOfKind(from, sites), siteOfKind(to, sites)) }).step;
   return {
     inbound: (job) => {
       if (job.kind === 'copying') return [];
@@ -570,7 +574,7 @@ export function planTransport(plan: ResolvedPlan, freight: PlanFreight, sites: F
       const own = isScience(job) ? 0 : Math.max(0, ...waits);
       return [...(found ? [found] : []), ...(own > 0 ? [{ key: WAIT_KEY, seconds: own }] : []), ...(isScience(job) ? [] : fromPlanets(node, siteOfKind(job.kind, sites)))];
     },
-    lag: (from, to) => (isScience(from) || isScience(to) ? undefined : step('move', siteOfKind(from.kind, sites), siteOfKind(to.kind, sites))),
+    lag: (from, to) => (isScience(from) || isScience(to) ? undefined : moveOf(from.kind, to.kind)),
     outbound: freight.legs
       .filter((leg) => leg.kind === 'out' && leg.estimate.mode !== 'none')
       .map((leg) => ({ key: leg.key, seconds: leg.estimate.seconds ?? 0 })),

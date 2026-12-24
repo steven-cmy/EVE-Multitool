@@ -44,7 +44,7 @@ export function usePlanRun(data: ReturnType<typeof usePlan>) {
     return goals.length !== planned.size || goals.some((goal) => Math.abs((planned.get(goal.typeID) ?? 0) - goal.quantity) > 1e-6);
   });
 
-  const canStart = computed(() => !run.value && store.state.targets.length > 0 && !!data.plan.value && !!data.assignment.value && !data.pricesLoading.value);
+  const canStart = computed(() => !run.value && !data.busy.value && store.state.targets.length > 0 && !!data.plan.value && !!data.assignment.value && !data.pricesLoading.value);
   const start = () => {
     const fresh = data.freshSteps();
     if (!fresh || !data.plan.value) return;

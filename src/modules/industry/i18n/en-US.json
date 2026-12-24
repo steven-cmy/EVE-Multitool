@@ -583,7 +583,8 @@
       "total": "{jobs} jobs · {rounds} round(s) · done in {finish}",
       "member": "Character",
       "unassigned": "Unassigned",
-      "window": "Start → end"
+      "window": "Start → end",
+      "more": "Show more ({n} left)"
     },
     "activity": {
       "manufacturing": "Manufacturing",
@@ -1503,7 +1504,8 @@
       "custom": "Custom",
       "none": "No sale price, click to enter",
       "note": "Sale price for this plan only. Other plans and material prices are not affected."
-    }
+    },
+    "busy": "Calculating…"
   },
   "prices": {
     "settings": "Price settings",

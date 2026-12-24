@@ -583,7 +583,8 @@
       "total": "{jobs} trabajos · {rounds} ronda(s) · termina en {finish}",
       "member": "Personaje",
       "unassigned": "Sin asignar",
-      "window": "Inicio → fin"
+      "window": "Inicio → fin",
+      "more": "Mostrar más (quedan {n})"
     },
     "activity": {
       "manufacturing": "Fabricación",
@@ -1503,7 +1504,8 @@
       "custom": "Personalizado",
       "none": "Sin precio de venta, haz clic para introducirlo",
       "note": "Precio de venta solo para este plan. No afecta a otros planes ni a los precios de materiales."
-    }
+    },
+    "busy": "Calculando…"
   },
   "prices": {
     "settings": "Ajustes de precios",

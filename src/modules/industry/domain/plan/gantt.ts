@@ -187,29 +187,30 @@ export function buildGantt(plan: ResolvedPlan, result: AssignResult, members: re
   };
 }
 
+const grouped = (links: readonly GanttLink[], here: 'from' | 'to', there: 'from' | 'to') => {
+  const result = new Map<string, string[]>();
+  for (const link of links) (result.get(link[here]) ?? result.set(link[here], []).get(link[here])!).push(link[there]);
+  return result;
+};
+
 /** 某些任务的全部前置和后续（含它们自己） */
 export function relatedJobs(links: readonly GanttLink[], keys: readonly string[]): Set<string> {
   const result = new Set(keys);
   for (const [here, there] of [['from', 'to'], ['to', 'from']] as const) {
+    const next = grouped(links, here, there);
     const seen = new Set(keys);
-    const stack = [...keys];
-    while (stack.length) {
-      const current = stack.pop()!;
-      for (const link of links) {
-        if (link[here] !== current || seen.has(link[there])) continue;
-        seen.add(link[there]);
-        result.add(link[there]);
-        stack.push(link[there]);
-      }
-    }
+    // 边走边加，后加的也会走到
+    for (const key of seen) for (const other of next.get(key) ?? []) seen.add(other);
+    for (const key of seen) result.add(key);
   }
   return result;
 }
 
 /** 这些任务停下时，跟着做不了的全部任务（含它们自己） */
 export function laterJobs(links: readonly GanttLink[], keys: readonly string[]): Set<string> {
+  const next = grouped(links, 'from', 'to');
   const result = new Set(keys);
-  for (const key of result) for (const link of links) if (link.from === key) result.add(link.to);
+  for (const key of result) for (const other of next.get(key) ?? []) result.add(other);
   return result;
 }
 

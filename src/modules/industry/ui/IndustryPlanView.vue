@@ -62,7 +62,9 @@ const route = useRoute();
 const router = useRouter();
 const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
 const data = usePlan();
-const { store, profiles, nameOf, plan, summary, run } = data;
+const { store, profiles, nameOf, summary, run, busy } = data;
+/** 换了一份计划、还没算完时，不拿上一份的结果顶着 */
+const plan = computed(() => (data.planId.value === store.activeId ? data.plan.value : undefined));
 const execution = usePlanRun(data);
 
 // ---- 加入目标 ----
@@ -235,7 +237,8 @@ const recipeTypes = computed(() =>
 // 一次换掉所有组件的来源后，只留第一层，要看哪一支再展开
 const adopt = () => {
   const optimal = data.optimal.value;
-  if (!optimal) return;
+  // 还在算时手上的方案是按改之前的条件挑的
+  if (!optimal || busy.value) return;
   store.adoptOptimum(optimal.methods, optimal.inventions);
   collapseAll();
 };
@@ -450,7 +453,10 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
       </div>
     </header>
 
-    <div class="panel-body bp-body">
+    <div class="panel-body bp-body" :aria-busy="busy">
+      <div v-if="busy && plan && summary" class="plan-busy" role="status">
+        <span><i class="plan-spin" />{{ i18n.t('plan.busy') }}</span>
+      </div>
       <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{
         data.bookError.value
       }}</n-alert>
@@ -561,7 +567,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
-            <n-button size="small" type="primary" :disabled="!byCapital && (!data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
+            <n-button size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
               i18n.t(store.state.objective === 'minCost' && !store.state.jobHourValue ? 'plan.tools.cheapest' : byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
             <n-button size="small" :disabled="!anyBuilt" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
@@ -666,6 +672,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
         </div>
       </template>
 
+      <p v-else-if="busy" class="plan-busy-first" role="status"><i class="plan-spin" />{{ i18n.t('plan.busy') }}</p>
+
       <template v-if="plan && summary">
         <div class="eve-tabs plan-tabs" role="tablist">
           <button
@@ -681,7 +689,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             {{ i18n.t(`plan.tabs.${name}`) }}
           </button>
         </div>
-        <section v-show="tab === 'jobs'">
+        <section v-if="tab === 'jobs'">
           <JobTable
             :plan="plan"
             :name-of="nameOf"
@@ -705,7 +713,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :optimal-summary="data.optimalSummary.value"
             :disagreements="data.disagreements.value.size"
             :only-disagree="onlyDisagree"
-            :loading="data.pricesLoading.value || (!byCapital && !data.optimal.value && !(data.unsold.value && needsSalePrice(store.state.objective)))"
+            :loading="busy || data.pricesLoading.value || (!byCapital && !data.optimal.value && !(data.unsold.value && needsSalePrice(store.state.objective)))"
             :current-capital="data.currentCapital.value?.found"
             :optimal-capital="data.optimalCapital.value"
             :running="!!run"
@@ -867,6 +875,56 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* 只用 transform 和 opacity：这两样不靠页面主线程，算得正忙时也照样转 */
+.plan-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent, currentColor);
+  border-radius: 50%;
+  animation: plan-spin 0.8s linear infinite;
+  will-change: transform;
+}
+@keyframes plan-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 很快就算完的不闪一下 */
+@keyframes plan-busy-in {
+  from {
+    opacity: 0;
+  }
+}
+.plan-busy {
+  position: sticky;
+  top: var(--s3);
+  z-index: 5;
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.plan-busy span,
+.plan-busy-first {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  animation: plan-busy-in 0.12s linear 0.15s backwards;
+}
+.plan-busy span {
+  height: max-content;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel, #10161c);
+  font-size: var(--t-sm);
+}
+.plan-busy-first {
+  justify-content: center;
+  padding: var(--s4);
+  color: var(--muted);
 }
 .plan-target-price {
   display: inline-flex;

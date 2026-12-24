@@ -583,7 +583,8 @@
       "total": "{jobs} 个任务 · {rounds} 轮 · {finish} 完工",
       "member": "角色",
       "unassigned": "未分配",
-      "window": "开始 → 结束"
+      "window": "开始 → 结束",
+      "more": "再显示一些（还有 {n} 个）"
     },
     "activity": {
       "manufacturing": "制造",
@@ -1503,7 +1504,8 @@
       "custom": "自定义",
       "none": "没有售价，点击填写",
       "note": "这份计划的售价，不影响其他计划和材料价格。"
-    }
+    },
+    "busy": "正在计算…"
   },
   "prices": {
     "settings": "价格设置",

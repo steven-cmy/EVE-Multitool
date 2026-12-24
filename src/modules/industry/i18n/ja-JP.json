@@ -583,7 +583,8 @@
       "total": "{jobs} 件のジョブ · {rounds} ラウンド · {finish} で完了",
       "member": "キャラクター",
       "unassigned": "未割り当て",
-      "window": "開始 → 終了"
+      "window": "開始 → 終了",
+      "more": "さらに表示（残り {n}）"
     },
     "activity": {
       "manufacturing": "製造",
@@ -1503,7 +1504,8 @@
       "custom": "カスタム",
       "none": "販売価格なし、クリックで入力",
       "note": "この計画だけの販売価格です。他の計画や材料の価格には影響しません。"
-    }
+    },
+    "busy": "計算中…"
   },
   "prices": {
     "settings": "価格設定",

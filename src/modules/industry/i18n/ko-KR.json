@@ -583,7 +583,8 @@
       "total": "작업 {jobs}개 · {rounds}라운드 · {finish} 후 완료",
       "member": "캐릭터",
       "unassigned": "미배정",
-      "window": "시작 → 종료"
+      "window": "시작 → 종료",
+      "more": "더 보기 ({n}개 남음)"
     },
     "activity": {
       "manufacturing": "제조",
@@ -1503,7 +1504,8 @@
       "custom": "사용자 지정",
       "none": "판매가 없음, 클릭해서 입력",
       "note": "이 계획에만 쓰는 판매가입니다. 다른 계획과 재료 가격에는 영향이 없습니다."
-    }
+    },
+    "busy": "계산 중…"
   },
   "prices": {
     "settings": "가격 설정",

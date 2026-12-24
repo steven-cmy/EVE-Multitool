@@ -172,7 +172,7 @@ const warnings = computed(() => {
 }
 dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
   gap: var(--s3) var(--s4);
   margin: 0;
 }

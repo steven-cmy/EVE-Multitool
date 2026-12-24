@@ -87,6 +87,9 @@ export function bomOf(run: PlanRun): BomSite[] {
   const rank = (entry: Pool) => (entry.kind === 'have' ? -1 : BOM_SOURCES.indexOf(entry.kind));
   pools.sort((a, b) => rank(a) - rank(b) || (a.at ?? 0) - (b.at ?? 0));
 
+  const byType = new Map<number, Pool[]>();
+  for (const entry of pools) (byType.get(entry.typeID) ?? byType.set(entry.typeID, []).get(entry.typeID)!).push(entry);
+
   const sites = new Map<number, Map<number, BomLine>>();
   const lineOf = (place: number, typeID: number): BomLine => {
     const site = sites.get(place) ?? new Map<number, BomLine>();
@@ -118,9 +121,9 @@ export function bomOf(run: PlanRun): BomSite[] {
   /** 从一个地点（和不限地点的）拿，返回还差多少。运走的不算当地造出来的：那是产出，不用备 */
   const supply = (place: number, typeID: number, quantity: number, to?: number): number => {
     let left = quantity;
-    for (const entry of pools) {
+    for (const entry of byType.get(typeID) ?? []) {
       if (left <= EPSILON) break;
-      if (entry.typeID !== typeID || (entry.place !== place && entry.place !== ANYWHERE)) continue;
+      if (entry.left <= EPSILON || (entry.place !== place && entry.place !== ANYWHERE)) continue;
       const used = Math.min(entry.left, left);
       if (used <= EPSILON) continue;
       entry.left -= used;
