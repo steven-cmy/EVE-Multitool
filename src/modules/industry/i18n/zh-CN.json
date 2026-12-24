@@ -538,7 +538,8 @@
       "unitCost": "自造",
       "unitCostTip": "自造造价：材料、任务费和发明费的整批成本 ÷ 产量",
       "editLevels": "修改 {name} 的 ME / TE",
-      "levelsApply": "应用"
+      "levelsApply": "应用",
+      "methodPlanet": "自己产"
     },
     "summary": {
       "title": "汇总",
@@ -728,7 +729,8 @@
       "basis": {
         "deepSaves": "连材料自造省 {saved}",
         "buildSaves": "自己造省 {saved}",
-        "buySaves": "买省 {saved}"
+        "buySaves": "买省 {saved}",
+        "produceSaves": "自己产省 {saved}"
       },
       "reason": {
         "noBuyPrice": "没有买价"
@@ -936,7 +938,8 @@
         "salesTax": "销售税",
         "brokerFee": "中介费",
         "freight": "运费",
-        "freightOut": "成品运费"
+        "freightOut": "成品运费",
+        "customs": "海关税"
       },
       "gross": "售价",
       "open": "看成本构成",
@@ -1049,7 +1052,9 @@
         "remove": "删除模板"
       },
       "cargo": "运输清单",
-      "moveNote": "甘特图里组件造好一批就搬一批；费用和趟数按合在一起运算。"
+      "moveNote": "甘特图里组件造好一批就搬一批；费用和趟数按合在一起运算。",
+      "planet": "行星在哪个星系",
+      "followMaking": "跟随制造地点"
     },
     "run": {
       "start": "开始执行",
@@ -1105,13 +1110,16 @@
         "job": "{activity} {name}，{runs} 流程",
         "haul": "运输 {what}：{from} → {to}",
         "refine": "精炼 {n} 种压缩矿",
-        "refineOne": "精炼 {name} × {n}"
+        "refineOne": "精炼 {name} × {n}",
+        "planet": "行星生产 {name} × {n}",
+        "planetMany": "行星生产 {n} 种产物"
       },
       "act": {
         "buyAll": "全部买好了",
         "start": {
           "haul": "已出发",
-          "job": "已开工"
+          "job": "已开工",
+          "planet": "已开始"
         },
         "done": {
           "buy": "买好了",
@@ -1119,7 +1127,8 @@
           "haul": "已送到",
           "job": "已交付",
           "sell": "卖掉了",
-          "refine": "精炼好了"
+          "refine": "精炼好了",
+          "planet": "产好了"
         },
         "edit": "填实际情况",
         "reset": "改回没开始"
@@ -1316,7 +1325,7 @@
       "spend": "实际要付",
       "inside": "其中自产的",
       "own": "自己产 {name}",
-      "pi": "行星开发",
+      "pi": "自己采",
       "basis": "成本怎么算",
       "market": "现在卖掉能拿多少",
       "manual": "自己填",
@@ -1331,7 +1340,9 @@
         "pi": "在行星开发里算",
         "mining": "在采矿里算"
       },
-      "ores": "另有 {n} 种矿自己采，在“精炼”里改。"
+      "ores": "另有 {n} 种矿自己采，在“精炼”里改。",
+      "levels": "{name} 每一级的选择已带回计划。",
+      "planetary": "行星开发"
     },
     "choice": {
       "for": "为生产计划里的 {name} 计算",
@@ -1379,7 +1390,8 @@
         "refine": "精炼",
         "reaction": "反应",
         "engineering": "制造",
-        "stockpile": "囤货"
+        "stockpile": "囤货",
+        "planet": "加工行星"
       },
       "from": {
         "haul": "从{place}运来",
@@ -1387,8 +1399,30 @@
         "make": "当地造",
         "refine": "当地精炼",
         "buy": "当地买",
-        "self": "自己准备"
+        "self": "自己准备",
+        "planet": "当地行星上产"
       }
+    },
+    "planetary": {
+      "title": "行星开发：买，还是自己产",
+      "note": "P1 到 P4 每一级都能在树状图里单独选买还是自己产，这里比较几种整套的做法。自己采的原材料按现在卖掉能拿多少算进成本。",
+      "way": {
+        "buy": "全部买",
+        "import": "买 P1 进来加工",
+        "mine": "从采集做到底",
+        "now": "分级选的"
+      },
+      "use": "采用",
+      "using": "现在用的",
+      "cost": "计划总成本",
+      "mining": "采集行星",
+      "factory": "只做加工的行星",
+      "unfit": "放不下",
+      "days": "打算用多少天产完",
+      "over": "超过技能允许的 {n} 颗。多给几天，要的行星会变少。",
+      "estimate": "行星数是估算，按现在的技能最多同时用 {n} 颗。海关税率、每个采集控制器的产量在行星开发页改，两边共用。",
+      "ships": "换一颗行星接着加工的",
+      "shipsNote": "勾上的要付一次出口税和一次进口税，没勾的留在同一颗行星上接着做，不付税。"
     }
   },
   "prices": {

@@ -538,7 +538,8 @@
       "unitCost": "Self-made",
       "unitCostTip": "Self-made unit cost: whole-batch materials, job and invention costs ÷ output",
       "editLevels": "Edit ME / TE of {name}",
-      "levelsApply": "Apply"
+      "levelsApply": "Apply",
+      "methodPlanet": "Produce"
     },
     "summary": {
       "title": "Summary",
@@ -728,7 +729,8 @@
       "basis": {
         "deepSaves": "building materials too saves {saved}",
         "buildSaves": "building saves {saved}",
-        "buySaves": "buying saves {saved}"
+        "buySaves": "buying saves {saved}",
+        "produceSaves": "producing saves {saved}"
       },
       "reason": {
         "noBuyPrice": "No buy price"
@@ -936,7 +938,8 @@
         "salesTax": "Sales tax",
         "brokerFee": "Broker fee",
         "freight": "Freight",
-        "freightOut": "Product freight"
+        "freightOut": "Product freight",
+        "customs": "Customs tax"
       },
       "gross": "Sale price",
       "open": "Show cost breakdown",
@@ -1049,7 +1052,9 @@
         "remove": "Delete template"
       },
       "cargo": "Cargo list",
-      "moveNote": "The Gantt chart moves each batch as soon as it is built; cost and trips assume everything is moved together."
+      "moveNote": "The Gantt chart moves each batch as soon as it is built; cost and trips assume everything is moved together.",
+      "planet": "System of your planets",
+      "followMaking": "Same as manufacturing"
     },
     "run": {
       "start": "Start the plan",
@@ -1105,13 +1110,16 @@
         "job": "{activity}: {name}, runs: {runs}",
         "haul": "Haul {what}: {from} → {to}",
         "refine": "Refine {n} compressed ores",
-        "refineOne": "Refine {name} × {n}"
+        "refineOne": "Refine {name} × {n}",
+        "planet": "Planetary production: {name} × {n}",
+        "planetMany": "Planetary production: {n} products"
       },
       "act": {
         "buyAll": "All bought",
         "start": {
           "haul": "Departed",
-          "job": "Started"
+          "job": "Started",
+          "planet": "Started"
         },
         "done": {
           "buy": "Bought",
@@ -1119,7 +1127,8 @@
           "haul": "Arrived",
           "job": "Delivered",
           "sell": "Sold",
-          "refine": "Refined"
+          "refine": "Refined",
+          "planet": "Produced"
         },
         "edit": "Enter actuals",
         "reset": "Mark as not started"
@@ -1316,7 +1325,7 @@
       "spend": "Actually paid",
       "inside": "Of which your own",
       "own": "Produce {name} yourself",
-      "pi": "Planetary",
+      "pi": "Extract",
       "basis": "Cost basis",
       "market": "What selling now would bring",
       "manual": "Enter it yourself",
@@ -1331,7 +1340,9 @@
         "pi": "Work out in planetary industry",
         "mining": "Work out in mining"
       },
-      "ores": "{n} ores are mined by you. Change them in the Refining tab."
+      "ores": "{n} ores are mined by you. Change them in the Refining tab.",
+      "levels": "Your choice for each level of {name} is now in the plan.",
+      "planetary": "Planetary"
     },
     "choice": {
       "for": "For {name} in the production plan",
@@ -1379,7 +1390,8 @@
         "refine": "Refining",
         "reaction": "Reactions",
         "engineering": "Manufacturing",
-        "stockpile": "Stockpile"
+        "stockpile": "Stockpile",
+        "planet": "Planets"
       },
       "from": {
         "haul": "from {place}:",
@@ -1387,8 +1399,30 @@
         "make": "made here:",
         "refine": "refined here:",
         "buy": "buy here:",
-        "self": "own supply:"
+        "self": "own supply:",
+        "planet": "produced on planets here:"
       }
+    },
+    "planetary": {
+      "title": "Planetary industry: buy or produce",
+      "note": "You can choose to buy or produce each level from P1 to P4 in the tree. This compares whole approaches. Raw materials you extract cost what they would sell for now.",
+      "way": {
+        "buy": "Buy everything",
+        "import": "Buy P1 and process it",
+        "mine": "Extract and produce it all",
+        "now": "Chosen level by level"
+      },
+      "use": "Use",
+      "using": "In use",
+      "cost": "Total plan cost",
+      "mining": "Extraction planets",
+      "factory": "Processing-only planets",
+      "unfit": "Does not fit",
+      "days": "Days to produce it",
+      "over": "Over the {n} planets your skills allow. More days means fewer planets.",
+      "estimate": "Planet counts are estimates. Your skills allow {n} at once. Customs rate and output per extractor control unit are shared with the planetary industry page and changed there.",
+      "ships": "Moved to another planet for the next step",
+      "shipsNote": "Ticked items pay export and import tax once each. Others stay on the same planet and pay none."
     }
   },
   "prices": {

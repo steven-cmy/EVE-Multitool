@@ -107,9 +107,9 @@ export interface InventionSource {
   copyRequiredSkills?: SkillReq[];
 }
 
-/** 生产某个物品的一种办法（制造或反应） */
+/** 生产某个物品的一种办法（制造、反应，或在行星上生产） */
 export interface Recipe {
-  kind: 'manufacturing' | 'reaction';
+  kind: 'manufacturing' | 'reaction' | 'planetary';
   blueprintTypeID: number;
   productTypeID: number;
   /** 每流程产量 */
@@ -127,6 +127,8 @@ export interface Recipe {
   invention?: InventionSource;
   /** 开这个制造 / 反应任务需要的技能（SDE） */
   requiredSkills?: SkillReq[];
+  /** 行星开发：每个周期付多少海关税；跟着计划里其他物品的选择变（planetary.ts） */
+  feePerRun?: number;
 }
 
 /** 产物 typeID → 配方 */

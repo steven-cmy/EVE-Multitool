@@ -8,7 +8,7 @@
 import { FREIGHT_MODES, LEG_KEY, type FreightMode, type FreightSites } from './freight';
 import type { JobKind } from './types';
 
-export const STEP_KINDS = ['buy', 'haul', 'refine', 'job', 'sell'] as const;
+export const STEP_KINDS = ['buy', 'haul', 'refine', 'planet', 'job', 'sell'] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 export type StepStatus = 'todo' | 'doing' | 'done';
 export const STEP_ISSUES = ['lost', 'late', 'short', 'failed'] as const;
@@ -23,7 +23,7 @@ export interface Flow {
   quantity: number;
   /** 星系，ANYWHERE = 不限 */
   place: number;
-  /** 运输时这种货分摊的运费；精炼出来的占多少价值，成本按它分；从囤货里拿的，当初花了多少 */
+  /** 运输时这种货分摊的运费；精炼和行星上产出的占多少价值，成本按它分；从囤货里拿的，当初花了多少 */
   cost?: number;
   /** 开始执行时从囤货里拿的 */
   pile?: boolean;
@@ -99,9 +99,9 @@ export const gotOf = (step: RunStep, typeID: number): number => {
   if (step.got) return step.got[typeID] ?? 0;
   return step.status === 'done' ? outputOf(step).reduce((sum, flow) => sum + (flow.typeID === typeID ? flow.quantity : 0), 0) : 0;
 };
-/** 一步得到好几种东西时，花的钱按什么分：精炼按价值，别的按数量 */
+/** 一步得到好几种东西时，花的钱按什么分：精炼和行星生产按价值，别的按数量 */
 export const weightOf = (step: RunStep, flow: Flow, quantity: number): number =>
-  step.kind === 'refine' && flow.cost !== undefined && flow.quantity > 0 ? (flow.cost * quantity) / flow.quantity : quantity;
+  (step.kind === 'refine' || step.kind === 'planet') && flow.cost !== undefined && flow.quantity > 0 ? (flow.cost * quantity) / flow.quantity : quantity;
 /** 可以分几次做的：买和卖 */
 export const partial = (step: RunStep) => step.kind === 'buy' || step.kind === 'sell';
 export const isOpen = (step: RunStep) => step.status !== 'done';
@@ -468,7 +468,7 @@ const parseSteps = (raw: unknown): RunStep[] => {
 const parseSites = (raw: unknown): FreightSites | undefined => {
   const v = object(raw);
   const [engineering, reaction] = [typeId(v.engineering), typeId(v.reaction)];
-  return engineering && reaction ? { engineering, reaction, materials: typeId(v.materials), products: typeId(v.products), stockpile: typeId(v.stockpile) } : undefined;
+  return engineering && reaction ? { engineering, reaction, planet: typeId(v.planet), materials: typeId(v.materials), products: typeId(v.products), stockpile: typeId(v.stockpile) } : undefined;
 };
 const parseLinks = (raw: unknown): [number, number][] =>
   list(raw).flatMap((entry) => {

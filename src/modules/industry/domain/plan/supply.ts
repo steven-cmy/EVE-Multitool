@@ -64,6 +64,8 @@ export interface SupplyRequest {
   need: number;
   /** 哪一份计划要的 */
   plan: string;
+  /** 行星开发：计划里已经选了自己产的各级，没列出的是买 */
+  make?: number[];
 }
 export interface SupplyOffer extends Pick<SelfSource, 'perHour' | 'spend' | 'planets'> {
   typeID: number;
@@ -72,6 +74,8 @@ export interface SupplyOffer extends Pick<SelfSource, 'perHour' | 'spend' | 'pla
   ore?: boolean;
   /** 从某份计划来的，回到那一份 */
   plan?: string;
+  /** 行星开发：往下各级里自己产的和自己采的 */
+  make?: number[];
 }
 
 const first = (value: unknown): string | undefined => (Array.isArray(value) ? first(value[0]) : typeof value === 'string' ? value : undefined);
@@ -81,14 +85,20 @@ const typeOf = (value: unknown): number | undefined => {
   return parsed && Number.isInteger(parsed) ? parsed : undefined;
 };
 
+/** 没有这一项和一个都没选不一样 */
+const idList = (value: unknown): number[] | undefined => {
+  const text = first(value);
+  return text === undefined ? undefined : [...new Set(text.split(',').flatMap((id) => typeOf(id) ?? []))];
+};
+
 /** 工具页地址里带的参数 */
-export const supplyRequestQuery = ({ typeID, need, plan }: SupplyRequest): LocationQueryRaw => ({ target: String(typeID), need: String(Math.ceil(need)), plan });
+export const supplyRequestQuery = ({ typeID, need, plan, make }: SupplyRequest): LocationQueryRaw => ({ target: String(typeID), need: String(Math.ceil(need)), plan, ...(make ? { make: make.join() } : {}) });
 
 export function parseSupplyRequest(query: Record<string, unknown>): SupplyRequest | undefined {
   const typeID = typeOf(query.target);
   const need = positive(query.need);
   const plan = first(query.plan);
-  return typeID && need && plan ? { typeID, need, plan } : undefined;
+  return typeID && need && plan ? { typeID, need, plan, make: idList(query.make) } : undefined;
 }
 
 export const supplyOfferLocation = (offer: SupplyOffer): RouteLocationRaw => ({
@@ -101,6 +111,7 @@ export const supplyOfferLocation = (offer: SupplyOffer): RouteLocationRaw => ({
     ...(offer.planets ? { planets: String(offer.planets) } : {}),
     ...(offer.ore ? { ore: '1' } : {}),
     ...(offer.plan ? { plan: offer.plan } : {}),
+    ...(offer.make ? { make: offer.make.join() } : {}),
   },
 });
 
@@ -109,5 +120,5 @@ export function parseSupplyOffer(query: Record<string, unknown>): SupplyOffer | 
   const perHour = positive(query.rate);
   const via = SUPPLY_TOOLS.find((tool) => tool === first(query.via));
   if (!typeID || !perHour || !via) return undefined;
-  return { typeID, perHour, via, spend: amount(first(query.spend)), planets: positive(query.planets), ore: first(query.ore) === '1' || undefined, plan: first(query.plan) };
+  return { typeID, perHour, via, spend: amount(first(query.spend)), planets: positive(query.planets), ore: first(query.ore) === '1' || undefined, plan: first(query.plan), make: idList(query.make) };
 }

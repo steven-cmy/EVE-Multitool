@@ -72,6 +72,7 @@ export interface OptimizeInput {
   /** 库存：抵扣需求（目标除外） */
   stock?: Readonly<Stock>;
   selfSources?: Readonly<Record<number, SelfSource>>;
+  planetarySeconds?: number;
   maxDepth?: number;
   /** maxIskPerHour 用：给定一份展开好的计划，返回利润（含收入）与任务总秒数；缺省按「收入 0」只看成本 */
   score?: (plan: ResolvedPlan) => { profit: number; seconds: number };
@@ -424,6 +425,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       env,
       assumed,
       selfSources: input.selfSources,
+      planetarySeconds: input.planetarySeconds,
       library: input.library,
       stock: input.stock,
       maxDepth,
@@ -572,6 +574,7 @@ export function resolveOptimal(
     overrides: { ...pins, ...Object.fromEntries(methods) },
     book: input.book,
     env: input.env,
+    planetarySeconds: input.planetarySeconds,
     assumed: input.assumed,
     selfSources: input.selfSources,
     library: input.library,
@@ -692,7 +695,7 @@ function fitCapacity(
       if (node.method !== 'build' || !node.recipe || !evaluation || targets.has(node.typeID)) continue;
       const pinned = input.overrides[node.typeID];
       if (pinned === 'build' || pinned === 'buy') continue;
-      if (!state.pools.includes(poolOf(node.recipe.kind))) continue;
+      if (node.recipe.kind === 'planetary' || !state.pools.includes(poolOf(node.recipe.kind))) continue;
       if (evaluation.buyCost === undefined) continue;
       const saved = evaluation.delta === undefined ? 0 : -evaluation.delta;
       const density = evaluation.iskPerHourSaved ?? saved;

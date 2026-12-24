@@ -69,7 +69,7 @@ const i18n = useI18n();
 const compact = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: 0 });
 /** 分摊到这一行的用量可能不足一个，小数保留一位 */
 const amount = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: value < 10 ? 1 : 0 });
-const { sources, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
+const { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
 const { refineSources, refineHint } = useRefineInfo();
 const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoading ? refineHint(props.refined, typeID, props.market?.get(typeID)) : undefined);
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
@@ -226,7 +226,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
         <PlanSource
           v-if="row.node.recipe && !row.root"
           :value="row.node.method"
-          :options="sources"
+          :options="sourcesOf(row.node)"
           :label="i18n.t('plan.tree.method')"
           @change="(method) => emit('method', row.typeID, method)"
         />

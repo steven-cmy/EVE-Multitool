@@ -8,8 +8,10 @@
  */
 import { ANYWHERE, gotOf, ledgerOf, partial, type PlanRun } from './run';
 
-/** 运来、路上或正在做、当地造、当地精炼、当地买、自己准备 */
-export const BOM_SOURCES = ['haul', 'coming', 'make', 'refine', 'buy', 'self'] as const;
+/** 运来、路上或正在做、当地造、当地精炼、当地行星上产、当地买、自己准备 */
+export const BOM_SOURCES = ['haul', 'coming', 'make', 'refine', 'planet', 'buy', 'self'] as const;
+/** 在当地做出来的 */
+const LOCAL: readonly string[] = ['make', 'refine', 'planet'];
 export type BomSourceKind = (typeof BOM_SOURCES)[number];
 
 export interface BomSource {
@@ -33,7 +35,7 @@ export interface BomLine {
 }
 
 /** 这个地点在计划里用来做什么；一个地点可以身兼数职 */
-export const BOM_ROLES = ['buy', 'refine', 'reaction', 'engineering', 'stockpile'] as const;
+export const BOM_ROLES = ['buy', 'refine', 'planet', 'reaction', 'engineering', 'stockpile'] as const;
 export type BomRole = (typeof BOM_ROLES)[number];
 
 export interface BomSite {
@@ -64,7 +66,7 @@ export function bomOf(run: PlanRun): BomSite[] {
   for (const { place, typeID, quantity } of ledger.coming) pool({ place, typeID, left: quantity, kind: 'coming', unit: 0 });
   const open = run.steps.filter((step) => step.status === 'todo' || (step.status === 'doing' && partial(step)));
   for (const step of open) {
-    const kind = step.kind === 'haul' ? 'haul' : step.kind === 'refine' ? 'refine' : step.kind === 'job' ? 'make' : step.self ? 'self' : 'buy';
+    const kind = step.kind === 'haul' ? 'haul' : step.kind === 'refine' || step.kind === 'planet' ? step.kind : step.kind === 'job' ? 'make' : step.self ? 'self' : 'buy';
     for (const flow of step.gives) {
       const unit = kind === 'buy' ? (step.cost ?? Number.NaN) / flow.quantity : 0;
       pool({ place: flow.place, typeID: flow.typeID, left: flow.quantity - gotOf(step, flow.typeID), kind, from: step.leg?.from, unit });
@@ -103,7 +105,7 @@ export function bomOf(run: PlanRun): BomSite[] {
       if (used <= EPSILON) continue;
       entry.left -= used;
       left -= used;
-      if (to !== undefined && (entry.kind === 'make' || entry.kind === 'refine')) continue;
+      if (to !== undefined && LOCAL.includes(entry.kind)) continue;
       const line = lineOf(place, typeID);
       line.need += used;
       if (entry.kind === 'have') line.have += used;
@@ -115,7 +117,7 @@ export function bomOf(run: PlanRun): BomSite[] {
 
   const short: { place: number; typeID: number; quantity: number }[] = [];
   for (const step of open) {
-    if (step.kind !== 'job' && step.kind !== 'refine') continue;
+    if (step.kind !== 'job' && step.kind !== 'refine' && step.kind !== 'planet') continue;
     for (const { place, typeID, quantity } of step.takes) {
       const left = supply(place, typeID, quantity);
       if (left > 0) short.push({ place, typeID, quantity: left });
@@ -154,12 +156,12 @@ export function bomOf(run: PlanRun): BomSite[] {
   addRole(run.sites.stockpile, 'stockpile');
   for (const step of open) {
     if (step.kind === 'buy' && !step.self) for (const flow of step.gives) addRole(flow.place, 'buy');
-    if (step.kind === 'refine') for (const flow of step.takes) addRole(flow.place, 'refine');
+    if (step.kind === 'refine' || step.kind === 'planet') for (const flow of step.takes) addRole(flow.place, step.kind);
     if (step.job) for (const flow of step.gives) addRole(flow.place, step.job.kind === 'reaction' ? 'reaction' : 'engineering');
   }
 
-  const { materials, reaction, engineering, stockpile } = run.sites;
-  const order = [materials, reaction, engineering, stockpile];
+  const { materials, planet, reaction, engineering, stockpile } = run.sites;
+  const order = [materials, planet, reaction, engineering, stockpile];
   const orderOf = (place: number) => (order.includes(place) ? order.indexOf(place) : order.length);
   return [...sites]
     .map(([place, lines]) => ({ place, roles: BOM_ROLES.filter((role) => roles.get(place)?.has(role)), lines: [...lines.values()].filter((line) => line.need > EPSILON) }))
@@ -178,7 +180,7 @@ export const boughtHere = (line: BomLine): BomSource | undefined => line.sources
 /** 这个地点还要从外面弄来的：当地造和当地精炼的不列 */
 export const outstanding = (site: BomSite): { typeID: number; quantity: number }[] =>
   site.lines.flatMap((line) => {
-    const quantity = shortOf(line) - line.sources.reduce((sum, source) => sum + (source.kind === 'make' || source.kind === 'refine' ? source.quantity : 0), 0);
+    const quantity = shortOf(line) - line.sources.reduce((sum, source) => sum + (LOCAL.includes(source.kind) ? source.quantity : 0), 0);
     return quantity > EPSILON ? [{ typeID: line.typeID, quantity: Math.ceil(quantity - EPSILON) }] : [];
   });
 

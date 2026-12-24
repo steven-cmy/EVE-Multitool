@@ -6,11 +6,11 @@
  *   周期/小时 = 需求/小时 ÷ q，输入/小时 = 周期/小时 × 输入数量，工厂数 = 周期/小时 × cycleTime/3600。
  * 同一物品被多处用到时需求相加（图是有向无环的）。工厂数给小数（精确）和向上取整（实际要建几座）。
  */
-import { facilityOfTier, FACILITY_LOAD, outputPerHour, type FacilityKind, type PiGraph, type Schematic, type Tier } from './graph';
-import { exportFeePerUnit, importFeePerUnit, type TaxSettings } from './tax';
+import { DEFAULT_SHIPPED_FROM, facilityOfTier, FACILITY_LOAD, outputPerHour, type FacilityKind, type PiGraph, type Schematic, type Tier } from '@/shared/planetary/graph';
+import type { Mode } from '@/shared/planetary/setup';
+import { exportFeePerUnit, importFeePerUnit, type TaxSettings } from '@/shared/planetary/tax';
 
-/** make：自己生产（P0 即自己提取）；buy：从市场买来运进殖民地 */
-export type Mode = 'make' | 'buy';
+export type { Mode };
 
 export interface PlanInput {
   graph: PiGraph;
@@ -64,9 +64,6 @@ export interface Plan {
   profit: number | undefined;
   missingPrices: number[];
 }
-
-/** 默认哪些自产中间品要出口 + 进口：P2 及以上（P0 提取与 P1 加工通常在同一颗行星） */
-export const DEFAULT_SHIPPED_FROM: Tier = 2;
 
 export function defaultShipped(graph: PiGraph, target: number): Set<number> {
   return new Set(

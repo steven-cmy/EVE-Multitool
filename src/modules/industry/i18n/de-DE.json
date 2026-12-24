@@ -538,7 +538,8 @@
       "unitCost": "Eigenbau",
       "unitCostTip": "Stückkosten im Eigenbau: Material-, Auftrags- und Erfindungskosten der ganzen Charge ÷ Ausbeute",
       "editLevels": "ME / TE von {name} ändern",
-      "levelsApply": "Übernehmen"
+      "levelsApply": "Übernehmen",
+      "methodPlanet": "Produzieren"
     },
     "summary": {
       "title": "Zusammenfassung",
@@ -728,7 +729,8 @@
       "basis": {
         "deepSaves": "mit eigenen Materialien {saved} sparen",
         "buildSaves": "Bauen spart {saved}",
-        "buySaves": "Kaufen spart {saved}"
+        "buySaves": "Kaufen spart {saved}",
+        "produceSaves": "Produzieren spart {saved}"
       },
       "reason": {
         "noBuyPrice": "Kein Kaufpreis"
@@ -936,7 +938,8 @@
         "salesTax": "Verkaufssteuer",
         "brokerFee": "Maklergebühr",
         "freight": "Fracht",
-        "freightOut": "Fracht für Produkte"
+        "freightOut": "Fracht für Produkte",
+        "customs": "Zoll"
       },
       "gross": "Verkaufspreis",
       "open": "Kostenaufteilung anzeigen",
@@ -1049,7 +1052,9 @@
         "remove": "Vorlage löschen"
       },
       "cargo": "Frachtliste",
-      "moveNote": "Im Gantt-Diagramm wird jede Charge sofort nach der Fertigung transportiert; Kosten und Fahrten gelten für einen gemeinsamen Transport."
+      "moveNote": "Im Gantt-Diagramm wird jede Charge sofort nach der Fertigung transportiert; Kosten und Fahrten gelten für einen gemeinsamen Transport.",
+      "planet": "System deiner Planeten",
+      "followMaking": "Wie Fertigungsort"
     },
     "run": {
       "start": "Plan starten",
@@ -1105,13 +1110,16 @@
         "job": "{activity}: {name}, Durchläufe: {runs}",
         "haul": "{what} transportieren: {from} → {to}",
         "refine": "{n} komprimierte Erze raffinieren",
-        "refineOne": "{name} × {n} raffinieren"
+        "refineOne": "{name} × {n} raffinieren",
+        "planet": "Planetenproduktion: {name} × {n}",
+        "planetMany": "Planetenproduktion: {n} Produkte"
       },
       "act": {
         "buyAll": "Alles gekauft",
         "start": {
           "haul": "Unterwegs",
-          "job": "Gestartet"
+          "job": "Gestartet",
+          "planet": "Begonnen"
         },
         "done": {
           "buy": "Gekauft",
@@ -1119,7 +1127,8 @@
           "haul": "Angekommen",
           "job": "Ausgeliefert",
           "sell": "Verkauft",
-          "refine": "Raffiniert"
+          "refine": "Raffiniert",
+          "planet": "Produziert"
         },
         "edit": "Ist-Werte eintragen",
         "reset": "Als nicht begonnen markieren"
@@ -1316,7 +1325,7 @@
       "spend": "Tatsächlich bezahlt",
       "inside": "Davon eigene",
       "own": "{name} selbst produzieren",
-      "pi": "Planeten",
+      "pi": "Fördern",
       "basis": "Kostenbasis",
       "market": "Verkaufserlös heute",
       "manual": "Selbst eingeben",
@@ -1331,7 +1340,9 @@
         "pi": "In der Planetenindustrie berechnen",
         "mining": "Im Bergbau berechnen"
       },
-      "ores": "{n} Erze baust du selbst ab, änderbar im Tab Raffination."
+      "ores": "{n} Erze baust du selbst ab, änderbar im Tab Raffination.",
+      "levels": "Deine Wahl für jede Stufe von {name} ist jetzt im Plan.",
+      "planetary": "Planeten"
     },
     "choice": {
       "for": "Für {name} im Produktionsplan",
@@ -1379,7 +1390,8 @@
         "refine": "Raffination",
         "reaction": "Reaktionen",
         "engineering": "Fertigung",
-        "stockpile": "Vorrat"
+        "stockpile": "Vorrat",
+        "planet": "Planeten"
       },
       "from": {
         "haul": "aus {place}:",
@@ -1387,8 +1399,30 @@
         "make": "hier hergestellt:",
         "refine": "hier raffiniert:",
         "buy": "hier kaufen:",
-        "self": "Eigenproduktion:"
+        "self": "Eigenproduktion:",
+        "planet": "hier auf Planeten produziert:"
       }
+    },
+    "planetary": {
+      "title": "Planetare Industrie: kaufen oder produzieren",
+      "note": "Im Baum lässt sich jede Stufe von P1 bis P4 einzeln kaufen oder produzieren. Hier werden ganze Vorgehensweisen verglichen. Selbst geförderte Rohstoffe zählen mit ihrem heutigen Verkaufswert.",
+      "way": {
+        "buy": "Alles kaufen",
+        "import": "P1 kaufen und verarbeiten",
+        "mine": "Alles selbst fördern und produzieren",
+        "now": "Stufenweise gewählt"
+      },
+      "use": "Übernehmen",
+      "using": "Aktuell",
+      "cost": "Gesamtkosten des Plans",
+      "mining": "Förderplaneten",
+      "factory": "Reine Fabrikplaneten",
+      "unfit": "Passt nicht",
+      "days": "Tage für die Produktion",
+      "over": "Mehr als die {n} Planeten, die deine Skills erlauben. Mehr Tage bedeuten weniger Planeten.",
+      "estimate": "Die Planetenzahlen sind Schätzungen. Deine Skills erlauben {n} gleichzeitig. Zollsatz und Förderung je Extraktor-Steuereinheit werden auf der Seite für planetare Industrie geändert und gemeinsam genutzt.",
+      "ships": "Zur Weiterverarbeitung auf einen anderen Planeten",
+      "shipsNote": "Markierte Waren zahlen je einmal Export- und Importzoll. Die anderen bleiben auf demselben Planeten und zahlen nichts."
     }
   },
   "prices": {

@@ -1,4 +1,5 @@
 /** 计划的可持久化状态（纯数据，解析时逐字段校验，损坏的存档退回默认值） */
+import { DEFAULT_PLANETARY_DAYS } from './planetary';
 import { parseManualBlueprints, parseStock, type ManualBlueprint, type Stock } from './library';
 import { defaultFreight, parseFreight, type FreightState } from './freight';
 import { defaultRefining, parseRefining, type RefiningState } from './refining';
@@ -91,6 +92,8 @@ export interface PlanState {
   freight: FreightState;
   /** 买压缩矿自己精炼 */
   refining: RefiningState;
+  /** 行星上的生产打算用多少天 */
+  planetaryDays: number;
   /** 成品备齐后多少天卖掉；没填就不估 */
   sellDays?: number;
   /** 开始执行以后的步骤和进度；没有就是还在规划 */
@@ -140,6 +143,7 @@ export const defaultPlanState = (): PlanState => ({
   crew: defaultCrew(),
   freight: defaultFreight(),
   refining: defaultRefining(),
+  planetaryDays: DEFAULT_PLANETARY_DAYS,
   ownedCharacterIds: [],
   library: { useEsi: true, manual: [] },
   stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false, usePile: true },
@@ -244,6 +248,7 @@ export function parsePlanState(raw: unknown): PlanState {
     crew: parseCrew(p.crew),
     freight: parseFreight(p.freight),
     refining: parseRefining(p.refining),
+    planetaryDays: finiteNonNegative(p.planetaryDays) || DEFAULT_PLANETARY_DAYS,
     sellDays: optionalPrice(p.sellDays),
     run: parseRun(p.run),
     ownedCharacterIds: ids(p.ownedCharacterIds),

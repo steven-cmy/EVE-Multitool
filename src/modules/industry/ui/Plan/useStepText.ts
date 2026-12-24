@@ -15,6 +15,7 @@ export function useStepText(data: ReturnType<typeof usePlan>, nameOf: (typeID: n
     }
     if (step.job) return i18n.t('plan.run.name.job', { activity: i18n.t(`plan.activity.${step.job.kind}`), name: nameOf(step.job.typeID), runs: count(step.job.runs) });
     if (step.kind === 'refine') return step.takes.length === 1 ? i18n.t('plan.run.name.refineOne', { name: nameOf(step.takes[0]!.typeID), n: step.takes[0]!.quantity.toLocaleString(i18n.locale.value) }) : i18n.t('plan.run.name.refine', { n: step.takes.length });
+    if (step.kind === 'planet' && step.gives.length > 1) return i18n.t('plan.run.name.planetMany', { n: step.gives.length });
     const flow = (step.kind === 'sell' ? step.takes : step.gives)[0]!;
     return i18n.t(`plan.run.name.${step.self ? 'self' : step.kind}`, { name: nameOf(flow.typeID), n: count(flow.quantity) });
   };

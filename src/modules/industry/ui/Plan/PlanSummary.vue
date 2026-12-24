@@ -82,6 +82,10 @@ const warnings = computed(() => {
         <dd><PriceText inline :value="summary.jobFees" /></dd>
         <small v-if="summary.inventionCost !== 0" class="bp-note">{{ i18n.t('plan.summary.invention') }} <PriceText inline compact :value="summary.inventionCost" /></small>
       </div>
+      <div v-if="summary.customs !== 0">
+        <dt>{{ i18n.t('plan.cost.kind.customs') }}</dt>
+        <dd><PriceText v-if="Number.isFinite(summary.customs)" inline :value="summary.customs" /><template v-else>—</template></dd>
+      </div>
       <div v-if="summary.freightIn + summary.freightOut !== 0">
         <dt>{{ i18n.t('plan.cost.kind.freight') }}</dt>
         <dd>

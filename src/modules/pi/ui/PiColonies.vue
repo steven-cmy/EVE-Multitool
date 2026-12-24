@@ -12,8 +12,8 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import type { PriceBasis } from '@/shared/market/priceBasis';
 import { colonyValue, summarizeColony, type PlanetsData } from '@/modules/pi/domain/colony';
-import type { PiGraph } from '@/modules/pi/domain/graph';
-import { planetKeyOfTypeID } from '@/modules/pi/domain/planets';
+import type { PiGraph } from '@/shared/planetary/graph';
+import { planetKeyOfTypeID } from '@/shared/planetary/planets';
 
 const props = defineProps<{ graph: PiGraph; nameOf: (typeID: number) => string; basis: PriceBasis }>();
 const i18n = useI18n();

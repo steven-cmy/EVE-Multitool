@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { facilityOfTier, outputPerHour, productsOfTier, rawMaterials } from '../graph';
+import { facilityOfTier, outputPerHour, productsOfTier, rawMaterials } from '@/shared/planetary/graph';
 import { graph, idOf, records } from './helpers';
 
 describe('配方图（SDE 实测数据）', () => {

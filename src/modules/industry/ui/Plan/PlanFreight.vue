@@ -21,10 +21,11 @@ const sites = computed(() => props.data.freightSites.value);
 const freight = computed(() => props.data.freight.value);
 const gantt = computed(() => props.data.gantt.value);
 const failed = computed(() => props.data.freightData.failed.value);
-const ends = [
-  { key: 'originSystemId', site: 'materials', label: 'plan.freight.origin' },
-  { key: 'destinationSystemId', site: 'products', label: 'plan.freight.destination' },
-] as const;
+const ends = computed(() => [
+  { key: 'originSystemId' as const, site: 'materials' as const, label: 'plan.freight.origin' },
+  ...(sites.value.planet ? [{ key: 'planetSystemId' as const, site: 'planet' as const, label: 'plan.freight.planet' }] : []),
+  { key: 'destinationSystemId' as const, site: 'products' as const, label: 'plan.freight.destination' },
+]);
 
 const TEMPLATE_KEY = 'plan-freight-templates-v1';
 const readTemplates = (): FreightTemplate[] => {
@@ -63,7 +64,7 @@ const removeTemplate = (name: string) => {
             @update:model-value="(id: number) => store.setFreightEnd(end.key, id)"
           />
           <n-button v-if="store.state.freight[end.key]" size="small" quaternary @click="store.setFreightEnd(end.key, undefined)">{{
-            i18n.t('plan.freight.follow')
+            i18n.t(end.site === 'planet' ? 'plan.freight.followMaking' : 'plan.freight.follow')
           }}</n-button>
         </div>
       </div>

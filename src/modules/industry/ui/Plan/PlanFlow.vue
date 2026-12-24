@@ -71,7 +71,7 @@ const emit = defineEmits<{
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
-const { sources, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
+const { sourcesOf, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
 const { refineSources, refineHint } = useRefineInfo();
 const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoading ? refineHint(props.refined, typeID, props.market?.get(typeID)) : undefined);
 
@@ -339,7 +339,7 @@ const toggle = (typeID: number) => {
               <PlanSource
                 v-else
                 :value="entry.node.method"
-                :options="sources"
+                :options="sourcesOf(entry.node)"
                 :label="i18n.t('plan.tree.method')"
                 @change="(method) => setMethod(entry.typeID, method)"
               />

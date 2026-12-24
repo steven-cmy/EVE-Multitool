@@ -19,6 +19,8 @@ const props = defineProps<{
   nameOf: (typeID: number) => string;
   /** 每一段路：运法和起止星系 */
   legs: readonly FreightLeg[];
+  /** 行星上的生产从什么时候到什么时候 */
+  planets?: { start: number; end: number };
   systemName: (systemID: number) => string;
   /** 占用的资金，画在同一条时间轴上 */
   capital?: CapitalResult;
@@ -47,7 +49,7 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect());
 
 const lanes = computed(() => props.gantt?.lanes ?? []);
-const span = computed(() => Math.max(1, props.gantt?.delivered ?? 0, ...lanes.value.map((lane) => lane.busy)));
+const span = computed(() => Math.max(1, props.gantt?.delivered ?? 0, props.planets?.end ?? 0, ...lanes.value.map((lane) => lane.busy)));
 const plotWidth = computed(() => Math.max(240, room.value - labelWidth.value - 16) * zoom.value);
 const x = (seconds: number) => (seconds / span.value) * plotWidth.value;
 const ticks = computed(() => timeTicks(span.value, Math.floor(plotWidth.value / 90)));
@@ -89,7 +91,8 @@ const money = computed(() => {
   const base = AXIS + MONEY - 4;
   return { peak, path: `0,${base} ${line.join(' ')} ${x(span.value)},${base}` };
 });
-const topOf = (row: number) => HEAD.value + (trips.value.length + row) * ROW;
+const topOf = (row: number) => HEAD.value + (trips.value.length + (props.planets ? 1 : 0) + row) * ROW;
+const planetText = computed(() => props.planets && `${i18n.t('plan.supply.planetary')}\n${formatJobDuration(props.planets.start)} → ${formatJobDuration(props.planets.end)}`);
 const height = computed(() => topOf(lanes.value.length));
 const laneOf = computed(() => new Map(lanes.value.flatMap((lane, index) => lane.bars.map((bar) => [bar.job.key, index] as const))));
 const many = computed(() => new Set(lanes.value.map((lane) => lane.memberId)).size > 1);
@@ -203,6 +206,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
     <ul class="plan-gantt-keys">
       <li v-for="kind in kinds" :key="kind"><i :class="`is-${kind}`" />{{ i18n.t(`plan.crew.pool.${kind}`) }}</li>
       <li v-if="trips.length"><i class="is-freight" />{{ i18n.t('plan.tabs.freight') }}</li>
+      <li v-if="planets"><i class="is-planetary" />{{ i18n.t('plan.supply.planetary') }}</li>
       <li>◆ {{ i18n.t('plan.gantt.keyCritical') }}</li>
       <li><i class="is-slack" />{{ i18n.t('plan.gantt.keySlack') }}</li>
       <li v-if="lanes.some((lane) => lane.busy > 0)"><i class="is-busy" />{{ i18n.t('plan.gantt.keyBusy') }}</li>
@@ -213,7 +217,7 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
     }}</n-alert>
 
     <div ref="scroller" class="plan-gantt-scroll">
-      <div v-if="lanes.length" class="plan-gantt-stage" :style="{ width: `${labelWidth + plotWidth + 16}px`, height: `${height}px` }">
+      <div v-if="lanes.length || planets" class="plan-gantt-stage" :style="{ width: `${labelWidth + plotWidth + 16}px`, height: `${height}px` }">
         <div class="plan-gantt-labels" :style="{ width: `${labelWidth}px`, paddingTop: `${AXIS}px` }">
           <div v-if="money" :style="{ height: `${MONEY}px` }" :title="i18n.t('plan.capital.note')">
             <span>{{ i18n.t('plan.views.capital') }}</span>
@@ -222,6 +226,9 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
           <div v-for="trip in trips" :key="trip.key" :style="{ height: `${ROW}px` }" :title="trip.text">
             <span>{{ i18n.t(`plan.freight.kind.${trip.leg.kind}`) }}</span>
             <small>{{ trip.name }}</small>
+          </div>
+          <div v-if="planets" :style="{ height: `${ROW}px` }" :title="planetText">
+            <span>{{ i18n.t('plan.supply.planetary') }}</span>
           </div>
           <div v-for="lane in lanes" :key="lane.key" :style="{ height: `${ROW}px` }" :title="`${memberName(lane.memberId)} · ${laneLabel(lane)}`">
             <span>{{ laneLabel(lane) }}</span>
@@ -244,6 +251,21 @@ const kinds = computed(() => (['manufacturing', 'reaction', 'science'] as const)
           <svg class="plan-gantt-links" :width="plotWidth" :height="height" aria-hidden="true">
             <path v-for="link in links" :key="link.key" :d="link.path" :class="{ 'is-critical': link.critical }" />
           </svg>
+          <div
+            v-if="planets"
+            class="plan-gantt-job plan-gantt-trip is-planetary"
+            :style="{
+              left: `${x(planets.start)}px`,
+              top: `${topOf(-1) + (ROW - BAR) / 2}px`,
+              width: `${Math.max(6, x(planets.end - planets.start) - 2)}px`,
+              height: `${BAR}px`,
+            }"
+            :title="planetText"
+            role="img"
+            :aria-label="planetText"
+          >
+            <span>{{ formatJobDuration(planets.end - planets.start) }}</span>
+          </div>
           <template v-for="(trip, row) in trips" :key="trip.key">
           <div
             v-for="part in trip.parts"

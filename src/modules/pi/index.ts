@@ -5,4 +5,4 @@ export {
   PLANET_TYPE_IDS,
   planetKeyOfTypeID,
   type PlanetKey,
-} from './domain/planets';
+} from '@/shared/planetary/planets';

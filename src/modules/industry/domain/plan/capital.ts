@@ -77,7 +77,7 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
   const times = projectTimes(run, now);
   const blueprints = new Set(run.steps.flatMap((step) => (step.job ? [step.job.blueprintTypeID] : [])));
   const products = new Set(run.steps.flatMap((step) => (step.kind === 'sell' ? step.takes.map((flow) => flow.typeID) : [])));
-  const made = new Set(run.steps.flatMap((step) => (step.job ? step.gives.map((flow) => flow.typeID) : [])));
+  const made = new Set(run.steps.flatMap((step) => (step.job || step.kind === 'planet' ? step.gives.map((flow) => flow.typeID) : [])));
 
   /** 地点 → 物品 → 手上的一批 */
   const held = new Map<number, Map<number, Lot>>();
