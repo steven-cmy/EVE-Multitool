@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { newSelfSource, parseSupplyOffer, supplyTotals } from '@/modules/industry/domain/plan/supply';
+import type { BlueprintPrefs } from '@/modules/industry/domain/plan/types';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -82,6 +83,13 @@ const setBlueprint = (blueprintTypeID: number, value: { me: number; te: number }
   store.upsertBlueprints([
     { blueprintTypeID, ...value, original: owned?.original ?? true, runs: owned && !owned.original ? owned.ownedRuns : 1 },
   ]);
+};
+
+/** 图纸来源；T2 选发明或买拷贝时，发明设置跟着改 */
+const setSource = (typeID: number, patch: Partial<BlueprintPrefs>) => {
+  store.setBlueprintPrefs(typeID, patch);
+  if (patch.way === 'invent') store.setInventionPrefs(typeID, { t2: 'invent' });
+  if (patch.way === 'buyCopy' && data.book.value.get(typeID)?.invention) store.setInventionPrefs(typeID, { t2: 'buy' });
 };
 
 // 从物品详情页或工业页带参数进来：?add=<typeID>&qty=<n>
@@ -551,6 +559,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :compares="data.compares.value"
             :evaluations="data.optimal.value?.evaluations"
             :inventions="store.state.inventions"
+            :priced="data.inventions.value"
+            :blueprints="store.state.blueprints"
+            :owned-of="data.owned.libraryOf"
             :decryptors="data.pricedDecryptors.value"
             :env="data.env.value"
             :stock-on="stockOn"
@@ -565,6 +576,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @details="openRefining"
             @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
+            @source="setSource"
             @toggle="toggle"
           />
           <PlanTree
@@ -586,6 +598,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :prices-loading="data.pricesLoading.value"
             :evaluations="data.optimal.value?.evaluations"
             :inventions="store.state.inventions"
+            :priced="data.inventions.value"
+            :blueprints="store.state.blueprints"
+            :owned-of="data.owned.libraryOf"
             :decryptors="data.pricedDecryptors.value"
             :env="data.env.value"
             @method="setMethod"
@@ -594,6 +609,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @details="openRefining"
             @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
+            @source="setSource"
             @toggle="toggle"
           />
           <PlanCost

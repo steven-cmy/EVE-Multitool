@@ -41,10 +41,12 @@ export interface RunStep {
   /** 计划的起止，毫秒时间戳 */
   start: number;
   end: number;
-  job?: { kind: JobKind; typeID: number; blueprintTypeID: number; runs: number; memberId?: string };
+  job?: { kind: JobKind; typeID: number; blueprintTypeID: number; runs: number; memberId?: string; original?: boolean };
   leg?: { key: string; from: number; to: number; mode: FreightMode; collateral?: number };
   /** 自己准备的原料，不用买 */
   self?: boolean;
+  /** 买的是原版图纸：能一直用，不算成本，也不会用掉 */
+  asset?: boolean;
 
   // ---- 实际 ----
   startedAt?: number;
@@ -148,7 +150,8 @@ export function ledgerOf(run: PlanRun): Ledger {
   const sold = new Map<number, number>();
   for (const flow of run.opening) put(held, flow);
   for (const step of run.steps) {
-    if (step.status === 'todo' || step.kind === 'sell') continue;
+    // 原版不会用掉，也不当材料，不记在货里
+    if (step.status === 'todo' || step.kind === 'sell' || step.asset) continue;
     if (step.status === 'doing' && !partial(step)) {
       for (const flow of step.gives) coming.push({ ...flow, at: step.dueAt ?? step.end });
     } else for (const flow of step.gives) put(held, { ...flow, quantity: gotOf(step, flow.typeID) });
@@ -205,6 +208,10 @@ export interface StepState {
 
 export function stepState(run: PlanRun, step: RunStep, ledger = ledgerOf(run)): StepState {
   const state: StepState = { ready: true, waiting: [], missing: [] };
+  if (step.job?.original) {
+    for (const other of run.steps) if (other.asset && isOpen(other) && other.gives.some((flow) => flow.typeID === step.job!.blueprintTypeID)) state.waiting.push(other.id);
+    state.ready = !state.waiting.length;
+  }
   for (const flow of step.takes) {
     const need = flow.quantity - (partial(step) ? gotOf(step, flow.typeID) : 0);
     const places = sourcesOf(run, flow.place);
@@ -442,10 +449,11 @@ function parseStep(raw: unknown): RunStep[] {
       end: Math.max(start, end),
       job:
         kind === 'job'
-          ? { kind: jobKind!, typeID: product!, blueprintTypeID: blueprint!, runs: typeId(j.runs) ?? 1, memberId: typeof j.memberId === 'string' ? j.memberId : undefined }
+          ? { kind: jobKind!, typeID: product!, blueprintTypeID: blueprint!, runs: typeId(j.runs) ?? 1, memberId: typeof j.memberId === 'string' ? j.memberId : undefined, original: j.original === true || undefined }
           : undefined,
       leg: kind === 'haul' ? { key: l.key as string, from: from!, to: to!, mode: mode!, collateral: amount(l.collateral) } : undefined,
       self: v.self === true || undefined,
+      asset: v.asset === true || undefined,
       startedAt: num(v.startedAt),
       dueAt: num(v.dueAt),
       doneAt: num(v.doneAt),

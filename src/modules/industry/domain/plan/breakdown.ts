@@ -4,6 +4,7 @@
  * 口径和 costs.ts 一致：按实际花费（库存抵扣的不花钱），余料占用的部分不算进成品，
  * 所以整份计划各类之和 = 汇总里的成品成本。价格不全的那一类是 NaN，界面显示成“—”。
  */
+import { blueprintCost } from './blueprints';
 import { inventionCostOrNaN } from './costs';
 import type { FreightCosts } from './freight';
 import type { PlanSummary, TradeRates } from './profit';
@@ -96,7 +97,7 @@ export function costBreakdown(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
       [`${node.recipe?.kind === 'planetary' ? 'customs' : 'job'}:${typeID}`, (node.jobPlan?.jobCost ?? 0) / node.produced],
       [
         `science:${typeID}`,
-        ((node.bpcPurchase?.total ?? 0) + (node.invention ? inventionCostOrNaN(node.invention, prices) : 0) + covered.cost) / node.produced,
+        (blueprintCost(node) + (node.invention ? inventionCostOrNaN(node.invention, prices) : 0) + covered.cost) / node.produced,
       ],
       [`freight:${typeID}`, ((freight?.science.get(typeID) ?? 0) + covered.freight) / node.produced],
     ]);

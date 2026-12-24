@@ -522,14 +522,18 @@
         "manual": "手填",
         "invented": "发明产出",
         "bought": "购入",
-        "assumed": "假设"
+        "assumed": "假设",
+        "copied": "自己拷贝",
+        "original": "买原版"
       },
       "srcEsiTip": "使用 ESI 蓝图库里的真实 ME / TE。",
       "srcManualTip": "使用你在蓝图库里手填的 ME / TE。",
       "srcTip": {
         "invented": "发明产出：ME 2 / TE 4 加解码器修正（估算）。",
-        "bought": "购入的 T2 BPC：流程数、ME、TE 为假设值（ME 2 / TE 4、SDE 基础流程数）。",
-        "assumed": "蓝图库里没有这张蓝图，T1 蓝图按 ME 10 / TE 20 假设。"
+        "bought": "买来的蓝图拷贝。",
+        "assumed": "蓝图库里没有这张蓝图，T1 蓝图按 ME 10 / TE 20 假设。",
+        "copied": "自己拷贝的蓝图，拷贝任务的费用和时间都算在内。",
+        "original": "买来的原版蓝图，不算进成本。一张原版同时只能做一个任务。"
       },
       "ownedRuns": "BPC 流程数：拥有 {have}，需要 {need}",
       "bpoOwned": "原版 BPO（流程数不限）",
@@ -564,7 +568,9 @@
       "surplusCost": "余料占用",
       "surplusNote": "多造出来的部分按造价单独列出，不算进利润。",
       "surplusItems": "余料清单（{n} 种）",
-      "more": "更多数据"
+      "more": "更多数据",
+      "originals": "买蓝图原版",
+      "originalsNote": "能一直用，也能转卖，不算进成本和利润"
     },
     "jobs": {
       "activity": "活动",
@@ -613,7 +619,8 @@
       "selfCost": "单位成本（ISK）",
       "selfRate": "每小时产量",
       "empty": "没有需要购买的东西。",
-      "bpc": "BPC · 手填价格"
+      "bpc": "蓝图拷贝",
+      "original": "蓝图原版"
     },
     "warn": {
       "cycle": "{name} 的配方形成循环，已强制改为购买。",
@@ -750,9 +757,9 @@
         "auto": "自动"
       },
       "t2Tip": {
-        "buy": "直接买现成的 T2 BPC（要填价格）",
+        "buy": "直接买现成的 T2 BPC（没填买价就用合同参考价）",
         "invent": "自己发明",
-        "auto": "默认发明；填了买价时，最优会拿它比较"
+        "auto": "默认发明；有买价时，最优会拿它比较"
       },
       "t1Mode": {
         "buy": "买",
@@ -760,9 +767,9 @@
         "auto": "自动"
       },
       "t1Tip": {
-        "buy": "没有 BPO：每次尝试买一张 T1 BPC（要填价格）",
+        "buy": "没有 BPO：每次尝试买一张 T1 BPC（没填买价就用合同参考价）",
         "copy": "有 BPO：先自己拷贝",
-        "auto": "默认拷贝；填了买价时，最优会拿它比较"
+        "auto": "默认拷贝；有买价时，最优会拿它比较"
       },
       "t2Price": "每张 T2 BPC 价格",
       "t1Price": "每张 T1 BPC 价格",
@@ -1263,7 +1270,8 @@
         "products": "未卖出的成品",
         "transit": "运输中的货",
         "surplus": "余料",
-        "fees": "已付的费用"
+        "fees": "已付的费用",
+        "blueprints": "蓝图原版"
       }
     },
     "refine": {
@@ -1423,6 +1431,28 @@
       "estimate": "行星数是估算，按现在的技能最多同时用 {n} 颗。海关税率、每个采集控制器的产量在行星开发页改，两边共用。",
       "ships": "换一颗行星接着加工的",
       "shipsNote": "勾上的要付一次出口税和一次进口税，没勾的留在同一颗行星上接着做，不付税。"
+    },
+    "bp": {
+      "title": "图纸来源",
+      "show": "显示图纸",
+      "way": {
+        "own": "用已有的",
+        "copy": "自己拷贝",
+        "invent": "自己发明",
+        "reverse": "自己逆向工程",
+        "buyCopy": "买拷贝",
+        "buyOriginal": "买原版"
+      },
+      "copies": "{n} 张，每张 {runs} 流程",
+      "enough": "已经有了",
+      "one": "买 1 张",
+      "runs": "每张流程",
+      "price": "每张价格",
+      "priceTip": "不填就用参考价：公开合同里较低的挂价，原版优先看市场价。",
+      "noPrice": "没有查到价格，成本或资金占用算不出来。可以手填。",
+      "copyNote": "按蓝图库里你那张原版的 ME 和 TE 算。",
+      "copyAssumed": "蓝图库里没有原版，按 ME 10、TE 20 算。拷贝需要有原版。",
+      "originalNote": "原版能一直用，也能转卖：花的钱不算进成本，只算资金占用。一张原版同时只能做一个任务。"
     }
   },
   "prices": {

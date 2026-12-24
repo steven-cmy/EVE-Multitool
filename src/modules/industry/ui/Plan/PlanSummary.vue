@@ -80,7 +80,12 @@ const warnings = computed(() => {
       <div>
         <dt>{{ i18n.t('plan.summary.jobFees') }}</dt>
         <dd><PriceText inline :value="summary.jobFees" /></dd>
-        <small v-if="summary.inventionCost !== 0" class="bp-note">{{ i18n.t('plan.summary.invention') }} <PriceText inline compact :value="summary.inventionCost" /></small>
+        <small v-if="summary.inventionCost !== 0" class="bp-note">{{ i18n.t('plan.cost.kind.science') }} <PriceText inline compact :value="summary.inventionCost" /></small>
+      </div>
+      <div v-if="summary.originals !== 0">
+        <dt>{{ i18n.t('plan.summary.originals') }}</dt>
+        <dd><PriceText v-if="Number.isFinite(summary.originals)" inline :value="summary.originals" /><template v-else>—</template></dd>
+        <small class="bp-note">{{ i18n.t('plan.summary.originalsNote') }}</small>
       </div>
       <div v-if="summary.customs !== 0">
         <dt>{{ i18n.t('plan.cost.kind.customs') }}</dt>

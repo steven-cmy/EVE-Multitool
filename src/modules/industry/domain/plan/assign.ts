@@ -11,6 +11,7 @@
  *  - 没有任何角色技能够用的任务不分配，并给出缺哪个技能；
  *  - 输出每个任务的角色 / 起止时间，每个角色每个槽位池的负载与轮数（同一个槽位上依次做的任务数的最大值）。
  */
+import { copySource } from './blueprints';
 import { planInvention } from './chain';
 import { scienceJobSeconds } from './science';
 import type { PlanEnv } from './env';
@@ -108,6 +109,11 @@ export function quoteJob(member: Pick<CrewMember, 'env'>, job: PlanJob, plan: Re
     const calc = member.env.runJob(recipe, job.runs, node.me, node.te);
     return { seconds: calc.timeSeconds, cost: calc.jobCost };
   }
+  if (node?.copying && job.kind === 'copying') {
+    const single = member.env.copyOne(copySource(node.recipe!));
+    const copies = job.attempts ?? job.runs;
+    return { seconds: scienceJobSeconds(copies, (single.secondsExact ?? single.seconds) * node.copying.runs), cost: copies * single.fee * node.copying.runs };
+  }
   const use = node?.invention;
   if (!use) return undefined;
   const mine = planInvention(member.env, use.source, use.option, use.bpcCount);
@@ -125,7 +131,7 @@ export function requiredSkillsOf(job: PlanJob, book: RecipeBook): SkillReq[] {
   const recipe = book.get(job.typeID);
   if (job.kind === 'manufacturing' || job.kind === 'reaction') return recipe?.requiredSkills ?? [];
   if (job.kind === 'invention') return recipe?.invention?.requiredSkills ?? [];
-  return recipe?.invention?.copyRequiredSkills ?? [];
+  return (recipe?.invention ? recipe.invention.copyRequiredSkills : recipe?.copySkills) ?? [];
 }
 
 interface Slot {
@@ -144,7 +150,7 @@ export interface AssignInput {
   transport?: Transport;
 }
 
-/** 任务 key → 必须先做完的任务：材料先于使用它的任务，拷贝 → 发明 → 制造 */
+/** 任务 key → 必须先做完的任务：材料先于使用它的任务，拷贝 → 发明 → 制造，或拷贝 → 制造 */
 export function jobDependencies(plan: ResolvedPlan): Map<string, string[]> {
   const jobsOfNode = new Map<number, PlanJob[]>();
   for (const job of plan.jobs) {
@@ -162,7 +168,12 @@ export function jobDependencies(plan: ResolvedPlan): Map<string, string[]> {
           if (other.kind === 'manufacturing' || other.kind === 'reaction') list.push(other.key);
         }
       }
-      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'invention') list.push(other.key);
+      for (const other of jobsOfNode.get(job.typeID) ?? []) {
+        if (other.kind === 'invention' || (other.kind === 'copying' && node?.copying)) list.push(other.key);
+      }
+      // 一张原版同时只能做一个任务
+      const mine = node?.original ? (jobsOfNode.get(job.typeID) ?? []) : [];
+      if (mine.indexOf(job) > 0) list.push(mine[mine.indexOf(job) - 1]!.key);
     } else if (job.kind === 'invention') {
       for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'copying') list.push(other.key);
     }

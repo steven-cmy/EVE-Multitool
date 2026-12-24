@@ -66,6 +66,7 @@ export function bomOf(run: PlanRun): BomSite[] {
   for (const { place, typeID, quantity } of ledger.coming) pool({ place, typeID, left: quantity, kind: 'coming', unit: 0 });
   const open = run.steps.filter((step) => step.status === 'todo' || (step.status === 'doing' && partial(step)));
   for (const step of open) {
+    if (step.asset) continue;
     const kind = step.kind === 'haul' ? 'haul' : step.kind === 'refine' || step.kind === 'planet' ? step.kind : step.kind === 'job' ? 'make' : step.self ? 'self' : 'buy';
     for (const flow of step.gives) {
       const unit = kind === 'buy' ? (step.cost ?? Number.NaN) / flow.quantity : 0;
@@ -147,6 +148,15 @@ export function bomOf(run: PlanRun): BomSite[] {
       left = rest;
     }
     line.missing += left;
+  }
+
+  // 原版图纸不会用掉，没有哪一步拿走它，单独列
+  for (const step of open) {
+    for (const flow of step.asset ? step.gives : []) {
+      const line = lineOf(flow.place, flow.typeID);
+      line.need += flow.quantity;
+      addSource(line, { kind: 'buy', quantity: flow.quantity, cost: step.cost ?? Number.NaN });
+    }
   }
 
   const roles = new Map<number, Set<BomRole>>();

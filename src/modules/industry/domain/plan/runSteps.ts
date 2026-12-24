@@ -117,7 +117,7 @@ export function withArrivals(
       const steps = [...transport.inbound(job)];
       if (job.kind === 'manufacturing' || job.kind === 'reaction') {
         for (const material of node?.materials ?? []) if ((plan.nodes.get(material.typeID)?.fromStock ?? 0) > 0) steps.push(...waits(material.typeID, here));
-        if (job.kind === 'manufacturing' && node?.recipe?.invention) steps.push(...waits(job.blueprintTypeID, here));
+        if (node?.invention || node?.bpcPurchase || node?.copying) steps.push(...waits(job.blueprintTypeID, here));
       } else if (job.kind === 'invention') {
         for (const typeID of node?.invention?.covered?.keys() ?? []) steps.push(...waits(typeID, here));
         steps.push(...waits(job.blueprintTypeID, here));
@@ -168,8 +168,9 @@ export function buildSteps(input: StepInput): RunStep[] {
   const origin = sites.materials ?? ANYWHERE;
   for (const line of input.shopping) {
     if (!(line.quantity > 0)) continue;
-    add(`buy:${line.typeID}`, {
+    add(`buy:${line.typeID}${line.original ? ':original' : ''}`, {
       kind: 'buy',
+      asset: line.original,
       takes: [],
       // 蓝图直接放在生产地点，没有运输环节
       gives: [{ typeID: line.typeID, quantity: line.quantity, place: line.bpc ? sites.engineering : origin }],
@@ -274,9 +275,10 @@ export function buildSteps(input: StepInput): RunStep[] {
     if (job.kind === 'manufacturing' || job.kind === 'reaction') {
       const calc = node.jobPlan?.jobs[Number(job.key.split(':')[2])];
       for (const material of calc?.materials ?? []) if (material.quantity > 0) takes.push({ typeID: material.typeID, quantity: material.quantity, place });
-      if (node.recipe.invention && (use || node.bpcPurchase)) takes.push({ typeID: node.recipe.blueprintTypeID, quantity: 1, place });
+      if (use || node.bpcPurchase || node.copying) takes.push({ typeID: node.recipe.blueprintTypeID, quantity: 1, place });
       gives.push({ typeID: job.typeID, quantity: job.runs * node.recipe.outputQuantity, place });
-    } else if (use) {
+    } else if (node.copying) gives.push({ typeID: job.blueprintTypeID, quantity: job.attempts ?? job.runs, place });
+    else if (use) {
       const attempts = job.attempts ?? job.runs;
       const share = use.attempts > 0 ? attempts / use.attempts : 0;
       if (job.kind === 'copying') gives.push({ typeID: job.blueprintTypeID, quantity: attempts, place });
@@ -295,7 +297,7 @@ export function buildSteps(input: StepInput): RunStep[] {
       cost: known(placed.cost),
       start: at(placed.start),
       end: at(placed.start + placed.seconds),
-      job: { kind: job.kind, typeID: job.typeID, blueprintTypeID: job.blueprintTypeID, runs: job.runs, memberId: placed.memberId },
+      job: { kind: job.kind, typeID: job.typeID, blueprintTypeID: job.blueprintTypeID, runs: job.runs, memberId: placed.memberId, original: node.original ? true : undefined },
     });
   }
 
@@ -345,7 +347,7 @@ export function replaceOpen(run: PlanRun, fresh: readonly RunStep[], sites: Frei
     if (step.status === 'todo') return [];
     if (!isOpen(step) || !partial(step)) return [step];
     const flows = flowsOf(step);
-    const index = rest.findIndex((entry) => entry.kind === step.kind && !!entry.self === !!step.self && flowsOf(entry)[0]?.typeID === flows[0]?.typeID);
+    const index = rest.findIndex((entry) => entry.kind === step.kind && !!entry.self === !!step.self && !!entry.asset === !!step.asset && flowsOf(entry)[0]?.typeID === flows[0]?.typeID);
     const share = progressOf(step);
     const paid = step.kind === 'sell' ? undefined : (step.paid ?? (step.cost === undefined ? undefined : step.cost * share));
     const earned = step.kind === 'sell' ? (step.earned ?? (step.income === undefined ? undefined : step.income * share)) : undefined;

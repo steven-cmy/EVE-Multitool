@@ -9,6 +9,7 @@
  * 这里不取价格：价格表与数量计算分离（pricing.ts / profit.ts），改 ME / 流程数不用重新取价。
  */
 import type { BaseMaterial } from '../manufacturing';
+import { copySource, type BlueprintChoice, type CopyPurchase, type CopyUse } from './blueprints';
 import { stockCovers, type LibraryEntry, type LibrarySource, type Stock } from './library';
 import { DEFAULT_INVENTION_OPTION, inventionMaterials, planInvention, type InventionOption, type InventionUse } from './chain';
 import type { PlanEnv } from './env';
@@ -45,6 +46,8 @@ export interface ResolveInput {
   inventionOption?: (productTypeID: number, demand: number) => InventionOption;
   /** T2 BPC 直接买（而不是发明）：返回买价则该产物不再产生发明 / 拷贝任务 */
   bpcPurchase?: (productTypeID: number, demand: number) => BpcPurchase | undefined;
+  /** 图纸不用已有的，另外拷贝或买 */
+  blueprint?: (productTypeID: number) => BlueprintChoice | undefined;
   /** 无蓝图库时的假设：T1 蓝图 ME / TE */
   assumed?: { me: number; te: number };
   /** 蓝图库：蓝图 typeID → 拥有的那张（有则用它的真实 ME / TE / 流程数，T2 不再发明） */
@@ -60,7 +63,7 @@ export interface ResolveInput {
   planetarySeconds?: number;
 }
 
-export type BlueprintOrigin = 'assumed' | 'invented' | 'bought' | 'library';
+export type BlueprintOrigin = 'assumed' | 'invented' | 'bought' | 'library' | 'copied' | 'original';
 
 /** 节点用到的是库里的蓝图（真实 ME / TE） */
 export interface BlueprintUse {
@@ -108,8 +111,12 @@ export interface PlanNode {
   /** 库存抵扣的数量（0 = 没有） */
   fromStock: number;
   invention?: InventionUse;
-  /** T2 BPC 直接买：张数 = 制造任务数 */
-  bpcPurchase?: { count: number; unitPrice: number; total: number };
+  /** 直接买拷贝：张数 = 制造任务数 */
+  bpcPurchase?: CopyPurchase;
+  /** 自己拷贝 */
+  copying?: CopyUse;
+  /** 买原版：不算成本，只占用资金；执行中已经买了的是 0 */
+  original?: { price: number };
   self?: SelfSource;
   /** 这个节点自己的任务费（不含下层）、总工作时间、关键路径完工时间 */
   jobCost: number;
@@ -145,7 +152,9 @@ export interface BuildCalc {
   blueprint?: BlueprintUse;
   jobPlan: JobPlan;
   invention?: InventionUse;
-  bpcPurchase?: { count: number; unitPrice: number; total: number };
+  bpcPurchase?: CopyPurchase;
+  copying?: CopyUse;
+  original?: { price: number };
 }
 
 /**
@@ -160,11 +169,31 @@ export function calcBuild(
   inventionOption?: InventionOption,
   purchase?: BpcPurchase,
   owned?: LibraryEntry,
-  /** 已经有的 T2 蓝图拷贝张数 */
+  /** 已经有的蓝图拷贝张数 */
   copies = 0,
+  /** 图纸另外拷贝或买；有这一项就不看 owned */
+  chosen?: BlueprintChoice,
 ): BuildCalc {
   const runs = Math.max(1, Math.ceil(quantity / recipe.outputQuantity));
   const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
+  const lacking = (jobs: number) => Math.max(0, Math.ceil(jobs - copies - 1e-6));
+  if (chosen && !source) {
+    const { way, me, te } = chosen;
+    const limit = way === 'buyCopy' ? Math.max(1, Math.min(recipe.maxProductionLimit, chosen.runs ?? recipe.maxProductionLimit)) : recipe.maxProductionLimit;
+    const jobPlan = planJobs(env, recipe, runs, me, te, limit);
+    if (way === 'buyOriginal') return { runs, me, te, origin: 'original', jobPlan, original: { price: chosen.bought ? 0 : (chosen.price ?? chosen.market ?? Number.NaN) } };
+    const count = lacking(jobPlan.jobs.length);
+    // 一次拷出来的几张流程数一样，按最大的那个任务
+    const each = Math.max(...jobPlan.jobs.map((job) => job.runs));
+    if (way === 'buyCopy') {
+      const copyRuns = chosen.runs === undefined ? each : limit;
+      const unitPrice = chosen.price ?? (chosen.market ?? Number.NaN) * copyRuns;
+      return { runs, me, te, origin: 'bought', jobPlan, bpcPurchase: { count, runs: copyRuns, unitPrice, total: count > 0 ? count * unitPrice : 0 } };
+    }
+    const single = env.copyOne(copySource(recipe));
+    const fee = single.fee * each;
+    return { runs, me, te, origin: 'copied', jobPlan, copying: { count, runs: each, secondsExact: (single.secondsExact ?? single.seconds) * each, fee, cost: count * fee } };
+  }
   if (owned && recipe.kind === 'manufacturing') {
     // 库里有这张蓝图：用它的真实 ME / TE；拷贝的单个任务不能超过剩余流程数；不再发明 / 买 BPC
     const limit = owned.original ? recipe.maxProductionLimit : Math.max(1, Math.min(recipe.maxProductionLimit, owned.runs));
@@ -182,9 +211,9 @@ export function calcBuild(
     const me = purchase.me ?? 2;
     const te = purchase.te ?? 4;
     const jobPlan = planJobs(env, recipe, runs, me, te, Math.max(1, purchase.runs ?? source.baseRuns));
-    const count = Math.max(0, Math.ceil(jobPlan.jobs.length - copies - 1e-6));
+    const count = lacking(jobPlan.jobs.length);
     const unitPrice = Math.max(0, purchase.price);
-    return { runs, me, te, origin: 'bought', jobPlan, bpcPurchase: { count, unitPrice, total: count * unitPrice } };
+    return { runs, me, te, origin: 'bought', jobPlan, bpcPurchase: { count, runs: purchase.runs ?? source.baseRuns, unitPrice, total: count > 0 ? count * unitPrice : 0 } };
   }
   const option = source ? (inventionOption ?? DEFAULT_INVENTION_OPTION) : undefined;
   const base = source && option ? planInvention(env, source, option, 1) : undefined;
@@ -311,9 +340,11 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       });
       continue;
     }
-    const owned = recipe.kind === 'manufacturing' ? input.library?.(recipe.blueprintTypeID) : undefined;
-    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity), owned, input.onHand?.get(recipe.blueprintTypeID));
-    const { runs, me, te, jobPlan, invention, origin, bpcPurchase, blueprint } = calc;
+    const chosen = input.blueprint?.(typeID);
+    const owned = recipe.kind === 'manufacturing' && !chosen ? input.library?.(recipe.blueprintTypeID) : undefined;
+    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity), owned, spare.get(recipe.blueprintTypeID), chosen);
+    const { runs, me, te, jobPlan, invention, origin, bpcPurchase, blueprint, copying, original } = calc;
+    if (invention || bpcPurchase || copying) takeSpare(recipe.blueprintTypeID, jobPlan.jobs.length);
     if (blueprint && Number.isFinite(blueprint.ownedRuns) && blueprint.ownedRuns < blueprint.neededRuns) {
       warn({ kind: 'bpcShort', typeID, short: blueprint.neededRuns - blueprint.ownedRuns });
     }
@@ -344,8 +375,30 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     );
     let jobCost = jobPlan.jobCost;
     let scienceReady = 0;
+    /** 按次数拆成几个任务，返回最长的那个多久 */
+    const addScience = (kind: 'invention' | 'copying', blueprintTypeID: number, attempts: number, exact: number, fee: number): number => {
+      let longest = 0;
+      splitAttempts(attempts, exact, env.maxJobSeconds ?? 0).perJob.forEach((share, index) => {
+        const taken = scienceJobSeconds(share, exact);
+        longest = Math.max(longest, taken);
+        jobs.push({
+          // 第一个任务沿用旧键，后面的加序号
+          key: index === 0 ? `${kind}:${typeID}` : `${kind}:${typeID}:${index}`,
+          kind,
+          typeID,
+          blueprintTypeID,
+          runs: scienceRuns(share),
+          seconds: taken,
+          cost: share * fee,
+          attempts: share,
+        });
+        seconds += taken;
+        jobCost += share * fee;
+      });
+      return longest;
+    };
+    if (copying) scienceReady = addScience('copying', recipe.blueprintTypeID, copying.count, copying.secondsExact, copying.fee);
     if (invention && Number.isFinite(invention.attempts)) {
-      const cap = env.maxJobSeconds ?? 0;
       const lanes: { kind: 'invention' | 'copying'; exact: number; fee: number }[] = [
         { kind: 'invention', exact: invention.inventionSecondsExact, fee: invention.jobFee },
       ];
@@ -353,26 +406,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       const longest: number[] = [];
       for (const lane of lanes) {
         const ready = lane.kind === 'copying' ? takeSpare(invention.source.t1BlueprintTypeID, invention.attempts) : 0;
-        const split = splitAttempts(invention.attempts - ready, lane.exact, cap);
-        let laneLongest = 0;
-        split.perJob.forEach((attempts, index) => {
-          const laneSeconds = scienceJobSeconds(attempts, lane.exact);
-          laneLongest = Math.max(laneLongest, laneSeconds);
-          jobs.push({
-            // 第一个任务沿用旧键，后面的加序号
-            key: index === 0 ? `${lane.kind}:${typeID}` : `${lane.kind}:${typeID}:${index}`,
-            kind: lane.kind,
-            typeID,
-            blueprintTypeID: invention.source.t1BlueprintTypeID,
-            runs: scienceRuns(attempts),
-            seconds: laneSeconds,
-            cost: attempts * lane.fee,
-            attempts,
-          });
-          seconds += laneSeconds;
-          jobCost += attempts * lane.fee;
-        });
-        longest.push(laneLongest);
+        longest.push(addScience(lane.kind, invention.source.t1BlueprintTypeID, invention.attempts - ready, lane.exact, lane.fee));
       }
       // 不限槽位时：先拷贝再发明，各取最长的一个任务
       scienceReady = longest.reduce((sum, value) => sum + value, 0);
@@ -397,6 +431,8 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       fromStock,
       invention,
       bpcPurchase,
+      copying,
+      original,
       jobCost,
       seconds,
       finishSeconds: 0,
@@ -433,7 +469,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     if (quantity > 0) leaves.set(typeID, quantity);
   }
 
-  // ---- 关键路径：子节点先完工，再开始自己的最长任务；发明在制造之前，与下层材料并行 ----
+  // ---- 关键路径：子节点先完工，再开始自己的最长任务；发明在制造之前，与下层材料并行；一张原版同时只能做一个任务 ----
   for (const node of nodes.values()) {
     if (node.method === 'buy') node.finishSeconds = node.seconds;
   }
@@ -448,7 +484,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       ready = Math.max(ready, onPlanet(node) && onPlanet(child) ? starts.get(material.typeID)! : (child?.finishSeconds ?? 0));
     }
     starts.set(typeID, ready);
-    node.finishSeconds = ready + (onPlanet(node) ? planetarySeconds : (node.jobPlan?.longestSeconds ?? 0));
+    node.finishSeconds = ready + (onPlanet(node) ? planetarySeconds : ((node.original ? node.jobPlan?.totalSeconds : node.jobPlan?.longestSeconds) ?? 0));
   }
   let critical = 0;
   for (const target of targets) critical = Math.max(critical, nodes.get(target.typeID)?.finishSeconds ?? 0);

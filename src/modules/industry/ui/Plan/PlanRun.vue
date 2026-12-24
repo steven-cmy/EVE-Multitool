@@ -107,6 +107,7 @@ const updated = computed(() => crew.updatedAt('jobs'));
       </div>
     </dl>
     <p v-if="!stuck.length && totals.surplus >= 1" class="bp-note">{{ i18n.t('plan.pile.surplusIn') }} <PriceText inline compact :value="totals.surplus" /></p>
+    <p v-if="totals.assets !== 0" class="bp-note">{{ i18n.t('plan.summary.originals') }} <PriceText v-if="Number.isFinite(totals.assets)" inline compact :value="totals.assets" /><template v-else>—</template> · {{ i18n.t('plan.summary.originalsNote') }}</p>
     <PlanLeftovers v-if="run.finishedAt" :data="data" :execution="execution" :name-of="nameOf" />
 
     <template v-if="!run.finishedAt">

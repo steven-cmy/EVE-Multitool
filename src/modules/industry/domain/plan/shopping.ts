@@ -9,8 +9,12 @@ export interface ShoppingLine {
   cost?: number;
   /** 发明消耗的数据核心 / 解码器：期望值向上取整 */
   expected?: boolean;
-  /** 买入的蓝图拷贝（T2 BPC / T1 BPC）：单价是手填的，不走市场价 */
+  /** 买入的图纸：单价是手填的或合同价，不走市场价 */
   bpc?: boolean;
+  /** 图纸是原版：能一直用，不算成本 */
+  original?: boolean;
+  /** 拷贝每张几个流程 */
+  runs?: number;
   /** 买来精炼的压缩矿 */
   ore?: boolean;
 }
@@ -40,24 +44,28 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
     for (const material of inventionMaterials(use)) add(material.typeID, material.quantity, true);
   }
   const bpcLines: ShoppingLine[] = [];
+  /** 同一种拷贝几处要买的合成一行 */
+  const addCopies = (typeID: number, quantity: number, unitPrice: number, runs: number) => {
+    const same = bpcLines.find((line) => line.typeID === typeID && !line.original);
+    const cost = (same ? (same.cost ?? Number.NaN) : 0) + quantity * unitPrice;
+    const total = (same?.quantity ?? 0) + quantity;
+    const line: ShoppingLine = { typeID, quantity: total, runs: Math.max(runs, same?.runs ?? 0), bpc: true, ...(Number.isFinite(cost) ? { unitPrice: cost / total, cost } : {}) };
+    if (same) bpcLines.splice(bpcLines.indexOf(same), 1, line);
+    else bpcLines.push(line);
+  };
   for (const node of plan.nodes.values()) {
     if (node.bpcPurchase && node.recipe && node.bpcPurchase.count > 0) {
-      bpcLines.push({
-        typeID: node.recipe.blueprintTypeID,
-        quantity: node.bpcPurchase.count,
-        unitPrice: node.bpcPurchase.unitPrice,
-        cost: node.bpcPurchase.total,
-        bpc: true,
-      });
+      addCopies(node.recipe.blueprintTypeID, node.bpcPurchase.count, node.bpcPurchase.unitPrice, node.bpcPurchase.runs);
+    }
+    if (node.original && node.original.price !== 0 && node.recipe) {
+      const { price } = node.original;
+      bpcLines.push({ typeID: node.recipe.blueprintTypeID, quantity: 1, bpc: true, original: true, ...(Number.isFinite(price) ? { unitPrice: price, cost: price } : {}) });
     }
   }
   for (const use of plan.inventions) {
     if (use.option.t1 === 'buy' && Number.isFinite(use.attempts)) {
       const quantity = Math.ceil(Math.round(Math.max(0, use.attempts - (onHand?.get(use.source.t1BlueprintTypeID) ?? 0)) * 100) / 100);
-      const unitPrice = Math.max(0, use.option.t1Price ?? 0);
-      if (quantity > 0) {
-        bpcLines.push({ typeID: use.source.t1BlueprintTypeID, quantity, unitPrice, cost: quantity * unitPrice, bpc: true });
-      }
+      if (quantity > 0) addCopies(use.source.t1BlueprintTypeID, quantity, Math.max(0, use.option.t1Price ?? Number.NaN), 1);
     }
   }
   const lines = [...quantities.values()];

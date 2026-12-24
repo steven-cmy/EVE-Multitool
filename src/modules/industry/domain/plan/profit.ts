@@ -4,6 +4,7 @@
  * 有价格缺失时相关的合计是 NaN，界面显示成“—”，不按 0 算。
  * 材料价格与产品价格各自一张表（可以来自不同的市场中心）。
  */
+import { blueprintCost, type BlueprintChoice } from './blueprints';
 import { inventionTotalCost } from './chain';
 import { planCosts, type SurplusCost } from './costs';
 import type { FreightCosts } from './freight';
@@ -60,8 +61,10 @@ export interface PlanSummary {
   jobFees: number;
   /** 行星开发的海关税 */
   customs: number;
-  /** 发明成本：尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
+  /** 发明、拷贝和买拷贝：发明是尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
   inventionCost: number;
+  /** 买原版图纸要付的钱，不算进成本和利润；有一张没价格就是 NaN */
+  originals: number;
   /** 用掉的囤货当初花的钱；抵掉的发明材料算在发明成本里 */
   stockCost: number;
   /** 材料和中间品的运费 */
@@ -148,7 +151,13 @@ export function summarizePlan(
     for (const id of cost.missing) missingMaterials.add(id);
   }
 
-  for (const node of plan.nodes.values()) inventionCost += node.bpcPurchase?.total ?? 0;
+  let originals = 0;
+  for (const node of plan.nodes.values()) {
+    const copies = blueprintCost(node);
+    if (Number.isNaN(copies)) missingMaterials.add(node.recipe!.blueprintTypeID);
+    inventionCost += copies;
+    originals += node.original?.price ?? 0;
+  }
 
   const freightIn = options.freight?.inbound ?? 0;
   const freightOut = options.freight?.outbound ?? 0;
@@ -171,6 +180,7 @@ export function summarizePlan(
     jobFees,
     customs,
     inventionCost,
+    originals,
     stockCost,
     freightIn,
     freightOut,
@@ -207,9 +217,9 @@ export function compareNode(
   recipe: Recipe,
   demand: number,
   prices: ReadonlyMap<number, number>,
-  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; owned?: LibraryEntry; unitOf?: (typeID: number) => number | undefined; transfer?: number } = {},
+  options: { assumed?: { me: number; te: number }; invention?: InventionOption; purchase?: BpcPurchase; blueprint?: BlueprintChoice; owned?: LibraryEntry; unitOf?: (typeID: number) => number | undefined; transfer?: number } = {},
 ): NodeCompare {
-  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase, options.owned);
+  const calc = calcBuild(env, recipe, demand, options.assumed ?? DEFAULT_ASSUMED_BLUEPRINT, options.invention, options.purchase, options.owned, 0, options.blueprint);
   let materials: number | undefined = 0;
   for (const material of calc.jobPlan.materials) {
     const price = options.unitOf ? options.unitOf(material.typeID) : prices.get(material.typeID);
@@ -219,12 +229,12 @@ export function compareNode(
     }
     materials += material.quantity * price;
   }
-  let invention = calc.bpcPurchase?.total ?? 0;
-  let inventionMissing = false;
+  let invention = blueprintCost(calc);
+  let inventionMissing = Number.isNaN(invention);
   if (calc.invention) {
     const cost = inventionTotalCost(calc.invention, (typeID) => prices.get(typeID));
     invention += Number.isFinite(cost.cost) ? cost.cost : 0;
-    inventionMissing = cost.missing.length > 0;
+    inventionMissing ||= cost.missing.length > 0;
   }
   const buyPrice = prices.get(recipe.productTypeID);
   return {

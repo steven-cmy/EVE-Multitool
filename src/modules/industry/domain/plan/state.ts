@@ -6,8 +6,8 @@ import { defaultRefining, parseRefining, type RefiningState } from './refining';
 import { parseSelfSource } from './supply';
 import type { PlanTarget } from './resolve';
 import { parseRun, type PlanRun } from './run';
-import { DEFAULT_INVENTION_PREFS } from './types';
-import type { Activity, InventionPrefs, Objective, SelfSource } from './types';
+import { BLUEPRINT_WAYS, DEFAULT_INVENTION_PREFS } from './types';
+import type { Activity, BlueprintPrefs, InventionPrefs, Objective, SelfSource } from './types';
 
 export const PLAN_ACTIVITIES: readonly Activity[] = ['manufacturing', 'reaction', 'invention', 'copying'];
 
@@ -87,6 +87,8 @@ export interface PlanState {
   slotHourValue: number;
   /** 各 T2 产物的发明偏好 */
   inventions: Record<number, InventionPrefs>;
+  /** 各组件的图纸从哪里来，按产物存；没有就是用已有的 */
+  blueprints: Record<number, BlueprintPrefs>;
   crew: CrewState;
   /** 每段路怎么运 */
   freight: FreightState;
@@ -140,6 +142,7 @@ export const defaultPlanState = (): PlanState => ({
   objective: 'minCost',
   slotHourValue: 0,
   inventions: {},
+  blueprints: {},
   crew: defaultCrew(),
   freight: defaultFreight(),
   refining: defaultRefining(),
@@ -171,6 +174,15 @@ export function parseInventionPrefs(raw: unknown): InventionPrefs {
     t1Price: optionalPrice(v.t1Price),
     relic: positiveInt(v.relic),
   };
+}
+
+/** 图纸来源的校验；来源不认识的整条丢掉 */
+export function parseBlueprintPrefs(raw: unknown): BlueprintPrefs | undefined {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const way = BLUEPRINT_WAYS.find((entry) => entry === v.way);
+  if (!way) return undefined;
+  const level = (value: unknown, max: number) => (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined);
+  return { way, copyPrice: optionalPrice(v.copyPrice), originalPrice: optionalPrice(v.originalPrice), me: level(v.me, 10), te: level(v.te, 20), runs: positiveInt(v.runs) };
 }
 
 const positiveInt = (value: unknown): number | undefined =>
@@ -227,6 +239,15 @@ export function parsePlanState(raw: unknown): PlanState {
     }
   }
 
+  const blueprints: PlanState['blueprints'] = {};
+  if (p.blueprints && typeof p.blueprints === 'object') {
+    for (const [key, value] of Object.entries(p.blueprints)) {
+      const typeID = positiveInt(Number(key));
+      const prefs = parseBlueprintPrefs(value);
+      if (typeID && prefs) blueprints[typeID] = prefs;
+    }
+  }
+
   const ids = (value: unknown): number[] =>
     Array.isArray(value) ? [...new Set(value.filter((x): x is number => Number.isInteger(x) && x > 0))] : [];
   const libraryRaw = (p.library && typeof p.library === 'object' ? p.library : {}) as Record<string, unknown>;
@@ -245,6 +266,7 @@ export function parsePlanState(raw: unknown): PlanState {
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
     slotHourValue: finiteNonNegative(p.slotHourValue),
     inventions,
+    blueprints,
     crew: parseCrew(p.crew),
     freight: parseFreight(p.freight),
     refining: parseRefining(p.refining),

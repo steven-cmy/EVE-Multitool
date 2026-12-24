@@ -65,7 +65,7 @@ export interface PlanEnv {
   maxJobSeconds?: number;
   invention(source: InventionSource, decryptor?: Decryptor): InventionCalc;
   /** 拷一份 1 流程的 T1 蓝图拷贝 */
-  copyOne(source: InventionSource): CopyCalc;
+  copyOne(source: Pick<InventionSource, 'copySeconds' | 't1Materials' | 't1BlueprintTypeID' | 'relic'>): CopyCalc;
   /** 角色技能等级（给发明成功率等用） */
   level(skillID: number | undefined): number;
 }
@@ -140,7 +140,7 @@ export function buildEnv(params: EnvParams): PlanEnv {
     science2: level(source.skills.sciences[1]),
   });
   // 古文物没有制造材料，和逆向工程页一样按它自己的调整价算
-  const t1Eiv = (source: InventionSource) =>
+  const t1Eiv = (source: Pick<InventionSource, 't1Materials' | 't1BlueprintTypeID' | 'relic'>) =>
     source.relic ? (adjustedPrices.get(source.t1BlueprintTypeID) ?? 0) : estimatedItemValue(source.t1Materials, 1, adjustedPrices);
 
   return {

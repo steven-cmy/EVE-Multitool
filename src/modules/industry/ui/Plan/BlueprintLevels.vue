@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 
-/** 组件蓝图的 ME / TE 标签：点开可以改，改过的记在蓝图库的手填里。发明和买来的蓝图由发明设置决定，不能在这里改。 */
+/** 组件蓝图的 ME / TE 标签：点开可以改，改过的记在蓝图库的手填里。拷贝、发明和买来的在图纸来源里设，不能在这里改。 */
 const props = defineProps<{ node: PlanNode; name: string }>();
 const emit = defineEmits<{ save: [value: { me: number; te: number } | undefined] }>();
 const i18n = useI18n();
@@ -23,7 +23,7 @@ const save = (value: { me: number; te: number } | undefined) => {
 </script>
 
 <template>
-  <span v-if="node.origin === 'invented' || node.origin === 'bought'">ME{{ node.me }}/TE{{ node.te }}</span>
+  <span v-if="node.origin !== 'library' && node.origin !== 'assumed'">ME{{ node.me }}/TE{{ node.te }}</span>
   <n-popover v-else v-model:show="open" trigger="click" placement="bottom-start">
     <template #trigger>
       <button type="button" class="plan-levels" :aria-label="i18n.t('plan.tree.editLevels', { name })">ME{{ node.me }}/TE{{ node.te }}</button>
