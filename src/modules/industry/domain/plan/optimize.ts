@@ -7,20 +7,17 @@
  *    最多 MAX_ITERATIONS 次，不收敛给出 iterations 警告；
  *  - 目标产物本身始终推荐「造」（买目标要用户自己固定）；
  *  - 目标：minCost 看总花费，填了 slotHourValue 时每个任务小时也折成钱（目标产出固定时收入不变，所以成本最低就是利润最高）；
- *    maxIskPerHour 用 Dinkelbach 迭代最大化「利润 ÷ 任务总小时」；minTime 能买就买，时间最短；
+ *    任务小时只算占工业槽位的任务，行星开发和采矿不算；minTime 能买就买，时间最短；
+ *    最高每小时 ISK 和按资金挑的要看整份计划的时间，在 capitalSearch 里；
  *  - T2 产物同时在「买 BPC / 发明」「买 T1 BPC / 拷贝」「解码器」三个维度里选期望成本最低的组合。
- *  - 槽位约束（capacity，仅 maxIskPerHour）：给定各槽位池在计划窗口内的可用槽位秒数，超出时只保留「自造节省 ÷ 增加的任务小时」
- *    最高的节点自造，其余改成买（小贪心背包：每次把密度最低的自造节点改成买，直到不超出或没有可改的）。
  * 全部是纯函数，不触网。
  */
 import type { Decryptor } from '../invention';
 import type { InventionOption } from './chain';
 import { blueprintCost, type BlueprintChoice } from './blueprints';
-import { planCosts } from './costs';
 import { inventionTotalCost } from './chain';
 import type { PlanEnv } from './env';
 import type { LibraryEntry, Stock } from './library';
-import { SLOT_POOLS, poolOf, poolSeconds, type SlotCounts, type SlotPool } from './slots';
 import {
   calcBuild,
   DEFAULT_ASSUMED_BLUEPRINT,
@@ -43,7 +40,6 @@ import {
 } from './types';
 
 export const MAX_ITERATIONS = 5;
-const DINKELBACH_ROUNDS = 8;
 
 export interface PricedDecryptor {
   decryptor: Decryptor;
@@ -62,7 +58,7 @@ export interface OptimizeInput {
   /** 自己造的组件搬到下一步的运费（每个）；缺省 0 */
   transfer?: (typeID: number) => number;
   objective: Objective;
-  /** 一个任务小时值多少 ISK（minCost 的时间成本；maxIskPerHour 的下限），缺省 0 */
+  /** 一个任务小时值多少 ISK（minCost 的时间成本），缺省 0 */
   slotHourValue?: number;
   decryptors?: readonly PricedDecryptor[];
   /** 各 T2 产物的发明偏好（缺省 = DEFAULT_INVENTION_PREFS） */
@@ -77,11 +73,7 @@ export interface OptimizeInput {
   selfSources?: Readonly<Record<number, SelfSource>>;
   planetarySeconds?: number;
   maxDepth?: number;
-  /** maxIskPerHour 用：给定一份展开好的计划，返回利润（含收入）与任务总秒数；缺省按「收入 0」只看成本 */
-  score?: (plan: ResolvedPlan) => { profit: number; seconds: number };
   maxIterations?: number;
-  /** 各槽位池在计划窗口内可用的槽位秒数（槽位数 × 窗口秒数）；缺省 / 缺池 = 不限。maxIskPerHour 超出时按节省密度保留自造 */
-  capacity?: Partial<Record<SlotPool, number>>;
 }
 
 /** 一个 T2 产物选定的发明方案 */
@@ -101,8 +93,7 @@ export type EvaluationReason =
   | 'timeValue'
   | 'fastest'
   | 'targetBuilt'
-  | 'selfSupplied'
-  | 'slotLimit';
+  | 'selfSupplied';
 
 export interface NodeEvaluation {
   typeID: number;
@@ -135,18 +126,6 @@ export interface OptimizeResult {
   warnings: Warning[];
   /** 用这份结果展开出的计划（优化目标下的最优计划） */
   plan: ResolvedPlan;
-  /** 槽位约束的结果（只在给了 capacity 且目标为 maxIskPerHour 时有） */
-  capacity?: CapacityFit;
-}
-
-export interface CapacityFit {
-  /** 因槽位不够由造改成买的物品 */
-  dropped: number[];
-  /** 最终各池的任务秒数 / 限额 */
-  usage: SlotCounts;
-  limit: Partial<Record<SlotPool, number>>;
-  /** 还超出的池（可改的节点都改完了仍超出，通常是固定的或目标本身） */
-  stillOver: SlotPool[];
 }
 
 // ---------------------------------------------------------------------------
@@ -413,7 +392,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
   // ---- 单位价格 ----
   const buyUnit = (typeID: number): Unit | undefined => {
     const own = self[typeID];
-    if (own) return Number.isNaN(own.unitCost) ? undefined : { cost: own.unitCost, seconds: own.perHour > 0 ? 3600 / own.perHour : 0 };
+    if (own) return Number.isNaN(own.unitCost) ? undefined : { cost: own.unitCost, seconds: 0 };
     const price = prices.get(typeID);
     return price === undefined ? undefined : { cost: price, seconds: 0 };
   };
@@ -603,41 +582,8 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     for (const [key, value] of Object.entries(input.overrides)) if (value === 'buy' || value === 'build') map.set(Number(key), value);
     return map;
   };
-  const baseLambda = input.objective === 'minCost' || input.objective === 'maxIskPerHour' ? Math.max(0, input.slotHourValue ?? 0) : 0;
-  let lambda = baseLambda;
-  let output = solve(input, lambda);
-  let plan = resolveOptimal(input, output.methods, output.candidates);
-
-  if (input.objective === 'maxIskPerHour') {
-    // Dinkelbach：λ = 当前方案的 利润 ÷ 任务小时，再按 cost + λ × 小时 重新优化，直到 λ 不变
-    const score = input.score ?? ((p: ResolvedPlan) => ({ profit: -estimateCost(p, input.prices), seconds: p.totalSeconds }));
-    // 没有任务（全买）的方案没有「每小时」可言，不参与比较；始终保留比值最高的那一个
-    let best = { output, plan, ratio: Number.NEGATIVE_INFINITY };
-    for (let round = 0; round < DINKELBACH_ROUNDS; round++) {
-      const current = score(plan);
-      if (!(current.seconds > 0)) break;
-      const ratio = (current.profit / current.seconds) * 3600;
-      if (ratio > best.ratio) best = { output, plan, ratio };
-      else break;
-      const next = Math.max(baseLambda, ratio);
-      if (Math.abs(next - lambda) <= 1e-9 * Math.max(1, Math.abs(lambda))) break;
-      lambda = next;
-      output = solve(input, lambda);
-      plan = resolveOptimal(input, output.methods, output.candidates);
-    }
-    if (best.ratio > Number.NEGATIVE_INFINITY) {
-      output = best.output;
-      plan = best.plan;
-    }
-  }
-
-  let capacityFit: CapacityFit | undefined;
-  if (input.objective === 'maxIskPerHour' && input.capacity) {
-    const fit = fitCapacity(input, output, plan, input.capacity);
-    output = fit.output;
-    plan = fit.plan;
-    capacityFit = fit.fit;
-  }
+  const output = solve(input, input.objective === 'minCost' ? Math.max(0, input.slotHourValue ?? 0) : 0);
+  const plan = resolveOptimal(input, output.methods, output.candidates);
 
   const warnings: Warning[] = [...plan.warnings];
   if (!output.converged) warnings.push({ kind: 'iterations', limit: input.maxIterations ?? MAX_ITERATIONS });
@@ -656,77 +602,5 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     converged: output.converged,
     warnings,
     plan,
-    capacity: capacityFit,
-  };
-}
-
-/** 没有收入信息时的成本估计（买的叶子 + 任务费 + 发明期望值 − 余料），maxIskPerHour 的默认评分用 */
-function estimateCost(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): number {
-  let cost = 0;
-  for (const [typeID, quantity] of plan.leaves) {
-    const self = plan.nodes.get(typeID)?.self;
-    cost += quantity * (self ? self.unitCost : (prices.get(typeID) ?? 0));
-  }
-  for (const node of plan.nodes.values()) {
-    cost += node.jobPlan?.jobCost ?? 0;
-    const copies = blueprintCost(node);
-    if (Number.isFinite(copies)) cost += copies;
-    if (node.invention) {
-      const total = inventionTotalCost(node.invention, (typeID) => prices.get(typeID));
-      if (Number.isFinite(total.cost)) cost += total.cost;
-    }
-  }
-  const { surplusCost } = planCosts(plan, prices);
-  return Number.isFinite(surplusCost) ? cost - surplusCost : cost;
-}
-
-/**
- * 槽位约束：maxIskPerHour 的最优方案如果某个槽位池的任务秒数超过限额，
- * 就把「自造节省 ÷ 任务小时」最低的（固定的、目标本身、买价未知的不动）一个个改成买，直到不超出。
- */
-function fitCapacity(
-  input: OptimizeInput,
-  output: SolveOutput,
-  plan: ResolvedPlan,
-  limit: Partial<Record<SlotPool, number>>,
-): { output: SolveOutput; plan: ResolvedPlan; fit: CapacityFit } {
-  const targets = new Set(input.targets.map((target) => target.typeID));
-  const methods = new Map(output.methods);
-  const evaluations = new Map(output.evaluations);
-  const dropped: number[] = [];
-  let current = plan;
-  const over = (p: ResolvedPlan) => {
-    const usage = poolSeconds(p.jobs);
-    return { usage, pools: SLOT_POOLS.filter((pool) => limit[pool] !== undefined && usage[pool] > limit[pool]!) };
-  };
-  for (let guard = 0; guard < 200; guard++) {
-    const state = over(current);
-    if (state.pools.length === 0) break;
-    let pick: { typeID: number; density: number; saved: number } | undefined;
-    for (const node of current.nodes.values()) {
-      const evaluation = evaluations.get(node.typeID);
-      if (node.method !== 'build' || !node.recipe || !evaluation || targets.has(node.typeID)) continue;
-      const pinned = input.overrides[node.typeID];
-      if (pinned === 'build' || pinned === 'buy') continue;
-      if (node.recipe.kind === 'planetary' || node.recipe.kind === 'blueprint' || !state.pools.includes(poolOf(node.recipe.kind))) continue;
-      if (evaluation.buyCost === undefined) continue;
-      const saved = evaluation.delta === undefined ? 0 : -evaluation.delta;
-      const density = evaluation.iskPerHourSaved ?? saved;
-      if (!pick || density < pick.density || (density === pick.density && saved < pick.saved)) {
-        pick = { typeID: node.typeID, density, saved };
-      }
-    }
-    if (!pick) break;
-    methods.set(pick.typeID, 'buy');
-    dropped.push(pick.typeID);
-    const evaluation = evaluations.get(pick.typeID)!;
-    evaluations.set(pick.typeID, { ...evaluation, chosen: 'buy', reasons: [...evaluation.reasons, 'slotLimit'] });
-    current = resolveOptimal(input, methods, output.candidates);
-  }
-  const final = over(current);
-  return {
-    output: { ...output, methods, evaluations },
-    plan: current,
-    fit: { dropped, usage: final.usage, limit, stillOver: final.pools },
   };
 }

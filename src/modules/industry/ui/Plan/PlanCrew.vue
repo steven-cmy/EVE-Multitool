@@ -140,12 +140,6 @@ const duplicates = computed(() => {
           <template #suffix>h</template>
         </n-input-number>
       </label>
-      <label class="bp-field">
-        <span>{{ i18n.t('plan.crew.windowHours') }}</span>
-        <n-input-number :value="store.state.crew.windowHours" :min="0" :precision="0" size="small" style="width: 120px" @update:value="(v: number | null) => store.setWindowHours(v ?? 0)">
-          <template #suffix>h</template>
-        </n-input-number>
-      </label>
       <label class="bp-field plan-crew-switch">
         <span>{{ i18n.t('plan.crew.countRunning') }}</span>
         <n-switch :value="store.state.crew.countRunning" size="small" @update:value="(v: boolean) => store.setCountRunning(v)" />

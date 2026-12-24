@@ -558,21 +558,20 @@
       "profit": "利润",
       "margin": "利润率 {value}",
       "perTaskHour": "ISK / 任务小时",
-      "perCriticalHour": "ISK / 关键路径小时",
-      "perCriticalHourShort": "ISK/时",
       "critical": "关键路径",
       "criticalNote": "任务总时间 {total}（槽位足够时按关键路径）",
       "jobs": "任务数",
       "surplus": "多造：{name} × {n}",
       "makespan": "槽位限制下完工",
       "makespanNote": "按角色分配后；最忙的槽位要做 {rounds} 轮",
-      "perMakespanHour": "ISK / 槽位约束下的小时",
       "surplusCost": "余料占用",
       "surplusNote": "多造出来的部分按造价单独列出，不算进利润。",
       "surplusItems": "余料清单（{n} 种）",
       "more": "更多数据",
       "originals": "买蓝图原版",
-      "originalsNote": "能一直用，也能转卖，不算进成本和利润"
+      "originalsNote": "能一直用，也能转卖，不算进成本和利润",
+      "perHour": "ISK / 小时（按总时间）",
+      "perHourShort": "ISK/时"
     },
     "jobs": {
       "activity": "活动",
@@ -720,14 +719,14 @@
       "objectiveLabel": "优化目标",
       "objective": {
         "minCost": "最低成本",
-        "maxIskPerHour": "每个任务小时赚最多",
+        "maxIskPerHour": "最高每小时 ISK",
         "minTime": "最短时间",
         "minCapital": "最少资金占用",
         "maxReturn": "资金回报率最高"
       },
       "objectiveNote": {
-        "minCost": "逐个物品选买或造，使总 ISK 最低（材料 + 任务费 + 发明期望值）。卖价固定时，成本最低也就是利润最高。填了任务小时价值，每个任务小时也按它计入成本。",
-        "maxIskPerHour": "使「利润 ÷ 任务总小时」最高。没有任务的方案算不出每小时收益，不参与比较。下面填的价值是下限。",
+        "minCost": "逐个物品选买或造，使总 ISK 最低（材料 + 任务费 + 发明期望值）。卖价固定时，成本最低也就是利润最高。填了任务小时价值，每个任务小时也按它计入成本。任务小时只算占工业槽位的任务，行星开发和采矿不算。",
+        "maxIskPerHour": "使「利润 ÷ 总时间」最高。总时间从开工算到成品备齐，不管同时占了多少槽位。逐个组件换着买或造来比，图纸来源、行星开发和运法照现在选的。",
         "minTime": "最快完工：有价格的物品一律购买，目标产物本身仍然自造。",
         "minCapital": "逐个组件换着买或造，把整份计划按时间走一遍，找最高占用最低的。图纸来源、行星开发和运法照现在选的。",
         "maxReturn": "逐个组件换着买或造，找平均每天的回报率（利润 ÷ 平均占用 ÷ 天数）最高的。没填成品多少天卖完时，只算到成品备齐。图纸来源、行星开发和运法照现在选的。"
@@ -749,13 +748,11 @@
       "reason": {
         "noBuyPrice": "没有买价"
       },
-      "capacityDropped": "槽位限制：为了不超出计划窗口，这些物品改为购买：{names}",
-      "capacityOver": "仍然超出槽位小时：剩下的自造是固定的或是目标本身。",
       "minProfit": "利润不低于（ISK）",
       "budget": "最高占用不超过（ISK）",
       "noLimit": "不限",
       "buyOnce": "现在按一开始全部买齐算。改成分批采购，占用通常会更低。",
-      "runningNote": "执行中不按资金重新挑。停止执行回到规划后可以比较。",
+      "runningNote": "执行中不重新挑。停止执行回到规划后可以比较。",
       "finish": "成品备齐",
       "perDay": "每天资金回报率",
       "searching": "正在比较，已经试了 {n} 种…",
@@ -763,7 +760,9 @@
       "unmetProfit": "没有找到利润够的方案，试过的里最高是",
       "unmetBudget": "没有找到既赚钱、占用又不超过上限的方案。最接近的：利润",
       "compare": "比较资金占用",
-      "allLoss": "试过的方案都不赚钱，这时回报率没有意义。可以改用“最低成本”或“最少资金占用”。最好的一种利润是"
+      "allLoss": "试过的方案都不赚钱，这时回报率没有意义。可以改用“最低成本”或“最少资金占用”。最好的一种利润是",
+      "allLossHour": "试过的方案都不赚钱，比不了每小时 ISK。可以改用“最低成本”。最好的一种利润是",
+      "unknownTime": "有东西缺价格，或者还没有能做任务的角色，算不出总时间。"
     },
     "inv": {
       "t2": "T2 蓝图拷贝",
@@ -859,9 +858,8 @@
       "placeholder": "默认：{name}",
       "importSkills": "导入已登录角色的技能（{n}）",
       "maxJobHours": "每任务最长小时（0 = 不限）",
-      "windowHours": "计划窗口（0 = 不限）",
       "countRunning": "把在跑任务的产出算作库存",
-      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。计划窗口只对「每个任务小时赚最多」有用：限制计划可使用的槽位小时。",
+      "settingsNote": "任务按蓝图流程上限和你设的最长小时数拆分。每个任务的材料分别取整，所以总量可能略增。",
       "colMember": "角色",
       "colTasks": "任务",
       "colRounds": "轮数",

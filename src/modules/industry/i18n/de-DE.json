@@ -558,21 +558,20 @@
       "profit": "Gewinn",
       "margin": "Marge {value}",
       "perTaskHour": "ISK / Auftragsstunde",
-      "perCriticalHour": "ISK / Stunde kritischer Pfad",
-      "perCriticalHourShort": "ISK/Std",
       "critical": "Kritischer Pfad",
       "criticalNote": "Gesamte Auftragszeit {total} (bei genug Slots gilt der kritische Pfad)",
       "jobs": "Aufträge",
       "surplus": "Überproduktion: {name} × {n}",
       "makespan": "Fertig mit Slot-Grenzen",
       "makespanNote": "Nach Zuweisung an Charaktere; {rounds} Runde(n) auf dem ausgelastetsten Slot",
-      "perMakespanHour": "ISK / Stunde mit Slot-Grenzen",
       "surplusCost": "In Überschuss gebunden",
       "surplusNote": "Überproduktion wird separat zu Herstellkosten aufgeführt und zählt nicht zum Gewinn.",
       "surplusItems": "Überschussliste ({n})",
       "more": "Weitere Werte",
       "originals": "Gekaufte Blaupausenoriginale",
-      "originalsNote": "Wiederverwendbar und verkäuflich, daher nicht in Kosten oder Gewinn enthalten"
+      "originalsNote": "Wiederverwendbar und verkäuflich, daher nicht in Kosten oder Gewinn enthalten",
+      "perHour": "ISK / Stunde (Gesamtzeit)",
+      "perHourShort": "ISK/Std"
     },
     "jobs": {
       "activity": "Aktivität",
@@ -720,14 +719,14 @@
       "objectiveLabel": "Ziel",
       "objective": {
         "minCost": "Niedrigste Kosten",
-        "maxIskPerHour": "Höchster Gewinn pro Auftragsstunde",
+        "maxIskPerHour": "Höchste ISK pro Stunde",
         "minTime": "Kürzeste Zeit",
         "minCapital": "Geringste Kapitalbindung",
         "maxReturn": "Höchste Kapitalrendite"
       },
       "objectiveNote": {
-        "minCost": "Wählt je Gegenstand Kaufen oder Bauen, sodass die gesamten ISK (Material + Aufträge + erwartete Erfindung) minimal sind. Bei festen Verkaufspreisen bedeutet das auch den höchsten Gewinn. Mit einem Wert je Auftragsstunde zählt auch jede Auftragsstunde als Kosten.",
-        "maxIskPerHour": "Maximiert Gewinn ÷ gesamte Auftragsstunden (iterativ). Pläne ohne Aufträge haben keinen Stundenwert und entfallen; der Wert unten ist eine Untergrenze.",
+        "minCost": "Wählt je Gegenstand Kaufen oder Bauen, sodass die gesamten ISK (Material + Aufträge + erwartete Erfindung) minimal sind. Bei festen Verkaufspreisen bedeutet das auch den höchsten Gewinn. Mit einem Wert je Auftragsstunde zählt auch jede Auftragsstunde als Kosten. Auftragsstunden zählen nur Aufträge, die einen Industrie-Slot belegen, nicht Planeten oder Bergbau.",
+        "maxIskPerHour": "Maximiert Gewinn ÷ Gesamtzeit. Die Gesamtzeit läuft vom Start, bis die Produkte fertig sind, egal wie viele Slots belegt sind. Komponenten werden einzeln zwischen Kaufen und Bauen gewechselt; Blaupausenquellen, Planeten und Transport bleiben wie gewählt.",
         "minTime": "Schnellste Fertigstellung: alles mit Preis wird gekauft, die Ziele selbst werden gebaut.",
         "minCapital": "Probiert für jede Komponente Kauf oder Bau, spielt den ganzen Plan zeitlich durch und sucht den niedrigsten Höchststand. Blaupausenquellen, Planetenproduktion und Transport bleiben wie gewählt.",
         "maxReturn": "Probiert für jede Komponente Kauf oder Bau und sucht die höchste Tagesrendite (Gewinn ÷ durchschnittliches Kapital ÷ Tage). Ohne Verkaufsdauer wird nur bis zur Fertigstellung gerechnet. Blaupausenquellen, Planetenproduktion und Transport bleiben wie gewählt."
@@ -749,8 +748,6 @@
       "reason": {
         "noBuyPrice": "Kein Kaufpreis"
       },
-      "capacityDropped": "Slot-Grenze: Diese Artikel werden gekauft statt gebaut, um im Planungsfenster zu bleiben: {names}",
-      "capacityOver": "Slot-Stunden weiter überschritten: Die übrigen Eigenbauten sind fixiert oder die Ziele selbst.",
       "minProfit": "Gewinn mindestens (ISK)",
       "budget": "Höchststand maximal (ISK)",
       "noLimit": "Kein Limit",
@@ -763,7 +760,9 @@
       "unmetProfit": "Keine Variante erreicht diesen Gewinn. Der höchste gefundene ist",
       "unmetBudget": "Keine Variante bringt Gewinn und bleibt unter dem Limit. Am nächsten: Gewinn",
       "compare": "Kapital vergleichen",
-      "allLoss": "Keine geprüfte Variante bringt Gewinn, daher ist die Rendite hier ohne Aussage. Besser „Niedrigste Kosten“ oder „Geringste Kapitalbindung“ wählen. Bester gefundener Gewinn:"
+      "allLoss": "Keine geprüfte Variante bringt Gewinn, daher ist die Rendite hier ohne Aussage. Besser „Niedrigste Kosten“ oder „Geringste Kapitalbindung“ wählen. Bester gefundener Gewinn:",
+      "allLossHour": "Keine geprüfte Variante bringt Gewinn, daher lassen sich ISK pro Stunde nicht vergleichen. Besser „Niedrigste Kosten“ wählen. Bester gefundener Gewinn:",
+      "unknownTime": "Gesamtzeit nicht berechenbar: Ein Preis fehlt, oder kein Charakter kann die Aufträge ausführen."
     },
     "inv": {
       "t2": "T2-Blaupausenkopie",
@@ -859,9 +858,8 @@
       "placeholder": "Standard: {name}",
       "importSkills": "Skills der angemeldeten Charaktere importieren ({n})",
       "maxJobHours": "Max. Stunden pro Auftrag (0 = unbegrenzt)",
-      "windowHours": "Planungsfenster (0 = unbegrenzt)",
       "countRunning": "Ausgabe laufender Aufträge als Lager zählen",
-      "settingsNote": "Aufträge werden nach Blaupausen-Durchläufen und deinem Stundenlimit geteilt; jeder Auftrag rundet seine Materialien selbst, die Summe kann daher etwas höher ausfallen. Das Fenster wirkt nur bei „Höchster Gewinn pro Auftragsstunde“: Es begrenzt die nutzbaren Slot-Stunden.",
+      "settingsNote": "Aufträge werden nach Blaupausen-Durchläufen und deinem Stundenlimit geteilt; jeder Auftrag rundet seine Materialien selbst, die Summe kann daher etwas höher ausfallen.",
       "colMember": "Charakter",
       "colTasks": "Aufträge",
       "colRounds": "Runden",

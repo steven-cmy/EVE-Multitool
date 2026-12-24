@@ -4,7 +4,6 @@ import { assignJobs, quoteJob, skillGap, type CrewMember } from '../assign';
 import { projectRounds, surplusOf } from '../carry';
 import { planJobs } from '../jobs';
 import { optimize } from '../optimize';
-import { summarizePlan } from '../profit';
 import { resolvePlan } from '../resolve';
 import { findDuplicates, inProgressOutputs, occupied, parseRunning, type RawJob } from '../running';
 import { SLOT_SKILL_NAMES, missingSlotSkills, poolOf, poolSeconds, slotCounts, type SlotCounts } from '../slots';
@@ -250,50 +249,6 @@ describe('库存抵扣进入最优推荐', () => {
   });
 });
 
-describe('槽位进入最优推荐（maxIskPerHour）', () => {
-  // 把成品价压低到 3000：利润薄，最高每小时 ISK 的最优仍然自造组件和 Widget（节省密度：组件 ≈ 7.4 万 / 小时，Widget ≈ 5 千 / 小时）
-  const prices = fakePrices();
-  prices.set(T.ship, 3000);
-  const base = {
-    targets: [{ typeID: T.ship, quantity: 6 }],
-    overrides: {},
-    book: book(),
-    env: fakeEnv(),
-    prices,
-    objective: 'maxIskPerHour' as const,
-    score: (p: ReturnType<typeof resolvePlan>) => ({ profit: summarizePlan(p, prices, prices, { salesTax: 0, brokerFee: 0 }).profit, seconds: p.totalSeconds }),
-  };
-  it('没有限额：不触发', () => {
-    expect(optimize(base).capacity).toBeUndefined();
-  });
-  it('限额不够：把「自造节省 ÷ 任务小时」最低的自造节点改成买，任务秒数下降；固定与目标不动', () => {
-    const free = optimize(base);
-    const freeUsage = poolSeconds(free.plan.jobs).manufacturing;
-    expect([T.component, T.widget].map((id) => free.plan.nodes.get(id)!.method)).toEqual(['build', 'build']);
-    const result = optimize({ ...base, capacity: { manufacturing: freeUsage * 0.6 } });
-    expect(result.capacity).toBeDefined();
-    const usage = poolSeconds(result.plan.jobs).manufacturing;
-    expect(usage).toBeLessThan(freeUsage);
-    // 密度更低的 Widget 先被改成买，组件保留
-    expect(result.capacity!.dropped).toEqual([T.widget]);
-    expect(result.plan.nodes.get(T.component)!.method).toBe('build');
-    for (const typeID of result.capacity!.dropped) {
-      expect(typeID).not.toBe(T.ship);
-      expect(result.plan.nodes.get(typeID)!.method).toBe('buy');
-      expect(result.evaluations.get(typeID)!.reasons).toContain('slotLimit');
-    }
-    // 固定为造的节点即使超限也不动
-    const pinned = optimize({ ...base, overrides: { [T.component]: 'build', [T.widget]: 'build' }, capacity: { manufacturing: 1 } });
-    expect(pinned.plan.nodes.get(T.component)!.method).toBe('build');
-    expect(pinned.capacity!.stillOver).toContain('manufacturing');
-  });
-  it('限额足够：什么都不改', () => {
-    const result = optimize({ ...base, capacity: { manufacturing: 1e12, reaction: 1e12, science: 1e12 } });
-    expect(result.capacity!.dropped).toEqual([]);
-    expect(result.capacity!.stillOver).toEqual([]);
-  });
-});
-
 describe('在跑任务（ESI）', () => {
   const NOW = Date.parse('2030-06-01T12:00:00Z');
   const rows: RawJob[] = [
@@ -325,11 +280,10 @@ describe('在跑任务（ESI）', () => {
 describe('存档', () => {
   it('crew 缺省 / 损坏退回默认，轮数夹在范围内', () => {
     expect(parsePlanState({}).crew).toEqual(defaultCrew());
-    expect(parseCrew({ memberIds: ['a', 3, 'a', 'b'], manual: { k: 'a', j: 5 }, rounds: 999, maxJobHours: -3, windowHours: 24, countRunning: true, carry: false })).toEqual({
+    expect(parseCrew({ memberIds: ['a', 3, 'a', 'b'], manual: { k: 'a', j: 5 }, rounds: 999, maxJobHours: -3, countRunning: true, carry: false })).toEqual({
       memberIds: ['a', 'b'],
       manual: { k: 'a' },
       maxJobHours: 0,
-      windowHours: 24,
       countRunning: true,
       rounds: 50,
       carry: false,

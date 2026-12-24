@@ -85,8 +85,6 @@ export interface PlanSummary {
   margin: number | undefined;
   /** 利润 ÷ 所有任务工作小时之和 */
   perTaskHour: number | undefined;
-  /** 利润 ÷ 关键路径小时 */
-  perCriticalHour: number | undefined;
   /** 缺价格的物品（材料 / 产品 / 数据核心），界面标红框并给 warning */
   missingMaterials: number[];
   missingProducts: number[];
@@ -220,7 +218,6 @@ export function summarizePlan(
     profit,
     margin: goodsCost > 0 && !Number.isNaN(profit) ? profit / goodsCost : undefined,
     perTaskHour: perHour(plan.totalSeconds),
-    perCriticalHour: perHour(plan.criticalSeconds),
     missingMaterials: [...missingMaterials],
     missingProducts,
     surplus,

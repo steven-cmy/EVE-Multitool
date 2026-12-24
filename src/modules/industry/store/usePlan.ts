@@ -61,7 +61,7 @@ import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
 import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/capital';
-import { isCapitalObjective, needsSalePrice, shortfall, type SearchInput, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
+import { iskPerHour, isTimedObjective, needsSalePrice, shortfall, type SearchInput, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
 import { chooseProcess, markCheapest, withDecisions, processesOf, processScope, processStatus, withBuilt, withMinedGas, withMinedOres, type Process, type ProcessChoice } from '@/modules/industry/domain/plan/process';
 import { useSettled } from '@/modules/industry/store/useSettled';
 import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
@@ -782,9 +782,9 @@ export function usePlan() {
   const bySpend = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
     if (unsold.value && needsSalePrice(store.state.objective)) return undefined;
-    // 按资金挑时，从最省钱的方案开始找
-    const byCapital = isCapitalObjective(store.state.objective);
-    return optimizeWith({ objective: byCapital ? 'minCost' : store.state.objective, slotHourValue: byCapital ? 0 : store.state.jobHourValue, planets: chosenPlanets.value, book: book.value });
+    // 要看整份计划的时间时，从最省钱的方案开始找
+    const byTime = isTimedObjective(store.state.objective);
+    return optimizeWith({ objective: byTime ? 'minCost' : store.state.objective, slotHourValue: byTime ? 0 : store.state.jobHourValue, planets: chosenPlanets.value, book: book.value });
   });
   /** 每个组件都重新比较，不管现在选的是什么；pinned 里的不换 */
   const optimizeWith = (input: { objective: Objective; slotHourValue: number; planets: ReadonlySet<number>; book: RecipeBook; pinned?: Readonly<Record<number, 'buy' | 'build'>>; invention?: Readonly<Record<number, InventionPrefs>> }) =>
@@ -804,14 +804,6 @@ export function usePlan() {
       library: libraryOf,
       blueprint: blueprintOf,
       stock: stock.value,
-      capacity:
-        store.state.crew.windowHours > 0
-          ? Object.fromEntries(SLOT_POOLS.map((pool) => [pool, freeSlots.value[pool] * store.state.crew.windowHours * 3600]))
-          : undefined,
-      score: (candidate) => {
-        const s = summarize(candidate);
-        return { profit: s.profit, seconds: candidate.totalSeconds };
-      },
     });
 
   // ---- 按流程一次选好来源 ----
@@ -938,7 +930,7 @@ export function usePlan() {
   const optimal = computed((): OptimizeResult | undefined => {
     const base = bySpend.value;
     const { objective, minProfit, budget } = capitalGoal.value;
-    if (!base || !isCapitalObjective(objective)) return base;
+    if (!base || !isTimedObjective(objective)) return base;
     const found = capitalSearch.found.value === searchInput.value ? capitalSearch.result.value : undefined;
     if (!found?.trial.score || shortfall(found.trial.score, { objective, minProfit, budget }) > 0) return undefined;
     const methodOf = (typeID: number, method: 'buy' | 'build') => (!swappable(typeID) ? method : found.build.has(typeID) && found.trial.open.has(typeID) ? 'build' : 'buy');
@@ -1114,7 +1106,7 @@ export function usePlan() {
   const searchInput = computed((): SearchInput<ResolvedPlan> | undefined => {
     const { objective, minProfit, budget } = capitalGoal.value;
     // 计划或任何条件一变，模拟的结果就会重算，从而重新找
-    if (!isCapitalObjective(objective) || run.value || !members.value.length || !bySpend.value || !currentCapital.value) return undefined;
+    if (!isTimedObjective(objective) || run.value || !members.value.length || !bySpend.value || !currentCapital.value) return undefined;
     const kept = Object.fromEntries(Object.entries(methods.value).filter(([typeID]) => !swappable(Number(typeID))));
     const chosen = (list: Iterable<readonly [number, 'buy' | 'build']>) => new Set([...list].flatMap(([typeID, method]) => (method === 'build' && swappable(typeID) ? [typeID] : [])));
     const items = universe.value.filter(swappable);
@@ -1126,9 +1118,12 @@ export function usePlan() {
       hint: cheapest,
       evaluate: (build): Trial<ResolvedPlan> => {
         const target = resolveWith(book.value, { ...kept, ...Object.fromEntries([...build].map((typeID) => [typeID, 'build' as const])) })!;
-        const capital = simulate(target)?.capital;
+        const found = simulate(target);
+        const capital = found?.capital;
+        // 每小时 ISK 用汇总里的利润，和对比表、汇总写的一样
+        const { profit } = objective === 'maxIskPerHour' ? summarize(target) : (capital ?? { profit: Number.NaN });
         return {
-          score: capital && { peak: capital.peak.total, profit: capital.profit, perDay: capital.yieldPerDay ?? Number.NaN },
+          score: capital && { peak: capital.peak.total, profit, perDay: capital.yieldPerDay ?? Number.NaN, perHour: iskPerHour(profit, found?.seconds) ?? Number.NaN },
           open: new Set([...target.nodes.values()].flatMap((node) => (swappable(node.typeID) && !node.self && node.fromStock < node.demand ? [node.typeID] : []))),
           value: target,
         };

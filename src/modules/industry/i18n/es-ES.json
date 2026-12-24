@@ -558,21 +558,20 @@
       "profit": "Beneficio",
       "margin": "Margen {value}",
       "perTaskHour": "ISK / hora de trabajo",
-      "perCriticalHour": "ISK / hora de ruta crítica",
-      "perCriticalHourShort": "ISK/h",
       "critical": "Ruta crítica",
       "criticalNote": "Tiempo total de trabajos {total} (con huecos suficientes: ruta crítica)",
       "jobs": "Trabajos",
       "surplus": "Producción extra: {name} × {n}",
       "makespan": "Termina con límite de ranuras",
       "makespanNote": "Tras asignar a personajes; {rounds} ronda(s) en la ranura más ocupada",
-      "perMakespanHour": "ISK / hora con límite de ranuras",
       "surplusCost": "Retenido en sobrantes",
       "surplusNote": "La producción extra se muestra aparte a su coste y no cuenta en el beneficio.",
       "surplusItems": "Lista de sobrantes ({n})",
       "more": "Más datos",
       "originals": "Planos originales comprados",
-      "originalsNote": "Reutilizables y revendibles; no cuentan en el coste ni en el beneficio"
+      "originalsNote": "Reutilizables y revendibles; no cuentan en el coste ni en el beneficio",
+      "perHour": "ISK / hora (tiempo total)",
+      "perHourShort": "ISK/h"
     },
     "jobs": {
       "activity": "Actividad",
@@ -720,14 +719,14 @@
       "objectiveLabel": "Objetivo",
       "objective": {
         "minCost": "Menor coste",
-        "maxIskPerHour": "Mayor beneficio por hora de trabajo",
+        "maxIskPerHour": "Más ISK por hora",
         "minTime": "Menor tiempo",
         "minCapital": "Menor capital inmovilizado",
         "maxReturn": "Mayor rentabilidad del capital"
       },
       "objectiveNote": {
-        "minCost": "Elige comprar o fabricar por objeto para minimizar el ISK total (materiales + trabajos + invención esperada). Con precios de venta fijos, el menor coste es también el mayor beneficio. Si indicas un valor por hora de trabajo, cada hora también cuenta como coste.",
-        "maxIskPerHour": "Maximiza beneficio ÷ horas de trabajo totales (iterativo). Los planes sin trabajos no tienen cifra por hora y se omiten; el valor de abajo es un mínimo.",
+        "minCost": "Elige comprar o fabricar por objeto para minimizar el ISK total (materiales + trabajos + invención esperada). Con precios de venta fijos, el menor coste es también el mayor beneficio. Si indicas un valor por hora de trabajo, cada hora también cuenta como coste. Las horas de trabajo solo cuentan los trabajos que ocupan una ranura de industria, no los planetas ni la minería.",
+        "maxIskPerHour": "Maximiza beneficio ÷ tiempo total. El tiempo total va desde el inicio hasta tener listos los productos, sin importar cuántas ranuras se usen. Se cambia cada componente entre comprar y fabricar; el origen de los planos, los planetas y el transporte quedan como están.",
         "minTime": "Finalización más rápida: se compra todo lo que tiene precio, pero los objetivos se fabrican.",
         "minCapital": "Prueba a comprar o fabricar cada componente, recorre todo el plan en el tiempo y busca el máximo más bajo. El origen de los planos, la producción planetaria y el transporte no cambian.",
         "maxReturn": "Prueba a comprar o fabricar cada componente y busca la mayor rentabilidad diaria (beneficio ÷ capital medio ÷ días). Sin plazo de venta, solo cuenta hasta tener los productos listos. El origen de los planos, la producción planetaria y el transporte no cambian."
@@ -749,8 +748,6 @@
       "reason": {
         "noBuyPrice": "Sin precio de compra"
       },
-      "capacityDropped": "Límite de ranuras: estos objetos se compran en vez de fabricarse para no salir de la ventana de planificación: {names}",
-      "capacityOver": "Se sigue superando el límite de horas de ranura: las fabricaciones restantes están fijadas o son los objetivos.",
       "minProfit": "Beneficio mínimo (ISK)",
       "budget": "Máximo inmovilizado (ISK)",
       "noLimit": "Sin límite",
@@ -763,7 +760,9 @@
       "unmetProfit": "Ninguna opción alcanza ese beneficio. El mayor encontrado es",
       "unmetBudget": "Ninguna opción da beneficio y respeta el límite. La más cercana: beneficio",
       "compare": "Comparar capital",
-      "allLoss": "Ninguna opción probada da beneficio, así que la rentabilidad no significa nada aquí. Usa menor coste o menor capital inmovilizado. El mejor beneficio encontrado es"
+      "allLoss": "Ninguna opción probada da beneficio, así que la rentabilidad no significa nada aquí. Usa menor coste o menor capital inmovilizado. El mejor beneficio encontrado es",
+      "allLossHour": "Ninguna opción probada da beneficio, así que no se puede comparar el ISK por hora. Usa el menor coste. El mejor beneficio encontrado es",
+      "unknownTime": "No se puede calcular el tiempo total: falta un precio o ningún personaje puede hacer los trabajos."
     },
     "inv": {
       "t2": "Copia de plano T2",
@@ -859,9 +858,8 @@
       "placeholder": "Predeterminado: {name}",
       "importSkills": "Importar habilidades de los personajes conectados ({n})",
       "maxJobHours": "Horas máximas por trabajo (0 = sin límite)",
-      "windowHours": "Ventana de planificación (0 = sin límite)",
       "countRunning": "Contar la producción de los trabajos en curso como existencias",
-      "settingsNote": "Los trabajos se dividen por ejecuciones del plano y tu límite de horas; cada trabajo redondea sus propios materiales, por lo que el total puede subir un poco. La ventana solo importa en «Mayor beneficio por hora de trabajo»: limita las horas de ranura que puede usar el plan.",
+      "settingsNote": "Los trabajos se dividen por ejecuciones del plano y tu límite de horas; cada trabajo redondea sus propios materiales, por lo que el total puede subir un poco.",
       "colMember": "Personaje",
       "colTasks": "Trabajos",
       "colRounds": "Rondas",

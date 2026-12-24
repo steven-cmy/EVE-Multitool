@@ -25,8 +25,6 @@ export interface CrewState {
   manual: Record<string, string>;
   /** 每个任务最长小时（0 = 只受蓝图流程数与 30 天限制） */
   maxJobHours: number;
-  /** 计划窗口小时（0 = 不限）：maxIskPerHour 在窗口内的槽位秒数里挑要自造的 */
-  windowHours: number;
   /** 把 ESI 在跑的制造 / 反应任务的产出算作库存 */
   countRunning: boolean;
   /** 批次数与是否把多余产物结转到下一轮 */
@@ -40,7 +38,6 @@ export const defaultCrew = (): CrewState => ({
   memberIds: [],
   manual: {},
   maxJobHours: 0,
-  windowHours: 0,
   countRunning: false,
   rounds: 1,
   carry: true,
@@ -61,7 +58,6 @@ export function parseCrew(raw: unknown): CrewState {
       : [],
     manual,
     maxJobHours: finiteNonNegative(v.maxJobHours),
-    windowHours: finiteNonNegative(v.windowHours),
     countRunning: v.countRunning === true,
     rounds: Math.min(MAX_ROUNDS, Math.max(1, rounds)),
     carry: v.carry !== false,

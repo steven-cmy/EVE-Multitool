@@ -125,18 +125,6 @@ describe('optimize（动态规划）', () => {
     );
   });
 
-  it('maxIskPerHour：每任务小时利润不低于 minCost 方案', () => {
-    const revenue = 3 * 100_000 + 2 * 2_000;
-    const score = (plan: ResolvedPlan) => ({
-      profit: revenue - costOf(plan),
-      seconds: plan.totalSeconds,
-    });
-    const perHour = (plan: ResolvedPlan) => (plan.totalSeconds > 0 ? (score(plan).profit / plan.totalSeconds) * 3600 : -Infinity);
-    const byCost = optimize(input({ objective: 'minCost' }));
-    const byRate = optimize(input({ objective: 'maxIskPerHour', score }));
-    expect(perHour(byRate.plan)).toBeGreaterThanOrEqual(perHour(byCost.plan) - 1e-6);
-  });
-
   it('不收敛时给 iterations 警告（把上限压到 1 次）', () => {
     const result = optimize(input({ maxIterations: 1 }));
     expect(result.converged || result.warnings.some((w) => w.kind === 'iterations')).toBe(true);

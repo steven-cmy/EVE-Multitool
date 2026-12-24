@@ -34,7 +34,7 @@ describe('summarizePlan', () => {
     expect(summary.goodsCost).toBe(summarizePlan(two, prices, prices, tradeRates(5, 5)).goodsCost);
     expect(summary.goodsCost).toBeGreaterThan(0);
     expect(summary.profit).toBeNaN();
-    expect([summary.margin, summary.perTaskHour, summary.perCriticalHour]).toEqual([undefined, undefined, undefined]);
+    expect([summary.margin, summary.perTaskHour]).toEqual([undefined, undefined]);
   });
 
   it('黄金样例：全造 Ship ×10 的材料、任务费、收入与利润', () => {
@@ -53,7 +53,6 @@ describe('summarizePlan', () => {
     expect(summary.inventionCost).toBe(0);
     expect(summary.margin).toBeCloseTo(summary.profit / summary.goodsCost, 10);
     expect(summary.perTaskHour).toBeCloseTo((summary.profit / plan.totalSeconds) * 3600, 6);
-    expect(summary.perCriticalHour).toBeCloseTo((summary.profit / plan.criticalSeconds) * 3600, 6);
     // 一共 5 个任务：Ship 1 + Widget 1 + Component 1 …… 关键路径比总工作时间短
     expect(plan.criticalSeconds).toBeLessThanOrEqual(plan.totalSeconds);
     // Component 需要 45，两流程造 50：多的 5 个按单位造价列成余料

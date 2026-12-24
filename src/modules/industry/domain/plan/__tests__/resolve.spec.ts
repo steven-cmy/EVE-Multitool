@@ -149,7 +149,7 @@ describe('resolvePlan', () => {
     expect(plan.totalSeconds).toBe(plan.jobs.reduce((sum, job) => sum + job.seconds, 0));
   });
 
-  it('自产的原料：不进采购清单、按手填单价计，耗时计入', () => {
+  it('自产的原料：不进采购清单、按手填单价计，要等多久另外记，不算任务小时', () => {
     const plan = resolvePlan({
       ...base(),
       targets: [{ typeID: T.component, quantity: 25 }],
@@ -158,6 +158,7 @@ describe('resolvePlan', () => {
     const trit = plan.nodes.get(T.trit)!;
     expect(trit.self).toBeDefined();
     expect(trit.seconds).toBe(Math.round((trit.demand / 1000) * 3600));
+    expect(plan.totalSeconds).toBe(plan.jobs.reduce((sum, job) => sum + job.seconds, 0));
   });
 });
 
