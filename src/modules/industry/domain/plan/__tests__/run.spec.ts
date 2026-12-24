@@ -13,7 +13,6 @@ import {
   projectTimes,
   recordPart,
   resetStep,
-  runTotals,
   shortages,
   startStep,
   stepState,
@@ -22,6 +21,7 @@ import {
   type PlanRun,
   type RunStep,
 } from '../run';
+import { runTotals } from '../runStock';
 import { acceptMatch, doingJobs, matchJobs } from '../runMatch';
 import { buildSteps, diffRuns, openLinks, remainingTargets, replaceOpen, startRun, stockCargo, withArrivals } from '../runSteps';
 import type { RawJob } from '../running';
@@ -200,7 +200,7 @@ describe('更新进度', () => {
     const buy = find(run, 'buy', T.trit);
     const { cost } = runTotals(run, NOW);
     expect(runTotals(finishStep(run, buy.id, NOW), NOW).cost).toBeCloseTo(cost, 6);
-    expect(runTotals(finishStep(run, buy.id, NOW, { paid: buy.cost! + 1000 }), NOW).cost).toBeCloseTo(cost + 1000, 6);
+    expect(runTotals(finishStep(run, buy.id, NOW, { paid: buy.cost! + 1000 }), NOW).spent).toBeCloseTo(buy.cost! + 1000, 6);
     const unknown = { ...run, steps: run.steps.map((step) => (step.id === buy.id ? { ...step, cost: undefined } : step)) };
     expect(runTotals(unknown, NOW).cost).toBeNaN();
   });

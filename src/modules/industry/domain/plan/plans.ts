@@ -8,6 +8,8 @@ import type { FacilityProfile } from './types';
 export const LEGACY_PLAN_ID = 'current';
 /** 所有计划共用的选择单独占一行 */
 export const SHARED_ID = 'shared';
+/** 囤货也是所有计划共用，单独一行 */
+export const STOCKPILE_ID = 'stockpile';
 
 /** 换计划时不变的部分：蓝图库、技能来源、价格档案 */
 export type SharedChoices = Pick<PlanState, 'library' | 'characterId' | 'characterChosen' | 'priceId'>;

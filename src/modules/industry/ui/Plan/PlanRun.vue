@@ -7,6 +7,7 @@ import type { PlanExecution } from '@/modules/industry/store/usePlanRun';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import PlanLeftovers from './PlanLeftovers.vue';
 import PlanReplan from './PlanReplan.vue';
 import PlanRunActual from './PlanRunActual.vue';
 import PlanRunStep from './PlanRunStep.vue';
@@ -105,6 +106,8 @@ const updated = computed(() => crew.updatedAt('jobs'));
         <dd><PriceText v-if="Number.isFinite(totals.spent)" inline compact :value="totals.spent" /><template v-else>—</template></dd>
       </div>
     </dl>
+    <p v-if="!stuck.length && totals.surplus >= 1" class="bp-note">{{ i18n.t('plan.pile.surplusIn') }} <PriceText inline compact :value="totals.surplus" /></p>
+    <PlanLeftovers v-if="run.finishedAt" :data="data" :execution="execution" :name-of="nameOf" />
 
     <template v-if="!run.finishedAt">
       <n-alert v-if="issues.length || stuck.length || drifted" type="warning" :bordered="false">

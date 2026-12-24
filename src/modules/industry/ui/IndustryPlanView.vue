@@ -15,6 +15,8 @@ import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
 import PlanGantt from '@/modules/industry/ui/Plan/PlanGantt.vue';
 import PlanChainNav from '@/modules/industry/ui/Plan/PlanChainNav.vue';
 import PlanSwitcher from '@/modules/industry/ui/Plan/PlanSwitcher.vue';
+import PlanScale from '@/modules/industry/ui/Plan/PlanScale.vue';
+import PlanStockpile from '@/modules/industry/ui/Plan/PlanStockpile.vue';
 import PlanSummary from '@/modules/industry/ui/Plan/PlanSummary.vue';
 import PlanFlow from '@/modules/industry/ui/Plan/PlanFlow.vue';
 import PlanTree from '@/modules/industry/ui/Plan/PlanTree.vue';
@@ -25,6 +27,8 @@ import ShoppingList from '@/modules/industry/ui/Plan/ShoppingList.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
+import { pileTotal } from '@/modules/industry/domain/plan/stockpile';
+import { surplusLasts } from '@/modules/industry/domain/plan/scale';
 import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanRun from '@/modules/industry/ui/Plan/PlanRun.vue';
@@ -204,10 +208,10 @@ const setAll = (method: 'buy' | 'build') => {
 };
 const anyBuilt = computed(() => buildIds.value.some((typeID) => !targetIds.value.has(typeID)));
 /** 用了库存抵扣：树上能看出哪些材料不够 */
-const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning);
+const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning || !!data.pile.value);
 
 // ---- 标签与抽屉 ----
-const TABS = ['shopping', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'library'] as const;
+const TABS = ['shopping', 'freight', 'jobs', 'crew', 'optimize', 'facilities', 'profiles', 'batches', 'stockpile', 'library'] as const;
 const tab = ref<(typeof TABS)[number]>('shopping');
 
 // 从星图带回路线：?key=<哪一段路>&from=&to=&…，等星系数据下载好再采用
@@ -249,7 +253,19 @@ const stockValue = computed(() => {
   if (data.pricesLoading.value) return undefined;
   let total = 0;
   for (const node of stockUsed.value)
-    total += node.fromStock * (data.materialPrices.value.get(node.typeID) ?? 0);
+    total += node.fromStock * (data.materialPrices.value.get(node.typeID) ?? Number.NaN);
+  return Number.isFinite(total) ? total : undefined;
+});
+/** 用掉的囤货当初花了多少，不用它、现在卖掉能拿多少 */
+const pileValue = computed(() => {
+  const { pile } = data;
+  if (!pile.value || data.pricesLoading.value) return undefined;
+  const share = 1 - data.fees.rates.value.salesTax - (data.fees.brokerApplies.value ? data.fees.rates.value.brokerFee : 0);
+  const total = { cost: 0, sell: 0 };
+  for (const [typeID, quantity] of pileTotal(pile.value)) {
+    total.cost += quantity * pile.value.unit.get(typeID)!;
+    total.sell += quantity * (data.productPrices.value.get(typeID) ?? Number.NaN) * share;
+  }
   return total;
 });
 const facilityDrawer = ref(false);
@@ -386,6 +402,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :prices-loading="data.pricesLoading.value"
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
+          :stock="pileValue"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
@@ -513,9 +530,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             @filter="(value) => (onlyDisagree = value)"
           />
         </section>
-        <section v-show="tab === 'batches'">
+        <section v-if="tab === 'batches'" class="bp-body">
+          <PlanScale :data="data" />
           <PlanBatches
             :surplus="data.surplus.value"
+            :costs="data.costs.value?.surplus"
+            :lasts="surplusLasts(plan)"
             :rounds="store.state.crew.rounds"
             :carry="store.state.crew.carry"
             :preview="data.roundsPreview.value"
@@ -573,6 +593,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :fees="data.fees"
           />
         </section>
+        <section v-if="tab === 'stockpile'">
+          <PlanStockpile :data="data" :name-of="nameOf" />
+        </section>
         <section v-show="tab === 'library'">
           <PlanLibrary
             :owned="data.owned"
@@ -606,6 +629,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           :prices-loading="data.pricesLoading.value"
           :progress="data.priceProgress.value"
           :schedule="data.assignment.value"
+          :stock="pileValue"
           :steps="data.steps.value"
           :delivered="data.gantt.value?.delivered"
           @costs="openCosts"
@@ -674,7 +698,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   align-self: flex-start;
 }
 .plan-tabs {
+  flex-wrap: wrap;
   margin-top: var(--s3);
+}
+.plan-tabs > button {
+  flex: none;
+  white-space: nowrap;
 }
 .plan-bar {
   position: fixed;

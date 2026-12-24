@@ -594,7 +594,8 @@
       "batches": "Lotes y sobrante",
       "crew": "Personajes y ranuras",
       "optimize": "Optimización",
-      "freight": "Transporte"
+      "freight": "Transporte",
+      "stockpile": "Reservas"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -1173,6 +1174,56 @@
         "apply": "Aplicar"
       },
       "unsure": "Se sabrá al replanificar"
+    },
+    "pile": {
+      "title": "Reservas",
+      "note": "Aquí queda lo que sobra de los planes terminados, con lo que costó. Los planes siguientes lo usan primero y compran o fabrican el resto. Común a todos los planes.",
+      "place": "Lugar de las reservas",
+      "follow": "Igual que la producción",
+      "use": "Usar primero las reservas en este plan",
+      "running": "El plan está en marcha; las reservas necesarias se retiraron al empezar.",
+      "elsewhere": "Hay reservas en otros lugares. Haz clic para usarlas:",
+      "kinds": "{place} · {n} tipos",
+      "failed": "No se pudieron guardar las reservas en este dispositivo.",
+      "mismatch": "Los personajes elegidos tienen menos de lo anotado. Puede que el registro esté anticuado o que esté en un hangar de la corporación:",
+      "mismatchItem": "{name}: anotado {n}, en activos {seen}",
+      "empty": "Aún no hay reservas en {place}.",
+      "item": "Objeto",
+      "quantity": "Cantidad",
+      "unit": "Coste unitario medio",
+      "cost": "Coste",
+      "sell": "Vender ahora",
+      "gain": "Ganancia al vender",
+      "used": "Usado en este plan",
+      "unknown": "Desconocido",
+      "total": "Total",
+      "sellNote": "“Vender ahora” usa los precios de producto, descontados impuestos y comisiones. Sin coste unitario, se valora al precio actual del material.",
+      "manual": "Añadir a mano",
+      "pick": "Buscar objetos…",
+      "surplusIn": "El coste no incluye lo que sobra, que supone",
+      "leftTitle": "Sobran {n} tipos de objetos",
+      "leftNote": "Si los guardas en las reservas, los planes siguientes los usarán primero. Las copias de planos sobrantes no se anotan.",
+      "leftCost": "Costaron",
+      "store": "Guardar en reservas",
+      "stored": "Guardado en las reservas de {place}.",
+      "away": "Algunos objetos están en {from}. Llévalos antes de anotarlos en {to}.",
+      "usedCost": "Reservas usadas",
+      "usedSell": "Vendidas ahora"
+    },
+    "scale": {
+      "title": "Fabricar más de una vez",
+      "note": "Un lote son todos los objetivos actuales. Fabricar más reduce la pérdida por redondeo y reparte el coste de cada viaje, pero inmoviliza más ISK.",
+      "running": "El plan está en marcha. Vuelve a planificación para comparar.",
+      "flat": "Fabricar más apenas ahorra.",
+      "enough": "Con {n} lotes ya se consigue casi todo el ahorro. Más allá, sobre todo inmovilizas más ISK.",
+      "factor": "Lotes",
+      "unit": "Coste por lote",
+      "saved": "Ahorro por lote",
+      "total": "ISK necesario",
+      "lasts": "Sobrantes para hasta (lotes)",
+      "lastsItem": "alcanza para {n} lotes más",
+      "time": "Duración",
+      "foot": "El coste incluye el transporte, no los sobrantes. No se consideran existencias, reservas ni el efecto de grandes órdenes en el mercado."
     }
   },
   "prices": {

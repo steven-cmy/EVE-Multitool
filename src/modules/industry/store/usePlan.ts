@@ -46,7 +46,10 @@ import { buildGantt } from '@/modules/industry/domain/plan/gantt';
 import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
-import { buildSteps, openLinks, remainingTargets, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
+import { buildSteps, openLinks, pileLedger, remainingTargets, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
+import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
+import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain/plan/scale';
+import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
 import { doingJobs } from '@/modules/industry/domain/plan/runMatch';
 import { shoppingLines } from '@/modules/industry/domain/plan/shopping';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
@@ -78,7 +81,11 @@ export function usePlan() {
   const owned = usePlanOwned();
   const { industry: sharedSkills } = useSkillChoiceStore();
 
-  onMounted(() => void store.load());
+  const stockpile = useStockpileStore();
+  onMounted(() => {
+    void store.load();
+    void stockpile.load();
+  });
 
   // ---- 执行中：下面全部计算只算剩下还没开始的部分 ----
   const run = computed(() => store.state.run);
@@ -337,6 +344,12 @@ export function usePlan() {
     return free;
   });
 
+  // ---- 囤货：执行中不再另外拿，开始时用到的已经记在流水里 ----
+  const pilePlace = computed(() => store.state.stock.pilePlace ?? facilityOf('manufacturing').systemID);
+  const pileStock = computed(() =>
+    run.value || !store.state.stock.usePile ? new Map<number, number>() : new Map(stockpile.items.filter((item) => item.place === pilePlace.value).map((item) => [item.typeID, item.quantity])),
+  );
+
   // ---- 价格 ----
   const universe = computed(() =>
     bookReady.value
@@ -351,9 +364,10 @@ export function usePlan() {
       engineering: facilityOf('manufacturing').systemID,
       reaction: facilityOf('reaction').systemID,
       products: destinationSystemId ?? systemOfLocation(priceProfile.value.products.location),
+      stockpile: run.value ? run.value.sites.stockpile : pileStock.value.size ? pilePlace.value : undefined,
     };
   });
-  const industryPrices = useIndustryPrices(computed(() => (universe.value.length ? [...new Set([...universe.value, ...ISOTOPES])] : [])));
+  const industryPrices = useIndustryPrices(computed(() => [...new Set([...universe.value, ...(universe.value.length ? ISOTOPES : []), ...stockpile.items.map((item) => item.typeID)])]));
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
   const priceProgress = industryPrices.progress;
@@ -374,8 +388,18 @@ export function usePlan() {
     productPrices: productPrices.value,
     contexts: freightData.contexts.value,
   }));
-  /** 执行中：手上的货不在要用的地方，也要运 */
-  const cargoOf = (target: ResolvedPlan) => (ledger.value ? stockCargo(target, freightSites.value, ledger.value, store.state.targets) : undefined);
+  const usedPile = (target: ResolvedPlan) => (pileStock.value.size ? pileUse(target, pilePlace.value, stockpile.items, materialPrices.value) : undefined);
+  /** 手上的货：执行中看流水，规划时是要用的囤货 */
+  const ledgerFor = (target: ResolvedPlan) => {
+    if (ledger.value) return ledger.value;
+    const used = usedPile(target);
+    return used && pileLedger(target, used);
+  };
+  /** 手上的货不在要用的地方，也要运 */
+  const cargoOf = (target: ResolvedPlan) => {
+    const have = ledgerFor(target);
+    return have && stockCargo(target, freightSites.value, have, ledger.value ? store.state.targets : []);
+  };
   const freightOf = (target: ResolvedPlan) => planFreight(target, { ...freightInput.value, extra: cargoOf(target) });
   /** 这份计划里用到某种材料的只有反应 */
   const reactionOnly = computed(() => {
@@ -410,9 +434,10 @@ export function usePlan() {
   const stock = computed(() => {
     // 开始执行时用到的库存已经记在流水里，不再另外扣一次
     if (onHand.value) return Object.fromEntries([...onHand.value].map(([typeID, quantity]) => [typeID, Math.floor(quantity + 1e-6)]));
-    if (!store.state.crew.countRunning || !bookReady.value) return owned.stock.value;
+    const have = stockWithPile(owned.stock.value, store.state.stock.enabled ? owned.esiStock.value : {}, pileStock.value);
+    if (!store.state.crew.countRunning || !bookReady.value) return have;
     const inProgress = Object.fromEntries(inProgressOutputs(crew.allRunning.value, book.value));
-    return mergeStock(owned.stock.value ?? {}, inProgress);
+    return mergeStock(have ?? {}, inProgress);
   });
   /** 目标一定要造，组件默认买，选了「自己造」才展开下一层 */
   const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
@@ -424,7 +449,7 @@ export function usePlan() {
     env.value && bookReady.value && store.ready && resolvers.value
       ? resolvePlan({
           targets: goals.value,
-          onHand: onHand.value,
+          onHand: onHand.value ?? (pileStock.value.size ? pileStock.value : undefined),
           overrides: methods.value,
           autoMethod,
           book: book.value,
@@ -442,9 +467,13 @@ export function usePlan() {
   const { rates, brokerApplies } = fees;
   const pricesLoading = industryPrices.loading;
 
-  const summarize = (target: ResolvedPlan) =>
-    summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: freightOf(target) });
+  const summarize = (target: ResolvedPlan) => {
+    const moved = freightOf(target);
+    return summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock) });
+  };
   const freight = computed(() => (plan.value ? freightOf(plan.value) : undefined));
+  /** 这份计划用掉的囤货 */
+  const pile = computed(() => (plan.value ? withPileFreight(usedPile(plan.value), freight.value?.stock) : undefined));
   /** 图上标运输用：每种物品的运费和时间，两个物品之间走哪一段路 */
   const itemFreight = computed(() => (freight.value ? freightByItem(freight.value, freightInput.value) : undefined));
   const edgeLeg = (from: number, to: number) =>
@@ -513,9 +542,9 @@ export function usePlan() {
   const shopping = computed(() => (plan.value ? shoppingLines(plan.value, materialPrices.value, onHand.value) : []));
 
   /** 每个物品的单价：买的是市场价，自己造的是单位造价 */
-  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value, freight.value) : undefined));
+  const costs = computed(() => (plan.value && !pricesLoading.value ? planCosts(plan.value, materialPrices.value, freight.value, pile.value) : undefined));
   /** 成本构成，和从售价到利润依次扣掉的各项 */
-  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, materialPrices.value, freight.value) : undefined));
+  const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, materialPrices.value, freight.value, pile.value) : undefined));
   const steps = computed(() =>
     summary.value && breakdown.value ? priceSteps(summary.value, breakdown.value.of().parts, rates.value, brokerApplies.value) : undefined,
   );
@@ -548,7 +577,8 @@ export function usePlan() {
     if (!plan.value || !freight.value) return undefined;
     const base = planTransport(plan.value, freight.value, freightSites.value);
     const extra = cargoOf(plan.value);
-    return ledger.value && extra ? withArrivals(base, plan.value, freight.value, freightSites.value, ledger.value, extra, now.value) : base;
+    const have = ledgerFor(plan.value);
+    return have && extra ? withArrivals(base, plan.value, freight.value, freightSites.value, have, extra, now.value) : base;
   });
   const assignment = computed(() =>
     plan.value && bookReady.value && members.value.length > 0
@@ -610,8 +640,38 @@ export function usePlan() {
     };
   });
 
+  /** 一次多做几份会怎样；不算库存和囤货，免得头几份因为有现成的显得便宜。只在打开那一页时才算 */
+  const scaling = computed(() => {
+    const [current, resolve] = [env.value, resolvers.value];
+    if (run.value || !current || !resolve || !bookReady.value || pricesLoading.value || !store.state.targets.length) return undefined;
+    const rows = SCALE_FACTORS.map((factor) => {
+      const target = resolvePlan({
+        targets: store.state.targets.map(({ typeID, quantity }) => ({ typeID, quantity: quantity * factor })),
+        overrides: methods.value,
+        autoMethod,
+        book: book.value,
+        env: current,
+        selfSources: store.state.selfSources,
+        library: owned.libraryOf,
+        inventionOption: resolve.inventionOption,
+        bpcPurchase: resolve.bpcPurchase,
+      });
+      const moved = planFreight(target, freightInput.value);
+      const total = summarizePlan(target, materialPrices.value, productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved });
+      const placed = members.value.length
+        ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value) })
+        : undefined;
+      return scaleRow(factor, target, total, placed?.makespan);
+    });
+    return { rows, enough: enoughFactor(rows) };
+  });
+
   return {
     store,
+    stockpile,
+    pile,
+    pilePlace,
+    scaling,
     owned,
     crew,
     members,

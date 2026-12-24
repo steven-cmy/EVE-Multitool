@@ -125,6 +125,8 @@ export interface FreightSites {
   reaction: number;
   /** 成品卖到哪里 */
   products?: number;
+  /** 要用的囤货放在哪里 */
+  stockpile?: number;
 }
 
 export interface Cargo {
@@ -187,6 +189,9 @@ export function possibleLegs(sites: FreightSites): Omit<Cargo, 'items'>[] {
     ['in', sites.materials, sites.reaction],
     ['move', sites.reaction, sites.engineering],
     ['move', sites.engineering, sites.reaction],
+    ...(sites.stockpile && sites.stockpile !== sites.materials
+      ? ([['move', sites.stockpile, sites.engineering], ['move', sites.stockpile, sites.reaction]] as [LegKind, number, number][])
+      : []),
     ['out', sites.engineering, sites.products],
     ['out', sites.reaction, sites.products],
   ];
@@ -331,6 +336,8 @@ export interface FreightCosts {
   unit: ReadonlyMap<number, number>;
   /** 某个 T2 产物的发明材料的运费 */
   science: ReadonlyMap<number, number>;
+  /** 已经有的货运到生产地点，每种一共多少运费 */
+  stock: ReadonlyMap<number, number>;
   /** 材料和中间品的运费合计 */
   inbound: number;
   /** 成品运出去的运费 */
@@ -403,8 +410,14 @@ export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreigh
     const node = plan.nodes.get(typeID)!;
     return [typeID, cost / (node.demand - node.fromStock)] as const;
   }));
+  const stock = new Map<number, number>();
+  for (const [key, items] of input.extra ?? []) {
+    const leg = byKey.get(key);
+    if (!leg || leg.kind === 'out' || leg.estimate.cost === 0) continue;
+    for (const [typeID, quantity] of items) stock.set(typeID, (stock.get(typeID) ?? 0) + legItemCost(leg, typeID, quantity, input));
+  }
   const sum = (kinds: LegKind[]) => legs.filter((leg) => kinds.includes(leg.kind)).reduce((cost, leg) => cost + leg.estimate.cost, 0);
-  return { legs, unit, science, inbound: sum(['in', 'move']), outbound: sum(['out']) };
+  return { legs, unit, science, stock, inbound: sum(['in', 'move']), outbound: sum(['out']) };
 }
 
 /** 比较买和造用的运费：买的材料运到要用它的地方，自己造的组件搬到下一步要用它的地方；都按装满算 */

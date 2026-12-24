@@ -9,6 +9,7 @@ import { planCosts, type SurplusCost } from './costs';
 import type { FreightCosts } from './freight';
 import type { LibraryEntry } from './library';
 import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
+import { nodeSpend, scienceSpend, type PileUse } from './stockpile';
 import type { PlanEnv } from './env';
 import type { InventionOption } from './chain';
 import type { Recipe } from './types';
@@ -58,6 +59,8 @@ export interface PlanSummary {
   jobFees: number;
   /** 发明成本：尝试次数 × (任务费 + 拷贝费 + 材料)，期望值 */
   inventionCost: number;
+  /** 用掉的囤货当初花的钱；抵掉的发明材料算在发明成本里 */
+  stockCost: number;
   /** 材料和中间品的运费 */
   freightIn: number;
   /** 成品运去卖的运费，不算进成品的成本 */
@@ -86,6 +89,8 @@ export interface SummaryOptions {
   /** 挂卖单才收经纪费；直接卖给买单传 false */
   brokerApplies: boolean;
   freight?: FreightCosts;
+  /** 用掉的囤货 */
+  pile?: PileUse;
 }
 
 export function summarizePlan(
@@ -126,7 +131,7 @@ export function summarizePlan(
   let inventionCost = 0;
   for (const use of plan.inventions) {
     const cost = inventionTotalCost(use, (typeID) => materialPrices.get(typeID));
-    inventionCost += cost.missing.length > 0 ? Number.NaN : cost.cost;
+    inventionCost += (cost.missing.length > 0 ? Number.NaN : cost.cost) + scienceSpend(use, materialPrices, options.pile).cost;
     for (const id of cost.missing) missingMaterials.add(id);
   }
 
@@ -134,9 +139,11 @@ export function summarizePlan(
 
   const freightIn = options.freight?.inbound ?? 0;
   const freightOut = options.freight?.outbound ?? 0;
-  const totalCost = materialCost + jobFees + inventionCost + freightIn;
+  let stockCost = 0;
+  for (const node of plan.nodes.values()) stockCost += nodeSpend(node, options.pile).cost;
+  const totalCost = materialCost + stockCost + jobFees + inventionCost + freightIn;
   const netRevenue = gross - fees;
-  const { surplus, surplusCost } = planCosts(plan, materialPrices, options.freight);
+  const { surplus, surplusCost } = planCosts(plan, materialPrices, options.freight, options.pile);
   const goodsCost = totalCost - surplusCost;
   const profit = netRevenue - freightOut - goodsCost;
   const perHour = (seconds: number) => (seconds > 0 && !Number.isNaN(profit) ? (profit / seconds) * 3600 : undefined);
@@ -148,6 +155,7 @@ export function summarizePlan(
     materialCost,
     jobFees,
     inventionCost,
+    stockCost,
     freightIn,
     freightOut,
     totalCost,

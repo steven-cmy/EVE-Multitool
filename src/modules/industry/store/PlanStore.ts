@@ -14,10 +14,12 @@ import { defaultFacility } from '@/modules/industry/domain/plan/profiles';
 import { defaultLeg, type LegSettings } from '@/modules/industry/domain/plan/freight';
 import { mergeStock, type ManualBlueprint, type Stock } from '@/modules/industry/domain/plan/library';
 import type { PlanRun } from '@/modules/industry/domain/plan/run';
+import { leftoversOf, unusedPile } from '@/modules/industry/domain/plan/runStock';
 import type { InventionDecision } from '@/modules/industry/domain/plan/optimize';
 import {
   LEGACY_PLAN_ID,
   SHARED_ID,
+  STOCKPILE_ID,
   addBlueprints,
   blankLike,
   cleanName,
@@ -30,6 +32,7 @@ import {
   type SavedPlan,
 } from '@/modules/industry/domain/plan/plans';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
 
 /** 第一份计划的 id 固定，两个标签页同时第一次打开也只会有一份 */
 const FIRST_PLAN_ID = 'plan-first';
@@ -103,7 +106,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     const rows = stored ?? [];
     const legacy = rows.find((row) => row.id === LEGACY_PLAN_ID);
     const sharedRow = rows.find((row) => row.id === SHARED_ID);
-    const list = rows.filter((row) => row.id !== LEGACY_PLAN_ID && row.id !== SHARED_ID).map((row) => parseSavedPlan(row.id, row.data));
+    const list = rows.filter((row) => row.id !== LEGACY_PLAN_ID && row.id !== SHARED_ID && row.id !== STOCKPILE_ID).map((row) => parseSavedPlan(row.id, row.data));
     // 第一次用多份计划：以前那份搬成第一份
     if (!sharedRow && list.length === 0 && legacy) list.push({ ...record('', parsePlanState(legacy.data)), id: FIRST_PLAN_ID });
     const shared = sharedRow ? parseShared(sharedRow.data) : sharedOf(list[0]?.state ?? defaultPlanState());
@@ -224,6 +227,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     clearTimeout(saving);
     const id = activeId.value;
     const blank = blankLike(state.value);
+    await returnPile();
     await db.Plans.delete(id).catch(() => (saveFailed.value = true));
     plans.value = plans.value.filter((entry) => entry.id !== id);
     if (plans.value.length === 0) return addPlan('', blank);
@@ -329,6 +333,12 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setStockEnabled(enabled: boolean) {
     state.value.stock.enabled = enabled;
   }
+  function setUsePile(use: boolean) {
+    state.value.stock.usePile = use;
+  }
+  function setPilePlace(systemId: number | undefined) {
+    state.value.stock.pilePlace = systemId;
+  }
   function setStockEsi(use: boolean) {
     state.value.stock.useEsi = use;
   }
@@ -388,6 +398,31 @@ export const usePlanStore = defineStore('PlanStore', () => {
   function setRun(run: PlanRun | undefined) {
     const last = run?.steps.every((step) => step.status === 'done') ? Math.max(...run.steps.map((step) => step.doneAt ?? 0)) : undefined;
     state.value.run = run && { ...run, finishedAt: last };
+  }
+
+  /** 开始执行：用到的囤货这时才拿走 */
+  function beginRun(run: PlanRun) {
+    setRun(run);
+    const taken = run.opening.filter((flow) => flow.pile);
+    if (taken.length) void useStockpileStore().take(taken);
+  }
+  /** 从囤货里拿的、还没用掉的放回去；剩下的已经入库就不用再放 */
+  async function returnPile() {
+    const { run } = state.value;
+    const back = run && !run.stored ? unusedPile(run) : [];
+    if (back.length) await useStockpileStore().put(back);
+  }
+  /** 回到规划，执行进度不留 */
+  async function endRun() {
+    await returnPile();
+    setRun(undefined);
+  }
+  /** 做完以后剩下的放进囤货 */
+  async function storeLeftovers(place: number) {
+    const { run } = state.value;
+    if (!run || run.stored) return;
+    const items = leftoversOf(run).map((item) => ({ ...item, place }));
+    if (await useStockpileStore().put(items)) state.value.run = { ...run, stored: { at: Date.now(), place } };
   }
 
   // ---- 物流 ----
@@ -476,6 +511,11 @@ export const usePlanStore = defineStore('PlanStore', () => {
     clearBlueprints,
     setStockEnabled,
     setStockEsi,
+    setUsePile,
+    setPilePlace,
+    beginRun,
+    endRun,
+    storeLeftovers,
     setStockLocations,
     setPastedStock,
     setPastedStockItem,

@@ -8,13 +8,13 @@ import {
   openBefore,
   openIssues,
   projectTimes,
-  runTotals,
   settle,
   shortages,
   startStep,
   type PlanRun,
   type RunStep,
 } from '@/modules/industry/domain/plan/run';
+import { leftoversOf, runTotals } from '@/modules/industry/domain/plan/runStock';
 import { acceptMatch, matchJobs, type MatchSuggestion } from '@/modules/industry/domain/plan/runMatch';
 import { diffRuns, replaceOpen, startRun, type RunDiff } from '@/modules/industry/domain/plan/runSteps';
 
@@ -49,10 +49,11 @@ export function usePlanRun(data: ReturnType<typeof usePlan>) {
     const fresh = data.freshSteps();
     if (!fresh || !data.plan.value) return;
     data.now.value = fresh.now;
-    store.setRun(startRun(fresh.steps, data.plan.value, fresh.sites, fresh.links, fresh.now));
+    store.beginRun(startRun(fresh.steps, data.plan.value, fresh.sites, fresh.links, fresh.now, data.pile.value));
   };
-  /** 回到规划，执行进度不留 */
-  const stop = () => store.setRun(undefined);
+  const stop = () => store.endRun();
+  /** 做完以后剩下的东西 */
+  const leftovers = computed(() => (run.value?.finishedAt ? leftoversOf(run.value) : []));
   const update = (change: (run: PlanRun, at: number) => PlanRun) => {
     if (!run.value) return;
     const at = Date.now();
@@ -146,6 +147,7 @@ export function usePlanRun(data: ReturnType<typeof usePlan>) {
     canStart,
     start,
     stop,
+    leftovers,
     update,
     before,
     mark,

@@ -106,6 +106,10 @@ export interface PlanState {
     pasted: Stock;
     /** 是否启用抵扣（关闭 = 完全不扣，保留数据） */
     enabled: boolean;
+    /** 先用囤货；和上面的抵扣分开 */
+    usePile: boolean;
+    /** 囤货地点；不填就是制造的地点 */
+    pilePlace?: number;
   };
 }
 
@@ -131,7 +135,7 @@ export const defaultPlanState = (): PlanState => ({
   freight: defaultFreight(),
   ownedCharacterIds: [],
   library: { useEsi: true, manual: [] },
-  stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false },
+  stock: { useEsi: false, locationIds: [], pasted: {}, enabled: false, usePile: true },
 });
 
 const OBJECTIVES: readonly Objective[] = ['minCost', 'maxProfit', 'maxIskPerHour', 'minTime'];
@@ -241,6 +245,8 @@ export function parsePlanState(raw: unknown): PlanState {
       locationIds: ids(stockRaw.locationIds),
       pasted: parseStock(stockRaw.pasted),
       enabled: stockRaw.enabled === true,
+      usePile: stockRaw.usePile !== false,
+      pilePlace: positiveInt(stockRaw.pilePlace),
     },
   };
 }
