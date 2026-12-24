@@ -1,11 +1,13 @@
 /**
- * 星图和其他工具共用的路线：星图的路线、跳跃两页和生产计划的物流都从这里算，两边的结果总是一样。
+ * 星图和其他工具共用的路线：星图和生产计划的物流都从这里算，两边的结果总是一样。
  * 路线用地址栏参数传递：别的工具带着 use（回到哪个页面）和 key（是哪一条路线）打开星图，改好后再带回去。
  */
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { jumpsFrom } from '@/core/sde/gateRoute';
+import { kindsText, type LegKind } from './legKinds';
 import { canJumpTo, lightYears, planJumpRoute } from './jump';
-import { planRoute, type PlannedRoute, type RouteMode } from './routing';
+import { gateBlocked, type GateLimits } from './gateLimits';
+import { findRoute, planRoute, type PlannedRoute, type RouteMode } from './routing';
 import type { MapSystem } from './types';
 
 export const ROUTE_MODES: readonly RouteMode[] = ['shortest', 'highsec', 'avoid'];
@@ -22,11 +24,17 @@ type Stops = Pick<RoutePlan, 'from' | 'to' | 'via'>;
 
 export const stopsOf = ({ from, via, to }: Stops): number[] => [from, ...via, to];
 
-export const gateRouteOf = (systems: Systems, graph: GateGraph, plan: RoutePlan): PlannedRoute =>
+export const gateRouteOf = (
+  systems: Systems,
+  graph: GateGraph,
+  plan: RoutePlan,
+  limits?: GateLimits,
+): PlannedRoute =>
   planRoute(graph, stopsOf(plan), {
     mode: plan.mode,
     avoid: new Set(plan.avoid),
     securityOf: (id) => systems.get(id)?.security ?? 0,
+    blocked: limits && ((id) => gateBlocked(systems.get(id), limits)),
   });
 
 export const jumpRouteOf = (
@@ -70,6 +78,8 @@ export interface JumpDelivery {
   landing: number;
   /** 从 landing 到终点还要走几道星门 */
   gates: number;
+  /** 走星门经过的星系，含 landing 和终点 */
+  approach: number[];
 }
 
 /** 终点在高安时跳不进去：先跳到附近的星系，再走星门。指定了 landing 就只用它 */
@@ -79,6 +89,7 @@ export function jumpDelivery(
   plan: Omit<RoutePlan, 'mode'>,
   range: number,
   landing?: number,
+  limits?: GateLimits,
 ): JumpDelivery | undefined {
   const goal = systems.get(plan.to);
   if (!goal) return undefined;
@@ -101,9 +112,17 @@ export function jumpDelivery(
           .sort((a, b) => a[1] - b[1])
           .slice(0, 5);
   }
-  for (const [end, gates] of ends) {
+  for (const [end] of ends) {
+    const approach = findRoute(graph, end, plan.to, {
+      mode: 'shortest',
+      avoid: new Set(plan.avoid),
+      securityOf: () => 0,
+      blocked: limits && ((id) => gateBlocked(systems.get(id), limits)),
+    });
+    if (!approach) continue;
     const route = jumpRouteOf(systems, { ...plan, to: end }, range);
-    if (!route.failed) return { systems: route.systems, landing: end, gates };
+    if (!route.failed)
+      return { systems: route.systems, landing: end, gates: approach.length - 1, approach };
   }
   return undefined;
 }
@@ -122,6 +141,10 @@ export interface RouteOffer extends RoutePlan {
   ship?: number;
   /** 跳跃引擎校对理论的等级 */
   skill?: number;
+  /** 每一段怎么走；没写时按 tab，全程都一样 */
+  legs?: readonly LegKind[];
+  /** 对齐时间（秒），算过技能的 */
+  align?: number;
 }
 
 export const routeQuery = (offer: RouteOffer): Record<string, string> => ({
@@ -131,7 +154,9 @@ export const routeQuery = (offer: RouteOffer): Record<string, string> => ({
   ...(offer.via.length ? { via: offer.via.join(',') } : {}),
   ...(offer.avoid.length ? { avoid: offer.avoid.join(',') } : {}),
   ...(offer.mode === 'shortest' ? {} : { mode: offer.mode }),
+  ...(offer.legs ? { legs: kindsText(offer.legs) } : {}),
   ...(offer.ship ? { ship: String(offer.ship) } : {}),
+  ...(offer.ship && offer.align ? { align: offer.align.toFixed(2) } : {}),
   ...(offer.ship && offer.skill !== undefined ? { jdc: String(offer.skill) } : {}),
 });
 

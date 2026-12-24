@@ -94,53 +94,19 @@
               }}</n-checkbox>
               <p class="muted small">{{ $t('map.labels.note') }}</p>
             </div>
-            <div v-else-if="panel === 'route'" class="plan">
-              <RouteStops v-bind="stopProps" v-on="stopEvents" />
-              <n-radio-group v-model:value="routeMode" size="small" name="map-route-mode">
-                <n-radio-button value="shortest">{{ $t('map.route.shortest') }}</n-radio-button>
-                <n-radio-button value="highsec">{{ $t('map.route.highsec') }}</n-radio-button>
-                <n-radio-button value="avoid">{{ $t('map.route.avoidUnsafe') }}</n-radio-button>
-              </n-radio-group>
-              <p v-if="!route" class="muted">{{ $t('map.plan.pick') }}</p>
-              <template v-else>
-                <p v-if="route.failed" role="alert">
-                  {{
-                    $t('map.plan.noRoute', {
-                      from: nameOf(route.failed[0]),
-                      to: nameOf(route.failed[1]),
-                    })
-                  }}
-                </p>
-                <template v-else>
-                  <p>{{ $t('map.route.jumps', { count: route.systems.length - 1 }) }}</p>
-                  <n-button
-                    v-if="canHandBack"
-                    size="small"
-                    type="primary"
-                    @click="handBack('route')"
-                    >{{ $t('map.plan.handBack') }}</n-button
-                  >
-                  <SendWaypoints :targets="stops.slice(1)" :all="route.systems.slice(1)" />
-                </template>
-                <RouteList
-                  :systems="routeSystems"
-                  :stops="stops"
-                  :regions="universe.regions"
-                  @select="(id) => select(id, true)"
-                />
-              </template>
-            </div>
-            <JumpPanel
-              v-else-if="panel === 'jump'"
-              :plan="jump"
+            <RoutePanel
+              v-else-if="panel === 'route'"
+              :plan="plan"
               :universe="universe"
+              :mode="routeMode"
               :can-hand-back="canHandBack"
               :kills="sourceValues.kills"
+              @mode="(value) => (routeMode = value)"
               @select="(id) => select(id, true)"
-              @hand-back="handBack('jump')"
+              @hand-back="handBack"
             >
               <template #stops><RouteStops v-bind="stopProps" v-on="stopEvents" /></template>
-            </JumpPanel>
+            </RoutePanel>
             <MinePanel
               v-else-if="panel === 'mine'"
               :holdings="holdings"
@@ -174,12 +140,10 @@
             @update:value="(id: number | undefined) => id && select(id, true)"
           />
           <dl v-if="stops.length" class="summary" data-test="route-summary">
-            <dt>{{ $t(pathKind === 'jump' ? 'map.tabs.jump' : 'map.tabs.route') }}</dt>
+            <dt>{{ $t('map.tabs.route') }}</dt>
             <dd>
               {{ from ? nameOf(from) : '—' }} → {{ to ? nameOf(to) : '—' }}
-              <span v-if="pathJumps" class="muted">{{
-                $t('map.route.jumps', { count: pathJumps })
-              }}</span>
+              <span v-if="pathLength" class="muted">{{ pathLength }}</span>
             </dd>
           </dl>
           <p v-if="heatFailed && period !== 1" role="alert">{{ $t('map.heat.unavailable') }}</p>
@@ -254,6 +218,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { GateGraph } from '@/core/sde/gateRoute';
+import { loadGateDistance, type GateDistance } from '@/core/sde/gatePositions';
 import { loadGateGraph } from '@/core/sde/gates';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -278,23 +243,25 @@ import {
   saveLabelSettings,
   shownRegions,
 } from '../domain/mapLabels';
+import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
-import { gateRouteOf, routeQuery } from '@/shared/route/routePlan';
+import { kindsText, parseKinds } from '@/shared/route/legKinds';
+import { parsePicks, picksText } from '@/shared/route/mixedRoute';
+import { NOTHING_TO_AVOID, type RouteAvoid } from '@/shared/route/routeAvoid';
+import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
-import JumpPanel from './JumpPanel.vue';
-import RouteList from './RouteList.vue';
+import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
-import SendWaypoints from './SendWaypoints.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
 import { useHoldings } from './useHoldings';
-import { useJumpPlan } from './useJumpPlan';
+import { useRoutePlan } from './useRoutePlan';
 import { useSources } from './useSources';
 
 const i18n = useI18n();
@@ -305,6 +272,7 @@ const lang = computed(() => langStore.getShortLocale());
 
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
+const gateDistance = shallowRef<GateDistance>();
 const failed = ref(false);
 const { values: sourceValues, status: sourceStatus, ensure: ensureSources } = useSources();
 /** 取失败、手上也没有旧数据的源：要提示，不然图上没标出来像是“没有” */
@@ -343,24 +311,24 @@ const coloringID = ref(
   COLORINGS.some((c) => c.id === query('color')) ? query('color') : 'security',
 );
 const selected = ref<number | undefined>(Number(query('system')) || undefined);
-/** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route、tab=jump 打开 */
-const PANELS = ['display', 'route', 'jump', 'mine', 'marks'] as const;
+/** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route 打开路线 */
+const PANELS = ['display', 'route', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number] | '';
-const panel = ref<PanelID>(PANELS.find((id) => id === query('tab')) ?? '');
-/** 图上画的是星门路线还是跳跃路线：最后打开的那个，面板收起后仍然画着 */
-const pathKind = ref<'route' | 'jump'>(
-  panel.value === 'jump' || (panel.value !== 'route' && query('path') === 'jump')
-    ? 'jump'
-    : 'route',
+/** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
+const oldJump = query('tab') === 'jump' || query('path') === 'jump';
+const panel = ref<PanelID>(
+  query('tab') === 'jump' ? 'route' : (PANELS.find((id) => id === query('tab')) ?? ''),
 );
-watch(panel, (id) => {
-  if (id === 'route' || id === 'jump') pathKind.value = id;
-});
 const from = ref<number | undefined>(Number(query('from')) || undefined);
 const to = ref<number | undefined>(Number(query('to')) || undefined);
 const via = ref<number[]>(numbers(query('via')));
-const avoid = ref<number[]>(numbers(query('avoid')));
+/** 从别的工具带着路线打开时，只用那条路线自己的，不动本机记住的 */
+const avoid = ref<number[]>(query('avoid') || query('key') ? numbers(query('avoid')) : loadAvoid());
+watch(avoid, (ids) => query('key') || saveAvoid(ids));
+/** 接入口：别的数据给出要避开的星系和星门时，合并进这里 */
+const alsoAvoid = shallowRef<RouteAvoid>(NOTHING_TO_AVOID);
 const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
+const firstStops = [from.value, ...via.value, to.value].filter((id): id is number => !!id);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
 const playersOnly = ref(query('players') === '1');
 const variantQuery = ref(query('variant'));
@@ -378,28 +346,45 @@ const level = (key: string) => {
   const value = Number(query(key) || 5);
   return Number.isInteger(value) && value >= 0 && value <= 5 ? value : 5;
 };
-const jump = useJumpPlan(
-  { universe, lang, from, to, via, avoid, active: computed(() => pathKind.value === 'jump') },
+const plan = useRoutePlan(
+  {
+    universe,
+    graph,
+    distance: gateDistance,
+    lang,
+    from,
+    to,
+    via,
+    avoid,
+    mode: routeMode,
+    alsoAvoid,
+  },
   {
     shipID: Number(query('ship')) || null,
     calibration: level('jdc'),
     conservation: level('jfc'),
     freighters: level('jf'),
+    align: Number(query('align')) > 0 ? Number(query('align')) : null,
     filter: PLACE_FILTERS.find((id) => id === query('stop')) ?? 'any',
-    picks: numbers(query('mids')),
+    // 还没选好起点和终点时，也要记住打开的是跳跃
+    kinds: parseKinds(query('legs'), Math.max(1, firstStops.length - 1), oldJump ? 'jump' : 'gate'),
+    picks: parsePicks(numbers(query('mids')), firstStops),
   },
 );
+const stops = plan.stops;
 
-const urlState = [mode, coloringID, selected, panel, pathKind, from, to, via, avoid, routeMode];
-const jumpState = [
-  jump.shipID,
-  jump.calibration,
-  jump.conservation,
-  jump.freighters,
-  jump.filter,
-  jump.picks,
+const urlState = [mode, coloringID, selected, panel, from, to, via, avoid, routeMode];
+const planState = [
+  plan.shipID,
+  plan.calibration,
+  plan.conservation,
+  plan.freighters,
+  plan.align,
+  plan.filter,
+  plan.kinds,
+  plan.legs,
 ];
-watch([...urlState, ...jumpState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
+watch([...urlState, ...planState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
@@ -408,19 +393,22 @@ watch([...urlState, ...jumpState, period, playersOnly, variantQuery, entityRef, 
   put('color', coloringID.value === 'security' ? undefined : coloringID.value);
   put('system', selected.value);
   put('tab', panel.value);
-  put('path', pathKind.value === 'jump' && panel.value !== 'jump' ? 'jump' : undefined);
+  put('legs', kindsText(plan.kinds.value));
   put('from', from.value);
   put('to', to.value);
   put('via', via.value.join(','));
   put('avoid', avoid.value.join(','));
   put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
-  const ship = jump.shipID.value;
+  const ship = plan.shipID.value;
   put('ship', ship);
-  put('jdc', ship ? jump.calibration.value : undefined);
-  put('jfc', ship && jump.conservation.value !== 5 ? jump.conservation.value : undefined);
-  put('jf', ship && jump.freighters.value !== 5 ? jump.freighters.value : undefined);
-  put('stop', jump.filter.value === 'any' ? undefined : jump.filter.value);
-  put('mids', jump.isPicked.value ? jump.picks.value.join(',') : undefined);
+  put('align', ship ? plan.align.value : undefined);
+  if (ship && plan.hasJump.value) {
+    put('jdc', plan.calibration.value);
+    put('jfc', plan.conservation.value !== 5 ? plan.conservation.value : undefined);
+    put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
+  }
+  put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
+  put('mids', picksText(plan.legs.value));
   put('period', period.value === 1 ? undefined : period.value);
   put('players', playersOnly.value ? 1 : undefined);
   put('variant', coloring.value.variants ? variant.value : undefined);
@@ -540,44 +528,32 @@ const legend = computed(() => {
   return typeof value === 'function' ? value(coloringData.value) : value;
 });
 
-const stops = computed(() =>
-  [from.value, ...via.value, to.value].filter((id): id is number => !!id),
-);
-const routePlan = (start: number, end: number) => ({
-  from: start,
-  to: end,
-  via: via.value,
-  avoid: avoid.value,
-  mode: routeMode.value,
-});
 /** 从别的工具打开时，把路线带回那个页面 */
 const user = { use: query('use'), key: query('key') };
 const canHandBack = computed(
   () => !!user.key && router.hasRoute(user.use) && !!from.value && !!to.value,
 );
-const handBack = (kind: 'route' | 'jump') => {
-  if (!from.value || !to.value) return;
-  const plan = routePlan(from.value, to.value);
-  const offer = {
-    ...plan,
-    via: kind === 'jump' ? jump.handBackVia() : plan.via,
-    tab: kind,
-    ship: jump.shipID.value ?? undefined,
-  };
-  router.push({ name: user.use, query: { ...routeQuery(offer), key: user.key } });
+const handBack = () => {
+  const offer = plan.offer.value;
+  if (!offer) return;
+  const query = routeQuery({
+    ...offer,
+    avoid: avoid.value,
+    mode: routeMode.value,
+    ship: plan.shipID.value ?? undefined,
+  });
+  router.push({ name: user.use, query: { ...query, key: user.key } });
 };
-const route = computed(() => {
-  if (!graph.value || !universe.value || !from.value || !to.value) return undefined;
-  return gateRouteOf(systems.value, graph.value, routePlan(from.value, to.value));
+/** 右侧栏里那一行：几道门、几次跳跃 */
+const pathLength = computed(() => {
+  const { gates, hops } = plan.totals.value;
+  return [
+    ...(gates
+      ? [`${i18n.t('map.route.gate')} ${i18n.t('map.route.jumps', { count: gates })}`]
+      : []),
+    ...(hops ? [i18n.t('map.route.jumpCount', { count: hops })] : []),
+  ].join(' · ');
 });
-const routeSystems = computed(() =>
-  (route.value?.systems ?? []).flatMap((id) => systems.value.get(id) ?? []),
-);
-/** 图上画的那条路线 */
-const path = computed(
-  () => (pathKind.value === 'jump' ? jump.route.value : route.value)?.systems ?? [],
-);
-const pathJumps = computed(() => Math.max(0, path.value.length - 1));
 const stopProps = computed(() => ({
   systems: systems.value,
   from: from.value,
@@ -647,6 +623,9 @@ const centroidLabels = (
   });
 };
 
+/** 过门段和跳跃段的颜色，和路线面板里一致 */
+const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
+
 const paint = () => {
   const current = coloringData.value;
   map?.setColors((id) => coloring.value.color(systems.value.get(id)!, current));
@@ -656,12 +635,12 @@ const paint = () => {
 const highlight = () => {
   if (!map) return;
   const entries: { id: number; color: string }[] = [];
-  entries.push(...jump.inRange.value.map((r) => ({ id: r.system.id, color: '#2f9fb5' })));
+  entries.push(...plan.inRange.value.map((r) => ({ id: r.system.id, color: '#2f9fb5' })));
   entries.push(...Object.keys(marks.value).map((id) => ({ id: Number(id), color: '#ffd54a' })));
   entries.push(...avoid.value.map((id) => ({ id, color: '#ff4d4f' })));
   // 换一站时标出能换的星系
   entries.push(
-    ...(panel.value === 'jump' ? jump.matching.value : []).map((r) => ({
+    ...(panel.value === 'route' ? plan.matching.value : []).map((r) => ({
       id: r.system.id,
       color: '#7ae582',
     })),
@@ -669,14 +648,17 @@ const highlight = () => {
   entries.push(...stops.value.map((id) => ({ id, color: '#35e0ff' })));
   if (selected.value) entries.push({ id: selected.value, color: '#ffffff' });
   map.setRings(entries);
-  const jumping = pathKind.value === 'jump';
-  map.setRoute(path.value, jumping ? '#ff9f43' : '#35e0ff');
-  map.setSphere(jumping && jump.range.value ? from.value : undefined, jump.range.value ?? 0);
-  // 跳跃路线的每一站都要停，都写名称
+  const { systems: ids, kinds } = plan.path.value;
+  map.setRoute(
+    ids,
+    kinds.map((kind) => LEG_COLOR[kind]),
+  );
+  map.setSphere(plan.range.value ? plan.jumpFrom.value : undefined, plan.range.value ?? 0);
+  // 跳跃落地的每一站都要停，都写名称
   map.setPinned([
     ...(selected.value ? [selected.value] : []),
     ...stops.value,
-    ...(jumping ? path.value : []),
+    ...plan.landings.value,
   ]);
 };
 
@@ -749,10 +731,7 @@ const select = (id: number, focus = false) => {
   if (focus) map?.focus(id);
 };
 
-/** 已经开着跳跃计划时留在那里，否则打开路线 */
-const openPlanner = () => {
-  if (panel.value !== 'jump') panel.value = pathKind.value;
-};
+const openPlanner = () => (panel.value = 'route');
 const planFrom = (id: number) => {
   from.value = id;
   openPlanner();
@@ -924,14 +903,22 @@ watch(mode, () => {
   rebuild();
   if (selected.value) map?.focus(selected.value, zoom);
 });
-watch(pathKind, (kind) => kind === 'jump' && void ensureSources(['kills']), { immediate: true });
+watch(plan.hasJump, (on) => on && void ensureSources(['kills']), { immediate: true });
+// 只有算过门时间才用得上真实距离
+watch(
+  [plan.shipID, plan.hasGate],
+  async ([ship, gate]) => {
+    if (ship && gate && !gateDistance.value) gateDistance.value = await loadGateDistance();
+  },
+  { immediate: true },
+);
 watch(coloring, async (next) => {
   if (next.id === 'entity' && entityRef.value && entityState.value === 'idle') void loadEntity();
   await loadNeeded(next.needs);
   paint();
 });
 watch(
-  [panel, selected, stops, avoid, marks, path, pathKind, jump.inRange, jump.matching, jump.range],
+  [panel, selected, stops, avoid, marks, plan.path, plan.inRange, plan.matching, plan.range],
   highlight,
 );
 watch(selected, loadDetail);
@@ -962,7 +949,9 @@ onMounted(async () => {
       // 窄屏上面板在图的下面，不挡图
       covered: () => {
         const el = toolPanel.value;
-        return el && getComputedStyle(el).position === 'absolute' ? el.offsetLeft + el.offsetWidth : 0;
+        return el && getComputedStyle(el).position === 'absolute'
+          ? el.offsetLeft + el.offsetWidth
+          : 0;
       },
     });
   } catch {

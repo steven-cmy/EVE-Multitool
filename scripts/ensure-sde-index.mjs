@@ -33,6 +33,7 @@ const REQUIRED = [
   'lists.json',
   'rigs.json',
   'gates.json',
+  'gate-positions.json',
   'system-positions.json',
   'npc-null-systems.json',
   'system-positions-2d.json',

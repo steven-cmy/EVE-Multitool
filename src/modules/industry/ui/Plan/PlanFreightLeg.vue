@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { estimateLeg, legLoss, type FreightLeg, type FreightMode, type LegEstimate, type LegSettings } from '@/modules/industry/domain/plan/freight';
 import { fromTemplate, offerOf, type FreightTemplate } from '@/modules/industry/domain/plan/freightRoute';
 import { laterJobs } from '@/modules/industry/domain/plan/gantt';
-import { HAULERS } from '@/modules/industry/domain/plan/travel';
+import { flightOf, HAULERS } from '@/modules/industry/domain/plan/travel';
 import { copyText } from '@/modules/industry/store/copyText';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import { formatJobDuration } from '@/modules/industry/ui/format';
@@ -70,8 +70,13 @@ const shipOptions = computed(() => {
 });
 const setShip = (typeID: number) => patch({ [jumping.value ? 'jumpShipTypeID' : 'shipTypeID']: typeID, capacity: undefined });
 const path = computed(() => context.value.jumpPath);
+/** 带上算过技能的对齐时间，星图上的用时才和这里一样 */
+const align = computed(() => {
+  const ship = jumping.value ? context.value.jumpShip : context.value.ship;
+  return ship && flightOf(ship).align;
+});
 const mapLink = computed(() =>
-  mapRouteLocation(offerOf(props.leg, settings.value, jumping.value ? 'jump' : 'route', path.value?.landing, freightData.jumpSkill.value), {
+  mapRouteLocation(offerOf(props.leg, settings.value, jumping.value ? 'jump' : 'route', path.value?.landing, freightData.jumpSkill.value, align.value), {
     use: 'industry-plan',
     key: props.leg.key,
   }),
@@ -214,8 +219,8 @@ const forget = () => {
         <span v-if="jumping && path"
           >{{ i18n.t('plan.freight.jumpRoute', { jumps: path.lightYears.length, ly: path.lightYears.reduce((sum, ly) => sum + ly, 0).toFixed(2) }) }}<template v-if="path.gates">{{ i18n.t('plan.freight.landing', { system: system(path.landing!), jumps: path.gates }) }}</template></span
         >
-        <span v-else-if="!jumping && context.gateJumps !== undefined">{{
-          i18n.t('plan.freight.gateRoute', { jumps: context.gateJumps, mode: i18n.t(`plan.freight.route.${settings.routeMode}`) })
+        <span v-else-if="!jumping && context.gateWarps">{{
+          i18n.t('plan.freight.gateRoute', { jumps: context.gateWarps.length - 1, mode: i18n.t(`plan.freight.route.${settings.routeMode}`) })
         }}</span>
         <span v-if="jumping && context.jumpShip?.jump && Number.isFinite(current?.estimate.fuel)">
           {{ i18n.t('plan.freight.fuel') }} {{ nameOf(context.jumpShip.jump.fuelTypeID) }} × {{ whole(current!.estimate.fuel!) }}

@@ -1,27 +1,22 @@
 /**
- * 货船在路上要多久、跳货要多少同位素（纯函数）。
- *
- * 跃迁分加速、巡航、减速三段，对齐时间 = −ln(0.25) × 惯性系数 × 质量 ÷ 10^6（EVE University：Warp time calculation、Acceleration）。
- * 跳跃的燃料、冷却和疲劳见 shared/route/jumpCost；货船类的疲劳距离按 10% 算。
+ * 货船和技能（纯函数）。路上的时间见 shared/route/gateTime，跳跃的燃料、冷却和疲劳见 shared/route/jumpCost。
  */
+import { alignSeconds, skilledAgility, type Flight } from '@/shared/route/gateTime';
+import type { GateLimits } from '@/shared/route/gateLimits';
 import { jumpRange } from '@/shared/route/jump';
-import { hopFuel, jumpTimers, skilledFuelPerLy, totalWait } from '@/shared/route/jumpCost';
-
-const AU = 149_597_870_700;
-/** 两座星门之间平均跃迁多远：SDE 里同星系星门两两距离的中位数约 24 AU */
-export const GATE_WARP_AU = 24;
-/** 过一次星门的加载和脱离隐形，估计值 */
-export const GATE_SECONDS = 10;
+import { hopFuel, skilledFuelPerLy } from '@/shared/route/jumpCost';
 
 export interface ShipSpec {
   typeID: number;
   mass: number;
-  /** 惯性系数（SDE 属性 70） */
+  /** 惯性系数 */
   agility: number;
-  /** 跃迁速度 AU/s */
   warp: number;
-  /** 最大速度 m/s */
   speed: number;
+  /** 跳跃疲劳的距离倍率 */
+  fatigue?: number;
+  /** 过星门的限制 */
+  limits?: GateLimits;
   capacity: number;
   jump?: { rangeLy: number; fuelTypeID: number; fuelPerLy: number };
 }
@@ -58,12 +53,12 @@ export function skilledShip(base: ShipSpec, level: LevelOf): ShipSpec {
   const hauler = HAULERS.find((entry) => entry.typeID === base.typeID);
   const racial = hauler ? level(hauler.racial) : 0;
   const large = base.typeID !== 648;
-  const agility =
-    base.agility *
-    (1 - 0.02 * level(TRAVEL_SKILLS.spaceshipCommand)) *
-    (1 - 0.05 * level(TRAVEL_SKILLS.evasiveManeuvering)) *
-    (large ? 1 - 0.05 * level(TRAVEL_SKILLS.advancedSpaceshipCommand) : 1) *
-    (hauler?.jump ? 1 - 0.05 * racial : 1);
+  const agility = skilledAgility(base.agility, {
+    command: level(TRAVEL_SKILLS.spaceshipCommand),
+    evasive: level(TRAVEL_SKILLS.evasiveManeuvering),
+    advanced: large ? level(TRAVEL_SKILLS.advancedSpaceshipCommand) : 0,
+    freighter: hauler?.jump ? racial : 0,
+  });
   return {
     ...base,
     agility,
@@ -80,36 +75,11 @@ export function skilledShip(base: ShipSpec, level: LevelOf): ShipSpec {
   };
 }
 
-export const alignSeconds = (ship: Pick<ShipSpec, 'mass' | 'agility'>): number =>
-  -Math.log(0.25) * ship.agility * ship.mass * 1e-6;
-
-export function warpSeconds(distanceAu: number, warp: number, speed: number): number {
-  const accel = warp;
-  const decel = Math.min(warp / 3, 2);
-  const exit = Math.min(100, speed / 2);
-  const distance = distanceAu * AU;
-  const top = warp * AU;
-  const slowing = top / decel;
-  if (distance < AU + slowing) {
-    // 短途到不了最高速度
-    const peak = (distance * accel * decel) / (accel + decel);
-    return Math.log(peak / accel) / accel + Math.log(peak / exit) / decel;
-  }
-  return Math.log(AU) / accel + Math.log(top / exit) / decel + (distance - AU - slowing) / top;
-}
-
-/** 走 jumps 道星门的单程时间：每个星系跃迁一次，包括起点和终点 */
-export function gateSeconds(ship: ShipSpec, jumps: number): number {
-  if (jumps <= 0) return 0;
-  return (
-    (jumps + 1) * (alignSeconds(ship) + warpSeconds(GATE_WARP_AU, ship.warp, ship.speed)) +
-    jumps * GATE_SECONDS
-  );
-}
-
 export const jumpFuel = (ship: ShipSpec, lightYears: readonly number[]): number =>
   lightYears.reduce((sum, ly) => sum + hopFuel(ly, ship.jump?.fuelPerLy ?? 0), 0);
 
-/** 连续跳跃要等的冷却，最后一跳之后不用等。货船只按一成距离算疲劳 */
-export const jumpWaitSeconds = (lightYears: readonly number[], hauler = true): number =>
-  totalWait(jumpTimers(lightYears, hauler ? 0.1 : 1)) * 60;
+export const flightOf = (ship: ShipSpec): Flight => ({
+  align: alignSeconds(ship),
+  warp: ship.warp,
+  speed: ship.speed,
+});
