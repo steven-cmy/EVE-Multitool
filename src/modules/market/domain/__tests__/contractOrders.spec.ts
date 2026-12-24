@@ -156,7 +156,7 @@ describe('合同计入统计', () => {
     expect(await getStatsContractOrders(34, 10000002)).toHaveLength(2);
   });
 
-  it('只有订单列表、分析页和估价用合同数据：其他模块（估价取价、配装、行业等）的价格接口不引用它', () => {
+  it('只有订单列表、分析页、估价和生产计划的图纸参考价用合同数据：其他模块（估价取价、配装等）和工业的材料、产物价格不引用它', () => {
     const files = import.meta.glob('/src/**/*.{ts,vue}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const users = Object.entries(files)
       .filter(([path]) => !path.includes('__tests__'))
@@ -166,6 +166,7 @@ describe('合同计入统计', () => {
     expect(users).toEqual([
       '/src/modules/appraisal/domain/row.ts',
       '/src/modules/appraisal/ui/AppraisalView.vue',
+      '/src/modules/industry/store/usePlan.ts',
       '/src/modules/market/domain/contractList.ts',
       '/src/modules/market/domain/contractOrders.ts',
       '/src/modules/market/ui/MarketOrderList.vue',
