@@ -162,7 +162,7 @@
       "brokerFee": "中介费 %",
       "cargo": "货舱 m³",
       "haulCost": "每 m³ 运费",
-      "budget": "本金 (ISK)",
+      "budget": "本金",
       "minMargin": "最低利润率 %",
       "retry": "重试",
       "noOrders": "该地点没有订单。",

@@ -617,7 +617,7 @@
       "self": "自給",
       "expected": "期待値（発明）",
       "markSelf": "自給にする",
-      "selfCost": "単価（ISK）",
+      "selfCost": "単価",
       "selfRate": "時間あたり数量",
       "empty": "購入するものはありません。",
       "bpc": "ブループリントコピー",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "購入価格なし"
       },
-      "minProfit": "利益の下限（ISK）",
-      "budget": "最大拘束額の上限（ISK）",
+      "minProfit": "利益の下限",
+      "budget": "最大拘束額の上限",
       "noLimit": "制限なし",
       "buyOnce": "現在は最初にすべて購入する計算です。分割して購入すると、通常は拘束額が下がります。",
       "runningNote": "実行中は選び直しません。計画に戻ると比較できます。",

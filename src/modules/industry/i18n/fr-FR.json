@@ -617,7 +617,7 @@
       "self": "Auto-approvisionnement",
       "expected": "espéré (invention)",
       "markSelf": "Auto-approvisionner",
-      "selfCost": "Coût unitaire (ISK)",
+      "selfCost": "Coût unitaire",
       "selfRate": "Unités par heure",
       "empty": "Rien à acheter.",
       "bpc": "Copie de plan",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "Pas de prix d’achat"
       },
-      "minProfit": "Bénéfice minimum (ISK)",
-      "budget": "Pic maximum (ISK)",
+      "minProfit": "Bénéfice minimum",
+      "budget": "Pic maximum",
       "noLimit": "Sans limite",
       "buyOnce": "Tout est acheté au début. Acheter en plusieurs fois immobilise en général moins de capital.",
       "runningNote": "Indisponible pendant l’exécution. Revenez à la planification pour comparer.",

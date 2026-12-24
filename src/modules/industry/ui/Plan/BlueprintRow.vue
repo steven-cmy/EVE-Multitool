@@ -11,6 +11,7 @@ import type { PlanNode } from '@/modules/industry/domain/plan/resolve';
 import type { BlueprintPrefs, BlueprintWay } from '@/modules/industry/domain/plan/types';
 import { formatCompactPrice } from '@/shared/price/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import IskInput from '@/shared/price/IskInput.vue';
 
 const props = defineProps<{
   node: PlanNode;
@@ -89,7 +90,7 @@ const set = (key: 'me' | 'te' | 'runs' | 'copyPrice' | 'originalPrice', value: n
         /></label>
         <label :title="i18n.t('plan.bp.priceTip')"
           >{{ i18n.t('plan.bp.price') }}
-          <n-input-number :value="prefs?.[priceKey]" :min="0" :precision="0" :show-button="false" size="tiny" clearable class="bp-source-price" :placeholder="reference" @update:value="(value: number | null) => set(priceKey, value)"
+          <IskInput :value="prefs?.[priceKey]" :precision="0" size="tiny" clearable class="bp-source-price" :placeholder="reference" @update:value="(value: number | null) => set(priceKey, value)"
         /></label>
       </template>
     </div>

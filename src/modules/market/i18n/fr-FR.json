@@ -162,7 +162,7 @@
       "brokerFee": "Frais de courtage %",
       "cargo": "Soute m³",
       "haulCost": "Coût par m³",
-      "budget": "Budget (ISK)",
+      "budget": "Budget",
       "minMargin": "Marge minimale %",
       "retry": "Réessayer",
       "noOrders": "Aucun ordre à cet endroit.",

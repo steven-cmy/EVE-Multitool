@@ -16,6 +16,7 @@ import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
+import IskInput from '@/shared/price/IskInput.vue';
 import { SCIENCE_SKILL } from '@/modules/industry/domain/blueprints/science';
 import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import {
@@ -405,7 +406,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
             </label>
             <label v-if="input.relicMode === 'manual'" class="bp-field">
               <span>{{ $t('reverse.relicPriceInput') }}</span>
-              <n-input-number v-model:value="input.relicPrice" :min="0" :show-button="false" size="small" />
+              <IskInput v-model:value="input.relicPrice" />
             </label>
           </div>
           <p v-if="input.relicMode === 'market' && marketRelicPrice === 0" class="bp-note bp-warn">{{ $t('reverse.noRelicPrice') }}</p>

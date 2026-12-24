@@ -2,6 +2,7 @@
 /** 填一个步骤的实际情况：结果、数量、花费；没送到、晚到、没成功也在这里填 */
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import IskInput from '@/shared/price/IskInput.vue';
 import { delayStep, finishStep, gotOf, outputOf, partial, recordPart, type RunStep } from '@/modules/industry/domain/plan/run';
 import type { PlanExecution } from '@/modules/industry/store/usePlanRun';
 
@@ -25,11 +26,14 @@ const cents = (value: number | null | undefined) => (value === undefined || valu
 const got = ref(props.step.got ? amounts((typeID) => gotOf(props.step, typeID)) : planned());
 const paid = ref<number | null>(cents(props.step.paid ?? props.step.cost));
 const earned = ref<number | null>(cents(props.step.earned ?? (selling ? props.step.income : undefined)));
+/** 填的金额看不懂：先不让保存，免得存成别的数 */
+const unread = ref({ paid: false, earned: false });
 const due = ref(Math.max(props.step.dueAt ?? props.step.end, props.now));
 
 /** 换了结果，数量和钱换成那种情况的默认值 */
 const choose = (value: Outcome) => {
   outcome.value = value;
+  unread.value = { paid: false, earned: false };
   got.value = value === 'lost' || value === 'failed' ? amounts(() => 0) : planned();
   paid.value = value === 'lost' && courier ? 0 : cents(props.step.cost);
   earned.value = value === 'lost' && courier ? cents(props.step.leg?.collateral) : null;
@@ -73,17 +77,17 @@ const save = () => {
         <div class="bp-row">
           <label v-if="!selling" class="bp-field">
             <span>{{ i18n.t('plan.run.actual.paid') }}</span>
-            <n-input-number v-model:value="paid" :min="0" size="small" style="width: 190px" />
+            <IskInput v-model:value="paid" style="width: 190px" @invalid="(value) => (unread.paid = value)" />
           </label>
           <label v-if="selling || (outcome === 'lost' && courier)" class="bp-field">
             <span>{{ i18n.t(selling ? 'plan.run.actual.earned' : 'plan.run.actual.collateral') }}</span>
-            <n-input-number v-model:value="earned" :min="0" size="small" style="width: 190px" />
+            <IskInput v-model:value="earned" style="width: 190px" @invalid="(value) => (unread.earned = value)" />
           </label>
         </div>
         <p v-if="outcome === 'lost' && courier" class="bp-note">{{ i18n.t('plan.run.actual.refund') }}</p>
       </template>
       <div class="bp-row">
-        <n-button type="primary" size="small" @click="save">{{ i18n.t('plan.run.actual.save') }}</n-button>
+        <n-button type="primary" size="small" :disabled="unread.paid || unread.earned" @click="save">{{ i18n.t('plan.run.actual.save') }}</n-button>
         <n-button size="small" @click="emit('close')">{{ i18n.t('plan.run.cancel') }}</n-button>
       </div>
     </div>

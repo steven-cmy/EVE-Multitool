@@ -617,7 +617,7 @@
       "self": "Self-supply",
       "expected": "expected (invention)",
       "markSelf": "Self-supply",
-      "selfCost": "Unit cost (ISK)",
+      "selfCost": "Unit cost",
       "selfRate": "Units per hour",
       "empty": "Nothing to purchase.",
       "bpc": "Blueprint copy",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "No buy price"
       },
-      "minProfit": "Minimum profit (ISK)",
-      "budget": "Maximum peak (ISK)",
+      "minProfit": "Minimum profit",
+      "budget": "Maximum peak",
       "noLimit": "No limit",
       "buyOnce": "Calculated with all materials bought before the start. Buying in batches usually ties up less capital.",
       "runningNote": "Not available while the plan is running. Return to planning to compare.",

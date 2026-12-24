@@ -617,7 +617,7 @@
       "self": "自产",
       "expected": "期望值（发明）",
       "markSelf": "标记为自产",
-      "selfCost": "单位成本（ISK）",
+      "selfCost": "单位成本",
       "selfRate": "每小时产量",
       "empty": "没有需要购买的物品。",
       "bpc": "蓝图拷贝",
@@ -747,8 +747,8 @@
       "reason": {
         "noBuyPrice": "没有买价"
       },
-      "minProfit": "利润不低于（ISK）",
-      "budget": "最高占用不超过（ISK）",
+      "minProfit": "利润不低于",
+      "budget": "最高占用不超过",
       "noLimit": "不限",
       "buyOnce": "当前按开工前一次性采购计算。改为分批采购，资金占用通常更低。",
       "runningNote": "执行中不能重新选择方案。停止执行并返回规划后可以比较。",
