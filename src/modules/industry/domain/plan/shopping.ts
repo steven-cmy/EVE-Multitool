@@ -1,4 +1,3 @@
-import { shoppingListText, type BaseMaterial } from '../manufacturing';
 import { inventionMaterials } from './chain';
 import { boughtOre, type RefiningMix } from './refining';
 import type { ResolvedPlan } from './resolve';
@@ -71,10 +70,3 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
   }
   return [...lines, ...bpcLines].sort((a, b) => (b.cost ?? -1) - (a.cost ?? -1) || a.typeID - b.typeID);
 }
-
-/** 一键复制的格式：每行 “名称 x 数量”（与制造页和生产链页的采购清单同格式，估价页能直接解析） */
-export const shoppingText = (lines: readonly ShoppingLine[], nameOf: (typeID: number) => string): string =>
-  shoppingListText(
-    lines.map<BaseMaterial>((line) => ({ typeID: line.typeID, quantity: line.quantity })),
-    nameOf,
-  );

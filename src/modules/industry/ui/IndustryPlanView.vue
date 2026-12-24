@@ -28,7 +28,7 @@ import PlanTree from '@/modules/industry/ui/Plan/PlanTree.vue';
 import ProfileDrawer from '@/modules/industry/ui/Plan/ProfileDrawer.vue';
 import ProfilePanel from '@/modules/industry/ui/Plan/ProfilePanel.vue';
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
-import ShoppingList from '@/modules/industry/ui/Plan/ShoppingList.vue';
+import PlanBom from '@/modules/industry/ui/Plan/PlanBom.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -656,14 +656,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
           />
         </section>
         <section v-show="tab === 'shopping'">
-          <ShoppingList
-            :lines="data.shopping.value"
-            :plan="plan"
-            :name-of="nameOf"
-            :priced="data.industryPrices.items.materials.value"
-            :prices-loading="data.pricesLoading.value"
-            @self="(typeID, source) => store.setSelfSource(typeID, source)"
-          />
+          <PlanBom :data="data" :name-of="nameOf" />
         </section>
         <section v-if="tab === 'supply'">
           <n-alert v-if="supplyNote && !supplyNote.ore" :type="supplyNote.ok ? 'success' : 'warning'" :bordered="false" closable @close="supplyNote = undefined">{{

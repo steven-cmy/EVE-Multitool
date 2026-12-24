@@ -586,7 +586,7 @@
     },
     "tabs": {
       "jobs": "Tâches",
-      "shopping": "Liste d’achats",
+      "shopping": "Nomenclature",
       "facilities": "Installations",
       "profiles": "Prix et compétences",
       "library": "Blueprints et stock",
@@ -1311,7 +1311,7 @@
     "supply": {
       "title": "Matériaux que vous fournissez",
       "note": "Vous pourriez vendre ces matériaux : ils comptent donc par défaut pour leur prix de vente actuel, pas pour zéro. Vos dépenses réelles sont affichées à part.",
-      "empty": "Aucun produit planétaire ni gaz parmi les matériaux à acheter. Choisissez l’extraction dans l’onglet Raffinage et marquez les autres matériaux dans la liste d’achats.",
+      "empty": "Aucun produit planétaire ni gaz parmi les matériaux à acheter. Choisissez l’extraction dans l’onglet Raffinage et marquez les autres matériaux dans la nomenclature.",
       "value": "Compté comme coût",
       "spend": "Réellement payé",
       "inside": "Dont les vôtres",
@@ -1358,6 +1358,37 @@
       "open": "Ouvrir dans la recherche",
       "none": "Ce plan n’utilise aucun plan original pouvant encore être recherché.",
       "assumed": "{n} autres plans ne sont pas enregistrés : ME10/TE20 est supposé. Cliquez sur ME/TE dans l’arbre pour saisir les vrais niveaux et les voir ici."
+    },
+    "bom": {
+      "note": "Ce qu’il faut à chaque endroit. Les achats ne sont chiffrés que là où ils sont faits ; le transport n’est pas compté deux fois.",
+      "onlyShort": "Manquants seulement",
+      "need": "Besoin",
+      "have": "Disponible",
+      "short": "Manque",
+      "source": "Provenance",
+      "spend": "À acheter ici",
+      "copy": "Copier les manquants",
+      "copyTip": "Colonnes nom et quantité, sans ce qui est fabriqué ou raffiné ici",
+      "complete": "Tout est là.",
+      "empty": "Rien à préparer.",
+      "anywhere": "Aucun lieu défini",
+      "missing": "{n} sans provenance, replanifier",
+      "to": "envoyer {n} à {place}",
+      "role": {
+        "buy": "Achats",
+        "refine": "Raffinage",
+        "reaction": "Réactions",
+        "engineering": "Fabrication",
+        "stockpile": "Réserve"
+      },
+      "from": {
+        "haul": "depuis {place} :",
+        "coming": "en route ou en cours :",
+        "make": "fabriqué ici :",
+        "refine": "raffiné ici :",
+        "buy": "acheter ici :",
+        "self": "production propre :"
+      }
     }
   },
   "prices": {
