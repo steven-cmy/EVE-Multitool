@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue';
 import type { RouteAvoid } from '@/shared/route/routeAvoid';
 import {
+  atLeast,
   campAvoid,
   campsAsOf,
   campsBehind,
@@ -54,12 +55,16 @@ export function useGateCamps(remember = true) {
   });
 
   const all = computed(() => data.value?.camps ?? []);
-  const camps = computed(() => campsWithin(all.value, now.value, settings.range));
+  const camps = computed(() => campsWithin(all.value, now.value, settings.range, settings.heat));
   const routeRange = computed(() => settings.avoidRange ?? settings.range);
   const routeCamps = computed(() => campsWithin(all.value, now.value, routeRange.value));
+  /** 其中热度到了要避开的那一档的 */
+  const hotCamps = computed(() =>
+    routeCamps.value.filter((camp) => atLeast(camp.heat, settings.avoidHeat)),
+  );
   // 每分钟都会取到新的列表；要避开的星门没变时不换，路线就不用重算
   const avoid = computed<RouteAvoid>((previous) => {
-    const next = campAvoid(routeCamps.value, new Set(settings.avoid));
+    const next = campAvoid(hotCamps.value, new Set(settings.avoid));
     return previous && sameGates(previous, next) ? previous : next;
   });
   return {

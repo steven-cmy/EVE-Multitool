@@ -1,14 +1,17 @@
 <template>
   <ul class="camps">
-    <li v-for="{ camp, earlier } in rows" :key="`${camp.gateId}-${camp.firstAt}`" data-test="camp">
+    <li v-for="camp in camps" :key="`${camp.gateId}-${camp.kinds[0]}`" data-test="camp">
       <div class="line">
         <span
-          v-for="kind in campKinds(camp)"
+          v-for="kind in camp.kinds"
           :key="kind"
           class="kind"
           :style="{ borderColor: CAMP_COLOR[kind] }"
           >{{ $t(`map.camp.kinds.${kind}`) }}</span
         >
+        <strong class="small">{{
+          $t('map.camp.heatOf', { heat: $t(`map.camp.heats.${camp.heat}`) })
+        }}</strong>
         <a
           :href="`https://zkillboard.com/kill/${camp.killIds[0]}/`"
           target="_blank"
@@ -30,45 +33,32 @@
         </button>
       </div>
       <p class="muted small">
-        {{
-          $t('map.camp.basis', {
-            span: duration(camp.lastAt - camp.firstAt),
-            kills: camp.kills,
-            victims: camp.victims,
-            attackers: camp.attackers,
-          })
-        }}
-        <template v-if="camp.smartbombKills">{{
-          $t('map.camp.smartbombs', { count: camp.smartbombKills })
+        <template v-if="shipsOf(camp)">{{
+          $t('map.camp.crew', { count: camp.attackers, ships: shipsOf(camp) })
         }}</template>
-        <template v-if="bubbles(camp)">{{ $t('map.camp.interdictors') }}</template>
-        <template v-if="earlier">{{ $t('map.camp.earlier', { count: earlier }) }}</template>
+        <template v-else>{{ $t('map.camp.people', { count: camp.attackers }) }}</template>
+        {{ $t('map.camp.kills', { count: camp.kills }) }}
       </p>
     </li>
   </ul>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Universe } from '@/shared/route/universe';
-import { CAMP_COLOR, campKinds, latestPerGate, type GateCamp } from '../domain/camps';
+import { CAMP_COLOR, type GateCamp } from '../domain/camps';
 import SystemLine from './SystemLine.vue';
+import { useGroupNames } from './useGroupNames';
 
-/** 一批堵门：在哪道门、哪一种、最近一次击杀和依据 */
+/** 一批堵门：在哪道门、哪一种、热度、最近一次击杀，和大概是谁 */
 const props = defineProps<{
   camps: readonly GateCamp[];
   universe: Universe;
   /** 现在的时间，秒 */
   now: number;
-  /** 每道门只列最近的一次 */
-  latest?: boolean;
 }>();
 const emit = defineEmits<{ select: [id: number] }>();
 
-const rows = computed(() =>
-  props.latest ? latestPerGate(props.camps) : props.camps.map((camp) => ({ camp, earlier: 0 })),
-);
 const i18n = useI18n();
 const duration = (seconds: number) => {
   const minutes = Math.max(0, Math.floor(seconds / 60));
@@ -76,9 +66,11 @@ const duration = (seconds: number) => {
     ? i18n.t('map.route.minutes', { minutes })
     : i18n.t('map.jump.duration', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 };
-/** 拦截泡只能在 0.0 及以下的星系用 */
-const bubbles = (camp: GateCamp) =>
-  !!camp.interdictorKills && (props.universe.systems.get(camp.systemId)?.security ?? 1) <= 0;
+const names = useGroupNames(() => props.camps.flatMap((camp) => camp.ships.map((s) => s.groupId)));
+const shipsOf = (camp: GateCamp) =>
+  camp.ships
+    .flatMap(({ groupId }) => names.value.get(groupId) ?? [])
+    .join(/^(zh|ja)/.test(i18n.locale.value) ? '、' : ', ');
 </script>
 
 <style scoped>

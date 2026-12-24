@@ -218,7 +218,8 @@
     "compare": "Compare",
     "ticker": "Price ticker",
     "market": "Market",
-    "openMarket": "Open this item's market (system)"
+    "openMarket": "Open this item's market (system)",
+    "finePrint": "Market conditions can change at any time. Prices and estimates may be delayed or inaccurate and are provided for reference only. Trade at your own risk."
   },
   "quickbar": {
     "pin": "Pin to the top and the price ticker",

@@ -218,7 +218,8 @@
     "compare": "Comparar",
     "ticker": "Cotizaciones",
     "market": "Mercado",
-    "openMarket": "Abrir el mercado del objeto (sistema)"
+    "openMarket": "Abrir el mercado del objeto (sistema)",
+    "finePrint": "El mercado puede cambiar en cualquier momento. Los precios y las estimaciones pueden tener retraso o errores y son solo orientativos. Comercias bajo tu propia responsabilidad."
   },
   "quickbar": {
     "pin": "Fijar arriba y en las cotizaciones",

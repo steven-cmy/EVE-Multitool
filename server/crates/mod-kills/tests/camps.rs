@@ -1,4 +1,4 @@
-//! 堵门识别：判定规则用手写的击杀，端到端用内存库和假的 SDE。
+//! 堵门识别：热度规则用手写的击杀，端到端用内存库和假的 SDE。
 
 use std::sync::Arc;
 
@@ -9,10 +9,10 @@ use axum::{
     Json, Router,
 };
 use eve_mod_kills::{
-    camps::{detect, run, side, CampAttacker, CampFinder, GateKill, Gates, Side},
+    camps::{detect, run, side, CampAttacker, CampFinder, GateKill, Gates, Side, Spot, Types},
     db::KillsDb,
     http::{self, KillsState},
-    model::R2z2Entry,
+    model::{CampHeat, CampKind, CampShips, R2z2Entry},
     time::{format_iso, parse_iso},
 };
 use eve_mod_sde::{service::SdeService, store::SdeStore, upstream::SdeUpstream};
@@ -21,6 +21,20 @@ use tower::ServiceExt;
 
 const GATE: i64 = 50_000_001;
 const MINUTE: i64 = 60;
+const CRUISER: i64 = 621;
+const BUBBLE: i64 = 12200;
+
+fn types() -> Types {
+    Types {
+        groups: [(CRUISER, 26), (BUBBLE, 361)].into(),
+        categories: [(26, 6), (361, 22)].into(),
+    }
+}
+
+/// `minute` 分时的结果。
+fn at(minute: i64, kills: Vec<GateKill>) -> Vec<Spot> {
+    detect(kills, &types(), minute * MINUTE)
+}
 
 /// 受害者 `victim`（自成一个联盟）在 `minute` 分被 `attackers` 打掉。
 fn kill(minute: i64, victim: i64, attackers: &[i64]) -> GateKill {
@@ -30,12 +44,13 @@ fn kill(minute: i64, victim: i64, attackers: &[i64]) -> GateKill {
         gate: GATE,
         victim,
         victim_side: Some(Side::Alliance(victim)),
+        victim_ship: CRUISER,
         attackers: attackers
             .iter()
             .map(|character| CampAttacker {
                 character: *character,
                 side: Some(Side::Alliance(9_000)),
-                ship: Some(621),
+                ship: Some(CRUISER),
                 weapon: Some(2929),
                 damage: 100,
             })
@@ -44,88 +59,55 @@ fn kill(minute: i64, victim: i64, attackers: &[i64]) -> GateKill {
 }
 
 #[test]
-fn separate_victims_of_one_crew_are_a_camp() {
-    let found = detect(vec![
-        kill(0, 1, &[100, 101]),
-        kill(12, 2, &[101, 102]),
-        kill(30, 3, &[102]),
-    ]);
-    assert_eq!(found.len(), 1, "通过共同攻击者连成一伙");
-    assert_eq!(found[0].kills.len(), 3);
-    assert_eq!(found[0].incidents, 3);
+fn a_single_kill_heats_the_gate_and_fades() {
+    let spots = at(1, vec![kill(0, 1, &[100])]);
+    assert_eq!(spots.len(), 1);
+    assert_eq!(spots[0].heat(), CampHeat::Medium);
+    let heat = |minute| at(minute, vec![kill(0, 1, &[100])])[0].heat();
+    assert_eq!(heat(40), CampHeat::Low);
+    assert_eq!(heat(300), CampHeat::Faint);
+    assert!(at(24 * 60 + 1, vec![kill(0, 1, &[100])]).is_empty());
+    assert!(at(-1, vec![kill(0, 1, &[100])]).is_empty(), "还没发生");
 }
 
 #[test]
-fn single_kills_and_unrelated_attackers_are_not_a_camp() {
-    assert!(detect(vec![kill(0, 1, &[100])]).is_empty());
-    assert!(detect(vec![kill(0, 1, &[100]), kill(20, 2, &[200])]).is_empty());
-    let mut elsewhere = kill(20, 2, &[100]);
+fn more_kills_are_hotter_but_ship_and_pod_count_once() {
+    let one = at(5, vec![kill(0, 1, &[100])])[0].chance;
+    let pod = at(5, vec![kill(0, 1, &[100]), kill(1, 1, &[100])])[0].chance;
+    assert!((one - pod).abs() < 1e-9);
+    let two = at(5, vec![kill(0, 1, &[100]), kill(1, 2, &[200])]);
+    assert_eq!(two[0].heat(), CampHeat::High, "不要求是同一伙人");
+    let mut elsewhere = kill(1, 2, &[100]);
     elsewhere.gate = GATE + 1;
-    assert!(detect(vec![kill(0, 1, &[100]), elsewhere]).is_empty());
+    assert_eq!(at(5, vec![kill(0, 1, &[100]), elsewhere]).len(), 2);
 }
 
 #[test]
-fn ship_and_pod_or_one_engagement_count_once() {
-    // 船和太空舱
-    assert!(detect(vec![kill(0, 1, &[100]), kill(1, 1, &[100])]).is_empty());
-    // 4 分钟内的几个不同受害者是一次交火
-    assert!(detect(vec![
-        kill(0, 1, &[100]),
-        kill(2, 2, &[100]),
-        kill(4, 3, &[100])
-    ])
-    .is_empty());
-    // 同一个人隔很久回来又被打：受害者只有一个
-    assert!(detect(vec![kill(0, 1, &[100]), kill(30, 1, &[100])]).is_empty());
-    // 同一组织接连损失，每次相隔不到 10 分钟，算一次
-    let fleet = [(0, 1), (8, 2), (16, 3)].map(|(minute, victim)| {
-        let mut loss = kill(minute, victim, &[100]);
-        loss.victim_side = Some(Side::Alliance(7));
-        loss
-    });
-    assert!(detect(fleet.to_vec()).is_empty());
+fn only_ships_killed_by_other_players_count() {
+    let mut own = kill(0, 1, &[100]);
+    own.victim_side = Some(Side::Alliance(9_000));
+    let mut bubble = kill(0, 1, &[100]);
+    bubble.victim_ship = BUBBLE;
+    assert!(at(5, vec![own, bubble, kill(0, 2, &[])]).is_empty());
 }
 
 #[test]
-fn a_busy_camp_without_pauses_still_counts_every_incident() {
-    let kills = (0..10).map(|n| kill(n * 3, n + 1, &[100])).collect();
-    let found = detect(kills);
-    assert_eq!(found[0].incidents, 5, "每隔 5 分钟以上算新的一次");
-}
-
-#[test]
-fn a_long_pause_starts_another_camp() {
-    let found = detect(vec![
-        kill(0, 1, &[100]),
-        kill(20, 2, &[100]),
-        kill(200, 3, &[100]),
-        kill(230, 4, &[100]),
-    ]);
-    assert_eq!(found.len(), 2);
-    assert!(found.iter().all(|crew| crew.incidents == 2));
-    // 一天里零散的几次击杀凑不成堵门
-    let scattered = (0..6).map(|n| kill(n * 120, n + 1, &[100])).collect();
-    assert!(detect(scattered).is_empty());
-}
-
-#[test]
-fn fights_are_not_camps() {
-    // 互有损失
-    let mut lost = kill(10, 100, &[1]);
-    lost.victim_side = Some(Side::Alliance(9_000));
-    lost.attackers[0].side = Some(Side::Alliance(1));
-    let traded = vec![kill(0, 1, &[100]), lost, kill(20, 2, &[100])];
-    assert!(detect(traded).is_empty());
-    // 舰队战
-    let blob: Vec<i64> = (100..150).collect();
-    assert!(detect(vec![kill(0, 1, &blob), kill(20, 2, &blob)]).is_empty());
-    // 自己人互打
-    let internal = [(0, 1), (20, 2)].map(|(minute, victim)| {
-        let mut loss = kill(minute, victim, &[100]);
-        loss.victim_side = Some(Side::Alliance(9_000));
-        loss
-    });
-    assert!(detect(internal.to_vec()).is_empty());
+fn fleet_battles_are_listed_apart() {
+    let blob: Vec<i64> = (100..140).collect();
+    let mut kills: Vec<GateKill> = (0..6).map(|n| kill(n, n + 1, &blob)).collect();
+    kills.push(kill(60, 50, &[7]));
+    let spots = at(61, kills.clone());
+    assert_eq!(spots.len(), 2);
+    let battle = spots.iter().find(|spot| spot.fleet).unwrap();
+    let camp = spots.iter().find(|spot| !spot.fleet).unwrap();
+    assert_eq!((battle.kills.len(), camp.kills.len()), (6, 1));
+    // 刚打完很热，过几个小时就不热了
+    kills.truncate(6);
+    assert_eq!(at(6, kills.clone())[0].heat(), CampHeat::High);
+    assert_eq!(at(600, kills.clone())[0].heat(), CampHeat::Faint);
+    // 人多但只杀了几个：不是舰队战
+    kills.truncate(4);
+    assert!(!at(6, kills)[0].fleet);
 }
 
 #[test]
@@ -186,13 +168,21 @@ async fn sde(with_types: bool) -> Arc<SdeService> {
             "/tranquility/latest/",
             get(|| async {
                 Json(json!({ "release": "r1", "tables": {
-                    "mapStargates": { "version": "1" }, "types": { "version": "1" }
+                    "groups": { "version": "1" }, "mapStargates": { "version": "1" }, "types": { "version": "1" }
                 } }))
             }),
         )
         .route(
             "/tranquility/r1/mapStargates.jsonl",
             get(|| async { STARGATES }),
+        )
+        .route(
+            "/tranquility/r1/groups.jsonl",
+            get(|| async {
+                [(27, 6), (541, 6), (72, 7)].map(|(id, category)| {
+                    format!("{{\"groupID\":{id},\"categoryID\":{category}}}\n")
+                }).concat()
+            }),
         );
     if with_types {
         router = router
@@ -232,7 +222,8 @@ async fn camps_carry_counts_and_kinds() {
     let now = parse_iso("2026-12-10T12:00:00Z").unwrap();
     let mut finder = CampFinder::new(seeded(now).await, sde(true).await);
     let first = finder.find(now).await.unwrap().unwrap();
-    assert_eq!(first.camps[0].smartbomb_kills, None, "武器还没查");
+    assert_eq!(first.camps[0].kinds, vec![CampKind::Normal], "武器还没查");
+    assert!(first.camps[0].ships.is_empty());
     assert!(finder.learn().await);
     let found = finder.find(now).await.unwrap().unwrap();
     assert!(!finder.learn().await, "都查过了");
@@ -244,13 +235,20 @@ async fn camps_carry_counts_and_kinds() {
         (camp.system_id, camp.gate_id, camp.destination_id),
         (30001, GATE, 30002)
     );
-    assert_eq!((camp.kills, camp.incidents, camp.victims), (3, 3, 3));
+    assert_eq!(camp.kinds, vec![CampKind::Smartbomb]);
+    assert_eq!(camp.heat, CampHeat::High);
+    assert_eq!(camp.kills, 4);
     assert_eq!(camp.attackers, 1, "NPC 不算人");
-    assert_eq!(camp.smartbomb_kills, Some(2));
-    assert_eq!(camp.interdictor_kills, Some(1));
-    assert_eq!(camp.first_at, now - 40 * MINUTE);
+    assert_eq!(
+        camp.ships,
+        vec![CampShips {
+            group_id: 27,
+            pilots: 1
+        }],
+        "取最近开的船"
+    );
     assert_eq!(camp.last_at, now - 5 * MINUTE);
-    assert_eq!(camp.kill_ids, vec![4, 3, 2], "停手一小时以前的那封不算");
+    assert_eq!(camp.kill_ids, vec![4, 3, 2, 1]);
 
     let later = finder.find(now + 24 * 60 * MINUTE).await.unwrap().unwrap();
     assert!(later.camps.is_empty(), "过了 24 小时就不再列出");
@@ -263,9 +261,9 @@ async fn unknown_types_leave_the_kind_out() {
     finder.find(now).await.unwrap();
     assert!(!finder.learn().await);
     let found = finder.find(now).await.unwrap().unwrap();
-    assert_eq!(found.camps[0].kills, 3);
-    assert_eq!(found.camps[0].smartbomb_kills, None);
-    assert_eq!(found.camps[0].interdictor_kills, None);
+    assert_eq!(found.camps[0].kills, 4);
+    assert_eq!(found.camps[0].kinds, vec![CampKind::Normal]);
+    assert!(found.camps[0].ships.is_empty());
 }
 
 #[tokio::test]
@@ -297,7 +295,7 @@ async fn the_endpoint_serves_the_latest_result() {
         Arc::clone(&state.camps),
     ));
     for _ in 0..200 {
-        if (state.camps.latest()).is_some_and(|found| found.camps[0].smartbomb_kills.is_some()) {
+        if (state.camps.latest()).is_some_and(|found| !found.camps[0].ships.is_empty()) {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(25)).await;
@@ -307,5 +305,6 @@ async fn the_endpoint_serves_the_latest_result() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["windowSeconds"], 86_400);
     assert_eq!(body["camps"][0]["gateId"], GATE);
-    assert_eq!(body["camps"][0]["smartbombKills"], 2);
+    assert_eq!(body["camps"][0]["kinds"], json!(["smartbomb"]));
+    assert_eq!(body["camps"][0]["heat"], "high");
 }

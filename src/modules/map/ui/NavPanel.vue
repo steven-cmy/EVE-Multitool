@@ -110,14 +110,13 @@
         {{ $t(`map.nav.failure.${failure}`) }}
       </p>
 
-      <section v-if="recent.length" role="alert" class="note" data-test="nav-camps">
+      <section v-if="hot.length" role="alert" class="note" data-test="nav-camps">
         <p>
-          <strong>{{ $t('map.nav.camps', { count: recent.length }) }}</strong>
+          <strong>{{ $t('map.nav.camps', { count: gatesOf(hot) }) }}</strong>
           <template v-if="fresh"> {{ $t('map.nav.campsNew') }}</template>
         </p>
         <CampList
-          :camps="recent"
-          latest
+          :camps="hot"
           :universe="universe"
           :now="camps.now.value"
           @select="(id) => emit('select', id)"
@@ -126,11 +125,10 @@
           $t('map.nav.detour')
         }}</n-button>
       </section>
-      <details v-if="older.length">
-        <summary>{{ $t('map.nav.campsOld', { count: older.length }) }}</summary>
+      <details v-if="mild.length">
+        <summary>{{ $t('map.nav.campsMild', { count: gatesOf(mild) }) }}</summary>
         <CampList
-          :camps="older"
-          latest
+          :camps="mild"
           :universe="universe"
           :now="camps.now.value"
           @select="(id) => emit('select', id)"
@@ -170,7 +168,7 @@ import { getType } from '@/core/sde/queries';
 import type { Universe } from '@/shared/route/universe';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { CAMP_KINDS, campsOnPath, latestPerGate } from '../domain/camps';
+import { CAMP_KINDS, campsOnPath, type GateCamp } from '../domain/camps';
 import { nodeAt } from '../domain/navigation';
 import CampList from './CampList.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -249,18 +247,14 @@ const onRoute = computed(() => {
   const path = ahead.value.flatMap((step) =>
     step.kind === 'gate' ? campsOnPath(props.camps.routeCamps.value, [step.from, step.to]) : [],
   );
-  // 后端的列表新的在前，同一道门只看最近一次
   const wanted = new Set(path);
-  return latestPerGate(props.camps.routeCamps.value.filter((camp) => wanted.has(camp))).map(
-    (row) => row.camp,
-  );
+  return props.camps.routeCamps.value.filter((camp) => wanted.has(camp));
 });
-const isRecent = (lastAt: number) => props.camps.now.value - lastAt <= 3600;
-const recent = computed(() => onRoute.value.filter((camp) => isRecent(camp.lastAt)));
-const older = computed(() => onRoute.value.filter((camp) => !isRecent(camp.lastAt)));
-const fresh = computed(() =>
-  recent.value.some((camp) => camp.lastAt * 1000 > state.value!.startedAt),
-);
+/** 只有热度“高”的才提醒；单次击杀一类的收在下面，不打扰 */
+const hot = computed(() => onRoute.value.filter((camp) => camp.heat === 'high'));
+const mild = computed(() => onRoute.value.filter((camp) => camp.heat !== 'high'));
+const gatesOf = (camps: readonly GateCamp[]) => new Set(camps.map((camp) => camp.gateId)).size;
+const fresh = computed(() => hot.value.some((camp) => camp.lastAt * 1000 > state.value!.startedAt));
 const detour = () => {
   settings.avoid = [...CAMP_KINDS];
   void replan();

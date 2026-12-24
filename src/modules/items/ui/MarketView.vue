@@ -109,6 +109,7 @@
           </div>
         </n-tab-pane>
       </n-tabs>
+      <FinePrint class="market-note">{{ $t('marketBrowser.finePrint') }}</FinePrint>
     </section>
   </ItemBrowserLayout>
 </template>
@@ -149,6 +150,7 @@ import SystemSelect from '@/shared/market/SystemSelect.vue';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { applyDefaultLocation } from '@/shared/market/defaultLocation';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
+import FinePrint from '@/shared/ui/FinePrint.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 const props = defineProps({
@@ -418,6 +420,12 @@ getRepresentativeTypes()
 .market-tabs > :deep(.n-tab-pane) {
   flex: 1;
   min-height: 0;
+}
+
+.market-note {
+  flex: none;
+  margin: 0;
+  padding: var(--s2) var(--s4);
 }
 
 .market-scroll,

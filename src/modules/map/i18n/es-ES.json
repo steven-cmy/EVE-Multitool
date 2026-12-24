@@ -7,6 +7,7 @@
     "search": "Buscar sistemas",
     "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú.",
     "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú.",
+    "finePrint": "La situación en el espacio puede cambiar en cualquier momento. Los datos pueden llegar con retraso o estar incompletos y son solo orientativos. Úsalos bajo tu propia responsabilidad.",
     "color": {
       "label": "Colorear por",
       "security": "Seguridad",
@@ -420,29 +421,39 @@
     "camp": {
       "kinds": {
         "normal": "Gate camp",
-        "smartbomb": "Camp con bombas inteligentes"
+        "smartbomb": "Camp con bombas inteligentes",
+        "fleet": "Batalla de flotas"
       },
       "range": "Periodo",
       "hours": "{hours} h",
       "sameRange": "Igual que en el mapa ({hours} h)",
       "last": "Última baja hace {ago}",
       "gateTo": "portal a",
-      "basis": "Basado en {kills} bajas en {span}: {victims} víctimas, hasta {attackers} atacantes.",
-      "smartbombs": "Con bombas inteligentes: {count}.",
-      "interdictors": "Participaron interdictores o cruceros interdictores pesados.",
-      "layer": "Mostrar gate camps en el mapa",
+      "heats": {
+        "high": "Alto",
+        "medium": "Medio",
+        "low": "Bajo",
+        "faint": "Muy bajo"
+      },
+      "heatOf": "Peligro: {heat}",
+      "leastHeat": "Peligro mínimo",
+      "anyHeat": "Todos",
+      "andAbove": "{heat} o superior",
+      "crew": "Unos {count} pilotos, sobre todo {ships}.",
+      "people": "Unos {count} pilotos.",
+      "kills": "Bajas en las últimas 24 h: {count}.",
+      "layer": "Mostrar gate camps y batallas de flotas en el mapa",
       "updated": "Datos actualizados hace {minutes} min.",
-      "none": "No se han detectado gate camps en las últimas {hours} h.",
-      "rule": "Se considera gate camp cuando el mismo grupo mata al menos a dos jugadores, uno tras otro, cerca del mismo portal. Si paran más de 45 minutos y vuelven, cuenta como otro. Las grandes batallas de flotas no se incluyen.",
-      "older": "Los camps cuya última baja fue hace más de 1 hora se ven más oscuros en el mapa. Cuanto más antigua es la baja, más probable es que el grupo ya se haya ido.",
+      "none": "Ningún portal coincide en las últimas {hours} h.",
+      "rule": "Un portal se marca cuando otros jugadores matan a un jugador junto a él. La nave y la cápsula del mismo jugador cuentan una vez; las bajas causadas por PNJ no cuentan. Los combates con al menos 30 atacantes y 5 víctimas se muestran aparte como batallas de flotas.",
+      "heatRule": "El peligro se calcula con el número de bajas y el tiempo transcurrido. Indica la probabilidad de otra baja en ese portal durante la hora siguiente. Comprobado con bajas reales, el porcentaje fue de un 32 % (alto), 13 % (medio), 5 % (bajo) y 2 % (muy bajo), aproximadamente.",
       "notSafe": "Un portal sin marcar no es necesariamente seguro: un camp solo se detecta después de que haya bajas.",
       "unavailable": "Los datos de gate camps no están disponibles por ahora. El mapa y las rutas funcionan, pero los camps no se marcan ni se evitan.",
       "behind": "Los datos de bajas llegan con retraso. Puede que los gate camps nuevos aún no estén marcados.",
-      "avoid": "Evitar gate camps",
-      "blocked": "No queda ninguna ruta si se evitan estos gate camps.",
-      "detour": "Saltos añadidos para evitar gate camps: {count}.",
-      "passed": "Gate camps en esta ruta: {count}",
-      "earlier": "Camps anteriores en este periodo: {count}."
+      "avoid": "Evitar portales con",
+      "blocked": "No queda ninguna ruta si se evitan estos portales.",
+      "detour": "Saltos añadidos para evitar estos portales: {count}.",
+      "passed": "Portales de esta ruta con peligro medio o alto: {count}"
     },
     "share": {
       "copy": "Copiar enlace",
@@ -509,10 +520,10 @@
         "back": "Ningún camino por portales vuelve a la ruta.",
         "esi": "No se pudieron leer los datos del personaje. Inténtalo de nuevo."
       },
-      "camps": "Portales por delante con gate camp en la última hora: {count}.",
+      "camps": "Portales por delante con peligro alto: {count}.",
       "campsNew": "Ha habido bajas nuevas desde que empezó la navegación.",
-      "campsOld": "Gate camps anteriores por delante: {count} portales",
-      "detour": "Evitar gate camps y recalcular",
+      "campsMild": "Portales por delante con menos peligro: {count}",
+      "detour": "Evitar estos portales y recalcular",
       "waypoints": "El piloto automático del juego elige la ruta según los ajustes del cliente. Envía al juego cada próximo sistema con portal para que siga esta ruta.",
       "list": "Quedan: {gates} portales, {jumps} saltos",
       "note": "La ESI solo indica el sistema actual, no el avance del warp ni el estado del piloto automático. La cuenta atrás dentro de un sistema es una estimación y se corrige al entrar en el siguiente. La llegada es al entrar en el sistema de destino. Se incluye el acercamiento del piloto automático al portal, pero no su retardo de reacción, porque no hay un dato fiable."

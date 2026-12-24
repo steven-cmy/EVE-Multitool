@@ -17,9 +17,9 @@ use crate::camps::CampBoard;
 use crate::db::{EntityFilter, EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
-    Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillCamp, KillCamps,
-    KillFitItem, KillHeat, KillHeatSystem, KillList, KillPosition, KillVictim, KillZkb,
-    KillsStatus, ZkbRequest, ZkbRequestResult,
+    CampHeat, CampKind, CampShips, Copresence, CopresencePilot, CopresenceSystem, Kill,
+    KillAttacker, KillCamp, KillCamps, KillFitItem, KillHeat, KillHeatSystem, KillList,
+    KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest, ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -205,7 +205,7 @@ async fn heat(State(state): Shared, Query(query): Query<HeatQuery>) -> Response 
     }
 }
 
-/// 近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；
+/// 近 24 小时有玩家被杀的星门和各自的热度，大型舰队战单独列出。每分钟重算一次；
 /// 要看更短的时间，按 `lastAt` 筛选。
 #[utoipa::path(
     get,
@@ -777,6 +777,9 @@ async fn faction_warfare(State(state): Shared) -> Response {
         faction_warfare
     ),
     components(schemas(
+        CampHeat,
+        CampKind,
+        CampShips,
         Copresence,
         CopresencePilot,
         CopresenceSystem,

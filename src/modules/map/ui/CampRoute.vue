@@ -11,6 +11,15 @@
       >
     </n-checkbox-group>
     <label class="field">
+      <span class="muted small">{{ $t('map.camp.leastHeat') }}</span>
+      <n-select
+        v-model:value="settings.avoidHeat"
+        size="small"
+        :options="heats"
+        data-test="camp-avoid-heat"
+      />
+    </label>
+    <label class="field">
       <span class="muted small">{{ $t('map.camp.range') }}</span>
       <n-select
         :value="settings.avoidRange ?? 0"
@@ -33,7 +42,6 @@
       </p>
       <CampList
         :camps="passed"
-        latest
         :universe="universe"
         :now="now"
         @select="(id) => emit('select', id)"
@@ -49,9 +57,17 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { planLegs } from '@/shared/route/mixedRoute';
 import type { RouteMode } from '@/shared/route/routing';
 import type { Universe } from '@/shared/route/universe';
-import { CAMP_KINDS, CAMP_RANGES, campDetour, campsOnPath, type CampRange } from '../domain/camps';
+import {
+  atLeast,
+  CAMP_KINDS,
+  CAMP_RANGES,
+  campDetour,
+  campsOnPath,
+  type CampRange,
+} from '../domain/camps';
 import CampList from './CampList.vue';
 import CampStatus from './CampStatus.vue';
+import { useHeatOptions } from './useHeatOptions';
 import type { GateCampsState } from './useGateCamps';
 import type { RoutePlanner } from './useRoutePlan';
 
@@ -68,15 +84,18 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [id: number] }>();
 const { settings, routeCamps, avoid: gates, now } = props.state;
 const i18n = useI18n();
+const heats = useHeatOptions();
 const ranges = computed(() => [
   { value: 0, label: i18n.t('map.camp.sameRange', { hours: settings.range }) },
   ...CAMP_RANGES.map((hours) => ({ value: hours, label: i18n.t('map.camp.hours', { hours }) })),
 ]);
 
 const gateLegs = computed(() => props.plan.legs.value.filter((leg) => leg.kind === 'gate'));
-const passed = computed(() => [
-  ...new Set(gateLegs.value.flatMap((leg) => campsOnPath(routeCamps.value, leg.systems))),
-]);
+/** 只写热度“中”以上的；更低的在图上看得到 */
+const passed = computed(() => {
+  const warm = routeCamps.value.filter((camp) => atLeast(camp.heat, 'medium'));
+  return [...new Set(gateLegs.value.flatMap((leg) => campsOnPath(warm, leg.systems)))];
+});
 const gateCount = computed(() => new Set(passed.value.map((camp) => camp.gateId)).size);
 const detour = computed(() => {
   if (!gates.value.gates.size) return { extra: 0, blocked: false };
