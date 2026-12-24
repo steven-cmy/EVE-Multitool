@@ -58,11 +58,11 @@ describe('能选哪几种', () => {
 });
 
 describe('自己拷贝', () => {
-  it('每个制造任务一张拷贝，拷贝排在制造前面，费用和时间都算', () => {
+  it('25 流程分给 3 个任务，每个任务一张拷贝，流程数按最大的那个；拷贝排在制造前面，费用和时间都算', () => {
     const plan = planWith({ way: 'copy' });
     const node = plan.nodes.get(T.widget)!;
     expect(node.origin).toBe('copied');
-    expect(node.copying).toMatchObject({ count: 3, runs: 10 });
+    expect(node.copying).toMatchObject({ count: 3, runs: 9 });
     const copies = plan.jobs.filter((job) => job.kind === 'copying');
     expect(copies.reduce((sum, job) => sum + job.attempts!, 0)).toBe(3);
     const made = plan.jobs.filter((job) => job.kind === 'manufacturing');
@@ -80,7 +80,7 @@ describe('自己拷贝', () => {
 
 describe('买拷贝', () => {
   it('按参考价乘流程数；手填的优先', () => {
-    expect(planWith({ way: 'buyCopy' }).nodes.get(T.widget)!.bpcPurchase).toEqual({ count: 3, runs: 10, unitPrice: 70, total: 210 });
+    expect(planWith({ way: 'buyCopy' }).nodes.get(T.widget)!.bpcPurchase).toEqual({ count: 3, runs: 9, unitPrice: 63, total: 189 });
     expect(planWith({ way: 'buyCopy', copyPrice: 100, runs: 5 }).nodes.get(T.widget)!.bpcPurchase).toEqual({ count: 5, runs: 5, unitPrice: 100, total: 500 });
   });
 
