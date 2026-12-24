@@ -18,6 +18,7 @@ import {
   startStep,
   stepState,
   usable,
+  type Flow,
   type PlanRun,
   type RunStep,
 } from '../run';
@@ -93,7 +94,10 @@ const replan = (world: World, run: PlanRun, now = NOW) => {
   return replaceOpen(run, steps, sites, links, now);
 };
 const find = (run: PlanRun, kind: RunStep['kind'], typeID?: number) => {
-  const step = run.steps.find((entry) => entry.kind === kind && entry.status !== 'done' && (typeID === undefined || [...entry.gives, ...entry.takes].some((flow) => flow.typeID === typeID)));
+  // 先找产出它的，没有再找用到它的
+  const open = run.steps.filter((entry) => entry.kind === kind && entry.status !== 'done');
+  const has = (flows: Flow[]) => typeID === undefined || flows.some((flow) => flow.typeID === typeID);
+  const step = open.find((entry) => has(entry.gives)) ?? open.find((entry) => has(entry.takes));
   if (!step) throw new Error(`no ${kind} ${typeID}`);
   return step;
 };
@@ -276,7 +280,7 @@ describe('重排', () => {
   it('发明没成功：补发明，手上的材料先用', () => {
     let run = begin(frigate);
     const invention = find(run, 'job', T.coreA);
-    for (const step of openBefore(run, invention.id)) run = finishStep(run, step.id, NOW);
+    for (const step of [...openBefore(run, invention.id), find(run, 'buy', T.trit)]) run = finishStep(run, step.id, NOW);
     const bpc = invention.gives[0]!.typeID;
     run = finishStep(run, invention.id, NOW, { got: { [bpc]: 0 } });
     expect(openIssues(run)[0]).toMatchObject({ id: invention.id, issue: 'failed' });
