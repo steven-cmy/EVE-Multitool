@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Usado por",
       "usedWith": "Se usa con",
+      "refinedFrom": "Se obtiene al reprocesar",
       "industry": "Industria",
       "process": "Proceso",
       "pi": "Planetario",
@@ -159,6 +160,25 @@
       "corporation": "Corporación",
       "quantity": "Cantidad",
       "requiredItems": "Objetos necesarios"
+    },
+    "refined": {
+      "ore": "Mineral",
+      "ice": "Hielo",
+      "moon": "Mineral lunar",
+      "material": "Otras materias primas",
+      "gas": "Gas comprimido (por descompresión)",
+      "items": "Módulos, naves y otros objetos",
+      "item": "Origen",
+      "portion": "Unidades por lote",
+      "amount": "Se obtiene por lote",
+      "perM3": "Se obtiene por m³",
+      "per": "Por cada {count}:",
+      "note": "Las cantidades suponen un rendimiento del 100 %; multiplícalas por tu propio rendimiento.",
+      "perM3Note": "El valor por m³ usa el volumen sin comprimir.",
+      "itemsNote": "Los módulos, naves y objetos similares tienen un rendimiento máximo del 55 %.",
+      "random": "Un intervalo indica una cantidad aleatoria dentro de él.",
+      "oneOf": "{name} da cada vez solo uno de varios minerales.",
+      "empty": "Ningún objeto se reprocesa en este."
     }
   },
   "browse": {

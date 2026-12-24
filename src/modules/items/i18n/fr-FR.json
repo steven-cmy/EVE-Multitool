@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "Utilisé par",
       "usedWith": "Utilisé avec",
+      "refinedFrom": "Issu du retraitement",
       "industry": "Industrie",
       "process": "Processus",
       "pi": "Planétaire",
@@ -159,6 +160,25 @@
       "corporation": "Corporation",
       "quantity": "Quantité",
       "requiredItems": "Objets requis"
+    },
+    "refined": {
+      "ore": "Minerai",
+      "ice": "Glace",
+      "moon": "Minerai lunaire",
+      "material": "Autres matières premières",
+      "gas": "Gaz comprimé (par décompression)",
+      "items": "Modules, vaisseaux et autres objets",
+      "item": "Source",
+      "portion": "Unités par lot",
+      "amount": "Obtenu par lot",
+      "perM3": "Obtenu par m³",
+      "per": "Par {count} :",
+      "note": "Les quantités supposent un rendement de 100 % ; multipliez-les par votre propre rendement.",
+      "perM3Note": "La valeur par m³ utilise le volume non compressé.",
+      "itemsNote": "Les modules, vaisseaux et objets similaires ont un rendement maximal de 55 %.",
+      "random": "Une plage indique une quantité aléatoire comprise dans celle-ci.",
+      "oneOf": "{name} ne donne à chaque fois qu’un seul minéral parmi plusieurs.",
+      "empty": "Aucun objet ne donne celui-ci par retraitement."
     }
   },
   "browse": {

@@ -89,6 +89,7 @@
     "tabs": {
       "usedBy": "被使用",
       "usedWith": "配合使用",
+      "refinedFrom": "精炼来源",
       "industry": "工业",
       "process": "流程",
       "pi": "行星开发",
@@ -159,6 +160,25 @@
       "corporation": "军团",
       "quantity": "获得数量",
       "requiredItems": "需要物品"
+    },
+    "refined": {
+      "ore": "矿石",
+      "ice": "冰矿",
+      "moon": "卫星矿石",
+      "material": "其他原料",
+      "gas": "高密度气云（解压得到）",
+      "items": "装备、舰船等物品",
+      "item": "来源",
+      "portion": "每份个数",
+      "amount": "每份得到",
+      "perM3": "每 m³ 得到",
+      "per": "每 {count} 个",
+      "note": "数量按产率 100% 计算，实际得到的要乘以你的产率。",
+      "perM3Note": "每 m³ 按未压缩的体积计算。",
+      "itemsNote": "装备、舰船等物品的精炼产率最高 55%。",
+      "random": "写成范围的，表示数量在这个范围内随机。",
+      "oneOf": "{name}每次只会得到多种矿物中的一种。",
+      "empty": "没有物品能精炼出它。"
     }
   },
   "browse": {

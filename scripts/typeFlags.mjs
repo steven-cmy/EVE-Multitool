@@ -11,6 +11,7 @@
  *  - fittingRows  装配索引行 [typeID, categoryID, groupID, meta, market, slot, cpu, power, cal, shipTypes, shipGroups, ...]
  *  - materialIDs  蓝图（制造 / 反应 / 发明）里出现过的材料 typeID
  *  - manufacturing / reaction  有对应蓝图活动的产物 typeID
+ *  - refinedFrom  能由别的已发布物品精炼得到的 typeID（见 createRefiningCollector）
  */
 const SHIP_CATEGORY_ID = 6;
 
@@ -27,6 +28,7 @@ export function computeTypeFlags({
   materialIDs,
   manufacturing,
   reaction,
+  refinedFrom,
 }) {
   const usedBy = new Set(materialIDs);
   const usedWith = new Set();
@@ -75,5 +77,40 @@ export function computeTypeFlags({
     reaction: sorted(new Set(reaction)),
     usedBy: sorted(usedBy),
     usedWith: sorted(usedWith),
+    refinedFrom: sorted(new Set(refinedFrom)),
+  };
+}
+
+/** 旧的“批量压缩矿”已淘汰，不算来源；和前端 src/shared/refining/catalog.ts 的 isBatchCompressedName 一致 */
+const BATCH_COMPRESSED_PATTERN = /^batch compressed /i;
+
+/** 收集精炼关系：先逐个 addType（只传已发布物品），再逐行 addMaterials（typeMaterials.jsonl） */
+export function createRefiningCollector() {
+  /** @type {Map<number, number>} typeID → 每份个数 */
+  const sources = new Map();
+  const materialIDs = new Set();
+  /** @type {[number, number][]} */
+  const portions = [];
+  return {
+    addType(typeID, englishName, portionSize) {
+      if (!BATCH_COMPRESSED_PATTERN.test(englishName ?? '')) {
+        sources.set(typeID, portionSize > 0 ? portionSize : 1);
+      }
+    },
+    addMaterials(record) {
+      const portion = sources.get(record.typeID);
+      const materials = [...(record.materials ?? []), ...(record.randomizedMaterials ?? [])];
+      if (portion === undefined || materials.length === 0) {
+        return;
+      }
+      for (const material of materials) {
+        materialIDs.add(material.materialTypeID);
+      }
+      if (portion !== 1) {
+        portions.push([record.typeID, portion]);
+      }
+    },
+    /** portions 摊平成 [typeID, 每份个数, …]，只列每份不是 1 个的 */
+    finish: () => ({ materialIDs, portions: portions.sort((a, b) => a[0] - b[0]).flat() }),
   };
 }

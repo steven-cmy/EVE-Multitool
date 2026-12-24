@@ -13,7 +13,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
 import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
-import { computeTypeFlags } from './typeFlags.mjs';
+import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -161,6 +161,7 @@ const CAPITAL_VOLUME = 3500;
 /** typeID → 体积 */
 const typeVolume = new Map();
 const listsCollector = createListsCollector({ effects: dogmaEffects });
+const refiningCollector = createRefiningCollector();
 for (const [groupID, categoryID, englishName] of groupRecords) {
   listsCollector.addGroup(groupID, categoryID, englishName);
 }
@@ -239,6 +240,7 @@ for await (const line of reader) {
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
+    refiningCollector.addType(record.typeID, names.en, record.portionSize);
     listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID, { name: names.en, portionSize: record.portionSize });
     if (categoryID === 6) {
       if (record.factionID > 0) shipFaction.set(record.typeID, record.factionID);
@@ -284,8 +286,12 @@ if (badLines > 0) {
   console.warn(`[sde:index] skipped ${badLines} malformed lines`);
 }
 
-// 压缩矿的精炼产出
-await readJsonl('typeMaterials', (record) => listsCollector.addMaterials(record));
+// 压缩矿的精炼产出；哪些物品能由别的物品精炼得到
+await readJsonl('typeMaterials', (record) => {
+  listsCollector.addMaterials(record);
+  refiningCollector.addMaterials(record);
+});
+const refining = refiningCollector.finish();
 
 for (const key of Object.keys(groupTypes)) {
   groupTypes[key].published.sort((a, b) => a - b);
@@ -825,7 +831,7 @@ charges.sort((a, b) => a[0] - b[0]);
 chargeUse.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   RELATIONS_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, skillUsers, chargeUse, charges }),
+  JSON.stringify({ release: info.release, generatedAt, skillUsers, chargeUse, charges, portions: refining.portions }),
 );
 console.log(
   `[sde:index] wrote ${RELATIONS_OUT_FILE} (${(fs.statSync(RELATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(skillUsers).length} skills, ${chargeUse.length} weapons, ${charges.length} charges)`,
@@ -871,13 +877,14 @@ const typeFlags = computeTypeFlags({
   materialIDs: blueprintMaterials,
   manufacturing: manufacturingProducts,
   reaction: reactionProducts,
+  refinedFrom: refining.materialIDs,
 });
 fs.writeFileSync(
   TYPE_FLAGS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, ...typeFlags }),
 );
 console.log(
-  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith)`,
+  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {

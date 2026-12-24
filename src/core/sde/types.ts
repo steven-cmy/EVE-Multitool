@@ -254,6 +254,8 @@ export interface SdeTypeBonus {
 export interface SdeTypeMaterial {
   typeID: number;
   materials: { materialTypeID: number; quantity: number }[];
+  /** 精炼时随机得到其中一种，数量在范围内随机（棱柱石、粗糙矿物） */
+  randomizedMaterials?: { materialTypeID: number; quantityMin: number; quantityMax: number }[];
 }
 
 /** compressibleTypes 记录 */
