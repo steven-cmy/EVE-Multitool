@@ -138,7 +138,7 @@
       "esi": "Marktaufträge, Preise, Souveränität, Systemaktivität und nach der Anmeldung deine Charakterdaten",
       "images": "Bilder von Charakteren, Corporations, Allianzen und Schiffen",
       "zkill": "Killmails und ISK-Werte für Kampfberichte, Aufklärung und Karten",
-      "everef": "Marktverlauf, öffentliche Verträge, Aufträge aller Regionen und das Killmail-Archiv",
+      "everef": "Marktverlauf, öffentliche Verträge und Strukturen, Aufträge aller Regionen und das Killmail-Archiv",
       "evewho": "Ein- und Austritte von Corporation-Mitgliedern",
       "tripwire": "Statics und Herkunft der Wurmlöcher",
       "uniwiki": "Abgleich einiger Formeln und Werte (CC BY-SA)"
@@ -200,6 +200,7 @@
       "location": "Charakterstandort lesen",
       "planets": "Planetare Kolonien lesen",
       "ship": "Aktuelles Schiff lesen",
+      "searchStructures": "Strukturen mit Zugriff auflisten",
       "waypoint": "Wegpunkte im Spiel setzen",
       "openWindow": "Fenster im Spielclient öffnen",
       "fittingsRead": "Im Spiel gespeicherte Ausrüstungen lesen",

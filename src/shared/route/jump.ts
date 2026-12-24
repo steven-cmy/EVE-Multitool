@@ -45,14 +45,17 @@ export const systemsInRange = (
 
 /** 跳数优先、总距离其次：一跳记的代价远大于任何距离 */
 const HOP_COST = 1_000_000;
+/** 跳数一样时，每经过一个不优先的星系记的代价 */
+const UNPREFERRED_COST = 1_000;
 
-/** 两点间的跳跃路线（含两端）；走不到返回 undefined */
+/** 两点间的跳跃路线（含两端）；走不到返回 undefined。跳数相同时先走 prefer 认可的星系 */
 export function findJumpRoute(
   systems: ReadonlyMap<number, MapSystem>,
   from: number,
   to: number,
   range: number,
   avoid?: ReadonlySet<number>,
+  prefer?: (id: number) => boolean,
 ): number[] | undefined {
   const start = systems.get(from);
   const goal = systems.get(to);
@@ -82,7 +85,8 @@ export function findJumpRoute(
     for (const next of open) {
       const distance = lightYears(here, next);
       if (distance > range) continue;
-      const total = cost + HOP_COST + distance;
+      const detour = prefer && next.id !== to && !prefer(next.id) ? UNPREFERRED_COST : 0;
+      const total = cost + HOP_COST + detour + distance;
       if (total < (best.get(next.id) ?? Infinity)) {
         best.set(next.id, total);
         previous.set(next.id, value);
@@ -98,12 +102,42 @@ export function planJumpRoute(
   stops: number[],
   range: number,
   avoid?: ReadonlySet<number>,
+  prefer?: (id: number) => boolean,
 ): { systems: number[]; failed?: [number, number] } {
   const path = stops.slice(0, 1);
   for (let i = 1; i < stops.length; i++) {
-    const leg = findJumpRoute(systems, stops[i - 1]!, stops[i]!, range, avoid);
+    const leg = findJumpRoute(systems, stops[i - 1]!, stops[i]!, range, avoid, prefer);
     if (!leg) return { systems: path, failed: [stops[i - 1]!, stops[i]!] };
     path.push(...leg.slice(1));
   }
   return { systems: path };
+}
+
+export interface JumpAlternative {
+  system: MapSystem;
+  /** 从上一站跳过来、跳去下一站的光年 */
+  before: number;
+  after: number;
+}
+
+/** 能代替中间一站的星系：和前后两站都在跳跃距离内，总距离短的在前 */
+export function jumpAlternatives(
+  systems: ReadonlyMap<number, MapSystem>,
+  previous: number,
+  next: number,
+  range: number,
+  avoid?: ReadonlySet<number>,
+): JumpAlternative[] {
+  const [a, b] = [systems.get(previous), systems.get(next)];
+  if (!a || !b) return [];
+  const found: JumpAlternative[] = [];
+  for (const system of systems.values()) {
+    if (system.id === previous || system.id === next || avoid?.has(system.id) || !canJumpTo(system))
+      continue;
+    const before = lightYears(a, system);
+    if (before > range) continue;
+    const after = lightYears(system, b);
+    if (after <= range) found.push({ system, before, after });
+  }
+  return found.sort((x, y) => x.before + x.after - (y.before + y.after));
 }

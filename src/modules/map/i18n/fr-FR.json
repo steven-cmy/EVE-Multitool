@@ -5,7 +5,7 @@
     "loading": "Chargement de la carte…",
     "failed": "Impossible de charger la carte. Vérifiez la connexion et la prise en charge de WebGL par votre navigateur.",
     "search": "Rechercher un système",
-    "hint2d": "Glissez pour déplacer, molette ou pincement pour zoomer. Cliquez sur un système pour les détails.",
+    "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu.",
     "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu.",
     "color": {
       "label": "Colorer par",
@@ -33,11 +33,11 @@
       "none": "Non revendiqué"
     },
     "tabs": {
-      "detail": "Détails",
       "route": "Route",
       "jump": "Saut",
       "marks": "Repères",
-      "mine": "Mes biens"
+      "mine": "Mes biens",
+      "display": "Affichage"
     },
     "detail": {
       "empty": "Choisissez un système sur la carte ou recherchez-le.",
@@ -77,7 +77,8 @@
       "from": "Partir d'ici",
       "via": "Ajouter une étape",
       "to": "Aller ici",
-      "avoid": "Éviter"
+      "avoid": "Éviter",
+      "unavoid": "Ne plus éviter"
     },
     "marks": {
       "note": "Note du repère",
@@ -98,7 +99,9 @@
       "shortest": "La plus courte",
       "highsec": "Haute sécurité seule",
       "avoidUnsafe": "Éviter basse et nulle",
-      "jumps": "{count} sauts"
+      "jumps": "{count} sauts",
+      "showAll": "Afficher tous les systèmes traversés",
+      "between": "{count} systèmes traversés"
     },
     "jump": {
       "ship": "Vaisseau",
@@ -108,7 +111,20 @@
       "inRange": "{count} systèmes à portée du départ",
       "rule": "Un saut ne peut pas arriver en haute sécurité, à Pochven, à Zarzakh ni dans un trou de ver.",
       "hops": "{count} sauts, {ly} al au total",
-      "ly": "{ly} al"
+      "ly": "{ly} al",
+      "conservation": "Économie de carburant de saut hyperspatial",
+      "freighters": "Transports de fret hyperspatiaux",
+      "swap": "Changer",
+      "resetPicks": "Revenir à la route automatique",
+      "wait": "Attente entre les sauts",
+      "fatigue": "Fatigue de saut à l'arrivée",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} isotopes",
+      "alternatives": "{count} systèmes sont à portée des deux étapes voisines ; {shown} correspondent au filtre d'amarrage.",
+      "legs": "{before} + {after} al",
+      "kills": "{count} destructions sur la dernière heure",
+      "more": "Afficher plus",
+      "assume": "Calcul sans fatigue au départ et avec un saut dès la fin de chaque délai. Le carburant est arrondi au supérieur à chaque saut, sans tenir compte des modules."
     },
     "waypoint": {
       "send": "Envoyer la route au jeu",
@@ -316,7 +332,42 @@
     "menu": {
       "center": "Centrer",
       "detail": "Voir les détails",
-      "reset": "Réinitialiser la vue"
+      "reset": "Réinitialiser la vue",
+      "copyName": "Copier le nom du système"
+    },
+    "panels": {
+      "label": "Outils de la carte stellaire"
+    },
+    "place": {
+      "filter": "Amarrage en route",
+      "filters": {
+        "any": "Tous les systèmes",
+        "station": "Avec une station PNJ",
+        "dock": "Avec une station ou structure où s'amarrer",
+        "tether": "Amarrage ou arrimage seul"
+      },
+      "stations": "Stations PNJ {count}",
+      "dock": "Amarrage possible {count}",
+      "tether": "Arrimage seul {count}",
+      "searched": "Structures accessibles vérifiées dans {done} systèmes sur {count}.",
+      "searchMore": "En vérifier {count} de plus",
+      "noStations": "Les données des stations ne sont pas encore à jour ; les stations PNJ ne sont pas affichées.",
+      "publicFailed": "Impossible de charger les structures publiques.",
+      "note": "Amarrage possible : vous avez l'accès et le vaisseau choisi peut entrer. Arrimage seul : vous avez l'accès mais le vaisseau est trop grand pour s'amarrer. Les structures publiques viennent d'EVE Ref et peuvent dater. L'ESI n'indique pas si une structure est abandonnée ; l'arrimage y est impossible.",
+      "login": "Connectez-vous et autorisez l'accès pour voir aussi les structures où vous pouvez vous amarrer."
+    },
+    "labels": {
+      "title": "Noms",
+      "region": "Noms des régions",
+      "regions": {
+        "none": "Aucun",
+        "selected": "Du système sélectionné",
+        "neighbours": "Sélectionnée et voisines",
+        "all": "Tous"
+      },
+      "constellation": "Noms des constellations",
+      "system": "Noms des systèmes solaires",
+      "note": "Les noms des constellations et des systèmes apparaissent en zoomant ; ceux qui se chevauchent sont masqués. Le système sélectionné et les étapes d'une route gardent toujours leur nom."
     }
   }
 }

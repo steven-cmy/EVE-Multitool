@@ -25,6 +25,7 @@ export function attachMapPointer(canvas: HTMLElement, events: MapPointerEvents):
   let start: { x: number; y: number; button: number } | undefined;
   let last: { x: number; y: number; time: number } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let held = false;
 
   const local = (event: MouseEvent) => {
     const box = canvas.getBoundingClientRect();
@@ -43,12 +44,14 @@ export function attachMapPointer(canvas: HTMLElement, events: MapPointerEvents):
   const down = (event: PointerEvent) => {
     events.press?.();
     drop();
+    held = false;
     active.add(event.pointerId);
     if (active.size > 1) return;
     start = { x: event.clientX, y: event.clientY, button: event.button };
     if (event.pointerType === 'touch') {
       timer = setTimeout(() => {
         drop();
+        held = true;
         menu(event);
       }, LONG_PRESS_MS);
     }
@@ -80,12 +83,17 @@ export function attachMapPointer(canvas: HTMLElement, events: MapPointerEvents):
     active.delete(event.pointerId);
     drop();
   };
+  // 长按后松手，浏览器会再补一次鼠标点击，刚打开的菜单会被它关掉
+  const release = (event: Event) => {
+    if (held && event.cancelable) event.preventDefault();
+  };
   const block = (event: Event) => event.preventDefault();
 
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', cancel);
+  canvas.addEventListener('touchend', release);
   canvas.addEventListener('contextmenu', block);
   return () => {
     drop();
@@ -93,6 +101,7 @@ export function attachMapPointer(canvas: HTMLElement, events: MapPointerEvents):
     canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up);
     canvas.removeEventListener('pointercancel', cancel);
+    canvas.removeEventListener('touchend', release);
     canvas.removeEventListener('contextmenu', block);
   };
 }

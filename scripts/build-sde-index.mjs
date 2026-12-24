@@ -635,7 +635,11 @@ await readJsonl('mapSecondarySuns', (record) => {
 });
 /** [solarSystemID, stationID] */
 const starStations = [];
+/** solarSystemID → 空间站（星图的跳跃规划用） */
+const systemStations = new Map();
 await readJsonl('npcStations', (record) => {
+  if (!systemStations.has(record.solarSystemID)) systemStations.set(record.solarSystemID, []);
+  systemStations.get(record.solarSystemID).push(record.stationID);
   if (starIDs.has(record.orbitID)) starStations.push([record.solarSystemID, record.stationID]);
 });
 mapSystems.sort((a, b) => a[0] - b[0]);
@@ -656,6 +660,9 @@ fs.writeFileSync(
     jumpRangeBonus,
     effectSuns,
     starStations,
+    stations: [...systemStations]
+      .sort((a, b) => a[0] - b[0])
+      .map(([id, stations]) => [id, ...stations.sort((a, b) => a - b)]),
   }),
 );
 console.log(

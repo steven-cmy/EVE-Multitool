@@ -138,7 +138,7 @@
       "esi": "Ordres de marché, prix, souveraineté, activité des systèmes et, après connexion, les données de votre personnage",
       "images": "Images des personnages, corporations, alliances et vaisseaux",
       "zkill": "Killmails et valeurs en ISK pour les rapports de bataille, le renseignement et les cartes",
-      "everef": "Historique du marché, contrats publics, ordres de toutes les régions et archive des killmails",
+      "everef": "Historique du marché, contrats publics, structures publiques, ordres de toutes les régions et archive des killmails",
       "evewho": "Arrivées et départs des membres de corporations",
       "tripwire": "Statiques et origines des trous de ver",
       "uniwiki": "Référence pour vérifier certaines formules et valeurs (CC BY-SA)"
@@ -200,6 +200,7 @@
       "location": "Lire la position du personnage",
       "planets": "Lire les colonies planétaires",
       "ship": "Lire le vaisseau actuel",
+      "searchStructures": "Lister les structures accessibles",
       "waypoint": "Définir des points de passage en jeu",
       "openWindow": "Ouvrir des fenêtres dans le client du jeu",
       "fittingsRead": "Lire les équipements enregistrés en jeu",

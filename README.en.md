@@ -49,7 +49,7 @@ Listed in the order of the site navigation.
 
 ### Navigation and time
 
-- **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning, and sending a route to the game as autopilot waypoints
+- **Star map** (`/map`): 2D and 3D map of New Eden coloured by security, region, sovereignty or kills (last hour from ESI; 24 hours and 7 days need the backend), system details with recent kills, local marks, stargate route planning and jump planning (swap any midpoint, see NPC stations and the structures where the ship can dock or only tether, isotopes, cooldown and fatigue), and sending a route to the game as autopilot waypoints
 - **System map** (`/map/system/<system ID>`): one solar system drawn from the in-game coordinates and orbits: star, planets, moons, asteroid belts, stargates and NPC stations, wormhole systems included. Select an object for details, measure distances, follow a stargate to the next system; also shows jumps, NPC kills and kills of the last hour and planets by type, linked both ways with the star map and to planetary industry. Player structures are not in the static data, so they are not drawn
 - **Wormholes** (`/wormhole`): filter all wormhole systems by class, static destination, effect, planets and shattered state; system pages list statics, possible wandering wormholes, effect values, celestials and zKillboard kill activity; plus a wormhole type reference (origin × destination, mass, lifetime). Data comes from the SDE, except statics and wormhole origins, which are community data from Tripwire (updated by hand with `node scripts/build-wormhole-statics.mjs`)
 - **Time**: EVE (UTC), local and world time zones, time lock, add/subtract calculator, Discord timestamps, shareable `/time/<timestamp>` links
@@ -148,7 +148,7 @@ Login is a pure front-end OAuth2 authorization-code + PKCE flow: only the public
 
 - Set `VITE_EVE_ESI_CLIENT_ID` in `.env.development` / `.env.production` (a `client_id` is public information).
 - Register the callback URL exactly as `<site origin><base path>sso/callback` at <https://developers.eveonline.com/applications>, e.g. `http://localhost:5173/sso/callback` for local development, `https://<user>.github.io/<repo>/sso/callback` for GitHub Pages. Each environment needs its own registered URL.
-- Read scopes are requested incrementally: login asks for skills only; blueprints, assets, industry jobs, planetary colonies, structure names, structure markets, your own orders, character location, ship type and in-game fittings are requested when the matching feature is used. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list, and `esi-fittings.write_fittings.v1`, requested when you save or delete a character's in-game fitting in the fitting tool (all three, plus `esi-fittings.read_fittings.v1`, must be enabled on your EVE developer application); no corporation scopes.
+- Read scopes are requested incrementally: login asks for skills only; blueprints, assets, industry jobs, planetary colonies, structure names, structure search, structure markets, your own orders, character location, ship type and in-game fittings are requested when the matching feature is used. The only write scopes are `esi-ui.write_waypoint.v1`, requested when you send a route from the star map to the game, `esi-ui.open_window.v1`, requested when you open a contract in the game from the market order list, and `esi-fittings.write_fittings.v1`, requested when you save or delete a character's in-game fitting in the fitting tool (all three, plus `esi-fittings.read_fittings.v1`, must be enabled on your EVE developer application); no corporation scopes.
 - Tokens: the access token lives in memory only; the refresh token is kept in `localStorage` and expires after 30 days without use. Logging out wipes local data and revokes the token at CCP.
 - A strict Content-Security-Policy is applied (meta tag in the built `index.html` for GitHub Pages, response header in `nginx-security.conf` for Docker); the two are kept identical by a test. Tokens and codes are redacted from logs.
 - Dependencies are pinned by the lockfile (`npm ci`) and updated through Dependabot pull requests.
@@ -291,7 +291,7 @@ Data and services:
 
 - **CCP Games / Fenris Creations**: [ESI](https://developers.eveonline.com/), the Static Data Export (SDE) and the official image service
 - [zKillboard](https://zkillboard.com/): killmails (battle report, intel, star map, wormholes)
-- [EVE Ref](https://everef.net/): historical killmail archives, public contract and market history snapshots (used by the backend)
+- [EVE Ref](https://everef.net/): historical killmail archives, public contract and market history snapshots (used by the backend), public structure list (read directly by the star map)
 - [EveWho](https://evewho.com/): corporation join and leave records (intel)
 - [EVE University Wiki](https://wiki.eveuniversity.org/): a reference for checking some formulas and figures (CC BY-SA; only formulas and numbers are cited)
 
