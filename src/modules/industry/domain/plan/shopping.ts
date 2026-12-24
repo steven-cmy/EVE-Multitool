@@ -17,7 +17,7 @@ export interface ShoppingLine {
  * 采购清单：买入的叶子（自产的不列）加上发明用的数据核心与解码器（期望数量，已向上取整）。
  * 同一物品合并，按金额从高到低；缺价格的排在最后。
  */
-export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): ShoppingLine[] {
+export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, onHand?: ReadonlyMap<number, number>): ShoppingLine[] {
   const quantities = new Map<number, ShoppingLine>();
   const add = (typeID: number, quantity: number, expected: boolean) => {
     if (quantity <= 0) return;
@@ -47,7 +47,7 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
   }
   for (const use of plan.inventions) {
     if (use.option.t1 === 'buy' && Number.isFinite(use.attempts)) {
-      const quantity = Math.ceil(Math.round(use.attempts * 100) / 100);
+      const quantity = Math.ceil(Math.round(Math.max(0, use.attempts - (onHand?.get(use.source.t1BlueprintTypeID) ?? 0)) * 100) / 100);
       const unitPrice = Math.max(0, use.option.t1Price ?? 0);
       if (quantity > 0) {
         bpcLines.push({ typeID: use.source.t1BlueprintTypeID, quantity, unitPrice, cost: quantity * unitPrice, bpc: true });

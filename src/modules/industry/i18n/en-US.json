@@ -1047,6 +1047,132 @@
       },
       "cargo": "Cargo list",
       "moveNote": "The Gantt chart moves each batch as soon as it is built; cost and trips assume everything is moved together."
+    },
+    "run": {
+      "start": "Start the plan",
+      "startNote": "Starting lists what to do now. Update progress as you go and compare it with the original plan.",
+      "title": "In progress",
+      "finished": "Finished",
+      "progress": "{done} of {total} steps done",
+      "replan": "Replan the rest",
+      "undo": "Undo replanning",
+      "stop": "Stop the plan",
+      "stopConfirm": "This returns to planning and deletes the recorded progress.",
+      "finish": "Expected finish",
+      "finishedAt": "Finished at",
+      "back": "Back to planning",
+      "cost": "Total cost",
+      "profit": "Profit",
+      "spent": "Spent so far",
+      "asPlanned": "As planned",
+      "later": "{time} later than planned",
+      "earlier": "{time} earlier than planned",
+      "more": "More than planned by",
+      "less": "Less than planned by",
+      "doing": "Under way",
+      "now": "What to do now",
+      "waitDoing": "Nothing to do now. Wait for the steps above to finish.",
+      "nothing": "Every remaining step is missing something. Replan the rest first.",
+      "buyAll": "Buy {n} items",
+      "blocked": "Later ({n})",
+      "done": "Done ({n})",
+      "waiting": "Waiting for: {names}",
+      "waitMore": "{names} and others ({n} steps)",
+      "missing": "Missing {names}; no step will supply it",
+      "takes": "Takes {time}",
+      "dueIn": "{time} left, done {at}",
+      "dueJob": "Time is up, ready to deliver",
+      "dueHaul": "Time is up, check whether it arrived",
+      "linked": "Linked to an in-game job",
+      "issueOf": "{name}: {issue}",
+      "stuck": "Steps missing something that no other step supplies: {n}.",
+      "drifted": "The targets changed; the steps still follow the old ones.",
+      "dismiss": "Ignore",
+      "cancel": "Cancel",
+      "auto": "Industry jobs are read from the game. Mark purchases, hauling and sales yourself.",
+      "readAt": "Last read: {time}.",
+      "synced": "Updated from in-game jobs: {n}.",
+      "manual": "Mark progress yourself. After logging in and choosing a character, industry jobs can be read from the game.",
+      "rest": "Below covers only what has not started. After changing sources, characters or hauling, choose “Replan the rest” to update the steps above.",
+      "restNone": "Everything is built or being built. Nothing new to plan.",
+      "name": {
+        "buy": "Buy {name} × {n}",
+        "self": "Gather {name} × {n}",
+        "sell": "Sell {name} × {n}",
+        "job": "{activity}: {name}, runs: {runs}",
+        "haul": "Haul {what}: {from} → {to}"
+      },
+      "act": {
+        "buyAll": "All bought",
+        "start": {
+          "haul": "Departed",
+          "job": "Started"
+        },
+        "done": {
+          "buy": "Bought",
+          "self": "Ready",
+          "haul": "Arrived",
+          "job": "Delivered",
+          "sell": "Sold"
+        },
+        "edit": "Enter actuals",
+        "reset": "Mark as not started"
+      },
+      "issue": {
+        "lost": "Never arrived",
+        "late": "Delayed",
+        "short": "Quantity is short",
+        "failed": "Produced less than planned"
+      },
+      "before": {
+        "title": "Earlier steps are not done",
+        "text": "Steps still open: {n}. Mark them as done too? Costs and quantities follow the plan and can be edited later.",
+        "yes": "Mark all as done"
+      },
+      "match": {
+        "runs": "An in-game job has {runs} runs, which differs from the plan. Is it “{name}”?",
+        "earlier": "An in-game job started before this plan. Is it “{name}”?",
+        "before": "“{name}” has started in game, but earlier steps are still open: {n}. Mark them as done?",
+        "cancelled": "“{name}” was cancelled in game. Record it as producing nothing?",
+        "yes": "Yes, update progress",
+        "failed": "Record as nothing produced",
+        "no": "Not part of this plan"
+      },
+      "actual": {
+        "outcome": "Outcome",
+        "haul": {
+          "done": "Arrived",
+          "lost": "Never arrived",
+          "late": "Will be late"
+        },
+        "job": {
+          "done": "Delivered",
+          "failed": "Failed",
+          "late": "Will finish late"
+        },
+        "due": "New expected time",
+        "partNote": "Enter the totals so far. You can update this several times.",
+        "planned": "Planned {n}",
+        "paid": "Actual cost",
+        "earned": "Actual income (after tax)",
+        "collateral": "Collateral received",
+        "refund": "The reward is entered as unpaid. No official source says whether it is refunded, so enter it if it was not.",
+        "save": "Save"
+      },
+      "diff": {
+        "title": "Replan the rest",
+        "note": "Finished and running steps stay; only steps not yet started are replaced.",
+        "same": "Recalculated; the result matches the current steps.",
+        "before": "Now",
+        "planned": "Original plan",
+        "after": "After",
+        "change": "Change",
+        "buy": "Buy in addition",
+        "skip": "No longer needed",
+        "jobs": "Job changes (runs)",
+        "apply": "Apply"
+      },
+      "unsure": "Known after replanning"
     }
   },
   "prices": {

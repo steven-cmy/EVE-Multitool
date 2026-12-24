@@ -1047,6 +1047,132 @@
       },
       "cargo": "Frachtliste",
       "moveNote": "Im Gantt-Diagramm wird jede Charge sofort nach der Fertigung transportiert; Kosten und Fahrten gelten für einen gemeinsamen Transport."
+    },
+    "run": {
+      "start": "Plan starten",
+      "startNote": "Danach siehst du, was jetzt zu tun ist, kannst den Fortschritt pflegen und mit dem ursprünglichen Plan vergleichen.",
+      "title": "In Ausführung",
+      "finished": "Abgeschlossen",
+      "progress": "{done} von {total} Schritten erledigt",
+      "replan": "Rest neu planen",
+      "undo": "Neuplanung rückgängig",
+      "stop": "Plan beenden",
+      "stopConfirm": "Zurück zur Planung. Der erfasste Fortschritt wird gelöscht.",
+      "finish": "Voraussichtlich fertig",
+      "finishedAt": "Fertig am",
+      "back": "Zurück zur Planung",
+      "cost": "Gesamtkosten",
+      "profit": "Gewinn",
+      "spent": "Bisher ausgegeben",
+      "asPlanned": "Wie geplant",
+      "later": "{time} später als geplant",
+      "earlier": "{time} früher als geplant",
+      "more": "Mehr als geplant:",
+      "less": "Weniger als geplant:",
+      "doing": "Läuft",
+      "now": "Jetzt zu tun",
+      "waitDoing": "Gerade nichts zu tun. Warte, bis die Schritte oben fertig sind.",
+      "nothing": "Allen übrigen Schritten fehlt etwas. Plane zuerst den Rest neu.",
+      "buyAll": "{n} Gegenstände kaufen",
+      "blocked": "Später ({n})",
+      "done": "Erledigt ({n})",
+      "waiting": "Wartet auf: {names}",
+      "waitMore": "{names} und weitere ({n} Schritte)",
+      "missing": "Es fehlt {names}; kein Schritt liefert es",
+      "takes": "Dauert {time}",
+      "dueIn": "Noch {time}, fertig {at}",
+      "dueJob": "Zeit abgelaufen, kann ausgeliefert werden",
+      "dueHaul": "Zeit abgelaufen, prüfe die Ankunft",
+      "linked": "Mit Auftrag im Spiel verknüpft",
+      "issueOf": "{name}: {issue}",
+      "stuck": "Schritte, denen etwas fehlt, das kein anderer Schritt liefert: {n}.",
+      "drifted": "Die Ziele wurden geändert, die Schritte folgen noch den alten.",
+      "dismiss": "Ignorieren",
+      "cancel": "Abbrechen",
+      "auto": "Industrieaufträge werden aus dem Spiel gelesen. Käufe, Transporte und Verkäufe markierst du selbst.",
+      "readAt": "Zuletzt gelesen: {time}.",
+      "synced": "Aus Aufträgen im Spiel aktualisiert: {n}.",
+      "manual": "Markiere den Fortschritt selbst. Nach Anmeldung und Charakterwahl werden Industrieaufträge aus dem Spiel gelesen.",
+      "rest": "Unten steht nur, was noch nicht begonnen hat. Nach Änderungen an Quellen, Charakteren oder Transport „Rest neu planen“ wählen, um die Schritte oben zu ersetzen.",
+      "restNone": "Alles ist fertig oder in Produktion. Nichts Neues zu planen.",
+      "name": {
+        "buy": "{name} × {n} kaufen",
+        "self": "{name} × {n} selbst beschaffen",
+        "sell": "{name} × {n} verkaufen",
+        "job": "{activity}: {name}, Durchläufe: {runs}",
+        "haul": "{what} transportieren: {from} → {to}"
+      },
+      "act": {
+        "buyAll": "Alles gekauft",
+        "start": {
+          "haul": "Unterwegs",
+          "job": "Gestartet"
+        },
+        "done": {
+          "buy": "Gekauft",
+          "self": "Bereit",
+          "haul": "Angekommen",
+          "job": "Ausgeliefert",
+          "sell": "Verkauft"
+        },
+        "edit": "Ist-Werte eintragen",
+        "reset": "Als nicht begonnen markieren"
+      },
+      "issue": {
+        "lost": "Nicht angekommen",
+        "late": "Verspätet",
+        "short": "Menge zu gering",
+        "failed": "Weniger erhalten als geplant"
+      },
+      "before": {
+        "title": "Frühere Schritte sind noch offen",
+        "text": "Noch offene Schritte: {n}. Ebenfalls als erledigt markieren? Kosten und Mengen folgen dem Plan und lassen sich später ändern.",
+        "yes": "Alle als erledigt markieren"
+      },
+      "match": {
+        "runs": "Ein Auftrag im Spiel hat {runs} Durchläufe, anders als geplant. Ist es „{name}“?",
+        "earlier": "Ein Auftrag im Spiel begann vor diesem Plan. Ist es „{name}“?",
+        "before": "„{name}“ läuft im Spiel bereits, frühere Schritte sind noch offen: {n}. Als erledigt markieren?",
+        "cancelled": "„{name}“ wurde im Spiel abgebrochen. Als ohne Ergebnis eintragen?",
+        "yes": "Ja, Fortschritt aktualisieren",
+        "failed": "Als ohne Ergebnis eintragen",
+        "no": "Gehört nicht zu diesem Plan"
+      },
+      "actual": {
+        "outcome": "Ergebnis",
+        "haul": {
+          "done": "Angekommen",
+          "lost": "Nicht angekommen",
+          "late": "Kommt später"
+        },
+        "job": {
+          "done": "Ausgeliefert",
+          "failed": "Fehlgeschlagen",
+          "late": "Wird später fertig"
+        },
+        "due": "Neuer voraussichtlicher Zeitpunkt",
+        "partNote": "Gib die bisherigen Summen ein. Du kannst sie mehrmals aktualisieren.",
+        "planned": "Geplant {n}",
+        "paid": "Tatsächliche Kosten",
+        "earned": "Tatsächliche Einnahmen (nach Steuern)",
+        "collateral": "Erhaltene Sicherheit",
+        "refund": "Die Belohnung ist als nicht bezahlt eingetragen. Ob sie erstattet wird, ist offiziell nicht belegt; trage sie ein, falls nicht.",
+        "save": "Speichern"
+      },
+      "diff": {
+        "title": "Rest neu planen",
+        "note": "Erledigte und laufende Schritte bleiben; nur noch nicht begonnene werden ersetzt.",
+        "same": "Neu berechnet; das Ergebnis entspricht den aktuellen Schritten.",
+        "before": "Jetzt",
+        "planned": "Ursprünglicher Plan",
+        "after": "Danach",
+        "change": "Änderung",
+        "buy": "Zusätzlich kaufen",
+        "skip": "Nicht mehr nötig",
+        "jobs": "Auftragsänderungen (Durchläufe)",
+        "apply": "Übernehmen"
+      },
+      "unsure": "Erst nach Neuplanung bekannt"
     }
   },
   "prices": {

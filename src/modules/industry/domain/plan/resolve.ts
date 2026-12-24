@@ -10,7 +10,7 @@
  */
 import type { BaseMaterial } from '../manufacturing';
 import { stockCovers, type LibraryEntry, type LibrarySource, type Stock } from './library';
-import { DEFAULT_INVENTION_OPTION, planInvention, type InventionOption, type InventionUse } from './chain';
+import { DEFAULT_INVENTION_OPTION, inventionMaterials, planInvention, type InventionOption, type InventionUse } from './chain';
 import type { PlanEnv } from './env';
 import { planJobs, type JobPlan } from './jobs';
 import { scienceJobSeconds, scienceRuns, splitAttempts } from './science';
@@ -52,6 +52,8 @@ export interface ResolveInput {
   stock?: Readonly<Stock>;
   /** 标成自产的原料（买 / 造之外） */
   selfSources?: Readonly<Record<number, SelfSource>>;
+  /** 执行中的计划：手上和正在做的 T2 拷贝（张）、T1 拷贝（份）、发明材料，typeID → 数量 */
+  onHand?: ReadonlyMap<number, number>;
   maxDepth?: number;
 }
 
@@ -153,6 +155,8 @@ export function calcBuild(
   inventionOption?: InventionOption,
   purchase?: BpcPurchase,
   owned?: LibraryEntry,
+  /** 已经有的 T2 蓝图拷贝张数 */
+  copies = 0,
 ): BuildCalc {
   const runs = Math.max(1, Math.ceil(quantity / recipe.outputQuantity));
   const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
@@ -173,7 +177,7 @@ export function calcBuild(
     const me = purchase.me ?? 2;
     const te = purchase.te ?? 4;
     const jobPlan = planJobs(env, recipe, runs, me, te, Math.max(1, purchase.runs ?? source.baseRuns));
-    const count = jobPlan.jobs.length;
+    const count = Math.max(0, Math.ceil(jobPlan.jobs.length - copies - 1e-6));
     const unitPrice = Math.max(0, purchase.price);
     return { runs, me, te, origin: 'bought', jobPlan, bpcPurchase: { count, unitPrice, total: count * unitPrice } };
   }
@@ -184,7 +188,7 @@ export function calcBuild(
   const runLimit = base ? base.bpcRuns : recipe.maxProductionLimit;
   const jobPlan = planJobs(env, recipe, runs, me, te, runLimit);
   // 每个制造任务用一张 T2 BPC：张数 = 任务数
-  const invention = source && option ? planInvention(env, source, option, jobPlan.jobs.length) : undefined;
+  const invention = source && option ? planInvention(env, source, option, Math.max(0, jobPlan.jobs.length - copies)) : undefined;
   return { runs, me, te, origin: base ? 'invented' : 'assumed', jobPlan, invention };
 }
 
@@ -267,6 +271,13 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
   const nodes = new Map<number, PlanNode>();
   const jobs: PlanJob[] = [];
   const inventions: InventionUse[] = [];
+  /** 几种产物共用的发明材料，用掉就减 */
+  const spare = new Map(input.onHand);
+  const takeSpare = (typeID: number, wanted: number): number => {
+    const used = Math.min(wanted, spare.get(typeID) ?? 0);
+    if (used > 0) spare.set(typeID, spare.get(typeID)! - used);
+    return used;
+  };
 
   for (const typeID of order) {
     const recipe = book.get(typeID)!;
@@ -296,7 +307,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       continue;
     }
     const owned = recipe.kind === 'manufacturing' ? input.library?.(recipe.blueprintTypeID) : undefined;
-    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity), owned);
+    const calc = calcBuild(env, recipe, quantity, assumed, input.inventionOption?.(typeID, quantity), input.bpcPurchase?.(typeID, quantity), owned, input.onHand?.get(recipe.blueprintTypeID));
     const { runs, me, te, jobPlan, invention, origin, bpcPurchase, blueprint } = calc;
     if (blueprint && Number.isFinite(blueprint.ownedRuns) && blueprint.ownedRuns < blueprint.neededRuns) {
       warn({ kind: 'bpcShort', typeID, short: blueprint.neededRuns - blueprint.ownedRuns });
@@ -304,6 +315,7 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
     const invented = recipe.invention;
     const option = invention?.option;
     if (invention) {
+      if (input.onHand) invention.covered = new Map(inventionMaterials(invention).map((material) => [material.typeID, takeSpare(material.typeID, material.quantity)] as const).filter(([, used]) => used > 0));
       inventions.push(invention);
       if (!Number.isFinite(invention.attempts)) warn({ kind: 'zeroProbability', typeID });
     }
@@ -335,7 +347,8 @@ export function resolvePlan(input: ResolveInput): ResolvedPlan {
       if (option!.t1 === 'copy') lanes.push({ kind: 'copying', exact: invention.copySecondsExact, fee: invention.copyFee });
       const longest: number[] = [];
       for (const lane of lanes) {
-        const split = splitAttempts(invention.attempts, lane.exact, cap);
+        const ready = lane.kind === 'copying' ? takeSpare(invented!.t1BlueprintTypeID, invention.attempts) : 0;
+        const split = splitAttempts(invention.attempts - ready, lane.exact, cap);
         let laneLongest = 0;
         split.perJob.forEach((attempts, index) => {
           const laneSeconds = scienceJobSeconds(attempts, lane.exact);

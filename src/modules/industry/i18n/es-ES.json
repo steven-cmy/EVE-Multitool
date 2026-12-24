@@ -1047,6 +1047,132 @@
       },
       "cargo": "Lista de carga",
       "moveNote": "En el diagrama de Gantt cada lote se transporta en cuanto se fabrica; el coste y los viajes suponen moverlo todo junto."
+    },
+    "run": {
+      "start": "Iniciar el plan",
+      "startNote": "Al iniciar verás qué hacer ahora, podrás actualizar el progreso y compararlo con el plan original.",
+      "title": "En ejecución",
+      "finished": "Terminado",
+      "progress": "{done} de {total} pasos hechos",
+      "replan": "Replanificar el resto",
+      "undo": "Deshacer la replanificación",
+      "stop": "Detener el plan",
+      "stopConfirm": "Se vuelve a la planificación y se borra el progreso registrado.",
+      "finish": "Fin previsto",
+      "finishedAt": "Terminado el",
+      "back": "Volver a planificar",
+      "cost": "Coste total",
+      "profit": "Beneficio",
+      "spent": "Gastado hasta ahora",
+      "asPlanned": "Según lo previsto",
+      "later": "{time} más tarde de lo previsto",
+      "earlier": "{time} antes de lo previsto",
+      "more": "Más de lo previsto:",
+      "less": "Menos de lo previsto:",
+      "doing": "En marcha",
+      "now": "Qué hacer ahora",
+      "waitDoing": "Nada que hacer ahora. Espera a que terminen los pasos de arriba.",
+      "nothing": "A todos los pasos restantes les falta algo. Replanifica primero el resto.",
+      "buyAll": "Comprar {n} artículos",
+      "blocked": "Más adelante ({n})",
+      "done": "Hecho ({n})",
+      "waiting": "Esperando: {names}",
+      "waitMore": "{names} y otros ({n} pasos)",
+      "missing": "Falta {names}; ningún paso lo aportará",
+      "takes": "Tarda {time}",
+      "dueIn": "Quedan {time}, termina {at}",
+      "dueJob": "Tiempo cumplido, listo para entregar",
+      "dueHaul": "Tiempo cumplido, comprueba si ha llegado",
+      "linked": "Vinculado a un trabajo del juego",
+      "issueOf": "{name}: {issue}",
+      "stuck": "Pasos a los que les falta algo que ningún otro aporta: {n}.",
+      "drifted": "Los objetivos han cambiado; los pasos siguen los anteriores.",
+      "dismiss": "Ignorar",
+      "cancel": "Cancelar",
+      "auto": "Los trabajos industriales se leen del juego. Marca tú las compras, los transportes y las ventas.",
+      "readAt": "Última lectura: {time}.",
+      "synced": "Actualizaciones desde trabajos del juego: {n}.",
+      "manual": "Marca tú el progreso. Al iniciar sesión y elegir un personaje, los trabajos se leerán del juego.",
+      "rest": "Lo de abajo solo incluye lo que no ha empezado. Tras cambiar orígenes, personajes o transporte, usa «Replanificar el resto» para actualizar los pasos.",
+      "restNone": "Todo está fabricado o en fabricación. No hay nada nuevo que planificar.",
+      "name": {
+        "buy": "Comprar {name} × {n}",
+        "self": "Conseguir {name} × {n}",
+        "sell": "Vender {name} × {n}",
+        "job": "{activity}: {name}, ejecuciones: {runs}",
+        "haul": "Transportar {what}: {from} → {to}"
+      },
+      "act": {
+        "buyAll": "Todo comprado",
+        "start": {
+          "haul": "Ha salido",
+          "job": "Iniciado"
+        },
+        "done": {
+          "buy": "Comprado",
+          "self": "Listo",
+          "haul": "Ha llegado",
+          "job": "Entregado",
+          "sell": "Vendido"
+        },
+        "edit": "Anotar datos reales",
+        "reset": "Marcar como no iniciado"
+      },
+      "issue": {
+        "lost": "No llegó",
+        "late": "Con retraso",
+        "short": "Cantidad insuficiente",
+        "failed": "Se obtuvo menos de lo previsto"
+      },
+      "before": {
+        "title": "Hay pasos anteriores sin hacer",
+        "text": "Pasos pendientes: {n}. ¿Marcarlos también como hechos? Los costes y cantidades siguen el plan y se pueden cambiar después.",
+        "yes": "Marcar todos como hechos"
+      },
+      "match": {
+        "runs": "Un trabajo del juego tiene {runs} ejecuciones, distinto del plan. ¿Es «{name}»?",
+        "earlier": "Un trabajo del juego empezó antes que este plan. ¿Es «{name}»?",
+        "before": "«{name}» ya ha empezado en el juego, pero quedan pasos anteriores: {n}. ¿Marcarlos como hechos?",
+        "cancelled": "«{name}» se canceló en el juego. ¿Registrar que no produjo nada?",
+        "yes": "Sí, actualizar el progreso",
+        "failed": "Registrar sin resultado",
+        "no": "No es de este plan"
+      },
+      "actual": {
+        "outcome": "Resultado",
+        "haul": {
+          "done": "Ha llegado",
+          "lost": "No llegó",
+          "late": "Llegará tarde"
+        },
+        "job": {
+          "done": "Entregado",
+          "failed": "Fallido",
+          "late": "Terminará tarde"
+        },
+        "due": "Nueva hora prevista",
+        "partNote": "Indica los totales hasta ahora. Puedes actualizarlos varias veces.",
+        "planned": "Previsto {n}",
+        "paid": "Coste real",
+        "earned": "Ingresos reales (tras impuestos)",
+        "collateral": "Garantía recibida",
+        "refund": "La recompensa figura como no pagada. No hay confirmación oficial de si se devuelve; anótala si no se devolvió.",
+        "save": "Guardar"
+      },
+      "diff": {
+        "title": "Replanificar el resto",
+        "note": "Los pasos hechos y en marcha no cambian; solo se sustituyen los no iniciados.",
+        "same": "Recalculado; el resultado coincide con los pasos actuales.",
+        "before": "Ahora",
+        "planned": "Plan original",
+        "after": "Después",
+        "change": "Cambio",
+        "buy": "Comprar además",
+        "skip": "Ya no hace falta",
+        "jobs": "Cambios en trabajos (ejecuciones)",
+        "apply": "Aplicar"
+      },
+      "unsure": "Se sabrá al replanificar"
     }
   },
   "prices": {
