@@ -595,7 +595,8 @@
       "crew": "Personajes y ranuras",
       "optimize": "Optimización",
       "freight": "Transporte",
-      "stockpile": "Reservas"
+      "stockpile": "Reservas",
+      "refine": "Refinado"
     },
     "shopping": {
       "copy": "Copiar lista",
@@ -1102,7 +1103,9 @@
         "self": "Conseguir {name} × {n}",
         "sell": "Vender {name} × {n}",
         "job": "{activity}: {name}, ejecuciones: {runs}",
-        "haul": "Transportar {what}: {from} → {to}"
+        "haul": "Transportar {what}: {from} → {to}",
+        "refine": "Refinar {n} menas comprimidas",
+        "refineOne": "Refinar {name} × {n}"
       },
       "act": {
         "buyAll": "Todo comprado",
@@ -1115,7 +1118,8 @@
           "self": "Listo",
           "haul": "Ha llegado",
           "job": "Entregado",
-          "sell": "Vendido"
+          "sell": "Vendido",
+          "refine": "Refinado"
         },
         "edit": "Anotar datos reales",
         "reset": "Marcar como no iniciado"
@@ -1252,6 +1256,40 @@
         "surplus": "Sobrantes",
         "fees": "Costes pagados"
       }
+    },
+    "refine": {
+      "title": "Comprar minerales o comprar mena comprimida y refinarla",
+      "note": "Elige la mezcla más barata de mena, hielo y mena lunar comprimidos. Los minerales más baratos en compra directa se siguen comprando.",
+      "use": "Usar esta mezcla",
+      "where": "Refinar en",
+      "place": {
+        "materials": "Donde se compran los materiales",
+        "engineering": "Donde se fabrica",
+        "reaction": "Donde se hacen las reacciones"
+      },
+      "shared": "La instalación, el implante y el impuesto se comparten con la página de refinado. Las habilidades son del personaje de este plan.",
+      "noData": "No se pudieron cargar los datos de mena comprimida.",
+      "nothing": "Ningún material por comprar se obtiene refinando, o faltan sus precios.",
+      "direct": "Ahora es más barato comprar directamente; no hace falta refinar.",
+      "costDirect": "Comprar todo directamente",
+      "costMix": "Con la mezcla de abajo",
+      "saves": "Ahorro",
+      "count": "Incluye el impuesto de refinado, el transporte y los minerales comprados directamente.",
+      "leftWorth": "Los minerales sobrantes suponen",
+      "leftEnd": " y no se cuentan como ingreso.",
+      "ore": "Mena comprimida a comprar",
+      "owned": "{n} ya en tu poder",
+      "skip": "Omitir",
+      "skipped": "Omitidas:",
+      "tax": "Impuesto de refinado",
+      "open": "Abrir en la página de refinado",
+      "minerals": "Resultado del refinado",
+      "need": "Necesario",
+      "refined": "Refinado",
+      "buy": "Falta comprar",
+      "left": "Sobra",
+      "forRefining": "para refinar",
+      "chip": "Refinado {n} %"
     }
   },
   "prices": {

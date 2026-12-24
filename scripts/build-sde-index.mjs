@@ -239,7 +239,7 @@ for await (const line of reader) {
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
-    listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID);
+    listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID, { name: names.en, portionSize: record.portionSize });
     if (categoryID === 6) {
       if (record.factionID > 0) shipFaction.set(record.typeID, record.factionID);
       if (record.raceID > 0) shipRace.set(record.typeID, record.raceID);
@@ -283,6 +283,9 @@ for await (const line of reader) {
 if (badLines > 0) {
   console.warn(`[sde:index] skipped ${badLines} malformed lines`);
 }
+
+// 压缩矿的精炼产出
+await readJsonl('typeMaterials', (record) => listsCollector.addMaterials(record));
 
 for (const key of Object.keys(groupTypes)) {
   groupTypes[key].published.sort((a, b) => a - b);
@@ -730,7 +733,7 @@ await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json')
 const lists = listsCollector.finish({ marketGroupParent });
 fs.writeFileSync(LISTS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...lists }));
 console.log(
-  `[sde:index] wrote ${LISTS_OUT_FILE} (${(fs.statSync(LISTS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(lists.attrs).length} attributes, ${Object.keys(lists.asteroidKinds).length} asteroid groups, ${lists.reactionRigs.length} reaction rigs, ${Object.keys(lists.reactionFormulaKinds).length} reaction formula groups)`,
+  `[sde:index] wrote ${LISTS_OUT_FILE} (${(fs.statSync(LISTS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(lists.attrs).length} attributes, ${Object.keys(lists.asteroidKinds).length} asteroid groups, ${lists.reactionRigs.length} reaction rigs, ${Object.keys(lists.reactionFormulaKinds).length} reaction formula groups, ${lists.compressedOres.length} compressed ores)`,
 );
 
 // 深渊装备 → 可变异成它的原版装备（突变质体的 inputOutputMapping：applicableTypes → resultingType）。

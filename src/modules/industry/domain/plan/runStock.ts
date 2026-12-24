@@ -2,7 +2,7 @@
  * 执行中的计划剩下什么、花了多少：每种东西的单价 = 得到它一共花的钱 ÷ 得到的数量，
  * 自己造的把用掉的材料也算进去。路上丢掉的不另算，补买的钱会算进来。
  */
-import { ANYWHERE, gotOf, ledgerOf, partial, progressOf, projectTimes, type Flow, type PlanRun, type RunStep } from './run';
+import { ANYWHERE, gotOf, ledgerOf, partial, progressOf, projectTimes, weightOf, type Flow, type PlanRun, type RunStep } from './run';
 import type { PileItem } from './stockpile';
 
 const paidOf = (step: RunStep) => step.paid ?? step.cost ?? Number.NaN;
@@ -46,11 +46,12 @@ function unitCosts(run: PlanRun): (typeID: number, place: number) => number {
       cost += flow.pile ? (flow.cost ?? Number.NaN) : 0;
     }
     for (const step of makers.get(typeID) ?? []) {
-      const got = gotOf(step, typeID);
-      quantity += got;
-      const all = step.gives.reduce((sum, flow) => sum + gotOf(step, flow.typeID), 0);
+      quantity += gotOf(step, typeID);
+      const weights = step.gives.map((flow) => ({ typeID: flow.typeID, weight: weightOf(step, flow, gotOf(step, flow.typeID)) }));
+      const all = weights.reduce((sum, entry) => sum + entry.weight, 0);
+      const mine = weights.reduce((sum, entry) => sum + (entry.typeID === typeID ? entry.weight : 0), 0);
       const used = step.takes.reduce((sum, flow) => sum + flow.quantity * (baseOf(flow.typeID) + freightOf(flow.typeID, flow.place)), 0);
-      cost += (paidOf(step) + used) * (all > 0 ? got / all : 1 / step.gives.length);
+      cost += (paidOf(step) + used) * (all > 0 ? mine / all : 1 / step.gives.length);
     }
     known.set(typeID, quantity > 0 ? cost / quantity : 0);
     return known.get(typeID)!;

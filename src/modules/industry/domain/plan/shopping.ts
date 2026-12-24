@@ -1,5 +1,6 @@
 import { shoppingListText, type BaseMaterial } from '../manufacturing';
 import { inventionMaterials } from './chain';
+import type { RefiningMix } from './refining';
 import type { ResolvedPlan } from './resolve';
 
 export interface ShoppingLine {
@@ -11,13 +12,15 @@ export interface ShoppingLine {
   expected?: boolean;
   /** 买入的蓝图拷贝（T2 BPC / T1 BPC）：单价是手填的，不走市场价 */
   bpc?: boolean;
+  /** 买来精炼的压缩矿 */
+  ore?: boolean;
 }
 
 /**
  * 采购清单：买入的叶子（自产的不列）加上发明用的数据核心与解码器（期望数量，已向上取整）。
  * 同一物品合并，按金额从高到低；缺价格的排在最后。
  */
-export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, onHand?: ReadonlyMap<number, number>): ShoppingLine[] {
+export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, number>, onHand?: ReadonlyMap<number, number>, refining?: RefiningMix): ShoppingLine[] {
   const quantities = new Map<number, ShoppingLine>();
   const add = (typeID: number, quantity: number, expected: boolean) => {
     if (quantity <= 0) return;
@@ -28,7 +31,11 @@ export function shoppingLines(plan: ResolvedPlan, prices: ReadonlyMap<number, nu
   };
   for (const [typeID, quantity] of plan.leaves) {
     if (plan.nodes.get(typeID)?.self) continue;
-    add(typeID, quantity, false);
+    add(typeID, Math.ceil(quantity - (refining?.minerals.get(typeID)?.used ?? 0) - 1e-6), false);
+  }
+  for (const ore of refining?.ores ?? []) {
+    add(ore.typeID, ore.quantity - ore.owned, false);
+    if (quantities.has(ore.typeID)) quantities.get(ore.typeID)!.ore = true;
   }
   for (const use of plan.inventions) {
     for (const material of inventionMaterials(use)) add(material.typeID, material.quantity, true);

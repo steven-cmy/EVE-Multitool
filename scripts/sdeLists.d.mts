@@ -9,11 +9,13 @@ export interface SdeListsResult {
   asteroidKinds: Record<string, 'ore' | 'ice' | 'moon'>;
   reactionRigs: number[][];
   reactionFormulaKinds: Record<string, 'composite' | 'hybrid' | 'biochemical'>;
+  compressedOres: number[][];
 }
 
 export interface ListsCollector {
   addGroup(groupID: number, categoryID: number, englishName: string | undefined): void;
-  addType(typeID: number, groupID: number, marketGroupID: number | undefined, categoryID: number | undefined): void;
+  addType(typeID: number, groupID: number, marketGroupID: number | undefined, categoryID: number | undefined, extra?: { name?: string; portionSize?: number }): void;
+  addMaterials(record: { typeID: number; materials?: { materialTypeID: number; quantity: number }[] }): void;
   addDogma(record: {
     typeID: number;
     dogmaAttributes?: { attributeID: number; value: number }[];

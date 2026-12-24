@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
@@ -26,7 +27,9 @@ const props = defineProps<{
   compares: Map<number, NodeCompare>;
   /** 每个物品的单价；自己造的是单位造价。价格没取完时为空 */
   units?: ReadonlyMap<number, number>;
-  prices: Map<number, number>;
+  prices: ReadonlyMap<number, number>;
+  /** 买压缩矿自己精炼的部分 */
+  refined?: RefiningMix;
   nameOf: (typeID: number) => string;
   pricesLoading: boolean;
   /** 最优推荐的逐节点评估（价格没取完时为空） */
@@ -176,6 +179,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
             {{ freight.get(row.typeID)!.cost === 0 ? i18n.t('plan.freight.chipTime', { time: formatJobDuration(freight.get(row.typeID)!.seconds) }) : i18n.t('plan.cost.kind.freight') }}
             <PriceText v-if="freight.get(row.typeID)!.cost > 0" inline compact :value="freight.get(row.typeID)!.cost" />
           </span>
+          <span v-if="!row.merged && refinedShare(refined, row.typeID) > 0" class="plan-badge">{{ i18n.t('plan.refine.chip', { n: Math.round(refinedShare(refined, row.typeID) * 100) }) }}</span>
           <span v-if="!row.merged && row.node.fromStock > 0" class="plan-badge plan-badge-stock" :title="i18n.t('plan.tree.fromStockTip')">
             {{ i18n.t('plan.tree.fromStock', { n: compact(row.node.fromStock) }) }}
           </span>

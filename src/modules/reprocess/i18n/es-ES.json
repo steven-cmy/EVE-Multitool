@@ -73,6 +73,13 @@
     "missingPrices": "Sin precio para {names}; se cuenta como 0.",
     "unrecognizedTitle": "No reconocido",
     "unrefinableTitle": "No se puede refinar",
-    "leftoverNote": "El valor de venta directa solo incluye los lotes completos que se refinan; el resto se queda en el hangar."
+    "leftoverNote": "El valor de venta directa solo incluye los lotes completos que se refinan; el resto se queda en el hangar.",
+    "deposit": {
+      "to": "Añadir a la reserva en",
+      "save": "Añadir a la reserva",
+      "saved": "Añadido",
+      "failed": "No se pudo guardar. Inténtalo de nuevo.",
+      "note": "Añádelo tras refinar. Su coste es lo que valdría vender la mena más el impuesto. Los planes de producción lo usan primero."
+    }
   }
 }

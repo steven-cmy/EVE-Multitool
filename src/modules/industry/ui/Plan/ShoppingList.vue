@@ -56,6 +56,7 @@ const leafCandidates = () => [...props.plan.leaves.keys()].filter((typeID) => !p
             <td>
               <TypeLabel :type-id="line.typeID" :name="nameOf(line.typeID)" :icon="false" />
               <small v-if="line.expected" class="bp-note"> · {{ i18n.t('plan.shopping.expected') }}</small>
+              <small v-if="line.ore" class="bp-note"> · {{ i18n.t('plan.refine.forRefining') }}</small>
               <small v-if="line.bpc" class="bp-note"> · {{ i18n.t('plan.shopping.bpc') }}</small>
             </td>
             <td class="num">{{ line.quantity.toLocaleString() }}</td>

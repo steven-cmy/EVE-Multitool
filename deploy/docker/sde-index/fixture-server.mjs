@@ -23,6 +23,7 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
         raceID: 1,
         factionID: 500001,
       })),
+    typeMaterials: () => lines(1, () => ({ typeID: 1, materials: [{ materialTypeID: 34, quantity: 10 }] })),
     typeDogma: () => lines(5, (i) => ({ typeID: i + 1, dogmaAttributes: [{ attributeID: 4, value: 1 }], dogmaEffects: [{ effectID: 1 }] })),
     mapSolarSystems: () =>
       lines(4100, (i) => ({

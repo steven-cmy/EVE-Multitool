@@ -18,6 +18,8 @@ export interface SdeLists {
   reactionRigs: number[][];
   /** 反应配方（蓝图）物品组 → 反应类型；认不出的组不在里面 */
   reactionFormulaKinds?: Record<string, 'composite' | 'hybrid' | 'biochemical'>;
+  /** 压缩矿 [typeID, 每份个数, 精炼技能, 材料, 数量, 材料, 数量, …]；旧索引没有 */
+  compressedOres?: number[][];
 }
 
 let lists: Promise<SdeLists | undefined> | null = null;

@@ -39,7 +39,7 @@ const money = computed(() => {
   return step.kind === 'sell' ? ((done ? step.earned : undefined) ?? step.income) : ((done ? step.paid : undefined) ?? step.cost);
 });
 const verb = computed(() => (props.step.leg ? 'haul' : props.step.job ? 'job' : props.step.self ? 'self' : props.step.kind));
-const canBegin = computed(() => props.step.status === 'todo' && !partial(props.step));
+const canBegin = computed(() => props.step.status === 'todo' && !partial(props.step) && props.step.kind !== 'refine');
 const reset = () => props.execution.update((run) => resetStep(run, props.step.id));
 </script>
 

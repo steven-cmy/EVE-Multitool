@@ -8,6 +8,7 @@
  */
 import type { PlanJob, PlanNode, ResolvedPlan } from './resolve';
 import { inventionMaterials } from './chain';
+import type { RefiningMix } from './refining';
 import { ROUTE_MODES } from '@/shared/route/routePlan';
 import type { RouteMode } from '@/shared/route/routing';
 import { gateSeconds, jumpFuel, jumpWaitSeconds, DEFAULT_HAULER, DEFAULT_JUMP_HAULER, GATE_SECONDS, HAULERS, type ShipSpec } from './travel';
@@ -143,10 +144,15 @@ export const LEG_KEY = /^(in|move|out):\d+:\d+$/;
 export const legKey = (kind: LegKind, from: number, to: number) => `${kind}:${from}:${to}`;
 export const siteOfKind = (kind: string, sites: FreightSites) => (kind === 'reaction' ? sites.reaction : sites.engineering);
 const made = (node: PlanNode | undefined): node is PlanNode => !!node && node.runs > 0;
+/** 在别处买矿、运到生产地点再精炼：那里用的矿物有多少不用从买的地方运 */
+const refinedHere = (refining: RefiningMix | undefined, typeID: number, here: number) => {
+  const mineral = refining && refining.place === here ? refining.minerals.get(typeID) : undefined;
+  return mineral && mineral.need > 0 ? mineral.used / mineral.need : 0;
+};
 /** 要花钱买的那部分占用量的比例；自产的原料当作就在生产地点 */
-const boughtShare = (node: PlanNode) => (node.method === 'buy' && !node.self ? (node.demand - node.fromStock) / node.demand : 0);
+export const boughtShare = (node: PlanNode) => (node.method === 'buy' && !node.self ? (node.demand - node.fromStock) / node.demand : 0);
 
-export function planCargo(plan: ResolvedPlan, sites: FreightSites, extra?: ReadonlyMap<string, ReadonlyMap<number, number>>): Cargo[] {
+export function planCargo(plan: ResolvedPlan, sites: FreightSites, extra?: ReadonlyMap<string, ReadonlyMap<number, number>>, refining?: RefiningMix): Cargo[] {
   const legs = new Map<string, Cargo>();
   const load = (kind: LegKind, from: number | undefined, to: number | undefined, typeID: number, quantity: number) => {
     if (!from || !to || from === to || !(quantity > 0)) return;
@@ -164,12 +170,13 @@ export function planCargo(plan: ResolvedPlan, sites: FreightSites, extra?: Reado
       if (made(child)) {
         const share = (child.demand - child.fromStock) / child.demand;
         load('move', siteOfKind(child.recipe!.kind, sites), here, material.typeID, material.quantity * share);
-      } else load('in', sites.materials, here, material.typeID, material.quantity * boughtShare(child));
+      } else load('in', sites.materials, here, material.typeID, material.quantity * boughtShare(child) * (1 - refinedHere(refining, material.typeID, here)));
     }
     if (node.invention) {
       for (const material of inventionMaterials(node.invention)) load('in', sites.materials, sites.engineering, material.typeID, material.quantity);
     }
   }
+  for (const ore of refining?.ores ?? []) load('in', sites.materials, refining!.place, ore.typeID, ore.quantity - ore.owned);
   for (const target of plan.targets) {
     const node = plan.nodes.get(target.typeID);
     if (made(node)) load('out', siteOfKind(node.recipe!.kind, sites), sites.products, target.typeID, target.quantity);
@@ -338,6 +345,8 @@ export interface FreightCosts {
   science: ReadonlyMap<number, number>;
   /** 已经有的货运到生产地点，每种一共多少运费 */
   stock: ReadonlyMap<number, number>;
+  /** 精炼多出来的矿物，每种占了多少矿的运费 */
+  refined?: ReadonlyMap<number, number>;
   /** 材料和中间品的运费合计 */
   inbound: number;
   /** 成品运出去的运费 */
@@ -357,6 +366,8 @@ export interface FreightInput {
   contexts: ReadonlyMap<string, LegContext>;
   /** 已经有、但还不在要用的地方的货：路段 → 物品 → 数量 */
   extra?: ReadonlyMap<string, ReadonlyMap<number, number>>;
+  /** 买压缩矿自己精炼的部分 */
+  refining?: RefiningMix;
 }
 
 const settingsOf = (state: FreightState, key: string) => state.legs[key] ?? defaultLeg();
@@ -364,7 +375,7 @@ const share = (part: number, whole: number, portion: number) => (part === 0 || p
 
 export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreight {
   const { sites } = input;
-  const legs = planCargo(plan, sites, input.extra).map((cargo): FreightLeg => {
+  const legs = planCargo(plan, sites, input.extra, input.refining).map((cargo): FreightLeg => {
     const prices = cargo.kind === 'out' ? input.productPrices : input.materialPrices;
     const load = { volume: 0, value: 0 };
     for (const [typeID, quantity] of cargo.items) {
@@ -395,7 +406,7 @@ export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreigh
       if (!child) continue;
       const cost = made(child)
         ? costOf('move', siteOfKind(child.recipe!.kind, sites), here, material.typeID, (material.quantity * (child.demand - child.fromStock)) / child.demand)
-        : costOf('in', sites.materials, here, material.typeID, material.quantity * boughtShare(child));
+        : costOf('in', sites.materials, here, material.typeID, material.quantity * boughtShare(child) * (1 - refinedHere(input.refining, material.typeID, here)));
       if (cost !== 0) total.set(material.typeID, (total.get(material.typeID) ?? 0) + cost);
     }
     if (node.invention) {
@@ -404,6 +415,18 @@ export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreigh
         0,
       );
       if (cost !== 0) science.set(node.typeID, cost);
+    }
+  }
+  // 矿的运费按价值摊到精炼出来的矿物上，用不上的那部分另外记
+  const refined = new Map<number, number>();
+  const { refining } = input;
+  const oreFreight = (refining?.ores ?? []).reduce((sum, ore) => sum + costOf('in', sites.materials, refining!.place, ore.typeID, ore.quantity - ore.owned), 0);
+  if (refining && oreFreight !== 0) {
+    const worth = (typeID: number, quantity: number) => quantity * (input.materialPrices.get(typeID) ?? Number.NaN);
+    const all = [...refining.minerals.values()].reduce((sum, mineral) => sum + (mineral.refined > 0 ? worth(mineral.typeID, mineral.refined) : 0), 0);
+    for (const { typeID, used, left } of refining.minerals.values()) {
+      if (used > 0) total.set(typeID, (total.get(typeID) ?? 0) + (oreFreight * worth(typeID, used)) / all);
+      if (left > 0) refined.set(typeID, (oreFreight * worth(typeID, left)) / all);
     }
   }
   const unit = new Map([...total].map(([typeID, cost]) => {
@@ -417,7 +440,7 @@ export function planFreight(plan: ResolvedPlan, input: FreightInput): PlanFreigh
     for (const [typeID, quantity] of items) stock.set(typeID, (stock.get(typeID) ?? 0) + legItemCost(leg, typeID, quantity, input));
   }
   const sum = (kinds: LegKind[]) => legs.filter((leg) => kinds.includes(leg.kind)).reduce((cost, leg) => cost + leg.estimate.cost, 0);
-  return { legs, unit, science, stock, inbound: sum(['in', 'move']), outbound: sum(['out']) };
+  return { legs, unit, science, stock, refined, inbound: sum(['in', 'move']), outbound: sum(['out']) };
 }
 
 /** 比较买和造用的运费：买的材料运到要用它的地方，自己造的组件搬到下一步要用它的地方；都按装满算 */
@@ -428,7 +451,7 @@ export function freightRates(
     reactionOnly: (typeID: number) => boolean;
     recipeKind: (typeID: number) => string | undefined;
   },
-): { inbound: (typeID: number) => number; transfer: (typeID: number) => number } {
+): { inbound: (typeID: number, to?: number) => number; transfer: (typeID: number) => number } {
   const { sites } = input;
   const rates = new Map(
     possibleLegs(sites).map((leg) => [
@@ -444,7 +467,8 @@ export function freightRates(
   };
   const destination = (typeID: number) => (input.reactionOnly(typeID) ? sites.reaction : sites.engineering);
   return {
-    inbound: (typeID) => cost('in', sites.materials, destination(typeID), typeID),
+    /** 不写运到哪里，就是要用它的地方 */
+    inbound: (typeID, to = destination(typeID)) => cost('in', sites.materials, to, typeID),
     transfer: (typeID) => cost('move', siteOfKind(input.recipeKind(typeID) ?? 'manufacturing', sites), destination(typeID), typeID),
   };
 }

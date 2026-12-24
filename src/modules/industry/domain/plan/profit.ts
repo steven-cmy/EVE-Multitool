@@ -7,6 +7,7 @@
 import { inventionTotalCost } from './chain';
 import { planCosts, type SurplusCost } from './costs';
 import type { FreightCosts } from './freight';
+import { refiningLeft, type RefiningMix } from './refining';
 import type { LibraryEntry } from './library';
 import { calcBuild, DEFAULT_ASSUMED_BLUEPRINT, type BpcPurchase, type PlanNode, type ResolvedPlan } from './resolve';
 import { nodeSpend, scienceSpend, type PileUse } from './stockpile';
@@ -91,6 +92,8 @@ export interface SummaryOptions {
   freight?: FreightCosts;
   /** 用掉的囤货 */
   pile?: PileUse;
+  /** 买压缩矿自己精炼；材料单价要传 refinedPrices 算过的 */
+  refining?: RefiningMix;
 }
 
 export function summarizePlan(
@@ -123,6 +126,8 @@ export function summarizePlan(
     if (price === undefined) missingMaterials.add(typeID);
     else materialCost += quantity * price;
   }
+  const left = refiningLeft(options.refining, options.freight);
+  for (const mineral of left) materialCost += mineral.goods;
   if (missingMaterials.size > 0) materialCost = Number.NaN;
 
   let jobFees = 0;
@@ -143,7 +148,9 @@ export function summarizePlan(
   for (const node of plan.nodes.values()) stockCost += nodeSpend(node, options.pile).cost;
   const totalCost = materialCost + stockCost + jobFees + inventionCost + freightIn;
   const netRevenue = gross - fees;
-  const { surplus, surplusCost } = planCosts(plan, materialPrices, options.freight, options.pile);
+  const made = planCosts(plan, materialPrices, options.freight, options.pile);
+  const surplus = [...made.surplus, ...left.map(({ typeID, quantity, cost }) => ({ typeID, quantity, cost }))];
+  const surplusCost = left.reduce((sum, mineral) => sum + mineral.cost, made.surplusCost);
   const goodsCost = totalCost - surplusCost;
   const profit = netRevenue - freightOut - goodsCost;
   const perHour = (seconds: number) => (seconds > 0 && !Number.isNaN(profit) ? (profit / seconds) * 3600 : undefined);

@@ -595,7 +595,8 @@
       "crew": "Personnages et emplacements",
       "optimize": "Optimisation",
       "freight": "Transport",
-      "stockpile": "Réserve"
+      "stockpile": "Réserve",
+      "refine": "Raffinage"
     },
     "shopping": {
       "copy": "Copier la liste",
@@ -1102,7 +1103,9 @@
         "self": "Récolter {name} × {n}",
         "sell": "Vendre {name} × {n}",
         "job": "{activity} : {name}, cycles : {runs}",
-        "haul": "Transporter {what} : {from} → {to}"
+        "haul": "Transporter {what} : {from} → {to}",
+        "refine": "Raffiner {n} minerais compressés",
+        "refineOne": "Raffiner {name} × {n}"
       },
       "act": {
         "buyAll": "Tout acheté",
@@ -1115,7 +1118,8 @@
           "self": "Prêt",
           "haul": "Arrivé",
           "job": "Livré",
-          "sell": "Vendu"
+          "sell": "Vendu",
+          "refine": "Raffiné"
         },
         "edit": "Saisir le réel",
         "reset": "Marquer comme non commencé"
@@ -1252,6 +1256,40 @@
         "surplus": "Restes",
         "fees": "Frais payés"
       }
+    },
+    "refine": {
+      "title": "Acheter des minéraux, ou du minerai compressé à raffiner",
+      "note": "Choisit le mélange le moins cher de minerai, glace et minerai lunaire compressés. Les minéraux moins chers à l’achat direct restent achetés directement.",
+      "use": "Utiliser ce mélange",
+      "where": "Raffiner à",
+      "place": {
+        "materials": "Lieu d’achat des matériaux",
+        "engineering": "Lieu de fabrication",
+        "reaction": "Lieu des réactions"
+      },
+      "shared": "Installation, implant et taxe sont partagés avec la page de raffinage. Les compétences sont celles du personnage du plan.",
+      "noData": "Impossible de charger les données des minerais compressés.",
+      "nothing": "Aucun matériau à acheter ne s’obtient par raffinage, ou leurs prix manquent.",
+      "direct": "L’achat direct est moins cher pour l’instant, inutile de raffiner.",
+      "costDirect": "Tout acheter directement",
+      "costMix": "Avec le mélange ci-dessous",
+      "saves": "Économie",
+      "count": "Taxe de raffinage, transport et minéraux achetés directement compris.",
+      "leftWorth": "Les minéraux restants représentent",
+      "leftEnd": ", sans être comptés comme revenu.",
+      "ore": "Minerai compressé à acheter",
+      "owned": "{n} déjà en stock",
+      "skip": "Ignorer",
+      "skipped": "Ignorés :",
+      "tax": "Taxe de raffinage",
+      "open": "Ouvrir dans la page de raffinage",
+      "minerals": "Résultat du raffinage",
+      "need": "Requis",
+      "refined": "Raffiné",
+      "buy": "Reste à acheter",
+      "left": "En trop",
+      "forRefining": "à raffiner",
+      "chip": "Raffiné {n} %"
     }
   },
   "prices": {

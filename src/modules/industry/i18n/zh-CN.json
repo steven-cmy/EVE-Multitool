@@ -595,7 +595,8 @@
       "crew": "角色与槽位",
       "optimize": "优化",
       "freight": "运输",
-      "stockpile": "囤货"
+      "stockpile": "囤货",
+      "refine": "精炼"
     },
     "shopping": {
       "copy": "复制清单",
@@ -1102,7 +1103,9 @@
         "self": "自己准备 {name} × {n}",
         "sell": "出售 {name} × {n}",
         "job": "{activity} {name}，{runs} 流程",
-        "haul": "运输 {what}：{from} → {to}"
+        "haul": "运输 {what}：{from} → {to}",
+        "refine": "精炼 {n} 种压缩矿",
+        "refineOne": "精炼 {name} × {n}"
       },
       "act": {
         "buyAll": "全部买好了",
@@ -1115,7 +1118,8 @@
           "self": "备齐了",
           "haul": "已送到",
           "job": "已交付",
-          "sell": "卖掉了"
+          "sell": "卖掉了",
+          "refine": "精炼好了"
         },
         "edit": "填实际情况",
         "reset": "改回没开始"
@@ -1252,6 +1256,40 @@
         "surplus": "余料",
         "fees": "已付的费用"
       }
+    },
+    "refine": {
+      "title": "买矿物，还是买压缩矿自己精炼",
+      "note": "在所有压缩矿、冰和卫星矿石里挑花钱最少的搭配。直接买更便宜的矿物仍然直接买。",
+      "use": "按这个搭配买",
+      "where": "在哪里精炼",
+      "place": {
+        "materials": "买材料的地方",
+        "engineering": "制造的地方",
+        "reaction": "反应的地方"
+      },
+      "shared": "设施、植入体和税率与精炼页共用。技能用这份计划的角色。",
+      "noData": "读不到压缩矿的数据。",
+      "nothing": "这份计划要买的材料里，没有能靠精炼得到的，或者它们缺价格。",
+      "direct": "现在直接买更便宜，不用精炼。",
+      "costDirect": "全部直接买",
+      "costMix": "按下面的搭配",
+      "saves": "省下",
+      "count": "已算上精炼税、运费和还要直接买的矿物。",
+      "leftWorth": "多出来的矿物占了",
+      "leftEnd": "，没有当作收入。",
+      "ore": "要买的压缩矿",
+      "owned": "手上已有 {n}",
+      "skip": "不买这种",
+      "skipped": "不买的：",
+      "tax": "精炼税",
+      "open": "在精炼页打开",
+      "minerals": "精炼能得到什么",
+      "need": "需要",
+      "refined": "精炼得到",
+      "buy": "还要直接买",
+      "left": "多出来",
+      "forRefining": "用来精炼",
+      "chip": "精炼 {n}%"
     }
   },
   "prices": {

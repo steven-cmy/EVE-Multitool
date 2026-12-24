@@ -595,7 +595,8 @@
       "crew": "Charaktere & Slots",
       "optimize": "Optimierung",
       "freight": "Transport",
-      "stockpile": "Vorrat"
+      "stockpile": "Vorrat",
+      "refine": "Raffination"
     },
     "shopping": {
       "copy": "Liste kopieren",
@@ -1102,7 +1103,9 @@
         "self": "{name} × {n} selbst beschaffen",
         "sell": "{name} × {n} verkaufen",
         "job": "{activity}: {name}, Durchläufe: {runs}",
-        "haul": "{what} transportieren: {from} → {to}"
+        "haul": "{what} transportieren: {from} → {to}",
+        "refine": "{n} komprimierte Erze raffinieren",
+        "refineOne": "{name} × {n} raffinieren"
       },
       "act": {
         "buyAll": "Alles gekauft",
@@ -1115,7 +1118,8 @@
           "self": "Bereit",
           "haul": "Angekommen",
           "job": "Ausgeliefert",
-          "sell": "Verkauft"
+          "sell": "Verkauft",
+          "refine": "Raffiniert"
         },
         "edit": "Ist-Werte eintragen",
         "reset": "Als nicht begonnen markieren"
@@ -1252,6 +1256,40 @@
         "surplus": "Reste",
         "fees": "Bezahlte Gebühren"
       }
+    },
+    "refine": {
+      "title": "Mineralien kaufen oder komprimiertes Erz raffinieren",
+      "note": "Wählt die günstigste Mischung aus komprimiertem Erz, Eis und Monderz. Mineralien, die direkt billiger sind, werden weiterhin direkt gekauft.",
+      "use": "Diese Mischung nutzen",
+      "where": "Raffinieren in",
+      "place": {
+        "materials": "Am Einkaufsort",
+        "engineering": "Am Fertigungsort",
+        "reaction": "Am Reaktionsort"
+      },
+      "shared": "Anlage, Implantat und Steuer gelten auch auf der Raffinationsseite. Skills kommen vom Charakter dieses Plans.",
+      "noData": "Daten zu komprimiertem Erz konnten nicht geladen werden.",
+      "nothing": "Keines der zu kaufenden Materialien lässt sich raffinieren, oder Preise fehlen.",
+      "direct": "Direkt kaufen ist derzeit günstiger, Raffinieren lohnt sich nicht.",
+      "costDirect": "Alles direkt kaufen",
+      "costMix": "Mit der Mischung unten",
+      "saves": "Ersparnis",
+      "count": "Einschließlich Raffinationssteuer, Fracht und direkt gekaufter Mineralien.",
+      "leftWorth": "Übrige Mineralien machen davon",
+      "leftEnd": " aus und gelten nicht als Einnahme.",
+      "ore": "Zu kaufendes Erz",
+      "owned": "{n} schon vorhanden",
+      "skip": "Auslassen",
+      "skipped": "Ausgelassen:",
+      "tax": "Raffinationssteuer",
+      "open": "Auf der Raffinationsseite öffnen",
+      "minerals": "Ergebnis der Raffination",
+      "need": "Bedarf",
+      "refined": "Raffiniert",
+      "buy": "Noch zu kaufen",
+      "left": "Übrig",
+      "forRefining": "zum Raffinieren",
+      "chip": "Raffiniert {n} %"
     }
   },
   "prices": {

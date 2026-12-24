@@ -6,7 +6,7 @@
  *  - 卖掉时收回的是成本，不是售价，所以全部卖完后只剩余料；
  *  - 押金由承运方垫付，不算。
  */
-import { gotOf, partial, progressOf, projectTimes, sourcesOf, type Flow, type PlanRun, type RunStep } from './run';
+import { gotOf, partial, progressOf, projectTimes, sourcesOf, weightOf, type Flow, type PlanRun, type RunStep } from './run';
 import { runTotals } from './runStock';
 
 export const CAPITAL_KINDS = ['materials', 'making', 'products', 'transit', 'surplus', 'fees'] as const;
@@ -204,7 +204,7 @@ export function capitalOf({ run, now, sellDays, listingShare = 0 }: CapitalInput
       const lot = doing.get(step.id)!;
       doing.delete(step.id);
       if (step.kind !== 'haul') {
-        spread(step.gives.map((flow) => ({ flow, quantity: expected(step, flow), weight: expected(step, flow) })), lot);
+        spread(step.gives.map((flow) => ({ flow, quantity: expected(step, flow), weight: weightOf(step, flow, expected(step, flow)) })), lot);
         return;
       }
       // 运输：各自的货值跟着各自的货，运费按计划分摊
