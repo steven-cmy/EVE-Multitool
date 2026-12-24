@@ -36,6 +36,10 @@ const perMakespanHour = computed(() =>
   props.schedule && props.schedule.makespan > 0 ? (props.summary.profit / props.schedule.makespan) * 3600 : undefined,
 );
 
+/** 没有售价的成品：只算成本 */
+const unsold = computed(() => (props.pricesLoading ? [] : props.summary.missingProducts));
+const single = computed(() => (props.plan.targets.length === 1 ? props.plan.targets[0]!.quantity : undefined));
+
 const warnings = computed(() => {
   const list: string[] = [];
   const names = (ids: number[]) => ids.map((id) => props.nameOf(id)).join(', ');
@@ -43,7 +47,6 @@ const warnings = computed(() => {
     list.push(i18n.t(`plan.warn.${warning.kind}`, { name: 'typeID' in warning ? props.nameOf(warning.typeID) : '', limit: 'limit' in warning ? warning.limit : 0, short: 'short' in warning ? warning.short : 0 }));
   }
   if (props.summary.missingMaterials.length) list.push(i18n.t('plan.warn.missingMaterials', { names: names(props.summary.missingMaterials) }));
-  if (props.summary.missingProducts.length) list.push(i18n.t('plan.warn.missingProducts', { names: names(props.summary.missingProducts) }));
   return list;
 });
 </script>
@@ -52,10 +55,15 @@ const warnings = computed(() => {
   <aside class="plan-summary" :aria-label="i18n.t('plan.summary.title')" :aria-busy="pricesLoading">
     <p v-if="progress" class="bp-note">{{ i18n.t('plan.summary.loading', { done: progress.done, total: progress.total }) }}</p>
     <dl>
+      <div class="plan-total" :class="{ 'is-lead': unsold.length }">
+        <dt>{{ i18n.t('plan.opt.cost') }}</dt>
+        <dd><PriceText inline :value="summary.goodsCost" /></dd>
+        <small v-if="single && single > 1" class="bp-note">{{ i18n.t('plan.noSell.unit') }} <PriceText inline :value="summary.goodsCost / single" /></small>
+      </div>
       <div class="plan-profit" :class="{ 'is-negative': summary.profit < 0 }">
         <dt>{{ i18n.t('plan.summary.profit') }}</dt>
         <dd><PriceText inline :value="summary.profit" /></dd>
-        <small class="bp-note">{{ i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
+        <small class="bp-note">{{ unsold.length ? i18n.t('plan.noSell.need') : i18n.t('plan.summary.margin', { value: percent(summary.margin) }) }}</small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.summary.revenue') }}</dt>
@@ -147,6 +155,7 @@ const warnings = computed(() => {
       </li>
     </ul>
     </details>
+    <n-alert v-if="unsold.length" type="info" class="plan-warning" :bordered="false">{{ i18n.t('plan.noSell.note', { names: unsold.map(nameOf).join(', ') }) }}</n-alert>
     <n-alert v-for="text in warnings" :key="text" type="warning" class="plan-warning" :bordered="false">{{ text }}</n-alert>
   </aside>
 </template>
@@ -187,6 +196,16 @@ dt {
 dd {
   margin: 0;
   font-size: var(--t-md);
+}
+.plan-profit {
+  order: -1;
+}
+.plan-total.is-lead {
+  order: -2;
+}
+.plan-total.is-lead dd {
+  font-size: var(--t-lg);
+  font-weight: 600;
 }
 .plan-profit dd {
   font-size: var(--t-lg);

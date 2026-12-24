@@ -9,6 +9,8 @@ import type { Objective } from './types';
 
 export const CAPITAL_OBJECTIVES = ['minCapital', 'maxReturn'] as const satisfies readonly Objective[];
 export type CapitalObjective = (typeof CAPITAL_OBJECTIVES)[number];
+/** 没有售价就比不了的目标 */
+export const needsSalePrice = (objective: Objective): boolean => objective === 'maxIskPerHour' || objective === 'maxReturn';
 export const isCapitalObjective = (objective: Objective): objective is CapitalObjective => (CAPITAL_OBJECTIVES as readonly Objective[]).includes(objective);
 
 export interface CapitalGoal {

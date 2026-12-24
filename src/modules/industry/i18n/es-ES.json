@@ -632,7 +632,6 @@
       "unknownSkill": "Faltan datos de habilidades para {name}.",
       "zeroProbability": "La probabilidad de invención de {name} es 0: se compra.",
       "missingMaterials": "Materiales sin precio: {names}",
-      "missingProducts": "Productos sin precio: {names}",
       "bpcShort": "Faltan ejecuciones de BPC para {name}: {short} más (copia o compra otro BPC)."
     },
     "facility": {
@@ -1490,6 +1489,15 @@
       "copy": "Copiar esta compra",
       "noteOnce": "Se supone que todos los materiales se compran al principio.",
       "noteEvery": "Los materiales se compran cada {n} días, antes de usarlos."
+    },
+    "noSell": {
+      "unit": "Coste unitario",
+      "need": "Introduce un precio de venta para ver el beneficio",
+      "note": "Sin precio de venta: {names}. Los costes se calculan como siempre, pero no el beneficio de todo el plan. Para verlo, introduce un precio de venta en la lista de productos de arriba.",
+      "ladder": "Sin precio de venta no hay desglose del precio de venta al beneficio. El desglose de costes de abajo no cambia.",
+      "option": "{name} (requiere precio de venta)",
+      "objective": "Este objetivo necesita precios de venta, así que ahora no se aplica. Sin precio de venta: {names}. Introduce uno o usa menor coste, menor tiempo o menor capital inmovilizado.",
+      "minProfit": "Sin precio de venta, no se tiene en cuenta el beneficio mínimo."
     }
   },
   "prices": {

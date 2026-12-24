@@ -632,7 +632,6 @@
       "unknownSkill": "Données de compétence manquantes pour {name}.",
       "zeroProbability": "La chance d’invention de {name} est 0 : achat.",
       "missingMaterials": "Matériaux sans prix : {names}",
-      "missingProducts": "Produits sans prix : {names}",
       "bpcShort": "Pas assez d’exécutions BPC pour {name} : il en manque {short} (copier ou acheter un BPC)."
     },
     "facility": {
@@ -1490,6 +1489,15 @@
       "copy": "Copier cet achat",
       "noteOnce": "On suppose que tous les matériaux sont achetés au début.",
       "noteEvery": "Les matériaux sont achetés tous les {n} jours, avant leur utilisation."
+    },
+    "noSell": {
+      "unit": "Coût unitaire",
+      "need": "Saisissez un prix de vente pour voir le bénéfice",
+      "note": "Sans prix de vente : {names}. Les coûts sont calculés normalement, mais pas le bénéfice du plan entier. Pour l’obtenir, saisissez un prix de vente dans la liste des produits ci-dessus.",
+      "ladder": "Sans prix de vente, il n’y a pas de détail du prix de vente au bénéfice. La répartition des coûts ci-dessous n’est pas concernée.",
+      "option": "{name} (prix de vente requis)",
+      "objective": "Cet objectif a besoin des prix de vente et ne s’applique pas pour l’instant. Sans prix de vente : {names}. Saisissez-en un, ou utilisez le coût minimal, la durée minimale ou le capital immobilisé minimal.",
+      "minProfit": "Sans prix de vente, le bénéfice minimum n’est pas pris en compte."
     }
   },
   "prices": {

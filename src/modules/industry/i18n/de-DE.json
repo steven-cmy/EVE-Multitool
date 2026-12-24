@@ -632,7 +632,6 @@
       "unknownSkill": "Fertigkeitsdaten für {name} fehlen.",
       "zeroProbability": "Erfindungschance für {name} ist 0, daher wird gekauft.",
       "missingMaterials": "Materialien ohne Preis: {names}",
-      "missingProducts": "Produkte ohne Preis: {names}",
       "bpcShort": "Zu wenige BPC-Läufe für {name}: {short} weitere nötig (kopieren oder BPC kaufen)."
     },
     "facility": {
@@ -1490,6 +1489,15 @@
       "copy": "Diesen Einkauf kopieren",
       "noteOnce": "Es wird angenommen, dass alle Materialien zu Beginn gekauft werden.",
       "noteEvery": "Materialien werden alle {n} Tage rechtzeitig vor Gebrauch gekauft."
+    },
+    "noSell": {
+      "unit": "Stückkosten",
+      "need": "Für den Gewinn einen Verkaufspreis eingeben",
+      "note": "Kein Verkaufspreis: {names}. Die Kosten werden wie gewohnt berechnet, der Gewinn des gesamten Plans nicht. Dafür oben in der Produktliste einen Verkaufspreis eingeben.",
+      "ladder": "Ohne Verkaufspreis gibt es keine Aufteilung vom Verkaufspreis zum Gewinn. Die Kostenaufteilung unten ist davon nicht betroffen.",
+      "option": "{name} (Verkaufspreis nötig)",
+      "objective": "Dieses Ziel braucht Verkaufspreise und ist gerade nicht anwendbar. Kein Verkaufspreis: {names}. Einen eingeben oder niedrigste Kosten, kürzeste Zeit oder geringste Kapitalbindung wählen.",
+      "minProfit": "Ohne Verkaufspreis wird der Mindestgewinn nicht berücksichtigt."
     }
   },
   "prices": {

@@ -632,7 +632,6 @@
       "unknownSkill": "Skill data missing for {name}.",
       "zeroProbability": "Invention chance for {name} is 0, so it is bought.",
       "missingMaterials": "Materials without a price: {names}",
-      "missingProducts": "Products without a price: {names}",
       "bpcShort": "Not enough BPC runs for {name}: {short} more runs needed (copy or buy another BPC)."
     },
     "facility": {
@@ -1490,6 +1489,15 @@
       "copy": "Copy this purchase",
       "noteOnce": "Materials are assumed to be bought all at the start.",
       "noteEvery": "Materials are bought every {n} days, in time for use."
+    },
+    "noSell": {
+      "unit": "Unit cost",
+      "need": "Enter a sale price to see the profit",
+      "note": "No sale price: {names}. Costs are calculated as usual, but not the profit of the whole plan. Enter a sale price in the product list above to get it.",
+      "ladder": "Without a sale price there is no breakdown from sale price to profit. The cost breakdown below is not affected.",
+      "option": "{name} (needs a sale price)",
+      "objective": "This goal needs sale prices, so it does not apply now. No sale price: {names}. Enter one, or use lowest cost, shortest time or least capital tied up.",
+      "minProfit": "Without a sale price, the minimum profit is ignored."
     }
   },
   "prices": {

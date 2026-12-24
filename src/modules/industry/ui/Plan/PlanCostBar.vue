@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
-import type { PriceSteps } from '@/modules/industry/domain/plan/breakdown';
+import { COST_KINDS, type PriceSteps } from '@/modules/industry/domain/plan/breakdown';
 import './planCharts.css';
 
 /** 一条横条看完售价花到了哪里：材料、任务费、发明和拷贝、税费，剩下的是利润；亏损时用竖线标出售价的位置 */
@@ -10,14 +10,18 @@ const props = defineProps<{ steps: PriceSteps }>();
 const emit = defineEmits<{ open: [] }>();
 const i18n = useI18n();
 
-const known = computed(() => Number.isFinite(props.steps.profit) && props.steps.gross > 0);
-const spent = computed(() => props.steps.steps.reduce((sum, step) => sum + step.cost, 0));
-const full = computed(() => Math.max(props.steps.gross, spent.value));
+/** 没有售价时只看成本：各项占总成本多少 */
+const costOnly = computed(() => !Number.isFinite(props.steps.gross));
+const parts = computed(() => (costOnly.value ? props.steps.steps.filter((step) => (COST_KINDS as readonly string[]).includes(step.key)) : props.steps.steps));
+const spent = computed(() => parts.value.reduce((sum, step) => sum + step.cost, 0));
+const base = computed(() => (costOnly.value ? spent.value : props.steps.gross));
+const known = computed(() => Number.isFinite(spent.value) && base.value > 0);
+const full = computed(() => Math.max(base.value, spent.value));
 const segments = computed(() => [
-  ...props.steps.steps.filter((step) => step.cost !== 0 || !step.key.startsWith('freight')).map((step) => ({ key: step.key as string, cost: step.cost })),
+  ...parts.value.filter((step) => step.cost !== 0 || !step.key.startsWith('freight')).map((step) => ({ key: step.key as string, cost: step.cost })),
   ...(props.steps.profit > 0 ? [{ key: 'profit', cost: props.steps.profit }] : []),
 ]);
-const percent = (cost: number) => `${((cost / props.steps.gross) * 100).toFixed(1)}%`;
+const percent = (cost: number) => `${((cost / base.value) * 100).toFixed(1)}%`;
 const label = (key: string) => (key === 'profit' ? i18n.t('plan.summary.profit') : i18n.t(`plan.cost.kind.${key}`));
 </script>
 

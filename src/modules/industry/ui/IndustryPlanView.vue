@@ -15,7 +15,7 @@ import PlanPlanetary from '@/modules/industry/ui/Plan/PlanPlanetary.vue';
 import PlanSupply from '@/modules/industry/ui/Plan/PlanSupply.vue';
 import PlanCrew from '@/modules/industry/ui/Plan/PlanCrew.vue';
 import PlanLibrary from '@/modules/industry/ui/Plan/PlanLibrary.vue';
-import { isCapitalObjective } from '@/modules/industry/domain/plan/capitalSearch';
+import { isCapitalObjective, needsSalePrice } from '@/modules/industry/domain/plan/capitalSearch';
 import PlanCapital from '@/modules/industry/ui/Plan/PlanCapital.vue';
 import PlanCost from '@/modules/industry/ui/Plan/PlanCost.vue';
 import PlanFreight from '@/modules/industry/ui/Plan/PlanFreight.vue';
@@ -32,6 +32,7 @@ import ProfileDrawer from '@/modules/industry/ui/Plan/ProfileDrawer.vue';
 import ProfilePanel from '@/modules/industry/ui/Plan/ProfilePanel.vue';
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import PlanBom from '@/modules/industry/ui/Plan/PlanBom.vue';
+import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -201,6 +202,8 @@ const shareOf = (typeID: number, quantity: number): number | undefined => {
   const share = total ? (data.breakdown.value!.unit(typeID) * quantity) / total : Number.NaN;
   return Number.isFinite(share) ? share : undefined;
 };
+/** 一件成品的成本；已经做完、不在计划里的没有 */
+const unitCost = (typeID: number) => (plan.value?.nodes.has(typeID) ? (data.breakdown.value?.unit(typeID) ?? Number.NaN) : Number.NaN);
 const score = computed<RowScore | undefined>(() => {
   if (sort.value === 'share') return shareOf;
   if (sort.value !== 'diff') return undefined;
@@ -494,6 +497,18 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             style="width: 100px"
             @update:value="(v: number | null) => store.setTargetQuantity(target.typeID, v ?? 1)"
           />
+          <span class="plan-target-price">
+            {{ i18n.t('plan.noSell.unit') }} <PriceText inline :value="unitCost(target.typeID)" />
+          </span>
+          <span class="plan-target-price">
+            {{ i18n.t('plan.cost.gross') }}
+            <PriceCell
+              :type-id="target.typeID"
+              :name="nameOf(target.typeID)"
+              :item="data.industryPrices.items.products.value.get(target.typeID)"
+              :loading="data.pricesLoading.value"
+            />
+          </span>
           <n-button
             size="tiny"
             quaternary
@@ -681,7 +696,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :optimal-summary="data.optimalSummary.value"
             :disagreements="data.disagreements.value.size"
             :only-disagree="onlyDisagree"
-            :loading="data.pricesLoading.value || (!byCapital && !data.optimal.value)"
+            :loading="data.pricesLoading.value || (!byCapital && !data.optimal.value && !(data.unsold.value && needsSalePrice(store.state.objective)))"
             :current-capital="data.currentCapital.value?.found"
             :optimal-capital="data.optimalCapital.value"
             :running="!!run"
@@ -789,9 +804,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     <!-- 窄屏：汇总固定在底部，点开看全部 -->
     <div v-if="narrow && plan && summary && !run" class="plan-bar" @click="summaryDrawer = true">
       <span
-        >{{ i18n.t('plan.summary.profit') }}
-        <b :class="{ 'is-negative': summary.profit < 0 }"
-          ><PriceText inline :value="summary.profit" /></b
+        >{{ i18n.t(data.unsold.value ? 'plan.opt.cost' : 'plan.summary.profit') }}
+        <b :class="{ 'is-negative': !data.unsold.value && summary.profit < 0 }"
+          ><PriceText inline :value="data.unsold.value ? summary.goodsCost : summary.profit" /></b
       ></span>
       <span v-if="summary.perCriticalHour !== undefined" class="plan-bar-hour"
         >{{ i18n.t('plan.summary.perCriticalHourShort') }}
@@ -843,6 +858,11 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.plan-target-price {
+  font-size: var(--t-xs);
+  color: var(--muted);
+  white-space: nowrap;
 }
 .plan-targets li {
   display: flex;

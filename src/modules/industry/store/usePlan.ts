@@ -58,7 +58,7 @@ import { useSiteStore } from '@/modules/industry/store/SiteStore';
 import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from '@/modules/industry/domain/site';
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
 import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/capital';
-import { isCapitalObjective, shortfall, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
+import { isCapitalObjective, needsSalePrice, shortfall, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
 import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
 import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
 import { pileUse, stockWithPile, withPileFreight } from '@/modules/industry/domain/plan/stockpile';
@@ -720,11 +720,15 @@ export function usePlan() {
     store.setPlanetary(all, make.filter((typeID) => !targetIds.value.has(typeID)), mine);
   };
 
+  /** 有成品没有售价：利润算不出来，只算成本 */
+  const unsold = computed(() => !pricesLoading.value && !!summary.value?.missingProducts.length);
+
   // ---- 最优推荐：价格取完后才算（没有价格就没有比较） ----
   /** 行星开发由用户自己选，推荐不替他改：选了自己产的照旧，没选的只比买价 */
   const chosenPlanets = computed(() => new Set(planetaryNodes(plan.value!).map((node) => node.typeID)));
   const bySpend = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
+    if (unsold.value && needsSalePrice(store.state.objective)) return undefined;
     return optimize({
       targets: goals.value,
       // 每个组件都重新比较，不管现在选的是什么
@@ -755,9 +759,14 @@ export function usePlan() {
   });
   /** 能换的组件：目标一定要造，行星开发由用户自己选 */
   const swappable = (typeID: number) => !targetIds.value.has(typeID) && !!baseBook.value.get(typeID) && baseBook.value.get(typeID)!.kind !== 'planetary';
+  /** 没有售价时，最低利润这个条件不算 */
+  const capitalGoal = computed(() => {
+    const { objective, minProfit, budget } = store.state;
+    return { objective, minProfit: unsold.value ? undefined : minProfit, budget };
+  });
   const optimal = computed((): OptimizeResult | undefined => {
     const base = bySpend.value;
-    const { objective, minProfit, budget } = store.state;
+    const { objective, minProfit, budget } = capitalGoal.value;
     if (!base || !isCapitalObjective(objective)) return base;
     const found = capitalSearch.result.value;
     if (!found?.trial.score || shortfall(found.trial.score, { objective, minProfit, budget }) > 0) return undefined;
@@ -778,8 +787,9 @@ export function usePlan() {
     const result = new Set<number>();
     if (!plan.value || !optimal.value) return result;
     // 推荐按装满算运费，实际没装满时现在的选法可能反而更好
-    const [now, best] = [summary.value?.profit, optimalSummary.value?.profit];
-    if (store.state.objective === 'minCost' && !store.state.jobHourValue && freight.value?.legs.some((leg) => leg.estimate.cost > 0) && now !== undefined && best !== undefined && now >= best) return result;
+    // 售价和成品运费两边一样，比成本就行，没有售价时也能比
+    const [now, best] = [summary.value?.goodsCost, optimalSummary.value?.goodsCost];
+    if (store.state.objective === 'minCost' && !store.state.jobHourValue && freight.value?.legs.some((leg) => leg.estimate.cost > 0) && now !== undefined && best !== undefined && now <= best) return result;
     for (const [typeID, evaluation] of optimal.value.evaluations) {
       const node = plan.value.nodes.get(typeID);
       if (!node?.recipe || node.fromStock >= node.demand) continue;
@@ -919,7 +929,7 @@ export function usePlan() {
   const currentCapital = computed(() => (plan.value && !run.value ? { plan: plan.value, found: simulate(plan.value) } : undefined));
   const optimalCapital = computed(() => (optimal.value && !run.value ? simulate(optimal.value.plan) : undefined));
   const capitalSearch = useCapitalSearch<ResolvedPlan>(() => {
-    const { objective, minProfit, budget } = store.state;
+    const { objective, minProfit, budget } = capitalGoal.value;
     // 计划或任何条件一变，模拟的结果就会重算，从而重新找
     if (!isCapitalObjective(objective) || run.value || !members.value.length || !bySpend.value || !currentCapital.value) return undefined;
     const kept = Object.fromEntries(Object.entries(methods.value).filter(([typeID]) => !swappable(Number(typeID))));
@@ -1049,6 +1059,7 @@ export function usePlan() {
     freightData,
     env,
     summary,
+    unsold,
     optimal,
     optimalSummary,
     capitalSearch,

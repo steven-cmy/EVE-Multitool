@@ -5,7 +5,7 @@ import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import type { OptimizeResult } from '@/modules/industry/domain/plan/optimize';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
-import { isCapitalObjective, shortfall, type CapitalScore } from '@/modules/industry/domain/plan/capitalSearch';
+import { isCapitalObjective, needsSalePrice, shortfall, type CapitalScore } from '@/modules/industry/domain/plan/capitalSearch';
 import type { CapitalResult } from '@/modules/industry/domain/plan/capital';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type { Objective } from '@/modules/industry/domain/plan/types';
@@ -58,13 +58,24 @@ const emit = defineEmits<{
 const i18n = useI18n();
 
 const OBJECTIVES: Objective[] = ['minCost', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'];
-const options = computed(() => OBJECTIVES.map((value) => ({ value, label: i18n.t(`plan.opt.objective.${value}`) })));
+/** 没有售价的成品 */
+const unsold = computed(() => (props.loading ? [] : props.summary.missingProducts));
+const options = computed(() =>
+  OBJECTIVES.map((value) => {
+    const disabled = unsold.value.length > 0 && needsSalePrice(value);
+    const label = i18n.t(`plan.opt.objective.${value}`);
+    return { value, disabled, label: disabled ? i18n.t('plan.noSell.option', { name: label }) : label };
+  }),
+);
+/** 选着的目标要用售价，现在算不了 */
+const blocked = computed(() => unsold.value.length > 0 && needsSalePrice(props.objective));
 const showSlot = computed(() => props.objective === 'minCost' || props.objective === 'maxIskPerHour');
 
 const byCapital = computed(() => isCapitalObjective(props.objective));
 /** 找到的最好的也不符合条件 */
 const unmet = computed(() => {
-  const { objective, best, minProfit, budget } = props;
+  const { objective, best, budget } = props;
+  const minProfit = unsold.value.length ? undefined : props.minProfit;
   return isCapitalObjective(objective) && !!best && shortfall(best, { objective, minProfit, budget }) > 0;
 });
 const percent = (value: number | undefined) => (value === undefined ? '—' : `${(value * 100).toFixed(2)}%`);
@@ -93,6 +104,8 @@ const column = (plan: ResolvedPlan, summary: PlanSummary, capital: Simulated | u
 const current = computed(() => column(props.plan, props.summary, props.currentCapital));
 const best = computed(() => (props.optimal && props.optimalSummary ? column(props.optimal.plan, props.optimalSummary, props.optimalCapital) : undefined));
 const profitGain = computed(() => (best.value ? best.value.profit - current.value.profit : undefined));
+/** 算不出利润时，看总成本差多少 */
+const costChange = computed(() => (unsold.value.length && best.value ? best.value.cost - current.value.cost : undefined));
 const capacity = computed(() => props.optimal?.capacity);
 const capacityNames = computed(() => (capacity.value?.dropped ?? []).map((id) => props.nameOf?.(id) ?? String(id)).join(', '));
 const notConverged = computed(() => props.optimal?.warnings.some((warning) => warning.kind === 'iterations') ?? false);
@@ -113,7 +126,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </label>
       <label v-if="objective === 'minCapital'" class="bp-field">
         <span>{{ i18n.t('plan.opt.minProfit') }}</span>
-        <n-input-number :value="minProfit ?? null" :min="0" :precision="0" size="small" clearable style="width: 170px" :placeholder="i18n.t('plan.opt.noLimit')" @update:value="(v: number | null) => emit('limits', { minProfit: v ?? undefined })" />
+        <n-input-number :value="minProfit ?? null" :disabled="unsold.length > 0" :min="0" :precision="0" size="small" clearable style="width: 170px" :placeholder="i18n.t('plan.opt.noLimit')" @update:value="(v: number | null) => emit('limits', { minProfit: v ?? undefined })" />
       </label>
       <label v-if="objective === 'maxReturn'" class="bp-field">
         <span>{{ i18n.t('plan.opt.budget') }}</span>
@@ -126,6 +139,9 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
     </div>
 
     <p class="bp-note">{{ i18n.t(`plan.opt.objectiveNote.${objective}`) }}</p>
+
+    <p v-if="blocked" class="bp-note bp-warn" role="status">{{ i18n.t('plan.noSell.objective', { names: unsold.map((id) => nameOf?.(id) ?? String(id)).join(', ') }) }}</p>
+    <p v-else-if="unsold.length && objective === 'minCapital'" class="bp-note">{{ i18n.t('plan.noSell.minProfit') }}</p>
 
     <p v-if="byCapital && buyEvery === 0 && !running" class="bp-note">{{ i18n.t('plan.opt.buyOnce') }}</p>
 
@@ -143,7 +159,11 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
         <tr>
           <th>{{ i18n.t('plan.opt.cost') }}</th>
           <td class="num"><PriceText inline compact :value="current.cost" /></td>
-          <td class="num"><PriceText v-if="best" inline compact :value="best.cost" /><template v-else>—</template></td>
+          <td class="num"><PriceText v-if="best" inline compact :value="best.cost" /><template v-else>—</template>
+            <small v-if="costChange !== undefined && Math.abs(costChange) >= 1" :class="costChange < 0 ? 'plan-gain' : 'plan-loss'">
+              {{ costChange > 0 ? '+' : '' }}<PriceText inline compact :value="costChange" />
+            </small>
+          </td>
         </tr>
         <tr>
           <th>{{ i18n.t('plan.summary.profit') }}</th>
@@ -186,7 +206,7 @@ const notConverged = computed(() => props.optimal?.warnings.some((warning) => wa
       </tbody>
     </table>
 
-    <template v-if="byCapital && !running && !loading">
+    <template v-if="byCapital && !running && !loading && !blocked">
       <p v-if="searching" class="bp-note" role="status">{{ i18n.t('plan.opt.searching', { n: tried }) }}</p>
       <p v-else-if="!best && !props.best" class="bp-note">{{ i18n.t('plan.capital.unknown') }}</p>
       <p v-else-if="unmet" class="bp-note bp-warn" role="status">

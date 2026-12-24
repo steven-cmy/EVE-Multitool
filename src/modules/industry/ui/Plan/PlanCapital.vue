@@ -132,6 +132,7 @@ const table = computed(() => {
         <dt>{{ i18n.t('plan.capital.payback') }}</dt>
         <dd>{{ capital.payback === undefined ? '—' : formatJobDuration(capital.payback) }}</dd>
         <small v-if="capital.payback !== undefined && capital.profit < 0" class="bp-note">{{ i18n.t('plan.capital.loss') }}</small>
+        <small v-else-if="!Number.isFinite(capital.profit)" class="bp-note">{{ i18n.t('plan.noSell.need') }}</small>
       </div>
       <div>
         <dt>{{ i18n.t('plan.capital.yield') }}</dt>

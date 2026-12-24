@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { betterFor, searchCapital, shortfall, type CapitalGoal, type CapitalScore } from '../capitalSearch';
+import { betterFor, needsSalePrice, searchCapital, shortfall, type CapitalGoal, type CapitalScore } from '../capitalSearch';
 
 const score = (peak: number, profit: number, perDay = 0): CapitalScore => ({ peak, profit, perDay });
 const find = (goal: CapitalGoal, scores: Record<string, CapitalScore>, seeds: number[][] = [[]]) => {
@@ -36,5 +36,18 @@ describe('按资金挑方案', () => {
     expect(shortfall(score(100, 5), goal)).toBe(10);
     expect(shortfall(score(80, 5), goal)).toBe(0);
     expect(shortfall(score(Number.NaN, 5), goal)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('没有售价', () => {
+  it('只有每个任务小时赚最多和资金回报率要用售价', () => {
+    expect((['minCost', 'maxIskPerHour', 'minTime', 'minCapital', 'maxReturn'] as const).filter(needsSalePrice)).toEqual(['maxIskPerHour', 'maxReturn']);
+  });
+  it('最少资金占用：利润算不出来也能比占用', () => {
+    const goal: CapitalGoal = { objective: 'minCapital' };
+    const [low, high] = [score(80, Number.NaN), score(100, Number.NaN)];
+    expect(shortfall(low, goal)).toBe(0);
+    expect(betterFor(goal, low, high)).toBe(true);
+    expect(betterFor(goal, high, low)).toBe(false);
   });
 });

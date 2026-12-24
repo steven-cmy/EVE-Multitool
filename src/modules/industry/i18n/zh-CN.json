@@ -632,7 +632,6 @@
       "unknownSkill": "缺少 {name} 的技能数据。",
       "zeroProbability": "{name} 的发明成功率为 0，改为购买。",
       "missingMaterials": "以下材料没有价格：{names}",
-      "missingProducts": "以下产物没有价格：{names}",
       "bpcShort": "{name} 的 BPC 流程数不够：还差 {short} 个流程（需要再拷贝或购买 BPC）。"
     },
     "facility": {
@@ -1490,6 +1489,15 @@
       "copy": "复制这一次要买的",
       "noteOnce": "材料按一开始就全部买齐算。",
       "noteEvery": "材料按每 {n} 天买一次、赶在用到之前买算。"
+    },
+    "noSell": {
+      "unit": "单位成本",
+      "need": "填上售价才能算利润",
+      "note": "没有售价：{names}。成本照常算，整份计划的利润先不算。在上面的成品栏填上售价就会算。",
+      "ladder": "没有售价，看不到从售价到利润的分解。下面的成本构成不受影响。",
+      "option": "{name}（需要售价）",
+      "objective": "这个目标要用到售价，现在不适用。没有售价：{names}。可以填上售价，或者改用最低成本、最短时间、最少资金占用。",
+      "minProfit": "没有售价，“利润不低于”这个条件先不算。"
     }
   },
   "prices": {
