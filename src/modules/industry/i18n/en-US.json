@@ -1505,7 +1505,42 @@
       "none": "No sale price, click to enter",
       "note": "Sale price for this plan only. Other plans and material prices are not affected."
     },
-    "busy": "Calculating…"
+    "busy": "Calculating…",
+    "process": {
+      "title": "Source of each process",
+      "buy": "Buy",
+      "cheapest": "Cheapest",
+      "mixed": "Mixed",
+      "unused": "Not needed: the level above is bought",
+      "comma": ", ",
+      "leftovers": "{n} items have no recipe and cannot be harvested, so they are still bought: {names}",
+      "unpriced": "{n} blueprints have no reference price and were left as they were",
+      "name": {
+        "manufacturing": "Manufacturing",
+        "reaction": "Reactions",
+        "blueprint": "Blueprints",
+        "planetary": "Planetary Industry",
+        "refining": "Reprocessing",
+        "mining": "Mining"
+      },
+      "own": {
+        "manufacturing": "Build",
+        "reaction": "Build",
+        "blueprint": "Copy and invent",
+        "planetary": "Produce",
+        "refining": "Reprocess",
+        "mining": "Mine"
+      },
+      "about": {
+        "manufacturing": "The final products are always built",
+        "reaction": "Materials made by reactions",
+        "blueprint": "Manufacturing uses your own originals; T2 and T3 are copied, invented or reverse engineered, or bought as copies",
+        "planetary": "P1 to P4 and raw planetary materials. Cheapest keeps your current choice of raw materials",
+        "refining": "Minerals, moon materials and ice products: buy them, or buy ore and reprocess it",
+        "mining": "Ore, ice and gas. What you mine counts at what it would sell for; ore only matters with reprocessing on"
+      },
+      "ownOriginal": "Use my own"
+    }
   },
   "prices": {
     "settings": "Price settings",

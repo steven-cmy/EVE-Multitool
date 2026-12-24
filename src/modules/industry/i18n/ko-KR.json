@@ -1505,7 +1505,42 @@
       "none": "판매가 없음, 클릭해서 입력",
       "note": "이 계획에만 쓰는 판매가입니다. 다른 계획과 재료 가격에는 영향이 없습니다."
     },
-    "busy": "계산 중…"
+    "busy": "계산 중…",
+    "process": {
+      "title": "공정별 조달 방법",
+      "buy": "구매",
+      "cheapest": "저렴한 쪽",
+      "mixed": "혼합",
+      "unused": "상위 단계를 구매하므로 필요 없음",
+      "comma": ", ",
+      "leftovers": "제조법이 없고 채굴할 수도 없어 구매해야 하는 항목 {n}종: {names}",
+      "unpriced": "참고 가격이 없는 블루프린트 {n}종은 그대로 두었습니다",
+      "name": {
+        "manufacturing": "제조",
+        "reaction": "반응",
+        "blueprint": "블루프린트",
+        "planetary": "행성 산업",
+        "refining": "재처리",
+        "mining": "채굴"
+      },
+      "own": {
+        "manufacturing": "직접 제조",
+        "reaction": "직접 생산",
+        "blueprint": "복사 및 발명",
+        "planetary": "직접 생산",
+        "refining": "직접 재처리",
+        "mining": "직접 채굴"
+      },
+      "about": {
+        "manufacturing": "최종 제품은 항상 직접 제조합니다",
+        "reaction": "반응으로 만드는 재료",
+        "blueprint": "제조에는 보유한 원본을 사용합니다. T2, T3는 복사, 발명, 역설계하거나 복사본을 구매합니다",
+        "planetary": "P1~P4와 행성 원자재. 저렴한 쪽을 골라도 원자재 채취는 현재 선택을 유지합니다",
+        "refining": "미네랄, 위성 자원, 얼음 산물: 직접 구매하거나 광석을 사서 재처리",
+        "mining": "광석, 얼음, 가스. 직접 채굴한 것은 판매 금액으로 계산하며, 광석은 재처리를 켜야 사용됩니다"
+      },
+      "ownOriginal": "내 것 사용"
+    }
   },
   "prices": {
     "settings": "가격 설정",

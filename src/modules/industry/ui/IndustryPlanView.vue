@@ -43,6 +43,8 @@ import { usePlan } from '@/modules/industry/store/usePlan';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import PlanRun from '@/modules/industry/ui/Plan/PlanRun.vue';
 import { usePlanRun } from '@/modules/industry/store/usePlanRun';
+import PlanProcesses from '@/modules/industry/ui/Plan/PlanProcesses.vue';
+import type { ProcessChoice } from '@/modules/industry/domain/plan/process';
 import PlanOptimizeBar from '@/modules/industry/ui/Plan/PlanOptimizeBar.vue';
 import { canJumpTo } from '@/shared/route/jump';
 import { parseRouteOffer } from '@/shared/route/routePlan';
@@ -227,13 +229,6 @@ const rows = computed(() =>
     ? allRows.value.filter((row) => !row.merged && data.disagreements.value.has(row.typeID))
     : allRows.value,
 );
-/** 行星产物不跟着“全部自己造”走，已经选了自己产的保留 */
-const recipeTypes = computed(() =>
-  data.universe.value.filter((typeID) => {
-    const recipe = data.book.value.get(typeID);
-    return !!recipe && !targetIds.value.has(typeID) && (recipe.kind !== 'planetary' || store.state.overrides[typeID] === 'build');
-  }),
-);
 // 一次换掉所有组件的来源后，只留第一层，要看哪一支再展开
 const adopt = () => {
   const optimal = data.optimal.value;
@@ -248,10 +243,17 @@ const openOptimize = () => {
   tab.value = 'optimize';
   void nextTick(() => document.querySelector('.plan-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 };
-const setAll = (method: 'buy' | 'build') => {
-  store.buildOnly(method === 'build' ? recipeTypes.value : []);
+/** 所有流程一起换 */
+const setAll = (choice: ProcessChoice) => {
+  void data.chooseSources(
+    data.processes.value.map((entry) => entry.process),
+    choice,
+  );
   collapseAll();
 };
+const allAre = (choice: ProcessChoice) => data.processes.value.every((entry) => entry.status === choice);
+/** 目标就是花钱最少时，按钮把所有流程都按省钱的来；别的目标只换推荐的组件 */
+const simplyCheapest = computed(() => store.state.objective === 'minCost' && !store.state.jobHourValue);
 const anyBuilt = computed(() => buildIds.value.some((typeID) => !targetIds.value.has(typeID)));
 /** 用了库存抵扣：树上能看出哪些材料不够 */
 const stockOn = computed(() => store.state.stock.enabled || store.state.crew.countRunning || !!data.pile.value);
@@ -454,7 +456,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
     </header>
 
     <div class="panel-body bp-body" :aria-busy="busy">
-      <div v-if="busy && plan && summary" class="plan-busy" role="status">
+      <div v-if="(busy || data.choosing.value) && plan && summary" class="plan-busy" role="status">
         <span><i class="plan-spin" />{{ i18n.t('plan.busy') }}</span>
       </div>
       <n-alert v-if="data.bookError.value" type="error" :title="i18n.t('types.loadFailed')">{{
@@ -567,11 +569,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             <n-radio-button v-for="name in viewOptions" :key="name" :value="name">{{ i18n.t(`plan.views.${name}`) }}</n-radio-button>
           </n-radio-group>
           <div v-if="shownView !== 'capital'" class="bp-row plan-tools">
-            <n-button size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
-              i18n.t(store.state.objective === 'minCost' && !store.state.jobHourValue ? 'plan.tools.cheapest' : byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
+            <n-button v-if="simplyCheapest" size="small" type="primary" :disabled="busy || data.choosing.value || data.pricesLoading.value || allAre('cheapest')" @click="setAll('cheapest')">{{ i18n.t('plan.tools.cheapest') }}</n-button>
+            <n-button v-else size="small" type="primary" :disabled="!byCapital && (busy || !data.optimal.value || data.disagreements.value.size === 0)" @click="byCapital ? openOptimize() : adopt()">{{
+              i18n.t(byCapital ? 'plan.opt.compare' : 'plan.opt.adopt')
             }}</n-button>
-            <n-button size="small" :disabled="!anyBuilt" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
-            <n-button size="small" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
+            <n-button size="small" :disabled="data.choosing.value || allAre('buy')" @click="setAll('buy')">{{ i18n.t('plan.tools.allBuy') }}</n-button>
+            <n-button size="small" :disabled="data.choosing.value || allAre('build')" @click="setAll('build')">{{ i18n.t('plan.tools.allBuild') }}</n-button>
             <n-button v-if="store.previous" size="small" @click="store.undoMethods()">{{ i18n.t('plan.tools.undo') }}</n-button>
             <span class="plan-spacer" />
             <n-checkbox v-if="shownView === 'list'" v-model:checked="flat" size="small">{{ i18n.t('plan.table.flat') }}</n-checkbox>
@@ -580,6 +583,7 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
               <n-button size="small" quaternary @click="collapseAll">{{ i18n.t('plan.tools.collapseAll') }}</n-button>
             </template>
           </div>
+          <PlanProcesses v-if="shownView !== 'capital'" :data="data" :name-of="nameOf" />
           <PlanFlow
             v-if="shownView === 'flow'"
             v-model:focus="focus"

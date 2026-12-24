@@ -1505,7 +1505,42 @@
       "none": "没有售价，点击填写",
       "note": "这份计划的售价，不影响其他计划和材料价格。"
     },
-    "busy": "正在计算…"
+    "busy": "正在计算…",
+    "process": {
+      "title": "每个流程怎么来",
+      "buy": "买",
+      "cheapest": "按省钱的来",
+      "mixed": "有买有造",
+      "unused": "上一级是买的，现在用不到",
+      "comma": "、",
+      "leftovers": "没有配方也采不到，还是要买的有 {n} 种：{names}",
+      "unpriced": "{n} 种图纸没有参考价，保持原样",
+      "name": {
+        "manufacturing": "制造",
+        "reaction": "反应",
+        "blueprint": "图纸",
+        "planetary": "行星开发",
+        "refining": "精炼",
+        "mining": "采矿"
+      },
+      "own": {
+        "manufacturing": "自己造",
+        "reaction": "自己造",
+        "blueprint": "自己拷贝和发明",
+        "planetary": "自己产",
+        "refining": "自己精炼",
+        "mining": "自己采"
+      },
+      "about": {
+        "manufacturing": "成品自己不算，成品总是自己造",
+        "reaction": "用反应做出来的材料",
+        "blueprint": "制造用自己的原版；T2、T3 自己拷贝、发明或逆向工程，或者买拷贝",
+        "planetary": "P1 到 P4，和行星上的原材料。按省钱的来时，原材料采不采照你现在选的",
+        "refining": "矿物、卫星矿物、冰产物：直接买，还是买矿来精炼",
+        "mining": "矿、冰、气云。自己采的按卖掉能拿多少算；矿要选了精炼才用得上"
+      },
+      "ownOriginal": "用自己的"
+    }
   },
   "prices": {
     "settings": "价格设置",

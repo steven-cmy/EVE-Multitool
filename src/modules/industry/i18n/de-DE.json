@@ -1505,7 +1505,42 @@
       "none": "Kein Verkaufspreis, zum Eingeben klicken",
       "note": "Verkaufspreis nur für diesen Plan. Andere Pläne und Materialpreise bleiben unverändert."
     },
-    "busy": "Wird berechnet…"
+    "busy": "Wird berechnet…",
+    "process": {
+      "title": "Herkunft je Prozess",
+      "buy": "Kaufen",
+      "cheapest": "Am günstigsten",
+      "mixed": "Gemischt",
+      "unused": "Nicht nötig: die Stufe darüber wird gekauft",
+      "comma": ", ",
+      "leftovers": "{n} Gegenstände haben kein Rezept und lassen sich nicht abbauen, werden also gekauft: {names}",
+      "unpriced": "{n} Blaupausen ohne Referenzpreis bleiben unverändert",
+      "name": {
+        "manufacturing": "Fertigung",
+        "reaction": "Reaktionen",
+        "blueprint": "Blaupausen",
+        "planetary": "Planetenindustrie",
+        "refining": "Wiederaufbereitung",
+        "mining": "Bergbau"
+      },
+      "own": {
+        "manufacturing": "Selbst bauen",
+        "reaction": "Selbst herstellen",
+        "blueprint": "Kopieren und erfinden",
+        "planetary": "Selbst produzieren",
+        "refining": "Selbst aufbereiten",
+        "mining": "Selbst abbauen"
+      },
+      "about": {
+        "manufacturing": "Die Endprodukte werden immer selbst gebaut",
+        "reaction": "Materialien aus Reaktionen",
+        "blueprint": "Die Fertigung nutzt eigene Originale; T2 und T3 werden kopiert, erfunden oder rekonstruiert, oder als Kopie gekauft",
+        "planetary": "P1 bis P4 und planetare Rohstoffe. Am günstigsten behält deine Wahl bei den Rohstoffen",
+        "refining": "Mineralien, Mondmaterialien und Eisprodukte: kaufen, oder Erz kaufen und aufbereiten",
+        "mining": "Erz, Eis und Gas. Selbst Abgebautes zählt mit dem Verkaufswert; Erz zählt nur bei aktiver Wiederaufbereitung"
+      },
+      "ownOriginal": "Eigene nutzen"
+    }
   },
   "prices": {
     "settings": "Preiseinstellungen",

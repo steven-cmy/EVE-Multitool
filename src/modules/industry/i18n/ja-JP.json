@@ -1505,7 +1505,42 @@
       "none": "販売価格なし、クリックで入力",
       "note": "この計画だけの販売価格です。他の計画や材料の価格には影響しません。"
     },
-    "busy": "計算中…"
+    "busy": "計算中…",
+    "process": {
+      "title": "工程ごとの入手方法",
+      "buy": "購入",
+      "cheapest": "安い方",
+      "mixed": "混在",
+      "unused": "上の段階を購入しているため不要",
+      "comma": "、",
+      "leftovers": "レシピがなく採掘もできないため購入が必要なもの {n} 種：{names}",
+      "unpriced": "参考価格のない設計図 {n} 種はそのままです",
+      "name": {
+        "manufacturing": "製造",
+        "reaction": "リアクション",
+        "blueprint": "設計図",
+        "planetary": "惑星開発",
+        "refining": "再処理",
+        "mining": "採掘"
+      },
+      "own": {
+        "manufacturing": "自作",
+        "reaction": "自作",
+        "blueprint": "コピーと発明",
+        "planetary": "自分で生産",
+        "refining": "自分で再処理",
+        "mining": "自分で採掘"
+      },
+      "about": {
+        "manufacturing": "最終製品は常に自作",
+        "reaction": "リアクションで作る素材",
+        "blueprint": "製造は自分のオリジナルを使用。T2・T3 はコピー、発明、リバースエンジニアリング、またはコピーを購入",
+        "planetary": "P1〜P4 と惑星の原料。安い方を選んでも原料の採取は今の選択のまま",
+        "refining": "無機物、衛星資源、氷製品：そのまま購入するか、鉱石を買って再処理するか",
+        "mining": "鉱石、氷、ガス。自分で採掘したものは売却額で計算。鉱石は再処理が有効なときだけ使われます"
+      },
+      "ownOriginal": "自分のものを使う"
+    }
   },
   "prices": {
     "settings": "価格設定",

@@ -1,4 +1,4 @@
-import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { backendState } from '@/core/backend';
 import { contractKey, getContractPrices, type ContractPrice, type ContractPriceRequest } from '@/core/backend/contracts';
 import { getReferencePrices } from '@/core/capabilities/prices';
@@ -50,7 +50,7 @@ import { listTypeIdsByGroup } from '@/core/sde';
 import { cheapestPlanetary, planetaryBelow, planetaryChoice, planetaryKey, planetaryNodes, planetaryScope, PLANETARY_WAYS, withTaxes, type PlanetaryChoice } from '@/modules/industry/domain/plan/planetary';
 import { rawMaterials } from '@/shared/planetary/graph';
 import { usePlanPlanetary } from '@/modules/industry/store/usePlanPlanetary';
-import { DEFAULT_INVENTION_PREFS, type SupplyTool } from '@/modules/industry/domain/plan/types';
+import { DEFAULT_INVENTION_PREFS, type InventionPrefs, type Objective, type SupplyTool } from '@/modules/industry/domain/plan/types';
 import { newSelfSource, pricedSources } from '@/modules/industry/domain/plan/supply';
 import { planCosts } from '@/modules/industry/domain/plan/costs';
 import { buildGantt } from '@/modules/industry/domain/plan/gantt';
@@ -59,6 +59,7 @@ import { DEFAULT_TAX_PERCENT, engineeringKind, isPlayerSite, reactionKind } from
 import { ledgerOf, usable } from '@/modules/industry/domain/plan/run';
 import { capitalOf, type CapitalResult } from '@/modules/industry/domain/plan/capital';
 import { isCapitalObjective, needsSalePrice, shortfall, type SearchInput, type Trial } from '@/modules/industry/domain/plan/capitalSearch';
+import { chooseProcess, markCheapest, withDecisions, processesOf, processScope, processStatus, withBuilt, withMinedGas, withMinedOres, type Process, type ProcessChoice } from '@/modules/industry/domain/plan/process';
 import { useSettled } from '@/modules/industry/store/useSettled';
 import { useCapitalSearch } from '@/modules/industry/store/useCapitalSearch';
 import { buildSteps, openLinks, pileLedger, remainingTargets, startRun, stockCargo, withArrivals } from '@/modules/industry/domain/plan/runSteps';
@@ -679,6 +680,15 @@ export function usePlan() {
     const { roots, all } = planetaryScope(graph, plan.value);
     return all.size ? { roots, all, colonies: planetary.coloniesOf(plan.value) } : undefined;
   });
+  /** 换一套来源会是什么样的计划，海关税按它自己的数量算 */
+  const planFor = (overrides: Readonly<Record<number, 'buy' | 'build'>>, sources = selfSources.value) => {
+    const counted = resolveWith(baseBook.value, overrides, sources);
+    if (!counted || !planetaryNodes(counted).length) return counted && { plan: counted, book: baseBook.value };
+    const rates = planetary.taxesOf(counted);
+    const taxed = rates ? withTaxes(baseBook.value, rates) : baseBook.value;
+    const target = resolveWith(taxed, overrides, sources);
+    return target && { plan: target, book: taxed };
+  };
   const planetaryWays = computed(() => {
     const graph = planetary.graph.value;
     const use = planetaryUse.value;
@@ -687,9 +697,7 @@ export function usePlan() {
     const planOf = ({ make, mine }: PlanetaryChoice) => {
       const overrides = { ...rest(methods.value), ...Object.fromEntries(make.map((typeID) => [typeID, 'build' as const])) };
       const sources = pricedSources({ ...rest(store.state.selfSources), ...Object.fromEntries(mine.map((typeID) => [typeID, store.state.selfSources[typeID] ?? newSelfSource('pi')])) }, sellPrice);
-      const counted = resolveWith(baseBook.value, overrides, sources);
-      const taxed = counted && planetary.taxesOf(counted);
-      return taxed && resolveWith(withTaxes(baseBook.value, taxed), overrides, sources);
+      return planFor(overrides, sources)?.plan;
     };
     const now = planetaryKey(graph, plan.value!);
     const choices = PLANETARY_WAYS.map((way) => ({ way, choice: planetaryChoice(graph, use.all, way) }));
@@ -735,20 +743,24 @@ export function usePlan() {
   const bySpend = computed(() => {
     if (!plan.value || !env.value || !bookReady.value || pricesLoading.value || store.state.targets.length === 0) return undefined;
     if (unsold.value && needsSalePrice(store.state.objective)) return undefined;
-    return optimize({
+    // 按资金挑时，从最省钱的方案开始找
+    const byCapital = isCapitalObjective(store.state.objective);
+    return optimizeWith({ objective: byCapital ? 'minCost' : store.state.objective, slotHourValue: byCapital ? 0 : store.state.jobHourValue, planets: chosenPlanets.value, book: book.value });
+  });
+  /** 每个组件都重新比较，不管现在选的是什么；pinned 里的不换 */
+  const optimizeWith = (input: { objective: Objective; slotHourValue: number; planets: ReadonlySet<number>; book: RecipeBook; pinned?: Readonly<Record<number, 'buy' | 'build'>>; invention?: Readonly<Record<number, InventionPrefs>> }) =>
+    optimize({
       targets: goals.value,
-      // 每个组件都重新比较，不管现在选的是什么
-      overrides: Object.fromEntries([...chosenPlanets.value].map((typeID) => [typeID, 'build' as const])),
-      book: new Map([...book.value].filter(([typeID, recipe]) => recipe.kind !== 'planetary' || chosenPlanets.value.has(typeID))),
-      env: env.value,
+      overrides: { ...input.pinned, ...Object.fromEntries([...input.planets].map((typeID) => [typeID, 'build' as const])) },
+      book: new Map([...input.book].filter(([typeID, recipe]) => recipe.kind !== 'planetary' || input.planets.has(typeID))),
+      env: env.value!,
       planetarySeconds: planetarySeconds.value,
       prices: landedPrices.value,
       transfer: rateOf.value.transfer,
-      // 按资金挑时，从最省钱的方案开始找
-      objective: isCapitalObjective(store.state.objective) ? 'minCost' : store.state.objective,
-      slotHourValue: isCapitalObjective(store.state.objective) ? 0 : store.state.jobHourValue,
+      objective: input.objective,
+      slotHourValue: input.slotHourValue,
       decryptors: pricedDecryptors.value,
-      invention: inventions.value,
+      invention: input.invention ?? inventions.value,
       selfSources: selfSources.value,
       library: libraryOf,
       blueprint: blueprintOf,
@@ -762,7 +774,121 @@ export function usePlan() {
         return { profit: s.profit, seconds: candidate.totalSeconds };
       },
     });
-  });
+
+  // ---- 按流程一次选好来源 ----
+  const sourceScope = computed(() =>
+    processScope({
+      targets: [...targetIds.value],
+      universe: universe.value,
+      book: baseBook.value,
+      supplies: supplies.value,
+      ores: refinery.ores.value,
+      priced: (typeID) => {
+        const recipe = baseBook.value.get(typeID)!;
+        const own = recipe.invention ? inventions.value[typeID]?.t2Price : store.state.blueprints[typeID]?.copyPrice;
+        return (own ?? blueprintPrices.value.copy.get(recipe.blueprintTypeID)) !== undefined;
+      },
+    }),
+  );
+  /** 这份计划会用到的流程、现在各选的是哪一种 */
+  const processes = computed(() => processesOf(sourceScope.value).map((process) => ({ process, status: processStatus(store.state, sourceScope.value, process) })));
+  const choosing = ref(false);
+  const settledPrices = async () => {
+    await nextTick();
+    while (pricesLoading.value) await new Promise((resolve) => setTimeout(resolve, 50));
+  };
+  /**
+   * 几个流程一起换来源。按省钱的来：正在按省钱选的那几个流程一起重新比，所以先点哪个结果都一样；
+   * 选了买或自己造的流程照现在的，不替用户改。行星上的原材料采不采由用户定，也照现在的。
+   */
+  async function chooseSources(list: readonly Process[], choice: ProcessChoice) {
+    const scope = sourceScope.value;
+    const kept = (process: Process) => choice === 'cheapest' && (process === 'planetary' || process === 'mining');
+    const free = new Set([...list, ...processes.value.filter((entry) => entry.status === 'cheapest').map((entry) => entry.process)]);
+    store.setSources([...(choice === 'cheapest' ? free : list)].filter((process) => !kept(process)).reduce((sources, process) => chooseProcess(sources, scope, process, choice), store.sources()));
+    if (choice !== 'cheapest') return;
+    const before = store.previous;
+    /** 中途换了计划，或者用户又改了别的 */
+    const stale = () => store.previous !== before;
+    choosing.value = true;
+    refinery.comparing.value = free.has('mining');
+    try {
+      await settledPrices();
+      if (stale()) return;
+      if (free.has('mining')) {
+        const own = pricedSources(Object.fromEntries(scope.items.mining.map((typeID) => [typeID, store.state.selfSources[typeID] ?? newSelfSource('mining')])), sellPrice);
+        const better = (typeID: number, cost: number | undefined) => cost !== undefined && Number.isFinite(cost) && !(landedPrices.value.get(typeID)! <= cost);
+        const gas = scope.items.mining.filter((typeID) => better(typeID, own[typeID]!.unitCost));
+        store.setSources(withMinedOres(withMinedGas(store.sources(), scope, gas), scope, scope.ores.filter((typeID) => better(typeID, sellPrice(typeID)))), false);
+        await settledPrices();
+        if (stale()) return;
+      }
+      const found = await cheapestMethods(free, stale);
+      if (stale()) return;
+      if (found) {
+        const kinds = (['manufacturing', 'reaction', 'planetary'] as const).filter((process) => free.has(process));
+        const built = kinds.reduce((sources, process) => withBuilt(sources, scope, process, scope.items[process].filter((typeID) => found.overrides[typeID] === 'build')), store.sources());
+        store.setSources(free.has('blueprint') ? withDecisions(built, found.inventions) : built, false);
+      }
+      store.setSources(markCheapest(store.sources(), scope, [...free]), false);
+    } finally {
+      choosing.value = false;
+      refinery.comparing.value = false;
+    }
+  }
+  /** 制造、反应和行星开发互相影响：轮流比，直到都不再变。行星开发从全部买和买 P1 加工各开始一次，取便宜的 */
+  async function cheapestMethods(free: ReadonlySet<Process>, stale: () => boolean) {
+    const { items, raw } = sourceScope.value;
+    const parts = (['manufacturing', 'reaction'] as const).filter((process) => free.has(process));
+    const graph = planetary.graph.value;
+    const planets = free.has('planetary') && graph ? items.planetary : [];
+    const inventing = free.has('blueprint');
+    if ((!parts.length && !planets.length && !inventing) || !env.value || !resolvers.value) return undefined;
+    const current = (typeID: number) => methods.value[typeID] ?? 'buy';
+    const fixed = Object.fromEntries((['manufacturing', 'reaction'] as const).flatMap((process) => (free.has(process) ? [] : items[process].map((typeID) => [typeID, current(typeID)] as const))));
+    const goalPlanets = [...targetIds.value].filter((typeID) => baseBook.value.get(typeID)?.kind === 'planetary');
+    const mined = raw.filter((typeID) => store.state.selfSources[typeID]);
+    const seeds = planets.length ? [[], planetaryChoice(graph!, planets, 'import').make] : [items.planetary.filter((typeID) => current(typeID) === 'build')];
+    /** 图纸不一起比时，照计划现在的算：没选过的就是发明加拷贝 */
+    const prefs = inventing
+      ? inventions.value
+      : Object.fromEntries(Object.entries(inventions.value).map(([typeID, entry]) => [typeID, { ...entry, t2: entry.t2 === 'auto' ? ('invent' as const) : entry.t2, t1: entry.t1 === 'auto' ? ('copy' as const) : entry.t1 }]));
+    let best: { cost: number; overrides: Record<number, 'buy' | 'build'>; inventions: OptimizeResult['inventions'] } | undefined;
+    for (const seed of seeds) {
+      let made: number[] = seed;
+      let recipes = book.value;
+      let overrides: Record<number, 'buy' | 'build'> = {};
+      let decisions: OptimizeResult['inventions'] = new Map();
+      let cost = Number.POSITIVE_INFINITY;
+      for (let round = 0; round < 3; round++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (stale()) return undefined;
+        const result = parts.length || inventing ? optimizeWith({ objective: 'minCost', slotHourValue: 0, planets: new Set([...made, ...goalPlanets]), book: recipes, pinned: fixed, invention: prefs }) : undefined;
+        const chosen = result?.methods ?? new Map<number, 'buy' | 'build'>();
+        decisions = result?.inventions ?? decisions;
+        const picked = Object.fromEntries(parts.flatMap((process) => items[process].map((typeID) => [typeID, chosen.get(typeID) ?? 'buy'] as const)));
+        const withPlanets = (make: readonly number[]) => ({ ...fixed, ...picked, ...Object.fromEntries(make.map((typeID) => [typeID, 'build' as const])) });
+        overrides = withPlanets(made);
+        let target = planFor(overrides);
+        if (!target) break;
+        const used = planets.length ? planetaryScope(graph!, target.plan).all : new Set<number>();
+        const before = made.filter((typeID) => used.has(typeID));
+        if (used.size) {
+          made = cheapestPlanetary(graph!, used, mined, [before, planetaryChoice(graph!, used, 'import').make], ({ make }) => {
+            const next = planFor(withPlanets(make));
+            return next ? summarize(next.plan).totalCost : Number.NaN;
+          }).make;
+          overrides = withPlanets(made);
+          target = planFor(overrides) ?? target;
+        }
+        recipes = target.book;
+        cost = summarize(target.plan).totalCost;
+        if (!parts.length || before.join() === made.join()) break;
+      }
+      if (!best || cost < best.cost) best = { cost, overrides, inventions: decisions };
+    }
+    return best;
+  }
   /** 能换的组件：目标一定要造，行星开发由用户自己选 */
   const swappable = (typeID: number) => !targetIds.value.has(typeID) && !!baseBook.value.get(typeID) && baseBook.value.get(typeID)!.kind !== 'planetary';
   /** 没有售价时，最低利润这个条件不算 */
@@ -1052,6 +1178,10 @@ export function usePlan() {
     freshSteps,
     planetary,
     usePlanetary,
+    processes,
+    sourceScope,
+    choosing,
+    chooseSources,
     planetaryMade,
     refinery,
     isRefined,

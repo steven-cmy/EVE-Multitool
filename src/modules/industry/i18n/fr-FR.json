@@ -1505,7 +1505,42 @@
       "none": "Pas de prix de vente, cliquez pour en saisir un",
       "note": "Prix de vente pour ce plan uniquement. Les autres plans et les prix des matériaux ne changent pas."
     },
-    "busy": "Calcul en cours…"
+    "busy": "Calcul en cours…",
+    "process": {
+      "title": "Source de chaque procédé",
+      "buy": "Acheter",
+      "cheapest": "Le moins cher",
+      "mixed": "Mixte",
+      "unused": "Inutile : le niveau supérieur est acheté",
+      "comma": ", ",
+      "leftovers": "{n} objets sans recette et impossibles à extraire restent à acheter : {names}",
+      "unpriced": "{n} plans sans prix de référence sont restés inchangés",
+      "name": {
+        "manufacturing": "Fabrication",
+        "reaction": "Réactions",
+        "blueprint": "Plans",
+        "planetary": "Industrie planétaire",
+        "refining": "Retraitement",
+        "mining": "Extraction"
+      },
+      "own": {
+        "manufacturing": "Fabriquer",
+        "reaction": "Produire",
+        "blueprint": "Copier et inventer",
+        "planetary": "Produire",
+        "refining": "Retraiter",
+        "mining": "Extraire"
+      },
+      "about": {
+        "manufacturing": "Les produits finis sont toujours fabriqués",
+        "reaction": "Matériaux issus de réactions",
+        "blueprint": "La fabrication utilise vos originaux ; T2 et T3 sont copiés, inventés ou obtenus par rétro-ingénierie, ou achetés en copies",
+        "planetary": "De P1 à P4 et matières premières planétaires. Le moins cher garde votre choix de matières premières",
+        "refining": "Minéraux, matériaux lunaires et produits de glace : les acheter, ou acheter du minerai et le retraiter",
+        "mining": "Minerai, glace et gaz. Ce que vous extrayez compte à sa valeur de vente ; le minerai ne compte que si le retraitement est activé"
+      },
+      "ownOriginal": "Utiliser les miens"
+    }
   },
   "prices": {
     "settings": "Réglages des prix",

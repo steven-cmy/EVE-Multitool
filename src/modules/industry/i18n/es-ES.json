@@ -1505,7 +1505,42 @@
       "none": "Sin precio de venta, haz clic para introducirlo",
       "note": "Precio de venta solo para este plan. No afecta a otros planes ni a los precios de materiales."
     },
-    "busy": "Calculando…"
+    "busy": "Calculando…",
+    "process": {
+      "title": "Origen de cada proceso",
+      "buy": "Comprar",
+      "cheapest": "Lo más barato",
+      "mixed": "Mixto",
+      "unused": "No hace falta: el nivel superior se compra",
+      "comma": ", ",
+      "leftovers": "{n} objetos no tienen receta ni se pueden extraer, así que se compran: {names}",
+      "unpriced": "{n} planos sin precio de referencia se han dejado igual",
+      "name": {
+        "manufacturing": "Fabricación",
+        "reaction": "Reacciones",
+        "blueprint": "Planos",
+        "planetary": "Industria planetaria",
+        "refining": "Reprocesado",
+        "mining": "Minería"
+      },
+      "own": {
+        "manufacturing": "Fabricar",
+        "reaction": "Producir",
+        "blueprint": "Copiar e inventar",
+        "planetary": "Producir",
+        "refining": "Reprocesar",
+        "mining": "Extraer"
+      },
+      "about": {
+        "manufacturing": "Los productos finales siempre se fabrican",
+        "reaction": "Materiales obtenidos por reacciones",
+        "blueprint": "La fabricación usa tus originales; T2 y T3 se copian, inventan o se obtienen por ingeniería inversa, o se compran como copias",
+        "planetary": "De P1 a P4 y materias primas planetarias. Lo más barato mantiene tu elección de materias primas",
+        "refining": "Minerales, materiales lunares y productos de hielo: comprarlos, o comprar mineral y reprocesarlo",
+        "mining": "Mineral, hielo y gas. Lo extraído cuenta por lo que valdría al venderlo; el mineral solo cuenta con el reprocesado activado"
+      },
+      "ownOriginal": "Usar los míos"
+    }
   },
   "prices": {
     "settings": "Ajustes de precios",

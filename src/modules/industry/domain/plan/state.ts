@@ -6,6 +6,7 @@ import { defaultRefining, parseRefining, type RefiningState } from './refining';
 import { parseSelfSource } from './supply';
 import type { PlanTarget } from './resolve';
 import { parseRun, type PlanRun } from './run';
+import { parseCheapest, type Process } from './process';
 import { BLUEPRINT_WAYS, DEFAULT_INVENTION_PREFS } from './types';
 import type { Activity, BlueprintPrefs, InventionPrefs, Objective, SelfSource } from './types';
 
@@ -75,6 +76,8 @@ export interface PlanState {
   /** typeID → 买 / 造；自动不存 */
   overrides: Record<number, 'buy' | 'build'>;
   selfSources: Record<number, SelfSource>;
+  /** 整个流程按省钱选过的，记下当时选了什么；后来改过就对不上了 */
+  cheapest: Partial<Record<Process, string>>;
   /** 各活动用哪个设施档案；SITE_FACILITY_ID = 跟随工业页选的生产地点 */
   facilities: Record<Activity, string>;
   /** 已经检查过要不要改成跟随生产地点（只在有这个选项之前保存的计划上做一次） */
@@ -138,6 +141,7 @@ export const defaultPlanState = (): PlanState => ({
   salePrices: {},
   overrides: {},
   selfSources: {},
+  cheapest: {},
   facilities: {
     manufacturing: SITE_FACILITY_ID,
     reaction: SITE_FACILITY_ID,
@@ -288,6 +292,7 @@ export function parsePlanState(raw: unknown): PlanState {
     objective: OBJECTIVES.includes(p.objective as Objective) ? (p.objective as Objective) : fallback.objective,
     // 以前叫 slotHourValue，而且最低成本不看它；“最高利润”并进了最低成本，它的价值要留着
     jobHourValue: finiteNonNegative(p.jobHourValue ?? (p.objective === 'maxProfit' || p.objective === 'maxIskPerHour' ? (p as Record<string, unknown>).slotHourValue : 0)),
+    cheapest: parseCheapest(p.cheapest),
     minProfit: optionalPrice(p.minProfit),
     budget: optionalPrice(p.budget),
     buyEvery: finiteNonNegative(p.buyEvery),
