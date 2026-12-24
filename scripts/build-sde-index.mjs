@@ -31,6 +31,7 @@ const SEARCH_OUT_FILE = path.join(OUT_DIR, 'types-search.json');
 const UNPUBLISHED_OUT_FILE = path.join(OUT_DIR, 'types-unpublished.json');
 const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
 const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
+const GATE_POSITIONS_OUT_FILE = path.join(OUT_DIR, 'gate-positions.json');
 const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
 const NPC_NULL_OUT_FILE = path.join(OUT_DIR, 'npc-null-systems.json');
 const POSITIONS_2D_OUT_FILE = path.join(OUT_DIR, 'system-positions-2d.json');
@@ -706,6 +707,9 @@ const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;
 console.log(`[sde:index] downloading ${gatesUrl}`);
 const gatesResponse = await fetchOk(gatesUrl);
 const gateEdges = new Map();
+/** [星系, 通往的星系, x, y, z]，单位 0.1 AU：估算过门时间要两座星门的真实距离 */
+const gatePositions = [];
+const TENTH_AU = 14_959_787_070;
 let gateCount = 0;
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(gatesResponse.body),
@@ -722,6 +726,10 @@ for await (const line of readline.createInterface({
     if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
       gateEdges.set(from < to ? `${from}-${to}` : `${to}-${from}`, from < to ? [from, to] : [to, from]);
       gateCount++;
+      const { x, y, z } = record.position ?? {};
+      if ([x, y, z].every(Number.isFinite)) {
+        gatePositions.push([from, to, ...[x, y, z].map((value) => Math.round(value / TENTH_AU))]);
+      }
     }
   } catch {
     // 跳过损坏的行，数量不足时下面会报错
@@ -733,6 +741,13 @@ fs.writeFileSync(
 );
 console.log(
   `[sde:index] wrote ${GATES_OUT_FILE} (${(fs.statSync(GATES_OUT_FILE).size / 1024).toFixed(1)} KB, ${gateEdges.size} connections from ${gateCount} gates)`,
+);
+fs.writeFileSync(
+  GATE_POSITIONS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, gates: gatePositions }),
+);
+console.log(
+  `[sde:index] wrote ${GATE_POSITIONS_OUT_FILE} (${(fs.statSync(GATE_POSITIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${gatePositions.length} gates)`,
 );
 if (gateCount < MIN_GATE_COUNT) {
   console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);

@@ -1,11 +1,15 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
 import type { MarketLocation } from '@/core/capabilities/prices';
-import { getSearchRowMap, getType, getTypeDogma } from '@/core/sde';
+import { getSearchRowMap, getType } from '@/core/sde';
+import { loadGateDistance, type GateDistance } from '@/core/sde/gatePositions';
 import { loadGateGraph } from '@/core/sde/gates';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { gateWarps } from '@/shared/route/gateTime';
 import { gateRouteOf, jumpDelivery, jumpDistances } from '@/shared/route/routePlan';
+import { usePassSeconds } from '@/shared/route/passSeconds';
+import { loadRouteShip } from '@/shared/route/shipSpec';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import { possibleLegs, defaultLeg, type FreightSites, type FreightState, type LegContext } from '@/modules/industry/domain/plan/freight';
 import { HAULERS, skilledShip, TRAVEL_SKILLS, type LevelOf, type ShipSpec } from '@/modules/industry/domain/plan/travel';
@@ -14,36 +18,12 @@ import { HAULERS, skilledShip, TRAVEL_SKILLS, type LevelOf, type ShipSpec } from
 export const ISOTOPES = [16274, 17887, 17888, 17889];
 /** 体积小于这个数的物品没有单独的打包体积 */
 const PACKAGED_FROM = 100;
-const ATTRIBUTE = { speed: 37, agility: 70, warp: 600, fuelType: 866, range: 867, fuelPerLy: 868 };
 
 /** 取价地点在哪个星系；整个星域的价格按那里的交易中心算 */
 export const systemOfLocation = (location: MarketLocation): number | undefined =>
   TRADE_HUBS.find((hub) => hub.stationId === location.stationId)?.systemId ??
   location.systemId ??
   TRADE_HUBS.find((hub) => hub.regionId === location.regionId)?.systemId;
-
-async function loadShip(typeID: number): Promise<ShipSpec | undefined> {
-  const [type, dogma] = await Promise.all([getType(typeID), getTypeDogma(typeID)]);
-  const value = (id: number) => dogma?.dogmaAttributes.find((entry) => entry.attributeID === id)?.value;
-  const [agility, warp, speed, rangeLy, fuelTypeID, fuelPerLy] = [
-    value(ATTRIBUTE.agility),
-    value(ATTRIBUTE.warp),
-    value(ATTRIBUTE.speed),
-    value(ATTRIBUTE.range),
-    value(ATTRIBUTE.fuelType),
-    value(ATTRIBUTE.fuelPerLy),
-  ];
-  if (!type?.mass || !type.capacity || !agility || !warp || !speed) return undefined;
-  return {
-    typeID,
-    mass: type.mass,
-    capacity: type.capacity,
-    agility,
-    warp,
-    speed,
-    jump: rangeLy && fuelTypeID && fuelPerLy ? { rangeLy, fuelTypeID, fuelPerLy } : undefined,
-  };
-}
 
 /** 物流要用的数据：打包体积、路线、货船、同位素价格。路段的费用和时间在 plan/freight.ts 里算 */
 export function usePlanFreight(input: {
@@ -54,6 +34,7 @@ export function usePlanFreight(input: {
   prices: Ref<ReadonlyMap<number, number>>;
 }) {
   const failed = ref(false);
+  const pass = usePassSeconds();
 
   // ---- 打包体积 ----
   const volumes = shallowRef<ReadonlyMap<number, number>>(new Map());
@@ -85,6 +66,7 @@ export function usePlanFreight(input: {
   const legs = computed(() => possibleLegs(input.sites.value));
   const universe = shallowRef<Universe>();
   const graph = shallowRef<GateGraph>();
+  const distance = shallowRef<GateDistance>();
   const ships = shallowRef<ReadonlyMap<number, ShipSpec>>(new Map());
   /** 列表里的货船，加上从星图带回来的别的船 */
   const shipIDs = computed(() => {
@@ -98,14 +80,16 @@ export function usePlanFreight(input: {
       if (!needed) return;
       const wanted = list.split(',').map(Number);
       try {
-        const [world, gates, specs] = await Promise.all([
+        const [world, gates, between, specs] = await Promise.all([
           loadUniverse(lang.value),
           loadGateGraph(),
-          Promise.all(wanted.map((typeID) => ships.value.get(typeID) ?? loadShip(typeID))),
+          loadGateDistance(),
+          Promise.all(wanted.map((typeID) => ships.value.get(typeID) ?? loadRouteShip(typeID))),
         ]);
         universe.value = world;
         graph.value = gates;
-        ships.value = new Map(specs.flatMap((ship) => (ship ? [[ship.typeID, ship] as const] : [])));
+        distance.value = between;
+        ships.value = new Map(specs.flatMap((ship) => (ship?.capacity ? [[ship.typeID, ship] as const] : [])));
       } catch {
         failed.value = true;
       }
@@ -130,16 +114,19 @@ export function usePlanFreight(input: {
       const range = jumpShip?.jump?.rangeLy;
       const plan = { from: leg.from, to: leg.to, via: settings.via, avoid: settings.avoid, mode: settings.routeMode };
       const jump = { from: leg.from, to: leg.to, via: settings.jumpVia, avoid: settings.jumpAvoid };
-      const route = world && gates ? once(`gate:${JSON.stringify(plan)}`, () => gateRouteOf(world.systems, gates, plan)) : undefined;
+      const route = world && gates ? once(`gate:${JSON.stringify(plan)}:${JSON.stringify(ship?.limits)}`, () => gateRouteOf(world.systems, gates, plan, ship?.limits)) : undefined;
       const delivery =
         world && gates && range
-          ? once(`jump:${JSON.stringify(jump)}:${range}:${settings.landing}`, () => jumpDelivery(world.systems, gates, jump, range, settings.landing))
+          ? once(`jump:${JSON.stringify(jump)}:${range}:${settings.landing}:${JSON.stringify(jumpShip?.limits)}`, () =>
+              jumpDelivery(world.systems, gates, jump, range, settings.landing, jumpShip?.limits),
+            )
           : undefined;
       result.set(leg.key, {
         ship,
         jumpShip,
-        gateJumps: route && !route.failed ? route.systems.length - 1 : undefined,
-        jumpPath: delivery && { lightYears: jumpDistances(world!.systems, delivery.systems), landing: delivery.landing, gates: delivery.gates },
+        pass: pass.value,
+        gateWarps: route && !route.failed ? gateWarps(route.systems, distance.value) : undefined,
+        jumpPath: delivery && { lightYears: jumpDistances(world!.systems, delivery.systems), landing: delivery.landing, gates: delivery.gates, approach: gateWarps(delivery.approach, distance.value) },
         fuelPrice: jumpShip?.jump && input.prices.value.get(jumpShip.jump.fuelTypeID),
       });
     }

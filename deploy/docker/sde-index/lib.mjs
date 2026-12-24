@@ -11,6 +11,7 @@ export const FILES = [
   'types-unpublished.json',
   'systems-search.json',
   'gates.json',
+  'gate-positions.json',
   'system-positions.json',
   'system-planets.json',
   'fitting-index.json',

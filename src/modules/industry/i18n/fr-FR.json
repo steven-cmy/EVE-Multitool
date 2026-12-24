@@ -1043,7 +1043,7 @@
       "inbound": "Fret des matériaux",
       "outbound": "Fret des produits",
       "delivered": "Produits livrés",
-      "estimate": "Durées estimées selon l’alignement et la vitesse de warp, avec 24 UA en moyenne par système ; les sauts ajoutent leur temps de recharge. Le chargement n’est pas compté ; saisissez vos heures par trajet si besoin.",
+      "estimate": "Durées estimées : portails selon le temps d’alignement, la vitesse de warp et la distance réelle entre portails ; les sauts ajoutent leur temps de recharge. Le temps de passage par portail ou saut se règle dans l’itinéraire de la carte stellaire. Le chargement n’est pas compté ; saisissez vos heures par trajet si besoin.",
       "kind": {
         "in": "Matériaux entrants",
         "move": "Transfert de composants",

@@ -1043,7 +1043,7 @@
       "inbound": "Flete de materiales",
       "outbound": "Flete de productos",
       "delivered": "Productos entregados",
-      "estimate": "Los tiempos son estimaciones según alineación y velocidad de warp, con 24 UA de media por sistema; al saltar se suman los enfriamientos. No incluye carga y descarga; puedes escribir tus horas por trayecto.",
+      "estimate": "Los tiempos son estimaciones: los portales según alineación, velocidad de warp y distancia real entre portales; al saltar se suman los enfriamientos. El tiempo de paso por portal o salto se ajusta en la ruta del mapa estelar. No incluye carga y descarga; puedes escribir tus horas por trayecto.",
       "kind": {
         "in": "Entrada de materiales",
         "move": "Traslado de componentes",

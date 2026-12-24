@@ -13,7 +13,8 @@ import { onPlanet, planetaryNodes } from './planetary';
 import type { RefiningMix } from './refining';
 import { ROUTE_MODES } from '@/shared/route/routePlan';
 import type { RouteMode } from '@/shared/route/routing';
-import { gateSeconds, jumpFuel, jumpWaitSeconds, DEFAULT_HAULER, DEFAULT_JUMP_HAULER, GATE_SECONDS, HAULERS, type ShipSpec } from './travel';
+import { gateSeconds, routeTime, type TimedLeg } from '@/shared/route/gateTime';
+import { flightOf, jumpFuel, DEFAULT_HAULER, DEFAULT_JUMP_HAULER, type ShipSpec } from './travel';
 
 export const FREIGHT_MODES = ['none', 'self', 'jump', 'courier'] as const;
 export type FreightMode = (typeof FREIGHT_MODES)[number];
@@ -235,16 +236,21 @@ export interface JumpPath {
   /** 跳到哪里，之后还要走几道星门（终点在高安，诱导开不进去） */
   landing?: number;
   gates: number;
+  /** 落地后走星门的每一次跃迁（AU） */
+  approach?: number[];
 }
 
 /** 一段路的客观条件；undefined = 还没算出来或走不通 */
 export interface LegContext {
-  gateJumps?: number;
+  /** 走星门时的每一次跃迁（AU），比星门数多一次 */
+  gateWarps?: number[];
   ship?: ShipSpec;
   jumpShip?: ShipSpec;
   jumpPath?: JumpPath;
   /** 同位素单价 */
   fuelPrice?: number;
+  /** 过一次星门、或跳跃一次要几秒 */
+  pass?: number;
 }
 
 export interface Load {
@@ -302,7 +308,8 @@ export function estimateLeg(settings: LegSettings, mode: FreightMode, load: Load
   const typed = settings.hours !== undefined ? settings.hours * 3600 * ways : undefined;
 
   if (mode === 'self') {
-    const oneWay = ship && context.gateJumps !== undefined ? gateSeconds(ship, context.gateJumps) : undefined;
+    const warps = context.gateWarps;
+    const oneWay = ship && warps ? gateSeconds(flightOf(ship), warps.length - 1, warps, context.pass) : undefined;
     if (typed === undefined && ship && oneWay === undefined) issues.push('route');
     const seconds = typed ?? (oneWay === undefined ? undefined : oneWay * ways);
     return result({ trips, capacity, seconds: Number.isFinite(seconds) ? seconds : undefined });
@@ -315,10 +322,8 @@ export function estimateLeg(settings: LegSettings, mode: FreightMode, load: Load
   let seconds = typed;
   if (seconds === undefined && ship && path && Number.isFinite(ways)) {
     // 趟数多时疲劳很快到上限，只模拟前 60 跳，其余按比例
-    const all = path.lightYears.length * ways;
-    const sample = Array.from({ length: Math.min(60, all) }, (_, index) => path.lightYears[index % path.lightYears.length]!);
-    const wait = jumpWaitSeconds(sample, HAULERS.some((entry) => entry.typeID === ship.typeID)) * (sample.length > 1 ? (all - 1) / (sample.length - 1) : 1);
-    seconds = wait + all * GATE_SECONDS + gateSeconds(ship, path.gates) * ways;
+    const sample = Math.min(ways, Math.max(1, Math.ceil(60 / path.lightYears.length)));
+    seconds = routeTime(jumpTrips(path, sample), flightOf(ship), { multiplier: ship.fatigue, pass: context.pass }).total * (ways / sample);
   }
   return result({
     trips,
@@ -327,6 +332,15 @@ export function estimateLeg(settings: LegSettings, mode: FreightMode, load: Load
     byVolume: fuel * (context.fuelPrice ?? Number.NaN),
     seconds,
   });
+}
+
+/** 来回 ways 个单程：去时跳完再走星门，回来反着走 */
+function jumpTrips({ lightYears, gates, approach = [] }: JumpPath, ways: number): TimedLeg[] {
+  const back = [...lightYears].reverse();
+  const walk: TimedLeg[] = gates ? [{ kind: 'gate', gates, warps: approach }] : [];
+  return Array.from({ length: ways }, (_, way): TimedLeg[] =>
+    way % 2 ? [...walk, { kind: 'jump', lightYears: back }] : [{ kind: 'jump', lightYears }, ...walk],
+  ).flat();
 }
 
 /** 每 m³ 和每 1 ISK 货值多少运费，按装满算；挑买还是造时用，不受现在运多少影响 */

@@ -1043,7 +1043,7 @@
       "inbound": "Freight for materials",
       "outbound": "Freight for products",
       "delivered": "Products delivered",
-      "estimate": "Times are estimates from the ship’s align and warp speed with an average 24 AU warp per system; jumping adds jump cooldowns. Loading time is not included; type your own one-way hours if needed.",
+      "estimate": "Times are estimates: gates use the ship’s align time, warp speed and the real distance between stargates; jumping adds jump cooldowns. The pass time per gate or jump is set in the star map’s route panel. Loading time is not included; type your own one-way hours if needed.",
       "kind": {
         "in": "Materials in",
         "move": "Move components",

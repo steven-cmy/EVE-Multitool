@@ -4,17 +4,41 @@ import { parseLeg, type Cargo, type LegSettings } from './freight';
 
 type Ends = Pick<Cargo, 'from' | 'to'>;
 
-/** 带去星图的路线；终点在高安时，跳跃路线的终点是落地的星系 */
-export const offerOf = (leg: Ends, settings: LegSettings, tab: 'route' | 'jump', landing?: number, skill?: number): RouteOffer =>
-  tab === 'jump'
-    ? { tab, from: leg.from, to: landing ?? leg.to, via: settings.jumpVia, avoid: settings.jumpAvoid, mode: 'shortest', ship: settings.jumpShipTypeID, skill }
-    : { tab, from: leg.from, to: leg.to, via: settings.via, avoid: settings.avoid, mode: settings.routeMode };
+/** 带去星图的路线；终点跳不进去时，先跳到落地的星系，最后一段过星门 */
+export const offerOf = (leg: Ends, settings: LegSettings, tab: 'route' | 'jump', landing?: number, skill?: number, align?: number): RouteOffer => {
+  if (tab === 'route') {
+    return { tab, from: leg.from, to: leg.to, via: settings.via, avoid: settings.avoid, mode: settings.routeMode, ship: settings.shipTypeID, align };
+  }
+  const walk = landing !== undefined && landing !== leg.to;
+  const via = walk ? [...settings.jumpVia, landing] : settings.jumpVia;
+  return {
+    tab,
+    from: leg.from,
+    to: leg.to,
+    via,
+    avoid: settings.jumpAvoid,
+    mode: 'shortest',
+    ship: settings.jumpShipTypeID,
+    skill,
+    align,
+    legs: [...via.map(() => 'jump' as const), walk ? 'gate' : 'jump'],
+  };
+};
 
 /** 星图带回来的路线 → 要改的设置；起点或终点对不上时不采用 */
 export function applyOffer(leg: Ends, settings: LegSettings, offer: RouteOffer, canLand: boolean): Partial<LegSettings> | undefined {
   if (offer.from !== leg.from) return undefined;
   if (offer.tab === 'route') {
-    return offer.to === leg.to ? { mode: 'self', routeMode: offer.mode, via: offer.via, avoid: offer.avoid, hours: undefined } : undefined;
+    if (offer.to !== leg.to) return undefined;
+    const ship = offer.ship ?? settings.shipTypeID;
+    return {
+      mode: 'self',
+      routeMode: offer.mode,
+      via: offer.via,
+      avoid: offer.avoid,
+      hours: undefined,
+      ...(ship === settings.shipTypeID ? {} : { shipTypeID: ship, capacity: undefined }),
+    };
   }
   // 终点能直接跳进去时，跳跃路线必须到终点
   if (offer.to !== leg.to && canLand) return undefined;

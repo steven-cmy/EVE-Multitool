@@ -32,7 +32,15 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import type { MapMode } from '@/shared/route/types';
 import { layoutLabels, type LabelBox } from './labelLayout';
 import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
-import { pointAt, pulseCount, pulseDots, routePath, TAIL, type RoutePath } from './routePulse';
+import {
+  pointAt,
+  pulseCount,
+  pulseDots,
+  routePath,
+  segmentAt,
+  TAIL,
+  type RoutePath,
+} from './routePulse';
 
 export interface MapPoint {
   id: number;
@@ -137,7 +145,7 @@ export class StarMap {
   private systemNames = true;
   /** 视角或内容变了，文字要重排 */
   private stale = true;
-  private pulse?: { dots: Points; path: RoutePath; color: Color };
+  private pulse?: { dots: Points; path: RoutePath; colors: Color[] };
   private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private onScreen = true;
   private visibility?: IntersectionObserver;
@@ -270,7 +278,7 @@ export class StarMap {
     this.index = new Map(points.map((p, i) => [p.id, i]));
     this.clearObject(this.cloud);
     this.clearObject(this.gates);
-    this.setRoute([]);
+    this.setRoute([], []);
     this.setRings([]);
     this.setSphere(undefined, 0);
 
@@ -327,9 +335,14 @@ export class StarMap {
     if (this.mode === '2d') {
       camera.position.set(center.x, center.y, 1000);
       camera.up.set(0, 1, 0);
-      this.ortho.zoom = 0.92 * Math.min((this.width - this.covered) / (size.x || 1), this.height / (size.y || 1));
+      this.ortho.zoom =
+        0.92 * Math.min((this.width - this.covered) / (size.x || 1), this.height / (size.y || 1));
     } else {
-      const fit = Math.max(size.x / Math.max((this.width - this.covered) / this.height, 0.6), size.z, size.y);
+      const fit = Math.max(
+        size.x / Math.max((this.width - this.covered) / this.height, 0.6),
+        size.z,
+        size.y,
+      );
       const distance = (fit / 2 / Math.tan((FOV / 2) * (Math.PI / 180))) * 1.05;
       camera.position.set(center.x, center.y + distance * 0.94, center.z + distance * 0.34);
       camera.up.set(0, 1, 0);
@@ -491,12 +504,18 @@ export class StarMap {
     this.requestRender();
   }
 
-  /** 按顺序连起一条路线，光点沿着它从起点跑到终点 */
-  setRoute(ids: number[], color = '#35e0ff') {
+  /** 按顺序连起一条路线，光点沿着它从起点跑到终点；colors[i] 是第 i 个到下一个的颜色 */
+  setRoute(route: readonly number[], colors: readonly string[]) {
     this.clearObject(this.route);
     this.route = undefined;
     this.clearObject(this.pulse?.dots);
     this.pulse = undefined;
+    // 图上没有的星系跳过，颜色跟着前一段
+    const kept = route.flatMap((id, i) =>
+      this.index.has(id) ? [{ id, color: colors[Math.max(0, i - 1)] ?? '#35e0ff' }] : [],
+    );
+    const ids = kept.map((row) => row.id);
+    const tints = kept.slice(1).map((row) => new Color(row.color));
     this.path = ids;
     if (ids.length > 1) {
       const pairs = ids.slice(1).map((id, i) => [ids[i]!, id] as [number, number]);
@@ -505,18 +524,24 @@ export class StarMap {
       const geometry = new LineSegmentsGeometry().setPositions(
         thin.geometry.getAttribute('position').array as Float32Array,
       );
+      geometry.setColors(tints.flatMap((c) => [c.r, c.g, c.b, c.r, c.g, c.b]));
       thin.geometry.dispose();
       (thin.material as LineBasicMaterial).dispose();
-      const paint = new LineMaterial({ color, linewidth: 3, depthTest: false, transparent: true });
+      const paint = new LineMaterial({
+        vertexColors: true,
+        linewidth: 3,
+        depthTest: false,
+        transparent: true,
+      });
       this.route = new LineSegments2(geometry, paint);
       this.route.renderOrder = 2;
       this.scene.add(this.route);
-      this.addPulse(ids, color);
+      this.addPulse(ids, tints);
     }
     this.requestRender();
   }
 
-  private addPulse(ids: number[], color: string) {
+  private addPulse(ids: number[], tints: Color[]) {
     const path = routePath(
       ids.flatMap((id) => {
         const point = this.points[this.index.get(id) ?? -1];
@@ -538,19 +563,24 @@ export class StarMap {
     dots.frustumCulled = false;
     dots.visible = false;
     this.scene.add(dots);
-    this.pulse = { dots, path, color: new Color(color).lerp(new Color('#ffffff'), 0.55) };
+    this.pulse = {
+      dots,
+      path,
+      colors: tints.map((c) => c.clone().lerp(new Color('#ffffff'), 0.55)),
+    };
   }
 
   /** 把光点挪到现在的位置；返回还要不要继续画下一帧 */
   private stepPulse(): boolean {
     if (!this.pulse) return false;
-    const { dots, path, color } = this.pulse;
+    const { dots, path, colors } = this.pulse;
     dots.visible = !this.motion?.matches;
     if (!dots.visible) return false;
     const position = dots.geometry.getAttribute('position') as BufferAttribute;
     const tint = dots.geometry.getAttribute('color') as BufferAttribute;
     pulseDots(path, performance.now() / 1000).forEach(({ distance, light }, i) => {
       position.setXYZ(i, ...pointAt(path, distance));
+      const color = colors[segmentAt(path, distance)]!;
       tint.setXYZ(i, color.r * light, color.g * light, color.b * light);
     });
     position.needsUpdate = true;
