@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getSearchRowMap, getTypeDogma } from '@/core/sde';
 import { getBlueprint, type SdeBlueprint } from '@/core/industry';
+import { isOriginal } from '@/modules/industry/domain/plan/library';
 import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue';
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
@@ -111,7 +112,11 @@ const select = (id: number | null) => {
   input.blueprint = id;
   input.outcome = null;
 };
-const pickOwned = (row: EsiBlueprintRow) => select(row.type_id);
+/** 发明只收拷贝：选了原版就按自己先拷一份算，选了拷贝就是已经有的 */
+const pickOwned = (row: EsiBlueprintRow) => {
+  select(row.type_id);
+  input.bpcMode = isOriginal(row) ? 'copy' : 'free';
+};
 
 /** 从生产计划打开时，是给哪个组件算的 */
 const request = computed(() => parseChoiceRequest(route.query));

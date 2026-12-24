@@ -73,6 +73,8 @@ const props = withDefaults(
     title: string;
     rows: SchematicRow[];
     blueprintTypeID?: number;
+    /** 用的是拷贝：中间的蓝图用拷贝的图标 */
+    blueprintCopy?: boolean;
     runs: number;
     maxRuns: number;
     maxRunsLabel: string;
@@ -336,7 +338,7 @@ const spokes = computed(() =>
   }),
 );
 
-const blueprintIcon = computed(() => iconUrl(props.blueprintTypeID, 'bp'));
+const blueprintIcon = computed(() => iconUrl(props.blueprintTypeID, props.blueprintCopy ? 'bpc' : 'bp'));
 
 // ---- ME / TE 微调框 ----
 const stepValue = (kind: 'me' | 'te', delta: number) => {
@@ -388,7 +390,7 @@ const tipFor = (key: string): TipContent => {
     groups.push({
       label: i18n.t('industry.outcome'),
       icon: 'outcome',
-      items: [{ typeID: product.typeID ?? 0, name: product.name, need: product.quantity }],
+      items: [{ typeID: product.typeID ?? 0, name: product.name, need: product.quantity, blueprint: ['copying', 'invention', 'reverse'].includes(props.activity) ? 'bpc' : undefined }],
     });
     price = (product.unitPrice ?? Number.NaN) * product.quantity;
     volume = (product.volume ?? 0) * product.quantity;

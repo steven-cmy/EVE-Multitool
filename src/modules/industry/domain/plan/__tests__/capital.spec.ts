@@ -68,7 +68,7 @@ describe('资金占用', () => {
   });
   it('没有售价：占用照常算，利润、回报率和收回时间不给', () => {
     const unsold = steps().map((entry) => (entry.kind === 'sell' ? { ...entry, income: undefined } : entry));
-    const result = capitalOf({ run: runOf({ steps: unsold }), now: NOW, sellDays: 4, listingShare: 0.02 })!;
+    const result = capitalOf({ run: runOf({ steps: unsold }), now: NOW, sellDays: 4, listingShare: () => 0.02 })!;
     expect(result.peak.total).toBeCloseTo(1210, 6);
     expect(result.profit).toBeNaN();
     expect(result.yieldPerDay).toBeUndefined();
@@ -82,7 +82,7 @@ describe('资金占用', () => {
     expect(final(result).parts.products).toBeCloseTo(800, 6);
   });
   it('挂单的中介费付了就占用，卖掉时一起收回', () => {
-    const result = capitalOf({ run: runOf(), now: NOW, sellDays: 4, listingShare: 0.01 })!;
+    const result = capitalOf({ run: runOf(), now: NOW, sellDays: 4, listingShare: () => 0.01 })!;
     balanced(result);
     expect(at(result, 7).total - at(result, 5).total).toBeCloseTo(20, 6);
     expect(final(result).total).toBeCloseTo(230, 6);

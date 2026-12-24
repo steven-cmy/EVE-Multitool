@@ -247,7 +247,7 @@ const errorText = (kind: 'blueprints' | 'assets') => {
           </thead>
           <tbody>
             <tr v-for="entry in entries.slice(0, LIMIT)" :key="entry.blueprintTypeID">
-              <td><TypeLabel :type-id="entry.blueprintTypeID" :name="nameOf(entry.blueprintTypeID)" :icon="false" /></td>
+              <td><TypeLabel :type-id="entry.blueprintTypeID" :name="nameOf(entry.blueprintTypeID)" :variation="entry.original ? 'bp' : 'bpc'" /></td>
               <td>{{ entry.original ? i18n.t('blueprint.owned.bpo') : i18n.t('blueprint.owned.bpc') }}</td>
               <td class="num">{{ entry.me }}</td>
               <td class="num">{{ entry.te }}</td>

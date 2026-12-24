@@ -255,7 +255,8 @@
       "bpc": "Copia",
       "runs": "Ejecuciones",
       "use": "Usar",
-      "more": "Faltan {count}: acota con el filtro."
+      "more": "Faltan {count}: acota con el filtro.",
+      "copyFirst": "La invención necesita una copia; cópialo antes"
     },
     "setup": {
       "facility": "Instalación",
@@ -310,9 +311,10 @@
       "shareProduct": "Proporción del valor del producto",
       "salePrice": "Precio de venta por copia (opcional)",
       "revenue": "Ingresos por venta",
-      "net": "Neto tras la tarifa",
+      "net": "Neto tras contrato y tarifa del trabajo",
       "perHour": "Por hora (tiempo real)",
-      "note": "Las copias heredan el ME / TE del original. Tarifa y tiempo crecen linealmente con copias y ejecuciones; dividir en varios trabajos solo cambia el tiempo real, no la tarifa. El precio de venta lo introduces tú; la herramienta no consulta precios de BPC."
+      "note": "Las copias heredan el ME / TE del original. Tarifa y tiempo crecen linealmente con copias y ejecuciones; dividir en varios trabajos solo cambia el tiempo real, no la tarifa. El precio de venta lo introduces tú; la herramienta no consulta precios de BPC.",
+      "contract": "Gastos del contrato (estimación)"
     },
     "sources": "Fuentes: tiempo de copia y fórmula de tarifa de la wiki de EVE University («Research», «Upwell structure»; CC BY-SA, solo fórmulas y cifras); atributos de planos del SDE; índices de coste y precios ajustados de ESI. Las cifras marcadas «Estimación» no están del todo verificadas: la tarifa difiere un 0,56 % de una captura del juego (que no muestra índice de coste ni impuesto de instalación) y el origen del factor de tiempo 0,85 (Ciencia III o Industria Avanzada V) sigue sin decidirse."
   },
@@ -1583,7 +1585,7 @@
       "count": "Copias",
       "goal": "Copia · {runs} ciclos cada una · ME{me}/TE{te}",
       "asked": "Precio pedido, no una venta cerrada",
-      "saleNote": "Las copias de planos solo se venden por contrato. La referencia es un precio pedido bajo de los contratos públicos, ajustado a los ciclos por copia; puedes poner tu propio precio. Los impuestos siguen los ajustes de precios; lo que cobran de verdad los contratos no se ha comprobado.",
+      "saleNote": "Las copias de planos solo se venden por contrato. La referencia es un precio pedido bajo de los contratos públicos, ajustado a los ciclos por copia; puedes poner tu propio precio. Las tasas se estiman para un contrato publicado por ti; puedes cambiarlas en los ajustes de precios.",
       "levels": "Una copia tiene la misma ME y TE que su original. Si está en tu biblioteca se usan sus valores; si no, ME 10 y TE 20. Puedes cambiarlos aquí. Para copiar hace falta el original.",
       "t1Own": "Copiar {n}",
       "t1Buy": "Comprar {n} copias",
@@ -1645,6 +1647,15 @@
       "more": "{count} más sin mostrar. Usa el filtro para encontrarlos."
     },
     "bySkill": "Por habilidad: {value}",
-    "bySkillNote": "Déjalo vacío para calcularlo por habilidades. Se comparte entre la página de industria y el plan."
+    "bySkillNote": "Déjalo vacío para calcularlo por habilidades. Se comparte entre la página de industria y el plan.",
+    "contract": {
+      "title": "Vender copias de planos por contrato",
+      "days": "Duración",
+      "dayCount": "{n} días",
+      "per": "Copias por contrato",
+      "all": "Todas en uno",
+      "estimate": "Estimación: {value}",
+      "note": "Quien acepta un contrato no paga nada; todo lo paga quien lo publica. No hay tasas oficiales, así que se estiman con registros de jugadores: la comisión se paga al publicar y sube con la duración, el impuesto se paga al completarse, y cada uno es de al menos 10.000 ISK por contrato. Si pones una tasa, se aplica directamente al precio total. El depósito se devuelve y no cuenta como coste."
+    }
   }
 }

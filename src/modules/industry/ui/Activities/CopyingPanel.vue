@@ -7,6 +7,9 @@ import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue';
+import ContractFeeFields from '@/modules/industry/ui/price/ContractFeeFields.vue';
+import { contractFees } from '@/modules/industry/domain/plan/contractFees';
+import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -175,12 +178,16 @@ const share = computed(() =>
 );
 const percent = (value: number | undefined) => (value === undefined || !Number.isFinite(value) ? '—' : `${(value * 100).toFixed(2)}%`);
 
+/** 拷贝只能挂合同卖，费用由挂的人付 */
+const fees = useTradeFees((skillID) => api.level.value(skillID));
 const profit = computed(() => {
   if (!plan.value || input.salePrice <= 0) return undefined;
   const revenue = input.salePrice * input.copies;
-  const net = revenue - plan.value.fee;
+  const sale = contractFees(revenue, input.copies, fees.contract.value);
+  const contract = sale.salesTax + sale.brokerFee;
+  const net = revenue - contract - plan.value.fee;
   const hours = plan.value.wallSeconds / 3600;
-  return { revenue, net, perHour: hours > 0 ? net / hours : 0 };
+  return { revenue, contract, net, perHour: hours > 0 ? net / hours : 0 };
 });
 
 const skillIds = [
@@ -399,10 +406,15 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
             <span>{{ $t('copying.amortize.salePrice') }}</span>
             <n-input-number v-model:value="input.salePrice" :min="0" :show-button="false" size="small" />
           </label>
+          <ContractFeeFields v-if="profit" :fees="fees" />
           <div v-if="profit" class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.revenue') }}</span>
               <strong><PriceText :value="profit.revenue" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.contract') }}</span>
+              <strong><PriceText :value="profit.contract" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.net') }}</span>

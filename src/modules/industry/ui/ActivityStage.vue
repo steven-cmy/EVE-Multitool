@@ -150,6 +150,7 @@ const payerLabel = computed(() => props.api.profile.value?.name ?? i18n.t('repro
       :title="title"
       :rows="rows"
       :blueprint-type-i-d="blueprintTypeID"
+      :blueprint-copy="activity === 'invention' || activity === 'reverse'"
       :runs="runs ?? 1"
       :max-runs="maxRuns ?? 1"
       :max-runs-label="maxRunsLabel ?? i18n.t('industry.maxRuns')"

@@ -23,6 +23,7 @@ const filter = (row: SdeSearchRow) =>
     :value="null"
     :filter="filter"
     :limit="400"
+    :variation="activity === 'invention' && relics !== 'only' ? 'bpc' : undefined"
     :placeholder="$t('blueprint.picker.placeholder')"
     @update:value="(v: number | null) => v && emit('select', v)"
   />

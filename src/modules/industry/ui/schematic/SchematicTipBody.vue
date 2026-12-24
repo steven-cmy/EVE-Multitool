@@ -15,6 +15,8 @@ export interface TipItem {
   /** 没有数据时为 undefined：只写需要多少，不写成 0 */
   have?: number;
   state?: ReadyState;
+  /** 蓝图用原版还是拷贝的图标 */
+  blueprint?: 'bp' | 'bpc';
 }
 export interface TipLine {
   text: string;
@@ -64,7 +66,7 @@ const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFrac
       {{ group.label }}
     </div>
     <div v-for="item in group.items" :key="item.typeID" class="isc-tip-row">
-      <TypeImage :typeid="item.typeID" class="isc-tip-icon" />
+      <TypeImage :typeid="item.typeID" :variation="item.blueprint" class="isc-tip-icon" />
       <TypeLabel class="isc-tip-name" :type-id="item.typeID" :name="item.name" :icon="false" />
       <span class="isc-tip-count num" :class="`is-${item.state ?? 'idle'}`" :title="stateLabel(item.state)">
         <template v-if="item.have !== undefined">{{ item.have.toLocaleString('en-US') }} / </template>{{ item.need.toLocaleString('en-US') }}

@@ -32,6 +32,7 @@ import { defaultCharacter, defaultFacility } from '@/modules/industry/domain/pla
 import { planUniverse } from '@/modules/industry/domain/plan/pricing';
 import {
   compareNode,
+  saleFees,
   summarizePlan,
   type NodeCompare,
 } from '@/modules/industry/domain/plan/profit';
@@ -70,6 +71,7 @@ import { SCALE_FACTORS, enoughFactor, scaleRow } from '@/modules/industry/domain
 import { useStockpileStore } from '@/modules/industry/store/StockpileStore';
 import { doingJobs } from '@/modules/industry/domain/plan/runMatch';
 import { bomOf } from '@/modules/industry/domain/plan/bom';
+import { blueprintIcons } from '@/modules/industry/domain/plan/blueprintIcons';
 import { shoppingLines, type ShoppingLine } from '@/modules/industry/domain/plan/shopping';
 import type { PlanNode, ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import type {
@@ -606,6 +608,15 @@ export function usePlan() {
     const price = productPrices.value.get(typeID);
     return price === undefined ? undefined : price * (1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0));
   };
+  /** 卖掉这份计划的一种成品：总价和税费；图纸拷贝按挂合同算 */
+  const saleOf = (typeID: number) => {
+    const quantity = store.state.targets.find((target) => target.typeID === typeID)?.quantity ?? 0;
+    const price = salePrices.value.get(typeID);
+    if (price === undefined || !(quantity > 0)) return undefined;
+    const gross = price * quantity;
+    const sale = saleFees(gross, quantity, isCopy(typeID), rates.value, { brokerApplies: brokerApplies.value, contract: contract.value });
+    return { quantity, brokerFee: sale.brokerFee, net: gross - sale.salesTax - sale.brokerFee };
+  };
   /** 自产的按卖掉能拿多少算时，用产物价格扣掉税费 */
   const selfSources = computed(() => pricedSources(store.state.selfSources, sellPrice));
   /** 目标一定要造，组件默认买，选了「自己造」才展开下一层 */
@@ -640,7 +651,7 @@ export function usePlan() {
   const plan = computed(() => (quantities.value && planetaryNodes(quantities.value).length ? resolveWith(book.value) : quantities.value));
 
   const fees = useTradeFees((skillID) => profileSkillLevel(character.value, skillID));
-  const { rates, brokerApplies } = fees;
+  const { rates, brokerApplies, contract } = fees;
   const pricesLoading = industryPrices.loading;
 
   // ---- 精炼：买压缩矿代替一部分矿物。先按没有精炼时的运费挑矿，不会互相等 ----
@@ -662,7 +673,7 @@ export function usePlan() {
   const summarize = (target: ResolvedPlan) => {
     const mix = mixFor(target);
     const moved = freightOf(target, mix);
-    return summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock), refining: mix });
+    return summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, contract: contract.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock), refining: mix });
   };
   const freight = computed(() => (plan.value && refining.value ? freightOf(plan.value, refining.value) : baseFreight.value));
   /** 这份计划用掉的囤货 */
@@ -966,7 +977,7 @@ export function usePlan() {
   /** 成本构成，和从售价到利润依次扣掉的各项 */
   const breakdown = computed(() => (plan.value && !pricesLoading.value ? costBreakdown(plan.value, paidPrices.value, freight.value, pile.value) : undefined));
   const steps = computed(() =>
-    summary.value && breakdown.value ? priceSteps(summary.value, breakdown.value.of().parts, rates.value, brokerApplies.value) : undefined,
+    summary.value && breakdown.value ? priceSteps(summary.value, breakdown.value.of().parts) : undefined,
   );
   const compares = computed(() => {
     const result = new Map<number, NodeCompare>();
@@ -1028,7 +1039,6 @@ export function usePlan() {
     const at = Date.now();
     const outbound = Math.max(0, ...scheduled.freight.legs.filter((leg) => leg.kind === 'out').map((leg) => leg.estimate.seconds ?? 0));
     const coming = (ledger.value?.coming ?? []).filter((flow) => targetIds.value.has(flow.typeID)).map((flow) => Math.max(0, flow.at - at) / 1000 + outbound);
-    const share = 1 - rates.value.salesTax - (brokerApplies.value ? rates.value.brokerFee : 0);
     const modes = new Map(freightData.legs.value.map((leg) => [leg.key, store.state.freight.legs[leg.key]?.mode ?? 'none']));
     const links = openLinks(freightSites.value, (key) => modes.get(key) ?? 'none');
     const delivered = Math.max(scheduled.assignment.makespan + outbound, ...coming);
@@ -1046,8 +1056,8 @@ export function usePlan() {
         buyEvery: store.state.buyEvery,
         links,
         netPrice: (typeID) => {
-          const price = salePrices.value.get(typeID);
-          return price === undefined ? undefined : price * share;
+          const sale = saleOf(typeID);
+          return sale && sale.net / sale.quantity;
         },
         now: at,
         sold: ledger.value?.sold,
@@ -1071,10 +1081,16 @@ export function usePlan() {
     const current = run.value ?? draft.value?.run;
     return current && bomOf(current);
   });
-  const sellOptions = computed(() => {
-    const broker = brokerApplies.value ? rates.value.brokerFee : 0;
-    return { sellDays: store.state.sellDays, listingShare: broker / (1 - rates.value.salesTax - broker) };
-  });
+  /** 蓝图用原版还是拷贝的图标 */
+  const icons = computed(() => blueprintIcons(plan.value, baseBook.value, run.value));
+  const blueprintIconOf = (typeID: number) => icons.value.get(typeID);
+  const sellOptions = computed(() => ({
+    sellDays: store.state.sellDays,
+    listingShare: (typeID: number) => {
+      const sale = saleOf(typeID);
+      return sale?.net ? sale.brokerFee / sale.net : 0;
+    },
+  }));
   /** 每个时间点压了多少钱：执行中看实际进度，规划时当作现在就开始 */
   const capital = computed(() => {
     if (pricesLoading.value) return undefined;
@@ -1165,7 +1181,7 @@ export function usePlan() {
       });
       const mix = mixFor(target);
       const moved = planFreight(target, { ...freightInput.value, refining: mix });
-      const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, refining: mix });
+      const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, contract: contract.value, freight: moved, refining: mix });
       const placed = members.value.length
         ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value, mix) })
         : undefined;
@@ -1234,6 +1250,7 @@ export function usePlan() {
     salePrices,
     copyGoals,
     copyPrices,
+    blueprintIconOf,
     fees,
     universe,
     priceProgress,

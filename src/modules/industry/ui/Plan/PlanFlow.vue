@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import BlueprintRow from './BlueprintRow.vue';
 import InventionRow from './InventionRow.vue';
+import { usesCopy } from '@/modules/industry/domain/plan/blueprintIcons';
 import { blueprintWays } from '@/modules/industry/domain/plan/blueprints';
 import type { LibraryEntry } from '@/modules/industry/domain/plan/library';
 import PlanRefineCard from './PlanRefineCard.vue';
@@ -462,7 +463,7 @@ const toggle = (typeID: number) => {
             @keydown.space.self.prevent="toggleFocus(entry.typeID)"
           >
             <div class="plan-flow-title" :title="labelOf(entry.typeID)">
-              <TypeImage :typeid="entry.input.typeID" class="plan-flow-icon" />
+              <TypeImage :typeid="entry.input.typeID" :variation="entry.input.copy ? 'bpc' : undefined" class="plan-flow-icon" />
               <span class="plan-flow-name" @click.stop><TypeLabel :type-id="entry.input.typeID" :name="labelOf(entry.typeID)" :icon="false" /></span>
             </div>
             <div class="plan-flow-line">
@@ -490,7 +491,7 @@ const toggle = (typeID: number) => {
             @keydown.space.self.prevent="toggleFocus(entry.typeID)"
           >
             <div class="plan-flow-title" :title="labelOf(entry.typeID)">
-              <TypeImage :typeid="entry.product.recipe!.blueprintTypeID" class="plan-flow-icon" />
+              <TypeImage :typeid="entry.product.recipe!.blueprintTypeID" :variation="usesCopy(entry.product) ? 'bpc' : 'bp'" class="plan-flow-icon" />
               <span class="plan-flow-name">{{ labelOf(entry.typeID) }}</span>
             </div>
             <BlueprintRow

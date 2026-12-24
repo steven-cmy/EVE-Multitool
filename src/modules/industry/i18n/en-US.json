@@ -255,7 +255,8 @@
       "bpc": "Copy",
       "runs": "Runs",
       "use": "Use",
-      "more": "{count} more — narrow it with the filter."
+      "more": "{count} more — narrow it with the filter.",
+      "copyFirst": "Invention needs a copy; copy it first"
     },
     "setup": {
       "facility": "Facility",
@@ -310,9 +311,10 @@
       "shareProduct": "Share of product value",
       "salePrice": "Sale price per copy (optional)",
       "revenue": "Sales revenue",
-      "net": "Net after job fee",
+      "net": "Net after contract and job fees",
       "perHour": "Per hour (wall-clock)",
-      "note": "Copies inherit the original’s ME / TE. Fee and time grow linearly with copies and runs; splitting into several jobs only changes the wall-clock time, not the fee. The sale price is yours to enter; the tool does not look up BPC market prices."
+      "note": "Copies inherit the original’s ME / TE. Fee and time grow linearly with copies and runs; splitting into several jobs only changes the wall-clock time, not the fee. The sale price is yours to enter; the tool does not look up BPC market prices.",
+      "contract": "Contract fees (estimate)"
     },
     "sources": "Sources: copy time and job-fee formulas from the EVE University Wiki “Research” and “Upwell structure” pages (CC BY-SA, formulas and numbers only); blueprint attributes from the SDE; cost indices and adjusted prices from ESI. Numbers marked “Estimate” are not fully checked: the job fee differs from an in-game screenshot by 0.56% (it shows neither cost index nor facility tax), and the origin of the 0.85 time factor (Science III or Advanced Industry V) is undecided."
   },
@@ -1583,7 +1585,7 @@
       "count": "Copies",
       "goal": "Copy · {runs} runs each · ME{me}/TE{te}",
       "asked": "Asking price, not a completed sale",
-      "saleNote": "Blueprint copies can only be sold by contract. The reference is a lower asking price from public contracts, scaled to the runs per copy; you can enter your own price. Taxes and fees follow the price settings; what contracts really charge has not been verified.",
+      "saleNote": "Blueprint copies can only be sold by contract. The reference is a lower asking price from public contracts, scaled to the runs per copy; you can enter your own price. Fees are estimated for a contract you issue; change them in the price settings.",
       "levels": "A copy has the same ME and TE as its original. The original in your library is used if there is one, otherwise ME 10 and TE 20; you can change them here. Copying needs an original.",
       "t1Own": "Copy {n}",
       "t1Buy": "Buy {n} copies",
@@ -1645,6 +1647,15 @@
       "more": "{count} more not shown. Use the filter to find them."
     },
     "bySkill": "By skill: {value}",
-    "bySkillNote": "Leave empty to calculate from skills. Shared by the Industry page and the production plan."
+    "bySkillNote": "Leave empty to calculate from skills. Shared by the Industry page and the production plan.",
+    "contract": {
+      "title": "Selling blueprint copies by contract",
+      "days": "Listed for",
+      "dayCount": "{n} days",
+      "per": "Copies per contract",
+      "all": "All in one",
+      "estimate": "Estimate: {value}",
+      "note": "Whoever accepts a contract pays no fee; the issuer pays them all. There are no official rates, so these are estimated from players’ wallet records: the broker fee is paid on listing and rises with duration, sales tax is paid on completion, and each is at least 10,000 ISK per contract. A rate you enter is applied directly to the total price. The deposit is refunded on completion and is not counted as a cost."
+    }
   }
 }

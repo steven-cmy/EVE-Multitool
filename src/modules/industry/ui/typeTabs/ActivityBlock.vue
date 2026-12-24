@@ -138,7 +138,7 @@ const fmt =(value: number) => value.toLocaleString(lang.value);
       <h4>{{ i18n.t('types.process.outputs') }}</h4>
       <ul class="activity-list">
         <li v-for="entry in data.products" :key="entry.typeID">
-          <TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" />
+          <TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" :variation="activity === 'invention' || activity === 'copying' ? 'bpc' : undefined" />
           <span class="num activity-meta-inline">×{{ fmt(entry.quantity) }}</span>
           <span v-if="entry.probability !== undefined" class="num activity-meta-inline">
             {{ (entry.probability * 100).toFixed(entry.probability * 100 % 1 ? 1 : 0) }}%

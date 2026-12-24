@@ -105,7 +105,7 @@ describe('运费计入计划', () => {
     expect(all.parts.freight).toBeGreaterThan(0);
     expect(all.total).toBeCloseTo(summary.goodsCost, 4);
     expect(all.components.reduce((sum, entry) => sum + entry.total, 0)).toBeCloseTo(all.total, 4);
-    const steps = priceSteps(summary, all.parts, rates, true);
+    const steps = priceSteps(summary, all.parts);
     expect(steps.steps.reduce((left, step) => left - step.cost, steps.gross)).toBeCloseTo(summary.profit, 4);
     expect(summary.freightOut).toBeCloseTo(10 * 2 * 5, 6);
   });

@@ -6,6 +6,7 @@ import { reactionLocation } from '@/modules/industry/domain/jobs/reaction/entry'
 import { copyingLocation } from '@/modules/industry/domain/jobs/copying/entry';
 import { inventionLocation } from '@/modules/industry/domain/jobs/invention/entry';
 import { reverseLocation } from '@/modules/industry/domain/jobs/reverse/entry';
+import { usesCopy } from '@/modules/industry/domain/plan/blueprintIcons';
 import { choiceRequestQuery } from '@/modules/industry/domain/plan/choice';
 import type { NodeEvaluation } from '@/modules/industry/domain/plan/optimize';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
@@ -58,7 +59,7 @@ export function useNodeInfo() {
       if (node.recipe.invention) return scienceLocations(node, store.state.inventions[node.typeID] ?? DEFAULT_INVENTION_PREFS)?.invention;
       return copyingLocation(node.typeID, { runs: String(node.copying?.runs ?? 1), copies: String(node.runs), me: String(node.me), te: String(node.te), ...choiceRequestQuery({ typeID: node.typeID, plan: store.activeId }) });
     }
-    const copy = node.origin === 'invented' || node.origin === 'bought' || node.origin === 'copied';
+    const copy = usesCopy(node);
     return industryImportLocation({
       typeID: node.typeID,
       activity: 'manufacturing',

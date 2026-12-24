@@ -10,6 +10,7 @@ import type { IndustryPrices } from '@/modules/industry/store/useIndustryPrices'
 import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
 import PriceSideFields from '@/modules/industry/ui/price/PriceSideFields.vue';
 import type { TradeFees } from '@/modules/industry/store/useTradeFees';
+import ContractFeeFields from '@/modules/industry/ui/price/ContractFeeFields.vue';
 import TradeFeeFields from '@/modules/industry/ui/price/TradeFeeFields.vue';
 import StoredPricesDialog from '@/modules/industry/ui/price/StoredPricesDialog.vue';
 
@@ -22,6 +23,8 @@ const props = withDefaults(
     nameOf: (typeID: number) => string;
     /** 要算利润的页面传入，显示销售税和中介费 */
     fees?: TradeFees;
+    /** 有要挂合同卖的图纸拷贝 */
+    contract?: boolean;
     /** 页面别处已经列出单价时不再列一遍 */
     list?: boolean;
   }>(),
@@ -77,6 +80,7 @@ const setSide = (key: 'materials' | 'products', side: PriceSide) => void store.s
     <PriceSideFields :title="i18n.t('prices.materials')" :value="store.profile.materials" @change="(side) => setSide('materials', side)" />
     <PriceSideFields :title="i18n.t('prices.products')" :value="store.profile.products" @change="(side) => setSide('products', side)" />
     <TradeFeeFields v-if="fees" :fees="fees" />
+    <ContractFeeFields v-if="fees && contract" :fees="fees" />
     <p v-if="prices.failed.value" class="bp-note bp-warn" role="status">{{ i18n.t('prices.failed') }}</p>
     <p v-if="missing" class="bp-note bp-warn" role="status">{{ i18n.t('prices.missing', { count: missing }) }}</p>
     <details v-if="list && rows.length" class="price-list" :open="missing > 0 || undefined">
