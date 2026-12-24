@@ -1296,7 +1296,17 @@
       "mineTime": "採掘時間 {time}",
       "buyInstead": "買うに変更",
       "mineApplied": "{name} を自分で採掘に変更し、毎時の生産量を入力しました。",
-      "addMined": "採掘する鉱石を選ぶ"
+      "addMined": "採掘する鉱石を選ぶ",
+      "source": "精錬",
+      "none": "精錬では得られないため購入",
+      "details": "内訳",
+      "leftKinds": "余り {n} 種",
+      "counted": "鉱石代と税は上の材料価格に含まれています。",
+      "scope": "精錬する材料",
+      "scopeCheapest": "安い方を使う",
+      "scopePicked": "選択したものだけ",
+      "costsMore": "追加費用",
+      "sourceSaves": "精錬で {saved} 節約"
     },
     "supply": {
       "title": "自分で用意する材料",

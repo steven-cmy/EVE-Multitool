@@ -3,13 +3,14 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { REFINING_PLACES, refiningSite, type RefiningPlace } from '@/modules/industry/domain/plan/refining';
+import { REFINING_PLACES, refinedShare, refiningSite, type RefiningPlace } from '@/modules/industry/domain/plan/refining';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import PriceText from '@/shared/price/PriceText.vue';
 import RefiningFacilityForm from '@/shared/refining/RefiningFacilityForm.vue';
 import { sendToRefining } from '@/shared/refining/queue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import PlanSource from './PlanSource.vue';
+import { useRefineInfo } from './useRefineInfo';
 import { supplyRequestQuery } from '@/modules/industry/domain/plan/supply';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import { useSystemNames } from './useSystemNames';
@@ -32,17 +33,24 @@ const placeOptions = computed(() =>
 
 const offer = computed(() => props.data.refiningOffer.value);
 const saving = computed(() => (offer.value ? offer.value.direct - offer.value.total : 0));
-const percent = computed(() => (offer.value ? `${((saving.value / offer.value.direct) * 100).toFixed(1)}%` : ''));
-/** 只列精炼得到的，别的材料还是照常买 */
-const minerals = computed(() => [...(offer.value?.minerals.values() ?? [])].filter((entry) => entry.refined > 0).sort((a, b) => b.need - a.need || a.typeID - b.typeID));
+const percent = computed(() => (offer.value ? `${((Math.abs(saving.value) / offer.value.direct) * 100).toFixed(1)}%` : ''));
+/** 精炼得到的，和计划里要用、也能精炼的 */
+const minerals = computed(() => [...(offer.value?.minerals.values() ?? [])].filter((entry) => entry.refined > 0 || refinery.refinable.value.has(entry.typeID)).sort((a, b) => b.need - a.need || a.typeID - b.typeID));
 const left = computed(() => minerals.value.reduce((sum, entry) => sum + entry.left * entry.unitCost, 0));
 const excluded = computed(() => store.state.refining.exclude);
 const exclude = (typeID: number) => store.setRefining({ exclude: [...excluded.value, typeID] });
 const allow = (typeID: number) => store.setRefining({ exclude: excluded.value.filter((id) => id !== typeID) });
-const sources = computed(() => [
-  { value: 'buy' as const, label: i18n.t('plan.tree.methodBuy') },
-  { value: 'mine' as const, label: i18n.t('plan.supply.mining') },
+const { amount, refineSources, oreSources, setOreSource } = useRefineInfo();
+const scopes = computed(() => [
+  { value: 'cheapest' as const, label: i18n.t('plan.refine.scopeCheapest') },
+  { value: 'picked' as const, label: i18n.t('plan.refine.scopePicked') },
 ]);
+/** 从“哪种省就用哪种”改成“只精炼选中的”：先选上现在靠精炼得到的 */
+const setScope = (scope: 'cheapest' | 'picked') => {
+  if (scope === 'cheapest') return store.setRefining({ items: undefined });
+  const items = minerals.value.filter((entry) => entry.need > 0 && refinedShare(offer.value, entry.typeID) >= 0.5).map((entry) => entry.typeID);
+  if (items.length) store.setRefining({ items });
+};
 /** 自己采的矿，这次没用上的也列出来 */
 const mined = computed(() =>
   Object.entries(store.state.refining.mine).map(([id, perHour]) => {
@@ -57,7 +65,6 @@ const oreOptions = computed(() =>
     .map((ore) => ({ value: ore.typeID, label: props.nameOf(ore.typeID) })),
 );
 const miningLink = (typeID: number, quantity: number) => ({ name: 'mining', query: supplyRequestQuery({ typeID, need: Math.max(1, quantity), plan: store.activeId }) });
-const amount = (value: number) => Math.max(0, Math.ceil(value - 1e-6)).toLocaleString(i18n.locale.value);
 
 const openTool = () => {
   sendToRefining((offer.value?.ores ?? []).map((ore) => ({ name: props.nameOf(ore.typeID), quantity: ore.quantity })));
@@ -79,6 +86,10 @@ const openTool = () => {
           <span>{{ i18n.t('plan.refine.where') }}</span>
           <n-select :value="store.state.refining.place" :options="placeOptions" size="small" @update:value="(place: RefiningPlace) => store.setRefining({ place })" />
         </label>
+        <div class="bp-field">
+          <span>{{ i18n.t('plan.refine.scope') }}</span>
+          <PlanSource :value="store.state.refining.items ? 'picked' : 'cheapest'" :options="scopes" :label="i18n.t('plan.refine.scope')" @change="setScope" />
+        </div>
       </div>
       <RefiningFacilityForm />
       <p class="bp-note">{{ i18n.t('plan.refine.shared') }}</p>
@@ -89,7 +100,7 @@ const openTool = () => {
     <p v-else-if="!offer" class="bp-note">{{ i18n.t('plan.refine.nothing') }}</p>
     <template v-else>
       <section class="bp-card">
-        <p v-if="!offer.ores.length" class="plan-refine-lead">{{ i18n.t('plan.refine.direct') }}</p>
+        <p v-if="!offer.ores.length" class="plan-refine-lead">{{ i18n.t(store.state.refining.items ? 'plan.refine.none' : 'plan.refine.direct') }}</p>
         <template v-else>
           <dl class="plan-refine-totals">
             <div>
@@ -101,8 +112,8 @@ const openTool = () => {
               <dd><PriceText inline compact :value="offer.total" /></dd>
             </div>
             <div>
-              <dt>{{ i18n.t('plan.refine.saves') }}</dt>
-              <dd class="is-good"><PriceText inline compact :value="saving" /> · {{ percent }}</dd>
+              <dt>{{ i18n.t(saving < 0 ? 'plan.refine.costsMore' : 'plan.refine.saves') }}</dt>
+              <dd :class="{ 'is-good': saving >= 0 }"><PriceText inline compact :value="Math.abs(saving)" /> · {{ percent }}</dd>
             </div>
           </dl>
           <p class="bp-note">
@@ -134,9 +145,9 @@ const openTool = () => {
                   <td>
                     <PlanSource
                       :value="ore.mined ? 'mine' : 'buy'"
-                      :options="sources"
+                      :options="oreSources"
                       :label="i18n.t('plan.tree.method')"
-                      @change="(value) => store.setMinedOre(ore.typeID, value === 'mine' ? 0 : undefined)"
+                      @change="(value) => setOreSource(ore.typeID, value)"
                     />
                     <n-button v-if="!ore.mined" size="tiny" quaternary @click="exclude(ore.typeID)">{{ i18n.t('plan.refine.skip') }}</n-button>
                   </td>
@@ -193,7 +204,7 @@ const openTool = () => {
         </div>
       </section>
 
-      <section v-if="offer.ores.length" class="bp-card">
+      <section v-if="minerals.length" class="bp-card">
         <h3>{{ i18n.t('plan.refine.minerals') }}</h3>
         <div class="bp-table-wrap">
           <table class="bp-table">
@@ -204,6 +215,7 @@ const openTool = () => {
                 <th class="num">{{ i18n.t('plan.refine.refined') }}</th>
                 <th class="num">{{ i18n.t('plan.refine.buy') }}</th>
                 <th class="num">{{ i18n.t('plan.refine.left') }}</th>
+                <th>{{ i18n.t('plan.tree.method') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -213,6 +225,15 @@ const openTool = () => {
                 <td class="num">{{ amount(entry.refined) }}</td>
                 <td class="num">{{ entry.need > entry.used ? amount(entry.need - entry.used) : '—' }}</td>
                 <td class="num">{{ entry.left > 0 ? amount(entry.left) : '—' }}</td>
+                <td>
+                  <PlanSource
+                    v-if="entry.need > 0"
+                    :value="data.isRefined(entry.typeID) ? 'refine' : 'buy'"
+                    :options="refineSources"
+                    :label="i18n.t('plan.tree.method')"
+                    @change="(value) => data.setRefined(entry.typeID, value === 'refine')"
+                  />
+                </td>
               </tr>
             </tbody>
           </table>

@@ -42,7 +42,7 @@ import { useTradeFees } from '@/modules/industry/store/useTradeFees';
 import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
 import { costBreakdown, priceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { freightByItem, freightRates, legBetween, planFreight, planTransport, type FreightInput, type FreightSites } from '@/modules/industry/domain/plan/freight';
-import { refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
+import { chooseRefined, isRefined as isRefinedIn, refinedPrices, refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/refining';
 import { getPlanetSchematics, listTypeIdsByGroup } from '@/core/sde';
 import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import { pricedSources } from '@/modules/industry/domain/plan/supply';
@@ -510,6 +510,8 @@ export function usePlan() {
   /** 现在这份计划最省钱的搭配，没启用时也算给人看 */
   const refiningOffer = computed(() => (plan.value && (refinery.open.value || store.state.refining.enabled) ? mixOf(plan.value) : undefined));
   const refining = computed(() => (store.state.refining.enabled && refiningOffer.value?.ores.length ? refiningOffer.value : undefined));
+  const isRefined = (typeID: number) => isRefinedIn(store.state.refining, refining.value, typeID);
+  const setRefined = (typeID: number, on: boolean) => store.setRefining(chooseRefined(store.state.refining, refining.value, typeID, on));
   /** 材料实际的单价：精炼来的按摊到的矿钱 */
   const paidPrices = computed(() => (plan.value ? refinedPrices(plan.value, materialPrices.value, refining.value) : materialPrices.value));
 
@@ -523,8 +525,12 @@ export function usePlan() {
   const pile = computed(() => (plan.value ? withPileFreight(usedPile(plan.value), freight.value?.stock) : undefined));
   /** 图上标运输用：每种物品的运费和时间，两个物品之间走哪一段路 */
   const itemFreight = computed(() => (freight.value ? freightByItem(freight.value, freightInput.value) : undefined));
-  const edgeLeg = (from: number, to: number) =>
-    plan.value && freight.value ? legBetween(plan.value, freight.value, freightSites.value, from, to) : undefined;
+  const edgeLeg = (from: number, to: number) => {
+    if (!plan.value || !freight.value) return undefined;
+    // 矿：从买材料的地方运到精炼的地方
+    if (from < 0) return freight.value.legs.find((leg) => leg.kind === 'in' && leg.estimate.mode !== 'none' && leg.to === refining.value?.place && leg.items.has(-from));
+    return legBetween(plan.value, freight.value, freightSites.value, from, to);
+  };
   /** 比较买和造用的到手价：市场价加运费，运费按装满算 */
   const rateOf = computed(() =>
     freightRates({
@@ -766,6 +772,8 @@ export function usePlan() {
     refinery,
     refiningOffer,
     refining,
+    isRefined,
+    setRefined,
     paidPrices,
     freight,
     itemFreight,

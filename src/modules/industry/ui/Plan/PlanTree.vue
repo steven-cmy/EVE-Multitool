@@ -3,7 +3,9 @@ import { refinedShare, type RefiningMix } from '@/modules/industry/domain/plan/r
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
+import PlanRefineRows from './PlanRefineRows.vue';
 import PlanSource from './PlanSource.vue';
+import { useRefineInfo } from './useRefineInfo';
 import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import { useNodeInfo } from './useNodeInfo';
 import { formatJobDuration } from '@/modules/industry/ui/format';
@@ -31,6 +33,12 @@ const props = defineProps<{
   prices: ReadonlyMap<number, number>;
   /** 买压缩矿自己精炼的部分 */
   refined?: RefiningMix;
+  /** 直接买的单价，和精炼比较用；要算运费时不给 */
+  market?: ReadonlyMap<number, number>;
+  /** 能靠精炼得到的材料 */
+  refinable: ReadonlySet<number>;
+  /** 这种材料现在选的是不是精炼 */
+  isRefined: (typeID: number) => boolean;
   /** 不用配方也能自己产的物品，和算它的工具 */
   supplies: ReadonlyMap<number, SupplyTool>;
   nameOf: (typeID: number) => string;
@@ -50,6 +58,9 @@ const sort = defineModel<PlanSort | undefined>('sort');
 const emit = defineEmits<{
   method: [typeID: number, method: 'buy' | 'build'];
   supply: [typeID: number, own: boolean];
+  refine: [typeID: number, on: boolean];
+  /** 打开精炼标签页看搭配明细 */
+  details: [];
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
@@ -59,6 +70,8 @@ const compact = (value: number) => value.toLocaleString(i18n.locale.value, { max
 /** 分摊到这一行的用量可能不足一个，小数保留一位 */
 const amount = (value: number) => value.toLocaleString(i18n.locale.value, { maximumFractionDigits: value < 10 ? 1 : 0 });
 const { sources, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
+const { refineSources, refineHint } = useRefineInfo();
+const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoading ? refineHint(props.refined, typeID, props.market?.get(typeID)) : undefined);
 /** 蓝图来源：库里的 ESI / 手填、发明产出、买的 BPC，其余是假设值 */
 const originKey = (node: PlanNode): 'esi' | 'manual' | 'invented' | 'bought' | 'assumed' =>
   node.origin === 'library' ? (node.blueprint?.source ?? 'manual') : node.origin;
@@ -224,7 +237,15 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
           :label="i18n.t('plan.tree.method')"
           @change="(value) => emit('supply', row.typeID, value === 'own')"
         />
+        <PlanSource
+          v-else-if="!row.root && refinable.has(row.typeID)"
+          :value="isRefined(row.typeID) ? 'refine' : 'buy'"
+          :options="refineSources"
+          :label="i18n.t('plan.tree.method')"
+          @change="(value) => emit('refine', row.typeID, value === 'refine')"
+        />
         <span v-else-if="!row.root" class="plan-badge">{{ i18n.t(row.node.self ? 'plan.tree.self' : 'plan.tree.methodBuy') }}</span>
+        <small v-if="!row.merged && refinable.has(row.typeID) && hintOf(row.typeID)" :class="hintOf(row.typeID)!.good ? 'plan-rec' : 'plan-dash'">{{ hintOf(row.typeID)!.text }}</small>
         <button v-if="canInvent(row)" type="button" class="plan-link" :aria-expanded="focus === row.typeID" @click="focus = focus === row.typeID ? undefined : row.typeID">
           {{ i18n.t('plan.flow.invention') }}
         </button>
@@ -249,6 +270,7 @@ const defaultPrefs = (): InventionPrefs => ({ ...DEFAULT_INVENTION_PREFS });
       />
     </template>
     <p v-if="rows.length === 0" class="bp-note plan-empty">{{ i18n.t('plan.tree.empty') }}</p>
+    <PlanRefineRows v-if="refined && rows.some((row) => refinedShare(refined, row.typeID) > 0)" :mix="refined" :name-of="nameOf" @details="emit('details')" />
   </div>
 </template>
 

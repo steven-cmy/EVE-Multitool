@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { newSelfSource, parseSupplyOffer, supplyTotals } from '@/modules/industry/domain/plan/supply';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { getSystemRow, systemRowName } from '@/core/industry';
@@ -47,6 +47,7 @@ import { parseChoice } from '@/modules/industry/domain/plan/choice';
 import { parsePlanQuery } from '@/modules/industry/domain/plan/entry';
 import { DEFAULT_ASSUMED_BLUEPRINT } from '@/modules/industry/domain/plan/resolve';
 import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
+import { REFINERY } from '@/modules/industry/domain/plan/flow';
 import { rowAmounts, type PlanSort } from '@/modules/industry/domain/plan/tableRow';
 import { buildFlatRows, buildTreeRows, type RowScore } from '@/modules/industry/domain/plan/tree';
 import '@/modules/industry/ui/blueprint/blueprint.css';
@@ -125,7 +126,7 @@ watch(expanded, (ids) => {
 const targetIds = computed(() => new Set(store.state.targets.map((target) => target.typeID)));
 const buildIds = computed(() => (plan.value ? [...plan.value.nodes.values()].filter((node) => node.method === 'build').map((node) => node.typeID) : []));
 const collapsed = computed(
-  () => new Set(buildIds.value.filter((id) => (targetIds.value.has(id) ? closedTargets.value.has(id) : !expanded.value.has(id)))),
+  () => new Set([...buildIds.value.filter((id) => (targetIds.value.has(id) ? closedTargets.value.has(id) : !expanded.value.has(id))), ...(closedTargets.value.has(REFINERY) ? [REFINERY] : [])]),
 );
 const withId = (ids: ReadonlySet<number>, typeID: number, on: boolean) => {
   const next = new Set(ids);
@@ -134,7 +135,7 @@ const withId = (ids: ReadonlySet<number>, typeID: number, on: boolean) => {
   return next;
 };
 const toggle = (typeID: number) => {
-  if (targetIds.value.has(typeID)) closedTargets.value = withId(closedTargets.value, typeID, !closedTargets.value.has(typeID));
+  if (typeID === REFINERY || targetIds.value.has(typeID)) closedTargets.value = withId(closedTargets.value, typeID, !closedTargets.value.has(typeID));
   else expanded.value = withId(expanded.value, typeID, !expanded.value.has(typeID));
 };
 const setMethod = (typeID: number, method: 'buy' | 'build') => {
@@ -146,7 +147,7 @@ const expandAll = () => {
   expanded.value = new Set(buildIds.value);
 };
 const collapseAll = () => {
-  closedTargets.value = new Set();
+  closedTargets.value = new Set([REFINERY]);
   expanded.value = new Set();
 };
 const onlyDisagree = ref(false);
@@ -168,6 +169,8 @@ watch(plan, (next) => {
   if (focus.value !== undefined && next && !next.nodes.has(focus.value)) focus.value = undefined;
 });
 watch(view, (value) => {
+  // 精炼和矿只有树状图里能选中
+  if (focus.value !== undefined && focus.value < 0) focus.value = undefined;
   try {
     localStorage.setItem(VIEW_KEY, value);
   } catch {
@@ -256,7 +259,10 @@ watch(
     const ok = here && (offer.ore || current.leaves.has(offer.typeID));
     if (ok && offer.ore) {
       store.setMinedOre(offer.typeID, offer.perHour);
-      store.setRefining({ enabled: true });
+      // 只精炼选中的材料时，把这种矿能出的也加上，不然用不上它
+      const { enabled, items } = store.state.refining;
+      const gives = data.refinery.ores.value.find((ore) => ore.typeID === offer.typeID)?.materials.map((material) => material.materialTypeID) ?? [];
+      store.setRefining({ enabled: true, items: enabled && items ? [...new Set([...items, ...gives.filter((id) => current.leaves.has(id))])] : undefined });
     } else if (ok) {
       const { via, perHour, spend, planets } = offer;
       store.setSelfSource(offer.typeID, { ...(store.state.selfSources[offer.typeID] ?? newSelfSource()), via, perHour, spend, planets });
@@ -373,6 +379,10 @@ const openCosts = () => {
   summaryDrawer.value = false;
   view.value = 'cost';
   views.value?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+const openRefining = () => {
+  tab.value = 'refine';
+  void nextTick(() => document.querySelector('.plan-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
 };
 let media: MediaQueryList | undefined;
 const onMedia = () => (narrow.value = !!media?.matches);
@@ -508,6 +518,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :units="data.costs.value?.units"
             :prices="data.paidPrices.value"
             :refined="data.refining.value"
+            :market="data.itemFreight.value?.size ? undefined : data.materialPrices.value"
+            :refinable="data.refinery.refinable.value"
+            :is-refined="data.isRefined"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
             :compares="data.compares.value"
@@ -523,6 +536,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :only="onlyDisagree ? data.disagreements.value : undefined"
             @method="setMethod"
             @supply="setSupply"
+            @refine="data.setRefined"
+            @details="openRefining"
             @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"
@@ -539,6 +554,9 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :units="data.costs.value?.units"
             :prices="data.paidPrices.value"
             :refined="data.refining.value"
+            :market="data.itemFreight.value?.size ? undefined : data.materialPrices.value"
+            :refinable="data.refinery.refinable.value"
+            :is-refined="data.isRefined"
             :name-of="nameOf"
             :prices-loading="data.pricesLoading.value"
             :evaluations="data.optimal.value?.evaluations"
@@ -547,6 +565,8 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             :env="data.env.value"
             @method="setMethod"
             @supply="setSupply"
+            @refine="data.setRefined"
+            @details="openRefining"
             @blueprint="setBlueprint"
             @invention="(typeID, patch) => store.setInventionPrefs(typeID, patch)"
             @toggle="toggle"

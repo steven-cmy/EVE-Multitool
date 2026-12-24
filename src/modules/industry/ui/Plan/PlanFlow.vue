@@ -4,7 +4,9 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BlueprintLevels from './BlueprintLevels.vue';
 import InventionRow from './InventionRow.vue';
+import PlanRefineCard from './PlanRefineCard.vue';
 import PlanSource from './PlanSource.vue';
+import { useRefineInfo } from './useRefineInfo';
 import type { SupplyTool } from '@/modules/industry/domain/plan/types';
 import { useNodeInfo } from './useNodeInfo';
 import { formatJobDuration } from '@/modules/industry/ui/format';
@@ -12,7 +14,7 @@ import type { FreightLeg } from '@/modules/industry/domain/plan/freight';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import { buildPlanFlow, layoutPlanFlow, relatedFlowNodes } from '@/modules/industry/domain/plan/flow';
+import { buildPlanFlow, layoutPlanFlow, REFINERY, relatedFlowNodes, type FlowNode, type FlowRefining } from '@/modules/industry/domain/plan/flow';
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { NodeEvaluation, PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import type { NodeCompare } from '@/modules/industry/domain/plan/profit';
@@ -33,6 +35,12 @@ const props = defineProps<{
   prices: ReadonlyMap<number, number>;
   /** 买压缩矿自己精炼的部分 */
   refined?: RefiningMix;
+  /** 直接买的单价，和精炼比较用；要算运费时不给 */
+  market?: ReadonlyMap<number, number>;
+  /** 能靠精炼得到的材料 */
+  refinable: ReadonlySet<number>;
+  /** 这种材料现在选的是不是精炼 */
+  isRefined: (typeID: number) => boolean;
   /** 不用配方也能自己产的物品，和算它的工具 */
   supplies: ReadonlyMap<number, SupplyTool>;
   nameOf: (typeID: number) => string;
@@ -55,18 +63,28 @@ const props = defineProps<{
 const emit = defineEmits<{
   method: [typeID: number, method: 'buy' | 'build'];
   supply: [typeID: number, own: boolean];
+  refine: [typeID: number, on: boolean];
+  /** 打开精炼标签页看搭配明细 */
+  details: [];
   toggle: [typeID: number];
   blueprint: [blueprintTypeID: number, value: { me: number; te: number } | undefined];
   invention: [typeID: number, patch: Partial<InventionPrefs>];
 }>();
 const i18n = useI18n();
 const { sources, supplySources, cheaper, taskLocation, scienceLocations } = useNodeInfo();
+const { refineSources, refineHint } = useRefineInfo();
+const hintOf = (typeID: number) => (props.isRefined(typeID) && !props.pricesLoading ? refineHint(props.refined, typeID, props.market?.get(typeID)) : undefined);
 
 const GEOMETRY = { cardWidth: 268, cardHeight: 130, choiceHeight: 106, compactHeight: 76, gapX: 72, gapY: 20, headerHeight: 14 };
 const STEP = GEOMETRY.cardWidth + GEOMETRY.gapX;
-const flow = computed(() => buildPlanFlow(props.plan, props.collapsed));
-const layout = computed(() => layoutPlanFlow(flow.value, GEOMETRY, props.supplies));
-const cards = computed(() => flow.value.columns.flatMap((column) => column.nodes));
+const flow = computed(() => buildPlanFlow(props.plan, props.collapsed, props.refined));
+const layout = computed(() => layoutPlanFlow(flow.value, GEOMETRY, { has: (typeID) => props.supplies.has(typeID) || props.refinable.has(typeID) }));
+const all = computed(() => flow.value.columns.flatMap((column) => column.nodes));
+const cards = computed(() => all.value.filter((entry): entry is FlowNode => entry.node !== undefined));
+const refineCards = computed(() => all.value.filter((entry): entry is FlowRefining => entry.node === undefined));
+/** 连线两端的名字：矿用物品名，精炼节点就叫精炼 */
+const labelOf = (id: number) => (id === REFINERY ? i18n.t('plan.refine.source') : props.nameOf(Math.abs(id)));
+const share = (typeID: number) => Math.round(refinedShare(props.refined, typeID) * 100);
 
 // ---- 高亮 ----
 const focus = defineModel<number>('focus');
@@ -107,7 +125,7 @@ const legText = (leg: FreightLeg) =>
   ].join(' · ');
 const edgeTitle = (edge: { from: number; to: number; quantity: number }) => {
   const leg = props.legOf(edge.from, edge.to);
-  return `${props.nameOf(edge.from)} → ${props.nameOf(edge.to)}: ${whole(edge.quantity)}${leg ? `\n${legText(leg)}` : ''}`;
+  return `${labelOf(edge.from)} → ${labelOf(edge.to)}: ${whole(edge.quantity)}${leg ? `\n${legText(leg)}` : ''}`;
 };
 /** 要运输的连线，在起点旁画一个标记 */
 const marks = computed(() =>
@@ -184,6 +202,10 @@ watch(layout, async (next, previous) => {
   const room = after.x > 0 ? Math.min(STEP * scale.value, Math.max(0, el.clientWidth - 24 - GEOMETRY.cardWidth * scale.value)) : 0;
   el.scrollTo(after.x * scale.value - Math.max(x, room), after.y * scale.value - y);
 });
+const setRefined = (typeID: number, on: boolean) => {
+  anchor = typeID;
+  emit('refine', typeID, on);
+};
 const setMethod = (typeID: number, method: 'buy' | 'build') => {
   anchor = typeID;
   emit('method', typeID, method);
@@ -272,7 +294,7 @@ const toggle = (typeID: number) => {
             @keydown.enter.self="toggleFocus(entry.typeID)"
             @keydown.space.self.prevent="toggleFocus(entry.typeID)"
           >
-            <div v-if="entry.uses > 1 || entry.node.fromStock > 0 || freight?.has(entry.typeID)" class="plan-flow-chips">
+            <div v-if="entry.uses > 1 || entry.node.fromStock > 0 || share(entry.typeID) > 0 || freight?.has(entry.typeID)" class="plan-flow-chips">
               <span v-if="freight?.has(entry.typeID)" class="plan-flow-chip is-freight"
                 >{{ freight.get(entry.typeID)!.cost === 0 ? i18n.t('plan.freight.chipTime', { time: formatJobDuration(freight.get(entry.typeID)!.seconds) }) : i18n.t('plan.cost.kind.freight') }}
                 <PriceText v-if="freight.get(entry.typeID)!.cost > 0" inline compact currency="" :value="freight.get(entry.typeID)!.cost"
@@ -280,7 +302,7 @@ const toggle = (typeID: number) => {
               <span v-if="entry.node.fromStock > 0" class="plan-flow-chip is-stock">{{
                 i18n.t('plan.tree.fromStock', { n: whole(entry.node.fromStock) })
               }}</span>
-              <span v-if="refinedShare(refined, entry.typeID) > 0" class="plan-flow-chip">{{ i18n.t('plan.refine.chip', { n: Math.round(refinedShare(refined, entry.typeID) * 100) }) }}</span>
+              <span v-if="share(entry.typeID) > 0" class="plan-flow-chip">{{ i18n.t('plan.refine.chip', { n: share(entry.typeID) }) }}</span>
               <span v-if="entry.uses > 1" class="plan-flow-chip">{{ i18n.t('plan.flow.uses', { n: entry.uses }) }}</span>
             </div>
             <button
@@ -333,6 +355,15 @@ const toggle = (typeID: number) => {
                 @change="(value) => emit('supply', entry.typeID, value === 'own')"
               />
             </div>
+            <div v-else-if="refinable.has(entry.typeID)" class="plan-flow-line" @click.stop>
+              <PlanSource
+                :value="isRefined(entry.typeID) ? 'refine' : 'buy'"
+                :options="refineSources"
+                :label="i18n.t('plan.tree.method')"
+                @change="(value) => setRefined(entry.typeID, value === 'refine')"
+              />
+              <span v-if="hintOf(entry.typeID)" class="plan-flow-save" :class="{ 'is-none': !hintOf(entry.typeID)!.good }" :title="hintOf(entry.typeID)!.text">{{ hintOf(entry.typeID)!.text }}</span>
+            </div>
             <div v-if="taskLocation(entry.node)" class="plan-flow-line plan-flow-task" @click.stop>
               <span class="num">{{ i18n.t('plan.tree.runs', { runs: whole(entry.node.runs) }) }}</span>
               <BlueprintLevels
@@ -348,6 +379,36 @@ const toggle = (typeID: number) => {
                 i18n.t('plan.flow.openTaskShort')
               }}</router-link>
             </div>
+          </div>
+          <div
+            v-for="entry in refineCards"
+            :key="entry.typeID"
+            class="plan-flow-card is-refine"
+            :class="{ 'is-dim': dimmed(entry.typeID), 'is-focus': focus === entry.typeID }"
+            :style="{
+              left: `${layout.nodes.get(entry.typeID)!.x}px`,
+              top: `${layout.nodes.get(entry.typeID)!.y}px`,
+              width: `${GEOMETRY.cardWidth}px`,
+              height: `${layout.nodes.get(entry.typeID)!.h}px`,
+            }"
+            tabindex="0"
+            :aria-label="labelOf(entry.typeID)"
+            :aria-pressed="focus === entry.typeID"
+            @click="toggleFocus(entry.typeID)"
+            @keydown.enter.self="toggleFocus(entry.typeID)"
+            @keydown.space.self.prevent="toggleFocus(entry.typeID)"
+          >
+            <button
+              v-if="entry.expandable"
+              type="button"
+              class="plan-flow-fold"
+              :aria-label="entry.expanded ? i18n.t('plan.flow.fold') : i18n.t('plan.flow.unfold')"
+              :title="entry.expanded ? i18n.t('plan.flow.fold') : i18n.t('plan.flow.unfold')"
+              @click.stop="toggle(entry.typeID)"
+            >
+              {{ entry.expanded ? '−' : '+' }}
+            </button>
+            <PlanRefineCard :mix="refined!" :ore="entry.ore" :name-of="nameOf" :system-name="systemName" @details="emit('details')" />
           </div>
         </div>
       </div>
@@ -455,6 +516,12 @@ const toggle = (typeID: number) => {
 }
 .plan-flow-card.is-root {
   border-color: var(--accent);
+}
+.plan-flow-card.is-refine {
+  border-style: dashed;
+}
+.plan-flow-save.is-none {
+  color: var(--muted);
 }
 .plan-flow-card.is-focus {
   box-shadow: 0 0 0 2px var(--accent);
