@@ -4,7 +4,7 @@ import { buildPiGraph } from '@/shared/planetary/graph';
 import { assignJobs, type CrewMember } from '../assign';
 import { bomOf } from '../bom';
 import { costBreakdown } from '../breakdown';
-import { planFreight, planTransport, type FreightSites, type LegContext } from '../freight';
+import { defaultLeg, legKey, planFreight, planTransport, type FreightSites, type LegContext } from '../freight';
 import { currentWay, planetaryChoice, planetaryColonies, planetaryGroups, planetaryRecipes, planetaryScope, planetaryTaxes, withTaxes, type PlanetaryRules, type PlanetaryWay } from '../planetary';
 import { summarizePlan, tradeRates } from '../profit';
 import { resolvePlan } from '../resolve';
@@ -61,6 +61,8 @@ const planOf = ({ target = [COOLANT, 100], way = 'mine', make, rules = rulesWith
       env,
       targets: [{ typeID: target[0], quantity: target[1] }],
       overrides,
+      // 和页面一样：目标自己造，没选过的都买
+      autoMethod: (typeID) => (typeID === target[0] ? 'build' : 'buy'),
       planetarySeconds: 7 * DAY,
       selfSources: Object.fromEntries(mine.map((typeID) => [typeID, { ...newSelfSource('pi'), unitCost: 5 }])),
     });
@@ -159,18 +161,20 @@ describe('执行步骤和地点', () => {
   const volumes = new Map([...prices.keys()].map((id) => [id, 1]));
   const runOf = (input: Input) => {
     const { plan } = planOf(input);
-    const freightInput = { sites, state: { legs: {} }, volumes, materialPrices: prices, productPrices: prices, contexts: new Map<string, LegContext>() };
+    const byCourier = { ...defaultLeg(), mode: 'courier' as const };
+    const legs = Object.fromEntries([legKey('in', JITA, PLANET), legKey('move', PLANET, HOME)].map((key) => [key, byCourier]));
+    const freightInput = { sites, state: { legs }, volumes, materialPrices: prices, productPrices: prices, contexts: new Map<string, LegContext>() };
     const freight = planFreight(plan, freightInput);
     const transport = planTransport(plan, freight, sites);
     const assignment = assignJobs({ plan, book: baseBook, members: [member], transport });
     const steps = buildSteps({ plan, freight, sites, freightInput, assignment, shopping: shoppingLines(plan, prices), targets: plan.targets, delivered: assignment.makespan, netPrice: () => 1, now: 0, revision: 0 });
-    return { plan, run: startRun(steps, plan, sites, openLinks(sites, () => 'none'), 0) };
+    return { plan, run: startRun(steps, plan, sites, openLinks(sites, (key) => legs[key]?.mode ?? 'none'), 0) };
   };
 
   it('进口加工：买、运到行星、生产、运到制造地点、再开任务', () => {
     const { plan, run } = runOf({ target: [FUEL, 40], way: 'import' });
     const step = run.steps.find((entry) => entry.kind === 'planet')!;
-    expect(step.gives).toEqual([{ typeID: COOLANT, quantity: plan.nodes.get(COOLANT)!.produced, place: PLANET }]);
+    expect(step.gives).toEqual([{ typeID: COOLANT, quantity: plan.nodes.get(COOLANT)!.produced, place: PLANET, cost: plan.nodes.get(COOLANT)!.produced * prices.get(COOLANT)! }]);
     expect(step.takes.map((flow) => [flow.typeID, flow.place])).toEqual([[WATER, PLANET], [ELECTROLYTES, PLANET]]);
     expect(step.end - step.start).toBe(7 * DAY * 1000);
     expect(step.cost).toBeCloseTo(planetaryGroups(plan)[0]!.tax);
