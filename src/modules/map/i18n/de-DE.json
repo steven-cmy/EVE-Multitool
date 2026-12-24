@@ -460,6 +460,62 @@
         "version": "Dieser Link stammt aus einer neueren Version. Lade die Seite neu und öffne ihn noch einmal.",
         "broken": "Der Link ist unvollständig oder beschädigt. Bitte um eine neue Kopie."
       }
+    },
+    "nav": {
+      "start": "Navigation starten",
+      "active": "Navigation läuft",
+      "arrived": "Angekommen",
+      "close": "Schließen",
+      "stop": "Navigation beenden",
+      "startNote": "Aktualisiert Restzeit und Ankunft anhand des Systems deines Charakters. Erfordert eine Autorisierung. Ohne Schiffsauswahl gilt dein aktuelles Schiff.",
+      "needLogin": "Die Navigation liest Charakterdaten. Melde dich an und erlaube: {scopes}.",
+      "needScope": "{name} fehlen noch diese Berechtigungen: {scopes}.",
+      "took": "{system} nach {time} erreicht.",
+      "nextGate": "Nächstes System: durchs Sternentor",
+      "nextJump": "Nächstes System: Sprung über {ly} Lj",
+      "remaining": "Restzeit",
+      "eta": "Ankunft",
+      "cooldown": "Sprung-Cooldown",
+      "fatigue": "Sprungermüdung",
+      "timerEsi": "Cooldown und Ermüdung stammen aus der ESI und können bis zu 5 Minuten alt sein.",
+      "timerGuess": "Cooldown und Ermüdung sind ab dem Sprung geschätzt, bis die ESI aktualisiert.",
+      "ready": "Sprungbereit",
+      "left": "bis zum Tor (geschätzt)",
+      "over": "länger als geschätzt",
+      "cooling": "bis der Cooldown endet und du springen kannst",
+      "resting": "warten, bis die Ermüdung sinkt",
+      "docked": "Angedockt oder offline läuft die Zeit nicht",
+      "pace": {
+        "manual": "Geschätzt für manuelles Fliegen, anhand deiner tatsächlichen Zeit pro System.",
+        "autopilot": "Geschätzt für den Autopiloten, anhand deiner tatsächlichen Zeit pro System.",
+        "unknown": "Noch ist unklar, ob du manuell oder mit Autopilot fliegst. Gerechnet wird mit manuellem Fliegen, angepasst an dein Tempo."
+      },
+      "away": "{system} liegt nicht auf der Route.",
+      "replan": "Von hier neu planen",
+      "goBack": "Zurück zur Route",
+      "otherShip": "Du fliegst {now}, Zeiten und Route gelten aber für {planned}.",
+      "useShip": "Für dieses Schiff neu berechnen",
+      "offline": "Der Charakter ist offline. Die Zeit ist angehalten und läuft nach dem Einloggen weiter.",
+      "suspended": "Der Charakter ist seit über 15 Minuten offline. Der Standort wird nicht mehr abgefragt.",
+      "resume": "Navigation fortsetzen",
+      "trouble": {
+        "auth": "Die Autorisierung ist abgelaufen oder fehlt. Der Standort wird nicht mehr aktualisiert. Bitte neu autorisieren.",
+        "limited": "Die ESI begrenzt gerade Anfragen. Neuer Versuch folgt automatisch. Die Zeiten beruhen auf dem letzten Standort.",
+        "lost": "Der Standort ist nicht abrufbar. Neuer Versuch folgt automatisch. Die Zeiten beruhen auf dem letzten Standort."
+      },
+      "failure": {
+        "ship": "Schiffsdaten konnten nicht geladen werden. Versuche es erneut.",
+        "route": "Von hier gibt es mit diesem Schiff und deinen Ausschlüssen keine Route. Die bisherige Route bleibt unverändert.",
+        "back": "Kein Weg durch Sternentore führt zurück zur Route.",
+        "esi": "Charakterdaten konnten nicht gelesen werden. Versuche es erneut."
+      },
+      "camps": "Tore voraus mit Gatecamp in der letzten Stunde: {count}.",
+      "campsNew": "Seit dem Start der Navigation gab es neue Abschüsse.",
+      "campsOld": "Ältere Gatecamps voraus: {count} Tore",
+      "detour": "Gatecamps meiden und neu planen",
+      "waypoints": "Der Autopilot im Spiel wählt die Route nach den Einstellungen des Clients. Sende jedes kommende Torsystem ans Spiel, damit er dieser Route folgt.",
+      "list": "Übrig: {gates} Tore, {jumps} Sprünge",
+      "note": "Die ESI liefert nur das aktuelle System, weder Warpfortschritt noch Autopilotstatus. Der Countdown im System ist geschätzt und wird beim Eintritt ins nächste korrigiert. Ankunft heißt Eintritt ins Zielsystem. Der Anflug des Autopiloten ans Tor ist enthalten, seine Reaktionsverzögerung nicht, da verlässliche Werte fehlen."
     }
   }
 }

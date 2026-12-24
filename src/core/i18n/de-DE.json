@@ -206,7 +206,9 @@
       "fittingsRead": "Im Spiel gespeicherte Ausrüstungen lesen",
       "fittingsWrite": "Ausrüstungen im Spiel speichern und löschen",
       "clones": "Klon-Standorte lesen",
-      "contracts": "Eigene Verträge lesen"
+      "contracts": "Eigene Verträge lesen",
+      "online": "Onlinestatus lesen",
+      "fatigue": "Sprungermüdung lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

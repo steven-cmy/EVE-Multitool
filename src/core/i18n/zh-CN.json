@@ -206,7 +206,9 @@
       "fittingsRead": "读取游戏内保存的装配",
       "fittingsWrite": "保存、删除游戏内装配",
       "clones": "读取克隆体位置",
-      "contracts": "读取自己的合同"
+      "contracts": "读取自己的合同",
+      "online": "读取是否在线",
+      "fatigue": "读取跳跃疲劳"
     },
     "errors": {
       "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",

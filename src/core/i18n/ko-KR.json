@@ -206,7 +206,9 @@
       "fittingsRead": "게임에 저장된 피팅 읽기",
       "fittingsWrite": "게임 내 피팅 저장 및 삭제",
       "clones": "클론 위치 읽기",
-      "contracts": "내 계약 읽기"
+      "contracts": "내 계약 읽기",
+      "online": "접속 여부 읽기",
+      "fatigue": "점프 피로도 읽기"
     },
     "errors": {
       "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",

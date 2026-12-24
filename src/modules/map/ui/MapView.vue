@@ -24,7 +24,7 @@
                 :aria-expanded="panel === id"
                 :data-test="`panel-${id}`"
                 @click="panel = panel === id ? '' : id"
-                >{{ id === 'display' ? displaySummary : $t(`map.tabs.${id}`) }}</n-button
+                >{{ panelLabel(id) }}</n-button
               >
             </div>
             <ul v-if="legend || campLegend.length" class="legend">
@@ -112,9 +112,18 @@
               @dismiss="dismissShared"
               @select="(id) => select(id, true)"
             />
+            <NavPanel
+              v-else-if="panel === 'route' && nav.active.value"
+              :nav="nav"
+              :universe="universe"
+              :camps="gateCamps"
+              :lang="lang"
+              @select="(id) => select(id, true)"
+            />
             <RoutePanel
               v-else-if="panel === 'route'"
               :plan="plan"
+              :nav="nav"
               :universe="universe"
               :mode="routeMode"
               :can-hand-back="canHandBack"
@@ -298,6 +307,7 @@ import {
   shareText,
   type SharedFailure,
 } from '../domain/shareRoute';
+import { nodeAt, nodesOf } from '../domain/navigation';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
 import { gateKey, NOTHING_TO_AVOID } from '@/shared/route/routeAvoid';
@@ -310,6 +320,7 @@ import { CAMP_COLOR, CAMP_KINDS, campKinds, campsOnPath } from '../domain/camps'
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
+import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
@@ -320,6 +331,7 @@ import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
 import { useGateCamps } from './useGateCamps';
 import { useHoldings } from './useHoldings';
+import { useNavigation } from './useNavigation';
 import { useRoutePlan } from './useRoutePlan';
 import { useSources } from './useSources';
 
@@ -468,6 +480,37 @@ const plan = useRoutePlan(
   },
 );
 const stops = plan.stops;
+
+// ---- 导航 ----
+const nav = useNavigation({
+  plan,
+  universe,
+  graph,
+  distance: gateDistance,
+  mode: routeMode,
+  resume: !shared && !query('key'),
+});
+if (nav.active.value) panel.value ||= 'route';
+const panelLabel = (id: (typeof PANELS)[number]) => {
+  if (id === 'display') return displaySummary.value;
+  return i18n.t(id === 'route' && nav.active.value ? 'map.nav.active' : `map.tabs.${id}`);
+};
+/** 导航时图上画的路线：走过的变暗，下一段变亮 */
+const navPath = computed(() => {
+  const now = nav.state.value;
+  if (!now) return undefined;
+  return {
+    steps: now.steps,
+    at: now.at,
+    away: now.away,
+    here: now.away ?? nodeAt(now.steps, now.at),
+  };
+});
+const navLine = computed((before?: string) => {
+  const path = navPath.value;
+  const text = path ? [path.at, path.here, ...nodesOf(path.steps)].join() : '';
+  return before === text ? before : text;
+});
 
 // ---- 分享 ----
 const shareLink = computed(() => {
@@ -771,6 +814,10 @@ const centroidLabels = (
 
 /** 过门段和跳跃段的颜色，和路线面板里一致 */
 const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
+/** 导航：下一段、走过的，和现在的位置 */
+const NEXT_COLOR = { gate: '#c9f7ff', jump: '#ffe0bd' };
+const PASSED_COLOR = '#3d4a5c';
+const HERE_COLOR = '#5dff8f';
 
 /** 画在图上的堵门：先画旧的，同一道门新的在上面；超过 1 小时的颜色变暗 */
 const campMarks = computed(() =>
@@ -817,18 +864,32 @@ const highlight = () => {
   );
   entries.push(...stops.value.map((id) => ({ id, color: '#35e0ff' })));
   if (selected.value) entries.push({ id: selected.value, color: '#ffffff' });
+  const going = navPath.value;
+  if (going) entries.push({ id: going.here, color: HERE_COLOR });
   map.setRings(entries);
-  const { systems: ids, kinds } = plan.path.value;
-  map.setRoute(
-    ids,
-    kinds.map((kind) => LEG_COLOR[kind]),
-  );
+  if (going) {
+    map.setRoute(
+      nodesOf(going.steps),
+      going.steps.map((step, index) => {
+        if (index < going.at) return PASSED_COLOR;
+        return index === going.at ? NEXT_COLOR[step.kind] : LEG_COLOR[step.kind];
+      }),
+      going.at,
+    );
+  } else {
+    const { systems: ids, kinds } = plan.path.value;
+    map.setRoute(
+      ids,
+      kinds.map((kind) => LEG_COLOR[kind]),
+    );
+  }
   map.setSphere(plan.range.value ? plan.jumpFrom.value : undefined, plan.range.value ?? 0);
   // 跳跃落地的每一站都要停，都写名称
   map.setPinned([
     ...(selected.value ? [selected.value] : []),
     ...stops.value,
     ...plan.landings.value,
+    ...(going ? [going.here, nodeAt(going.steps, going.at + 1)] : []),
   ]);
 };
 
@@ -1096,7 +1157,18 @@ watch(coloring, async (next) => {
   paint();
 });
 watch(
-  [panel, selected, stops, avoid, marks, plan.path, plan.inRange, plan.matching, plan.range],
+  [
+    panel,
+    selected,
+    stops,
+    avoid,
+    marks,
+    plan.path,
+    plan.inRange,
+    plan.matching,
+    plan.range,
+    navLine,
+  ],
   highlight,
 );
 watch(campMarks, paintCamps);

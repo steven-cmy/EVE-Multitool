@@ -460,6 +460,62 @@
         "version": "Ce lien vient d’une version plus récente. Actualisez la page puis rouvrez-le.",
         "broken": "Le lien est incomplet ou endommagé. Demandez une nouvelle copie."
       }
+    },
+    "nav": {
+      "start": "Démarrer la navigation",
+      "active": "Navigation en cours",
+      "arrived": "Arrivé",
+      "close": "Fermer",
+      "stop": "Arrêter la navigation",
+      "startNote": "Met à jour le temps restant et l’arrivée selon le système de votre personnage. Une autorisation est nécessaire. Sans vaisseau choisi, votre vaisseau actuel est utilisé.",
+      "needLogin": "La navigation lit les données du personnage. Connectez-vous et autorisez : {scopes}.",
+      "needScope": "Il manque ces autorisations à {name} : {scopes}.",
+      "took": "Arrivé dans {system} en {time}.",
+      "nextGate": "Système suivant : par le portail",
+      "nextJump": "Système suivant : saut de {ly} al",
+      "remaining": "Temps restant",
+      "eta": "Arrivée prévue",
+      "cooldown": "Délai avant saut",
+      "fatigue": "Fatigue de saut",
+      "timerEsi": "Le délai et la fatigue viennent de l’ESI et peuvent dater de 5 minutes.",
+      "timerGuess": "Le délai et la fatigue sont estimés depuis le saut, jusqu’à la mise à jour de l’ESI.",
+      "ready": "Saut possible",
+      "left": "avant le portail (estimation)",
+      "over": "de plus que l’estimation",
+      "cooling": "avant la fin du délai et le saut",
+      "resting": "attente pour réduire la fatigue",
+      "docked": "Le temps est arrêté à quai ou hors ligne",
+      "pace": {
+        "manual": "Estimation en pilotage manuel, d’après votre temps réel par système.",
+        "autopilot": "Estimation en pilote automatique, d’après votre temps réel par système.",
+        "unknown": "Impossible de dire encore si vous pilotez à la main ou en automatique. Calcul en manuel, ajusté à votre rythme réel."
+      },
+      "away": "{system} n’est pas sur l’itinéraire.",
+      "replan": "Recalculer d’ici",
+      "goBack": "Rejoindre l’itinéraire",
+      "otherShip": "Vous pilotez {now}, mais les temps et l’itinéraire sont calculés pour {planned}.",
+      "useShip": "Recalculer pour ce vaisseau",
+      "offline": "Le personnage est hors ligne. Le temps est en pause et reprendra à la connexion.",
+      "suspended": "Le personnage est hors ligne depuis plus de 15 minutes. La position n’est plus lue.",
+      "resume": "Reprendre la navigation",
+      "trouble": {
+        "auth": "L’autorisation a expiré ou manque. La position n’est plus mise à jour. Autorisez de nouveau.",
+        "limited": "L’ESI limite les requêtes. Nouvel essai automatique. Les temps partent de la dernière position connue.",
+        "lost": "Position du personnage indisponible. Nouvel essai automatique. Les temps partent de la dernière position connue."
+      },
+      "failure": {
+        "ship": "Impossible de charger les données du vaisseau. Réessayez.",
+        "route": "Aucun itinéraire depuis cette position avec ce vaisseau et ce que vous évitez. L’itinéraire actuel est inchangé.",
+        "back": "Aucun chemin par les portails ne rejoint l’itinéraire.",
+        "esi": "Impossible de lire les données du personnage. Réessayez."
+      },
+      "camps": "Portails devant vous avec un gate camp depuis moins d’une heure : {count}.",
+      "campsNew": "Il y a eu de nouveaux kills depuis le début de la navigation.",
+      "campsOld": "Gate camps plus anciens devant vous : {count} portails",
+      "detour": "Éviter les gate camps et recalculer",
+      "waypoints": "Le pilote automatique du jeu choisit sa route selon les réglages du client. Envoyez au jeu chaque prochain système à portail pour qu’il suive cet itinéraire.",
+      "list": "Reste : {gates} portails, {jumps} sauts",
+      "note": "L’ESI n’indique que le système actuel, ni la progression du warp ni l’état du pilote automatique. Le décompte dans un système est estimé, puis corrigé à l’entrée du suivant. L’arrivée correspond à l’entrée dans le système final. L’approche du portail en pilote automatique est comprise ; son délai de réaction ne l’est pas, faute de valeur fiable."
     }
   }
 }

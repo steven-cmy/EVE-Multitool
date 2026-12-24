@@ -16,6 +16,10 @@ export const SCOPE_CHARACTER_ORDERS = 'esi-markets.read_character_orders.v1';
 export const SCOPE_LOCATION = 'esi-location.read_location.v1';
 /** 读当前驾驶的舰船（日志分析里按当前配装算理论 DPS；配装本身读资产） */
 export const SCOPE_SHIP = 'esi-location.read_ship_type.v1';
+/** 读角色是否在线（星图导航，下线时停止读取位置） */
+export const SCOPE_ONLINE = 'esi-location.read_online.v1';
+/** 读跳跃疲劳（星图导航） */
+export const SCOPE_FATIGUE = 'esi-characters.read_fatigue.v1';
 /** 行星开发殖民地（只读：只用 GET /characters/{id}/planets 与其详情，不调用任何写入口） */
 export const SCOPE_PLANETS = 'esi-planets.manage_planets.v1';
 
@@ -57,6 +61,8 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_CHARACTER_ORDERS, desc: 'sso.scopes.characterOrders' },
   { scope: SCOPE_LOCATION, desc: 'sso.scopes.location' },
   { scope: SCOPE_SHIP, desc: 'sso.scopes.ship' },
+  { scope: SCOPE_ONLINE, desc: 'sso.scopes.online' },
+  { scope: SCOPE_FATIGUE, desc: 'sso.scopes.fatigue' },
   { scope: SCOPE_PLANETS, desc: 'sso.scopes.planets' },
   { scope: SCOPE_CLONES, desc: 'sso.scopes.clones' },
   { scope: SCOPE_CONTRACTS, desc: 'sso.scopes.contracts' },
