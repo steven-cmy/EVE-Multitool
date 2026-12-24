@@ -1498,6 +1498,11 @@
       "option": "{name} (needs a sale price)",
       "objective": "This goal needs sale prices, so it does not apply now. No sale price: {names}. Enter one, or use lowest cost, shortest time or least capital tied up.",
       "minProfit": "Without a sale price, the minimum profit is ignored."
+    },
+    "sale": {
+      "custom": "Custom",
+      "none": "No sale price, click to enter",
+      "note": "Sale price for this plan only. Other plans and material prices are not affected."
     }
   },
   "prices": {

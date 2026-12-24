@@ -411,6 +411,10 @@ export function usePlan() {
   );
   const materialPrices = industryPrices.prices.materials;
   const productPrices = industryPrices.prices.products;
+  /** 成品按多少钱卖：自定义的先用。囤货和自产按卖掉算的价值仍看 productPrices */
+  const salePrices = computed<ReadonlyMap<number, number>>(
+    () => new Map([...productPrices.value, ...Object.entries(store.state.salePrices).map(([typeID, price]) => [Number(typeID), price] as const)]),
+  );
   const priceProgress = industryPrices.progress;
 
   // ---- 物流 ----
@@ -426,7 +430,7 @@ export function usePlan() {
     state: store.state.freight,
     volumes: freightData.volumes.value,
     materialPrices: materialPrices.value,
-    productPrices: productPrices.value,
+    productPrices: salePrices.value,
     contexts: freightData.contexts.value,
   }));
   const usedPile = (target: ResolvedPlan) => (pileStock.value.size ? pileUse(target, pilePlace.value, stockpile.items, materialPrices.value) : undefined);
@@ -628,7 +632,7 @@ export function usePlan() {
   const summarize = (target: ResolvedPlan) => {
     const mix = mixFor(target);
     const moved = freightOf(target, mix);
-    return summarizePlan(target, refinedPrices(target, materialPrices.value, mix), productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock), refining: mix });
+    return summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, pile: withPileFreight(usedPile(target), moved.stock), refining: mix });
   };
   const freight = computed(() => (plan.value && refining.value ? freightOf(plan.value, refining.value) : baseFreight.value));
   /** 这份计划用掉的囤货 */
@@ -879,7 +883,7 @@ export function usePlan() {
         buyEvery: store.state.buyEvery,
         links,
         netPrice: (typeID) => {
-          const price = productPrices.value.get(typeID);
+          const price = salePrices.value.get(typeID);
           return price === undefined ? undefined : price * share;
         },
         now: at,
@@ -997,7 +1001,7 @@ export function usePlan() {
       });
       const mix = mixFor(target);
       const moved = planFreight(target, { ...freightInput.value, refining: mix });
-      const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), productPrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, refining: mix });
+      const total = summarizePlan(target, refinedPrices(target, materialPrices.value, mix), salePrices.value, rates.value, { brokerApplies: brokerApplies.value, freight: moved, refining: mix });
       const placed = members.value.length
         ? assignJobs({ plan: target, book: book.value, members: members.value, manual: {}, transport: planTransport(target, moved, freightSites.value, mix) })
         : undefined;
@@ -1077,6 +1081,7 @@ export function usePlan() {
     industryPrices,
     materialPrices,
     productPrices,
+    salePrices,
     fees,
     universe,
     priceProgress,

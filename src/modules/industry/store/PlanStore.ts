@@ -253,11 +253,19 @@ export const usePlanStore = defineStore('PlanStore', () => {
     const target = state.value.targets.find((entry) => entry.typeID === typeID);
     if (target) target.quantity = Math.max(1, Math.floor(quantity) || 1);
   }
+  /** 成品的自定义单价；不给就用回市场价 */
+  function setSalePrice(typeID: number, price?: number) {
+    const rest = { ...state.value.salePrices };
+    delete rest[typeID];
+    state.value.salePrices = price !== undefined && Number.isFinite(price) && price > 0 ? { ...rest, [typeID]: price } : rest;
+  }
   function removeTarget(typeID: number) {
     state.value.targets = state.value.targets.filter((target) => target.typeID !== typeID);
+    setSalePrice(typeID);
   }
   function clearTargets() {
     state.value.targets = [];
+    state.value.salePrices = {};
   }
 
   /** 一次改掉所有组件的来源之前的样子，用来撤销；单独改过任何一个就不再保留 */
@@ -544,6 +552,7 @@ export const usePlanStore = defineStore('PlanStore', () => {
     load,
     addTarget,
     setTargetQuantity,
+    setSalePrice,
     removeTarget,
     clearTargets,
     setMethod,

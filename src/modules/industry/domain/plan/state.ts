@@ -70,6 +70,8 @@ export function parseCrew(raw: unknown): CrewState {
 export interface PlanState {
   version: 1;
   targets: PlanTarget[];
+  /** 成品的自定义单价，只在这份计划里代替市场价；同一种物品当材料用时不看它 */
+  salePrices: Record<number, number>;
   /** typeID → 买 / 造；自动不存 */
   overrides: Record<number, 'buy' | 'build'>;
   selfSources: Record<number, SelfSource>;
@@ -133,6 +135,7 @@ export interface PlanState {
 export const defaultPlanState = (): PlanState => ({
   version: 1,
   targets: [],
+  salePrices: {},
   overrides: {},
   selfSources: {},
   facilities: {
@@ -197,6 +200,17 @@ const positiveInt = (value: unknown): number | undefined =>
 
 const finiteNonNegative = (value: unknown, fallback = 0): number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+
+/** 只留现在的成品的，0 和负数不算价格 */
+function parseSalePrices(raw: unknown, targets: readonly PlanTarget[]): Record<number, number> {
+  const v = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    targets.flatMap(({ typeID }) => {
+      const price = optionalPrice(v[typeID]);
+      return price ? [[typeID, price]] : [];
+    }),
+  );
+}
 
 export function parsePlanState(raw: unknown): PlanState {
   const fallback = defaultPlanState();
@@ -263,6 +277,7 @@ export function parsePlanState(raw: unknown): PlanState {
   return {
     version: 1,
     targets,
+    salePrices: parseSalePrices(p.salePrices, targets),
     overrides,
     selfSources,
     facilities,

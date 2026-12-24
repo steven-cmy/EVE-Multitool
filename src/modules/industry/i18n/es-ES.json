@@ -1498,6 +1498,11 @@
       "option": "{name} (requiere precio de venta)",
       "objective": "Este objetivo necesita precios de venta, así que ahora no se aplica. Sin precio de venta: {names}. Introduce uno o usa menor coste, menor tiempo o menor capital inmovilizado.",
       "minProfit": "Sin precio de venta, no se tiene en cuenta el beneficio mínimo."
+    },
+    "sale": {
+      "custom": "Personalizado",
+      "none": "Sin precio de venta, haz clic para introducirlo",
+      "note": "Precio de venta solo para este plan. No afecta a otros planes ni a los precios de materiales."
     }
   },
   "prices": {

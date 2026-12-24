@@ -1498,6 +1498,11 @@
       "option": "{name} (Verkaufspreis nötig)",
       "objective": "Dieses Ziel braucht Verkaufspreise und ist gerade nicht anwendbar. Kein Verkaufspreis: {names}. Einen eingeben oder niedrigste Kosten, kürzeste Zeit oder geringste Kapitalbindung wählen.",
       "minProfit": "Ohne Verkaufspreis wird der Mindestgewinn nicht berücksichtigt."
+    },
+    "sale": {
+      "custom": "Eigener Preis",
+      "none": "Kein Verkaufspreis, zum Eingeben klicken",
+      "note": "Verkaufspreis nur für diesen Plan. Andere Pläne und Materialpreise bleiben unverändert."
     }
   },
   "prices": {

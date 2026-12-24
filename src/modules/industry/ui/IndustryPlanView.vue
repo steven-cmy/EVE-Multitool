@@ -204,6 +204,8 @@ const shareOf = (typeID: number, quantity: number): number | undefined => {
 };
 /** 一件成品的成本；已经做完、不在计划里的没有 */
 const unitCost = (typeID: number) => (plan.value?.nodes.has(typeID) ? (data.breakdown.value?.unit(typeID) ?? Number.NaN) : Number.NaN);
+/** 不看自定义售价时，这个成品按多少钱卖 */
+const listed = (typeID: number) => data.industryPrices.items.products.value.get(typeID);
 const score = computed<RowScore | undefined>(() => {
   if (sort.value === 'share') return shareOf;
   if (sort.value !== 'diff') return undefined;
@@ -505,9 +507,16 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
             <PriceCell
               :type-id="target.typeID"
               :name="nameOf(target.typeID)"
-              :item="data.industryPrices.items.products.value.get(target.typeID)"
+              :item="listed(target.typeID)"
               :loading="data.pricesLoading.value"
+              sale
+              :custom="store.state.salePrices[target.typeID]"
+              @custom="(price) => store.setSalePrice(target.typeID, price)"
             />
+            <template v-if="store.state.salePrices[target.typeID] !== undefined">
+              <span v-if="listed(target.typeID)">{{ i18n.t(`prices.origin.${listed(target.typeID)!.origin}`) }} <PriceText inline :value="listed(target.typeID)!.price" /></span>
+              <n-button size="tiny" quaternary @click="store.setSalePrice(target.typeID)">{{ i18n.t('prices.restore') }}</n-button>
+            </template>
           </span>
           <n-button
             size="tiny"
@@ -860,12 +869,16 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   list-style: none;
 }
 .plan-target-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
   font-size: var(--t-xs);
   color: var(--muted);
   white-space: nowrap;
 }
 .plan-targets li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
   padding: 2px var(--s2);
