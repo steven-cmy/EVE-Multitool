@@ -99,6 +99,24 @@ describe('地址栏', () => {
   });
 });
 
+it('定好的过门路线照走；有一道门不能走时改用自动路线', () => {
+  const ring = buildGateGraph([
+    [1, 2],
+    [2, 3],
+    [1, 5],
+    [5, 4],
+    [4, 3],
+  ]);
+  const picks = new Map([[legKey(1, 3), [5, 4]]]);
+  const go = (patch: Partial<MixedPlan>) =>
+    planLegs(systems, ring, { ...base, stops: [1, 3], kinds: ['gate'], picks, ...patch })[0];
+  expect(go({})).toMatchObject({ systems: [1, 5, 4, 3], picked: true });
+  expect(picksText([go({})!])).toBe('5,4');
+  expect(go({ limits: capital })!.systems).toEqual([1, 2, 3]);
+  const gates = new Set([gateKey(4, 5)]);
+  expect(go({ avoid: { systems: new Set(), gates } })!.systems).toEqual([1, 2, 3]);
+});
+
 describe('用时', () => {
   const flight = { align: 10, warp: 3, speed: 200 };
   it('途中按两座星门的真实距离，头尾和查不到的按平均', () => {

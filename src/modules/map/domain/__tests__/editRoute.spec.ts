@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { RouteLeg } from '@/shared/route/mixedRoute';
 import { loadAvoid, saveAvoid } from '../avoid';
 import {
+  foundDraft,
   gateFrom,
+  holdsText,
+  parseHolds,
   hopByGate,
   plainOffer,
   setKind,
@@ -73,6 +76,43 @@ describe('逐段改走法', () => {
         ['9>5', [4]],
       ]),
     });
+  });
+});
+
+describe('自动找到的路线', () => {
+  const step = (kind: 'gate' | 'jump', to: number, hold = 0) => ({ kind, to, hold });
+  it('连着的过门、跳跃各成一段；用户的途经点保留，其余是自动加的', () => {
+    const { draft: found, auto } = foundDraft(
+      [1, 4, 9],
+      [
+        step('jump', 2),
+        step('jump', 3, 2),
+        step('jump', 4),
+        step('gate', 5, 1),
+        step('gate', 6),
+        step('jump', 9),
+      ],
+    );
+    expect(found).toEqual({
+      stops: [1, 4, 6, 9],
+      kinds: ['jump', 'gate', 'jump'],
+      picks: new Map([
+        ['1>4', [2, 3]],
+        ['4>6', [5]],
+      ]),
+      holds: new Map([
+        ['1>4', [0, 2, 0]],
+        ['4>6', [1]],
+      ]),
+    });
+    expect(auto).toEqual([6]);
+    const text = holdsText(found.stops, found.holds);
+    expect(text).toBe('0,120,0_60_');
+    expect(parseHolds(text, found.stops)).toEqual(found.holds);
+    expect(holdsText(found.stops, new Map())).toBe('');
+    expect(parseHolds('5_x', found.stops).size).toBe(0);
+    // 改了一段的走法，那段不再多等，别的段照旧
+    expect(setKind(found, 0, 'gate').holds).toEqual(new Map([['4>6', [1]]]));
   });
 });
 

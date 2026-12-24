@@ -111,7 +111,7 @@
       "toJump": "Springen",
       "detour": "Von hier per Tor nach…",
       "detourTo": "Per Tor in welches System",
-      "shipForTime": "Schiff wählen, um die Zeit zu schätzen",
+      "shipForTime": "Schiff wählen, um Zeiten zu schätzen und Routen zu suchen",
       "shipFailed": "Schiffsdaten konnten nicht geladen werden. Wähle das Schiff später erneut.",
       "align": "Ausrichtzeit (s)",
       "pass": "Durchgangszeit (s)",
@@ -130,7 +130,27 @@
         "departure": "{from} ist ein Wurmlochsystem; von dort kann nicht gesprungen werden.",
         "entry": "Dieses Schiff kann nicht durch ein Sternentor nach {to}."
       },
-      "cooldownOnly": "Cooldown {cooldown}"
+      "cooldownOnly": "Cooldown {cooldown}",
+      "find": "Route suchen",
+      "findFastest": "Schnellste",
+      "findLimited": "Ermüdung begrenzen",
+      "maxFatigue": "Max. Ermüdung bei Ankunft (min)",
+      "startFatigue": "Ermüdung beim Start (min)",
+      "startCooldown": "Cooldown beim Start (min)",
+      "findRun": "Route suchen",
+      "findUndo": "Rückgängig",
+      "findNote": "Berücksichtigt Tore und Sprünge und wo längeres Warten insgesamt Zeit spart. Ersetzt die aktuellen Abschnitte; Start, Ziel und Wegpunkte bleiben. Das Ergebnis ist eine Näherung und kann etwas langsamer als die schnellste Route sein.",
+      "findPartial": "Die Route ist zu komplex für eine vollständige Suche. Dies ist die bisher schnellste.",
+      "findNone": "Mit den aktuellen Einstellungen wurde keine Route gefunden.",
+      "findTired": "Nicht möglich. Die niedrigste Ermüdung bei Ankunft ist hier {fatigue}.",
+      "findFailed": "Die Berechnung ist fehlgeschlagen. Bitte erneut versuchen.",
+      "speed": "Unterlichtgeschwindigkeit (m/s)",
+      "autopilot": "Mit Autopilot durch Tore",
+      "autopilotNote": "Der Autopilot beendet den Warp 10 km vor dem Tor und fliegt bis auf 2,5 km heran. Ohne Angabe gelten Navigation V und keine Module.",
+      "cooldownHold": "Cooldown {cooldown}, noch {wait} warten, davon {hold} extra zum Abbau der Ermüdung",
+      "waitFirst": "Vor dem Aufbruch {wait} warten",
+      "cooldownDone": "Cooldown {cooldown}, vor dem nächsten Sprung abgelaufen",
+      "settings": "Schiff, Skills und Ermüdung beim Start"
     },
     "jump": {
       "ship": "Schiff",
@@ -144,7 +164,7 @@
       "freighters": "Jump Freighters",
       "swap": "Ändern",
       "resetPicks": "Zurück zur automatischen Route",
-      "wait": "Wartezeit unterwegs (Cooldown)",
+      "wait": "Wartezeit unterwegs",
       "fatigue": "Sprungermüdung bei Ankunft",
       "duration": "{hours} h {minutes} min",
       "hopFuel": "{count} Isotope",
@@ -152,7 +172,7 @@
       "legs": "{before} + {after} Lj",
       "kills": "{count} Abschüsse in der letzten Stunde",
       "more": "Mehr anzeigen",
-      "assume": "Annahme: keine Ermüdung beim Start, Sprung sofort nach jedem Cooldown. Treibstoff wird pro Sprung aufgerundet, Module sind nicht berücksichtigt."
+      "assume": "Annahme: Sprung sofort nach jedem Cooldown, außer wo zusätzliches Warten angegeben ist. Treibstoff wird pro Sprung aufgerundet, Module sind nicht berücksichtigt."
     },
     "waypoint": {
       "send": "Wegpunkte ans Spiel senden",

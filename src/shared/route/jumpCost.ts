@@ -3,8 +3,11 @@
  * 燃料 = 光年 × 每光年用量 × 技能减免；官方没写怎么取整，这里每跳向上取整。
  * 冷却和疲劳按 EVE University：Jump drives；疲劳距离的倍率是 SDE 属性 jumpFatigueMultiplier（1971）。
  */
-const MAX_COOLDOWN = 30;
-const MAX_FATIGUE = 300;
+/** 上限，分钟 */
+export const MAX_COOLDOWN = 30;
+export const MAX_FATIGUE = 300;
+/** 疲劳低于这么多分钟时，按这么多算 */
+export const MIN_FATIGUE = 10;
 
 export const hopFuel = (lightYears: number, fuelPerLy: number): number =>
   Math.ceil(lightYears * fuelPerLy - 1e-9);
@@ -13,35 +16,15 @@ export const hopFuel = (lightYears: number, fuelPerLy: number): number =>
 export const skilledFuelPerLy = (base: number, conservation: number, jumpFreighters = 0): number =>
   base * (1 - 0.1 * conservation) * (1 - 0.1 * jumpFreighters);
 
+/** 跳完以后的计时，分钟。都按现实时间 1:1 消退 */
 export interface JumpTimer {
-  /** 跳完要等多少分钟才能再跳 */
+  /** 要等多久才能再跳 */
   cooldown: number;
-  /** 刚跳完时的疲劳（分钟） */
   fatigue: number;
-  /** 下一跳之前还要干等多少分钟：冷却减去路上过门用掉的 */
-  wait: number;
 }
 
-/**
- * 从没有疲劳开始，冷却一结束就跳；冷却和疲劳都按现实时间 1:1 消退，过门的时候也在走。
- * between 是每一跳之后、下一跳之前过门用掉的分钟数。
- */
-export function jumpTimers(
-  lightYears: readonly number[],
-  multiplier = 1,
-  between: readonly number[] = [],
-): JumpTimer[] {
-  let left = 0;
-  return lightYears.map((ly, index) => {
-    const effective = ly * multiplier;
-    const cooldown = Math.min(MAX_COOLDOWN, Math.max(left / 10, 1 + effective));
-    const fatigue = Math.min(MAX_FATIGUE, Math.max(left, 10) * (1 + effective));
-    const busy = between[index] ?? 0;
-    left = Math.max(0, fatigue - Math.max(cooldown, busy));
-    return { cooldown, fatigue, wait: Math.max(0, cooldown - busy) };
-  });
-}
-
-/** 全程要干等的分钟数；最后一跳之后不用等 */
-export const totalWait = (timers: readonly JumpTimer[]): number =>
-  timers.slice(0, -1).reduce((sum, timer) => sum + timer.wait, 0);
+/** 起跳时还有 fatigue 分钟疲劳，跳 effective 光年（已乘舰船的疲劳倍率） */
+export const afterJump = (fatigue: number, effective: number): JumpTimer => ({
+  cooldown: Math.min(MAX_COOLDOWN, Math.max(fatigue / 10, 1 + effective)),
+  fatigue: Math.min(MAX_FATIGUE, Math.max(fatigue, MIN_FATIGUE) * (1 + effective)),
+});

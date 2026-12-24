@@ -111,7 +111,7 @@
       "toJump": "Sauter",
       "detour": "D’ici, par portails vers…",
       "detourTo": "Vers quel système par portails",
-      "shipForTime": "Choisissez un vaisseau pour estimer la durée",
+      "shipForTime": "Choisissez un vaisseau pour estimer la durée et chercher un itinéraire",
       "shipFailed": "Les données du vaisseau n’ont pas pu être chargées. Choisissez-le de nouveau plus tard.",
       "align": "Temps d’alignement (s)",
       "pass": "Temps de passage (s)",
@@ -130,7 +130,27 @@
         "departure": "{from} est un système de trou de ver ; on ne peut pas sauter depuis là.",
         "entry": "Ce vaisseau ne peut pas emprunter un portail vers {to}."
       },
-      "cooldownOnly": "Délai {cooldown}"
+      "cooldownOnly": "Délai {cooldown}",
+      "find": "Chercher un itinéraire",
+      "findFastest": "Le plus rapide",
+      "findLimited": "Limiter la fatigue",
+      "maxFatigue": "Fatigue max. à l’arrivée (min)",
+      "startFatigue": "Fatigue au départ (min)",
+      "startCooldown": "Délai au départ (min)",
+      "findRun": "Chercher",
+      "findUndo": "Annuler",
+      "findNote": "Prend en compte les portails, les sauts et les endroits où attendre plus longtemps fait gagner du temps. Remplace les étapes actuelles ; départ, arrivée et points de passage ne changent pas. Résultat approché, parfois un peu plus lent que l’itinéraire optimal.",
+      "findPartial": "Itinéraire trop complexe pour une recherche complète. Voici le plus rapide trouvé.",
+      "findNone": "Aucun itinéraire trouvé avec ces réglages.",
+      "findTired": "Impossible. La fatigue la plus basse à l’arrivée est ici de {fatigue}.",
+      "findFailed": "Le calcul a échoué. Réessayez.",
+      "speed": "Vitesse subluminique (m/s)",
+      "autopilot": "Portails en pilote automatique",
+      "autopilotNote": "Le pilote automatique sort de warp à 10 km du portail puis s’approche à 2,5 km. Sans vitesse saisie : Navigation V et aucun module.",
+      "cooldownHold": "Délai {cooldown}, encore {wait} à attendre, dont {hold} de plus pour réduire la fatigue",
+      "waitFirst": "Attendre {wait} avant de partir",
+      "cooldownDone": "Délai {cooldown}, écoulé avant le prochain saut",
+      "settings": "Vaisseau, compétences et fatigue au départ"
     },
     "jump": {
       "ship": "Vaisseau",
@@ -144,7 +164,7 @@
       "freighters": "Transports de fret hyperspatiaux",
       "swap": "Changer",
       "resetPicks": "Revenir à la route automatique",
-      "wait": "Attente entre les sauts",
+      "wait": "Attente en chemin",
       "fatigue": "Fatigue de saut à l'arrivée",
       "duration": "{hours} h {minutes} min",
       "hopFuel": "{count} isotopes",
@@ -152,7 +172,7 @@
       "legs": "{before} + {after} al",
       "kills": "{count} destructions sur la dernière heure",
       "more": "Afficher plus",
-      "assume": "Calcul sans fatigue au départ et avec un saut dès la fin de chaque délai. Le carburant est arrondi au supérieur à chaque saut, sans tenir compte des modules."
+      "assume": "Calcul avec un saut dès la fin de chaque délai, sauf attente supplémentaire indiquée. Le carburant est arrondi au supérieur à chaque saut, sans tenir compte des modules."
     },
     "waypoint": {
       "send": "Envoyer la route au jeu",
