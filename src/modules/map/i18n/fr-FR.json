@@ -36,7 +36,8 @@
       "route": "Route",
       "marks": "Repères",
       "mine": "Mes biens",
-      "display": "Affichage"
+      "display": "Affichage",
+      "camps": "Gate camps"
     },
     "detail": {
       "empty": "Choisissez un système sur la carte ou recherchez-le.",
@@ -395,6 +396,33 @@
       "constellation": "Noms des constellations",
       "system": "Noms des systèmes solaires",
       "note": "Les noms des constellations et des systèmes apparaissent en zoomant ; ceux qui se chevauchent sont masqués. Le système sélectionné et les étapes d'une route gardent toujours leur nom."
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gate camp",
+        "smartbomb": "Camp à bombes de proximité"
+      },
+      "range": "Période",
+      "hours": "{hours} h",
+      "sameRange": "Comme sur la carte ({hours} h)",
+      "last": "Dernier kill il y a {ago}",
+      "gateTo": "portail vers",
+      "basis": "Base : {kills} kills en {span}, {victims} victimes, jusqu’à {attackers} attaquants.",
+      "smartbombs": "Dont avec des bombes de proximité : {count}.",
+      "interdictors": "Des interdicteurs ou des croiseurs d’interdiction lourds ont participé.",
+      "layer": "Afficher les gate camps sur la carte",
+      "updated": "Données mises à jour il y a {minutes} min.",
+      "none": "Aucun gate camp détecté ces {hours} dernières heures.",
+      "rule": "Un gate camp est retenu quand le même groupe tue au moins deux joueurs, l’un après l’autre, près du même portail. Après plus de 45 minutes d’arrêt, un retour compte comme un nouveau camp. Les grandes batailles de flottes sont exclues.",
+      "older": "Les camps dont le dernier kill date de plus d’une heure sont assombris sur la carte. Plus le kill est ancien, plus le groupe a de chances d’être parti.",
+      "notSafe": "Un portail non marqué n’est pas forcément sûr : un camp n’est détecté qu’après des kills.",
+      "unavailable": "Les données sur les gate camps sont indisponibles pour le moment. La carte et les routes fonctionnent, mais les camps ne sont ni marqués ni évités.",
+      "behind": "Les données de kills ont du retard. De nouveaux gate camps peuvent ne pas encore être marqués.",
+      "avoid": "Éviter les gate camps",
+      "blocked": "Aucune route ne reste si ces gate camps sont évités.",
+      "detour": "Sauts ajoutés pour éviter les gate camps : {count}.",
+      "passed": "Gate camps sur cette route : {count}",
+      "earlier": "Camps plus anciens sur cette période : {count}."
     }
   }
 }
