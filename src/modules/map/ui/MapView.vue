@@ -6,6 +6,9 @@
     </header>
     <div class="panel-body">
       <p v-if="failed" role="alert">{{ $t('map.failed') }}</p>
+      <p v-if="sharedError" role="alert" data-test="shared-error">
+        {{ $t(`map.share.error.${sharedError}`) }}
+      </p>
       <div class="layout">
         <div class="stage">
           <div class="frame">
@@ -98,12 +101,24 @@
               }}</n-checkbox>
               <p class="muted small">{{ $t('map.labels.note') }}</p>
             </div>
+            <SharedPreview
+              v-else-if="panel === 'route' && preview && shared"
+              :plan="plan"
+              :universe="universe"
+              :systems="sharedSystems(shared.draft)"
+              :avoid="avoid"
+              :camped="sharedCamped"
+              @accept="importShared"
+              @dismiss="dismissShared"
+              @select="(id) => select(id, true)"
+            />
             <RoutePanel
               v-else-if="panel === 'route'"
               :plan="plan"
               :universe="universe"
               :mode="routeMode"
               :can-hand-back="canHandBack"
+              :share-link="shareLink"
               :kills="sourceValues.kills"
               @mode="(value) => (routeMode = value)"
               @select="(id) => select(id, true)"
@@ -276,14 +291,22 @@ import {
 import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
 import { holdsText, parseHolds } from '../domain/editRoute';
+import {
+  keepThrough,
+  parseShared,
+  sharedSystems,
+  shareText,
+  type SharedFailure,
+} from '../domain/shareRoute';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
+import { gateKey, NOTHING_TO_AVOID } from '@/shared/route/routeAvoid';
 import { kindsText, parseKinds } from '@/shared/route/legKinds';
 import { parsePicks, picksText } from '@/shared/route/mixedRoute';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
-import { CAMP_COLOR, CAMP_KINDS, campKinds } from '../domain/camps';
+import { CAMP_COLOR, CAMP_KINDS, campKinds, campsOnPath } from '../domain/camps';
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
@@ -291,6 +314,7 @@ import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
+import SharedPreview from './SharedPreview.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
@@ -351,25 +375,35 @@ const PANELS = ['display', 'route', 'camps', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number] | '';
 /** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
 const oldJump = query('tab') === 'jump' || query('path') === 'jump';
+// 别人分享的路线：先预览，点导入才成为自己的
+const opened = query('r') ? parseShared(query('r')) : undefined;
+const shared = typeof opened === 'object' ? opened : undefined;
+const sharedError = ref<SharedFailure | undefined>(typeof opened === 'string' ? opened : undefined);
+const preview = ref(!!shared);
 const panel = ref<PanelID>(
-  query('tab') === 'jump' ? 'route' : (PANELS.find((id) => id === query('tab')) ?? ''),
+  shared || query('tab') === 'jump' ? 'route' : (PANELS.find((id) => id === query('tab')) ?? ''),
 );
-const from = ref<number | undefined>(Number(query('from')) || undefined);
-const to = ref<number | undefined>(Number(query('to')) || undefined);
-const via = ref<number[]>(numbers(query('via')));
+const sharedStops = shared?.draft.stops ?? [];
+const from = ref<number | undefined>(sharedStops[0] ?? (Number(query('from')) || undefined));
+const to = ref<number | undefined>(
+  sharedStops[sharedStops.length - 1] ?? (Number(query('to')) || undefined),
+);
+const via = ref<number[]>(shared ? sharedStops.slice(1, -1) : numbers(query('via')));
 /** 从别的工具带着路线打开时，只用那条路线自己的，不动本机记住的 */
 const avoid = ref<number[]>(query('avoid') || query('key') ? numbers(query('avoid')) : loadAvoid());
 watch(avoid, (ids) => query('key') || saveAvoid(ids));
 /** 堵门：图层、列表，和路线要避开的星门。从别的工具带着路线打开时，默认不避开 */
 const gateCamps = useGateCamps(!query('key'));
-const alsoAvoid = gateCamps.avoid;
+/** 预览时照原样显示，不受自己要避开的影响 */
+const planAvoided = computed(() => (preview.value ? [] : avoid.value));
+const alsoAvoid = computed(() => (preview.value ? NOTHING_TO_AVOID : gateCamps.avoid.value));
 const campsNow = gateCamps.now;
 const selectedCamps = computed(() =>
   gateCamps.camps.value.filter(
     (camp) => camp.systemId === selected.value || camp.destinationId === selected.value,
   ),
 );
-const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
+const routeMode = ref<RouteMode>(shared?.mode ?? ((query('mode') as RouteMode) || 'shortest'));
 const firstStops = [from.value, ...via.value, to.value].filter((id): id is number => !!id);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
 const playersOnly = ref(query('players') === '1');
@@ -397,26 +431,83 @@ const plan = useRoutePlan(
     from,
     to,
     via,
-    avoid,
+    avoid: planAvoided,
     mode: routeMode,
     alsoAvoid,
   },
   {
-    shipID: Number(query('ship')) || null,
-    calibration: level('jdc'),
-    conservation: level('jfc'),
-    freighters: level('jf'),
-    align: Number(query('align')) > 0 ? Number(query('align')) : null,
-    speed: Number(query('speed')) > 0 ? Number(query('speed')) : null,
-    auto: numbers(query('auto')),
-    holds: parseHolds(query('holds'), firstStops),
+    ...(shared
+      ? {
+          shipID: shared.ship ?? null,
+          calibration: shared.calibration,
+          conservation: shared.conservation,
+          freighters: shared.freighters,
+          align: shared.align ?? null,
+          speed: shared.speed ?? null,
+          auto: shared.auto,
+          ...shared.draft,
+        }
+      : {
+          shipID: Number(query('ship')) || null,
+          calibration: level('jdc'),
+          conservation: level('jfc'),
+          freighters: level('jf'),
+          align: Number(query('align')) > 0 ? Number(query('align')) : null,
+          speed: Number(query('speed')) > 0 ? Number(query('speed')) : null,
+          auto: numbers(query('auto')),
+          holds: parseHolds(query('holds'), firstStops),
+          // 还没选好起点和终点时，也要记住打开的是跳跃
+          kinds: parseKinds(
+            query('legs'),
+            Math.max(1, firstStops.length - 1),
+            oldJump ? 'jump' : 'gate',
+          ),
+          picks: parsePicks(numbers(query('mids')), firstStops),
+        }),
     filter: PLACE_FILTERS.find((id) => id === query('stop')) ?? 'any',
-    // 还没选好起点和终点时，也要记住打开的是跳跃
-    kinds: parseKinds(query('legs'), Math.max(1, firstStops.length - 1), oldJump ? 'jump' : 'gate'),
-    picks: parsePicks(numbers(query('mids')), firstStops),
   },
 );
 const stops = plan.stops;
+
+// ---- 分享 ----
+const shareLink = computed(() => {
+  const text = shareText({
+    legs: plan.legs.value,
+    holds: plan.holds.value,
+    auto: [...plan.auto.value],
+    mode: routeMode.value,
+    ship: plan.shipID.value ?? undefined,
+    calibration: plan.calibration.value ?? 0,
+    conservation: plan.conservation.value ?? 0,
+    freighters: plan.freighters.value ?? 0,
+    align: plan.align.value ?? undefined,
+    speed: plan.speed.value ?? undefined,
+  });
+  return (
+    text && new URL(router.resolve({ name: 'map', query: { r: text } }).href, location.href).href
+  );
+});
+const sharedCamped = computed(() => {
+  const gates = gateCamps.avoid.value.gates;
+  const camps = gateCamps.routeCamps.value.filter((camp) =>
+    gates.has(gateKey(camp.systemId, camp.destinationId)),
+  );
+  return plan.legs.value.some(
+    (leg) => leg.kind === 'gate' && campsOnPath(camps, leg.systems).length > 0,
+  );
+});
+const importShared = () => {
+  const draft = keepThrough(shared!.draft, new Set(avoid.value));
+  const known = new Set(shared!.draft.stops);
+  preview.value = false;
+  plan.load(draft, [...shared!.auto, ...draft.stops.filter((id) => !known.has(id))]);
+};
+const dismissShared = () => {
+  preview.value = false;
+  via.value = [];
+  from.value = to.value = undefined;
+  plan.shipID.value = null;
+};
 
 const urlState = [mode, coloringID, selected, panel, from, to, via, avoid, routeMode];
 const planState = [
@@ -431,45 +522,50 @@ const planState = [
   plan.kinds,
   plan.legs,
 ];
-watch([...urlState, ...planState, period, playersOnly, variantQuery, entityRef, entityDays], () => {
-  const next: Record<string, string> = {};
-  const put = (key: string, value: unknown) => {
-    if (value !== undefined && value !== null && value !== '') next[key] = String(value);
-  };
-  put('view', mode.value === '3d' ? '3d' : undefined);
-  put('color', coloringID.value === 'security' ? undefined : coloringID.value);
-  put('system', selected.value);
-  put('tab', panel.value);
-  put('legs', kindsText(plan.kinds.value));
-  put('from', from.value);
-  put('to', to.value);
-  put('via', via.value.join(','));
-  put('avoid', avoid.value.join(','));
-  put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
-  const ship = plan.shipID.value;
-  put('ship', ship);
-  put('align', ship ? plan.align.value : undefined);
-  put('speed', ship ? plan.speed.value : undefined);
-  put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
-  put('holds', holdsText(stops.value, plan.holds.value));
-  if (ship && plan.hasJump.value) {
-    put('jdc', plan.calibration.value);
-    put('jfc', plan.conservation.value !== 5 ? plan.conservation.value : undefined);
-    put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
-  }
-  put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
-  put('mids', picksText(plan.legs.value));
-  put('period', period.value === 1 ? undefined : period.value);
-  put('players', playersOnly.value ? 1 : undefined);
-  put('variant', coloring.value.variants ? variant.value : undefined);
-  if (coloringID.value === 'entity' && entityRef.value) {
-    put('entity', `${entityRef.value.kind}:${entityRef.value.id}`);
-    put('edays', entityDays.value === 30 ? undefined : entityDays.value);
-  }
-  put('use', user.use);
-  put('key', user.key);
-  router.replace({ query: next }).catch(() => undefined);
-});
+watch(
+  [...urlState, ...planState, preview, period, playersOnly, variantQuery, entityRef, entityDays],
+  () => {
+    // 还没导入时，地址栏留着分享链接
+    if (preview.value) return;
+    const next: Record<string, string> = {};
+    const put = (key: string, value: unknown) => {
+      if (value !== undefined && value !== null && value !== '') next[key] = String(value);
+    };
+    put('view', mode.value === '3d' ? '3d' : undefined);
+    put('color', coloringID.value === 'security' ? undefined : coloringID.value);
+    put('system', selected.value);
+    put('tab', panel.value);
+    put('legs', kindsText(plan.kinds.value));
+    put('from', from.value);
+    put('to', to.value);
+    put('via', via.value.join(','));
+    put('avoid', avoid.value.join(','));
+    put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
+    const ship = plan.shipID.value;
+    put('ship', ship);
+    put('align', ship ? plan.align.value : undefined);
+    put('speed', ship ? plan.speed.value : undefined);
+    put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
+    put('holds', holdsText(stops.value, plan.holds.value));
+    if (ship && plan.hasJump.value) {
+      put('jdc', plan.calibration.value);
+      put('jfc', plan.conservation.value !== 5 ? plan.conservation.value : undefined);
+      put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
+    }
+    put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
+    put('mids', picksText(plan.legs.value));
+    put('period', period.value === 1 ? undefined : period.value);
+    put('players', playersOnly.value ? 1 : undefined);
+    put('variant', coloring.value.variants ? variant.value : undefined);
+    if (coloringID.value === 'entity' && entityRef.value) {
+      put('entity', `${entityRef.value.kind}:${entityRef.value.id}`);
+      put('edays', entityDays.value === 30 ? undefined : entityDays.value);
+    }
+    put('use', user.use);
+    put('key', user.key);
+    router.replace({ query: next }).catch(() => undefined);
+  },
+);
 
 const systems = computed<ReadonlyMap<number, MapSystem>>(
   () => universe.value?.systems ?? new Map(),
@@ -972,6 +1068,13 @@ const loadDetail = () => {
 };
 
 watch([universe, graph], rebuild);
+// 链接里有不存在的星系
+watch(universe, (world) => {
+  if (!world || !preview.value) return;
+  if (sharedSystems(shared!.draft).every((id) => world.systems.has(id))) return;
+  sharedError.value = 'broken';
+  dismissShared();
+});
 watch(mode, () => {
   // 换 2D / 3D 时选中的星系留在画面中间，远近不变
   const zoom = map?.zoom;

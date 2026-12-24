@@ -443,6 +443,23 @@
       "detour": "Saltos añadidos para evitar gate camps: {count}.",
       "passed": "Gate camps en esta ruta: {count}",
       "earlier": "Camps anteriores en este periodo: {count}."
+    },
+    "share": {
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "blocked": "El navegador ha bloqueado la copia. Copia a mano el enlace de abajo.",
+      "note": "El enlace contiene los sistemas, los tramos, las esperas, la nave, los niveles de habilidad y la alineación y velocidad indicadas. No contiene personaje, fatiga, estructuras, sistemas que evitas ni ajustes de gate camps.",
+      "title": "Ruta compartida",
+      "intro": "Alguien ha compartido esta ruta. Solo será tuya cuando la importes.",
+      "changed": "Parte de esta ruta ya no es posible. Abajo se muestra la ruta recalculada.",
+      "avoided": "La ruta pasa por sistemas que evitas: {systems}. Seguirá siendo la misma tras importarla.",
+      "camped": "La ruta pasa por gate camps que evitas. Esos tramos se desviarán al importarla.",
+      "import": "Importar",
+      "dismiss": "No importar",
+      "error": {
+        "version": "Este enlace es de una versión más reciente. Recarga la página y ábrelo de nuevo.",
+        "broken": "El enlace está incompleto o dañado. Pide otra copia."
+      }
     }
   }
 }

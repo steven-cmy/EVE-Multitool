@@ -443,6 +443,23 @@
       "detour": "Avoiding gate camps adds jumps: {count}.",
       "passed": "Gate camps on this route: {count}",
       "earlier": "Earlier camps in this range: {count}."
+    },
+    "share": {
+      "copy": "Copy share link",
+      "copied": "Copied",
+      "blocked": "The browser blocked copying. Copy the link below by hand.",
+      "note": "The link contains the systems, legs, waiting times, ship, skill levels, and any align time and speed you entered. It does not contain your character, fatigue, structures, avoided systems or gate camp settings.",
+      "title": "Shared route",
+      "intro": "Someone shared this route. It becomes your route only after you import it.",
+      "changed": "Part of this route is no longer possible. The recalculated route is shown below.",
+      "avoided": "The route passes systems you avoid: {systems}. It will still follow the same path after importing.",
+      "camped": "The route passes gate camps you avoid. Those gate legs will be rerouted after importing.",
+      "import": "Import",
+      "dismiss": "Don’t import",
+      "error": {
+        "version": "This link was made by a newer version. Refresh the page and open it again.",
+        "broken": "The share link is incomplete or damaged. Ask for a new copy."
+      }
     }
   }
 }
