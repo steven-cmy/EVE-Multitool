@@ -229,6 +229,7 @@
           :targets="stops.slice(1)"
           :all="path.systems.slice(1)"
         />
+        <ShareRoute v-if="!failed" :link="shareLink" />
 
         <n-checkbox v-if="hasHidden" v-model:checked="expanded" size="small">{{
           $t('map.route.showAll')
@@ -403,6 +404,8 @@ import JumpAlternatives from './JumpAlternatives.vue';
 import PlaceTags from './PlaceTags.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import SystemLine from './SystemLine.vue';
+import ShareRoute from './ShareRoute.vue';
+import { useDuration } from './useDuration';
 import type { RoutePlanner } from './useRoutePlan';
 
 /** 路线：每一段过门或跳跃。有跳跃段时才出现跳跃的设置 */
@@ -411,6 +414,8 @@ const props = defineProps<{
   universe: Universe;
   mode: RouteMode;
   canHandBack: boolean;
+  /** 分享链接；路线还没算好时没有 */
+  shareLink?: string;
   /** 近 1 小时击杀；没取到时不显示 */
   kills?: ReadonlyMap<number, SystemKills>;
 }>();
@@ -492,14 +497,7 @@ const filterOptions = computed(() =>
 const pick = (id: number) => emit('select', id);
 const nameOf = (id: number) => props.universe.systems.get(id)?.name ?? String(id);
 const quantity = (value: number) => formatQuantity(value, i18n.locale.value);
-const duration = (seconds: number) => {
-  const total = Math.round(seconds);
-  if (total < 60) return i18n.t('map.route.seconds', { seconds: total });
-  const minutes = Math.round(total / 60);
-  return minutes < 60
-    ? i18n.t('map.route.minutes', { minutes })
-    : i18n.t('map.jump.duration', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
-};
+const duration = useDuration();
 /** 一段的跳数和用时 */
 const summary = (index: number) => {
   const leg = legs.value[index]!;
