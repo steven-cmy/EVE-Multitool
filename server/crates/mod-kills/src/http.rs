@@ -13,12 +13,13 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
+use crate::camps::CampBoard;
 use crate::db::{EntityFilter, EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
 use crate::fw::FactionWarfare;
 use crate::model::{
-    Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillFitItem, KillHeat,
-    KillHeatSystem, KillList, KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest,
-    ZkbRequestResult,
+    Copresence, CopresencePilot, CopresenceSystem, Kill, KillAttacker, KillCamp, KillCamps,
+    KillFitItem, KillHeat, KillHeatSystem, KillList, KillPosition, KillVictim, KillZkb,
+    KillsStatus, ZkbRequest, ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -27,6 +28,8 @@ use crate::zkb::{MAX_REQUEST_IDS, WANTED_TTL_SECS};
 pub struct KillsState {
     pub db: Arc<KillsDb>,
     pub retention_days: u32,
+    /// 堵门识别的最近一次结果，由后台任务更新
+    pub camps: Arc<CampBoard>,
     shares: ShareLimiter,
 }
 
@@ -35,6 +38,7 @@ impl KillsState {
         Self {
             db,
             retention_days,
+            camps: Arc::default(),
             shares: ShareLimiter::new(SHARES_PER_HOUR),
         }
     }
@@ -198,6 +202,19 @@ async fn heat(State(state): Shared, Query(query): Query<HeatQuery>) -> Response 
             "public, max-age=60",
         ),
         Err(failure) => database_error(&failure),
+    }
+}
+
+/// 近一小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/camps",
+    responses((status = 200, description = "堵门列表", body = KillCamps), (status = 503, description = "还没有算出结果"))
+)]
+async fn camps(State(state): Shared) -> Response {
+    match state.camps.latest() {
+        Some(camps) => cached(Json(&*camps).into_response(), "public, max-age=30"),
+        None => error(StatusCode::SERVICE_UNAVAILABLE, "gate camps not ready"),
     }
 }
 
@@ -703,6 +720,7 @@ pub fn routes(state: Arc<KillsState>) -> Router {
         .route("/fw", get(faction_warfare))
         .route("/window", get(window))
         .route("/heat", get(heat))
+        .route("/camps", get(camps))
         .route("/copresence/{id}", get(copresence))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
@@ -742,6 +760,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
     paths(
         window,
         heat,
+        camps,
         copresence,
         entity,
         one,
@@ -762,6 +781,8 @@ async fn faction_warfare(State(state): Shared) -> Response {
         CopresenceSystem,
         Kill,
         KillAttacker,
+        KillCamp,
+        KillCamps,
         KillFitItem,
         KillHeat,
         KillHeatSystem,

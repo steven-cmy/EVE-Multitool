@@ -381,6 +381,50 @@ pub struct KillHeat {
     pub systems: Vec<KillHeatSystem>,
 }
 
+/// 一处堵门：同一伙人在同一道星门上的多次独立击杀。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillCamp {
+    /// 星门所在的星系
+    pub system_id: i64,
+    pub gate_id: i64,
+    /// 星门通往的星系
+    pub destination_id: i64,
+    /// 窗口内的击杀数
+    pub kills: usize,
+    /// 其中互相独立的次数：同一个人的船和太空舱、一次交火里的多个受害者只算一次
+    pub incidents: usize,
+    /// 不同的受害者人数
+    pub victims: usize,
+    /// 参与过的攻击者人数
+    pub attackers: usize,
+    /// 玩家伤害过半来自立体炸弹的击杀数；武器资料暂时查不到时不出现
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub smartbomb_kills: Option<usize>,
+    /// 攻击者里有拦截舰或重型拦截巡洋舰的击杀数；舰船资料暂时查不到时不出现
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interdictor_kills: Option<usize>,
+    /// 窗口内第一次和最近一次击杀的时间（秒级时间戳）
+    pub first_at: i64,
+    pub last_at: i64,
+    /// 最近几封击杀的 ID，新的在前
+    pub kill_ids: Vec<i64>,
+}
+
+/// 近期的堵门。没有列出的星门不代表安全。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillCamps {
+    /// 计算时间（秒级时间戳），也是窗口的终点
+    pub generated_at: i64,
+    /// 往前看了多少秒
+    pub window_seconds: i64,
+    /// 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
+    pub caught_up_at: i64,
+    /// 按最近一次击杀从新到旧
+    pub camps: Vec<KillCamp>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KillsStatus {

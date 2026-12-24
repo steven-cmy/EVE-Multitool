@@ -40,6 +40,7 @@ pub const TABLE_TABLES: &[&str] = &[
     "dogmaAttributeCategories",
     "dogmaUnits",
     "mapRegions",
+    "mapStargates",
     "typeMaterials",
     "compressibleTypes",
     "blueprints",
