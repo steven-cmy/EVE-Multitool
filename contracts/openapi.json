@@ -410,7 +410,7 @@
     "/v1/kills/camps": {
       "get": {
         "tags": [],
-        "summary": "近一小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次。",
+        "summary": "近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；\n要看更短的时间，按 `lastAt` 筛选。",
         "operationId": "camps",
         "responses": {
           "200": {
@@ -2794,7 +2794,7 @@
       },
       "KillCamp": {
         "type": "object",
-        "description": "一处堵门：同一伙人在同一道星门上的多次独立击杀。",
+        "description": "一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。",
         "required": [
           "systemId",
           "gateId",
@@ -2821,7 +2821,7 @@
           "firstAt": {
             "type": "integer",
             "format": "int64",
-            "description": "窗口内第一次和最近一次击杀的时间（秒级时间戳）"
+            "description": "这次堵门里第一次和最近一次击杀的时间（秒级时间戳）"
           },
           "gateId": {
             "type": "integer",
@@ -2850,7 +2850,7 @@
           },
           "kills": {
             "type": "integer",
-            "description": "窗口内的击杀数",
+            "description": "这次堵门的击杀数",
             "minimum": 0
           },
           "lastAt": {
@@ -2883,6 +2883,7 @@
         "required": [
           "generatedAt",
           "windowSeconds",
+          "coveredFrom",
           "caughtUpAt",
           "camps"
         ],
@@ -2898,6 +2899,11 @@
             "type": "integer",
             "format": "int64",
             "description": "采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时"
+          },
+          "coveredFrom": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出"
           },
           "generatedAt": {
             "type": "integer",

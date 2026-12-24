@@ -1,21 +1,23 @@
-//! 堵门识别：从近一小时的击杀里找出仍在星门上反复击杀过路人的同一伙人。
+//! 堵门识别：从近 24 小时的击杀里找出在星门上反复击杀过路人的同一伙人，每个时段一条。
 //!
 //! 判定（用 2026-11-28 至 12-15 全宇宙的击杀核对过，结果见各常量旁的说明）：
 //! 1. 只看受害者有角色、攻击者里有玩家、不是自己人互打的击杀，位置离最近的星门不超过
 //!    [`GATE_RADIUS_M`]；
-//! 2. 同一道门上，有共同攻击者的击杀归为一伙；
-//! 3. 这伙人至少有 [`MIN_INCIDENTS`] 次互相独立的击杀，且至少两个不同的受害者。
+//! 2. 同一道门上，有共同攻击者、相隔不超过 [`QUIET_SECS`] 的击杀归为一次堵门；停手更久再来算另一次，
+//!    各自判断，零散的击杀不会凑成一次；
+//! 3. 这次堵门里至少有 [`MIN_INCIDENTS`] 次互相独立的击杀，且至少两个不同的受害者。
 //!    同一个人的船和太空舱、同一组织几分钟内的连续损失、一次交火里的多个受害者都只算一次；
 //! 4. 去掉交战：这伙人自己的损失占比达到 [`MAX_LOSS_SHARE`]，或每封击杀的攻击者中位数超过
 //!    [`MAX_MEDIAN_ATTACKERS`] 的不算。
 //!
-//! 没有识别出来不代表安全：核对时星门附近只有约一成的击杀事先有标记。
+//! 没有识别出来不代表安全：核对时星门附近只有约一成的击杀，事先在近一小时的结果里有标记；
+//! 放宽到 24 小时约四分之一，但那时标出的星门大多已经没人了。
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
-use eve_mod_sde::service::{Key, SdeService};
+use eve_mod_sde::service::{Key, SdeService, ServeError};
 use serde::Deserialize;
 use sqlx::Row;
 use tracing::warn;
@@ -23,9 +25,14 @@ use tracing::warn;
 use crate::db::KillsDb;
 use crate::model::{KillCamp, KillCamps};
 
-/// 往前看多久（秒）。最近一次击杀在 10 分钟内的，之后一小时里约 56% 会再有击杀；
-/// 过了 50 分钟只剩约 13%。
-pub const WINDOW_SECS: i64 = 3600;
+/// 往前看多久（秒）；调用方再按最近一次击杀的时间筛选更短的范围。
+/// 同一伙人在之后一小时里再次击杀的比例：最近一次击杀在 10 分钟内的约 57%，10 到 30 分钟约 30%，
+/// 30 到 60 分钟约 17%，1 到 3 小时约 10%，更早的约 5%。
+pub const WINDOW_SECS: i64 = 86_400;
+/// 停手超过这么久（秒）就算这次堵门结束。
+pub const QUIET_SECS: i64 = 2700;
+/// 算交战损失时，这次堵门前后各放宽多久（秒）。
+const LOSS_PAD_SECS: i64 = 600;
 /// 离星门多远以内算在门上。绝大多数在 50 km 内，拦截泡会把人拉到 100 km 以外。
 pub const GATE_RADIUS_M: f64 = 300_000.0;
 /// 至少几次独立的击杀。
@@ -100,6 +107,7 @@ impl GateKill {
 pub struct Crew {
     pub kills: Vec<GateKill>,
     pub incidents: usize,
+    last: i64,
     characters: HashSet<i64>,
     sides: HashSet<Side>,
 }
@@ -107,6 +115,7 @@ pub struct Crew {
 impl Crew {
     fn absorb(&mut self, other: Self) {
         self.kills.extend(other.kills);
+        self.last = self.last.max(other.last);
         self.characters.extend(other.characters);
         self.sides.extend(other.sides);
     }
@@ -165,12 +174,13 @@ fn crews_at_gate(mut kills: Vec<GateKill>) -> Vec<Crew> {
         let mut crew = Crew {
             characters: kill.attackers.iter().map(|a| a.character).collect(),
             sides: kill.attackers.iter().filter_map(|a| a.side).collect(),
+            last: kill.ts,
             ..Crew::default()
         };
         crew.kills.push(kill.clone());
-        let (shared, rest): (Vec<_>, Vec<_>) = crews
-            .into_iter()
-            .partition(|other| !other.characters.is_disjoint(&crew.characters));
+        let (shared, rest): (Vec<_>, Vec<_>) = crews.into_iter().partition(|other| {
+            kill.ts - other.last <= QUIET_SECS && !other.characters.is_disjoint(&crew.characters)
+        });
         for other in shared {
             crew.absorb(other);
         }
@@ -182,7 +192,12 @@ fn crews_at_gate(mut kills: Vec<GateKill>) -> Vec<Crew> {
         .filter_map(|mut crew| {
             crew.kills.sort_by_key(|kill| (kill.ts, kill.id));
             crew.incidents = count_incidents(&crew.kills);
-            let losses = kills.iter().filter(|kill| crew.lost(kill)).count();
+            let from = crew.kills.first()?.ts - LOSS_PAD_SECS;
+            let to = crew.last + LOSS_PAD_SECS;
+            let losses = kills
+                .iter()
+                .filter(|kill| (from..=to).contains(&kill.ts) && crew.lost(kill))
+                .count();
             let share = losses as f64 / (losses + crew.kills.len()) as f64;
             (crew.incidents >= MIN_INCIDENTS
                 && crew.victims() >= 2
@@ -369,10 +384,20 @@ fn with_interdictor(kill: &GateKill, groups: &HashMap<i64, i64>) -> bool {
     })
 }
 
-/// `groups` 是物品类型 → 分组；`None` 表示这次没查到，武器和舰船相关的两项就不给。
-pub fn summarize(crew: &Crew, gate: &Gate, groups: Option<&HashMap<i64, i64>>) -> KillCamp {
+/// 这些击杀用到的武器和舰船。
+fn types_of(crew: &Crew) -> impl Iterator<Item = i64> + '_ {
+    crew.kills
+        .iter()
+        .flat_map(|kill| &kill.attackers)
+        .flat_map(|attacker| [attacker.ship, attacker.weapon])
+        .flatten()
+}
+
+/// `groups` 是物品类型 → 分组；有一样还没查到，武器和舰船相关的两项就不给。
+pub fn summarize(crew: &Crew, gate: &Gate, groups: &HashMap<i64, i64>) -> KillCamp {
+    let known = types_of(crew).all(|id| groups.contains_key(&id));
     let count = |test: fn(&GateKill, &HashMap<i64, i64>) -> bool| {
-        groups.map(|groups| crew.kills.iter().filter(|kill| test(kill, groups)).count())
+        known.then(|| crew.kills.iter().filter(|kill| test(kill, groups)).count())
     };
     KillCamp {
         system_id: gate.system,
@@ -424,7 +449,12 @@ pub struct CampFinder {
     sde: Arc<SdeService>,
     gates: Option<(tokio::time::Instant, Gates)>,
     groups: HashMap<i64, i64>,
+    /// 上次算的时候还不知道分组的物品，最近的堵门用到的在前
+    unknown: Vec<i64>,
 }
+
+/// SDE 里没有这个物品时记的分组，免得一直重查。
+const NO_GROUP: i64 = 0;
 
 impl CampFinder {
     pub fn new(db: Arc<KillsDb>, sde: Arc<SdeService>) -> Self {
@@ -433,6 +463,7 @@ impl CampFinder {
             sde,
             gates: None,
             groups: HashMap::new(),
+            unknown: Vec::new(),
         }
     }
 
@@ -457,89 +488,94 @@ impl CampFinder {
         }
     }
 
-    /// 查出这些击杀用到的武器和舰船的分组；有一个查不到就返回 false。
-    async fn learn_groups(&mut self, crews: &[Crew]) -> bool {
+    /// 查出上次没认出来的武器和舰船属于哪个分组；有新查到的就返回 true。取不到时先停下，下次再试。
+    pub async fn learn(&mut self) -> bool {
         #[derive(Deserialize)]
         struct Type {
             #[serde(rename = "groupID")]
             group: i64,
         }
-        let wanted: HashSet<i64> = crews
-            .iter()
-            .flat_map(|crew| &crew.kills)
-            .flat_map(|kill| &kill.attackers)
-            .flat_map(|attacker| [attacker.ship, attacker.weapon])
-            .flatten()
-            .filter(|id| !self.groups.contains_key(id))
-            .collect();
-        for id in wanted {
-            let Ok(record) = u32::try_from(id) else {
-                continue;
-            };
-            let found = match self
-                .sde
-                .get(&Key::Record {
-                    table: "types",
-                    id: record,
-                })
-                .await
-            {
-                Ok(served) => serde_json::from_slice::<Type>(&served.body).ok(),
-                Err(eve_mod_sde::service::ServeError::NotFound) => continue,
-                Err(error) => {
-                    warn!(?error, id, "cannot look up the group of a type");
-                    None
+        let mut learned = false;
+        for id in std::mem::take(&mut self.unknown) {
+            let group = match u32::try_from(id) {
+                Err(_) => NO_GROUP,
+                Ok(record) => {
+                    let key = Key::Record {
+                        table: "types",
+                        id: record,
+                    };
+                    match self.sde.get(&key).await {
+                        Ok(served) => serde_json::from_slice::<Type>(&served.body)
+                            .map_or(NO_GROUP, |found| found.group),
+                        Err(ServeError::NotFound) => NO_GROUP,
+                        Err(error) => {
+                            warn!(?error, id, "cannot look up the group of a type");
+                            return learned;
+                        }
+                    }
                 }
             };
-            let Some(found) = found else { return false };
-            self.groups.insert(id, found.group);
+            self.groups.insert(id, group);
+            learned = true;
         }
-        true
+        learned
     }
 
     /// 算一次 `now` 时的结果；星门表还没取到时返回 None。
     pub async fn find(&mut self, now: i64) -> Result<Option<KillCamps>, sqlx::Error> {
         self.refresh_gates().await;
-        let crews = {
-            let Some((_, gates)) = &self.gates else {
-                return Ok(None);
-            };
-            detect(gate_kills(&self.db, gates, now - WINDOW_SECS, now).await?)
-        };
-        let known = self.learn_groups(&crews).await;
         let Some((_, gates)) = &self.gates else {
             return Ok(None);
         };
-        let groups = known.then_some(&self.groups);
-        let mut camps: Vec<KillCamp> = crews
+        // 多读一段：窗口开头那次堵门要看得到它更早的击杀
+        let kills = gate_kills(&self.db, gates, now - WINDOW_SECS - QUIET_SECS, now).await?;
+        let mut crews = detect(kills);
+        crews.retain(|crew| crew.last >= now - WINDOW_SECS);
+        crews.sort_by_key(|crew| (-crew.last, crew.kills[0].id));
+
+        let mut seen = HashSet::new();
+        self.unknown = crews
+            .iter()
+            .flat_map(types_of)
+            .filter(|id| !self.groups.contains_key(id) && seen.insert(*id))
+            .collect();
+        let camps = crews
             .iter()
             .filter_map(|crew| {
                 let gate = gates.get(crew.kills.first()?.gate)?;
-                Some(summarize(crew, gate, groups))
+                Some(summarize(crew, gate, &self.groups))
             })
             .collect();
-        camps.sort_by_key(|camp| (-camp.last_at, camp.gate_id));
+        let covered = self.db.coverage_start().await?.unwrap_or(now);
         Ok(Some(KillCamps {
             generated_at: now,
             window_seconds: WINDOW_SECS,
+            covered_from: covered.max(now - WINDOW_SECS),
             caught_up_at: self.db.state_i64("caught_up_at").await?.unwrap_or(0),
             camps,
         }))
     }
-}
 
-/// 后台任务：每分钟重算一次。
-pub async fn run(mut finder: CampFinder, board: Arc<CampBoard>) {
-    loop {
+    async fn publish_to(&mut self, board: &CampBoard) {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |elapsed| {
                 i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
             });
-        match finder.find(now).await {
+        match self.find(now).await {
             Ok(Some(camps)) => board.publish(camps),
             Ok(None) => {}
             Err(error) => warn!(%error, "cannot compute gate camps"),
+        }
+    }
+}
+
+/// 后台任务：每分钟重算一次。先给出结果，再去查没见过的武器和舰船，查到后补上。
+pub async fn run(mut finder: CampFinder, board: Arc<CampBoard>) {
+    loop {
+        finder.publish_to(&board).await;
+        if finder.learn().await {
+            finder.publish_to(&board).await;
         }
         tokio::time::sleep(REFRESH).await;
     }

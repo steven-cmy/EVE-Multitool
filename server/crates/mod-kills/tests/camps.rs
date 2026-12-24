@@ -94,6 +94,21 @@ fn a_busy_camp_without_pauses_still_counts_every_incident() {
 }
 
 #[test]
+fn a_long_pause_starts_another_camp() {
+    let found = detect(vec![
+        kill(0, 1, &[100]),
+        kill(20, 2, &[100]),
+        kill(200, 3, &[100]),
+        kill(230, 4, &[100]),
+    ]);
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|crew| crew.incidents == 2));
+    // 一天里零散的几次击杀凑不成堵门
+    let scattered = (0..6).map(|n| kill(n * 120, n + 1, &[100])).collect();
+    assert!(detect(scattered).is_empty());
+}
+
+#[test]
 fn fights_are_not_camps() {
     // 互有损失
     let mut lost = kill(10, 100, &[1]);
@@ -201,7 +216,7 @@ async fn sde(with_types: bool) -> Arc<SdeService> {
 async fn seeded(now: i64) -> Arc<KillsDb> {
     let db = Arc::new(KillsDb::in_memory());
     for kill in [
-        entry(1, now - 80 * MINUTE, 11, 9001, 9003),
+        entry(1, now - 100 * MINUTE, 11, 9001, 9003),
         entry(2, now - 40 * MINUTE, 12, 9001, 9003),
         entry(3, now - 25 * MINUTE, 13, 9003, 9002),
         entry(4, now - 5 * MINUTE, 14, 9001, 9003),
@@ -212,11 +227,16 @@ async fn seeded(now: i64) -> Arc<KillsDb> {
 }
 
 #[tokio::test]
-async fn camps_of_the_last_hour_carry_counts_and_kinds() {
+async fn camps_carry_counts_and_kinds() {
     let now = parse_iso("2026-12-10T12:00:00Z").unwrap();
     let mut finder = CampFinder::new(seeded(now).await, sde(true).await);
+    let first = finder.find(now).await.unwrap().unwrap();
+    assert_eq!(first.camps[0].smartbomb_kills, None, "武器还没查");
+    assert!(finder.learn().await);
     let found = finder.find(now).await.unwrap().unwrap();
+    assert!(!finder.learn().await, "都查过了");
     assert_eq!(found.generated_at, now);
+    assert_eq!(found.covered_from, now - 100 * MINUTE, "库里最早的一封");
     assert_eq!(found.camps.len(), 1);
     let camp = &found.camps[0];
     assert_eq!(
@@ -229,16 +249,18 @@ async fn camps_of_the_last_hour_carry_counts_and_kinds() {
     assert_eq!(camp.interdictor_kills, Some(1));
     assert_eq!(camp.first_at, now - 40 * MINUTE);
     assert_eq!(camp.last_at, now - 5 * MINUTE);
-    assert_eq!(camp.kill_ids, vec![4, 3, 2], "一小时以前的不算");
+    assert_eq!(camp.kill_ids, vec![4, 3, 2], "停手一小时以前的那封不算");
 
-    let later = finder.find(now + 40 * MINUTE).await.unwrap().unwrap();
-    assert!(later.camps.is_empty(), "过期后自动消失");
+    let later = finder.find(now + 24 * 60 * MINUTE).await.unwrap().unwrap();
+    assert!(later.camps.is_empty(), "过了 24 小时就不再列出");
 }
 
 #[tokio::test]
 async fn unknown_types_leave_the_kind_out() {
     let now = parse_iso("2026-12-10T12:00:00Z").unwrap();
     let mut finder = CampFinder::new(seeded(now).await, sde(false).await);
+    finder.find(now).await.unwrap();
+    assert!(!finder.learn().await);
     let found = finder.find(now).await.unwrap().unwrap();
     assert_eq!(found.camps[0].kills, 3);
     assert_eq!(found.camps[0].smartbomb_kills, None);
@@ -274,7 +296,7 @@ async fn the_endpoint_serves_the_latest_result() {
         Arc::clone(&state.camps),
     ));
     for _ in 0..200 {
-        if state.camps.latest().is_some() {
+        if (state.camps.latest()).is_some_and(|found| found.camps[0].smartbomb_kills.is_some()) {
             break;
         }
         tokio::time::sleep(std::time::Duration::from_millis(25)).await;
@@ -282,7 +304,7 @@ async fn the_endpoint_serves_the_latest_result() {
     let (status, body) = fetch().await;
     task.abort();
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(body["windowSeconds"], 3600);
+    assert_eq!(body["windowSeconds"], 86_400);
     assert_eq!(body["camps"][0]["gateId"], GATE);
     assert_eq!(body["camps"][0]["smartbombKills"], 2);
 }

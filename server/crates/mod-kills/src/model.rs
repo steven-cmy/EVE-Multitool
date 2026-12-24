@@ -381,7 +381,7 @@ pub struct KillHeat {
     pub systems: Vec<KillHeatSystem>,
 }
 
-/// 一处堵门：同一伙人在同一道星门上的多次独立击杀。
+/// 一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct KillCamp {
@@ -390,7 +390,7 @@ pub struct KillCamp {
     pub gate_id: i64,
     /// 星门通往的星系
     pub destination_id: i64,
-    /// 窗口内的击杀数
+    /// 这次堵门的击杀数
     pub kills: usize,
     /// 其中互相独立的次数：同一个人的船和太空舱、一次交火里的多个受害者只算一次
     pub incidents: usize,
@@ -404,7 +404,7 @@ pub struct KillCamp {
     /// 攻击者里有拦截舰或重型拦截巡洋舰的击杀数；舰船资料暂时查不到时不出现
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interdictor_kills: Option<usize>,
-    /// 窗口内第一次和最近一次击杀的时间（秒级时间戳）
+    /// 这次堵门里第一次和最近一次击杀的时间（秒级时间戳）
     pub first_at: i64,
     pub last_at: i64,
     /// 最近几封击杀的 ID，新的在前
@@ -419,6 +419,8 @@ pub struct KillCamps {
     pub generated_at: i64,
     /// 往前看了多少秒
     pub window_seconds: i64,
+    /// 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出
+    pub covered_from: i64,
     /// 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
     pub caught_up_at: i64,
     /// 按最近一次击杀从新到旧

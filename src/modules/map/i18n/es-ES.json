@@ -36,7 +36,8 @@
       "route": "Ruta",
       "marks": "Marcas",
       "mine": "Mío",
-      "display": "Visualización"
+      "display": "Visualización",
+      "camps": "Gate camps"
     },
     "detail": {
       "empty": "Elige un sistema en el mapa o búscalo.",
@@ -395,6 +396,32 @@
       "constellation": "Nombres de constelaciones",
       "system": "Nombres de sistemas solares",
       "note": "Los nombres de constelaciones y sistemas aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre."
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gate camp",
+        "smartbomb": "Camp con bombas inteligentes"
+      },
+      "range": "Periodo",
+      "hours": "{hours} h",
+      "sameRange": "Igual que en el mapa ({hours} h)",
+      "last": "Última baja hace {ago}",
+      "gateTo": "portal a",
+      "basis": "Basado en {kills} bajas en {span}: {victims} víctimas, hasta {attackers} atacantes.",
+      "smartbombs": "Con bombas inteligentes: {count}.",
+      "interdictors": "Participaron interdictores o cruceros interdictores pesados.",
+      "layer": "Mostrar gate camps en el mapa",
+      "updated": "Datos actualizados hace {minutes} min.",
+      "none": "No se han detectado gate camps en las últimas {hours} h.",
+      "rule": "Se considera gate camp cuando el mismo grupo mata al menos a dos jugadores, uno tras otro, cerca del mismo portal. Si paran más de 45 minutos y vuelven, cuenta como otro. Las grandes batallas de flotas no se incluyen.",
+      "older": "Los camps cuya última baja fue hace más de 1 hora se ven más oscuros en el mapa. Cuanto más antigua es la baja, más probable es que el grupo ya se haya ido.",
+      "notSafe": "Un portal sin marcar no es necesariamente seguro: un camp solo se detecta después de que haya bajas.",
+      "unavailable": "Los datos de gate camps no están disponibles por ahora. El mapa y las rutas funcionan, pero los camps no se marcan ni se evitan.",
+      "behind": "Los datos de bajas llegan con retraso. Puede que los gate camps nuevos aún no estén marcados.",
+      "avoid": "Evitar gate camps",
+      "blocked": "No queda ninguna ruta si se evitan estos gate camps.",
+      "detour": "Saltos añadidos para evitar gate camps: {count}.",
+      "passed": "Gate camps en esta ruta: {count}"
     }
   }
 }

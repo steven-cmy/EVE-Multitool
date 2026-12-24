@@ -188,7 +188,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 近一小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次。 */
+        /**
+         * 近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；
+         *     要看更短的时间，按 `lastAt` 筛选。
+         */
         get: operations["camps"];
         put?: never;
         post?: never;
@@ -1220,7 +1223,7 @@ export interface components {
             /** Format: int64 */
             shipTypeID?: number | null;
         };
-        /** @description 一处堵门：同一伙人在同一道星门上的多次独立击杀。 */
+        /** @description 一次堵门：同一伙人在同一道星门上的多次独立击杀。停手很久再来的算另一次，同一道门可以有几条。 */
         KillCamp: {
             /** @description 参与过的攻击者人数 */
             attackers: number;
@@ -1231,7 +1234,7 @@ export interface components {
             destinationId: number;
             /**
              * Format: int64
-             * @description 窗口内第一次和最近一次击杀的时间（秒级时间戳）
+             * @description 这次堵门里第一次和最近一次击杀的时间（秒级时间戳）
              */
             firstAt: number;
             /** Format: int64 */
@@ -1242,7 +1245,7 @@ export interface components {
             interdictorKills?: number | null;
             /** @description 最近几封击杀的 ID，新的在前 */
             killIds: number[];
-            /** @description 窗口内的击杀数 */
+            /** @description 这次堵门的击杀数 */
             kills: number;
             /** Format: int64 */
             lastAt: number;
@@ -1265,6 +1268,11 @@ export interface components {
              * @description 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
              */
             caughtUpAt: number;
+            /**
+             * Format: int64
+             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的堵门可能没有列出
+             */
+            coveredFrom: number;
             /**
              * Format: int64
              * @description 计算时间（秒级时间戳），也是窗口的终点

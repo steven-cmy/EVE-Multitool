@@ -24,8 +24,12 @@
                 >{{ id === 'display' ? displaySummary : $t(`map.tabs.${id}`) }}</n-button
               >
             </div>
-            <ul v-if="legend" class="legend">
-              <li v-for="[color, text] in legend" :key="text">
+            <ul v-if="legend || campLegend.length" class="legend">
+              <li v-for="kind in campLegend" :key="kind">
+                <span class="swatch camp" :style="{ background: CAMP_COLOR[kind] }" />
+                {{ $t(`map.camp.kinds.${kind}`) }}
+              </li>
+              <li v-for="[color, text] in legend ?? []" :key="text">
                 <span class="swatch" :style="{ background: color }" />
                 {{ text.startsWith('map.') ? $t(text) : text }}
               </li>
@@ -105,8 +109,25 @@
               @select="(id) => select(id, true)"
               @hand-back="handBack"
             >
-              <template #stops><RouteStops v-bind="stopProps" v-on="stopEvents" /></template>
+              <template #stops>
+                <RouteStops v-bind="stopProps" v-on="stopEvents" />
+                <CampRoute
+                  :state="gateCamps"
+                  :plan="plan"
+                  :universe="universe"
+                  :graph="graph"
+                  :mode="routeMode"
+                  :avoid="avoid"
+                  @select="(id) => select(id, true)"
+                />
+              </template>
             </RoutePanel>
+            <CampPanel
+              v-else-if="panel === 'camps'"
+              :state="gateCamps"
+              :universe="universe"
+              @select="(id) => select(id, true)"
+            />
             <MinePanel
               v-else-if="panel === 'mine'"
               :holdings="holdings"
@@ -175,6 +196,15 @@
               <span v-if="entity.incomplete" class="muted">{{ $t('map.entity.incomplete') }}</span>
             </template>
           </p>
+          <template v-if="selectedCamps.length">
+            <h3>{{ $t('map.tabs.camps') }}</h3>
+            <CampList
+              :camps="selectedCamps"
+              :universe="universe"
+              :now="campsNow"
+              @select="(id) => select(id, true)"
+            />
+          </template>
           <SystemPanel
             ref="detail"
             :universe="universe"
@@ -249,10 +279,13 @@ import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
 import { kindsText, parseKinds } from '@/shared/route/legKinds';
 import { parsePicks, picksText } from '@/shared/route/mixedRoute';
-import { NOTHING_TO_AVOID, type RouteAvoid } from '@/shared/route/routeAvoid';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
+import { CAMP_COLOR, CAMP_KINDS, campKinds } from '../domain/camps';
+import CampList from './CampList.vue';
+import CampPanel from './CampPanel.vue';
+import CampRoute from './CampRoute.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import { StarMap, type LabelLevels, type MapPoint } from './starMap';
@@ -260,6 +293,7 @@ import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useGateCamps } from './useGateCamps';
 import { useHoldings } from './useHoldings';
 import { useRoutePlan } from './useRoutePlan';
 import { useSources } from './useSources';
@@ -312,7 +346,7 @@ const coloringID = ref(
 );
 const selected = ref<number | undefined>(Number(query('system')) || undefined);
 /** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route 打开路线 */
-const PANELS = ['display', 'route', 'mine', 'marks'] as const;
+const PANELS = ['display', 'route', 'camps', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number] | '';
 /** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
 const oldJump = query('tab') === 'jump' || query('path') === 'jump';
@@ -325,8 +359,15 @@ const via = ref<number[]>(numbers(query('via')));
 /** 从别的工具带着路线打开时，只用那条路线自己的，不动本机记住的 */
 const avoid = ref<number[]>(query('avoid') || query('key') ? numbers(query('avoid')) : loadAvoid());
 watch(avoid, (ids) => query('key') || saveAvoid(ids));
-/** 接入口：别的数据给出要避开的星系和星门时，合并进这里 */
-const alsoAvoid = shallowRef<RouteAvoid>(NOTHING_TO_AVOID);
+/** 堵门：图层、列表，和路线要避开的星门。从别的工具带着路线打开时，默认不避开 */
+const gateCamps = useGateCamps(!query('key'));
+const alsoAvoid = gateCamps.avoid;
+const campsNow = gateCamps.now;
+const selectedCamps = computed(() =>
+  gateCamps.camps.value.filter(
+    (camp) => camp.systemId === selected.value || camp.destinationId === selected.value,
+  ),
+);
 const routeMode = ref<RouteMode>((query('mode') as RouteMode) || 'shortest');
 const firstStops = [from.value, ...via.value, to.value].filter((id): id is number => !!id);
 const period = ref<KillPeriod>(KILL_PERIODS.find((h) => String(h) === query('period')) ?? 1);
@@ -626,6 +667,30 @@ const centroidLabels = (
 /** 过门段和跳跃段的颜色，和路线面板里一致 */
 const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
 
+/** 画在图上的堵门：先画旧的，同一道门新的在上面；超过 1 小时的颜色变暗 */
+const campMarks = computed(() =>
+  gateCamps.settings.layer
+    ? [...gateCamps.camps.value].reverse().map((camp) => ({
+        from: camp.systemId,
+        to: camp.destinationId,
+        kinds: campKinds(camp),
+        faded: campsNow.value - camp.lastAt > 3600,
+      }))
+    : [],
+);
+const campLegend = computed(() =>
+  CAMP_KINDS.filter((kind) => campMarks.value.some((mark) => mark.kinds.includes(kind))),
+);
+const paintCamps = () =>
+  map?.setGateMarks(
+    campMarks.value.map(({ from, to, kinds, faded }) => ({
+      from,
+      to,
+      color: CAMP_COLOR[kinds[0]!],
+      faded,
+    })),
+  );
+
 const paint = () => {
   const current = coloringData.value;
   map?.setColors((id) => coloring.value.color(systems.value.get(id)!, current));
@@ -724,6 +789,7 @@ const rebuild = () => {
   };
   drawLabels();
   paint();
+  paintCamps();
 };
 
 const select = (id: number, focus = false) => {
@@ -921,6 +987,7 @@ watch(
   [panel, selected, stops, avoid, marks, plan.path, plan.inRange, plan.matching, plan.range],
   highlight,
 );
+watch(campMarks, paintCamps);
 watch(selected, loadDetail);
 watch(period, async () => {
   heat.value = undefined;
@@ -1051,6 +1118,10 @@ onBeforeUnmount(() => map?.dispose());
   width: 10px;
   height: 10px;
   border-radius: 50%;
+}
+.swatch.camp {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .layout {
   display: grid;

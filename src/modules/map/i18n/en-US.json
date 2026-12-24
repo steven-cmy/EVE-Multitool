@@ -36,7 +36,8 @@
       "route": "Route",
       "marks": "Marks",
       "mine": "Mine",
-      "display": "Display"
+      "display": "Display",
+      "camps": "Gate camps"
     },
     "detail": {
       "empty": "Pick a system on the map or search for one.",
@@ -395,6 +396,32 @@
       "constellation": "Constellation names",
       "system": "Solar system names",
       "note": "Constellation and system names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names."
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gate camp",
+        "smartbomb": "Smartbomb camp"
+      },
+      "range": "Time range",
+      "hours": "{hours} h",
+      "sameRange": "Same as map ({hours} h)",
+      "last": "Last kill {ago} ago",
+      "gateTo": "gate to",
+      "basis": "Based on {kills} kills over {span}: {victims} victims, up to {attackers} attackers.",
+      "smartbombs": "{count} kills used smartbombs.",
+      "interdictors": "Interdictors or heavy interdiction cruisers were involved.",
+      "layer": "Show gate camps on the map",
+      "updated": "Data updated {minutes} min ago.",
+      "none": "No gate camps detected in the last {hours} h.",
+      "rule": "A gate camp means the same group killed at least two players, one after another, near the same stargate. If they stop for more than 45 minutes and return, it counts as a new camp. Large fleet fights are excluded.",
+      "older": "Camps whose last kill was more than 1 hour ago are dimmed on the map. The older the kill, the more likely the campers have left.",
+      "notSafe": "An unmarked gate is not necessarily safe: a camp can only be detected after it has made kills.",
+      "unavailable": "Gate camp data is currently unavailable. The map and routes still work, but camps are not marked or avoided.",
+      "behind": "Kill data is delayed. New gate camps may not be marked yet.",
+      "avoid": "Avoid gate camps",
+      "blocked": "No route is left when these gate camps are avoided.",
+      "detour": "Avoiding gate camps adds jumps: {count}.",
+      "passed": "Gate camps on this route: {count}"
     }
   }
 }

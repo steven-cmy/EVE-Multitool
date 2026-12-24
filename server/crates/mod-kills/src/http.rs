@@ -205,7 +205,8 @@ async fn heat(State(state): Shared, Query(query): Query<HeatQuery>) -> Response 
     }
 }
 
-/// 近一小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次。
+/// 近 24 小时的堵门：同一伙人在同一道星门上多次击杀过路人。每分钟重算一次；
+/// 要看更短的时间，按 `lastAt` 筛选。
 #[utoipa::path(
     get,
     path = "/v1/kills/camps",
