@@ -1,5 +1,7 @@
 /** 多份生产计划：本机存档的行、所有计划共用的选择、导出文件（纯数据，解析时逐字段校验） */
 import { parseManualBlueprints } from './library';
+import { parseUses, type SavedUse } from './conflicts';
+import { strictest } from './deadline';
 import { isProfile } from './profiles';
 import { defaultPlanState, parsePlanState, SITE_FACILITY_ID, type PlanState } from './state';
 import type { FacilityProfile } from './types';
@@ -21,6 +23,8 @@ export interface SavedPlan {
   createdAt: number;
   updatedAt: number;
   state: PlanState;
+  /** 没开始执行时，上次排出来各角色槽位什么时候在用；拿来和别的计划比 */
+  uses?: SavedUse[];
 }
 
 export const newPlanId = (now = Date.now()) => `plan-${now.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -41,7 +45,39 @@ export const parseShared = (raw: unknown): SharedChoices => sharedOf(parsePlanSt
 export function parseSavedPlan(id: string, raw: unknown): SavedPlan {
   const v = record(raw);
   const createdAt = time(v.createdAt);
-  return { id, name: cleanName(v.name), createdAt, updatedAt: time(v.updatedAt) || createdAt, state: parsePlanState(v.state) };
+  return { id, name: cleanName(v.name), createdAt, updatedAt: time(v.updatedAt) || createdAt, state: parsePlanState(v.state), uses: parseUses(v.uses) };
+}
+
+/**
+ * 几份计划并成一份：同一种成品数量相加，优先级取高的，要求完工的时间取早的。
+ * 任何一份里自制的组件都自制；其他设置两边都有时用第一份的，物流、库存和优化目标也用第一份的。
+ * 手动指定的角色和执行进度不带过来。primaryId 是没选参与角色的计划实际用的那个角色
+ */
+export function mergePlans(base: PlanState, others: readonly PlanState[], primaryId: string): PlanState {
+  const all = [base, ...others];
+  const targets = new Map<number, number>();
+  const goals: PlanState['goals'] = {};
+  for (const plan of all) {
+    for (const { typeID, quantity } of plan.targets) {
+      goals[typeID] = targets.has(typeID) ? strictest(goals[typeID], plan.goals[typeID]) : { ...plan.goals[typeID] };
+      targets.set(typeID, (targets.get(typeID) ?? 0) + quantity);
+    }
+  }
+  const joined = <T>(pick: (plan: PlanState) => Record<number, T>): Record<number, T> => Object.assign({}, ...[...all].reverse().map(pick)) as Record<number, T>;
+  const members = [...new Set(all.flatMap((plan) => (plan.crew.memberIds.length ? plan.crew.memberIds : [primaryId])))];
+  return parsePlanState({
+    ...base,
+    targets: [...targets].map(([typeID, quantity]) => ({ typeID, quantity })),
+    goals,
+    salePrices: joined((plan) => plan.salePrices),
+    overrides: joined((plan) => plan.overrides),
+    selfSources: joined((plan) => plan.selfSources),
+    inventions: joined((plan) => plan.inventions),
+    blueprints: joined((plan) => plan.blueprints),
+    cheapest: {},
+    crew: { ...base.crew, memberIds: all.some((plan) => plan.crew.memberIds.length) ? members : [], manual: {} },
+    run: undefined,
+  });
 }
 
 /** 新计划沿用上一份的设施、角色、运输方式和库存来源，产物、组件来源和手填的数量从头开始 */

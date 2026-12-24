@@ -1631,6 +1631,46 @@
       "add": "Copies seulement : ajouter {name} au plan de production",
       "addTip": "Le plan s’arrête à la copie du plan, sans fabrication",
       "n": "{n} copies"
+    },
+    "goal": {
+      "priority": "Priorité",
+      "priorities": {
+        "high": "Haute",
+        "normal": "Normale",
+        "low": "Basse"
+      },
+      "due": "À terminer avant",
+      "none": "Sans limite",
+      "finish": "Fin prévue",
+      "done": "Terminé",
+      "late": "Retard prévu : {time}.",
+      "block": {
+        "slot": "Étape en cause : {step}, attend un emplacement libre ({pool}) pendant {time}.",
+        "original": "Étape en cause : {step}, attend l’original du plan pendant {time}.",
+        "work": "Étape en cause : {step}, dure {time}.",
+        "skill": "Planification impossible : aucun personnage ne peut effectuer {step}."
+      },
+      "note": "Terminé signifie que le produit est fabriqué ; son transport n’est pas compris. Si les emplacements manquent, les produits prioritaires passent d’abord, puis ceux qui doivent commencer le plus tôt. Les composants partagés suivent le produit le plus urgent.",
+      "running": " Après une modification, utilisez « Replanifier le reste » pour mettre à jour les étapes existantes."
+    },
+    "conflict": {
+      "title": "Conflits d’emplacements avec d’autres plans",
+      "note": "Les plans sont planifiés séparément et ne s’évitent pas. Les périodes où les emplacements manquent en cas d’exécution simultanée sont listées ci-dessous. Plans en cours pris en compte : {n}.",
+      "drafts": "Inclure les plans non commencés",
+      "draftsHint": "{n} disponibles, comptés à partir de maintenant",
+      "merge": "Fusionner dans un nouveau plan",
+      "mergeNote": "Tous les produits sont alors planifiés ensemble ; les plans d’origine sont conservés. Les composants fabriqués dans l’un des plans le sont aussi dans le nouveau. Si d’autres réglages diffèrent, ceux de ce plan sont utilisés. Les personnages attribués manuellement ne sont pas conservés.",
+      "mergeRunning": "Les plans en cours ne peuvent pas être fusionnés.",
+      "unread": "Pas encore de planification pour ces plans. Ouvrez-les une fois : {names}",
+      "pool": "Type d’emplacement",
+      "when": "Période",
+      "short": "Emplacements manquants",
+      "plans": "Plans en conflit",
+      "none": "Aucun conflit d’emplacements.",
+      "more": "Afficher {n} de plus",
+      "less": "Afficher moins",
+      "alert": "Emplacements insuffisants en exécution simultanée avec « {plans} » : {member}, {pool}, du {from} au {to}, jusqu’à {n} manquants.",
+      "view": "Tout voir ({n})"
     }
   },
   "prices": {
