@@ -20,7 +20,8 @@ import { buildGantt } from '../gantt';
 import { optimize } from '../optimize';
 import { compareNode, summarizePlan } from '../profit';
 import { resolvePlan } from '../resolve';
-import { alignSeconds, gateSeconds, jumpFuel, jumpWaitSeconds, skilledShip, warpSeconds, type ShipSpec } from '../travel';
+import { alignSeconds, AVERAGE_WARP_AU, gateSeconds, routeTime, warpSeconds } from '@/shared/route/gateTime';
+import { flightOf, jumpFuel, skilledShip, type ShipSpec } from '../travel';
 import { T, fakeBook, fakeEnv, fakePrices } from './world';
 
 const prices = fakePrices();
@@ -43,7 +44,7 @@ describe('路上的时间和燃料', () => {
     expect(alignSeconds(freighter)).toBeCloseTo(-Math.log(0.25) * 60, 6);
     expect(warpSeconds(24, 1.5, 60)).toBeGreaterThan(warpSeconds(1, 1.5, 60));
     expect(warpSeconds(24, 3, 60)).toBeLessThan(warpSeconds(24, 1.5, 60));
-    expect(gateSeconds(freighter, 0)).toBe(0);
+    expect(gateSeconds(flightOf(freighter), 0, [])).toBe(0);
   });
   it('燃料 = 光年 × 每光年用量，技能各减一成，每跳向上取整', () => {
     expect(jumpFuel(jumper, [5, 2.5])).toBe(75_000);
@@ -53,9 +54,10 @@ describe('路上的时间和燃料', () => {
     expect(skilled.capacity).toBeCloseTo(180_000, 6);
   });
   it('最后一跳之后不用等冷却；疲劳让后面的等待变长，封顶 30 分钟', () => {
-    expect(jumpWaitSeconds([10])).toBe(0);
-    expect(jumpWaitSeconds([10, 10])).toBeCloseTo(120, 6);
-    const many = jumpWaitSeconds(Array.from({ length: 41 }, () => 10));
+    const wait = (lightYears: number[]) => routeTime([{ kind: 'jump', lightYears }], undefined, { multiplier: 0.1 }).wait;
+    expect(wait([10])).toBe(0);
+    expect(wait([10, 10])).toBeCloseTo(120, 6);
+    const many = wait(Array.from({ length: 41 }, () => 10));
     expect(many).toBeGreaterThan(40 * 120);
     expect(many).toBeLessThanOrEqual(40 * 1800);
   });
@@ -64,8 +66,8 @@ describe('路上的时间和燃料', () => {
 describe('一段路', () => {
   const load = { volume: 1_000_000, value: 5e9 };
   it('自己运不花钱，趟数按货舱算，几趟之间要空船回来', () => {
-    const one = estimateLeg(leg({ mode: 'self' }), 'self', { volume: 1, value: 1 }, { ship: freighter, gateJumps: 9 });
-    const three = estimateLeg(leg({ mode: 'self' }), 'self', load, { ship: freighter, gateJumps: 9 });
+    const one = estimateLeg(leg({ mode: 'self' }), 'self', { volume: 1, value: 1 }, { ship: freighter, gateWarps: Array(10).fill(AVERAGE_WARP_AU) });
+    const three = estimateLeg(leg({ mode: 'self' }), 'self', load, { ship: freighter, gateWarps: Array(10).fill(AVERAGE_WARP_AU) });
     expect(three).toMatchObject({ cost: 0, trips: 3, issues: [] });
     expect(three.seconds).toBeCloseTo(one.seconds! * 5, 6);
   });
@@ -79,6 +81,12 @@ describe('一段路', () => {
     const unknown = estimateLeg(leg({}), 'jump', { volume: 1, value: 1 }, context);
     expect(unknown.cost).toBeNaN();
     expect(unknown.issues).toEqual(['fuelPrice']);
+  });
+  it('跳货的时间和星图同一条路线一样：跳跃、冷却、落地后过门都算', () => {
+    const approach = [AVERAGE_WARP_AU, 10, AVERAGE_WARP_AU];
+    const context = { jumpShip: { ...jumper, fatigue: 0.1 }, jumpPath: { lightYears: [4, 4], gates: 2, approach }, fuelPrice: 1, pass: 7 };
+    const map = routeTime([{ kind: 'jump', lightYears: [4, 4] }, { kind: 'gate', gates: 2, warps: approach }], flightOf(jumper), { multiplier: 0.1, pass: 7 });
+    expect(estimateLeg(leg({}), 'jump', { volume: 1, value: 1 }, context).seconds).toBeCloseTo(map.total, 6);
   });
   it('运输公司：体积单价加押金百分比，或直接用报价；押金本身不算费用', () => {
     expect(estimateLeg(courier(800, 1), 'courier', load, {})).toMatchObject({ cost: 800e6 + 50e6, collateral: 5e9, seconds: 172_800 });

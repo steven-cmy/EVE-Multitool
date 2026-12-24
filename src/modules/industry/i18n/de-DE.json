@@ -1043,7 +1043,7 @@
       "inbound": "Fracht für Materialien",
       "outbound": "Fracht für Produkte",
       "delivered": "Produkte geliefert",
-      "estimate": "Zeiten sind Schätzungen aus Ausrichtung und Warpgeschwindigkeit bei durchschnittlich 24 AE pro System; beim Springen kommen Abklingzeiten dazu. Ladezeiten fehlen; trage bei Bedarf eigene Stunden ein.",
+      "estimate": "Zeiten sind Schätzungen: Tore nach Ausrichtzeit, Warpgeschwindigkeit und echter Entfernung der Sternentore; beim Springen kommen Abklingzeiten dazu. Die Durchgangszeit pro Tor oder Sprung stellst du in der Route der Sternenkarte ein. Ladezeiten fehlen; trage bei Bedarf eigene Stunden ein.",
       "kind": {
         "in": "Materialien hin",
         "move": "Komponenten umlagern",

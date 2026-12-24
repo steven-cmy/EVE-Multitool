@@ -18,20 +18,30 @@ export interface JumpTimer {
   cooldown: number;
   /** 刚跳完时的疲劳（分钟） */
   fatigue: number;
+  /** 下一跳之前还要干等多少分钟：冷却减去路上过门用掉的 */
+  wait: number;
 }
 
-/** 从没有疲劳开始，每次等冷却一结束就跳；疲劳在等待时按 1:1 消退 */
-export function jumpTimers(lightYears: readonly number[], multiplier = 1): JumpTimer[] {
+/**
+ * 从没有疲劳开始，冷却一结束就跳；冷却和疲劳都按现实时间 1:1 消退，过门的时候也在走。
+ * between 是每一跳之后、下一跳之前过门用掉的分钟数。
+ */
+export function jumpTimers(
+  lightYears: readonly number[],
+  multiplier = 1,
+  between: readonly number[] = [],
+): JumpTimer[] {
   let left = 0;
-  return lightYears.map((ly) => {
+  return lightYears.map((ly, index) => {
     const effective = ly * multiplier;
     const cooldown = Math.min(MAX_COOLDOWN, Math.max(left / 10, 1 + effective));
     const fatigue = Math.min(MAX_FATIGUE, Math.max(left, 10) * (1 + effective));
-    left = Math.max(0, fatigue - cooldown);
-    return { cooldown, fatigue };
+    const busy = between[index] ?? 0;
+    left = Math.max(0, fatigue - Math.max(cooldown, busy));
+    return { cooldown, fatigue, wait: Math.max(0, cooldown - busy) };
   });
 }
 
-/** 全程要等的分钟数；最后一跳之后不用等 */
+/** 全程要干等的分钟数；最后一跳之后不用等 */
 export const totalWait = (timers: readonly JumpTimer[]): number =>
-  timers.slice(0, -1).reduce((sum, timer) => sum + timer.cooldown, 0);
+  timers.slice(0, -1).reduce((sum, timer) => sum + timer.wait, 0);
