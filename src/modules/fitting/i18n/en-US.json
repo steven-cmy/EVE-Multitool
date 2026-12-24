@@ -641,7 +641,8 @@
         "high": "High",
         "normal": "Medium",
         "low": "Low"
-      }
+      },
+      "loss": "Estimated burnout is {current} with the current slot order, {percent}% sooner than when optimized ({optimized})."
     }
   }
 }

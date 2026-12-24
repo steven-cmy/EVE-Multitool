@@ -641,7 +641,8 @@
         "high": "Haute",
         "normal": "Moyenne",
         "low": "Basse"
-      }
+      },
+      "loss": "Avec l’ordre actuel des emplacements, destruction estimée après {current}, soit {percent}% plus tôt qu’avec l’ordre optimisé ({optimized})."
     }
   }
 }

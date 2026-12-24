@@ -83,6 +83,9 @@
             draggable="false"
           />
           <span class="fit-list-text">{{ slot.name }}</span>
+          <span v-if="heatLoss?.[slot.key]" class="fit-list-heat num" :title="heatLoss[slot.key]!.title">{{
+            heatLoss[slot.key]!.text
+          }}</span>
         </span>
         <span class="fit-list-cell is-charge">
           <template v-if="slot.item?.charge">
@@ -112,6 +115,7 @@ import { getImageUrl } from '@/core/images';
 import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
 import type { ModuleColumns } from '@/modules/fitting/domain/engine/moduleColumns';
 import type { SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
+import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
 import { endFitDrag, startFitDrag } from './dragState';
 
 type SlotRef = { kind: RackKind; index: number };
@@ -126,6 +130,8 @@ const props = defineProps<{
   selected: SlotRef[];
   invalid?: Set<string>;
   invalidLabel?: string;
+  /** 超载装备比优化后的顺序早烧毁多少（键 `${kind}-${index}`） */
+  heatLoss?: Record<string, HeatLoss>;
   modules?: Record<string, ModuleColumns>;
 }>();
 
@@ -444,6 +450,12 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
 .fit-list-text {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 超载装备比优化后的顺序早烧毁的百分比 */
+.fit-list-heat {
+  flex: none;
+  color: var(--warn);
 }
 
 /* 图标和文字一样高：边长取一个字的高度 */

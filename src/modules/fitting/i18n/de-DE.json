@@ -641,7 +641,8 @@
         "high": "Hoch",
         "normal": "Mittel",
         "low": "Niedrig"
-      }
+      },
+      "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized})."
     }
   }
 }
