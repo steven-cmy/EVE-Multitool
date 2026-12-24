@@ -698,7 +698,12 @@ onBeforeUnmount(() => media?.removeEventListener('change', onMedia));
   align-self: flex-start;
 }
 .plan-tabs {
+  flex-wrap: wrap;
   margin-top: var(--s3);
+}
+.plan-tabs > button {
+  flex: none;
+  white-space: nowrap;
 }
 .plan-bar {
   position: fixed;
