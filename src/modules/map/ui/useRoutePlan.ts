@@ -60,7 +60,7 @@ export interface RouteInput {
   from: Ref<number | undefined>;
   to: Ref<number | undefined>;
   via: Ref<number[]>;
-  avoid: Ref<number[]>;
+  avoid: Readonly<Ref<readonly number[]>>;
   mode: Ref<RouteMode>;
   /** 别的数据给出的要避开的星系和星门，例如堵门 */
   alsoAvoid: Readonly<Ref<RouteAvoid>>;
@@ -78,7 +78,7 @@ export interface RouteSettings {
   auto: number[];
   holds?: ReadonlyMap<string, readonly number[]>;
   filter: PlaceFilter;
-  kinds: LegKind[];
+  kinds: readonly LegKind[];
   picks: ReadonlyMap<string, readonly number[]>;
 }
 
@@ -535,6 +535,13 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     undoFind,
     timed,
     autopilot,
+    shipName: computed(() => chosen.value?.name),
+    /** 整条换成给定的路线 */
+    load: (next: RouteDraft, added: readonly number[]) => {
+      auto.value = new Set(added);
+      before.value = undefined;
+      apply(next);
+    },
     pass,
     filter,
     shipOptions,

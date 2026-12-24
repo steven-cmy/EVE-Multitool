@@ -443,6 +443,23 @@
       "detour": "Sauts ajoutés pour éviter les gate camps : {count}.",
       "passed": "Gate camps sur cette route : {count}",
       "earlier": "Camps plus anciens sur cette période : {count}."
+    },
+    "share": {
+      "copy": "Copier le lien de partage",
+      "copied": "Copié",
+      "blocked": "Le navigateur a bloqué la copie. Copiez le lien ci-dessous à la main.",
+      "note": "Le lien contient les systèmes, les étapes, les attentes, le vaisseau, les niveaux de compétence, et le temps d’alignement et la vitesse saisis. Il ne contient ni personnage, ni fatigue, ni structures, ni systèmes à éviter, ni réglages de gate camps.",
+      "title": "Itinéraire partagé",
+      "intro": "Cet itinéraire a été partagé avec vous. Il ne devient le vôtre qu’après l’importation.",
+      "changed": "Une partie de cet itinéraire n’est plus possible. L’itinéraire recalculé est affiché ci-dessous.",
+      "avoided": "L’itinéraire traverse des systèmes que vous évitez : {systems}. Il restera identique après l’importation.",
+      "camped": "L’itinéraire passe par des gate camps que vous évitez. Ces étapes seront déviées après l’importation.",
+      "import": "Importer",
+      "dismiss": "Ne pas importer",
+      "error": {
+        "version": "Ce lien vient d’une version plus récente. Actualisez la page puis rouvrez-le.",
+        "broken": "Le lien est incomplet ou endommagé. Demandez une nouvelle copie."
+      }
     }
   }
 }

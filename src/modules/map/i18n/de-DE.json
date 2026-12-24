@@ -443,6 +443,23 @@
       "detour": "Zusätzliche Sprünge, um Gatecamps zu meiden: {count}.",
       "passed": "Gatecamps auf dieser Route: {count}",
       "earlier": "Frühere Camps in diesem Zeitraum: {count}."
+    },
+    "share": {
+      "copy": "Link zum Teilen kopieren",
+      "copied": "Kopiert",
+      "blocked": "Der Browser hat das Kopieren blockiert. Kopiere den Link unten von Hand.",
+      "note": "Der Link enthält Systeme, Abschnitte, Wartezeiten, Schiff, Skillstufen sowie eingegebene Ausrichtzeit und Geschwindigkeit. Nicht enthalten: Charakter, Ermüdung, Strukturen, gemiedene Systeme und Gatecamp-Einstellungen.",
+      "title": "Geteilte Route",
+      "intro": "Diese Route wurde mit dir geteilt. Erst nach dem Importieren wird sie deine Route.",
+      "changed": "Ein Teil dieser Route ist nicht mehr möglich. Unten steht die neu berechnete Route.",
+      "avoided": "Die Route führt durch Systeme, die du meidest: {systems}. Auch nach dem Importieren bleibt der Weg gleich.",
+      "camped": "Die Route führt durch Gatecamps, die du meidest. Diese Torabschnitte werden nach dem Importieren umgeleitet.",
+      "import": "Importieren",
+      "dismiss": "Nicht importieren",
+      "error": {
+        "version": "Dieser Link stammt aus einer neueren Version. Lade die Seite neu und öffne ihn noch einmal.",
+        "broken": "Der Link ist unvollständig oder beschädigt. Bitte um eine neue Kopie."
+      }
     }
   }
 }
