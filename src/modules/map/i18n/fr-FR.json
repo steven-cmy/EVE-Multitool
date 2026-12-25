@@ -673,6 +673,7 @@
       "waypoint": "Ajouter un point de passage [Ctrl+Maj+clic]"
     },
     "layout": {
+      "splitNull": "Couleurs distinctes de -0.1 à -1.0",
       "label": "Disposition",
       "more": "Autres options de disposition",
       "links": "Liaisons de navigation",

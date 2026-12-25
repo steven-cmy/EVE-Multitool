@@ -115,7 +115,9 @@
                 v-model:level="groupLevel"
                 v-model:bridges="bridges.settings.show"
                 :names="labelSettings"
+                v-model:split-null="splitNull"
                 :chosen="chosen.length > 0"
+                :security="coloring.id === 'security'"
                 @close="moreOpen = false"
               />
               <MapLayoutBar
@@ -494,6 +496,7 @@ import SystemPicker from './SystemPicker.vue';
 import { useBridges } from './useBridges';
 import { useFullView } from './useFullView';
 import { useGateCamps } from './useGateCamps';
+import { splitNull } from './splitNull';
 import { useInsurgency } from './useInsurgency';
 import { useHeatOptions } from './useHeatOptions';
 import { useHoldings } from './useHoldings';
@@ -987,6 +990,7 @@ const coloringData = computed<ColoringData>(() => {
           ? pirateNames.value
           : undefined,
     insurgency: insurgency.systems.value,
+    splitNull: splitNull.value,
     camps: coloring.value.id === 'camps' ? campColors.value : undefined,
     values,
     scale: values
@@ -1507,6 +1511,7 @@ watch(labelSettings, (value) => {
   drawLabels();
   drawLinks();
 });
+watch(splitNull, () => drawLabels());
 watch([chosen, selected], () => {
   drawLabels();
   drawLit();
@@ -2173,6 +2178,10 @@ onBeforeUnmount(() => map?.dispose());
   .corner:has(.layout-panel) :deep(.legend) {
     display: none;
   }
+}
+/* 布局面板打开时，上面放不下长的图例 */
+.corner:has(.layout-panel) :deep(.legend:has(.long)) {
+  display: none;
 }
 /* 图太矮时放不下图例 */
 @container (max-height: 400px) {

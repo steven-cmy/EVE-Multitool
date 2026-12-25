@@ -6,7 +6,7 @@
         {{ $t(`map.camp.kinds.${kind}`) }}
       </li>
     </ul>
-    <ul v-if="rows.length" :class="{ scale }">
+    <ul v-if="rows.length" :class="{ scale, long: rows.length > 15 }">
       <li v-for="[color, text] in rows" :key="text">
         <span class="swatch" :style="{ background: color }" />
         {{ text.startsWith('map.') ? $t(text) : text }}
@@ -66,6 +66,12 @@ li {
   height: 18px;
   vertical-align: top;
   border-radius: 0;
+}
+.long li {
+  line-height: 14px;
+}
+.long .swatch {
+  height: 14px;
 }
 .scale li:first-child .swatch {
   border-radius: 5px 5px 0 0;

@@ -29,6 +29,14 @@
       :label="$t('map.layout.bridges')"
       :options="layers"
     />
+    <fieldset v-if="security">
+      <legend>{{ $t('map.color.security') }}</legend>
+      <div class="checks">
+        <n-checkbox v-model:checked="splitNull" data-test="split-null">{{
+          $t('map.layout.splitNull')
+        }}</n-checkbox>
+      </div>
+    </fieldset>
     <fieldset>
       <legend>{{ $t('map.labels.title') }}</legend>
       <label class="field">
@@ -68,7 +76,11 @@ import OptionRow from './OptionRow.vue';
 defineProps<{
   /** 图上有选中的东西 */
   chosen: boolean;
+  /** 正按安全等级着色 */
+  security: boolean;
 }>();
+/** 安全等级 -0.1 到 -1.0 各用一种颜色 */
+const splitNull = defineModel<boolean>('splitNull', { required: true });
 const level = defineModel<GroupLevel>('level', { required: true });
 const bridges = defineModel<BridgeLayer>('bridges', { required: true });
 /** 直接改传进来的设置 */
