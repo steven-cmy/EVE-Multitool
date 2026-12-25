@@ -569,6 +569,7 @@
     "modes": {
       "corporation": "军团",
       "militia": "势力战争",
+      "insurgency": "海盗入侵",
       "services": "空间站服务",
       "planets": "行星",
       "space": "星系",
@@ -654,7 +655,10 @@
       "cargoIllegality": "货物违禁情况",
       "scanRange": "行星扫描范围",
       "fleet": "舰队成员",
-      "agents": "可用的代理人"
+      "agents": "可用的代理人",
+      "insurgencies": "海盗入侵",
+      "corruption": "腐败",
+      "suppression": "镇压"
     },
     "claimed": {
       "day": "不到 1 天",
