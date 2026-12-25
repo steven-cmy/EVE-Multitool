@@ -1,5 +1,5 @@
 <template>
-  <div class="item-tip">
+  <div class="item-tip" data-own-names>
     <div class="item-tip-head">
       <img :src="icon" alt="" />
       <a
@@ -8,17 +8,22 @@
         target="_blank"
         rel="noopener"
         @click.stop
-      >{{ name }}</a>
+      >{{ name }}<small v-for="own in originalsOf(name)" :key="own" class="item-tip-original">{{ own }}</small></a>
       <span v-if="stateLabel" class="item-tip-state">{{ stateLabel }}</span>
     </div>
 
-    <div v-if="baseName" class="item-tip-base">{{ baseName }}</div>
+    <div v-if="baseName" class="item-tip-base">
+      {{ baseName }}<small v-for="own in originalsOf(baseName)" :key="own" class="item-tip-original">{{ own }}</small>
+    </div>
 
     <div v-if="chargeName" class="item-tip-charge">
       <img v-if="chargeIcon" :src="chargeIcon" alt="" />
-      <span>{{ chargeName }}</span>
+      <span>
+        {{ chargeName }}{{ chargeLoad }}<small v-for="own in originalsOf(chargeName)" :key="own" class="item-tip-original">{{ own }}</small>
+      </span>
     </div>
 
+    <div v-if="warning" class="item-tip-note">{{ warning }}</div>
     <div v-if="note" class="item-tip-note">{{ note }}</div>
 
     <div v-if="attrs.length > 0" class="item-tip-attrs">
@@ -49,6 +54,7 @@ import {
   type SdeDogmaEffect,
   type SdeTypeDogma,
 } from '@/core/sde';
+import { originalNames } from '@/core/sde/officialNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { buildTooltipRows, mutatedDogma, type TipRow } from './tooltipModel';
 
@@ -56,6 +62,10 @@ const props = defineProps<{
   typeID: number;
   chargeTypeID?: number;
   stateLabel?: string;
+  /** 弹药名后面的装载量 */
+  chargeLoad?: string;
+  /** 装配不合规的说明 */
+  warning?: string;
   /** 突变装备：基础装备和随机到的数值 */
   mutation?: FitItem['mutation'];
   /** 另外要说明的一句话（例如槽位顺序的热量损失） */
@@ -68,6 +78,10 @@ const langStore = useLanguageStore();
 const lang = computed(() => langStore.getNameLang());
 /** 数字格式和说明文字跟随界面语言 */
 const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
+
+/** “重要名称”显示英文时，原文写在名称下面 */
+const originalsOf = (english: string): string[] =>
+  lang.value === 'en' ? originalNames(english, uiLang.value) : [];
 
 const name = ref('');
 const baseName = ref('');
@@ -151,7 +165,6 @@ const reload = async () => {
       attributes,
       units,
       lang: uiLang.value,
-      nameLang: lang.value,
       dpsLabel: i18n.t('fitting.tooltip.chargeDps'),
     },
   );
@@ -173,6 +186,13 @@ watch(() => [props.typeID, props.chargeTypeID, props.mutation, lang.value, uiLan
   font-family: var(--font-ui);
   font-size: calc(var(--t-md) + 2px);
   color: #cfd8de;
+}
+
+.item-tip-original {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-md);
+  font-weight: 400;
 }
 
 .item-tip-head {

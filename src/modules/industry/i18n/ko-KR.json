@@ -399,7 +399,7 @@
   },
   "reaction": {
     "title": "반응",
-    "subtitle": "아타노르 또는 타타라에서 반응 공식을 실행합니다: 재료, 시간, 작업 비용, 이익, 시간당 ISK. 리그, 스킬, 다단계 체인(달 광물 → 복합물 → 고급 부품 재료)을 지원합니다.",
+    "subtitle": "@.official:{'official.athanor'} 또는 @.official:{'official.tatara'}에서 반응 공식을 실행합니다: 재료, 시간, 작업 비용, 이익, 시간당 ISK. 리그, 스킬, 다단계 체인(달 광물 → 복합물 → 고급 부품 재료)을 지원합니다.",
     "formula": "반응 공식",
     "notReaction": "이 블루프린트에는 반응 활동이 없습니다.",
     "empty": "반응 공식을 선택하거나 아이템 페이지에서 들어오세요.",
@@ -447,7 +447,7 @@
     "salesTax": "판매세(%)",
     "brokerFee": "중개 수수료(%)",
     "costIndexName": "반응",
-    "structureBonus": "구조물 시간 계수 ×{time}(SDE. 아타노르는 반응 보너스 없음, 타타라 ×0.75). 합성 스킬은 레벨당 시간 {skill}%",
+    "structureBonus": "구조물 시간 계수 ×{time}(SDE. @.official:{'official.athanor'}는 반응 보너스 없음, @.official:{'official.tatara'} ×0.75). @.official:{'official.reactions'} 스킬은 레벨당 시간 {skill}%",
     "security": "성계 보안: {klass}({status}). 리액터 리그는 로섹에서 ×1.0, 널섹에서 ×1.1로 적용되며 하이섹에는 장착할 수 없습니다",
     "rigLine": "{name}: 시간 {time}%, 재료 {material}%, 여기서는 ×{mult}",
     "setupNote": "리그는 자기 종류의 반응(Composite / Hybrid / Biochemical)에만 효과가 있습니다. L-Set 리그는 세 종류 모두 적용됩니다."
@@ -628,7 +628,7 @@
       "depth": "체인이 너무 깊어 구매로 바꿨습니다: {name}.",
       "missingPrice": "가격 없음: {name}.",
       "noRecipe": "레시피가 없어 구매만 가능: {name}.",
-      "reactionBlocked": "선택한 시설에서는 반응할 수 없음(아타노르 또는 타타라 필요): {name}.",
+      "reactionBlocked": "선택한 시설에서는 반응할 수 없음(@.official:{'official.athanor'} 또는 @.official:{'official.tatara'} 필요): {name}.",
       "iterations": "수요가 {limit}회 반복 안에 수렴하지 않았습니다.",
       "unknownSkill": "스킬 데이터 없음: {name}.",
       "zeroProbability": "발명 성공률이 0이라 구매로 바꿨습니다: {name}.",
@@ -652,11 +652,11 @@
       },
       "structure": {
         "npc": "NPC 정거장",
-        "raitaru": "라이타루",
-        "azbel": "아즈벨",
-        "sotiyo": "소티요",
-        "athanor": "아타노르",
-        "tatara": "타타라"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "시설 프로필",
       "profile": "프로필",
@@ -711,7 +711,7 @@
       "methodLabel": "가격 산출 방식",
       "salesTaxOverride": "판매세 직접 지정(%)",
       "brokerOverride": "중개 수수료 직접 지정(%)",
-      "feeNote": "비워 두면 회계와 브로커 인맥 스킬로 추정합니다(추정: 구조물·평판 영향 제외)."
+      "feeNote": "비워 두면 @.official:{'official.accounting'}와 @.official:{'official.brokerRelations'} 스킬로 추정합니다(추정: 구조물·평판 영향 제외)."
     },
     "opt": {
       "title": "최적화",
@@ -863,7 +863,7 @@
       "colRounds": "라운드",
       "colFinish": "완료까지",
       "occupied": "진행 중인 ESI 작업이 차지한 슬롯",
-      "slotNote": "칸: 배정된 작업 / 전체 슬롯 (▣ = 진행 중 작업이 차지). 슬롯 = 1 + 스킬 레벨 (제조: 대량 생산 + 상급 대량 생산, 연구: 연구실 운용 + 상급 연구실 운용, 반응: 반응로 확장 + 상급 반응로 확장). 추정: 일반적인 게임 규칙이며 여기서는 게임에서 확인하지 않았습니다. 첫 번째 캐릭터가 계획의 기준 시간과 세금 스킬을 정합니다.",
+      "slotNote": "칸: 배정된 작업 / 전체 슬롯 (▣ = 진행 중 작업이 차지). 슬롯 = 1 + 스킬 레벨 (제조: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}, 연구: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}, 반응: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). 추정: 일반적인 게임 규칙이며 여기서는 게임에서 확인하지 않았습니다. 첫 번째 캐릭터가 계획의 기준 시간과 세금 스킬을 정합니다.",
       "slotMissing": "슬롯 스킬 {n}개를 SDE에서 찾지 못해 레벨 0으로 계산합니다.",
       "login": "로그인하면 ESI에서 캐릭터의 스킬과 진행 중인 작업을 읽어옵니다(읽기 전용). 수동·프리셋 캐릭터는 로그인 없이 쓸 수 있습니다.",
       "noEsiMember": "ESI 캐릭터가 선택되지 않았습니다: 진행 중 작업은 ESI 기반 프로필에서만 읽습니다. 수동·프리셋 캐릭터는 슬롯이 모두 비어 있습니다.",

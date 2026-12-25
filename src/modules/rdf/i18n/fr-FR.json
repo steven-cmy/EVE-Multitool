@@ -39,7 +39,7 @@
       "title": "Niveau de menace",
       "NaN": "-"
     },
-    "buyback_note": "Le Vidage de données Endémiques est valorisé au prix de rachat fixe du système (illimité, l’ordre d’achat se renouvelle dès qu’il est épuisé) : profondeur de marché et liquidité ne comptent pas, aucune décote n’est appliquée.",
+    "buyback_note": "Le @.official:{'official.rampancyDataDump'} est valorisé au prix de rachat fixe du système (illimité, l’ordre d’achat se renouvelle dès qu’il est épuisé) : profondeur de marché et liquidité ne comptent pas, aucune décote n’est appliquée.",
     "buyback_price": "Prix de rachat par vidage de données",
     "shop": {
       "title": "Boutique de vidages de données",

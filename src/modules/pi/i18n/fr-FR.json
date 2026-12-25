@@ -31,10 +31,10 @@
       "title": "Compétences PI et leurs effets",
       "cc": "Centre de commandement jusqu’au niveau {level} : CPU {cpu} tf, énergie {power} MW",
       "colonies": "Jusqu’à {count} colonies simultanées",
-      "range": "La détection à distance scanne jusqu’à {ly} al",
-      "rangeNone": "Détection à distance niveau 0 : scan à distance impossible",
-      "customs": "Expertise du code des douanes {level} : taxe douanière en sécurité haute −{level} % (mode « POCO hisec »)",
-      "planetology": "Planétologie et Planétologie avancée n’améliorent que la précision du scan ; aucun effet calculable ici."
+      "range": "La @.official:{'official.remoteSensing'} scanne jusqu’à {ly} al",
+      "rangeNone": "@.official:{'official.remoteSensing'} niveau 0 : scan à distance impossible",
+      "customs": "@.official:{'official.customsCodeExpertise'} {level} : taxe douanière en sécurité haute −{level} % (mode « POCO hisec »)",
+      "planetology": "@.official:{'official.planetology'} et @.official:{'official.advancedPlanetology'} n’améliorent que la précision du scan ; aucun effet calculable ici."
     },
     "tax": {
       "rate": "Taxe douanière (%)",
@@ -44,7 +44,7 @@
       "highsec": "POCO hisec",
       "viaCc": "Export par lancement du centre de commandement (×1,5)",
       "exportTarget": "Payer la taxe d’export en vendant le produit",
-      "highsecNote": "POCO hisec : 10 % PNJ + taxe du joueur − niveau de compétence = {rate} % (expertise {level}).",
+      "highsecNote": "POCO hisec : 10 % PNJ + taxe du joueur − niveau de compétence = {rate} % (@.official:{'official.customsCodeExpertise'} {level}).",
       "note": "Frais d’export = valeur de base × taux (×1,5 depuis un centre de commandement) ; import = valeur de base × taux × 0,5. Valeur de base par unité : P0 5, P1 400, P2 7 200, P3 60 000, P4 1 200 000 ISK (conforme au SDE)."
     },
     "recipe": {
@@ -93,7 +93,7 @@
       "rangeJumps": "Sauts max. (0 = ce système seul)",
       "rangeLy": "Années-lumière max. (0 = ce système seul)",
       "load": "Charger les planètes",
-      "useRemote": "Utiliser ma portée de détection à distance ({ly} al)",
+      "useRemote": "Utiliser ma portée de @.official:{'official.remoteSensing'} ({ly} al)",
       "gateNote": "Les sauts suivent uniquement les portes stellaires (ni trous de ver ni ponts).",
       "summary": "{systems} systèmes comptés ; {skipped} planètes non colonisables (brisées ou calcinées) ignorées.",
       "clear": "Effacer",

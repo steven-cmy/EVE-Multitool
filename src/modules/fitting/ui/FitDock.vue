@@ -124,7 +124,7 @@ import { useI18n } from 'vue-i18n';
 import type { DropdownOption } from 'naive-ui';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
-import { loadFittingIndexRows, pickLocale, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
+import { loadFittingIndexRows, pickText, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadSideEffects, type BoosterSideEffect } from '@/modules/fitting/domain/boosters';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -267,7 +267,7 @@ watch(
 const effectsOf = (typeID: number): BoosterSideEffect[] => sideEffects.value.get(typeID) ?? [];
 
 const effectName = (effect: BoosterSideEffect): string =>
-  pickLocale(effect.name, langStore.getNameLang()) || String(effect.effectID);
+  pickText(effect.name, langStore.getShortLocale() ?? 'en') || String(effect.effectID);
 
 const toggleEffect = (typeID: number, effectID: number, enabled: boolean) =>
   emit('action', { type: 'setBoosterSideEffect', typeID, effectID, enabled });

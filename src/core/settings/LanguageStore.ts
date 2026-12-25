@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { englishNames } from '@/core/settings/englishNames';
 import { loadSettings, patchSettings } from '@/core/settings/settings';
 import { ensureLocale, languageNames, supportedLocales } from '@/core/i18n';
 import {
@@ -42,7 +42,7 @@ type UILocale = {
 
 export const useLanguageStore = defineStore('LanguageStore', () => {
   const i18n = useI18n();
-  const englishNames = ref(loadSettings().englishNames);
+  englishNames.value = loadSettings().englishNames;
 
   async function setLocale(newLocale: string) {
     if (newLocale !== i18n.locale.value) {

@@ -20,8 +20,8 @@
       "implantNone": "なし",
       "burst": "コマンドバースト",
       "burstNone": "なし",
-      "burstOptimization": "採掘レーザー最適化（サイクル短縮）",
-      "burstEfficiency": "採掘レーザー効率（残滓軽減）",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'}（サイクル短縮）",
+      "burstEfficiency": "@.official:{'official.miningLaserEfficiency'}（残滓軽減）",
       "burstStrength": "バースト強度の倍率",
       "burstEstimated": "バースト強度は推定値で、ゲーム内では未検証です",
       "hold": "貨物容量 (m³)",
@@ -31,7 +31,7 @@
       "waste": "残滓確率 · ガス雲の消費倍率",
       "wasteNote": "残滓は1時間あたりの採集量を変えず、ガス雲の消耗を早めるだけです。1単位採集するごとに、雲からは倍率の分だけ消費されます。",
       "holdFill": "貨物が満杯になるまでの時間",
-      "needLevel": "{name} にはガス雲採掘 {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
+      "needLevel": "{name} には@.official:{'official.gasCloudHarvesting'} {level} が必要です（現在 {have}）。モジュール数は0として計算します。",
       "noTurret": "この艦船にはタレットがなく、ガス雲スクープを装備できません。ハーベスターを使ってください。",
       "noSlot": "この艦船には使えるハイスロットがないか、スキルがレベル0のため、モジュールを装備できません。"
     }
@@ -79,7 +79,7 @@
       "implantNone": "なし",
       "burst": "コマンドバースト",
       "burstNone": "なし",
-      "burstOptimization": "採掘レーザー最適化（サイクル短縮）",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'}（サイクル短縮）",
       "burstStrength": "バースト強度倍率",
       "extra": "追加採掘量（m³/時、ドローンなど）",
       "hold": "鉱石ホールド (m³)",

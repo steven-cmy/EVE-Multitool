@@ -126,7 +126,6 @@
 </template>
 
 <script setup lang="ts">
-import { useOfficialText } from '@/shared/names/useOfficialText';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EntityLink from '@/shared/entity/EntityLink.vue';
@@ -251,7 +250,6 @@ const heatText = computed(() => {
   });
 });
 
-const officialText = useOfficialText();
 const FACTION_KEYS: Record<number, string> = {
   500001: 'caldari',
   500002: 'minmatar',
@@ -259,7 +257,7 @@ const FACTION_KEYS: Record<number, string> = {
   500004: 'gallente',
 };
 const factionName = (id: number) =>
-  FACTION_KEYS[id] ? officialText(`map.fw.${FACTION_KEYS[id]}`) : String(id);
+  FACTION_KEYS[id] ? i18n.t(`map.fw.${FACTION_KEYS[id]}`) : String(id);
 
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;

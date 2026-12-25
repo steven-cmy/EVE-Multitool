@@ -344,7 +344,6 @@
 </template>
 
 <script setup lang="ts">
-import { useMapText } from './useMapText';
 import {
   computed,
   onBeforeUnmount,
@@ -1289,7 +1288,6 @@ const paint = () => {
   });
   highlight();
 };
-const labelOf = useMapText();
 /** 放大后写在选中的星系旁边：当前着色的名称和它的内容 */
 const chosenNote = computed(() => {
   const system = systems.value.get(selected.value ?? 0);
@@ -1303,8 +1301,8 @@ const chosenNote = computed(() => {
   }
   const detail = discDetail(system, coloring.value, coloringData.value, uiLang.value);
   return i18n.t('map.discNote', {
-    name: labelOf(modeOf(coloring.value.id, variant.value).item.label),
-    value: typeof detail === 'object' ? detail.params ? i18n.t(detail.key, detail.params) : labelOf(detail.key) : (detail ?? '—'),
+    name: i18n.t(modeOf(coloring.value.id, variant.value).item.label),
+    value: typeof detail === 'object' ? detail.params ? i18n.t(detail.key, detail.params) : i18n.t(detail.key) : (detail ?? '—'),
   });
 });
 watch(chosenNote, (text) => map?.setNote(text));

@@ -130,6 +130,7 @@
               <button
                 type="button"
                 class="browser-row browser-type"
+                data-own-names
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"

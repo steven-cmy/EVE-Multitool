@@ -20,8 +20,8 @@
       "implantNone": "Keines",
       "burst": "Kommandosalve",
       "burstNone": "Keiner",
-      "burstOptimization": "Mining Laser Optimization (kürzerer Zyklus)",
-      "burstEfficiency": "Mining Laser Efficiency (weniger Rückstand)",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'} (kürzerer Zyklus)",
+      "burstEfficiency": "@.official:{'official.miningLaserEfficiency'} (weniger Rückstand)",
       "burstStrength": "Faktor für Salvenstärke",
       "burstEstimated": "Salvenstärke ist geschätzt und nicht im Spiel geprüft",
       "hold": "Frachtraumgröße (m³)",
@@ -31,7 +31,7 @@
       "waste": "Rückstandschance · Wolkenverbrauch",
       "wasteNote": "Rückstand ändert nicht, wie viel du pro Stunde erntest, sondern leert die Wolke schneller: Pro geerntete Einheit werden so viele Einheiten aus der Wolke verbraucht, wie der Faktor angibt.",
       "holdFill": "Zeit bis der Frachtraum voll ist",
-      "needLevel": "{name} braucht Gas Cloud Harvesting {level}; du hast {have}, daher werden 0 Module gerechnet.",
+      "needLevel": "{name} braucht @.official:{'official.gasCloudHarvesting'} {level}; du hast {have}, daher werden 0 Module gerechnet.",
       "noTurret": "Dieses Schiff hat keine Turmsockel und kann keine Gaswolken-Schaufel tragen; nimm einen Harvester.",
       "noSlot": "Dieses Schiff hat keinen nutzbaren High-Slot oder die Fertigkeit ist Stufe 0, daher passt kein Modul."
     }
@@ -79,7 +79,7 @@
       "implantNone": "Keines",
       "burst": "Kommandosalve",
       "burstNone": "Keiner",
-      "burstOptimization": "Mining Laser Optimization (kürzerer Zyklus)",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'} (kürzerer Zyklus)",
       "burstStrength": "Faktor für Salvenstärke",
       "extra": "Zusätzlicher Ertrag (m³/h, Drohnen usw.)",
       "hold": "Erzhangar (m³)",

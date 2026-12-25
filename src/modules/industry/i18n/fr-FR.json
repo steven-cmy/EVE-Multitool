@@ -399,7 +399,7 @@
   },
   "reaction": {
     "title": "Réactions",
-    "subtitle": "Lancez des formules de réaction dans un Athanor ou un Tatara : matériaux, durée, frais de tâche, profit et ISK par heure, avec rigs, compétences et chaînes en plusieurs étapes (matériaux lunaires → composites → matériaux de composants avancés).",
+    "subtitle": "Lancez des formules de réaction dans un @.official:{'official.athanor'} ou un @.official:{'official.tatara'} : matériaux, durée, frais de tâche, profit et ISK par heure, avec rigs, compétences et chaînes en plusieurs étapes (matériaux lunaires → composites → matériaux de composants avancés).",
     "formula": "Formule de réaction",
     "notReaction": "Ce plan n’a pas d’activité de réaction.",
     "empty": "Choisissez une formule de réaction pour commencer, ou arrivez depuis la page d’un objet.",
@@ -447,7 +447,7 @@
     "salesTax": "Taxe de vente (%)",
     "brokerFee": "Frais de courtage (%)",
     "costIndexName": "Réaction",
-    "structureBonus": "Durée de la structure ×{time} (SDE ; l’Athanor n’a pas de bonus de réaction, Tatara ×0,75) ; la compétence Réactions donne {skill}% de durée par niveau",
+    "structureBonus": "Durée de la structure ×{time} (SDE ; l’@.official:{'official.athanor'} n’a pas de bonus de réaction, @.official:{'official.tatara'} ×0,75) ; la compétence @.official:{'official.reactions'} donne {skill}% de durée par niveau",
     "security": "Sécurité du système : {klass} ({status}) ; les rigs de réacteur s’appliquent ×1,0 en basse sécurité et ×1,1 en sécurité nulle, et ne s’installent pas en haute sécurité",
     "rigLine": "{name} : durée {time}%, matériaux {material}%, ×{mult} ici",
     "setupNote": "Un rig n’aide que les réactions de son type (Composite / Hybrid / Biochemical) ; les rigs L-Set couvrent les trois."
@@ -628,7 +628,7 @@
       "depth": "Chaîne trop profonde, achat à la place : {name}.",
       "missingPrice": "Pas de prix : {name}.",
       "noRecipe": "Pas de recette, achat uniquement : {name}.",
-      "reactionBlocked": "Réaction impossible dans l’installation choisie (Athanor ou Tatara requis) : {name}.",
+      "reactionBlocked": "Réaction impossible dans l’installation choisie (@.official:{'official.athanor'} ou @.official:{'official.tatara'} requis) : {name}.",
       "iterations": "La demande n’a pas convergé en {limit} itérations.",
       "unknownSkill": "Données de compétence manquantes : {name}.",
       "zeroProbability": "La chance d’invention est 0, achat à la place : {name}.",
@@ -652,11 +652,11 @@
       },
       "structure": {
         "npc": "Station PNJ",
-        "raitaru": "Raitaru",
-        "azbel": "Azbel",
-        "sotiyo": "Sotiyo",
-        "athanor": "Athanor",
-        "tatara": "Tatara"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "Profils d’installation",
       "profile": "Profil",
@@ -711,7 +711,7 @@
       "methodLabel": "Méthode de prix",
       "salesTaxOverride": "Taxe de vente imposée (%)",
       "brokerOverride": "Frais de courtage imposés (%)",
-      "feeNote": "Vide : estimation d’après Comptabilité et Relations courtières (estimation : structures et réputation exclues)."
+      "feeNote": "Vide : estimation d’après @.official:{'official.accounting'} et @.official:{'official.brokerRelations'} (estimation : structures et réputation exclues)."
     },
     "opt": {
       "title": "Optimisation",
@@ -863,7 +863,7 @@
       "colRounds": "Tours",
       "colFinish": "Fini dans",
       "occupied": "Emplacements pris par des tâches ESI en cours",
-      "slotNote": "Cellules : tâches assignées / emplacements totaux (▣ = pris par des tâches en cours). Emplacements = 1 + niveaux de compétence (fabrication : Production de masse + Production de masse avancée ; science : Gestion de laboratoire + Gestion de laboratoire avancée ; réactions : Réactions de masse + Réactions de masse avancées). Estimation : règle habituelle du jeu, non vérifiée en jeu ici. Le premier personnage fixe la durée de base et les compétences de taxes du plan.",
+      "slotNote": "Cellules : tâches assignées / emplacements totaux (▣ = pris par des tâches en cours). Emplacements = 1 + niveaux de compétence (fabrication : @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'} ; science : @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'} ; réactions : @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Estimation : règle habituelle du jeu, non vérifiée en jeu ici. Le premier personnage fixe la durée de base et les compétences de taxes du plan.",
       "slotMissing": "{n} compétence(s) d’emplacement introuvable(s) dans le SDE, comptée(s) niveau 0.",
       "login": "Connectez-vous pour lire par ESI les compétences et tâches en cours de vos personnages (lecture seule). Les personnages manuels et prédéfinis fonctionnent sans connexion.",
       "noEsiMember": "Aucun personnage ESI sélectionné : les tâches en cours ne sont lues que pour les profils ESI. Les personnages manuels et prédéfinis ont tous leurs emplacements libres.",

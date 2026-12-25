@@ -52,6 +52,8 @@ const allNames = (text: string, lang: string, box: Box): HoveredName | undefined
 
 /** 指针下面的英文官方名称和它的原文；没有时为空 */
 export function nameAtPoint(target: Element, x: number, y: number, lang: string): HoveredName | undefined {
+  // 它的弹窗里已经写了原文，不再另外提示
+  if (target.closest('[data-own-names]')) return undefined;
   const label = drawn.get(target)?.(x, y);
   if (label) return allNames(label.text, lang, label.box);
   const written = nameInText(target, x, y, lang);

@@ -399,7 +399,7 @@
   },
   "reaction": {
     "title": "リアクション",
-    "subtitle": "アサノアまたはタタラでリアクションフォーミュラを実行：素材、時間、ジョブ費用、利益、1時間あたりのISK。リグ、スキル、多段チェーン（ムーン素材 → コンポジット → 先進コンポーネント素材）に対応。",
+    "subtitle": "@.official:{'official.athanor'}または@.official:{'official.tatara'}でリアクションフォーミュラを実行：素材、時間、ジョブ費用、利益、1時間あたりのISK。リグ、スキル、多段チェーン（ムーン素材 → コンポジット → 先進コンポーネント素材）に対応。",
     "formula": "リアクションフォーミュラ",
     "notReaction": "このブループリントにはリアクション工程がありません。",
     "empty": "リアクションフォーミュラを選ぶか、アイテムページから開いてください。",
@@ -447,7 +447,7 @@
     "salesTax": "売上税（%）",
     "brokerFee": "ブローカー手数料（%）",
     "costIndexName": "リアクション",
-    "structureBonus": "ストラクチャの時間係数 ×{time}（SDE。アサノアにはリアクションボーナスなし、タタラは ×0.75）。化学反応スキルは1レベルごとに時間 {skill}%",
+    "structureBonus": "ストラクチャの時間係数 ×{time}（SDE。@.official:{'official.athanor'}にはリアクションボーナスなし、@.official:{'official.tatara'}は ×0.75）。@.official:{'official.reactions'}スキルは1レベルごとに時間 {skill}%",
     "security": "システムのセキュリティ：{klass}（{status}）。リアクターリグはローセクで ×1.0、ヌルセクで ×1.1 の効果になり、ハイセクには装着できません",
     "rigLine": "{name}：時間 {time}%、素材 {material}%、ここでは ×{mult}",
     "setupNote": "リグは同じ種類のリアクション（Composite / Hybrid / Biochemical）にのみ効果があります。L-Setリグは3種類すべてに効きます。"
@@ -628,7 +628,7 @@
       "depth": "工程が深すぎるため、購入にしました：{name}。",
       "missingPrice": "価格がありません：{name}。",
       "noRecipe": "レシピがなく、購入のみです：{name}。",
-      "reactionBlocked": "選択した施設では反応できません（アサノアかタタラが必要）：{name}。",
+      "reactionBlocked": "選択した施設では反応できません（@.official:{'official.athanor'}か@.official:{'official.tatara'}が必要）：{name}。",
       "iterations": "需要が {limit} 回の反復で収束しませんでした。",
       "unknownSkill": "スキルデータがありません：{name}。",
       "zeroProbability": "発明の成功率が 0 のため、購入にしました：{name}。",
@@ -652,11 +652,11 @@
       },
       "structure": {
         "npc": "NPC ステーション",
-        "raitaru": "ライタル",
-        "azbel": "アズベル",
-        "sotiyo": "ソティヨ",
-        "athanor": "アサノア",
-        "tatara": "タタラ"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "施設プロファイル",
       "profile": "プロファイル",
@@ -711,7 +711,7 @@
       "methodLabel": "価格の取り方",
       "salesTaxOverride": "売上税の上書き（%）",
       "brokerOverride": "仲介手数料の上書き（%）",
-      "feeNote": "空欄の場合は会計とブローカー関係スキルから推定します（推定：構造物や好感度の影響は含みません）。"
+      "feeNote": "空欄の場合は@.official:{'official.accounting'}と@.official:{'official.brokerRelations'}スキルから推定します（推定：構造物や好感度の影響は含みません）。"
     },
     "opt": {
       "title": "最適化",
@@ -863,7 +863,7 @@
       "colRounds": "ラウンド",
       "colFinish": "完了まで",
       "occupied": "実行中の ESI ジョブが使用中のスロット",
-      "slotNote": "セル：割り当てジョブ数 / スロット総数（▣ = 実行中ジョブが使用中）。スロット = 1 + スキルレベル（製造：大量生産 + 高度な大量生産、研究：研究所オペレーション + 高度研究所オペレーション、反応：質量化学反応 + 高度な大量化学反応）。推定：ゲームの一般的なルールで、ここではゲーム内で確認していません。最初のキャラクターが計画の基準時間と税スキルを決めます。",
+      "slotNote": "セル：割り当てジョブ数 / スロット総数（▣ = 実行中ジョブが使用中）。スロット = 1 + スキルレベル（製造：@.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}、研究：@.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}、反応：@.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}）。推定：ゲームの一般的なルールで、ここではゲーム内で確認していません。最初のキャラクターが計画の基準時間と税スキルを決めます。",
       "slotMissing": "{n} 個のスロットスキルが SDE に見つからず、レベル 0 として扱います。",
       "login": "ログインすると ESI からキャラクターのスキルと実行中ジョブを読み取れます（読み取り専用）。手入力・プリセットのキャラクターはログイン不要です。",
       "noEsiMember": "ESI キャラクターが選ばれていません：実行中ジョブは ESI 由来のプロファイルのみ読み取ります。手入力・プリセットのキャラクターはスロットがすべて空きです。",
