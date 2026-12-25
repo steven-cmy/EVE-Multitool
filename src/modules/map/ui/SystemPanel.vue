@@ -16,7 +16,7 @@
           :aria-label="$t('map.detail.openSystemMap')"
           data-test="open-system-map"
           @click="navigate"
-          ><GameIcon name="solar-system"
+          ><GameIcon name="solar-system" :size="24"
         /></a>
       </router-link>
     </div>
@@ -432,6 +432,7 @@ dd {
 }
 .map-link {
   display: inline-flex;
+  padding: 4px;
 }
 .head h2 {
   margin: 0;
