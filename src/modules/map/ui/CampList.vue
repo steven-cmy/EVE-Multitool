@@ -39,6 +39,12 @@
         <template v-else>{{ $t('map.camp.people', { count: camp.attackers }) }}</template>
         {{ $t('map.camp.kills', { count: camp.kills }) }}
       </p>
+      <p v-if="signsOf(camp).length" class="small" data-test="camp-signs">
+        {{ signsOf(camp).join(' ') }}
+      </p>
+      <p v-if="camp.often" class="muted small" data-test="camp-often">
+        {{ $t('map.camp.often') }}
+      </p>
     </li>
   </ul>
 </template>
@@ -67,6 +73,12 @@ const duration = (seconds: number) => {
     : i18n.t('map.jump.duration', { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 };
 const names = useGroupNames(() => props.camps.flatMap((camp) => camp.ships.map((s) => s.groupId)));
+/** 说明现在有人在蹲的迹象 */
+const signsOf = (camp: GateCamp) => [
+  ...(camp.anchoredBubble ? [i18n.t('map.camp.anchored')] : []),
+  ...(camp.bubbleShips ? [i18n.t('map.camp.bubbleShips')] : []),
+  ...(camp.regulars ? [i18n.t('map.camp.regulars')] : []),
+];
 const shipsOf = (camp: GateCamp) =>
   camp.ships
     .flatMap(({ groupId }) => names.value.get(groupId) ?? [])

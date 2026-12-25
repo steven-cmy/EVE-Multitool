@@ -20,6 +20,14 @@ export interface GateCamp {
   attackers: number;
   /** 他们的主要船型（SDE 分组），人多的在前 */
   ships: { groupId: number; pilots: number }[];
+  /** 这伙人里有人近两周常在这道门击杀 */
+  regulars: boolean;
+  /** 这道门近两周常被蹲；只作参考，不影响热度 */
+  often: boolean;
+  /** 最近的击杀里有锚定的拦截泡泡 */
+  anchoredBubble: boolean;
+  /** 攻击者里有能放拦截泡泡的船 */
+  bubbleShips: boolean;
   /** 秒级时间戳 */
   lastAt: number;
   /** 新的在前 */
@@ -43,7 +51,7 @@ export const CAMP_COLOR: Record<CampKind, string> = {
   fleet: '#f4f7ff',
 };
 
-/** 热度，热的在前。分档对应之后一小时内又有击杀的比例，见 server/crates/mod-kills/src/camps.rs */
+/** 热度，热的在前。表示现在有没有人在蹲，按之后一小时内又有击杀的比例分档，见 server/crates/mod-kills/src/camps.rs */
 export type CampHeat = 'high' | 'medium' | 'low' | 'faint';
 export const CAMP_HEATS: CampHeat[] = ['high', 'medium', 'low', 'faint'];
 export const atLeast = (heat: CampHeat, least: CampHeat): boolean =>
@@ -139,7 +147,8 @@ export function campDetour(legs: readonly GatePair[]): { extra: number; blocked:
 
 // ---- 本机记住的选择 ----
 
-const KEY = 'map.camps';
+// 改过默认值，换了键名
+const KEY = 'map.gateCamps';
 
 export interface CampSettings {
   /** 在图上显示 */
@@ -157,8 +166,8 @@ export interface CampSettings {
 }
 
 /**
- * 默认只避开“高”：在真实击杀上试算，平均多走约 0.9 跳，贸易枢纽之间约 1.5 跳。
- * 从“中”开始避开，贸易枢纽之间要多走约 3 跳；从“低”开始还可能走不通。
+ * 默认从“中”开始避开：在真实击杀上试算，能避开约 78% 的同一伙人接着杀的情况，平均多走约 1.4 跳。
+ * 只避开“高”是约 66%、0.9 跳（贸易枢纽之间 1.2 跳）；从“低”开始是约 87%、2.1 跳，偶尔走不通。
  */
 const DEFAULTS: CampSettings = {
   layer: true,
@@ -166,7 +175,7 @@ const DEFAULTS: CampSettings = {
   heat: 'low',
   avoid: [],
   avoidRange: null,
-  avoidHeat: 'high',
+  avoidHeat: 'medium',
 };
 
 const heatOf = (value: unknown) => CAMP_HEATS.find((heat) => heat === value);

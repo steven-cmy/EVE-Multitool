@@ -10,7 +10,7 @@ use axum::{
 };
 use eve_mod_kills::{
     camps::{
-        detect, run, side, CampAttacker, CampFinder, GateKill, Gates, Side, Spot, Types, Usual,
+        detect, run, side, CampAttacker, CampFinder, GateKill, Gates, Past, Side, Spot, Types,
     },
     db::KillsDb,
     http::{self, KillsState},
@@ -25,17 +25,25 @@ const GATE: i64 = 50_000_001;
 const MINUTE: i64 = 60;
 const CRUISER: i64 = 621;
 const BUBBLE: i64 = 12200;
+const INTERDICTOR: i64 = 22456;
+const DAY: i64 = 86_400;
 
 fn types() -> Types {
     Types {
-        groups: [(CRUISER, 26), (BUBBLE, 361)].into(),
-        categories: [(26, 6), (361, 22)].into(),
+        groups: [(CRUISER, 26), (BUBBLE, 361), (INTERDICTOR, 541)].into(),
+        categories: [(26, 6), (361, 22), (541, 6)].into(),
     }
 }
 
 /// `minute` 分时的结果。
 fn at(minute: i64, kills: Vec<GateKill>) -> Vec<Spot> {
-    detect(kills, &Usual::new(), &types(), minute * MINUTE)
+    detect(
+        kills,
+        &Past::default(),
+        &[].into(),
+        &types(),
+        minute * MINUTE,
+    )
 }
 
 /// 受害者 `victim`（自成一个联盟）在 `minute` 分被 `attackers` 打掉。
@@ -44,7 +52,8 @@ fn kill(minute: i64, victim: i64, attackers: &[i64]) -> GateKill {
         id: minute * 1000 + victim,
         ts: minute * MINUTE,
         gate: GATE,
-        victim,
+        distance: 10_000.0,
+        victim: Some(victim),
         victim_side: Some(Side::Alliance(victim)),
         victim_ship: CRUISER,
         attackers: attackers
@@ -57,6 +66,7 @@ fn kill(minute: i64, victim: i64, attackers: &[i64]) -> GateKill {
                 damage: 100,
             })
             .collect(),
+        objects: Vec::new(),
     }
 }
 
@@ -73,26 +83,98 @@ fn a_single_kill_heats_the_gate_and_fades() {
 }
 
 #[test]
-fn gates_that_are_often_camped_are_hotter() {
-    let heat = |usual: f64, minute| {
-        let usual = Usual::from([(GATE, usual)]);
-        detect(vec![kill(0, 1, &[100])], &usual, &types(), minute * MINUTE)[0].heat()
+fn pilots_known_at_this_gate_are_hotter() {
+    let spot = |past: &Past| {
+        let kills = vec![kill(20 * 24 * 60, 1, &[100, 101])];
+        let now = 20 * DAY + 5 * MINUTE;
+        detect(kills, past, &[].into(), &types(), now).remove(0)
     };
-    assert_eq!(heat(0.0, 5), CampHeat::Low);
-    assert_eq!(heat(0.2, 5), CampHeat::High);
-    assert_eq!(heat(0.2, 300), CampHeat::Medium, "过了几小时仍不算低");
+    let known = |gate, pilot, days: std::ops::Range<i64>| Past {
+        days: [((gate, pilot), days.collect())].into(),
+        ..Past::default()
+    };
+    let stranger = spot(&Past::default());
+    assert_eq!((stranger.heat(), stranger.regulars), (CampHeat::Low, false));
+    let regular = spot(&known(GATE, 101, 10..15));
+    assert_eq!((regular.heat(), regular.regulars), (CampHeat::High, true));
+    let same = |past| (spot(&past).chance - stranger.chance).abs() < 1e-9;
+    assert!(same(known(GATE + 1, 101, 10..15)), "别的门上的记录不算");
+    assert!(same(known(GATE, 102, 10..15)), "别人的记录不算");
+    assert!(same(known(GATE, 101, 0..5)), "两周以前的不算");
 }
 
 #[test]
-fn more_kills_are_hotter_but_ship_and_pod_count_once() {
-    let one = at(5, vec![kill(0, 1, &[100])])[0].chance;
-    let pod = at(5, vec![kill(0, 1, &[100]), kill(1, 1, &[100])])[0].chance;
-    assert!((one - pod).abs() < 1e-9);
-    let two = at(5, vec![kill(0, 1, &[100]), kill(1, 2, &[200])]);
-    assert_eq!(two[0].heat(), CampHeat::Medium, "不要求是同一伙人");
+fn an_often_camped_gate_is_only_noted() {
+    let past = Past {
+        busy: [(GATE, 0.3)].into(),
+        ..Past::default()
+    };
+    let kills = vec![kill(0, 1, &[100])];
+    let spot = &detect(kills.clone(), &past, &[].into(), &types(), 5 * MINUTE)[0];
+    assert!(spot.often);
+    assert!((spot.chance - at(5, kills)[0].chance).abs() < 1e-9);
+}
+
+#[test]
+fn more_kills_by_the_same_pilots_are_hotter() {
+    let chance = |kills| at(5, kills)[0].chance;
+    let one = chance(vec![kill(1, 1, &[100])]);
+    let pod = chance(vec![kill(0, 1, &[100]), kill(1, 1, &[100])]);
+    assert!((one - pod).abs() < 1e-9, "船和太空舱算一次");
+    let same = chance(vec![kill(0, 1, &[100, 101]), kill(1, 2, &[101, 102])]);
+    let others = chance(vec![kill(0, 1, &[100]), kill(1, 2, &[200])]);
+    assert!(same > one && others > one);
+    let run: Vec<GateKill> = (0..6).map(|n| kill(n - 1, n + 1, &[100])).collect();
+    assert_eq!(at(5, run)[0].heat(), CampHeat::Medium);
     let mut elsewhere = kill(1, 2, &[100]);
     elsewhere.gate = GATE + 1;
     assert_eq!(at(5, vec![kill(0, 1, &[100]), elsewhere]).len(), 2);
+}
+
+#[test]
+fn an_anchored_bubble_counts_until_it_is_destroyed() {
+    let mut caught = kill(0, 1, &[100]);
+    caught.objects = vec![BUBBLE];
+    let plain = at(5, vec![kill(0, 1, &[100])]).remove(0);
+    let bubble = at(5, vec![caught.clone()]).remove(0);
+    assert!(bubble.anchored_bubble && !plain.anchored_bubble);
+    assert!(bubble.chance > plain.chance);
+    let mut destroyed = kill(3, 0, &[300]);
+    destroyed.victim = None;
+    destroyed.victim_ship = BUBBLE;
+    let gone = at(5, vec![caught, destroyed]);
+    assert_eq!(gone.len(), 1, "打掉泡泡不算堵门");
+    assert!(!gone[0].anchored_bubble);
+    assert!((gone[0].chance - plain.chance).abs() < 1e-9);
+}
+
+#[test]
+fn bubbles_reach_farther_from_the_gate() {
+    let far = |distance: f64, bubble: bool| {
+        let mut far = kill(0, 1, &[100]);
+        far.distance = distance;
+        if bubble {
+            far.objects = vec![BUBBLE];
+        }
+        at(5, vec![far]).len()
+    };
+    assert_eq!((far(400_000.0, false), far(400_000.0, true)), (0, 1));
+    assert_eq!(far(510_000.0, true), 0);
+}
+
+#[test]
+fn interdictors_matter_in_low_security_space() {
+    let mut caught = kill(0, 1, &[100]);
+    caught.attackers[0].ship = Some(INTERDICTOR);
+    let spot = |low_sec: &[i64]| {
+        let low_sec = low_sec.iter().copied().collect();
+        let kills = vec![caught.clone()];
+        detect(kills, &Past::default(), &low_sec, &types(), 5 * MINUTE).remove(0)
+    };
+    let (null, low) = (spot(&[]), spot(&[GATE]));
+    assert!(null.bubble_ships && low.bubble_ships);
+    assert!((null.chance - at(5, vec![kill(0, 1, &[100])])[0].chance).abs() < 1e-9);
+    assert_eq!((null.heat(), low.heat()), (CampHeat::Low, CampHeat::Medium));
 }
 
 #[test]
@@ -143,10 +225,11 @@ const STARGATES: &str = concat!(
 #[test]
 fn a_position_belongs_to_the_nearest_gate_in_range() {
     let gates = Gates::parse(STARGATES.as_bytes()).unwrap();
-    let near = |x: f64| gates.near(30001, [x, 0.0, 0.0]).map(|gate| gate.id);
+    let near = |x: f64| gates.near(30001, [x, 0.0, 0.0]).map(|(gate, _)| gate.id);
     assert_eq!(near(1_000_020_000.0), Some(50_000_001));
     assert_eq!(near(1_000_300_000.0), Some(50_000_003));
-    assert_eq!(near(999_600_000.0), None, "400 km 外");
+    assert_eq!(near(999_600_000.0), Some(GATE), "400 km 外，泡泡还够得着");
+    assert_eq!(near(999_400_000.0), None, "600 km 外");
     assert!(gates.near(30002, [0.0; 3]).is_none());
     assert!(Gates::parse(b"").is_none());
 }
@@ -181,13 +264,18 @@ async fn sde(with_types: bool) -> Arc<SdeService> {
             "/tranquility/latest/",
             get(|| async {
                 Json(json!({ "release": "r1", "tables": {
-                    "groups": { "version": "1" }, "mapStargates": { "version": "1" }, "types": { "version": "1" }
+                    "groups": { "version": "1" }, "mapStargates": { "version": "1" }, "types": { "version": "1" },
+                    "mapSolarSystems": { "version": "1" }
                 } }))
             }),
         )
         .route(
             "/tranquility/r1/mapStargates.jsonl",
             get(|| async { STARGATES }),
+        )
+        .route(
+            "/tranquility/r1/mapSolarSystems.jsonl",
+            get(|| async { "{\"solarSystemID\":30001,\"securityStatus\":0.3}\n" }),
         )
         .route(
             "/tranquility/r1/groups.jsonl",
@@ -268,7 +356,7 @@ async fn camps_carry_counts_and_kinds() {
 }
 
 #[tokio::test]
-async fn the_past_two_weeks_raise_the_heat() {
+async fn the_past_two_weeks_are_read() {
     let now = 1_800_000_000;
     let db = seeded(now).await;
     for day in 2..14 {
@@ -281,6 +369,7 @@ async fn the_past_two_weeks_raise_the_heat() {
     let mut finder = CampFinder::new(db, sde(true).await);
     let found = finder.find(now).await.unwrap().unwrap();
     assert_eq!(found.camps[0].heat, CampHeat::High);
+    assert!(found.camps[0].regulars && found.camps[0].often);
     assert_eq!(found.camps[0].kills, 4, "以前的击杀不计入次数");
 }
 
