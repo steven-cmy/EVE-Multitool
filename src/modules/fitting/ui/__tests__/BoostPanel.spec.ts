@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
 import type { Boost } from '@/modules/fitting/domain/scenario';
@@ -8,6 +9,11 @@ import BoostPanel from '../BoostPanel.vue';
 
 const DAMNATION = 22474;
 const booster: Fit = { ship: { type_id: DAMNATION }, items: [] };
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } }],
+});
 
 const open = (boosts: Boost[], newer?: Fit) =>
   mount(BoostPanel, {
@@ -19,7 +25,7 @@ const open = (boosts: Boost[], newer?: Fit) =>
       typeName: (id: number) => `type ${id}`,
       newerFit: () => newer,
     },
-    global: { plugins: [i18n], stubs: { Select: true, TypeImage: true } },
+    global: { plugins: [i18n, router], stubs: { Select: true, TypeImage: true } },
   });
 
 const last = (wrapper: ReturnType<typeof open>): Boost[] => {
