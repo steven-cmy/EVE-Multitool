@@ -16,7 +16,6 @@
     "assetsNote": "Fitted modules, implants and similar entries are dropped; only stock is kept.",
     "refresh": "Refresh",
     "wait": "Again in {minutes} min",
-    "grant": "Grant access",
     "errors": {
       "missingScope": "Not authorized for this data yet.",
       "unauthorized": "Login expired.",
@@ -25,6 +24,8 @@
       "network": "Network error, check your connection.",
       "notFound": "Not found.",
       "http": "The request failed."
-    }
+    },
+    "authReason": "Import character data: {kind}.",
+    "expired": "Log in again to refresh character data."
   }
 }

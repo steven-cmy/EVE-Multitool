@@ -82,8 +82,6 @@
         "unknown": "Sin datos",
         "sim": "Simulación"
       },
-      "login": "Inicia sesión con un personaje para comprobarlo.",
-      "loginAction": "Iniciar sesión",
       "noData": {
         "skills": "Aún no hay datos de habilidades de este personaje.",
         "assets": "Aún no hay datos de bienes de este personaje.",
@@ -186,12 +184,17 @@
         "lab": "Investigación, copia, invención",
         "reaction": "Reacciones"
       },
-      "need": {
-        "login": "Inicia sesión para ver las estaciones y estructuras donde tienes objetos.",
-        "grantAssets": "Autoriza la lectura de bienes para ver dónde tienes objetos.",
-        "loadAssets": "Aún no hay datos de bienes. Actualiza para ver dónde tienes objetos.",
-        "grantStructures": "Autoriza la lectura de estructuras para ver las de jugadores."
-      }
+      "needAssets": "Aún no hay datos de bienes. Actualiza para ver dónde tienes objetos."
+    },
+    "auth": {
+      "ready": "Leer las habilidades, los activos, los planos y los trabajos industriales del personaje para comprobar si el trabajo puede empezar.",
+      "site": "Leer los activos del personaje y los nombres de estructuras para listar las estaciones y estructuras con objetos.",
+      "siteLabel": "Lugares con tus objetos",
+      "blueprints": "Leer los planos del personaje para elegirlos con su ME / TE. Sin este permiso puedes buscar planos y escribir los valores a mano.",
+      "library": "Leer los planos y los activos del personaje para rellenar la biblioteca de planos y las existencias. Sin este permiso puedes introducirlos a mano.",
+      "jobs": "Leer las habilidades y los trabajos industriales en curso del personaje para calcular los espacios disponibles. Los personajes manuales y predefinidos no necesitan iniciar sesión.",
+      "jobsLabel": "Trabajos industriales en curso",
+      "libraryLabel": "Planos y activos del personaje"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "Mis planos (ESI)",
-      "login": "Inicia sesión para elegir entre los planos de tu personaje (se leen ME / TE actuales). Sin iniciar sesión puedes buscar arriba y escribir los valores a mano.",
-      "needScope": "Hay que conceder acceso de solo lectura a los planos.",
       "refresh": "Cargar planos",
       "filter": "Filtrar por nombre",
       "none": "No hay planos que coincidan.",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "Personajes",
-      "login": "Inicia sesión con un personaje de EVE para leer planos y activos desde ESI. También puedes introducirlo todo a mano abajo.",
       "charactersPlaceholder": "Personaje actual",
       "charactersNote": "Elige varios para combinar sus planos y activos. Las habilidades siguen viniendo del perfil del personaje.",
       "title": "Biblioteca de planos",
       "note": "Los planos que tienes usan sus ME / TE y ejecuciones de BPC reales en lugar de supuestos; un plano T2 que ya tienes omite la invención. Lo manual prevalece sobre ESI.",
       "useEsi": "Usar planos de ESI",
       "refresh": "Actualizar",
-      "needScope": "Aún sin autorización para planos ({names}).",
-      "needScopeAssets": "Aún sin autorización para activos ({names}).",
-      "degrade": "Puedes introducirlos a mano abajo.",
       "blueprint": "Plano",
       "pick": "Buscar un plano…",
       "add": "Añadir",
@@ -865,10 +862,8 @@
       "occupied": "Ranuras ocupadas por trabajos ESI en curso",
       "slotNote": "Celdas: trabajos asignados / ranuras totales (▣ = ocupadas por trabajos en curso). Ranuras = 1 + niveles de habilidad (fabricación: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}; ciencia: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}; reacciones: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Estimación: la regla habitual del juego, no verificada aquí en el juego. El primer personaje fija el tiempo base y las habilidades de impuestos del plan.",
       "slotMissing": "{n} habilidad(es) de ranura no se encontraron en el SDE y cuentan como nivel 0.",
-      "login": "Inicia sesión para leer por ESI las habilidades y los trabajos en curso de tus personajes (solo lectura). Los personajes manuales y predefinidos funcionan sin iniciar sesión.",
       "noEsiMember": "No hay personaje ESI seleccionado: los trabajos en curso solo se leen para perfiles ESI. Los personajes manuales y predefinidos tienen todas las ranuras libres.",
       "refreshJobs": "Actualizar trabajos en curso",
-      "needScope": "Leer los trabajos en curso requiere el permiso de trabajos industriales para: {names}.",
       "running": "Trabajos en curso ({n})",
       "remaining": "Restante",
       "ready": "Listo (entregar)",

@@ -421,11 +421,7 @@
       "itemFailed": "Échec de la recherche de l’objet (HTTP {status})"
     },
     "character": {
-      "login": "Connectez-vous pour voir ici les équipements de vos personnages en jeu.",
       "corpNote": "Équipements personnels uniquement : ESI ne propose pas ceux de corporation.",
-      "needRead": "La lecture des équipements de ce personnage n'est pas encore autorisée.",
-      "needWrite": "L'enregistrement et la suppression demandent une autorisation de plus, sollicitée seulement maintenant.",
-      "needsLogin": "La connexion de ce personnage a expiré.",
       "name": "Nom de l'équipement",
       "cancel": "Annuler",
       "content": "Les munitions chargées, implants et boosters actifs vont dans la soute ; l'état des modules, les bonus externes et l'environnement ne sont pas enregistrés.",
@@ -643,6 +639,10 @@
         "low": "Basse"
       },
       "loss": "Avec l’ordre actuel des emplacements, destruction estimée après {current}, soit {percent}% plus tôt qu’avec l’ordre optimisé ({optimized})."
+    },
+    "auth": {
+      "read": "Lire les équipements enregistrés en jeu par le personnage et les afficher dans la liste.",
+      "write": "Enregistrer des équipements en jeu ou les y supprimer."
     }
   }
 }

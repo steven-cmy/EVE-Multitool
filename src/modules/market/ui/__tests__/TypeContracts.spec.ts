@@ -7,6 +7,7 @@ import i18n from '@/core/i18n';
 import type { ContractDetail, ContractItem, ContractMatch } from '@/core/backend/contracts';
 import { on } from '@/core/events/bus';
 import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { authPrompt } from '@/core/sso/authPrompt';
 import TypeContracts from '../contracts/TypeContracts.vue';
 
 const JITA = 60003760;
@@ -114,7 +115,7 @@ const mountTab = async () => {
     props: { typeId: 34, location: { regionId: 10000002, stationId: JITA } },
     global: {
       plugins: [i18n, router],
-      stubs: { teleport: true, transition: false, SSOLogin: { template: '<div class="sso-stub" />' } },
+      stubs: { teleport: true, transition: false },
     },
   });
   await flushPromises();
@@ -204,7 +205,7 @@ describe('合同标签', () => {
     await button.trigger('click');
     await flushPromises();
     expect(openContract).not.toHaveBeenCalled();
-    expect(wrapper.find('.sso-stub').exists()).toBe(true);
+    expect(authPrompt.value).toMatchObject({ scopes: [SCOPE_OPEN_WINDOW] });
     character.scopes = [SCOPE_OPEN_WINDOW];
     await button.trigger('click');
     await flushPromises();

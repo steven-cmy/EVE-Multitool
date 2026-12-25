@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import i18n from '@/core/i18n';
 import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { authPrompt, closeAuth } from '@/core/sso/authPrompt';
 import { OpenWindowError } from '@/core/esi/openWindow';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import MarketOrderList from '../MarketOrderList.vue';
@@ -114,7 +115,7 @@ const mountList = async () => {
     },
     global: {
       plugins: [i18n, router],
-      stubs: { SSOLogin: { template: '<div class="sso-stub" />' }, StructureMarketControl: true },
+      stubs: { StructureMarketControl: true },
     },
   });
   await flushPromises();
@@ -221,21 +222,21 @@ describe('订单列表：公开合同', () => {
     expect(wrapper.find('.order-contract-tag').exists()).toBe(false);
   });
 
-  it('没授权打开窗口：先提示并给登录入口，不调用接口；授权后才调用', async () => {
+  it('没授权打开窗口：请求授权，不调用接口；授权后才调用', async () => {
     const wrapper = await mountList();
     await vi.waitFor(() => expect(wrapper.find('.order-contract-open').exists()).toBe(true));
     await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('needs one extra permission');
-    expect(wrapper.find('.sso-stub').exists()).toBe(true);
+    expect(authPrompt.value).toMatchObject({ scopes: [SCOPE_OPEN_WINDOW] });
     expect(openContract).not.toHaveBeenCalled();
 
+    closeAuth();
     character.scopes = [SCOPE_OPEN_WINDOW];
     await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
     expect(openContract).toHaveBeenCalledWith('token', 238379923);
     expect(wrapper.text()).toContain('Asked the game client of Test Pilot to open contract 238379923');
-    expect(wrapper.find('.sso-stub').exists()).toBe(false);
+    expect(authPrompt.value).toBeUndefined();
   });
 
   it('接口失败按返回码归类说明：403 要求重新授权，429 提示限速', async () => {
@@ -246,8 +247,7 @@ describe('订单列表：公开合同', () => {
     openContract.mockRejectedValueOnce(new OpenWindowError(403));
     await wrapper.find('.order-contract-open').trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('The game refused (403)');
-    expect(wrapper.find('.sso-stub').exists()).toBe(true);
+    expect(authPrompt.value).toMatchObject({ refused: true });
 
     openContract.mockRejectedValueOnce(new OpenWindowError(429));
     await wrapper.find('.order-contract-open').trigger('click');

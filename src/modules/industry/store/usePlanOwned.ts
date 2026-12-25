@@ -7,6 +7,7 @@ import { SCOPE_ASSETS, SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
 import { findTypeByExactName } from '@/core/sde';
 import { useCharacterStore, type RefreshResult } from '@/modules/character';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
+import { useCharacterAuth } from '@/modules/industry/store/useCharacterAuth';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import {
   finishBlueprintPaste,
@@ -135,11 +136,9 @@ export function usePlanOwned() {
     }
     return undefined;
   };
-  const grantQuery = (kind: OwnedKind, redirect: string) => {
-    const id = missing(kind)[0] ?? tokens.activeId ?? undefined;
-    const current = accounts.value.find((entry) => entry.id === id)?.scopes ?? [];
-    return { character: id, scope: [...new Set([...current, SCOPE_OF[kind]])].join(' '), redirect };
-  };
+  const { needsOf } = useCharacterAuth();
+  /** 要授权才能读的角色：缺权限、登录失效，或被 ESI 拒绝 */
+  const authNeeds = (kind: OwnedKind) => needsOf(selectedIds.value, SCOPE_OF[kind], (id) => characters.statusOf(id, kind).error);
 
   // ---- 导入 / 导出 ----
   /** 名称 / typeID → 蓝图 typeID（SDE 蓝图表里有的才算） */
@@ -205,7 +204,7 @@ export function usePlanOwned() {
     updatedAt,
     refresh,
     errorOf,
-    grantQuery,
+    authNeeds,
     importBlueprintPaste,
     importLibraryJson,
     exportLibraryJson,

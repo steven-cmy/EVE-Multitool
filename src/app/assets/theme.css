@@ -304,6 +304,16 @@ hr {
   border-bottom: 1px solid var(--line);
 }
 
+/* 有授权请求时盖过弹窗；全屏的页面平时收起顶栏，这时浮在上面，不挤动页面 */
+.topbar.is-asking {
+  z-index: 6000;
+}
+.shell:has(> .content > .page-fill.bleed) > .topbar.is-asking {
+  display: grid;
+  position: fixed;
+  inset: 0 0 auto;
+}
+
 .brand {
   display: flex;
   align-items: center;

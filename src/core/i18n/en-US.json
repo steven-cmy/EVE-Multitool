@@ -323,7 +323,6 @@
   "waypoint": {
     "send": "Send waypoints to game",
     "every": "Send every system",
-    "needScope": "This needs permission to set waypoints in your game client.",
     "progress": "Sending {sent} of {total}…",
     "done": "Sent {count} waypoints to {name} (ESI {status}).",
     "failed": "Stopped after {sent} waypoints. {reason}",
@@ -334,7 +333,8 @@
     "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
     "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
     "other": "ESI refused the request (ESI {status}).",
-    "network": "Could not reach ESI: {message}"
+    "network": "Could not reach ESI: {message}",
+    "authReason": "Set waypoints in the game client."
   },
   "place": {
     "openMap": "Open solar system map",
@@ -350,5 +350,27 @@
     "cancel": "Cancel",
     "trust": "Trust {host} and do not ask again",
     "trustNote": "Applies to this domain only, not its subdomains. You can remove it in Settings at the top right."
+  },
+  "auth": {
+    "hint": {
+      "login": "Login required",
+      "grant": "Authorization required",
+      "expired": "Login expired, log in again",
+      "named": "{name}: {hint}"
+    },
+    "title": {
+      "login": "Log in with an EVE character",
+      "grant": "Authorize {name}",
+      "expired": "{name} needs to log in again"
+    },
+    "body": {
+      "login": "No character is logged in. Login asks only for the permissions listed below.",
+      "grant": "Logged in, but the permissions below are missing. Choose {name} on the login page.",
+      "expired": "The login expired or access was revoked. Log in again and choose {name} on the login page."
+    },
+    "scopes": "Permissions requested",
+    "back": "You will return to this page afterwards.",
+    "backKeep": "Existing permissions are kept, and you will return to this page afterwards.",
+    "close": "Close"
   }
 }

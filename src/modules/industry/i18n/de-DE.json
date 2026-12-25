@@ -82,8 +82,6 @@
         "unknown": "Keine Daten",
         "sim": "Simulation"
       },
-      "login": "Zum Prüfen einen Charakter einloggen.",
-      "loginAction": "Einloggen",
       "noData": {
         "skills": "Noch keine Skilldaten für diesen Charakter.",
         "assets": "Noch keine Inventardaten für diesen Charakter.",
@@ -186,12 +184,17 @@
         "lab": "Forschung, Kopieren, Erfindung",
         "reaction": "Reaktionen"
       },
-      "need": {
-        "login": "Nach dem Einloggen werden Stationen und Strukturen mit deinen Gegenständen aufgelistet.",
-        "grantAssets": "Erlaube den Zugriff auf Besitztümer, um Orte mit deinen Gegenständen aufzulisten.",
-        "loadAssets": "Noch keine Besitzdaten. Aktualisieren, um Orte mit deinen Gegenständen aufzulisten.",
-        "grantStructures": "Erlaube den Zugriff auf Strukturdaten, um Spielerstrukturen aufzulisten."
-      }
+      "needAssets": "Noch keine Besitzdaten. Aktualisieren, um Orte mit deinen Gegenständen aufzulisten."
+    },
+    "auth": {
+      "ready": "Fertigkeiten, Besitz, Blaupausen und Industrieaufträge des Charakters lesen, um zu prüfen, ob der Auftrag starten kann.",
+      "site": "Besitz des Charakters und Strukturnamen lesen, um Stationen und Strukturen mit Gegenständen aufzulisten.",
+      "siteLabel": "Orte mit deinen Gegenständen",
+      "blueprints": "Blaupausen des Charakters lesen, um sie mit ME / TE auszuwählen. Ohne sie kannst du Blaupausen suchen und Werte von Hand eingeben.",
+      "library": "Blaupausen und Besitz des Charakters lesen, um Blaupausenbibliothek und Bestand zu füllen. Ohne sie kannst du alles von Hand eingeben.",
+      "jobs": "Fertigkeiten und laufende Industrieaufträge des Charakters lesen, um freie Plätze zu berechnen. Manuelle und voreingestellte Charaktere brauchen keine Anmeldung.",
+      "jobsLabel": "Laufende Industrieaufträge",
+      "libraryLabel": "Blaupausen und Besitz des Charakters"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "Meine Blaupausen (ESI)",
-      "login": "Melde dich an, um Blaupausen deines Charakters zu wählen (aktuelle ME / TE werden gelesen). Ohne Anmeldung kannst du oben suchen und Werte von Hand eingeben.",
-      "needScope": "Lesezugriff auf Blaupausen muss freigegeben werden.",
       "refresh": "Blaupausen laden",
       "filter": "Nach Namen filtern",
       "none": "Keine passenden Blaupausen.",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "Charaktere",
-      "login": "Mit einem EVE-Charakter anmelden, um Blaupausen und Assets aus ESI zu lesen. Unten geht auch Handeingabe.",
       "charactersPlaceholder": "Aktueller Charakter",
       "charactersNote": "Mehrere wählbar: Blaupausen und Assets werden zusammengeführt. Skills kommen weiter aus dem Charakterprofil.",
       "title": "Blaupausenbibliothek",
       "note": "Vorhandene Blaupausen nutzen ihre echten ME / TE und BPC-Läufe statt Annahmen; eine vorhandene T2-Blaupause entfällt in der Invention. Handeingaben haben Vorrang vor ESI.",
       "useEsi": "ESI-Blaupausen verwenden",
       "refresh": "Aktualisieren",
-      "needScope": "Noch keine Berechtigung für Blaupausen ({names}).",
-      "needScopeAssets": "Noch keine Berechtigung für Assets ({names}).",
-      "degrade": "Alternativ unten von Hand eintragen.",
       "blueprint": "Blaupause",
       "pick": "Blaupause suchen…",
       "add": "Hinzufügen",
@@ -865,10 +862,8 @@
       "occupied": "Von laufenden ESI-Aufträgen belegte Slots",
       "slotNote": "Zellen: zugewiesene Aufträge / Slots gesamt (▣ = durch laufende Aufträge belegt). Slots = 1 + Skillstufen (Fertigung: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}; Forschung: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}; Reaktionen: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Schätzung: übliche Spielregel, hier nicht im Spiel geprüft. Der erste Charakter bestimmt Basiszeit und Steuer-Skills des Plans.",
       "slotMissing": "{n} Slot-Skill(s) wurden in der SDE nicht gefunden und zählen als Stufe 0.",
-      "login": "Melde dich an, um Skills und laufende Aufträge deiner Charaktere per ESI zu lesen (nur lesend). Manuelle und voreingestellte Charaktere funktionieren ohne Anmeldung.",
       "noEsiMember": "Kein ESI-Charakter gewählt: Laufende Aufträge werden nur für ESI-Profile gelesen. Manuelle und voreingestellte Charaktere haben alle Slots frei.",
       "refreshJobs": "Laufende Aufträge aktualisieren",
-      "needScope": "Zum Lesen laufender Aufträge wird die Berechtigung „Industrieaufträge“ benötigt für: {names}.",
       "running": "Laufende Aufträge ({n})",
       "remaining": "Verbleibend",
       "ready": "Fertig (abholen)",

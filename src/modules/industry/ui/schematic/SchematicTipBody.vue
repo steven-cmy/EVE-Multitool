@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** 开工条件和材料的说明正文：示意图的悬停说明和示意图下方的条件栏共用 */
 import { useI18n } from 'vue-i18n';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -79,13 +80,10 @@ const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFrac
     </div>
   </template>
   <p v-for="note in tip.notes" :key="note.kind" class="isc-tip-note">
-    <template v-if="note.access.status === 'login'">
-      {{ i18n.t('industry.ready.login') }}
-      <router-link v-if="note.access.link" :to="note.access.link">{{ i18n.t('industry.ready.loginAction') }}</router-link>
-    </template>
+    <AuthHint v-if="note.access.status === 'login'" :scopes="note.access.scopes" :reason="i18n.t('industry.auth.ready')" />
     <template v-else-if="note.access.status === 'grant'">
       {{ i18n.t(`industry.ready.noData.${note.kind}`) }}
-      <router-link v-if="note.access.link" :to="note.access.link">{{ i18n.t('character.grant') }}</router-link>
+      <AuthHint :scopes="note.access.scopes" :reason="i18n.t('industry.auth.ready')" />
     </template>
     <template v-else>
       {{
@@ -93,10 +91,11 @@ const fmtVolume = (value: number) => value.toLocaleString('en-US', { maximumFrac
           ? i18n.t(`industry.ready.readAt.${note.kind}`, { time: timeText(note.access.updatedAt) })
           : i18n.t(`industry.ready.noData.${note.kind}`)
       }}
-      <button type="button" :disabled="note.access.loading" @click="emit('refresh', note.kind)">
+      <AuthHint v-if="note.access.refused" :scopes="note.access.scopes" :reason="i18n.t('industry.auth.ready')" refused />
+      <button v-else type="button" :disabled="note.access.loading" @click="emit('refresh', note.kind)">
         {{ i18n.t('character.refresh') }}
       </button>
-      <span v-if="note.access.failed" role="alert">{{ i18n.t('industry.ready.failed') }}</span>
+      <span v-if="note.access.failed && !note.access.refused" role="alert">{{ i18n.t('industry.ready.failed') }}</span>
     </template>
     <template v-if="note.extra">{{ note.extra }}</template>
   </p>

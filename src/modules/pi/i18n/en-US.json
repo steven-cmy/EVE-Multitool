@@ -109,8 +109,6 @@
       "note": "Only checks whether the raw materials (P0) can be extracted on these planet types; CPU/power, colonies per type and transport are not checked. P4 also needs a barren or temperate planet for its high-tech factory."
     },
     "colonies": {
-      "login": "Log in to read your planetary colonies.",
-      "needScope": "Reading colonies needs the planets permission (read-only).",
       "refresh": "Refresh colonies",
       "wait": "Wait {seconds}s",
       "none": "This character has no colonies.",
@@ -130,7 +128,8 @@
       "hours": "h",
       "hourUnit": "h",
       "planetValue": "Extraction ≈ {extraction} ISK/h; factories ≈ {factories} ISK/h",
-      "note": "The current rate comes from the extractor model (not yet checked against live data); factory output assumes inputs never run out. Colony data refreshes at most every 10 minutes."
+      "note": "The current rate comes from the extractor model (not yet checked against live data); factory output assumes inputs never run out. Colony data refreshes at most every 10 minutes.",
+      "authReason": "Read the character's planetary colonies to show output and time remaining."
     },
     "extractor": {
       "intro": "Model of one extraction program: yield per cycle falls over the program, with a wobble inside each cycle. Enter the base quantity per cycle from the survey (or ESI qty_per_cycle).",

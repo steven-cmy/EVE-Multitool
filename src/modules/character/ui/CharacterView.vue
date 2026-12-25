@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CharDataKind } from '@/core/db/db';
 import { KIND_SCOPE } from '@/core/esi/characterData';
 import { characterPortraitUrl, useTokenStore } from '@/core/sso/TokenStore';
 import { KINDS, useCharacterStore } from '@/modules/character/store/CharacterStore';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 
 const { t, locale } = useI18n();
@@ -46,14 +47,12 @@ const updated = (kind: CharDataKind) => {
 const granted = (kind: CharDataKind) => character.value?.scopes.includes(KIND_SCOPE[kind]) ?? false;
 const refresh = (kind: CharDataKind) => store.refresh(character.value!.id, kind);
 
-const grantQuery = (kind: CharDataKind) => ({
-  character: character.value!.id,
-  scope: [...character.value!.scopes, KIND_SCOPE[kind]].join(' '),
-  redirect: '/character',
-});
-const reloginQuery = () => ({
-  character: character.value!.id,
-  scope: character.value!.scopes.join(' '),
+/** ESI 拒绝了：登录失效或权限被撤销 */
+const refused = (kind: CharDataKind) =>
+  isAuthError(info(kind).error);
+const authOf = (kind: CharDataKind) => ({
+  scopes: [KIND_SCOPE[kind]],
+  reason: t('character.authReason', { kind: t(`character.kinds.${kind}`) }),
   redirect: '/character',
 });
 </script>
@@ -63,8 +62,7 @@ const reloginQuery = () => ({
     <h1>{{ t('character.title') }}</h1>
 
     <div v-if="!character" class="empty">
-      <p>{{ t('character.notLoggedIn') }}</p>
-      <SSOLogin size="large" redirect="/character" />
+      <AuthHint :scopes="[]" :reason="t('character.notLoggedIn')" redirect="/character" />
     </div>
 
     <template v-else>
@@ -76,12 +74,12 @@ const reloginQuery = () => ({
         </div>
       </header>
 
-      <p v-if="character.needsLogin" class="error">
-        {{ t('sso.needsLogin') }}
-        <RouterLink :to="{ name: 'sso-login', query: reloginQuery() }">{{
-          t('sso.relogin')
-        }}</RouterLink>
-      </p>
+      <AuthHint
+        v-if="character.needsLogin"
+        :scopes="character.scopes"
+        :reason="t('character.expired')"
+        redirect="/character"
+      />
 
       <ul class="kinds">
         <li v-for="kind in KINDS" :key="kind" class="kind">
@@ -95,31 +93,21 @@ const reloginQuery = () => ({
             </span>
             <span v-else class="hint">{{ t('character.never') }}</span>
             <p v-if="kind === 'assets'" class="hint">{{ t('character.assetsNote') }}</p>
-            <p v-if="info(kind).error" class="error" role="alert">
+            <p v-if="info(kind).error && !refused(kind)" class="error" role="alert">
               <template v-if="info(kind).error === 'rateLimited'">
                 {{
                   t('character.errors.rateLimited', { seconds: info(kind).retryAfterSeconds ?? 60 })
                 }}
               </template>
               <template v-else>{{ t(`character.errors.${info(kind).error}`) }}</template>
-              <RouterLink
-                v-if="info(kind).error === 'missingScope'"
-                :to="{ name: 'sso-login', query: grantQuery(kind) }"
-              >
-                {{ t('character.grant') }}
-              </RouterLink>
-              <RouterLink
-                v-else-if="info(kind).error === 'unauthorized'"
-                :to="{ name: 'sso-login', query: reloginQuery() }"
-              >
-                {{ t('sso.relogin') }}
-              </RouterLink>
             </p>
           </div>
           <div class="kind-actions">
-            <RouterLink v-if="!granted(kind)" :to="{ name: 'sso-login', query: grantQuery(kind) }">
-              {{ t('character.grant') }}
-            </RouterLink>
+            <AuthHint
+              v-if="!granted(kind) || refused(kind)"
+              v-bind="authOf(kind)"
+              :refused="refused(kind)"
+            />
             <n-button
               v-else
               size="small"

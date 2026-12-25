@@ -421,11 +421,7 @@
       "itemFailed": "Item lookup failed (HTTP {status})"
     },
     "character": {
-      "login": "Log in to see the fittings your characters have in game here.",
       "corpNote": "Personal fittings only: ESI does not offer corporation fittings.",
-      "needRead": "Reading this character's fittings is not authorized yet.",
-      "needWrite": "Saving and deleting need one more permission, requested only now.",
-      "needsLogin": "This character's login has expired.",
       "name": "Fitting name",
       "cancel": "Cancel",
       "content": "Loaded charges and active implants and boosters go into the cargo hold; module states, boosts and environments are not saved.",
@@ -643,6 +639,10 @@
         "low": "Low"
       },
       "loss": "Estimated burnout is {current} with the current slot order, {percent}% sooner than when optimized ({optimized})."
+    },
+    "auth": {
+      "read": "Read the character's fittings saved in game and show them in the fitting list.",
+      "write": "Save fittings to the game or delete them from it."
     }
   }
 }

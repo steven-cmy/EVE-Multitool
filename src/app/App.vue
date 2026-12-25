@@ -12,6 +12,7 @@ import { scaleThemeOverrides } from '@/app/theme/naive';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
 import { UI_THEME } from '@/core/settings/theme';
 import { BASE_ROOT_PX } from '@/core/settings/settings';
+import { authPrompt } from '@/core/sso/authPrompt';
 import { COMPAT_DATE } from '@/core/esi/constants';
 import LocationMenu from '@/shared/location/LocationMenu.vue';
 import OutboundDialog from '@/shared/link/OutboundDialog.vue';
@@ -51,7 +52,7 @@ watch(
     :date-locale="dLoc"
   >
     <div class="shell">
-      <header class="topbar">
+      <header class="topbar" :class="{ 'is-asking': authPrompt }">
         <RouterLink to="/" class="brand" :aria-label="$t('home.title')">
           <span class="brand-mark" aria-hidden="true"><EVExcel /></span>
           <span class="brand-copy">

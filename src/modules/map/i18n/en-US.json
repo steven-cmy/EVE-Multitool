@@ -304,15 +304,11 @@
       "incomplete": "Data is incomplete (over the per-request limit or outside the database's coverage)."
     },
     "mine": {
-      "login": "Sign in and authorise to see your characters' location, assets, orders, industry jobs, colonies, clones and contracts on the map.",
       "charactersHint": "None ticked means all signed-in characters; several characters are added together.",
       "refresh": "Refresh",
       "summary": "{total} in {systems} systems",
       "unplaced": "{count} more could not be placed in a system (for example private structures you cannot read), so they are not drawn.",
-      "needScope": "These characters lack some permissions; re-authorise to read the matching data:",
       "error": {
-        "unauthorized": "{name}: sign in again.",
-        "missingScope": "{name}: this data is not authorised.",
         "rateLimited": "{name}: ESI is rate limiting, retry in {seconds} s.",
         "notFound": "{name}: no data found.",
         "server": "{name}: ESI is temporarily unavailable.",
@@ -446,8 +442,7 @@
       "searchMore": "Check {count} more",
       "noStations": "Station data has not been updated yet, so NPC stations are not shown.",
       "publicFailed": "Public structures could not be loaded.",
-      "note": "Can dock: you have access and the chosen ship fits. Tether only: you have access but the chosen ship is too large to dock. Public structures come from EVE Ref and may be out of date. ESI does not say whether a structure is abandoned; abandoned structures do not offer tethering.",
-      "login": "Log in and authorize to also see structures you have docking access to."
+      "note": "Can dock: you have access and the chosen ship fits. Tether only: you have access but the chosen ship is too large to dock. Public structures come from EVE Ref and may be out of date. ESI does not say whether a structure is abandoned; abandoned structures do not offer tethering."
     },
     "labels": {
       "title": "Names",
@@ -533,8 +528,6 @@
       "close": "Close",
       "stop": "End navigation",
       "startNote": "Updates the time left and arrival time from your character’s system. Needs authorization. If no ship is selected, your current ship is used.",
-      "needLogin": "Navigation reads character data. Log in and authorize: {scopes}.",
-      "needScope": "{name} still needs to authorize: {scopes}.",
       "took": "Arrived in {system} after {time}.",
       "nextGate": "Next system: take the gate",
       "nextJump": "Next system: jump {ly} ly",
@@ -624,8 +617,7 @@
       "here": "Center on your character’s system",
       "north": "Turn north up",
       "busy": "Loading…",
-      "failed": "Loading failed. Try again later.",
-      "need": "Log in and authorize reading your character’s location."
+      "failed": "Loading failed. Try again later."
     },
     "bridge": {
       "title": "Jump bridges",
@@ -704,6 +696,15 @@
     "scan": {
       "in": "In range",
       "out": "Out of range"
+    },
+    "auth": {
+      "here": "Read the character's location and move the map to that system.",
+      "nav": "Read the character's location, ship and online status during navigation, plus jump fatigue when the route includes jumps.",
+      "bridges": "Search the structures the character can access and find the jump bridges among them.",
+      "places": "List the player structures where the character may dock.",
+      "placesLabel": "Player structures you can dock at",
+      "mine": "Read character data to show “{kind}” on the map.",
+      "mineAny": "Show character locations, assets, orders, industry jobs, colonies, clones and contracts on the map."
     }
   }
 }

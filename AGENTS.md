@@ -35,7 +35,12 @@
     - 空间站、玩家建筑、天体的名字用 `LocationLink`（`src/shared/location/LocationLink.vue`）：点开是星系内地图里的对应实体，右键可以设为游戏目的地；玩家建筑打开所在星系。放在可点击的行里不用另外拦截点击。
     - 角色、军团、联盟的名字用 `EntityLink`（`src/shared/entity/EntityLink.vue`），链接到情报工具；玩家的名字用 ESI 原名，NPC 军团和势力自动显示官方译名。只要文字时用 `npcEntityName(id, langStore.getNameLang()) ?? ESI 名称`。
     - NPC 空间站名用 `stationName(id, langStore.getNameLang())`（`src/core/sde/npcNames.ts`），显示一批之前先调 `loadStationNames(ids)`；不要直接用 ESI 的站名，它只有英文。
-    - 点了按钮才出现的授权说明和登录按钮不能挤动页面：放在按钮的弹窗里，或用 `FloatingNotice`（`src/shared/ui/FloatingNotice.vue`）浮在页面底部。
+    - 操作后才出现的结果说明不能挤动页面：放在按钮的弹窗里，或用 `FloatingNotice`（`src/shared/ui/FloatingNotice.vue`）浮在页面底部。
     - 玩家写的文字（标题、简介）里的网址：纯文字用 `LinkedText`，已有网址用 `OutboundLink`（都在 `src/shared/link/`），网址先经过 `outboundHref`，只放行 http 和 https。
     - 全站的外链（包括自己写的 zKillboard、GitHub 等）打开前都弹窗写出真实网址，用户可以信任某个域名不再提醒。`<a href>` 由 `OutboundDialog` 统一拦截，照常写就行；脚本里打开外部网址用 `openOutbound`（`src/shared/link/outbound.ts`），不要直接 `window.open`。
     - 把物品送去估价时，蓝图副本要在 `items:appraise` 里带 `copy`（流程数、材料效率），否则会按原版估。
+13. 登录和授权只有一个入口：标题栏的账号按钮。功能旁边不放登录按钮、授权链接和权限说明，需要授权时在账号按钮下弹出说明（`src/app/ui/AuthPopdown.vue`），用途、权限和登录按钮都写在那里。
+    - 点了才需要授权的功能：先调 `useAuth().ensure({ scopes, reason })`（`src/core/sso/authPrompt.ts`），返回 `false` 就停下，说明已经弹出。ESI 返回登录失效或缺权限（`isAuthError`）时，用 `askAuth({ …, refused: true })` 要求重新授权。
+    - 没授权就没有内容的地方：放 `AuthHint`（`src/shared/auth/AuthHint.vue`），只显示“需要登录”“需要授权”或“登录已失效”，点了才弹；权限齐全时不显示。看不出是哪个功能时加 `label`。页面加载时不要自动弹。
+    - `scopes` 写这个功能要用的全部权限，已有的会自动保留；`reason` 用一句话写清读什么、做什么用，不授权也能用的要写明。给某个角色授权时传 `characterId`，弹层会写出角色名。
+    - 能接着做的操作传 `resume: { action, payload }`，并用 `useAuthResume(action, run)` 接收，授权回来后自动完成。

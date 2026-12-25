@@ -16,7 +16,6 @@
     "assetsNote": "只导入库存，已装配的装备和植入体等不会导入。",
     "refresh": "刷新",
     "wait": "{minutes} 分钟后可再刷新",
-    "grant": "授权此功能",
     "errors": {
       "missingScope": "还没有授权读取这项数据。",
       "unauthorized": "登录已失效。",
@@ -25,6 +24,8 @@
       "network": "网络错误，请检查网络连接。",
       "notFound": "没有找到数据。",
       "http": "请求失败。"
-    }
+    },
+    "authReason": "导入角色数据：{kind}。",
+    "expired": "重新登录后才能刷新角色数据。"
   }
 }

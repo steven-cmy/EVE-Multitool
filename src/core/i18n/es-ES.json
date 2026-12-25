@@ -323,7 +323,6 @@
   "waypoint": {
     "send": "Enviar ruta al juego",
     "every": "Enviar todos los sistemas",
-    "needScope": "Hace falta permiso para fijar puntos de ruta en el cliente del juego.",
     "progress": "Enviando {sent} de {total}…",
     "done": "{count} puntos de ruta enviados a {name} (ESI {status}).",
     "failed": "Detenido tras {sent} puntos. {reason}",
@@ -334,7 +333,8 @@
     "limited": "ESI está limitando las peticiones (ESI {status}). Inténtalo más tarde.",
     "unavailable": "ESI no está disponible ahora (ESI {status}). Inténtalo más tarde.",
     "other": "ESI rechazó la petición (ESI {status}).",
-    "network": "No se pudo conectar con ESI: {message}"
+    "network": "No se pudo conectar con ESI: {message}",
+    "authReason": "Fijar puntos de ruta en el cliente del juego."
   },
   "place": {
     "openMap": "Abrir mapa del sistema solar",
@@ -350,5 +350,27 @@
     "cancel": "Cancelar",
     "trust": "Confiar en {host} y no volver a preguntar",
     "trustNote": "Solo vale para este dominio, no para sus subdominios. Puedes quitarlo en Ajustes, arriba a la derecha."
+  },
+  "auth": {
+    "hint": {
+      "login": "Hay que iniciar sesión",
+      "grant": "Hay que autorizar",
+      "expired": "Sesión caducada, vuelve a iniciar sesión",
+      "named": "{name}: {hint}"
+    },
+    "title": {
+      "login": "Inicia sesión con un personaje de EVE",
+      "grant": "Autorizar a {name}",
+      "expired": "{name} debe volver a iniciar sesión"
+    },
+    "body": {
+      "login": "No hay ningún personaje con sesión iniciada. Al iniciar sesión solo se piden los permisos de abajo.",
+      "grant": "Sesión iniciada, pero faltan los permisos de abajo. Elige a {name} en la página de inicio de sesión.",
+      "expired": "La sesión caducó o se revocó el acceso. Vuelve a iniciar sesión y elige a {name} en la página de inicio de sesión."
+    },
+    "scopes": "Permisos solicitados",
+    "back": "Después volverás a esta página.",
+    "backKeep": "Los permisos actuales se conservan y después volverás a esta página.",
+    "close": "Cerrar"
   }
 }

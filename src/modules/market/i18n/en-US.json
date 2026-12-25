@@ -9,8 +9,6 @@
     "universeCoverage": "{loaded} of {total} regions covered",
     "universeWithOrders": "{count} regions have orders, the other {empty} have no public orders",
     "structures": {
-      "grant": "Authorize structure markets",
-      "login": "Log in and authorize",
       "manage": "Manage structures",
       "help": "Extra structure IDs, one per line. Structures where you have your own orders are found automatically; only structures you can dock at return data.",
       "placeholder": "Structure IDs",
@@ -224,8 +222,6 @@
       "rangeJumps": "{count} jumps",
       "station": "Station",
       "structure": "Structure",
-      "structureHint": "Log in and grant structure access to show structure names.",
-      "structureGrant": "Authorize",
       "sortHint": "Click a column to sort; earlier clicks become secondary keys",
       "sortReset": "Reset sort",
       "limited": "Showing the first {shown} of {total} orders",
@@ -248,9 +244,7 @@
         "open": "Open in game",
         "title": "Public single-item contract, buy it whole. Expires {expires}. From a snapshot taken {time}, refreshed about every 30 minutes, so it may already have been bought.",
         "buyTitle": "Public single-item buy contract: deliver the full quantity at the contract location in one go. Price is the reward divided by quantity. Expires {expires}. From a snapshot taken {time}, refreshed about every 30 minutes, so someone may already have completed it.",
-        "needScope": "Opening a contract in the game needs one extra permission (esi-ui.open_window.v1), requested only now. Authorize it below, then click Open in game again.",
         "opened": "Asked the game client of {name} to open contract {id} (status {status}). The client must be running and logged in.",
-        "auth": "The game refused ({status}): this character has no permission to open windows, or the token expired. Authorize again below.",
         "limited": "The game interface is rate limited ({status}); wait a moment and try again.",
         "unavailable": "The game interface is unavailable right now ({status}); try again later.",
         "other": "The game did not accept the request ({status}).",
@@ -263,8 +257,6 @@
         "dock": "Yellow background: sell order in your system but not at your station"
       },
       "mark": {
-        "login": "Log in and grant location access to mark orders by your position.",
-        "scope": "Grant location access to mark orders by your position.",
         "error": "Could not read the character location right now; will retry."
       },
       "refresh": "Refresh orders and location",
@@ -285,9 +277,7 @@
     "defaultLocation": {
       "title": "Default location",
       "auto": "Auto (character location when signed in, otherwise Jita)",
-      "login": "Not signed in; using Jita.",
-      "scope": "Location access not granted; using Jita.",
-      "grant": "Authorize"
+      "fallback": "Using Jita for now."
     },
     "contracts": {
       "all": "All",
@@ -343,6 +333,16 @@
         "give": "You will hand over these items"
       },
       "appraise": "Appraise"
+    },
+    "auth": {
+      "contract": "Open this contract in the game client.",
+      "marks": "Read the character's location to mark orders by distance. It is read only when orders load or refresh.",
+      "marksLabel": "Mark orders by location",
+      "names": "Read player structure names and show them in the orders.",
+      "namesLabel": "Player structure names",
+      "structures": "Add market orders from player structures the character can access, and find the structures holding your orders automatically.",
+      "structuresLabel": "Player structure orders",
+      "defaultLocation": "Read the character's location and use it as the default market location."
     }
   }
 }

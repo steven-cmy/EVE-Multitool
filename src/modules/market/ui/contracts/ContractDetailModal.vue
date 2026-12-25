@@ -118,11 +118,6 @@
         </span>
       </div>
       <p v-if="message" role="status" class="contract-hint">{{ message }}</p>
-      <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
-      <div v-if="needsLogin" class="contract-login">
-        <p class="contract-hint">{{ i18n.t('market.orderList.contract.needScope') }}</p>
-        <SSOLogin :scope="scope" :character="tokens.activeCharacter?.id" size="small" />
-      </div>
     </template>
   </n-modal>
 </template>
@@ -138,14 +133,12 @@ import {
 } from '@/core/backend/contracts';
 import { emit as emitEvent, hasListeners } from '@/core/events/bus';
 import { fetchEntityNames } from '@/core/esi/names';
-import { useTokenStore } from '@/core/sso/TokenStore';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import LinkedText from '@/shared/link/LinkedText.vue';
 import LocationLink from '@/shared/location/LocationLink.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { useMarketFormat } from '../analysis/format';
 import { formatLeft } from '../orderFormat';
 import { useOpenContract } from '../useOpenContract';
@@ -162,12 +155,11 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 
 const i18n = useI18n();
-const tokens = useTokenStore();
 const { int, uiLang } = useMarketFormat();
 const { nameOf, ready: namesReady } = useTypeNames();
 const { itemText } = useContractItemText();
 const { load: loadPlaces, placeOf } = useContractPlaces();
-const { openingId, message, needsLogin, scope, open, reset } = useOpenContract();
+const { openingId, message, open, reset } = useOpenContract();
 
 const state = ref<'loading' | 'ready' | 'gone' | 'unavailable'>('loading');
 const detail = shallowRef<ContractDetail>();
@@ -427,13 +419,6 @@ watch(
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s3) var(--s5);
-}
-
-.contract-login {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  margin-top: var(--s3);
 }
 
 .contract-sec {

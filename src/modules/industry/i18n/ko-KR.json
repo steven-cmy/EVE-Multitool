@@ -82,8 +82,6 @@
         "unknown": "데이터 없음",
         "sim": "시뮬레이션"
       },
-      "login": "확인하려면 캐릭터로 로그인하세요.",
-      "loginAction": "로그인",
       "noData": {
         "skills": "이 캐릭터의 스킬 데이터가 아직 없습니다.",
         "assets": "이 캐릭터의 자산 데이터가 아직 없습니다.",
@@ -186,12 +184,17 @@
         "lab": "연구, 복사, 발명",
         "reaction": "반응"
       },
-      "need": {
-        "login": "로그인하면 아이템이 있는 정거장과 구조물을 표시합니다.",
-        "grantAssets": "자산 읽기를 허용하면 아이템이 있는 위치를 표시합니다.",
-        "loadAssets": "아직 자산 데이터가 없습니다. 새로 고치면 아이템이 있는 위치를 표시합니다.",
-        "grantStructures": "구조물 정보 읽기를 허용하면 플레이어 구조물을 표시합니다."
-      }
+      "needAssets": "아직 자산 데이터가 없습니다. 새로 고치면 아이템이 있는 위치를 표시합니다."
+    },
+    "auth": {
+      "ready": "캐릭터의 스킬, 자산, 블루프린트, 산업 작업을 읽어 작업을 시작할 수 있는지 확인합니다.",
+      "site": "캐릭터의 자산과 구조물 이름을 읽어 아이템이 있는 정거장과 구조물을 표시합니다.",
+      "siteLabel": "아이템이 있는 위치",
+      "blueprints": "캐릭터의 블루프린트를 읽어 ME / TE와 함께 선택합니다. 허용하지 않아도 블루프린트를 검색해 직접 입력할 수 있습니다.",
+      "library": "캐릭터의 블루프린트와 자산을 읽어 블루프린트 목록과 재고를 채웁니다. 허용하지 않아도 직접 입력할 수 있습니다.",
+      "jobs": "캐릭터의 스킬과 진행 중인 산업 작업을 읽어 사용 가능한 슬롯을 계산합니다. 수동 및 프리셋 캐릭터는 로그인이 필요 없습니다.",
+      "jobsLabel": "진행 중인 산업 작업",
+      "libraryLabel": "캐릭터의 블루프린트와 자산"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "내 블루프린트 (ESI)",
-      "login": "로그인하면 캐릭터의 블루프린트에서 고를 수 있습니다(현재 ME / TE를 읽어 옵니다). 로그인하지 않아도 위에서 검색해 직접 입력할 수 있습니다.",
-      "needScope": "블루프린트 읽기 전용 권한을 허용해야 합니다.",
       "refresh": "블루프린트 불러오기",
       "filter": "이름으로 필터",
       "none": "조건에 맞는 블루프린트가 없습니다.",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "캐릭터",
-      "login": "EVE 캐릭터로 로그인하면 ESI에서 블루프린트와 자산을 불러옵니다. 아래에서 직접 입력할 수도 있습니다.",
       "charactersPlaceholder": "현재 캐릭터",
       "charactersNote": "여러 명을 선택하면 블루프린트와 자산을 합칩니다. 스킬은 캐릭터 프로필에서 가져옵니다.",
       "title": "블루프린트 라이브러리",
       "note": "라이브러리에 있는 블루프린트는 가정값 대신 실제 ME / TE와 BPC 런 수로 계산합니다. 보유한 T2 블루프린트는 발명하지 않습니다. 직접 입력이 ESI보다 우선합니다.",
       "useEsi": "ESI 블루프린트 사용",
       "refresh": "새로고침",
-      "needScope": "블루프린트 읽기 권한이 아직 없습니다({names}).",
-      "needScopeAssets": "자산 읽기 권한이 아직 없습니다({names}).",
-      "degrade": "대신 아래에서 직접 입력할 수 있습니다.",
       "blueprint": "블루프린트",
       "pick": "블루프린트 검색…",
       "add": "추가",
@@ -865,10 +862,8 @@
       "occupied": "진행 중인 ESI 작업이 차지한 슬롯",
       "slotNote": "칸: 배정된 작업 / 전체 슬롯 (▣ = 진행 중 작업이 차지). 슬롯 = 1 + 스킬 레벨 (제조: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}, 연구: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}, 반응: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). 추정: 일반적인 게임 규칙이며 여기서는 게임에서 확인하지 않았습니다. 첫 번째 캐릭터가 계획의 기준 시간과 세금 스킬을 정합니다.",
       "slotMissing": "슬롯 스킬 {n}개를 SDE에서 찾지 못해 레벨 0으로 계산합니다.",
-      "login": "로그인하면 ESI에서 캐릭터의 스킬과 진행 중인 작업을 읽어옵니다(읽기 전용). 수동·프리셋 캐릭터는 로그인 없이 쓸 수 있습니다.",
       "noEsiMember": "ESI 캐릭터가 선택되지 않았습니다: 진행 중 작업은 ESI 기반 프로필에서만 읽습니다. 수동·프리셋 캐릭터는 슬롯이 모두 비어 있습니다.",
       "refreshJobs": "진행 중 작업 새로고침",
-      "needScope": "진행 중 작업을 읽으려면 다음 캐릭터에 “산업 작업” 권한이 필요합니다: {names}.",
       "running": "진행 중인 작업 ({n})",
       "remaining": "남은 시간",
       "ready": "완료 (수령 대기)",

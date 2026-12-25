@@ -392,7 +392,7 @@
           {{ $t('map.place.publicFailed') }}
           <n-button size="tiny" @click="places.loadPublic">{{ $t('map.retry') }}</n-button>
         </p>
-        <p v-if="places.error.value" role="alert">
+        <p v-if="places.error.value && !placesRefused" role="alert">
           {{
             $t(`map.mine.error.${places.error.value}`, {
               name: places.character.value?.name,
@@ -401,22 +401,23 @@
           }}
         </p>
         <p class="muted small">{{ $t('map.place.note') }}</p>
-        <template v-if="!places.authorized.value">
-          <p class="muted small">{{ $t('map.place.login') }}</p>
-          <SSOLogin
-            :scope="places.wantedScopes.value"
-            :character="places.character.value?.id"
-            size="small"
-          />
-        </template>
+        <AuthHint
+          v-if="!places.authorized.value || placesRefused"
+          :scopes="PLACE_SCOPES"
+          :refused="placesRefused"
+          :label="$t('map.auth.placesLabel')"
+          :reason="$t('map.auth.places')"
+        />
       </template>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { formatQuantity } from '@/shared/price/format';
 import { DEFAULT_PASS_SECONDS } from '@/shared/route/gateTime';
 import { MAX_COOLDOWN, MAX_FATIGUE } from '@/shared/route/jumpCost';
@@ -425,7 +426,6 @@ import type { RouteMode } from '@/shared/route/routing';
 import type { Universe } from '@/shared/route/universe';
 import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import type { SystemKills } from '../domain/activity';
 import { PLACE_FILTERS } from '../domain/docking';
 import DetourPicker from './DetourPicker.vue';
@@ -439,6 +439,7 @@ import ShareRoute from './ShareRoute.vue';
 import { useDrops } from './useDrops';
 import { useDuration } from './useDuration';
 import type { Navigation } from './useNavigation';
+import { PLACE_SCOPES } from './usePlaces';
 import type { RoutePlanner } from './useRoutePlan';
 
 /** 路线：每一段过门或跳跃。有跳跃段时才出现跳跃的设置 */
@@ -513,6 +514,7 @@ const {
   legBridges,
   bridgeCount,
 } = props.plan;
+const placesRefused = computed(() => isAuthError(places.error.value));
 const drops = useDrops(() => hasJump.value);
 
 const expanded = ref(false);

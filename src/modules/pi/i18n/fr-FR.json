@@ -109,8 +109,6 @@
       "note": "Ces types de planètes permettent-ils d’extraire les matières premières (P0) ? Seul cela est vérifié ; pas le CPU/énergie, le nombre de colonies par type ni le transport. Le P4 exige aussi une planète aride ou tempérée pour l’usine high-tech."
     },
     "colonies": {
-      "login": "Connectez-vous pour lire vos colonies planétaires.",
-      "needScope": "La lecture des colonies nécessite l’autorisation planètes (lecture seule).",
       "refresh": "Actualiser les colonies",
       "wait": "Attendez {seconds} s",
       "none": "Ce personnage n’a aucune colonie.",
@@ -130,7 +128,8 @@
       "hours": "h",
       "hourUnit": "h",
       "planetValue": "Extraction ≈ {extraction} ISK/h ; usines ≈ {factories} ISK/h",
-      "note": "Le débit actuel provient du modèle d’extracteur (pas encore vérifié sur des données réelles) ; la production des usines suppose des intrants illimités. Les colonies sont actualisées au plus toutes les 10 minutes."
+      "note": "Le débit actuel provient du modèle d’extracteur (pas encore vérifié sur des données réelles) ; la production des usines suppose des intrants illimités. Les colonies sont actualisées au plus toutes les 10 minutes.",
+      "authReason": "Lire les colonies planétaires du personnage pour afficher la production et le temps restant."
     },
     "extractor": {
       "intro": "Modèle d’un programme d’extraction : le rendement par cycle baisse au fil du programme, avec des oscillations dans chaque cycle. Saisissez la quantité de base par cycle issue du relevé (ou qty_per_cycle d’ESI).",

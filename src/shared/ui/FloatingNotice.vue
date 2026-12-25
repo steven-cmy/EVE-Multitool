@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-/** 浮在页面底部的提示：操作结果、缺授权时的说明和登录按钮。不占位置，不会挤动页面 */
+/** 浮在页面底部的操作结果，不占位置，不会挤动页面。授权说明不放这里，见 `useAuth` */
 const emit = defineEmits<{ close: [] }>();
 </script>
 

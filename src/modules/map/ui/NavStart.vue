@@ -3,45 +3,34 @@
     <n-button
       type="primary"
       :loading="nav.working.value"
-      :disabled="asked && !!nav.missing.value.length"
       data-test="nav-start"
       @click="begin"
       >{{ $t('map.nav.start') }}</n-button
     >
     <p v-if="nav.failure.value" role="alert">{{ $t(`map.nav.failure.${nav.failure.value}`) }}</p>
-    <!-- 点了开始、又缺授权时才请求 -->
-    <template v-if="asked && nav.missing.value.length">
-      <p data-test="nav-scopes">
-        {{
-          $t(nav.pilot.value ? 'map.nav.needScope' : 'map.nav.needLogin', {
-            name: nav.pilot.value?.name,
-            scopes: nav.missing.value.map(scopeName).join(', '),
-          })
-        }}
-      </p>
-      <SSOLogin :scope="nav.wantedScopes.value" :character="nav.pilot.value?.id" size="small" />
-    </template>
     <p class="muted">{{ $t('map.nav.startNote') }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SCOPE_CATALOG } from '@/core/esi/scopes';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import { useAuth, useAuthResume } from '@/core/sso/authPrompt';
 import type { Navigation } from './useNavigation';
 
-/** 开始导航；缺权限时说明要哪些 */
+/** 开始导航；缺权限时先请求授权 */
 const props = defineProps<{ nav: Navigation }>();
 const i18n = useI18n();
-const asked = ref(false);
-const scopeName = (scope: string) =>
-  i18n.t(SCOPE_CATALOG.find((row) => row.scope === scope)?.desc ?? scope);
+const { ensure } = useAuth();
 const begin = () => {
-  asked.value = true;
-  void props.nav.start();
+  const ready = ensure({
+    scopes: props.nav.needed.value,
+    reason: i18n.t('map.auth.nav'),
+    characterId: props.nav.character.value,
+    resume: { action: 'map-nav' },
+  });
+  if (ready) void props.nav.start();
 };
+useAuthResume('map-nav', begin);
 </script>
 
 <style scoped>

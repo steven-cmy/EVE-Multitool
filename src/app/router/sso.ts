@@ -1,4 +1,5 @@
 import { useTokenStore } from '@/core/sso/TokenStore';
+import { settleResume } from '@/core/sso/authPrompt';
 import type { RouteRecordRaw } from 'vue-router';
 
 const routes: RouteRecordRaw[] = [
@@ -32,6 +33,7 @@ const routes: RouteRecordRaw[] = [
             to.query.code as string | undefined,
             to.query.state as string | undefined,
           );
+          settleResume(!result.error);
           return result.path;
         },
       },

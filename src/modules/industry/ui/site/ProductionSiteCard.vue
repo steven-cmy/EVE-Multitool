@@ -7,6 +7,7 @@ import { computed, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getSystemRow, searchSystems, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import {
   CUSTOM_STRUCTURES,
@@ -28,7 +29,7 @@ const lang = computed(() => useLanguageStore().getNameLang());
 const { nameOf } = useTypeNames();
 const store = useSiteStore();
 const options = useSiteOptions(toRef(props, 'family'));
-const { need, needLink, hidden, failed, reading } = options;
+const { authScopes, needAssets, hidden, failed, reading } = options;
 
 const site = computed(() => store.siteOf(props.family));
 const manual = computed(() => store.manualOf(site.value));
@@ -167,10 +168,10 @@ const scopeValue = computed<StockScope>(() => (custom.value ? 'all' : store.owne
       />
     </div>
 
-    <p v-if="need" class="bp-note">
-      {{ i18n.t(`industry.site.need.${need}`) }}
-      <router-link v-if="needLink" :to="needLink">{{ i18n.t(need === 'login' ? 'industry.ready.loginAction' : 'character.grant') }}</router-link>
-      <n-button v-else-if="need === 'loadAssets'" size="tiny" :loading="reading" @click="options.readAssets()">{{ i18n.t('character.refresh') }}</n-button>
+    <AuthHint v-if="authScopes" :label="i18n.t('industry.auth.siteLabel')" :scopes="authScopes" :reason="i18n.t('industry.auth.site')" />
+    <p v-else-if="needAssets" class="bp-note">
+      {{ i18n.t('industry.site.needAssets') }}
+      <n-button size="tiny" :loading="reading" @click="options.readAssets()">{{ i18n.t('character.refresh') }}</n-button>
     </p>
     <p v-if="hidden > 0" class="bp-note">{{ i18n.t('industry.site.hidden', { n: hidden }) }}</p>
     <p v-if="failed" class="bp-note bp-warn" role="alert">{{ i18n.t('industry.site.failed') }}</p>

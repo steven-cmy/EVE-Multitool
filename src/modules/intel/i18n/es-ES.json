@@ -125,9 +125,7 @@
     "openZkill": "Ver en zKillboard",
     "openInGame": "Abrir en el juego",
     "opened": "Abierto en el juego",
-    "openNeedScope": "Abrir en el juego necesita un permiso más (esi-ui.open_window.v1), que se pide solo ahora. Autoriza abajo y vuelve a pulsar.",
     "open": {
-      "auth": "El juego rechazó la solicitud ({status}): sin permiso para abrir ventanas o la sesión caducó. Autoriza de nuevo abajo.",
       "limited": "La API del juego está limitada ({status}). Inténtalo en un momento.",
       "unavailable": "La API del juego no está disponible ({status}). Inténtalo más tarde.",
       "other": "El juego no aceptó la solicitud ({status}); puede que el personaje esté desconectado.",
@@ -153,6 +151,7 @@
     "paste": {
       "failed": "El portapapeles no es un personaje, corporación o alianza reconocidos, revísalo y busca manualmente",
       "empty": "El portapapeles está vacío"
-    }
+    },
+    "authReason": "Abrir en el cliente del juego la ventana de información de este personaje, corporación o alianza."
   }
 }

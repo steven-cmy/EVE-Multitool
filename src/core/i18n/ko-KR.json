@@ -323,7 +323,6 @@
   "waypoint": {
     "send": "경유지를 게임에 보내기",
     "every": "모든 성계 보내기",
-    "needScope": "게임 클라이언트에 경유지를 설정할 권한이 필요합니다.",
     "progress": "보내는 중 {sent} / {total}…",
     "done": "{name}에게 경유지 {count}개를 보냈습니다 (ESI {status}).",
     "failed": "{sent}개 전송 후 중단. {reason}",
@@ -334,7 +333,8 @@
     "limited": "ESI가 요청을 제한하고 있습니다 (ESI {status}). 나중에 다시 시도하세요.",
     "unavailable": "ESI를 지금 사용할 수 없습니다 (ESI {status}). 나중에 다시 시도하세요.",
     "other": "ESI가 요청을 거부했습니다 (ESI {status}).",
-    "network": "ESI에 연결할 수 없습니다: {message}"
+    "network": "ESI에 연결할 수 없습니다: {message}",
+    "authReason": "게임 클라이언트에 경유지를 설정합니다."
   },
   "place": {
     "openMap": "항성계 내부 지도 열기",
@@ -350,5 +350,27 @@
     "cancel": "취소",
     "trust": "{host} 신뢰 및 다시 묻지 않기",
     "trustNote": "이 도메인에만 적용되며 하위 도메인은 포함되지 않습니다. 오른쪽 위 설정에서 제거할 수 있습니다."
+  },
+  "auth": {
+    "hint": {
+      "login": "로그인 필요",
+      "grant": "권한 부여 필요",
+      "expired": "로그인이 만료되어 다시 로그인해야 합니다",
+      "named": "{name}: {hint}"
+    },
+    "title": {
+      "login": "EVE 캐릭터로 로그인",
+      "grant": "{name} 권한 부여",
+      "expired": "{name} 다시 로그인 필요"
+    },
+    "body": {
+      "login": "로그인한 캐릭터가 없습니다. 로그인할 때 아래 권한만 요청합니다.",
+      "grant": "로그인되어 있지만 아래 권한이 없습니다. 로그인 페이지에서 {name}을(를) 선택하세요.",
+      "expired": "로그인이 만료되었거나 권한이 취소되었습니다. 다시 로그인하고 로그인 페이지에서 {name}을(를) 선택하세요."
+    },
+    "scopes": "요청하는 권한",
+    "back": "완료하면 이 페이지로 돌아옵니다.",
+    "backKeep": "기존 권한은 유지되며 완료하면 이 페이지로 돌아옵니다.",
+    "close": "닫기"
   }
 }

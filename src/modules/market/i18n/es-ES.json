@@ -9,8 +9,6 @@
     "universeCoverage": "{loaded} de {total} regiones cubiertas",
     "universeWithOrders": "{count} regiones tienen órdenes; las otras {empty} no tienen órdenes públicas",
     "structures": {
-      "grant": "Autorizar mercados de estructuras",
-      "login": "Iniciar sesión y autorizar",
       "manage": "Gestionar estructuras",
       "help": "IDs de estructuras adicionales, una por línea. Las estructuras donde tienes órdenes propias se encuentran solas; solo devuelven datos las que puedes usar.",
       "placeholder": "IDs de estructuras",
@@ -224,8 +222,6 @@
       "rangeJumps": "{count} saltos",
       "station": "Estación",
       "structure": "Estructura",
-      "structureHint": "Inicia sesión y concede acceso a estructuras para ver sus nombres.",
-      "structureGrant": "Autorizar",
       "sortHint": "Haz clic en una columna para ordenar; los clics anteriores pasan a criterios secundarios",
       "sortReset": "Restablecer orden",
       "limited": "Mostrando las primeras {shown} de {total} órdenes",
@@ -248,9 +244,7 @@
         "open": "Abrir en el juego",
         "title": "Contrato público de un solo objeto, solo se compra completo. Caduca {expires}. De una instantánea de {time}, actualizada cada 30 minutos aproximadamente, así que puede haberse comprado ya.",
         "buyTitle": "Contrato público de compra de un solo objeto: hay que entregar toda la cantidad de una vez en el lugar del contrato. Precio = recompensa ÷ cantidad. Caduca el {expires}. Procede de una instantánea del {time}, que se actualiza cada 30 minutos aproximadamente, así que puede que alguien ya lo haya completado.",
-        "needScope": "Abrir un contrato en el juego requiere un permiso adicional (esi-ui.open_window.v1), que se pide solo ahora. Autorízalo abajo y vuelve a pulsar «Abrir en el juego».",
         "opened": "Se pidió al cliente del juego de {name} que abra el contrato {id} (estado {status}). El cliente debe estar abierto y con la sesión iniciada.",
-        "auth": "El juego lo rechazó ({status}): este personaje no tiene permiso para abrir ventanas o el token caducó. Autoriza de nuevo abajo.",
         "limited": "La interfaz del juego está limitada por tasa ({status}); espera un momento e inténtalo otra vez.",
         "unavailable": "La interfaz del juego no está disponible ahora ({status}); inténtalo más tarde.",
         "other": "El juego no aceptó la solicitud ({status}).",
@@ -263,8 +257,6 @@
         "dock": "Fondo amarillo: orden de venta en tu sistema pero no en tu estación"
       },
       "mark": {
-        "login": "Inicia sesión y concede acceso a la ubicación para marcar órdenes según tu posición.",
-        "scope": "Concede acceso a la ubicación para marcar órdenes según tu posición.",
         "error": "No se pudo leer la ubicación del personaje ahora; se reintentará."
       },
       "refresh": "Actualizar órdenes y ubicación",
@@ -285,9 +277,7 @@
     "defaultLocation": {
       "title": "Ubicación predeterminada",
       "auto": "Automática (ubicación del personaje si has iniciado sesión; si no, Jita)",
-      "login": "Sin sesión; se usa Jita.",
-      "scope": "Sin permiso de ubicación; se usa Jita.",
-      "grant": "Autorizar"
+      "fallback": "Por ahora se usa Jita."
     },
     "contracts": {
       "all": "Todos",
@@ -343,6 +333,16 @@
         "give": "Entregarás estos objetos"
       },
       "appraise": "Tasar"
+    },
+    "auth": {
+      "contract": "Abrir este contrato en el cliente del juego.",
+      "marks": "Leer la ubicación del personaje para marcar las órdenes por distancia. Solo se lee al cargar o actualizar las órdenes.",
+      "marksLabel": "Marcar órdenes por ubicación",
+      "names": "Leer los nombres de las estructuras de jugadores y mostrarlos en las órdenes.",
+      "namesLabel": "Nombres de estructuras de jugadores",
+      "structures": "Añadir las órdenes de las estructuras de jugadores a las que el personaje tiene acceso y encontrar automáticamente las que tienen órdenes tuyas.",
+      "structuresLabel": "Órdenes de estructuras de jugadores",
+      "defaultLocation": "Leer la ubicación del personaje y usarla como ubicación predeterminada del mercado."
     }
   }
 }

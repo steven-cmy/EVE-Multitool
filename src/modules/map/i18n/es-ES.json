@@ -304,15 +304,11 @@
       "incomplete": "Datos incompletos (supera el límite por petición o queda fuera de la cobertura)."
     },
     "mine": {
-      "login": "Inicia sesión y autoriza para ver en el mapa la ubicación, activos, órdenes, industria, colonias, clones y contratos de tus personajes.",
       "charactersHint": "Sin marcar = todos los personajes conectados; varios personajes se suman.",
       "refresh": "Actualizar",
       "summary": "{total} en {systems} sistemas",
       "unplaced": "{count} más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
-      "needScope": "A estos personajes les faltan permisos; vuelve a autorizar para leer los datos:",
       "error": {
-        "unauthorized": "{name}: inicia sesión de nuevo.",
-        "missingScope": "{name}: estos datos no están autorizados.",
         "rateLimited": "{name}: ESI limita, reintenta en {seconds} s.",
         "notFound": "{name}: sin datos.",
         "server": "{name}: ESI no disponible temporalmente.",
@@ -446,8 +442,7 @@
       "searchMore": "Comprobar {count} más",
       "noStations": "Los datos de estaciones aún no se han actualizado; no se muestran estaciones PNJ.",
       "publicFailed": "No se han podido cargar las estructuras públicas.",
-      "note": "Puede acoplarse: tienes acceso y la nave elegida cabe. Solo amarre: tienes acceso, pero la nave es demasiado grande para acoplarse. Las estructuras públicas vienen de EVE Ref y pueden estar desactualizadas. La ESI no indica si una estructura está abandonada; en ellas no hay amarre.",
-      "login": "Inicia sesión y autoriza para ver también las estructuras donde puedes acoplarte."
+      "note": "Puede acoplarse: tienes acceso y la nave elegida cabe. Solo amarre: tienes acceso, pero la nave es demasiado grande para acoplarse. Las estructuras públicas vienen de EVE Ref y pueden estar desactualizadas. La ESI no indica si una estructura está abandonada; en ellas no hay amarre."
     },
     "labels": {
       "title": "Nombres",
@@ -533,8 +528,6 @@
       "close": "Cerrar",
       "stop": "Terminar navegación",
       "startNote": "Actualiza el tiempo restante y la llegada según el sistema de tu personaje. Requiere autorización. Si no eliges nave, se usa la actual.",
-      "needLogin": "La navegación lee datos del personaje. Inicia sesión y autoriza: {scopes}.",
-      "needScope": "A {name} le faltan estas autorizaciones: {scopes}.",
       "took": "Llegada a {system} en {time}.",
       "nextGate": "Siguiente sistema: por el portal",
       "nextJump": "Siguiente sistema: salto de {ly} al",
@@ -624,8 +617,7 @@
       "here": "Centrar en el sistema del personaje",
       "north": "Girar con el norte arriba",
       "busy": "Cargando…",
-      "failed": "Error al cargar. Inténtalo más tarde.",
-      "need": "Inicia sesión y autoriza la lectura de la ubicación del personaje."
+      "failed": "Error al cargar. Inténtalo más tarde."
     },
     "bridge": {
       "title": "Puentes de salto",
@@ -704,6 +696,15 @@
     "scan": {
       "in": "Dentro del alcance",
       "out": "Fuera del alcance"
+    },
+    "auth": {
+      "here": "Leer la ubicación del personaje y centrar el mapa en ese sistema.",
+      "nav": "Leer durante la navegación la ubicación, la nave y el estado en línea del personaje, y la fatiga de salto si la ruta incluye saltos.",
+      "bridges": "Buscar entre las estructuras a las que el personaje tiene acceso los puentes de salto.",
+      "places": "Listar las estructuras de jugadores donde el personaje puede acoplarse.",
+      "placesLabel": "Estructuras donde puedes acoplarte",
+      "mine": "Leer datos del personaje para mostrar «{kind}» en el mapa.",
+      "mineAny": "Mostrar en el mapa la ubicación, los activos, las órdenes, los trabajos industriales, las colonias, los clones y los contratos de los personajes."
     }
   }
 }

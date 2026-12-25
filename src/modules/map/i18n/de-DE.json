@@ -304,15 +304,11 @@
       "incomplete": "Daten unvollständig (über dem Limit pro Anfrage oder außerhalb der Abdeckung)."
     },
     "mine": {
-      "login": "Anmelden und autorisieren, um Standort, Assets, Aufträge, Industrie, Kolonien, Klone und Verträge deiner Charaktere auf der Karte zu sehen.",
       "charactersHint": "Ohne Auswahl zählen alle angemeldeten Charaktere; mehrere werden summiert.",
       "refresh": "Aktualisieren",
       "summary": "{total} in {systems} Systemen",
       "unplaced": "{count} weitere konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
-      "needScope": "Diesen Charakteren fehlen Berechtigungen; neu autorisieren, um die Daten zu lesen:",
       "error": {
-        "unauthorized": "{name}: bitte neu anmelden.",
-        "missingScope": "{name}: diese Daten sind nicht autorisiert.",
         "rateLimited": "{name}: ESI begrenzt, in {seconds} s erneut versuchen.",
         "notFound": "{name}: keine Daten gefunden.",
         "server": "{name}: ESI vorübergehend nicht verfügbar.",
@@ -446,8 +442,7 @@
       "searchMore": "{count} weitere prüfen",
       "noStations": "Die Stationsdaten sind noch nicht aktualisiert, NPC-Stationen werden nicht angezeigt.",
       "publicFailed": "Öffentliche Strukturen konnten nicht geladen werden.",
-      "note": "Andocken möglich: Zugriff vorhanden und das gewählte Schiff passt hinein. Nur Vertäuung: Zugriff vorhanden, das Schiff ist aber zu groß zum Andocken. Öffentliche Strukturen stammen von EVE Ref und können veraltet sein. ESI gibt nicht an, ob eine Struktur aufgegeben ist; dort ist keine Vertäuung möglich.",
-      "login": "Nach Anmeldung und Freigabe werden auch Strukturen angezeigt, an denen du andocken darfst."
+      "note": "Andocken möglich: Zugriff vorhanden und das gewählte Schiff passt hinein. Nur Vertäuung: Zugriff vorhanden, das Schiff ist aber zu groß zum Andocken. Öffentliche Strukturen stammen von EVE Ref und können veraltet sein. ESI gibt nicht an, ob eine Struktur aufgegeben ist; dort ist keine Vertäuung möglich."
     },
     "labels": {
       "title": "Namen",
@@ -533,8 +528,6 @@
       "close": "Schließen",
       "stop": "Navigation beenden",
       "startNote": "Aktualisiert Restzeit und Ankunft anhand des Systems deines Charakters. Erfordert eine Autorisierung. Ohne Schiffsauswahl gilt dein aktuelles Schiff.",
-      "needLogin": "Die Navigation liest Charakterdaten. Melde dich an und erlaube: {scopes}.",
-      "needScope": "{name} fehlen noch diese Berechtigungen: {scopes}.",
       "took": "{system} nach {time} erreicht.",
       "nextGate": "Nächstes System: durchs Sternentor",
       "nextJump": "Nächstes System: Sprung über {ly} Lj",
@@ -624,8 +617,7 @@
       "here": "Auf das System des Charakters zentrieren",
       "north": "Norden nach oben drehen",
       "busy": "Wird geladen…",
-      "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen.",
-      "need": "Melde dich an und erlaube das Lesen des Standorts deines Charakters."
+      "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen."
     },
     "bridge": {
       "title": "Sprungbrücken",
@@ -704,6 +696,15 @@
     "scan": {
       "in": "In Reichweite",
       "out": "Außer Reichweite"
+    },
+    "auth": {
+      "here": "Den Standort des Charakters lesen und die Karte auf dieses System zentrieren.",
+      "nav": "Während der Navigation Standort, Schiff und Onlinestatus des Charakters lesen, bei Routen mit Sprüngen auch die Sprungermüdung.",
+      "bridges": "Strukturen durchsuchen, auf die der Charakter Zugriff hat, und die Sprungbrücken darunter finden.",
+      "places": "Spielerstrukturen auflisten, an denen der Charakter andocken darf.",
+      "placesLabel": "Spielerstrukturen zum Andocken",
+      "mine": "Charakterdaten lesen, um „{kind}“ auf der Karte anzuzeigen.",
+      "mineAny": "Standort, Besitz, Aufträge, Industrieaufträge, Kolonien, Klone und Verträge der Charaktere auf der Karte anzeigen."
     }
   }
 }

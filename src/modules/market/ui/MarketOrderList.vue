@@ -11,11 +11,14 @@
 
     <template v-else>
       <div class="order-bar">
-        <p v-if="markHint" class="order-hint">
-          {{ markHint }}
-          <RouterLink v-if="markGrant" :to="{ name: 'sso-login', query: markGrant }">
-            {{ i18n.t('market.orderList.structureGrant') }}
-          </RouterLink>
+        <AuthHint
+          v-if="markStatus === 'login' || markStatus === 'scope'"
+          :label="i18n.t('market.auth.marksLabel')"
+          :scopes="[SCOPE_LOCATION]"
+          :reason="i18n.t('market.auth.marks')"
+        />
+        <p v-else-if="markStatus === 'error'" class="order-hint">
+          {{ i18n.t('market.orderList.mark.error') }}
         </p>
         <ul
           v-else-if="marking"
@@ -31,17 +34,12 @@
         <p v-if="openMessage" role="status" class="order-hint">{{ openMessage }}</p>
         <span class="spacer"></span>
       </div>
-      <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
-      <FloatingNotice v-if="openNeedsLogin" @close="openNeedsLogin = false">
-        <p>{{ i18n.t('market.orderList.contract.needScope') }}</p>
-        <SSOLogin :scope="openScope" :character="tokens.activeCharacter?.id" size="small" />
-      </FloatingNotice>
-      <p v-if="showStructureHint" class="order-hint">
-        {{ i18n.t('market.orderList.structureHint') }}
-        <RouterLink :to="{ name: 'sso-login', query: grantQuery }">
-          {{ i18n.t('market.orderList.structureGrant') }}
-        </RouterLink>
-      </p>
+      <AuthHint
+        v-if="showStructureHint"
+        :label="i18n.t('market.auth.namesLabel')"
+        :scopes="[SCOPE_STRUCTURES]"
+        :reason="i18n.t('market.auth.names')"
+      />
       <section v-for="side in sides" :key="side.key" class="order-side">
         <h3 class="order-side-title">
           <span :class="side.key === 'sell' ? 'tone-sell' : 'tone-buy'">{{ side.title }}</span>
@@ -198,22 +196,20 @@ import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { ExternalLink } from '@vicons/tabler';
 import PriceText from '@/shared/price/PriceText.vue';
-import { useRoute } from 'vue-router';
 import { getCachedStructureName, isStructureId, resolveStructureName } from '@/core/esi/names';
 import { loadStationNames, stationName } from '@/core/sde/npcNames';
 import LocationLink from '@/shared/location/LocationLink.vue';
 import {
-  DEFAULT_SCOPES,
   SCOPE_LOCATION,
   SCOPE_STRUCTURE_MARKETS,
   SCOPE_STRUCTURES,
 } from '@/core/esi/scopes';
 import { getContractOrders } from '@/core/backend/contracts';
-import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { contractsToOrders, mergeContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
+import { useAuthResume } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import {
   getHubOrders,
@@ -240,7 +236,7 @@ import MarketSkeleton from './MarketSkeleton.vue';
 import { isNpcOrder } from '@/modules/market/domain/npcOrder';
 import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import { useOrderMarks } from './useOrderMarks';
-import { useOpenContract } from './useOpenContract';
+import { CONTRACT_RESUME, useOpenContract } from './useOpenContract';
 import { formatLeft, formatSecurity, secColor } from './orderFormat';
 import { useMarketFormat } from './analysis/format';
 
@@ -302,7 +298,6 @@ const systems = shallowRef<Map<number, { name: string; security: number; regionI
 const lang = computed(() => langStore.getNameLang());
 /** 数字格式和说明文字跟随界面语言 */
 const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
-const route = useRoute();
 const tokens = useTokenStore();
 
 /** 用角色权限查到的建筑名（location_id → 名称），只查当前显示的订单 */
@@ -314,15 +309,6 @@ const structureCharacter = computed(() => {
   return character && !character.needsLogin && character.scopes.includes(SCOPE_STRUCTURES)
     ? character.id
     : undefined;
-});
-
-const grantQuery = computed(() => {
-  const character = tokens.activeCharacter;
-  return {
-    scope: [...(character?.scopes ?? DEFAULT_SCOPES), SCOPE_STRUCTURES].join(' '),
-    ...(character ? { character: character.id } : {}),
-    redirect: route.fullPath,
-  };
 });
 
 /** 随全宇宙订单返回的公开建筑名（EVE Ref） */
@@ -513,10 +499,9 @@ const loadContracts = async () => {
 const {
   openingId,
   message: openMessage,
-  needsLogin: openNeedsLogin,
-  scope: openScope,
   open: openContract,
 } = useOpenContract();
+useAuthResume<number>(CONTRACT_RESUME, openContract);
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
@@ -599,29 +584,6 @@ const {
 });
 
 const marking = computed(() => markStatus.value === 'ready' || markStatus.value === 'loading');
-
-const markGrant = computed(() => {
-  if (markStatus.value !== 'login' && markStatus.value !== 'scope') return undefined;
-  const character = tokens.activeCharacter;
-  return {
-    scope: [...new Set([...(character?.scopes ?? DEFAULT_SCOPES), SCOPE_LOCATION])].join(' '),
-    ...(character ? { character: character.id } : {}),
-    redirect: route.fullPath,
-  };
-});
-
-const markHint = computed(() => {
-  switch (markStatus.value) {
-    case 'login':
-      return i18n.t('market.orderList.mark.login');
-    case 'scope':
-      return i18n.t('market.orderList.mark.scope');
-    case 'error':
-      return i18n.t('market.orderList.mark.error');
-    default:
-      return undefined;
-  }
-});
 
 const sides = computed(() => {
   // 依赖 systems/语言，让星系名到位后重新生成

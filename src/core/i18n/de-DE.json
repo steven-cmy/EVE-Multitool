@@ -323,7 +323,6 @@
   "waypoint": {
     "send": "Wegpunkte ans Spiel senden",
     "every": "Jedes System senden",
-    "needScope": "Dafür ist die Berechtigung nötig, Wegpunkte im Spielclient zu setzen.",
     "progress": "Sende {sent} von {total}…",
     "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
     "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
@@ -334,7 +333,8 @@
     "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
     "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
     "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
-    "network": "ESI nicht erreichbar: {message}"
+    "network": "ESI nicht erreichbar: {message}",
+    "authReason": "Wegpunkte im Spielclient setzen."
   },
   "place": {
     "openMap": "Sonnensystemkarte öffnen",
@@ -350,5 +350,27 @@
     "cancel": "Abbrechen",
     "trust": "{host} vertrauen und nicht mehr nachfragen",
     "trustNote": "Gilt nur für diese Domain, nicht für Subdomains. Du kannst sie oben rechts in den Einstellungen entfernen."
+  },
+  "auth": {
+    "hint": {
+      "login": "Anmeldung erforderlich",
+      "grant": "Autorisierung erforderlich",
+      "expired": "Anmeldung abgelaufen, bitte erneut anmelden",
+      "named": "{name}: {hint}"
+    },
+    "title": {
+      "login": "Mit einem EVE-Charakter anmelden",
+      "grant": "{name} autorisieren",
+      "expired": "{name} muss sich erneut anmelden"
+    },
+    "body": {
+      "login": "Es ist kein Charakter angemeldet. Bei der Anmeldung werden nur die unten genannten Berechtigungen angefragt.",
+      "grant": "Angemeldet, aber die folgenden Berechtigungen fehlen. Wähle auf der Anmeldeseite {name}.",
+      "expired": "Die Anmeldung ist abgelaufen oder der Zugriff wurde widerrufen. Melde dich erneut an und wähle auf der Anmeldeseite {name}."
+    },
+    "scopes": "Angefragte Berechtigungen",
+    "back": "Danach kehrst du zu dieser Seite zurück.",
+    "backKeep": "Vorhandene Berechtigungen bleiben erhalten. Danach kehrst du zu dieser Seite zurück.",
+    "close": "Schließen"
   }
 }
