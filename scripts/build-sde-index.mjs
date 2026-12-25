@@ -21,6 +21,7 @@ import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
 import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
+import { buildNpcNames } from './npcNames.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -54,6 +55,7 @@ const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
 const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
 const STARBASES_OUT_FILE = path.join(OUT_DIR, 'starbases.json');
+const NPC_NAMES_OUT_FILE = path.join(OUT_DIR, 'npc-names.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
@@ -668,11 +670,15 @@ await readJsonl('factions', (record) => {
   wormholesCollector.addFaction(record); // 虫洞工具也用这张表，只下载一次
 });
 const stationOperations = new Map();
+const operationRecords = [];
 await readJsonl('stationOperations', (record) => {
+  operationRecords.push(record);
   stationOperations.set(record.operationID, record.services ?? []);
 });
 const corporationFaction = new Map();
+const corporationRecords = [];
 await readJsonl('npcCorporations', (record) => {
+  corporationRecords.push(record);
   corporationFaction.set(record.corporationID, record.factionID);
 });
 /** solarSystemID → 光谱型 */
@@ -838,7 +844,25 @@ if (gateCount < MIN_GATE_COUNT) {
 }
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
-await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json'));
+/** `星系:行星序号` → 有专名的行星 */
+const planetNames = new Map();
+await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json'), (record) => {
+  if (record.uniqueName) planetNames.set(`${record.solarSystemID}:${record.celestialIndex}`, record.uniqueName);
+});
+
+// NPC 军团、势力的各语言名称和空间站名的拼法
+const npcNames = await buildNpcNames({
+  stations: npcStations,
+  operations: operationRecords,
+  corporations: corporationRecords,
+  factions: factionNames,
+  planetNames,
+  getMoon: async (id) => (await fetchOk(`${SDE_BASE}/${TENANT}/${info.release}/mapMoons/${id}.json`)).json(),
+});
+fs.writeFileSync(NPC_NAMES_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...npcNames }));
+console.log(
+  `[sde:index] wrote ${NPC_NAMES_OUT_FILE} (${(fs.statSync(NPC_NAMES_OUT_FILE).size / 1024).toFixed(1)} KB, ${npcNames.stations.length} stations, ${npcNames.corporations.length} corporations)`,
+);
 
 // 工具清单索引：采矿 / 采气舰船、反应改装件、矿石分类等“挑哪些物品”的清单，前端据此读取，不再写死
 const lists = listsCollector.finish({ marketGroupParent });

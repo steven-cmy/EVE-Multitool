@@ -119,6 +119,7 @@ import { getVariantIds } from '@/core/sde/fittingIndex';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';
+import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { basisPrice } from '@/shared/market/priceBasis';
@@ -150,6 +151,7 @@ const props = defineProps<{ type?: SdeType }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
+const browse = useBrowseStore();
 const lang = computed(() => langStore.getNameLang());
 /** 数字格式和说明文字跟随界面语言 */
 const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
@@ -270,7 +272,8 @@ const load = async () => {
       getDogmaUnits(),
       getDogmaAttributeCategories(),
     ]);
-    const labels = await Promise.all(dogmas.map((dogma) => resolveLinkedNames(dogma, attributes)));
+    const labels = await Promise.all(dogmas.map((dogma) => resolveLinkedNames(dogma, attributes, browse.showUnpublished)),
+    );
     if (current !== run) {
       return;
     }
@@ -299,7 +302,7 @@ const load = async () => {
   }
 };
 
-watch(() => props.type?.typeID, load, { immediate: true });
+watch([() => props.type?.typeID, () => browse.showUnpublished], load, { immediate: true });
 
 const nameOf = (item: Loaded): string =>
   pickLocale(item.type?.name, lang.value) || String(item.typeID);
@@ -353,6 +356,7 @@ const baseColumns = computed<CompareColumn[]>(() => {
           lang: uiLang.value,
           nameLang: lang.value,
           labels: labelMaps.value.get(item.typeID) ?? new Map(),
+          showUnpublished: browse.showUnpublished,
           t: (key) => i18n.t(key),
         })],
       })),

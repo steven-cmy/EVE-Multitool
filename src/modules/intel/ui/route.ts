@@ -1,9 +1,6 @@
 import type { EntityKind } from '../domain/stats';
 
-export const intelRoute = (kind: EntityKind, id: number) => ({
-  name: kind === 'character' ? 'intel' : `intel-${kind}`,
-  params: { id },
-});
+export { intelRoute } from '@/shared/entity/intelRoute';
 
 /** 实体页里某艘船的详情页 */
 export const intelShipRoute = (kind: EntityKind, id: number, type: number) => ({

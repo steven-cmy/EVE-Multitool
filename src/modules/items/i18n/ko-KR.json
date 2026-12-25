@@ -200,6 +200,7 @@
     "tabBrowse": "탐색",
     "tabQuickbar": "퀵바",
     "settings": "설정",
+    "showUnpublished": "비공개 아이템 및 속성 표시",
     "byCategory": "카테고리별로 보기"
   },
   "marketBrowser": {

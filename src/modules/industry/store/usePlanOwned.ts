@@ -1,6 +1,8 @@
 import { computed, ref, watch } from 'vue';
 import { filterAssets, type EsiAssetRow } from '@/core/esi/characterData';
-import { resolveStationNames, isStructureId } from '@/core/esi/names';
+import { isStructureId } from '@/core/esi/names';
+import { loadStationNames, stationName } from '@/core/sde/npcNames';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { SCOPE_ASSETS, SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
 import { findTypeByExactName } from '@/core/sde';
 import { useCharacterStore, type RefreshResult } from '@/modules/character';
@@ -42,6 +44,8 @@ export function usePlanOwned() {
   const tokens = useTokenStore();
   const characters = useCharacterStore();
 
+  const language = useLanguageStore();
+  const lang = computed(() => language.getNameLang());
   const accounts = computed(() => tokens.characters);
   /** 参与的角色：勾选的已登录角色；没勾选就用当前角色 */
   const selectedIds = computed(() => {
@@ -86,8 +90,7 @@ export function usePlanOwned() {
     store.state.stock.enabled ? mergeStock(esiStock.value, store.state.stock.pasted) : undefined,
   );
 
-  // ---- 位置选项（资产所在的顶层位置，NPC 站名从 ESI 匿名接口解析） ----
-  const locationNames = ref(new Map<number, string>());
+  // ---- 位置选项（资产所在的顶层位置，NPC 站名从 SDE 取） ----
   const locationOptions = computed<LocationOption[]>(() => {
     const rows = assetRows.value;
     const itemIds = new Set(rows.map((row) => row.item_id));
@@ -97,17 +100,12 @@ export function usePlanOwned() {
       counts.set(row.location_id, (counts.get(row.location_id) ?? 0) + 1);
     }
     return [...counts.entries()]
-      .map(([id, count]) => ({ id, count, name: locationNames.value.get(id), structure: isStructureId(id) }))
+      .map(([id, count]) => ({ id, count, name: stationName(id, lang.value), structure: isStructureId(id) }))
       .sort((a, b) => b.count - a.count);
   });
   watch(
     () => locationOptions.value.map((option) => option.id).join(','),
-    async () => {
-      const ids = locationOptions.value.filter((option) => !option.structure).map((option) => option.id);
-      if (ids.length === 0) return;
-      const names = await resolveStationNames(ids).catch(() => new Map<number, string>());
-      locationNames.value = new Map([...locationNames.value, ...names]);
-    },
+    () => void loadStationNames(locationOptions.value.map((option) => option.id)).catch(() => undefined),
     { immediate: true },
   );
 

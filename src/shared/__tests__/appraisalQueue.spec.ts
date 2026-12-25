@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { appraisalLines } from '../appraisalQueue';
+import { appraisalLine } from '../appraisalQueue';
 
 describe('appraisal queue', () => {
-  it('把估价款目转成名称 x 数量', () => {
+  it('普通物品写成名称 x 数量', () => {
+    expect(appraisalLine({ typeID: 34, name: 'Tritanium', quantity: 1000 })).toBe('Tritanium x1000');
+  });
+
+  it('蓝图写成合同物品的格式，详情列带流程数和材料效率', () => {
     expect(
-      appraisalLines([
-        { typeID: 34, name: 'Tritanium', quantity: 1000 },
-        { name: 'Pyerite', quantity: 2 },
-      ]),
-    ).toEqual([
-      { raw: 'Tritanium x1000', name: 'Tritanium', quantity: 1000 },
-      { raw: 'Pyerite x2', name: 'Pyerite', quantity: 2 },
-    ]);
+      appraisalLine({ name: 'Rifter Blueprint', quantity: 2, copy: { runs: 9, me: 10, te: 20 } }),
+    ).toBe(
+      'Rifter Blueprint\t2\t\t\tBLUEPRINT COPY - Runs: 9 - Material Level: 10 - Productivity Level: 20',
+    );
+    expect(appraisalLine({ name: 'Rifter Blueprint', quantity: 1, original: true })).toBe(
+      'Rifter Blueprint\t1\t\t\tORIGINAL BLUEPRINT',
+    );
   });
 });

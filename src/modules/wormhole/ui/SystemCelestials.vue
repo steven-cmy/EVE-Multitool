@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue';
-import { toRoman } from '@/core/sde/celestials';
+import { toRoman } from '@/core/sde/npcNames';
 import { pickLocale } from '@/core/sde/locale';
 import { getSdeRecord, getSolarSystem, getType } from '@/core/sde/queries';
 import type { Localized } from '@/core/sde/types';

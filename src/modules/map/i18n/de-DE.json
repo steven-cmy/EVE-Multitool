@@ -183,22 +183,6 @@
       "more": "Mehr anzeigen",
       "assume": "Annahme: Sprung sofort nach jedem Cooldown, außer wo zusätzliches Warten angegeben ist. Treibstoff wird pro Sprung aufgerundet, Module sind nicht berücksichtigt."
     },
-    "waypoint": {
-      "send": "Wegpunkte ans Spiel senden",
-      "every": "Jedes System senden",
-      "needScope": "Dafür ist die Berechtigung nötig, Wegpunkte im Spielclient zu setzen.",
-      "progress": "Sende {sent} von {total}…",
-      "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
-      "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
-      "setDestination": "Als Ziel im Spiel setzen",
-      "appendOne": "An Route im Spiel anhängen",
-      "append": "An bestehende Wegpunkte anhängen",
-      "auth": "Anmeldung abgelehnt oder Berechtigung für Wegpunkte fehlt (ESI {status}). Bitte neu autorisieren.",
-      "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
-      "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
-      "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
-      "network": "ESI nicht erreichbar: {message}"
-    },
     "heat": {
       "period1": "1 Stunde",
       "period24": "24 Stunden",

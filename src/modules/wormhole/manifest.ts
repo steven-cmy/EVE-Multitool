@@ -23,6 +23,7 @@ export default defineModule({
       key: 'wormhole',
       labelKey: 'wormhole.tab',
       order: 70,
+      primary: true,
       component: () => import('./ui/WormholeTab.vue'),
       supported: (ctx) => ctx.type.groupID === WORMHOLE_GROUP,
     },

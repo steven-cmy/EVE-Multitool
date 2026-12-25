@@ -9,10 +9,12 @@
       <ul class="kills">
         <li v-for="row in rows" :key="row.killmailID">
           <EveImage category="types" :id="row.shipTypeID" :size="28" />
-          <a :href="row.url" target="_blank" rel="noopener noreferrer" class="kill-main">
-            <span>{{ shipNames.get(row.shipTypeID) ?? row.shipTypeID }}</span>
-            <span class="muted">{{ victimName(row) }}</span>
-          </a>
+          <span class="kill-main">
+            <a :href="row.url" target="_blank" rel="noopener noreferrer">{{
+              shipNames.get(row.shipTypeID) ?? row.shipTypeID
+            }}</a>
+            <EntityLink v-if="victimOf(row)" v-bind="victimOf(row)!" class="muted" />
+          </span>
           <span class="kill-side num">
             <span>{{ formatCompactPrice(row.isk) }}</span>
             <span class="muted">{{ row.time.slice(5, 16).replace('T', ' ') }}</span>
@@ -36,6 +38,7 @@ import { killSource } from '@/core/capabilities/kills';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import { formatCompactPrice } from '@/shared/price/format';
 
 const props = defineProps<{ systemId: number; lang: string }>();
@@ -49,9 +52,12 @@ const total = ref('');
 const loading = ref(false);
 const error = ref(false);
 
-const victimName = (row: KillListRow): string => {
+/** 没有角色的（例如建筑）显示军团 */
+const victimOf = (row: KillListRow) => {
   const id = row.victimCharacterID ?? row.victimCorporationID;
-  return (id && getCachedEntityName(id)) || '';
+  if (!id) return undefined;
+  const kind = row.victimCharacterID ? ('character' as const) : ('corporation' as const);
+  return { kind, id, name: getCachedEntityName(id) };
 };
 
 let latest = 0;

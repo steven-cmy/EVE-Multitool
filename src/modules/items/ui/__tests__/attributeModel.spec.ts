@@ -123,4 +123,14 @@ describe('buildAttributeGroups', () => {
     );
     expect(groups.flatMap((g) => g.rows.map((r) => r.id))).toEqual(['a552']);
   });
+
+  it('未发布的属性默认不列；打开后列出，没有本地化名称的用原始英文名', () => {
+    const hidden: SdeDogmaAttribute = { attributeID: 1382, name: 'wormholeMaxStableTime', published: false };
+    const own = { ...ctx, attributes: new Map([[1382, hidden]]) };
+    expect(buildAttributeGroups(dogma([[1382, 1440]]), own)).toEqual([]);
+    const groups = buildAttributeGroups(dogma([[1382, 1440]]), { ...own, showUnpublished: true });
+    expect(groups.flatMap((g) => g.rows)).toEqual([
+      expect.objectContaining({ id: 'a1382', name: 'wormholeMaxStableTime', unpublished: true }),
+    ]);
+  });
 });

@@ -268,7 +268,7 @@ import {
   inventionSourcesOf,
   isSpecialMetaGroup,
 } from '@/modules/appraisal/domain/estimate';
-import { takePendingAppraisal } from '@/shared/appraisalQueue';
+import { appraisalLine, takePendingAppraisal } from '@/shared/appraisalQueue';
 import {
   loadAppraisalSession,
   saveAppraisalSession,
@@ -1282,7 +1282,7 @@ onMounted(() => {
   const pending = takePendingAppraisal();
   if (pending.length > 0) {
     // 从别的页面点“估价”跳过来的，直接估
-    text.value = pending.map((item) => `${item.name} x${item.quantity}`).join('\n');
+    text.value = pending.map(appraisalLine).join('\n');
     void estimate();
   } else if (submitted.value.trim()) {
     // 从物品详情返回：恢复上次估价的结果

@@ -200,6 +200,7 @@
     "tabBrowse": "浏览",
     "tabQuickbar": "快捷栏",
     "settings": "设置",
+    "showUnpublished": "显示未发布的物品和属性",
     "byCategory": "按分类显示"
   },
   "marketBrowser": {

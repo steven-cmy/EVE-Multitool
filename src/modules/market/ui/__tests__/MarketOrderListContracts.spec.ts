@@ -82,7 +82,10 @@ vi.mock('@/core/sso/TokenStore', () => ({ useTokenStore: () => tokens }));
 
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: [{ path: '/', component: { template: '<div />' } }],
+  routes: [
+    { path: '/', component: { template: '<div />' } },
+    { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
+  ],
 });
 
 const snapshotAt = Date.UTC(2026, 11, 18, 14, 31);

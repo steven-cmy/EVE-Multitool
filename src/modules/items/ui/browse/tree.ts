@@ -77,20 +77,26 @@ export function buildMarketTree(
   return roots;
 }
 
-/** 分类模式：分类 → 物品组（叶子）；不显示未发布时，没有已发布物品的物品组、没有可显示物品组的分类也隐藏 */
+/**
+ * 分类模式：分类 → 物品组（叶子）；不显示未发布时，没有已发布物品的物品组、没有可显示物品组的分类也隐藏；
+ * 当前打开的物品组（selectedKey）总是显示，直接用链接打开未发布的组时能在树里定位
+ */
 export function buildCategoryTree(
   categories: SdeCategory[],
   groups: SdeGroup[],
   lang: string,
   showUnpublished: boolean,
   icons?: RepresentativeTypes,
+  selectedKey?: string,
 ): TreeNode[] {
   const byCategory = new Map<number, TreeNode[]>();
   for (const group of groups) {
-    if (!showUnpublished && (!group.published || (icons && !icons.byGroup.has(group.groupID)))) continue;
+    const key = `grp:${group.groupID}`;
+    const filled = group.published && (!icons || icons.byGroup.has(group.groupID));
+    if (!showUnpublished && !filled && key !== selectedKey) continue;
     const list = byCategory.get(group.categoryID) ?? [];
     list.push({
-      key: `grp:${group.groupID}`,
+      key,
       name: pickLocale(group.name, lang) || String(group.groupID),
       to: { name: 'group', params: { groupid: group.groupID } },
       iconId: group.iconID,
@@ -102,7 +108,9 @@ export function buildCategoryTree(
   const roots = categories
     .filter(
       (category) =>
-        showUnpublished || (category.published && byCategory.has(category.categoryID)),
+        showUnpublished ||
+        (category.published && byCategory.has(category.categoryID)) ||
+        byCategory.get(category.categoryID)?.some((node) => node.key === selectedKey),
     )
     .map<TreeNode>((category) => ({
       key: `cat:${category.categoryID}`,

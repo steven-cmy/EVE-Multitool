@@ -7,6 +7,7 @@
     "universe": "Universe",
     "universeHubs": "Trade hubs",
     "universeCoverage": "{loaded} of {total} regions covered",
+    "universeWithOrders": "{count} regions have orders, the other {empty} have no public orders",
     "structures": {
       "grant": "Authorize structure markets",
       "login": "Log in and authorize",
@@ -340,7 +341,8 @@
       "items": {
         "get": "You will get these items",
         "give": "You will hand over these items"
-      }
+      },
+      "appraise": "Appraise"
     }
   }
 }

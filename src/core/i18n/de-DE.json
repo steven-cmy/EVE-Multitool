@@ -316,5 +316,33 @@
     "reactions": "Reactions",
     "miningLaserOptimization": "Mining Laser Optimization",
     "miningLaserEfficiency": "Mining Laser Efficiency"
+  },
+  "waypoint": {
+    "send": "Wegpunkte ans Spiel senden",
+    "every": "Jedes System senden",
+    "needScope": "Dafür ist die Berechtigung nötig, Wegpunkte im Spielclient zu setzen.",
+    "progress": "Sende {sent} von {total}…",
+    "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
+    "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
+    "setDestination": "Als Ziel im Spiel setzen",
+    "appendOne": "An Route im Spiel anhängen",
+    "append": "An bestehende Wegpunkte anhängen",
+    "auth": "Anmeldung abgelehnt oder Berechtigung für Wegpunkte fehlt (ESI {status}). Bitte neu autorisieren.",
+    "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
+    "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
+    "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
+    "network": "ESI nicht erreichbar: {message}"
+  },
+  "place": {
+    "openMap": "Sonnensystemkarte öffnen",
+    "copyName": "Namen kopieren",
+    "hint": "Auf der Sonnensystemkarte ansehen; Rechtsklick: als Ziel im Spiel setzen"
+  },
+  "outbound": {
+    "title": "Externe Website öffnen",
+    "text": "Dieser Link führt zu einer Website außerhalb dieser Seite, deren Inhalt nicht geprüft wurde. Gib Kontonamen und Passwort nicht auf Websites ein, denen du nicht vertraust.",
+    "address": "Tatsächliche Adresse",
+    "open": "Website öffnen",
+    "cancel": "Abbrechen"
   }
 }
