@@ -30,6 +30,8 @@ export interface AppSettings {
   /** 官方名称（物品、星系等）一律显示英文；界面语言本来就是英文时没有作用 */
   englishNames: boolean;
   fontSize: FontSize;
+  /** 打开外部链接时不再提醒的主机名（`URL.host` 的写法） */
+  trustedHosts: string[];
 }
 
 export const SETTINGS_KEY = 'eve-multitool-settings';
@@ -41,7 +43,16 @@ export const defaultSettings = (): AppSettings => ({
   locale: null,
   englishNames: false,
   fontSize: DEFAULT_FONT_SIZE,
+  trustedHosts: [],
 });
+
+const isHost = (value: unknown): value is string => {
+  try {
+    return typeof value === 'string' && value !== '' && new URL(`https://${value}/`).host === value;
+  } catch {
+    return false;
+  }
+};
 
 const normalize = (raw: unknown): AppSettings => {
   const out = defaultSettings();
@@ -50,6 +61,7 @@ const normalize = (raw: unknown): AppSettings => {
     if (typeof r.locale === 'string' && r.locale) out.locale = r.locale;
     if (typeof r.englishNames === 'boolean') out.englishNames = r.englishNames;
     if (isFontSize(r.fontSize)) out.fontSize = r.fontSize;
+    if (Array.isArray(r.trustedHosts)) out.trustedHosts = [...new Set(r.trustedHosts.filter(isHost))];
   }
   return out;
 };

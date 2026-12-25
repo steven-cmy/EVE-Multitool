@@ -239,7 +239,10 @@
       "normal": "Standard",
       "larger": "Größer",
       "largest": "Größte"
-    }
+    },
+    "trustedHosts": "Vertrauenswürdige externe Websites",
+    "trustedHostsNote": "Links zu diesen Domains öffnen sich ohne Warnung. Nur auf diesem Gerät gespeichert.",
+    "removeHost": "{host} entfernen"
   },
   "fitPopover": {
     "failed": "Fitting konnte nicht geladen werden",
@@ -343,6 +346,8 @@
     "text": "Dieser Link führt zu einer Website außerhalb dieser Seite, deren Inhalt nicht geprüft wurde. Gib Kontonamen und Passwort nicht auf Websites ein, denen du nicht vertraust.",
     "address": "Tatsächliche Adresse",
     "open": "Website öffnen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "trust": "{host} vertrauen und nicht mehr nachfragen",
+    "trustNote": "Gilt nur für diese Domain, nicht für Subdomains. Du kannst sie oben rechts in den Einstellungen entfernen."
   }
 }
