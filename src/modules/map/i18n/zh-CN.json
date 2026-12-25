@@ -36,7 +36,7 @@
       "none": "无主权"
     },
     "tabs": {
-      "info": "信息",
+      "system": "星系",
       "route": "路线",
       "marks": "标记",
       "mine": "我的",
@@ -79,7 +79,7 @@
     },
     "actions": {
       "from": "设为起点",
-      "via": "加途经点",
+      "via": "插入途经点",
       "to": "设为终点",
       "avoid": "避开",
       "unavoid": "取消避开"
@@ -307,7 +307,8 @@
       },
       "summaryValue": "约 {total} ISK，{systems} 个星系",
       "unplacedValue": "另有约 {count} ISK 的资产找不到所在星系（例如没有权限读取的私人建筑），没有计入图上。",
-      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机挂舱里的物品，实际价值会更高。"
+      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机挂舱里的物品，实际价值会更高。",
+      "pick": "在图下方的“{menu}”菜单里选要显示的数据。"
     },
     "retry": "重试",
     "sourceFailed": "以下数据加载失败：{names}。图上和详情里没有显示，不代表实际没有。",
@@ -377,8 +378,8 @@
       "options": "显示选项",
       "here": "打开角色所在的星系",
       "tabs": {
-        "list": "实体",
-        "system": "星系"
+        "selected": "选中",
+        "list": "实体"
       },
       "noInfo": "这个星系没有统计信息。"
     },
@@ -668,7 +669,7 @@
     "avoided": "避开",
     "header": {
       "destination": "设置目的地 [Ctrl+单击]",
-      "waypoint": "添加路点 [Ctrl+Shift+单击]"
+      "waypoint": "在路线末尾添加路点 [Ctrl+Shift+单击]"
     },
     "layout": {
       "splitNull": "区分 -0.1 到 -1.0 的颜色",

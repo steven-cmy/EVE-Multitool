@@ -36,7 +36,7 @@
       "none": "Nicht beansprucht"
     },
     "tabs": {
-      "info": "Info",
+      "system": "Sonnensystem",
       "route": "Route",
       "marks": "Markierungen",
       "mine": "Meins",
@@ -79,7 +79,7 @@
     },
     "actions": {
       "from": "Hier starten",
-      "via": "Zwischenziel",
+      "via": "Zwischenziel einfügen",
       "to": "Hierhin",
       "avoid": "Meiden",
       "unavoid": "Nicht mehr meiden"
@@ -307,7 +307,8 @@
       },
       "summaryValue": "ca. {total} ISK in {systems} Systemen",
       "unplacedValue": "Weitere ca. {count} ISK konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
-      "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher."
+      "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher.",
+      "pick": "Wähle die anzuzeigenden Daten im Menü „{menu}“ unter der Karte."
     },
     "retry": "Erneut versuchen",
     "sourceFailed": "Nicht geladen: {names}. Diese Daten fehlen auf der Karte und in den Details; das heißt nicht, dass es keine gibt.",
@@ -377,8 +378,8 @@
       "options": "Anzeigeoptionen",
       "here": "Sonnensystem deines Charakters öffnen",
       "tabs": {
-        "list": "Objekte",
-        "system": "Sonnensystem"
+        "selected": "Auswahl",
+        "list": "Objekte"
       },
       "noInfo": "Für dieses System gibt es keine Statistik."
     },
@@ -668,7 +669,7 @@
     "avoided": "Gemieden",
     "header": {
       "destination": "Ziel festlegen [Strg+Klick]",
-      "waypoint": "Wegpunkt hinzufügen [Strg+Umschalt+Klick]"
+      "waypoint": "Wegpunkt am Ende der Route hinzufügen [Strg+Umschalt+Klick]"
     },
     "layout": {
       "splitNull": "Eigene Farben für -0.1 bis -1.0",

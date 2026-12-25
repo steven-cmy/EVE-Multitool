@@ -180,7 +180,7 @@
       />
     </template>
     <template v-if="universe && graph" #default>
-      <template v-if="panel === 'info'">
+      <template v-if="panel === 'system'">
         <LandmarkPanel v-if="landmark" :landmark="landmark" :flat="mode === '2d'" />
         <AreaPanel
           v-else-if="area"
@@ -212,6 +212,7 @@
           @select="(id) => select(id, true)"
           @from="planFrom"
           @via="planVia"
+          @to="planTo"
           @avoid="planAvoid"
           @mark="setMark"
           @area="openArea"
@@ -295,7 +296,6 @@
         :variant="mineKind"
         :universe="universe"
         @select="(id) => select(id, true)"
-        @variant="chooseMine"
       />
       <template v-else>
         <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
@@ -411,6 +411,7 @@ import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import type { ClickKeys } from './mapPointer';
 import { StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
+import { mapMemory, useMapMemory } from './mapMemory';
 import MapHeader from './MapHeader.vue';
 import MapLayoutBar from './MapLayoutBar.vue';
 import MapLegend from './MapLegend.vue';
@@ -464,8 +465,12 @@ const parseEntity = (value: string): EntityRef | undefined => {
     : undefined;
 };
 
+// 从星系内地图用导航栏回来时地址是空的，接着离开时的样子
+const last = mapMemory.star;
+const resumed = mapMemory.crossed && !Object.keys(current.query).length ? last : undefined;
+const opening = resumed?.query ?? current.query;
 const query = (key: string) => {
-  const value = current.query[key];
+  const value = opening[key];
   return typeof value === 'string' ? value : '';
 };
 const numbers = (value: string) =>
@@ -506,7 +511,7 @@ const area = shallowRef<MapArea | undefined>(
     .find(({ id }) => id > 0 && !selected.value && !landmarkID.value),
 );
 /** 右侧的标签；别的工具用 tab=route 打开路线 */
-const PANELS = ['info', 'route', 'bridges', 'mine', 'marks'] as const;
+const PANELS = ['system', 'route', 'bridges', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number];
 /** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
 const oldJump = query('tab') === 'jump' || query('path') === 'jump';
@@ -518,11 +523,11 @@ const preview = ref(!!shared);
 const panel = ref<PanelID>(
   shared || query('tab') === 'jump'
     ? 'route'
-    : (PANELS.find((id) => id === query('tab')) ?? 'info'),
+    : (PANELS.find((id) => id === query('tab')) ?? 'system'),
 );
 /** 手机上面板在图下面，平时只留标签 */
 const narrow = window.matchMedia?.('(max-width: 900px)').matches;
-const sideOpen = ref(!narrow || panel.value !== 'info');
+const sideOpen = ref(mapMemory.side ?? (!narrow || panel.value !== 'system'));
 const show = (id: PanelID) => {
   panel.value = id;
   sideOpen.value = true;
@@ -753,44 +758,46 @@ watch(
     entityRef,
     entityDays,
   ],
-  () => {
-    // 还没导入时，地址栏留着分享链接
-    if (preview.value) return;
-    const next: Record<string, string> = {};
-    const put = (key: string, value: unknown) => {
-      if (value !== undefined && value !== null && value !== '') next[key] = String(value);
-    };
-    put('view', mode.value === '3d' ? '3d' : undefined);
-    put('group', groupLevel.value === 'system' ? undefined : groupLevel.value);
-    put('system', selected.value);
-    put('landmark', landmarkID.value);
-    if (area.value) put(area.value.kind, area.value.id);
-    put('tab', panel.value === 'info' ? undefined : panel.value);
-    put('legs', kindsText(plan.kinds.value));
-    put('from', from.value);
-    put('to', to.value);
-    put('via', via.value.join(','));
-    put('avoid', avoid.value.join(','));
-    put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
-    const ship = plan.shipID.value;
-    put('ship', ship);
-    put('align', ship ? plan.align.value : undefined);
-    put('speed', ship ? plan.speed.value : undefined);
-    put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
-    put('holds', holdsText(stops.value, plan.holds.value));
-    if (ship && plan.hasJump.value) {
-      put('jdc', plan.calibration.value);
-      put('jfc', plan.conservation.value !== 5 ? plan.conservation.value : undefined);
-      put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
-    }
-    put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
-    put('mids', picksText(hideBridges(plan.legs.value)));
-    Object.assign(next, modeNow());
-    put('use', user.use);
-    put('key', user.key);
-    router.replace({ query: next }).catch(() => undefined);
-  },
+  () => writeQuery(),
 );
+/** 把现在的样子写进地址栏 */
+const writeQuery = () => {
+  // 还没导入时，地址栏留着分享链接
+  if (preview.value) return;
+  const next: Record<string, string> = {};
+  const put = (key: string, value: unknown) => {
+    if (value !== undefined && value !== null && value !== '') next[key] = String(value);
+  };
+  put('view', mode.value === '3d' ? '3d' : undefined);
+  put('group', groupLevel.value === 'system' ? undefined : groupLevel.value);
+  put('system', selected.value);
+  put('landmark', landmarkID.value);
+  if (area.value) put(area.value.kind, area.value.id);
+  put('tab', panel.value === 'system' ? undefined : panel.value);
+  put('legs', kindsText(plan.kinds.value));
+  put('from', from.value);
+  put('to', to.value);
+  put('via', via.value.join(','));
+  put('avoid', avoid.value.join(','));
+  put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
+  const ship = plan.shipID.value;
+  put('ship', ship);
+  put('align', ship ? plan.align.value : undefined);
+  put('speed', ship ? plan.speed.value : undefined);
+  put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
+  put('holds', holdsText(stops.value, plan.holds.value));
+  if (ship && plan.hasJump.value) {
+    put('jdc', plan.calibration.value);
+    put('jfc', plan.conservation.value !== 5 ? plan.conservation.value : undefined);
+    put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
+  }
+  put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
+  put('mids', picksText(hideBridges(plan.legs.value)));
+  Object.assign(next, modeNow());
+  put('use', user.use);
+  put('key', user.key);
+  router.replace({ query: next }).catch(() => undefined);
+};
 
 const systems = computed<ReadonlyMap<number, MapSystem>>(
   () => universe.value?.systems ?? new Map(),
@@ -844,18 +851,12 @@ const variant = computed({
   set: (value: string) => (variantQuery.value = value),
 });
 const mineKind = computed(() =>
-  coloring.value.id === 'mine'
-    ? (variant.value as HoldingKind)
-    : (variantQuery.value as HoldingKind),
+  coloring.value.id === 'mine' ? (variant.value as HoldingKind) : undefined,
 );
 // 只有改了选择才存：从链接打开的、退回安全等级的都不覆盖
 watch([coloringID, variantQuery, period, playersOnly, entityRef, entityDays], () =>
   saveMode(modeNow()),
 );
-const chooseMine = (kind: HoldingKind) => {
-  coloringID.value = 'mine';
-  variantQuery.value = kind;
-};
 /** 每种已读到的财产在各星系的合计，详情面板用 */
 const mineTotals = computed(() =>
   Object.fromEntries(
@@ -1352,7 +1353,7 @@ const selectArea = (next: MapArea) => {
 /** 从链接打开：选中，移过去，看它的信息 */
 const openArea = (next: MapArea) => {
   selectArea(next);
-  show('info');
+  show('system');
   frameArea();
 };
 const neighbourRegions = computed(() =>
@@ -1453,15 +1454,18 @@ watch([chosen, selected], () => {
   if (labelSettings.links !== 'all') drawLinks();
 });
 
-const rebuild = () => {
+/** `reframe`：重新取景；换语言时只换名称，视角不动 */
+const rebuild = (reframe: boolean) => {
   const world = universe.value;
   if (!map || !world || !graph.value) return;
   const points = places.value;
-  map.setData(
-    mode.value,
-    points,
-    points.filter((p) => p.id < FIRST_UNKNOWN_SPACE_ID),
-  );
+  if (reframe) {
+    map.setData(
+      mode.value,
+      points,
+      points.filter((p) => p.id < FIRST_UNKNOWN_SPACE_ID),
+    );
+  }
   labelSource.value = {
     region: centroidLabels(
       (s) => s.regionID,
@@ -1556,7 +1560,7 @@ const detail = ref<InstanceType<typeof SystemPanel>>();
 const sendWaypoint = async (id: number, append: boolean) => {
   // 结果和授权提示显示在右侧这个星系的详情里
   select(id);
-  show('info');
+  show('system');
   await nextTick();
   detail.value?.sendWaypoint(append);
 };
@@ -1567,7 +1571,7 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
   if (id && isGroup(id)) {
     add(t('map.menu.detail'), () => {
       selectGroup(id);
-      show('info');
+      show('system');
     });
     add(t('map.menu.center'), () => map?.center(id));
     add(t('map.local.focus'), () => {
@@ -1578,7 +1582,7 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
     const known = id < FIRST_UNKNOWN_SPACE_ID;
     add(t('map.menu.detail'), () => {
       select(id);
-      show('info');
+      show('system');
     });
     add(t('map.menu.center'), () => {
       select(id);
@@ -1723,7 +1727,7 @@ const loadDetail = () => {
   if (modeGroup.value === 'statistics') void loadHeat();
 };
 
-watch([universe, graph], rebuild);
+watch([universe, graph], () => rebuild(!map?.view));
 // 链接里有不存在的星系
 watch(universe, (world) => {
   if (!world || !preview.value) return;
@@ -1735,7 +1739,7 @@ watch(mode, () => {
   // 换 2D / 3D 时选中的星系或地标留在画面中间，远近不变
   const zoom = map?.zoom;
   map?.keepPlaces();
-  rebuild();
+  rebuild(true);
   if (selected.value) map?.focus(selected.value, { zoom });
   else if (landmarkID.value) map?.focusLandmark(landmarkID.value, { zoom });
   else frameArea();
@@ -1792,7 +1796,35 @@ const load = async () => {
 watch(lang, load);
 watch(lang, fetchLandmarks);
 
+/** 从星系内地图回来，2D / 3D 也没变 */
+const viewKept = () => mapMemory.crossed && last?.mode === mode.value;
+/** 恢复离开时的视角；选中的也没变时返回 true */
+const restoreView = () => {
+  if (!last || !viewKept()) return false;
+  map?.setView(last.view);
+  return (
+    last.system === selected.value &&
+    last.landmark === landmarkID.value &&
+    last.area?.kind === area.value?.kind &&
+    last.area?.id === area.value?.id
+  );
+};
+useMapMemory(() => {
+  mapMemory.side = sideOpen.value;
+  const view = map?.view;
+  if (!view) return;
+  mapMemory.star = {
+    query: router.currentRoute.value.query,
+    mode: mode.value,
+    view,
+    system: selected.value,
+    landmark: landmarkID.value,
+    area: area.value,
+  };
+});
+
 onMounted(async () => {
+  if (resumed) writeQuery();
   try {
     map = new StarMap(container.value!, overlay.value!, {
       onPick: pick,
@@ -1810,13 +1842,17 @@ onMounted(async () => {
     return;
   }
   await load();
-  rebuild();
+  rebuild(!map.view);
+  const same = restoreView();
   void ensureExtraHeat();
   if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
-  if (area.value) frameArea();
-  else if (selected.value) map?.focus(selected.value);
+  if (!same) {
+    if (area.value) frameArea();
+    // 从星系内地图回来，但换了星系：远近和角度不变
+    else if (selected.value) map.focus(selected.value, { zoom: viewKept() ? map.zoom : undefined });
+  }
   void fetchLandmarks().then(() => {
-    if (landmarkID.value && !area.value) map?.focusLandmark(landmarkID.value);
+    if (landmarkID.value && !area.value && !same) map?.focusLandmark(landmarkID.value);
   });
   await loadNeeded(coloring.value.needs);
   paint();

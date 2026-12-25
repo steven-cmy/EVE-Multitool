@@ -209,6 +209,11 @@ interface View {
   offset: Vector3;
   zoom: number;
 }
+/** 存下来、之后原样恢复的视角 */
+export interface StarView extends View {
+  /** 焦点锁在一个星系上 */
+  locked: boolean;
+}
 /** 移到一个星系或地标时的选项 */
 export interface FocusOptions {
   /** 移过去后的远近；不给时放大到能看见它周围 */
@@ -1111,6 +1116,26 @@ export class StarMap {
     controls.update();
     if (t >= 1) this.flight = undefined;
     else this.requestRender();
+  }
+
+  /** 现在的视角；正在移动时给终点 */
+  get view(): StarView | undefined {
+    const { controls } = this;
+    if (!controls) return undefined;
+    const view = this.flight?.to ?? {
+      target: controls.target.clone(),
+      offset: this.camera.position.clone().sub(controls.target),
+      zoom: this.ortho.zoom,
+    };
+    return { ...view, locked: !!this.locked };
+  }
+
+  /** 直接恢复成存下来的视角；要先给过 setData */
+  setView({ locked, ...to }: StarView) {
+    this.lock(locked ? to.target.clone() : undefined);
+    this.flight = { from: to, to, start: -Infinity };
+    this.stepFlight();
+    this.requestRender();
   }
 
   /** 现在的远近，换 2D / 3D 后用来保持一样大 */

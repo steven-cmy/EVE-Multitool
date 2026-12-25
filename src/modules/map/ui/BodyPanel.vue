@@ -33,7 +33,7 @@
         >
         <SecurityTag :security="body.destination.security" />
       </p>
-      <router-link :to="{ name: 'map', query: { system: body.destination.systemID } }">{{
+      <router-link :to="starMapOf(body.destination.systemID, true)">{{
         $t('map.local.showOnMap')
       }}</router-link>
       <SendWaypoints :targets="[body.destination.systemID]" single />
@@ -86,6 +86,7 @@ import { distance, formatDistance } from '../domain/orbit';
 import type { SystemBody } from '../domain/systemBodies';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
+import { starMapOf } from './starMapLink';
 
 const props = defineProps<{
   body?: SystemBody;

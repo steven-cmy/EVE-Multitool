@@ -53,6 +53,13 @@ export interface SystemMapEvents {
   onTurn?: (degrees: number) => void;
 }
 
+/** 存下来、之后原样恢复的视角 */
+export interface SystemView {
+  camera: Camera;
+  /** 焦点锁在一个实体上 */
+  locked: boolean;
+}
+
 interface Drawn {
   body: SystemBody;
   x: number;
@@ -193,6 +200,19 @@ export class SystemMap {
 
   private extent(): number {
     return Math.max(1e10, ...this.bodies.map((body) => length(body.position)));
+  }
+
+  /** 现在的视角；正在移动时给终点 */
+  get saved(): SystemView {
+    return { camera: this.flight?.to ?? this.camera, locked: this.locked };
+  }
+
+  /** 直接恢复成存下来的视角 */
+  restore({ camera, locked }: SystemView) {
+    this.flight = undefined;
+    this.camera = camera;
+    this.locked = locked;
+    this.requestDraw();
   }
 
   /** 整个星系放进画面需要的距离 */

@@ -204,14 +204,12 @@ const show = (id: T) => {
 .fine a {
   pointer-events: auto;
 }
-/* 免责小字在图和外框之间的空隙里，上下居中 */
+/* 免责小字在图和外框之间的空隙里，上下一样宽 */
 .body {
   padding-bottom: 0;
 }
 .body > .fine {
-  display: flex;
-  align-items: center;
-  min-height: var(--s7);
+  padding: var(--s5) 0;
 }
 .side {
   display: flex;

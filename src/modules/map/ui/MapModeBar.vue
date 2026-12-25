@@ -20,15 +20,9 @@
       </div>
     </div>
     <div v-if="!open && $slots.default" class="tune" data-test="mode-options"><slot /></div>
-    <button
-      type="button"
-      class="current"
-      :aria-expanded="open"
-      data-test="map-mode-name"
-      @click="toggle(current.group)"
-    >
+    <p class="current" data-test="map-mode-name">
       {{ $t(`map.modes.${current.group}`) }} · {{ $t(current.item.label) }}
-    </button>
+    </p>
     <div role="toolbar" class="groups" :aria-label="$t('map.color.label')">
       <HudButton
         v-for="id in MODE_GROUPS"
@@ -77,16 +71,13 @@ const toggle = (next: ModeGroupID) => {
   gap: var(--s1);
 }
 .current {
+  margin: 0;
   min-width: 250px;
   padding: var(--s1) var(--s3);
-  font: inherit;
   font-size: var(--t-sm);
-  text-align: left;
   color: #e6ebf3;
   background: rgb(32 38 48 / 0.85);
-  border: 0;
   border-left: 2px solid var(--accent);
-  cursor: pointer;
 }
 .groups {
   display: flex;

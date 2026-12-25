@@ -14,29 +14,22 @@
         />
       </n-checkbox-group>
       <p class="muted">{{ $t('map.mine.charactersHint') }}</p>
-      <table class="kinds">
-        <tbody>
-          <tr v-for="kind in HOLDING_KINDS" :key="kind" :class="{ on: kind === variant }">
-            <th>
-              <button type="button" class="link" @click="emit('variant', kind)">
-                {{ $t(`map.variant.mine.${kind}`) }}
-              </button>
-            </th>
-            <td class="num">{{ summary(kind) }}</td>
-            <td>
-              <n-button
-                size="tiny"
-                :disabled="!holdings.authorized(kind).length"
-                :loading="busy(kind)"
-                @click="holdings.refresh(kind, true)"
-                >{{ $t('map.mine.refresh') }}</n-button
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p v-if="!variant" class="muted" data-test="mine-pick">
+        {{ $t('map.mine.pick', { menu: $t('map.modes.personal') }) }}
+      </p>
+      <div v-else class="kind">
+        <h3>{{ $t(`map.variant.mine.${variant}`) }}</h3>
+        <span class="num">{{ summary }}</span>
+        <n-button
+          size="tiny"
+          :disabled="!holdings.authorized(variant).length"
+          :loading="busy"
+          @click="holdings.refresh(variant, true)"
+          >{{ $t('map.mine.refresh') }}</n-button
+        >
+      </div>
       <p v-for="line in problems" :key="line" role="alert">{{ line }}</p>
-      <p v-if="holdings.unplaced(variant)" class="muted">
+      <p v-if="variant && holdings.unplaced(variant)" class="muted">
         {{
           $t(variant === 'assetValue' ? 'map.mine.unplacedValue' : 'map.mine.unplaced', {
             count:
@@ -81,34 +74,43 @@ import type { useHoldings } from './useHoldings';
 
 const props = defineProps<{
   holdings: ReturnType<typeof useHoldings>;
-  variant: HoldingKind;
+  /** 图下方选中的那种；着色不是自己的数据时没有 */
+  variant?: HoldingKind;
   universe: Universe;
 }>();
-const emit = defineEmits<{ select: [id: number]; variant: [kind: HoldingKind] }>();
+const emit = defineEmits<{ select: [id: number] }>();
 const i18n = useI18n();
 
 const allScopes = [...HOLDING_KINDS.map((k) => HOLDING_SCOPE[k]), SCOPE_STRUCTURES].join(' ');
 
 const choose = (ids: (string | number)[]) => props.holdings.setChosen(ids.map(Number));
 
-const busy = (kind: HoldingKind) =>
-  props.holdings.authorized(kind).some((c) => props.holdings.statusOf(c.id, kind).loading);
+const busy = computed(() => {
+  const kind = props.variant;
+  return (
+    !!kind &&
+    props.holdings.authorized(kind).some((c) => props.holdings.statusOf(c.id, kind).loading)
+  );
+});
 
-const summary = (kind: HoldingKind) => {
+const summary = computed(() => {
+  const kind = props.variant;
+  if (!kind || !props.holdings.authorized(kind).length) return '—';
   const totals = props.holdings.totals(kind);
-  if (!props.holdings.authorized(kind).length) return '—';
   let sum = 0;
   for (const row of totals.values()) sum += row.total;
   return i18n.t(kind === 'assetValue' ? 'map.mine.summaryValue' : 'map.mine.summary', {
     total: kind === 'assetValue' ? formatCompactPrice(sum) : sum,
     systems: totals.size,
   });
-};
+});
 
 /** 读取失败的角色和原因（只列当前选的这种数据） */
-const problems = computed(() =>
-  props.holdings.authorized(props.variant).flatMap((c) => {
-    const state = props.holdings.statusOf(c.id, props.variant);
+const problems = computed(() => {
+  const kind = props.variant;
+  if (!kind) return [];
+  return props.holdings.authorized(kind).flatMap((c) => {
+    const state = props.holdings.statusOf(c.id, kind);
     return state.error
       ? [
           i18n.t(`map.mine.error.${state.error}`, {
@@ -117,8 +119,8 @@ const problems = computed(() =>
           }),
         ]
       : [];
-  }),
-);
+  });
+});
 
 const needAuth = computed(() =>
   props.holdings.selected.value.filter((c) =>
@@ -127,6 +129,7 @@ const needAuth = computed(() =>
 );
 
 const top = computed(() => {
+  if (!props.variant) return [];
   const names = new Map(props.holdings.characters.value.map((c) => [c.id, c.name]));
   return [...props.holdings.totals(props.variant)]
     .sort((a, b) => b[1].total - a[1].total)
@@ -137,7 +140,12 @@ const top = computed(() => {
       total: row.total,
       who:
         props.holdings.selected.value.length > 1
-          ? [...row.byCharacter].map(([cid, n]) => `${names.get(cid) ?? cid} ${props.variant === 'assetValue' ? formatCompactPrice(n) : n}`).join('，')
+          ? [...row.byCharacter]
+              .map(
+                ([cid, n]) =>
+                  `${names.get(cid) ?? cid} ${props.variant === 'assetValue' ? formatCompactPrice(n) : n}`,
+              )
+              .join('，')
           : '',
     }));
 });
@@ -154,17 +162,17 @@ const top = computed(() => {
   flex-wrap: wrap;
   gap: var(--s2);
 }
-.kinds {
-  border-collapse: collapse;
+.kind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
 }
-.kinds th {
-  text-align: left;
-  font-weight: normal;
+.kind h3 {
+  flex: 1;
+  margin: 0;
 }
-.kinds td {
-  padding: 2px var(--s2);
-}
-.kinds tr.on th .link {
+.link {
   font-weight: 600;
   color: var(--accent);
 }
