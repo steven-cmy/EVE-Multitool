@@ -153,7 +153,7 @@ export class ModelScene {
     this.resize.observe(host);
     this.seen = new IntersectionObserver((entries) => {
       // 一次可能送来几条，最后一条才是现在的
-      this.visible = entries.at(-1)?.isIntersecting ?? true;
+      this.visible = entries[entries.length - 1]?.isIntersecting ?? true;
       this.invalidate();
     });
     this.seen.observe(host);
