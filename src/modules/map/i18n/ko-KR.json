@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "성계 지도",
     "kicker": "뉴 에덴 항법",
     "loading": "지도 데이터를 불러오는 중…",

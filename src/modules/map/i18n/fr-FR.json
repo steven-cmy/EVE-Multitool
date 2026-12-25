@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name} : {value}",
     "title": "Carte stellaire",
     "kicker": "NAVIGATION DE NEW EDEN",
     "loading": "Chargement de la carte…",

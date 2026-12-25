@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}：{value}",
     "title": "星図",
     "kicker": "NEW EDEN ナビゲーション",
     "loading": "星図データを読み込み中…",

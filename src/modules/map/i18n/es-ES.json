@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Mapa estelar",
     "kicker": "NAVEGACIÓN DE NUEVO EDÉN",
     "loading": "Cargando datos del mapa…",

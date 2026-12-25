@@ -391,10 +391,12 @@ import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
 import {
   COLORINGS,
   groupColor,
+  NO_VALUE_COLOR,
   npcOwner,
   type Coloring,
   type ColoringData,
 } from '../domain/coloring';
+import { discDetail, discText } from '../domain/discText';
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
 import { killScale, scaleStep } from '../domain/scale';
@@ -1227,26 +1229,50 @@ const groupMembers = computed(() => {
 const paint = () => {
   const current = coloringData.value;
   const amounts = current.values ?? (coloring.value.id === 'kills' ? current.counts : undefined);
-  map?.setColors(
-    (id) => {
+  map?.setColors({
+    color: (id) => {
       const members = groupMembers.value.get(id);
       return members
         ? groupColor(coloring.value, groupSystem(id, members), members, current)
         : coloring.value.color(systems.value.get(id)!, current);
     },
     // 合并后的点大一些；数值型的，数值越高越大
-    (id) => {
+    size: (id) => {
       if (!isGroup(id)) return 1;
       const [base, more] = groupLevel.value === 'region' ? [1.6, 0.4] : [1.2, 0.25];
       return base + more * (amounts ? scaleStep(current.scale ?? [], amounts.get(id) ?? 0) : 1);
     },
-  );
+    text: (id) => {
+      const members = groupMembers.value.get(id);
+      const system = members ? groupSystem(id, members) : systems.value.get(id);
+      return system ? discText(system, coloring.value, current) : '';
+    },
+    none: NO_VALUE_COLOR,
+  });
   highlight();
 };
+/** 放大后写在选中的星系旁边：当前着色的名称和它的内容 */
+const chosenNote = computed(() => {
+  const system = systems.value.get(selected.value ?? 0);
+  // 星域名已经写在图上
+  if (!system || coloring.value.id === 'region') return '';
+  if (coloring.value.id === 'camps') {
+    const kinds = campMarks.value.flatMap(({ from, kinds }) => (from === system.id ? kinds : []));
+    return CAMP_KINDS.filter((kind) => kinds.includes(kind))
+      .map((kind) => i18n.t(`map.camp.kinds.${kind}`))
+      .join(' · ');
+  }
+  const detail = discDetail(system, coloring.value, coloringData.value, lang.value);
+  return i18n.t('map.discNote', {
+    name: i18n.t(modeOf(coloring.value.id, variant.value).item.label),
+    value: detail?.startsWith('map.') ? i18n.t(detail) : (detail ?? '—'),
+  });
+});
+watch(chosenNote, (text) => map?.setNote(text));
 
 const highlight = () => {
   if (!map) return;
-  const entries: { id: number; color: string }[] = [];
+  const entries: { id: number; color: string; chosen?: boolean }[] = [];
   entries.push(...plan.inRange.value.map((r) => ({ id: r.system.id, color: '#2f9fb5' })));
   entries.push(...Object.keys(marks.value).map((id) => ({ id: Number(id), color: '#ffd54a' })));
   entries.push(...avoid.value.map((id) => ({ id, color: '#ff4d4f' })));
@@ -1258,7 +1284,7 @@ const highlight = () => {
     })),
   );
   entries.push(...stops.value.map((id) => ({ id, color: '#35e0ff' })));
-  if (selected.value) entries.push({ id: selected.value, color: '#ffffff' });
+  if (selected.value) entries.push({ id: selected.value, color: '#ffffff', chosen: true });
   const going = navPath.value;
   if (going) entries.push({ id: going.here, color: HERE_COLOR });
   map.setRings(entries.map((entry) => ({ ...entry, id: drawn.value.nodeOf(entry.id) })));
@@ -1468,10 +1494,11 @@ const rebuild = () => {
     ),
     // 星门多的星系优先显示
     system: points
-      .map((p) => ({ ...p, text: nameOf(p.id) }))
+      .map((p) => ({ ...p, text: nameOf(p.id), security: systems.value.get(p.id)?.security }))
       .sort((a, b) => gatesOf(b.id) - gatesOf(a.id) || a.id - b.id),
   };
   drawLandmarks();
+  map.setNote(chosenNote.value);
   redraw();
 };
 /** 合并方式或展开的部分变了：换图上的点，视角不变 */
@@ -2036,6 +2063,12 @@ onBeforeUnmount(() => map?.dispose());
     sans-serif;
   line-height: 16px;
   color: #8fb4d9;
+}
+.overlay :deep(.map-label-note) {
+  font:
+    600 12px system-ui,
+    sans-serif;
+  line-height: 16px;
 }
 .overlay :deep(.map-label-strong) {
   color: #fff;

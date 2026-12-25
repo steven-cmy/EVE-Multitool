@@ -3,6 +3,7 @@
  * 2D 和 3D 共用：2D 是禁止旋转的正交俯视，3D 是可旋转的透视相机。
  * 只在画面有变化时渲染一帧（手机省电）；图上有路线时亮光一直在动，但文字只在视角或内容变化时重排。
  * 文字是盖在画布上的 HTML，放大后逐级出现，互相重叠的不显示。
+ * 2D 放大到一定程度后，小点渐渐变成写着数值的圆（见 discLayer.ts）。
  */
 import {
   BufferAttribute,
@@ -33,7 +34,22 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { MapMode } from '@/shared/route/types';
-import { distanceFade, landmarkFade, layoutLabels, type LabelBox } from './labelLayout';
+import {
+  DISC_SIZE,
+  DiscLayer,
+  discStage,
+  RIM,
+  settledGrow,
+  type Arrow,
+  type Disc,
+} from './discLayer';
+import {
+  distanceFade,
+  landmarkFade,
+  layoutLabels,
+  type LabelArea,
+  type LabelBox,
+} from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from './mapPointer';
 import { displaySecurity, securityColor } from '@/shared/route/security';
@@ -84,7 +100,19 @@ export interface GateMark {
   diamond?: boolean;
 }
 
-export type LabelLevel = keyof LabelLevels | 'landmark';
+/** note 是选中的星系旁边的说明 */
+export type LabelLevel = keyof LabelLevels | 'landmark' | 'note';
+
+/** 每个点怎么画 */
+export interface NodeLook {
+  color: (id: number) => string;
+  /** 直径是平常的几倍 */
+  size?: (id: number) => number;
+  /** 放大后写在圆里的 */
+  text?: (id: number) => string;
+  /** 没有数值的点用的颜色；放大后画成灰色的圆 */
+  none?: string;
+}
 
 export interface StarMapEvents {
   onPick: (id: number, keys: ClickKeys) => void;
@@ -103,14 +131,16 @@ export interface StarMapEvents {
 /** 超过这个「像素 / 光年」才出现星座名、星系名 */
 const CONSTELLATION_ZOOM = 9;
 const SYSTEM_ZOOM = 16;
-/** 点星座名、移近一个星系时放大到多少 */
-const CLOSE_ZOOM = 38;
-const MAX_LABELS = 180;
+/** 点星座名、移近一个星系时放大到多少；2D 里已经变成圆 */
+const CLOSE_ZOOM = { '2d': 110, '3d': 38 };
+/** 变成圆以后画面里的星系少了，名称全写 */
+const MAX_LABELS = { dots: 180, discs: 500 };
 const LABEL_FONT: Record<LabelLevel, [css: string, height: number]> = {
   region: ['600 13px system-ui, sans-serif', 18],
   constellation: ['12px system-ui, sans-serif', 16],
   system: ['11px system-ui, sans-serif', 14],
   landmark: ['italic 12px system-ui, sans-serif', 16],
+  note: ['600 12px system-ui, sans-serif', 16],
 };
 /** 画的先后：线都在星系的点下面，标记和圆圈在上面 */
 const ORDER = {
@@ -121,16 +151,27 @@ const ORDER = {
   bridges: 0.35,
   markLines: 0.6,
   halo: 0.8,
+  rim: 0.9,
   cloud: 1,
   rings: 3,
   marks: 5,
 };
 const ROUTE_WIDTH = 3;
-const RING_SIZE = 13;
+/** 比星系的点或圆大多少（像素），小点时和变成圆以后 */
+const RING_PAD: Pads = [7, 11];
+const HALO_PAD: Pads = [5, RIM + 4];
+const RIM_PAD: Pads = [0, RIM];
 /** 星系点的直径（像素） */
 const DOT_SIZE = { '2d': 6, '3d': 4.5 };
 /** 连线平时的浓淡；有选中的星座时其他的更暗 */
 const GATE_OPACITY = { plain: 0.5, dimmed: 0.25 };
+/** 变成圆以后的浓淡 */
+const DISC_GATE_OPACITY: Record<LinkKind, number> = {
+  inside: 0.95,
+  constellation: 0.75,
+  region: 0.55,
+};
+const NONE_DISC = new Color('#8c8c8c');
 /** 从选中的部分通往外面的连线，比里面的暗多少 */
 const LEAVING_FADE = 0.4;
 /** 跨星座画短虚线，跨星域画长虚线（像素：线段、间隔） */
@@ -147,6 +188,7 @@ const LETTER_SPACING: Record<LabelLevel, number> = {
   constellation: 0,
   system: 0,
   landmark: 1,
+  note: 0,
 };
 const PICK_RADIUS = 14;
 const FOV = 45;
@@ -241,9 +283,8 @@ const glass = () =>
       }`,
   });
 
-/** 每个点的大小是 size 乘以顶点属性 grow */
-const material = (size: number, ring = false, shape = dot(ring)) => {
-  const paint = new PointsMaterial({
+const material = (size: number, shape: CanvasTexture) =>
+  new PointsMaterial({
     size,
     map: shape,
     vertexColors: true,
@@ -252,10 +293,42 @@ const material = (size: number, ring = false, shape = dot(ring)) => {
     alphaTest: 0.3,
     depthTest: false,
   });
+
+/** 小点时、变成圆以后各是多少 */
+type Pads = [dots: number, discs: number];
+const between = ([dots, discs]: Pads, stage: number) => dots + (discs - dots) * stage;
+/** 画在星系位置上的几层共用：点的直径、变成圆变了多少、屏幕像素比 */
+interface Look {
+  dotSize: { value: number };
+  stage: { value: number };
+  ratio: { value: number };
+}
+/**
+ * 跟着星系的点一起变大小的一层：直径是点的直径（乘以顶点属性 grow）加上 pads。
+ * 顶点属性 fade 是 1 的，变成圆以后画成灰色；圆圈（ring）则缩没，让位给选中的菱形。
+ */
+const nodePaint = (look: Look, pads: Pads = [0, 0], { ring = false, shade = 0 } = {}) => {
+  const paint = material(1, dot(ring));
   paint.onBeforeCompile = (shader) => {
-    shader.vertexShader = `attribute float grow;\n${shader.vertexShader}`.replace(
+    Object.assign(shader.uniforms, look, {
+      pads: { value: pads },
+      ring: { value: ring ? 1 : 0 },
+      shade: { value: shade },
+      none: { value: NONE_DISC },
+      back: { value: new Color(BACKGROUND) },
+    });
+    shader.vertexShader = `
+      attribute float grow;
+      attribute float fade;
+      uniform float dotSize, stage, ratio, ring, shade;
+      uniform vec2 pads;
+      uniform vec3 none, back;
+      ${shader.vertexShader}`.replace(
       'gl_PointSize = size;',
-      'gl_PointSize = size * grow;',
+      `float off = fade * stage;
+      vColor.rgb = mix(mix(vColor.rgb, none, off * (1.0 - ring)), back, shade);
+      gl_PointSize = ratio * (1.0 - off * ring)
+        * (mix(pads.x, pads.y, stage) + dotSize * (1.0 + (grow - 1.0) * (1.0 - 0.65 * stage)));`,
     );
   };
   return paint;
@@ -285,7 +358,17 @@ export class StarMap {
   private index = new Map<number, number>();
   /** 画得比平常大的点：放大到几倍 */
   private grow = new Map<number, number>();
+  private look: Look = { dotSize: { value: 0 }, stage: { value: 0 }, ratio: { value: 1 } };
+  private discs = new DiscLayer();
+  private textOf: (id: number) => string = () => '';
+  /** 跨星域的连线，放大后两头加箭头 */
+  private farEdges: readonly [number, number][] = [];
+  /** 选中的星系；圈着它的另一种颜色（起止点等）用来画菱形的框 */
+  private chosen?: { id: number; outline?: string };
+  private note = '';
   private cloud?: Points;
+  /** 圆外面较暗的一圈，和 cloud 共用顶点 */
+  private rim?: Points;
   private gates: LineSegments[] = [];
   private edges: readonly [number, number][] = [];
   /** 只画碰到这些点的连线；没有时全画 */
@@ -359,7 +442,8 @@ export class StarMap {
     const canvas = this.renderer.domElement;
     canvas.style.display = 'block';
     canvas.style.touchAction = 'none';
-    container.prepend(canvas);
+    container.prepend(canvas, this.discs.canvas);
+    this.look.ratio.value = this.renderer.getPixelRatio();
     this.detach = attachMapPointer(canvas, {
       press: () => {
         this.finishMoves();
@@ -434,7 +518,7 @@ export class StarMap {
 
   private pick(x: number, y: number): number | undefined {
     let best: number | undefined;
-    let distance = PICK_RADIUS;
+    let distance = Math.max(PICK_RADIUS, this.look.dotSize.value / 2 + 2);
     const v = new Vector3();
     for (const point of this.points) {
       if (!this.project(point, v)) continue;
@@ -460,6 +544,7 @@ export class StarMap {
     this.width = Math.max(1, this.container.clientWidth);
     this.height = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(this.width, this.height);
+    this.discs.resize(this.width, this.height, this.renderer.getPixelRatio());
     this.perspective.aspect = this.width / this.height;
     this.perspective.updateProjectionMatrix();
     this.ortho.left = -this.width / 2;
@@ -497,6 +582,7 @@ export class StarMap {
     if (this.hovered && !points.some((p) => p.id === this.hovered)) this.hovered = undefined;
     this.index = new Map(points.map((p, i) => [p.id, i]));
     this.clearObject(this.cloud);
+    this.clearObject(this.rim);
     this.setRoute([], []);
     this.setRings([]);
     this.setSphere(undefined, 0);
@@ -511,9 +597,13 @@ export class StarMap {
     this.shown = geometry.getAttribute('position').array as Float32Array;
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(points.length * 3), 3));
     plainSize(geometry, points.length);
-    this.cloud = new Points(geometry, material(DOT_SIZE[this.mode]));
+    geometry.setAttribute('fade', new BufferAttribute(new Float32Array(points.length), 1));
+    this.cloud = new Points(geometry, nodePaint(this.look));
     this.cloud.renderOrder = ORDER.cloud;
-    this.scene.add(this.cloud);
+    this.rim = new Points(geometry, nodePaint(this.look, RIM_PAD, { shade: 0.7 }));
+    this.rim.renderOrder = ORDER.rim;
+    this.rim.frustumCulled = false;
+    this.scene.add(this.cloud, this.rim);
 
     // 连线跟着点的颜色走，等 setColors 时再画
     this.drawGates();
@@ -546,7 +636,7 @@ export class StarMap {
             points: this.dots(
               old,
               old.map((p) => this.tint(p.id)),
-              material(DOT_SIZE[this.mode]),
+              nodePaint(this.look),
             ),
             from: new Float32Array(gone.flatMap(([i]) => [...now(i)])),
             to: ghostTo,
@@ -643,7 +733,8 @@ export class StarMap {
         ]
       : this.litGates;
     for (const object of fading) if (object) (object.material as LineMaterial).opacity = t;
-    if (motion.whole) this.overlay.style.opacity = t < 1 ? String(t) : '';
+    if (motion.whole)
+      this.overlay.style.opacity = this.discs.canvas.style.opacity = t < 1 ? String(t) : '';
     if (t < 1) return true;
     this.cloud.frustumCulled = true;
     for (const object of [this.cloud, ...this.gates, this.rings])
@@ -682,6 +773,7 @@ export class StarMap {
   private drawGates() {
     for (const lines of this.gates) this.clearObject(lines);
     const edges = this.shownEdges().filter(([a, b]) => this.index.has(a) && this.index.has(b));
+    this.farEdges = edges.filter(([a, b]) => this.kindOf(a, b) === 'region');
     this.gates = LINK_KINDS.map((kind) => {
       const pairs = edges.filter(([a, b]) => this.kindOf(a, b) === kind);
       const [dashSize, gapSize] = DASH[kind] ?? [];
@@ -711,11 +803,6 @@ export class StarMap {
   private drawLit() {
     for (const lines of this.litGates) this.clearObject(lines);
     this.litGates = [];
-    for (const lines of this.gates) {
-      (lines.material as LineBasicMaterial).opacity = this.lit.size
-        ? GATE_OPACITY.dimmed
-        : GATE_OPACITY.plain;
-    }
     const background = new Color(BACKGROUND);
     // 只选了一个星系时没有“里面”的连线，通往邻居的都亮
     const fade = this.lit.size === 1 ? 0 : LEAVING_FADE;
@@ -753,6 +840,81 @@ export class StarMap {
       this.scene.add(lines);
     }
     this.requestRender();
+  }
+
+  /** 小点变成圆变了多少；3D 里一直是小点 */
+  private get stage(): number {
+    return this.mode === '2d' ? discStage(this.ortho.zoom) : 0;
+  }
+
+  /** 星系的点或圆现在的半径 */
+  private radius(id: number): number {
+    const { dotSize, stage } = this.look;
+    return (dotSize.value * settledGrow(this.grow.get(id) ?? 1, stage.value)) / 2;
+  }
+
+  /** 跟着远近变的：点和圆的大小、连线的浓淡、星门上的标记离圆多远 */
+  private applyStage() {
+    const { stage, look } = this;
+    look.stage.value = stage;
+    look.dotSize.value = between([DOT_SIZE[this.mode], DISC_SIZE], stage);
+    if (this.rim) this.rim.visible = stage > 0;
+    const dots = this.lit.size ? GATE_OPACITY.dimmed : GATE_OPACITY.plain;
+    this.gates.forEach((lines, i) => {
+      const full = DISC_GATE_OPACITY[LINK_KINDS[i]!] * (this.lit.size ? 0.75 : 1);
+      (lines.material as LineBasicMaterial).opacity = between([dots, full], stage);
+    });
+    this.placeMarks(stage);
+  }
+
+  /** 圆里的数字、选中的菱形、跨星域连线的箭头 */
+  private drawDiscs() {
+    const { stage } = this;
+    if (stage <= 0 || !this.cloud) return this.discs.clear();
+    const { zoom, position } = this.ortho;
+    const { width, height } = this;
+    const place = (i: number) => ({
+      x: (this.shown[i * 3]! - position.x) * zoom + width / 2,
+      y: height / 2 - (this.shown[i * 3 + 1]! - position.y) * zoom,
+    });
+    const visible = ({ x, y }: { x: number; y: number }) =>
+      x > -DISC_SIZE && y > -DISC_SIZE && x < width + DISC_SIZE && y < height + DISC_SIZE;
+    const fades = this.cloud.geometry.getAttribute('fade');
+    const discAt = (id: number, i: number) => {
+      const spot = place(i);
+      if (!visible(spot)) return undefined;
+      const color = fades.getX(i) ? NONE_DISC : this.tint(id);
+      // 颜色分量是线性的，数字用黑或白，取对比大的
+      const light = 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+      const disc: Disc = {
+        ...spot,
+        radius: this.radius(id),
+        text: this.textOf(id),
+        dark: light < 0.18,
+      };
+      return { disc, color: color.getStyle() };
+    };
+    const { chosen } = this;
+    const found = chosen && discAt(chosen.id, this.index.get(chosen.id) ?? -1);
+    const discs = this.points.flatMap(({ id }, i) =>
+      id === chosen?.id ? [] : (discAt(id, i)?.disc ?? []),
+    );
+    const arrows: Arrow[] = [];
+    for (const [a, b] of this.farEdges) {
+      const [from, to] = [place(this.index.get(a)!), place(this.index.get(b)!)];
+      const angle = Math.atan2(to.y - from.y, to.x - from.x);
+      const radii = [this.radius(a), this.radius(b)] as const;
+      // 两头离得太近，放不下箭头
+      if (Math.hypot(to.x - from.x, to.y - from.y) < radii[0] + radii[1] + 36) continue;
+      if (visible(from)) arrows.push({ ...from, angle, radius: radii[0] });
+      if (visible(to)) arrows.push({ ...to, angle: angle + Math.PI, radius: radii[1] });
+    }
+    this.discs.draw(
+      stage,
+      discs,
+      arrows,
+      found && { ...found.disc, color: found.color, outline: chosen.outline ?? found.color },
+    );
   }
 
   /** 虚线的长短按像素算，不随远近变 */
@@ -817,7 +979,7 @@ export class StarMap {
         0.92 *
         // 上下留出按钮的位置
         Math.min(this.width / (size.x || 1), (this.height * 0.84) / (size.y || 1));
-      if (area) view.zoom = Math.min(view.zoom, CLOSE_ZOOM * 1.5);
+      if (area) view.zoom = Math.min(view.zoom, CLOSE_ZOOM['2d']);
     } else {
       const fit = Math.max(size.x / Math.max(this.width / this.height, 0.6), size.z, size.y);
       const distance = Math.max(4, (fit / 2 / Math.tan((FOV / 2) * (Math.PI / 180))) * 1.05);
@@ -953,7 +1115,8 @@ export class StarMap {
     this.fly({
       target,
       offset,
-      zoom: zoom ?? (level ? CLOSE_ZOOM : Math.max(this.ortho.zoom, CLOSE_ZOOM)),
+      zoom:
+        zoom ?? (level ? CLOSE_ZOOM[this.mode] : Math.max(this.ortho.zoom, CLOSE_ZOOM[this.mode])),
     });
   }
 
@@ -968,15 +1131,19 @@ export class StarMap {
     this.fly({
       target,
       offset,
-      zoom: Math.max(this.ortho.zoom, level === 'region' ? CONSTELLATION_ZOOM * 1.4 : CLOSE_ZOOM),
+      zoom: Math.max(
+        this.ortho.zoom,
+        level === 'region' ? CONSTELLATION_ZOOM * 1.4 : CLOSE_ZOOM[this.mode],
+      ),
     });
   }
 
-  /** sizeOf：点的直径是平常的几倍 */
-  setColors(colorOf: (id: number) => string, sizeOf: (id: number) => number = () => 1) {
+  setColors({ color: colorOf, size: sizeOf = () => 1, text = () => '', none }: NodeLook) {
+    this.textOf = text;
     const attribute = this.cloud?.geometry.getAttribute('color') as BufferAttribute | undefined;
     if (!attribute) return;
     const grow = this.cloud!.geometry.getAttribute('grow') as BufferAttribute;
+    const fade = this.cloud!.geometry.getAttribute('fade') as BufferAttribute;
     this.grow.clear();
     const color = new Color();
     const cache = new Map<string, [number, number, number]>();
@@ -989,11 +1156,12 @@ export class StarMap {
         cache.set(css, rgb);
       }
       attribute.setXYZ(i, ...rgb);
+      fade.setX(i, css === none ? 1 : 0);
       const size = sizeOf(point.id);
       grow.setX(i, size);
       if (size !== 1) this.grow.set(point.id, size);
     });
-    attribute.needsUpdate = grow.needsUpdate = true;
+    attribute.needsUpdate = grow.needsUpdate = fade.needsUpdate = true;
     this.drawGates();
   }
 
@@ -1025,13 +1193,28 @@ export class StarMap {
     return new Points(geometry, paint);
   }
 
-  /** 圈出一些星系（选中、标记、搜索结果、跳跃范围内） */
-  setRings(entries: { id: number; color: string }[]) {
+  /** 写在选中的星系旁边的说明，放大后才显示 */
+  setNote(text: string) {
+    this.note = text;
+    this.requestRender();
+  }
+
+  /** 圈出一些星系（选中、标记、搜索结果、跳跃范围内）；chosen 是选中的那个 */
+  setRings(entries: { id: number; color: string; chosen?: boolean }[]) {
+    const chosen = entries.find((entry) => entry.chosen)?.id;
+    this.chosen =
+      chosen === undefined
+        ? undefined
+        : {
+            id: chosen,
+            outline: entries.filter((entry) => entry.id === chosen && !entry.chosen).pop()?.color,
+          };
     this.clearObject(this.rings);
     this.rings = undefined;
     const positions: number[] = [];
     const colors: number[] = [];
     const sizes: number[] = [];
+    const fades: number[] = [];
     const nodes: number[] = [];
     const color = new Color();
     for (const entry of entries) {
@@ -1042,15 +1225,16 @@ export class StarMap {
       positions.push(point.x, point.y, point.z);
       color.set(entry.color);
       colors.push(color.r, color.g, color.b);
-      const grow = this.grow.get(entry.id);
-      sizes.push(grow ? (grow * DOT_SIZE[this.mode] + 8) / RING_SIZE : 1);
+      sizes.push(this.grow.get(entry.id) ?? 1);
+      fades.push(entry.id === chosen ? 1 : 0);
     }
     if (positions.length) {
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
       geometry.setAttribute('grow', new BufferAttribute(new Float32Array(sizes), 1));
-      this.rings = new Points(geometry, material(RING_SIZE, true));
+      geometry.setAttribute('fade', new BufferAttribute(new Float32Array(fades), 1));
+      this.rings = new Points(geometry, nodePaint(this.look, RING_PAD, { ring: true }));
       this.rings.userData.nodes = nodes;
       this.rings.renderOrder = ORDER.rings;
       this.scene.add(this.rings);
@@ -1099,13 +1283,13 @@ export class StarMap {
     const lines: number[] = [];
     const lineColors: number[] = [];
     const shapes = [
-      { shape: triangle, size: 15 },
-      { shape: diamond, size: 15 },
-      { shape: cornerTriangle, size: 44 },
-      { shape: cornerDiamond, size: 44 },
+      { shape: triangle, sizes: [15, 15] as Pads },
+      { shape: diamond, sizes: [15, 15] as Pads },
+      { shape: cornerTriangle, sizes: [44, 58] as Pads },
+      { shape: cornerDiamond, sizes: [44, 58] as Pads },
     ].map((kind) => ({
       ...kind,
-      spots: [] as number[],
+      gates: [] as [MapPoint, MapPoint][],
       colors: [] as number[],
     }));
     for (const { from, to, color, glow, diamond: other } of marks) {
@@ -1124,7 +1308,7 @@ export class StarMap {
         lineColors.push(r, g, blue, r, g, blue);
       }
       const target = shapes[(other ? 1 : 0) + (inside ? 2 : 0)]!;
-      target.spots.push(...at(0.25));
+      target.gates.push([a, b]);
       target.colors.push(r, g, blue);
     }
     if (lines.length) {
@@ -1140,18 +1324,36 @@ export class StarMap {
       this.markLines.renderOrder = ORDER.markLines;
       this.scene.add(this.markLines);
     }
-    for (const { shape, size, spots, colors } of shapes) {
-      if (!spots.length) continue;
+    for (const { shape, sizes, gates, colors } of shapes) {
+      if (!gates.length) continue;
       const geometry = new BufferGeometry();
-      geometry.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
+      geometry.setAttribute('position', new BufferAttribute(new Float32Array(gates.length * 3), 3));
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
-      plainSize(geometry, spots.length / 3);
-      const points = new Points(geometry, material(size, false, shape()));
+      const points = new Points(geometry, material(sizes[0], shape()));
+      points.userData = { gates, sizes };
+      points.frustumCulled = false;
       points.renderOrder = ORDER.marks;
       this.marks.push(points);
       this.scene.add(points);
     }
     this.requestRender();
+  }
+
+  /** 标记在连线的四分之一处；变成圆以后要在圆的外面，但不过中点 */
+  private placeMarks(stage: number) {
+    const clear = DISC_SIZE / 2 + RIM + 14;
+    for (const points of this.marks) {
+      const { gates, sizes } = points.userData as { gates: [MapPoint, MapPoint][]; sizes: Pads };
+      (points.material as PointsMaterial).size = between(sizes, stage);
+      const spots = points.geometry.getAttribute('position') as BufferAttribute;
+      gates.forEach(([a, b], i) => {
+        const length = Math.hypot(b.x - a.x, b.y - a.y) * this.ortho.zoom;
+        const outside = Math.min(0.5, Math.max(0.25, clear / (length || 1)));
+        const t = between([0.25, outside], stage);
+        spots.setXYZ(i, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+      });
+      spots.needsUpdate = true;
+    }
   }
 
   /**
@@ -1189,7 +1391,7 @@ export class StarMap {
       this.halo = this.dots(
         passed,
         passed.map(() => new Color(BACKGROUND)),
-        material(this.mode === '2d' ? 11 : 9),
+        nodePaint(this.look, HALO_PAD),
       );
       this.halo.renderOrder = ORDER.halo;
       this.scene.add(this.halo);
@@ -1294,7 +1496,10 @@ export class StarMap {
 
   /** 文字的浓淡：3D 里比焦点远的逐渐变暗；地标在缩小时淡出 */
   private labelFade(label: MapLabel, level: LabelLevel): number {
-    let fade = level === 'landmark' ? landmarkFade(this.pixelsPerLightYear()) : 1;
+    let fade =
+      level === 'landmark'
+        ? landmarkFade(this.pixelsPerLightYear()) * (1 - 0.5 * this.look.stage.value)
+        : 1;
     if (this.mode === '3d' && this.controls) {
       const eye = this.camera.position;
       const far = Math.hypot(label.x - eye.x, label.y - eye.y, label.z - eye.z);
@@ -1310,7 +1515,10 @@ export class StarMap {
       this.measure.font = LABEL_FONT[level][0];
       const shown = level === 'region' ? text.toUpperCase() : text;
       const spacing = LETTER_SPACING[level] * text.length;
-      width = this.measure.measureText(shown).width + spacing + (level === 'system' ? 0 : 8);
+      width =
+        this.measure.measureText(shown).width +
+        spacing +
+        (level === 'system' || level === 'note' ? 0 : 8);
       this.widths.set(key, width);
     }
     return width;
@@ -1325,6 +1533,9 @@ export class StarMap {
   }> {
     const v = new Vector3();
     const done = new Set<number>();
+    const stage = this.look.stage.value;
+    /** 已经变成圆：名称固定在圆的下方 */
+    const discs = stage > 0.5;
     const entry = (
       label: MapLabel | undefined,
       level: LabelLevel,
@@ -1334,16 +1545,26 @@ export class StarMap {
       if (!label || !this.project(label, v)) return undefined;
       const places =
         level === 'system'
-          ? (['below', 'above', 'right'] as const)
-          : level === 'landmark'
-            ? (['above', 'below', 'right'] as const)
-            : this.index.has(label.id)
-              ? (['above', 'below'] as const)
-              : (['center'] as const);
-      const grow = this.grow.get(label.id);
-      const gap = grow && (grow * DOT_SIZE[this.mode]) / 2 + 3;
+          ? discs
+            ? (['below'] as const)
+            : (['below', 'above', 'right'] as const)
+          : level === 'note'
+            ? (['right'] as const)
+            : level === 'landmark'
+              ? (['above', 'below', 'right'] as const)
+              : this.index.has(label.id)
+                ? (['above', 'below'] as const)
+                : discs
+                  ? (['center', 'above', 'below'] as const)
+                  : (['center'] as const);
+      // 菱形的角比圆伸得远
+      const gap = this.index.has(label.id)
+        ? this.radius(label.id) * (level === 'note' ? Math.SQRT2 : 1) +
+          between([4, RIM / 2 + (level === 'note' ? 6 : 2)], stage)
+        : undefined;
+      const clear = discs && level !== 'note';
       const size = { width: this.textWidth(fullText(label), level), height: LABEL_FONT[level][1] };
-      return { label, level, strong, box: { x: v.x, y: v.y, ...size, places, forced, gap } };
+      return { label, level, strong, box: { x: v.x, y: v.y, ...size, places, forced, gap, clear } };
     };
     const zoom = this.pixelsPerLightYear();
     const hovered = this.points[this.index.get(this.hovered ?? 0) ?? -1];
@@ -1357,23 +1578,34 @@ export class StarMap {
       const item = entry(this.labelOf.get(id), 'system', true);
       if (item) yield item;
     }
+    const chosen =
+      discs && this.note ? this.points[this.index.get(this.chosen?.id ?? 0) ?? -1] : undefined;
+    const note = chosen && entry({ ...chosen, text: this.note }, 'note', true);
+    if (note) yield note;
     const pinned = entry(this.landmarkAt(this.pinnedLandmark), 'landmark', true);
     if (pinned) yield pinned;
     for (const level of ['region', 'constellation'] as const) {
       const label = this.labels[level].find(({ id }) => this.home.has(id));
       if (!label || done.has(label.id)) continue;
       done.add(label.id);
-      const item = entry(label, level, false, true);
+      const item = entry(label, level, discs && level === 'region', true);
       if (item) yield item;
     }
     for (const label of this.nearFirst(this.labels.region)) {
-      const item = done.has(label.id) ? undefined : entry(label, 'region');
+      const item = done.has(label.id) ? undefined : entry(label, 'region', discs, false);
       if (item) yield item;
     }
     for (const id of zoom >= CONSTELLATION_ZOOM / 2 ? this.path : []) {
       if (done.has(id)) continue;
       done.add(id);
       const item = entry(this.labelOf.get(id), 'system');
+      if (item) yield item;
+    }
+    const systems = zoom >= SYSTEM_ZOOM && this.systemNames ? this.labels.system : [];
+    // 变成圆以后，星系的名称先占位置
+    for (const label of discs ? systems : []) {
+      const item = done.has(label.id) ? undefined : entry(label, 'system');
+      done.add(label.id);
       if (item) yield item;
     }
     for (const label of landmarkFade(zoom) ? this.nearFirst(this.landmarks) : []) {
@@ -1394,27 +1626,39 @@ export class StarMap {
         if (item) yield item;
       }
     }
-    for (const label of zoom >= SYSTEM_ZOOM && this.systemNames ? this.labels.system : []) {
+    for (const label of systems) {
       const item = done.has(label.id) ? undefined : entry(label, 'system');
       if (item) yield item;
     }
   }
 
+  /** 画面里每个圆占的位置 */
+  private discBoxes() {
+    const v = new Vector3();
+    return this.points.flatMap((point): LabelArea[] => {
+      if (!this.project(point, v)) return [];
+      const r = this.radius(point.id) + RIM / 2;
+      return [[v.x - r, v.y - r, v.x + r, v.y + r]];
+    });
+  }
+
   private drawLabels() {
     const items = [...this.visibleLabels()];
     const seen = new Set<string>();
+    const discs = this.look.stage.value > 0.5;
     for (const { index, left, top } of layoutLabels(
       items.map((item) => item.box),
-      MAX_LABELS,
+      discs ? MAX_LABELS.discs : MAX_LABELS.dots,
+      discs ? this.discBoxes() : [],
     )) {
       const { label, level, strong } = items[index]!;
       const key = `${level}:${label.id}`;
       seen.add(key);
       let node = this.labelNodes.get(key);
       if (!node) {
-        node = document.createElement(level === 'system' ? 'span' : 'button');
+        node = document.createElement(level === 'system' || level === 'note' ? 'span' : 'button');
         // 每次点的时候再取：换 2D / 3D 后同一个名字在别的位置
-        if (level !== 'system') {
+        if (level !== 'system' && level !== 'note') {
           node.addEventListener('click', () => {
             if (level === 'landmark') return this.events.onLandmark?.(label.id);
             const now = this.labels[level].find((other) => other.id === label.id);
@@ -1460,6 +1704,8 @@ export class StarMap {
       const moving = this.stepPulse() || shifting;
       this.camera.updateMatrixWorld();
       this.scaleDashes();
+      this.applyStage();
+      if (this.stale || shifting) this.drawDiscs();
       this.renderer.render(this.scene, this.camera);
       if (this.stale) {
         this.stale = false;
@@ -1486,6 +1732,7 @@ export class StarMap {
     this.controls?.dispose();
     for (const object of [
       this.cloud,
+      this.rim,
       ...this.gates,
       ...this.litGates,
       this.rings,
@@ -1511,6 +1758,7 @@ export class StarMap {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
+    this.discs.canvas.remove();
     this.overlay.replaceChildren();
   }
 }

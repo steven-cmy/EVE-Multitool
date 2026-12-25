@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}：{value}",
     "title": "星图",
     "kicker": "新伊甸导航",
     "loading": "正在加载星图数据…",

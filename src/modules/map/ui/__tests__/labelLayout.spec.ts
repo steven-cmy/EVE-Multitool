@@ -29,3 +29,10 @@ it('3D 里越远越暗，焦点附近不变暗；地标缩小时淡出', () => {
   expect(distanceFade(9999, 25)).toBe(0.18);
   expect([1, 5, 40].map(landmarkFade)).toEqual([0, 0.5, 1]);
 });
+
+it('标了 clear 的文字不压在圆上，其他的不管', () => {
+  const disc = [[-5, 5, 5, 15]] as [number, number, number, number][];
+  expect(layoutLabels([box(0, 0)], 10, disc)[0]!.top).toBeGreaterThan(0);
+  expect(layoutLabels([box(0, 0, { clear: true })], 10, disc)[0]!.top).toBeLessThan(0);
+  expect(layoutLabels([box(0, 0, { clear: true, places: ['below'] })], 10, disc)).toEqual([]);
+});

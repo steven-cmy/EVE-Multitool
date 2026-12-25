@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Star map",
     "kicker": "NEW EDEN NAVIGATION",
     "loading": "Loading map data…",

@@ -12,7 +12,11 @@ export interface LabelBox {
   gap?: number;
   /** 一定要显示：没有空位时放在第一个位置 */
   forced?: boolean;
+  /** 不能压在圆上 */
+  clear?: boolean;
 }
+
+export type LabelArea = [left: number, top: number, right: number, bottom: number];
 
 export interface PlacedLabel {
   index: number;
@@ -39,9 +43,14 @@ export const distanceFade = (distance: number, focus: number): number =>
 /** 地标名称随缩放淡出：`zoom` 是一光年多少像素 */
 export const landmarkFade = (zoom: number): number => Math.min(1, Math.max(0, (zoom - 3) / 4));
 
-export function layoutLabels(boxes: Iterable<LabelBox>, limit: number): PlacedLabel[] {
+/** `discs`：画面里的圆，标了 clear 的文字要避开 */
+export function layoutLabels(
+  boxes: Iterable<LabelBox>,
+  limit: number,
+  discs: readonly LabelArea[] = [],
+): PlacedLabel[] {
   const placed: PlacedLabel[] = [];
-  const taken: [left: number, top: number, right: number, bottom: number][] = [];
+  const taken: LabelArea[] = [];
   let index = -1;
   for (const box of boxes) {
     index++;
@@ -49,14 +58,12 @@ export function layoutLabels(boxes: Iterable<LabelBox>, limit: number): PlacedLa
     let spot: [number, number] | undefined;
     for (const place of box.places) {
       const [left, top] = corner(box, place);
-      const free = taken.every(
-        (t) =>
-          left >= t[2] + GAP ||
-          left + box.width + GAP <= t[0] ||
-          top >= t[3] ||
-          top + box.height <= t[1],
-      );
-      if (free) {
+      const free = (t: LabelArea) =>
+        left >= t[2] + GAP ||
+        left + box.width + GAP <= t[0] ||
+        top >= t[3] ||
+        top + box.height <= t[1];
+      if (taken.every(free) && (!box.clear || discs.every(free))) {
         spot = [left, top];
         break;
       }

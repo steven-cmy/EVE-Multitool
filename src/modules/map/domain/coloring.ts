@@ -53,7 +53,9 @@ export interface Coloring {
   list?: boolean;
 }
 
-const DIM = '#4a5160';
+/** 没有数值的星系 */
+export const NO_VALUE_COLOR = '#4a5160';
+const DIM = NO_VALUE_COLOR;
 export const NPC_SOV_COLOR = '#d8a530';
 
 /** 按 ID 打散成稳定、彼此区分得开的颜色 */
