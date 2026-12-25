@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { NPopover } from 'naive-ui';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { HISTORY_LIMIT, RECENT_DAYS } from '../domain/joins';
 import IntelBio from './IntelBio.vue';
 import IntelDoctrineFits from './IntelDoctrineFits.vue';
 import IntelImage from './IntelImage.vue';
+import IntelMemberCorps from './IntelMemberCorps.vue';
 import IntelPanels from './IntelPanels.vue';
 import IntelProfileActions from './IntelProfileActions.vue';
 import IntelSearch from './IntelSearch.vue';
@@ -17,6 +19,7 @@ import IntelSection from './IntelSection.vue';
 import { intelRoute } from './route';
 import { useFormat } from './useFormat';
 import { useIntelGroup, type GroupKind } from './useIntelGroup';
+import { useMemberCorps } from './useMemberCorps';
 import './intel.css';
 
 const { t } = useI18n();
@@ -36,6 +39,7 @@ const {
   doctrine,
   notFound,
   tops,
+  resolveNames,
   nameOf,
   systemName,
   regionName,
@@ -47,13 +51,41 @@ const { nameOf: typeName } = useTypeNames();
 
 /** 军团页列人，联盟页列军团 */
 const member = computed(() => (kind.value === 'corporation' ? 'character' : 'corporation'));
-const moves = computed(() => {
+type MemberTab = 'joined' | 'left' | 'members';
+const picked = ref<MemberTab>('joined');
+watch([kind, id], () => (picked.value = 'joined'));
+const memberTabs = computed(() => {
+  const tabs: { key: MemberTab; label: string }[] = [
+    { key: 'joined', label: t('intel.recentJoins') },
+  ];
   const data = recent.value.data;
-  if (!data) return [];
-  const list = [{ key: 'joined', rows: data.joined }];
-  if (kind.value === 'alliance' || data.source === 'evewho') list.push({ key: 'left', rows: data.left });
-  return list;
+  // 军团页按击杀推断时没有离开名单
+  if (kind.value === 'alliance' || !data || data.source === 'evewho') {
+    tabs.push({ key: 'left', label: t('intel.recentDeparted') });
+  }
+  // ESI 只公开联盟里有哪些军团，军团里有哪些角色要本军团授权才能读
+  if (kind.value === 'alliance') tabs.push({ key: 'members', label: t('intel.currentMembers') });
+  return tabs;
 });
+const tab = computed({
+  get: () =>
+    memberTabs.value.some((entry) => entry.key === picked.value) ? picked.value : 'joined',
+  set: (key) => (picked.value = key),
+});
+const onMembers = computed(() => tab.value === 'members');
+const moves = computed(() => recent.value.data?.[tab.value === 'left' ? 'left' : 'joined'] ?? []);
+
+const corporations = computed(() =>
+  info.value.data?.kind === 'alliance' ? info.value.data.corporations : undefined,
+);
+const {
+  sizes,
+  named,
+  read,
+  complete,
+  failed: sizeFailed,
+  people,
+} = useMemberCorps(corporations, onMembers, resolveNames);
 const recentSource = computed(() => {
   const data = recent.value.data;
   if (data?.source !== 'evewho') return `${t('intel.killsDb')} + ESI`;
@@ -97,6 +129,9 @@ const recentSource = computed(() => {
                   {{ nameOf(info.data.alliance_id) }}
                 </router-link>
               </p>
+              <p v-if="info.data.allianceSince" class="intel-muted">
+                {{ $t('intel.allianceSince') }}: {{ date(info.data.allianceSince) }}
+              </p>
             </template>
             <template v-else>
               <p class="intel-muted">
@@ -115,14 +150,31 @@ const recentSource = computed(() => {
       </IntelSection>
 
       <IntelSection
-        :title="$t('intel.recentJoins')"
-        :source="recentSource"
-        :as-of="recent.data?.fetchedAt ?? recent.at"
-        :loading="recent.loading"
-        :failed="recent.failed"
-        :insufficient="!recent.data?.checked"
+        :title="$t('intel.memberSection')"
+        :source="onMembers ? 'ESI' : recentSource"
+        :as-of="onMembers ? info.at : (recent.data?.fetchedAt ?? recent.at)"
+        :loading="onMembers ? info.loading || (!!corporations && !named) : recent.loading"
+        :failed="onMembers ? info.failed : recent.failed"
+        :insufficient="!onMembers && !recent.data?.checked"
       >
-        <template v-if="recent.data">
+        <template #head>
+          <n-radio-group v-model:value="tab" size="small" name="intel-members">
+            <n-radio-button v-for="entry in memberTabs" :key="entry.key" :value="entry.key">
+              {{ entry.label }}
+            </n-radio-button>
+          </n-radio-group>
+        </template>
+        <IntelMemberCorps
+          v-if="onMembers && corporations"
+          :corporations="corporations"
+          :sizes="sizes"
+          :read="read"
+          :complete="complete"
+          :failed="sizeFailed"
+          :people="people"
+          :name-of="nameOf"
+        />
+        <template v-else-if="recent.data">
           <p v-if="recent.data.source === 'evewho'" class="intel-muted">
             {{ $t('intel.evewhoNote') }}
           </p>
@@ -147,31 +199,31 @@ const recentSource = computed(() => {
           <p v-if="recent.data.failed" class="intel-muted">
             {{ $t('intel.failedCount', { count: recent.data.failed }) }}
           </p>
-          <div v-for="list in moves" :key="list.key">
-            <h3 v-if="kind === 'alliance'">
-              {{ $t(list.key === 'left' ? 'intel.recentLeft' : 'intel.recentCorps') }}
-            </h3>
-            <h3 v-else-if="recent.data.source === 'evewho'">
-              {{ $t(list.key === 'left' ? 'intel.recentDeparted' : 'intel.recentJoins') }}
-            </h3>
-            <p v-if="!list.rows.length" class="intel-muted">{{ $t('intel.none') }}</p>
-            <ol v-else class="intel-timeline">
-              <li v-for="row in list.rows" :key="row.id">
-                <IntelImage :id="row.id" :category="`${member}s`" />
-                <span class="intel-grow">
-                  <router-link :to="intelRoute(member, row.id)">{{ nameOf(row.id) }}</router-link>
-                  <small v-if="row.from" class="intel-muted intel-block">
-                    {{ $t('intel.from', { name: nameOf(row.from) }) }}
-                  </small>
-                  <small v-if="row.to" class="intel-muted intel-block">
-                    {{ $t('intel.movedTo', { name: nameOf(row.to) }) }}
-                  </small>
-                </span>
-                <n-tag v-if="row.guess" type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
-                <span>{{ date(row.date) }}</span>
-              </li>
-            </ol>
-          </div>
+          <p v-if="!moves.length" class="intel-muted">{{ $t('intel.none') }}</p>
+          <ol v-else class="intel-timeline">
+            <li v-for="row in moves" :key="row.id">
+              <IntelImage :id="row.id" :category="`${member}s`" />
+              <span class="intel-grow">
+                <router-link :to="intelRoute(member, row.id)">{{ nameOf(row.id) }}</router-link>
+                <small v-if="row.from" class="intel-muted intel-block">
+                  <i18n-t keypath="intel.from" scope="global">
+                    <template #name>
+                      <EntityLink :kind="kind" :id="row.from" :name="nameOf(row.from)" />
+                    </template>
+                  </i18n-t>
+                </small>
+                <small v-if="row.to" class="intel-muted intel-block">
+                  <i18n-t keypath="intel.movedTo" scope="global">
+                    <template #name>
+                      <EntityLink :kind="kind" :id="row.to" :name="nameOf(row.to)" />
+                    </template>
+                  </i18n-t>
+                </small>
+              </span>
+              <n-tag v-if="row.guess" type="warning" size="small">{{ $t('intel.guess') }}</n-tag>
+              <span>{{ date(row.date) }}</span>
+            </li>
+          </ol>
         </template>
       </IntelSection>
 

@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router';
 import i18n from '@/core/i18n';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import LocationLink from '../LocationLink.vue';
-import { locationMenu, placeDestination, placeRoute } from '../locationMenu';
+import { locationMenu, placeDestination, placeRoute, starMapRoute } from '../locationMenu';
 
 const JITA = 30000142;
 const STATION = 60003760;
@@ -38,6 +38,12 @@ describe('地点', () => {
       params: { id: JITA },
     });
     expect(placeRoute({ locationId: STRUCTURE })).toBeUndefined();
+  });
+
+  it('星图：选中星系，虫洞用 3D，深渊没有链接', () => {
+    expect(starMapRoute(JITA)).toEqual({ name: 'map', query: { system: String(JITA) } });
+    expect(starMapRoute(31000005)?.query).toEqual({ system: '31000005', view: '3d' });
+    expect(starMapRoute(32000001)).toBeUndefined();
   });
 
   it('目的地：空间站和建筑发自己的 ID，建筑备用星系，天体只发星系', () => {

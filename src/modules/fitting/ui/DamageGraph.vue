@@ -203,7 +203,7 @@
           </label>
         </template>
         <template v-else>
-          <span class="graph-hull">{{ typeName(target.fit.ship.type_id) }}</span>
+          <TypeLabel :type-id="target.fit.ship.type_id" :name="typeName(target.fit.ship.type_id)" :icon="false" new-tab class="graph-hull" />
           <n-select
             :value="target.skills"
             :options="skillOptions"
@@ -297,6 +297,7 @@ import {
 } from '@/modules/fitting/domain/targetProfiles';
 import type { DialValue } from '@/modules/fitting/domain/vectorDial';
 import { withoutScenario } from '@/modules/fitting/domain/scenario';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{
   /** 已保存的设置；界面和画图用下面的 view，拖动圆盘时先变 */

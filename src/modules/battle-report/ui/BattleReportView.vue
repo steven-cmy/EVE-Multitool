@@ -280,7 +280,10 @@
             <header class="br-head">
               <div>
                 <h2>
-                  {{ systemList(current.unit.systems) }}
+                  <template v-for="(systemID, i) in current.unit.systems" :key="systemID">
+                    <template v-if="i">{{ ' → ' }}</template>
+                    <LocationLink star-map :name="systemName(systemID)" :system-id="systemID" />
+                  </template>
                   <span v-if="current.unit.internal" class="br-tag br-one-sided">{{
                     $t('br.detail.internal')
                   }}</span>
@@ -786,7 +789,7 @@
                                       >
                                     </span>
                                     <span class="br-muted">
-                                      {{ shipName(pilot.ships[0] ?? 0) }}
+                                      <TypeLabel :type-id="pilot.ships[0] ?? 0" :name="shipName(pilot.ships[0] ?? 0)" :icon="false" />
                                       <button
                                         v-if="pilot.shipRows.length > 1"
                                         type="button"
@@ -861,7 +864,7 @@
                                         :href="lossUrl(use.pod.killmailID, use.pod.shipTypeID)"
                                       />
                                     </span>
-                                    <span>{{ shipName(use.shipTypeID) }}</span>
+                                    <TypeLabel :type-id="use.shipTypeID" :name="shipName(use.shipTypeID)" :icon="false" />
                                   </div>
                                 </td>
                                 <td class="num">
@@ -904,7 +907,7 @@
                                   :size="32"
                                   :href="zkillShipUrl(ship.shipTypeID)"
                                 />
-                                <strong>{{ shipName(ship.shipTypeID) }}</strong>
+                                <strong><TypeLabel :type-id="ship.shipTypeID" :name="shipName(ship.shipTypeID)" :icon="false" /></strong>
                                 <TechBadge
                                   v-if="techOf(ship.shipTypeID)"
                                   :tech="techOf(ship.shipTypeID)!"
@@ -966,7 +969,7 @@
                       >
                         <EveImage category="types" :id="ship.shipTypeID" :size="24" />
                         <span class="br-bar-name">
-                          {{ shipName(ship.shipTypeID) }}
+                          <TypeLabel :type-id="ship.shipTypeID" :name="shipName(ship.shipTypeID)" :icon="false" />
                           <TechBadge
                             v-if="techOf(ship.shipTypeID)"
                             :tech="techOf(ship.shipTypeID)!"
@@ -1077,11 +1080,11 @@
                           </a>
                         </td>
                         <td v-if="current.unit.systems.length > 1">
-                          {{ systemName(row.solarSystemID) }}
+                          <LocationLink star-map :name="systemName(row.solarSystemID)" :system-id="row.solarSystemID" />
                         </td>
                         <td>
                           <EveImage category="types" :id="row.shipTypeID" :size="20" />
-                          {{ shipName(row.shipTypeID) }}
+                          <TypeLabel :type-id="row.shipTypeID" :name="shipName(row.shipTypeID)" :icon="false" @click.stop />
                           <TechBadge
                             v-if="techOf(row.shipTypeID)"
                             :tech="techOf(row.shipTypeID)!"
@@ -1184,7 +1187,7 @@
                           <li v-for="type in group.types" :key="type.shipTypeID">
                             <EveImage category="types" :id="type.shipTypeID" :size="24" />
                             <span class="br-comp-name">
-                              {{ shipName(type.shipTypeID) }}
+                              <TypeLabel :type-id="type.shipTypeID" :name="shipName(type.shipTypeID)" :icon="false" />
                               <TechBadge v-if="type.tech" :tech="type.tech" />
                             </span>
                             <span class="num">{{ type.count }}</span>
@@ -1261,6 +1264,7 @@ import { useBrCurves } from '@/modules/battle-report/ui/useBrCurves';
 import { useBrExpand } from '@/modules/battle-report/ui/useBrExpand';
 import { useBrRun } from '@/modules/battle-report/ui/useBrRun';
 import { useBrPaste } from '@/modules/battle-report/ui/useBrPaste';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const {
   i18n,

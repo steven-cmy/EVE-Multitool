@@ -9,6 +9,7 @@ import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import PlanSource from './PlanSource.vue';
 import { useRefineInfo } from './useRefineInfo';
+import LocationLink from '@/shared/location/LocationLink.vue';
 
 const props = defineProps<{
   mix: RefiningMix;
@@ -46,7 +47,7 @@ const leftWorth = computed(() => left.value.reduce((sum, entry) => sum + entry.g
   </template>
   <template v-else>
     <div class="refine-title">
-      <span>{{ i18n.t('plan.refine.source') }}<small v-if="mix.place > 0"> · {{ systemName(mix.place) }}</small></span>
+      <span>{{ i18n.t('plan.refine.source') }}<small v-if="mix.place > 0"> · <LocationLink star-map :name="systemName(mix.place)" :system-id="mix.place" /></small></span>
       <button type="button" class="refine-link" @click.stop="emit('details')">{{ i18n.t('plan.refine.details') }}</button>
     </div>
     <div class="refine-line">

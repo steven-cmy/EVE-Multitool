@@ -38,7 +38,7 @@
             </n-checkbox>
           </div>
           <div v-else class="boost-options">
-            <span class="boost-hint">{{ typeName(boost.fit.ship.type_id) }}</span>
+            <TypeLabel :type-id="boost.fit.ship.type_id" :name="typeName(boost.fit.ship.type_id)" :icon="false" new-tab class="boost-hint" />
             <n-select
               :value="boost.skills"
               :options="skillOptions"
@@ -109,6 +109,7 @@ import {
   type LinkBoost,
 } from '@/modules/fitting/domain/scenario';
 import type { FitSource } from '@/modules/fitting/ui/useFitScenario';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{
   boosts: Boost[];

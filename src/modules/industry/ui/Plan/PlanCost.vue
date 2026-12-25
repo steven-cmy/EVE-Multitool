@@ -6,6 +6,7 @@ import TypeImage from '@/shared/type/TypeImage.vue';
 import { COST_KINDS, type CostBreakdown, type CostComponent, type PriceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { useCostOrder } from '@/modules/industry/store/useCostOrder';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 import './planCharts.css';
 
 /**
@@ -112,7 +113,7 @@ const pick = (entry: CostComponent) => {
           </button>
           <strong v-else>{{ i18n.t('plan.cost.whole') }}</strong>
           <template v-if="scope !== undefined">
-            <span aria-hidden="true">›</span><strong>{{ nameOf(scope) }}</strong>
+            <span aria-hidden="true">›</span><strong><TypeLabel :type-id="scope" :name="nameOf(scope)" :icon="false" /></strong>
           </template>
           <span class="num">{{ i18n.t('plan.cost.total') }} <PriceText inline compact :value="view.total" /></span>
           <ul class="plan-cost-keys">

@@ -224,7 +224,7 @@ const forget = () => {
           i18n.t('plan.freight.gateRoute', { jumps: context.gateWarps.length - 1, mode: i18n.t(`plan.freight.route.${settings.routeMode}`) })
         }}</span>
         <span v-if="jumping && context.jumpShip?.jump && Number.isFinite(current?.estimate.fuel)">
-          {{ i18n.t('plan.freight.fuel') }} {{ nameOf(context.jumpShip.jump.fuelTypeID) }} × {{ whole(current!.estimate.fuel!) }}
+          {{ i18n.t('plan.freight.fuel') }} <TypeLabel :type-id="context.jumpShip.jump.fuelTypeID" :name="nameOf(context.jumpShip.jump.fuelTypeID)" :icon="false" /> × {{ whole(current!.estimate.fuel!) }}
         </span>
         <router-link :to="mapLink">{{ i18n.t('plan.freight.openMap') }}</router-link>
       </p>

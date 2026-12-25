@@ -79,6 +79,10 @@ export type CorporationPublic = EsiGet<'/corporations/{corporation_id}'>;
 export type AlliancePublic = EsiGet<'/alliances/{alliance_id}'>;
 
 export const loadCorporation = (id: number) => esiJson<CorporationPublic>(`/corporations/${id}/`);
+export const loadAllianceHistory = (id: number) =>
+  esiJson<EsiGet<'/corporations/{corporation_id}/alliancehistory'>>(
+    `/corporations/${id}/alliancehistory/`,
+  );
 export const loadAlliance = (id: number) => esiJson<AlliancePublic>(`/alliances/${id}/`);
 export const loadAllianceCorps = (id: number) =>
   esiJson<EsiGet<'/alliances/{alliance_id}/corporations'>>(`/alliances/${id}/corporations/`);

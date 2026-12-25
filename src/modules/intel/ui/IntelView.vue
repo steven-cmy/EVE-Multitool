@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { chanceOdds } from '../domain/stats';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import IntelBio from './IntelBio.vue';
 import IntelImage from './IntelImage.vue';
 import IntelPanels from './IntelPanels.vue';
@@ -188,7 +189,13 @@ const age = computed(() => {
                   </thead>
                   <tbody>
                     <tr v-for="place in row.systems" :key="place.systemId">
-                      <td>{{ systemName(place.systemId) }}</td>
+                      <td>
+                        <LocationLink
+                          star-map
+                          :name="systemName(place.systemId)"
+                          :system-id="place.systemId"
+                        />
+                      </td>
                       <td>{{ number(place.residents) }}</td>
                     </tr>
                   </tbody>

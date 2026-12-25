@@ -37,7 +37,7 @@
           </thead>
           <tbody>
             <tr v-for="row in rack.rows" :key="row.key" :data-slot="row.key">
-              <td class="heat-name">{{ typeName(row.typeID) }}</td>
+              <td class="heat-name"><TypeLabel :type-id="row.typeID" :name="typeName(row.typeID)" :icon="false" new-tab /></td>
               <td>
                 <n-checkbox
                   v-if="row.canOverheat"
@@ -92,6 +92,7 @@ import { minutesSeconds } from '@/modules/fitting/domain/gameFormat';
 import { HEAT_PRIORITIES, type HeatPriority } from '@/modules/fitting/domain/heatOrder';
 import type { RackKind } from '@/modules/fitting/domain/model';
 import type { HeatRackView, HeatRow } from '@/modules/fitting/ui/useFitHeat';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 /** 按超载热量优化槽位顺序：每排的前后对比、哪些装备会超载、先保护谁 */
 defineProps<{

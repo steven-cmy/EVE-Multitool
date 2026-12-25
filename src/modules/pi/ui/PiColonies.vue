@@ -15,6 +15,7 @@ import type { PriceBasis } from '@/shared/market/priceBasis';
 import { colonyValue, summarizeColony, type PlanetsData } from '@/modules/pi/domain/colony';
 import type { PiGraph } from '@/shared/planetary/graph';
 import { planetKeyOfTypeID } from '@/shared/planetary/planets';
+import LocationLink from '@/shared/location/LocationLink.vue';
 
 const props = defineProps<{ graph: PiGraph; nameOf: (typeID: number) => string; basis: PriceBasis }>();
 const i18n = useI18n();
@@ -154,7 +155,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
           <p class="pi-note">{{ $t('pi.colonies.overlap') }}</p>
           <div v-for="row in rows" :key="row.planet.planet_id" class="pi-planet-card">
             <h3>
-              {{ planetTypeLabel(row.planet.planet_type) }} · {{ systemName(row.planet.solar_system_id) }}
+              {{ planetTypeLabel(row.planet.planet_type) }} · <LocationLink star-map :name="systemName(row.planet.solar_system_id)" :system-id="row.planet.solar_system_id" />
               <small>{{ $t('pi.colonies.upgrade', { level: row.planet.upgrade_level }) }} · {{ $t('pi.colonies.pins', { count: row.planet.num_pins }) }}</small>
             </h3>
             <div class="pi-table-wrap">

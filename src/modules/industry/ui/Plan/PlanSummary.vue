@@ -10,6 +10,7 @@ import type { PriceSteps } from '@/modules/industry/domain/plan/breakdown';
 import { iskPerHour } from '@/modules/industry/domain/plan/capitalSearch';
 import type { PlanSummary } from '@/modules/industry/domain/plan/profit';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{
   plan: ResolvedPlan;
@@ -166,7 +167,10 @@ const skillNames = computed(() => shorten((props.gaps?.blocked ?? []).map((skill
       <summary>{{ i18n.t('plan.summary.surplusItems', { n: summary.surplus.length }) }}</summary>
       <ul class="plan-surplus">
       <li v-for="entry in summary.surplus" :key="entry.typeID">
-        {{ i18n.t('plan.summary.surplus', { name: nameOf(entry.typeID), n: entry.quantity.toLocaleString() }) }} · <PriceText inline compact :value="entry.cost" />
+        <i18n-t keypath="plan.summary.surplus" scope="global">
+          <template #name><TypeLabel :type-id="entry.typeID" :name="nameOf(entry.typeID)" :icon="false" /></template>
+          <template #n>{{ entry.quantity.toLocaleString() }}</template>
+        </i18n-t> · <PriceText inline compact :value="entry.cost" />
       </li>
     </ul>
     </details>

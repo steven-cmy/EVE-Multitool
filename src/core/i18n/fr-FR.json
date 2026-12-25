@@ -336,7 +336,8 @@
   "place": {
     "openMap": "Ouvrir la carte du système solaire",
     "copyName": "Copier le nom",
-    "hint": "Voir sur la carte du système solaire; clic droit : définir comme destination en jeu"
+    "hint": "Voir sur la carte du système solaire; clic droit : définir comme destination en jeu",
+    "hintStarMap": "Voir sur la carte stellaire ; clic droit : définir comme destination en jeu"
   },
   "outbound": {
     "title": "Ouvrir un site externe",

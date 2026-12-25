@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eveWhoMoves, gone, historyContext, parseEveWhoDate, stillHere } from '../moves';
+import { allianceSince, eveWhoMoves, gone, historyContext, parseEveWhoDate, stillHere } from '../moves';
 
 describe('parseEveWhoDate', () => {
   it('转成 UTC ISO，格式不对或日期不存在返回 undefined', () => {
@@ -59,5 +59,20 @@ describe('historyContext', () => {
 
   it('没有这个军团的记录返回空', () => {
     expect(historyContext(history, 99, '2026-12-10T08:30:00Z')).toEqual({});
+  });
+});
+
+describe('allianceSince', () => {
+  const history = [
+    { alliance_id: 7, record_id: 3, start_date: '2026-02-01T00:00:00Z' },
+    { alliance_id: 7, record_id: 1, start_date: '2025-01-01T00:00:00Z' },
+    { record_id: 2, start_date: '2025-06-01T00:00:00Z' },
+  ];
+
+  it('取最新一段；没有联盟或最新一条不是这个联盟时不给', () => {
+    expect(allianceSince(history, 7)).toBe('2026-02-01T00:00:00Z');
+    expect(allianceSince(history, undefined)).toBeUndefined();
+    expect(allianceSince(history, 8)).toBeUndefined();
+    expect(allianceSince([], 7)).toBeUndefined();
   });
 });
