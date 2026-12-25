@@ -2,6 +2,7 @@ import {
   getGroup,
   getType,
   pickLocale,
+  pickText,
   type Localized,
   type SdeDogmaAttribute,
   type SdeDogmaUnit,
@@ -81,7 +82,10 @@ export interface AttributeContext {
   attributes: Map<number, SdeDogmaAttribute>;
   units: Map<number, SdeDogmaUnit>;
   categoryNames: Map<number, string>;
+  /** 数字和单位用的语言 */
   lang: string;
+  /** 属性等官方名称用的语言，默认同 lang */
+  nameLang?: string;
   /** 解析单位 115/116/119 的名字；key 为 `unitID:value` */
   labels: Map<string, ResolvedLabel>;
   /** i18n 取词 */
@@ -93,7 +97,7 @@ const labelFor = (ctx: AttributeContext, key: string, fallback: string): string 
   if (!resolved) {
     return fallback;
   }
-  const localized = pickLocale(resolved.localized, ctx.lang);
+  const localized = pickLocale(resolved.localized, ctx.nameLang ?? ctx.lang);
   return localized || resolved.fallback || fallback;
 };
 
@@ -183,7 +187,7 @@ const sensorRow = (values: Map<number, number>, ctx: AttributeContext): Attribut
     return undefined;
   }
   const attribute = ctx.attributes.get(SENSOR_ATTRIBUTES[best.type]);
-  const unitName = pickLocale(ctx.units.get(attribute?.unitID ?? -1)?.displayName, ctx.lang);
+  const unitName = pickText(ctx.units.get(attribute?.unitID ?? -1)?.displayName, ctx.lang);
   const text = formatAttributeValue(best.value, attribute?.unitID, ctx.lang, unitName).text;
   return {
     id: 'sensor',
@@ -261,7 +265,7 @@ export const buildAttributeGroups = (
       continue;
     }
 
-    const unitName = pickLocale(ctx.units.get(attribute.unitID ?? -1)?.displayName, ctx.lang);
+    const unitName = pickText(ctx.units.get(attribute.unitID ?? -1)?.displayName, ctx.lang);
     const formatted = formatAttributeValue(entry.value, attribute.unitID, ctx.lang, unitName);
     const needsName =
       attribute.unitID === 115 || attribute.unitID === 116 || attribute.unitID === 119;
@@ -270,7 +274,7 @@ export const buildAttributeGroups = (
 
     push(categoryID, {
       id: `a${attribute.attributeID}`,
-      name: pickLocale(attribute.displayName, ctx.lang) || attribute.name,
+      name: pickLocale(attribute.displayName, ctx.nameLang ?? ctx.lang) || attribute.name,
       kind: 'text',
       value: text,
       link: needsName ? formatted.link : undefined,

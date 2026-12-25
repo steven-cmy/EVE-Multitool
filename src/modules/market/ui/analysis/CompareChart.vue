@@ -22,7 +22,7 @@ export interface CompareSeries {
 
 const props = defineProps<{ series: CompareSeries[]; percent: boolean }>();
 
-const { lang, isk } = useMarketFormat();
+const { uiLang, isk } = useMarketFormat();
 const settings = useSettingsStore();
 const container = ref<HTMLDivElement>();
 let chart: IChartApi | undefined;
@@ -62,7 +62,7 @@ const draw = () => {
       lockVisibleTimeRangeOnResize: true,
     },
     handleScroll: { vertTouchDrag: false },
-    localization: { locale: lang.value, dateFormat: 'yyyy-MM-dd' },
+    localization: { locale: uiLang.value, dateFormat: 'yyyy-MM-dd' },
   });
   for (const item of props.series) {
     chart
@@ -82,7 +82,7 @@ const draw = () => {
 };
 
 onMounted(draw);
-watch(() => [props.series, props.percent, lang.value, settings.fontSize], draw);
+watch(() => [props.series, props.percent, uiLang.value, settings.fontSize], draw);
 onBeforeUnmount(destroy);
 </script>
 

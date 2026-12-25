@@ -297,7 +297,9 @@ const systems = shallowRef<Map<number, { name: string; security: number; regionI
   new Map(),
 );
 
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
 const tokens = useTokenStore();
 
@@ -541,8 +543,8 @@ const copyTextOf = (contract: ContractInfo): string => {
 /** 悬停说明：有效期、快照时间，以及可能已被接受、要整单成交 */
 const contractTitleOf = (contract: ContractInfo, buying: boolean): string =>
   i18n.t(buying ? 'market.orderList.contract.buyTitle' : 'market.orderList.contract.title', {
-    expires: new Date(contract.expires).toLocaleString(lang.value),
-    time: new Date(contract.snapshotAt).toLocaleString(lang.value),
+    expires: new Date(contract.expires).toLocaleString(uiLang.value),
+    time: new Date(contract.snapshotAt).toLocaleString(uiLang.value),
   });
 
 const buildRow = (order: MarketOrder) => {

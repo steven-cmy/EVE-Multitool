@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { Settings } from '@vicons/tabler';
+import { languageNames } from '@/core/i18n';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
-import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES, PRICE_METHODS } from '@/core/settings/settings';
+import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES } from '@/core/settings/settings';
 
 // 总设置：只放全站通用的设置；各工具自己的设置留在工具页里
 const { t, locale } = useI18n();
 const langStore = useLanguageStore();
-const marketStore = useMarketStore();
 const settings = useSettingsStore();
 
 const languages = langStore.availableLocales();
@@ -45,6 +44,29 @@ const languages = langStore.availableLocales();
           </div>
         </div>
 
+        <div
+          v-if="!locale.startsWith('en')"
+          class="field"
+          role="group"
+          :aria-label="t('settings.importantNames')"
+        >
+          <span class="field-label">{{ t('settings.importantNames') }}</span>
+          <div class="langs">
+            <button
+              v-for="english in [false, true]"
+              :key="String(english)"
+              type="button"
+              class="choice"
+              :class="{ 'is-on': langStore.englishNames === english }"
+              :aria-pressed="langStore.englishNames === english"
+              @click="langStore.setEnglishNames(english)"
+            >
+              {{ english ? languageNames['en-US'] : languageNames[locale] }}
+            </button>
+          </div>
+          <p class="note">{{ t('settings.importantNamesNote') }}</p>
+        </div>
+
         <div class="field" role="group" :aria-label="t('settings.fontSize')">
           <span class="field-label">{{ t('settings.fontSize') }}</span>
           <div class="sizes">
@@ -63,27 +85,6 @@ const languages = langStore.availableLocales();
               <span class="size-name">{{ t(`settings.sizes.${size}`) }}</span>
             </button>
           </div>
-        </div>
-      </section>
-
-      <section class="group">
-        <h3>{{ t('settings.market') }}</h3>
-        <div class="field" role="group" :aria-label="t('market.priceMethod.label')">
-          <span class="field-label">{{ t('market.priceMethod.label') }}</span>
-          <div class="methods">
-            <button
-              v-for="method in PRICE_METHODS"
-              :key="method"
-              type="button"
-              class="choice"
-              :class="{ 'is-on': marketStore.priceMethod === method }"
-              :aria-pressed="marketStore.priceMethod === method"
-              @click="marketStore.priceMethod = method"
-            >
-              {{ t(`market.priceMethod.${method}`) }}
-            </button>
-          </div>
-          <p class="note">{{ t('settings.priceMethodNote') }}</p>
         </div>
       </section>
     </div>
@@ -156,12 +157,6 @@ const languages = langStore.availableLocales();
 .sizes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s2);
-}
-
-.methods {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s2);
 }
 

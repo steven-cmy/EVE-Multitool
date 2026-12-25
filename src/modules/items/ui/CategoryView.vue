@@ -42,7 +42,7 @@ const groups = ref<SdeGroup[]>([]);
 const representatives = ref<RepresentativeTypes>();
 const showUnpublished = ref(route.query.unpublished === '1');
 
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const title = computed(() =>
   category.value ? pickLocale(category.value.name, lang.value) : i18n.t('types.category'),

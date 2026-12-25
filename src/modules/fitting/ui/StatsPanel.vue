@@ -188,9 +188,10 @@ const open = reactive<Record<string, boolean>>({
 </script>
 
 <script setup lang="ts">
+import { useOfficialText } from '@/shared/names/useOfficialText';
 import { computed, onMounted, ref } from 'vue';
 import type { DropdownOption } from 'naive-ui';
-import { getSearchRowMap } from '@/core/sde';
+import { getSearchRowMap, searchRowName } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import {
   AMMO_PROFILES,
@@ -248,7 +249,8 @@ const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 const conditions = props.conditions;
 const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
 
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const officialText = useOfficialText();
+const lang = computed(() => useLanguageStore().getNameLang());
 /** 弹药名称：打开菜单时从 SDE 读 */
 const ammoNames = ref(new Map<number, string>());
 const loadAmmoNames = async () => {
@@ -260,8 +262,7 @@ const loadAmmoNames = async () => {
   ammoNames.value = new Map(
     AMMO_PROFILES.flatMap(({ typeID }) => {
       const row = rows.get(typeID);
-      const name =
-        row && (row[5]?.[lang.value] || (lang.value === 'zh' ? row[2] : row[1]) || row[1]);
+      const name = row && searchRowName(row, lang.value);
       return name ? [[typeID, name] as const] : [];
     }),
   );
@@ -269,7 +270,7 @@ const loadAmmoNames = async () => {
 
 const damageLabel = (key: string): string => {
   if (key.startsWith('npc:')) {
-    return i18n.t(`fitting.conditions.npc.${key.slice(4)}`);
+    return officialText(`fitting.conditions.npc.${key.slice(4)}`);
   }
   if (key.startsWith('ammo:')) {
     const typeID = Number(key.slice(5));

@@ -267,7 +267,7 @@ watch(
 const effectsOf = (typeID: number): BoosterSideEffect[] => sideEffects.value.get(typeID) ?? [];
 
 const effectName = (effect: BoosterSideEffect): string =>
-  pickLocale(effect.name, langStore.getShortLocale() ?? 'en') || String(effect.effectID);
+  pickLocale(effect.name, langStore.getNameLang()) || String(effect.effectID);
 
 const toggleEffect = (typeID: number, effectID: number, enabled: boolean) =>
   emit('action', { type: 'setBoosterSideEffect', typeID, effectID, enabled });

@@ -24,7 +24,7 @@ import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const props = defineProps<{ family: SiteFamily }>();
 const i18n = useI18n();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 const { nameOf } = useTypeNames();
 const store = useSiteStore();
 const options = useSiteOptions(toRef(props, 'family'));

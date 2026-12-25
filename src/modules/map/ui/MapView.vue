@@ -334,6 +334,7 @@
 </template>
 
 <script setup lang="ts">
+import { useMapText } from './useMapText';
 import {
   computed,
   onBeforeUnmount,
@@ -457,7 +458,9 @@ const i18n = useI18n();
 const router = useRouter();
 const current = useRoute();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale());
+/** 官方名称用的语言；数字、说明文字用 uiLang */
+const lang = computed(() => langStore.getNameLang());
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
@@ -1275,6 +1278,7 @@ const paint = () => {
   });
   highlight();
 };
+const labelOf = useMapText();
 /** 放大后写在选中的星系旁边：当前着色的名称和它的内容 */
 const chosenNote = computed(() => {
   const system = systems.value.get(selected.value ?? 0);
@@ -1286,10 +1290,10 @@ const chosenNote = computed(() => {
       .map((kind) => i18n.t(`map.camp.kinds.${kind}`))
       .join(' · ');
   }
-  const detail = discDetail(system, coloring.value, coloringData.value, lang.value);
+  const detail = discDetail(system, coloring.value, coloringData.value, uiLang.value);
   return i18n.t('map.discNote', {
-    name: i18n.t(modeOf(coloring.value.id, variant.value).item.label),
-    value: typeof detail === 'object' ? i18n.t(detail.key, detail.params ?? {}) : (detail ?? '—'),
+    name: labelOf(modeOf(coloring.value.id, variant.value).item.label),
+    value: typeof detail === 'object' ? detail.params ? i18n.t(detail.key, detail.params) : labelOf(detail.key) : (detail ?? '—'),
   });
 });
 watch(chosenNote, (text) => map?.setNote(text));
@@ -1349,10 +1353,10 @@ const landmarks = shallowRef<Landmark[]>([]);
 const landmarksFailed = ref(false);
 const landmark = computed(() => landmarks.value.find(({ id }) => id === landmarkID.value));
 const fetchLandmarks = async () => {
-  const asked = lang.value;
+  const [names, texts] = [lang.value, uiLang.value];
   try {
-    const all = await loadLandmarks(asked);
-    if (asked === lang.value) landmarks.value = all;
+    const all = await loadLandmarks(names, texts);
+    if (names === lang.value && texts === uiLang.value) landmarks.value = all;
     landmarksFailed.value = false;
   } catch {
     landmarksFailed.value = true;
@@ -1844,7 +1848,7 @@ const load = async () => {
   }
 };
 watch(lang, load);
-watch(lang, fetchLandmarks);
+watch([lang, uiLang], fetchLandmarks);
 
 /** 从星系内地图回来，2D / 3D 也没变 */
 const viewKept = () => mapMemory.crossed && last?.mode === mode.value;

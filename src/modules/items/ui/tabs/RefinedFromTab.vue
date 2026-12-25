@@ -25,7 +25,7 @@ const props = defineProps<{ type: SdeType }>();
 
 const { locale } = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 /** 每种矿先显示多少行（每 m³ 得到最多的在前） */
 const ORE_ROWS = 20;

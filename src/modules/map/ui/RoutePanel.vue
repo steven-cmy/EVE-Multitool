@@ -79,15 +79,15 @@
         </label>
         <template v-if="hasJump || ship?.jump">
           <label class="field">
-            <span class="muted">{{ $t('map.jump.skill') }}</span>
+            <span class="muted">{{ officialText('map.jump.skill') }}</span>
             <n-input-number v-model:value="calibration" size="small" :min="0" :max="5" />
           </label>
           <label class="field">
-            <span class="muted">{{ $t('map.jump.conservation') }}</span>
+            <span class="muted">{{ officialText('map.jump.conservation') }}</span>
             <n-input-number v-model:value="conservation" size="small" :min="0" :max="5" />
           </label>
           <label v-if="isFreighter" class="field">
-            <span class="muted">{{ $t('map.jump.freighters') }}</span>
+            <span class="muted">{{ officialText('map.jump.freighters') }}</span>
             <n-input-number v-model:value="freighters" size="small" :min="0" :max="5" />
           </label>
           <label class="field">
@@ -415,6 +415,7 @@
 </template>
 
 <script setup lang="ts">
+import { useOfficialText } from '@/shared/names/useOfficialText';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatQuantity } from '@/shared/price/format';
@@ -457,6 +458,7 @@ const props = defineProps<{
 const shareBridges = defineModel<boolean>('shareBridges', { required: true });
 const emit = defineEmits<{ select: [id: number]; handBack: []; mode: [mode: RouteMode] }>();
 const i18n = useI18n();
+const officialText = useOfficialText();
 // 整个页面只有一份计划，拆开后模板里能直接双向绑定
 const {
   shipID,

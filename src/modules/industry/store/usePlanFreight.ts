@@ -73,7 +73,7 @@ export function usePlanFreight(input: {
     const used = Object.values(input.state.value.legs).flatMap((leg) => [leg.shipTypeID, leg.jumpShipTypeID]);
     return [...new Set([...HAULERS.map((entry) => entry.typeID), ...used])].join();
   });
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   watch(
     [() => legs.value.length > 0, lang, shipIDs],
     async ([needed, , list]) => {

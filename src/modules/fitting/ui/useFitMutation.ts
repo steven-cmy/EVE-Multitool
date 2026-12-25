@@ -8,6 +8,7 @@ import {
   getTypeDogma,
   loadMutaplasmids,
   pickLocale,
+  pickText,
   type Mutaplasmid,
 } from '@/core/sde';
 import {
@@ -47,6 +48,7 @@ export type FitMutationDeps = Pick<
   | 'flash'
   | 'i18n'
   | 'lang'
+  | 'uiLang'
   | 'hasShip'
   | 'selected'
   | 'primarySelected'
@@ -98,6 +100,7 @@ export function useFitMutation(deps: FitMutationDeps) {
     flash,
     i18n,
     lang,
+    uiLang,
     hasShip,
     selected,
     primarySelected,
@@ -306,7 +309,7 @@ export function useFitMutation(deps: FitMutationDeps) {
             attribute?.name ||
             String(range.attribute),
           unitID: attribute?.unitID,
-          unitName: pickLocale(units.get(attribute?.unitID ?? -1)?.displayName, lang.value),
+          unitName: pickText(units.get(attribute?.unitID ?? -1)?.displayName, uiLang.value),
           highIsGood: attribute ? highIsGood(groupID, attribute) : true,
           value: rolls[range.attribute]!,
         };

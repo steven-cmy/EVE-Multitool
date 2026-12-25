@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
@@ -119,6 +120,7 @@ const duplicates = computed(() => {
         <n-select
           multiple
           filterable
+          :filter="filterByName"
           :value="store.state.crew.memberIds"
           :options="options"
           size="small"

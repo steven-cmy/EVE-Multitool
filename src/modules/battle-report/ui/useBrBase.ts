@@ -29,7 +29,7 @@ export function useBrBase() {
   const route = useRoute();
   const router = useRouter();
   const langStore = useLanguageStore();
-  const lang = computed(() => langStore.getShortLocale() ?? 'en');
+  const lang = computed(() => langStore.getNameLang());
 
   const mode = ref<'kill' | 'system' | 'campaign'>('kill');
   const partyText = ref('');

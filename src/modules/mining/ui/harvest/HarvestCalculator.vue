@@ -149,7 +149,7 @@ const langStore = useLanguageStore();
 const profileStore = useProfileStore();
 const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const NO_SHIP = 0;
 
@@ -159,7 +159,7 @@ const setup = props.miner;
 const loading = ref(true);
 const error = ref<string>();
 const catalog = ref<HarvestCatalog>({ modules: [], ships: [], implants: [] });
-const skillNames = ref<Map<number, string>>(new Map());
+const skillNames = ref<Map<number, Localized>>(new Map());
 
 const name = (value: Localized) => pickLocale(value, lang.value);
 
@@ -233,7 +233,7 @@ const manualSkillIds = [
 const manualSkills = computed(() =>
   manualSkillIds
     .filter((id) => skillNames.value.has(id))
-    .map((id) => ({ id, name: skillNames.value.get(id)! })),
+    .map((id) => ({ id, name: name(skillNames.value.get(id)!) })),
 );
 /** 自己添加的角色改的是它自己的档案，手动输入改的是本页配置 */
 const editable = computed(() => !!selectedProfile.value && isOwnCharacter(selectedProfile.value));
@@ -354,11 +354,11 @@ onMounted(async () => {
     if (!setup.moduleGas || !catalog.value.modules.some((entry) => entry.module.typeID === setup.moduleGas)) {
       setup.moduleGas = catalog.value.modules[0]?.module.typeID;
     }
-    const next = new Map<number, string>();
+    const next = new Map<number, Localized>();
     await Promise.all(
       manualSkillIds.map(async (id) => {
         const type = await getType(id).catch(() => undefined);
-        if (type) next.set(id, pickLocale(type.name, lang.value));
+        if (type) next.set(id, type.name);
       }),
     );
     skillNames.value = next;

@@ -5,7 +5,7 @@ import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-rout
 import { getMarketStats, getUniverseOrders, type MarketStats } from '@/core/capabilities/prices';
 import { isGlobalMarketType } from '@/core/capabilities/prices/globalMarket';
 import { getVariantIds } from '@/core/sde/fittingIndex';
-import { getType, getTypeDogma, pickLocale, type SdeType } from '@/core/sde';
+import { getType, getTypeDogma, pickLocale, pickText, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import PriceText from '@/shared/price/PriceText.vue';
@@ -38,7 +38,9 @@ const route = useRoute();
 const router = useRouter();
 const langStore = useLanguageStore();
 const market = useMarketPageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const type = ref<SdeType>();
 const stats = ref<MarketStats>();
@@ -57,7 +59,7 @@ const title = computed(() =>
 const description = computed(() => {
   if (props.group) return props.group.description?.trim() ?? '';
   return type.value?.description
-    ? pickLocale(type.value.description, lang.value)
+    ? pickText(type.value.description, uiLang.value)
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<[^>]+>/g, '')
         .trim()

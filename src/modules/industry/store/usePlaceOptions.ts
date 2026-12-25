@@ -8,7 +8,7 @@ import { useHubOptions } from '@/modules/industry/store/useHubOptions';
 
 /** 取价地点的下拉选项：平时列五个交易中心，输入文字后能找到任意星系和星域 */
 export function usePlaceOptions(location: () => MarketLocation, regionText: (name: string) => string) {
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   const { options: hubs } = useHubOptions();
   const regions = ref<SdeRegion[]>([]);
   const current = ref<SdeSystemSearchRow>();
@@ -66,7 +66,7 @@ export function usePlaceOptions(location: () => MarketLocation, regionText: (nam
           .filter(
             (region) =>
               region.regionID < 11000000 &&
-              [pickLocale(region.name, lang.value), pickLocale(region.name, 'en')].some((name) => name.toLowerCase().includes(text)),
+              Object.values(region.name).some((name) => name.toLowerCase().includes(text)),
           )
           .slice(0, 10)
           .map(regionOption),

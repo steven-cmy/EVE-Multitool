@@ -35,13 +35,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { Universe } from '@/shared/route/universe';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadLandmarks, loadRegionDescription } from '../domain/landmarks';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import LoreText from './LoreText.vue';
 import SecurityTag from './SecurityTag.vue';
 
 /** 选中整个星域或星座时的信息 */
-const props = defineProps<{ area: MapArea; universe: Universe; lang: string }>();
+const props = defineProps<{
+  area: MapArea;
+  universe: Universe;
+  /** 官方名称用的语言 */
+  lang: string;
+}>();
+const langStore = useLanguageStore();
 const emit = defineEmits<{ area: [area: MapArea]; select: [id: number] }>();
 
 const regionID = computed(() => props.universe.constellations.get(props.area.id)?.regionID);
@@ -71,7 +78,7 @@ const open = (id: number) =>
 
 const text = ref('');
 watch(
-  [() => props.area, () => props.lang],
+  [() => props.area, () => langStore.getShortLocale() ?? 'en'],
   async ([{ kind, id }, lang], _, onCleanup) => {
     let stale = false;
     onCleanup(() => (stale = true));
@@ -80,7 +87,7 @@ watch(
     const found = await (
       kind === 'region'
         ? loadRegionDescription(id, lang)
-        : loadLandmarks(lang).then((all) => all.find((l) => l.constellationID === id)?.text)
+        : loadLandmarks(lang, lang).then((all) => all.find((l) => l.constellationID === id)?.text)
     ).catch(() => '');
     if (!stale) text.value = found ?? '';
   },

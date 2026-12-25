@@ -13,7 +13,7 @@ import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/sk
 
 /** 配方图（SDE planetSchematics）+ 物品名查询（用搜索索引，不逐个请求） */
 export function usePiGraph() {
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   const graph = ref<PiGraph>();
   const error = ref<string>();
   const rows = ref<Map<number, SdeSearchRow>>(new Map());

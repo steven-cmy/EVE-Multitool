@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 /** 买矿物还是买压缩矿自己精炼：算出最省钱的搭配，启用后整份计划按它算 */
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -180,6 +181,7 @@ const openTool = () => {
           :options="oreOptions"
           :placeholder="i18n.t('plan.refine.addMined')"
           filterable
+          :filter="filterByName"
           size="small"
           class="plan-refine-pick"
           @update:value="(typeID: number) => store.setMinedOre(typeID, 0)"

@@ -827,6 +827,7 @@ const {
   route,
   conditions,
   lang,
+  uiLang,
   fit,
   history,
   tabs,
@@ -916,7 +917,7 @@ const {
   stateLabels,
   resources,
   browserResources,
-} = useFitInfo({ lang, i18n, fit, stats, shipDogma, attrOf });
+} = useFitInfo({ lang, uiLang, i18n, fit, stats, shipDogma, attrOf });
 const {
   priceBasis,
   priceRows,
@@ -1159,6 +1160,7 @@ const {
   flash,
   i18n,
   lang,
+  uiLang,
   hasShip,
   selected,
   primarySelected,

@@ -9,7 +9,7 @@ const props = defineProps<{ modelValue: number; size?: 'small' | 'medium' }>();
 const emit = defineEmits<{ 'update:modelValue': [id: number] }>();
 
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const found = ref<SdeSystemSearchRow[]>([]);
 const known = ref(new Map<number, SdeSystemSearchRow>());

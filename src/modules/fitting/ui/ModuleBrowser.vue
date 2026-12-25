@@ -168,6 +168,7 @@ import {
   FACTION_COLUMN,
   loadEmpires,
   pickLocale,
+  searchRowName,
   searchTypes,
   type FittingIndexRow,
   type Localized,
@@ -220,7 +221,7 @@ const emit = defineEmits<{
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
   hulls: [6, 65],
@@ -278,11 +279,7 @@ const typeName = (typeID: number): string => {
   if (!row) {
     return String(typeID);
   }
-  return (
-    row[5]?.[lang.value] ||
-    (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
-    String(typeID)
-  );
+  return searchRowName(row, lang.value) || String(typeID);
 };
 
 const groupName = (group: SdeMarketGroup): string => pickLocale(group.name, lang.value);
