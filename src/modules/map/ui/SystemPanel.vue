@@ -55,6 +55,7 @@
     <n-space size="small">
       <n-button size="tiny" @click="emit('from', system.id)">{{ $t('map.actions.from') }}</n-button>
       <n-button size="tiny" @click="emit('via', system.id)">{{ $t('map.actions.via') }}</n-button>
+      <n-button size="tiny" @click="emit('to', system.id)">{{ $t('map.actions.to') }}</n-button>
       <n-button size="tiny" @click="emit('avoid', system.id)">{{
         $t('map.actions.avoid')
       }}</n-button>
@@ -118,7 +119,7 @@ import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
 import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
-import { starMapOf } from '../domain/starMapLink';
+import { starMapOf } from './starMapLink';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
@@ -164,6 +165,7 @@ const emit = defineEmits<{
   select: [id: number];
   from: [id: number];
   via: [id: number];
+  to: [id: number];
   avoid: [id: number];
   mark: [id: number, mark: SystemMark | undefined];
   /** 在星图上看整个星域或星座 */

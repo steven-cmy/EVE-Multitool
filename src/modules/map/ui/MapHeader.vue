@@ -49,7 +49,7 @@ import { getImageUrl } from '@/core/images/eis';
 import type { MapSystem } from '@/shared/route/types';
 import type { Universe } from '@/shared/route/universe';
 import type { Sovereignty } from '../domain/activity';
-import { starMapOf } from '../domain/starMapLink';
+import { starMapOf } from './starMapLink';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import HudButton from './HudButton.vue';
 import SecurityTag from './SecurityTag.vue';

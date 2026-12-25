@@ -36,7 +36,7 @@
       "none": "Non revendiqué"
     },
     "tabs": {
-      "info": "Infos",
+      "system": "Système",
       "route": "Route",
       "marks": "Repères",
       "mine": "Mes biens",
@@ -79,7 +79,7 @@
     },
     "actions": {
       "from": "Partir d'ici",
-      "via": "Ajouter une étape",
+      "via": "Insérer une étape",
       "to": "Aller ici",
       "avoid": "Éviter",
       "unavoid": "Ne plus éviter"
@@ -307,7 +307,8 @@
       },
       "summaryValue": "environ {total} ISK dans {systems} systèmes",
       "unplacedValue": "Environ {count} ISK de plus n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés.",
-      "valueNote": "La valeur ne compte pas les modules équipés ni le contenu des baies de drones ou de chasseurs ; la valeur réelle est donc plus élevée."
+      "valueNote": "La valeur ne compte pas les modules équipés ni le contenu des baies de drones ou de chasseurs ; la valeur réelle est donc plus élevée.",
+      "pick": "Choisissez les données à afficher dans le menu « {menu} », sous la carte."
     },
     "retry": "Réessayer",
     "sourceFailed": "Chargement impossible : {names}. Ces données manquent sur la carte et dans les détails ; cela ne veut pas dire qu’il n’y en a pas.",
@@ -377,8 +378,8 @@
       "options": "Options d’affichage",
       "here": "Ouvrir le système où se trouve votre personnage",
       "tabs": {
-        "list": "Objets",
-        "system": "Système"
+        "selected": "Sélection",
+        "list": "Objets"
       },
       "noInfo": "Aucune statistique pour ce système."
     },
@@ -668,7 +669,7 @@
     "avoided": "Évité",
     "header": {
       "destination": "Définir la destination [Ctrl+clic]",
-      "waypoint": "Ajouter un point de passage [Ctrl+Maj+clic]"
+      "waypoint": "Ajouter un point à la fin de la route [Ctrl+Maj+clic]"
     },
     "layout": {
       "splitNull": "Couleurs distinctes de -0.1 à -1.0",

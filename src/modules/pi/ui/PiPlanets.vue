@@ -255,7 +255,7 @@ const clear = () => {
 .pi-table td {
   padding: var(--s2) var(--s3);
   text-align: left;
-  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 </style>

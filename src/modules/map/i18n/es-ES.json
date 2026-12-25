@@ -36,7 +36,7 @@
       "none": "Sin reclamar"
     },
     "tabs": {
-      "info": "Información",
+      "system": "Sistema",
       "route": "Ruta",
       "marks": "Marcas",
       "mine": "Mío",
@@ -79,7 +79,7 @@
     },
     "actions": {
       "from": "Salir de aquí",
-      "via": "Añadir parada",
+      "via": "Insertar parada",
       "to": "Ir aquí",
       "avoid": "Evitar",
       "unavoid": "Dejar de evitar"
@@ -307,7 +307,8 @@
       },
       "summaryValue": "unos {total} ISK en {systems} sistemas",
       "unplacedValue": "Unos {count} ISK más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
-      "valueNote": "El valor no incluye los módulos equipados ni lo que hay en las bodegas de drones o cazas, así que el valor real es mayor."
+      "valueNote": "El valor no incluye los módulos equipados ni lo que hay en las bodegas de drones o cazas, así que el valor real es mayor.",
+      "pick": "Elige los datos que quieres ver en el menú «{menu}», debajo del mapa."
     },
     "retry": "Reintentar",
     "sourceFailed": "No se pudo cargar: {names}. Estos datos faltan en el mapa y en los detalles; no significa que no existan.",
@@ -377,8 +378,8 @@
       "options": "Opciones de visualización",
       "here": "Abrir el sistema donde está tu personaje",
       "tabs": {
-        "list": "Objetos",
-        "system": "Sistema"
+        "selected": "Selección",
+        "list": "Objetos"
       },
       "noInfo": "No hay estadísticas de este sistema."
     },
@@ -668,7 +669,7 @@
     "avoided": "Evitado",
     "header": {
       "destination": "Fijar destino [Ctrl+clic]",
-      "waypoint": "Añadir punto de ruta [Ctrl+Mayús+clic]"
+      "waypoint": "Añadir punto al final de la ruta [Ctrl+Mayús+clic]"
     },
     "layout": {
       "splitNull": "Colores distintos de -0.1 a -1.0",

@@ -241,7 +241,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
   flex-direction: column;
   gap: var(--s2);
   padding: var(--s3);
-  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border: 1px solid var(--line);
   border-radius: 6px;
   min-width: 0;
 }
@@ -271,7 +271,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
 .pi-table td {
   padding: var(--s2) var(--s3);
   text-align: left;
-  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .pi-table .num {

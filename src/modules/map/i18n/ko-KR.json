@@ -36,7 +36,7 @@
       "none": "주권 없음"
     },
     "tabs": {
-      "info": "정보",
+      "system": "항성계",
       "route": "경로",
       "marks": "표시",
       "mine": "내 것",
@@ -79,7 +79,7 @@
     },
     "actions": {
       "from": "출발지로",
-      "via": "경유지 추가",
+      "via": "경유지 삽입",
       "to": "목적지로",
       "avoid": "회피",
       "unavoid": "회피 해제"
@@ -307,7 +307,8 @@
       },
       "summaryValue": "{systems}개 항성계에 약 {total} ISK",
       "unplacedValue": "약 {count} ISK는 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
-      "valueNote": "장착된 모듈과 드론 베이·파이터 베이 안의 아이템은 평가액에 포함되지 않으므로 실제 가치는 더 높습니다."
+      "valueNote": "장착된 모듈과 드론 베이·파이터 베이 안의 아이템은 평가액에 포함되지 않으므로 실제 가치는 더 높습니다.",
+      "pick": "지도 아래 “{menu}” 메뉴에서 표시할 데이터를 선택하세요."
     },
     "retry": "다시 시도",
     "sourceFailed": "불러오지 못함: {names}. 지도와 상세 정보에 이 데이터가 빠져 있을 뿐, 없다는 뜻은 아닙니다.",
@@ -377,8 +378,8 @@
       "options": "표시 옵션",
       "here": "캐릭터가 있는 성계 열기",
       "tabs": {
-        "list": "개체",
-        "system": "항성계"
+        "selected": "선택",
+        "list": "개체"
       },
       "noInfo": "이 항성계의 통계가 없습니다."
     },
@@ -668,7 +669,7 @@
     "avoided": "회피",
     "header": {
       "destination": "목적지 설정 [Ctrl+클릭]",
-      "waypoint": "경유지 추가 [Ctrl+Shift+클릭]"
+      "waypoint": "경로 끝에 경유지 추가 [Ctrl+Shift+클릭]"
     },
     "layout": {
       "splitNull": "-0.1~-1.0 색상 구분",

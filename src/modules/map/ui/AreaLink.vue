@@ -14,6 +14,7 @@ export interface MapArea {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { starMapOfArea } from './starMapLink';
 
 /** 链接到星图上的星域或星座；已经在星图里时只移动视角，路线等保持不变 */
 const props = defineProps<{
@@ -25,8 +26,5 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ open: [area: MapArea] }>();
 const router = useRouter();
-const to = computed(() => ({
-  name: 'map',
-  query: { [props.area.kind]: props.area.id, ...(props.deep ? { view: '3d' } : {}) },
-}));
+const to = computed(() => starMapOfArea(props.area, props.deep));
 </script>

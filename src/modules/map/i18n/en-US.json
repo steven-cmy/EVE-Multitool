@@ -36,7 +36,7 @@
       "none": "Unclaimed"
     },
     "tabs": {
-      "info": "Info",
+      "system": "System",
       "route": "Route",
       "marks": "Marks",
       "mine": "Mine",
@@ -79,7 +79,7 @@
     },
     "actions": {
       "from": "Start here",
-      "via": "Add stop",
+      "via": "Insert stop",
       "to": "Go here",
       "avoid": "Avoid",
       "unavoid": "Stop avoiding"
@@ -307,7 +307,8 @@
       },
       "summaryValue": "about {total} ISK in {systems} systems",
       "unplacedValue": "About {count} ISK more could not be placed in a system (for example private structures you cannot read), so it is not drawn.",
-      "valueNote": "The value leaves out fitted modules and anything in drone or fighter bays, so the real value is higher."
+      "valueNote": "The value leaves out fitted modules and anything in drone or fighter bays, so the real value is higher.",
+      "pick": "Choose the data to show in the “{menu}” menu below the map."
     },
     "retry": "Retry",
     "sourceFailed": "Could not load: {names}. This data is missing from the map and details; it does not mean there is none.",
@@ -377,8 +378,8 @@
       "options": "Display options",
       "here": "Open the system your character is in",
       "tabs": {
-        "list": "Objects",
-        "system": "System"
+        "selected": "Selected",
+        "list": "Objects"
       },
       "noInfo": "No statistics are available for this system."
     },
@@ -668,7 +669,7 @@
     "avoided": "Avoided",
     "header": {
       "destination": "Set destination [Ctrl-click]",
-      "waypoint": "Add waypoint [Ctrl-Shift-click]"
+      "waypoint": "Add waypoint at the end of the route [Ctrl-Shift-click]"
     },
     "layout": {
       "splitNull": "Separate colours for -0.1 to -1.0",

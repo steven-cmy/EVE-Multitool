@@ -82,7 +82,7 @@
         @north="map?.faceNorth()"
       />
     </template>
-    <template v-if="tab === 'info'">
+    <template v-if="tab === 'selected'">
       <BodyPanel
         v-if="selectedBody"
         :body="selectedBody"
@@ -127,6 +127,7 @@
         @select="open"
         @from="(id) => plan('from', id)"
         @via="(id) => plan('via', id)"
+        @to="(id) => plan('to', id)"
         @avoid="(id) => plan('avoid', id)"
         @mark="setMark"
       />
@@ -148,7 +149,7 @@ import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import { distance, formatDistance } from '../domain/orbit';
 import type { SourceKey } from '../domain/sources';
-import { starMapOf } from '../domain/starMapLink';
+import { starMapOf } from './starMapLink';
 import {
   BODY_KINDS,
   loadSystemBodies,
@@ -163,6 +164,7 @@ import BodyOptions from './BodyOptions.vue';
 import BodyPanel from './BodyPanel.vue';
 import BodyStack from './BodyStack.vue';
 import HudButton from './HudButton.vue';
+import { mapMemory, useMapMemory } from './mapMemory';
 import MapHeader from './MapHeader.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import MapSearch from './MapSearch.vue';
@@ -187,6 +189,13 @@ const systemID = computed(
   () => Number(route.params.id) || Number(localStorage.getItem(LAST_KEY)) || JITA,
 );
 const queryID = (key: string) => Number(route.query[key]) || undefined;
+/** 从星图回到离开时的那个星系：视角和选中的都恢复。链接里另外选了别的就照链接 */
+const last = mapMemory.local;
+const back =
+  last?.system === systemID.value &&
+  (queryID('select') === last.selected || (mapMemory.crossed && !queryID('select')))
+    ? last
+    : undefined;
 
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
@@ -216,19 +225,21 @@ const selectedBody = computed(() => byID.value.get(selected.value ?? 0));
 const referenceBody = computed(() =>
   byID.value.get(reference.value ?? data.value?.system.starID ?? 0),
 );
-const PANELS = ['info', 'list', 'system'] as const;
+const PANELS = ['system', 'selected', 'list'] as const;
 type PanelID = (typeof PANELS)[number];
-const tab = ref<PanelID>(queryID('select') ? 'info' : 'system');
+const tab = ref<PanelID>(
+  PANELS.find((id) => id === back?.tab) ?? (queryID('select') ? 'selected' : 'system'),
+);
 const tabs = computed(() =>
   PANELS.map((id) => ({
     id,
-    label: i18n.t(id === 'info' ? 'map.tabs.info' : `map.local.tabs.${id}`),
+    label: i18n.t(id === 'system' ? 'map.tabs.system' : `map.local.tabs.${id}`),
   })),
 );
 /** 手机上面板在图下面，平时只留标签 */
-const sideOpen = ref(!window.matchMedia?.('(max-width: 900px)').matches);
-const hidden = ref<ReadonlySet<BodyKind>>(new Set());
-const labels = ref(true);
+const sideOpen = ref(mapMemory.side ?? !window.matchMedia?.('(max-width: 900px)').matches);
+const hidden = ref<ReadonlySet<BodyKind>>(last?.hidden ?? new Set());
+const labels = ref(last?.labels ?? true);
 const listed = computed(() =>
   (data.value?.bodies ?? []).filter((body) => !hidden.value.has(body.kind)),
 );
@@ -239,11 +250,13 @@ const container = ref<HTMLElement>();
 let map: SystemMap | undefined;
 /** 视角转了多少度，罗盘用 */
 const turn = ref(0);
-const mode = ref<MapMode>(route.query.view === '2d' ? '2d' : '3d');
+const mode = ref<MapMode>(
+  route.query.view === '2d' || (mapMemory.crossed && last?.mode === '2d') ? '2d' : '3d',
+);
 
 const select = (id: number, focus = false) => {
   selected.value = id;
-  tab.value = 'info';
+  tab.value = 'selected';
   if (focus) map?.focus(id);
 };
 /** 选中的实体、测距起点和 2D 写进地址栏，链接打开后看到的是同一个 */
@@ -389,20 +402,21 @@ const setMark = (id: number, mark: SystemMark | undefined) => {
 };
 
 let latest = 0;
-/** `fresh`：换了星系，要重新取景；否则（重试、换语言）保持当前视角 */
-const load = async (fresh: boolean) => {
+/** `fresh`：换了星系，要重新取景；否则（重试、换语言）保持当前视角。`framed`：视角已经恢复好了 */
+const load = async (fresh: boolean, framed = !fresh) => {
   const ticket = ++latest;
   const id = systemID.value;
   state.value = 'loading';
   if (fresh) {
     data.value = undefined;
     map?.setBodies([], false);
-    if (map) map.touched = false;
+    if (map) map.touched = framed;
   }
-  let framed = !fresh;
   try {
     const result = await loadSystemBodies(id, lang.value, (next) => {
       if (ticket !== latest) return;
+      // 图上已经有了：到齐再换，免得卫星等先消失又出现
+      if (!fresh && data.value && next.loading) return;
       data.value = next;
       map?.setBodies(next.bodies, !framed);
       framed = true;
@@ -466,17 +480,17 @@ watch(
     if (route.name !== 'system-map') return;
     selected.value = queryID('select');
     reference.value = queryID('ref');
-    tab.value = selected.value ? 'info' : 'system';
+    tab.value = selected.value ? 'selected' : 'system';
     void load(true);
     void loadActivity();
   },
 );
 watch([selected, reference], syncSelection);
-watch([selected, reference, mode], () => {
+const writeQuery = () =>
   router
     .replace({ name: 'system-map', params: { id: systemID.value }, query: queryNow() })
     .catch(() => undefined);
-});
+watch([selected, reference, mode], writeQuery);
 watch(mode, (next) => map?.setMode(next));
 watch([data, () => i18n.locale.value], syncSelection);
 watch([hidden, labels], () => {
@@ -501,11 +515,28 @@ onMounted(() => {
     colorOf,
   );
   map.setMode(mode.value);
-  selected.value = queryID('select');
-  reference.value = queryID('ref');
-  void load(true);
+  selected.value = back?.selected ?? queryID('select');
+  reference.value = back?.reference ?? queryID('ref');
+  const same = back?.mode === mode.value;
+  if (same) map.restore(back.view);
+  if (mode.value === '2d') void writeQuery();
+  void load(true, same);
   void loadWorld();
   void loadActivity();
+});
+useMapMemory(() => {
+  mapMemory.side = sideOpen.value;
+  if (!map) return;
+  mapMemory.local = {
+    system: systemID.value,
+    mode: mode.value,
+    view: map.saved,
+    tab: tab.value,
+    selected: selected.value,
+    reference: reference.value,
+    hidden: hidden.value,
+    labels: labels.value,
+  };
 });
 onBeforeUnmount(() => {
   latest++;
