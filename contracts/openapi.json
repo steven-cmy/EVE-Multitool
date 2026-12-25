@@ -367,6 +367,60 @@
         }
       }
     },
+    "/v1/intel/corporation/{id}/members": {
+      "get": {
+        "tags": [],
+        "summary": "军团现在的成员（角色 ID 和名称），来自 EveWho，按名称排列，每页 500 人。\n每页缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。",
+        "operationId": "corporation_members",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "军团 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "第几页，从 1 开始，默认 1，最大 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成员名单的一页",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpRoster"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不对"
+          },
+          "404": {
+            "description": "EveWho 没有这个军团"
+          },
+          "502": {
+            "description": "EveWho 取不到，也没有缓存"
+          },
+          "503": {
+            "description": "后端没有启用这个来源"
+          }
+        }
+      }
+    },
     "/v1/intel/corporation/{id}/moves": {
       "get": {
         "tags": [],
@@ -2529,6 +2583,23 @@
           }
         }
       },
+      "CorpMember": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "角色 ID"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CorpMove": {
         "type": "object",
         "required": [
@@ -2589,6 +2660,57 @@
           "stale": {
             "type": "boolean",
             "description": "上游暂时取不到，这是过期的缓存"
+          }
+        }
+      },
+      "CorpRoster": {
+        "type": "object",
+        "required": [
+          "members",
+          "page",
+          "pages",
+          "total",
+          "fetchedAt",
+          "source"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "取自 EveWho 的时间（秒）"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorpMember"
+            },
+            "description": "这一页的成员，按名称排列，最多 500 个"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "第几页，从 1 开始",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "一共几页",
+            "minimum": 0
+          },
+          "source": {
+            "type": "string",
+            "description": "固定为 `evewho`"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "上游暂时取不到，这是过期的缓存"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "EveWho 名单里的总人数",
+            "minimum": 0
           }
         }
       },

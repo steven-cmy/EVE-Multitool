@@ -9,6 +9,7 @@ import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { HISTORY_LIMIT, RECENT_DAYS } from '../domain/joins';
 import IntelBio from './IntelBio.vue';
+import IntelCorpRoster from './IntelCorpRoster.vue';
 import IntelDoctrineFits from './IntelDoctrineFits.vue';
 import IntelImage from './IntelImage.vue';
 import IntelMemberCorps from './IntelMemberCorps.vue';
@@ -17,6 +18,7 @@ import IntelProfileActions from './IntelProfileActions.vue';
 import IntelSearch from './IntelSearch.vue';
 import IntelSection from './IntelSection.vue';
 import { intelRoute } from './route';
+import { useCorpRoster } from './useCorpRoster';
 import { useFormat } from './useFormat';
 import { useIntelGroup, type GroupKind } from './useIntelGroup';
 import { useMemberCorps } from './useMemberCorps';
@@ -63,8 +65,7 @@ const memberTabs = computed(() => {
   if (kind.value === 'alliance' || !data || data.source === 'evewho') {
     tabs.push({ key: 'left', label: t('intel.recentDeparted') });
   }
-  // ESI 只公开联盟里有哪些军团，军团里有哪些角色要本军团授权才能读
-  if (kind.value === 'alliance') tabs.push({ key: 'members', label: t('intel.currentMembers') });
+  tabs.push({ key: 'members', label: t('intel.currentMembers') });
   return tabs;
 });
 const tab = computed({
@@ -86,10 +87,52 @@ const {
   failed: sizeFailed,
   people,
 } = useMemberCorps(corporations, onMembers, resolveNames);
+/** ESI 不公开军团里有哪些角色，名单来自 EveWho */
+const {
+  members: roster,
+  last: rosterPage,
+  loading: rosterLoading,
+  failed: rosterFailed,
+  missing: rosterMissing,
+  loadNext: loadMoreRoster,
+} = useCorpRoster(
+  computed(() => (kind.value === 'corporation' ? id.value : undefined)),
+  onMembers,
+);
+const eveWhoSource = (stale?: boolean) =>
+  stale ? `${t('intel.evewho')} · ${t('intel.cached')}` : t('intel.evewho');
 const recentSource = computed(() => {
   const data = recent.value.data;
   if (data?.source !== 'evewho') return `${t('intel.killsDb')} + ESI`;
-  return data.stale ? `${t('intel.evewho')} · ${t('intel.cached')}` : t('intel.evewho');
+  return eveWhoSource(data.stale);
+});
+/** 成员这一块现在显示的内容：来源、时间和读取状态 */
+const section = computed(() => {
+  if (!onMembers.value) {
+    const { data, at, loading, failed } = recent.value;
+    return {
+      source: recentSource.value,
+      asOf: data?.fetchedAt ?? at,
+      loading,
+      failed,
+      insufficient: !data?.checked,
+    };
+  }
+  if (kind.value === 'alliance') {
+    const { at, loading, failed } = info.value;
+    return {
+      source: 'ESI',
+      asOf: at,
+      loading: loading || (!!corporations.value && !named.value),
+      failed,
+    };
+  }
+  const page = rosterPage.value;
+  return {
+    source: eveWhoSource(page?.stale),
+    asOf: page && page.fetchedAt * 1000,
+    loading: !page && rosterLoading.value,
+  };
 });
 </script>
 
@@ -149,14 +192,7 @@ const recentSource = computed(() => {
         <IntelBio v-if="info.data?.kind === 'corporation'" :text="info.data.description" />
       </IntelSection>
 
-      <IntelSection
-        :title="$t('intel.memberSection')"
-        :source="onMembers ? 'ESI' : recentSource"
-        :as-of="onMembers ? info.at : (recent.data?.fetchedAt ?? recent.at)"
-        :loading="onMembers ? info.loading || (!!corporations && !named) : recent.loading"
-        :failed="onMembers ? info.failed : recent.failed"
-        :insufficient="!onMembers && !recent.data?.checked"
-      >
+      <IntelSection :title="$t('intel.memberSection')" v-bind="section">
         <template #head>
           <n-radio-group v-model:value="tab" size="small" name="intel-members">
             <n-radio-button v-for="entry in memberTabs" :key="entry.key" :value="entry.key">
@@ -164,8 +200,20 @@ const recentSource = computed(() => {
             </n-radio-button>
           </n-radio-group>
         </template>
+        <template v-if="onMembers && kind === 'corporation'">
+          <p v-if="rosterMissing" class="intel-muted">{{ $t('intel.rosterMissing') }}</p>
+          <IntelCorpRoster
+            v-else
+            :key="id"
+            :members="roster"
+            :total="rosterPage?.total ?? 0"
+            :loading="rosterLoading"
+            :failed="rosterFailed"
+            @more="loadMoreRoster"
+          />
+        </template>
         <IntelMemberCorps
-          v-if="onMembers && corporations"
+          v-else-if="onMembers && corporations"
           :corporations="corporations"
           :sizes="sizes"
           :read="read"
@@ -174,7 +222,7 @@ const recentSource = computed(() => {
           :people="people"
           :name-of="nameOf"
         />
-        <template v-else-if="recent.data">
+        <template v-else-if="!onMembers && recent.data">
           <p v-if="recent.data.source === 'evewho'" class="intel-muted">
             {{ $t('intel.evewhoNote') }}
           </p>
