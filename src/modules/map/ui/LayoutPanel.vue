@@ -110,7 +110,8 @@ const regions = computed(() =>
   gap: var(--s3);
   width: 290px;
   max-width: calc(100vw - 32px);
-  max-height: 55dvh;
+  /* 图矮时留出下面几排按钮，多的在里面滚动 */
+  max-height: min(55dvh, 100cqh - 130px);
   overflow-y: auto;
   margin-bottom: var(--s1);
   padding: var(--s3);

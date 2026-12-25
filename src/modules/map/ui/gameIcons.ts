@@ -9,8 +9,6 @@ export type GameIconName =
   | `layout-${GroupLevel}`
   | `links-${LinkScope}`
   | `bridges-${BridgeLayer}`
-  | '2d'
-  | '3d'
   | 'destination'
   | 'focus'
   | 'more'
