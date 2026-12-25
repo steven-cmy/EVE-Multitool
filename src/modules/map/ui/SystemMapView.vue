@@ -1,12 +1,12 @@
 <template>
-  <section class="panel">
-    <header class="panel-head">
+  <section class="map-view" :class="full ? 'page-fill bleed' : 'panel'">
+    <header :class="full ? 'sr-only' : 'panel-head'">
       <span class="panel-kicker">{{ $t('map.kicker') }}</span>
       <h1>
         {{ $t('map.local.title') }}<template v-if="systemName"> · {{ systemName }}</template>
       </h1>
     </header>
-    <div class="panel-body">
+    <div :class="full ? 'fill' : 'panel-body'">
       <div class="toolbar">
         <SystemPicker
           class="picker"
@@ -56,12 +56,21 @@
               tabindex="0"
               :aria-label="$t('map.local.title')"
             />
-            <MapCompass class="compass" :turn="turn" @north="map?.faceNorth()" />
+            <div class="view-bar">
+              <MapCompass :turn="turn" @north="map?.faceNorth()" />
+              <FullButton v-model="full" />
+            </div>
           </div>
           <p v-if="data?.loading || state === 'loading'" class="stage-note" role="status">
             {{ $t('map.local.loading') }}
           </p>
-          <p class="hint muted">{{ $t('map.local.hint') }}</p>
+          <p class="hint muted">
+            {{ $t('map.local.hint') }}
+            <template v-if="full">
+              <span :title="$t('app.disclaimer')">© CCP hf.</span>
+              <router-link :to="{ name: 'about' }">{{ $t('about.title') }}</router-link>
+            </template>
+          </p>
         </div>
         <aside class="side">
           <n-tabs v-model:value="tab" type="line" size="small">
@@ -144,11 +153,13 @@ import type { MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import BodyList from './BodyList.vue';
 import BodyPanel from './BodyPanel.vue';
+import FullButton from './FullButton.vue';
 import MapCompass from './MapCompass.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import { SystemMap } from './systemMap';
 import SystemPanel from './SystemPanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useFullView } from './useFullView';
 import { useSources } from './useSources';
 
 const LAST_KEY = 'map.lastSystem';
@@ -230,6 +241,7 @@ const plan = (key: 'from' | 'via' | 'to' | 'avoid', id: number) =>
 
 // ---------- 右键菜单 ----------
 const menu = ref<InstanceType<typeof MapMenu>>();
+const full = useFullView(() => !!menu.value?.close());
 const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
   const t = i18n.t;
   const body = byID.value.get(id ?? 0);
@@ -465,10 +477,35 @@ onBeforeUnmount(() => {
 .frame {
   position: relative;
 }
-.compass {
+/* 位置和星图右下角一样 */
+.view-bar {
   position: absolute;
   right: var(--s2);
-  bottom: var(--s2);
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s1);
+}
+/* 全屏：图占满剩下的高度 */
+.map-view.page-fill,
+.fill,
+.fill .stage {
+  display: flex;
+  flex-direction: column;
+}
+.fill {
+  flex: 1;
+  min-height: 0;
+  padding: var(--s2);
+}
+.fill .layout {
+  flex: 1;
+  min-height: 0;
+}
+.fill .frame {
+  flex: 1;
+  min-height: 0;
 }
 .stage-note {
   position: absolute;
@@ -491,6 +528,13 @@ onBeforeUnmount(() => {
 .muted {
   color: var(--muted);
 }
+.fill .canvas {
+  height: 100%;
+  min-height: 0;
+}
+.fill .side {
+  max-height: none;
+}
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -500,6 +544,15 @@ onBeforeUnmount(() => {
   }
   .side {
     max-height: none;
+  }
+  .fill .layout {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .fill .canvas {
+    height: 100%;
+  }
+  .fill .side {
+    max-height: 35dvh;
   }
 }
 </style>

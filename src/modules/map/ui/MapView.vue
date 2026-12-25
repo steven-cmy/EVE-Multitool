@@ -1,344 +1,369 @@
 <template>
-  <section class="page-fill bleed map-page" :class="{ closed: !sideOpen }">
-    <h1 class="sr-only">{{ $t('map.title') }}</h1>
-    <div class="stage">
-      <div ref="container" class="canvas" role="application" :aria-label="$t('map.title')">
-        <div ref="overlay" class="overlay" />
-      </div>
-      <div class="hud top">
-        <div class="notices">
-          <p v-if="failed" role="alert">{{ $t('map.failed') }}</p>
-          <p v-if="sharedError" role="alert" data-test="shared-error">
-            {{ $t(`map.share.error.${sharedError}`) }}
-          </p>
-          <p v-if="heatFailed && coloringID === 'kills' && period !== 1" role="alert">
-            {{ $t('map.heat.unavailable') }}
-          </p>
-          <p v-else-if="heat?.partialSince && coloringID === 'kills' && period !== 1">
-            {{
-              $t('map.heat.partial', { since: new Date(heat.partialSince * 1000).toLocaleString() })
-            }}
-          </p>
-          <p v-if="coloringID === 'kills' && period === 1">{{ $t('map.heat.oneHour') }}</p>
-          <p v-if="extraHeatFailed && extraHours.length" role="alert">
-            {{ $t('map.heat.unavailable') }}
-          </p>
-          <p v-else-if="extraPartialSince">
-            {{
-              $t('map.heat.partial', { since: new Date(extraPartialSince * 1000).toLocaleString() })
-            }}
-          </p>
-          <p v-if="failedSources.length" role="alert" data-test="source-failed">
-            {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
-            <n-button size="tiny" @click="ensureSources(failedSources)">{{
-              $t('map.retry')
-            }}</n-button>
-          </p>
-          <p v-if="landmarksFailed" role="alert">
-            {{ $t('map.sourceFailed', { names: $t('map.landmark.title') }) }}
-            <n-button size="tiny" @click="fetchLandmarks">{{ $t('map.retry') }}</n-button>
-          </p>
-          <template v-if="coloringID === 'entity'">
-            <p v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</p>
-            <p v-else-if="entityState === 'notFound'" role="alert">
-              {{ $t('map.entity.notFound') }}
-            </p>
-            <p v-else-if="entityState === 'failed'" role="alert">{{ $t('map.entity.failed') }}</p>
-            <p v-else-if="entityState === 'ready' && entity" role="status">
-              {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
-              <template v-if="entity.incomplete">{{ $t('map.entity.incomplete') }}</template>
-            </p>
-          </template>
-        </div>
-        <template v-if="universe">
-          <MapHeader
-            :universe="universe"
-            :system="systems.get(selected ?? 0)"
-            :chosen="chosen"
-            :sovereignty="sourceValues.sovereignty"
-            @area="openArea"
-            @destination="setDestination"
-            @waypoint="appendStop"
-          />
-          <div class="search" @keydown.esc="searchOpen = false">
-            <SystemPicker
-              v-if="searchOpen"
-              ref="searchBox"
-              :systems="systems"
-              :placeholder="$t('map.search')"
-              :landmarks="landmarks"
-              @update:value="(id: number | undefined) => found(id && (() => select(id, true)))"
-              @landmark="(id) => found(() => openLandmark(id, true))"
-              @blur="searchOpen = false"
-            />
-            <HudButton
-              v-else
-              game="search"
-              :size="16"
-              :label="$t('map.search')"
-              :expanded="false"
-              data-test="map-search"
-              @click="openSearch"
-            />
+  <section class="map-view" :class="full ? 'page-fill bleed' : 'panel'">
+    <header :class="full ? 'sr-only' : 'panel-head'">
+      <span class="panel-kicker">{{ $t('map.kicker') }}</span>
+      <h1>{{ $t('map.title') }}</h1>
+    </header>
+    <div :class="full ? 'fill' : 'panel-body'">
+      <div class="map-page" :class="{ closed: !sideOpen, full }">
+        <div class="stage">
+          <div ref="container" class="canvas" role="application" :aria-label="$t('map.title')">
+            <div ref="overlay" class="overlay" />
           </div>
-        </template>
-      </div>
-      <div v-if="universe" class="hud bottom">
-        <div class="corner">
-          <MapLegend
-            :entries="legend ?? []"
-            :scale="typeof coloring.legend === 'function' && !coloring.list"
-            :camps="campLegend"
-            :notes="mergeNotes"
-          />
-          <LayoutPanel
-            v-if="moreOpen"
-            v-model:level="groupLevel"
-            v-model:bridges="bridges.settings.show"
-            :names="labelSettings"
-            :chosen="chosen.length > 0"
-            @close="moreOpen = false"
-          />
-          <MapLayoutBar
-            v-model:level="groupLevel"
-            v-model:open="layoutOpen"
-            v-model:more="moreOpen"
-          />
-        </div>
-        <MapModeBar
-          v-model:open="modeOpen"
-          :coloring="coloring.id"
-          :variant="variant"
-          @pick="chooseColoring"
-        >
-          <template v-if="tunable" #default>
-            <template v-if="coloringID === 'camps'">
-              <n-radio-group
-                v-model:value="gateCamps.settings.range"
-                size="small"
-                name="map-camp-range"
-                :aria-label="$t('map.camp.range')"
-              >
-                <n-radio-button v-for="hours in CAMP_RANGES" :key="hours" :value="hours">{{
-                  $t('map.camp.hours', { hours })
-                }}</n-radio-button>
-              </n-radio-group>
-              <label class="field">
-                <span>{{ $t('map.camp.leastHeat') }}</span>
-                <n-select
-                  v-model:value="gateCamps.settings.heat"
-                  size="small"
-                  :options="heatOptions"
-                  data-test="camp-heat"
-                />
-              </label>
-            </template>
-            <template v-else-if="coloringID === 'entity'">
-              <n-input
-                v-model:value="entityText"
-                size="small"
-                class="entity-input"
-                :placeholder="$t('map.entity.placeholder')"
-                :aria-label="$t('map.entity.placeholder')"
-                @keyup.enter="searchEntity"
+          <div class="hud top">
+            <div class="notices">
+              <p v-if="failed" role="alert">{{ $t('map.failed') }}</p>
+              <p v-if="sharedError" role="alert" data-test="shared-error">
+                {{ $t(`map.share.error.${sharedError}`) }}
+              </p>
+              <p v-if="heatFailed && coloringID === 'kills' && period !== 1" role="alert">
+                {{ $t('map.heat.unavailable') }}
+              </p>
+              <p v-else-if="heat?.partialSince && coloringID === 'kills' && period !== 1">
+                {{
+                  $t('map.heat.partial', {
+                    since: new Date(heat.partialSince * 1000).toLocaleString(),
+                  })
+                }}
+              </p>
+              <p v-if="coloringID === 'kills' && period === 1">{{ $t('map.heat.oneHour') }}</p>
+              <p v-if="extraHeatFailed && extraHours.length" role="alert">
+                {{ $t('map.heat.unavailable') }}
+              </p>
+              <p v-else-if="extraPartialSince">
+                {{
+                  $t('map.heat.partial', {
+                    since: new Date(extraPartialSince * 1000).toLocaleString(),
+                  })
+                }}
+              </p>
+              <p v-if="failedSources.length" role="alert" data-test="source-failed">
+                {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
+                <n-button size="tiny" @click="ensureSources(failedSources)">{{
+                  $t('map.retry')
+                }}</n-button>
+              </p>
+              <p v-if="landmarksFailed" role="alert">
+                {{ $t('map.sourceFailed', { names: $t('map.landmark.title') }) }}
+                <n-button size="tiny" @click="fetchLandmarks">{{ $t('map.retry') }}</n-button>
+              </p>
+              <template v-if="coloringID === 'entity'">
+                <p v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</p>
+                <p v-else-if="entityState === 'notFound'" role="alert">
+                  {{ $t('map.entity.notFound') }}
+                </p>
+                <p v-else-if="entityState === 'failed'" role="alert">
+                  {{ $t('map.entity.failed') }}
+                </p>
+                <p v-else-if="entityState === 'ready' && entity" role="status">
+                  {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
+                  <template v-if="entity.incomplete">{{ $t('map.entity.incomplete') }}</template>
+                </p>
+              </template>
+            </div>
+            <template v-if="universe">
+              <MapHeader
+                :universe="universe"
+                :system="systems.get(selected ?? 0)"
+                :chosen="chosen"
+                :sovereignty="sourceValues.sovereignty"
+                @area="openArea"
+                @destination="setDestination"
+                @waypoint="appendStop"
               />
-              <n-button size="small" :loading="entityState === 'loading'" @click="searchEntity">{{
-                $t('map.entity.search')
-              }}</n-button>
-              <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
-                <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
-                  $t('map.entity.days', { days })
-                }}</n-radio-button>
-              </n-radio-group>
+              <div class="search">
+                <SystemPicker
+                  v-if="searchOpen"
+                  ref="searchBox"
+                  :systems="systems"
+                  :placeholder="$t('map.search')"
+                  :landmarks="landmarks"
+                  @update:value="(id: number | undefined) => found(id && (() => select(id, true)))"
+                  @landmark="(id) => found(() => openLandmark(id, true))"
+                  @blur="searchOpen = false"
+                />
+                <HudButton
+                  v-else
+                  game="search"
+                  :size="16"
+                  :label="$t('map.search')"
+                  :expanded="false"
+                  data-test="map-search"
+                  @click="openSearch"
+                />
+              </div>
             </template>
-            <template v-else>
-              <n-radio-group v-model:value="period" size="small" name="map-period">
-                <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
-                  $t(`map.heat.period${hours}`)
-                }}</n-radio-button>
-              </n-radio-group>
-              <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
-                $t('map.heat.playersOnly')
-              }}</n-checkbox>
-            </template>
-          </template>
-        </MapModeBar>
-        <MapViewBar
-          v-model:mode="mode"
-          :turn="turn"
-          @go="(id) => select(id, true)"
-          @recenter="recenter"
-          @north="map?.faceNorth()"
-        />
-        <p class="fine">{{ $t('map.finePrint') }}</p>
-      </div>
-      <p v-if="!universe && !failed" class="stage-note" role="status">{{ $t('map.loading') }}</p>
-    </div>
-    <aside class="side" :aria-label="$t('map.panels.label')">
-      <div class="tabs">
-        <div role="tablist" :aria-label="$t('map.panels.label')">
-          <button
-            v-for="id in PANELS"
-            :id="`map-tab-${id}`"
-            :key="id"
-            type="button"
-            role="tab"
-            :aria-selected="panel === id"
-            aria-controls="map-side"
-            :class="{ on: panel === id }"
-            :data-test="`panel-${id}`"
-            @click="show(id)"
-          >
-            {{ panelLabel(id) }}
-          </button>
-        </div>
-        <HudButton
-          class="fold"
-          :icon="sideOpen ? LayoutSidebarRightCollapse : LayoutSidebarRightExpand"
-          :label="$t(sideOpen ? 'map.panels.hide' : 'map.panels.show')"
-          :expanded="sideOpen"
-          data-test="side-toggle"
-          @click="sideOpen = !sideOpen"
-        />
-      </div>
-      <div
-        v-if="sideOpen && universe && graph"
-        id="map-side"
-        class="side-body"
-        role="tabpanel"
-        :aria-labelledby="`map-tab-${panel}`"
-      >
-        <template v-if="panel === 'info'">
-          <LandmarkPanel
-            v-if="landmark"
-            :landmark="landmark"
-            :flat="mode === '2d'"
-            @focus="(id) => map?.focusLandmark(id)"
-          />
-          <AreaPanel
-            v-else-if="area"
-            :area="area"
-            :universe="universe"
-            :lang="lang"
-            @area="openArea"
-            @select="(id) => select(id, true)"
-          />
-          <SystemPanel
-            v-else-if="selected"
-            ref="detail"
-            :universe="universe"
-            :graph="graph"
-            :system-id="selected"
-            :lang="lang"
-            :mode="detailMode"
-            :sovereignty="sourceValues.sovereignty"
-            :kills="sourceValues.kills"
-            :period="extraHours[0] ?? period"
-            :heat="extraHours[0] ? extraHeat[extraHours[0]] : heat"
-            :jumps="sourceValues.jumps"
-            :sources="sourceValues"
-            :entity="coloringID === 'entity' ? entity?.systems : undefined"
-            :mine="mineTotals"
-            :mark="marks[selected]"
-            @select="(id) => select(id, true)"
-            @from="planFrom"
-            @via="planVia"
-            @to="planTo"
-            @avoid="planAvoid"
-            @mark="setMark"
-            @area="openArea"
-          />
-          <div v-else class="muted" data-test="nothing-selected">
-            <p>{{ $t('map.detail.empty') }}</p>
-            <p>{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
           </div>
-          <section v-if="coloringID === 'camps'" class="mode-part">
-            <h3>{{ $t('map.color.camps') }}</h3>
-            <CampPanel
-              :state="gateCamps"
-              :universe="universe"
-              :within="chosenSystems"
-              @select="(id) => select(id, true)"
+          <div v-if="universe" class="hud bottom">
+            <div class="corner">
+              <MapLegend
+                :entries="legend ?? []"
+                :scale="typeof coloring.legend === 'function' && !coloring.list"
+                :camps="campLegend"
+                :notes="mergeNotes"
+              />
+              <LayoutPanel
+                v-if="moreOpen"
+                v-model:level="groupLevel"
+                v-model:bridges="bridges.settings.show"
+                :names="labelSettings"
+                :chosen="chosen.length > 0"
+                @close="moreOpen = false"
+              />
+              <MapLayoutBar
+                v-model:level="groupLevel"
+                v-model:open="layoutOpen"
+                v-model:more="moreOpen"
+              />
+            </div>
+            <MapModeBar
+              v-model:open="modeOpen"
+              :coloring="coloring.id"
+              :variant="variant"
+              @pick="chooseColoring"
+            >
+              <template v-if="tunable" #default>
+                <template v-if="coloringID === 'camps'">
+                  <n-radio-group
+                    v-model:value="gateCamps.settings.range"
+                    size="small"
+                    name="map-camp-range"
+                    :aria-label="$t('map.camp.range')"
+                  >
+                    <n-radio-button v-for="hours in CAMP_RANGES" :key="hours" :value="hours">{{
+                      $t('map.camp.hours', { hours })
+                    }}</n-radio-button>
+                  </n-radio-group>
+                  <label class="field">
+                    <span>{{ $t('map.camp.leastHeat') }}</span>
+                    <n-select
+                      v-model:value="gateCamps.settings.heat"
+                      size="small"
+                      :options="heatOptions"
+                      data-test="camp-heat"
+                    />
+                  </label>
+                </template>
+                <template v-else-if="coloringID === 'entity'">
+                  <n-input
+                    v-model:value="entityText"
+                    size="small"
+                    class="entity-input"
+                    :placeholder="$t('map.entity.placeholder')"
+                    :aria-label="$t('map.entity.placeholder')"
+                    @keyup.enter="searchEntity"
+                  />
+                  <n-button
+                    size="small"
+                    :loading="entityState === 'loading'"
+                    @click="searchEntity"
+                    >{{ $t('map.entity.search') }}</n-button
+                  >
+                  <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
+                    <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
+                      $t('map.entity.days', { days })
+                    }}</n-radio-button>
+                  </n-radio-group>
+                </template>
+                <template v-else>
+                  <n-radio-group v-model:value="period" size="small" name="map-period">
+                    <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
+                      $t(`map.heat.period${hours}`)
+                    }}</n-radio-button>
+                  </n-radio-group>
+                  <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
+                    $t('map.heat.playersOnly')
+                  }}</n-checkbox>
+                </template>
+              </template>
+            </MapModeBar>
+            <MapViewBar
+              v-model:mode="mode"
+              v-model:full="full"
+              :turn="turn"
+              @go="(id) => select(id, true)"
+              @recenter="recenter"
+              @north="map?.faceNorth()"
             />
-          </section>
-        </template>
-        <SharedPreview
-          v-else-if="panel === 'route' && preview && shared"
-          :plan="plan"
-          :universe="universe"
-          :draft="shared.draft"
-          :avoid="avoid"
-          :camped="sharedCamped"
-          :bridges="sharedBridges"
-          @accept="importShared"
-          @dismiss="dismissShared"
-          @select="(id) => select(id, true)"
-        />
-        <NavPanel
-          v-else-if="panel === 'route' && nav.active.value"
-          :nav="nav"
-          :universe="universe"
-          :camps="gateCamps"
-          :lang="lang"
-          @select="(id) => select(id, true)"
-        />
-        <RoutePanel
-          v-else-if="panel === 'route'"
-          :plan="plan"
-          :nav="nav"
-          :universe="universe"
-          :mode="routeMode"
-          :can-hand-back="canHandBack"
-          v-model:share-bridges="shareBridges"
-          :share-link="shareLink"
-          :kills="sourceValues.kills"
-          @mode="(value) => (routeMode = value)"
-          @select="(id) => select(id, true)"
-          @hand-back="handBack"
-        >
-          <template #stops>
-            <RouteStops v-bind="stopProps" v-on="stopEvents" />
-            <CampRoute
-              :state="gateCamps"
+            <p class="fine">
+              {{ $t('map.finePrint') }}
+              <template v-if="full">
+                <span :title="$t('app.disclaimer')">© CCP hf.</span>
+                <router-link :to="{ name: 'about' }">{{ $t('about.title') }}</router-link>
+              </template>
+            </p>
+          </div>
+          <p v-if="!universe && !failed" class="stage-note" role="status">
+            {{ $t('map.loading') }}
+          </p>
+        </div>
+        <aside class="side" :aria-label="$t('map.panels.label')">
+          <div class="tabs">
+            <div role="tablist" :aria-label="$t('map.panels.label')">
+              <button
+                v-for="id in PANELS"
+                :id="`map-tab-${id}`"
+                :key="id"
+                type="button"
+                role="tab"
+                :aria-selected="panel === id"
+                aria-controls="map-side"
+                :class="{ on: panel === id }"
+                :data-test="`panel-${id}`"
+                @click="show(id)"
+              >
+                {{ panelLabel(id) }}
+              </button>
+            </div>
+            <HudButton
+              class="fold"
+              :icon="sideOpen ? LayoutSidebarRightCollapse : LayoutSidebarRightExpand"
+              :label="$t(sideOpen ? 'map.panels.hide' : 'map.panels.show')"
+              :expanded="sideOpen"
+              data-test="side-toggle"
+              @click="sideOpen = !sideOpen"
+            />
+          </div>
+          <div
+            v-if="sideOpen && universe && graph"
+            id="map-side"
+            class="side-body"
+            role="tabpanel"
+            :aria-labelledby="`map-tab-${panel}`"
+          >
+            <template v-if="panel === 'info'">
+              <LandmarkPanel
+                v-if="landmark"
+                :landmark="landmark"
+                :flat="mode === '2d'"
+                @focus="(id) => map?.focusLandmark(id)"
+              />
+              <AreaPanel
+                v-else-if="area"
+                :area="area"
+                :universe="universe"
+                :lang="lang"
+                @area="openArea"
+                @select="(id) => select(id, true)"
+              />
+              <SystemPanel
+                v-else-if="selected"
+                ref="detail"
+                :universe="universe"
+                :graph="graph"
+                :system-id="selected"
+                :lang="lang"
+                :mode="detailMode"
+                :sovereignty="sourceValues.sovereignty"
+                :kills="sourceValues.kills"
+                :period="extraHours[0] ?? period"
+                :heat="extraHours[0] ? extraHeat[extraHours[0]] : heat"
+                :jumps="sourceValues.jumps"
+                :sources="sourceValues"
+                :entity="coloringID === 'entity' ? entity?.systems : undefined"
+                :mine="mineTotals"
+                :mark="marks[selected]"
+                @select="(id) => select(id, true)"
+                @from="planFrom"
+                @via="planVia"
+                @to="planTo"
+                @avoid="planAvoid"
+                @mark="setMark"
+                @area="openArea"
+              />
+              <div v-else class="muted" data-test="nothing-selected">
+                <p>{{ $t('map.detail.empty') }}</p>
+                <p>{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
+              </div>
+              <section v-if="coloringID === 'camps'" class="mode-part">
+                <h3>{{ $t('map.color.camps') }}</h3>
+                <CampPanel
+                  :state="gateCamps"
+                  :universe="universe"
+                  :within="chosenSystems"
+                  @select="(id) => select(id, true)"
+                />
+              </section>
+            </template>
+            <SharedPreview
+              v-else-if="panel === 'route' && preview && shared"
               :plan="plan"
               :universe="universe"
-              :graph="plan.graph.value ?? graph"
-              :mode="routeMode"
+              :draft="shared.draft"
               :avoid="avoid"
+              :camped="sharedCamped"
+              :bridges="sharedBridges"
+              @accept="importShared"
+              @dismiss="dismissShared"
               @select="(id) => select(id, true)"
             />
-          </template>
-        </RoutePanel>
-        <BridgePanel
-          v-else-if="panel === 'bridges'"
-          :state="bridges"
-          :universe="universe"
-          @select="(id) => select(id, true)"
-        />
-        <MinePanel
-          v-else-if="panel === 'mine'"
-          :holdings="holdings"
-          :variant="mineKind"
-          :universe="universe"
-          @select="(id) => select(id, true)"
-          @variant="chooseMine"
-        />
-        <template v-else>
-          <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
-          <ul v-else class="marks">
-            <li v-for="row in markList" :key="row.system.id">
-              <button type="button" @click="select(row.system.id, true)">
-                {{ row.system.name }}
-              </button>
-              <span class="muted">{{ row.note }}</span>
-              <n-button size="tiny" @click="setMark(row.system.id, undefined)">{{
-                $t('map.marks.remove')
-              }}</n-button>
-            </li>
-          </ul>
-        </template>
+            <NavPanel
+              v-else-if="panel === 'route' && nav.active.value"
+              :nav="nav"
+              :universe="universe"
+              :camps="gateCamps"
+              :lang="lang"
+              @select="(id) => select(id, true)"
+            />
+            <RoutePanel
+              v-else-if="panel === 'route'"
+              :plan="plan"
+              :nav="nav"
+              :universe="universe"
+              :mode="routeMode"
+              :can-hand-back="canHandBack"
+              v-model:share-bridges="shareBridges"
+              :share-link="shareLink"
+              :kills="sourceValues.kills"
+              @mode="(value) => (routeMode = value)"
+              @select="(id) => select(id, true)"
+              @hand-back="handBack"
+            >
+              <template #stops>
+                <RouteStops v-bind="stopProps" v-on="stopEvents" />
+                <CampRoute
+                  :state="gateCamps"
+                  :plan="plan"
+                  :universe="universe"
+                  :graph="plan.graph.value ?? graph"
+                  :mode="routeMode"
+                  :avoid="avoid"
+                  @select="(id) => select(id, true)"
+                />
+              </template>
+            </RoutePanel>
+            <BridgePanel
+              v-else-if="panel === 'bridges'"
+              :state="bridges"
+              :universe="universe"
+              @select="(id) => select(id, true)"
+            />
+            <MinePanel
+              v-else-if="panel === 'mine'"
+              :holdings="holdings"
+              :variant="mineKind"
+              :universe="universe"
+              @select="(id) => select(id, true)"
+              @variant="chooseMine"
+            />
+            <template v-else>
+              <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
+              <ul v-else class="marks">
+                <li v-for="row in markList" :key="row.system.id">
+                  <button type="button" @click="select(row.system.id, true)">
+                    {{ row.system.name }}
+                  </button>
+                  <span class="muted">{{ row.note }}</span>
+                  <n-button size="tiny" @click="setMark(row.system.id, undefined)">{{
+                    $t('map.marks.remove')
+                  }}</n-button>
+                </li>
+              </ul>
+            </template>
+          </div>
+        </aside>
       </div>
-    </aside>
+    </div>
     <MapMenu ref="menu" />
   </section>
 </template>
@@ -448,6 +473,7 @@ import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
 import { useBridges } from './useBridges';
+import { useFullView } from './useFullView';
 import { useGateCamps } from './useGateCamps';
 import { useHeatOptions } from './useHeatOptions';
 import { useHoldings } from './useHoldings';
@@ -1513,6 +1539,13 @@ const planAvoid = (id: number) => (avoid.value = [...new Set([...avoid.value, id
 
 /** 右键菜单（触屏长按） */
 const menu = ref<InstanceType<typeof MapMenu>>();
+/** Esc 一次关一个 */
+const full = useFullView(() => {
+  if (menu.value?.close()) return true;
+  const open = [searchOpen, modeOpen, moreOpen].find((state) => state.value);
+  if (open) open.value = false;
+  return !!open;
+});
 const detail = ref<InstanceType<typeof SystemPanel>>();
 const sendWaypoint = async (id: number, append: boolean) => {
   // 结果和授权提示显示在右侧这个星系的详情里
@@ -1787,11 +1820,31 @@ onBeforeUnmount(() => map?.dispose());
 </script>
 
 <style scoped>
+.map-view.page-fill,
+.fill {
+  display: flex;
+  flex-direction: column;
+}
+.fill {
+  flex: 1;
+  min-height: 0;
+}
 .map-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 370px;
+  height: min(72vh, 820px);
+  min-height: 360px;
   overflow: hidden;
   background: #0b0f16;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.map-page.full {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
 }
 .map-page.closed {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1867,6 +1920,9 @@ onBeforeUnmount(() => map?.dispose());
   color: #8d97a8;
   background: rgb(11 15 22 / 0.8);
   pointer-events: none;
+}
+.fine a {
+  pointer-events: auto;
 }
 .field {
   display: flex;
@@ -2036,7 +2092,7 @@ onBeforeUnmount(() => map?.dispose());
   }
   .bottom :deep(.modes) {
     grid-column: 1 / -1;
-    justify-self: center;
+    min-width: 0;
     order: 1;
   }
   .fine {
@@ -2057,6 +2113,10 @@ onBeforeUnmount(() => map?.dispose());
   .map-page,
   .map-page.closed {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 62vh auto;
+    height: auto;
+  }
+  .map-page.full {
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .side {
@@ -2066,7 +2126,7 @@ onBeforeUnmount(() => map?.dispose());
   .closed [role='tablist'] {
     display: flex;
   }
-  .side-body {
+  .full .side-body {
     max-height: 45dvh;
   }
   .fold {

@@ -580,6 +580,10 @@
       "sovereignty": "領有権",
       "personal": "マイデータ"
     },
+    "full": {
+      "enter": "全画面",
+      "exit": "全画面を終了"
+    },
     "where": {
       "label": "視点",
       "selected": "選択中のものを中央に表示して視点をリセット",

@@ -580,6 +580,10 @@
       "sovereignty": "소버린티",
       "personal": "내 정보"
     },
+    "full": {
+      "enter": "전체 화면",
+      "exit": "전체 화면 종료"
+    },
     "where": {
       "label": "시점",
       "selected": "선택한 대상을 가운데로 맞추고 시점 초기화",

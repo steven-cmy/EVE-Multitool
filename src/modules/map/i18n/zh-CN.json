@@ -580,6 +580,10 @@
       "sovereignty": "主权",
       "personal": "我的"
     },
+    "full": {
+      "enter": "全屏",
+      "exit": "退出全屏"
+    },
     "where": {
       "label": "视角",
       "selected": "将选中的置中并重置视角",
