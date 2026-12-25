@@ -151,8 +151,6 @@ export function campDetour(legs: readonly GatePair[]): { extra: number; blocked:
 const KEY = 'map.gateCamps';
 
 export interface CampSettings {
-  /** 在图上显示 */
-  layer: boolean;
   /** 图上和列表看多久以内的 */
   range: CampRange;
   /** 图上和列表从哪一档热度看起 */
@@ -171,7 +169,6 @@ export interface CampSettings {
  * 只避开“高”是约 66%、0.9 跳（贸易枢纽之间 1.2 跳）；从“低”开始是约 87%、2.1 跳，偶尔走不通。
  */
 const DEFAULTS: CampSettings = {
-  layer: true,
   range: 1,
   heat: 'faint',
   avoid: [],
@@ -188,7 +185,6 @@ export const loadCampSettings = (
   try {
     const value = JSON.parse(storage.getItem(KEY) ?? '{}') as Partial<CampSettings> | null;
     return {
-      layer: value?.layer !== false,
       range: rangeOf(value?.range) ?? DEFAULTS.range,
       heat: heatOf(value?.heat) ?? DEFAULTS.heat,
       avoidHeat: heatOf(value?.avoidHeat) ?? DEFAULTS.avoidHeat,

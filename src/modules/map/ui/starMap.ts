@@ -22,6 +22,7 @@ import {
   PointsMaterial,
   Scene,
   ShaderMaterial,
+  Spherical,
   SphereGeometry,
   TOUCH,
   Vector3,
@@ -33,7 +34,8 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { MapMode } from '@/shared/route/types';
 import { distanceFade, landmarkFade, layoutLabels, type LabelBox } from './labelLayout';
-import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
+import { startsAndGhosts } from './nodeMotion';
+import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from './mapPointer';
 import { displaySecurity, securityColor } from '@/shared/route/security';
 import { arcPoints } from './arc';
 import { maxGlows, pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
@@ -85,7 +87,9 @@ export interface GateMark {
 export type LabelLevel = keyof LabelLevels | 'landmark';
 
 export interface StarMapEvents {
-  onPick: (id: number) => void;
+  onPick: (id: number, keys: ClickKeys) => void;
+  /** 点了星域或星座的名称；视角由这里移过去 */
+  onArea?: (level: 'region' | 'constellation', id: number) => void;
   /** 点了地标的名称 */
   onLandmark?: (id: number) => void;
   /** 右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
@@ -94,8 +98,6 @@ export interface StarMapEvents {
   onTurn?: (degrees: number) => void;
   /** 画布上有按下动作 */
   onPress?: () => void;
-  /** 左边被面板盖住多少像素，取景时让开 */
-  covered?: () => number;
 }
 
 /** 超过这个「像素 / 光年」才出现星座名、星系名 */
@@ -128,9 +130,9 @@ const RING_SIZE = 13;
 /** 星系点的直径（像素） */
 const DOT_SIZE = { '2d': 6, '3d': 4.5 };
 /** 连线平时的浓淡；有选中的星座时其他的更暗 */
-const GATE_OPACITY = { plain: 0.35, dimmed: 0.2 };
-const GATE_COLOR = 0x6b7688;
-const LIT_COLOR = '#ffe0a3';
+const GATE_OPACITY = { plain: 0.5, dimmed: 0.25 };
+/** 从选中的部分通往外面的连线，比里面的暗多少 */
+const LEAVING_FADE = 0.4;
 /** 跨星座画短虚线，跨星域画长虚线（像素：线段、间隔） */
 const DASH: Record<LinkKind, [dash: number, gap: number] | undefined> = {
   inside: undefined,
@@ -149,6 +151,27 @@ const LETTER_SPACING: Record<LabelLevel, number> = {
 const PICK_RADIUS = 14;
 const FOV = 45;
 const FLY_MS = 350;
+/** 3D 刚打开时从哪边看过去：从上往下，稍微偏南 */
+const TILT = new Vector3(0, 0.94, 0.34);
+
+const ease = (start: number) => {
+  const t = Math.min(1, (performance.now() - start) / FLY_MS);
+  return t * t * (3 - 2 * t);
+};
+
+/** 视角：焦点、相机相对焦点的位置，2D 还有放大倍数 */
+interface View {
+  target: Vector3;
+  offset: Vector3;
+  zoom: number;
+}
+/** 移到一个星系或地标时的选项 */
+export interface FocusOptions {
+  /** 移过去后的远近；不给时放大到能看见它周围 */
+  zoom?: number;
+  /** 恢复成刚打开时的角度和固定的远近 */
+  level?: boolean;
+}
 
 const securityText = (label: MapLabel) =>
   label.security === undefined ? '' : displaySecurity(label.security).toFixed(1);
@@ -265,6 +288,8 @@ export class StarMap {
   private cloud?: Points;
   private gates: LineSegments[] = [];
   private edges: readonly [number, number][] = [];
+  /** 只画碰到这些点的连线；没有时全画 */
+  private linkScope?: ReadonlySet<number>;
   private kindOf: (a: number, b: number) => LinkKind = () => 'inside';
   /** 选中的部分里的，和从它通往外面的连线 */
   private litGates: LineSegments2[] = [];
@@ -300,14 +325,29 @@ export class StarMap {
   private frame = 0;
   private width = 1;
   private height = 1;
-  /** 左边被面板盖住多宽 */
-  private covered = 0;
   private observer: ResizeObserver;
   private detach: () => void;
   private framed: MapPoint[] = [];
   /** 3D 里焦点锁在某个星系上：滚轮朝它缩放，不跟着指针跑，直到平移或重新取景 */
   private locked?: Vector3;
-  private flight?: { from: Vector3; to: Vector3; start: number };
+  private flight?: { from: View; to: View; start: number };
+  /** 刚换了数据，还没画过：视角直接到位，不用动画 */
+  private fresh = true;
+  /** 星系画在哪个点上 */
+  private nodeOf: (id: number) => number = (id) => id;
+  /** 每个点现在画在哪里（x、y、z 依次排列，和 points 同序）；移动时和点的位置不同 */
+  private shown: Float32Array = new Float32Array();
+  /** 点正在从 from 移到自己的位置；ghosts 是正在并进别的点、到位后消失的旧点 */
+  private motionOf?: {
+    start: number;
+    from: Float32Array;
+    to: Float32Array;
+    ghosts?: { points: Points; from: Float32Array; to: Float32Array };
+    /** 整张图都在动（换 2D、3D）：文字和其他线到位后才出现 */
+    whole: boolean;
+  };
+  /** 换 2D、3D 之前每个点在画布上的位置 */
+  private kept?: Map<number, [x: number, y: number]>;
 
   constructor(
     private container: HTMLElement,
@@ -322,9 +362,7 @@ export class StarMap {
     container.prepend(canvas);
     this.detach = attachMapPointer(canvas, {
       press: () => {
-        // 移动途中又有操作：直接到位，焦点才不会停在半路
-        if (this.flight) this.flight.start = -Infinity;
-        this.stepFlight();
+        this.finishMoves();
         this.events.onPress?.();
       },
       click: this.pickAt,
@@ -341,6 +379,9 @@ export class StarMap {
     canvas.addEventListener('pointermove', this.hover);
     canvas.addEventListener('pointerleave', this.unhover);
     overlay.addEventListener('contextmenu', this.blockMenu);
+    overlay.addEventListener('wheel', this.passWheel, { passive: false });
+    container.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
+    container.addEventListener('pointerdown', this.pinch, { capture: true });
     this.motion?.addEventListener?.('change', this.motionChanged);
     if (typeof IntersectionObserver === 'function') {
       this.visibility = new IntersectionObserver(([entry]) => {
@@ -370,11 +411,25 @@ export class StarMap {
     this.requestRender();
   };
   private blockMenu = (event: Event) => event.preventDefault();
+  /** 指针停在名称上时，滚轮也能缩放 */
+  private passWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    this.renderer.domElement.dispatchEvent(new WheelEvent(event.type, event));
+  };
+  /** 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧 */
+  private turnWheel = (event: WheelEvent) => {
+    this.finishMoves();
+    if (this.controls) this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
+  };
+  /** 触屏双指缩放和按住中键拖动用平常的方向 */
+  private pinch = () => {
+    if (this.controls) this.controls.zoomSpeed = 1;
+  };
   private motionChanged = () => this.requestRender();
 
-  private pickAt = (x: number, y: number) => {
+  private pickAt = (x: number, y: number, keys: ClickKeys) => {
     const id = this.pick(x, y);
-    if (id !== undefined) this.events.onPick(id);
+    if (id !== undefined) this.events.onPick(id, keys);
   };
 
   private pick(x: number, y: number): number | undefined {
@@ -401,13 +456,9 @@ export class StarMap {
     return true;
   }
 
-  /** 画布大小或盖在左边的面板变了：重算画面，中心放在没被面板盖住的那部分 */
   resize() {
     this.width = Math.max(1, this.container.clientWidth);
     this.height = Math.max(1, this.container.clientHeight);
-    this.covered = Math.min(this.events.covered?.() ?? 0, this.width / 2);
-    for (const camera of [this.ortho, this.perspective])
-      camera.setViewOffset(this.width, this.height, -this.covered / 2, 0, this.width, this.height);
     this.renderer.setSize(this.width, this.height);
     this.perspective.aspect = this.width / this.height;
     this.perspective.updateProjectionMatrix();
@@ -421,6 +472,9 @@ export class StarMap {
 
   /** 换布局或换数据：记下所有星系的位置，取景到给定的范围。之后要再给 setNodes */
   setData(mode: MapMode, places: MapPoint[], frameOn: MapPoint[]) {
+    this.fresh = true;
+    this.controls?.dispose();
+    this.controls = undefined;
     this.mode = mode;
     this.places = new Map(places.map((p) => [p.id, p]));
     this.setNodes([], []);
@@ -432,7 +486,10 @@ export class StarMap {
     points: readonly MapPoint[],
     edges: readonly [number, number][],
     kindOf: (a: number, b: number) => LinkKind = () => 'inside',
+    nodeOf: (id: number) => number = (id) => id,
   ) {
+    const motion = this.motionBetween(points, nodeOf);
+    this.nodeOf = nodeOf;
     this.points = points;
     this.edges = edges;
     this.kindOf = kindOf;
@@ -440,7 +497,6 @@ export class StarMap {
     if (this.hovered && !points.some((p) => p.id === this.hovered)) this.hovered = undefined;
     this.index = new Map(points.map((p, i) => [p.id, i]));
     this.clearObject(this.cloud);
-    for (const lines of this.gates) this.clearObject(lines);
     this.setRoute([], []);
     this.setRings([]);
     this.setSphere(undefined, 0);
@@ -452,30 +508,201 @@ export class StarMap {
       'position',
       new BufferAttribute(new Float32Array(points.flatMap((p) => [p.x, p.y, p.z])), 3),
     );
+    this.shown = geometry.getAttribute('position').array as Float32Array;
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(points.length * 3), 3));
     plainSize(geometry, points.length);
     this.cloud = new Points(geometry, material(DOT_SIZE[this.mode]));
     this.cloud.renderOrder = ORDER.cloud;
     this.scene.add(this.cloud);
 
+    // 连线跟着点的颜色走，等 setColors 时再画
+    this.drawGates();
+    this.startMotion(motion);
+  }
+
+  /** 从现在图上的点变成新的点：展开的从原来那个点散开，合并的移过去并在一起 */
+  private motionBetween(next: readonly MapPoint[], nodeOf: (id: number) => number) {
+    if (this.motion?.matches || !this.points.length || !next.length) return undefined;
+    const { starts, ghosts } = startsAndGhosts(
+      this.places.keys(),
+      { nodeOf: this.nodeOf, index: this.index },
+      { nodeOf, index: new Map(next.map((p, i) => [p.id, i])) },
+    );
+    const now = (i: number) => this.shown.subarray(i * 3, i * 3 + 3);
+    const to = new Float32Array(next.flatMap((p) => [p.x, p.y, p.z]));
+    const from = to.slice();
+    starts.forEach((old, i) => from.set(now(old), i * 3));
+    if (!ghosts.size && from.every((value, i) => value === to[i])) return undefined;
+    const gone = [...ghosts];
+    const ghostTo = new Float32Array(gone.length * 3);
+    gone.forEach(([, i], k) => ghostTo.set(to.subarray(i * 3, i * 3 + 3), k * 3));
+    const old = gone.map(([i]) => this.points[i]!);
+    return {
+      from,
+      to,
+      whole: false,
+      ghosts: gone.length
+        ? {
+            points: this.dots(
+              old,
+              old.map((p) => this.tint(p.id)),
+              material(DOT_SIZE[this.mode]),
+            ),
+            from: new Float32Array(gone.flatMap(([i]) => [...now(i)])),
+            to: ghostTo,
+          }
+        : undefined,
+    };
+  }
+
+  private startMotion(motion: Omit<NonNullable<StarMap['motionOf']>, 'start'> | undefined) {
+    this.clearObject(this.motionOf?.ghosts?.points);
+    this.motionOf = motion && { ...motion, start: performance.now() };
+    const ghosts = motion?.ghosts?.points;
+    if (ghosts) {
+      ghosts.renderOrder = ORDER.cloud;
+      ghosts.frustumCulled = false;
+      this.scene.add(ghosts);
+    }
+    // 移动途中范围会变，不按最终位置裁掉
+    if (motion) this.cloud!.frustumCulled = false;
+    this.requestRender();
+  }
+
+  /** 换 2D、3D 之前调用：记下每个点在画布上的位置 */
+  keepPlaces() {
+    this.kept = undefined;
+    if (this.motion?.matches) return;
+    this.finishMoves();
+    this.camera.updateMatrixWorld();
+    const kept = (this.kept = new Map());
+    const v = new Vector3();
+    for (const { id, x, y, z } of this.points) {
+      v.set(x, y, z).project(this.camera);
+      if (Math.abs(v.z) <= 1) kept.set(id, [v.x, v.y]);
+    }
+  }
+
+  /** 换完 2D、3D 并取好景后调用：点从原来在画布上的位置移到新的位置 */
+  moveFromKept() {
+    const { kept, controls } = this;
+    this.kept = undefined;
+    if (!kept || !controls || !this.points.length) return;
+    this.camera.updateMatrixWorld();
+    const depth = controls.target.clone().project(this.camera).z;
+    const to = this.shown.slice();
+    const from = to.slice();
+    const v = new Vector3();
+    this.points.forEach(({ id }, i) => {
+      const spot = kept.get(id);
+      if (spot)
+        v.set(...spot, depth)
+          .unproject(this.camera)
+          .toArray(from, i * 3);
+    });
+    this.startMotion({ from, to, whole: true });
+  }
+
+  /** 把点和跟着点走的线挪到这一刻的位置；返回还要不要继续画下一帧 */
+  private stepMotion(): boolean {
+    const motion = this.motionOf;
+    if (!motion || !this.cloud) return false;
+    const t = ease(motion.start);
+    const mix = (target: Float32Array, from: Float32Array, to: Float32Array) => {
+      for (let i = 0; i < target.length; i++) target[i] = from[i]! + (to[i]! - from[i]!) * t;
+    };
+    mix(this.shown, motion.from, motion.to);
+    this.cloud.geometry.getAttribute('position').needsUpdate = true;
+    for (const object of [...this.gates, this.rings]) {
+      if (!object) continue;
+      const spots = object.geometry.getAttribute('position') as BufferAttribute;
+      (object.userData.nodes as number[]).forEach((node, i) =>
+        (spots.array as Float32Array).set(this.shown.subarray(node * 3, node * 3 + 3), i * 3),
+      );
+      spots.needsUpdate = true;
+      object.frustumCulled = t >= 1;
+      if (object instanceof LineSegments && object.material instanceof LineDashedMaterial)
+        object.computeLineDistances();
+    }
+    if (motion.ghosts) {
+      const { points, from, to } = motion.ghosts;
+      const spots = points.geometry.getAttribute('position') as BufferAttribute;
+      mix(spots.array as Float32Array, from, to);
+      spots.needsUpdate = true;
+    }
+    // 不跟着移动的线和标记渐渐出现
+    const fading = motion.whole
+      ? [
+          ...this.litGates,
+          this.bridges,
+          this.route,
+          this.halo,
+          this.pulse?.line,
+          this.markLines,
+          ...this.marks,
+        ]
+      : this.litGates;
+    for (const object of fading) if (object) (object.material as LineMaterial).opacity = t;
+    if (motion.whole) this.overlay.style.opacity = t < 1 ? String(t) : '';
+    if (t < 1) return true;
+    this.cloud.frustumCulled = true;
+    for (const object of [this.cloud, ...this.gates, this.rings])
+      object?.geometry.computeBoundingSphere();
+    this.clearObject(motion.ghosts?.points);
+    this.motionOf = undefined;
+    return false;
+  }
+
+  /** 移动途中又有操作：直接到位 */
+  private finishMoves() {
+    if (this.motionOf) this.motionOf.start = -Infinity;
+    if (this.flight) this.flight.start = -Infinity;
+    this.stepMotion();
+    this.stepFlight();
+  }
+
+  /** 只画碰到这些点的连线；undefined 恢复全画 */
+  setLinkScope(ids: ReadonlySet<number> | undefined) {
+    this.linkScope = ids;
+    this.drawGates();
+  }
+
+  private shownEdges() {
+    const scope = this.linkScope;
+    return scope ? this.edges.filter(([a, b]) => scope.has(a) || scope.has(b)) : this.edges;
+  }
+
+  /** 点现在的颜色 */
+  private tint(id: number): Color {
+    const colors = this.cloud!.geometry.getAttribute('color') as BufferAttribute;
+    return new Color().fromBufferAttribute(colors, this.index.get(id)!);
+  }
+
+  /** 星门连线：颜色从一头的点渐变到另一头的点 */
+  private drawGates() {
+    for (const lines of this.gates) this.clearObject(lines);
+    const edges = this.shownEdges().filter(([a, b]) => this.index.has(a) && this.index.has(b));
     this.gates = LINK_KINDS.map((kind) => {
+      const pairs = edges.filter(([a, b]) => this.kindOf(a, b) === kind);
       const [dashSize, gapSize] = DASH[kind] ?? [];
-      const look = { color: GATE_COLOR, transparent: true };
-      return this.lines(
-        edges.filter(([a, b]) => kindOf(a, b) === kind),
+      const look = { vertexColors: true, transparent: true };
+      const lines = this.lines(
+        pairs,
         dashSize
           ? new LineDashedMaterial({ ...look, dashSize, gapSize })
           : new LineBasicMaterial(look),
       );
-    });
-    for (const lines of this.gates) {
+      lines.userData.nodes = pairs.flat().map((id) => this.index.get(id)!);
+      const colors = pairs.flatMap((pair) => pair.flatMap((id) => this.tint(id).toArray()));
+      lines.geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
       lines.computeLineDistances();
       this.scene.add(lines);
-    }
+      return lines;
+    });
     this.drawLit();
   }
 
-  /** 这些星系之间的连线变亮，通往外面的只亮靠近它们的一半，其他的变暗；空的恢复原样 */
+  /** 这些星系之间的连线变亮，通往外面的稍暗，其他的变暗；空的恢复原样 */
   setLit(ids: ReadonlySet<number>) {
     this.lit = ids;
     this.drawLit();
@@ -489,23 +716,24 @@ export class StarMap {
         ? GATE_OPACITY.dimmed
         : GATE_OPACITY.plain;
     }
-    const bright = new Color(LIT_COLOR);
-    const faded = new Color(BACKGROUND).lerp(new Color(GATE_COLOR), GATE_OPACITY.dimmed);
-    // 只选了一个星系时没有“里面”的连线，通往邻居的整条都亮
-    const reach = this.lit.size === 1 ? 1 : 0.5;
+    const background = new Color(BACKGROUND);
+    // 只选了一个星系时没有“里面”的连线，通往邻居的都亮
+    const fade = this.lit.size === 1 ? 0 : LEAVING_FADE;
     for (const kind of this.lit.size ? LINK_KINDS : []) {
       const spots: number[] = [];
       const colors: number[] = [];
-      for (const [a, b] of this.edges) {
-        const inner = this.lit.has(a);
-        if ((!inner && !this.lit.has(b)) || this.kindOf(a, b) !== kind) continue;
-        const ends = this.ends([inner ? [a, b] : [b, a]]);
+      for (const edge of this.shownEdges()) {
+        const inner = edge.filter((id) => this.lit.has(id)).length;
+        if (!inner || this.kindOf(...edge) !== kind) continue;
+        const ends = this.ends([edge]);
         if (!ends.length) continue;
-        const leaving = inner !== this.lit.has(b);
-        if (leaving)
-          for (let i = 0; i < 3; i++) ends[i + 3] = ends[i]! + (ends[i + 3]! - ends[i]!) * reach;
         spots.push(...ends);
-        colors.push(...bright.toArray(), ...(leaving ? faded : bright).toArray());
+        for (const id of edge)
+          colors.push(
+            ...this.tint(id)
+              .lerp(background, inner === 2 ? 0 : fade)
+              .toArray(),
+          );
       }
       if (!spots.length) continue;
       const [dashSize, gapSize] = DASH[kind] ?? [];
@@ -558,9 +786,7 @@ export class StarMap {
     if (!controls || this.mode !== '3d') return;
     const offset = this.camera.position.clone().sub(controls.target);
     offset.applyAxisAngle(new Vector3(0, 1, 0), -controls.getAzimuthalAngle());
-    this.camera.position.copy(controls.target).add(offset);
-    controls.update();
-    this.requestRender();
+    this.fly({ target: controls.target.clone(), offset, zoom: 1 });
   }
 
   /** 回到刚打开时的取景 */
@@ -576,9 +802,6 @@ export class StarMap {
 
   private frameOn(points: MapPoint[], area = false) {
     if (!area) this.framed = points;
-    const farthest = area ? this.controls?.minZoom : undefined;
-    this.locked = undefined;
-    this.flight = undefined;
     const min = new Vector3(Infinity, Infinity, Infinity);
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     const v = new Vector3();
@@ -588,37 +811,34 @@ export class StarMap {
     }
     const center = min.clone().add(max).multiplyScalar(0.5);
     const size = max.clone().sub(min);
-    this.controls?.dispose();
-    const camera = this.camera;
+    const view: View = { target: center, offset: new Vector3(0, 0, 1000), zoom: 1 };
     if (this.mode === '2d') {
-      camera.position.set(center.x, center.y, 1000);
-      camera.up.set(0, 1, 0);
-      this.ortho.zoom =
+      view.zoom =
         0.92 *
         // 上下留出按钮的位置
-        Math.min((this.width - this.covered) / (size.x || 1), (this.height * 0.88) / (size.y || 1));
-      if (area) this.ortho.zoom = Math.min(this.ortho.zoom, CLOSE_ZOOM * 1.5);
+        Math.min(this.width / (size.x || 1), (this.height * 0.84) / (size.y || 1));
+      if (area) view.zoom = Math.min(view.zoom, CLOSE_ZOOM * 1.5);
     } else {
-      const fit = Math.max(
-        size.x / Math.max((this.width - this.covered) / this.height, 0.6),
-        size.z,
-        size.y,
-      );
+      const fit = Math.max(size.x / Math.max(this.width / this.height, 0.6), size.z, size.y);
       const distance = Math.max(4, (fit / 2 / Math.tan((FOV / 2) * (Math.PI / 180))) * 1.05);
-      camera.position.set(center.x, center.y + distance * 0.94, center.z + distance * 0.34);
-      camera.up.set(0, 1, 0);
+      view.offset = TILT.clone().multiplyScalar(distance);
     }
-    camera.lookAt(center);
-    camera.updateProjectionMatrix();
+    if (!this.controls) this.makeControls(view.zoom);
+    this.lock(undefined);
+    this.fly(view);
+  }
+
+  private makeControls(zoom: number) {
+    const { camera } = this;
+    camera.up.set(0, 1, 0);
     const controls = new OrbitControls(camera, this.renderer.domElement);
-    controls.target.copy(center);
     controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
     if (this.mode === '2d') {
       controls.enableRotate = false;
       controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
       controls.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN };
-      controls.minZoom = farthest ?? this.ortho.zoom * 0.5;
+      controls.minZoom = zoom * 0.5;
       controls.maxZoom = 400;
     } else {
       controls.minDistance = 2;
@@ -634,9 +854,7 @@ export class StarMap {
       }
       this.requestRender();
     });
-    controls.update();
     this.controls = controls;
-    this.requestRender();
   }
 
   private lock(target: Vector3 | undefined) {
@@ -650,22 +868,52 @@ export class StarMap {
     if (!point || !this.controls) return;
     const to = new Vector3(point.x, point.y, point.z);
     this.lock(to);
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    this.flight = {
-      from: this.controls.target.clone(),
-      to,
-      start: still ? -Infinity : performance.now(),
+    this.fly({
+      target: to,
+      offset: this.camera.position.clone().sub(this.controls.target),
+      zoom: this.ortho.zoom,
+    });
+  }
+
+  /** 视角移过去；刚换数据或系统设置了减少动态效果时直接到位 */
+  private fly(to: View) {
+    const { controls } = this;
+    if (!controls) return;
+    const from: View = {
+      target: controls.target.clone(),
+      offset: this.camera.position.clone().sub(controls.target),
+      zoom: this.ortho.zoom,
     };
+    const still = this.fresh || this.motion?.matches;
+    this.flight = { from, to, start: still ? -Infinity : performance.now() };
+    if (still) this.stepFlight();
     this.requestRender();
   }
 
   private stepFlight() {
     const { flight, controls } = this;
     if (!flight || !controls) return;
-    const t = Math.min(1, (performance.now() - flight.start) / FLY_MS);
-    const next = flight.from.clone().lerp(flight.to, t * t * (3 - 2 * t));
-    this.camera.position.add(next.clone().sub(controls.target));
-    controls.target.copy(next);
+    const { from, to } = flight;
+    const t = ease(flight.start);
+    const target = from.target.clone().lerp(to.target, t);
+    const offset = to.offset.clone();
+    if (t < 1) {
+      // 绕着焦点转过去，走近的那一边
+      const a = new Spherical().setFromVector3(from.offset);
+      const b = new Spherical().setFromVector3(to.offset);
+      const turn = Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));
+      offset.setFromSphericalCoords(
+        a.radius * (b.radius / a.radius) ** t,
+        a.phi + (b.phi - a.phi) * t,
+        a.theta + turn * t,
+      );
+    }
+    if (this.mode === '2d') {
+      this.ortho.zoom = from.zoom * (to.zoom / from.zoom) ** t;
+      this.ortho.updateProjectionMatrix();
+    }
+    controls.target.copy(target);
+    this.camera.position.copy(target).add(offset);
     controls.update();
     if (t >= 1) this.flight = undefined;
     else this.requestRender();
@@ -676,38 +924,37 @@ export class StarMap {
     return this.pixelsPerLightYear();
   }
 
-  /** 视角移到某个星系；不给 zoom 时放大到能看见它周围。二维布局里没有的星系不动 */
-  focus(id: number, zoom?: number) {
+  /** 视角移到某个星系。二维布局里没有的星系不动 */
+  focus(id: number, options?: FocusOptions) {
     const point = this.placeOf(id);
-    if (point) this.moveTo(point, zoom);
+    if (point) this.moveTo(point, options);
   }
 
-  focusLandmark(id: number, zoom?: number) {
+  focusLandmark(id: number, options?: FocusOptions) {
     const point = this.landmarkAt(id);
-    if (point) this.moveTo(point, zoom);
+    if (point) this.moveTo(point, options);
   }
 
   private placeOf = (id: number) => this.places.get(id) ?? this.points[this.index.get(id) ?? -1];
   private landmarkAt = (id: number | undefined) => this.landmarks.find((p) => p.id === id);
 
-  private moveTo(point: MapPoint, zoom?: number) {
-    const controls = this.controls;
+  private moveTo(point: MapPoint, { zoom, level }: FocusOptions = {}) {
+    const { controls } = this;
     if (!controls) return;
     const target = new Vector3(point.x, point.y, point.z);
     const offset = this.camera.position.clone().sub(controls.target);
-    if (this.mode === '2d') {
-      this.ortho.zoom = zoom ?? Math.max(this.ortho.zoom, CLOSE_ZOOM);
-      this.ortho.updateProjectionMatrix();
-    } else {
+    if (this.mode === '3d') {
       const length = zoom && this.height / (2 * zoom * Math.tan((FOV / 2) * (Math.PI / 180)));
-      offset.setLength(length ?? Math.min(offset.length(), 25));
+      const near = length ?? (level ? 25 : Math.min(offset.length(), 25));
+      if (level) offset.copy(TILT);
+      offset.setLength(near);
     }
-    this.flight = undefined;
     this.lock(target);
-    controls.target.copy(target);
-    this.camera.position.copy(target).add(offset);
-    controls.update();
-    this.requestRender();
+    this.fly({
+      target,
+      offset,
+      zoom: zoom ?? (level ? CLOSE_ZOOM : Math.max(this.ortho.zoom, CLOSE_ZOOM)),
+    });
   }
 
   /** 点星域名或星座名：移过去并放大到能看见下一级 */
@@ -716,21 +963,13 @@ export class StarMap {
     if (!controls) return;
     const target = new Vector3(label.x, label.y, label.z);
     const offset = this.camera.position.clone().sub(controls.target);
-    if (this.mode === '2d') {
-      this.ortho.zoom = Math.max(
-        this.ortho.zoom,
-        level === 'region' ? CONSTELLATION_ZOOM * 1.4 : CLOSE_ZOOM,
-      );
-      this.ortho.updateProjectionMatrix();
-    } else {
-      offset.multiplyScalar(0.4);
-    }
-    this.flight = undefined;
+    if (this.mode === '3d') offset.multiplyScalar(0.4);
     this.lock(undefined);
-    controls.target.copy(target);
-    this.camera.position.copy(target).add(offset);
-    controls.update();
-    this.requestRender();
+    this.fly({
+      target,
+      offset,
+      zoom: Math.max(this.ortho.zoom, level === 'region' ? CONSTELLATION_ZOOM * 1.4 : CLOSE_ZOOM),
+    });
   }
 
   /** sizeOf：点的直径是平常的几倍 */
@@ -755,7 +994,7 @@ export class StarMap {
       if (size !== 1) this.grow.set(point.id, size);
     });
     attribute.needsUpdate = grow.needsUpdate = true;
-    this.requestRender();
+    this.drawGates();
   }
 
   /** 写出地标的名称（不画点，和游戏里一样）；不想显示时给空的 */
@@ -793,10 +1032,13 @@ export class StarMap {
     const positions: number[] = [];
     const colors: number[] = [];
     const sizes: number[] = [];
+    const nodes: number[] = [];
     const color = new Color();
     for (const entry of entries) {
-      const point = this.points[this.index.get(entry.id) ?? -1];
+      const node = this.index.get(entry.id) ?? -1;
+      const point = this.points[node];
       if (!point) continue;
+      nodes.push(node);
       positions.push(point.x, point.y, point.z);
       color.set(entry.color);
       colors.push(color.r, color.g, color.b);
@@ -809,6 +1051,7 @@ export class StarMap {
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
       geometry.setAttribute('grow', new BufferAttribute(new Float32Array(sizes), 1));
       this.rings = new Points(geometry, material(RING_SIZE, true));
+      this.rings.userData.nodes = nodes;
       this.rings.renderOrder = ORDER.rings;
       this.scene.add(this.rings);
     }
@@ -1176,6 +1419,7 @@ export class StarMap {
             if (level === 'landmark') return this.events.onLandmark?.(label.id);
             const now = this.labels[level].find((other) => other.id === label.id);
             if (now) this.zoomTo(now, level);
+            this.events.onArea?.(level, label.id);
           });
         }
         this.labelNodes.set(key, node);
@@ -1210,8 +1454,10 @@ export class StarMap {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
+      this.fresh = false;
       this.stepFlight();
-      const moving = this.stepPulse();
+      const shifting = this.stepMotion();
+      const moving = this.stepPulse() || shifting;
       this.camera.updateMatrixWorld();
       this.scaleDashes();
       this.renderer.render(this.scene, this.camera);
@@ -1252,11 +1498,15 @@ export class StarMap {
     ]) {
       this.clearObject(object);
     }
+    this.clearObject(this.motionOf?.ghosts?.points);
     this.clearObject(this.pulse?.line);
     this.pulse = undefined;
     this.visibility?.disconnect();
     this.motion?.removeEventListener?.('change', this.motionChanged);
     this.overlay.removeEventListener('contextmenu', this.blockMenu);
+    this.overlay.removeEventListener('wheel', this.passWheel);
+    this.container.removeEventListener('wheel', this.turnWheel, { capture: true });
+    this.container.removeEventListener('pointerdown', this.pinch, { capture: true });
     this.detach();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

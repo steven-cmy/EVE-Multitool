@@ -5,8 +5,8 @@
     "loading": "Cargando datos del mapa…",
     "failed": "No se pudo cargar el mapa. Comprueba la conexión y que tu navegador admita WebGL.",
     "search": "Buscar sistemas",
-    "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú.",
-    "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú.",
+    "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú. Ctrl+clic fija el destino y Ctrl+Mayús+clic añade un punto de ruta.",
+    "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Ctrl+clic fija el destino y Ctrl+Mayús+clic añade un punto de ruta.",
     "finePrint": "La situación en el espacio puede cambiar en cualquier momento. Los datos pueden llegar con retraso o estar incompletos y son solo orientativos. Úsalos bajo tu propia responsabilidad.",
     "color": {
       "label": "Colorear por",
@@ -19,12 +19,12 @@
       "sovWindow": "Ventana de vulnerabilidad",
       "entity": "Actividad de entidad",
       "killTrend": "Tendencia de bajas",
-      "tune": "Opciones de color",
       "stations": "Estaciones NPC",
       "warzone": "Estado de la zona de guerra",
       "factions": "Imperios y facciones piratas",
       "sovGain": "Soberanía ganada",
-      "avoid": "Sistemas que evitar"
+      "avoid": "Sistemas que evitar",
+      "camps": "Gate camps"
     },
     "sov": {
       "npc": "PNJ",
@@ -32,14 +32,14 @@
       "none": "Sin reclamar"
     },
     "tabs": {
+      "info": "Información",
       "route": "Ruta",
       "marks": "Marcas",
       "mine": "Mío",
-      "camps": "Gate camps",
       "bridges": "Puentes de salto"
     },
     "detail": {
-      "empty": "Elige un sistema en el mapa o búscalo.",
+      "empty": "Elige en el mapa un sistema, una constelación, una región o un punto de referencia, o busca con la lupa de arriba a la derecha.",
       "constellation": "Constelación",
       "region": "Región",
       "sovereignty": "Soberanía",
@@ -72,7 +72,8 @@
       "openSystemMap": "Abrir mapa del sistema solar",
       "openWormhole": "Abrir los datos del agujero de gusano",
       "more": "Mostrar más",
-      "less": "Mostrar menos"
+      "less": "Mostrar menos",
+      "claimed": "Reclamado desde"
     },
     "actions": {
       "from": "Salir de aquí",
@@ -370,7 +371,7 @@
       "missing": "No hay ningún sistema solar con este ID.",
       "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
       "loading": "Cargando cuerpos celestes…",
-      "hint": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "hint": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
       "tabs": {
         "body": "Selección",
         "list": "Objetos",
@@ -392,7 +393,9 @@
       "copyName": "Copiar el nombre del sistema"
     },
     "panels": {
-      "label": "Herramientas del mapa estelar"
+      "label": "Panel del mapa estelar",
+      "hide": "Contraer panel",
+      "show": "Desplegar panel"
     },
     "place": {
       "filter": "Acoplamiento en ruta",
@@ -413,7 +416,7 @@
       "login": "Inicia sesión y autoriza para ver también las estructuras donde puedes acoplarte."
     },
     "labels": {
-      "title": "Nombres y conexiones",
+      "title": "Nombres",
       "region": "Nombres de regiones",
       "regions": {
         "none": "Ninguno",
@@ -424,8 +427,7 @@
       "constellation": "Nombres de constelaciones",
       "system": "Nombres de sistemas solares",
       "note": "Los nombres de constelaciones, sistemas y puntos de referencia aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre.",
-      "landmark": "Nombres de puntos de referencia",
-      "lines": "Conexiones resaltadas"
+      "landmark": "Nombres de puntos de referencia"
     },
     "camp": {
       "kinds": {
@@ -455,7 +457,6 @@
       "bubbleShips": "Hay naves que pueden desplegar burbujas.",
       "regulars": "Los atacantes suelen campear este portal.",
       "often": "Este portal se ha campeado a menudo en las últimas dos semanas. Solo como referencia; no afecta al peligro.",
-      "layer": "Mostrar gate camps y batallas de flotas en el mapa",
       "updated": "Datos actualizados hace {minutes} min.",
       "none": "Ningún portal coincide en las últimas {hours} h.",
       "rule": "Un portal se marca cuando otros jugadores matan a un jugador junto a él. La nave y la cápsula del mismo jugador cuentan una vez; las bajas causadas por PNJ no cuentan. Los combates con al menos 30 atacantes y 5 víctimas se muestran aparte como batallas de flotas.",
@@ -466,7 +467,8 @@
       "avoid": "Evitar portales con",
       "blocked": "No queda ninguna ruta si se evitan estos portales.",
       "detour": "Saltos añadidos para evitar estos portales: {count}.",
-      "passed": "Portales de esta ruta con peligro medio o alto: {count}"
+      "passed": "Portales de esta ruta con peligro medio o alto: {count}",
+      "how": "Cómo se calcula el peligro"
     },
     "drops": {
       "count": "Posibles hot drops en 7 días: {count}, el último {ago}",
@@ -551,7 +553,6 @@
       "flatNote": "La SDE solo tiene coordenadas 3D, así que la posición en el mapa 2D se estima a partir de los sistemas cercanos."
     },
     "group": {
-      "label": "Agrupar",
       "system": "Sistema",
       "constellation": "Constelación",
       "region": "Región",
@@ -581,20 +582,15 @@
     },
     "where": {
       "label": "Vista",
-      "here": "Ir al sistema del personaje",
-      "home": "Ir al sistema de la estación de origen",
+      "selected": "Centrar en la selección y restablecer la vista",
+      "here": "Centrar en el sistema del personaje",
       "north": "Girar con el norte arriba",
       "busy": "Cargando…",
       "failed": "Error al cargar. Inténtalo más tarde.",
-      "noHome": "No se ha encontrado el sistema de la estación de origen. No hay ninguna definida o el personaje no tiene acceso a la estructura donde está.",
-      "need": {
-        "here": "Se necesita autorización para leer la ubicación del personaje.",
-        "home": "Se necesita autorización para leer la estación de origen y, si está en una estructura de jugadores, el sistema de la estructura."
-      }
+      "need": "Inicia sesión y autoriza la lectura de la ubicación del personaje."
     },
     "bridge": {
       "title": "Puentes de salto",
-      "show": "Mostrar los puentes de salto en el mapa (verde: con acceso, rojo: sin acceso)",
       "use": "Las rutas pueden usar puentes de salto con acceso",
       "private": "La lista solo se guarda en este navegador y nunca se sube. Al borrar los datos del navegador se elimina.",
       "notSaved": "El almacenamiento del navegador no está disponible. La lista se perderá al cerrar la página.",
@@ -666,6 +662,20 @@
       "month": "Menos de 30 días",
       "quarter": "Menos de 90 días"
     },
-    "avoided": "Evitado"
+    "avoided": "Evitado",
+    "header": {
+      "destination": "Fijar destino [Ctrl+clic]",
+      "waypoint": "Añadir punto de ruta [Ctrl+Mayús+clic]"
+    },
+    "layout": {
+      "label": "Disposición",
+      "more": "Más opciones de disposición",
+      "links": "Conexiones de navegación",
+      "bridges": "Conexiones de puentes de salto",
+      "all": "Todas",
+      "selection": "Selección",
+      "none": "Ninguna",
+      "nothing": "Selecciona un sistema, una constelación o una región para dibujar sus conexiones."
+    }
   }
 }

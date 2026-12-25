@@ -31,10 +31,12 @@ export interface Bridge {
   /** 自己能不能用 */
   access: boolean;
 }
+/** 画在图上的：全部、只画有权限的、不画 */
+export const BRIDGE_LAYERS = ['all', 'access', 'none'] as const;
+export type BridgeLayer = (typeof BRIDGE_LAYERS)[number];
 export interface BridgeSettings {
   rows: Bridge[];
-  /** 画在图上 */
-  show: boolean;
+  show: BridgeLayer;
   /** 路线走有权限的 */
   use: boolean;
 }
@@ -49,16 +51,18 @@ const isID = (value: unknown): value is number => Number.isInteger(value) && Num
 export function loadBridges(storage: Pick<Storage, 'getItem'> = localStorage): BridgeSettings {
   try {
     const saved = JSON.parse(storage.getItem(KEY) ?? '{}') as Partial<BridgeSettings>;
+    const show: unknown = saved.show;
     const rows = Array.isArray(saved.rows) ? saved.rows : [];
     return {
       rows: rows
         .filter((row) => isID(row?.a) && isID(row.b) && row.a !== row.b)
         .map(({ a, b, access }) => ({ a, b, access: access !== false })),
-      show: saved.show !== false,
+      // 以前存的是画或不画
+      show: BRIDGE_LAYERS.find((id) => id === show) ?? (show === false ? 'none' : 'all'),
       use: saved.use !== false,
     };
   } catch {
-    return { rows: [], show: true, use: true };
+    return { rows: [], show: 'all', use: true };
   }
 }
 /** 存不进去时返回 false */

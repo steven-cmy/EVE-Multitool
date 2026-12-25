@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import { COLORINGS, groupColor } from '../coloring';
-import { groupOf, groupPoints, groupSystem, withGroups } from '../grouping';
+import { groupOf, groupPoints, groupSystem, openedBy, withGroups } from '../grouping';
 
 // 两个星域：A 有星座 a1（1、2）和 a2（3），B 有星座 b1（4、5）
 const system = (n: number, constellation: number, region: number, security = 0.5): MapSystem => ({
@@ -71,6 +71,15 @@ describe('合并星图上的点', () => {
     expect(group([], [s(4), s(5)]).nodes.some((n) => n.id === B)).toBe(false);
   });
 
+  it('选中的部分在每一级都展开：星系展开它所在的，星域展开里面每一个星座', () => {
+    const at = (level: 'system' | 'constellation' | 'region') => (id: number) =>
+      groupOf(level, all.get(id));
+    expect([...openedBy([s(1)], at('constellation'))]).toEqual([20000001]);
+    expect([...openedBy([s(1)], at('region'))]).toEqual([A]);
+    expect([...openedBy([s(1), s(2), s(3)], at('constellation'))]).toEqual([20000001, 20000002]);
+    expect([...openedBy([s(1)], at('system'))]).toEqual([]);
+  });
+
   it('不合并时没有所属的点', () => {
     expect(groupOf('system', list[0])).toBeUndefined();
     expect(groupOf('constellation', list[0])).toBe(20000001);
@@ -121,6 +130,6 @@ describe('合并后的数值和颜色', () => {
   });
 
   it('每种着色都写明怎么合并，或者颜色本来就相同', () => {
-    expect(COLORINGS.filter((c) => !c.merge).map((c) => c.id)).toEqual(['region']);
+    expect(COLORINGS.filter((c) => !c.merge).map((c) => c.id)).toEqual(['region', 'camps']);
   });
 });

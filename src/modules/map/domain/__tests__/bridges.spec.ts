@@ -81,10 +81,11 @@ describe('跳桥列表', () => {
 
   it('存下来再读回；坏数据当作没有', () => {
     let saved = '';
-    const value = { rows: [{ a: 1, b: 2, access: false }], show: false, use: true };
+    const value = { rows: [{ a: 1, b: 2, access: false }], show: 'access' as const, use: true };
     saveBridges(value, { setItem: (_, text) => void (saved = text) });
     expect(loadBridges({ getItem: () => saved })).toEqual(value);
-    const empty = { rows: [], show: true, use: true };
+    const empty = { rows: [], show: 'all', use: true };
+    expect(loadBridges({ getItem: () => '{"show":false}' }).show).toBe('none');
     expect(loadBridges({ getItem: () => '{' })).toEqual(empty);
     expect(loadBridges({ getItem: () => '{"rows":[{"a":1,"b":1},null]}' })).toEqual(empty);
   });

@@ -1,13 +1,5 @@
 <template>
   <div class="legend" data-test="map-legend">
-    <HudButton
-      v-if="tunable"
-      :icon="AdjustmentsHorizontal"
-      :label="$t('map.color.tune')"
-      :expanded="open"
-      data-test="map-tune"
-      @click="open = !open"
-    />
     <ul v-if="camps.length">
       <li v-for="kind in camps" :key="kind">
         <span class="swatch camp" :class="kind" :style="{ background: CAMP_COLOR[kind] }" />
@@ -26,9 +18,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AdjustmentsHorizontal } from '@vicons/tabler';
 import { CAMP_COLOR, type CAMP_KINDS } from '../domain/camps';
-import HudButton from './HudButton.vue';
 
 /** 图左下角的图例；数值型的画成一条色条，高的在上 */
 const props = defineProps<{
@@ -36,10 +26,7 @@ const props = defineProps<{
   scale: boolean;
   camps: readonly (typeof CAMP_KINDS)[number][];
   notes: readonly string[];
-  /** 这种着色还有别的选项 */
-  tunable: boolean;
 }>();
-const open = defineModel<boolean>('open', { required: true });
 const rows = computed(() => (props.scale ? [...props.entries].reverse() : props.entries));
 </script>
 

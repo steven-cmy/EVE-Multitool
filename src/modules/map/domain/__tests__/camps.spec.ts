@@ -97,7 +97,6 @@ describe('堵门', () => {
   it('选择存在本机，坏数据用默认值', () => {
     let saved = '';
     const chosen: CampSettings = {
-      layer: false,
       range: 6,
       heat: 'medium',
       avoid: ['smartbomb', 'fleet'],
@@ -108,7 +107,6 @@ describe('堵门', () => {
     expect(loadCampSettings({ getItem: () => saved })).toEqual(chosen);
     for (const bad of [null, 'null', '{', '{"avoid":"x","range":5,"heat":"hot"}'])
       expect(loadCampSettings({ getItem: () => bad })).toEqual({
-        layer: true,
         range: 1,
         heat: 'faint',
         avoid: [],

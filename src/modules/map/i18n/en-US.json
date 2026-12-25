@@ -5,8 +5,8 @@
     "loading": "Loading map data…",
     "failed": "The map could not be loaded. Check your connection and that your browser supports WebGL.",
     "search": "Search systems",
-    "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll zooms. Touch: one finger pans, two fingers zoom, long press opens the menu.",
-    "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu.",
+    "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Ctrl-click sets the destination, Ctrl-Shift-click adds a waypoint.",
+    "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Ctrl-click sets the destination, Ctrl-Shift-click adds a waypoint.",
     "finePrint": "Conditions in space can change at any time. Data may be delayed or incomplete and is provided for reference only. Use at your own risk.",
     "color": {
       "label": "Color by",
@@ -19,12 +19,12 @@
       "sovWindow": "Sovereignty vulnerability window",
       "entity": "Entity activity",
       "killTrend": "Kill trend",
-      "tune": "Coloring options",
       "stations": "NPC stations",
       "warzone": "Warzone status",
       "factions": "Empire & pirate factions",
       "sovGain": "Sovereignty gain",
-      "avoid": "Avoidance systems"
+      "avoid": "Avoidance systems",
+      "camps": "Gate camps"
     },
     "sov": {
       "npc": "NPC",
@@ -32,14 +32,14 @@
       "none": "Unclaimed"
     },
     "tabs": {
+      "info": "Info",
       "route": "Route",
       "marks": "Marks",
       "mine": "Mine",
-      "camps": "Gate camps",
       "bridges": "Jump bridges"
     },
     "detail": {
-      "empty": "Pick a system on the map or search for one.",
+      "empty": "Pick a system, constellation, region or landmark on the map, or search with the magnifier at the top right.",
       "constellation": "Constellation",
       "region": "Region",
       "sovereignty": "Sovereignty",
@@ -72,7 +72,8 @@
       "openSystemMap": "Open solar system map",
       "openWormhole": "Open wormhole details",
       "more": "Show more",
-      "less": "Show less"
+      "less": "Show less",
+      "claimed": "Claimed since"
     },
     "actions": {
       "from": "Start here",
@@ -370,7 +371,7 @@
       "missing": "There is no solar system with this ID.",
       "incomplete": "{count} records could not be loaded, so some objects may be missing.",
       "loading": "Loading celestials…",
-      "hint": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "hint": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
       "tabs": {
         "body": "Selected",
         "list": "Objects",
@@ -392,7 +393,9 @@
       "copyName": "Copy system name"
     },
     "panels": {
-      "label": "Star map tools"
+      "label": "Star map panel",
+      "hide": "Collapse panel",
+      "show": "Expand panel"
     },
     "place": {
       "filter": "Docking on the way",
@@ -413,7 +416,7 @@
       "login": "Log in and authorize to also see structures you have docking access to."
     },
     "labels": {
-      "title": "Names and links",
+      "title": "Names",
       "region": "Region names",
       "regions": {
         "none": "None",
@@ -424,8 +427,7 @@
       "constellation": "Constellation names",
       "system": "Solar system names",
       "note": "Constellation, system and landmark names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names.",
-      "landmark": "Landmark names",
-      "lines": "Highlighted links"
+      "landmark": "Landmark names"
     },
     "camp": {
       "kinds": {
@@ -455,7 +457,6 @@
       "bubbleShips": "Ships that can deploy bubbles present.",
       "regulars": "The attackers often camp this gate.",
       "often": "This gate was often camped in the last two weeks. For reference only; this does not affect the heat.",
-      "layer": "Show gate camps and fleet battles on the map",
       "updated": "Data updated {minutes} min ago.",
       "none": "No matching gates in the last {hours} h.",
       "rule": "A stargate is marked when a player is killed next to it by other players. A ship and pod lost by the same player count once; kills by NPCs do not count. Fights with at least 30 attackers and 5 victims are listed separately as fleet battles.",
@@ -466,7 +467,8 @@
       "avoid": "Avoid gates with",
       "blocked": "No route is left when these gates are avoided.",
       "detour": "Avoiding these gates adds jumps: {count}.",
-      "passed": "Gates on this route with medium or high heat: {count}"
+      "passed": "Gates on this route with medium or high heat: {count}",
+      "how": "How heat is calculated"
     },
     "drops": {
       "count": "Suspected hot drops in 7 days: {count}, last {ago}",
@@ -551,7 +553,6 @@
       "flatNote": "The SDE has only 3D coordinates, so the position on the 2D map is estimated from nearby systems."
     },
     "group": {
-      "label": "Group by",
       "system": "System",
       "constellation": "Constellation",
       "region": "Region",
@@ -581,20 +582,15 @@
     },
     "where": {
       "label": "View",
-      "here": "Go to your character’s system",
-      "home": "Go to your home station’s system",
+      "selected": "Center on the selection and reset the view",
+      "here": "Center on your character’s system",
       "north": "Turn north up",
       "busy": "Loading…",
       "failed": "Loading failed. Try again later.",
-      "noHome": "No system found for the home station. None is set, or the character has no access to the structure it is in.",
-      "need": {
-        "here": "Authorization to read your character’s location is required.",
-        "home": "Authorization to read your home station is required, and to read the structure’s system if it is in a player structure."
-      }
+      "need": "Log in and authorize reading your character’s location."
     },
     "bridge": {
       "title": "Jump bridges",
-      "show": "Show jump bridges on the map (green: access, red: no access)",
       "use": "Routes may use jump bridges with access",
       "private": "The list is stored only in this browser and is never uploaded. Clearing browser data deletes it.",
       "notSaved": "Browser storage is unavailable. The list will be lost when you close the page.",
@@ -666,6 +662,20 @@
       "month": "Under 30 days",
       "quarter": "Under 90 days"
     },
-    "avoided": "Avoided"
+    "avoided": "Avoided",
+    "header": {
+      "destination": "Set destination [Ctrl-click]",
+      "waypoint": "Add waypoint [Ctrl-Shift-click]"
+    },
+    "layout": {
+      "label": "Layout",
+      "more": "More layout options",
+      "links": "Navigation links",
+      "bridges": "Jump bridge links",
+      "all": "All",
+      "selection": "Selection",
+      "none": "None",
+      "nothing": "Select a system, constellation or region to draw its links."
+    }
   }
 }

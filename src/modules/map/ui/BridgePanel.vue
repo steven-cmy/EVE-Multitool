@@ -1,8 +1,5 @@
 <template>
   <div class="bridges" data-test="bridge-panel">
-    <n-checkbox v-model:checked="settings.show" data-test="bridge-show">{{
-      $t('map.bridge.show')
-    }}</n-checkbox>
     <n-checkbox v-model:checked="settings.use" data-test="bridge-use">{{
       $t('map.bridge.use')
     }}</n-checkbox>
