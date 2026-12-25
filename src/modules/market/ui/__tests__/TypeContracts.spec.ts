@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import i18n from '@/core/i18n';
 import type { ContractDetail, ContractItem, ContractMatch } from '@/core/backend/contracts';
+import { on } from '@/core/events/bus';
 import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
 import TypeContracts from '../contracts/TypeContracts.vue';
 
@@ -21,7 +22,12 @@ vi.mock('@/core/backend/contracts', async (original) => ({
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
   listRegions: async () => [{ regionID: 10000060, name: { en: 'Delve' } }],
-  getSearchRowMap: async () => new Map(),
+  getSearchRowMap: async () =>
+    new Map([
+      [34, [34, 'Tritanium']],
+      [35, [35, 'Pyerite']],
+      [999, [999, 'Rifter Blueprint']],
+    ]),
 }));
 vi.mock('@/core/sde/industry', async (original) => ({
   ...(await original<typeof import('@/core/sde/industry')>()),
@@ -94,6 +100,10 @@ const contracts = [
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
+    { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
+    { path: '/intel/:id', name: 'intel', component: { template: '<div />' } },
+    { path: '/intel/corporation/:id', name: 'intel-corporation', component: { template: '<div />' } },
+    { path: '/intel/alliance/:id', name: 'intel-alliance', component: { template: '<div />' } },
     { path: '/', component: { template: '<div />' } },
     { path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } },
   ],
@@ -170,6 +180,25 @@ describe('合同标签', () => {
     const lists = wrapper.findAll('.contract-items');
     expect(lists.map((list) => list.findAll('li').length)).toEqual([2, 1]);
     expect(lists[0]!.findAll('li')[0]!.classes()).toContain('is-current');
+
+    // 发布人和军团链接到情报，地点链接到星系内地图
+    const hrefs = wrapper.findAll('.contract-fields a').map((link) => link.attributes('href'));
+    expect(hrefs).toEqual(['/intel/77', '/intel/corporation/88', `/map/system/30000142?select=${JITA}`]);
+
+    // 两侧分开估；蓝图副本带流程数和效率
+    const sent: unknown[] = [];
+    const off = on('items:appraise', ({ items }) => sent.push(items));
+    await flushPromises();
+    await wrapper.find('[data-test="appraise-get"]').trigger('click');
+    await wrapper.find('[data-test="appraise-give"]').trigger('click');
+    off();
+    expect(sent).toEqual([
+      [
+        { typeID: 34, name: 'Tritanium', quantity: 10 },
+        { typeID: 999, name: 'Rifter Blueprint', quantity: 1, copy: { runs: 10, me: 8, te: 16 } },
+      ],
+      [{ typeID: 35, name: 'Pyerite', quantity: 4 }],
+    ]);
 
     const button = wrapper.findAll('button').find((el) => el.text() === 'Open in game')!;
     await button.trigger('click');

@@ -30,14 +30,14 @@ export interface SendOptions {
   fetchImpl?: typeof esiFetch;
 }
 
-/** 返回最后一次请求的状态码 */
+/** 目的地是星系、NPC 空间站或玩家建筑的 ID；返回最后一次请求的状态码 */
 export async function sendWaypoints(
   accessToken: string,
-  systemIDs: number[],
+  destinationIDs: number[],
   { append = false, onProgress, fetchImpl = esiFetch }: SendOptions = {},
 ): Promise<number> {
   let status = 0;
-  for (const [index, id] of systemIDs.entries()) {
+  for (const [index, id] of destinationIDs.entries()) {
     const query = new URLSearchParams({
       add_to_beginning: 'false',
       clear_other_waypoints: String(!append && index === 0),

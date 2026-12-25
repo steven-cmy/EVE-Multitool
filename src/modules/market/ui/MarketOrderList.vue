@@ -129,7 +129,12 @@
                     >
                       {{ row.security }}
                     </span>
-                    <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
+                    <LocationLink
+                      class="order-loc-name"
+                      :name="row.location"
+                      :location-id="row.locationId"
+                      :system-id="row.systemId"
+                    />
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                     <span
                       v-if="row.npc"
@@ -194,13 +199,9 @@ import { useI18n } from 'vue-i18n';
 import { ExternalLink } from '@vicons/tabler';
 import PriceText from '@/shared/price/PriceText.vue';
 import { useRoute } from 'vue-router';
-import {
-  getCachedStationName,
-  getCachedStructureName,
-  isStructureId,
-  resolveStationNames,
-  resolveStructureName,
-} from '@/core/esi/names';
+import { getCachedStructureName, isStructureId, resolveStructureName } from '@/core/esi/names';
+import { loadStationNames, stationName } from '@/core/sde/npcNames';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import {
   DEFAULT_SCOPES,
   SCOPE_LOCATION,
@@ -303,7 +304,7 @@ const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 const route = useRoute();
 const tokens = useTokenStore();
 
-/** 具体站名 / 建筑名（location_id → 名称），只解析当前显示的订单 */
+/** 用角色权限查到的建筑名（location_id → 名称），只查当前显示的订单 */
 const placeNames = shallowRef<Map<number, string>>(new Map());
 
 /** 能读建筑名的角色：当前角色已登录且授权了建筑名 scope */
@@ -334,7 +335,7 @@ const nameOf = (locationId: number): string | undefined =>
         ? undefined
         : getCachedStructureName(structureCharacter.value, locationId)) ??
       publicNames.value[locationId])
-    : getCachedStationName(locationId));
+    : stationName(locationId, lang.value));
 
 /** 名字查不到的玩家建筑写成“玩家建筑 · 星系” */
 const unnamedStructure = (order: MarketOrder): string | undefined => {
@@ -554,6 +555,7 @@ const buildRow = (order: MarketOrder) => {
     mark: markFor(order),
     distance: formatLy(distanceOf(order)),
     locationId: order.location_id,
+    systemId: order.system_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
     total:
@@ -669,9 +671,7 @@ const loadPlaceNames = async (ids: number[]) => {
   const character = structureCharacter.value;
 
   await Promise.all([
-    resolveStationNames(stations)
-      .then((found) => found.forEach((name, id) => names.set(id, name)))
-      .catch(() => undefined),
+    loadStationNames(stations).catch(() => undefined),
     ...(character === undefined
       ? []
       : structures.map((id) =>
@@ -702,6 +702,8 @@ const coverage = ref<{
   snapshot: number;
   snapshotOldest: number;
   total: number;
+  /** 后端抓取的星域都读到了：剩下的就是没有公开订单，不是没抓到 */
+  complete: boolean;
 }>();
 
 /** 只数已知空间（不含虫洞、深渊） */
@@ -727,6 +729,8 @@ const loadOrders = async (): Promise<MarketOrder[]> => {
       snapshot,
       snapshotOldest: result.snapshotOldestAt ?? 0,
       total: Math.max(known, live + snapshot),
+      complete:
+        snapshot > 0 && result.mirroredRegions.every((id) => result.loadedRegions.includes(id)),
     };
     publicNames.value = result.structureNames ?? {};
     return result.orders;
@@ -738,11 +742,11 @@ const coverageText = computed(() => {
   const value = coverage.value;
   if (!value) return undefined;
   const minutes = (since: number) => Math.max(0, Math.round((Date.now() - since) / 60_000));
+  const loaded = value.live + value.snapshot;
   const parts = [
-    i18n.t('market.universeCoverage', {
-      loaded: value.live + value.snapshot,
-      total: value.total,
-    }),
+    value.complete && loaded < value.total
+      ? i18n.t('market.universeWithOrders', { count: loaded, empty: value.total - loaded })
+      : i18n.t('market.universeCoverage', { loaded, total: value.total }),
     i18n.t('market.universeLive', { count: value.live, minutes: minutes(value.liveOldest) }),
   ];
   if (value.snapshot > 0) {

@@ -183,22 +183,6 @@
       "more": "Show more",
       "assume": "Assumes jumping as soon as each cooldown ends, except where extra waiting is shown. Fuel is rounded up per jump and ignores fitted modules."
     },
-    "waypoint": {
-      "send": "Send waypoints to game",
-      "every": "Send every system",
-      "needScope": "This needs permission to set waypoints in your game client.",
-      "progress": "Sending {sent} of {total}…",
-      "done": "Sent {count} waypoints to {name} (ESI {status}).",
-      "failed": "Stopped after {sent} waypoints. {reason}",
-      "setDestination": "Set as in-game destination",
-      "appendOne": "Add to in-game route",
-      "append": "Append to current waypoints",
-      "auth": "The login was rejected or lacks the waypoint permission (ESI {status}). Authorize again.",
-      "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
-      "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
-      "other": "ESI refused the request (ESI {status}).",
-      "network": "Could not reach ESI: {message}"
-    },
     "heat": {
       "period1": "1 hour",
       "period24": "24 hours",

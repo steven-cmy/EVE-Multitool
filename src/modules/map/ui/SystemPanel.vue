@@ -84,10 +84,26 @@
     </ul>
     <section v-if="extra" class="extra" data-test="mode-detail">
       <h3 v-if="mode">{{ $t(`map.modes.${mode}`) }}</h3>
-      <dl v-if="rows.length">
+      <dl v-if="rows.length || holderChanges.length">
         <template v-for="row in rows" :key="row[0]">
           <dt>{{ row[0] }}</dt>
           <dd class="num">{{ row[1] }}</dd>
+        </template>
+        <template v-for="change in holderChanges" :key="change.at">
+          <dt>{{ $t('map.history.change') }}</dt>
+          <dd class="num">
+            <i18n-t keypath="map.history.changeValue" scope="global">
+              <template #time>{{ new Date(change.at * 1000).toLocaleString() }}</template>
+              <template #from>
+                <EntityLink v-if="change.from" kind="alliance" v-bind="change.from" />
+                <template v-else>{{ $t('map.sov.none') }}</template>
+              </template>
+              <template #to>
+                <EntityLink v-if="change.to" kind="alliance" v-bind="change.to" />
+                <template v-else>{{ $t('map.sov.none') }}</template>
+              </template>
+            </i18n-t>
+          </dd>
         </template>
       </dl>
       <template v-if="mode === 'insurgency'">
@@ -113,6 +129,7 @@
 import { useOfficialText } from '@/shared/names/useOfficialText';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { formatCompactPrice } from '@/shared/price/format';
@@ -356,19 +373,6 @@ const rows = computed<[string, string][]>(() => {
     );
     if (props.mode)
       add(t('map.detail.claimed'), sov?.claimedSince ? date(sov.claimedSince) : undefined);
-    void resolved.value;
-    const holder = (alliance?: number | null) =>
-      alliance ? (getCachedEntityName(alliance) ?? String(alliance)) : t('map.sov.none');
-    for (const { at, fromAllianceId, toAllianceId } of changes.value) {
-      out.push([
-        t('map.history.change'),
-        t('map.history.changeValue', {
-          time: new Date(at * 1000).toLocaleString(),
-          from: holder(fromAllianceId),
-          to: holder(toAllianceId),
-        }),
-      ]);
-    }
     const standing = props.mine?.standings?.get(id);
     if (standing) out.push([t('map.variant.mine.standings'), standing.total.toFixed(2)]);
     for (const { start, end } of s.skyhooks?.get(id) ?? [])
@@ -404,8 +408,19 @@ const rows = computed<[string, string][]>(() => {
   }
   return out;
 });
+/** 主权易手记录，联盟名链接到情报 */
+const holderChanges = computed(() => {
+  void resolved.value;
+  if (!shows('sovereignty')) return [];
+  const holder = (id?: number | null) => (id ? { id, name: getCachedEntityName(id) } : undefined);
+  return changes.value.map(({ at, fromAllianceId, toAllianceId }) => ({
+    at,
+    from: holder(fromAllianceId),
+    to: holder(toAllianceId),
+  }));
+});
 /** 这一组有没有可写的 */
-const extra = computed(() => rows.value.length > 0 || shows('planets') || shows('statistics'));
+const extra = computed(() => rows.value.length > 0 || holderChanges.value.length > 0 || shows('planets') || shows('statistics'));
 
 const constellation = computed(
   () => props.universe.constellations.get(system.value?.constellationID ?? 0)?.name,

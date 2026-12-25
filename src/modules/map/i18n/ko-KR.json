@@ -183,22 +183,6 @@
       "more": "더 보기",
       "assume": "추가 대기가 표시된 곳을 빼면 대기 시간이 끝나는 즉시 점프한다고 계산합니다. 연료는 점프마다 올림하며 장착 모듈 효과는 포함하지 않습니다."
     },
-    "waypoint": {
-      "send": "경유지를 게임에 보내기",
-      "every": "모든 성계 보내기",
-      "needScope": "게임 클라이언트에 경유지를 설정할 권한이 필요합니다.",
-      "progress": "보내는 중 {sent} / {total}…",
-      "done": "{name}에게 경유지 {count}개를 보냈습니다 (ESI {status}).",
-      "failed": "{sent}개 전송 후 중단. {reason}",
-      "setDestination": "게임 내 목적지로 설정",
-      "appendOne": "게임 내 경로에 추가",
-      "append": "현재 경유지에 추가",
-      "auth": "로그인이 거부되었거나 경유지 권한이 없습니다 (ESI {status}). 다시 인증하세요.",
-      "limited": "ESI가 요청을 제한하고 있습니다 (ESI {status}). 나중에 다시 시도하세요.",
-      "unavailable": "ESI를 지금 사용할 수 없습니다 (ESI {status}). 나중에 다시 시도하세요.",
-      "other": "ESI가 요청을 거부했습니다 (ESI {status}).",
-      "network": "ESI에 연결할 수 없습니다: {message}"
-    },
     "heat": {
       "period1": "1시간",
       "period24": "24시간",

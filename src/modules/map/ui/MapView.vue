@@ -88,7 +88,17 @@
           {{ $t('map.entity.failed') }}
         </p>
         <p v-else-if="entityState === 'ready' && entity" role="status">
-          {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
+          <i18n-t keypath="map.entity.shown" scope="global">
+            <template #name>
+              <EntityLink
+                v-if="entityRef"
+                :kind="entityRef.kind"
+                :id="entityRef.id"
+                :name="entityName"
+              />
+            </template>
+            <template #count>{{ entity.systems.size }}</template>
+          </i18n-t>
           <template v-if="entity.incomplete">{{ $t('map.entity.incomplete') }}</template>
         </p>
       </template>
@@ -350,6 +360,7 @@ import { useRoute, useRouter } from 'vue-router';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateDistance, type GateDistance } from '@/core/sde/gatePositions';
 import { loadGateGraph } from '@/core/sde/gates';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
@@ -1649,8 +1660,8 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
     }
     items.push('line');
     if (known) {
-      add(t('map.waypoint.setDestination'), () => void sendWaypoint(id, false));
-      add(t('map.waypoint.appendOne'), () => void sendWaypoint(id, true));
+      add(t('waypoint.setDestination'), () => void sendWaypoint(id, false));
+      add(t('waypoint.appendOne'), () => void sendWaypoint(id, true));
     }
     add(t(marks.value[id] ? 'map.marks.remove' : 'map.marks.add'), () =>
       setMark(id, marks.value[id] ? undefined : { note: '' }),

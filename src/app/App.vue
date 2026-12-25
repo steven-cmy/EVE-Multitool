@@ -12,6 +12,8 @@ import { scaleThemeOverrides } from '@/app/theme/naive';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
 import { BASE_ROOT_PX } from '@/core/settings/settings';
 import { COMPAT_DATE } from '@/core/esi/constants';
+import LocationMenu from '@/shared/location/LocationMenu.vue';
+import OutboundDialog from '@/shared/link/OutboundDialog.vue';
 import { statusUrl as readStatusUrl } from '@/core/runtimeConfig';
 
 const langStore = useLanguageStore();
@@ -84,6 +86,8 @@ watch(
         <span class="footer-disclaimer">{{ $t('app.disclaimer') }} {{ $t('app.iconCredit') }}</span>
       </footer>
     </div>
+    <LocationMenu />
+    <OutboundDialog />
     <n-back-top :bottom="70" />
     <n-global-style />
     <OriginalNameTip />

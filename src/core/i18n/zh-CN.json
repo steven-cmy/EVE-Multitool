@@ -263,5 +263,33 @@
     "invalid": "无法识别，金额未更改。可以输入完整数字，或 1.5b、200m、5万、3亿 这样的简写。",
     "min": "不能小于 {n} ISK，金额未更改。",
     "max": "不能大于 {n} ISK，金额未更改。"
+  },
+  "waypoint": {
+    "send": "发送路点到游戏",
+    "every": "发送途中每个星系",
+    "needScope": "需要授权在游戏客户端中设置路点。",
+    "progress": "正在发送 {sent} / {total}…",
+    "done": "已向 {name} 发送 {count} 个路点（ESI {status}）。",
+    "failed": "发送 {sent} 个后停止。{reason}",
+    "setDestination": "设为游戏目的地",
+    "appendOne": "追加到游戏路线",
+    "append": "追加到现有路点",
+    "auth": "登录被拒绝或缺少路点权限（ESI {status}），请重新授权。",
+    "limited": "ESI 正在限速（ESI {status}），请稍后再试。",
+    "unavailable": "ESI 暂时不可用（ESI {status}），请稍后再试。",
+    "other": "ESI 拒绝了请求（ESI {status}）。",
+    "network": "连不上 ESI：{message}"
+  },
+  "place": {
+    "openMap": "打开星系内地图",
+    "copyName": "复制名称",
+    "hint": "在星系内地图中查看；右键：设为游戏目的地"
+  },
+  "outbound": {
+    "title": "打开外部网站",
+    "text": "这个链接指向本站以外的网站，本站没有核实过它的内容。不要在来历不明的网站上输入账号和密码。",
+    "address": "实际网址",
+    "open": "打开网站",
+    "cancel": "取消"
   }
 }

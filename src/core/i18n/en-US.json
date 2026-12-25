@@ -263,5 +263,33 @@
     "invalid": "Not recognised, amount unchanged. Enter a full number or a short form such as 1.5b, 200m or 15k.",
     "min": "Cannot be less than {n} ISK, amount unchanged.",
     "max": "Cannot be more than {n} ISK, amount unchanged."
+  },
+  "waypoint": {
+    "send": "Send waypoints to game",
+    "every": "Send every system",
+    "needScope": "This needs permission to set waypoints in your game client.",
+    "progress": "Sending {sent} of {total}…",
+    "done": "Sent {count} waypoints to {name} (ESI {status}).",
+    "failed": "Stopped after {sent} waypoints. {reason}",
+    "setDestination": "Set as in-game destination",
+    "appendOne": "Add to in-game route",
+    "append": "Append to current waypoints",
+    "auth": "The login was rejected or lacks the waypoint permission (ESI {status}). Authorize again.",
+    "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
+    "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
+    "other": "ESI refused the request (ESI {status}).",
+    "network": "Could not reach ESI: {message}"
+  },
+  "place": {
+    "openMap": "Open solar system map",
+    "copyName": "Copy name",
+    "hint": "View on the solar system map; right-click: set as in-game destination"
+  },
+  "outbound": {
+    "title": "Open external website",
+    "text": "This link leads to a website outside this site, and its content has not been checked. Do not enter your account name or password on websites you do not trust.",
+    "address": "Actual address",
+    "open": "Open website",
+    "cancel": "Cancel"
   }
 }

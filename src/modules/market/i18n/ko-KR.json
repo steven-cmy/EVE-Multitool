@@ -7,6 +7,7 @@
     "universe": "전 우주",
     "universeHubs": "주요 허브",
     "universeCoverage": "{total}개 지역 중 {loaded}개 포함",
+    "universeWithOrders": "{count}개 지역에 주문 있음, 나머지 {empty}개 지역은 공개 주문 없음",
     "structures": {
       "grant": "구조물 시장 권한 부여",
       "login": "로그인 후 권한 부여",
@@ -340,7 +341,8 @@
       "items": {
         "get": "받는 아이템",
         "give": "넘겨야 하는 아이템"
-      }
+      },
+      "appraise": "감정"
     }
   }
 }

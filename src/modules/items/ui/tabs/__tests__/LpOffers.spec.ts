@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import naive from 'naive-ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
+import { createPinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { probeBackend } from '@/core/backend';
 import { resetLpCache } from '@/core/backend/loyalty';
@@ -72,10 +73,13 @@ describe('LpOffersTab', () => {
   const render = async () => {
     const router = createRouter({
       history: createMemoryHistory(),
-      routes: [{ path: '/type/:typeid', name: 'types-showinfo', component: { render: () => null } }],
+      routes: [
+        { path: '/type/:typeid', name: 'types-showinfo', component: { render: () => null } },
+        { path: '/intel/corporation/:id', name: 'intel-corporation', component: { template: '<div />' } },
+      ],
     });
     const i18n = createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } });
-    const wrapper = mount(LpOffersTab, { props: { type }, global: { plugins: [naive, i18n, router] } });
+    const wrapper = mount(LpOffersTab, { props: { type }, global: { plugins: [naive, i18n, createPinia(), router] } });
     await flushPromises();
     return wrapper;
   };

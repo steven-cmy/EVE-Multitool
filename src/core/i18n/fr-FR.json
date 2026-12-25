@@ -263,5 +263,33 @@
     "invalid": "Non reconnu, montant inchangé. Saisissez le nombre complet ou une forme courte : 1,5 Md, 200 M, 1,5b ou 15k.",
     "min": "Ne peut pas être inférieur à {n} ISK, montant inchangé.",
     "max": "Ne peut pas être supérieur à {n} ISK, montant inchangé."
+  },
+  "waypoint": {
+    "send": "Envoyer la route au jeu",
+    "every": "Envoyer chaque système",
+    "needScope": "Il faut autoriser la définition de points de passage dans le client du jeu.",
+    "progress": "Envoi {sent} sur {total}…",
+    "done": "{count} points de passage envoyés à {name} (ESI {status}).",
+    "failed": "Arrêt après {sent} points. {reason}",
+    "setDestination": "Définir comme destination en jeu",
+    "appendOne": "Ajouter à la route en jeu",
+    "append": "Ajouter aux points actuels",
+    "auth": "Connexion refusée ou autorisation manquante (ESI {status}). Autorisez à nouveau.",
+    "limited": "ESI limite les requêtes (ESI {status}). Réessayez plus tard.",
+    "unavailable": "ESI est indisponible (ESI {status}). Réessayez plus tard.",
+    "other": "ESI a refusé la requête (ESI {status}).",
+    "network": "Impossible de joindre ESI : {message}"
+  },
+  "place": {
+    "openMap": "Ouvrir la carte du système solaire",
+    "copyName": "Copier le nom",
+    "hint": "Voir sur la carte du système solaire; clic droit : définir comme destination en jeu"
+  },
+  "outbound": {
+    "title": "Ouvrir un site externe",
+    "text": "Ce lien mène à un site extérieur dont le contenu n'a pas été vérifié. Ne saisissez pas votre compte ni votre mot de passe sur un site auquel vous ne faites pas confiance.",
+    "address": "Adresse réelle",
+    "open": "Ouvrir le site",
+    "cancel": "Annuler"
   }
 }

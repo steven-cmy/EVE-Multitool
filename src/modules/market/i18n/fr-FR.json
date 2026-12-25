@@ -7,6 +7,7 @@
     "universe": "Univers",
     "universeHubs": "Centres commerciaux",
     "universeCoverage": "{loaded} régions couvertes sur {total}",
+    "universeWithOrders": "{count} régions ont des ordres, les {empty} autres n'ont aucun ordre public",
     "structures": {
       "grant": "Autoriser les marchés de structures",
       "login": "Se connecter et autoriser",
@@ -340,7 +341,8 @@
       "items": {
         "get": "Vous recevrez ces objets",
         "give": "Vous remettrez ces objets"
-      }
+      },
+      "appraise": "Estimer"
     }
   }
 }

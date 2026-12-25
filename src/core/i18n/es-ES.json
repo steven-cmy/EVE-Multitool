@@ -263,5 +263,33 @@
     "invalid": "No reconocido, importe sin cambios. Escribe el número completo o una forma corta como 1,5b, 200m, 200 millones o 15k.",
     "min": "No puede ser menor que {n} ISK, importe sin cambios.",
     "max": "No puede ser mayor que {n} ISK, importe sin cambios."
+  },
+  "waypoint": {
+    "send": "Enviar ruta al juego",
+    "every": "Enviar todos los sistemas",
+    "needScope": "Hace falta permiso para fijar puntos de ruta en el cliente del juego.",
+    "progress": "Enviando {sent} de {total}…",
+    "done": "{count} puntos de ruta enviados a {name} (ESI {status}).",
+    "failed": "Detenido tras {sent} puntos. {reason}",
+    "setDestination": "Fijar como destino en el juego",
+    "appendOne": "Añadir a la ruta del juego",
+    "append": "Añadir a los puntos actuales",
+    "auth": "Sesión rechazada o sin permiso de puntos de ruta (ESI {status}). Autoriza de nuevo.",
+    "limited": "ESI está limitando las peticiones (ESI {status}). Inténtalo más tarde.",
+    "unavailable": "ESI no está disponible ahora (ESI {status}). Inténtalo más tarde.",
+    "other": "ESI rechazó la petición (ESI {status}).",
+    "network": "No se pudo conectar con ESI: {message}"
+  },
+  "place": {
+    "openMap": "Abrir mapa del sistema solar",
+    "copyName": "Copiar nombre",
+    "hint": "Ver en el mapa del sistema solar; clic derecho: fijar como destino en el juego"
+  },
+  "outbound": {
+    "title": "Abrir sitio web externo",
+    "text": "Este enlace lleva a un sitio web ajeno a esta página cuyo contenido no se ha comprobado. No introduzcas tu cuenta ni tu contraseña en sitios en los que no confíes.",
+    "address": "Dirección real",
+    "open": "Abrir sitio web",
+    "cancel": "Cancelar"
   }
 }

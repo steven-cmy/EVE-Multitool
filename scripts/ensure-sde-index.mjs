@@ -43,6 +43,7 @@ const REQUIRED = [
   'region-descriptions.json',
   'wormholes.json',
   'starbases.json',
+  'npc-names.json',
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';
