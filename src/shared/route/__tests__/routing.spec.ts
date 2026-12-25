@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { buildGateGraph } from '@/core/sde/gateRoute';
 import { findRoute, planRoute, type RouteOptions } from '../routing';
 
 // 1 - 2 - 3 是高安直路上夹着低安 2；1 - 4 - 5 - 3 是更长的高安绕路
@@ -60,4 +61,19 @@ describe('planRoute', () => {
       failed: [3, 9],
     });
   });
+});
+
+it('避开低安和零安：零安算两倍，和 ESI 的 Safer 一致', () => {
+  // 1 — 2(零安) — 5；1 — 3(低安) — 4(高安) — 5
+  const graph = buildGateGraph([
+    [1, 2],
+    [2, 5],
+    [1, 3],
+    [3, 4],
+    [4, 5],
+  ]);
+  const security: Record<number, number> = { 1: 0.9, 2: -0.2, 3: 0.3, 4: 0.8, 5: 0.9 };
+  expect(findRoute(graph, 1, 5, { mode: 'avoid', securityOf: (id) => security[id]! })).toEqual([
+    1, 3, 4, 5,
+  ]);
 });

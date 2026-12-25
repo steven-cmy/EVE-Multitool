@@ -2,12 +2,12 @@
  * 星门路线（纯函数，图来自 SDE 的 gates.json）。
  * - shortest：跳数最少；
  * - highsec：途经的星系必须是高安（起点、途经点、终点除外），走不通就没有路线；
- * - avoid：尽量避开低安和 0.0（每进入一个这样的星系记很大的代价），实在绕不开仍然给路线。
+ * - avoid：尽量避开低安和 0.0（每进入一个这样的星系记很大的代价，0.0 加倍），实在绕不开仍然给路线。
  * 三种模式都可以再指定要绕开的星系。按用时最短选路见 fastGates.ts。
  */
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { MinQueue } from './queue';
-import { securityClass } from './security';
+import { unsafeWeight } from './security';
 
 export type RouteMode = 'shortest' | 'highsec' | 'avoid';
 
@@ -45,9 +45,9 @@ export function findRoute(
     if (cost > best.get(value)!) continue;
     for (const next of graph.get(value) ?? []) {
       if (blocked?.(next) || closed?.(value, next) || (next !== to && avoid?.has(next))) continue;
-      const safe = securityClass(securityOf(next)) === 'high';
-      if (mode === 'highsec' && !safe && next !== to) continue;
-      const total = cost + 1 + (mode === 'avoid' && !safe ? UNSAFE_PENALTY : 0);
+      const unsafe = unsafeWeight(securityOf(next));
+      if (mode === 'highsec' && unsafe && next !== to) continue;
+      const total = cost + 1 + (mode === 'avoid' ? unsafe * UNSAFE_PENALTY : 0);
       if (total < (best.get(next) ?? Infinity)) {
         best.set(next, total);
         previous.set(next, value);

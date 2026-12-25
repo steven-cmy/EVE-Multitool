@@ -185,6 +185,8 @@ npm run sde:index
 
 总览编辑器的 NEW 标记按大版本起算，基准清单提交在仓库里（`src/modules/overview/domain/knownGroups.json`）。游戏出新的大版本后，用上线前最后一个 SDE 的 build 更新一次：`node scripts/update-overview-known-groups.mjs <build> "<版本名>" <上线日期>`，旧 SDE 从 EVE Ref 的存档读取。
 
+改了过门选路后，用 `node scripts/check-esi-routes.mjs` 和 ESI 的官方路线接口核对跳数与安全偏好（手动运行，要联网，不进 CI）。
+
 ### 启动开发服务器
 
 ```sh
