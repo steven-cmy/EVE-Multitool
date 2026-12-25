@@ -92,7 +92,8 @@ export function planLegs(
       let end = index + 1;
       while (end < stops.length - 1 && kindOf(end) === 'gate' && !picksOf(end)) end++;
       const previous = legs[index - 1];
-      const before = previous?.kind === 'gate' ? previous.systems.at(-2) : undefined;
+      const before =
+        previous?.kind === 'gate' ? previous.systems[previous.systems.length - 2] : undefined;
       const solve = (to: number) =>
         findFastGates(graph, stops.slice(index, to + 1), options, timing!, before);
       // 后面有一段走不通时，只算这一段
