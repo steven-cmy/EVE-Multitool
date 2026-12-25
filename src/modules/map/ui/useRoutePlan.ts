@@ -6,10 +6,12 @@ import { pickLocale } from '@/core/sde/locale';
 import { getGroup, getType } from '@/core/sde/queries';
 import { getSearchRowMap, searchRowName } from '@/core/sde/search';
 import { filterByName } from '@/shared/names/filterByName';
+import type { GateTiming } from '@/shared/route/fastGates';
 import type { FastestResult } from '@/shared/route/fastest';
 import { runFastest } from '@/shared/route/fastestClient';
 import {
   alignSeconds,
+  ASSUMED_FLIGHT,
   crawlSeconds,
   gateWarps,
   NAVIGATION_SPEED,
@@ -78,6 +80,10 @@ export interface RouteSettings {
   align: number | null;
   /** 手填的常规速度，m/s；只用来算自动导航 */
   speed: number | null;
+  /** 手填的跃迁速度，AU/s */
+  warp: number | null;
+  /** 过门按用时最短选路 */
+  fast: boolean;
   /** 自动找路线时加的途经点 */
   auto: number[];
   holds?: ReadonlyMap<string, readonly number[]>;
@@ -124,6 +130,8 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
   const freighters = ref<number | null>(start.freighters);
   const align = ref<number | null>(start.align);
   const speed = ref<number | null>(start.speed);
+  const warp = ref<number | null>(start.warp);
+  const fast = ref(start.fast);
   /** 出发时已有的，分钟；是角色自己的状态，不写进地址栏 */
   const startFatigue = ref<number | null>(null);
   const startCooldown = ref<number | null>(null);
@@ -154,6 +162,17 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     to.value = next.stops[next.stops.length - 1];
     if (next.stops.slice(1, -1).join() !== via.value.join()) via.value = next.stops.slice(1, -1);
     open.value = undefined;
+  };
+  const setFast = (on: boolean) => {
+    fast.value = on;
+    // 定好的过门路线也重新选
+    const current = now();
+    const gates = new Set(
+      current.kinds.flatMap((kind, i) =>
+        kind === 'gate' ? [legKey(current.stops[i]!, current.stops[i + 1]!)] : [],
+      ),
+    );
+    apply({ ...current, picks: new Map([...current.picks].filter(([key]) => !gates.has(key))) });
   };
   const setAll = (kind: LegKind) => apply({ ...now(), kinds: kinds.value.map(() => kind) });
 
@@ -240,8 +259,8 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     },
     { immediate: true },
   );
-  // 对齐时间是给那艘船填的
-  watch(shipID, () => (align.value = speed.value = null));
+  // 这几项是给那艘船填的
+  watch(shipID, () => (align.value = speed.value = warp.value = null));
 
   const shipOptions = computed(() => {
     const listed = hasJump.value ? jumpShips.value : allShips.value;
@@ -305,9 +324,26 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     () =>
       ship.value && {
         align: align.value || defaultAlign.value!,
-        warp: ship.value.warp,
+        warp: warp.value || ship.value.warp,
         speed: ship.value.speed,
       },
+  );
+  /** 按用时选路时，没选船就用假设的数值，不能算不出来 */
+  const routeFlight = computed(
+    () =>
+      flight.value ??
+      (fast.value && !shipID.value
+        ? {
+            ...ASSUMED_FLIGHT,
+            align: align.value || ASSUMED_FLIGHT.align,
+            warp: warp.value || ASSUMED_FLIGHT.warp,
+          }
+        : undefined),
+  );
+  const timing = computed<GateTiming | undefined>(() =>
+    fast.value && routeFlight.value
+      ? { flight: routeFlight.value, pass: pass.value, distance: distance.value }
+      : undefined,
   );
 
   const defaultSpeed = computed(() => ship.value && ship.value.speed * NAVIGATION_SPEED);
@@ -328,47 +364,53 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
   );
   // 星门限制只看换船后的数据，别的船属性变化不重算
   const limits = computed(() => ship.value?.limits);
-  const live = computed<RouteLeg[]>(() =>
+  const legsWith = (by: GateTiming | undefined): RouteLeg[] =>
     universe.value && graph.value && kinds.value.length
       ? planLegs(universe.value.systems, graph.value, {
           stops: stops.value,
           kinds: kinds.value,
           avoid: avoided.value,
           mode: mode.value,
+          timing: by,
           range: range.value,
           limits: limits.value,
           prefer: prefer.value,
           picks: draft.value.picks,
         })
-      : [],
-  );
+      : [];
+  const live = computed(() => legsWith(timing.value));
+  /** 同样的条件下跳数最少的路线，用来比较 */
+  const direct = computed(() => (timing.value ? legsWith(undefined) : []));
   // 船的跳跃距离短、路线又长时要算零点几秒，分段算才不会卡住地图
   const {
-    shown: { legs },
+    shown: { legs, direct: shortest },
     busy,
-  } = useSettled({ legs: live }, { initial: { legs: [] as RouteLeg[] } });
+  } = useSettled(
+    { legs: live, direct },
+    { initial: { legs: [] as RouteLeg[], direct: [] as RouteLeg[] } },
+  );
   const isPicked = computed(() => legs.value.some((leg) => leg.picked));
   const failed = computed(() => legs.value.some((leg) => leg.failed));
 
   /** 每个跳跃段每一跳多少光年 */
-  const hops = computed(() =>
-    legs.value.map((leg) =>
+  const hopsOf = (rows: readonly RouteLeg[]) =>
+    rows.map((leg) =>
       leg.kind === 'jump' && universe.value
         ? jumpDistances(universe.value.systems, leg.systems)
         : [],
-    ),
-  );
-  const timed = computed(() =>
-    legs.value.map((leg, index): TimedLeg => {
+    );
+  const hops = computed(() => hopsOf(legs.value));
+  const timedOf = (rows: readonly RouteLeg[], distances: readonly number[][]) =>
+    rows.map((leg, index): TimedLeg => {
       const holds = draft.value.holds?.get(legKey(leg.from, leg.to));
       if (leg.kind === 'jump')
         return {
           kind: 'jump',
-          lightYears: hops.value[index]!,
+          lightYears: distances[index]!,
           // 站数变了，原来的等待就对不上了
-          holds: holds?.length === hops.value[index]!.length ? holds : undefined,
+          holds: holds?.length === distances[index]!.length ? holds : undefined,
         };
-      const previous = legs.value[index - 1];
+      const previous = rows[index - 1];
       return {
         kind: 'gate',
         hold: holds?.length === 1 ? holds[0] : undefined,
@@ -376,14 +418,14 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
         warps: gateWarps(leg.systems, distance.value, {
           before:
             previous?.kind === 'gate' ? previous.systems[previous.systems.length - 2] : undefined,
-          last: index === legs.value.length - 1,
+          last: index === rows.length - 1,
         }),
       };
-    }),
-  );
-  const timeWith = (crawl: number) =>
+    });
+  const timed = computed(() => timedOf(legs.value, hops.value));
+  const timeWith = (crawl: number, rows: readonly TimedLeg[] = timed.value) =>
     legs.value.length && !failed.value
-      ? routeTime(timed.value, flight.value, {
+      ? routeTime(rows, routeFlight.value, {
           multiplier: ship.value?.fatigue ?? 1,
           pass: pass.value,
           start: startTimer.value,
@@ -391,6 +433,17 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
         })
       : undefined;
   const time = computed(() => timeWith(0));
+  /** 跳数最少的路线要几跳、多久；和现在的路线一样时没有 */
+  const versusShortest = computed(() => {
+    const rows = shortest.value;
+    if (!rows.length || rows.some((leg) => leg.failed)) return undefined;
+    if (rows.every((leg, i) => leg.systems.join() === legs.value[i]?.systems.join()))
+      return undefined;
+    return {
+      gates: rows.reduce((sum, leg) => sum + (leg.kind === 'gate' ? leg.systems.length - 1 : 0), 0),
+      seconds: timeWith(0, timedOf(rows, hopsOf(rows)))?.total,
+    };
+  });
   /** 自动导航每道门多花几秒 */
   const crawl = computed(() =>
     flight.value ? crawlSeconds(flight.value.align, speed.value || defaultSpeed.value!) : 0,
@@ -547,6 +600,12 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     defaultAlign,
     speed,
     defaultSpeed,
+    warp,
+    fast,
+    setFast,
+    timing,
+    routeFlight,
+    versusShortest,
     startFatigue,
     startCooldown,
     holds: computed(() => draft.value.holds),
@@ -622,7 +681,8 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
       // 那边只有星门，走不了跳桥
       return systems && !legBridges.value.flat().length
         ? plainOffer(
-            legs.value,
+            // 那边只按跳数选路，按用时选的要把每一站都带上
+            fast.value ? legs.value.map((leg) => ({ ...leg, picked: true })) : legs.value,
             (id) => !!systems.get(id) && canJumpTo(systems.get(id)!),
             !!prefer.value,
           )

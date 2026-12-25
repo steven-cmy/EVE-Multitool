@@ -660,6 +660,8 @@ const plan = useRoutePlan(
           freighters: shared.freighters,
           align: shared.align ?? null,
           speed: shared.speed ?? null,
+          warp: shared.warp ?? null,
+          fast: false,
           auto: shared.auto,
           ...shared.draft,
         }
@@ -670,6 +672,8 @@ const plan = useRoutePlan(
           freighters: level('jf'),
           align: Number(query('align')) > 0 ? Number(query('align')) : null,
           speed: Number(query('speed')) > 0 ? Number(query('speed')) : null,
+          warp: Number(query('warp')) > 0 ? Number(query('warp')) : null,
+          fast: query('by') === 'time',
           auto: numbers(query('auto')),
           holds: parseHolds(query('holds'), firstStops),
           // 还没选好起点和终点时，也要记住打开的是跳跃
@@ -742,6 +746,7 @@ const shareLink = computed(() => {
     freighters: plan.freighters.value ?? 0,
     align: plan.align.value ?? undefined,
     speed: plan.speed.value ?? undefined,
+    warp: plan.warp.value ?? undefined,
   });
   return (
     text && new URL(router.resolve({ name: 'map', query: { r: text } }).href, location.href).href
@@ -781,6 +786,8 @@ const planState = [
   plan.freighters,
   plan.align,
   plan.speed,
+  plan.warp,
+  plan.fast,
   plan.holds,
   plan.filter,
   plan.kinds,
@@ -824,7 +831,10 @@ const writeQuery = () => {
   put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
   const ship = plan.shipID.value;
   put('ship', ship);
-  put('align', ship ? plan.align.value : undefined);
+  put('by', plan.fast.value ? 'time' : undefined);
+  const timed = ship || plan.fast.value;
+  put('align', timed ? plan.align.value : undefined);
+  put('warp', timed ? plan.warp.value : undefined);
   put('speed', ship ? plan.speed.value : undefined);
   put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
   put('holds', holdsText(stops.value, plan.holds.value));
@@ -1302,7 +1312,12 @@ const chosenNote = computed(() => {
   const detail = discDetail(system, coloring.value, coloringData.value, uiLang.value);
   return i18n.t('map.discNote', {
     name: i18n.t(modeOf(coloring.value.id, variant.value).item.label),
-    value: typeof detail === 'object' ? detail.params ? i18n.t(detail.key, detail.params) : i18n.t(detail.key) : (detail ?? '—'),
+    value:
+      typeof detail === 'object'
+        ? detail.params
+          ? i18n.t(detail.key, detail.params)
+          : i18n.t(detail.key)
+        : (detail ?? '—'),
   });
 });
 watch(chosenNote, (text) => map?.setNote(text));
@@ -1812,9 +1827,9 @@ watch(drawn, () => drawn.value !== onMap && redraw());
 watch(plan.hasJump, (on) => on && void ensureSources(['kills']), { immediate: true });
 // 只有算过门时间才用得上真实距离
 watch(
-  [plan.shipID, plan.hasGate],
-  async ([ship, gate]) => {
-    if (ship && gate && !gateDistance.value) gateDistance.value = await loadGateDistance();
+  [() => !!plan.shipID.value || plan.fast.value, plan.hasGate],
+  async ([timed, gate]) => {
+    if (timed && gate && !gateDistance.value) gateDistance.value = await loadGateDistance();
   },
   { immediate: true },
 );

@@ -3,12 +3,13 @@
  * 过门段和普通路线一样算，跳跃段和跳跃规划一样算；一段走不通不影响其他段。
  */
 import type { GateGraph } from '@/core/sde/gateRoute';
+import { findFastGates, type GateTiming } from './fastGates';
 import { gateBlocked, type GateLimits } from './gateLimits';
 import { canJumpTo, findJumpRoute, FIRST_UNKNOWN_SPACE_ID } from './jump';
 import type { LegKind } from './legKinds';
 import { pickedJumpRoute } from './routePlan';
 import { gateAvoided, type RouteAvoid } from './routeAvoid';
-import { findRoute, type RouteMode } from './routing';
+import { findRoute, type RouteMode, type RouteOptions } from './routing';
 import { securityClass } from './security';
 import type { MapSystem } from './types';
 
@@ -35,6 +36,8 @@ export interface MixedPlan {
   kinds: readonly LegKind[];
   avoid: RouteAvoid;
   mode: RouteMode;
+  /** 过门按用时最短选路；不填按跳数最少 */
+  timing?: GateTiming;
   /** 跳跃距离；没选船时为空 */
   range?: number;
   limits?: GateLimits;
@@ -71,24 +74,44 @@ export function planLegs(
   plan: MixedPlan,
 ): RouteLeg[] {
   const avoid = plan.avoid.systems;
-  const { range, limits } = plan;
-  return plan.stops.slice(1).map((to, index): RouteLeg => {
-    const from = plan.stops[index]!;
-    const kind = plan.kinds[index] ?? 'gate';
+  const { range, limits, stops, timing } = plan;
+  const options: RouteOptions = {
+    mode: plan.mode,
+    avoid,
+    securityOf: (id) => systems.get(id)?.security ?? 0,
+    closed: (a, b) => gateAvoided(plan.avoid, a, b),
+    blocked: limits && ((id) => gateBlocked(systems.get(id), limits)),
+  };
+  const kindOf = (index: number): LegKind => plan.kinds[index] ?? 'gate';
+  const picksOf = (index: number) => plan.picks?.get(legKey(stops[index]!, stops[index + 1]!));
+  const legs: RouteLeg[] = [];
+  /** 用时最短的路线，后面连着的过门段一次算好 */
+  const quick = new Map<number, number[]>();
+  const fastPath = (index: number): number[] | undefined => {
+    if (!quick.has(index)) {
+      let end = index + 1;
+      while (end < stops.length - 1 && kindOf(end) === 'gate' && !picksOf(end)) end++;
+      const previous = legs[index - 1];
+      const before = previous?.kind === 'gate' ? previous.systems.at(-2) : undefined;
+      const solve = (to: number) =>
+        findFastGates(graph, stops.slice(index, to + 1), options, timing!, before);
+      // 后面有一段走不通时，只算这一段
+      const paths = solve(end) ?? (end > index + 1 ? solve(index + 1) : undefined);
+      paths?.forEach((path, i) => quick.set(index + i, path));
+    }
+    return quick.get(index);
+  };
+  const legOf = (to: number, index: number): RouteLeg => {
+    const from = stops[index]!;
+    const kind = kindOf(index);
     const fail = (failed: LegFailure): RouteLeg => ({ kind, from, to, systems: [], failed });
     const goal = systems.get(to);
-    const picks = plan.picks?.get(legKey(from, to));
+    const picks = picksOf(index);
     if (kind === 'gate') {
       if (limits && from !== to && gateBlocked(goal, limits)) return fail('entry');
       const fixed = picks && pickedGateRoute(systems, graph, plan, [from, ...picks, to]);
       if (fixed) return { kind, from, to, systems: fixed, picked: true };
-      const path = findRoute(graph, from, to, {
-        mode: plan.mode,
-        avoid,
-        securityOf: (id) => systems.get(id)?.security ?? 0,
-        closed: (a, b) => gateAvoided(plan.avoid, a, b),
-        blocked: limits && ((id) => gateBlocked(systems.get(id), limits)),
-      });
+      const path = timing ? fastPath(index) : findRoute(graph, from, to, options);
       return path ? { kind, from, to, systems: path } : fail('path');
     }
     if (from >= FIRST_UNKNOWN_SPACE_ID) return fail('departure');
@@ -99,7 +122,9 @@ export function planLegs(
     if (picked) return { kind, from, to, systems: picked, picked: true };
     const path = findJumpRoute(systems, from, to, range, avoid, plan.prefer);
     return path ? { kind, from, to, systems: path } : fail('path');
-  });
+  };
+  stops.slice(1).forEach((to, index) => legs.push(legOf(to, index)));
+  return legs;
 }
 
 // ---- 地址栏 ----
