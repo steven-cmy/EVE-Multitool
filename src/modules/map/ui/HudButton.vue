@@ -8,8 +8,8 @@
     :aria-pressed="toggle ? on : undefined"
     :aria-expanded="toggle ? undefined : expanded"
   >
-    <GameIcon v-if="game" :name="game" :size="size" />
-    <n-icon v-else :size="18"><component :is="icon" /></n-icon>
+    <GameIcon v-if="game" :name="game" :size="size ?? 24" />
+    <n-icon v-else :size="16"><component :is="icon" /></n-icon>
   </button>
 </template>
 
@@ -23,7 +23,7 @@ defineProps<{
   icon?: Component;
   /** 游戏里的图标；和 icon 二选一 */
   game?: GameIconName;
-  /** game 的边长 */
+  /** game 的边长；默认比按钮小一圈，四周留白 */
   size?: number;
   label: string;
   on?: boolean;
