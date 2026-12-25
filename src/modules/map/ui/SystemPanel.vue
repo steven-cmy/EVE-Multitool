@@ -431,6 +431,8 @@ watch(
 );
 const lore = computed(() => landmarks.value.find((l) => l.systemID === props.systemId)?.text);
 
+/** SDE 里 NPC 势力的名字，跟界面语言走；ESI 的 `/universe/names` 只有英文 */
+const npcName = (id: number) => props.universe.factions?.get(id);
 const holderIDs = computed<{ id: number; route?: string }[]>(() => {
   const sov = props.sovereignty?.get(props.systemId ?? 0);
   if (sov?.allianceID) {
@@ -444,7 +446,7 @@ const holderIDs = computed<{ id: number; route?: string }[]>(() => {
 });
 watch(
   () => [
-    ...holderIDs.value.map((row) => row.id),
+    ...holderIDs.value.map((row) => row.id).filter((id) => !npcName(id)),
     ...changes.value.flatMap((row) => [row.fromAllianceId ?? [], row.toAllianceId ?? []].flat()),
   ],
   async (ids) => {
@@ -456,7 +458,10 @@ watch(
 );
 const holders = computed(() => {
   void resolved.value;
-  return holderIDs.value.map((row) => ({ ...row, name: getCachedEntityName(row.id) ?? row.id }));
+  return holderIDs.value.map((row) => ({
+    ...row,
+    name: npcName(row.id) ?? getCachedEntityName(row.id) ?? row.id,
+  }));
 });
 </script>
 
