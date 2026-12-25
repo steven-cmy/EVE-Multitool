@@ -2,13 +2,15 @@
 import { computed } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import { DEFAULT_SCOPES } from '@/core/esi/scopes';
+import { UI_THEME } from '@/core/settings/theme';
 
 const route = useRoute();
 
-// 全站固定深色界面，一律用 CCP 官方按钮的黑色版，不跟随系统的亮暗主题
+// CCP 官方按钮：暗色界面用黑色版，亮色界面用白色版
+const color = UI_THEME === 'dark' ? 'black' : 'white';
 const ssoButtonUrl = computed(
   () =>
-    `https://web.ccpgamescdn.com/eveonlineassets/developers/eve-sso-login-black-${props.size}.png`,
+    `https://web.ccpgamescdn.com/eveonlineassets/developers/eve-sso-login-${color}-${props.size}.png`,
 );
 
 const props = withDefaults(
