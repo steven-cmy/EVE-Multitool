@@ -1,7 +1,12 @@
 <template>
   <div class="browse-tree">
     <div class="tree-search">
-      <TypePicker class="tree-picker" :placeholder="i18n.t('search.placeholder')" @select="openType" />
+      <TypePicker
+        class="tree-picker"
+        :placeholder="i18n.t('search.placeholder')"
+        :unpublished="store.showUnpublished"
+        @select="openType"
+      />
       <button
         type="button"
         class="tree-collapse"
@@ -31,6 +36,14 @@
               @update:value="store.chooseMode($event ? 'category' : 'market')"
             />
           </label>
+          <label class="tree-setting">
+            <span>{{ i18n.t('browse.showUnpublished') }}</span>
+            <n-switch
+              :value="store.showUnpublished"
+              size="small"
+              @update:value="store.chooseShowUnpublished($event)"
+            />
+          </label>
           <DefaultLocationSetting />
           <n-button size="small" secondary @click="refreshOrders">
             <template #icon><n-icon><Refresh /></n-icon></template>
@@ -40,10 +53,6 @@
             <span class="tree-setting-title">{{ i18n.t('market.orderList.settings.title') }}</span>
             <OrderSettingsPanel />
           </div>
-          <label v-if="store.mode === 'category'" class="tree-setting">
-            <span>{{ i18n.t('types.showUnpublished') }}</span>
-            <n-switch v-model:value="store.showUnpublished" size="small" />
-          </label>
         </div>
       </n-popover>
     </div>
@@ -106,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, toRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { PathCrumb, TreeNode } from './tree';
 import { useI18n } from 'vue-i18n';
@@ -117,11 +126,9 @@ import DefaultLocationSetting from '@/shared/market/DefaultLocationSetting.vue';
 import QuickbarPanel from '@/modules/items/ui/quickbar/QuickbarPanel.vue';
 import {
   getMarketGroupMap,
-  getRepresentativeTypes,
   listAllGroups,
   listCategories,
   pickLocale,
-  type RepresentativeTypes,
   type SdeCategory,
   type SdeGroup,
   type SdeSearchRow,
@@ -133,6 +140,7 @@ import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import TypePicker from '@/shared/type/TypePicker.vue';
 import CrumbIcon from '@/shared/type/CrumbIcon.vue';
+import { useRepresentatives } from './useRepresentatives';
 import {
   buildCategoryTree,
   buildMarketTree,
@@ -161,7 +169,7 @@ const failed = ref(false);
 const marketGroups = ref<Map<number, SdeMarketGroup>>(new Map());
 const categories = ref<SdeCategory[]>([]);
 const groups = ref<SdeGroup[]>([]);
-const icons = ref<RepresentativeTypes>();
+const icons = useRepresentatives(toRef(store, 'showUnpublished'));
 
 const tabs = computed(() => [
   { value: 'browse' as const, label: i18n.t('browse.tabBrowse') },
@@ -181,17 +189,20 @@ const load = async () => {
   } finally {
     loading.value = false;
   }
-  // 图标是锦上添花：失败时保持通用图标
-  getRepresentativeTypes()
-    .then((value) => (icons.value = value))
-    .catch(() => undefined);
 };
 void load();
 
 const roots = computed(() =>
   store.mode === 'market'
     ? buildMarketTree(marketGroups.value.values(), lang.value, icons.value)
-    : buildCategoryTree(categories.value, groups.value, lang.value, store.showUnpublished, icons.value),
+    : buildCategoryTree(
+        categories.value,
+        groups.value,
+        lang.value,
+        store.showUnpublished,
+        icons.value,
+        props.selectedKey,
+      ),
 );
 
 const rows = computed(() => flattenTree(roots.value, store.expanded));
@@ -206,7 +217,6 @@ const reveal = async () => {
     store.expandAll(marketAncestorKeys(Number(key.slice(3)), marketGroups.value).slice(1));
   } else if (key.startsWith('grp:')) {
     const group = groups.value.find((entry) => entry.groupID === Number(key.slice(4)));
-    if (group && !group.published) store.showUnpublished = true;
     if (group) store.expandAll([`cat:${group.categoryID}`]);
   }
   await nextTick();
@@ -328,6 +338,7 @@ const onRowClick = (event: MouseEvent, node: TreeNode, navigate: (event: MouseEv
 }
 
 .tree-settings {
+  max-width: 320px;
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -352,18 +363,6 @@ const onRowClick = (event: MouseEvent, node: TreeNode, navigate: (event: MouseEv
   align-items: center;
   justify-content: space-between;
   gap: var(--s5);
-  white-space: nowrap;
-}
-
-.tree-unpublished {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding: var(--s2) var(--s3);
-  border-bottom: 1px solid var(--line-soft);
-  color: var(--muted);
-  font-size: 0.85em;
 }
 
 .tree-modes {

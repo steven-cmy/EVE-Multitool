@@ -38,7 +38,7 @@ const loadSearchIndex = (): Promise<SdeSearchIndex> => {
 let unpublishedRows: Promise<SdeSearchRow[]> | null = null;
 
 /** 未发布的物品（public/sde/types-unpublished.json）：用到时才下载 */
-const loadUnpublishedRows = (): Promise<SdeSearchRow[]> => {
+export const getUnpublishedRows = (): Promise<SdeSearchRow[]> => {
   unpublishedRows ??= fetch(`${import.meta.env.BASE_URL}sde/types-unpublished.json`)
     .then(async (response) => {
       if (!response.ok) {
@@ -136,7 +136,7 @@ export async function searchTypes(
 
   const [index, extra] = await Promise.all([
     loadSearchIndex(),
-    unpublished ? loadUnpublishedRows() : [],
+    unpublished ? getUnpublishedRows() : [],
   ]);
   const numeric = /^\d+$/.test(normalized) ? Number(normalized) : undefined;
 

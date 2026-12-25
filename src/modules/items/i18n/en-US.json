@@ -200,6 +200,7 @@
     "tabBrowse": "Browse",
     "tabQuickbar": "Quickbar",
     "settings": "Settings",
+    "showUnpublished": "Show unpublished items and attributes",
     "byCategory": "Show by category"
   },
   "marketBrowser": {
