@@ -1,0 +1,137 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { previewModules } from '../../scripts/model-preview/plugin.mjs';
+import { buildRecipe, materialNames } from '../../scripts/model-preview/recipe.mjs';
+import { parseResourceIndex } from '../../scripts/model-preview/resources.mjs';
+
+const texture = (name: string, file: string) => ({ name, resFilePath: `res:/${file}` });
+const surface = { indexBuffers: [{ indexBuffer: [0, 1, 2] }, { indexBuffer: [3, 4, 5] }] };
+
+const faction = {
+  areaTypes: {
+    Primary: { material1: 'a', material2: 'b', material3: 'c', material4: 'd' },
+    Glass: { material4: 'glass', colorType: 13 },
+  },
+  colorSet: { Primary: [1, 0, 0, 1], Hull: [5, 2, 1, 1], Glass: [0, 0, 1, 1], Red: [0.5, 0, 0, 1] },
+  logoSet: { Primary: { textures: [texture('DecalAlbedoMap', 'logo_a.dds')] } },
+  visibilityGroupSet: { visibilityGroups: [{ str: 'race' }] },
+};
+
+const hull = {
+  geometryResFilePath: 'res:/ship.gr2',
+  opaqueAreas: [
+    { shader: 'quad/quadv5.fx', textures: [texture('AlbedoMap', 'a.dds')] },
+    { index: 1, shader: 'quad/quadheatv5.fx' },
+    { index: 4, areaType: 1, shader: 'quad/quadglassv5.fx' },
+  ],
+  decalSets: [
+    {
+      items: [
+        { name: 'kill', usage: 1, ...surface },
+        { name: 'logo', usage: 6, ...surface },
+        { name: 'number', ...surface, textures: [texture('DecalTransparencyMap', 't.dds')] },
+        { name: 'hole', usage: 2, ...surface },
+        { name: 'nowhere', indexBuffers: [] },
+      ],
+    },
+    { visibilityGroup: 'race', items: [{ name: 'race stripe', ...surface }] },
+    { visibilityGroup: 'police', items: [{ name: 'police', ...surface }] },
+  ],
+  spriteSets: [
+    { items: [{ position: [1, 2, 3], colorType: 7, intensity: 2, blinkRate: 0 }, {}] },
+    { visibilityGroup: 'police', items: [{}] },
+  ],
+  bannerSets: [
+    {
+      banners: [
+        { usage: 0 },
+        { usage: 1, position: [4, 5, 6] },
+        { usage: 3 },
+        { name: 'no usage' },
+      ],
+    },
+  ],
+};
+
+describe('3D 预览的配方', () => {
+  const recipe = buildRecipe(hull, faction, {
+    a: {
+      parameters: [
+        { name: 'DiffuseColor', value: [0.1, 0.2, 0.3, 1] },
+        { name: 'Gloss', value: [0.7, 0, 0, 0] },
+      ],
+    },
+  });
+
+  it('分区没写的材质用主分区的', () => {
+    expect(materialNames(hull, faction)).toEqual(['a', 'b', 'c', 'd', 'glass']);
+    expect(recipe.areas[0]!.materials[0]).toMatchObject({ diffuse: [0.1, 0.2, 0.3], gloss: 0.7 });
+    expect(recipe.areas.map((area) => area.type)).toEqual(['Primary', 'Primary', 'Glass']);
+    expect(recipe.areas.map((area) => area.heat)).toEqual([false, true, false]);
+    expect(recipe.areas.map((area) => area.glow)).toEqual([
+      [5, 2, 1],
+      [5, 2, 1],
+      [0, 0, 1],
+    ]);
+    expect(recipe.areas[0]!.textures).toEqual({ albedo: 'res:/a.dds' });
+  });
+
+  it('只取默认看得见的贴花，势力徽标用势力的贴图，面取最高一级', () => {
+    expect(recipe.decals.map((decal) => [decal.name, decal.kind])).toEqual([
+      ['kill', 'killmark'],
+      ['logo', 'logo'],
+      ['number', 'marking'],
+      ['race stripe', 'marking'],
+    ]);
+    expect(recipe.decals[1]!.textures).toEqual({ albedo: 'res:/logo_a.dds' });
+    expect(recipe.decals[2]!.textures).toEqual({ transparency: 'res:/t.dds' });
+    expect(recipe.decals[0]!.indices).toEqual([0, 1, 2]);
+  });
+
+  it('航行灯补上省略的默认值', () => {
+    expect(recipe.lights).toEqual([
+      {
+        position: [1, 2, 3],
+        color: [1, 0, 0],
+        blinkRate: 0,
+        blinkPhase: 0,
+        minScale: 1,
+        maxScale: 10,
+      },
+      {
+        position: [0, 0, 0],
+        color: [1, 0, 0],
+        blinkRate: 0.1,
+        blinkPhase: 0,
+        minScale: 1,
+        maxScale: 10,
+      },
+    ]);
+  });
+
+  it('徽标位只取联盟和军团的', () => {
+    expect(recipe.banners.map((banner) => banner.kind)).toEqual(['alliance', 'corporation']);
+    expect(recipe.banners[1]!.position).toEqual([4, 5, 6]);
+  });
+});
+
+describe('客户端资源清单', () => {
+  it('路径不分大小写，下载路径不合格式的不收', () => {
+    const index = parseResourceIndex(
+      'res:/A/B.dds,ab/abcdef0123_456,md5,120,60\r\nres:/bad.dds,../../secret,md5,1,1\n\n',
+    );
+    expect([...index]).toEqual([['res:/a/b.dds', { file: 'ab/abcdef0123_456', size: 120 }]]);
+  });
+});
+
+describe('正式构建检查', () => {
+  it('认得出预览代码，两种斜杠都行', () => {
+    expect(
+      previewModules([
+        'C:\\app\\src\\modules\\items\\ui\\preview\\dds.ts',
+        '/app/src/modules/items/ui/tabs/PreviewTab.vue?vue&type=script',
+        '/app/src/modules/items/ui/tabs/UsedByTab.vue',
+      ]),
+    ).toHaveLength(2);
+  });
+});

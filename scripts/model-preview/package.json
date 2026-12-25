@@ -1,0 +1,9 @@
+{
+  "name": "model-preview",
+  "private": true,
+  "type": "module",
+  "description": "本地 3D 预览实验用的解码库，只给开发服务器用，不进正式构建",
+  "dependencies": {
+    "@carbonenginejs/runtime": "0.2.0-alpha.0"
+  }
+}

@@ -1,6 +1,23 @@
 import { MODULE_CATEGORY, SHIP_CATEGORY, byFlags } from '@/core/modules/typeTabs';
 import { defineModule } from '@/core/modules/manifest';
+import type { TypeTabDef } from '@/core/modules/typeTabs';
 import routes from './routes';
+
+/**
+ * 3D 预览，只在本地开发时有（数据来自 scripts/model-preview 的开发服务器接口）。
+ * 条件写在这里，正式构建会把整段连同预览代码一起去掉。
+ */
+const previewTabs: TypeTabDef[] = import.meta.env.DEV
+  ? [
+      {
+        key: 'preview',
+        labelKey: 'types.tabs.preview',
+        order: 5,
+        component: () => import('./ui/tabs/PreviewTab.vue'),
+        supported: async (ctx) => (await import('./ui/preview/modelApi')).hasModel(ctx.type.typeID),
+      },
+    ]
+  : [];
 
 export default defineModule({
   id: 'items',
@@ -17,6 +34,7 @@ export default defineModule({
     },
   ],
   typeTabs: [
+    ...previewTabs,
     {
       key: 'usedBy',
       labelKey: 'types.tabs.usedBy',
@@ -39,14 +57,16 @@ export default defineModule({
       labelKey: 'types.tabs.refinesInto',
       order: 24,
       component: () => import('./ui/tabs/RefinesIntoTab.vue'),
-      supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinesInto),
+      supported: (ctx) =>
+        ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinesInto),
     },
     {
       key: 'refinedFrom',
       labelKey: 'types.tabs.refinedFrom',
       order: 25,
       component: () => import('./ui/tabs/RefinedFromTab.vue'),
-      supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinedFrom),
+      supported: (ctx) =>
+        ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinedFrom),
     },
     {
       key: 'lpOffers',

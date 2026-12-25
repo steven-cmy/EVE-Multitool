@@ -1,0 +1,128 @@
+/**
+ * 从 CCP 资源服务器取客户端资源，存在本机，同一个文件只下载一次。
+ *
+ * 清单按游戏版本号存放，资源文件按内容哈希存放，所以游戏更新后不会读到旧文件。
+ */
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
+
+const BINARIES = 'https://binaries.eveonline.com';
+const RESOURCES = 'https://resources.eveonline.com';
+const HEADERS = { 'User-Agent': 'EVE-Multitool model preview (local development)' };
+/** 每隔多久查一次游戏版本 */
+const BUILD_CHECK_MS = 24 * 60 * 60 * 1000;
+const TIMEOUT_MS = 60_000;
+
+/** 解析资源清单：`res:/路径,<下载路径>,md5,大小,压缩后大小`。路径不分大小写 */
+export function parseResourceIndex(text) {
+  const index = new Map();
+  for (const line of text.split('\n')) {
+    const [name, file, , size] = line.trim().split(',');
+    // 下载路径要拼进网址和本机目录，只认“两位目录/哈希名”
+    if (name && /^[0-9a-f]{2}\/[0-9a-z_]+$/i.test(file ?? '')) {
+      index.set(name.toLowerCase(), { file, size: Number(size) || 0 });
+    }
+  }
+  return index;
+}
+
+async function download(url) {
+  const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new Error(`${response.status} ${url}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
+}
+
+async function store(file, body) {
+  await mkdir(path.dirname(file), { recursive: true });
+  const part = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.part`;
+  await writeFile(part, body);
+  await rename(part, file);
+}
+
+const readIfExists = (file) => readFile(file).catch(() => undefined);
+
+export function createResources(cacheDir) {
+  const buildFile = path.join(cacheDir, 'build.txt');
+  let index;
+  const pending = new Map();
+
+  /** 当前游戏版本；查不到时用上次的 */
+  async function currentBuild() {
+    const known = (await readIfExists(buildFile))?.toString().trim();
+    const age = known ? Date.now() - (await stat(buildFile)).mtimeMs : Infinity;
+    if (known && age < BUILD_CHECK_MS) {
+      return known;
+    }
+    try {
+      const { build } = JSON.parse((await download(`${BINARIES}/eveclient_TQ.json`)).toString());
+      if (!/^\d+$/.test(String(build))) {
+        throw new Error('unexpected build number');
+      }
+      await store(buildFile, String(build));
+      return String(build);
+    } catch (error) {
+      if (known) {
+        return known;
+      }
+      throw error;
+    }
+  }
+
+  async function loadIndex() {
+    const build = await currentBuild();
+    const file = path.join(cacheDir, `resfileindex-${build}.txt`);
+    const cached = await readIfExists(file);
+    if (cached) {
+      return parseResourceIndex(cached.toString());
+    }
+    const manifest = (await download(`${BINARIES}/eveonline_${build}.txt`)).toString();
+    const entry = manifest.split('\n').find((line) => line.startsWith('app:/resfileindex.txt,'));
+    if (!entry) {
+      throw new Error('resfileindex.txt is not in the client manifest');
+    }
+    const body = await download(`${BINARIES}/${entry.split(',')[1]}`);
+    const text = body[0] === 0x1f && body[1] === 0x8b ? gunzipSync(body) : body;
+    await store(file, text);
+    return parseResourceIndex(text.toString());
+  }
+
+  const getIndex = () =>
+    (index ??= loadIndex().catch((error) => {
+      index = undefined;
+      throw error;
+    }));
+
+  return {
+    /** 清单里有没有这个文件 */
+    async has(name) {
+      return (await getIndex()).has(name.toLowerCase());
+    },
+    /** 读一个资源文件；清单里没有的返回 undefined */
+    async read(name) {
+      const entry = (await getIndex()).get(name.toLowerCase());
+      if (!entry) {
+        return undefined;
+      }
+      const file = path.join(cacheDir, 'files', entry.file);
+      const cached = await readIfExists(file);
+      if (cached) {
+        return cached;
+      }
+      // 同时要同一个文件时只下载一次
+      let job = pending.get(entry.file);
+      if (!job) {
+        job = download(`${RESOURCES}/${entry.file}`)
+          .then(async (body) => {
+            await store(file, body);
+            return body;
+          })
+          .finally(() => pending.delete(entry.file));
+        pending.set(entry.file, job);
+      }
+      return job;
+    },
+  };
+}
