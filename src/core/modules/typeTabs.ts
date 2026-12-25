@@ -13,6 +13,8 @@ export interface TypeTabContext {
   type: SdeType;
   /** 物品所属分类，由详情页解析好再传入（解析失败时为 undefined） */
   categoryID?: number;
+  /** 设置里打开了“显示未发布的物品和属性” */
+  showUnpublished?: boolean;
 }
 
 export interface TypeTabDef {

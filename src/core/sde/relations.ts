@@ -48,7 +48,7 @@ export class SdeIndexError extends Error {
   }
 }
 
-const loadJson = <T>(file: string): (() => Promise<T>) => {
+export const loadJson = <T>(file: string): (() => Promise<T>) => {
   let cached: Promise<T> | null = null;
   return () => {
     if (!cached) {

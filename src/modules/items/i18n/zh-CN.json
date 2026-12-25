@@ -87,6 +87,7 @@
       "hull": "结构抗性"
     },
     "tabs": {
+      "variations": "衍生型",
       "usedBy": "被使用",
       "usedWith": "配合使用",
       "refinesInto": "精炼产出",
@@ -200,6 +201,12 @@
       "scrap": "它用“@.official:{'official.scrapmetalProcessing'}”技能精炼，产率最高 55%。",
       "gas": "高密度气云通过解压得到产物，不是精炼；解压会有损耗。",
       "open": "在精炼页打开"
+    },
+    "blueprint": {
+      "original": "蓝图原版",
+      "copy": "蓝图拷贝",
+      "unknown": "未查到",
+      "note": "BPO 的依据：NPC 军团出售，或公开合同里有原版。BPC 的依据：原版可以拷贝、能发明出来、LP 商店可以兑换，或公开合同里有拷贝。公开合同满 3 份才计入。没有标出的只表示未查到依据，不代表不存在。"
     }
   },
   "browse": {
