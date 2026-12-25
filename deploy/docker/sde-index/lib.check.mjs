@@ -31,7 +31,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sde-index-test-'));
 const target = (volume) => path.basename(fs.readlinkSync(path.join(volume, 'current')));
 const releases = (volume) => fs.readdirSync(path.join(volume, 'releases')).sort();
 
-/** 假生成器：写全部（22 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
+/** 假生成器：写全部（23 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
 const fakeRun = (written, mutate) => async ({ outDir, release }) => {
   for (const name of FILES) {
     fs.writeFileSync(path.join(outDir, name), JSON.stringify({ release: written ?? release }));
@@ -58,7 +58,7 @@ const makeCtx = (volume, over = {}) => {
   return { ctx, clock };
 };
 
-test('成功时切换 current，写好 status.json，22 个文件齐全', async () => {
+test('成功时切换 current，写好 status.json，23 个文件齐全', async () => {
   const volume = tmp();
   const { ctx } = makeCtx(volume);
   assert.equal(await checkOnce(ctx), 'generated');
@@ -297,8 +297,8 @@ test('真实生成脚本：产出全部文件，每次正好 27 个请求，切�
     assert.equal(await checkOnce(ctx), 'generated');
     for (const name of FILES) assert.ok(fs.existsSync(path.join(currentDir(volume), name)), name);
     assert.equal(readStatus(volume).release, '2026-12-01');
-    // latest 1 次（检查）+ 生成脚本里的 27 个 GET（latest 1 次 + 26 个 .jsonl）= 28
-    assert.equal(fx.requests(), 28);
+    // latest 1 次（检查）+ 生成脚本里的 28 个 GET（latest 1 次 + 27 个 .jsonl）= 29
+    assert.equal(fx.requests(), 29);
   } finally {
     await fx.close();
   }

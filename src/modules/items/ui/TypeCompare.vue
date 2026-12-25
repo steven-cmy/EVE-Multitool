@@ -115,7 +115,7 @@ import {
   pickLocale,
   type SdeType,
 } from '@/core/sde';
-import { getVariantIds } from '@/core/sde/fittingIndex';
+import { getVariantIds } from '@/core/sde/variations';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';

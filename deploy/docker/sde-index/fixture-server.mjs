@@ -50,6 +50,7 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     npcStations: () => lines(1, () => ({ stationID: 60000001, solarSystemID: 30000001, orbitID: 40000001 })),
     stationOperations: () => lines(1, () => ({ operationID: 1, services: [5] })),
     npcCorporations: () => lines(1, () => ({ corporationID: 1000001, factionID: 500024 })),
+    metaGroups: () => lines(1, () => ({ metaGroupID: 1, name: { en: 'Tech I' } })),
     npcCharacters: () =>
       lines(1, () => ({ characterID: 3000001, corporationID: 1000001, locationID: 60000001, agent: { agentTypeID: 2, level: 1 } })),
     agentsInSpace: () => lines(1, () => ({ agentID: 3000002, solarSystemID: 30000001 })),

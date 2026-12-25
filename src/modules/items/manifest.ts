@@ -36,6 +36,22 @@ export default defineModule({
   typeTabs: [
     ...previewTabs,
     {
+      key: 'variations',
+      labelKey: 'types.tabs.variations',
+      order: 8,
+      component: () => import('./ui/tabs/VariationsTab.vue'),
+      supported: async (ctx) => {
+        try {
+          const { loadVariationIndex, variationsOf } = await import('@/core/sde/variations');
+          return variationsOf(await loadVariationIndex(), ctx.type.typeID, ctx.showUnpublished).length > 0;
+        } catch (error) {
+          // 多数物品没有衍生型，索引读不到时不显示，免得每个物品都多一个空标签
+          console.error('[type tabs] cannot read type-variations.json, hiding the tab:', error);
+          return false;
+        }
+      },
+    },
+    {
       key: 'usedBy',
       labelKey: 'types.tabs.usedBy',
       order: 10,

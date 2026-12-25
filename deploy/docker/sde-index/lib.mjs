@@ -28,6 +28,7 @@ export const FILES = [
   'wormholes.json',
   'starbases.json',
   'npc-names.json',
+  'type-variations.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;
