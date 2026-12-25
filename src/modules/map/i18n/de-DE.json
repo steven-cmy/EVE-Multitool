@@ -543,6 +543,22 @@
     "landmark": {
       "title": "Landmarke",
       "flatNote": "Die SDE enthält nur 3D-Koordinaten, daher ist die Position auf der 2D-Karte aus nahen Systemen geschätzt."
+    },
+    "group": {
+      "label": "Gruppieren",
+      "system": "System",
+      "constellation": "Konstellation",
+      "region": "Region",
+      "note": "Jede Konstellation oder Region wird als ein Punkt dargestellt; ein Klick klappt sie auf. Der gewählte Bereich sowie Systeme auf der Route und in Sprungreichweite werden immer einzeln dargestellt.",
+      "merge": {
+        "sum": "Gruppierte Punkte: Summe",
+        "average": "Gruppierte Punkte: Durchschnitt",
+        "ratio": "Gruppierte Punkte: Verhältnis der gesamten Abschüsse",
+        "most": "Gruppierte Punkte: Partei mit den meisten Systemen",
+        "first": "Gruppierte Punkte: der in der Legende zuerst genannte Typ",
+        "last": "Gruppierte Punkte: höchste Stufe",
+        "camp": "Gruppierte Punkte: heißestes Gate-Camp"
+      }
     }
   }
 }

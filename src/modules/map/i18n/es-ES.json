@@ -543,6 +543,22 @@
     "landmark": {
       "title": "Punto de referencia",
       "flatNote": "La SDE solo tiene coordenadas 3D, así que la posición en el mapa 2D se estima a partir de los sistemas cercanos."
+    },
+    "group": {
+      "label": "Agrupar",
+      "system": "Sistema",
+      "constellation": "Constelación",
+      "region": "Región",
+      "note": "Cada constelación o región se dibuja como un punto; haz clic para desplegarla. La zona seleccionada, los sistemas de la ruta y los que están al alcance de salto siempre se dibujan por separado.",
+      "merge": {
+        "sum": "Puntos agrupados: total",
+        "average": "Puntos agrupados: promedio",
+        "ratio": "Puntos agrupados: proporción de las bajas totales",
+        "most": "Puntos agrupados: quien tiene más sistemas",
+        "first": "Puntos agrupados: el primer tipo de la leyenda",
+        "last": "Puntos agrupados: nivel más alto",
+        "camp": "Puntos agrupados: campeo más activo"
+      }
     }
   }
 }

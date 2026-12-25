@@ -27,7 +27,7 @@
                 >{{ panelLabel(id) }}</n-button
               >
             </div>
-            <ul v-if="legend || campLegend.length" class="legend">
+            <ul v-if="legend || campLegend.length || mergeNotes.length" class="legend">
               <li v-for="kind in campLegend" :key="kind">
                 <span class="swatch camp" :class="kind" :style="{ background: CAMP_COLOR[kind] }" />
                 {{ $t(`map.camp.kinds.${kind}`) }}
@@ -35,6 +35,9 @@
               <li v-for="[color, text] in legend ?? []" :key="text">
                 <span class="swatch" :style="{ background: color }" />
                 {{ text.startsWith('map.') ? $t(text) : text }}
+              </li>
+              <li v-for="note in mergeNotes" :key="note" class="merge" data-test="merge-note">
+                {{ $t(note) }}
               </li>
             </ul>
             <p v-if="!universe && !failed" class="stage-note" role="status">
@@ -47,6 +50,21 @@
                 <n-radio-button value="2d">2D</n-radio-button>
                 <n-radio-button value="3d">3D</n-radio-button>
               </n-radio-group>
+              <div class="field">
+                <span id="map-group-label" class="muted">{{ $t('map.group.label') }}</span>
+                <n-radio-group
+                  v-model:value="groupLevel"
+                  size="small"
+                  name="map-group"
+                  aria-labelledby="map-group-label"
+                  data-test="group-level"
+                >
+                  <n-radio-button v-for="id in GROUP_LEVELS" :key="id" :value="id">{{
+                    $t(`map.group.${id}`)
+                  }}</n-radio-button>
+                </n-radio-group>
+              </div>
+              <p v-if="groupLevel !== 'system'" class="muted small">{{ $t('map.group.note') }}</p>
               <label class="field">
                 <span class="muted">{{ $t('map.color.label') }}</span>
                 <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
@@ -244,6 +262,13 @@
             :flat="mode === '2d'"
             @focus="(id) => map?.focusLandmark(id)"
           />
+          <AreaPanel
+            v-else-if="area && !selected"
+            :area="area"
+            :universe="universe"
+            :lang="lang"
+            @area="openArea"
+          />
           <SystemPanel
             v-else
             ref="detail"
@@ -296,10 +321,21 @@ import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames'
 import FinePrint from '@/shared/ui/FinePrint.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
-import { COLORINGS, type Coloring, type ColoringData } from '../domain/coloring';
+import { COLORINGS, groupColor, type Coloring, type ColoringData } from '../domain/coloring';
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
-import { killScale } from '../domain/scale';
+import { killScale, scaleStep } from '../domain/scale';
+import {
+  centres,
+  GROUP_LEVELS,
+  groupOf,
+  groupPoints,
+  groupSystem,
+  isGroup,
+  withGroups,
+  type Grouping,
+  type GroupLevel,
+} from '../domain/grouping';
 import { copyText } from '@/shared/copyText';
 import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import {
@@ -338,6 +374,7 @@ import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, campsOnPath } from '../domain/camps';
 import type { MapArea } from './AreaLink.vue';
+import AreaPanel from './AreaPanel.vue';
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
@@ -400,6 +437,8 @@ const numbers = (value: string) =>
 
 // 选择写进地址栏：授权跳转回来、分享链接时都还在
 const mode = ref<MapMode>(query('view') === '3d' ? '3d' : '2d');
+/** 图上每个点是一个星系，还是整个星座、星域 */
+const groupLevel = ref<GroupLevel>(GROUP_LEVELS.find((id) => id === query('group')) ?? 'system');
 const coloringID = ref(
   COLORINGS.some((c) => c.id === query('color')) ? query('color') : 'security',
 );
@@ -604,6 +643,7 @@ watch(
     ...planState,
     landmarkID,
     area,
+    groupLevel,
     preview,
     period,
     playersOnly,
@@ -619,6 +659,7 @@ watch(
       if (value !== undefined && value !== null && value !== '') next[key] = String(value);
     };
     put('view', mode.value === '3d' ? '3d' : undefined);
+    put('group', groupLevel.value === 'system' ? undefined : groupLevel.value);
     put('color', coloringID.value === 'security' ? undefined : coloringID.value);
     put('system', selected.value);
     put('landmark', landmarkID.value);
@@ -660,6 +701,15 @@ const systems = computed<ReadonlyMap<number, MapSystem>>(
   () => universe.value?.systems ?? new Map(),
 );
 const nameOf = (id: number) => systems.value.get(id)?.name ?? String(id);
+
+/** 星系并到哪个星座或星域里；不合并时没有 */
+const keyOf = computed(() => {
+  const level = groupLevel.value;
+  const all = systems.value;
+  return (id: number) => groupOf(level, all.get(id));
+});
+const merged = (values: ReadonlyMap<number, number>, how: 'sum' | 'average' = 'sum') =>
+  groupLevel.value === 'system' ? values : withGroups(values, keyOf.value, how);
 
 const coloring = computed(() => COLORINGS.find((c) => c.id === coloringID.value) ?? COLORINGS[0]!);
 const coloringOptions = computed(() =>
@@ -718,44 +768,55 @@ watch(
   { immediate: true },
 );
 
-const layerValues = computed(() => {
+const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
   if (coloring.value.id === 'killValue') {
     const systems = extraHeat.value[variant.value === '168' ? 168 : 24]?.systems;
-    return systems && new Map([...systems].map(([id, s]) => [id, s.value]));
+    return systems && merged(new Map([...systems].map(([id, s]) => [id, s.value])));
   }
   if (coloring.value.id === 'killTrend') {
-    const day = extraHeat.value[24]?.systems;
-    const week = extraHeat.value[168]?.systems;
+    const kills = (hours: KillPeriod) => {
+      const systems = extraHeat.value[hours]?.systems;
+      return systems && merged(new Map([...systems].map(([id, s]) => [id, s.kills])));
+    };
+    const day = kills(24);
+    const week = kills(168);
     if (!day || !week) return undefined;
     // 24 小时击杀太少时倍数没有意义，不上色
     return new Map(
-      [...day].flatMap(([id, s]) => {
-        const average = (week.get(id)?.kills ?? 0) / 7;
-        return s.kills >= TREND_MIN_KILLS && average > 0 ? [[id, s.kills / average] as const] : [];
+      [...day].flatMap(([id, count]) => {
+        const average = (week.get(id) ?? 0) / 7;
+        return count >= TREND_MIN_KILLS && average > 0 ? [[id, count / average] as const] : [];
       }),
     );
   }
   if (coloring.value.id === 'mine') {
     const totals = holdings.totals(variant.value as HoldingKind);
-    return new Map([...totals].map(([id, row]) => [id, row.total]));
+    return merged(new Map([...totals].map(([id, row]) => [id, row.total])));
   }
   if (coloring.value.id === 'entity') {
     const systems = entity.value?.systems;
-    return systems && new Map([...systems].map(([id, s]) => [id, s.kills + s.losses]));
+    return systems && merged(new Map([...systems].map(([id, s]) => [id, s.kills + s.losses])));
   }
-  return coloring.value.values?.(sourceValues.value, variant.value);
+  const values = coloring.value.values?.(sourceValues.value, variant.value);
+  return values && merged(values, coloring.value.merge === 'average' ? 'average' : 'sum');
 });
 const coloringData = computed<ColoringData>(() => {
   const values = layerValues.value;
+  const kills = counts.value && merged(counts.value);
   const positive = values ? [...values.values()].filter((v) => v > 0) : [];
+  // 合并时按星座、星域之间的高低分档，展开的星系用同一套刻度
+  const ranked = (all: ReadonlyMap<number, number>) =>
+    groupLevel.value === 'system'
+      ? all.values()
+      : [...all].flatMap(([id, value]) => (isGroup(id) ? [value] : []));
   return {
     sources: sourceValues.value,
-    counts: counts.value,
+    counts: kills,
     variant: variant.value,
     values,
     scale: values
-      ? killScale(positive, positive.length ? Math.min(...positive) : 1)
-      : killScale(counts.value?.values() ?? []),
+      ? killScale(ranked(values), positive.length ? Math.min(...positive) : 1)
+      : killScale(kills && coloring.value.id === 'kills' ? ranked(kills) : []),
   };
 });
 const legend = computed(() => {
@@ -808,7 +869,9 @@ const displaySummary = computed(() => {
   const shown = coloring.value.variants
     ? ` · ${i18n.t(`map.variant.${coloring.value.id}.${variant.value}`)}`
     : '';
-  return `${mode.value.toUpperCase()} · ${i18n.t(`map.color.${coloring.value.id}`)}${shown}`;
+  const group =
+    groupLevel.value === 'system' ? '' : ` · ${i18n.t(`map.group.${groupLevel.value}`)}`;
+  return `${mode.value.toUpperCase()}${group} · ${i18n.t(`map.color.${coloring.value.id}`)}${shown}`;
 });
 
 const markList = computed(() =>
@@ -840,21 +903,70 @@ const pointOf = (system: MapSystem): MapPoint | undefined => {
   return system.flat ? { id: system.id, x: system.flat[0], y: system.flat[1], z: 0 } : undefined;
 };
 
+/** 二维布局里没有虫洞 */
+const places = computed(() => [...systems.value.values()].flatMap((s) => pointOf(s) ?? []));
+const gateLinks = computed(() => {
+  const links: [number, number][] = [];
+  for (const [a, next] of graph.value ?? []) {
+    for (const b of next) if (a < b) links.push([a, b]);
+  }
+  return links;
+});
+/** 展开的星座或星域：选中的星系所在的，和选中的那个 */
+const openGroups = computed(() => {
+  const open = new Set<number>();
+  const system = systems.value.get(selected.value ?? 0);
+  const add = (id: number | undefined) => id && open.add(id);
+  add(groupOf(groupLevel.value, system));
+  const shown = area.value;
+  if (shown?.kind === groupLevel.value) add(shown.id);
+  else if (shown?.kind === 'constellation' && groupLevel.value === 'region')
+    add(universe.value?.constellations.get(shown.id)?.regionID);
+  return open;
+});
+/** 合并时仍单独画出来的星系：路线经过的、跳跃范围内的、能换的 */
+const singles = computed((before?: string) => {
+  const going = navPath.value;
+  const text = [
+    ...stops.value,
+    ...plan.landings.value,
+    ...(going ? [going.here, ...nodesOf(going.steps)] : plan.path.value.systems),
+    ...plan.inRange.value.map((row) => row.system.id),
+    ...(panel.value === 'route' ? plan.matching.value.map((row) => row.system.id) : []),
+  ].join();
+  return before === text ? before : text;
+});
+const drawn = computed<Grouping<MapPoint>>(() => {
+  const level = groupLevel.value;
+  if (level === 'system')
+    return { nodes: places.value, edges: gateLinks.value, nodeOf: (id) => id };
+  const result = groupPoints(
+    places.value,
+    gateLinks.value,
+    keyOf.value,
+    openGroups.value,
+    new Set(singles.value.split(',').map(Number)),
+  );
+  return {
+    ...result,
+    nodes: result.nodes.map((node) =>
+      isGroup(node.id) ? { ...node, group: { level, name: groupName(level, node.id) } } : node,
+    ),
+  };
+});
+const groupName = (level: GroupLevel, id: number) =>
+  (level === 'region'
+    ? universe.value?.regions.get(id)
+    : universe.value?.constellations.get(id)?.name) ?? String(id);
+
 const centroidLabels = (
-  points: MapPoint[],
   keyOf: (s: MapSystem) => number,
   nameOfKey: (key: number) => string | undefined,
 ) => {
-  const sums = new Map<number, [number, number, number, number]>();
-  for (const point of points) {
-    if (point.id >= FIRST_UNKNOWN_SPACE_ID) continue;
-    const key = keyOf(systems.value.get(point.id)!);
-    const sum = sums.get(key) ?? [0, 0, 0, 0];
-    sums.set(key, [sum[0] + point.x, sum[1] + point.y, sum[2] + point.z, sum[3] + 1]);
-  }
-  return [...sums].flatMap(([id, [x, y, z, n]]) => {
-    const text = nameOfKey(id);
-    return text ? [{ id, text, x: x / n, y: y / n, z: z / n }] : [];
+  const known = places.value.filter(({ id }) => id < FIRST_UNKNOWN_SPACE_ID);
+  return [...centres(known, (id) => keyOf(systems.value.get(id)!)).values()].flatMap((spot) => {
+    const text = nameOfKey(spot.id);
+    return text ? [{ ...spot, text }] : [];
   });
 };
 
@@ -882,9 +994,17 @@ const campMarks = computed(() =>
 const campLegend = computed(() =>
   CAMP_KINDS.filter((kind) => campMarks.value.some((mark) => mark.kinds.includes(kind))),
 );
-const paintCamps = () =>
+const paintCamps = () => {
+  // 合并后落在同一处的只画一个；热的排在后面，留下的是最热的
+  const spots = new Map(
+    campMarks.value.map((mark) => {
+      const from = drawn.value.nodeOf(mark.from);
+      const to = drawn.value.nodeOf(mark.to);
+      return [`${from}-${to}`, { ...mark, from, to }];
+    }),
+  );
   map?.setGateMarks(
-    campMarks.value.map(({ from, to, kinds, glow }) => ({
+    [...spots.values()].map(({ from, to, kinds, glow }) => ({
       from,
       to,
       color: CAMP_COLOR[kinds[0]!],
@@ -892,10 +1012,42 @@ const paintCamps = () =>
       diamond: kinds[0] === 'fleet',
     })),
   );
+};
+/** 合并后的点怎么算，写在图例里 */
+const mergeNotes = computed(() => {
+  if (groupLevel.value === 'system') return [];
+  const { merge } = coloring.value;
+  return [
+    ...(merge ? [`map.group.merge.${merge}`] : []),
+    ...(campMarks.value.length ? ['map.group.merge.camp'] : []),
+  ];
+});
 
+const groupMembers = computed(() => {
+  const members = new Map<number, MapSystem[]>();
+  for (const system of systems.value.values()) {
+    const key = keyOf.value(system.id);
+    if (key) members.set(key, [...(members.get(key) ?? []), system]);
+  }
+  return members;
+});
 const paint = () => {
   const current = coloringData.value;
-  map?.setColors((id) => coloring.value.color(systems.value.get(id)!, current));
+  const amounts = current.values ?? (coloring.value.id === 'kills' ? current.counts : undefined);
+  map?.setColors(
+    (id) => {
+      const members = groupMembers.value.get(id);
+      return members
+        ? groupColor(coloring.value, groupSystem(id, members), members, current)
+        : coloring.value.color(systems.value.get(id)!, current);
+    },
+    // 合并后的点大一些；数值型的，数值越高越大
+    (id) => {
+      if (!isGroup(id)) return 1;
+      const [base, more] = groupLevel.value === 'region' ? [1.6, 0.4] : [1.2, 0.25];
+      return base + more * (amounts ? scaleStep(current.scale ?? [], amounts.get(id) ?? 0) : 1);
+    },
+  );
   highlight();
 };
 
@@ -916,7 +1068,7 @@ const highlight = () => {
   if (selected.value) entries.push({ id: selected.value, color: '#ffffff' });
   const going = navPath.value;
   if (going) entries.push({ id: going.here, color: HERE_COLOR });
-  map.setRings(entries);
+  map.setRings(entries.map((entry) => ({ ...entry, id: drawn.value.nodeOf(entry.id) })));
   if (going) {
     map.setRoute(
       nodesOf(going.steps),
@@ -1007,48 +1159,67 @@ const neighbourRegions = computed(() =>
 );
 const gatesOf = (id: number) => graph.value?.get(id)?.length ?? 0;
 const labelSource = shallowRef<LabelLevels>();
+/** 选中的星系、星座或星域：[星域, 星座] */
+const chosen = computed<number[]>(() => {
+  const system = systems.value.get(selected.value ?? 0);
+  if (system) return [system.regionID, system.constellationID];
+  const shown = area.value;
+  if (!shown) return [];
+  if (shown.kind === 'region') return [shown.id];
+  return [universe.value?.constellations.get(shown.id)?.regionID ?? 0, shown.id];
+});
+/** 选中的星座里的连线变亮 */
+const drawLit = () => {
+  const id = chosen.value[1];
+  const lit = id ? places.value.filter((p) => systems.value.get(p.id)?.constellationID === id) : [];
+  map?.setLit(new Set(lit.map((p) => p.id)));
+};
 const drawLabels = () => {
   if (!map || !labelSource.value) return;
   const { region, constellation, system } = labelSource.value;
-  const home = systems.value.get(selected.value ?? 0)?.regionID;
+  const home = chosen.value[0];
   const shown = shownRegions(labelSettings.region, home, neighbourRegions.value);
+  const { nodeOf } = drawn.value;
+  // 按星域合并时，只有展开的星域里才写星座名
+  const inOpen = (id: number) =>
+    groupLevel.value !== 'region' ||
+    openGroups.value.has(universe.value?.constellations.get(id)?.regionID ?? 0);
   map.setLabels(
     {
       region: shown ? region.filter((label) => shown.has(label.id)) : region,
-      constellation: labelSettings.constellation ? constellation : [],
-      system,
+      constellation: labelSettings.constellation
+        ? constellation.filter(({ id }) => inOpen(id))
+        : [],
+      system: system.filter(({ id }) => nodeOf(id) === id),
     },
     labelSettings.system,
+    new Set(chosen.value),
   );
 };
 watch(labelSettings, (value) => {
   saveLabelSettings(value);
   drawLabels();
 });
-watch(selected, () => labelSettings.region !== 'all' && drawLabels());
+watch(chosen, () => {
+  drawLabels();
+  drawLit();
+});
 
 const rebuild = () => {
   const world = universe.value;
   if (!map || !world || !graph.value) return;
-  const points = [...world.systems.values()].flatMap((s) => pointOf(s) ?? []);
-  const edges: [number, number][] = [];
-  for (const [a, next] of graph.value) {
-    for (const b of next) if (a < b) edges.push([a, b]);
-  }
+  const points = places.value;
   map.setData(
     mode.value,
     points,
-    edges,
     points.filter((p) => p.id < FIRST_UNKNOWN_SPACE_ID),
   );
   labelSource.value = {
     region: centroidLabels(
-      points,
       (s) => s.regionID,
       (id) => world.regions.get(id),
     ),
     constellation: centroidLabels(
-      points,
       (s) => s.constellationID,
       (id) => world.constellations.get(id)?.name,
     ),
@@ -1057,19 +1228,32 @@ const rebuild = () => {
       .map((p) => ({ ...p, text: nameOf(p.id) }))
       .sort((a, b) => gatesOf(b.id) - gatesOf(a.id) || a.id - b.id),
   };
-  drawLabels();
   drawLandmarks();
+  redraw();
+};
+/** 合并方式或展开的部分变了：换图上的点，视角不变 */
+let onMap: unknown;
+const redraw = () => {
+  onMap = drawn.value;
+  map?.setNodes(drawn.value.nodes, drawn.value.edges);
+  drawLabels();
+  drawLit();
   paint();
   paintCamps();
 };
 
 const select = (id: number, focus = false) => {
   selected.value = id;
-  if (focus) {
-    area.value = undefined;
-    map?.focus(id);
-  }
+  area.value = undefined;
+  if (focus) map?.focus(id);
 };
+/** 点了合并后的点：选中整个星座或星域，展开它 */
+const selectGroup = (id: number) => {
+  if (groupLevel.value === 'system') return;
+  selected.value = landmarkID.value = undefined;
+  area.value = { kind: groupLevel.value, id };
+};
+const pick = (id: number) => (isGroup(id) ? selectGroup(id) : select(id));
 
 const openPlanner = () => (panel.value = 'route');
 const planFrom = (id: number) => {
@@ -1099,7 +1283,14 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
   const t = i18n.t;
   const items: (MapMenuItem | 'line')[] = [];
   const add = (label: string, run: () => void) => items.push({ label, run });
-  if (id) {
+  if (id && isGroup(id)) {
+    add(t('map.menu.detail'), () => selectGroup(id));
+    add(t('map.menu.center'), () => map?.center(id));
+    add(t('map.local.focus'), () => {
+      selectGroup(id);
+      frameArea();
+    });
+  } else if (id) {
     const known = id < FIRST_UNKNOWN_SPACE_ID;
     add(t('map.menu.detail'), () => select(id));
     add(t('map.menu.center'), () => {
@@ -1135,7 +1326,8 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
   } else {
     add(t('map.menu.reset'), () => map?.reset());
   }
-  void menu.value?.open(page, id ? nameOf(id) : '', items);
+  const title = id && isGroup(id) ? groupName(groupLevel.value, id) : id && nameOf(id);
+  void menu.value?.open(page, title || '', items);
 };
 
 const loadNeeded = async (needs: Coloring['needs'] = []) => {
@@ -1176,7 +1368,8 @@ const ensureExtraHeat = async () => {
   await Promise.all(
     hours.map(async (h) => {
       try {
-        extraHeat.value = { ...extraHeat.value, [h]: await loadKillHeat(h) };
+        const value = await loadKillHeat(h);
+        extraHeat.value = { ...extraHeat.value, [h]: value };
       } catch {
         extraHeatFailed.value = true;
       }
@@ -1252,6 +1445,7 @@ watch(mode, () => {
   else if (landmarkID.value) map?.focusLandmark(landmarkID.value, zoom);
   else frameArea();
 });
+watch(drawn, () => drawn.value !== onMap && redraw());
 watch(plan.hasJump, (on) => on && void ensureSources(['kills']), { immediate: true });
 // 只有算过门时间才用得上真实距离
 watch(
@@ -1305,7 +1499,7 @@ watch(lang, fetchLandmarks);
 onMounted(async () => {
   try {
     map = new StarMap(container.value!, overlay.value!, {
-      onPick: (id) => select(id),
+      onPick: pick,
       onLandmark: (id) => void openLandmark(id),
       onMenu: openMenu,
       onPress: () => menu.value?.close(),
@@ -1397,6 +1591,10 @@ onBeforeUnmount(() => map?.dispose());
   background: rgb(11 15 22 / 0.75);
   border-radius: 4px;
   pointer-events: none;
+}
+.legend .merge {
+  max-width: 180px;
+  color: var(--muted);
 }
 .summary {
   display: grid;

@@ -543,6 +543,22 @@
     "landmark": {
       "title": "Point de repère",
       "flatNote": "La SDE ne contient que des coordonnées 3D : la position sur la carte 2D est estimée d’après les systèmes proches."
+    },
+    "group": {
+      "label": "Regrouper",
+      "system": "Système",
+      "constellation": "Constellation",
+      "region": "Région",
+      "note": "Chaque constellation ou région est représentée par un point ; cliquez dessus pour la déplier. La zone sélectionnée, les systèmes de la route et ceux à portée de saut sont toujours affichés séparément.",
+      "merge": {
+        "sum": "Points regroupés : total",
+        "average": "Points regroupés : moyenne",
+        "ratio": "Points regroupés : rapport du total des kills",
+        "most": "Points regroupés : camp possédant le plus de systèmes",
+        "first": "Points regroupés : premier type de la légende",
+        "last": "Points regroupés : niveau le plus élevé",
+        "camp": "Points regroupés : gate camp le plus actif"
+      }
     }
   }
 }

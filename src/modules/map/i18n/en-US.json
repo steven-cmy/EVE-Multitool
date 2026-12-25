@@ -543,6 +543,22 @@
     "landmark": {
       "title": "Landmark",
       "flatNote": "The SDE has only 3D coordinates, so the position on the 2D map is estimated from nearby systems."
+    },
+    "group": {
+      "label": "Group by",
+      "system": "System",
+      "constellation": "Constellation",
+      "region": "Region",
+      "note": "Each constellation or region is drawn as one dot; click it to expand. The selected area, systems on the route and systems in jump range are always drawn individually.",
+      "merge": {
+        "sum": "Grouped dots: total",
+        "average": "Grouped dots: average",
+        "ratio": "Grouped dots: ratio of total kills",
+        "most": "Grouped dots: holder of the most systems",
+        "first": "Grouped dots: the type listed first in the legend",
+        "last": "Grouped dots: highest level",
+        "camp": "Grouped dots: hottest gate camp"
+      }
     }
   }
 }
