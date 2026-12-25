@@ -170,10 +170,7 @@
           @recenter="recenter"
           @north="map?.faceNorth()"
         />
-        <p class="fine">
-          {{ $t('map.finePrint') }} <span :title="$t('app.disclaimer')">© CCP hf.</span>
-          <router-link :to="{ name: 'about' }">{{ $t('about.title') }}</router-link>
-        </p>
+        <p class="fine">{{ $t('map.finePrint') }}</p>
       </div>
       <p v-if="!universe && !failed" class="stage-note" role="status">{{ $t('map.loading') }}</p>
     </div>
@@ -1803,7 +1800,7 @@ onBeforeUnmount(() => map?.dispose());
   position: relative;
   min-width: 0;
   min-height: 0;
-  container-type: inline-size;
+  container-type: size;
 }
 .canvas {
   position: absolute;
@@ -1870,9 +1867,6 @@ onBeforeUnmount(() => map?.dispose());
   color: #8d97a8;
   background: rgb(11 15 22 / 0.8);
   pointer-events: none;
-}
-.fine a {
-  pointer-events: auto;
 }
 .field {
   display: flex;
@@ -2049,6 +2043,12 @@ onBeforeUnmount(() => map?.dispose());
     order: 2;
   }
   .corner:has(.layout-panel) :deep(.legend) {
+    display: none;
+  }
+}
+/* 图太矮时放不下图例 */
+@container (max-height: 400px) {
+  .corner :deep(.legend) {
     display: none;
   }
 }

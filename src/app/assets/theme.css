@@ -238,13 +238,14 @@ hr {
   padding-bottom: var(--s4);
 }
 
-/* 铺满顶栏以下整个区域的页面（星图）：不留边，页脚收起，免责说明由页面自己写 */
+/* 铺满顶栏和页脚之间整个区域的页面（星图）：四边不留边，页脚收窄，地方留给内容 */
 .shell > .content:has(> .page-fill.bleed) {
   min-height: 0;
   padding: 0;
 }
 .shell:has(> .content > .page-fill.bleed) > .footer {
-  display: none;
+  gap: var(--s1) var(--s6);
+  padding-block: var(--s2);
 }
 
 /* 内容更多、需要更高的页面（总览编辑器） */

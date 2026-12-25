@@ -23,14 +23,15 @@
         data-test="go-here"
         @click="go"
       />
-      <HudButton
-        :game="mode"
-        label="2D"
-        toggle
-        :on="mode === '2d'"
+      <button
+        type="button"
+        class="view-mode"
+        title="2D / 3D"
         data-test="map-2d"
         @click="mode = mode === '2d' ? '3d' : '2d'"
-      />
+      >
+        {{ mode === '2d' ? '2D' : '3D' }}
+      </button>
     </div>
   </div>
 </template>
@@ -97,6 +98,24 @@ const go = async () => {
 .row {
   display: flex;
   gap: var(--s1);
+}
+.view-mode {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: #e6ebf3;
+  background: rgb(11 15 22 / 0.9);
+  border: 2px solid #4a5568;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.view-mode:hover {
+  border-color: #aeb7c6;
+}
+.view-mode:focus-visible {
+  outline: 2px solid var(--accent);
 }
 .message {
   max-width: 240px;
