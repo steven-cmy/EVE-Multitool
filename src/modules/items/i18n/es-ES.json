@@ -95,7 +95,19 @@
       "process": "Proceso",
       "pi": "Planetario",
       "mine": "Minería",
-      "lpOffers": "Tienda LP"
+      "lpOffers": "Tienda LP",
+      "preview": "Vista previa"
+    },
+    "preview": {
+      "label": "Modelo 3D de {name}: arrastra para girar, usa la rueda para acercar, doble clic para restablecer",
+      "note": "Arrastra para girar, usa la rueda para acercar y haz doble clic para restablecer. El modelo procede del cliente de EVE. Los materiales y la iluminación son aproximados y difieren del juego. Los marcadores indican dónde van las marcas de bajas y los logotipos.",
+      "killmark": "Marcas de bajas",
+      "corporation": "Logotipo de la corporación",
+      "alliance": "Logotipo de la alianza",
+      "find": "Ver posición ({count})",
+      "next": "Siguiente ({index}/{count})",
+      "unsupported": "Este navegador o esta tarjeta gráfica no puede mostrar el modelo 3D. Se muestra la imagen oficial.",
+      "failed": "No se pudo cargar el modelo 3D. Se muestra la imagen oficial: {error}"
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",

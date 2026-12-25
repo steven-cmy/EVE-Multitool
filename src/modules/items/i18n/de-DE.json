@@ -95,7 +95,19 @@
       "process": "Prozess",
       "pi": "Planetar",
       "mine": "Bergbau",
-      "lpOffers": "LP-Laden"
+      "lpOffers": "LP-Laden",
+      "preview": "Vorschau"
+    },
+    "preview": {
+      "label": "3D-Modell von {name}: Ziehen zum Drehen, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen",
+      "note": "Ziehen zum Drehen, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen. Das Modell stammt aus dem EVE-Client. Materialien und Beleuchtung sind angenähert und weichen vom Spiel ab. Platzhalter zeigen, wo Abschussmarkierungen und Logos sitzen.",
+      "killmark": "Abschussmarkierungen",
+      "corporation": "Corporationlogo",
+      "alliance": "Allianzlogo",
+      "find": "Position zeigen ({count})",
+      "next": "Nächste ({index}/{count})",
+      "unsupported": "Dieser Browser oder diese Grafikkarte kann das 3D-Modell nicht anzeigen. Stattdessen wird das offizielle Bild gezeigt.",
+      "failed": "Das 3D-Modell konnte nicht geladen werden. Stattdessen wird das offizielle Bild gezeigt: {error}"
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",

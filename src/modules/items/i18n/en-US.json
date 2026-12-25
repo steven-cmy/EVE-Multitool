@@ -95,7 +95,19 @@
       "process": "Process",
       "pi": "Planetary",
       "mine": "Mining",
-      "lpOffers": "LP store"
+      "lpOffers": "LP store",
+      "preview": "Preview"
+    },
+    "preview": {
+      "label": "3D model of {name}: drag to rotate, scroll to zoom, double-click to reset",
+      "note": "Drag to rotate, scroll to zoom, double-click to reset. The model comes from the EVE client. Materials and lighting are approximate and differ from the game. Placeholders show where kill marks and logos go.",
+      "killmark": "Kill marks",
+      "corporation": "Corporation logo",
+      "alliance": "Alliance logo",
+      "find": "Show position ({count})",
+      "next": "Next ({index}/{count})",
+      "unsupported": "This browser or graphics card cannot display the 3D model. The official render is shown instead.",
+      "failed": "The 3D model failed to load. The official render is shown instead: {error}"
     },
     "usage": {
       "empty": "Nothing found for this item.",

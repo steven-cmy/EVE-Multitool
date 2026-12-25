@@ -36,7 +36,17 @@
           <div class="market-scroll">
             <template v-if="selectedType">
               <div class="details-head">
-                <span class="details-icon"><TypeImage :typeid="selectedType.typeID" /></span>
+                <button
+                  v-if="hasPreview"
+                  type="button"
+                  class="details-icon is-link"
+                  :title="$t('types.tabs.preview')"
+                  :aria-label="$t('types.tabs.preview')"
+                  @click="selectType(selectedType.typeID, 'preview')"
+                >
+                  <TypeImage :typeid="selectedType.typeID" />
+                </button>
+                <span v-else class="details-icon"><TypeImage :typeid="selectedType.typeID" /></span>
                 <h2>
                   {{ pickLocale(selectedType.name, lang)
                   }}<TypeIdTag
@@ -198,6 +208,8 @@ const router = useRouter();
 const tab = ref<'details' | 'groups'>('details');
 const selectedType = ref<SdeType>();
 const { tabs: extraTabs, componentOf } = useTypeTabs(selectedType);
+/** 有 3D 预览的物品，点顶部图标跳到预览 */
+const hasPreview = computed(() => extraTabs.value.some((entry) => entry.key === 'preview'));
 
 /** 左侧树定位：有分组按分组，没有就按所选物品自己的市场分组 */
 const layoutGroupId = computed(
@@ -485,6 +497,18 @@ watch(
   width: 48px;
   height: 48px;
   overflow: hidden;
+}
+
+.details-icon.is-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.details-icon.is-link:hover,
+.details-icon.is-link:focus-visible {
+  outline: 1px solid var(--accent);
 }
 
 .details-icon :deep(.n-image),

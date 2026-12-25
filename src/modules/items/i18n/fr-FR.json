@@ -95,7 +95,19 @@
       "process": "Processus",
       "pi": "Planétaire",
       "mine": "Minage",
-      "lpOffers": "Boutique LP"
+      "lpOffers": "Boutique LP",
+      "preview": "Aperçu"
+    },
+    "preview": {
+      "label": "Modèle 3D de {name} : glisser pour tourner, molette pour zoomer, double-clic pour réinitialiser",
+      "note": "Glissez pour tourner, utilisez la molette pour zoomer, double-cliquez pour réinitialiser. Le modèle provient du client EVE. Les matériaux et l’éclairage sont approximatifs et diffèrent du jeu. Des repères indiquent l’emplacement des marques de victoire et des logos.",
+      "killmark": "Marques de victoire",
+      "corporation": "Logo de la corporation",
+      "alliance": "Logo de l’alliance",
+      "find": "Voir l’emplacement ({count})",
+      "next": "Suivant ({index}/{count})",
+      "unsupported": "Ce navigateur ou cette carte graphique ne peut pas afficher le modèle 3D. L’image officielle est affichée à la place.",
+      "failed": "Le modèle 3D n’a pas pu être chargé. L’image officielle est affichée à la place : {error}"
     },
     "usage": {
       "empty": "Rien trouvé pour cet objet.",

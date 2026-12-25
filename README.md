@@ -195,6 +195,17 @@ npm run dev
 
 `npm run dev` 和 `npm run build` 会先把装配引擎数据复制到 `public/esf/`（`npm run esf:data`）。
 
+#### 3D 模型预览（实验，只在本地）
+
+物品浏览器里的“预览”标签，目前只有裂谷级。先安装解码库（约 126 MB，不进主依赖），再启动开发服务器：
+
+```sh
+npm ci --prefix scripts/model-preview
+npm run dev
+```
+
+没装解码库时不显示这个标签。模型和贴图由开发服务器从 CCP 资源服务器下载，缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。正式构建里没有这个功能，混进去会让构建失败。
+
 ### 生产构建
 
 ```sh
