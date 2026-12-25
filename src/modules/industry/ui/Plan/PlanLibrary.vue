@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import { SCOPE_ASSETS, SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
@@ -128,7 +130,8 @@ const locationOptions = computed(() =>
 
 const errorText = (kind: 'blueprints' | 'assets') => {
   const error = props.owned.errorOf(kind);
-  if (!error) return undefined;
+  // 登录失效和缺权限由授权提示说明
+  if (!error || isAuthError(error.kind)) return undefined;
   return error.kind === 'rateLimited'
     ? i18n.t('character.errors.rateLimited', { seconds: error.seconds ?? 60 })
     : i18n.t(`character.errors.${error.kind}`);
@@ -140,10 +143,7 @@ const errorText = (kind: 'blueprints' | 'assets') => {
     <!-- 角色 -->
     <section class="bp-card">
       <h3>{{ i18n.t('plan.lib.charactersTitle') }}</h3>
-      <div v-if="needsLogin" class="bp-row">
-        <p class="bp-note">{{ i18n.t('plan.lib.login') }}</p>
-        <SSOLogin size="small" :redirect="REDIRECT" />
-      </div>
+      <AuthHint v-if="needsLogin" :label="i18n.t('industry.auth.libraryLabel')" :scopes="[SCOPE_BLUEPRINTS, SCOPE_ASSETS]" :reason="i18n.t('industry.auth.library')" :redirect="REDIRECT" />
       <template v-else>
         <n-select
           :value="selected"
@@ -167,17 +167,19 @@ const errorText = (kind: 'blueprints' | 'assets') => {
         <n-switch :value="store.state.library.useEsi" size="small" @update:value="(v: boolean) => store.setLibraryEsi(v)" />
         <span>{{ i18n.t('plan.lib.useEsi') }}</span>
         <template v-if="store.state.library.useEsi">
-          <template v-if="owned.missing('blueprints').length === 0">
+          <template v-if="owned.scopedIds('blueprints').length">
             <n-button size="small" type="primary" :loading="owned.busy.value.blueprints" :disabled="waitSeconds('blueprints') > 0" @click="owned.refresh('blueprints')">
               {{ waitSeconds('blueprints') > 0 ? i18n.t('pi.colonies.wait', { seconds: waitSeconds('blueprints') }) : i18n.t('plan.lib.refresh') }}
             </n-button>
             <span class="bp-note">{{ updated('blueprints') ? i18n.t('character.updated', { time: updated('blueprints') }) : i18n.t('character.never') }}</span>
           </template>
-          <p v-else class="bp-note bp-warn" role="status">
-            {{ i18n.t('plan.lib.needScope', { names: owned.missing('blueprints').map(owned.nameOfCharacter).join(', ') }) }}
-            <router-link :to="{ name: 'sso-login', query: owned.grantQuery('blueprints', REDIRECT) }">{{ i18n.t('character.grant') }}</router-link>
-            · {{ i18n.t('plan.lib.degrade') }}
-          </p>
+          <AuthHint
+            v-for="row in owned.authNeeds('blueprints')"
+            :key="row.characterId"
+            v-bind="row"
+            :reason="i18n.t('industry.auth.library')"
+            :redirect="REDIRECT"
+          />
         </template>
       </div>
       <p v-if="errorText('blueprints')" class="bp-note bp-warn" role="alert">{{ errorText('blueprints') }}</p>
@@ -284,17 +286,19 @@ const errorText = (kind: 'blueprints' | 'assets') => {
           <n-switch :value="store.state.stock.useEsi" size="small" @update:value="(v: boolean) => store.setStockEsi(v)" />
           <span>{{ i18n.t('plan.lib.stockEsi') }}</span>
           <template v-if="store.state.stock.useEsi">
-            <template v-if="owned.missing('assets').length === 0">
+            <template v-if="owned.scopedIds('assets').length">
               <n-button size="small" type="primary" :loading="owned.busy.value.assets" :disabled="waitSeconds('assets') > 0" @click="owned.refresh('assets')">
                 {{ waitSeconds('assets') > 0 ? i18n.t('pi.colonies.wait', { seconds: waitSeconds('assets') }) : i18n.t('plan.lib.refresh') }}
               </n-button>
               <span class="bp-note">{{ updated('assets') ? i18n.t('character.updated', { time: updated('assets') }) : i18n.t('character.never') }}</span>
             </template>
-            <p v-else class="bp-note bp-warn" role="status">
-              {{ i18n.t('plan.lib.needScopeAssets', { names: owned.missing('assets').map(owned.nameOfCharacter).join(', ') }) }}
-              <router-link :to="{ name: 'sso-login', query: owned.grantQuery('assets', REDIRECT) }">{{ i18n.t('character.grant') }}</router-link>
-              · {{ i18n.t('plan.lib.degrade') }}
-            </p>
+            <AuthHint
+              v-for="row in owned.authNeeds('assets')"
+              :key="row.characterId"
+              v-bind="row"
+              :reason="i18n.t('industry.auth.library')"
+              :redirect="REDIRECT"
+            />
           </template>
         </div>
         <p v-if="errorText('assets')" class="bp-note bp-warn" role="alert">{{ errorText('assets') }}</p>

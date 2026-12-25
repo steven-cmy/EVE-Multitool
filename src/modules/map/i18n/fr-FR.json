@@ -304,15 +304,11 @@
       "incomplete": "Données incomplètes (limite par requête dépassée ou hors couverture)."
     },
     "mine": {
-      "login": "Connectez-vous et autorisez pour voir sur la carte la position, les actifs, ordres, travaux, colonies, clones et contrats de vos personnages.",
       "charactersHint": "Aucun coché = tous les personnages connectés ; plusieurs personnages sont additionnés.",
       "refresh": "Actualiser",
       "summary": "{total} dans {systems} systèmes",
       "unplaced": "{count} autres n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés.",
-      "needScope": "Il manque des autorisations à ces personnages ; réautorisez pour lire les données :",
       "error": {
-        "unauthorized": "{name} : reconnectez-vous.",
-        "missingScope": "{name} : ces données ne sont pas autorisées.",
         "rateLimited": "{name} : ESI limite le débit, réessayez dans {seconds} s.",
         "notFound": "{name} : aucune donnée.",
         "server": "{name} : ESI temporairement indisponible.",
@@ -446,8 +442,7 @@
       "searchMore": "En vérifier {count} de plus",
       "noStations": "Les données des stations ne sont pas encore à jour ; les stations PNJ ne sont pas affichées.",
       "publicFailed": "Impossible de charger les structures publiques.",
-      "note": "Amarrage possible : vous avez l'accès et le vaisseau choisi peut entrer. Arrimage seul : vous avez l'accès mais le vaisseau est trop grand pour s'amarrer. Les structures publiques viennent d'EVE Ref et peuvent dater. L'ESI n'indique pas si une structure est abandonnée ; l'arrimage y est impossible.",
-      "login": "Connectez-vous et autorisez l'accès pour voir aussi les structures où vous pouvez vous amarrer."
+      "note": "Amarrage possible : vous avez l'accès et le vaisseau choisi peut entrer. Arrimage seul : vous avez l'accès mais le vaisseau est trop grand pour s'amarrer. Les structures publiques viennent d'EVE Ref et peuvent dater. L'ESI n'indique pas si une structure est abandonnée ; l'arrimage y est impossible."
     },
     "labels": {
       "title": "Noms",
@@ -533,8 +528,6 @@
       "close": "Fermer",
       "stop": "Arrêter la navigation",
       "startNote": "Met à jour le temps restant et l’arrivée selon le système de votre personnage. Une autorisation est nécessaire. Sans vaisseau choisi, votre vaisseau actuel est utilisé.",
-      "needLogin": "La navigation lit les données du personnage. Connectez-vous et autorisez : {scopes}.",
-      "needScope": "Il manque ces autorisations à {name} : {scopes}.",
       "took": "Arrivé dans {system} en {time}.",
       "nextGate": "Système suivant : par le portail",
       "nextJump": "Système suivant : saut de {ly} al",
@@ -624,8 +617,7 @@
       "here": "Centrer sur le système du personnage",
       "north": "Remettre le nord en haut",
       "busy": "Chargement…",
-      "failed": "Échec du chargement. Réessayez plus tard.",
-      "need": "Connectez-vous et autorisez la lecture de la position du personnage."
+      "failed": "Échec du chargement. Réessayez plus tard."
     },
     "bridge": {
       "title": "Ponts interstellaires",
@@ -704,6 +696,15 @@
     "scan": {
       "in": "À portée",
       "out": "Hors de portée"
+    },
+    "auth": {
+      "here": "Lire la position du personnage et centrer la carte sur ce système.",
+      "nav": "Lire pendant la navigation la position, le vaisseau et le statut en ligne du personnage, ainsi que la fatigue de saut si la route comporte des sauts.",
+      "bridges": "Chercher les ponts de saut parmi les structures accessibles au personnage.",
+      "places": "Lister les structures de joueurs où le personnage peut s'amarrer.",
+      "placesLabel": "Structures où vous pouvez vous amarrer",
+      "mine": "Lire les données du personnage pour afficher « {kind} » sur la carte.",
+      "mineAny": "Afficher sur la carte la position, les actifs, les ordres, les travaux industriels, les colonies, les clones et les contrats des personnages."
     }
   }
 }

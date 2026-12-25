@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import { SCOPE_JOBS } from '@/core/esi/scopes';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { usePlan } from '@/modules/industry/store/usePlan';
@@ -50,7 +52,8 @@ const activityName = (job: RunningJob) =>
   i18n.t(`plan.crew.activity.${job.activityId === 1 ? 'manufacturing' : job.pool === 'reaction' ? 'reaction' : job.activityId === 5 ? 'copying' : job.activityId === 8 ? 'invention' : 'research'}`);
 const jobsError = computed(() => {
   const error = crew.errorOf('jobs');
-  if (!error) return undefined;
+  // 登录失效和缺权限由授权提示说明
+  if (!error || isAuthError(error.kind)) return undefined;
   return error.kind === 'rateLimited'
     ? i18n.t('character.errors.rateLimited', { seconds: error.seconds ?? 60 })
     : i18n.t(`character.errors.${error.kind}`);
@@ -185,22 +188,24 @@ const duplicates = computed(() => {
     <!-- ESI 在跑任务 -->
     <div class="bp-row plan-crew-row">
       <template v-if="crew.accounts.value.length === 0">
-        <p class="bp-note">{{ i18n.t('plan.crew.login') }}</p>
-        <SSOLogin size="small" :redirect="REDIRECT" />
+        <AuthHint :label="i18n.t('industry.auth.jobsLabel')" :scopes="[SCOPE_JOBS]" :reason="i18n.t('industry.auth.jobs')" :redirect="REDIRECT" />
       </template>
       <template v-else-if="crew.esiMembers.value.length === 0">
         <p class="bp-note">{{ i18n.t('plan.crew.noEsiMember') }}</p>
       </template>
-      <template v-else-if="crew.missingScope('jobs').length === 0">
-        <n-button size="small" type="primary" :loading="crew.busy.jobs" :disabled="waitSeconds() > 0" @click="crew.refreshJobs()">
+      <template v-else>
+        <n-button v-if="crew.scopedIds('jobs').length" size="small" type="primary" :loading="crew.busy.jobs" :disabled="waitSeconds() > 0" @click="crew.refreshJobs()">
           {{ waitSeconds() > 0 ? i18n.t('pi.colonies.wait', { seconds: waitSeconds() }) : i18n.t('plan.crew.refreshJobs') }}
         </n-button>
-        <span class="bp-note">{{ updated() ? i18n.t('character.updated', { time: updated() }) : i18n.t('character.never') }}</span>
+        <span v-if="crew.scopedIds('jobs').length" class="bp-note">{{ updated() ? i18n.t('character.updated', { time: updated() }) : i18n.t('character.never') }}</span>
+        <AuthHint
+          v-for="row in crew.authNeeds('jobs')"
+          :key="row.characterId"
+          v-bind="row"
+          :reason="i18n.t('industry.auth.jobs')"
+          :redirect="REDIRECT"
+        />
       </template>
-      <p v-else class="bp-note bp-warn" role="status">
-        {{ i18n.t('plan.crew.needScope', { names: crew.missingScope('jobs').map(crew.nameOfCharacter).join(', ') }) }}
-        <router-link :to="{ name: 'sso-login', query: crew.grantQuery('jobs', REDIRECT) }">{{ i18n.t('character.grant') }}</router-link>
-      </p>
     </div>
     <p v-if="jobsError" class="bp-note bp-warn" role="alert">{{ jobsError }}</p>
 

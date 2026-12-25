@@ -6,6 +6,7 @@ import { progressOf, type RunStep } from '@/modules/industry/domain/plan/run';
 import type { PlanExecution } from '@/modules/industry/store/usePlanRun';
 import type { usePlan } from '@/modules/industry/store/usePlan';
 import { formatJobDuration } from '@/modules/industry/ui/format';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import PlanLeftovers from './PlanLeftovers.vue';
 import PlanReplan from './PlanReplan.vue';
@@ -188,11 +189,14 @@ const updated = computed(() => crew.updatedAt('jobs'));
     </section>
 
     <p v-if="!run.finishedAt" class="bp-note">
-      <template v-if="crew.missingScope('jobs').length">
-        {{ i18n.t('plan.crew.needScope', { names: crew.missingScope('jobs').map(crew.nameOfCharacter).join(', ') }) }}
-        <router-link :to="{ name: 'sso-login', query: crew.grantQuery('jobs', REDIRECT) }">{{ i18n.t('character.grant') }}</router-link>
-      </template>
-      <template v-else-if="crew.scopedIds('jobs').length">
+      <AuthHint
+        v-for="row in crew.authNeeds('jobs')"
+        :key="row.characterId"
+        v-bind="row"
+        :reason="i18n.t('industry.auth.jobs')"
+        :redirect="REDIRECT"
+      />
+      <template v-if="crew.scopedIds('jobs').length">
         {{ i18n.t('plan.run.auto') }}
         <template v-if="updated">{{ i18n.t('plan.run.readAt', { time: clock(updated) }) }}</template>
         <template v-if="synced">{{ ' ' }}{{ i18n.t('plan.run.synced', { n: synced }) }}</template>

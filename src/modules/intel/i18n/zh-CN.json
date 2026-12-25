@@ -121,9 +121,7 @@
     "openZkill": "在 zKillboard 查看",
     "openInGame": "在游戏里打开",
     "opened": "已在游戏里打开",
-    "openNeedScope": "在游戏里打开窗口需要额外授权（esi-ui.open_window.v1）。请在下面授权，再点一次。",
     "open": {
-      "auth": "ESI 拒绝了请求（{status}）：没有打开窗口的权限，或登录已过期。请在下面重新授权。",
       "limited": "ESI 正在限速（{status}），请稍后再试。",
       "unavailable": "ESI 暂时不可用（{status}），请稍后再试。",
       "other": "ESI 没有接受这次请求（{status}），角色可能不在线。",
@@ -149,6 +147,7 @@
     "paste": {
       "failed": "剪贴板内容不是可识别的角色、军团或联盟，请检查后手动查询",
       "empty": "剪贴板是空的"
-    }
+    },
+    "authReason": "在游戏里打开这个角色、军团或联盟的信息窗口。"
   }
 }

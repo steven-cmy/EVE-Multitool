@@ -16,7 +16,6 @@
     "assetsNote": "Se descartan módulos montados, implantes y similares; solo se conserva el inventario.",
     "refresh": "Actualizar",
     "wait": "De nuevo en {minutes} min",
-    "grant": "Conceder acceso",
     "errors": {
       "missingScope": "Aún no hay permiso para estos datos.",
       "unauthorized": "Sesión caducada.",
@@ -25,6 +24,8 @@
       "network": "Error de red; revisa tu conexión.",
       "notFound": "No encontrado.",
       "http": "La solicitud falló."
-    }
+    },
+    "authReason": "Importar datos del personaje: {kind}.",
+    "expired": "Vuelve a iniciar sesión para actualizar los datos del personaje."
   }
 }

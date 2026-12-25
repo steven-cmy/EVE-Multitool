@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { isOriginal } from '@/modules/industry/domain/plan/library';
 import { useBlueprintTable } from '@/modules/industry/store/useBlueprintTable';
 import { useOwnedBlueprints } from '@/modules/industry/store/useBlueprintSetup';
 import type { BlueprintActivity } from '@/core/sde/types';
+import { SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
 import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import './blueprint.css';
 
@@ -49,16 +50,9 @@ const updated = computed(() =>
 
 <template>
   <section class="bp-card">
-    <div v-if="!owned.character.value" class="bp-row">
-      <p class="bp-note">{{ $t('blueprint.owned.login') }}</p>
-      <SSOLogin size="small" :redirect="redirect" />
-    </div>
-    <template v-else>
-      <p v-if="!owned.granted.value" class="bp-note">
-        {{ $t('blueprint.owned.needScope') }}
-        <router-link :to="{ name: 'sso-login', query: owned.grantQuery(redirect) }">{{ $t('character.grant') }}</router-link>
-      </p>
-      <template v-else>
+    <AuthHint :scopes="[SCOPE_BLUEPRINTS]" :reason="$t('industry.auth.blueprints')" :refused="owned.refused.value" :redirect="redirect" />
+    <template v-if="owned.character.value">
+      <template v-if="owned.granted.value">
         <div class="bp-row">
           <n-button size="small" type="primary" :loading="owned.status.value?.loading" :disabled="waitSeconds > 0" @click="owned.refresh">
             {{ waitSeconds > 0 ? $t('pi.colonies.wait', { seconds: waitSeconds }) : $t('blueprint.owned.refresh') }}
@@ -66,7 +60,7 @@ const updated = computed(() =>
           <n-input v-model:value="filter" size="small" clearable :placeholder="$t('blueprint.owned.filter')" style="max-width: 240px" />
           <span class="bp-note">{{ updated ? $t('character.updated', { time: updated }) : $t('character.never') }}</span>
         </div>
-        <p v-if="owned.status.value?.error" class="bp-note bp-warn" role="alert">
+        <p v-if="owned.status.value?.error && !owned.refused.value" class="bp-note bp-warn" role="alert">
           <template v-if="owned.status.value.error === 'rateLimited'">
             {{ $t('character.errors.rateLimited', { seconds: owned.status.value.retryAfterSeconds ?? 60 }) }}
           </template>

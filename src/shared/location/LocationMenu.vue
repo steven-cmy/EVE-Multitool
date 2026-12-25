@@ -10,13 +10,8 @@
     @select="onSelect"
     @clickoutside="show = false"
   />
-  <FloatingNotice v-if="message || needsLogin" @close="dismiss">
-    <p v-if="message">{{ message }}</p>
-    <!-- 只有点了设置目的地而且缺授权时才请求写路点的权限 -->
-    <template v-if="needsLogin">
-      <p>{{ $t('waypoint.needScope') }}</p>
-      <SSOLogin :scope="scope" :character="character?.id" size="small" />
-    </template>
+  <FloatingNotice v-if="message" @close="dismiss">
+    <p>{{ message }}</p>
   </FloatingNotice>
 </template>
 
@@ -24,10 +19,10 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+import { useAuthResume } from '@/core/sso/authPrompt';
 import { copyText } from '@/shared/copyText';
 import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { useSendWaypoints } from '@/shared/waypoint/useSendWaypoints';
+import { useSendWaypoints, WAYPOINT_RESUME, type SendRequest } from '@/shared/waypoint/useSendWaypoints';
 import {
   locationMenu,
   placeDestination,
@@ -38,9 +33,11 @@ import {
 /** 地点名的右键菜单和发送结果，全站一份，挂在 App 里 */
 const i18n = useI18n();
 const router = useRouter();
-const { needsLogin, message, scope, character, sending, send } = useSendWaypoints();
+const { message, sending, send } = useSendWaypoints();
+// 授权回来后接着设刚才的目的地，星图里发送的路点也一样
+useAuthResume<SendRequest>(WAYPOINT_RESUME, send);
 
-/** 结果显示多久；缺授权时一直留着，直到关掉 */
+/** 结果显示多久 */
 const TOAST_MS = 6000;
 
 const show = ref(false);
@@ -87,14 +84,11 @@ const onSelect = (key: string) => {
   }
 };
 
-const dismiss = () => {
-  message.value = '';
-  needsLogin.value = false;
-};
+const dismiss = () => (message.value = '');
 let timer: ReturnType<typeof setTimeout> | undefined;
-watch([message, sending, needsLogin], () => {
+watch([message, sending], () => {
   clearTimeout(timer);
-  if (message.value && !sending.value && !needsLogin.value) timer = setTimeout(dismiss, TOAST_MS);
+  if (message.value && !sending.value) timer = setTimeout(dismiss, TOAST_MS);
 });
 // 去登录或换页面后不再留着
 watch(() => router.currentRoute.value.path, dismiss);

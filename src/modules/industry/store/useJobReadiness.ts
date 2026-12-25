@@ -1,5 +1,5 @@
+import { isAuthError } from '@/core/esi/authed';
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { useRoute } from 'vue-router';
 import type { SdeBlueprintSkill } from '@/core/industry';
 import { SCOPE_ASSETS, SCOPE_BLUEPRINTS, SCOPE_JOBS, SCOPE_SKILLS } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -33,8 +33,10 @@ const SCOPE_OF: Record<ReadyKind, string> = {
 /** 一种角色数据现在的情况：没登录 / 没授权 / 授权了还没读 / 已读到 */
 export interface ReadyAccess {
   status: 'login' | 'grant' | 'load' | 'loaded';
-  /** 去登录或授权的地址（login、grant 时有） */
-  link?: { name: string; query: Record<string, string | number> };
+  /** 要用的权限；没登录时是四种数据的全部，一次授权 */
+  scopes: readonly string[];
+  /** 登录失效或被 ESI 拒绝：已读到的数据照常用，刷新前要重新授权 */
+  refused: boolean;
   updatedAt?: number;
   loading: boolean;
   failed: boolean;
@@ -82,7 +84,6 @@ export function useJobReadiness(
   api: ReadinessSkillApi,
   request: Ref<ReadinessRequest | undefined>,
 ): ComputedRef<JobReadiness> {
-  const route = useRoute();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const plan = usePlanStore();
@@ -107,23 +108,20 @@ export function useJobReadiness(
     if (!who) {
       return {
         status: 'login',
-        link: { name: 'sso-login', query: { scope: Object.values(SCOPE_OF).join(' '), redirect: route.fullPath } },
+        scopes: Object.values(SCOPE_OF),
+        refused: false,
         loading: false,
         failed: false,
       };
     }
     const status = characters.statusOf(who.id, kind);
-    const common = { updatedAt: status.updatedAt, loading: status.loading, failed: status.error !== undefined };
+    const common = { updatedAt: status.updatedAt, loading: status.loading, failed: status.error !== undefined,
+      scopes: [SCOPE_OF[kind]],
+      refused: who.needsLogin || isAuthError(status.error),
+    };
     if (dataOf.value?.[kind]) return { ...common, status: 'loaded' };
     if (granted(kind)) return { ...common, status: 'load' };
-    return {
-      ...common,
-      status: 'grant',
-      link: {
-        name: 'sso-login',
-        query: { character: who.id, scope: [...new Set([...who.scopes, SCOPE_OF[kind]])].join(' '), redirect: route.fullPath },
-      },
-    };
+    return { ...common, status: 'grant' };
   };
 
   const esiLevels = computed(() => {

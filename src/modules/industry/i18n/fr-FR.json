@@ -82,8 +82,6 @@
         "unknown": "Aucune donnée",
         "sim": "Simulation"
       },
-      "login": "Connectez un personnage pour vérifier.",
-      "loginAction": "Se connecter",
       "noData": {
         "skills": "Pas encore de données de compétences pour ce personnage.",
         "assets": "Pas encore de données de biens pour ce personnage.",
@@ -186,12 +184,17 @@
         "lab": "Recherche, copie, invention",
         "reaction": "Réactions"
       },
-      "need": {
-        "login": "Connectez-vous pour lister les stations et structures où vous avez des objets.",
-        "grantAssets": "Autorisez la lecture des biens pour lister les lieux où vous avez des objets.",
-        "loadAssets": "Pas encore de données de biens. Actualisez pour lister les lieux où vous avez des objets.",
-        "grantStructures": "Autorisez la lecture des structures pour lister celles des joueurs."
-      }
+      "needAssets": "Pas encore de données de biens. Actualisez pour lister les lieux où vous avez des objets."
+    },
+    "auth": {
+      "ready": "Lire les compétences, les actifs, les plans et les travaux industriels du personnage pour vérifier si le travail peut démarrer.",
+      "site": "Lire les actifs du personnage et les noms des structures pour lister les stations et structures contenant des objets.",
+      "siteLabel": "Lieux contenant vos objets",
+      "blueprints": "Lire les plans du personnage pour les choisir avec leurs ME / TE. Sans cela, vous pouvez chercher des plans et saisir les valeurs à la main.",
+      "library": "Lire les plans et les actifs du personnage pour remplir la bibliothèque de plans et le stock. Sans cela, vous pouvez les saisir à la main.",
+      "jobs": "Lire les compétences et les travaux industriels en cours du personnage pour calculer les emplacements disponibles. Les personnages manuels et prédéfinis ne nécessitent pas de connexion.",
+      "jobsLabel": "Travaux industriels en cours",
+      "libraryLabel": "Plans et actifs du personnage"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "Mes plans (ESI)",
-      "login": "Connecte-toi pour choisir parmi les plans de ton personnage (ME / TE actuels lus). Sans connexion, tu peux chercher ci-dessus et saisir les valeurs à la main.",
-      "needScope": "L’accès en lecture seule aux plans doit être autorisé.",
       "refresh": "Charger les plans",
       "filter": "Filtrer par nom",
       "none": "Aucun plan correspondant.",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "Personnages",
-      "login": "Connectez un personnage EVE pour lire blueprints et actifs depuis ESI. Vous pouvez aussi tout saisir à la main ci-dessous.",
       "charactersPlaceholder": "Personnage actuel",
       "charactersNote": "Sélection multiple : blueprints et actifs fusionnés. Les compétences viennent toujours du profil du personnage.",
       "title": "Bibliothèque de blueprints",
       "note": "Les blueprints possédés utilisent leurs vrais ME / TE et exécutions BPC au lieu des suppositions ; un blueprint T2 possédé évite l’invention. La saisie manuelle prime sur ESI.",
       "useEsi": "Utiliser les blueprints ESI",
       "refresh": "Actualiser",
-      "needScope": "Autorisation des blueprints manquante ({names}).",
-      "needScopeAssets": "Autorisation des actifs manquante ({names}).",
-      "degrade": "Vous pouvez les saisir à la main ci-dessous.",
       "blueprint": "Blueprint",
       "pick": "Rechercher un blueprint…",
       "add": "Ajouter",
@@ -865,10 +862,8 @@
       "occupied": "Emplacements pris par des tâches ESI en cours",
       "slotNote": "Cellules : tâches assignées / emplacements totaux (▣ = pris par des tâches en cours). Emplacements = 1 + niveaux de compétence (fabrication : @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'} ; science : @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'} ; réactions : @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Estimation : règle habituelle du jeu, non vérifiée en jeu ici. Le premier personnage fixe la durée de base et les compétences de taxes du plan.",
       "slotMissing": "{n} compétence(s) d’emplacement introuvable(s) dans le SDE, comptée(s) niveau 0.",
-      "login": "Connectez-vous pour lire par ESI les compétences et tâches en cours de vos personnages (lecture seule). Les personnages manuels et prédéfinis fonctionnent sans connexion.",
       "noEsiMember": "Aucun personnage ESI sélectionné : les tâches en cours ne sont lues que pour les profils ESI. Les personnages manuels et prédéfinis ont tous leurs emplacements libres.",
       "refreshJobs": "Actualiser les tâches en cours",
-      "needScope": "Lire les tâches en cours nécessite l’autorisation « tâches industrielles » pour : {names}.",
       "running": "Tâches en cours ({n})",
       "remaining": "Restant",
       "ready": "Terminée (à livrer)",

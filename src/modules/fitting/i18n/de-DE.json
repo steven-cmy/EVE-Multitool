@@ -421,11 +421,7 @@
       "itemFailed": "Abfrage fehlgeschlagen (HTTP {status})"
     },
     "character": {
-      "login": "Melde dich an, um hier die im Spiel gespeicherten Ausrüstungen deiner Charaktere zu sehen.",
       "corpNote": "Nur persönliche Ausrüstungen: ESI bietet keine Corporation-Ausrüstungen an.",
-      "needRead": "Das Lesen der Ausrüstungen dieses Charakters ist noch nicht autorisiert.",
-      "needWrite": "Speichern und Löschen brauchen eine weitere Berechtigung, die erst jetzt angefordert wird.",
-      "needsLogin": "Die Anmeldung dieses Charakters ist abgelaufen.",
       "name": "Name der Ausrüstung",
       "cancel": "Abbrechen",
       "content": "Geladene Munition sowie aktive Implantate und Booster kommen in den Frachtraum; Modulzustände, Boosts und Umgebungen werden nicht gespeichert.",
@@ -643,6 +639,10 @@
         "low": "Niedrig"
       },
       "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized})."
+    },
+    "auth": {
+      "read": "Die im Spiel gespeicherten Ausrüstungen des Charakters lesen und in der Liste anzeigen.",
+      "write": "Ausrüstungen im Spiel speichern oder dort löschen."
     }
   }
 }

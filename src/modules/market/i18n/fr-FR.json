@@ -9,8 +9,6 @@
     "universeCoverage": "{loaded} régions couvertes sur {total}",
     "universeWithOrders": "{count} régions ont des ordres, les {empty} autres n'ont aucun ordre public",
     "structures": {
-      "grant": "Autoriser les marchés de structures",
-      "login": "Se connecter et autoriser",
       "manage": "Gérer les structures",
       "help": "ID de structures supplémentaires, un par ligne. Les structures où vous avez des ordres sont trouvées automatiquement ; seules celles auxquelles vous avez accès renvoient des données.",
       "placeholder": "ID de structures",
@@ -224,8 +222,6 @@
       "rangeJumps": "{count} sauts",
       "station": "Station",
       "structure": "Structure",
-      "structureHint": "Connectez-vous et autorisez l'accès aux structures pour afficher leurs noms.",
-      "structureGrant": "Autoriser",
       "sortHint": "Cliquez sur une colonne pour trier ; les clics précédents deviennent des critères secondaires",
       "sortReset": "Réinitialiser le tri",
       "limited": "Affichage des {shown} premiers ordres sur {total}",
@@ -248,9 +244,7 @@
         "open": "Ouvrir en jeu",
         "title": "Contrat public à objet unique, achat complet uniquement. Expire {expires}. Issu d'un instantané de {time}, actualisé environ toutes les 30 minutes : il a peut-être déjà été acheté.",
         "buyTitle": "Contrat d’achat public pour un seul objet : la quantité totale doit être livrée en une fois au lieu du contrat. Prix = récompense ÷ quantité. Expire le {expires}. Issu d’un instantané du {time}, actualisé environ toutes les 30 minutes ; il a peut-être déjà été rempli.",
-        "needScope": "Ouvrir un contrat en jeu demande une autorisation supplémentaire (esi-ui.open_window.v1), demandée seulement maintenant. Autorisez-la ci-dessous, puis cliquez de nouveau sur « Ouvrir en jeu ».",
         "opened": "Le client du jeu de {name} a reçu la demande d'ouvrir le contrat {id} (statut {status}). Le client doit être lancé et connecté.",
-        "auth": "Le jeu a refusé ({status}) : ce personnage n'a pas le droit d'ouvrir des fenêtres, ou le jeton a expiré. Autorisez de nouveau ci-dessous.",
         "limited": "L'interface du jeu est limitée en débit ({status}) ; patientez un instant et réessayez.",
         "unavailable": "L'interface du jeu est indisponible pour le moment ({status}) ; réessayez plus tard.",
         "other": "Le jeu n'a pas accepté la demande ({status}).",
@@ -263,8 +257,6 @@
         "dock": "Fond jaune : ordre de vente dans votre système mais pas dans votre station"
       },
       "mark": {
-        "login": "Connectez-vous et autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
-        "scope": "Autorisez l’accès à la position pour marquer les ordres selon votre emplacement.",
         "error": "Impossible de lire la position du personnage pour le moment ; nouvelle tentative à venir."
       },
       "refresh": "Actualiser les ordres et la position",
@@ -285,9 +277,7 @@
     "defaultLocation": {
       "title": "Emplacement par défaut",
       "auto": "Auto (position du personnage si connecté, sinon Jita)",
-      "login": "Non connecté ; Jita est utilisé.",
-      "scope": "Accès à la position non autorisé ; Jita est utilisé.",
-      "grant": "Autoriser"
+      "fallback": "Jita est utilisé pour l'instant."
     },
     "contracts": {
       "all": "Tous",
@@ -343,6 +333,16 @@
         "give": "Vous remettrez ces objets"
       },
       "appraise": "Estimer"
+    },
+    "auth": {
+      "contract": "Ouvrir ce contrat dans le client du jeu.",
+      "marks": "Lire la position du personnage pour marquer les ordres selon la distance. Elle n'est lue qu'au chargement ou à l'actualisation des ordres.",
+      "marksLabel": "Marquer les ordres selon la position",
+      "names": "Lire les noms des structures de joueurs et les afficher dans les ordres.",
+      "namesLabel": "Noms des structures de joueurs",
+      "structures": "Ajouter les ordres des structures de joueurs accessibles au personnage et trouver automatiquement celles où vous avez des ordres.",
+      "structuresLabel": "Ordres des structures de joueurs",
+      "defaultLocation": "Lire la position du personnage et l'utiliser comme emplacement par défaut du marché."
     }
   }
 }

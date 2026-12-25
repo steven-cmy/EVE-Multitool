@@ -121,9 +121,7 @@
     "openZkill": "View on zKillboard",
     "openInGame": "Open in game",
     "opened": "Opened in game",
-    "openNeedScope": "Opening in game needs one more permission (esi-ui.open_window.v1), requested only now. Authorize below, then click again.",
     "open": {
-      "auth": "The game refused the request ({status}): no permission to open windows, or the login expired. Authorize again below.",
       "limited": "The game API is rate limited ({status}). Try again in a moment.",
       "unavailable": "The game API is unavailable ({status}). Try again later.",
       "other": "The game did not accept the request ({status}); the character may be offline.",
@@ -149,6 +147,7 @@
     "paste": {
       "failed": "The clipboard is not a recognized character, corporation or alliance, check it and search manually",
       "empty": "Clipboard is empty"
-    }
+    },
+    "authReason": "Open the information window of this character, corporation or alliance in the game client."
   }
 }

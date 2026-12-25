@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { DEFAULT_SCOPES, SCOPE_WAYPOINT } from '@/core/esi/scopes';
+import { SCOPE_WAYPOINT } from '@/core/esi/scopes';
+import { askAuth, useAuth } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { sendWaypoints, waypointFailure, WaypointError } from './waypoints';
 
@@ -12,17 +13,17 @@ export interface SendRequest {
 }
 
 /** 用当前角色把路点发到游戏，并给出进度、结果和缺授权的状态；界面自己决定怎么显示 */
+/** 授权回来后接着发送；由全站只有一份的 LocationMenu 处理 */
+export const WAYPOINT_RESUME = 'waypoint';
+
 export function useSendWaypoints() {
   const i18n = useI18n();
   const store = useTokenStore();
   const sending = ref(false);
-  const needsLogin = ref(false);
+  const { ensure } = useAuth();
   const message = ref('');
 
   const character = computed(() => store.activeCharacter);
-  const scope = computed(() =>
-    [...new Set([...(character.value?.scopes ?? DEFAULT_SCOPES), SCOPE_WAYPOINT])].join(' '),
-  );
 
   const reasonOf = (error: unknown): string => {
     if (error instanceof WaypointError) {
@@ -35,17 +36,23 @@ export function useSendWaypoints() {
       : i18n.t('waypoint.network', { message: text });
   };
 
-  const send = async ({ targets, append, fallback }: SendRequest) => {
+  const send = async (request: SendRequest) => {
+    const { targets, append, fallback } = request;
     message.value = '';
+    if (!targets.length) return;
+    const auth = {
+      scopes: [SCOPE_WAYPOINT],
+      reason: i18n.t('waypoint.authReason'),
+      resume: { action: WAYPOINT_RESUME, payload: request },
+    };
     const who = character.value;
-    needsLogin.value = !who || !store.hasScope(who.id, SCOPE_WAYPOINT);
-    if (needsLogin.value || !who || !targets.length) return;
+    if (!ensure(auth) || !who) return;
     sending.value = true;
     let sent = 0;
     try {
       const token = await store.getValidAccessToken(who.id);
       if (!token) {
-        needsLogin.value = true;
+        askAuth({ ...auth, refused: true });
         return;
       }
       const options = {
@@ -63,7 +70,8 @@ export function useSendWaypoints() {
       message.value = i18n.t('waypoint.done', { count: targets.length, name: who.name, status });
     } catch (error) {
       if (error instanceof WaypointError && waypointFailure(error.status) === 'auth') {
-        needsLogin.value = true;
+        // 已经发过一部分，不自动重发
+        askAuth({ ...auth, refused: true, resume: sent ? undefined : auth.resume });
       }
       message.value = i18n.t('waypoint.failed', { sent, reason: reasonOf(error) });
     } finally {
@@ -71,5 +79,5 @@ export function useSendWaypoints() {
     }
   };
 
-  return { sending, needsLogin, message, scope, character, send };
+  return { sending, message, send };
 }

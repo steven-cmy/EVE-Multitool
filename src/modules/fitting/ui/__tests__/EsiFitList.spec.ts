@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import { SCOPE_FITTINGS_READ } from '@/core/esi/scopes';
+import { authPrompt } from '@/core/sso/authPrompt';
 import i18n from '@/core/i18n';
 import EsiFitList from '../EsiFitList.vue';
 import type { EsiFitSection } from '../useFitEsi';
@@ -28,12 +30,8 @@ const open = (sections: EsiFitSection[], props: Record<string, unknown> = {}) =>
   mount(EsiFitList, {
     props: { sections, busy: false, typeName: (id: number) => `Ship ${id}`, ...props },
     global: {
-      plugins: [i18n],
-      stubs: {
-        RouterLink: { props: ['to'], template: '<a :data-scope="to.query.scope"><slot /></a>' },
-        SSOLogin: { template: '<i class="login" />' },
-        TypeImage: true,
-      },
+      plugins: [i18n, createPinia()],
+      stubs: { TypeImage: true },
     },
   });
 const texts = (wrapper: ReturnType<typeof open>, selector: string) =>
@@ -68,10 +66,11 @@ describe('EsiFitList', () => {
     expect(wrapper.find('.ef').exists()).toBe(false);
   });
 
-  it('未登录给登录入口；缺读权限给授权入口并带上已有权限；没有写权限不能删除', async () => {
-    expect(open([]).find('.login').exists()).toBe(true);
+  it('未登录或缺读权限时提示，点了请求授权并指明角色；没有写权限不能删除', async () => {
+    expect(open([]).find('.auth-hint').exists()).toBe(true);
     const locked = open([section({ canRead: false, canWrite: false, list: undefined })]);
-    expect(locked.get('.ef-grant-read').attributes('data-scope')).toBe(`a ${SCOPE_FITTINGS_READ}`);
+    await locked.get('.auth-hint').trigger('click');
+    expect(authPrompt.value).toMatchObject({ scopes: [SCOPE_FITTINGS_READ], characterId: 7 });
     const readOnly = open([section({ canWrite: false })], { query: 'kite' });
     expect(readOnly.find('.ef-remove').exists()).toBe(false);
   });

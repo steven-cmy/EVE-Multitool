@@ -1,8 +1,7 @@
 <template>
   <div class="mine">
     <template v-if="!holdings.characters.value.length">
-      <p class="muted">{{ $t('map.mine.login') }}</p>
-      <SSOLogin :scope="variant ? scopesToAsk(variant).join(' ') : undefined" />
+      <AuthHint v-if="!holdings.expired.value.length" :scopes="scopes" :reason="reason" />
     </template>
     <template v-else>
       <n-checkbox-group :value="holdings.chosen.value" class="chars" @update:value="choose">
@@ -52,22 +51,24 @@
           <span class="muted">{{ row.who }}</span>
         </li>
       </ol>
-      <template v-if="variant && needAuth.length">
-        <p class="muted">{{ $t('map.mine.needScope') }}</p>
-        <div v-for="c in needAuth" :key="c.id" class="auth">
-          <span>{{ c.name }}</span>
-          <SSOLogin :scope="holdings.wantedScopes(c.id, variant)" :character="c.id" size="small" />
-        </div>
-      </template>
     </template>
+    <AuthHint
+      v-for="row in needAuth"
+      :key="row.id"
+      :scopes="scopes"
+      :reason="reason"
+      :character-id="row.id"
+      :refused="row.refused"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatCompactPrice } from '@/shared/price/format';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import {
   CORPORATION_KINDS,
   CORPORATION_ROLE,
@@ -139,7 +140,7 @@ const problems = computed(() => {
   if (!kind) return [];
   return props.holdings.authorized(kind).flatMap((c) => {
     const state = props.holdings.statusOf(c.id, kind);
-    return state.error
+    return state.error && !isAuthError(state.error)
       ? [
           i18n.t(`map.mine.error.${state.error}`, {
             name: c.name,
@@ -151,7 +152,26 @@ const problems = computed(() => {
   });
 });
 
-const needAuth = computed(() => (props.variant ? props.holdings.unauthorized(props.variant) : []));
+/** 要授权才能读的角色：登录失效的、缺权限的、被 ESI 拒绝的 */
+const needAuth = computed(() => {
+  const { variant: kind, holdings } = props;
+  const expired = holdings.expired.value.map(({ id }) => ({ id, refused: false }));
+  if (!kind) return expired;
+  return [
+    ...expired,
+    ...holdings.unauthorized(kind).map(({ id }) => ({ id, refused: false })),
+    ...holdings
+      .authorized(kind)
+      .filter(({ id }) => isAuthError(holdings.statusOf(id, kind).error))
+      .map(({ id }) => ({ id, refused: true })),
+  ];
+});
+const scopes = computed(() => (props.variant ? scopesToAsk(props.variant) : []));
+const reason = computed(() =>
+  props.variant
+    ? i18n.t('map.auth.mine', { kind: i18n.t(`map.variant.mine.${props.variant}`) })
+    : i18n.t('map.auth.mineAny'),
+);
 
 const top = computed(() => {
   if (!props.variant || !ranked(props.variant)) return [];
@@ -215,11 +235,6 @@ const top = computed(() => {
 }
 .top li {
   display: flex;
-  gap: var(--s3);
-}
-.auth {
-  display: flex;
-  align-items: center;
   gap: var(--s3);
 }
 .muted {

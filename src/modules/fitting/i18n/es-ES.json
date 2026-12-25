@@ -421,11 +421,7 @@
       "itemFailed": "Error al consultar el objeto (HTTP {status})"
     },
     "character": {
-      "login": "Inicia sesión para ver aquí los equipamientos que tus personajes tienen en el juego.",
       "corpNote": "Solo equipamientos personales: ESI no ofrece los de corporación.",
-      "needRead": "Aún no se ha autorizado leer los equipamientos de este personaje.",
-      "needWrite": "Guardar y eliminar necesitan un permiso más, que se pide solo ahora.",
-      "needsLogin": "La sesión de este personaje ha caducado.",
       "name": "Nombre del equipamiento",
       "cancel": "Cancelar",
       "content": "La munición cargada y los implantes y potenciadores activos van a la bodega; el estado de los módulos, las bonificaciones externas y el entorno no se guardan.",
@@ -643,6 +639,10 @@
         "low": "Baja"
       },
       "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized})."
+    },
+    "auth": {
+      "read": "Leer los equipamientos que el personaje tiene guardados en el juego y mostrarlos en la lista.",
+      "write": "Guardar equipamientos en el juego o eliminarlos de él."
     }
   }
 }

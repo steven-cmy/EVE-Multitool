@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { SdeSystemSearchRow } from '@/core/sde';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
@@ -44,11 +45,8 @@ const waitSeconds = computed(() =>
 );
 const refresh = () => character.value && store.refresh(character.value.id, 'planets');
 
-const grantQuery = computed(() => ({
-  character: character.value?.id,
-  scope: [...(character.value?.scopes ?? []), SCOPE_PLANETS].join(' '),
-  redirect: '/pi?tab=colonies',
-}));
+/** ESI 拒绝了：登录失效或权限被撤销 */
+const refused = computed(() => isAuthError(status.value?.error));
 
 const summaries = computed(() =>
   data.value
@@ -115,16 +113,9 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
 
 <template>
   <section class="pi-col">
-    <div v-if="!character" class="pi-login">
-      <p class="pi-note">{{ $t('pi.colonies.login') }}</p>
-      <SSOLogin size="large" redirect="/pi?tab=colonies" />
-    </div>
-    <template v-else>
-      <p v-if="!granted" class="pi-note">
-        {{ $t('pi.colonies.needScope') }}
-        <router-link :to="{ name: 'sso-login', query: grantQuery }">{{ $t('character.grant') }}</router-link>
-      </p>
-      <template v-else>
+    <AuthHint :scopes="[SCOPE_PLANETS]" :reason="$t('pi.colonies.authReason')" :refused="refused" redirect="/pi?tab=colonies" />
+    <template v-if="character">
+      <template v-if="granted">
         <div class="pi-bar">
           <n-button size="small" type="primary" :loading="status?.loading" :disabled="waitSeconds > 0" @click="refresh">
             {{ waitSeconds > 0 ? $t('pi.colonies.wait', { seconds: waitSeconds }) : $t('pi.colonies.refresh') }}
@@ -134,7 +125,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
           </span>
           <span v-else class="pi-note">{{ $t('character.never') }}</span>
         </div>
-        <p v-if="status?.error" class="pi-note pi-warn" role="alert">
+        <p v-if="status?.error && !refused" class="pi-note pi-warn" role="alert">
           <template v-if="status.error === 'rateLimited'">
             {{ $t('character.errors.rateLimited', { seconds: status.retryAfterSeconds ?? 60 }) }}
           </template>

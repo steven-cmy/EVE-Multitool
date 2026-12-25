@@ -1,12 +1,13 @@
 import { computed, reactive, ref, shallowReactive, shallowRef, type Ref } from 'vue';
 import { isEsiRequestError, type EsiErrorKind } from '@/core/esi/authed';
-import { DEFAULT_SCOPES, SCOPE_SEARCH_STRUCTURES, SCOPE_STRUCTURES } from '@/core/esi/scopes';
+import { SCOPE_SEARCH_STRUCTURES, SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import type { Universe } from '@/shared/route/universe';
 import { placesOf, type MapStructure, type ShipSize, type SystemPlaces } from '../domain/docking';
 import { findOwnStructures, loadPublicStructures } from '../domain/structures';
 
-const SCOPES = [SCOPE_SEARCH_STRUCTURES, SCOPE_STRUCTURES];
+/** 查角色有停靠权限的建筑 */
+export const PLACE_SCOPES = [SCOPE_SEARCH_STRUCTURES, SCOPE_STRUCTURES];
 
 /** 每个星系里所选的船能停靠或驻留的地方：NPC 空间站、公开建筑，登录后再加角色有权限的建筑 */
 export function usePlaces(universe: Ref<Universe | undefined>, size: Ref<ShipSize>) {
@@ -35,10 +36,7 @@ export function usePlaces(universe: Ref<Universe | undefined>, size: Ref<ShipSiz
     return active && !active.needsLogin ? active : undefined;
   });
   const authorized = computed(
-    () => !!character.value && SCOPES.every((scope) => tokens.hasScope(character.value!.id, scope)),
-  );
-  const wantedScopes = computed(() =>
-    [...new Set([...(character.value?.scopes ?? DEFAULT_SCOPES), ...SCOPES])].join(' '),
+    () => !!character.value && PLACE_SCOPES.every((scope) => tokens.hasScope(character.value!.id, scope)),
   );
   /** `角色|星系` → 建筑；没有条目表示还没查 */
   const own = shallowReactive(new Map<string, MapStructure[]>());
@@ -87,7 +85,6 @@ export function usePlaces(universe: Ref<Universe | undefined>, size: Ref<ShipSiz
     loadPublic,
     character,
     authorized,
-    wantedScopes,
     error,
     loadOwn,
     isLoaded: (systemID: number) => own.has(keyOf(systemID)),

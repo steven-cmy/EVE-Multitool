@@ -1,6 +1,5 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { isEsiRequestError, type EsiErrorKind } from '@/core/esi/authed';
-import { DEFAULT_SCOPES } from '@/core/esi/scopes';
 import { loadSystemsIndex } from '@/core/sde/industry';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import {
@@ -64,9 +63,6 @@ export function useBridges() {
       !!character.value &&
       BRIDGE_SCOPES.every((scope) => tokens.hasScope(character.value!.id, scope)),
   );
-  const wantedScopes = computed(() =>
-    [...new Set([...(character.value?.scopes ?? DEFAULT_SCOPES), ...BRIDGE_SCOPES])].join(' '),
-  );
   const searching = ref(false);
   const searchError = ref<EsiErrorKind>();
   /** 找到的并进列表；已经有的不改，保留手动设的权限 */
@@ -97,7 +93,6 @@ export function useBridges() {
     remove: (row: Bridge) => (settings.rows = settings.rows.filter((other) => other !== row)),
     character,
     authorized,
-    wantedScopes,
     searching,
     searchError,
     find,

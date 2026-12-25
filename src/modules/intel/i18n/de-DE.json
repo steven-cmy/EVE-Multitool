@@ -121,9 +121,7 @@
     "openZkill": "Auf zKillboard ansehen",
     "openInGame": "Im Spiel öffnen",
     "opened": "Im Spiel geöffnet",
-    "openNeedScope": "Zum Öffnen im Spiel wird eine weitere Berechtigung benötigt (esi-ui.open_window.v1), die erst jetzt angefragt wird. Unten autorisieren und erneut klicken.",
     "open": {
-      "auth": "Das Spiel hat die Anfrage abgelehnt ({status}): keine Berechtigung zum Öffnen von Fenstern oder Anmeldung abgelaufen. Unten erneut autorisieren.",
       "limited": "Die Spiel-API ist gedrosselt ({status}). Gleich noch einmal versuchen.",
       "unavailable": "Die Spiel-API ist nicht erreichbar ({status}). Später erneut versuchen.",
       "other": "Das Spiel hat die Anfrage nicht angenommen ({status}); der Charakter ist evtl. offline.",
@@ -149,6 +147,7 @@
     "paste": {
       "failed": "Die Zwischenablage enthält keinen erkannten Charakter, keine Korporation oder Allianz, bitte prüfen und manuell suchen",
       "empty": "Zwischenablage ist leer"
-    }
+    },
+    "authReason": "Das Infofenster dieses Charakters, dieser Corporation oder Allianz im Spielclient öffnen."
   }
 }

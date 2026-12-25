@@ -19,7 +19,12 @@
     <template v-else>
       <div v-if="trouble === 'auth'" role="alert" class="note">
         <p>{{ $t('map.nav.trouble.auth') }}</p>
-        <SSOLogin :scope="wantedScopes" :character="pilot?.id" size="small" />
+        <AuthHint
+          :scopes="needed"
+          :reason="$t('map.auth.nav')"
+          :character-id="character"
+          refused
+        />
       </div>
       <p v-else-if="trouble" role="alert" class="note" data-test="nav-trouble">
         {{ $t(`map.nav.trouble.${trouble}`) }}
@@ -168,8 +173,8 @@ import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import type { Universe } from '@/shared/route/universe';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { atLeast, CAMP_KINDS, campsOnPath, type GateCamp } from '../domain/camps';
 import { nodeAt } from '../domain/navigation';
 import CampList from './CampList.vue';
@@ -195,7 +200,8 @@ const {
   outlook: view,
   now,
   pilot,
-  wantedScopes,
+  character,
+  needed,
   online,
   suspended,
   trouble,

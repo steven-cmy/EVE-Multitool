@@ -82,8 +82,6 @@
         "unknown": "没有数据",
         "sim": "模拟"
       },
-      "login": "登录角色后才能判断是否满足。",
-      "loginAction": "登录",
       "noData": {
         "skills": "暂无角色技能数据。",
         "assets": "暂无角色资产数据。",
@@ -186,12 +184,17 @@
         "lab": "研究、复制、发明",
         "reaction": "反应"
       },
-      "need": {
-        "login": "登录后会列出有物品的空间站和建筑。",
-        "grantAssets": "授权读取资产后，会列出有物品的空间站和建筑。",
-        "loadAssets": "暂无资产数据，刷新后会列出有物品的地点。",
-        "grantStructures": "授权读取建筑信息后，才能列出玩家建筑。"
-      }
+      "needAssets": "暂无资产数据，刷新后会列出有物品的地点。"
+    },
+    "auth": {
+      "ready": "读取角色的技能、资产、蓝图和工业任务，判断是否满足开工条件。",
+      "site": "读取角色的资产和建筑名称，列出存有物品的空间站和建筑。",
+      "siteLabel": "存有物品的地点",
+      "blueprints": "读取角色名下的蓝图，直接选用并带入 ME / TE。不授权也可以搜索蓝图并手动填写。",
+      "library": "读取角色的蓝图和资产，填入蓝图库和库存。不授权也可以手动填写。",
+      "jobs": "读取角色的技能和进行中的工业任务，计算可用槽位。手动填写和预设的角色不需要登录。",
+      "jobsLabel": "进行中的工业任务",
+      "libraryLabel": "角色的蓝图和资产"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "我的蓝图（ESI）",
-      "login": "登录后可以直接选用角色名下的蓝图（读取当前 ME / TE）；未登录时也可以在上方搜索并手动填写。",
-      "needScope": "需要授权读取蓝图（只读）。",
       "refresh": "读取蓝图",
       "filter": "按名称过滤",
       "none": "没有符合条件的蓝图。",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "角色",
-      "login": "登录 EVE 角色后可从 ESI 读取蓝图和资产；也可以直接在下方手动填写。",
       "charactersPlaceholder": "当前角色",
       "charactersNote": "可多选，合并这些角色的蓝图和资产。技能仍取自角色档案。",
       "title": "蓝图库",
       "note": "库中的蓝图按实际 ME / TE 与 BPC 流程数计算，不使用假设值；已有的 T2 蓝图不再发明。同一张蓝图，手动填写的数据优先于 ESI。",
       "useEsi": "使用 ESI 蓝图",
       "refresh": "刷新",
-      "needScope": "尚未授权读取蓝图（{names}）。",
-      "needScopeAssets": "尚未授权读取资产（{names}）。",
-      "degrade": "也可以在下方手动填写。",
       "blueprint": "蓝图",
       "pick": "搜索蓝图…",
       "add": "添加",
@@ -865,10 +862,8 @@
       "occupied": "ESI 中进行中任务占用的槽位",
       "slotNote": "单元格显示“已分配任务 / 槽位总数”，▣ 表示被进行中的任务占用。槽位 = 1 + 技能等级（制造：@.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}；科研：@.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}；反应：@.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}）。这是游戏的通行规则，未逐项核对，因此标为估算。计划的基准耗时与税费按第一个角色的技能计算。",
       "slotMissing": "SDE 中没有查到 {n} 个槽位技能，按 0 级计算。",
-      "login": "登录后可从 ESI 读取角色技能与进行中的任务（只读）。手动填写和预设的角色不需要登录。",
       "noEsiMember": "未选择 ESI 角色：只有来自 ESI 的档案才会读取进行中的任务；手动填写和预设角色的槽位全部空闲。",
       "refreshJobs": "刷新进行中的任务",
-      "needScope": "读取进行中的任务需要「工业任务」权限：{names}。",
       "running": "进行中的任务（{n}）",
       "remaining": "剩余",
       "ready": "已完成（待交付）",

@@ -1,11 +1,11 @@
 import { computed, ref, watch, type Ref } from 'vue';
-import { useRoute } from 'vue-router';
 import { searchSystems } from '@/core/industry';
 import { getIndustryStations, getStructureInfo } from '@/core/esi/industryFacilities';
 import { isStructureId } from '@/core/esi/names';
 import { loadStationNames, stationName } from '@/core/sde/npcNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { SCOPE_ASSETS, SCOPE_STRUCTURES } from '@/core/esi/scopes';
+import { useAuth } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { useCharacterStore } from '@/modules/character';
 import { hangarLocations, siteSupports, type ProductionSite, type SiteFamily } from '@/modules/industry/domain/site';
@@ -18,7 +18,7 @@ const SEARCH_SYSTEMS = 6;
  * 玩家建筑只能从角色自己的数据里知道 ID，再用“读建筑信息”的授权查名称、星系和类型。
  */
 export function useSiteOptions(family: Ref<SiteFamily>) {
-  const route = useRoute();
+  const auth = useAuth();
   const language = useLanguageStore();
   const lang = computed(() => language.getNameLang());
   const tokens = useTokenStore();
@@ -111,26 +111,15 @@ export function useSiteOptions(family: Ref<SiteFamily>) {
     }
   };
 
-  const grant = (scope: string) => ({
-    name: 'sso-login',
-    query: {
-      ...(character.value ? { character: character.value.id } : {}),
-      scope: [...new Set([...(character.value?.scopes ?? []), scope])].join(' '),
-      redirect: route.fullPath,
-    },
+  /** 列出角色的地点还缺哪些权限；不缺时为空 */
+  const authScopes = computed<string[] | undefined>(() => {
+    if (!data.value?.assets) return auth.need([SCOPE_ASSETS]) ? [SCOPE_ASSETS, SCOPE_STRUCTURES] : undefined;
+    return auth.need([SCOPE_STRUCTURES]) && locationIds.value.some(isStructureId) ? [SCOPE_STRUCTURES] : undefined;
   });
-  /** 还差哪一步才能列出角色的地点 */
-  const need = computed<'login' | 'grantAssets' | 'loadAssets' | 'grantStructures' | undefined>(() => {
-    if (!character.value) return 'login';
-    if (!data.value?.assets) return has(SCOPE_ASSETS) ? 'loadAssets' : 'grantAssets';
-    if (!has(SCOPE_STRUCTURES) && locationIds.value.some(isStructureId)) return 'grantStructures';
-    return undefined;
-  });
-  const needLink = computed(() =>
-    need.value === 'loadAssets' || !need.value ? undefined : grant(need.value === 'grantStructures' ? SCOPE_STRUCTURES : SCOPE_ASSETS),
-  );
+  /** 有权限，但还没读过资产 */
+  const needAssets = computed(() => !!character.value && !data.value?.assets && !authScopes.value);
   const readAssets = () => character.value && characters.refresh(character.value.id, 'assets');
   const reading = computed(() => (character.value ? characters.statusOf(character.value.id, 'assets').loading : false));
 
-  return { mine, hidden, loading, failed, found, searching, search, need, needLink, readAssets, reading };
+  return { mine, hidden, loading, failed, found, searching, search, authScopes, needAssets, readAssets, reading };
 }

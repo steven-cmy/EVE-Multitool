@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
 import { SCOPE_WAYPOINT } from '@/core/esi/scopes';
+import { authPrompt, closeAuth } from '@/core/sso/authPrompt';
 import { useSendWaypoints } from '../useSendWaypoints';
 import { sendWaypoints, WaypointError } from '../waypoints';
 
@@ -25,6 +26,7 @@ const setup = () => effectScope().run(() => useSendWaypoints())!;
 const STRUCTURE = 1_040_000_000_001;
 
 beforeEach(() => {
+  closeAuth();
   pilot.scopes = [SCOPE_WAYPOINT];
   sent.mockReset().mockResolvedValue(204);
 });
@@ -35,7 +37,7 @@ describe('useSendWaypoints', () => {
     const api = setup();
     await api.send({ targets: [30000142], append: false });
     expect(sent).not.toHaveBeenCalled();
-    expect(api.needsLogin.value).toBe(true);
+    expect(authPrompt.value).toMatchObject({ scopes: [SCOPE_WAYPOINT], reason: 'waypoint.authReason' });
   });
 
   it('ESI 不接受建筑时改发星系', async () => {
@@ -51,7 +53,6 @@ describe('useSendWaypoints', () => {
     const api = setup();
     await api.send({ targets: [STRUCTURE], fallback: 30000142, append: false });
     expect(sent).toHaveBeenCalledTimes(1);
-    expect(api.needsLogin.value).toBe(true);
-    expect(api.message.value).toBe('waypoint.failed');
+    expect(authPrompt.value).toMatchObject({ refused: true });
   });
 });

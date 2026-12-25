@@ -2,8 +2,7 @@
   <section v-if="!wanted || groups.some((group) => group.ships.length > 0)" class="ef">
     <h4 class="ef-heading">{{ i18n.t('fitting.character.heading') }}</h4>
     <div v-if="sections.length === 0" class="ef-note">
-      <p>{{ i18n.t('fitting.character.login') }}</p>
-      <SSOLogin size="small" :scope="[...DEFAULT_SCOPES, SCOPE_FITTINGS_READ].join(' ')" />
+      <AuthHint v-bind="readAuth" />
     </div>
 
     <template v-for="{ section, ships, count } in groups" :key="section.id">
@@ -33,15 +32,8 @@
 
       <template v-if="isOpen(`c${section.id}`, true)">
         <template v-if="!wanted">
-          <p v-if="section.needsLogin" class="ef-note is-error">
-            {{ i18n.t('fitting.character.needsLogin') }}
-            <RouterLink :to="grantRoute(section)">{{ i18n.t('sso.relogin') }}</RouterLink>
-          </p>
-          <p v-else-if="!section.canRead" class="ef-note">
-            {{ i18n.t('fitting.character.needRead') }}
-            <RouterLink class="ef-grant-read" :to="grantRoute(section, [SCOPE_FITTINGS_READ])">{{
-              i18n.t('character.grant')
-            }}</RouterLink>
+          <p v-if="!section.canRead" class="ef-note">
+            <AuthHint v-bind="readAuth" :character-id="section.id" />
           </p>
           <p v-else-if="section.error" class="ef-note is-error">{{ section.error }}</p>
           <p v-else-if="!section.list" class="ef-note">{{ i18n.t('fitting.browser.loading') }}</p>
@@ -99,14 +91,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink } from 'vue-router';
 import type { EsiFitting } from '@/core/esi/fittings';
-import { DEFAULT_SCOPES, SCOPE_FITTINGS_READ } from '@/core/esi/scopes';
-import { grantRoute } from '@/modules/fitting/ui/esiGrant';
+import { SCOPE_FITTINGS_READ } from '@/core/esi/scopes';
 import type { EsiFitLink } from '@/modules/fitting/ui/useFitBase';
 import type { EsiFitSection } from '@/modules/fitting/ui/useFitEsi';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
 
 /** 左侧列表里的游戏内装配：角色 → 舰船 → 装配，点开就编辑 */
 
@@ -126,6 +116,11 @@ const emit = defineEmits<{
 }>();
 
 const i18n = useI18n();
+const readAuth = computed(() => ({
+  scopes: [SCOPE_FITTINGS_READ],
+  reason: i18n.t('fitting.auth.read'),
+  redirect: '/fitting',
+}));
 const wanted = computed(() => (props.query ?? '').trim().toLowerCase());
 
 const groups = computed(() =>

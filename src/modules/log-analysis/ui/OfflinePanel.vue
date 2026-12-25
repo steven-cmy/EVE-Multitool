@@ -163,7 +163,6 @@ const nameOf = (key: string) => s.merged.value.characters.find((c) => c.key === 
             </span>
             <span v-else-if="res?.status === 'error'">
               {{ res.kind === 'rateLimited' ? $t('log.fit.rateLimited', { n: res.retryAfter ?? 60 }) : $t(`log.fit.${res.kind}`) }}
-              <RouterLink v-if="res.kind === 'missingScope' || res.kind === 'unauthorized'" :to="{ name: 'sso-login', query: fitDps.grantQuery(r.player) }">{{ $t('log.fit.grant') }}</RouterLink>
             </span>
           </template>
         </div>

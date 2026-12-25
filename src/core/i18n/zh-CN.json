@@ -323,7 +323,6 @@
   "waypoint": {
     "send": "发送路点到游戏",
     "every": "发送途中每个星系",
-    "needScope": "需要授权在游戏客户端中设置路点。",
     "progress": "正在发送 {sent} / {total}…",
     "done": "已向 {name} 发送 {count} 个路点（ESI {status}）。",
     "failed": "发送 {sent} 个后停止。{reason}",
@@ -334,7 +333,8 @@
     "limited": "ESI 正在限速（ESI {status}），请稍后再试。",
     "unavailable": "ESI 暂时不可用（ESI {status}），请稍后再试。",
     "other": "ESI 拒绝了请求（ESI {status}）。",
-    "network": "连不上 ESI：{message}"
+    "network": "连不上 ESI：{message}",
+    "authReason": "在游戏客户端里设置路点。"
   },
   "place": {
     "openMap": "打开星系内地图",
@@ -350,5 +350,27 @@
     "cancel": "取消",
     "trust": "信任 {host}，以后不再提醒",
     "trustNote": "只对这个域名有效，不含子域名。可以在右上角的设置里移除。"
+  },
+  "auth": {
+    "hint": {
+      "login": "需要登录",
+      "grant": "需要授权",
+      "expired": "登录已失效，需要重新登录",
+      "named": "{name}：{hint}"
+    },
+    "title": {
+      "login": "登录 EVE 角色",
+      "grant": "给 {name} 授权",
+      "expired": "{name} 需要重新登录"
+    },
+    "body": {
+      "login": "还没有登录角色。登录时只申请下面列出的权限。",
+      "grant": "已登录，但还缺下面的权限。请在登录页选择 {name}。",
+      "expired": "登录已失效，或权限已被撤销。请重新登录，并在登录页选择 {name}。"
+    },
+    "scopes": "申请的权限",
+    "back": "完成后回到当前页面。",
+    "backKeep": "已有的权限会保留，完成后回到当前页面。",
+    "close": "关闭"
   }
 }

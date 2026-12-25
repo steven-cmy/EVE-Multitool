@@ -9,8 +9,6 @@
     "universeCoverage": "{loaded} von {total} Regionen abgedeckt",
     "universeWithOrders": "{count} Regionen haben Orders, die übrigen {empty} haben keine öffentlichen Orders",
     "structures": {
-      "grant": "Strukturmarkt autorisieren",
-      "login": "Anmelden und autorisieren",
       "manage": "Strukturen verwalten",
       "help": "Zusätzliche Struktur-IDs (eine pro Zeile). Strukturen, in denen du eigene Aufträge hast, werden automatisch gefunden; nur Strukturen mit Zugang zeigen Daten.",
       "placeholder": "Struktur-IDs",
@@ -224,8 +222,6 @@
       "rangeJumps": "{count} Sprünge",
       "station": "Station",
       "structure": "Struktur",
-      "structureHint": "Melde dich an und erteile den Strukturzugriff, um Strukturnamen anzuzeigen.",
-      "structureGrant": "Autorisieren",
       "sortHint": "Spalte anklicken zum Sortieren; frühere Klicks werden zu Nebenschlüsseln",
       "sortReset": "Sortierung zurücksetzen",
       "limited": "Die ersten {shown} von {total} Aufträgen werden angezeigt",
@@ -248,9 +244,7 @@
         "open": "Im Spiel öffnen",
         "title": "Öffentlicher Einzelgegenstand-Vertrag, nur komplett kaufbar. Läuft ab: {expires}. Aus einem Schnappschuss von {time} (etwa alle 30 Minuten aktualisiert), kann also schon gekauft sein.",
         "buyTitle": "Öffentlicher Ankaufvertrag für einen einzelnen Gegenstand: Die volle Menge muss am Vertragsort auf einmal geliefert werden. Preis = Belohnung ÷ Menge. Läuft am {expires} ab. Aus einem Snapshot vom {time}, der etwa alle 30 Minuten aktualisiert wird; der Vertrag kann bereits erfüllt sein.",
-        "needScope": "Zum Öffnen eines Vertrags im Spiel ist eine zusätzliche Berechtigung nötig (esi-ui.open_window.v1), die erst jetzt angefragt wird. Unten autorisieren und dann erneut „Im Spiel öffnen“ klicken.",
         "opened": "Der Spielclient von {name} wurde gebeten, Vertrag {id} zu öffnen (Status {status}). Der Client muss laufen und angemeldet sein.",
-        "auth": "Das Spiel hat abgelehnt ({status}): Dieser Charakter darf keine Fenster öffnen, oder das Token ist abgelaufen. Unten erneut autorisieren.",
         "limited": "Die Spielschnittstelle ist ratenbegrenzt ({status}); kurz warten und erneut versuchen.",
         "unavailable": "Die Spielschnittstelle ist gerade nicht verfügbar ({status}); später erneut versuchen.",
         "other": "Das Spiel hat die Anfrage nicht akzeptiert ({status}).",
@@ -263,8 +257,6 @@
         "dock": "Gelber Hintergrund: Verkaufsauftrag in deinem System, aber nicht an deiner Station"
       },
       "mark": {
-        "login": "Melde dich an und erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
-        "scope": "Erlaube den Standortzugriff, um Aufträge nach deiner Position zu markieren.",
         "error": "Der Charakterstandort kann gerade nicht gelesen werden; es wird erneut versucht."
       },
       "refresh": "Aufträge und Standort aktualisieren",
@@ -285,9 +277,7 @@
     "defaultLocation": {
       "title": "Standardort",
       "auto": "Automatisch (Charakterposition bei Anmeldung, sonst Jita)",
-      "login": "Nicht angemeldet; Jita wird verwendet.",
-      "scope": "Standortzugriff nicht erteilt; Jita wird verwendet.",
-      "grant": "Autorisieren"
+      "fallback": "Vorerst wird Jita verwendet."
     },
     "contracts": {
       "all": "Alle",
@@ -343,6 +333,16 @@
         "give": "Sie geben diese Gegenstände ab"
       },
       "appraise": "Bewerten"
+    },
+    "auth": {
+      "contract": "Diesen Vertrag im Spielclient öffnen.",
+      "marks": "Den Standort des Charakters lesen, um Aufträge nach Entfernung zu markieren. Er wird nur beim Laden oder Aktualisieren der Aufträge gelesen.",
+      "marksLabel": "Aufträge nach Standort markieren",
+      "names": "Namen von Spielerstrukturen lesen und in den Aufträgen anzeigen.",
+      "namesLabel": "Namen von Spielerstrukturen",
+      "structures": "Marktaufträge aus Spielerstrukturen einbeziehen, auf die der Charakter Zugriff hat, und Strukturen mit deinen Aufträgen automatisch finden.",
+      "structuresLabel": "Aufträge in Spielerstrukturen",
+      "defaultLocation": "Den Standort des Charakters lesen und als Standardort für den Markt verwenden."
     }
   }
 }

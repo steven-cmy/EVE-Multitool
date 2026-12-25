@@ -323,7 +323,6 @@
   "waypoint": {
     "send": "Envoyer la route au jeu",
     "every": "Envoyer chaque système",
-    "needScope": "Il faut autoriser la définition de points de passage dans le client du jeu.",
     "progress": "Envoi {sent} sur {total}…",
     "done": "{count} points de passage envoyés à {name} (ESI {status}).",
     "failed": "Arrêt après {sent} points. {reason}",
@@ -334,7 +333,8 @@
     "limited": "ESI limite les requêtes (ESI {status}). Réessayez plus tard.",
     "unavailable": "ESI est indisponible (ESI {status}). Réessayez plus tard.",
     "other": "ESI a refusé la requête (ESI {status}).",
-    "network": "Impossible de joindre ESI : {message}"
+    "network": "Impossible de joindre ESI : {message}",
+    "authReason": "Définir des points de passage dans le client du jeu."
   },
   "place": {
     "openMap": "Ouvrir la carte du système solaire",
@@ -350,5 +350,27 @@
     "cancel": "Annuler",
     "trust": "Faire confiance à {host} et ne plus demander",
     "trustNote": "Ne vaut que pour ce domaine, pas pour ses sous-domaines. Vous pouvez le retirer dans les paramètres, en haut à droite."
+  },
+  "auth": {
+    "hint": {
+      "login": "Connexion requise",
+      "grant": "Autorisation requise",
+      "expired": "Connexion expirée, reconnectez-vous",
+      "named": "{name} : {hint}"
+    },
+    "title": {
+      "login": "Connectez un personnage EVE",
+      "grant": "Autoriser {name}",
+      "expired": "{name} doit se reconnecter"
+    },
+    "body": {
+      "login": "Aucun personnage n'est connecté. La connexion ne demande que les autorisations ci-dessous.",
+      "grant": "Connecté, mais les autorisations ci-dessous manquent. Choisissez {name} sur la page de connexion.",
+      "expired": "La connexion a expiré ou l'accès a été révoqué. Reconnectez-vous et choisissez {name} sur la page de connexion."
+    },
+    "scopes": "Autorisations demandées",
+    "back": "Vous reviendrez ensuite sur cette page.",
+    "backKeep": "Les autorisations existantes sont conservées et vous reviendrez ensuite sur cette page.",
+    "close": "Fermer"
   }
 }

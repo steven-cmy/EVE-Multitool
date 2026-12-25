@@ -9,8 +9,6 @@
     "universeCoverage": "已覆盖 {loaded} / {total} 个星域",
     "universeWithOrders": "{count} 个星域有订单，其余 {empty} 个没有公开订单",
     "structures": {
-      "grant": "授权建筑市场",
-      "login": "登录并授权",
       "manage": "管理建筑",
       "help": "额外的建筑 ID，每行一个。你有挂单的建筑会自动找到；只有你有权限进入的建筑才会返回数据。",
       "placeholder": "建筑 ID",
@@ -224,8 +222,6 @@
       "rangeJumps": "{count} 跳",
       "station": "空间站",
       "structure": "建筑",
-      "structureHint": "登录并授权后可显示建筑名。",
-      "structureGrant": "去授权",
       "sortHint": "点列头排序；之前点过的列退为次级排序",
       "sortReset": "恢复默认排序",
       "limited": "共 {total} 条订单，仅显示前 {shown} 条",
@@ -248,9 +244,7 @@
         "open": "在游戏里打开",
         "title": "公开的单品合同，只能整单购买。{expires} 到期。数据来自 {time} 的快照（约每 30 分钟更新），可能已经被买走。",
         "buyTitle": "公开的单品收购合同，要在合同所在地点一次交齐全部数量，价格 = 报酬 ÷ 数量。{expires} 到期。数据来自 {time} 的快照（约每 30 分钟更新），可能已经被别人完成。",
-        "needScope": "在游戏里打开合同需要额外授权（esi-ui.open_window.v1）。请在下面授权，再点一次“在游戏里打开”。",
         "opened": "已请 {name} 的游戏客户端打开合同 {id}（状态 {status}）。客户端需要在运行并已登录。",
-        "auth": "ESI 拒绝了请求（{status}）：这个角色没有打开窗口的权限，或登录已过期。请在下面重新授权。",
         "limited": "ESI 正在限速（{status}），请稍后再试。",
         "unavailable": "ESI 暂时不可用（{status}），请稍后再试。",
         "other": "ESI 没有接受这次请求（{status}）。",
@@ -263,8 +257,6 @@
         "dock": "黄色背景：在当前星系但不在当前空间站的卖单"
       },
       "mark": {
-        "login": "登录并授权角色位置后，才能按你的位置标记订单。",
-        "scope": "授权角色位置后，才能按你的位置标记订单。",
         "error": "暂时读不到角色位置，稍后会自动重试。"
       },
       "refresh": "刷新订单和位置",
@@ -285,9 +277,7 @@
     "defaultLocation": {
       "title": "默认位置",
       "auto": "自动（已登录用角色位置，否则 Jita）",
-      "login": "未登录，暂用 Jita。",
-      "scope": "还没授权读取角色位置，暂用 Jita。",
-      "grant": "去授权"
+      "fallback": "暂用 Jita。"
     },
     "contracts": {
       "all": "全部",
@@ -343,6 +333,16 @@
         "give": "你需要交出的物品"
       },
       "appraise": "估价"
+    },
+    "auth": {
+      "contract": "在游戏里打开这份合同。",
+      "marks": "读取角色位置，按距离标记订单。位置只在订单加载或刷新时读取。",
+      "marksLabel": "按角色位置标记订单",
+      "names": "读取玩家建筑的名称，显示在订单里。",
+      "namesLabel": "玩家建筑的名称",
+      "structures": "把角色能进入的玩家建筑的市场订单并入列表，并自动找到有挂单的建筑。",
+      "structuresLabel": "玩家建筑的订单",
+      "defaultLocation": "读取角色位置，作为市场的默认位置。"
     }
   }
 }

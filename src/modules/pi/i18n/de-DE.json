@@ -109,8 +109,6 @@
       "note": "Prüft nur, ob die Rohstoffe (P0) auf diesen Planetentypen gefördert werden können; CPU/Energie, Kolonien je Typ und Transport werden nicht geprüft. P4 braucht zudem einen kargen oder gemäßigten Planeten für die Hochtechnologie-Fabrik."
     },
     "colonies": {
-      "login": "Melde dich an, um deine planetaren Kolonien zu lesen.",
-      "needScope": "Zum Lesen der Kolonien ist die Planeten-Berechtigung nötig (nur Lesen).",
       "refresh": "Kolonien aktualisieren",
       "wait": "Warte {seconds} s",
       "none": "Dieser Charakter hat keine Kolonien.",
@@ -130,7 +128,8 @@
       "hours": "Std.",
       "hourUnit": "Std.",
       "planetValue": "Extraktion ≈ {extraction} ISK/Std.; Fabriken ≈ {factories} ISK/Std.",
-      "note": "Die aktuelle Rate stammt aus dem Extraktor-Modell (noch nicht mit Live-Daten geprüft); der Fabrikausstoß setzt unerschöpflichen Nachschub voraus. Kolonien werden höchstens alle 10 Minuten aktualisiert."
+      "note": "Die aktuelle Rate stammt aus dem Extraktor-Modell (noch nicht mit Live-Daten geprüft); der Fabrikausstoß setzt unerschöpflichen Nachschub voraus. Kolonien werden höchstens alle 10 Minuten aktualisiert.",
+      "authReason": "Die planetaren Kolonien des Charakters lesen, um Ertrag und Restzeit anzuzeigen."
     },
     "extractor": {
       "intro": "Modell eines Extraktionsprogramms: Der Ertrag je Zyklus sinkt im Programmverlauf, mit Schwankungen innerhalb jedes Zyklus. Trage die Basismenge je Zyklus aus der Vermessung (oder ESI qty_per_cycle) ein.",

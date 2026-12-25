@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
-import { isEsiRequestError } from '@/core/esi/authed';
+import { isAuthError, isEsiRequestError } from '@/core/esi/authed';
 import {
   FITTING_LIMITS,
   createFitting,
@@ -127,7 +127,7 @@ export function useFitEsi(deps: FitEsiDeps) {
 
   const errorText = (error: unknown): string => {
     if (isEsiRequestError(error)) {
-      if (error.kind === 'unauthorized' || error.kind === 'missingScope') {
+      if (isAuthError(error.kind)) {
         return i18n.t(`fitting.character.error.${error.kind}`);
       }
       if (error.kind === 'rateLimited') {

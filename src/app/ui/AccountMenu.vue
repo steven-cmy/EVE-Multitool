@@ -3,7 +3,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { characterPortraitUrl, useTokenStore } from '@/core/sso/TokenStore';
 import { DEFAULT_SCOPES, SCOPE_CATALOG } from '@/core/esi/scopes';
+import { authPrompt } from '@/core/sso/authPrompt';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthPopdown from './AuthPopdown.vue';
 
 const { t } = useI18n();
 const tokens = useTokenStore();
@@ -22,10 +24,10 @@ const missingScopes = (granted: string[]) =>
 </script>
 
 <template>
-  <div class="account">
+  <div class="account" :class="{ 'is-asking': authPrompt }">
     <p v-if="errorText" class="account-error" role="alert">{{ errorText }}</p>
     <template v-if="!active">
-      <SSOLogin size="small" />
+      <SSOLogin size="small" class="account-login" />
       <n-popover trigger="click" placement="bottom-end" :width="320">
         <template #trigger>
           <button type="button" class="hint" :aria-label="t('sso.whatIsAsked')">?</button>
@@ -107,14 +109,40 @@ const missingScopes = (granted: string[]) =>
         </a>
       </div>
     </n-popover>
+    <AuthPopdown v-if="authPrompt" :request="authPrompt" />
   </div>
 </template>
 
 <style scoped>
 .account {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--s3);
+}
+/* 有授权请求时，账号按钮和弹层一起高亮 */
+.is-asking > .account-login,
+.is-asking > .account-button {
+  border-radius: var(--radius);
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  animation: asking 1.2s var(--ease) 3;
+}
+@keyframes asking {
+  50% {
+    outline-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-asking > .account-login,
+  .is-asking > .account-button {
+    animation: none;
+  }
+}
+@media (max-width: 860px) {
+  .account {
+    position: static;
+  }
 }
 .account-error {
   margin: 0;

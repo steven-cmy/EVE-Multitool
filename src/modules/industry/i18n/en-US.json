@@ -82,8 +82,6 @@
         "unknown": "No data",
         "sim": "Simulation"
       },
-      "login": "Log in a character to check this.",
-      "loginAction": "Log in",
       "noData": {
         "skills": "No skill data for this character yet.",
         "assets": "No asset data for this character yet.",
@@ -186,12 +184,17 @@
         "lab": "Research, copying, invention",
         "reaction": "Reactions"
       },
-      "need": {
-        "login": "Log in to list stations and structures that hold your items.",
-        "grantAssets": "Grant asset access to list stations and structures that hold your items.",
-        "loadAssets": "No asset data yet. Refresh to list locations that hold your items.",
-        "grantStructures": "Grant structure access to list player structures."
-      }
+      "needAssets": "No asset data yet. Refresh to list locations that hold your items."
+    },
+    "auth": {
+      "ready": "Read the character's skills, assets, blueprints and industry jobs to check whether the job can start.",
+      "site": "Read the character's assets and structure names to list stations and structures that hold items.",
+      "siteLabel": "Locations with your items",
+      "blueprints": "Read the character's blueprints to select them with their ME / TE. Without it, you can still search blueprints and enter values manually.",
+      "library": "Read the character's blueprints and assets to fill the blueprint library and stock. Without it, you can enter them manually.",
+      "jobs": "Read the character's skills and running industry jobs to work out available slots. Manual and preset characters do not need a login.",
+      "jobsLabel": "Running industry jobs",
+      "libraryLabel": "Character blueprints and assets"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "My blueprints (ESI)",
-      "login": "Log in to select from your character’s blueprints (current ME / TE are read). Without logging in, you can search above and enter values manually.",
-      "needScope": "Read-only blueprint access needs to be granted.",
       "refresh": "Load blueprints",
       "filter": "Filter by name",
       "none": "No matching blueprints.",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "Characters",
-      "login": "Log in with an EVE character to read blueprints and assets from ESI, or enter them manually below.",
       "charactersPlaceholder": "Current character",
       "charactersNote": "Pick several to merge their blueprints and assets. Skills still come from the character profile.",
       "title": "Blueprint library",
       "note": "Blueprints you own use their real ME / TE and BPC runs instead of the assumptions; an owned T2 blueprint skips invention. Manual entries override ESI.",
       "useEsi": "Use ESI blueprints",
       "refresh": "Refresh",
-      "needScope": "Not authorized for blueprints yet ({names}).",
-      "needScopeAssets": "Not authorized for assets yet ({names}).",
-      "degrade": "You can also enter them manually below.",
       "blueprint": "Blueprint",
       "pick": "Search a blueprint…",
       "add": "Add",
@@ -865,10 +862,8 @@
       "occupied": "Slots taken by running ESI jobs",
       "slotNote": "Cells: assigned jobs / total slots (▣ = taken by running jobs). Slots = 1 + skill levels (manufacturing: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}; science: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}; reactions: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Estimate: the usual in-game rule, not verified in game here. The first character sets the base time and tax skills of the plan.",
       "slotMissing": "{n} slot skill(s) were not found in the SDE and count as level 0.",
-      "login": "Log in to read your characters’ skills and running jobs from ESI (read-only). Manual and preset characters work without logging in.",
       "noEsiMember": "No ESI character is selected: running jobs are only read for ESI-based profiles. Manual and preset characters have all slots free.",
       "refreshJobs": "Refresh running jobs",
-      "needScope": "Reading running jobs needs the industry jobs permission for: {names}.",
       "running": "Running jobs ({n})",
       "remaining": "Remaining",
       "ready": "Ready (deliver)",

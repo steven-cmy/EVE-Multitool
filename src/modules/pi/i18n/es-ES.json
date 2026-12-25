@@ -109,8 +109,6 @@
       "note": "Solo comprueba si las materias primas (P0) se pueden extraer en estos tipos de planeta; no se revisan CPU/energía, colonias por tipo ni transporte. El P4 además necesita un planeta árido o templado para la fábrica de alta tecnología."
     },
     "colonies": {
-      "login": "Inicia sesión para leer tus colonias planetarias.",
-      "needScope": "Leer colonias requiere el permiso de planetas (solo lectura).",
       "refresh": "Actualizar colonias",
       "wait": "Espera {seconds} s",
       "none": "Este personaje no tiene colonias.",
@@ -130,7 +128,8 @@
       "hours": "h",
       "hourUnit": "h",
       "planetValue": "Extracción ≈ {extraction} ISK/h; fábricas ≈ {factories} ISK/h",
-      "note": "La tasa actual sale del modelo del extractor (aún sin contrastar con datos reales); la producción de fábricas supone que nunca faltan insumos. Las colonias se actualizan como máximo cada 10 minutos."
+      "note": "La tasa actual sale del modelo del extractor (aún sin contrastar con datos reales); la producción de fábricas supone que nunca faltan insumos. Las colonias se actualizan como máximo cada 10 minutos.",
+      "authReason": "Leer las colonias planetarias del personaje para mostrar la producción y el tiempo restante."
     },
     "extractor": {
       "intro": "Modelo de un programa de extracción: el rendimiento por ciclo cae durante el programa, con oscilaciones dentro de cada ciclo. Introduce la cantidad base por ciclo de la prospección (o qty_per_cycle de ESI).",

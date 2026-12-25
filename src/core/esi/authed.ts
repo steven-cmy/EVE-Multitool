@@ -27,6 +27,9 @@ export type EsiErrorKind =
   | 'network' // 断网 / CORS / 连接失败
   | 'http'; // 其他状态码
 
+/** 登录失效或缺权限：要重新授权，重试没有用 */
+export const isAuthError = (kind: string | undefined) => kind === 'unauthorized' || kind === 'missingScope';
+
 export class EsiRequestError extends Error {
   constructor(
     readonly kind: EsiErrorKind,

@@ -1,10 +1,9 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import { getCurrentShip } from '@/core/esi/currentShip';
-import { isEsiRequestError } from '@/core/esi/authed';
+import { isAuthError, isEsiRequestError } from '@/core/esi/authed';
 import { dockIdOf, getCharacterLocation } from '@/core/esi/location';
 import { getCharacterFatigue, isCharacterOnline } from '@/core/esi/presence';
 import {
-  DEFAULT_SCOPES,
   SCOPE_FATIGUE,
   SCOPE_LOCATION,
   SCOPE_ONLINE,
@@ -97,9 +96,6 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
   const missing = computed(() =>
     needed.value.filter((scope) => !pilot.value || !tokens.hasScope(pilot.value.id, scope)),
   );
-  const wantedScopes = computed(() =>
-    [...new Set([...(pilot.value?.scopes ?? DEFAULT_SCOPES), ...needed.value])].join(' '),
-  );
 
   // ---- 读位置 ----
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -169,7 +165,7 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
     } catch (error) {
       if (mine !== turn) return;
       const kind = isEsiRequestError(error) ? error.kind : 'network';
-      if (kind === 'missingScope' || kind === 'unauthorized') {
+      if (isAuthError(kind)) {
         trouble.value = 'auth';
       } else {
         trouble.value = kind === 'rateLimited' ? 'limited' : 'lost';
@@ -364,8 +360,9 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
     state,
     active: computed(() => !!state.value),
     pilot,
-    missing,
-    wantedScopes,
+    /** 正在导航的角色；还没开始时为空，用当前角色 */
+    character,
+    needed,
     outlook: computed(() => state.value && outlook(state.value, now.value)),
     now,
     online,
