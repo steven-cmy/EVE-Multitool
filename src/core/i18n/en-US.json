@@ -140,7 +140,7 @@
       "images": "Character, corporation, alliance and ship images",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
-      "evewho": "Records of members joining and leaving corporations",
+      "evewho": "Corporation member lists and records of members joining and leaving",
       "tripwire": "Wormhole statics and origins",
       "uniwiki": "Reference for checking some formulas and figures (CC BY-SA)"
     },

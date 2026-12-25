@@ -6,6 +6,7 @@ import { ESI_BASE } from '@/core/esi/constants';
 import { esiFetch } from '@/core/esi/rateLimit';
 import type { EsiGet, EsiPost } from '@/core/esi/types';
 import { eveWhoMoves, gone, stillHere } from './moves';
+import { eveWhoRoster } from './roster';
 import type { EntityKind } from './stats';
 
 export type LookupFailure = 'notFound' | 'request';
@@ -234,6 +235,7 @@ export const loadAllianceChanges = (id: number) =>
   getJson<AllianceChanges>(`/v1/intel/alliance/${id}/changes`);
 
 export type CorpMoves = components['schemas']['CorpMoves'];
+export type CorpRoster = components['schemas']['CorpRoster'];
 
 /**
  * 军团最近加入/离开：后端取 EveWho 并缓存。军团不存在抛 notFound；
@@ -262,6 +264,14 @@ const EVEWHO_WINDOW_MS = 30_000;
 const EVEWHO_CACHE_MS = 3_600_000;
 const eveWhoCalls: number[] = [];
 const eveWhoCache = new Map<number, CorpMoves>();
+const eveWhoRosters = new Map<string, CorpRoster>();
+
+/** 占用 `count` 次请求名额；这 30 秒里不够用就抛错 */
+const takeEveWhoCalls = (count: number, now: number) => {
+  while (eveWhoCalls.length && now - eveWhoCalls[0]! >= EVEWHO_WINDOW_MS) eveWhoCalls.shift();
+  if (eveWhoCalls.length + count > EVEWHO_LIMIT) throw new IntelError('request');
+  for (let i = 0; i < count; i++) eveWhoCalls.push(now);
+};
 
 /**
  * 后端取不到时前端直接问 EveWho（它的接口带 `Access-Control-Allow-Origin: *`）：
@@ -272,9 +282,7 @@ export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
   const now = Date.now();
   const cached = eveWhoCache.get(id);
   if (cached && now - cached.fetchedAt * 1000 < EVEWHO_CACHE_MS) return cached;
-  while (eveWhoCalls.length && now - eveWhoCalls[0]! >= EVEWHO_WINDOW_MS) eveWhoCalls.shift();
-  if (eveWhoCalls.length + 2 > EVEWHO_LIMIT) throw new IntelError('request');
-  eveWhoCalls.push(now, now);
+  takeEveWhoCalls(2, now);
   const page = async (kind: 'corpjoined' | 'corpdeparted') => {
     const response = await fetch(`${EVEWHO_BASE}/${kind}/${id}`, {
       headers: { Accept: 'application/json' },
@@ -294,4 +302,35 @@ export async function loadEveWhoMoves(id: number): Promise<CorpMoves> {
   };
   eveWhoCache.set(id, moves);
   return moves;
+}
+
+/**
+ * 军团现在的成员，一页 500 人：先问后端（它缓存 EveWho 的结果），后端不可用或没有这个接口时直连 EveWho。
+ * EveWho 没有收录这个军团时抛 notFound。
+ */
+export async function loadRoster(id: number, page: number): Promise<CorpRoster> {
+  if (backendBase()) {
+    const response = await fetch(backendUrl(`/v1/intel/corporation/${id}/members?page=${page}`), {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    }).catch(() => undefined);
+    if (response?.ok) return (await response.json()) as CorpRoster;
+    if (response?.status === 404) {
+      const body = (await response.json().catch(() => undefined)) as { error?: string } | undefined;
+      if (body?.error === 'corporation_not_found') throw new IntelError('notFound');
+    }
+  }
+  const now = Date.now();
+  const key = `${id}:${page}`;
+  const cached = eveWhoRosters.get(key);
+  if (cached && now - cached.fetchedAt * 1000 < EVEWHO_CACHE_MS) return cached;
+  takeEveWhoCalls(1, now);
+  const response = await fetch(`${EVEWHO_BASE}/corplist/${id}/page/${page}`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (response.status === 404) throw new IntelError('notFound');
+  if (!response.ok) throw new IntelError('request');
+  const found = eveWhoRoster(await response.json(), page, Math.floor(now / 1000));
+  eveWhoRosters.set(key, found);
+  return found;
 }

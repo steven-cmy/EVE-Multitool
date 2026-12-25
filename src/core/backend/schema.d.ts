@@ -161,6 +161,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/intel/corporation/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 军团现在的成员（角色 ID 和名称），来自 EveWho，按名称排列，每页 500 人。
+         *     每页缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。
+         */
+        get: operations["corporation_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/intel/corporation/{id}/moves": {
         parameters: {
             query?: never;
@@ -1179,6 +1199,14 @@ export interface components {
             /** Format: int64 */
             systemId: number;
         };
+        CorpMember: {
+            /**
+             * Format: int64
+             * @description 角色 ID
+             */
+            id: number;
+            name: string;
+        };
         CorpMove: {
             /** @description 离开的时间；仍在本军团的没有 */
             end?: string | null;
@@ -1204,6 +1232,34 @@ export interface components {
             source: string;
             /** @description 上游暂时取不到，这是过期的缓存 */
             stale?: boolean;
+        };
+        CorpRoster: {
+            /**
+             * Format: int64
+             * @description 取自 EveWho 的时间（秒）
+             */
+            fetchedAt: number;
+            /** @description 这一页的成员，按名称排列，最多 500 个 */
+            members: components["schemas"]["CorpMember"][];
+            /**
+             * Format: int32
+             * @description 第几页，从 1 开始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 一共几页
+             */
+            pages: number;
+            /** @description 固定为 `evewho` */
+            source: string;
+            /** @description 上游暂时取不到，这是过期的缓存 */
+            stale?: boolean;
+            /**
+             * Format: int32
+             * @description EveWho 名单里的总人数
+             */
+            total: number;
         };
         CreatedRoom: {
             /** @description 8 位房间码（A–Z、2–7），队员凭它加入 */
@@ -2477,6 +2533,60 @@ export interface operations {
                 content?: never;
             };
             /** @description 第一次打开时 ESI 暂时取不到名单 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    corporation_members: {
+        parameters: {
+            query?: {
+                /** @description 第几页，从 1 开始，默认 1，最大 100 */
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description 军团 id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成员名单的一页 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpRoster"];
+                };
+            };
+            /** @description 参数不对 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description EveWho 没有这个军团 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description EveWho 取不到，也没有缓存 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 后端没有启用这个来源 */
             503: {
                 headers: {
                     [name: string]: unknown;
