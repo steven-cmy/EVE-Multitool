@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
+import { useShowUnpublished } from '@/modules/items/ui/browse/useShowUnpublished';
 import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
 import { computed, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { getGroup, listTypeIdsByGroup, pickLocale, type SdeGroup } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -18,7 +19,6 @@ const props = defineProps({
 });
 
 const i18n = useI18n();
-const route = useRoute();
 const router = useRouter();
 const langStore = useLanguageStore();
 
@@ -27,7 +27,7 @@ const error = ref<string>();
 const notFound = ref(false);
 const group = ref<SdeGroup>();
 const typeIds = ref<number[]>([]);
-const showUnpublished = ref(route.query.unpublished === '1');
+const showUnpublished = useShowUnpublished();
 
 const lang = computed(() => langStore.getNameLang());
 const title = computed(() =>
@@ -60,21 +60,10 @@ watch(() => props.groupid, load, { immediate: true });
 
 /** 物品并入市场页的详情：按钮对应详情里的描述 / 对比 / 市场标签 */
 const openType = (id: number, tab: string) => {
-  void router.push({ name: 'types-showinfo', params: { typeid: id }, query: { tab } });
+  void router.push({ name: 'types-showinfo', params: { typeid: id }, query: tab === 'description' ? {} : { tab } });
 };
 
 watch(showUnpublished, load);
-
-// 开关状态放进 query，链接可以分享
-watch(showUnpublished, (value) => {
-  const query = { ...route.query };
-  if (value) {
-    query.unpublished = '1';
-  } else {
-    delete query.unpublished;
-  }
-  router.replace({ query });
-});
 </script>
 
 <template>

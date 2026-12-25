@@ -62,7 +62,7 @@
               <TypeAttributes
                 :key="`${selectedType.typeID}-${detailNonce}`"
                 :type="selectedType"
-                :initial-tab="detailTab"
+                :initial-tab="initialTab"
               >
                 <template #extra>
                   <n-tab-pane
@@ -116,21 +116,21 @@
 
 <script setup lang="ts">
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
+import { useRepresentatives } from '@/modules/items/ui/browse/useRepresentatives';
 import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getGroup,
   getMarketGroup,
-  getRepresentativeTypes,
   getSearchRowMap,
   getType,
+  getUnpublishedRows,
   listMarketGroupChildren,
   listRegions,
   pickLocale,
   pickText,
   searchRowName,
-  type RepresentativeTypes,
   type SdeMarketGroup,
   type SdeRegion,
   type SdeSearchRow,
@@ -150,6 +150,7 @@ import { useRoute, useRouter } from 'vue-router';
 import SystemSelect from '@/shared/market/SystemSelect.vue';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import { applyDefaultLocation } from '@/shared/market/defaultLocation';
+import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import FinePrint from '@/shared/ui/FinePrint.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -172,9 +173,9 @@ const error = ref<string>();
 const notFound = ref(false);
 const group = ref<SdeMarketGroup>();
 const children = ref<SdeMarketGroup[]>([]);
-/** 当前分组下已发布的物品 */
+/** 当前分组下的物品：默认只有已发布的，打开“显示未发布”后全部 */
 const typeIds = ref<number[]>([]);
-/** 搜索索引（只收已发布物品）：分组里有哪些物品、叫什么都从这里来，不用逐个请求 */
+/** 搜索索引（打开“显示未发布”后含未发布的）：分组里有哪些物品、叫什么都从这里来，不用逐个请求 */
 const searchRows = shallowRef<Map<number, SdeSearchRow>>();
 const typeNames = computed(
   () =>
@@ -185,7 +186,8 @@ const typeNames = computed(
       }),
     ),
 );
-const representatives = ref<RepresentativeTypes>();
+const showUnpublished = toRef(useBrowseStore(), 'showUnpublished');
+const representatives = useRepresentatives(showUnpublished);
 const quickbar = useQuickbarStore();
 const market = useMarketPageStore();
 void applyDefaultLocation();
@@ -213,14 +215,21 @@ const selectedId = computed(() => {
   return Number.isFinite(raw) && raw > 0 ? raw : undefined;
 });
 
-/** 详情里先打开哪个标签：描述 / 对比 / 市场；nonce 让同一个物品再点按钮也能重新定位 */
-const detailTab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'description');
+/** 地址里指定的标签：对比 / 市场等；没指定时为空。nonce 让同一个物品再点按钮也能重新定位 */
+const queryTab = () => (typeof route.query.tab === 'string' ? route.query.tab : undefined);
+const detailTab = ref(queryTab());
+/** 详情里先打开哪个标签：指定的 → 这类物品的主要标签（例如虫洞）→ 描述 */
+const initialTab = computed(
+  () => detailTab.value ?? extraTabs.value.find((entry) => entry.primary)?.key ?? 'description',
+);
 const detailNonce = ref(0);
 
+/** 列表里的“详情”（description）不算指定标签，由物品决定先停在哪个 */
 const selectType = (id: number, target = 'description') => {
-  detailTab.value = target;
+  const next = target === 'description' ? undefined : target;
+  detailTab.value = next;
   detailNonce.value += 1;
-  void router.push({ query: { ...route.query, type: String(id), tab: target } });
+  void router.push({ query: { ...route.query, type: String(id), tab: next } });
 };
 
 watch(
@@ -241,9 +250,9 @@ watch(
 
 // 前进 / 后退时，详情里的标签（描述 / 对比 / 市场）跟着地址走
 watch(
-  () => route.query.tab,
+  queryTab,
   (next) => {
-    if (typeof next === 'string' && next !== detailTab.value) {
+    if (next !== detailTab.value) {
       detailTab.value = next;
       detailNonce.value += 1;
     }
@@ -256,7 +265,7 @@ const groupName = (entry: SdeMarketGroup) => pickLocale(entry.name, lang.value);
 
 const fullText = (entry: SdeMarketGroup): string => pickText(entry.description, uiLang.value) ?? '';
 
-/** 子分组，按名称排序；下面没有已发布物品的不显示（代表物品索引没加载好时先全部显示） */
+/** 子分组，按名称排序；下面没有可显示物品的不显示（代表物品索引没加载好时先全部显示） */
 const shownChildren = computed(
   () =>
     new Map(
@@ -327,7 +336,20 @@ const entryCount = computed(() => shownChildren.value.size || typeIds.value.leng
 
 /** 物品记录（描述）和价格由看得见的行自己取，这里只要 id；索引取不到时退回问 ESI 再逐个过滤 */
 const listGroupTypeIds = async (id: number): Promise<number[]> => {
-  searchRows.value ??= await getSearchRowMap().catch(() => undefined);
+  const include = showUnpublished.value;
+  const [published, unpublished] = await Promise.all([
+    getSearchRowMap().catch(() => undefined),
+    include
+      ? getUnpublishedRows().catch((err: unknown) => {
+          console.error('[sde] unpublished types failed:', err);
+          return [];
+        })
+      : [],
+  ]);
+  searchRows.value =
+    published && unpublished.length > 0
+      ? new Map([...published, ...unpublished.map((row): [number, SdeSearchRow] => [row[0], row])])
+      : published;
   if (searchRows.value) {
     return [...searchRows.value.values()]
       .filter((row) => row[4] === id)
@@ -335,10 +357,12 @@ const listGroupTypeIds = async (id: number): Promise<number[]> => {
       .sort((a, b) => a - b);
   }
   const records = await Promise.all((await getMarketGroupTypeIds(id)).map((typeId) => getType(typeId)));
-  return records.filter((type) => type?.published === true).map((type) => type!.typeID);
+  return records.filter((type) => type && (include || type.published === true)).map((type) => type!.typeID);
 };
 
+let run = 0;
 const load = async () => {
+  const current = ++run;
   loading.value = true;
   error.value = undefined;
   notFound.value = false;
@@ -368,21 +392,21 @@ const load = async () => {
 
     if (entry.hasTypes) {
       const ids = await listGroupTypeIds(id);
-      if (id !== groupId.value) return;
+      if (current !== run) return;
       typeIds.value = ids;
     } else {
       const list = await listMarketGroupChildren(id);
-      if (id !== groupId.value) return;
+      if (current !== run) return;
       children.value = list;
     }
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    if (id === groupId.value) loading.value = false;
+    if (current === run) loading.value = false;
   }
 };
 
-watch(groupId, load, { immediate: true });
+watch([groupId, showUnpublished], load, { immediate: true });
 // 进入某个分组时切到分组标签；根页面没有分组，停在详情
 watch(
   groupId,
@@ -391,11 +415,6 @@ watch(
   },
   { immediate: true },
 );
-
-// 图标是锦上添花：索引加载失败时保持通用图标，不影响列表
-getRepresentativeTypes()
-  .then((value) => (representatives.value = value))
-  .catch(() => undefined);
 </script>
 
 <style scoped>

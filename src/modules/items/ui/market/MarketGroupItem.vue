@@ -11,6 +11,7 @@ import { useMarketPageStore } from '@/shared/market/MarketPageStore';
 import PriceText from '@/shared/price/PriceText.vue';
 import { formatQuantity } from '@/shared/price/format';
 import CrumbIcon from '@/shared/type/CrumbIcon.vue';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 
 /**
@@ -75,7 +76,7 @@ const units = computed(() => universe.value?.units ?? stats.value?.sell.volume ?
 const detailHref = computed(() =>
   props.typeId === undefined
     ? undefined
-    : router.resolve({ query: { ...route.query, type: String(props.typeId), tab: 'description' } }).href,
+    : router.resolve({ query: { ...route.query, type: String(props.typeId), tab: undefined } }).href,
 );
 
 /** 最优价：打开该物品的市场标签，范围切到“星系”（交易中心）这一档 */
@@ -175,7 +176,7 @@ watch(
           class="group-item-name-link"
           :href="detailHref"
           @click.prevent="emit('select', typeId, 'description')"
-          >{{ title }}</a
+          >{{ title }}<TypeIdTag v-if="type" :type-id="type.typeID" :published="type.published === true" /></a
         >
         <template v-else>{{ title }}</template>
       </h3>

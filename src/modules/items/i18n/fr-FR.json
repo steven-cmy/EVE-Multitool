@@ -200,6 +200,7 @@
     "tabBrowse": "Parcourir",
     "tabQuickbar": "Barre rapide",
     "settings": "Paramètres",
+    "showUnpublished": "Afficher les objets et attributs non publiés",
     "byCategory": "Afficher par catégorie"
   },
   "marketBrowser": {

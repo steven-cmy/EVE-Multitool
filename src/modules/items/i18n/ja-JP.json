@@ -200,6 +200,7 @@
     "tabBrowse": "ブラウズ",
     "tabQuickbar": "クイックバー",
     "settings": "設定",
+    "showUnpublished": "非公開のアイテムと属性を表示",
     "byCategory": "カテゴリ別に表示"
   },
   "marketBrowser": {

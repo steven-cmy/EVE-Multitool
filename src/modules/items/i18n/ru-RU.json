@@ -200,6 +200,7 @@
     "tabBrowse": "Обзор",
     "tabQuickbar": "Быстрая панель",
     "settings": "Настройки",
+    "showUnpublished": "Показывать неопубликованные предметы и атрибуты",
     "byCategory": "Показывать по категориям"
   },
   "marketBrowser": {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { EyeOff } from '@vicons/tabler';
 import {
   getDogmaAttributeCategories,
   getDogmaAttributes,
@@ -17,6 +18,7 @@ import {
 } from '@/core/sde';
 import { getVariantIds } from '@/core/sde/fittingIndex';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 import { TypeMarketPanel } from '@/modules/market';
 import { isMarketTradable } from '@/modules/market';
@@ -36,6 +38,7 @@ import { SHOW_UNPUBLISHED } from '@/shared/type/showUnpublished';
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
+const browse = useBrowseStore();
 const props = defineProps({
   type: {
     type: Object as () => SdeType | undefined,
@@ -58,6 +61,13 @@ const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 /** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
 const activeTab = ref(props.initialTab);
 watch(() => props.type?.typeID, () => (activeTab.value = props.initialTab));
+// 物品的主要标签要等登记表判断完才知道；用户已经换过标签就不再动
+watch(
+  () => props.initialTab,
+  (next, previous) => {
+    if (activeTab.value === previous) activeTab.value = next;
+  },
+);
 const description = computed(() =>
   props.type ? pickText(props.type.description, uiLang.value) : '',
 );
@@ -93,7 +103,9 @@ watch(
 );
 
 const tradable = computed(() => isMarketTradable(props.type));
-const hasAttributes = computed(() => (dogma.value?.dogmaAttributes.length ?? 0) > 0);
+const canCompare = computed(
+  () => hasVariants.value && (dogma.value?.dogmaAttributes.length ?? 0) > 0,
+);
 const hasSkills = computed(() => getRequiredSkills(dogma.value).length > 0);
 const hasBonuses = computed(() => {
   const data = bonus.value;
@@ -113,8 +125,22 @@ const groups = computed(() =>
     lang: uiLang.value,
     nameLang: lang.value,
     labels: resolvedLabels.value,
+    showUnpublished: browse.showUnpublished,
     t: (key) => i18n.t(key),
   }),
+);
+/** 有能显示的属性才有“属性”标签：虫洞等物品的属性全是未发布的 */
+const hasAttributes = computed(() => groups.value.length > 0);
+
+const resolveLabels = async () => {
+  const source = dogma.value;
+  const labels = await resolveLinkedNames(source, attributes.value, browse.showUnpublished);
+  if (source === dogma.value) resolvedLabels.value = labels;
+};
+watch(
+  () => browse.showUnpublished,
+  () =>
+    resolveLabels().catch((error) => console.error('SDE linked names failed:', error)),
 );
 
 const load = async () => {
@@ -141,7 +167,7 @@ const load = async () => {
     categoryNames.value = new Map(
       [...categoryMap.values()].map((category) => [category.categoryID, category.name]),
     );
-    resolvedLabels.value = await resolveLinkedNames(typeDogma, attributeMap);
+    await resolveLabels();
   } catch (error) {
     console.error('SDE doctrine query failed:', error);
   } finally {
@@ -152,10 +178,10 @@ const load = async () => {
 watch(() => props.type?.typeID, load, { immediate: true });
 
 // 要求的标签这个物品没有（没有可对比的变体、没有属性）时退回描述
-watch([loading, hasVariants, hasAttributes], () => {
+watch([loading, canCompare, hasAttributes], () => {
   if (loading.value) return;
   const missing =
-    (activeTab.value === 'compare' && !(hasAttributes.value && hasVariants.value)) ||
+    (activeTab.value === 'compare' && !canCompare.value) ||
     (activeTab.value === 'attributes' && !hasAttributes.value);
   if (missing) activeTab.value = 'description';
 });
@@ -185,8 +211,17 @@ watch([loading, hasVariants, hasAttributes], () => {
             <span>{{ group.title }}</span>
             <span class="attr-group-count">{{ group.rows.length }}</span>
           </div>
-          <div v-for="row in group.rows" :key="row.id" class="field-row">
-            <span class="field-label">{{ row.name }}</span>
+          <div v-for="row in group.rows" :key="row.id" class="field-row" :class="{ 'attr-raw': row.unpublished }">
+            <span class="field-label"
+              >{{ row.name
+              }}<n-icon
+                v-if="row.unpublished"
+                class="attr-unpublished"
+                role="img"
+                :title="i18n.t('types.unpublished')"
+                :aria-label="i18n.t('types.unpublished')"
+                ><EyeOff /></n-icon
+            ></span>
             <ResistBar v-if="row.resist" class="attr-value attr-resist" :values="row.resist" />
             <span v-else-if="row.sensor" class="field-value attr-value num">
               <SensorIcon :type="row.sensor.type" />
@@ -218,7 +253,7 @@ watch([loading, hasVariants, hasAttributes], () => {
 
     <!-- 点开对比标签才挂载并读取同组变体的 dogma -->
     <n-tab-pane
-      v-if="hasAttributes && hasVariants"
+      v-if="canCompare"
       name="compare"
       :tab="i18n.t('types.compare.tab')"
       display-directive="show:lazy"
@@ -242,6 +277,17 @@ watch([loading, hasVariants, hasAttributes], () => {
 .attr-value {
   justify-self: end;
   text-align: right;
+}
+
+/* 未发布属性多是没有空格的英文名，名称占满剩余宽度，不从中间断开 */
+.attr-raw {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.attr-unpublished {
+  margin-left: 0.3em;
+  color: var(--warn);
+  vertical-align: -0.125em;
 }
 
 .attr-resist {

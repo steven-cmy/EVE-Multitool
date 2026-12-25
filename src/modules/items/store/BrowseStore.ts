@@ -5,6 +5,16 @@ export type BrowseMode = 'market' | 'category';
 
 const MODE_KEY = 'browse-mode';
 
+const UNPUBLISHED_KEY = 'browse-show-unpublished';
+
+const readShowUnpublished = (): boolean => {
+  try {
+    return localStorage.getItem(UNPUBLISHED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 /** 上次在设置里选的列表模式；没有记录默认市场 */
 const readMode = (): BrowseMode => {
   try {
@@ -33,7 +43,16 @@ export const useBrowseStore = defineStore('BrowseStore', () => {
   /** 左侧上方的两个标签：浏览（市场分组 / 分类合并的一棵树）和快捷栏 */
   const panel = ref<'browse' | 'quickbar'>('browse');
   const expanded = reactive(new Set<string>());
-  const showUnpublished = ref(false);
+  /** 是否显示未发布的物品和属性：默认关，选择记在本机 */
+  const showUnpublished = ref(readShowUnpublished());
+  const chooseShowUnpublished = (next: boolean) => {
+    showUnpublished.value = next;
+    try {
+      localStorage.setItem(UNPUBLISHED_KEY, next ? '1' : '0');
+    } catch {
+      // 存储不可用时只在本次会话有效
+    }
+  };
 
   const toggle = (key: string) => {
     if (expanded.has(key)) {
@@ -51,5 +70,16 @@ export const useBrowseStore = defineStore('BrowseStore', () => {
 
   const collapseAll = () => expanded.clear();
 
-  return { mode, chooseMode, restoreMode, panel, expanded, showUnpublished, toggle, expandAll, collapseAll };
+  return {
+    mode,
+    chooseMode,
+    restoreMode,
+    panel,
+    expanded,
+    showUnpublished,
+    chooseShowUnpublished,
+    toggle,
+    expandAll,
+    collapseAll,
+  };
 });
