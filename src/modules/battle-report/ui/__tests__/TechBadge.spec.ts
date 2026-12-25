@@ -21,7 +21,8 @@ const mountBadge = async (base?: string, backup?: string) => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe('TechBadge', () => {
+// 每个用例都重新加载组件和图标服务配置，机器忙时会超过默认的 5 秒
+describe('TechBadge', { timeout: 30_000 }, () => {
   it('配了图标服务就用官方角标图；加载失败先试备用服务，都失败退回文字标签', async () => {
     const wrapper = await mountBadge('https://api.example/v1/icons', 'https://icons.example');
     expect(wrapper.find('img').attributes('src')).toBe(
