@@ -183,22 +183,6 @@
       "more": "さらに表示",
       "assume": "追加の待ち時間が表示されている場所を除き、クールダウンが終わるとすぐジャンプするものとして計算します。燃料はジャンプごとに切り上げ、装備の効果は含みません。"
     },
-    "waypoint": {
-      "send": "経由地をゲームに送る",
-      "every": "途中の全星系を送る",
-      "needScope": "ゲームクライアントに経由地を設定する権限が必要です。",
-      "progress": "送信中 {sent} / {total}…",
-      "done": "{name} に経由地を {count} 件送信しました（ESI {status}）。",
-      "failed": "{sent} 件で中断しました。{reason}",
-      "setDestination": "ゲーム内の目的地にする",
-      "appendOne": "ゲーム内ルートに追加",
-      "append": "現在の経由地に追加",
-      "auth": "ログインが拒否されたか、経由地の権限がありません（ESI {status}）。再度認可してください。",
-      "limited": "ESIがリクエストを制限しています（ESI {status}）。後で再試行してください。",
-      "unavailable": "ESIは現在利用できません（ESI {status}）。後で再試行してください。",
-      "other": "ESIがリクエストを拒否しました（ESI {status}）。",
-      "network": "ESIに接続できません：{message}"
-    },
     "heat": {
       "period1": "1時間",
       "period24": "24時間",

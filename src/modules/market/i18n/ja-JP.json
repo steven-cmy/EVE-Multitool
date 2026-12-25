@@ -7,6 +7,7 @@
     "universe": "全宇宙",
     "universeHubs": "主要ハブ",
     "universeCoverage": "{total} リージョン中 {loaded} を対象",
+    "universeWithOrders": "{count} リージョンに注文あり、残り {empty} リージョンに公開注文なし",
     "structures": {
       "grant": "ストラクチャ市場を許可",
       "login": "ログインして許可",
@@ -340,7 +341,8 @@
       "items": {
         "get": "受け取るアイテム",
         "give": "引き渡すアイテム"
-      }
+      },
+      "appraise": "査定"
     }
   }
 }

@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetCelestialCaches, resolveCelestialNames, toRoman } from '../celestials';
+import { resetCelestialCaches, resolveCelestialNames } from '../celestials';
+import { pickLocale } from '../locale';
+import { toRoman } from '../npcNames';
 
-vi.mock('@/core/esi/names', () => ({
-  resolveStationNames: vi.fn(async (ids: number[]) => new Map(ids.map((id) => [id, `Station ${id}`]))),
+vi.mock('../npcNames', async (original) => ({
+  ...(await original<typeof import('../npcNames')>()),
+  loadStationNames: async () => {},
+  stationNames: (id: number) => ({ en: `Station ${id}`, zh: `空间站 ${id}` }),
 }));
 
 const JITA = 30000142;
@@ -41,7 +45,8 @@ it('罗马数字', () => {
 describe('resolveCelestialNames', () => {
   it('按 CCP 的规则拼名称，有专名的用专名', async () => {
     const ids = [40000001, 40000004, 40000009, 40000014, 40000019, 40000020, 40000024, 50000001, 60003760];
-    expect([...(await resolveCelestialNames(JITA, ids)).values()]).toEqual([
+    const found = [...(await resolveCelestialNames(JITA, ids)).values()];
+    expect(found.map((name) => name.en)).toEqual([
       'Jita - Star',
       'Jita IV',
       'Eon Prime',
@@ -51,6 +56,17 @@ describe('resolveCelestialNames', () => {
       'Jita IV - Asteroid Belt 2',
       'Stargate (Maurasi)',
       'Station 60003760',
+    ]);
+    expect(found.map((name) => pickLocale(name, 'zh'))).toEqual([
+      '吉他 - 恒星',
+      '吉他 IV',
+      'Eon Prime',
+      '吉他 IV - 卫星 4',
+      'Eon Prime - 卫星 1',
+      'Named Moon',
+      '吉他 IV - 小行星带 2',
+      '星门 (Maurasi)',
+      '空间站 60003760',
     ]);
   });
 
@@ -66,7 +82,7 @@ describe('resolveCelestialNames', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     getSdeRecord.mockRejectedValueOnce(new Error('offline'));
     expect((await resolveCelestialNames(JITA, [40000014])).size).toBe(0);
-    expect((await resolveCelestialNames(JITA, [40000014])).get(40000014)).toBe('Jita IV - Moon 4');
+    expect((await resolveCelestialNames(JITA, [40000014])).get(40000014)?.en).toBe('Jita IV - Moon 4');
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });

@@ -81,7 +81,7 @@ vi.mock('@/modules/battle-report/domain/topologyLoader', async () => {
   };
 });
 vi.mock('@/core/sde/celestials', () => ({
-  resolveCelestialNames: async () => new Map([[40408039, 'J151405 III - Moon 1']]),
+  resolveCelestialNames: async () => new Map([[40408039, { en: 'J151405 III - Moon 1' }]]),
 }));
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
@@ -97,7 +97,10 @@ let lastRouter: ReturnType<typeof createRouter> | undefined;
 const mountView = async (query: Record<string, string>) => {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/battle-report', name: 'battle-report', component: BattleReportView }],
+    routes: [
+      { path: '/battle-report', name: 'battle-report', component: BattleReportView },
+      { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
+    ],
   });
   lastRouter = router;
   await router.push({ path: '/battle-report', query });

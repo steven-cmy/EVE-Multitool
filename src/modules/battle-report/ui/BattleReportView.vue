@@ -187,25 +187,39 @@
             <span class="br-tag">{{ $t('br.internal.tag') }}</span>
             {{ $t('br.internal.note') }}
           </p>
-          <a
-            class="br-zk br-internal-kill"
-            :href="zkillKillUrl(loneInternal.killmailID)"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <EveImage category="types" :id="loneInternal.victim.shipTypeID" :size="32" />
-            <span class="num">{{ formatUtc(Date.parse(loneInternal.time)) }}</span>
-            <span>{{ systemName(loneInternal.solarSystemID) }}</span>
-            <span v-if="loneInternal.victim.characterID">{{
-              nameOf(loneInternal.victim.characterID)
-            }}</span>
-            <span v-if="loneInternal.victim.allianceID || loneInternal.victim.corporationID">{{
-              nameOf((loneInternal.victim.allianceID ?? loneInternal.victim.corporationID)!)
-            }}</span>
-            <span class="num">{{
-              formatCompactPrice(loneInternal.zkb?.totalValue ?? loneInternal.iskValue)
-            }}</span>
-          </a>
+          <div class="br-internal-kill">
+            <a
+              class="br-zk br-internal-kill"
+              :href="zkillKillUrl(loneInternal.killmailID)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <EveImage category="types" :id="loneInternal.victim.shipTypeID" :size="32" />
+              <span class="num">{{ formatUtc(Date.parse(loneInternal.time)) }}</span>
+              <span>{{ systemName(loneInternal.solarSystemID) }}</span>
+              <span class="num">{{
+                formatCompactPrice(loneInternal.zkb?.totalValue ?? loneInternal.iskValue)
+              }}</span>
+            </a>
+            <router-link
+              v-if="loneInternal.victim.characterID"
+              class="br-zk"
+              :to="intelEntityPath('character', loneInternal.victim.characterID)"
+              >{{ nameOf(loneInternal.victim.characterID) }}</router-link
+            >
+            <router-link
+              v-if="loneInternal.victim.allianceID"
+              class="br-zk"
+              :to="intelEntityPath('alliance', loneInternal.victim.allianceID)"
+              >{{ nameOf(loneInternal.victim.allianceID) }}</router-link
+            >
+            <router-link
+              v-else-if="loneInternal.victim.corporationID"
+              class="br-zk"
+              :to="intelEntityPath('corporation', loneInternal.victim.corporationID)"
+              >{{ nameOf(loneInternal.victim.corporationID) }}</router-link
+            >
+          </div>
         </section>
         <p v-else-if="!units.length && !expanding" class="br-note">{{ $t('br.results.none') }}</p>
 
@@ -285,7 +299,16 @@
                   ·
                   {{ $t('br.head.duration', { minutes: durationMinutes }) }}
                   <template v-if="currentNear">
-                    · {{ $t('br.children.near', { name: currentNear }) }}
+                    ·
+                    <i18n-t keypath="br.children.near" scope="global">
+                      <template #name>
+                        <LocationLink
+                          :name="currentNear.name"
+                          :location-id="currentNear.id"
+                          :system-id="current.unit.systems[0]"
+                        />
+                      </template>
+                    </i18n-t>
                   </template>
                 </p>
               </div>
@@ -513,7 +536,10 @@
                   <summary>{{ $t('br.detail.parties') }}</summary>
                   <ul>
                     <li v-for="key in row.partyKeys" :key="key">
-                      <span>{{ partyName(key) }}</span>
+                      <span v-if="key === 'npc'">{{ partyName(key) }}</span>
+                      <router-link v-else class="br-zk" :to="intelPartyPath(key)">{{
+                        partyName(key)
+                      }}</router-link>
                       <select
                         :value="row.id"
                         :aria-label="$t('br.detail.moveTo')"
@@ -553,7 +579,10 @@
                   :class="{ 'is-source': dragging?.party === key }"
                   @pointerdown="onPointerDown($event, key, EXCLUDED_SIDE)"
                 >
-                  <span>{{ partyName(key) }}</span>
+                  <span v-if="key === 'npc'">{{ partyName(key) }}</span>
+                  <router-link v-else class="br-zk" draggable="false" :to="intelPartyPath(key)">{{
+                    partyName(key)
+                  }}</router-link>
                   <select
                     :value="EXCLUDED_SIDE"
                     :aria-label="$t('br.detail.moveTo')"
@@ -614,7 +643,16 @@
                           {{ systemList(child.systems) }}
                         </span>
                         <span v-if="nearName(child.locationID)" class="br-muted">
-                          · {{ $t('br.children.near', { name: nearName(child.locationID) }) }}
+                          ·
+                          <i18n-t keypath="br.children.near" scope="global">
+                            <template #name>
+                              <LocationLink
+                                :name="nearName(child.locationID)!"
+                                :location-id="child.locationID"
+                                :system-id="child.systems[0]"
+                              />
+                            </template>
+                          </i18n-t>
                         </span>
                         <span
                           v-if="child.offsetKm !== undefined && !nearName(child.locationID)"
@@ -769,7 +807,7 @@
                                       category="corporations"
                                       :id="pilot.corporationID"
                                       :size="24"
-                                      :title="entityNames.get(pilot.corporationID)"
+                                      :title="nameOf(pilot.corporationID)"
                                       :to="intelEntityPath('corporation', pilot.corporationID)"
                                     />
                                     <EveImage
@@ -777,7 +815,7 @@
                                       category="alliances"
                                       :id="pilot.allianceID"
                                       :size="24"
-                                      :title="entityNames.get(pilot.allianceID)"
+                                      :title="nameOf(pilot.allianceID)"
                                       :to="intelEntityPath('alliance', pilot.allianceID)"
                                     />
                                   </span>
@@ -1194,6 +1232,7 @@ import TechBadge from '@/modules/battle-report/ui/TechBadge.vue';
 import BattleTimeline from '@/modules/battle-report/ui/BattleTimeline.vue';
 import BattleCurves from '@/modules/battle-report/ui/BattleCurves.vue';
 import { isInternalKill, isNpcOnly } from '@/modules/battle-report/domain/engagement';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import EveImage from '@/modules/battle-report/ui/EveImage.vue';
 import { mainPod, type PodLoss } from '@/modules/battle-report/domain/pilots';
 import { sideColor } from '@/modules/battle-report/domain/colors';
@@ -1281,7 +1320,7 @@ const { techOf, systemName, shipName, partyName } = useBrNames({
   entityNames,
 });
 const { rememberOrg, orgOptions } = useBrOrgs({ result, entityNames, partyText, opponentText });
-const { nearName, loadCelestials } = useBrCelestials();
+const { nearName, loadCelestials } = useBrCelestials({ lang });
 const { systemSearchRows, systemLoading, onSystemSearch, systemOptions, systemList } =
   useBrSystemSearch({ systemIDs, systemRows, lang, systemName });
 const {
@@ -1372,6 +1411,7 @@ const {
   shipVolumes,
   shipTech,
   entityNames,
+  lang,
   rows,
   current,
   partyName,

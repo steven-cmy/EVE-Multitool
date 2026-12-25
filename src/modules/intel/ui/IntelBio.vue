@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import LinkedText from '@/shared/link/LinkedText.vue';
+import OutboundLink from '@/shared/link/OutboundLink.vue';
 import { parseBio } from '../domain/bio';
 import { intelRoute } from './route';
 
@@ -18,7 +20,9 @@ const style = (node: { bold?: boolean; italic?: boolean; underline?: boolean; co
   <p v-if="nodes.length" class="intel-bio">
     <template v-for="(node, index) in nodes" :key="index">
       <br v-if="node.type === 'br'" />
-      <span v-else-if="node.type === 'text'" :style="style(node)">{{ node.text }}</span>
+      <span v-else-if="node.type === 'text'" :style="style(node)"
+        ><LinkedText :text="node.text"
+      /></span>
       <router-link
         v-else-if="node.type === 'intel'"
         :to="intelRoute(node.entity, node.id)"
@@ -26,15 +30,7 @@ const style = (node: { bold?: boolean; italic?: boolean; underline?: boolean; co
       >
         {{ node.text }}
       </router-link>
-      <a
-        v-else
-        :href="node.href"
-        target="_blank"
-        rel="noopener noreferrer"
-        :style="style(node)"
-      >
-        {{ node.text }}
-      </a>
+      <OutboundLink v-else :href="node.href" :style="style(node)">{{ node.text }}</OutboundLink>
     </template>
   </p>
 </template>

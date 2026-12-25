@@ -183,22 +183,6 @@
       "more": "Mostrar más",
       "assume": "Se supone que saltas en cuanto acaba cada espera, salvo donde se indica una espera adicional. El combustible se redondea hacia arriba en cada salto y no incluye módulos."
     },
-    "waypoint": {
-      "send": "Enviar ruta al juego",
-      "every": "Enviar todos los sistemas",
-      "needScope": "Hace falta permiso para fijar puntos de ruta en el cliente del juego.",
-      "progress": "Enviando {sent} de {total}…",
-      "done": "{count} puntos de ruta enviados a {name} (ESI {status}).",
-      "failed": "Detenido tras {sent} puntos. {reason}",
-      "setDestination": "Fijar como destino en el juego",
-      "appendOne": "Añadir a la ruta del juego",
-      "append": "Añadir a los puntos actuales",
-      "auth": "Sesión rechazada o sin permiso de puntos de ruta (ESI {status}). Autoriza de nuevo.",
-      "limited": "ESI está limitando las peticiones (ESI {status}). Inténtalo más tarde.",
-      "unavailable": "ESI no está disponible ahora (ESI {status}). Inténtalo más tarde.",
-      "other": "ESI rechazó la petición (ESI {status}).",
-      "network": "No se pudo conectar con ESI: {message}"
-    },
     "heat": {
       "period1": "1 hora",
       "period24": "24 horas",

@@ -97,7 +97,9 @@ export function useBrExpand(deps: BrExpandDeps) {
   /** 遭遇层：这一处在哪个天体/空间站附近 */
   const currentNear = computed(() => {
     const unit = current.value?.unit;
-    return unit?.level === 'engagement' ? nearName(commonLocation(unit.kills)) : undefined;
+    const id = unit?.level === 'engagement' ? commonLocation(unit.kills) : undefined;
+    const name = nearName(id);
+    return id && name ? { id, name } : undefined;
   });
   watch(
     current,

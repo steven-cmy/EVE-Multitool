@@ -6,6 +6,9 @@ import { getLpOffers } from '@/core/backend/loyalty';
 import { resolveEntityNames } from '@/core/esi/entityNames';
 import { getImageUrl } from '@/core/images';
 import type { SdeType } from '@/core/sde';
+import { npcEntityName } from '@/core/sde/npcNames';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import { formatQuantity } from '@/shared/price/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
@@ -15,6 +18,7 @@ import { mergeLpOffers, type LpRow } from '@/modules/items/domain/lpOffers';
 const props = defineProps<{ type: SdeType }>();
 
 const { locale } = useI18n();
+const language = useLanguageStore();
 const { nameOf } = useTypeNames();
 
 const rows = ref<LpRow[]>([]);
@@ -50,7 +54,8 @@ const showAk = computed(() => rows.value.some((row) => row.akCost > 0));
 const date = computed(() => (pulledAt.value ? new Date(pulledAt.value).toLocaleDateString(locale.value) : ''));
 const number = (value: number) => formatQuantity(value, locale.value);
 
-const corporationName = (id: number) => names.value.get(id) ?? String(id);
+const corporationName = (id: number) =>
+  npcEntityName(id, language.getShortLocale() ?? 'en') ?? names.value.get(id) ?? String(id);
 const corporationsOf = (row: LpRow) =>
   [...row.corporationIds].sort((a, b) => corporationName(a).localeCompare(corporationName(b)));
 const logo = (id: number) => getImageUrl({ category: 'corporations', id, size: 64 });
@@ -80,7 +85,7 @@ const logo = (id: number) => getImageUrl({ category: 'corporations', id, size: 6
               <ul class="lp-list">
                 <li v-for="id in corporationsOf(row)" :key="id" class="lp-corporation">
                   <img :src="logo(id)" width="24" height="24" alt="" loading="lazy" />
-                  <span>{{ corporationName(id) }}</span>
+                  <EntityLink kind="corporation" :id="id" :name="names.get(id)" />
                 </li>
               </ul>
             </td>

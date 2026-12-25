@@ -2,7 +2,9 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { searchSystems } from '@/core/industry';
 import { getIndustryStations, getStructureInfo } from '@/core/esi/industryFacilities';
-import { isStructureId, resolveStationNames } from '@/core/esi/names';
+import { isStructureId } from '@/core/esi/names';
+import { loadStationNames, stationName } from '@/core/sde/npcNames';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { SCOPE_ASSETS, SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { useCharacterStore } from '@/modules/character';
@@ -17,6 +19,8 @@ const SEARCH_SYSTEMS = 6;
  */
 export function useSiteOptions(family: Ref<SiteFamily>) {
   const route = useRoute();
+  const language = useLanguageStore();
+  const lang = computed(() => language.getShortLocale() ?? 'en');
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const character = computed(() => tokens.activeCharacter);
@@ -35,16 +39,16 @@ export function useSiteOptions(family: Ref<SiteFamily>) {
   });
 
   const toSites = async (ids: readonly number[]): Promise<ProductionSite[]> => {
-    const [stations, names] = await Promise.all([getIndustryStations(), resolveStationNames(ids)]);
+    const [stations] = await Promise.all([getIndustryStations(), loadStationNames(ids)]);
     return ids.flatMap((id) => {
       const station = stations.get(id);
-      return station ? [{ id, name: names.get(id), systemId: station.systemId, typeId: station.typeId }] : [];
+      return station ? [{ id, name: stationName(id, lang.value), systemId: station.systemId, typeId: station.typeId }] : [];
     });
   };
 
   let run = 0;
   watch(
-    () => [character.value?.id, locationIds.value.join(), has(SCOPE_STRUCTURES), family.value] as const,
+    () => [character.value?.id, locationIds.value.join(), has(SCOPE_STRUCTURES), family.value, lang.value] as const,
     async ([who, , canRead]) => {
       const token = ++run;
       const ids = locationIds.value;

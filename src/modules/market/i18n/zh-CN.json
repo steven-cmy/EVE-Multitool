@@ -7,6 +7,7 @@
     "universe": "全宇宙市场",
     "universeHubs": "几个交易中心",
     "universeCoverage": "已覆盖 {loaded} / {total} 个星域",
+    "universeWithOrders": "{count} 个星域有订单，其余 {empty} 个没有公开订单",
     "structures": {
       "grant": "授权建筑市场",
       "login": "登录并授权",
@@ -340,7 +341,8 @@
       "items": {
         "get": "你将获得的物品",
         "give": "你需要交出的物品"
-      }
+      },
+      "appraise": "估价"
     }
   }
 }

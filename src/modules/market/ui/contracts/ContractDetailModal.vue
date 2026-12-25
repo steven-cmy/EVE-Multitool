@@ -15,16 +15,46 @@
     </n-empty>
 
     <div v-else class="contract">
-      <p v-if="detail.title" class="contract-title">“{{ detail.title }}”</p>
+      <p v-if="detail.title" class="contract-title">“<LinkedText :text="detail.title" />”</p>
 
       <dl class="contract-fields">
+        <dt>{{ i18n.t('market.contracts.field.issuer') }}</dt>
+        <dd>
+          <i18n-t
+            v-if="detail.forCorporation"
+            keypath="market.contracts.forCorporation"
+            scope="global"
+          >
+            <template #name>
+              <EntityLink kind="character" v-bind="party(detail.issuerId)" new-tab />
+            </template>
+            <template #corporation>
+              <EntityLink kind="corporation" v-bind="party(detail.issuerCorporationId)" new-tab />
+            </template>
+          </i18n-t>
+          <template v-else>
+            <EntityLink kind="character" v-bind="party(detail.issuerId)" new-tab /> ·
+            <EntityLink kind="corporation" v-bind="party(detail.issuerCorporationId)" new-tab />
+          </template>
+        </dd>
         <template v-for="field in fields" :key="field.label">
           <dt>{{ field.label }}</dt>
           <dd>
-            <span v-if="field.security" class="contract-sec" :style="{ color: field.color }">{{
-              field.security
-            }}</span
-            >{{ field.value }}
+            <template v-if="field.place">
+              <span
+                v-if="field.place.security"
+                class="contract-sec"
+                :style="{ color: field.place.color }"
+                >{{ field.place.security }}</span
+              >
+              <LocationLink
+                :name="field.place.label"
+                :location-id="field.place.locationId"
+                :system-id="field.place.systemId"
+                new-tab
+              />
+            </template>
+            <template v-else>{{ field.value }}</template>
           </dd>
         </template>
       </dl>
@@ -42,6 +72,16 @@
         <h4 class="contract-list-title">
           {{ list.title }}
           <span>{{ i18n.t('market.contracts.itemCount', { count: int(list.items.length) }) }}</span>
+          <n-button
+            v-if="canAppraise"
+            class="contract-appraise"
+            size="tiny"
+            :disabled="!namesReady"
+            :data-test="`appraise-${list.key}`"
+            @click="appraise(list.items)"
+          >
+            {{ i18n.t('market.contracts.appraise') }}
+          </n-button>
         </h4>
         <ul class="contract-items">
           <li
@@ -91,9 +131,17 @@
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ExternalLink } from '@vicons/tabler';
-import { getContractDetail, type ContractDetail } from '@/core/backend/contracts';
+import {
+  getContractDetail,
+  type ContractDetail,
+  type ContractItem,
+} from '@/core/backend/contracts';
+import { emit as emitEvent, hasListeners } from '@/core/events/bus';
 import { fetchEntityNames } from '@/core/esi/names';
 import { useTokenStore } from '@/core/sso/TokenStore';
+import EntityLink from '@/shared/entity/EntityLink.vue';
+import LinkedText from '@/shared/link/LinkedText.vue';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
@@ -102,7 +150,7 @@ import { useMarketFormat } from '../analysis/format';
 import { formatLeft } from '../orderFormat';
 import { useOpenContract } from '../useOpenContract';
 import { useContractItemText } from './useContractItemText';
-import { useContractPlaces } from './useContractPlaces';
+import { useContractPlaces, type ContractPlace } from './useContractPlaces';
 
 /** 一份公开合同的详情，内容和顺序仿游戏里的合同窗口 */
 const props = defineProps<{
@@ -116,7 +164,7 @@ const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 const i18n = useI18n();
 const tokens = useTokenStore();
 const { int, lang } = useMarketFormat();
-const { nameOf } = useTypeNames();
+const { nameOf, ready: namesReady } = useTypeNames();
 const { itemText } = useContractItemText();
 const { load: loadPlaces, placeOf } = useContractPlaces();
 const { openingId, message, needsLogin, scope, open, reset } = useOpenContract();
@@ -135,16 +183,34 @@ const title = computed(() => {
 
 const time = (text: string) => new Date(text).toLocaleString(lang.value);
 
-const issuer = computed(() => {
-  const contract = detail.value;
-  if (!contract) return '';
-  const who = names.value.get(contract.issuerId) ?? String(contract.issuerId);
-  const corporation =
-    names.value.get(contract.issuerCorporationId) ?? String(contract.issuerCorporationId);
-  return contract.forCorporation
-    ? i18n.t('market.contracts.forCorporation', { name: who, corporation })
-    : `${who} · ${corporation}`;
-});
+const party = (id: number) => ({ id, name: names.value.get(id) });
+
+/** 估价模块被关掉时没有人处理这个事件，按钮就不显示 */
+const canAppraise = computed(() => hasListeners('items:appraise'));
+/** 把一侧的物品送去估价页；蓝图副本带上流程数和效率，不按原版估 */
+const appraise = (items: ContractItem[]) => {
+  emitEvent('items:appraise', {
+    items: items.map((item) => {
+      const research = typeof item.me === 'number' || typeof item.te === 'number';
+      return {
+        typeID: item.typeId,
+        name: nameOf(item.typeId),
+        quantity: item.quantity,
+        ...(item.isCopy
+          ? {
+              copy: {
+                runs: item.runs ?? undefined,
+                me: item.me ?? undefined,
+                te: item.te ?? undefined,
+              },
+            }
+          : research
+            ? { original: true }
+            : {}),
+      };
+    }),
+  });
+};
 
 const fields = computed(() => {
   const contract = detail.value;
@@ -153,13 +219,11 @@ const fields = computed(() => {
   const row = (key: string, value: string) => ({
     label: i18n.t(`market.contracts.field.${key}`),
     value,
-    security: undefined as string | undefined,
-    color: undefined as string | undefined,
+    place: undefined as ContractPlace | undefined,
   });
   return [
-    row('issuer', issuer.value),
     row('availability', i18n.t('market.contracts.public')),
-    { ...row('location', place.label), security: place.security, color: place.color },
+    { ...row('location', place.label), place },
     row('issued', time(contract.issued)),
     row(
       'expires',
@@ -312,6 +376,10 @@ watch(
   color: var(--muted);
   font-size: var(--t-sm);
   font-weight: 400;
+}
+
+.contract-appraise {
+  margin-left: var(--s4);
 }
 
 .contract-items {

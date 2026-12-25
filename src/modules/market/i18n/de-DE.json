@@ -7,6 +7,7 @@
     "universe": "Universum",
     "universeHubs": "Handelsplätze",
     "universeCoverage": "{loaded} von {total} Regionen abgedeckt",
+    "universeWithOrders": "{count} Regionen haben Orders, die übrigen {empty} haben keine öffentlichen Orders",
     "structures": {
       "grant": "Strukturmarkt autorisieren",
       "login": "Anmelden und autorisieren",
@@ -340,7 +341,8 @@
       "items": {
         "get": "Sie erhalten diese Gegenstände",
         "give": "Sie geben diese Gegenstände ab"
-      }
+      },
+      "appraise": "Bewerten"
     }
   }
 }

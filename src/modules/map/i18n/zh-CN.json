@@ -183,22 +183,6 @@
       "more": "显示更多",
       "assume": "除了标明要多等的地方，都按冷却一结束就跳计算。燃料每跳向上取整，不含舰船装备的影响。"
     },
-    "waypoint": {
-      "send": "发送路点到游戏",
-      "every": "发送途中每个星系",
-      "needScope": "需要授权在游戏客户端中设置路点。",
-      "progress": "正在发送 {sent} / {total}…",
-      "done": "已向 {name} 发送 {count} 个路点（ESI {status}）。",
-      "failed": "发送 {sent} 个后停止。{reason}",
-      "setDestination": "设为游戏目的地",
-      "appendOne": "追加到游戏路线",
-      "append": "追加到现有路点",
-      "auth": "登录被拒绝或缺少路点权限（ESI {status}），请重新授权。",
-      "limited": "ESI 正在限速（ESI {status}），请稍后再试。",
-      "unavailable": "ESI 暂时不可用（ESI {status}），请稍后再试。",
-      "other": "ESI 拒绝了请求（ESI {status}）。",
-      "network": "连不上 ESI：{message}"
-    },
     "heat": {
       "period1": "1 小时",
       "period24": "24 小时",

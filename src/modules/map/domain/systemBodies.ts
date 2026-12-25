@@ -4,7 +4,7 @@
  * 玩家建筑、信号、残骸等不在 SDE 里，这里没有。
  */
 import { createLimiter } from '@/core/http/limit';
-import { toRoman } from '@/core/sde/celestials';
+import { loadNpcNames, stationName, toRoman } from '@/core/sde/npcNames';
 import { pickLocale } from '@/core/sde/locale';
 import { getGroup, getSdeRecord, getSolarSystem, getType } from '@/core/sde/queries';
 import type {
@@ -252,10 +252,14 @@ export async function loadSystemBodies(
     );
     const ownerName = text(owner?.name);
     const suffix = station.useOperationName ? ` ${text(operation?.operationName)}` : '';
+    // 和市场、合同里的站名用同一份；索引里没有的（刚加的站）才自己拼
+    await loadNpcNames();
     return {
       id,
       kind: 'station',
-      name: `${orbitNames.get(station.orbitID) ?? systemName} - ${ownerName}${suffix}`,
+      name:
+        stationName(id, lang) ??
+        `${orbitNames.get(station.orbitID) ?? systemName} - ${ownerName}${suffix}`,
       typeID: station.typeID ?? 0,
       typeName: type,
       position: vec(station.position),

@@ -1,12 +1,7 @@
 import { computed, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-  getCachedStationName,
-  getCachedStructureName,
-  isStructureId,
-  resolveStationNames,
-  resolveStructureName,
-} from '@/core/esi/names';
+import { getCachedStructureName, isStructureId, resolveStructureName } from '@/core/esi/names';
+import { loadStationNames, stationName } from '@/core/sde/npcNames';
 import { SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { listRegions, pickLocale } from '@/core/sde';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
@@ -18,6 +13,14 @@ interface Place {
   locationId: number;
   systemId: number;
   regionId: number;
+}
+
+export interface ContractPlace {
+  label: string;
+  locationId: number;
+  systemId?: number;
+  security?: string;
+  color?: string;
 }
 
 /**
@@ -64,7 +67,7 @@ export function useContractPlaces() {
     const ids = [...new Set(places.map((place) => place.locationId))];
     const character = reader.value;
     await Promise.all([
-      resolveStationNames(ids).catch(() => undefined),
+      loadStationNames(ids).catch(() => undefined),
       ...(own && character !== undefined
         ? ids
             .filter((id) => isStructureId(id) && !names[id])
@@ -74,7 +77,7 @@ export function useContractPlaces() {
     version.value += 1;
   };
 
-  const placeOf = (place: Place): { label: string; security?: string; color?: string } => {
+  const placeOf = (place: Place): ContractPlace => {
     void version.value;
     const system = systems.value.get(place.systemId);
     const name = isStructureId(place.locationId)
@@ -82,9 +85,11 @@ export function useContractPlaces() {
           ? undefined
           : getCachedStructureName(reader.value, place.locationId)) ??
         publicNames.value[place.locationId])
-      : getCachedStationName(place.locationId);
+      : stationName(place.locationId, lang.value);
     const area = system?.name ?? regions.value.get(place.regionId) ?? String(place.regionId);
     return {
+      locationId: place.locationId,
+      systemId: place.systemId || undefined,
       label:
         name ??
         (isStructureId(place.locationId)
