@@ -95,6 +95,14 @@
           <dd class="num">{{ row[1] }}</dd>
         </template>
       </dl>
+      <template v-if="mode === 'insurgency'">
+        <p v-if="allowsBubbles(system.security, insurgencyRow)" data-test="bubbles">
+          {{ $t('map.insurgency.bubbles') }}
+        </p>
+        <p v-if="insurgencyAge !== undefined" class="muted" data-test="insurgency-age">
+          {{ $t('map.camp.updated', { minutes: insurgencyAge }) }}
+        </p>
+      </template>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
@@ -114,6 +122,8 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { formatCompactPrice } from '@/shared/price/format';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
+import { stageParams } from '../domain/discText';
+import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
@@ -144,6 +154,10 @@ const props = defineProps<{
   period: KillPeriod;
   heat?: Heat;
   sources?: Partial<SourceValues>;
+  /** 海盗入侵；没有可用的数据时为空 */
+  insurgency?: ReadonlyMap<number, SystemInsurgency>;
+  /** 海盗入侵的数据是几分钟前的 */
+  insurgencyAge?: number;
   /** 当前选的角色、军团或联盟在各星系的击杀和损失 */
   entity?: ReadonlyMap<number, EntitySystem>;
   /** 图下方选中的那一组功能：只写和它有关的数据；不给时全写 */
@@ -214,6 +228,7 @@ const FACTION_KEYS: Record<number, string> = {
 const factionName = (id: number) =>
   FACTION_KEYS[id] ? i18n.t(`map.fw.${FACTION_KEYS[id]}`) : String(id);
 
+const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
 /** 选中功能的数据，每行 [名称, 内容]；取不到或 ESI 不提供的写横杠 */
 const rows = computed<[string, string][]>(() => {
@@ -263,6 +278,20 @@ const rows = computed<[string, string][]>(() => {
           influence: Math.round(incursion.influence * 100),
         }),
     );
+  }
+  if (props.mode === 'insurgency' || (shows('insurgency') && insurgencyRow.value)) {
+    const row = insurgencyRow.value;
+    const none = props.insurgency && !row ? t('map.insurgency.none') : undefined;
+    const stage = (level?: InsurgencyLevel) =>
+      level && t('map.insurgency.stage', stageParams(level, props.lang));
+    add(
+      t('map.insurgency.pirates'),
+      none ?? (row && (props.universe.factions?.get(row.factionID) ?? String(row.factionID))),
+    );
+    if (!none) {
+      add(t('map.color.corruption'), stage(row?.corruption));
+      add(t('map.color.suppression'), stage(row?.suppression));
+    }
   }
   if (shows('militia')) {
     const fw = s.factionWarfare?.get(id);

@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Star map",
     "kicker": "NEW EDEN NAVIGATION",
     "loading": "Loading map data…",
@@ -24,7 +25,10 @@
       "factions": "Empire & pirate factions",
       "sovGain": "Sovereignty gain",
       "avoid": "Avoidance systems",
-      "camps": "Gate camps"
+      "camps": "Gate camps",
+      "insurgencies": "Insurgencies",
+      "corruption": "Corruption",
+      "suppression": "Suppression"
     },
     "sov": {
       "npc": "NPC",
@@ -655,10 +659,7 @@
       "cargoIllegality": "My cargo illegality",
       "scanRange": "Planet scan range",
       "fleet": "My fleet members",
-      "agents": "My available agents",
-      "insurgencies": "Insurgencies",
-      "corruption": "Corruption",
-      "suppression": "Suppression"
+      "agents": "My available agents"
     },
     "claimed": {
       "day": "Under 1 day",
@@ -680,6 +681,12 @@
       "selection": "Selection",
       "none": "None",
       "nothing": "Select a system, constellation or region to draw its links."
+    },
+    "insurgency": {
+      "stage": "Stage {stage}, {percent}%",
+      "pirates": "Pirate faction",
+      "none": "No insurgency",
+      "bubbles": "Corruption is at its maximum stage, so interdiction bubbles can be used in this low-security system. For reference only."
     }
   }
 }

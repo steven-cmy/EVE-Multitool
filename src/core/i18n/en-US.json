@@ -136,6 +136,7 @@
     "sources": {
       "sde": "Static data: items, blueprints, attributes, systems and celestials",
       "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
+      "website": "Insurgency corruption and suppression, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",

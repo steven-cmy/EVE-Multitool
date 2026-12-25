@@ -12,6 +12,7 @@
         {{ $t('map.camp.none', { hours: settings.range }) }}
       </p>
       <CampList
+        :bubbles="bubbles"
         v-else
         :camps="shown"
         :universe="universe"
@@ -41,6 +42,8 @@ const props = defineProps<{
   universe: Universe;
   /** 只列一头在这些星系里的 */
   within?: ReadonlySet<number>;
+  /** 因海盗入侵可以放拦截泡泡的低安 */
+  bubbles?: ReadonlySet<number>;
 }>();
 const emit = defineEmits<{ select: [id: number] }>();
 const { settings, camps, now, ready, age, partialSince } = props.state;

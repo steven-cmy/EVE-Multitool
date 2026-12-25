@@ -1812,6 +1812,28 @@
           }
         }
       }
+    },
+    "/v1/warzone/insurgency": {
+      "get": {
+        "tags": [],
+        "summary": "进行中的海盗入侵：每个受影响的星系的腐败和镇压。",
+        "operationId": "insurgency",
+        "responses": {
+          "200": {
+            "description": "最近一次取到的数据，时间见 fetchedAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insurgencies"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有取到过"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2706,6 +2728,87 @@
               "format": "int64"
             },
             "description": "击杀邮件 id，一次最多 1000 个"
+          }
+        }
+      },
+      "Insurgencies": {
+        "type": "object",
+        "required": [
+          "fetchedAt",
+          "campaigns"
+        ],
+        "properties": {
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsurgencyCampaign"
+            }
+          },
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从官网取到这份数据的时间，秒级时间戳",
+            "minimum": 0
+          }
+        }
+      },
+      "InsurgencyCampaign": {
+        "type": "object",
+        "required": [
+          "factionId",
+          "systems"
+        ],
+        "properties": {
+          "factionId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "海盗势力"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsurgencySystem"
+            }
+          }
+        }
+      },
+      "InsurgencyLevel": {
+        "type": "object",
+        "required": [
+          "stage",
+          "percent"
+        ],
+        "properties": {
+          "percent": {
+            "type": "number",
+            "format": "double",
+            "description": "百分比，0 到 100"
+          },
+          "stage": {
+            "type": "integer",
+            "format": "int32",
+            "description": "等级，0 到 5",
+            "minimum": 0
+          }
+        }
+      },
+      "InsurgencySystem": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "corruption",
+          "suppression"
+        ],
+        "properties": {
+          "corruption": {
+            "$ref": "#/components/schemas/InsurgencyLevel"
+          },
+          "suppression": {
+            "$ref": "#/components/schemas/InsurgencyLevel"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

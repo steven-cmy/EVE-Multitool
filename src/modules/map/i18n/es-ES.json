@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Mapa estelar",
     "kicker": "NAVEGACIÓN DE NUEVO EDÉN",
     "loading": "Cargando datos del mapa…",
@@ -24,7 +25,10 @@
       "factions": "Imperios y facciones piratas",
       "sovGain": "Soberanía ganada",
       "avoid": "Sistemas que evitar",
-      "camps": "Gate camps"
+      "camps": "Gate camps",
+      "insurgencies": "Insurgencias",
+      "corruption": "Corrupción",
+      "suppression": "Supresión"
     },
     "sov": {
       "npc": "PNJ",
@@ -655,10 +659,7 @@
       "cargoIllegality": "Ilegalidad de mi carga",
       "scanRange": "Alcance de escaneo planetario",
       "fleet": "Miembros de mi flota",
-      "agents": "Mis agentes disponibles",
-      "insurgencies": "Insurgencias",
-      "corruption": "Corrupción",
-      "suppression": "Supresión"
+      "agents": "Mis agentes disponibles"
     },
     "claimed": {
       "day": "Menos de 1 día",
@@ -680,6 +681,12 @@
       "selection": "Selección",
       "none": "Ninguna",
       "nothing": "Selecciona un sistema, una constelación o una región para dibujar sus conexiones."
+    },
+    "insurgency": {
+      "stage": "Nivel {stage}, {percent} %",
+      "pirates": "Facción pirata",
+      "none": "Sin insurgencia",
+      "bubbles": "La corrupción ha llegado al nivel máximo: en este sistema de seguridad baja se pueden usar burbujas. Solo como referencia."
     }
   }
 }

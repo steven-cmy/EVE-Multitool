@@ -22,6 +22,7 @@ const links = [
 const sources = [
   { key: 'sde', name: 'EVE SDE', url: 'https://developers.eveonline.com/static-data' },
   { key: 'esi', name: 'EVE ESI', url: 'https://developers.eveonline.com/' },
+  { key: 'website', name: 'EVE Online', url: 'https://www.eveonline.com/' },
   { key: 'images', name: 'EVE Image Server', url: 'https://images.evetech.net/' },
   { key: 'zkill', name: 'zKillboard', url: 'https://zkillboard.com/' },
   { key: 'everef', name: 'EVE Ref', url: 'https://everef.net/' },

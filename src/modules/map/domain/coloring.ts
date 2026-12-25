@@ -5,6 +5,7 @@
 import { formatCompactPrice } from '@/shared/price/format';
 import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
+import type { SystemInsurgency } from './insurgency';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
 import { DEAD_PLANETS } from './sources';
@@ -23,6 +24,8 @@ export interface ColoringData {
   values?: ReadonlyMap<number, number>;
   /** 图例要写名字的 NPC 势力 */
   factions?: ReadonlyMap<number, string>;
+  /** 海盗入侵；没有可用的数据时为空 */
+  insurgency?: ReadonlyMap<number, SystemInsurgency>;
   /** 有堵门的星系和颜色；合并后的点也在里面 */
   camps?: ReadonlyMap<number, string>;
 }
@@ -53,7 +56,9 @@ export interface Coloring {
   list?: boolean;
 }
 
-const DIM = '#4a5160';
+/** 没有数值的星系 */
+export const NO_VALUE_COLOR = '#4a5160';
+const DIM = NO_VALUE_COLOR;
 export const NPC_SOV_COLOR = '#d8a530';
 
 /** 按 ID 打散成稳定、彼此区分得开的颜色 */
@@ -68,6 +73,20 @@ const FACTION_COLORS: Record<number, [bright: string, dim: string]> = {
   500003: ['#e0b82e', '#6b5a1c'],
   500004: ['#4caf6a', '#2a5a3a'],
 };
+const PIRATE_COLORS: Record<number, string> = { 500010: '#ff5a4d', 500011: '#a78bfa' };
+const pirateColor = (faction: number) => PIRATE_COLORS[faction] ?? hashColor(faction);
+/** 0 到 5 级；游戏里腐败是橙色，镇压用蓝色分开 */
+const CORRUPTION_COLORS = ['#75654c', '#ffe08a', '#ffc04d', '#ff9a2e', '#ff6a1f', '#ff2d2d'];
+const SUPPRESSION_COLORS = ['#526878', '#bfe9f7', '#86d3f0', '#4fb4ea', '#2f8fe3', '#3f63ff'];
+const stageColoring = (id: 'corruption' | 'suppression', colors: string[]): Coloring => ({
+  id,
+  merge: 'last',
+  color: (s, { insurgency }) => colors[insurgency?.get(s.id)?.[id].stage ?? -1] ?? NO_VALUE_COLOR,
+  legend: [
+    [NO_VALUE_COLOR, 'map.insurgency.none'],
+    ...colors.map((color, stage): [string, string] => [color, String(stage)]),
+  ],
+});
 const MILITIAS: Record<string, number> = {
   caldari: 500001,
   minmatar: 500002,
@@ -167,6 +186,22 @@ export const COLORINGS: Coloring[] = [
       ...valueLegend(scale ?? [], (v) => `${v.toFixed(v < 1 ? 1 : 0)}%`),
     ],
   },
+  {
+    // 哪个海盗势力在入侵
+    id: 'insurgencies',
+    merge: 'most',
+    color: (s, { insurgency }) => {
+      const row = insurgency?.get(s.id);
+      return row ? pirateColor(row.factionID) : DIM;
+    },
+    list: true,
+    legend: ({ factions }) => [
+      ...[...(factions ?? [])].map(([id, name]): [string, string] => [pirateColor(id), name]),
+      [DIM, 'map.insurgency.none'],
+    ],
+  },
+  stageColoring('corruption', CORRUPTION_COLORS),
+  stageColoring('suppression', SUPPRESSION_COLORS),
   {
     id: 'factions',
     merge: 'most',

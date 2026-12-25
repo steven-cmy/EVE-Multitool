@@ -41,6 +41,7 @@
         {{ $t('map.camp.passed', { count: gateCount }) }}
       </p>
       <CampList
+        :bubbles="bubbles"
         :camps="passed"
         :universe="universe"
         :now="now"
@@ -80,6 +81,8 @@ const props = defineProps<{
   mode: RouteMode;
   /** 用户自己列的要避开的星系 */
   avoid: readonly number[];
+  /** 因海盗入侵可以放拦截泡泡的低安 */
+  bubbles?: ReadonlySet<number>;
 }>();
 const emit = defineEmits<{ select: [id: number] }>();
 const { settings, routeCamps, avoid: gates, now } = props.state;

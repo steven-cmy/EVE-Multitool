@@ -861,6 +861,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/warzone/insurgency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 进行中的海盗入侵：每个受影响的星系的腐败和镇压。 */
+        get: operations["insurgency"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1216,6 +1233,40 @@ export interface components {
         IdsRequest: {
             /** @description 击杀邮件 id，一次最多 1000 个 */
             ids: number[];
+        };
+        Insurgencies: {
+            campaigns: components["schemas"]["InsurgencyCampaign"][];
+            /**
+             * Format: int64
+             * @description 从官网取到这份数据的时间，秒级时间戳
+             */
+            fetchedAt: number;
+        };
+        InsurgencyCampaign: {
+            /**
+             * Format: int64
+             * @description 海盗势力
+             */
+            factionId: number;
+            systems: components["schemas"]["InsurgencySystem"][];
+        };
+        InsurgencyLevel: {
+            /**
+             * Format: double
+             * @description 百分比，0 到 100
+             */
+            percent: number;
+            /**
+             * Format: int32
+             * @description 等级，0 到 5
+             */
+            stage: number;
+        };
+        InsurgencySystem: {
+            corruption: components["schemas"]["InsurgencyLevel"];
+            suppression: components["schemas"]["InsurgencyLevel"];
+            /** Format: int64 */
+            systemId: number;
         };
         KickRequest: {
             /** @description 要踢出的角色键 */
@@ -3665,6 +3716,33 @@ export interface operations {
             };
             /** @description 没有这个 id、已过期或已被清除 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    insurgency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 最近一次取到的数据，时间见 fetchedAt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insurgencies"];
+                };
+            };
+            /** @description 还没有取到过 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

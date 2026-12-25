@@ -116,6 +116,7 @@
           <template v-if="fresh"> {{ $t('map.nav.campsNew') }}</template>
         </p>
         <CampList
+          :bubbles="bubbles"
           :camps="hot"
           :universe="universe"
           :now="camps.now.value"
@@ -128,6 +129,7 @@
       <details v-if="mild.length">
         <summary>{{ $t('map.nav.campsMild', { count: gatesOf(mild) }) }}</summary>
         <CampList
+          :bubbles="bubbles"
           :camps="mild"
           :universe="universe"
           :now="camps.now.value"
@@ -184,6 +186,8 @@ const props = defineProps<{
   universe: Universe;
   camps: GateCampsState;
   lang: string;
+  /** 因海盗入侵可以放拦截泡泡的低安 */
+  bubbles?: ReadonlySet<number>;
 }>();
 const emit = defineEmits<{ select: [id: number] }>();
 const {

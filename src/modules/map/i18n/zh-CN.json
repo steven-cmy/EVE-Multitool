@@ -1,5 +1,6 @@
 {
   "map": {
+    "discNote": "{name}：{value}",
     "title": "星图",
     "kicker": "新伊甸导航",
     "loading": "正在加载星图数据…",
@@ -24,7 +25,10 @@
       "factions": "帝国和海盗势力",
       "sovGain": "获得主权",
       "avoid": "避开的星系",
-      "camps": "堵门"
+      "camps": "堵门",
+      "insurgencies": "海盗入侵",
+      "corruption": "腐败",
+      "suppression": "镇压"
     },
     "sov": {
       "npc": "NPC",
@@ -655,10 +659,7 @@
       "cargoIllegality": "货物违禁情况",
       "scanRange": "行星扫描范围",
       "fleet": "舰队成员",
-      "agents": "可用的代理人",
-      "insurgencies": "海盗入侵",
-      "corruption": "腐败",
-      "suppression": "镇压"
+      "agents": "可用的代理人"
     },
     "claimed": {
       "day": "不到 1 天",
@@ -680,6 +681,12 @@
       "selection": "选中",
       "none": "无",
       "nothing": "先选中星系、星座或星域，才会画出连线。"
+    },
+    "insurgency": {
+      "stage": "第 {stage} 级，{percent}%",
+      "pirates": "海盗势力",
+      "none": "无海盗入侵",
+      "bubbles": "海盗入侵的腐败已到最高级，这个低安星系可以放拦截泡泡。仅供参考。"
     }
   }
 }

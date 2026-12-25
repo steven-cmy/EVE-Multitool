@@ -42,6 +42,9 @@
       <p v-if="signsOf(camp).length" class="small" data-test="camp-signs">
         {{ signsOf(camp).join(' ') }}
       </p>
+      <p v-if="bubbles?.has(camp.systemId)" class="muted small" data-test="camp-bubbles">
+        {{ $t('map.insurgency.bubbles') }}
+      </p>
       <p v-if="camp.often" class="muted small" data-test="camp-often">
         {{ $t('map.camp.often') }}
       </p>
@@ -62,6 +65,8 @@ const props = defineProps<{
   universe: Universe;
   /** 现在的时间，秒 */
   now: number;
+  /** 因海盗入侵可以放拦截泡泡的低安 */
+  bubbles?: ReadonlySet<number>;
 }>();
 const emit = defineEmits<{ select: [id: number] }>();
 
