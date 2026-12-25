@@ -4,17 +4,29 @@
  * 空间站→星系查 SDE 的 `npcStations`，建筑用 `/universe/structures/{id}`（要读建筑名的 scope）。
  * 站点所属星系永远不变，结果存在本机，每个站点只问一次。
  */
-import { esiAuthedGet, esiAuthedPages } from '@/core/esi/authed';
+import { esiAuthedGet, esiAuthedPages, isEsiRequestError } from '@/core/esi/authed';
+import { ESI_BASE, TENANT } from '@/core/esi/constants';
+import { getCurrentShip } from '@/core/esi/currentShip';
 import { getCharacterLocation } from '@/core/esi/location';
+import { esiFetch } from '@/core/esi/rateLimit';
+import {
+  SCOPE_ALLIANCE_CONTACTS,
+  SCOPE_CONTACTS,
+  SCOPE_CORPORATION_CONTACTS,
+  SCOPE_SKILLS,
+  SCOPE_STANDINGS,
+} from '@/core/esi/scopes';
 import type { EsiGet } from '@/core/esi/types';
 import { getStructureSystem } from '@/core/esi/structureMarket';
 import { getSdeRecord } from '@/core/sde/queries';
-import { loadMarketPrices } from './activity';
+import { loadUniverse } from '@/shared/route/universe';
+import { loadMarketPrices, loadSovereignty } from './activity';
 import {
   assetLocations,
   HOLDING_MIN_REFRESH_MS,
   type AssetLike,
-  HOLDING_SCOPE,
+  HOLDING_SCOPES,
+  HoldingError,
   isStationID,
   isStructureLocation,
   isSystemID,
@@ -22,6 +34,18 @@ import {
   type HoldingKind,
   type HoldingResult,
 } from './holdings';
+import {
+  availableAgents,
+  cargoTypes,
+  corporationAsset,
+  illegalCargo,
+  REMOTE_SENSING,
+  scanRange,
+  standingTo,
+  type CharacterIndex,
+  type Contact,
+  type SystemHolder,
+} from './personal';
 
 const STATION_KEY = 'map.stationSystems';
 const stationSystems = new Map<number, number>();
@@ -106,7 +130,7 @@ const finish = async (
 
 const request = (characterId: number, kind: HoldingKind) => ({
   characterId,
-  scope: HOLDING_SCOPE[kind],
+  scope: HOLDING_SCOPES[kind][0]!,
 });
 
 type AssetRow = EsiGet<'/characters/{character_id}/assets'>[number];
@@ -127,6 +151,138 @@ const loadAssetRows = (characterId: number): Promise<AssetRow[]> => {
   assetRows.set(characterId, { at: Date.now(), rows });
   return rows;
 };
+
+const direct = (systems: ReadonlyMap<number, number>): HoldingResult => ({
+  systems,
+  unplaced: 0,
+  updatedAt: Date.now(),
+});
+
+let characterIndex: Promise<CharacterIndex> | undefined;
+const loadCharacterIndex = (): Promise<CharacterIndex> =>
+  (characterIndex ??= fetch(`${import.meta.env.BASE_URL}sde/map-character.json`)
+    .then((response) => {
+      if (!response.ok) throw new Error('SDE map-character missing, run npm run sde:index');
+      return response.json() as Promise<CharacterIndex>;
+    })
+    .catch((error) => {
+      characterIndex = undefined;
+      throw error;
+    }));
+/** 只用位置、安全等级和势力，名称用不到，语言随便给一种 */
+const loadSystems = async () => (await loadUniverse('en-US')).systems;
+
+const loadSkills = async (characterId: number) => {
+  const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/skills'>>(
+    `/characters/${characterId}/skills/`,
+    { characterId, scope: SCOPE_SKILLS },
+  );
+  const levels = new Map(data.skills.map((row) => [row.skill_id, row.active_skill_level]));
+  return (typeID: number) => levels.get(typeID) ?? 0;
+};
+const loadStandings = async (characterId: number) =>
+  (
+    await esiAuthedGet<EsiGet<'/characters/{character_id}/standings'>>(
+      `/characters/${characterId}/standings/`,
+      { characterId, scope: SCOPE_STANDINGS },
+    )
+  ).data;
+
+/** 角色现在的军团和联盟（公开数据）；缓存交给浏览器，换军团后最多滞后一天 */
+const loadAffiliation = async (characterId: number) => {
+  const response = await esiFetch(`${ESI_BASE}/characters/${characterId}/?datasource=${TENANT}`);
+  if (!response.ok) throw new Error(`ESI ${response.status}`);
+  const body = (await response.json()) as EsiGet<'/characters/{character_id}'>;
+  return { corporationID: body.corporation_id, allianceID: body.alliance_id };
+};
+/** NPC 军团的 ID 在这个数以下，没有联系人和成员名单可读 */
+const FIRST_PLAYER_CORPORATION = 98_000_000;
+
+async function loadStandingSystems(characterId: number): Promise<HoldingResult> {
+  const self = await loadAffiliation(characterId);
+  const contacts = (path: string, scope: string) =>
+    esiAuthedPages<Contact>(`${path}/contacts/`, { characterId, scope }, (row) => row.contact_id);
+  const [standings, sovereignty, systems, ...lists] = await Promise.all([
+    loadStandings(characterId),
+    loadSovereignty(),
+    loadSystems(),
+    contacts(`/characters/${characterId}`, SCOPE_CONTACTS),
+    self.corporationID >= FIRST_PLAYER_CORPORATION
+      ? contacts(`/corporations/${self.corporationID}`, SCOPE_CORPORATION_CONTACTS)
+      : [],
+    self.allianceID ? contacts(`/alliances/${self.allianceID}`, SCOPE_ALLIANCE_CONTACTS) : [],
+  ]);
+  const factions = standings.filter((row) => row.from_type === 'faction');
+  const of = standingTo(self, lists, new Map(factions.map((row) => [row.from_id, row.standing])));
+  const out = new Map<number, number>();
+  for (const system of systems.values()) {
+    const owner = sovereignty.get(system.id);
+    const holder: SystemHolder = { ...owner, factionID: owner?.factionID || system.factionID };
+    const standing = of(holder);
+    if (standing !== undefined) out.set(system.id, standing);
+  }
+  return direct(out);
+}
+
+async function loadFleet(characterId: number): Promise<HoldingResult> {
+  const { data: fleet } = await esiAuthedGet<EsiGet<'/characters/{character_id}/fleet'>>(
+    `/characters/${characterId}/fleet/`,
+    request(characterId, 'fleet'),
+  ).catch((error) => {
+    throw isEsiRequestError(error) && error.kind === 'notFound'
+      ? new HoldingError('notInFleet')
+      : error;
+  });
+  if (fleet.fleet_boss_id !== characterId) throw new HoldingError('notBoss');
+  const { data } = await esiAuthedGet<EsiGet<'/fleets/{fleet_id}/members'>>(
+    `/fleets/${fleet.fleet_id}/members/`,
+    request(characterId, 'fleet'),
+  );
+  return finish(
+    characterId,
+    countBy(data, (row) => row.solar_system_id),
+  );
+}
+
+type CorporationAssetRow = EsiGet<'/corporations/{corporation_id}/assets'>[number];
+/** 军团资产的五项共用一次读取，和 ESI 一样缓存 1 小时 */
+const corporationRows = new Map<number, { at: number; rows: Promise<CorporationAssetRow[]> }>();
+
+async function loadCorporation(characterId: number, kind: HoldingKind): Promise<HoldingResult> {
+  const { corporationID } = await loadAffiliation(characterId);
+  if (corporationID < FIRST_PLAYER_CORPORATION) throw new HoldingError('npcCorporation');
+  // 有授权却被拒绝：角色没有要求的职权
+  const withRole = <T>(job: Promise<T>) =>
+    job.catch((error) => {
+      throw isEsiRequestError(error) && error.status === 403 ? new HoldingError('role') : error;
+    });
+  const owned = async (places: { locations: Map<number, number>; lost: number }) => ({
+    ...(await finish(characterId, places)),
+    corporationID,
+  });
+  if (kind === 'members') {
+    const { data } = await withRole(
+      esiAuthedGet<EsiGet<'/corporations/{corporation_id}/membertracking'>>(
+        `/corporations/${corporationID}/membertracking/`,
+        request(characterId, kind),
+      ),
+    );
+    return owned(countBy(data, (row) => row.location_id));
+  }
+  let hit = corporationRows.get(corporationID);
+  if (!hit || Date.now() - hit.at >= HOLDING_MIN_REFRESH_MS[kind]) {
+    const rows = esiAuthedPages<CorporationAssetRow>(
+      `/corporations/${corporationID}/assets/`,
+      request(characterId, kind),
+      (row) => row.item_id,
+    );
+    hit = { at: Date.now(), rows };
+    corporationRows.set(corporationID, hit);
+    rows.catch(() => corporationRows.delete(corporationID));
+  }
+  const wanted = corporationAsset[kind as keyof typeof corporationAsset];
+  return owned(assetLocations(await withRole(hit.rows), undefined, wanted));
+}
 
 export async function loadHolding(characterId: number, kind: HoldingKind): Promise<HoldingResult> {
   const base = `/characters/${characterId}`;
@@ -205,5 +361,37 @@ export async function loadHolding(characterId: number, kind: HoldingKind): Promi
         countBy(open, (c) => c.start_location_id),
       );
     }
+    case 'cargoIllegality': {
+      const [ship, rows, systems, { contraband }] = await Promise.all([
+        getCurrentShip(characterId),
+        loadAssetRows(characterId),
+        loadSystems(),
+        loadCharacterIndex(),
+      ]);
+      return direct(illegalCargo(systems, cargoTypes(rows, ship.ship_item_id), contraband));
+    }
+    case 'scanRange': {
+      const [here, skill, systems] = await Promise.all([
+        getCharacterLocation(characterId),
+        loadSkills(characterId),
+        loadSystems(),
+      ]);
+      return direct(scanRange(systems, here.solar_system_id, skill(REMOTE_SENSING)));
+    }
+    case 'agents': {
+      const [standings, skill, index] = await Promise.all([
+        loadStandings(characterId),
+        loadSkills(characterId),
+        loadCharacterIndex(),
+      ]);
+      const known = new Map(standings.map((row) => [row.from_id, row.standing]));
+      return direct(availableAgents(index, known, skill));
+    }
+    case 'fleet':
+      return loadFleet(characterId);
+    case 'standings':
+      return loadStandingSystems(characterId);
+    default:
+      return loadCorporation(characterId, kind);
   }
 }

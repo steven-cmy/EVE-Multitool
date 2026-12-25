@@ -146,7 +146,7 @@
     },
     "privacyTitle": "Datenschutz und Anmeldung",
     "privacyLocal": "Einstellungen, lokale Ausrüstungen und Zwischenspeicher bleiben in deinem Browser. Auch Kampflogs und Übersichtsdateien werden nur dort gelesen.",
-    "privacyScopes": "Die Anmeldung fragt nur nach Lesezugriff auf deine Skills. Weitere Berechtigungen werden erst bei Nutzung angefordert, Corporation-Berechtigungen nie. Deine Anmelde-Tokens gehen nicht an das Backend dieser Seite.",
+    "privacyScopes": "Die Anmeldung fragt nur nach Lesezugriff auf deine Skills. Weitere Berechtigungen werden erst bei Nutzung angefordert, Corporation-Berechtigungen nur, wenn du auf der Sternenkarte Corporation-Daten oder Ansehen wählst; die Daten bleiben in deinem Browser. Deine Anmelde-Tokens gehen nicht an das Backend dieser Seite.",
     "privacyShared": "Eine Bewertung oder ein Kampfbericht wird nur beim Teilen im Backend gespeichert; jeder mit dem Link kann den Inhalt öffnen. Teamräume der Logauswertung leiten Sekundensummen weiter und speichern sie nicht auf der Festplatte.",
     "versionTitle": "Versionen und Backend",
     "versionBody": "Die Release-Version wird selbst gehostet. Auf GitHub Pages liegt eine Entwicklungsvorschau mit +dev in der Versionsnummer. Sie nutzt das Release-Backend, daher warten manche neuen Funktionen auf ein Backend-Update.",
@@ -209,7 +209,14 @@
       "clones": "Klon-Standorte lesen",
       "contracts": "Eigene Verträge lesen",
       "online": "Onlinestatus lesen",
-      "fatigue": "Sprungermüdung lesen"
+      "fatigue": "Sprungermüdung lesen",
+      "standings": "Ansehen bei NPCs lesen",
+      "contacts": "Persönliche Kontakte lesen",
+      "corporationContacts": "Kontakte der Corporation lesen",
+      "allianceContacts": "Kontakte der Allianz lesen",
+      "fleet": "Aktuelle Flotte lesen",
+      "corporationMembers": "Standorte der Corporation-Mitglieder lesen",
+      "corporationAssets": "Assets der Corporation lesen"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",

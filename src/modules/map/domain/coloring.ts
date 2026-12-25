@@ -12,6 +12,7 @@ import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
 import { DEAD_PLANETS } from './sources';
 import { HOLDING_KINDS } from './holdings';
+import { STANDING_BANDS, standingColor } from './personal';
 import { scaleColor, scaleLegend, valueLegend, type ScaleStep } from './scale';
 
 export interface ColoringData {
@@ -65,6 +66,7 @@ export interface Coloring {
 /** 没有数值的星系 */
 export const NO_VALUE_COLOR = '#4a5160';
 const DIM = NO_VALUE_COLOR;
+const IN_RANGE = '#35e0ff';
 export const NPC_SOV_COLOR = '#d8a530';
 
 /** 恒星的光谱型，从热到冷 */
@@ -308,6 +310,22 @@ export const COLORINGS: Coloring[] = [
     ],
   },
   {
+    id: 'skyhooks',
+    merge: 'first',
+    needs: ['skyhooks'],
+    color: (s, { sources }) => {
+      const now = Date.now();
+      const next = sources.skyhooks?.get(s.id)?.find((row) => Date.parse(row.end) > now);
+      if (!next) return DIM;
+      return Date.parse(next.start) <= now ? '#ff3b3b' : '#ff9f43';
+    },
+    legend: [
+      ['#ff3b3b', 'map.skyhook.now'],
+      ['#ff9f43', 'map.skyhook.soon'],
+      [DIM, 'map.skyhook.none'],
+    ],
+  },
+  {
     id: 'sovDevelopment',
     merge: 'last',
     needs: ['sovereignty'],
@@ -432,13 +450,30 @@ export const COLORINGS: Coloring[] = [
     merge: 'sum',
     // 数值由页面按登录角色的财产给（useHoldings），这里只管上色
     variants: [...HOLDING_KINDS],
-    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
-    legend: ({ scale, variant }) => [
-      [DIM, '0'],
-      ...(variant === 'assetValue'
-        ? valueLegend(scale ?? [], (v) => compactIsk(v))
-        : scaleLegend(scale ?? [])),
-    ],
+    color: (s, { values, scale, variant }) => {
+      const value = values?.get(s.id);
+      if (variant === 'standings') return value === undefined ? DIM : standingColor(value);
+      if (variant === 'scanRange') return value ? IN_RANGE : DIM;
+      return scaleColor(scale ?? [], value ?? 0, DIM);
+    },
+    legend: ({ scale, variant, partial }) => {
+      if (variant === 'standings')
+        return [
+          ...STANDING_BANDS.map(([, color, label]): [string, string] => [color, label]),
+          [DIM, 'map.sov.none'],
+        ];
+      if (variant === 'scanRange')
+        return [
+          [IN_RANGE, 'map.scan.in'],
+          [DIM, 'map.scan.out'],
+        ];
+      return [
+        [DIM, partial ? '—' : '0'],
+        ...(variant === 'assetValue'
+          ? valueLegend(scale ?? [], (v) => compactIsk(v))
+          : scaleLegend(scale ?? [])),
+      ];
+    },
   },
   {
     id: 'entity',

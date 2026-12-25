@@ -146,7 +146,7 @@
     },
     "privacyTitle": "Confidentialité et connexion",
     "privacyLocal": "Les réglages, les équipements locaux et le cache restent dans votre navigateur. Les journaux de combat et les fichiers d’aperçu y sont aussi lus uniquement en local.",
-    "privacyScopes": "La connexion demande seulement à lire vos compétences. Les autres autorisations sont demandées à l’usage, et jamais celles de corporation. Vos jetons de connexion ne sont pas envoyés au backend de ce site.",
+    "privacyScopes": "La connexion demande seulement à lire vos compétences. Les autres autorisations sont demandées à l’usage ; celles de corporation, seulement quand vous choisissez des données de corporation ou la réputation sur la carte stellaire, et les données lues restent dans votre navigateur. Vos jetons de connexion ne sont pas envoyés au backend de ce site.",
     "privacyShared": "Une estimation ou un rapport de bataille n’est enregistré sur le backend que si vous le partagez, et toute personne ayant le lien peut l’ouvrir. Les salons d’équipe de l’analyse des journaux relaient des résumés par seconde sans les écrire sur disque.",
     "versionTitle": "Versions et backend",
     "versionBody": "La version stable est auto-hébergée. GitHub Pages propose un aperçu de développement avec +dev dans son numéro de version. Il utilise le backend stable : certaines nouveautés attendent donc sa mise à jour.",
@@ -209,7 +209,14 @@
       "clones": "Lire les emplacements des clones",
       "contracts": "Lire vos contrats",
       "online": "Lire le statut en ligne",
-      "fatigue": "Lire la fatigue de saut"
+      "fatigue": "Lire la fatigue de saut",
+      "standings": "Lire la réputation auprès des PNJ",
+      "contacts": "Lire les contacts personnels",
+      "corporationContacts": "Lire les contacts de la corporation",
+      "allianceContacts": "Lire les contacts de l’alliance",
+      "fleet": "Lire votre flotte actuelle",
+      "corporationMembers": "Lire la position des membres de la corporation",
+      "corporationAssets": "Lire les actifs de la corporation"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",

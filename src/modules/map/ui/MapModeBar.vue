@@ -9,9 +9,7 @@
           type="button"
           role="menuitemradio"
           :aria-checked="item === current.item"
-          :aria-disabled="!item.coloring"
-          :class="{ on: item === current.item, off: !item.coloring }"
-          :title="item.coloring ? undefined : $t('map.planned.hint')"
+          :class="{ on: item === current.item }"
           :data-test="`mode-item-${item.id}`"
           @click="pick(item)"
         >
@@ -52,7 +50,6 @@ const emit = defineEmits<{ pick: [coloring: string, variant?: string] }>();
 const current = computed(() => modeOf(props.coloring, props.variant));
 const group = ref<ModeGroupID>(current.value.group);
 const pick = (item: ModeItem) => {
-  if (!item.coloring) return;
   emit('pick', item.coloring, item.variant);
   open.value = false;
 };
@@ -146,16 +143,11 @@ const toggle = (next: ModeGroupID) => {
   border-left: 2px solid transparent;
   cursor: pointer;
 }
-.items button:not(.off):hover,
+.items button:hover,
 .items button.on {
   background: rgb(60 70 88 / 0.5);
 }
 .items button.on {
   border-left-color: var(--accent);
-}
-.items button.off {
-  color: var(--muted);
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 </style>

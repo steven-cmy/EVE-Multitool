@@ -32,7 +32,8 @@
       "starColor": "Color de la estrella",
       "npcDay": "Naves piratas y policiales destruidas (últimas 24 h)",
       "sovChanges": "Cambios de soberanía recientes",
-      "sovLoss": "Soberanía perdida"
+      "sovLoss": "Soberanía perdida",
+      "skyhooks": "Skyhooks saqueables"
     },
     "sov": {
       "npc": "PNJ",
@@ -253,7 +254,18 @@
         "planets": "Colonias PI",
         "clones": "Clones",
         "contracts": "Contratos abiertos",
-        "assetValue": "Valor de activos"
+        "assetValue": "Valor de activos",
+        "cargoIllegality": "Ilegalidad de mi carga",
+        "scanRange": "Alcance de escaneo planetario",
+        "fleet": "Miembros de mi flota",
+        "agents": "Mis agentes disponibles",
+        "standings": "Según la reputación",
+        "members": "Miembros de mi corporación",
+        "offices": "Oficinas",
+        "impounded": "Incautado",
+        "property": "Propiedad",
+        "deliveries": "Entregas",
+        "wraps": "Paquetes de seguridad de activos"
       },
       "planetTypes": {
         "temperate": "Templado",
@@ -321,12 +333,26 @@
         "notFound": "{name}: sin datos.",
         "server": "{name}: ESI no disponible temporalmente.",
         "network": "{name}: no se puede conectar con ESI.",
-        "http": "{name}: ESI rechazó la solicitud."
+        "http": "{name}: ESI rechazó la solicitud.",
+        "notInFleet": "{name}: ahora no está en una flota.",
+        "notBoss": "{name}: no es el jefe de flota, así que ESI no da la ubicación de los miembros.",
+        "npcCorporation": "{name}: está en una corporación NPC, que no tiene datos de corporación.",
+        "role": "{name}: le falta el rol {role} en el juego, no se pueden leer los datos de la corporación."
       },
       "summaryValue": "unos {total} ISK en {systems} sistemas",
       "unplacedValue": "Unos {count} ISK más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
       "valueNote": "El valor no incluye los módulos equipados ni lo que hay en las bodegas de drones o cazas, así que el valor real es mayor.",
-      "pick": "Elige los datos que quieres ver en el menú «{menu}», debajo del mapa."
+      "pick": "Elige los datos que quieres ver en el menú «{menu}», debajo del mapa.",
+      "summarySystems": "{systems} sistemas",
+      "note": {
+        "cargoIllegality": "El número indica cuántos tipos de objeto de tu nave confiscaría la aduana de la facción local. La carga viene de los activos de ESI y puede tener hasta 1 hora de retraso; pueden faltar las cápsulas y las naves recién abordadas.",
+        "scanRange": "Se mide desde el sistema actual de tu personaje. El alcance en años luz depende de tu nivel de Remote Sensing; sin la habilidad solo puedes escanear el sistema en el que estás.",
+        "fleet": "Solo el jefe de flota puede leer la ubicación de los miembros. Puede tener hasta 1 minuto de retraso; pulsa Actualizar.",
+        "agents": "Según la reputación y las habilidades sociales. Solo cuenta agentes de misiones normales, no los de investigación, historia, guerra de facciones ni arcos épicos.",
+        "standings": "En los sistemas de jugadores se usan los contactos: primero los personales, luego los de la corporación y los de la alianza; tu propia corporación o alianza cuenta como 10. En las facciones NPC se usa la reputación del personaje sin bonificaciones de habilidades. Con varios personajes se muestra la más baja.",
+        "property": "Solo cuenta objetos de la corporación situados directamente en el espacio, no su contenido.",
+        "corporation": "ESI exige el rol {role} en el juego. Los datos pueden tener hasta 1 hora de retraso; los personajes de la misma corporación cuentan una vez."
+      }
     },
     "retry": "Reintentar",
     "sourceFailed": "No se pudo cargar: {names}. Estos datos faltan en el mapa y en los detalles; no significa que no existan.",
@@ -341,7 +367,8 @@
       "planetTypes": "Tipos de planeta",
       "marketPrices": "Precios de mercado",
       "npcDay": "Pérdidas de NPC, últimas 24 horas",
-      "sovChanges": "Cambios de soberanía"
+      "sovChanges": "Cambios de soberanía",
+      "skyhooks": "Skyhooks saqueables"
     },
     "local": {
       "title": "Mapa del sistema solar",
@@ -651,21 +678,6 @@
       "cannotHandBack": "El plan de producción solo calcula con puertas estelares; no se puede devolver una ruta con puentes de salto.",
       "remove": "Eliminar"
     },
-    "planned": {
-      "hint": "Aún no disponible",
-      "members": "Miembros de mi corporación",
-      "offices": "Oficinas",
-      "impounded": "Incautado",
-      "property": "Propiedad",
-      "deliveries": "Entregas",
-      "wraps": "Paquetes de seguridad de activos",
-      "standings": "Según la reputación",
-      "skyhooks": "Skyhooks saqueables",
-      "cargoIllegality": "Ilegalidad de mi carga",
-      "scanRange": "Alcance de escaneo planetario",
-      "fleet": "Miembros de mi flota",
-      "agents": "Mis agentes disponibles"
-    },
     "claimed": {
       "day": "Menos de 1 día",
       "week": "Menos de 7 días",
@@ -699,6 +711,15 @@
       "sov": "Los cambios de soberanía se registran desde {since}. No se incluyen los anteriores.",
       "change": "Cambio de soberanía",
       "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Saqueable ahora",
+      "soon": "Saqueable pronto",
+      "none": "Ninguno"
+    },
+    "scan": {
+      "in": "Dentro del alcance",
+      "out": "Fuera del alcance"
     }
   }
 }

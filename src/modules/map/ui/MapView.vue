@@ -946,7 +946,10 @@ const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
   }
   if (coloring.value.id === 'mine') {
     const totals = holdings.totals(variant.value as HoldingKind);
-    return merged(new Map([...totals].map(([id, row]) => [id, row.total])));
+    return merged(
+      new Map([...totals].map(([id, row]) => [id, row.total])),
+      variant.value === 'standings' ? 'average' : 'sum',
+    );
   }
   if (coloring.value.id === 'entity') {
     const systems = entity.value?.systems;
@@ -968,7 +971,10 @@ const coloringData = computed<ColoringData>(() => {
     sources: sourceValues.value,
     counts: kills,
     variant: variant.value,
-    partial: !!extraPartialSince.value || (coloring.value.id === 'npcDay' && !!npcPartial.value),
+    partial:
+      (!!mineKind.value && !holdings.ready(mineKind.value)) ||
+      !!extraPartialSince.value ||
+      (coloring.value.id === 'npcDay' && !!npcPartial.value),
     factions:
       coloring.value.id === 'factions'
         ? factionNames.value
@@ -1763,7 +1769,7 @@ const DETAIL_SOURCES: Partial<Record<ModeGroupID, SourceKey[]>> = {
   statistics: ['kills', 'jumps'],
   militia: ['factionWarfare'],
   conflict: ['incursions'],
-  sovereignty: ['sovCampaigns'],
+  sovereignty: ['sovCampaigns', 'skyhooks'],
 };
 const loadDetail = () => {
   if (!selected.value) return;

@@ -151,7 +151,7 @@
     },
     "privacyTitle": "隐私与登录",
     "privacyLocal": "设置、本地装配和缓存只存在你的浏览器里；战斗日志和总览文件也只在浏览器里解析。",
-    "privacyScopes": "登录时只申请读取技能，其余权限用到时才申请，不申请军团权限。登录凭证不会发给本站后端。",
+    "privacyScopes": "登录时只申请读取技能，其余权限用到时才申请。军团权限只在星图里选军团数据或按声望时申请，读到的内容只留在浏览器里。登录凭证不会发给本站后端。",
     "privacyShared": "只有你主动分享时，估价或战报的内容才会存到本站后端，拿到链接的人都能看。日志分析的团队房间只转发每秒汇总，不落盘。",
     "versionTitle": "版本与后端",
     "versionBody": "正式版自托管发布；GitHub Pages 上是开发版预览，版本号带 +dev 后缀。开发版连接正式后端，部分新功能要等后端更新后才能用。",
@@ -209,7 +209,14 @@
       "clones": "读取克隆体位置",
       "contracts": "读取自己的合同",
       "online": "读取是否在线",
-      "fatigue": "读取跳跃疲劳"
+      "fatigue": "读取跳跃疲劳",
+      "standings": "读取对 NPC 的声望",
+      "contacts": "读取个人联系人",
+      "corporationContacts": "读取军团联系人",
+      "allianceContacts": "读取联盟联系人",
+      "fleet": "读取所在舰队",
+      "corporationMembers": "读取军团成员的位置",
+      "corporationAssets": "读取军团资产"
     },
     "errors": {
       "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",

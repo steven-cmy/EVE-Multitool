@@ -15,6 +15,7 @@ import { Readable } from 'node:stream';
 import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
+import { buildMapCharacter } from './mapCharacter.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -714,6 +715,29 @@ fs.writeFileSync(
 );
 console.log(
   `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
+);
+
+// 星图“我的”一组：代理人、违禁品
+const tables = { npcCharacters: [], agentsInSpace: [], contrabandTypes: [] };
+for (const [name, rows] of Object.entries(tables)) {
+  await readJsonl(name, (record) => {
+    if (name !== 'npcCharacters' || record.agent) rows.push(record);
+  });
+}
+const characterData = buildMapCharacter({
+  characters: tables.npcCharacters,
+  agentsInSpace: tables.agentsInSpace,
+  stations: npcStations,
+  corporationFaction,
+  contraband: tables.contrabandTypes,
+});
+const CHARACTER_OUT_FILE = path.join(OUT_DIR, 'map-character.json');
+fs.writeFileSync(
+  CHARACTER_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...characterData }),
+);
+console.log(
+  `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
 );
 
 // 地标在星图画好后下载；星域简介较大，看星系详情时才下载

@@ -32,7 +32,8 @@
       "starColor": "Couleur de l’étoile",
       "npcDay": "Vaisseaux pirates et de police détruits (dernières 24 h)",
       "sovChanges": "Changements de souveraineté récents",
-      "sovLoss": "Souveraineté perdue"
+      "sovLoss": "Souveraineté perdue",
+      "skyhooks": "Skyhooks pillables"
     },
     "sov": {
       "npc": "PNJ",
@@ -253,7 +254,18 @@
         "planets": "Colonies PI",
         "clones": "Clones",
         "contracts": "Contrats en cours",
-        "assetValue": "Valeur des actifs"
+        "assetValue": "Valeur des actifs",
+        "cargoIllegality": "Illégalité de ma cargaison",
+        "scanRange": "Portée de scan planétaire",
+        "fleet": "Membres de ma flotte",
+        "agents": "Mes agents disponibles",
+        "standings": "Selon la réputation",
+        "members": "Membres de ma corporation",
+        "offices": "Bureaux",
+        "impounded": "Mis en fourrière",
+        "property": "Propriété",
+        "deliveries": "Livraisons",
+        "wraps": "Colis de sécurité des actifs"
       },
       "planetTypes": {
         "temperate": "Tempéré",
@@ -321,12 +333,26 @@
         "notFound": "{name} : aucune donnée.",
         "server": "{name} : ESI temporairement indisponible.",
         "network": "{name} : ESI injoignable.",
-        "http": "{name} : ESI a refusé la requête."
+        "http": "{name} : ESI a refusé la requête.",
+        "notInFleet": "{name} : pas dans une flotte en ce moment.",
+        "notBoss": "{name} : n’est pas chef de flotte, ESI ne donne donc pas la position des membres.",
+        "npcCorporation": "{name} : dans une corporation PNJ, sans données de corporation.",
+        "role": "{name} : il manque le rôle {role} en jeu, les données de corporation sont illisibles."
       },
       "summaryValue": "environ {total} ISK dans {systems} systèmes",
       "unplacedValue": "Environ {count} ISK de plus n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés.",
       "valueNote": "La valeur ne compte pas les modules équipés ni le contenu des baies de drones ou de chasseurs ; la valeur réelle est donc plus élevée.",
-      "pick": "Choisissez les données à afficher dans le menu « {menu} », sous la carte."
+      "pick": "Choisissez les données à afficher dans le menu « {menu} », sous la carte.",
+      "summarySystems": "{systems} systèmes",
+      "note": {
+        "cargoIllegality": "Le nombre indique combien de types d’objets de votre vaisseau la douane de la faction locale confisquerait. La cargaison vient des actifs ESI et peut dater d’1 heure ; les capsules et les vaisseaux tout juste pris peuvent manquer.",
+        "scanRange": "Mesurée depuis le système actuel de votre personnage. La portée en années-lumière dépend de votre niveau de Remote Sensing ; sans cette compétence, seul le système où vous êtes peut être scanné.",
+        "fleet": "Seul le chef de flotte peut lire la position des membres. Elle peut dater d’1 minute ; utilisez Actualiser.",
+        "agents": "Selon la réputation et les compétences sociales. Ne compte que les agents de missions ordinaires, pas ceux de recherche, de scénario, de guerre de factions ou d’arc épique.",
+        "standings": "Pour les systèmes de joueurs, ce sont les contacts : personnels d’abord, puis ceux de la corporation et de l’alliance ; votre propre corporation ou alliance compte pour 10. Pour les factions PNJ, c’est la réputation du personnage sans bonus de compétences. Avec plusieurs personnages, la plus basse est affichée.",
+        "property": "Ne compte que les objets de la corporation placés directement dans l’espace, pas leur contenu.",
+        "corporation": "ESI exige le rôle {role} en jeu. Les données peuvent dater d’1 heure ; les personnages d’une même corporation comptent une fois."
+      }
     },
     "retry": "Réessayer",
     "sourceFailed": "Chargement impossible : {names}. Ces données manquent sur la carte et dans les détails ; cela ne veut pas dire qu’il n’y en a pas.",
@@ -341,7 +367,8 @@
       "planetTypes": "Types de planète",
       "marketPrices": "Prix du marché",
       "npcDay": "Pertes de PNJ, dernières 24 heures",
-      "sovChanges": "Changements de souveraineté"
+      "sovChanges": "Changements de souveraineté",
+      "skyhooks": "Skyhooks pillables"
     },
     "local": {
       "title": "Carte du système solaire",
@@ -651,21 +678,6 @@
       "cannotHandBack": "Le plan de production ne calcule qu’avec les portails stellaires ; un itinéraire par pont ne peut pas être renvoyé.",
       "remove": "Supprimer"
     },
-    "planned": {
-      "hint": "Pas encore pris en charge",
-      "members": "Membres de ma corporation",
-      "offices": "Bureaux",
-      "impounded": "Mis en fourrière",
-      "property": "Propriété",
-      "deliveries": "Livraisons",
-      "wraps": "Colis de sécurité des actifs",
-      "standings": "Selon la réputation",
-      "skyhooks": "Skyhooks pillables",
-      "cargoIllegality": "Illégalité de ma cargaison",
-      "scanRange": "Portée de scan planétaire",
-      "fleet": "Membres de ma flotte",
-      "agents": "Mes agents disponibles"
-    },
     "claimed": {
       "day": "Moins de 1 jour",
       "week": "Moins de 7 jours",
@@ -699,6 +711,15 @@
       "sov": "Les changements de souveraineté sont enregistrés depuis {since}. Les précédents ne sont pas inclus.",
       "change": "Changement de souveraineté",
       "changeValue": "{time} : {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Pillable maintenant",
+      "soon": "Bientôt pillable",
+      "none": "Aucun"
+    },
+    "scan": {
+      "in": "À portée",
+      "out": "Hors de portée"
     }
   }
 }

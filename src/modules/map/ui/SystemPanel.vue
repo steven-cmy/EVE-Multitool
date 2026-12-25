@@ -124,7 +124,12 @@ import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
 import type { EntitySystem } from '../domain/entityHeat';
-import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
+import {
+  CORPORATION_KINDS,
+  isCount,
+  type HoldingKind,
+  type HoldingSystemTotal,
+} from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
 import { STATION_SERVICES, type Universe } from '@/shared/route/universe';
 import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
@@ -361,6 +366,10 @@ const rows = computed<[string, string][]>(() => {
         }),
       ]);
     }
+    const standing = props.mine?.standings?.get(id);
+    if (standing) out.push([t('map.variant.mine.standings'), standing.total.toFixed(2)]);
+    for (const { start, end } of s.skyhooks?.get(id) ?? [])
+      out.push([t('map.color.skyhooks'), `${date(start)} – ${date(end)}`]);
     for (const { type, start } of s.sovCampaigns?.get(id) ?? []) {
       out.push([
         t('map.detail.campaign'),
@@ -371,11 +380,17 @@ const rows = computed<[string, string][]>(() => {
   if (shows('personal')) {
     for (const [kind, totals] of Object.entries(props.mine ?? {})) {
       const row = totals?.get(id);
-      if (row)
+      if (row && isCount(kind as HoldingKind) && !CORPORATION_KINDS.has(kind as HoldingKind))
         out.push([
           t(`map.variant.mine.${kind}`),
           kind === 'assetValue' ? formatCompactPrice(row.total) : String(row.total),
         ]);
+    }
+  }
+  if (shows('corporation')) {
+    for (const kind of CORPORATION_KINDS) {
+      const row = props.mine?.[kind]?.get(id);
+      if (row) out.push([t(`map.variant.mine.${kind}`), String(row.total)]);
     }
   }
   if (shows('industry')) {
