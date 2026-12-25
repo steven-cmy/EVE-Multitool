@@ -580,6 +580,10 @@
       "sovereignty": "Souveränität",
       "personal": "Eigenes"
     },
+    "full": {
+      "enter": "Vollbild",
+      "exit": "Vollbild beenden"
+    },
     "where": {
       "label": "Ansicht",
       "selected": "Auf die Auswahl zentrieren und Ansicht zurücksetzen",

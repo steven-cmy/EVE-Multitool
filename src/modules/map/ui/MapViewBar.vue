@@ -32,6 +32,7 @@
       >
         {{ mode === '2d' ? '2D' : '3D' }}
       </button>
+      <FullButton v-model="full" />
     </div>
   </div>
 </template>
@@ -43,15 +44,17 @@ import { DEFAULT_SCOPES, SCOPE_LOCATION } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import type { MapMode } from '@/shared/route/types';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import FullButton from './FullButton.vue';
 import HudButton from './HudButton.vue';
 import MapCompass from './MapCompass.vue';
 
-/** 图右下角：罗盘、把选中的置中、把角色所在的星系置中、2D 和 3D，和游戏里的星图一样 */
+/** 图右下角：罗盘、把选中的置中、把角色所在的星系置中、2D 和 3D、全屏 */
 defineProps<{
   /** 视角转了多少度；北朝上时为 0 */
   turn: number;
 }>();
 const mode = defineModel<MapMode>('mode', { required: true });
+const full = defineModel<boolean>('full', { required: true });
 const emit = defineEmits<{ go: [system: number]; recenter: []; north: [] }>();
 
 const tokens = useTokenStore();
@@ -103,16 +106,17 @@ const go = async () => {
   width: 32px;
   height: 32px;
   padding: 0;
-  font-size: var(--t-xs);
+  font: inherit;
+  font-size: var(--t-sm);
   font-weight: 700;
   color: #e6ebf3;
   background: rgb(11 15 22 / 0.9);
-  border: 2px solid #4a5568;
-  border-radius: 50%;
+  border: 0;
   cursor: pointer;
 }
 .view-mode:hover {
-  border-color: #aeb7c6;
+  color: #fff;
+  background: rgb(60 70 88 / 0.75);
 }
 .view-mode:focus-visible {
   outline: 2px solid var(--accent);

@@ -580,6 +580,10 @@
       "sovereignty": "Sovereignty",
       "personal": "Personal"
     },
+    "full": {
+      "enter": "Fullscreen",
+      "exit": "Exit fullscreen"
+    },
     "where": {
       "label": "View",
       "selected": "Center on the selection and reset the view",

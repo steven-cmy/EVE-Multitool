@@ -47,7 +47,12 @@ const open = async (page: { x: number; y: number }, name: string, list: Entry[])
   items.value = list;
   show.value = true;
 };
-const close = () => (show.value = false);
+/** 关掉；本来开着时返回 true */
+const close = () => {
+  const was = show.value;
+  show.value = false;
+  return was;
+};
 const onSelect = (key: string | number) => {
   show.value = false;
   const item = items.value[Number(key)];
