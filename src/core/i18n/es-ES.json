@@ -239,7 +239,10 @@
       "normal": "Estándar",
       "larger": "Mayor",
       "largest": "Máximo"
-    }
+    },
+    "trustedHosts": "Sitios web externos de confianza",
+    "trustedHostsNote": "Los enlaces a estos dominios se abren sin aviso. Se guarda solo en este dispositivo.",
+    "removeHost": "Quitar {host}"
   },
   "fitPopover": {
     "failed": "No se pudo cargar el equipamiento",
@@ -343,6 +346,8 @@
     "text": "Este enlace lleva a un sitio web ajeno a esta página cuyo contenido no se ha comprobado. No introduzcas tu cuenta ni tu contraseña en sitios en los que no confíes.",
     "address": "Dirección real",
     "open": "Abrir sitio web",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "trust": "Confiar en {host} y no volver a preguntar",
+    "trustNote": "Solo vale para este dominio, no para sus subdominios. Puedes quitarlo en Ajustes, arriba a la derecha."
   }
 }

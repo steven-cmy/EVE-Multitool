@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { Settings } from '@vicons/tabler';
+import { Settings, X } from '@vicons/tabler';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
+import { trustedHosts, untrustHost } from '@/shared/link/trustedHosts';
 import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES } from '@/core/settings/settings';
 
 // 总设置：只放全站通用的设置；各工具自己的设置留在工具页里
@@ -74,6 +75,25 @@ const languages = langStore.availableLocales();
               <span class="size-name">{{ t(`settings.sizes.${size}`) }}</span>
             </button>
           </div>
+        </div>
+
+        <div v-if="trustedHosts.length" class="field" role="group" :aria-label="t('settings.trustedHosts')">
+          <span class="field-label">{{ t('settings.trustedHosts') }}</span>
+          <ul class="hosts">
+            <li v-for="host in trustedHosts" :key="host">
+              <span class="host">{{ host }}</span>
+              <button
+                type="button"
+                class="remove"
+                :title="t('settings.removeHost', { host })"
+                :aria-label="t('settings.removeHost', { host })"
+                @click="untrustHost(host)"
+              >
+                <n-icon :component="X" size="14" />
+              </button>
+            </li>
+          </ul>
+          <p class="note">{{ t('settings.trustedHostsNote') }}</p>
         </div>
       </section>
     </div>
@@ -194,6 +214,44 @@ const languages = langStore.availableLocales();
 .size-name {
   font-size: var(--t-xs);
   text-align: center;
+}
+
+.hosts {
+  max-height: 9rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  list-style: none;
+}
+
+.hosts li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+}
+
+.host {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--text);
 }
 
 .note {

@@ -239,7 +239,10 @@
       "normal": "标准",
       "larger": "更大",
       "largest": "最大"
-    }
+    },
+    "trustedHosts": "信任的外部网站",
+    "trustedHostsNote": "打开这些域名的链接时不再提醒，只保存在本机。",
+    "removeHost": "移除 {host}"
   },
   "fitPopover": {
     "failed": "装配载入失败",
@@ -343,6 +346,8 @@
     "text": "这个链接指向本站以外的网站，本站没有核实过它的内容。不要在来历不明的网站上输入账号和密码。",
     "address": "实际网址",
     "open": "打开网站",
-    "cancel": "取消"
+    "cancel": "取消",
+    "trust": "信任 {host}，以后不再提醒",
+    "trustNote": "只对这个域名有效，不含子域名。可以在右上角的设置里移除。"
   }
 }
