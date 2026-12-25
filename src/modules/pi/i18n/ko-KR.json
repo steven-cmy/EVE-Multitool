@@ -31,10 +31,10 @@
       "title": "PI 스킬과 그 영향",
       "cc": "커맨드 센터 최대 {level}레벨: CPU {cpu} tf, 전력 {power} MW",
       "colonies": "동시에 최대 {count}개 식민지",
-      "range": "원격 분석으로 {ly}광년 이내 스캔 가능",
-      "rangeNone": "원격 분석 0레벨: 원격 스캔 불가",
-      "customs": "관세 전문화 {level}: 하이섹 관세 −{level}% (\"하이섹 POCO\" 세금 모드에서 사용)",
-      "planetology": "행성지리학과 상급 행성지리학은 스캔 정밀도만 높이며 여기서는 계산 가능한 효과가 없습니다."
+      "range": "@.official:{'official.remoteSensing'}으로 {ly}광년 이내 스캔 가능",
+      "rangeNone": "@.official:{'official.remoteSensing'} 0레벨: 원격 스캔 불가",
+      "customs": "@.official:{'official.customsCodeExpertise'} {level}: 하이섹 관세 −{level}% (\"하이섹 POCO\" 세금 모드에서 사용)",
+      "planetology": "@.official:{'official.planetology'}과 @.official:{'official.advancedPlanetology'}은 스캔 정밀도만 높이며 여기서는 계산 가능한 효과가 없습니다."
     },
     "tax": {
       "rate": "관세율 (%)",
@@ -44,7 +44,7 @@
       "highsec": "하이섹 POCO",
       "viaCc": "커맨드 센터 발사로 수출 (×1.5)",
       "exportTarget": "제품 판매 시 수출세 지불",
-      "highsecNote": "하이섹 POCO: NPC 10% + 플레이어 세율 − 스킬 레벨 = {rate}% (전문성 {level}).",
+      "highsecNote": "하이섹 POCO: NPC 10% + 플레이어 세율 − 스킬 레벨 = {rate}% (@.official:{'official.customsCodeExpertise'} {level}).",
       "note": "수출 수수료 = 기준값 × 세율 (커맨드 센터 발사 시 ×1.5), 수입 수수료 = 기준값 × 세율 × 0.5. 개당 기준값: P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK (SDE와 일치)."
     },
     "recipe": {
@@ -93,7 +93,7 @@
       "rangeJumps": "최대 점프 (0 = 이 성계만)",
       "rangeLy": "최대 광년 (0 = 이 성계만)",
       "load": "행성 불러오기",
-      "useRemote": "내 원격 분석 범위 사용 ({ly}광년)",
+      "useRemote": "내 @.official:{'official.remoteSensing'} 범위 사용 ({ly}광년)",
       "gateNote": "점프는 스타게이트만 따릅니다(웜홀·브리지 제외).",
       "summary": "{systems}개 성계 집계. 식민화할 수 없는 행성(파괴/그을린) {skipped}개는 제외했습니다.",
       "clear": "지우기",

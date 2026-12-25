@@ -20,8 +20,8 @@
       "implantNone": "Нет",
       "burst": "Импульсный оптимизатор",
       "burstNone": "Нет",
-      "burstOptimization": "Mining Laser Optimization (короче цикл)",
-      "burstEfficiency": "Mining Laser Efficiency (меньше потерь)",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'} (короче цикл)",
+      "burstEfficiency": "@.official:{'official.miningLaserEfficiency'} (меньше потерь)",
       "burstStrength": "Множитель силы оптимизатора",
       "burstEstimated": "Сила оптимизатора — оценка, в игре не проверена",
       "hold": "Объём трюма (м³)",
@@ -31,7 +31,7 @@
       "waste": "Шанс потерь · расход облака",
       "wasteNote": "Потери не меняют добычу в час, а лишь быстрее истощают облако: на каждую собранную единицу из облака тратится столько единиц, сколько указывает множитель.",
       "holdFill": "Время заполнения трюма",
-      "needLevel": "Для {name} нужен Добыча газа {level}; у вас {have}, поэтому считается 0 модулей.",
+      "needLevel": "Для {name} нужен @.official:{'official.gasCloudHarvesting'} {level}; у вас {have}, поэтому считается 0 модулей.",
       "noTurret": "У этого корабля нет турельных гнёзд, газочерпатель не установить; используйте харвестер.",
       "noSlot": "У этого корабля нет доступного верхнего слота или навык на уровне 0, модуль не установить."
     }
@@ -79,7 +79,7 @@
       "implantNone": "Нет",
       "burst": "Импульсный оптимизатор",
       "burstNone": "Нет",
-      "burstOptimization": "Mining Laser Optimization (короче цикл)",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'} (короче цикл)",
       "burstStrength": "Множитель силы оптимизатора",
       "extra": "Доп. добыча (м³/ч, дроны и т. п.)",
       "hold": "Рудный отсек (м³)",

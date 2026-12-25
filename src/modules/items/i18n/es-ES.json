@@ -185,7 +185,7 @@
       "item": "Resultado",
       "each": "Se obtiene por unidad",
       "portion": "Un lote son {count} unidades; lo que no llegue a un lote completo no se puede reprocesar.",
-      "scrap": "Se reprocesa con la habilidad «Procesamiento de chatarra»; el rendimiento máximo es del 55 %.",
+      "scrap": "Se reprocesa con la habilidad «@.official:{'official.scrapmetalProcessing'}»; el rendimiento máximo es del 55 %.",
       "gas": "El gas comprimido se descomprime, no se reprocesa; en el proceso se pierde una parte.",
       "open": "Abrir en la herramienta de reprocesado"
     }

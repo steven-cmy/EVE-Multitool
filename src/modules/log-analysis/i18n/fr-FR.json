@@ -146,7 +146,7 @@
       "zero": "{who} : {type} sur {other} est à 0.",
       "low": "{who} : {type} sur {other} est proche de 0.",
       "detail": "Moyenne de {per} GJ par cycle (plein ≈ {full} GJ), {cycles} cycles, {from}–{to} UTC.",
-      "nosHint": "Un nosferatu ne draine normalement que si votre capaciteur est plus bas que celui de la cible ; le vôtre est peut-être simplement plus haut. Les vaisseaux blood raider (comme le Cruor, l’Ashimmu et le Bhaalgorn) ignorent cette limite.",
+      "nosHint": "Un nosferatu ne draine normalement que si votre capaciteur est plus bas que celui de la cible ; le vôtre est peut-être simplement plus haut. Les vaisseaux blood raider (comme le @.official:{'official.cruor'}, l’@.official:{'official.ashimmu'} et le @.official:{'official.bhaalgorn'}) ignorent cette limite.",
       "none": "Rien n’est vidé pour l’instant.",
       "noneOffline": "Aucune cible vidée dans ces journaux."
     },

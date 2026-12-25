@@ -31,10 +31,10 @@
       "title": "PI 技能及其影响",
       "cc": "指挥中心最高 {level} 级：CPU {cpu} tf，电力 {power} MW",
       "colonies": "最多同时 {count} 个殖民地",
-      "range": "遥测感应技术可扫描 {ly} 光年内",
-      "rangeNone": "遥测感应技术 0 级：无法远程扫描",
-      "customs": "海关操作专业理论 {level} 级：高安海关税 −{level}%（用于“高安 POCO”税率模式）",
-      "planetology": "行星学与高级行星学只提高扫描精度，不影响这里的计算。"
+      "range": "@.official:{'official.remoteSensing'}可扫描 {ly} 光年内",
+      "rangeNone": "@.official:{'official.remoteSensing'} 0 级：无法远程扫描",
+      "customs": "@.official:{'official.customsCodeExpertise'} {level} 级：高安海关税 −{level}%（用于“高安 POCO”税率模式）",
+      "planetology": "@.official:{'official.planetology'}与@.official:{'official.advancedPlanetology'}只提高扫描精度，不影响这里的计算。"
     },
     "tax": {
       "rate": "海关税率（%）",
@@ -44,7 +44,7 @@
       "highsec": "高安 POCO",
       "viaCc": "从指挥中心发射出口（×1.5）",
       "exportTarget": "卖出成品时缴出口税",
-      "highsecNote": "高安 POCO：10% NPC 税 + 玩家税 − 技能等级 = {rate}%（海关操作专业理论 {level} 级）。",
+      "highsecNote": "高安 POCO：10% NPC 税 + 玩家税 − 技能等级 = {rate}%（@.official:{'official.customsCodeExpertise'} {level} 级）。",
       "note": "出口费 = 基础价 × 税率（从指挥中心发射再 ×1.5）；进口费 = 基础价 × 税率 × 0.5。每单位基础价：P0 5、P1 400、P2 7,200、P3 60,000、P4 1,200,000 ISK（与 SDE 一致）。"
     },
     "recipe": {
@@ -93,7 +93,7 @@
       "rangeJumps": "最大跳数（0 = 仅本星系）",
       "rangeLy": "最大光年（0 = 仅本星系）",
       "load": "载入行星",
-      "useRemote": "用我的遥测感应技术能扫描的范围（{ly} 光年）",
+      "useRemote": "用我的@.official:{'official.remoteSensing'}能扫描的范围（{ly} 光年）",
       "gateNote": "跳数只按星门计算（不含虫洞和桥）。",
       "summary": "共统计 {systems} 个星系；{skipped} 颗行星不能殖民（破碎 / 烧焦），已忽略。",
       "clear": "清空",

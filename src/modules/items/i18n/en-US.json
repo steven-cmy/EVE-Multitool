@@ -185,7 +185,7 @@
       "item": "Output",
       "each": "Yield per unit",
       "portion": "One portion is {count} units; anything short of a full portion cannot be reprocessed.",
-      "scrap": "It is reprocessed with the Scrapmetal Processing skill, at 55% at most.",
+      "scrap": "It is reprocessed with the @.official:{'official.scrapmetalProcessing'} skill, at 55% at most.",
       "gas": "Compressed gas is decompressed, not reprocessed; some gas is lost in the process.",
       "open": "Open in the reprocessing tool"
     }

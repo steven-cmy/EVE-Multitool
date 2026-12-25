@@ -399,7 +399,7 @@
   },
   "reaction": {
     "title": "Reaktionen",
-    "subtitle": "Reaktionsformeln in einer Athanor oder Tatara: Materialien, Zeit, Auftragsgebühr, Gewinn und ISK pro Stunde, mit Rigs, Skills und mehrstufigen Ketten (Mondmaterial → Komposite → fortgeschrittene Komponentenmaterialien).",
+    "subtitle": "Reaktionsformeln in einer @.official:{'official.athanor'} oder @.official:{'official.tatara'}: Materialien, Zeit, Auftragsgebühr, Gewinn und ISK pro Stunde, mit Rigs, Skills und mehrstufigen Ketten (Mondmaterial → Komposite → fortgeschrittene Komponentenmaterialien).",
     "formula": "Reaktionsformel",
     "notReaction": "Dieser Bauplan hat keine Reaktionsaktivität.",
     "empty": "Wähle eine Reaktionsformel oder öffne das Werkzeug über eine Gegenstandsseite.",
@@ -447,7 +447,7 @@
     "salesTax": "Verkaufssteuer (%)",
     "brokerFee": "Maklergebühr (%)",
     "costIndexName": "Reaktion",
-    "structureBonus": "Strukturzeit ×{time} (SDE; Athanor hat keinen Reaktionsbonus, Tatara ×0,75); Reactions-Skill {skill}% Zeit pro Stufe",
+    "structureBonus": "Strukturzeit ×{time} (SDE; @.official:{'official.athanor'} hat keinen Reaktionsbonus, @.official:{'official.tatara'} ×0,75); @.official:{'official.reactions'}-Skill {skill}% Zeit pro Stufe",
     "security": "Systemsicherheit: {klass} ({status}); Reaktor-Rigs skalieren ×1,0 in Low-Sec und ×1,1 in Null-Sec und lassen sich in High-Sec nicht einbauen",
     "rigLine": "{name}: Zeit {time}%, Material {material}%, hier skaliert ×{mult}",
     "setupNote": "Ein Rig wirkt nur auf Reaktionen seines Typs (Composite / Hybrid / Biochemical); L-Set-Rigs decken alle drei ab."
@@ -628,7 +628,7 @@
       "depth": "Kette zu tief, wird stattdessen gekauft: {name}.",
       "missingPrice": "Kein Preis: {name}.",
       "noRecipe": "Kein Rezept, nur kaufbar: {name}.",
-      "reactionBlocked": "In der gewählten Anlage nicht reagierbar (Athanor oder Tatara nötig): {name}.",
+      "reactionBlocked": "In der gewählten Anlage nicht reagierbar (@.official:{'official.athanor'} oder @.official:{'official.tatara'} nötig): {name}.",
       "iterations": "Der Bedarf konvergierte nicht innerhalb von {limit} Iterationen.",
       "unknownSkill": "Skilldaten fehlen: {name}.",
       "zeroProbability": "Erfindungschance ist 0, wird stattdessen gekauft: {name}.",
@@ -652,11 +652,11 @@
       },
       "structure": {
         "npc": "NPC-Station",
-        "raitaru": "Raitaru",
-        "azbel": "Azbel",
-        "sotiyo": "Sotiyo",
-        "athanor": "Athanor",
-        "tatara": "Tatara"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "Anlagenprofile",
       "profile": "Profil",
@@ -711,7 +711,7 @@
       "methodLabel": "Preismethode",
       "salesTaxOverride": "Verkaufssteuer überschreiben (%)",
       "brokerOverride": "Maklergebühr überschreiben (%)",
-      "feeNote": "Leer lassen: Schätzung aus Accounting und Broker Relations (Schätzung: Struktur und Ansehen nicht enthalten)."
+      "feeNote": "Leer lassen: Schätzung aus @.official:{'official.accounting'} und @.official:{'official.brokerRelations'} (Schätzung: Struktur und Ansehen nicht enthalten)."
     },
     "opt": {
       "title": "Optimierung",
@@ -863,7 +863,7 @@
       "colRounds": "Runden",
       "colFinish": "Fertig in",
       "occupied": "Von laufenden ESI-Aufträgen belegte Slots",
-      "slotNote": "Zellen: zugewiesene Aufträge / Slots gesamt (▣ = durch laufende Aufträge belegt). Slots = 1 + Skillstufen (Fertigung: Mass Production + Advanced Mass Production; Forschung: Laboratory Operation + Advanced Laboratory Operation; Reaktionen: Mass Reactions + Advanced Mass Reactions). Schätzung: übliche Spielregel, hier nicht im Spiel geprüft. Der erste Charakter bestimmt Basiszeit und Steuer-Skills des Plans.",
+      "slotNote": "Zellen: zugewiesene Aufträge / Slots gesamt (▣ = durch laufende Aufträge belegt). Slots = 1 + Skillstufen (Fertigung: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}; Forschung: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}; Reaktionen: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Schätzung: übliche Spielregel, hier nicht im Spiel geprüft. Der erste Charakter bestimmt Basiszeit und Steuer-Skills des Plans.",
       "slotMissing": "{n} Slot-Skill(s) wurden in der SDE nicht gefunden und zählen als Stufe 0.",
       "login": "Melde dich an, um Skills und laufende Aufträge deiner Charaktere per ESI zu lesen (nur lesend). Manuelle und voreingestellte Charaktere funktionieren ohne Anmeldung.",
       "noEsiMember": "Kein ESI-Charakter gewählt: Laufende Aufträge werden nur für ESI-Profile gelesen. Manuelle und voreingestellte Charaktere haben alle Slots frei.",

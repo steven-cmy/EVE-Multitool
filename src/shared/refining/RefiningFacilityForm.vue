@@ -2,11 +2,9 @@
 /** 在哪里精炼：设施、改装件、植入体、税率。精炼页和生产计划共用同一份设置 */
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useOfficialText } from '@/shared/names/useOfficialText';
 import { refiningTax, useRefiningSettings } from './settings';
 
 const i18n = useI18n();
-const officialText = useOfficialText();
 const store = useRefiningSettings();
 const params = computed(() => store.params);
 const npc = computed(() => params.value.facility === 'npc');
@@ -19,8 +17,8 @@ const taxPercent = computed({
 
 const facilityOptions = computed(() => [
   { value: 'npc', label: i18n.t('reprocess.facilityNpc') },
-  { value: 'athanor', label: officialText('reprocess.facilityAthanor') },
-  { value: 'tatara', label: officialText('reprocess.facilityTatara') },
+  { value: 'athanor', label: i18n.t('reprocess.facilityAthanor') },
+  { value: 'tatara', label: i18n.t('reprocess.facilityTatara') },
   { value: 'upwell', label: i18n.t('reprocess.facilityUpwell') },
 ]);
 const stationEfficiencyOptions = [0.5, 0.4, 0.3].map((value) => ({ value, label: `${Math.round(value * 100)}%` }));

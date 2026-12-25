@@ -146,7 +146,7 @@
       "zero": "{who}: {type} on {other} is 0.",
       "low": "{who}: {type} on {other} is near 0.",
       "detail": "Average {per} GJ per cycle (full ≈ {full} GJ), {cycles} cycles, {from}–{to} UTC.",
-      "nosHint": "A nosferatu normally drains only when your capacitor is lower than the target, so your own capacitor may simply be higher. Blood Raider ships (such as the Cruor, Ashimmu and Bhaalgorn) ignore this limit.",
+      "nosHint": "A nosferatu normally drains only when your capacitor is lower than the target, so your own capacitor may simply be higher. Blood Raider ships (such as the @.official:{'official.cruor'}, @.official:{'official.ashimmu'} and @.official:{'official.bhaalgorn'}) ignore this limit.",
       "none": "Nothing drained dry right now.",
       "noneOffline": "No drained-dry targets found in these logs."
     },

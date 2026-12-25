@@ -23,9 +23,9 @@
     - 单个数字：外层加 `busy-values`，在算时再加 `is-busy`；每个数字的元素加 `busy-num`，数字本身要包一层标签（`PriceText` 或 `<span>`）。
     - 表格、图、清单：用 `<BusyArea :busy="…">` 包住，每块一个大转圈，不要逐格转。
     - 一次计算超过约 0.1 秒的，用 `useSettled({ 结果 }, { initial, steps, lazy, hold })` 分段算，页面不会卡住：算完前看到的是上一次的整套结果，连着改只算最后一次。每一项都是一个 `computed`，单项很久的要再拆开放进 `steps`；`hold` 用来在重新取价格时先不换结果。返回的 `busy` 接到上面两种显示。例子见 `src/modules/industry/store/usePlan.ts`。
-11. 官方名称（物品、星系、分组、属性名、势力、技能等）和界面文字分开取语言：设置里的“重要名称”可以让官方名称显示英文，界面文字不变。
-    - 名称：`pickLocale(names, langStore.getNameLang())`；搜索行用 `searchRowName`、`systemRowName`，语言也传 `getNameLang()`。描述、加成说明、单位用 `pickText(text, langStore.getShortLocale())`；数字、日期的格式也用界面语言。一个文件里两种都要时，变量名用 `lang`（名称）和 `uiLang`（界面）。
+11. 官方名称（物品、分组、星系、天体、势力、技能等专有名称）和界面文字分开取语言：设置里的“重要名称”可以让官方名称显示英文，界面文字不变。
+    - 名称：`pickLocale(names, langStore.getNameLang())`；搜索行用 `searchRowName`、`systemRowName`，语言也传 `getNameLang()`。属性名、效果名、描述、加成说明、单位不算，用 `pickText(text, langStore.getShortLocale())`；数字、日期的格式也用界面语言。一个文件里两种都要时，变量名用 `lang`（名称）和 `uiLang`（界面）。
     - 不要把取好的名称存成字符串留着用，存 ID 或多语言对象，显示时再取，否则切换设置后还是旧的语言。
-    - 拼出来的名称（例如行星名）各语言都拼一份，做成多语言对象再 `pickLocale`。写在 i18n 文案里的官方名称用 `useOfficialText`（`src/shared/names/useOfficialText.ts`）。
-    - 悬停显示原文是全站统一的（`src/shared/names/OriginalNameTip.vue`，放在 App 里），按上面取名称就有，不用自己加，也不要为它改掉原有的提示。只有图标的地方把名称写进 `title` 或 `alt`；画在 canvas 上的用 `setDrawnText` 报出文字和位置；不是 naive-ui 的浮层加 `data-popup`，原文提示会避开它。
+    - 拼出来的名称（例如行星名）各语言都拼一份，做成多语言对象再 `pickLocale`。写在 i18n 文案里的官方名称（整条或句子里的一段）放进核心文案的 `official`，各语言的文案里写 `@.official:{'official.<key>'}` 引用它，其余照常用 `t`。
+    - 悬停显示原文是全站统一的（`src/shared/names/OriginalNameTip.vue`，放在 App 里），按上面取名称就有，不用自己加，也不要为它改掉原有的提示。只有图标的地方把名称写进 `title` 或 `alt`；画在 canvas 上的用 `setDrawnText` 报出文字和位置；不是 naive-ui 的浮层加 `data-popup`，原文提示会避开它。元素自己的弹窗里已经写了原文的（例如装配页的 `ItemTooltip`），在元素上加 `data-own-names`，就不会再弹一个。
     - 选项里有官方名称的 `n-select filterable` 加 `:filter="filterByName"`（`src/shared/names/filterByName.ts`），输入原文或英文都能找到；远程搜索的要自己支持两种。

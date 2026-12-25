@@ -185,7 +185,7 @@
       "item": "Ergebnis",
       "each": "Ertrag pro Einheit",
       "portion": "Eine Charge umfasst {count} Einheiten; ein Rest unter einer vollen Charge kann nicht aufbereitet werden.",
-      "scrap": "Die Aufbereitung nutzt den Skill „Scrapmetal Processing“; die Ausbeute beträgt höchstens 55 %.",
+      "scrap": "Die Aufbereitung nutzt den Skill „@.official:{'official.scrapmetalProcessing'}“; die Ausbeute beträgt höchstens 55 %.",
       "gas": "Komprimiertes Gas wird dekomprimiert, nicht aufbereitet; dabei geht ein Teil verloren.",
       "open": "In der Wiederaufbereitung öffnen"
     }

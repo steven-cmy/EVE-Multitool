@@ -399,7 +399,7 @@
   },
   "reaction": {
     "title": "Reactions",
-    "subtitle": "Run reaction formulas in an Athanor or Tatara: materials, time, job fee, profit and ISK per hour, with rigs, skills and multi-step chains (moon goo → composites → advanced component materials).",
+    "subtitle": "Run reaction formulas in an @.official:{'official.athanor'} or @.official:{'official.tatara'}: materials, time, job fee, profit and ISK per hour, with rigs, skills and multi-step chains (moon goo → composites → advanced component materials).",
     "formula": "Reaction formula",
     "notReaction": "This blueprint has no reaction activity.",
     "empty": "Select a reaction formula, or open one from an item page.",
@@ -447,7 +447,7 @@
     "salesTax": "Sales tax (%)",
     "brokerFee": "Broker fee (%)",
     "costIndexName": "Reaction",
-    "structureBonus": "Structure time ×{time} (SDE; Athanor has no reaction bonus, Tatara ×0.75); Reactions skill {skill}% time per level",
+    "structureBonus": "Structure time ×{time} (SDE; @.official:{'official.athanor'} has no reaction bonus, @.official:{'official.tatara'} ×0.75); @.official:{'official.reactions'} skill {skill}% time per level",
     "security": "System security: {klass} ({status}); reactor rigs scale ×1.0 in low-sec and ×1.1 in null-sec, and cannot be fitted in high-sec",
     "rigLine": "{name}: time {time}%, materials {material}%, scaled ×{mult} here",
     "setupNote": "A rig only helps reactions of its own type (Composite / Hybrid / Biochemical); L-Set rigs cover all three."
@@ -628,7 +628,7 @@
       "depth": "Production chain too deep to expand further, bought instead: {name}.",
       "missingPrice": "No price: {name}.",
       "noRecipe": "No recipe, can only be bought: {name}.",
-      "reactionBlocked": "Cannot be reacted in the chosen facility (Athanor or Tatara needed): {name}.",
+      "reactionBlocked": "Cannot be reacted in the chosen facility (@.official:{'official.athanor'} or @.official:{'official.tatara'} needed): {name}.",
       "iterations": "Demand was still changing after {limit} iterations, so results may be inaccurate.",
       "unknownSkill": "Skill data missing: {name}.",
       "zeroProbability": "Invention chance is 0, bought instead: {name}.",
@@ -652,11 +652,11 @@
       },
       "structure": {
         "npc": "NPC station",
-        "raitaru": "Raitaru",
-        "azbel": "Azbel",
-        "sotiyo": "Sotiyo",
-        "athanor": "Athanor",
-        "tatara": "Tatara"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "Facility profiles",
       "profile": "Profile",
@@ -711,7 +711,7 @@
       "methodLabel": "Price method",
       "salesTaxOverride": "Sales tax override (%)",
       "brokerOverride": "Broker fee override (%)",
-      "feeNote": "Leave empty to estimate from the Accounting and Broker Relations skills (an estimate: structure and standing changes are not included)."
+      "feeNote": "Leave empty to estimate from the @.official:{'official.accounting'} and @.official:{'official.brokerRelations'} skills (an estimate: structure and standing changes are not included)."
     },
     "opt": {
       "title": "Optimization",
@@ -863,7 +863,7 @@
       "colRounds": "Rounds",
       "colFinish": "Done in",
       "occupied": "Slots taken by running ESI jobs",
-      "slotNote": "Cells: assigned jobs / total slots (▣ = taken by running jobs). Slots = 1 + skill levels (manufacturing: Mass Production + Advanced Mass Production; science: Laboratory Operation + Advanced Laboratory Operation; reactions: Mass Reactions + Advanced Mass Reactions). Estimate: the usual in-game rule, not verified in game here. The first character sets the base time and tax skills of the plan.",
+      "slotNote": "Cells: assigned jobs / total slots (▣ = taken by running jobs). Slots = 1 + skill levels (manufacturing: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}; science: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}; reactions: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Estimate: the usual in-game rule, not verified in game here. The first character sets the base time and tax skills of the plan.",
       "slotMissing": "{n} slot skill(s) were not found in the SDE and count as level 0.",
       "login": "Log in to read your characters’ skills and running jobs from ESI (read-only). Manual and preset characters work without logging in.",
       "noEsiMember": "No ESI character is selected: running jobs are only read for ESI-based profiles. Manual and preset characters have all slots free.",

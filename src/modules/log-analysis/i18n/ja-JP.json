@@ -146,7 +146,7 @@
       "zero": "{who}：{other} への{type}が 0 です。",
       "low": "{who}：{other} への{type}がほぼ 0 です。",
       "detail": "1サイクル平均 {per} GJ（満額 約 {full} GJ）、{cycles} サイクル、{from}–{to} UTC。",
-      "nosHint": "ノスフェラトゥは通常、自分のキャパシタが相手より低い時だけ吸収できます。自分の方が高いだけかもしれません。ブラッドレイダーの艦船（クルール、アシッムー、バールゴーンなど）にはこの制限がありません。",
+      "nosHint": "ノスフェラトゥは通常、自分のキャパシタが相手より低い時だけ吸収できます。自分の方が高いだけかもしれません。ブラッドレイダーの艦船（@.official:{'official.cruor'}、@.official:{'official.ashimmu'}、@.official:{'official.bhaalgorn'}など）にはこの制限がありません。",
       "none": "今は枯渇していません。",
       "noneOffline": "このログに枯渇した対象はありません。"
     },

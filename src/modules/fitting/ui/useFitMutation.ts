@@ -7,7 +7,6 @@ import {
   getDogmaUnits,
   getTypeDogma,
   loadMutaplasmids,
-  pickLocale,
   pickText,
   type Mutaplasmid,
 } from '@/core/sde';
@@ -305,7 +304,7 @@ export function useFitMutation(deps: FitMutationDeps) {
         return {
           ...range,
           label:
-            pickLocale(attribute?.displayName, lang.value) ||
+            pickText(attribute?.displayName, uiLang.value) ||
             attribute?.name ||
             String(range.attribute),
           unitID: attribute?.unitID,

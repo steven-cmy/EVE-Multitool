@@ -31,10 +31,10 @@
       "title": "PI skills and what they change",
       "cc": "Command center up to level {level}: CPU {cpu} tf, power {power} MW",
       "colonies": "Up to {count} colonies at once",
-      "range": "Remote Sensing scans within {ly} ly",
-      "rangeNone": "Remote Sensing level 0: cannot scan remotely",
-      "customs": "Customs Code Expertise {level}: high-sec customs tax −{level}% (used in the \"High-sec POCO\" tax mode)",
-      "planetology": "Planetology and Advanced Planetology only improve scan precision; they have no calculable effect here."
+      "range": "@.official:{'official.remoteSensing'} scans within {ly} ly",
+      "rangeNone": "@.official:{'official.remoteSensing'} level 0: cannot scan remotely",
+      "customs": "@.official:{'official.customsCodeExpertise'} {level}: high-sec customs tax −{level}% (used in the \"High-sec POCO\" tax mode)",
+      "planetology": "@.official:{'official.planetology'} and @.official:{'official.advancedPlanetology'} only improve scan precision; they have no calculable effect here."
     },
     "tax": {
       "rate": "Customs tax (%)",
@@ -44,7 +44,7 @@
       "highsec": "High-sec POCO",
       "viaCc": "Export by command-center launch (×1.5)",
       "exportTarget": "Pay export tax when selling the product",
-      "highsecNote": "High-sec POCO: 10% NPC + your player tax − skill level = {rate}% (Customs Code Expertise {level}).",
+      "highsecNote": "High-sec POCO: 10% NPC + your player tax − skill level = {rate}% (@.official:{'official.customsCodeExpertise'} {level}).",
       "note": "Export fee = base value × rate (× 1.5 from a command center); import fee = base value × rate × 0.5. Base value per unit: P0 5, P1 400, P2 7,200, P3 60,000, P4 1,200,000 ISK (matches the SDE)."
     },
     "recipe": {
@@ -93,7 +93,7 @@
       "rangeJumps": "Max jumps (0 = this system)",
       "rangeLy": "Max light years (0 = this system)",
       "load": "Load planets",
-      "useRemote": "Use my Remote Sensing range ({ly} ly)",
+      "useRemote": "Use my @.official:{'official.remoteSensing'} range ({ly} ly)",
       "gateNote": "Jumps follow stargates only (no wormholes or bridges).",
       "summary": "{systems} systems counted; {skipped} planets cannot be colonized (shattered or scorched) and are ignored.",
       "clear": "Clear",

@@ -1,4 +1,5 @@
 import { loadSettings } from '@/core/settings/settings';
+import { officialText } from './officialText';
 import { createI18n, type LocaleMessages, type VueMessageType } from 'vue-i18n';
 
 export const DEFAULT_LOCALE = 'en-US';
@@ -53,12 +54,18 @@ const getLocale = (): string => {
   return DEFAULT_LOCALE;
 };
 
+const officialNames = (locale: string) =>
+  (i18n.global.getLocaleMessage(locale) as { official?: Record<string, string> }).official;
+
 const i18n = createI18n({
   legacy: false,
   locale: getLocale(),
   fallbackLocale: DEFAULT_LOCALE,
   messages: {} as Record<string, LocaleMessages<VueMessageType>>,
   globalInjection: true,
+  modifiers: {
+    official: (value: unknown): string => officialText(String(value), i18n.global.locale.value, officialNames),
+  },
 });
 
 const loading = new Map<string, Promise<void>>();

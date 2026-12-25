@@ -31,10 +31,10 @@
       "title": "PI-Fertigkeiten und ihre Wirkung",
       "cc": "Kommandozentrale bis Stufe {level}: CPU {cpu} tf, Energie {power} MW",
       "colonies": "Bis zu {count} Kolonien gleichzeitig",
-      "range": "Remote Sensing scannt im Umkreis von {ly} LJ",
-      "rangeNone": "Remote Sensing Stufe 0: kein Fernscan möglich",
-      "customs": "Customs Code Expertise {level}: Zollsteuer im Hochsec −{level} % (im Modus „Hochsec-POCO“)",
-      "planetology": "Planetology und Advanced Planetology verbessern nur die Scangenauigkeit; hier ohne berechenbare Wirkung."
+      "range": "@.official:{'official.remoteSensing'} scannt im Umkreis von {ly} LJ",
+      "rangeNone": "@.official:{'official.remoteSensing'} Stufe 0: kein Fernscan möglich",
+      "customs": "@.official:{'official.customsCodeExpertise'} {level}: Zollsteuer im Hochsec −{level} % (im Modus „Hochsec-POCO“)",
+      "planetology": "@.official:{'official.planetology'} und @.official:{'official.advancedPlanetology'} verbessern nur die Scangenauigkeit; hier ohne berechenbare Wirkung."
     },
     "tax": {
       "rate": "Zollsatz (%)",
@@ -44,7 +44,7 @@
       "highsec": "Hochsec-POCO",
       "viaCc": "Export per Kommandozentrale-Start (×1,5)",
       "exportTarget": "Exportsteuer beim Verkauf des Produkts zahlen",
-      "highsecNote": "Hochsec-POCO: 10 % NPC + Spielersteuer − Fertigkeitsstufe = {rate} % (Customs Code Expertise {level}).",
+      "highsecNote": "Hochsec-POCO: 10 % NPC + Spielersteuer − Fertigkeitsstufe = {rate} % (@.official:{'official.customsCodeExpertise'} {level}).",
       "note": "Exportgebühr = Basiswert × Satz (×1,5 ab Kommandozentrale); Importgebühr = Basiswert × Satz × 0,5. Basiswert je Einheit: P0 5, P1 400, P2 7.200, P3 60.000, P4 1.200.000 ISK (entspricht dem SDE)."
     },
     "recipe": {

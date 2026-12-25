@@ -9,7 +9,7 @@
     <ul v-if="rows.length" :class="{ scale, long: rows.length > 15 }">
       <li v-for="[color, text] in rows" :key="text">
         <span class="swatch" :style="{ background: color }" />
-        {{ text.startsWith('map.') ? labelOf(text) : text }}
+        {{ text.startsWith('map.') ? $t(text) : text }}
       </li>
     </ul>
     <p v-for="note in notes" :key="note" class="note" data-test="merge-note">{{ $t(note) }}</p>
@@ -18,7 +18,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useMapText } from './useMapText';
 import { CAMP_COLOR, type CAMP_KINDS } from '../domain/camps';
 
 /** 图左下角的图例；数值型的画成一条色条，高的在上 */
@@ -28,7 +27,6 @@ const props = defineProps<{
   camps: readonly (typeof CAMP_KINDS)[number][];
   notes: readonly string[];
 }>();
-const labelOf = useMapText();
 const rows = computed(() => (props.scale ? [...props.entries].reverse() : props.entries));
 </script>
 

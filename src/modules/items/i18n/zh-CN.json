@@ -185,7 +185,7 @@
       "item": "产物",
       "each": "每个得到",
       "portion": "每份 {count} 个，不足一份的部分不能精炼。",
-      "scrap": "它用“碎铁处理技术”技能精炼，产率最高 55%。",
+      "scrap": "它用“@.official:{'official.scrapmetalProcessing'}”技能精炼，产率最高 55%。",
       "gas": "高密度气云通过解压得到产物，不是精炼；解压会有损耗。",
       "open": "在精炼页打开"
     }

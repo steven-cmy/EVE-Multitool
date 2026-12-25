@@ -188,7 +188,6 @@ const open = reactive<Record<string, boolean>>({
 </script>
 
 <script setup lang="ts">
-import { useOfficialText } from '@/shared/names/useOfficialText';
 import { computed, onMounted, ref } from 'vue';
 import type { DropdownOption } from 'naive-ui';
 import { getSearchRowMap, searchRowName } from '@/core/sde';
@@ -249,7 +248,6 @@ const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 const conditions = props.conditions;
 const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
 
-const officialText = useOfficialText();
 const lang = computed(() => useLanguageStore().getNameLang());
 /** 弹药名称：打开菜单时从 SDE 读 */
 const ammoNames = ref(new Map<number, string>());
@@ -270,7 +268,7 @@ const loadAmmoNames = async () => {
 
 const damageLabel = (key: string): string => {
   if (key.startsWith('npc:')) {
-    return officialText(`fitting.conditions.npc.${key.slice(4)}`);
+    return i18n.t(`fitting.conditions.npc.${key.slice(4)}`);
   }
   if (key.startsWith('ammo:')) {
     const typeID = Number(key.slice(5));

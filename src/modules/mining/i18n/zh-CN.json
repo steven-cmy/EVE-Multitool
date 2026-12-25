@@ -20,8 +20,8 @@
       "implantNone": "无",
       "burst": "指挥脉冲波",
       "burstNone": "无",
-      "burstOptimization": "采矿激光器优化（缩短周期）",
-      "burstEfficiency": "采矿激光器效率（降低残渣）",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'}（缩短周期）",
+      "burstEfficiency": "@.official:{'official.miningLaserEfficiency'}（降低残渣）",
       "burstStrength": "脉冲波强度倍数",
       "burstEstimated": "脉冲波强度为估算，未与游戏核对",
       "hold": "舱容量 (m³)",
@@ -31,7 +31,7 @@
       "waste": "残渣几率 · 云消耗倍数",
       "wasteNote": "残渣不影响每小时采到的量，只让气云消耗得更快：每采到 1 单位，云里实际消耗“倍数”个单位。",
       "holdFill": "装满一舱需要",
-      "needLevel": "{name} 需要气云采集理论 {level} 级，当前 {have} 级，暂按 0 个模块计算。",
+      "needLevel": "{name} 需要@.official:{'official.gasCloudHarvesting'} {level} 级，当前 {have} 级，暂按 0 个模块计算。",
       "noTurret": "该舰船没有炮台，不能装气云铲，请改用采集器。",
       "noSlot": "该舰船没有可用高槽，或技能等级为 0，无法装采集模块。"
     }
@@ -79,7 +79,7 @@
       "implantNone": "无",
       "burst": "指挥脉冲波",
       "burstNone": "无",
-      "burstOptimization": "采矿激光器优化（缩短周期）",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'}（缩短周期）",
       "burstStrength": "脉冲波强度倍数",
       "extra": "额外产量（m³/小时，无人机等）",
       "hold": "矿舱容量 (m³)",
