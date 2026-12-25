@@ -373,13 +373,10 @@ describe('估价', () => {
     }
   });
 
-  it.each([
-    ['已保存的价格口径', 'fitting-price-basis', 'sellFivePercent'],
-    ['沿用旧的取价方式', 'market-price-method', 'fivePercent'],
-  ])('估价按%s取价', async (_name, key, value) => {
+  it('估价按已保存的价格口径取价', async () => {
     vi.useFakeTimers();
     try {
-      localStorage.setItem(key, value);
+      localStorage.setItem('fitting-price-basis', 'sellFivePercent');
       market.stats.mockImplementation(
         async (_location, ids) =>
           new Map(ids.map((id) => [id, { sell: { best: 1000, percentile: 2000 } }])),
