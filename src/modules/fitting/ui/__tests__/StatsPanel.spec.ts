@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import i18n from '@/core/i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
@@ -28,7 +29,7 @@ const render = () => {
   i18n.global.locale.value = 'en-US';
   return mount(StatsPanel, {
     props: { stats, conditions: useConditions() },
-    global: { plugins: [i18n] },
+    global: { plugins: [createPinia(), i18n] },
   });
 };
 
@@ -92,7 +93,7 @@ describe('StatsPanel', () => {
         } as unknown as FitStats,
         conditions,
       },
-      global: { plugins: [i18n] },
+      global: { plugins: [createPinia(), i18n] },
     });
     const text = wrapper.text();
     expect(text).toContain('Full power');
@@ -121,7 +122,7 @@ describe('StatsPanel', () => {
         conditions: useConditions(),
         core,
       },
-      global: { plugins: [i18n] },
+      global: { plugins: [createPinia(), i18n] },
     });
     expect(wrapper.text()).toContain('Not installed');
     await wrapper.setProps({ core: { ...core, installed: true } });
@@ -142,7 +143,7 @@ describe('StatsPanel 反应装甲开关', () => {
     i18n.global.locale.value = 'en-US';
     const wrapper = mount(StatsPanel, {
       props: { stats, conditions: useConditions(), showReactive: true },
-      global: { plugins: [i18n] },
+      global: { plugins: [createPinia(), i18n] },
     });
     const toggle = wrapper.find('.stats-reactive');
     expect(toggle.exists()).toBe(true);
@@ -159,7 +160,7 @@ describe('StatsPanel 伤害类型菜单', () => {
     const conditions = useConditions();
     const wrapper = mount(StatsPanel, {
       props: { stats, conditions },
-      global: { plugins: [i18n] },
+      global: { plugins: [createPinia(), i18n] },
     });
     const dropdown = wrapper
       .findAllComponents({ name: 'Dropdown' })
