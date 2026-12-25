@@ -6,6 +6,7 @@
         :options="presetOptions"
         size="small"
         filterable
+        :filter="filterByName"
         class="pick"
         :aria-label="$t('overview.presets.pick')"
         @update:value="(name: string) => emit('select', name)"
@@ -126,6 +127,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

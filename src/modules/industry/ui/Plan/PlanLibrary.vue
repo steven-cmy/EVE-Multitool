@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
@@ -305,6 +306,7 @@ const errorText = (kind: 'blueprints' | 'assets') => {
             multiple
             clearable
             filterable
+            :filter="filterByName"
             max-tag-count="responsive"
             size="small"
             :placeholder="i18n.t('plan.lib.locationsAll')"

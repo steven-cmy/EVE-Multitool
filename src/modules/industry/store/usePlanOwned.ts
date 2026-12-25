@@ -45,7 +45,7 @@ export function usePlanOwned() {
   const characters = useCharacterStore();
 
   const language = useLanguageStore();
-  const lang = computed(() => language.getShortLocale() ?? 'en');
+  const lang = computed(() => language.getNameLang());
   const accounts = computed(() => tokens.characters);
   /** 参与的角色：勾选的已登录角色；没勾选就用当前角色 */
   const selectedIds = computed(() => {

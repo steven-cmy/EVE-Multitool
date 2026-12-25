@@ -185,7 +185,7 @@
             <span>{{ i18n.t('appraisal.totalVolume') }}</span>
             <b class="num appraisal-volume"
               ><CopyValue :value="totalVolume"
-                >{{ totalVolume.toLocaleString(lang, { maximumFractionDigits: 2 }) }} m³</CopyValue
+                >{{ totalVolume.toLocaleString(uiLang, { maximumFractionDigits: 2 }) }} m³</CopyValue
               ></b
             >
           </div>
@@ -235,7 +235,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { NRadioButton, NRadioGroup } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
@@ -328,7 +328,9 @@ const NAME_COLUMN_WIDTH = 240;
 const i18n = useI18n();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const saved = loadAppraisalSession();
 const text = ref(saved.text);
@@ -434,7 +436,7 @@ const adjusted = computed(() => coefficient.value !== DEFAULT_COEFFICIENT);
 const scaled = (value: number): number => applyCoefficient(value, coefficient.value);
 const formatCoefficient = (value: number | null): string => (value === null ? '' : String(value));
 const coefficientText = computed(() =>
-  coefficient.value.toLocaleString(lang.value, { maximumFractionDigits: 2 }),
+  coefficient.value.toLocaleString(uiLang.value, { maximumFractionDigits: 2 }),
 );
 /** 价格列和合计的标题：用了系数时加上「×90%」 */
 const priceTitle = (title: string): string =>
@@ -467,7 +469,7 @@ const tag = (text: string, title?: string) => h('span', { class: 'appraisal-tag'
 /** 合同挂价行的标注：几单、BPC 是否放宽了 ME / TE、深渊装备不区分属性；悬停给快照时间 */
 const contractTagText = (row: AppraisalRow): string => {
   const contract = row.contract!;
-  const n = contract.n.toLocaleString(lang.value);
+  const n = contract.n.toLocaleString(uiLang.value);
   if (row.kind === 'bpc') {
     return i18n.t(contract.basis === 'exact' ? 'appraisal.contractTagBpc' : 'appraisal.contractTagBpcAny', {
       runs: row.bpcRuns ?? 1,
@@ -478,8 +480,8 @@ const contractTagText = (row: AppraisalRow): string => {
 };
 const contractTagTitle = (row: AppraisalRow): string =>
   i18n.t('appraisal.contractTitle', {
-    time: new Date(row.contract!.snapshotAt).toLocaleString(lang.value),
-    n: row.contract!.n.toLocaleString(lang.value),
+    time: new Date(row.contract!.snapshotAt).toLocaleString(uiLang.value),
+    n: row.contract!.n.toLocaleString(uiLang.value),
   });
 const contractTag = (row: AppraisalRow) =>
   row.contract ? tag(contractTagText(row), contractTagTitle(row)) : undefined;
@@ -496,8 +498,8 @@ const shortText = (side: 'buy' | 'sell', row: AppraisalRow): string | undefined 
     return undefined;
   }
   return i18n.t(side === 'buy' ? 'appraisal.shortBuy' : 'appraisal.shortSell', {
-    filled: fill.filled.toLocaleString(lang.value),
-    quantity: row.quantity.toLocaleString(lang.value),
+    filled: fill.filled.toLocaleString(uiLang.value),
+    quantity: row.quantity.toLocaleString(uiLang.value),
   });
 };
 
@@ -524,15 +526,15 @@ const unitCell = (side: 'buy' | 'sell', row: AppraisalRow, value: number) => {
   if (!delta || !regional) {
     return cell;
   }
-  const percentText = delta.percent.toLocaleString(lang.value, {
+  const percentText = delta.percent.toLocaleString(uiLang.value, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
   const title = i18n.t(delta.direction === 'up' ? 'appraisal.regionalAbove' : 'appraisal.regionalBelow', {
     percent: percentText,
-    average: regional.average.toLocaleString(lang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    average: regional.average.toLocaleString(uiLang.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     date: regional.date,
-    volume: regional.volume.toLocaleString(lang.value),
+    volume: regional.volume.toLocaleString(uiLang.value),
   });
   return h('div', { class: 'appraisal-unit' }, [
     cell,
@@ -555,7 +557,7 @@ const allColumns = computed(() => [
     title: i18n.t('appraisal.column.name'),
     key: 'name',
     minWidth: NAME_COLUMN_WIDTH,
-    sorter: (a: AppraisalRow, b: AppraisalRow) => a.name.localeCompare(b.name),
+    sorter: (a: AppraisalRow, b: AppraisalRow) => rowName(a).localeCompare(rowName(b)),
     render: (row: AppraisalRow) => h('div', { class: 'appraisal-name' }, [
       h(
         RouterLink,
@@ -563,7 +565,7 @@ const allColumns = computed(() => [
           to: { name: 'types-showinfo', params: { typeid: row.typeID } },
           class: isShort(row) ? 'appraisal-short' : undefined,
         },
-        { default: () => row.name },
+        { default: () => rowName(row) },
       ),
       isShort(row)
         ? h(
@@ -604,7 +606,7 @@ const allColumns = computed(() => [
     width: 110,
     align: 'right' as const,
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.quantity - b.quantity,
-    render: (row: AppraisalRow) => row.quantity.toLocaleString(lang.value),
+    render: (row: AppraisalRow) => row.quantity.toLocaleString(uiLang.value),
   },
   ...(mode.value === 'exact'
     ? [
@@ -695,7 +697,7 @@ const allColumns = computed(() => [
     sorter: (a: AppraisalRow, b: AppraisalRow) => a.volume * a.quantity - b.volume * b.quantity,
     render: (row: AppraisalRow) =>
       h(CopyValue, { value: row.volume * row.quantity }, () =>
-        `${(row.volume * row.quantity).toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
+        `${(row.volume * row.quantity).toLocaleString(uiLang.value, { maximumFractionDigits: 2 })} m³`,
       ),
   },
 ]);
@@ -806,6 +808,21 @@ const withWalkPrices = (row: AppraisalRow, result: MarketWalkResult | undefined)
 /** 搜索索引（已加载，名称匹配也用它）；取不到时返回空表，调用方会回退到逐条取记录 */
 const searchRows = (): Promise<Map<number, SdeSearchRow>> =>
   getSearchRowMap().catch(() => new Map<number, SdeSearchRow>());
+
+/** 换了语言（或“重要名称”）之后重新取的名称；结果本身不动，分享和快照不受影响 */
+const renamed = shallowRef(new Map<number, string>());
+const rowName = (row: AppraisalRow): string => renamed.value.get(row.typeID) ?? row.name;
+watch([lang, rows], async ([wanted, current]) => {
+  const infos = await loadTypeInfos(
+    current.map((row) => row.typeID),
+    await searchRows(),
+    wanted,
+    getType,
+  );
+  if (wanted === lang.value && current === rows.value) {
+    renamed.value = new Map([...infos].map(([typeID, info]) => [typeID, info.name]));
+  }
+});
 
 const cancelPricing = () => {
   cancelling.value = true;
@@ -1432,12 +1449,12 @@ const snapshotInfo = computed(() => {
       : [i18n.t('appraisal.modeExact'), pricingText(current.pricing), snapshotLocationLabel.value]),
     current.coefficient === DEFAULT_COEFFICIENT
       ? ''
-      : `${i18n.t('appraisal.coefficient')} ${current.coefficient.toLocaleString(lang.value)}%`,
+      : `${i18n.t('appraisal.coefficient')} ${current.coefficient.toLocaleString(uiLang.value)}%`,
   ]
     .filter(Boolean)
     .join(' · ');
   return i18n.t('appraisal.snapshot.info', {
-    time: new Date(current.savedAt).toLocaleString(lang.value),
+    time: new Date(current.savedAt).toLocaleString(uiLang.value),
     detail,
   });
 });
@@ -1445,7 +1462,7 @@ const snapshotInfo = computed(() => {
 const snapshotExpires = computed(() =>
   snapshot.value?.expiresAt
     ? i18n.t('appraisal.snapshot.expires', {
-        time: new Date(snapshot.value.expiresAt * 1000).toLocaleString(lang.value),
+        time: new Date(snapshot.value.expiresAt * 1000).toLocaleString(uiLang.value),
       })
     : '',
 );

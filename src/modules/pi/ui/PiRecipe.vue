@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PiFlow from '@/modules/pi/ui/PiFlow.vue';
@@ -166,6 +167,7 @@ void showRate.value;
           :placeholder="$t('pi.recipe.pickTarget')"
           size="small"
           filterable
+          :filter="filterByName"
           @update:value="(value: number) => (setup.target = value)"
         />
       </label>

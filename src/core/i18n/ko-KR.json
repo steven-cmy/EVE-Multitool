@@ -230,9 +230,9 @@
     "title": "설정",
     "interface": "화면",
     "language": "언어",
+    "importantNames": "중요 이름",
+    "importantNamesNote": "English를 선택하면 아이템, 항성계 등의 공식 명칭이 영어로 표시되고, 명칭에 마우스를 올리면 원래 이름이 표시됩니다. 인터페이스 문구와 아이템 설명은 바뀌지 않습니다.",
     "fontSize": "글자 크기",
-    "market": "시장",
-    "priceMethodNote": "피팅의 기본 가격 기준입니다. 감정은 페이지에서 따로 선택합니다.",
     "sizes": {
       "smallest": "가장 작게",
       "smaller": "작게",

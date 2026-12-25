@@ -63,7 +63,7 @@ const i18n = useI18n();
 const langStore = useLanguageStore();
 const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 interface TreeNode {
   key: string;

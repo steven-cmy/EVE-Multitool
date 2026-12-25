@@ -5,7 +5,7 @@ import type { BlueprintPrefs } from '@/modules/industry/domain/plan/types';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { getSystemRow, systemRowName } from '@/core/industry';
+import { getSystemRow, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
 import type { SdeSearchRow } from '@/core/sde';
 import FacilityDrawer from '@/modules/industry/ui/Plan/FacilityDrawer.vue';
 import FacilityPanel from '@/modules/industry/ui/Plan/FacilityPanel.vue';
@@ -73,7 +73,7 @@ import '@/modules/industry/ui/blueprint/blueprint.css';
 const i18n = useI18n();
 const route = useRoute();
 const router = useRouter();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 const data = usePlan();
 provide(BLUEPRINT_ICON, data.blueprintIconOf);
 const { store, profiles, nameOf, summary, run, busy } = data;
@@ -448,7 +448,7 @@ const facilityDrawer = ref(false);
 const profileDrawer = ref(false);
 const profileTab = ref<'character' | 'price'>('character');
 
-const systemNames = ref(new Map<number, string>());
+const systemNames = ref(new Map<number, SdeSystemSearchRow>());
 watch(
   () => [...profiles.facilities.map((facility) => facility.systemID), ...PLAN_ACTIVITIES.map((activity) => data.facilityOf(activity).systemID)],
   async (ids) => {
@@ -456,7 +456,7 @@ watch(
       if (systemNames.value.has(id)) continue;
       const row = await getSystemRow(id).catch(() => undefined);
       if (row)
-        systemNames.value = new Map(systemNames.value).set(id, systemRowName(row, lang.value));
+        systemNames.value = new Map(systemNames.value).set(id, row);
     }
   },
   { immediate: true },
@@ -467,7 +467,10 @@ const usedFacilities = computed(() => ({
   invention: data.facilityOf('invention'),
   copying: data.facilityOf('copying'),
 }));
-const systemName = (id: number) => systemNames.value.get(id) ?? '';
+const systemName = (id: number) => {
+  const row = systemNames.value.get(id);
+  return row ? systemRowName(row, lang.value) : '';
+};
 // ---- 窄屏：汇总固定在底部 ----
 const narrow = ref(false);
 /** 执行到没有新任务要安排时，只剩资金可看 */

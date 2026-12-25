@@ -1,23 +1,11 @@
 import type { MarketSideStats } from '@/core/capabilities/prices/stats';
 
-import {
-  DEFAULT_PRICE_METHOD,
-  PRICE_METHODS,
-  isPriceMethod,
-  loadSettings,
-  patchSettings,
-  type PriceMethod,
-} from '@/core/settings/settings';
-
-// 取价方式存在总设置里（见 `settings/settings.ts`），这里保留原有的导出名
-export { DEFAULT_PRICE_METHOD, PRICE_METHODS, isPriceMethod };
-export type { PriceMethod };
-
-export const readPriceMethod = (): PriceMethod => loadSettings().priceMethod;
-
-export const writePriceMethod = (method: PriceMethod): void => {
-  patchSettings({ priceMethod: method });
-};
+/** 估价取价方式：最优单价，或最优 5% 数量的加权平均价（口径见 `core/capabilities/prices/stats.ts`） */
+export const PRICE_METHODS = ['best', 'fivePercent'] as const;
+export type PriceMethod = (typeof PRICE_METHODS)[number];
+export const DEFAULT_PRICE_METHOD: PriceMethod = 'best';
+export const isPriceMethod = (value: unknown): value is PriceMethod =>
+  typeof value === 'string' && (PRICE_METHODS as readonly string[]).includes(value);
 
 /** 按取价方式从一侧统计里取单价；缺数据时返回 0 */
 export const sidePrice = (side: MarketSideStats | undefined, method: PriceMethod): number =>

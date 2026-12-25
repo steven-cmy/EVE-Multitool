@@ -65,7 +65,9 @@ const props = defineProps<{
 const i18n = useI18n();
 const router = useRouter();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const name = ref('');
 const baseName = ref('');
@@ -145,11 +147,17 @@ const reload = async () => {
   chargeName.value = chargeTypeID ? (charge ? pickLocale(charge.name, lang.value) : String(chargeTypeID)) : '';
   attrs.value = buildTooltipRows(
     { dogma, effects, chargeDogma },
-    { attributes, units, lang: lang.value, dpsLabel: i18n.t('fitting.tooltip.chargeDps') },
+    {
+      attributes,
+      units,
+      lang: uiLang.value,
+      nameLang: lang.value,
+      dpsLabel: i18n.t('fitting.tooltip.chargeDps'),
+    },
   );
 };
 
-watch(() => [props.typeID, props.chargeTypeID, props.mutation], () => void reload(), { immediate: true });
+watch(() => [props.typeID, props.chargeTypeID, props.mutation, lang.value, uiLang.value], () => void reload(), { immediate: true });
 </script>
 
 <style scoped>

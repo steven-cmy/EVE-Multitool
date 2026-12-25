@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { patchSettings } from '@/core/settings/settings';
+import { loadSettings, patchSettings } from '@/core/settings/settings';
 import { ensureLocale, languageNames, supportedLocales } from '@/core/i18n';
 import {
   enUS,
@@ -41,6 +42,7 @@ type UILocale = {
 
 export const useLanguageStore = defineStore('LanguageStore', () => {
   const i18n = useI18n();
+  const englishNames = ref(loadSettings().englishNames);
 
   async function setLocale(newLocale: string) {
     if (newLocale !== i18n.locale.value) {
@@ -53,11 +55,18 @@ export const useLanguageStore = defineStore('LanguageStore', () => {
     h?.setAttribute('lang', newLocale);
   }
 
+  function setEnglishNames(value: boolean) {
+    englishNames.value = value;
+    patchSettings({ englishNames: value });
+  }
+
   const short = (locale: string) => locale.split('-')[0];
   const dense = (locale: string) => locale.replace(/\-/g, '');
 
   const getLocale = () => i18n.locale.value;
   const getShortLocale = () => short(i18n.locale.value);
+  /** 官方名称（物品、星系等）用的语言：“重要名称”设为英文时是 en，否则和界面语言一致 */
+  const getNameLang = (): string => (englishNames.value ? 'en' : (getShortLocale() ?? 'en'));
   const getDenseLocale = () => dense(i18n.locale.value);
 
   const availableLocales = () =>
@@ -79,6 +88,9 @@ export const useLanguageStore = defineStore('LanguageStore', () => {
   return {
     getLocale,
     getShortLocale,
+    getNameLang,
+    englishNames,
+    setEnglishNames,
     getDenseLocale,
     setLocale,
     availableLocales,

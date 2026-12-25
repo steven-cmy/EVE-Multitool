@@ -8,7 +8,7 @@ export function useGroupNames(ids: () => readonly number[]) {
   const langStore = useLanguageStore();
   const names = shallowRef<ReadonlyMap<number, string>>(new Map());
   watch(
-    [() => [...new Set(ids())].sort((a, b) => a - b).join(), () => langStore.getShortLocale()],
+    [() => [...new Set(ids())].sort((a, b) => a - b).join(), () => langStore.getNameLang()],
     async ([key, lang], _, onCleanup) => {
       let stale = false;
       onCleanup(() => (stale = true));

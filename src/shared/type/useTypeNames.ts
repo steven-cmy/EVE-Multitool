@@ -4,7 +4,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 /** 物品名查询（用搜索索引一次读完，不逐个请求）；索引没读到前返回 typeID 文本 */
 export function useTypeNames() {
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   const rows = ref<Map<number, SdeSearchRow>>(new Map());
   const error = ref<string>();
   onMounted(async () => {

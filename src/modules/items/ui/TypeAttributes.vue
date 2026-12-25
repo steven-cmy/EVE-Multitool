@@ -8,7 +8,7 @@ import {
   getRequiredSkills,
   getTypeBonus,
   getTypeDogma,
-  pickLocale,
+  pickText,
   type SdeDogmaAttribute,
   type SdeDogmaUnit,
   type SdeType,
@@ -51,13 +51,15 @@ const props = defineProps({
 // 详情页里（所有标签）的物品名后面都带 typeID 角标
 provide(SHOW_UNPUBLISHED, true);
 
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 /** 当前标签；换物品时回到第一个（描述），避免停在新物品没有的标签上 */
 const activeTab = ref(props.initialTab);
 watch(() => props.type?.typeID, () => (activeTab.value = props.initialTab));
 const description = computed(() =>
-  props.type ? pickLocale(props.type.description, lang.value) : '',
+  props.type ? pickText(props.type.description, uiLang.value) : '',
 );
 
 const loading = ref(false);
@@ -108,7 +110,8 @@ const groups = computed(() =>
     attributes: attributes.value,
     units: units.value,
     categoryNames: categoryNames.value,
-    lang: lang.value,
+    lang: uiLang.value,
+    nameLang: lang.value,
     labels: resolvedLabels.value,
     t: (key) => i18n.t(key),
   }),

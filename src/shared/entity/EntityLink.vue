@@ -26,7 +26,7 @@ const props = defineProps<{
 
 const language = useLanguageStore();
 const text = computed(
-  () => npcEntityName(props.id, language.getShortLocale() ?? 'en') ?? props.name ?? String(props.id),
+  () => npcEntityName(props.id, language.getNameLang()) ?? props.name ?? String(props.id),
 );
 const linked = computed(() => props.kind !== 'faction' && props.id > 0);
 const linkAttrs = computed(() => ({

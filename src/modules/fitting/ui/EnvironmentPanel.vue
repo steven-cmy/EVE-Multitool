@@ -28,6 +28,7 @@
         :options="options"
         size="small"
         filterable
+        :filter="filterByName"
         :placeholder="t('fitting.environment.add')"
         @update:value="add"
       />
@@ -37,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {

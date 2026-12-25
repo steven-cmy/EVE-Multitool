@@ -31,7 +31,7 @@ export function useContractPlaces() {
   const i18n = useI18n();
   const tokens = useTokenStore();
   const langStore = useLanguageStore();
-  const lang = computed(() => langStore.getShortLocale() ?? 'en');
+  const lang = computed(() => langStore.getNameLang());
 
   const systems = shallowRef<Map<number, { name: string; security: number }>>(new Map());
   const regions = shallowRef<Map<number, string>>(new Map());

@@ -55,7 +55,7 @@ const date = computed(() => (pulledAt.value ? new Date(pulledAt.value).toLocaleD
 const number = (value: number) => formatQuantity(value, locale.value);
 
 const corporationName = (id: number) =>
-  npcEntityName(id, language.getShortLocale() ?? 'en') ?? names.value.get(id) ?? String(id);
+  npcEntityName(id, language.getNameLang()) ?? names.value.get(id) ?? String(id);
 const corporationsOf = (row: LpRow) =>
   [...row.corporationIds].sort((a, b) => corporationName(a).localeCompare(corporationName(b)));
 const logo = (id: number) => getImageUrl({ category: 'corporations', id, size: 64 });

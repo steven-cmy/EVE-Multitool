@@ -19,6 +19,6 @@ export function useSystemNames(ids: () => number[]) {
   );
   return (id: number): string => {
     const row = rows.value.get(id);
-    return row ? systemRowName(row, language.getShortLocale() ?? 'en') : '…';
+    return row ? systemRowName(row, language.getNameLang()) : '…';
   };
 }

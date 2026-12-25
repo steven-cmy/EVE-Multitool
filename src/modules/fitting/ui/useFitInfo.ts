@@ -1,5 +1,5 @@
 import { reactive, computed } from 'vue';
-import { getType, getTypeBonus, pickLocale } from '@/core/sde';
+import { getType, getTypeBonus, pickLocale, pickText } from '@/core/sde';
 import { getDogmaUnits } from '@/core/sde/queries';
 import { formatAttributeValue } from '@/core/sde/format';
 import { getImageUrl } from '@/core/images';
@@ -10,18 +10,19 @@ import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
 export type FitInfoDeps = Pick<
   ReturnType<typeof useFitBase>,
-  'lang' | 'i18n' | 'fit' | 'stats' | 'shipDogma' | 'attrOf'
+  'lang' | 'uiLang' | 'i18n' | 'fit' | 'stats' | 'shipDogma' | 'attrOf'
 >;
 
 export function useFitInfo(deps: FitInfoDeps) {
-  const { lang, i18n, fit, stats, shipDogma, attrOf } = deps;
+  const { lang, uiLang, i18n, fit, stats, shipDogma, attrOf } = deps;
   const shipInfo = reactive({
     loading: false,
     description: '',
     bonuses: [] as { title?: string; text: string; value?: string }[],
   });
+  /** 船型、名称语言、界面语言 → 说明；换语言后重新取 */
   const shipInfoCache = new Map<
-    number,
+    string,
     { description: string; bonuses: { title?: string; text: string; value?: string }[] }
   >();
 
@@ -29,7 +30,8 @@ export function useFitInfo(deps: FitInfoDeps) {
     if (typeID <= 0 || shipInfo.loading) {
       return;
     }
-    const cached = shipInfoCache.get(typeID);
+    const cacheKey = `${typeID}:${lang.value}:${uiLang.value}`;
+    const cached = shipInfoCache.get(cacheKey);
     if (cached) {
       Object.assign(shipInfo, cached, { loading: false });
       return;
@@ -51,13 +53,13 @@ export function useFitInfo(deps: FitInfoDeps) {
         entry: { bonus?: number; bonusText?: unknown; unitID?: number },
         title?: string,
       ) => {
-        const text = pickLocale(entry.bonusText as never, lang.value);
+        const text = pickText(entry.bonusText as never, uiLang.value);
         const unitName = entry.unitID
-          ? pickLocale(units.get(entry.unitID)?.displayName, lang.value)
+          ? pickText(units.get(entry.unitID)?.displayName, uiLang.value)
           : undefined;
         const value =
           typeof entry.bonus === 'number' && Number.isFinite(entry.bonus)
-            ? formatAttributeValue(entry.bonus, entry.unitID, lang.value, unitName).text
+            ? formatAttributeValue(entry.bonus, entry.unitID, uiLang.value, unitName).text
             : undefined;
         pushBonus(text, title, value);
       };
@@ -75,10 +77,10 @@ export function useFitInfo(deps: FitInfoDeps) {
         bonusRow(entry);
       }
       const info = {
-        description: type ? pickLocale(type.description, lang.value) : '',
+        description: type ? pickText(type.description, uiLang.value) : '',
         bonuses,
       };
-      shipInfoCache.set(typeID, info);
+      shipInfoCache.set(cacheKey, info);
       Object.assign(shipInfo, info, { loading: false });
     } catch {
       shipInfo.loading = false;

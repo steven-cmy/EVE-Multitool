@@ -11,7 +11,7 @@ import { useFitHistory, type FitHistoryEntry } from '@/modules/fitting/ui/useFit
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import type { FitViolation } from '@/modules/fitting/domain/engine/compute';
 import { type LaunchLimits } from '@/modules/fitting/domain/launch';
-import { type SdeTypeDogma, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
+import { searchRowName, type SdeTypeDogma, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
 import {
   type RackKind,
   ABYSSAL_META_GROUP,
@@ -61,7 +61,9 @@ export function useFitBase() {
   const route = useRoute();
   const conditions = useConditions();
   const reactiveAdapt = conditions.reactiveAdapt;
-  const lang = computed(() => langStore.getShortLocale() ?? 'en');
+  /** 官方名称用的语言；数字、说明文字用 uiLang */
+  const lang = computed(() => langStore.getNameLang());
+  const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
   const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
   const history = useFitHistory(fit.value);
@@ -161,11 +163,7 @@ export function useFitBase() {
     if (!row) {
       return String(typeID);
     }
-    return (
-      row[5]?.[lang.value] ||
-      (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
-      String(typeID)
-    );
+    return searchRowName(row, lang.value) || String(typeID);
   };
 
   const englishName = (typeID: number): string => searchRows.get(typeID)?.[1] || String(typeID);
@@ -235,6 +233,7 @@ export function useFitBase() {
     conditions,
     reactiveAdapt,
     lang,
+    uiLang,
     fit,
     history,
     tabs,

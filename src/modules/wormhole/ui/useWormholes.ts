@@ -12,7 +12,7 @@ const shared = shallowRef<WormholeData>();
 /** 虫洞数据，加上按界面语言取名的几个函数 */
 export function useWormholes() {
   const i18n = useI18n();
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   const error = ref<string>();
 
   const load = async () => {

@@ -126,6 +126,7 @@
 </template>
 
 <script setup lang="ts">
+import { useOfficialText } from '@/shared/names/useOfficialText';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EntityLink from '@/shared/entity/EntityLink.vue';
@@ -137,6 +138,7 @@ import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
 import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
 import { starMapOf } from './starMapLink';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
@@ -249,6 +251,7 @@ const heatText = computed(() => {
   });
 });
 
+const officialText = useOfficialText();
 const FACTION_KEYS: Record<number, string> = {
   500001: 'caldari',
   500002: 'minmatar',
@@ -256,7 +259,7 @@ const FACTION_KEYS: Record<number, string> = {
   500004: 'gallente',
 };
 const factionName = (id: number) =>
-  FACTION_KEYS[id] ? i18n.t(`map.fw.${FACTION_KEYS[id]}`) : String(id);
+  FACTION_KEYS[id] ? officialText(`map.fw.${FACTION_KEYS[id]}`) : String(id);
 
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
@@ -330,7 +333,7 @@ const rows = computed<[string, string][]>(() => {
     const row = insurgencyRow.value;
     const none = props.insurgency && !row ? t('map.insurgency.none') : undefined;
     const stage = (level?: InsurgencyLevel) =>
-      level && t('map.insurgency.stage', stageParams(level, props.lang));
+      level && t('map.insurgency.stage', stageParams(level, langStore.getShortLocale() ?? 'en'));
     add(
       t('map.insurgency.pirates'),
       none ?? (row && (props.universe.factions?.get(row.factionID) ?? String(row.factionID))),
@@ -432,14 +435,15 @@ const areaLink = (kind: MapArea['kind']) => ({
 const openArea = (area: MapArea) => emit('area', area);
 
 // 官方简介：只有写成地标的那几个星系有；星座和星域的在它们自己的面板里
+const langStore = useLanguageStore();
 const landmarks = shallowRef<Landmark[]>([]);
 watch(
-  () => props.lang,
+  () => langStore.getShortLocale() ?? 'en',
   async (lang, _, onCleanup) => {
     let stale = false;
     onCleanup(() => (stale = true));
     // 取不到时不显示简介，其他信息照常
-    const all = await loadLandmarks(lang).catch(() => []);
+    const all = await loadLandmarks(lang, lang).catch(() => []);
     if (!stale) landmarks.value = all;
   },
   { immediate: true },

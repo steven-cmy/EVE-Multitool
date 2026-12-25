@@ -3,6 +3,7 @@
  * 同一张图要从整个星系（几十亿公里）放大到一颗卫星旁的空间站，所以投影全程用双精度自己算，
  * 图标和文字直接画在画布上。只在画面有变化时画一帧。
  */
+import { aroundPointer, setDrawnText, type DrawnText } from '@/shared/names/nameAtPoint';
 import type { MapMode } from '@/shared/route/types';
 import { BODY_ORDER, stackBodies } from '../domain/bodyGroups';
 import {
@@ -106,6 +107,9 @@ export class SystemMap {
   private labels = true;
   private selected?: number;
   private hovered?: number;
+  /** 画面上写出来的名称和位置 */
+  private written: { id: number; text: string; box: readonly [number, number, number, number] }[] =
+    [];
   private reference?: number;
   private measured = '';
   private frame = 0;
@@ -128,6 +132,7 @@ export class SystemMap {
     const canvas = this.canvas;
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     container.prepend(canvas);
+    setDrawnText(canvas, this.textAt);
     for (const [kind, url] of Object.entries(BODY_ICONS)) {
       const image = new Image();
       image.onload = () => this.requestDraw();
@@ -714,7 +719,25 @@ export class SystemMap {
     c.fillText(value, x, y);
   }
 
+  /** 指着的名称，或指着的天体旁边的名称 */
+  private textAt: DrawnText = (x, y) => {
+    const { left, top } = this.canvas.getBoundingClientRect();
+    const found =
+      this.written.find(
+        ({ box }) =>
+          x - left >= box[0] && x - left <= box[2] && y - top >= box[1] && y - top <= box[3],
+      ) ?? this.written.find(({ id }) => id === this.hovered);
+    if (!found) return undefined;
+    const [x0, y0, x1, y1] = found.box;
+    const box = { left: x0 + left, top: y0 + top, right: x1 + left, bottom: y1 + top };
+    return {
+      text: found.text,
+      box: found.id === this.hovered ? aroundPointer(box, x, y) : box,
+    };
+  };
+
   private drawLabels() {
+    this.written = [];
     const rank = ({ body }: Drawn) =>
       body.id === this.selected
         ? -2
@@ -752,6 +775,7 @@ export class SystemMap {
       const box = free ?? (active ? (inside[0] ?? boxes[0]) : undefined);
       if (!box) continue;
       taken.push(box);
+      this.written.push({ id: item.body.id, text, box });
       this.text(text, box[0], item.y, active ? '#ffffff' : '#aebbd0', 'left');
     }
   }

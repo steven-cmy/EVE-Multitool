@@ -230,9 +230,9 @@
     "title": "设置",
     "interface": "界面",
     "language": "语言",
+    "importantNames": "重要名称",
+    "importantNamesNote": "选 English 时，物品、星系等官方名称显示英文，指向名称时显示原文。界面文字和物品说明不变。",
     "fontSize": "字体大小",
-    "market": "市场",
-    "priceMethodNote": "装配页默认按这个方式取价；估价页在页面里单独选。",
     "sizes": {
       "smallest": "最小",
       "smaller": "更小",

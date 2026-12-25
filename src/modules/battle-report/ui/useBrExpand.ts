@@ -134,16 +134,20 @@ export function useBrExpand(deps: BrExpandDeps) {
     systemRows.value = new Map(systemRows.value);
   };
 
+  /** 已取的船名、船型用的是哪种语言；换了语言全部重取 */
+  let namedIn = '';
   watch(
-    current,
-    async (entry) => {
+    [current, lang],
+    async ([entry, nameLang]) => {
       if (!entry) return;
+      const renamed = namedIn !== nameLang;
+      namedIn = nameLang;
       const typeIDs = new Set<number>();
       for (const stats of entry.analysis.stats.values()) {
         for (const id of stats.ships.keys()) typeIDs.add(id);
       }
       for (const kill of entry.unit.kills) typeIDs.add(kill.victim.shipTypeID);
-      const missing = [...typeIDs].filter((id) => !shipNames.value.has(id));
+      const missing = [...typeIDs].filter((id) => renamed || !shipNames.value.has(id));
       const types = await Promise.all(missing.map((id) => getType(id).catch(() => undefined)));
       const next = new Map(shipNames.value);
       for (const type of types) {
@@ -151,7 +155,7 @@ export function useBrExpand(deps: BrExpandDeps) {
       }
       shipNames.value = next;
       const groupIDs = new Map<number, number>();
-      const needGroups = [...typeIDs].filter((id) => !shipGroups.value.has(id));
+      const needGroups = [...typeIDs].filter((id) => renamed || !shipGroups.value.has(id));
       const groupTypes = await Promise.all(
         needGroups.map((id) => getType(id).catch(() => undefined)),
       );

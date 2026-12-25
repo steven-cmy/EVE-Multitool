@@ -38,7 +38,7 @@ describe('外部链接', () => {
     const url = dialog.find('[data-test="outbound-url"]');
     expect(url.text()).toBe('https://eveonline.com@evil.example/x');
     expect(url.find('strong').text()).toBe('evil.example');
-    const open = dialog.findAll('a').at(-1)!;
+    const open = dialog.find('a[target="_blank"]');
     expect(open.attributes('rel')).toContain('noopener noreferrer');
     askOutbound('javascript:alert(1)');
     expect(pendingOutbound.value).toBeUndefined();

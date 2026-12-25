@@ -49,7 +49,7 @@ const result = computed(() => refineOutputs(record.value));
 const random = computed(() => result.value.outputs.some((entry) => entry.quantityMax !== undefined));
 const portion = computed(() => props.type.portionSize || 1);
 const isGas = computed(() => props.type.groupID === COMPRESSED_GAS_GROUP_ID);
-const name = computed(() => pickLocale(props.type.name, langStore.getShortLocale() ?? 'en'));
+const name = computed(() => pickLocale(props.type.name, langStore.getNameLang()));
 
 /** 精炼页算不了解压和随机产物 */
 const canOpen = computed(() => !isGas.value && !random.value && router.hasRoute('reprocess'));

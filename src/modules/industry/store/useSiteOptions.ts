@@ -20,7 +20,7 @@ const SEARCH_SYSTEMS = 6;
 export function useSiteOptions(family: Ref<SiteFamily>) {
   const route = useRoute();
   const language = useLanguageStore();
-  const lang = computed(() => language.getShortLocale() ?? 'en');
+  const lang = computed(() => language.getNameLang());
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const character = computed(() => tokens.activeCharacter);

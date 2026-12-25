@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { flushPromises, shallowMount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import type { Universe } from '@/shared/route/universe';
@@ -36,6 +37,7 @@ const mountPanel = async (sovereignty: Map<number, Sovereignty>) => {
     props: { universe, graph: new Map(), systemId: 30000001, lang: 'zh-CN', sovereignty } as never,
     global: {
       plugins: [
+        createPinia(),
         createI18n({
           legacy: false,
           locale: 'zh-CN',

@@ -19,7 +19,7 @@ const { t } = useI18n();
 const route = useRoute();
 
 const id = computed(() => Number(route.params.id) || undefined);
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 const {
   character,
   history,

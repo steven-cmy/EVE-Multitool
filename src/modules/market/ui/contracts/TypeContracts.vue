@@ -26,7 +26,7 @@
         </n-checkbox>
       </div>
       <p class="contracts-note">
-        {{ i18n.t('market.contracts.note', { time: new Date(snapshotAt).toLocaleString(lang) }) }}
+        {{ i18n.t('market.contracts.note', { time: new Date(snapshotAt).toLocaleString(uiLang) }) }}
       </p>
 
       <n-empty
@@ -178,7 +178,7 @@ const COLUMNS: { column: ContractColumn; numeric?: boolean }[] = [
 ];
 
 const i18n = useI18n();
-const { int, lang } = useMarketFormat();
+const { int, lang, uiLang } = useMarketFormat();
 const { load: loadPlaces, placeOf } = useContractPlaces();
 const { itemText } = useContractItemText();
 

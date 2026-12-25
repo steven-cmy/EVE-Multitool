@@ -230,9 +230,9 @@
     "title": "Paramètres",
     "interface": "Interface",
     "language": "Langue",
+    "importantNames": "Noms importants",
+    "importantNamesNote": "Avec « English », les noms officiels (objets, systèmes solaires, etc.) sont affichés en anglais ; survolez un nom pour voir l’original. Les textes de l’interface et les descriptions ne changent pas.",
     "fontSize": "Taille du texte",
-    "market": "Marché",
-    "priceMethodNote": "Base de prix par défaut pour le fitting. L’évaluation a son propre sélecteur sur la page.",
     "sizes": {
       "smallest": "Minimum",
       "smaller": "Plus petit",

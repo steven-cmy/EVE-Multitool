@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue';
 import NavBar from '@/app/ui/NavBar.vue';
 import AccountMenu from '@/app/ui/AccountMenu.vue';
 import EVExcel from '@/shared/ui/icons/IconEvexcel.vue';
+import OriginalNameTip from '@/shared/names/OriginalNameTip.vue';
 import SettingsMenu from '@/app/ui/SettingsMenu.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { scaleThemeOverrides } from '@/app/theme/naive';
@@ -89,5 +90,6 @@ watch(
     <OutboundDialog />
     <n-back-top :bottom="70" />
     <n-global-style />
+    <OriginalNameTip />
   </n-config-provider>
 </template>

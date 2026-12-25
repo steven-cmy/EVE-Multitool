@@ -5,6 +5,7 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { pickLocale } from '@/core/sde/locale';
 import { getGroup, getType } from '@/core/sde/queries';
 import { getSearchRowMap, searchRowName } from '@/core/sde/search';
+import { filterByName } from '@/shared/names/filterByName';
 import type { FastestResult } from '@/shared/route/fastest';
 import { runFastest } from '@/shared/route/fastestClient';
 import {
@@ -267,9 +268,7 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
   });
   /** 船名和类别名都能搜 */
   const shipFilter = (pattern: string, option: { label?: unknown; group?: unknown }) =>
-    `${String(option.label ?? '')} ${String(option.group ?? '')}`
-      .toLowerCase()
-      .includes(pattern.trim().toLowerCase());
+    filterByName(pattern, { label: `${String(option.label ?? '')} ${String(option.group ?? '')}` });
 
   const isFreighter = computed(() => ship.value?.groupID === GROUP_JUMP_FREIGHTER);
   const size = computed(() => shipSize(ship.value?.groupID ?? 0));

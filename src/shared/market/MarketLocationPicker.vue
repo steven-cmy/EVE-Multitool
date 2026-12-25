@@ -23,6 +23,7 @@
       :options="regionOptions"
       size="small"
       filterable
+      :filter="filterByName"
       class="market-location-select"
       @update:value="onRegion"
     />
@@ -30,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TRADE_HUBS, type TradeHub } from '@/core/capabilities/prices/hubs';
@@ -41,7 +43,7 @@ import { useMarketStore, type MarketMode } from '@/shared/market/MarketStore';
 const i18n = useI18n();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const regions = ref<SdeRegion[]>([]);
 const hubSystems = ref<SdeSolarSystem[]>([]);

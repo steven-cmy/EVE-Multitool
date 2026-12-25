@@ -174,6 +174,7 @@
     <Teleport v-if="gaugeTip && gaugeDetail" to="body">
       <div
         class="gauge-tip"
+        data-popup
         role="tooltip"
         :style="{
           left: `${gaugeTip.x}px`,

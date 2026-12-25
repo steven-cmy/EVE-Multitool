@@ -15,7 +15,7 @@ const props = defineProps<{ shipTypeID: number; items: FitItem[]; name?: string 
 
 const { t } = useI18n();
 const router = useRouter();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const loaded = shallowRef<LoadedFit>();
 const failed = shallowRef(false);

@@ -1,6 +1,6 @@
 /** 地标（黑洞、星云、古迹等）和星域简介，来自 SDE（scripts/landmarks.mjs）。地标不是星系，不能进路线 */
 import { UNITS_PER_LIGHT_YEAR } from '@/core/sde/distance';
-import { pickLocale } from '@/core/sde/locale';
+import { pickLocale, pickText } from '@/core/sde/locale';
 import type { Localized } from '@/core/sde/types';
 
 export interface Landmark {
@@ -46,13 +46,14 @@ const once = <T>(name: string) => {
 const landmarkFile = once<{ landmarks: Row[] }>('map-landmarks.json');
 const regionFile = once<{ regions: [number, Localized][] }>('region-descriptions.json');
 
-export async function loadLandmarks(lang: string): Promise<Landmark[]> {
+/** 名称和简介可以用不同的语言（见 LanguageStore 的 getNameLang） */
+export async function loadLandmarks(nameLang: string, textLang: string): Promise<Landmark[]> {
   const unit = 1 / UNITS_PER_LIGHT_YEAR;
   return (await landmarkFile()).landmarks.map(
     ([id, x, y, z, u, v, name, text, systemID, constellationID]) => ({
       id,
-      name: pickLocale(name, lang),
-      text: pickLocale(text, lang),
+      name: pickLocale(name, nameLang),
+      text: pickText(text, textLang),
       position: [x * unit, y * unit, z * unit],
       flat: [u * unit, v * unit],
       systemID: systemID || undefined,
@@ -63,5 +64,5 @@ export async function loadLandmarks(lang: string): Promise<Landmark[]> {
 
 export async function loadRegionDescription(id: number, lang: string): Promise<string> {
   const row = (await regionFile()).regions.find(([regionID]) => regionID === id);
-  return pickLocale(row?.[1], lang);
+  return pickText(row?.[1], lang);
 }

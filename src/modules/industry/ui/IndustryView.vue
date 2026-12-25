@@ -256,7 +256,7 @@
                   <tbody>
                     <tr v-for="material in result.materials" :key="material.typeID">
                       <td><TypeLabel :type-id="material.typeID" :name="materialName(material.typeID)" /></td>
-                      <td class="num">{{ material.quantity.toLocaleString(lang) }}</td>
+                      <td class="num">{{ material.quantity.toLocaleString(uiLang) }}</td>
                       <td class="num">
                         <PriceCell
                           :type-id="material.typeID"
@@ -380,7 +380,9 @@ const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]
   emit('items:appraise', { items });
 };
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const STORAGE_KEY = 'industry-params';
 

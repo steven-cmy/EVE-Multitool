@@ -230,9 +230,9 @@
     "title": "Einstellungen",
     "interface": "Oberfläche",
     "language": "Sprache",
+    "importantNames": "Wichtige Namen",
+    "importantNamesNote": "Bei „English“ werden offizielle Namen wie Gegenstände und Sonnensysteme auf Englisch angezeigt; beim Zeigen auf einen Namen erscheint das Original. Oberflächentexte und Beschreibungen bleiben unverändert.",
     "fontSize": "Schriftgröße",
-    "market": "Markt",
-    "priceMethodNote": "Standard-Preisbasis für Fitting. Die Bewertung hat eine eigene Auswahl auf der Seite.",
     "sizes": {
       "smallest": "Kleinste",
       "smaller": "Kleiner",
