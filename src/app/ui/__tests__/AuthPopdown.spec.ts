@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { flushPromises, mount } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import i18n from '@/core/i18n';
@@ -48,9 +48,9 @@ const open = async (request: Omit<AuthRequest, 'reason'> & { label?: string }) =
 const scopesOf = (href: string | undefined) =>
   new URL(href!, 'http://x').searchParams.get('scope')!.split(' ').sort();
 
+enableAutoUnmount(afterEach);
 beforeEach(() => {
   closeAuth();
-  document.body.innerHTML = '';
   tokens.characters = [];
   tokens.activeId = undefined;
 });
@@ -93,12 +93,10 @@ describe('标题栏的授权弹层', () => {
     tokens.activeId = 1;
     const expired = await open({ scopes: [SCOPE_LOCATION] });
     expect(expired.wrapper.get('.auth-hint').text()).toContain('Login expired');
-    expired.wrapper.unmount();
 
     tokens.characters = [{ ...main, needsLogin: false }];
     const fine = await open({ scopes: [SCOPE_LOCATION] });
     expect(fine.wrapper.find('.auth-hint').exists()).toBe(false);
-    fine.wrapper.unmount();
 
     const refused = await open({ scopes: [SCOPE_LOCATION], refused: true });
     await refused.wrapper.get('.auth-hint').trigger('click');
