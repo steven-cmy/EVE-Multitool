@@ -6,6 +6,13 @@
     <p v-if="avoided.length" role="alert" data-test="shared-avoided">
       {{ $t('map.share.avoided', { systems: avoided.map(nameOf).join(', ') }) }}
     </p>
+    <p v-if="bridges.length" role="alert" data-test="shared-bridges">
+      {{
+        $t('map.bridge.shared', {
+          bridges: bridges.map(([a, b]) => `${nameOf(a)} » ${nameOf(b)}`).join(', '),
+        })
+      }}
+    </p>
     <p v-if="camped" role="alert" data-test="shared-camped">{{ $t('map.share.camped') }}</p>
     <n-space size="small">
       <n-button size="small" type="primary" data-test="import-route" @click="emit('accept')">{{
@@ -63,9 +70,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { legKey } from '@/shared/route/mixedRoute';
 import type { Universe } from '@/shared/route/universe';
 import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import type { Link } from '../domain/bridges';
+import type { RouteDraft } from '../domain/editRoute';
+import { sharedSystems } from '../domain/shareRoute';
 import SystemLine from './SystemLine.vue';
 import { useDuration } from './useDuration';
 import type { RoutePlanner } from './useRoutePlan';
@@ -74,27 +85,33 @@ import type { RoutePlanner } from './useRoutePlan';
 const props = defineProps<{
   plan: RoutePlanner;
   universe: Universe;
-  /** 链接里写的全部星系 */
-  systems: readonly number[];
+  draft: RouteDraft;
   /** 自己要避开的星系 */
   avoid: readonly number[];
+  /** 路线走的跳桥 */
+  bridges: readonly Link[];
   /** 经过自己要避开的堵门 */
   camped: boolean;
 }>();
 const emit = defineEmits<{ accept: []; dismiss: []; select: [id: number] }>();
-const { legs, busy, totals, time, ship, shipName, path, failed } = props.plan;
+const { legs, busy, totals, time, ship, shipName, failed } = props.plan;
 const duration = useDuration();
 const nameOf = (id: number) => props.universe.systems.get(id)?.name ?? String(id);
 const avoided = computed(() => {
   const list = new Set(props.avoid);
-  return [...new Set(props.systems.slice(1, -1))].filter((id) => list.has(id));
+  return [...new Set(sharedSystems(props.draft).slice(1, -1))].filter((id) => list.has(id));
 });
 /** 星门或跳跃规则变了，照原样走不通 */
 const changed = computed(
   () =>
     !busy.value &&
     legs.value.length > 0 &&
-    (failed.value || path.value.systems.join() !== props.systems.join()),
+    (failed.value ||
+      legs.value.some((leg) => {
+        const picks = props.draft.picks.get(legKey(leg.from, leg.to));
+        // 没写中间星系的段（分享的人没有写出跳桥）本来就由这边计算
+        return picks && leg.systems.slice(1, -1).join() !== picks.join();
+      })),
 );
 </script>
 

@@ -34,6 +34,7 @@ import { loadRouteShip, type RouteShip } from '@/shared/route/shipSpec';
 import type { Universe } from '@/shared/route/universe';
 import { useSettled } from '@/shared/settled/useSettled';
 import { matchesPlaces, shipSize, type PlaceFilter } from '../domain/docking';
+import { bridgesIn, canUseBridges, withBridges, type Link } from '../domain/bridges';
 import {
   foundDraft,
   gateFrom,
@@ -56,6 +57,8 @@ export interface RouteInput {
   graph: Ref<GateGraph | undefined>;
   /** 没取到时按平均距离估算 */
   distance: Ref<GateDistance | undefined>;
+  /** 能走的跳桥 */
+  bridges: Readonly<Ref<readonly Link[]>>;
   lang: Ref<string>;
   from: Ref<number | undefined>;
   to: Ref<number | undefined>;
@@ -97,7 +100,19 @@ export interface Station {
 
 /** 星图的路线：每一段过门或跳跃，船、技能、用时、燃料、每一站的替代星系 */
 export function useRoutePlan(input: RouteInput, start: RouteSettings) {
-  const { universe, graph, distance, lang, from, to, via, avoid, mode, alsoAvoid } = input;
+  const {
+    universe,
+    graph: gates,
+    distance,
+    bridges,
+    lang,
+    from,
+    to,
+    via,
+    avoid,
+    mode,
+    alsoAvoid,
+  } = input;
   const pass = usePassSeconds();
   const avoided = computed(() =>
     mergeAvoid({ systems: new Set(avoid.value), gates: new Set() }, alsoAvoid.value),
@@ -307,6 +322,11 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
       ? undefined
       : (id: number) => matchesPlaces(places.publicPlacesIn(id), filter.value),
   );
+  /** 星门加上这艘船能走的跳桥 */
+  const canBridge = computed(() => canUseBridges(ship.value));
+  const graph = computed(
+    () => gates.value && withBridges(gates.value, canBridge.value ? bridges.value : []),
+  );
   // 星门限制只看换船后的数据，别的船属性变化不重算
   const limits = computed(() => ship.value?.limits);
   const live = computed<RouteLeg[]>(() =>
@@ -401,6 +421,9 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     }
     return { systems, kinds };
   });
+  const legBridges = computed(() =>
+    legs.value.map((leg) => (gates.value ? bridgesIn(leg, gates.value) : [])),
+  );
   /** 跳跃落地的星系 */
   const landings = computed(() =>
     legs.value.flatMap((leg) => (leg.kind === 'jump' ? leg.systems.slice(1) : [])),
@@ -541,6 +564,11 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     avoided,
     flight,
     crawl,
+    /** 路线用的图：星门加跳桥 */
+    graph,
+    /** 每一段里走的跳桥 */
+    legBridges,
+    bridgeCount: computed(() => legBridges.value.flat().length),
     /** 现在的样子，load 可以换回来 */
     snapshot: (): [RouteDraft, readonly number[]] => [now(), [...auto.value]],
     /** 整条换成给定的路线 */
@@ -592,7 +620,8 @@ export function useRoutePlan(input: RouteInput, start: RouteSettings) {
     /** 交给别的工具的路线；那边表示不了的混合走法是 undefined */
     offer: computed(() => {
       const systems = universe.value?.systems;
-      return systems
+      // 那边只有星门，走不了跳桥
+      return systems && !legBridges.value.flat().length
         ? plainOffer(
             legs.value,
             (id) => !!systems.get(id) && canJumpTo(systems.get(id)!),

@@ -3,6 +3,7 @@ import type { RouteLeg } from '@/shared/route/mixedRoute';
 import {
   keepThrough,
   parseShared,
+  sharedHops,
   shareText,
   sharedSystems,
   type SharedRoute,
@@ -55,6 +56,18 @@ describe('分享链接', () => {
     });
     expect(sharedSystems(shared.draft)).toEqual([A, B, C, ZARZAKH, D]);
   });
+  it('写进了跳桥的链接用新版本号，读得出过门段的每一跳', () => {
+    const legs = [leg('gate', A, B, C), leg('jump', C, D)];
+    const text = shareText({ ...options, auto: [], legs, bridges: true })!;
+    expect(text.startsWith('2.')).toBe(true);
+    const shared = parseShared(text) as SharedRoute;
+    expect(shared.bridges).toBe(true);
+    expect(sharedHops(shared.draft)).toEqual([
+      [A, B],
+      [B, C],
+    ]);
+    expect(shareText({ ...options, auto: [], legs })!.startsWith('1.')).toBe(true);
+  });
   it('虫洞星系、没选船也行；链接里只有不用转义的字符，80 跳也不超过 300 个字符', () => {
     const plain = { ...options, ship: undefined, align: undefined, speed: undefined, auto: [] };
     const text = shareText({ ...plain, legs: [leg('gate', HOLE, A)] })!;
@@ -72,7 +85,7 @@ describe('分享链接', () => {
   });
   it('版本更新的和坏掉的分开说明', () => {
     const text = shareText({ ...options, auto: [], legs: [leg('gate', A, B)] })!;
-    expect(parseShared(`2${text.slice(1)}`)).toBe('version');
+    expect(parseShared(`3${text.slice(1)}`)).toBe('version');
     for (const bad of [
       '',
       '1',

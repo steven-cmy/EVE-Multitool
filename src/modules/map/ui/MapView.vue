@@ -15,120 +15,154 @@
             <div ref="container" class="canvas" role="application" :aria-label="$t('map.title')">
               <div ref="overlay" class="overlay" />
             </div>
-            <div class="tools" role="toolbar" :aria-label="$t('map.panels.label')">
-              <n-button
-                v-for="id in PANELS"
-                :key="id"
-                size="small"
-                :type="panel === id ? 'primary' : 'default'"
-                :aria-expanded="panel === id"
-                :data-test="`panel-${id}`"
-                @click="panel = panel === id ? '' : id"
-                >{{ panelLabel(id) }}</n-button
-              >
+            <div v-if="universe" class="hud top">
+              <div class="tools" role="toolbar" :aria-label="$t('map.panels.label')">
+                <n-button
+                  v-for="id in PANELS"
+                  :key="id"
+                  size="small"
+                  :type="panel === id ? 'primary' : 'default'"
+                  :aria-expanded="panel === id"
+                  :data-test="`panel-${id}`"
+                  @click="panel = panel === id ? '' : id"
+                  >{{ panelLabel(id) }}</n-button
+                >
+              </div>
+              <MapHeader
+                :universe="universe"
+                :system="systems.get(selected ?? 0)"
+                :chosen="chosen"
+                :sovereignty="sourceValues.sovereignty"
+                @area="openArea"
+                @waypoint="sendWaypoint"
+              />
+              <SystemPicker
+                class="search"
+                :value="selected"
+                :systems="systems"
+                :placeholder="$t('map.search')"
+                :landmarks="landmarks"
+                @update:value="(id: number | undefined) => id && select(id, true)"
+                @landmark="(id) => openLandmark(id, true)"
+              />
             </div>
-            <ul v-if="legend || campLegend.length || mergeNotes.length" class="legend">
-              <li v-for="kind in campLegend" :key="kind">
-                <span class="swatch camp" :class="kind" :style="{ background: CAMP_COLOR[kind] }" />
-                {{ $t(`map.camp.kinds.${kind}`) }}
-              </li>
-              <li v-for="[color, text] in legend ?? []" :key="text">
-                <span class="swatch" :style="{ background: color }" />
-                {{ text.startsWith('map.') ? $t(text) : text }}
-              </li>
-              <li v-for="note in mergeNotes" :key="note" class="merge" data-test="merge-note">
-                {{ $t(note) }}
-              </li>
-            </ul>
+            <div v-if="universe" class="hud bottom" :class="{ beside: panel }">
+              <div class="corner">
+                <div v-if="tuneOpen && tunable" class="popup plan" data-test="tune-panel">
+                  <label v-if="coloring.variants" class="field">
+                    <span class="muted">{{ $t('map.color.variant') }}</span>
+                    <n-select v-model:value="variant" size="small" :options="variantOptions" />
+                  </label>
+                  <template v-if="coloringID === 'entity'">
+                    <n-input
+                      v-model:value="entityText"
+                      size="small"
+                      class="entity-input"
+                      :placeholder="$t('map.entity.placeholder')"
+                      :aria-label="$t('map.entity.placeholder')"
+                      @keyup.enter="searchEntity"
+                    />
+                    <n-button
+                      size="small"
+                      :loading="entityState === 'loading'"
+                      @click="searchEntity"
+                      >{{ $t('map.entity.search') }}</n-button
+                    >
+                    <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
+                      <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
+                        $t('map.entity.days', { days })
+                      }}</n-radio-button>
+                    </n-radio-group>
+                  </template>
+                  <template v-if="coloringID === 'kills'">
+                    <n-radio-group v-model:value="period" size="small" name="map-period">
+                      <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
+                        $t(`map.heat.period${hours}`)
+                      }}</n-radio-button>
+                    </n-radio-group>
+                    <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
+                      $t('map.heat.playersOnly')
+                    }}</n-checkbox>
+                  </template>
+                </div>
+                <MapLegend
+                  v-model:open="tuneOpen"
+                  :entries="legend ?? []"
+                  :scale="typeof coloring.legend === 'function'"
+                  :camps="campLegend"
+                  :notes="mergeNotes"
+                  :tunable="tunable"
+                />
+                <div v-if="moreOpen" class="popup plan" data-test="more-panel">
+                  <p v-if="groupLevel !== 'system'" class="muted small">
+                    {{ $t('map.group.note') }}
+                  </p>
+                  <h3>{{ $t('map.labels.title') }}</h3>
+                  <label class="field">
+                    <span class="muted">{{ $t('map.labels.region') }}</span>
+                    <n-select
+                      v-model:value="labelSettings.region"
+                      size="small"
+                      :options="regionLabelOptions"
+                      data-test="region-labels"
+                    />
+                  </label>
+                  <n-checkbox v-model:checked="labelSettings.constellation">{{
+                    $t('map.labels.constellation')
+                  }}</n-checkbox>
+                  <n-checkbox v-model:checked="labelSettings.system">{{
+                    $t('map.labels.system')
+                  }}</n-checkbox>
+                  <n-checkbox
+                    v-model:checked="labelSettings.landmark"
+                    data-test="landmark-toggle"
+                    >{{ $t('map.labels.landmark') }}</n-checkbox
+                  >
+                  <label class="field">
+                    <span class="muted">{{ $t('map.labels.lines') }}</span>
+                    <n-select
+                      v-model:value="labelSettings.lines"
+                      size="small"
+                      :options="litLineOptions"
+                    />
+                  </label>
+                  <n-checkbox v-model:checked="bridges.settings.show" data-test="bridge-layer">{{
+                    $t('map.bridge.show')
+                  }}</n-checkbox>
+                  <p class="muted small">{{ $t('map.labels.note') }}</p>
+                </div>
+                <MapLayoutBar
+                  v-model:level="groupLevel"
+                  v-model:open="layoutOpen"
+                  v-model:more="moreOpen"
+                />
+              </div>
+              <MapModeBar
+                v-model:open="modeOpen"
+                :value="coloring.id"
+                :detail="variantName"
+                @update:value="chooseColoring"
+              />
+              <MapViewBar
+                v-model:mode="mode"
+                :turn="turn"
+                @go="(id) => select(id, true)"
+                @north="map?.faceNorth()"
+              />
+            </div>
             <p v-if="!universe && !failed" class="stage-note" role="status">
               {{ $t('map.loading') }}
             </p>
           </div>
           <div v-if="panel && universe && graph" ref="toolPanel" class="tool-panel">
-            <div v-if="panel === 'display'" class="plan" data-test="display-panel">
-              <n-radio-group v-model:value="mode" size="small" name="map-mode">
-                <n-radio-button value="2d">2D</n-radio-button>
-                <n-radio-button value="3d">3D</n-radio-button>
-              </n-radio-group>
-              <div class="field">
-                <span id="map-group-label" class="muted">{{ $t('map.group.label') }}</span>
-                <n-radio-group
-                  v-model:value="groupLevel"
-                  size="small"
-                  name="map-group"
-                  aria-labelledby="map-group-label"
-                  data-test="group-level"
-                >
-                  <n-radio-button v-for="id in GROUP_LEVELS" :key="id" :value="id">{{
-                    $t(`map.group.${id}`)
-                  }}</n-radio-button>
-                </n-radio-group>
-              </div>
-              <p v-if="groupLevel !== 'system'" class="muted small">{{ $t('map.group.note') }}</p>
-              <label class="field">
-                <span class="muted">{{ $t('map.color.label') }}</span>
-                <n-select v-model:value="coloringID" size="small" :options="coloringOptions" />
-              </label>
-              <label v-if="coloring.variants" class="field">
-                <span class="muted">{{ $t('map.color.variant') }}</span>
-                <n-select v-model:value="variant" size="small" :options="variantOptions" />
-              </label>
-              <template v-if="coloringID === 'entity'">
-                <n-input
-                  v-model:value="entityText"
-                  size="small"
-                  class="entity-input"
-                  :placeholder="$t('map.entity.placeholder')"
-                  :aria-label="$t('map.entity.placeholder')"
-                  @keyup.enter="searchEntity"
-                />
-                <n-button size="small" :loading="entityState === 'loading'" @click="searchEntity">{{
-                  $t('map.entity.search')
-                }}</n-button>
-                <n-radio-group v-model:value="entityDays" size="small" name="map-entity-days">
-                  <n-radio-button v-for="days in ENTITY_WINDOWS" :key="days" :value="days">{{
-                    $t('map.entity.days', { days })
-                  }}</n-radio-button>
-                </n-radio-group>
-              </template>
-              <template v-if="coloringID === 'kills'">
-                <n-radio-group v-model:value="period" size="small" name="map-period">
-                  <n-radio-button v-for="hours in KILL_PERIODS" :key="hours" :value="hours">{{
-                    $t(`map.heat.period${hours}`)
-                  }}</n-radio-button>
-                </n-radio-group>
-                <n-checkbox v-model:checked="playersOnly" :disabled="period === 1">{{
-                  $t('map.heat.playersOnly')
-                }}</n-checkbox>
-              </template>
-              <h3>{{ $t('map.labels.title') }}</h3>
-              <label class="field">
-                <span class="muted">{{ $t('map.labels.region') }}</span>
-                <n-select
-                  v-model:value="labelSettings.region"
-                  size="small"
-                  :options="regionLabelOptions"
-                  data-test="region-labels"
-                />
-              </label>
-              <n-checkbox v-model:checked="labelSettings.constellation">{{
-                $t('map.labels.constellation')
-              }}</n-checkbox>
-              <n-checkbox v-model:checked="labelSettings.system">{{
-                $t('map.labels.system')
-              }}</n-checkbox>
-              <n-checkbox v-model:checked="labelSettings.landmark" data-test="landmark-toggle">{{
-                $t('map.labels.landmark')
-              }}</n-checkbox>
-              <p class="muted small">{{ $t('map.labels.note') }}</p>
-            </div>
             <SharedPreview
-              v-else-if="panel === 'route' && preview && shared"
+              v-if="panel === 'route' && preview && shared"
               :plan="plan"
               :universe="universe"
-              :systems="sharedSystems(shared.draft)"
+              :draft="shared.draft"
               :avoid="avoid"
               :camped="sharedCamped"
+              :bridges="sharedBridges"
               @accept="importShared"
               @dismiss="dismissShared"
               @select="(id) => select(id, true)"
@@ -148,6 +182,7 @@
               :universe="universe"
               :mode="routeMode"
               :can-hand-back="canHandBack"
+              v-model:share-bridges="shareBridges"
               :share-link="shareLink"
               :kills="sourceValues.kills"
               @mode="(value) => (routeMode = value)"
@@ -160,7 +195,7 @@
                   :state="gateCamps"
                   :plan="plan"
                   :universe="universe"
-                  :graph="graph"
+                  :graph="plan.graph.value ?? graph"
                   :mode="routeMode"
                   :avoid="avoid"
                   @select="(id) => select(id, true)"
@@ -170,6 +205,12 @@
             <CampPanel
               v-else-if="panel === 'camps'"
               :state="gateCamps"
+              :universe="universe"
+              @select="(id) => select(id, true)"
+            />
+            <BridgePanel
+              v-else-if="panel === 'bridges'"
+              :state="bridges"
               :universe="universe"
               @select="(id) => select(id, true)"
             />
@@ -199,14 +240,6 @@
           <p class="stage-hint muted">{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
         </div>
         <aside v-if="universe && graph" class="side">
-          <SystemPicker
-            :value="selected"
-            :systems="systems"
-            :placeholder="$t('map.search')"
-            :landmarks="landmarks"
-            @update:value="(id: number | undefined) => id && select(id, true)"
-            @landmark="(id) => openLandmark(id, true)"
-          />
           <dl v-if="stops.length" class="summary" data-test="route-summary">
             <dt>{{ $t('map.tabs.route') }}</dt>
             <dd>
@@ -337,7 +370,7 @@ import {
   type GroupLevel,
 } from '../domain/grouping';
 import { copyText } from '@/shared/copyText';
-import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
+import { FIRST_UNKNOWN_SPACE_ID, lightYears } from '@/shared/route/jump';
 import {
   ENTITY_WINDOWS,
   loadEntityHeat,
@@ -346,6 +379,7 @@ import {
 } from '../domain/entityHeat';
 import { HOLDING_KINDS, type HoldingKind } from '../domain/holdings';
 import {
+  LIT_LINES,
   loadLabelSettings,
   REGION_LABELS,
   regionNeighbours,
@@ -359,22 +393,25 @@ import { holdsText, parseHolds } from '../domain/editRoute';
 import {
   keepThrough,
   parseShared,
+  sharedHops,
   sharedSystems,
   shareText,
   type SharedFailure,
 } from '../domain/shareRoute';
 import { nodeAt, nodesOf } from '../domain/navigation';
+import { BRIDGE_COLOR, BRIDGE_RANGE, type Link } from '../domain/bridges';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
 import { gateKey, NOTHING_TO_AVOID } from '@/shared/route/routeAvoid';
-import { kindsText, parseKinds } from '@/shared/route/legKinds';
-import { parsePicks, picksText } from '@/shared/route/mixedRoute';
+import { kindsText, parseKinds, type LegKind } from '@/shared/route/legKinds';
+import { parsePicks, picksText, type RouteLeg } from '@/shared/route/mixedRoute';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, campsOnPath } from '../domain/camps';
 import type { MapArea } from './AreaLink.vue';
 import AreaPanel from './AreaPanel.vue';
+import BridgePanel from './BridgePanel.vue';
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
@@ -382,12 +419,18 @@ import LandmarkPanel from './LandmarkPanel.vue';
 import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
-import { StarMap, type LabelLevels, type MapPoint } from './starMap';
+import { StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
+import MapHeader from './MapHeader.vue';
+import MapLayoutBar from './MapLayoutBar.vue';
+import MapLegend from './MapLegend.vue';
+import MapModeBar from './MapModeBar.vue';
+import MapViewBar from './MapViewBar.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import SharedPreview from './SharedPreview.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useBridges } from './useBridges';
 import { useGateCamps } from './useGateCamps';
 import { useHoldings } from './useHoldings';
 import { useNavigation } from './useNavigation';
@@ -455,7 +498,7 @@ const area = shallowRef<MapArea | undefined>(
     .find(({ id }) => id > 0),
 );
 /** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route 打开路线 */
-const PANELS = ['display', 'route', 'camps', 'mine', 'marks'] as const;
+const PANELS = ['route', 'camps', 'bridges', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number] | '';
 /** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
 const oldJump = query('tab') === 'jump' || query('path') === 'jump';
@@ -506,11 +549,31 @@ const level = (key: string) => {
   const value = Number(query(key) || 5);
   return Number.isInteger(value) && value >= 0 && value <= 5 ? value : 5;
 };
+// ---- 跳桥 ----
+const bridges = useBridges();
+/** 两头都在图上，也没有超过跳桥的距离上限 */
+const inBridgeRange = ([a, b]: Link) => {
+  const ends = [universe.value?.systems.get(a), universe.value?.systems.get(b)];
+  return !!ends[0] && !!ends[1] && lightYears(ends[0], ends[1]) <= BRIDGE_RANGE;
+};
+/** 分享的路线里走的跳桥 */
+const sharedBridges = computed<Link[]>(() => {
+  const gates = graph.value;
+  if (!gates || !shared?.bridges) return [];
+  return sharedHops(shared.draft).filter(
+    (hop) => !gates.get(hop[0])?.includes(hop[1]) && inBridgeRange(hop),
+  );
+});
+const routeBridges = computed(() =>
+  preview.value ? sharedBridges.value : bridges.usable.value.filter(inBridgeRange),
+);
+
 const plan = useRoutePlan(
   {
     universe,
     graph,
     distance: gateDistance,
+    bridges: routeBridges,
     lang,
     from,
     to,
@@ -557,16 +620,14 @@ const stops = plan.stops;
 const nav = useNavigation({
   plan,
   universe,
-  graph,
+  graph: plan.graph,
   distance: gateDistance,
   mode: routeMode,
   resume: !shared && !query('key'),
 });
 if (nav.active.value) panel.value ||= 'route';
-const panelLabel = (id: (typeof PANELS)[number]) => {
-  if (id === 'display') return displaySummary.value;
-  return i18n.t(id === 'route' && nav.active.value ? 'map.nav.active' : `map.tabs.${id}`);
-};
+const panelLabel = (id: (typeof PANELS)[number]) =>
+  i18n.t(id === 'route' && nav.active.value ? 'map.nav.active' : `map.tabs.${id}`);
 /** 导航时图上画的路线：走过的变暗，下一段变亮 */
 const navPath = computed(() => {
   const now = nav.state.value;
@@ -585,9 +646,24 @@ const navLine = computed((before?: string) => {
 });
 
 // ---- 分享 ----
+/** 跳桥是联盟内部信息，每次都要用户自己勾上才写进链接 */
+const shareBridges = ref(false);
+watch(
+  () => plan.legBridges.value.join('|'),
+  () => (shareBridges.value = false),
+);
+/** 走跳桥的段只留起点和终点，中间怎么走不写出去 */
+const hideBridges = (legs: readonly RouteLeg[]): RouteLeg[] =>
+  legs.map((leg, index) =>
+    plan.legBridges.value[index]?.length
+      ? { ...leg, systems: [leg.from, leg.to], picked: false }
+      : leg,
+  );
 const shareLink = computed(() => {
+  const open = shareBridges.value && plan.bridgeCount.value > 0;
   const text = shareText({
-    legs: plan.legs.value,
+    legs: open ? plan.legs.value : hideBridges(plan.legs.value),
+    bridges: open,
     holds: plan.holds.value,
     auto: [...plan.auto.value],
     mode: routeMode.value,
@@ -614,6 +690,10 @@ const sharedCamped = computed(() => {
 const importShared = () => {
   const draft = keepThrough(shared!.draft, new Set(avoid.value));
   const known = new Set(shared!.draft.stops);
+  if (sharedBridges.value.length) {
+    bridges.add(sharedBridges.value.map(([a, b]) => ({ a, b, access: true })));
+    bridges.settings.use = true;
+  }
   preview.value = false;
   plan.load(draft, [...shared!.auto, ...draft.stops.filter((id) => !known.has(id))]);
 };
@@ -683,7 +763,7 @@ watch(
       put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
     }
     put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
-    put('mids', picksText(plan.legs.value));
+    put('mids', picksText(hideBridges(plan.legs.value)));
     put('period', period.value === 1 ? undefined : period.value);
     put('players', playersOnly.value ? 1 : undefined);
     put('variant', coloring.value.variants ? variant.value : undefined);
@@ -712,9 +792,6 @@ const merged = (values: ReadonlyMap<number, number>, how: 'sum' | 'average' = 's
   groupLevel.value === 'system' ? values : withGroups(values, keyOf.value, how);
 
 const coloring = computed(() => COLORINGS.find((c) => c.id === coloringID.value) ?? COLORINGS[0]!);
-const coloringOptions = computed(() =>
-  COLORINGS.map((c) => ({ value: c.id, label: i18n.t(`map.color.${c.id}`) })),
-);
 
 const counts = computed<ReadonlyMap<number, number> | undefined>(() => {
   if (period.value === 1) {
@@ -769,6 +846,10 @@ watch(
 );
 
 const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
+  if (coloring.value.id === 'stations') {
+    const stations = universe.value?.stations;
+    return stations && merged(new Map([...stations].map(([id, ids]) => [id, ids.length])));
+  }
   if (coloring.value.id === 'killValue') {
     const systems = extraHeat.value[variant.value === '168' ? 168 : 24]?.systems;
     return systems && merged(new Map([...systems].map(([id, s]) => [id, s.value])));
@@ -864,15 +945,28 @@ const stopEvents = {
   avoid: (ids: number[]) => (avoid.value = ids),
 };
 
-/** 收起时按钮上写着现在的显示方式 */
-const displaySummary = computed(() => {
-  const shown = coloring.value.variants
-    ? ` · ${i18n.t(`map.variant.${coloring.value.id}.${variant.value}`)}`
-    : '';
-  const group =
-    groupLevel.value === 'system' ? '' : ` · ${i18n.t(`map.group.${groupLevel.value}`)}`;
-  return `${mode.value.toUpperCase()}${group} · ${i18n.t(`map.color.${coloring.value.id}`)}${shown}`;
-});
+// ---- 图上的按钮 ----
+const modeOpen = ref(false);
+const tuneOpen = ref(false);
+const layoutOpen = ref(false);
+const moreOpen = ref(false);
+/** 视角转了多少度，罗盘用 */
+const turn = ref(0);
+const tunable = computed(
+  () => !!coloring.value.variants || ['entity', 'kills'].includes(coloring.value.id),
+);
+const variantName = computed(() =>
+  coloring.value.variants ? i18n.t(`map.variant.${coloring.value.id}.${variant.value}`) : '',
+);
+const chooseColoring = (id: string) => {
+  coloringID.value = id;
+  // 还要先输入名字才有东西可看
+  if (id === 'entity' && !entity.value) tuneOpen.value = true;
+};
+watch(layoutOpen, (open) => open || (moreOpen.value = false));
+const litLineOptions = computed(() =>
+  LIT_LINES.map((value) => ({ value, label: i18n.t(`map.group.${value}`) })),
+);
 
 const markList = computed(() =>
   Object.entries(marks.value).flatMap(([id, mark]) => {
@@ -974,9 +1068,20 @@ const centroidLabels = (
 const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
 /** 导航：下一段用原来的颜色，之后的调暗；走过的，和现在的位置 */
 const LATER_COLOR = { gate: '#1c7f92', jump: '#96602c' };
+/** 过门段里走跳桥的那一跳用跳桥的颜色 */
+const hopColor = (kind: LegKind, a: number, b: number) =>
+  kind === 'gate' && !graph.value?.get(a)?.includes(b) ? BRIDGE_COLOR.open : LEG_COLOR[kind];
 const PASSED_COLOR = '#3d4a5c';
 const HERE_COLOR = '#5dff8f';
 
+const paintBridges = () =>
+  map?.setBridges(
+    (bridges.settings.show ? bridges.settings.rows : []).map(({ a, b, access }) => ({
+      from: drawn.value.nodeOf(a),
+      to: drawn.value.nodeOf(b),
+      color: access ? BRIDGE_COLOR.open : BRIDGE_COLOR.closed,
+    })),
+  );
 /** 画在图上的堵门：越热越亮，热的盖在上面 */
 const CAMP_GLOW = { high: 1, medium: 0.7, low: 0.45, faint: 0.28 };
 const campMarks = computed(() =>
@@ -1074,7 +1179,9 @@ const highlight = () => {
       nodesOf(going.steps),
       going.steps.map((step, index) => {
         if (index < going.at) return PASSED_COLOR;
-        return index === going.at ? LEG_COLOR[step.kind] : LATER_COLOR[step.kind];
+        if (index > going.at) return LATER_COLOR[step.kind];
+        const nodes = nodesOf(going.steps);
+        return hopColor(step.kind, nodes[index]!, nodes[index + 1]!);
       }),
       going.at,
     );
@@ -1082,7 +1189,7 @@ const highlight = () => {
     const { systems: ids, kinds } = plan.path.value;
     map.setRoute(
       ids,
-      kinds.map((kind) => LEG_COLOR[kind]),
+      kinds.map((kind, index) => hopColor(kind, ids[index]!, ids[index + 1]!)),
     );
   }
   map.setSphere(plan.range.value ? plan.jumpFrom.value : undefined, plan.range.value ?? 0);
@@ -1168,16 +1275,41 @@ const chosen = computed<number[]>(() => {
   if (shown.kind === 'region') return [shown.id];
   return [universe.value?.constellations.get(shown.id)?.regionID ?? 0, shown.id];
 });
-/** 选中的星座里的连线变亮 */
+/** 选中的星系、所在的星座或星域里的连线变亮；选中的只是星座或星域时，亮它里面的 */
 const drawLit = () => {
-  const id = chosen.value[1];
-  const lit = id ? places.value.filter((p) => systems.value.get(p.id)?.constellationID === id) : [];
-  map?.setLit(new Set(lit.map((p) => p.id)));
+  const [region, constellation] = chosen.value;
+  const scope = labelSettings.lines;
+  const inside = (system: MapSystem) => {
+    if (scope === 'system' && selected.value) return system.id === selected.value;
+    if (scope === 'region' || !constellation) return system.regionID === region;
+    return system.constellationID === constellation;
+  };
+  const lit = region ? [...systems.value.values()].filter(inside) : [];
+  map?.setLit(new Set(lit.map((system) => system.id)));
 };
+/** 连线两头是不是同一个星座、星域；合并后的点本身就是一个星座或星域 */
+const linkKind = (a: number, b: number): LinkKind => {
+  const all = systems.value;
+  const regionOf = (id: number) =>
+    all.get(id)?.regionID ?? universe.value?.constellations.get(id)?.regionID ?? id;
+  if (regionOf(a) !== regionOf(b)) return 'region';
+  return (all.get(a)?.constellationID ?? a) === (all.get(b)?.constellationID ?? b)
+    ? 'inside'
+    : 'constellation';
+};
+/** 星座里各星系安全等级的平均 */
+const constellationSecurity = computed(() => {
+  const sums = new Map<number, [sum: number, count: number]>();
+  for (const { constellationID, security } of systems.value.values()) {
+    const [sum, count] = sums.get(constellationID) ?? [0, 0];
+    sums.set(constellationID, [sum + security, count + 1]);
+  }
+  return new Map([...sums].map(([id, [sum, count]]) => [id, sum / count]));
+});
 const drawLabels = () => {
   if (!map || !labelSource.value) return;
   const { region, constellation, system } = labelSource.value;
-  const home = chosen.value[0];
+  const [home, homeConstellation] = chosen.value;
   const shown = shownRegions(labelSettings.region, home, neighbourRegions.value);
   const { nodeOf } = drawn.value;
   // 按星域合并时，只有展开的星域里才写星座名
@@ -1188,9 +1320,21 @@ const drawLabels = () => {
     {
       region: shown ? region.filter((label) => shown.has(label.id)) : region,
       constellation: labelSettings.constellation
-        ? constellation.filter(({ id }) => inOpen(id))
+        ? constellation
+            .filter(({ id }) => inOpen(id))
+            .map((label) =>
+              universe.value?.constellations.get(label.id)?.regionID === home
+                ? { ...label, framed: true, security: constellationSecurity.value.get(label.id) }
+                : label,
+            )
         : [],
-      system: system.filter(({ id }) => nodeOf(id) === id),
+      system: system
+        .filter(({ id }) => nodeOf(id) === id)
+        .map((label) =>
+          homeConstellation && systems.value.get(label.id)?.constellationID === homeConstellation
+            ? { ...label, member: true }
+            : label,
+        ),
     },
     labelSettings.system,
     new Set(chosen.value),
@@ -1199,8 +1343,9 @@ const drawLabels = () => {
 watch(labelSettings, (value) => {
   saveLabelSettings(value);
   drawLabels();
+  drawLit();
 });
-watch(chosen, () => {
+watch([chosen, selected], () => {
   drawLabels();
   drawLit();
 });
@@ -1235,11 +1380,12 @@ const rebuild = () => {
 let onMap: unknown;
 const redraw = () => {
   onMap = drawn.value;
-  map?.setNodes(drawn.value.nodes, drawn.value.edges);
+  map?.setNodes(drawn.value.nodes, drawn.value.edges, linkKind);
   drawLabels();
   drawLit();
   paint();
   paintCamps();
+  paintBridges();
 };
 
 const select = (id: number, focus = false) => {
@@ -1476,6 +1622,7 @@ watch(
   highlight,
 );
 watch(campMarks, paintCamps);
+watch(bridges.settings, paintBridges);
 watch(selected, loadDetail);
 watch(period, async () => {
   heat.value = undefined;
@@ -1502,7 +1649,11 @@ onMounted(async () => {
       onPick: pick,
       onLandmark: (id) => void openLandmark(id),
       onMenu: openMenu,
-      onPress: () => menu.value?.close(),
+      onPress: () => {
+        menu.value?.close();
+        modeOpen.value = false;
+      },
+      onTurn: (degrees) => (turn.value = degrees),
       // 窄屏上面板在图的下面，不挡图
       covered: () => {
         const el = toolPanel.value;
@@ -1550,51 +1701,71 @@ onBeforeUnmount(() => map?.dispose());
   width: 180px;
   flex: none;
 }
-.tools {
+.hud {
   position: absolute;
-  top: var(--s2);
   left: var(--s2);
   right: var(--s2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--s2);
+  pointer-events: none;
+}
+.hud > * {
+  pointer-events: auto;
+}
+.top {
+  top: var(--s2);
+  align-items: start;
+}
+.bottom {
+  bottom: var(--s2);
+  align-items: end;
+}
+.corner,
+.tools {
+  justify-self: start;
+}
+.bottom .view-bar,
+.search {
+  justify-self: end;
+}
+.search {
+  width: 220px;
+  max-width: 100%;
+}
+.tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s1);
-  pointer-events: none;
-}
-.tools > * {
-  pointer-events: auto;
 }
 .tools :deep(.n-button:not(.n-button--primary-type)) {
   background: var(--panel);
 }
+.popup {
+  width: 280px;
+  max-width: calc(100vw - 64px);
+  max-height: 40vh;
+  overflow-y: auto;
+  margin-bottom: var(--s1);
+  padding: var(--s3);
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+.popup .n-select {
+  width: 150px;
+}
 .tool-panel {
   position: absolute;
-  top: 44px;
+  top: 68px;
   left: var(--s2);
   width: 350px;
   max-width: calc(100% - 2 * var(--s2));
-  max-height: calc(min(72vh, 820px) - 56px);
+  max-height: calc(min(72vh, 820px) - 80px);
   overflow-y: auto;
   padding: var(--s3);
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 6px;
-}
-.legend {
-  position: absolute;
-  right: var(--s2);
-  bottom: var(--s2);
-  margin: 0;
-  padding: var(--s1) var(--s2);
-  list-style: none;
-  font-size: var(--t-sm);
-  color: #c9d3e3;
-  background: rgb(11 15 22 / 0.75);
-  border-radius: 4px;
-  pointer-events: none;
-}
-.legend .merge {
-  max-width: 180px;
-  color: var(--muted);
 }
 .summary {
   display: grid;
@@ -1611,19 +1782,6 @@ onBeforeUnmount(() => map?.dispose());
 .small {
   font-size: var(--t-sm);
 }
-.swatch {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-.swatch.camp {
-  border-radius: 0;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-.swatch.camp.fleet {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -1632,6 +1790,7 @@ onBeforeUnmount(() => map?.dispose());
 .stage {
   position: relative;
   min-width: 0;
+  container-type: inline-size;
 }
 .frame {
   position: relative;
@@ -1699,6 +1858,11 @@ onBeforeUnmount(() => map?.dispose());
 .overlay :deep(.map-label-strong) {
   color: #fff;
 }
+.overlay :deep(.map-label-framed) {
+  outline: 1px solid rgb(143 180 217 / 0.45);
+  outline-offset: -1px;
+  background: rgb(11 15 22 / 0.5);
+}
 .stage-note {
   position: absolute;
   top: 45%;
@@ -1745,6 +1909,39 @@ onBeforeUnmount(() => map?.dispose());
 }
 .muted {
   color: var(--muted);
+}
+/* 图窄时上下各分两行 */
+@container (max-width: 760px) {
+  .hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .top :deep(.map-header),
+  .bottom :deep(.modes) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .top :deep(.map-header) {
+    order: -1;
+  }
+  .bottom :deep(.modes) {
+    order: 1;
+  }
+  .search {
+    width: 150px;
+  }
+  .corner:has(.popup) :deep(.legend > :not(button)) {
+    display: none;
+  }
+  .tool-panel {
+    top: 92px;
+    max-height: calc(min(72vh, 820px) - 104px);
+  }
+}
+@media (min-width: 901px) {
+  /* 工具面板开着时，下面的按钮让到它右边 */
+  .bottom.beside {
+    left: 366px;
+  }
 }
 @media (max-width: 900px) {
   .layout {

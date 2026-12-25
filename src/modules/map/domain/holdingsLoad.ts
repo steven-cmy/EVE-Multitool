@@ -128,6 +128,16 @@ const loadAssetRows = (characterId: number): Promise<AssetRow[]> => {
   return rows;
 };
 
+/** 角色的基地空间站在哪个星系；没有设置，或所在的建筑看不到时为空 */
+export async function loadHomeSystem(characterId: number): Promise<number | undefined> {
+  const { data } = await esiAuthedGet<EsiGet<'/characters/{character_id}/clones'>>(
+    `/characters/${characterId}/clones/`,
+    request(characterId, 'clones'),
+  );
+  const home = data.home_location?.location_id;
+  return home ? (await locateSystems(characterId, [home])).get(home) : undefined;
+}
+
 export async function loadHolding(characterId: number, kind: HoldingKind): Promise<HoldingResult> {
   const base = `/characters/${characterId}`;
   switch (kind) {

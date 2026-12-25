@@ -225,6 +225,13 @@ export const COLORINGS: Coloring[] = [
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
   {
+    // NPC 空间站数；数值由页面给
+    id: 'stations',
+    merge: 'sum',
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
+  },
+  {
     // 近 24 小时或 7 天损失的 ISK（后端 /v1/kills/heat）；数值由页面给
     id: 'killValue',
     merge: 'sum',
@@ -267,6 +274,31 @@ export const COLORINGS: Coloring[] = [
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
 ];
+
+export type ColorGroupID =
+  'space' | 'statistics' | 'planets' | 'industry' | 'conflict' | 'sovereignty' | 'personal';
+export interface ColorGroup {
+  id: ColorGroupID;
+  colorings: readonly string[];
+}
+/** 图下方按类别选着色；顺序参照游戏里的筛选栏 */
+export const COLOR_GROUPS: readonly ColorGroup[] = [
+  { id: 'space', colorings: ['security', 'region'] },
+  {
+    id: 'statistics',
+    colorings: ['stations', 'kills', 'activity', 'killValue', 'killTrend', 'entity'],
+  },
+  { id: 'planets', colorings: ['planetTypes'] },
+  { id: 'industry', colorings: ['industry'] },
+  { id: 'conflict', colorings: ['factionWarfare', 'incursions'] },
+  {
+    id: 'sovereignty',
+    colorings: ['sovereignty', 'sovWindow', 'sovDevelopment', 'sovCampaigns'],
+  },
+  { id: 'personal', colorings: ['mine'] },
+];
+export const groupOfColoring = (id: string): ColorGroup =>
+  COLOR_GROUPS.find((group) => group.colorings.includes(id)) ?? COLOR_GROUPS[0]!;
 
 /** 合并后的点的颜色。数值型的，`data` 里已经有按星座、星域合并好的数值（见 grouping.ts） */
 export function groupColor(

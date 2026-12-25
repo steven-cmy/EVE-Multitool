@@ -172,6 +172,12 @@
             <dt>{{ $t('map.route.gate') }}</dt>
             <dd class="num">{{ $t('map.route.jumps', { count: totals.gates }) }}</dd>
           </template>
+          <template v-if="bridgeCount">
+            <dt class="part">{{ $t('map.bridge.title') }}</dt>
+            <dd class="num" data-test="route-bridges">
+              {{ $t('map.route.jumps', { count: bridgeCount }) }}
+            </dd>
+          </template>
           <template v-if="totals.hops">
             <dt>{{ $t('map.route.jump') }}</dt>
             <dd class="num">
@@ -185,7 +191,7 @@
           <template v-if="ship && time">
             <dt class="strong">{{ $t('map.route.total') }}</dt>
             <dd class="num strong" data-test="route-time">{{ duration(time.total) }}</dd>
-            <template v-if="autopilot">
+            <template v-if="autopilot && !bridgeCount">
               <dt>{{ $t('map.route.autopilot') }}</dt>
               <dd class="num" data-test="autopilot-time">{{ duration(autopilot.total) }}</dd>
             </template>
@@ -205,9 +211,10 @@
         </dl>
         <p v-if="ship && time" class="muted small">
           {{ $t('map.route.timeNote') }}
-          <template v-if="autopilot">{{ $t('map.route.autopilotNote') }}</template>
+          <template v-if="autopilot && !bridgeCount">{{ $t('map.route.autopilotNote') }}</template>
           <template v-if="hasJump">{{ $t('map.jump.assume') }}</template>
         </p>
+        <p v-if="bridgeCount" class="muted small">{{ $t('map.bridge.routeNote') }}</p>
         <n-space size="small">
           <n-button
             v-if="canHandBack && offer"
@@ -222,7 +229,7 @@
           }}</n-button>
         </n-space>
         <p v-if="canHandBack && !failed && !offer" class="muted small">
-          {{ $t('map.route.cannotHandBack') }}
+          {{ $t(bridgeCount ? 'map.bridge.cannotHandBack' : 'map.route.cannotHandBack') }}
         </p>
         <NavStart v-if="!failed && path.systems.length > 1" :nav="nav" />
         <SendWaypoints
@@ -230,7 +237,12 @@
           :targets="stops.slice(1)"
           :all="path.systems.slice(1)"
         />
-        <ShareRoute v-if="!failed" :link="shareLink" />
+        <ShareRoute
+          v-if="!failed"
+          v-model:with-bridges="shareBridges"
+          :link="shareLink"
+          :bridges="bridgeCount"
+        />
 
         <n-checkbox v-if="hasHidden" v-model:checked="expanded" size="small">{{
           $t('map.route.showAll')
@@ -290,6 +302,9 @@
                   $t('map.route.between', { count: leg.systems.length - 2 })
                 }}</span>
               </template>
+              <p v-for="[a, b] in legBridges[index]" :key="`${a}-${b}`" class="small bridge">
+                {{ $t('map.bridge.title') }}: {{ nameOf(a) }} → {{ nameOf(b) }}
+              </p>
               <div class="line">
                 <SystemLine
                   :system="universe.systems.get(leg.to)"
@@ -438,6 +453,8 @@ const props = defineProps<{
   /** 近 1 小时击杀；没取到时不显示 */
   kills?: ReadonlyMap<number, SystemKills>;
 }>();
+/** 分享链接里写不写跳桥 */
+const shareBridges = defineModel<boolean>('shareBridges', { required: true });
 const emit = defineEmits<{ select: [id: number]; handBack: []; mode: [mode: RouteMode] }>();
 const i18n = useI18n();
 // 整个页面只有一份计划，拆开后模板里能直接双向绑定
@@ -493,6 +510,8 @@ const {
   toggle,
   places,
   offer,
+  legBridges,
+  bridgeCount,
 } = props.plan;
 const drops = useDrops(() => hasJump.value);
 
@@ -628,6 +647,9 @@ const reason = (leg: RouteLeg) =>
 /* 和图上的颜色一致 */
 .leg.jump {
   border-left-color: #ff9f43;
+}
+.bridge {
+  color: #4ade80;
 }
 .line {
   display: flex;

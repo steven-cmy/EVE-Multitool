@@ -26,7 +26,9 @@
       "planetTypes": "Planet types",
       "activity": "Last-hour activity",
       "killValue": "Kill loss value",
-      "killTrend": "Kill trend"
+      "killTrend": "Kill trend",
+      "tune": "Coloring options",
+      "stations": "NPC stations"
     },
     "sov": {
       "npc": "NPC",
@@ -37,8 +39,8 @@
       "route": "Route",
       "marks": "Marks",
       "mine": "Mine",
-      "display": "Display",
-      "camps": "Gate camps"
+      "camps": "Gate camps",
+      "bridges": "Jump bridges"
     },
     "detail": {
       "empty": "Pick a system on the map or search for one.",
@@ -408,7 +410,7 @@
       "login": "Log in and authorize to also see structures you have docking access to."
     },
     "labels": {
-      "title": "Names",
+      "title": "Names and links",
       "region": "Region names",
       "regions": {
         "none": "None",
@@ -419,7 +421,8 @@
       "constellation": "Constellation names",
       "system": "Solar system names",
       "note": "Constellation, system and landmark names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names.",
-      "landmark": "Landmark names"
+      "landmark": "Landmark names",
+      "lines": "Highlighted links"
     },
     "camp": {
       "kinds": {
@@ -559,6 +562,64 @@
         "last": "Grouped dots: highest level",
         "camp": "Grouped dots: hottest gate camp"
       }
+    },
+    "modes": {
+      "space": "Space",
+      "statistics": "Statistics",
+      "planets": "Planets",
+      "industry": "Industry",
+      "conflict": "Conflict",
+      "sovereignty": "Sovereignty",
+      "personal": "Personal"
+    },
+    "where": {
+      "label": "View",
+      "here": "Go to your character’s system",
+      "home": "Go to your home station’s system",
+      "north": "Turn north up",
+      "busy": "Loading…",
+      "failed": "Loading failed. Try again later.",
+      "noHome": "No system found for the home station. None is set, or the character has no access to the structure it is in.",
+      "need": {
+        "here": "Authorization to read your character’s location is required.",
+        "home": "Authorization to read your home station is required, and to read the structure’s system if it is in a player structure."
+      }
+    },
+    "bridge": {
+      "title": "Jump bridges",
+      "show": "Show jump bridges on the map (green: access, red: no access)",
+      "use": "Routes may use jump bridges with access",
+      "private": "The list is stored only in this browser and is never uploaded. Clearing browser data deletes it.",
+      "notSaved": "Browser storage is unavailable. The list will be lost when you close the page.",
+      "add": "Add",
+      "from": "System at one end",
+      "to": "System at the other end",
+      "paste": "Paste several, one per line, e.g. 1DQ1-A » T5ZI-S or 1DQ1-A --> T5ZI-S. System names in any language.",
+      "accessLabel": "Access",
+      "access": "Access",
+      "noAccess": "No access",
+      "addRun": "Add",
+      "added": "{added} added, {kept} already in the list and left unchanged.",
+      "bad": "Two systems could not be recognized on these lines. Correct them and add again:",
+      "search": "Find with character",
+      "searchNote": "Searches structure names for jump bridges the current character can see and adds them as accessible. Existing entries are not changed.",
+      "searchRun": "Search with {name}",
+      "list": "List ({count})",
+      "empty": "No jump bridges yet.",
+      "change": "Switch between access and no access",
+      "problem": {
+        "far": "The ends are more than 5 light years apart, beyond jump bridge range. Please check. Routes ignore it.",
+        "twice": "One of these systems already has another jump bridge. Only one is allowed per system; delete the outdated entry."
+      },
+      "export": "Copy all",
+      "rule": "Only members of the owning alliance can use a jump bridge. Capitals cannot, except Rorquals, freighters and jump freighters.",
+      "share": "Include jump bridges in the link",
+      "shareNote": "The route uses {count} jump bridge(s). They are left out of the link; for the recipient, these gate legs are recalculated using stargates.",
+      "shareWarning": "The link will contain the systems at both ends of {count} jump bridge(s). Anyone with the link can see them.",
+      "shared": "The route uses these jump bridges: {bridges}. Importing adds them to your list as accessible. If you cannot use one, set it to no access under “Jump bridges”.",
+      "routeNote": "A jump bridge is timed like a stargate. Its remaining capacitor and jump fatigue are not included.",
+      "cannotHandBack": "The production plan only calculates with stargates, so a route using jump bridges cannot be returned.",
+      "remove": "Delete"
     }
   }
 }
