@@ -30,9 +30,12 @@
     - 悬停显示原文是全站统一的（`src/shared/names/OriginalNameTip.vue`，放在 App 里），按上面取名称就有，不用自己加，也不要为它改掉原有的提示。只有图标的地方把名称写进 `title` 或 `alt`；画在 canvas 上的用 `setDrawnText` 报出文字和位置；不是 naive-ui 的浮层加 `data-popup`，原文提示会避开它。元素自己的弹窗里已经写了原文的（例如装配页的 `ItemTooltip`），在元素上加 `data-own-names`，就不会再弹一个。
     - 选项里有官方名称的 `n-select filterable` 加 `:filter="filterByName"`（`src/shared/names/filterByName.ts`），输入原文或英文都能找到；远程搜索的要自己支持两种。
 12. 地点、玩家和外部链接全站各用一个组件：
+    - 显示名称时默认带链接：物品和舰船用 `TypeLabel`（第 5 条），地点、玩家用下面两个组件。只有放在按钮、下拉选项、表单标签里，或者点名称已经有别的作用时才用纯文字。
+    - 只列星系的地方（击杀、战报、设施）用 `<LocationLink star-map :system-id="…" />`，点开在星图里选中这个星系。
     - 空间站、玩家建筑、天体的名字用 `LocationLink`（`src/shared/location/LocationLink.vue`）：点开是星系内地图里的对应实体，右键可以设为游戏目的地；玩家建筑打开所在星系。放在可点击的行里不用另外拦截点击。
     - 角色、军团、联盟的名字用 `EntityLink`（`src/shared/entity/EntityLink.vue`），链接到情报工具；玩家的名字用 ESI 原名，NPC 军团和势力自动显示官方译名。只要文字时用 `npcEntityName(id, langStore.getNameLang()) ?? ESI 名称`。
     - NPC 空间站名用 `stationName(id, langStore.getNameLang())`（`src/core/sde/npcNames.ts`），显示一批之前先调 `loadStationNames(ids)`；不要直接用 ESI 的站名，它只有英文。
+    - 点了按钮才出现的授权说明和登录按钮不能挤动页面：放在按钮的弹窗里，或用 `FloatingNotice`（`src/shared/ui/FloatingNotice.vue`）浮在页面底部。
     - 玩家写的文字（标题、简介）里的网址：纯文字用 `LinkedText`，已有网址用 `OutboundLink`（都在 `src/shared/link/`），网址先经过 `outboundHref`，只放行 http 和 https。
     - 全站的外链（包括自己写的 zKillboard、GitHub 等）打开前都弹窗写出真实网址，用户可以信任某个域名不再提醒。`<a href>` 由 `OutboundDialog` 统一拦截，照常写就行；脚本里打开外部网址用 `openOutbound`（`src/shared/link/outbound.ts`），不要直接 `window.open`。
     - 把物品送去估价时，蓝图副本要在 `items:appraise` 里带 `copy`（流程数、材料效率），否则会按原版估。

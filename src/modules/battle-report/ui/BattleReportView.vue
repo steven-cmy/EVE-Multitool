@@ -283,7 +283,7 @@
                   <template v-for="(systemID, i) in current.unit.systems" :key="systemID">
                     <template v-if="i">{{ ' → ' }}</template>
                     <LocationLink star-map :name="systemName(systemID)" :system-id="systemID" />
-                  </template>
+                  </template>{{ ' ' }}
                   <span v-if="current.unit.internal" class="br-tag br-one-sided">{{
                     $t('br.detail.internal')
                   }}</span>
@@ -789,7 +789,7 @@
                                       >
                                     </span>
                                     <span class="br-muted">
-                                      <TypeLabel :type-id="pilot.ships[0] ?? 0" :name="shipName(pilot.ships[0] ?? 0)" :icon="false" />
+                                      <TypeLabel :type-id="pilot.ships[0] ?? 0" :name="shipName(pilot.ships[0] ?? 0)" :icon="false" />{{ ' ' }}
                                       <button
                                         v-if="pilot.shipRows.length > 1"
                                         type="button"
@@ -969,7 +969,7 @@
                       >
                         <EveImage category="types" :id="ship.shipTypeID" :size="24" />
                         <span class="br-bar-name">
-                          <TypeLabel :type-id="ship.shipTypeID" :name="shipName(ship.shipTypeID)" :icon="false" />
+                          <TypeLabel :type-id="ship.shipTypeID" :name="shipName(ship.shipTypeID)" :icon="false" />{{ ' ' }}
                           <TechBadge
                             v-if="techOf(ship.shipTypeID)"
                             :tech="techOf(ship.shipTypeID)!"
@@ -1083,8 +1083,8 @@
                           <LocationLink star-map :name="systemName(row.solarSystemID)" :system-id="row.solarSystemID" />
                         </td>
                         <td>
-                          <EveImage category="types" :id="row.shipTypeID" :size="20" />
-                          <TypeLabel :type-id="row.shipTypeID" :name="shipName(row.shipTypeID)" :icon="false" @click.stop />
+                          <EveImage category="types" :id="row.shipTypeID" :size="20" />{{ ' ' }}
+                          <TypeLabel :type-id="row.shipTypeID" :name="shipName(row.shipTypeID)" :icon="false" @click.stop />{{ ' ' }}
                           <TechBadge
                             v-if="techOf(row.shipTypeID)"
                             :tech="techOf(row.shipTypeID)!"
@@ -1187,7 +1187,7 @@
                           <li v-for="type in group.types" :key="type.shipTypeID">
                             <EveImage category="types" :id="type.shipTypeID" :size="24" />
                             <span class="br-comp-name">
-                              <TypeLabel :type-id="type.shipTypeID" :name="shipName(type.shipTypeID)" :icon="false" />
+                              <TypeLabel :type-id="type.shipTypeID" :name="shipName(type.shipTypeID)" :icon="false" />{{ ' ' }}
                               <TechBadge v-if="type.tech" :tech="type.tech" />
                             </span>
                             <span class="num">{{ type.count }}</span>

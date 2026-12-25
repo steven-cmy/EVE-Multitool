@@ -13,15 +13,16 @@
     </n-space>
     <p v-if="message" role="status" class="muted">{{ message }}</p>
     <!-- 只有点了发送而且缺授权时才请求写路点的权限 -->
-    <template v-if="needsLogin">
-      <p class="muted">{{ $t('waypoint.needScope') }}</p>
-      <SSOLogin :scope="scope" :character="character?.id" />
-    </template>
+    <FloatingNotice v-if="needsLogin" @close="needsLogin = false">
+      <p>{{ $t('waypoint.needScope') }}</p>
+      <SSOLogin :scope="scope" :character="character?.id" size="small" />
+    </FloatingNotice>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { useSendWaypoints } from '@/shared/waypoint/useSendWaypoints';
 

@@ -93,7 +93,7 @@ const victimName = (row: (typeof rows.value)[number]) => {
             <IntelSecurity
               v-if="securityOf(row.kill.solarSystemID) !== undefined"
               :security="securityOf(row.kill.solarSystemID)!"
-            />
+            />{{ ' ' }}
             <LocationLink
               star-map
               :name="systemName(row.kill.solarSystemID)"
