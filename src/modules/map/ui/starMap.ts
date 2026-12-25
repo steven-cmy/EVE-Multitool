@@ -35,6 +35,7 @@ import type { MapMode } from '@/shared/route/types';
 import { distanceFade, landmarkFade, layoutLabels, type LabelBox } from './labelLayout';
 import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
 import { displaySecurity, securityColor } from '@/shared/route/security';
+import { arcPoints } from './arc';
 import { maxGlows, pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 
 export interface MapPoint {
@@ -115,6 +116,7 @@ const ORDER = {
   lit: 0.3,
   route: 0.4,
   pulse: 0.5,
+  bridges: 0.35,
   markLines: 0.6,
   halo: 0.8,
   cloud: 1,
@@ -271,6 +273,7 @@ export class StarMap {
   private route?: LineSegments2;
   /** 路线经过的星系，点外面留一圈底色，和线分得开 */
   private halo?: Points;
+  private bridges?: LineSegments2;
   private landmarks: readonly MapLabel[] = [];
   private sphere?: Mesh;
   private marks: Points[] = [];
@@ -442,6 +445,7 @@ export class StarMap {
     this.setRings([]);
     this.setSphere(undefined, 0);
     this.setGateMarks([]);
+    this.setBridges([]);
 
     const geometry = new BufferGeometry();
     geometry.setAttribute(
@@ -807,6 +811,39 @@ export class StarMap {
       this.rings = new Points(geometry, material(RING_SIZE, true));
       this.rings.renderOrder = ORDER.rings;
       this.scene.add(this.rings);
+    }
+    this.requestRender();
+  }
+
+  /** 跳桥：弧线，和星门的直线分得开；两头不在图上或并成一个点的不画 */
+  setBridges(rows: readonly { from: number; to: number; color: string }[]) {
+    this.clearObject(this.bridges);
+    this.bridges = undefined;
+    const spots: number[] = [];
+    const colors: number[] = [];
+    for (const { from, to, color } of rows) {
+      const a = this.points[this.index.get(from) ?? -1];
+      const b = this.points[this.index.get(to) ?? -1];
+      if (!a || !b || a === b) continue;
+      const arc = arcPoints(a, b, this.mode === '3d');
+      const { r, g, b: blue } = new Color(color);
+      for (let i = 1; i < arc.length; i++) {
+        spots.push(...arc[i - 1]!, ...arc[i]!);
+        colors.push(r, g, blue, r, g, blue);
+      }
+    }
+    if (spots.length) {
+      this.bridges = new LineSegments2(
+        new LineSegmentsGeometry().setPositions(spots).setColors(colors),
+        new LineMaterial({
+          vertexColors: true,
+          linewidth: 1.6,
+          depthTest: false,
+          transparent: true,
+        }),
+      );
+      this.bridges.renderOrder = ORDER.bridges;
+      this.scene.add(this.bridges);
     }
     this.requestRender();
   }
@@ -1208,6 +1245,7 @@ export class StarMap {
       this.rings,
       this.route,
       this.halo,
+      this.bridges,
       this.sphere,
       ...this.marks,
       this.markLines,

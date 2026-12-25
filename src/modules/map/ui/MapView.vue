@@ -126,6 +126,9 @@
                       :options="litLineOptions"
                     />
                   </label>
+                  <n-checkbox v-model:checked="bridges.settings.show" data-test="bridge-layer">{{
+                    $t('map.bridge.show')
+                  }}</n-checkbox>
                   <p class="muted small">{{ $t('map.labels.note') }}</p>
                 </div>
                 <MapLayoutBar
@@ -156,9 +159,10 @@
               v-if="panel === 'route' && preview && shared"
               :plan="plan"
               :universe="universe"
-              :systems="sharedSystems(shared.draft)"
+              :draft="shared.draft"
               :avoid="avoid"
               :camped="sharedCamped"
+              :bridges="sharedBridges"
               @accept="importShared"
               @dismiss="dismissShared"
               @select="(id) => select(id, true)"
@@ -178,6 +182,7 @@
               :universe="universe"
               :mode="routeMode"
               :can-hand-back="canHandBack"
+              v-model:share-bridges="shareBridges"
               :share-link="shareLink"
               :kills="sourceValues.kills"
               @mode="(value) => (routeMode = value)"
@@ -190,7 +195,7 @@
                   :state="gateCamps"
                   :plan="plan"
                   :universe="universe"
-                  :graph="graph"
+                  :graph="plan.graph.value ?? graph"
                   :mode="routeMode"
                   :avoid="avoid"
                   @select="(id) => select(id, true)"
@@ -200,6 +205,12 @@
             <CampPanel
               v-else-if="panel === 'camps'"
               :state="gateCamps"
+              :universe="universe"
+              @select="(id) => select(id, true)"
+            />
+            <BridgePanel
+              v-else-if="panel === 'bridges'"
+              :state="bridges"
               :universe="universe"
               @select="(id) => select(id, true)"
             />
@@ -359,7 +370,7 @@ import {
   type GroupLevel,
 } from '../domain/grouping';
 import { copyText } from '@/shared/copyText';
-import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
+import { FIRST_UNKNOWN_SPACE_ID, lightYears } from '@/shared/route/jump';
 import {
   ENTITY_WINDOWS,
   loadEntityHeat,
@@ -382,22 +393,25 @@ import { holdsText, parseHolds } from '../domain/editRoute';
 import {
   keepThrough,
   parseShared,
+  sharedHops,
   sharedSystems,
   shareText,
   type SharedFailure,
 } from '../domain/shareRoute';
 import { nodeAt, nodesOf } from '../domain/navigation';
+import { BRIDGE_COLOR, BRIDGE_RANGE, type Link } from '../domain/bridges';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import type { RouteMode } from '@/shared/route/routing';
 import { gateKey, NOTHING_TO_AVOID } from '@/shared/route/routeAvoid';
-import { kindsText, parseKinds } from '@/shared/route/legKinds';
-import { parsePicks, picksText } from '@/shared/route/mixedRoute';
+import { kindsText, parseKinds, type LegKind } from '@/shared/route/legKinds';
+import { parsePicks, picksText, type RouteLeg } from '@/shared/route/mixedRoute';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, campsOnPath } from '../domain/camps';
 import type { MapArea } from './AreaLink.vue';
 import AreaPanel from './AreaPanel.vue';
+import BridgePanel from './BridgePanel.vue';
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
@@ -416,6 +430,7 @@ import SharedPreview from './SharedPreview.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import SystemPicker from './SystemPicker.vue';
+import { useBridges } from './useBridges';
 import { useGateCamps } from './useGateCamps';
 import { useHoldings } from './useHoldings';
 import { useNavigation } from './useNavigation';
@@ -483,7 +498,7 @@ const area = shallowRef<MapArea | undefined>(
     .find(({ id }) => id > 0),
 );
 /** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route 打开路线 */
-const PANELS = ['route', 'camps', 'mine', 'marks'] as const;
+const PANELS = ['route', 'camps', 'bridges', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number] | '';
 /** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
 const oldJump = query('tab') === 'jump' || query('path') === 'jump';
@@ -534,11 +549,31 @@ const level = (key: string) => {
   const value = Number(query(key) || 5);
   return Number.isInteger(value) && value >= 0 && value <= 5 ? value : 5;
 };
+// ---- 跳桥 ----
+const bridges = useBridges();
+/** 两头都在图上，也没有超过跳桥的距离上限 */
+const inBridgeRange = ([a, b]: Link) => {
+  const ends = [universe.value?.systems.get(a), universe.value?.systems.get(b)];
+  return !!ends[0] && !!ends[1] && lightYears(ends[0], ends[1]) <= BRIDGE_RANGE;
+};
+/** 分享的路线里走的跳桥 */
+const sharedBridges = computed<Link[]>(() => {
+  const gates = graph.value;
+  if (!gates || !shared?.bridges) return [];
+  return sharedHops(shared.draft).filter(
+    (hop) => !gates.get(hop[0])?.includes(hop[1]) && inBridgeRange(hop),
+  );
+});
+const routeBridges = computed(() =>
+  preview.value ? sharedBridges.value : bridges.usable.value.filter(inBridgeRange),
+);
+
 const plan = useRoutePlan(
   {
     universe,
     graph,
     distance: gateDistance,
+    bridges: routeBridges,
     lang,
     from,
     to,
@@ -585,7 +620,7 @@ const stops = plan.stops;
 const nav = useNavigation({
   plan,
   universe,
-  graph,
+  graph: plan.graph,
   distance: gateDistance,
   mode: routeMode,
   resume: !shared && !query('key'),
@@ -611,9 +646,24 @@ const navLine = computed((before?: string) => {
 });
 
 // ---- 分享 ----
+/** 跳桥是联盟内部信息，每次都要用户自己勾上才写进链接 */
+const shareBridges = ref(false);
+watch(
+  () => plan.legBridges.value.join('|'),
+  () => (shareBridges.value = false),
+);
+/** 走跳桥的段只留起点和终点，中间怎么走不写出去 */
+const hideBridges = (legs: readonly RouteLeg[]): RouteLeg[] =>
+  legs.map((leg, index) =>
+    plan.legBridges.value[index]?.length
+      ? { ...leg, systems: [leg.from, leg.to], picked: false }
+      : leg,
+  );
 const shareLink = computed(() => {
+  const open = shareBridges.value && plan.bridgeCount.value > 0;
   const text = shareText({
-    legs: plan.legs.value,
+    legs: open ? plan.legs.value : hideBridges(plan.legs.value),
+    bridges: open,
     holds: plan.holds.value,
     auto: [...plan.auto.value],
     mode: routeMode.value,
@@ -640,6 +690,10 @@ const sharedCamped = computed(() => {
 const importShared = () => {
   const draft = keepThrough(shared!.draft, new Set(avoid.value));
   const known = new Set(shared!.draft.stops);
+  if (sharedBridges.value.length) {
+    bridges.add(sharedBridges.value.map(([a, b]) => ({ a, b, access: true })));
+    bridges.settings.use = true;
+  }
   preview.value = false;
   plan.load(draft, [...shared!.auto, ...draft.stops.filter((id) => !known.has(id))]);
 };
@@ -709,7 +763,7 @@ watch(
       put('jf', plan.freighters.value !== 5 ? plan.freighters.value : undefined);
     }
     put('stop', plan.filter.value === 'any' ? undefined : plan.filter.value);
-    put('mids', picksText(plan.legs.value));
+    put('mids', picksText(hideBridges(plan.legs.value)));
     put('period', period.value === 1 ? undefined : period.value);
     put('players', playersOnly.value ? 1 : undefined);
     put('variant', coloring.value.variants ? variant.value : undefined);
@@ -1014,9 +1068,20 @@ const centroidLabels = (
 const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
 /** 导航：下一段用原来的颜色，之后的调暗；走过的，和现在的位置 */
 const LATER_COLOR = { gate: '#1c7f92', jump: '#96602c' };
+/** 过门段里走跳桥的那一跳用跳桥的颜色 */
+const hopColor = (kind: LegKind, a: number, b: number) =>
+  kind === 'gate' && !graph.value?.get(a)?.includes(b) ? BRIDGE_COLOR.open : LEG_COLOR[kind];
 const PASSED_COLOR = '#3d4a5c';
 const HERE_COLOR = '#5dff8f';
 
+const paintBridges = () =>
+  map?.setBridges(
+    (bridges.settings.show ? bridges.settings.rows : []).map(({ a, b, access }) => ({
+      from: drawn.value.nodeOf(a),
+      to: drawn.value.nodeOf(b),
+      color: access ? BRIDGE_COLOR.open : BRIDGE_COLOR.closed,
+    })),
+  );
 /** 画在图上的堵门：越热越亮，热的盖在上面 */
 const CAMP_GLOW = { high: 1, medium: 0.7, low: 0.45, faint: 0.28 };
 const campMarks = computed(() =>
@@ -1114,7 +1179,9 @@ const highlight = () => {
       nodesOf(going.steps),
       going.steps.map((step, index) => {
         if (index < going.at) return PASSED_COLOR;
-        return index === going.at ? LEG_COLOR[step.kind] : LATER_COLOR[step.kind];
+        if (index > going.at) return LATER_COLOR[step.kind];
+        const nodes = nodesOf(going.steps);
+        return hopColor(step.kind, nodes[index]!, nodes[index + 1]!);
       }),
       going.at,
     );
@@ -1122,7 +1189,7 @@ const highlight = () => {
     const { systems: ids, kinds } = plan.path.value;
     map.setRoute(
       ids,
-      kinds.map((kind) => LEG_COLOR[kind]),
+      kinds.map((kind, index) => hopColor(kind, ids[index]!, ids[index + 1]!)),
     );
   }
   map.setSphere(plan.range.value ? plan.jumpFrom.value : undefined, plan.range.value ?? 0);
@@ -1318,6 +1385,7 @@ const redraw = () => {
   drawLit();
   paint();
   paintCamps();
+  paintBridges();
 };
 
 const select = (id: number, focus = false) => {
@@ -1554,6 +1622,7 @@ watch(
   highlight,
 );
 watch(campMarks, paintCamps);
+watch(bridges.settings, paintBridges);
 watch(selected, loadDetail);
 watch(period, async () => {
   heat.value = undefined;

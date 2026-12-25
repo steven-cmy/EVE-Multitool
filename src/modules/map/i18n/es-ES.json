@@ -39,7 +39,8 @@
       "route": "Ruta",
       "marks": "Marcas",
       "mine": "Mío",
-      "camps": "Gate camps"
+      "camps": "Gate camps",
+      "bridges": "Puentes de salto"
     },
     "detail": {
       "empty": "Elige un sistema en el mapa o búscalo.",
@@ -583,6 +584,42 @@
         "here": "Se necesita autorización para leer la ubicación del personaje.",
         "home": "Se necesita autorización para leer la estación de origen y, si está en una estructura de jugadores, el sistema de la estructura."
       }
+    },
+    "bridge": {
+      "title": "Puentes de salto",
+      "show": "Mostrar los puentes de salto en el mapa (verde: con acceso, rojo: sin acceso)",
+      "use": "Las rutas pueden usar puentes de salto con acceso",
+      "private": "La lista solo se guarda en este navegador y nunca se sube. Al borrar los datos del navegador se elimina.",
+      "notSaved": "El almacenamiento del navegador no está disponible. La lista se perderá al cerrar la página.",
+      "add": "Añadir",
+      "from": "Sistema de un extremo",
+      "to": "Sistema del otro extremo",
+      "paste": "Pega varios, uno por línea, p. ej. 1DQ1-A » T5ZI-S o 1DQ1-A --> T5ZI-S. Nombres de sistemas en cualquier idioma.",
+      "accessLabel": "Acceso",
+      "access": "Con acceso",
+      "noAccess": "Sin acceso",
+      "addRun": "Añadir",
+      "added": "{added} añadidos; {kept} ya estaban en la lista y no se han modificado.",
+      "bad": "No se han reconocido dos sistemas en estas líneas. Corrígelas y vuelve a añadirlas:",
+      "search": "Buscar con el personaje",
+      "searchNote": "Busca por nombre de estructura los puentes de salto que ve el personaje actual y los añade con acceso. Las entradas existentes no cambian.",
+      "searchRun": "Buscar con {name}",
+      "list": "Lista ({count})",
+      "empty": "Aún no hay puentes de salto.",
+      "change": "Cambiar entre con y sin acceso",
+      "problem": {
+        "far": "Los extremos están a más de 5 años luz, fuera del alcance de un puente. Compruébalo. Las rutas no lo usan.",
+        "twice": "Uno de estos sistemas ya tiene otro puente de salto. Solo puede haber uno por sistema; elimina la entrada obsoleta."
+      },
+      "export": "Copiar todo",
+      "rule": "Solo los miembros de la alianza propietaria pueden usar un puente de salto. Las naves capitales no, salvo Rorqual, cargueros y cargueros de salto.",
+      "share": "Incluir los puentes de salto en el enlace",
+      "shareNote": "La ruta usa {count} puente(s) de salto. No se incluyen en el enlace; al destinatario se le recalcularán esos tramos por puertas estelares.",
+      "shareWarning": "El enlace incluirá los sistemas de ambos extremos de {count} puente(s) de salto. Cualquiera con el enlace podrá verlos.",
+      "shared": "La ruta usa estos puentes de salto: {bridges}. Al importarla se añaden a tu lista con acceso. Si no puedes usar alguno, márcalo sin acceso en «Puentes de salto».",
+      "routeNote": "El tiempo de un puente de salto se estima como el de una puerta estelar. No se incluyen su condensador restante ni la fatiga de salto.",
+      "cannotHandBack": "El plan de producción solo calcula con puertas estelares; no se puede devolver una ruta con puentes de salto.",
+      "remove": "Eliminar"
     }
   }
 }

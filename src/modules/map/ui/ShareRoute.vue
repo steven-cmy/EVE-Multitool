@@ -1,5 +1,15 @@
 <template>
   <div class="share">
+    <template v-if="bridges">
+      <n-checkbox v-model:checked="withBridges" size="small" data-test="share-bridges">{{
+        $t('map.bridge.share')
+      }}</n-checkbox>
+      <p class="small" :role="withBridges ? 'alert' : undefined">
+        {{
+          $t(withBridges ? 'map.bridge.shareWarning' : 'map.bridge.shareNote', { count: bridges })
+        }}
+      </p>
+    </template>
     <n-button size="small" :disabled="!link" data-test="share-route" @click="copy">{{
       $t(copied ? 'map.share.copied' : 'map.share.copy')
     }}</n-button>
@@ -21,7 +31,13 @@ import { ref, watch } from 'vue';
 import { copyText } from '@/shared/copyText';
 
 /** 复制分享链接；复制被浏览器拒绝时把链接显示出来 */
-const props = defineProps<{ link?: string }>();
+const props = defineProps<{
+  link?: string;
+  /** 路线走了几条跳桥 */
+  bridges: number;
+}>();
+/** 把跳桥写进链接 */
+const withBridges = defineModel<boolean>('withBridges', { required: true });
 const copied = ref(false);
 const blocked = ref(false);
 watch(

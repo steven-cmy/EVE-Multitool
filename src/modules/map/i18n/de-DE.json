@@ -39,7 +39,8 @@
       "route": "Route",
       "marks": "Markierungen",
       "mine": "Meins",
-      "camps": "Gatecamps"
+      "camps": "Gatecamps",
+      "bridges": "Sprungbrücken"
     },
     "detail": {
       "empty": "Wähle ein System auf der Karte oder suche danach.",
@@ -583,6 +584,42 @@
         "here": "Zum Lesen des Standorts deines Charakters ist eine Autorisierung nötig.",
         "home": "Zum Lesen der Heimatstation ist eine Autorisierung nötig; liegt sie in einer Spielerstruktur, auch zum Lesen des Systems der Struktur."
       }
+    },
+    "bridge": {
+      "title": "Sprungbrücken",
+      "show": "Sprungbrücken auf der Karte zeigen (grün: Zugriff, rot: kein Zugriff)",
+      "use": "Routen dürfen Sprungbrücken mit Zugriff nutzen",
+      "private": "Die Liste wird nur in diesem Browser gespeichert und nie hochgeladen. Beim Löschen der Browserdaten geht sie verloren.",
+      "notSaved": "Der Browserspeicher ist nicht verfügbar. Beim Schließen der Seite geht die Liste verloren.",
+      "add": "Hinzufügen",
+      "from": "System am einen Ende",
+      "to": "System am anderen Ende",
+      "paste": "Mehrere einfügen, eine pro Zeile, z. B. 1DQ1-A » T5ZI-S oder 1DQ1-A --> T5ZI-S. Systemnamen in jeder Sprache.",
+      "accessLabel": "Zugriff",
+      "access": "Zugriff",
+      "noAccess": "Kein Zugriff",
+      "addRun": "Hinzufügen",
+      "added": "{added} hinzugefügt, {kept} schon in der Liste und unverändert.",
+      "bad": "In diesen Zeilen wurden keine zwei Systeme erkannt. Bitte korrigieren und erneut hinzufügen:",
+      "search": "Mit Charakter suchen",
+      "searchNote": "Sucht über Strukturnamen nach Sprungbrücken, die der aktuelle Charakter sehen kann, und fügt sie mit Zugriff hinzu. Vorhandene Einträge bleiben unverändert.",
+      "searchRun": "Mit {name} suchen",
+      "list": "Liste ({count})",
+      "empty": "Noch keine Sprungbrücken.",
+      "change": "Zwischen Zugriff und kein Zugriff wechseln",
+      "problem": {
+        "far": "Die Enden liegen über 5 Lichtjahre auseinander, außerhalb der Reichweite. Bitte prüfen. Routen nutzen sie nicht.",
+        "twice": "Eines dieser Systeme hat schon eine andere Sprungbrücke. Pro System ist nur eine möglich; bitte den veralteten Eintrag löschen."
+      },
+      "export": "Alle kopieren",
+      "rule": "Nur Mitglieder der besitzenden Allianz können eine Sprungbrücke nutzen. Großkampfschiffe nicht, außer Rorquals, Frachtern und Sprungfrachtern.",
+      "share": "Sprungbrücken in den Link aufnehmen",
+      "shareNote": "Die Route nutzt {count} Sprungbrücke(n). Sie stehen nicht im Link; beim Empfänger werden diese Abschnitte über Sternentore neu berechnet.",
+      "shareWarning": "Der Link enthält die Systeme an beiden Enden von {count} Sprungbrücke(n). Jeder mit dem Link kann sie sehen.",
+      "shared": "Die Route nutzt diese Sprungbrücken: {bridges}. Beim Import kommen sie mit Zugriff in deine Liste. Kannst du eine nicht nutzen, stelle sie unter „Sprungbrücken“ auf kein Zugriff.",
+      "routeNote": "Eine Sprungbrücke wird zeitlich wie ein Sternentor gerechnet. Ihr restlicher Energiespeicher und Sprungermüdung sind nicht berücksichtigt.",
+      "cannotHandBack": "Der Produktionsplan rechnet nur mit Sternentoren. Eine Route über Sprungbrücken kann nicht übernommen werden.",
+      "remove": "Löschen"
     }
   }
 }

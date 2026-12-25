@@ -1,10 +1,11 @@
 /**
- * 路线分享链接（纯函数）：`/map?r=1.<舰船>.<选项>.<起点><段>.<段>….<校验>`
+ * 路线分享链接（纯函数）：`/map?r=<版本>.<舰船>.<选项>.<起点><段>.<段>….<校验>`
  *
  * 途经的每个星系、每段的走法和多等的时间都写进去，对方看到的是同一条路线，不会按自己的设置重算。
  * 不含角色、疲劳、建筑、要避开的星系和堵门设置。
  * - 舰船：typeID，36 进制；没选是 0
  * - 选项：路线偏好一个字母，三个技能各一位数字；手填了对齐时间时接 -a<0.01 秒>，常规速度接 -v<m/s>，36 进制
+ *   版本 2：过门段里有跳桥，相邻两站之间没有星门的就是。用户同意才写进去；没有跳桥时仍写成版本 1
  * - 段：g 过门、j 跳跃，大写表示终点是自动加的途经点；接着每个星系 3 个字符；多等时接 -<秒>，36 进制
  * - 校验：2 个字符；粘贴时少了一截能看出来，不会当成一条更短的路线
  * 改了格式就加版本号；旧版本要继续能读。
@@ -15,6 +16,7 @@ import type { RouteMode } from '@/shared/route/routing';
 import type { RouteDraft } from './editRoute';
 
 const VERSION = '1';
+const WITH_BRIDGES = '2';
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 /** 已知空间从 0 开始，虫洞星系接在后面；3 个字符够到 238327 */
 const KNOWN = 30_000_000;
@@ -33,6 +35,8 @@ export interface SharedRoute {
   freighters: number;
   align?: number;
   speed?: number;
+  /** 过门段里有跳桥 */
+  bridges?: boolean;
 }
 /** version：由更新的版本生成；broken：不完整或被改过 */
 export type SharedFailure = 'version' | 'broken';
@@ -88,7 +92,7 @@ export function shareText(input: ShareInput): string | undefined {
     ].join('-');
   });
   const text = [
-    VERSION,
+    input.bridges ? WITH_BRIDGES : VERSION,
     (input.ship ?? 0).toString(36),
     options,
     systemCode(legs[0]!.from) + parts.join('.'),
@@ -99,12 +103,13 @@ export function shareText(input: ShareInput): string | undefined {
 export function parseShared(text: string): SharedRoute | SharedFailure {
   const end = text.lastIndexOf('.');
   const [version, ship = '', options = '', first = '', ...rest] = text.slice(0, end).split('.');
-  if (/^\d+$/.test(version ?? '') && Number(version) > Number(VERSION)) return 'version';
+  if (/^\d+$/.test(version ?? '') && Number(version) > Number(WITH_BRIDGES)) return 'version';
   if (end < 0 || checkOf(text.slice(0, end)) !== text.slice(end + 1)) return 'broken';
   const option = /^([sha])([0-5])([0-5])([0-5])(?:-a([0-9a-z]{1,6}))?(?:-v([0-9a-z]{1,5}))?$/.exec(
     options,
   );
-  if (version !== VERSION || !/^[0-9a-z]{1,7}$/.test(ship) || !option) return 'broken';
+  if ((version !== VERSION && version !== WITH_BRIDGES) || !/^[0-9a-z]{1,7}$/.test(ship) || !option)
+    return 'broken';
   const start = first.slice(0, 3);
   const parts = [first.slice(3), ...rest].map((part) =>
     /^([gjGJ])((?:[0-9A-Za-z]{3})+)((?:-[0-9a-z]{1,4})*)$/.exec(part),
@@ -144,8 +149,18 @@ export function parseShared(text: string): SharedRoute | SharedFailure {
     freighters: Number(option[4]),
     align: option[5] ? parseInt(option[5], 36) / 100 : undefined,
     speed: option[6] ? parseInt(option[6], 36) : undefined,
+    bridges: version === WITH_BRIDGES || undefined,
   };
 }
+
+/** 分享的路线里，过门段相邻的两站 */
+export const sharedHops = ({ stops, kinds, picks }: RouteDraft): [number, number][] =>
+  stops.slice(1).flatMap((to, index) => {
+    if (kinds[index] !== 'gate') return [];
+    const from = stops[index]!;
+    const route = [from, ...(picks.get(legKey(from, to)) ?? []), to];
+    return route.slice(1).map((id, at): [number, number] => [route[at]!, id]);
+  });
 
 /** 一条路线经过的全部星系 */
 export const sharedSystems = ({ stops, picks }: RouteDraft): number[] => [

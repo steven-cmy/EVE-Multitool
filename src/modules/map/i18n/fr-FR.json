@@ -39,7 +39,8 @@
       "route": "Route",
       "marks": "Repères",
       "mine": "Mes biens",
-      "camps": "Gate camps"
+      "camps": "Gate camps",
+      "bridges": "Ponts interstellaires"
     },
     "detail": {
       "empty": "Choisissez un système sur la carte ou recherchez-le.",
@@ -583,6 +584,42 @@
         "here": "Une autorisation est nécessaire pour lire la position du personnage.",
         "home": "Une autorisation est nécessaire pour lire la station d’attache et, si elle est dans une structure de joueurs, le système de cette structure."
       }
+    },
+    "bridge": {
+      "title": "Ponts interstellaires",
+      "show": "Afficher les ponts interstellaires sur la carte (vert : accès, rouge : pas d’accès)",
+      "use": "Les itinéraires peuvent utiliser les ponts avec accès",
+      "private": "La liste est enregistrée uniquement dans ce navigateur et n’est jamais envoyée. Effacer les données du navigateur la supprime.",
+      "notSaved": "Le stockage du navigateur est indisponible. La liste sera perdue à la fermeture de la page.",
+      "add": "Ajouter",
+      "from": "Système à une extrémité",
+      "to": "Système à l’autre extrémité",
+      "paste": "Collez-en plusieurs, un par ligne, p. ex. 1DQ1-A » T5ZI-S ou 1DQ1-A --> T5ZI-S. Noms de systèmes dans n’importe quelle langue.",
+      "accessLabel": "Accès",
+      "access": "Accès",
+      "noAccess": "Pas d’accès",
+      "addRun": "Ajouter",
+      "added": "{added} ajoutés ; {kept} déjà dans la liste, inchangés.",
+      "bad": "Deux systèmes n’ont pas été reconnus sur ces lignes. Corrigez-les puis ajoutez-les de nouveau :",
+      "search": "Rechercher avec le personnage",
+      "searchNote": "Recherche par nom de structure les ponts visibles par le personnage actuel et les ajoute avec accès. Les entrées existantes ne changent pas.",
+      "searchRun": "Rechercher avec {name}",
+      "list": "Liste ({count})",
+      "empty": "Aucun pont interstellaire.",
+      "change": "Basculer entre accès et pas d’accès",
+      "problem": {
+        "far": "Les extrémités sont à plus de 5 années-lumière, hors de portée d’un pont. Vérifiez. Les itinéraires ne l’utilisent pas.",
+        "twice": "L’un de ces systèmes a déjà un autre pont. Un seul est possible par système ; supprimez l’entrée obsolète."
+      },
+      "export": "Tout copier",
+      "rule": "Seuls les membres de l’alliance propriétaire peuvent utiliser un pont. Les vaisseaux capitaux ne le peuvent pas, sauf Rorqual, cargos et cargos de saut.",
+      "share": "Inclure les ponts dans le lien",
+      "shareNote": "L’itinéraire utilise {count} pont(s). Ils ne figurent pas dans le lien ; pour le destinataire, ces étapes sont recalculées par portails stellaires.",
+      "shareWarning": "Le lien contiendra les systèmes aux deux extrémités de {count} pont(s). Toute personne ayant le lien pourra les voir.",
+      "shared": "L’itinéraire utilise ces ponts : {bridges}. À l’importation, ils sont ajoutés à votre liste avec accès. Si vous ne pouvez pas en utiliser un, passez-le sur « Pas d’accès » dans « Ponts interstellaires ».",
+      "routeNote": "Le temps d’un pont est estimé comme celui d’un portail stellaire. Son capaciteur restant et la fatigue de saut ne sont pas pris en compte.",
+      "cannotHandBack": "Le plan de production ne calcule qu’avec les portails stellaires ; un itinéraire par pont ne peut pas être renvoyé.",
+      "remove": "Supprimer"
     }
   }
 }
