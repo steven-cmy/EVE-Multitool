@@ -12,17 +12,23 @@
       {{ parts.before }}<strong>{{ parts.host }}</strong
       >{{ parts.after }}
     </p>
+    <n-checkbox v-model:checked="trust" data-test="outbound-trust">
+      {{ $t('outbound.trust', { host: parts.host }) }}
+    </n-checkbox>
+    <p v-if="trust" class="outbound-note">{{ $t('outbound.trustNote') }}</p>
     <template #footer>
       <div class="outbound-actions">
         <n-button size="small" @click="close">{{ $t('outbound.cancel') }}</n-button>
         <n-button
+          ref="openLink"
           tag="a"
           type="warning"
           size="small"
           :href="pendingOutbound"
           target="_blank"
           rel="noopener noreferrer nofollow"
-          @click="close"
+          @click="confirm"
+          @auxclick="confirm"
         >
           {{ $t('outbound.open') }}
         </n-button>
@@ -32,10 +38,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { pendingOutbound } from './outbound';
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue';
+import { guardOutbound, pendingOutbound } from './outbound';
+import { trustHost } from './trustedHosts';
 
-/** 打开外部链接前的确认，全站一份，挂在 App 里；写出完整的真实网址，域名加粗 */
+/** 打开外部链接前的确认，全站一份，挂在 App 里并负责拦截全站的外链；写出完整的真实网址，域名加粗 */
+const openLink = ref<ComponentPublicInstance>();
+let release: (() => void) | undefined;
+onMounted(() => (release = guardOutbound((link) => link === openLink.value?.$el)));
+onBeforeUnmount(() => release?.());
+
+const trust = ref(false);
+watch(pendingOutbound, () => (trust.value = false));
+
 const parts = computed(() => {
   const href = pendingOutbound.value ?? '';
   const url = href ? new URL(href) : undefined;
@@ -45,9 +60,18 @@ const parts = computed(() => {
   return { before: href.slice(0, at), host, after: href.slice(at + host.length) };
 });
 
+const confirm = (event: MouseEvent) => {
+  if (event.button > 1) return;
+  if (trust.value) trustHost(parts.value.host);
+  close();
+};
+
 const close = () => {
   // 先让链接按原来的网址打开，再关弹窗
-  setTimeout(() => (pendingOutbound.value = undefined));
+  const href = pendingOutbound.value;
+  setTimeout(() => {
+    if (pendingOutbound.value === href) pendingOutbound.value = undefined;
+  });
 };
 </script>
 
@@ -69,6 +93,11 @@ const close = () => {
   border: 1px solid var(--line-soft);
   overflow-wrap: anywhere;
   user-select: text;
+}
+.outbound-note {
+  margin: var(--s2) 0 0;
+  color: var(--muted);
+  font-size: var(--t-sm);
 }
 .outbound-actions {
   display: flex;

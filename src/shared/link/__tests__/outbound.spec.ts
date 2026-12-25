@@ -28,9 +28,10 @@ describe('外部链接', () => {
     expect(splitLinks('no links, me@www.example.com')).toHaveLength(1);
   });
 
-  it('点击不直接打开，弹窗里写出真实网址并加粗真正的域名', async () => {
+  it('弹窗里写出真实网址并加粗真正的域名', async () => {
     const text = mount(LinkedText, { props: { text: 'https://eveonline.com@evil.example/x' } });
-    await text.find('a').trigger('click');
+    expect(text.find('a').attributes('href')).toBe('https://eveonline.com@evil.example/x');
+    askOutbound('https://eveonline.com@evil.example/x');
     expect(pendingOutbound.value).toBe('https://eveonline.com@evil.example/x');
     const dialog = mount(OutboundDialog, {
       global: { plugins: [i18n], stubs: { teleport: true, transition: false } },

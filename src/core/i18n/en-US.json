@@ -239,7 +239,10 @@
       "normal": "Standard",
       "larger": "Larger",
       "largest": "Largest"
-    }
+    },
+    "trustedHosts": "Trusted external websites",
+    "trustedHostsNote": "Links to these domains open without a warning. Saved on this device only.",
+    "removeHost": "Remove {host}"
   },
   "fitPopover": {
     "failed": "Could not load the fit",
@@ -344,6 +347,8 @@
     "text": "This link leads to a website outside this site, and its content has not been checked. Do not enter your account name or password on websites you do not trust.",
     "address": "Actual address",
     "open": "Open website",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "trust": "Trust {host} and do not ask again",
+    "trustNote": "Applies to this domain only, not its subdomains. You can remove it in Settings at the top right."
   }
 }

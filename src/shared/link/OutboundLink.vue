@@ -1,28 +1,12 @@
 <template>
-  <a
-    :href="href"
-    :title="href"
-    target="_blank"
-    rel="noopener noreferrer nofollow"
-    class="outbound-link"
-    @click.prevent.stop="askOutbound(href)"
-    @auxclick="onAux"
+  <a :href="href" :title="href" target="_blank" rel="noopener noreferrer nofollow" class="outbound-link" @click.stop
     ><slot>{{ href }}</slot></a
   >
 </template>
 
 <script setup lang="ts">
-import { askOutbound } from './outbound';
-
-/** 玩家写的外部链接：点开前先弹窗确认；`href` 要先经过 `outboundHref` */
-const props = defineProps<{ href: string }>();
-
-/** 中键也走弹窗；右键留给浏览器菜单 */
-const onAux = (event: MouseEvent) => {
-  if (event.button !== 1) return;
-  event.preventDefault();
-  askOutbound(props.href);
-};
+/** 玩家写的外部链接；`href` 要先经过 `outboundHref`。打开前的确认由 OutboundDialog 统一拦截 */
+defineProps<{ href: string }>();
 </script>
 
 <style scoped>
