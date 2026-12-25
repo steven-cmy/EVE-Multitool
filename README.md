@@ -293,7 +293,7 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 - **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）、官方图片服务，以及官网的海盗入侵数据（星图，后端使用）
 - [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图、虫洞）
 - [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用），公开建筑列表（星图直接读取）
-- [EveWho](https://evewho.com/)：军团加入与离开记录（角色情报）
+- [EveWho](https://evewho.com/)：军团加入与离开记录、成员名单（角色情报）
 - [EVE University Wiki](https://wiki.eveuniversity.org/)：部分公式与数值的核对来源（CC BY-SA，只引用公式和数字）
 
 代码与素材：

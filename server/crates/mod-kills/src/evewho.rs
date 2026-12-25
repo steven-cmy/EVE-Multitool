@@ -1,16 +1,19 @@
-//! 军团进出：EveWho 公开接口（<https://evewho.com/api/corpjoined/{id}>、`corpdeparted/{id}`）。
+//! 军团进出和成员名单：EveWho 公开接口（<https://evewho.com/api/corpjoined/{id}>、`corpdeparted/{id}`、
+//! `corplist/{id}/page/{n}`）。
 //!
 //! EveWho 用 ESI 的 `/characters/affiliation/` 批量轮询全部角色，换军团后再读雇佣记录，所以日期是准确的，
 //! 不依赖我们这边看到谁出现在击杀里。接口只给角色 ID 和起止时间（`YYYY/MM/DD HH:mm`，UTC），
-//! `end_date` 非空表示已经离开。这里取两个接口的第一页（每页 500 条，按时间倒序），遵守提供方的限额：
+//! `end_date` 非空表示已经离开。进出取两个接口的第一页（每页 500 条，按时间倒序）；成员名单每页 500 人、
+//! 按名称排列，前端要哪页取哪页。遵守提供方的限额：
 //! 每 30 秒 10 次、带描述性 User-Agent、429 按 `Retry-After` 退避。结果放在已有的 `kills_doc` 表里缓存一小时；
 //! 上游失败时有旧缓存就带 `stale` 返回旧的。
 
 use std::collections::VecDeque;
+use std::future::Future;
 use std::time::Duration;
 
 use reqwest::StatusCode;
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 use tracing::{debug, warn};
@@ -26,6 +29,8 @@ pub const WINDOW: Duration = Duration::from_secs(30);
 pub const CACHE_TTL_SECS: i64 = 3600;
 /// 加入和离开各最多返回多少个。
 pub const MAX_MOVES: usize = 50;
+/// 成员名单最多能要到第几页（每页 500 人，军团人数上限远低于这个）。
+pub const MAX_ROSTER_PAGE: u32 = 100;
 /// 429 之后愿意原地等着重试的最长时间；更长就直接报失败，由缓存兜底。
 const RETRY_WAIT_MAX: Duration = Duration::from_secs(60);
 const BLOCK_MAX: Duration = Duration::from_secs(600);
@@ -49,6 +54,33 @@ pub struct CorpMoves {
     pub joined: Vec<CorpMove>,
     /// 最近离开的角色，新到旧，最多 50 个
     pub departed: Vec<CorpMove>,
+    /// 取自 EveWho 的时间（秒）
+    pub fetched_at: i64,
+    /// 固定为 `evewho`
+    pub source: String,
+    /// 上游暂时取不到，这是过期的缓存
+    #[serde(default)]
+    pub stale: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct CorpMember {
+    /// 角色 ID
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CorpRoster {
+    /// 这一页的成员，按名称排列，最多 500 个
+    pub members: Vec<CorpMember>,
+    /// 第几页，从 1 开始
+    pub page: u32,
+    /// 一共几页
+    pub pages: u32,
+    /// EveWho 名单里的总人数
+    pub total: u32,
     /// 取自 EveWho 的时间（秒）
     pub fetched_at: i64,
     /// 固定为 `evewho`
@@ -104,6 +136,24 @@ struct Row {
     start_date: String,
     #[serde(default)]
     end_date: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RosterPage {
+    characters: Vec<RosterRow>,
+    pagination: Pagination,
+}
+
+#[derive(Debug, Deserialize)]
+struct RosterRow {
+    character_id: i64,
+    name: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Pagination {
+    total: u32,
+    pages: u32,
 }
 
 fn rows(body: &[u8]) -> Result<Vec<CorpMove>, EveWhoError> {
@@ -222,7 +272,7 @@ impl EveWhoClient {
         }
     }
 
-    async fn get(&self, path: &str) -> Result<Vec<CorpMove>, EveWhoError> {
+    async fn get(&self, path: &str) -> Result<Vec<u8>, EveWhoError> {
         let url = format!("{}{path}", self.base);
         for attempt in 0..2 {
             self.wait_turn().await;
@@ -263,15 +313,15 @@ impl EveWhoClient {
                 .bytes()
                 .await
                 .map_err(|error| EveWhoError::Network(error.to_string()))?;
-            return rows(&body);
+            return Ok(body.to_vec());
         }
         Err(EveWhoError::Blocked(RETRY_WAIT_MAX))
     }
 
     /// 两个接口各取第一页，按规则筛好。
     pub async fn moves(&self, corp: i64, now: i64) -> Result<CorpMoves, EveWhoError> {
-        let joined = self.get(&format!("/api/corpjoined/{corp}")).await?;
-        let departed = self.get(&format!("/api/corpdeparted/{corp}")).await?;
+        let joined = rows(&self.get(&format!("/api/corpjoined/{corp}")).await?)?;
+        let departed = rows(&self.get(&format!("/api/corpdeparted/{corp}")).await?)?;
         Ok(CorpMoves {
             joined: still_here(joined),
             departed: gone(departed),
@@ -280,40 +330,100 @@ impl EveWhoClient {
             stale: false,
         })
     }
+
+    /// 成员名单的一页。
+    pub async fn roster(&self, corp: i64, page: u32, now: i64) -> Result<CorpRoster, EveWhoError> {
+        let body = self
+            .get(&format!("/api/corplist/{corp}/page/{page}"))
+            .await?;
+        let found: RosterPage =
+            serde_json::from_slice(&body).map_err(|error| EveWhoError::Parse(error.to_string()))?;
+        Ok(CorpRoster {
+            members: found
+                .characters
+                .into_iter()
+                .map(|row| CorpMember {
+                    id: row.character_id,
+                    name: row.name,
+                })
+                .collect(),
+            page,
+            pages: found.pagination.pages,
+            total: found.pagination.total,
+            fetched_at: now,
+            source: "evewho".to_owned(),
+            stale: false,
+        })
+    }
 }
 
-fn cache_key(corp: i64) -> String {
-    format!("evewho:moves:{corp}")
+/// 能放进缓存、过期后还能标成旧数据返回的结果。
+trait Cached: Clone + Serialize + DeserializeOwned {
+    fn mark_stale(&mut self, fetched_at: i64);
 }
 
-/// 缓存命中且没过期就直接用；否则去 EveWho 取并存起来；取不到时有旧缓存就带 `stale` 返回。
+impl Cached for CorpMoves {
+    fn mark_stale(&mut self, fetched_at: i64) {
+        self.fetched_at = fetched_at;
+        self.stale = true;
+    }
+}
+
+impl Cached for CorpRoster {
+    fn mark_stale(&mut self, fetched_at: i64) {
+        self.fetched_at = fetched_at;
+        self.stale = true;
+    }
+}
+
 pub async fn corporation_moves(
     db: &KillsDb,
     client: &EveWhoClient,
     corp: i64,
     now: i64,
 ) -> Result<CorpMoves, EveWhoError> {
-    let key = cache_key(corp);
-    let cached = match db.doc(&key).await {
+    let key = format!("evewho:moves:{corp}");
+    cached(db, &key, now, client.moves(corp, now)).await
+}
+
+pub async fn corporation_roster(
+    db: &KillsDb,
+    client: &EveWhoClient,
+    corp: i64,
+    page: u32,
+    now: i64,
+) -> Result<CorpRoster, EveWhoError> {
+    let key = format!("evewho:roster:{corp}:{page}");
+    cached(db, &key, now, client.roster(corp, page, now)).await
+}
+
+/// 缓存命中且没过期就直接用；否则去 EveWho 取并存起来；取不到时有旧缓存就带 `stale` 返回。
+async fn cached<T: Cached>(
+    db: &KillsDb,
+    key: &str,
+    now: i64,
+    fetch: impl Future<Output = Result<T, EveWhoError>>,
+) -> Result<T, EveWhoError> {
+    let cached = match db.doc(key).await {
         Ok(found) => found.and_then(|(text, at)| {
-            serde_json::from_str::<CorpMoves>(&text)
+            serde_json::from_str::<T>(&text)
                 .ok()
-                .map(|moves| (moves, at))
+                .map(|value| (value, at))
         }),
         Err(error) => {
             warn!(%error, "cannot read evewho cache");
             None
         }
     };
-    if let Some((moves, at)) = &cached {
+    if let Some((value, at)) = &cached {
         if now - at < CACHE_TTL_SECS {
-            return Ok(moves.clone());
+            return Ok(value.clone());
         }
     }
-    match client.moves(corp, now).await {
+    match fetch.await {
         Ok(fresh) => {
             if let Ok(text) = serde_json::to_string(&fresh) {
-                if let Err(error) = db.set_doc(&key, &text, now).await {
+                if let Err(error) = db.set_doc(key, &text, now).await {
                     warn!(%error, "cannot store evewho cache");
                 }
             }
@@ -321,12 +431,11 @@ pub async fn corporation_moves(
         }
         Err(EveWhoError::NotFound) => Err(EveWhoError::NotFound),
         Err(error) => {
-            warn!(%error, corp, "evewho request failed");
+            warn!(%error, key, "evewho request failed");
             match cached {
-                Some((mut moves, at)) => {
-                    moves.fetched_at = at;
-                    moves.stale = true;
-                    Ok(moves)
+                Some((mut value, at)) => {
+                    value.mark_stale(at);
+                    Ok(value)
                 }
                 None => Err(error),
             }
