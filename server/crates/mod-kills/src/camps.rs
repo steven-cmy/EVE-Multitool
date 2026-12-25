@@ -141,12 +141,12 @@ pub struct Types {
 }
 
 impl Types {
-    fn group(&self, type_id: i64) -> Option<i64> {
+    pub(crate) fn group(&self, type_id: i64) -> Option<i64> {
         self.groups.get(&type_id).copied()
     }
 
     /// 已经知道不是舰船（拦截泡、移动仓库、铁骑舰载机等）。
-    fn not_a_ship(&self, type_id: i64) -> bool {
+    pub(crate) fn not_a_ship(&self, type_id: i64) -> bool {
         self.group(type_id)
             .and_then(|group| self.categories.get(&group))
             .is_some_and(|category| *category != CATEGORY_SHIP)
@@ -599,6 +599,44 @@ const LEARN_AT_ONCE: usize = 50;
 /// SDE 里没有这个物品时记的分组，免得一直重查。
 const NO_GROUP: i64 = 0;
 
+/// 每个分组属于哪个类别。
+pub(crate) async fn fetch_categories(
+    sde: &Arc<SdeService>,
+) -> Result<HashMap<i64, i64>, ServeError> {
+    #[derive(Deserialize)]
+    struct Group {
+        #[serde(rename = "groupID", alias = "_key")]
+        id: i64,
+        #[serde(rename = "categoryID")]
+        category: i64,
+    }
+    let served = sde.get(&Key::Table { table: "groups" }).await?;
+    Ok(String::from_utf8_lossy(&served.body)
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Group>(line).ok())
+        .map(|group| (group.id, group.category))
+        .collect())
+}
+
+/// 物品属于哪个分组；SDE 里没有的是 [`NO_GROUP`]。
+pub(crate) async fn fetch_group(sde: &Arc<SdeService>, type_id: i64) -> Result<i64, ServeError> {
+    #[derive(Deserialize)]
+    struct Type {
+        #[serde(rename = "groupID")]
+        group: i64,
+    }
+    let Ok(id) = u32::try_from(type_id) else {
+        return Ok(NO_GROUP);
+    };
+    match sde.get(&Key::Record { table: "types", id }).await {
+        Ok(served) => {
+            Ok(serde_json::from_slice::<Type>(&served.body).map_or(NO_GROUP, |found| found.group))
+        }
+        Err(ServeError::NotFound) => Ok(NO_GROUP),
+        Err(error) => Err(error),
+    }
+}
+
 impl CampFinder {
     pub fn new(db: Arc<KillsDb>, sde: Arc<SdeService>) -> Self {
         Self {
@@ -614,24 +652,12 @@ impl CampFinder {
 
     /// 分组表和星门表过期了就换新的；换不到沿用旧的。
     async fn refresh_tables(&mut self) {
-        #[derive(Deserialize)]
-        struct Group {
-            #[serde(rename = "groupID", alias = "_key")]
-            id: i64,
-            #[serde(rename = "categoryID")]
-            category: i64,
-        }
         let fresh = matches!(&self.gates, Some((at, _)) if at.elapsed() < TABLES_TTL);
         if fresh && !self.types.categories.is_empty() {
             return;
         }
-        match self.sde.get(&Key::Table { table: "groups" }).await {
-            Ok(served) => self.types.categories.extend(
-                String::from_utf8_lossy(&served.body)
-                    .lines()
-                    .filter_map(|line| serde_json::from_str::<Group>(line).ok())
-                    .map(|group| (group.id, group.category)),
-            ),
+        match fetch_categories(&self.sde).await {
+            Ok(categories) => self.types.categories = categories,
             Err(error) => warn!(?error, "cannot fetch the group table"),
         }
         if fresh {
@@ -655,32 +681,16 @@ impl CampFinder {
 
     /// 查出上次没认出来的武器和舰船属于哪个分组；有新查到的就返回 true。取不到时先停下，下次再试。
     pub async fn learn(&mut self) -> bool {
-        #[derive(Deserialize)]
-        struct Type {
-            #[serde(rename = "groupID")]
-            group: i64,
-        }
         let mut learned = false;
         for id in std::mem::take(&mut self.unknown)
             .into_iter()
             .take(LEARN_AT_ONCE)
         {
-            let group = match u32::try_from(id) {
-                Err(_) => NO_GROUP,
-                Ok(record) => {
-                    let key = Key::Record {
-                        table: "types",
-                        id: record,
-                    };
-                    match self.sde.get(&key).await {
-                        Ok(served) => serde_json::from_slice::<Type>(&served.body)
-                            .map_or(NO_GROUP, |found| found.group),
-                        Err(ServeError::NotFound) => NO_GROUP,
-                        Err(error) => {
-                            warn!(?error, id, "cannot look up the group of a type");
-                            return learned;
-                        }
-                    }
+            let group = match fetch_group(&self.sde, id).await {
+                Ok(group) => group,
+                Err(error) => {
+                    warn!(?error, id, "cannot look up the group of a type");
+                    return learned;
                 }
             };
             self.types.groups.insert(id, group);

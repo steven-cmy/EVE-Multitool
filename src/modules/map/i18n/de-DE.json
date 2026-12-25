@@ -455,6 +455,11 @@
       "detour": "Zusätzliche Sprünge, um diese Tore zu meiden: {count}.",
       "passed": "Tore auf dieser Route mit mittlerer oder hoher Gefahr: {count}"
     },
+    "drops": {
+      "count": "Vermutete Hotdrops in 7 Tagen: {count}, zuletzt {ago}",
+      "note": "Vermutete Hotdrops werden aus den Abschüssen der letzten 7 Tage abgeleitet: Black Ops unter den Angreifern oder Capitals, die ein anderes Schiff abschießen. Abschüsse innerhalb von 15 Minuten zählen als einer. Ohne Angabe ist ein System nicht unbedingt sicher, und eine hohe Zahl kann nur bedeuten, dass viele Schiffe dorthin springen.",
+      "unavailable": "Angaben zu vermuteten Hotdrops sind derzeit nicht verfügbar."
+    },
     "share": {
       "copy": "Link zum Teilen kopieren",
       "copied": "Kopiert",

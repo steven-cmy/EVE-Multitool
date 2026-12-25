@@ -455,6 +455,11 @@
       "detour": "Saltos añadidos para evitar estos portales: {count}.",
       "passed": "Portales de esta ruta con peligro medio o alto: {count}"
     },
+    "drops": {
+      "count": "Posibles hot drops en 7 días: {count}, el último {ago}",
+      "note": "Los posibles hot drops se deducen de las bajas de los últimos 7 días: Black Ops entre los atacantes, o capitales que matan a otra nave. Las bajas con menos de 15 minutos de diferencia cuentan como una. Que no aparezca nada no significa que sea seguro, y un número alto puede deberse solo a que saltan muchas naves allí.",
+      "unavailable": "Los datos de posibles hot drops no están disponibles por ahora."
+    },
     "share": {
       "copy": "Copiar enlace",
       "copied": "Copiado",

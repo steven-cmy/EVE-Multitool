@@ -218,6 +218,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/drops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 近 7 天每个星系有几次疑似投送（hot drop）、最近一次的时间。按攻击者的船型推断，每 10 分钟重算一次。 */
+        get: operations["drops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/entity/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -1295,6 +1312,25 @@ export interface components {
              */
             windowSeconds: number;
         };
+        /** @description 近期的疑似投送，按击杀推断。没有列出的星系不代表安全；次数多的星系也可能只是跳的船多。 */
+        KillDrops: {
+            /**
+             * Format: int64
+             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，次数可能偏少
+             */
+            coveredFrom: number;
+            /**
+             * Format: int64
+             * @description 计算时间（秒级时间戳），也是窗口的终点
+             */
+            generatedAt: number;
+            systems: components["schemas"]["SystemDrops"][];
+            /**
+             * Format: int64
+             * @description 往前看了多少秒
+             */
+            windowSeconds: number;
+        };
         KillFitItem: {
             /** Format: int64 */
             flag: number;
@@ -1822,6 +1858,18 @@ export interface components {
             names: {
                 [key: string]: string;
             };
+        };
+        /** @description 一个星系近期的疑似投送。 */
+        SystemDrops: {
+            /** @description 几次；同一星系相隔不到 15 分钟的击杀算一次 */
+            drops: number;
+            /**
+             * Format: int64
+             * @description 最近一次的时间（秒级时间戳）
+             */
+            lastAt: number;
+            /** Format: int64 */
+            systemId: number;
         };
         /** @description 一个物品的买卖统计。 */
         TypeStats: {
@@ -2376,6 +2424,33 @@ export interface operations {
             };
             /** @description 参数不合法 */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    drops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 有疑似投送的星系 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillDrops"];
+                };
+            };
+            /** @description 还没有算出结果 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

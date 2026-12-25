@@ -6,6 +6,7 @@ pub mod camps;
 pub mod collector;
 pub mod copresence;
 pub mod db;
+pub mod drops;
 pub mod evewho;
 pub mod fw;
 pub mod http;
@@ -272,6 +273,13 @@ impl Module for KillsModule {
                 future: Box::pin(camps::run(
                     camps::CampFinder::new(Arc::clone(&self.state.db), Arc::clone(sde)),
                     Arc::clone(&self.state.camps),
+                )),
+            });
+            tasks.push(BackgroundTask {
+                name: "kills-drops",
+                future: Box::pin(drops::run(
+                    drops::DropFinder::new(Arc::clone(&self.state.db), Arc::clone(sde)),
+                    Arc::clone(&self.state.drops),
                 )),
             });
         }

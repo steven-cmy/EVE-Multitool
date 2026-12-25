@@ -343,6 +343,7 @@
                   <span v-if="cooling(index, i)" class="muted small" data-test="cooldown">{{
                     cooling(index, i)
                   }}</span>
+                  <DropCount :row="drops.bySystem.value.get(id)" :now="drops.now.value" />
                   <PlaceTags :places="places.placesIn(id)" :loading="places.isLoading(id)" />
                 </div>
                 <JumpAlternatives
@@ -350,6 +351,7 @@
                   :plan="plan"
                   :universe="universe"
                   :kills="kills"
+                  :drops="drops"
                 />
               </div>
             </template>
@@ -359,6 +361,17 @@
 
       <template v-if="hasJump">
         <p class="muted small">{{ $t('map.jump.rule') }}</p>
+        <p v-if="drops.failed.value" class="muted small" data-test="drops-failed">
+          {{ $t('map.drops.unavailable') }}
+        </p>
+        <p v-else class="muted small" data-test="drops-note">
+          {{ $t('map.drops.note') }}
+          <template v-if="drops.partialSince.value">{{
+            $t('map.heat.partial', {
+              since: new Date(drops.partialSince.value * 1000).toLocaleString(),
+            })
+          }}</template>
+        </p>
         <p v-if="!universe.stations" role="alert">{{ $t('map.place.noStations') }}</p>
         <p v-if="places.publicState.value === 'failed'" role="alert">
           {{ $t('map.place.publicFailed') }}
@@ -401,12 +414,14 @@ import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import type { SystemKills } from '../domain/activity';
 import { PLACE_FILTERS } from '../domain/docking';
 import DetourPicker from './DetourPicker.vue';
+import DropCount from './DropCount.vue';
 import JumpAlternatives from './JumpAlternatives.vue';
 import PlaceTags from './PlaceTags.vue';
 import NavStart from './NavStart.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import SystemLine from './SystemLine.vue';
 import ShareRoute from './ShareRoute.vue';
+import { useDrops } from './useDrops';
 import { useDuration } from './useDuration';
 import type { Navigation } from './useNavigation';
 import type { RoutePlanner } from './useRoutePlan';
@@ -479,6 +494,7 @@ const {
   places,
   offer,
 } = props.plan;
+const drops = useDrops(() => hasJump.value);
 
 const expanded = ref(false);
 /** 自动找路线：是否限制到达时的疲劳 */

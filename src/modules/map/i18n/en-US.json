@@ -455,6 +455,11 @@
       "detour": "Avoiding these gates adds jumps: {count}.",
       "passed": "Gates on this route with medium or high heat: {count}"
     },
+    "drops": {
+      "count": "Suspected hot drops in 7 days: {count}, last {ago}",
+      "note": "Suspected hot drops are inferred from kills in the last 7 days: Black Ops among the attackers, or capitals killing a non-capital. Kills within 15 minutes count as one. No entry does not mean safe, and a high count may only mean that many ships jump there.",
+      "unavailable": "Suspected hot drop records are currently unavailable."
+    },
     "share": {
       "copy": "Copy share link",
       "copied": "Copied",

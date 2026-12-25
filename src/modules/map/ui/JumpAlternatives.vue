@@ -28,6 +28,7 @@
           <span v-if="kills" class="muted small">{{
             $t('map.jump.kills', { count: killsIn(other.system.id) })
           }}</span>
+          <DropCount :row="drops.bySystem.value.get(other.system.id)" :now="drops.now.value" />
           <PlaceTags
             :places="places.placesIn(other.system.id)"
             :loading="places.isLoading(other.system.id)"
@@ -45,8 +46,10 @@
 import { computed, ref } from 'vue';
 import type { Universe } from '@/shared/route/universe';
 import type { SystemKills } from '../domain/activity';
+import DropCount from './DropCount.vue';
 import PlaceTags from './PlaceTags.vue';
 import SecurityTag from './SecurityTag.vue';
+import type { DropsState } from './useDrops';
 import type { RoutePlanner } from './useRoutePlan';
 
 /** 正在换的那一站能换成哪些星系 */
@@ -54,6 +57,7 @@ const props = defineProps<{
   plan: RoutePlanner;
   universe: Universe;
   kills?: ReadonlyMap<number, SystemKills>;
+  drops: DropsState;
 }>();
 const { matching, alternatives, choose, places } = props.plan;
 
