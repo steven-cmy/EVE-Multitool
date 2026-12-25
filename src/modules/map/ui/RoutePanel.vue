@@ -14,13 +14,26 @@
       <n-radio-button value="jump">{{ $t('map.route.allJump') }}</n-radio-button>
     </n-radio-group>
     <n-radio-group
+      v-if="hasGate || !legs.length"
+      :value="fast"
+      size="small"
+      name="map-route-by"
+      :aria-label="$t('map.route.byLabel')"
+      data-test="route-by"
+      @update:value="chooseBy"
+    >
+      <n-radio-button :value="false">{{ $t('map.route.shortest') }}</n-radio-button>
+      <n-radio-button :value="true">{{ $t('map.route.fastest') }}</n-radio-button>
+    </n-radio-group>
+    <n-radio-group
       v-if="hasGate || ship || !legs.length"
       :value="mode"
       size="small"
       name="map-route-mode"
+      :aria-label="$t('map.color.security')"
       @update:value="(value: RouteMode) => emit('mode', value)"
     >
-      <n-radio-button value="shortest">{{ $t('map.route.shortest') }}</n-radio-button>
+      <n-radio-button value="shortest">{{ $t('map.route.anySecurity') }}</n-radio-button>
       <n-radio-button value="highsec">{{ $t('map.route.highsec') }}</n-radio-button>
       <n-radio-button value="avoid">{{ $t('map.route.avoidUnsafe') }}</n-radio-button>
     </n-radio-group>
@@ -41,9 +54,15 @@
         @update:show="(show: boolean) => show && loadShips()"
       />
       <p v-if="shipFailed" role="alert">{{ $t('map.route.shipFailed') }}</p>
-      <details v-if="ship || hasJump" class="settings" data-test="route-settings">
+      <p v-if="fast && hasGate" class="muted small" data-test="fast-note">
+        {{ $t('map.route.fastNote') }}
+        <template v-if="!shipID && routeFlight">{{
+          $t('map.route.assumed', { align: routeFlight.align, warp: routeFlight.warp })
+        }}</template>
+      </p>
+      <details v-if="ship || hasJump || fast" class="settings" data-test="route-settings">
         <summary>{{ $t('map.route.settings') }}</summary>
-        <label v-if="ship" class="field">
+        <label v-if="ship || fast" class="field">
           <span class="muted">{{ $t('map.route.align') }}</span>
           <n-input-number
             v-model:value="align"
@@ -51,11 +70,24 @@
             :min="0.1"
             :precision="2"
             :show-button="false"
-            :placeholder="defaultAlign?.toFixed(2)"
+            :placeholder="(defaultAlign ?? ASSUMED_FLIGHT.align).toFixed(2)"
             data-test="align"
           />
         </label>
-        <label v-if="ship" class="field">
+        <label v-if="ship || fast" class="field">
+          <span class="muted">{{ $t('map.route.warp') }}</span>
+          <n-input-number
+            v-model:value="warp"
+            size="small"
+            :min="0.1"
+            :max="100"
+            :precision="2"
+            :show-button="false"
+            :placeholder="(ship?.warp ?? ASSUMED_FLIGHT.warp).toFixed(2)"
+            data-test="warp"
+          />
+        </label>
+        <label v-if="ship || fast" class="field">
           <span class="muted">{{ $t('map.route.pass') }}</span>
           <n-input-number
             :value="pass"
@@ -132,13 +164,13 @@
         </p>
       </template>
 
-      <section v-if="ship" class="find" data-test="find-route">
+      <section v-if="ship?.jump" class="find" data-test="find-route">
         <h3>{{ $t('map.route.find') }}</h3>
-        <n-radio-group v-if="ship.jump" v-model:value="limited" size="small" name="map-find">
-          <n-radio-button :value="false">{{ $t('map.route.findFastest') }}</n-radio-button>
+        <n-radio-group v-model:value="limited" size="small" name="map-find">
+          <n-radio-button :value="false">{{ $t('map.route.findAny') }}</n-radio-button>
           <n-radio-button :value="true">{{ $t('map.route.findLimited') }}</n-radio-button>
         </n-radio-group>
-        <label v-if="ship.jump && limited" class="field">
+        <label v-if="limited" class="field">
           <span class="muted">{{ $t('map.route.maxFatigue') }}</span>
           <n-input-number
             v-model:value="maxFatigue"
@@ -155,7 +187,7 @@
             type="primary"
             :loading="finding"
             data-test="find"
-            @click="find(!!ship.jump && limited)"
+            @click="find(limited)"
             >{{ $t('map.route.findRun') }}</n-button
           >
           <n-button v-if="canUndoFind" size="small" data-test="undo-find" @click="undoFind">{{
@@ -188,9 +220,16 @@
               <dd class="num" data-test="jump-fuel">{{ quantity(totals.fuel) }}</dd>
             </template>
           </template>
-          <template v-if="ship && time">
+          <template v-if="routeFlight && time">
             <dt class="strong">{{ $t('map.route.total') }}</dt>
             <dd class="num strong" data-test="route-time">{{ duration(time.total) }}</dd>
+            <template v-if="versusShortest?.seconds">
+              <dt class="part">{{ $t('map.route.shortestRoute') }}</dt>
+              <dd class="num" data-test="versus-shortest">
+                {{ $t('map.route.jumps', { count: versusShortest.gates }) }} ·
+                {{ duration(versusShortest.seconds) }}
+              </dd>
+            </template>
             <template v-if="autopilot && !bridgeCount">
               <dt>{{ $t('map.route.autopilot') }}</dt>
               <dd class="num" data-test="autopilot-time">{{ duration(autopilot.total) }}</dd>
@@ -209,7 +248,7 @@
             </template>
           </template>
         </dl>
-        <p v-if="ship && time" class="muted small">
+        <p v-if="routeFlight && time" class="muted small">
           {{ $t('map.route.timeNote') }}
           <template v-if="autopilot && !bridgeCount">{{ $t('map.route.autopilotNote') }}</template>
           <template v-if="hasJump">{{ $t('map.jump.assume') }}</template>
@@ -236,6 +275,7 @@
           v-if="!hasJump && !failed"
           :targets="stops.slice(1)"
           :all="path.systems.slice(1)"
+          :every="fast"
         />
         <ShareRoute
           v-if="!failed"
@@ -419,7 +459,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AuthHint from '@/shared/auth/AuthHint.vue';
 import { formatQuantity } from '@/shared/price/format';
-import { DEFAULT_PASS_SECONDS } from '@/shared/route/gateTime';
+import { ASSUMED_FLIGHT, DEFAULT_PASS_SECONDS } from '@/shared/route/gateTime';
 import { MAX_COOLDOWN, MAX_FATIGUE } from '@/shared/route/jumpCost';
 import type { RouteLeg } from '@/shared/route/mixedRoute';
 import type { RouteMode } from '@/shared/route/routing';
@@ -471,6 +511,11 @@ const {
   defaultAlign,
   speed,
   defaultSpeed,
+  warp,
+  fast,
+  setFast,
+  routeFlight,
+  versusShortest,
   startFatigue,
   startCooldown,
   maxFatigue,
@@ -517,6 +562,11 @@ const {
 const placesRefused = computed(() => isAuthError(places.error.value));
 const drops = useDrops(() => hasJump.value);
 
+const chooseBy = (on: boolean) => {
+  setFast(on);
+  if (on) void props.nav.useFlownShip();
+};
+
 const expanded = ref(false);
 /** 自动找路线：是否限制到达时的疲劳 */
 const limited = ref(false);
@@ -550,7 +600,7 @@ const summary = (index: number) => {
           count: hops.value[index]!.length,
           ly: hops.value[index]!.reduce((sum, ly) => sum + ly, 0).toFixed(2),
         });
-  return ship.value && spent ? `${length} · ${duration(spent.travel + spent.wait)}` : length;
+  return routeFlight.value && spent ? `${length} · ${duration(spent.travel + spent.wait)}` : length;
 };
 /** 第一次起跳前、过门段出发前要干等的时间 */
 const waitFirst = (index: number) => {

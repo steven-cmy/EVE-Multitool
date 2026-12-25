@@ -111,6 +111,7 @@ const detour = computed(() => {
         kinds: ['gate'],
         avoid: { systems, gates: new Set() },
         mode: props.mode,
+        timing: props.plan.timing.value,
         limits: props.plan.ship.value?.limits,
       })[0]?.systems,
     })),

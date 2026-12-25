@@ -3,7 +3,7 @@
  * - shortest：跳数最少；
  * - highsec：途经的星系必须是高安（起点、途经点、终点除外），走不通就没有路线；
  * - avoid：尽量避开低安和 0.0（每进入一个这样的星系记很大的代价），实在绕不开仍然给路线。
- * 三种模式都可以再指定要绕开的星系。
+ * 三种模式都可以再指定要绕开的星系。按用时最短选路见 fastGates.ts。
  */
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { MinQueue } from './queue';

@@ -27,6 +27,9 @@ export interface Flight {
   speed: number;
 }
 
+/** 没选舰船又要按用时选路时的假设：SDE 里全部舰船的中位数，对齐按驾驶技能全满、不装装备，取整 */
+export const ASSUMED_FLIGHT: Flight = { align: 6, warp: 4, speed: 220 };
+
 export const alignSeconds = (ship: { mass: number; agility: number }): number =>
   -Math.log(0.25) * ship.agility * ship.mass * 1e-6;
 
