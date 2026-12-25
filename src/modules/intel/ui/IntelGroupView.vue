@@ -26,7 +26,7 @@ const kind = computed<GroupKind>(() =>
 );
 const id = computed(() => Number(route.params.id) || undefined);
 const target = computed(() => (id.value ? { kind: kind.value, id: id.value } : undefined));
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const {
   info,

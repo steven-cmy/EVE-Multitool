@@ -128,6 +128,7 @@ import {
   listMarketGroupChildren,
   listRegions,
   pickLocale,
+  pickText,
   searchRowName,
   type RepresentativeTypes,
   type SdeMarketGroup,
@@ -162,7 +163,9 @@ const props = defineProps({
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const loading = ref(true);
 const error = ref<string>();
@@ -251,7 +254,7 @@ const groupId = computed(() => (props.marketgroupid ? Number(props.marketgroupid
 
 const groupName = (entry: SdeMarketGroup) => pickLocale(entry.name, lang.value);
 
-const fullText = (entry: SdeMarketGroup): string => pickLocale(entry.description, lang.value) ?? '';
+const fullText = (entry: SdeMarketGroup): string => pickText(entry.description, uiLang.value) ?? '';
 
 /** 子分组，按名称排序；下面没有已发布物品的不显示（代表物品索引没加载好时先全部显示） */
 const shownChildren = computed(

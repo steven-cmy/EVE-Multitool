@@ -182,7 +182,7 @@ const i18n = useI18n();
 const route = useRoute();
 const router = useRouter();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale());
+const lang = computed(() => langStore.getNameLang());
 
 /** 地址里没写星系时，打开上次看的那个 */
 const systemID = computed(

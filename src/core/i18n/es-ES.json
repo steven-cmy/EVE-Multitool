@@ -230,9 +230,9 @@
     "title": "Ajustes",
     "interface": "Interfaz",
     "language": "Idioma",
+    "importantNames": "Nombres importantes",
+    "importantNamesNote": "Con «English», los nombres oficiales, como los de objetos y sistemas solares, se muestran en inglés; al pasar el cursor sobre un nombre aparece el original. Los textos de la interfaz y las descripciones no cambian.",
     "fontSize": "Tamaño de fuente",
-    "market": "Mercado",
-    "priceMethodNote": "Base de precio por defecto para Fitting. Tasación tiene su propio selector en la página.",
     "sizes": {
       "smallest": "Mínimo",
       "smaller": "Menor",

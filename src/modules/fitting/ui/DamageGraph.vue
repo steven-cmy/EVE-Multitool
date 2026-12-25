@@ -241,6 +241,7 @@
         :options="targetOptions"
         size="small"
         filterable
+        :filter="filterByName"
         class="graph-add"
         :placeholder="t('fitting.graph.addTarget')"
         @update:value="addTarget"
@@ -251,6 +252,8 @@
 </template>
 
 <script setup lang="ts">
+import { useOfficialText } from '@/shared/names/useOfficialText';
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit } from '@eveshipfit/dogma-engine';
@@ -310,6 +313,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ update: [settings: GraphSettings] }>();
 const { t, locale } = useI18n();
+const officialText = useOfficialText();
 
 /** 曲线颜色按目标的位置固定；在面板底色上验证过色觉障碍下也分得开 */
 const COLORS = ['#3d9fc0', '#c98a2b', '#9a78d6', '#4f9e73'] as const;
@@ -471,13 +475,13 @@ const presetName = ({ label }: TargetPreset): string => {
     case 'uniform':
       return t('fitting.graph.uniform', { percent: label.percent });
     case 'npc':
-      return t(`fitting.conditions.npc.${label.faction}`);
+      return officialText(`fitting.conditions.npc.${label.faction}`);
     case 'type':
       return props.typeName(label.typeID);
     case 'ship': {
       const layer = t(`fitting.graph.layers.${label.layer}`);
       if (label.race) {
-        return `${t(`fitting.conditions.npc.${label.race}`)} · ${layer}`;
+        return `${officialText(`fitting.conditions.npc.${label.race}`)} · ${layer}`;
       }
       return label.damageControl ? `${layer} + ${props.typeName(DAMAGE_CONTROL)}` : layer;
     }

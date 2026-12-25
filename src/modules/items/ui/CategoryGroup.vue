@@ -25,7 +25,7 @@ const props = defineProps({
 });
 
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const loading = ref(true);
 const group = ref<SdeGroup>();

@@ -150,7 +150,9 @@ const props = defineProps<{ type?: SdeType }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const META_LEVEL = 633;
 const META_GROUP = 1692;
@@ -348,7 +350,8 @@ const baseColumns = computed<CompareColumn[]>(() => {
           attributes: ctx.attributes,
           units: ctx.units,
           categoryNames: ctx.categoryNames,
-          lang: lang.value,
+          lang: uiLang.value,
+          nameLang: lang.value,
           labels: labelMaps.value.get(item.typeID) ?? new Map(),
           t: (key) => i18n.t(key),
         })],

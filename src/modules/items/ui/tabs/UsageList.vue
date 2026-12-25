@@ -22,7 +22,7 @@ const props = defineProps<{ sections: UsageSection[]; sectionPrefix: string }>()
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 /** 一个区块最多先显示多少条，超出的点“显示更多” */
 const PAGE_SIZE = 150;

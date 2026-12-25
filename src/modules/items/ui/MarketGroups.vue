@@ -5,6 +5,7 @@ import {
   getMarketGroupPath,
   getRepresentativeTypes,
   pickLocale,
+  pickText,
   type RepresentativeTypes,
   type SdeMarketGroup,
   type SdeType,
@@ -21,7 +22,9 @@ const props = defineProps({
 });
 
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const loading = ref(true);
 const groups = ref<SdeMarketGroup[]>([]);
@@ -33,7 +36,7 @@ const items = computed<CrumbItem[]>(() =>
   groups.value.map((group) => ({
     key: group.marketGroupID,
     name: pickLocale(group.name, lang.value),
-    title: pickLocale(group.description, lang.value) || undefined,
+    title: pickText(group.description, uiLang.value) || undefined,
     to: { name: 'market-group', params: { marketgroupid: group.marketGroupID } },
     iconId: group.iconID,
     iconTypeId: representatives.value?.byMarketGroup.get(group.marketGroupID),

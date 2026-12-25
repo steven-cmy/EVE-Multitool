@@ -27,7 +27,7 @@ const kind = computed<EntityKind>(() => {
 });
 const id = computed(() => Number(route.params.id) || 0);
 const type = computed(() => Number(route.params.type) || 0);
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 const target = computed(() =>
   id.value && type.value ? { kind: kind.value, id: id.value, type: type.value } : undefined,
 );

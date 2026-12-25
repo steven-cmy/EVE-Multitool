@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import type { SdeSystemSearchRow } from '@/core/sde';
 import { getSystemRow, systemRowName } from '@/core/sde/industry';
 import { SCOPE_PLANETS } from '@/core/esi/scopes';
 import { usePiPrices } from '@/modules/pi/store/usePi';
@@ -19,7 +20,7 @@ const props = defineProps<{ graph: PiGraph; nameOf: (typeID: number) => string; 
 const i18n = useI18n();
 const tokens = useTokenStore();
 const store = useCharacterStore();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const character = computed(() => tokens.activeCharacter);
 const granted = computed(() => character.value?.scopes.includes(SCOPE_PLANETS) ?? false);
@@ -66,14 +67,18 @@ const productIds = computed(() => {
 });
 const { prices } = usePiPrices(productIds, toRef(props, 'basis'));
 
-const systemNames = ref<Record<number, string>>({});
+const systemNames = ref<Record<number, SdeSystemSearchRow>>({});
+const systemName = (id: number) => {
+  const row = systemNames.value[id];
+  return row ? systemRowName(row, lang.value) : String(id);
+};
 watch(
   () => data.value?.planets,
   async (planets) => {
     for (const p of planets ?? []) {
       if (systemNames.value[p.solar_system_id]) continue;
       const row = await getSystemRow(p.solar_system_id).catch(() => undefined);
-      if (row) systemNames.value = { ...systemNames.value, [p.solar_system_id]: systemRowName(row, lang.value) };
+      if (row) systemNames.value = { ...systemNames.value, [p.solar_system_id]: row };
     }
   },
   { immediate: true },
@@ -149,7 +154,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
           <p class="pi-note">{{ $t('pi.colonies.overlap') }}</p>
           <div v-for="row in rows" :key="row.planet.planet_id" class="pi-planet-card">
             <h3>
-              {{ planetTypeLabel(row.planet.planet_type) }} · {{ systemNames[row.planet.solar_system_id] ?? row.planet.solar_system_id }}
+              {{ planetTypeLabel(row.planet.planet_type) }} · {{ systemName(row.planet.solar_system_id) }}
               <small>{{ $t('pi.colonies.upgrade', { level: row.planet.upgrade_level }) }} · {{ $t('pi.colonies.pins', { count: row.planet.num_pins }) }}</small>
             </h3>
             <div class="pi-table-wrap">

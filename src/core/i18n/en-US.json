@@ -230,9 +230,9 @@
     "title": "Settings",
     "interface": "Interface",
     "language": "Language",
+    "importantNames": "Important Names",
+    "importantNamesNote": "With English selected, official names such as items and solar systems are shown in English, and hovering over a name shows the original. Interface text and item descriptions stay in your language.",
     "fontSize": "Font size",
-    "market": "Market",
-    "priceMethodNote": "Default price basis for Fitting. Appraisal has its own selector on the page.",
     "sizes": {
       "smallest": "Smallest",
       "smaller": "Smaller",

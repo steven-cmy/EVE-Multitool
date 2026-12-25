@@ -1,11 +1,6 @@
-// @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { computeSideStats, type MarketOrder } from '@/core/capabilities/prices/stats';
-import {
-  readPriceMethod,
-  sidePrice,
-  writePriceMethod,
-} from '../priceMethod';
+import { sidePrice } from '../priceMethod';
 
 const order = (price: number, volume: number, isBuy = false): MarketOrder => ({
   is_buy_order: isBuy,
@@ -43,17 +38,5 @@ describe('5% 价', () => {
     expect(computeSideStats([order(7, 1)], 'sell').percentile).toBeCloseTo(7);
     expect(computeSideStats([], 'sell').percentile).toBe(0);
     expect(sidePrice(undefined, 'fivePercent')).toBe(0);
-  });
-});
-
-describe('取价方式持久化', () => {
-  beforeEach(() => localStorage.clear());
-
-  it('默认最优单价，非法值回退，写入后可读回', () => {
-    expect(readPriceMethod()).toBe('best');
-    localStorage.setItem('eve-multitool-settings', JSON.stringify({ priceMethod: 'nope' }));
-    expect(readPriceMethod()).toBe('best');
-    writePriceMethod('fivePercent');
-    expect(readPriceMethod()).toBe('fivePercent');
   });
 });

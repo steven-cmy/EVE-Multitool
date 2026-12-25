@@ -13,13 +13,13 @@
           :data-test="`mode-item-${item.id}`"
           @click="pick(item)"
         >
-          {{ $t(item.label) }}
+          {{ labelOf(item.label) }}
         </button>
       </div>
     </div>
     <div v-if="!open && $slots.default" class="tune" data-test="mode-options"><slot /></div>
     <p class="current" data-test="map-mode-name">
-      {{ $t(`map.modes.${current.group}`) }} · {{ $t(current.item.label) }}
+      {{ $t(`map.modes.${current.group}`) }} · {{ labelOf(current.item.label) }}
     </p>
     <div role="toolbar" class="groups" :aria-label="$t('map.color.label')">
       <HudButton
@@ -38,11 +38,13 @@
 </template>
 
 <script setup lang="ts">
+import { useMapText } from './useMapText';
 import { computed, ref } from 'vue';
 import { MODE_GROUPS, modeOf, MODES, type ModeGroupID, type ModeItem } from '../domain/modes';
 import HudButton from './HudButton.vue';
 
 /** 图下方正中：按类别选着色，和游戏里的筛选栏一样 */
+const labelOf = useMapText();
 const props = defineProps<{ coloring: string; variant: string }>();
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ pick: [coloring: string, variant?: string] }>();

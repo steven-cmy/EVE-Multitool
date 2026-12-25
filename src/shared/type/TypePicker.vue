@@ -55,7 +55,7 @@ interface TypePickerOption extends SelectOption {
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const rows = ref<SdeSearchRow[]>([]);
 const loading = ref(false);

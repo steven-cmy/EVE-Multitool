@@ -73,6 +73,7 @@
         :options="linkOptions"
         size="small"
         filterable
+        :filter="filterByName"
         class="boost-add-link"
         :placeholder="t('fitting.boosts.addLink')"
         @update:value="addLink"
@@ -82,6 +83,7 @@
         :options="sourceOptions"
         size="small"
         filterable
+        :filter="filterByName"
         class="boost-add-fit"
         :placeholder="t('fitting.boosts.addFit')"
         @update:value="addFit"
@@ -94,6 +96,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit } from '@eveshipfit/dogma-engine';

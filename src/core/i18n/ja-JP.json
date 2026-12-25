@@ -230,9 +230,9 @@
     "title": "設定",
     "interface": "表示",
     "language": "言語",
+    "importantNames": "重要用語",
+    "importantNamesNote": "English を選ぶと、アイテムやソーラーシステムなどの公式名称を英語で表示し、カーソルを合わせると元の名称を表示します。画面の文章とアイテムの説明は変わりません。",
     "fontSize": "文字サイズ",
-    "market": "市場",
-    "priceMethodNote": "フィッティングの既定の価格基準です。査定はページ内で個別に選びます。",
     "sizes": {
       "smallest": "最小",
       "smaller": "小",

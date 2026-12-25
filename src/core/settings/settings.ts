@@ -1,10 +1,3 @@
-/** 估价取价方式：最优单价，或最优 5% 数量的加权平均价（口径见 `api/market/stats.ts`） */
-export const PRICE_METHODS = ['best', 'fivePercent'] as const;
-export type PriceMethod = (typeof PRICE_METHODS)[number];
-export const DEFAULT_PRICE_METHOD: PriceMethod = 'best';
-export const isPriceMethod = (value: unknown): value is PriceMethod =>
-  typeof value === 'string' && (PRICE_METHODS as readonly string[]).includes(value);
-
 /** 字体大小五档：key 写入 html[data-font-size]，每档对应一个基准字号（html 根字号） */
 export const FONT_SIZES = ['smallest', 'smaller', 'normal', 'larger', 'largest'] as const;
 export type FontSize = (typeof FONT_SIZES)[number];
@@ -34,20 +27,20 @@ export const rootPx = (size: FontSize): number => FONT_BASE_PX[size];
 export interface AppSettings {
   version: 1;
   locale: string | null;
+  /** 官方名称（物品、星系等）一律显示英文；界面语言本来就是英文时没有作用 */
+  englishNames: boolean;
   fontSize: FontSize;
-  priceMethod: PriceMethod;
 }
 
 export const SETTINGS_KEY = 'eve-multitool-settings';
 /** 迁移用的旧 key（读取后写入新结构并删除） */
 export const LEGACY_LOCALE_KEY = 'locale';
-export const LEGACY_PRICE_METHOD_KEY = 'market-price-method';
 
 export const defaultSettings = (): AppSettings => ({
   version: 1,
   locale: null,
+  englishNames: false,
   fontSize: DEFAULT_FONT_SIZE,
-  priceMethod: DEFAULT_PRICE_METHOD,
 });
 
 const normalize = (raw: unknown): AppSettings => {
@@ -55,8 +48,8 @@ const normalize = (raw: unknown): AppSettings => {
   if (raw && typeof raw === 'object') {
     const r = raw as Record<string, unknown>;
     if (typeof r.locale === 'string' && r.locale) out.locale = r.locale;
+    if (typeof r.englishNames === 'boolean') out.englishNames = r.englishNames;
     if (isFontSize(r.fontSize)) out.fontSize = r.fontSize;
-    if (isPriceMethod(r.priceMethod)) out.priceMethod = r.priceMethod;
   }
   return out;
 };
@@ -77,12 +70,10 @@ export const loadSettings = (): AppSettings => {
       }
     }
     const legacyLocale = localStorage.getItem(LEGACY_LOCALE_KEY);
-    const legacyMethod = localStorage.getItem(LEGACY_PRICE_METHOD_KEY);
-    const migrated = normalize({ locale: legacyLocale, priceMethod: legacyMethod });
+    const migrated = normalize({ locale: legacyLocale });
     saveSettings(migrated);
     if (localStorage.getItem(SETTINGS_KEY)) {
       localStorage.removeItem(LEGACY_LOCALE_KEY);
-      localStorage.removeItem(LEGACY_PRICE_METHOD_KEY);
     }
     return migrated;
   } catch {

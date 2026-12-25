@@ -59,7 +59,7 @@ import { useSkillStore } from '@/modules/character';
 const i18n = useI18n();
 const langStore = useLanguageStore();
 const skillStore = useSkillStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const skillQuery = ref('');
 const searchRows = ref<Map<number, SdeSearchRow>>(new Map());

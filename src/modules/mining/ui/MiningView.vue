@@ -27,7 +27,7 @@ const i18n = useI18n();
 const route = useRoute();
 const langStore = useLanguageStore();
 const marketStore = useMarketStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const basis = usePriceBasis('mining-price-basis', 'buyFivePercent');
 const rate = ref<FleetOreRate>();

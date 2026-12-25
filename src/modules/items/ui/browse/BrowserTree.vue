@@ -153,7 +153,7 @@ const openType = (row: SdeSearchRow) => {
 };
 const store = useBrowseStore();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const listEl = ref<HTMLElement>();
 const loading = ref(true);

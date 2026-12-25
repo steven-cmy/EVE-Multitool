@@ -33,6 +33,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { aroundPointer, setDrawnText, type DrawnText } from '@/shared/names/nameAtPoint';
 import type { MapMode } from '@/shared/route/types';
 import {
   DISC_SIZE,
@@ -469,6 +470,7 @@ export class StarMap {
     this.observer.observe(container);
     canvas.addEventListener('pointermove', this.hover);
     canvas.addEventListener('pointerleave', this.unhover);
+    setDrawnText(this.renderer.domElement, this.textAt);
     overlay.addEventListener('contextmenu', this.blockMenu);
     overlay.addEventListener('wheel', this.passWheel, { passive: false });
     container.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
@@ -497,6 +499,23 @@ export class StarMap {
     this.hovered = id;
     this.renderer.domElement.style.cursor = id === undefined ? '' : 'pointer';
     this.requestRender();
+  };
+  /** 名称盖在画布上，不接收指针；指着名称，或指着点时它旁边的名称 */
+  private textAt: DrawnText = (x, y) => {
+    for (const node of this.labelNodes.values()) {
+      const box = node.getBoundingClientRect();
+      if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+        return { text: node.textContent ?? '', box };
+      }
+    }
+    const point = this.points[this.index.get(this.hovered ?? 0) ?? -1];
+    const node = point && this.labelNodes.get(`${point.group?.level ?? 'system'}:${point.id}`);
+    return (
+      node && {
+        text: node.textContent ?? '',
+        box: aroundPointer(node.getBoundingClientRect(), x, y),
+      }
+    );
   };
   private unhover = () => {
     this.hovered = undefined;

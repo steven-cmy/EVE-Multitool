@@ -72,7 +72,7 @@
         <span v-if="detail" class="contract-hint">
           {{
             i18n.t('market.contracts.snapshot', {
-              time: new Date(detail.snapshotAt).toLocaleString(lang),
+              time: new Date(detail.snapshotAt).toLocaleString(uiLang),
             })
           }}
         </span>
@@ -115,7 +115,7 @@ const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 
 const i18n = useI18n();
 const tokens = useTokenStore();
-const { int, lang } = useMarketFormat();
+const { int, uiLang } = useMarketFormat();
 const { nameOf } = useTypeNames();
 const { itemText } = useContractItemText();
 const { load: loadPlaces, placeOf } = useContractPlaces();
@@ -133,7 +133,7 @@ const title = computed(() => {
     : `${i18n.t('market.contracts.exchange')} · ${kind}`;
 });
 
-const time = (text: string) => new Date(text).toLocaleString(lang.value);
+const time = (text: string) => new Date(text).toLocaleString(uiLang.value);
 
 const issuer = computed(() => {
   const contract = detail.value;
@@ -170,7 +170,7 @@ const fields = computed(() => {
       ? [
           row(
             'volume',
-            `${contract.volume.toLocaleString(lang.value, { maximumFractionDigits: 2 })} m³`,
+            `${contract.volume.toLocaleString(uiLang.value, { maximumFractionDigits: 2 })} m³`,
           ),
         ]
       : []),
