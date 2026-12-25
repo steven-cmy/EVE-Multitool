@@ -93,7 +93,7 @@
       "rangeJumps": "Max. Sprünge (0 = nur dieses System)",
       "rangeLy": "Max. Lichtjahre (0 = nur dieses System)",
       "load": "Planeten laden",
-      "useRemote": "Meine Remote-Sensing-Reichweite nutzen ({ly} LJ)",
+      "useRemote": "Meine Reichweite mit @.official:{'official.remoteSensing'} nutzen ({ly} LJ)",
       "gateNote": "Sprünge zählen nur Sternentore (keine Wurmlöcher oder Brücken).",
       "summary": "{systems} Systeme gezählt; {skipped} Planeten sind nicht besiedelbar (zersplittert oder verbrannt) und werden ignoriert.",
       "clear": "Leeren",
