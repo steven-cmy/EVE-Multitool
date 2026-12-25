@@ -9,7 +9,7 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { AVERAGE_WARP_AU, DEFAULT_PASS_SECONDS, warpSeconds, type Flight } from './gateTime';
 import { MinQueue } from './queue';
 import type { RouteOptions } from './routing';
-import { securityClass } from './security';
+import { unsafeWeight } from './security';
 
 export interface GateTiming {
   flight: Flight;
@@ -65,11 +65,11 @@ export function findFastGates(
     }
     for (const next of graph.get(node) ?? []) {
       if (blocked?.(next) || closed?.(node, next) || (next !== goal && avoid?.has(next))) continue;
-      const safe = securityClass(securityOf(next)) === 'high';
-      if (mode === 'highsec' && !safe && next !== goal) continue;
+      const unsafe = unsafeWeight(securityOf(next));
+      if (mode === 'highsec' && unsafe && next !== goal) continue;
       const au = came === next ? 0 : came ? distance?.(node, came, next) : undefined;
       const seconds = (au === undefined ? average : warp(au)) + pass;
-      put(cost + seconds + (mode === 'avoid' && !safe ? UNSAFE_PENALTY : 0), {
+      put(cost + seconds + (mode === 'avoid' ? unsafe * UNSAFE_PENALTY : 0), {
         node: next,
         came: node,
         stage,
