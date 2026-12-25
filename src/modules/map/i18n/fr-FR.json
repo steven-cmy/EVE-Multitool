@@ -446,7 +446,7 @@
       "updated": "Données mises à jour il y a {minutes} min.",
       "none": "Aucun portail correspondant ces {hours} dernières heures.",
       "rule": "Un portail est marqué quand un joueur est tué à côté par d’autres joueurs. Le vaisseau et la capsule d’un même joueur comptent une fois ; les kills de PNJ ne comptent pas. Les combats d’au moins 30 attaquants et 5 victimes sont listés à part comme batailles de flottes.",
-      "heatRule": "Le danger est calculé à partir du nombre de kills et de leur ancienneté. Il indique la probabilité d’un autre kill à ce portail dans l’heure qui suit. Vérifiée sur des kills réels, la part observée était d’environ 32 % (élevé), 13 % (moyen), 5 % (faible) et 2 % (très faible).",
+      "heatRule": "Le danger est calculé à partir des kills des dernières 24 h, de leur ancienneté et de la fréquence des kills à ce portail durant les deux semaines précédentes. Il indique la probabilité d’un autre kill à ce portail dans l’heure qui suit. Vérifiée sur des kills réels, la part observée était d’environ 33 % (élevé), 14 % (moyen), 6 % (faible) et 1 % (très faible).",
       "notSafe": "Un portail non marqué n’est pas forcément sûr : un camp n’est détecté qu’après des kills.",
       "unavailable": "Les données sur les gate camps sont indisponibles pour le moment. La carte et les routes fonctionnent, mais les camps ne sont ni marqués ni évités.",
       "behind": "Les données de kills ont du retard. De nouveaux gate camps peuvent ne pas encore être marqués.",

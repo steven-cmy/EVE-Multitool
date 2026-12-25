@@ -390,7 +390,7 @@ pub enum CampKind {
     Fleet,
 }
 
-/// 热度，按“之后一小时内这道门又有击杀”的比例分档：high 约 32%，medium 约 13%，low 约 5%，faint 约 2%。
+/// 热度，按“之后一小时内这道门又有击杀”的比例分档：high 约 33%，medium 约 14%，low 约 6%，faint 约 1%。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum CampHeat {

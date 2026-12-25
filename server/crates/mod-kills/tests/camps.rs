@@ -9,7 +9,9 @@ use axum::{
     Json, Router,
 };
 use eve_mod_kills::{
-    camps::{detect, run, side, CampAttacker, CampFinder, GateKill, Gates, Side, Spot, Types},
+    camps::{
+        detect, run, side, CampAttacker, CampFinder, GateKill, Gates, Side, Spot, Types, Usual,
+    },
     db::KillsDb,
     http::{self, KillsState},
     model::{CampHeat, CampKind, CampShips, R2z2Entry},
@@ -33,7 +35,7 @@ fn types() -> Types {
 
 /// `minute` 分时的结果。
 fn at(minute: i64, kills: Vec<GateKill>) -> Vec<Spot> {
-    detect(kills, &types(), minute * MINUTE)
+    detect(kills, &Usual::new(), &types(), minute * MINUTE)
 }
 
 /// 受害者 `victim`（自成一个联盟）在 `minute` 分被 `attackers` 打掉。
@@ -62,12 +64,23 @@ fn kill(minute: i64, victim: i64, attackers: &[i64]) -> GateKill {
 fn a_single_kill_heats_the_gate_and_fades() {
     let spots = at(1, vec![kill(0, 1, &[100])]);
     assert_eq!(spots.len(), 1);
-    assert_eq!(spots[0].heat(), CampHeat::Medium);
+    assert_eq!(spots[0].heat(), CampHeat::Low);
     let heat = |minute| at(minute, vec![kill(0, 1, &[100])])[0].heat();
-    assert_eq!(heat(40), CampHeat::Low);
-    assert_eq!(heat(300), CampHeat::Faint);
+    assert_eq!(heat(20), CampHeat::Low);
+    assert_eq!(heat(60), CampHeat::Faint);
     assert!(at(24 * 60 + 1, vec![kill(0, 1, &[100])]).is_empty());
     assert!(at(-1, vec![kill(0, 1, &[100])]).is_empty(), "还没发生");
+}
+
+#[test]
+fn gates_that_are_often_camped_are_hotter() {
+    let heat = |usual: f64, minute| {
+        let usual = Usual::from([(GATE, usual)]);
+        detect(vec![kill(0, 1, &[100])], &usual, &types(), minute * MINUTE)[0].heat()
+    };
+    assert_eq!(heat(0.0, 5), CampHeat::Low);
+    assert_eq!(heat(0.2, 5), CampHeat::High);
+    assert_eq!(heat(0.2, 300), CampHeat::Medium, "过了几小时仍不算低");
 }
 
 #[test]
@@ -76,7 +89,7 @@ fn more_kills_are_hotter_but_ship_and_pod_count_once() {
     let pod = at(5, vec![kill(0, 1, &[100]), kill(1, 1, &[100])])[0].chance;
     assert!((one - pod).abs() < 1e-9);
     let two = at(5, vec![kill(0, 1, &[100]), kill(1, 2, &[200])]);
-    assert_eq!(two[0].heat(), CampHeat::High, "不要求是同一伙人");
+    assert_eq!(two[0].heat(), CampHeat::Medium, "不要求是同一伙人");
     let mut elsewhere = kill(1, 2, &[100]);
     elsewhere.gate = GATE + 1;
     assert_eq!(at(5, vec![kill(0, 1, &[100]), elsewhere]).len(), 2);
@@ -236,7 +249,7 @@ async fn camps_carry_counts_and_kinds() {
         (30001, GATE, 30002)
     );
     assert_eq!(camp.kinds, vec![CampKind::Smartbomb]);
-    assert_eq!(camp.heat, CampHeat::High);
+    assert_eq!(camp.heat, CampHeat::Medium);
     assert_eq!(camp.kills, 4);
     assert_eq!(camp.attackers, 1, "NPC 不算人");
     assert_eq!(
@@ -252,6 +265,23 @@ async fn camps_carry_counts_and_kinds() {
 
     let later = finder.find(now + 24 * 60 * MINUTE).await.unwrap().unwrap();
     assert!(later.camps.is_empty(), "过了 24 小时就不再列出");
+}
+
+#[tokio::test]
+async fn the_past_two_weeks_raise_the_heat() {
+    let now = 1_800_000_000;
+    let db = seeded(now).await;
+    for day in 2..14 {
+        for hour in 0..4 {
+            let id = 1000 + day * 10 + hour;
+            let ts = now - day * 24 * 60 * MINUTE - hour * 60 * MINUTE;
+            db.insert(&entry(id, ts, id, 9001, 9003)).await.unwrap();
+        }
+    }
+    let mut finder = CampFinder::new(db, sde(true).await);
+    let found = finder.find(now).await.unwrap().unwrap();
+    assert_eq!(found.camps[0].heat, CampHeat::High);
+    assert_eq!(found.camps[0].kills, 4, "以前的击杀不计入次数");
 }
 
 #[tokio::test]
@@ -306,5 +336,5 @@ async fn the_endpoint_serves_the_latest_result() {
     assert_eq!(body["windowSeconds"], 86_400);
     assert_eq!(body["camps"][0]["gateId"], GATE);
     assert_eq!(body["camps"][0]["kinds"], json!(["smartbomb"]));
-    assert_eq!(body["camps"][0]["heat"], "high");
+    assert_eq!(body["camps"][0]["heat"], "medium");
 }

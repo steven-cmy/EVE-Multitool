@@ -446,7 +446,7 @@
       "updated": "Data updated {minutes} min ago.",
       "none": "No matching gates in the last {hours} h.",
       "rule": "A stargate is marked when a player is killed next to it by other players. A ship and pod lost by the same player count once; kills by NPCs do not count. Fights with at least 30 attackers and 5 victims are listed separately as fleet battles.",
-      "heatRule": "Heat is calculated from the number of kills and how long ago they happened. It shows how likely another kill at the gate is within the next hour. Checked against real kills, the actual rates were about 32% for high, 13% for medium, 5% for low and 2% for very low.",
+      "heatRule": "Heat is calculated from kills in the last 24 h, how long ago they happened and how often the gate had kills in the two weeks before. It shows how likely another kill at the gate is within the next hour. Checked against real kills, the actual rates were about 33% for high, 14% for medium, 6% for low and 1% for very low.",
       "notSafe": "An unmarked gate is not necessarily safe: a camp can only be detected after it has made kills.",
       "unavailable": "Gate camp data is currently unavailable. The map and routes still work, but camps are not marked or avoided.",
       "behind": "Kill data is delayed. New gate camps may not be marked yet.",
