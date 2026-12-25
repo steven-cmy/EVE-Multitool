@@ -168,7 +168,7 @@ import { getType } from '@/core/sde/queries';
 import type { Universe } from '@/shared/route/universe';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { CAMP_KINDS, campsOnPath, type GateCamp } from '../domain/camps';
+import { atLeast, CAMP_KINDS, campsOnPath, type GateCamp } from '../domain/camps';
 import { nodeAt } from '../domain/navigation';
 import CampList from './CampList.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -250,9 +250,9 @@ const onRoute = computed(() => {
   const wanted = new Set(path);
   return props.camps.routeCamps.value.filter((camp) => wanted.has(camp));
 });
-/** 只有热度“高”的才提醒；单次击杀一类的收在下面，不打扰 */
-const hot = computed(() => onRoute.value.filter((camp) => camp.heat === 'high'));
-const mild = computed(() => onRoute.value.filter((camp) => camp.heat !== 'high'));
+/** 热度“中”以上的才提醒，和默认避开的一致；更低的收在下面，不打扰 */
+const hot = computed(() => onRoute.value.filter((camp) => atLeast(camp.heat, 'medium')));
+const mild = computed(() => onRoute.value.filter((camp) => !atLeast(camp.heat, 'medium')));
 const gatesOf = (camps: readonly GateCamp[]) => new Set(camps.map((camp) => camp.gateId)).size;
 const fresh = computed(() => hot.value.some((camp) => camp.lastAt * 1000 > state.value!.startedAt));
 const detour = () => {

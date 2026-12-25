@@ -905,7 +905,8 @@ export interface components {
          */
         Basis: "exact" | "any_me" | "type";
         /**
-         * @description 热度，按“之后一小时内这道门又有击杀”的比例分档：high 约 33%，medium 约 14%，low 约 6%，faint 约 1%。
+         * @description 热度：现在有没有人在蹲。按“之后一小时内又有击杀”的比例分档：high 约 33%，medium 约 11%，low 约 2%，
+         *     faint 不到 1%。有人在蹲但没人经过时没有击杀，所以这是下限。
          * @enum {string}
          */
         CampHeat: "high" | "medium" | "low" | "faint";
@@ -1258,8 +1259,12 @@ export interface components {
         };
         /** @description 一道近 24 小时有过击杀的星门。同一道门的舰队战和其余击杀分成两条。 */
         KillCamp: {
+            /** @description 最近的击杀里有锚定的拦截泡泡，之后也没有被打掉的记录。没有记录不代表没有泡泡 */
+            anchoredBubble: boolean;
             /** @description 最近一段时间里的玩家攻击者人数（去重，大概数） */
             attackers: number;
+            /** @description 攻击者里有能放拦截泡泡的船 */
+            bubbleShips: boolean;
             /**
              * Format: int64
              * @description 星门通往的星系
@@ -1279,6 +1284,10 @@ export interface components {
              * @description 最近一次击杀的时间（秒级时间戳）
              */
             lastAt: number;
+            /** @description 这道门在此前两周常被蹲；只作参考，不影响热度 */
+            often: boolean;
+            /** @description 最近这伙人里，有人在此前两周至少有 3 天在这道门有过击杀 */
+            regulars: boolean;
             /** @description 他们的主要船型，人多的在前；舰船资料还没查到时可能不全 */
             ships: components["schemas"]["CampShips"][];
             /**

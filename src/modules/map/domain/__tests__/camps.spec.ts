@@ -26,6 +26,10 @@ const camp = (over: Partial<GateCamp> = {}): GateCamp => ({
   kills: 6,
   attackers: 4,
   ships: [{ groupId: 27, pilots: 3 }],
+  regulars: false,
+  often: false,
+  anchoredBubble: false,
+  bubbleShips: false,
   lastAt: 2000,
   killIds: [9],
   ...over,
@@ -109,7 +113,7 @@ describe('堵门', () => {
         heat: 'low',
         avoid: [],
         avoidRange: null,
-        avoidHeat: 'high',
+        avoidHeat: 'medium',
       });
   });
 });

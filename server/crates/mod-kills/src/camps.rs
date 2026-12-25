@@ -1,23 +1,29 @@
-//! 堵门识别：按近 24 小时的击杀给每道星门一个热度，舰队战单独列出。
+//! 堵门识别：按近 24 小时的击杀判断每道星门现在有没有人在蹲，舰队战单独列出。
 //!
-//! 只看受害者和攻击者里都有玩家、不是自己人互打、离最近的星门不超过 [`GATE_RADIUS_M`] 的击杀。
-//! 单次击杀就算；同一受害者几分钟内的船和太空舱只算一次。
+//! 只看受害者和攻击者里都有玩家、不是自己人互打、在星门旁的击杀：离最近的星门不超过
+//! [`GATE_RADIUS_M`]，用了拦截泡泡的不超过 [`BUBBLE_RADIUS_M`]。单次击杀就算；同一受害者几分钟内的
+//! 船和太空舱只算一次。
 //!
-//! 热度由这 24 小时的击杀次数、距今时间，和这道门此前两周的水平算出，分档对应“之后一小时内
-//! 这道门又有击杀”的实际比例。参数用 2026-12-11 至 12-22 全宇宙的星门击杀定，再用 11-08 至
-//! 11-26 的验证：
+//! 先按攻击者把击杀分成一伙一伙的，再算每一伙“之后一小时内又在这道门有击杀”的概率，合起来就是热度。
+//! 看的是：最近一次击杀多久前、连着杀了几次、这伙人里最常来的人近两周有几天在这道门有过击杀、低安里
+//! 有没有拦截舰（只有海盗入侵腐化 5 级的低安能放泡泡）、有没有锚定泡泡。参数用 2026-11-20 至 12-22
+//! 全宇宙的星门击杀定，再用 10-25 至 11-07 的验证：
 //!
-//! | 档 | 预测概率 | 验证时的实际比例 | 同时有几道门 |
+//! | 档 | 预测概率 | 验证时一小时内又有击杀 | 同时有几道门 |
 //! |---|---|---|---|
-//! | 高 | ≥ 20% | 约 33% | 约 18 |
-//! | 中 | 10–20% | 约 14% | 约 35 |
-//! | 低 | 3–10% | 约 6% | 约 190 |
-//! | 极低 | < 3% | 约 1% | 约 520 |
+//! | 高 | ≥ 20% | 约 33% | 约 19 |
+//! | 中 | 10–20% | 约 11% | 约 22 |
+//! | 低 | 3–10% | 约 2% | 约 81 |
+//! | 极低 | < 3% | 不到 1% | 其余 |
 //!
-//! 不算平时的水平时，常年被蹲的门会被低估：显示“低”的实际有 14%。试过的其他做法：只看最近
-//! 一次击杀明显更差；给小船、装有隐形装置的船和立体炸弹加权，几乎没有变准，所以没有用。
+//! 这个比例是“仍在蹲”的下限：有人在蹲但没人经过，就没有击杀。
 //!
-//! 没有热度不代表安全：提前 5 分钟看，约四成的星门击杀发生在 24 小时内没有击杀的门上。
+//! 试过但没有用的：
+//! - 这道门平时的水平：会让常年危险、此刻没人的门也显示“高”，实际只有 6.5% 仍在蹲。只作参考。
+//! - 攻击者是不是到处在星门旁杀人：这样的人多半在游走，第一次击杀后并不更可能留下。
+//! - 0.0 的拦截舰和重型拦截舰：和别的船没有差别。锚定泡泡的热度也不会退得更慢。
+//!
+//! 没有热度不代表安全：没有击杀就识别不出来。
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, RwLock};
@@ -31,10 +37,13 @@ use tracing::warn;
 use crate::db::KillsDb;
 use crate::model::{CampHeat, CampKind, CampShips, KillCamp, KillCamps};
 
+const DAY_SECS: i64 = 86_400;
 /// 往前看多久（秒）；调用方再按最近一次击杀的时间筛选更短的范围。
 pub const WINDOW_SECS: i64 = 86_400;
 /// 离星门多远以内算在门上。绝大多数在 50 km 内，拦截泡会把人拉到 100 km 以外。
 pub const GATE_RADIUS_M: f64 = 300_000.0;
+/// 拦截泡泡最远能把人拦在离门这么远的地方；用了泡泡的击杀按这个距离算。
+pub const BUBBLE_RADIUS_M: f64 = 500_000.0;
 /// 同一受害者在这么久（秒）之内接着损失，算同一次（船和太空舱）。
 const SAME_VICTIM_GAP_SECS: i64 = 600;
 /// 说明是谁在蹲时，从最近一次击杀往前连着看，相隔超过这么久（秒）就停。
@@ -46,24 +55,33 @@ const BATTLE_GAP_SECS: i64 = 900;
 const BATTLE_ATTACKERS: usize = 30;
 const BATTLE_VICTIMS: usize = 5;
 
-/// 一道门平时的水平：此前这么多天里（不含最近 24 小时），有多大比例的小时出现过击杀。
-const USUAL_DAYS: i64 = 14;
-/// 平时的水平多久重算一次。
-const USUAL_TTL: Duration = Duration::from_secs(3600);
+/// 往前看这么多天，找这伙人和这道门的记录。
+const PAST_DAYS: i64 = 14;
+/// 多久重算一次。
+const PAST_TTL: Duration = Duration::from_secs(3600);
+/// 此前两周里有击杀的小时占这么多，就说这道门常被蹲（只作参考）。
+const OFTEN: f64 = 0.12;
+/// 有人在这么多天里都在这道门有过击杀，就说这伙人常蹲这道门。
+const REGULAR_DAYS: usize = 3;
 
-// 热度：之后一小时的击杀强度 = 底数 + 平时的水平 + 每次击杀（很快消退的一项 + 24 小时内不变的一项）。
-// 常被蹲的门上，新的击杀更可能是有人在蹲，所以很快消退的那项也随平时的水平增加。
-const BASE: f64 = 0.0024;
-const USUAL: f64 = 0.686;
-const FRESH: f64 = 0.0791;
-const FRESH_USUAL: f64 = 19.3;
-const FRESH_HOURS: f64 = 0.502;
-const LINGER: f64 = 0.0016;
+/// 有共同的攻击者、相隔不超过这么久（秒）的击杀，算同一伙人连着蹲。
+const CREW_GAP_SECS: i64 = 10_800;
+// 一伙人之后一小时内又在这道门有击杀的概率（逻辑回归），见 [`Crew::chance`]。
+const START: f64 = -4.547;
+const LOG_HOURS: f64 = -1.043;
+const HOURS: f64 = 0.048;
+const KILLS: f64 = 0.681;
+const DAYS_HERE: f64 = 1.307;
+const KILLS_AND_DAYS: f64 = -0.257;
+const ANCHORED_BUBBLE: f64 = 0.106;
+const LOW_SEC_INTERDICTOR: f64 = 0.657;
 /// 舰队战只看最近一次击杀过了多久：两项消退，(强度, 小时)。
 const BATTLE_DECAY: [(f64, f64); 2] = [(0.75, 0.25), (0.09, 2.5)];
 
 /// 玩家军团的 ID 从这里开始；同在一个 NPC 军团不代表是一伙。
 const PLAYER_CORPORATION_MIN: i64 = 2_000_000;
+/// 安全等级高于 0、低于这个数的是低安。
+const HIGH_SEC_MIN: f64 = 0.45;
 /// 结果里每处最多带几封最近的击杀 ID、几种船型。
 const MAX_KILL_IDS: usize = 5;
 const MAX_SHIP_GROUPS: usize = 3;
@@ -71,6 +89,11 @@ const MAX_SHIP_GROUPS: usize = 3;
 const CATEGORY_SHIP: i64 = 6;
 const GROUP_CAPSULE: i64 = 29;
 const GROUP_SMART_BOMB: i64 = 72;
+const GROUP_MOBILE_DISRUPTOR: i64 = 361;
+const GROUP_INTERDICTOR: i64 = 541;
+const GROUP_DISRUPT_PROBE: i64 = 548;
+const GROUP_HEAVY_INTERDICTOR: i64 = 894;
+const GROUP_FIELD_GENERATOR: i64 = 899;
 
 /// 多久重算一次。
 const REFRESH: Duration = Duration::from_secs(60);
@@ -108,16 +131,51 @@ pub struct GateKill {
     pub id: i64,
     pub ts: i64,
     pub gate: i64,
-    pub victim: i64,
+    /// 离星门多远（米）
+    pub distance: f64,
+    /// 受害者的角色；被毁的是锚定泡泡一类时没有
+    pub victim: Option<i64>,
     pub victim_side: Option<Side>,
     pub victim_ship: i64,
     pub attackers: Vec<CampAttacker>,
+    /// 攻击者里没有角色、属于玩家军团的条目：受害者在泡泡里按过起跳时，锚定泡泡会列在这里
+    pub objects: Vec<i64>,
 }
 
 impl GateKill {
     /// 受害者和全部玩家攻击者同属一个组织。
     fn internal(&self) -> bool {
         self.victim_side.is_some() && self.attackers.iter().all(|a| a.side == self.victim_side)
+    }
+
+    fn in_anchored_bubble(&self, types: &Types) -> bool {
+        let mut objects = self.objects.iter();
+        objects.any(|id| types.group(*id) == Some(GROUP_MOBILE_DISRUPTOR))
+    }
+
+    fn flown(&self, group: i64, types: &Types) -> bool {
+        let mut ships = self.attackers.iter().filter_map(|attacker| attacker.ship);
+        ships.any(|id| types.group(id) == Some(group))
+    }
+
+    fn used(&self, group: i64, types: &Types) -> bool {
+        let mut weapons = self.attackers.iter().filter_map(|attacker| attacker.weapon);
+        weapons.any(|id| types.group(id) == Some(group))
+    }
+
+    /// 可能用了拦截泡泡：有锚定泡泡，或攻击者有能放泡泡的船或装备。
+    fn bubbled(&self, types: &Types) -> bool {
+        self.in_anchored_bubble(types)
+            || [GROUP_INTERDICTOR, GROUP_HEAVY_INTERDICTOR]
+                .iter()
+                .any(|group| self.flown(*group, types))
+            || [GROUP_DISRUPT_PROBE, GROUP_FIELD_GENERATOR]
+                .iter()
+                .any(|group| self.used(*group, types))
+    }
+
+    fn at_gate(&self, types: &Types) -> bool {
+        self.distance <= GATE_RADIUS_M || (self.distance <= BUBBLE_RADIUS_M && self.bubbled(types))
     }
 
     /// 玩家造成的伤害过半来自立体炸弹。
@@ -159,6 +217,14 @@ pub struct Spot {
     pub fleet: bool,
     /// 之后一小时内又有击杀的预测概率
     pub chance: f64,
+    /// 最近一伙人常蹲这道门
+    pub regulars: bool,
+    /// 这道门在此前两周常被蹲；不影响热度
+    pub often: bool,
+    /// 最近一段击杀里有锚定泡泡，而且之后没有被打掉
+    pub anchored_bubble: bool,
+    /// 最近一段击杀里有能放拦截泡泡的船
+    pub bubble_ships: bool,
     /// 24 小时内的这类击杀，按时间升序
     pub kills: Vec<GateKill>,
 }
@@ -179,13 +245,15 @@ impl Spot {
 
     /// 最近连着的一段击杀：用来说明是谁在蹲。
     fn recent(&self) -> &[GateKill] {
-        let start = self
-            .kills
-            .windows(2)
-            .rposition(|pair| pair[1].ts - pair[0].ts > QUIET_SECS)
-            .map_or(0, |index| index + 1);
-        &self.kills[start..]
+        &self.kills[recent_start(&self.kills)..]
     }
+}
+
+fn recent_start(kills: &[GateKill]) -> usize {
+    kills
+        .windows(2)
+        .rposition(|pair| pair[1].ts - pair[0].ts > QUIET_SECS)
+        .map_or(0, |index| index + 1)
 }
 
 fn hours(seconds: i64) -> f64 {
@@ -194,21 +262,99 @@ fn hours(seconds: i64) -> f64 {
     seconds / 3600.0
 }
 
-fn chance(usual: f64, intensity: f64) -> f64 {
-    1.0 - (-(BASE + USUAL * usual + intensity)).exp()
+/// 一次击杀：同一受害者几分钟内的船和太空舱合成一次。
+struct Event {
+    ts: i64,
+    attackers: HashSet<i64>,
+    anchored: bool,
+    interdictor: bool,
 }
 
-/// 各次击杀的时间，同一受害者的船和太空舱只算一次。`kills` 按时间升序。
-fn events(kills: &[GateKill]) -> Vec<i64> {
-    let mut latest: HashMap<i64, i64> = HashMap::new();
-    let mut found = Vec::new();
+/// 一伙人在一道门上连着的几次击杀。
+struct Crew {
+    pilots: HashSet<i64>,
+    kills: usize,
+    first: i64,
+    last: i64,
+    /// 最近一次有锚定泡泡的击杀
+    anchored_at: Option<i64>,
+    interdictor: bool,
+}
+
+impl Crew {
+    /// `days` 是这伙人里最常来的人此前有几天在这道门有过击杀。
+    #[allow(clippy::cast_precision_loss)]
+    fn chance(&self, days: usize, anchored: bool, low_sec: bool, now: i64) -> f64 {
+        let ago = hours(now - self.last);
+        let kills = (self.kills as f64).ln();
+        let days = (days as f64).ln_1p();
+        let flag = |on: bool, weight: f64| if on { weight } else { 0.0 };
+        let score = START
+            + LOG_HOURS * (ago + 0.1).ln()
+            + HOURS * ago
+            + KILLS * kills
+            + DAYS_HERE * days
+            + KILLS_AND_DAYS * kills * days
+            + flag(anchored, ANCHORED_BUBBLE)
+            + flag(low_sec && self.interdictor, LOW_SEC_INTERDICTOR);
+        1.0 / (1.0 + (-score).exp())
+    }
+}
+
+/// 把击杀按共同的攻击者分成一伙一伙的，最近还在的排在最后。
+fn crews(events: &[Event]) -> Vec<Crew> {
+    let mut crews: Vec<Crew> = Vec::new();
+    for event in events {
+        let mut crew = Crew {
+            pilots: event.attackers.clone(),
+            kills: 1,
+            first: event.ts,
+            last: event.ts,
+            anchored_at: event.anchored.then_some(event.ts),
+            interdictor: event.interdictor,
+        };
+        let (same, others): (Vec<Crew>, Vec<Crew>) = crews.into_iter().partition(|other| {
+            event.ts - other.last <= CREW_GAP_SECS && !other.pilots.is_disjoint(&event.attackers)
+        });
+        for other in same {
+            crew.pilots.extend(other.pilots);
+            crew.kills += other.kills;
+            crew.first = crew.first.min(other.first);
+            crew.anchored_at = crew.anchored_at.max(other.anchored_at);
+            crew.interdictor |= other.interdictor;
+        }
+        crews = others;
+        crews.push(crew);
+    }
+    crews
+}
+
+/// 各次击杀，同一受害者的船和太空舱合成一次。`kills` 按时间升序。
+fn events(kills: &[GateKill], types: &Types) -> Vec<Event> {
+    // 受害者 → (最近一次损失的时间, 在结果里的位置)
+    let mut latest: HashMap<Option<i64>, (i64, usize)> = HashMap::new();
+    let mut found: Vec<Event> = Vec::new();
     for kill in kills {
-        let again = latest
-            .get(&kill.victim)
-            .is_some_and(|at| kill.ts - at <= SAME_VICTIM_GAP_SECS);
-        if !again {
-            latest.insert(kill.victim, kill.ts);
-            found.push(kill.ts);
+        let attackers = kill.attackers.iter().map(|attacker| attacker.character);
+        let anchored = kill.in_anchored_bubble(types);
+        let interdictor = kill.flown(GROUP_INTERDICTOR, types);
+        match latest.get_mut(&kill.victim) {
+            Some((at, index)) if kill.ts - *at <= SAME_VICTIM_GAP_SECS => {
+                *at = kill.ts;
+                let event = &mut found[*index];
+                event.attackers.extend(attackers);
+                event.anchored |= anchored;
+                event.interdictor |= interdictor;
+            }
+            _ => {
+                latest.insert(kill.victim, (kill.ts, found.len()));
+                found.push(Event {
+                    ts: kill.ts,
+                    attackers: attackers.collect(),
+                    anchored,
+                    interdictor,
+                });
+            }
         }
     }
     found
@@ -220,7 +366,7 @@ fn is_battle(kills: &[GateKill]) -> bool {
         .flat_map(|kill| &kill.attackers)
         .map(|attacker| attacker.character)
         .collect();
-    let victims: HashSet<i64> = kills.iter().map(|kill| kill.victim).collect();
+    let victims: HashSet<Option<i64>> = kills.iter().map(|kill| kill.victim).collect();
     attackers.len() >= BATTLE_ATTACKERS && victims.len() >= BATTLE_VICTIMS
 }
 
@@ -239,70 +385,145 @@ fn split_battles(mut kills: Vec<GateKill>) -> (Vec<GateKill>, Vec<GateKill>) {
     (battles, others)
 }
 
-/// 每道星门平时的水平，见 [`USUAL_DAYS`]；没有记录的是 0。
-pub type Usual = HashMap<i64, f64>;
-
-fn spots_at_gate(kills: Vec<GateKill>, usual: f64, now: i64) -> Vec<Spot> {
-    let (battles, others) = split_battles(kills);
-    let mut spots = Vec::new();
-    if !others.is_empty() {
-        let intensity = events(&others)
-            .iter()
-            .map(|ts| {
-                let fresh = FRESH * (1.0 + FRESH_USUAL * usual);
-                fresh * (-hours(now - ts) / FRESH_HOURS).exp() + LINGER
-            })
-            .sum();
-        spots.push(Spot {
-            fleet: false,
-            chance: chance(usual, intensity),
-            kills: others,
-        });
-    }
-    if let Some(last) = battles.last().map(|kill: &GateKill| kill.ts) {
-        let intensity = BATTLE_DECAY
-            .iter()
-            .map(|(strength, fade)| strength * (-hours(now - last) / fade).exp())
-            .sum();
-        spots.push(Spot {
-            fleet: true,
-            chance: chance(usual, intensity),
-            kills: battles,
-        });
-    }
-    spots
+/// 此前两周每道星门上的记录，不含舰队战。
+#[derive(Debug, Default)]
+pub struct Past {
+    /// (星门, 角色) → 在哪些天（从 1970 年起的天数）参与过击杀
+    pub days: HashMap<(i64, i64), Vec<i64>>,
+    /// 星门 → 有击杀的小时占多少
+    pub busy: HashMap<i64, f64>,
 }
 
-/// 算数的击杀按星门分组：有玩家攻击者，不是自己人互打，受害的是舰船。
+/// 一道星门上的情况，和算热度要用的周边信息。
+struct AtGate<'a> {
+    gate: i64,
+    low_sec: bool,
+    /// 这道门旁最近一次有锚定泡泡被打掉的时间
+    destroyed_at: Option<i64>,
+    past: &'a Past,
+    types: &'a Types,
+    now: i64,
+}
+
+impl AtGate<'_> {
+    /// 这伙人里最常来的人，在他们这次开始之前的两周里有几天在这道门有过击杀。
+    fn days_here(&self, crew: &Crew, events: &[Event]) -> usize {
+        let from = (crew.first - PAST_DAYS * DAY_SECS) / DAY_SECS;
+        let days = |pilot: &i64| {
+            let past = self.past.days.get(&(self.gate, *pilot));
+            let earlier = past.into_iter().flatten().copied();
+            let today = events
+                .iter()
+                .filter(|event| event.ts < crew.first && event.attackers.contains(pilot))
+                .map(|event| event.ts / DAY_SECS);
+            let days: HashSet<i64> = earlier
+                .chain(today)
+                .filter(|day| (from..=crew.first / DAY_SECS).contains(day))
+                .collect();
+            days.len()
+        };
+        crew.pilots.iter().map(days).max().unwrap_or_default()
+    }
+
+    fn still_anchored(&self, at: Option<i64>) -> bool {
+        at.is_some_and(|at| self.destroyed_at.is_none_or(|gone| gone <= at))
+    }
+
+    fn spot(&self, fleet: bool, chance: f64, regulars: bool, kills: Vec<GateKill>) -> Spot {
+        let recent = &kills[recent_start(&kills)..];
+        let anchored = recent
+            .iter()
+            .rfind(|kill| kill.in_anchored_bubble(self.types))
+            .map(|kill| kill.ts);
+        let bubble_ships = recent.iter().any(|kill| {
+            kill.flown(GROUP_INTERDICTOR, self.types)
+                || (!self.low_sec && kill.used(GROUP_FIELD_GENERATOR, self.types))
+        });
+        Spot {
+            fleet,
+            chance,
+            regulars,
+            often: self
+                .past
+                .busy
+                .get(&self.gate)
+                .is_some_and(|busy| *busy >= OFTEN),
+            anchored_bubble: self.still_anchored(anchored),
+            bubble_ships,
+            kills,
+        }
+    }
+
+    fn spots(&self, kills: Vec<GateKill>) -> Vec<Spot> {
+        let (battles, others) = split_battles(kills);
+        let mut spots = Vec::new();
+        if !others.is_empty() {
+            let events = events(&others, self.types);
+            let (mut nobody, mut regulars) = (1.0, false);
+            for crew in crews(&events) {
+                let days = self.days_here(&crew, &events);
+                let anchored = self.still_anchored(crew.anchored_at);
+                nobody *= 1.0 - crew.chance(days, anchored, self.low_sec, self.now);
+                regulars = days >= REGULAR_DAYS;
+            }
+            spots.push(self.spot(false, 1.0 - nobody, regulars, others));
+        }
+        if let Some(last) = battles.last().map(|kill: &GateKill| kill.ts) {
+            let intensity: f64 = BATTLE_DECAY
+                .iter()
+                .map(|(strength, fade)| strength * (-hours(self.now - last) / fade).exp())
+                .sum();
+            spots.push(self.spot(true, 1.0 - (-intensity).exp(), false, battles));
+        }
+        spots
+    }
+}
+
+/// 算数的击杀按星门分组：在星门旁，有玩家攻击者，不是自己人互打，受害的是玩家的舰船。
 fn by_gate(kills: Vec<GateKill>, types: &Types) -> HashMap<i64, Vec<GateKill>> {
     let mut by_gate: HashMap<i64, Vec<GateKill>> = HashMap::new();
     for kill in kills {
-        if !kill.attackers.is_empty() && !kill.internal() && !types.not_a_ship(kill.victim_ship) {
+        if kill.victim.is_some()
+            && !kill.attackers.is_empty()
+            && !kill.internal()
+            && !types.not_a_ship(kill.victim_ship)
+            && kill.at_gate(types)
+        {
             by_gate.entry(kill.gate).or_default().push(kill);
         }
     }
     by_gate
 }
 
-/// 出现过击杀（舰队战不算）的 (星门, 小时)。
-fn busy_hours(kills: Vec<GateKill>, types: &Types) -> HashSet<(i64, i64)> {
-    by_gate(kills, types)
-        .into_iter()
-        .flat_map(|(gate, kills)| {
-            let (_, others) = split_battles(kills);
-            others.into_iter().map(move |kill| (gate, kill.ts / 3600))
-        })
-        .collect()
-}
-
-/// 每道有过击杀的星门在 `now` 时的热度，热的在前。
-pub fn detect(mut kills: Vec<GateKill>, usual: &Usual, types: &Types, now: i64) -> Vec<Spot> {
+/// 每道有过击杀的星门在 `now` 时的热度，热的在前。`low_sec` 是低安里的星门。
+#[allow(clippy::implicit_hasher)]
+pub fn detect(
+    mut kills: Vec<GateKill>,
+    past: &Past,
+    low_sec: &HashSet<i64>,
+    types: &Types,
+    now: i64,
+) -> Vec<Spot> {
     kills.retain(|kill| (now - WINDOW_SECS..=now).contains(&kill.ts));
-    let by_gate = by_gate(kills, types);
-    let mut spots: Vec<Spot> = by_gate
+    let mut destroyed: HashMap<i64, i64> = HashMap::new();
+    for kill in &kills {
+        if types.group(kill.victim_ship) == Some(GROUP_MOBILE_DISRUPTOR) {
+            let at = destroyed.entry(kill.gate).or_default();
+            *at = kill.ts.max(*at);
+        }
+    }
+    let mut spots: Vec<Spot> = by_gate(kills, types)
         .into_iter()
         .flat_map(|(gate, kills)| {
-            spots_at_gate(kills, usual.get(&gate).copied().unwrap_or_default(), now)
+            let at = AtGate {
+                gate,
+                low_sec: low_sec.contains(&gate),
+                destroyed_at: destroyed.get(&gate).copied(),
+                past,
+                types,
+                now,
+            };
+            at.spots(kills)
         })
         .collect();
     spots.sort_by(|a, b| {
@@ -368,8 +589,8 @@ impl Gates {
         (!by_system.is_empty()).then_some(Self { by_system })
     }
 
-    /// 离这个位置最近、且在 [`GATE_RADIUS_M`] 以内的星门。
-    pub fn near(&self, system: i64, position: [f64; 3]) -> Option<&Gate> {
+    /// 离这个位置最近、且在 [`BUBBLE_RADIUS_M`] 以内的星门，和离它多远（米）。
+    pub fn near(&self, system: i64, position: [f64; 3]) -> Option<(&Gate, f64)> {
         self.by_system
             .get(&system)?
             .iter()
@@ -382,9 +603,28 @@ impl Gates {
                     .sum();
                 (gate, squared)
             })
-            .filter(|(_, squared)| *squared <= GATE_RADIUS_M.powi(2))
             .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(gate, _)| gate)
+            .map(|(gate, squared)| (gate, squared.sqrt()))
+            .filter(|(_, distance)| *distance <= BUBBLE_RADIUS_M)
+    }
+
+    /// 低安里的星门。解析 SDE 的 `mapSolarSystems`（每行一条）。
+    fn low_sec(&self, systems: &[u8]) -> HashSet<i64> {
+        #[derive(Deserialize)]
+        struct System {
+            #[serde(rename = "solarSystemID", alias = "_key")]
+            id: i64,
+            #[serde(rename = "securityStatus")]
+            security: f64,
+        }
+        String::from_utf8_lossy(systems)
+            .lines()
+            .filter_map(|line| serde_json::from_str::<System>(line).ok())
+            .filter(|system| system.security > 0.0 && system.security < HIGH_SEC_MIN)
+            .filter_map(|system| self.by_system.get(&system.id))
+            .flatten()
+            .map(|gate| gate.id)
+            .collect()
     }
 
     fn get(&self, id: i64) -> Option<&Gate> {
@@ -394,7 +634,7 @@ impl Gates {
 
 // ---------- 读库 ----------
 
-/// `[from, to]` 内发生在星门附近、受害者有角色且有玩家攻击者的击杀。
+/// `[from, to]` 内星门附近的击杀；受害者是玩家，或玩家军团的物品（例如锚定泡泡）。
 pub async fn gate_kills(
     db: &KillsDb,
     gates: &Gates,
@@ -405,16 +645,18 @@ pub async fn gate_kills(
     let rows = sqlx::query(
         "SELECT kill_id, ts, system_id, pos_x, pos_y, pos_z, victim_character, victim_corporation, victim_alliance, victim_ship \
          FROM kills_kill INDEXED BY kills_kill_ts \
-         WHERE ts >= ? AND ts <= ? AND pos_x IS NOT NULL AND victim_character IS NOT NULL",
+         WHERE ts >= ? AND ts <= ? AND pos_x IS NOT NULL \
+         AND (victim_character IS NOT NULL OR victim_corporation >= ?)",
     )
     .bind(from)
     .bind(to)
+    .bind(PLAYER_CORPORATION_MIN)
     .fetch_all(db.pool())
     .await?;
     let mut kills: HashMap<i64, GateKill> = HashMap::new();
     for row in &rows {
         let position = [row.get(3), row.get(4), row.get(5)];
-        let Some(gate) = gates.near(row.get(2), position) else {
+        let Some((gate, distance)) = gates.near(row.get(2), position) else {
             continue;
         };
         let id = row.get(0);
@@ -424,10 +666,12 @@ pub async fn gate_kills(
                 id,
                 ts: row.get(1),
                 gate: gate.id,
+                distance,
                 victim: row.get(6),
                 victim_side: side(row.get(7), row.get(8)),
                 victim_ship: row.get(9),
                 attackers: Vec::new(),
+                objects: Vec::new(),
             },
         );
     }
@@ -436,55 +680,74 @@ pub async fn gate_kills(
         let marks = vec!["?"; chunk.len()].join(",");
         let sql = format!(
             "SELECT kill_id, character_id, corporation_id, alliance_id, ship_type_id, weapon_type_id, damage_done \
-             FROM kills_attacker WHERE kill_id IN ({marks}) AND character_id IS NOT NULL"
+             FROM kills_attacker WHERE kill_id IN ({marks}) \
+             AND (character_id IS NOT NULL OR (corporation_id >= {PLAYER_CORPORATION_MIN} AND ship_type_id IS NOT NULL))"
         );
         let mut query = sqlx::query(sqlx::AssertSqlSafe(sql.as_str()));
         for id in chunk {
             query = query.bind(id);
         }
         for row in query.fetch_all(db.pool()).await? {
-            if let Some(kill) = kills.get_mut(&row.get(0)) {
+            let Some(kill) = kills.get_mut(&row.get(0)) else {
+                continue;
+            };
+            if let Some(character) = row.get(1) {
                 kill.attackers.push(CampAttacker {
-                    character: row.get(1),
+                    character,
                     side: side(row.get(2), row.get(3)),
                     ship: row.get(4),
                     weapon: row.get(5),
                     damage: row.get(6),
                 });
+            } else {
+                kill.objects.push(row.get(4));
             }
         }
     }
     Ok(kills.into_values().collect())
 }
 
-/// 算每道星门平时的水平。一天一天读，不把两周的击杀同时放进内存；
-/// 库里不够两周时按没有击杀算，热度会偏低。`ships` 收集还没查过分组的受害舰船。
-async fn usual_levels(
+/// 读此前两周的记录。一天一天读，不把两周的击杀同时放进内存；库里不够两周时只有已有的那些。
+/// 近 24 小时的由 [`detect`] 自己看。`unknown` 收集还没查过分组的物品。
+async fn read_past(
     db: &KillsDb,
     gates: &Gates,
     types: &Types,
     now: i64,
-    ships: &mut HashSet<i64>,
-) -> Result<Usual, sqlx::Error> {
+    unknown: &mut HashSet<i64>,
+) -> Result<Past, sqlx::Error> {
     let mut busy = HashSet::new();
-    for back in 1..USUAL_DAYS {
-        let to = now - back * 86_400;
-        let kills = gate_kills(db, gates, to - 86_400 + 1, to).await?;
-        ships.extend(
+    let mut past = Past::default();
+    // 多读一点，下次重算之前不会漏掉刚过 24 小时的
+    let overlap = 2 * i64::try_from(PAST_TTL.as_secs()).unwrap_or_default();
+    for back in 1..=PAST_DAYS {
+        let to = now - back * DAY_SECS + overlap;
+        let kills = gate_kills(db, gates, to - DAY_SECS + 1, to).await?;
+        unknown.extend(
             kills
                 .iter()
-                .map(|kill| kill.victim_ship)
+                .flat_map(|kill| kill.objects.iter().copied().chain([kill.victim_ship]))
                 .filter(|id| !types.groups.contains_key(id)),
         );
-        busy.extend(busy_hours(kills, types));
+        for (gate, kills) in by_gate(kills, types) {
+            for kill in split_battles(kills).1 {
+                busy.insert((gate, kill.ts / 3600));
+                for attacker in &kill.attackers {
+                    let days = past.days.entry((gate, attacker.character)).or_default();
+                    let day = kill.ts / DAY_SECS;
+                    if !days.contains(&day) {
+                        days.push(day);
+                    }
+                }
+            }
+        }
     }
     #[allow(clippy::cast_precision_loss)]
-    let share = 1.0 / ((USUAL_DAYS - 1) * 24) as f64;
-    let mut usual = Usual::new();
+    let share = 1.0 / (PAST_DAYS * 24) as f64;
     for (gate, _) in busy {
-        *usual.entry(gate).or_default() += share;
+        *past.busy.entry(gate).or_default() += share;
     }
-    Ok(usual)
+    Ok(past)
 }
 
 // ---------- 汇总 ----------
@@ -543,9 +806,13 @@ pub fn summarize(spot: &Spot, gate: &Gate, types: &Types) -> KillCamp {
         destination_id: gate.destination,
         kinds,
         heat: spot.heat(),
-        kills: events(&spot.kills).len(),
+        kills: events(&spot.kills, types).len(),
         attackers,
         ships,
+        regulars: spot.regulars,
+        often: spot.often,
+        anchored_bubble: spot.anchored_bubble,
+        bubble_ships: spot.bubble_ships,
         last_at: spot.last_at(),
         kill_ids: spot
             .kills
@@ -584,11 +851,13 @@ pub struct CampFinder {
     db: Arc<KillsDb>,
     sde: Arc<SdeService>,
     gates: Option<(tokio::time::Instant, Gates)>,
+    /// 低安里的星门
+    low_sec: HashSet<i64>,
     types: Types,
-    /// 什么时候算的（秒）和结果
-    usual: Option<(i64, Usual)>,
-    /// 算平时的水平时遇到的、还没查过分组的舰船
-    past_ships: HashSet<i64>,
+    /// 什么时候读的（秒）和结果
+    past: Option<(i64, Past)>,
+    /// 读此前两周的记录时遇到的、还没查过分组的物品
+    past_items: HashSet<i64>,
     /// 上次算的时候还不知道分组的物品，热的星门用到的在前
     unknown: Vec<i64>,
 }
@@ -643,9 +912,10 @@ impl CampFinder {
             db,
             sde,
             gates: None,
+            low_sec: HashSet::new(),
             types: Types::default(),
-            usual: None,
-            past_ships: HashSet::new(),
+            past: None,
+            past_items: HashSet::new(),
             unknown: Vec::new(),
         }
     }
@@ -677,6 +947,16 @@ impl CampFinder {
             }
             Err(error) => warn!(?error, "cannot fetch the stargate table"),
         }
+        let Some((_, gates)) = &self.gates else {
+            return;
+        };
+        let systems = Key::Table {
+            table: "mapSolarSystems",
+        };
+        match self.sde.get(&systems).await {
+            Ok(served) => self.low_sec = gates.low_sec(&served.body),
+            Err(error) => warn!(?error, "cannot fetch the solar system table"),
+        }
     }
 
     /// 查出上次没认出来的武器和舰船属于哪个分组；有新查到的就返回 true。取不到时先停下，下次再试。
@@ -707,17 +987,22 @@ impl CampFinder {
         };
         let kills = gate_kills(&self.db, gates, now - WINDOW_SECS, now).await?;
         let stale = self
-            .usual
+            .past
             .as_ref()
-            .is_none_or(|(at, _)| Duration::from_secs(now.abs_diff(*at)) >= USUAL_TTL);
+            .is_none_or(|(at, _)| Duration::from_secs(now.abs_diff(*at)) >= PAST_TTL);
         if stale {
-            let ships = &mut self.past_ships;
-            let usual = usual_levels(&self.db, gates, &self.types, now, ships).await?;
-            self.usual = Some((now, usual));
+            let unknown = &mut self.past_items;
+            let past = read_past(&self.db, gates, &self.types, now, unknown).await?;
+            self.past = Some((now, past));
         }
-        let none = Usual::new();
-        let usual = self.usual.as_ref().map_or(&none, |(_, usual)| usual);
-        let spots = detect(kills, usual, &self.types, now);
+        let none = Past::default();
+        let past = self.past.as_ref().map_or(&none, |(_, past)| past);
+        // 还不知道分组的物品：先查热的星门用到的
+        let objects: Vec<i64> = kills
+            .iter()
+            .flat_map(|kill| kill.objects.iter().copied().chain([kill.victim_ship]))
+            .collect();
+        let spots = detect(kills, past, &self.low_sec, &self.types, now);
 
         let mut seen = HashSet::new();
         self.unknown = spots
@@ -727,7 +1012,8 @@ impl CampFinder {
                 let used = kill.attackers.iter().flat_map(|a| [a.ship, a.weapon]);
                 used.flatten().chain([kill.victim_ship])
             })
-            .chain(self.past_ships.iter().copied())
+            .chain(objects)
+            .chain(self.past_items.iter().copied())
             .filter(|id| !self.types.groups.contains_key(id) && seen.insert(*id))
             .collect();
         let camps = spots

@@ -390,7 +390,8 @@ pub enum CampKind {
     Fleet,
 }
 
-/// 热度，按“之后一小时内这道门又有击杀”的比例分档：high 约 33%，medium 约 14%，low 约 6%，faint 约 1%。
+/// 热度：现在有没有人在蹲。按“之后一小时内又有击杀”的比例分档：high 约 33%，medium 约 11%，low 约 2%，
+/// faint 不到 1%。有人在蹲但没人经过时没有击杀，所以这是下限。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum CampHeat {
@@ -426,6 +427,14 @@ pub struct KillCamp {
     pub attackers: usize,
     /// 他们的主要船型，人多的在前；舰船资料还没查到时可能不全
     pub ships: Vec<CampShips>,
+    /// 最近这伙人里，有人在此前两周至少有 3 天在这道门有过击杀
+    pub regulars: bool,
+    /// 这道门在此前两周常被蹲；只作参考，不影响热度
+    pub often: bool,
+    /// 最近的击杀里有锚定的拦截泡泡，之后也没有被打掉的记录。没有记录不代表没有泡泡
+    pub anchored_bubble: bool,
+    /// 攻击者里有能放拦截泡泡的船
+    pub bubble_ships: bool,
     /// 最近一次击杀的时间（秒级时间戳）
     pub last_at: i64,
     /// 最近几封击杀的 ID，新的在前
