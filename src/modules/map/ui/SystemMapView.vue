@@ -1,38 +1,34 @@
 <template>
-  <section class="panel">
-    <header class="panel-head">
-      <span class="panel-kicker">{{ $t('map.kicker') }}</span>
-      <h1>
-        {{ $t('map.local.title') }}<template v-if="systemName"> · {{ systemName }}</template>
-      </h1>
-    </header>
-    <div class="panel-body">
-      <div class="toolbar">
-        <SystemPicker
-          class="picker"
-          :value="systemID"
-          :systems="systems"
-          :placeholder="$t('map.search')"
-          @update:value="(id: number | undefined) => id && open(id)"
-        />
-        <router-link v-if="onStarMap" :to="starMapLink">{{
-          $t('map.local.showOnMap')
-        }}</router-link>
-        <n-button size="small" @click="map?.reset(false)">{{ $t('map.local.whole') }}</n-button>
-        <n-button size="small" @click="map?.reset(true)">{{ $t('map.local.top') }}</n-button>
-        <n-button size="small" aria-label="+" @click="map?.zoomBy(0.6)">+</n-button>
-        <n-button size="small" aria-label="−" @click="map?.zoomBy(1 / 0.6)">−</n-button>
-      </div>
-      <div class="toolbar filters">
-        <n-checkbox
-          v-for="[kind, count] in kinds"
-          :key="kind"
-          :checked="!hidden.has(kind)"
-          @update:checked="(on: boolean) => toggle(kind, on)"
-          >{{ $t(`map.local.kind.${kind}`) }} {{ count }}</n-checkbox
-        >
-        <n-checkbox v-model:checked="labels">{{ $t('map.local.labels') }}</n-checkbox>
-      </div>
+  <MapShell
+    v-model:panel="tab"
+    v-model:open="sideOpen"
+    :title="$t('map.local.title')"
+    :name="systemName"
+    :tabs="tabs"
+    :note="data?.loading || state === 'loading' ? $t('map.local.loading') : undefined"
+    :full="full"
+  >
+    <template #canvas>
+      <div
+        ref="container"
+        class="canvas"
+        role="application"
+        tabindex="0"
+        :aria-label="$t('map.local.title')"
+      />
+      <BodyStack
+        v-if="stack"
+        :stack="stack"
+        :reference="referenceBody"
+        :selected="selected"
+        @select="(id) => pickRow(id)"
+        @menu="openMenu"
+        @pointerenter="keepStack"
+        @pointerleave="leaveStack"
+      />
+      <MapMenu ref="menu" />
+    </template>
+    <template #notices>
       <p v-if="state === 'failed'" role="alert">
         {{ $t('map.local.failed') }}
         <n-button size="tiny" @click="load(false)">{{ $t('map.retry') }}</n-button>
@@ -46,75 +42,97 @@
         {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
         <n-button size="tiny" @click="ensureSources(failedSources)">{{ $t('map.retry') }}</n-button>
       </p>
-      <div class="layout">
-        <div class="stage">
-          <div
-            ref="container"
-            class="canvas"
-            role="application"
-            tabindex="0"
-            :aria-label="$t('map.local.title')"
-          />
-          <p v-if="data?.loading || state === 'loading'" class="stage-note" role="status">
-            {{ $t('map.local.loading') }}
-          </p>
-          <p class="hint muted">{{ $t('map.local.hint') }}</p>
-        </div>
-        <aside class="side">
-          <n-tabs v-model:value="tab" type="line" size="small">
-            <n-tab-pane name="body" :tab="$t('map.local.tabs.body')">
-              <BodyPanel
-                :body="selectedBody"
-                :bodies="byID"
-                :reference="referenceBody"
-                :is-reference="!!selected && selected === reference"
-                :system-id="systemID"
-                :lang="lang"
-                @select="(id) => select(id, true)"
-                @focus="(id) => map?.focus(id)"
-                @reference="(id) => (reference = id)"
-              />
-            </n-tab-pane>
-            <n-tab-pane name="list" :tab="$t('map.local.tabs.list')">
-              <BodyList
-                :bodies="listed"
-                :reference="referenceBody"
-                :selected="selected"
-                @select="(id) => select(id, true)"
-              />
-            </n-tab-pane>
-            <n-tab-pane name="system" :tab="$t('map.local.tabs.system')">
-              <template v-if="universe && graph">
-                <p v-if="!systems.has(systemID)" class="muted">{{ $t('map.local.noInfo') }}</p>
-                <SystemPanel
-                  v-else
-                  in-system-map
-                  :universe="universe"
-                  :graph="graph"
-                  :system-id="systemID"
-                  :lang="lang"
-                  :sovereignty="sourceValues.sovereignty"
-                  :kills="sourceValues.kills"
-                  :jumps="sourceValues.jumps"
-                  :period="24"
-                  :heat="heat"
-                  :sources="sourceValues"
-                  :mark="marks[systemID]"
-                  @select="open"
-                  @from="(id) => plan('from', id)"
-                  @via="(id) => plan('via', id)"
-                  @to="(id) => plan('to', id)"
-                  @avoid="(id) => plan('avoid', id)"
-                  @mark="setMark"
-                />
-              </template>
-            </n-tab-pane>
-          </n-tabs>
-        </aside>
+    </template>
+    <template v-if="universe" #top>
+      <MapHeader
+        v-if="here"
+        in-system-map
+        :universe="universe"
+        :system="here"
+        :chosen="[here.regionID, here.constellationID]"
+        :sovereignty="sourceValues.sovereignty"
+        @destination="(id) => plan('to', id)"
+      />
+      <MapSearch v-model:open="searchOpen" :systems="systems" @system="open" />
+    </template>
+    <template #corner>
+      <BodyOptions
+        v-if="optionsOpen"
+        v-model:hidden="hidden"
+        v-model:labels="labels"
+        :kinds="kinds"
+      />
+      <HudButton
+        game="more"
+        :size="16"
+        :label="$t('map.local.options')"
+        :expanded="optionsOpen"
+        data-test="map-more"
+        @click="optionsOpen = !optionsOpen"
+      />
+    </template>
+    <template #bottom>
+      <MapViewBar
+        v-model:mode="mode"
+        v-model:full="full"
+        :turn="turn"
+        :here-label="$t('map.local.here')"
+        @go="goHere"
+        @recenter="recenter"
+        @north="map?.faceNorth()"
+      />
+    </template>
+    <template v-if="tab === 'selected'">
+      <BodyPanel
+        v-if="selectedBody"
+        :body="selectedBody"
+        :bodies="byID"
+        :reference="referenceBody"
+        :is-reference="selected === reference"
+        :system-id="systemID"
+        :lang="lang"
+        @select="(id) => select(id, true)"
+        @reference="(id) => (reference = id)"
+      />
+      <div v-else class="muted" data-test="nothing-selected">
+        <p>{{ $t('map.local.pick') }}</p>
+        <p>{{ $t(mode === '2d' ? 'map.local.hint2d' : 'map.local.hint3d') }}</p>
       </div>
-    </div>
-    <MapMenu ref="menu" />
-  </section>
+    </template>
+    <template v-else-if="tab === 'list'">
+      <BodyList
+        :bodies="listed"
+        :reference="referenceBody"
+        :selected="selected"
+        @select="(id) => select(id, true)"
+      />
+      <p class="muted">{{ $t('map.local.notShown') }}</p>
+    </template>
+    <template v-else-if="universe && graph">
+      <p v-if="!here" class="muted">{{ $t('map.local.noInfo') }}</p>
+      <SystemPanel
+        v-else
+        in-system-map
+        :universe="universe"
+        :graph="graph"
+        :system-id="systemID"
+        :lang="lang"
+        :sovereignty="sourceValues.sovereignty"
+        :kills="sourceValues.kills"
+        :jumps="sourceValues.jumps"
+        :period="24"
+        :heat="heat"
+        :sources="sourceValues"
+        :mark="marks[systemID]"
+        @select="open"
+        @from="(id) => plan('from', id)"
+        @via="(id) => plan('via', id)"
+        @to="(id) => plan('to', id)"
+        @avoid="(id) => plan('avoid', id)"
+        @mark="setMark"
+      />
+    </template>
+  </MapShell>
 </template>
 
 <script setup lang="ts">
@@ -127,9 +145,11 @@ import { pickLocale } from '@/core/sde/locale';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import { loadKillHeat, type Heat } from '../domain/heat';
+import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import { distance, formatDistance } from '../domain/orbit';
 import type { SourceKey } from '../domain/sources';
+import { starMapOf } from './starMapLink';
 import {
   BODY_KINDS,
   loadSystemBodies,
@@ -137,14 +157,22 @@ import {
   type SystemBodies,
   type SystemBody,
 } from '../domain/systemBodies';
-import type { MapSystem } from '../domain/types';
-import { loadUniverse, type Universe } from '../domain/universe';
+import type { MapMode, MapSystem } from '@/shared/route/types';
+import { loadUniverse, type Universe } from '@/shared/route/universe';
 import BodyList from './BodyList.vue';
+import BodyOptions from './BodyOptions.vue';
 import BodyPanel from './BodyPanel.vue';
+import BodyStack from './BodyStack.vue';
+import HudButton from './HudButton.vue';
+import { mapMemory, useMapMemory } from './mapMemory';
+import MapHeader from './MapHeader.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
-import { SystemMap } from './systemMap';
+import MapSearch from './MapSearch.vue';
+import MapShell from './MapShell.vue';
+import MapViewBar from './MapViewBar.vue';
+import { SystemMap, type Stack } from './systemMap';
 import SystemPanel from './SystemPanel.vue';
-import SystemPicker from './SystemPicker.vue';
+import { useFullView } from './useFullView';
 import { useSources } from './useSources';
 
 const LAST_KEY = 'map.lastSystem';
@@ -161,21 +189,21 @@ const systemID = computed(
   () => Number(route.params.id) || Number(localStorage.getItem(LAST_KEY)) || JITA,
 );
 const queryID = (key: string) => Number(route.query[key]) || undefined;
+/** 从星图回到离开时的那个星系：视角和选中的都恢复。链接里另外选了别的就照链接 */
+const last = mapMemory.local;
+const back =
+  last?.system === systemID.value &&
+  (queryID('select') === last.selected || (mapMemory.crossed && !queryID('select')))
+    ? last
+    : undefined;
 
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
 const systems = computed<ReadonlyMap<number, MapSystem>>(
   () => universe.value?.systems ?? new Map(),
 );
-const onStarMap = computed(() => systems.value.has(systemID.value));
-/** 虫洞只在 3D 星图里有位置 */
-const starMapLink = computed(() => ({
-  name: 'map',
-  query: {
-    system: systemID.value,
-    ...(systems.value.get(systemID.value)?.flat ? {} : { view: '3d' }),
-  },
-}));
+/** 星图里的这个星系；深渊等不在星图里的没有 */
+const here = computed(() => systems.value.get(systemID.value));
 
 const data = shallowRef<SystemBodies>();
 const state = ref<'loading' | 'ready' | 'missing' | 'failed'>('loading');
@@ -197,55 +225,122 @@ const selectedBody = computed(() => byID.value.get(selected.value ?? 0));
 const referenceBody = computed(() =>
   byID.value.get(reference.value ?? data.value?.system.starID ?? 0),
 );
-const tab = ref('system');
-const hidden = ref<ReadonlySet<BodyKind>>(new Set());
-const labels = ref(true);
+const PANELS = ['system', 'selected', 'list'] as const;
+type PanelID = (typeof PANELS)[number];
+const tab = ref<PanelID>(
+  PANELS.find((id) => id === back?.tab) ?? (queryID('select') ? 'selected' : 'system'),
+);
+const tabs = computed(() =>
+  PANELS.map((id) => ({
+    id,
+    label: i18n.t(id === 'system' ? 'map.tabs.system' : `map.local.tabs.${id}`),
+  })),
+);
+/** 手机上面板在图下面，平时只留标签 */
+const sideOpen = ref(mapMemory.side ?? !window.matchMedia?.('(max-width: 900px)').matches);
+const hidden = ref<ReadonlySet<BodyKind>>(last?.hidden ?? new Set());
+const labels = ref(last?.labels ?? true);
 const listed = computed(() =>
   (data.value?.bodies ?? []).filter((body) => !hidden.value.has(body.kind)),
 );
-const toggle = (kind: BodyKind, on: boolean) => {
-  const next = new Set(hidden.value);
-  if (on) next.delete(kind);
-  else next.add(kind);
-  hidden.value = next;
-};
+const optionsOpen = ref(false);
+const searchOpen = ref(false);
 
 const container = ref<HTMLElement>();
 let map: SystemMap | undefined;
+/** 视角转了多少度，罗盘用 */
+const turn = ref(0);
+const mode = ref<MapMode>(
+  route.query.view === '2d' || (mapMemory.crossed && last?.mode === '2d') ? '2d' : '3d',
+);
 
 const select = (id: number, focus = false) => {
   selected.value = id;
-  tab.value = 'body';
+  tab.value = 'selected';
   if (focus) map?.focus(id);
 };
-const open = (id: number) => router.push({ name: 'system-map', params: { id } });
-const plan = (key: 'from' | 'via' | 'to' | 'avoid', id: number) =>
-  router.push({ name: 'map', query: { system: id, tab: 'route', [key]: id } });
+/** 选中的实体、测距起点和 2D 写进地址栏，链接打开后看到的是同一个 */
+const queryNow = () => ({
+  ...(selected.value ? { select: String(selected.value) } : {}),
+  ...(reference.value ? { ref: String(reference.value) } : {}),
+  ...viewQuery(),
+});
+const viewQuery = () => (mode.value === '2d' ? { view: '2d' } : {});
+const open = (id: number, body?: number) =>
+  router.push({
+    name: 'system-map',
+    params: { id },
+    query: { ...(body ? { select: String(body) } : {}), ...viewQuery() },
+  });
+/** 角色所在的星系；停靠在空间站时选中它 */
+const goHere = (id: number, station?: number) => {
+  if (id !== systemID.value) return open(id, station);
+  if (station) select(station, true);
+  else map?.reset();
+};
+/** 把选中的置中，视角恢复成刚打开时的角度；没有选中时回到整个星系 */
+const recenter = () => {
+  if (selectedBody.value) map?.focus(selectedBody.value.id, true);
+  else map?.reset();
+};
+/** 路线在星图里规划 */
+const plan = (key: 'from' | 'via' | 'to' | 'avoid', id: number) => {
+  // 避开的星系由星图从本机读取，写进地址会盖掉已有的
+  if (key === 'avoid') saveAvoid([...new Set([...loadAvoid(), id])]);
+  router.push({
+    name: 'map',
+    query: { system: id, tab: 'route', ...(key === 'avoid' ? {} : { [key]: id }) },
+  });
+};
+
+// ---------- 叠在一起的实体 ----------
+const stack = shallowRef<Stack>();
+let closing: ReturnType<typeof setTimeout> | undefined;
+const keepStack = () => clearTimeout(closing);
+/** 移开后留一会儿，好移到列表上 */
+const showStack = (next: Stack | undefined, now = false) => {
+  keepStack();
+  if (next || now) stack.value = next;
+  else closing = setTimeout(() => (stack.value = undefined), 250);
+};
+/** 手指滚动列表后抬起也算离开，不收 */
+const leaveStack = (event: PointerEvent) => {
+  if (event.pointerType !== 'touch') showStack(undefined);
+};
+const pickRow = (id: number) => {
+  select(id);
+  showStack(undefined, true);
+};
 
 // ---------- 右键菜单 ----------
 const menu = ref<InstanceType<typeof MapMenu>>();
+/** Esc 一次关一个 */
+const full = useFullView(() => {
+  if (menu.value?.close()) return true;
+  if (stack.value) {
+    showStack(undefined, true);
+    return true;
+  }
+  const shown = [searchOpen, optionsOpen].find((state) => state.value);
+  if (shown) shown.value = false;
+  return !!shown;
+});
 const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
   const t = i18n.t;
   const body = byID.value.get(id ?? 0);
-  const items: MapMenuItem[] = [];
+  const items: (MapMenuItem | 'line')[] = [];
   const add = (label: string, run: () => void) => items.push({ label, run });
   if (body) {
-    const to = body.destination;
-    if (to) {
-      add(t('map.local.enter', { name: to.name }), () =>
-        router.push({
-          name: 'system-map',
-          params: { id: to.systemID },
-          query: { select: to.gateID },
-        }),
-      );
-    }
+    add(t('map.menu.detail'), () => {
+      select(body.id);
+      sideOpen.value = true;
+    });
     add(t('map.menu.center'), () => {
       select(body.id);
       map?.center(body.id);
     });
     add(t('map.local.focus'), () => select(body.id, true));
-    add(t('map.menu.detail'), () => select(body.id));
+    items.push('line');
     const measuring = body.id === reference.value;
     add(t(measuring ? 'map.local.clearReference' : 'map.local.setReference'), () => {
       reference.value = measuring ? undefined : body.id;
@@ -255,15 +350,20 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
         router.push({ name: 'pi', query: { tab: 'planet', system: systemID.value } }),
       );
     }
+    const to = body.destination;
     if (to) {
+      items.push('line');
+      add(t('map.local.enter', { name: to.name }), () => open(to.systemID, to.gateID));
       add(t('map.local.showOnMap'), () =>
-        router.push({ name: 'map', query: { system: to.systemID } }),
+        router.push(starMapOf(to.systemID, systems.value.get(to.systemID)?.flat)),
       );
     }
   } else {
-    add(t('map.local.whole'), () => map?.reset(false));
-    add(t('map.local.top'), () => map?.reset(true));
-    if (onStarMap.value) add(t('map.local.showOnMap'), () => router.push(starMapLink.value));
+    add(t('map.menu.reset'), () => map?.reset());
+    if (here.value) {
+      const system = here.value;
+      add(t('map.local.showOnMap'), () => router.push(starMapOf(system.id, system.flat)));
+    }
   }
   void menu.value?.open(page, body?.name ?? '', items);
 };
@@ -302,20 +402,21 @@ const setMark = (id: number, mark: SystemMark | undefined) => {
 };
 
 let latest = 0;
-/** `fresh`：换了星系，要重新取景；否则（重试、换语言）保持当前视角 */
-const load = async (fresh: boolean) => {
+/** `fresh`：换了星系，要重新取景；否则（重试、换语言）保持当前视角。`framed`：视角已经恢复好了 */
+const load = async (fresh: boolean, framed = !fresh) => {
   const ticket = ++latest;
   const id = systemID.value;
   state.value = 'loading';
   if (fresh) {
     data.value = undefined;
     map?.setBodies([], false);
-    if (map) map.touched = false;
+    if (map) map.touched = framed;
   }
-  let framed = !fresh;
   try {
     const result = await loadSystemBodies(id, lang.value, (next) => {
       if (ticket !== latest) return;
+      // 图上已经有了：到齐再换，免得卫星等先消失又出现
+      if (!fresh && data.value && next.loading) return;
       data.value = next;
       map?.setBodies(next.bodies, !framed);
       framed = true;
@@ -379,23 +480,23 @@ watch(
     if (route.name !== 'system-map') return;
     selected.value = queryID('select');
     reference.value = queryID('ref');
-    tab.value = selected.value ? 'body' : 'system';
+    tab.value = selected.value ? 'selected' : 'system';
     void load(true);
     void loadActivity();
   },
 );
-// 选择写进地址栏，链接打开后选中的是同一个实体
-watch([selected, reference], () => {
-  syncSelection();
-  const query: Record<string, string> = {};
-  if (selected.value) query.select = String(selected.value);
-  if (reference.value) query.ref = String(reference.value);
+watch([selected, reference], syncSelection);
+const writeQuery = () =>
   router
-    .replace({ name: 'system-map', params: { id: systemID.value }, query })
+    .replace({ name: 'system-map', params: { id: systemID.value }, query: queryNow() })
     .catch(() => undefined);
-});
+watch([selected, reference, mode], writeQuery);
+watch(mode, (next) => map?.setMode(next));
 watch([data, () => i18n.locale.value], syncSelection);
-watch([hidden, labels], () => map?.setHidden(hidden.value, labels.value));
+watch([hidden, labels], () => {
+  showStack(undefined, true);
+  map?.setHidden(hidden.value, labels.value);
+});
 watch(lang, () => {
   void load(false);
   void loadWorld();
@@ -404,83 +505,48 @@ watch(lang, () => {
 onMounted(() => {
   map = new SystemMap(
     container.value!,
-    { onPick: (id) => select(id), onMenu: openMenu, onPress: () => menu.value?.close() },
+    {
+      onPick: (id) => select(id),
+      onMenu: openMenu,
+      onStack: showStack,
+      onPress: () => void menu.value?.close(),
+      onTurn: (degrees) => (turn.value = degrees),
+    },
     colorOf,
   );
-  selected.value = queryID('select');
-  reference.value = queryID('ref');
-  if (selected.value) tab.value = 'body';
-  void load(true);
+  map.setMode(mode.value);
+  selected.value = back?.selected ?? queryID('select');
+  reference.value = back?.reference ?? queryID('ref');
+  const same = back?.mode === mode.value;
+  if (same) map.restore(back.view);
+  if (mode.value === '2d') void writeQuery();
+  void load(true, same);
   void loadWorld();
   void loadActivity();
 });
+useMapMemory(() => {
+  mapMemory.side = sideOpen.value;
+  if (!map) return;
+  mapMemory.local = {
+    system: systemID.value,
+    mode: mode.value,
+    view: map.saved,
+    tab: tab.value,
+    selected: selected.value,
+    reference: reference.value,
+    hidden: hidden.value,
+    labels: labels.value,
+  };
+});
 onBeforeUnmount(() => {
   latest++;
+  keepStack();
   map?.dispose();
 });
 </script>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-  align-items: center;
-}
-.filters {
-  margin-top: var(--s3);
-}
-.picker {
-  width: 240px;
-}
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: var(--s4);
-  margin-top: var(--s3);
-}
-.stage {
-  position: relative;
-  min-width: 0;
-}
-.canvas {
-  height: min(72vh, 820px);
-  min-height: 360px;
-  overflow: hidden;
-  background: #05080d;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-.stage-note {
-  position: absolute;
-  top: var(--s3);
-  left: var(--s4);
-  margin: 0;
-  color: #c9d3e3;
-  pointer-events: none;
-}
-.hint {
-  font-size: var(--t-sm);
-  margin: var(--s2) 0 0;
-}
-.side {
-  min-width: 0;
-  max-height: min(78vh, 880px);
-  overflow-y: auto;
-  padding-right: var(--s3);
-}
 .muted {
   color: var(--muted);
-}
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .canvas {
-    height: 58vh;
-  }
-  .side {
-    max-height: none;
-  }
 }
 </style>

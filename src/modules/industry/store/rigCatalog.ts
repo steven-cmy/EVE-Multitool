@@ -15,15 +15,21 @@ interface RigsFile {
   release: string;
   generatedAt: string;
   rigs: RigCatalogEntry[];
+  /** 研究、复制、发明的改装件；旧索引里没有 */
+  labRigs?: RigCatalogEntry[];
 }
 
-let catalog: Promise<Map<number, RigCatalogEntry>> | undefined;
+interface RigCatalogs {
+  manufacturing: Map<number, RigCatalogEntry>;
+  lab: Map<number, RigCatalogEntry>;
+}
+let catalog: Promise<RigCatalogs> | undefined;
 
 /**
- * 全部制造改装件，整表只读 public/sde/rigs.json 一次（不再逐个物品请求 SDE）。
+ * 全部工程改装件，整表只读 public/sde/rigs.json 一次（不再逐个物品请求 SDE）。
  * 文件缺失时直接报错，提示重新生成索引；失败不缓存，下次再试。
  */
-export const loadManufacturingRigCatalog = (): Promise<Map<number, RigCatalogEntry>> => {
+const loadCatalogs = (): Promise<RigCatalogs> => {
   catalog ??= (async () => {
     // 注意用 BASE_URL：GitHub Pages 部署在子路径下
     const response = await fetch(`${import.meta.env.BASE_URL}sde/rigs.json`).catch(() => undefined);
@@ -32,13 +38,16 @@ export const loadManufacturingRigCatalog = (): Promise<Map<number, RigCatalogEnt
     if (!file || !Array.isArray(file.rigs)) {
       throw new Error('SDE rig catalog (rigs.json) is missing, run npm run sde:index');
     }
-    return new Map(file.rigs.map((rig) => [rig.typeID, rig] as const));
+    const byId = (rigs: RigCatalogEntry[]) => new Map(rigs.map((rig) => [rig.typeID, rig] as const));
+    return { manufacturing: byId(file.rigs), lab: byId(file.labRigs ?? []) };
   })().catch((error) => {
     catalog = undefined;
     throw error;
   });
   return catalog;
 };
+export const loadManufacturingRigCatalog = async () => (await loadCatalogs()).manufacturing;
+export const loadLabRigCatalog = async () => (await loadCatalogs()).lab;
 
 /** 该建筑能装的改装件尺寸 */
 export const structureRigSize = async (kind: StructureKind): Promise<number> => {

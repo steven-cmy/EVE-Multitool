@@ -5,7 +5,7 @@
     "dataSource": "Données : EVE SDE + ESI",
     "statusPage": "État du service",
     "disclaimer": "EVE Online ainsi que tous les logos et designs associés sont la propriété intellectuelle de CCP hf. Cet outil n'est ni affilié à CCP hf. ni approuvé par CCP hf.",
-    "iconCredit": "Icônes de l'interface : icônes du jeu extraites par TurtleTools (SentientTurtle/EVE-TurtleTools). Icônes © CCP hf. Tous droits réservés ; utilisées selon l'EVE Developer License Agreement.",
+    "iconCredit": "Icônes de l'interface : icônes du jeu extraites par TurtleTools (SentientTurtle/EVE-TurtleTools) ; icônes de la carte stellaire : issues du client du jeu. Icônes © CCP hf. Tous droits réservés ; utilisées selon l'EVE Developer License Agreement.",
     "ssoLogin": "Se connecter avec EVE Online",
     "clickToCopy": "Cliquer pour copier la valeur exacte"
   },
@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "Rechercher des objets…",
+    "unpublished": "Non publié",
     "indexMissing": "Index de recherche manquant. Lancez npm run sde:index."
   },
   "home": {
@@ -135,16 +136,17 @@
     "sources": {
       "sde": "Données statiques : objets, plans, attributs, systèmes et corps célestes",
       "esi": "Ordres de marché, prix, souveraineté, activité des systèmes et, après connexion, les données de votre personnage",
+      "website": "Corruption et répression des insurrections, lues périodiquement par le backend sur le site officiel",
       "images": "Images des personnages, corporations, alliances et vaisseaux",
       "zkill": "Killmails et valeurs en ISK pour les rapports de bataille, le renseignement et les cartes",
-      "everef": "Historique du marché, contrats publics, ordres de toutes les régions et archive des killmails",
+      "everef": "Historique du marché, contrats publics, structures publiques, ordres de toutes les régions et archive des killmails",
       "evewho": "Arrivées et départs des membres de corporations",
       "tripwire": "Statiques et origines des trous de ver",
       "uniwiki": "Référence pour vérifier certaines formules et valeurs (CC BY-SA)"
     },
     "privacyTitle": "Confidentialité et connexion",
     "privacyLocal": "Les réglages, les équipements locaux et le cache restent dans votre navigateur. Les journaux de combat et les fichiers d’aperçu y sont aussi lus uniquement en local.",
-    "privacyScopes": "La connexion demande seulement à lire vos compétences. Les autres autorisations sont demandées à l’usage, et jamais celles de corporation. Vos jetons de connexion ne sont pas envoyés au backend de ce site.",
+    "privacyScopes": "La connexion demande seulement à lire vos compétences. Les autres autorisations sont demandées à l’usage ; celles de corporation, seulement quand vous choisissez des données de corporation ou la réputation sur la carte stellaire, et les données lues restent dans votre navigateur. Vos jetons de connexion ne sont pas envoyés au backend de ce site.",
     "privacyShared": "Une estimation ou un rapport de bataille n’est enregistré sur le backend que si vous le partagez, et toute personne ayant le lien peut l’ouvrir. Les salons d’équipe de l’analyse des journaux relaient des résumés par seconde sans les écrire sur disque.",
     "versionTitle": "Versions et backend",
     "versionBody": "La version stable est auto-hébergée. GitHub Pages propose un aperçu de développement avec +dev dans son numéro de version. Il utilise le backend stable : certaines nouveautés attendent donc sa mise à jour.",
@@ -199,12 +201,22 @@
       "location": "Lire la position du personnage",
       "planets": "Lire les colonies planétaires",
       "ship": "Lire le vaisseau actuel",
+      "searchStructures": "Lister les structures accessibles",
       "waypoint": "Définir des points de passage en jeu",
       "openWindow": "Ouvrir des fenêtres dans le client du jeu",
       "fittingsRead": "Lire les équipements enregistrés en jeu",
       "fittingsWrite": "Enregistrer et supprimer des équipements en jeu",
       "clones": "Lire les emplacements des clones",
-      "contracts": "Lire vos contrats"
+      "contracts": "Lire vos contrats",
+      "online": "Lire le statut en ligne",
+      "fatigue": "Lire la fatigue de saut",
+      "standings": "Lire la réputation auprès des PNJ",
+      "contacts": "Lire les contacts personnels",
+      "corporationContacts": "Lire les contacts de la corporation",
+      "allianceContacts": "Lire les contacts de l’alliance",
+      "fleet": "Lire votre flotte actuelle",
+      "corporationMembers": "Lire la position des membres de la corporation",
+      "corporationAssets": "Lire les actifs de la corporation"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",
@@ -246,5 +258,10 @@
       "fighter": "Chasseurs",
       "core": "Réacteur quantique"
     }
+  },
+  "iskInput": {
+    "invalid": "Non reconnu, montant inchangé. Saisissez le nombre complet ou une forme courte : 1,5 Md, 200 M, 1,5b ou 15k.",
+    "min": "Ne peut pas être inférieur à {n} ISK, montant inchangé.",
+    "max": "Ne peut pas être supérieur à {n} ISK, montant inchangé."
   }
 }

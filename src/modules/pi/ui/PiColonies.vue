@@ -12,8 +12,8 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import type { PriceBasis } from '@/shared/market/priceBasis';
 import { colonyValue, summarizeColony, type PlanetsData } from '@/modules/pi/domain/colony';
-import type { PiGraph } from '@/modules/pi/domain/graph';
-import { planetKeyOfTypeID } from '@/modules/pi/domain/planets';
+import type { PiGraph } from '@/shared/planetary/graph';
+import { planetKeyOfTypeID } from '@/shared/planetary/planets';
 
 const props = defineProps<{ graph: PiGraph; nameOf: (typeID: number) => string; basis: PriceBasis }>();
 const i18n = useI18n();
@@ -241,7 +241,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
   flex-direction: column;
   gap: var(--s2);
   padding: var(--s3);
-  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border: 1px solid var(--line);
   border-radius: 6px;
   min-width: 0;
 }
@@ -271,7 +271,7 @@ const num = (v: number, d = 0) => v.toLocaleString(i18n.locale.value, { maximumF
 .pi-table td {
   padding: var(--s2) var(--s3);
   text-align: left;
-  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .pi-table .num {

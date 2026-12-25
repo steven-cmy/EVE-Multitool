@@ -245,6 +245,7 @@
       "importHint": "EFT / DNA / ESI-JSON / eveship.fit-Link oder einen einzelnen Abyss-Gegenstand (Gegenstandslink aus dem Spiel oder aus PyFa kopiert) einfügen. Das Format wird automatisch erkannt.",
       "importBadLink": "Kein ESF-Link im Text gefunden.",
       "droneMutationIgnored": "Einige mutierte Drohnen wurden nicht erkannt und werden als Originaldrohnen berechnet",
+      "dnaNoOrder": "DNA speichert weder Slotpositionen noch leere Slots. Beim Import füllen die Module jede Reihe ab dem ersten Slot. Für die Reihenfolge ein anderes Format verwenden.",
       "imported": "{format}-Fitting importiert",
       "variants": "Varianten",
       "similar": "Ähnliche",
@@ -370,6 +371,7 @@
       "placeModule": "Modul platziert",
       "dropModule": "Modul hineingezogen",
       "swapModule": "Module getauscht",
+      "heatOrder": "Slot-Reihenfolge optimiert",
       "copyModule": "Modul kopieren",
       "unfitModule": "Modul ausgebaut",
       "loadCharge": "Ladung geladen",
@@ -617,6 +619,30 @@
         "tip": "Bewegt beide Schiffe über die Zeit und zählt Lenkwaffenschaden, wenn jede Salve tatsächlich trifft.",
         "note": "Beide Schiffe beginnen bei der Startentfernung und bewegen sich mit konstanter Geschwindigkeit und dem Winkel der Scheiben. Winkel gelten immer relativ zur Verbindungslinie; nach dem Kontakt bleiben die Schiffe zusammen. Lenkwaffenschaden zählt beim Treffer; wer das Ziel innerhalb der Flugzeit nicht einholt, verfehlt. Andere Waffen verwenden die Entfernung beim Abfeuern. Annahme: Lenkwaffen beschleunigen aus dem Stand und übernehmen nicht die Geschwindigkeit dieses Schiffs; Schiffsbeschleunigung und Flugzeit der Drohnen zählen nicht. Pyfa hat keine vergleichbare Berechnung."
       }
+    },
+    "heat": {
+      "title": "Slot-Reihenfolge optimieren",
+      "hint": "Setzt nicht überhitzte Module und leere Slots zwischen die überhitzten, damit benachbarte Module weniger Hitzeschaden nehmen. Module werden nur innerhalb ihrer Slotreihe verschoben und behalten Munition und Status. Module mit hoher Priorität werden zuerst geschützt.",
+      "nothing": "Es gibt keine Module zum Umordnen.",
+      "emptySlot": "Leerer Slot",
+      "module": "Modul",
+      "overheat": "Überhitzen",
+      "priority": "Priorität",
+      "slot": "Slot",
+      "burnout": "Voraussichtlich ausgebrannt nach",
+      "burnoutHint": "Die Schätzung geht davon aus, dass alle markierten Module ohne Anfangshitze dauerhaft überhitzt werden. Im Spiel ist jeder Schadenswurf zufällig.",
+      "current": "Aktuell",
+      "optimized": "Optimiert",
+      "same": "Die aktuelle Reihenfolge ist bereits die beste.",
+      "cold": "Kein Modul ist zum Überhitzen markiert, daher muss nichts verschoben werden.",
+      "apply": "Anwenden",
+      "applied": "Slot-Reihenfolge geändert. Das lässt sich rückgängig machen.",
+      "level": {
+        "high": "Hoch",
+        "normal": "Mittel",
+        "low": "Niedrig"
+      },
+      "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized})."
     }
   }
 }

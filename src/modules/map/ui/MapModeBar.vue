@@ -1,0 +1,153 @@
+<template>
+  <div class="modes" data-test="map-modes">
+    <div v-if="open" class="list">
+      <p>{{ $t(`map.modes.${group}`) }}</p>
+      <div class="items" role="menu" :aria-label="$t(`map.modes.${group}`)">
+        <button
+          v-for="item in MODES[group]"
+          :key="item.id"
+          type="button"
+          role="menuitemradio"
+          :aria-checked="item === current.item"
+          :class="{ on: item === current.item }"
+          :data-test="`mode-item-${item.id}`"
+          @click="pick(item)"
+        >
+          {{ $t(item.label) }}
+        </button>
+      </div>
+    </div>
+    <div v-if="!open && $slots.default" class="tune" data-test="mode-options"><slot /></div>
+    <p class="current" data-test="map-mode-name">
+      {{ $t(`map.modes.${current.group}`) }} · {{ $t(current.item.label) }}
+    </p>
+    <div role="toolbar" class="groups" :aria-label="$t('map.color.label')">
+      <HudButton
+        v-for="id in MODE_GROUPS"
+        :key="id"
+        :class="{ divided: id === 'space' }"
+        :game="id"
+        :label="$t(`map.modes.${id}`)"
+        :on="current.group === id"
+        :expanded="open && group === id"
+        :data-test="`mode-${id}`"
+        @click="toggle(id)"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { MODE_GROUPS, modeOf, MODES, type ModeGroupID, type ModeItem } from '../domain/modes';
+import HudButton from './HudButton.vue';
+
+/** 图下方正中：按类别选着色，和游戏里的筛选栏一样 */
+const props = defineProps<{ coloring: string; variant: string }>();
+const open = defineModel<boolean>('open', { required: true });
+const emit = defineEmits<{ pick: [coloring: string, variant?: string] }>();
+
+const current = computed(() => modeOf(props.coloring, props.variant));
+const group = ref<ModeGroupID>(current.value.group);
+const pick = (item: ModeItem) => {
+  emit('pick', item.coloring, item.variant);
+  open.value = false;
+};
+const toggle = (next: ModeGroupID) => {
+  open.value = !(open.value && group.value === next);
+  group.value = next;
+};
+</script>
+
+<style scoped>
+.modes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s1);
+}
+.current {
+  margin: 0;
+  min-width: 250px;
+  padding: var(--s1) var(--s3);
+  font-size: var(--t-sm);
+  color: #e6ebf3;
+  background: rgb(32 38 48 / 0.85);
+  border-left: 2px solid var(--accent);
+}
+.groups {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+/* 手机上缩窄，保持一行 */
+.groups :deep(.hud-button) {
+  flex: 0 1 32px;
+  min-width: 0;
+}
+.divided {
+  position: relative;
+  margin-left: 9px;
+}
+.divided::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -5px;
+  border-left: 1px solid #3a4250;
+  content: '';
+}
+/* 当前功能自己的选项 */
+.tune {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: center;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: var(--s2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+/* 浮在上面，打开时旁边的按钮不动 */
+.list {
+  position: absolute;
+  bottom: calc(100% + var(--s1));
+  z-index: 2;
+  width: 480px;
+  max-width: calc(100vw - 48px);
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: var(--s2);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.list p {
+  margin: 0 0 var(--s1);
+  font-size: var(--t-sm);
+  color: var(--muted);
+}
+.items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px var(--s2);
+}
+.items button {
+  padding: var(--s1) var(--s3);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: rgb(60 70 88 / 0.2);
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+.items button:hover,
+.items button.on {
+  background: rgb(60 70 88 / 0.5);
+}
+.items button.on {
+  border-left-color: var(--accent);
+}
+</style>

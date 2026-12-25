@@ -3,15 +3,17 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PiFlow from '@/modules/pi/ui/PiFlow.vue';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { usePiPrices } from '@/modules/pi/store/usePi';
+import { supplyOfferLocation, type SupplyRequest } from '@/modules/industry';
 import type { PriceBasis } from '@/shared/market/priceBasis';
 import { defaultRate, defaultShipped, modesFromRecommendation, planChain, recommendModes, type Mode } from '@/modules/pi/domain/chain';
-import { estimateColonies } from '@/modules/pi/domain/colony';
-import { productsOfTier, type PiGraph, type Tier } from '@/modules/pi/domain/graph';
-import { PLANET_KEYS } from '@/modules/pi/domain/planets';
-import { piSetup } from '@/modules/pi/domain/setup';
-import { highsecPocoRatePercent } from '@/modules/pi/domain/tax';
+import { estimateColonies } from '@/shared/planetary/estimate';
+import { productsOfTier, type PiGraph, type Tier } from '@/shared/planetary/graph';
+import { PLANET_KEYS } from '@/shared/planetary/planets';
+import { piSetup } from '@/shared/planetary/setup';
+import { highsecPocoRatePercent } from '@/shared/planetary/tax';
 import { ref, toRef } from 'vue';
 
 const props = defineProps<{
@@ -20,6 +22,10 @@ const props = defineProps<{
   basis: PriceBasis;
   customs: number;
   ccLevel: number;
+  /** 技能允许同时有几颗殖民行星 */
+  colonyLimit: number;
+  /** 生产计划要的数量 */
+  request?: SupplyRequest;
 }>();
 const i18n = useI18n();
 const setup = piSetup();
@@ -108,6 +114,25 @@ const perColony = computed(() =>
   plan.value?.profit !== undefined && estimate.value?.colonies ? plan.value.profit / estimate.value.colonies : undefined,
 );
 
+// ---- 生产计划要的材料 ----
+const wanted = computed(() => (props.request?.typeID === target.value ? props.request : undefined));
+const days = computed({
+  get: () => (wanted.value && rate.value > 0 ? Math.round((wanted.value.need / rate.value / 24) * 10) / 10 : null),
+  set: (value: number | null) => {
+    if (wanted.value && value && value > 0) setup.rate = wanted.value.need / (value * 24);
+  },
+});
+/** 每个要付的钱：海关税，加上买来的原料；有缺价格的就不给 */
+const spend = computed(() => {
+  const now = plan.value;
+  return now && rate.value > 0 && !now.missingPrices.length && !loading.value ? (now.purchaseCost + now.taxCost) / rate.value : undefined;
+});
+/** 往下各级里自己产的、自己采的，带回生产计划 */
+const made = computed(() => (plan.value?.nodes ?? []).filter((node) => node.typeID !== target.value && node.mode === 'make').map((node) => node.typeID));
+const backToPlan = computed(() =>
+  target.value ? supplyOfferLocation({ typeID: target.value, via: 'pi', perHour: rate.value, spend: spend.value, planets: estimate.value?.colonies, plan: wanted.value?.plan, make: made.value }) : undefined,
+);
+
 const setMode = (id: number, mode: Mode) => {
   setup.modes = { ...setup.modes, [id]: mode };
 };
@@ -185,36 +210,48 @@ void showRate.value;
 
     <p v-if="!target" class="pi-note">{{ $t('pi.recipe.empty') }}</p>
     <template v-else-if="plan">
-      <div class="pi-stats">
+      <div class="pi-want">
+        <template v-if="wanted">
+          <strong>{{ $t('pi.want.need', { n: num(wanted.need, 0), name: nameOf(target) }) }}</strong>
+          <label class="pi-field pi-field-days">
+            <span>{{ $t('pi.want.days') }}</span>
+            <n-input-number v-model:value="days" :min="0.1" :precision="1" size="small" />
+          </label>
+          <span v-if="estimate?.colonies" :class="{ 'pi-warn': estimate.colonies > colonyLimit }">{{
+            $t(estimate.colonies > colonyLimit ? 'pi.want.tooMany' : 'pi.want.planets', { n: estimate.colonies, max: colonyLimit })
+          }}</span>
+        </template>
+        <router-link v-if="backToPlan" :to="backToPlan">{{ $t(wanted ? 'pi.want.back' : 'pi.want.add') }}</router-link>
+      </div>
+      <div class="pi-stats busy-values" :class="{ 'is-busy': loading }">
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.revenue') }}</span>
-          <strong><PriceText :value="plan.revenue" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.revenue" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.purchase') }}</span>
-          <strong><PriceText :value="plan.purchaseCost" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.purchaseCost" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.taxes') }}</span>
-          <strong><PriceText :value="plan.taxCost" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.taxCost" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.profit') }}</span>
-          <strong><PriceText :value="plan.profit" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.profit" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.profitDay') }}</span>
-          <strong><PriceText :value="plan.profit === undefined ? undefined : plan.profit * 24" /></strong>
+          <strong class="busy-num"><PriceText :value="plan.profit === undefined ? undefined : plan.profit * 24" /></strong>
         </div>
         <div class="pi-stat">
           <span>{{ $t('pi.recipe.perColony') }}</span>
-          <strong><PriceText :value="perColony" /></strong>
+          <strong class="busy-num"><PriceText :value="perColony" /></strong>
         </div>
       </div>
-      <p v-if="plan.missingPrices.length || plan.revenue === undefined" class="pi-note pi-warn">
+      <p v-if="!loading && (plan.missingPrices.length || plan.revenue === undefined)" class="pi-note pi-warn">
         {{ $t('pi.recipe.missingPrice') }}
       </p>
-      <p v-if="loading" class="pi-note">{{ $t('pi.recipe.loadingPrices') }}</p>
 
       <p class="pi-note">
         <n-tag size="small" type="warning" :bordered="false">{{ $t('pi.estimate') }}</n-tag>
@@ -250,6 +287,7 @@ void showRate.value;
         <n-radio-button value="table">{{ $t('pi.flow.viewTable') }}</n-radio-button>
       </n-radio-group>
 
+      <BusyArea :busy="loading">
       <PiFlow
         v-if="setup.recipeView === 'flow'"
         :plan="plan"
@@ -318,6 +356,7 @@ void showRate.value;
           </tbody>
         </table>
       </div>
+      </BusyArea>
       <p class="pi-note">{{ $t('pi.recipe.star') }}</p>
     </template>
   </section>
@@ -347,6 +386,17 @@ void showRate.value;
 }
 .pi-field-wide {
   flex: 1 1 280px;
+}
+.pi-want {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s2) var(--s4);
+  font-size: var(--t-sm);
+}
+.pi-field-days {
+  min-width: 0;
+  width: 140px;
 }
 .pi-checks {
   display: flex;
@@ -397,7 +447,7 @@ void showRate.value;
 .pi-table td {
   padding: var(--s2) var(--s3);
   text-align: left;
-  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .pi-table .num {

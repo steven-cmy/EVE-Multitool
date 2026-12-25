@@ -162,7 +162,7 @@
       "brokerFee": "Broker fee %",
       "cargo": "Cargo m³",
       "haulCost": "Haul cost per m³",
-      "budget": "Budget (ISK)",
+      "budget": "Budget",
       "minMargin": "Min. margin %",
       "retry": "Retry",
       "noOrders": "No orders at this location.",

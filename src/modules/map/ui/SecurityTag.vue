@@ -1,11 +1,12 @@
 <template>
-  <span class="num" :style="{ color: securityColor(security) }">{{
+  <span class="num" :style="{ color: mapSecurityColor(security) }">{{
     displaySecurity(security).toFixed(1)
   }}</span>
 </template>
 
 <script setup lang="ts">
-import { displaySecurity, securityColor } from '../domain/security';
+import { displaySecurity } from '@/shared/route/security';
+import { mapSecurityColor } from './splitNull';
 
 defineProps<{ security: number }>();
 </script>

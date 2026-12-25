@@ -1,31 +1,39 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Star map",
     "kicker": "NEW EDEN NAVIGATION",
     "loading": "Loading map data…",
     "failed": "The map could not be loaded. Check your connection and that your browser supports WebGL.",
     "search": "Search systems",
-    "hint2d": "Drag to pan, scroll or pinch to zoom. Click a system for details.",
-    "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu.",
+    "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Ctrl-click sets the destination, Ctrl-Shift-click adds a waypoint.",
+    "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Ctrl-click sets the destination, Ctrl-Shift-click adds a waypoint.",
+    "finePrint": "Conditions in space can change at any time. Data may be delayed or incomplete and is provided for reference only. Use at your own risk.",
     "color": {
       "label": "Color by",
       "security": "Security",
       "region": "Region",
-      "sovereignty": "Sovereignty",
+      "sovereignty": "All factions and alliances",
       "kills": "Kills",
-      "variant": "Option",
       "incursions": "Incursions",
-      "factionWarfare": "Faction warfare",
       "sovCampaigns": "Sovereignty campaigns",
       "sovWindow": "Sovereignty vulnerability window",
-      "sovDevelopment": "Sovereignty development",
-      "industry": "Industry cost index",
       "entity": "Entity activity",
-      "mine": "My holdings",
-      "planetTypes": "Planet types",
-      "activity": "Last-hour activity",
-      "killValue": "Kill loss value",
-      "killTrend": "Kill trend"
+      "killTrend": "Kill trend",
+      "stations": "NPC stations",
+      "warzone": "Warzone status",
+      "factions": "Empire & pirate factions",
+      "sovGain": "Sovereignty gain",
+      "avoid": "Avoidance systems",
+      "camps": "Gate camps",
+      "insurgencies": "Insurgencies",
+      "corruption": "Corruption",
+      "suppression": "Suppression",
+      "starColor": "Star color",
+      "npcDay": "Pirate and police ships destroyed (last 24h)",
+      "sovChanges": "Recent sovereignty changes",
+      "sovLoss": "Sovereignty loss",
+      "skyhooks": "Raidable skyhooks"
     },
     "sov": {
       "npc": "NPC",
@@ -33,14 +41,14 @@
       "none": "Unclaimed"
     },
     "tabs": {
-      "detail": "Details",
+      "system": "System",
       "route": "Route",
-      "jump": "Jump",
       "marks": "Marks",
-      "mine": "Mine"
+      "mine": "Mine",
+      "bridges": "Jump bridges"
     },
     "detail": {
-      "empty": "Pick a system on the map or search for one.",
+      "empty": "Pick a system, constellation, region or landmark on the map, or search with the magnifier at the top right.",
       "constellation": "Constellation",
       "region": "Region",
       "sovereignty": "Sovereignty",
@@ -71,13 +79,15 @@
       "npc1h": "NPC kills, last hour",
       "notProvided": "Not provided by ESI for this space",
       "openSystemMap": "Open solar system map",
-      "openWormhole": "Open wormhole details"
+      "openWormhole": "Open wormhole details",
+      "claimed": "Claimed since"
     },
     "actions": {
       "from": "Start here",
-      "via": "Add stop",
+      "via": "Insert stop",
       "to": "Go here",
-      "avoid": "Avoid"
+      "avoid": "Avoid",
+      "unavoid": "Stop avoiding"
     },
     "marks": {
       "note": "Note for your mark",
@@ -91,23 +101,87 @@
       "to": "Destination",
       "avoid": "Systems to avoid",
       "pick": "Choose a start and a destination.",
-      "noRoute": "No route from {from} to {to} with these settings."
+      "noRoute": "No route from {from} to {to} with these settings.",
+      "handBack": "Use this route"
     },
     "route": {
       "shortest": "Shortest",
       "highsec": "High-sec only",
       "avoidUnsafe": "Avoid low and null",
-      "jumps": "{count} jumps"
+      "jumps": "{count} jumps",
+      "showAll": "Show every system on the way",
+      "between": "{count} systems in between",
+      "kindLabel": "Travel mode",
+      "allGate": "All gates",
+      "allJump": "All jumps",
+      "gate": "Gates",
+      "jump": "Jump drive",
+      "toGate": "Use gates",
+      "toJump": "Use jump drive",
+      "detour": "Gate from here to…",
+      "detourTo": "Gate to which system",
+      "shipForTime": "Pick a ship to estimate the time and find routes",
+      "shipFailed": "The ship data could not be loaded. Pick the ship again later.",
+      "align": "Align time (s)",
+      "pass": "Pass time (s)",
+      "total": "Estimated time",
+      "gateTime": "Gates",
+      "jumpTime": "Jumps",
+      "jumpCount": "{count} jump-drive jumps",
+      "seconds": "{seconds} s",
+      "minutes": "{minutes} min",
+      "cooldown": "Cooldown {cooldown}, {wait} left to wait",
+      "timeNote": "Times are estimates. An empty align time assumes maxed piloting skills and no modules. Every gate or jump adds one pass time. The first and last warps count as 24 AU. Moving after a jump lands is not included.",
+      "cannotHandBack": "The production plan only accepts all gates, all jumps, or a final gate leg when the destination cannot be jumped to. This route cannot be sent back.",
+      "failed": {
+        "ship": "Pick a ship with a jump drive.",
+        "landing": "Cannot jump to {to}: high-sec, Pochven, Zarzakh and wormhole systems are not valid jump destinations.",
+        "departure": "{from} is a wormhole system; you cannot jump from there.",
+        "entry": "This ship cannot take a stargate into {to}."
+      },
+      "cooldownOnly": "Cooldown {cooldown}",
+      "find": "Find a route",
+      "findFastest": "Fastest",
+      "findLimited": "Limit fatigue",
+      "maxFatigue": "Max fatigue on arrival (min)",
+      "startFatigue": "Fatigue at departure (min)",
+      "startCooldown": "Cooldown at departure (min)",
+      "findRun": "Find route",
+      "findUndo": "Undo",
+      "findNote": "Considers gates and jumps, and where waiting longer saves time overall. Replaces the current legs; start, destination and waypoints stay the same. The result is approximate and may be slightly slower than the true fastest route.",
+      "findPartial": "The route is too complex to search fully. This is the fastest one found so far.",
+      "findNone": "No route found with the current settings.",
+      "findTired": "Not possible. The lowest fatigue on arrival here is {fatigue}.",
+      "findFailed": "The calculation failed. Try again.",
+      "speed": "Sub-warp speed (m/s)",
+      "autopilot": "Using autopilot for gates",
+      "autopilotNote": "Autopilot leaves warp 10 km from the gate and flies to within 2.5 km to jump. An empty speed assumes Navigation V and no modules.",
+      "cooldownHold": "Cooldown {cooldown}, {wait} left to wait, including {hold} extra to let fatigue decay",
+      "waitFirst": "Wait {wait} before leaving",
+      "cooldownDone": "Cooldown {cooldown}, over before the next jump",
+      "settings": "Ship, skills and fatigue at departure"
     },
     "jump": {
       "ship": "Ship",
       "skill": "Jump Drive Calibration",
       "range": "Range: {ly} ly",
-      "pickShip": "Choose a ship to see its jump range.",
-      "inRange": "{count} systems in range of the start",
+      "inRange": "Jumping from {system}: {count} systems in range",
       "rule": "Jumps cannot end in high-security space, Pochven, Zarzakh or wormhole space.",
       "hops": "{count} jumps, {ly} ly in total",
-      "ly": "{ly} ly"
+      "ly": "{ly} ly",
+      "conservation": "Jump Fuel Conservation",
+      "freighters": "Jump Freighters",
+      "swap": "Change",
+      "resetPicks": "Back to automatic route",
+      "wait": "Waiting on the way",
+      "fatigue": "Jump fatigue on arrival",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} isotopes",
+      "alternatives": "{count} systems are in range of both neighbouring stops; {shown} match the docking filter.",
+      "legs": "{before} + {after} ly",
+      "kills": "{count} kills in the last hour",
+      "more": "Show more",
+      "assume": "Assumes jumping as soon as each cooldown ends, except where extra waiting is shown. Fuel is rounded up per jump and ignores fitted modules."
     },
     "waypoint": {
       "send": "Send waypoints to game",
@@ -160,9 +234,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Military",
-        "industrial": "Industrial",
-        "strategic": "Strategic"
+        "military": "Military index",
+        "industrial": "Industry index",
+        "strategic": "Strategic index"
       },
       "industry": {
         "manufacturing": "Manufacturing",
@@ -180,7 +254,18 @@
         "planets": "PI colonies",
         "clones": "Clones",
         "contracts": "Open contracts",
-        "assetValue": "Asset value"
+        "assetValue": "Asset value",
+        "cargoIllegality": "My cargo illegality",
+        "scanRange": "Planet scan range",
+        "fleet": "My fleet members",
+        "agents": "My available agents",
+        "standings": "Based on standings",
+        "members": "My corp members",
+        "offices": "Offices",
+        "impounded": "Impounded",
+        "property": "Property",
+        "deliveries": "Deliveries",
+        "wraps": "Asset wraps"
       },
       "planetTypes": {
         "temperate": "Temperate",
@@ -190,17 +275,38 @@
         "lava": "Lava",
         "barren": "Barren",
         "storm": "Storm",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Shattered",
+        "scorched": "Scorched barren"
       },
       "activity": {
-        "ships": "Ship kills",
-        "pods": "Pod kills",
-        "npc": "NPC kills",
-        "jumps": "Jumps"
+        "jumps": "Jumps (last hour)",
+        "ships": "Ships destroyed (last hour)",
+        "ships24": "Ships destroyed (last 24h)",
+        "pods": "Escape pods destroyed (last hour)",
+        "pods24": "Escape pods destroyed (last 24h)",
+        "npc": "NPCs destroyed (last hour)"
       },
       "killValue": {
-        "24": "24 hours",
-        "168": "7 days"
+        "24": "ISK destroyed (24 hours)",
+        "168": "ISK destroyed (7 days)"
+      },
+      "factionWarfare": {
+        "all": "All militias"
+      },
+      "services": {
+        "cloneBay": "Clone bay",
+        "manufacturing": "Manufacturing facilities",
+        "insurance": "Insurance",
+        "science": "Science facilities",
+        "repair": "Repair facilities",
+        "militiaOffice": "Militia office",
+        "reprocessing": "Reprocessing facilities",
+        "securityOffice": "Security offices"
+      },
+      "militiaShips": {
+        "1": "Militia ships destroyed (last hour)",
+        "24": "Militia ships destroyed (last 24h)"
       }
     },
     "entity": {
@@ -227,11 +333,26 @@
         "notFound": "{name}: no data found.",
         "server": "{name}: ESI is temporarily unavailable.",
         "network": "{name}: cannot reach ESI.",
-        "http": "{name}: ESI rejected the request."
+        "http": "{name}: ESI rejected the request.",
+        "notInFleet": "{name}: not in a fleet right now.",
+        "notBoss": "{name}: not the fleet boss, so ESI does not give member locations.",
+        "npcCorporation": "{name}: in an NPC corporation, which has no corporation data.",
+        "role": "{name}: missing the in-game role {role}, so corporation data cannot be read."
       },
       "summaryValue": "about {total} ISK in {systems} systems",
       "unplacedValue": "About {count} ISK more could not be placed in a system (for example private structures you cannot read), so it is not drawn.",
-      "valueNote": "The value leaves out fitted modules and anything in drone or fighter bays, so the real value is higher."
+      "valueNote": "The value leaves out fitted modules and anything in drone or fighter bays, so the real value is higher.",
+      "pick": "Choose the data to show in the “{menu}” menu below the map.",
+      "summarySystems": "{systems} systems",
+      "note": {
+        "cargoIllegality": "The number is how many kinds of item in your ship the local faction’s customs would confiscate. Cargo comes from ESI assets and can be up to 1 hour old; capsules and ships you just boarded may be missing.",
+        "scanRange": "Measured from your character’s current system. The range in light years depends on your Remote Sensing level; without the skill you can only scan the system you are in.",
+        "fleet": "Only the fleet boss can read member locations. They can be up to 1 minute old; use Refresh to update.",
+        "agents": "Based on standings and social skills. Counts regular mission agents only, not research, storyline, faction warfare or epic arc agents.",
+        "standings": "Player-held systems use contacts: personal first, then corporation, then alliance; your own corporation or alliance counts as 10. NPC factions use your character’s standing without skill bonuses. With several characters the lowest is shown.",
+        "property": "Counts only corporation items placed directly in space, not what is inside them.",
+        "corporation": "ESI requires the in-game role {role}. Data can be up to 1 hour old, and characters in the same corporation are counted once."
+      }
     },
     "retry": "Retry",
     "sourceFailed": "Could not load: {names}. This data is missing from the map and details; it does not mean there is none.",
@@ -244,7 +365,10 @@
       "sovCampaigns": "Sovereignty campaigns",
       "industry": "Industry cost index",
       "planetTypes": "Planet types",
-      "marketPrices": "Market prices"
+      "marketPrices": "Market prices",
+      "npcDay": "NPC losses, last 24 hours",
+      "sovChanges": "Sovereignty changes",
+      "skyhooks": "Raidable skyhooks"
     },
     "local": {
       "title": "Solar system map",
@@ -290,18 +414,19 @@
       "filter": "Filter by name or type",
       "distanceFrom": "Distances are measured from {name}.",
       "noMatch": "Nothing matches.",
-      "whole": "Whole system",
-      "top": "Top view",
       "labels": "Names",
       "failed": "The solar system could not be loaded. Check your connection.",
       "missing": "There is no solar system with this ID.",
       "incomplete": "{count} records could not be loaded, so some objects may be missing.",
       "loading": "Loading celestials…",
-      "hint": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll zooms. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
+      "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
+      "notShown": "Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "options": "Display options",
+      "here": "Open the system your character is in",
       "tabs": {
-        "body": "Selected",
-        "list": "Objects",
-        "system": "System"
+        "selected": "Selected",
+        "list": "Objects"
       },
       "noInfo": "No statistics are available for this system."
     },
@@ -315,7 +440,286 @@
     "menu": {
       "center": "Center",
       "detail": "Show details",
-      "reset": "Reset view"
+      "reset": "Reset view",
+      "copyName": "Copy system name"
+    },
+    "panels": {
+      "hide": "Collapse panel",
+      "show": "Expand panel"
+    },
+    "place": {
+      "filter": "Docking on the way",
+      "filters": {
+        "any": "Any system",
+        "station": "With an NPC station",
+        "dock": "With a station or structure you can dock at",
+        "tether": "Docking or tethering only"
+      },
+      "stations": "NPC stations {count}",
+      "dock": "Can dock {count}",
+      "tether": "Tether only {count}",
+      "searched": "Checked {done} of {count} systems for structures you have access to.",
+      "searchMore": "Check {count} more",
+      "noStations": "Station data has not been updated yet, so NPC stations are not shown.",
+      "publicFailed": "Public structures could not be loaded.",
+      "note": "Can dock: you have access and the chosen ship fits. Tether only: you have access but the chosen ship is too large to dock. Public structures come from EVE Ref and may be out of date. ESI does not say whether a structure is abandoned; abandoned structures do not offer tethering.",
+      "login": "Log in and authorize to also see structures you have docking access to."
+    },
+    "labels": {
+      "title": "Names",
+      "region": "Region names",
+      "regions": {
+        "none": "None",
+        "selected": "Of the selected system",
+        "neighbours": "Selected and neighbouring",
+        "all": "All"
+      },
+      "constellation": "Constellation names",
+      "system": "Solar system names",
+      "note": "Constellation, system and landmark names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names.",
+      "landmark": "Landmark names"
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gate camp",
+        "smartbomb": "Smartbomb camp",
+        "fleet": "Fleet battle"
+      },
+      "range": "Time range",
+      "hours": "{hours} h",
+      "sameRange": "Same as map ({hours} h)",
+      "last": "Last kill {ago} ago",
+      "gateTo": "gate to",
+      "heats": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+        "faint": "Very low"
+      },
+      "heatOf": "Heat: {heat}",
+      "leastHeat": "Minimum heat",
+      "anyHeat": "All",
+      "andAbove": "{heat} and above",
+      "crew": "About {count} pilots, mainly {ships}.",
+      "people": "About {count} pilots.",
+      "kills": "Kills in the last 24 h: {count}.",
+      "anchored": "Anchored bubble present (Mobile Warp Disruptor).",
+      "bubbleShips": "Ships that can deploy bubbles present.",
+      "regulars": "The attackers often camp this gate.",
+      "often": "This gate was often camped in the last two weeks. For reference only; this does not affect the heat.",
+      "updated": "Data updated {minutes} min ago.",
+      "none": "No matching gates in the last {hours} h.",
+      "rule": "A stargate is marked when a player is killed next to it by other players. A ship and pod lost by the same player count once; kills by NPCs do not count. Fights with at least 30 attackers and 5 victims are listed separately as fleet battles.",
+      "heatRule": "Heat shows whether the gate is being camped now. It is based on how long ago the last kill was, how many kills the same pilots made in a row, on how many days they had kills at this gate in the last two weeks, and bubbles. Checked against real kills, another kill followed at the gate within the next hour in about 33% of cases for high, 11% for medium, 2% for low and under 1% for very low. A camp makes no kills when nobody passes, so the real share of camped gates is higher.",
+      "notSafe": "An unmarked gate is not necessarily safe: a camp can only be detected after it has made kills. If no bubble is mentioned, there may still be one.",
+      "unavailable": "Gate camp data is currently unavailable. The map and routes still work, but camps are not marked or avoided.",
+      "behind": "Kill data is delayed. New gate camps may not be marked yet.",
+      "avoid": "Avoid gates with",
+      "blocked": "No route is left when these gates are avoided.",
+      "detour": "Avoiding these gates adds jumps: {count}.",
+      "passed": "Gates on this route with medium or high heat: {count}",
+      "how": "How heat is calculated"
+    },
+    "drops": {
+      "count": "Suspected hot drops in 7 days: {count}, last {ago}",
+      "note": "Suspected hot drops are inferred from kills in the last 7 days: Black Ops among the attackers, or capitals killing a non-capital. Kills within 15 minutes count as one. No entry does not mean safe, and a high count may only mean that many ships jump there.",
+      "unavailable": "Suspected hot drop records are currently unavailable."
+    },
+    "share": {
+      "copy": "Copy share link",
+      "copied": "Copied",
+      "blocked": "The browser blocked copying. Copy the link below by hand.",
+      "note": "The link contains the systems, legs, waiting times, ship, skill levels, and any align time and speed you entered. It does not contain your character, fatigue, structures, avoided systems or gate camp settings.",
+      "title": "Shared route",
+      "intro": "Someone shared this route. It becomes your route only after you import it.",
+      "changed": "Part of this route is no longer possible. The recalculated route is shown below.",
+      "avoided": "The route passes systems you avoid: {systems}. It will still follow the same path after importing.",
+      "camped": "The route passes gate camps you avoid. Those gate legs will be rerouted after importing.",
+      "import": "Import",
+      "dismiss": "Don’t import",
+      "error": {
+        "version": "This link was made by a newer version. Refresh the page and open it again.",
+        "broken": "The share link is incomplete or damaged. Ask for a new copy."
+      }
+    },
+    "nav": {
+      "start": "Start navigation",
+      "active": "Navigating",
+      "arrived": "Arrived",
+      "close": "Close",
+      "stop": "End navigation",
+      "startNote": "Updates the time left and arrival time from your character’s system. Needs authorization. If no ship is selected, your current ship is used.",
+      "needLogin": "Navigation reads character data. Log in and authorize: {scopes}.",
+      "needScope": "{name} still needs to authorize: {scopes}.",
+      "took": "Arrived in {system} after {time}.",
+      "nextGate": "Next system: take the gate",
+      "nextJump": "Next system: jump {ly} ly",
+      "remaining": "Time left",
+      "eta": "Arrival",
+      "cooldown": "Jump cooldown",
+      "fatigue": "Jump fatigue",
+      "timerEsi": "Cooldown and fatigue come from ESI and can be up to 5 minutes old.",
+      "timerGuess": "Cooldown and fatigue are estimated from the time of the jump until ESI updates.",
+      "ready": "Ready to jump",
+      "left": "until the gate (estimate)",
+      "over": "longer than estimated",
+      "cooling": "until the cooldown ends and you can jump",
+      "resting": "waiting for fatigue to decay",
+      "docked": "The clock is stopped while docked or offline",
+      "pace": {
+        "manual": "Estimated for manual gate travel, based on your actual time per system.",
+        "autopilot": "Estimated for autopilot, based on your actual time per system.",
+        "unknown": "Not yet clear whether you fly manually or on autopilot. Using manual travel, adjusted to your actual pace."
+      },
+      "away": "{system} is not on the route.",
+      "replan": "Replan from here",
+      "goBack": "Return to the route",
+      "otherShip": "You are flying {now}, but times and route are for {planned}.",
+      "useShip": "Recalculate for this ship",
+      "offline": "The character is offline. The clock is paused and resumes after login.",
+      "suspended": "The character has been offline for over 15 minutes. Location updates have stopped.",
+      "resume": "Resume navigation",
+      "trouble": {
+        "auth": "Authorization expired or is missing. The location no longer updates. Authorize again.",
+        "limited": "ESI is rate limiting. Retrying automatically. Times are based on the last known location.",
+        "lost": "The character’s location is unavailable. Retrying automatically. Times are based on the last known location."
+      },
+      "failure": {
+        "ship": "Could not load ship data. Try again.",
+        "route": "No route found from this location with this ship and what you avoid. The current route is unchanged.",
+        "back": "No gate route leads back to the planned route.",
+        "esi": "Could not read character data. Try again."
+      },
+      "camps": "Gates ahead with medium or high heat: {count}.",
+      "campsNew": "There were new kills since navigation started.",
+      "campsMild": "Cooler gates ahead: {count}",
+      "detour": "Avoid these gates and replan",
+      "waypoints": "The in-game autopilot picks its route from the client’s own settings. Send every upcoming gate system to the game to make it follow this route.",
+      "list": "Left: {gates} gates, {jumps} jumps",
+      "note": "ESI only reports the current system, not warp progress or autopilot status. The countdown within a system is an estimate and is corrected when you enter the next one. Arrival means entering the destination system. The autopilot’s approach to each gate is included; its own reaction delay is not, because there is no reliable figure."
+    },
+    "landmark": {
+      "title": "Landmark",
+      "flatNote": "The SDE has only 3D coordinates, so the position on the 2D map is estimated from nearby systems."
+    },
+    "group": {
+      "system": "System",
+      "constellation": "Constellation",
+      "region": "Region",
+      "note": "Each constellation or region is drawn as one dot; click it to expand. The selected area, systems on the route and systems in jump range are always drawn individually.",
+      "merge": {
+        "sum": "Grouped dots: total",
+        "average": "Grouped dots: average",
+        "ratio": "Grouped dots: ratio of total kills",
+        "most": "Grouped dots: holder of the most systems",
+        "first": "Grouped dots: the type listed first in the legend",
+        "last": "Grouped dots: highest level",
+        "camp": "Grouped dots: hottest gate camp"
+      }
+    },
+    "modes": {
+      "corporation": "Corporation",
+      "militia": "Faction warfare",
+      "insurgency": "Insurgencies",
+      "services": "Station services",
+      "planets": "Planets",
+      "space": "System",
+      "statistics": "Statistics",
+      "industry": "Industry cost index",
+      "conflict": "Conflict",
+      "sovereignty": "Sovereignty",
+      "personal": "Personal"
+    },
+    "full": {
+      "enter": "Fullscreen",
+      "exit": "Exit fullscreen"
+    },
+    "where": {
+      "label": "View",
+      "selected": "Center on the selection and reset the view",
+      "here": "Center on your character’s system",
+      "north": "Turn north up",
+      "busy": "Loading…",
+      "failed": "Loading failed. Try again later.",
+      "need": "Log in and authorize reading your character’s location."
+    },
+    "bridge": {
+      "title": "Jump bridges",
+      "use": "Routes may use jump bridges with access",
+      "private": "The list is stored only in this browser and is never uploaded. Clearing browser data deletes it.",
+      "notSaved": "Browser storage is unavailable. The list will be lost when you close the page.",
+      "add": "Add",
+      "from": "System at one end",
+      "to": "System at the other end",
+      "paste": "Paste several, one per line, e.g. 1DQ1-A » T5ZI-S or 1DQ1-A --> T5ZI-S. System names in any language.",
+      "accessLabel": "Access",
+      "access": "Access",
+      "noAccess": "No access",
+      "addRun": "Add",
+      "added": "{added} added, {kept} already in the list and left unchanged.",
+      "bad": "Two systems could not be recognized on these lines. Correct them and add again:",
+      "search": "Find with character",
+      "searchNote": "Searches structure names for jump bridges the current character can see and adds them as accessible. Existing entries are not changed.",
+      "searchRun": "Search with {name}",
+      "list": "List ({count})",
+      "empty": "No jump bridges yet.",
+      "change": "Switch between access and no access",
+      "problem": {
+        "far": "The ends are more than 5 light years apart, beyond jump bridge range. Please check. Routes ignore it.",
+        "twice": "One of these systems already has another jump bridge. Only one is allowed per system; delete the outdated entry."
+      },
+      "export": "Copy all",
+      "rule": "Only members of the owning alliance can use a jump bridge. Capitals cannot, except Rorquals, freighters and jump freighters.",
+      "share": "Include jump bridges in the link",
+      "shareNote": "The route uses {count} jump bridge(s). They are left out of the link; for the recipient, these gate legs are recalculated using stargates.",
+      "shareWarning": "The link will contain the systems at both ends of {count} jump bridge(s). Anyone with the link can see them.",
+      "shared": "The route uses these jump bridges: {bridges}. Importing adds them to your list as accessible. If you cannot use one, set it to no access under “Jump bridges”.",
+      "routeNote": "A jump bridge is timed like a stargate. Its remaining capacitor and jump fatigue are not included.",
+      "cannotHandBack": "The production plan only calculates with stargates, so a route using jump bridges cannot be returned.",
+      "remove": "Delete"
+    },
+    "claimed": {
+      "day": "Under 1 day",
+      "week": "Under 7 days",
+      "month": "Under 30 days",
+      "quarter": "Under 90 days"
+    },
+    "avoided": "Avoided",
+    "header": {
+      "destination": "Set destination [Ctrl-click]",
+      "waypoint": "Add waypoint at the end of the route [Ctrl-Shift-click]"
+    },
+    "layout": {
+      "splitNull": "Separate colours for -0.1 to -1.0",
+      "label": "Layout",
+      "more": "More layout options",
+      "links": "Navigation links",
+      "bridges": "Jump bridge links",
+      "all": "All",
+      "selection": "Selection",
+      "none": "None",
+      "nothing": "Select a system, constellation or region to draw its links."
+    },
+    "insurgency": {
+      "stage": "Stage {stage}, {percent}%",
+      "pirates": "Pirate faction",
+      "none": "No insurgency",
+      "bubbles": "Corruption is at its maximum stage, so interdiction bubbles can be used in this low-security system. For reference only."
+    },
+    "history": {
+      "npc": "Only {hours} h of data so far (since {since}), not a full 24 hours.",
+      "sov": "Sovereignty changes are recorded since {since}. Earlier ones are not included.",
+      "change": "Sovereignty change",
+      "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Raidable now",
+      "soon": "Raidable soon",
+      "none": "None"
+    },
+    "scan": {
+      "in": "In range",
+      "out": "Out of range"
     }
   }
 }

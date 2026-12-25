@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { AssignResult, CrewMember } from '@/modules/industry/domain/plan/assign';
-import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
+import { jobItem, type ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 
 const props = defineProps<{
   plan: ResolvedPlan;
@@ -26,6 +26,11 @@ const rows = computed(() => {
       kindOrder[a.kind] - kindOrder[b.kind] || (depth.get(b.typeID) ?? 0) - (depth.get(a.typeID) ?? 0) || a.key.localeCompare(b.key),
   );
 });
+/** 旗舰这类计划有上千个任务，一次全画出来页面会卡，先画前面的 */
+const PAGE = 100;
+const limit = ref(PAGE);
+watch(() => props.plan.targets.map((target) => target.typeID).join(), () => (limit.value = PAGE));
+const shown = computed(() => rows.value.slice(0, limit.value));
 const AUTO = '';
 const options = computed(() => [
   { value: AUTO, label: i18n.t('plan.crew.auto') },
@@ -57,9 +62,9 @@ const multi = computed(() => props.members.length > 1);
         </tr>
       </thead>
       <tbody>
-        <tr v-for="job in rows" :key="job.key" :class="{ 'plan-job-unassigned': assignment && !assignment.assignments.get(job.key)?.memberId }">
+        <tr v-for="job in shown" :key="job.key" :class="{ 'plan-job-unassigned': assignment && !assignment.assignments.get(job.key)?.memberId }">
           <td>{{ i18n.t(`plan.activity.${job.kind}`) }}</td>
-          <td><TypeLabel :type-id="job.typeID" :name="nameOf(job.typeID)" :icon="false" /></td>
+          <td><TypeLabel :type-id="jobItem(job)" :name="nameOf(jobItem(job))" :icon="false" /></td>
           <td class="num">{{ job.runs.toLocaleString() }}</td>
           <td class="plan-job-member">
             <n-select
@@ -92,6 +97,7 @@ const multi = computed(() => props.members.length > 1);
       </tbody>
     </table>
   </div>
+  <n-button v-if="rows.length > shown.length" size="small" quaternary @click="limit += PAGE">{{ i18n.t('plan.jobs.more', { n: rows.length - shown.length }) }}</n-button>
   <p v-if="rows.length" class="bp-note">{{ i18n.t('plan.jobs.note') }}</p>
 </template>
 

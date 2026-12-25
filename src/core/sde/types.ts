@@ -254,6 +254,8 @@ export interface SdeTypeBonus {
 export interface SdeTypeMaterial {
   typeID: number;
   materials: { materialTypeID: number; quantity: number }[];
+  /** 精炼时随机得到其中一种，数量在范围内随机（棱柱石、粗糙矿物） */
+  randomizedMaterials?: { materialTypeID: number; quantityMin: number; quantityMax: number }[];
 }
 
 /** compressibleTypes 记录 */
@@ -387,6 +389,8 @@ export type SdeSearchRow = [
   Record<string, string>?,
   number?,
   number?,
+  /** 未发布的物品是 true（只有用到未发布物品的搜索会返回） */
+  boolean?,
 ];
 
 /** public/sde/types-search.json 的结构，由 scripts/build-sde-index.mjs 生成（F1） */

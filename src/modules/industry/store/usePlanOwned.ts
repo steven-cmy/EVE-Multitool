@@ -75,6 +75,8 @@ export function usePlanOwned() {
 
   // ---- 库存 ----
   const assetRows = computed<EsiAssetRow[]>(() => scopedIds('assets').flatMap((id) => characters.data[id]?.assets ?? []));
+  /** 所选角色的全部资产，不管位置；没读过就没有 */
+  const assetStock = computed<Stock | undefined>(() => (assetRows.value.length ? stockFromAssets(assetRows.value) : undefined));
   const esiStock = computed<Stock>(() => {
     if (!store.state.stock.useEsi) return {};
     const rows = filterAssets(assetRows.value, { locationIds: store.state.stock.locationIds });
@@ -197,6 +199,7 @@ export function usePlanOwned() {
     esiLibrary,
     stock,
     esiStock,
+    assetStock,
     locationOptions,
     busy,
     results,

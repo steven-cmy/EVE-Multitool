@@ -60,7 +60,6 @@
       "profitDay": "利益 / 日",
       "perColony": "コロニーあたり利益 / 時（推定）",
       "missingPrice": "一部の価格がありません（この市場に注文なし）。該当品目は計算に含めていません。",
-      "loadingPrices": "価格を読み込み中…",
       "facilities": "必要な工場：基本{basic}、上級{advanced}、ハイテク{highTech}、抽出制御ユニット{ecus}基。",
       "load": " 負荷は約CPU {cpu} tf、電力 {power} MW（リンク除く）。",
       "cover": " すべてのP0を賄える惑星タイプ：{planets}。",
@@ -172,6 +171,14 @@
       "viewFlow": "フロー図",
       "viewTable": "表",
       "shippedShort": "輸送"
+    },
+    "want": {
+      "need": "生産計画で {name} × {n} が必要",
+      "days": "何日で作るか",
+      "planets": "惑星 約 {n} 個が必要、スキル上限は {max} 個",
+      "tooMany": "惑星 約 {n} 個が必要で、スキル上限の {max} 個を超えます。日数を増やしてください。",
+      "back": "計画で使う",
+      "add": "生産計画に加える"
     }
   }
 }

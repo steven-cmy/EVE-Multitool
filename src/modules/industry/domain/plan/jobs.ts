@@ -31,6 +31,11 @@ export const secondsPerRun = (env: PlanEnv, recipe: Recipe, me: number, te: numb
   env.runJob(recipe, 1000, me, te).timeSeconds / 1000;
 
 export function planJobs(env: PlanEnv, recipe: Recipe, runs: number, me: number, te: number, runLimit: number): JobPlan {
+  if (recipe.kind === 'planetary') {
+    // 行星上生产不开工业任务，不占槽位
+    const job = env.runJob(recipe, runs, me, te);
+    return { jobs: [{ ...job, runs }], materials: job.materials, jobCost: job.jobCost, totalSeconds: 0, longestSeconds: 0, maxRunsPerJob: runs, limit: 'none' };
+  }
   const perRun = secondsPerRun(env, recipe, me, te);
   // 用户设的「每任务最长小时」：比蓝图 / 30 天上限更紧时按它拆
   const capSeconds = env.maxJobSeconds ?? 0;

@@ -407,6 +407,28 @@
         }
       }
     },
+    "/v1/kills/camps": {
+      "get": {
+        "tags": [],
+        "summary": "近 24 小时有玩家被杀的星门和各自的热度，大型舰队战单独列出。每分钟重算一次；\n要看更短的时间，按 `lastAt` 筛选。",
+        "operationId": "camps",
+        "responses": {
+          "200": {
+            "description": "堵门列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillCamps"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有算出结果"
+          }
+        }
+      }
+    },
     "/v1/kills/copresence/{id}": {
       "get": {
         "tags": [],
@@ -451,6 +473,28 @@
           },
           "400": {
             "description": "参数不合法"
+          }
+        }
+      }
+    },
+    "/v1/kills/drops": {
+      "get": {
+        "tags": [],
+        "summary": "近 7 天每个星系有几次疑似投送（hot drop）、最近一次的时间。按攻击者的船型推断，每 10 分钟重算一次。",
+        "operationId": "drops",
+        "responses": {
+          "200": {
+            "description": "有疑似投送的星系",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillDrops"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有算出结果"
           }
         }
       }
@@ -1768,6 +1812,76 @@
           }
         }
       }
+    },
+    "/v1/warzone/insurgency": {
+      "get": {
+        "tags": [],
+        "summary": "进行中的海盗入侵：每个受影响的星系的腐败和镇压。",
+        "operationId": "insurgency",
+        "responses": {
+          "200": {
+            "description": "最近一次取到的数据，时间见 fetchedAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insurgencies"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有取到过"
+          }
+        }
+      }
+    },
+    "/v1/warzone/npc-kills": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "近 24 小时各星系被毁的 NPC 舰船。`hours` 不到 24 说明有几个小时没有记录。",
+        "operationId": "npc_kills",
+        "responses": {
+          "200": {
+            "description": "各星系合计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpcKills"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有记录，或最近几个小时没有取到"
+          }
+        }
+      }
+    },
+    "/v1/warzone/sovereignty-changes": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "近 90 天记录到的主权变更。只记联盟的变化，军团在联盟内部转手不算。",
+        "operationId": "sovereignty_changes",
+        "responses": {
+          "200": {
+            "description": "变更，新的在前",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SovereigntyChanges"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有开始记录"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1889,6 +2003,43 @@
           "any_me",
           "type"
         ]
+      },
+      "CampHeat": {
+        "type": "string",
+        "description": "热度：现在有没有人在蹲。按“之后一小时内又有击杀”的比例分档：high 约 33%，medium 约 11%，low 约 2%，\nfaint 不到 1%。有人在蹲但没人经过时没有击杀，所以这是下限。",
+        "enum": [
+          "high",
+          "medium",
+          "low",
+          "faint"
+        ]
+      },
+      "CampKind": {
+        "type": "string",
+        "description": "普通堵门、用立体炸弹的堵门、大型舰队战。",
+        "enum": [
+          "normal",
+          "smartbomb",
+          "fleet"
+        ]
+      },
+      "CampShips": {
+        "type": "object",
+        "description": "一种船型（SDE 分组）有几个人开。",
+        "required": [
+          "groupId",
+          "pilots"
+        ],
+        "properties": {
+          "groupId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pilots": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
       },
       "ContractDetailResponse": {
         "allOf": [
@@ -2628,6 +2779,87 @@
           }
         }
       },
+      "Insurgencies": {
+        "type": "object",
+        "required": [
+          "fetchedAt",
+          "campaigns"
+        ],
+        "properties": {
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsurgencyCampaign"
+            }
+          },
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从官网取到这份数据的时间，秒级时间戳",
+            "minimum": 0
+          }
+        }
+      },
+      "InsurgencyCampaign": {
+        "type": "object",
+        "required": [
+          "factionId",
+          "systems"
+        ],
+        "properties": {
+          "factionId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "海盗势力"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsurgencySystem"
+            }
+          }
+        }
+      },
+      "InsurgencyLevel": {
+        "type": "object",
+        "required": [
+          "stage",
+          "percent"
+        ],
+        "properties": {
+          "percent": {
+            "type": "number",
+            "format": "double",
+            "description": "百分比，0 到 100"
+          },
+          "stage": {
+            "type": "integer",
+            "format": "int32",
+            "description": "等级，0 到 5",
+            "minimum": 0
+          }
+        }
+      },
+      "InsurgencySystem": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "corruption",
+          "suppression"
+        ],
+        "properties": {
+          "corruption": {
+            "$ref": "#/components/schemas/InsurgencyLevel"
+          },
+          "suppression": {
+            "$ref": "#/components/schemas/InsurgencyLevel"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "KickRequest": {
         "type": "object",
         "required": [
@@ -2770,6 +3002,171 @@
           }
         }
       },
+      "KillCamp": {
+        "type": "object",
+        "description": "一道近 24 小时有过击杀的星门。同一道门的舰队战和其余击杀分成两条。",
+        "required": [
+          "systemId",
+          "gateId",
+          "destinationId",
+          "kinds",
+          "heat",
+          "kills",
+          "attackers",
+          "ships",
+          "regulars",
+          "often",
+          "anchoredBubble",
+          "bubbleShips",
+          "lastAt",
+          "killIds"
+        ],
+        "properties": {
+          "anchoredBubble": {
+            "type": "boolean",
+            "description": "最近的击杀里有锚定的拦截泡泡，之后也没有被打掉的记录。没有记录不代表没有泡泡"
+          },
+          "attackers": {
+            "type": "integer",
+            "description": "最近一段时间里的玩家攻击者人数（去重，大概数）",
+            "minimum": 0
+          },
+          "bubbleShips": {
+            "type": "boolean",
+            "description": "攻击者里有能放拦截泡泡的船"
+          },
+          "destinationId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "星门通往的星系"
+          },
+          "gateId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "heat": {
+            "$ref": "#/components/schemas/CampHeat"
+          },
+          "killIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "最近几封击杀的 ID，新的在前"
+          },
+          "kills": {
+            "type": "integer",
+            "description": "近 24 小时的击杀次数；同一个人的船和太空舱算一次",
+            "minimum": 0
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampKind"
+            },
+            "description": "普通和立体炸弹可以同时有；舰队战单独一条"
+          },
+          "lastAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "最近一次击杀的时间（秒级时间戳）"
+          },
+          "often": {
+            "type": "boolean",
+            "description": "这道门在此前两周常被蹲；只作参考，不影响热度"
+          },
+          "regulars": {
+            "type": "boolean",
+            "description": "最近这伙人里，有人在此前两周至少有 3 天在这道门有过击杀"
+          },
+          "ships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampShips"
+            },
+            "description": "他们的主要船型，人多的在前；舰船资料还没查到时可能不全"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "星门所在的星系"
+          }
+        }
+      },
+      "KillCamps": {
+        "type": "object",
+        "description": "近期在星门上的击杀。没有列出的星门不代表安全。",
+        "required": [
+          "generatedAt",
+          "windowSeconds",
+          "coveredFrom",
+          "caughtUpAt",
+          "camps"
+        ],
+        "properties": {
+          "camps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KillCamp"
+            },
+            "description": "热的在前"
+          },
+          "caughtUpAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时"
+          },
+          "coveredFrom": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的击杀可能没有列出"
+          },
+          "generatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计算时间（秒级时间戳），也是窗口的终点"
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "往前看了多少秒"
+          }
+        }
+      },
+      "KillDrops": {
+        "type": "object",
+        "description": "近期的疑似投送，按击杀推断。没有列出的星系不代表安全；次数多的星系也可能只是跳的船多。",
+        "required": [
+          "generatedAt",
+          "windowSeconds",
+          "coveredFrom",
+          "systems"
+        ],
+        "properties": {
+          "coveredFrom": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从这个时间（秒）起的击杀是完整的；晚于窗口起点时，次数可能偏少"
+          },
+          "generatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计算时间（秒级时间戳），也是窗口的终点"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemDrops"
+            }
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "往前看了多少秒"
+          }
+        }
+      },
       "KillFitItem": {
         "type": "object",
         "required": [
@@ -2827,13 +3224,19 @@
           "kills",
           "npcKills",
           "podKills",
-          "value"
+          "value",
+          "militiaKills"
         ],
         "properties": {
           "kills": {
             "type": "integer",
             "format": "int64",
             "description": "全部击杀"
+          },
+          "militiaKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中参加势力战争的角色损失的舰船，不含逃生舱"
           },
           "npcKills": {
             "type": "integer",
@@ -3464,6 +3867,56 @@
           }
         }
       },
+      "NpcKills": {
+        "type": "object",
+        "description": "近 24 小时各星系被毁的 NPC 舰船（海盗、警察等），由每小时一份的数据相加。",
+        "required": [
+          "from",
+          "to",
+          "hours",
+          "systems"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "description": "算进来的最早时间，秒级时间戳"
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int64",
+            "description": "这段时间里实际有几个小时的数据；不到 24 说明不完整"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NpcKillsSystem"
+            }
+          },
+          "to": {
+            "type": "integer",
+            "format": "int64",
+            "description": "算到什么时候，秒级时间戳"
+          }
+        }
+      },
+      "NpcKillsSystem": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "kills"
+        ],
+        "properties": {
+          "kills": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "PriceRequestItem": {
         "type": "object",
         "required": [
@@ -3921,6 +4374,67 @@
           }
         }
       },
+      "SovereigntyChange": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "新联盟占领的时间；只是失去主权的，是发现的时间（约 30 分钟核对一次）"
+          },
+          "fromAllianceId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "原来的联盟"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toAllianceId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "现在的联盟；没有表示失去后没有联盟占领"
+          }
+        }
+      },
+      "SovereigntyChanges": {
+        "type": "object",
+        "description": "记录到的主权变更，新的在前。",
+        "required": [
+          "from",
+          "checkedAt",
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SovereigntyChange"
+            }
+          },
+          "checkedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "上次核对的时间，秒级时间戳"
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从什么时候开始记录，秒级时间戳；最多保留 90 天"
+          }
+        }
+      },
       "StatsRequest": {
         "type": "object",
         "description": "批量统计请求。",
@@ -4047,6 +4561,31 @@
             "propertyNames": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SystemDrops": {
+        "type": "object",
+        "description": "一个星系近期的疑似投送。",
+        "required": [
+          "systemId",
+          "drops",
+          "lastAt"
+        ],
+        "properties": {
+          "drops": {
+            "type": "integer",
+            "description": "几次；同一星系相隔不到 15 分钟的击杀算一次",
+            "minimum": 0
+          },
+          "lastAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "最近一次的时间（秒级时间戳）"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

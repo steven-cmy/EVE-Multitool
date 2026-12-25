@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planChain } from '../chain';
-import { colonyValue, estimateColonies, summarizeColony, type EsiPlanetDetail } from '../colony';
+import { estimateColonies } from '@/shared/planetary/estimate';
+import { colonyValue, summarizeColony, type EsiPlanetDetail } from '../colony';
 import { cycleYield } from '../extractor';
 import { buildSystemPlanetIndex, presentKeys, sumCounts, systemsWithinJumps, systemsWithinLy } from '../systems';
 import { graph, idOf } from './helpers';

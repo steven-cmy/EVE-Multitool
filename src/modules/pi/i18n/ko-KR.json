@@ -60,7 +60,6 @@
       "profitDay": "이익 / 일",
       "perColony": "식민지당 이익 / 시간 (추정)",
       "missingPrice": "일부 가격이 없습니다(이 시장에 주문 없음). 해당 품목은 계산에 포함하지 않았습니다.",
-      "loadingPrices": "가격 불러오는 중…",
       "facilities": "필요한 공장: 기본 {basic}, 고급 {advanced}, 첨단 {highTech}; 추출 제어 장치 {ecus}개.",
       "load": " 부하 약 CPU {cpu} tf, 전력 {power} MW (링크 제외).",
       "cover": " 모든 P0를 충족하는 행성 종류: {planets}.",
@@ -172,6 +171,14 @@
       "viewFlow": "흐름도",
       "viewTable": "표",
       "shippedShort": "운송"
+    },
+    "want": {
+      "need": "생산 계획에 {name} × {n} 필요",
+      "days": "며칠 안에 생산",
+      "planets": "행성 약 {n}개 필요, 스킬 한도 {max}개",
+      "tooMany": "행성 약 {n}개가 필요하지만 한도는 {max}개입니다. 기간을 늘리세요.",
+      "back": "계획에 사용",
+      "add": "생산 계획에 추가"
     }
   }
 }

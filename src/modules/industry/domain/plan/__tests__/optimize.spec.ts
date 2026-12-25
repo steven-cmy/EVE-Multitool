@@ -15,7 +15,7 @@ import { T, fakeBook, fakeEnv, fakePrices } from './world';
 
 const prices = fakePrices();
 const noTax = { salesTax: 0, brokerFee: 0 };
-const costOf = (plan: ResolvedPlan) => summarizePlan(plan, prices, prices, noTax).totalCost;
+const costOf = (plan: ResolvedPlan) => summarizePlan(plan, prices, prices, noTax).goodsCost;
 
 const input = (extra: Partial<OptimizeInput> = {}): OptimizeInput => ({
   targets: [
@@ -116,25 +116,13 @@ describe('optimize（动态规划）', () => {
     expect(time.methods.get(T.component)).toBe('buy');
   });
 
-  it('maxProfit：把任务小时折成钱，价值足够高时少造', () => {
-    const cheap = optimize(input({ objective: 'maxProfit', slotHourValue: 0 }));
-    const dear = optimize(input({ objective: 'maxProfit', slotHourValue: 1e9 }));
+  it('minCost 填了任务小时价值：把任务小时折成钱，价值足够高时少造', () => {
+    const cheap = optimize(input({ objective: 'minCost', slotHourValue: 0 }));
+    const dear = optimize(input({ objective: 'minCost', slotHourValue: 1e9 }));
     expect(dear.plan.totalSeconds).toBeLessThanOrEqual(cheap.plan.totalSeconds);
     expect([...dear.methods.values()].filter((m) => m === 'build').length).toBeLessThanOrEqual(
       [...cheap.methods.values()].filter((m) => m === 'build').length,
     );
-  });
-
-  it('maxIskPerHour：每任务小时利润不低于 minCost 方案', () => {
-    const revenue = 3 * 100_000 + 2 * 2_000;
-    const score = (plan: ResolvedPlan) => ({
-      profit: revenue - costOf(plan),
-      seconds: plan.totalSeconds,
-    });
-    const perHour = (plan: ResolvedPlan) => (plan.totalSeconds > 0 ? (score(plan).profit / plan.totalSeconds) * 3600 : -Infinity);
-    const byCost = optimize(input({ objective: 'minCost' }));
-    const byRate = optimize(input({ objective: 'maxIskPerHour', score }));
-    expect(perHour(byRate.plan)).toBeGreaterThanOrEqual(perHour(byCost.plan) - 1e-6);
   });
 
   it('不收敛时给 iterations 警告（把上限压到 1 次）', () => {
@@ -168,9 +156,10 @@ describe('T2 发明链：买 / 发明、T1 买 / 拷贝、解码器', () => {
     expect(dearBuy.plan.inventions).toHaveLength(1);
   });
 
-  it('T2 选「买」但没填价格时仍按发明算（没有价格不能买）', () => {
+  it('T2 选「买」但没有价格时照样按买算，成本是未知，不悄悄换成发明', () => {
     const result = optimize(input({ ...frigate, invention: inv({ t2: 'buy' }) }));
-    expect(result.inventions.get(T.frigate)?.t2).toBe('invent');
+    expect(result.inventions.get(T.frigate)?.t2).toBe('buy');
+    expect(result.plan.nodes.get(T.frigate)!.bpcPurchase?.total).toBeNaN();
   });
 
   it('T1 BPC：买价低于自己拷贝的成本 → 买；选「拷贝」则不用买', () => {

@@ -11,7 +11,7 @@ import {
   npcStationTax,
   reprocessBatchOutput,
   type ReprocessParams,
-} from '@/modules/reprocess/domain/yield';
+} from '@/shared/refining/yield';
 
 const dir = join(process.cwd(), 'src/modules/industry/domain/__tests__/fixtures/industry');
 

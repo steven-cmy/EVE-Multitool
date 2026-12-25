@@ -60,7 +60,6 @@
       "profitDay": "Beneficio / día",
       "perColony": "Beneficio por colonia / h (estimación)",
       "missingPrice": "Faltan algunos precios (sin órdenes en este mercado); esos artículos no se cuentan.",
-      "loadingPrices": "Cargando precios…",
       "facilities": "Fábricas necesarias: {basic} básicas, {advanced} avanzadas, {highTech} de alta tecnología; {ecus} unidades de control de extracción.",
       "load": " Carga ≈ {cpu} tf de CPU, {power} MW de energía (sin enlaces).",
       "cover": " Tipos de planeta que cubren todo el P0: {planets}.",
@@ -172,6 +171,14 @@
       "viewFlow": "Diagrama",
       "viewTable": "Tabla",
       "shippedShort": "Enviado"
+    },
+    "want": {
+      "need": "El plan de producción necesita {name} × {n}",
+      "days": "Días para producirlo",
+      "planets": "Hacen falta unos {n} planetas; tus habilidades permiten {max}",
+      "tooMany": "Hacen falta unos {n} planetas pero solo puedes tener {max}. Da más días.",
+      "back": "Usar en el plan",
+      "add": "Añadir al plan de producción"
     }
   }
 }

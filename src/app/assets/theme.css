@@ -53,7 +53,14 @@
   /* 形状 */
   --radius: 2px;
   --clip: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
-  --clip-sm: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  --clip-sm: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
 
   /* 间距（4 的阶梯 + 2/6/10） */
   --s1: 2px;
@@ -81,7 +88,8 @@
     'Eve Sans Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
     'Noto Sans JP', 'Noto Sans KR', Meiryo, 'Yu Gothic', 'Malgun Gothic', 'Segoe UI', Arial,
     system-ui, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace;
+  --font-mono:
+    ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace;
 
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --topbar-h: 5.4rem; /* 宽屏顶栏高度：fitdle 约 75.6px（14px 根字号下），上下各 10px 内边距 */
@@ -228,6 +236,15 @@ hr {
   flex: 1 0 0;
   min-height: 460px;
   padding-bottom: var(--s4);
+}
+
+/* 铺满整个窗口的页面（星图的全屏模式）：不留边，页头和页脚收起，版权说明由页面自己写 */
+.shell > .content:has(> .page-fill.bleed) {
+  min-height: 0;
+  padding: 0;
+}
+.shell:has(> .content > .page-fill.bleed) > :not(.content) {
+  display: none;
 }
 
 /* 内容更多、需要更高的页面（总览编辑器） */
@@ -1062,6 +1079,53 @@ hr {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ---------- 正在重算 ---------- */
+
+/* 转圈：只用 transform 和 opacity，这两样不靠页面主线程，算得正忙时也照样转；0.2 秒内算完的不闪 */
+.busy-ring,
+.busy-values.is-busy .busy-num::after {
+  box-sizing: border-box;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--accent, currentColor);
+  border-radius: 50%;
+  animation:
+    busy-in 0.12s linear 0.2s backwards,
+    busy-turn 0.8s linear infinite;
+  will-change: transform;
+}
+@keyframes busy-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes busy-in {
+  from {
+    opacity: 0;
+  }
+}
+.busy-ring {
+  display: block;
+  width: 52px;
+  aspect-ratio: 1;
+  border-width: 5px;
+}
+/* 单个数字：外层 busy-values，算的时候加 is-busy；数字留在原位变淡，转圈叠在上面，不占位置 */
+.busy-num {
+  position: relative;
+}
+.busy-values.is-busy .busy-num > * {
+  opacity: 0.3;
+  transition: opacity 0.15s linear 0.2s;
+}
+.busy-values.is-busy .busy-num::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 1.5em;
+  height: 1.5em;
+  margin: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

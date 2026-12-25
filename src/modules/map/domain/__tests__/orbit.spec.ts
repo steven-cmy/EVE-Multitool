@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cameraAxes,
   clipNear,
+  compassTurn,
   distance,
   formatDistance,
   length,
@@ -16,6 +17,14 @@ import {
 
 const view = { width: 800, height: 600 };
 const top: Camera = { target: [0, 0, 0], yaw: 0, pitch: Math.PI / 2, distance: 1e12 };
+it('罗盘的角度和北方在画面上的方向一致', () => {
+  for (const yaw of [0, 0.5, -2, 5]) {
+    const { right, up } = cameraAxes({ ...top, yaw });
+    const angle = (Math.atan2(right[2], up[2]) * 180) / Math.PI;
+    expect(compassTurn({ ...top, yaw })).toBeCloseTo(angle);
+  }
+});
+
 const screen = (camera: Camera, point: Vec3) => toScreen(toCamera(camera)(point), view);
 
 describe('相机', () => {

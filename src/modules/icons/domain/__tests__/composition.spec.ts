@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  badgeNames,
+  badgePath,
+  isUnpublishedBadge,
   classicPath,
   classicResult,
   composePath,
@@ -80,12 +83,56 @@ describe('图标组合的地址', () => {
     ]);
   });
 
+  it('蓝图拷贝图用原有的 _bpc 链接，可以加角标，不能再加图层或混用两套角标', () => {
+    const copy = make({ icon: 691, copy: true });
+    expect(classicPath(copy, true)).toBe('/clean/691_64_bpc.png');
+    const badges: Composition['badges'] = { meta: { set: 'new', name: 't2' } };
+    expect(classicResult({ ...copy, badges }, true)).toEqual({
+      path: '/clean/691_64_bpc.png?add=meta-t2&badges=new',
+      blocked: [],
+    });
+    expect(classicPath({ ...copy, background: 'bpc', overlay: 'bpc' }, true)).toBeUndefined();
+    const mixed = { ...badges, clone: { set: 'old', name: 'alpha' } as const };
+    expect(classicResult({ ...copy, overlay: 'bpo', badges: mixed }, true)).toEqual({
+      blocked: ['copyLayers', 'mixedBadges'],
+    });
+  });
+
   it('画不出东西的组合', () => {
     const badges: Composition['badges'] = { meta: { set: 'old', name: 't1' } };
     expect(isDrawable(make({ icon: undefined }))).toBe(false);
     expect(isDrawable(make({ icon: undefined, badges: { meta: undefined } }))).toBe(false);
     expect(isDrawable(make({ icon: undefined, overlay: 'bpo', badges }))).toBe(false);
     expect(isDrawable(make({ icon: undefined, badges }))).toBe(true);
+  });
+});
+
+describe('角标', () => {
+  it('只选一个角标时给出角标原图的地址，未发布的也一样', () => {
+    const path = (query: Record<string, string>) => badgePath(parseComposition(query));
+    expect(path({ icon: 'none', badges: 'new:meta-t4' })).toBe('/badges/new/meta-t4.png');
+    expect(path({ icon: 'none', badges: 'old:meta-early-t1' })).toBe(
+      '/badges/old/meta-early-t1.png',
+    );
+    expect(path({ icon: 'none', badges: 'new:meta-t4,new:clone-omega' })).toBeUndefined();
+    expect(path({ icon: '34', badges: 'new:meta-t4' })).toBeUndefined();
+    expect(path({ icon: 'none', background: 'bpo', badges: 'new:meta-t4' })).toBeUndefined();
+  });
+
+  it('未发布的角标排在每一行的最后', () => {
+    for (const set of ['old', 'new'] as const) {
+      const flags = badgeNames(set, 'meta').map(isUnpublishedBadge);
+      expect(flags.indexOf(true)).toBeGreaterThan(flags.lastIndexOf(false));
+    }
+  });
+
+  it('T4 两套都有，最早的科技等级图案只在旧版里', () => {
+    expect(badgeNames('new', 'meta')).toContain('t4');
+    expect(badgeNames('old', 'meta')).toEqual(expect.arrayContaining(['t4', 'early-t1']));
+    expect(badgeNames('new', 'meta')).not.toContain('early-t1');
+    const parse = (badges: string) => parseComposition({ badges }).badges.meta;
+    expect(parse('old:meta-early-t2')).toEqual({ set: 'old', name: 'early-t2' });
+    expect(parse('new:meta-early-t2')).toBeUndefined();
   });
 });
 
@@ -99,6 +146,8 @@ describe('页面网址', () => {
       size: '256',
     };
     expect(compositionQuery(parseComposition(query))).toEqual(query);
+    const copy = { icon: '691', look: 'copy', size: '128' };
+    expect(compositionQuery(parseComposition(copy))).toEqual(copy);
     const bad = {
       icon: '-3',
       background: 'xl',

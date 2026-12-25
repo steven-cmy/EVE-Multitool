@@ -109,7 +109,7 @@ watch(
   gap: var(--s2);
   align-items: center;
   padding: var(--s2) 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .kill-main,
 .kill-side {

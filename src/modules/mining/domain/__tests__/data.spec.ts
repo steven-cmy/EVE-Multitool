@@ -18,7 +18,7 @@ vi.mock('@/core/sde', () => ({
 const items = vi.hoisted(() => ({
   rows: [] as unknown[],
 }));
-vi.mock('@/modules/reprocess/domain/data', () => ({
+vi.mock('@/shared/refining/data', () => ({
   loadGroupItems: async () => items.rows,
 }));
 

@@ -24,6 +24,7 @@ import { generatorHash, generatorOutdated, writeGeneratorStamp } from './sdeGene
 const REQUIRED = [
   'index.json',
   'types-search.json',
+  'types-unpublished.json',
   'systems-search.json',
   'fitting-index.json',
   'type-relations.json',
@@ -32,10 +33,14 @@ const REQUIRED = [
   'lists.json',
   'rigs.json',
   'gates.json',
+  'gate-positions.json',
   'system-positions.json',
   'npc-null-systems.json',
   'system-positions-2d.json',
   'map-universe.json',
+  'map-character.json',
+  'map-landmarks.json',
+  'region-descriptions.json',
   'wormholes.json',
   'starbases.json',
 ];

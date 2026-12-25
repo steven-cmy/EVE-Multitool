@@ -54,6 +54,8 @@ describe('模块清单', () => {
     expect(getTypeTabs().map((t) => t.key)).toEqual([
       'usedBy',
       'usedWith',
+      'refinesInto',
+      'refinedFrom',
       'lpOffers',
       'industry',
       'process',

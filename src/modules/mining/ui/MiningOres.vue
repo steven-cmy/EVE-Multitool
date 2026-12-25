@@ -21,15 +21,17 @@
       {{ $t('mining.table.refineNote', { yield: yieldPercent, tax: taxPercent }) }}
       <router-link to="/reprocess">{{ $t('mining.table.openReprocess') }}</router-link>
     </p>
+    <PlanRequest v-if="request && wanted" :request="request" :name="wanted.name" :per-hour="wanted.perHour" ore />
+    <BusyArea :busy="loading">
     <n-data-table
       :single-line="false"
       :columns="columns"
       :data="visibleRows"
-      :loading="loading"
       :scroll-x="scrollX"
       :row-key="(row: Row) => row.typeId"
       :row-class-name="(row: Row) => (isFocusRow(row) ? 'row-focus' : '')"
-    />
+    ><template v-if="loading" #empty><span /></template></n-data-table>
+    </BusyArea>
   </template>
 </template>
 
@@ -42,12 +44,15 @@ import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/price
 import i18n from '@/core/i18n';
 import { useLanguageStore } from '@/core/settings/LanguageStore.ts';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import MinerBreakdown from '@/modules/mining/ui/MinerBreakdown.vue';
 import type { FleetCrystal, FleetOreRate } from '@/modules/mining/domain/fleet';
 import { basisPrice, type PriceBasis } from '@/shared/market/priceBasis';
 import { loadOreRows, type OreRow } from '@/modules/mining/domain/data';
 import { computeOreValue, haulTripsPerHour, type OreValue } from '@/modules/mining/domain/engine';
+import type { SupplyRequest } from '@/modules/industry';
+import PlanRequest from '@/modules/mining/ui/PlanRequest.vue';
 import { listOreGroups } from '@/modules/reprocess';
 import { refinedValuePerUnit } from '@/modules/reprocess';
 
@@ -59,6 +64,8 @@ const props = defineProps({
   stationId: { type: Number, required: false, default: undefined },
   priceBasis: { type: String as PropType<PriceBasis>, required: true },
   rate: { type: Object as PropType<FleetOreRate | undefined>, required: false, default: undefined },
+  /** 生产计划要的数量 */
+  request: { type: Object as PropType<SupplyRequest | undefined>, required: false, default: undefined },
   /** 从物品详情页跳来时要定位的矿石 typeID（压缩矿会映射到原矿那一行） */
   focusTypeId: { type: Number, required: false, default: undefined },
   /** 精炼产率与税率（百分数） */
@@ -181,6 +188,15 @@ const rows = computed<Row[]>(() => {
   });
 });
 
+/** 计划要的是压缩矿：原矿的产量换成压缩后的 */
+const wanted = computed(() => {
+  const row = props.request && rows.value.find((entry) => entry.compressedTypeId === props.request!.typeID);
+  const source = row && oreRows.value.find((entry) => entry.raw.typeID === row.typeId);
+  return row && source?.compressed
+    ? { name: pickLocale(source.compressed.type.name, lang.value), perHour: row.value.rawUnitsPerHour * source.compressedPerRaw }
+    : undefined;
+});
+
 const isFocusRow = (row: Row) =>
   props.focusTypeId !== undefined &&
   (row.typeId === props.focusTypeId || row.compressedTypeId === props.focusTypeId);
@@ -220,18 +236,22 @@ const loadPrices = async () => {
 };
 
 // 平铺：一次载入当前类别下所有矿石组，分组只是过滤
+let turn = 0;
 const loadAll = async () => {
+  const mine = ++turn;
   loading.value = true;
   try {
     const ids = groupOptions.value.map((option) => option.value);
     const lists = await Promise.all(ids.map((id) => loadOreRows(id)));
+    // 又换了类别：旧的不要盖住新的
+    if (mine !== turn) return;
     oreRows.value = lists.flat().sort((a, b) => a.raw.typeID - b.raw.typeID);
     await loadPrices();
     error.value = undefined;
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (mine === turn) error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loading.value = false;
+    if (mine === turn) loading.value = false;
   }
 };
 

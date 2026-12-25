@@ -19,6 +19,7 @@
             :title="schematicTitle"
             :rows="schematicRows"
             :blueprint-type-i-d="blueprint?.blueprintTypeID"
+            :blueprint-copy="isBpc"
             :runs="jobPlan.perJob[0] ?? runs"
             :max-runs="jobPlan.maxRunsPerJob"
             :max-runs-label="i18n.t('industry.maxRuns')"
@@ -33,10 +34,11 @@
             :jobs-used="result ? jobPlan.jobs : 0"
             :jobs-max="slotMax"
             :system-name="systemLabel || undefined"
-            :input-label="basisLabel(materialBasis)"
-            :output-label="basisLabel(productBasis)"
+            :input-label="stockLabel"
+            :output-label="productBasisLabel"
             :payer-label="payerLabel"
             :can-start="Boolean(blueprint && productType)"
+            :readiness="readiness"
             @open-facilities="openFacilities"
             @open-blueprints="openBlueprints"
             @start="addToPlan"
@@ -47,6 +49,7 @@
             @appraise="onAppraise"
           />
         </div>
+        <ReadinessBar :rows="schematicRows" :readiness="readiness" />
 
         <nav class="industry-tabs">
           <button
@@ -64,14 +67,6 @@
             @click="industryTab = 'facilities'"
           >
             {{ i18n.t('industry.tabs.facilities') }}
-          </button>
-          <button
-            type="button"
-            class="eve-tab"
-            :class="{ 'is-active': industryTab === 'jobs' }"
-            @click="industryTab = 'jobs'"
-          >
-            {{ i18n.t('industry.tabs.jobs') }}
           </button>
           <button
             type="button"
@@ -117,14 +112,14 @@
           <n-alert v-if="error" type="error" :title="i18n.t('types.loadFailed')">{{
             error
           }}</n-alert>
-          <n-alert v-else-if="!loadingProduct && !blueprint" type="info">
+          <n-alert v-else-if="!loadingProduct && productType && !blueprint" type="info">
             {{ i18n.t('industry.noBlueprint') }}
           </n-alert>
 
           <n-skeleton v-if="loadingProduct" text :repeat="4" />
 
           <template v-if="result && blueprint">
-            <div class="industry-cards">
+            <div class="industry-cards busy-values" :class="{ 'is-busy': priced.loading.value }">
               <div class="industry-card">
                 <span class="industry-card-title"
                   >{{ i18n.t('industry.jobCost') }} <FormulaTag formula="manufacturing.jobCost"
@@ -159,19 +154,38 @@
               </div>
 
               <div class="industry-card">
-                <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
-                <b class="industry-stat num" :class="{ 'is-negative': result.profit < 0 }">
-                  <PriceText :value="result.profit" />
-                </b>
+                <span class="industry-card-title">{{ i18n.t('plan.opt.cost') }}</span>
+                <b class="industry-stat num busy-num"><PriceText :value="result.materialCost + result.jobCost" /></b>
+                <span class="industry-card-note">
+                  {{ i18n.t('plan.noSell.unit') }}
+                  <PriceText inline :value="(result.materialCost + result.jobCost) / (result.baseQuantity * runs)" />
+                </span>
                 <span class="industry-card-note">
                   {{ i18n.t('industry.materialCost') }}
                   <PriceText inline :value="result.materialCost" />
                 </span>
+              </div>
+
+              <div class="industry-card">
+                <span class="industry-card-title">{{ i18n.t('industry.profit') }}</span>
+                <b class="industry-stat num busy-num" :class="{ 'is-negative': result.profit < 0 }">
+                  <PriceText :value="result.profit" />
+                </b>
+                <span v-if="productType" class="industry-card-note">
+                  {{ i18n.t('reaction.profit.productPrice') }}
+                  <PriceCell
+                    :type-id="productType.typeID"
+                    :name="productName"
+                    :item="priced.items.products.value.get(productType.typeID)"
+                    :loading="priced.loading.value"
+                  />
+                </span>
+                <span v-if="!priced.loading.value && Number.isNaN(result.productValue)" class="industry-card-note">{{ i18n.t('plan.noSell.need') }}</span>
                 <span class="industry-card-note">
                   {{
                     i18n.t('industry.salesFees', {
-                      tax: setup.salesTaxPercent,
-                      broker: brokerApplies ? setup.brokerPercent : 0,
+                      tax: fees.salesTaxPercent.value,
+                      broker: fees.brokerPercent.value,
                     })
                   }}
                   <PriceText inline :value="result.fees" />
@@ -180,7 +194,7 @@
 
               <div class="industry-card">
                 <span class="industry-card-title">{{ i18n.t('industry.perHour') }}</span>
-                <b class="industry-stat num" :class="{ 'is-negative': (result.perHour ?? 0) < 0 }">
+                <b class="industry-stat num busy-num" :class="{ 'is-negative': (result.perHour ?? 0) < 0 }">
                   <PriceText v-if="result.perHour !== undefined" :value="result.perHour" />
                   <template v-else>—</template>
                 </b>
@@ -224,30 +238,38 @@
                 <n-button size="tiny" class="industry-copy" @click="copyShoppingList">{{
                   i18n.t('industry.copyList')
                 }}</n-button>
+                <n-button size="tiny" @click="openPrices">{{ i18n.t('prices.settings') }}</n-button>
                 <span v-if="listCopied" class="industry-card-note">{{
                   i18n.t('industry.tree.copied')
                 }}</span>
               </h3>
-              <div class="industry-material-grid">
-                <div
-                  v-for="material in result.materials"
-                  :key="material.typeID"
-                  class="industry-material"
-                  :class="{ 'is-missing': !materialPrices.has(material.typeID) }"
-                  :title="materialTooltip(material)"
-                >
-                  <TypeImage :typeid="material.typeID" />
-                  <span class="industry-material-qty num">{{
-                    formatCompact(material.quantity)
-                  }}</span>
-                  <TypeLabel
-                    class="industry-material-name"
-                    :type-id="material.typeID"
-                    :name="materialName(material.typeID)"
-                    :icon="false"
-                  />
-                </div>
-              </div>
+              <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
+                <table class="bp-table">
+                  <thead>
+                    <tr>
+                      <th>{{ i18n.t('reaction.item') }}</th>
+                      <th class="num">{{ i18n.t('reaction.quantity') }}</th>
+                      <th class="num">{{ i18n.t('reaction.unitPrice') }}</th>
+                      <th class="num">{{ i18n.t('reaction.cost') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="material in result.materials" :key="material.typeID">
+                      <td><TypeLabel :type-id="material.typeID" :name="materialName(material.typeID)" /></td>
+                      <td class="num">{{ material.quantity.toLocaleString(lang) }}</td>
+                      <td class="num">
+                        <PriceCell
+                          :type-id="material.typeID"
+                          :name="materialName(material.typeID)"
+                          :item="priced.items.materials.value.get(material.typeID)"
+                          :loading="priced.loading.value"
+                        />
+                      </td>
+                      <td class="num"><PriceText :value="material.quantity * priceOrNaN(materialPrices, material.typeID)" /></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div></BusyArea>
               <p class="industry-card-note">{{ i18n.t('industry.roundingNote') }}</p>
             </div>
           </template>
@@ -255,137 +277,17 @@
 
         <section v-show="industryTab === 'facilities'" class="industry-tab-panel">
           <IndustrySetup :api="industry" :product="productInfo" />
-          <MarketLocationPicker />
-          <div class="industry-controls">
-            <div class="industry-field">
-              <span>{{ i18n.t('industry.materialPrice') }}</span>
-              <PriceBasisPicker v-model="materialBasis" />
-            </div>
-            <div class="industry-field">
-              <span>{{ i18n.t('industry.productPrice') }}</span>
-              <PriceBasisPicker v-model="productBasis" />
-            </div>
-          </div>
+          <PriceSettingsCard
+            :prices="priced"
+            :materials="baseMaterials.map((material) => material.typeID)"
+            :products="productType ? [productType.typeID] : []"
+            :name-of="pricedName"
+            :fees="fees"
+          />
         </section>
 
-        <section v-show="industryTab === 'jobs'" class="industry-tab-panel">
-          <div class="industry-tree" v-if="productType">
-            <div class="industry-tree-head">
-              <h3>{{ i18n.t('industry.tree.title') }}</h3>
-              <span v-if="tree" class="industry-tree-total num"
-                ><PriceText :value="tree.totalCost"
-              /></span>
-              <n-button v-if="tree" size="tiny" @click="copyPurchases">{{
-                i18n.t('industry.tree.copy')
-              }}</n-button>
-              <span v-if="treeCopied" class="industry-card-note">{{
-                i18n.t('industry.tree.copied')
-              }}</span>
-            </div>
-
-            <div class="industry-tree-controls">
-              <label
-                >{{ i18n.t('industry.tree.depth') }}
-                <n-input-number v-model:value="treeDepth" size="tiny" :min="1" :max="6" />
-              </label>
-              <label
-                >ME
-                <n-input-number v-model:value="treeMe" size="tiny" :min="0" :max="10" />
-              </label>
-              <label
-                >TE
-                <n-input-number v-model:value="treeTe" size="tiny" :min="0" :max="20" />
-              </label>
-              <n-button
-                size="tiny"
-                type="primary"
-                :loading="treeLoading"
-                @click="buildManufacturingTree"
-              >
-                {{ i18n.t('industry.tree.build') }}
-              </n-button>
-              <span v-if="treeError" class="industry-card-note is-negative">{{ treeError }}</span>
-            </div>
-
-            <div v-if="tree" class="industry-tree-list">
-              <div
-                v-for="row in treeRows"
-                :key="row.key"
-                class="industry-tree-row"
-                :style="{ paddingLeft: `${row.depth * 18}px` }"
-              >
-                <span class="industry-tree-name">
-                  {{ row.leaf ? '🛒' : '🏭' }}
-                  <TypeLabel :type-id="row.typeID" :name="treeName(row.typeID)" :icon="false" />
-                </span>
-                <span class="num">×{{ row.quantity }}</span>
-                <span v-if="row.extra > 0" class="industry-tree-extra">
-                  {{ i18n.t('industry.tree.extra', { count: row.extra }) }}
-                </span>
-                <span class="num industry-tree-cost"><PriceText :value="row.cost" /></span>
-              </div>
-            </div>
-
-            <div v-if="tree && tree.purchases.length > 0" class="industry-tree-purchases">
-              <h4>{{ i18n.t('industry.tree.purchases') }}</h4>
-              <div v-for="entry in tree.purchases" :key="entry.typeID" class="industry-tree-row">
-                <span class="industry-tree-name"
-                  ><TypeLabel :type-id="entry.typeID" :name="treeName(entry.typeID)" :icon="false"
-                /></span>
-                <span class="num">×{{ entry.quantity }}</span>
-                <span class="num industry-tree-cost"><PriceText :value="entry.cost" /></span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section v-show="industryTab === 'research'" class="industry-tab-panel">
-          <div class="industry-tree industry-esi-bp">
-            <div class="industry-tree-head">
-              <h3>{{ i18n.t('industry.esiBp.title') }}</h3>
-            </div>
-            <div class="industry-tree-controls">
-              <n-input
-                v-model:value="esiBpToken"
-                size="tiny"
-                type="password"
-                :placeholder="i18n.t('fitting.editor.esi.token')"
-                class="industry-token"
-              />
-              <n-input-number
-                v-model:value="esiBpCharacterID"
-                size="tiny"
-                :placeholder="i18n.t('fitting.editor.esi.character')"
-              />
-              <n-button size="tiny" :loading="esiBpLoading" @click="fetchEsiBlueprints">
-                {{ i18n.t('industry.esiBp.fetch') }}
-              </n-button>
-              <span v-if="esiBpError" class="industry-card-note is-negative">{{ esiBpError }}</span>
-            </div>
-            <div v-if="esiBpList.length > 0" class="industry-tree-list">
-              <div
-                v-for="entry in esiBpList.slice(0, 100)"
-                :key="entry.item_id"
-                class="industry-tree-row"
-              >
-                <span class="industry-tree-name"
-                  ><TypeLabel
-                    :type-id="entry.type_id"
-                    :name="String(esiBpNames.get(entry.type_id) ?? entry.type_id)"
-                    :icon="false"
-                /></span>
-                <span class="num"
-                  >ME{{ entry.material_efficiency }} / TE{{ entry.time_efficiency }}</span
-                >
-                <span class="num"
-                  >{{ i18n.t('industry.runs') }} {{ entry.runs === -1 ? '∞' : entry.runs }}</span
-                >
-                <n-button size="tiny" @click="useEsiBlueprint(entry)">{{
-                  i18n.t('industry.esiBp.use')
-                }}</n-button>
-              </div>
-            </div>
-          </div>
+        <section v-if="industryTab === 'research'" class="industry-tab-panel">
+          <OwnedBlueprints activity="manufacturing" :name-of="typeNames.nameOf" redirect="/industry" @pick="useOwnedBlueprint" />
         </section>
       </template>
     </div>
@@ -408,6 +310,7 @@ import { useInventionSource } from '@/modules/industry/store/useInventionSource'
 import { planLocation } from '@/modules/industry/domain/plan/entry';
 import { slotCounts, type SlotSkillIds } from '@/modules/industry/domain/plan/slots';
 import { loadSlotSkillIds } from '@/modules/industry/store/usePlanCrew';
+import { useJobReadiness } from '@/modules/industry/store/useJobReadiness';
 import { nextTick } from 'vue';
 import { inventionLocation } from '@/modules/industry/domain/jobs/invention/entry';
 import { parseIndustryImport, type IndustryImport } from '@/modules/industry/domain/importLink';
@@ -421,18 +324,21 @@ import {
 } from '@/core/industry';
 import type { SdeSearchRow } from '@/core/sde';
 import { getGroup, getType, pickLocale, type SdeType } from '@/core/sde';
-import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
+import ReadinessBar from '@/modules/industry/ui/schematic/ReadinessBar.vue';
+import { useSiteLabels } from '@/modules/industry/store/useSiteLabels';
 import IndustrySetup from '@/modules/industry/ui/IndustrySetup.vue';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
-import TypeImage from '@/shared/type/TypeImage.vue';
 import PriceText from '@/shared/price/PriceText.vue';
-import { formatPrice } from '@/shared/price/format';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import TypePicker from '@/shared/type/TypePicker.vue';
-import MarketLocationPicker from '@/shared/market/MarketLocationPicker.vue';
-import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';
-import { basisPrice, parsePriceBasis, type PriceBasis } from '@/shared/market/priceBasis';
+import PriceCell from '@/modules/industry/ui/price/PriceCell.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
+import { usePriceStore } from '@/modules/industry/store/PriceStore';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import '@/modules/industry/ui/blueprint/blueprint.css';
 import type { ActivityKey, IndustryActivity } from '@/modules/industry/ui/IndustryActivityBar.vue';
 import IndustrySchematic, {
   type SchematicRow,
@@ -440,17 +346,14 @@ import IndustrySchematic, {
 } from '@/modules/industry/ui/IndustrySchematic.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
 import {
   ADVANCED_INDUSTRY_SKILL_TYPE_ID,
   ALPHA_TAX,
   INDUSTRY_SKILL_TYPE_ID,
   SCC_SURCHARGE,
-  STRUCTURE_TYPE_IDS,
 } from '@/modules/industry/domain/constants';
 import {
   computeManufacturing,
-  jobCost,
   jobTimeSeconds,
   manufacturingProfit,
   profitPerHour,
@@ -459,16 +362,12 @@ import {
   type ManufacturingInput,
   type ManufacturingResult,
 } from '@/modules/industry/domain/manufacturing';
-import { basisMethod, basisSide } from '@/shared/market/priceBasis';
 import type { RigProduct } from '@/modules/industry/domain/rigs';
-import {
-  buildTree,
-  formatPurchaseLine,
-  type BuildNode,
-  type BuildTreeResult,
-  type TreeBlueprint,
-} from '@/modules/industry/domain/buildTree';
-import { fetchCharacterBlueprints, type EsiBlueprint } from '@/core/esi/character';
+import { isOriginal } from '@/modules/industry/domain/plan/library';
+import { useTradeFees } from '@/modules/industry/store/useTradeFees';
+import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue';
+import type { EsiBlueprintRow } from '@/core/esi/characterData';
+import { useTypeNames } from '@/shared/type/useTypeNames';
 
 const i18n = useI18n();
 const router = useRouter();
@@ -481,7 +380,6 @@ const onAppraise = (items: { typeID?: number; name: string; quantity: number }[]
   emit('items:appraise', { items });
 };
 const langStore = useLanguageStore();
-const marketStore = useMarketStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const STORAGE_KEY = 'industry-params';
@@ -498,8 +396,6 @@ const te = ref(0);
 /** 蓝图副本：流程上限取副本剩余流程，不是蓝图原件的 SDE 上限（T2 发明产出的都是副本） */
 const isBpc = ref(false);
 const bpcRuns = ref(10);
-const materialBasis = ref<PriceBasis>('sellBest');
-const productBasis = ref<PriceBasis>('sellBest');
 
 const productCategoryID = ref(0);
 const productInfo = computed<RigProduct | undefined>(() =>
@@ -513,10 +409,8 @@ const productInfo = computed<RigProduct | undefined>(() =>
 );
 const industry = useIndustrySetup(productInfo);
 const { setup, structureBonuses, costIndex, adjustedPrices, rigFactors, level } = industry;
-const structureKind = computed(() => setup.structure);
 
 const materialTypes = ref<Map<number, SdeType>>(new Map());
-const stats = ref<Map<number, MarketStats>>(new Map());
 const loadingProduct = ref(false);
 const error = ref<string>();
 
@@ -524,16 +418,16 @@ const productName = computed(() =>
   productType.value ? pickLocale(productType.value.name, lang.value) : '',
 );
 
-const materialPrices = computed(() => {
-  const prices = new Map<number, number>();
-  for (const material of baseMaterials.value) {
-    const entry = stats.value.get(material.typeID);
-    if (entry) {
-      prices.set(material.typeID, basisPrice(entry, materialBasis.value));
-    }
-  }
-  return prices;
-});
+const priced = useIndustryPrices(
+  computed(() => [
+    ...baseMaterials.value.map((material) => material.typeID),
+    ...(productType.value ? [productType.value.typeID] : []),
+  ]),
+);
+const materialPrices = priced.prices.materials;
+const productPrices = priced.prices.products;
+const priceStore = usePriceStore();
+const pricedName = (typeID: number) => (typeID === productType.value?.typeID ? productName.value : materialName(typeID));
 
 /** 单个任务的流程数上限：BPC 取副本流程，否则取蓝图的 SDE maxProductionLimit */
 const runLimit = computed(() => (isBpc.value ? bpcRuns.value : maxRuns.value));
@@ -576,12 +470,12 @@ const splitText = computed(() => {
   return [...counts.entries()].map(([value, count]) => `${count} × ${value}`).join(' + ');
 });
 
-const onSchematicRuns = (value: number) => {
-  // 示意图的步进按“每个任务”的上限夹取；拆成多个任务时不改总流程数
-  if (jobPlan.value.jobs === 1) runs.value = value;
+const onSchematicRuns = (value: number, typed = false) => {
+  // 示意图的步进按“每个任务”的上限夹取；拆成多个任务时步进不改总流程数，直接输入才改
+  if (typed || jobPlan.value.jobs === 1) runs.value = value;
 };
 
-const brokerApplies = computed(() => basisSide(productBasis.value) === 'sell');
+const fees = useTradeFees((skillID) => level.value(skillID));
 
 type AggregatedResult = ManufacturingResult & {
   baseQuantity: number;
@@ -633,19 +527,23 @@ const result = computed<AggregatedResult | undefined>(() => {
       alphaTax: sum((part) => part.costBreakdown.alphaTax),
       total: sum((part) => part.costBreakdown.total),
     },
-    materialCost: sum((part) => part.materialCost),
+    // 有一种材料没有价格就不给总价，不把它当成 0
+    materialCost: baseMaterials.value.reduce(
+      (total, material) => total + (quantities.get(material.typeID) ?? 0) * priceOrNaN(materialPrices.value, material.typeID),
+      0,
+    ),
   };
 
   const productPrice = productType.value
-    ? basisPrice(stats.value.get(productType.value.typeID), productBasis.value)
+    ? priceOrNaN(productPrices.value, productType.value.typeID)
     : 0;
   const productValue = productPrice * baseQuantity.value * runs.value;
   const money = manufacturingProfit(
     productValue,
     computedResult.materialCost,
     computedResult.jobCost,
-    setup.salesTaxPercent / 100,
-    brokerApplies.value ? setup.brokerPercent / 100 : 0,
+    fees.rates.value.salesTax,
+    fees.brokerApplies.value ? fees.rates.value.brokerFee : 0,
   );
   const totalJobSeconds = sum((part) => part.timeSeconds);
 
@@ -669,7 +567,7 @@ const copyShoppingList = async () => {
   setTimeout(() => (listCopied.value = false), 2000);
 };
 
-const industryTab = ref<'blueprints' | 'facilities' | 'jobs' | 'research'>('blueprints');
+const industryTab = ref<'blueprints' | 'facilities' | 'research'>('blueprints');
 
 const industryActivity = ref<IndustryActivity>('manufacturing');
 /** typeID → 所属分类（用来把材料分到游戏里的三组） */
@@ -706,24 +604,13 @@ const classifyMaterial = (typeID: number): ManufacturingRowKey => {
   return 'items';
 };
 
-const unitPriceOf = (typeID: number): number | undefined => {
-  const entry = stats.value.get(typeID);
-  if (entry) {
-    const best = basisPrice(entry, materialBasis.value);
-    if (best > 0) {
-      return best;
-    }
-  }
-  return adjustedPrices.value.get(typeID);
-};
-
 const volumeOf = (typeID: number): number | undefined => materialTypes.value.get(typeID)?.volume;
 
 const makeTile = (typeID: number, quantity: number, name?: string): SchematicTile => ({
   typeID,
   quantity,
   name,
-  unitPrice: unitPriceOf(typeID),
+  unitPrice: materialPrices.value.get(typeID),
   volume: volumeOf(typeID),
 });
 
@@ -750,7 +637,7 @@ const SHIP_CATEGORY_ID = 6;
 
 const schematicTitle = computed(() => {
   if (!blueprint.value) {
-    return i18n.t('industry.pickProduct');
+    return '';
   }
   return `${productName.value} ${i18n.t('industry.blueprintSuffix')}`;
 });
@@ -762,7 +649,7 @@ const schematicProduct = computed(() => {
     name: productName.value,
     quantity: result.value ? result.value.baseQuantity * runs.value : 1,
     isShip: productCategoryID.value === SHIP_CATEGORY_ID,
-    unitPrice: typeID ? unitPriceOf(typeID) : undefined,
+    unitPrice: typeID ? productPrices.value.get(typeID) : undefined,
     volume: productType.value?.volume,
   };
 });
@@ -779,11 +666,6 @@ const schematicDuration = computed(() =>
 );
 
 const schematicCost = computed(() => result.value?.jobCost);
-
-const FACILITY_NPC_RENDER_TYPE_ID = 1529;
-const facilityTypeID = computed(
-  () => STRUCTURE_TYPE_IDS[structureKind.value] ?? FACILITY_NPC_RENDER_TYPE_ID,
-);
 
 // ---- 活动：制造留在本页的示意图里，其余活动是同一页里的面板（旧独立路由重定向到这里）----
 const activity = computed<ActivityId>(() => parseActivity(route.query));
@@ -834,8 +716,24 @@ const slotMax = computed(() =>
     ? undefined
     : slotCounts((id) => industry.level.value(id), slotSkillIds.value).manufacturing,
 );
-const basisLabel = (basis: PriceBasis) =>
-  `${i18n.t(`market.priceSide.${basisSide(basis)}`)} · ${i18n.t(`market.priceMethod.${basisMethod(basis)}`)}`;
+/** 开工条件：示意图的连线和悬停说明用 */
+const readiness = useJobReadiness(
+  industry,
+  computed(() =>
+    blueprint.value
+      ? {
+          skills: blueprint.value.activities.manufacturing?.skills ?? [],
+          blueprint: { typeID: blueprint.value.blueprintTypeID, need: 'any' as const, runs: runs.value },
+          pool: 'manufacturing' as const,
+          jobs: jobPlan.value.jobs,
+        }
+      : undefined,
+  ),
+);
+const productBasisLabel = computed(() => {
+  const { side, method } = priceStore.profile.products;
+  return `${i18n.t(`market.priceSide.${side}`)} · ${i18n.t(`market.priceMethod.${method}`)}`;
+});
 const payerLabel = computed(() => industry.profile.value?.name ?? i18n.t('reprocess.manualSkills'));
 const scrollToTabs = async () => {
   await nextTick();
@@ -845,16 +743,22 @@ const openFacilities = () => {
   industryTab.value = 'facilities';
   void scrollToTabs();
 };
+const openPrices = async () => {
+  industryTab.value = 'facilities';
+  await nextTick();
+  document.querySelector('.price-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
 const openBlueprints = () => {
   industryTab.value = 'blueprints';
   void scrollToTabs();
+  document.querySelector<HTMLInputElement>('.industry-product input')?.focus({ preventScroll: true });
 };
 /** 把当前这次计算加入生产计划：产物数量 = 每流程产量 × 流程数 */
 const addToPlan = () => {
   const typeID = productType.value?.typeID;
   if (!typeID) return;
   const quantity = result.value ? result.value.baseQuantity * runs.value : undefined;
-  void router.push(planLocation(typeID, quantity));
+  void router.push(planLocation(typeID, quantity, { me: me.value, te: te.value }));
 };
 // 示意图下方活动栏：材料 / 时间研究都进研究面板，用 kind 区分
 const onActivitySelect = (next: ActivityKey) => {
@@ -868,45 +772,11 @@ const systemLabel = computed(() => {
   return row ? systemRowName(row, lang.value) : '';
 });
 
-const facilityLabel = computed(() => {
-  const kind =
-    structureKind.value === 'npc'
-      ? i18n.t('industry.facilityNpc')
-      : structureKind.value.charAt(0).toUpperCase() + structureKind.value.slice(1);
-  return systemLabel.value ? `${systemLabel.value} - ${kind}` : kind;
-});
-
-/** 纯文本价格（title、示意图等不能放组件的地方）；页面里的价格一律用 PriceText */
-const formatIsk = (value: number): string => formatPrice(value, i18n.locale.value);
-
-const formatCompact = (value: number): string => {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 10_000) return `${(value / 1_000).toFixed(2)}K`;
-  return value.toLocaleString(lang.value);
-};
+const { facilityLabel, facilityTypeID, stockLabel } = useSiteLabels(() => 'engineering', systemLabel);
 
 const materialName = (typeID: number): string => {
   const type = materialTypes.value.get(typeID);
   return type ? pickLocale(type.name, lang.value) : String(typeID);
-};
-
-const materialTooltip = (material: { typeID: number; quantity: number }): string => {
-  const price = materialPrices.value.get(material.typeID) ?? 0;
-  return `${materialName(material.typeID)}: ${material.quantity.toLocaleString(lang.value)} × ${formatIsk(price)} = ${formatIsk(material.quantity * price)}`;
-};
-
-const loadPrices = async () => {
-  const ids = [...baseMaterials.value.map((material) => material.typeID)];
-  if (productType.value) {
-    ids.push(productType.value.typeID);
-  }
-  if (ids.length === 0) {
-    return;
-  }
-
-  stats.value = await getMarketStatsBatch(marketStore.location, [...new Set(ids)]).catch(
-    () => new Map<number, MarketStats>(),
-  );
 };
 
 const loadProduct = async (typeID: number) => {
@@ -966,7 +836,6 @@ const loadProduct = async (typeID: number) => {
     const productGroup = await getGroup(type.groupID).catch(() => undefined);
     productCategoryID.value = productGroup?.categoryID ?? 0;
 
-    await loadPrices();
   } catch (err) {
     error.value = err instanceof Error ? err.message : String(err);
   } finally {
@@ -978,32 +847,26 @@ const onProductSelected = (row: SdeSearchRow) => {
   void loadProduct(row[0]);
 };
 
-/** 返回 true 表示已经根据本地保存的产物开始加载，不需要再加载默认产物 */
-const readParams = (loadStoredProduct = true): boolean => {
+/** 恢复上次的输入和产物 */
+const readParams = (loadStoredProduct = true) => {
   if (typeof localStorage === 'undefined') {
-    return false;
+    return;
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return false;
+      return;
     }
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (typeof parsed.runs === 'number') runs.value = Math.max(1, parsed.runs);
     if (typeof parsed.me === 'number') me.value = Math.min(10, Math.max(0, parsed.me));
     if (typeof parsed.te === 'number') te.value = Math.min(20, Math.max(0, parsed.te));
-    materialBasis.value = parsePriceBasis(parsed.materialBasis, 'sellBest');
-    productBasis.value = parsePriceBasis(parsed.productBasis, 'sellBest');
-    if (typeof parsed.productTypeID === 'number') {
-      if (loadStoredProduct) {
-        void loadProduct(parsed.productTypeID);
-      }
-      return true;
+    if (loadStoredProduct && typeof parsed.productTypeID === 'number') {
+      void loadProduct(parsed.productTypeID);
     }
   } catch {
     // 忽略损坏的本地存储
   }
-  return false;
 };
 
 const saveParams = () => {
@@ -1015,8 +878,6 @@ const saveParams = () => {
         runs: runs.value,
         me: me.value,
         te: te.value,
-        materialBasis: materialBasis.value,
-        productBasis: productBasis.value,
       }),
     );
   } catch {
@@ -1024,225 +885,33 @@ const saveParams = () => {
   }
 };
 
-watch(
-  () => [materialBasis.value, productBasis.value],
-  () => {
-    if (blueprint.value) {
-      void loadPrices();
-    }
-    saveParams();
-  },
-);
-
 watch(() => [runs.value, me.value, te.value], saveParams);
 
-watch(
-  () => [marketStore.mode, marketStore.hubKey, marketStore.regionId],
-  () => {
-    if (blueprint.value) {
-      void loadPrices();
-    }
-  },
-);
-
-const treeDepth = ref(3);
-const treeMe = ref(10);
-const treeTe = ref(20);
-const tree = ref<BuildTreeResult>();
-const treeLoading = ref(false);
-const treeError = ref<string>();
-const treeCopied = ref(false);
-const treeNames = ref<Map<number, string>>(new Map());
-
-const treeName = (typeID: number): string => treeNames.value.get(typeID) ?? String(typeID);
-
-const collectBlueprints = async (
-  typeID: number,
-  depth: number,
-  map: Map<number, TreeBlueprint[]>,
-  visited: Set<number>,
-) => {
-  if (depth > treeDepth.value || visited.has(typeID)) {
-    return;
-  }
-  visited.add(typeID);
-
-  let activity: 'manufacturing' | 'reaction' = 'manufacturing';
-  let refs = await getBlueprintByProduct(typeID, activity);
-  if (refs.length === 0) {
-    activity = 'reaction';
-    refs = await getBlueprintByProduct(typeID, activity);
-  }
-  if (refs.length === 0) {
-    return;
-  }
-
-  const record = await getBlueprint(refs[0]!.blueprintTypeID);
-  const act = record?.activities[activity];
-  if (!act) {
-    return;
-  }
-
-  map.set(typeID, [
-    {
-      blueprintTypeID: refs[0]!.blueprintTypeID,
-      productTypeID: typeID,
-      activity,
-      outputQuantity: act.products?.[0]?.quantity ?? 1,
-      materials: act.materials ?? [],
-      timeSeconds: act.time ?? 0,
-    },
-  ]);
-
-  for (const material of act.materials ?? []) {
-    await collectBlueprints(material.typeID, depth + 1, map, visited);
-  }
-};
-
-const buildManufacturingTree = async () => {
-  if (!productType.value) {
-    return;
-  }
-  treeLoading.value = true;
-  treeError.value = undefined;
-  try {
-    const blueprints = new Map<number, TreeBlueprint[]>();
-    await collectBlueprints(productType.value.typeID, 0, blueprints, new Set());
-
-    const prices = new Map<number, number>([...adjustedPrices.value, ...materialPrices.value]);
-    tree.value = buildTree({
-      rootTypeID: productType.value.typeID,
-      runs: runs.value,
-      blueprints,
-      prices,
-      me: treeMe.value,
-      te: treeTe.value,
-      depthLimit: treeDepth.value,
-      jobCost: (eiv) =>
-        jobCost(
-          eiv,
-          costIndex.value,
-          structureBonuses.value.cost,
-          setup.taxPercent / 100,
-          SCC_SURCHARGE,
-          ALPHA_TAX,
-          setup.alpha,
-          rigFactors.value.cost,
-        ).total,
-    });
-
-    const ids = new Set<number>();
-    const walk = (node: BuildNode) => {
-      ids.add(node.typeID);
-      node.children.forEach(walk);
-    };
-    walk(tree.value.root);
-
-    const names = new Map(treeNames.value);
-    await Promise.all(
-      [...ids].map(async (id) => {
-        if (names.has(id)) {
-          return;
-        }
-        const type = await getType(id);
-        if (type) {
-          names.set(id, pickLocale(type.name, lang.value));
-        }
-      }),
-    );
-    treeNames.value = names;
-  } catch (err) {
-    treeError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    treeLoading.value = false;
-  }
-};
-
-interface TreeRow extends BuildNode {
-  key: string;
-  depth: number;
-}
-
-const treeRows = computed<TreeRow[]>(() => {
-  if (!tree.value) {
-    return [];
-  }
-  const rows: TreeRow[] = [];
-  const walk = (node: BuildNode, depth: number, path: string) => {
-    rows.push({ ...node, key: `${path}-${node.typeID}`, depth });
-    node.children.forEach((child, index) => walk(child, depth + 1, `${path}-${index}`));
-  };
-  walk(tree.value.root, 0, 'r');
-  return rows;
-});
-
-const copyPurchases = async () => {
-  if (!tree.value) {
-    return;
-  }
-  const text = tree.value.purchases
-    .map((entry) => formatPurchaseLine(treeName(entry.typeID), entry.quantity))
-    .join('\n');
-  await navigator.clipboard.writeText(text);
-  treeCopied.value = true;
-  setTimeout(() => (treeCopied.value = false), 2000);
-};
-
-const esiBpToken = ref('');
-const esiBpCharacterID = ref<number>();
-const esiBpList = ref<EsiBlueprint[]>([]);
-const esiBpNames = ref<Map<number, string>>(new Map());
-const esiBpLoading = ref(false);
-const esiBpError = ref<string>();
-
-const fetchEsiBlueprints = async () => {
-  if (!esiBpToken.value.trim() || !esiBpCharacterID.value) {
-    esiBpError.value = i18n.t('fitting.editor.esi.needInput');
-    return;
-  }
-  esiBpLoading.value = true;
-  esiBpError.value = undefined;
-  try {
-    esiBpList.value = await fetchCharacterBlueprints(esiBpCharacterID.value, esiBpToken.value);
-    const names = new Map(esiBpNames.value);
-    await Promise.all(
-      esiBpList.value.slice(0, 200).map(async (entry) => {
-        if (names.has(entry.type_id)) {
-          return;
-        }
-        const type = await getType(entry.type_id);
-        if (type) {
-          names.set(entry.type_id, pickLocale(type.name, lang.value));
-        }
-      }),
-    );
-    esiBpNames.value = names;
-  } catch (err) {
-    esiBpError.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    esiBpLoading.value = false;
-  }
-};
-
-const useEsiBlueprint = async (entry: EsiBlueprint) => {
-  const record = await getBlueprint(entry.type_id);
+/** 用登录角色的一张蓝图：带上它的效率，拷贝还带上剩余流程 */
+const typeNames = useTypeNames();
+const useOwnedBlueprint = async (row: EsiBlueprintRow) => {
+  const record = await getBlueprint(row.type_id);
   const product = record?.activities.manufacturing?.products?.[0]?.typeID;
-  if (!product) {
-    esiBpError.value = i18n.t('industry.noBlueprint');
-    return;
+  if (!product) return;
+  me.value = row.material_efficiency;
+  te.value = row.time_efficiency;
+  isBpc.value = !isOriginal(row);
+  if (isBpc.value) {
+    bpcRuns.value = row.runs;
+    runs.value = Math.min(runs.value, row.runs);
   }
-  me.value = entry.material_efficiency;
-  te.value = entry.time_efficiency;
+  industryTab.value = 'blueprints';
   await loadProduct(product);
 };
 
 onMounted(async () => {
   const imported = parseIndustryImport(route.query);
-  const restored = readParams(!imported);
+  // 没有上次的选择时保持空界面，等用户放入蓝图
+  readParams(!imported);
   if (imported) {
+    // 从计划里点过来时，页面还停在原来滚到的位置
+    window.scrollTo(0, 0);
     void applyImport(imported);
-  } else if (!restored) {
-    void loadProduct(587);
   }
 });
 
@@ -1395,103 +1064,12 @@ watch(
   color: var(--muted);
 }
 
-.industry-tree {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  padding: var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-inset);
-}
-
-.industry-tree-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s3);
-  flex-wrap: wrap;
-}
-
-.industry-tree-head h3,
-.industry-tree-purchases h4 {
-  margin: 0;
-  font-size: var(--t-md);
-}
-
-.industry-tree-total {
-  margin-left: auto;
-  font-size: var(--t-md);
-}
-
-.industry-tree-controls {
-  display: flex;
-  align-items: center;
-  gap: var(--s3);
-  flex-wrap: wrap;
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-
-.industry-tree-controls label {
-  display: flex;
-  align-items: center;
-  gap: var(--s1);
-}
-
-.industry-tree-list {
-  display: flex;
-  flex-direction: column;
-  max-height: 320px;
-  overflow: auto;
-  border-top: 1px solid var(--line-soft);
-}
-
-.industry-tree-row {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s3);
-  padding: var(--s1) 0;
-  border-bottom: 1px solid var(--line-soft);
-  font-size: var(--t-sm);
-}
-
-.industry-tree-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.industry-tree-extra {
-  color: var(--muted);
-  font-size: var(--t-xs);
-}
-
-.industry-tree-cost {
-  color: var(--text-soft);
-}
-
-.industry-tree-purchases {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-}
-
 .industry-split {
   margin-top: var(--s3);
 }
 
 .industry-copy {
   margin-left: var(--s3);
-}
-
-.industry-esi-bp {
-  margin-top: var(--s4);
-}
-
-.industry-token {
-  min-width: 220px;
 }
 
 .industry-stat {
@@ -1544,41 +1122,6 @@ watch(
   justify-content: space-between;
   gap: var(--s3);
   padding-top: var(--s1);
-}
-
-.industry-material-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s3);
-}
-
-.industry-material {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s1);
-  width: 92px;
-  padding: var(--s2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel-inset);
-  text-align: center;
-}
-
-.industry-material.is-missing {
-  border-color: var(--danger, #d76a6a);
-}
-
-.industry-material-qty {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.industry-material-name {
-  font-size: var(--t-xs);
-  color: var(--muted);
-  line-height: 1.2;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 600px) {

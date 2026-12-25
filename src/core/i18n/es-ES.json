@@ -5,7 +5,7 @@
     "dataSource": "Datos: EVE SDE + ESI",
     "statusPage": "Estado del servicio",
     "disclaimer": "EVE Online y todos los logotipos y diseños relacionados son propiedad intelectual de CCP hf. Esta herramienta no está afiliada ni respaldada por CCP hf.",
-    "iconCredit": "Iconos de la interfaz: iconos del juego extraídos por TurtleTools (SentientTurtle/EVE-TurtleTools). Iconos © CCP hf. Todos los derechos reservados; usados según el EVE Developer License Agreement.",
+    "iconCredit": "Iconos de la interfaz: iconos del juego extraídos por TurtleTools (SentientTurtle/EVE-TurtleTools); iconos del mapa estelar: del cliente del juego. Iconos © CCP hf. Todos los derechos reservados; usados según el EVE Developer License Agreement.",
     "ssoLogin": "Iniciar sesión con EVE Online",
     "clickToCopy": "Haz clic para copiar el valor exacto"
   },
@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "Buscar objetos…",
+    "unpublished": "No publicado",
     "indexMissing": "Falta el índice de búsqueda. Ejecuta npm run sde:index."
   },
   "home": {
@@ -135,16 +136,17 @@
     "sources": {
       "sde": "Datos estáticos: objetos, planos, atributos, sistemas y cuerpos celestes",
       "esi": "Órdenes de mercado, precios, soberanía, actividad de sistemas y, tras iniciar sesión, los datos de tu personaje",
+      "website": "Corrupción y supresión de las insurgencias; el backend las lee periódicamente del sitio web oficial",
       "images": "Imágenes de personajes, corporaciones, alianzas y naves",
       "zkill": "Killmails y valores en ISK para informes de batalla, inteligencia y mapas",
-      "everef": "Historial de mercado, contratos públicos, órdenes de todas las regiones y archivo de killmails",
+      "everef": "Historial de mercado, contratos públicos, estructuras públicas, órdenes de todas las regiones y archivo de killmails",
       "evewho": "Registros de entradas y salidas de corporaciones",
       "tripwire": "Estáticos y orígenes de los agujeros de gusano",
       "uniwiki": "Referencia para comprobar algunas fórmulas y cifras (CC BY-SA)"
     },
     "privacyTitle": "Privacidad e inicio de sesión",
     "privacyLocal": "Los ajustes, los equipamientos locales y la caché se quedan en tu navegador. Los registros de combate y los archivos de vista general también se leen solo ahí.",
-    "privacyScopes": "Al iniciar sesión solo se pide leer tus habilidades. Los demás permisos se piden cuando los usas, y nunca permisos de corporación. Tus tokens de sesión no se envían al backend de este sitio.",
+    "privacyScopes": "Al iniciar sesión solo se pide leer tus habilidades. Los demás permisos se piden cuando los usas; los de corporación, solo al elegir datos de corporación o reputación en el mapa estelar, y lo leído se queda en tu navegador. Tus tokens de sesión no se envían al backend de este sitio.",
     "privacyShared": "Una tasación o un informe de batalla solo se guarda en el backend cuando lo compartes, y cualquiera con el enlace puede abrirlo. Las salas de equipo del análisis de registros retransmiten resúmenes por segundo y no los guardan en disco.",
     "versionTitle": "Versiones y backend",
     "versionBody": "La versión estable está autoalojada. En GitHub Pages hay una vista previa de desarrollo con +dev en su número de versión. Usa el backend estable, así que algunas funciones nuevas esperan a que se actualice.",
@@ -199,12 +201,22 @@
       "location": "Leer la ubicación del personaje",
       "planets": "Leer colonias planetarias",
       "ship": "Leer la nave actual",
+      "searchStructures": "Ver las estructuras a las que tienes acceso",
       "waypoint": "Fijar puntos de ruta en el juego",
       "openWindow": "Abrir ventanas en el cliente del juego",
       "fittingsRead": "Leer los equipamientos guardados en el juego",
       "fittingsWrite": "Guardar y eliminar equipamientos en el juego",
       "clones": "Leer ubicaciones de clones",
-      "contracts": "Leer tus contratos"
+      "contracts": "Leer tus contratos",
+      "online": "Leer si está conectado",
+      "fatigue": "Leer la fatiga de salto",
+      "standings": "Leer la reputación con NPC",
+      "contacts": "Leer contactos personales",
+      "corporationContacts": "Leer contactos de la corporación",
+      "allianceContacts": "Leer contactos de la alianza",
+      "fleet": "Leer tu flota actual",
+      "corporationMembers": "Leer la ubicación de los miembros de la corporación",
+      "corporationAssets": "Leer los activos de la corporación"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",
@@ -246,5 +258,10 @@
       "fighter": "Cazas",
       "core": "Núcleo cuántico"
     }
+  },
+  "iskInput": {
+    "invalid": "No reconocido, importe sin cambios. Escribe el número completo o una forma corta como 1,5b, 200m, 200 millones o 15k.",
+    "min": "No puede ser menor que {n} ISK, importe sin cambios.",
+    "max": "No puede ser mayor que {n} ISK, importe sin cambios."
   }
 }

@@ -26,4 +26,14 @@ describe('TypePicker 候选项', () => {
     expect(names).toHaveLength(1);
     expect(names[0].children).toBe(expected);
   });
+
+  it('未发布的物品注明未发布和物品 ID', async () => {
+    i18n.global.locale.value = 'zh-CN' as 'en-US';
+    const wrapper = mount(TypePicker, { global: { plugins: [createPinia(), i18n] } });
+    await flushPromises();
+    const render = wrapper.findComponent({ name: 'Select' }).props('renderLabel') as (option: unknown) => unknown;
+    const row = [2189, 'Drone Infested Dominix', '', 952, 0, {}, 0, 0, true];
+    const vnode = render({ row }) as { children: { children: { children: unknown }[] }[] };
+    expect(vnode.children[1].children[1].children).toBe('未发布 · 2189');
+  });
 });

@@ -19,6 +19,8 @@
       <span>{{ chargeName }}</span>
     </div>
 
+    <div v-if="note" class="item-tip-note">{{ note }}</div>
+
     <div v-if="attrs.length > 0" class="item-tip-attrs">
       <span v-for="attr in attrs" :key="attr.key" class="item-tip-attr">
         <svg class="item-tip-glyph" viewBox="0 0 16 16" aria-hidden="true">
@@ -56,6 +58,8 @@ const props = defineProps<{
   stateLabel?: string;
   /** 突变装备：基础装备和随机到的数值 */
   mutation?: FitItem['mutation'];
+  /** 另外要说明的一句话（例如槽位顺序的热量损失） */
+  note?: string;
 }>();
 
 const i18n = useI18n();
@@ -149,6 +153,12 @@ watch(() => [props.typeID, props.chargeTypeID, props.mutation], () => void reloa
 </script>
 
 <style scoped>
+.item-tip-note {
+  max-width: 260px;
+  color: var(--warn);
+  font-size: var(--t-sm);
+}
+
 .item-tip {
   width: max-content;
   max-width: min(360px, 86vw);

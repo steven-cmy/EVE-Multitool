@@ -17,8 +17,12 @@ import {
   SCIENCE_STRUCTURE_TYPE_IDS,
   STRUCTURE_SCIENCE_BONUS,
   securityClassOf,
-  rigFactor,
 } from '@/modules/industry/domain/blueprints/science';
+import { labRigFactors } from '@/modules/industry/domain/blueprints/labRigs';
+import { loadLabRigCatalog, type RigCatalogEntry } from '@/modules/industry/store/rigCatalog';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
+import { useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
+import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
 import { blueprintSetup } from '@/modules/industry/domain/blueprints/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
 
@@ -28,6 +32,9 @@ import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/sk
  */
 export function useBlueprintSetup() {
   const setup = blueprintSetup();
+  // 星系、建筑、税和改装件由生产地点写进 setup
+  useSiteStore();
+  useSkillChoiceStore();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const profiles = useProfileStore();
@@ -60,12 +67,12 @@ export function useBlueprintSetup() {
     },
     { immediate: true },
   );
-  const level = computed(() =>
-    levelResolver(
-      profile.value ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base } : undefined,
-      setup.manualLevels,
-    ),
-  );
+  const level = computed(() => {
+    const chosen = profile.value;
+    return chosen
+      ? (skillID: number | undefined) => (skillID === undefined ? 0 : profileSkillLevel(chosen, skillID))
+      : levelResolver(undefined, setup.manualLevels);
+  });
 
   // ---- 设施 ----
   const structureBonus = ref({ ...STRUCTURE_SCIENCE_BONUS[setup.structure] });
@@ -110,12 +117,18 @@ export function useBlueprintSetup() {
   /** 该星系某活动的成本指数；ESI 里没有这个活动 / 星系时为 0 */
   const costIndexOf = (activity: string): number => costIndices.value?.[activity] ?? 0;
 
-  /** 建筑费用系数 × 改装件费用系数（只对建筑生效） */
-  const costBonus = computed(
-    () => structureBonus.value.cost * (setup.structure === 'npc' ? 1 : rigFactor(setup.rigCostPercent, security.value)),
+  const labCatalog = ref<Map<number, RigCatalogEntry>>(new Map());
+  watch(
+    () => setup.rigs.length > 0,
+    async (needed) => {
+      if (needed && labCatalog.value.size === 0) labCatalog.value = await loadLabRigCatalog().catch(() => new Map());
+    },
+    { immediate: true },
   );
-  const timeBonus = computed(() => structureBonus.value.time);
-  const rigTime = computed(() => (setup.structure === 'npc' ? 0 : setup.rigTimePercent));
+  const installedRigs = computed(() => setup.rigs.flatMap((id) => labCatalog.value.get(id) ?? []));
+  const rigFactorsOf = (activity: string) => labRigFactors(installedRigs.value, activity, security.value);
+  /** 建筑 × 改装件的时间系数；改装件只对它管的那个活动生效 */
+  const timeBonusOf = (activity: string) => structureBonus.value.time * rigFactorsOf(activity).time;
 
   const adjustedPrices = ref<Map<number, number>>(new Map());
   const pricesError = ref(false);
@@ -130,7 +143,7 @@ export function useBlueprintSetup() {
 
   const costParams = (activity: string) => ({
     costIndex: costIndexOf(activity),
-    costBonus: costBonus.value,
+    costBonus: structureBonus.value.cost * rigFactorsOf(activity).cost,
     facilityTax: setup.taxPercent / 100,
     sccSurcharge: SCC_SURCHARGE,
     alphaTax: ALPHA_TAX,
@@ -147,9 +160,8 @@ export function useBlueprintSetup() {
     systemRow,
     security,
     costIndexOf,
-    costBonus,
-    timeBonus,
-    rigTime,
+    installedRigs,
+    timeBonusOf,
     adjustedPrices,
     indexError,
     pricesError,

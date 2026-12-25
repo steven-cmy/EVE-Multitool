@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadSystemBodies, planetOf, type SystemBodies } from '../systemBodies';
+import { loadSystemBodies, type SystemBodies } from '../systemBodies';
 
 const at = (x: number) => ({ x, y: 0, z: 0 });
 const name = (en: string, zh: string) => ({ en, zh });
@@ -60,7 +60,7 @@ vi.mock('@/core/sde/queries', () => ({
   getType: async (id: number) => ({ name: { en: `Type ${id}` } }),
 }));
 const unlisted = vi.fn<(id: number) => Promise<{ sunIDs: number[]; stationIDs: number[] }>>();
-vi.mock('../universe', () => ({ loadUnlistedBodies: (id: number) => unlisted(id) }));
+vi.mock('@/shared/route/universe', () => ({ loadUnlistedBodies: (id: number) => unlisted(id) }));
 
 beforeEach(() => {
   records = base;
@@ -85,8 +85,6 @@ describe('loadSystemBodies', () => {
     const byID = new Map(result!.bodies.map((body) => [body.id, body]));
     expect(byID.get(50)?.destination).toMatchObject({ systemID: 2, gateID: 51, security: 0.95 });
     expect(byID.get(60)?.station?.services).toEqual(['克隆']);
-    expect(planetOf(byID.get(60)!, byID)?.id).toBe(20);
-    expect(planetOf(byID.get(50)!, byID)).toBeUndefined();
   });
 
   it('行星和星门先报告，卫星和空间站随后补上', async () => {

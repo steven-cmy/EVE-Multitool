@@ -181,6 +181,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/kills/camps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 近 24 小时有玩家被杀的星门和各自的热度，大型舰队战单独列出。每分钟重算一次；
+         *     要看更短的时间，按 `lastAt` 筛选。
+         */
+        get: operations["camps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/kills/copresence/{id}": {
         parameters: {
             query?: never;
@@ -190,6 +210,23 @@ export interface paths {
         };
         /** 和某角色多次同天同星系出现、却从没上过同一封击杀的角色，按偶然重合的概率从低到高。只读本库。 */
         get: operations["copresence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/kills/drops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 近 7 天每个星系有几次疑似投送（hot drop）、最近一次的时间。按攻击者的船型推断，每 10 分钟重算一次。 */
+        get: operations["drops"];
         put?: never;
         post?: never;
         delete?: never;
@@ -824,6 +861,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/warzone/insurgency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 进行中的海盗入侵：每个受影响的星系的腐败和镇压。 */
+        get: operations["insurgency"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/warzone/npc-kills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 近 24 小时各星系被毁的 NPC 舰船。`hours` 不到 24 说明有几个小时没有记录。 */
+        get: operations["npc_kills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/warzone/sovereignty-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 近 90 天记录到的主权变更。只记联盟的变化，军团在联盟内部转手不算。 */
+        get: operations["sovereignty_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -867,6 +955,23 @@ export interface components {
          * @enum {string}
          */
         Basis: "exact" | "any_me" | "type";
+        /**
+         * @description 热度：现在有没有人在蹲。按“之后一小时内又有击杀”的比例分档：high 约 33%，medium 约 11%，low 约 2%，
+         *     faint 不到 1%。有人在蹲但没人经过时没有击杀，所以这是下限。
+         * @enum {string}
+         */
+        CampHeat: "high" | "medium" | "low" | "faint";
+        /**
+         * @description 普通堵门、用立体炸弹的堵门、大型舰队战。
+         * @enum {string}
+         */
+        CampKind: "normal" | "smartbomb" | "fleet";
+        /** @description 一种船型（SDE 分组）有几个人开。 */
+        CampShips: {
+            /** Format: int64 */
+            groupId: number;
+            pilots: number;
+        };
         ContractDetailResponse: components["schemas"]["ContractTerms"] & {
             items: components["schemas"]["ContractItem"][];
             /**
@@ -1163,6 +1268,40 @@ export interface components {
             /** @description 击杀邮件 id，一次最多 1000 个 */
             ids: number[];
         };
+        Insurgencies: {
+            campaigns: components["schemas"]["InsurgencyCampaign"][];
+            /**
+             * Format: int64
+             * @description 从官网取到这份数据的时间，秒级时间戳
+             */
+            fetchedAt: number;
+        };
+        InsurgencyCampaign: {
+            /**
+             * Format: int64
+             * @description 海盗势力
+             */
+            factionId: number;
+            systems: components["schemas"]["InsurgencySystem"][];
+        };
+        InsurgencyLevel: {
+            /**
+             * Format: double
+             * @description 百分比，0 到 100
+             */
+            percent: number;
+            /**
+             * Format: int32
+             * @description 等级，0 到 5
+             */
+            stage: number;
+        };
+        InsurgencySystem: {
+            corruption: components["schemas"]["InsurgencyLevel"];
+            suppression: components["schemas"]["InsurgencyLevel"];
+            /** Format: int64 */
+            systemId: number;
+        };
         KickRequest: {
             /** @description 要踢出的角色键 */
             char: string;
@@ -1203,6 +1342,89 @@ export interface components {
             /** Format: int64 */
             shipTypeID?: number | null;
         };
+        /** @description 一道近 24 小时有过击杀的星门。同一道门的舰队战和其余击杀分成两条。 */
+        KillCamp: {
+            /** @description 最近的击杀里有锚定的拦截泡泡，之后也没有被打掉的记录。没有记录不代表没有泡泡 */
+            anchoredBubble: boolean;
+            /** @description 最近一段时间里的玩家攻击者人数（去重，大概数） */
+            attackers: number;
+            /** @description 攻击者里有能放拦截泡泡的船 */
+            bubbleShips: boolean;
+            /**
+             * Format: int64
+             * @description 星门通往的星系
+             */
+            destinationId: number;
+            /** Format: int64 */
+            gateId: number;
+            heat: components["schemas"]["CampHeat"];
+            /** @description 最近几封击杀的 ID，新的在前 */
+            killIds: number[];
+            /** @description 近 24 小时的击杀次数；同一个人的船和太空舱算一次 */
+            kills: number;
+            /** @description 普通和立体炸弹可以同时有；舰队战单独一条 */
+            kinds: components["schemas"]["CampKind"][];
+            /**
+             * Format: int64
+             * @description 最近一次击杀的时间（秒级时间戳）
+             */
+            lastAt: number;
+            /** @description 这道门在此前两周常被蹲；只作参考，不影响热度 */
+            often: boolean;
+            /** @description 最近这伙人里，有人在此前两周至少有 3 天在这道门有过击杀 */
+            regulars: boolean;
+            /** @description 他们的主要船型，人多的在前；舰船资料还没查到时可能不全 */
+            ships: components["schemas"]["CampShips"][];
+            /**
+             * Format: int64
+             * @description 星门所在的星系
+             */
+            systemId: number;
+        };
+        /** @description 近期在星门上的击杀。没有列出的星门不代表安全。 */
+        KillCamps: {
+            /** @description 热的在前 */
+            camps: components["schemas"]["KillCamp"][];
+            /**
+             * Format: int64
+             * @description 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
+             */
+            caughtUpAt: number;
+            /**
+             * Format: int64
+             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的击杀可能没有列出
+             */
+            coveredFrom: number;
+            /**
+             * Format: int64
+             * @description 计算时间（秒级时间戳），也是窗口的终点
+             */
+            generatedAt: number;
+            /**
+             * Format: int64
+             * @description 往前看了多少秒
+             */
+            windowSeconds: number;
+        };
+        /** @description 近期的疑似投送，按击杀推断。没有列出的星系不代表安全；次数多的星系也可能只是跳的船多。 */
+        KillDrops: {
+            /**
+             * Format: int64
+             * @description 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，次数可能偏少
+             */
+            coveredFrom: number;
+            /**
+             * Format: int64
+             * @description 计算时间（秒级时间戳），也是窗口的终点
+             */
+            generatedAt: number;
+            systems: components["schemas"]["SystemDrops"][];
+            /**
+             * Format: int64
+             * @description 往前看了多少秒
+             */
+            windowSeconds: number;
+        };
         KillFitItem: {
             /** Format: int64 */
             flag: number;
@@ -1229,6 +1451,11 @@ export interface components {
              * @description 全部击杀
              */
             kills: number;
+            /**
+             * Format: int64
+             * @description 其中参加势力战争的角色损失的舰船，不含逃生舱
+             */
+            militiaKills: number;
             /**
              * Format: int64
              * @description 其中只被 NPC 打掉的
@@ -1514,6 +1741,31 @@ export interface components {
             /** @description 库里没有名称的 id（还没取到，或者没在击杀里出现过） */
             unknown: number[];
         };
+        /** @description 近 24 小时各星系被毁的 NPC 舰船（海盗、警察等），由每小时一份的数据相加。 */
+        NpcKills: {
+            /**
+             * Format: int64
+             * @description 算进来的最早时间，秒级时间戳
+             */
+            from: number;
+            /**
+             * Format: int64
+             * @description 这段时间里实际有几个小时的数据；不到 24 说明不完整
+             */
+            hours: number;
+            systems: components["schemas"]["NpcKillsSystem"][];
+            /**
+             * Format: int64
+             * @description 算到什么时候，秒级时间戳
+             */
+            to: number;
+        };
+        NpcKillsSystem: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: int64 */
+            systemId: number;
+        };
         PriceRequestItem: {
             /** @description 蓝图：`true` 副本，`false` 原版；不给就是普通物品 */
             copy?: boolean | null;
@@ -1696,6 +1948,39 @@ export interface components {
             stationId?: number | null;
             types: components["schemas"]["TypeStats"][];
         };
+        SovereigntyChange: {
+            /**
+             * Format: int64
+             * @description 新联盟占领的时间；只是失去主权的，是发现的时间（约 30 分钟核对一次）
+             */
+            at: number;
+            /**
+             * Format: int64
+             * @description 原来的联盟
+             */
+            fromAllianceId?: number | null;
+            /** Format: int64 */
+            systemId: number;
+            /**
+             * Format: int64
+             * @description 现在的联盟；没有表示失去后没有联盟占领
+             */
+            toAllianceId?: number | null;
+        };
+        /** @description 记录到的主权变更，新的在前。 */
+        SovereigntyChanges: {
+            changes: components["schemas"]["SovereigntyChange"][];
+            /**
+             * Format: int64
+             * @description 上次核对的时间，秒级时间戳
+             */
+            checkedAt: number;
+            /**
+             * Format: int64
+             * @description 从什么时候开始记录，秒级时间戳；最多保留 90 天
+             */
+            from: number;
+        };
         /** @description 批量统计请求。 */
         StatsRequest: {
             /** Format: int32 */
@@ -1730,6 +2015,18 @@ export interface components {
             names: {
                 [key: string]: string;
             };
+        };
+        /** @description 一个星系近期的疑似投送。 */
+        SystemDrops: {
+            /** @description 几次；同一星系相隔不到 15 分钟的击杀算一次 */
+            drops: number;
+            /**
+             * Format: int64
+             * @description 最近一次的时间（秒级时间戳）
+             */
+            lastAt: number;
+            /** Format: int64 */
+            systemId: number;
         };
         /** @description 一个物品的买卖统计。 */
         TypeStats: {
@@ -2232,6 +2529,33 @@ export interface operations {
             };
         };
     };
+    camps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 堵门列表 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillCamps"];
+                };
+            };
+            /** @description 还没有算出结果 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     copresence: {
         parameters: {
             query?: never;
@@ -2257,6 +2581,33 @@ export interface operations {
             };
             /** @description 参数不合法 */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    drops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 有疑似投送的星系 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillDrops"];
+                };
+            };
+            /** @description 还没有算出结果 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3462,6 +3813,87 @@ export interface operations {
             };
             /** @description 没有这个 id、已过期或已被清除 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    insurgency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 最近一次取到的数据，时间见 fetchedAt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insurgencies"];
+                };
+            };
+            /** @description 还没有取到过 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    npc_kills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 各星系合计 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NpcKills"];
+                };
+            };
+            /** @description 还没有记录，或最近几个小时没有取到 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sovereignty_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 变更，新的在前 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SovereigntyChanges"];
+                };
+            };
+            /** @description 还没有开始记录 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

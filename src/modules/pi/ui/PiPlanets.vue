@@ -8,9 +8,9 @@ import { loadGateGraph } from '@/core/sde/gates';
 import { loadSystemPositions } from '@/core/sde/positions';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { jumpsFrom } from '@/core/sde/gateRoute';
-import type { PiGraph } from '@/modules/pi/domain/graph';
-import { PLANET_KEYS, planetRepresentativeTypeID, producibleFrom, type PlanetKey } from '@/modules/pi/domain/planets';
-import { piSetup } from '@/modules/pi/domain/setup';
+import type { PiGraph } from '@/shared/planetary/graph';
+import { PLANET_KEYS, planetRepresentativeTypeID, producibleFrom, type PlanetKey } from '@/shared/planetary/planets';
+import { piSetup } from '@/shared/planetary/setup';
 import { presentKeys, sumCounts, systemsWithinJumps, systemsWithinLy } from '@/modules/pi/domain/systems';
 
 const props = defineProps<{
@@ -255,7 +255,7 @@ const clear = () => {
 .pi-table td {
   padding: var(--s2) var(--s3);
   text-align: left;
-  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 </style>

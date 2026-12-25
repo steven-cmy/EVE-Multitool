@@ -1,0 +1,39 @@
+<template>
+  <HudPanel data-test="body-options">
+    <fieldset>
+      <legend>{{ $t('map.local.tabs.list') }}</legend>
+      <div class="checks">
+        <n-checkbox
+          v-for="[kind, count] in kinds"
+          :key="kind"
+          :checked="!hidden.has(kind)"
+          :data-test="`kind-${kind}`"
+          @update:checked="(on: boolean) => toggle(kind, on)"
+          >{{ $t(`map.local.kind.${kind}`) }} {{ count }}</n-checkbox
+        >
+      </div>
+    </fieldset>
+    <n-checkbox v-model:checked="labels" data-test="body-labels">{{
+      $t('map.local.labels')
+    }}</n-checkbox>
+  </HudPanel>
+</template>
+
+<script setup lang="ts">
+import type { BodyKind } from '../domain/systemBodies';
+import HudPanel from './HudPanel.vue';
+
+/** 星系内地图画哪些实体、写不写名称 */
+defineProps<{
+  /** 这个星系有的种类和数量 */
+  kinds: readonly (readonly [BodyKind, number])[];
+}>();
+const hidden = defineModel<ReadonlySet<BodyKind>>('hidden', { required: true });
+const labels = defineModel<boolean>('labels', { required: true });
+const toggle = (kind: BodyKind, on: boolean) => {
+  const next = new Set(hidden.value);
+  if (on) next.delete(kind);
+  else next.add(kind);
+  hidden.value = next;
+};
+</script>

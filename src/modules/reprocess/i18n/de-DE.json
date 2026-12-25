@@ -73,6 +73,13 @@
     "missingPrices": "Kein Preis für {names}; wird als 0 gezählt.",
     "unrecognizedTitle": "Nicht erkannt",
     "unrefinableTitle": "Nicht aufbereitbar",
-    "leftoverNote": "Der Direktverkaufswert umfasst nur die aufbereiteten vollen Chargen; Reste bleiben im Hangar."
+    "leftoverNote": "Der Direktverkaufswert umfasst nur die aufbereiteten vollen Chargen; Reste bleiben im Hangar.",
+    "deposit": {
+      "to": "In den Vorrat legen in",
+      "save": "In den Vorrat",
+      "saved": "Hinzugefügt",
+      "failed": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+      "note": "Erst nach dem Raffinieren eintragen. Kosten = Verkaufswert des Erzes plus Steuer. Produktionspläne nutzen den Vorrat zuerst."
+    }
   }
 }

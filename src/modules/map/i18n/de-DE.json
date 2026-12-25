@@ -1,31 +1,39 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Sternenkarte",
     "kicker": "NAVIGATION IN NEW EDEN",
     "loading": "Kartendaten werden geladen…",
     "failed": "Die Karte konnte nicht geladen werden. Prüfe die Verbindung und ob dein Browser WebGL unterstützt.",
     "search": "Systeme suchen",
-    "hint2d": "Ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. System anklicken für Details.",
-    "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü.",
+    "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü. Strg+Klick setzt das Ziel, Strg+Umschalt+Klick fügt einen Wegpunkt hinzu.",
+    "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Strg+Klick setzt das Ziel, Strg+Umschalt+Klick fügt einen Wegpunkt hinzu.",
+    "finePrint": "Die Lage im All kann sich jederzeit ändern. Die Daten können verzögert oder unvollständig sein und dienen nur zur Orientierung. Nutzung auf eigenes Risiko.",
     "color": {
       "label": "Färben nach",
       "security": "Sicherheitsstatus",
       "region": "Region",
-      "sovereignty": "Souveränität",
+      "sovereignty": "Alle Fraktionen und Allianzen",
       "kills": "Abschüsse",
-      "variant": "Option",
       "incursions": "Einfälle",
-      "factionWarfare": "Fraktionskrieg",
       "sovCampaigns": "Souveränitätskampagnen",
       "sovWindow": "Verwundbarkeitsfenster",
-      "sovDevelopment": "Souveränitätsentwicklung",
-      "industry": "Industriekostenindex",
       "entity": "Aktivität einer Entität",
-      "mine": "Mein Besitz",
-      "planetTypes": "Planetentypen",
-      "activity": "Aktivität letzte Stunde",
-      "killValue": "Wert der Abschussverluste",
-      "killTrend": "Abschusstrend"
+      "killTrend": "Abschusstrend",
+      "stations": "NPC-Stationen",
+      "warzone": "Status der Kriegszone",
+      "factions": "Imperien und Piratenfraktionen",
+      "sovGain": "Gewonnene Souveränität",
+      "avoid": "Gemiedene Systeme",
+      "camps": "Gatecamps",
+      "insurgencies": "Aufstände",
+      "corruption": "Korruption",
+      "suppression": "Unterdrückung",
+      "starColor": "Sternfarbe",
+      "npcDay": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
+      "sovChanges": "Kürzliche Souveränitätswechsel",
+      "sovLoss": "Verlorene Souveränität",
+      "skyhooks": "Plünderbare Skyhooks"
     },
     "sov": {
       "npc": "NPC",
@@ -33,14 +41,14 @@
       "none": "Nicht beansprucht"
     },
     "tabs": {
-      "detail": "Details",
+      "system": "Sonnensystem",
       "route": "Route",
-      "jump": "Sprung",
       "marks": "Markierungen",
-      "mine": "Meins"
+      "mine": "Meins",
+      "bridges": "Sprungbrücken"
     },
     "detail": {
-      "empty": "Wähle ein System auf der Karte oder suche danach.",
+      "empty": "Wähle auf der Karte ein System, eine Konstellation, eine Region oder eine Landmarke, oder suche mit der Lupe oben rechts.",
       "constellation": "Konstellation",
       "region": "Region",
       "sovereignty": "Souveränität",
@@ -71,13 +79,15 @@
       "npc1h": "NPC-Abschüsse, letzte Stunde",
       "notProvided": "ESI liefert für diesen Raum keine Daten",
       "openSystemMap": "Sonnensystemkarte öffnen",
-      "openWormhole": "Wurmloch-Infos öffnen"
+      "openWormhole": "Wurmloch-Infos öffnen",
+      "claimed": "Beansprucht seit"
     },
     "actions": {
       "from": "Hier starten",
-      "via": "Zwischenziel",
+      "via": "Zwischenziel einfügen",
       "to": "Hierhin",
-      "avoid": "Meiden"
+      "avoid": "Meiden",
+      "unavoid": "Nicht mehr meiden"
     },
     "marks": {
       "note": "Notiz zur Markierung",
@@ -91,23 +101,87 @@
       "to": "Zielsystem",
       "avoid": "Zu meidende Systeme",
       "pick": "Wähle Start und Ziel.",
-      "noRoute": "Mit diesen Einstellungen gibt es keine Route von {from} nach {to}."
+      "noRoute": "Mit diesen Einstellungen gibt es keine Route von {from} nach {to}.",
+      "handBack": "Diese Route verwenden"
     },
     "route": {
       "shortest": "Kürzeste",
       "highsec": "Nur Highsec",
       "avoidUnsafe": "Low und Null meiden",
-      "jumps": "{count} Sprünge"
+      "jumps": "{count} Sprünge",
+      "showAll": "Alle Systeme auf dem Weg anzeigen",
+      "between": "{count} Systeme dazwischen",
+      "kindLabel": "Reiseart",
+      "allGate": "Nur Sternentore",
+      "allJump": "Nur Sprünge",
+      "gate": "Sternentore",
+      "jump": "Sprungantrieb",
+      "toGate": "Tore nutzen",
+      "toJump": "Springen",
+      "detour": "Von hier per Tor nach…",
+      "detourTo": "Per Tor in welches System",
+      "shipForTime": "Schiff wählen, um Zeiten zu schätzen und Routen zu suchen",
+      "shipFailed": "Schiffsdaten konnten nicht geladen werden. Wähle das Schiff später erneut.",
+      "align": "Ausrichtzeit (s)",
+      "pass": "Durchgangszeit (s)",
+      "total": "Geschätzte Zeit",
+      "gateTime": "Sternentore",
+      "jumpTime": "Sprünge",
+      "jumpCount": "{count} Antriebssprünge",
+      "seconds": "{seconds} s",
+      "minutes": "{minutes} min",
+      "cooldown": "Cooldown {cooldown}, noch {wait} warten",
+      "timeNote": "Zeiten sind Schätzungen. Ohne Ausrichtzeit gelten maximale Pilotenskills und keine Module. Jedes Tor und jeder Sprung zählt eine Durchgangszeit. Erster und letzter Warp zählen als 24 AE. Bewegung nach der Landung eines Sprungs ist nicht enthalten.",
+      "cannotHandBack": "Der Produktionsplan unterstützt nur reine Torrouten, reine Sprungrouten oder eine letzte Torstrecke, wenn das Ziel nicht angesprungen werden kann. Diese Route lässt sich nicht übernehmen.",
+      "failed": {
+        "ship": "Wähle ein Schiff mit Sprungantrieb.",
+        "landing": "Sprung nach {to} nicht möglich: Highsec, Pochven, Zarzakh und Wurmlochsysteme sind keine gültigen Sprungziele.",
+        "departure": "{from} ist ein Wurmlochsystem; von dort kann nicht gesprungen werden.",
+        "entry": "Dieses Schiff kann nicht durch ein Sternentor nach {to}."
+      },
+      "cooldownOnly": "Cooldown {cooldown}",
+      "find": "Route suchen",
+      "findFastest": "Schnellste",
+      "findLimited": "Ermüdung begrenzen",
+      "maxFatigue": "Max. Ermüdung bei Ankunft (min)",
+      "startFatigue": "Ermüdung beim Start (min)",
+      "startCooldown": "Cooldown beim Start (min)",
+      "findRun": "Route suchen",
+      "findUndo": "Rückgängig",
+      "findNote": "Berücksichtigt Tore und Sprünge und wo längeres Warten insgesamt Zeit spart. Ersetzt die aktuellen Abschnitte; Start, Ziel und Wegpunkte bleiben. Das Ergebnis ist eine Näherung und kann etwas langsamer als die schnellste Route sein.",
+      "findPartial": "Die Route ist zu komplex für eine vollständige Suche. Dies ist die bisher schnellste.",
+      "findNone": "Mit den aktuellen Einstellungen wurde keine Route gefunden.",
+      "findTired": "Nicht möglich. Die niedrigste Ermüdung bei Ankunft ist hier {fatigue}.",
+      "findFailed": "Die Berechnung ist fehlgeschlagen. Bitte erneut versuchen.",
+      "speed": "Unterlichtgeschwindigkeit (m/s)",
+      "autopilot": "Mit Autopilot durch Tore",
+      "autopilotNote": "Der Autopilot beendet den Warp 10 km vor dem Tor und fliegt bis auf 2,5 km heran. Ohne Angabe gelten Navigation V und keine Module.",
+      "cooldownHold": "Cooldown {cooldown}, noch {wait} warten, davon {hold} extra zum Abbau der Ermüdung",
+      "waitFirst": "Vor dem Aufbruch {wait} warten",
+      "cooldownDone": "Cooldown {cooldown}, vor dem nächsten Sprung abgelaufen",
+      "settings": "Schiff, Skills und Ermüdung beim Start"
     },
     "jump": {
       "ship": "Schiff",
       "skill": "Jump Drive Calibration",
       "range": "Reichweite: {ly} Lj",
-      "pickShip": "Wähle ein Schiff, um die Sprungreichweite zu sehen.",
-      "inRange": "{count} Systeme in Reichweite des Starts",
+      "inRange": "Absprung in {system}: {count} Systeme in Reichweite",
       "rule": "Sprünge können nicht im Highsec, in Pochven, Zarzakh oder im Wurmlochraum enden.",
       "hops": "{count} Sprünge, insgesamt {ly} Lj",
-      "ly": "{ly} Lj"
+      "ly": "{ly} Lj",
+      "conservation": "Jump Fuel Conservation",
+      "freighters": "Jump Freighters",
+      "swap": "Ändern",
+      "resetPicks": "Zurück zur automatischen Route",
+      "wait": "Wartezeit unterwegs",
+      "fatigue": "Sprungermüdung bei Ankunft",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} Isotope",
+      "alternatives": "{count} Systeme liegen in Reichweite beider Nachbarstopps, {shown} passen zum Andockfilter.",
+      "legs": "{before} + {after} Lj",
+      "kills": "{count} Abschüsse in der letzten Stunde",
+      "more": "Mehr anzeigen",
+      "assume": "Annahme: Sprung sofort nach jedem Cooldown, außer wo zusätzliches Warten angegeben ist. Treibstoff wird pro Sprung aufgerundet, Module sind nicht berücksichtigt."
     },
     "waypoint": {
       "send": "Wegpunkte ans Spiel senden",
@@ -160,9 +234,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Militär",
-        "industrial": "Industrie",
-        "strategic": "Strategie"
+        "military": "Militärindex",
+        "industrial": "Industrieindex",
+        "strategic": "Strategieindex"
       },
       "industry": {
         "manufacturing": "Herstellung",
@@ -180,7 +254,18 @@
         "planets": "PI-Kolonien",
         "clones": "Klone",
         "contracts": "Offene Verträge",
-        "assetValue": "Assetwert"
+        "assetValue": "Assetwert",
+        "cargoIllegality": "Illegale Fracht",
+        "scanRange": "Reichweite der Planetenscans",
+        "fleet": "Meine Flottenmitglieder",
+        "agents": "Meine verfügbaren Agenten",
+        "standings": "Nach Ansehen",
+        "members": "Mitglieder meiner Corporation",
+        "offices": "Büros",
+        "impounded": "Beschlagnahmt",
+        "property": "Eigentum",
+        "deliveries": "Lieferungen",
+        "wraps": "Asset-Safety-Pakete"
       },
       "planetTypes": {
         "temperate": "Gemäßigt",
@@ -190,17 +275,38 @@
         "lava": "Lava",
         "barren": "Karg",
         "storm": "Sturm",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Zerborsten",
+        "scorched": "Verbrannt karg"
       },
       "activity": {
-        "ships": "Schiffsabschüsse",
-        "pods": "Kapselabschüsse",
-        "npc": "NPC-Abschüsse",
-        "jumps": "Sprünge"
+        "jumps": "Sprünge (letzte Stunde)",
+        "ships": "Zerstörte Schiffe (letzte Stunde)",
+        "ships24": "Zerstörte Schiffe (letzte 24 Std.)",
+        "pods": "Zerstörte Kapseln (letzte Stunde)",
+        "pods24": "Zerstörte Kapseln (letzte 24 Std.)",
+        "npc": "Zerstörte NPCs (letzte Stunde)"
       },
       "killValue": {
-        "24": "24 Stunden",
-        "168": "7 Tage"
+        "24": "Zerstörter Wert (24 Stunden)",
+        "168": "Zerstörter Wert (7 Tage)"
+      },
+      "factionWarfare": {
+        "all": "Alle Milizen"
+      },
+      "services": {
+        "cloneBay": "Klonbucht",
+        "manufacturing": "Fertigungsanlagen",
+        "insurance": "Versicherung",
+        "science": "Forschungsanlagen",
+        "repair": "Reparaturanlagen",
+        "militiaOffice": "Milizbüro",
+        "reprocessing": "Aufbereitungsanlagen",
+        "securityOffice": "Sicherheitsbüros"
+      },
+      "militiaShips": {
+        "1": "Zerstörte Milizschiffe (letzte Stunde)",
+        "24": "Zerstörte Milizschiffe (letzte 24 Std.)"
       }
     },
     "entity": {
@@ -227,11 +333,26 @@
         "notFound": "{name}: keine Daten gefunden.",
         "server": "{name}: ESI vorübergehend nicht verfügbar.",
         "network": "{name}: ESI nicht erreichbar.",
-        "http": "{name}: ESI hat die Anfrage abgelehnt."
+        "http": "{name}: ESI hat die Anfrage abgelehnt.",
+        "notInFleet": "{name}: gerade in keiner Flotte.",
+        "notBoss": "{name}: nicht der Flottenboss, daher liefert ESI keine Standorte der Mitglieder.",
+        "npcCorporation": "{name}: in einer NPC-Corporation, für die es keine Corporation-Daten gibt.",
+        "role": "{name}: Die Rolle {role} im Spiel fehlt, Corporation-Daten sind nicht lesbar."
       },
       "summaryValue": "ca. {total} ISK in {systems} Systemen",
       "unplacedValue": "Weitere ca. {count} ISK konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
-      "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher."
+      "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher.",
+      "pick": "Wähle die anzuzeigenden Daten im Menü „{menu}“ unter der Karte.",
+      "summarySystems": "{systems} Systeme",
+      "note": {
+        "cargoIllegality": "Die Zahl gibt an, wie viele Arten von Gegenständen in deinem Schiff der Zoll der örtlichen Fraktion beschlagnahmen würde. Die Fracht stammt aus den ESI-Assets und kann bis zu 1 Stunde alt sein; Kapseln und gerade bestiegene Schiffe können fehlen.",
+        "scanRange": "Gemessen vom aktuellen System deines Charakters. Die Reichweite in Lichtjahren hängt von deiner Stufe in Remote Sensing ab; ohne den Skill kannst du nur das eigene System scannen.",
+        "fleet": "Nur der Flottenboss kann die Standorte der Mitglieder lesen. Sie können bis zu 1 Minute alt sein; mit Aktualisieren neu laden.",
+        "agents": "Berechnet aus Ansehen und Sozial-Skills. Zählt nur normale Missionsagenten, keine Forschungs-, Storyline-, Fraktionskriegs- oder Epic-Arc-Agenten.",
+        "standings": "Bei Systemen von Spielern zählen Kontakte: erst persönliche, dann die der Corporation, dann die der Allianz; die eigene Corporation oder Allianz zählt als 10. Bei NPC-Fraktionen zählt das Ansehen des Charakters ohne Skill-Boni. Bei mehreren Charakteren wird der niedrigste Wert gezeigt.",
+        "property": "Zählt nur Corporation-Gegenstände, die direkt im Weltraum sind, nicht deren Inhalt.",
+        "corporation": "ESI verlangt die Rolle {role} im Spiel. Die Daten können bis zu 1 Stunde alt sein; Charaktere derselben Corporation zählen einmal."
+      }
     },
     "retry": "Erneut versuchen",
     "sourceFailed": "Nicht geladen: {names}. Diese Daten fehlen auf der Karte und in den Details; das heißt nicht, dass es keine gibt.",
@@ -244,7 +365,10 @@
       "sovCampaigns": "Souveränitätskampagnen",
       "industry": "Industriekostenindex",
       "planetTypes": "Planetentypen",
-      "marketPrices": "Marktpreise"
+      "marketPrices": "Marktpreise",
+      "npcDay": "NPC-Verluste, letzte 24 Stunden",
+      "sovChanges": "Souveränitätswechsel",
+      "skyhooks": "Plünderbare Skyhooks"
     },
     "local": {
       "title": "Sonnensystemkarte",
@@ -290,18 +414,19 @@
       "filter": "Nach Name oder Typ filtern",
       "distanceFrom": "Entfernungen gemessen ab {name}.",
       "noMatch": "Keine Treffer.",
-      "whole": "Ganzes System",
-      "top": "Draufsicht",
       "labels": "Namen",
       "failed": "Das Sonnensystem konnte nicht geladen werden. Prüfe deine Verbindung.",
       "missing": "Es gibt kein Sonnensystem mit dieser ID.",
       "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
       "loading": "Himmelskörper werden geladen…",
-      "hint": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
+      "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
+      "notShown": "Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "options": "Anzeigeoptionen",
+      "here": "Sonnensystem deines Charakters öffnen",
       "tabs": {
-        "body": "Auswahl",
-        "list": "Objekte",
-        "system": "Sonnensystem"
+        "selected": "Auswahl",
+        "list": "Objekte"
       },
       "noInfo": "Für dieses System gibt es keine Statistik."
     },
@@ -315,7 +440,286 @@
     "menu": {
       "center": "Zentrieren",
       "detail": "Details anzeigen",
-      "reset": "Ansicht zurücksetzen"
+      "reset": "Ansicht zurücksetzen",
+      "copyName": "Systemnamen kopieren"
+    },
+    "panels": {
+      "hide": "Bereich einklappen",
+      "show": "Bereich ausklappen"
+    },
+    "place": {
+      "filter": "Andocken unterwegs",
+      "filters": {
+        "any": "Beliebig",
+        "station": "Mit NPC-Station",
+        "dock": "Mit Station oder Struktur zum Andocken",
+        "tether": "Andocken oder nur Vertäuung"
+      },
+      "stations": "NPC-Stationen {count}",
+      "dock": "Andocken möglich {count}",
+      "tether": "Nur Vertäuung {count}",
+      "searched": "{done} von {count} Systemen auf Strukturen mit Zugriff geprüft.",
+      "searchMore": "{count} weitere prüfen",
+      "noStations": "Die Stationsdaten sind noch nicht aktualisiert, NPC-Stationen werden nicht angezeigt.",
+      "publicFailed": "Öffentliche Strukturen konnten nicht geladen werden.",
+      "note": "Andocken möglich: Zugriff vorhanden und das gewählte Schiff passt hinein. Nur Vertäuung: Zugriff vorhanden, das Schiff ist aber zu groß zum Andocken. Öffentliche Strukturen stammen von EVE Ref und können veraltet sein. ESI gibt nicht an, ob eine Struktur aufgegeben ist; dort ist keine Vertäuung möglich.",
+      "login": "Nach Anmeldung und Freigabe werden auch Strukturen angezeigt, an denen du andocken darfst."
+    },
+    "labels": {
+      "title": "Namen",
+      "region": "Regionsnamen",
+      "regions": {
+        "none": "Keine",
+        "selected": "Des gewählten Systems",
+        "neighbours": "Gewählte und benachbarte",
+        "all": "Alle"
+      },
+      "constellation": "Konstellationsnamen",
+      "system": "Sonnensystemnamen",
+      "note": "Konstellations-, System- und Landmarkennamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen.",
+      "landmark": "Namen der Landmarken"
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gatecamp",
+        "smartbomb": "Smartbomb-Camp",
+        "fleet": "Flottenkampf"
+      },
+      "range": "Zeitraum",
+      "hours": "{hours} h",
+      "sameRange": "Wie auf der Karte ({hours} h)",
+      "last": "Letzter Abschuss vor {ago}",
+      "gateTo": "Sternentor nach",
+      "heats": {
+        "high": "Hoch",
+        "medium": "Mittel",
+        "low": "Niedrig",
+        "faint": "Sehr niedrig"
+      },
+      "heatOf": "Gefahr: {heat}",
+      "leastHeat": "Mindestgefahr",
+      "anyHeat": "Alle",
+      "andAbove": "{heat} und höher",
+      "crew": "Etwa {count} Piloten, vor allem {ships}.",
+      "people": "Etwa {count} Piloten.",
+      "kills": "Abschüsse in den letzten 24 h: {count}.",
+      "anchored": "Verankerte Bubble vorhanden (Mobiler Warp-Unterbrecher).",
+      "bubbleShips": "Schiffe vorhanden, die Bubbles einsetzen können.",
+      "regulars": "Die Angreifer campen oft an diesem Tor.",
+      "often": "An diesem Tor wurde in den letzten zwei Wochen oft gecampt. Nur zur Information, ohne Einfluss auf die Gefahr.",
+      "updated": "Daten vor {minutes} min aktualisiert.",
+      "none": "Keine passenden Sternentore in den letzten {hours} h.",
+      "rule": "Ein Sternentor wird markiert, wenn daneben ein Spieler von anderen Spielern abgeschossen wird. Schiff und Kapsel desselben Spielers zählen einmal, Abschüsse durch NPCs zählen nicht. Kämpfe mit mindestens 30 Angreifern und 5 Opfern werden getrennt als Flottenkampf aufgeführt.",
+      "heatRule": "Die Gefahr zeigt, ob das Tor gerade gecampt wird. Grundlage sind die Zeit seit dem letzten Abschuss, die Zahl der Abschüsse derselben Piloten in Folge, an wie vielen Tagen sie in den letzten zwei Wochen an diesem Tor Abschüsse hatten, und Bubbles. An echten Abschüssen geprüft, folgte innerhalb der nächsten Stunde ein weiterer Abschuss an diesem Tor in etwa 33 % (hoch), 11 % (mittel), 2 % (niedrig) und unter 1 % (sehr niedrig) der Fälle. Wenn niemand vorbeikommt, gibt es keine Abschüsse; der tatsächliche Anteil gecampter Tore ist daher höher.",
+      "notSafe": "Ein nicht markiertes Sternentor ist nicht unbedingt sicher: Ein Camp wird erst nach Abschüssen erkannt. Auch wenn keine Bubble genannt ist, kann es eine geben.",
+      "unavailable": "Gatecamp-Daten sind derzeit nicht verfügbar. Karte und Routen funktionieren weiter, Camps werden aber weder markiert noch gemieden.",
+      "behind": "Die Abschussdaten sind verzögert. Neue Gatecamps sind eventuell noch nicht markiert.",
+      "avoid": "Tore meiden mit",
+      "blocked": "Ohne diese Sternentore bleibt keine Route übrig.",
+      "detour": "Zusätzliche Sprünge, um diese Tore zu meiden: {count}.",
+      "passed": "Tore auf dieser Route mit mittlerer oder hoher Gefahr: {count}",
+      "how": "So wird die Gefahr berechnet"
+    },
+    "drops": {
+      "count": "Vermutete Hotdrops in 7 Tagen: {count}, zuletzt {ago}",
+      "note": "Vermutete Hotdrops werden aus den Abschüssen der letzten 7 Tage abgeleitet: Black Ops unter den Angreifern oder Capitals, die ein anderes Schiff abschießen. Abschüsse innerhalb von 15 Minuten zählen als einer. Ohne Angabe ist ein System nicht unbedingt sicher, und eine hohe Zahl kann nur bedeuten, dass viele Schiffe dorthin springen.",
+      "unavailable": "Angaben zu vermuteten Hotdrops sind derzeit nicht verfügbar."
+    },
+    "share": {
+      "copy": "Link zum Teilen kopieren",
+      "copied": "Kopiert",
+      "blocked": "Der Browser hat das Kopieren blockiert. Kopiere den Link unten von Hand.",
+      "note": "Der Link enthält Systeme, Abschnitte, Wartezeiten, Schiff, Skillstufen sowie eingegebene Ausrichtzeit und Geschwindigkeit. Nicht enthalten: Charakter, Ermüdung, Strukturen, gemiedene Systeme und Gatecamp-Einstellungen.",
+      "title": "Geteilte Route",
+      "intro": "Diese Route wurde mit dir geteilt. Erst nach dem Importieren wird sie deine Route.",
+      "changed": "Ein Teil dieser Route ist nicht mehr möglich. Unten steht die neu berechnete Route.",
+      "avoided": "Die Route führt durch Systeme, die du meidest: {systems}. Auch nach dem Importieren bleibt der Weg gleich.",
+      "camped": "Die Route führt durch Gatecamps, die du meidest. Diese Torabschnitte werden nach dem Importieren umgeleitet.",
+      "import": "Importieren",
+      "dismiss": "Nicht importieren",
+      "error": {
+        "version": "Dieser Link stammt aus einer neueren Version. Lade die Seite neu und öffne ihn noch einmal.",
+        "broken": "Der Link ist unvollständig oder beschädigt. Bitte um eine neue Kopie."
+      }
+    },
+    "nav": {
+      "start": "Navigation starten",
+      "active": "Navigation läuft",
+      "arrived": "Angekommen",
+      "close": "Schließen",
+      "stop": "Navigation beenden",
+      "startNote": "Aktualisiert Restzeit und Ankunft anhand des Systems deines Charakters. Erfordert eine Autorisierung. Ohne Schiffsauswahl gilt dein aktuelles Schiff.",
+      "needLogin": "Die Navigation liest Charakterdaten. Melde dich an und erlaube: {scopes}.",
+      "needScope": "{name} fehlen noch diese Berechtigungen: {scopes}.",
+      "took": "{system} nach {time} erreicht.",
+      "nextGate": "Nächstes System: durchs Sternentor",
+      "nextJump": "Nächstes System: Sprung über {ly} Lj",
+      "remaining": "Restzeit",
+      "eta": "Ankunft",
+      "cooldown": "Sprung-Cooldown",
+      "fatigue": "Sprungermüdung",
+      "timerEsi": "Cooldown und Ermüdung stammen aus der ESI und können bis zu 5 Minuten alt sein.",
+      "timerGuess": "Cooldown und Ermüdung sind ab dem Sprung geschätzt, bis die ESI aktualisiert.",
+      "ready": "Sprungbereit",
+      "left": "bis zum Tor (geschätzt)",
+      "over": "länger als geschätzt",
+      "cooling": "bis der Cooldown endet und du springen kannst",
+      "resting": "warten, bis die Ermüdung sinkt",
+      "docked": "Angedockt oder offline läuft die Zeit nicht",
+      "pace": {
+        "manual": "Geschätzt für manuelles Fliegen, anhand deiner tatsächlichen Zeit pro System.",
+        "autopilot": "Geschätzt für den Autopiloten, anhand deiner tatsächlichen Zeit pro System.",
+        "unknown": "Noch ist unklar, ob du manuell oder mit Autopilot fliegst. Gerechnet wird mit manuellem Fliegen, angepasst an dein Tempo."
+      },
+      "away": "{system} liegt nicht auf der Route.",
+      "replan": "Von hier neu planen",
+      "goBack": "Zurück zur Route",
+      "otherShip": "Du fliegst {now}, Zeiten und Route gelten aber für {planned}.",
+      "useShip": "Für dieses Schiff neu berechnen",
+      "offline": "Der Charakter ist offline. Die Zeit ist angehalten und läuft nach dem Einloggen weiter.",
+      "suspended": "Der Charakter ist seit über 15 Minuten offline. Der Standort wird nicht mehr abgefragt.",
+      "resume": "Navigation fortsetzen",
+      "trouble": {
+        "auth": "Die Autorisierung ist abgelaufen oder fehlt. Der Standort wird nicht mehr aktualisiert. Bitte neu autorisieren.",
+        "limited": "Die ESI begrenzt gerade Anfragen. Neuer Versuch folgt automatisch. Die Zeiten beruhen auf dem letzten Standort.",
+        "lost": "Der Standort ist nicht abrufbar. Neuer Versuch folgt automatisch. Die Zeiten beruhen auf dem letzten Standort."
+      },
+      "failure": {
+        "ship": "Schiffsdaten konnten nicht geladen werden. Versuche es erneut.",
+        "route": "Von hier gibt es mit diesem Schiff und deinen Ausschlüssen keine Route. Die bisherige Route bleibt unverändert.",
+        "back": "Kein Weg durch Sternentore führt zurück zur Route.",
+        "esi": "Charakterdaten konnten nicht gelesen werden. Versuche es erneut."
+      },
+      "camps": "Tore voraus mit mittlerer oder hoher Gefahr: {count}.",
+      "campsNew": "Seit dem Start der Navigation gab es neue Abschüsse.",
+      "campsMild": "Tore voraus mit geringerer Gefahr: {count}",
+      "detour": "Diese Tore meiden und neu planen",
+      "waypoints": "Der Autopilot im Spiel wählt die Route nach den Einstellungen des Clients. Sende jedes kommende Torsystem ans Spiel, damit er dieser Route folgt.",
+      "list": "Übrig: {gates} Tore, {jumps} Sprünge",
+      "note": "Die ESI liefert nur das aktuelle System, weder Warpfortschritt noch Autopilotstatus. Der Countdown im System ist geschätzt und wird beim Eintritt ins nächste korrigiert. Ankunft heißt Eintritt ins Zielsystem. Der Anflug des Autopiloten ans Tor ist enthalten, seine Reaktionsverzögerung nicht, da verlässliche Werte fehlen."
+    },
+    "landmark": {
+      "title": "Landmarke",
+      "flatNote": "Die SDE enthält nur 3D-Koordinaten, daher ist die Position auf der 2D-Karte aus nahen Systemen geschätzt."
+    },
+    "group": {
+      "system": "System",
+      "constellation": "Konstellation",
+      "region": "Region",
+      "note": "Jede Konstellation oder Region wird als ein Punkt dargestellt; ein Klick klappt sie auf. Der gewählte Bereich sowie Systeme auf der Route und in Sprungreichweite werden immer einzeln dargestellt.",
+      "merge": {
+        "sum": "Gruppierte Punkte: Summe",
+        "average": "Gruppierte Punkte: Durchschnitt",
+        "ratio": "Gruppierte Punkte: Verhältnis der gesamten Abschüsse",
+        "most": "Gruppierte Punkte: Partei mit den meisten Systemen",
+        "first": "Gruppierte Punkte: der in der Legende zuerst genannte Typ",
+        "last": "Gruppierte Punkte: höchste Stufe",
+        "camp": "Gruppierte Punkte: heißestes Gate-Camp"
+      }
+    },
+    "modes": {
+      "corporation": "Corporation",
+      "militia": "Fraktionskrieg",
+      "insurgency": "Aufstände",
+      "services": "Stationsdienste",
+      "planets": "Planeten",
+      "space": "System",
+      "statistics": "Statistik",
+      "industry": "Industriekostenindex",
+      "conflict": "Konflikt",
+      "sovereignty": "Souveränität",
+      "personal": "Eigenes"
+    },
+    "full": {
+      "enter": "Vollbild",
+      "exit": "Vollbild beenden"
+    },
+    "where": {
+      "label": "Ansicht",
+      "selected": "Auf die Auswahl zentrieren und Ansicht zurücksetzen",
+      "here": "Auf das System des Charakters zentrieren",
+      "north": "Norden nach oben drehen",
+      "busy": "Wird geladen…",
+      "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen.",
+      "need": "Melde dich an und erlaube das Lesen des Standorts deines Charakters."
+    },
+    "bridge": {
+      "title": "Sprungbrücken",
+      "use": "Routen dürfen Sprungbrücken mit Zugriff nutzen",
+      "private": "Die Liste wird nur in diesem Browser gespeichert und nie hochgeladen. Beim Löschen der Browserdaten geht sie verloren.",
+      "notSaved": "Der Browserspeicher ist nicht verfügbar. Beim Schließen der Seite geht die Liste verloren.",
+      "add": "Hinzufügen",
+      "from": "System am einen Ende",
+      "to": "System am anderen Ende",
+      "paste": "Mehrere einfügen, eine pro Zeile, z. B. 1DQ1-A » T5ZI-S oder 1DQ1-A --> T5ZI-S. Systemnamen in jeder Sprache.",
+      "accessLabel": "Zugriff",
+      "access": "Zugriff",
+      "noAccess": "Kein Zugriff",
+      "addRun": "Hinzufügen",
+      "added": "{added} hinzugefügt, {kept} schon in der Liste und unverändert.",
+      "bad": "In diesen Zeilen wurden keine zwei Systeme erkannt. Bitte korrigieren und erneut hinzufügen:",
+      "search": "Mit Charakter suchen",
+      "searchNote": "Sucht über Strukturnamen nach Sprungbrücken, die der aktuelle Charakter sehen kann, und fügt sie mit Zugriff hinzu. Vorhandene Einträge bleiben unverändert.",
+      "searchRun": "Mit {name} suchen",
+      "list": "Liste ({count})",
+      "empty": "Noch keine Sprungbrücken.",
+      "change": "Zwischen Zugriff und kein Zugriff wechseln",
+      "problem": {
+        "far": "Die Enden liegen über 5 Lichtjahre auseinander, außerhalb der Reichweite. Bitte prüfen. Routen nutzen sie nicht.",
+        "twice": "Eines dieser Systeme hat schon eine andere Sprungbrücke. Pro System ist nur eine möglich; bitte den veralteten Eintrag löschen."
+      },
+      "export": "Alle kopieren",
+      "rule": "Nur Mitglieder der besitzenden Allianz können eine Sprungbrücke nutzen. Großkampfschiffe nicht, außer Rorquals, Frachtern und Sprungfrachtern.",
+      "share": "Sprungbrücken in den Link aufnehmen",
+      "shareNote": "Die Route nutzt {count} Sprungbrücke(n). Sie stehen nicht im Link; beim Empfänger werden diese Abschnitte über Sternentore neu berechnet.",
+      "shareWarning": "Der Link enthält die Systeme an beiden Enden von {count} Sprungbrücke(n). Jeder mit dem Link kann sie sehen.",
+      "shared": "Die Route nutzt diese Sprungbrücken: {bridges}. Beim Import kommen sie mit Zugriff in deine Liste. Kannst du eine nicht nutzen, stelle sie unter „Sprungbrücken“ auf kein Zugriff.",
+      "routeNote": "Eine Sprungbrücke wird zeitlich wie ein Sternentor gerechnet. Ihr restlicher Energiespeicher und Sprungermüdung sind nicht berücksichtigt.",
+      "cannotHandBack": "Der Produktionsplan rechnet nur mit Sternentoren. Eine Route über Sprungbrücken kann nicht übernommen werden.",
+      "remove": "Löschen"
+    },
+    "claimed": {
+      "day": "Unter 1 Tag",
+      "week": "Unter 7 Tagen",
+      "month": "Unter 30 Tagen",
+      "quarter": "Unter 90 Tagen"
+    },
+    "avoided": "Gemieden",
+    "header": {
+      "destination": "Ziel festlegen [Strg+Klick]",
+      "waypoint": "Wegpunkt am Ende der Route hinzufügen [Strg+Umschalt+Klick]"
+    },
+    "layout": {
+      "splitNull": "Eigene Farben für -0.1 bis -1.0",
+      "label": "Anordnung",
+      "more": "Weitere Anordnungsoptionen",
+      "links": "Navigationsverbindungen",
+      "bridges": "Sprungbrückenverbindungen",
+      "all": "Alle",
+      "selection": "Auswahl",
+      "none": "Keine",
+      "nothing": "Wähle ein System, eine Konstellation oder eine Region, um Verbindungen zu zeichnen."
+    },
+    "insurgency": {
+      "stage": "Stufe {stage}, {percent} %",
+      "pirates": "Piratenfraktion",
+      "none": "Kein Aufstand",
+      "bubbles": "Die Korruption hat die höchste Stufe erreicht: In diesem Low-Sec-System können Bubbles eingesetzt werden. Nur zur Information."
+    },
+    "history": {
+      "npc": "Bisher nur Daten für {hours} Std. (seit {since}), keine vollen 24 Stunden.",
+      "sov": "Souveränitätswechsel werden seit {since} aufgezeichnet. Frühere fehlen.",
+      "change": "Souveränitätswechsel",
+      "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Jetzt plünderbar",
+      "soon": "Bald plünderbar",
+      "none": "Keine"
+    },
+    "scan": {
+      "in": "In Reichweite",
+      "out": "Außer Reichweite"
     }
   }
 }

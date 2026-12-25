@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planChain } from '../chain';
 import { buildFlow, layoutFlow, relatedNodes } from '../flow';
-import { productsOfTier } from '../graph';
+import { productsOfTier } from '@/shared/planetary/graph';
 import { graph, idOf } from './helpers';
 
 const noTax = { ratePercent: 0, viaCommandCenter: false };

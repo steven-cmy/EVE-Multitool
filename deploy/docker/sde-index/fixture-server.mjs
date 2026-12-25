@@ -23,6 +23,7 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
         raceID: 1,
         factionID: 500001,
       })),
+    typeMaterials: () => lines(1, () => ({ typeID: 1, materials: [{ materialTypeID: 34, quantity: 10 }] })),
     typeDogma: () => lines(5, (i) => ({ typeID: i + 1, dogmaAttributes: [{ attributeID: 4, value: 1 }], dogmaEffects: [{ effectID: 1 }] })),
     mapSolarSystems: () =>
       lines(4100, (i) => ({
@@ -42,9 +43,17 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
       })),
     mapSecondarySuns: () => lines(1, () => ({ solarSystemID: 31000001, effectBeaconTypeID: 1 })),
     factions: () => lines(1, () => ({ factionID: 500024, name: { en: 'Drifters' } })),
+    landmarks: () =>
+      lines(1, () => ({ landmarkID: 1, name: { en: 'Void' }, description: { en: 'Empty' }, position: { x: 0, y: 9e16, z: 0 } })),
     mapStars: () => lines(1, () => ({ solarSystemID: 31000001, typeID: 6 })),
     controlTowerResources: () => lines(1, () => ({ typeID: 16213, resources: [] })),
     npcStations: () => lines(1, () => ({ stationID: 60000001, solarSystemID: 30000001, orbitID: 40000001 })),
+    stationOperations: () => lines(1, () => ({ operationID: 1, services: [5] })),
+    npcCorporations: () => lines(1, () => ({ corporationID: 1000001, factionID: 500024 })),
+    npcCharacters: () =>
+      lines(1, () => ({ characterID: 3000001, corporationID: 1000001, locationID: 60000001, agent: { agentTypeID: 2, level: 1 } })),
+    agentsInSpace: () => lines(1, () => ({ agentID: 3000002, solarSystemID: 30000001 })),
+    contrabandTypes: () => lines(1, () => ({ typeID: 1, factions: [] })),
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
     mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),
     mapRegions: () => lines(1, () => ({ regionID: 10000001 })),

@@ -28,7 +28,19 @@ export interface FitLine {
 export interface NormalizedFit {
   shipTypeID: number;
   slots: Record<FitSlotKind, FitLine[]>;
+  /** 装在槽位上的装备，下标是槽位序号，中间的空槽是 undefined（导出 EFT 用） */
+  placed: Partial<Record<FitSlotKind, (FitLine | undefined)[]>>;
 }
+
+/** 每种槽位的第一个 flag，和 EFT 里空槽的写法 */
+const PLACED_KINDS: Partial<Record<FitSlotKind, { first: number; empty: string }>> = {
+  low: { first: 11, empty: 'Low' },
+  mid: { first: 19, empty: 'Med' },
+  high: { first: 27, empty: 'High' },
+  rig: { first: 92, empty: 'Rig' },
+  subsystem: { first: 125, empty: 'Subsystem' },
+  service: { first: 164, empty: 'Service' },
+};
 
 export function slotOfFlag(flag: number): FitSlotKind | undefined {
   if (flag >= 11 && flag <= 18) return 'low';
@@ -65,6 +77,22 @@ export function normalizeFit(
     if (line.chargeQuantity) same.chargeQuantity = (same.chargeQuantity ?? 0) + line.chargeQuantity;
   };
 
+  const placed: NormalizedFit['placed'] = {};
+  /** 同一个 flag 上多出来的装备，排在这一排最后 */
+  const extra: Partial<Record<FitSlotKind, FitLine[]>> = {};
+  const place = (kind: FitSlotKind, flag: number, line: FitLine) => {
+    const rack = PLACED_KINDS[kind];
+    if (!rack) return;
+    const single = { ...line, count: 1 };
+    const row = (placed[kind] ??= []);
+    let left = line.count;
+    if (!row[flag - rack.first]) {
+      row[flag - rack.first] = single;
+      left--;
+    }
+    for (; left > 0; left--) (extra[kind] ??= []).push(single);
+  };
+
   const flags = new Map<number, FitItem[]>();
   for (const item of items) {
     if (!slotOfFlag(item.flag)) continue;
@@ -79,17 +107,22 @@ export function normalizeFit(
     }
     const modules = here.filter((item) => !isCharge(item.typeID));
     const charge = here.find((item) => isCharge(item.typeID));
-    modules.forEach((module, index) =>
-      add(kind, {
+    modules.forEach((module, index) => {
+      const line: FitLine = {
         typeID: module.typeID,
         count: module.quantity,
         ...(charge && index === 0
           ? { chargeTypeID: charge.typeID, chargeQuantity: charge.quantity }
           : {}),
-      }),
-    );
+      };
+      add(kind, line);
+      place(kind, flag, line);
+    });
   }
-  return { shipTypeID, slots };
+  for (const kind of FIT_SLOT_KINDS) {
+    if (placed[kind]) placed[kind] = [...placed[kind], ...(extra[kind] ?? [])];
+  }
+  return { shipTypeID, slots, placed };
 }
 
 /** EFT 的段落顺序：低、中、高、改装件、子系统、服务模块、无人机、战斗机；量子核心写在货柜里，放最后 */
@@ -108,13 +141,15 @@ const EFT_ORDER: FitSlotKind[] = [
 /** `nameOf` 要给英文名 */
 export function toEft(fit: NormalizedFit, name: string, nameOf: (typeID: number) => string): string {
   const blocks = EFT_ORDER.flatMap((kind) => {
-    const lines = fit.slots[kind].flatMap((line) => {
-      if (kind === 'drone' || kind === 'fighter' || kind === 'core') {
-        return [`${nameOf(line.typeID)} x${line.count}`];
-      }
-      const charge = line.chargeTypeID ? `, ${nameOf(line.chargeTypeID)}` : '';
-      return Array<string>(line.count).fill(`${nameOf(line.typeID)}${charge}`);
-    });
+    const rack = PLACED_KINDS[kind];
+    // Array.from 会把没有装备的下标也走一遍，写成空槽，重新导入时位置不变
+    const lines = rack
+      ? Array.from(fit.placed[kind] ?? [], (line) =>
+          line
+            ? `${nameOf(line.typeID)}${line.chargeTypeID ? `, ${nameOf(line.chargeTypeID)}` : ''}`
+            : `[Empty ${rack.empty} slot]`,
+        )
+      : fit.slots[kind].map((line) => `${nameOf(line.typeID)} x${line.count}`);
     return lines.length ? [lines.join('\n')] : [];
   });
   const title = name.replace(/[\][\r\n]/g, ' ').trim();

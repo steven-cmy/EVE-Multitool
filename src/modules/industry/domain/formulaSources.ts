@@ -187,9 +187,9 @@ export const FORMULA_SOURCES: readonly FormulaSource[] = [
   {
     id: 'reverse.outcomePick',
     status: 'estimated',
-    source: 'SDE 每个产物的 probability 相同（遗物的各种 T3 蓝图）',
+    source: '官方「Invention updates in Phoebe」（2014-10-30）：玩家直接选种族和子系统，不再随机抽',
     fixtures: ['wiki-reverse-engineering'],
-    note: '指定某一种 T3 蓝图的期望成本按“成功后各产物等概率”估算（= 每份期望成本 × 产物种类数）；Wiki 没有说明挑选机制。',
+    note: '所以期望成本不乘产物种类数。文章写在更新之前，还没有游戏截图核对。',
   },
   {
     id: 'reverse.jobCost',

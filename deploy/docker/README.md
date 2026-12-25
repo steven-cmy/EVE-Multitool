@@ -13,10 +13,10 @@
 
 ## SDE 索引（前端数据）
 
-前端用到 10 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
+前端用到 18 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
 
 - 生成：只访问 `sde.evetech.net`（每次 18 个 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
-- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，16 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，18 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
 - `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。
@@ -85,7 +85,7 @@ Pages 的其余配置（client_id、后端和图标服务地址）用仓库里 `
 
 ## 备份与恢复演练
 
-击杀库 `kills.db` 和分享快照 `share.db`（都是 WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份；`market-universe-history.db`（全宇宙市场历史，约 150 MB，首次启动后在后台用一个多小时从 EVE Ref 回填一年）同样可以重建，也不备份。`share.db` 丢了，已经发出去的分享链接就全部打不开；没启用 `share` 模块时没有这个文件，`litestream` 会跳过它。
+击杀库 `kills.db` 和分享快照 `share.db`（都是 WAL 模式）由 `litestream` 容器持续复制到 R2，`sde.db` 是可重建的缓存，不备份；`market-universe-history.db`（全宇宙市场历史，约 150 MB，首次启动后在后台用一个多小时从 EVE Ref 回填一年）同样可以重建，也不备份。`share.db` 丢了，已经发出去的分享链接就全部打不开；没启用 `share` 模块时没有这个文件，`litestream` 会跳过它。`warzone.db`（星图的主权变更和近 24 小时 NPC 被毁记录，很小）不备份，丢了会从那时起重新记录。
 
 **开启**：在 R2 里建一个专用的桶和只对该桶有“读写对象”权限的 API 令牌，Env File 填 `R2_BUCKET`、`R2_ENDPOINT`（`https://<账号 ID>.r2.cloudflarestorage.com`）、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，然后：
 

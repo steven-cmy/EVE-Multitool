@@ -1,31 +1,39 @@
 {
   "map": {
+    "discNote": "{name}: {value}",
     "title": "Mapa estelar",
     "kicker": "NAVEGACIÓN DE NUEVO EDÉN",
     "loading": "Cargando datos del mapa…",
     "failed": "No se pudo cargar el mapa. Comprueba la conexión y que tu navegador admita WebGL.",
     "search": "Buscar sistemas",
-    "hint2d": "Arrastra para desplazar, rueda o pellizco para ampliar. Pulsa un sistema para ver detalles.",
-    "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú.",
+    "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú. Ctrl+clic fija el destino y Ctrl+Mayús+clic añade un punto de ruta.",
+    "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Ctrl+clic fija el destino y Ctrl+Mayús+clic añade un punto de ruta.",
+    "finePrint": "La situación en el espacio puede cambiar en cualquier momento. Los datos pueden llegar con retraso o estar incompletos y son solo orientativos. Úsalos bajo tu propia responsabilidad.",
     "color": {
       "label": "Colorear por",
       "security": "Seguridad",
       "region": "Región",
-      "sovereignty": "Soberanía",
+      "sovereignty": "Todas las facciones y alianzas",
       "kills": "Bajas",
-      "variant": "Opción",
       "incursions": "Incursiones",
-      "factionWarfare": "Guerra de facciones",
       "sovCampaigns": "Campañas de soberanía",
       "sovWindow": "Ventana de vulnerabilidad",
-      "sovDevelopment": "Desarrollo de soberanía",
-      "industry": "Índice de coste industrial",
       "entity": "Actividad de entidad",
-      "mine": "Mis posesiones",
-      "planetTypes": "Tipos de planeta",
-      "activity": "Actividad de la última hora",
-      "killValue": "Valor de pérdidas",
-      "killTrend": "Tendencia de bajas"
+      "killTrend": "Tendencia de bajas",
+      "stations": "Estaciones NPC",
+      "warzone": "Estado de la zona de guerra",
+      "factions": "Imperios y facciones piratas",
+      "sovGain": "Soberanía ganada",
+      "avoid": "Sistemas que evitar",
+      "camps": "Gate camps",
+      "insurgencies": "Insurgencias",
+      "corruption": "Corrupción",
+      "suppression": "Supresión",
+      "starColor": "Color de la estrella",
+      "npcDay": "Naves piratas y policiales destruidas (últimas 24 h)",
+      "sovChanges": "Cambios de soberanía recientes",
+      "sovLoss": "Soberanía perdida",
+      "skyhooks": "Skyhooks saqueables"
     },
     "sov": {
       "npc": "PNJ",
@@ -33,14 +41,14 @@
       "none": "Sin reclamar"
     },
     "tabs": {
-      "detail": "Detalles",
+      "system": "Sistema",
       "route": "Ruta",
-      "jump": "Salto",
       "marks": "Marcas",
-      "mine": "Mío"
+      "mine": "Mío",
+      "bridges": "Puentes de salto"
     },
     "detail": {
-      "empty": "Elige un sistema en el mapa o búscalo.",
+      "empty": "Elige en el mapa un sistema, una constelación, una región o un punto de referencia, o busca con la lupa de arriba a la derecha.",
       "constellation": "Constelación",
       "region": "Región",
       "sovereignty": "Soberanía",
@@ -71,13 +79,15 @@
       "npc1h": "Bajas de NPC, última hora",
       "notProvided": "ESI no ofrece datos de este espacio",
       "openSystemMap": "Abrir mapa del sistema solar",
-      "openWormhole": "Abrir los datos del agujero de gusano"
+      "openWormhole": "Abrir los datos del agujero de gusano",
+      "claimed": "Reclamado desde"
     },
     "actions": {
       "from": "Salir de aquí",
-      "via": "Añadir parada",
+      "via": "Insertar parada",
       "to": "Ir aquí",
-      "avoid": "Evitar"
+      "avoid": "Evitar",
+      "unavoid": "Dejar de evitar"
     },
     "marks": {
       "note": "Nota de la marca",
@@ -91,23 +101,87 @@
       "to": "Destino",
       "avoid": "Sistemas a evitar",
       "pick": "Elige un origen y un destino.",
-      "noRoute": "No hay ruta de {from} a {to} con estos ajustes."
+      "noRoute": "No hay ruta de {from} a {to} con estos ajustes.",
+      "handBack": "Usar esta ruta"
     },
     "route": {
       "shortest": "Más corta",
       "highsec": "Solo alta seguridad",
       "avoidUnsafe": "Evitar baja y nula",
-      "jumps": "{count} saltos"
+      "jumps": "{count} saltos",
+      "showAll": "Mostrar todos los sistemas del camino",
+      "between": "{count} sistemas intermedios",
+      "kindLabel": "Forma de viajar",
+      "allGate": "Todo por portales",
+      "allJump": "Todo a saltos",
+      "gate": "Portales",
+      "jump": "Motor de salto",
+      "toGate": "Usar portales",
+      "toJump": "Usar salto",
+      "detour": "Desde aquí, por portales a…",
+      "detourTo": "A qué sistema por portales",
+      "shipForTime": "Elige una nave para estimar el tiempo y buscar rutas",
+      "shipFailed": "No se pudieron cargar los datos de la nave. Vuelve a elegirla más tarde.",
+      "align": "Tiempo de alineación (s)",
+      "pass": "Tiempo de paso (s)",
+      "total": "Tiempo estimado",
+      "gateTime": "Portales",
+      "jumpTime": "Saltos",
+      "jumpCount": "{count} saltos con motor",
+      "seconds": "{seconds} s",
+      "minutes": "{minutes} min",
+      "cooldown": "Espera {cooldown}, quedan {wait}",
+      "timeNote": "Los tiempos son estimaciones. Si no indicas la alineación, se suponen habilidades de pilotaje al máximo y sin módulos. Cada portal o salto suma un tiempo de paso. El primer y el último warp cuentan como 24 UA. No se incluye el movimiento tras llegar de un salto.",
+      "cannotHandBack": "El plan de producción solo admite todo por portales, todo a saltos o un último tramo por portales cuando no se puede saltar al destino. Esta ruta no se puede devolver.",
+      "failed": {
+        "ship": "Elige una nave con motor de salto.",
+        "landing": "No se puede saltar a {to}: alta seguridad, Pochven, Zarzakh y los sistemas de agujero de gusano no son destinos válidos.",
+        "departure": "{from} es un sistema de agujero de gusano; no se puede saltar desde allí.",
+        "entry": "Esta nave no puede entrar por portal en {to}."
+      },
+      "cooldownOnly": "Espera {cooldown}",
+      "find": "Buscar ruta",
+      "findFastest": "Más rápida",
+      "findLimited": "Limitar fatiga",
+      "maxFatigue": "Fatiga máx. al llegar (min)",
+      "startFatigue": "Fatiga al salir (min)",
+      "startCooldown": "Espera al salir (min)",
+      "findRun": "Buscar ruta",
+      "findUndo": "Deshacer",
+      "findNote": "Tiene en cuenta portales y saltos, y dónde esperar más ahorra tiempo en total. Sustituye los tramos actuales; origen, destino y puntos de paso no cambian. El resultado es aproximado y puede ser algo más lento que la ruta óptima.",
+      "findPartial": "La ruta es demasiado compleja para buscarla por completo. Esta es la más rápida encontrada.",
+      "findNone": "No hay ruta con los ajustes actuales.",
+      "findTired": "No es posible. La fatiga mínima al llegar aquí es {fatigue}.",
+      "findFailed": "El cálculo ha fallado. Inténtalo de nuevo.",
+      "speed": "Velocidad subwarp (m/s)",
+      "autopilot": "Portales con piloto automático",
+      "autopilotNote": "El piloto automático sale de warp a 10 km del portal y se acerca a 2,5 km. Si no indicas la velocidad, se supone Navegación V y sin módulos.",
+      "cooldownHold": "Espera {cooldown}, quedan {wait}, de ellos {hold} más para reducir la fatiga",
+      "waitFirst": "Espera {wait} antes de salir",
+      "cooldownDone": "Espera {cooldown}, termina antes del próximo salto",
+      "settings": "Nave, habilidades y fatiga al salir"
     },
     "jump": {
       "ship": "Nave",
       "skill": "Calibración de motor de salto",
       "range": "Alcance: {ly} al",
-      "pickShip": "Elige una nave para ver su alcance de salto.",
-      "inRange": "{count} sistemas al alcance del origen",
+      "inRange": "Salto desde {system}: {count} sistemas al alcance",
       "rule": "Los saltos no pueden terminar en alta seguridad, Pochven, Zarzakh ni en agujeros de gusano.",
       "hops": "{count} saltos, {ly} al en total",
-      "ly": "{ly} al"
+      "ly": "{ly} al",
+      "conservation": "Conservación de combustible de salto",
+      "freighters": "Cargueros de salto",
+      "swap": "Cambiar",
+      "resetPicks": "Volver a la ruta automática",
+      "wait": "Espera en el camino",
+      "fatigue": "Fatiga de salto al llegar",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} isótopos",
+      "alternatives": "{count} sistemas están al alcance de las dos paradas vecinas; {shown} cumplen el filtro de acoplamiento.",
+      "legs": "{before} + {after} al",
+      "kills": "{count} bajas en la última hora",
+      "more": "Mostrar más",
+      "assume": "Se supone que saltas en cuanto acaba cada espera, salvo donde se indica una espera adicional. El combustible se redondea hacia arriba en cada salto y no incluye módulos."
     },
     "waypoint": {
       "send": "Enviar ruta al juego",
@@ -160,9 +234,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Militar",
-        "industrial": "Industrial",
-        "strategic": "Estratégico"
+        "military": "Índice militar",
+        "industrial": "Índice industrial",
+        "strategic": "Índice estratégico"
       },
       "industry": {
         "manufacturing": "Fabricación",
@@ -180,7 +254,18 @@
         "planets": "Colonias PI",
         "clones": "Clones",
         "contracts": "Contratos abiertos",
-        "assetValue": "Valor de activos"
+        "assetValue": "Valor de activos",
+        "cargoIllegality": "Ilegalidad de mi carga",
+        "scanRange": "Alcance de escaneo planetario",
+        "fleet": "Miembros de mi flota",
+        "agents": "Mis agentes disponibles",
+        "standings": "Según la reputación",
+        "members": "Miembros de mi corporación",
+        "offices": "Oficinas",
+        "impounded": "Incautado",
+        "property": "Propiedad",
+        "deliveries": "Entregas",
+        "wraps": "Paquetes de seguridad de activos"
       },
       "planetTypes": {
         "temperate": "Templado",
@@ -190,17 +275,38 @@
         "lava": "Lava",
         "barren": "Árido",
         "storm": "Tormenta",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Destrozado",
+        "scorched": "Baldío calcinado"
       },
       "activity": {
-        "ships": "Naves destruidas",
-        "pods": "Cápsulas destruidas",
-        "npc": "Bajas NPC",
-        "jumps": "Saltos"
+        "jumps": "Saltos (última hora)",
+        "ships": "Naves destruidas (última hora)",
+        "ships24": "Naves destruidas (últimas 24 h)",
+        "pods": "Cápsulas destruidas (última hora)",
+        "pods24": "Cápsulas destruidas (últimas 24 h)",
+        "npc": "NPC destruidos (última hora)"
       },
       "killValue": {
-        "24": "24 horas",
-        "168": "7 días"
+        "24": "Valor destruido (24 horas)",
+        "168": "Valor destruido (7 días)"
+      },
+      "factionWarfare": {
+        "all": "Todas las milicias"
+      },
+      "services": {
+        "cloneBay": "Bahía de clones",
+        "manufacturing": "Instalaciones de fabricación",
+        "insurance": "Seguros",
+        "science": "Instalaciones científicas",
+        "repair": "Instalaciones de reparación",
+        "militiaOffice": "Oficina de la milicia",
+        "reprocessing": "Instalaciones de reprocesamiento",
+        "securityOffice": "Oficinas de seguridad"
+      },
+      "militiaShips": {
+        "1": "Naves de milicia destruidas (última hora)",
+        "24": "Naves de milicia destruidas (últimas 24 h)"
       }
     },
     "entity": {
@@ -227,11 +333,26 @@
         "notFound": "{name}: sin datos.",
         "server": "{name}: ESI no disponible temporalmente.",
         "network": "{name}: no se puede conectar con ESI.",
-        "http": "{name}: ESI rechazó la solicitud."
+        "http": "{name}: ESI rechazó la solicitud.",
+        "notInFleet": "{name}: ahora no está en una flota.",
+        "notBoss": "{name}: no es el jefe de flota, así que ESI no da la ubicación de los miembros.",
+        "npcCorporation": "{name}: está en una corporación NPC, que no tiene datos de corporación.",
+        "role": "{name}: le falta el rol {role} en el juego, no se pueden leer los datos de la corporación."
       },
       "summaryValue": "unos {total} ISK en {systems} sistemas",
       "unplacedValue": "Unos {count} ISK más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
-      "valueNote": "El valor no incluye los módulos equipados ni lo que hay en las bodegas de drones o cazas, así que el valor real es mayor."
+      "valueNote": "El valor no incluye los módulos equipados ni lo que hay en las bodegas de drones o cazas, así que el valor real es mayor.",
+      "pick": "Elige los datos que quieres ver en el menú «{menu}», debajo del mapa.",
+      "summarySystems": "{systems} sistemas",
+      "note": {
+        "cargoIllegality": "El número indica cuántos tipos de objeto de tu nave confiscaría la aduana de la facción local. La carga viene de los activos de ESI y puede tener hasta 1 hora de retraso; pueden faltar las cápsulas y las naves recién abordadas.",
+        "scanRange": "Se mide desde el sistema actual de tu personaje. El alcance en años luz depende de tu nivel de Remote Sensing; sin la habilidad solo puedes escanear el sistema en el que estás.",
+        "fleet": "Solo el jefe de flota puede leer la ubicación de los miembros. Puede tener hasta 1 minuto de retraso; pulsa Actualizar.",
+        "agents": "Según la reputación y las habilidades sociales. Solo cuenta agentes de misiones normales, no los de investigación, historia, guerra de facciones ni arcos épicos.",
+        "standings": "En los sistemas de jugadores se usan los contactos: primero los personales, luego los de la corporación y los de la alianza; tu propia corporación o alianza cuenta como 10. En las facciones NPC se usa la reputación del personaje sin bonificaciones de habilidades. Con varios personajes se muestra la más baja.",
+        "property": "Solo cuenta objetos de la corporación situados directamente en el espacio, no su contenido.",
+        "corporation": "ESI exige el rol {role} en el juego. Los datos pueden tener hasta 1 hora de retraso; los personajes de la misma corporación cuentan una vez."
+      }
     },
     "retry": "Reintentar",
     "sourceFailed": "No se pudo cargar: {names}. Estos datos faltan en el mapa y en los detalles; no significa que no existan.",
@@ -244,7 +365,10 @@
       "sovCampaigns": "Campañas de soberanía",
       "industry": "Índice de coste industrial",
       "planetTypes": "Tipos de planeta",
-      "marketPrices": "Precios de mercado"
+      "marketPrices": "Precios de mercado",
+      "npcDay": "Pérdidas de NPC, últimas 24 horas",
+      "sovChanges": "Cambios de soberanía",
+      "skyhooks": "Skyhooks saqueables"
     },
     "local": {
       "title": "Mapa del sistema solar",
@@ -290,18 +414,19 @@
       "filter": "Filtrar por nombre o tipo",
       "distanceFrom": "Distancias medidas desde {name}.",
       "noMatch": "Sin resultados.",
-      "whole": "Sistema completo",
-      "top": "Vista superior",
       "labels": "Nombres",
       "failed": "No se pudo cargar el sistema solar. Comprueba la conexión.",
       "missing": "No hay ningún sistema solar con este ID.",
       "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
       "loading": "Cargando cuerpos celestes…",
-      "hint": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda amplía. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
+      "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
+      "notShown": "Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "options": "Opciones de visualización",
+      "here": "Abrir el sistema donde está tu personaje",
       "tabs": {
-        "body": "Selección",
-        "list": "Objetos",
-        "system": "Sistema"
+        "selected": "Selección",
+        "list": "Objetos"
       },
       "noInfo": "No hay estadísticas de este sistema."
     },
@@ -315,7 +440,286 @@
     "menu": {
       "center": "Centrar",
       "detail": "Ver detalles",
-      "reset": "Restablecer vista"
+      "reset": "Restablecer vista",
+      "copyName": "Copiar el nombre del sistema"
+    },
+    "panels": {
+      "hide": "Contraer panel",
+      "show": "Desplegar panel"
+    },
+    "place": {
+      "filter": "Acoplamiento en ruta",
+      "filters": {
+        "any": "Cualquier sistema",
+        "station": "Con estación PNJ",
+        "dock": "Con estación o estructura donde acoplarse",
+        "tether": "Acoplarse o solo amarre"
+      },
+      "stations": "Estaciones PNJ {count}",
+      "dock": "Puede acoplarse {count}",
+      "tether": "Solo amarre {count}",
+      "searched": "Estructuras con acceso comprobadas en {done} de {count} sistemas.",
+      "searchMore": "Comprobar {count} más",
+      "noStations": "Los datos de estaciones aún no se han actualizado; no se muestran estaciones PNJ.",
+      "publicFailed": "No se han podido cargar las estructuras públicas.",
+      "note": "Puede acoplarse: tienes acceso y la nave elegida cabe. Solo amarre: tienes acceso, pero la nave es demasiado grande para acoplarse. Las estructuras públicas vienen de EVE Ref y pueden estar desactualizadas. La ESI no indica si una estructura está abandonada; en ellas no hay amarre.",
+      "login": "Inicia sesión y autoriza para ver también las estructuras donde puedes acoplarte."
+    },
+    "labels": {
+      "title": "Nombres",
+      "region": "Nombres de regiones",
+      "regions": {
+        "none": "Ninguno",
+        "selected": "Del sistema seleccionado",
+        "neighbours": "Seleccionada y vecinas",
+        "all": "Todos"
+      },
+      "constellation": "Nombres de constelaciones",
+      "system": "Nombres de sistemas solares",
+      "note": "Los nombres de constelaciones, sistemas y puntos de referencia aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre.",
+      "landmark": "Nombres de puntos de referencia"
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gate camp",
+        "smartbomb": "Camp con bombas inteligentes",
+        "fleet": "Batalla de flotas"
+      },
+      "range": "Periodo",
+      "hours": "{hours} h",
+      "sameRange": "Igual que en el mapa ({hours} h)",
+      "last": "Última baja hace {ago}",
+      "gateTo": "portal a",
+      "heats": {
+        "high": "Alto",
+        "medium": "Medio",
+        "low": "Bajo",
+        "faint": "Muy bajo"
+      },
+      "heatOf": "Peligro: {heat}",
+      "leastHeat": "Peligro mínimo",
+      "anyHeat": "Todos",
+      "andAbove": "{heat} o superior",
+      "crew": "Unos {count} pilotos, sobre todo {ships}.",
+      "people": "Unos {count} pilotos.",
+      "kills": "Bajas en las últimas 24 h: {count}.",
+      "anchored": "Hay una burbuja anclada (disruptor de warp móvil).",
+      "bubbleShips": "Hay naves que pueden desplegar burbujas.",
+      "regulars": "Los atacantes suelen campear este portal.",
+      "often": "Este portal se ha campeado a menudo en las últimas dos semanas. Solo como referencia; no afecta al peligro.",
+      "updated": "Datos actualizados hace {minutes} min.",
+      "none": "Ningún portal coincide en las últimas {hours} h.",
+      "rule": "Un portal se marca cuando otros jugadores matan a un jugador junto a él. La nave y la cápsula del mismo jugador cuentan una vez; las bajas causadas por PNJ no cuentan. Los combates con al menos 30 atacantes y 5 víctimas se muestran aparte como batallas de flotas.",
+      "heatRule": "El peligro indica si ahora hay alguien campeando el portal. Se basa en el tiempo desde la última baja, las bajas seguidas de los mismos pilotos, los días en que causaron bajas en este portal en las últimas dos semanas y las burbujas. Comprobado con bajas reales, hubo otra baja en ese portal durante la hora siguiente en un 33 % (alto), 11 % (medio), 2 % (bajo) y menos del 1 % (muy bajo) de los casos, aproximadamente. Si no pasa nadie no hay bajas, así que la proporción real de portales campeados es mayor.",
+      "notSafe": "Un portal sin marcar no es necesariamente seguro: un camp solo se detecta después de que haya bajas. Aunque no se mencione ninguna burbuja, puede haberla.",
+      "unavailable": "Los datos de gate camps no están disponibles por ahora. El mapa y las rutas funcionan, pero los camps no se marcan ni se evitan.",
+      "behind": "Los datos de bajas llegan con retraso. Puede que los gate camps nuevos aún no estén marcados.",
+      "avoid": "Evitar portales con",
+      "blocked": "No queda ninguna ruta si se evitan estos portales.",
+      "detour": "Saltos añadidos para evitar estos portales: {count}.",
+      "passed": "Portales de esta ruta con peligro medio o alto: {count}",
+      "how": "Cómo se calcula el peligro"
+    },
+    "drops": {
+      "count": "Posibles hot drops en 7 días: {count}, el último {ago}",
+      "note": "Los posibles hot drops se deducen de las bajas de los últimos 7 días: Black Ops entre los atacantes, o capitales que matan a otra nave. Las bajas con menos de 15 minutos de diferencia cuentan como una. Que no aparezca nada no significa que sea seguro, y un número alto puede deberse solo a que saltan muchas naves allí.",
+      "unavailable": "Los datos de posibles hot drops no están disponibles por ahora."
+    },
+    "share": {
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "blocked": "El navegador ha bloqueado la copia. Copia a mano el enlace de abajo.",
+      "note": "El enlace contiene los sistemas, los tramos, las esperas, la nave, los niveles de habilidad y la alineación y velocidad indicadas. No contiene personaje, fatiga, estructuras, sistemas que evitas ni ajustes de gate camps.",
+      "title": "Ruta compartida",
+      "intro": "Alguien ha compartido esta ruta. Solo será tuya cuando la importes.",
+      "changed": "Parte de esta ruta ya no es posible. Abajo se muestra la ruta recalculada.",
+      "avoided": "La ruta pasa por sistemas que evitas: {systems}. Seguirá siendo la misma tras importarla.",
+      "camped": "La ruta pasa por gate camps que evitas. Esos tramos se desviarán al importarla.",
+      "import": "Importar",
+      "dismiss": "No importar",
+      "error": {
+        "version": "Este enlace es de una versión más reciente. Recarga la página y ábrelo de nuevo.",
+        "broken": "El enlace está incompleto o dañado. Pide otra copia."
+      }
+    },
+    "nav": {
+      "start": "Iniciar navegación",
+      "active": "Navegando",
+      "arrived": "Has llegado",
+      "close": "Cerrar",
+      "stop": "Terminar navegación",
+      "startNote": "Actualiza el tiempo restante y la llegada según el sistema de tu personaje. Requiere autorización. Si no eliges nave, se usa la actual.",
+      "needLogin": "La navegación lee datos del personaje. Inicia sesión y autoriza: {scopes}.",
+      "needScope": "A {name} le faltan estas autorizaciones: {scopes}.",
+      "took": "Llegada a {system} en {time}.",
+      "nextGate": "Siguiente sistema: por el portal",
+      "nextJump": "Siguiente sistema: salto de {ly} al",
+      "remaining": "Tiempo restante",
+      "eta": "Llegada prevista",
+      "cooldown": "Espera de salto",
+      "fatigue": "Fatiga de salto",
+      "timerEsi": "La espera y la fatiga vienen de la ESI y pueden tener hasta 5 minutos de retraso.",
+      "timerGuess": "La espera y la fatiga se estiman desde el salto hasta que la ESI se actualice.",
+      "ready": "Listo para saltar",
+      "left": "hasta el portal (estimado)",
+      "over": "más de lo estimado",
+      "cooling": "hasta que acabe la espera y puedas saltar",
+      "resting": "esperando a que baje la fatiga",
+      "docked": "El tiempo se detiene al estar atracado o desconectado",
+      "pace": {
+        "manual": "Estimado para vuelo manual, según tu tiempo real por sistema.",
+        "autopilot": "Estimado para piloto automático, según tu tiempo real por sistema.",
+        "unknown": "Aún no se sabe si vuelas a mano o con piloto automático. Se calcula en manual, ajustado a tu ritmo real."
+      },
+      "away": "{system} no está en la ruta.",
+      "replan": "Recalcular desde aquí",
+      "goBack": "Volver a la ruta",
+      "otherShip": "Pilotas {now}, pero los tiempos y la ruta son para {planned}.",
+      "useShip": "Recalcular para esta nave",
+      "offline": "El personaje está desconectado. El tiempo está en pausa y seguirá al conectarse.",
+      "suspended": "El personaje lleva más de 15 minutos desconectado. Ya no se lee la ubicación.",
+      "resume": "Reanudar navegación",
+      "trouble": {
+        "auth": "La autorización ha caducado o falta. La ubicación ya no se actualiza. Autoriza de nuevo.",
+        "limited": "La ESI está limitando las peticiones. Se reintentará solo. Los tiempos parten de la última ubicación conocida.",
+        "lost": "La ubicación del personaje no está disponible. Se reintentará solo. Los tiempos parten de la última ubicación conocida."
+      },
+      "failure": {
+        "ship": "No se pudieron cargar los datos de la nave. Inténtalo de nuevo.",
+        "route": "No hay ruta desde aquí con esta nave y lo que evitas. La ruta actual no ha cambiado.",
+        "back": "Ningún camino por portales vuelve a la ruta.",
+        "esi": "No se pudieron leer los datos del personaje. Inténtalo de nuevo."
+      },
+      "camps": "Portales por delante con peligro medio o alto: {count}.",
+      "campsNew": "Ha habido bajas nuevas desde que empezó la navegación.",
+      "campsMild": "Portales por delante con menos peligro: {count}",
+      "detour": "Evitar estos portales y recalcular",
+      "waypoints": "El piloto automático del juego elige la ruta según los ajustes del cliente. Envía al juego cada próximo sistema con portal para que siga esta ruta.",
+      "list": "Quedan: {gates} portales, {jumps} saltos",
+      "note": "La ESI solo indica el sistema actual, no el avance del warp ni el estado del piloto automático. La cuenta atrás dentro de un sistema es una estimación y se corrige al entrar en el siguiente. La llegada es al entrar en el sistema de destino. Se incluye el acercamiento del piloto automático al portal, pero no su retardo de reacción, porque no hay un dato fiable."
+    },
+    "landmark": {
+      "title": "Punto de referencia",
+      "flatNote": "La SDE solo tiene coordenadas 3D, así que la posición en el mapa 2D se estima a partir de los sistemas cercanos."
+    },
+    "group": {
+      "system": "Sistema",
+      "constellation": "Constelación",
+      "region": "Región",
+      "note": "Cada constelación o región se dibuja como un punto; haz clic para desplegarla. La zona seleccionada, los sistemas de la ruta y los que están al alcance de salto siempre se dibujan por separado.",
+      "merge": {
+        "sum": "Puntos agrupados: total",
+        "average": "Puntos agrupados: promedio",
+        "ratio": "Puntos agrupados: proporción de las bajas totales",
+        "most": "Puntos agrupados: quien tiene más sistemas",
+        "first": "Puntos agrupados: el primer tipo de la leyenda",
+        "last": "Puntos agrupados: nivel más alto",
+        "camp": "Puntos agrupados: campeo más activo"
+      }
+    },
+    "modes": {
+      "corporation": "Corporación",
+      "militia": "Guerra de facciones",
+      "insurgency": "Insurgencias",
+      "services": "Servicios de estación",
+      "planets": "Planetas",
+      "space": "Sistema",
+      "statistics": "Estadísticas",
+      "industry": "Índice de coste industrial",
+      "conflict": "Conflicto",
+      "sovereignty": "Soberanía",
+      "personal": "Personal"
+    },
+    "full": {
+      "enter": "Pantalla completa",
+      "exit": "Salir de pantalla completa"
+    },
+    "where": {
+      "label": "Vista",
+      "selected": "Centrar en la selección y restablecer la vista",
+      "here": "Centrar en el sistema del personaje",
+      "north": "Girar con el norte arriba",
+      "busy": "Cargando…",
+      "failed": "Error al cargar. Inténtalo más tarde.",
+      "need": "Inicia sesión y autoriza la lectura de la ubicación del personaje."
+    },
+    "bridge": {
+      "title": "Puentes de salto",
+      "use": "Las rutas pueden usar puentes de salto con acceso",
+      "private": "La lista solo se guarda en este navegador y nunca se sube. Al borrar los datos del navegador se elimina.",
+      "notSaved": "El almacenamiento del navegador no está disponible. La lista se perderá al cerrar la página.",
+      "add": "Añadir",
+      "from": "Sistema de un extremo",
+      "to": "Sistema del otro extremo",
+      "paste": "Pega varios, uno por línea, p. ej. 1DQ1-A » T5ZI-S o 1DQ1-A --> T5ZI-S. Nombres de sistemas en cualquier idioma.",
+      "accessLabel": "Acceso",
+      "access": "Con acceso",
+      "noAccess": "Sin acceso",
+      "addRun": "Añadir",
+      "added": "{added} añadidos; {kept} ya estaban en la lista y no se han modificado.",
+      "bad": "No se han reconocido dos sistemas en estas líneas. Corrígelas y vuelve a añadirlas:",
+      "search": "Buscar con el personaje",
+      "searchNote": "Busca por nombre de estructura los puentes de salto que ve el personaje actual y los añade con acceso. Las entradas existentes no cambian.",
+      "searchRun": "Buscar con {name}",
+      "list": "Lista ({count})",
+      "empty": "Aún no hay puentes de salto.",
+      "change": "Cambiar entre con y sin acceso",
+      "problem": {
+        "far": "Los extremos están a más de 5 años luz, fuera del alcance de un puente. Compruébalo. Las rutas no lo usan.",
+        "twice": "Uno de estos sistemas ya tiene otro puente de salto. Solo puede haber uno por sistema; elimina la entrada obsoleta."
+      },
+      "export": "Copiar todo",
+      "rule": "Solo los miembros de la alianza propietaria pueden usar un puente de salto. Las naves capitales no, salvo Rorqual, cargueros y cargueros de salto.",
+      "share": "Incluir los puentes de salto en el enlace",
+      "shareNote": "La ruta usa {count} puente(s) de salto. No se incluyen en el enlace; al destinatario se le recalcularán esos tramos por puertas estelares.",
+      "shareWarning": "El enlace incluirá los sistemas de ambos extremos de {count} puente(s) de salto. Cualquiera con el enlace podrá verlos.",
+      "shared": "La ruta usa estos puentes de salto: {bridges}. Al importarla se añaden a tu lista con acceso. Si no puedes usar alguno, márcalo sin acceso en «Puentes de salto».",
+      "routeNote": "El tiempo de un puente de salto se estima como el de una puerta estelar. No se incluyen su condensador restante ni la fatiga de salto.",
+      "cannotHandBack": "El plan de producción solo calcula con puertas estelares; no se puede devolver una ruta con puentes de salto.",
+      "remove": "Eliminar"
+    },
+    "claimed": {
+      "day": "Menos de 1 día",
+      "week": "Menos de 7 días",
+      "month": "Menos de 30 días",
+      "quarter": "Menos de 90 días"
+    },
+    "avoided": "Evitado",
+    "header": {
+      "destination": "Fijar destino [Ctrl+clic]",
+      "waypoint": "Añadir punto al final de la ruta [Ctrl+Mayús+clic]"
+    },
+    "layout": {
+      "splitNull": "Colores distintos de -0.1 a -1.0",
+      "label": "Disposición",
+      "more": "Más opciones de disposición",
+      "links": "Conexiones de navegación",
+      "bridges": "Conexiones de puentes de salto",
+      "all": "Todas",
+      "selection": "Selección",
+      "none": "Ninguna",
+      "nothing": "Selecciona un sistema, una constelación o una región para dibujar sus conexiones."
+    },
+    "insurgency": {
+      "stage": "Nivel {stage}, {percent} %",
+      "pirates": "Facción pirata",
+      "none": "Sin insurgencia",
+      "bubbles": "La corrupción ha llegado al nivel máximo: en este sistema de seguridad baja se pueden usar burbujas. Solo como referencia."
+    },
+    "history": {
+      "npc": "Solo hay datos de {hours} h (desde {since}), no de 24 horas completas.",
+      "sov": "Los cambios de soberanía se registran desde {since}. No se incluyen los anteriores.",
+      "change": "Cambio de soberanía",
+      "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Saqueable ahora",
+      "soon": "Saqueable pronto",
+      "none": "Ninguno"
+    },
+    "scan": {
+      "in": "Dentro del alcance",
+      "out": "Fuera del alcance"
     }
   }
 }

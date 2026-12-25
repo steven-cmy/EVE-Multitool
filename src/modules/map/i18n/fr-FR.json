@@ -1,31 +1,39 @@
 {
   "map": {
+    "discNote": "{name} : {value}",
     "title": "Carte stellaire",
     "kicker": "NAVIGATION DE NEW EDEN",
     "loading": "Chargement de la carte…",
     "failed": "Impossible de charger la carte. Vérifiez la connexion et la prise en charge de WebGL par votre navigateur.",
     "search": "Rechercher un système",
-    "hint2d": "Glissez pour déplacer, molette ou pincement pour zoomer. Cliquez sur un système pour les détails.",
-    "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu.",
+    "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu. Ctrl+clic définit la destination, Ctrl+Maj+clic ajoute un point de passage.",
+    "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Ctrl+clic définit la destination, Ctrl+Maj+clic ajoute un point de passage.",
+    "finePrint": "La situation dans l’espace peut changer à tout moment. Les données peuvent être retardées ou incomplètes et sont fournies à titre indicatif. Utilisation à vos propres risques.",
     "color": {
       "label": "Colorer par",
       "security": "Sécurité",
       "region": "Région",
-      "sovereignty": "Souveraineté",
+      "sovereignty": "Toutes les factions et alliances",
       "kills": "Pertes",
-      "variant": "Option",
       "incursions": "Incursions",
-      "factionWarfare": "Guerre des factions",
       "sovCampaigns": "Campagnes de souveraineté",
       "sovWindow": "Fenêtre de vulnérabilité",
-      "sovDevelopment": "Développement de souveraineté",
-      "industry": "Indice de coût industriel",
       "entity": "Activité d’une entité",
-      "mine": "Mes biens",
-      "planetTypes": "Types de planète",
-      "activity": "Activité de la dernière heure",
-      "killValue": "Valeur des pertes",
-      "killTrend": "Tendance des éliminations"
+      "killTrend": "Tendance des éliminations",
+      "stations": "Stations PNJ",
+      "warzone": "État de la zone de guerre",
+      "factions": "Empires et factions pirates",
+      "sovGain": "Souveraineté gagnée",
+      "avoid": "Systèmes à éviter",
+      "camps": "Gate camps",
+      "insurgencies": "Insurrections",
+      "corruption": "Corruption",
+      "suppression": "Répression",
+      "starColor": "Couleur de l’étoile",
+      "npcDay": "Vaisseaux pirates et de police détruits (dernières 24 h)",
+      "sovChanges": "Changements de souveraineté récents",
+      "sovLoss": "Souveraineté perdue",
+      "skyhooks": "Skyhooks pillables"
     },
     "sov": {
       "npc": "PNJ",
@@ -33,14 +41,14 @@
       "none": "Non revendiqué"
     },
     "tabs": {
-      "detail": "Détails",
+      "system": "Système",
       "route": "Route",
-      "jump": "Saut",
       "marks": "Repères",
-      "mine": "Mes biens"
+      "mine": "Mes biens",
+      "bridges": "Ponts interstellaires"
     },
     "detail": {
-      "empty": "Choisissez un système sur la carte ou recherchez-le.",
+      "empty": "Choisissez sur la carte un système, une constellation, une région ou un point de repère, ou cherchez avec la loupe en haut à droite.",
       "constellation": "Constellation",
       "region": "Région",
       "sovereignty": "Souveraineté",
@@ -71,13 +79,15 @@
       "npc1h": "PNJ détruits, dernière heure",
       "notProvided": "ESI ne fournit pas de données pour cet espace",
       "openSystemMap": "Ouvrir la carte du système solaire",
-      "openWormhole": "Ouvrir la fiche du trou de ver"
+      "openWormhole": "Ouvrir la fiche du trou de ver",
+      "claimed": "Revendiqué depuis"
     },
     "actions": {
       "from": "Partir d'ici",
-      "via": "Ajouter une étape",
+      "via": "Insérer une étape",
       "to": "Aller ici",
-      "avoid": "Éviter"
+      "avoid": "Éviter",
+      "unavoid": "Ne plus éviter"
     },
     "marks": {
       "note": "Note du repère",
@@ -91,23 +101,87 @@
       "to": "Destination",
       "avoid": "Systèmes à éviter",
       "pick": "Choisissez un départ et une destination.",
-      "noRoute": "Aucune route de {from} à {to} avec ces réglages."
+      "noRoute": "Aucune route de {from} à {to} avec ces réglages.",
+      "handBack": "Utiliser cette route"
     },
     "route": {
       "shortest": "La plus courte",
       "highsec": "Haute sécurité seule",
       "avoidUnsafe": "Éviter basse et nulle",
-      "jumps": "{count} sauts"
+      "jumps": "{count} sauts",
+      "showAll": "Afficher tous les systèmes traversés",
+      "between": "{count} systèmes traversés",
+      "kindLabel": "Mode de trajet",
+      "allGate": "Tout par portails",
+      "allJump": "Tout en sauts",
+      "gate": "Portails",
+      "jump": "Propulsion de saut",
+      "toGate": "Passer par les portails",
+      "toJump": "Sauter",
+      "detour": "D’ici, par portails vers…",
+      "detourTo": "Vers quel système par portails",
+      "shipForTime": "Choisissez un vaisseau pour estimer la durée et chercher un itinéraire",
+      "shipFailed": "Les données du vaisseau n’ont pas pu être chargées. Choisissez-le de nouveau plus tard.",
+      "align": "Temps d’alignement (s)",
+      "pass": "Temps de passage (s)",
+      "total": "Durée estimée",
+      "gateTime": "Portails",
+      "jumpTime": "Sauts",
+      "jumpCount": "{count} sauts (propulsion)",
+      "seconds": "{seconds} s",
+      "minutes": "{minutes} min",
+      "cooldown": "Délai {cooldown}, encore {wait} à attendre",
+      "timeNote": "Durées estimées. Sans temps d’alignement saisi : compétences de pilotage au maximum et aucun module. Chaque portail ou saut ajoute un temps de passage. Le premier et le dernier warp comptent pour 24 UA. Le déplacement après l’arrivée d’un saut n’est pas compté.",
+      "cannotHandBack": "Le plan de production n’accepte que tout par portails, tout en sauts, ou un dernier tronçon par portails si la destination est inaccessible en saut. Cette route ne peut pas être renvoyée.",
+      "failed": {
+        "ship": "Choisissez un vaisseau doté d’une propulsion de saut.",
+        "landing": "Saut impossible vers {to} : la haute sécurité, Pochven, Zarzakh et les systèmes de trou de ver ne sont pas des destinations valides.",
+        "departure": "{from} est un système de trou de ver ; on ne peut pas sauter depuis là.",
+        "entry": "Ce vaisseau ne peut pas emprunter un portail vers {to}."
+      },
+      "cooldownOnly": "Délai {cooldown}",
+      "find": "Chercher un itinéraire",
+      "findFastest": "Le plus rapide",
+      "findLimited": "Limiter la fatigue",
+      "maxFatigue": "Fatigue max. à l’arrivée (min)",
+      "startFatigue": "Fatigue au départ (min)",
+      "startCooldown": "Délai au départ (min)",
+      "findRun": "Chercher",
+      "findUndo": "Annuler",
+      "findNote": "Prend en compte les portails, les sauts et les endroits où attendre plus longtemps fait gagner du temps. Remplace les étapes actuelles ; départ, arrivée et points de passage ne changent pas. Résultat approché, parfois un peu plus lent que l’itinéraire optimal.",
+      "findPartial": "Itinéraire trop complexe pour une recherche complète. Voici le plus rapide trouvé.",
+      "findNone": "Aucun itinéraire trouvé avec ces réglages.",
+      "findTired": "Impossible. La fatigue la plus basse à l’arrivée est ici de {fatigue}.",
+      "findFailed": "Le calcul a échoué. Réessayez.",
+      "speed": "Vitesse subluminique (m/s)",
+      "autopilot": "Portails en pilote automatique",
+      "autopilotNote": "Le pilote automatique sort de warp à 10 km du portail puis s’approche à 2,5 km. Sans vitesse saisie : Navigation V et aucun module.",
+      "cooldownHold": "Délai {cooldown}, encore {wait} à attendre, dont {hold} de plus pour réduire la fatigue",
+      "waitFirst": "Attendre {wait} avant de partir",
+      "cooldownDone": "Délai {cooldown}, écoulé avant le prochain saut",
+      "settings": "Vaisseau, compétences et fatigue au départ"
     },
     "jump": {
       "ship": "Vaisseau",
       "skill": "Étalonnage du propulseur hyperspatial",
       "range": "Portée : {ly} al",
-      "pickShip": "Choisissez un vaisseau pour voir sa portée de saut.",
-      "inRange": "{count} systèmes à portée du départ",
+      "inRange": "Saut depuis {system} : {count} systèmes à portée",
       "rule": "Un saut ne peut pas arriver en haute sécurité, à Pochven, à Zarzakh ni dans un trou de ver.",
       "hops": "{count} sauts, {ly} al au total",
-      "ly": "{ly} al"
+      "ly": "{ly} al",
+      "conservation": "Économie de carburant de saut hyperspatial",
+      "freighters": "Transports de fret hyperspatiaux",
+      "swap": "Changer",
+      "resetPicks": "Revenir à la route automatique",
+      "wait": "Attente en chemin",
+      "fatigue": "Fatigue de saut à l'arrivée",
+      "duration": "{hours} h {minutes} min",
+      "hopFuel": "{count} isotopes",
+      "alternatives": "{count} systèmes sont à portée des deux étapes voisines ; {shown} correspondent au filtre d'amarrage.",
+      "legs": "{before} + {after} al",
+      "kills": "{count} destructions sur la dernière heure",
+      "more": "Afficher plus",
+      "assume": "Calcul avec un saut dès la fin de chaque délai, sauf attente supplémentaire indiquée. Le carburant est arrondi au supérieur à chaque saut, sans tenir compte des modules."
     },
     "waypoint": {
       "send": "Envoyer la route au jeu",
@@ -160,9 +234,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Militaire",
-        "industrial": "Industriel",
-        "strategic": "Stratégique"
+        "military": "Indice militaire",
+        "industrial": "Indice industriel",
+        "strategic": "Indice stratégique"
       },
       "industry": {
         "manufacturing": "Fabrication",
@@ -180,7 +254,18 @@
         "planets": "Colonies PI",
         "clones": "Clones",
         "contracts": "Contrats en cours",
-        "assetValue": "Valeur des actifs"
+        "assetValue": "Valeur des actifs",
+        "cargoIllegality": "Illégalité de ma cargaison",
+        "scanRange": "Portée de scan planétaire",
+        "fleet": "Membres de ma flotte",
+        "agents": "Mes agents disponibles",
+        "standings": "Selon la réputation",
+        "members": "Membres de ma corporation",
+        "offices": "Bureaux",
+        "impounded": "Mis en fourrière",
+        "property": "Propriété",
+        "deliveries": "Livraisons",
+        "wraps": "Colis de sécurité des actifs"
       },
       "planetTypes": {
         "temperate": "Tempéré",
@@ -190,17 +275,38 @@
         "lava": "Lave",
         "barren": "Aride",
         "storm": "Tempête",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Détruite",
+        "scorched": "Aride calcinée"
       },
       "activity": {
-        "ships": "Vaisseaux détruits",
-        "pods": "Capsules détruites",
-        "npc": "Éliminations NPC",
-        "jumps": "Sauts"
+        "jumps": "Sauts (dernière heure)",
+        "ships": "Vaisseaux détruits (dernière heure)",
+        "ships24": "Vaisseaux détruits (dernières 24 h)",
+        "pods": "Capsules détruites (dernière heure)",
+        "pods24": "Capsules détruites (dernières 24 h)",
+        "npc": "PNJ détruits (dernière heure)"
       },
       "killValue": {
-        "24": "24 heures",
-        "168": "7 jours"
+        "24": "Valeur détruite (24 heures)",
+        "168": "Valeur détruite (7 jours)"
+      },
+      "factionWarfare": {
+        "all": "Toutes les milices"
+      },
+      "services": {
+        "cloneBay": "Baie de clonage",
+        "manufacturing": "Installations de fabrication",
+        "insurance": "Assurance",
+        "science": "Installations scientifiques",
+        "repair": "Installations de réparation",
+        "militiaOffice": "Bureau de la milice",
+        "reprocessing": "Installations de retraitement",
+        "securityOffice": "Bureaux de sécurité"
+      },
+      "militiaShips": {
+        "1": "Vaisseaux de milice détruits (dernière heure)",
+        "24": "Vaisseaux de milice détruits (dernières 24 h)"
       }
     },
     "entity": {
@@ -227,11 +333,26 @@
         "notFound": "{name} : aucune donnée.",
         "server": "{name} : ESI temporairement indisponible.",
         "network": "{name} : ESI injoignable.",
-        "http": "{name} : ESI a refusé la requête."
+        "http": "{name} : ESI a refusé la requête.",
+        "notInFleet": "{name} : pas dans une flotte en ce moment.",
+        "notBoss": "{name} : n’est pas chef de flotte, ESI ne donne donc pas la position des membres.",
+        "npcCorporation": "{name} : dans une corporation PNJ, sans données de corporation.",
+        "role": "{name} : il manque le rôle {role} en jeu, les données de corporation sont illisibles."
       },
       "summaryValue": "environ {total} ISK dans {systems} systèmes",
       "unplacedValue": "Environ {count} ISK de plus n’ont pas pu être placés dans un système (par ex. structures privées inaccessibles) et ne sont pas dessinés.",
-      "valueNote": "La valeur ne compte pas les modules équipés ni le contenu des baies de drones ou de chasseurs ; la valeur réelle est donc plus élevée."
+      "valueNote": "La valeur ne compte pas les modules équipés ni le contenu des baies de drones ou de chasseurs ; la valeur réelle est donc plus élevée.",
+      "pick": "Choisissez les données à afficher dans le menu « {menu} », sous la carte.",
+      "summarySystems": "{systems} systèmes",
+      "note": {
+        "cargoIllegality": "Le nombre indique combien de types d’objets de votre vaisseau la douane de la faction locale confisquerait. La cargaison vient des actifs ESI et peut dater d’1 heure ; les capsules et les vaisseaux tout juste pris peuvent manquer.",
+        "scanRange": "Mesurée depuis le système actuel de votre personnage. La portée en années-lumière dépend de votre niveau de Remote Sensing ; sans cette compétence, seul le système où vous êtes peut être scanné.",
+        "fleet": "Seul le chef de flotte peut lire la position des membres. Elle peut dater d’1 minute ; utilisez Actualiser.",
+        "agents": "Selon la réputation et les compétences sociales. Ne compte que les agents de missions ordinaires, pas ceux de recherche, de scénario, de guerre de factions ou d’arc épique.",
+        "standings": "Pour les systèmes de joueurs, ce sont les contacts : personnels d’abord, puis ceux de la corporation et de l’alliance ; votre propre corporation ou alliance compte pour 10. Pour les factions PNJ, c’est la réputation du personnage sans bonus de compétences. Avec plusieurs personnages, la plus basse est affichée.",
+        "property": "Ne compte que les objets de la corporation placés directement dans l’espace, pas leur contenu.",
+        "corporation": "ESI exige le rôle {role} en jeu. Les données peuvent dater d’1 heure ; les personnages d’une même corporation comptent une fois."
+      }
     },
     "retry": "Réessayer",
     "sourceFailed": "Chargement impossible : {names}. Ces données manquent sur la carte et dans les détails ; cela ne veut pas dire qu’il n’y en a pas.",
@@ -244,7 +365,10 @@
       "sovCampaigns": "Campagnes de souveraineté",
       "industry": "Indice de coût industriel",
       "planetTypes": "Types de planète",
-      "marketPrices": "Prix du marché"
+      "marketPrices": "Prix du marché",
+      "npcDay": "Pertes de PNJ, dernières 24 heures",
+      "sovChanges": "Changements de souveraineté",
+      "skyhooks": "Skyhooks pillables"
     },
     "local": {
       "title": "Carte du système solaire",
@@ -290,18 +414,19 @@
       "filter": "Filtrer par nom ou type",
       "distanceFrom": "Distances mesurées depuis {name}.",
       "noMatch": "Aucun résultat.",
-      "whole": "Système entier",
-      "top": "Vue de dessus",
       "labels": "Noms",
       "failed": "Le système solaire n’a pas pu être chargé. Vérifiez votre connexion.",
       "missing": "Aucun système solaire ne porte cet ID.",
       "incomplete": "{count} entrées n’ont pas pu être chargées, des objets peuvent manquer.",
       "loading": "Chargement des corps célestes…",
-      "hint": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette pour zoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les lunes, ceintures et stations apparaissent en zoomant sur une planète. Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
+      "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
+      "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
+      "notShown": "Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
+      "options": "Options d’affichage",
+      "here": "Ouvrir le système où se trouve votre personnage",
       "tabs": {
-        "body": "Sélection",
-        "list": "Objets",
-        "system": "Système"
+        "selected": "Sélection",
+        "list": "Objets"
       },
       "noInfo": "Aucune statistique pour ce système."
     },
@@ -315,7 +440,286 @@
     "menu": {
       "center": "Centrer",
       "detail": "Voir les détails",
-      "reset": "Réinitialiser la vue"
+      "reset": "Réinitialiser la vue",
+      "copyName": "Copier le nom du système"
+    },
+    "panels": {
+      "hide": "Réduire le panneau",
+      "show": "Déployer le panneau"
+    },
+    "place": {
+      "filter": "Amarrage en route",
+      "filters": {
+        "any": "Tous les systèmes",
+        "station": "Avec une station PNJ",
+        "dock": "Avec une station ou structure où s'amarrer",
+        "tether": "Amarrage ou arrimage seul"
+      },
+      "stations": "Stations PNJ {count}",
+      "dock": "Amarrage possible {count}",
+      "tether": "Arrimage seul {count}",
+      "searched": "Structures accessibles vérifiées dans {done} systèmes sur {count}.",
+      "searchMore": "En vérifier {count} de plus",
+      "noStations": "Les données des stations ne sont pas encore à jour ; les stations PNJ ne sont pas affichées.",
+      "publicFailed": "Impossible de charger les structures publiques.",
+      "note": "Amarrage possible : vous avez l'accès et le vaisseau choisi peut entrer. Arrimage seul : vous avez l'accès mais le vaisseau est trop grand pour s'amarrer. Les structures publiques viennent d'EVE Ref et peuvent dater. L'ESI n'indique pas si une structure est abandonnée ; l'arrimage y est impossible.",
+      "login": "Connectez-vous et autorisez l'accès pour voir aussi les structures où vous pouvez vous amarrer."
+    },
+    "labels": {
+      "title": "Noms",
+      "region": "Noms des régions",
+      "regions": {
+        "none": "Aucun",
+        "selected": "Du système sélectionné",
+        "neighbours": "Sélectionnée et voisines",
+        "all": "Tous"
+      },
+      "constellation": "Noms des constellations",
+      "system": "Noms des systèmes solaires",
+      "note": "Les noms des constellations, des systèmes et des points de repère apparaissent en zoomant ; ceux qui se chevauchent sont masqués. Le système sélectionné et les étapes d'une route gardent toujours leur nom.",
+      "landmark": "Noms des points de repère"
+    },
+    "camp": {
+      "kinds": {
+        "normal": "Gate camp",
+        "smartbomb": "Camp à bombes de proximité",
+        "fleet": "Bataille de flottes"
+      },
+      "range": "Période",
+      "hours": "{hours} h",
+      "sameRange": "Comme sur la carte ({hours} h)",
+      "last": "Dernier kill il y a {ago}",
+      "gateTo": "portail vers",
+      "heats": {
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Faible",
+        "faint": "Très faible"
+      },
+      "heatOf": "Danger : {heat}",
+      "leastHeat": "Danger minimal",
+      "anyHeat": "Tous",
+      "andAbove": "{heat} et plus",
+      "crew": "Environ {count} pilotes, surtout {ships}.",
+      "people": "Environ {count} pilotes.",
+      "kills": "Kills ces dernières 24 h : {count}.",
+      "anchored": "Bulle ancrée présente (Perturbateur de warp mobile).",
+      "bubbleShips": "Vaisseaux capables de déployer des bulles présents.",
+      "regulars": "Les attaquants campent souvent ce portail.",
+      "often": "Ce portail a souvent été campé ces deux dernières semaines. À titre indicatif, sans effet sur le danger.",
+      "updated": "Données mises à jour il y a {minutes} min.",
+      "none": "Aucun portail correspondant ces {hours} dernières heures.",
+      "rule": "Un portail est marqué quand un joueur est tué à côté par d’autres joueurs. Le vaisseau et la capsule d’un même joueur comptent une fois ; les kills de PNJ ne comptent pas. Les combats d’au moins 30 attaquants et 5 victimes sont listés à part comme batailles de flottes.",
+      "heatRule": "Le danger indique si le portail est campé en ce moment. Il repose sur le temps écoulé depuis le dernier kill, le nombre de kills consécutifs des mêmes pilotes, le nombre de jours où ils ont fait des kills à ce portail ces deux dernières semaines et les bulles. Vérifié sur des kills réels, un autre kill a suivi à ce portail dans l’heure dans environ 33 % (élevé), 11 % (moyen), 2 % (faible) et moins de 1 % (très faible) des cas. Quand personne ne passe, il n’y a pas de kill : la part réelle de portails campés est donc plus élevée.",
+      "notSafe": "Un portail non marqué n’est pas forcément sûr : un camp n’est détecté qu’après des kills. L’absence de mention d’une bulle ne garantit pas qu’il n’y en ait pas.",
+      "unavailable": "Les données sur les gate camps sont indisponibles pour le moment. La carte et les routes fonctionnent, mais les camps ne sont ni marqués ni évités.",
+      "behind": "Les données de kills ont du retard. De nouveaux gate camps peuvent ne pas encore être marqués.",
+      "avoid": "Éviter les portails avec",
+      "blocked": "Aucune route ne reste si ces portails sont évités.",
+      "detour": "Sauts ajoutés pour éviter ces portails : {count}.",
+      "passed": "Portails de cette route à danger moyen ou élevé : {count}",
+      "how": "Calcul du danger"
+    },
+    "drops": {
+      "count": "Hot drops probables en 7 jours : {count}, dernier {ago}",
+      "note": "Les hot drops probables sont déduits des kills des 7 derniers jours : des Black Ops parmi les attaquants, ou des capitaux qui tuent un autre vaisseau. Les kills espacés de moins de 15 minutes comptent pour un. L’absence d’indication ne garantit pas la sécurité, et un nombre élevé peut simplement refléter un trafic important.",
+      "unavailable": "Les données sur les hot drops probables sont indisponibles pour le moment."
+    },
+    "share": {
+      "copy": "Copier le lien de partage",
+      "copied": "Copié",
+      "blocked": "Le navigateur a bloqué la copie. Copiez le lien ci-dessous à la main.",
+      "note": "Le lien contient les systèmes, les étapes, les attentes, le vaisseau, les niveaux de compétence, et le temps d’alignement et la vitesse saisis. Il ne contient ni personnage, ni fatigue, ni structures, ni systèmes à éviter, ni réglages de gate camps.",
+      "title": "Itinéraire partagé",
+      "intro": "Cet itinéraire a été partagé avec vous. Il ne devient le vôtre qu’après l’importation.",
+      "changed": "Une partie de cet itinéraire n’est plus possible. L’itinéraire recalculé est affiché ci-dessous.",
+      "avoided": "L’itinéraire traverse des systèmes que vous évitez : {systems}. Il restera identique après l’importation.",
+      "camped": "L’itinéraire passe par des gate camps que vous évitez. Ces étapes seront déviées après l’importation.",
+      "import": "Importer",
+      "dismiss": "Ne pas importer",
+      "error": {
+        "version": "Ce lien vient d’une version plus récente. Actualisez la page puis rouvrez-le.",
+        "broken": "Le lien est incomplet ou endommagé. Demandez une nouvelle copie."
+      }
+    },
+    "nav": {
+      "start": "Démarrer la navigation",
+      "active": "Navigation en cours",
+      "arrived": "Arrivé",
+      "close": "Fermer",
+      "stop": "Arrêter la navigation",
+      "startNote": "Met à jour le temps restant et l’arrivée selon le système de votre personnage. Une autorisation est nécessaire. Sans vaisseau choisi, votre vaisseau actuel est utilisé.",
+      "needLogin": "La navigation lit les données du personnage. Connectez-vous et autorisez : {scopes}.",
+      "needScope": "Il manque ces autorisations à {name} : {scopes}.",
+      "took": "Arrivé dans {system} en {time}.",
+      "nextGate": "Système suivant : par le portail",
+      "nextJump": "Système suivant : saut de {ly} al",
+      "remaining": "Temps restant",
+      "eta": "Arrivée prévue",
+      "cooldown": "Délai avant saut",
+      "fatigue": "Fatigue de saut",
+      "timerEsi": "Le délai et la fatigue viennent de l’ESI et peuvent dater de 5 minutes.",
+      "timerGuess": "Le délai et la fatigue sont estimés depuis le saut, jusqu’à la mise à jour de l’ESI.",
+      "ready": "Saut possible",
+      "left": "avant le portail (estimation)",
+      "over": "de plus que l’estimation",
+      "cooling": "avant la fin du délai et le saut",
+      "resting": "attente pour réduire la fatigue",
+      "docked": "Le temps est arrêté à quai ou hors ligne",
+      "pace": {
+        "manual": "Estimation en pilotage manuel, d’après votre temps réel par système.",
+        "autopilot": "Estimation en pilote automatique, d’après votre temps réel par système.",
+        "unknown": "Impossible de dire encore si vous pilotez à la main ou en automatique. Calcul en manuel, ajusté à votre rythme réel."
+      },
+      "away": "{system} n’est pas sur l’itinéraire.",
+      "replan": "Recalculer d’ici",
+      "goBack": "Rejoindre l’itinéraire",
+      "otherShip": "Vous pilotez {now}, mais les temps et l’itinéraire sont calculés pour {planned}.",
+      "useShip": "Recalculer pour ce vaisseau",
+      "offline": "Le personnage est hors ligne. Le temps est en pause et reprendra à la connexion.",
+      "suspended": "Le personnage est hors ligne depuis plus de 15 minutes. La position n’est plus lue.",
+      "resume": "Reprendre la navigation",
+      "trouble": {
+        "auth": "L’autorisation a expiré ou manque. La position n’est plus mise à jour. Autorisez de nouveau.",
+        "limited": "L’ESI limite les requêtes. Nouvel essai automatique. Les temps partent de la dernière position connue.",
+        "lost": "Position du personnage indisponible. Nouvel essai automatique. Les temps partent de la dernière position connue."
+      },
+      "failure": {
+        "ship": "Impossible de charger les données du vaisseau. Réessayez.",
+        "route": "Aucun itinéraire depuis cette position avec ce vaisseau et ce que vous évitez. L’itinéraire actuel est inchangé.",
+        "back": "Aucun chemin par les portails ne rejoint l’itinéraire.",
+        "esi": "Impossible de lire les données du personnage. Réessayez."
+      },
+      "camps": "Portails devant vous à danger moyen ou élevé : {count}.",
+      "campsNew": "Il y a eu de nouveaux kills depuis le début de la navigation.",
+      "campsMild": "Portails devant vous à danger plus faible : {count}",
+      "detour": "Éviter ces portails et recalculer",
+      "waypoints": "Le pilote automatique du jeu choisit sa route selon les réglages du client. Envoyez au jeu chaque prochain système à portail pour qu’il suive cet itinéraire.",
+      "list": "Reste : {gates} portails, {jumps} sauts",
+      "note": "L’ESI n’indique que le système actuel, ni la progression du warp ni l’état du pilote automatique. Le décompte dans un système est estimé, puis corrigé à l’entrée du suivant. L’arrivée correspond à l’entrée dans le système final. L’approche du portail en pilote automatique est comprise ; son délai de réaction ne l’est pas, faute de valeur fiable."
+    },
+    "landmark": {
+      "title": "Point de repère",
+      "flatNote": "La SDE ne contient que des coordonnées 3D : la position sur la carte 2D est estimée d’après les systèmes proches."
+    },
+    "group": {
+      "system": "Système",
+      "constellation": "Constellation",
+      "region": "Région",
+      "note": "Chaque constellation ou région est représentée par un point ; cliquez dessus pour la déplier. La zone sélectionnée, les systèmes de la route et ceux à portée de saut sont toujours affichés séparément.",
+      "merge": {
+        "sum": "Points regroupés : total",
+        "average": "Points regroupés : moyenne",
+        "ratio": "Points regroupés : rapport du total des kills",
+        "most": "Points regroupés : camp possédant le plus de systèmes",
+        "first": "Points regroupés : premier type de la légende",
+        "last": "Points regroupés : niveau le plus élevé",
+        "camp": "Points regroupés : gate camp le plus actif"
+      }
+    },
+    "modes": {
+      "corporation": "Corporation",
+      "militia": "Guerre des factions",
+      "insurgency": "Insurrections",
+      "services": "Services de station",
+      "planets": "Planètes",
+      "space": "Système",
+      "statistics": "Statistiques",
+      "industry": "Indice de coût industriel",
+      "conflict": "Conflit",
+      "sovereignty": "Souveraineté",
+      "personal": "Personnel"
+    },
+    "full": {
+      "enter": "Plein écran",
+      "exit": "Quitter le plein écran"
+    },
+    "where": {
+      "label": "Vue",
+      "selected": "Centrer sur la sélection et réinitialiser la vue",
+      "here": "Centrer sur le système du personnage",
+      "north": "Remettre le nord en haut",
+      "busy": "Chargement…",
+      "failed": "Échec du chargement. Réessayez plus tard.",
+      "need": "Connectez-vous et autorisez la lecture de la position du personnage."
+    },
+    "bridge": {
+      "title": "Ponts interstellaires",
+      "use": "Les itinéraires peuvent utiliser les ponts avec accès",
+      "private": "La liste est enregistrée uniquement dans ce navigateur et n’est jamais envoyée. Effacer les données du navigateur la supprime.",
+      "notSaved": "Le stockage du navigateur est indisponible. La liste sera perdue à la fermeture de la page.",
+      "add": "Ajouter",
+      "from": "Système à une extrémité",
+      "to": "Système à l’autre extrémité",
+      "paste": "Collez-en plusieurs, un par ligne, p. ex. 1DQ1-A » T5ZI-S ou 1DQ1-A --> T5ZI-S. Noms de systèmes dans n’importe quelle langue.",
+      "accessLabel": "Accès",
+      "access": "Accès",
+      "noAccess": "Pas d’accès",
+      "addRun": "Ajouter",
+      "added": "{added} ajoutés ; {kept} déjà dans la liste, inchangés.",
+      "bad": "Deux systèmes n’ont pas été reconnus sur ces lignes. Corrigez-les puis ajoutez-les de nouveau :",
+      "search": "Rechercher avec le personnage",
+      "searchNote": "Recherche par nom de structure les ponts visibles par le personnage actuel et les ajoute avec accès. Les entrées existantes ne changent pas.",
+      "searchRun": "Rechercher avec {name}",
+      "list": "Liste ({count})",
+      "empty": "Aucun pont interstellaire.",
+      "change": "Basculer entre accès et pas d’accès",
+      "problem": {
+        "far": "Les extrémités sont à plus de 5 années-lumière, hors de portée d’un pont. Vérifiez. Les itinéraires ne l’utilisent pas.",
+        "twice": "L’un de ces systèmes a déjà un autre pont. Un seul est possible par système ; supprimez l’entrée obsolète."
+      },
+      "export": "Tout copier",
+      "rule": "Seuls les membres de l’alliance propriétaire peuvent utiliser un pont. Les vaisseaux capitaux ne le peuvent pas, sauf Rorqual, cargos et cargos de saut.",
+      "share": "Inclure les ponts dans le lien",
+      "shareNote": "L’itinéraire utilise {count} pont(s). Ils ne figurent pas dans le lien ; pour le destinataire, ces étapes sont recalculées par portails stellaires.",
+      "shareWarning": "Le lien contiendra les systèmes aux deux extrémités de {count} pont(s). Toute personne ayant le lien pourra les voir.",
+      "shared": "L’itinéraire utilise ces ponts : {bridges}. À l’importation, ils sont ajoutés à votre liste avec accès. Si vous ne pouvez pas en utiliser un, passez-le sur « Pas d’accès » dans « Ponts interstellaires ».",
+      "routeNote": "Le temps d’un pont est estimé comme celui d’un portail stellaire. Son capaciteur restant et la fatigue de saut ne sont pas pris en compte.",
+      "cannotHandBack": "Le plan de production ne calcule qu’avec les portails stellaires ; un itinéraire par pont ne peut pas être renvoyé.",
+      "remove": "Supprimer"
+    },
+    "claimed": {
+      "day": "Moins de 1 jour",
+      "week": "Moins de 7 jours",
+      "month": "Moins de 30 jours",
+      "quarter": "Moins de 90 jours"
+    },
+    "avoided": "Évité",
+    "header": {
+      "destination": "Définir la destination [Ctrl+clic]",
+      "waypoint": "Ajouter un point à la fin de la route [Ctrl+Maj+clic]"
+    },
+    "layout": {
+      "splitNull": "Couleurs distinctes de -0.1 à -1.0",
+      "label": "Disposition",
+      "more": "Autres options de disposition",
+      "links": "Liaisons de navigation",
+      "bridges": "Liaisons de ponts interstellaires",
+      "all": "Toutes",
+      "selection": "Sélection",
+      "none": "Aucune",
+      "nothing": "Sélectionnez un système, une constellation ou une région pour tracer ses liaisons."
+    },
+    "insurgency": {
+      "stage": "Niveau {stage}, {percent} %",
+      "pirates": "Faction pirate",
+      "none": "Aucune insurrection",
+      "bubbles": "La corruption a atteint son niveau maximal : les bulles sont utilisables dans ce système de basse sécurité. À titre indicatif."
+    },
+    "history": {
+      "npc": "Seulement {hours} h de données (depuis {since}), pas 24 heures complètes.",
+      "sov": "Les changements de souveraineté sont enregistrés depuis {since}. Les précédents ne sont pas inclus.",
+      "change": "Changement de souveraineté",
+      "changeValue": "{time} : {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Pillable maintenant",
+      "soon": "Bientôt pillable",
+      "none": "Aucun"
+    },
+    "scan": {
+      "in": "À portée",
+      "out": "Hors de portée"
     }
   }
 }

@@ -30,7 +30,7 @@ afterEach(() => {
 
 it('左键单击给出画布内的坐标，很快再点一次是双击', () => {
   tap(110, 70);
-  expect(events.click).toHaveBeenCalledExactlyOnceWith(10, 20);
+  expect(events.click).toHaveBeenCalledExactlyOnceWith(10, 20, { ctrl: false, shift: false });
   vi.advanceTimersByTime(200);
   tap(112, 70);
   expect(events.doubleClick).toHaveBeenCalledExactlyOnceWith(12, 20);
@@ -91,4 +91,19 @@ it('浏览器自己的右键菜单被挡住', () => {
   const event = new MouseEvent('contextmenu', { cancelable: true });
   canvas.dispatchEvent(event);
   expect(event.defaultPrevented).toBe(true);
+});
+
+it('长按打开菜单后，松手不再补鼠标点击；普通点按不受影响', () => {
+  const release = () => {
+    const event = new Event('touchend', { cancelable: true });
+    canvas.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  fire('pointerdown', 20, 20, { touch: true });
+  vi.advanceTimersByTime(600);
+  fire('pointerup', 20, 20, { touch: true });
+  expect(events.menu).toHaveBeenCalledOnce();
+  expect(release()).toBe(true);
+  tap(20, 20, { touch: true });
+  expect(release()).toBe(false);
 });

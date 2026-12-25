@@ -170,7 +170,7 @@ const edgeTitle = (edge: { from: number; to: number; perHour: number }) =>
 }
 .pi-flow-edge {
   fill: none;
-  stroke: var(--border, rgba(128, 128, 128, 0.45));
+  stroke: var(--line);
   stroke-width: 1.5;
   pointer-events: stroke;
 }
@@ -188,7 +188,7 @@ const edgeTitle = (edge: { from: number; to: number; perHour: number }) =>
   flex-direction: column;
   gap: 2px;
   padding: var(--s2);
-  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel-inset, var(--panel, transparent));
   font-size: var(--t-sm);
@@ -223,7 +223,7 @@ const edgeTitle = (edge: { from: number; to: number; perHour: number }) =>
 .pi-flow-tier {
   padding: 0 4px;
   border-radius: 3px;
-  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  border: 1px solid var(--line);
   font-size: 0.75em;
 }
 .pi-flow-actions {

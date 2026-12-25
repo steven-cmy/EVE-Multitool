@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { computeTypeFlags } from '../../../../../scripts/typeFlags.mjs';
+import { computeTypeFlags, createRefiningCollector } from '../../../../../scripts/typeFlags.mjs';
 import type { TypeRelations } from '@/core/sde';
 import type { FittingIndexRow } from '@/core/sde/fittingIndex';
 import { chargesForWeapon, fittingsForShip, shipsForFitting, skillDependents, weaponsForCharge } from '../usage';
@@ -36,12 +36,16 @@ const flags = computeTypeFlags({
   materialIDs: [34],
   manufacturing: [587, 587, 588],
   reaction: [16670],
+  refinedFrom: [35, 34, 34],
+  refinesInto: [1230, 587],
 });
 
 describe('computeTypeFlags', () => {
   it('产物清单去重排序', () => {
     expect(flags.manufacturing).toEqual([587, 588]);
     expect(flags.reaction).toEqual([16670]);
+    expect(flags.refinedFrom).toEqual([34, 35]);
+    expect(flags.refinesInto).toEqual([587, 1230]);
   });
 
   it('被使用：材料、有依赖的技能、有武器的弹药、有船的限定装备', () => {
@@ -70,6 +74,25 @@ describe('computeTypeFlags', () => {
     }
     expect(skillDependents(relations, 3301)).toEqual([]);
     expect(flags.usedBy.includes(3301)).toBe(false);
+  });
+});
+
+describe('createRefiningCollector', () => {
+  it('只算已发布的来源，不算淘汰的批量压缩矿；随机产物也算', () => {
+    const collector = createRefiningCollector();
+    collector.addType(1230, 'Veldspar', 100);
+    collector.addType(28432, 'Batch Compressed Veldspar', 1);
+    collector.addType(90041, 'Prismaticite', 100);
+    collector.addType(587, 'Rifter', 1);
+    collector.addMaterials({ typeID: 90041, materials: [], randomizedMaterials: [{ materialTypeID: 40 }] });
+    collector.addMaterials({ typeID: 1230, materials: [{ materialTypeID: 34 }] });
+    collector.addMaterials({ typeID: 28432, materials: [{ materialTypeID: 99 }] });
+    collector.addMaterials({ typeID: 587, materials: [{ materialTypeID: 35 }] });
+    collector.addMaterials({ typeID: 7, materials: [{ materialTypeID: 98 }] }); // 未发布
+    const { materialIDs, sourceIDs, portions } = collector.finish();
+    expect([...materialIDs].sort()).toEqual([34, 35, 40]);
+    expect(sourceIDs).toEqual([90041, 1230, 587]);
+    expect(portions).toEqual([1230, 100, 90041, 100]);
   });
 });
 

@@ -89,6 +89,8 @@
     "tabs": {
       "usedBy": "Used by",
       "usedWith": "Used with",
+      "refinesInto": "Reprocesses into",
+      "refinedFrom": "Reprocessed from",
       "industry": "Industry",
       "process": "Process",
       "pi": "Planetary",
@@ -159,6 +161,33 @@
       "corporation": "Corporation",
       "quantity": "Quantity",
       "requiredItems": "Required items"
+    },
+    "refined": {
+      "ore": "Ore",
+      "ice": "Ice",
+      "moon": "Moon ore",
+      "material": "Other raw materials",
+      "gas": "Compressed gas (by decompression)",
+      "items": "Modules, ships and other items",
+      "item": "Source",
+      "portion": "Units per portion",
+      "amount": "Yield per portion",
+      "perM3": "Yield per m³",
+      "per": "Per {count}:",
+      "note": "Amounts assume a 100% yield; multiply by your own yield for the actual result.",
+      "perM3Note": "Yield per m³ uses the uncompressed volume.",
+      "itemsNote": "Modules, ships and similar items reprocess at 55% at most.",
+      "random": "A range means the amount is random within it.",
+      "oneOf": "{name} gives only one of several minerals each time.",
+      "empty": "Nothing reprocesses into this item."
+    },
+    "refines": {
+      "item": "Output",
+      "each": "Yield per unit",
+      "portion": "One portion is {count} units; anything short of a full portion cannot be reprocessed.",
+      "scrap": "It is reprocessed with the Scrapmetal Processing skill, at 55% at most.",
+      "gas": "Compressed gas is decompressed, not reprocessed; some gas is lost in the process.",
+      "open": "Open in the reprocessing tool"
     }
   },
   "browse": {
@@ -189,7 +218,8 @@
     "compare": "Compare",
     "ticker": "Price ticker",
     "market": "Market",
-    "openMarket": "Open this item's market (system)"
+    "openMarket": "Open this item's market (system)",
+    "finePrint": "Market conditions can change at any time. Prices and estimates may be delayed or inaccurate and are provided for reference only. Trade at your own risk."
   },
   "quickbar": {
     "pin": "Pin to the top and the price ticker",

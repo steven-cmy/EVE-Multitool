@@ -60,7 +60,6 @@
       "profitDay": "Profit / jour",
       "perColony": "Profit par colonie / h (estimation)",
       "missingPrice": "Certains prix manquent (aucun ordre sur ce marché) ; ces objets ne sont pas comptés.",
-      "loadingPrices": "Chargement des prix…",
       "facilities": "Usines nécessaires : {basic} de base, {advanced} avancées, {highTech} high-tech ; {ecus} unités de contrôle d’extraction.",
       "load": " Charge ≈ {cpu} tf CPU, {power} MW énergie (liens non comptés).",
       "cover": " Types de planètes couvrant tout le P0 : {planets}.",
@@ -172,6 +171,14 @@
       "viewFlow": "Schéma",
       "viewTable": "Tableau",
       "shippedShort": "Expédié"
+    },
+    "want": {
+      "need": "Le plan de production a besoin de {name} × {n}",
+      "days": "Jours pour produire",
+      "planets": "Environ {n} planètes nécessaires, compétences : {max}",
+      "tooMany": "Environ {n} planètes nécessaires, mais seulement {max} permises. Prévoyez plus de jours.",
+      "back": "Utiliser dans le plan",
+      "add": "Ajouter au plan de production"
     }
   }
 }

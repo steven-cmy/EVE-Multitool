@@ -245,6 +245,7 @@
       "importHint": "Pega EFT / DNA / JSON de ESI / un enlace de eveship.fit, o un solo objeto abisal (enlace del juego u objeto copiado de PyFa). El formato se detecta automáticamente.",
       "importBadLink": "No se encontró ningún enlace ESF en el texto.",
       "droneMutationIgnored": "algunos drones mutados no se reconocieron y se calculan como los originales",
+      "dnaNoOrder": "El formato DNA no guarda la posición de las ranuras ni las ranuras vacías. Al importar, los módulos ocupan cada fila desde la primera ranura. Usa otro formato para conservar el orden.",
       "imported": "Equipamiento {format} importado",
       "variants": "Variantes",
       "similar": "Similares",
@@ -370,6 +371,7 @@
       "placeModule": "Colocar módulo",
       "dropModule": "Arrastrar módulo",
       "swapModule": "Intercambiar módulos",
+      "heatOrder": "Optimizar el orden de las ranuras",
       "copyModule": "Copiar módulo",
       "unfitModule": "Desequipar módulo",
       "loadCharge": "Cargar munición",
@@ -617,6 +619,30 @@
         "tip": "Mueve ambas naves con el tiempo y cuenta el daño de los misiles cuando cada salva impacta de verdad.",
         "note": "Ambas naves parten de la distancia inicial y se mueven con la velocidad y el ángulo constantes de los diales. Los ángulos son siempre relativos a la línea entre las naves; al tocarse, permanecen juntas. El daño de los misiles cuenta al impactar; si no alcanzan al objetivo durante su tiempo de vuelo, fallan. Las demás armas usan la distancia al disparar. Se supone que los misiles aceleran desde el reposo sin heredar la velocidad de esta nave; no se cuentan la aceleración de las naves ni el vuelo de los drones. Pyfa no tiene un cálculo equivalente."
       }
+    },
+    "heat": {
+      "title": "Optimizar el orden de las ranuras",
+      "hint": "Coloca los módulos que no se sobrecalientan y las ranuras vacías entre los que sí, para que los módulos vecinos reciban menos daño por calor. Los módulos solo se mueven dentro de su fila y conservan la munición y el estado. Se protegen primero los de mayor prioridad.",
+      "nothing": "No hay módulos que reordenar.",
+      "emptySlot": "Ranura vacía",
+      "module": "Módulo",
+      "overheat": "Sobrecalentar",
+      "priority": "Prioridad",
+      "slot": "Ranura",
+      "burnout": "Tiempo estimado hasta quemarse",
+      "burnoutHint": "La estimación supone que todos los módulos marcados se sobrecalientan sin parar, empezando sin calor. En el juego, cada tirada de daño es aleatoria.",
+      "current": "Actual",
+      "optimized": "Optimizado",
+      "same": "El orden actual ya es el mejor.",
+      "cold": "Ningún módulo está marcado para sobrecalentarse, así que no hay que mover nada.",
+      "apply": "Aplicar",
+      "applied": "Orden de las ranuras actualizado. Se puede deshacer.",
+      "level": {
+        "high": "Alta",
+        "normal": "Media",
+        "low": "Baja"
+      },
+      "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized})."
     }
   }
 }

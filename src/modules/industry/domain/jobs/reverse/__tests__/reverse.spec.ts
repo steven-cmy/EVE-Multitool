@@ -27,7 +27,6 @@ const base: ReverseInput = {
   timeFactor: 1,
   relicPrice: 10_000_000,
   decryptorPrice: 0,
-  outcomeCount: 12,
 };
 
 describe('文档夹具 wiki-reverse-engineering', () => {
@@ -60,10 +59,6 @@ describe('computeReverse', () => {
     expect(plan.attemptTotal).toBeCloseTo(plan.parts.job + 600_000 + 10_000_000);
     expect(plan.expectedPerBpc).toBeCloseTo(plan.attemptTotal / 0.26);
     expect(plan.attemptSeconds).toBe(3600);
-  });
-  it('指定某一种的期望成本 = 每份期望成本 × 种类数（等概率估算）', () => {
-    const plan = computeReverse(base);
-    expect(plan.expectedPerSpecific).toBeCloseTo(plan.expectedPerBpc * 12);
   });
   it('解码器沿用 T2 规则：Attainment ×1.8，+4 流程', () => {
     const attainment = parseDecryptor(34202, 'Attainment', [

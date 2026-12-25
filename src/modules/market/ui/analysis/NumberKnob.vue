@@ -1,7 +1,18 @@
 <template>
   <label class="knob">
     <span class="knob-label">{{ label }}</span>
+    <IskInput
+      v-if="limit === 'isk'"
+      :value="value"
+      :min="LIMITS.isk[0]"
+      :max="LIMITS.isk[1]"
+      :disabled="disabled"
+      :label="label"
+      class="knob-input is-isk"
+      @update:value="onUpdate"
+    />
     <n-input-number
+      v-else
       :value="value"
       :min="LIMITS[limit][0]"
       :max="LIMITS[limit][1]"
@@ -18,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import IskInput from '@/shared/price/IskInput.vue';
 import { LIMITS, type LimitKey } from '@/modules/market/domain/chartSettings';
 
 const props = withDefaults(
@@ -62,5 +74,9 @@ const onUpdate = (next: number | null) => {
 .knob-input {
   width: 8.5rem;
   flex: none;
+}
+
+.knob-input.is-isk {
+  width: 11rem;
 }
 </style>

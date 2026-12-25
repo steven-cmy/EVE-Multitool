@@ -44,6 +44,10 @@ export const cameraAxes = ({ yaw, pitch }: Camera): { right: Vec3; up: Vec3; for
   };
 };
 
+/** 罗盘：北方在画面上偏离正上方多少度，顺时针，-180 到 180 */
+export const compassTurn = ({ yaw }: Camera): number =>
+  (Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 180) / Math.PI;
+
 /** 相机坐标：x 向右、y 向上、z 是深度 */
 export const toCamera = (camera: Camera): ((point: Vec3) => Vec3) => {
   const { right, up, forward } = cameraAxes(camera);

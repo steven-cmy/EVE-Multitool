@@ -5,7 +5,7 @@
     "dataSource": "Data: EVE SDE + ESI",
     "statusPage": "Service status",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
-    "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools). Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
+    "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools); star map icons: from the game client. Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
     "ssoLogin": "Log in with EVE Online",
     "clickToCopy": "Click to copy the exact value"
   },
@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "Search items…",
+    "unpublished": "Unpublished",
     "indexMissing": "Search index missing. Run npm run sde:index."
   },
   "home": {
@@ -135,16 +136,17 @@
     "sources": {
       "sde": "Static data: items, blueprints, attributes, systems and celestials",
       "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
+      "website": "Insurgency corruption and suppression, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
-      "everef": "Market history, public contracts, all-region orders and the killmail archive",
+      "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
       "evewho": "Records of members joining and leaving corporations",
       "tripwire": "Wormhole statics and origins",
       "uniwiki": "Reference for checking some formulas and figures (CC BY-SA)"
     },
     "privacyTitle": "Privacy and login",
     "privacyLocal": "Settings, local fits and caches stay in your browser. Combat logs and overview files are also read only there.",
-    "privacyScopes": "Login asks only to read your skills. Other permissions are requested when you use them, and corporation permissions never are. Your login tokens are not sent to this site’s backend.",
+    "privacyScopes": "Login asks only to read your skills. Other permissions are requested when you use them. Corporation permissions are requested only when you pick corporation data or standings on the star map, and what is read stays in your browser. Your login tokens are not sent to this site’s backend.",
     "privacyShared": "An appraisal or battle report is stored on this site’s backend only when you share it, and anyone with the link can open it. Team rooms in log analysis relay per-second summaries and do not save them to disk.",
     "versionTitle": "Versions and backend",
     "versionBody": "The release version is self-hosted. GitHub Pages carries a development preview with +dev in its version. It talks to the release backend, so some new features wait for a backend update.",
@@ -199,12 +201,22 @@
       "location": "Read character location",
       "planets": "Read planetary colonies",
       "ship": "Read current ship",
+      "searchStructures": "List structures you have access to",
       "waypoint": "Set in-game waypoints",
       "openWindow": "Open windows in the game client",
       "fittingsRead": "Read fittings saved in game",
       "fittingsWrite": "Save and delete in-game fittings",
       "clones": "Read clone locations",
-      "contracts": "Read your contracts"
+      "contracts": "Read your contracts",
+      "online": "Read online status",
+      "fatigue": "Read jump fatigue",
+      "standings": "Read standings with NPCs",
+      "contacts": "Read personal contacts",
+      "corporationContacts": "Read corporation contacts",
+      "allianceContacts": "Read alliance contacts",
+      "fleet": "Read your current fleet",
+      "corporationMembers": "Read corporation member locations",
+      "corporationAssets": "Read corporation assets"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",
@@ -246,5 +258,10 @@
       "fighter": "Fighters",
       "core": "Quantum core"
     }
+  },
+  "iskInput": {
+    "invalid": "Not recognised, amount unchanged. Enter a full number or a short form such as 1.5b, 200m or 15k.",
+    "min": "Cannot be less than {n} ISK, amount unchanged.",
+    "max": "Cannot be more than {n} ISK, amount unchanged."
   }
 }

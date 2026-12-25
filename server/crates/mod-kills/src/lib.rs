@@ -2,9 +2,11 @@
 
 pub mod archive;
 pub mod batch;
+pub mod camps;
 pub mod collector;
 pub mod copresence;
 pub mod db;
+pub mod drops;
 pub mod evewho;
 pub mod fw;
 pub mod http;
@@ -262,6 +264,22 @@ impl Module for KillsModule {
                     Arc::clone(&self.state.db),
                     *pacing,
                     self.backfill.is_some(),
+                )),
+            });
+        }
+        if let Some((_, sde)) = &self.fw {
+            tasks.push(BackgroundTask {
+                name: "kills-camps",
+                future: Box::pin(camps::run(
+                    camps::CampFinder::new(Arc::clone(&self.state.db), Arc::clone(sde)),
+                    Arc::clone(&self.state.camps),
+                )),
+            });
+            tasks.push(BackgroundTask {
+                name: "kills-drops",
+                future: Box::pin(drops::run(
+                    drops::DropFinder::new(Arc::clone(&self.state.db), Arc::clone(sde)),
+                    Arc::clone(&self.state.drops),
                 )),
             });
         }

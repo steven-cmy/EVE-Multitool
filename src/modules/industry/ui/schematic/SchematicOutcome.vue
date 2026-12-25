@@ -9,7 +9,7 @@ import type { IndustryActivity } from '../IndustryActivityBar.vue';
 import type { SchematicOutcome } from '../IndustrySchematic.vue';
 import { clamp, iconUrl } from './helpers';
 
-defineProps<{
+const props = defineProps<{
   dx: number;
   panelX: number;
   activity: IndustryActivity;
@@ -43,6 +43,8 @@ const emit = defineEmits<{
 }>();
 const i18n = useI18n();
 
+/** 发明和拷贝得到的是拷贝，研究的还是原来那张原版 */
+const outcomeIcon = (outcome: SchematicOutcome) => (outcome.isItem ? 'icon' : ['copying', 'invention', 'reverse'].includes(props.activity) ? 'bpc' : 'bp');
 const outcomePicker = ref(false);
 const onPick = (index: number) => {
   outcomePicker.value = false;
@@ -104,7 +106,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
       </div>
       <div class="isc-outcome-band" @click="outcomePicker = !outcomePicker">
         <div class="isc-outcome-box" :class="{ 'is-empty': !selectedOutcome }">
-          <img v-if="selectedOutcome" :src="iconUrl(selectedOutcome.typeID, selectedOutcome.isItem ? 'icon' : 'bp')" alt="" />
+          <img v-if="selectedOutcome" :src="iconUrl(selectedOutcome.typeID, outcomeIcon(selectedOutcome))" alt="" />
           <i v-if="selectedOutcome" class="isc-badge" />
         </div>
         <div v-if="selectedOutcome" class="isc-outcome-qty num">x {{ product.quantity }}</div>
@@ -137,7 +139,7 @@ const barWidth = (value: number, max: number) => `${clamp((value / max) * 100, 0
       :class="{ 'is-selected': index === outcomeIndex }"
       @click="onPick(index)"
     >
-      <img :src="iconUrl(outcome.typeID, outcome.isItem ? 'icon' : 'bp')" alt="" />
+      <img :src="iconUrl(outcome.typeID, outcomeIcon(outcome))" alt="" />
       <span>{{ outcome.name }}</span>
       <i>i</i>
     </div>

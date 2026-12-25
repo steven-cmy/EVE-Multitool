@@ -369,6 +369,8 @@ pub struct KillHeatSystem {
     pub pod_kills: i64,
     /// 损失价值合计（ISK）；还没从 zKill 补到价值的击杀按 0 计
     pub value: f64,
+    /// 其中参加势力战争的角色损失的舰船，不含逃生舱
+    pub militia_kills: i64,
 }
 
 /// 全图热度：只列有击杀的星系。
@@ -379,6 +381,106 @@ pub struct KillHeat {
     /// 生成时间（秒级时间戳），也是窗口的终点
     pub generated_at: i64,
     pub systems: Vec<KillHeatSystem>,
+}
+
+/// 普通堵门、用立体炸弹的堵门、大型舰队战。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum CampKind {
+    Normal,
+    Smartbomb,
+    Fleet,
+}
+
+/// 热度：现在有没有人在蹲。按“之后一小时内又有击杀”的比例分档：high 约 33%，medium 约 11%，low 约 2%，
+/// faint 不到 1%。有人在蹲但没人经过时没有击杀，所以这是下限。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum CampHeat {
+    High,
+    Medium,
+    Low,
+    Faint,
+}
+
+/// 一种船型（SDE 分组）有几个人开。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct CampShips {
+    pub group_id: i64,
+    pub pilots: usize,
+}
+
+/// 一道近 24 小时有过击杀的星门。同一道门的舰队战和其余击杀分成两条。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillCamp {
+    /// 星门所在的星系
+    pub system_id: i64,
+    pub gate_id: i64,
+    /// 星门通往的星系
+    pub destination_id: i64,
+    /// 普通和立体炸弹可以同时有；舰队战单独一条
+    pub kinds: Vec<CampKind>,
+    pub heat: CampHeat,
+    /// 近 24 小时的击杀次数；同一个人的船和太空舱算一次
+    pub kills: usize,
+    /// 最近一段时间里的玩家攻击者人数（去重，大概数）
+    pub attackers: usize,
+    /// 他们的主要船型，人多的在前；舰船资料还没查到时可能不全
+    pub ships: Vec<CampShips>,
+    /// 最近这伙人里，有人在此前两周至少有 3 天在这道门有过击杀
+    pub regulars: bool,
+    /// 这道门在此前两周常被蹲；只作参考，不影响热度
+    pub often: bool,
+    /// 最近的击杀里有锚定的拦截泡泡，之后也没有被打掉的记录。没有记录不代表没有泡泡
+    pub anchored_bubble: bool,
+    /// 攻击者里有能放拦截泡泡的船
+    pub bubble_ships: bool,
+    /// 最近一次击杀的时间（秒级时间戳）
+    pub last_at: i64,
+    /// 最近几封击杀的 ID，新的在前
+    pub kill_ids: Vec<i64>,
+}
+
+/// 一个星系近期的疑似投送。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemDrops {
+    pub system_id: i64,
+    /// 几次；同一星系相隔不到 15 分钟的击杀算一次
+    pub drops: usize,
+    /// 最近一次的时间（秒级时间戳）
+    pub last_at: i64,
+}
+
+/// 近期的疑似投送，按击杀推断。没有列出的星系不代表安全；次数多的星系也可能只是跳的船多。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillDrops {
+    /// 计算时间（秒级时间戳），也是窗口的终点
+    pub generated_at: i64,
+    /// 往前看了多少秒
+    pub window_seconds: i64,
+    /// 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，次数可能偏少
+    pub covered_from: i64,
+    pub systems: Vec<SystemDrops>,
+}
+
+/// 近期在星门上的击杀。没有列出的星门不代表安全。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillCamps {
+    /// 计算时间（秒级时间戳），也是窗口的终点
+    pub generated_at: i64,
+    /// 往前看了多少秒
+    pub window_seconds: i64,
+    /// 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，更早的击杀可能没有列出
+    pub covered_from: i64,
+    /// 采集器最近一次追平实时击杀的时间（秒）；明显早于 generatedAt 时结果可能过时
+    pub caught_up_at: i64,
+    /// 热的在前
+    pub camps: Vec<KillCamp>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]

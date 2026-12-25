@@ -35,6 +35,20 @@ export default defineModule({
         byFlags(ctx.type.typeID, (flags) => flags.usedWith),
     },
     {
+      key: 'refinesInto',
+      labelKey: 'types.tabs.refinesInto',
+      order: 24,
+      component: () => import('./ui/tabs/RefinesIntoTab.vue'),
+      supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinesInto),
+    },
+    {
+      key: 'refinedFrom',
+      labelKey: 'types.tabs.refinedFrom',
+      order: 25,
+      component: () => import('./ui/tabs/RefinedFromTab.vue'),
+      supported: (ctx) => ctx.type.published && byFlags(ctx.type.typeID, (flags) => flags.refinedFrom),
+    },
+    {
       key: 'lpOffers',
       labelKey: 'types.tabs.lpOffers',
       order: 30,

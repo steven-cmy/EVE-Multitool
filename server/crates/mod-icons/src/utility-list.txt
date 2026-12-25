@@ -1,3 +1,8 @@
 # Resources exported next to the icon sets: the layers that give an item the blueprint look.
 # `pattern=name` exports every resource matching the pattern under `name` (.png is appended).
 res:/ui/texture/icons/(bpo|bpc)(_overlay)?\.png=$1$2
+# Badges that the client ships but no item uses, so the generator does not export them (see EXTRA_BADGES in layout.rs).
+res:/ui/texture/icons/73_16_244\.png=badge-new-meta-t4
+res:/ui/texture/icons/38_16_140\.png=badge-old-meta-early-t1
+res:/ui/texture/icons/38_16_141\.png=badge-old-meta-early-t2
+res:/ui/texture/icons/38_16_142\.png=badge-old-meta-early-t3

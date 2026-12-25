@@ -76,6 +76,9 @@ export const getTypeList = (id: number): Promise<SdeTypeList | undefined> =>
 export const getTypeMaterials = (id: number): Promise<SdeTypeMaterial | undefined> =>
   client().getRecord('typeMaterials', id);
 
+/** 全部物品的精炼产出（gzip 约 130 KB），反查“由什么精炼得到”用 */
+export const listTypeMaterials = (): Promise<SdeTypeMaterial[]> => client().getTable('typeMaterials');
+
 let compressibleMap: Promise<Map<number, number>> | null = null;
 
 /** 原矿 typeID → 压缩矿 typeID */

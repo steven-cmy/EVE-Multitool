@@ -3,11 +3,13 @@
  * 同一张图要从整个星系（几十亿公里）放大到一颗卫星旁的空间站，所以投影全程用双精度自己算，
  * 图标和文字直接画在画布上。只在画面有变化时画一帧。
  */
-import { bracketUrl } from '@/shared/ui/brackets/icons';
+import type { MapMode } from '@/shared/route/types';
+import { BODY_ORDER, stackBodies } from '../domain/bodyGroups';
 import {
   add,
   cameraAxes,
   clipNear,
+  compassTurn,
   distance,
   focalLength,
   length,
@@ -20,15 +22,42 @@ import {
   type Camera,
   type Vec3,
 } from '../domain/orbit';
-import { planetOf, type BodyKind, type SystemBody } from '../domain/systemBodies';
+import type { BodyKind, SystemBody } from '../domain/systemBodies';
+import { BODY_ICONS } from './bodyIcons';
+import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
 import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
+
+/** 图上叠在一起的几个实体；坐标相对画布左上角 */
+export interface Stack {
+  /** 按重要程度排，第一个是画出来的 */
+  bodies: SystemBody[];
+  x: number;
+  y: number;
+  /** 画布的大小 */
+  width: number;
+  height: number;
+}
 
 export interface SystemMapEvents {
   onPick: (id: number) => void;
   /** 右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
   onMenu: (id: number | undefined, page: { x: number; y: number }) => void;
+  /**
+   * 指针停在（触屏是点按）叠在一起的几个实体上；移开时没有 stack。
+   * `now`：视角变了，马上收起
+   */
+  onStack?: (stack: Stack | undefined, now?: boolean) => void;
   /** 画布上有按下动作 */
   onPress?: () => void;
+  /** 视角绕竖轴转了多少度；0 是北朝上 */
+  onTurn?: (degrees: number) => void;
+}
+
+/** 存下来、之后原样恢复的视角 */
+export interface SystemView {
+  camera: Camera;
+  /** 焦点锁在一个实体上 */
+  locked: boolean;
 }
 
 interface Drawn {
@@ -38,26 +67,16 @@ interface Drawn {
   /** 图标或球体的半径（像素） */
   size: number;
   depth: number;
+  /** 叠在这一处的全部实体，第一个是自己 */
+  members: SystemBody[];
 }
 
 const BACKGROUND = '#05080d';
 const PICK_RADIUS = 12;
-/** 图标离所属行星不到这么多像素时收起来，放大后再出现 */
-const CLUSTER_RADIUS = 16;
 const MOON_ORBIT_MIN = 14;
 const MIN_DISTANCE = 1e6;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
-
-/** 文字避让时谁先占位置 */
-const LABEL_ORDER: BodyKind[] = ['star', 'effect', 'planet', 'gate', 'station', 'belt', 'moon'];
-
-const ICONS: Partial<Record<BodyKind, string>> = {
-  planet: bracketUrl('planet'),
-  gate: bracketUrl('stargate'),
-  station: bracketUrl('station'),
-  belt: bracketUrl('asteroidmedium'),
-};
 
 /** 恒星颜色按表面温度 */
 const starColor = (temperature = 5800): string =>
@@ -76,6 +95,8 @@ export class SystemMap {
   private context = this.canvas.getContext('2d')!;
   private icons = new Map<BodyKind, HTMLImageElement>();
   private camera: Camera = { target: [0, 0, 0], yaw: 0, pitch: DEFAULT_PITCH, distance: 1e13 };
+  /** 2d：从正上方看，北朝上，不能旋转 */
+  private mode: MapMode = '3d';
   private view = { width: 1, height: 1 };
   private bodies: SystemBody[] = [];
   private byID = new Map<number, SystemBody>();
@@ -91,6 +112,7 @@ export class SystemMap {
   private flight?: { from: Camera; to: Camera; start: number };
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
+  private touch = false;
   /** 用户动过视角之后，数据陆续到达时不再自动移动 */
   touched = false;
   /** 焦点锁在某个实体上：滚轮朝它缩放，不跟着指针跑，直到平移或回到整个星系 */
@@ -106,7 +128,7 @@ export class SystemMap {
     const canvas = this.canvas;
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     container.prepend(canvas);
-    for (const [kind, url] of Object.entries(ICONS)) {
+    for (const [kind, url] of Object.entries(BODY_ICONS)) {
       const image = new Image();
       image.onload = () => this.requestDraw();
       image.src = url;
@@ -120,14 +142,19 @@ export class SystemMap {
     this.detach = attachMapPointer(canvas, {
       press: () => this.events.onPress?.(),
       click: (x, y) => {
-        const body = this.pick(x, y);
-        if (body) this.events.onPick(body.id);
+        const item = this.pick(x, y);
+        if (!item) return;
+        // 手指没法悬停：点按展开，再点其中一行
+        if (this.touch && item.members.length > 1) this.openStack(item);
+        else this.events.onPick(item.body.id);
       },
       doubleClick: (x, y) => {
-        const body = this.pick(x, y);
-        if (body) this.center(body.id);
+        const id = this.pick(x, y)?.body.id;
+        if (!id) return;
+        if (this.mode === '2d') this.focus(id);
+        else this.center(id);
       },
-      menu: (x, y, page) => this.events.onMenu(this.pick(x, y)?.id, page),
+      menu: (x, y, page) => this.events.onMenu(this.pick(x, y)?.body.id, page),
     });
     canvas.addEventListener('wheel', this.wheel, { passive: false });
     container.addEventListener('keydown', this.keyDown);
@@ -152,7 +179,7 @@ export class SystemMap {
             : undefined;
       if (center) this.orbits.set(body.id, orbitPath(center, body.position));
     }
-    if (reframe) this.reset(false);
+    if (reframe) this.reset();
     this.requestDraw();
   }
 
@@ -175,6 +202,19 @@ export class SystemMap {
     return Math.max(1e10, ...this.bodies.map((body) => length(body.position)));
   }
 
+  /** 现在的视角；正在移动时给终点 */
+  get saved(): SystemView {
+    return { camera: this.flight?.to ?? this.camera, locked: this.locked };
+  }
+
+  /** 直接恢复成存下来的视角 */
+  restore({ camera, locked }: SystemView) {
+    this.flight = undefined;
+    this.camera = camera;
+    this.locked = locked;
+    this.requestDraw();
+  }
+
   /** 整个星系放进画面需要的距离 */
   private fitDistance(): number {
     const { width, height } = this.view;
@@ -182,15 +222,27 @@ export class SystemMap {
     return (this.extent() * focalLength(this.view)) / (half * 0.88);
   }
 
-  /** 回到整个星系；`top` 为真时从正上方看，北朝上 */
-  reset(top: boolean) {
+  private get level() {
+    return { yaw: 0, pitch: this.mode === '2d' ? Math.PI / 2 : DEFAULT_PITCH };
+  }
+
+  /** 换 2D、3D：焦点和远近不变 */
+  setMode(mode: MapMode) {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    this.land();
+    this.flyTo({ ...this.camera, ...this.level });
+  }
+
+  /** 回到刚打开时的取景：整个星系 */
+  reset() {
     this.locked = false;
-    this.flyTo({
-      target: [0, 0, 0],
-      yaw: 0,
-      pitch: top ? Math.PI / 2 : DEFAULT_PITCH,
-      distance: this.fitDistance(),
-    });
+    this.flyTo({ target: [0, 0, 0], ...this.level, distance: this.fitDistance() });
+  }
+
+  /** 转回北朝上，俯仰和远近不变 */
+  faceNorth() {
+    this.flyTo({ ...this.camera, yaw: 0 });
   }
 
   /** 把焦点移到某个实体上，远近不变 */
@@ -201,20 +253,26 @@ export class SystemMap {
     this.flyTo({ ...this.camera, target: body.position });
   }
 
-  /** 移到某个实体旁边；行星连同它的卫星一起放进画面 */
-  focus(id: number) {
+  /** 移到某个实体旁边；行星连同它的卫星一起放进画面。`level`：视角恢复成刚打开时的角度 */
+  focus(id: number, level = false) {
     const body = this.byID.get(id);
     if (!body) return;
     this.locked = true;
+    const angle = level ? this.level : {};
     if (body.kind === 'star' || body.kind === 'effect') {
-      this.flyTo({ ...this.camera, target: body.position, distance: this.fitDistance() });
+      this.flyTo({
+        ...this.camera,
+        ...angle,
+        target: body.position,
+        distance: this.fitDistance(),
+      });
       return;
     }
     const reach = this.bodies
       .filter((other) => other.parentID === id)
       .map((other) => distance(other.position, body.position));
     const size = Math.max(...reach, (body.radius ?? 0) * 4, body.kind === 'gate' ? 1e9 : 2e7);
-    this.flyTo({ ...this.camera, target: body.position, distance: size * 3.6 });
+    this.flyTo({ ...this.camera, ...angle, target: body.position, distance: size * 3.6 });
   }
 
   /** 移动途中又有操作：直接到位，焦点才不会停在半路 */
@@ -224,6 +282,7 @@ export class SystemMap {
   }
 
   zoomBy(factor: number) {
+    this.closeStack();
     this.land();
     this.camera = { ...this.camera, distance: this.limit(this.camera.distance * factor) };
     this.requestDraw();
@@ -234,12 +293,16 @@ export class SystemMap {
   }
 
   private flyTo(to: Camera) {
+    this.closeStack();
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (still || !this.drawn.length) {
       this.flight = undefined;
       this.camera = to;
     } else {
-      this.flight = { from: this.camera, to, start: performance.now() };
+      // 从近的那一边转过去
+      const turn = this.camera.yaw - to.yaw;
+      const yaw = to.yaw + Math.atan2(Math.sin(turn), Math.cos(turn));
+      this.flight = { from: { ...this.camera, yaw }, to, start: performance.now() };
     }
     this.requestDraw();
   }
@@ -294,10 +357,11 @@ export class SystemMap {
   /** 以画面上某一点为中心缩放；指着实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
   private zoomAt(x: number, y: number, factor: number) {
     if (this.locked) return this.zoomBy(factor);
+    this.closeStack();
     this.land();
     const next = this.limit(this.camera.distance * factor);
     const f = next / this.camera.distance;
-    const under = this.pick(x, y);
+    const under = this.pick(x, y)?.body;
     const toward = under
       ? subtract(under.position, this.camera.target)
       : this.planeOffset(x - this.view.width / 2, y - this.view.height / 2);
@@ -316,7 +380,15 @@ export class SystemMap {
     return { x: event.clientX - box.left, y: event.clientY - box.top };
   }
 
-  private pick(x: number, y: number): SystemBody | undefined {
+  private openStack({ members, x, y }: Drawn) {
+    this.events.onStack?.({ bodies: members, x, y, ...this.view });
+  }
+
+  private closeStack() {
+    this.events.onStack?.(undefined, true);
+  }
+
+  private pick(x: number, y: number): Drawn | undefined {
     let best: Drawn | undefined;
     let least = Infinity;
     for (const item of this.drawn) {
@@ -329,11 +401,13 @@ export class SystemMap {
         best = item;
       }
     }
-    return best?.body;
+    return best;
   }
 
   private pointerDown = (event: PointerEvent) => {
     this.canvas.setPointerCapture(event.pointerId);
+    this.touch = event.pointerType === 'touch';
+    this.closeStack();
     if (!this.pointers.size) this.moved = 0;
     this.touched = true;
     this.pointers.set(event.pointerId, this.local(event));
@@ -344,7 +418,10 @@ export class SystemMap {
     const now = this.local(event);
     const before = this.pointers.get(event.pointerId);
     if (!before) {
-      const id = this.pick(now.x, now.y)?.id;
+      const item = this.pick(now.x, now.y);
+      const id = item?.body.id;
+      if (item && item.members.length > 1) this.openStack(item);
+      else this.events.onStack?.(undefined);
       if (id !== this.hovered) {
         this.hovered = id;
         this.canvas.style.cursor = id ? 'pointer' : 'grab';
@@ -361,7 +438,7 @@ export class SystemMap {
       const is = Math.hypot(now.x - other.x, now.y - other.y);
       this.pan(dx / 2, dy / 2);
       if (was > 0 && is > 0) this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
-    } else if (event.buttons & 6 || event.shiftKey) {
+    } else if (this.mode === '2d' || event.buttons & 6 || event.shiftKey) {
       this.pan(dx, dy);
     } else {
       this.rotate(dx, dy);
@@ -373,8 +450,10 @@ export class SystemMap {
     this.pointers.delete(event.pointerId);
   };
 
-  private pointerLeave = () => {
+  private pointerLeave = (event: PointerEvent) => {
     this.hovered = undefined;
+    // 手指抬起也算离开，点按展开的列表要留着
+    if (event.pointerType !== 'touch') this.events.onStack?.(undefined);
     this.requestDraw();
   };
 
@@ -383,21 +462,26 @@ export class SystemMap {
     this.touched = true;
     const { x, y } = this.local(event);
     const lines = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-    this.zoomAt(x, y, Math.exp(Math.max(-300, Math.min(300, lines)) * 0.0018));
+    // 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧
+    const farther = event.ctrlKey ? lines : -lines;
+    this.zoomAt(x, y, Math.exp(Math.max(-300, Math.min(300, farther)) * 0.0018));
   };
 
   private keyDown = (event: KeyboardEvent) => {
-    const turn: Record<string, [number, number]> = {
-      ArrowLeft: [-20, 0],
-      ArrowRight: [20, 0],
-      ArrowUp: [0, -20],
-      ArrowDown: [0, 20],
-    };
-    if (turn[event.key]) this.rotate(...turn[event.key]!);
-    else if (event.key === '+' || event.key === '=') this.zoomBy(0.75);
-    else if (event.key === '-') this.zoomBy(1 / 0.75);
-    else return;
+    const key = mapKey(event);
+    if (!key) return;
     event.preventDefault();
+    this.touched = true;
+    this.closeStack();
+    this.land();
+    if ('zoom' in key) this.zoomBy(key.zoom);
+    else if (this.mode === '3d') this.rotate(key.move[0] * KEY_TURN, key.move[1] * KEY_TURN);
+    else {
+      this.locked = false;
+      const { target } = this.camera;
+      const shift = this.planeOffset(key.move[0] * KEY_PAN, key.move[1] * KEY_PAN);
+      this.camera = { ...this.camera, target: add(target, shift) };
+    }
     this.requestDraw();
   };
 
@@ -468,7 +552,7 @@ export class SystemMap {
       if (p[2] < near) continue;
       const [x, y] = toScreen(p, this.view);
       const actual = ((body.radius ?? 0) * focal) / p[2];
-      placed.set(body.id, { body, x, y, size: actual, depth: p[2] });
+      placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body] });
     }
 
     c.lineWidth = 1;
@@ -489,32 +573,43 @@ export class SystemMap {
       this.path(points, project);
     }
 
-    this.drawn = [];
-    for (const item of placed.values()) {
-      const { body, x, y } = item;
+    const seen = [...placed.values()].filter(({ body, x, y, size }) => {
       const chosen = body.id === this.selected || body.id === this.reference;
-      if (this.hidden.has(body.kind) && !chosen) continue;
-      if (x < -item.size - 40 || x > width + item.size + 40) continue;
-      if (y < -item.size - 40 || y > height + item.size + 40) continue;
-      const anchor = planetOf(body, this.byID) ?? this.byID.get(body.parentID ?? 0);
-      const host = anchor && anchor.id !== body.id ? placed.get(anchor.id) : undefined;
-      if (
-        host &&
-        body.kind !== 'planet' &&
-        !chosen &&
-        Math.hypot(host.x - x, host.y - y) < CLUSTER_RADIUS
-      ) {
-        continue;
-      }
-      this.drawn.push(item);
-    }
+      if (this.hidden.has(body.kind) && !chosen) return false;
+      const edge = size + 40;
+      return x > -edge && x < width + edge && y > -edge && y < height + edge;
+    });
+    this.drawn = stackBodies(seen, this.selected).map((group) => {
+      const lead = group[0]!;
+      lead.members = group.map(({ body }) => body);
+      return lead;
+    });
     this.drawn.sort((a, b) => b.depth - a.depth);
     const sun = project([0, 0, 0]);
-    for (const item of this.drawn) this.drawBody(item, sun, project(item.body.position));
+    for (const item of this.drawn) {
+      this.drawBehind(item);
+      this.drawBody(item, sun, project(item.body.position));
+    }
     this.drawMeasure(project, near);
     this.drawMarks();
     this.drawLabels();
-    this.drawCompass();
+    this.events.onTurn?.(Math.round(compassTurn(this.camera)));
+  }
+
+  /** 叠着别的实体：后面错开露出最多两个图标 */
+  private drawBehind({ members, x, y }: Drawn) {
+    const c = this.context;
+    c.globalAlpha = 0.65;
+    // 先露出别的种类
+    const kinds = [...new Set(members.map(({ kind }) => kind))].slice(1);
+    const shown = [...kinds, ...members.slice(1).map(({ kind }) => kind)].slice(0, 2);
+    for (const step of [2, 1]) {
+      const kind = shown[step - 1];
+      const icon = members[step] && kind && this.icons.get(kind);
+      if (!icon || !icon.complete || !icon.naturalWidth) continue;
+      c.drawImage(icon, Math.round(x - 8 + step * 5), Math.round(y - 8 - step * 5), 16, 16);
+    }
+    c.globalAlpha = 1;
   }
 
   private drawBody(item: Drawn, sun: Vec3, at: Vec3) {
@@ -536,7 +631,7 @@ export class SystemMap {
       return;
     }
     const icon = this.icons.get(body.kind);
-    if ((body.kind === 'planet' && item.size > 7) || (body.kind === 'moon' && item.size > 3)) {
+    if ((body.kind === 'planet' || body.kind === 'moon') && item.size > 7) {
       // 向着恒星的一面亮
       const light = subtract(sun, at);
       const far = length(light) || 1;
@@ -595,10 +690,11 @@ export class SystemMap {
 
   private drawMarks() {
     const c = this.context;
-    for (const { body, x, y, size } of this.drawn) {
+    for (const { body, members, x, y, size } of this.drawn) {
       const chosen = body.id === this.selected;
-      if (!chosen && body.id !== this.hovered && body.id !== this.reference) continue;
-      c.strokeStyle = chosen ? '#ffffff' : body.id === this.reference ? '#35e0ff' : '#8fb4d9';
+      const from = members.some(({ id }) => id === this.reference);
+      if (!chosen && body.id !== this.hovered && !from) continue;
+      c.strokeStyle = chosen ? '#ffffff' : from ? '#35e0ff' : '#8fb4d9';
       c.lineWidth = chosen ? 1.5 : 1;
       c.beginPath();
       c.arc(x, y, size + 5, 0, Math.PI * 2);
@@ -624,43 +720,40 @@ export class SystemMap {
         ? -2
         : body.id === this.hovered
           ? -1
-          : LABEL_ORDER.indexOf(body.kind);
-    const taken: [number, number, number, number][] = [];
+          : BODY_ORDER.indexOf(body.kind);
+    type Box = readonly [number, number, number, number];
+    const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    const taken: Box[] = [];
+    // 文字也不压住别处的图标
+    const icons = this.drawn.map((item) => {
+      const half = Math.min(item.size, 8);
+      const box: Box = [item.x - half, item.y - half, item.x + half, item.y + half];
+      return { item, box };
+    });
     const c = this.context;
     c.font = '11px system-ui, sans-serif';
     for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.depth - b.depth)) {
       const active = rank(item) < 0;
       if (!this.labels && !active) continue;
-      const wide = c.measureText(item.body.name).width;
-      const gap = item.size + 5;
-      // 右边放不下时写在左边
-      const flip = item.x + gap + wide > this.view.width && item.x - gap - wide > 0;
-      const x = flip ? item.x - gap - wide : item.x + gap;
-      const box: [number, number, number, number] = [x, item.y - 7, x + wide, item.y + 7];
-      if (
-        !active &&
-        taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])
-      ) {
-        continue;
-      }
+      const more = item.members.length - 1;
+      const text = more ? `${item.body.name} +${more}` : item.body.name;
+      const wide = c.measureText(text).width;
+      // 后面露出的图标占着右上角
+      const right = item.x + item.size + 5 + Math.min(more, 2) * 5;
+      const left = item.x - item.size - 5 - wide;
+      // 先写在右边；右边放不下或被占了写在左边
+      const boxes = [right, left].map((x): Box => [x, item.y - 7, x + wide, item.y + 7]);
+      const inside = boxes.filter((box) => box[0] > 0 && box[2] < this.view.width);
+      const free = inside.find(
+        (box) =>
+          !taken.some((other) => crosses(box, other)) &&
+          !icons.some((other) => other.item !== item && crosses(box, other.box)),
+      );
+      const box = free ?? (active ? (inside[0] ?? boxes[0]) : undefined);
+      if (!box) continue;
       taken.push(box);
-      this.text(item.body.name, x, item.y, active ? '#ffffff' : '#aebbd0', 'left');
+      this.text(text, box[0], item.y, active ? '#ffffff' : '#aebbd0', 'left');
     }
-  }
-
-  /** 左下角的指北针 */
-  private drawCompass() {
-    const { right, up } = cameraAxes(this.camera);
-    const [x, y] = [26, this.view.height - 26];
-    const [dx, dy] = [right[2] * 15, -up[2] * 15];
-    const c = this.context;
-    c.strokeStyle = 'rgba(174, 187, 208, 0.8)';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(x - dx, y - dy);
-    c.lineTo(x + dx, y + dy);
-    c.stroke();
-    this.text('N', x + dx * 1.5, y + dy * 1.5, '#aebbd0', 'center');
   }
 
   dispose() {

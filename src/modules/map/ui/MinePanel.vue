@@ -2,7 +2,7 @@
   <div class="mine">
     <template v-if="!holdings.characters.value.length">
       <p class="muted">{{ $t('map.mine.login') }}</p>
-      <SSOLogin :scope="allScopes" />
+      <SSOLogin :scope="variant ? scopesToAsk(variant).join(' ') : undefined" />
     </template>
     <template v-else>
       <n-checkbox-group :value="holdings.chosen.value" class="chars" @update:value="choose">
@@ -14,29 +14,22 @@
         />
       </n-checkbox-group>
       <p class="muted">{{ $t('map.mine.charactersHint') }}</p>
-      <table class="kinds">
-        <tbody>
-          <tr v-for="kind in HOLDING_KINDS" :key="kind" :class="{ on: kind === variant }">
-            <th>
-              <button type="button" class="link" @click="emit('variant', kind)">
-                {{ $t(`map.variant.mine.${kind}`) }}
-              </button>
-            </th>
-            <td class="num">{{ summary(kind) }}</td>
-            <td>
-              <n-button
-                size="tiny"
-                :disabled="!holdings.authorized(kind).length"
-                :loading="busy(kind)"
-                @click="holdings.refresh(kind, true)"
-                >{{ $t('map.mine.refresh') }}</n-button
-              >
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p v-if="!variant" class="muted" data-test="mine-pick">
+        {{ $t('map.mine.pick', { menu: $t('map.modes.personal') }) }}
+      </p>
+      <div v-else class="kind">
+        <h3>{{ $t(`map.variant.mine.${variant}`) }}</h3>
+        <span class="num">{{ summary }}</span>
+        <n-button
+          size="tiny"
+          :disabled="!holdings.authorized(variant).length"
+          :loading="busy"
+          @click="holdings.refresh(variant, true)"
+          >{{ $t('map.mine.refresh') }}</n-button
+        >
+      </div>
       <p v-for="line in problems" :key="line" role="alert">{{ line }}</p>
-      <p v-if="holdings.unplaced(variant)" class="muted">
+      <p v-if="variant && holdings.unplaced(variant)" class="muted">
         {{
           $t(variant === 'assetValue' ? 'map.mine.unplacedValue' : 'map.mine.unplaced', {
             count:
@@ -49,6 +42,7 @@
       <p v-if="variant === 'assetValue'" class="muted" data-test="value-note">
         {{ $t('map.mine.valueNote') }}
       </p>
+      <p v-for="note in notes" :key="note" class="muted" data-test="mine-note">{{ note }}</p>
       <ol v-if="top.length" class="top">
         <li v-for="row in top" :key="row.id">
           <button type="button" class="link" @click="emit('select', row.id)">{{ row.name }}</button>
@@ -58,11 +52,11 @@
           <span class="muted">{{ row.who }}</span>
         </li>
       </ol>
-      <template v-if="needAuth.length">
+      <template v-if="variant && needAuth.length">
         <p class="muted">{{ $t('map.mine.needScope') }}</p>
         <div v-for="c in needAuth" :key="c.id" class="auth">
           <span>{{ c.name }}</span>
-          <SSOLogin :scope="holdings.wantedScopes(c.id)" :character="c.id" size="small" />
+          <SSOLogin :scope="holdings.wantedScopes(c.id, variant)" :character="c.id" size="small" />
         </div>
       </template>
     </template>
@@ -72,61 +66,95 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { formatCompactPrice } from '@/shared/price/format';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { HOLDING_KINDS, HOLDING_SCOPE, type HoldingKind } from '../domain/holdings';
-import type { Universe } from '../domain/universe';
+import {
+  CORPORATION_KINDS,
+  CORPORATION_ROLE,
+  isCount,
+  scopesToAsk,
+  type HoldingKind,
+} from '../domain/holdings';
+import type { Universe } from '@/shared/route/universe';
 import type { useHoldings } from './useHoldings';
 
 const props = defineProps<{
   holdings: ReturnType<typeof useHoldings>;
-  variant: HoldingKind;
+  /** 图下方选中的那种；着色不是自己的数据时没有 */
+  variant?: HoldingKind;
   universe: Universe;
 }>();
-const emit = defineEmits<{ select: [id: number]; variant: [kind: HoldingKind] }>();
+const emit = defineEmits<{ select: [id: number] }>();
 const i18n = useI18n();
 
-const allScopes = [...HOLDING_KINDS.map((k) => HOLDING_SCOPE[k]), SCOPE_STRUCTURES].join(' ');
+/** 能合计、能排出最多的星系；违禁品种类数在各星系几乎一样，排了没有用 */
+const ranked = (kind: HoldingKind) => isCount(kind) && kind !== 'cargoIllegality';
+
+/** 怎么算的、没算什么 */
+const NOTED: readonly HoldingKind[] = [
+  'cargoIllegality',
+  'scanRange',
+  'fleet',
+  'agents',
+  'standings',
+  'property',
+];
+const notes = computed(() => {
+  const kind = props.variant;
+  if (!kind) return [];
+  return [
+    ...(NOTED.includes(kind) ? [i18n.t(`map.mine.note.${kind}`)] : []),
+    ...(CORPORATION_KINDS.has(kind)
+      ? [i18n.t('map.mine.note.corporation', { role: CORPORATION_ROLE })]
+      : []),
+  ];
+});
 
 const choose = (ids: (string | number)[]) => props.holdings.setChosen(ids.map(Number));
 
-const busy = (kind: HoldingKind) =>
-  props.holdings.authorized(kind).some((c) => props.holdings.statusOf(c.id, kind).loading);
+const busy = computed(() => {
+  const kind = props.variant;
+  return (
+    !!kind &&
+    props.holdings.authorized(kind).some((c) => props.holdings.statusOf(c.id, kind).loading)
+  );
+});
 
-const summary = (kind: HoldingKind) => {
+const summary = computed(() => {
+  const kind = props.variant;
+  if (!kind || !props.holdings.ready(kind)) return '—';
   const totals = props.holdings.totals(kind);
-  if (!props.holdings.authorized(kind).length) return '—';
   let sum = 0;
   for (const row of totals.values()) sum += row.total;
+  if (!ranked(kind)) return i18n.t('map.mine.summarySystems', { systems: totals.size });
   return i18n.t(kind === 'assetValue' ? 'map.mine.summaryValue' : 'map.mine.summary', {
     total: kind === 'assetValue' ? formatCompactPrice(sum) : sum,
     systems: totals.size,
   });
-};
+});
 
 /** 读取失败的角色和原因（只列当前选的这种数据） */
-const problems = computed(() =>
-  props.holdings.authorized(props.variant).flatMap((c) => {
-    const state = props.holdings.statusOf(c.id, props.variant);
+const problems = computed(() => {
+  const kind = props.variant;
+  if (!kind) return [];
+  return props.holdings.authorized(kind).flatMap((c) => {
+    const state = props.holdings.statusOf(c.id, kind);
     return state.error
       ? [
           i18n.t(`map.mine.error.${state.error}`, {
             name: c.name,
             seconds: state.retryAfterSeconds ?? 0,
+            role: CORPORATION_ROLE,
           }),
         ]
       : [];
-  }),
-);
+  });
+});
 
-const needAuth = computed(() =>
-  props.holdings.selected.value.filter((c) =>
-    HOLDING_KINDS.some((k) => !props.holdings.authorized(k).some((a) => a.id === c.id)),
-  ),
-);
+const needAuth = computed(() => (props.variant ? props.holdings.unauthorized(props.variant) : []));
 
 const top = computed(() => {
+  if (!props.variant || !ranked(props.variant)) return [];
   const names = new Map(props.holdings.characters.value.map((c) => [c.id, c.name]));
   return [...props.holdings.totals(props.variant)]
     .sort((a, b) => b[1].total - a[1].total)
@@ -137,7 +165,12 @@ const top = computed(() => {
       total: row.total,
       who:
         props.holdings.selected.value.length > 1
-          ? [...row.byCharacter].map(([cid, n]) => `${names.get(cid) ?? cid} ${props.variant === 'assetValue' ? formatCompactPrice(n) : n}`).join('，')
+          ? [...row.byCharacter]
+              .map(
+                ([cid, n]) =>
+                  `${names.get(cid) ?? cid} ${props.variant === 'assetValue' ? formatCompactPrice(n) : n}`,
+              )
+              .join('，')
           : '',
     }));
 });
@@ -154,17 +187,17 @@ const top = computed(() => {
   flex-wrap: wrap;
   gap: var(--s2);
 }
-.kinds {
-  border-collapse: collapse;
+.kind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  align-items: center;
 }
-.kinds th {
-  text-align: left;
-  font-weight: normal;
+.kind h3 {
+  flex: 1;
+  margin: 0;
 }
-.kinds td {
-  padding: 2px var(--s2);
-}
-.kinds tr.on th .link {
+.link {
   font-weight: 600;
   color: var(--accent);
 }

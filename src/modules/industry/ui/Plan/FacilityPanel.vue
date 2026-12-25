@@ -2,12 +2,15 @@
 import { useI18n } from 'vue-i18n';
 import type { LoadedFacility } from '@/modules/industry/store/planFacility';
 import type { Activity, FacilityProfile } from '@/modules/industry/domain/plan/types';
-import { PLAN_ACTIVITIES } from '@/modules/industry/domain/plan/state';
+import { PLAN_ACTIVITIES, SITE_FACILITY_ID } from '@/modules/industry/domain/plan/state';
+import ProductionSiteCard from '@/modules/industry/ui/site/ProductionSiteCard.vue';
 
-/** 各活动用哪个设施档案：只列建筑类型匹配的（反应 = Athanor / Tatara，其余 = NPC / Raitaru / Azbel / Sotiyo） */
+/** 各活动用哪个设施：默认跟随和工业页共用的生产地点，也可以换成单独的设施档案。档案只列建筑类型匹配的（反应 = Athanor / Tatara，其余 = NPC / Raitaru / Azbel / Sotiyo） */
 const props = defineProps<{
   facilities: FacilityProfile[];
   selected: Record<Activity, string>;
+  /** 各活动实际用的设施 */
+  used: Record<Activity, FacilityProfile>;
   loaded: Partial<Record<Activity, LoadedFacility>>;
   systemName: (systemID: number) => string;
 }>();
@@ -15,15 +18,21 @@ const emit = defineEmits<{ select: [activity: Activity, id: string]; manage: [] 
 const i18n = useI18n();
 
 const isReactionStructure = (facility: FacilityProfile) => facility.structure === 'athanor' || facility.structure === 'tatara';
-const options = (activity: Activity) =>
-  props.facilities
+const options = (activity: Activity) => [
+  { value: SITE_FACILITY_ID, label: i18n.t(activity === 'reaction' ? 'plan.facility.followReaction' : 'plan.facility.followSite') },
+  ...props.facilities
     .filter((facility) => (activity === 'reaction' ? isReactionStructure(facility) : !isReactionStructure(facility)))
-    .map((facility) => ({ value: facility.id, label: facility.name }));
+    .map((facility) => ({ value: facility.id, label: facility.name })),
+];
 const pct = (value: number) => `${(value * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
 </script>
 
 <template>
   <div class="bp-body">
+    <div class="plan-sites">
+      <ProductionSiteCard family="engineering" />
+      <ProductionSiteCard family="reaction" />
+    </div>
     <p class="bp-note">{{ i18n.t('plan.facility.note') }}</p>
     <div v-for="activity in PLAN_ACTIVITIES" :key="activity" class="bp-row">
       <label class="bp-field" style="min-width: 240px">
@@ -36,7 +45,7 @@ const pct = (value: number) => `${(value * 100).toFixed(2).replace(/\.?0+$/, '')
         />
       </label>
       <p v-if="loaded[activity]" class="bp-note plan-facility-line">
-        {{ props.facilities.find((f) => f.id === selected[activity]) ? systemName(props.facilities.find((f) => f.id === selected[activity])!.systemID) : '' }}
+        {{ systemName(used[activity].systemID) }}
         · {{ i18n.t('plan.facility.costIndex') }} {{ pct(loaded[activity]!.costIndex) }}
         · {{ i18n.t('plan.facility.tax') }} {{ pct(loaded[activity]!.tax) }}
         · {{ i18n.t(`plan.facility.security.${loaded[activity]!.security}`) }}
@@ -49,3 +58,11 @@ const pct = (value: number) => `${(value * 100).toFixed(2).replace(/\.?0+$/, '')
     </div>
   </div>
 </template>
+
+<style scoped>
+.plan-sites {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--s4);
+}
+</style>

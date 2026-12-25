@@ -2,7 +2,7 @@
  * 星系 → 行星类型数量（public/sde/system-planets.json，由 scripts/systemPlanets.mjs 从 SDE mapPlanets 生成），
  * 以及按跳数 / 光年划范围汇总。纯函数。
  */
-import { planetKeyOfTypeID, PLANET_KEYS, type PlanetKey } from './planets';
+import { planetKeyOfTypeID, PLANET_KEYS, type PlanetKey } from '@/shared/planetary/planets';
 import type { SystemPlanetRow } from '@/core/sde/systemPlanets';
 
 export type { SystemPlanetRow };

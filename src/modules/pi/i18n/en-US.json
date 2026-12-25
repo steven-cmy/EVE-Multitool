@@ -60,7 +60,6 @@
       "profitDay": "Profit / day",
       "perColony": "Profit per colony / h (estimate)",
       "missingPrice": "Some prices are missing (no orders at this market); those items are not counted.",
-      "loadingPrices": "Loading prices…",
       "facilities": "Factories needed: {basic} basic, {advanced} advanced, {highTech} high-tech; {ecus} extractor control units.",
       "load": " Load ≈ {cpu} tf CPU, {power} MW power (links not counted).",
       "cover": " Planet types that cover all P0: {planets}.",
@@ -172,6 +171,14 @@
       "viewFlow": "Flow chart",
       "viewTable": "Table",
       "shippedShort": "Shipped"
+    },
+    "want": {
+      "need": "The production plan needs {name} × {n}",
+      "days": "Days to produce it",
+      "planets": "About {n} planets needed, skills allow {max}",
+      "tooMany": "About {n} planets needed but skills allow only {max}. Allow more days.",
+      "back": "Use in the plan",
+      "add": "Add to the production plan"
     }
   }
 }

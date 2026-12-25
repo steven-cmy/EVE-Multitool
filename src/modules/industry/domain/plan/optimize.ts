@@ -6,19 +6,18 @@
  *  - 需求量与买 / 造互相影响（一个节点改成买，下层需求就变了），所以「展开 → DP → 再展开」迭代到决定不再变化，
  *    最多 MAX_ITERATIONS 次，不收敛给出 iterations 警告；
  *  - 目标产物本身始终推荐「造」（买目标要用户自己固定）；
- *  - 目标：minCost 只看钱；maxProfit 把每个任务小时折成 slotHourValue 的钱（目标产出固定时收入不变，所以等价于带时间成本的最低成本）；
- *    maxIskPerHour 用 Dinkelbach 迭代最大化「利润 ÷ 任务总小时」；minTime 能买就买，时间最短；
+ *  - 目标：minCost 看总花费，填了 slotHourValue 时每个任务小时也折成钱（目标产出固定时收入不变，所以成本最低就是利润最高）；
+ *    任务小时只算占工业槽位的任务，行星开发和采矿不算；minTime 能买就买，时间最短；
+ *    最高每小时 ISK 和按资金挑的要看整份计划的时间，在 capitalSearch 里；
  *  - T2 产物同时在「买 BPC / 发明」「买 T1 BPC / 拷贝」「解码器」三个维度里选期望成本最低的组合。
- *  - 槽位约束（capacity，仅 maxIskPerHour）：给定各槽位池在计划窗口内的可用槽位秒数，超出时只保留「自造节省 ÷ 增加的任务小时」
- *    最高的节点自造，其余改成买（小贪心背包：每次把密度最低的自造节点改成买，直到不超出或没有可改的）。
  * 全部是纯函数，不触网。
  */
 import type { Decryptor } from '../invention';
 import type { InventionOption } from './chain';
+import { blueprintCost, type BlueprintChoice } from './blueprints';
 import { inventionTotalCost } from './chain';
 import type { PlanEnv } from './env';
 import type { LibraryEntry, Stock } from './library';
-import { SLOT_POOLS, poolOf, poolSeconds, type SlotCounts, type SlotPool } from './slots';
 import {
   calcBuild,
   DEFAULT_ASSUMED_BLUEPRINT,
@@ -41,7 +40,6 @@ import {
 } from './types';
 
 export const MAX_ITERATIONS = 5;
-const DINKELBACH_ROUNDS = 8;
 
 export interface PricedDecryptor {
   decryptor: Decryptor;
@@ -55,10 +53,12 @@ export interface OptimizeInput {
   overrides: Readonly<Record<number, NodeMethod>>;
   book: RecipeBook;
   env: PlanEnv;
-  /** 材料直接买的单价 */
+  /** 材料直接买的单价（有运费时是到手价） */
   prices: ReadonlyMap<number, number>;
+  /** 自己造的组件搬到下一步的运费（每个）；缺省 0 */
+  transfer?: (typeID: number) => number;
   objective: Objective;
-  /** 一个任务小时值多少 ISK（maxProfit 的时间成本；maxIskPerHour 的下限），缺省 0 */
+  /** 一个任务小时值多少 ISK（minCost 的时间成本），缺省 0 */
   slotHourValue?: number;
   decryptors?: readonly PricedDecryptor[];
   /** 各 T2 产物的发明偏好（缺省 = DEFAULT_INVENTION_PREFS） */
@@ -66,15 +66,14 @@ export interface OptimizeInput {
   assumed?: { me: number; te: number };
   /** 蓝图库：拥有的蓝图用真实 ME / TE，T2 不再发明 */
   library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  /** 图纸另外拷贝或买的 */
+  blueprint?: (productTypeID: number) => BlueprintChoice | undefined;
   /** 库存：抵扣需求（目标除外） */
   stock?: Readonly<Stock>;
   selfSources?: Readonly<Record<number, SelfSource>>;
+  planetarySeconds?: number;
   maxDepth?: number;
-  /** maxIskPerHour 用：给定一份展开好的计划，返回利润（含收入）与任务总秒数；缺省按「收入 0」只看成本 */
-  score?: (plan: ResolvedPlan) => { profit: number; seconds: number };
   maxIterations?: number;
-  /** 各槽位池在计划窗口内可用的槽位秒数（槽位数 × 窗口秒数）；缺省 / 缺池 = 不限。maxIskPerHour 超出时按节省密度保留自造 */
-  capacity?: Partial<Record<SlotPool, number>>;
 }
 
 /** 一个 T2 产物选定的发明方案 */
@@ -94,8 +93,7 @@ export type EvaluationReason =
   | 'timeValue'
   | 'fastest'
   | 'targetBuilt'
-  | 'selfSupplied'
-  | 'slotLimit';
+  | 'selfSupplied';
 
 export interface NodeEvaluation {
   typeID: number;
@@ -128,18 +126,6 @@ export interface OptimizeResult {
   warnings: Warning[];
   /** 用这份结果展开出的计划（优化目标下的最优计划） */
   plan: ResolvedPlan;
-  /** 槽位约束的结果（只在给了 capacity 且目标为 maxIskPerHour 时有） */
-  capacity?: CapacityFit;
-}
-
-export interface CapacityFit {
-  /** 因槽位不够由造改成买的物品 */
-  dropped: number[];
-  /** 最终各池的任务秒数 / 限额 */
-  usage: SlotCounts;
-  limit: Partial<Record<SlotPool, number>>;
-  /** 还超出的池（可改的节点都改完了仍超出，通常是固定的或目标本身） */
-  stillOver: SlotPool[];
 }
 
 // ---------------------------------------------------------------------------
@@ -162,6 +148,8 @@ export interface EvalContext {
   objective: Objective;
   assumed: { me: number; te: number };
   library?: (blueprintTypeID: number) => LibraryEntry | undefined;
+  blueprint?: (productTypeID: number) => BlueprintChoice | undefined;
+  transfer?: (typeID: number) => number;
 }
 
 export interface Candidate {
@@ -171,12 +159,14 @@ export interface Candidate {
 }
 
 export interface BuildEval {
-  /** 造的总成本；undefined = 有材料没价格 */
+  /** 造出需要的数量要多少钱（整批成本按产量分摊，余料不算）；undefined = 有材料没价格 */
   cost: number | undefined;
   /** 总工作秒数（任务 + 发明 / 拷贝 + 下层选择造的部分） */
   seconds: number;
-  /** cost + lambda × 小时；cost 缺失时为 Infinity */
+  /** cost + lambda × 小时；cost 缺失时为 Infinity。成品是图纸拷贝时按每个流程算：各种解码器出来的流程数不一样 */
   weighted: number;
+  /** 只算蓝图（发明或买拷贝）的钱：别的材料缺价格、总价比不了时，用它挑发明方案 */
+  blueprintCost: number;
   calc: BuildCalc;
   candidate: Candidate;
 }
@@ -188,7 +178,7 @@ export function evaluateBuild(
   ctx: EvalContext,
   candidate: Candidate,
 ): BuildEval {
-  const calc = calcBuild(env, recipe, quantity, ctx.assumed, candidate.option, candidate.purchase, ctx.library?.(recipe.blueprintTypeID));
+  const calc = calcBuild(env, recipe, quantity, ctx.assumed, candidate.option, candidate.purchase, ctx.library?.(recipe.blueprintTypeID), 0, ctx.blueprint?.(recipe.productTypeID));
   let cost: number | undefined = calc.jobPlan.jobCost;
   let seconds = calc.jobPlan.totalSeconds;
   for (const material of calc.jobPlan.materials) {
@@ -200,17 +190,26 @@ export function evaluateBuild(
     cost += material.quantity * unit.cost;
     seconds += material.quantity * unit.seconds;
   }
-  if (cost !== undefined && calc.bpcPurchase) cost += calc.bpcPurchase.total;
-  if (cost !== undefined && calc.invention) {
-    const total = inventionTotalCost(calc.invention, ctx.priceOf);
-    if (!Number.isFinite(total.cost) || total.missing.length > 0) cost = undefined;
+  const copies = blueprintCost(calc);
+  if (cost !== undefined) cost += copies;
+  if (calc.copying) seconds += Math.round(calc.copying.count * calc.copying.secondsExact);
+  const total = calc.invention && inventionTotalCost(calc.invention, ctx.priceOf);
+  const science = !total ? 0 : Number.isFinite(total.cost) && total.missing.length === 0 ? total.cost : Number.POSITIVE_INFINITY;
+  if (cost !== undefined && calc.invention && total) {
+    if (science === Number.POSITIVE_INFINITY) cost = undefined;
     else {
       cost += total.cost;
       seconds += Math.round(calc.invention.attempts * calc.invention.attemptSeconds);
     }
   }
-  const weighted = cost === undefined ? Number.POSITIVE_INFINITY : cost + (ctx.lambda * seconds) / 3600;
-  return { cost, seconds, weighted, calc, candidate };
+  if (cost !== undefined) {
+    cost = cost * (quantity / (calc.runs * recipe.outputQuantity)) + quantity * (ctx.transfer?.(recipe.productTypeID) ?? 0);
+    // 运费算不出来时，和缺价格一样
+    if (Number.isNaN(cost)) cost = undefined;
+  }
+  const each = recipe.kind === 'blueprint' ? (calc.invention?.bpcRuns ?? 1) : 1;
+  const weighted = cost === undefined ? Number.POSITIVE_INFINITY : (cost + (ctx.lambda * seconds) / 3600) / each;
+  return { cost, seconds, weighted, blueprintCost: Number.isNaN(copies) ? Number.POSITIVE_INFINITY : (science + copies) / each, calc, candidate };
 }
 
 /** 比较两个评估：minTime 先比时间再比钱，其余比加权成本；a 严格更好返回 true */
@@ -219,6 +218,7 @@ const better = (a: BuildEval, b: BuildEval, objective: Objective): boolean => {
     if (a.seconds !== b.seconds) return a.seconds < b.seconds;
     return (a.cost ?? Infinity) < (b.cost ?? Infinity);
   }
+  if (a.cost === undefined && b.cost === undefined) return a.blueprintCost < b.blueprintCost;
   return a.weighted < b.weighted;
 };
 
@@ -229,17 +229,21 @@ export function inventionCandidates(
   decryptors: readonly PricedDecryptor[],
   owned?: LibraryEntry,
 ): Candidate[] {
-  const source = recipe.kind === 'manufacturing' ? recipe.invention : undefined;
+  const copyIsGoal = recipe.kind === 'blueprint';
+  const source = recipe.kind === 'manufacturing' || copyIsGoal ? recipe.invention : undefined;
   // 蓝图库里已有这张蓝图：不发明也不买，只有一种办法
-  if (!source || owned) return [{}];
+  if (!source || (owned && !copyIsGoal)) return [{}];
   const prefs = prefsInput ?? DEFAULT_INVENTION_PREFS;
   const result: Candidate[] = [];
 
-  const t2Invent = prefs.t2 !== 'buy' || prefs.t2Price === undefined;
-  const t2Buy = prefs.t2 === 'buy' ? prefs.t2Price !== undefined : prefs.t2 === 'auto' && prefs.t2Price !== undefined;
+  // 选了买就是买，没有价格时成本算不出来，不会悄悄换成发明
+  const t2Invent = copyIsGoal || prefs.t2 !== 'buy';
+  const t2Buy = !copyIsGoal && (prefs.t2 === 'buy' || (prefs.t2 === 'auto' && prefs.t2Price !== undefined));
   if (t2Invent) {
+    // T3：没有拷贝这一说，手填了价格就按手填的，否则按市场价；没指定古文物时每种都比
+    const relics = source.relics ? (source.relics.some((entry) => entry.t1BlueprintTypeID === prefs.relic) ? [prefs.relic] : source.relics.map((entry) => entry.t1BlueprintTypeID)) : [undefined];
     const t1Options: ('copy' | 'buy')[] =
-      prefs.t1 === 'copy' ? ['copy'] : prefs.t1 === 'buy' ? ['buy'] : prefs.t1Price !== undefined ? ['copy', 'buy'] : ['copy'];
+      source.relic ? [prefs.t1 === 'buy' ? 'buy' : 'copy'] : prefs.t1 === 'copy' ? ['copy'] : prefs.t1 === 'buy' ? ['buy'] : prefs.t1Price !== undefined ? ['copy', 'buy'] : ['copy'];
     let decryptorOptions: (Decryptor | undefined)[];
     if (prefs.decryptor === 'none') decryptorOptions = [undefined];
     else if (prefs.decryptor === 'auto') {
@@ -248,17 +252,19 @@ export function inventionCandidates(
       const chosen = decryptors.find((entry) => entry.decryptor.typeID === prefs.decryptor)?.decryptor;
       decryptorOptions = [chosen];
     }
-    for (const t1 of t1Options) {
-      for (const decryptor of decryptorOptions) {
-        result.push({
-          option: { decryptor, t1, t1Price: t1 === 'buy' ? (prefs.t1Price ?? 0) : undefined },
-          decision: { t2: 'invent', t1, decryptorTypeID: decryptor?.typeID },
-        });
+    for (const relic of relics) {
+      for (const t1 of t1Options) {
+        for (const decryptor of decryptorOptions) {
+          result.push({
+            option: { decryptor, t1, t1Price: t1 === 'buy' ? prefs.t1Price : undefined, ...(relic ? { relic } : {}) },
+            decision: { t2: 'invent', t1, decryptorTypeID: decryptor?.typeID },
+          });
+        }
       }
     }
   }
   if (t2Buy) {
-    result.push({ purchase: { price: prefs.t2Price! }, decision: { t2: 'buy', t1: 'copy' } });
+    result.push({ purchase: { price: prefs.t2Price ?? Number.NaN }, decision: { t2: 'buy', t1: 'copy' } });
   }
   return result.length > 0 ? result : [{ option: { t1: 'copy' }, decision: { t2: 'invent', t1: 'copy' } }];
 }
@@ -311,7 +317,7 @@ export function inventionResolvers(input: {
       return price === undefined ? undefined : { cost: price, seconds: 0 };
     },
     priceOf,
-    lambda: input.objective === 'maxProfit' ? (input.slotHourValue ?? 0) : 0,
+    lambda: (input.objective ?? 'minCost') === 'minCost' ? (input.slotHourValue ?? 0) : 0,
     objective: input.objective === 'minTime' ? 'minTime' : 'minCost',
     assumed: input.assumed ?? DEFAULT_ASSUMED_BLUEPRINT,
     library: input.library,
@@ -386,7 +392,7 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
   // ---- 单位价格 ----
   const buyUnit = (typeID: number): Unit | undefined => {
     const own = self[typeID];
-    if (own) return { cost: own.unitCost, seconds: own.perHour > 0 ? 3600 / own.perHour : 0 };
+    if (own) return Number.isNaN(own.unitCost) ? undefined : { cost: own.unitCost, seconds: 0 };
     const price = prices.get(typeID);
     return price === undefined ? undefined : { cost: price, seconds: 0 };
   };
@@ -407,7 +413,9 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       env,
       assumed,
       selfSources: input.selfSources,
+      planetarySeconds: input.planetarySeconds,
       library: input.library,
+      blueprint: input.blueprint,
       stock: input.stock,
       maxDepth,
       inventionOption: (typeID) => candidates.get(typeID)?.option ?? { t1: 'copy' },
@@ -452,6 +460,8 @@ function solve(input: OptimizeInput, lambda: number): SolveOutput {
       objective: input.objective,
       assumed,
       library: input.library,
+      blueprint: input.blueprint,
+      transfer: (typeID) => (targetIds.has(typeID) ? 0 : (input.transfer?.(typeID) ?? 0)),
     };
 
     for (const typeID of order) {
@@ -554,9 +564,11 @@ export function resolveOptimal(
     overrides: { ...pins, ...Object.fromEntries(methods) },
     book: input.book,
     env: input.env,
+    planetarySeconds: input.planetarySeconds,
     assumed: input.assumed,
     selfSources: input.selfSources,
     library: input.library,
+    blueprint: input.blueprint,
     stock: input.stock,
     maxDepth: input.maxDepth,
     inventionOption: (typeID) => candidates.get(typeID)?.option ?? { t1: 'copy' },
@@ -570,41 +582,8 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     for (const [key, value] of Object.entries(input.overrides)) if (value === 'buy' || value === 'build') map.set(Number(key), value);
     return map;
   };
-  const baseLambda = input.objective === 'maxProfit' || input.objective === 'maxIskPerHour' ? Math.max(0, input.slotHourValue ?? 0) : 0;
-  let lambda = baseLambda;
-  let output = solve(input, lambda);
-  let plan = resolveOptimal(input, output.methods, output.candidates);
-
-  if (input.objective === 'maxIskPerHour') {
-    // Dinkelbach：λ = 当前方案的 利润 ÷ 任务小时，再按 cost + λ × 小时 重新优化，直到 λ 不变
-    const score = input.score ?? ((p: ResolvedPlan) => ({ profit: -estimateCost(p, input.prices), seconds: p.totalSeconds }));
-    // 没有任务（全买）的方案没有「每小时」可言，不参与比较；始终保留比值最高的那一个
-    let best = { output, plan, ratio: Number.NEGATIVE_INFINITY };
-    for (let round = 0; round < DINKELBACH_ROUNDS; round++) {
-      const current = score(plan);
-      if (!(current.seconds > 0)) break;
-      const ratio = (current.profit / current.seconds) * 3600;
-      if (ratio > best.ratio) best = { output, plan, ratio };
-      else break;
-      const next = Math.max(baseLambda, ratio);
-      if (Math.abs(next - lambda) <= 1e-9 * Math.max(1, Math.abs(lambda))) break;
-      lambda = next;
-      output = solve(input, lambda);
-      plan = resolveOptimal(input, output.methods, output.candidates);
-    }
-    if (best.ratio > Number.NEGATIVE_INFINITY) {
-      output = best.output;
-      plan = best.plan;
-    }
-  }
-
-  let capacityFit: CapacityFit | undefined;
-  if (input.objective === 'maxIskPerHour' && input.capacity) {
-    const fit = fitCapacity(input, output, plan, input.capacity);
-    output = fit.output;
-    plan = fit.plan;
-    capacityFit = fit.fit;
-  }
+  const output = solve(input, input.objective === 'minCost' ? Math.max(0, input.slotHourValue ?? 0) : 0);
+  const plan = resolveOptimal(input, output.methods, output.candidates);
 
   const warnings: Warning[] = [...plan.warnings];
   if (!output.converged) warnings.push({ kind: 'iterations', limit: input.maxIterations ?? MAX_ITERATIONS });
@@ -623,75 +602,5 @@ export function optimize(input: OptimizeInput): OptimizeResult {
     converged: output.converged,
     warnings,
     plan,
-    capacity: capacityFit,
-  };
-}
-
-/** 没有收入信息时的成本估计（买的叶子 + 任务费 + 发明期望值），maxIskPerHour 的默认评分用 */
-function estimateCost(plan: ResolvedPlan, prices: ReadonlyMap<number, number>): number {
-  let cost = 0;
-  for (const [typeID, quantity] of plan.leaves) {
-    const self = plan.nodes.get(typeID)?.self;
-    cost += quantity * (self ? self.unitCost : (prices.get(typeID) ?? 0));
-  }
-  for (const node of plan.nodes.values()) {
-    cost += node.jobPlan?.jobCost ?? 0;
-    cost += node.bpcPurchase?.total ?? 0;
-    if (node.invention) {
-      const total = inventionTotalCost(node.invention, (typeID) => prices.get(typeID));
-      if (Number.isFinite(total.cost)) cost += total.cost;
-    }
-  }
-  return cost;
-}
-
-/**
- * 槽位约束：maxIskPerHour 的最优方案如果某个槽位池的任务秒数超过限额，
- * 就把「自造节省 ÷ 任务小时」最低的（固定的、目标本身、买价未知的不动）一个个改成买，直到不超出。
- */
-function fitCapacity(
-  input: OptimizeInput,
-  output: SolveOutput,
-  plan: ResolvedPlan,
-  limit: Partial<Record<SlotPool, number>>,
-): { output: SolveOutput; plan: ResolvedPlan; fit: CapacityFit } {
-  const targets = new Set(input.targets.map((target) => target.typeID));
-  const methods = new Map(output.methods);
-  const evaluations = new Map(output.evaluations);
-  const dropped: number[] = [];
-  let current = plan;
-  const over = (p: ResolvedPlan) => {
-    const usage = poolSeconds(p.jobs);
-    return { usage, pools: SLOT_POOLS.filter((pool) => limit[pool] !== undefined && usage[pool] > limit[pool]!) };
-  };
-  for (let guard = 0; guard < 200; guard++) {
-    const state = over(current);
-    if (state.pools.length === 0) break;
-    let pick: { typeID: number; density: number; saved: number } | undefined;
-    for (const node of current.nodes.values()) {
-      const evaluation = evaluations.get(node.typeID);
-      if (node.method !== 'build' || !node.recipe || !evaluation || targets.has(node.typeID)) continue;
-      const pinned = input.overrides[node.typeID];
-      if (pinned === 'build' || pinned === 'buy') continue;
-      if (!state.pools.includes(poolOf(node.recipe.kind))) continue;
-      if (evaluation.buyCost === undefined) continue;
-      const saved = evaluation.delta === undefined ? 0 : -evaluation.delta;
-      const density = evaluation.iskPerHourSaved ?? saved;
-      if (!pick || density < pick.density || (density === pick.density && saved < pick.saved)) {
-        pick = { typeID: node.typeID, density, saved };
-      }
-    }
-    if (!pick) break;
-    methods.set(pick.typeID, 'buy');
-    dropped.push(pick.typeID);
-    const evaluation = evaluations.get(pick.typeID)!;
-    evaluations.set(pick.typeID, { ...evaluation, chosen: 'buy', reasons: [...evaluation.reasons, 'slotLimit'] });
-    current = resolveOptimal(input, methods, output.candidates);
-  }
-  const final = over(current);
-  return {
-    output: { ...output, methods, evaluations },
-    plan: current,
-    fit: { dropped, usage: final.usage, limit, stillOver: final.pools },
   };
 }

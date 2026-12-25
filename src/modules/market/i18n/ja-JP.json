@@ -162,7 +162,7 @@
       "brokerFee": "仲介手数料 %",
       "cargo": "貨物容量 m³",
       "haulCost": "輸送費 (m³あたり)",
-      "budget": "予算 (ISK)",
+      "budget": "予算",
       "minMargin": "最低利益率 %",
       "retry": "再試行",
       "noOrders": "この場所に注文はありません。",

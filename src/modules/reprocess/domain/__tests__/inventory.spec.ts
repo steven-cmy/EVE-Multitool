@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { ReprocessItem } from '../data';
+import type { ReprocessItem } from '@/shared/refining/data';
 import { computeInventory, mergeInventoryLines } from '../inventory';
-import { computeScrapYield, computeYield, type ReprocessParams } from '../yield';
+import { computeScrapYield, computeYield, type ReprocessParams } from '@/shared/refining/yield';
 
 const npc: ReprocessParams = {
   facility: 'npc',

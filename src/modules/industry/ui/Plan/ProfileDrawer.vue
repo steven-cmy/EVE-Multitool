@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TRADE_HUBS } from '@/core/capabilities/prices/hubs';
-import { useHubOptions } from '@/modules/industry/store/useHubOptions';
+import PriceSideFields from '@/modules/industry/ui/price/PriceSideFields.vue';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { ADVANCED_INDUSTRY_SKILL_TYPE_ID, INDUSTRY_SKILL_TYPE_ID } from '@/modules/industry/domain/constants';
 import { ACCOUNTING_SKILL_TYPE_ID, BROKER_RELATIONS_SKILL_TYPE_ID } from '@/modules/industry/domain/plan/profit';
@@ -25,7 +24,6 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:show': [value: boolean]; 'update:tab': [value: 'character' | 'price'] }>();
 const i18n = useI18n();
 const profiles = useProfileStore();
-const { options: hubOptions } = useHubOptions();
 
 // ---- 角色 ----
 const BASE_SKILLS = [
@@ -97,11 +95,6 @@ watch(
   },
   { immediate: true },
 );
-const hubKeyOf = (side: PriceSide) => TRADE_HUBS.find((hub) => hub.regionId === side.location.regionId && hub.stationId === side.location.stationId)?.key;
-const setHub = (side: 'materials' | 'products', key: string) => {
-  const hub = TRADE_HUBS.find((entry) => entry.key === key);
-  if (hub) price[side] = { ...price[side], location: { regionId: hub.regionId, stationId: hub.stationId } } as never;
-};
 const setSide = (side: 'materials' | 'products', patch: Partial<PriceSide>) => {
   price[side] = { ...price[side], ...patch } as never;
 };
@@ -124,7 +117,6 @@ const removePrice = async () => {
   await profiles.remove('price', price.id);
   priceId.value = profiles.prices[0]?.id ?? '';
 };
-const hubSelect = computed(() => hubOptions.value);
 </script>
 
 <template>
@@ -193,29 +185,13 @@ const hubSelect = computed(() => hubOptions.value);
                 <span>{{ i18n.t('plan.profiles.name') }}</span>
                 <n-input v-model:value="price.name" size="small" />
               </label>
-              <section v-for="side in (['materials', 'products'] as const)" :key="side" class="bp-card">
-                <h3>{{ i18n.t(`plan.profiles.${side}`) }}</h3>
-                <div class="bp-row">
-                  <label class="bp-field">
-                    <span>{{ i18n.t('plan.profiles.hub') }}</span>
-                    <n-select :value="hubKeyOf(price[side])" :options="hubSelect" size="small" style="min-width: 140px" @update:value="(v: string) => setHub(side, v)" />
-                  </label>
-                  <label class="bp-field">
-                    <span>{{ i18n.t('plan.profiles.sideLabel') }}</span>
-                    <n-radio-group :value="price[side].side" size="small" @update:value="(v: 'sell' | 'buy') => setSide(side, { side: v })">
-                      <n-radio-button value="sell">{{ i18n.t('plan.profiles.side.sell') }}</n-radio-button>
-                      <n-radio-button value="buy">{{ i18n.t('plan.profiles.side.buy') }}</n-radio-button>
-                    </n-radio-group>
-                  </label>
-                  <label class="bp-field">
-                    <span>{{ i18n.t('plan.profiles.methodLabel') }}</span>
-                    <n-radio-group :value="price[side].method" size="small" @update:value="(v: 'best' | 'fivePercent') => setSide(side, { method: v })">
-                      <n-radio-button value="best">{{ i18n.t('plan.profiles.method.best') }}</n-radio-button>
-                      <n-radio-button value="fivePercent">{{ i18n.t('plan.profiles.method.fivePercent') }}</n-radio-button>
-                    </n-radio-group>
-                  </label>
-                </div>
-              </section>
+              <PriceSideFields
+                v-for="side in (['materials', 'products'] as const)"
+                :key="side"
+                :title="i18n.t(`prices.${side}`)"
+                :value="price[side]"
+                @change="(value) => setSide(side, value)"
+              />
               <div class="bp-row">
                 <label class="bp-field">
                   <span>{{ i18n.t('plan.profiles.salesTaxOverride') }}</span>

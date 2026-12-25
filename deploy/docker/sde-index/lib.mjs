@@ -8,8 +8,10 @@ import path from 'node:path';
 export const FILES = [
   'index.json',
   'types-search.json',
+  'types-unpublished.json',
   'systems-search.json',
   'gates.json',
+  'gate-positions.json',
   'system-positions.json',
   'system-planets.json',
   'fitting-index.json',
@@ -20,6 +22,9 @@ export const FILES = [
   'npc-null-systems.json',
   'system-positions-2d.json',
   'map-universe.json',
+  'map-character.json',
+  'map-landmarks.json',
+  'region-descriptions.json',
   'wormholes.json',
   'starbases.json',
 ];

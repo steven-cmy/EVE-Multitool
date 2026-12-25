@@ -1,0 +1,25 @@
+# 开发规则
+
+给参与开发的人和编程助手看。安装、启动、构建、测试的命令和目录结构见 [README](README.md)。
+
+## 新增工具
+
+1. 新建 `src/modules/<tool>/`：`domain/`（逻辑）、`ui/`（页面与组件）、`i18n/<语言>.json`（文案）。其他模块只能通过它的 `index.ts` 引用它。
+2. 在 `src/modules/<tool>/manifest.ts` 里描述工具（`defineModule`：路由、导航入口、可选的物品页标签和 `setup`），并加到 `src/app/modules.ts`。把模块加进 `src/__tests__/architecture.spec.ts` 的 `MODULE_RANK`；向上引用或跨模块引用会让该测试失败。
+3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。`icon` 填 `public/ui-icons/` 里的 iconID，不能和别的工具重复；数据来源有变化时同步关于页（`src/app/ui/AboutView.vue`）。
+4. 每个语言文件都要加文案：公共的在 `src/core/i18n/<语言>.json`，工具自己的在 `src/modules/<tool>/i18n/<语言>.json`。语言按需加载；单元测试检查各语言的 key 是否一致。
+   界面文案规则（各语言相同）：
+   - 先说清楚，再求短。直接写结论和要做的事，不用口语、客套和套话，不写实现细节；界面上已经看得出来的不重复。
+   - 数据来源和时效、计算假设和没计入的部分、不可撤销的操作、权限与隐私必须写明；版权声明用原文，不改写。
+   - 用词顺序：官方字段（SDE、客户端）→ 官方稿件的说法 → 该语言玩家社区的通用说法；仍拿不准先问维护者。没有官方译名的用原文，不自己翻译。
+   - 同一个东西全站只用一个词，例如中文用击毁报告、蓝图拷贝、太空舱、植入体、中介费、零安、后端。
+5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
+6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/shared/market/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/shared/market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/shared/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/core/capabilities/prices/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
+7. 物品详情页的标签由各模块在清单的 `typeTabs` 里登记（`src/core/modules/typeTabs.ts`）：每个标签一个组件文件，加一项登记和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。
+8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/modules/industry/domain/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]`（`bpc=1` 表示蓝图副本，流程上限取传入的 runs，发明工具的“送去制造”用它）。`type` 永远是产物，不是蓝图。其它活动用 `src/modules/industry/domain/jobs/<活动>/entry.ts` 里的入口函数（`researchLocation`、`copyingLocation`、`inventionLocation`、`reverseLocation`、`reactionLocation`）打开，它们现在返回 `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…`（活动解析与标签切换在 `src/modules/industry/domain/activities.ts`，各活动面板在 `src/modules/industry/ui/Activities/`）。
+9. 所有 ISK 金额都必须用 `PriceText`（`src/shared/price/PriceText.vue`）按会计格式显示：模板里写 `<PriceText :value="price" />`，表格 `render` 里写 `h(PriceText, { value })`（该列加 `align: 'right'`）。`ISK` 前缀靠左、数值靠右，固定两位小数；千分位和小数点随界面语言（`Intl.NumberFormat`，强制分组，所以西班牙语四位数也分组）；空值或非有限数显示 `—`；负数保留前置负号。前缀和千分位符号用 CSS 绘制（`user-select: none`，不在 DOM 文本里），因此复制价格得到的是纯数值，例如 `1234567.89`。属性：`compact`（M/B 紧凑写法，仅用于空间极紧处，如装配窗口的价格按钮）、`inline`（用在句子中间）、`currency`（传空字符串则不显示前缀）。价格列要留足宽度（约 170px）。放不下组件的纯文本场合（`title`、图表标签、拼接字符串）用 `src/shared/price/format.ts` 的 `formatPrice(value, locale)`，非价格的数量/体积用 `formatQuantity`。不要自己对价格调用 `toLocaleString` 或 `toFixed`。
+    ISK 金额的输入框都必须用 `IskInput`（`src/shared/price/IskInput.vue`）：`<IskInput v-model:value="price" />`，不要用 `n-input-number`，也不要在标签里再写“（ISK）”。框内左侧显示 ISK，数字按界面语言加千分位，认各语言的简写（`1.5b`、`200 mil`、`5万`、`1,5 Mrd`、`20 млн`），输入时显示换算后的完整数字；看不懂的输入标红，不改原来的值。默认在失去焦点或回车时交出数值；带“确定”按钮的小表单加 `live`（逐键交出，看不懂时为 `null`），用 `@invalid` 可以在看不懂时禁用保存。其他属性：`min`（默认 0）、`max`、`precision`（默认 2）、`size`、`clearable`、`label`（外面没有 label 时的读屏名称）。粘贴文本里的金额用 `src/shared/price/parseIsk.ts` 的 `parseIsk(text, locale)` 读取，新增简写也加在那里。
+10. 改动后要重算的数字和表格，全站用同一套显示（`src/shared/settled/`）：旧结果留在原位变淡，上面叠转圈，不写“正在计算”；0.2 秒内算完的不显示转圈，出现和消失都不能让页面移位。
+    - 单个数字：外层加 `busy-values`，在算时再加 `is-busy`；每个数字的元素加 `busy-num`，数字本身要包一层标签（`PriceText` 或 `<span>`）。
+    - 表格、图、清单：用 `<BusyArea :busy="…">` 包住，每块一个大转圈，不要逐格转。
+    - 一次计算超过约 0.1 秒的，用 `useSettled({ 结果 }, { initial, steps, lazy, hold })` 分段算，页面不会卡住：算完前看到的是上一次的整套结果，连着改只算最后一次。每一项都是一个 `computed`，单项很久的要再拆开放进 `steps`；`hold` 用来在重新取价格时先不换结果。返回的 `busy` 接到上面两种显示。例子见 `src/modules/industry/store/usePlan.ts`。

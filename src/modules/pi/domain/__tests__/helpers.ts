@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SdePlanetSchematic } from '@/core/sde/types';
-import { buildPiGraph } from '../graph';
+import { buildPiGraph } from '@/shared/planetary/graph';
 
 /** SDE planetSchematics（2026-12-02 版本，68 条）的原样副本 */
 export const records: SdePlanetSchematic[] = readFileSync(join(process.cwd(), 'src/modules/pi/domain/__tests__/fixtures/planetSchematics.jsonl'), 'utf8')

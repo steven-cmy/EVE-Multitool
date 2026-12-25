@@ -9,7 +9,7 @@ use tokio::sync::Mutex;
 
 use crate::generate::Generator;
 use crate::import::{import, MIN_TYPES};
-use crate::layout::{BuildInfo, BUILD_KEY};
+use crate::layout::{BuildInfo, BUILD_KEY, RECIPE};
 use crate::store::Store;
 
 pub const CHECK_RETRIES: u32 = 6;
@@ -51,11 +51,18 @@ pub fn unix_now() -> u64 {
         .unwrap_or(0)
 }
 
-pub fn stored_build(store: &Store) -> Option<u64> {
+fn stored_info(store: &Store) -> Option<BuildInfo> {
     let bytes = store.get(BUILD_KEY).ok().flatten()?;
-    serde_json::from_slice::<BuildInfo>(&bytes)
-        .ok()
-        .map(|info| info.build)
+    serde_json::from_slice(&bytes).ok()
+}
+
+pub fn stored_build(store: &Store) -> Option<u64> {
+    stored_info(store).map(|info| info.build)
+}
+
+/// 仓库里的图标是不是这个客户端版本、用当前的导出清单生成的。
+pub fn is_current(store: &Store, build: u64) -> bool {
+    stored_info(store).is_some_and(|info| info.build == build && info.recipe == RECIPE)
 }
 
 /// ISO 时间（UTC，到秒）。
@@ -139,7 +146,7 @@ impl Runner {
         result
     }
 
-    /// 一轮检查：版本没变什么都不做；变了（或仓库是空的）就生成导入。
+    /// 一轮检查：客户端版本和导出清单都没变就什么都不做；变了（或仓库是空的）就生成导入。
     pub async fn cycle(
         &self,
         sleep: impl Fn(Duration) -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send>>,
@@ -167,7 +174,7 @@ impl Runner {
             state.last_check_at = Some(unix_now());
             state.last_error = None;
         }
-        if stored == Some(current) {
+        if is_current(&self.store, current) {
             tracing::info!(build = current, "icons are up to date");
             return;
         }

@@ -868,7 +868,7 @@ tr.is-npc td:first-child {
 .order-contract-tag {
   flex: none;
   padding: 0 var(--s2);
-  border: 1px solid var(--border, currentColor);
+  border: 1px solid var(--line);
   border-radius: 3px;
   font-size: var(--t-xs);
   color: var(--accent, inherit);

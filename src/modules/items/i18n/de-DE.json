@@ -89,6 +89,8 @@
     "tabs": {
       "usedBy": "Verwendet von",
       "usedWith": "Verwendet mit",
+      "refinesInto": "Aufbereitet zu",
+      "refinedFrom": "Aufbereitet aus",
       "industry": "Industrie",
       "process": "Prozess",
       "pi": "Planetar",
@@ -159,6 +161,33 @@
       "corporation": "Konzern",
       "quantity": "Menge",
       "requiredItems": "Benötigte Gegenstände"
+    },
+    "refined": {
+      "ore": "Erz",
+      "ice": "Eis",
+      "moon": "Monderz",
+      "material": "Andere Rohstoffe",
+      "gas": "Komprimiertes Gas (durch Dekomprimierung)",
+      "items": "Module, Schiffe und andere Gegenstände",
+      "item": "Quelle",
+      "portion": "Einheiten pro Charge",
+      "amount": "Ertrag pro Charge",
+      "perM3": "Ertrag pro m³",
+      "per": "Pro {count}:",
+      "note": "Die Mengen gelten für 100 % Ausbeute; multipliziere sie mit deiner eigenen Ausbeute.",
+      "perM3Note": "Der Ertrag pro m³ bezieht sich auf das unkomprimierte Volumen.",
+      "itemsNote": "Module, Schiffe und ähnliche Gegenstände haben höchstens 55 % Ausbeute.",
+      "random": "Ein Bereich bedeutet, dass die Menge darin zufällig ausfällt.",
+      "oneOf": "{name} ergibt jedes Mal nur eines von mehreren Mineralien.",
+      "empty": "Kein Gegenstand lässt sich dazu aufbereiten."
+    },
+    "refines": {
+      "item": "Ergebnis",
+      "each": "Ertrag pro Einheit",
+      "portion": "Eine Charge umfasst {count} Einheiten; ein Rest unter einer vollen Charge kann nicht aufbereitet werden.",
+      "scrap": "Die Aufbereitung nutzt den Skill „Scrapmetal Processing“; die Ausbeute beträgt höchstens 55 %.",
+      "gas": "Komprimiertes Gas wird dekomprimiert, nicht aufbereitet; dabei geht ein Teil verloren.",
+      "open": "In der Wiederaufbereitung öffnen"
     }
   },
   "browse": {
@@ -189,7 +218,8 @@
     "compare": "Vergleichen",
     "ticker": "Preisticker",
     "market": "Markt",
-    "openMarket": "Markt dieses Gegenstands öffnen (System)"
+    "openMarket": "Markt dieses Gegenstands öffnen (System)",
+    "finePrint": "Die Marktlage kann sich jederzeit ändern. Preise und Schätzungen können verzögert oder ungenau sein und dienen nur zur Orientierung. Handel auf eigenes Risiko."
   },
   "quickbar": {
     "pin": "Oben und im Preisticker anheften",

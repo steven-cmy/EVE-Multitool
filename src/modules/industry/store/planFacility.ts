@@ -9,7 +9,8 @@ import {
   getReactionStructureTime,
   getSystemRow,
 } from '@/core/industry';
-import { loadManufacturingRigCatalog } from '@/modules/industry/store/rigCatalog';
+import { labRigFactors } from '@/modules/industry/domain/blueprints/labRigs';
+import { loadLabRigCatalog, loadManufacturingRigCatalog } from '@/modules/industry/store/rigCatalog';
 import { ensureReactionRigDefs } from '@/modules/industry/store/useReactionRigDefs';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,
@@ -115,6 +116,11 @@ const loadUncached = async (facility: FacilityProfile, activity: Activity): Prom
       const fallback = STRUCTURE_SCIENCE_BONUS[kind];
       const value = await getEngineeringBonuses(SCIENCE_STRUCTURE_TYPE_IDS[kind]).catch(() => undefined);
       bonuses = { material: 1, cost: value?.cost ?? fallback.cost, time: value?.time ?? fallback.time };
+    }
+    if (activity !== 'manufacturing' && facility.rigs.length > 0) {
+      const labRigs = await loadLabRigCatalog();
+      const factors = labRigFactors(facility.rigs.flatMap((id) => labRigs.get(id) ?? []), activity, security);
+      bonuses = { material: 1, cost: bonuses.cost * factors.cost, time: bonuses.time * factors.time };
     }
   }
 

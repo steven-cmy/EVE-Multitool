@@ -32,7 +32,13 @@ export function extractEsfLink(input: string): string | undefined {
 export const normalizeEft = (text: string): string =>
   dropTranslatedMarks(text.trimStart().replace(LOCALIZED_TAG, '$1'))
     .replace(/[ \t]*\/offline[ \t]*$/gim, ' /offline')
+    .replace(EMPTY_SLOT_ALIAS, (_, rack: string) =>
+      /^h/i.test(rack) ? '[Empty High slot]' : '[Empty Med slot]',
+    )
     .replace(DRONE_MUTATION, '$1');
+
+/** 空槽位的其它写法；引擎只认 High / Med，遇到这些会整份报错 */
+const EMPTY_SLOT_ALIAS = /^[ \t]*\[empty (hi|mid|medium) slot\][ \t]*$/gim;
 
 /** 客户端的本地化标签，hint 里是英文名 */
 const LOCALIZED_TAG = /<localized hint="([^"]+)">.*?<\/localized>/gi;

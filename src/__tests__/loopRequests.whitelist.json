@@ -86,6 +86,11 @@
       "reason": "判断高槽装备是不是炮台（电容模拟要用），只读去重后的高槽装备类型，最多 8 个。"
     },
     {
+      "file": "industry/store/usePlanFreight.ts",
+      "call": "getType",
+      "reason": "大件物品的打包体积只在单个物品记录里：先用批量索引取体积，只有索引里没有或体积较大的才逐个读；读过的不再读，不是估值，没有批量记录接口。"
+    },
+    {
       "file": "industry/store/usePlan.ts",
       "call": "getTypeDogma",
       "reason": "读一个蓝图的产物 / 材料里的技能与属性，条目数由单个蓝图决定（几十个以内）。"
@@ -154,11 +159,6 @@
       "file": "items/ui/TypeSkills.vue",
       "call": "getType",
       "reason": "读一个物品需要的技能名称（个位数）。"
-    },
-    {
-      "file": "map/ui/MapView.vue",
-      "call": "getType",
-      "reason": "带跳跃引擎的舰船名称，固定几十艘（SDE 静态记录，有缓存）；没有批量记录接口。"
     },
     {
       "file": "map/ui/RecentKills.vue",

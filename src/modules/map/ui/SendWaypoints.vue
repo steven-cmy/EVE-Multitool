@@ -94,6 +94,8 @@ const send = async (append: boolean) => {
     sending.value = false;
   }
 };
+// 星图的右键菜单也从这里发，结果和授权提示都显示在这里
+defineExpose({ send });
 </script>
 
 <style scoped>

@@ -5,6 +5,7 @@ import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { usePlan } from '@/modules/industry/store/usePlan';
+import PlanSkillGaps from './PlanSkillGaps.vue';
 import { missingSlotSkills, SLOT_POOLS } from '@/modules/industry/domain/plan/slots';
 import type { RunningJob } from '@/modules/industry/domain/plan/running';
 
@@ -61,6 +62,10 @@ const poolName = (pool: string) => i18n.t(`plan.crew.pool.${pool}`);
 const memberName = (id: string) => profiles.characters.find((entry) => entry.id === id)?.name ?? id;
 const warnings = computed(() => {
   const list: { text: string; level: 'warn' | 'info' }[] = [];
+  /** 指定了角色、但技能不够的任务，按角色合并 */
+  const reassigned = new Map<string, { jobs: number; skills: Map<number, number> }>();
+  /** 技能都够、但算不出来的，比如发明成功率是 0 */
+  const unknown = new Set<number>();
   for (const warning of assignment.value?.warnings ?? []) {
     if (warning.kind === 'overSlots') {
       const rounds = warning.slots > 0 ? Math.ceil(warning.jobs / warning.slots) : 0;
@@ -69,24 +74,33 @@ const warnings = computed(() => {
         text: i18n.t('plan.crew.warn.overSlots', { pool: poolName(warning.pool), jobs: warning.jobs, slots: warning.slots, rounds: rounds || '—' }),
       });
     } else if (warning.kind === 'noEligible') {
-      list.push({ level: 'warn', text: i18n.t('plan.crew.warn.noEligible', { name: props.nameOf(warning.typeID), skills: skillsText(warning.missing) }) });
+      // 缺技能的在上面按技能列
+      if (!warning.missing.length) unknown.add(warning.typeID);
     } else {
-      list.push({
-        level: 'warn',
-        text: i18n.t('plan.crew.warn.manualIneligible', { member: memberName(warning.memberId), name: props.nameOf(warning.typeID), skills: skillsText(warning.missing) }),
-      });
+      const entry = reassigned.get(warning.memberId) ?? { jobs: 0, skills: new Map<number, number>() };
+      entry.jobs += 1;
+      for (const { typeID, level } of warning.missing) entry.skills.set(typeID, Math.max(level, entry.skills.get(typeID) ?? 0));
+      reassigned.set(warning.memberId, entry);
     }
   }
+  for (const [memberId, { jobs, skills }] of reassigned) {
+    list.push({ level: 'warn', text: i18n.t('plan.crew.warn.manualIneligible', { member: memberName(memberId), n: jobs, skills: skillsText([...skills].map(([typeID, level]) => ({ typeID, level }))) }) });
+  }
+  if (unknown.size) list.push({ level: 'warn', text: i18n.t('plan.crew.warn.noEligible', { names: [...unknown].map(props.nameOf).join(', ') }) });
+  return list;
+});
+/** 已经有任务在跑的产物，一种一行，多了就收起来 */
+const duplicates = computed(() => {
+  const list: string[] = [];
   for (const duplicate of props.data.duplicates.value) {
-    list.push({
-      level: 'info',
-      text: i18n.t('plan.crew.warn.duplicate', {
+    list.push(
+      i18n.t('plan.crew.warn.duplicate', {
         name: props.nameOf(duplicate.typeID),
         activity: i18n.t(`plan.activity.${duplicate.kind}`),
         running: duplicate.runningRuns.toLocaleString(),
         planned: duplicate.plannedRuns.toLocaleString(),
       }),
-    });
+    );
   }
   return list;
 });
@@ -123,12 +137,6 @@ const warnings = computed(() => {
       <label class="bp-field">
         <span>{{ i18n.t('plan.crew.maxJobHours') }}</span>
         <n-input-number :value="store.state.crew.maxJobHours" :min="0" :precision="0" size="small" style="width: 120px" @update:value="(v: number | null) => store.setMaxJobHours(v ?? 0)">
-          <template #suffix>h</template>
-        </n-input-number>
-      </label>
-      <label class="bp-field">
-        <span>{{ i18n.t('plan.crew.windowHours') }}</span>
-        <n-input-number :value="store.state.crew.windowHours" :min="0" :precision="0" size="small" style="width: 120px" @update:value="(v: number | null) => store.setWindowHours(v ?? 0)">
           <template #suffix>h</template>
         </n-input-number>
       </label>
@@ -220,6 +228,13 @@ const warnings = computed(() => {
       </div>
     </details>
 
+    <PlanSkillGaps v-if="data.skillGaps.value" :gaps="data.skillGaps.value" :name-of="nameOf" />
+    <details v-if="duplicates.length" class="bp-note">
+      <summary>{{ i18n.t('plan.crew.warn.duplicates', { n: duplicates.length }) }}</summary>
+      <ul>
+        <li v-for="text in duplicates" :key="text">{{ text }}</li>
+      </ul>
+    </details>
     <ul v-if="warnings.length" class="plan-crew-warnings" role="status">
       <li v-for="(warning, index) in warnings" :key="index" :class="warning.level === 'warn' ? 'bp-warn' : 'bp-note'">{{ warning.text }}</li>
     </ul>

@@ -7,19 +7,26 @@
     "classic": "Dieser Icon-Dienst ist eine ältere Version und unterstützt nur einige Kombinationen",
     "classicHint": "Hintergrund und Overlay werden zusammen gezeichnet, Abzeichen müssen aus einem Satz stammen, und ein Gegenstand ist nötig. Andere Kombinationen brauchen einen neueren Dienst.",
     "item": "Gegenstands-Icon",
+    "searchPlaceholder": "Nach Gegenstandsname oder Typ-ID suchen…",
+    "includeUnpublished": "Unveröffentlichte Gegenstände einbeziehen",
     "noItem": "Kein Gegenstands-Icon",
     "removeItem": "Icon entfernen",
+    "look": "Symbolart",
+    "product": "Produkt",
     "background": "Hintergrund",
     "overlay": "Overlay",
     "badges": "Abzeichen",
+    "missingBadges": "Diesem Symboldienst fehlen noch {count} dieser Abzeichen. Sie sind nach einer Aktualisierung verfügbar.",
     "size": "Größe (Pixel)",
     "backgroundNote": "Manche Symbole, etwa Schiffe, sind undurchsichtig und verdecken den Hintergrund; bei Modulen scheint er durch.",
     "sizeNote": "Die Originale haben 64 px; andere Größen sind skaliert.",
     "empty": "Noch nichts zu zeichnen: Gegenstand, Hintergrund oder Abzeichen wählen. Ein Overlay braucht ein Icon oder einen Hintergrund darunter.",
-    "failed": "Der Icon-Dienst hat diese Kombination nicht gezeichnet. Vielleicht hat der Gegenstand kein Icon.",
+    "failed": "Der Symboldienst hat diese Kombination nicht gezeichnet. Möglicherweise fehlt ihm noch ein gewähltes Abzeichen.",
+    "iconMissing": "Der Symboldienst hat kein Symbol für diesen Gegenstand.",
     "unsupported": "Dieser Symboldienst kann Folgendes nicht:",
     "blocked": {
       "noIcon": "Das Gegenstandssymbol weglassen",
+      "copyLayers": "Dem Symbol der Blaupausenkopie Hintergrund oder Overlay hinzufügen",
       "ownBackground": "Blaupausen, Reaktionsformeln oder Relikten, deren Symbole bereits einen Hintergrund haben, Hintergrund oder Overlay hinzufügen",
       "mixedLayers": "Blaupausenoriginal und Blaupausenkopie als Hintergrund und Overlay mischen",
       "mixedBadges": "Alte und neue Abzeichen mischen"
@@ -50,7 +57,8 @@
     "format": {
       "url": "Link",
       "markdown": "Markdown",
-      "html": "HTML"
+      "html": "HTML",
+      "badge": "Nur Abzeichen"
     }
   }
 }

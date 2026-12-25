@@ -1,31 +1,39 @@
 {
   "map": {
+    "discNote": "{name}：{value}",
     "title": "星图",
     "kicker": "新伊甸导航",
     "loading": "正在加载星图数据…",
     "failed": "星图加载失败。请检查网络，并确认浏览器支持 WebGL。",
     "search": "搜索星系",
-    "hint2d": "拖动平移，滚轮或双指缩放，点击星系看详情。",
-    "hint3d": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮缩放。触屏：单指旋转，双指平移和缩放，长按打开菜单。",
+    "hint2d": "左键单击选中，双击移近，拖动平移，右键单击打开菜单，滚轮向下放大、向上缩小。触屏：单指平移，双指缩放，长按打开菜单。Ctrl+单击设为目的地，Ctrl+Shift+单击添加路点。",
+    "hint3d": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮向下放大、向上缩小。触屏：单指旋转，双指平移和缩放，长按打开菜单。Ctrl+单击设为目的地，Ctrl+Shift+单击添加路点。",
+    "finePrint": "战场形势随时变化，本工具数据可能延迟或不完整，仅供参考。使用风险由用户自行承担。",
     "color": {
       "label": "着色",
       "security": "安全等级",
       "region": "星域",
-      "sovereignty": "主权",
+      "sovereignty": "全部势力和联盟",
       "kills": "击杀",
-      "variant": "子选项",
       "incursions": "入侵",
-      "factionWarfare": "势力战争",
       "sovCampaigns": "主权战役",
       "sovWindow": "主权脆弱窗口",
-      "sovDevelopment": "主权发展指数",
-      "industry": "工业成本指数",
       "entity": "实体击杀",
-      "mine": "我的财产",
-      "planetTypes": "行星类型",
-      "activity": "近 1 小时活动",
-      "killValue": "击杀损失价值",
-      "killTrend": "击杀趋势"
+      "killTrend": "击杀趋势",
+      "stations": "NPC 空间站数量",
+      "warzone": "战区状态",
+      "factions": "帝国和海盗势力",
+      "sovGain": "获得主权",
+      "avoid": "避开的星系",
+      "camps": "堵门",
+      "insurgencies": "海盗入侵",
+      "corruption": "腐败",
+      "suppression": "镇压",
+      "starColor": "恒星颜色",
+      "npcDay": "海盗和警察舰船被毁（近 24 小时）",
+      "sovChanges": "近期主权变更",
+      "sovLoss": "失去主权",
+      "skyhooks": "可劫掠的天钩"
     },
     "sov": {
       "npc": "NPC",
@@ -33,14 +41,14 @@
       "none": "无主权"
     },
     "tabs": {
-      "detail": "详情",
+      "system": "星系",
       "route": "路线",
-      "jump": "跳跃",
       "marks": "标记",
-      "mine": "我的"
+      "mine": "我的",
+      "bridges": "跳桥"
     },
     "detail": {
-      "empty": "在图上点选星系，或搜索一个。",
+      "empty": "在图上点选星系、星座、星域或地标，或用右上角的放大镜搜索。",
       "constellation": "星座",
       "region": "星域",
       "sovereignty": "主权",
@@ -71,13 +79,15 @@
       "npc1h": "近 1 小时刷怪（NPC 击杀）",
       "notProvided": "ESI 不提供这类星系的数据",
       "openSystemMap": "打开星系内地图",
-      "openWormhole": "查看虫洞资料"
+      "openWormhole": "查看虫洞资料",
+      "claimed": "占领时间"
     },
     "actions": {
       "from": "设为起点",
-      "via": "加途经点",
+      "via": "插入途经点",
       "to": "设为终点",
-      "avoid": "避开"
+      "avoid": "避开",
+      "unavoid": "取消避开"
     },
     "marks": {
       "note": "标记备注",
@@ -91,23 +101,87 @@
       "to": "终点星系",
       "avoid": "避开的星系",
       "pick": "请选择起点和终点。",
-      "noRoute": "按当前设置找不到从 {from} 到 {to} 的路线。"
+      "noRoute": "按当前设置找不到从 {from} 到 {to} 的路线。",
+      "handBack": "采用这条路线"
     },
     "route": {
       "shortest": "最短",
       "highsec": "只走高安",
       "avoidUnsafe": "避开低安和零安",
-      "jumps": "{count} 跳"
+      "jumps": "{count} 跳",
+      "showAll": "显示途中全部星系",
+      "between": "途经 {count} 个星系",
+      "kindLabel": "走法",
+      "allGate": "全程过门",
+      "allJump": "全程跳跃",
+      "gate": "过门",
+      "jump": "跳跃",
+      "toGate": "改为过门",
+      "toJump": "改为跳跃",
+      "detour": "从这里过门到…",
+      "detourTo": "过门到哪个星系",
+      "shipForTime": "选舰船后估算用时、自动找路线",
+      "shipFailed": "舰船数据加载失败，请稍后再选一次。",
+      "align": "对齐时间（秒）",
+      "pass": "通过时间（秒）",
+      "total": "估算用时",
+      "gateTime": "过门",
+      "jumpTime": "跳跃",
+      "jumpCount": "{count} 次跳跃",
+      "seconds": "{seconds} 秒",
+      "minutes": "{minutes} 分",
+      "cooldown": "冷却 {cooldown}，还要等 {wait}",
+      "timeNote": "用时是估算。对齐时间不填时，按驾驶技能全满、不装装备计算。每过一道门或跳跃一次，都计入一次通过时间。头尾两段跃迁按 24 AU 计算。跳跃落地后的移动没有计入。",
+      "cannotHandBack": "生产计划只支持全程过门、全程跳跃，或终点无法跳入时最后一段过门。这条路线带不回去。",
+      "failed": {
+        "ship": "请选择有跳跃引擎的舰船。",
+        "landing": "无法跳跃到 {to}：高安、波赫文、扎尔扎克和虫洞星系不能作为跳跃目的地。",
+        "departure": "{from} 是虫洞星系，不能从这里起跳。",
+        "entry": "这艘船不能过星门进入 {to}。"
+      },
+      "cooldownOnly": "冷却 {cooldown}",
+      "find": "自动找路线",
+      "findFastest": "最快",
+      "findLimited": "限制疲劳",
+      "maxFatigue": "到达时疲劳上限（分钟）",
+      "startFatigue": "出发时的疲劳（分钟）",
+      "startCooldown": "出发时的冷却（分钟）",
+      "findRun": "找路线",
+      "findUndo": "撤销",
+      "findNote": "过门和跳跃都会考虑，也会算在哪里多等一会更快。找到后替换现在的走法，起点、终点和途经点不变。结果是近似值，可能比真正最快的略慢。",
+      "findPartial": "路线太复杂，没有搜完。这是目前找到的最快路线。",
+      "findNone": "按当前设置找不到路线。",
+      "findTired": "做不到。到达这个终点时，疲劳最低是 {fatigue}。",
+      "findFailed": "计算失败，请重试。",
+      "speed": "常规速度（m/s）",
+      "autopilot": "过门用自动导航",
+      "autopilotNote": "自动导航在离星门 10 公里处结束跃迁，再飞到 2.5 公里以内过门；速度不填时按导航学五级、不装装备计算。",
+      "cooldownHold": "冷却 {cooldown}，还要等 {wait}，其中多等 {hold} 让疲劳消退",
+      "waitFirst": "出发前等 {wait}",
+      "cooldownDone": "冷却 {cooldown}，下次起跳前已走完",
+      "settings": "舰船、技能和出发时的疲劳"
     },
     "jump": {
       "ship": "舰船",
       "skill": "跳跃引擎校对理论",
       "range": "跳跃距离：{ly} 光年",
-      "pickShip": "选择舰船后显示跳跃距离。",
-      "inRange": "起点范围内有 {count} 个星系",
+      "inRange": "从 {system} 起跳，范围内有 {count} 个星系",
       "rule": "跳跃目的地不能是高安、波赫文、扎尔扎克或虫洞星系。",
       "hops": "{count} 次跳跃，共 {ly} 光年",
-      "ly": "{ly} 光年"
+      "ly": "{ly} 光年",
+      "conservation": "跳跃引擎燃料节约技术",
+      "freighters": "战略货舰操作",
+      "swap": "换星系",
+      "resetPicks": "恢复自动路线",
+      "wait": "途中等待",
+      "fatigue": "到达时的跳跃疲劳",
+      "duration": "{hours} 小时 {minutes} 分",
+      "hopFuel": "同位素 {count}",
+      "alternatives": "{count} 个星系和前后两站都在跳跃距离内，符合停靠条件的有 {shown} 个。",
+      "legs": "{before} + {after} 光年",
+      "kills": "近 1 小时击杀 {count}",
+      "more": "显示更多",
+      "assume": "除了标明要多等的地方，都按冷却一结束就跳计算。燃料每跳向上取整，不含舰船装备的影响。"
     },
     "waypoint": {
       "send": "发送路点到游戏",
@@ -160,9 +234,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "军事",
-        "industrial": "工业",
-        "strategic": "战略"
+        "military": "军事指数",
+        "industrial": "工业指数",
+        "strategic": "战略指数"
       },
       "industry": {
         "manufacturing": "制造",
@@ -180,7 +254,18 @@
         "planets": "行星殖民地",
         "clones": "克隆体",
         "contracts": "未完成合同",
-        "assetValue": "资产估值"
+        "assetValue": "资产估值",
+        "cargoIllegality": "货物违禁情况",
+        "scanRange": "行星扫描范围",
+        "fleet": "舰队成员",
+        "agents": "可用的代理人",
+        "standings": "按声望",
+        "members": "军团成员",
+        "offices": "办公室",
+        "impounded": "扣押物品",
+        "property": "军团财产",
+        "deliveries": "交付物品",
+        "wraps": "资产安全打包"
       },
       "planetTypes": {
         "temperate": "温和",
@@ -190,17 +275,38 @@
         "lava": "熔岩",
         "barren": "荒芜",
         "storm": "风暴",
-        "plasma": "等离子"
+        "plasma": "等离子",
+        "shattered": "碎裂",
+        "scorched": "焦土贫瘠"
       },
       "activity": {
-        "ships": "舰船击杀",
-        "pods": "太空舱击杀",
-        "npc": "NPC 击杀",
-        "jumps": "跳跃数"
+        "jumps": "跳跃（近 1 小时）",
+        "ships": "舰船被毁（近 1 小时）",
+        "ships24": "舰船被毁（近 24 小时）",
+        "pods": "太空舱被毁（近 1 小时）",
+        "pods24": "太空舱被毁（近 24 小时）",
+        "npc": "NPC 被毁（近 1 小时）"
       },
       "killValue": {
-        "24": "24 小时",
-        "168": "7 天"
+        "24": "损失价值（24 小时）",
+        "168": "损失价值（7 天）"
+      },
+      "factionWarfare": {
+        "all": "全部民兵"
+      },
+      "services": {
+        "cloneBay": "克隆舱",
+        "manufacturing": "制造设施",
+        "insurance": "保险",
+        "science": "科研设施",
+        "repair": "维修设施",
+        "militiaOffice": "民兵办公室",
+        "reprocessing": "提炼设施",
+        "securityOffice": "安全办公室"
+      },
+      "militiaShips": {
+        "1": "民兵舰船被毁（近 1 小时）",
+        "24": "民兵舰船被毁（近 24 小时）"
       }
     },
     "entity": {
@@ -217,7 +323,7 @@
       "login": "登录并授权后，可以在星图上看自己角色的位置、资产、挂单、工业任务、殖民地、克隆体和合同。",
       "charactersHint": "不勾选表示全部已登录角色；多个角色会合计。",
       "refresh": "刷新",
-      "summary": "{total} 条，{systems} 个星系",
+      "summary": "共 {total}，{systems} 个星系",
       "unplaced": "另有 {count} 条找不到所在星系（例如没有权限读取的私人建筑），没有画在图上。",
       "needScope": "下列角色还缺部分权限，重新授权后才能读取对应数据：",
       "error": {
@@ -227,11 +333,26 @@
         "notFound": "{name}：没有找到数据。",
         "server": "{name}：ESI 暂时不可用。",
         "network": "{name}：连不上 ESI。",
-        "http": "{name}：ESI 拒绝了请求。"
+        "http": "{name}：ESI 拒绝了请求。",
+        "notInFleet": "{name}：现在不在舰队里。",
+        "notBoss": "{name}：不是舰队老板，ESI 不提供成员位置。",
+        "npcCorporation": "{name}：在 NPC 军团里，没有军团数据。",
+        "role": "{name}：缺少游戏内职权 {role}，读不到军团数据。"
       },
       "summaryValue": "约 {total} ISK，{systems} 个星系",
       "unplacedValue": "另有约 {count} ISK 的资产找不到所在星系（例如没有权限读取的私人建筑），没有计入图上。",
-      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机挂舱里的物品，实际价值会更高。"
+      "valueNote": "估值不含已装配的装备，也不含无人机舱和铁骑舰载机挂舱里的物品，实际价值会更高。",
+      "pick": "在图下方的“{menu}”菜单里选要显示的数据。",
+      "summarySystems": "{systems} 个星系",
+      "note": {
+        "cargoIllegality": "数字是舰船里会被该势力海关没收的物品种类数。货物来自 ESI 的资产，最多滞后 1 小时；太空舱和刚换的船可能读不到。",
+        "scanRange": "从角色现在的位置算起，光年数由遥测感应技术的等级决定；没有这个技能时只能扫描所在星系。",
+        "fleet": "只有舰队老板能读取成员位置，位置最多滞后 1 分钟，点刷新更新。",
+        "agents": "按声望和社交技能计算，只算普通任务代理人；研究、剧情、势力战争和史诗任务的代理人没有算。",
+        "standings": "玩家占领的星系看联系人：先看个人的，再看军团、联盟的，自己的军团或联盟算 10。NPC 势力的看角色声望，不含技能加成。选了几个角色时取最低的。",
+        "property": "只算直接放在太空中的军团物品，不含其中装的东西。",
+        "corporation": "ESI 要求角色有游戏内职权 {role}；数据最多滞后 1 小时，同一军团的几个角色只算一次。"
+      }
     },
     "retry": "重试",
     "sourceFailed": "以下数据加载失败：{names}。图上和详情里没有显示，不代表实际没有。",
@@ -244,7 +365,10 @@
       "sovCampaigns": "主权战役",
       "industry": "工业成本指数",
       "planetTypes": "行星类型",
-      "marketPrices": "市场均价"
+      "marketPrices": "市场均价",
+      "npcDay": "近 24 小时 NPC 被毁",
+      "sovChanges": "主权变更",
+      "skyhooks": "可劫掠的天钩"
     },
     "local": {
       "title": "星系内地图",
@@ -290,18 +414,19 @@
       "filter": "按名称或类型筛选",
       "distanceFrom": "距离从 {name} 算起。",
       "noMatch": "没有符合的实体。",
-      "whole": "整个星系",
-      "top": "俯视",
       "labels": "名称",
       "failed": "星系加载失败，请检查网络。",
       "missing": "没有这个 ID 的星系。",
       "incomplete": "有 {count} 条记录没有取到，图上可能缺少一些实体。",
       "loading": "正在加载天体…",
-      "hint": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮缩放。触屏：单指旋转，双指平移和缩放，长按打开菜单。放大行星后会出现它的卫星、小行星带和空间站。玩家建筑、残骸和信号不在静态数据里，图上没有。",
+      "hint2d": "左键单击选中，双击移近，拖动平移，右键单击打开菜单，滚轮向下放大、向上缩小。触屏：单指平移，双指缩放，长按打开菜单。重叠的图标合成一处，“+”后面是另有几个；指针停在上面（触屏点按）会展开列表。",
+      "hint3d": "左键单击选中，双击居中，左键拖动旋转，右键拖动平移，右键单击打开菜单，滚轮向下放大、向上缩小。触屏：单指旋转，双指平移和缩放，长按打开菜单。重叠的图标合成一处，“+”后面是另有几个；指针停在上面（触屏点按）会展开列表。",
+      "notShown": "玩家建筑、残骸和信号不在静态数据里，图上没有。",
+      "options": "显示选项",
+      "here": "打开角色所在的星系",
       "tabs": {
-        "body": "选中",
-        "list": "实体",
-        "system": "星系"
+        "selected": "选中",
+        "list": "实体"
       },
       "noInfo": "这个星系没有统计信息。"
     },
@@ -315,7 +440,286 @@
     "menu": {
       "center": "居中",
       "detail": "查看详情",
-      "reset": "重置视角"
+      "reset": "重置视角",
+      "copyName": "复制星系名"
+    },
+    "panels": {
+      "hide": "收起面板",
+      "show": "展开面板"
+    },
+    "place": {
+      "filter": "中途停靠",
+      "filters": {
+        "any": "不限",
+        "station": "有 NPC 空间站",
+        "dock": "有可停靠的空间站或建筑",
+        "tether": "可停靠或只能驻留"
+      },
+      "stations": "NPC 空间站 {count}",
+      "dock": "可停靠 {count}",
+      "tether": "只能驻留 {count}",
+      "searched": "已查询 {done} / {count} 个星系里你有权限的建筑。",
+      "searchMore": "再查 {count} 个",
+      "noStations": "空间站数据还没有更新，暂时不显示 NPC 空间站。",
+      "publicFailed": "公开建筑加载失败。",
+      "note": "可停靠：有权限，而且所选舰船能停进去。只能驻留：有权限，但所选舰船停不进去。公开建筑来自 EVE Ref，可能有延迟。ESI 不提供建筑是否已断电废弃，这类建筑不能驻留。",
+      "login": "登录并授权后，还会显示你有停靠权限的建筑。"
+    },
+    "labels": {
+      "title": "名称",
+      "region": "星域名称",
+      "regions": {
+        "none": "不显示",
+        "selected": "选中星系所在的",
+        "neighbours": "选中的和相邻的",
+        "all": "全部"
+      },
+      "constellation": "星座名称",
+      "system": "星系名称",
+      "note": "星座、星系和地标名称在放大后出现，重叠的会先隐藏。选中的星系和路线上的站点总会显示名称。",
+      "landmark": "地标名称"
+    },
+    "camp": {
+      "kinds": {
+        "normal": "普通堵门",
+        "smartbomb": "炸弹堵门",
+        "fleet": "舰队战"
+      },
+      "range": "时间范围",
+      "hours": "{hours} 小时",
+      "sameRange": "与图上相同（{hours} 小时）",
+      "last": "最近一次击杀在 {ago}前",
+      "gateTo": "星门通往",
+      "heats": {
+        "high": "高",
+        "medium": "中",
+        "low": "低",
+        "faint": "极低"
+      },
+      "heatOf": "热度：{heat}",
+      "leastHeat": "最低热度",
+      "anyHeat": "全部",
+      "andAbove": "{heat}及以上",
+      "crew": "约 {count} 人，主要是{ships}。",
+      "people": "约 {count} 人。",
+      "kills": "近 24 小时 {count} 次击杀。",
+      "anchored": "有锚定的拦截泡泡（机动跃迁扰断器）。",
+      "bubbleShips": "有能放拦截泡泡的船。",
+      "regulars": "击杀者常蹲这道星门。",
+      "often": "这道星门近两周常被蹲，仅供参考，不影响热度。",
+      "updated": "数据更新于 {minutes} 分钟前。",
+      "none": "近 {hours} 小时没有符合条件的星门。",
+      "rule": "星门旁有玩家被其他玩家击杀就会标出，同一个人的舰船和太空舱只算一次，被 NPC 击杀的不算。攻击者至少 30 人、被击杀的至少 5 人的战斗单独列为舰队战。",
+      "heatRule": "热度表示现在是否有人在蹲，依据是最近一次击杀的时间、同一伙人连续击杀的次数、他们近两周在这道星门击杀过的天数，以及拦截泡泡。用真实击杀验证，之后一小时内这道星门再次出现击杀的比例为：高约 33%，中约 11%，低约 2%，极低不到 1%。有人在蹲但没人经过时不会有击杀，所以实际被蹲的比例更高。",
+      "notSafe": "没有标出的星门不代表安全：只有出现击杀后才能识别。没有写拦截泡泡，也不代表没有。",
+      "unavailable": "堵门数据暂时取不到。星图和路线仍可使用，但不会标出或避开堵门。",
+      "behind": "击杀数据更新延迟，新出现的堵门可能还没有标出。",
+      "avoid": "避开星门",
+      "blocked": "避开这些星门后没有可走的路线。",
+      "detour": "为避开这些星门多走 {count} 跳。",
+      "passed": "路线会经过 {count} 道热度为中或高的星门：",
+      "how": "热度怎么算"
+    },
+    "drops": {
+      "count": "近 7 天疑似投送 {count} 次，最近一次在 {ago}",
+      "note": "疑似投送按近 7 天的击杀推断：攻击者里有黑隐特勤舰，或旗舰击毁了非旗舰，相隔 15 分钟以内算一次。没有显示不代表安全；次数多也可能只是跳到那里的舰船多。",
+      "unavailable": "暂时取不到疑似投送的记录。"
+    },
+    "share": {
+      "copy": "复制分享链接",
+      "copied": "已复制",
+      "blocked": "浏览器不允许复制，请手动复制下面的链接。",
+      "note": "链接包含途经星系、走法、等待时间、舰船、技能等级和手填的对齐时间与速度，不包含角色、疲劳、建筑、避开的星系和堵门设置。",
+      "title": "分享的路线",
+      "intro": "这是别人分享的路线，点导入后才会成为你的路线。",
+      "changed": "这条路线有一部分现在走不通，下面是重新计算的结果。",
+      "avoided": "路线经过你要避开的星系：{systems}。导入后仍按原路线走。",
+      "camped": "路线经过你要避开的堵门。导入后这些过门段会改道。",
+      "import": "导入",
+      "dismiss": "不导入",
+      "error": {
+        "version": "这个链接由更新的版本生成。请刷新页面后重新打开。",
+        "broken": "分享链接不完整或已损坏，请让对方重新复制。"
+      }
+    },
+    "nav": {
+      "start": "开始导航",
+      "active": "导航中",
+      "arrived": "已到达",
+      "close": "关闭",
+      "stop": "结束导航",
+      "startNote": "按角色所在的星系更新剩余时间和到达时间，需要授权。没选舰船时，按角色现在驾驶的船计算。",
+      "needLogin": "导航要读取角色的数据，请登录并授权：{scopes}。",
+      "needScope": "{name} 还缺这些授权：{scopes}。",
+      "took": "已到达 {system}，用时 {time}。",
+      "nextGate": "下一个星系：过星门",
+      "nextJump": "下一个星系：跳跃 {ly} 光年",
+      "remaining": "剩余时间",
+      "eta": "预计到达",
+      "cooldown": "跳跃冷却",
+      "fatigue": "跳跃疲劳",
+      "timerEsi": "冷却和疲劳来自 ESI，最多有 5 分钟延迟。",
+      "timerGuess": "冷却和疲劳是按跳跃时间估算的，ESI 更新后会换成它的数据。",
+      "ready": "可以跳跃",
+      "left": "后过门（估算）",
+      "over": "比估算多用的时间",
+      "cooling": "冷却结束后跳跃",
+      "resting": "等疲劳消退",
+      "docked": "停靠或离线时不计时",
+      "pace": {
+        "manual": "按手动过门估算（根据每个星系实际用的时间判断）。",
+        "autopilot": "按自动导航估算（根据每个星系实际用的时间判断）。",
+        "unknown": "还分不出是手动还是自动导航，先按手动过门估算，再按实际快慢修正。"
+      },
+      "away": "{system} 不在路线上。",
+      "replan": "从这里重新规划",
+      "goBack": "回到原路线",
+      "otherShip": "现在驾驶的是 {now}，时间和路线仍按 {planned} 计算。",
+      "useShip": "按现在的船重新计算",
+      "offline": "角色不在线，已暂停计时。上线后自动继续。",
+      "suspended": "角色离线超过 15 分钟，已停止读取位置。",
+      "resume": "继续导航",
+      "trouble": {
+        "auth": "授权失效或缺少权限，位置不再更新，请重新授权。",
+        "limited": "ESI 正在限速，稍后自动重试。显示的是按上次位置估算的时间。",
+        "lost": "暂时读不到角色位置，正在自动重试。显示的是按上次位置估算的时间。"
+      },
+      "failure": {
+        "ship": "舰船数据加载失败，请重试。",
+        "route": "按现在的位置、舰船和要避开的地方找不到路线，原来的路线没有改动。",
+        "back": "找不到过门回到原路线的路。",
+        "esi": "读取角色数据失败，请重试。"
+      },
+      "camps": "前方有 {count} 道热度为中或高的星门。",
+      "campsNew": "导航开始后又有新的击杀。",
+      "campsMild": "前方热度较低的星门：{count} 道",
+      "detour": "避开这些星门，重新规划",
+      "waypoints": "游戏里的自动导航按客户端自己的设置选路。把接下来每个过门的星系发送到游戏，才会走这条路线。",
+      "list": "剩余：过门 {gates} 次，跳跃 {jumps} 次",
+      "note": "ESI 只提供所在星系，没有跃迁进度和自动导航状态。星系内的倒计时是估算，进入下一个星系后校准。到达时间算到进入终点星系为止。自动导航在星门前靠近的时间已计入，它自身的反应延迟没有可靠数据，没有计入。"
+    },
+    "landmark": {
+      "title": "地标",
+      "flatNote": "二维图上的位置按附近的星系推算，SDE 只有三维坐标。"
+    },
+    "group": {
+      "system": "星系",
+      "constellation": "星座",
+      "region": "星域",
+      "note": "每个星座或星域画成一个点，单击展开。选中的部分、路线经过的和跳跃范围内的星系始终单独画出。",
+      "merge": {
+        "sum": "合并的点：合计",
+        "average": "合并的点：平均",
+        "ratio": "合并的点：按合计的击杀数计算倍数",
+        "most": "合并的点：占星系最多的一方",
+        "first": "合并的点：图例中最靠前的一种",
+        "last": "合并的点：最高等级",
+        "camp": "合并的点：最热的一处堵门"
+      }
+    },
+    "modes": {
+      "corporation": "军团",
+      "militia": "势力战争",
+      "insurgency": "海盗入侵",
+      "services": "空间站服务",
+      "planets": "行星",
+      "space": "星系",
+      "statistics": "统计",
+      "industry": "工业成本指数",
+      "conflict": "冲突",
+      "sovereignty": "主权",
+      "personal": "我的"
+    },
+    "full": {
+      "enter": "全屏",
+      "exit": "退出全屏"
+    },
+    "where": {
+      "label": "视角",
+      "selected": "将选中的置中并重置视角",
+      "here": "将角色所在的星系置中",
+      "north": "转回北朝上",
+      "busy": "正在读取…",
+      "failed": "读取失败，请稍后重试。",
+      "need": "需要登录并授权读取角色当前位置。"
+    },
+    "bridge": {
+      "title": "跳桥",
+      "use": "路线可以走有权限的跳桥",
+      "private": "列表只保存在这个浏览器里，不会上传。清除浏览器数据会一并删除。",
+      "notSaved": "浏览器存储不可用，关闭页面后列表会丢失。",
+      "add": "添加",
+      "from": "一端的星系",
+      "to": "另一端的星系",
+      "paste": "成批粘贴，每行一条，例如：1DQ1-A » T5ZI-S 或 1DQ1-A --> T5ZI-S。星系名可用任意语言。",
+      "accessLabel": "使用权限",
+      "access": "有权限",
+      "noAccess": "无权限",
+      "addRun": "添加",
+      "added": "新增 {added} 条，{kept} 条已在列表里，未改动。",
+      "bad": "这些行没有认出两个星系，请修改后重新添加：",
+      "search": "用角色查找",
+      "searchNote": "按建筑名搜索当前角色能看到的跳桥，加入列表并标为有权限。已有的条目不改。",
+      "searchRun": "用 {name} 查找",
+      "list": "列表（{count}）",
+      "empty": "还没有跳桥。",
+      "change": "切换有权限和无权限",
+      "problem": {
+        "far": "两端超过 5 光年，跳桥连不到，请检查。路线不走这一条。",
+        "twice": "其中一个星系已有另一条跳桥。一个星系只能有一座，请删除过时的一条。"
+      },
+      "export": "复制全部",
+      "rule": "跳桥只有所属联盟的成员能用。旗舰不能走，长须鲸、货舰和战略货舰可以。",
+      "share": "把跳桥写进链接",
+      "shareNote": "路线走了 {count} 条跳桥。链接里不写跳桥，对方打开后，这些过门段会按星门重新计算。",
+      "shareWarning": "链接会写明这 {count} 条跳桥两端的星系，拿到链接的人都能看到。",
+      "shared": "路线走了这些跳桥：{bridges}。导入后会加入你的跳桥列表并标为有权限；不能用的，请在“跳桥”里改为无权限。",
+      "routeNote": "跳桥按一道星门估算时间，没有计入跳桥的剩余电容和跳跃疲劳。",
+      "cannotHandBack": "生产计划只按星门计算，走跳桥的路线带不回去。",
+      "remove": "删除"
+    },
+    "claimed": {
+      "day": "不到 1 天",
+      "week": "不到 7 天",
+      "month": "不到 30 天",
+      "quarter": "不到 90 天"
+    },
+    "avoided": "避开",
+    "header": {
+      "destination": "设置目的地 [Ctrl+单击]",
+      "waypoint": "在路线末尾添加路点 [Ctrl+Shift+单击]"
+    },
+    "layout": {
+      "splitNull": "区分 -0.1 到 -1.0 的颜色",
+      "label": "布局",
+      "more": "更多布局选项",
+      "links": "导航连线",
+      "bridges": "跳桥连线",
+      "all": "全部",
+      "selection": "选中",
+      "none": "无",
+      "nothing": "先选中星系、星座或星域，才会画出连线。"
+    },
+    "insurgency": {
+      "stage": "第 {stage} 级，{percent}%",
+      "pirates": "海盗势力",
+      "none": "无海盗入侵",
+      "bubbles": "海盗入侵的腐败已到最高级，这个低安星系可以放拦截泡泡。仅供参考。"
+    },
+    "history": {
+      "npc": "只有 {hours} 小时的数据（从 {since} 起），还不是完整的 24 小时。",
+      "sov": "主权变更从 {since} 开始记录，更早的没有。",
+      "change": "主权变更",
+      "changeValue": "{time}：{from} → {to}"
+    },
+    "skyhook": {
+      "now": "现在可劫掠",
+      "soon": "即将可劫掠",
+      "none": "没有"
+    },
+    "scan": {
+      "in": "范围内",
+      "out": "范围外"
     }
   }
 }

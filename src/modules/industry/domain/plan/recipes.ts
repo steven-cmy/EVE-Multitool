@@ -1,6 +1,7 @@
 import type { SdeBlueprint } from '@/core/sde/types';
 import { classifyInventionSkills } from '../invention';
 import { recipeOf as reactionRecipeOf } from '@/modules/industry/domain/jobs/reaction/recipes';
+import { isRelicGroup } from '../jobs/reverse/entry';
 import type { InventionSource, Recipe, RecipeBook } from './types';
 import type { RigProduct } from '../rigs';
 
@@ -17,10 +18,11 @@ export interface RecipeBookSource {
 const skillReqs = (skills: readonly { typeID: number; level: number }[] | undefined) =>
   (skills ?? []).map((skill) => ({ typeID: skill.typeID, level: skill.level }));
 
-/** 蓝图 → 发明来源：T2 蓝图 typeID → 能发明它的 T1 蓝图（取 typeID 最小的） */
+/** 蓝图 → 发明来源：T2 蓝图 typeID → 能发明它的 T1 蓝图（取 typeID 最小的）；T3 蓝图 → 成功率最高的古文物，其余的在 relics 里 */
 export function inventionSources(
   blueprints: readonly SdeBlueprint[],
   englishNameOf: (typeID: number) => string,
+  groupOf: (typeID: number) => number | undefined = () => undefined,
 ): Map<number, InventionSource> {
   const result = new Map<number, InventionSource>();
   for (const blueprint of blueprints) {
@@ -31,10 +33,12 @@ export function inventionSources(
       quantity: m.quantity,
     }));
     const skills = classifyInventionSkills((invention.skills ?? []).map((s) => s.typeID), englishNameOf);
+    const relic = isRelicGroup(groupOf(blueprint.blueprintTypeID));
     for (const product of invention.products) {
       const existing = result.get(product.typeID);
-      if (existing && existing.t1BlueprintTypeID < blueprint.blueprintTypeID) continue;
-      result.set(product.typeID, {
+      if (!relic && existing && existing.t1BlueprintTypeID < blueprint.blueprintTypeID) continue;
+      const source: InventionSource = {
+        ...(relic ? { relic } : {}),
         t1BlueprintTypeID: blueprint.blueprintTypeID,
         t2BlueprintTypeID: product.typeID,
         baseProbability: product.probability ?? 0,
@@ -46,7 +50,11 @@ export function inventionSources(
         skills,
         requiredSkills: skillReqs(invention.skills),
         copyRequiredSkills: skillReqs(blueprint.activities.copying?.skills),
-      });
+      };
+      if (relic) {
+        const relics = [...(existing?.relics ?? []), source].sort((a, b) => b.baseProbability - a.baseProbability || a.t1BlueprintTypeID - b.t1BlueprintTypeID);
+        result.set(product.typeID, { ...relics[0]!, relics });
+      } else result.set(product.typeID, source);
     }
   }
   return result;
@@ -55,10 +63,11 @@ export function inventionSources(
 /**
  * 产物 → 配方（制造和反应）。同一产物有多张蓝图时取 blueprintTypeID 最小的；
  * 制造优先于反应（两者实际不会重叠）。T2 配方带上发明来源。
+ * 能发明或拷贝的图纸自己也是一种产物，按蓝图编号放进来：每次得到一张拷贝。
  */
 export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
   const table = [...source.blueprints];
-  const invented = inventionSources(table, source.englishNameOf);
+  const invented = inventionSources(table, source.englishNameOf, source.groupOf);
   const book: RecipeBook = new Map();
 
   const put = (recipe: Recipe) => {
@@ -70,7 +79,31 @@ export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
     book.set(recipe.productTypeID, recipe);
   };
 
+  const putCopy = (blueprint: SdeBlueprint) => {
+    const { manufacturing, copying } = blueprint.activities;
+    const { blueprintTypeID } = blueprint;
+    const invention = invented.get(blueprintTypeID);
+    if (!manufacturing?.products?.length || (!invention && !copying?.time)) return;
+    put({
+      kind: 'blueprint',
+      blueprintTypeID,
+      productTypeID: blueprintTypeID,
+      outputQuantity: 1,
+      baseTimeSeconds: 0,
+      materials: [],
+      maxProductionLimit: Math.max(1, blueprint.maxProductionLimit ?? 1),
+      ...(invention
+        ? { invention }
+        : {
+            copySeconds: copying!.time,
+            copySkills: skillReqs(copying!.skills),
+            copyMaterials: (manufacturing.materials ?? []).map((m) => ({ typeID: m.typeID, quantity: m.quantity })),
+          }),
+    });
+  };
+
   for (const blueprint of table) {
+    putCopy(blueprint);
     const manufacturing = blueprint.activities.manufacturing;
     const product = manufacturing?.products?.[0];
     if (manufacturing && product && manufacturing.materials?.length) {
@@ -85,6 +118,8 @@ export function buildRecipeBook(source: RecipeBookSource): RecipeBook {
         rigProduct: source.rigProductOf(product.typeID),
         invention: invented.get(blueprint.blueprintTypeID),
         requiredSkills: skillReqs(manufacturing.skills),
+        copySeconds: blueprint.activities.copying?.time,
+        copySkills: skillReqs(blueprint.activities.copying?.skills),
       });
     }
     const reaction = reactionRecipeOf(blueprint, source.groupOf);

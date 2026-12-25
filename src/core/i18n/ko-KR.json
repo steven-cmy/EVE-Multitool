@@ -5,7 +5,7 @@
     "dataSource": "데이터: EVE SDE + ESI",
     "statusPage": "서비스 상태",
     "disclaimer": "EVE Online 및 관련 로고와 디자인은 모두 CCP hf.의 지적 재산입니다. 이 도구는 CCP hf.와 제휴하거나 보증받지 않았습니다.",
-    "iconCredit": "UI 아이콘: TurtleTools(SentientTurtle/EVE-TurtleTools)가 추출한 게임 아이콘. 아이콘 저작권 © CCP hf. All rights reserved., EVE Developer License Agreement에 따라 사용.",
+    "iconCredit": "UI 아이콘: TurtleTools(SentientTurtle/EVE-TurtleTools)가 추출한 게임 아이콘. 성계 지도 아이콘: 게임 클라이언트에서 가져옴. 아이콘 저작권 © CCP hf. All rights reserved., EVE Developer License Agreement에 따라 사용.",
     "ssoLogin": "EVE Online으로 로그인",
     "clickToCopy": "클릭하여 정확한 값 복사"
   },
@@ -31,6 +31,7 @@
   },
   "search": {
     "placeholder": "아이템 검색…",
+    "unpublished": "비공개",
     "indexMissing": "검색 색인이 없습니다. npm run sde:index를 실행하세요."
   },
   "home": {
@@ -135,16 +136,17 @@
     "sources": {
       "sde": "아이템, 블루프린트, 속성, 성계, 천체 등 정적 데이터",
       "esi": "시장 주문, 가격, 주권, 성계 활동, 로그인 후의 캐릭터 데이터",
+      "website": "반란의 부패와 진압(백엔드가 공식 웹사이트에서 주기적으로 읽음)",
       "images": "캐릭터, 코퍼레이션, 얼라이언스, 함선 이미지",
       "zkill": "전투 보고서, 파일럿 정보, 지도에 쓰는 킬메일과 ISK 가치",
-      "everef": "시장 기록, 공개 계약, 전체 지역 주문, 과거 킬메일 보관 자료",
+      "everef": "시장 기록, 공개 계약, 공개 구조물, 전체 지역 주문, 과거 킬메일 보관 자료",
       "evewho": "코퍼레이션 구성원의 가입 및 탈퇴 기록",
       "tripwire": "고정 웜홀과 웜홀 출처 자료",
       "uniwiki": "일부 공식과 수치의 확인 자료 (CC BY-SA)"
     },
     "privacyTitle": "개인정보와 로그인",
     "privacyLocal": "설정, 로컬 피팅, 캐시는 브라우저에만 저장됩니다. 전투 로그와 오버뷰 파일도 브라우저 안에서만 읽습니다.",
-    "privacyScopes": "로그인할 때는 스킬 읽기만 요청합니다. 다른 권한은 사용할 때 요청하며 코퍼레이션 권한은 요청하지 않습니다. 로그인 토큰은 이 사이트의 백엔드로 보내지 않습니다.",
+    "privacyScopes": "로그인할 때는 스킬 읽기만 요청합니다. 다른 권한은 사용할 때 요청합니다. 코퍼레이션 권한은 성도에서 코퍼레이션 데이터나 평판을 선택할 때만 요청하며, 읽은 내용은 브라우저에만 남습니다. 로그인 토큰은 이 사이트의 백엔드로 보내지 않습니다.",
     "privacyShared": "감정과 전투 보고서는 공유할 때만 백엔드에 저장되며, 링크가 있는 사람은 누구나 볼 수 있습니다. 로그 분석의 팀 룸은 초당 요약만 중계하고 디스크에 저장하지 않습니다.",
     "versionTitle": "버전과 백엔드",
     "versionBody": "정식 버전은 자체 서버에서 제공합니다. GitHub Pages에는 버전에 +dev가 붙는 개발 미리보기가 있습니다. 정식 백엔드에 연결되므로 일부 새 기능은 백엔드가 업데이트된 뒤에 쓸 수 있습니다.",
@@ -199,12 +201,22 @@
       "location": "캐릭터 위치 읽기",
       "planets": "행성 식민지 읽기",
       "ship": "현재 탑승 함선 읽기",
+      "searchStructures": "접근 권한이 있는 구조물 목록 읽기",
       "waypoint": "게임 내 경유지 설정",
       "openWindow": "게임 클라이언트에서 창 열기",
       "fittingsRead": "게임에 저장된 피팅 읽기",
       "fittingsWrite": "게임 내 피팅 저장 및 삭제",
       "clones": "클론 위치 읽기",
-      "contracts": "내 계약 읽기"
+      "contracts": "내 계약 읽기",
+      "online": "접속 여부 읽기",
+      "fatigue": "점프 피로도 읽기",
+      "standings": "NPC 평판 읽기",
+      "contacts": "개인 연락처 읽기",
+      "corporationContacts": "코퍼레이션 연락처 읽기",
+      "allianceContacts": "얼라이언스 연락처 읽기",
+      "fleet": "현재 함대 읽기",
+      "corporationMembers": "코퍼레이션 멤버 위치 읽기",
+      "corporationAssets": "코퍼레이션 자산 읽기"
     },
     "errors": {
       "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",
@@ -246,5 +258,10 @@
       "fighter": "파이터",
       "core": "양자코어"
     }
+  },
+  "iskInput": {
+    "invalid": "인식할 수 없어 금액을 변경하지 않았습니다. 전체 숫자나 1.5b, 200m, 5만, 3억 같은 줄임 표기를 입력하세요.",
+    "min": "{n} ISK보다 작을 수 없습니다. 금액을 변경하지 않았습니다.",
+    "max": "{n} ISK보다 클 수 없습니다. 금액을 변경하지 않았습니다."
   }
 }

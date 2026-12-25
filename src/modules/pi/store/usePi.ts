@@ -6,9 +6,9 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useItemPrices } from '@/shared/market/useItemPrices';
 import { useProfileStore } from '@/modules/industry';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { buildPiGraph, type PiGraph } from '@/modules/pi/domain/graph';
-import { PI_SKILL, commandCenterAt, maxColonies, maxCommandCenterLevel, remoteSensingRangeLy } from '@/modules/pi/domain/skills';
-import { piSetup } from '@/modules/pi/domain/setup';
+import { buildPiGraph, type PiGraph } from '@/shared/planetary/graph';
+import { PI_SKILL, commandCenterAt, maxColonies, maxCommandCenterLevel, remoteSensingRangeLy } from '@/shared/planetary/skills';
+import { piSetup } from '@/shared/planetary/setup';
 import { MANUAL_SOURCE_ID, levelResolver, resolveSkillSource } from '@/shared/skillLevels';
 
 /** 配方图（SDE planetSchematics）+ 物品名查询（用搜索索引，不逐个请求） */

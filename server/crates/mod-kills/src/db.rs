@@ -1076,7 +1076,8 @@ impl KillsDb {
     pub async fn heat(&self, from: i64, to: i64) -> Result<Vec<KillHeatSystem>, sqlx::Error> {
         self.ready().await?;
         let rows = sqlx::query(
-            "SELECT system_id, COUNT(*), SUM(npc != 0), SUM(victim_ship IN (670, 33328)), TOTAL(total_value) \
+            "SELECT system_id, COUNT(*), SUM(npc != 0), SUM(victim_ship IN (670, 33328)), TOTAL(total_value), \
+             SUM(victim_faction IS NOT NULL AND victim_character IS NOT NULL AND victim_ship NOT IN (670, 33328)) \
              FROM kills_kill INDEXED BY kills_kill_ts WHERE ts >= ? AND ts <= ? GROUP BY system_id ORDER BY system_id",
         )
         .bind(from)
@@ -1091,6 +1092,7 @@ impl KillsDb {
                 npc_kills: row.get(2),
                 pod_kills: row.get(3),
                 value: row.get(4),
+                militia_kills: row.get(5),
             })
             .collect())
     }

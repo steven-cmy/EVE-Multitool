@@ -15,8 +15,10 @@ export type T1Mode = 'copy' | 'buy' | 'free';
 export interface InventionOption {
   decryptor?: Decryptor;
   t1: T1Mode;
-  /** t1 为 buy 时每份 T1 BPC 的价格 */
+  /** t1 为 buy 时每份 T1 BPC 的价格；没有就是不知道 */
   t1Price?: number;
+  /** T3：用哪种古文物，缺省是成功率最高的 */
+  relic?: number;
 }
 
 export const DEFAULT_INVENTION_OPTION: InventionOption = { t1: 'copy' };
@@ -46,14 +48,20 @@ export interface InventionUse {
   copySecondsExact: number;
   /** 每次尝试的数据核心 */
   datacores: BaseMaterial[];
+  /** 执行中的计划：手上已经有的发明材料，不用再买 */
+  covered?: ReadonlyMap<number, number>;
 }
 
 export function planInvention(
   env: PlanEnv,
-  source: InventionSource,
-  option: InventionOption,
+  given: InventionSource,
+  wanted: InventionOption,
   bpcCount: number,
 ): InventionUse {
+  const source = given.relics?.find((entry) => entry.t1BlueprintTypeID === wanted.relic) ?? given;
+  // 古文物不用拷贝：手填价格时和买来的拷贝一样算，否则和数据核心一样按市场价买
+  const market = source.relic && wanted.t1 !== 'buy';
+  const option: InventionOption = market ? { ...wanted, t1: 'free' } : wanted;
   const base = env.invention(source, option.decryptor);
   const copy = option.t1 === 'copy' ? env.copyOne(source) : { fee: 0, seconds: 0 };
   return {
@@ -72,7 +80,7 @@ export function planInvention(
     copySeconds: copy.seconds,
     inventionSecondsExact: base.inventionSecondsExact ?? base.inventionSeconds,
     copySecondsExact: copy.secondsExact ?? copy.seconds,
-    datacores: source.datacores,
+    datacores: market ? [...source.datacores, { typeID: source.t1BlueprintTypeID, quantity: 1 }] : source.datacores,
   };
 }
 
@@ -93,7 +101,10 @@ export function attemptMaterialCost(
     if (price === undefined) missing.push(use.option.decryptor.typeID);
     else cost += price;
   }
-  if (use.option.t1 === 'buy') cost += Math.max(0, use.option.t1Price ?? 0);
+  if (use.option.t1 === 'buy') {
+    if (use.option.t1Price === undefined) missing.push(use.source.t1BlueprintTypeID);
+    else cost += Math.max(0, use.option.t1Price);
+  }
   return { cost, missing };
 }
 
@@ -118,7 +129,8 @@ export function inventionMaterials(use: InventionUse): BaseMaterial[] {
   if (use.option.decryptor) {
     result.push({ typeID: use.option.decryptor.typeID, quantity: Math.ceil(Math.round(use.attempts * 100) / 100) });
   }
-  return result;
+  if (!use.covered) return result;
+  return result.map((material) => ({ ...material, quantity: Math.max(0, material.quantity - (use.covered!.get(material.typeID) ?? 0)) }));
 }
 
 export interface DecryptorRow {

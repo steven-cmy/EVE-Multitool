@@ -42,7 +42,7 @@
         </n-tag>
       </div>
 
-      <div class="reprocess-params">
+      <RefiningFacilityForm>
         <label class="reprocess-field">
           <span>{{ i18n.t('reprocess.character') }}</span>
           <n-select
@@ -52,61 +52,7 @@
             @update:value="onProfileChosen"
           />
         </label>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.facility') }}</span>
-          <n-select v-model:value="params.facility" :options="facilityOptions" size="small" />
-        </label>
-        <label v-if="params.facility === 'npc'" class="reprocess-field">
-          <span>{{ i18n.t('reprocess.stationEfficiency') }}</span>
-          <n-select
-            v-model:value="params.stationEfficiency"
-            :options="stationEfficiencyOptions"
-            size="small"
-          />
-        </label>
-        <template v-else>
-          <label class="reprocess-field">
-            <span>{{ i18n.t('reprocess.rig') }}</span>
-            <n-select v-model:value="params.rig" :options="rigOptions" size="small" />
-          </label>
-          <label class="reprocess-field">
-            <span>{{ i18n.t('reprocess.security') }}</span>
-            <n-select v-model:value="params.security" :options="securityOptions" size="small" />
-          </label>
-        </template>
-        <label class="reprocess-field">
-          <span>{{ i18n.t('reprocess.implant') }}</span>
-          <n-select v-model:value="params.implant" :options="implantOptions" size="small" />
-        </label>
-        <label v-if="params.facility === 'npc'" class="reprocess-field">
-          <span>{{ i18n.t('reprocess.standing') }}</span>
-          <n-input-number
-            v-model:value="params.standing"
-            :min="-10"
-            :max="10"
-            :precision="2"
-            size="small"
-          />
-        </label>
-        <label class="reprocess-field">
-          <span>
-            {{ i18n.t('reprocess.tax') }}
-            <template v-if="params.facility === 'npc'">
-              ({{ i18n.t('reprocess.taxFromStanding') }})
-            </template>
-          </span>
-          <n-input-number
-            v-model:value="taxPercent"
-            :min="0"
-            :max="100"
-            :precision="2"
-            :disabled="params.facility === 'npc'"
-            size="small"
-          >
-            <template #suffix>%</template>
-          </n-input-number>
-        </label>
-      </div>
+      </RefiningFacilityForm>
 
       <p class="reprocess-note reprocess-source">
         <n-tag
@@ -144,12 +90,12 @@
       <p class="reprocess-note">{{ i18n.t('reprocess.wholePortion') }}</p>
 
       <template v-if="mode === 'browse'">
-        <n-skeleton v-if="loading" text :repeat="5" />
+        <n-skeleton v-if="loading && !sortedRows.length" text :repeat="5" />
         <n-alert v-else-if="error" type="error" :title="i18n.t('types.loadFailed')">
           {{ error }}
         </n-alert>
+        <BusyArea v-else :busy="loading">
         <n-data-table
-          v-else
           :columns="columns"
           :data="sortedRows"
           :scroll-x="760"
@@ -159,6 +105,7 @@
           :single-line="false"
           @update:sorter="onSorter"
         />
+        </BusyArea>
       </template>
 
       <template v-else>
@@ -211,6 +158,8 @@
           </p>
           <p class="reprocess-note">{{ i18n.t('reprocess.leftoverNote') }}</p>
 
+          <RefiningDeposit :inventory="inventory" />
+
           <h3 class="reprocess-h">{{ i18n.t('reprocess.pasteInputTitle') }}</h3>
           <n-data-table
             :columns="inputColumns"
@@ -250,9 +199,15 @@
 <script setup lang="ts">
 import { computed, h, onMounted, ref, watch, type VNode } from 'vue';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import { formatQuantity } from '@/shared/price/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
+import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
+import RefiningDeposit from './RefiningDeposit.vue';
+import RefiningFacilityForm from '@/shared/refining/RefiningFacilityForm.vue';
+import { takeRefining } from '@/shared/refining/queue';
+import { refiningTax, useRefiningSettings } from '@/shared/refining/settings';
 import { getMarketStatsBatch, type MarketStats } from '@/core/capabilities/prices';
 import {
   findTypeByExactName,
@@ -278,7 +233,7 @@ import {
   loadReprocessItem,
   listOreGroups,
   type ReprocessItem,
-} from '@/modules/reprocess/domain/data';
+} from '@/shared/refining/data';
 import { compareOptions, type ReprocessAdvice } from '@/modules/reprocess/domain/compare';
 import {
   computeInventory,
@@ -292,15 +247,10 @@ import {
   SCRAPMETAL_SKILL_ID,
   computeScrapYield,
   computeYield,
-  npcStationTax,
   refinedValuePerUnit,
-  type FacilityType,
   type ReprocessParams,
-  type RigType,
-  type SecurityType,
-} from '@/modules/reprocess/domain/yield';
+} from '@/shared/refining/yield';
 
-const PARAMS_STORAGE_KEY = 'reprocess-params-v2';
 const BASIS_STORAGE_KEY = 'reprocess-price-basis';
 const GROUP_STORAGE_KEY = 'reprocess-group';
 const MODE_STORAGE_KEY = 'reprocess-mode';
@@ -317,86 +267,6 @@ const profileStore = useProfileStore();
 const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
 const lang = computed(() => langStore.getShortLocale() ?? 'en');
-
-type Variant = 'all' | 'raw' | 'compressed';
-
-interface StoredParams {
-  facility: FacilityType;
-  /** NPC 空间站的设备效率（0.3~0.5） */
-  stationEfficiency: number;
-  rig: RigType;
-  security: SecurityType;
-  /** 0 / 0.01 / 0.02 / 0.04 */
-  implant: number;
-  /** NPC 站有效声望（个人与军团较高者，含 Connections） */
-  standing: number;
-  /** 玩家建筑的税率，小数 */
-  tax: number;
-  /** 共用档案里的角色 id，或 'manual' */
-  profileId: string;
-  /** 用户是否在下拉里手选过来源（没选过就按登录状态给默认口径） */
-  profileChosen: boolean;
-  /** 手动输入时：精炼技能 typeID → 等级 */
-  manualLevels: Record<number, number>;
-  variant: Variant;
-}
-
-const DEFAULT_PARAMS: StoredParams = {
-  facility: 'npc',
-  stationEfficiency: 0.5,
-  rig: 'none',
-  security: 'high',
-  implant: 0,
-  standing: 0,
-  tax: 0.05,
-  profileId: MANUAL_PROFILE,
-  profileChosen: false,
-  manualLevels: {},
-  variant: 'all',
-};
-
-const readStoredParams = (): StoredParams => {
-  if (typeof localStorage === 'undefined') {
-    return { ...DEFAULT_PARAMS };
-  }
-  try {
-    const raw = localStorage.getItem(PARAMS_STORAGE_KEY);
-    if (!raw) {
-      return { ...DEFAULT_PARAMS };
-    }
-    const parsed = JSON.parse(raw) as Partial<StoredParams>;
-    const number = (value: unknown, fallback: number) =>
-      Number.isFinite(Number(value)) ? Number(value) : fallback;
-    return {
-      facility: ['npc', 'athanor', 'tatara', 'upwell'].includes(String(parsed.facility))
-        ? (parsed.facility as FacilityType)
-        : DEFAULT_PARAMS.facility,
-      stationEfficiency: Math.min(0.5, Math.max(0.3, number(parsed.stationEfficiency, 0.5))),
-      rig: ['none', 't1', 't2'].includes(String(parsed.rig))
-        ? (parsed.rig as RigType)
-        : DEFAULT_PARAMS.rig,
-      security: ['high', 'low', 'null'].includes(String(parsed.security))
-        ? (parsed.security as SecurityType)
-        : DEFAULT_PARAMS.security,
-      implant: [0, 0.01, 0.02, 0.04].includes(Number(parsed.implant)) ? Number(parsed.implant) : 0,
-      standing: number(parsed.standing, 0),
-      tax: Math.min(1, Math.max(0, number(parsed.tax, 0.05))),
-      profileId: typeof parsed.profileId === 'string' ? parsed.profileId : MANUAL_PROFILE,
-      // 旧数据没有这个标记：存的不是 manual 就说明当时是用户手选的
-      profileChosen:
-        typeof parsed.profileChosen === 'boolean'
-          ? parsed.profileChosen
-          : typeof parsed.profileId === 'string' && parsed.profileId !== MANUAL_PROFILE,
-      manualLevels:
-        parsed.manualLevels && typeof parsed.manualLevels === 'object' ? parsed.manualLevels : {},
-      variant: ['all', 'raw', 'compressed'].includes(String(parsed.variant))
-        ? (parsed.variant as Variant)
-        : 'all',
-    };
-  } catch {
-    return { ...DEFAULT_PARAMS };
-  }
-};
 
 const readStoredGroup = (): number | undefined => {
   if (typeof localStorage === 'undefined') return undefined;
@@ -418,7 +288,8 @@ const readMode = (): Mode => {
   }
 };
 
-const params = ref<StoredParams>(readStoredParams());
+/** 和生产计划共用一份设置 */
+const { params } = storeToRefs(useRefiningSettings());
 const mode = ref<Mode>(readMode());
 const priceBasis = usePriceBasis(BASIS_STORAGE_KEY, 'sellBest');
 
@@ -485,16 +356,7 @@ const level = computed(() =>
   ),
 );
 
-/** NPC 站按声望算税，建筑用手填税率 */
-const effectiveTax = computed(() =>
-  params.value.facility === 'npc' ? npcStationTax(params.value.standing) : params.value.tax,
-);
-const taxPercent = computed({
-  get: () => Math.round(effectiveTax.value * 10000) / 100,
-  set: (value: number | null) => {
-    params.value.tax = Math.min(1, Math.max(0, (value ?? 0) / 100));
-  },
-});
+const effectiveTax = computed(() => refiningTax(params.value));
 
 const yieldEstimated = computed(
   () =>
@@ -531,37 +393,6 @@ const groupOptions = computed(() =>
 const profileOptions = computed(() => [
   { value: MANUAL_PROFILE, label: i18n.t('reprocess.manualSkills') },
   ...profileStore.characters.map((entry) => ({ value: entry.id, label: entry.name })),
-]);
-
-const facilityOptions = computed(() => [
-  { value: 'npc', label: i18n.t('reprocess.facilityNpc') },
-  { value: 'athanor', label: i18n.t('reprocess.facilityAthanor') },
-  { value: 'tatara', label: i18n.t('reprocess.facilityTatara') },
-  { value: 'upwell', label: i18n.t('reprocess.facilityUpwell') },
-]);
-
-const stationEfficiencyOptions = [0.5, 0.4, 0.3].map((value) => ({
-  value,
-  label: `${Math.round(value * 100)}%`,
-}));
-
-const rigOptions = computed(() => [
-  { value: 'none', label: i18n.t('reprocess.rigNone') },
-  { value: 't1', label: i18n.t('reprocess.rigT1') },
-  { value: 't2', label: i18n.t('reprocess.rigT2') },
-]);
-
-const securityOptions = computed(() => [
-  { value: 'high', label: i18n.t('reprocess.securityHigh') },
-  { value: 'low', label: i18n.t('reprocess.securityLow') },
-  { value: 'null', label: i18n.t('reprocess.securityNull') },
-]);
-
-const implantOptions = computed(() => [
-  { value: 0, label: i18n.t('reprocess.implantNone') },
-  { value: 0.01, label: 'RX-801 (+1%)' },
-  { value: 0.02, label: 'RX-802 (+2%)' },
-  { value: 0.04, label: 'RX-804 (+4%)' },
 ]);
 
 /** 手动输入时需要填的技能：Reprocessing、Reprocessing Efficiency 与当前列表里用到的具体精炼技能 */
@@ -982,19 +813,22 @@ const loadSkillNames = async () => {
 const loadOres = async () => {
   loading.value = true;
   error.value = undefined;
-  items.value = [];
+  const groupId = selectedGroupId.value;
 
   try {
-    const groupId = selectedGroupId.value;
     if (groupId === undefined) {
+      items.value = [];
       return;
     }
-    items.value = await loadGroupItems(groupId);
+    // 取到之前先留着原来那一组；中途又换了组，旧的不要盖住新的
+    const loaded = await loadGroupItems(groupId);
+    if (groupId !== selectedGroupId.value) return;
+    items.value = loaded;
     await Promise.all([loadPrices(), loadSkillNames()]);
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err);
+    if (groupId === selectedGroupId.value) error.value = err instanceof Error ? err.message : String(err);
   } finally {
-    loading.value = false;
+    if (groupId === selectedGroupId.value) loading.value = false;
   }
 };
 
@@ -1048,22 +882,17 @@ watch(
   },
 );
 
-watch(
-  params,
-  () => {
-    try {
-      localStorage.setItem(PARAMS_STORAGE_KEY, JSON.stringify(params.value));
-    } catch {
-      // 忽略存储错误
-    }
-  },
-  { deep: true },
-);
-
 onMounted(() => {
   // 只读本机已落库的角色数据，不发请求（刷新由角色页按限流处理）
   if (tokenStore.activeId) void characterStore.load(tokenStore.activeId);
   void loadGroups();
+  // 从生产计划带过来的矿，直接算好
+  const sent = takeRefining();
+  if (sent.length) {
+    mode.value = 'paste';
+    pasteText.value = sent.map((line) => `${line.name} x ${line.quantity}`).join('\n');
+    void runPaste();
+  }
 });
 </script>
 

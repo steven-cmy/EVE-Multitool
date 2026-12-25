@@ -14,12 +14,11 @@
         <dd class="num">{{ value }}</dd>
       </template>
     </dl>
-    <n-space size="small">
-      <n-button size="tiny" @click="emit('focus', body.id)">{{ $t('map.local.focus') }}</n-button>
+    <div>
       <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
         $t(isReference ? 'map.local.clearReference' : 'map.local.setReference')
       }}</n-button>
-    </n-space>
+    </div>
 
     <template v-if="body.destination">
       <h3>{{ $t('map.local.destination') }}</h3>
@@ -34,7 +33,7 @@
         >
         <SecurityTag :security="body.destination.security" />
       </p>
-      <router-link :to="{ name: 'map', query: { system: body.destination.systemID } }">{{
+      <router-link :to="starMapOf(body.destination.systemID, true)">{{
         $t('map.local.showOnMap')
       }}</router-link>
       <SendWaypoints :targets="[body.destination.systemID]" single />
@@ -87,6 +86,7 @@ import { distance, formatDistance } from '../domain/orbit';
 import type { SystemBody } from '../domain/systemBodies';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
+import { starMapOf } from './starMapLink';
 
 const props = defineProps<{
   body?: SystemBody;
@@ -98,7 +98,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [id: number];
-  focus: [id: number];
   reference: [id: number | undefined];
 }>();
 const { t, locale } = useI18n();
@@ -242,7 +241,7 @@ dd {
   gap: var(--s2);
 }
 .tags li {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 4px;
   padding: 1px 6px;
   font-size: var(--t-sm);

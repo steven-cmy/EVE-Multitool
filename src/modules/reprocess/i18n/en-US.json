@@ -73,6 +73,13 @@
     "missingPrices": "No price for {names}; counted as 0.",
     "unrecognizedTitle": "Not recognized",
     "unrefinableTitle": "Cannot be reprocessed",
-    "leftoverNote": "Sell-as-is value only covers the whole portions that get refined; leftovers stay in your hangar."
+    "leftoverNote": "Sell-as-is value only covers the whole portions that get refined; leftovers stay in your hangar.",
+    "deposit": {
+      "to": "Add to stockpile at",
+      "save": "Add to stockpile",
+      "saved": "Added",
+      "failed": "Could not be saved. Please try again.",
+      "note": "Add it after refining. Its cost is what the ore would sell for plus the refining tax. Production plans use it first."
+    }
   }
 }

@@ -3,9 +3,17 @@
     <legend>{{ $t(`icons.corner.${corner}`) }}</legend>
     <div v-for="set in BADGE_SETS" :key="set" class="badge-row">
       <span class="muted badge-set">{{ $t(`icons.set.${set}`) }}</span>
-      <template v-for="name in BADGES[corner]" :key="name">
+      <div
+        v-for="group in groups(set)"
+        :key="group.key"
+        :class="['badge-group', group.key]"
+        :role="group.label && 'group'"
+        :aria-label="group.label"
+        :title="group.label"
+      >
         <button
-          v-if="!missing.has(`${set}/${name}`)"
+          v-for="name in group.names"
+          :key="name"
           type="button"
           class="badge-option"
           :title="`${corner}-${name}`"
@@ -21,16 +29,21 @@
             @error="missing.add(`${set}/${name}`)"
           />
         </button>
-      </template>
+      </div>
     </div>
+    <p v-if="missing.size" class="muted badge-missing">
+      {{ $t('icons.missingBadges', { count: missing.size }) }}
+    </p>
   </fieldset>
 </template>
 
 <script setup lang="ts">
 import { reactive } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   BADGE_SETS,
-  BADGES,
+  badgeNames,
+  isUnpublishedBadge,
   type BadgeSet,
   type Corner,
   type PlacedBadge,
@@ -39,8 +52,22 @@ import {
 const props = defineProps<{ corner: Corner; base: string; value?: PlacedBadge }>();
 const emit = defineEmits<{ change: [value: PlacedBadge | undefined] }>();
 
-/** 这个版本的图标服务里没有的角标，不列出来 */
+/** 这个版本的图标服务里没有的角标：不列出来，只说明有几个 */
 const missing = reactive(new Set<string>());
+
+const { t } = useI18n();
+/** 一行里先是正常使用的角标，再是未发布的；空的组不显示 */
+const groups = (set: BadgeSet) => {
+  const names = badgeNames(set, props.corner).filter((name) => !missing.has(`${set}/${name}`));
+  return [
+    {
+      key: 'published',
+      label: undefined,
+      names: names.filter((name) => !isUnpublishedBadge(name)),
+    },
+    { key: 'unpublished', label: t('search.unpublished'), names: names.filter(isUnpublishedBadge) },
+  ].filter((group) => group.names.length > 0);
+};
 
 /** 再点一次已选的就取消 */
 const toggle = (set: BadgeSet, name: string) => {
@@ -65,6 +92,21 @@ const toggle = (set: BadgeSet, name: string) => {
   align-items: center;
   gap: var(--s2);
   margin-bottom: var(--s2);
+}
+/* 正常使用的一组不成盒子，按钮照常逐个换行；未发布的一组不拆开，换行后左边的分隔线还在 */
+.badge-group.published {
+  display: contents;
+}
+.badge-group.unpublished {
+  display: inline-flex;
+  gap: var(--s2);
+  margin-left: var(--s2);
+  padding-left: var(--s4);
+  border-left: 1px solid var(--line-strong, var(--muted));
+}
+.badge-missing {
+  margin: 0;
+  font-size: var(--t-sm);
 }
 .badge-set {
   min-width: 4em;

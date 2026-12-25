@@ -7,28 +7,33 @@ import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
 import OwnedBlueprints from '@/modules/industry/ui/blueprint/OwnedBlueprints.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import ContractFeeFields from '@/modules/industry/ui/price/ContractFeeFields.vue';
+import { contractFees } from '@/modules/industry/domain/plan/contractFees';
+import { useTradeFees } from '@/modules/industry/store/useTradeFees';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
+import IskInput from '@/shared/price/IskInput.vue';
 import { SCIENCE_SKILL, laboratorySlots } from '@/modules/industry/domain/blueprints/science';
 import { amortize, computeCopying, copyTimeFactor, maxRunsPerCopy } from '@/modules/industry/domain/jobs/copying/copying';
+import { planLocation } from '@/modules/industry/domain/plan/entry';
 import { parseCopyingQuery } from '@/modules/industry/domain/jobs/copying/entry';
-import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import { estimatedItemValue, materialQuantity } from '@/modules/industry/domain/manufacturing';
 import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
 const router = useRouter();
 const { nameOf } = useTypeNames();
 const api = useBlueprintSetup();
-const basis = usePriceBasis('copying-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'copying-input-v1';
 interface Input {
@@ -110,6 +115,8 @@ const pickOwned = (row: EsiBlueprintRow) => {
 // 链接参数：?blueprint=<蓝图 id>[&runs=][&copies=]（物品详情页的入口用）
 // 从制造 / 研究切过来时带着 ME / TE：拷贝继承原蓝图的等级（只在这组参数变化时套用）
 let appliedKey = '';
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseCopyingQuery(route.query);
   if (query.blueprintTypeID && query.blueprintTypeID !== input.blueprint) select(query.blueprintTypeID);
@@ -138,8 +145,8 @@ const timeFactor = computed(() =>
   copyTimeFactor({
     science: api.level.value(SCIENCE_SKILL.science),
     advancedIndustry: api.level.value(SCIENCE_SKILL.advancedIndustry),
-    structureTime: api.timeBonus.value,
-    rigTimePercent: api.rigTime.value,
+    structureTime: api.timeBonusOf('copying'),
+    rigTimePercent: 0,
     security: api.security.value,
   }),
 );
@@ -158,24 +165,30 @@ const plan = computed(() =>
 );
 
 const priceIds = computed(() => [...materials.value.map((m) => m.typeID), ...(productId.value ? [productId.value] : [])]);
-const { prices } = useItemPrices(priceIds, basis);
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
+const productPrices = priced.prices.products;
 const materialCostPerRun = computed(
   () =>
-    materials.value.reduce((sum, m) => sum + materialQuantity(m.quantity, input.runsPerCopy, input.me, 1) * (prices.value.get(m.typeID) ?? 0), 0) /
+    materials.value.reduce((sum, m) => sum + materialQuantity(m.quantity, input.runsPerCopy, input.me, 1) * priceOrNaN(prices.value, m.typeID), 0) /
     input.runsPerCopy,
 );
-const productValuePerRun = computed(() => (productId.value ? (prices.value.get(productId.value) ?? 0) * productQty.value : 0));
+const productValuePerRun = computed(() => (productId.value ? priceOrNaN(productPrices.value, productId.value) * productQty.value : 0));
 const share = computed(() =>
   plan.value ? amortize({ feePerRun: plan.value.feePerRun, materialCostPerRun: materialCostPerRun.value, productValuePerRun: productValuePerRun.value }) : undefined,
 );
 const percent = (value: number | undefined) => (value === undefined || !Number.isFinite(value) ? '—' : `${(value * 100).toFixed(2)}%`);
 
+/** 拷贝只能挂合同卖，费用由挂的人付 */
+const fees = useTradeFees((skillID) => api.level.value(skillID));
 const profit = computed(() => {
   if (!plan.value || input.salePrice <= 0) return undefined;
   const revenue = input.salePrice * input.copies;
-  const net = revenue - plan.value.fee;
+  const sale = contractFees(revenue, input.copies, fees.contract.value);
+  const contract = sale.salesTax + sale.brokerFee;
+  const net = revenue - contract - plan.value.fee;
   const hours = plan.value.wallSeconds / 3600;
-  return { revenue, net, perHour: hours > 0 ? net / hours : 0 };
+  return { revenue, contract, net, perHour: hours > 0 ? net / hours : 0 };
 });
 
 const skillIds = [
@@ -192,21 +205,41 @@ const manufacturedProduct = computed(() => blueprint.value?.activities.manufactu
 const manufactureCarry = computed(() =>
   manufacturedProduct.value ? { typeID: manufacturedProduct.value, me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true } : undefined,
 );
-const toManufacturing = () => {
-  if (!manufacturedProduct.value) return;
-  void router.push(
-    industryImportLocation({ typeID: manufacturedProduct.value, activity: 'manufacturing', me: input.me, te: input.te, runs: input.runsPerCopy, bpc: true }),
-  );
+/** 拿拷贝去卖：这张图纸的拷贝当成品 */
+const copyChoice = computed(() =>
+  blueprint.value && manufacturedProduct.value && !error.value
+    ? { typeID: blueprint.value.blueprintTypeID, quantity: input.copies, runs: input.runsPerCopy, levels: { me: input.me, te: input.te } }
+    : undefined,
+);
+/** 计划里这个组件的 T1 拷贝改成自己拷；计划要的就是这种拷贝时，把流程数和等级带回去 */
+const choice = computed(() => {
+  if (!request.value) return undefined;
+  if (request.value.typeID === copyChoice.value?.typeID) return { ...copyChoice.value, quantity: undefined };
+  return { typeID: request.value.typeID, invention: { t1: 'copy' as const } };
+});
+/** 现在算的就是计划要的那张蓝图 */
+const matches = computed(() => !!request.value && input.blueprint === parseCopyingQuery(route.query).blueprintTypeID);
+/** 「加入计划」：从计划来的带回那份计划，否则把这些拷贝能造的数量加成新目标 */
+const toPlan = () => {
+  if (matches.value && choice.value) void router.push(choiceLocation({ ...choice.value, plan: request.value!.plan }));
+  else if (manufacturedProduct.value) void router.push(planLocation(manufacturedProduct.value, input.runsPerCopy * input.copies * productQty.value, { me: input.me, te: input.te }));
 };
 const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i18n.t('industry.pickProduct')));
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('copying.title') }}</h2>
       <p class="panel-sub">{{ $t('copying.subtitle') }}</p>
     </header>
+    <PlanChoiceBar
+      :request="request"
+      :matches="matches"
+      :name="request ? nameOf(request.typeID) : ''"
+      :choice="matches ? choice : undefined"
+      :copy="copyChoice && { name: nameOf(copyChoice.typeID), choice: copyChoice }"
+    />
     <ActivityStage
       activity="copying"
       :api="api"
@@ -232,7 +265,8 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
       :carry-te="input.te"
       :manufacture="manufactureCarry"
       :can-start="Boolean(manufacturedProduct)"
-      @start="toManufacturing"
+      :required-skills="blueprint && (blueprint.activities.copying?.skills ?? [])"
+      @start="toPlan"
       @update:runs="(value: number) => (input.runsPerCopy = value)"
       @update:me="(value: number) => (input.me = value)"
       @update:te="(value: number) => (input.te = value)"
@@ -254,7 +288,7 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="materials.map((m) => m.typeID)" :products="productId ? [productId] : []" :name-of="nameOf" />
 
       <n-alert v-if="error === 'notCopyable'" type="warning">{{ $t('copying.notCopyable') }}</n-alert>
       <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>
@@ -358,25 +392,30 @@ const stageTitle = computed(() => (input.blueprint ? nameOf(input.blueprint) : i
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.materials') }}</span>
-              <strong><PriceText :value="materialCostPerRun" /></strong>
+              <strong class="busy-num"><PriceText :value="materialCostPerRun" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.shareMaterials') }}</span>
-              <strong>{{ percent(share?.shareOfMaterials) }}</strong>
+              <strong class="busy-num"><span>{{ percent(share?.shareOfMaterials) }}</span></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.shareProduct') }}</span>
-              <strong>{{ percent(share?.shareOfProduct) }}</strong>
+              <strong class="busy-num"><span>{{ percent(share?.shareOfProduct) }}</span></strong>
             </div>
           </div>
           <label class="bp-field" style="max-width: 260px">
             <span>{{ $t('copying.amortize.salePrice') }}</span>
-            <n-input-number v-model:value="input.salePrice" :min="0" :show-button="false" size="small" />
+            <IskInput v-model:value="input.salePrice" clearable />
           </label>
+          <ContractFeeFields v-if="profit" :fees="fees" />
           <div v-if="profit" class="bp-stats">
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.revenue') }}</span>
               <strong><PriceText :value="profit.revenue" /></strong>
+            </div>
+            <div class="bp-stat">
+              <span>{{ $t('copying.amortize.contract') }}</span>
+              <strong><PriceText :value="profit.contract" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('copying.amortize.net') }}</span>

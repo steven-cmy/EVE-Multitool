@@ -11,9 +11,12 @@
  *  - 没有任何角色技能够用的任务不分配，并给出缺哪个技能；
  *  - 输出每个任务的角色 / 起止时间，每个角色每个槽位池的负载与轮数（同一个槽位上依次做的任务数的最大值）。
  */
+import { compareUrgency, goalUrgency, NOT_URGENT, type TargetGoals, type Urgency } from './deadline';
+import { copySource } from './blueprints';
 import { planInvention } from './chain';
 import { scienceJobSeconds } from './science';
 import type { PlanEnv } from './env';
+import type { Transport } from './freight';
 import type { PlanJob, ResolvedPlan } from './resolve';
 import { occupied, type RunningJob } from './running';
 import { SLOT_POOLS, poolOf, type SlotCounts, type SlotPool } from './slots';
@@ -107,6 +110,11 @@ export function quoteJob(member: Pick<CrewMember, 'env'>, job: PlanJob, plan: Re
     const calc = member.env.runJob(recipe, job.runs, node.me, node.te);
     return { seconds: calc.timeSeconds, cost: calc.jobCost };
   }
+  if (node?.copying && job.kind === 'copying') {
+    const single = member.env.copyOne(copySource(node.recipe!));
+    const copies = job.attempts ?? job.runs;
+    return { seconds: scienceJobSeconds(copies, (single.secondsExact ?? single.seconds) * node.copying.runs), cost: copies * single.fee * node.copying.runs };
+  }
   const use = node?.invention;
   if (!use) return undefined;
   const mine = planInvention(member.env, use.source, use.option, use.bpcCount);
@@ -124,12 +132,25 @@ export function requiredSkillsOf(job: PlanJob, book: RecipeBook): SkillReq[] {
   const recipe = book.get(job.typeID);
   if (job.kind === 'manufacturing' || job.kind === 'reaction') return recipe?.requiredSkills ?? [];
   if (job.kind === 'invention') return recipe?.invention?.requiredSkills ?? [];
-  return recipe?.invention?.copyRequiredSkills ?? [];
+  return (recipe?.invention ? recipe.invention.copyRequiredSkills : recipe?.copySkills) ?? [];
 }
 
 interface Slot {
-  free: number;
+  /** 已经占用的时间，按先后，互不重叠 */
+  busy: { start: number; end: number }[];
   jobs: number;
+}
+
+/** 这个槽位最早什么时候放得下：前面空着的时间够长就排进去。free 是这段空闲从什么时候开始的 */
+function fit(slot: Slot, readyAt: number, seconds: number): { start: number; free: number; at: number } {
+  let free = 0;
+  for (let at = 0; at < slot.busy.length; at++) {
+    const taken = slot.busy[at]!;
+    const start = Math.max(free, readyAt);
+    if (start + seconds <= taken.start) return { start, free, at };
+    free = Math.max(free, taken.end);
+  }
+  return { start: Math.max(free, readyAt), free, at: slot.busy.length };
 }
 
 export interface AssignInput {
@@ -139,11 +160,81 @@ export interface AssignInput {
   members: readonly CrewMember[];
   /** 任务 key → 角色 id（手动指定） */
   manual?: Readonly<Record<string, string>>;
+  /** 运输：材料送到才能开工，中间品搬到才能做下一步 */
+  transport?: Transport;
+  /** 各成品的优先级和要求完工的时间 */
+  goals?: TargetGoals;
+}
+
+/** 任务 key → 必须先做完的任务：材料先于使用它的任务，拷贝 → 发明 → 制造，或拷贝 → 制造 */
+export function jobDependencies(plan: ResolvedPlan): Map<string, string[]> {
+  const jobsOfNode = new Map<number, PlanJob[]>();
+  for (const job of plan.jobs) {
+    const list = jobsOfNode.get(job.typeID);
+    if (list) list.push(job);
+    else jobsOfNode.set(job.typeID, [job]);
+  }
+  const preds = new Map<string, string[]>();
+  for (const job of plan.jobs) {
+    const list: string[] = [];
+    const node = plan.nodes.get(job.typeID);
+    if (job.kind === 'manufacturing' || job.kind === 'reaction') {
+      for (const material of node?.materials ?? []) {
+        for (const other of jobsOfNode.get(material.typeID) ?? []) {
+          if (other.kind === 'manufacturing' || other.kind === 'reaction') list.push(other.key);
+        }
+      }
+      for (const other of jobsOfNode.get(job.typeID) ?? []) {
+        if (other.kind === 'invention' || (other.kind === 'copying' && node?.copying)) list.push(other.key);
+      }
+      // 一张原版同时只能做一个任务
+      const mine = node?.original ? (jobsOfNode.get(job.typeID) ?? []) : [];
+      if (mine.indexOf(job) > 0) list.push(mine[mine.indexOf(job) - 1]!.key);
+    } else if (job.kind === 'invention') {
+      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'copying') list.push(other.key);
+    }
+    preds.set(job.key, list);
+  }
+  return preds;
+}
+
+/** 每次取出最小的数 */
+class MinHeap {
+  private readonly items: number[] = [];
+  push(value: number) {
+    const { items } = this;
+    let at = items.push(value) - 1;
+    while (at > 0) {
+      const up = (at - 1) >> 1;
+      if (items[up]! <= value) break;
+      items[at] = items[up]!;
+      at = up;
+    }
+    items[at] = value;
+  }
+  pop(): number | undefined {
+    const { items } = this;
+    const first = items[0];
+    const last = items.pop();
+    if (first === undefined || last === undefined || !items.length) return first;
+    let at = 0;
+    for (;;) {
+      let next = at * 2 + 1;
+      if (next >= items.length) break;
+      if (next + 1 < items.length && items[next + 1]! < items[next]!) next += 1;
+      if (items[next]! >= last) break;
+      items[at] = items[next]!;
+      at = next;
+    }
+    items[at] = last;
+    return first;
+  }
 }
 
 export function assignJobs(input: AssignInput): AssignResult {
   const { plan, book, members } = input;
   const manual = input.manual ?? {};
+  const { transport } = input;
   const warnings: AssignWarning[] = [];
   const byId = new Map(members.map((member) => [member.id, member] as const));
 
@@ -157,7 +248,7 @@ export function assignJobs(input: AssignInput): AssignResult {
     for (const pool of SLOT_POOLS) {
       const mine = member.running.filter((job) => job.pool === pool).map((job) => job.remainingSeconds);
       const count = Math.max(member.slots[pool], mine.length);
-      pools[pool] = Array.from({ length: count }, (_, index) => ({ free: mine[index] ?? 0, jobs: 0 }));
+      pools[pool] = Array.from({ length: count }, (_, index) => ({ busy: mine[index] ? [{ start: 0, end: mine[index] }] : [], jobs: 0 }));
       poolLoads[pool] = { pool, slots: member.slots[pool], occupied: busy[pool], jobs: 0, rounds: 0, busySeconds: 0, endSeconds: 0 };
     }
     slotsOf.set(member.id, pools);
@@ -167,30 +258,12 @@ export function assignJobs(input: AssignInput): AssignResult {
   // ---- 任务、前置、报价 ----
   const jobs = plan.jobs;
   const byKey = new Map(jobs.map((job) => [job.key, job] as const));
-  const jobsOfNode = new Map<number, PlanJob[]>();
-  for (const job of jobs) {
-    const list = jobsOfNode.get(job.typeID);
-    if (list) list.push(job);
-    else jobsOfNode.set(job.typeID, [job]);
-  }
-  const preds = new Map<string, string[]>();
-  for (const job of jobs) {
-    const list: string[] = [];
-    const node = plan.nodes.get(job.typeID);
-    if (job.kind === 'manufacturing' || job.kind === 'reaction') {
-      for (const material of node?.materials ?? []) {
-        for (const other of jobsOfNode.get(material.typeID) ?? []) {
-          if (other.kind === 'manufacturing' || other.kind === 'reaction') list.push(other.key);
-        }
-      }
-      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'invention') list.push(other.key);
-    } else if (job.kind === 'invention') {
-      for (const other of jobsOfNode.get(job.typeID) ?? []) if (other.kind === 'copying') list.push(other.key);
-    }
-    preds.set(job.key, list);
-  }
+  const preds = jobDependencies(plan);
   const succs = new Map<string, string[]>();
   for (const [key, list] of preds) for (const pred of list) (succs.get(pred) ?? succs.set(pred, []).get(pred)!).push(key);
+
+  const lagOf = (from: string, to: string) => transport?.lag(byKey.get(from)!, byKey.get(to)!)?.seconds ?? 0;
+  const arrivalOf = (key: string) => Math.max(0, ...(transport?.inbound(byKey.get(key)!) ?? []).map((step) => step.seconds));
 
   /** 剩余路径长度（用基准耗时）：值越大越先排 */
   const tail = new Map<string, number>();
@@ -199,11 +272,32 @@ export function assignJobs(input: AssignInput): AssignResult {
     if (known !== undefined) return known;
     tail.set(key, 0);
     const own = byKey.get(key)!.seconds;
-    const value = own + Math.max(0, ...(succs.get(key) ?? []).map(tailOf));
+    const value = own + Math.max(0, ...(succs.get(key) ?? []).map((next) => tailOf(next) + lagOf(key, next)));
     tail.set(key, value);
     return value;
   };
   for (const job of jobs) tailOf(job.key);
+
+  /** 有多紧急：自己是成品就看它的要求，是组件就跟着最紧急的那个后续任务，往前推自己要用的时间 */
+  const goals = input.goals ?? {};
+  const targets = new Set(plan.targets.map((target) => target.typeID));
+  const urgency = new Map<string, Urgency>();
+  const urgencyOf = (key: string): Urgency => {
+    const known = urgency.get(key);
+    if (known) return known;
+    urgency.set(key, NOT_URGENT);
+    const job = byKey.get(key)!;
+    let most = targets.has(job.typeID) ? goalUrgency(goals[job.typeID]) : NOT_URGENT;
+    for (const next of succs.get(key) ?? []) {
+      const { rank, latest } = urgencyOf(next);
+      const wanted = { rank, latest: latest - lagOf(key, next) };
+      if (compareUrgency(wanted, most) < 0) most = wanted;
+    }
+    const own = { rank: most.rank, latest: most.latest - job.seconds };
+    urgency.set(key, own);
+    return own;
+  };
+  const ordered = Object.keys(goals).length > 0;
 
   interface Option {
     member: CrewMember;
@@ -228,19 +322,25 @@ export function assignJobs(input: AssignInput): AssignResult {
 
   // ---- 列表排程 ----
   const done = new Map<string, JobAssignment>();
-  const remaining = new Set(jobs.map((job) => job.key));
-  const finishOf = (key: string) => done.get(key)?.end ?? 0;
-  let guard = jobs.length + 1;
-  while (remaining.size > 0 && guard-- > 0) {
-    const ready = [...remaining].filter((key) => (preds.get(key) ?? []).every((pred) => !remaining.has(pred)));
-    if (ready.length === 0) break;
-    ready.sort((a, b) => tailOf(b) - tailOf(a) || a.localeCompare(b));
-    const key = ready[0]!;
-    remaining.delete(key);
+  // 紧急的先排，其次剩余路径长的，一样长的按 key；前置都排完的才进队
+  const order = jobs.map((job) => job.key).sort((a, b) => (ordered ? compareUrgency(urgencyOf(a), urgencyOf(b)) : 0) || tailOf(b) - tailOf(a) || a.localeCompare(b));
+  const rankOf = new Map(order.map((key, rank) => [key, rank]));
+  const blocking = new Map(jobs.map((job) => [job.key, preds.get(job.key)?.length ?? 0]));
+  const ready = new MinHeap();
+  order.forEach((key, rank) => !blocking.get(key) && ready.push(rank));
+  const finishOf = (key: string, next: string) => (done.has(key) ? done.get(key)!.end + lagOf(key, next) : 0);
+  for (let rank = ready.pop(); rank !== undefined; rank = ready.pop()) {
+    const key = order[rank]!;
+    for (const next of succs.get(key) ?? []) {
+      const left = blocking.get(next)! - 1;
+      blocking.set(next, left);
+      if (left === 0) ready.push(rankOf.get(next)!);
+    }
     const job = byKey.get(key)!;
     const pool = poolOf(job.kind);
     const options = optionsOf.get(key)!;
-    const readyAt = Math.max(0, ...(preds.get(key) ?? []).map(finishOf));
+    let readyAt = arrivalOf(key);
+    for (const pred of preds.get(key) ?? []) readyAt = Math.max(readyAt, finishOf(pred, key));
 
     let candidates = options.eligible;
     let isManual = false;
@@ -259,20 +359,24 @@ export function assignJobs(input: AssignInput): AssignResult {
       continue;
     }
 
-    let pick: { option: Option; slot: number; start: number; end: number } | undefined;
+    let pick: { option: Option; slot: number; start: number; end: number; at: number } | undefined;
     for (const option of candidates) {
       const slots = slotsOf.get(option.member.id)![pool];
       let slot = 0;
-      for (let index = 1; index < slots.length; index++) if (slots[index]!.free < slots[slot]!.free) slot = index;
-      const start = Math.max(slots[slot]!.free, readyAt);
+      let place = fit(slots[0]!, readyAt, option.quote.seconds);
+      for (let index = 1; index < slots.length; index++) {
+        const other = fit(slots[index]!, readyAt, option.quote.seconds);
+        if (other.start < place.start || (other.start === place.start && other.free < place.free)) [slot, place] = [index, other];
+      }
+      const { start } = place;
       const end = start + option.quote.seconds;
       if (!pick || end < pick.end || (end === pick.end && option.quote.cost < pick.option.quote.cost)) {
-        pick = { option, slot, start, end };
+        pick = { option, slot, start, end, at: place.at };
       }
     }
     const chosen = pick!;
     const slot = slotsOf.get(chosen.option.member.id)![pool][chosen.slot]!;
-    slot.free = chosen.end;
+    slot.busy.splice(chosen.at, 0, { start: chosen.start, end: chosen.end });
     slot.jobs++;
     done.set(key, {
       key,
@@ -304,7 +408,7 @@ export function assignJobs(input: AssignInput): AssignResult {
       },
     );
   }
-  let makespan = 0;
+  let makespan = transport?.ready ?? 0;
   let jobCost = 0;
   for (const assignment of done.values()) {
     const load = loads.get(assignment.memberId!)!;

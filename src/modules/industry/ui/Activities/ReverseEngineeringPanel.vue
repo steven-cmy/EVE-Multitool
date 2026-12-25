@@ -6,15 +6,17 @@ import { getBlueprint, type SdeBlueprint } from '@/core/industry';
 import BlueprintPicker from '@/modules/industry/ui/blueprint/BlueprintPicker.vue';
 import BlueprintSetup from '@/modules/industry/ui/blueprint/BlueprintSetup.vue';
 import FormulaTag from '@/modules/industry/ui/blueprint/FormulaTag.vue';
-import MarketOptions from '@/shared/market/MarketOptions.vue';
+import PriceSettingsCard from '@/modules/industry/ui/price/PriceSettingsCard.vue';
 import { formatJobDuration } from '@/modules/industry/ui/format';
 import PriceText from '@/shared/price/PriceText.vue';
+import BusyArea from '@/shared/settled/BusyArea.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBlueprintMap } from '@/modules/industry/store/useBlueprintTable';
 import { useBlueprintSetup } from '@/modules/industry/store/useBlueprintSetup';
-import { useItemPrices } from '@/shared/market/useItemPrices';
-import { usePriceBasis } from '@/shared/market/usePriceBasis';
+import { useIndustryPrices } from '@/modules/industry/store/useIndustryPrices';
+import { priceOrNaN } from '@/modules/industry/domain/prices';
 import { useTypeNames } from '@/shared/type/useTypeNames';
+import IskInput from '@/shared/price/IskInput.vue';
 import { SCIENCE_SKILL } from '@/modules/industry/domain/blueprints/science';
 import { industryImportLocation } from '@/modules/industry/domain/importLink';
 import {
@@ -32,13 +34,14 @@ import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import DecryptorPicker from '@/modules/industry/ui/DecryptorPicker.vue';
 import type { SchematicRow, SchematicTile } from '@/modules/industry/ui/IndustrySchematic.vue';
 import { useI18n } from 'vue-i18n';
+import { choiceLocation, parseChoiceRequest } from '@/modules/industry/domain/plan/choice';
+import PlanChoiceBar from './PlanChoiceBar.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 const route = useRoute();
 const router = useRouter();
 const { nameOf, rowOf, ready } = useTypeNames();
 const api = useBlueprintSetup();
-const basis = usePriceBasis('reverse-price-basis', 'sellBest');
 
 const STORAGE_KEY = 'reverse-input-v1';
 interface Input {
@@ -105,10 +108,19 @@ const select = (id: number | null) => {
   input.relic = id;
   input.outcome = null;
 };
+/** 从生产计划打开时，是给哪个组件算的 */
+const request = computed(() => parseChoiceRequest(route.query));
 const applyQuery = () => {
   const query = parseReverseQuery(route.query);
   if (query.relic && query.relic !== input.relic) select(query.relic);
   if (query.outcome) input.outcome = query.outcome;
+  const wanted = request.value?.invention;
+  if (wanted?.t1) input.relicMode = wanted.t1 !== 'buy' ? 'market' : wanted.t1Price === 0 ? 'free' : 'manual';
+  if (wanted?.t1Price) input.relicPrice = wanted.t1Price;
+  if (wanted?.decryptor !== undefined) {
+    input.decryptorAuto = wanted.decryptor === 'auto';
+    input.decryptor = typeof wanted.decryptor === 'number' ? wanted.decryptor : null;
+  }
 };
 onMounted(applyQuery);
 watch(() => route.query, applyQuery);
@@ -162,13 +174,13 @@ const priceIds = computed(() => [
   ...materials.value.map((m) => m.typeID),
   ...decryptors.value.map((d) => d.typeID),
 ]);
-const { prices } = useItemPrices(priceIds, basis);
+const priced = useIndustryPrices(priceIds);
+const prices = priced.prices.materials;
 // 遗物没有市场分类，和别的物品放进同一个批量请求会整批 400，所以单独查
 const relicIds = computed(() => (input.relic ? [input.relic] : []));
-const { prices: relicPrices } = useItemPrices(relicIds, basis);
-const datacoreCost = computed(() => materials.value.reduce((sum, m) => sum + m.quantity * (prices.value.get(m.typeID) ?? 0), 0));
-const missingPrices = computed(() => materials.value.some((m) => !prices.value.has(m.typeID)));
-const marketRelicPrice = computed(() => (input.relic ? (relicPrices.value.get(input.relic) ?? 0) : 0));
+const relicPriced = useIndustryPrices(relicIds);
+const datacoreCost = computed(() => materials.value.reduce((sum, m) => sum + m.quantity * priceOrNaN(prices.value, m.typeID), 0));
+const marketRelicPrice = computed(() => (input.relic ? priceOrNaN(relicPriced.prices.materials.value, input.relic) : 0));
 const relicPrice = computed(() => (input.relicMode === 'free' ? 0 : input.relicMode === 'manual' ? input.relicPrice : marketRelicPrice.value));
 
 // ---- 计算 ----
@@ -185,9 +197,8 @@ const baseInput = computed(() => ({
   eiv: eiv.value,
   datacoreCost: datacoreCost.value,
   sdeSeconds: reverse.value?.time ?? 0,
-  timeFactor: inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonus.value),
+  timeFactor: inventionTimeFactor(api.level.value(SCIENCE_SKILL.advancedIndustry), api.timeBonusOf('reverse_engineering')),
   relicPrice: relicPrice.value,
-  outcomeCount: products.value.length,
   ...costParams.value,
 }));
 const plan = computed(() =>
@@ -195,17 +206,16 @@ const plan = computed(() =>
     ? computeReverse({
         ...baseInput.value,
         decryptor: chosenDecryptor.value,
-        decryptorPrice: chosenDecryptor.value ? (prices.value.get(chosenDecryptor.value.typeID) ?? 0) : 0,
+        decryptorPrice: chosenDecryptor.value ? priceOrNaN(prices.value, chosenDecryptor.value.typeID) : 0,
       })
     : undefined,
 );
 const rows = computed(() => {
   if (!relic.value || !base.value) return [];
-  const { relicPrice: price, outcomeCount, ...rest } = baseInput.value;
-  void outcomeCount;
+  const { relicPrice: price, ...rest } = baseInput.value;
   return compareDecryptors({ ...rest, bpc: { kind: 'buy', price } }, [
     { price: 0 },
-    ...decryptors.value.map((decryptor) => ({ decryptor, price: prices.value.get(decryptor.typeID) ?? 0 })),
+    ...decryptors.value.map((decryptor) => ({ decryptor, price: priceOrNaN(prices.value, decryptor.typeID) })),
   ]);
 });
 
@@ -223,7 +233,7 @@ const onPickSlot = (payload: { rowKey: string; action: string }) => {
   if (payload.action === 'decryptor') pickerOpen.value = true;
 };
 
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const percent = (value: number) => (Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : '—');
 const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
 const toManufacturing = (blueprint: number) => {
   const item = manufactured(blueprint);
@@ -237,6 +247,30 @@ const manufactureCarry = computed(() => {
   return plan.value && item ? { typeID: item, me: plan.value.me, te: plan.value.te, runs: plan.value.runs, bpc: true } : undefined;
 });
 
+/** 带进计划的选择；手上已有的古文物当作 0 价买来的 */
+const choice = computed(() => {
+  const item = stageProduct.value ? manufactured(stageProduct.value.typeID) : undefined;
+  if (!plan.value || !item || !input.relic) return undefined;
+  return {
+    // 计划里的成品就是这张图纸拷贝时，带回给它
+    typeID: request.value?.typeID === stageProduct.value!.typeID ? stageProduct.value!.typeID : item,
+    quantity: plan.value.runs,
+    invention: {
+      relic: input.relic,
+      ...(input.relicMode === 'market' ? { t1: 'auto' as const } : { t1: 'buy' as const, t1Price: relicPrice.value }),
+      decryptor: input.decryptorAuto ? ('auto' as const) : (chosenDecryptor.value?.typeID ?? ('none' as const)),
+    },
+  };
+});
+/** 只逆向工程、拿图纸拷贝去卖 */
+const copyChoice = computed(() => (choice.value ? { name: nameOf(stageProduct.value!.typeID), choice: { ...choice.value, typeID: stageProduct.value!.typeID, quantity: 1 } } : undefined));
+/** 「加入计划」：从计划来的带回那份计划，否则加成新目标 */
+const toPlan = () => {
+  if (!choice.value) return;
+  const wanted = request.value?.typeID === choice.value.typeID ? request.value : undefined;
+  void router.push(choiceLocation(wanted ? { ...choice.value, quantity: undefined, plan: wanted.plan } : choice.value));
+};
+
 // ---- 示意图舞台：左边是遗物、数据核心和解码器，右边是逆向出的 T3 蓝图 ----
 const i18n = useI18n();
 const stageTile = (typeID: number, quantity: number): SchematicTile => ({ typeID, quantity, name: nameOf(typeID), unitPrice: prices.value.get(typeID) });
@@ -245,7 +279,7 @@ const stageRows = computed<SchematicRow[]>(() => [
     key: 'items',
     icon: 'items',
     label: i18n.t('industry.tip.items'),
-    tiles: input.relic ? [{ typeID: input.relic, quantity: 1, name: nameOf(input.relic), unitPrice: relicPrice.value }] : [],
+    tiles: input.relic ? [{ typeID: input.relic, quantity: 1, name: nameOf(input.relic), unitPrice: Number.isNaN(relicPrice.value) ? undefined : relicPrice.value }] : [],
     flex: true,
   },
   { key: 'datacores', icon: 'datacores', label: i18n.t('industry.tip.datacores'), tiles: materials.value.map((m) => stageTile(m.typeID, m.quantity)), flex: false },
@@ -269,11 +303,12 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
 </script>
 
 <template>
-  <div class="bp-body activity-panel">
+  <div class="bp-body activity-panel busy-values" :class="{ 'is-busy': priced.loading.value }">
     <header class="activity-head">
       <h2>{{ $t('reverse.title') }}</h2>
       <p class="panel-sub">{{ $t('reverse.subtitle') }}</p>
     </header>
+    <PlanChoiceBar :request="request" :matches="!!choice && request?.typeID === choice.typeID" :name="choice ? nameOf(choice.typeID) : ''" :choice="choice" :copy="copyChoice" />
     <ActivityStage
       activity="reverse"
       :api="api"
@@ -294,9 +329,10 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
       :duration-text="plan ? formatJobDuration(plan.attemptSeconds) : '—'"
       :cost="plan?.attemptTotal"
       :can-start="Boolean(plan && stageProduct && manufactured(stageProduct.typeID))"
+      :required-skills="relic && (reverse?.skills ?? [])"
       @select-outcome="(index: number) => (input.outcome = products[index]?.typeID ?? null)"
       @pick-slot="onPickSlot"
-      @start="() => stageProduct && toManufacturing(stageProduct.typeID)"
+      @start="toPlan"
     />
     <DecryptorPicker
       v-model:show="pickerOpen"
@@ -323,7 +359,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
         </n-collapse-item>
       </n-collapse>
 
-      <MarketOptions v-model="basis" />
+      <PriceSettingsCard :prices="priced" :materials="[...materials, ...decryptors].map((m) => m.typeID)" :name-of="nameOf" />
 
       <n-alert v-if="error === 'notRelic' || !isRelic" type="warning">{{ $t('reverse.notRelic') }}</n-alert>
       <n-alert v-else-if="error" type="error" :title="$t('types.loadFailed')">{{ error }}</n-alert>
@@ -370,7 +406,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
             </label>
             <label v-if="input.relicMode === 'manual'" class="bp-field">
               <span>{{ $t('reverse.relicPriceInput') }}</span>
-              <n-input-number v-model:value="input.relicPrice" :min="0" :show-button="false" size="small" />
+              <IskInput v-model:value="input.relicPrice" />
             </label>
           </div>
           <p v-if="input.relicMode === 'market' && marketRelicPrice === 0" class="bp-note bp-warn">{{ $t('reverse.noRelicPrice') }}</p>
@@ -393,16 +429,12 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
               <strong><PriceText :value="plan.attemptTotal" /></strong>
             </div>
             <div class="bp-stat">
-              <span>{{ $t('reverse.perAny') }}</span>
-              <strong><PriceText :value="plan.expectedPerBpc" /></strong>
-            </div>
-            <div class="bp-stat">
-              <span>{{ $t('reverse.perSpecific', { count: products.length }) }} <FormulaTag formula="reverse.outcomePick" /></span>
-              <strong><PriceText :value="plan.expectedPerSpecific" /></strong>
+              <span>{{ $t('reverse.perAny') }} <FormulaTag formula="reverse.outcomePick" /></span>
+              <strong class="busy-num"><PriceText :value="plan.expectedPerBpc" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.perRun') }}</span>
-              <strong><PriceText :value="plan.expectedPerRun" /></strong>
+              <strong class="busy-num"><PriceText :value="plan.expectedPerRun" /></strong>
             </div>
             <div class="bp-stat">
               <span>{{ $t('invention.time') }} <FormulaTag formula="reverse.jobTime" /></span>
@@ -418,7 +450,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
                 </tr>
                 <tr v-for="m in materials" :key="m.typeID">
                   <td><TypeLabel :type-id="m.typeID" :name="nameOf(m.typeID)" /> × {{ m.quantity }}</td>
-                  <td class="num"><PriceText :value="m.quantity * (prices.get(m.typeID) ?? 0)" /></td>
+                  <td class="num"><PriceText :value="m.quantity * priceOrNaN(prices, m.typeID)" /></td>
                 </tr>
                 <tr v-if="chosenDecryptor">
                   <td><TypeLabel :type-id="chosenDecryptor.typeID" :name="nameOf(chosenDecryptor.typeID)" /></td>
@@ -431,7 +463,6 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
               </tbody>
             </table>
           </div>
-          <p v-if="missingPrices" class="bp-note bp-warn">{{ $t('invention.missingPrices') }}</p>
           <p class="bp-note">{{ $t('reverse.consumed') }}</p>
         </section>
 
@@ -466,7 +497,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
 
         <section class="bp-card">
           <h2>{{ $t('invention.compare') }}</h2>
-          <div class="bp-table-wrap">
+          <BusyArea :busy="priced.loading.value"><div class="bp-table-wrap">
             <table class="bp-table">
               <thead>
                 <tr>
@@ -505,7 +536,7 @@ const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.in
                 </tr>
               </tbody>
             </table>
-          </div>
+          </div></BusyArea>
           <p class="bp-note">{{ $t('reverse.compareNote') }}</p>
         </section>
       </template>

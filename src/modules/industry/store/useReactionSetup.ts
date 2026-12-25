@@ -27,6 +27,9 @@ import {
   type ReactionParams,
   type ReactionRigBonus,
 } from '@/modules/industry/domain/jobs/reaction/reaction';
+import { useSiteStore } from '@/modules/industry/store/SiteStore';
+import { useSkillChoiceStore } from '@/modules/industry/store/SkillChoiceStore';
+import { profileSkillLevel } from '@/modules/industry/domain/plan/skills';
 import { reactionSetup } from '@/modules/industry/domain/jobs/reaction/setup';
 
 /**
@@ -35,6 +38,8 @@ import { reactionSetup } from '@/modules/industry/domain/jobs/reaction/setup';
  */
 export function useReactionSetup() {
   const setup = reactionSetup();
+  useSiteStore();
+  useSkillChoiceStore();
   const tokens = useTokenStore();
   const characters = useCharacterStore();
   const profiles = useProfileStore();
@@ -67,12 +72,12 @@ export function useReactionSetup() {
     },
     { immediate: true },
   );
-  const level = computed(() =>
-    levelResolver(
-      profile.value ? { preset: profile.value.preset, skills: profile.value.skills, base: profile.value.base } : undefined,
-      setup.manualLevels,
-    ),
-  );
+  const level = computed(() => {
+    const chosen = profile.value;
+    return chosen
+      ? (skillID: number | undefined) => (skillID === undefined ? 0 : profileSkillLevel(chosen, skillID))
+      : levelResolver(undefined, setup.manualLevels);
+  });
 
   // ---- SDE：建筑时间系数 / 技能每级加成 / 改装件加成 ----
   const structureTime = ref(REACTION_FALLBACK.structureTime[setup.structure]);

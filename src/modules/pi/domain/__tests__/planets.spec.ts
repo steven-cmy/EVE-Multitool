@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { allRawCovered, minimalPlanetCovers, PLANET_KEYS, PLANET_P0, producibleFrom, rawInputsOf, type PlanetKey } from '../planets';
+import { allRawCovered, minimalPlanetCovers, PLANET_KEYS, PLANET_P0, producibleFrom, rawInputsOf, type PlanetKey } from '@/shared/planetary/planets';
 import { graph, idOf } from './helpers';
-import { productsOfTier } from '../graph';
+import { productsOfTier } from '@/shared/planetary/graph';
 
 describe('行星类型表（Wiki）对照 SDE 配方', () => {
   it('每种行星 5 种 P0，15 种 P0 都能采到', () => {

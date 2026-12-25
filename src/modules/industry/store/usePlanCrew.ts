@@ -1,4 +1,5 @@
 import { computed, reactive, ref, shallowRef, watch, type Ref } from 'vue';
+import type { EsiJobRow } from '@/core/esi/characterData';
 import { SCOPE_JOBS, SCOPE_SKILLS } from '@/core/esi/scopes';
 import { findTypeByExactName } from '@/core/sde';
 import { useCharacterStore, type RefreshResult } from '@/modules/character';
@@ -85,6 +86,8 @@ export function usePlanCrew(primary: Ref<CharacterProfile>) {
     if (id === undefined || !hasScope(id, 'jobs')) return [];
     return parseRunning(characters.data[id]?.jobs ?? [], id, clock.value);
   };
+  /** 参与角色的全部工业任务，包括最近交付的 */
+  const jobRows = computed<EsiJobRow[]>(() => scopedIds('jobs').flatMap((id) => characters.data[id]?.jobs ?? []));
   const allRunning = computed(() => memberProfiles.value.flatMap(runningOf));
 
   const busy = reactive<Record<CrewKind, boolean>>({ jobs: false, skills: false });
@@ -151,6 +154,8 @@ export function usePlanCrew(primary: Ref<CharacterProfile>) {
     esiMembers,
     runningOf,
     allRunning,
+    jobRows,
+    scopedIds,
     busy,
     results,
     waitMs,

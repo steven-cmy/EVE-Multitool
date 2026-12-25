@@ -13,8 +13,12 @@ export interface UsageEntry {
   typeID: number;
   /** 技能等级（技能需求） */
   level?: number;
-  /** 材料数量（蓝图每流程） */
+  /** 材料数量（蓝图每流程；精炼来源是每份得到的数量） */
   quantity?: number;
+  /** 数量随机时的上限，quantity 是下限 */
+  quantityMax?: number;
+  /** 精炼来源：每份多少个 */
+  portion?: number;
 }
 
 export interface UsageSection {

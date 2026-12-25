@@ -12,11 +12,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
-import { buildRigRows, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
-import { computeTypeFlags } from './typeFlags.mjs';
+import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
+import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
+import { buildMapCharacter } from './mapCharacter.mjs';
+import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
+import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
@@ -27,12 +30,17 @@ const OUT_DIR = process.env.SDE_OUT_DIR
   : path.join(process.cwd(), 'public', 'sde');
 const OUT_FILE = path.join(OUT_DIR, 'index.json');
 const SEARCH_OUT_FILE = path.join(OUT_DIR, 'types-search.json');
+/** 未发布的物品：单独一个文件，只有打开“包含未发布物品”时才下载 */
+const UNPUBLISHED_OUT_FILE = path.join(OUT_DIR, 'types-unpublished.json');
 const SYSTEMS_OUT_FILE = path.join(OUT_DIR, 'systems-search.json');
 const GATES_OUT_FILE = path.join(OUT_DIR, 'gates.json');
+const GATE_POSITIONS_OUT_FILE = path.join(OUT_DIR, 'gate-positions.json');
 const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
 const NPC_NULL_OUT_FILE = path.join(OUT_DIR, 'npc-null-systems.json');
 const POSITIONS_2D_OUT_FILE = path.join(OUT_DIR, 'system-positions-2d.json');
 const MAP_OUT_FILE = path.join(OUT_DIR, 'map-universe.json');
+const LANDMARKS_OUT_FILE = path.join(OUT_DIR, 'map-landmarks.json');
+const REGION_DESCRIPTIONS_OUT_FILE = path.join(OUT_DIR, 'region-descriptions.json');
 /** 跳跃引擎距离（光年）属性，和「跳跃引擎校正」技能每级的百分比加成属性 */
 const ATTRIBUTE_JUMP_RANGE = 867;
 const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
@@ -144,6 +152,7 @@ const shipGroupAttributes = [];
 const shipTypeAttributes = [];
 let capitalAttribute;
 const wormholesCollector = createWormholesCollector();
+const landmarksCollector = createLandmarksCollector();
 await readJsonl('dogmaAttributes', (record) => {
   wormholesCollector.addAttribute(record);
   if (/^canFitShipGroup\d+$/.test(record.name)) shipGroupAttributes.push(record.attributeID);
@@ -159,6 +168,7 @@ const CAPITAL_VOLUME = 3500;
 /** typeID → 体积 */
 const typeVolume = new Map();
 const listsCollector = createListsCollector({ effects: dogmaEffects });
+const refiningCollector = createRefiningCollector();
 for (const [groupID, categoryID, englishName] of groupRecords) {
   listsCollector.addGroup(groupID, categoryID, englishName);
 }
@@ -170,6 +180,7 @@ const typesResponse = await fetchOk(typesUrl);
 const groupTypes = {};
 /** @type {[number, string, string, number, number][]} typeID, en, zh, groupID, marketGroupID */
 const searchTypes = [];
+const unpublishedTypes = [];
 /** @type {[number, number, number, number, number][]} typeID, categoryID, groupID, metaGroupID, marketGroupID */
 const fittingTypes = [];
 /** 已发布物品 typeID → groupID，给关系索引用 */
@@ -191,6 +202,10 @@ const reader = readline.createInterface({
   crlfDelay: Infinity,
 });
 
+/** 恒星类型 → 光谱型（星图的恒星颜色） */
+const SUN_GROUP_ID = 6;
+const sunClass = new Map();
+
 for await (const line of reader) {
   const trimmed = line.trim();
   if (!trimmed) {
@@ -210,6 +225,7 @@ for await (const line of reader) {
   if (typeof record.variationParentTypeID === 'number' && record.variationParentTypeID > 0) {
     variationParent.set(record.typeID, record.variationParentTypeID);
   }
+  if (record.groupID === SUN_GROUP_ID) sunClass.set(record.typeID, starClass(record.name?.en));
   const key = String(record.groupID);
   const entry = (groupTypes[key] ??= { published: [], unpublished: [] });
   if (record.published === true) {
@@ -236,7 +252,8 @@ for await (const line of reader) {
     ]);
 
     const categoryID = groupCategory.get(record.groupID);
-    listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID);
+    refiningCollector.addType(record.typeID, names.en, record.portionSize);
+    listsCollector.addType(record.typeID, record.groupID, record.marketGroupID, categoryID, { name: names.en, portionSize: record.portionSize });
     if (categoryID === 6) {
       if (record.factionID > 0) shipFaction.set(record.typeID, record.factionID);
       if (record.raceID > 0) shipRace.set(record.typeID, record.raceID);
@@ -252,6 +269,25 @@ for await (const line of reader) {
     }
   } else {
     entry.unpublished.push(record.typeID);
+    const names = record.name ?? {};
+    const en = cleanName(names.en);
+    // 大多没有翻译，各语言都是英文名：只留和英文不同的，文件小很多
+    const localizedNames = Object.fromEntries(
+      Object.entries(names)
+        .map(([lang, value]) => [lang, cleanName(value)])
+        .filter(([, value]) => value && value !== en),
+    );
+    const zh = cleanName(names.zh);
+    if (en || Object.keys(localizedNames).length > 0) {
+      unpublishedTypes.push([
+        record.typeID,
+        en,
+        zh === en ? '' : zh,
+        record.groupID,
+        typeof record.marketGroupID === 'number' ? record.marketGroupID : 0,
+        localizedNames,
+      ]);
+    }
   }
   wormholesCollector.addType(record);
   starbasesCollector.addType(record);
@@ -261,6 +297,13 @@ for await (const line of reader) {
 if (badLines > 0) {
   console.warn(`[sde:index] skipped ${badLines} malformed lines`);
 }
+
+// 压缩矿的精炼产出；哪些物品能由别的物品精炼得到
+await readJsonl('typeMaterials', (record) => {
+  listsCollector.addMaterials(record);
+  refiningCollector.addMaterials(record);
+});
+const refining = refiningCollector.finish();
 
 for (const key of Object.keys(groupTypes)) {
   groupTypes[key].published.sort((a, b) => a - b);
@@ -277,7 +320,7 @@ const jumpShips = [];
 let jumpRangeBonus = 0;
 /** 制造改装件：typeID → 属性表（构建 rigs.json 用） */
 const rigAttributes = new Map();
-const RIG_GROUP_SET = new Set(MANUFACTURING_RIG_GROUPS);
+const RIG_GROUP_SET = new Set([...MANUFACTURING_RIG_GROUPS, ...LAB_RIG_GROUPS]);
 
 // 物品关系索引（type-relations.json）：详情页 Used by / Used with 标签用。
 // 技能需求属性：182/183/184/1285/1289/1290，对应等级 277/278/279/1286/1287/1288。
@@ -459,6 +502,15 @@ console.log(
   `[sde:index] wrote ${SEARCH_OUT_FILE} (${searchSizeKb} KB, ${publishedCount} published types)`,
 );
 
+unpublishedTypes.sort((a, b) => a[0] - b[0]);
+fs.writeFileSync(
+  UNPUBLISHED_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, types: unpublishedTypes }),
+);
+console.log(
+  `[sde:index] wrote ${UNPUBLISHED_OUT_FILE} (${(fs.statSync(UNPUBLISHED_OUT_FILE).size / 1024).toFixed(1)} KB, ${unpublishedTypes.length} unpublished types)`,
+);
+
 // 星系搜索索引：工业计算器的设施选择、跳数排序都要用
 const systemsUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapSolarSystems.jsonl`;
 console.log(`[sde:index] downloading ${systemsUrl}`);
@@ -520,6 +572,7 @@ for await (const line of systemsReader) {
   }
   if (record.starID) starIDs.add(record.starID);
   wormholesCollector.addSystem(record);
+  landmarksCollector.addSystem(record);
   mapSystems.push([record.solarSystemID, record.constellationID ?? 0, record.factionID ?? 0]);
   const flat = record.position2D;
   if (record.solarSystemID < 31_000_000 && flat && [flat.x, flat.y].every((v) => typeof v === 'number')) {
@@ -562,6 +615,7 @@ const constellationFaction = new Map();
 const constellations = [];
 await readJsonl('mapConstellations', (record) => {
   wormholesCollector.addConstellation(record);
+  landmarksCollector.addConstellation(record);
   constellations.push([record.constellationID, record.regionID, record.name ?? {}]);
   if (record.factionID) constellationFaction.set(record.constellationID, record.factionID);
 });
@@ -570,6 +624,7 @@ const regionFaction = new Map();
 const regions = [];
 await readJsonl('mapRegions', (record) => {
   wormholesCollector.addRegion(record);
+  landmarksCollector.addRegion(record);
   regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
@@ -595,8 +650,36 @@ await readJsonl('mapSecondarySuns', (record) => {
 });
 /** [solarSystemID, stationID] */
 const starStations = [];
+/** solarSystemID → 空间站（星图的跳跃规划用） */
+const systemStations = new Map();
+const npcStations = [];
 await readJsonl('npcStations', (record) => {
+  npcStations.push(record);
+  if (!systemStations.has(record.solarSystemID)) systemStations.set(record.solarSystemID, []);
+  systemStations.get(record.solarSystemID).push(record.stationID);
   if (starIDs.has(record.orbitID)) starStations.push([record.solarSystemID, record.stationID]);
+});
+/** [factionID, 各语言名称] */
+const factionNames = [];
+const militiaFactions = new Set();
+await readJsonl('factions', (record) => {
+  factionNames.push([record.factionID, record.name ?? {}]);
+  if (record.militiaCorporationID) militiaFactions.add(record.factionID);
+  wormholesCollector.addFaction(record); // 虫洞工具也用这张表，只下载一次
+});
+const stationOperations = new Map();
+await readJsonl('stationOperations', (record) => {
+  stationOperations.set(record.operationID, record.services ?? []);
+});
+const corporationFaction = new Map();
+await readJsonl('npcCorporations', (record) => {
+  corporationFaction.set(record.corporationID, record.factionID);
+});
+/** solarSystemID → 光谱型 */
+const systemStar = new Map();
+await readJsonl('mapStars', (record) => {
+  systemStar.set(record.solarSystemID, sunClass.get(record.typeID) ?? '');
+  wormholesCollector.addStar(record); // 虫洞工具也用这张表，只下载一次
 });
 mapSystems.sort((a, b) => a[0] - b[0]);
 jumpShips.sort((a, b) => a[0] - b[0]);
@@ -609,22 +692,70 @@ fs.writeFileSync(
       id,
       constellationID,
       factionID || constellationFaction.get(constellationID) || 0,
+      systemStar.get(id) ?? '',
     ]),
     constellations,
     regions: regions.map(([id, name]) => [id, name, regionFaction.get(id) ?? 0]),
+    factions: factionNames,
     jumpShips,
     jumpRangeBonus,
     effectSuns,
     starStations,
+    services: countSystemServices({
+      stations: npcStations,
+      operations: stationOperations,
+      corporationFaction,
+      militiaFactions,
+      security: new Map(systems.map((row) => [row[0], row[4]])),
+    }),
+    stations: [...systemStations]
+      .sort((a, b) => a[0] - b[0])
+      .map(([id, stations]) => [id, ...stations.sort((a, b) => a - b)]),
   }),
 );
 console.log(
   `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
 );
 
+// 星图“我的”一组：代理人、违禁品
+const tables = { npcCharacters: [], agentsInSpace: [], contrabandTypes: [] };
+for (const [name, rows] of Object.entries(tables)) {
+  await readJsonl(name, (record) => {
+    if (name !== 'npcCharacters' || record.agent) rows.push(record);
+  });
+}
+const characterData = buildMapCharacter({
+  characters: tables.npcCharacters,
+  agentsInSpace: tables.agentsInSpace,
+  stations: npcStations,
+  corporationFaction,
+  contraband: tables.contrabandTypes,
+});
+const CHARACTER_OUT_FILE = path.join(OUT_DIR, 'map-character.json');
+fs.writeFileSync(
+  CHARACTER_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...characterData }),
+);
+console.log(
+  `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
+);
+
+// 地标在星图画好后下载；星域简介较大，看星系详情时才下载
+await readJsonl('landmarks', (record) => landmarksCollector.addLandmark(record));
+const { landmarks, regions: regionDescriptions } = landmarksCollector.finish();
+fs.writeFileSync(
+  LANDMARKS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, landmarks }),
+);
+fs.writeFileSync(
+  REGION_DESCRIPTIONS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, regions: regionDescriptions }),
+);
+console.log(
+  `[sde:index] wrote ${LANDMARKS_OUT_FILE} (${landmarks.length} landmarks) and ${REGION_DESCRIPTIONS_OUT_FILE} (${regionDescriptions.length} regions)`,
+);
+
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
-await readJsonl('factions', (record) => wormholesCollector.addFaction(record));
-await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
 const wormholes = wormholesCollector.finish();
 fs.writeFileSync(
   WORMHOLES_OUT_FILE,
@@ -659,6 +790,9 @@ const gatesUrl = `${SDE_BASE}/${TENANT}/${info.release}/mapStargates.jsonl`;
 console.log(`[sde:index] downloading ${gatesUrl}`);
 const gatesResponse = await fetchOk(gatesUrl);
 const gateEdges = new Map();
+/** [星系, 通往的星系, x, y, z]，单位 0.1 AU：估算过门时间要两座星门的真实距离 */
+const gatePositions = [];
+const TENTH_AU = 14_959_787_070;
 let gateCount = 0;
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(gatesResponse.body),
@@ -675,6 +809,10 @@ for await (const line of readline.createInterface({
     if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
       gateEdges.set(from < to ? `${from}-${to}` : `${to}-${from}`, from < to ? [from, to] : [to, from]);
       gateCount++;
+      const { x, y, z } = record.position ?? {};
+      if ([x, y, z].every(Number.isFinite)) {
+        gatePositions.push([from, to, ...[x, y, z].map((value) => Math.round(value / TENTH_AU))]);
+      }
     }
   } catch {
     // 跳过损坏的行，数量不足时下面会报错
@@ -686,6 +824,13 @@ fs.writeFileSync(
 );
 console.log(
   `[sde:index] wrote ${GATES_OUT_FILE} (${(fs.statSync(GATES_OUT_FILE).size / 1024).toFixed(1)} KB, ${gateEdges.size} connections from ${gateCount} gates)`,
+);
+fs.writeFileSync(
+  GATE_POSITIONS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, gates: gatePositions }),
+);
+console.log(
+  `[sde:index] wrote ${GATE_POSITIONS_OUT_FILE} (${(fs.statSync(GATE_POSITIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${gatePositions.length} gates)`,
 );
 if (gateCount < MIN_GATE_COUNT) {
   console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
@@ -699,7 +844,7 @@ await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json')
 const lists = listsCollector.finish({ marketGroupParent });
 fs.writeFileSync(LISTS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...lists }));
 console.log(
-  `[sde:index] wrote ${LISTS_OUT_FILE} (${(fs.statSync(LISTS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(lists.attrs).length} attributes, ${Object.keys(lists.asteroidKinds).length} asteroid groups, ${lists.reactionRigs.length} reaction rigs, ${Object.keys(lists.reactionFormulaKinds).length} reaction formula groups)`,
+  `[sde:index] wrote ${LISTS_OUT_FILE} (${(fs.statSync(LISTS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(lists.attrs).length} attributes, ${Object.keys(lists.asteroidKinds).length} asteroid groups, ${lists.reactionRigs.length} reaction rigs, ${Object.keys(lists.reactionFormulaKinds).length} reaction formula groups, ${lists.compressedOres.length} compressed ores)`,
 );
 
 // 深渊装备 → 可变异成它的原版装备（突变质体的 inputOutputMapping：applicableTypes → resultingType）。
@@ -757,10 +902,14 @@ await readJsonl('races', (record) => {
 });
 
 // 制造改装件目录：数值与默认值同 getRigBonuses / getRigFitInfo（src/core/sde/industry.ts）
-const rigRows = buildRigRows(searchTypes, rigAttributes);
-fs.writeFileSync(RIGS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, rigs: rigRows }));
+const allRigRows = buildRigRows(searchTypes, rigAttributes);
+const labRigGroups = new Set(LAB_RIG_GROUPS);
+const rigRows = allRigRows.filter((row) => !labRigGroups.has(row.groupID));
+// 图纸类活动的改装件：同一套属性，单独列
+const labRigRows = allRigRows.filter((row) => labRigGroups.has(row.groupID));
+fs.writeFileSync(RIGS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, rigs: rigRows, labRigs: labRigRows }));
 console.log(
-  `[sde:index] wrote ${RIGS_OUT_FILE} (${(fs.statSync(RIGS_OUT_FILE).size / 1024).toFixed(1)} KB, ${rigRows.length} manufacturing rigs)`,
+  `[sde:index] wrote ${RIGS_OUT_FILE} (${(fs.statSync(RIGS_OUT_FILE).size / 1024).toFixed(1)} KB, ${rigRows.length} manufacturing rigs, ${labRigRows.length} lab rigs)`,
 );
 
 // 装配索引：只含舰船/装备/弹药/技能/无人机/增效剂/子系统/改装件
@@ -787,7 +936,7 @@ charges.sort((a, b) => a[0] - b[0]);
 chargeUse.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
   RELATIONS_OUT_FILE,
-  JSON.stringify({ release: info.release, generatedAt, skillUsers, chargeUse, charges }),
+  JSON.stringify({ release: info.release, generatedAt, skillUsers, chargeUse, charges, portions: refining.portions }),
 );
 console.log(
   `[sde:index] wrote ${RELATIONS_OUT_FILE} (${(fs.statSync(RELATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${Object.keys(skillUsers).length} skills, ${chargeUse.length} weapons, ${charges.length} charges)`,
@@ -833,13 +982,15 @@ const typeFlags = computeTypeFlags({
   materialIDs: blueprintMaterials,
   manufacturing: manufacturingProducts,
   reaction: reactionProducts,
+  refinedFrom: refining.materialIDs,
+  refinesInto: refining.sourceIDs,
 });
 fs.writeFileSync(
   TYPE_FLAGS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, ...typeFlags }),
 );
 console.log(
-  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith)`,
+  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {
