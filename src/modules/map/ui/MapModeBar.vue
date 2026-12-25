@@ -51,6 +51,7 @@ import {
   BuildingFactory,
   ChartBar,
   Crown,
+  Hexagon,
   MiliratyAward,
   Planet,
   Settings,
@@ -69,6 +70,7 @@ const emit = defineEmits<{ pick: [coloring: string, variant?: string] }>();
 const ICONS: Record<ModeGroupID, Component> = {
   corporation: Award,
   militia: MiliratyAward,
+  insurgency: Hexagon,
   services: Settings,
   planets: Planet,
   space: Sun,

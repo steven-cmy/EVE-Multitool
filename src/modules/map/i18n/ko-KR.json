@@ -569,6 +569,7 @@
     "modes": {
       "corporation": "코퍼레이션",
       "militia": "진영 전쟁",
+      "insurgency": "반란",
       "services": "정거장 서비스",
       "planets": "행성",
       "space": "항성계",
@@ -654,7 +655,10 @@
       "cargoIllegality": "내 화물의 불법 여부",
       "scanRange": "행성 스캔 범위",
       "fleet": "내 함대원",
-      "agents": "이용 가능한 에이전트"
+      "agents": "이용 가능한 에이전트",
+      "insurgencies": "반란",
+      "corruption": "부패",
+      "suppression": "진압"
     },
     "claimed": {
       "day": "1일 미만",

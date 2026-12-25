@@ -569,6 +569,7 @@
     "modes": {
       "corporation": "Corporation",
       "militia": "Guerre des factions",
+      "insurgency": "Insurrections",
       "services": "Services de station",
       "planets": "Planètes",
       "space": "Système",
@@ -654,7 +655,10 @@
       "cargoIllegality": "Illégalité de ma cargaison",
       "scanRange": "Portée de scan planétaire",
       "fleet": "Membres de ma flotte",
-      "agents": "Mes agents disponibles"
+      "agents": "Mes agents disponibles",
+      "insurgencies": "Insurrections",
+      "corruption": "Corruption",
+      "suppression": "Répression"
     },
     "claimed": {
       "day": "Moins de 1 jour",

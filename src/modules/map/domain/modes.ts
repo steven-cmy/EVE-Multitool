@@ -3,7 +3,7 @@
  * 没有 coloring 的是能做但还没做的，菜单里置灰。
  *
  * 游戏里有、这里没放的：ESI 和 SDE 都没有数据。
- * - 海盗入侵、矿石两组全部；
+ * - 矿石一组全部；
  * - 诱导力场、超新星风暴、赏金修正、干扰；太空中和停靠的平均人数；近 24 小时开工的工业任务；
  * - DED 报告、EDENCOM 堡垒、两种小胜星系、SARO 黑站；去过的星系。
  */
@@ -17,6 +17,7 @@ export interface ModeItem {
 export const MODE_GROUPS = [
   'corporation',
   'militia',
+  'insurgency',
   'services',
   'planets',
   'space',
@@ -49,6 +50,8 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     planned('militiaShips24'),
     item('warzone'),
   ],
+  // ESI 没有；CCP 官网自己用的 /api/warzone/insurgency 有，但没有公开文档，要由后端转发
+  insurgency: ['insurgencies', 'corruption', 'suppression'].map(planned),
   services: [
     'cloneBay',
     'manufacturing',

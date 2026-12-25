@@ -569,6 +569,7 @@
     "modes": {
       "corporation": "Corporación",
       "militia": "Guerra de facciones",
+      "insurgency": "Insurgencias",
       "services": "Servicios de estación",
       "planets": "Planetas",
       "space": "Sistema",
@@ -654,7 +655,10 @@
       "cargoIllegality": "Ilegalidad de mi carga",
       "scanRange": "Alcance de escaneo planetario",
       "fleet": "Miembros de mi flota",
-      "agents": "Mis agentes disponibles"
+      "agents": "Mis agentes disponibles",
+      "insurgencies": "Insurgencias",
+      "corruption": "Corrupción",
+      "suppression": "Supresión"
     },
     "claimed": {
       "day": "Menos de 1 día",

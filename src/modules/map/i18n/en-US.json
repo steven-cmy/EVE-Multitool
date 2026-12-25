@@ -569,6 +569,7 @@
     "modes": {
       "corporation": "Corporation",
       "militia": "Faction warfare",
+      "insurgency": "Insurgencies",
       "services": "Station services",
       "planets": "Planets",
       "space": "System",
@@ -654,7 +655,10 @@
       "cargoIllegality": "My cargo illegality",
       "scanRange": "Planet scan range",
       "fleet": "My fleet members",
-      "agents": "My available agents"
+      "agents": "My available agents",
+      "insurgencies": "Insurgencies",
+      "corruption": "Corruption",
+      "suppression": "Suppression"
     },
     "claimed": {
       "day": "Under 1 day",

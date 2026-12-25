@@ -569,6 +569,7 @@
     "modes": {
       "corporation": "コーポレーション",
       "militia": "派閥戦争",
+      "insurgency": "反乱",
       "services": "ステーションサービス",
       "planets": "惑星",
       "space": "星系",
@@ -654,7 +655,10 @@
       "cargoIllegality": "積荷の違法性",
       "scanRange": "惑星スキャン範囲",
       "fleet": "フリートメンバー",
-      "agents": "利用可能なエージェント"
+      "agents": "利用可能なエージェント",
+      "insurgencies": "反乱",
+      "corruption": "腐敗",
+      "suppression": "鎮圧"
     },
     "claimed": {
       "day": "1日未満",
