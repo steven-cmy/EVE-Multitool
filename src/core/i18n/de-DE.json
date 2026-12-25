@@ -339,7 +339,8 @@
   "place": {
     "openMap": "Sonnensystemkarte öffnen",
     "copyName": "Namen kopieren",
-    "hint": "Auf der Sonnensystemkarte ansehen; Rechtsklick: als Ziel im Spiel setzen"
+    "hint": "Auf der Sonnensystemkarte ansehen; Rechtsklick: als Ziel im Spiel setzen",
+    "hintStarMap": "Auf der Sternenkarte ansehen; Rechtsklick: als Ziel im Spiel setzen"
   },
   "outbound": {
     "title": "Externe Website öffnen",

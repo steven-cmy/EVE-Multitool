@@ -339,7 +339,8 @@
   "place": {
     "openMap": "Abrir mapa del sistema solar",
     "copyName": "Copiar nombre",
-    "hint": "Ver en el mapa del sistema solar; clic derecho: fijar como destino en el juego"
+    "hint": "Ver en el mapa del sistema solar; clic derecho: fijar como destino en el juego",
+    "hintStarMap": "Ver en el mapa estelar; clic derecho: fijar como destino en el juego"
   },
   "outbound": {
     "title": "Abrir sitio web externo",

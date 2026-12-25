@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ExternalLink } from '@vicons/tabler';
 import IntelSecurity from './IntelSecurity.vue';
-import TypeImage from '@/shared/type/TypeImage.vue';
+import OutboundLink from '@/shared/link/OutboundLink.vue';
+import LocationLink from '@/shared/location/LocationLink.vue';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { recentRows, type RecentMode } from '../domain/ships';
 import type { Field } from '../domain/stats';
+import IntelShipIcon from './IntelShipIcon.vue';
 import IntelSection from './IntelSection.vue';
 import { intelRoute, zkillKillLink } from './route';
 import { useFormat } from './useFormat';
@@ -89,14 +93,22 @@ const victimName = (row: (typeof rows.value)[number]) => {
             <IntelSecurity
               v-if="securityOf(row.kill.solarSystemID) !== undefined"
               :security="securityOf(row.kill.solarSystemID)!"
+            />{{ ' ' }}
+            <LocationLink
+              star-map
+              :name="systemName(row.kill.solarSystemID)"
+              :system-id="row.kill.solarSystemID"
             />
-            {{ systemName(row.kill.solarSystemID) }}
           </td>
           <td>
             <span class="intel-line">
-              <TypeImage :typeid="row.kill.victim.shipTypeID" class="intel-ship" />
+              <IntelShipIcon :type-id="row.kill.victim.shipTypeID" />
               <span>
-                {{ typeName(row.kill.victim.shipTypeID) }}
+                <TypeLabel
+                  :type-id="row.kill.victim.shipTypeID"
+                  :name="typeName(row.kill.victim.shipTypeID)"
+                  :icon="false"
+                />
                 <router-link v-if="victimLink(row)" :to="victimLink(row)!" class="intel-block">
                   {{ victimName(row) }}
                 </router-link>
@@ -107,11 +119,7 @@ const victimName = (row: (typeof rows.value)[number]) => {
           <td>
             <template v-if="row.mine[0]">
               <span class="intel-line">
-                <TypeImage
-                  v-if="row.mine[0].shipTypeID"
-                  :typeid="row.mine[0].shipTypeID"
-                  class="intel-ship"
-                />
+                <IntelShipIcon v-if="row.mine[0].shipTypeID" :type-id="row.mine[0].shipTypeID" />
                 <span>
                   <router-link
                     v-if="row.mine[0].characterID"
@@ -120,7 +128,11 @@ const victimName = (row: (typeof rows.value)[number]) => {
                     {{ nameOf(row.mine[0].characterID) }}
                   </router-link>
                   <small v-if="row.mine[0].shipTypeID" class="intel-muted intel-block">
-                    {{ typeName(row.mine[0].shipTypeID) }}
+                    <TypeLabel
+                      :type-id="row.mine[0].shipTypeID"
+                      :name="typeName(row.mine[0].shipTypeID)"
+                      :icon="false"
+                    />
                     <template v-if="row.mine.length > 1">
                       · {{ $t('intel.recentMore', { count: row.mine.length - 1 }) }}
                     </template>
@@ -132,21 +144,22 @@ const victimName = (row: (typeof rows.value)[number]) => {
           </td>
           <td class="num">{{ row.kill.zkb ? isk(row.kill.zkb.totalValue) : '—' }}</td>
           <td class="num">{{ number(row.pilots) }}</td>
-          <td class="intel-links">
-            <a
-              :href="zkillKillLink(row.kill.killmailID)"
-              target="_blank"
-              rel="noopener noreferrer"
-              :title="$t('intel.openZkillKill')"
-              :aria-label="$t('intel.openZkillKill')"
-              >zK</a
-            >
-            <router-link
-              :to="{ name: 'battle-report', query: { kill: row.kill.killmailID } }"
-              :title="$t('intel.openBattleReport')"
-              :aria-label="$t('intel.openBattleReport')"
-              >BR</router-link
-            >
+          <td>
+            <span class="intel-links">
+              <OutboundLink
+                class="intel-link-button"
+                :href="zkillKillLink(row.kill.killmailID)"
+                :title="$t('intel.openZkillKill')"
+              >
+                zKill <n-icon :component="ExternalLink" />
+              </OutboundLink>
+              <router-link
+                class="intel-link-button"
+                :to="{ name: 'battle-report', query: { kill: row.kill.killmailID } }"
+                :title="$t('intel.openBattleReport')"
+                >{{ $t('home.cards.br.title') }}</router-link
+              >
+            </span>
           </td>
         </tr>
       </tbody>
@@ -162,10 +175,32 @@ const victimName = (row: (typeof rows.value)[number]) => {
 .intel-loss td:nth-child(5) {
   color: var(--danger, #d03050);
 }
+.intel-recent td {
+  vertical-align: middle;
+}
 .intel-links {
-  white-space: nowrap;
   display: flex;
+  justify-content: flex-end;
   gap: var(--s4);
+}
+a.intel-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 28px;
+  padding: 0 var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r2, 4px);
+  color: inherit;
+  font-size: var(--t-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.intel-link-button:hover,
+a.intel-link-button:focus-visible {
+  border-color: var(--accent);
+  background: var(--hover, rgba(128, 128, 128, 0.15));
+  color: var(--accent);
 }
 .intel-recent th.num,
 .intel-recent td.num {

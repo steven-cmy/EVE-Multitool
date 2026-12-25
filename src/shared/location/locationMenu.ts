@@ -32,6 +32,23 @@ export const placeRoute = ({ systemId, locationId }: Omit<PlaceRef, 'name'>) =>
       }
     : undefined;
 
+/** 虫洞从这个 ID 开始，星图里只有 3D 才画 */
+const FIRST_WORMHOLE_ID = 31_000_000;
+/** 深渊等特殊空间从这个 ID 开始，星图不画 */
+const FIRST_HIDDEN_ID = 32_000_000;
+
+/** 在星图里选中这个星系；星图没有的星系返回 undefined */
+export const starMapRoute = (systemId: number | undefined) =>
+  systemId && systemId < FIRST_HIDDEN_ID
+    ? {
+        name: 'map',
+        query: {
+          system: String(systemId),
+          ...(systemId >= FIRST_WORMHOLE_ID ? { view: '3d' } : {}),
+        },
+      }
+    : undefined;
+
 /** 发给游戏的目的地：优先空间站或建筑本身，建筑发不成时用 `fallback` 的星系；天体只能发星系 */
 export const placeDestination = ({
   systemId,

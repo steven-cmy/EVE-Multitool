@@ -15,10 +15,11 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
-import { openLocationMenu, placeDestination, placeRoute } from './locationMenu';
+import { openLocationMenu, placeDestination, placeRoute, starMapRoute } from './locationMenu';
 
 /**
  * 全站统一的地点名：点开是星系内地图里的对应实体，右键可以设为游戏目的地。
+ * 只有星系的列表用 `star-map`，点开在星图里选中这个星系。
  * 玩家建筑不在地图里，打开它所在的星系；连星系都不知道时只有右键菜单。
  */
 const props = defineProps<{
@@ -27,12 +28,16 @@ const props = defineProps<{
   /** NPC 空间站、玩家建筑或天体 */
   locationId?: number;
   newTab?: boolean;
+  /** 点开星图，不是星系内地图 */
+  starMap?: boolean;
 }>();
 
 const i18n = useI18n();
-const route = computed(() => placeRoute(props));
+const route = computed(() =>
+  props.starMap ? starMapRoute(props.systemId) : placeRoute(props),
+);
 const title = computed(() =>
-  route.value ? `${props.name}\n${i18n.t('place.hint')}` : props.name,
+  route.value ? `${props.name}\n${i18n.t(props.starMap ? 'place.hintStarMap' : 'place.hint')}` : props.name,
 );
 
 const onMenu = (event: MouseEvent) => {

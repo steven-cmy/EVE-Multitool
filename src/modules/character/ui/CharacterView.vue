@@ -6,6 +6,7 @@ import { KIND_SCOPE } from '@/core/esi/characterData';
 import { characterPortraitUrl, useTokenStore } from '@/core/sso/TokenStore';
 import { KINDS, useCharacterStore } from '@/modules/character/store/CharacterStore';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 
 const { t, locale } = useI18n();
 const tokens = useTokenStore();
@@ -70,7 +71,7 @@ const reloginQuery = () => ({
       <header class="who">
         <img :src="characterPortraitUrl(character.id, 128)" alt="" width="64" height="64" />
         <div>
-          <strong>{{ character.name }}</strong>
+          <strong><EntityLink kind="character" :id="character.id" :name="character.name" /></strong>
           <p class="hint">{{ t('character.hint') }}</p>
         </div>
       </header>

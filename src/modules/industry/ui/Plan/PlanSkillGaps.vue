@@ -2,6 +2,7 @@
 /** 技能不够的提示：每个技能一条，影响的任务可以展开看 */
 import { useI18n } from 'vue-i18n';
 import type { SkillGaps, SkillShort } from '@/modules/industry/domain/plan/skillGaps';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{ gaps: SkillGaps; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
@@ -21,7 +22,7 @@ const productsText = (skill: SkillShort) =>
           <li v-for="skill in gaps[part]" :key="skill.typeID">
             <details>
               <summary>
-                <b>{{ nameOf(skill.typeID) }}</b> {{ i18n.t('plan.skills.need', { n: skill.level }) }} · {{ levels(skill.lacking) }} · {{ i18n.t('plan.skills.jobs', { n: skill.jobs, kinds: skill.products.length }) }}
+                <b><TypeLabel :type-id="skill.typeID" :name="nameOf(skill.typeID)" :icon="false" /></b> {{ i18n.t('plan.skills.need', { n: skill.level }) }} · {{ levels(skill.lacking) }} · {{ i18n.t('plan.skills.jobs', { n: skill.jobs, kinds: skill.products.length }) }}
               </summary>
               <p v-if="skill.capable.length" class="bp-note">{{ i18n.t(part === 'blocked' ? 'plan.skills.capableBlocked' : 'plan.skills.capable', { names: skill.capable.join(comma()) }) }}</p>
               <ul class="plan-skills-products">
@@ -36,7 +37,7 @@ const productsText = (skill: SkillShort) =>
       <summary>{{ i18n.t('plan.skills.slower', { n: gaps.slower.length }) }}</summary>
       <ul>
         <li v-for="skill in gaps.slower" :key="skill.typeID">
-          <b>{{ nameOf(skill.typeID) }}</b> {{ levels(skill.levels) }} · {{ skill.effects.map((effect) => i18n.t(`plan.skills.effect.${effect}`)).join(comma()) }}
+          <b><TypeLabel :type-id="skill.typeID" :name="nameOf(skill.typeID)" :icon="false" /></b> {{ levels(skill.levels) }} · {{ skill.effects.map((effect) => i18n.t(`plan.skills.effect.${effect}`)).join(comma()) }}
         </li>
       </ul>
     </details>

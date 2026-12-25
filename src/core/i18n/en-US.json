@@ -339,7 +339,8 @@
   "place": {
     "openMap": "Open solar system map",
     "copyName": "Copy name",
-    "hint": "View on the solar system map; right-click: set as in-game destination"
+    "hint": "View on the solar system map; right-click: set as in-game destination",
+    "hintStarMap": "View on the star map; right-click: set as in-game destination"
   },
   "outbound": {
     "title": "Open external website",

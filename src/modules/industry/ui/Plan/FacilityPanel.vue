@@ -4,6 +4,7 @@ import type { LoadedFacility } from '@/modules/industry/store/planFacility';
 import type { Activity, FacilityProfile } from '@/modules/industry/domain/plan/types';
 import { PLAN_ACTIVITIES, SITE_FACILITY_ID } from '@/modules/industry/domain/plan/state';
 import ProductionSiteCard from '@/modules/industry/ui/site/ProductionSiteCard.vue';
+import LocationLink from '@/shared/location/LocationLink.vue';
 
 /** 各活动用哪个设施：默认跟随和工业页共用的生产地点，也可以换成单独的设施档案。档案只列建筑类型匹配的（反应 = Athanor / Tatara，其余 = NPC / Raitaru / Azbel / Sotiyo） */
 const props = defineProps<{
@@ -45,7 +46,7 @@ const pct = (value: number) => `${(value * 100).toFixed(2).replace(/\.?0+$/, '')
         />
       </label>
       <p v-if="loaded[activity]" class="bp-note plan-facility-line">
-        {{ systemName(used[activity].systemID) }}
+        <LocationLink star-map :name="systemName(used[activity].systemID)" :system-id="used[activity].systemID" />
         · {{ i18n.t('plan.facility.costIndex') }} {{ pct(loaded[activity]!.costIndex) }}
         · {{ i18n.t('plan.facility.tax') }} {{ pct(loaded[activity]!.tax) }}
         · {{ i18n.t(`plan.facility.security.${loaded[activity]!.security}`) }}

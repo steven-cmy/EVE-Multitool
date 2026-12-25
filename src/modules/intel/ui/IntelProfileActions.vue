@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DeviceGamepad, ExternalLink } from '@vicons/tabler';
 import { openInformationWindow, openWindowFailure, OpenWindowError } from '@/core/esi/openWindow';
@@ -19,8 +19,17 @@ const busy = ref(false);
 const message = ref('');
 const needsLogin = ref(false);
 const scope = computed(() =>
-  [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(' '),
+  [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(
+    ' ',
+  ),
 );
+
+const dismiss = () => {
+  message.value = '';
+  needsLogin.value = false;
+};
+// 换到别的档案时收起
+watch(() => [props.kind, props.id], dismiss);
 
 /** 缺授权时只提示并给登录入口，到这一步才申请多出来的权限 */
 const open = async () => {
@@ -70,20 +79,31 @@ const open = async () => {
     >
       <n-icon :component="ExternalLink" />
     </a>
-    <button
-      type="button"
-      class="intel-icon-button"
-      :disabled="busy"
-      :title="$t('intel.openInGame')"
-      :aria-label="$t('intel.openInGame')"
-      @click="open"
-    >
-      <n-icon :component="DeviceGamepad" />
-    </button>
-    <span v-if="message" role="status" class="intel-actions-note intel-muted">{{ message }}</span>
-    <span v-if="needsLogin" class="intel-actions-note">
-      <SSOLogin :scope="scope" :character="tokens.activeCharacter?.id" size="small" />
-    </span>
+    <!-- 结果和授权说明放在弹窗里，不占标题栏的位置 -->
+    <n-popover trigger="manual" placement="bottom-end" :show="!!message" @clickoutside="dismiss">
+      <template #trigger>
+        <button
+          type="button"
+          class="intel-icon-button"
+          :disabled="busy"
+          :title="$t('intel.openInGame')"
+          :aria-label="$t('intel.openInGame')"
+          :aria-expanded="!!message"
+          @click="message ? dismiss() : open()"
+        >
+          <n-icon :component="DeviceGamepad" />
+        </button>
+      </template>
+      <div class="intel-actions-note" @keydown.esc="dismiss">
+        <p role="status">{{ message }}</p>
+        <SSOLogin
+          v-if="needsLogin"
+          :scope="scope"
+          :character="tokens.activeCharacter?.id"
+          size="small"
+        />
+      </div>
+    </n-popover>
   </span>
 </template>
 
@@ -92,8 +112,7 @@ const open = async () => {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex: none;
   gap: var(--s3);
 }
 .intel-icon-button {
@@ -117,6 +136,13 @@ const open = async () => {
   cursor: progress;
 }
 .intel-actions-note {
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s4);
+  max-width: min(320px, 80vw);
+}
+.intel-actions-note p {
+  margin: 0;
 }
 </style>

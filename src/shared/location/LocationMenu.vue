@@ -10,17 +10,14 @@
     @select="onSelect"
     @clickoutside="show = false"
   />
-  <div v-if="message || needsLogin" class="place-toast" role="status" data-popup>
-    <div class="place-toast-body">
-      <p v-if="message">{{ message }}</p>
-      <!-- 只有点了设置目的地而且缺授权时才请求写路点的权限 -->
-      <template v-if="needsLogin">
-        <p>{{ $t('waypoint.needScope') }}</p>
-        <SSOLogin :scope="scope" :character="character?.id" size="small" />
-      </template>
-    </div>
-    <n-button size="tiny" quaternary :aria-label="$t('outbound.cancel')" @click="dismiss">×</n-button>
-  </div>
+  <FloatingNotice v-if="message || needsLogin" @close="dismiss">
+    <p v-if="message">{{ message }}</p>
+    <!-- 只有点了设置目的地而且缺授权时才请求写路点的权限 -->
+    <template v-if="needsLogin">
+      <p>{{ $t('waypoint.needScope') }}</p>
+      <SSOLogin :scope="scope" :character="character?.id" size="small" />
+    </template>
+  </FloatingNotice>
 </template>
 
 <script setup lang="ts">
@@ -28,6 +25,7 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { copyText } from '@/shared/copyText';
+import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { useSendWaypoints } from '@/shared/waypoint/useSendWaypoints';
 import {
@@ -102,30 +100,3 @@ watch([message, sending, needsLogin], () => {
 watch(() => router.currentRoute.value.path, dismiss);
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
-
-<style scoped>
-.place-toast {
-  position: fixed;
-  bottom: var(--s6);
-  left: 50%;
-  z-index: 5000;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s4);
-  max-width: min(520px, 92vw);
-  padding: var(--s4) var(--s5);
-  border: 1px solid var(--line);
-  background: var(--panel);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 50%);
-  font-size: var(--t-sm);
-  transform: translateX(-50%);
-}
-.place-toast p {
-  margin: 0;
-}
-.place-toast-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-}
-</style>

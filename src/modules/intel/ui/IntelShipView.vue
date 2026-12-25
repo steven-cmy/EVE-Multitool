@@ -3,7 +3,9 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { WINDOW_DAYS } from '../domain/api';
 import type { EntityKind } from '../domain/stats';
@@ -66,7 +68,7 @@ const asOf = computed(() => ship.value.at);
       <div class="intel-head">
         <TypeImage :typeid="type" class="intel-ship-large" />
         <div>
-          <h2>{{ typeName(type) }}</h2>
+          <h2><TypeLabel :type-id="type" :name="typeName(type)" :icon="false" /></h2>
           <p class="intel-line">
             <IntelImage :id="id" :category="`${kind}s`" />
             <router-link :to="back">{{ nameOf(id) }}</router-link>
@@ -139,7 +141,9 @@ const asOf = computed(() => ship.value.at);
           <h3>{{ $t('intel.places') }}</h3>
           <ol class="intel-list">
             <li v-for="row in ship.data.systems" :key="row.id" class="intel-line">
-              <span class="intel-grow">{{ systemName(row.id) }}</span>
+              <span class="intel-grow">
+              <LocationLink star-map :name="systemName(row.id)" :system-id="row.id" />
+            </span>
               <span>{{ number(row.count) }}</span>
             </li>
           </ol>

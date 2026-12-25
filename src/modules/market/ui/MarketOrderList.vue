@@ -32,10 +32,10 @@
         <span class="spacer"></span>
       </div>
       <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
-      <div v-if="openNeedsLogin" class="order-open-login">
-        <p class="order-hint">{{ i18n.t('market.orderList.contract.needScope') }}</p>
+      <FloatingNotice v-if="openNeedsLogin" @close="openNeedsLogin = false">
+        <p>{{ i18n.t('market.orderList.contract.needScope') }}</p>
         <SSOLogin :scope="openScope" :character="tokens.activeCharacter?.id" size="small" />
-      </div>
+      </FloatingNotice>
       <p v-if="showStructureHint" class="order-hint">
         {{ i18n.t('market.orderList.structureHint') }}
         <RouterLink :to="{ name: 'sso-login', query: grantQuery }">
@@ -209,6 +209,7 @@ import {
   SCOPE_STRUCTURES,
 } from '@/core/esi/scopes';
 import { getContractOrders } from '@/core/backend/contracts';
+import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import { contractsToOrders, mergeContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
@@ -898,12 +899,6 @@ tr.is-npc td:first-child {
   width: 20px;
   height: 18px;
   padding: 0;
-}
-
-.order-open-login {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
 }
 
 .order-retry {
