@@ -68,7 +68,10 @@ const confirm = (event: MouseEvent) => {
 
 const close = () => {
   // 先让链接按原来的网址打开，再关弹窗
-  setTimeout(() => (pendingOutbound.value = undefined));
+  const href = pendingOutbound.value;
+  setTimeout(() => {
+    if (pendingOutbound.value === href) pendingOutbound.value = undefined;
+  });
 };
 </script>
 

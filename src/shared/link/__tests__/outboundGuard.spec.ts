@@ -80,7 +80,7 @@ describe('全站外链拦截', () => {
   });
 
   it('不勾选只打开这一次；上次的勾选不带到下一个网址', async () => {
-    press('https://example.com/a');
+    press('https://first.example/');
     await flushPromises();
     await dialog.findComponent(NCheckbox).trigger('click');
     pendingOutbound.value = undefined;
