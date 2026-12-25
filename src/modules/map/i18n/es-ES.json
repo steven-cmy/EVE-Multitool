@@ -72,7 +72,9 @@
       "npc1h": "Bajas de NPC, última hora",
       "notProvided": "ESI no ofrece datos de este espacio",
       "openSystemMap": "Abrir mapa del sistema solar",
-      "openWormhole": "Abrir los datos del agujero de gusano"
+      "openWormhole": "Abrir los datos del agujero de gusano",
+      "more": "Mostrar más",
+      "less": "Mostrar menos"
     },
     "actions": {
       "from": "Salir de aquí",
@@ -416,7 +418,8 @@
       },
       "constellation": "Nombres de constelaciones",
       "system": "Nombres de sistemas solares",
-      "note": "Los nombres de constelaciones y sistemas aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre."
+      "note": "Los nombres de constelaciones, sistemas y puntos de referencia aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre.",
+      "landmark": "Nombres de puntos de referencia"
     },
     "camp": {
       "kinds": {
@@ -536,6 +539,26 @@
       "waypoints": "El piloto automático del juego elige la ruta según los ajustes del cliente. Envía al juego cada próximo sistema con portal para que siga esta ruta.",
       "list": "Quedan: {gates} portales, {jumps} saltos",
       "note": "La ESI solo indica el sistema actual, no el avance del warp ni el estado del piloto automático. La cuenta atrás dentro de un sistema es una estimación y se corrige al entrar en el siguiente. La llegada es al entrar en el sistema de destino. Se incluye el acercamiento del piloto automático al portal, pero no su retardo de reacción, porque no hay un dato fiable."
+    },
+    "landmark": {
+      "title": "Punto de referencia",
+      "flatNote": "La SDE solo tiene coordenadas 3D, así que la posición en el mapa 2D se estima a partir de los sistemas cercanos."
+    },
+    "group": {
+      "label": "Agrupar",
+      "system": "Sistema",
+      "constellation": "Constelación",
+      "region": "Región",
+      "note": "Cada constelación o región se dibuja como un punto; haz clic para desplegarla. La zona seleccionada, los sistemas de la ruta y los que están al alcance de salto siempre se dibujan por separado.",
+      "merge": {
+        "sum": "Puntos agrupados: total",
+        "average": "Puntos agrupados: promedio",
+        "ratio": "Puntos agrupados: proporción de las bajas totales",
+        "most": "Puntos agrupados: quien tiene más sistemas",
+        "first": "Puntos agrupados: el primer tipo de la leyenda",
+        "last": "Puntos agrupados: nivel más alto",
+        "camp": "Puntos agrupados: campeo más activo"
+      }
     }
   }
 }

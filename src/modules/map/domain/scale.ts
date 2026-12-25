@@ -19,6 +19,10 @@ export function killScale(values: Iterable<number>, floor = 1): ScaleStep[] {
   return mins.map((min, i) => ({ min, color: COLORS[i]! }));
 }
 
+/** 在第几档，0 表示不到最低一档 */
+export const scaleStep = (steps: ScaleStep[], value: number): number =>
+  steps.filter((step) => value >= step.min).length;
+
 export const scaleColor = (steps: ScaleStep[], count: number, none: string): string => {
   let color = none;
   for (const step of steps) if (count >= step.min) color = step.color;

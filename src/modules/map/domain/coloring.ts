@@ -22,8 +22,16 @@ export interface ColoringData {
   values?: ReadonlyMap<number, number>;
 }
 
+/**
+ * 合并成一个星座或星域时怎么算（说明用 i18n 键 `map.group.merge.<merge>`）：
+ * 合计、平均、按合计的击杀数重算倍数；分类的取占星系最多的一类，或图例里最前、最后的一类
+ */
+export type Merge = 'sum' | 'average' | 'ratio' | 'most' | 'first' | 'last';
+
 export interface Coloring {
   id: string;
+  /** 不写表示同一个星座或星域里的星系颜色本来就相同 */
+  merge?: Merge;
   /** 需要先加载的数据源（见 sources.ts）；击杀数由页面按所选时间段另取，用 `counts` 声明 */
   needs?: (SourceKey | 'counts')[];
   /** 同一种着色的几个取值（下拉里的子选项，名称用 i18n 键 `map.variant.<id>.<变体>`），第一个是默认 */
@@ -65,12 +73,14 @@ const compactIsk = (value: number) => formatCompactPrice(value);
 export const COLORINGS: Coloring[] = [
   {
     id: 'security',
+    merge: 'average',
     color: (s) => securityColor(s.security),
     legend: [1, 0.7, 0.5, 0.4, 0.1, 0].map((v) => [securityColor(v), v.toFixed(1)]),
   },
   { id: 'region', color: (s) => hashColor(s.regionID) },
   {
     id: 'sovereignty',
+    merge: 'most',
     needs: ['sovereignty'],
     color: (s, { sources }) => {
       const owner = sources.sovereignty?.get(s.id);
@@ -85,6 +95,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'incursions',
+    merge: 'first',
     needs: ['incursions'],
     color: (s, { sources }) => {
       const row = sources.incursions?.get(s.id);
@@ -98,6 +109,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'factionWarfare',
+    merge: 'most',
     needs: ['factionWarfare'],
     color: (s, { sources }) => {
       const row = sources.factionWarfare?.get(s.id);
@@ -115,6 +127,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'sovCampaigns',
+    merge: 'first',
     needs: ['sovCampaigns'],
     color: (s, { sources }) => {
       const type = sources.sovCampaigns?.get(s.id)?.[0]?.type;
@@ -124,6 +137,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'sovWindow',
+    merge: 'first',
     needs: ['sovereignty'],
     color: (s, { sources }) => {
       const window = sources.sovereignty?.get(s.id)?.vulnerability;
@@ -148,6 +162,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'sovDevelopment',
+    merge: 'last',
     needs: ['sovereignty'],
     variants: ['military', 'industrial', 'strategic'],
     color: (s, { sources, variant }) => {
@@ -158,6 +173,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'industry',
+    merge: 'average',
     needs: ['industry'],
     variants: [
       'manufacturing',
@@ -180,6 +196,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'planetTypes',
+    merge: 'sum',
     needs: ['planetTypes'],
     variants: [...PLANET_KEYS],
     values: (sources, variant) => {
@@ -194,6 +211,7 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'activity',
+    merge: 'sum',
     needs: ['kills', 'jumps'],
     variants: ['ships', 'pods', 'npc', 'jumps'],
     values: (sources, variant) => {
@@ -209,6 +227,7 @@ export const COLORINGS: Coloring[] = [
   {
     // 近 24 小时或 7 天损失的 ISK（后端 /v1/kills/heat）；数值由页面给
     id: 'killValue',
+    merge: 'sum',
     variants: ['24', '168'],
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...valueLegend(scale ?? [], (v) => compactIsk(v))],
@@ -216,11 +235,13 @@ export const COLORINGS: Coloring[] = [
   {
     // 近 24 小时击杀数相对 7 天日均的倍数（后端 /v1/kills/heat）；数值由页面给
     id: 'killTrend',
+    merge: 'ratio',
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '—'], ...valueLegend(scale ?? [], (v) => `×${v.toFixed(1)}`)],
   },
   {
     id: 'mine',
+    merge: 'sum',
     // 数值由页面按登录角色的财产给（useHoldings），这里只管上色
     variants: [...HOLDING_KINDS],
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
@@ -233,14 +254,37 @@ export const COLORINGS: Coloring[] = [
   },
   {
     id: 'entity',
+    merge: 'sum',
     // 数值由页面按所选角色、军团或联盟给（EntityHeat），这里只管上色
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
   {
     id: 'kills',
+    merge: 'sum',
     needs: ['counts'],
     color: (s, { counts, scale }) => scaleColor(scale ?? [], counts?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
 ];
+
+/** 合并后的点的颜色。数值型的，`data` 里已经有按星座、星域合并好的数值（见 grouping.ts） */
+export function groupColor(
+  coloring: Coloring,
+  group: MapSystem,
+  members: readonly MapSystem[],
+  data: ColoringData,
+): string {
+  const { merge, legend } = coloring;
+  if (merge !== 'most' && merge !== 'first' && merge !== 'last') return coloring.color(group, data);
+  const tally = new Map<string, number>();
+  for (const system of members) {
+    const color = coloring.color(system, data);
+    if (color !== DIM) tally.set(color, (tally.get(color) ?? 0) + 1);
+  }
+  if (!tally.size) return DIM;
+  if (merge === 'most') return [...tally].sort((a, b) => b[1] - a[1])[0]![0];
+  const order = (typeof legend === 'function' ? legend(data) : (legend ?? [])).map(([c]) => c);
+  const found = order.filter((color) => tally.has(color));
+  return (merge === 'first' ? found[0] : found[found.length - 1]) ?? DIM;
+}

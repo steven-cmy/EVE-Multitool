@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { layoutLabels, type LabelBox } from '../labelLayout';
+import { distanceFade, landmarkFade, layoutLabels, type LabelBox } from '../labelLayout';
 
 const box = (x: number, y: number, extra: Partial<LabelBox> = {}): LabelBox => ({
   x,
@@ -20,4 +20,12 @@ it('重叠时换位置，都放不下就不显示；一定要显示的照样放'
 });
 it('最多放这么多个', () => {
   expect(layoutLabels([box(0, 0), box(100, 0), box(200, 0)], 2)).toHaveLength(2);
+});
+
+it('3D 里越远越暗，焦点附近不变暗；地标缩小时淡出', () => {
+  expect(distanceFade(20, 25)).toBe(1);
+  expect(distanceFade(27, 25)).toBe(1);
+  expect(distanceFade(50, 25)).toBeGreaterThan(distanceFade(75, 25));
+  expect(distanceFade(9999, 25)).toBe(0.18);
+  expect([1, 5, 40].map(landmarkFade)).toEqual([0, 0.5, 1]);
 });

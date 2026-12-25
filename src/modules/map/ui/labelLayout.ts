@@ -8,6 +8,8 @@ export interface LabelBox {
   height: number;
   /** 依次尝试的位置 */
   places: readonly LabelPlacement[];
+  /** 离点的中心多远；点画得比平常大时给 */
+  gap?: number;
   /** 一定要显示：没有空位时放在第一个位置 */
   forced?: boolean;
 }
@@ -23,11 +25,19 @@ const DOT_GAP = 7;
 const GAP = 3;
 
 const corner = (box: LabelBox, place: LabelPlacement): [left: number, top: number] => {
-  if (place === 'right') return [box.x + DOT_GAP + 1, box.y - box.height / 2];
+  const gap = box.gap ?? DOT_GAP;
+  if (place === 'right') return [box.x + gap + 1, box.y - box.height / 2];
   const left = box.x - box.width / 2;
   if (place === 'center') return [left, box.y - box.height / 2];
-  return [left, place === 'below' ? box.y + DOT_GAP : box.y - DOT_GAP - box.height];
+  return [left, place === 'below' ? box.y + gap : box.y - gap - box.height];
 };
+
+/** 3D 里文字离镜头多远就多暗；和焦点一样近的不变暗，最远的也还看得见 */
+export const distanceFade = (distance: number, focus: number): number =>
+  Math.max(0.18, Math.min(1, (1.1 * focus) / distance) ** 1.5);
+
+/** 地标名称随缩放淡出：`zoom` 是一光年多少像素 */
+export const landmarkFade = (zoom: number): number => Math.min(1, Math.max(0, (zoom - 3) / 4));
 
 export function layoutLabels(boxes: Iterable<LabelBox>, limit: number): PlacedLabel[] {
   const placed: PlacedLabel[] = [];
