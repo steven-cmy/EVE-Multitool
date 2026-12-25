@@ -75,8 +75,6 @@
       "notProvided": "ESI liefert für diesen Raum keine Daten",
       "openSystemMap": "Sonnensystemkarte öffnen",
       "openWormhole": "Wurmloch-Infos öffnen",
-      "more": "Mehr anzeigen",
-      "less": "Weniger anzeigen",
       "claimed": "Beansprucht seit"
     },
     "actions": {
@@ -368,16 +366,17 @@
       "filter": "Nach Name oder Typ filtern",
       "distanceFrom": "Entfernungen gemessen ab {name}.",
       "noMatch": "Keine Treffer.",
-      "whole": "Ganzes System",
-      "top": "Draufsicht",
       "labels": "Namen",
       "failed": "Das Sonnensystem konnte nicht geladen werden. Prüfe deine Verbindung.",
       "missing": "Es gibt kein Sonnensystem mit dieser ID.",
       "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
       "loading": "Himmelskörper werden geladen…",
-      "hint": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
+      "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
+      "notShown": "Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "options": "Anzeigeoptionen",
+      "here": "Sonnensystem deines Charakters öffnen",
       "tabs": {
-        "body": "Auswahl",
         "list": "Objekte",
         "system": "Sonnensystem"
       },
@@ -397,7 +396,6 @@
       "copyName": "Systemnamen kopieren"
     },
     "panels": {
-      "label": "Bereich der Sternenkarte",
       "hide": "Bereich einklappen",
       "show": "Bereich ausklappen"
     },

@@ -3,20 +3,15 @@
   <div v-else class="detail">
     <div class="head">
       <h2>{{ system.name }} <SecurityTag :security="system.security" /></h2>
-      <router-link
-        v-if="!inSystemMap"
-        v-slot="{ href, navigate }"
-        :to="{ name: 'system-map', params: { id: system.id } }"
-        custom
-      >
+      <router-link v-slot="{ href, navigate }" :to="otherMap.to" custom>
         <a
           class="map-link"
           :href="href"
-          :title="$t('map.detail.openSystemMap')"
-          :aria-label="$t('map.detail.openSystemMap')"
-          data-test="open-system-map"
+          :title="otherMap.label"
+          :aria-label="otherMap.label"
+          data-test="other-map"
           @click="navigate"
-          ><GameIcon name="solar-system" :size="24"
+          ><GameIcon :name="inSystemMap ? 'layout-system' : 'solar-system'" :size="24"
         /></a>
       </router-link>
     </div>
@@ -60,7 +55,6 @@
     <n-space size="small">
       <n-button size="tiny" @click="emit('from', system.id)">{{ $t('map.actions.from') }}</n-button>
       <n-button size="tiny" @click="emit('via', system.id)">{{ $t('map.actions.via') }}</n-button>
-      <n-button size="tiny" @click="emit('to', system.id)">{{ $t('map.actions.to') }}</n-button>
       <n-button size="tiny" @click="emit('avoid', system.id)">{{
         $t('map.actions.avoid')
       }}</n-button>
@@ -124,6 +118,7 @@ import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
 import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
+import { starMapOf } from '../domain/starMapLink';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
@@ -144,7 +139,7 @@ const props = defineProps<{
   universe: Universe;
   graph: GateGraph;
   systemId?: number;
-  /** 已经在星系内地图里了，不再显示去那里的链接 */
+  /** 已经在星系内地图里了：地图图标改为通往星图 */
   inSystemMap?: boolean;
   lang: string;
   sovereignty?: ReadonlyMap<number, Sovereignty>;
@@ -169,7 +164,6 @@ const emit = defineEmits<{
   select: [id: number];
   from: [id: number];
   via: [id: number];
-  to: [id: number];
   avoid: [id: number];
   mark: [id: number, mark: SystemMark | undefined];
   /** 在星图上看整个星域或星座 */
@@ -202,6 +196,18 @@ const system = computed(() =>
 );
 /** ESI 的击杀和跳跃统计不含虫洞空间，不能当成 0 */
 const unlisted = computed(() => (props.systemId ?? 0) >= FIRST_UNKNOWN_SPACE_ID);
+/** 星图和星系内地图互相通往 */
+const otherMap = computed(() =>
+  props.inSystemMap
+    ? {
+        to: starMapOf(props.systemId!, system.value?.flat),
+        label: i18n.t('map.local.showOnMap'),
+      }
+    : {
+        to: { name: 'system-map', params: { id: props.systemId } },
+        label: i18n.t('map.detail.openSystemMap'),
+      },
+);
 const neighbours = computed(() =>
   (props.graph.get(props.systemId ?? 0) ?? []).flatMap(
     (id) => props.universe.systems.get(id) ?? [],
@@ -442,7 +448,7 @@ dd {
   flex-direction: column;
   gap: var(--s3);
   padding-top: var(--s3);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .mark {
   display: flex;
@@ -458,7 +464,7 @@ dd {
 }
 .neighbours button {
   background: var(--panel-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 4px;
   color: inherit;
   cursor: pointer;

@@ -612,7 +612,7 @@ const reason = (leg: RouteLeg) =>
   flex-direction: column;
   gap: var(--s2);
   padding: var(--s2) 0;
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--line);
 }
 .find h3 {
   margin: 0;

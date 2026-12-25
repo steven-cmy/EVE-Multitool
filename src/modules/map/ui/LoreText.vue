@@ -1,56 +1,28 @@
 <template>
-  <div>
-    <EveHtml ref="content" :id="id" :text="text" class="text" :class="{ short: !open }" />
-    <button
-      v-if="long"
-      type="button"
-      :aria-expanded="open"
-      :aria-controls="id"
-      @click="open = !open"
-    >
-      {{ $t(open ? 'map.detail.less' : 'map.detail.more') }}
-    </button>
-  </div>
+  <EveHtml :text="text" class="lore" :class="{ whole }" />
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, useId, watch } from 'vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 
-/** 官方简介：先显示几行，长的可以展开 */
-const props = defineProps<{ text: string }>();
-const id = useId();
-const content = ref<InstanceType<typeof EveHtml>>();
-const open = ref(false);
-const long = ref(false);
-watch(
-  () => props.text,
-  async () => {
-    open.value = false;
-    await nextTick();
-    const el = content.value?.$el as HTMLElement | undefined;
-    long.value = !!el && el.scrollHeight > el.clientHeight + 1;
-  },
-  { immediate: true },
-);
+/** 官方简介，放在框里；长的在框里滚动 */
+defineProps<{
+  text: string;
+  /** 下面没有别的内容：全部显示 */
+  whole?: boolean;
+}>();
 </script>
 
 <style scoped>
-.text {
+.lore {
+  max-height: 11em;
+  overflow-y: auto;
+  padding: var(--s3);
   white-space: pre-line;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
 }
-.short {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-}
-button {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--accent);
-  cursor: pointer;
+.lore.whole {
+  max-height: none;
 }
 </style>

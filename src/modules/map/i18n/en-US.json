@@ -75,8 +75,6 @@
       "notProvided": "Not provided by ESI for this space",
       "openSystemMap": "Open solar system map",
       "openWormhole": "Open wormhole details",
-      "more": "Show more",
-      "less": "Show less",
       "claimed": "Claimed since"
     },
     "actions": {
@@ -368,16 +366,17 @@
       "filter": "Filter by name or type",
       "distanceFrom": "Distances are measured from {name}.",
       "noMatch": "Nothing matches.",
-      "whole": "Whole system",
-      "top": "Top view",
       "labels": "Names",
       "failed": "The solar system could not be loaded. Check your connection.",
       "missing": "There is no solar system with this ID.",
       "incomplete": "{count} records could not be loaded, so some objects may be missing.",
       "loading": "Loading celestials…",
-      "hint": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Moons, belts and stations appear as you zoom in on a planet. Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
+      "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
+      "notShown": "Player structures, wrecks and signatures are not in the static data and are not shown.",
+      "options": "Display options",
+      "here": "Open the system your character is in",
       "tabs": {
-        "body": "Selected",
         "list": "Objects",
         "system": "System"
       },
@@ -397,7 +396,6 @@
       "copyName": "Copy system name"
     },
     "panels": {
-      "label": "Star map panel",
       "hide": "Collapse panel",
       "show": "Expand panel"
     },

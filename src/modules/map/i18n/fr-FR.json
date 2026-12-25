@@ -75,8 +75,6 @@
       "notProvided": "ESI ne fournit pas de données pour cet espace",
       "openSystemMap": "Ouvrir la carte du système solaire",
       "openWormhole": "Ouvrir la fiche du trou de ver",
-      "more": "Afficher plus",
-      "less": "Afficher moins",
       "claimed": "Revendiqué depuis"
     },
     "actions": {
@@ -368,16 +366,17 @@
       "filter": "Filtrer par nom ou type",
       "distanceFrom": "Distances mesurées depuis {name}.",
       "noMatch": "Aucun résultat.",
-      "whole": "Système entier",
-      "top": "Vue de dessus",
       "labels": "Noms",
       "failed": "Le système solaire n’a pas pu être chargé. Vérifiez votre connexion.",
       "missing": "Aucun système solaire ne porte cet ID.",
       "incomplete": "{count} entrées n’ont pas pu être chargées, des objets peuvent manquer.",
       "loading": "Chargement des corps célestes…",
-      "hint": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les lunes, ceintures et stations apparaissent en zoomant sur une planète. Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
+      "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
+      "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
+      "notShown": "Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
+      "options": "Options d’affichage",
+      "here": "Ouvrir le système où se trouve votre personnage",
       "tabs": {
-        "body": "Sélection",
         "list": "Objets",
         "system": "Système"
       },
@@ -397,7 +396,6 @@
       "copyName": "Copier le nom du système"
     },
     "panels": {
-      "label": "Panneau de la carte stellaire",
       "hide": "Réduire le panneau",
       "show": "Déployer le panneau"
     },

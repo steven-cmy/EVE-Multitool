@@ -51,6 +51,7 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
+import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from './mapPointer';
 import { displaySecurity } from '@/shared/route/security';
 import { arcPoints } from './arc';
@@ -467,6 +468,7 @@ export class StarMap {
     overlay.addEventListener('wheel', this.passWheel, { passive: false });
     container.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
     container.addEventListener('pointerdown', this.pinch, { capture: true });
+    container.addEventListener('keydown', this.keyDown);
     this.motion?.addEventListener?.('change', this.motionChanged);
     if (typeof IntersectionObserver === 'function') {
       this.visibility = new IntersectionObserver(([entry]) => {
@@ -509,6 +511,35 @@ export class StarMap {
   /** 触屏双指缩放和按住中键拖动用平常的方向 */
   private pinch = () => {
     if (this.controls) this.controls.zoomSpeed = 1;
+  };
+  private keyDown = (event: KeyboardEvent) => {
+    const { controls } = this;
+    const key = controls && mapKey(event);
+    if (!key) return;
+    event.preventDefault();
+    this.finishMoves();
+    const { camera, ortho } = this;
+    const offset = camera.position.clone().sub(controls.target);
+    if ('move' in key) {
+      const [x, y] = key.move;
+      if (this.mode === '3d') {
+        const at = new Spherical().setFromVector3(offset);
+        at.theta -= x * KEY_TURN * 0.006;
+        at.phi -= y * KEY_TURN * 0.006;
+        offset.setFromSpherical(at.makeSafe());
+      } else {
+        const step = KEY_PAN / this.pixelsPerLightYear();
+        controls.target.add(new Vector3(x * step, -y * step, 0));
+      }
+    } else if (this.mode === '3d') {
+      offset.setLength(Math.max(controls.minDistance, offset.length() * key.zoom));
+    } else {
+      ortho.zoom = Math.min(Math.max(ortho.zoom / key.zoom, controls.minZoom), controls.maxZoom);
+      ortho.updateProjectionMatrix();
+    }
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+    this.requestRender();
   };
   private motionChanged = () => this.requestRender();
 
@@ -1756,6 +1787,7 @@ export class StarMap {
     this.overlay.removeEventListener('contextmenu', this.blockMenu);
     this.overlay.removeEventListener('wheel', this.passWheel);
     this.container.removeEventListener('wheel', this.turnWheel, { capture: true });
+    this.container.removeEventListener('keydown', this.keyDown);
     this.container.removeEventListener('pointerdown', this.pinch, { capture: true });
     this.detach();
     this.renderer.dispose();

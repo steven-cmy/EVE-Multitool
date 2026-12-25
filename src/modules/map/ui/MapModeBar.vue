@@ -120,7 +120,7 @@ const toggle = (next: ModeGroupID) => {
   max-width: min(480px, calc(100vw - 32px));
   padding: var(--s2);
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 /* 浮在上面，打开时旁边的按钮不动 */
 .list {
@@ -133,7 +133,7 @@ const toggle = (next: ModeGroupID) => {
   overflow-y: auto;
   padding: var(--s2);
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 .list p {
   margin: 0 0 var(--s1);
