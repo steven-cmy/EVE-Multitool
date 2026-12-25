@@ -72,7 +72,9 @@
       "npc1h": "NPC-Abschüsse, letzte Stunde",
       "notProvided": "ESI liefert für diesen Raum keine Daten",
       "openSystemMap": "Sonnensystemkarte öffnen",
-      "openWormhole": "Wurmloch-Infos öffnen"
+      "openWormhole": "Wurmloch-Infos öffnen",
+      "more": "Mehr anzeigen",
+      "less": "Weniger anzeigen"
     },
     "actions": {
       "from": "Hier starten",
@@ -416,7 +418,8 @@
       },
       "constellation": "Konstellationsnamen",
       "system": "Sonnensystemnamen",
-      "note": "Konstellations- und Systemnamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen."
+      "note": "Konstellations-, System- und Landmarkennamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen.",
+      "landmark": "Namen der Landmarken"
     },
     "camp": {
       "kinds": {
@@ -536,6 +539,10 @@
       "waypoints": "Der Autopilot im Spiel wählt die Route nach den Einstellungen des Clients. Sende jedes kommende Torsystem ans Spiel, damit er dieser Route folgt.",
       "list": "Übrig: {gates} Tore, {jumps} Sprünge",
       "note": "Die ESI liefert nur das aktuelle System, weder Warpfortschritt noch Autopilotstatus. Der Countdown im System ist geschätzt und wird beim Eintritt ins nächste korrigiert. Ankunft heißt Eintritt ins Zielsystem. Der Anflug des Autopiloten ans Tor ist enthalten, seine Reaktionsverzögerung nicht, da verlässliche Werte fehlen."
+    },
+    "landmark": {
+      "title": "Landmarke",
+      "flatNote": "Die SDE enthält nur 3D-Koordinaten, daher ist die Position auf der 2D-Karte aus nahen Systemen geschätzt."
     }
   }
 }

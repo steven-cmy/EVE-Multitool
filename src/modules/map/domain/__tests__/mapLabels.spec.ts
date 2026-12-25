@@ -29,7 +29,12 @@ const neighbours = regionNeighbours(
 describe('星图名称设置', () => {
   it('存下来再读回；坏数据用默认', () => {
     let saved = '';
-    const value = { region: 'neighbours', constellation: false, system: true } as const;
+    const value = {
+      region: 'neighbours',
+      constellation: false,
+      system: true,
+      landmark: false,
+    } as const;
     saveLabelSettings(value, { setItem: (_, text) => void (saved = text) });
     expect(loadLabelSettings({ getItem: () => saved })).toEqual(value);
     expect(loadLabelSettings({ getItem: () => '{' })).toEqual(DEFAULT_LABELS);

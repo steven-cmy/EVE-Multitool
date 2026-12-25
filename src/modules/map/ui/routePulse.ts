@@ -1,4 +1,4 @@
-/** 路线上移动的光点（纯函数）：把路线当成一条折线，按走过的长度取位置 */
+/** 路线上移动的亮光（纯函数）：把路线当成一条折线，按走过的长度取位置 */
 export type RoutePoint = readonly [number, number, number];
 
 export interface RoutePath {
@@ -38,28 +38,54 @@ export function pointAt(path: RoutePath, distance: number): RoutePoint {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
-/** 每个光点拖着这么多个渐暗的点 */
-export const TAIL = 14;
-const TAIL_SECONDS = 0.16;
+/** 每段亮光从头到尾分成这么多截，逐截变暗 */
+export const TAIL = 10;
+const TAIL_SECONDS = 0.3;
 
 /** 走完全程几秒：跳数越多越久，但不拖沓 */
 export const lapSeconds = (hops: number): number => Math.min(5, Math.max(1.2, 0.6 + hops * 0.12));
-/** 长路线上同时有几个光点 */
+/** 长路线上同时有几段亮光 */
 export const pulseCount = (hops: number): number => Math.min(4, Math.max(1, Math.ceil(hops / 12)));
 
-/** 某一时刻所有点离起点多远、多亮（0–1）；还没出发的尾巴亮度为 0 */
-export function pulseDots(path: RoutePath, seconds: number): { distance: number; light: number }[] {
+/** 线上变亮的一截：从离起点 from 到 to，两端各多亮（0–1）；不跨过拐点 */
+export interface Glow {
+  segment: number;
+  from: number;
+  to: number;
+  fromLight: number;
+  toLight: number;
+}
+
+/** 最多同时有几截，用来一次分配好缓冲区 */
+export const maxGlows = (hops: number): number => pulseCount(hops) * (TAIL + hops);
+
+/** 某一时刻线上变亮的各截；头最亮，往后渐暗 */
+export function pulseGlows(path: RoutePath, seconds: number): Glow[] {
   const hops = path.points.length - 1;
   const lap = lapSeconds(hops);
   const count = pulseCount(hops);
-  const out: { distance: number; light: number }[] = [];
+  const tail = (TAIL_SECONDS / lap) * path.total;
+  const out: Glow[] = [];
   for (let pulse = 0; pulse < count; pulse++) {
-    const head = (seconds / lap + pulse / count) % 1;
-    for (let i = 0; i < TAIL; i++) {
-      const at = head - (i / TAIL) * (TAIL_SECONDS / lap);
+    const head = ((seconds / lap + pulse / count) % 1) * path.total;
+    const end = Math.max(0, head - tail);
+    const light = (at: number) => Math.max(0, 1 - (head - at) / tail) ** 1.6;
+    const cuts = [
+      ...Array.from({ length: TAIL + 1 }, (_, i) => head - (i / TAIL) * tail),
+      ...path.lengths,
+    ]
+      .filter((at) => at > end && at < head)
+      .concat(end, head)
+      .sort((a, b) => a - b);
+    for (let i = 1; i < cuts.length; i++) {
+      const [from, to] = [cuts[i - 1]!, cuts[i]!];
+      if (to - from < path.total * 1e-9) continue;
       out.push({
-        distance: Math.max(0, at) * path.total,
-        light: at < 0 ? 0 : (1 - i / TAIL) ** 1.6,
+        segment: segmentAt(path, (from + to) / 2),
+        from,
+        to,
+        fromLight: light(from),
+        toLight: light(to),
       });
     }
   }

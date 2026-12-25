@@ -72,7 +72,9 @@
       "npc1h": "NPC kills, last hour",
       "notProvided": "Not provided by ESI for this space",
       "openSystemMap": "Open solar system map",
-      "openWormhole": "Open wormhole details"
+      "openWormhole": "Open wormhole details",
+      "more": "Show more",
+      "less": "Show less"
     },
     "actions": {
       "from": "Start here",
@@ -416,7 +418,8 @@
       },
       "constellation": "Constellation names",
       "system": "Solar system names",
-      "note": "Constellation and system names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names."
+      "note": "Constellation, system and landmark names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names.",
+      "landmark": "Landmark names"
     },
     "camp": {
       "kinds": {
@@ -536,6 +539,10 @@
       "waypoints": "The in-game autopilot picks its route from the client’s own settings. Send every upcoming gate system to the game to make it follow this route.",
       "list": "Left: {gates} gates, {jumps} jumps",
       "note": "ESI only reports the current system, not warp progress or autopilot status. The countdown within a system is an estimate and is corrected when you enter the next one. Arrival means entering the destination system. The autopilot’s approach to each gate is included; its own reaction delay is not, because there is no reliable figure."
+    },
+    "landmark": {
+      "title": "Landmark",
+      "flatNote": "The SDE has only 3D coordinates, so the position on the 2D map is estimated from nearby systems."
     }
   }
 }

@@ -17,6 +17,7 @@ import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
+import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
@@ -36,6 +37,8 @@ const POSITIONS_OUT_FILE = path.join(OUT_DIR, 'system-positions.json');
 const NPC_NULL_OUT_FILE = path.join(OUT_DIR, 'npc-null-systems.json');
 const POSITIONS_2D_OUT_FILE = path.join(OUT_DIR, 'system-positions-2d.json');
 const MAP_OUT_FILE = path.join(OUT_DIR, 'map-universe.json');
+const LANDMARKS_OUT_FILE = path.join(OUT_DIR, 'map-landmarks.json');
+const REGION_DESCRIPTIONS_OUT_FILE = path.join(OUT_DIR, 'region-descriptions.json');
 /** 跳跃引擎距离（光年）属性，和「跳跃引擎校正」技能每级的百分比加成属性 */
 const ATTRIBUTE_JUMP_RANGE = 867;
 const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
@@ -147,6 +150,7 @@ const shipGroupAttributes = [];
 const shipTypeAttributes = [];
 let capitalAttribute;
 const wormholesCollector = createWormholesCollector();
+const landmarksCollector = createLandmarksCollector();
 await readJsonl('dogmaAttributes', (record) => {
   wormholesCollector.addAttribute(record);
   if (/^canFitShipGroup\d+$/.test(record.name)) shipGroupAttributes.push(record.attributeID);
@@ -561,6 +565,7 @@ for await (const line of systemsReader) {
   }
   if (record.starID) starIDs.add(record.starID);
   wormholesCollector.addSystem(record);
+  landmarksCollector.addSystem(record);
   mapSystems.push([record.solarSystemID, record.constellationID ?? 0, record.factionID ?? 0]);
   const flat = record.position2D;
   if (record.solarSystemID < 31_000_000 && flat && [flat.x, flat.y].every((v) => typeof v === 'number')) {
@@ -603,6 +608,7 @@ const constellationFaction = new Map();
 const constellations = [];
 await readJsonl('mapConstellations', (record) => {
   wormholesCollector.addConstellation(record);
+  landmarksCollector.addConstellation(record);
   constellations.push([record.constellationID, record.regionID, record.name ?? {}]);
   if (record.factionID) constellationFaction.set(record.constellationID, record.factionID);
 });
@@ -611,6 +617,7 @@ const regionFaction = new Map();
 const regions = [];
 await readJsonl('mapRegions', (record) => {
   wormholesCollector.addRegion(record);
+  landmarksCollector.addRegion(record);
   regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
@@ -668,6 +675,21 @@ fs.writeFileSync(
 );
 console.log(
   `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
+);
+
+// 地标在星图画好后下载；星域简介较大，看星系详情时才下载
+await readJsonl('landmarks', (record) => landmarksCollector.addLandmark(record));
+const { landmarks, regions: regionDescriptions } = landmarksCollector.finish();
+fs.writeFileSync(
+  LANDMARKS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, landmarks }),
+);
+fs.writeFileSync(
+  REGION_DESCRIPTIONS_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, regions: regionDescriptions }),
+);
+console.log(
+  `[sde:index] wrote ${LANDMARKS_OUT_FILE} (${landmarks.length} landmarks) and ${REGION_DESCRIPTIONS_OUT_FILE} (${regionDescriptions.length} regions)`,
 );
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值

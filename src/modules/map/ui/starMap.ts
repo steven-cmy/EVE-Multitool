@@ -1,25 +1,26 @@
 /**
  * 星图渲染（three.js / WebGL）：约 8000 个点画成一个 Points，连线画成 LineSegments。
  * 2D 和 3D 共用：2D 是禁止旋转的正交俯视，3D 是可旋转的透视相机。
- * 只在画面有变化时渲染一帧（手机省电）；图上有路线时光点一直在动，但文字只在视角或内容变化时重排。
+ * 只在画面有变化时渲染一帧（手机省电）；图上有路线时亮光一直在动，但文字只在视角或内容变化时重排。
  * 文字是盖在画布上的 HTML，放大后逐级出现，互相重叠的不显示。
  */
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
   Color,
+  DoubleSide,
+  type InterleavedBufferAttribute,
   LineBasicMaterial,
   LineSegments,
   Mesh,
-  MeshBasicMaterial,
   MOUSE,
   OrthographicCamera,
   PerspectiveCamera,
   Points,
   PointsMaterial,
   Scene,
+  ShaderMaterial,
   SphereGeometry,
   TOUCH,
   Vector3,
@@ -30,17 +31,9 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { MapMode } from '@/shared/route/types';
-import { layoutLabels, type LabelBox } from './labelLayout';
+import { distanceFade, landmarkFade, layoutLabels, type LabelBox } from './labelLayout';
 import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
-import {
-  pointAt,
-  pulseCount,
-  pulseDots,
-  routePath,
-  segmentAt,
-  TAIL,
-  type RoutePath,
-} from './routePulse';
+import { maxGlows, pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 
 export interface MapPoint {
   id: number;
@@ -75,10 +68,12 @@ export interface GateMark {
   diamond?: boolean;
 }
 
-export type LabelLevel = keyof LabelLevels;
+export type LabelLevel = keyof LabelLevels | 'landmark';
 
 export interface StarMapEvents {
   onPick: (id: number) => void;
+  /** 点了地标的名称 */
+  onLandmark?: (id: number) => void;
   /** 右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
   onMenu?: (id: number | undefined, page: { x: number; y: number }) => void;
   /** 画布上有按下动作 */
@@ -97,6 +92,27 @@ const LABEL_FONT: Record<LabelLevel, [css: string, height: number]> = {
   region: ['600 13px system-ui, sans-serif', 18],
   constellation: ['12px system-ui, sans-serif', 16],
   system: ['11px system-ui, sans-serif', 14],
+  landmark: ['italic 12px system-ui, sans-serif', 16],
+};
+/** 画的先后：线都在星系的点下面，标记和圆圈在上面 */
+const ORDER = {
+  sphere: -1,
+  route: 0.4,
+  pulse: 0.5,
+  markLines: 0.6,
+  halo: 0.8,
+  cloud: 1,
+  rings: 3,
+  marks: 5,
+};
+const ROUTE_WIDTH = 3;
+const BACKGROUND = '#0b0f16';
+/** 和样式里的 letter-spacing 一致；星域名另外写成全大写 */
+const LETTER_SPACING: Record<LabelLevel, number> = {
+  region: 2,
+  constellation: 0,
+  system: 0,
+  landmark: 1,
 };
 const PICK_RADIUS = 14;
 const FOV = 45;
@@ -137,6 +153,31 @@ const polygon = (...corners: [number, number][]): CanvasTexture => {
 const triangle = () => polygon([32, 5], [61, 57], [3, 57]);
 const diamond = () => polygon([32, 3], [61, 32], [32, 61], [3, 32]);
 
+/** 半透明的白球：边缘比中间亮一些，看得出是球 */
+const glass = () =>
+  new ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    side: DoubleSide,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        vec4 place = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalMatrix * normal;
+        vView = -place.xyz;
+        gl_Position = projectionMatrix * place;
+      }`,
+    fragmentShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
+        gl_FragColor = vec4(1.0, 1.0, 1.0, 0.05 + 0.11 * edge * edge);
+      }`,
+  });
+
 const material = (size: number, ring = false, shape = dot(ring)) =>
   new PointsMaterial({
     size,
@@ -146,6 +187,14 @@ const material = (size: number, ring = false, shape = dot(ring)) =>
     transparent: true,
     alphaTest: 0.3,
     depthTest: false,
+  });
+
+const routePaint = () =>
+  new LineMaterial({
+    vertexColors: true,
+    linewidth: ROUTE_WIDTH,
+    depthTest: false,
+    transparent: true,
   });
 
 export class StarMap {
@@ -161,6 +210,9 @@ export class StarMap {
   private gates?: LineSegments;
   private rings?: Points;
   private route?: LineSegments2;
+  /** 路线经过的星系，点外面留一圈底色，和线分得开 */
+  private halo?: Points;
+  private landmarks: readonly MapLabel[] = [];
   private sphere?: Mesh;
   private marks: Points[] = [];
   private markLines?: LineSegments2;
@@ -170,13 +222,14 @@ export class StarMap {
   private pinned: readonly number[] = [];
   private path: readonly number[] = [];
   private hovered?: number;
+  private pinnedLandmark?: number;
   private labelNodes = new Map<string, HTMLElement>();
   private widths = new Map<string, number>();
   private measure = document.createElement('canvas').getContext('2d')!;
   private systemNames = true;
   /** 视角或内容变了，文字要重排 */
   private stale = true;
-  private pulse?: { dots: Points; path: RoutePath; colors: Color[] };
+  private pulse?: { line: LineSegments2; path: RoutePath; colors: [Color, Color][] };
   private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private onScreen = true;
   private visibility?: IntersectionObserver;
@@ -313,6 +366,7 @@ export class StarMap {
     this.setRings([]);
     this.setSphere(undefined, 0);
     this.setGateMarks([]);
+    this.setLandmarks([]);
 
     const geometry = new BufferGeometry();
     geometry.setAttribute(
@@ -321,7 +375,7 @@ export class StarMap {
     );
     geometry.setAttribute('color', new BufferAttribute(new Float32Array(points.length * 3), 3));
     this.cloud = new Points(geometry, material(mode === '2d' ? 6 : 4.5));
-    this.cloud.renderOrder = 1;
+    this.cloud.renderOrder = ORDER.cloud;
     this.scene.add(this.cloud);
 
     this.gates = this.lines(
@@ -349,8 +403,15 @@ export class StarMap {
     this.frameOn(this.framed);
   }
 
-  private frameOn(points: MapPoint[]) {
-    this.framed = points;
+  /** 取景到一部分星系（一个星域或星座）；重置视角仍回到全图 */
+  frameArea(ids: ReadonlySet<number>) {
+    const points = this.points.filter((point) => ids.has(point.id));
+    if (points.length) this.frameOn(points, true);
+  }
+
+  private frameOn(points: MapPoint[], area = false) {
+    if (!area) this.framed = points;
+    const farthest = area ? this.controls?.minZoom : undefined;
     this.locked = undefined;
     this.flight = undefined;
     const min = new Vector3(Infinity, Infinity, Infinity);
@@ -369,13 +430,14 @@ export class StarMap {
       camera.up.set(0, 1, 0);
       this.ortho.zoom =
         0.92 * Math.min((this.width - this.covered) / (size.x || 1), this.height / (size.y || 1));
+      if (area) this.ortho.zoom = Math.min(this.ortho.zoom, CLOSE_ZOOM * 1.5);
     } else {
       const fit = Math.max(
         size.x / Math.max((this.width - this.covered) / this.height, 0.6),
         size.z,
         size.y,
       );
-      const distance = (fit / 2 / Math.tan((FOV / 2) * (Math.PI / 180))) * 1.05;
+      const distance = Math.max(4, (fit / 2 / Math.tan((FOV / 2) * (Math.PI / 180))) * 1.05);
       camera.position.set(center.x, center.y + distance * 0.94, center.z + distance * 0.34);
       camera.up.set(0, 1, 0);
     }
@@ -389,7 +451,7 @@ export class StarMap {
       controls.enableRotate = false;
       controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
       controls.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN };
-      controls.minZoom = this.ortho.zoom * 0.5;
+      controls.minZoom = farthest ?? this.ortho.zoom * 0.5;
       controls.maxZoom = 400;
     } else {
       controls.minDistance = 2;
@@ -450,8 +512,19 @@ export class StarMap {
   /** 视角移到某个星系；不给 zoom 时放大到能看见它周围。二维布局里没有的星系不动 */
   focus(id: number, zoom?: number) {
     const point = this.points[this.index.get(id) ?? -1];
+    if (point) this.moveTo(point, zoom);
+  }
+
+  focusLandmark(id: number, zoom?: number) {
+    const point = this.landmarkAt(id);
+    if (point) this.moveTo(point, zoom);
+  }
+
+  private landmarkAt = (id: number | undefined) => this.landmarks.find((p) => p.id === id);
+
+  private moveTo(point: MapPoint, zoom?: number) {
     const controls = this.controls;
-    if (!point || !controls) return;
+    if (!controls) return;
     const target = new Vector3(point.x, point.y, point.z);
     const offset = this.camera.position.clone().sub(controls.target);
     if (this.mode === '2d') {
@@ -511,6 +584,33 @@ export class StarMap {
     this.requestRender();
   }
 
+  /** 写出地标的名称（不画点，和游戏里一样）；不想显示时给空的 */
+  setLandmarks(landmarks: readonly MapLabel[]) {
+    this.landmarks = landmarks;
+    this.requestRender();
+  }
+
+  /** 选中的地标：名称一直显示 */
+  setPinnedLandmark(id: number | undefined) {
+    this.pinnedLandmark = id;
+    this.requestRender();
+  }
+
+  private dots(points: readonly MapPoint[], colors: Color[], paint: PointsMaterial): Points {
+    const geometry = new BufferGeometry();
+    const put = (name: string, values: number[]) =>
+      geometry.setAttribute(name, new BufferAttribute(new Float32Array(values), 3));
+    put(
+      'position',
+      points.flatMap((p) => [p.x, p.y, p.z]),
+    );
+    put(
+      'color',
+      colors.flatMap((c) => [c.r, c.g, c.b]),
+    );
+    return new Points(geometry, paint);
+  }
+
   /** 圈出一些星系（选中、标记、搜索结果、跳跃范围内） */
   setRings(entries: { id: number; color: string; size?: 'big' }[]) {
     this.clearObject(this.rings);
@@ -530,7 +630,7 @@ export class StarMap {
       geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
       this.rings = new Points(geometry, material(13, true));
-      this.rings.renderOrder = 3;
+      this.rings.renderOrder = ORDER.rings;
       this.scene.add(this.rings);
     }
     this.requestRender();
@@ -574,7 +674,7 @@ export class StarMap {
           transparent: true,
         }),
       );
-      this.markLines.renderOrder = 3;
+      this.markLines.renderOrder = ORDER.markLines;
       this.scene.add(this.markLines);
     }
     for (const { shape, spots, colors } of shapes) {
@@ -583,7 +683,7 @@ export class StarMap {
       geometry.setAttribute('position', new BufferAttribute(new Float32Array(spots), 3));
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
       const points = new Points(geometry, material(15, false, shape()));
-      points.renderOrder = 5;
+      points.renderOrder = ORDER.marks;
       this.marks.push(points);
       this.scene.add(points);
     }
@@ -591,14 +691,16 @@ export class StarMap {
   }
 
   /**
-   * 按顺序连起一条路线，光点沿着它从起点跑到终点；colors[i] 是第 i 个到下一个的颜色。
-   * 导航时给 next：光点只在第 next 个到下一个之间跑。
+   * 按顺序连起一条路线，亮光沿着它从起点跑到终点；colors[i] 是第 i 个到下一个的颜色。
+   * 导航时给 next：亮光只在第 next 个到下一个之间跑。
    */
   setRoute(route: readonly number[], colors: readonly string[], next?: number) {
     this.clearObject(this.route);
     this.route = undefined;
-    this.clearObject(this.pulse?.dots);
+    this.clearObject(this.pulse?.line);
     this.pulse = undefined;
+    this.clearObject(this.halo);
+    this.halo = undefined;
     // 图上没有的星系跳过，颜色跟着前一段
     const kept = route.flatMap((id, i) =>
       this.index.has(id) ? [{ id, color: colors[Math.max(0, i - 1)] ?? '#35e0ff' }] : [],
@@ -616,15 +718,17 @@ export class StarMap {
       geometry.setColors(tints.flatMap((c) => [c.r, c.g, c.b, c.r, c.g, c.b]));
       thin.geometry.dispose();
       (thin.material as LineBasicMaterial).dispose();
-      const paint = new LineMaterial({
-        vertexColors: true,
-        linewidth: 3,
-        depthTest: false,
-        transparent: true,
-      });
-      this.route = new LineSegments2(geometry, paint);
-      this.route.renderOrder = 2;
+      this.route = new LineSegments2(geometry, routePaint());
+      this.route.renderOrder = ORDER.route;
       this.scene.add(this.route);
+      const passed = [...new Set(ids)].map((id) => this.points[this.index.get(id)!]!);
+      this.halo = this.dots(
+        passed,
+        passed.map(() => new Color(BACKGROUND)),
+        material(this.mode === '2d' ? 11 : 9),
+      );
+      this.halo.renderOrder = ORDER.halo;
+      this.scene.add(this.halo);
       const only = next === undefined ? -1 : ids.indexOf(route[next]!);
       if (only >= 0 && only < tints.length)
         this.addPulse(ids.slice(only, only + 2), tints.slice(only, only + 1));
@@ -641,61 +745,53 @@ export class StarMap {
       }),
     );
     if (!path.total) return;
-    const count = pulseCount(path.points.length - 1) * TAIL;
-    const geometry = new BufferGeometry();
-    for (const name of ['position', 'color']) {
-      geometry.setAttribute(name, new BufferAttribute(new Float32Array(count * 3), 3));
-    }
-    // 叠加混色：越暗的点越看不见，尾巴自然变淡
-    const paint = material(11);
-    paint.blending = AdditiveBlending;
-    paint.alphaTest = 0;
-    const dots = new Points(geometry, paint);
-    dots.renderOrder = 4;
-    dots.frustumCulled = false;
-    dots.visible = false;
-    this.scene.add(dots);
+    // 和路线一样宽，叠在路线上：只是线的颜色变亮。缓冲区一次分配好，每帧只改内容
+    const blank = new Float32Array(maxGlows(path.points.length - 1) * 6);
+    const geometry = new LineSegmentsGeometry().setPositions(blank).setColors(blank.slice());
+    const line = new LineSegments2(geometry, routePaint());
+    line.renderOrder = ORDER.pulse;
+    line.frustumCulled = false;
+    line.visible = false;
+    this.scene.add(line);
     this.pulse = {
-      dots,
+      line,
       path,
-      colors: tints.map((c) => c.clone().lerp(new Color('#ffffff'), 0.55)),
+      colors: tints.map((c) => [c, c.clone().lerp(new Color('#ffffff'), 0.75)]),
     };
   }
 
-  /** 把光点挪到现在的位置；返回还要不要继续画下一帧 */
+  /** 把亮光挪到现在的位置；返回还要不要继续画下一帧 */
   private stepPulse(): boolean {
     if (!this.pulse) return false;
-    const { dots, path, colors } = this.pulse;
-    dots.visible = !this.motion?.matches;
-    if (!dots.visible) return false;
-    const position = dots.geometry.getAttribute('position') as BufferAttribute;
-    const tint = dots.geometry.getAttribute('color') as BufferAttribute;
-    pulseDots(path, performance.now() / 1000).forEach(({ distance, light }, i) => {
-      position.setXYZ(i, ...pointAt(path, distance));
-      const color = colors[segmentAt(path, distance)]!;
-      tint.setXYZ(i, color.r * light, color.g * light, color.b * light);
+    const { line, path, colors } = this.pulse;
+    line.visible = !this.motion?.matches;
+    if (!line.visible) return false;
+    const { geometry } = line;
+    const buffer = (name: string) =>
+      (geometry.getAttribute(name) as InterleavedBufferAttribute).data;
+    const [position, tint] = [buffer('instanceStart'), buffer('instanceColorStart')];
+    const color = new Color();
+    const glows = pulseGlows(path, performance.now() / 1000);
+    glows.forEach(({ segment, from, to, fromLight, toLight }, i) => {
+      position.set([...pointAt(path, from), ...pointAt(path, to)], i * 6);
+      const [base, bright] = colors[segment]!;
+      color.lerpColors(base, bright, fromLight).toArray(tint.array, i * 6);
+      color.lerpColors(base, bright, toLight).toArray(tint.array, i * 6 + 3);
     });
+    geometry.instanceCount = glows.length;
     position.needsUpdate = true;
     tint.needsUpdate = true;
     return this.onScreen;
   }
 
-  /** 跳跃范围：以星系为中心、半径单位光年的线框球（只在 3D，二维布局的距离不是真实距离） */
+  /** 跳跃范围：以星系为中心、半径单位光年的半透明球（只在 3D，二维布局的距离不是真实距离） */
   setSphere(id: number | undefined, radius: number) {
     this.clearObject(this.sphere);
     this.sphere = undefined;
     const point = id === undefined ? undefined : this.points[this.index.get(id) ?? -1];
     if (point && this.mode === '3d') {
-      this.sphere = new Mesh(
-        new SphereGeometry(radius, 24, 16),
-        new MeshBasicMaterial({
-          color: 0x35e0ff,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.12,
-          depthWrite: false,
-        }),
-      );
+      this.sphere = new Mesh(new SphereGeometry(radius, 64, 40), glass());
+      this.sphere.renderOrder = ORDER.sphere;
       this.sphere.position.set(point.x, point.y, point.z);
       this.scene.add(this.sphere);
     }
@@ -723,18 +819,39 @@ export class StarMap {
     return this.height / (2 * distance * Math.tan((FOV / 2) * (Math.PI / 180)));
   }
 
+  /** 3D 里近处的文字先占位置 */
+  private nearFirst(labels: readonly MapLabel[]): readonly MapLabel[] {
+    if (this.mode === '2d') return labels;
+    const eye = this.camera.position;
+    const far = (p: MapLabel) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
+    return [...labels].sort((a, b) => far(a) - far(b));
+  }
+
+  /** 文字的浓淡：3D 里比焦点远的逐渐变暗；地标在缩小时淡出 */
+  private labelFade(label: MapLabel, level: LabelLevel): number {
+    let fade = level === 'landmark' ? landmarkFade(this.pixelsPerLightYear()) : 1;
+    if (this.mode === '3d' && this.controls) {
+      const eye = this.camera.position;
+      const far = Math.hypot(label.x - eye.x, label.y - eye.y, label.z - eye.z);
+      fade *= distanceFade(far, eye.distanceTo(this.controls.target));
+    }
+    return fade;
+  }
+
   private textWidth(text: string, level: LabelLevel): number {
     const key = `${level}|${text}`;
     let width = this.widths.get(key);
     if (width === undefined) {
       this.measure.font = LABEL_FONT[level][0];
-      width = this.measure.measureText(text).width + (level === 'system' ? 0 : 8);
+      const shown = level === 'region' ? text.toUpperCase() : text;
+      const spacing = LETTER_SPACING[level] * text.length;
+      width = this.measure.measureText(shown).width + spacing + (level === 'system' ? 0 : 8);
       this.widths.set(key, width);
     }
     return width;
   }
 
-  /** 画面里的文字，优先的在前：选中和悬停的、星域、路线上的、星座、其他星系 */
+  /** 画面里的文字，优先的在前：选中和悬停的、星域、路线上的、地标、星座、其他星系 */
   private *visibleLabels(): Generator<{
     label: MapLabel;
     level: LabelLevel;
@@ -746,7 +863,11 @@ export class StarMap {
     const entry = (label: MapLabel | undefined, level: LabelLevel, forced = false) => {
       if (!label || !this.project(label, v)) return undefined;
       const places =
-        level === 'system' ? (['below', 'above', 'right'] as const) : (['center'] as const);
+        level === 'system'
+          ? (['below', 'above', 'right'] as const)
+          : level === 'landmark'
+            ? (['above', 'below', 'right'] as const)
+            : (['center'] as const);
       const size = { width: this.textWidth(label.text, level), height: LABEL_FONT[level][1] };
       return { label, level, strong: forced, box: { x: v.x, y: v.y, ...size, places, forced } };
     };
@@ -756,7 +877,9 @@ export class StarMap {
       const item = entry(this.labelOf.get(id), 'system', true);
       if (item) yield item;
     }
-    for (const label of this.labels.region) {
+    const pinned = entry(this.landmarkAt(this.pinnedLandmark), 'landmark', true);
+    if (pinned) yield pinned;
+    for (const label of this.nearFirst(this.labels.region)) {
       const item = entry(label, 'region');
       if (item) yield item;
     }
@@ -764,6 +887,11 @@ export class StarMap {
       if (done.has(id)) continue;
       done.add(id);
       const item = entry(this.labelOf.get(id), 'system');
+      if (item) yield item;
+    }
+    for (const label of landmarkFade(zoom) ? this.nearFirst(this.landmarks) : []) {
+      if (label.id === this.pinnedLandmark) continue;
+      const item = entry(label, 'landmark');
       if (item) yield item;
     }
     for (const label of zoom >= CONSTELLATION_ZOOM ? this.labels.constellation : []) {
@@ -793,6 +921,7 @@ export class StarMap {
         // 每次点的时候再取：换 2D / 3D 后同一个名字在别的位置
         if (level !== 'system') {
           node.addEventListener('click', () => {
+            if (level === 'landmark') return this.events.onLandmark?.(label.id);
             const now = this.labels[level].find((other) => other.id === label.id);
             if (now) this.zoomTo(now, level);
           });
@@ -802,6 +931,7 @@ export class StarMap {
       }
       if (node.textContent !== label.text) node.textContent = label.text;
       node.className = `map-label map-label-${level}${strong ? ' map-label-strong' : ''}`;
+      node.style.opacity = strong ? '' : this.labelFade(label, level).toFixed(2);
       node.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     }
     for (const [key, node] of this.labelNodes) {
@@ -850,13 +980,14 @@ export class StarMap {
       this.gates,
       this.rings,
       this.route,
+      this.halo,
       this.sphere,
       ...this.marks,
       this.markLines,
     ]) {
       this.clearObject(object);
     }
-    this.clearObject(this.pulse?.dots);
+    this.clearObject(this.pulse?.line);
     this.pulse = undefined;
     this.visibility?.disconnect();
     this.motion?.removeEventListener?.('change', this.motionChanged);

@@ -12,8 +12,15 @@ export interface LabelSettings {
   region: RegionLabels;
   constellation: boolean;
   system: boolean;
+  /** 地标的标记和名称 */
+  landmark: boolean;
 }
-export const DEFAULT_LABELS: LabelSettings = { region: 'all', constellation: true, system: true };
+export const DEFAULT_LABELS: LabelSettings = {
+  region: 'all',
+  constellation: true,
+  system: true,
+  landmark: true,
+};
 
 export const loadLabelSettings = (
   storage: Pick<Storage, 'getItem'> = localStorage,
@@ -24,6 +31,7 @@ export const loadLabelSettings = (
       region: REGION_LABELS.find((id) => id === value.region) ?? DEFAULT_LABELS.region,
       constellation: value.constellation !== false,
       system: value.system !== false,
+      landmark: value.landmark !== false,
     };
   } catch {
     return DEFAULT_LABELS;

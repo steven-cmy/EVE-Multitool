@@ -29,6 +29,13 @@ const corner = (box: LabelBox, place: LabelPlacement): [left: number, top: numbe
   return [left, place === 'below' ? box.y + DOT_GAP : box.y - DOT_GAP - box.height];
 };
 
+/** 3D 里文字离镜头多远就多暗；和焦点一样近的不变暗，最远的也还看得见 */
+export const distanceFade = (distance: number, focus: number): number =>
+  Math.max(0.18, Math.min(1, (1.1 * focus) / distance) ** 1.5);
+
+/** 地标名称随缩放淡出：`zoom` 是一光年多少像素 */
+export const landmarkFade = (zoom: number): number => Math.min(1, Math.max(0, (zoom - 3) / 4));
+
 export function layoutLabels(boxes: Iterable<LabelBox>, limit: number): PlacedLabel[] {
   const placed: PlacedLabel[] = [];
   const taken: [left: number, top: number, right: number, bottom: number][] = [];

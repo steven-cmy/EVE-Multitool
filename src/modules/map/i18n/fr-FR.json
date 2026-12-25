@@ -72,7 +72,9 @@
       "npc1h": "PNJ détruits, dernière heure",
       "notProvided": "ESI ne fournit pas de données pour cet espace",
       "openSystemMap": "Ouvrir la carte du système solaire",
-      "openWormhole": "Ouvrir la fiche du trou de ver"
+      "openWormhole": "Ouvrir la fiche du trou de ver",
+      "more": "Afficher plus",
+      "less": "Afficher moins"
     },
     "actions": {
       "from": "Partir d'ici",
@@ -416,7 +418,8 @@
       },
       "constellation": "Noms des constellations",
       "system": "Noms des systèmes solaires",
-      "note": "Les noms des constellations et des systèmes apparaissent en zoomant ; ceux qui se chevauchent sont masqués. Le système sélectionné et les étapes d'une route gardent toujours leur nom."
+      "note": "Les noms des constellations, des systèmes et des points de repère apparaissent en zoomant ; ceux qui se chevauchent sont masqués. Le système sélectionné et les étapes d'une route gardent toujours leur nom.",
+      "landmark": "Noms des points de repère"
     },
     "camp": {
       "kinds": {
@@ -536,6 +539,10 @@
       "waypoints": "Le pilote automatique du jeu choisit sa route selon les réglages du client. Envoyez au jeu chaque prochain système à portail pour qu’il suive cet itinéraire.",
       "list": "Reste : {gates} portails, {jumps} sauts",
       "note": "L’ESI n’indique que le système actuel, ni la progression du warp ni l’état du pilote automatique. Le décompte dans un système est estimé, puis corrigé à l’entrée du suivant. L’arrivée correspond à l’entrée dans le système final. L’approche du portail en pilote automatique est comprise ; son délai de réaction ne l’est pas, faute de valeur fiable."
+    },
+    "landmark": {
+      "title": "Point de repère",
+      "flatNote": "La SDE ne contient que des coordonnées 3D : la position sur la carte 2D est estimée d’après les systèmes proches."
     }
   }
 }

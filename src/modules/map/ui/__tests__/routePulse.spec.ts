@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { pointAt, pulseCount, pulseDots, routePath, segmentAt, TAIL } from '../routePulse';
+import { maxGlows, pointAt, pulseCount, pulseGlows, routePath, segmentAt } from '../routePulse';
 
 const path = routePath([
   [0, 0, 0],
@@ -15,14 +15,17 @@ it('按走过的长度取位置', () => {
   expect(pointAt(path, 10)).toEqual([3, 4, 5]);
   expect(pointAt(path, 99)).toEqual([3, 4, 10]);
 });
-it('光点一直在路线上，头最亮；刚出发时尾巴不亮；长路线有多个', () => {
-  const dots = pulseDots(path, 0);
-  expect(dots).toHaveLength(TAIL * pulseCount(2));
-  expect(dots[0]).toEqual({ distance: 0, light: 1 });
-  expect(dots.slice(1).every((dot) => dot.light === 0)).toBe(true);
-  for (const { distance } of pulseDots(path, 7.3)) {
-    expect(distance).toBeGreaterThanOrEqual(0);
-    expect(distance).toBeLessThanOrEqual(path.total);
+it('亮光只在线上，头最亮，经过拐点时断开；长路线有多段', () => {
+  expect(pulseGlows(path, 0)).toEqual([]);
+  for (let seconds = 0; seconds < 3; seconds += 0.05) {
+    const glows = pulseGlows(path, seconds);
+    expect(glows.length).toBeLessThanOrEqual(maxGlows(2));
+    for (const { segment, from, to, fromLight, toLight } of glows) {
+      expect(from).toBeGreaterThanOrEqual(path.lengths[segment]!);
+      expect(to).toBeLessThanOrEqual(path.lengths[segment + 1]!);
+      expect(toLight).toBeGreaterThan(fromLight);
+    }
+    expect(glows[glows.length - 1]?.toLight ?? 1).toBeCloseTo(1);
   }
   expect(pulseCount(40)).toBe(4);
 });

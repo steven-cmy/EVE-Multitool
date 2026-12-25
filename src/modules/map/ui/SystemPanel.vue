@@ -1,14 +1,53 @@
 <template>
   <p v-if="!system" class="muted">{{ $t('map.detail.empty') }}</p>
   <div v-else class="detail">
-    <h2>{{ system.name }} <SecurityTag :security="system.security" /></h2>
+    <div class="head">
+      <h2>{{ system.name }} <SecurityTag :security="system.security" /></h2>
+      <router-link
+        v-if="!inSystemMap"
+        v-slot="{ href, navigate }"
+        :to="{ name: 'system-map', params: { id: system.id } }"
+        custom
+      >
+        <n-button tag="a" size="small" :href="href" data-test="open-system-map" @click="navigate">
+          <template #icon><img :src="SYSTEM_MAP_ICON" alt="" width="18" height="18" /></template>
+          {{ $t('map.local.title') }}
+        </n-button>
+      </router-link>
+    </div>
     <dl>
       <dt>{{ $t('map.detail.constellation') }}</dt>
-      <dd>{{ universe.constellations.get(system.constellationID)?.name ?? '—' }}</dd>
+      <dd>
+        <AreaLink v-if="constellation" v-bind="areaLink('constellation')" @open="openArea">{{
+          constellation
+        }}</AreaLink>
+        <template v-else>—</template>
+      </dd>
       <dt>{{ $t('map.detail.region') }}</dt>
-      <dd>{{ universe.regions.get(system.regionID) ?? '—' }}</dd>
+      <dd>
+        <AreaLink v-if="region" v-bind="areaLink('region')" @open="openArea">{{ region }}</AreaLink>
+        <template v-else>—</template>
+      </dd>
       <dt>{{ $t('map.detail.sovereignty') }}</dt>
-      <dd>{{ owner }}</dd>
+      <dd>
+        <template v-if="holders.length">
+          <template v-for="(holder, i) in holders" :key="holder.id">
+            <template v-if="i"> · </template>
+            <router-link
+              v-if="holder.route"
+              :to="{ name: holder.route, params: { id: holder.id } }"
+              >{{ holder.name }}</router-link
+            >
+            <template v-else>{{ holder.name }}</template>
+          </template>
+          · {{ $t(holders[0]!.route ? 'map.sov.player' : 'map.sov.npc') }}
+        </template>
+        <template v-else>{{ $t('map.sov.none') }}</template>
+      </dd>
+      <div v-for="row in lore" :key="row.label" class="lore" data-test="lore">
+        <dt>{{ row.label }}</dt>
+        <dd><LoreText :text="row.text" /></dd>
+      </div>
       <dt>{{ $t('map.detail.kills1h') }}</dt>
       <dd class="num">
         {{
@@ -41,9 +80,6 @@
         <dd class="num">{{ row[1] }}</dd>
       </template>
     </dl>
-    <router-link v-if="!inSystemMap" :to="{ name: 'system-map', params: { id: system.id } }">{{
-      $t('map.detail.openSystemMap')
-    }}</router-link>
     <router-link
       v-if="unlisted"
       class="br-link"
@@ -89,19 +125,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import type { GateGraph } from '@/core/sde/gateRoute';
+import { getUiIconUrl } from '@/core/sde/uiIcon';
 import { formatCompactPrice } from '@/shared/price/format';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
+import { loadLandmarks, loadRegionDescription, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { EntitySystem } from '../domain/entityHeat';
 import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
 import type { Universe } from '@/shared/route/universe';
 import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
+import AreaLink, { type MapArea } from './AreaLink.vue';
+import LoreText from './LoreText.vue';
 import PlanetStats from './PlanetStats.vue';
 import RecentKills from './RecentKills.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -133,7 +173,11 @@ const emit = defineEmits<{
   to: [id: number];
   avoid: [id: number];
   mark: [id: number, mark: SystemMark | undefined];
+  /** 在星图上看整个星域或星座 */
+  area: [area: MapArea];
 }>();
+/** 和导航栏里星系内地图的图标相同 */
+const SYSTEM_MAP_ICON = getUiIconUrl(21604);
 const i18n = useI18n();
 const waypoints = ref<InstanceType<typeof SendWaypoints>>();
 defineExpose({ sendWaypoint: (append: boolean) => waypoints.value?.send(append) });
@@ -266,28 +310,80 @@ const extraRows = computed<[string, string][]>(() => {
   return rows;
 });
 
-const ownerID = computed(() => {
+const constellation = computed(
+  () => props.universe.constellations.get(system.value?.constellationID ?? 0)?.name,
+);
+const region = computed(() => props.universe.regions.get(system.value?.regionID ?? 0));
+const areaLink = (kind: MapArea['kind']) => ({
+  area: { kind, id: system.value![`${kind}ID`] },
+  /** 虫洞只在 3D 星图里有位置 */
+  deep: !system.value!.flat,
+  leave: !!props.inSystemMap,
+});
+const openArea = (area: MapArea) => emit('area', area);
+
+// 官方简介：星域有自己的；星系、星座的只有写成地标的那几个
+const landmarks = shallowRef<Landmark[]>([]);
+const regionText = ref('');
+watch(
+  [() => system.value?.regionID, () => props.lang],
+  async ([id, lang], _, onCleanup) => {
+    let stale = false;
+    onCleanup(() => (stale = true));
+    regionText.value = '';
+    if (!id) return;
+    // 取不到时不显示简介，其他信息照常
+    const [all, text] = await Promise.all([
+      loadLandmarks(lang).catch(() => []),
+      loadRegionDescription(id, lang).catch(() => ''),
+    ]);
+    if (stale) return;
+    landmarks.value = all;
+    regionText.value = text;
+  },
+  { immediate: true },
+);
+const lore = computed(() => {
+  const { t } = i18n;
+  const here = system.value;
+  if (!here) return [];
+  return [
+    {
+      label: here.name,
+      text: landmarks.value.find((l) => l.systemID === here.id)?.text,
+    },
+    {
+      label: `${t('map.detail.constellation')} · ${constellation.value}`,
+      text: landmarks.value.find((l) => l.constellationID === here.constellationID)?.text,
+    },
+    { label: `${t('map.detail.region')} · ${region.value}`, text: regionText.value },
+  ].flatMap(({ label, text }) => (text ? [{ label, text }] : []));
+});
+
+const holderIDs = computed<{ id: number; route?: string }[]>(() => {
   const sov = props.sovereignty?.get(props.systemId ?? 0);
-  return sov?.allianceID ?? sov?.factionID ?? system.value?.factionID ?? 0;
+  if (sov?.allianceID) {
+    return [
+      { id: sov.allianceID, route: 'intel-alliance' },
+      ...(sov.corporationID ? [{ id: sov.corporationID, route: 'intel-corporation' }] : []),
+    ];
+  }
+  const faction = sov?.factionID ?? system.value?.factionID;
+  return faction ? [{ id: faction }] : [];
 });
 const resolved = ref(0);
 watch(
-  ownerID,
-  async (id) => {
-    if (!id) return;
-    await resolveEntityNames([id]);
+  holderIDs,
+  async (rows) => {
+    if (!rows.length) return;
+    await resolveEntityNames(rows.map((row) => row.id));
     resolved.value++;
   },
   { immediate: true },
 );
-const owner = computed(() => {
+const holders = computed(() => {
   void resolved.value;
-  const id = ownerID.value;
-  if (!id) return i18n.t('map.sov.none');
-  const kind = props.sovereignty?.get(props.systemId ?? 0)?.allianceID
-    ? i18n.t('map.sov.player')
-    : i18n.t('map.sov.npc');
-  return `${getCachedEntityName(id) ?? id} · ${kind}`;
+  return holderIDs.value.map((row) => ({ ...row, name: getCachedEntityName(row.id) ?? row.id }));
 });
 </script>
 
@@ -308,6 +404,19 @@ dt {
 }
 dd {
   margin: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: space-between;
+}
+.head h2 {
+  margin: 0;
+}
+.lore {
+  grid-column: 1 / -1;
 }
 .mark {
   display: flex;

@@ -99,6 +99,9 @@
               <n-checkbox v-model:checked="labelSettings.system">{{
                 $t('map.labels.system')
               }}</n-checkbox>
+              <n-checkbox v-model:checked="labelSettings.landmark" data-test="landmark-toggle">{{
+                $t('map.labels.landmark')
+              }}</n-checkbox>
               <p class="muted small">{{ $t('map.labels.note') }}</p>
             </div>
             <SharedPreview
@@ -182,7 +185,9 @@
             :value="selected"
             :systems="systems"
             :placeholder="$t('map.search')"
+            :landmarks="landmarks"
             @update:value="(id: number | undefined) => id && select(id, true)"
+            @landmark="(id) => openLandmark(id, true)"
           />
           <dl v-if="stops.length" class="summary" data-test="route-summary">
             <dt>{{ $t('map.tabs.route') }}</dt>
@@ -209,6 +214,10 @@
               $t('map.retry')
             }}</n-button>
           </p>
+          <p v-if="landmarksFailed" role="alert">
+            {{ $t('map.sourceFailed', { names: $t('map.landmark.title') }) }}
+            <n-button size="tiny" @click="fetchLandmarks">{{ $t('map.retry') }}</n-button>
+          </p>
           <p v-if="coloringID === 'entity'" :role="entityState === 'ready' ? 'status' : 'alert'">
             <template v-if="entityState === 'idle'">{{ $t('map.entity.hint') }}</template>
             <template v-else-if="entityState === 'notFound'">{{
@@ -229,7 +238,14 @@
               @select="(id) => select(id, true)"
             />
           </template>
+          <LandmarkPanel
+            v-if="landmark"
+            :landmark="landmark"
+            :flat="mode === '2d'"
+            @focus="(id) => map?.focusLandmark(id)"
+          />
           <SystemPanel
+            v-else
             ref="detail"
             :universe="universe"
             :graph="graph"
@@ -250,6 +266,7 @@
             @to="planTo"
             @avoid="planAvoid"
             @mark="setMark"
+            @area="openArea"
           />
         </aside>
       </div>
@@ -299,6 +316,7 @@ import {
   saveLabelSettings,
   shownRegions,
 } from '../domain/mapLabels';
+import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
 import { holdsText, parseHolds } from '../domain/editRoute';
@@ -319,9 +337,11 @@ import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, campsOnPath } from '../domain/camps';
+import type { MapArea } from './AreaLink.vue';
 import CampList from './CampList.vue';
 import CampPanel from './CampPanel.vue';
 import CampRoute from './CampRoute.vue';
+import LandmarkPanel from './LandmarkPanel.vue';
 import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
@@ -384,6 +404,17 @@ const coloringID = ref(
   COLORINGS.some((c) => c.id === query('color')) ? query('color') : 'security',
 );
 const selected = ref<number | undefined>(Number(query('system')) || undefined);
+/** 选中的地标；和选中的星系只留一个 */
+const landmarkID = ref<number | undefined>(
+  selected.value ? undefined : Number(query('landmark')) || undefined,
+);
+watch(selected, (id) => id && (landmarkID.value = undefined));
+/** 从信息框里打开的星域或星座 */
+const area = shallowRef<MapArea | undefined>(
+  (['constellation', 'region'] as const)
+    .map((kind) => ({ kind, id: Number(query(kind)) }))
+    .find(({ id }) => id > 0),
+);
 /** 图内左上角打开的面板；空 = 都收起。地址里仍叫 tab，别的工具用 tab=route 打开路线 */
 const PANELS = ['display', 'route', 'camps', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number] | '';
@@ -568,7 +599,18 @@ const planState = [
   plan.legs,
 ];
 watch(
-  [...urlState, ...planState, preview, period, playersOnly, variantQuery, entityRef, entityDays],
+  [
+    ...urlState,
+    ...planState,
+    landmarkID,
+    area,
+    preview,
+    period,
+    playersOnly,
+    variantQuery,
+    entityRef,
+    entityDays,
+  ],
   () => {
     // 还没导入时，地址栏留着分享链接
     if (preview.value) return;
@@ -579,6 +621,8 @@ watch(
     put('view', mode.value === '3d' ? '3d' : undefined);
     put('color', coloringID.value === 'security' ? undefined : coloringID.value);
     put('system', selected.value);
+    put('landmark', landmarkID.value);
+    if (area.value) put(area.value.kind, area.value.id);
     put('tab', panel.value);
     put('legs', kindsText(plan.kinds.value));
     put('from', from.value);
@@ -816,8 +860,8 @@ const centroidLabels = (
 
 /** 过门段和跳跃段的颜色，和路线面板里一致 */
 const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
-/** 导航：下一段、走过的，和现在的位置 */
-const NEXT_COLOR = { gate: '#c9f7ff', jump: '#ffe0bd' };
+/** 导航：下一段用原来的颜色，之后的调暗；走过的，和现在的位置 */
+const LATER_COLOR = { gate: '#1c7f92', jump: '#96602c' };
 const PASSED_COLOR = '#3d4a5c';
 const HERE_COLOR = '#5dff8f';
 
@@ -878,7 +922,7 @@ const highlight = () => {
       nodesOf(going.steps),
       going.steps.map((step, index) => {
         if (index < going.at) return PASSED_COLOR;
-        return index === going.at ? NEXT_COLOR[step.kind] : LEG_COLOR[step.kind];
+        return index === going.at ? LEG_COLOR[step.kind] : LATER_COLOR[step.kind];
       }),
       going.at,
     );
@@ -901,6 +945,60 @@ const highlight = () => {
 
 // ---------- 名称 ----------
 const labelSettings = reactive(loadLabelSettings());
+
+// ---------- 地标 ----------
+/** 和游戏里的星图一样，只写名称，不画点 */
+const landmarks = shallowRef<Landmark[]>([]);
+const landmarksFailed = ref(false);
+const landmark = computed(() => landmarks.value.find(({ id }) => id === landmarkID.value));
+const fetchLandmarks = async () => {
+  const asked = lang.value;
+  try {
+    const all = await loadLandmarks(asked);
+    if (asked === lang.value) landmarks.value = all;
+    landmarksFailed.value = false;
+  } catch {
+    landmarksFailed.value = true;
+  }
+};
+const drawLandmarks = () => {
+  if (!universe.value) return;
+  map?.setLandmarks(
+    landmarks.value
+      .filter(({ id }) => labelSettings.landmark || id === landmarkID.value)
+      .map(({ id, name, position: [x, y, z], flat }) =>
+        mode.value === '3d'
+          ? { id, text: name, x, y, z: -z }
+          : { id, text: name, x: flat[0], y: flat[1], z: 0 },
+      ),
+  );
+  map?.setPinnedLandmark(landmarkID.value);
+};
+const openLandmark = async (id: number, focus = false) => {
+  selected.value = undefined;
+  landmarkID.value = id;
+  if (!focus) return;
+  area.value = undefined;
+  // 名称开关关着时，选中后才画出来
+  await nextTick();
+  map?.focusLandmark(id);
+};
+watch([landmarks, landmarkID, () => labelSettings.landmark], drawLandmarks, { flush: 'post' });
+const frameArea = () => {
+  const shown = area.value;
+  if (!shown) return;
+  map?.frameArea(
+    new Set(
+      [...systems.value.values()]
+        .filter((system) => system[`${shown.kind}ID`] === shown.id)
+        .map((system) => system.id),
+    ),
+  );
+};
+const openArea = (next: MapArea) => {
+  area.value = next;
+  frameArea();
+};
 const regionLabelOptions = computed(() =>
   REGION_LABELS.map((value) => ({ value, label: i18n.t(`map.labels.regions.${value}`) })),
 );
@@ -960,13 +1058,17 @@ const rebuild = () => {
       .sort((a, b) => gatesOf(b.id) - gatesOf(a.id) || a.id - b.id),
   };
   drawLabels();
+  drawLandmarks();
   paint();
   paintCamps();
 };
 
 const select = (id: number, focus = false) => {
   selected.value = id;
-  if (focus) map?.focus(id);
+  if (focus) {
+    area.value = undefined;
+    map?.focus(id);
+  }
 };
 
 const openPlanner = () => (panel.value = 'route');
@@ -1143,10 +1245,12 @@ watch(universe, (world) => {
   dismissShared();
 });
 watch(mode, () => {
-  // 换 2D / 3D 时选中的星系留在画面中间，远近不变
+  // 换 2D / 3D 时选中的星系或地标留在画面中间，远近不变
   const zoom = map?.zoom;
   rebuild();
   if (selected.value) map?.focus(selected.value, zoom);
+  else if (landmarkID.value) map?.focusLandmark(landmarkID.value, zoom);
+  else frameArea();
 });
 watch(plan.hasJump, (on) => on && void ensureSources(['kills']), { immediate: true });
 // 只有算过门时间才用得上真实距离
@@ -1196,11 +1300,13 @@ const load = async () => {
   }
 };
 watch(lang, load);
+watch(lang, fetchLandmarks);
 
 onMounted(async () => {
   try {
     map = new StarMap(container.value!, overlay.value!, {
       onPick: (id) => select(id),
+      onLandmark: (id) => void openLandmark(id),
       onMenu: openMenu,
       onPress: () => menu.value?.close(),
       // 窄屏上面板在图的下面，不挡图
@@ -1222,10 +1328,14 @@ onMounted(async () => {
   rebuild();
   void ensureExtraHeat();
   if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
+  if (area.value) frameArea();
+  else if (selected.value) map?.focus(selected.value);
+  void fetchLandmarks().then(() => {
+    if (landmarkID.value && !area.value) map?.focusLandmark(landmarkID.value);
+  });
   await loadNeeded(coloring.value.needs);
   paint();
   loadDetail();
-  if (selected.value) map?.focus(selected.value);
 });
 watch(
   () => !!toolPanel.value,
@@ -1369,7 +1479,17 @@ onBeforeUnmount(() => map?.dispose());
     600 13px system-ui,
     sans-serif;
   line-height: 18px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
   color: #f0d9a0;
+}
+.overlay :deep(.map-label-landmark) {
+  font:
+    italic 12px system-ui,
+    sans-serif;
+  line-height: 16px;
+  letter-spacing: 1px;
+  color: #b9c2d0;
 }
 .overlay :deep(.map-label-constellation) {
   font:
