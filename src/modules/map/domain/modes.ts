@@ -97,7 +97,7 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     'invention',
     'reaction',
   ].map((key) => item('industry', key)),
-  conflict: [item('incursions')],
+  conflict: [item('incursions'), item('camps')],
   sovereignty: [
     item('sovereignty'),
     planned('standings'),

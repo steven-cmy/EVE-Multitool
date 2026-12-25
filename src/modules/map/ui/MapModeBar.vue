@@ -19,6 +19,7 @@
         </button>
       </div>
     </div>
+    <div v-if="!open && $slots.default" class="tune" data-test="mode-options"><slot /></div>
     <button
       type="button"
       class="current"
@@ -33,7 +34,7 @@
         v-for="id in MODE_GROUPS"
         :key="id"
         :class="{ divided: id === 'space' }"
-        :icon="ICONS[id]"
+        :game="id"
         :label="$t(`map.modes.${id}`)"
         :on="current.group === id"
         :expanded="open && group === id"
@@ -45,20 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue';
-import {
-  Award,
-  BuildingFactory,
-  ChartBar,
-  Crown,
-  Hexagon,
-  MiliratyAward,
-  Planet,
-  Settings,
-  Sun,
-  Target,
-  User,
-} from '@vicons/tabler';
+import { computed, ref } from 'vue';
 import { MODE_GROUPS, modeOf, MODES, type ModeGroupID, type ModeItem } from '../domain/modes';
 import HudButton from './HudButton.vue';
 
@@ -67,19 +55,6 @@ const props = defineProps<{ coloring: string; variant: string }>();
 const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ pick: [coloring: string, variant?: string] }>();
 
-const ICONS: Record<ModeGroupID, Component> = {
-  corporation: Award,
-  militia: MiliratyAward,
-  insurgency: Hexagon,
-  services: Settings,
-  planets: Planet,
-  space: Sun,
-  statistics: ChartBar,
-  industry: BuildingFactory,
-  conflict: Target,
-  sovereignty: Crown,
-  personal: User,
-};
 const current = computed(() => modeOf(props.coloring, props.variant));
 const group = ref<ModeGroupID>(current.value.group);
 const pick = (item: ModeItem) => {
@@ -134,6 +109,18 @@ const toggle = (next: ModeGroupID) => {
   left: -5px;
   border-left: 1px solid #3a4250;
   content: '';
+}
+/* 当前功能自己的选项 */
+.tune {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: center;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: var(--s2);
+  background: var(--panel);
+  border: 1px solid var(--border);
 }
 /* 浮在上面，打开时旁边的按钮不动 */
 .list {

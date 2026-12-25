@@ -5,8 +5,8 @@
     "loading": "Kartendaten werden geladen…",
     "failed": "Die Karte konnte nicht geladen werden. Prüfe die Verbindung und ob dein Browser WebGL unterstützt.",
     "search": "Systeme suchen",
-    "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü.",
-    "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü.",
+    "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü. Strg+Klick setzt das Ziel, Strg+Umschalt+Klick fügt einen Wegpunkt hinzu.",
+    "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Strg+Klick setzt das Ziel, Strg+Umschalt+Klick fügt einen Wegpunkt hinzu.",
     "finePrint": "Die Lage im All kann sich jederzeit ändern. Die Daten können verzögert oder unvollständig sein und dienen nur zur Orientierung. Nutzung auf eigenes Risiko.",
     "color": {
       "label": "Färben nach",
@@ -19,12 +19,12 @@
       "sovWindow": "Verwundbarkeitsfenster",
       "entity": "Aktivität einer Entität",
       "killTrend": "Abschusstrend",
-      "tune": "Einfärbungsoptionen",
       "stations": "NPC-Stationen",
       "warzone": "Status der Kriegszone",
       "factions": "Imperien und Piratenfraktionen",
       "sovGain": "Gewonnene Souveränität",
-      "avoid": "Gemiedene Systeme"
+      "avoid": "Gemiedene Systeme",
+      "camps": "Gatecamps"
     },
     "sov": {
       "npc": "NPC",
@@ -32,14 +32,14 @@
       "none": "Nicht beansprucht"
     },
     "tabs": {
+      "info": "Info",
       "route": "Route",
       "marks": "Markierungen",
       "mine": "Meins",
-      "camps": "Gatecamps",
       "bridges": "Sprungbrücken"
     },
     "detail": {
-      "empty": "Wähle ein System auf der Karte oder suche danach.",
+      "empty": "Wähle auf der Karte ein System, eine Konstellation, eine Region oder eine Landmarke, oder suche mit der Lupe oben rechts.",
       "constellation": "Konstellation",
       "region": "Region",
       "sovereignty": "Souveränität",
@@ -72,7 +72,8 @@
       "openSystemMap": "Sonnensystemkarte öffnen",
       "openWormhole": "Wurmloch-Infos öffnen",
       "more": "Mehr anzeigen",
-      "less": "Weniger anzeigen"
+      "less": "Weniger anzeigen",
+      "claimed": "Beansprucht seit"
     },
     "actions": {
       "from": "Hier starten",
@@ -370,7 +371,7 @@
       "missing": "Es gibt kein Sonnensystem mit dieser ID.",
       "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
       "loading": "Himmelskörper werden geladen…",
-      "hint": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad zoomt. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
+      "hint": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Monde, Gürtel und Stationen erscheinen beim Heranzoomen an einen Planeten. Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
       "tabs": {
         "body": "Auswahl",
         "list": "Objekte",
@@ -392,7 +393,9 @@
       "copyName": "Systemnamen kopieren"
     },
     "panels": {
-      "label": "Werkzeuge der Sternenkarte"
+      "label": "Bereich der Sternenkarte",
+      "hide": "Bereich einklappen",
+      "show": "Bereich ausklappen"
     },
     "place": {
       "filter": "Andocken unterwegs",
@@ -413,7 +416,7 @@
       "login": "Nach Anmeldung und Freigabe werden auch Strukturen angezeigt, an denen du andocken darfst."
     },
     "labels": {
-      "title": "Namen und Verbindungen",
+      "title": "Namen",
       "region": "Regionsnamen",
       "regions": {
         "none": "Keine",
@@ -424,8 +427,7 @@
       "constellation": "Konstellationsnamen",
       "system": "Sonnensystemnamen",
       "note": "Konstellations-, System- und Landmarkennamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen.",
-      "landmark": "Namen der Landmarken",
-      "lines": "Hervorgehobene Verbindungen"
+      "landmark": "Namen der Landmarken"
     },
     "camp": {
       "kinds": {
@@ -455,7 +457,6 @@
       "bubbleShips": "Schiffe vorhanden, die Bubbles einsetzen können.",
       "regulars": "Die Angreifer campen oft an diesem Tor.",
       "often": "An diesem Tor wurde in den letzten zwei Wochen oft gecampt. Nur zur Information, ohne Einfluss auf die Gefahr.",
-      "layer": "Gatecamps und Flottenkämpfe auf der Karte anzeigen",
       "updated": "Daten vor {minutes} min aktualisiert.",
       "none": "Keine passenden Sternentore in den letzten {hours} h.",
       "rule": "Ein Sternentor wird markiert, wenn daneben ein Spieler von anderen Spielern abgeschossen wird. Schiff und Kapsel desselben Spielers zählen einmal, Abschüsse durch NPCs zählen nicht. Kämpfe mit mindestens 30 Angreifern und 5 Opfern werden getrennt als Flottenkampf aufgeführt.",
@@ -466,7 +467,8 @@
       "avoid": "Tore meiden mit",
       "blocked": "Ohne diese Sternentore bleibt keine Route übrig.",
       "detour": "Zusätzliche Sprünge, um diese Tore zu meiden: {count}.",
-      "passed": "Tore auf dieser Route mit mittlerer oder hoher Gefahr: {count}"
+      "passed": "Tore auf dieser Route mit mittlerer oder hoher Gefahr: {count}",
+      "how": "So wird die Gefahr berechnet"
     },
     "drops": {
       "count": "Vermutete Hotdrops in 7 Tagen: {count}, zuletzt {ago}",
@@ -551,7 +553,6 @@
       "flatNote": "Die SDE enthält nur 3D-Koordinaten, daher ist die Position auf der 2D-Karte aus nahen Systemen geschätzt."
     },
     "group": {
-      "label": "Gruppieren",
       "system": "System",
       "constellation": "Konstellation",
       "region": "Region",
@@ -581,20 +582,15 @@
     },
     "where": {
       "label": "Ansicht",
-      "here": "Zum System des Charakters",
-      "home": "Zum System der Heimatstation",
+      "selected": "Auf die Auswahl zentrieren und Ansicht zurücksetzen",
+      "here": "Auf das System des Charakters zentrieren",
       "north": "Norden nach oben drehen",
       "busy": "Wird geladen…",
       "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen.",
-      "noHome": "Kein System für die Heimatstation gefunden. Es ist keine festgelegt, oder der Charakter hat keinen Zugriff auf die Struktur, in der sie liegt.",
-      "need": {
-        "here": "Zum Lesen des Standorts deines Charakters ist eine Autorisierung nötig.",
-        "home": "Zum Lesen der Heimatstation ist eine Autorisierung nötig; liegt sie in einer Spielerstruktur, auch zum Lesen des Systems der Struktur."
-      }
+      "need": "Melde dich an und erlaube das Lesen des Standorts deines Charakters."
     },
     "bridge": {
       "title": "Sprungbrücken",
-      "show": "Sprungbrücken auf der Karte zeigen (grün: Zugriff, rot: kein Zugriff)",
       "use": "Routen dürfen Sprungbrücken mit Zugriff nutzen",
       "private": "Die Liste wird nur in diesem Browser gespeichert und nie hochgeladen. Beim Löschen der Browserdaten geht sie verloren.",
       "notSaved": "Der Browserspeicher ist nicht verfügbar. Beim Schließen der Seite geht die Liste verloren.",
@@ -666,6 +662,20 @@
       "month": "Unter 30 Tagen",
       "quarter": "Unter 90 Tagen"
     },
-    "avoided": "Gemieden"
+    "avoided": "Gemieden",
+    "header": {
+      "destination": "Ziel festlegen [Strg+Klick]",
+      "waypoint": "Wegpunkt hinzufügen [Strg+Umschalt+Klick]"
+    },
+    "layout": {
+      "label": "Anordnung",
+      "more": "Weitere Anordnungsoptionen",
+      "links": "Navigationsverbindungen",
+      "bridges": "Sprungbrückenverbindungen",
+      "all": "Alle",
+      "selection": "Auswahl",
+      "none": "Keine",
+      "nothing": "Wähle ein System, eine Konstellation oder eine Region, um Verbindungen zu zeichnen."
+    }
   }
 }

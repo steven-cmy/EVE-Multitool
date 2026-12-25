@@ -23,6 +23,8 @@ export interface ColoringData {
   values?: ReadonlyMap<number, number>;
   /** 图例要写名字的 NPC 势力 */
   factions?: ReadonlyMap<number, string>;
+  /** 有堵门的星系和颜色；合并后的点也在里面 */
+  camps?: ReadonlyMap<number, string>;
 }
 
 /**
@@ -99,7 +101,8 @@ export const COLORINGS: Coloring[] = [
     id: 'security',
     merge: 'average',
     color: (s) => securityColor(s.security),
-    legend: [1, 0.7, 0.5, 0.4, 0.1, 0].map((v) => [securityColor(v), v.toFixed(1)]),
+    legend: () =>
+      Array.from({ length: 11 }, (_, i) => [securityColor(i / 10), (i / 10).toFixed(1)]),
   },
   { id: 'region', color: (s) => hashColor(s.regionID) },
   {
@@ -184,6 +187,11 @@ export const COLORINGS: Coloring[] = [
       return CLAIM_AGES.find(([days]) => Date.now() - since < days * DAY)?.[1] ?? DIM;
     },
     legend: CLAIM_AGES.map(([, color, label]) => [color, label]),
+  },
+  {
+    // 星门上的标记和图例由页面画
+    id: 'camps',
+    color: (s, { camps }) => camps?.get(s.id) ?? DIM,
   },
   {
     // 自己要避开的星系；由页面给

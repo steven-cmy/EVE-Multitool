@@ -13,16 +13,18 @@
         </dd>
       </div>
     </dl>
-    <template v-if="system && system.id < FIRST_UNKNOWN_SPACE_ID">
+    <template v-if="system">
       <HudButton
-        :icon="Flag"
-        :label="$t('map.waypoint.setDestination')"
-        @click="emit('waypoint', system.id, false)"
+        game="destination"
+        :label="$t('map.header.destination')"
+        data-test="set-destination"
+        @click="emit('destination', system.id)"
       />
       <HudButton
-        :icon="Route"
-        :label="$t('map.waypoint.appendOne')"
-        @click="emit('waypoint', system.id, true)"
+        game="waypoint"
+        :label="$t('map.header.waypoint')"
+        data-test="add-waypoint"
+        @click="emit('waypoint', system.id)"
       />
     </template>
   </div>
@@ -31,9 +33,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Flag, Route } from '@vicons/tabler';
 import { getImageUrl } from '@/core/images/eis';
-import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import type { MapSystem } from '@/shared/route/types';
 import type { Universe } from '@/shared/route/universe';
 import type { Sovereignty } from '../domain/activity';
@@ -49,7 +49,12 @@ const props = defineProps<{
   chosen: readonly number[];
   sovereignty?: ReadonlyMap<number, Sovereignty>;
 }>();
-const emit = defineEmits<{ area: [area: MapArea]; waypoint: [id: number, append: boolean] }>();
+const emit = defineEmits<{
+  area: [area: MapArea];
+  /** 都改我们自己的路线，不写入游戏 */
+  destination: [id: number];
+  waypoint: [id: number];
+}>();
 const { t } = useI18n();
 
 const rows = computed<{ label: string; name: string; area?: MapArea; security?: number }[]>(() => {

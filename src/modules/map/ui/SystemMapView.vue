@@ -48,13 +48,16 @@
       </p>
       <div class="layout">
         <div class="stage">
-          <div
-            ref="container"
-            class="canvas"
-            role="application"
-            tabindex="0"
-            :aria-label="$t('map.local.title')"
-          />
+          <div class="frame">
+            <div
+              ref="container"
+              class="canvas"
+              role="application"
+              tabindex="0"
+              :aria-label="$t('map.local.title')"
+            />
+            <MapCompass class="compass" :turn="turn" @north="map?.faceNorth()" />
+          </div>
           <p v-if="data?.loading || state === 'loading'" class="stage-note" role="status">
             {{ $t('map.local.loading') }}
           </p>
@@ -141,6 +144,7 @@ import type { MapSystem } from '@/shared/route/types';
 import { loadUniverse, type Universe } from '@/shared/route/universe';
 import BodyList from './BodyList.vue';
 import BodyPanel from './BodyPanel.vue';
+import MapCompass from './MapCompass.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import { SystemMap } from './systemMap';
 import SystemPanel from './SystemPanel.vue';
@@ -212,6 +216,8 @@ const toggle = (kind: BodyKind, on: boolean) => {
 
 const container = ref<HTMLElement>();
 let map: SystemMap | undefined;
+/** 视角转了多少度，罗盘用 */
+const turn = ref(0);
 
 const select = (id: number, focus = false) => {
   selected.value = id;
@@ -404,7 +410,12 @@ watch(lang, () => {
 onMounted(() => {
   map = new SystemMap(
     container.value!,
-    { onPick: (id) => select(id), onMenu: openMenu, onPress: () => menu.value?.close() },
+    {
+      onPick: (id) => select(id),
+      onMenu: openMenu,
+      onPress: () => menu.value?.close(),
+      onTurn: (degrees) => (turn.value = degrees),
+    },
     colorOf,
   );
   selected.value = queryID('select');
@@ -450,6 +461,14 @@ onBeforeUnmount(() => {
   background: #05080d;
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+.frame {
+  position: relative;
+}
+.compass {
+  position: absolute;
+  right: var(--s2);
+  bottom: var(--s2);
 }
 .stage-note {
   position: absolute;

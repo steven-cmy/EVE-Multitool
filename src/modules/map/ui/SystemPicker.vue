@@ -1,5 +1,6 @@
 <template>
   <n-select
+    ref="box"
     :value="value ?? (multiple ? [] : null)"
     :multiple="multiple"
     :options="options"
@@ -16,6 +17,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import type { SelectInst } from 'naive-ui';
 import { searchSystems } from '@/core/sde/industry';
 import { displaySecurity } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
@@ -30,6 +32,9 @@ const props = defineProps<{
   multiple?: boolean;
 }>();
 const emit = defineEmits<{ 'update:value': [value: never]; landmark: [id: number] }>();
+
+const box = ref<SelectInst>();
+defineExpose({ focus: () => box.value?.focusInput() });
 
 // 地标在选项里用负数，和星系 ID 分开
 const choose = (next: unknown) => {

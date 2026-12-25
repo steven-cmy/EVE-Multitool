@@ -9,10 +9,15 @@
         :to="{ name: 'system-map', params: { id: system.id } }"
         custom
       >
-        <n-button tag="a" size="small" :href="href" data-test="open-system-map" @click="navigate">
-          <template #icon><img :src="SYSTEM_MAP_ICON" alt="" width="18" height="18" /></template>
-          {{ $t('map.local.title') }}
-        </n-button>
+        <a
+          class="map-link"
+          :href="href"
+          :title="$t('map.detail.openSystemMap')"
+          :aria-label="$t('map.detail.openSystemMap')"
+          data-test="open-system-map"
+          @click="navigate"
+          ><GameIcon name="solar-system"
+        /></a>
       </router-link>
     </div>
     <dl>
@@ -44,49 +49,14 @@
         </template>
         <template v-else>{{ $t('map.sov.none') }}</template>
       </dd>
-      <div v-for="row in lore" :key="row.label" class="lore" data-test="lore">
-        <dt>{{ row.label }}</dt>
-        <dd><LoreText :text="row.text" /></dd>
-      </div>
-      <dt>{{ $t('map.detail.kills1h') }}</dt>
-      <dd class="num">
-        {{
-          unlisted
-            ? $t('map.detail.notProvided')
-            : kills
-              ? $t('map.detail.killsValue', {
-                  ships: kills.get(system.id)?.ships ?? 0,
-                  pods: kills.get(system.id)?.pods ?? 0,
-                })
-              : '—'
-        }}
-      </dd>
-      <dt>{{ $t('map.detail.npc1h') }}</dt>
-      <dd class="num">
-        {{
-          unlisted ? $t('map.detail.notProvided') : kills ? (kills.get(system.id)?.npc ?? 0) : '—'
-        }}
-      </dd>
-      <template v-if="period !== 1">
-        <dt>{{ $t('map.detail.heat', { period: $t(`map.heat.period${period}`) }) }}</dt>
-        <dd class="num">{{ heatText }}</dd>
-      </template>
-      <dt>{{ $t('map.detail.jumps1h') }}</dt>
-      <dd class="num">
-        {{ unlisted ? $t('map.detail.notProvided') : jumps ? (jumps.get(system.id) ?? 0) : '—' }}
-      </dd>
-      <template v-for="row in extraRows" :key="row[0]">
-        <dt>{{ row[0] }}</dt>
-        <dd class="num">{{ row[1] }}</dd>
-      </template>
     </dl>
+    <LoreText v-if="lore" :text="lore" data-test="lore" />
     <router-link
       v-if="unlisted"
       class="br-link"
       :to="{ name: 'wormhole-system', params: { system: system.id } }"
       >{{ $t('map.detail.openWormhole') }}</router-link
     >
-    <PlanetStats :system-id="system.id" :lang="lang" />
     <n-space size="small">
       <n-button size="tiny" @click="emit('from', system.id)">{{ $t('map.actions.from') }}</n-button>
       <n-button size="tiny" @click="emit('via', system.id)">{{ $t('map.actions.via') }}</n-button>
@@ -95,9 +65,6 @@
         $t('map.actions.avoid')
       }}</n-button>
     </n-space>
-    <router-link class="br-link" :to="battleReport">{{
-      $t('map.detail.openBattleReport')
-    }}</router-link>
     <SendWaypoints ref="waypoints" :targets="[system.id]" single />
     <div class="mark">
       <n-input
@@ -120,7 +87,22 @@
         </button>
       </li>
     </ul>
-    <RecentKills :system-id="system.id" :lang="lang" />
+    <section v-if="extra" class="extra" data-test="mode-detail">
+      <h3 v-if="mode">{{ $t(`map.modes.${mode}`) }}</h3>
+      <dl v-if="rows.length">
+        <template v-for="row in rows" :key="row[0]">
+          <dt>{{ row[0] }}</dt>
+          <dd class="num">{{ row[1] }}</dd>
+        </template>
+      </dl>
+      <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
+      <template v-if="shows('statistics')">
+        <router-link class="br-link" :to="battleReport">{{
+          $t('map.detail.openBattleReport')
+        }}</router-link>
+        <RecentKills :system-id="system.id" :lang="lang" />
+      </template>
+    </section>
   </div>
 </template>
 
@@ -129,18 +111,19 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import type { GateGraph } from '@/core/sde/gateRoute';
-import { getUiIconUrl } from '@/core/sde/uiIcon';
 import { formatCompactPrice } from '@/shared/price/format';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
-import { loadLandmarks, loadRegionDescription, type Landmark } from '../domain/landmarks';
+import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
+import type { ModeGroupID } from '../domain/modes';
 import type { EntitySystem } from '../domain/entityHeat';
 import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
 import type { Universe } from '@/shared/route/universe';
 import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import AreaLink, { type MapArea } from './AreaLink.vue';
+import GameIcon from './GameIcon.vue';
 import LoreText from './LoreText.vue';
 import PlanetStats from './PlanetStats.vue';
 import RecentKills from './RecentKills.vue';
@@ -163,6 +146,8 @@ const props = defineProps<{
   sources?: Partial<SourceValues>;
   /** 当前选的角色、军团或联盟在各星系的击杀和损失 */
   entity?: ReadonlyMap<number, EntitySystem>;
+  /** 图下方选中的那一组功能：只写和它有关的数据；不给时全写 */
+  mode?: ModeGroupID | 'none';
   /** 登录角色的财产：种类 → 星系 → 合计 */
   mine?: Partial<Record<HoldingKind, ReadonlyMap<number, HoldingSystemTotal>>>;
 }>();
@@ -176,8 +161,6 @@ const emit = defineEmits<{
   /** 在星图上看整个星域或星座 */
   area: [area: MapArea];
 }>();
-/** 和导航栏里星系内地图的图标相同 */
-const SYSTEM_MAP_ICON = getUiIconUrl(21604);
 const i18n = useI18n();
 const waypoints = ref<InstanceType<typeof SendWaypoints>>();
 defineExpose({ sendWaypoint: (append: boolean) => waypoints.value?.send(append) });
@@ -231,84 +214,113 @@ const FACTION_KEYS: Record<number, string> = {
 const factionName = (id: number) =>
   FACTION_KEYS[id] ? i18n.t(`map.fw.${FACTION_KEYS[id]}`) : String(id);
 
-/** 其它数据源在这个星系上的情况；没数据的源不出现 */
-const extraRows = computed<[string, string][]>(() => {
+const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
+/** 选中功能的数据，每行 [名称, 内容]；取不到或 ESI 不提供的写横杠 */
+const rows = computed<[string, string][]>(() => {
   const id = props.systemId ?? 0;
   const s = props.sources ?? {};
-  const rows: [string, string][] = [];
+  const { t } = i18n;
+  const out: [string, string][] = [];
   const date = (iso: string) => new Date(iso).toLocaleString();
-  const incursion = s.incursions?.get(id);
-  if (incursion) {
-    rows.push([
-      i18n.t('map.detail.incursion'),
-      i18n.t('map.detail.incursionValue', {
-        role: i18n.t(`map.incursion.${incursion.role}`),
-        state: incursion.state,
-        influence: Math.round(incursion.influence * 100),
-      }),
+  /** 只看这一组时没有也写横杠；全写时没有的不占地方 */
+  const add = (label: string, text: string | undefined) =>
+    (text !== undefined || props.mode) && out.push([label, text ?? '—']);
+  if (shows('statistics')) {
+    const count = <T,>(all: ReadonlyMap<number, T> | undefined, read: (row?: T) => string) =>
+      all && !unlisted.value ? read(all.get(id)) : '—';
+    out.push([
+      t('map.detail.kills1h'),
+      count(props.kills, (k) =>
+        t('map.detail.killsValue', { ships: k?.ships ?? 0, pods: k?.pods ?? 0 }),
+      ),
     ]);
-  }
-  const fw = s.factionWarfare?.get(id);
-  if (fw) {
-    rows.push([
-      i18n.t('map.detail.fw'),
-      i18n.t('map.detail.fwValue', {
-        owner: factionName(fw.owner),
-        occupier: factionName(fw.occupier),
-        state: fw.contested,
-        points: fw.points,
-        threshold: fw.threshold,
-      }),
-    ]);
-  }
-  for (const campaign of s.sovCampaigns?.get(id) ?? []) {
-    rows.push([
-      i18n.t('map.detail.campaign'),
-      i18n.t('map.detail.campaignValue', {
-        type: i18n.t(`map.campaign.${campaign.type}`),
-        start: date(campaign.start),
-      }),
-    ]);
-  }
-  const sov = s.sovereignty?.get(id);
-  if (sov?.development) {
-    rows.push([
-      i18n.t('map.detail.development'),
-      i18n.t('map.detail.developmentValue', sov.development),
-    ]);
-  }
-  if (sov?.allianceID) {
-    rows.push([
-      i18n.t('map.detail.window'),
-      sov.vulnerability
-        ? `${date(sov.vulnerability.start)} – ${date(sov.vulnerability.end)}`
-        : i18n.t('map.detail.windowActive'),
-    ]);
-  }
-  for (const [kind, totals] of Object.entries(props.mine ?? {})) {
-    const row = totals?.get(id);
-    if (row) {
-      rows.push([
-        i18n.t(`map.variant.mine.${kind}`),
-        kind === 'assetValue' ? formatCompactPrice(row.total) : String(row.total),
+    out.push([t('map.detail.npc1h'), count(props.kills, (k) => String(k?.npc ?? 0))]);
+    out.push([t('map.detail.jumps1h'), count(props.jumps, (n) => String(n ?? 0))]);
+    if (props.period !== 1)
+      out.push([
+        t('map.detail.heat', { period: t(`map.heat.period${props.period}`) }),
+        heatText.value,
+      ]);
+    if (props.entity) {
+      const own = props.entity.get(id);
+      out.push([
+        t('map.detail.entity'),
+        t('map.detail.entityValue', { kills: own?.kills ?? 0, losses: own?.losses ?? 0 }),
       ]);
     }
   }
-  const own = props.entity?.get(id);
-  if (props.entity) {
-    rows.push([
-      i18n.t('map.detail.entity'),
-      i18n.t('map.detail.entityValue', { kills: own?.kills ?? 0, losses: own?.losses ?? 0 }),
-    ]);
+  const { stations } = props.universe;
+  if (props.mode === 'space')
+    out.push([t('map.color.stations'), stations ? String(stations.get(id)?.length ?? 0) : '—']);
+  if (shows('conflict')) {
+    const incursion = s.incursions?.get(id);
+    add(
+      t('map.detail.incursion'),
+      incursion &&
+        t('map.detail.incursionValue', {
+          role: t(`map.incursion.${incursion.role}`),
+          state: incursion.state,
+          influence: Math.round(incursion.influence * 100),
+        }),
+    );
   }
-  const costs = s.industry?.get(id);
-  if (costs) {
-    for (const [activity, index] of Object.entries(costs)) {
-      rows.push([i18n.t(`map.variant.industry.${activity}`), `${(index * 100).toFixed(2)}%`]);
+  if (shows('militia')) {
+    const fw = s.factionWarfare?.get(id);
+    add(
+      t('map.detail.fw'),
+      fw &&
+        t('map.detail.fwValue', {
+          owner: factionName(fw.owner),
+          occupier: factionName(fw.occupier),
+          state: fw.contested,
+          points: fw.points,
+          threshold: fw.threshold,
+        }),
+    );
+  }
+  if (shows('sovereignty')) {
+    const sov = s.sovereignty?.get(id);
+    add(
+      t('map.detail.development'),
+      sov?.development && t('map.detail.developmentValue', sov.development),
+    );
+    add(
+      t('map.detail.window'),
+      sov?.allianceID
+        ? sov.vulnerability
+          ? `${date(sov.vulnerability.start)} – ${date(sov.vulnerability.end)}`
+          : t('map.detail.windowActive')
+        : undefined,
+    );
+    if (props.mode)
+      add(t('map.detail.claimed'), sov?.claimedSince ? date(sov.claimedSince) : undefined);
+    for (const { type, start } of s.sovCampaigns?.get(id) ?? []) {
+      out.push([
+        t('map.detail.campaign'),
+        t('map.detail.campaignValue', { type: t(`map.campaign.${type}`), start: date(start) }),
+      ]);
     }
   }
-  return rows;
+  if (shows('personal')) {
+    for (const [kind, totals] of Object.entries(props.mine ?? {})) {
+      const row = totals?.get(id);
+      if (row)
+        out.push([
+          t(`map.variant.mine.${kind}`),
+          kind === 'assetValue' ? formatCompactPrice(row.total) : String(row.total),
+        ]);
+    }
+  }
+  if (shows('industry')) {
+    const costs = s.industry?.get(id);
+    if (!costs) add(t('map.modes.industry'), undefined);
+    for (const [activity, index] of Object.entries(costs ?? {}))
+      out.push([t(`map.variant.industry.${activity}`), `${(index * 100).toFixed(2)}%`]);
+  }
+  return out;
 });
+/** 这一组有没有可写的 */
+const extra = computed(() => rows.value.length > 0 || shows('planets') || shows('statistics'));
 
 const constellation = computed(
   () => props.universe.constellations.get(system.value?.constellationID ?? 0)?.name,
@@ -322,43 +334,20 @@ const areaLink = (kind: MapArea['kind']) => ({
 });
 const openArea = (area: MapArea) => emit('area', area);
 
-// 官方简介：星域有自己的；星系、星座的只有写成地标的那几个
+// 官方简介：只有写成地标的那几个星系有；星座和星域的在它们自己的面板里
 const landmarks = shallowRef<Landmark[]>([]);
-const regionText = ref('');
 watch(
-  [() => system.value?.regionID, () => props.lang],
-  async ([id, lang], _, onCleanup) => {
+  () => props.lang,
+  async (lang, _, onCleanup) => {
     let stale = false;
     onCleanup(() => (stale = true));
-    regionText.value = '';
-    if (!id) return;
     // 取不到时不显示简介，其他信息照常
-    const [all, text] = await Promise.all([
-      loadLandmarks(lang).catch(() => []),
-      loadRegionDescription(id, lang).catch(() => ''),
-    ]);
-    if (stale) return;
-    landmarks.value = all;
-    regionText.value = text;
+    const all = await loadLandmarks(lang).catch(() => []);
+    if (!stale) landmarks.value = all;
   },
   { immediate: true },
 );
-const lore = computed(() => {
-  const { t } = i18n;
-  const here = system.value;
-  if (!here) return [];
-  return [
-    {
-      label: here.name,
-      text: landmarks.value.find((l) => l.systemID === here.id)?.text,
-    },
-    {
-      label: `${t('map.detail.constellation')} · ${constellation.value}`,
-      text: landmarks.value.find((l) => l.constellationID === here.constellationID)?.text,
-    },
-    { label: `${t('map.detail.region')} · ${region.value}`, text: regionText.value },
-  ].flatMap(({ label, text }) => (text ? [{ label, text }] : []));
-});
+const lore = computed(() => landmarks.value.find((l) => l.systemID === props.systemId)?.text);
 
 const holderIDs = computed<{ id: number; route?: string }[]>(() => {
   const sov = props.sovereignty?.get(props.systemId ?? 0);
@@ -412,11 +401,18 @@ dd {
   align-items: center;
   justify-content: space-between;
 }
+.map-link {
+  display: inline-flex;
+}
 .head h2 {
   margin: 0;
 }
-.lore {
-  grid-column: 1 / -1;
+.extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
 }
 .mark {
   display: flex;

@@ -8,9 +8,9 @@ const KEY = 'map.labels';
 export const REGION_LABELS = ['none', 'selected', 'neighbours', 'all'] as const;
 export type RegionLabels = (typeof REGION_LABELS)[number];
 
-/** 选中星系时哪些连线变亮：只有它自己的、所在星座的、所在星域的 */
-export const LIT_LINES = ['system', 'constellation', 'region'] as const;
-export type LitLines = (typeof LIT_LINES)[number];
+/** 画哪些星门连线：全部、选中的星域的、只有选中的 */
+export const LINK_SCOPES = ['all', 'region', 'selection'] as const;
+export type LinkScope = (typeof LINK_SCOPES)[number];
 
 export interface LabelSettings {
   region: RegionLabels;
@@ -18,14 +18,14 @@ export interface LabelSettings {
   system: boolean;
   /** 地标的名称 */
   landmark: boolean;
-  lines: LitLines;
+  links: LinkScope;
 }
 export const DEFAULT_LABELS: LabelSettings = {
   region: 'all',
   constellation: true,
   system: true,
   landmark: true,
-  lines: 'constellation',
+  links: 'all',
 };
 
 export const loadLabelSettings = (
@@ -38,7 +38,7 @@ export const loadLabelSettings = (
       constellation: value.constellation !== false,
       system: value.system !== false,
       landmark: value.landmark !== false,
-      lines: LIT_LINES.find((id) => id === value.lines) ?? DEFAULT_LABELS.lines,
+      links: LINK_SCOPES.find((id) => id === value.links) ?? DEFAULT_LABELS.links,
     };
   } catch {
     return DEFAULT_LABELS;

@@ -36,6 +36,12 @@ export function centres(places: readonly Place[], keyOf: (id: number) => number 
   );
 }
 
+/** 选中的这些星系在哪些点里：选中的部分总是展开成星系 */
+export const openedBy = (
+  chosen: Iterable<number>,
+  keyOf: (id: number) => number | undefined,
+): Set<number> => new Set([...chosen].flatMap((id) => keyOf(id) ?? []));
+
 export interface Grouping<T extends Place> {
   nodes: (T | Place)[];
   edges: [number, number][];

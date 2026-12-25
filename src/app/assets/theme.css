@@ -53,7 +53,14 @@
   /* 形状 */
   --radius: 2px;
   --clip: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
-  --clip-sm: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  --clip-sm: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
 
   /* 间距（4 的阶梯 + 2/6/10） */
   --s1: 2px;
@@ -81,7 +88,8 @@
     'Eve Sans Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
     'Noto Sans JP', 'Noto Sans KR', Meiryo, 'Yu Gothic', 'Malgun Gothic', 'Segoe UI', Arial,
     system-ui, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace;
+  --font-mono:
+    ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace;
 
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --topbar-h: 5.4rem; /* 宽屏顶栏高度：fitdle 约 75.6px（14px 根字号下），上下各 10px 内边距 */
@@ -228,6 +236,15 @@ hr {
   flex: 1 0 0;
   min-height: 460px;
   padding-bottom: var(--s4);
+}
+
+/* 铺满顶栏以下整个区域的页面（星图）：不留边，页脚收起，免责说明由页面自己写 */
+.shell > .content:has(> .page-fill.bleed) {
+  min-height: 0;
+  padding: 0;
+}
+.shell:has(> .content > .page-fill.bleed) > .footer {
+  display: none;
 }
 
 /* 内容更多、需要更高的页面（总览编辑器） */

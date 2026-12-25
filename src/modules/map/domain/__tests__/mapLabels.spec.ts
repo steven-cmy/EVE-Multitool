@@ -34,7 +34,7 @@ describe('星图名称设置', () => {
       constellation: false,
       system: true,
       landmark: false,
-      lines: 'region',
+      links: 'region',
     } as const;
     saveLabelSettings(value, { setItem: (_, text) => void (saved = text) });
     expect(loadLabelSettings({ getItem: () => saved })).toEqual(value);

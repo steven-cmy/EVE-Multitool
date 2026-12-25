@@ -8,6 +8,7 @@ import {
   add,
   cameraAxes,
   clipNear,
+  compassTurn,
   distance,
   focalLength,
   length,
@@ -29,6 +30,8 @@ export interface SystemMapEvents {
   onMenu: (id: number | undefined, page: { x: number; y: number }) => void;
   /** 画布上有按下动作 */
   onPress?: () => void;
+  /** 视角绕竖轴转了多少度；0 是北朝上 */
+  onTurn?: (degrees: number) => void;
 }
 
 interface Drawn {
@@ -193,6 +196,11 @@ export class SystemMap {
     });
   }
 
+  /** 转回北朝上，俯仰和远近不变 */
+  faceNorth() {
+    this.flyTo({ ...this.camera, yaw: 0 });
+  }
+
   /** 把焦点移到某个实体上，远近不变 */
   center(id: number) {
     const body = this.byID.get(id);
@@ -239,7 +247,10 @@ export class SystemMap {
       this.flight = undefined;
       this.camera = to;
     } else {
-      this.flight = { from: this.camera, to, start: performance.now() };
+      // 从近的那一边转过去
+      const turn = this.camera.yaw - to.yaw;
+      const yaw = to.yaw + Math.atan2(Math.sin(turn), Math.cos(turn));
+      this.flight = { from: { ...this.camera, yaw }, to, start: performance.now() };
     }
     this.requestDraw();
   }
@@ -383,7 +394,9 @@ export class SystemMap {
     this.touched = true;
     const { x, y } = this.local(event);
     const lines = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-    this.zoomAt(x, y, Math.exp(Math.max(-300, Math.min(300, lines)) * 0.0018));
+    // 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧
+    const farther = event.ctrlKey ? lines : -lines;
+    this.zoomAt(x, y, Math.exp(Math.max(-300, Math.min(300, farther)) * 0.0018));
   };
 
   private keyDown = (event: KeyboardEvent) => {
@@ -514,7 +527,7 @@ export class SystemMap {
     this.drawMeasure(project, near);
     this.drawMarks();
     this.drawLabels();
-    this.drawCompass();
+    this.events.onTurn?.(Math.round(compassTurn(this.camera)));
   }
 
   private drawBody(item: Drawn, sun: Vec3, at: Vec3) {
@@ -646,21 +659,6 @@ export class SystemMap {
       taken.push(box);
       this.text(item.body.name, x, item.y, active ? '#ffffff' : '#aebbd0', 'left');
     }
-  }
-
-  /** 左下角的指北针 */
-  private drawCompass() {
-    const { right, up } = cameraAxes(this.camera);
-    const [x, y] = [26, this.view.height - 26];
-    const [dx, dy] = [right[2] * 15, -up[2] * 15];
-    const c = this.context;
-    c.strokeStyle = 'rgba(174, 187, 208, 0.8)';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(x - dx, y - dy);
-    c.lineTo(x + dx, y + dy);
-    c.stroke();
-    this.text('N', x + dx * 1.5, y + dy * 1.5, '#aebbd0', 'center');
   }
 
   dispose() {
