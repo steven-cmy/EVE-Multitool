@@ -125,7 +125,7 @@ fn more_kills_by_the_same_pilots_are_hotter() {
     let others = chance(vec![kill(0, 1, &[100]), kill(1, 2, &[200])]);
     assert!(same > one && others > one);
     let run: Vec<GateKill> = (0..6).map(|n| kill(n - 1, n + 1, &[100])).collect();
-    assert_eq!(at(5, run)[0].heat(), CampHeat::Medium);
+    assert_eq!(at(5, run)[0].heat(), CampHeat::High, "没来过的人连着杀也热");
     let mut elsewhere = kill(1, 2, &[100]);
     elsewhere.gate = GATE + 1;
     assert_eq!(at(5, vec![kill(0, 1, &[100]), elsewhere]).len(), 2);
