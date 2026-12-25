@@ -57,7 +57,7 @@ button {
   color: #aeb7c6;
   background: none;
   border: 0;
-  border-bottom: 2px solid var(--border);
+  border-bottom: 2px solid var(--line);
   cursor: pointer;
 }
 button:hover {

@@ -5,9 +5,20 @@
       <div v-for="row in rows" :key="row.label">
         <dt>{{ row.label }}</dt>
         <dd>
-          <button v-if="row.area" type="button" @click="emit('area', row.area)">
-            {{ row.name }}
-          </button>
+          <AreaLink
+            v-if="row.area"
+            :area="row.area"
+            :deep="!!system && !system.flat"
+            :leave="!!inSystemMap"
+            @open="(area) => emit('area', area)"
+            >{{ row.name }}</AreaLink
+          >
+          <router-link
+            v-else-if="inSystemMap && system && row.system"
+            :to="starMapOf(system.id, system.flat)"
+            :title="$t('map.local.showOnMap')"
+            >{{ row.name }}</router-link
+          >
           <template v-else>{{ row.name }}</template>
           <SecurityTag v-if="row.security !== undefined" :security="row.security" class="sec" />
         </dd>
@@ -16,11 +27,12 @@
     <template v-if="system">
       <HudButton
         game="destination"
-        :label="$t('map.header.destination')"
+        :label="$t(inSystemMap ? 'map.actions.to' : 'map.header.destination')"
         data-test="set-destination"
         @click="emit('destination', system.id)"
       />
       <HudButton
+        v-if="!inSystemMap"
         game="waypoint"
         :label="$t('map.header.waypoint')"
         data-test="add-waypoint"
@@ -37,7 +49,8 @@ import { getImageUrl } from '@/core/images/eis';
 import type { MapSystem } from '@/shared/route/types';
 import type { Universe } from '@/shared/route/universe';
 import type { Sovereignty } from '../domain/activity';
-import type { MapArea } from './AreaLink.vue';
+import { starMapOf } from '../domain/starMapLink';
+import AreaLink, { type MapArea } from './AreaLink.vue';
 import HudButton from './HudButton.vue';
 import SecurityTag from './SecurityTag.vue';
 
@@ -48,6 +61,8 @@ const props = defineProps<{
   /** [星域, 星座] */
   chosen: readonly number[];
   sovereignty?: ReadonlyMap<number, Sovereignty>;
+  /** 在星系内地图里：名称链接到星图；那里没有路线，不能添加路点 */
+  inSystemMap?: boolean;
 }>();
 const emit = defineEmits<{
   area: [area: MapArea];
@@ -57,7 +72,9 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 
-const rows = computed<{ label: string; name: string; area?: MapArea; security?: number }[]>(() => {
+const rows = computed<
+  { label: string; name: string; area?: MapArea; system?: boolean; security?: number }[]
+>(() => {
   const [region = 0, constellation = 0] = props.chosen;
   const { regions, constellations } = props.universe;
   return [
@@ -74,6 +91,7 @@ const rows = computed<{ label: string; name: string; area?: MapArea; security?: 
     {
       label: t('map.group.system'),
       name: props.system?.name ?? '—',
+      system: true,
       security: props.system?.security,
     },
   ];
@@ -123,15 +141,11 @@ dd {
   color: #e6ebf3;
   white-space: nowrap;
 }
-dd button {
-  padding: 0;
-  font: inherit;
+dd a {
   color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
+  text-decoration: none;
 }
-dd button:hover {
+dd a:hover {
   color: var(--accent);
 }
 .sec {

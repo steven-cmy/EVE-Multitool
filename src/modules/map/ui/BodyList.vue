@@ -80,7 +80,7 @@ const rows = computed(() => {
   padding: var(--s1) var(--s2);
   background: none;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   color: inherit;
   cursor: pointer;
   text-align: left;

@@ -272,13 +272,3 @@ export async function loadSystemBodies(
   bodies.push(...(await each(stationIDs, loadStation)));
   return report(false);
 }
-
-/** 实体绕着的行星：行星自己，或者卫星、小行星带、空间站往上找到的那颗 */
-export function planetOf(
-  body: SystemBody,
-  byID: ReadonlyMap<number, SystemBody>,
-): SystemBody | undefined {
-  let current: SystemBody | undefined = body;
-  while (current && current.kind !== 'planet') current = byID.get(current.parentID ?? 0);
-  return current;
-}

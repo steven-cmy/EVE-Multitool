@@ -98,7 +98,7 @@ const shipsOf = (camp: GateCamp) =>
 }
 .camps li {
   padding: var(--s2) 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .line {
   display: flex;

@@ -75,8 +75,6 @@
       "notProvided": "ESI no ofrece datos de este espacio",
       "openSystemMap": "Abrir mapa del sistema solar",
       "openWormhole": "Abrir los datos del agujero de gusano",
-      "more": "Mostrar más",
-      "less": "Mostrar menos",
       "claimed": "Reclamado desde"
     },
     "actions": {
@@ -368,16 +366,17 @@
       "filter": "Filtrar por nombre o tipo",
       "distanceFrom": "Distancias medidas desde {name}.",
       "noMatch": "Sin resultados.",
-      "whole": "Sistema completo",
-      "top": "Vista superior",
       "labels": "Nombres",
       "failed": "No se pudo cargar el sistema solar. Comprueba la conexión.",
       "missing": "No hay ningún sistema solar con este ID.",
       "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
       "loading": "Cargando cuerpos celestes…",
-      "hint": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Las lunas, cinturones y estaciones aparecen al acercarte a un planeta. Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
+      "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
+      "notShown": "Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
+      "options": "Opciones de visualización",
+      "here": "Abrir el sistema donde está tu personaje",
       "tabs": {
-        "body": "Selección",
         "list": "Objetos",
         "system": "Sistema"
       },
@@ -397,7 +396,6 @@
       "copyName": "Copiar el nombre del sistema"
     },
     "panels": {
-      "label": "Panel del mapa estelar",
       "hide": "Contraer panel",
       "show": "Desplegar panel"
     },

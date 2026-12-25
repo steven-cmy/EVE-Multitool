@@ -1,18 +1,5 @@
 <template>
-  <div class="layout-panel" data-test="more-panel">
-    <HudButton
-      class="close"
-      :icon="X"
-      :label="$t('map.nav.close')"
-      data-test="layout-close"
-      @click="emit('close')"
-    />
-    <OptionRow
-      v-model:value="level"
-      name="layout"
-      :label="$t('map.layout.label')"
-      :options="levels"
-    />
+  <HudPanel data-test="more-panel">
     <p v-if="level !== 'system'" class="muted">{{ $t('map.group.note') }}</p>
     <OptionRow
       v-model:value="names.links"
@@ -59,21 +46,21 @@
       </div>
       <p class="muted">{{ $t('map.labels.note') }}</p>
     </fieldset>
-  </div>
+  </HudPanel>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { X } from '@vicons/tabler';
 import { BRIDGE_LAYERS, type BridgeLayer } from '../domain/bridges';
-import { GROUP_LEVELS, type GroupLevel } from '../domain/grouping';
+import type { GroupLevel } from '../domain/grouping';
 import { LINK_SCOPES, REGION_LABELS, type LabelSettings } from '../domain/mapLabels';
-import HudButton from './HudButton.vue';
+import HudPanel from './HudPanel.vue';
 import OptionRow from './OptionRow.vue';
 
-/** 点怎么合并、画哪些连线和跳桥（和游戏里的布局面板一样），加上名称的选项 */
+/** 画哪些连线和跳桥（和游戏里的布局面板一样），加上名称的选项；点怎么合并在下面的 MapLayoutBar 选 */
 defineProps<{
+  level: GroupLevel;
   /** 图上有选中的东西 */
   chosen: boolean;
   /** 正按安全等级着色 */
@@ -81,20 +68,11 @@ defineProps<{
 }>();
 /** 安全等级 -0.1 到 -1.0 各用一种颜色 */
 const splitNull = defineModel<boolean>('splitNull', { required: true });
-const level = defineModel<GroupLevel>('level', { required: true });
 const bridges = defineModel<BridgeLayer>('bridges', { required: true });
 /** 直接改传进来的设置 */
 const names = defineModel<LabelSettings>('names', { required: true });
-const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
 
-const levels = computed(() =>
-  GROUP_LEVELS.map((value) => ({
-    value,
-    label: t(`map.group.${value}`),
-    icon: `layout-${value}` as const,
-  })),
-);
 const links = computed(() =>
   LINK_SCOPES.map((value) => ({
     value,
@@ -115,38 +93,6 @@ const regions = computed(() =>
 </script>
 
 <style scoped>
-.layout-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  width: 290px;
-  max-width: calc(100vw - 32px);
-  /* 图矮时留出下面几排按钮，多的在里面滚动 */
-  max-height: min(55dvh, 100cqh - 130px);
-  overflow-y: auto;
-  margin-bottom: var(--s1);
-  padding: var(--s3);
-  background: var(--panel);
-  border: 1px solid var(--border);
-}
-.close {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: none;
-}
-fieldset {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-legend {
-  padding: 0;
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
 .field {
   display: flex;
   gap: var(--s2);
@@ -156,11 +102,6 @@ legend {
 .field .n-select {
   width: 150px;
   flex: none;
-}
-.checks {
-  display: flex;
-  flex-direction: column;
-  margin: var(--s1) 0;
 }
 .muted {
   font-size: var(--t-sm);

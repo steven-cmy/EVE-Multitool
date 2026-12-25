@@ -19,9 +19,6 @@
       <dd class="num">{{ members.length }}</dd>
     </dl>
     <LoreText v-if="text" :text="text" />
-    <div>
-      <n-button size="tiny" @click="emit('area', area)">{{ $t('map.local.focus') }}</n-button>
-    </div>
     <h3>
       {{ $t(area.kind === 'region' ? 'map.group.constellation' : 'map.group.system') }}
     </h3>
@@ -119,7 +116,7 @@ li button {
   padding: 2px 8px;
   color: inherit;
   background: var(--panel-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: 4px;
   cursor: pointer;
 }

@@ -19,7 +19,7 @@
       <HudButton
         game="person"
         :size="16"
-        :label="$t('map.where.here')"
+        :label="hereLabel ?? $t('map.where.here')"
         data-test="go-here"
         @click="go"
       />
@@ -48,14 +48,16 @@ import FullButton from './FullButton.vue';
 import HudButton from './HudButton.vue';
 import MapCompass from './MapCompass.vue';
 
-/** 图右下角：罗盘、把选中的置中、把角色所在的星系置中、2D 和 3D、全屏 */
+/** 图右下角，星图和星系内地图共用：罗盘、把选中的置中、把角色所在的星系置中、2D 和 3D、全屏 */
 defineProps<{
   /** 视角转了多少度；北朝上时为 0 */
   turn: number;
+  /** 人头按钮的名称 */
+  hereLabel?: string;
 }>();
 const mode = defineModel<MapMode>('mode', { required: true });
 const full = defineModel<boolean>('full', { required: true });
-const emit = defineEmits<{ go: [system: number]; recenter: []; north: [] }>();
+const emit = defineEmits<{ go: [system: number, station?: number]; recenter: []; north: [] }>();
 
 const tokens = useTokenStore();
 const pilot = computed(() => {
@@ -80,9 +82,11 @@ const go = async () => {
   if (missing.value || busy.value) return;
   busy.value = true;
   try {
-    const { solar_system_id: system } = await getCharacterLocation(pilot.value!.id);
+    const { solar_system_id: system, station_id: station } = await getCharacterLocation(
+      pilot.value!.id,
+    );
     asked.value = false;
-    emit('go', system);
+    emit('go', system, station);
   } catch {
     failed.value = true;
   } finally {
@@ -125,7 +129,7 @@ const go = async () => {
   max-width: 240px;
   padding: var(--s2);
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 .message p {
   margin: 0 0 var(--s1);
