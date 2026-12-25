@@ -477,6 +477,28 @@
         }
       }
     },
+    "/v1/kills/drops": {
+      "get": {
+        "tags": [],
+        "summary": "近 7 天每个星系有几次疑似投送（hot drop）、最近一次的时间。按攻击者的船型推断，每 10 分钟重算一次。",
+        "operationId": "drops",
+        "responses": {
+          "200": {
+            "description": "有疑似投送的星系",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillDrops"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有算出结果"
+          }
+        }
+      }
+    },
     "/v1/kills/entity/{kind}/{id}": {
       "get": {
         "tags": [],
@@ -2941,6 +2963,39 @@
           }
         }
       },
+      "KillDrops": {
+        "type": "object",
+        "description": "近期的疑似投送，按击杀推断。没有列出的星系不代表安全；次数多的星系也可能只是跳的船多。",
+        "required": [
+          "generatedAt",
+          "windowSeconds",
+          "coveredFrom",
+          "systems"
+        ],
+        "properties": {
+          "coveredFrom": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从这个时间（秒）起的击杀是完整的；晚于窗口起点时，次数可能偏少"
+          },
+          "generatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计算时间（秒级时间戳），也是窗口的终点"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemDrops"
+            }
+          },
+          "windowSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "往前看了多少秒"
+          }
+        }
+      },
       "KillFitItem": {
         "type": "object",
         "required": [
@@ -4218,6 +4273,31 @@
             "propertyNames": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SystemDrops": {
+        "type": "object",
+        "description": "一个星系近期的疑似投送。",
+        "required": [
+          "systemId",
+          "drops",
+          "lastAt"
+        ],
+        "properties": {
+          "drops": {
+            "type": "integer",
+            "description": "几次；同一星系相隔不到 15 分钟的击杀算一次",
+            "minimum": 0
+          },
+          "lastAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "最近一次的时间（秒级时间戳）"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

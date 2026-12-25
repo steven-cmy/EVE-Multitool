@@ -455,6 +455,11 @@
       "detour": "Sauts ajoutés pour éviter ces portails : {count}.",
       "passed": "Portails de cette route à danger moyen ou élevé : {count}"
     },
+    "drops": {
+      "count": "Hot drops probables en 7 jours : {count}, dernier {ago}",
+      "note": "Les hot drops probables sont déduits des kills des 7 derniers jours : des Black Ops parmi les attaquants, ou des capitaux qui tuent un autre vaisseau. Les kills espacés de moins de 15 minutes comptent pour un. L’absence d’indication ne garantit pas la sécurité, et un nombre élevé peut simplement refléter un trafic important.",
+      "unavailable": "Les données sur les hot drops probables sont indisponibles pour le moment."
+    },
     "share": {
       "copy": "Copier le lien de partage",
       "copied": "Copié",

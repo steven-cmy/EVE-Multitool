@@ -15,11 +15,12 @@ use utoipa::{IntoParams, OpenApi, ToSchema};
 
 use crate::camps::CampBoard;
 use crate::db::{EntityFilter, EntityKind, KillsDb, ShareRecord, Side, MAX_RESULT};
+use crate::drops::DropBoard;
 use crate::fw::FactionWarfare;
 use crate::model::{
     CampHeat, CampKind, CampShips, Copresence, CopresencePilot, CopresenceSystem, Kill,
-    KillAttacker, KillCamp, KillCamps, KillFitItem, KillHeat, KillHeatSystem, KillList,
-    KillPosition, KillVictim, KillZkb, KillsStatus, ZkbRequest, ZkbRequestResult,
+    KillAttacker, KillCamp, KillCamps, KillDrops, KillFitItem, KillHeat, KillHeatSystem, KillList,
+    KillPosition, KillVictim, KillZkb, KillsStatus, SystemDrops, ZkbRequest, ZkbRequestResult,
 };
 use crate::names::NameEntry;
 use crate::time::parse_iso;
@@ -30,6 +31,8 @@ pub struct KillsState {
     pub retention_days: u32,
     /// 堵门识别的最近一次结果，由后台任务更新
     pub camps: Arc<CampBoard>,
+    /// 疑似投送的最近一次结果，由后台任务更新
+    pub drops: Arc<DropBoard>,
     shares: ShareLimiter,
 }
 
@@ -39,6 +42,7 @@ impl KillsState {
             db,
             retention_days,
             camps: Arc::default(),
+            drops: Arc::default(),
             shares: ShareLimiter::new(SHARES_PER_HOUR),
         }
     }
@@ -216,6 +220,19 @@ async fn camps(State(state): Shared) -> Response {
     match state.camps.latest() {
         Some(camps) => cached(Json(&*camps).into_response(), "public, max-age=30"),
         None => error(StatusCode::SERVICE_UNAVAILABLE, "gate camps not ready"),
+    }
+}
+
+/// 近 7 天每个星系有几次疑似投送（hot drop）、最近一次的时间。按攻击者的船型推断，每 10 分钟重算一次。
+#[utoipa::path(
+    get,
+    path = "/v1/kills/drops",
+    responses((status = 200, description = "有疑似投送的星系", body = KillDrops), (status = 503, description = "还没有算出结果"))
+)]
+async fn drops(State(state): Shared) -> Response {
+    match state.drops.latest() {
+        Some(drops) => cached(Json(&*drops).into_response(), "public, max-age=300"),
+        None => error(StatusCode::SERVICE_UNAVAILABLE, "suspected drops not ready"),
     }
 }
 
@@ -722,6 +739,7 @@ pub fn routes(state: Arc<KillsState>) -> Router {
         .route("/window", get(window))
         .route("/heat", get(heat))
         .route("/camps", get(camps))
+        .route("/drops", get(drops))
         .route("/copresence/{id}", get(copresence))
         .route("/entity/{kind}/{id}", get(entity))
         .route("/kill/{id}", get(one))
@@ -762,6 +780,7 @@ async fn faction_warfare(State(state): Shared) -> Response {
         window,
         heat,
         camps,
+        drops,
         copresence,
         entity,
         one,
@@ -787,6 +806,8 @@ async fn faction_warfare(State(state): Shared) -> Response {
         KillAttacker,
         KillCamp,
         KillCamps,
+        KillDrops,
+        SystemDrops,
         KillFitItem,
         KillHeat,
         KillHeatSystem,

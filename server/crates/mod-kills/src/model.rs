@@ -432,6 +432,30 @@ pub struct KillCamp {
     pub kill_ids: Vec<i64>,
 }
 
+/// 一个星系近期的疑似投送。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemDrops {
+    pub system_id: i64,
+    /// 几次；同一星系相隔不到 15 分钟的击杀算一次
+    pub drops: usize,
+    /// 最近一次的时间（秒级时间戳）
+    pub last_at: i64,
+}
+
+/// 近期的疑似投送，按击杀推断。没有列出的星系不代表安全；次数多的星系也可能只是跳的船多。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct KillDrops {
+    /// 计算时间（秒级时间戳），也是窗口的终点
+    pub generated_at: i64,
+    /// 往前看了多少秒
+    pub window_seconds: i64,
+    /// 从这个时间（秒）起的击杀是完整的；晚于窗口起点时，次数可能偏少
+    pub covered_from: i64,
+    pub systems: Vec<SystemDrops>,
+}
+
 /// 近期在星门上的击杀。没有列出的星门不代表安全。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
