@@ -13,6 +13,7 @@ interface MapFile {
   systems: [number, number, number][];
   constellations: [number, number, Record<string, string>][];
   regions: [number, Record<string, string>, number][];
+  factions?: [number, Record<string, string>][];
   jumpShips: [number, number][];
   jumpRangeBonus: number;
   effectSuns?: [number, number][];
@@ -28,6 +29,8 @@ export interface Universe {
   systems: ReadonlyMap<number, MapSystem>;
   constellations: ReadonlyMap<number, { regionID: number; name: string }>;
   regions: ReadonlyMap<number, string>;
+  /** NPC 势力的名字；索引太旧时没有 */
+  factions?: ReadonlyMap<number, string>;
   jumpShips: [typeID: number, baseLy: number][];
   jumpRangeBonus: number;
   /** 星系 → NPC 空间站；索引太旧时没有 */
@@ -100,6 +103,7 @@ export async function loadUniverse(lang: string): Promise<Universe> {
       world.constellations.map(([id, regionID, n]) => [id, { regionID, name: name(n) }]),
     ),
     regions: new Map(world.regions.map(([id, n]) => [id, name(n)])),
+    factions: world.factions && new Map(world.factions.map(([id, n]) => [id, name(n)])),
     jumpShips: world.jumpShips,
     jumpRangeBonus: world.jumpRangeBonus,
     stations: world.stations && new Map(world.stations.map(([id, ...ids]) => [id!, ids])),

@@ -650,6 +650,12 @@ await readJsonl('npcStations', (record) => {
   systemStations.get(record.solarSystemID).push(record.stationID);
   if (starIDs.has(record.orbitID)) starStations.push([record.solarSystemID, record.stationID]);
 });
+/** [factionID, 各语言名称] */
+const factionNames = [];
+await readJsonl('factions', (record) => {
+  factionNames.push([record.factionID, record.name ?? {}]);
+  wormholesCollector.addFaction(record); // 虫洞工具也用这张表，只下载一次
+});
 mapSystems.sort((a, b) => a[0] - b[0]);
 jumpShips.sort((a, b) => a[0] - b[0]);
 fs.writeFileSync(
@@ -664,6 +670,7 @@ fs.writeFileSync(
     ]),
     constellations,
     regions: regions.map(([id, name]) => [id, name, regionFaction.get(id) ?? 0]),
+    factions: factionNames,
     jumpShips,
     jumpRangeBonus,
     effectSuns,
@@ -693,7 +700,6 @@ console.log(
 );
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
-await readJsonl('factions', (record) => wormholesCollector.addFaction(record));
 await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
 const wormholes = wormholesCollector.finish();
 fs.writeFileSync(

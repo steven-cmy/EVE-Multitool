@@ -12,23 +12,19 @@
       "label": "Colorear por",
       "security": "Seguridad",
       "region": "Región",
-      "sovereignty": "Soberanía",
+      "sovereignty": "Todas las facciones y alianzas",
       "kills": "Bajas",
-      "variant": "Opción",
       "incursions": "Incursiones",
-      "factionWarfare": "Guerra de facciones",
       "sovCampaigns": "Campañas de soberanía",
       "sovWindow": "Ventana de vulnerabilidad",
-      "sovDevelopment": "Desarrollo de soberanía",
-      "industry": "Índice de coste industrial",
       "entity": "Actividad de entidad",
-      "mine": "Mis posesiones",
-      "planetTypes": "Tipos de planeta",
-      "activity": "Actividad de la última hora",
-      "killValue": "Valor de pérdidas",
       "killTrend": "Tendencia de bajas",
       "tune": "Opciones de color",
-      "stations": "Estaciones NPC"
+      "stations": "Estaciones NPC",
+      "warzone": "Estado de la zona de guerra",
+      "factions": "Imperios y facciones piratas",
+      "sovGain": "Soberanía ganada",
+      "avoid": "Sistemas que evitar"
     },
     "sov": {
       "npc": "PNJ",
@@ -230,9 +226,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Militar",
-        "industrial": "Industrial",
-        "strategic": "Estratégico"
+        "military": "Índice militar",
+        "industrial": "Índice industrial",
+        "strategic": "Índice estratégico"
       },
       "industry": {
         "manufacturing": "Fabricación",
@@ -260,17 +256,24 @@
         "lava": "Lava",
         "barren": "Árido",
         "storm": "Tormenta",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Destrozado",
+        "scorched": "Baldío calcinado"
       },
       "activity": {
-        "ships": "Naves destruidas",
-        "pods": "Cápsulas destruidas",
-        "npc": "Bajas NPC",
-        "jumps": "Saltos"
+        "jumps": "Saltos (última hora)",
+        "ships": "Naves destruidas (última hora)",
+        "ships24": "Naves destruidas (últimas 24 h)",
+        "pods": "Cápsulas destruidas (última hora)",
+        "pods24": "Cápsulas destruidas (últimas 24 h)",
+        "npc": "NPC destruidos (última hora)"
       },
       "killValue": {
-        "24": "24 horas",
-        "168": "7 días"
+        "24": "Valor destruido (24 horas)",
+        "168": "Valor destruido (7 días)"
+      },
+      "factionWarfare": {
+        "all": "Todas las milicias"
       }
     },
     "entity": {
@@ -564,10 +567,13 @@
       }
     },
     "modes": {
-      "space": "Espacio",
-      "statistics": "Estadísticas",
+      "corporation": "Corporación",
+      "militia": "Guerra de facciones",
+      "services": "Servicios de estación",
       "planets": "Planetas",
-      "industry": "Industria",
+      "space": "Sistema",
+      "statistics": "Estadísticas",
+      "industry": "Índice de coste industrial",
       "conflict": "Conflicto",
       "sovereignty": "Soberanía",
       "personal": "Personal"
@@ -620,6 +626,42 @@
       "routeNote": "El tiempo de un puente de salto se estima como el de una puerta estelar. No se incluyen su condensador restante ni la fatiga de salto.",
       "cannotHandBack": "El plan de producción solo calcula con puertas estelares; no se puede devolver una ruta con puentes de salto.",
       "remove": "Eliminar"
-    }
+    },
+    "planned": {
+      "hint": "Aún no disponible",
+      "members": "Miembros de mi corporación",
+      "offices": "Oficinas",
+      "impounded": "Incautado",
+      "property": "Propiedad",
+      "deliveries": "Entregas",
+      "wraps": "Paquetes de seguridad de activos",
+      "militiaShips1": "Naves de milicia destruidas (última hora)",
+      "militiaShips24": "Naves de milicia destruidas (últimas 24 h)",
+      "cloneBay": "Bahía de clones",
+      "manufacturing": "Instalaciones de fabricación",
+      "insurance": "Seguros",
+      "science": "Instalaciones científicas",
+      "repair": "Instalaciones de reparación",
+      "militiaOffice": "Oficina de la milicia",
+      "reprocessing": "Instalaciones de reprocesamiento",
+      "securityOffice": "Oficinas de seguridad",
+      "starColor": "Color de la estrella",
+      "npc24": "Naves piratas y policiales destruidas (últimas 24 h)",
+      "standings": "Según la reputación",
+      "sovChanges": "Cambios de soberanía recientes",
+      "sovLoss": "Soberanía perdida",
+      "skyhooks": "Skyhooks saqueables",
+      "cargoIllegality": "Ilegalidad de mi carga",
+      "scanRange": "Alcance de escaneo planetario",
+      "fleet": "Miembros de mi flota",
+      "agents": "Mis agentes disponibles"
+    },
+    "claimed": {
+      "day": "Menos de 1 día",
+      "week": "Menos de 7 días",
+      "month": "Menos de 30 días",
+      "quarter": "Menos de 90 días"
+    },
+    "avoided": "Evitado"
   }
 }

@@ -12,23 +12,19 @@
       "label": "Färben nach",
       "security": "Sicherheitsstatus",
       "region": "Region",
-      "sovereignty": "Souveränität",
+      "sovereignty": "Alle Fraktionen und Allianzen",
       "kills": "Abschüsse",
-      "variant": "Option",
       "incursions": "Einfälle",
-      "factionWarfare": "Fraktionskrieg",
       "sovCampaigns": "Souveränitätskampagnen",
       "sovWindow": "Verwundbarkeitsfenster",
-      "sovDevelopment": "Souveränitätsentwicklung",
-      "industry": "Industriekostenindex",
       "entity": "Aktivität einer Entität",
-      "mine": "Mein Besitz",
-      "planetTypes": "Planetentypen",
-      "activity": "Aktivität letzte Stunde",
-      "killValue": "Wert der Abschussverluste",
       "killTrend": "Abschusstrend",
       "tune": "Einfärbungsoptionen",
-      "stations": "NPC-Stationen"
+      "stations": "NPC-Stationen",
+      "warzone": "Status der Kriegszone",
+      "factions": "Imperien und Piratenfraktionen",
+      "sovGain": "Gewonnene Souveränität",
+      "avoid": "Gemiedene Systeme"
     },
     "sov": {
       "npc": "NPC",
@@ -230,9 +226,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Militär",
-        "industrial": "Industrie",
-        "strategic": "Strategie"
+        "military": "Militärindex",
+        "industrial": "Industrieindex",
+        "strategic": "Strategieindex"
       },
       "industry": {
         "manufacturing": "Herstellung",
@@ -260,17 +256,24 @@
         "lava": "Lava",
         "barren": "Karg",
         "storm": "Sturm",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Zerborsten",
+        "scorched": "Verbrannt karg"
       },
       "activity": {
-        "ships": "Schiffsabschüsse",
-        "pods": "Kapselabschüsse",
-        "npc": "NPC-Abschüsse",
-        "jumps": "Sprünge"
+        "jumps": "Sprünge (letzte Stunde)",
+        "ships": "Zerstörte Schiffe (letzte Stunde)",
+        "ships24": "Zerstörte Schiffe (letzte 24 Std.)",
+        "pods": "Zerstörte Kapseln (letzte Stunde)",
+        "pods24": "Zerstörte Kapseln (letzte 24 Std.)",
+        "npc": "Zerstörte NPCs (letzte Stunde)"
       },
       "killValue": {
-        "24": "24 Stunden",
-        "168": "7 Tage"
+        "24": "Zerstörter Wert (24 Stunden)",
+        "168": "Zerstörter Wert (7 Tage)"
+      },
+      "factionWarfare": {
+        "all": "Alle Milizen"
       }
     },
     "entity": {
@@ -564,10 +567,13 @@
       }
     },
     "modes": {
-      "space": "Weltraum",
-      "statistics": "Statistik",
+      "corporation": "Corporation",
+      "militia": "Fraktionskrieg",
+      "services": "Stationsdienste",
       "planets": "Planeten",
-      "industry": "Industrie",
+      "space": "System",
+      "statistics": "Statistik",
+      "industry": "Industriekostenindex",
       "conflict": "Konflikt",
       "sovereignty": "Souveränität",
       "personal": "Eigenes"
@@ -620,6 +626,42 @@
       "routeNote": "Eine Sprungbrücke wird zeitlich wie ein Sternentor gerechnet. Ihr restlicher Energiespeicher und Sprungermüdung sind nicht berücksichtigt.",
       "cannotHandBack": "Der Produktionsplan rechnet nur mit Sternentoren. Eine Route über Sprungbrücken kann nicht übernommen werden.",
       "remove": "Löschen"
-    }
+    },
+    "planned": {
+      "hint": "Noch nicht unterstützt",
+      "members": "Mitglieder meiner Corporation",
+      "offices": "Büros",
+      "impounded": "Beschlagnahmt",
+      "property": "Eigentum",
+      "deliveries": "Lieferungen",
+      "wraps": "Asset-Safety-Pakete",
+      "militiaShips1": "Zerstörte Milizschiffe (letzte Stunde)",
+      "militiaShips24": "Zerstörte Milizschiffe (letzte 24 Std.)",
+      "cloneBay": "Klonbucht",
+      "manufacturing": "Fertigungsanlagen",
+      "insurance": "Versicherung",
+      "science": "Forschungsanlagen",
+      "repair": "Reparaturanlagen",
+      "militiaOffice": "Milizbüro",
+      "reprocessing": "Aufbereitungsanlagen",
+      "securityOffice": "Sicherheitsbüros",
+      "starColor": "Sternfarbe",
+      "npc24": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
+      "standings": "Nach Ansehen",
+      "sovChanges": "Kürzliche Souveränitätswechsel",
+      "sovLoss": "Verlorene Souveränität",
+      "skyhooks": "Plünderbare Skyhooks",
+      "cargoIllegality": "Illegale Fracht",
+      "scanRange": "Reichweite der Planetenscans",
+      "fleet": "Meine Flottenmitglieder",
+      "agents": "Meine verfügbaren Agenten"
+    },
+    "claimed": {
+      "day": "Unter 1 Tag",
+      "week": "Unter 7 Tagen",
+      "month": "Unter 30 Tagen",
+      "quarter": "Unter 90 Tagen"
+    },
+    "avoided": "Gemieden"
   }
 }
