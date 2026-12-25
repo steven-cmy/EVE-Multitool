@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { mount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { defineComponent, type Ref } from 'vue';
