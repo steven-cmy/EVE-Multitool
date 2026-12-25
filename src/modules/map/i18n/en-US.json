@@ -673,6 +673,7 @@
       "waypoint": "Add waypoint [Ctrl-Shift-click]"
     },
     "layout": {
+      "splitNull": "Separate colours for -0.1 to -1.0",
       "label": "Layout",
       "more": "More layout options",
       "links": "Navigation links",

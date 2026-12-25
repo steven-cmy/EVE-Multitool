@@ -673,6 +673,7 @@
       "waypoint": "添加路点 [Ctrl+Shift+单击]"
     },
     "layout": {
+      "splitNull": "区分 -0.1 到 -1.0 的颜色",
       "label": "布局",
       "more": "更多布局选项",
       "links": "导航连线",

@@ -673,6 +673,7 @@
       "waypoint": "Wegpunkt hinzufügen [Strg+Umschalt+Klick]"
     },
     "layout": {
+      "splitNull": "Eigene Farben für -0.1 bis -1.0",
       "label": "Anordnung",
       "more": "Weitere Anordnungsoptionen",
       "links": "Navigationsverbindungen",

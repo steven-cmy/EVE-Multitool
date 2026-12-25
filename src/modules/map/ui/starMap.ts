@@ -52,8 +52,9 @@ import {
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from './mapPointer';
-import { displaySecurity, securityColor } from '@/shared/route/security';
+import { displaySecurity } from '@/shared/route/security';
 import { arcPoints } from './arc';
+import { mapSecurityColor } from './splitNull';
 import { maxGlows, pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 
 export interface MapPoint {
@@ -1674,10 +1675,12 @@ export class StarMap {
         if (label.security !== undefined) {
           const security = document.createElement('span');
           security.textContent = ` ${securityText(label)}`;
-          security.style.color = securityColor(label.security);
           node.append(security);
         }
       }
+      // 颜色随设置变，文字不变时也要更新
+      const tag = node.firstElementChild as HTMLElement | null;
+      if (tag && label.security !== undefined) tag.style.color = mapSecurityColor(label.security);
       node.className = `map-label map-label-${level}${strong ? ' map-label-strong' : ''}${label.framed ? ' map-label-framed' : ''}`;
       node.style.opacity = strong ? '' : this.labelFade(label, level).toFixed(2);
       node.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;

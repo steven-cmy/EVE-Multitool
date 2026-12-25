@@ -673,6 +673,7 @@
       "waypoint": "경유지 추가 [Ctrl+Shift+클릭]"
     },
     "layout": {
+      "splitNull": "-0.1~-1.0 색상 구분",
       "label": "배치",
       "more": "배치 옵션 더 보기",
       "links": "내비게이션 연결선",

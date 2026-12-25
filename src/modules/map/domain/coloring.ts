@@ -24,6 +24,8 @@ export interface ColoringData {
   values?: ReadonlyMap<number, number>;
   /** 图例要写名字的 NPC 势力 */
   factions?: ReadonlyMap<number, string>;
+  /** 安全等级 -0.1 到 -1.0 各用一种颜色 */
+  splitNull?: boolean;
   /** 海盗入侵；没有可用的数据时为空 */
   insurgency?: ReadonlyMap<number, SystemInsurgency>;
   /** 有堵门的星系和颜色；合并后的点也在里面 */
@@ -119,9 +121,12 @@ export const COLORINGS: Coloring[] = [
   {
     id: 'security',
     merge: 'average',
-    color: (s) => securityColor(s.security),
-    legend: () =>
-      Array.from({ length: 11 }, (_, i) => [securityColor(i / 10), (i / 10).toFixed(1)]),
+    color: (s, { splitNull }) => securityColor(s.security, splitNull),
+    legend: ({ splitNull }) =>
+      Array.from({ length: splitNull ? 21 : 11 }, (_, i) => {
+        const security = (splitNull ? i - 10 : i) / 10;
+        return [securityColor(security, splitNull), security.toFixed(1)];
+      }),
   },
   { id: 'region', color: (s) => hashColor(s.regionID) },
   {
