@@ -25,7 +25,10 @@
       "factions": "Imperien und Piratenfraktionen",
       "sovGain": "Gewonnene Souveränität",
       "avoid": "Gemiedene Systeme",
-      "camps": "Gatecamps"
+      "camps": "Gatecamps",
+      "insurgencies": "Aufstände",
+      "corruption": "Korruption",
+      "suppression": "Unterdrückung"
     },
     "sov": {
       "npc": "NPC",
@@ -656,10 +659,7 @@
       "cargoIllegality": "Illegale Fracht",
       "scanRange": "Reichweite der Planetenscans",
       "fleet": "Meine Flottenmitglieder",
-      "agents": "Meine verfügbaren Agenten",
-      "insurgencies": "Aufstände",
-      "corruption": "Korruption",
-      "suppression": "Unterdrückung"
+      "agents": "Meine verfügbaren Agenten"
     },
     "claimed": {
       "day": "Unter 1 Tag",
@@ -681,6 +681,12 @@
       "selection": "Auswahl",
       "none": "Keine",
       "nothing": "Wähle ein System, eine Konstellation oder eine Region, um Verbindungen zu zeichnen."
+    },
+    "insurgency": {
+      "stage": "Stufe {stage}, {percent} %",
+      "pirates": "Piratenfraktion",
+      "none": "Kein Aufstand",
+      "bubbles": "Die Korruption hat die höchste Stufe erreicht: In diesem Low-Sec-System können Bubbles eingesetzt werden. Nur zur Information."
     }
   }
 }

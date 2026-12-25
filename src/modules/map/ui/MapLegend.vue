@@ -36,6 +36,8 @@ const rows = computed(() => (props.scale ? [...props.entries].reverse() : props.
   max-width: 200px;
   font-size: var(--t-sm);
   color: #c9d3e3;
+  /* 放大后圆和名字会到这下面 */
+  background: rgb(11 15 22 / 0.9);
   text-shadow:
     0 0 3px #000,
     0 0 3px #000;

@@ -136,6 +136,7 @@
     "sources": {
       "sde": "Données statiques : objets, plans, attributs, systèmes et corps célestes",
       "esi": "Ordres de marché, prix, souveraineté, activité des systèmes et, après connexion, les données de votre personnage",
+      "website": "Corruption et répression des insurrections, lues périodiquement par le backend sur le site officiel",
       "images": "Images des personnages, corporations, alliances et vaisseaux",
       "zkill": "Killmails et valeurs en ISK pour les rapports de bataille, le renseignement et les cartes",
       "everef": "Historique du marché, contrats publics, structures publiques, ordres de toutes les régions et archive des killmails",

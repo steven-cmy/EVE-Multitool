@@ -48,9 +48,29 @@ describe('圆里的数字和旁边的说明', () => {
     const sources = { sovereignty: new Map([[1, { development }]]) };
     expect(both('sovDevelopment', { sources, variant: 'military' })).toEqual(['3', '3']);
   });
+  it('腐败和镇压：圆里写等级，旁边加上百分比', () => {
+    const insurgency = new Map([
+      [
+        1,
+        {
+          factionID: 500010,
+          corruption: { stage: 4, percent: 91.5 },
+          suppression: { stage: 0, percent: 0.25 },
+        },
+      ],
+    ]);
+    expect(both('corruption', { insurgency })).toEqual([
+      '4',
+      { key: 'map.insurgency.stage', params: { stage: 4, percent: '91.5' } },
+    ]);
+    expect(both('suppression', { insurgency })[0]).toBe('0');
+    expect(both('corruption', {})).toEqual(['', undefined]);
+    const factions = new Map([[500010, 'Guristas Pirates']]);
+    expect(both('insurgencies', { insurgency, factions })).toEqual(['', 'Guristas Pirates']);
+  });
   it('不是数值的只在旁边写图例里的文字；数据没有加载时为空', () => {
     expect(of('sovereignty').color(system, data({}))).toBe(NPC_SOV_COLOR);
-    expect(both('sovereignty', {})).toEqual(['', 'map.sov.npc']);
+    expect(both('sovereignty', {})).toEqual(['', { key: 'map.sov.npc' }]);
     expect(of('incursions').color(system, data({}))).toBe(NO_VALUE_COLOR);
     expect(both('incursions', {})).toEqual(['', undefined]);
     expect(both('activity', {})).toEqual(['', undefined]);

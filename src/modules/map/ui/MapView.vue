@@ -43,6 +43,14 @@
                   $t('map.retry')
                 }}</n-button>
               </p>
+              <p
+                v-if="modeGroup === 'insurgency' && insurgency.missing.value"
+                role="alert"
+                data-test="insurgency-missing"
+              >
+                {{ $t('map.sourceFailed', { names: $t('map.modes.insurgency') }) }}
+                <n-button size="tiny" @click="insurgency.refresh">{{ $t('map.retry') }}</n-button>
+              </p>
               <p v-if="landmarksFailed" role="alert">
                 {{ $t('map.sourceFailed', { names: $t('map.landmark.title') }) }}
                 <n-button size="tiny" @click="fetchLandmarks">{{ $t('map.retry') }}</n-button>
@@ -260,6 +268,8 @@
                 :heat="extraHours[0] ? extraHeat[extraHours[0]] : heat"
                 :jumps="sourceValues.jumps"
                 :sources="sourceValues"
+                :insurgency="insurgency.systems.value"
+                :insurgency-age="insurgency.age.value"
                 :entity="coloringID === 'entity' ? entity?.systems : undefined"
                 :mine="mineTotals"
                 :mark="marks[selected]"
@@ -277,8 +287,12 @@
               </div>
               <section v-if="coloringID === 'camps'" class="mode-part">
                 <h3>{{ $t('map.color.camps') }}</h3>
+                <p v-if="selected && bubbleSystems.has(selected)" data-test="bubbles">
+                  {{ $t('map.insurgency.bubbles') }}
+                </p>
                 <CampPanel
                   :state="gateCamps"
+                  :bubbles="selected ? undefined : bubbleSystems"
                   :universe="universe"
                   :within="chosenSystems"
                   @select="(id) => select(id, true)"
@@ -302,6 +316,7 @@
               :nav="nav"
               :universe="universe"
               :camps="gateCamps"
+              :bubbles="bubbleSystems"
               :lang="lang"
               @select="(id) => select(id, true)"
             />
@@ -323,6 +338,7 @@
                 <RouteStops v-bind="stopProps" v-on="stopEvents" />
                 <CampRoute
                   :state="gateCamps"
+                  :bubbles="bubbleSystems"
                   :plan="plan"
                   :universe="universe"
                   :graph="plan.graph.value ?? graph"
@@ -428,6 +444,7 @@ import {
   shownRegions,
 } from '../domain/mapLabels';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
+import { allowsBubbles } from '../domain/insurgency';
 import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
 import { holdsText, parseHolds } from '../domain/editRoute';
@@ -477,6 +494,7 @@ import SystemPicker from './SystemPicker.vue';
 import { useBridges } from './useBridges';
 import { useFullView } from './useFullView';
 import { useGateCamps } from './useGateCamps';
+import { useInsurgency } from './useInsurgency';
 import { useHeatOptions } from './useHeatOptions';
 import { useHoldings } from './useHoldings';
 import { useNavigation } from './useNavigation';
@@ -581,6 +599,16 @@ const avoid = ref<number[]>(query('avoid') || query('key') ? numbers(query('avoi
 watch(avoid, (ids) => query('key') || saveAvoid(ids));
 /** 堵门：图层、列表，和路线要避开的星门。从别的工具带着路线打开时，默认不避开 */
 const gateCamps = useGateCamps(!query('key'));
+const insurgency = useInsurgency();
+/** 因海盗入侵可以放拦截泡泡的低安 */
+const bubbleSystems = computed(
+  () =>
+    new Set(
+      [...(insurgency.systems.value ?? [])].flatMap(([id, row]) =>
+        allowsBubbles(systems.value.get(id)?.security ?? 1, row) ? [id] : [],
+      ),
+    ),
+);
 /** 预览时照原样显示，不受自己要避开的影响 */
 const planAvoided = computed(() => (preview.value ? [] : avoid.value));
 const alsoAvoid = computed(() => (preview.value ? NOTHING_TO_AVOID : gateCamps.avoid.value));
@@ -952,13 +980,24 @@ const coloringData = computed<ColoringData>(() => {
     sources: sourceValues.value,
     counts: kills,
     variant: variant.value,
-    factions: coloring.value.id === 'factions' ? factionNames.value : undefined,
+    factions:
+      coloring.value.id === 'factions'
+        ? factionNames.value
+        : coloring.value.id === 'insurgencies'
+          ? pirateNames.value
+          : undefined,
+    insurgency: insurgency.systems.value,
     camps: coloring.value.id === 'camps' ? campColors.value : undefined,
     values,
     scale: values
       ? killScale(ranked(values), positive.length ? Math.min(...positive) : 1)
       : killScale(kills && coloring.value.id === 'kills' ? ranked(kills) : []),
   };
+});
+/** 正在入侵的海盗势力 */
+const pirateNames = computed<ReadonlyMap<number, string>>(() => {
+  const ids = [...(insurgency.systems.value?.values() ?? [])].map((row) => row.factionID);
+  return new Map(ids.map((id) => [id, universe.value?.factions?.get(id) ?? String(id)]));
 });
 /** 占有星系的 NPC 势力和名字，多的在前 */
 const factionNames = computed<ReadonlyMap<number, string>>(() => {
@@ -1265,7 +1304,7 @@ const chosenNote = computed(() => {
   const detail = discDetail(system, coloring.value, coloringData.value, lang.value);
   return i18n.t('map.discNote', {
     name: i18n.t(modeOf(coloring.value.id, variant.value).item.label),
-    value: detail?.startsWith('map.') ? i18n.t(detail) : (detail ?? '—'),
+    value: typeof detail === 'object' ? i18n.t(detail.key, detail.params ?? {}) : (detail ?? '—'),
   });
 });
 watch(chosenNote, (text) => map?.setNote(text));

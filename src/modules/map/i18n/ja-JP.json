@@ -25,7 +25,10 @@
       "factions": "国家と海賊勢力",
       "sovGain": "獲得した領有権",
       "avoid": "回避する星系",
-      "camps": "ゲートキャンプ"
+      "camps": "ゲートキャンプ",
+      "insurgencies": "反乱",
+      "corruption": "腐敗",
+      "suppression": "鎮圧"
     },
     "sov": {
       "npc": "NPC",
@@ -656,10 +659,7 @@
       "cargoIllegality": "積荷の違法性",
       "scanRange": "惑星スキャン範囲",
       "fleet": "フリートメンバー",
-      "agents": "利用可能なエージェント",
-      "insurgencies": "反乱",
-      "corruption": "腐敗",
-      "suppression": "鎮圧"
+      "agents": "利用可能なエージェント"
     },
     "claimed": {
       "day": "1日未満",
@@ -681,6 +681,12 @@
       "selection": "選択中",
       "none": "なし",
       "nothing": "星系、コンステレーション、リージョンのいずれかを選択すると接続線を表示します。"
+    },
+    "insurgency": {
+      "stage": "レベル {stage}、{percent}%",
+      "pirates": "海賊勢力",
+      "none": "反乱なし",
+      "bubbles": "腐敗が最大レベルに達しているため、このローセクではバブルを展開できます。参考情報です。"
     }
   }
 }

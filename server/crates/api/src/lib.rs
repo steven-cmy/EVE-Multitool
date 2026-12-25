@@ -15,7 +15,7 @@ use axum::{
     Router,
 };
 use eve_core::{BackgroundTask, Config, Ctx, Module};
-use eve_mod_esi::{EsiApi, EsiModule};
+use eve_mod_esi::{EsiApi, EsiModule, WarzoneApi, WarzoneModule};
 use eve_mod_icons::IconsModule;
 use eve_mod_kills::{IntelApi, KillsApi, KillsModule};
 use eve_mod_market::{ContractsApi, ContractsModule, LoyaltyApi, MarketApi, MarketModule};
@@ -145,6 +145,7 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     }
     if config.modules.contains(EsiModule::ID) {
         modules.push(Box::new(EsiModule::new(&config)));
+        modules.push(Box::new(WarzoneModule::new(&config)));
     }
     let mut ctx = Ctx {
         config: config.clone(),
@@ -247,6 +248,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(KillsApi::openapi());
     doc.merge(IntelApi::openapi());
     doc.merge(EsiApi::openapi());
+    doc.merge(WarzoneApi::openapi());
     doc.merge(SdeApi::openapi());
     doc.merge(RelayApi::openapi());
     doc.merge(ShareApi::openapi());

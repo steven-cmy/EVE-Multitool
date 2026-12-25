@@ -50,8 +50,7 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     planned('militiaShips24'),
     item('warzone'),
   ],
-  // ESI 没有；CCP 官网自己用的 /api/warzone/insurgency 有，但没有公开文档，要由后端转发
-  insurgency: ['insurgencies', 'corruption', 'suppression'].map(planned),
+  insurgency: [item('insurgencies'), item('corruption'), item('suppression')],
   services: [
     'cloneBay',
     'manufacturing',

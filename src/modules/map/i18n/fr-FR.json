@@ -25,7 +25,10 @@
       "factions": "Empires et factions pirates",
       "sovGain": "Souveraineté gagnée",
       "avoid": "Systèmes à éviter",
-      "camps": "Gate camps"
+      "camps": "Gate camps",
+      "insurgencies": "Insurrections",
+      "corruption": "Corruption",
+      "suppression": "Répression"
     },
     "sov": {
       "npc": "PNJ",
@@ -656,10 +659,7 @@
       "cargoIllegality": "Illégalité de ma cargaison",
       "scanRange": "Portée de scan planétaire",
       "fleet": "Membres de ma flotte",
-      "agents": "Mes agents disponibles",
-      "insurgencies": "Insurrections",
-      "corruption": "Corruption",
-      "suppression": "Répression"
+      "agents": "Mes agents disponibles"
     },
     "claimed": {
       "day": "Moins de 1 jour",
@@ -681,6 +681,12 @@
       "selection": "Sélection",
       "none": "Aucune",
       "nothing": "Sélectionnez un système, une constellation ou une région pour tracer ses liaisons."
+    },
+    "insurgency": {
+      "stage": "Niveau {stage}, {percent} %",
+      "pirates": "Faction pirate",
+      "none": "Aucune insurrection",
+      "bubbles": "La corruption a atteint son niveau maximal : les bulles sont utilisables dans ce système de basse sécurité. À titre indicatif."
     }
   }
 }

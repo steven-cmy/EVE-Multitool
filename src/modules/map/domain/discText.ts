@@ -4,6 +4,7 @@
  */
 import { formatCompactPrice, formatQuantity } from '@/shared/price/format';
 import { displaySecurity } from '@/shared/route/security';
+import type { InsurgencyLevel } from './insurgency';
 import type { MapSystem } from '@/shared/route/types';
 import { NO_VALUE_COLOR, type Coloring, type ColoringData } from './coloring';
 
@@ -51,7 +52,13 @@ const numberText = (coloring: Coloring, { variant }: ColoringData) =>
 const amountOf = (coloring: Coloring, data: ColoringData) =>
   coloring.id === 'avoid' ? undefined : coloring.id === 'kills' ? data.counts : data.values;
 
-const levelOf = (system: MapSystem, coloring: Coloring, { sources, variant }: ColoringData) => {
+const insurgencyLevel = (system: MapSystem, { id }: Coloring, { insurgency }: ColoringData) =>
+  id === 'corruption' || id === 'suppression' ? insurgency?.get(system.id)?.[id] : undefined;
+
+const levelOf = (system: MapSystem, coloring: Coloring, data: ColoringData) => {
+  const { sources, variant } = data;
+  const own = insurgencyLevel(system, coloring, data);
+  if (own) return own.stage;
   if (coloring.id !== 'sovDevelopment') return undefined;
   const development = sources.sovereignty?.get(system.id)?.development;
   return development?.[variant as keyof typeof development];
@@ -66,13 +73,24 @@ export function discText(system: MapSystem, coloring: Coloring, data: ColoringDa
   return value ? numberText(coloring, data).short(value) : '';
 }
 
-/** 选中的星系旁边的说明里，当前着色的完整内容；图例里的文字可能是 i18n 键。没有数据时为空 */
+/** 腐败、镇压的等级和百分比，给 i18n 键 `map.insurgency.stage` 用 */
+export const stageParams = ({ stage, percent }: InsurgencyLevel, locale: string) => ({
+  stage,
+  percent: percent.toLocaleString(locale, { maximumFractionDigits: 1 }),
+});
+
+/** 文字，或 i18n 键和参数 */
+export type Detail = string | { key: string; params?: Record<string, unknown> };
+
+/** 选中的星系旁边的说明里，当前着色的完整内容；没有数据时为空 */
 export function discDetail(
   system: MapSystem,
   coloring: Coloring,
   data: ColoringData,
   locale: string,
-): string | undefined {
+): Detail | undefined {
+  const own = insurgencyLevel(system, coloring, data);
+  if (own) return { key: 'map.insurgency.stage', params: stageParams(own, locale) };
   if (coloring.id === 'security') return displaySecurity(system.security).toFixed(1);
   const level = levelOf(system, coloring, data);
   if (level !== undefined) return String(level);
@@ -83,5 +101,6 @@ export function discDetail(
   const color = coloring.color(system, data);
   if (color === NO_VALUE_COLOR) return undefined;
   const rows = typeof legend === 'function' ? legend(data) : legend;
-  return rows?.find(([own]) => own === color)?.[1];
+  const text = rows?.find(([shown]) => shown === color)?.[1];
+  return text?.startsWith('map.') ? { key: text } : text;
 }
