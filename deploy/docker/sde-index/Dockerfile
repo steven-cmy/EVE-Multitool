@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/steven-cmy/EVE-Multitool"
 WORKDIR /app
 COPY LICENSE NOTICE ./
-COPY scripts/build-sde-index.mjs scripts/typeFlags.mjs scripts/systemPlanets.mjs scripts/sdeLists.mjs scripts/sdeRigs.mjs scripts/wormholes.mjs scripts/starbases.mjs scripts/landmarks.mjs ./scripts/
+COPY scripts/build-sde-index.mjs scripts/typeFlags.mjs scripts/systemPlanets.mjs scripts/systemServices.mjs scripts/sdeLists.mjs scripts/sdeRigs.mjs scripts/wormholes.mjs scripts/starbases.mjs scripts/landmarks.mjs ./scripts/
 COPY deploy/docker/sde-index/entrypoint.mjs deploy/docker/sde-index/lib.mjs ./
 ENV SDE_DATA_DIR=/data
 # 数据卷由 compose 挂载，运行用户由 compose 的 user 指定

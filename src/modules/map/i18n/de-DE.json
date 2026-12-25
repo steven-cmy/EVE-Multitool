@@ -28,7 +28,8 @@
       "camps": "Gatecamps",
       "insurgencies": "Aufstände",
       "corruption": "Korruption",
-      "suppression": "Unterdrückung"
+      "suppression": "Unterdrückung",
+      "starColor": "Sternfarbe"
     },
     "sov": {
       "npc": "NPC",
@@ -277,6 +278,16 @@
       },
       "factionWarfare": {
         "all": "Alle Milizen"
+      },
+      "services": {
+        "cloneBay": "Klonbucht",
+        "manufacturing": "Fertigungsanlagen",
+        "insurance": "Versicherung",
+        "science": "Forschungsanlagen",
+        "repair": "Reparaturanlagen",
+        "militiaOffice": "Milizbüro",
+        "reprocessing": "Aufbereitungsanlagen",
+        "securityOffice": "Sicherheitsbüros"
       }
     },
     "entity": {
@@ -641,15 +652,6 @@
       "wraps": "Asset-Safety-Pakete",
       "militiaShips1": "Zerstörte Milizschiffe (letzte Stunde)",
       "militiaShips24": "Zerstörte Milizschiffe (letzte 24 Std.)",
-      "cloneBay": "Klonbucht",
-      "manufacturing": "Fertigungsanlagen",
-      "insurance": "Versicherung",
-      "science": "Forschungsanlagen",
-      "repair": "Reparaturanlagen",
-      "militiaOffice": "Milizbüro",
-      "reprocessing": "Aufbereitungsanlagen",
-      "securityOffice": "Sicherheitsbüros",
-      "starColor": "Sternfarbe",
       "npc24": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
       "standings": "Nach Ansehen",
       "sovChanges": "Kürzliche Souveränitätswechsel",

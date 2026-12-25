@@ -126,7 +126,7 @@ import type { ModeGroupID } from '../domain/modes';
 import type { EntitySystem } from '../domain/entityHeat';
 import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
-import type { Universe } from '@/shared/route/universe';
+import { STATION_SERVICES, type Universe } from '@/shared/route/universe';
 import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import GameIcon from './GameIcon.vue';
@@ -273,8 +273,19 @@ const rows = computed<[string, string][]>(() => {
     }
   }
   const { stations } = props.universe;
-  if (props.mode === 'space')
+  if (props.mode === 'space') {
     out.push([t('map.color.stations'), stations ? String(stations.get(id)?.length ?? 0) : '—']);
+    out.push([t('map.color.starColor'), system.value?.star ?? '—']);
+  }
+  if (props.mode === 'services') {
+    const { services } = props.universe;
+    STATION_SERVICES.forEach((service, column) =>
+      out.push([
+        t(`map.variant.services.${service}`),
+        services ? String(services.get(id)?.[column] ?? 0) : '—',
+      ]),
+    );
+  }
   if (shows('conflict')) {
     const incursion = s.incursions?.get(id);
     add(

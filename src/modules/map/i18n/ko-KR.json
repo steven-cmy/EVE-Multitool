@@ -28,7 +28,8 @@
       "camps": "게이트 캠프",
       "insurgencies": "반란",
       "corruption": "부패",
-      "suppression": "진압"
+      "suppression": "진압",
+      "starColor": "항성 색상"
     },
     "sov": {
       "npc": "NPC",
@@ -277,6 +278,16 @@
       },
       "factionWarfare": {
         "all": "모든 민병대"
+      },
+      "services": {
+        "cloneBay": "클론 격납고",
+        "manufacturing": "제조 시설",
+        "insurance": "보험",
+        "science": "과학 시설",
+        "repair": "수리 시설",
+        "militiaOffice": "민병대 사무실",
+        "reprocessing": "재처리 시설",
+        "securityOffice": "보안 사무실"
       }
     },
     "entity": {
@@ -641,15 +652,6 @@
       "wraps": "자산 안전 패키지",
       "militiaShips1": "파괴된 민병대 함선 (최근 1시간)",
       "militiaShips24": "파괴된 민병대 함선 (최근 24시간)",
-      "cloneBay": "클론 격납고",
-      "manufacturing": "제조 시설",
-      "insurance": "보험",
-      "science": "과학 시설",
-      "repair": "수리 시설",
-      "militiaOffice": "민병대 사무실",
-      "reprocessing": "재처리 시설",
-      "securityOffice": "보안 사무실",
-      "starColor": "항성 색상",
       "npc24": "파괴된 해적 및 경찰 함선 (최근 24시간)",
       "standings": "평판 기준",
       "sovChanges": "최근 소버린티 변경",

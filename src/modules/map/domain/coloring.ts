@@ -5,6 +5,7 @@
 import { formatCompactPrice } from '@/shared/price/format';
 import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
+import { STATION_SERVICES } from '@/shared/route/universe';
 import type { SystemInsurgency } from './insurgency';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
@@ -62,6 +63,17 @@ export interface Coloring {
 export const NO_VALUE_COLOR = '#4a5160';
 const DIM = NO_VALUE_COLOR;
 export const NPC_SOV_COLOR = '#d8a530';
+
+/** 恒星的光谱型，从热到冷 */
+const STAR_COLORS: Record<string, string> = {
+  O: '#5b8cff',
+  B: '#8fb8ff',
+  A: '#c9dcff',
+  F: '#ffffff',
+  G: '#ffe45c',
+  K: '#ff9a3c',
+  M: '#ff4f3d',
+};
 
 /** 按 ID 打散成稳定、彼此区分得开的颜色 */
 export const hashColor = (id: number): string =>
@@ -338,6 +350,21 @@ export const COLORINGS: Coloring[] = [
       const field = variant === 'ships' ? 'ships' : variant === 'pods' ? 'pods' : 'npc';
       return new Map([...kills].map(([id, k]) => [id, k[field]]));
     },
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
+  },
+  {
+    id: 'starColor',
+    merge: 'most',
+    color: ({ star }) => STAR_COLORS[star ?? ''] ?? DIM,
+    list: true,
+    legend: Object.entries(STAR_COLORS).map(([type, color]) => [color, type]),
+  },
+  {
+    // 有这种服务的 NPC 空间站数；数值由页面给
+    id: 'services',
+    merge: 'sum',
+    variants: [...STATION_SERVICES],
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },

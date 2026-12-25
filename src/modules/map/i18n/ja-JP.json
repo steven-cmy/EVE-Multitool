@@ -28,7 +28,8 @@
       "camps": "ゲートキャンプ",
       "insurgencies": "反乱",
       "corruption": "腐敗",
-      "suppression": "鎮圧"
+      "suppression": "鎮圧",
+      "starColor": "恒星の色"
     },
     "sov": {
       "npc": "NPC",
@@ -277,6 +278,16 @@
       },
       "factionWarfare": {
         "all": "すべての市民軍"
+      },
+      "services": {
+        "cloneBay": "クローンベイ",
+        "manufacturing": "製造施設",
+        "insurance": "保険",
+        "science": "科学施設",
+        "repair": "修理施設",
+        "militiaOffice": "市民軍オフィス",
+        "reprocessing": "再処理施設",
+        "securityOffice": "セキュリティオフィス"
       }
     },
     "entity": {
@@ -641,15 +652,6 @@
       "wraps": "資産安全保障パッケージ",
       "militiaShips1": "破壊された市民軍艦船（直近1時間）",
       "militiaShips24": "破壊された市民軍艦船（直近24時間）",
-      "cloneBay": "クローンベイ",
-      "manufacturing": "製造施設",
-      "insurance": "保険",
-      "science": "科学施設",
-      "repair": "修理施設",
-      "militiaOffice": "市民軍オフィス",
-      "reprocessing": "再処理施設",
-      "securityOffice": "セキュリティオフィス",
-      "starColor": "恒星の色",
       "npc24": "破壊された海賊・警察艦船（直近24時間）",
       "standings": "スタンディング別",
       "sovChanges": "最近の領有権の変更",

@@ -397,7 +397,7 @@ import { kindsText, parseKinds, type LegKind } from '@/shared/route/legKinds';
 import { parsePicks, picksText, type RouteLeg } from '@/shared/route/mixedRoute';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
-import { loadUniverse, type Universe } from '@/shared/route/universe';
+import { loadUniverse, STATION_SERVICES, type Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, CAMP_RANGES, campsOnPath } from '../domain/camps';
 import type { MapArea } from './AreaLink.vue';
 import AreaPanel from './AreaPanel.vue';
@@ -876,6 +876,11 @@ const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
   if (coloring.value.id === 'stations') {
     const stations = universe.value?.stations;
     return stations && merged(new Map([...stations].map(([id, ids]) => [id, ids.length])));
+  }
+  if (coloring.value.id === 'services') {
+    const column = STATION_SERVICES.findIndex((service) => service === variant.value);
+    const services = universe.value?.services;
+    return services && merged(new Map([...services].map(([id, row]) => [id, row[column] ?? 0])));
   }
   if (coloring.value.id === 'avoid') return merged(new Map(avoid.value.map((id) => [id, 1])));
   if (coloring.value.id === 'activity' && variant.value.endsWith('24')) {

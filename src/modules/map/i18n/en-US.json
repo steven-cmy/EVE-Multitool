@@ -28,7 +28,8 @@
       "camps": "Gate camps",
       "insurgencies": "Insurgencies",
       "corruption": "Corruption",
-      "suppression": "Suppression"
+      "suppression": "Suppression",
+      "starColor": "Star color"
     },
     "sov": {
       "npc": "NPC",
@@ -277,6 +278,16 @@
       },
       "factionWarfare": {
         "all": "All militias"
+      },
+      "services": {
+        "cloneBay": "Clone bay",
+        "manufacturing": "Manufacturing facilities",
+        "insurance": "Insurance",
+        "science": "Science facilities",
+        "repair": "Repair facilities",
+        "militiaOffice": "Militia office",
+        "reprocessing": "Reprocessing facilities",
+        "securityOffice": "Security offices"
       }
     },
     "entity": {
@@ -641,15 +652,6 @@
       "wraps": "Asset wraps",
       "militiaShips1": "Militia ships destroyed (last hour)",
       "militiaShips24": "Militia ships destroyed (last 24h)",
-      "cloneBay": "Clone bay",
-      "manufacturing": "Manufacturing facilities",
-      "insurance": "Insurance",
-      "science": "Science facilities",
-      "repair": "Repair facilities",
-      "militiaOffice": "Militia office",
-      "reprocessing": "Reprocessing facilities",
-      "securityOffice": "Security offices",
-      "starColor": "Star color",
       "npc24": "Pirate and police ships destroyed (last 24h)",
       "standings": "Based on standings",
       "sovChanges": "Recent sovereignty changes",

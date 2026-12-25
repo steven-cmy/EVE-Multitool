@@ -28,7 +28,8 @@
       "camps": "堵门",
       "insurgencies": "海盗入侵",
       "corruption": "腐败",
-      "suppression": "镇压"
+      "suppression": "镇压",
+      "starColor": "恒星颜色"
     },
     "sov": {
       "npc": "NPC",
@@ -277,6 +278,16 @@
       },
       "factionWarfare": {
         "all": "全部民兵"
+      },
+      "services": {
+        "cloneBay": "克隆舱",
+        "manufacturing": "制造设施",
+        "insurance": "保险",
+        "science": "科研设施",
+        "repair": "维修设施",
+        "militiaOffice": "民兵办公室",
+        "reprocessing": "提炼设施",
+        "securityOffice": "安全办公室"
       }
     },
     "entity": {
@@ -641,15 +652,6 @@
       "wraps": "资产安全打包",
       "militiaShips1": "民兵舰船被毁（近 1 小时）",
       "militiaShips24": "民兵舰船被毁（近 24 小时）",
-      "cloneBay": "克隆舱",
-      "manufacturing": "制造设施",
-      "insurance": "保险",
-      "science": "科研设施",
-      "repair": "维修设施",
-      "militiaOffice": "民兵办公室",
-      "reprocessing": "提炼设施",
-      "securityOffice": "安全办公室",
-      "starColor": "恒星颜色",
       "npc24": "海盗和警察舰船被毁（近 24 小时）",
       "standings": "按声望",
       "sovChanges": "近期主权变更",

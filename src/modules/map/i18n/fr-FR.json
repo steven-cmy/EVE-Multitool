@@ -28,7 +28,8 @@
       "camps": "Gate camps",
       "insurgencies": "Insurrections",
       "corruption": "Corruption",
-      "suppression": "Répression"
+      "suppression": "Répression",
+      "starColor": "Couleur de l’étoile"
     },
     "sov": {
       "npc": "PNJ",
@@ -277,6 +278,16 @@
       },
       "factionWarfare": {
         "all": "Toutes les milices"
+      },
+      "services": {
+        "cloneBay": "Baie de clonage",
+        "manufacturing": "Installations de fabrication",
+        "insurance": "Assurance",
+        "science": "Installations scientifiques",
+        "repair": "Installations de réparation",
+        "militiaOffice": "Bureau de la milice",
+        "reprocessing": "Installations de retraitement",
+        "securityOffice": "Bureaux de sécurité"
       }
     },
     "entity": {
@@ -641,15 +652,6 @@
       "wraps": "Colis de sécurité des actifs",
       "militiaShips1": "Vaisseaux de milice détruits (dernière heure)",
       "militiaShips24": "Vaisseaux de milice détruits (dernières 24 h)",
-      "cloneBay": "Baie de clonage",
-      "manufacturing": "Installations de fabrication",
-      "insurance": "Assurance",
-      "science": "Installations scientifiques",
-      "repair": "Installations de réparation",
-      "militiaOffice": "Bureau de la milice",
-      "reprocessing": "Installations de retraitement",
-      "securityOffice": "Bureaux de sécurité",
-      "starColor": "Couleur de l’étoile",
       "npc24": "Vaisseaux pirates et de police détruits (dernières 24 h)",
       "standings": "Selon la réputation",
       "sovChanges": "Changements de souveraineté récents",

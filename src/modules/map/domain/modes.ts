@@ -1,3 +1,5 @@
+import { STATION_SERVICES } from '@/shared/route/universe';
+
 /**
  * 图下方的筛选栏：分组、顺序和选项照游戏里的新星图（2026-12 的客户端）。
  * 没有 coloring 的是能做但还没做的，菜单里置灰。
@@ -51,16 +53,7 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     item('warzone'),
   ],
   insurgency: [item('insurgencies'), item('corruption'), item('suppression')],
-  services: [
-    'cloneBay',
-    'manufacturing',
-    'insurance',
-    'science',
-    'repair',
-    'militiaOffice',
-    'reprocessing',
-    'securityOffice',
-  ].map(planned),
+  services: STATION_SERVICES.map((service) => item('services', service)),
   planets: [
     'temperate',
     'plasma',
@@ -73,7 +66,7 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     'shattered',
     'scorched',
   ].map((key) => item('planetTypes', key)),
-  space: [planned('starColor'), item('security'), item('region'), item('stations')],
+  space: [item('starColor'), item('security'), item('region'), item('stations')],
   statistics: [
     item('activity', 'jumps'),
     item('activity', 'ships'),
