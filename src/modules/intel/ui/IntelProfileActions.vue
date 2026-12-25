@@ -102,7 +102,7 @@ const open = async () => {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   border-radius: var(--r2, 4px);
   background: transparent;
   color: inherit;
