@@ -16,6 +16,7 @@ import {
   loadSystemJumps,
   loadSystemKills,
 } from './activity';
+import { loadNpcDay, loadSovereigntyHistory } from './history';
 
 /** 不能殖民的行星 */
 export const DEAD_PLANETS = { shattered: 30889, scorched: 73911 };
@@ -49,6 +50,8 @@ export const SOURCES = {
   industry: getIndustrySystems,
   planetTypes: loadPlanetTypes,
   marketPrices: loadMarketPrices,
+  npcDay: () => loadNpcDay(),
+  sovChanges: () => loadSovereigntyHistory(),
 };
 
 export type SourceKey = keyof typeof SOURCES;

@@ -29,7 +29,10 @@
       "insurgencies": "反乱",
       "corruption": "腐敗",
       "suppression": "鎮圧",
-      "starColor": "恒星の色"
+      "starColor": "恒星の色",
+      "npcDay": "破壊された海賊・警察艦船（直近24時間）",
+      "sovChanges": "最近の領有権の変更",
+      "sovLoss": "失われた領有権"
     },
     "sov": {
       "npc": "NPC",
@@ -288,6 +291,10 @@
         "militiaOffice": "市民軍オフィス",
         "reprocessing": "再処理施設",
         "securityOffice": "セキュリティオフィス"
+      },
+      "militiaShips": {
+        "1": "破壊された市民軍艦船（直近1時間）",
+        "24": "破壊された市民軍艦船（直近24時間）"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "主権キャンペーン",
       "industry": "産業コスト指数",
       "planetTypes": "惑星タイプ",
-      "marketPrices": "市場価格"
+      "marketPrices": "市場価格",
+      "npcDay": "直近24時間のNPC損失",
+      "sovChanges": "領有権の変更"
     },
     "local": {
       "title": "星系内マップ",
@@ -650,12 +659,7 @@
       "property": "所有物",
       "deliveries": "配送品",
       "wraps": "資産安全保障パッケージ",
-      "militiaShips1": "破壊された市民軍艦船（直近1時間）",
-      "militiaShips24": "破壊された市民軍艦船（直近24時間）",
-      "npc24": "破壊された海賊・警察艦船（直近24時間）",
       "standings": "スタンディング別",
-      "sovChanges": "最近の領有権の変更",
-      "sovLoss": "失われた領有権",
       "skyhooks": "略奪可能なスカイフック",
       "cargoIllegality": "積荷の違法性",
       "scanRange": "惑星スキャン範囲",
@@ -689,6 +693,12 @@
       "pirates": "海賊勢力",
       "none": "反乱なし",
       "bubbles": "腐敗が最大レベルに達しているため、このローセクではバブルを展開できます。参考情報です。"
+    },
+    "history": {
+      "npc": "データは {hours} 時間分だけです（{since} 以降）。24時間分そろっていません。",
+      "sov": "領有権の変更は {since} から記録しています。それ以前のものはありません。",
+      "change": "領有権の変更",
+      "changeValue": "{time}：{from} → {to}"
     }
   }
 }

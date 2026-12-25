@@ -29,7 +29,10 @@
       "insurgencies": "Insurgencias",
       "corruption": "Corrupción",
       "suppression": "Supresión",
-      "starColor": "Color de la estrella"
+      "starColor": "Color de la estrella",
+      "npcDay": "Naves piratas y policiales destruidas (últimas 24 h)",
+      "sovChanges": "Cambios de soberanía recientes",
+      "sovLoss": "Soberanía perdida"
     },
     "sov": {
       "npc": "PNJ",
@@ -288,6 +291,10 @@
         "militiaOffice": "Oficina de la milicia",
         "reprocessing": "Instalaciones de reprocesamiento",
         "securityOffice": "Oficinas de seguridad"
+      },
+      "militiaShips": {
+        "1": "Naves de milicia destruidas (última hora)",
+        "24": "Naves de milicia destruidas (últimas 24 h)"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "Campañas de soberanía",
       "industry": "Índice de coste industrial",
       "planetTypes": "Tipos de planeta",
-      "marketPrices": "Precios de mercado"
+      "marketPrices": "Precios de mercado",
+      "npcDay": "Pérdidas de NPC, últimas 24 horas",
+      "sovChanges": "Cambios de soberanía"
     },
     "local": {
       "title": "Mapa del sistema solar",
@@ -650,12 +659,7 @@
       "property": "Propiedad",
       "deliveries": "Entregas",
       "wraps": "Paquetes de seguridad de activos",
-      "militiaShips1": "Naves de milicia destruidas (última hora)",
-      "militiaShips24": "Naves de milicia destruidas (últimas 24 h)",
-      "npc24": "Naves piratas y policiales destruidas (últimas 24 h)",
       "standings": "Según la reputación",
-      "sovChanges": "Cambios de soberanía recientes",
-      "sovLoss": "Soberanía perdida",
       "skyhooks": "Skyhooks saqueables",
       "cargoIllegality": "Ilegalidad de mi carga",
       "scanRange": "Alcance de escaneo planetario",
@@ -689,6 +693,12 @@
       "pirates": "Facción pirata",
       "none": "Sin insurgencia",
       "bubbles": "La corrupción ha llegado al nivel máximo: en este sistema de seguridad baja se pueden usar burbujas. Solo como referencia."
+    },
+    "history": {
+      "npc": "Solo hay datos de {hours} h (desde {since}), no de 24 horas completas.",
+      "sov": "Los cambios de soberanía se registran desde {since}. No se incluyen los anteriores.",
+      "change": "Cambio de soberanía",
+      "changeValue": "{time}: {from} → {to}"
     }
   }
 }

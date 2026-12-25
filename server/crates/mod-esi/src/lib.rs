@@ -4,11 +4,12 @@
 //! - `GET /v1/esi/industry/systems`：各星系成本指数（ESI 的 industry 组限流很严，150 次/15 分钟）；
 //! - `POST /v1/esi/universe/names`：批量把 id 解析成名称。
 //!
-//! 另外带一个独立的 `warzone` 模块（见 insurgency.rs），数据不来自 ESI。
+//! 另外带一个 `warzone` 模块：海盗入侵（insurgency.rs，数据不来自 ESI）和自己攒的历史（history.rs）。
 //!
 //! 严格按上游的 `Expires` 缓存；上游暂时出错时用过期不超过 24 小时的旧数据。
 
 pub mod client;
+pub mod history;
 pub mod http;
 pub mod insurgency;
 pub mod names;

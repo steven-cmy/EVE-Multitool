@@ -6,6 +6,7 @@ import { formatCompactPrice } from '@/shared/price/format';
 import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
 import { STATION_SERVICES } from '@/shared/route/universe';
+import type { SovereigntyChange } from './history';
 import type { SystemInsurgency } from './insurgency';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
@@ -23,6 +24,8 @@ export interface ColoringData {
   variant?: string;
   /** Coloring.values 的结果；页面据此算 scale */
   values?: ReadonlyMap<number, number>;
+  /** 数值只覆盖了一部分时间：没有数值的不能当成 0 */
+  partial?: boolean;
   /** 图例要写名字的 NPC 势力 */
   factions?: ReadonlyMap<number, string>;
   /** 安全等级 -0.1 到 -1.0 各用一种颜色 */
@@ -115,6 +118,23 @@ const CLAIM_AGES: [days: number, color: string, label: string][] = [
   [30, '#ffd54a', 'map.claimed.month'],
   [90, '#6f8fb5', 'map.claimed.quarter'],
 ];
+/** 数值不全或没取到时，灰色不代表 0 */
+const partialLegend = ({ scale, partial, values }: ColoringData): [string, string][] => [
+  [NO_VALUE_COLOR, values && !partial ? '0' : '—'],
+  ...scaleLegend(scale ?? []),
+];
+const claimAge = (at: number) =>
+  CLAIM_AGES.find(([days]) => Date.now() - at < days * DAY)?.[1] ?? NO_VALUE_COLOR;
+const claimLegend = CLAIM_AGES.map(([, color, label]): [string, string] => [color, label]);
+/** 按最近一次符合条件的主权变更上色 */
+const sovHistory = (id: string, counts: (row: SovereigntyChange) => boolean): Coloring => ({
+  id,
+  merge: 'first',
+  needs: ['sovChanges'],
+  color: (s, { sources }) =>
+    claimAge((sources.sovChanges?.systems.get(s.id)?.find(counts)?.at ?? 0) * 1000),
+  legend: claimLegend,
+});
 /** NPC 势力占领的星系；联盟占领的不算 */
 export const npcOwner = (s: MapSystem, sources: Partial<SourceValues>): number => {
   const owner = sources.sovereignty?.get(s.id);
@@ -234,12 +254,12 @@ export const COLORINGS: Coloring[] = [
     id: 'sovGain',
     merge: 'first',
     needs: ['sovereignty'],
-    color: (s, { sources }) => {
-      const since = Date.parse(sources.sovereignty?.get(s.id)?.claimedSince ?? '');
-      return CLAIM_AGES.find(([days]) => Date.now() - since < days * DAY)?.[1] ?? DIM;
-    },
-    legend: CLAIM_AGES.map(([, color, label]) => [color, label]),
+    color: (s, { sources }) =>
+      claimAge(Date.parse(sources.sovereignty?.get(s.id)?.claimedSince ?? '')),
+    legend: claimLegend,
   },
+  sovHistory('sovChanges', () => true),
+  sovHistory('sovLoss', (row) => !!row.fromAllianceId),
   {
     // 星门上的标记和图例由页面画
     id: 'camps',
@@ -352,6 +372,23 @@ export const COLORINGS: Coloring[] = [
     },
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
+  },
+  {
+    // 近 24 小时被毁的海盗和警察舰船，后端每小时存一份相加
+    id: 'npcDay',
+    merge: 'sum',
+    needs: ['npcDay'],
+    values: ({ npcDay }) => npcDay?.systems,
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: partialLegend,
+  },
+  {
+    // 参加势力战争的角色损失的舰船（后端 /v1/kills/heat）；数值由页面给
+    id: 'militiaShips',
+    merge: 'sum',
+    variants: ['1', '24'],
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: partialLegend,
   },
   {
     id: 'starColor',

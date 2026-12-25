@@ -34,6 +34,7 @@ impl std::error::Error for UpstreamError {}
 pub struct Upstream {
     pub body: Vec<u8>,
     pub expires: Option<SystemTime>,
+    pub last_modified: Option<SystemTime>,
 }
 
 pub struct UpstreamClient {
@@ -78,17 +79,25 @@ impl UpstreamClient {
         if !status.is_success() {
             return Err(UpstreamError::Status(status.as_u16()));
         }
-        let expires = response
-            .headers()
-            .get(header::EXPIRES)
-            .and_then(|value| value.to_str().ok())
-            .and_then(|value| httpdate::parse_http_date(value).ok());
+        let time = |name| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| httpdate::parse_http_date(value).ok())
+        };
+        let expires = time(header::EXPIRES);
+        let last_modified = time(header::LAST_MODIFIED);
         let body = response
             .bytes()
             .await
             .map_err(|error| UpstreamError::Network(error.to_string()))?
             .to_vec();
-        Ok(Upstream { body, expires })
+        Ok(Upstream {
+            body,
+            expires,
+            last_modified,
+        })
     }
 
     async fn permit(&self, route: &str) -> Result<eve_core::esi_gate::Permit, UpstreamError> {

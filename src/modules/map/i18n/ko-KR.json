@@ -29,7 +29,10 @@
       "insurgencies": "반란",
       "corruption": "부패",
       "suppression": "진압",
-      "starColor": "항성 색상"
+      "starColor": "항성 색상",
+      "npcDay": "파괴된 해적 및 경찰 함선 (최근 24시간)",
+      "sovChanges": "최근 소버린티 변경",
+      "sovLoss": "상실한 소버린티"
     },
     "sov": {
       "npc": "NPC",
@@ -288,6 +291,10 @@
         "militiaOffice": "민병대 사무실",
         "reprocessing": "재처리 시설",
         "securityOffice": "보안 사무실"
+      },
+      "militiaShips": {
+        "1": "파괴된 민병대 함선 (최근 1시간)",
+        "24": "파괴된 민병대 함선 (최근 24시간)"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "점령 캠페인",
       "industry": "산업 비용 지수",
       "planetTypes": "행성 유형",
-      "marketPrices": "시장 가격"
+      "marketPrices": "시장 가격",
+      "npcDay": "최근 24시간 NPC 손실",
+      "sovChanges": "소버린티 변경"
     },
     "local": {
       "title": "항성계 내부 지도",
@@ -650,12 +659,7 @@
       "property": "소유물",
       "deliveries": "배송품",
       "wraps": "자산 안전 패키지",
-      "militiaShips1": "파괴된 민병대 함선 (최근 1시간)",
-      "militiaShips24": "파괴된 민병대 함선 (최근 24시간)",
-      "npc24": "파괴된 해적 및 경찰 함선 (최근 24시간)",
       "standings": "평판 기준",
-      "sovChanges": "최근 소버린티 변경",
-      "sovLoss": "상실한 소버린티",
       "skyhooks": "약탈 가능한 스카이훅",
       "cargoIllegality": "내 화물의 불법 여부",
       "scanRange": "행성 스캔 범위",
@@ -689,6 +693,12 @@
       "pirates": "해적 팩션",
       "none": "반란 없음",
       "bubbles": "부패가 최고 단계에 도달하여 이 로우 시큐리티 항성계에서 버블을 사용할 수 있습니다. 참고용입니다."
+    },
+    "history": {
+      "npc": "데이터가 {hours}시간분뿐입니다({since}부터). 24시간 전체가 아닙니다.",
+      "sov": "소버린티 변경은 {since}부터 기록했습니다. 그 이전 기록은 없습니다.",
+      "change": "소버린티 변경",
+      "changeValue": "{time}: {from} → {to}"
     }
   }
 }

@@ -29,7 +29,10 @@
       "insurgencies": "Insurrections",
       "corruption": "Corruption",
       "suppression": "Répression",
-      "starColor": "Couleur de l’étoile"
+      "starColor": "Couleur de l’étoile",
+      "npcDay": "Vaisseaux pirates et de police détruits (dernières 24 h)",
+      "sovChanges": "Changements de souveraineté récents",
+      "sovLoss": "Souveraineté perdue"
     },
     "sov": {
       "npc": "PNJ",
@@ -288,6 +291,10 @@
         "militiaOffice": "Bureau de la milice",
         "reprocessing": "Installations de retraitement",
         "securityOffice": "Bureaux de sécurité"
+      },
+      "militiaShips": {
+        "1": "Vaisseaux de milice détruits (dernière heure)",
+        "24": "Vaisseaux de milice détruits (dernières 24 h)"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "Campagnes de souveraineté",
       "industry": "Indice de coût industriel",
       "planetTypes": "Types de planète",
-      "marketPrices": "Prix du marché"
+      "marketPrices": "Prix du marché",
+      "npcDay": "Pertes de PNJ, dernières 24 heures",
+      "sovChanges": "Changements de souveraineté"
     },
     "local": {
       "title": "Carte du système solaire",
@@ -650,12 +659,7 @@
       "property": "Propriété",
       "deliveries": "Livraisons",
       "wraps": "Colis de sécurité des actifs",
-      "militiaShips1": "Vaisseaux de milice détruits (dernière heure)",
-      "militiaShips24": "Vaisseaux de milice détruits (dernières 24 h)",
-      "npc24": "Vaisseaux pirates et de police détruits (dernières 24 h)",
       "standings": "Selon la réputation",
-      "sovChanges": "Changements de souveraineté récents",
-      "sovLoss": "Souveraineté perdue",
       "skyhooks": "Skyhooks pillables",
       "cargoIllegality": "Illégalité de ma cargaison",
       "scanRange": "Portée de scan planétaire",
@@ -689,6 +693,12 @@
       "pirates": "Faction pirate",
       "none": "Aucune insurrection",
       "bubbles": "La corruption a atteint son niveau maximal : les bulles sont utilisables dans ce système de basse sécurité. À titre indicatif."
+    },
+    "history": {
+      "npc": "Seulement {hours} h de données (depuis {since}), pas 24 heures complètes.",
+      "sov": "Les changements de souveraineté sont enregistrés depuis {since}. Les précédents ne sont pas inclus.",
+      "change": "Changement de souveraineté",
+      "changeValue": "{time} : {from} → {to}"
     }
   }
 }

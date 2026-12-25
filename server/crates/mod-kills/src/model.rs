@@ -369,6 +369,8 @@ pub struct KillHeatSystem {
     pub pod_kills: i64,
     /// 损失价值合计（ISK）；还没从 zKill 补到价值的击杀按 0 计
     pub value: f64,
+    /// 其中参加势力战争的角色损失的舰船，不含逃生舱
+    pub militia_kills: i64,
 }
 
 /// 全图热度：只列有击杀的星系。

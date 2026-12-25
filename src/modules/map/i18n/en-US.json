@@ -29,7 +29,10 @@
       "insurgencies": "Insurgencies",
       "corruption": "Corruption",
       "suppression": "Suppression",
-      "starColor": "Star color"
+      "starColor": "Star color",
+      "npcDay": "Pirate and police ships destroyed (last 24h)",
+      "sovChanges": "Recent sovereignty changes",
+      "sovLoss": "Sovereignty loss"
     },
     "sov": {
       "npc": "NPC",
@@ -288,6 +291,10 @@
         "militiaOffice": "Militia office",
         "reprocessing": "Reprocessing facilities",
         "securityOffice": "Security offices"
+      },
+      "militiaShips": {
+        "1": "Militia ships destroyed (last hour)",
+        "24": "Militia ships destroyed (last 24h)"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "Sovereignty campaigns",
       "industry": "Industry cost index",
       "planetTypes": "Planet types",
-      "marketPrices": "Market prices"
+      "marketPrices": "Market prices",
+      "npcDay": "NPC losses, last 24 hours",
+      "sovChanges": "Sovereignty changes"
     },
     "local": {
       "title": "Solar system map",
@@ -650,12 +659,7 @@
       "property": "Property",
       "deliveries": "Deliveries",
       "wraps": "Asset wraps",
-      "militiaShips1": "Militia ships destroyed (last hour)",
-      "militiaShips24": "Militia ships destroyed (last 24h)",
-      "npc24": "Pirate and police ships destroyed (last 24h)",
       "standings": "Based on standings",
-      "sovChanges": "Recent sovereignty changes",
-      "sovLoss": "Sovereignty loss",
       "skyhooks": "Raidable skyhooks",
       "cargoIllegality": "My cargo illegality",
       "scanRange": "Planet scan range",
@@ -689,6 +693,12 @@
       "pirates": "Pirate faction",
       "none": "No insurgency",
       "bubbles": "Corruption is at its maximum stage, so interdiction bubbles can be used in this low-security system. For reference only."
+    },
+    "history": {
+      "npc": "Only {hours} h of data so far (since {since}), not a full 24 hours.",
+      "sov": "Sovereignty changes are recorded since {since}. Earlier ones are not included.",
+      "change": "Sovereignty change",
+      "changeValue": "{time}: {from} → {to}"
     }
   }
 }

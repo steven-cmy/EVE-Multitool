@@ -686,7 +686,16 @@ fn heat_entry(id: i64, time: &str, system: i64, ship: i64, npc: bool) -> R2z2Ent
 #[tokio::test]
 async fn heat_sums_each_system_inside_the_window_including_both_ends() {
     let db = KillsDb::in_memory();
+    let mut militia = entry(7, "2026-12-09T11:40:00Z", 30000144, 100, 200);
+    militia["esi"]["victim"]["faction_id"] = json!(500_001);
+    militia["esi"]["victim"]["ship_type_id"] = json!(587);
+    let mut militia_pod = militia.clone();
+    militia_pod["killmail_id"] = json!(8);
+    militia_pod["esi"]["killmail_id"] = json!(8);
+    militia_pod["esi"]["victim"]["ship_type_id"] = json!(670);
     for kill in [
+        parsed(&militia),
+        parsed(&militia_pod),
         heat_entry(1, "2026-12-09T09:59:59Z", 30000142, 587, false),
         heat_entry(2, "2026-12-09T10:00:00Z", 30000142, 670, false),
         heat_entry(3, "2026-12-09T11:00:00Z", 30000142, 33328, true),
@@ -702,11 +711,23 @@ async fn heat_sums_each_system_inside_the_window_including_both_ends() {
         .unwrap();
     let got: Vec<_> = systems
         .iter()
-        .map(|s| (s.system_id, s.kills, s.npc_kills, s.pod_kills, s.value))
+        .map(|s| {
+            (
+                s.system_id,
+                s.kills,
+                s.npc_kills,
+                s.pod_kills,
+                s.militia_kills,
+                s.value,
+            )
+        })
         .collect();
     assert_eq!(
         got,
-        [(30000142, 3, 2, 2, 3703.5), (30000144, 1, 0, 0, 1234.5)]
+        [
+            (30000142, 3, 2, 2, 0, 3703.5),
+            (30000144, 3, 0, 1, 1, 3703.5)
+        ]
     );
 }
 

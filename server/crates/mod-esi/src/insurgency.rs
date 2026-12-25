@@ -20,6 +20,9 @@ use serde::{Deserialize, Serialize};
 use tracing::{info, warn};
 use utoipa::{OpenApi, ToSchema};
 
+use crate::client::UpstreamClient;
+use crate::history::{self, History, HistoryDb};
+
 const URL: &str = "https://www.eveonline.com/api/warzone/insurgency";
 /// 官网响应的 s-maxage 是 600 秒：不比它更勤
 const MIN_INTERVAL: Duration = Duration::from_secs(600);
@@ -317,22 +320,52 @@ async fn insurgency(State(state): State<Arc<InsurgencyState>>) -> Response {
 
 #[derive(OpenApi)]
 #[openapi(
-    paths(insurgency),
-    components(schemas(Insurgencies, InsurgencyCampaign, InsurgencySystem, InsurgencyLevel))
+    paths(insurgency, history::npc_kills, history::sovereignty_changes),
+    components(schemas(
+        Insurgencies,
+        InsurgencyCampaign,
+        InsurgencySystem,
+        InsurgencyLevel,
+        history::NpcKills,
+        history::NpcKillsSystem,
+        history::SovereigntyChanges,
+        history::SovereigntyChange
+    ))
 )]
 pub struct WarzoneApi;
 
 pub struct WarzoneModule {
     state: Arc<InsurgencyState>,
+    history: Option<Arc<History>>,
 }
 
 impl WarzoneModule {
     pub fn new(config: &Config) -> Self {
+        let esi = UpstreamClient::new(
+            config
+                .esi_base
+                .trim_end_matches('/')
+                .trim_end_matches("/latest"),
+            &config.esi_compat_date,
+            &config.user_agent,
+        )
+        .with_gate(eve_core::esi_gate::EsiGate::shared(&config.data_dir));
         Self::with_state(Arc::new(InsurgencyState::new(URL, &config.user_agent)))
+            .with_history(History::new(HistoryDb::open(&config.data_dir), esi))
     }
 
     pub fn with_state(state: Arc<InsurgencyState>) -> Self {
-        Self { state }
+        Self {
+            state,
+            history: None,
+        }
+    }
+
+    /// 打开自己攒的历史：NPC 被毁数和主权变更。
+    #[must_use]
+    pub fn with_history(mut self, history: History) -> Self {
+        self.history = Some(Arc::new(history));
+        self
     }
 
     fn poll(&self) -> impl Future<Output = ()> + Send + 'static {
@@ -352,16 +385,43 @@ impl Module for WarzoneModule {
     }
 
     fn routes(&self, _ctx: &Ctx) -> Router {
-        Router::new()
+        let router = Router::new()
             .route("/insurgency", get(insurgency))
-            .with_state(Arc::clone(&self.state))
+            .with_state(Arc::clone(&self.state));
+        match &self.history {
+            Some(history) => router.merge(history::routes(Arc::clone(history))),
+            None => router,
+        }
     }
 
     fn tasks(&self, _ctx: &Ctx) -> Vec<BackgroundTask> {
-        vec![BackgroundTask {
+        let mut tasks = vec![BackgroundTask {
             name: "insurgency",
             future: Box::pin(self.poll()),
-        }]
+        }];
+        if let Some(history) = &self.history {
+            let npc = Arc::clone(history);
+            tasks.push(BackgroundTask {
+                name: "npc-kills",
+                future: Box::pin(async move {
+                    loop {
+                        let delay = npc.refresh_npc().await;
+                        tokio::time::sleep(delay).await;
+                    }
+                }),
+            });
+            let sovereignty = Arc::clone(history);
+            tasks.push(BackgroundTask {
+                name: "sovereignty-changes",
+                future: Box::pin(async move {
+                    loop {
+                        let delay = sovereignty.refresh_sovereignty().await;
+                        tokio::time::sleep(delay).await;
+                    }
+                }),
+            });
+        }
+        tasks
     }
 
     fn status(&self) -> Option<StatusFn> {

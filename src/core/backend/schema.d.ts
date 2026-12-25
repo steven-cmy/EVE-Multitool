@@ -878,6 +878,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/warzone/npc-kills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 近 24 小时各星系被毁的 NPC 舰船。`hours` 不到 24 说明有几个小时没有记录。 */
+        get: operations["npc_kills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/warzone/sovereignty-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 近 90 天记录到的主权变更。只记联盟的变化，军团在联盟内部转手不算。 */
+        get: operations["sovereignty_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1419,6 +1453,11 @@ export interface components {
             kills: number;
             /**
              * Format: int64
+             * @description 其中参加势力战争的角色损失的舰船，不含逃生舱
+             */
+            militiaKills: number;
+            /**
+             * Format: int64
              * @description 其中只被 NPC 打掉的
              */
             npcKills: number;
@@ -1702,6 +1741,31 @@ export interface components {
             /** @description 库里没有名称的 id（还没取到，或者没在击杀里出现过） */
             unknown: number[];
         };
+        /** @description 近 24 小时各星系被毁的 NPC 舰船（海盗、警察等），由每小时一份的数据相加。 */
+        NpcKills: {
+            /**
+             * Format: int64
+             * @description 算进来的最早时间，秒级时间戳
+             */
+            from: number;
+            /**
+             * Format: int64
+             * @description 这段时间里实际有几个小时的数据；不到 24 说明不完整
+             */
+            hours: number;
+            systems: components["schemas"]["NpcKillsSystem"][];
+            /**
+             * Format: int64
+             * @description 算到什么时候，秒级时间戳
+             */
+            to: number;
+        };
+        NpcKillsSystem: {
+            /** Format: int64 */
+            kills: number;
+            /** Format: int64 */
+            systemId: number;
+        };
         PriceRequestItem: {
             /** @description 蓝图：`true` 副本，`false` 原版；不给就是普通物品 */
             copy?: boolean | null;
@@ -1883,6 +1947,39 @@ export interface components {
             /** Format: int64 */
             stationId?: number | null;
             types: components["schemas"]["TypeStats"][];
+        };
+        SovereigntyChange: {
+            /**
+             * Format: int64
+             * @description 新联盟占领的时间；只是失去主权的，是发现的时间（约 30 分钟核对一次）
+             */
+            at: number;
+            /**
+             * Format: int64
+             * @description 原来的联盟
+             */
+            fromAllianceId?: number | null;
+            /** Format: int64 */
+            systemId: number;
+            /**
+             * Format: int64
+             * @description 现在的联盟；没有表示失去后没有联盟占领
+             */
+            toAllianceId?: number | null;
+        };
+        /** @description 记录到的主权变更，新的在前。 */
+        SovereigntyChanges: {
+            changes: components["schemas"]["SovereigntyChange"][];
+            /**
+             * Format: int64
+             * @description 上次核对的时间，秒级时间戳
+             */
+            checkedAt: number;
+            /**
+             * Format: int64
+             * @description 从什么时候开始记录，秒级时间戳；最多保留 90 天
+             */
+            from: number;
         };
         /** @description 批量统计请求。 */
         StatsRequest: {
@@ -3742,6 +3839,60 @@ export interface operations {
                 };
             };
             /** @description 还没有取到过 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    npc_kills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 各星系合计 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NpcKills"];
+                };
+            };
+            /** @description 还没有记录，或最近几个小时没有取到 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sovereignty_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 变更，新的在前 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SovereigntyChanges"];
+                };
+            };
+            /** @description 还没有开始记录 */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -29,7 +29,10 @@
       "insurgencies": "海盗入侵",
       "corruption": "腐败",
       "suppression": "镇压",
-      "starColor": "恒星颜色"
+      "starColor": "恒星颜色",
+      "npcDay": "海盗和警察舰船被毁（近 24 小时）",
+      "sovChanges": "近期主权变更",
+      "sovLoss": "失去主权"
     },
     "sov": {
       "npc": "NPC",
@@ -288,6 +291,10 @@
         "militiaOffice": "民兵办公室",
         "reprocessing": "提炼设施",
         "securityOffice": "安全办公室"
+      },
+      "militiaShips": {
+        "1": "民兵舰船被毁（近 1 小时）",
+        "24": "民兵舰船被毁（近 24 小时）"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "主权战役",
       "industry": "工业成本指数",
       "planetTypes": "行星类型",
-      "marketPrices": "市场均价"
+      "marketPrices": "市场均价",
+      "npcDay": "近 24 小时 NPC 被毁",
+      "sovChanges": "主权变更"
     },
     "local": {
       "title": "星系内地图",
@@ -650,12 +659,7 @@
       "property": "军团财产",
       "deliveries": "交付物品",
       "wraps": "资产安全打包",
-      "militiaShips1": "民兵舰船被毁（近 1 小时）",
-      "militiaShips24": "民兵舰船被毁（近 24 小时）",
-      "npc24": "海盗和警察舰船被毁（近 24 小时）",
       "standings": "按声望",
-      "sovChanges": "近期主权变更",
-      "sovLoss": "失去主权",
       "skyhooks": "可劫掠的天钩",
       "cargoIllegality": "货物违禁情况",
       "scanRange": "行星扫描范围",
@@ -689,6 +693,12 @@
       "pirates": "海盗势力",
       "none": "无海盗入侵",
       "bubbles": "海盗入侵的腐败已到最高级，这个低安星系可以放拦截泡泡。仅供参考。"
+    },
+    "history": {
+      "npc": "只有 {hours} 小时的数据（从 {since} 起），还不是完整的 24 小时。",
+      "sov": "主权变更从 {since} 开始记录，更早的没有。",
+      "change": "主权变更",
+      "changeValue": "{time}：{from} → {to}"
     }
   }
 }

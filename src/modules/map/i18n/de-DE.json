@@ -29,7 +29,10 @@
       "insurgencies": "Aufstände",
       "corruption": "Korruption",
       "suppression": "Unterdrückung",
-      "starColor": "Sternfarbe"
+      "starColor": "Sternfarbe",
+      "npcDay": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
+      "sovChanges": "Kürzliche Souveränitätswechsel",
+      "sovLoss": "Verlorene Souveränität"
     },
     "sov": {
       "npc": "NPC",
@@ -288,6 +291,10 @@
         "militiaOffice": "Milizbüro",
         "reprocessing": "Aufbereitungsanlagen",
         "securityOffice": "Sicherheitsbüros"
+      },
+      "militiaShips": {
+        "1": "Zerstörte Milizschiffe (letzte Stunde)",
+        "24": "Zerstörte Milizschiffe (letzte 24 Std.)"
       }
     },
     "entity": {
@@ -332,7 +339,9 @@
       "sovCampaigns": "Souveränitätskampagnen",
       "industry": "Industriekostenindex",
       "planetTypes": "Planetentypen",
-      "marketPrices": "Marktpreise"
+      "marketPrices": "Marktpreise",
+      "npcDay": "NPC-Verluste, letzte 24 Stunden",
+      "sovChanges": "Souveränitätswechsel"
     },
     "local": {
       "title": "Sonnensystemkarte",
@@ -650,12 +659,7 @@
       "property": "Eigentum",
       "deliveries": "Lieferungen",
       "wraps": "Asset-Safety-Pakete",
-      "militiaShips1": "Zerstörte Milizschiffe (letzte Stunde)",
-      "militiaShips24": "Zerstörte Milizschiffe (letzte 24 Std.)",
-      "npc24": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
       "standings": "Nach Ansehen",
-      "sovChanges": "Kürzliche Souveränitätswechsel",
-      "sovLoss": "Verlorene Souveränität",
       "skyhooks": "Plünderbare Skyhooks",
       "cargoIllegality": "Illegale Fracht",
       "scanRange": "Reichweite der Planetenscans",
@@ -689,6 +693,12 @@
       "pirates": "Piratenfraktion",
       "none": "Kein Aufstand",
       "bubbles": "Die Korruption hat die höchste Stufe erreicht: In diesem Low-Sec-System können Bubbles eingesetzt werden. Nur zur Information."
+    },
+    "history": {
+      "npc": "Bisher nur Daten für {hours} Std. (seit {since}), keine vollen 24 Stunden.",
+      "sov": "Souveränitätswechsel werden seit {since} aufgezeichnet. Frühere fehlen.",
+      "change": "Souveränitätswechsel",
+      "changeValue": "{time}: {from} → {to}"
     }
   }
 }

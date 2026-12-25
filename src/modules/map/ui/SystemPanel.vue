@@ -238,6 +238,12 @@ const factionName = (id: number) =>
 
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
+/** 名称解析好一批就加一 */
+const resolved = ref(0);
+/** 记录到的主权变更，只列最近几条 */
+const changes = computed(
+  () => props.sources?.sovChanges?.systems.get(props.systemId ?? 0)?.slice(0, 5) ?? [],
+);
 /** 选中功能的数据，每行 [名称, 内容]；取不到或 ESI 不提供的写横杠 */
 const rows = computed<[string, string][]>(() => {
   const id = props.systemId ?? 0;
@@ -342,6 +348,19 @@ const rows = computed<[string, string][]>(() => {
     );
     if (props.mode)
       add(t('map.detail.claimed'), sov?.claimedSince ? date(sov.claimedSince) : undefined);
+    void resolved.value;
+    const holder = (alliance?: number | null) =>
+      alliance ? (getCachedEntityName(alliance) ?? String(alliance)) : t('map.sov.none');
+    for (const { at, fromAllianceId, toAllianceId } of changes.value) {
+      out.push([
+        t('map.history.change'),
+        t('map.history.changeValue', {
+          time: new Date(at * 1000).toLocaleString(),
+          from: holder(fromAllianceId),
+          to: holder(toAllianceId),
+        }),
+      ]);
+    }
     for (const { type, start } of s.sovCampaigns?.get(id) ?? []) {
       out.push([
         t('map.detail.campaign'),
@@ -408,12 +427,14 @@ const holderIDs = computed<{ id: number; route?: string }[]>(() => {
   const faction = sov?.factionID ?? system.value?.factionID;
   return faction ? [{ id: faction }] : [];
 });
-const resolved = ref(0);
 watch(
-  holderIDs,
-  async (rows) => {
-    if (!rows.length) return;
-    await resolveEntityNames(rows.map((row) => row.id));
+  () => [
+    ...holderIDs.value.map((row) => row.id),
+    ...changes.value.flatMap((row) => [row.fromAllianceId ?? [], row.toAllianceId ?? []].flat()),
+  ],
+  async (ids) => {
+    if (!ids.length) return;
+    await resolveEntityNames(ids);
     resolved.value++;
   },
   { immediate: true },

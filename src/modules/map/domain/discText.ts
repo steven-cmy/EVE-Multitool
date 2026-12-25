@@ -95,7 +95,11 @@ export function discDetail(
   const level = levelOf(system, coloring, data);
   if (level !== undefined) return String(level);
   const amounts = amountOf(coloring, data);
-  if (amounts) return numberText(coloring, data).full(amounts.get(system.id) ?? 0, locale);
+  if (amounts) {
+    const value = amounts.get(system.id);
+    if (value === undefined && data.partial) return undefined;
+    return numberText(coloring, data).full(value ?? 0, locale);
+  }
   // 分类的：和它同色的那一条图例
   const { legend } = coloring;
   const color = coloring.color(system, data);
