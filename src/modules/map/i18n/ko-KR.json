@@ -28,7 +28,12 @@
       "camps": "게이트 캠프",
       "insurgencies": "반란",
       "corruption": "부패",
-      "suppression": "진압"
+      "suppression": "진압",
+      "starColor": "항성 색상",
+      "npcDay": "파괴된 해적 및 경찰 함선 (최근 24시간)",
+      "sovChanges": "최근 소버린티 변경",
+      "sovLoss": "상실한 소버린티",
+      "skyhooks": "약탈 가능한 스카이훅"
     },
     "sov": {
       "npc": "NPC",
@@ -249,7 +254,18 @@
         "planets": "PI 식민지",
         "clones": "클론",
         "contracts": "진행 중 계약",
-        "assetValue": "자산 가치"
+        "assetValue": "자산 가치",
+        "cargoIllegality": "내 화물의 불법 여부",
+        "scanRange": "행성 스캔 범위",
+        "fleet": "내 함대원",
+        "agents": "이용 가능한 에이전트",
+        "standings": "평판 기준",
+        "members": "코퍼레이션 멤버",
+        "offices": "사무실",
+        "impounded": "압류품",
+        "property": "소유물",
+        "deliveries": "배송품",
+        "wraps": "자산 안전 패키지"
       },
       "planetTypes": {
         "temperate": "온대",
@@ -277,6 +293,20 @@
       },
       "factionWarfare": {
         "all": "모든 민병대"
+      },
+      "services": {
+        "cloneBay": "클론 격납고",
+        "manufacturing": "제조 시설",
+        "insurance": "보험",
+        "science": "과학 시설",
+        "repair": "수리 시설",
+        "militiaOffice": "민병대 사무실",
+        "reprocessing": "재처리 시설",
+        "securityOffice": "보안 사무실"
+      },
+      "militiaShips": {
+        "1": "파괴된 민병대 함선 (최근 1시간)",
+        "24": "파괴된 민병대 함선 (최근 24시간)"
       }
     },
     "entity": {
@@ -293,7 +323,7 @@
       "login": "로그인하고 권한을 허용하면 캐릭터의 위치, 자산, 주문, 산업 작업, 식민지, 클론, 계약을 지도에서 볼 수 있습니다.",
       "charactersHint": "선택하지 않으면 로그인한 모든 캐릭터이며, 여러 캐릭터는 합산됩니다.",
       "refresh": "새로고침",
-      "summary": "{systems}개 항성계에 {total}건",
+      "summary": "항성계 {systems}개, 총 {total}",
       "unplaced": "{count}건은 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
       "needScope": "다음 캐릭터는 일부 권한이 없습니다. 다시 인증하면 해당 데이터를 읽을 수 있습니다:",
       "error": {
@@ -303,12 +333,26 @@
         "notFound": "{name}: 데이터가 없습니다.",
         "server": "{name}: ESI를 일시적으로 사용할 수 없습니다.",
         "network": "{name}: ESI에 연결할 수 없습니다.",
-        "http": "{name}: ESI가 요청을 거부했습니다."
+        "http": "{name}: ESI가 요청을 거부했습니다.",
+        "notInFleet": "{name}: 지금 함대에 있지 않습니다.",
+        "notBoss": "{name}: 함대 보스가 아니어서 ESI가 멤버 위치를 제공하지 않습니다.",
+        "npcCorporation": "{name}: NPC 코퍼레이션 소속이라 코퍼레이션 데이터가 없습니다.",
+        "role": "{name}: 게임 내 역할 {role}이(가) 없어 코퍼레이션 데이터를 읽을 수 없습니다."
       },
       "summaryValue": "{systems}개 항성계에 약 {total} ISK",
       "unplacedValue": "약 {count} ISK는 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
       "valueNote": "장착된 모듈과 드론 베이·파이터 베이 안의 아이템은 평가액에 포함되지 않으므로 실제 가치는 더 높습니다.",
-      "pick": "지도 아래 “{menu}” 메뉴에서 표시할 데이터를 선택하세요."
+      "pick": "지도 아래 “{menu}” 메뉴에서 표시할 데이터를 선택하세요.",
+      "summarySystems": "항성계 {systems}개",
+      "note": {
+        "cargoIllegality": "숫자는 함선에 실린 아이템 중 현지 팩션 세관이 압수할 종류의 수입니다. 화물은 ESI 자산에서 읽으며 최대 1시간 늦을 수 있습니다. 캡슐이나 방금 갈아탄 함선은 읽지 못할 수 있습니다.",
+        "scanRange": "캐릭터의 현재 항성계에서 잽니다. 광년 거리는 Remote Sensing 레벨에 따라 달라지며, 스킬이 없으면 현재 항성계만 스캔할 수 있습니다.",
+        "fleet": "함대 보스만 멤버 위치를 읽을 수 있습니다. 최대 1분 늦을 수 있으니 새로고침을 누르세요.",
+        "agents": "평판과 사회 스킬로 계산합니다. 일반 미션 에이전트만 세며 연구, 스토리라인, 팩션 전쟁, 에픽 아크 에이전트는 포함하지 않습니다.",
+        "standings": "플레이어가 점유한 항성계는 연락처로 판단합니다. 개인, 코퍼레이션, 얼라이언스 순이며 자신의 코퍼레이션이나 얼라이언스는 10으로 봅니다. NPC 팩션은 스킬 보너스를 뺀 캐릭터 평판입니다. 캐릭터가 여럿이면 가장 낮은 값을 표시합니다.",
+        "property": "우주에 직접 놓인 코퍼레이션 물품만 세며 그 안의 내용물은 포함하지 않습니다.",
+        "corporation": "ESI는 게임 내 역할 {role}을(를) 요구합니다. 데이터는 최대 1시간 늦을 수 있으며 같은 코퍼레이션의 캐릭터는 한 번만 셉니다."
+      }
     },
     "retry": "다시 시도",
     "sourceFailed": "불러오지 못함: {names}. 지도와 상세 정보에 이 데이터가 빠져 있을 뿐, 없다는 뜻은 아닙니다.",
@@ -321,7 +365,10 @@
       "sovCampaigns": "점령 캠페인",
       "industry": "산업 비용 지수",
       "planetTypes": "행성 유형",
-      "marketPrices": "시장 가격"
+      "marketPrices": "시장 가격",
+      "npcDay": "최근 24시간 NPC 손실",
+      "sovChanges": "소버린티 변경",
+      "skyhooks": "약탈 가능한 스카이훅"
     },
     "local": {
       "title": "항성계 내부 지도",
@@ -631,35 +678,6 @@
       "cannotHandBack": "생산 계획은 스타게이트로만 계산하므로 점프 브릿지를 쓰는 경로는 되돌려 보낼 수 없습니다.",
       "remove": "삭제"
     },
-    "planned": {
-      "hint": "아직 지원하지 않음",
-      "members": "코퍼레이션 멤버",
-      "offices": "사무실",
-      "impounded": "압류품",
-      "property": "소유물",
-      "deliveries": "배송품",
-      "wraps": "자산 안전 패키지",
-      "militiaShips1": "파괴된 민병대 함선 (최근 1시간)",
-      "militiaShips24": "파괴된 민병대 함선 (최근 24시간)",
-      "cloneBay": "클론 격납고",
-      "manufacturing": "제조 시설",
-      "insurance": "보험",
-      "science": "과학 시설",
-      "repair": "수리 시설",
-      "militiaOffice": "민병대 사무실",
-      "reprocessing": "재처리 시설",
-      "securityOffice": "보안 사무실",
-      "starColor": "항성 색상",
-      "npc24": "파괴된 해적 및 경찰 함선 (최근 24시간)",
-      "standings": "평판 기준",
-      "sovChanges": "최근 소버린티 변경",
-      "sovLoss": "상실한 소버린티",
-      "skyhooks": "약탈 가능한 스카이훅",
-      "cargoIllegality": "내 화물의 불법 여부",
-      "scanRange": "행성 스캔 범위",
-      "fleet": "내 함대원",
-      "agents": "이용 가능한 에이전트"
-    },
     "claimed": {
       "day": "1일 미만",
       "week": "7일 미만",
@@ -687,6 +705,21 @@
       "pirates": "해적 팩션",
       "none": "반란 없음",
       "bubbles": "부패가 최고 단계에 도달하여 이 로우 시큐리티 항성계에서 버블을 사용할 수 있습니다. 참고용입니다."
+    },
+    "history": {
+      "npc": "데이터가 {hours}시간분뿐입니다({since}부터). 24시간 전체가 아닙니다.",
+      "sov": "소버린티 변경은 {since}부터 기록했습니다. 그 이전 기록은 없습니다.",
+      "change": "소버린티 변경",
+      "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "지금 약탈 가능",
+      "soon": "곧 약탈 가능",
+      "none": "없음"
+    },
+    "scan": {
+      "in": "범위 안",
+      "out": "범위 밖"
     }
   }
 }

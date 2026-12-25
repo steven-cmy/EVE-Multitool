@@ -286,7 +286,7 @@ test('向 SDE 站问版本：非 200 或没有 release 都报错', async () => {
 
 // ---- 用真正的生成脚本对着假 SDE 服务 ----
 
-test('真实生成脚本：产出 18 个文件，每次正好 20 个请求，切换成功', async () => {
+test('真实生成脚本：产出全部文件，每次正好 27 个请求，切换成功', async () => {
   const fx = await startFixture();
   const volume = tmp();
   try {
@@ -297,8 +297,8 @@ test('真实生成脚本：产出 18 个文件，每次正好 20 个请求，切
     assert.equal(await checkOnce(ctx), 'generated');
     for (const name of FILES) assert.ok(fs.existsSync(path.join(currentDir(volume), name)), name);
     assert.equal(readStatus(volume).release, '2026-12-01');
-    // latest 1 次（检查）+ 生成脚本里的 21 个 GET（latest 1 次 + 20 个 .jsonl）= 22
-    assert.equal(fx.requests(), 22);
+    // latest 1 次（检查）+ 生成脚本里的 27 个 GET（latest 1 次 + 26 个 .jsonl）= 28
+    assert.equal(fx.requests(), 28);
   } finally {
     await fx.close();
   }

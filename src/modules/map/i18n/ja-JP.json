@@ -28,7 +28,12 @@
       "camps": "ゲートキャンプ",
       "insurgencies": "反乱",
       "corruption": "腐敗",
-      "suppression": "鎮圧"
+      "suppression": "鎮圧",
+      "starColor": "恒星の色",
+      "npcDay": "破壊された海賊・警察艦船（直近24時間）",
+      "sovChanges": "最近の領有権の変更",
+      "sovLoss": "失われた領有権",
+      "skyhooks": "略奪可能なスカイフック"
     },
     "sov": {
       "npc": "NPC",
@@ -249,7 +254,18 @@
         "planets": "PIコロニー",
         "clones": "クローン",
         "contracts": "未完了コントラクト",
-        "assetValue": "アセット評価額"
+        "assetValue": "アセット評価額",
+        "cargoIllegality": "積荷の違法性",
+        "scanRange": "惑星スキャン範囲",
+        "fleet": "フリートメンバー",
+        "agents": "利用可能なエージェント",
+        "standings": "スタンディング別",
+        "members": "コーポレーションメンバー",
+        "offices": "オフィス",
+        "impounded": "差し押さえ品",
+        "property": "所有物",
+        "deliveries": "配送品",
+        "wraps": "資産安全保障パッケージ"
       },
       "planetTypes": {
         "temperate": "温暖",
@@ -277,6 +293,20 @@
       },
       "factionWarfare": {
         "all": "すべての市民軍"
+      },
+      "services": {
+        "cloneBay": "クローンベイ",
+        "manufacturing": "製造施設",
+        "insurance": "保険",
+        "science": "科学施設",
+        "repair": "修理施設",
+        "militiaOffice": "市民軍オフィス",
+        "reprocessing": "再処理施設",
+        "securityOffice": "セキュリティオフィス"
+      },
+      "militiaShips": {
+        "1": "破壊された市民軍艦船（直近1時間）",
+        "24": "破壊された市民軍艦船（直近24時間）"
       }
     },
     "entity": {
@@ -293,7 +323,7 @@
       "login": "ログインして許可すると、自分のキャラクターの現在地、アセット、注文、産業ジョブ、コロニー、クローン、コントラクトを地図上で見られます。",
       "charactersHint": "何も選ばない場合はログイン中の全キャラクター。複数は合算されます。",
       "refresh": "更新",
-      "summary": "{total} 件、{systems} システム",
+      "summary": "計 {total}、{systems} システム",
       "unplaced": "さらに {count} 件はシステムを特定できず（読み取り権限のない私設建造物など）、地図には表示されません。",
       "needScope": "次のキャラクターは権限が不足しています。再認可すると該当データを読み取れます：",
       "error": {
@@ -303,12 +333,26 @@
         "notFound": "{name}：データが見つかりません。",
         "server": "{name}：ESI が一時的に利用できません。",
         "network": "{name}：ESI に接続できません。",
-        "http": "{name}：ESI がリクエストを拒否しました。"
+        "http": "{name}：ESI がリクエストを拒否しました。",
+        "notInFleet": "{name}：現在フリートに参加していません。",
+        "notBoss": "{name}：フリートボスではないため、ESI からメンバーの位置を取得できません。",
+        "npcCorporation": "{name}：NPC コーポレーション所属のため、コーポレーションのデータはありません。",
+        "role": "{name}：ゲーム内のロール {role} がないため、コーポレーションのデータを読み取れません。"
       },
       "summaryValue": "{systems} システムで約 {total} ISK",
       "unplacedValue": "さらに約 {count} ISK 分はシステムを特定できず（読み取り権限のない私設建造物など）、地図には表示されません。",
       "valueNote": "評価額には装備中のモジュールと、ドローンベイ・戦闘機ベイの中身は含まれません。実際の価値はこれより高くなります。",
-      "pick": "表示するデータは、マップ下の「{menu}」メニューから選んでください。"
+      "pick": "表示するデータは、マップ下の「{menu}」メニューから選んでください。",
+      "summarySystems": "{systems} システム",
+      "note": {
+        "cargoIllegality": "数字は、船内の品目のうち現地勢力の税関に没収される種類の数です。積荷は ESI のアセットによるもので、最大1時間遅れます。カプセルや乗り換えた直後の船は読み取れないことがあります。",
+        "scanRange": "キャラクターの現在地から測ります。光年数は Remote Sensing のレベルで決まり、スキルがない場合は今いるシステムだけスキャンできます。",
+        "fleet": "メンバーの位置を読み取れるのはフリートボスだけです。最大1分遅れるため、更新ボタンで読み直してください。",
+        "agents": "スタンディングとソーシャル系スキルから計算します。通常のミッションエージェントだけを数え、研究、ストーリーライン、勢力戦争、エピックアークのエージェントは含みません。",
+        "standings": "プレイヤーが領有するシステムはコンタクトで判定します。個人、コーポレーション、アライアンスの順に見て、自分のコーポレーションとアライアンスは 10 とします。NPC 勢力はキャラクターのスタンディングで、スキル補正は含みません。複数キャラクターの場合は最も低い値です。",
+        "property": "宇宙空間に直接置かれたコーポレーションの物だけを数え、中身は含みません。",
+        "corporation": "ESI はゲーム内のロール {role} を必要とします。データは最大1時間遅れ、同じコーポレーションのキャラクターは1回だけ数えます。"
+      }
     },
     "retry": "再試行",
     "sourceFailed": "取得できませんでした：{names}。マップと詳細にこれらのデータが欠けていますが、存在しないという意味ではありません。",
@@ -321,7 +365,10 @@
       "sovCampaigns": "主権キャンペーン",
       "industry": "産業コスト指数",
       "planetTypes": "惑星タイプ",
-      "marketPrices": "市場価格"
+      "marketPrices": "市場価格",
+      "npcDay": "直近24時間のNPC損失",
+      "sovChanges": "領有権の変更",
+      "skyhooks": "略奪可能なスカイフック"
     },
     "local": {
       "title": "星系内マップ",
@@ -631,35 +678,6 @@
       "cannotHandBack": "生産計画はスターゲートのみで計算するため、ジャンプブリッジを使うルートは反映できません。",
       "remove": "削除"
     },
-    "planned": {
-      "hint": "未対応",
-      "members": "コーポレーションメンバー",
-      "offices": "オフィス",
-      "impounded": "差し押さえ品",
-      "property": "所有物",
-      "deliveries": "配送品",
-      "wraps": "資産安全保障パッケージ",
-      "militiaShips1": "破壊された市民軍艦船（直近1時間）",
-      "militiaShips24": "破壊された市民軍艦船（直近24時間）",
-      "cloneBay": "クローンベイ",
-      "manufacturing": "製造施設",
-      "insurance": "保険",
-      "science": "科学施設",
-      "repair": "修理施設",
-      "militiaOffice": "市民軍オフィス",
-      "reprocessing": "再処理施設",
-      "securityOffice": "セキュリティオフィス",
-      "starColor": "恒星の色",
-      "npc24": "破壊された海賊・警察艦船（直近24時間）",
-      "standings": "スタンディング別",
-      "sovChanges": "最近の領有権の変更",
-      "sovLoss": "失われた領有権",
-      "skyhooks": "略奪可能なスカイフック",
-      "cargoIllegality": "積荷の違法性",
-      "scanRange": "惑星スキャン範囲",
-      "fleet": "フリートメンバー",
-      "agents": "利用可能なエージェント"
-    },
     "claimed": {
       "day": "1日未満",
       "week": "7日未満",
@@ -687,6 +705,21 @@
       "pirates": "海賊勢力",
       "none": "反乱なし",
       "bubbles": "腐敗が最大レベルに達しているため、このローセクではバブルを展開できます。参考情報です。"
+    },
+    "history": {
+      "npc": "データは {hours} 時間分だけです（{since} 以降）。24時間分そろっていません。",
+      "sov": "領有権の変更は {since} から記録しています。それ以前のものはありません。",
+      "change": "領有権の変更",
+      "changeValue": "{time}：{from} → {to}"
+    },
+    "skyhook": {
+      "now": "現在略奪可能",
+      "soon": "まもなく略奪可能",
+      "none": "なし"
+    },
+    "scan": {
+      "in": "範囲内",
+      "out": "範囲外"
     }
   }
 }

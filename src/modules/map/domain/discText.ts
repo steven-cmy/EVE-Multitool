@@ -46,11 +46,22 @@ const NUMBERS: Record<string, NumberText> = {
   killValue: ISK,
   killTrend: { short: (value) => value.toFixed(1), full: (value) => `×${value.toFixed(1)}` },
 };
+const STANDING: NumberText = {
+  short: (value) => value.toFixed(1),
+  full: (value) => value.toFixed(2),
+};
 const numberText = (coloring: Coloring, { variant }: ColoringData) =>
-  coloring.id === 'mine' && variant === 'assetValue' ? ISK : (NUMBERS[coloring.id] ?? COUNT);
+  coloring.id === 'mine' && variant === 'standings'
+    ? STANDING
+    : coloring.id === 'mine' && variant === 'assetValue'
+      ? ISK
+      : (NUMBERS[coloring.id] ?? COUNT);
 
+/** 有值但只分类、不写数字的 */
+const onlyColor = ({ id }: Coloring, { variant }: ColoringData) =>
+  id === 'avoid' || (id === 'mine' && variant === 'scanRange');
 const amountOf = (coloring: Coloring, data: ColoringData) =>
-  coloring.id === 'avoid' ? undefined : coloring.id === 'kills' ? data.counts : data.values;
+  onlyColor(coloring, data) ? undefined : coloring.id === 'kills' ? data.counts : data.values;
 
 const insurgencyLevel = (system: MapSystem, { id }: Coloring, { insurgency }: ColoringData) =>
   id === 'corruption' || id === 'suppression' ? insurgency?.get(system.id)?.[id] : undefined;
@@ -95,7 +106,11 @@ export function discDetail(
   const level = levelOf(system, coloring, data);
   if (level !== undefined) return String(level);
   const amounts = amountOf(coloring, data);
-  if (amounts) return numberText(coloring, data).full(amounts.get(system.id) ?? 0, locale);
+  if (amounts) {
+    const value = amounts.get(system.id);
+    if (value === undefined && (data.partial || data.variant === 'standings')) return undefined;
+    return numberText(coloring, data).full(value ?? 0, locale);
+  }
   // 分类的：和它同色的那一条图例
   const { legend } = coloring;
   const color = coloring.color(system, data);

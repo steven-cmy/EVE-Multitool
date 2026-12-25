@@ -36,7 +36,11 @@
       </p>
       <p v-if="coloringID === 'kills' && period === 1">{{ $t('map.heat.oneHour') }}</p>
       <p v-if="extraHeatFailed && extraHours.length" role="alert">
-        {{ $t('map.heat.unavailable') }}
+        {{
+          coloringID === 'militiaShips'
+            ? $t('map.sourceFailed', { names: $t('map.variant.militiaShips.' + variant) })
+            : $t('map.heat.unavailable')
+        }}
       </p>
       <p v-else-if="extraPartialSince">
         {{
@@ -44,6 +48,20 @@
             since: new Date(extraPartialSince * 1000).toLocaleString(),
           })
         }}
+      </p>
+      <p v-if="coloringID === 'npcDay' && npcPartial" data-test="npc-partial">
+        {{
+          $t('map.history.npc', {
+            hours: npcPartial.hours,
+            since: new Date(npcPartial.from * 1000).toLocaleString(),
+          })
+        }}
+      </p>
+      <p
+        v-if="(coloringID === 'sovChanges' || coloringID === 'sovLoss') && sovSince"
+        data-test="sov-since"
+      >
+        {{ $t('map.history.sov', { since: new Date(sovSince * 1000).toLocaleString() }) }}
       </p>
       <p v-if="failedSources.length" role="alert" data-test="source-failed">
         {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
@@ -343,6 +361,7 @@ import {
   type ColoringData,
 } from '../domain/coloring';
 import { discDetail, discText } from '../domain/discText';
+import { FULL_DAY, recordedSince } from '../domain/history';
 import { loadMode, saveMode, type SavedMode } from '../domain/savedMode';
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
@@ -397,7 +416,7 @@ import { kindsText, parseKinds, type LegKind } from '@/shared/route/legKinds';
 import { parsePicks, picksText, type RouteLeg } from '@/shared/route/mixedRoute';
 import { routeQuery } from '@/shared/route/routePlan';
 import type { MapMode, MapSystem } from '@/shared/route/types';
-import { loadUniverse, type Universe } from '@/shared/route/universe';
+import { loadUniverse, STATION_SERVICES, type Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, CAMP_HEATS, CAMP_KINDS, CAMP_RANGES, campsOnPath } from '../domain/camps';
 import type { MapArea } from './AreaLink.vue';
 import AreaPanel from './AreaPanel.vue';
@@ -454,6 +473,16 @@ const failedSources = computed(() =>
 const failedSourceNames = computed(() =>
   failedSources.value.map((key) => i18n.t(`map.source.${key}`)).join(' · '),
 );
+/** 近 24 小时的 NPC 被毁数还缺几个小时时，已有的部分 */
+const npcPartial = computed(() => {
+  const day = sourceValues.value.npcDay;
+  return day && day.hours < FULL_DAY ? day : undefined;
+});
+/** 主权变更的记录还不满保留的天数时，从什么时候开始 */
+const sovSince = computed(() => {
+  const history = sourceValues.value.sovChanges;
+  return history && recordedSince(history.from, Date.now() / 1000);
+});
 const heat = shallowRef<Heat>();
 const heatFailed = ref(false);
 const marks = ref(loadMarks());
@@ -877,6 +906,11 @@ const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
     const stations = universe.value?.stations;
     return stations && merged(new Map([...stations].map(([id, ids]) => [id, ids.length])));
   }
+  if (coloring.value.id === 'services') {
+    const column = STATION_SERVICES.findIndex((service) => service === variant.value);
+    const services = universe.value?.services;
+    return services && merged(new Map([...services].map(([id, row]) => [id, row[column] ?? 0])));
+  }
   if (coloring.value.id === 'avoid') return merged(new Map(avoid.value.map((id) => [id, 1])));
   if (coloring.value.id === 'activity' && variant.value.endsWith('24')) {
     const systems = extraHeat.value[24]?.systems;
@@ -885,6 +919,10 @@ const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
       systems &&
       merged(new Map([...systems].map(([id, s]) => [id, pods ? s.podKills : s.kills - s.podKills])))
     );
+  }
+  if (coloring.value.id === 'militiaShips') {
+    const systems = extraHeat.value[variant.value === '24' ? 24 : 1]?.systems;
+    return systems && merged(new Map([...systems].map(([id, s]) => [id, s.militiaKills ?? 0])));
   }
   if (coloring.value.id === 'killValue') {
     const systems = extraHeat.value[variant.value === '168' ? 168 : 24]?.systems;
@@ -908,7 +946,10 @@ const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
   }
   if (coloring.value.id === 'mine') {
     const totals = holdings.totals(variant.value as HoldingKind);
-    return merged(new Map([...totals].map(([id, row]) => [id, row.total])));
+    return merged(
+      new Map([...totals].map(([id, row]) => [id, row.total])),
+      variant.value === 'standings' ? 'average' : 'sum',
+    );
   }
   if (coloring.value.id === 'entity') {
     const systems = entity.value?.systems;
@@ -930,6 +971,10 @@ const coloringData = computed<ColoringData>(() => {
     sources: sourceValues.value,
     counts: kills,
     variant: variant.value,
+    partial:
+      (!!mineKind.value && !holdings.ready(mineKind.value)) ||
+      !!extraPartialSince.value ||
+      (coloring.value.id === 'npcDay' && !!npcPartial.value),
     factions:
       coloring.value.id === 'factions'
         ? factionNames.value
@@ -1655,6 +1700,7 @@ const extraHeatFailed = ref(false);
 const extraHours = computed<KillPeriod[]>(() => {
   const id = coloring.value.id;
   if (id === 'killTrend') return [24, 168];
+  if (id === 'militiaShips') return [variant.value === '24' ? 24 : 1];
   if (id === 'killValue') return [variant.value === '168' ? 168 : 24];
   return id === 'activity' && variant.value.endsWith('24') ? [24] : [];
 });
@@ -1667,6 +1713,10 @@ const ensureExtraHeat = async () => {
     extraHours.value.map(async (h) => {
       try {
         const value = await loadKillHeat(h);
+        // 旧后端没有民兵的数，不能当成 0
+        const [first] = value.systems.values();
+        if (coloring.value.id === 'militiaShips' && first && first.militiaKills === undefined)
+          throw new Error('backend too old');
         extraHeat.value = { ...extraHeat.value, [h]: value };
       } catch {
         extraHeatFailed.value = true;
@@ -1719,7 +1769,7 @@ const DETAIL_SOURCES: Partial<Record<ModeGroupID, SourceKey[]>> = {
   statistics: ['kills', 'jumps'],
   militia: ['factionWarfare'],
   conflict: ['incursions'],
-  sovereignty: ['sovCampaigns'],
+  sovereignty: ['sovCampaigns', 'skyhooks'],
 };
 const loadDetail = () => {
   if (!selected.value) return;

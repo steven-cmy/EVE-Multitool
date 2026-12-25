@@ -12,6 +12,8 @@ export interface HeatSystem {
   npcKills: number;
   podKills: number;
   value: number;
+  /** 参加势力战争的角色损失的舰船；旧后端没有这一项 */
+  militiaKills?: number;
 }
 
 export interface Heat {

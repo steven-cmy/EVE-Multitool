@@ -28,7 +28,12 @@
       "camps": "Gatecamps",
       "insurgencies": "Aufstände",
       "corruption": "Korruption",
-      "suppression": "Unterdrückung"
+      "suppression": "Unterdrückung",
+      "starColor": "Sternfarbe",
+      "npcDay": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
+      "sovChanges": "Kürzliche Souveränitätswechsel",
+      "sovLoss": "Verlorene Souveränität",
+      "skyhooks": "Plünderbare Skyhooks"
     },
     "sov": {
       "npc": "NPC",
@@ -249,7 +254,18 @@
         "planets": "PI-Kolonien",
         "clones": "Klone",
         "contracts": "Offene Verträge",
-        "assetValue": "Assetwert"
+        "assetValue": "Assetwert",
+        "cargoIllegality": "Illegale Fracht",
+        "scanRange": "Reichweite der Planetenscans",
+        "fleet": "Meine Flottenmitglieder",
+        "agents": "Meine verfügbaren Agenten",
+        "standings": "Nach Ansehen",
+        "members": "Mitglieder meiner Corporation",
+        "offices": "Büros",
+        "impounded": "Beschlagnahmt",
+        "property": "Eigentum",
+        "deliveries": "Lieferungen",
+        "wraps": "Asset-Safety-Pakete"
       },
       "planetTypes": {
         "temperate": "Gemäßigt",
@@ -277,6 +293,20 @@
       },
       "factionWarfare": {
         "all": "Alle Milizen"
+      },
+      "services": {
+        "cloneBay": "Klonbucht",
+        "manufacturing": "Fertigungsanlagen",
+        "insurance": "Versicherung",
+        "science": "Forschungsanlagen",
+        "repair": "Reparaturanlagen",
+        "militiaOffice": "Milizbüro",
+        "reprocessing": "Aufbereitungsanlagen",
+        "securityOffice": "Sicherheitsbüros"
+      },
+      "militiaShips": {
+        "1": "Zerstörte Milizschiffe (letzte Stunde)",
+        "24": "Zerstörte Milizschiffe (letzte 24 Std.)"
       }
     },
     "entity": {
@@ -303,12 +333,26 @@
         "notFound": "{name}: keine Daten gefunden.",
         "server": "{name}: ESI vorübergehend nicht verfügbar.",
         "network": "{name}: ESI nicht erreichbar.",
-        "http": "{name}: ESI hat die Anfrage abgelehnt."
+        "http": "{name}: ESI hat die Anfrage abgelehnt.",
+        "notInFleet": "{name}: gerade in keiner Flotte.",
+        "notBoss": "{name}: nicht der Flottenboss, daher liefert ESI keine Standorte der Mitglieder.",
+        "npcCorporation": "{name}: in einer NPC-Corporation, für die es keine Corporation-Daten gibt.",
+        "role": "{name}: Die Rolle {role} im Spiel fehlt, Corporation-Daten sind nicht lesbar."
       },
       "summaryValue": "ca. {total} ISK in {systems} Systemen",
       "unplacedValue": "Weitere ca. {count} ISK konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
       "valueNote": "Der Wert enthält keine eingebauten Module und nichts aus Drohnen- oder Jägerhangars; der tatsächliche Wert ist höher.",
-      "pick": "Wähle die anzuzeigenden Daten im Menü „{menu}“ unter der Karte."
+      "pick": "Wähle die anzuzeigenden Daten im Menü „{menu}“ unter der Karte.",
+      "summarySystems": "{systems} Systeme",
+      "note": {
+        "cargoIllegality": "Die Zahl gibt an, wie viele Arten von Gegenständen in deinem Schiff der Zoll der örtlichen Fraktion beschlagnahmen würde. Die Fracht stammt aus den ESI-Assets und kann bis zu 1 Stunde alt sein; Kapseln und gerade bestiegene Schiffe können fehlen.",
+        "scanRange": "Gemessen vom aktuellen System deines Charakters. Die Reichweite in Lichtjahren hängt von deiner Stufe in Remote Sensing ab; ohne den Skill kannst du nur das eigene System scannen.",
+        "fleet": "Nur der Flottenboss kann die Standorte der Mitglieder lesen. Sie können bis zu 1 Minute alt sein; mit Aktualisieren neu laden.",
+        "agents": "Berechnet aus Ansehen und Sozial-Skills. Zählt nur normale Missionsagenten, keine Forschungs-, Storyline-, Fraktionskriegs- oder Epic-Arc-Agenten.",
+        "standings": "Bei Systemen von Spielern zählen Kontakte: erst persönliche, dann die der Corporation, dann die der Allianz; die eigene Corporation oder Allianz zählt als 10. Bei NPC-Fraktionen zählt das Ansehen des Charakters ohne Skill-Boni. Bei mehreren Charakteren wird der niedrigste Wert gezeigt.",
+        "property": "Zählt nur Corporation-Gegenstände, die direkt im Weltraum sind, nicht deren Inhalt.",
+        "corporation": "ESI verlangt die Rolle {role} im Spiel. Die Daten können bis zu 1 Stunde alt sein; Charaktere derselben Corporation zählen einmal."
+      }
     },
     "retry": "Erneut versuchen",
     "sourceFailed": "Nicht geladen: {names}. Diese Daten fehlen auf der Karte und in den Details; das heißt nicht, dass es keine gibt.",
@@ -321,7 +365,10 @@
       "sovCampaigns": "Souveränitätskampagnen",
       "industry": "Industriekostenindex",
       "planetTypes": "Planetentypen",
-      "marketPrices": "Marktpreise"
+      "marketPrices": "Marktpreise",
+      "npcDay": "NPC-Verluste, letzte 24 Stunden",
+      "sovChanges": "Souveränitätswechsel",
+      "skyhooks": "Plünderbare Skyhooks"
     },
     "local": {
       "title": "Sonnensystemkarte",
@@ -631,35 +678,6 @@
       "cannotHandBack": "Der Produktionsplan rechnet nur mit Sternentoren. Eine Route über Sprungbrücken kann nicht übernommen werden.",
       "remove": "Löschen"
     },
-    "planned": {
-      "hint": "Noch nicht unterstützt",
-      "members": "Mitglieder meiner Corporation",
-      "offices": "Büros",
-      "impounded": "Beschlagnahmt",
-      "property": "Eigentum",
-      "deliveries": "Lieferungen",
-      "wraps": "Asset-Safety-Pakete",
-      "militiaShips1": "Zerstörte Milizschiffe (letzte Stunde)",
-      "militiaShips24": "Zerstörte Milizschiffe (letzte 24 Std.)",
-      "cloneBay": "Klonbucht",
-      "manufacturing": "Fertigungsanlagen",
-      "insurance": "Versicherung",
-      "science": "Forschungsanlagen",
-      "repair": "Reparaturanlagen",
-      "militiaOffice": "Milizbüro",
-      "reprocessing": "Aufbereitungsanlagen",
-      "securityOffice": "Sicherheitsbüros",
-      "starColor": "Sternfarbe",
-      "npc24": "Zerstörte Piraten- und Polizeischiffe (letzte 24 Std.)",
-      "standings": "Nach Ansehen",
-      "sovChanges": "Kürzliche Souveränitätswechsel",
-      "sovLoss": "Verlorene Souveränität",
-      "skyhooks": "Plünderbare Skyhooks",
-      "cargoIllegality": "Illegale Fracht",
-      "scanRange": "Reichweite der Planetenscans",
-      "fleet": "Meine Flottenmitglieder",
-      "agents": "Meine verfügbaren Agenten"
-    },
     "claimed": {
       "day": "Unter 1 Tag",
       "week": "Unter 7 Tagen",
@@ -687,6 +705,21 @@
       "pirates": "Piratenfraktion",
       "none": "Kein Aufstand",
       "bubbles": "Die Korruption hat die höchste Stufe erreicht: In diesem Low-Sec-System können Bubbles eingesetzt werden. Nur zur Information."
+    },
+    "history": {
+      "npc": "Bisher nur Daten für {hours} Std. (seit {since}), keine vollen 24 Stunden.",
+      "sov": "Souveränitätswechsel werden seit {since} aufgezeichnet. Frühere fehlen.",
+      "change": "Souveränitätswechsel",
+      "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Jetzt plünderbar",
+      "soon": "Bald plünderbar",
+      "none": "Keine"
+    },
+    "scan": {
+      "in": "In Reichweite",
+      "out": "Außer Reichweite"
     }
   }
 }

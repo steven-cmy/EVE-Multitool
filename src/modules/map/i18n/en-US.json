@@ -28,7 +28,12 @@
       "camps": "Gate camps",
       "insurgencies": "Insurgencies",
       "corruption": "Corruption",
-      "suppression": "Suppression"
+      "suppression": "Suppression",
+      "starColor": "Star color",
+      "npcDay": "Pirate and police ships destroyed (last 24h)",
+      "sovChanges": "Recent sovereignty changes",
+      "sovLoss": "Sovereignty loss",
+      "skyhooks": "Raidable skyhooks"
     },
     "sov": {
       "npc": "NPC",
@@ -249,7 +254,18 @@
         "planets": "PI colonies",
         "clones": "Clones",
         "contracts": "Open contracts",
-        "assetValue": "Asset value"
+        "assetValue": "Asset value",
+        "cargoIllegality": "My cargo illegality",
+        "scanRange": "Planet scan range",
+        "fleet": "My fleet members",
+        "agents": "My available agents",
+        "standings": "Based on standings",
+        "members": "My corp members",
+        "offices": "Offices",
+        "impounded": "Impounded",
+        "property": "Property",
+        "deliveries": "Deliveries",
+        "wraps": "Asset wraps"
       },
       "planetTypes": {
         "temperate": "Temperate",
@@ -277,6 +293,20 @@
       },
       "factionWarfare": {
         "all": "All militias"
+      },
+      "services": {
+        "cloneBay": "Clone bay",
+        "manufacturing": "Manufacturing facilities",
+        "insurance": "Insurance",
+        "science": "Science facilities",
+        "repair": "Repair facilities",
+        "militiaOffice": "Militia office",
+        "reprocessing": "Reprocessing facilities",
+        "securityOffice": "Security offices"
+      },
+      "militiaShips": {
+        "1": "Militia ships destroyed (last hour)",
+        "24": "Militia ships destroyed (last 24h)"
       }
     },
     "entity": {
@@ -303,12 +333,26 @@
         "notFound": "{name}: no data found.",
         "server": "{name}: ESI is temporarily unavailable.",
         "network": "{name}: cannot reach ESI.",
-        "http": "{name}: ESI rejected the request."
+        "http": "{name}: ESI rejected the request.",
+        "notInFleet": "{name}: not in a fleet right now.",
+        "notBoss": "{name}: not the fleet boss, so ESI does not give member locations.",
+        "npcCorporation": "{name}: in an NPC corporation, which has no corporation data.",
+        "role": "{name}: missing the in-game role {role}, so corporation data cannot be read."
       },
       "summaryValue": "about {total} ISK in {systems} systems",
       "unplacedValue": "About {count} ISK more could not be placed in a system (for example private structures you cannot read), so it is not drawn.",
       "valueNote": "The value leaves out fitted modules and anything in drone or fighter bays, so the real value is higher.",
-      "pick": "Choose the data to show in the “{menu}” menu below the map."
+      "pick": "Choose the data to show in the “{menu}” menu below the map.",
+      "summarySystems": "{systems} systems",
+      "note": {
+        "cargoIllegality": "The number is how many kinds of item in your ship the local faction’s customs would confiscate. Cargo comes from ESI assets and can be up to 1 hour old; capsules and ships you just boarded may be missing.",
+        "scanRange": "Measured from your character’s current system. The range in light years depends on your Remote Sensing level; without the skill you can only scan the system you are in.",
+        "fleet": "Only the fleet boss can read member locations. They can be up to 1 minute old; use Refresh to update.",
+        "agents": "Based on standings and social skills. Counts regular mission agents only, not research, storyline, faction warfare or epic arc agents.",
+        "standings": "Player-held systems use contacts: personal first, then corporation, then alliance; your own corporation or alliance counts as 10. NPC factions use your character’s standing without skill bonuses. With several characters the lowest is shown.",
+        "property": "Counts only corporation items placed directly in space, not what is inside them.",
+        "corporation": "ESI requires the in-game role {role}. Data can be up to 1 hour old, and characters in the same corporation are counted once."
+      }
     },
     "retry": "Retry",
     "sourceFailed": "Could not load: {names}. This data is missing from the map and details; it does not mean there is none.",
@@ -321,7 +365,10 @@
       "sovCampaigns": "Sovereignty campaigns",
       "industry": "Industry cost index",
       "planetTypes": "Planet types",
-      "marketPrices": "Market prices"
+      "marketPrices": "Market prices",
+      "npcDay": "NPC losses, last 24 hours",
+      "sovChanges": "Sovereignty changes",
+      "skyhooks": "Raidable skyhooks"
     },
     "local": {
       "title": "Solar system map",
@@ -631,35 +678,6 @@
       "cannotHandBack": "The production plan only calculates with stargates, so a route using jump bridges cannot be returned.",
       "remove": "Delete"
     },
-    "planned": {
-      "hint": "Not supported yet",
-      "members": "My corp members",
-      "offices": "Offices",
-      "impounded": "Impounded",
-      "property": "Property",
-      "deliveries": "Deliveries",
-      "wraps": "Asset wraps",
-      "militiaShips1": "Militia ships destroyed (last hour)",
-      "militiaShips24": "Militia ships destroyed (last 24h)",
-      "cloneBay": "Clone bay",
-      "manufacturing": "Manufacturing facilities",
-      "insurance": "Insurance",
-      "science": "Science facilities",
-      "repair": "Repair facilities",
-      "militiaOffice": "Militia office",
-      "reprocessing": "Reprocessing facilities",
-      "securityOffice": "Security offices",
-      "starColor": "Star color",
-      "npc24": "Pirate and police ships destroyed (last 24h)",
-      "standings": "Based on standings",
-      "sovChanges": "Recent sovereignty changes",
-      "sovLoss": "Sovereignty loss",
-      "skyhooks": "Raidable skyhooks",
-      "cargoIllegality": "My cargo illegality",
-      "scanRange": "Planet scan range",
-      "fleet": "My fleet members",
-      "agents": "My available agents"
-    },
     "claimed": {
       "day": "Under 1 day",
       "week": "Under 7 days",
@@ -687,6 +705,21 @@
       "pirates": "Pirate faction",
       "none": "No insurgency",
       "bubbles": "Corruption is at its maximum stage, so interdiction bubbles can be used in this low-security system. For reference only."
+    },
+    "history": {
+      "npc": "Only {hours} h of data so far (since {since}), not a full 24 hours.",
+      "sov": "Sovereignty changes are recorded since {since}. Earlier ones are not included.",
+      "change": "Sovereignty change",
+      "changeValue": "{time}: {from} → {to}"
+    },
+    "skyhook": {
+      "now": "Raidable now",
+      "soon": "Raidable soon",
+      "none": "None"
+    },
+    "scan": {
+      "in": "In range",
+      "out": "Out of range"
     }
   }
 }

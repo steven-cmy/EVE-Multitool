@@ -146,7 +146,7 @@
     },
     "privacyTitle": "Privacy and login",
     "privacyLocal": "Settings, local fits and caches stay in your browser. Combat logs and overview files are also read only there.",
-    "privacyScopes": "Login asks only to read your skills. Other permissions are requested when you use them, and corporation permissions never are. Your login tokens are not sent to this site’s backend.",
+    "privacyScopes": "Login asks only to read your skills. Other permissions are requested when you use them. Corporation permissions are requested only when you pick corporation data or standings on the star map, and what is read stays in your browser. Your login tokens are not sent to this site’s backend.",
     "privacyShared": "An appraisal or battle report is stored on this site’s backend only when you share it, and anyone with the link can open it. Team rooms in log analysis relay per-second summaries and do not save them to disk.",
     "versionTitle": "Versions and backend",
     "versionBody": "The release version is self-hosted. GitHub Pages carries a development preview with +dev in its version. It talks to the release backend, so some new features wait for a backend update.",
@@ -209,7 +209,14 @@
       "clones": "Read clone locations",
       "contracts": "Read your contracts",
       "online": "Read online status",
-      "fatigue": "Read jump fatigue"
+      "fatigue": "Read jump fatigue",
+      "standings": "Read standings with NPCs",
+      "contacts": "Read personal contacts",
+      "corporationContacts": "Read corporation contacts",
+      "allianceContacts": "Read alliance contacts",
+      "fleet": "Read your current fleet",
+      "corporationMembers": "Read corporation member locations",
+      "corporationAssets": "Read corporation assets"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",

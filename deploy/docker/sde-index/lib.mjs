@@ -22,6 +22,7 @@ export const FILES = [
   'npc-null-systems.json',
   'system-positions-2d.json',
   'map-universe.json',
+  'map-character.json',
   'map-landmarks.json',
   'region-descriptions.json',
   'wormholes.json',

@@ -96,6 +96,24 @@ export const loadSovereignty = cached(
   ESI_ROOT,
 );
 
+export interface Skyhook {
+  planetID: number;
+  start: string;
+  end: string;
+}
+/** 现在或即将可以劫掠的天钩（公开数据） */
+export const loadSkyhooks = cached(
+  '/skyhooks/raidable',
+  ({ skyhooks }) => {
+    const map = new Map<number, Skyhook[]>();
+    for (const { solar_system_id: id, planet_id: planetID, theft_vulnerability } of skyhooks)
+      map.set(id, [...(map.get(id) ?? []), { planetID, ...theft_vulnerability }]);
+    for (const rows of map.values()) rows.sort((a, b) => a.start.localeCompare(b.start));
+    return map;
+  },
+  ESI_ROOT,
+);
+
 export type IncursionRole = 'staging' | 'infested';
 export interface IncursionSystem {
   role: IncursionRole;

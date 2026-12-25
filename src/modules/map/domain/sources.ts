@@ -11,11 +11,13 @@ import {
   loadFactionWarfare,
   loadMarketPrices,
   loadIncursions,
+  loadSkyhooks,
   loadSovCampaigns,
   loadSovereignty,
   loadSystemJumps,
   loadSystemKills,
 } from './activity';
+import { loadNpcDay, loadSovereigntyHistory } from './history';
 
 /** 不能殖民的行星 */
 export const DEAD_PLANETS = { shattered: 30889, scorched: 73911 };
@@ -46,9 +48,12 @@ export const SOURCES = {
   incursions: loadIncursions,
   factionWarfare: loadFactionWarfare,
   sovCampaigns: loadSovCampaigns,
+  skyhooks: loadSkyhooks,
   industry: getIndustrySystems,
   planetTypes: loadPlanetTypes,
   marketPrices: loadMarketPrices,
+  npcDay: () => loadNpcDay(),
+  sovChanges: () => loadSovereigntyHistory(),
 };
 
 export type SourceKey = keyof typeof SOURCES;

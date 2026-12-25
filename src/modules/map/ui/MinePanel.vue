@@ -2,7 +2,7 @@
   <div class="mine">
     <template v-if="!holdings.characters.value.length">
       <p class="muted">{{ $t('map.mine.login') }}</p>
-      <SSOLogin :scope="allScopes" />
+      <SSOLogin :scope="variant ? scopesToAsk(variant).join(' ') : undefined" />
     </template>
     <template v-else>
       <n-checkbox-group :value="holdings.chosen.value" class="chars" @update:value="choose">
@@ -42,6 +42,7 @@
       <p v-if="variant === 'assetValue'" class="muted" data-test="value-note">
         {{ $t('map.mine.valueNote') }}
       </p>
+      <p v-for="note in notes" :key="note" class="muted" data-test="mine-note">{{ note }}</p>
       <ol v-if="top.length" class="top">
         <li v-for="row in top" :key="row.id">
           <button type="button" class="link" @click="emit('select', row.id)">{{ row.name }}</button>
@@ -51,11 +52,11 @@
           <span class="muted">{{ row.who }}</span>
         </li>
       </ol>
-      <template v-if="needAuth.length">
+      <template v-if="variant && needAuth.length">
         <p class="muted">{{ $t('map.mine.needScope') }}</p>
         <div v-for="c in needAuth" :key="c.id" class="auth">
           <span>{{ c.name }}</span>
-          <SSOLogin :scope="holdings.wantedScopes(c.id)" :character="c.id" size="small" />
+          <SSOLogin :scope="holdings.wantedScopes(c.id, variant)" :character="c.id" size="small" />
         </div>
       </template>
     </template>
@@ -65,10 +66,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SCOPE_STRUCTURES } from '@/core/esi/scopes';
 import { formatCompactPrice } from '@/shared/price/format';
 import SSOLogin from '@/shared/ui/SSOLogin.vue';
-import { HOLDING_KINDS, HOLDING_SCOPE, type HoldingKind } from '../domain/holdings';
+import {
+  CORPORATION_KINDS,
+  CORPORATION_ROLE,
+  isCount,
+  scopesToAsk,
+  type HoldingKind,
+} from '../domain/holdings';
 import type { Universe } from '@/shared/route/universe';
 import type { useHoldings } from './useHoldings';
 
@@ -81,7 +87,28 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [id: number] }>();
 const i18n = useI18n();
 
-const allScopes = [...HOLDING_KINDS.map((k) => HOLDING_SCOPE[k]), SCOPE_STRUCTURES].join(' ');
+/** 能合计、能排出最多的星系；违禁品种类数在各星系几乎一样，排了没有用 */
+const ranked = (kind: HoldingKind) => isCount(kind) && kind !== 'cargoIllegality';
+
+/** 怎么算的、没算什么 */
+const NOTED: readonly HoldingKind[] = [
+  'cargoIllegality',
+  'scanRange',
+  'fleet',
+  'agents',
+  'standings',
+  'property',
+];
+const notes = computed(() => {
+  const kind = props.variant;
+  if (!kind) return [];
+  return [
+    ...(NOTED.includes(kind) ? [i18n.t(`map.mine.note.${kind}`)] : []),
+    ...(CORPORATION_KINDS.has(kind)
+      ? [i18n.t('map.mine.note.corporation', { role: CORPORATION_ROLE })]
+      : []),
+  ];
+});
 
 const choose = (ids: (string | number)[]) => props.holdings.setChosen(ids.map(Number));
 
@@ -95,10 +122,11 @@ const busy = computed(() => {
 
 const summary = computed(() => {
   const kind = props.variant;
-  if (!kind || !props.holdings.authorized(kind).length) return '—';
+  if (!kind || !props.holdings.ready(kind)) return '—';
   const totals = props.holdings.totals(kind);
   let sum = 0;
   for (const row of totals.values()) sum += row.total;
+  if (!ranked(kind)) return i18n.t('map.mine.summarySystems', { systems: totals.size });
   return i18n.t(kind === 'assetValue' ? 'map.mine.summaryValue' : 'map.mine.summary', {
     total: kind === 'assetValue' ? formatCompactPrice(sum) : sum,
     systems: totals.size,
@@ -116,20 +144,17 @@ const problems = computed(() => {
           i18n.t(`map.mine.error.${state.error}`, {
             name: c.name,
             seconds: state.retryAfterSeconds ?? 0,
+            role: CORPORATION_ROLE,
           }),
         ]
       : [];
   });
 });
 
-const needAuth = computed(() =>
-  props.holdings.selected.value.filter((c) =>
-    HOLDING_KINDS.some((k) => !props.holdings.authorized(k).some((a) => a.id === c.id)),
-  ),
-);
+const needAuth = computed(() => (props.variant ? props.holdings.unauthorized(props.variant) : []));
 
 const top = computed(() => {
-  if (!props.variant) return [];
+  if (!props.variant || !ranked(props.variant)) return [];
   const names = new Map(props.holdings.characters.value.map((c) => [c.id, c.name]));
   return [...props.holdings.totals(props.variant)]
     .sort((a, b) => b[1].total - a[1].total)

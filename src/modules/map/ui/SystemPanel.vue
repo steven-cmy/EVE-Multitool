@@ -124,9 +124,14 @@ import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
 import type { EntitySystem } from '../domain/entityHeat';
-import type { HoldingKind, HoldingSystemTotal } from '../domain/holdings';
+import {
+  CORPORATION_KINDS,
+  isCount,
+  type HoldingKind,
+  type HoldingSystemTotal,
+} from '../domain/holdings';
 import type { SourceValues } from '../domain/sources';
-import type { Universe } from '@/shared/route/universe';
+import { STATION_SERVICES, type Universe } from '@/shared/route/universe';
 import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import GameIcon from './GameIcon.vue';
@@ -238,6 +243,12 @@ const factionName = (id: number) =>
 
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
+/** 名称解析好一批就加一 */
+const resolved = ref(0);
+/** 记录到的主权变更，只列最近几条 */
+const changes = computed(
+  () => props.sources?.sovChanges?.systems.get(props.systemId ?? 0)?.slice(0, 5) ?? [],
+);
 /** 选中功能的数据，每行 [名称, 内容]；取不到或 ESI 不提供的写横杠 */
 const rows = computed<[string, string][]>(() => {
   const id = props.systemId ?? 0;
@@ -273,8 +284,19 @@ const rows = computed<[string, string][]>(() => {
     }
   }
   const { stations } = props.universe;
-  if (props.mode === 'space')
+  if (props.mode === 'space') {
     out.push([t('map.color.stations'), stations ? String(stations.get(id)?.length ?? 0) : '—']);
+    out.push([t('map.color.starColor'), system.value?.star ?? '—']);
+  }
+  if (props.mode === 'services') {
+    const { services } = props.universe;
+    STATION_SERVICES.forEach((service, column) =>
+      out.push([
+        t(`map.variant.services.${service}`),
+        services ? String(services.get(id)?.[column] ?? 0) : '—',
+      ]),
+    );
+  }
   if (shows('conflict')) {
     const incursion = s.incursions?.get(id);
     add(
@@ -331,6 +353,23 @@ const rows = computed<[string, string][]>(() => {
     );
     if (props.mode)
       add(t('map.detail.claimed'), sov?.claimedSince ? date(sov.claimedSince) : undefined);
+    void resolved.value;
+    const holder = (alliance?: number | null) =>
+      alliance ? (getCachedEntityName(alliance) ?? String(alliance)) : t('map.sov.none');
+    for (const { at, fromAllianceId, toAllianceId } of changes.value) {
+      out.push([
+        t('map.history.change'),
+        t('map.history.changeValue', {
+          time: new Date(at * 1000).toLocaleString(),
+          from: holder(fromAllianceId),
+          to: holder(toAllianceId),
+        }),
+      ]);
+    }
+    const standing = props.mine?.standings?.get(id);
+    if (standing) out.push([t('map.variant.mine.standings'), standing.total.toFixed(2)]);
+    for (const { start, end } of s.skyhooks?.get(id) ?? [])
+      out.push([t('map.color.skyhooks'), `${date(start)} – ${date(end)}`]);
     for (const { type, start } of s.sovCampaigns?.get(id) ?? []) {
       out.push([
         t('map.detail.campaign'),
@@ -341,11 +380,17 @@ const rows = computed<[string, string][]>(() => {
   if (shows('personal')) {
     for (const [kind, totals] of Object.entries(props.mine ?? {})) {
       const row = totals?.get(id);
-      if (row)
+      if (row && isCount(kind as HoldingKind) && !CORPORATION_KINDS.has(kind as HoldingKind))
         out.push([
           t(`map.variant.mine.${kind}`),
           kind === 'assetValue' ? formatCompactPrice(row.total) : String(row.total),
         ]);
+    }
+  }
+  if (shows('corporation')) {
+    for (const kind of CORPORATION_KINDS) {
+      const row = props.mine?.[kind]?.get(id);
+      if (row) out.push([t(`map.variant.mine.${kind}`), String(row.total)]);
     }
   }
   if (shows('industry')) {
@@ -397,12 +442,14 @@ const holderIDs = computed<{ id: number; route?: string }[]>(() => {
   const faction = sov?.factionID ?? system.value?.factionID;
   return faction ? [{ id: faction }] : [];
 });
-const resolved = ref(0);
 watch(
-  holderIDs,
-  async (rows) => {
-    if (!rows.length) return;
-    await resolveEntityNames(rows.map((row) => row.id));
+  () => [
+    ...holderIDs.value.map((row) => row.id),
+    ...changes.value.flatMap((row) => [row.fromAllianceId ?? [], row.toAllianceId ?? []].flat()),
+  ],
+  async (ids) => {
+    if (!ids.length) return;
+    await resolveEntityNames(ids);
     resolved.value++;
   },
   { immediate: true },

@@ -15,6 +15,8 @@ import { Readable } from 'node:stream';
 import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
+import { buildMapCharacter } from './mapCharacter.mjs';
+import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
 import { createLandmarksCollector } from './landmarks.mjs';
@@ -200,6 +202,10 @@ const reader = readline.createInterface({
   crlfDelay: Infinity,
 });
 
+/** 恒星类型 → 光谱型（星图的恒星颜色） */
+const SUN_GROUP_ID = 6;
+const sunClass = new Map();
+
 for await (const line of reader) {
   const trimmed = line.trim();
   if (!trimmed) {
@@ -219,6 +225,7 @@ for await (const line of reader) {
   if (typeof record.variationParentTypeID === 'number' && record.variationParentTypeID > 0) {
     variationParent.set(record.typeID, record.variationParentTypeID);
   }
+  if (record.groupID === SUN_GROUP_ID) sunClass.set(record.typeID, starClass(record.name?.en));
   const key = String(record.groupID);
   const entry = (groupTypes[key] ??= { published: [], unpublished: [] });
   if (record.published === true) {
@@ -645,16 +652,34 @@ await readJsonl('mapSecondarySuns', (record) => {
 const starStations = [];
 /** solarSystemID → 空间站（星图的跳跃规划用） */
 const systemStations = new Map();
+const npcStations = [];
 await readJsonl('npcStations', (record) => {
+  npcStations.push(record);
   if (!systemStations.has(record.solarSystemID)) systemStations.set(record.solarSystemID, []);
   systemStations.get(record.solarSystemID).push(record.stationID);
   if (starIDs.has(record.orbitID)) starStations.push([record.solarSystemID, record.stationID]);
 });
 /** [factionID, 各语言名称] */
 const factionNames = [];
+const militiaFactions = new Set();
 await readJsonl('factions', (record) => {
   factionNames.push([record.factionID, record.name ?? {}]);
+  if (record.militiaCorporationID) militiaFactions.add(record.factionID);
   wormholesCollector.addFaction(record); // 虫洞工具也用这张表，只下载一次
+});
+const stationOperations = new Map();
+await readJsonl('stationOperations', (record) => {
+  stationOperations.set(record.operationID, record.services ?? []);
+});
+const corporationFaction = new Map();
+await readJsonl('npcCorporations', (record) => {
+  corporationFaction.set(record.corporationID, record.factionID);
+});
+/** solarSystemID → 光谱型 */
+const systemStar = new Map();
+await readJsonl('mapStars', (record) => {
+  systemStar.set(record.solarSystemID, sunClass.get(record.typeID) ?? '');
+  wormholesCollector.addStar(record); // 虫洞工具也用这张表，只下载一次
 });
 mapSystems.sort((a, b) => a[0] - b[0]);
 jumpShips.sort((a, b) => a[0] - b[0]);
@@ -667,6 +692,7 @@ fs.writeFileSync(
       id,
       constellationID,
       factionID || constellationFaction.get(constellationID) || 0,
+      systemStar.get(id) ?? '',
     ]),
     constellations,
     regions: regions.map(([id, name]) => [id, name, regionFaction.get(id) ?? 0]),
@@ -675,6 +701,13 @@ fs.writeFileSync(
     jumpRangeBonus,
     effectSuns,
     starStations,
+    services: countSystemServices({
+      stations: npcStations,
+      operations: stationOperations,
+      corporationFaction,
+      militiaFactions,
+      security: new Map(systems.map((row) => [row[0], row[4]])),
+    }),
     stations: [...systemStations]
       .sort((a, b) => a[0] - b[0])
       .map(([id, stations]) => [id, ...stations.sort((a, b) => a - b)]),
@@ -682,6 +715,29 @@ fs.writeFileSync(
 );
 console.log(
   `[sde:index] wrote ${MAP_OUT_FILE} (${(fs.statSync(MAP_OUT_FILE).size / 1024).toFixed(1)} KB, ${positions2d.length} 2D positions, ${jumpShips.length} jump ships)`,
+);
+
+// 星图“我的”一组：代理人、违禁品
+const tables = { npcCharacters: [], agentsInSpace: [], contrabandTypes: [] };
+for (const [name, rows] of Object.entries(tables)) {
+  await readJsonl(name, (record) => {
+    if (name !== 'npcCharacters' || record.agent) rows.push(record);
+  });
+}
+const characterData = buildMapCharacter({
+  characters: tables.npcCharacters,
+  agentsInSpace: tables.agentsInSpace,
+  stations: npcStations,
+  corporationFaction,
+  contraband: tables.contrabandTypes,
+});
+const CHARACTER_OUT_FILE = path.join(OUT_DIR, 'map-character.json');
+fs.writeFileSync(
+  CHARACTER_OUT_FILE,
+  JSON.stringify({ release: info.release, generatedAt, ...characterData }),
+);
+console.log(
+  `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
 );
 
 // 地标在星图画好后下载；星域简介较大，看星系详情时才下载
@@ -700,7 +756,6 @@ console.log(
 );
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
-await readJsonl('mapStars', (record) => wormholesCollector.addStar(record));
 const wormholes = wormholesCollector.finish();
 fs.writeFileSync(
   WORMHOLES_OUT_FILE,

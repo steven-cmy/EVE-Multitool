@@ -5,11 +5,14 @@
 import { formatCompactPrice } from '@/shared/price/format';
 import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
+import { STATION_SERVICES } from '@/shared/route/universe';
+import type { SovereigntyChange } from './history';
 import type { SystemInsurgency } from './insurgency';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
 import { DEAD_PLANETS } from './sources';
 import { HOLDING_KINDS } from './holdings';
+import { STANDING_BANDS, standingColor } from './personal';
 import { scaleColor, scaleLegend, valueLegend, type ScaleStep } from './scale';
 
 export interface ColoringData {
@@ -22,6 +25,8 @@ export interface ColoringData {
   variant?: string;
   /** Coloring.values 的结果；页面据此算 scale */
   values?: ReadonlyMap<number, number>;
+  /** 数值只覆盖了一部分时间：没有数值的不能当成 0 */
+  partial?: boolean;
   /** 图例要写名字的 NPC 势力 */
   factions?: ReadonlyMap<number, string>;
   /** 安全等级 -0.1 到 -1.0 各用一种颜色 */
@@ -61,7 +66,19 @@ export interface Coloring {
 /** 没有数值的星系 */
 export const NO_VALUE_COLOR = '#4a5160';
 const DIM = NO_VALUE_COLOR;
+const IN_RANGE = '#35e0ff';
 export const NPC_SOV_COLOR = '#d8a530';
+
+/** 恒星的光谱型，从热到冷 */
+const STAR_COLORS: Record<string, string> = {
+  O: '#5b8cff',
+  B: '#8fb8ff',
+  A: '#c9dcff',
+  F: '#ffffff',
+  G: '#ffe45c',
+  K: '#ff9a3c',
+  M: '#ff4f3d',
+};
 
 /** 按 ID 打散成稳定、彼此区分得开的颜色 */
 export const hashColor = (id: number): string =>
@@ -103,6 +120,23 @@ const CLAIM_AGES: [days: number, color: string, label: string][] = [
   [30, '#ffd54a', 'map.claimed.month'],
   [90, '#6f8fb5', 'map.claimed.quarter'],
 ];
+/** 数值不全或没取到时，灰色不代表 0 */
+const partialLegend = ({ scale, partial, values }: ColoringData): [string, string][] => [
+  [NO_VALUE_COLOR, values && !partial ? '0' : '—'],
+  ...scaleLegend(scale ?? []),
+];
+const claimAge = (at: number) =>
+  CLAIM_AGES.find(([days]) => Date.now() - at < days * DAY)?.[1] ?? NO_VALUE_COLOR;
+const claimLegend = CLAIM_AGES.map(([, color, label]): [string, string] => [color, label]);
+/** 按最近一次符合条件的主权变更上色 */
+const sovHistory = (id: string, counts: (row: SovereigntyChange) => boolean): Coloring => ({
+  id,
+  merge: 'first',
+  needs: ['sovChanges'],
+  color: (s, { sources }) =>
+    claimAge((sources.sovChanges?.systems.get(s.id)?.find(counts)?.at ?? 0) * 1000),
+  legend: claimLegend,
+});
 /** NPC 势力占领的星系；联盟占领的不算 */
 export const npcOwner = (s: MapSystem, sources: Partial<SourceValues>): number => {
   const owner = sources.sovereignty?.get(s.id);
@@ -222,12 +256,12 @@ export const COLORINGS: Coloring[] = [
     id: 'sovGain',
     merge: 'first',
     needs: ['sovereignty'],
-    color: (s, { sources }) => {
-      const since = Date.parse(sources.sovereignty?.get(s.id)?.claimedSince ?? '');
-      return CLAIM_AGES.find(([days]) => Date.now() - since < days * DAY)?.[1] ?? DIM;
-    },
-    legend: CLAIM_AGES.map(([, color, label]) => [color, label]),
+    color: (s, { sources }) =>
+      claimAge(Date.parse(sources.sovereignty?.get(s.id)?.claimedSince ?? '')),
+    legend: claimLegend,
   },
+  sovHistory('sovChanges', () => true),
+  sovHistory('sovLoss', (row) => !!row.fromAllianceId),
   {
     // 星门上的标记和图例由页面画
     id: 'camps',
@@ -273,6 +307,22 @@ export const COLORINGS: Coloring[] = [
       ['#ffd54a', 'map.window.soon24'],
       ['#6f8fb5', 'map.window.later'],
       [DIM, 'map.sov.none'],
+    ],
+  },
+  {
+    id: 'skyhooks',
+    merge: 'first',
+    needs: ['skyhooks'],
+    color: (s, { sources }) => {
+      const now = Date.now();
+      const next = sources.skyhooks?.get(s.id)?.find((row) => Date.parse(row.end) > now);
+      if (!next) return DIM;
+      return Date.parse(next.start) <= now ? '#ff3b3b' : '#ff9f43';
+    },
+    legend: [
+      ['#ff3b3b', 'map.skyhook.now'],
+      ['#ff9f43', 'map.skyhook.soon'],
+      [DIM, 'map.skyhook.none'],
     ],
   },
   {
@@ -342,6 +392,38 @@ export const COLORINGS: Coloring[] = [
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
   {
+    // 近 24 小时被毁的海盗和警察舰船，后端每小时存一份相加
+    id: 'npcDay',
+    merge: 'sum',
+    needs: ['npcDay'],
+    values: ({ npcDay }) => npcDay?.systems,
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: partialLegend,
+  },
+  {
+    // 参加势力战争的角色损失的舰船（后端 /v1/kills/heat）；数值由页面给
+    id: 'militiaShips',
+    merge: 'sum',
+    variants: ['1', '24'],
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: partialLegend,
+  },
+  {
+    id: 'starColor',
+    merge: 'most',
+    color: ({ star }) => STAR_COLORS[star ?? ''] ?? DIM,
+    list: true,
+    legend: Object.entries(STAR_COLORS).map(([type, color]) => [color, type]),
+  },
+  {
+    // 有这种服务的 NPC 空间站数；数值由页面给
+    id: 'services',
+    merge: 'sum',
+    variants: [...STATION_SERVICES],
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
+  },
+  {
     // NPC 空间站数；数值由页面给
     id: 'stations',
     merge: 'sum',
@@ -368,13 +450,30 @@ export const COLORINGS: Coloring[] = [
     merge: 'sum',
     // 数值由页面按登录角色的财产给（useHoldings），这里只管上色
     variants: [...HOLDING_KINDS],
-    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
-    legend: ({ scale, variant }) => [
-      [DIM, '0'],
-      ...(variant === 'assetValue'
-        ? valueLegend(scale ?? [], (v) => compactIsk(v))
-        : scaleLegend(scale ?? [])),
-    ],
+    color: (s, { values, scale, variant }) => {
+      const value = values?.get(s.id);
+      if (variant === 'standings') return value === undefined ? DIM : standingColor(value);
+      if (variant === 'scanRange') return value ? IN_RANGE : DIM;
+      return scaleColor(scale ?? [], value ?? 0, DIM);
+    },
+    legend: ({ scale, variant, partial }) => {
+      if (variant === 'standings')
+        return [
+          ...STANDING_BANDS.map(([, color, label]): [string, string] => [color, label]),
+          [DIM, 'map.sov.none'],
+        ];
+      if (variant === 'scanRange')
+        return [
+          [IN_RANGE, 'map.scan.in'],
+          [DIM, 'map.scan.out'],
+        ];
+      return [
+        [DIM, partial ? '—' : '0'],
+        ...(variant === 'assetValue'
+          ? valueLegend(scale ?? [], (v) => compactIsk(v))
+          : scaleLegend(scale ?? [])),
+      ];
+    },
   },
   {
     id: 'entity',

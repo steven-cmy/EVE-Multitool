@@ -1834,6 +1834,54 @@
           }
         }
       }
+    },
+    "/v1/warzone/npc-kills": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "近 24 小时各星系被毁的 NPC 舰船。`hours` 不到 24 说明有几个小时没有记录。",
+        "operationId": "npc_kills",
+        "responses": {
+          "200": {
+            "description": "各星系合计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpcKills"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有记录，或最近几个小时没有取到"
+          }
+        }
+      }
+    },
+    "/v1/warzone/sovereignty-changes": {
+      "get": {
+        "tags": [
+          "history"
+        ],
+        "summary": "近 90 天记录到的主权变更。只记联盟的变化，军团在联盟内部转手不算。",
+        "operationId": "sovereignty_changes",
+        "responses": {
+          "200": {
+            "description": "变更，新的在前",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SovereigntyChanges"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有开始记录"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3176,13 +3224,19 @@
           "kills",
           "npcKills",
           "podKills",
-          "value"
+          "value",
+          "militiaKills"
         ],
         "properties": {
           "kills": {
             "type": "integer",
             "format": "int64",
             "description": "全部击杀"
+          },
+          "militiaKills": {
+            "type": "integer",
+            "format": "int64",
+            "description": "其中参加势力战争的角色损失的舰船，不含逃生舱"
           },
           "npcKills": {
             "type": "integer",
@@ -3813,6 +3867,56 @@
           }
         }
       },
+      "NpcKills": {
+        "type": "object",
+        "description": "近 24 小时各星系被毁的 NPC 舰船（海盗、警察等），由每小时一份的数据相加。",
+        "required": [
+          "from",
+          "to",
+          "hours",
+          "systems"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "description": "算进来的最早时间，秒级时间戳"
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int64",
+            "description": "这段时间里实际有几个小时的数据；不到 24 说明不完整"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NpcKillsSystem"
+            }
+          },
+          "to": {
+            "type": "integer",
+            "format": "int64",
+            "description": "算到什么时候，秒级时间戳"
+          }
+        }
+      },
+      "NpcKillsSystem": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "kills"
+        ],
+        "properties": {
+          "kills": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "PriceRequestItem": {
         "type": "object",
         "required": [
@@ -4267,6 +4371,67 @@
             "items": {
               "$ref": "#/components/schemas/TypeStats"
             }
+          }
+        }
+      },
+      "SovereigntyChange": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "新联盟占领的时间；只是失去主权的，是发现的时间（约 30 分钟核对一次）"
+          },
+          "fromAllianceId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "原来的联盟"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toAllianceId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "现在的联盟；没有表示失去后没有联盟占领"
+          }
+        }
+      },
+      "SovereigntyChanges": {
+        "type": "object",
+        "description": "记录到的主权变更，新的在前。",
+        "required": [
+          "from",
+          "checkedAt",
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SovereigntyChange"
+            }
+          },
+          "checkedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "上次核对的时间，秒级时间戳"
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从什么时候开始记录，秒级时间戳；最多保留 90 天"
           }
         }
       },

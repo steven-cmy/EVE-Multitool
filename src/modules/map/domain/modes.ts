@@ -1,6 +1,7 @@
+import { STATION_SERVICES } from '@/shared/route/universe';
+
 /**
  * 图下方的筛选栏：分组、顺序和选项照游戏里的新星图（2026-12 的客户端）。
- * 没有 coloring 的是能做但还没做的，菜单里置灰。
  *
  * 游戏里有、这里没放的：ESI 和 SDE 都没有数据。
  * - 矿石一组全部；
@@ -11,7 +12,7 @@ export interface ModeItem {
   id: string;
   /** 名称的 i18n 键 */
   label: string;
-  coloring?: string;
+  coloring: string;
   variant?: string;
 }
 export const MODE_GROUPS = [
@@ -29,7 +30,6 @@ export const MODE_GROUPS = [
 ] as const;
 export type ModeGroupID = (typeof MODE_GROUPS)[number];
 
-const planned = (id: string): ModeItem => ({ id, label: `map.planned.${id}` });
 const item = (coloring: string, variant?: string, label?: string): ModeItem => ({
   id: variant ? `${coloring}:${variant}` : coloring,
   label: label ?? (variant ? `map.variant.${coloring}.${variant}` : `map.color.${coloring}`),
@@ -39,28 +39,21 @@ const item = (coloring: string, variant?: string, label?: string): ModeItem => (
 
 /** 每组里先是游戏里的选项，后面是我们自己加的 */
 export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
-  corporation: ['members', 'offices', 'impounded', 'property', 'deliveries', 'wraps'].map(planned),
+  corporation: ['members', 'offices', 'impounded', 'property', 'deliveries', 'wraps'].map((kind) =>
+    item('mine', kind),
+  ),
   militia: [
     item('factionWarfare', 'all'),
     item('factionWarfare', 'caldari', 'map.fw.caldari'),
     item('factionWarfare', 'minmatar', 'map.fw.minmatar'),
     item('factionWarfare', 'amarr', 'map.fw.amarr'),
     item('factionWarfare', 'gallente', 'map.fw.gallente'),
-    planned('militiaShips1'),
-    planned('militiaShips24'),
+    item('militiaShips', '1'),
+    item('militiaShips', '24'),
     item('warzone'),
   ],
   insurgency: [item('insurgencies'), item('corruption'), item('suppression')],
-  services: [
-    'cloneBay',
-    'manufacturing',
-    'insurance',
-    'science',
-    'repair',
-    'militiaOffice',
-    'reprocessing',
-    'securityOffice',
-  ].map(planned),
+  services: STATION_SERVICES.map((service) => item('services', service)),
   planets: [
     'temperate',
     'plasma',
@@ -73,14 +66,14 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     'shattered',
     'scorched',
   ].map((key) => item('planetTypes', key)),
-  space: [planned('starColor'), item('security'), item('region'), item('stations')],
+  space: [item('starColor'), item('security'), item('region'), item('stations')],
   statistics: [
     item('activity', 'jumps'),
     item('activity', 'ships'),
     item('activity', 'ships24'),
     item('activity', 'pods'),
     item('activity', 'pods24'),
-    planned('npc24'),
+    item('npcDay'),
     item('activity', 'npc'),
     item('kills'),
     item('killValue', '24'),
@@ -99,24 +92,24 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
   conflict: [item('incursions'), item('camps')],
   sovereignty: [
     item('sovereignty'),
-    planned('standings'),
+    item('mine', 'standings'),
     item('factions'),
     item('sovDevelopment', 'strategic'),
     item('sovDevelopment', 'military'),
     item('sovDevelopment', 'industrial'),
-    planned('sovChanges'),
+    item('sovChanges'),
     item('sovGain'),
-    planned('sovLoss'),
-    planned('skyhooks'),
+    item('sovLoss'),
+    item('skyhooks'),
     item('sovWindow'),
     item('sovCampaigns'),
   ],
   personal: [
     item('mine', 'assets'),
-    planned('cargoIllegality'),
-    planned('scanRange'),
-    planned('fleet'),
-    planned('agents'),
+    item('mine', 'cargoIllegality'),
+    item('mine', 'scanRange'),
+    item('mine', 'fleet'),
+    item('mine', 'agents'),
     item('mine', 'planets'),
     item('avoid'),
     item('mine', 'clones'),

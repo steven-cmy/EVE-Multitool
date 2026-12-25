@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canJumpTo, findJumpRoute, jumpAlternatives, jumpRange, planJumpRoute, systemsInRange } from '../jump';
+import {
+  canJumpTo,
+  findJumpRoute,
+  jumpAlternatives,
+  jumpRange,
+  planJumpRoute,
+  systemsInRange,
+} from '../jump';
 import type { MapSystem } from '../types';
 
 const system = (id: number, x: number, security = -0.5, regionID = 1): MapSystem => ({
@@ -76,7 +83,9 @@ describe('换一站', () => {
     expect(rows.map((row) => row.system.id)).toEqual([c, b]);
     expect(rows[0]).toMatchObject({ before: 8, after: 4 });
     expect(jumpAlternatives(systems, a!, e!, 8).map((row) => row.system.id)).toEqual([c]);
-    expect(jumpAlternatives(systems, a!, e!, 8.5, new Set([c!])).map((row) => row.system.id)).toEqual([b]);
+    expect(
+      jumpAlternatives(systems, a!, e!, 8.5, new Set([c!])).map((row) => row.system.id),
+    ).toEqual([b]);
   });
   it('跳数一样时先走优先的星系，但不为它多跳一次', () => {
     expect(findJumpRoute(systems, a!, e!, 8.5)).toEqual([a, c, e]);

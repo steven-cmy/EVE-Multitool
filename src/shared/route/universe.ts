@@ -10,7 +10,8 @@ interface FlatFile {
 }
 
 interface MapFile {
-  systems: [number, number, number][];
+  /** [星系, 星座, NPC 势力, 恒星光谱型]；旧索引里没有光谱型 */
+  systems: [number, number, number, string?][];
   constellations: [number, number, Record<string, string>][];
   regions: [number, Record<string, string>, number][];
   factions?: [number, Record<string, string>][];
@@ -20,7 +21,22 @@ interface MapFile {
   starStations?: [number, number][];
   /** [星系, ...NPC 空间站]；旧索引里没有 */
   stations?: number[][];
+  /** [星系, 各种服务的空间站数…]，列的顺序见 STATION_SERVICES；旧索引里没有 */
+  services?: number[][];
 }
+
+/** 空间站服务，顺序和 scripts/systemServices.mjs 一致 */
+export const STATION_SERVICES = [
+  'cloneBay',
+  'manufacturing',
+  'insurance',
+  'science',
+  'repair',
+  'militiaOffice',
+  'reprocessing',
+  'securityOffice',
+] as const;
+export type StationService = (typeof STATION_SERVICES)[number];
 
 /** 深渊等特殊空间从这个 ID 开始，星图不画 */
 const FIRST_HIDDEN_ID = 32000000;
@@ -35,6 +51,8 @@ export interface Universe {
   jumpRangeBonus: number;
   /** 星系 → NPC 空间站；索引太旧时没有 */
   stations?: ReadonlyMap<number, number[]>;
+  /** 星系 → 有各种服务的 NPC 空间站数，顺序同 STATION_SERVICES；索引太旧时没有 */
+  services?: ReadonlyMap<number, number[]>;
 }
 
 let mapFile: Promise<MapFile> | undefined;
@@ -77,7 +95,7 @@ export async function loadUniverse(lang: string): Promise<Universe> {
     loadSystemPositions(),
   ]);
   const flat = new Map(flatFile.positions.map(([id, x, y]) => [id, [x, y] as const]));
-  const detail = new Map(world.systems.map(([id, c, f]) => [id, [c, f] as const]));
+  const detail = new Map(world.systems.map(([id, ...row]) => [id, row]));
   const unit = 1 / UNITS_PER_LIGHT_YEAR;
   const systems = new Map<number, MapSystem>();
   for (const row of index.systems) {
@@ -92,6 +110,7 @@ export async function loadUniverse(lang: string): Promise<Universe> {
       security: row[4],
       constellationID: detail.get(id)?.[0] ?? 0,
       factionID: detail.get(id)?.[1] ?? 0,
+      star: detail.get(id)?.[2] || undefined,
       position: [position[0] * unit, position[1] * unit, position[2] * unit],
       flat: point ? [point[0] * unit, point[1] * unit] : undefined,
     });
@@ -106,6 +125,7 @@ export async function loadUniverse(lang: string): Promise<Universe> {
     factions: world.factions && new Map(world.factions.map(([id, n]) => [id, name(n)])),
     jumpShips: world.jumpShips,
     jumpRangeBonus: world.jumpRangeBonus,
+    services: world.services && new Map(world.services.map(([id, ...counts]) => [id!, counts])),
     stations: world.stations && new Map(world.stations.map(([id, ...ids]) => [id!, ids])),
   };
 }
