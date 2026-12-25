@@ -399,7 +399,7 @@
   },
   "reaction": {
     "title": "Reacciones",
-    "subtitle": "Ejecuta fórmulas de reacción en un Athanor o Tatara: materiales, tiempo, coste del trabajo, beneficio e ISK por hora, con rigs, habilidades y cadenas de varios pasos (material lunar → compuestos → materiales de componentes avanzados).",
+    "subtitle": "Ejecuta fórmulas de reacción en un @.official:{'official.athanor'} o @.official:{'official.tatara'}: materiales, tiempo, coste del trabajo, beneficio e ISK por hora, con rigs, habilidades y cadenas de varios pasos (material lunar → compuestos → materiales de componentes avanzados).",
     "formula": "Fórmula de reacción",
     "notReaction": "Este plano no tiene actividad de reacción.",
     "empty": "Elige una fórmula de reacción para empezar, o entra desde la página de un objeto.",
@@ -447,7 +447,7 @@
     "salesTax": "Impuesto de ventas (%)",
     "brokerFee": "Comisión de corretaje (%)",
     "costIndexName": "Reacción",
-    "structureBonus": "Tiempo de la estructura ×{time} (SDE; Athanor no tiene bonificación de reacción, Tatara ×0,75); la habilidad Reacciones da {skill}% de tiempo por nivel",
+    "structureBonus": "Tiempo de la estructura ×{time} (SDE; @.official:{'official.athanor'} no tiene bonificación de reacción, @.official:{'official.tatara'} ×0,75); la habilidad @.official:{'official.reactions'} da {skill}% de tiempo por nivel",
     "security": "Seguridad del sistema: {klass} ({status}); los rigs de reactor escalan ×1,0 en baja seguridad y ×1,1 en nulsec, y no se pueden montar en alta seguridad",
     "rigLine": "{name}: tiempo {time}%, materiales {material}%, escalado aquí ×{mult}",
     "setupNote": "Un rig solo ayuda a las reacciones de su tipo (Composite / Hybrid / Biochemical); los rigs L-Set cubren los tres."
@@ -628,7 +628,7 @@
       "depth": "Cadena demasiado profunda, se compra: {name}.",
       "missingPrice": "Sin precio: {name}.",
       "noRecipe": "Sin receta, solo se puede comprar: {name}.",
-      "reactionBlocked": "No se puede reaccionar en la instalación elegida (se necesita Athanor o Tatara): {name}.",
+      "reactionBlocked": "No se puede reaccionar en la instalación elegida (se necesita @.official:{'official.athanor'} o @.official:{'official.tatara'}): {name}.",
       "iterations": "La demanda no convergió en {limit} iteraciones.",
       "unknownSkill": "Faltan datos de habilidades: {name}.",
       "zeroProbability": "La probabilidad de invención es 0, se compra: {name}.",
@@ -652,11 +652,11 @@
       },
       "structure": {
         "npc": "Estación NPC",
-        "raitaru": "Raitaru",
-        "azbel": "Azbel",
-        "sotiyo": "Sotiyo",
-        "athanor": "Athanor",
-        "tatara": "Tatara"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "Perfiles de instalación",
       "profile": "Perfil",
@@ -711,7 +711,7 @@
       "methodLabel": "Método de precio",
       "salesTaxOverride": "Impuesto de ventas manual (%)",
       "brokerOverride": "Comisión de corredor manual (%)",
-      "feeNote": "Vacío: se estima con Contabilidad y Relaciones de correduría (estimación: sin estructuras ni reputación)."
+      "feeNote": "Vacío: se estima con @.official:{'official.accounting'} y @.official:{'official.brokerRelations'} (estimación: sin estructuras ni reputación)."
     },
     "opt": {
       "title": "Optimización",
@@ -863,7 +863,7 @@
       "colRounds": "Rondas",
       "colFinish": "Termina en",
       "occupied": "Ranuras ocupadas por trabajos ESI en curso",
-      "slotNote": "Celdas: trabajos asignados / ranuras totales (▣ = ocupadas por trabajos en curso). Ranuras = 1 + niveles de habilidad (fabricación: Producción en serie + Producción en serie avanzada; ciencia: Funcionamiento del laboratorio + Funcionamiento del laboratorio avanzado; reacciones: Reacciones en masa + Reacciones en masa avanzadas). Estimación: la regla habitual del juego, no verificada aquí en el juego. El primer personaje fija el tiempo base y las habilidades de impuestos del plan.",
+      "slotNote": "Celdas: trabajos asignados / ranuras totales (▣ = ocupadas por trabajos en curso). Ranuras = 1 + niveles de habilidad (fabricación: @.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}; ciencia: @.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}; reacciones: @.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}). Estimación: la regla habitual del juego, no verificada aquí en el juego. El primer personaje fija el tiempo base y las habilidades de impuestos del plan.",
       "slotMissing": "{n} habilidad(es) de ranura no se encontraron en el SDE y cuentan como nivel 0.",
       "login": "Inicia sesión para leer por ESI las habilidades y los trabajos en curso de tus personajes (solo lectura). Los personajes manuales y predefinidos funcionan sin iniciar sesión.",
       "noEsiMember": "No hay personaje ESI seleccionado: los trabajos en curso solo se leen para perfiles ESI. Los personajes manuales y predefinidos tienen todas las ranuras libres.",

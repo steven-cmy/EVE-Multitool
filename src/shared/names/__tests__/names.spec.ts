@@ -47,6 +47,11 @@ describe('指针下面的名称', () => {
     expect(nameAtPoint(html('<img alt="logo">'), 0, 0, 'zh')).toBeUndefined();
   });
 
+  it('自己的弹窗里写了原文的元素不再提示', () => {
+    const button = html('<button data-own-names title="Rifter"><i>Rifter</i></button>');
+    expect(nameAtPoint(button.firstElementChild!, 5, 10, 'zh')).toBeUndefined();
+  });
+
   it('输入框的整个内容是名称时也认', () => {
     const input = html('<input>') as HTMLInputElement;
     input.value = 'Rifter';

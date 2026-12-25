@@ -31,10 +31,10 @@
       "title": "PIスキルとその効果",
       "cc": "コマンドセンターはレベル{level}まで：CPU {cpu} tf、電力 {power} MW",
       "colonies": "同時に最大{count}コロニー",
-      "range": "リモートセンシングは{ly}光年以内をスキャン可能",
-      "rangeNone": "リモートセンシングLv0：遠隔スキャン不可",
-      "customs": "関税知識 {level}：ハイセクの関税 −{level}%（「ハイセクPOCO」税モードで使用）",
-      "planetology": "惑星学と高度惑星学はスキャン精度が上がるだけで、ここでは計算できる効果はありません。"
+      "range": "@.official:{'official.remoteSensing'}は{ly}光年以内をスキャン可能",
+      "rangeNone": "@.official:{'official.remoteSensing'}Lv0：遠隔スキャン不可",
+      "customs": "@.official:{'official.customsCodeExpertise'} {level}：ハイセクの関税 −{level}%（「ハイセクPOCO」税モードで使用）",
+      "planetology": "@.official:{'official.planetology'}と@.official:{'official.advancedPlanetology'}はスキャン精度が上がるだけで、ここでは計算できる効果はありません。"
     },
     "tax": {
       "rate": "関税率（%）",
@@ -44,7 +44,7 @@
       "highsec": "ハイセクPOCO",
       "viaCc": "コマンドセンターから打ち上げて輸出（×1.5）",
       "exportTarget": "製品の販売時に輸出税を支払う",
-      "highsecNote": "ハイセクPOCO：NPC 10% + プレイヤー税 − スキルレベル = {rate}%（専門知識Lv{level}）。",
+      "highsecNote": "ハイセクPOCO：NPC 10% + プレイヤー税 − スキルレベル = {rate}%（@.official:{'official.customsCodeExpertise'}Lv{level}）。",
       "note": "輸出手数料＝基準値×税率（コマンドセンター発射は×1.5）、輸入手数料＝基準値×税率×0.5。1個あたりの基準値：P0 5、P1 400、P2 7,200、P3 60,000、P4 1,200,000 ISK（SDEと一致）。"
     },
     "recipe": {
@@ -93,7 +93,7 @@
       "rangeJumps": "最大ジャンプ数（0＝この星系のみ）",
       "rangeLy": "最大光年（0＝この星系のみ）",
       "load": "惑星を読み込む",
-      "useRemote": "自分のリモートセンシング範囲を使う（{ly}光年）",
+      "useRemote": "自分の@.official:{'official.remoteSensing'}範囲を使う（{ly}光年）",
       "gateNote": "ジャンプ数はスターゲートのみで計算します（ワームホールやブリッジは含みません）。",
       "summary": "{systems}星系を集計。入植不可の惑星（砕けた／焼け焦げた）{skipped}個は除外。",
       "clear": "クリア",

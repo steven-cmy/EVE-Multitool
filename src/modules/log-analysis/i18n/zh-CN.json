@@ -146,7 +146,7 @@
       "zero": "{who} 对 {other} 的{type}量为 0。",
       "low": "{who} 对 {other} 的{type}量接近 0。",
       "detail": "平均每周期 {per} GJ（满额约 {full} GJ），{cycles} 个周期，{from}–{to} UTC。",
-      "nosHint": "吸电一般只在你的电容比目标低时才有量，所以也可能只是你的电容更高。血袭者的舰船（如凝血级、阿什姆级、巴戈龙级）不受这个限制。",
+      "nosHint": "吸电一般只在你的电容比目标低时才有量，所以也可能只是你的电容更高。血袭者的舰船（如@.official:{'official.cruor'}、@.official:{'official.ashimmu'}、@.official:{'official.bhaalgorn'}）不受这个限制。",
       "none": "目前没有毁空。",
       "noneOffline": "这批日志里没有发现毁空。"
     },

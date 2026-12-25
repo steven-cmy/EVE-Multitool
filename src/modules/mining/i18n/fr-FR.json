@@ -20,8 +20,8 @@
       "implantNone": "Aucun",
       "burst": "Salve commandante",
       "burstNone": "Aucune",
-      "burstOptimization": "Mining Laser Optimization (cycle plus court)",
-      "burstEfficiency": "Efficacité pour laser d’extraction minière (moins de résidus)",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'} (cycle plus court)",
+      "burstEfficiency": "@.official:{'official.miningLaserEfficiency'} (moins de résidus)",
       "burstStrength": "Multiplicateur de puissance de la salve",
       "burstEstimated": "La puissance de la salve est estimée, non vérifiée en jeu",
       "hold": "Capacité de la soute (m³)",
@@ -31,7 +31,7 @@
       "waste": "Probabilité de résidu · consommation du nuage",
       "wasteNote": "Le résidu ne change pas ce que vous récoltez par heure, il vide seulement le nuage plus vite : chaque unité récoltée consomme dans le nuage autant d’unités que le facteur indiqué.",
       "holdFill": "Temps pour remplir la soute",
-      "needLevel": "{name} nécessite Collecte de nuages de gaz {level} ; vous avez {have}, donc 0 module est utilisé.",
+      "needLevel": "{name} nécessite @.official:{'official.gasCloudHarvesting'} {level} ; vous avez {have}, donc 0 module est utilisé.",
       "noTurret": "Ce vaisseau n’a pas de tourelles et ne peut pas monter de récupérateur de nuages de gaz ; utilisez un collecteur.",
       "noSlot": "Ce vaisseau n’a pas d’emplacement haut utilisable ou la compétence est au niveau 0, aucun module ne peut être monté."
     }
@@ -79,7 +79,7 @@
       "implantNone": "Aucun",
       "burst": "Salve commandante",
       "burstNone": "Aucune",
-      "burstOptimization": "Mining Laser Optimization (cycle plus court)",
+      "burstOptimization": "@.official:{'official.miningLaserOptimization'} (cycle plus court)",
       "burstStrength": "Multiplicateur de puissance de la salve",
       "extra": "Rendement supplémentaire (m³/h, drones, etc.)",
       "hold": "Soute à minerai (m³)",

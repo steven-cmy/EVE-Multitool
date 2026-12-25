@@ -104,7 +104,8 @@
           { 'is-invalid': slot.invalid, 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
         ]"
         :style="slot.style"
-        :title="slot.name"
+        :title="slot.item ? undefined : slot.name"
+        :data-own-names="slot.item ? '' : undefined"
         :aria-label="slot.name"
         :data-slot-kind="rack.kind"
         :data-slot-index="slot.index"
@@ -164,6 +165,8 @@
           :typeID="slot.item.type_id"
           :chargeTypeID="slot.item.charge?.type_id"
           :stateLabel="slot.item.state"
+          :chargeLoad="slot.loadText"
+          :warning="slot.invalid ? invalidLabel : undefined"
           :mutation="slot.item.mutation"
           :note="heatLoss?.[`${rack.kind}-${slot.index}`]?.title"
         />
@@ -729,6 +732,7 @@ const racks = computed(() =>
         index,
         item,
         invalid,
+        loadText,
         name: [chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName, invalid ? props.invalidLabel : '']
           .filter(Boolean)
           .join(' · '),

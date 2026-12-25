@@ -84,9 +84,9 @@ export interface AttributeContext {
   attributes: Map<number, SdeDogmaAttribute>;
   units: Map<number, SdeDogmaUnit>;
   categoryNames: Map<number, string>;
-  /** 数字和单位用的语言 */
+  /** 属性名、数字和单位用的语言 */
   lang: string;
-  /** 属性等官方名称用的语言，默认同 lang */
+  /** 数值引用的物品、分组名称用的语言，默认同 lang */
   nameLang?: string;
   /** 解析单位 115/116/119 的名字；key 为 `unitID:value` */
   labels: Map<string, ResolvedLabel>;
@@ -101,7 +101,10 @@ const labelFor = (ctx: AttributeContext, key: string, fallback: string): string 
   if (!resolved) {
     return fallback;
   }
-  const localized = pickLocale(resolved.localized, ctx.nameLang ?? ctx.lang);
+  // 119 引用的是属性，属性名跟随界面语言
+  const localized = key.startsWith('119:')
+    ? pickText(resolved.localized, ctx.lang)
+    : pickLocale(resolved.localized, ctx.nameLang ?? ctx.lang);
   return localized || resolved.fallback || fallback;
 };
 
@@ -279,7 +282,7 @@ export const buildAttributeGroups = (
 
     push(categoryID, {
       id: `a${attribute.attributeID}`,
-      name: pickLocale(attribute.displayName, ctx.nameLang ?? ctx.lang) || attribute.name,
+      name: pickText(attribute.displayName, ctx.lang) || attribute.name,
       kind: 'text',
       value: text,
       link: needsName ? formatted.link : undefined,

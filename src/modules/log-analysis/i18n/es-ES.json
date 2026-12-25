@@ -146,7 +146,7 @@
       "zero": "{who}: {type} sobre {other} es 0.",
       "low": "{who}: {type} sobre {other} es casi 0.",
       "detail": "Media de {per} GJ por ciclo (completo ≈ {full} GJ), {cycles} ciclos, {from}–{to} UTC.",
-      "nosHint": "Un nosferatu normalmente solo drena si tu condensador es menor que el del objetivo, así que el tuyo puede ser simplemente mayor. Las naves de los Blood Raider (como Cruor, Ashimmu y Bhaalgorn) no tienen este límite.",
+      "nosHint": "Un nosferatu normalmente solo drena si tu condensador es menor que el del objetivo, así que el tuyo puede ser simplemente mayor. Las naves de los Blood Raider (como @.official:{'official.cruor'}, @.official:{'official.ashimmu'} y @.official:{'official.bhaalgorn'}) no tienen este límite.",
       "none": "Ahora mismo no hay nada vaciado.",
       "noneOffline": "No se encontraron objetivos vaciados en estos registros."
     },

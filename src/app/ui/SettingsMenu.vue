@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { Settings } from '@vicons/tabler';
-import { languageNames } from '@/core/i18n';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
 import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES } from '@/core/settings/settings';
@@ -44,25 +43,15 @@ const languages = langStore.availableLocales();
           </div>
         </div>
 
-        <div
-          v-if="!locale.startsWith('en')"
-          class="field"
-          role="group"
-          :aria-label="t('settings.importantNames')"
-        >
-          <span class="field-label">{{ t('settings.importantNames') }}</span>
-          <div class="langs">
-            <button
-              v-for="english in [false, true]"
-              :key="String(english)"
-              type="button"
-              class="choice"
-              :class="{ 'is-on': langStore.englishNames === english }"
-              :aria-pressed="langStore.englishNames === english"
-              @click="langStore.setEnglishNames(english)"
-            >
-              {{ english ? languageNames['en-US'] : languageNames[locale] }}
-            </button>
+        <div v-if="!locale.startsWith('en')" class="field">
+          <div class="switch-row">
+            <span class="field-label">{{ t('settings.importantNames') }}</span>
+            <n-switch
+              :value="langStore.englishNames"
+              size="small"
+              :aria-label="t('settings.importantNames')"
+              @update:value="langStore.setEnglishNames"
+            />
           </div>
           <p class="note">{{ t('settings.importantNamesNote') }}</p>
         </div>
@@ -146,6 +135,13 @@ const languages = langStore.availableLocales();
 .field-label {
   font-size: var(--t-md);
   color: var(--muted);
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
 }
 
 .langs {

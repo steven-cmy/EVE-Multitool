@@ -10,6 +10,7 @@ import SettingsMenu from '@/app/ui/SettingsMenu.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { scaleThemeOverrides } from '@/app/theme/naive';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
+import { UI_THEME } from '@/core/settings/theme';
 import { BASE_ROOT_PX } from '@/core/settings/settings';
 import { COMPAT_DATE } from '@/core/esi/constants';
 import LocationMenu from '@/shared/location/LocationMenu.vue';
@@ -44,7 +45,7 @@ watch(
 
 <template>
   <n-config-provider
-    :theme="darkTheme"
+    :theme="UI_THEME === 'dark' ? darkTheme : null"
     :theme-overrides="themeOverrides"
     :locale="loc"
     :date-locale="dLoc"

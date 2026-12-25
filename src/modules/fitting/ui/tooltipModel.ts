@@ -1,4 +1,4 @@
-import { pickLocale, pickText, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/core/sde';
+import { pickText, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/core/sde';
 import { formatAttributeValue } from '@/core/sde/format';
 import type { FitItem } from '@eveshipfit/dogma-engine';
 import { mutatedValues } from '@/modules/fitting/domain/exportDetails';
@@ -49,10 +49,8 @@ export interface TipRow {
 export interface TooltipContext {
   attributes: Map<number, SdeDogmaAttribute>;
   units: Map<number, SdeDogmaUnit>;
-  /** 数字和单位用的语言 */
+  /** 属性名、数字和单位用的语言 */
   lang: string;
-  /** 属性名称用的语言，默认同 lang */
-  nameLang?: string;
   /** 弹药 DPS 一行的名称 */
   dpsLabel: string;
 }
@@ -69,7 +67,7 @@ interface Candidate {
 }
 
 const attributeLabel = (attribute: SdeDogmaAttribute, lang: string): string =>
-  pickLocale(attribute.displayName, lang) || attribute.name;
+  pickText(attribute.displayName, lang) || attribute.name;
 
 const isWeaponCategory = (attribute: SdeDogmaAttribute): boolean =>
   attribute.attributeCategoryID !== undefined && WEAPON_CATEGORIES.has(attribute.attributeCategoryID);
@@ -204,7 +202,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
 
   const rows: TipRow[] = fitting.map(({ attribute, value }) => ({
     key: `a${attribute.attributeID}`,
-    label: attributeLabel(attribute, ctx.nameLang ?? ctx.lang),
+    label: attributeLabel(attribute, ctx.lang),
     value: format(attribute, value, ctx),
     kind: kindFor(attribute),
   }));
@@ -222,7 +220,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
   for (const { attribute, value } of damageParts) {
     rows.push({
       key: `damage${attribute.attributeID}`,
-      label: attributeLabel(attribute, ctx.nameLang ?? ctx.lang),
+      label: attributeLabel(attribute, ctx.lang),
       value: number(value * multiplier, ctx.lang),
       kind: 'damage',
     });
@@ -252,7 +250,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
     }
     placed.add(key);
     const group = groups.get(key)!;
-    const names = group.map((item) => attributeLabel(item.attribute, ctx.nameLang ?? ctx.lang));
+    const names = group.map((item) => attributeLabel(item.attribute, ctx.lang));
     rows.push({
       key: `a${group.map((item) => item.attribute.attributeID).join('-')}`,
       label: mergeLabels(names),
