@@ -8,11 +8,18 @@
       <p class="muted">{{ $t('map.detail.killCount', { count: total }) }}</p>
       <ul class="kills">
         <li v-for="row in rows" :key="row.killmailID">
+          <!-- 铺满整行的链接：名字以外的地方（包括船图）点开都是 zKill -->
+          <a
+            class="kill-open"
+            :href="row.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="zKillboard"
+            :aria-label="`zKillboard: ${shipName(row.shipTypeID)}`"
+          />
           <EveImage category="types" :id="row.shipTypeID" :size="28" />
           <span class="kill-main">
-            <a :href="row.url" target="_blank" rel="noopener noreferrer">{{
-              shipNames.get(row.shipTypeID) ?? row.shipTypeID
-            }}</a>
+            <TypeLabel :type-id="row.shipTypeID" :name="shipName(row.shipTypeID)" :icon="false" />
             <EntityLink v-if="victimOf(row)" v-bind="victimOf(row)!" class="muted" />
           </span>
           <span class="kill-side num">
@@ -40,6 +47,7 @@ import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import { formatCompactPrice } from '@/shared/price/format';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{ systemId: number; lang: string }>();
 
@@ -48,6 +56,7 @@ const SHOWN = 25;
 
 const rows = shallowRef<KillListRow[]>([]);
 const shipNames = shallowRef(new Map<number, string>());
+const shipName = (id: number) => shipNames.value.get(id) ?? String(id);
 const total = ref('');
 const loading = ref(false);
 const error = ref(false);
@@ -111,11 +120,19 @@ watch(
   margin: 0;
 }
 .kills li {
+  position: relative;
   display: flex;
   gap: var(--s2);
   align-items: center;
   padding: var(--s2) 0;
   border-top: 1px solid var(--line);
+}
+.kills li:hover {
+  background: var(--panel-2);
+}
+.kill-open {
+  position: absolute;
+  inset: 0;
 }
 .kill-main,
 .kill-side {
@@ -123,8 +140,14 @@ watch(
   flex-direction: column;
   min-width: 0;
 }
+/* 名字的链接只有文字那么宽，叠在整行的链接上面 */
 .kill-main {
   flex: 1;
+  align-items: flex-start;
+}
+.kill-main > * {
+  position: relative;
+  z-index: 1;
 }
 .kill-side {
   align-items: flex-end;
