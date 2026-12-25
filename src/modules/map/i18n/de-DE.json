@@ -446,7 +446,7 @@
       "updated": "Daten vor {minutes} min aktualisiert.",
       "none": "Keine passenden Sternentore in den letzten {hours} h.",
       "rule": "Ein Sternentor wird markiert, wenn daneben ein Spieler von anderen Spielern abgeschossen wird. Schiff und Kapsel desselben Spielers zählen einmal, Abschüsse durch NPCs zählen nicht. Kämpfe mit mindestens 30 Angreifern und 5 Opfern werden getrennt als Flottenkampf aufgeführt.",
-      "heatRule": "Die Gefahr wird aus der Zahl der Abschüsse und ihrem Alter berechnet. Sie zeigt, wie wahrscheinlich ein weiterer Abschuss an diesem Tor in der nächsten Stunde ist. An echten Abschüssen geprüft, lag der Anteil bei etwa 32 % (hoch), 13 % (mittel), 5 % (niedrig) und 2 % (sehr niedrig).",
+      "heatRule": "Die Gefahr wird aus den Abschüssen der letzten 24 h, ihrem Alter und der Häufigkeit von Abschüssen an diesem Tor in den zwei Wochen davor berechnet. Sie zeigt, wie wahrscheinlich ein weiterer Abschuss an diesem Tor in der nächsten Stunde ist. An echten Abschüssen geprüft, lag der Anteil bei etwa 33 % (hoch), 14 % (mittel), 6 % (niedrig) und 1 % (sehr niedrig).",
       "notSafe": "Ein nicht markiertes Sternentor ist nicht unbedingt sicher: Ein Camp wird erst nach Abschüssen erkannt.",
       "unavailable": "Gatecamp-Daten sind derzeit nicht verfügbar. Karte und Routen funktionieren weiter, Camps werden aber weder markiert noch gemieden.",
       "behind": "Die Abschussdaten sind verzögert. Neue Gatecamps sind eventuell noch nicht markiert.",

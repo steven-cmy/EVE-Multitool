@@ -3,18 +3,19 @@
 //! 只看受害者和攻击者里都有玩家、不是自己人互打、离最近的星门不超过 [`GATE_RADIUS_M`] 的击杀。
 //! 单次击杀就算；同一受害者几分钟内的船和太空舱只算一次。
 //!
-//! 热度分档对应“之后一小时内这道门又有击杀”的实际比例。参数用 2026-11-27 至 12-15 全宇宙的
-//! 星门击杀（4.5 万次）定，再用 12-16 至 12-22 的（1.8 万次）验证：
+//! 热度由这 24 小时的击杀次数、距今时间，和这道门此前两周的水平算出，分档对应“之后一小时内
+//! 这道门又有击杀”的实际比例。参数用 2026-12-11 至 12-22 全宇宙的星门击杀定，再用 11-08 至
+//! 11-26 的验证：
 //!
 //! | 档 | 预测概率 | 验证时的实际比例 | 同时有几道门 |
 //! |---|---|---|---|
-//! | 高 | ≥ 20% | 约 32% | 约 11 |
-//! | 中 | 10–20% | 约 13% | 约 25 |
-//! | 低 | 3–10% | 约 5% | 约 130 |
-//! | 极低 | < 3% | 约 2% | 约 480 |
+//! | 高 | ≥ 20% | 约 33% | 约 18 |
+//! | 中 | 10–20% | 约 14% | 约 35 |
+//! | 低 | 3–10% | 约 6% | 约 190 |
+//! | 极低 | < 3% | 约 1% | 约 520 |
 //!
-//! 试过的其他做法：只看最近一次击杀明显更差；给小船、装有隐形装置的船和立体炸弹加权，
-//! 验证时几乎没有变准（对数损失只少 0.3%），所以没有用。
+//! 不算平时的水平时，常年被蹲的门会被低估：显示“低”的实际有 14%。试过的其他做法：只看最近
+//! 一次击杀明显更差；给小船、装有隐形装置的船和立体炸弹加权，几乎没有变准，所以没有用。
 //!
 //! 没有热度不代表安全：提前 5 分钟看，约四成的星门击杀发生在 24 小时内没有击杀的门上。
 
@@ -45,11 +46,19 @@ const BATTLE_GAP_SECS: i64 = 900;
 const BATTLE_ATTACKERS: usize = 30;
 const BATTLE_VICTIMS: usize = 5;
 
-// 热度：之后一小时的击杀强度 = 底数 + 每次击杀（很快消退的一项 + 24 小时内不变的一项）。
-const BASE: f64 = 0.0094;
-const FRESH: f64 = 0.1415;
-const FRESH_HOURS: f64 = 0.61;
-const LINGER: f64 = 0.0063;
+/// 一道门平时的水平：此前这么多天里（不含最近 24 小时），有多大比例的小时出现过击杀。
+const USUAL_DAYS: i64 = 14;
+/// 平时的水平多久重算一次。
+const USUAL_TTL: Duration = Duration::from_secs(3600);
+
+// 热度：之后一小时的击杀强度 = 底数 + 平时的水平 + 每次击杀（很快消退的一项 + 24 小时内不变的一项）。
+// 常被蹲的门上，新的击杀更可能是有人在蹲，所以很快消退的那项也随平时的水平增加。
+const BASE: f64 = 0.0024;
+const USUAL: f64 = 0.686;
+const FRESH: f64 = 0.0791;
+const FRESH_USUAL: f64 = 19.3;
+const FRESH_HOURS: f64 = 0.502;
+const LINGER: f64 = 0.0016;
 /// 舰队战只看最近一次击杀过了多久：两项消退，(强度, 小时)。
 const BATTLE_DECAY: [(f64, f64); 2] = [(0.75, 0.25), (0.09, 2.5)];
 
@@ -185,8 +194,8 @@ fn hours(seconds: i64) -> f64 {
     seconds / 3600.0
 }
 
-fn chance(intensity: f64) -> f64 {
-    1.0 - (-(BASE + intensity)).exp()
+fn chance(usual: f64, intensity: f64) -> f64 {
+    1.0 - (-(BASE + USUAL * usual + intensity)).exp()
 }
 
 /// 各次击杀的时间，同一受害者的船和太空舱只算一次。`kills` 按时间升序。
@@ -215,7 +224,8 @@ fn is_battle(kills: &[GateKill]) -> bool {
     attackers.len() >= BATTLE_ATTACKERS && victims.len() >= BATTLE_VICTIMS
 }
 
-fn spots_at_gate(mut kills: Vec<GateKill>, now: i64) -> Vec<Spot> {
+/// 分成舰队战的击杀和其他击杀，都按时间升序。
+fn split_battles(mut kills: Vec<GateKill>) -> (Vec<GateKill>, Vec<GateKill>) {
     kills.sort_by_key(|kill| (kill.ts, kill.id));
     let (mut battles, mut others) = (Vec::new(), Vec::new());
     for fight in kills.chunk_by(|a, b| b.ts - a.ts <= BATTLE_GAP_SECS) {
@@ -226,15 +236,26 @@ fn spots_at_gate(mut kills: Vec<GateKill>, now: i64) -> Vec<Spot> {
         };
         target.extend_from_slice(fight);
     }
+    (battles, others)
+}
+
+/// 每道星门平时的水平，见 [`USUAL_DAYS`]；没有记录的是 0。
+pub type Usual = HashMap<i64, f64>;
+
+fn spots_at_gate(kills: Vec<GateKill>, usual: f64, now: i64) -> Vec<Spot> {
+    let (battles, others) = split_battles(kills);
     let mut spots = Vec::new();
     if !others.is_empty() {
         let intensity = events(&others)
             .iter()
-            .map(|ts| FRESH * (-hours(now - ts) / FRESH_HOURS).exp() + LINGER)
+            .map(|ts| {
+                let fresh = FRESH * (1.0 + FRESH_USUAL * usual);
+                fresh * (-hours(now - ts) / FRESH_HOURS).exp() + LINGER
+            })
             .sum();
         spots.push(Spot {
             fleet: false,
-            chance: chance(intensity),
+            chance: chance(usual, intensity),
             kills: others,
         });
     }
@@ -245,28 +266,44 @@ fn spots_at_gate(mut kills: Vec<GateKill>, now: i64) -> Vec<Spot> {
             .sum();
         spots.push(Spot {
             fleet: true,
-            chance: chance(intensity),
+            chance: chance(usual, intensity),
             kills: battles,
         });
     }
     spots
 }
 
-/// 每道有过击杀的星门在 `now` 时的热度，热的在前。
-pub fn detect(kills: Vec<GateKill>, types: &Types, now: i64) -> Vec<Spot> {
+/// 算数的击杀按星门分组：有玩家攻击者，不是自己人互打，受害的是舰船。
+fn by_gate(kills: Vec<GateKill>, types: &Types) -> HashMap<i64, Vec<GateKill>> {
     let mut by_gate: HashMap<i64, Vec<GateKill>> = HashMap::new();
     for kill in kills {
-        if !kill.attackers.is_empty()
-            && !kill.internal()
-            && !types.not_a_ship(kill.victim_ship)
-            && (now - WINDOW_SECS..=now).contains(&kill.ts)
-        {
+        if !kill.attackers.is_empty() && !kill.internal() && !types.not_a_ship(kill.victim_ship) {
             by_gate.entry(kill.gate).or_default().push(kill);
         }
     }
+    by_gate
+}
+
+/// 出现过击杀（舰队战不算）的 (星门, 小时)。
+fn busy_hours(kills: Vec<GateKill>, types: &Types) -> HashSet<(i64, i64)> {
+    by_gate(kills, types)
+        .into_iter()
+        .flat_map(|(gate, kills)| {
+            let (_, others) = split_battles(kills);
+            others.into_iter().map(move |kill| (gate, kill.ts / 3600))
+        })
+        .collect()
+}
+
+/// 每道有过击杀的星门在 `now` 时的热度，热的在前。
+pub fn detect(mut kills: Vec<GateKill>, usual: &Usual, types: &Types, now: i64) -> Vec<Spot> {
+    kills.retain(|kill| (now - WINDOW_SECS..=now).contains(&kill.ts));
+    let by_gate = by_gate(kills, types);
     let mut spots: Vec<Spot> = by_gate
-        .into_values()
-        .flat_map(|kills| spots_at_gate(kills, now))
+        .into_iter()
+        .flat_map(|(gate, kills)| {
+            spots_at_gate(kills, usual.get(&gate).copied().unwrap_or_default(), now)
+        })
         .collect();
     spots.sort_by(|a, b| {
         b.chance
@@ -420,6 +457,36 @@ pub async fn gate_kills(
     Ok(kills.into_values().collect())
 }
 
+/// 算每道星门平时的水平。一天一天读，不把两周的击杀同时放进内存；
+/// 库里不够两周时按没有击杀算，热度会偏低。`ships` 收集还没查过分组的受害舰船。
+async fn usual_levels(
+    db: &KillsDb,
+    gates: &Gates,
+    types: &Types,
+    now: i64,
+    ships: &mut HashSet<i64>,
+) -> Result<Usual, sqlx::Error> {
+    let mut busy = HashSet::new();
+    for back in 1..USUAL_DAYS {
+        let to = now - back * 86_400;
+        let kills = gate_kills(db, gates, to - 86_400 + 1, to).await?;
+        ships.extend(
+            kills
+                .iter()
+                .map(|kill| kill.victim_ship)
+                .filter(|id| !types.groups.contains_key(id)),
+        );
+        busy.extend(busy_hours(kills, types));
+    }
+    #[allow(clippy::cast_precision_loss)]
+    let share = 1.0 / ((USUAL_DAYS - 1) * 24) as f64;
+    let mut usual = Usual::new();
+    for (gate, _) in busy {
+        *usual.entry(gate).or_default() += share;
+    }
+    Ok(usual)
+}
+
 // ---------- 汇总 ----------
 
 /// 蹲门一方有多少人、主要开什么船：每人只算一次，取最近开的船，太空舱不算。
@@ -518,6 +585,10 @@ pub struct CampFinder {
     sde: Arc<SdeService>,
     gates: Option<(tokio::time::Instant, Gates)>,
     types: Types,
+    /// 什么时候算的（秒）和结果
+    usual: Option<(i64, Usual)>,
+    /// 算平时的水平时遇到的、还没查过分组的舰船
+    past_ships: HashSet<i64>,
     /// 上次算的时候还不知道分组的物品，热的星门用到的在前
     unknown: Vec<i64>,
 }
@@ -535,6 +606,8 @@ impl CampFinder {
             sde,
             gates: None,
             types: Types::default(),
+            usual: None,
+            past_ships: HashSet::new(),
             unknown: Vec::new(),
         }
     }
@@ -623,7 +696,18 @@ impl CampFinder {
             return Ok(None);
         };
         let kills = gate_kills(&self.db, gates, now - WINDOW_SECS, now).await?;
-        let spots = detect(kills, &self.types, now);
+        let stale = self
+            .usual
+            .as_ref()
+            .is_none_or(|(at, _)| Duration::from_secs(now.abs_diff(*at)) >= USUAL_TTL);
+        if stale {
+            let ships = &mut self.past_ships;
+            let usual = usual_levels(&self.db, gates, &self.types, now, ships).await?;
+            self.usual = Some((now, usual));
+        }
+        let none = Usual::new();
+        let usual = self.usual.as_ref().map_or(&none, |(_, usual)| usual);
+        let spots = detect(kills, usual, &self.types, now);
 
         let mut seen = HashSet::new();
         self.unknown = spots
@@ -633,6 +717,7 @@ impl CampFinder {
                 let used = kill.attackers.iter().flat_map(|a| [a.ship, a.weapon]);
                 used.flatten().chain([kill.victim_ship])
             })
+            .chain(self.past_ships.iter().copied())
             .filter(|id| !self.types.groups.contains_key(id) && seen.insert(*id))
             .collect();
         let camps = spots

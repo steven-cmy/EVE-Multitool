@@ -446,7 +446,7 @@
       "updated": "Datos actualizados hace {minutes} min.",
       "none": "Ningún portal coincide en las últimas {hours} h.",
       "rule": "Un portal se marca cuando otros jugadores matan a un jugador junto a él. La nave y la cápsula del mismo jugador cuentan una vez; las bajas causadas por PNJ no cuentan. Los combates con al menos 30 atacantes y 5 víctimas se muestran aparte como batallas de flotas.",
-      "heatRule": "El peligro se calcula con el número de bajas y el tiempo transcurrido. Indica la probabilidad de otra baja en ese portal durante la hora siguiente. Comprobado con bajas reales, el porcentaje fue de un 32 % (alto), 13 % (medio), 5 % (bajo) y 2 % (muy bajo), aproximadamente.",
+      "heatRule": "El peligro se calcula con las bajas de las últimas 24 h, el tiempo transcurrido y la frecuencia de bajas en ese portal durante las dos semanas anteriores. Indica la probabilidad de otra baja en ese portal durante la hora siguiente. Comprobado con bajas reales, el porcentaje fue de un 33 % (alto), 14 % (medio), 6 % (bajo) y 1 % (muy bajo), aproximadamente.",
       "notSafe": "Un portal sin marcar no es necesariamente seguro: un camp solo se detecta después de que haya bajas.",
       "unavailable": "Los datos de gate camps no están disponibles por ahora. El mapa y las rutas funcionan, pero los camps no se marcan ni se evitan.",
       "behind": "Los datos de bajas llegan con retraso. Puede que los gate camps nuevos aún no estén marcados.",
