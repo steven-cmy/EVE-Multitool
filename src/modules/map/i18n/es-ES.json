@@ -26,7 +26,9 @@
       "planetTypes": "Tipos de planeta",
       "activity": "Actividad de la última hora",
       "killValue": "Valor de pérdidas",
-      "killTrend": "Tendencia de bajas"
+      "killTrend": "Tendencia de bajas",
+      "tune": "Opciones de color",
+      "stations": "Estaciones NPC"
     },
     "sov": {
       "npc": "PNJ",
@@ -37,7 +39,6 @@
       "route": "Ruta",
       "marks": "Marcas",
       "mine": "Mío",
-      "display": "Visualización",
       "camps": "Gate camps"
     },
     "detail": {
@@ -408,7 +409,7 @@
       "login": "Inicia sesión y autoriza para ver también las estructuras donde puedes acoplarte."
     },
     "labels": {
-      "title": "Nombres",
+      "title": "Nombres y conexiones",
       "region": "Nombres de regiones",
       "regions": {
         "none": "Ninguno",
@@ -419,7 +420,8 @@
       "constellation": "Nombres de constelaciones",
       "system": "Nombres de sistemas solares",
       "note": "Los nombres de constelaciones, sistemas y puntos de referencia aparecen al ampliar; los que se solapan se ocultan. El sistema seleccionado y las paradas de la ruta siempre muestran su nombre.",
-      "landmark": "Nombres de puntos de referencia"
+      "landmark": "Nombres de puntos de referencia",
+      "lines": "Conexiones resaltadas"
     },
     "camp": {
       "kinds": {
@@ -558,6 +560,28 @@
         "first": "Puntos agrupados: el primer tipo de la leyenda",
         "last": "Puntos agrupados: nivel más alto",
         "camp": "Puntos agrupados: campeo más activo"
+      }
+    },
+    "modes": {
+      "space": "Espacio",
+      "statistics": "Estadísticas",
+      "planets": "Planetas",
+      "industry": "Industria",
+      "conflict": "Conflicto",
+      "sovereignty": "Soberanía",
+      "personal": "Personal"
+    },
+    "where": {
+      "label": "Vista",
+      "here": "Ir al sistema del personaje",
+      "home": "Ir al sistema de la estación de origen",
+      "north": "Girar con el norte arriba",
+      "busy": "Cargando…",
+      "failed": "Error al cargar. Inténtalo más tarde.",
+      "noHome": "No se ha encontrado el sistema de la estación de origen. No hay ninguna definida o el personaje no tiene acceso a la estructura donde está.",
+      "need": {
+        "here": "Se necesita autorización para leer la ubicación del personaje.",
+        "home": "Se necesita autorización para leer la estación de origen y, si está en una estructura de jugadores, el sistema de la estructura."
       }
     }
   }

@@ -26,7 +26,9 @@
       "planetTypes": "Planet types",
       "activity": "Last-hour activity",
       "killValue": "Kill loss value",
-      "killTrend": "Kill trend"
+      "killTrend": "Kill trend",
+      "tune": "Coloring options",
+      "stations": "NPC stations"
     },
     "sov": {
       "npc": "NPC",
@@ -37,7 +39,6 @@
       "route": "Route",
       "marks": "Marks",
       "mine": "Mine",
-      "display": "Display",
       "camps": "Gate camps"
     },
     "detail": {
@@ -408,7 +409,7 @@
       "login": "Log in and authorize to also see structures you have docking access to."
     },
     "labels": {
-      "title": "Names",
+      "title": "Names and links",
       "region": "Region names",
       "regions": {
         "none": "None",
@@ -419,7 +420,8 @@
       "constellation": "Constellation names",
       "system": "Solar system names",
       "note": "Constellation, system and landmark names appear as you zoom in; overlapping names are hidden. The selected system and the stops on a route always show their names.",
-      "landmark": "Landmark names"
+      "landmark": "Landmark names",
+      "lines": "Highlighted links"
     },
     "camp": {
       "kinds": {
@@ -558,6 +560,28 @@
         "first": "Grouped dots: the type listed first in the legend",
         "last": "Grouped dots: highest level",
         "camp": "Grouped dots: hottest gate camp"
+      }
+    },
+    "modes": {
+      "space": "Space",
+      "statistics": "Statistics",
+      "planets": "Planets",
+      "industry": "Industry",
+      "conflict": "Conflict",
+      "sovereignty": "Sovereignty",
+      "personal": "Personal"
+    },
+    "where": {
+      "label": "View",
+      "here": "Go to your character’s system",
+      "home": "Go to your home station’s system",
+      "north": "Turn north up",
+      "busy": "Loading…",
+      "failed": "Loading failed. Try again later.",
+      "noHome": "No system found for the home station. None is set, or the character has no access to the structure it is in.",
+      "need": {
+        "here": "Authorization to read your character’s location is required.",
+        "home": "Authorization to read your home station is required, and to read the structure’s system if it is in a player structure."
       }
     }
   }

@@ -1,4 +1,4 @@
-/** 星图上显示哪些名称：和游戏里的星图一样分星域、星座、星系控制，只存在这台浏览器里 */
+/** 星图上显示哪些名称、哪些连线变亮：和游戏里的星图一样分星域、星座、星系控制，只存在这台浏览器里 */
 import type { GateGraph } from '@/core/sde/gateRoute';
 import type { MapSystem } from '@/shared/route/types';
 
@@ -8,18 +8,24 @@ const KEY = 'map.labels';
 export const REGION_LABELS = ['none', 'selected', 'neighbours', 'all'] as const;
 export type RegionLabels = (typeof REGION_LABELS)[number];
 
+/** 选中星系时哪些连线变亮：只有它自己的、所在星座的、所在星域的 */
+export const LIT_LINES = ['system', 'constellation', 'region'] as const;
+export type LitLines = (typeof LIT_LINES)[number];
+
 export interface LabelSettings {
   region: RegionLabels;
   constellation: boolean;
   system: boolean;
-  /** 地标的标记和名称 */
+  /** 地标的名称 */
   landmark: boolean;
+  lines: LitLines;
 }
 export const DEFAULT_LABELS: LabelSettings = {
   region: 'all',
   constellation: true,
   system: true,
   landmark: true,
+  lines: 'constellation',
 };
 
 export const loadLabelSettings = (
@@ -32,6 +38,7 @@ export const loadLabelSettings = (
       constellation: value.constellation !== false,
       system: value.system !== false,
       landmark: value.landmark !== false,
+      lines: LIT_LINES.find((id) => id === value.lines) ?? DEFAULT_LABELS.lines,
     };
   } catch {
     return DEFAULT_LABELS;

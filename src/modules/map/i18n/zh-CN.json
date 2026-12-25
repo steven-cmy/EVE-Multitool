@@ -26,7 +26,9 @@
       "planetTypes": "行星类型",
       "activity": "近 1 小时活动",
       "killValue": "击杀损失价值",
-      "killTrend": "击杀趋势"
+      "killTrend": "击杀趋势",
+      "tune": "着色选项",
+      "stations": "NPC 空间站数量"
     },
     "sov": {
       "npc": "NPC",
@@ -37,7 +39,6 @@
       "route": "路线",
       "marks": "标记",
       "mine": "我的",
-      "display": "显示",
       "camps": "堵门"
     },
     "detail": {
@@ -408,7 +409,7 @@
       "login": "登录并授权后，还会显示你有停靠权限的建筑。"
     },
     "labels": {
-      "title": "名称",
+      "title": "名称和连线",
       "region": "星域名称",
       "regions": {
         "none": "不显示",
@@ -419,7 +420,8 @@
       "constellation": "星座名称",
       "system": "星系名称",
       "note": "星座、星系和地标名称在放大后出现，重叠的会先隐藏。选中的星系和路线上的站点总会显示名称。",
-      "landmark": "地标名称"
+      "landmark": "地标名称",
+      "lines": "变亮的连线"
     },
     "camp": {
       "kinds": {
@@ -558,6 +560,28 @@
         "first": "合并的点：图例中最靠前的一种",
         "last": "合并的点：最高等级",
         "camp": "合并的点：最热的一处堵门"
+      }
+    },
+    "modes": {
+      "space": "空间",
+      "statistics": "统计",
+      "planets": "行星",
+      "industry": "工业",
+      "conflict": "冲突",
+      "sovereignty": "主权",
+      "personal": "我的"
+    },
+    "where": {
+      "label": "视角",
+      "here": "移到角色所在的星系",
+      "home": "移到基地空间站所在的星系",
+      "north": "转回北朝上",
+      "busy": "正在读取…",
+      "failed": "读取失败，请稍后重试。",
+      "noHome": "没有找到基地空间站所在的星系。角色没有设置基地空间站，或没有权限查看它所在的建筑。",
+      "need": {
+        "here": "需要授权读取角色当前位置。",
+        "home": "需要授权读取基地空间站；它在玩家建筑里时，还要读取建筑所在的星系。"
       }
     }
   }

@@ -26,7 +26,9 @@
       "planetTypes": "Planetentypen",
       "activity": "Aktivität letzte Stunde",
       "killValue": "Wert der Abschussverluste",
-      "killTrend": "Abschusstrend"
+      "killTrend": "Abschusstrend",
+      "tune": "Einfärbungsoptionen",
+      "stations": "NPC-Stationen"
     },
     "sov": {
       "npc": "NPC",
@@ -37,7 +39,6 @@
       "route": "Route",
       "marks": "Markierungen",
       "mine": "Meins",
-      "display": "Anzeige",
       "camps": "Gatecamps"
     },
     "detail": {
@@ -408,7 +409,7 @@
       "login": "Nach Anmeldung und Freigabe werden auch Strukturen angezeigt, an denen du andocken darfst."
     },
     "labels": {
-      "title": "Namen",
+      "title": "Namen und Verbindungen",
       "region": "Regionsnamen",
       "regions": {
         "none": "Keine",
@@ -419,7 +420,8 @@
       "constellation": "Konstellationsnamen",
       "system": "Sonnensystemnamen",
       "note": "Konstellations-, System- und Landmarkennamen erscheinen beim Heranzoomen, überlappende werden ausgeblendet. Das gewählte System und die Stopps einer Route zeigen immer ihren Namen.",
-      "landmark": "Namen der Landmarken"
+      "landmark": "Namen der Landmarken",
+      "lines": "Hervorgehobene Verbindungen"
     },
     "camp": {
       "kinds": {
@@ -558,6 +560,28 @@
         "first": "Gruppierte Punkte: der in der Legende zuerst genannte Typ",
         "last": "Gruppierte Punkte: höchste Stufe",
         "camp": "Gruppierte Punkte: heißestes Gate-Camp"
+      }
+    },
+    "modes": {
+      "space": "Weltraum",
+      "statistics": "Statistik",
+      "planets": "Planeten",
+      "industry": "Industrie",
+      "conflict": "Konflikt",
+      "sovereignty": "Souveränität",
+      "personal": "Eigenes"
+    },
+    "where": {
+      "label": "Ansicht",
+      "here": "Zum System des Charakters",
+      "home": "Zum System der Heimatstation",
+      "north": "Norden nach oben drehen",
+      "busy": "Wird geladen…",
+      "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen.",
+      "noHome": "Kein System für die Heimatstation gefunden. Es ist keine festgelegt, oder der Charakter hat keinen Zugriff auf die Struktur, in der sie liegt.",
+      "need": {
+        "here": "Zum Lesen des Standorts deines Charakters ist eine Autorisierung nötig.",
+        "home": "Zum Lesen der Heimatstation ist eine Autorisierung nötig; liegt sie in einer Spielerstruktur, auch zum Lesen des Systems der Struktur."
       }
     }
   }

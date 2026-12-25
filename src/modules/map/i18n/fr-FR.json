@@ -26,7 +26,9 @@
       "planetTypes": "Types de planète",
       "activity": "Activité de la dernière heure",
       "killValue": "Valeur des pertes",
-      "killTrend": "Tendance des éliminations"
+      "killTrend": "Tendance des éliminations",
+      "tune": "Options de coloration",
+      "stations": "Stations PNJ"
     },
     "sov": {
       "npc": "PNJ",
@@ -37,7 +39,6 @@
       "route": "Route",
       "marks": "Repères",
       "mine": "Mes biens",
-      "display": "Affichage",
       "camps": "Gate camps"
     },
     "detail": {
@@ -408,7 +409,7 @@
       "login": "Connectez-vous et autorisez l'accès pour voir aussi les structures où vous pouvez vous amarrer."
     },
     "labels": {
-      "title": "Noms",
+      "title": "Noms et liaisons",
       "region": "Noms des régions",
       "regions": {
         "none": "Aucun",
@@ -419,7 +420,8 @@
       "constellation": "Noms des constellations",
       "system": "Noms des systèmes solaires",
       "note": "Les noms des constellations, des systèmes et des points de repère apparaissent en zoomant ; ceux qui se chevauchent sont masqués. Le système sélectionné et les étapes d'une route gardent toujours leur nom.",
-      "landmark": "Noms des points de repère"
+      "landmark": "Noms des points de repère",
+      "lines": "Liaisons mises en évidence"
     },
     "camp": {
       "kinds": {
@@ -558,6 +560,28 @@
         "first": "Points regroupés : premier type de la légende",
         "last": "Points regroupés : niveau le plus élevé",
         "camp": "Points regroupés : gate camp le plus actif"
+      }
+    },
+    "modes": {
+      "space": "Espace",
+      "statistics": "Statistiques",
+      "planets": "Planètes",
+      "industry": "Industrie",
+      "conflict": "Conflit",
+      "sovereignty": "Souveraineté",
+      "personal": "Personnel"
+    },
+    "where": {
+      "label": "Vue",
+      "here": "Aller au système du personnage",
+      "home": "Aller au système de la station d’attache",
+      "north": "Remettre le nord en haut",
+      "busy": "Chargement…",
+      "failed": "Échec du chargement. Réessayez plus tard.",
+      "noHome": "Système de la station d’attache introuvable. Aucune n’est définie, ou le personnage n’a pas accès à la structure où elle se trouve.",
+      "need": {
+        "here": "Une autorisation est nécessaire pour lire la position du personnage.",
+        "home": "Une autorisation est nécessaire pour lire la station d’attache et, si elle est dans une structure de joueurs, le système de cette structure."
       }
     }
   }
