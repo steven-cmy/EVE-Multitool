@@ -7,6 +7,7 @@ import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
+import { DEAD_PLANETS } from './sources';
 import { HOLDING_KINDS } from './holdings';
 import { scaleColor, scaleLegend, valueLegend, type ScaleStep } from './scale';
 
@@ -20,6 +21,8 @@ export interface ColoringData {
   variant?: string;
   /** Coloring.values 的结果；页面据此算 scale */
   values?: ReadonlyMap<number, number>;
+  /** 图例要写名字的 NPC 势力 */
+  factions?: ReadonlyMap<number, string>;
 }
 
 /**
@@ -44,6 +47,8 @@ export interface Coloring {
   color: (system: MapSystem, data: ColoringData) => string;
   /** 图例：[颜色, 文字或 i18n 键]；刻度随数据变的用函数 */
   legend?: [string, string][] | ((data: ColoringData) => [string, string][]);
+  /** 图例是随数据变的名单，不是从低到高的刻度 */
+  list?: boolean;
 }
 
 const DIM = '#4a5160';
@@ -60,6 +65,25 @@ const FACTION_COLORS: Record<number, [bright: string, dim: string]> = {
   500002: ['#d9534f', '#6b2f2d'],
   500003: ['#e0b82e', '#6b5a1c'],
   500004: ['#4caf6a', '#2a5a3a'],
+};
+const MILITIAS: Record<string, number> = {
+  caldari: 500001,
+  minmatar: 500002,
+  amarr: 500003,
+  gallente: 500004,
+};
+const DAY = 86_400_000;
+/** 占领了不到几天 */
+const CLAIM_AGES: [days: number, color: string, label: string][] = [
+  [1, '#ff3b3b', 'map.claimed.day'],
+  [7, '#ff9f43', 'map.claimed.week'],
+  [30, '#ffd54a', 'map.claimed.month'],
+  [90, '#6f8fb5', 'map.claimed.quarter'],
+];
+/** NPC 势力占领的星系；联盟占领的不算 */
+export const npcOwner = (s: MapSystem, sources: Partial<SourceValues>): number => {
+  const owner = sources.sovereignty?.get(s.id);
+  return owner?.allianceID ? 0 : owner?.factionID || s.factionID;
 };
 const CAMPAIGN_COLORS: Record<string, string> = {
   tcu_defense: '#35e0ff',
@@ -111,10 +135,11 @@ export const COLORINGS: Coloring[] = [
     id: 'factionWarfare',
     merge: 'most',
     needs: ['factionWarfare'],
-    color: (s, { sources }) => {
+    variants: ['all', ...Object.keys(MILITIAS)],
+    color: (s, { sources, variant = 'all' }) => {
       const row = sources.factionWarfare?.get(s.id);
       const pair = row && FACTION_COLORS[row.occupier];
-      if (!row || !pair) return DIM;
+      if (!row || !pair || (variant !== 'all' && MILITIAS[variant] !== row.occupier)) return DIM;
       return row.contested === 'uncontested' ? pair[1] : pair[0];
     },
     legend: [
@@ -124,6 +149,48 @@ export const COLORINGS: Coloring[] = [
       [FACTION_COLORS[500004]![0], 'map.fw.gallente'],
       ['#8a8f99', 'map.fw.dimNote'],
     ],
+  },
+  {
+    // 进攻方的胜利点占多少
+    id: 'warzone',
+    merge: 'average',
+    needs: ['factionWarfare'],
+    values: ({ factionWarfare }) =>
+      factionWarfare &&
+      new Map([...factionWarfare].map(([id, r]) => [id, (r.points / r.threshold) * 100])),
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [
+      [DIM, '0'],
+      ...valueLegend(scale ?? [], (v) => `${v.toFixed(v < 1 ? 1 : 0)}%`),
+    ],
+  },
+  {
+    id: 'factions',
+    merge: 'most',
+    needs: ['sovereignty'],
+    list: true,
+    color: (s, { sources }) => {
+      const faction = npcOwner(s, sources);
+      return faction ? hashColor(faction) : DIM;
+    },
+    legend: ({ factions }) => [...(factions ?? [])].map(([id, name]) => [hashColor(id), name]),
+  },
+  {
+    id: 'sovGain',
+    merge: 'first',
+    needs: ['sovereignty'],
+    color: (s, { sources }) => {
+      const since = Date.parse(sources.sovereignty?.get(s.id)?.claimedSince ?? '');
+      return CLAIM_AGES.find(([days]) => Date.now() - since < days * DAY)?.[1] ?? DIM;
+    },
+    legend: CLAIM_AGES.map(([, color, label]) => [color, label]),
+  },
+  {
+    // 自己要避开的星系；由页面给
+    id: 'avoid',
+    merge: 'sum',
+    color: (s, { values }) => (values?.get(s.id) ? '#ff3b3b' : DIM),
+    legend: [['#ff3b3b', 'map.avoided']],
   },
   {
     id: 'sovCampaigns',
@@ -198,7 +265,7 @@ export const COLORINGS: Coloring[] = [
     id: 'planetTypes',
     merge: 'sum',
     needs: ['planetTypes'],
-    variants: [...PLANET_KEYS],
+    variants: [...PLANET_KEYS, ...Object.keys(DEAD_PLANETS)],
     values: (sources, variant) => {
       const rows = sources.planetTypes;
       if (!rows) return undefined;
@@ -213,8 +280,10 @@ export const COLORINGS: Coloring[] = [
     id: 'activity',
     merge: 'sum',
     needs: ['kills', 'jumps'],
-    variants: ['ships', 'pods', 'npc', 'jumps'],
+    // 24 小时的来自后端，数值由页面给
+    variants: ['jumps', 'ships', 'ships24', 'pods', 'pods24', 'npc'],
     values: (sources, variant) => {
+      if (variant.endsWith('24')) return undefined;
       if (variant === 'jumps') return sources.jumps;
       const kills = sources.kills;
       if (!kills) return undefined;
@@ -274,31 +343,6 @@ export const COLORINGS: Coloring[] = [
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },
 ];
-
-export type ColorGroupID =
-  'space' | 'statistics' | 'planets' | 'industry' | 'conflict' | 'sovereignty' | 'personal';
-export interface ColorGroup {
-  id: ColorGroupID;
-  colorings: readonly string[];
-}
-/** 图下方按类别选着色；顺序参照游戏里的筛选栏 */
-export const COLOR_GROUPS: readonly ColorGroup[] = [
-  { id: 'space', colorings: ['security', 'region'] },
-  {
-    id: 'statistics',
-    colorings: ['stations', 'kills', 'activity', 'killValue', 'killTrend', 'entity'],
-  },
-  { id: 'planets', colorings: ['planetTypes'] },
-  { id: 'industry', colorings: ['industry'] },
-  { id: 'conflict', colorings: ['factionWarfare', 'incursions'] },
-  {
-    id: 'sovereignty',
-    colorings: ['sovereignty', 'sovWindow', 'sovDevelopment', 'sovCampaigns'],
-  },
-  { id: 'personal', colorings: ['mine'] },
-];
-export const groupOfColoring = (id: string): ColorGroup =>
-  COLOR_GROUPS.find((group) => group.colorings.includes(id)) ?? COLOR_GROUPS[0]!;
 
 /** 合并后的点的颜色。数值型的，`data` 里已经有按星座、星域合并好的数值（见 grouping.ts） */
 export function groupColor(

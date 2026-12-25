@@ -49,10 +49,6 @@
             <div v-if="universe" class="hud bottom" :class="{ beside: panel }">
               <div class="corner">
                 <div v-if="tuneOpen && tunable" class="popup plan" data-test="tune-panel">
-                  <label v-if="coloring.variants" class="field">
-                    <span class="muted">{{ $t('map.color.variant') }}</span>
-                    <n-select v-model:value="variant" size="small" :options="variantOptions" />
-                  </label>
                   <template v-if="coloringID === 'entity'">
                     <n-input
                       v-model:value="entityText"
@@ -88,7 +84,7 @@
                 <MapLegend
                   v-model:open="tuneOpen"
                   :entries="legend ?? []"
-                  :scale="typeof coloring.legend === 'function'"
+                  :scale="typeof coloring.legend === 'function' && !coloring.list"
                   :camps="campLegend"
                   :notes="mergeNotes"
                   :tunable="tunable"
@@ -139,9 +135,9 @@
               </div>
               <MapModeBar
                 v-model:open="modeOpen"
-                :value="coloring.id"
-                :detail="variantName"
-                @update:value="chooseColoring"
+                :coloring="coloring.id"
+                :variant="variant"
+                @pick="chooseColoring"
               />
               <MapViewBar
                 v-model:mode="mode"
@@ -256,8 +252,13 @@
           <p v-if="coloringID === 'kills' && period === 1" class="muted">
             {{ $t('map.heat.oneHour') }}
           </p>
-          <p v-if="extraHeatFailed && ['killValue', 'killTrend'].includes(coloringID)" role="alert">
+          <p v-if="extraHeatFailed && extraHours.length" role="alert">
             {{ $t('map.heat.unavailable') }}
+          </p>
+          <p v-else-if="extraPartialSince" class="muted">
+            {{
+              $t('map.heat.partial', { since: new Date(extraPartialSince * 1000).toLocaleString() })
+            }}
           </p>
           <p v-if="failedSources.length" role="alert" data-test="source-failed">
             {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
@@ -354,7 +355,13 @@ import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames'
 import FinePrint from '@/shared/ui/FinePrint.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
-import { COLORINGS, groupColor, type Coloring, type ColoringData } from '../domain/coloring';
+import {
+  COLORINGS,
+  groupColor,
+  npcOwner,
+  type Coloring,
+  type ColoringData,
+} from '../domain/coloring';
 import type { SourceKey } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
 import { killScale, scaleStep } from '../domain/scale';
@@ -814,12 +821,6 @@ const variant = computed({
   },
   set: (value: string) => (variantQuery.value = value),
 });
-const variantOptions = computed(() =>
-  (coloring.value.variants ?? []).map((v) => ({
-    value: v,
-    label: i18n.t(`map.variant.${coloring.value.id}.${v}`),
-  })),
-);
 const holdings = useHoldings();
 const mineKind = computed(() =>
   coloring.value.id === 'mine'
@@ -849,6 +850,15 @@ const layerValues = computed<ReadonlyMap<number, number> | undefined>(() => {
   if (coloring.value.id === 'stations') {
     const stations = universe.value?.stations;
     return stations && merged(new Map([...stations].map(([id, ids]) => [id, ids.length])));
+  }
+  if (coloring.value.id === 'avoid') return merged(new Map(avoid.value.map((id) => [id, 1])));
+  if (coloring.value.id === 'activity' && variant.value.endsWith('24')) {
+    const systems = extraHeat.value[24]?.systems;
+    const pods = variant.value === 'pods24';
+    return (
+      systems &&
+      merged(new Map([...systems].map(([id, s]) => [id, pods ? s.podKills : s.kills - s.podKills])))
+    );
   }
   if (coloring.value.id === 'killValue') {
     const systems = extraHeat.value[variant.value === '168' ? 168 : 24]?.systems;
@@ -894,11 +904,26 @@ const coloringData = computed<ColoringData>(() => {
     sources: sourceValues.value,
     counts: kills,
     variant: variant.value,
+    factions: coloring.value.id === 'factions' ? factionNames.value : undefined,
     values,
     scale: values
       ? killScale(ranked(values), positive.length ? Math.min(...positive) : 1)
       : killScale(kills && coloring.value.id === 'kills' ? ranked(kills) : []),
   };
+});
+/** 占有星系的 NPC 势力和名字，多的在前 */
+const factionNames = computed<ReadonlyMap<number, string>>(() => {
+  const tally = new Map<number, number>();
+  for (const system of systems.value.values()) {
+    const id = npcOwner(system, sourceValues.value);
+    if (id) tally.set(id, (tally.get(id) ?? 0) + 1);
+  }
+  const names = universe.value?.factions;
+  return new Map(
+    [...tally]
+      .sort((a, b) => b[1] - a[1])
+      .flatMap(([id]) => (names?.has(id) ? [[id, names.get(id)!] as const] : [])),
+  );
 });
 const legend = computed(() => {
   const value = coloring.value.legend;
@@ -952,14 +977,13 @@ const layoutOpen = ref(false);
 const moreOpen = ref(false);
 /** 视角转了多少度，罗盘用 */
 const turn = ref(0);
-const tunable = computed(
-  () => !!coloring.value.variants || ['entity', 'kills'].includes(coloring.value.id),
-);
-const variantName = computed(() =>
-  coloring.value.variants ? i18n.t(`map.variant.${coloring.value.id}.${variant.value}`) : '',
-);
-const chooseColoring = (id: string) => {
+const tunable = computed(() => ['entity', 'kills'].includes(coloring.value.id));
+const chooseColoring = (id: string, kind = '') => {
   coloringID.value = id;
+  variantQuery.value = kind;
+  // 没有可画的内容时，打开能登录授权或填写的面板
+  if (id === 'mine' && !holdings.authorized(kind as HoldingKind).length) panel.value = 'mine';
+  if (id === 'avoid' && !avoid.value.length) panel.value = 'route';
   // 还要先输入名字才有东西可看
   if (id === 'entity' && !entity.value) tuneOpen.value = true;
 };
@@ -1506,13 +1530,20 @@ const loadHeat = async () => {
 const TREND_MIN_KILLS = 5;
 const extraHeat = shallowRef<Partial<Record<KillPeriod, Heat>>>({});
 const extraHeatFailed = ref(false);
-const ensureExtraHeat = async () => {
+/** 这种着色要的后端时间段 */
+const extraHours = computed<KillPeriod[]>(() => {
   const id = coloring.value.id;
-  const hours: KillPeriod[] =
-    id === 'killTrend' ? [24, 168] : id === 'killValue' ? [variant.value === '168' ? 168 : 24] : [];
+  if (id === 'killTrend') return [24, 168];
+  if (id === 'killValue') return [variant.value === '168' ? 168 : 24];
+  return id === 'activity' && variant.value.endsWith('24') ? [24] : [];
+});
+const extraPartialSince = computed(() =>
+  Math.max(0, ...extraHours.value.map((h) => extraHeat.value[h]?.partialSince ?? 0)),
+);
+const ensureExtraHeat = async () => {
   extraHeatFailed.value = false;
   await Promise.all(
-    hours.map(async (h) => {
+    extraHours.value.map(async (h) => {
       try {
         const value = await loadKillHeat(h);
         extraHeat.value = { ...extraHeat.value, [h]: value };

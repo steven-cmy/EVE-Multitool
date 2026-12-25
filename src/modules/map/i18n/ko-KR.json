@@ -12,23 +12,19 @@
       "label": "색 기준",
       "security": "보안 등급",
       "region": "리전",
-      "sovereignty": "주권",
+      "sovereignty": "모든 팩션 및 얼라이언스",
       "kills": "킬",
-      "variant": "옵션",
       "incursions": "침공",
-      "factionWarfare": "진영 전쟁",
       "sovCampaigns": "점령 캠페인",
       "sovWindow": "점령 취약 시간대",
-      "sovDevelopment": "점령 개발 지수",
-      "industry": "산업 비용 지수",
       "entity": "개체 활동",
-      "mine": "내 자산",
-      "planetTypes": "행성 유형",
-      "activity": "최근 1시간 활동",
-      "killValue": "격침 손실 가치",
       "killTrend": "격침 추세",
       "tune": "색상 옵션",
-      "stations": "NPC 정거장 수"
+      "stations": "NPC 정거장 수",
+      "warzone": "전쟁 지역 현황",
+      "factions": "제국 및 해적 팩션",
+      "sovGain": "획득한 소버린티",
+      "avoid": "회피 항성계"
     },
     "sov": {
       "npc": "NPC",
@@ -230,9 +226,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "군사",
-        "industrial": "산업",
-        "strategic": "전략"
+        "military": "군사 지수",
+        "industrial": "산업 지수",
+        "strategic": "전략 지수"
       },
       "industry": {
         "manufacturing": "제조",
@@ -260,17 +256,24 @@
         "lava": "용암",
         "barren": "불모",
         "storm": "폭풍",
-        "plasma": "플라즈마"
+        "plasma": "플라즈마",
+        "shattered": "조각남",
+        "scorched": "화염 사막"
       },
       "activity": {
-        "ships": "함선 격침",
-        "pods": "캡슐 격침",
-        "npc": "NPC 격침",
-        "jumps": "점프 수"
+        "jumps": "점프 (최근 1시간)",
+        "ships": "파괴된 함선 (최근 1시간)",
+        "ships24": "파괴된 함선 (최근 24시간)",
+        "pods": "파괴된 캡슐 (최근 1시간)",
+        "pods24": "파괴된 캡슐 (최근 24시간)",
+        "npc": "파괴된 NPC (최근 1시간)"
       },
       "killValue": {
-        "24": "24시간",
-        "168": "7일"
+        "24": "손실 가치 (24시간)",
+        "168": "손실 가치 (7일)"
+      },
+      "factionWarfare": {
+        "all": "모든 민병대"
       }
     },
     "entity": {
@@ -564,10 +567,13 @@
       }
     },
     "modes": {
-      "space": "우주",
-      "statistics": "통계",
+      "corporation": "코퍼레이션",
+      "militia": "진영 전쟁",
+      "services": "정거장 서비스",
       "planets": "행성",
-      "industry": "산업",
+      "space": "항성계",
+      "statistics": "통계",
+      "industry": "산업 비용 지수",
       "conflict": "분쟁",
       "sovereignty": "소버린티",
       "personal": "내 정보"
@@ -620,6 +626,42 @@
       "routeNote": "점프 브릿지 시간은 스타게이트와 같게 추정합니다. 남은 캐패시터와 점프 피로도는 포함하지 않습니다.",
       "cannotHandBack": "생산 계획은 스타게이트로만 계산하므로 점프 브릿지를 쓰는 경로는 되돌려 보낼 수 없습니다.",
       "remove": "삭제"
-    }
+    },
+    "planned": {
+      "hint": "아직 지원하지 않음",
+      "members": "코퍼레이션 멤버",
+      "offices": "사무실",
+      "impounded": "압류품",
+      "property": "소유물",
+      "deliveries": "배송품",
+      "wraps": "자산 안전 패키지",
+      "militiaShips1": "파괴된 민병대 함선 (최근 1시간)",
+      "militiaShips24": "파괴된 민병대 함선 (최근 24시간)",
+      "cloneBay": "클론 격납고",
+      "manufacturing": "제조 시설",
+      "insurance": "보험",
+      "science": "과학 시설",
+      "repair": "수리 시설",
+      "militiaOffice": "민병대 사무실",
+      "reprocessing": "재처리 시설",
+      "securityOffice": "보안 사무실",
+      "starColor": "항성 색상",
+      "npc24": "파괴된 해적 및 경찰 함선 (최근 24시간)",
+      "standings": "평판 기준",
+      "sovChanges": "최근 소버린티 변경",
+      "sovLoss": "상실한 소버린티",
+      "skyhooks": "약탈 가능한 스카이훅",
+      "cargoIllegality": "내 화물의 불법 여부",
+      "scanRange": "행성 스캔 범위",
+      "fleet": "내 함대원",
+      "agents": "이용 가능한 에이전트"
+    },
+    "claimed": {
+      "day": "1일 미만",
+      "week": "7일 미만",
+      "month": "30일 미만",
+      "quarter": "90일 미만"
+    },
+    "avoided": "회피"
   }
 }

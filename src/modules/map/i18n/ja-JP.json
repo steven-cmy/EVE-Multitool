@@ -12,23 +12,19 @@
       "label": "色分け",
       "security": "セキュリティ",
       "region": "リージョン",
-      "sovereignty": "領有権",
+      "sovereignty": "すべての勢力とアライアンス",
       "kills": "キル",
-      "variant": "オプション",
       "incursions": "インカージョン",
-      "factionWarfare": "派閥戦争",
       "sovCampaigns": "主権キャンペーン",
       "sovWindow": "主権脆弱時間帯",
-      "sovDevelopment": "主権開発指数",
-      "industry": "産業コスト指数",
       "entity": "エンティティの活動",
-      "mine": "自分の資産",
-      "planetTypes": "惑星タイプ",
-      "activity": "直近1時間の活動",
-      "killValue": "キル損失額",
       "killTrend": "キル傾向",
       "tune": "色分けの設定",
-      "stations": "NPCステーション数"
+      "stations": "NPCステーション数",
+      "warzone": "戦域の状況",
+      "factions": "国家と海賊勢力",
+      "sovGain": "獲得した領有権",
+      "avoid": "回避する星系"
     },
     "sov": {
       "npc": "NPC",
@@ -230,9 +226,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "軍事",
-        "industrial": "産業",
-        "strategic": "戦略"
+        "military": "軍事指数",
+        "industrial": "産業指数",
+        "strategic": "戦略指数"
       },
       "industry": {
         "manufacturing": "製造",
@@ -260,17 +256,24 @@
         "lava": "溶岩",
         "barren": "不毛",
         "storm": "嵐",
-        "plasma": "プラズマ"
+        "plasma": "プラズマ",
+        "shattered": "破砕",
+        "scorched": "灼熱の荒野"
       },
       "activity": {
-        "ships": "艦船キル",
-        "pods": "カプセルキル",
-        "npc": "NPCキル",
-        "jumps": "ジャンプ数"
+        "jumps": "ジャンプ（直近1時間）",
+        "ships": "破壊された艦船（直近1時間）",
+        "ships24": "破壊された艦船（直近24時間）",
+        "pods": "破壊されたカプセル（直近1時間）",
+        "pods24": "破壊されたカプセル（直近24時間）",
+        "npc": "破壊されたNPC（直近1時間）"
       },
       "killValue": {
-        "24": "24時間",
-        "168": "7日"
+        "24": "損失額（24時間）",
+        "168": "損失額（7日）"
+      },
+      "factionWarfare": {
+        "all": "すべての市民軍"
       }
     },
     "entity": {
@@ -564,10 +567,13 @@
       }
     },
     "modes": {
-      "space": "宙域",
-      "statistics": "統計",
+      "corporation": "コーポレーション",
+      "militia": "派閥戦争",
+      "services": "ステーションサービス",
       "planets": "惑星",
-      "industry": "インダストリー",
+      "space": "星系",
+      "statistics": "統計",
+      "industry": "産業コスト指数",
       "conflict": "紛争",
       "sovereignty": "領有権",
       "personal": "マイデータ"
@@ -620,6 +626,42 @@
       "routeNote": "ジャンプブリッジの時間はスターゲートと同じとして推定しています。残りキャパシタとジャンプ疲労は含みません。",
       "cannotHandBack": "生産計画はスターゲートのみで計算するため、ジャンプブリッジを使うルートは反映できません。",
       "remove": "削除"
-    }
+    },
+    "planned": {
+      "hint": "未対応",
+      "members": "コーポレーションメンバー",
+      "offices": "オフィス",
+      "impounded": "差し押さえ品",
+      "property": "所有物",
+      "deliveries": "配送品",
+      "wraps": "資産安全保障パッケージ",
+      "militiaShips1": "破壊された市民軍艦船（直近1時間）",
+      "militiaShips24": "破壊された市民軍艦船（直近24時間）",
+      "cloneBay": "クローンベイ",
+      "manufacturing": "製造施設",
+      "insurance": "保険",
+      "science": "科学施設",
+      "repair": "修理施設",
+      "militiaOffice": "市民軍オフィス",
+      "reprocessing": "再処理施設",
+      "securityOffice": "セキュリティオフィス",
+      "starColor": "恒星の色",
+      "npc24": "破壊された海賊・警察艦船（直近24時間）",
+      "standings": "スタンディング別",
+      "sovChanges": "最近の領有権の変更",
+      "sovLoss": "失われた領有権",
+      "skyhooks": "略奪可能なスカイフック",
+      "cargoIllegality": "積荷の違法性",
+      "scanRange": "惑星スキャン範囲",
+      "fleet": "フリートメンバー",
+      "agents": "利用可能なエージェント"
+    },
+    "claimed": {
+      "day": "1日未満",
+      "week": "7日未満",
+      "month": "30日未満",
+      "quarter": "90日未満"
+    },
+    "avoided": "回避"
   }
 }

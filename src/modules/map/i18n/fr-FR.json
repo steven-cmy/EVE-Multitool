@@ -12,23 +12,19 @@
       "label": "Colorer par",
       "security": "Sécurité",
       "region": "Région",
-      "sovereignty": "Souveraineté",
+      "sovereignty": "Toutes les factions et alliances",
       "kills": "Pertes",
-      "variant": "Option",
       "incursions": "Incursions",
-      "factionWarfare": "Guerre des factions",
       "sovCampaigns": "Campagnes de souveraineté",
       "sovWindow": "Fenêtre de vulnérabilité",
-      "sovDevelopment": "Développement de souveraineté",
-      "industry": "Indice de coût industriel",
       "entity": "Activité d’une entité",
-      "mine": "Mes biens",
-      "planetTypes": "Types de planète",
-      "activity": "Activité de la dernière heure",
-      "killValue": "Valeur des pertes",
       "killTrend": "Tendance des éliminations",
       "tune": "Options de coloration",
-      "stations": "Stations PNJ"
+      "stations": "Stations PNJ",
+      "warzone": "État de la zone de guerre",
+      "factions": "Empires et factions pirates",
+      "sovGain": "Souveraineté gagnée",
+      "avoid": "Systèmes à éviter"
     },
     "sov": {
       "npc": "PNJ",
@@ -230,9 +226,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Militaire",
-        "industrial": "Industriel",
-        "strategic": "Stratégique"
+        "military": "Indice militaire",
+        "industrial": "Indice industriel",
+        "strategic": "Indice stratégique"
       },
       "industry": {
         "manufacturing": "Fabrication",
@@ -260,17 +256,24 @@
         "lava": "Lave",
         "barren": "Aride",
         "storm": "Tempête",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Détruite",
+        "scorched": "Aride calcinée"
       },
       "activity": {
-        "ships": "Vaisseaux détruits",
-        "pods": "Capsules détruites",
-        "npc": "Éliminations NPC",
-        "jumps": "Sauts"
+        "jumps": "Sauts (dernière heure)",
+        "ships": "Vaisseaux détruits (dernière heure)",
+        "ships24": "Vaisseaux détruits (dernières 24 h)",
+        "pods": "Capsules détruites (dernière heure)",
+        "pods24": "Capsules détruites (dernières 24 h)",
+        "npc": "PNJ détruits (dernière heure)"
       },
       "killValue": {
-        "24": "24 heures",
-        "168": "7 jours"
+        "24": "Valeur détruite (24 heures)",
+        "168": "Valeur détruite (7 jours)"
+      },
+      "factionWarfare": {
+        "all": "Toutes les milices"
       }
     },
     "entity": {
@@ -564,10 +567,13 @@
       }
     },
     "modes": {
-      "space": "Espace",
-      "statistics": "Statistiques",
+      "corporation": "Corporation",
+      "militia": "Guerre des factions",
+      "services": "Services de station",
       "planets": "Planètes",
-      "industry": "Industrie",
+      "space": "Système",
+      "statistics": "Statistiques",
+      "industry": "Indice de coût industriel",
       "conflict": "Conflit",
       "sovereignty": "Souveraineté",
       "personal": "Personnel"
@@ -620,6 +626,42 @@
       "routeNote": "Le temps d’un pont est estimé comme celui d’un portail stellaire. Son capaciteur restant et la fatigue de saut ne sont pas pris en compte.",
       "cannotHandBack": "Le plan de production ne calcule qu’avec les portails stellaires ; un itinéraire par pont ne peut pas être renvoyé.",
       "remove": "Supprimer"
-    }
+    },
+    "planned": {
+      "hint": "Pas encore pris en charge",
+      "members": "Membres de ma corporation",
+      "offices": "Bureaux",
+      "impounded": "Mis en fourrière",
+      "property": "Propriété",
+      "deliveries": "Livraisons",
+      "wraps": "Colis de sécurité des actifs",
+      "militiaShips1": "Vaisseaux de milice détruits (dernière heure)",
+      "militiaShips24": "Vaisseaux de milice détruits (dernières 24 h)",
+      "cloneBay": "Baie de clonage",
+      "manufacturing": "Installations de fabrication",
+      "insurance": "Assurance",
+      "science": "Installations scientifiques",
+      "repair": "Installations de réparation",
+      "militiaOffice": "Bureau de la milice",
+      "reprocessing": "Installations de retraitement",
+      "securityOffice": "Bureaux de sécurité",
+      "starColor": "Couleur de l’étoile",
+      "npc24": "Vaisseaux pirates et de police détruits (dernières 24 h)",
+      "standings": "Selon la réputation",
+      "sovChanges": "Changements de souveraineté récents",
+      "sovLoss": "Souveraineté perdue",
+      "skyhooks": "Skyhooks pillables",
+      "cargoIllegality": "Illégalité de ma cargaison",
+      "scanRange": "Portée de scan planétaire",
+      "fleet": "Membres de ma flotte",
+      "agents": "Mes agents disponibles"
+    },
+    "claimed": {
+      "day": "Moins de 1 jour",
+      "week": "Moins de 7 jours",
+      "month": "Moins de 30 jours",
+      "quarter": "Moins de 90 jours"
+    },
+    "avoided": "Évité"
   }
 }

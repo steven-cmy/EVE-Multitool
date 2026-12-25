@@ -12,23 +12,19 @@
       "label": "Color by",
       "security": "Security",
       "region": "Region",
-      "sovereignty": "Sovereignty",
+      "sovereignty": "All factions and alliances",
       "kills": "Kills",
-      "variant": "Option",
       "incursions": "Incursions",
-      "factionWarfare": "Faction warfare",
       "sovCampaigns": "Sovereignty campaigns",
       "sovWindow": "Sovereignty vulnerability window",
-      "sovDevelopment": "Sovereignty development",
-      "industry": "Industry cost index",
       "entity": "Entity activity",
-      "mine": "My holdings",
-      "planetTypes": "Planet types",
-      "activity": "Last-hour activity",
-      "killValue": "Kill loss value",
       "killTrend": "Kill trend",
       "tune": "Coloring options",
-      "stations": "NPC stations"
+      "stations": "NPC stations",
+      "warzone": "Warzone status",
+      "factions": "Empire & pirate factions",
+      "sovGain": "Sovereignty gain",
+      "avoid": "Avoidance systems"
     },
     "sov": {
       "npc": "NPC",
@@ -230,9 +226,9 @@
     },
     "variant": {
       "sovDevelopment": {
-        "military": "Military",
-        "industrial": "Industrial",
-        "strategic": "Strategic"
+        "military": "Military index",
+        "industrial": "Industry index",
+        "strategic": "Strategic index"
       },
       "industry": {
         "manufacturing": "Manufacturing",
@@ -260,17 +256,24 @@
         "lava": "Lava",
         "barren": "Barren",
         "storm": "Storm",
-        "plasma": "Plasma"
+        "plasma": "Plasma",
+        "shattered": "Shattered",
+        "scorched": "Scorched barren"
       },
       "activity": {
-        "ships": "Ship kills",
-        "pods": "Pod kills",
-        "npc": "NPC kills",
-        "jumps": "Jumps"
+        "jumps": "Jumps (last hour)",
+        "ships": "Ships destroyed (last hour)",
+        "ships24": "Ships destroyed (last 24h)",
+        "pods": "Escape pods destroyed (last hour)",
+        "pods24": "Escape pods destroyed (last 24h)",
+        "npc": "NPCs destroyed (last hour)"
       },
       "killValue": {
-        "24": "24 hours",
-        "168": "7 days"
+        "24": "ISK destroyed (24 hours)",
+        "168": "ISK destroyed (7 days)"
+      },
+      "factionWarfare": {
+        "all": "All militias"
       }
     },
     "entity": {
@@ -564,10 +567,13 @@
       }
     },
     "modes": {
-      "space": "Space",
-      "statistics": "Statistics",
+      "corporation": "Corporation",
+      "militia": "Faction warfare",
+      "services": "Station services",
       "planets": "Planets",
-      "industry": "Industry",
+      "space": "System",
+      "statistics": "Statistics",
+      "industry": "Industry cost index",
       "conflict": "Conflict",
       "sovereignty": "Sovereignty",
       "personal": "Personal"
@@ -620,6 +626,42 @@
       "routeNote": "A jump bridge is timed like a stargate. Its remaining capacitor and jump fatigue are not included.",
       "cannotHandBack": "The production plan only calculates with stargates, so a route using jump bridges cannot be returned.",
       "remove": "Delete"
-    }
+    },
+    "planned": {
+      "hint": "Not supported yet",
+      "members": "My corp members",
+      "offices": "Offices",
+      "impounded": "Impounded",
+      "property": "Property",
+      "deliveries": "Deliveries",
+      "wraps": "Asset wraps",
+      "militiaShips1": "Militia ships destroyed (last hour)",
+      "militiaShips24": "Militia ships destroyed (last 24h)",
+      "cloneBay": "Clone bay",
+      "manufacturing": "Manufacturing facilities",
+      "insurance": "Insurance",
+      "science": "Science facilities",
+      "repair": "Repair facilities",
+      "militiaOffice": "Militia office",
+      "reprocessing": "Reprocessing facilities",
+      "securityOffice": "Security offices",
+      "starColor": "Star color",
+      "npc24": "Pirate and police ships destroyed (last 24h)",
+      "standings": "Based on standings",
+      "sovChanges": "Recent sovereignty changes",
+      "sovLoss": "Sovereignty loss",
+      "skyhooks": "Raidable skyhooks",
+      "cargoIllegality": "My cargo illegality",
+      "scanRange": "Planet scan range",
+      "fleet": "My fleet members",
+      "agents": "My available agents"
+    },
+    "claimed": {
+      "day": "Under 1 day",
+      "week": "Under 7 days",
+      "month": "Under 30 days",
+      "quarter": "Under 90 days"
+    },
+    "avoided": "Avoided"
   }
 }

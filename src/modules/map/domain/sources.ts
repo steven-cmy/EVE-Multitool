@@ -17,13 +17,21 @@ import {
   loadSystemKills,
 } from './activity';
 
-/** 每个星系每种可殖民行星的数量（SDE 索引，不走网络请求 ESI） */
-const loadPlanetTypes = async (): Promise<Map<number, Partial<Record<PlanetKey, number>>>> => {
-  const out = new Map<number, Partial<Record<PlanetKey, number>>>();
+/** 不能殖民的行星 */
+export const DEAD_PLANETS = { shattered: 30889, scorched: 73911 };
+type AnyPlanet = PlanetKey | keyof typeof DEAD_PLANETS;
+const deadPlanet = (typeID: number) =>
+  (Object.keys(DEAD_PLANETS) as (keyof typeof DEAD_PLANETS)[]).find(
+    (key) => DEAD_PLANETS[key] === typeID,
+  );
+
+/** 每个星系每种行星的数量（SDE 索引，不走网络请求 ESI） */
+const loadPlanetTypes = async (): Promise<Map<number, Partial<Record<AnyPlanet, number>>>> => {
+  const out = new Map<number, Partial<Record<AnyPlanet, number>>>();
   for (const [system, ...pairs] of await loadSystemPlanetRows()) {
-    const counts: Partial<Record<PlanetKey, number>> = {};
+    const counts: Partial<Record<AnyPlanet, number>> = {};
     for (let i = 0; i < pairs.length; i += 2) {
-      const key = planetKeyOfTypeID(pairs[i]!);
+      const key = planetKeyOfTypeID(pairs[i]!) ?? deadPlanet(pairs[i]!);
       if (key) counts[key] = (counts[key] ?? 0) + (pairs[i + 1] ?? 0);
     }
     out.set(system!, counts);
