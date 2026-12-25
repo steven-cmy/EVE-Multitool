@@ -1953,10 +1953,7 @@ onBeforeUnmount(() => map?.dispose());
   top: 0;
   white-space: nowrap;
   color: #c9d3e3;
-  font:
-    11px system-ui,
-    sans-serif;
-  line-height: 14px;
+  font: 11px/14px var(--font-ui);
   text-shadow:
     0 0 3px #000,
     0 0 3px #000;
@@ -1969,34 +1966,22 @@ onBeforeUnmount(() => map?.dispose());
   pointer-events: auto;
 }
 .overlay :deep(.map-label-region) {
-  font:
-    600 13px system-ui,
-    sans-serif;
-  line-height: 18px;
+  font: 600 13px/18px var(--font-ui);
   letter-spacing: 2px;
   text-transform: uppercase;
   color: #f0d9a0;
 }
 .overlay :deep(.map-label-landmark) {
-  font:
-    italic 12px system-ui,
-    sans-serif;
-  line-height: 16px;
+  font: italic 12px/16px var(--font-ui);
   letter-spacing: 1px;
   color: #b9c2d0;
 }
 .overlay :deep(.map-label-constellation) {
-  font:
-    12px system-ui,
-    sans-serif;
-  line-height: 16px;
+  font: 12px/16px var(--font-ui);
   color: #8fb4d9;
 }
 .overlay :deep(.map-label-note) {
-  font:
-    600 12px system-ui,
-    sans-serif;
-  line-height: 16px;
+  font: 600 12px/16px var(--font-ui);
 }
 .overlay :deep(.map-label-strong) {
   color: #fff;

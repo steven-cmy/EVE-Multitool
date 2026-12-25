@@ -27,6 +27,7 @@ import type { BodyKind, SystemBody } from '../domain/systemBodies';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
 import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
+import { canvasFont, whenMapFontsReady } from './mapFont';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
 export interface Stack {
@@ -124,6 +125,8 @@ export class SystemMap {
   private detach: () => void;
   private observer: ResizeObserver;
 
+  private disposed = false;
+
   constructor(
     private container: HTMLElement,
     private events: SystemMapEvents,
@@ -133,6 +136,9 @@ export class SystemMap {
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     container.prepend(canvas);
     setDrawnText(canvas, this.textAt);
+    void whenMapFontsReady(() => {
+      if (!this.disposed) this.requestDraw();
+    });
     for (const [kind, url] of Object.entries(BODY_ICONS)) {
       const image = new Image();
       image.onload = () => this.requestDraw();
@@ -709,7 +715,7 @@ export class SystemMap {
 
   private text(value: string, x: number, y: number, color: string, align: CanvasTextAlign) {
     const c = this.context;
-    c.font = '11px system-ui, sans-serif';
+    c.font = canvasFont('11px');
     c.textAlign = align;
     c.textBaseline = 'middle';
     c.lineWidth = 3;
@@ -754,7 +760,7 @@ export class SystemMap {
       return { item, box };
     });
     const c = this.context;
-    c.font = '11px system-ui, sans-serif';
+    c.font = canvasFont('11px');
     for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.depth - b.depth)) {
       const active = rank(item) < 0;
       if (!this.labels && !active) continue;
@@ -781,6 +787,7 @@ export class SystemMap {
   }
 
   dispose() {
+    this.disposed = true;
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.detach();
