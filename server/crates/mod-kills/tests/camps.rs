@@ -76,7 +76,7 @@ fn a_single_kill_heats_the_gate_and_fades() {
     assert_eq!(spots.len(), 1);
     assert_eq!(spots[0].heat(), CampHeat::Low);
     let heat = |minute| at(minute, vec![kill(0, 1, &[100])])[0].heat();
-    assert_eq!(heat(20), CampHeat::Low);
+    assert_eq!(heat(10), CampHeat::Low);
     assert_eq!(heat(60), CampHeat::Faint);
     assert!(at(24 * 60 + 1, vec![kill(0, 1, &[100])]).is_empty());
     assert!(at(-1, vec![kill(0, 1, &[100])]).is_empty(), "还没发生");
@@ -118,7 +118,7 @@ fn an_often_camped_gate_is_only_noted() {
 #[test]
 fn more_kills_by_the_same_pilots_are_hotter() {
     let chance = |kills| at(5, kills)[0].chance;
-    let one = chance(vec![kill(1, 1, &[100])]);
+    let one = chance(vec![kill(0, 1, &[100])]);
     let pod = chance(vec![kill(0, 1, &[100]), kill(1, 1, &[100])]);
     assert!((one - pod).abs() < 1e-9, "船和太空舱算一次");
     let same = chance(vec![kill(0, 1, &[100, 101]), kill(1, 2, &[101, 102])]);
@@ -337,7 +337,7 @@ async fn camps_carry_counts_and_kinds() {
         (30001, GATE, 30002)
     );
     assert_eq!(camp.kinds, vec![CampKind::Smartbomb]);
-    assert_eq!(camp.heat, CampHeat::Medium);
+    assert_eq!(camp.heat, CampHeat::High, "同一人连着杀，又是低安的拦截舰");
     assert_eq!(camp.kills, 4);
     assert_eq!(camp.attackers, 1, "NPC 不算人");
     assert_eq!(
@@ -425,5 +425,6 @@ async fn the_endpoint_serves_the_latest_result() {
     assert_eq!(body["windowSeconds"], 86_400);
     assert_eq!(body["camps"][0]["gateId"], GATE);
     assert_eq!(body["camps"][0]["kinds"], json!(["smartbomb"]));
-    assert_eq!(body["camps"][0]["heat"], "medium");
+    assert_eq!(body["camps"][0]["heat"], "high");
+    assert_eq!(body["camps"][0]["bubbleShips"], true);
 }

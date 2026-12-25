@@ -166,13 +166,14 @@ export interface CampSettings {
 }
 
 /**
+ * 图上默认不按热度筛选：时间范围内有过击杀的星门都标出，热度低的颜色淡。
  * 默认从“中”开始避开：在真实击杀上试算，能避开约 78% 的同一伙人接着杀的情况，平均多走约 1.4 跳。
  * 只避开“高”是约 66%、0.9 跳（贸易枢纽之间 1.2 跳）；从“低”开始是约 87%、2.1 跳，偶尔走不通。
  */
 const DEFAULTS: CampSettings = {
   layer: true,
   range: 1,
-  heat: 'low',
+  heat: 'faint',
   avoid: [],
   avoidRange: null,
   avoidHeat: 'medium',

@@ -110,7 +110,7 @@ describe('堵门', () => {
       expect(loadCampSettings({ getItem: () => bad })).toEqual({
         layer: true,
         range: 1,
-        heat: 'low',
+        heat: 'faint',
         avoid: [],
         avoidRange: null,
         avoidHeat: 'medium',
