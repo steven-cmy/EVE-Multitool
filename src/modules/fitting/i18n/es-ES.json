@@ -319,7 +319,8 @@
       "groupAll": "Agrupar todas las armas",
       "ungroupAll": "Desagrupar todas las armas",
       "allSameType": "Todos de este tipo ({count})",
-      "showInfo": "Mostrar información"
+      "showInfo": "Mostrar información",
+      "fillSlots": "Rellenar ranuras vacías ({count})"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
@@ -390,7 +391,8 @@
       "removeItem": "Quitar objeto de la bodega",
       "moveItem": "Mover objeto de la bodega",
       "removeCharge": "Quitar munición",
-      "weaponGroups": "Grupos de armas"
+      "weaponGroups": "Grupos de armas",
+      "fillSlots": "Rellenar ranuras"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"

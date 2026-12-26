@@ -1,3 +1,5 @@
+import type { FitItem } from '@/modules/fitting/domain/model';
+import { planFill, type FillPlan } from '@/modules/fitting/domain/fillSlots';
 import {
   type RackKind,
   itemAt,
@@ -76,7 +78,7 @@ export type FitSlotsDeps = Pick<ReturnType<typeof useFitView>, 'weaponTypes'> &
   Pick<ReturnType<typeof useFitInfo>, 'counts' | 'rackTitles' | 'stateLabels'> &
   Pick<
     ReturnType<typeof useFitPlace>,
-    'openBrowser' | 'slotKindOf' | 'placeModule' | 'validateCandidate'
+    'openBrowser' | 'slotKindOf' | 'placeModule' | 'validateCandidate' | 'violationsOf'
   > &
   Pick<
     ReturnType<typeof useFitCharges>,
@@ -113,6 +115,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
     slotKindOf,
     placeModule,
     validateCandidate,
+    violationsOf,
     chargeSpecOf,
     groupsOf,
     applyChargeToAll,
@@ -644,6 +647,18 @@ export function useFitSlots(deps: FitSlotsDeps) {
     }
   };
 
+  /** “填满空槽”能加几件；一件也加不了（例如只能装一个的装备）就不出这一项 */
+  const fill = shallowRef<FillPlan>();
+  const loadFill = async (request: number, kind: RackKind, source: FitItem) => {
+    const total = counts.value[kind];
+    const plan = await planFill(fit.value, kind, source, total, violationsOf).catch(
+      () => undefined,
+    );
+    if (request === menuRequest) {
+      fill.value = plan;
+    }
+  };
+
   /** 先弹出菜单，变种/相似/弹药随后异步填入 */
   const showMenu = async (kind: RackKind, index: number, x: number, y: number) => {
     const entries = selectionEntries();
@@ -651,6 +666,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
       return;
     }
     const request = ++menuRequest;
+    fill.value = undefined;
     variants.value = [];
     similar.value = [];
     charges.value = [];
@@ -665,7 +681,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
     const tasks: Promise<void>[] = [];
     const first = entries[0]!.item;
     if (entries.every((entry) => entry.item.type_id === first.type_id)) {
-      tasks.push(loadLists(request, kind, first.type_id));
+      tasks.push(loadLists(request, kind, first.type_id), loadFill(request, kind, first));
     }
     const modules = selectedChargeModules();
     if (modules) {
@@ -882,6 +898,12 @@ export function useFitSlots(deps: FitSlotsDeps) {
         key: 'same-type',
       });
     }
+    if (fill.value?.added && fill.value.base === fit.value) {
+      options.push({
+        label: i18n.t('fitting.window.fillSlots', { count: fill.value.added }),
+        key: 'fill',
+      });
+    }
     options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
     if (mode.value === 'mobile' && menuSameType.value) {
       options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
@@ -954,6 +976,11 @@ export function useFitSlots(deps: FitSlotsDeps) {
     } else if (key === 'same-type') {
       selected.value = sameTypeSlots(menu.kind, menu.index);
       await showMenu(menu.kind, menu.index, menu.x, menu.y);
+    } else if (key === 'fill') {
+      const plan = fill.value;
+      if (plan && plan.base === fit.value) {
+        updateFit(() => plan.fit, 'fill slots');
+      }
     } else if (key === 'unfit') {
       updateFit(
         (current) =>

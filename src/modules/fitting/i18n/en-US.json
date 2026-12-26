@@ -319,7 +319,8 @@
       "groupAll": "Group All Weapons",
       "ungroupAll": "Ungroup All Weapons",
       "allSameType": "All of this type ({count})",
-      "showInfo": "Show Info"
+      "showInfo": "Show Info",
+      "fillSlots": "Fill empty slots ({count})"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -390,7 +391,8 @@
       "removeItem": "Remove bay item",
       "moveItem": "Move bay item",
       "removeCharge": "Remove charge",
-      "weaponGroups": "Weapon groups"
+      "weaponGroups": "Weapon groups",
+      "fillSlots": "Fill empty slots"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
