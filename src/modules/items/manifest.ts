@@ -3,6 +3,9 @@ import { defineModule } from '@/core/modules/manifest';
 import type { TypeTabDef } from '@/core/modules/typeTabs';
 import routes from './routes';
 
+/** 恒星、虫洞效应的恒星 */
+const STAR_GROUPS = [6, 995];
+
 /**
  * 3D 预览，只在本地开发时有（数据来自 scripts/model-preview 的开发服务器接口）。
  * 条件写在这里，正式构建会把整段连同预览代码一起去掉。
@@ -16,6 +19,16 @@ const previewTabs: TypeTabDef[] = import.meta.env.DEV
         component: () => import('./ui/tabs/PreviewTab.vue'),
         supported: async (ctx) =>
           Boolean(await (await import('./ui/preview/modelApi')).modelSubject(ctx.type.typeID)),
+      },
+      {
+        key: 'bodyPreview',
+        labelKey: 'types.tabs.preview',
+        order: 5,
+        component: () => import('./ui/preview/body/BodyTab.vue'),
+        supported: async (ctx) =>
+          STAR_GROUPS.includes(ctx.type.groupID) &&
+          Boolean(ctx.type.graphicID) &&
+          (await import('./ui/preview/modelApi')).hasBodies(),
       },
     ]
   : [];

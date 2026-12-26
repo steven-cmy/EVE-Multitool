@@ -331,6 +331,8 @@ interface ModelList {
   models: number[];
   licenses: Record<number, { ships: number[]; skin: number }>;
   names: Record<number, Localized>;
+  /** 能不能看恒星、行星和卫星 */
+  bodies?: boolean;
 }
 
 /** 三级战略巡洋舰能选的子系统 */
@@ -342,16 +344,21 @@ export interface ModelParts {
 
 let list: Promise<ModelList> | undefined;
 
-/** 这个物品预览什么；没有预览、读不到清单时是 undefined */
-export const modelSubject = async (typeID: number): Promise<ModelSubject | undefined> => {
-  list ??= request(`${BASE}/types.json`)
+const modelList = (): Promise<ModelList> =>
+  (list ??= request(`${BASE}/types.json`)
     .then((response) => response.json() as Promise<ModelList>)
     .catch((error) => {
       console.warn('[model preview] cannot read the model list:', error);
       list = undefined;
       return { models: [], licenses: {}, names: {} };
-    });
-  const { models, licenses, names } = await list;
+    }));
+
+/** 解码库装了没有：恒星、行星和卫星不分类型都能看 */
+export const hasBodies = async (): Promise<boolean> => (await modelList()).bodies === true;
+
+/** 这个物品预览什么；没有预览、读不到清单时是 undefined */
+export const modelSubject = async (typeID: number): Promise<ModelSubject | undefined> => {
+  const { models, licenses, names } = await modelList();
   if (models.includes(typeID)) return { ships: [{ id: typeID }] };
   const license = licenses[typeID];
   return license && { ...license, ships: license.ships.map((id) => ({ id, name: names[id] })) };

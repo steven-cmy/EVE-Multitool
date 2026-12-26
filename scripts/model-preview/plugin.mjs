@@ -6,6 +6,7 @@
  *   都可以带 `?skin=<skinID>`（换上涂装）和 `&parts=3122`（三级战略巡洋舰四个子系统位各用第几种外形）
  * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/<typeID>/parts.json`：能选的子系统
  * - `/__model/skies.json`：可以换的天空盒
+ * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方
  * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
  * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
  * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
@@ -15,6 +16,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildModels, MODEL_TABLES } from './models.mjs';
+import { bodyFile, isSkyBound, layersOf } from './bodies.mjs';
 import { createResources } from './resources.mjs';
 import { loadTables } from './sde.mjs';
 import { ballFile, ballOf, shrinkDds } from './balls.mjs';
@@ -92,9 +94,27 @@ export async function createModels(cacheDir) {
     const map = pattern && ballFile((await graphicOf(pattern))?.graphicFile);
     return ballOf(decodeBlack(body), map);
   };
+  /** 天体的配方；不是天体的返回 undefined */
+  const getBody = async (graphicID) => {
+    const file = bodyFile((await graphicOf(graphicID))?.graphicFile);
+    const body = file && (await resources.read(file));
+    if (!body) return undefined;
+    const { decodeBlack } = await load('decode.mjs');
+    const tree = decodeBlack(body);
+    const layers = layersOf(tree);
+    // 有些配方写着客户端里已经没有的贴图
+    for (const { maps } of layers) {
+      for (const [name, path] of Object.entries(maps)) {
+        if (!(await resources.has(path))) delete maps[name];
+      }
+    }
+    return { skyBound: isSkyBound(tree), layers };
+  };
+
   return {
     resources,
     getModels,
+    getBody,
     getSkins,
     getSkies,
     getSimple,
@@ -124,6 +144,7 @@ export async function createModels(cacheDir) {
       const shared = Object.values(licenses).flatMap(({ ships }) => (ships[1] ? ships : []));
       return {
         models: [...models.keys()],
+        bodies: true,
         licenses,
         // 一款涂装适用几艘船时，要让人选
         names: Object.fromEntries(shared.map((typeID) => [typeID, models.get(typeID).name])),
@@ -188,6 +209,12 @@ export function modelPreviewPlugin() {
               server.config.logger.error(`[model-preview] ${error?.stack ?? error}`),
             );
             send(req, res, 'application/json', JSON.stringify(types));
+            return;
+          }
+          if (url.pathname === '/body.json') {
+            const body = await models.getBody(Number(url.searchParams.get('graphic')));
+            if (body) send(req, res, 'application/json', JSON.stringify(body));
+            else fail(404, 'not a star, planet or moon');
             return;
           }
           if (url.pathname === '/skies.json') {

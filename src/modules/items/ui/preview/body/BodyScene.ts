@@ -1,0 +1,176 @@
+/** 恒星、行星、卫星的 3D 预览（three.js / WebGL）。亮的地方有泛光 */
+import {
+  ACESFilmicToneMapping,
+  HalfFloatType,
+  Matrix4,
+  Mesh,
+  Quaternion,
+  Spherical,
+  Vector2,
+  Vector3,
+  WebGLRenderTarget,
+} from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { readMesh } from '../effects';
+import { makeTexture, missingExtension } from '../textures';
+import { UnsupportedError } from '../unsupported';
+import { type BodyData, type BodyLayer, meshOf } from './bodyApi';
+import { OrbitView } from './OrbitView';
+import { BLACK, type LayerContext, levelsOf, WHITE } from './shading';
+import { HALO, STAR_SHADERS } from './star';
+
+const DEG = Math.PI / 180;
+
+/** 画不画这一层；黑洞外面那层是给画面扭曲用的，没有扭曲时只是一片红 */
+export const draws = ({ shader, group }: BodyLayer): boolean =>
+  shader in STAR_SHADERS && group !== 'Wobbler';
+
+/** 离镜头这么近的（客户端的坐标）是包着镜头的底色 */
+const NEARBY = 1000;
+const placeOf = (matrix: Matrix4) => new Vector3().setFromMatrixPosition(matrix);
+
+/** 画在天空里的天体在镜头的哪边、多远 */
+const skyCenter = (layers: readonly BodyLayer[]): Vector3 | undefined =>
+  layers
+    .map(({ facing, matrix }) => placeOf(new Matrix4().fromArray(facing ?? matrix)))
+    .find((place) => place.length() > NEARBY);
+const skyFrame = (center: Vector3): Matrix4 => {
+  const size = 1 / center.length();
+  return new Matrix4()
+    .makeScale(size, size, size)
+    .multiply(new Matrix4().makeTranslation(center.clone().negate()));
+};
+
+export class BodyScene extends OrbitView {
+  private readonly composer: EffectComposer;
+  private readonly bloom: UnrealBloomPass;
+  /** 正对镜头的 */
+  /** 画在天空里的底色，一直包着镜头 */
+  private readonly around: Mesh[] = [];
+  private readonly facing: { mesh: Mesh; at: Matrix4; inner: Matrix4 }[] = [];
+
+  constructor(host: HTMLElement, data: BodyData, onLost: () => void) {
+    super(host, onLost);
+    const { renderer, scene, camera } = this;
+    const missing = missingExtension(renderer, data.textures.values());
+    if (missing) {
+      this.dispose();
+      throw new UnsupportedError(`missing ${missing}`);
+    }
+    renderer.setClearColor(0x000000, 1);
+    renderer.toneMapping = ACESFilmicToneMapping;
+    this.composer = new EffectComposer(
+      renderer,
+      new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }),
+    );
+    this.bloom = new UnrealBloomPass(new Vector2(1, 1), 0.35, 0.6, 1);
+    this.composer.addPass(new RenderPass(scene, camera));
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    const from = data.recipe.skyBound ? skyCenter(data.recipe.layers) : undefined;
+    if (from) {
+      this.build(data, skyFrame(from));
+      // 客户端里镜头永远在原点；把天体挪到原点，镜头就在反方向的 1 处
+      this.start({
+        home: new Spherical().setFromVector3(from.clone().normalize().negate()),
+        distance: [0.35, 1.6],
+        swing: 0.45,
+      });
+      return;
+    }
+    this.build(data);
+    this.start({
+      home: new Spherical(3.1, 80 * DEG, 20 * DEG),
+      distance: [0.75, 12],
+    });
+  }
+
+  /** @param sky 画在天空里的：客户端的坐标 → 预览的坐标 */
+  private build({ recipe, meshes, textures }: BodyData, sky?: Matrix4): void {
+    const made = new Map<string, ReturnType<typeof makeTexture>>();
+    const context: LayerContext = {
+      time: this.time,
+      levels: (path) => levelsOf(path ? textures.get(path) : undefined),
+      texture: (path, fallback = 'black') => {
+        const image = path && textures.get(path);
+        if (!path || !image) return fallback === 'white' ? WHITE : BLACK;
+        const texture = made.get(path) ?? makeTexture(image);
+        made.set(path, texture);
+        return texture;
+      },
+    };
+    const ramp = recipe.layers.find(({ shader }) => shader === 'suncorona')?.maps.ColorRampMap;
+    recipe.layers.forEach((layer, i) => {
+      const { shader } = layer;
+      // 光晕自己没有颜色条，用日冕的
+      if (shader === 'sunflare' && ramp) layer.maps.ColorRampMap = ramp;
+      const geometry = readMesh(meshes.get(meshOf(layer))!, layer.area, layer.count);
+      const mesh = new Mesh(geometry, STAR_SHADERS[shader]!(layer, context));
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = layer.blend === 'solid' ? 0 : i + 1;
+      const inner = new Matrix4().fromArray(layer.matrix);
+      if (sky) {
+        this.scene.add(mesh);
+        const at = new Matrix4().fromArray(layer.facing ?? layer.matrix);
+        if (layer.facing) {
+          // 没写位置的在天体中间
+          const free = placeOf(at).length() < NEARBY;
+          at.premultiply(sky);
+          if (free) at.setPosition(0, 0, 0);
+          this.facing.push({ mesh, at, inner });
+        } else if (placeOf(at).length() < NEARBY) {
+          mesh.matrix.extractRotation(at).scale(new Vector3(50, 50, 50));
+          mesh.material.depthTest = false;
+          // 铺满整个画面的，照原样会盖住别的
+          (mesh.material.uniforms.uBrightness as { value: number }).value *= 0.4;
+          mesh.renderOrder = -1;
+          this.around.push(mesh);
+        } else {
+          mesh.matrix.multiplyMatrices(sky, at);
+        }
+        return;
+      }
+      if (shader === 'sunflare') {
+        this.facing.push({ mesh, at: new Matrix4().makeScale(HALO, HALO, HALO), inner });
+      } else if (shader === 'suntexturedflare') {
+        // 圆锥压平成一个圆，放在恒星中间
+        inner.premultiply(new Matrix4().makeScale(1, 1, 0));
+        this.facing.push({ mesh, at: new Matrix4(), inner });
+        mesh.material.depthTest = false;
+      } else if (layer.facing) {
+        this.facing.push({ mesh, at: new Matrix4().fromArray(layer.facing), inner });
+      } else {
+        mesh.matrix.copy(inner);
+      }
+      this.scene.add(mesh);
+    });
+  }
+
+  protected override prepare(): void {
+    for (const mesh of this.around) mesh.matrix.setPosition(this.camera.position);
+    const place = new Vector3();
+    const size = new Vector3();
+    for (const { mesh, at, inner } of this.facing) {
+      at.decompose(place, new Quaternion(), size);
+      mesh.matrix.compose(place, this.camera.quaternion, size).multiply(inner);
+    }
+  }
+
+  protected render(): void {
+    this.composer.render();
+  }
+
+  protected resized(width: number, height: number): void {
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer.setSize(width, height);
+  }
+
+  override dispose(): void {
+    this.composer?.dispose();
+    super.dispose();
+  }
+}
