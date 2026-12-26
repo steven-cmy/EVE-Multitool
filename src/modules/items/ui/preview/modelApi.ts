@@ -92,17 +92,30 @@ export interface HullLight {
   maxScale: number;
 }
 
+/** 一层火焰的颜色和噪声。频率的前三个数是空间里的，第四个乘速度；幅度分喷口处和末端 */
+export interface PlumeLayer {
+  color: Vec3;
+  speed: number;
+  frequency: Vec4;
+  start: Vec4;
+  end: Vec4;
+}
+
 export interface HullEngines {
-  /** `shape` 是喷口形状在图集里的编号 */
-  nozzles: { transform: number[]; shape: number; trail: boolean }[];
-  plume: [Vec3, Vec3];
+  /** `shapes` 是两层火焰的喷口形状在图集里的编号 */
+  nozzles: { transform: number[]; shapes: [number, number]; trail: boolean }[];
+  plume: [PlumeLayer, PlumeLayer];
   glow: { color: Vec3; size: number };
   halo: { color: Vec3; width: number; height: number };
   /** 跃迁时换成这些颜色 */
-  warp: { plume: [Vec3, Vec3]; glow: Vec3; halo: Vec3 };
+  warp: { plume: [PlumeLayer, PlumeLayer]; glow: Vec3; halo: Vec3 };
   trail: Vec3;
   shapes: string;
   shapeCount: number;
+  /** 两层火焰沿长度变化的渐变图，一种喷口形状一行 */
+  gradients: [string, string];
+  /** 立体噪声图 */
+  noise: string;
 }
 
 /** 徽标的全息投影 */
@@ -334,7 +347,9 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
       (part) => Object.values(part.textures) as string[],
     ),
     ...recipe.pattern.map((layer) => layer.texture),
-    ...(recipe.engines ? [recipe.engines.shapes] : []),
+    ...(recipe.engines
+      ? [recipe.engines.shapes, ...recipe.engines.gradients, recipe.engines.noise]
+      : []),
     ...Object.values(recipe.logos),
     ...(recipe.hologram
       ? [recipe.hologram.noise, recipe.hologram.pulse, recipe.hologram.lines]

@@ -7,6 +7,8 @@ export interface DdsImage {
   format: BlockFormat | 'rgba8';
   width: number;
   height: number;
+  /** 立体贴图有几层，各层在 `data` 里依次排 */
+  depth?: number;
   /** 从大到小 */
   mipmaps: DdsLevel[];
   /** 立方体贴图的六面（+x −x +y −y +z −z），每面各级；`mipmaps` 是第一面 */
@@ -58,6 +60,22 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
       [data[i], data[i + 2]] = [data[i + 2]!, data[i]!];
     }
     return { format: 'rgba8', width, height, mipmaps: [{ data, width, height }] };
+  }
+  // 没压缩的 24 位 BGR 立体贴图，只有噪声图是这样
+  if (view.getUint32(84, true) === 0 && view.getUint32(88, true) === 24) {
+    const height = view.getUint32(12, true);
+    const width = view.getUint32(16, true);
+    const depth = Math.max(1, view.getUint32(24, true));
+    const count = width * height * depth;
+    if (buffer.byteLength < 128 + count * 3 || view.getUint32(92, true) !== 0xff0000) {
+      throw new Error('unsupported uncompressed DDS');
+    }
+    const from = new Uint8Array(buffer, 128);
+    const data = new Uint8Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      data.set([from[i * 3 + 2]!, from[i * 3 + 1]!, from[i * 3]!, 255], i * 4);
+    }
+    return { format: 'rgba8', width, height, depth, mipmaps: [{ data, width, height }] };
   }
   const extended = fourCC === 'DX10';
   const format = extended ? DXGI[view.getUint32(128, true)] : FOUR_CC[fourCC];

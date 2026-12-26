@@ -61,7 +61,9 @@ const hull = {
 
 const race = {
   booster: {
-    shape0: { color: [15, 8, 5, 0] },
+    shape0: { color: [15, 8, 5, 0], noiseSpeed: 6, noiseFrequency: [1, 2, 3, 4] },
+    gradient0ResPath: 'res:/g0.dds',
+    gradient1ResPath: 'res:/g1.dds',
     warpShape0: { color: [9, 13, 12, 0] },
     glowScale: 10,
     trailColor: [9, 6, 3, 1],
@@ -117,19 +119,17 @@ describe('3D 预览的配方', () => {
   it('引擎：位置来自船体，颜色来自种族；没有喷口的船不画', () => {
     expect(recipe.engines).toMatchObject({
       nozzles: [
-        { transform: [1, 2, 3], shape: 3, trail: true },
-        { transform: [4], shape: 0, trail: false },
+        { transform: [1, 2, 3], shapes: [3, 0], trail: true },
+        { transform: [4], shapes: [0, 0], trail: false },
       ],
       plume: [
-        [15, 8, 5],
-        [0, 0, 0],
+        { color: [15, 8, 5], speed: 6, frequency: [1, 2, 3, 4], start: [0, 0, 0, 0] },
+        { color: [0, 0, 0], speed: 0, frequency: [1, 2, 3, 4] },
       ],
+      gradients: ['res:/g0.dds', 'res:/g1.dds'],
       glow: { size: 10 },
       warp: {
-        plume: [
-          [9, 13, 12],
-          [0, 0, 0],
-        ],
+        plume: [{ color: [9, 13, 12] }, { color: [0, 0, 0] }],
       },
       trail: [9, 6, 3],
       shapes: 'res:/shape.dds',

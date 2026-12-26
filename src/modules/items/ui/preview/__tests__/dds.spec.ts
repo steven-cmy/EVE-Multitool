@@ -41,6 +41,18 @@ describe('parseDds', () => {
     expect(image.mipmaps[0]!.data.byteOffset).toBe(148);
   });
 
+  it('立体的噪声图换成 RGBA，记下层数', () => {
+    const buffer = dds('', { width: 1, height: 1, levels: 0, body: 6 });
+    const view = new DataView(buffer);
+    view.setUint32(24, 2, true);
+    view.setUint32(88, 24, true);
+    view.setUint32(92, 0xff0000, true);
+    new Uint8Array(buffer).set([1, 2, 3, 4, 5, 6], 128);
+    const image = parseDds(buffer);
+    expect(image.depth).toBe(2);
+    expect([...image.mipmaps[0]!.data]).toEqual([3, 2, 1, 255, 6, 5, 4, 255]);
+  });
+
   it('没压缩的颜色条换成 RGBA', () => {
     const buffer = dds('', { width: 2, height: 1, levels: 1, body: 8 });
     const view = new DataView(buffer);
