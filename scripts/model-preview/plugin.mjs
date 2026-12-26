@@ -98,9 +98,10 @@ export async function createModels(cacheDir) {
   /** 恒星的镜头光晕 */
   const getFlare = async (sunFile) => {
     const file = flareFile(sunFile);
-    if (!file || !(await resources.has(file))) return undefined;
-    const { decodeBlack } = await import(DECODER);
-    return flareOf(decodeBlack(await need(file)));
+    const body = file && (await resources.has(file)) && (await resources.read(file));
+    if (!body) return undefined;
+    const { decodeBlack } = await load('decode.mjs');
+    return flareOf(decodeBlack(body));
   };
   /** 天体的配方；不是天体的返回 undefined */
   const getBody = async (graphicID) => {
