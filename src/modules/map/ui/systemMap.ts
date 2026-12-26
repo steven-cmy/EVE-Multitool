@@ -24,12 +24,10 @@ import {
   type Camera,
   type Vec3,
 } from '../domain/orbit';
-import { surfaceOf } from '../domain/bodySurface';
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
 import { loadSimpleModels, type SimpleModels, type SimplePart } from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
-import { BodyPainter } from './bodyPainter';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD } from '@/shared/orbit/pointer';
@@ -84,13 +82,11 @@ const PICK_RADIUS = 12;
 const MOON_ORBIT_MIN = 14;
 /** 最近能靠到多近：星门只有几公里大 */
 const MIN_DISTANCE = 1e4;
-/** 半径超过这么多像素就不画图标，画成球或外形 */
+/** 半径超过这么多像素就不画图标，画成球 */
 const BODY_FROM = 7;
 /** 空间站和星门、小行星带换成模型的大小：再小就看不清，图标更好认 */
 const MODEL_FROM = 12;
 const BELT_FROM = 40;
-/** 停下来多久之后重画一次细的 */
-const SETTLE_MS = 140;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
 
@@ -116,14 +112,10 @@ export class SystemMap {
   private reference?: number;
   private measured = '';
   private frame = 0;
-  private painter = new BodyPainter();
   /** 低精度模型；开发环境才有，第一次要画的时候才加载 */
   private models?: SimpleModels;
   private modelsAsked = false;
   private rocks = new Map<number, SimplePart[]>();
-  private lastDraw = -Infinity;
-  private settle?: ReturnType<typeof setTimeout>;
-  private settled = false;
   private flight?: { from: Camera; to: Camera; start: number };
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
@@ -615,24 +607,9 @@ export class SystemMap {
       return lead;
     });
     this.drawn.sort((a, b) => b.depth - a.depth);
-    const { right, up, forward } = cameraAxes(this.camera);
-    const now = performance.now();
-    const moving = !this.settled && now - this.lastDraw < SETTLE_MS;
-    this.settled = false;
-    this.lastDraw = now;
-    this.painter.begin(c, this.view, { right, up, toward: scale(forward, -1) }, moving);
     for (const item of this.drawn) {
       this.drawBehind(item);
       this.drawBody(item);
-    }
-    const { again, coarse } = this.painter.end();
-    if (again) this.requestDraw();
-    clearTimeout(this.settle);
-    if (coarse) {
-      this.settle = setTimeout(() => {
-        this.settled = true;
-        this.requestDraw();
-      }, SETTLE_MS);
     }
     this.drawMeasure(project, near);
     this.drawMarks();
@@ -689,6 +666,14 @@ export class SystemMap {
     });
   }
 
+  /** 恒星、行星、卫星：一个球加客户端里的低清贴图 */
+  private drawBall(item: Drawn, light: Vec3): boolean {
+    const { look } = item.body;
+    if (!look) return false;
+    const part = { graphicID: look.recipe, ball: { pattern: look.pattern } };
+    return this.drawModel(item, [part], 1, light);
+  }
+
   private drawBody(item: Drawn) {
     const c = this.context;
     const { body, x, y } = item;
@@ -712,18 +697,14 @@ export class SystemMap {
         c.beginPath();
         c.arc(x, y, core * 0.95, 0, Math.PI * 2);
         c.fill();
-      } else if (body.kind === 'star' && core > 9) {
-        this.painter.sphere(body.id, 'star', x, y, core, undefined, color);
       }
       item.size = core;
+      if (body.kind === 'star' && core > 9) this.drawBall(item, [0, 0, 1]);
       return;
     }
     // 恒星在原点
     const light = scale(body.position, -1 / (length(body.position) || 1));
-    const surface = surfaceOf(body);
-    if (surface && item.size > BODY_FROM) {
-      if (this.painter.sphere(body.id, surface, x, y, item.size, light)) return;
-    }
+    if (item.size > BODY_FROM && this.drawBall(item, light)) return;
     if ((body.kind === 'station' || body.kind === 'gate') && item.size > MODEL_FROM) {
       const { graphicID, radius } = body.model ?? {};
       if (graphicID && radius && this.drawModel(item, [{ graphicID }], radius, light)) return;
@@ -735,7 +716,7 @@ export class SystemMap {
     }
     const icon = this.icons.get(body.kind);
     if ((body.kind === 'planet' || body.kind === 'moon') && item.size > BODY_FROM) {
-      // 花纹还没算好：先画单色的，向着恒星的一面亮
+      // 没有贴图、还没下载完：画单色的，向着恒星的一面亮
       const { right, up } = cameraAxes(this.camera);
       const shift = item.size * 0.65;
       const [lx, ly] = [x + dot(light, right) * shift, y - dot(light, up) * shift];
@@ -881,7 +862,6 @@ export class SystemMap {
     this.disposed = true;
     this.models?.dispose();
     cancelAnimationFrame(this.frame);
-    clearTimeout(this.settle);
     this.observer.disconnect();
     this.detach();
     this.container.removeEventListener('keydown', this.keyDown);

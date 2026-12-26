@@ -5,7 +5,8 @@
  * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
  * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/skies.json`：可以换的天空盒
  * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
- * - `/__model/file?path=res:/…dds`：贴图；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
+ * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
+ * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -15,6 +16,7 @@ import { backdropOf, previewNebula } from './backdrop.mjs';
 import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
 import { buildRecipe, materialNames, variantPath, visibleGroups } from './recipe.mjs';
 import { createResources } from './resources.mjs';
+import { ballFile, ballOf, shrinkDds } from './balls.mjs';
 import { buildSimple } from './simple.mjs';
 import { buildSkies } from './skies.mjs';
 import { loadSkins, loadTables } from './skins.mjs';
@@ -148,7 +150,7 @@ function createModels(cacheDir) {
   /** 低精度模型，按 graphicID；只有势力配方拼出来的那些才有 */
   let graphics;
   const simple = new Map();
-  const getSimple = async (graphicID) => {
+  const graphicOf = async (graphicID) => {
     graphics ??= loadTables(cacheDir, ['graphics']).then(
       (tables) => new Map(tables.graphics.map((row) => [row.graphicID, row])),
     );
@@ -156,7 +158,10 @@ function createModels(cacheDir) {
       graphics = undefined;
       throw error;
     });
-    const row = graphic.get(graphicID);
+    return graphic.get(graphicID);
+  };
+  const getSimple = async (graphicID) => {
+    const row = await graphicOf(graphicID);
     if (!row?.sofHullName) return undefined;
     if (!simple.has(graphicID)) {
       const job = import(DECODER)
@@ -169,12 +174,20 @@ function createModels(cacheDir) {
     }
     return simple.get(graphicID);
   };
+  const getBall = async (graphicID, pattern) => {
+    const file = ballFile((await graphicOf(graphicID))?.graphicFile);
+    if (!file) return undefined;
+    const { decodeBlack } = await import(DECODER);
+    const map = pattern && ballFile((await graphicOf(pattern))?.graphicFile);
+    return ballOf(decodeBlack(await need(file)), map);
+  };
 
   return {
     resources,
     getSkins,
     getSkies,
     getSimple,
+    getBall,
     /** 解码结果留在内存里；失败的不留，下次重试 */
     get(typeID, skinID) {
       const key = `${typeID}:${skinID ?? ''}`;
@@ -258,7 +271,8 @@ export function modelPreviewPlugin() {
             const name = url.searchParams.get('path') ?? '';
             const body = /\.dds$/i.test(name) ? await models.resources.read(name) : undefined;
             if (body) {
-              send(req, res, 'application/octet-stream', body);
+              const max = Number(url.searchParams.get('max'));
+              send(req, res, 'application/octet-stream', max ? shrinkDds(body, max) : body);
             } else {
               fail(404, `not in the client resource list: ${name}`);
             }
@@ -274,6 +288,14 @@ export function modelPreviewPlugin() {
             } else {
               fail(404, `not in the client resource list: ${name}`);
             }
+            return;
+          }
+          const ball = /^\/ball\/(\d+)\.json$/.exec(url.pathname);
+          if (ball) {
+            const pattern = Number(url.searchParams.get('pattern')) || undefined;
+            const found = await models.getBall(Number(ball[1]), pattern);
+            if (found) send(req, res, 'application/json', JSON.stringify(found));
+            else fail(404, 'no texture');
             return;
           }
           const low = /^\/simple\/(\d+)\.(json|bin)$/.exec(url.pathname);

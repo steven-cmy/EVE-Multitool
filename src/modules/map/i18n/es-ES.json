@@ -408,7 +408,7 @@
       "loading": "Cargando cuerpos celestes…",
       "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
       "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
-      "notShown": "Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran. Las superficies de los cuerpos celestes están simplificadas y no coinciden con su aspecto en el juego.",
+      "notShown": "Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
       "options": "Opciones de visualización",
       "here": "Abrir el sistema donde está tu personaje",
       "tabs": {
