@@ -31,6 +31,17 @@
       aria-hidden="true"
     >
       <defs>
+        <!-- 黑圈内沿的浅色细线：取 fittingbase_basecircle 形状的边（含四处缺口） -->
+        <filter id="ring-edge" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse">
+          <feMorphology in="SourceAlpha" operator="erode" radius="0.35" result="inner" />
+          <feComposite in="SourceAlpha" in2="inner" operator="out" result="edge" />
+          <feFlood flood-color="#c8d4dc" flood-opacity="0.24" />
+          <feComposite in2="edge" operator="in" />
+        </filter>
+        <!-- 只留内沿，外沿的边裁掉 -->
+        <clipPath id="ring-edge-clip">
+          <circle cx="50" cy="50" :r="geo.edgeClip" />
+        </clipPath>
         <radialGradient id="ring-disc" cx="50%" cy="46%" r="60%">
           <stop offset="0%" class="disc-stop-0" />
           <stop offset="55%" class="disc-stop-1" />
@@ -77,6 +88,16 @@
         :height="geo.base"
         class="ring-base"
       />
+      <g clip-path="url(#ring-edge-clip)" class="ring-edge">
+        <image
+          :href="edgeUrl"
+          :x="50 - geo.base / 2"
+          :y="50 - geo.base / 2"
+          :width="geo.base"
+          :height="geo.base"
+          filter="url(#ring-edge)"
+        />
+      </g>
 
       <!-- 这艘船没有的槽位位置：游戏里留着很浅的占位格 -->
       <path
@@ -649,8 +670,11 @@ const geo = {
   black: (214 / 232) * RIM,
   /** 环底贴图 512 像素，外沿线在半径 232 像素处 */
   base: (512 / 232) * RIM,
+  /** 半径 214 和 230 像素之间的圆：裁掉黑圈外沿 */
+  edgeClip: (224 / 232) * RIM,
 };
 const baseUrl = clientArtUrl('fittingbase');
+const edgeUrl = clientArtUrl('fittingbase_basecircle');
 
 /** 画布单位 → 容器百分比 */
 const pct = (value: number): number => ((value + 3) * 100) / BOX;
@@ -1731,6 +1755,10 @@ const onRingClick = (event: MouseEvent) => {
   fill: rgba(0, 0, 0, 0.1);
   stroke: rgba(190, 215, 235, 0.09);
   stroke-width: 0.2;
+  pointer-events: none;
+}
+
+.ring-edge {
   pointer-events: none;
 }
 
