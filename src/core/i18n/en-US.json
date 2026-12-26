@@ -342,6 +342,10 @@
     "hint": "View on the solar system map; right-click: set as in-game destination",
     "hintStarMap": "View on the star map; right-click: set as in-game destination"
   },
+  "fullView": {
+    "enter": "Fullscreen",
+    "exit": "Exit fullscreen"
+  },
   "outbound": {
     "title": "Open external website",
     "text": "This link leads to a website outside this site, and its content has not been checked. Do not enter your account name or password on websites you do not trust.",

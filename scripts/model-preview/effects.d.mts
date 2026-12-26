@@ -1,4 +1,8 @@
-import type { EffectState, ModelIntro } from '../../src/modules/items/ui/preview/modelApi';
+import type {
+  ModelEffects,
+  ModelIntro,
+  ModelRig,
+} from '../../src/modules/items/ui/preview/modelApi';
 
 type Source = Record<string, unknown>;
 type Vector = readonly number[];
@@ -16,7 +20,8 @@ export function effectsOf(
   hull: Source,
   faction: Source,
   groups: Set<string>,
-): { still: EffectState; moving: EffectState };
+  clips?: ModelRig['clips'],
+): Omit<ModelEffects, 'profiles'>;
 export const INTRO_FILE: string;
 export function introOf(rig: Source): ModelIntro | undefined;
 export function lightProfile(dds: Buffer): number[];

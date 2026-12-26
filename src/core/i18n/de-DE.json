@@ -342,6 +342,10 @@
     "hint": "Auf der Sonnensystemkarte ansehen; Rechtsklick: als Ziel im Spiel setzen",
     "hintStarMap": "Auf der Sternenkarte ansehen; Rechtsklick: als Ziel im Spiel setzen"
   },
+  "fullView": {
+    "enter": "Vollbild",
+    "exit": "Vollbild beenden"
+  },
   "outbound": {
     "title": "Externe Website öffnen",
     "text": "Dieser Link führt zu einer Website außerhalb dieser Seite, deren Inhalt nicht geprüft wurde. Gib Kontonamen und Passwort nicht auf Websites ein, denen du nicht vertraust.",

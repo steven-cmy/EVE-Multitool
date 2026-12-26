@@ -248,6 +248,7 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
       const logo = faction.logoSet?.[decal.logoType === 1 ? 'Secondary' : 'Primary'];
       return {
         name: decal.name ?? '',
+        bone: decal.boneIndex ?? 0,
         kind,
         position: decal.position ?? [0, 0, 0],
         rotation: decal.rotation ?? [0, 0, 0, 1],
@@ -282,6 +283,7 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
     lights: shown(hull.spriteSets)
       .flatMap((set) => set.items ?? [])
       .map((item) => ({
+        bone: item.boneIndex ?? 0,
         position: item.position ?? [0, 0, 0],
         color: colorOf(faction, item.colorType).map((v) => v * (item.intensity ?? 1)),
         blinkRate: item.blinkRate ?? 0.1,
@@ -300,6 +302,7 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
       .map((banner) => ({
         kind: BANNER_KIND[banner.usage],
         name: banner.name ?? '',
+        bone: banner.boneIndex ?? 0,
         position: banner.position ?? [0, 0, 0],
         rotation: banner.rotation ?? [0, 0, 0, 1],
         scaling: banner.scaling ?? [1, 1, 1],

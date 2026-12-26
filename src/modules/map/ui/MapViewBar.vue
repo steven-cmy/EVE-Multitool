@@ -28,7 +28,7 @@
       >
         {{ mode === '2d' ? '2D' : '3D' }}
       </button>
-      <FullButton v-model="full" />
+      <FullButton v-model="full" data-test="map-full" />
     </div>
   </div>
 </template>
@@ -40,8 +40,8 @@ import { getCharacterLocation } from '@/core/esi/location';
 import { SCOPE_LOCATION } from '@/core/esi/scopes';
 import { useAuth, useAuthResume } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
+import FullButton from '@/shared/hud/FullButton.vue';
 import type { MapMode } from '@/shared/route/types';
-import FullButton from './FullButton.vue';
 import HudButton from './HudButton.vue';
 import MapCompass from './MapCompass.vue';
 
