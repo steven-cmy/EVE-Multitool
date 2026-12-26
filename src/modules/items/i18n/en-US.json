@@ -101,7 +101,9 @@
     },
     "preview": {
       "label": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus, double-click to reset",
-      "note": "Left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus there, double-click to reset. The model, textures and nebula come from the EVE client. Materials, lighting and engine trails are approximate and differ from the game. Logos are those of the active character’s corporation and alliance, or the default ones if there is none. The number of kill marks is an example and can be changed.",
+      "note": "Left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus there, double-click to reset. The model, textures and nebula come from the EVE client. Materials, lighting and engine trails are approximate and differ from the game. Logos are those of the active character’s corporation and alliance, or the default ones if there is none. The number of kill marks is an example and can be changed. SKINs are recreated from client data for colors and patterns, without animated effects.",
+      "skin": "SKIN",
+      "noSkin": "Default",
       "killmark": "Kill marks",
       "kills": "Number of kills",
       "corporation": "Corporation logo",

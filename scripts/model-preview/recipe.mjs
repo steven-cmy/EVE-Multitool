@@ -79,6 +79,29 @@ function enginesOf(hull, race) {
   };
 }
 
+/**
+ * 徽标的全息投影：干扰纹、从上往下的亮带、横向扫描线三张贴图，和颜色、缩放、移动速度。
+ * 都取自通用配方的徽标着色器设置。
+ */
+function hologramOf(shader) {
+  const values = Object.fromEntries(
+    (shader?.defaultParameters ?? []).map((p) => [p.name, p.value]),
+  );
+  const { layer1, layer2, mask } = texturesOf(shader?.defaultTextures);
+  if (!layer1 || !layer2 || !mask) return undefined;
+  const four = (value, fallback) => Array.from(value ?? fallback).slice(0, 4);
+  return {
+    noise: layer1,
+    pulse: layer2,
+    lines: mask,
+    noiseScale: four(values.Layer1Transform, [1, 1, 0, 0]),
+    pulseScale: four(values.Layer2Transform, [1, 1, 0, 0]),
+    // 前两个数是干扰纹、后两个数是亮带每秒移动多少
+    scroll: four(values.LayerScroll, [0, 0, 0, 0]),
+    color: rgb(values.Color ?? [1, 1, 1]),
+  };
+}
+
 /** 贴图列表 → { 名称: 路径 }；名称去掉 Map 后缀和贴花的 Decal 前缀 */
 const texturesOf = (list) =>
   Object.fromEntries(
@@ -92,19 +115,67 @@ const texturesOf = (list) =>
   );
 
 /**
- * 默认看得见的部件：没写分组的、primary，加上势力开放的分组。
- * 警用涂装、活动装饰等分组不在其中。
+ * 看得见的部件：势力开放的分组。没写分组的部件属于 primary，
+ * 有的势力（例如警用涂装）不开放 primary，换成自己的一套。
  */
 export function visibleGroups(faction) {
   const groups = (faction.visibilityGroupSet?.visibilityGroups ?? []).map((entry) => entry.str);
-  return new Set(['', 'primary', ...groups]);
+  return new Set(groups.length > 0 ? groups : ['primary']);
 }
 
-/** 某个分区四种材质的名称：分区自己的优先，没写的用主分区的 */
-export function areaMaterials(faction, areaType) {
-  const own = faction.areaTypes?.[AREA_TYPES[areaType ?? 0]] ?? {};
+/**
+ * 某个分区四种材质的名称：涂装指定的优先（分区可以按位屏蔽，例如玻璃全部屏蔽），
+ * 然后是势力配方里分区自己的，没写的用主分区的。
+ */
+export function areaMaterials(faction, area, look) {
+  const own = faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]] ?? {};
   const base = faction.areaTypes?.Primary ?? {};
-  return [1, 2, 3, 4].map((n) => own[`material${n}`] ?? base[`material${n}`]);
+  return [0, 1, 2, 3].map((n) => {
+    const blocked = ((area.blockedMaterials ?? 0) >> n) & 1;
+    const name = `material${n + 1}`;
+    return (blocked ? undefined : look?.materials[n]) ?? own[name] ?? base[name];
+  });
+}
+
+/** 图案两层的材质名称：涂装没写时用势力配方里的 */
+const patternMaterials = (faction, look) => [
+  look?.patternMaterials[0] ?? faction.defaultPatternLayer1MaterialName,
+  look?.patternMaterials[1] ?? faction.defaultPatternLayer2MaterialName,
+];
+
+const WRAP = ['repeat', 'clamp', 'border'];
+
+/** 图案：每层一张黑白图，按船体各自的位置投上去，白的地方换成另一种材质。最多两层 */
+function patternOf(hull, faction, materials, look, pattern) {
+  const at = pattern?.projections?.find((entry) => entry.name === hull.name);
+  if (!at) return [];
+  const names = patternMaterials(faction, look);
+  return [
+    [pattern.layer1, at.transformLayer1],
+    [pattern.layer2, at.transformLayer2],
+  ].flatMap(([layer, transform]) => {
+    if (!layer?.textureResFilePath || !transform) return [];
+    const source = layer.materialSource ?? 0;
+    const material = materials[names[source - 4]];
+    if (source >= 4 && !material) return [];
+    return {
+      texture: layer.textureResFilePath,
+      position: transform.position ?? [0, 0, 0],
+      rotation: transform.rotation ?? [0, 0, 0, 1],
+      scaling: transform.scaling ?? [1, 1, 1],
+      mirrored: transform.isMirrored ?? false,
+      wrap: [WRAP[layer.projectionTypeU ?? 0], WRAP[layer.projectionTypeV ?? 0]],
+      // 0 到 3 是船体自己的四种材质
+      material: source >= 4 ? materialValues(material) : source,
+      targets: [1, 2, 3, 4].map((n) => ((layer[`isTargetMtl${n}`] ?? true) ? 1 : 0)),
+    };
+  });
+}
+
+/** 有的涂装换用子目录里的贴图：`mf4/mf4_t1_m.dds` → `mf4/navy/mf4_t1_navy_m.dds` */
+export function variantPath(file, folder) {
+  if (!folder || folder.toLowerCase() === 'none') return file;
+  return file.replace(/([^/]*)(_[^_/]*)$/, `${folder}/$1_${folder}$2`);
 }
 
 /** 材质配方 → 着色要用的四个量 */
@@ -119,9 +190,9 @@ export function materialValues(material) {
 }
 
 /** 这艘船用到的全部材质名称 */
-export function materialNames(hull, faction) {
-  const names = (hull.opaqueAreas ?? []).flatMap((area) => areaMaterials(faction, area.areaType));
-  return [...new Set(names.filter(Boolean))];
+export function materialNames(hull, faction, look) {
+  const names = (hull.opaqueAreas ?? []).flatMap((area) => areaMaterials(faction, area, look));
+  return [...new Set([...names, ...patternMaterials(faction, look)].filter(Boolean))];
 }
 
 /** 贴花所贴的面：每级精细度一份，取和船体模型同一级（最高一级）的 */
@@ -134,11 +205,19 @@ const decalIndices = (decal) => {
  * @param hull 船体配方
  * @param faction 势力配方
  * @param materials 材质名称 → 材质配方
- * @param scene 种族配方、星云名称和默认徽标
+ * @param scene 种族配方、星云名称、通用配方；换了涂装时还有涂装和它的图案配方
  */
-export function buildRecipe(hull, faction, materials, { race, nebula, logos }) {
+export function buildRecipe(hull, faction, materials, { race, nebula, generic, look, pattern }) {
   const groups = visibleGroups(faction);
-  const shown = (sets) => (sets ?? []).filter((set) => groups.has(set.visibilityGroup ?? ''));
+  const layers = patternOf(hull, faction, materials, look, pattern);
+  // 玻璃、帆板的着色器不接图案
+  const patterned = new Set(
+    (generic.areaShaders ?? [])
+      .filter((entry) => entry.defaultTextures?.some(({ name }) => name.startsWith('PatternMask')))
+      .map((entry) => entry.shader),
+  );
+  const shown = (sets) =>
+    (sets ?? []).filter((set) => groups.has(set.visibilityGroup ?? 'primary'));
   const decals = shown(hull.decalSets)
     .flatMap((set) => set.items ?? [])
     .filter((decal) => DECAL_KIND[decal.usage ?? 0])
@@ -166,9 +245,8 @@ export function buildRecipe(hull, faction, materials, { race, nebula, logos }) {
       count: area.count ?? 1,
       type: AREA_TYPES[area.areaType ?? 0] ?? 'Primary',
       heat: /heat/i.test(area.shader ?? ''),
-      materials: areaMaterials(faction, area.areaType).map((name) =>
-        materialValues(materials[name]),
-      ),
+      patterned: patterned.has(area.shader),
+      materials: areaMaterials(faction, area, look).map((name) => materialValues(materials[name])),
       glow: colorOf(
         faction,
         faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]]?.colorType ??
@@ -177,6 +255,7 @@ export function buildRecipe(hull, faction, materials, { race, nebula, logos }) {
       ),
       textures: texturesOf(area.textures),
     })),
+    pattern: layers,
     decals,
     lights: shown(hull.spriteSets)
       .flatMap((set) => set.items ?? [])
@@ -191,7 +270,8 @@ export function buildRecipe(hull, faction, materials, { race, nebula, logos }) {
     engines: enginesOf(hull, race),
     // 完整的一张 25 MB，用 1.5 MB 的低清版
     sky: `res:/dx9/scene/universe/${nebula}_cube_lowdetail.dds`,
-    logos,
+    logos: { corporation: generic.resPathDefaultCorp, alliance: generic.resPathDefaultAlliance },
+    hologram: hologramOf(generic.bannerShader),
     banners: shown(hull.bannerSets)
       .flatMap((set) => set.banners ?? [])
       .filter((banner) => BANNER_KIND[banner.usage ?? 3])

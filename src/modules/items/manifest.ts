@@ -14,7 +14,8 @@ const previewTabs: TypeTabDef[] = import.meta.env.DEV
         labelKey: 'types.tabs.preview',
         order: 5,
         component: () => import('./ui/tabs/PreviewTab.vue'),
-        supported: async (ctx) => (await import('./ui/preview/modelApi')).hasModel(ctx.type.typeID),
+        supported: async (ctx) =>
+          Boolean(await (await import('./ui/preview/modelApi')).modelTarget(ctx.type.typeID)),
       },
     ]
   : [];
@@ -43,7 +44,10 @@ export default defineModule({
       supported: async (ctx) => {
         try {
           const { loadVariationIndex, variationsOf } = await import('@/core/sde/variations');
-          return variationsOf(await loadVariationIndex(), ctx.type.typeID, ctx.showUnpublished).length > 0;
+          return (
+            variationsOf(await loadVariationIndex(), ctx.type.typeID, ctx.showUnpublished).length >
+            0
+          );
         } catch (error) {
           // 多数物品没有衍生型，索引读不到时不显示，免得每个物品都多一个空标签
           console.error('[type tabs] cannot read type-variations.json, hiding the tab:', error);

@@ -1,7 +1,7 @@
 /**
  * 舰船的 3D 预览（three.js / WebGL）。操作和星图一致：左键旋转、右键平移、滚轮往指针处缩放
  * （向下滚是放大）；点船体表面把视点移到那里，双击复位。
- * 画面有变化才重画；有会闪的航行灯或尾焰时每秒画约 30 帧，看不见画布时停下。
+ * 画面有变化才重画；有会闪的航行灯、尾焰或全息投影时每秒画约 30 帧，看不见画布时停下。
  */
 import {
   ACESFilmicToneMapping,
@@ -47,11 +47,13 @@ import type { BlockFormat, DdsImage } from './dds';
 import { engineGroup } from './engines';
 import {
   decalMaterial,
+  hologramUniforms,
   hullMaterial,
   killmarkMaterial,
   lightMaterial,
   logoMaterial,
   type MarkKind,
+  type MarkUniforms,
   placementMatrix,
 } from './materials';
 import type { HullBanner, ModelData } from './modelApi';
@@ -92,12 +94,20 @@ interface Spot {
   at: Vector3;
   facing: Vector3;
   size: number;
+  /** 图案的上方 */
+  up?: Vector3;
 }
 
-interface Mark {
+interface Mark extends MarkUniforms {
   group: Group;
   spots: Spot[];
-  boost: { value: number };
+}
+
+/** 镜头的位置，换涂装后接着用 */
+export interface SceneView {
+  offset: Spherical;
+  target: Vector3;
+  locked?: Vector3;
 }
 
 /** 可以开关的部分 */
@@ -147,6 +157,7 @@ export class ModelScene {
     private readonly host: HTMLElement,
     data: ModelData,
     private readonly onLost: () => void,
+    view?: SceneView,
   ) {
     try {
       this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -220,7 +231,17 @@ export class ModelScene {
     });
     this.seen.observe(host);
     this.fit();
-    this.place(this.homeView(), this.bounds.center);
+    this.place(view?.offset ?? this.homeView(), view?.target ?? this.bounds.center);
+    this.lock(view?.locked);
+  }
+
+  view(): SceneView {
+    const { target } = this.controls;
+    return {
+      offset: new Spherical().setFromVector3(this.camera.position.clone().sub(target)),
+      target: target.clone(),
+      locked: this.locked,
+    };
   }
 
   private build(data: ModelData): void {
@@ -264,17 +285,18 @@ export class ModelScene {
       for (const range of recipe.geometry.areas.slice(area.index, area.index + area.count)) {
         hull.addGroup(range.start * 3, range.count * 3, materials.length);
       }
-      materials.push(hullMaterial(area, lookup));
+      materials.push(hullMaterial(area, recipe.pattern, lookup));
     }
     const ship = new Mesh(hull, materials);
     this.hull = ship;
     this.scene.add(ship);
 
+    const hologram = hologramUniforms(recipe.hologram, lookup, this.time, this.still);
     const base = recipe.areas[0]!;
     for (const decal of recipe.decals) {
       const geometry = share(new BufferAttribute(Uint32Array.from(decal.indices), 1));
       if (decal.kind === 'killmark') {
-        this.addMark('killmark', geometry, decalSpot(decal, attributes), (mark) =>
+        this.addMark('killmark', hologram, geometry, decalSpot(decal, attributes), (mark) =>
           killmarkMaterial(decal, lookup, this.kills, mark),
         );
       } else {
@@ -290,9 +312,14 @@ export class ModelScene {
         at: new Vector3().setFromMatrixPosition(matrix),
         facing,
         size: Math.max(banner.scaling[0], banner.scaling[1]),
+        up: new Vector3(0, 1, 0).transformDirection(matrix),
       };
-      this.addMark(banner.kind, new PlaneGeometry(1, 1).applyMatrix4(matrix), spot, (mark) =>
-        logoMaterial(this.logos[banner.kind], mirrored, mark),
+      this.addMark(
+        banner.kind,
+        hologram,
+        new PlaneGeometry(1, 1).applyMatrix4(matrix),
+        spot,
+        (mark) => logoMaterial(this.logos[banner.kind], mirrored, mark),
       );
     }
     for (const kind of ['corporation', 'alliance'] as const) {
@@ -324,13 +351,14 @@ export class ModelScene {
 
   private addMark(
     kind: MarkKind,
+    hologram: MarkUniforms['hologram'],
     geometry: BufferGeometry,
     spot: Spot,
     material: (mark: Mark) => Material,
   ): void {
     let mark = this.marks.get(kind);
     if (!mark) {
-      mark = { group: new Group(), spots: [], boost: { value: 1 } };
+      mark = { group: new Group(), spots: [], boost: { value: 1 }, hologram };
       this.marks.set(kind, mark);
       this.scene.add(mark.group);
     }
@@ -382,8 +410,8 @@ export class ModelScene {
     if (part === 'sky') {
       this.sky.visible = on;
       this.scene.environment = this.environments[on ? 'sky' : 'studio'].texture;
-      this.scene.environmentIntensity = on ? SKY_REFLECTION : 0.7;
-      this.sun.intensity = on ? 6 : 2.5;
+      this.scene.environmentIntensity = on ? SKY_REFLECTION : 1.1;
+      this.sun.intensity = on ? 6 : 3.5;
     } else {
       const group = part === 'engines' ? this.engines : this.marks.get(part)?.group;
       if (group) group.visible = on;
@@ -430,7 +458,8 @@ export class ModelScene {
     // 朝正上或正下的，斜着看，才分得清船头船尾
     if (Math.sin(view.phi) < 0.5) {
       view.phi = view.phi < Math.PI / 2 ? Math.PI / 6 : (Math.PI * 5) / 6;
-      view.theta = MathUtils.degToRad(HOME.azimuth);
+      // 从图案的下方看过去，徽标才是正的
+      view.theta = spot.up ? Math.atan2(-spot.up.x, -spot.up.z) : MathUtils.degToRad(HOME.azimuth);
     }
     this.endFlash();
     if (!this.still) this.flash = { mark, start: performance.now() };
@@ -583,7 +612,9 @@ export class ModelScene {
       this.lights.uniforms.uPixels!.value = height / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
       this.renderer.render(this.scene, this.camera);
     }
-    const moving = this.blinking || this.flash || (!this.still && this.engines?.visible);
+    const projecting = [...this.marks.values()].some((mark) => mark.group.visible);
+    const moving =
+      this.blinking || this.flash || (!this.still && (this.engines?.visible || projecting));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }
