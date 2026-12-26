@@ -54,6 +54,7 @@ describe('模块清单', () => {
     expect(getTypeTabs().map((t) => t.key)).toEqual([
       // 只在开发环境有，测试也算开发环境
       'preview',
+      'bodyPreview',
       'variations',
       'usedBy',
       'usedWith',
