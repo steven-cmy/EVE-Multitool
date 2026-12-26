@@ -87,6 +87,7 @@
       "hull": "Structure resistances"
     },
     "tabs": {
+      "variations": "Variations",
       "usedBy": "Used by",
       "usedWith": "Used with",
       "refinesInto": "Reprocesses into",
@@ -203,6 +204,12 @@
       "scrap": "It is reprocessed with the @.official:{'official.scrapmetalProcessing'} skill, at 55% at most.",
       "gas": "Compressed gas is decompressed, not reprocessed; some gas is lost in the process.",
       "open": "Open in the reprocessing tool"
+    },
+    "blueprint": {
+      "original": "Blueprint original",
+      "copy": "Blueprint copy",
+      "unknown": "Not confirmed",
+      "note": "BPO is shown when NPC corporations sell the original or public contracts offer one. BPC is shown when the original can be copied, the blueprint can be invented, an LP store offers it, or public contracts offer a copy. Public contracts count from 3 contracts up. A missing label only means no evidence was found, not that the blueprint does not exist."
     }
   },
   "browse": {

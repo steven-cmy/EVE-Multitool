@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { getMarketStats, getUniverseOrders, type MarketStats } from '@/core/capabilities/prices';
 import { isGlobalMarketType } from '@/core/capabilities/prices/globalMarket';
-import { getVariantIds } from '@/core/sde/fittingIndex';
+import { getVariantIds } from '@/core/sde/variations';
 import { getType, getTypeDogma, pickLocale, pickText, type SdeType } from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';

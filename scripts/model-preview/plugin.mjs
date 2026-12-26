@@ -8,11 +8,13 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildRecipe, materialNames } from './recipe.mjs';
 import { createResources } from './resources.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
+/** 用算出来的地址导入：写成字面量会被打包进 vite 配置，没装解码库时配置就读不进来 */
+const DECODER = pathToFileURL(path.join(HERE, 'decode.mjs')).href;
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 
 /**
@@ -40,7 +42,7 @@ function createModels(cacheDir) {
 
   async function build(typeID) {
     const { hull: hullName, faction: factionName, race: raceName, nebula } = MODELS.get(typeID);
-    const { decodeBlack, decodeGeometry } = await import('./decode.mjs');
+    const { decodeBlack, decodeGeometry } = await import(DECODER);
     const black = async (folder, name) =>
       decodeBlack(await need(`${FACTORY}/${folder}/${name}.black`));
     const [hull, faction, race, generic] = await Promise.all([

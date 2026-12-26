@@ -56,6 +56,16 @@
                   />
                 </h2>
                 <div class="details-tools">
+                  <n-radio-group
+                    v-if="blueprint.canSwitch.value"
+                    :value="blueprint.kind.value"
+                    size="small"
+                    name="blueprint-kind"
+                    @update:value="blueprint.choose"
+                  >
+                    <n-radio-button value="bp" :title="$t('types.blueprint.original')">BPO</n-radio-button>
+                    <n-radio-button value="bpc" :title="$t('types.blueprint.copy')">BPC</n-radio-button>
+                  </n-radio-group>
                   <n-button v-if="isShip" size="small" tag="a" :href="fittingLink" target="_blank" rel="noopener">
                     {{ $t('types.openInFitting') }}
                   </n-button>
@@ -128,7 +138,7 @@
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
 import { useRepresentatives } from '@/modules/items/ui/browse/useRepresentatives';
 import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
-import { computed, ref, shallowRef, toRef, watch } from 'vue';
+import { computed, provide, ref, shallowRef, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getGroup,
@@ -153,6 +163,8 @@ import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
 import MarketGroupItem, { type GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
 import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
 import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
+import { BLUEPRINT_KIND, useBlueprintView } from '@/modules/items/ui/useBlueprintKinds';
+import { BLUEPRINT_ICON } from '@/shared/type/blueprintIcon';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import { crumbIconUrl, typeIconUrl } from '@/shared/type/iconUrl';
@@ -208,6 +220,10 @@ const router = useRouter();
 const tab = ref<'details' | 'groups'>('details');
 const selectedType = ref<SdeType>();
 const { tabs: extraTabs, componentOf } = useTypeTabs(selectedType);
+/** 蓝图：看原版还是拷贝，决定图标和衍生型列表里的图标 */
+const blueprint = useBlueprintView(computed(() => selectedType.value?.typeID));
+provide(BLUEPRINT_KIND, blueprint.kind);
+provide(BLUEPRINT_ICON, (id) => (id === selectedType.value?.typeID ? blueprint.kind.value : undefined));
 /** 有 3D 预览的物品，点顶部图标跳到预览 */
 const hasPreview = computed(() => extraTabs.value.some((entry) => entry.key === 'preview'));
 

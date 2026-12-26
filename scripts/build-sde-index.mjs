@@ -22,6 +22,7 @@ import { createWormholesCollector } from './wormholes.mjs';
 import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 import { buildNpcNames } from './npcNames.mjs';
+import { createVariationsCollector } from './typeVariations.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -56,6 +57,7 @@ const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
 const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
 const STARBASES_OUT_FILE = path.join(OUT_DIR, 'starbases.json');
 const NPC_NAMES_OUT_FILE = path.join(OUT_DIR, 'npc-names.json');
+const VARIATIONS_OUT_FILE = path.join(OUT_DIR, 'type-variations.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
@@ -92,6 +94,7 @@ const groupCategory = new Map();
 /** [groupID, categoryID, 英文名]，给工具清单索引用 */
 const groupRecords = [];
 const starbasesCollector = createStarbasesCollector();
+const variationsCollector = createVariationsCollector();
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(groupsResponse.body),
   crlfDelay: Infinity,
@@ -293,6 +296,7 @@ for await (const line of reader) {
   }
   wormholesCollector.addType(record);
   starbasesCollector.addType(record);
+  variationsCollector.addType(record);
   typeCount++;
 }
 
@@ -679,6 +683,7 @@ const corporationFaction = new Map();
 const corporationRecords = [];
 await readJsonl('npcCorporations', (record) => {
   corporationRecords.push(record);
+  variationsCollector.addCorporation(record);
   corporationFaction.set(record.corporationID, record.factionID);
 });
 /** solarSystemID → 光谱型 */
@@ -983,6 +988,7 @@ for await (const line of readline.createInterface({
   }
   try {
     const record = JSON.parse(trimmed);
+    variationsCollector.addBlueprint(record);
     for (const product of record.activities?.manufacturing?.products ?? []) {
       manufacturingProducts.add(product.typeID);
     }
@@ -1015,6 +1021,14 @@ fs.writeFileSync(
 );
 console.log(
   `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto)`,
+);
+
+// 变种家族、元组名称、蓝图有没有原版和拷贝的依据
+await readJsonl('metaGroups', (record) => variationsCollector.addMetaGroup(record));
+const variations = variationsCollector.finish();
+fs.writeFileSync(VARIATIONS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...variations }));
+console.log(
+  `[sde:index] wrote ${VARIATIONS_OUT_FILE} (${(fs.statSync(VARIATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${variations.families.length} families, ${variations.blueprints.length} blueprints)`,
 );
 
 if (typeCount < MIN_TYPE_COUNT) {

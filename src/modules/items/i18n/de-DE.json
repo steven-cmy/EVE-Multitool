@@ -87,6 +87,7 @@
       "hull": "Strukturresistenzen"
     },
     "tabs": {
+      "variations": "Varianten",
       "usedBy": "Verwendet von",
       "usedWith": "Verwendet mit",
       "refinesInto": "Aufbereitet zu",
@@ -203,6 +204,12 @@
       "scrap": "Die Aufbereitung nutzt den Skill „@.official:{'official.scrapmetalProcessing'}“; die Ausbeute beträgt höchstens 55 %.",
       "gas": "Komprimiertes Gas wird dekomprimiert, nicht aufbereitet; dabei geht ein Teil verloren.",
       "open": "In der Wiederaufbereitung öffnen"
+    },
+    "blueprint": {
+      "original": "Blaupausen-Original",
+      "copy": "Blaupausen-Kopie",
+      "unknown": "Nicht bestätigt",
+      "note": "BPO steht dort, wo NPC-Corporations das Original verkaufen oder öffentliche Verträge eines anbieten. BPC steht dort, wo sich das Original kopieren lässt, die Blaupause erfunden werden kann, ein LP-Laden sie anbietet oder öffentliche Verträge eine Kopie anbieten. Öffentliche Verträge zählen ab 3 Stück. Fehlt eine Angabe, wurde nur kein Beleg gefunden; die Blaupause kann trotzdem existieren."
     }
   },
   "browse": {

@@ -16,7 +16,7 @@ import {
   type SdeTypeBonus,
   type SdeTypeDogma,
 } from '@/core/sde';
-import { getVariantIds } from '@/core/sde/fittingIndex';
+import { getVariantIds } from '@/core/sde/variations';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import EveHtml from '@/shared/ui/EveHtml.vue';
