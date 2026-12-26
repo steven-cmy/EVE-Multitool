@@ -11,7 +11,7 @@ const DECAL_KIND = { 0: 'marking', 1: 'killmark', 6: 'logo' };
 const BANNER_KIND = { 0: 'alliance', 1: 'corporation' };
 
 /** 船体分区类型 → 势力配方里的分区名 */
-const AREA_TYPES = [
+export const AREA_TYPES = [
   'Primary',
   'Glass',
   'Sails',
@@ -26,7 +26,7 @@ const AREA_TYPES = [
 ];
 
 /** 颜色编号 → 势力配方里的颜色名 */
-const COLOR_TYPES = [
+export const COLOR_TYPES = [
   'Primary',
   'Secondary',
   'Tertiary',
@@ -148,7 +148,7 @@ function hologramOf(shader) {
 }
 
 /** 贴图列表 → { 名称: 路径 }；名称去掉 Map 后缀和贴花的 Decal 前缀 */
-const texturesOf = (list) =>
+export const texturesOf = (list) =>
   Object.fromEntries(
     (list ?? []).map((entry) => [
       entry.name

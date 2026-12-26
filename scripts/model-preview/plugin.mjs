@@ -4,6 +4,7 @@
  * - `/__model/types.json`：有预览的舰船和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
  * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
  * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/skies.json`：可以换的天空盒
+ * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
  * - `/__model/file?path=res:/…dds`：贴图；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
  */
 import { createHash } from 'node:crypto';
@@ -14,6 +15,7 @@ import { backdropOf, previewNebula } from './backdrop.mjs';
 import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
 import { buildRecipe, materialNames, variantPath, visibleGroups } from './recipe.mjs';
 import { createResources } from './resources.mjs';
+import { buildSimple } from './simple.mjs';
 import { buildSkies } from './skies.mjs';
 import { loadSkins, loadTables } from './skins.mjs';
 
@@ -143,10 +145,36 @@ function createModels(cacheDir) {
     };
   }
 
+  /** 低精度模型，按 graphicID；只有势力配方拼出来的那些才有 */
+  let graphics;
+  const simple = new Map();
+  const getSimple = async (graphicID) => {
+    graphics ??= loadTables(cacheDir, ['graphics']).then(
+      (tables) => new Map(tables.graphics.map((row) => [row.graphicID, row])),
+    );
+    const graphic = await graphics.catch((error) => {
+      graphics = undefined;
+      throw error;
+    });
+    const row = graphic.get(graphicID);
+    if (!row?.sofHullName) return undefined;
+    if (!simple.has(graphicID)) {
+      const job = import(DECODER)
+        .then((decoder) => buildSimple(row, { ...resources, ...decoder }))
+        .catch((error) => {
+          simple.delete(graphicID);
+          throw error;
+        });
+      simple.set(graphicID, job);
+    }
+    return simple.get(graphicID);
+  };
+
   return {
     resources,
     getSkins,
     getSkies,
+    getSimple,
     /** 解码结果留在内存里；失败的不留，下次重试 */
     get(typeID, skinID) {
       const key = `${typeID}:${skinID ?? ''}`;
@@ -246,6 +274,14 @@ export function modelPreviewPlugin() {
             } else {
               fail(404, `not in the client resource list: ${name}`);
             }
+            return;
+          }
+          const low = /^\/simple\/(\d+)\.(json|bin)$/.exec(url.pathname);
+          if (low) {
+            const found = await models.getSimple(Number(low[1]));
+            if (!found) fail(404, 'no model');
+            else if (low[2] === 'bin') send(req, res, 'application/octet-stream', found.data);
+            else send(req, res, 'application/json', JSON.stringify(found.json));
             return;
           }
           const match = /^\/(\d+)(\.json|\.bin|\/skins\.json)$/.exec(url.pathname);

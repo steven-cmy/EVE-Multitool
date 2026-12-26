@@ -1,10 +1,9 @@
 /**
- * 星系内地图上放大后的天体和建筑：带花纹的球、恒星、小行星带的碎石、空间站和星门的简化外形。
+ * 星系内地图上放大后的恒星、行星和卫星：带花纹的球。
  * 球由 CPU 算成像素存着，视角没变就不重算；转动时先画粗的，停下来再画细的，手机也跟得上。
  */
-import { ATMOSPHERES, randomOf, Surface, type SurfaceKey } from '../domain/bodySurface';
-import type { Shape } from '../domain/bodyShapes';
-import { dot, type Vec3 } from '../domain/orbit';
+import { ATMOSPHERES, Surface, type SurfaceKey } from '../domain/bodySurface';
+import type { Vec3 } from '../domain/orbit';
 import { AIR, rasterSphere } from '../domain/sphereRaster';
 
 export interface Pose {
@@ -40,15 +39,10 @@ const rgb = (color: string): [number, number, number] => [
   parseInt(color.slice(3, 5), 16),
   parseInt(color.slice(5, 7), 16),
 ];
-const shaded = (color: string, bright: number): string =>
-  `rgb(${rgb(color)
-    .map((v) => Math.min(255, Math.round(v * bright)))
-    .join(',')})`;
 
 export class BodyPainter {
   private surfaces = new Map<string, Surface>();
   private pictures = new Map<number, Picture>();
-  private rocks = new Map<number, { at: Vec3; size: number; bright: number }[]>();
   private wanted = new Set<Surface>();
   private frame = 0;
   private coarsePixels = COARSE_PIXELS;
@@ -180,71 +174,5 @@ export class BodyPainter {
     picture.frame = this.frame;
     this.context.drawImage(picture.canvas, left, top, wide, high);
     return true;
-  }
-
-  /** 小行星带：一段弧上的碎石 */
-  belt(id: number, x: number, y: number, radius: number, light: Vec3) {
-    let rocks = this.rocks.get(id);
-    if (!rocks) {
-      const random = randomOf(id);
-      const start = random() * Math.PI * 2;
-      rocks = Array.from({ length: 30 }, () => {
-        const angle = start + (random() + random() - 1) * 1.9;
-        const far = 0.86 + random() * 0.24;
-        const at: Vec3 = [Math.cos(angle) * far, (random() - 0.5) * 0.22, Math.sin(angle) * far];
-        return { at, size: 0.03 + 0.07 * random() ** 2, bright: 0.75 + random() * 0.5 };
-      });
-      this.rocks.set(id, rocks);
-    }
-    const c = this.context;
-    const { right, up, toward } = this.pose;
-    const side = Math.min(1, 0.72 + 0.28 * dot(light, toward));
-    for (const { at, size, bright } of [...rocks].sort(
-      (a, b) => dot(a.at, toward) - dot(b.at, toward),
-    )) {
-      const r = Math.max(0.8, size * radius);
-      const [px, py] = [x + dot(at, right) * radius, y - dot(at, up) * radius];
-      c.fillStyle = shaded('#a3917d', bright * side);
-      c.beginPath();
-      if (r < 2.5) c.arc(px, py, r, 0, Math.PI * 2);
-      else {
-        // 大到看得出形状时画成不规则的七边形
-        for (let k = 0; k < 7; k++) {
-          const angle = (k / 7) * Math.PI * 2 + bright * 9;
-          const reach = r * (0.78 + 0.22 * Math.sin(k * 2.4 + bright * 40));
-          c.lineTo(px + Math.cos(angle) * reach, py + Math.sin(angle) * reach);
-        }
-        c.closePath();
-      }
-      c.fill();
-    }
-  }
-
-  /** 空间站、星门的简化外形；`turn` 是绕竖轴转多少弧度 */
-  shape({ faces, colors }: Shape, turn: number, x: number, y: number, radius: number, light: Vec3) {
-    const c = this.context;
-    const { right, up, toward } = this.pose;
-    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-    // 把视线和光转进物体自己的坐标，不用逐点转
-    const local = ([vx, vy, vz]: Vec3): Vec3 => [vx * cos - vz * sin, vy, vx * sin + vz * cos];
-    const [r, u, t, l] = [local(right), local(up), local(toward), local(light)];
-    c.lineWidth = 0.6;
-    c.lineJoin = 'round';
-    const seen = faces
-      .filter(({ normal }) => dot(normal, t) > 0)
-      .sort((a, b) => dot(a.center, t) - dot(b.center, t));
-    for (const { points, normal, paint } of seen) {
-      const bright =
-        paint === 2 ? 1 : 0.34 + 0.85 * Math.max(0, dot(normal, l)) + 0.16 * dot(normal, t);
-      const color = shaded(colors[paint]!, bright);
-      c.beginPath();
-      for (const point of points) c.lineTo(x + dot(point, r) * radius, y - dot(point, u) * radius);
-      c.closePath();
-      c.fillStyle = color;
-      // 同色描边盖住相邻两面之间的缝
-      c.strokeStyle = color;
-      c.fill();
-      c.stroke();
-    }
   }
 }
