@@ -1880,9 +1880,9 @@ const onRingClick = (event: MouseEvent) => {
 
 .slot-group {
   position: absolute;
-  left: 18%;
+  left: 16%;
   bottom: 12%;
-  width: 34%;
+  width: 42%;
   pointer-events: none;
 }
 
