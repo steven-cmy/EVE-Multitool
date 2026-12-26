@@ -168,10 +168,10 @@ describe('SlotRing 拖动和悬停预览', () => {
     const wrapper = ring();
     await at(wrapper, 0).trigger('mouseenter');
     await flushPromises();
-    expect(wrapper.find('.slot-tip').exists()).toBe(true);
+    expect(document.querySelector('.slot-tip')).not.toBeNull();
     startFitDrag({ source: 'ring', typeID: 484, fromKind: 'high', fromIndex: 0 });
     await flushPromises();
-    expect(wrapper.find('.slot-tip').exists()).toBe(false);
+    expect(document.querySelector('.slot-tip')).toBeNull();
     expect(wrapper.find('.slot-actions').exists()).toBe(false);
     endFitDrag();
   });
