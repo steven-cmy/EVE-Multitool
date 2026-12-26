@@ -336,7 +336,6 @@
       "fitsRemaining": "Nur Module zeigen, die in die freien Ressourcen passen",
       "fitsTotal": "Module zeigen, die in die Gesamtressourcen passen",
       "totalMark": "Σ",
-      "showingFirst": "Erste {count} Module werden angezeigt",
       "fittedShipsOnly": "Nur Schiffe mit gespeicherten Fittings"
     },
     "sensors": {

@@ -625,22 +625,24 @@ const groups = computed<Group[]>(() => {
           label: i18n.t('fitting.panel.volley'),
           value: `${wholeNumber(stats.weaponVolley)} hp`,
         },
-        ...(stats.structure
+        // 铁骑舰载机并入无人机一项，悬停里分开写；建筑只有装了舰载机才有这一项
+        ...(stats.structure && !stats.fighterDps
           ? []
           : [
               {
                 key: 'droneDps',
                 label: i18n.t('fitting.rows.droneDps'),
-                value: `${fixedNumber(stats.droneDps, 1)} dps`,
+                value: stats.fighterDps
+                  ? dpsText(
+                      stats.droneDps + stats.fighterDps,
+                      stats.droneDps + stats.withReload.fighter,
+                    )
+                  : `${fixedNumber(stats.droneDps, 1)} dps`,
+                hint: stats.fighterDps
+                  ? `${i18n.t('fitting.rows.fighterDps')} ${dpsText(stats.fighterDps, stats.withReload.fighter)} · ${i18n.t('fitting.rows.reloadHint')}`
+                  : undefined,
               },
             ]),
-        {
-          key: 'fighterDps',
-          label: i18n.t('fitting.rows.fighterDps'),
-          wide: true,
-          value: dpsText(stats.fighterDps, stats.withReload.fighter),
-          hint: i18n.t('fitting.rows.reloadHint'),
-        },
       ],
     },
     {
@@ -708,7 +710,7 @@ const groups = computed<Group[]>(() => {
     {
       key: 'drones',
       title: i18n.t('fitting.drones'),
-      summary: `${fixedNumber(stats.droneDps, 1)} dps`,
+      summary: `${fixedNumber(stats.droneDps + stats.fighterDps, 1)} dps`,
       rows: [
         {
           key: 'bandwidth',

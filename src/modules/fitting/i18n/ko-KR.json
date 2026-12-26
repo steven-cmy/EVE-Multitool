@@ -336,7 +336,6 @@
       "fitsRemaining": "남은 자원에 맞는 모듈만 표시",
       "fitsTotal": "전체 자원에 맞는 모듈 표시",
       "totalMark": "총",
-      "showingFirst": "처음 {count}개 모듈 표시",
       "fittedShipsOnly": "저장한 피팅이 있는 함선만"
     },
     "sensors": {

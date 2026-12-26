@@ -336,7 +336,6 @@
       "fitsRemaining": "残りリソースに収まるモジュールのみ表示",
       "fitsTotal": "総リソースに収まるモジュールを表示",
       "totalMark": "総",
-      "showingFirst": "最初の{count}件を表示",
       "fittedShipsOnly": "保存済み装備のある艦船のみ"
     },
     "sensors": {

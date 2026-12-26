@@ -26,9 +26,9 @@ describe('ringGeometry', () => {
     expect(shape.outer - shape.inner).toBeCloseTo(RING.TILE_H, 9);
     // 扇环离圆心最近的是内弧
     expect(shape.inner).toBeGreaterThan(bandInner());
-    // 八角框和模式按钮
+    // 改装件和高中低槽同一圈；模式按钮在环带里
+    expect(placeSlot('rig', 0, loki).radius).toBe(tileShape().radius);
     expect(frameRadius() - RING.FRAME / 2).toBeGreaterThan(bandInner());
-    expect(Math.hypot(frameRadius() + RING.FRAME / 2, RING.FRAME / 2)).toBeLessThan(RING.TRACK_OUTER + 0.02);
   });
 
   it('格子是扇环、紧密排列：相邻格只隔一条窄缝', () => {

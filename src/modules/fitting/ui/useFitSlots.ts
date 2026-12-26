@@ -712,7 +712,33 @@ export function useFitSlots(deps: FitSlotsDeps) {
     await Promise.all(tasks);
   };
 
+  /** 菜单是从槽位组记号打开的：状态项只要组里有装备支持就列出 */
+  const rackMenu = ref(false);
+
+  /** 左键记号：装备浏览器只看这类槽位 */
+  const onRackFilter = (kind: RackKind) => {
+    cancelSlotTimer();
+    selected.value = [];
+    slotFilter.value = kind;
+    openBrowser('modules');
+    if (mode.value !== 'desktop') {
+      showBrowser.value = true;
+    }
+  };
+
+  /** 右键记号：选中整组装备后打开同一个菜单，每项操作算一步撤销 */
+  const onMenuRack = async (kind: RackKind, at: { clientX: number; clientY: number }) => {
+    cancelSlotTimer();
+    selected.value = Array.from({ length: counts.value[kind] }, (_, index) => ({
+      kind,
+      index,
+    })).filter((slot) => itemAt(fit.value, slot.kind, slot.index));
+    rackMenu.value = true;
+    await showMenu(kind, selected.value[0]?.index ?? 0, at.clientX, at.clientY);
+  };
+
   const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
+    rackMenu.value = false;
     if (!isSlotSelected(kind, index)) {
       selected.value = [{ kind, index }];
     }
@@ -720,6 +746,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
   };
 
   const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
+    rackMenu.value = false;
     selected.value = [{ kind, index }];
     slotFilter.value = kind;
     if (!itemAt(fit.value, kind, index)) {
@@ -783,7 +810,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
 
   const stateOption = (items: { type_id: number; state: State }[]): DropdownOption | undefined => {
     const children = (['online', 'active', 'overload', 'offline'] as State[])
-      .filter((state) => items.every((item) => supportsState(item, state)))
+      .filter((state) =>
+        items[rackMenu.value ? 'some' : 'every']((item) => supportsState(item, state)),
+      )
       .map((state) => ({
         label: `${stateLabels.value[state]}${items.every((item) => item.state === state) ? ' ✓' : ''}`,
         key: `state:${state}`,
@@ -980,6 +1009,8 @@ export function useFitSlots(deps: FitSlotsDeps) {
     onLooseDrop,
     onUnfitDrop,
     onMenuSlot,
+    onMenuRack,
+    onRackFilter,
     onSelectRow,
     menuOptions,
     onMenuSelect,
