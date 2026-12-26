@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getUiIconUrl } from '@/core/sde/uiIcon';
+import { toolIconNames, toolIconUrl } from '@/core/modules/toolIcons';
 import {
   blocksOf,
   externalLinks,
@@ -44,10 +44,10 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
     ]);
   });
 
-  it('每个入口的图标都随站点打包，且互不重复', () => {
+  it('每个入口的图标都随站点打包，互不重复，也没有用不到的图标', () => {
     const icons = [...tools, ...externalLinks].map((entry) => entry.icon);
-    expect(icons.filter((icon) => !getUiIconUrl(icon))).toEqual([]);
-    expect(new Set(icons).size).toBe(icons.length);
+    expect(icons.filter((icon) => !toolIconUrl(icon))).toEqual([]);
+    expect([...icons].sort()).toEqual([...toolIconNames]);
   });
 
   it('所有工具的 section 都是合法值，旧路由名保持不变', () => {

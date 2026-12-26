@@ -236,7 +236,7 @@ For browser-specific or debug options, use the same flags supported by Playwrigh
 
 ## Icons
 
-UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/core/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Star map icons come from the game client (build 3857798) and are kept in `src/modules/map/ui/icons/`, updated by hand. Item icons are not bundled; see "Item icon service" below.
+UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/core/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Star map icons come from the game client (build 3857798) and are kept in `src/modules/map/ui/icons/`, updated by hand. The tool icons on the home page and in the navigation come from the same client build and are kept in `src/core/modules/toolIcons/`, also updated by hand. Item icons are not bundled; see "Item icon service" below.
 
 To update them, download `Utility.Icons.zip` from the [icons release](https://github.com/SentientTurtle/EVE-TurtleTools/releases) manually (about 49 MB, keep it outside the repo) and run:
 

@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'overview',
       order: 120,
-      icon: 10932,
+      icon: 'overview',
       section: 'setup',
       group: 'combat',
       title: 'overview.title',

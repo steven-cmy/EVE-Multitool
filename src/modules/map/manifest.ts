@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'map',
       order: 130,
-      icon: 3952,
+      icon: 'map',
       group: 'navigation',
       title: 'map.title',
       card: { title: 'home.cards.map.title', desc: 'home.cards.map.desc' },
@@ -16,7 +16,7 @@ export default defineModule({
     {
       route: 'system-map',
       order: 131,
-      icon: 21604,
+      icon: 'solar_system',
       group: 'navigation',
       title: 'map.local.title',
       card: { title: 'home.cards.systemMap.title', desc: 'home.cards.systemMap.desc' },

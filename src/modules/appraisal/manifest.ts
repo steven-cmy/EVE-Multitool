@@ -34,7 +34,7 @@ export default defineModule({
     {
       route: 'appraisal',
       order: 20,
-      icon: 2512,
+      icon: 'marketdeliveries',
       group: 'appraisal',
       title: 'appraisal.title',
       card: { title: 'home.cards.appraisal.title', desc: 'home.cards.appraisal.desc' },

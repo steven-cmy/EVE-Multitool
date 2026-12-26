@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'rdf',
       order: 90,
-      icon: 1084,
+      icon: 'drones',
       section: 'battle',
       group: 'combat',
       title: 'rdf.title',

@@ -10,7 +10,7 @@ export default defineModule({
       route: 'mining',
       order: 30,
       section: 'materials',
-      icon: 1061,
+      icon: 'miningledger',
       group: 'production',
       title: 'mining.title',
       card: { title: 'home.cards.mining.title', desc: 'home.cards.mining.desc' },
