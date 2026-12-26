@@ -13,9 +13,8 @@ import {
 const loki = { high: 8, medium: 5, low: 4, rig: 3, subsystem: 4 };
 const hecate = { high: 6, medium: 4, low: 4, rig: 3, mode: 3 };
 
-/** 和截图量出的值相差不超过 tolerance */
-const near = (actual: number, measured: number, tolerance: number) =>
-  expect(Math.abs(actual - measured)).toBeLessThan(tolerance);
+/** 和截图量出的值相差多少 */
+const off = (actual: number, measured: number) => Math.abs(actual - measured);
 
 describe('ringGeometry', () => {
   it('装备格、弹药小格、图标和记号都落在半透明环内', () => {
@@ -47,17 +46,17 @@ describe('ringGeometry', () => {
   it('大小和游戏截图测量值吻合（外圈半径 362.5 像素的截图）', () => {
     const R = 362.5;
     const shape = tileShape();
-    near(shape.inner * R, 273, 1.5);
-    near(shape.outer * R, 326.5, 1.5);
-    near(RING.TILE_ICON * R, 60.25, 0.5);
-    near(RING.EMPTY_ICON * R, 30, 0.5);
-    near(RING.GROUP * R, 20, 0.5);
-    near(RING.MARK * R, 20.5, 0.5);
-    near(RING.HP_ICON * R, 17.5, 0.5);
-    near(RING.HP_DOT * R, 11.5, 0.5);
-    near(RING.GAUGE_IN * R, 339, 1);
-    near(RING.GAUGE_OUT * R, 354.5, 1);
-    near(RING.TICK_LONG * R, 357, 1);
+    expect(off(shape.inner * R, 273)).toBeLessThan(1.5);
+    expect(off(shape.outer * R, 326.5)).toBeLessThan(1.5);
+    expect(off(RING.TILE_ICON * R, 60.25)).toBeLessThan(0.5);
+    expect(off(RING.EMPTY_ICON * R, 30)).toBeLessThan(0.5);
+    expect(off(RING.GROUP * R, 20)).toBeLessThan(0.5);
+    expect(off(RING.MARK * R, 20.5)).toBeLessThan(0.5);
+    expect(off(RING.HP_ICON * R, 17.5)).toBeLessThan(0.5);
+    expect(off(RING.HP_DOT * R, 11.5)).toBeLessThan(0.5);
+    expect(off(RING.GAUGE_IN * R, 339)).toBeLessThan(1);
+    expect(off(RING.GAUGE_OUT * R, 354.5)).toBeLessThan(1);
+    expect(off(RING.TICK_LONG * R, 357)).toBeLessThan(1);
   });
 
   it('格子是扇环，相邻格之间留空隙，弹药小格比格子略宽但不碰到下一格', () => {
@@ -90,18 +89,22 @@ describe('ringGeometry', () => {
 
   it('角度和游戏截图测量值吻合（±0.5°）', () => {
     // 恶狼级、战鹰级截图：高槽首格、中槽首格、低槽首末格、改装件
-    near(placeSlot('high', 0, loki).angle, -35, 0.5);
-    near(placeSlot('high', 4, loki).angle, 6, 0.5);
-    near(placeSlot('medium', 0, loki).angle, 54.05, 0.5);
-    near(placeSlot('medium', 7, loki).angle, 125.6, 0.5);
-    near(placeSlot('low', 0, loki).angle, 142.65, 0.5);
-    near(placeSlot('low', 7, loki).angle, 214.5, 0.5);
-    [307.5, 297.4, 286.9].forEach((angle, i) => near(placeSlot('rig', i, loki).angle, angle, 0.5));
+    expect(off(placeSlot('high', 0, loki).angle, -35)).toBeLessThan(0.5);
+    expect(off(placeSlot('high', 4, loki).angle, 6)).toBeLessThan(0.5);
+    expect(off(placeSlot('medium', 0, loki).angle, 54.05)).toBeLessThan(0.5);
+    expect(off(placeSlot('medium', 7, loki).angle, 125.6)).toBeLessThan(0.5);
+    expect(off(placeSlot('low', 0, loki).angle, 142.65)).toBeLessThan(0.5);
+    expect(off(placeSlot('low', 7, loki).angle, 214.5)).toBeLessThan(0.5);
+    [307.5, 297.4, 286.9].forEach((angle, i) =>
+      expect(off(placeSlot('rig', i, loki).angle, angle)).toBeLessThan(0.5),
+    );
     [271, 258.3, 245.5, 232.8].forEach((angle, i) =>
-      near(placeSlot('subsystem', i, loki).angle, angle, 0.5),
+      expect(off(placeSlot('subsystem', i, loki).angle, angle)).toBeLessThan(0.5),
     );
     // Hecate 模式：261.4 / 251.7 / 242.7°
-    [261.4, 251.7, 242.7].forEach((angle, i) => near(placeSlot('mode', i, hecate).angle, angle, 1));
+    [261.4, 251.7, 242.7].forEach((angle, i) =>
+      expect(off(placeSlot('mode', i, hecate).angle, angle)).toBeLessThan(1),
+    );
   });
 
   it('子系统和模式都在改装件下方，不和改装件重叠', () => {
@@ -153,16 +156,18 @@ describe('ringGeometry', () => {
   });
 
   it('资源弧和硬点的角度和截图吻合', () => {
-    near(gaugeArc('power').from, 135, 0.5);
-    near(gaugeArc('power').to, 90, 0.5);
-    near(gaugeArc('cpu').to, 180, 0.5);
-    near(gaugeArc('calibration').from, 312.9, 0.5);
-    near(gaugeArc('calibration').to, 282.5, 0.5);
+    expect(off(gaugeArc('power').from, 135)).toBeLessThan(0.5);
+    expect(off(gaugeArc('power').to, 90)).toBeLessThan(0.5);
+    expect(off(gaugeArc('cpu').to, 180)).toBeLessThan(0.5);
+    expect(off(gaugeArc('calibration').from, 312.9)).toBeLessThan(0.5);
+    expect(off(gaugeArc('calibration').to, 282.5)).toBeLessThan(0.5);
     const turret = hardpointLayout('turret');
-    near(turret.icon, -43.2, 0.5);
-    [-38.6, -35.6, -32.6, -29.7].forEach((angle, i) => near(turret.dot(i), angle, 0.5));
+    expect(off(turret.icon, -43.2)).toBeLessThan(0.5);
+    [-38.6, -35.6, -32.6, -29.7].forEach((angle, i) =>
+      expect(off(turret.dot(i), angle)).toBeLessThan(0.5),
+    );
     const launcher = hardpointLayout('launcher');
-    near(launcher.icon, 45.2, 0.5);
-    [40.45, 37.25].forEach((angle, i) => near(launcher.dot(i), angle, 0.5));
+    expect(off(launcher.icon, 45.2)).toBeLessThan(0.5);
+    [40.45, 37.25].forEach((angle, i) => expect(off(launcher.dot(i), angle)).toBeLessThan(0.5));
   });
 });
