@@ -1951,6 +1951,30 @@
         }
       }
     },
+    "/v1/warzone/advantage": {
+      "get": {
+        "tags": [
+          "advantage"
+        ],
+        "summary": "势力战争双方在每个参战星系的优势值。",
+        "operationId": "advantage",
+        "responses": {
+          "200": {
+            "description": "最近一次取到的数据，时间见 fetchedAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Advantages"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有取到过"
+          }
+        }
+      }
+    },
     "/v1/warzone/insurgency": {
       "get": {
         "tags": [],
@@ -2067,6 +2091,28 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "Advantages": {
+        "type": "object",
+        "required": [
+          "fetchedAt",
+          "systems"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从官网取到这份数据的时间，秒级时间戳",
+            "minimum": 0
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemAdvantage"
+            },
+            "description": "所有参战的星系"
           }
         }
       },
@@ -2893,6 +2939,25 @@
           "volume_total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "FactionAdvantage": {
+        "type": "object",
+        "required": [
+          "factionId",
+          "total"
+        ],
+        "properties": {
+          "factionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 到 100",
+            "minimum": 0
           }
         }
       },
@@ -4767,6 +4832,26 @@
             "propertyNames": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SystemAdvantage": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "factions"
+        ],
+        "properties": {
+          "factions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactionAdvantage"
+            },
+            "description": "没有列出的势力是 0；海盗势力也可能在里面"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

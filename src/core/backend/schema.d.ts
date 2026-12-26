@@ -918,6 +918,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/warzone/advantage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 势力战争双方在每个参战星系的优势值。 */
+        get: operations["advantage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/warzone/insurgency": {
         parameters: {
             query?: never;
@@ -985,6 +1002,15 @@ export interface components {
             /** Format: int64 */
             uptimeSeconds: number;
             version: string;
+        };
+        Advantages: {
+            /**
+             * Format: int64
+             * @description 从官网取到这份数据的时间，秒级时间戳
+             */
+            fetchedAt: number;
+            /** @description 所有参战的星系 */
+            systems: components["schemas"]["SystemAdvantage"][];
         };
         AllianceChange: {
             /** Format: int64 */
@@ -1332,6 +1358,15 @@ export interface components {
             volume_remain: number;
             /** Format: int64 */
             volume_total: number;
+        };
+        FactionAdvantage: {
+            /** Format: int64 */
+            factionId: number;
+            /**
+             * Format: int32
+             * @description 0 到 100
+             */
+            total: number;
         };
         FactionWarfare: {
             /** @description 两份数据里较旧那份的取得时间 */
@@ -2108,6 +2143,12 @@ export interface components {
             names: {
                 [key: string]: string;
             };
+        };
+        SystemAdvantage: {
+            /** @description 没有列出的势力是 0；海盗势力也可能在里面 */
+            factions: components["schemas"]["FactionAdvantage"][];
+            /** Format: int64 */
+            systemId: number;
         };
         /** @description 一个星系近期的疑似投送。 */
         SystemDrops: {
@@ -4036,6 +4077,33 @@ export interface operations {
             };
             /** @description 没有这个 id、已过期或已被清除 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    advantage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 最近一次取到的数据，时间见 fetchedAt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advantages"];
+                };
+            };
+            /** @description 还没有取到过 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
