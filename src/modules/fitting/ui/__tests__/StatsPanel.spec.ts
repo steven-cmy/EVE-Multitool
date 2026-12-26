@@ -137,6 +137,22 @@ describe('StatsPanel', () => {
   });
 });
 
+describe('StatsPanel 预览', () => {
+  it('显示装上后的结果，变好的绿、变差的红，没变的不变色', async () => {
+    const wrapper = render();
+    const base = { ...stats, signatureRadius: 283, maxSpeed: 293.8, mass: 11_520_000 } as FitStats;
+    await wrapper.setProps({ stats: base });
+    expect(wrapper.find('.is-better, .is-worse').exists()).toBe(false);
+    await wrapper.setProps({
+      preview: { ...base, signatureRadius: 1663, maxSpeed: 2451.5 },
+    });
+    expect(wrapper.findAll('.is-worse').map((entry) => entry.text())).toEqual(['1,663 m']);
+    expect(wrapper.findAll('.is-better').map((entry) => entry.text())).toEqual(['2,451.5 m/s']);
+    await wrapper.setProps({ preview: undefined });
+    expect(wrapper.text()).toContain('283 m');
+  });
+});
+
 describe('StatsPanel 反应装甲开关', () => {
   it('没装反应装甲时不渲染，装了渲染在防御区块', () => {
     expect(render().find('.stats-reactive').exists()).toBe(false);

@@ -6,10 +6,6 @@ const UNIT: Record<GaugeResource, string> = { cpu: ' tf', power: ' MW', calibrat
 export const gaugeValue = (key: GaugeResource, value: number): string =>
   `${value.toFixed(key === 'calibration' ? 0 : 1)}${UNIT[key]}`;
 
-/** 带正负号的变化量 */
-export const gaugeDelta = (key: GaugeResource, delta: number): string =>
-  `${delta < 0 ? '−' : '+'}${gaugeValue(key, Math.abs(delta))}`;
-
 export function gaugeInfo(key: GaugeResource, used: number, total: number) {
   const over = used > total + 1e-9;
   return {

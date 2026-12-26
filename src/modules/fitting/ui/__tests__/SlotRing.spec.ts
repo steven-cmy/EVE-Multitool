@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
+import { endFitDrag, startFitDrag } from '../dragState';
 import SlotRing from '../SlotRing.vue';
 
 const fit = {
@@ -147,5 +148,40 @@ describe('SlotRing 缺子系统、模式和服务槽', () => {
     });
     expect(wrapper.findAll('[data-slot-kind="service"]')).toHaveLength(3);
     expect(wrapper.findAll('.ring-service-vacant')).toHaveLength(5);
+  });
+});
+
+describe('SlotRing 拖动和悬停预览', () => {
+  const at = (wrapper: ReturnType<typeof ring>, index: number) =>
+    wrapper.find(`[data-slot-kind="high"][data-slot-index="${index}"]`);
+
+  it('装备可以拖到同类的空槽', async () => {
+    const wrapper = ring();
+    const payload = { kind: 'slot', typeID: 484, fromKind: 'high', fromIndex: 0 };
+    await at(wrapper, 1).trigger('drop', {
+      dataTransfer: { getData: () => JSON.stringify(payload) },
+    });
+    expect(wrapper.emitted('drop')).toEqual([['high', 1, payload]]);
+  });
+
+  it('拖动时不显示浮窗和按钮', async () => {
+    const wrapper = ring();
+    await at(wrapper, 0).trigger('mouseenter');
+    await flushPromises();
+    expect(wrapper.find('.slot-tip').exists()).toBe(true);
+    startFitDrag({ source: 'ring', typeID: 484, fromKind: 'high', fromIndex: 0 });
+    await flushPromises();
+    expect(wrapper.find('.slot-tip').exists()).toBe(false);
+    expect(wrapper.find('.slot-actions').exists()).toBe(false);
+    endFitDrag();
+  });
+
+  it('要装的装备淡显在空槽里；装不上时写出原因', async () => {
+    const wrapper = ring();
+    await wrapper.setProps({ ghost: { kind: 'high', index: 1, typeID: 485 } } as never);
+    expect(at(wrapper, 1).find('.is-ghost').exists()).toBe(true);
+    await wrapper.setProps({ ghost: undefined, blocked: '没有空位' } as never);
+    expect(wrapper.find('.is-ghost').exists()).toBe(false);
+    expect(wrapper.find('.ring-blocked').text()).toBe('没有空位');
   });
 });

@@ -96,7 +96,7 @@ describe('useFitHeat', () => {
     const { heat } = setup({ 1: 'offline' });
     const rack = await open(heat);
     expect(rack.rows[0]!.canOverheat).toBe(false);
-    heat.setHeatChoice('medium-1', { overheat: false });
+    heat.placeHeat('medium', 'medium-1');
     expect(heat.heatRacks.value.find((entry) => entry.kind === 'medium')!.moved).toBe(false);
   });
 
@@ -113,7 +113,11 @@ describe('useFitHeat', () => {
     expect(updateFit).toHaveBeenCalledTimes(1);
     expect(updateFit).toHaveBeenCalledWith(expect.any(Function), 'heat order');
     expect(
-      fit.value.items.map((item) => [item.type_id, 'index' in item.slot && item.slot.index, item.state]),
+      fit.value.items.map((item) => [
+        item.type_id,
+        'index' in item.slot && item.slot.index,
+        item.state,
+      ]),
     ).toEqual([
       [1, 0, 'active'],
       [2, 2, 'active'],
@@ -144,14 +148,52 @@ describe('超载装备比优化后早烧毁的百分比', () => {
     expect(setup({ 1: 'overload' }, HEAT_STATS).heat.heatLoss.value).toEqual({});
   });
 
-  it('按自己的优先级应用后，再打开窗口沿用这个优先级', async () => {
+  it('排过序应用后，再打开窗口沿用这个顺序；重置后同等对待', async () => {
     const { heat } = setup({ 1: 'overload', 2: 'overload' }, HEAT_STATS);
-    await open(heat);
-    heat.setHeatChoice('medium-2', { priority: 'high' });
+    expect((await open(heat)).sorted).toBe(false);
+    heat.placeHeat('medium', 'medium-1', 0);
     heat.applyHeatOrder();
     await flushPromises();
     const rack = await open(heat);
-    expect(rack.rows.find((row) => row.typeID === 3)!.priority).toBe('high');
-    expect(rack.rows.find((row) => row.typeID === 1)!.priority).toBe('high');
+    expect(rack.sorted).toBe(true);
+    expect(rack.entries.map((entry) => entry.typeID)).toEqual([2, 1, 3]);
+    heat.resetHeat('medium');
+    expect(heat.heatRacks.value.find((entry) => entry.kind === 'medium')!.sorted).toBe(false);
+  });
+
+  it('放进不超载区的装备，应用后再打开仍在那里', async () => {
+    const { heat } = setup({}, HEAT_STATS);
+    await open(heat);
+    heat.placeHeat('medium', 'medium-0');
+    heat.applyHeatOrder();
+    await flushPromises();
+    const rack = await open(heat);
+    expect(rack.entries.map((entry) => [entry.typeID, entry.overheat])).toEqual([
+      [2, true],
+      [1, false],
+      [3, false],
+    ]);
+  });
+
+  it('分组的武器合成一项，一起放进不超载区', async () => {
+    const { fit, heat } = setup();
+    fit.value = {
+      ...fit.value,
+      items: [0, 1].map((index) => ({
+        type_id: 4,
+        slot: { type: 'high', index },
+        state: 'active',
+        weaponGroup: 1,
+      })),
+    } as unknown as Fit;
+    heat.showHeat.value = true;
+    await nextTick();
+    await flushPromises();
+    const high = () => heat.heatRacks.value.find((entry) => entry.kind === 'high')!;
+    expect(high().entries.map((entry) => [entry.typeID, entry.count, entry.from])).toEqual([
+      [4, 2, [0, 1]],
+    ]);
+    heat.placeHeat('high', 'high-0');
+    expect(high().rows.map((row) => row.overheat)).toEqual([false, false]);
   });
 });

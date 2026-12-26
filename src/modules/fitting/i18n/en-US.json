@@ -627,27 +627,26 @@
     },
     "heat": {
       "title": "Optimize slot order",
-      "hint": "Puts modules that are not overheated and empty slots between the overheated ones, so neighbors take less heat damage. Modules only move within their rack and keep their charges and states. Higher priority modules are protected first.",
+      "hint": "Puts modules that are not overheated and empty slots between the overheated ones, so neighbors take less heat damage. Modules only move within their rack and keep their charges and states. Overheated modules are listed by priority: the ones at the top are protected first. Until you sort them, they are treated equally.",
       "nothing": "There are no modules to rearrange.",
       "emptySlot": "Empty slot",
       "module": "Module",
-      "overheat": "Overheat",
-      "priority": "Priority",
       "slot": "Slot",
       "burnout": "Estimated burnout",
-      "burnoutHint": "Estimates assume all checked modules overheat continuously, starting with no heat. In game, each damage roll is random.",
+      "burnoutHint": "Estimates assume all modules outside “Not overheated” overheat continuously, starting with no heat. In game, each damage roll is random. Weapon groups show the first weapon to burn out.",
       "current": "Current",
       "optimized": "Optimized",
       "same": "The current order is already the best.",
       "cold": "No module is set to overheat, so nothing needs to move.",
       "apply": "Apply",
       "applied": "Slot order updated. You can undo this.",
-      "level": {
-        "high": "High",
-        "normal": "Medium",
-        "low": "Low"
-      },
-      "loss": "Estimated burnout is {current} with the current slot order, {percent}% sooner than when optimized ({optimized})."
+      "loss": "Estimated burnout is {current} with the current slot order, {percent}% sooner than when optimized ({optimized}).",
+      "coldZone": "Not overheated",
+      "coldHint": "Modules dropped here count as not overheated",
+      "reset": "Reset to equal priority",
+      "drag": "Drag to reorder",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
     },
     "auth": {
       "read": "Read the character's fittings saved in game and show them in the fitting list.",

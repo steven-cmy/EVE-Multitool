@@ -177,20 +177,19 @@ export function useFitView(deps: FitViewDeps) {
     () => fit.value.items.filter((item) => item.slot.type === 'booster').length,
   );
 
-  /** art 是客户端图标名，没有对应图标的舱位用字符 icon */
-  type BayChip = { key: BayKey; icon: string; art?: string; label: string; value: string };
+  /** art 是客户端图标名 */
+  type BayChip = { key: BayKey; art: string; label: string; value: string };
   const bayChips = computed<BayChip[]>(() => {
     const all: BayChip[] = [
       {
         key: 'cargo',
-        icon: '▣',
+        art: 'ships',
         label: i18n.t('fitting.window.dock.cargo'),
         value: `${fixedNumber(bays.value.cargo, 1)} / ${fixedNumber(bays.value.cargoCapacity, 1)} m³`,
       },
       {
         key: 'drones',
-        icon: '✈',
-        art: 'filtericondrones',
+        art: 'dronebay',
         label: i18n.t('fitting.window.dock.drones'),
         value: `${fixedNumber(bays.value.drone, 1)} / ${fixedNumber(bays.value.droneCapacity, 1)} m³`,
       },
@@ -198,7 +197,7 @@ export function useFitView(deps: FitViewDeps) {
     if (bays.value.fighterCapacity > 0) {
       all.push({
         key: 'fighters',
-        icon: '✦',
+        art: 'fighterbay',
         label: i18n.t('fitting.window.dock.fighters'),
         value: `${fixedNumber(bays.value.fighter, 1)} / ${fixedNumber(bays.value.fighterCapacity, 1)} m³`,
       });
@@ -206,13 +205,13 @@ export function useFitView(deps: FitViewDeps) {
     all.push(
       {
         key: 'implants',
-        icon: '◇',
+        art: 'augmentations',
         label: i18n.t('fitting.window.dock.implants'),
         value: `${implantCount.value}/10`,
       },
       {
         key: 'boosters',
-        icon: '✧',
+        art: 'boosterhold',
         label: i18n.t('fitting.window.dock.boosters'),
         value: `${boosterCount.value}`,
       },

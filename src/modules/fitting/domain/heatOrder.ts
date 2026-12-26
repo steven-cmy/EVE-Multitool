@@ -44,6 +44,8 @@ export interface HeatSlot {
   /** 会不会超载 */
   overheat: boolean;
   priority: HeatPriority;
+  /** 同一级里的分量，越大越优先照顾；不写就是 1，彼此同等 */
+  weight?: number;
   heat: ModuleHeat;
 }
 
@@ -114,7 +116,7 @@ function compareCosts(a: readonly number[], b: readonly number[]): number {
  * 找出最好的顺序，返回 `order[新位置] = 原位置`。
  *
  * 先让高优先级的装备受损最慢，一样时再比中、低优先级。同一级里比受损速度的平方和，
- * 所以会先照顾最快烧毁的那件。结果一样时选移动最少的顺序，本来就最好时不动。
+ * 所以会先照顾最快烧毁的那件；每件再乘上自己的 `weight`。结果一样时选移动最少的顺序，本来就最好时不动。
  */
 export function bestOrder(
   slots: readonly (HeatSlot | undefined)[],
@@ -128,7 +130,7 @@ export function bestOrder(
 
   // 对结果没有区别的装备归成一类，只枚举不同的排法（最多 8! 种）
   const keys = slots.map((slot) =>
-    slot ? `${slot.priority}:${damageRate(slot)}:${slot.heat.hp}` : 'empty',
+    slot ? `${slot.priority}:${slot.weight ?? 1}:${damageRate(slot)}:${slot.heat.hp}` : 'empty',
   );
   const classes = [...new Set(keys)];
   const classAt = keys.map((key) => classes.indexOf(key));
@@ -140,7 +142,7 @@ export function bestOrder(
     const loads = heatLoads(arranged, attenuation);
     return HEAT_PRIORITIES.map((priority) =>
       arranged.reduce(
-        (sum, slot, at) => (slot?.priority === priority ? sum + loads[at]! ** 2 : sum),
+        (sum, slot, at) => (slot?.priority === priority ? sum + (slot.weight ?? 1) * loads[at]! ** 2 : sum),
         0,
       ),
     );

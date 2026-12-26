@@ -276,7 +276,9 @@
           :state-titles="stateLabels"
           :gauges="gauges"
           :hardpoints="hardpoints"
-          :preview="dragPreview"
+          :preview="gaugePreview"
+          :ghost="previewSlot"
+          :blocked="previewBlocked"
           :menu-open="menu.show"
           :modes="shipModes"
           :subsystem-slots="subsystemSlots"
@@ -355,13 +357,13 @@
               :data-bay="chip.key"
             >
               <button type="button" class="fw-bay" @click="toggleBay(chip.key)">
-                <CrumbIcon
-                  v-if="chip.key === 'implants' && implantIcon"
+                <img
                   class="fw-bay-art"
-                  :icon-id="implantIcon"
+                  :class="{ 'is-flat': FLAT_ART.has(chip.art) }"
+                  :src="clientArtUrl(chip.art)"
+                  :alt="chip.label"
+                  :title="chip.label"
                 />
-                <img v-else-if="chip.art" class="fw-bay-art" :src="clientArtUrl(chip.art)" alt="" />
-                <span v-else class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
                 <span class="fw-bay-value num">
                   <span v-for="(line, index) in chip.value.split('/')" :key="index"
                     >{{ index > 0 ? '/ ' : '' }}{{ line.trim() }}</span
@@ -409,14 +411,11 @@
               :class="{ 'is-over': res.over }"
             >
               <span class="fw-resource-label">{{ res.label }}</span>
-              <span
-                v-if="resourceDelta(res.key)"
-                class="fw-resource-delta num"
-                :class="[`is-${res.key}`, { 'is-over': resourceDelta(res.key)!.over }]"
-                >{{ resourceDelta(res.key)!.text }}</span
-              >
               <span class="fw-resource-value num"
-                ><b class="fw-resource-left">{{ res.left }}</b
+                ><span v-if="res.delta" class="fw-resource-delta" :class="`is-${res.tone}`">{{
+                  res.delta
+                }}</span
+                ><b class="fw-resource-left" :class="res.tone && `is-${res.tone}`">{{ res.left }}</b
                 >/{{ res.total }}</span
               >
             </div>
@@ -505,6 +504,7 @@
           <StatsPanel
             v-if="stats"
             :stats="stats"
+            :preview="previewStats"
             :conditions="conditions"
             :show-reactive="hasReactiveArmor"
             :core="core"
@@ -702,7 +702,8 @@
         :error="heatError"
         :titles="rackTitles"
         :type-name="typeName"
-        @change="setHeatChoice"
+        @place="placeHeat"
+        @reset="resetHeat"
         @apply="applyHeatOrder"
       />
     </n-modal>
@@ -836,7 +837,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
@@ -846,13 +847,13 @@ import { useBayDrag } from '@/modules/fitting/ui/useBayDrag';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
-import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
-import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
+import { useFitPreview } from '@/modules/fitting/ui/useFitPreview';
+import { blockingViolation } from '@/modules/fitting/domain/placement';
+import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
+import type { Violation } from '@eveshipfit/dogma-engine';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
-import CrumbIcon from '@/shared/type/CrumbIcon.vue';
-import { getMarketGroupMap } from '@/core/sde';
 import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
 import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
 import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
@@ -993,6 +994,7 @@ const {
   emptyLabels,
   stateLabels,
   resources,
+  resourceRows,
   browserResources,
 } = useFitInfo({ lang, uiLang, i18n, fit, stats, shipDogma, attrOf });
 const {
@@ -1092,18 +1094,26 @@ const { browserShip, gauges, hardpoints, weaponTypes, caps, displayFit, bays, ba
     i18n,
     isStructure,
   });
-const { showHeat, heatRacks, heatError, heatLoading, heatLoss, setHeatChoice, applyHeatOrder } =
-  useFitHeat({
-    fit,
-    stats,
-    selected,
-    flash,
-    i18n,
-    counts,
-    caps,
-    calculateFit,
-    updateFit,
-  });
+const {
+  showHeat,
+  heatRacks,
+  heatError,
+  heatLoading,
+  heatLoss,
+  placeHeat,
+  resetHeat,
+  applyHeatOrder,
+} = useFitHeat({
+  fit,
+  stats,
+  selected,
+  flash,
+  i18n,
+  counts,
+  caps,
+  calculateFit,
+  updateFit,
+});
 const {
   droneActiveCount,
   droneMaxActive,
@@ -1306,13 +1316,28 @@ const {
   mutationOptions,
   onMutationSelect,
 });
-const dragPreview = useFitDragPreview({
+const {
+  gauges: gaugePreview,
+  previewStats,
+  previewSlot,
+  previewBlocked,
+} = useFitPreview({
   fit,
   stats,
   counts,
+  target: targetSlot,
   slotKindOf,
-  calculate: async (candidate) =>
-    engineStatus.value === 'ready' ? (await calculateFit(candidate)).stats : undefined,
+  calculate: async (candidate, placing) => {
+    if (engineStatus.value !== 'ready') {
+      return undefined;
+    }
+    const result = await calculateFit(candidate);
+    const blocked = placing
+      ? blockingViolation((result.violations ?? []) as Violation[])
+      : undefined;
+    return { stats: result.stats, blocked: blocked && violationText(blocked) };
+  },
+  noFreeSlot: (kind) => i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }),
 });
 
 /** 反应装甲硬化器（组 1150）：装了才显示自适应开关 */
@@ -1323,19 +1348,6 @@ const hasReactiveArmor = computed(() =>
 /** 菜单项太多时每一层都限制高度，出滚动条 */
 const menuProps = () => ({ style: 'max-height: 60vh' });
 
-/** 拖拽预览时接在资源读数后面的变化量 */
-const resourceDelta = (key: string) => {
-  const name = key as GaugeResource;
-  const change = dragPreview.value?.[name];
-  const current = gauges.value?.[name];
-  if (!change || !current || Math.abs(change.delta) < 1e-6) {
-    return undefined;
-  }
-  return {
-    text: gaugeDelta(name, change.delta),
-    over: change.delta > 0 && current.used + change.delta > change.total + 1e-9,
-  };
-};
 const { groupedViolations, savedFits, saveFit, loadSaved, removeSaved } = useFitSaved({
   violations,
   violationText,
@@ -1502,12 +1514,27 @@ watch(lang, () => {
   nameTick.value++;
 });
 
-/** 游戏里从上到下是校准值、CPU、能量栅格 */
-const sideResources = computed(() =>
-  [...resources.value].sort(
-    (x, y) => Number(y.key === 'calibration') - Number(x.key === 'calibration'),
-  ),
-);
+/** 从上到下是校准值、CPU、能量栅格；预览时显示装上后的剩余量，前面加上剩余量的变化 */
+const sideResources = computed(() => {
+  const after = new Map(resourceRows(previewStats.value).map((row) => [row.key, row]));
+  return resources.value
+    .map((row) => {
+      const next = after.get(row.key);
+      if (!next || (next.left === row.left && next.total === row.total)) {
+        return { ...row, delta: '', tone: undefined };
+      }
+      const change = next.free - row.free;
+      return {
+        ...next,
+        delta: `${change < 0 ? '−' : '+'}${fixedNumber(Math.abs(change), row.digits)}`,
+        tone: change < 0 ? 'worse' : 'better',
+      };
+    })
+    .sort((x, y) => Number(y.key === 'calibration') - Number(x.key === 'calibration'));
+});
+
+/** 扁平的 32 像素图标没有留白，缩小一点才和其他舱一样大 */
+const FLAT_ART = new Set(['fighterbay', 'boosterhold']);
 
 const VIEWS = [
   { mode: 'ring', art: 'tabhardware', label: 'fitting.window.ringView' },
@@ -1521,16 +1548,6 @@ const skillViolations = computed(
 const otherViolations = computed(
   () => groupedViolations.value.filter((group) => group.key !== 'skill').length,
 );
-
-/** “植入体和增效剂”市场组的图标 */
-const implantIcon = ref<number>();
-onMounted(async () => {
-  try {
-    implantIcon.value = (await getMarketGroupMap()).get(24)?.iconID;
-  } catch {
-    // 取不到时用字符图标
-  }
-});
 
 onMounted(async () => {
   bindViewport();
@@ -1939,31 +1956,10 @@ onBeforeUnmount(() => {
   gap: var(--s4);
 }
 
+/* 变化量排在数值左边，不占位置：出现和消失都不会挤动数值 */
 .fw-resource-delta {
-  font-weight: 600;
-  animation: fw-breathe 1.1s ease-in-out infinite;
-}
-
-.fw-resource-delta.is-cpu {
-  color: #e06a58;
-}
-
-.fw-resource-delta.is-power {
-  color: #67c3c9;
-}
-
-.fw-resource-delta.is-calibration {
-  color: #c3ced5;
-}
-
-.fw-resource-delta.is-over {
-  color: #ff3728;
-}
-
-@keyframes fw-breathe {
-  50% {
-    opacity: 0.45;
-  }
+  position: absolute;
+  right: calc(100% + 0.6em);
 }
 
 .fw-name {
@@ -2070,12 +2066,6 @@ onBeforeUnmount(() => {
   color: var(--accent);
 }
 
-.fw-bay-art {
-  width: 20px;
-  height: 20px;
-  margin: -3px -2px;
-}
-
 .fw-violations-art {
   width: 18px;
   height: 18px;
@@ -2179,8 +2169,8 @@ onBeforeUnmount(() => {
 }
 
 .fw-bay-wrap.is-drop > .fw-bay {
-  outline: 1px solid var(--accent);
-  color: var(--accent);
+  outline: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .fw-bay:hover {
@@ -2221,12 +2211,6 @@ onBeforeUnmount(() => {
 
 .fw-bay-popover-close:hover {
   color: var(--danger);
-}
-
-.fw-bay-icon {
-  width: 18px;
-  color: var(--muted);
-  text-align: center;
 }
 
 .fw-price {
@@ -2316,7 +2300,24 @@ onBeforeUnmount(() => {
 }
 
 .fw-resource-value {
+  position: relative;
   color: var(--fw-resource, #8b949a);
+  white-space: nowrap;
+}
+
+.fw-resource-value .is-better {
+  color: #7fc04a;
+}
+
+.fw-resource-value .is-worse {
+  color: #f0453c;
+}
+
+/* 中栏太窄时放不下变化量，只显示结果 */
+@container fit-center (max-width: 479.98px) {
+  .fw-resource-delta {
+    display: none;
+  }
 }
 
 .fw-ship-card {
@@ -2584,14 +2585,14 @@ onBeforeUnmount(() => {
   gap: var(--s4);
 }
 
-.fw-bay-art,
-.fw-bay-icon {
-  display: grid;
-  place-items: center;
+.fw-bay-art {
   width: 32px;
   height: 32px;
-  margin: 0;
-  font-size: 24px;
+}
+
+.fw-bay-art.is-flat {
+  padding: 4px;
+  opacity: 0.85;
 }
 
 .fw-bay-value {

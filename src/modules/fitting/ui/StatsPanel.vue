@@ -13,10 +13,7 @@
           >▸</span
         >
         <span class="stats-group-title">{{ group.title }}</span>
-        <span
-          class="stats-group-summary num"
-          :class="{ 'is-danger': group.danger, 'is-success': group.success }"
-        >
+        <span class="stats-group-summary num" :class="toneClass(group)">
           {{ group.summary }}
         </span>
       </div>
@@ -115,7 +112,12 @@
                 </button>
               </n-dropdown>
               <img class="stats-icon" :src="clientArtUrl(REPAIR_ICON[repairLayer])" alt="" />
-              <button type="button" class="stats-repair-value num" @click="repairEhp = !repairEhp">
+              <button
+                type="button"
+                class="stats-repair-value num"
+                :class="toneClass({ tone: repairTone })"
+                @click="repairEhp = !repairEhp"
+              >
                 {{ repairText }}
               </button>
             </div>
@@ -137,7 +139,7 @@
             <div class="stats-cell" :title="layer.label">
               <img class="stats-icon" :src="clientArtUrl(layer.art)" alt="" />
               <span class="stats-label is-hidden">{{ layer.label }}</span>
-              <span class="stats-value num">{{ layer.hp }}</span>
+              <span class="stats-value num" :class="toneClass(layer)">{{ layer.hp }}</span>
               <span v-if="layer.extra" class="stats-extra num">{{ layer.extra }}</span>
             </div>
             <div class="stats-resist-row">
@@ -145,7 +147,7 @@
                 v-for="res in layer.resists"
                 :key="res.key"
                 class="stats-resist num"
-                :class="`is-${res.key}`"
+                :class="[`is-${res.key}`, toneClass(res)]"
                 :style="{ '--fill': res.width }"
                 :title="`${i18n.t(`fitting.conditions.${res.key}`)}: ${res.text}`"
               >
@@ -156,13 +158,14 @@
         </template>
 
         <div v-else-if="group.key === 'capacitor'" class="stats-capacitor">
-          <CapacitorRing :level="capLevel" :capacity="props.stats.capacitor.capacity" />
+          <CapacitorRing :level="capLevel" :capacity="shown.capacitor.capacity" />
           <div class="stats-capacitor-lines">
             <div v-for="row in group.rows" :key="row.key" class="stats-cell" :title="row.label">
               <span class="stats-label is-hidden">{{ row.label }}</span>
-              <span class="stats-value num" :class="{ 'is-danger': row.danger }">{{
-                row.value
-              }}</span>
+              <span class="stats-value num"
+                ><span :class="toneClass(row)">{{ row.value }}</span
+                >{{ row.tail }}</span
+              >
             </div>
           </div>
         </div>
@@ -182,7 +185,7 @@
               alt=""
             />
             <span class="stats-label" :class="{ 'is-hidden': iconOnly(row) }">{{ row.label }}</span>
-            <span class="stats-value num" :class="{ 'is-danger': row.danger }">
+            <span class="stats-value num" :class="toneClass(row)">
               <SensorIcon v-if="row.sensor" :type="row.sensor" />
               {{ row.value }}
             </span>
@@ -247,6 +250,8 @@ import {
 
 const props = defineProps<{
   stats: FitStats;
+  /** 预览：装上悬停的装备后的属性；和 `stats` 比，变好的绿、变差的红 */
+  preview?: FitStats;
   conditions: Conditions;
   /** 装了反应装甲时显示自适应开关 */
   showReactive?: boolean;
@@ -254,6 +259,31 @@ const props = defineProps<{
   core?: StructureCore;
 }>();
 const i18n = useI18n();
+/** 面板上显示的属性：有预览时是装上后的结果 */
+const shown = computed(() => props.preview ?? props.stats);
+
+type Tone = 'better' | 'worse' | undefined;
+
+/** 显示出来的文字没变就不变色；`score` 越大越好 */
+const toneOf = (
+  now: { text: string; score?: number },
+  before?: { text: string; score?: number },
+): Tone => {
+  if (!props.preview || before?.score === undefined || now.score === undefined) {
+    return undefined;
+  }
+  if (now.text === before.text || now.score === before.score) {
+    return undefined;
+  }
+  return now.score > before.score ? 'better' : 'worse';
+};
+
+const toneClass = (entry: { tone?: Tone; danger?: boolean; success?: boolean }) => ({
+  'is-danger': !entry.tone && entry.danger,
+  'is-success': !entry.tone && entry.success,
+  'is-better': entry.tone === 'better',
+  'is-worse': entry.tone === 'worse',
+});
 
 const toggle = (key: string) => {
   open[key] = !open[key];
@@ -293,7 +323,7 @@ const iconOnly = (row: Row): boolean =>
   Boolean(ROW_ICON[row.key] || row.sensor) || row.key === 'active';
 
 const capLevel = computed(() => {
-  const state = capacitorStatus(props.stats.capacitor);
+  const state = capacitorStatus(shown.value.capacitor);
   return state.stable ? state.percent / 100 : 0;
 });
 
@@ -378,7 +408,7 @@ onMounted(() => {
 /** 没手动选过时跟随装配：显示维修量最大的那一层 */
 const chosenRepairLayer = ref<RepairLayer>();
 const repairLayer = computed(
-  () => chosenRepairLayer.value ?? dominantRepairLayer(props.stats.repairs),
+  () => chosenRepairLayer.value ?? dominantRepairLayer(shown.value.repairs),
 );
 const repairEhp = ref(false);
 const showCustomDamage = ref(false);
@@ -405,20 +435,30 @@ const repairOptions = computed(() => [
 
 const resists = (layer: 'shield' | 'armor' | 'hull') =>
   DAMAGE_TYPES.map((damage) => {
-    const value = resistance(props.stats.resonance[layer][damage.key]);
+    const percent = (stats: FitStats) =>
+      Math.round(resistance(stats.resonance[layer][damage.key]) * 100);
+    const value = percent(shown.value);
+    const before = percent(props.stats);
     return {
       key: damage.key,
-      width: `${Math.round(value * 100)}%`,
-      text: `${Math.round(value * 100)} %`,
+      width: `${value}%`,
+      text: `${value} %`,
+      tone: toneOf({ text: `${value}`, score: value }, { text: `${before}`, score: before }),
     };
   });
+
+const hpOf = (key: 'shieldHp' | 'armorHp' | 'hullHp') => {
+  const read = (stats: FitStats) => ({ text: `${wholeNumber(stats[key])} hp`, score: stats[key] });
+  const now = read(shown.value);
+  return { hp: now.text, tone: toneOf(now, read(props.stats)) };
+};
 
 const layers = computed(() => [
   {
     key: 'shield',
     art: 'shieldhp',
     label: i18n.t('fitting.stats.shield'),
-    hp: `${wholeNumber(props.stats.shieldHp)} hp`,
+    ...hpOf('shieldHp'),
     extra: '',
     resists: resists('shield'),
   },
@@ -426,7 +466,7 @@ const layers = computed(() => [
     key: 'armor',
     art: 'armorhp',
     label: i18n.t('fitting.stats.armor'),
-    hp: `${wholeNumber(props.stats.armorHp)} hp`,
+    ...hpOf('armorHp'),
     extra: '',
     resists: resists('armor'),
   },
@@ -434,20 +474,23 @@ const layers = computed(() => [
     key: 'hull',
     art: 'structurehp',
     label: i18n.t('fitting.stats.hull'),
-    hp: `${wholeNumber(props.stats.hullHp)} hp`,
+    ...hpOf('hullHp'),
     extra: '',
     resists: resists('hull'),
   },
 ]);
 
-const repairText = computed(() => {
-  const data = props.stats.repairs[repairLayer.value];
-  const value = repairEhp.value ? data.ehp : data.hp;
-  if (value <= 0) {
-    return i18n.t('fitting.panel.noRepair');
-  }
-  return `${fixedNumber(value, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
-});
+const repairOf = (stats: FitStats) => {
+  const data = stats.repairs[repairLayer.value];
+  const score = repairEhp.value ? data.ehp : data.hp;
+  const text =
+    score <= 0
+      ? i18n.t('fitting.panel.noRepair')
+      : `${fixedNumber(score, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
+  return { text, score };
+};
+const repairText = computed(() => repairOf(shown.value).text);
+const repairTone = computed(() => toneOf(repairOf(shown.value), repairOf(props.stats)));
 
 const securityLabel = (level: SecurityLevel): string =>
   i18n.t(`fitting.structure.securityLevel.${level}`);
@@ -462,6 +505,11 @@ interface Row {
   key: string;
   label: string;
   value: string;
+  /** 接在数值后面、不跟着变色的部分 */
+  tail?: string;
+  /** 比较好坏用，越大越好；没有就不变色 */
+  score?: number;
+  tone?: Tone;
   wide?: boolean;
   danger?: boolean;
   hint?: string;
@@ -472,6 +520,8 @@ interface Group {
   key: string;
   title: string;
   summary: string;
+  score?: number;
+  tone?: Tone;
   danger?: boolean;
   success?: boolean;
   rows: Row[];
@@ -575,8 +625,7 @@ const structureGroups = (stats: FitStats): Group[] => {
 /** 建筑不会动，也没有无人机 */
 const SHIP_ONLY_GROUPS = new Set(['navigation', 'drones']);
 
-const groups = computed<Group[]>(() => {
-  const stats = props.stats;
+const groupsOf = (stats: FitStats): Group[] => {
   const cap = stats.capacitor;
   const capState = capacitorStatus(cap);
   const rechargeSeconds = cap.rechargeRate / 1000;
@@ -597,13 +646,16 @@ const groups = computed<Group[]>(() => {
         {
           key: 'capacity',
           label: i18n.t('fitting.panel.capacity'),
-          value: `${fixedNumber(cap.capacity, 1)} GJ / ${minutesSeconds(rechargeSeconds)}`,
+          value: `${fixedNumber(cap.capacity, 1)} GJ`,
+          tail: ` / ${minutesSeconds(rechargeSeconds)}`,
+          score: cap.capacity,
           wide: true,
         },
         {
           key: 'delta',
           label: i18n.t('fitting.panel.delta'),
           value: `Δ ${fixedNumber(cap.delta, 1)} GJ/s (${signedPercent(percent).replace('+', '')})`,
+          score: cap.delta,
           wide: true,
           danger: cap.delta < 0,
         },
@@ -613,17 +665,20 @@ const groups = computed<Group[]>(() => {
       key: 'attack',
       title: i18n.t('fitting.panel.attack'),
       summary: dpsText(totalDps, stats.withReload.total),
+      score: totalDps,
       rows: [
         {
           key: 'weaponDps',
           label: i18n.t('fitting.rows.weaponDps'),
           value: dpsText(stats.weaponDps, stats.withReload.weapon),
+          score: stats.weaponDps,
           hint: i18n.t('fitting.rows.reloadHint'),
         },
         {
           key: 'volley',
           label: i18n.t('fitting.panel.volley'),
           value: `${wholeNumber(stats.weaponVolley)} hp`,
+          score: stats.weaponVolley,
         },
         // 铁骑舰载机并入无人机一项，悬停里分开写；建筑只有装了舰载机才有这一项
         ...(stats.structure && !stats.fighterDps
@@ -638,6 +693,7 @@ const groups = computed<Group[]>(() => {
                       stats.droneDps + stats.withReload.fighter,
                     )
                   : `${fixedNumber(stats.droneDps, 1)} dps`,
+                score: stats.droneDps + stats.fighterDps,
                 hint: stats.fighterDps
                   ? `${i18n.t('fitting.rows.fighterDps')} ${dpsText(stats.fighterDps, stats.withReload.fighter)} · ${i18n.t('fitting.rows.reloadHint')}`
                   : undefined,
@@ -649,33 +705,39 @@ const groups = computed<Group[]>(() => {
       key: 'defense',
       title: i18n.t('fitting.panel.defense'),
       summary: `${wholeNumber(stats.ehp.total)} ehp`,
+      score: stats.ehp.total,
       rows: [],
     },
     {
       key: 'locking',
       title: i18n.t('fitting.panel.locking'),
       summary: distanceKm(stats.maxTargetRange),
+      score: stats.maxTargetRange,
       rows: [
         {
           key: 'sensor',
           label: i18n.t('fitting.rows.sensor'),
           value: fixedNumber(stats.scanStrength, 2),
+          score: stats.scanStrength,
           sensor: stats.sensorType,
         },
         {
           key: 'scanRes',
           label: i18n.t('fitting.rows.scanRes'),
           value: `${wholeNumber(stats.scanResolution)} mm`,
+          score: stats.scanResolution,
         },
         {
           key: 'signature',
           label: i18n.t('fitting.rows.signature'),
           value: `${wholeNumber(stats.signatureRadius)} m`,
+          score: -stats.signatureRadius,
         },
         {
           key: 'maxTargets',
           label: i18n.t('fitting.rows.maxTargets'),
           value: `${wholeNumber(stats.maxTargets)}x`,
+          score: stats.maxTargets,
         },
       ],
     },
@@ -683,26 +745,31 @@ const groups = computed<Group[]>(() => {
       key: 'navigation',
       title: i18n.t('fitting.panel.navigation'),
       summary: speedMs(stats.maxSpeed),
+      score: stats.maxSpeed,
       rows: [
         {
           key: 'mass',
           label: i18n.t('fitting.panel.mass'),
           value: `${fixedNumber(stats.mass / 1000, 2)} t`,
+          score: -stats.mass,
         },
         {
           key: 'inertia',
           label: i18n.t('fitting.panel.inertia'),
           value: multiplier(stats.inertia),
+          score: -stats.inertia,
         },
         {
           key: 'warp',
           label: i18n.t('fitting.panel.warp'),
           value: `${fixedNumber(stats.navigation.warpSpeed, 2)} AU/s`,
+          score: stats.navigation.warpSpeed,
         },
         {
           key: 'align',
           label: i18n.t('fitting.rows.align'),
           value: seconds2(stats.alignTime),
+          score: -stats.alignTime,
         },
         ...restrictionRows(stats),
       ],
@@ -711,17 +778,20 @@ const groups = computed<Group[]>(() => {
       key: 'drones',
       title: i18n.t('fitting.drones'),
       summary: `${fixedNumber(stats.droneDps + stats.fighterDps, 1)} dps`,
+      score: stats.droneDps + stats.fighterDps,
       rows: [
         {
           key: 'bandwidth',
           label: i18n.t('fitting.panel.bandwidth'),
           value: `${wholeNumber(stats.drones.bandwidthUsed)}/${wholeNumber(stats.drones.bandwidth)} Mbit/sec`,
+          score: stats.drones.bandwidth - stats.drones.bandwidthUsed,
           danger: stats.drones.bandwidthUsed > stats.drones.bandwidth,
         },
         {
           key: 'bay',
           label: i18n.t('fitting.panel.bay'),
           value: `${fixedNumber(stats.drones.bayCapacity, 1)} m³`,
+          score: stats.drones.bayCapacity,
         },
         {
           key: 'active',
@@ -732,6 +802,34 @@ const groups = computed<Group[]>(() => {
     },
   ];
   return stats.structure ? all.filter((group) => !SHIP_ONLY_GROUPS.has(group.key)) : all;
+};
+
+const groups = computed<Group[]>(() => {
+  const now = groupsOf(shown.value);
+  if (!props.preview) {
+    return now;
+  }
+  const before = new Map(groupsOf(props.stats).map((group) => [group.key, group]));
+  return now.map((group) => {
+    const old = before.get(group.key);
+    return {
+      ...group,
+      tone: toneOf(
+        { text: group.summary, score: group.score },
+        old && { text: old.summary, score: old.score },
+      ),
+      rows: group.rows.map((row) => {
+        const was = old?.rows.find((entry) => entry.key === row.key);
+        return {
+          ...row,
+          tone: toneOf(
+            { text: row.value, score: row.score },
+            was && { text: was.value, score: was.score },
+          ),
+        };
+      }),
+    };
+  });
 });
 </script>
 
@@ -1033,6 +1131,17 @@ const groups = computed<Group[]>(() => {
 .stats-resist.is-kinetic,
 .stats-resist.is-explosive {
   color: #fff;
+}
+
+/* 预览里变好、变差的数值（颜色取自游戏截图） */
+.is-better,
+.stats-resist.is-better {
+  color: var(--fw-better, #7fc04a);
+}
+
+.is-worse,
+.stats-resist.is-worse {
+  color: var(--fw-worse, #f0453c);
 }
 
 .stats-manage {

@@ -627,27 +627,26 @@
     },
     "heat": {
       "title": "Optimiser l’ordre des emplacements",
-      "hint": "Place les modules non surchauffés et les emplacements vides entre les modules surchauffés, afin que les modules voisins subissent moins de dégâts de chaleur. Les modules ne bougent que dans leur rangée et gardent leurs munitions et leur état. Les modules prioritaires sont protégés en premier.",
+      "hint": "Place les modules non surchauffés et les emplacements vides entre les modules surchauffés, afin que les modules voisins subissent moins de dégâts de chaleur. Les modules ne bougent que dans leur rangée et gardent leurs munitions et leur état. Les modules surchauffés sont classés par priorité : ceux du haut sont protégés en premier. Sans tri, ils sont traités à égalité.",
       "nothing": "Aucun module à réorganiser.",
       "emptySlot": "Emplacement vide",
       "module": "Module",
-      "overheat": "Surchauffe",
-      "priority": "Priorité",
       "slot": "Emplacement",
       "burnout": "Temps estimé avant destruction",
-      "burnoutHint": "L’estimation suppose que tous les modules cochés sont surchauffés en continu, sans chaleur au départ. En jeu, chaque tirage de dégâts est aléatoire.",
+      "burnoutHint": "L’estimation suppose que tous les modules hors de « Sans surchauffe » sont surchauffés en continu, sans chaleur au départ. En jeu, chaque tirage de dégâts est aléatoire. Pour un groupe d’armes, c’est la première arme à griller qui compte.",
       "current": "Actuel",
       "optimized": "Optimisé",
       "same": "L’ordre actuel est déjà le meilleur.",
-      "cold": "Aucun module n’est coché pour la surchauffe, il n’y a rien à déplacer.",
+      "cold": "Aucun module ne doit être surchauffé, il n’y a rien à déplacer.",
       "apply": "Appliquer",
       "applied": "Ordre des emplacements modifié. Vous pouvez annuler.",
-      "level": {
-        "high": "Haute",
-        "normal": "Moyenne",
-        "low": "Basse"
-      },
-      "loss": "Avec l’ordre actuel des emplacements, destruction estimée après {current}, soit {percent}% plus tôt qu’avec l’ordre optimisé ({optimized})."
+      "loss": "Avec l’ordre actuel des emplacements, destruction estimée après {current}, soit {percent}% plus tôt qu’avec l’ordre optimisé ({optimized}).",
+      "coldZone": "Sans surchauffe",
+      "coldHint": "Les modules déposés ici comptent comme non surchauffés",
+      "reset": "Rétablir la même priorité",
+      "drag": "Glisser pour réordonner",
+      "moveUp": "Monter",
+      "moveDown": "Descendre"
     },
     "auth": {
       "read": "Lire les équipements enregistrés en jeu par le personnage et les afficher dans la liste.",

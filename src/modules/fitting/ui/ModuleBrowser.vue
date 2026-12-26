@@ -132,7 +132,7 @@
       {{ i18n.t('fitting.browser.slotHint', { slot: slotLabel }) }}
     </div>
 
-    <div class="browser-list">
+    <div class="browser-list" @mouseover="onHover" @mouseleave="fitHover = undefined">
       <!-- 游戏内装配（装配页放进来），然后是保存在浏览器里的 -->
       <slot v-if="tab === 'hulls'" name="fits" :query="query" />
       <template v-if="tab === 'hulls' && !query && savedFits.length > 0">
@@ -178,12 +178,18 @@
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
-          <n-tooltip trigger="hover" :delay="400" placement="right">
+          <n-tooltip
+            trigger="hover"
+            :delay="400"
+            placement="right"
+            :disabled="fitDrag !== undefined"
+          >
             <template #trigger>
               <button
                 type="button"
                 class="browser-row browser-type"
                 data-own-names
+                :data-type-id="row.id"
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"
@@ -211,8 +217,8 @@
 </template>
 
 <script setup lang="ts">
-import { endFitDrag, startFitDrag } from './dragState';
-import { computed, onMounted, ref, watch } from 'vue';
+import { endFitDrag, fitDrag, fitHover, startFitDrag, type FitDrag } from './dragState';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/core/images';
 import {
@@ -623,16 +629,40 @@ const passesResource = (typeID: number): boolean =>
   (!remainingOnly.value || rowFitsResources(typeID, 'remaining')) &&
   (!totalOnly.value || rowFitsResources(typeID, 'total'));
 
-const dragStart = (event: DragEvent, typeID: number) => {
+const dragOf = (typeID: number): FitDrag | undefined => {
   const row = rowByType.get(typeID);
-  if (!row) {
+  return (
+    row && {
+      source: 'outside',
+      typeID,
+      categoryID: row[1],
+      slotKind: rackFromCode(row[5]) ?? slotKindCache.get(typeID),
+    }
+  );
+};
+
+/** 在列表上统一监听：行被换掉时鼠标没动，也会收到新位置的事件 */
+const onHover = (event: MouseEvent) => {
+  const typeID = Number(
+    (event.target as Element | null)?.closest<HTMLElement>('[data-type-id]')?.dataset.typeId ?? 0,
+  );
+  if (fitDrag.value || fitHover.value?.typeID === typeID) {
     return;
   }
-  const slotKind = rackFromCode(row[5]) ?? slotKindCache.get(typeID);
-  startFitDrag({ source: 'outside', typeID, categoryID: row[1], slotKind });
+  fitHover.value = typeID ? dragOf(typeID) : undefined;
+};
+onBeforeUnmount(() => (fitHover.value = undefined));
+
+const dragStart = (event: DragEvent, typeID: number) => {
+  const drag = dragOf(typeID);
+  if (!drag) {
+    return;
+  }
+  const { categoryID, slotKind } = drag;
+  startFitDrag(drag);
   event.dataTransfer?.setData(
     'application/x-eve-fit',
-    JSON.stringify({ kind: 'type', typeID, categoryID: row[1], slotKind, name: typeName(typeID) }),
+    JSON.stringify({ kind: 'type', typeID, categoryID, slotKind, name: typeName(typeID) }),
   );
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy';
