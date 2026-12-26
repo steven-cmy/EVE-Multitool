@@ -137,9 +137,9 @@ export type Flight = 'docked' | 'still' | 'moving' | 'warp';
 /** 停靠时引擎熄火；太空里停着时留一点火焰 */
 const THRUST: Record<Flight, Thrust> = {
   docked: { speed: 0, idle: 0 },
-  still: { speed: 0, idle: 0.3 },
-  moving: { speed: 1, idle: 0.3 },
-  warp: { speed: 1.25, idle: 0.3 },
+  still: { speed: 0, idle: 0.4 },
+  moving: { speed: 1, idle: 0.4 },
+  warp: { speed: 1.25, idle: 0.4 },
 };
 /** 灯光和特效的几种状态 */
 type EffectStage = Exclude<Flight, 'warp'> | WarpStage;
