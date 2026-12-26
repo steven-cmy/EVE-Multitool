@@ -8,7 +8,23 @@
     @dragover.prevent="onRingDragOver"
     @drop.prevent="onRingDrop"
   >
-    <svg class="ring-svg" viewBox="-3 -3 106 106" aria-hidden="true">
+    <component
+      :is="ShipStage"
+      v-if="ShipStage && modelOn"
+      class="ring-model"
+      :style="modelStyle"
+      :ship="fit.ship.type_id"
+      :name="shipName"
+      :subsystems="subsystems"
+      :stance="stance"
+      @ready="modelReady = $event"
+    />
+    <svg
+      class="ring-svg"
+      :class="{ 'has-model': modelOn, 'is-model-ready': modelReady }"
+      viewBox="-3 -3 106 106"
+      aria-hidden="true"
+    >
       <defs>
         <radialGradient id="ring-disc" cx="50%" cy="46%" r="60%">
           <stop offset="0%" class="disc-stop-0" />
@@ -19,7 +35,7 @@
       </defs>
 
       <!-- 全息圆盘铺满整个圆：渐变 + 舰船渲染图（不画网格） -->
-      <circle cx="50" cy="50" :r="geo.outer" fill="url(#ring-disc)" />
+      <circle cx="50" cy="50" :r="geo.outer" fill="url(#ring-disc)" class="ring-disc" />
       <image
         v-if="renderUrl"
         :href="renderUrl"
@@ -238,6 +254,20 @@
     >
       <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2 L7.6 7.4 L5 6.1 L2.4 7.4 Z" /></svg>
     </button>
+
+    <button
+      v-if="ShipStage"
+      type="button"
+      class="ring-model-toggle"
+      :class="{ 'is-on': modelOn }"
+      :title="t('fitting.window.model3d')"
+      :aria-label="t('fitting.window.model3d')"
+      :aria-pressed="modelOn"
+      data-test="ring-model-toggle"
+      @click.stop="modelOn = !modelOn"
+    >
+      3D
+    </button>
   </div>
 </template>
 
@@ -250,7 +280,9 @@ import { endFitDrag, fitDrag, startFitDrag, setIconDragImage } from './dragState
 import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
-import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
+import { itemAt, itemsOf, type RackKind } from '@/modules/fitting/domain/model';
+import { useRingModel } from '@/modules/fitting/ui/useRingModel';
+import { ShipStage, type Stance } from '@/modules/items';
 import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
@@ -276,6 +308,8 @@ export interface RingGauge {
 export interface RingMode {
   typeID: number;
   name: string;
+  /** 战术驱逐舰这个模式的外形 */
+  stance?: Stance;
 }
 
 /** 拖放负载：从浏览器拖新装备，或把已有槽位的装备拖到另一个槽位 */
@@ -524,6 +558,20 @@ const renderUrl = computed(() => {
     return '';
   }
 });
+
+/* ---------- 圆盘里的 3D 舰船（只在开发环境有） ---------- */
+const modelOn = useRingModel(Boolean(ShipStage));
+/** 画出来以后才收起渲染图 */
+const modelReady = ref(false);
+watch(modelOn, () => (modelReady.value = false));
+const subsystems = computed(() => itemsOf(props.fit, 'subsystem').map((item) => item.type_id));
+const stance = computed(
+  () => props.modes?.find((mode) => mode.typeID === props.fit.ship.mode)?.stance,
+);
+/** 只占环带以内，环带上的槽位不受影响 */
+const modelStyle = {
+  inset: `${pct(50 - geo.bandInner)}%`,
+};
 
 const GAUGE_KEYS: GaugeKey[] = ['cpu', 'power', 'calibration'];
 const OUT_IN = RING.OUTER_IN * RIM;
@@ -817,6 +865,46 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.ring-model {
+  position: absolute;
+}
+
+/* 拖动和滚轮要落到下面的 3D 画面上，资源弧照常响应 */
+.ring-svg.has-model {
+  pointer-events: none;
+}
+
+.has-model .ring-gauge {
+  pointer-events: auto;
+}
+
+.ring-disc,
+.ring-ship {
+  transition: opacity 0.3s;
+}
+
+.is-model-ready .ring-disc,
+.is-model-ready .ring-ship {
+  opacity: 0;
+}
+
+.ring-model-toggle {
+  position: absolute;
+  right: 2%;
+  bottom: 2%;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ring-model-toggle.is-on {
+  color: var(--text);
 }
 
 /* 槽位环带：实体深色底，外圈底色不能透没 */

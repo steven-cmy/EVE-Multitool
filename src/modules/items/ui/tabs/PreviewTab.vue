@@ -254,7 +254,7 @@ const load = async (keep = false) => {
         data,
         () => failed('failed', 'WebGL context lost'),
         view,
-        sky,
+        { sky },
       );
       scene.value.onSpin = (radians) => (turns.value = counter.add(radians));
       old?.dispose();

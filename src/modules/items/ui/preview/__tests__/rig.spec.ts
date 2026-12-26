@@ -41,6 +41,7 @@ const file = {
     clip('Normal2Warp', 2, { Wing: (t) => 10 + t * 5, Rotor: () => 0 }),
     clip('WarpLoop', 1, { Wing: () => 20, Rotor: () => 0 }),
     clip('Warp2Normal', 4, { Wing: (t) => 20 - t * 2.5, Rotor: () => 0 }),
+    clip('SniperModeLoop', 6, { Wing: () => 30, Rotor: () => 0 }),
     clip('Layer1Loop', 2, { Wing: () => 0, Rotor: (t) => t }),
   ],
 };
@@ -140,5 +141,31 @@ describe('进出跃迁', () => {
     next.update(1);
     expect(next.stage).toBe('toWarp');
     expect(moved(next, 2)).toBeCloseTo(5);
+  });
+});
+
+describe('战术驱逐舰的模式', () => {
+  it('换掉平时的姿势，跃迁中不受影响', () => {
+    const rig = make();
+    rig.stance = 'sniper';
+    rig.update(0);
+    expect(moved(rig, 2)).toBeCloseTo(20);
+    rig.warp(true, 0, true);
+    rig.update(0.5);
+    expect(moved(rig, 2)).toBeCloseTo(10);
+  });
+
+  it('没有这种姿势、没选模式时照平时的', () => {
+    const rig = make();
+    rig.stance = 'speed';
+    rig.update(0);
+    expect(moved(rig, 2)).toBeCloseTo(0);
+  });
+
+  it('没有挂在骨骼上的特效不跟着动', () => {
+    const rig = make();
+    rig.stance = 'sniper';
+    rig.update(0);
+    expect(new Vector3().applyMatrix4(rig.matrix(undefined)).x).toBe(0);
   });
 });

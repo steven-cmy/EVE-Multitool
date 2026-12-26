@@ -57,6 +57,7 @@ import {
   type ModelData,
   type ModelIntro,
   PARTICLE_ATLAS,
+  type Stance,
   type WarpStage,
 } from './modelApi';
 import { Particles } from './particles';
@@ -127,6 +128,14 @@ type EffectStage = Exclude<Flight, 'warp'> | WarpStage;
 
 /** 可以开关的部分 */
 export type ScenePart = MarkKind | 'sky';
+
+export interface SceneSettings {
+  /** 换过的天空盒；不传用默认的 */
+  sky?: DdsImage;
+  /** 船固定在画面中间，只能旋转和缩放；不放开场的灯光 */
+  fixed?: boolean;
+  stance?: Stance;
+}
 
 export { UnsupportedError };
 
@@ -213,8 +222,7 @@ export class ModelScene {
     private readonly data: ModelData,
     private readonly onLost: () => void,
     view?: SceneView,
-    /** 换过的天空盒；不传用默认的 */
-    sky?: DdsImage,
+    private readonly settings: SceneSettings = {},
   ) {
     try {
       this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -244,15 +252,16 @@ export class ModelScene {
       });
       this.scene.add(this.backdrop.mesh);
     }
-    this.setSky(sky ?? data.textures.get(data.recipe.sky)!);
+    this.setSky(settings.sky ?? data.textures.get(data.recipe.sky)!);
     this.show('sky', false);
     this.build(data);
     if (view?.pose) this.rig?.restore(view.pose);
+    if (settings.stance) this.stand(settings.stance);
     this.showEffects();
     this.addSun();
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
-    this.controls.zoomToCursor = true;
+    this.controls.enablePan = !settings.fixed;
     this.controls.screenSpacePanning = true;
     this.controls.enableDamping = false;
     this.controls.minDistance = this.bounds.radius * 0.35;
@@ -279,7 +288,9 @@ export class ModelScene {
     host.addEventListener('pointerdown', this.pinch, { capture: true });
     host.addEventListener('keydown', this.keyDown);
     this.detach = attachMapPointer(renderer.domElement, {
-      click: (x, y) => this.focusAt(x, y),
+      click: (x, y) => {
+        if (!settings.fixed) this.focusAt(x, y);
+      },
       doubleClick: () => this.home(),
       menu: () => {},
     });
@@ -298,7 +309,7 @@ export class ModelScene {
     this.guide(view?.offset ?? this.homeView(), view?.target ?? this.bounds.center);
     this.lock(view?.locked);
     // 换涂装时不重放
-    if (!view && !this.still && data.recipe.intro) this.startIntro(data.recipe.intro);
+    if (!view && !settings.fixed && !this.still && data.recipe.intro) this.startIntro(data.recipe.intro);
   }
 
   private light(share: number): void {
@@ -606,6 +617,14 @@ export class ModelScene {
     this.invalidate();
   }
 
+  /** 换战术驱逐舰的模式，直接换过去 */
+  stand(stance: Stance | undefined): void {
+    if (!this.rig) return;
+    this.rig.stance = stance;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
+  }
+
   /** 船体走到这一刻的姿势，灯光、徽标都跟着；返回是不是正在展开或收回 */
   private pose(): boolean {
     const { rig } = this;
@@ -813,7 +832,7 @@ export class ModelScene {
 
   private lock(point: Vector3 | undefined): void {
     this.locked = point?.clone();
-    this.controls.zoomToCursor = !point;
+    this.controls.zoomToCursor = !point && !this.settings.fixed;
   }
 
   private endFlash(): void {

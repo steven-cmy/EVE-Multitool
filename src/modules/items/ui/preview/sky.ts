@@ -37,7 +37,8 @@ export function skyMesh(texture: CompressedCubeTexture): Mesh {
 varying vec3 vDirection;
 void main() {
   vDirection = position;
-  gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+  // 深度固定在最远处，大船的近裁面比这个盒子远，也不会把它裁掉
+  gl_Position = (projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0)).xyww;
 }`,
     fragmentShader: /* glsl */ `
 uniform samplerCube tSky;

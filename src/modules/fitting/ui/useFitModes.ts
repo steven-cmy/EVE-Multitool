@@ -1,8 +1,16 @@
 import { ref, computed, watch } from 'vue';
 import { type SdeType, listTypeIdsByGroup, getType, pickLocale } from '@/core/sde';
+import type { Stance } from '@/modules/items';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
+
+/** 模式名 → 船体的姿势；其他舰船的模式不变形 */
+const STANCES: [RegExp, Stance][] = [
+  [/ Defense Mode$/, 'defense'],
+  [/ Propulsion Mode$/, 'speed'],
+  [/ Sharpshooter Mode$/, 'sniper'],
+];
 
 export type FitModesDeps = Pick<
   ReturnType<typeof useFitBase>,
@@ -41,6 +49,7 @@ export function useFitModes(deps: FitModesDeps) {
     shipModeTypes.value.map((type) => ({
       typeID: type.typeID,
       name: pickLocale(type.name, lang.value),
+      stance: STANCES.find(([name]) => name.test(type.name.en ?? ''))?.[1],
     })),
   );
 

@@ -101,6 +101,7 @@
     },
     "preview": {
       "label": "Modelo 3D de {name}: arrastra con el botón izquierdo para girar y con el derecho para desplazar, rueda para el zoom, clic en el casco para mover el punto de vista, doble clic para restablecer",
+      "fitLabel": "Modelo 3D de {name}: arrastra para girar, rueda para ampliar, doble clic para restablecer",
       "bodyLabel": "Modelo 3D de {name}: arrastra con el botón izquierdo para girar y con el derecho para desplazar, usa la rueda para acercar o alejar y haz doble clic para restablecer la vista",
       "bodySample": "Este es un ejemplo del tipo. El terreno y los colores son distintos en cada uno; selecciona uno en el mapa del sistema para ver su vista previa.",
       "ship": "Nave",

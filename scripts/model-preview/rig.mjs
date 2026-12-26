@@ -3,6 +3,7 @@
  *
  * 客户端的舰船状态机（controller/shipstandard）平时循环 NormalLoop，进跃迁时放一遍 Normal2Warp，
  * 跃迁中循环 WarpLoop，出跃迁时放一遍 Warp2Normal；另一个（shiploop）始终叠加 Layer1Loop，例如转子。
+ * 战术驱逐舰还有一个（shipstance），平时按模式循环三种 *ModeLoop 之一。
  */
 
 /** 每秒采样多少次，播放时在两格之间插值 */
@@ -15,6 +16,9 @@ const CLIPS = {
   warp: 'WarpLoop',
   toNormal: 'Warp2Normal',
   layer: 'Layer1Loop',
+  defense: 'DefensiveModeLoop',
+  speed: 'SpeedModeLoop',
+  sniper: 'SniperModeLoop',
 };
 
 /** 没有跃迁动画的船，进入、停在和退出跃迁各放几秒；退出时要等烟冒完 */
