@@ -19,5 +19,5 @@ export function createLandmarksCollector(): {
   addConstellation(record: Row): void;
   addRegion(record: Row): void;
   addLandmark(record: Row): void;
-  finish(): { landmarks: LandmarkRow[]; regions: [number, Names][] };
+  finish(flatByID?: ReadonlyMap<number, readonly [number, number]>): { landmarks: LandmarkRow[]; regions: [number, Names][] };
 };

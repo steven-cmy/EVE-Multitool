@@ -1,6 +1,6 @@
 /**
  * 星图上的地标和星域简介，全部来自 SDE：
- *  - map-landmarks.json：地标（landmarks 表）的位置、名称和简介；
+ *  - map-landmarks.json：地标（landmarks 表）的位置、名称和简介；二维位置来自客户端（clientMap.mjs），取不到时推算；
  *  - region-descriptions.json：星域自己的简介（mapRegions 表）。SDE 没有星系和星座的简介。
  */
 
@@ -29,7 +29,7 @@ export function createLandmarksCollector() {
   const regions = [];
   const landmarks = [];
 
-  /** SDE 只有星系的二维布局，地标的按俯视最近的几个星系推算 */
+  /** 没有真实的二维位置时，按俯视最近的几个星系推算 */
   const flatten = ([x, , z]) => {
     const known = systems.filter((s) => s.flat);
     const [sx, sz] = [0, 1].map((i) => slope(known.map((s) => [s.at[i * 2], s.flat[i]])));
@@ -70,14 +70,17 @@ export function createLandmarksCollector() {
     /**
      * landmarks：[ID, x, y, z, 二维 x, 二维 y, 名称, 简介, 同名星系, 同名星座]，
      * 坐标单位 0.001 光年，没有同名的写 0。locationID 和坐标对不上，游戏按坐标标，所以不用它。
+     *
+     * @param flatByID 地标 ID → 二维位置，单位米；没有的推算
      */
-    finish() {
+    finish(flatByID = new Map()) {
       return {
         landmarks: landmarks.map((record) => {
           const at = lightYears(record.position);
+          const flat = flatByID.get(record.landmarkID)?.map((v) => v / METERS_PER_LIGHT_YEAR);
           return [
             record.landmarkID,
-            ...[...at, ...flatten(at)].map((v) => Math.round(v * 1000)),
+            ...[...at, ...(flat ?? flatten(at))].map((v) => Math.round(v * 1000)),
             record.name,
             record.description,
             names.system.get(record.name.en) ?? 0,

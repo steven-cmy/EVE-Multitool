@@ -1,0 +1,21 @@
+export interface Client {
+  read(path: string): Promise<Buffer>;
+}
+type Ores = [typeID: number, count: number][];
+
+export function openClient(build: number | string): Promise<Client>;
+export function dataStart(data: Buffer, layout: string): number;
+export function dictEntries(
+  data: Buffer,
+  at: number,
+  entrySize?: number,
+): Generator<[key: number, at: number]>;
+export function parseLandmarks(data: Buffer, layout?: string): Map<number, [number, number]>;
+export function parseBelts(data: Buffer, layout?: string): Map<number, Ores>;
+export function readLandmarks(client: Client): Promise<Map<number, [number, number]>>;
+export function readBelts(client: Client): Promise<Map<number, Ores>>;
+export function oreRows(
+  belts: ReadonlyMap<number, Ores>,
+  systemOf: ReadonlyMap<number, number>,
+  groupOf: ReadonlyMap<number, number>,
+): { systems: number[][]; belts: number[][] };
