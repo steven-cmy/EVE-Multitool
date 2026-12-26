@@ -109,3 +109,25 @@ describe('ModuleBrowser 舰船标签', () => {
     expect(wrapper.emitted('ship')?.[0]).toEqual([35832]);
   });
 });
+
+describe('ModuleBrowser 槽位筛选图标', () => {
+  it('按游戏顺序排列，点一下选中，再点取消', async () => {
+    localStorage.setItem('locale', 'en-US');
+    const wrapper = mount(ModuleBrowser, {
+      props: { savedFits: [], slotFilter: 'medium' as const },
+      global: { plugins: [createPinia(), i18n] },
+    });
+    await flushPromises();
+    await wrapper.findAll('.browser-tab')[1]!.trigger('click');
+    const toggles = wrapper.findAll('button.browser-flt');
+    expect(toggles.map((button) => button.attributes('aria-pressed'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+    ]);
+    await toggles[0]!.trigger('click');
+    await toggles[1]!.trigger('click');
+    expect(wrapper.emitted('set-slot-filter')).toEqual([['low'], [undefined]]);
+  });
+});
