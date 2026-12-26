@@ -9,6 +9,9 @@ export type Vec4 = [number, number, number, number];
 export type Quat = [number, number, number, number];
 export type TextureName =
   | 'albedo'
+  | 'detail1'
+  | 'detail2'
+  | 'detail3'
   | 'dirt'
   | 'glow'
   | 'material'
@@ -41,6 +44,8 @@ export interface HullArea {
   glow: Vec3;
   /** 帆板纹样：第一个数是重复几次，第三个数是起伏 */
   sails?: Vec4;
+  /** 重复铺开的细节，每层是 [重复几次, 强度, 转多少弧度]；`selector` 是四种材质各用多少 */
+  details?: { layers: Vec3[]; selector: number[]; albedo: Vec3; fresnel: Vec3 };
   textures: TexturePaths;
 }
 
@@ -231,6 +236,15 @@ export type EffectMesh = EffectMeshBase &
         transforms: Vec4[];
         /** 前两个数是每秒移动多少，后两个数是偏移 */
         scrolls: Vec4[];
+      }
+    | {
+        /** 发光的椭球 */
+        kind: 'haze';
+        color: Vec3;
+        /** 越大越往中间收 */
+        falloff: number;
+        /** 中间的光源：占椭球多大，多亮 */
+        source: [number, number];
       }
     | { kind: 'surface'; glow: Vec3; materials: SurfaceMaterial[]; textures: TexturePaths }
     | {
@@ -465,7 +479,9 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
     ...effectMeshes(recipe).flatMap((item) =>
       item.kind === 'surface'
         ? (Object.values(item.textures) as string[])
-        : item.maps.filter((path) => path !== null),
+        : item.kind === 'haze'
+          ? []
+          : item.maps.filter((path) => path !== null),
     ),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     recipe.sky,
