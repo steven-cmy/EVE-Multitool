@@ -100,6 +100,10 @@ export function createResources(cacheDir) {
     async has(name) {
       return (await getIndex()).has(name.toLowerCase());
     },
+    /** 清单里的全部路径，小写 */
+    async list() {
+      return [...(await getIndex()).keys()];
+    },
     /** 读一个资源文件；清单里没有的返回 undefined */
     async read(name) {
       const entry = (await getIndex()).get(name.toLowerCase());
