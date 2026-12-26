@@ -299,8 +299,6 @@ export interface ParticleEmitter extends EffectPart {
   spin: number;
   /** 强度是负数的往外推 */
   attractor?: { position: Vec3; strength: number };
-  /** 每秒整体往哪边移动多少：导弹不动，烟和火焰往后退 */
-  drift?: Vec3;
 }
 
 /** 烟和火花共用的贴图，横着排 8 张 */

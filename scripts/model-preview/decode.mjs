@@ -48,8 +48,9 @@ function withSide(vertices, normal, tangent, binormal) {
  * 顺序：位置 3、法线 3、切线 4（第四位是副切线方向）、贴图坐标 2、骨骼编号 1，都是 float32；然后是 uint32
  * 三角形索引；有骨骼动画的，最后是动画的 float32 采样（见 rig.mjs）。
  * @param clipNames 取哪几段动画，不传是舰船的
+ * @param only 只要跟着这根骨骼的面，并且不要动画
  */
-export function decodeGeometry(body, clipNames) {
+export function decodeGeometry(body, clipNames, only) {
   const raw = CjsGr2Format.readRaw(new Uint8Array(body));
   const file = CjsGr2Format.read(raw, { unpackTangents: true });
   // 模型是按哪个姿势做的：有的和骨骼写的静止姿势不一样，解码库的普通输出里没有
@@ -61,7 +62,12 @@ export function decodeGeometry(body, clipNames) {
   const { position, normal, tangent, binormal, texcoord0 } = mesh.vertex;
   const vertices = position.length / 3;
   const { blendIndice } = mesh.vertex;
-  const rig = blendIndice && rigOf(file, CjsGr2Format.curves, clipNames);
+  const wanted = only && mesh.boneBindings.findIndex(({ name }) => name === only);
+  const faces = only
+    ? mesh.indexBuffer.filter((_, i, all) => blendIndice[all[i - (i % 3)] * 4] === wanted)
+    : mesh.indexBuffer;
+  if (only && faces.length === 0) throw new Error(`no part ${only}`);
+  const rig = !only && blendIndice && rigOf(file, CjsGr2Format.curves, clipNames);
   const parts = [
     Float32Array.from(position),
     Float32Array.from(normal),
@@ -69,18 +75,18 @@ export function decodeGeometry(body, clipNames) {
     Float32Array.from(texcoord0),
     // 一个顶点只跟一根骨骼
     Float32Array.from({ length: vertices }, (_, i) => blendIndice?.[i * 4] ?? 0),
-    Uint32Array.from(mesh.indexBuffer),
+    Uint32Array.from(faces),
     ...(rig ? [rig.data] : []),
   ];
   // 分区起点按三角形计，下一个分区的起点就是这个分区的终点
-  const starts = mesh.indices.map((area) => area.firstElement);
-  const triangles = mesh.indexBuffer.length / 3;
+  const starts = only ? [0] : mesh.indices.map((area) => area.firstElement);
+  const triangles = faces.length / 3;
   return {
-    rig: rig?.info,
+    rig: rig ? rig.info : undefined,
     data: join(parts),
     info: {
       vertices,
-      indices: mesh.indexBuffer.length,
+      indices: faces.length,
       areas: starts.map((start, i) => ({ start, count: (starts[i + 1] ?? triangles) - start })),
     },
   };

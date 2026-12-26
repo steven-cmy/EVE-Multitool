@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cylinder,
-  missileEffects,
-  missileFile,
-  placeBody,
-} from '../../scripts/model-preview/missiles.mjs';
+import { loadedIn, missileFile, stand } from '../../scripts/model-preview/missiles.mjs';
 import { buildModels } from '../../scripts/model-preview/models.mjs';
 
-const warhead = {
-  warheadLength: 10,
-  warheadRadius: 1,
-  spriteSet: { sprites: [{ position: [0, 0, -0.5], color: [1, 0.5, 0, 0.3], blinkRate: 0.2 }] },
-  particleEmitters: [{ emissionDensity: 0.5, maxLifeTime: 1 }, { enabled: false }],
+/** 一个三角形，另有一个用不到的顶点；弹头朝 +z */
+const triangle = () => {
+  const floats = Float32Array.from([
+    ...[9, 9, 9, 0, 1, 2, 2, 1, 2, 1, 1, 6],
+    ...Array.from({ length: 4 }, () => [0, 0, 1]).flat(),
+    ...Array.from({ length: 4 }, () => [1, 0, 0, 1]).flat(),
+    ...[0, 0, 0.1, 0.1, 0.2, 0.2, 0.3, 0.3],
+    ...[5, 5, 5, 5],
+  ]);
+  const data = new Uint8Array(floats.byteLength + 12);
+  data.set(new Uint8Array(floats.buffer));
+  data.set(new Uint8Array(Uint32Array.of(1, 2, 3).buffer), floats.byteLength);
+  return { data, info: { vertices: 4, indices: 3, areas: [{ start: 0, count: 1 }] } };
 };
 
 describe('导弹和炸弹', () => {
@@ -43,23 +46,20 @@ describe('导弹和炸弹', () => {
     expect(models.get(1)).toMatchObject({ hull: '', race: 'generic' });
   });
 
-  it('弹体的长度和半径照配方，整枚在地面以上', () => {
-    const { data, info } = placeBody(cylinder(10, 1), warhead);
-    const at = new Float32Array(data.buffer, 0, info.vertices * 3);
-    const along = (axis: number) => Array.from(at).filter((_, i) => i % 3 === axis);
-    expect(Math.min(...along(2))).toBeCloseTo(0);
-    expect(Math.max(...along(2))).toBeCloseTo(10);
-    expect(Math.max(...along(1)) - Math.min(...along(1))).toBeCloseTo(2);
-    expect(Math.min(...along(1))).toBeGreaterThan(0);
+  it('发射器里装着完整的炸弹和鱼雷、巡航导弹的前段，其他的没有', () => {
+    const at = (name: string) => loadedIn(`res:/dx9/model/turret/launcher/${name}/${name}_missile`);
+    expect(at('bomb')).toEqual({ bone: 'Bomb1', nose: 'z' });
+    expect(at('citadeltorpedo')?.nose).toBe('y');
+    expect(at('rocket')).toBeUndefined();
   });
 
-  it('飞行时才冒火焰和烟，往身后退；光点一直有', () => {
-    const { lights, effects } = missileEffects(warhead);
-    expect(lights).toHaveLength(1);
-    expect(lights[0]!.color).toEqual([1, 0.5, 0]);
-    expect(effects.still.emitters).toEqual([]);
-    expect(effects.moving.emitters).toHaveLength(1);
-    expect(effects.moving.emitters[0]!.rate).toBe(100);
-    expect(effects.moving.emitters[0]!.drift![2]).toBeLessThan(0);
+  it('竖放在地面上，弹头朝上，去掉用不到的顶点', () => {
+    const { data, info } = stand(triangle(), 'z', { length: 2, width: 1 });
+    expect(info.vertices).toBe(3);
+    const floats = new Float32Array(data.buffer, 0, 3 * 13);
+    // 长度从 4 放大到 8，底部在 0，左右居中
+    expect(Array.from(floats.slice(0, 9))).toEqual([-1, 0, 0, 1, 0, 0, 0, 8, 0]);
+    expect(Array.from(floats.slice(9, 12))).toEqual([0, 1, -0]);
+    expect(Array.from(new Uint32Array(data.buffer, 3 * 13 * 4))).toEqual([0, 1, 2]);
   });
 });

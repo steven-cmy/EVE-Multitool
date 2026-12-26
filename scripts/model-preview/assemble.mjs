@@ -5,7 +5,7 @@
 import { backdropOf, previewSky } from './backdrop.mjs';
 import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
 import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
-import { cylinder, missileArea, missileEffects, missileTexture, placeBody } from './missiles.mjs';
+import { COMMON, loadedIn, plainArea, stand } from './missiles.mjs';
 import {
   buildRecipe,
   defaultParts,
@@ -15,7 +15,14 @@ import {
   visibleGroups,
 } from './recipe.mjs';
 import { MOUNTED_CLIPS, startOf, TURRET_CLIPS, withWarp } from './rig.mjs';
-import { mountsOf, STAGE_FILES, stageOf, turretArea, turretMaterials } from './turrets.mjs';
+import {
+  AMMO_STAGE_FILES,
+  mountsOf,
+  STAGE_FILES,
+  stageOf,
+  turretArea,
+  turretMaterials,
+} from './turrets.mjs';
 
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
@@ -158,35 +165,54 @@ export function createAssembler({ read, has, onMissing }) {
 
   /** 导弹的贴图和形状。有自己模型的，材质用它的发射器的 */
   async function missilePlan({ missile }) {
-    const [warhead] = (await black(missile)).warheads;
+    // 自己的文件
     const geometry = `${missile}.gr2`;
-    if (!(await has(geometry))) return { warhead, area: missileArea(missileTexture(warhead)) };
-    const area = turretArea(await black(missile.replace(/_missile$/, '_t1')), 1, {});
-    const own = Object.entries(area.textures).map(([name, file]) => [
-      name,
-      file.toLowerCase().replace(/_t1(_\w+\.dds)$/, '_missile$1'),
-    ]);
-    const found = await Promise.all(own.map(([, file]) => has(file)));
-    area.textures = Object.fromEntries(own.filter((_, i) => found[i]));
-    area.cut = 0;
-    return { warhead, area, geometry };
+    if (await has(geometry)) {
+      const area = turretArea(await black(missile.replace(/_missile$/, '_t1')), 1, {});
+      const own = Object.entries(area.textures).map(([name, file]) => [
+        name,
+        file.toLowerCase().replace(/_t1(_\w+\.dds)$/, '_missile$1'),
+      ]);
+      const found = await Promise.all(own.map(([, file]) => has(file)));
+      area.textures = Object.fromEntries(own.filter((_, i) => found[i]));
+      return { geometry, area, nose: 'z' };
+    }
+    // 发射器里装着的
+    const loaded = loadedIn(missile);
+    if (loaded) {
+      const turret = missile.replace(/_missile$/, '_t1');
+      const launcher = await turretPlan({ turret, faction: 'caldaribase' });
+      return { geometry: launcher.geometry, area: await launcher.areaFor(1), ...loaded };
+    }
+    const [own, common] = (await Promise.all([black(missile), black(COMMON.recipe)])).map(
+      ({ warheads }) => warheads[0],
+    );
+    const scale = {
+      length: own.warheadLength / common.warheadLength,
+      width: own.warheadRadius / common.warheadRadius,
+    };
+    return { geometry: COMMON.geometry, area: plainArea(COMMON.albedo), nose: 'z', scale };
   }
 
   async function buildMissile(model) {
-    const { warhead, area, geometry } = await missilePlan(model);
-    const shape = geometry
-      ? await shapes(geometry, async () => decodeGeometry(await need(geometry), {}))
-      : cylinder(warhead.warheadLength, warhead.warheadRadius);
-    const { data, info } = placeBody(shape, warhead);
-    area.count = info.areas.length;
-    return { json: { geometry: info, areas: [area], ...missileEffects(warhead) }, data };
+    const { geometry, area, bone, nose, scale } = await missilePlan(model);
+    const shape = await shapes([geometry, bone].join('|'), async () =>
+      decodeGeometry(await need(geometry), {}, bone),
+    );
+    const { data, info } = stand(shape, nose, scale);
+    // 底座以下不画是给炮台用的，弹体整枚都画
+    return {
+      json: { geometry: info, areas: [{ ...area, count: info.areas.length, cut: -1 }] },
+      data,
+    };
   }
 
   /** 单独看一件装备时的背景 */
-  const surroundings = async (race) => {
+  const surroundings = async ({ race, missile }) => {
+    const files = missile ? AMMO_STAGE_FILES : STAGE_FILES;
     const [scene, ship, sky] = await Promise.all([
-      black(STAGE_FILES.scene),
-      black(STAGE_FILES.ship),
+      black(files.scene),
+      black(files.ship),
       skyOf(race),
     ]);
     return { stage: stageOf(scene, ship), sky };
@@ -269,7 +295,7 @@ export function createAssembler({ read, has, onMissing }) {
       }
       if (model.missile) {
         const { geometry, area } = await missilePlan(model);
-        return filesIn([geometry, area, await surroundings(model.race)]);
+        return filesIn([geometry, area, await surroundings(model)]);
       }
       const { recipe, backdrop, effects } = await plan(model, options);
       // 算特效要一两秒；同一种船体、同一个势力的特效用的文件一样，只算一次
@@ -284,7 +310,7 @@ export function createAssembler({ read, has, onMissing }) {
         const { json, data } = await (model.turret ? buildTurret(model) : buildMissile(model));
         const effects = { docked: PLAIN, still: PLAIN, moving: PLAIN, profiles: [] };
         const none = { energy: [], pattern: [], decals: [], lights: [], banners: [], logos: {} };
-        const more = await surroundings(model.race);
+        const more = await surroundings(model);
         return { json: { ...none, ...more, effects, mounts: [], ...json }, data };
       }
       const found = await plan(model, options);
