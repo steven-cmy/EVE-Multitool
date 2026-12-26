@@ -22,7 +22,7 @@ import { UnsupportedError } from '../unsupported';
 import { type BodyData, type BodyLayer, type BodyLook, meshOf } from './bodyApi';
 import { OrbitView } from './OrbitView';
 import { FlareSprites, flareSize, visibleShare } from './flare';
-import { air, airTop, PLANET_SHADERS, type PlanetContext, SUN } from './planet';
+import { air, airColor, airTop, PLANET_SHADERS, type PlanetContext, SUN } from './planet';
 import { BLACK, type LayerContext, levelsOf, WHITE } from './shading';
 import { HALO, STAR_SHADERS } from './star';
 
@@ -144,7 +144,8 @@ export class BodyScene extends OrbitView {
     const context: PlanetContext = {
       ...this.contextOf(data),
       heights: (recipe.heights ?? []).map((path) => path ?? undefined),
-      seed: ((look.seed ?? 0) % 100) / 100,
+      seed: look.seed ?? 0,
+      air: airColor(recipe.layers.find(({ shader }) => shader === 'atmosphere')),
       populated: Boolean(look.populated),
     };
     this.addFlare(data, context);
@@ -240,8 +241,11 @@ export class BodyScene extends OrbitView {
       this.flare.update(this.camera, SUN, flareSize(1), share);
     } else if (this.flare) {
       const away = this.camera.position.length();
-      // 游戏里很少贴着恒星看；近到占满画面时光晕会盖住表面，减弱
-      const share = MathUtils.smoothstep(away, 1.2, 16) * 0.9 + 0.1;
+      // 游戏里很少贴着恒星看；近到占满画面时光晕会盖住表面，减弱。
+      // 离远了反过来：游戏里几个 AU 外的恒星是一团过曝的白光，看不清表面
+      const far = MathUtils.smoothstep(away, 5, 24);
+      const share = MathUtils.smoothstep(away, 1.2, 16) * 0.55 + 0.05 + far * 0.1;
+      this.bloom.strength = 0.35 + far * 0.35;
       const direction = this.camera.position.clone().negate().normalize();
       this.flare.update(this.camera, direction, flareSize(away * AU), share);
     }

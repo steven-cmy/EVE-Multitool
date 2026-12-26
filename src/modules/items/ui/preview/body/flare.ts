@@ -200,5 +200,5 @@ void main() {
   float turn = uViewAngleStrength.x * (uSun.x + uSun.y);
   vec2 at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * (vUv - 0.5) + 0.5;
   vec3 ink = texture2D(tMap, vUv).rgb * texture2D(tModulation, at).rgb;
-  gl_FragColor = vec4(ink * ink * pow(max(uColor.rgb, 0.0), vec3(1.5)) * max(0.0, uIntensity.x) * uShare, 1.0);
+  gl_FragColor = vec4(ink * ink * max(uColor.rgb, 0.0) * max(0.0, uIntensity.x) * uShare, 1.0);
 }`;
