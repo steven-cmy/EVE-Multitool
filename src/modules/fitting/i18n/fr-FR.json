@@ -335,6 +335,7 @@
       "slotHint": "Aucun module ne convient à cet emplacement avec les filtres actuels.",
       "fitsRemaining": "N'afficher que les modules compatibles avec les ressources restantes",
       "fitsTotal": "Afficher les modules compatibles avec les ressources totales",
+      "totalMark": "Σ",
       "showingFirst": "{count} premiers modules affichés",
       "fittedShipsOnly": "Uniquement les vaisseaux avec des équipements enregistrés"
     },
