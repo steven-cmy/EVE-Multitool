@@ -214,7 +214,7 @@
       "snapshotName": "Snapshot name",
       "maxTabs": "At most 8 fitting tabs",
       "snapshotSaved": "Snapshot saved",
-      "noSuchSlot": "The ship has no such slot (subsystem missing)",
+      "noSuchSlot": "The ship has no such slot (subsystem missing), not counted",
       "invalidAbyssal": "Invalid: abyssal module without rolled attributes, not counted",
       "clipboardEmpty": "Clipboard is empty",
       "noTabs": "No fitting open",
