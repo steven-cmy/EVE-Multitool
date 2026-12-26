@@ -23,6 +23,7 @@ import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 import { buildNpcNames } from './npcNames.mjs';
 import { createVariationsCollector } from './typeVariations.mjs';
+import { createModelsCollector, MODEL_LIST_TABLES } from './modelLists.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -58,6 +59,8 @@ const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
 const STARBASES_OUT_FILE = path.join(OUT_DIR, 'starbases.json');
 const NPC_NAMES_OUT_FILE = path.join(OUT_DIR, 'npc-names.json');
 const VARIATIONS_OUT_FILE = path.join(OUT_DIR, 'type-variations.json');
+const MODEL_TYPES_OUT_FILE = path.join(OUT_DIR, 'model-types.json');
+const MODEL_RECIPES_OUT_FILE = path.join(OUT_DIR, 'model-recipes.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
@@ -95,6 +98,7 @@ const groupCategory = new Map();
 const groupRecords = [];
 const starbasesCollector = createStarbasesCollector();
 const variationsCollector = createVariationsCollector();
+const modelsCollector = createModelsCollector();
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(groupsResponse.body),
   crlfDelay: Infinity,
@@ -108,6 +112,7 @@ for await (const line of readline.createInterface({
     if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
       groupCategory.set(record.groupID, record.categoryID);
       starbasesCollector.addGroup(record);
+      modelsCollector.addGroup(record);
       groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
     }
   } catch {
@@ -297,6 +302,7 @@ for await (const line of reader) {
   wormholesCollector.addType(record);
   starbasesCollector.addType(record);
   variationsCollector.addType(record);
+  modelsCollector.addType(record);
   typeCount++;
 }
 
@@ -631,6 +637,7 @@ const regions = [];
 await readJsonl('mapRegions', (record) => {
   wormholesCollector.addRegion(record);
   landmarksCollector.addRegion(record);
+  modelsCollector.add('mapRegions', record);
   regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
@@ -1030,6 +1037,19 @@ fs.writeFileSync(VARIATIONS_OUT_FILE, JSON.stringify({ release: info.release, ge
 console.log(
   `[sde:index] wrote ${VARIATIONS_OUT_FILE} (${(fs.statSync(VARIATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${variations.families.length} families, ${variations.blueprints.length} blueprints)`,
 );
+
+// 3D 预览：哪些物品有模型，用哪几份配方
+for (const name of MODEL_LIST_TABLES) {
+  await readJsonl(name, (record) => modelsCollector.add(name, record));
+}
+const modelLists = modelsCollector.finish();
+for (const [file, content] of [
+  [MODEL_TYPES_OUT_FILE, modelLists.types],
+  [MODEL_RECIPES_OUT_FILE, modelLists.recipes],
+]) {
+  fs.writeFileSync(file, JSON.stringify({ release: info.release, generatedAt, ...content }));
+  console.log(`[sde:index] wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB)`);
+}
 
 if (typeCount < MIN_TYPE_COUNT) {
   console.error(`[sde:index] type count ${typeCount} < ${MIN_TYPE_COUNT}, looks like a broken download`);

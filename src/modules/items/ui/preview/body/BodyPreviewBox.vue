@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
-import { hasBodies } from '../modelApi';
+import { ref, watch } from 'vue';
 import type { BodyLook } from './bodyApi';
 import BodyPreview from './BodyPreview.vue';
 
-/** 星系内地图里的天体预览：点了才打开，没装解码库时不显示 */
+/** 星系内地图里的天体预览：点了才打开 */
 const props = defineProps<{ name: string; look: BodyLook }>();
-const ready = ref(false);
 const open = ref(false);
-onMounted(async () => (ready.value = await hasBodies().catch(() => false)));
 watch(
   () => JSON.stringify(props.look),
   () => (open.value = false),
@@ -16,7 +13,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="ready">
+  <div>
     <n-button size="tiny" :aria-expanded="open" data-test="body-open" @click="open = !open">{{
       $t('types.tabs.preview')
     }}</n-button>

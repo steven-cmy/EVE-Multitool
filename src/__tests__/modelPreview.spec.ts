@@ -267,10 +267,12 @@ describe('客户端资源清单', () => {
 });
 
 describe('正式构建检查', () => {
-  it('认得出预览代码，两种斜杠都行', () => {
+  it('认得出只在本地用的预览代码，两种斜杠都行', () => {
     expect(
       previewModules([
-        'C:\\app\\src\\modules\\items\\ui\\preview\\dds.ts',
+        'C:\\app\\src\\modules\\items\\ui\\preview\\body\\bodyApi.ts',
+        '/app/src/modules/items/ui/preview/simple/SimpleModels.ts',
+        '/app/src/modules/items/ui/preview/dds.ts',
         '/app/src/modules/items/ui/tabs/PreviewTab.vue?vue&type=script',
         '/app/src/modules/items/ui/tabs/UsedByTab.vue',
       ]),

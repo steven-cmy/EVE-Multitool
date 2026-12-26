@@ -4,7 +4,8 @@ import { decodeEffectMesh } from '../../../../../scripts/model-preview/decode.mj
 import type { DecodeCalls, DecodeReply, DecodeRequest } from './decoder';
 import { createSource } from './source';
 
-const source = createSource();
+let base = '';
+const source = createSource(() => base);
 const assembler = createAssembler(source);
 
 /** 解码的结果会留着再用，交出去的是一份拷贝 */
@@ -33,7 +34,8 @@ const buffersIn = (result: unknown): Transferable[] =>
     (item) => item instanceof ArrayBuffer,
   );
 
-self.onmessage = async ({ data: { id, name, args } }: MessageEvent<DecodeRequest>) => {
+self.onmessage = async ({ data: { id, base: from, name, args } }: MessageEvent<DecodeRequest>) => {
+  base = from;
   const reply = (message: DecodeReply, buffers: Transferable[] = []) =>
     self.postMessage(message, { transfer: buffers });
   try {

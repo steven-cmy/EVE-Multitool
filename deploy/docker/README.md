@@ -13,10 +13,10 @@
 
 ## SDE 索引（前端数据）
 
-前端用到 23 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
+前端用到 25 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
 
-- 生成：只访问 `sde.evetech.net`（每次 30 个左右的 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
-- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，23 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- 生成：只访问 `sde.evetech.net`（每次 40 个左右的 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
+- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，25 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
 - `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。
@@ -147,6 +147,17 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 - 防滥用：只接受白名单里的类型（目前只有估价）；单份快照序列化后不超过 1 MiB（超了返回 413）；同一客户端 IP 每小时最多保存 `SHARE_PER_IP_PER_HOUR`（默认 20）份（超了返回 429，客户端 IP 的取法同实时房间）；被拒绝的请求不占次数。
 - 接口：`POST /v1/share/snapshots`（`{ kind, data }`，返回 `{ id }`）和 `GET /v1/share/snapshots/{id}`（读取，缓存 5 分钟）。`/v1/admin/status` 的 `share` 里有快照数、占用字节和保存期限。
 - 没启用这个模块时，前端不显示“分享”按钮；已有的分享链接在后端没启用时打不开。
+
+## 3D 预览（`MODULES` 里加 `models`）
+
+物品页的“预览”和装配圆环里的 3D 舰船要用游戏客户端的模型、贴图和特效配方。后端从 CCP 的资源服务器（`resources.eveonline.com`）按需转发原文件，解码在浏览器里做。浏览器不能直接读那台服务器：请求带了 `priority` 头时它不返回跨域许可。
+
+- 只转发预览用得到的目录和类型（模型 `.gr2`、贴图 `.dds`、配方 `.black`），而且必须在客户端的资源清单里，不能拿来下载别的文件。同一个 IP 每分钟最多让后端去下载 1200 个文件，已经存在本机的不算。
+- 看过的文件存在数据目录的 `models/`，上限 `MODELS_MAX_MB`（默认 5120），超出先删最久没用的；删掉整个目录也没关系，会重新下载。
+- 每天 `DAILY_CHECK_TIME` 检查一次客户端版本，变了就换新的资源清单，上一版的文件仍然能取，开着的旧页面不受影响。
+- 文件地址以 `.bin` 结尾、按内容哈希命名、缓存一年，Cloudflare 默认就会缓存，不用另加规则，也不需要清缓存。
+- 接口：`GET /v1/models/folder?path=res:/…`（一个目录的文件清单）和 `GET /v1/models/files/{目录}/{文件}.bin`。`/v1/admin/status` 的 `models` 里有客户端版本、文件数和占用空间。
+- 没启用这个模块时，前端不显示任何 3D 入口。只想在前端关掉，设 `EVE_MODEL_PREVIEW=none` 后重建 web 容器。
 
 ## 实时房间转发（`MODULES` 里加 `relay`）
 

@@ -138,6 +138,7 @@
       "esi": "Marktaufträge, Preise, Souveränität, Systemaktivität und nach der Anmeldung deine Charakterdaten",
       "website": "Korruption und Unterdrückung bei Aufständen, vom Backend regelmäßig von der offiziellen Website gelesen",
       "images": "Bilder von Charakteren, Corporations, Allianzen und Schiffen",
+      "client": "Modelle, Texturen und Effekte der 3D-Vorschau, vom Backend vom Ressourcenserver von CCP weitergeleitet",
       "zkill": "Killmails und ISK-Werte für Kampfberichte, Aufklärung und Karten",
       "everef": "Marktverlauf, öffentliche Verträge und Strukturen, Aufträge aller Regionen und das Killmail-Archiv",
       "evewho": "Mitgliederlisten sowie Ein- und Austritte von Corporations",
@@ -155,6 +156,7 @@
     "credits": {
       "esf": "Fitting-Engine und Fitting-Daten",
       "turtletools": "Oberflächen-Icons und der Icon-Generator des Backends",
+      "carbonengine": "Decoder für die Modelldateien des Clients",
       "pyfa": "Stärke der Kommandoboni und einige Umgebungseffekte",
       "evepraisal": "Einige Regeln zum Lesen eingefügter Listen"
     },

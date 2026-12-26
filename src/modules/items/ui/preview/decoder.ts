@@ -1,4 +1,5 @@
 /** 主线程这边：把解码交给 Worker，一直用同一个 */
+import { modelsBase } from '@/core/backend/models';
 import type { ModelRecipe, ModelSource, TurretData } from './modelApi';
 
 export interface Chosen {
@@ -28,6 +29,8 @@ export interface DecodeCalls {
 
 export interface DecodeRequest {
   id: number;
+  /** 文件从哪里下载：Worker 里读不到运行时配置，由主线程告诉它 */
+  base: string;
   name: keyof DecodeCalls;
   args: unknown[];
 }
@@ -74,5 +77,5 @@ export const decode = <N extends keyof DecodeCalls>(
     const id = ++last;
     waiting.set(id, { resolve, reject });
     worker ??= start();
-    worker.postMessage({ id, name, args } satisfies DecodeRequest);
+    worker.postMessage({ id, base: modelsBase(), name, args } satisfies DecodeRequest);
   }) as ReturnType<DecodeCalls[N]>;

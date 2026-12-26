@@ -27,6 +27,7 @@
     "prebuild-only": "node scripts/copy-esf-data.mjs && node scripts/ensure-sde-index.mjs"
   },
   "dependencies": {
+    "@carbonenginejs/runtime": "0.2.0-alpha.0",
     "@eveshipfit/dogma-engine": "15.3.0",
     "@eveshipfit/sde": "14.3857798.0",
     "axios": "^1.22.0",

@@ -1,8 +1,11 @@
-/** 预览用的模型：清单来自开发服务器（见 scripts/model-preview/plugin.mjs），文件的下载见 source.ts，解码在 Worker 里 */
+/** 预览用的模型：清单见 lists.ts，文件的下载见 source.ts，解码在 Worker 里 */
+import { modelsBase, modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
+import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
 import { decode, type Chosen } from './decoder';
-import { API, createSource, request } from './source';
+import { loadModelRecipes, loadModelTypes, sourceIn } from './lists';
+import { createSource } from './source';
 
 export type Vec3 = [number, number, number];
 export type Vec4 = [number, number, number, number];
@@ -460,7 +463,7 @@ export interface TurretData {
   textures: Map<string, DdsImage>;
 }
 
-const source = createSource();
+const source = createSource(modelsBase);
 
 /** 预览哪件物品 */
 export interface ModelTarget {
@@ -476,14 +479,6 @@ export interface ModelSubject {
   skin?: number;
 }
 
-interface ModelList {
-  models: number[];
-  licenses: Record<number, { ships: number[]; skin: number }>;
-  names: Record<number, Localized>;
-  /** 能不能看恒星、行星和卫星 */
-  bodies?: boolean;
-}
-
 /** 三级战略巡洋舰能选的子系统 */
 export interface ModelParts {
   slots: NonNullable<ModelSource['slots']>;
@@ -491,41 +486,32 @@ export interface ModelParts {
   chosen: number[];
 }
 
-let list: Promise<ModelList> | undefined;
-
-const modelList = (): Promise<ModelList> =>
-  (list ??= request(`${API}/types.json`)
-    .then((response) => response.json() as Promise<ModelList>)
-    .catch((error) => {
-      console.warn('[model preview] cannot read the model list:', error);
-      list = undefined;
-      return { models: [], licenses: {}, names: {} };
-    }));
-
-/** 解码库装了没有：恒星、行星和卫星不分类型都能看 */
-export const hasBodies = async (): Promise<boolean> => (await modelList()).bodies === true;
-
-/** 这个物品预览什么；没有预览、读不到清单时是 undefined */
-export const modelSubject = async (typeID: number): Promise<ModelSubject | undefined> => {
-  const { models, licenses, names } = await modelList();
-  if (models.includes(typeID)) return { ships: [{ id: typeID }] };
-  const license = licenses[typeID];
-  return license && { ...license, ships: license.ships.map((id) => ({ id, name: names[id] })) };
+/** 有没有预览；只读很小的那份清单，读不到时当作没有 */
+export const hasModel = async (typeID: number): Promise<boolean> => {
+  if (!(await modelsReady())) return false;
+  try {
+    const { models, licenses } = await loadModelTypes();
+    return typeID in licenses || models.includes(typeID);
+  } catch (error) {
+    console.error('[model preview] cannot read model-types.json, hiding the preview:', error);
+    return false;
+  }
 };
 
-const sources = new Map<number, Promise<ModelSource>>();
+/** 这个物品预览什么；没有预览时是 undefined */
+export const modelSubject = async (typeID: number): Promise<ModelSubject | undefined> => {
+  if (!(await hasModel(typeID))) return undefined;
+  const skin = (await loadModelTypes()).licenses[typeID];
+  if (skin === undefined) return { ships: [{ id: typeID }] };
+  const { skins, ships: names } = await loadModelRecipes();
+  const [, ships] = skins.find(([id]) => id === skin) ?? [];
+  return ships && { skin, ships: ships.map((id) => ({ id, name: names[id] })) };
+};
 
-const sourceOf = (ship: number): Promise<ModelSource> => {
-  let job = sources.get(ship);
-  if (!job) {
-    job = request(`${API}/${ship}.json`).then(
-      (response) => response.json() as Promise<ModelSource>,
-    );
-    // 失败的不留，下次重试
-    job.catch(() => sources.delete(ship));
-    sources.set(ship, job);
-  }
-  return job;
+const sourceOf = async (ship: number): Promise<ModelSource> => {
+  const model = sourceIn(await loadModelRecipes(), ship);
+  if (!model) throw new Error(`no model: ${ship}`);
+  return model;
 };
 
 /** 换上涂装和子系统；没换涂装时用这艘船自己的材质 */
@@ -547,21 +533,28 @@ export const loadParts = async (ship: number): Promise<ModelParts | null> => {
   return model.slots ? { slots: model.slots, chosen: await decode('parts', model) } : null;
 };
 
-export const loadSkins = async (ship: number): Promise<ModelSkin[]> => (await sourceOf(ship)).skins;
+/** 有的涂装用的势力配方已经不在客户端里，不列出来 */
+export const loadSkins = async (ship: number): Promise<ModelSkin[]> => {
+  const { skins } = await sourceOf(ship);
+  const listed = await Promise.all(
+    skins.map(
+      ({ look }) =>
+        !look.faction ||
+        source.has(`res:/dx9/model/spaceobjectfactory/factions/${look.faction}.black`),
+    ),
+  );
+  return skins.filter((_, index) => listed[index]);
+};
 
-export const loadSkies = async (): Promise<ModelSky[]> =>
-  (await request(`${API}/skies.json`)).json() as Promise<ModelSky[]>;
+export const loadSkies = async (): Promise<ModelSky[]> => {
+  const [{ skies }, ...folders] = await Promise.all([
+    loadModelRecipes(),
+    ...SKY_FOLDERS.map(source.list),
+  ]);
+  return buildSkies(folders.flat(), skies);
+};
 
-/** @param max 最大多少像素，开发服务器去掉更大的几级；不写用原图 */
-export const loadTexture = async (
-  path: string,
-  signal?: AbortSignal,
-  max?: number,
-): Promise<DdsImage> => {
-  if (max) {
-    const url = `${API}/file?path=${encodeURIComponent(path)}&max=${max}`;
-    return parseDds(await (await request(url, signal)).arrayBuffer());
-  }
+export const loadTexture = async (path: string, signal?: AbortSignal): Promise<DdsImage> => {
   const body = await source.read(path, signal);
   if (!body) throw new Error(`not in the client resource list: ${path}`);
   return parseDds(body.buffer as ArrayBuffer);
@@ -633,7 +626,7 @@ const loadTextures = async (
 
 /** 装备的模型文件；不是装在外面的装备、没有模型时是 undefined。同一种模型的装备文件相同 */
 export const turretModel = async (typeID: number): Promise<string | undefined> =>
-  (await modelList()).models.includes(typeID) ? (await sourceOf(typeID)).turret : undefined;
+  (await loadModelRecipes()).models[typeID]?.turret;
 
 /** 装在这艘船上的一种炮台，配色跟着船 */
 export const loadTurret = async (typeID: number, target: ModelTarget): Promise<TurretData> => {

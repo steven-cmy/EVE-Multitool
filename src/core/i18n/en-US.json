@@ -138,6 +138,7 @@
       "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
       "website": "Insurgency corruption and suppression, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
+      "client": "Models, textures and effects for the 3D preview, passed on by the backend from CCP’s resource server",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
       "evewho": "Corporation member lists and records of members joining and leaving",
@@ -155,6 +156,7 @@
     "credits": {
       "esf": "Fitting engine and fitting data",
       "turtletools": "Interface icons, and the backend’s item icon generator",
+      "carbonengine": "Decoder for the client’s model files",
       "pyfa": "Command boost strengths and some environment effect values",
       "evepraisal": "Some parsing rules for pasted item lists"
     },

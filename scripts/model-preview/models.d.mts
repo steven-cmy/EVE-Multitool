@@ -2,6 +2,7 @@ import type { Localized } from '../../src/core/sde/types';
 
 type Row = Record<string, unknown>;
 
+export function turretFile(file?: string): string | undefined;
 export function buildModels(tables: Record<'types' | 'groups' | 'graphics', Row[]>): Map<
   number,
   {

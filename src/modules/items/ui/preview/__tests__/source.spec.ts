@@ -11,14 +11,14 @@ const setup = () => {
     const path = new URL(url, 'http://x').searchParams.get('path');
     return path === null ? new Response(url) : Response.json(folders[path] ?? {});
   });
-  return { get, source: createSource(get) };
+  return { get, source: createSource(() => '/m', get) };
 };
 
 describe('客户端资源的下载', () => {
   it('路径不分大小写，按清单里的下载路径取', async () => {
     const { source } = setup();
     const body = await source.read('res:/DX9/ship/A.dds');
-    expect(new TextDecoder().decode(body)).toBe('/__model/raw/aa/1');
+    expect(new TextDecoder().decode(body)).toBe('/m/files/aa/1.bin');
     expect(await source.read('res:/dx9/ship/none.dds')).toBeUndefined();
     expect(await source.has('res:/dx9/other/a.dds')).toBe(false);
     expect(await source.has('res:/dx9/ship/constructor')).toBe(false);
@@ -31,6 +31,12 @@ describe('客户端资源的下载', () => {
     expect(await source.has('res:/dx9/ship/a.dds')).toBe(true);
     expect(await source.has('res:/dx9/ship/b.gr2')).toBe(true);
     expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('列出目录里的全部文件', async () => {
+    const { source } = setup();
+    expect(await source.list('res:/DX9/ship')).toHaveLength(3);
+    expect((await source.list('res:/dx9/ship'))[0]).toBe('res:/dx9/ship/a.dds');
   });
 
   it('内容相同的文件只算一次大小', async () => {

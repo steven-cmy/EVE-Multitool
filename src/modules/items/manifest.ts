@@ -7,29 +7,20 @@ import routes from './routes';
 const STAR_GROUPS = [6, 995];
 
 /**
- * 3D 预览，只在本地开发时有（数据来自 scripts/model-preview 的开发服务器接口）。
- * 条件写在这里，正式构建会把整段连同预览代码一起去掉。
+ * 恒星等天体的 3D 预览，只在本地开发时有（配方由开发服务器解码，见 scripts/model-preview/plugin.mjs）。
+ * 条件写在这里，正式构建会把整段连同代码一起去掉。
  */
-const previewTabs: TypeTabDef[] = import.meta.env.DEV
+const bodyTabs: TypeTabDef[] = import.meta.env.DEV
   ? [
-      {
-        key: 'preview',
-        labelKey: 'types.tabs.preview',
-        order: 5,
-        component: () => import('./ui/tabs/PreviewTab.vue'),
-        supported: async (ctx) =>
-          Boolean(await (await import('./ui/preview/modelApi')).modelSubject(ctx.type.typeID)),
-      },
       {
         key: 'bodyPreview',
         labelKey: 'types.tabs.preview',
         order: 5,
         component: () => import('./ui/preview/body/BodyTab.vue'),
         supported: async (ctx) =>
-          (STAR_GROUPS.includes(ctx.type.groupID)
+          STAR_GROUPS.includes(ctx.type.groupID)
             ? Boolean(ctx.type.graphicID)
-            : (await import('./ui/preview/body/samples')).hasSample(ctx.type.typeID)) &&
-          (await import('./ui/preview/modelApi')).hasBodies(),
+            : (await import('./ui/preview/body/samples')).hasSample(ctx.type.typeID),
       },
     ]
   : [];
@@ -49,7 +40,15 @@ export default defineModule({
     },
   ],
   typeTabs: [
-    ...previewTabs,
+    {
+      key: 'preview',
+      labelKey: 'types.tabs.preview',
+      order: 5,
+      component: () => import('./ui/tabs/PreviewTab.vue'),
+      supported: async (ctx) =>
+        (await import('./ui/preview/modelApi')).hasModel(ctx.type.typeID),
+    },
+    ...bodyTabs,
     {
       key: 'variations',
       labelKey: 'types.tabs.variations',

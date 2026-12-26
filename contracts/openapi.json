@@ -1560,6 +1560,90 @@
         }
       }
     },
+    "/v1/models/files/{folder}/{name}": {
+      "get": {
+        "tags": [],
+        "summary": "客户端里的一个文件，内容和 CCP 资源服务器上的一样。下载路径取自 `/v1/models/folder`，后面加 `.bin`：\nCloudflare 按扩展名决定缓存哪些文件，`.bin` 在默认名单里，不用另外加规则。",
+        "operationId": "file",
+        "parameters": [
+          {
+            "name": "folder",
+            "in": "path",
+            "description": "下载路径的前两位目录",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "下载路径里的文件名加 `.bin`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文件内容，多数带 `Content-Encoding: gzip`",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不在预览用得到的文件里"
+          },
+          "429": {
+            "description": "一分钟内要下载的新文件太多"
+          },
+          "502": {
+            "description": "从 CCP 下载失败"
+          }
+        }
+      }
+    },
+    "/v1/models/folder": {
+      "get": {
+        "tags": [],
+        "summary": "一个目录里有哪些文件：文件名 → [下载路径, 压缩后多少字节]。没有这个目录、或预览用不到时是空的。",
+        "operationId": "folder",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "description": "客户端里的目录，如 `res:/dx9/model/ship/minmatar/frigate/mf4`，不分大小写",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文件名 → [下载路径, 压缩后多少字节]",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "502": {
+            "description": "读不到客户端资源清单"
+          }
+        }
+      }
+    },
     "/v1/relay/rooms": {
       "post": {
         "tags": [],

@@ -7,6 +7,7 @@
 #   EVE_BACKEND_BASE               后端地址（不带结尾斜杠）
 #   EVE_ICON_SERVICE_BASE          图标服务地址（主）
 #   EVE_ICON_SERVICE_FALLBACK_BASE 图标服务地址（备用）
+#   EVE_MODEL_PREVIEW              填 none 关掉 3D 预览（物品页的“预览”和装配圆环的 3D 按钮）；其他值忽略
 #   APP_BASE_DOMAIN                基础域名（如 example.com），按约定拼出上面的服务地址（全部 https）：
 #                                    后端            https://api.<域名>
 #                                    图标服务（主）  https://api.<域名>/v1/icons   （后端自带的图标接口，与构建时默认一致）
@@ -109,6 +110,13 @@ item_url statusUrl EVE_STATUS_URL "$(derived "${EVE_STATUS_URL:-}" "https://stat
 item_url backendBase EVE_BACKEND_BASE "$(derived "${EVE_BACKEND_BASE:-}" "https://api.$D")" both
 item_url iconServiceBase EVE_ICON_SERVICE_BASE "$(derived "${EVE_ICON_SERVICE_BASE:-}" "https://api.$D/v1/icons")" img
 item_url iconServiceFallbackBase EVE_ICON_SERVICE_FALLBACK_BASE "$(derived "${EVE_ICON_SERVICE_FALLBACK_BASE:-}" "https://icons.$D")" img
+
+# 只有“关掉”这一种写法：能不能用本来就看后端有没有启用 models 模块
+case "$(trim "${EVE_MODEL_PREVIEW:-}" | tr 'A-Z' 'a-z')" in
+  '') ;;
+  none) add modelPreview none ;;
+  *) log "ignoring EVE_MODEL_PREVIEW: only none is supported" ;;
+esac
 
 # 战报链接预览要的后端地址（只写 origin，且必须是规整的 http(s) 主机名）；写给 nginx 的 og-backend.inc
 if printf '%s' "$BACKEND_ORIGIN" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$' && [ -f "$OG_INC" ]; then

@@ -45,6 +45,8 @@ const REQUIRED = [
   'starbases.json',
   'npc-names.json',
   'type-variations.json',
+  'model-types.json',
+  'model-recipes.json',
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';

@@ -8,7 +8,6 @@ import type {
 type Source = Record<string, unknown>;
 
 export const STAGE_FILES: { scene: string; ship: string };
-export function turretFile(file?: string): string | undefined;
 export function turretMaterials(faction: Source, look?: SkinLook): (string | undefined)[];
 export function turretArea(
   tree: Source,

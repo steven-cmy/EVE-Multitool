@@ -15,6 +15,7 @@ eve-mod-icons.workspace = true
 eve-mod-sde.workspace = true
 eve-mod-relay.workspace = true
 eve-mod-share.workspace = true
+eve-mod-models.workspace = true
 axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true

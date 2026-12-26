@@ -1,5 +1,4 @@
-import { watch } from 'vue';
-import { backendMeta, backendState, backendUrl } from '.';
+import { backendMeta, backendSettled, backendState, backendUrl } from '.';
 import type { components } from './schema';
 
 /**
@@ -9,18 +8,6 @@ export type LpOffer = components['schemas']['LpOffer'];
 export type LpOffers = components['schemas']['LpOffersResponse'];
 
 const REQUEST_TIMEOUT_MS = 15_000;
-
-/** 启动时的后端探测还没结束就先等它（直接打开物品页时） */
-const settled = (): Promise<void> =>
-  new Promise((resolve) => {
-    if (backendState.value !== 'checking') return resolve();
-    const stop = watch(backendState, (state) => {
-      if (state !== 'checking') {
-        stop();
-        resolve();
-      }
-    });
-  });
 
 const hasMarket = (): boolean =>
   backendState.value === 'online' &&
@@ -39,7 +26,7 @@ let typeIds: Promise<Set<number>> | undefined;
  * 没有后端（或没开市场模块）时是 false；请求失败时抛错。
  */
 export async function hasLpOffers(typeId: number): Promise<boolean> {
-  await settled();
+  await backendSettled();
   if (!hasMarket()) return false;
   typeIds ??= get<components['schemas']['LpTypesResponse']>('/v1/market/lp/types')
     .then((body) => new Set(body.typeIds))

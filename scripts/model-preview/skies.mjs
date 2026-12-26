@@ -11,11 +11,19 @@ const WORMHOLE = (id) => {
   return level > 0 ? `C${level}` : 'Thera';
 };
 
+/** 放天空盒的目录 */
+export const SKY_FOLDERS = ['universe', 'wormholes', 'abyssal', 'event'].map(
+  (name) => `res:/dx9/scene/${name}`,
+);
+
+/** 编号像 VR-01 的是任务和测试用的星域，排在有名字的后面 */
+const plain = (name) => /^[A-Z0-9]+-[A-Z0-9]+$/.test(name.en ?? '');
+
 /**
- * @param files 客户端资源清单里的路径
- * @param tables SDE 的 mapRegions 和 graphics
+ * 每张星云给哪些星域用。
+ * @returns 文件名 → 星域名称
  */
-export function buildSkies(files, { mapRegions, graphics }) {
+export function skyNames({ mapRegions, graphics }) {
   const scenes = new Map(
     graphics.flatMap(({ graphicID, graphicFile }) => {
       const id = /\/scene\/.*\/([^/]+?)(?:_cube)?\.red$/i.exec(graphicFile ?? '')?.[1];
@@ -25,28 +33,33 @@ export function buildSkies(files, { mapRegions, graphics }) {
   const names = new Map();
   for (const { nebulaID, name } of mapRegions) {
     const id = scenes.get(nebulaID);
-    // 编号像 VR-01 的是任务和测试用的星域，排在有名字的后面
     if (id) names.set(id, [...(names.get(id) ?? []), name]);
   }
-  const plain = (name) => /^[A-Z0-9]+-[A-Z0-9]+$/.test(name.en ?? '');
+  return Object.fromEntries(
+    [...names].map(([id, known]) => {
+      const proper = known.filter((name) => !plain(name));
+      return [id, proper.length ? proper : known.slice(0, 1)];
+    }),
+  );
+}
+
+/**
+ * @param files 天空盒目录里的文件
+ * @param names `skyNames` 的结果
+ */
+export function buildSkies(files, names) {
   const order = ['region', 'wormhole', 'abyssal', 'other'];
   return files
     .flatMap((path) => {
       const [, folder, id] = FILE.exec(path) ?? [];
       if (!id) return [];
-      const known = names.get(id) ?? [];
-      const proper = known.filter((name) => !plain(name));
+      const known = names[id] ?? [];
       const kind = KINDS[folder] ?? 'other';
       return [
         {
           path,
           kind: kind === 'region' && known.length === 0 ? 'other' : kind,
-          names:
-            kind === 'wormhole'
-              ? [{ en: WORMHOLE(id) }]
-              : proper.length
-                ? proper
-                : known.slice(0, 1),
+          names: kind === 'wormhole' ? [{ en: WORMHOLE(id) }] : known,
           id,
         },
       ];
