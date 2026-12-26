@@ -124,7 +124,7 @@ void main() {
   vec3 shine = vec3(pow(max(0.0, dot(normal, normalize(uSunDir + toEye))), 60.0)) * gloss * light;
   // 大气叠加上去的颜色，边缘那一圈最亮
   vec3 haze = texture2D(tHue, vec2(clamp(level * 0.5 + 0.5, 0.01, 0.99), clamp(facing, 0.01, 0.99))).rgb * uHasLight;
-  float rim = pow(1.0 - facing, 4.0);
+  float rim = pow(1.0 - facing, 5.0);
   haze = haze * mix(uHaze, 1.5, rim) + uAir * 1.3 * rim * smoothstep(0.0, 0.9, level);
   float night = 1.0 - smoothstep(-0.12, 0.1, level);
   gl_FragColor = vec4(color * light + shine + haze + glow * mix(1.0, night, uCity.a), 1.0);
@@ -153,13 +153,13 @@ const PAINT = {
   rough = 1.0 - sea * 0.9;
   gloss = sea * 0.06;
   float town = texture2D(tExtra2, vUv).r * (1.0 - sea) * (1.0 - share);
-  vec3 lamps = pow(texture2D(tExtra, vUv * vec2(4.0, 2.0)).rgb, vec3(1.4));
-  glow = lamps * uCity.rgb * town * 4.0;`,
+  float lamps = pow(texture2D(tExtra, vUv * vec2(4.0, 2.0)).r, 1.4);
+  glow = lamps * uCity.rgb * town * 2.2;`,
   ocean: `
   color = mix(uWater.rgb, uShallow.rgb * 0.3, smoothstep(0.03, 0.25, high) * 0.25);
   rough = 0.05;
   gloss = 0.06;
-  float veil = wrap(tExtra, vUv, dir, vec2(1.0), vec2(uTime * 0.0004, 0.0)).r;
+  float veil = wrap(tExtra, vUv, dir, vec2(1.0), vec2(uTime * 0.0004 + uShift.x, 0.0)).r;
   float over = cover(veil, uClouds);
   color = mix(color, uCloudColor.rgb, over);
   gloss *= 1.0 - over;`,
@@ -174,14 +174,17 @@ const PAINT = {
   float heat = 1.0 - smoothstep(0.002, 0.036, high);
   heat *= mix(1.0, 0.12, uOwnUv);
   float beat = 0.9 + 0.1 * sin(uTime * 0.6 + high * 60.0);
-  glow = (uAlt.rgb * raw.a * (0.03 + raw.a * 1.2) + uCity.rgb * min(0.02, raw.a * raw.a * raw.a) * 3.0) * heat * beat;`,
+  float vein = min(0.05, raw.a * raw.a * raw.a);
+  glow = (uAlt.rgb * (raw.a * 0.035 + raw.a * raw.a * 0.9 + vein * 5.0) + uCity.rgb * vein * 1.2) * heat * beat;
+  // 色调映射会把很亮的颜色冲淡，先提高饱和度
+  glow = max(vec3(0.0), mix(vec3(dot(glow, vec3(0.3, 0.59, 0.11))), glow, 1.6));`,
   moon: `${GRAIN}
   color = mix(uHigh.rgb, uMid.rgb, smoothstep(0.02, 0.18, high));
   color = mix(color, uLow.rgb, smoothstep(0.15, 0.45, high));
   // 反射贴图是一片棕色的星云，所以游戏里的卫星都偏暖
   color *= mix(1.0, (grain.r + grain.b) * 0.5, 0.8) * vec3(0.32, 0.27, 0.215);`,
   storm: `
-  vec2 drift = vec2(uTime * 0.0005, 0.0);
+  vec2 drift = vec2(uTime * 0.0005 + uShift.x, 0.0);
   float thick = wrap(tExtra, vUv, dir, vec2(1.0), drift).r;
   color = mix(uMid.rgb * (0.04 + 0.12 * smoothstep(0.0, 0.06, high)), uLow.rgb * (0.4 + thick * 1.6), cover(thick, uClouds));
   rough = 0.35;
@@ -203,18 +206,19 @@ void main() {
   vec3 dir = normalize(vDir);
   vec3 n = normalize(vNormalDir), toEye = normalize(cameraPosition - vWorld);
   float move = uTime * uWind.x;
-  vec2 push = texture2D(tSwirl, vUv * vec2(2.0, 1.0) + vec2(move + uSeed, 0.0)).rg - 0.5;
+  vec2 push = texture2D(tSwirl, vUv * vec2(2.0, 1.0) + vec2(move + uSeed, 0.0)).rg - vec2(0.498);
   float away = 1.0 - smoothstep(0.75, 0.97, abs(dir.y));
-  vec2 at = vUv + push * uSwirl.x * vec2(0.3, 0.07) * away;
+  // 扭曲图让条带的边缘起伏，也带出椭圆的风暴；横着推会露出图里的竖线，只推一点
+  vec2 at = vUv + push * uSwirl.x * vec2(0.03, 0.15) * away;
   // 条带竖着只铺半遍，截图里两颗都是这样
   vec2 belt = at * vec2(1.0, 0.5) + vec2(move, uSeed);
   vec4 share = mix(texture2D(tHeight1, belt), texture2D(tHeight2, belt), 0.3);
-  float noise = texture2D(tNoise, at * vec2(4.0, 2.0) + push * 0.1).r;
+  float noise = texture2D(tNoise, at * vec2(1.0, 6.0)).r;
   vec3 color = uA.rgb * share.r + uB.rgb * share.g + uC.rgb * share.b;
-  color *= mix(1.0, 0.7 + noise * 0.8, 0.4 * away) * (0.4 + 0.7 * share.a);
+  color *= mix(1.0, 0.75 + noise, 0.25 * away) * (0.4 + 0.7 * share.a);
   // 明暗条带的差别比贴图里的大
-  color = pow(color, vec3(2.6)) * 0.42;
-  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, uSaturation * 0.8));
+  color *= pow(color, vec3(0.6)) * dot(color, vec3(0.3, 0.59, 0.11)) * 0.42;
+  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, min(uSaturation, 3.2)));
   color = mix(uCap.rgb * uCap.rgb, color, 0.25 + 0.75 * (1.0 - smoothstep(0.55, 0.95, abs(dir.y))));
   float facing = max(0.0, dot(n, toEye)), toSun = dot(n, uSunDir);
   float light = smoothstep(-0.12, 1.0, toSun);
@@ -227,10 +231,10 @@ void main() {
 const CLOUDS = /* glsl */ `${COMMON}
 uniform sampler2D tClouds, tCap, tLight;
 uniform vec4 uTint, uFactors;
-uniform float uAdds;
+uniform float uAdds, uSeed;
 void main() {
   vec3 dir = normalize(vDir);
-  vec2 drift = vec2(uTime * 0.0006, 0.0);
+  vec2 drift = vec2(uTime * 0.0006 + uSeed, 0.0);
   float belt = texture2D(tClouds, vUv + drift).r;
   float cap = texture2D(tCap, dir.xz * 0.5 + 0.5).r;
   float thick = mix(belt, cap, smoothstep(0.72, 0.92, abs(dir.y)));
@@ -281,7 +285,7 @@ void main() {
     band.a * clamp(uAlpha.x * 1.6, 0.0, 1.0) * edge);
 }`;
 
-/** 高度图没有压缩，读进来时不重复也没有缩小级；这里要铺好几遍 */
+/** 没有压缩的贴图读进来时不重复也没有缩小级，铺好几遍或者往旁边移都会拉出条纹 */
 const tiled = (map: Texture): Texture => {
   if (map.wrapS === RepeatWrapping) return map;
   map.wrapS = map.wrapT = RepeatWrapping;
@@ -364,12 +368,12 @@ const ground =
         uTiles: tiles,
         uShift: new Vector2((seed % 100) / 100, (seed % 10) / 10),
         uOwnUv: maps.NormalHeight1 ? 1 : 0,
-        tFill: texture(maps.FillTexture ?? maps.DetailTexture, 'white'),
+        tFill: tiled(texture(maps.FillTexture ?? maps.DetailTexture, 'white')),
         tLight: texture(maps.GroundScattering1, 'white'),
         tHue: texture(maps.GroundScattering2),
         uHasLight: maps.GroundScattering1 && !/global\//.test(maps.GroundScattering1) ? 1 : 0,
-        tExtra: texture(extra[0]),
-        tExtra2: texture(extra[1]),
+        tExtra: tiled(texture(extra[0])),
+        tExtra2: tiled(texture(extra[1])),
         uLow: low,
         uMid: mid,
         uHigh: high,
@@ -402,8 +406,8 @@ const gas: Shader = (layer, context) => {
       uSunDir: SUN,
       tHeight1: tiled(texture(heights[0] ?? maps.HeightMap)),
       tHeight2: tiled(texture(heights[1] ?? heights[0] ?? maps.HeightMap)),
-      tSwirl: texture(maps.DistortionMap),
-      tNoise: texture(maps.NoiseMap),
+      tSwirl: tiled(texture(maps.DistortionMap)),
+      tNoise: tiled(texture(maps.NoiseMap)),
       uA: four(params.ringColor1),
       uB: four(params.ringColor2),
       uC: four(params.ringColor3),
@@ -426,8 +430,9 @@ const clouds: Shader = (layer, context) => {
     context,
     {
       uSunDir: SUN,
+      uSeed: (context.seed % 100) / 100,
       uAdds: layer.blend === 'add' ? 1 : 0,
-      tClouds: context.texture(maps.CloudsTexture),
+      tClouds: tiled(context.texture(maps.CloudsTexture)),
       tCap: context.texture(maps.CloudCapTexture),
       tLight: context.texture(maps.GroundScattering1, 'white'),
       uTint: four(params.CloudsColor),
