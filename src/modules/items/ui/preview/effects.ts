@@ -4,6 +4,8 @@
  */
 import {
   AddEquation,
+  BackSide,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   CustomBlending,
@@ -407,6 +409,37 @@ void main() {
   ${OUTPUT}
 }`;
 
+/** 光雾：看视线离中心多近。着色器没有公开，画法是按配方的参数推的 */
+const HAZE_VERTEX = /* glsl */ `
+uniform mat4 uPlace;
+varying vec3 vAt, vEye;
+void main() {
+  vAt = position;
+  vEye = (inverse(uPlace) * vec4(cameraPosition, 1.0)).xyz;
+  gl_Position = projectionMatrix * viewMatrix * uPlace * vec4(position, 1.0);
+  // 整团按中心的远近和船体比前后，往镜头方向挪一点，免得船体把它切成两半
+  vec4 center = viewMatrix * uPlace[3];
+  float reach = 0.25 * min(length(uPlace[0].xyz), min(length(uPlace[1].xyz), length(uPlace[2].xyz)));
+  center.z = min(center.z + reach, center.z * 0.1);
+  vec4 flat_ = projectionMatrix * center;
+  gl_Position.z = flat_.z / flat_.w * gl_Position.w;
+}`;
+const HAZE_FRAGMENT = /* glsl */ `
+uniform vec3 uColor;
+uniform float uFalloff;
+uniform vec2 uSource;
+varying vec3 vAt, vEye;
+void main() {
+  vec3 ray = normalize(vAt - vEye);
+  // 视线离中心最近的一点，边缘是 1
+  float r = 2.0 * length(vEye - ray * dot(vEye, ray));
+  if (r >= 1.0) discard;
+  float level = pow(1.0 - r * r, uFalloff);
+  float core = uSource.x > 0.0 ? max(0.0, 1.0 - r / uSource.x) : 0.0;
+  gl_FragColor = vec4(uColor * level * (1.0 + uSource.y * core * core), 1.0);
+  ${OUTPUT}
+}`;
+
 const white = (() => {
   const texture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   texture.needsUpdate = true;
@@ -446,6 +479,30 @@ class Panel {
           lamps,
         ),
       );
+      return;
+    }
+    if (item.kind === 'haze') {
+      this.uniforms = {
+        uPlace: { value: new Matrix4() },
+        uColor: { value: new Vector3(...item.color) },
+        uFalloff: { value: item.falloff },
+        uSource: { value: new Vector2(...item.source) },
+      };
+      this.mesh = new Mesh(
+        shape,
+        new ShaderMaterial({
+          uniforms: this.uniforms,
+          transparent: true,
+          depthWrite: false,
+          side: BackSide,
+          ...ADD,
+          vertexShader: HAZE_VERTEX,
+          fragmentShader: HAZE_FRAGMENT,
+        }),
+      );
+      this.mesh.frustumCulled = false;
+      this.mesh.renderOrder = 5;
+      this.write(0);
       return;
     }
     const map = (path: string | null | undefined): Texture => texture(path ?? undefined) ?? white;
@@ -505,6 +562,7 @@ class Panel {
       return;
     }
     (uniforms.uPlace!.value as Matrix4).fromArray(item.matrix).premultiply(this.moved);
+    if (item.kind === 'haze') return;
     (uniforms.uFresnel!.value as Vector2).fromArray(item.fresnel);
     if (item.kind === 'layers') {
       (uniforms.uColor!.value as Vector3).fromArray(item.color);
@@ -546,11 +604,12 @@ export class EffectGroup {
   ) {
     const made = new Map<string, BufferGeometry>();
     const shapeOf = (item: EffectMesh): BufferGeometry => {
-      const key = `${meshKey(item)}:${item.area}:${item.count}`;
+      const key = `${item.kind === 'haze'}${meshKey(item)}:${item.area}:${item.count}`;
       let shape = made.get(key);
       if (!shape) {
         const body = shapes.get(meshKey(item));
-        shape = body ? readMesh(body, item.area, item.count) : new PlaneGeometry(1, 1);
+        if (body) shape = readMesh(body, item.area, item.count);
+        else shape = item.kind === 'haze' ? new BoxGeometry(1, 1, 1) : new PlaneGeometry(1, 1);
         made.set(key, shape);
       }
       return shape;

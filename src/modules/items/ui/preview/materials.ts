@@ -241,6 +241,21 @@ const patternUniforms = (area: HullArea, layers: PatternLayer[], texture: Textur
 /** 帆板反光比配方里的数值亮多少，对照游戏截图定的 */
 const SAIL_SHINE = 9;
 
+/** 细节贴图：红绿是法线，透明通道是接缝；接缝处换成配方给的颜色 */
+const DETAIL_HEAD = /* glsl */ `
+uniform sampler2D tDetail[3];
+uniform vec3 uDetail[3], uDetailAlbedo, uDetailFresnel;
+uniform vec4 uDetailSelector;
+float seam = 0.0;
+void addDetail(sampler2D map, vec3 at, float amount) {
+  float c = cos(at.z), s = sin(at.z);
+  vec4 texel = texture2D(map, mat2(c, s, -s, c) * vHullUv * at.x);
+  float weight = at.x > 0.0 ? at.y * amount : 0.0;
+  sailLean += (texel.rg - 0.5) * weight;
+  seam = max(seam, texel.a * weight);
+}
+`;
+
 const HULL_SURFACE = /* glsl */ `
 #ifdef CLIP
 if (texture2D(tMask, vHullUv).r < 0.5) discard;
@@ -277,6 +292,14 @@ surfaceFresnel = mix(
   surfaceFresnel * min(1.0, 0.8 / max(max(surfaceFresnel.r, surfaceFresnel.g), max(surfaceFresnel.b, 1e-4))),
   min(vec3(0.9), surfaceFresnel),
   colorShift);
+#ifdef DETAILED
+float detailed = clamp(dot(uDetailSelector, share), 0.0, 1.0);
+addDetail(tDetail[0], uDetail[0], detailed);
+addDetail(tDetail[1], uDetail[1], detailed);
+addDetail(tDetail[2], uDetail[2], detailed);
+diffuseColor.rgb = mix(diffuseColor.rgb, uDetailAlbedo, seam);
+surfaceFresnel = mix(surfaceFresnel, uDetailFresnel, seam);
+#endif
 #ifdef SAILS
 // 帆板：细密的蓝色网格。纹样太密时换成平均值，免得出摩尔纹
 vec2 meshAt = vHullUv * uSails.x;
@@ -303,6 +326,8 @@ export function hullMaterial(
   if (patterned) material.defines = { ...material.defines, PATTERNED: '' };
   const sails = area.type === 'Sails' && texture(area.textures.sailsDetail);
   if (sails) material.defines = { ...material.defines, SAILS: '' };
+  const { details } = area;
+  if (details) material.defines = { ...material.defines, DETAILED: '' };
   // 镂空和透明的程度在 paintMask 贴图里（通用配方的 transparencyTextureName）
   const mask = area.surface && texture(area.textures.paintMask);
   if (mask) {
@@ -315,6 +340,22 @@ export function hullMaterial(
       ...(sails && {
         tSails: { value: sails },
         uSails: { value: new Vector4(...(area.sails ?? [80, 0, 0.15, 0.65])) },
+      }),
+      ...(details && {
+        tDetail: {
+          value: (['detail1', 'detail2', 'detail3'] as const).map(
+            (name) => texture(area.textures[name]) ?? blank('normal'),
+          ),
+        },
+        // 缺贴图的一层不画
+        uDetail: {
+          value: details.layers.map((layer, i) =>
+            texture(area.textures[`detail${i + 1}` as TextureName]) ? vec(layer) : new Vector3(),
+          ),
+        },
+        uDetailAlbedo: { value: vec(details.albedo) },
+        uDetailFresnel: { value: vec(details.fresnel) },
+        uDetailSelector: { value: new Vector4(...details.selector) },
       }),
       tAlbedo: map('albedo'),
       tDirt: map('dirt'),
@@ -337,7 +378,8 @@ uniform vec3 uDiffuse[4], uFresnel[4], uDust[4], uGlow;
 uniform vec4 uGloss;
 ${sails ? 'uniform sampler2D tSails;\nuniform vec4 uSails;' : ''}
 ${mask ? 'uniform sampler2D tMask;' : ''}
-${patterned ? PATTERN_HEAD : ''}`,
+${patterned ? PATTERN_HEAD : ''}
+${details ? DETAIL_HEAD : ''}`,
       surface: HULL_SURFACE,
       glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow;',
     },

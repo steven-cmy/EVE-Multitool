@@ -3,9 +3,13 @@
  *
  * 配方文件里等于默认值的字段会省略，所以取值时都要补默认值（默认值见 CarbonEngineJS 的 SOF 数据类）。
  */
+import { compose, point } from './math.mjs';
 
 /** 配方里的贴花用途。破洞和柱面的贴花还没做，先不取 */
 const DECAL_KIND = { 0: 'marking', 1: 'killmark', 5: 'glow', 6: 'logo' };
+
+/** 一条灯带最多画多少盏 */
+const MAX_LINE = 500;
 
 /** 船体的几种分区。`clip` 是贴图上有镂空的，`glass` 是半透明的 */
 const SURFACES = { opaqueAreas: undefined, decalAreas: 'clip', transparentAreas: 'glass' };
@@ -368,6 +372,49 @@ const decalIndices = (decal) => {
  * @param materials 材质名称 → 材质配方
  * @param scene 种族配方、星云贴图、通用配方；换了涂装时还有涂装和它的图案配方
  */
+/**
+ * 旗舰和大型建筑表面重复铺开的细节：最多三层，每层是 [重复几次, 强度, 转多少弧度]。
+ * 着色器没有公开，各个数的用途是按数值和贴图推的。
+ */
+function detailsOf(area) {
+  if (!/detail/i.test(area.shader ?? '')) return undefined;
+  const layers = [1, 2, 3].map((n) => {
+    const [scale = 0, amount = 0, turn = 0] = parameterOf(area, `Detail${n}Data`) ?? [];
+    return [scale, amount, turn];
+  });
+  const selector = parameterOf(area, 'DetailSelector');
+  if (!selector || layers.every(([scale, amount]) => !scale || !amount)) return undefined;
+  return {
+    details: {
+      layers,
+      selector,
+      albedo: rgb(parameterOf(area, 'DetailAlbedoColor')),
+      fresnel: rgb(parameterOf(area, 'DetailFresnelColor')),
+    },
+  };
+}
+
+/** 灯带：沿一条线或一圈等距排开的航行灯，后一盏比前一盏晚一点闪 */
+function alongLine(item) {
+  const { spacing = 1, isCircle, scaling = [1, 1, 1] } = item;
+  const at = compose(item.position, item.rotation);
+  // 线：横向缩放是盏数，间隔是距离；圈：间隔是盏数，缩放是半径
+  const count = Math.min(MAX_LINE, Math.floor(isCircle ? spacing : scaling[0]));
+  return Array.from({ length: Math.max(0, count) }, (_, i) => {
+    const angle = (i / spacing) * Math.PI * 2;
+    return {
+      ...item,
+      position: point(
+        at,
+        isCircle
+          ? [scaling[0] * Math.sin(angle), 0, scaling[1] * Math.cos(angle)]
+          : [i * spacing, 0, 0],
+      ),
+      blinkPhase: (item.blinkPhase ?? 0) + (item.blinkPhaseShift ?? 0) * i,
+    };
+  });
+}
+
 export function buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern }) {
   const groups = visibleGroups(faction);
   const layers = patternOf(hull, faction, materials, look, pattern);
@@ -430,23 +477,25 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         ...(parameterOf(area, 'SailsDetailData') && {
           sails: parameterOf(area, 'SailsDetailData'),
         }),
+        ...detailsOf(area),
         textures: texturesOf(area.textures),
       })),
     ),
     energy: (hull.additiveAreas ?? []).map(energyOf),
     pattern: layers,
     decals,
-    lights: shown(hull.spriteSets)
-      .flatMap((set) => set.items ?? [])
-      .map((item) => ({
-        bone: item.boneIndex ?? 0,
-        position: item.position ?? [0, 0, 0],
-        color: colorOf(faction, item.colorType).map((v) => v * (item.intensity ?? 1)),
-        blinkRate: item.blinkRate ?? 0.1,
-        blinkPhase: item.blinkPhase ?? 0,
-        minScale: item.minScale ?? 1,
-        maxScale: item.maxScale ?? 10,
-      })),
+    lights: [
+      ...shown(hull.spriteSets).flatMap((set) => set.items ?? []),
+      ...shown(hull.spriteLineSets).flatMap((set) => (set.items ?? []).flatMap(alongLine)),
+    ].map((item) => ({
+      bone: item.boneIndex ?? 0,
+      position: item.position ?? [0, 0, 0],
+      color: colorOf(faction, item.colorType).map((v) => v * (item.intensity ?? 1)),
+      blinkRate: item.blinkRate ?? 0.1,
+      blinkPhase: item.blinkPhase ?? 0,
+      minScale: item.minScale ?? 1,
+      maxScale: item.maxScale ?? 10,
+    })),
     engines: enginesOf(hull, race),
     // 完整的一张 25 MB，用 1.5 MB 的低清版
     sky,

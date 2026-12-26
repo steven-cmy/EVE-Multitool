@@ -7,61 +7,16 @@
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
 import { colorOf, colorNamed } from './recipe.mjs';
+import { glowsOf } from './glows.mjs';
+import { compose, direction, four, IDENTITY, mix, multiply, point, saturate } from './math.mjs';
+
+export { compose, multiply };
 
 /** 每秒采样多少次，和每个周期最多多少次 */
 const SAMPLE_RATE = 24;
 const MAX_SAMPLES = 240;
 const PROFILE_SIZE = 32;
 
-// ---- 矩阵和四元数：行向量写法，和客户端一致；数组顺序正好是 three.js 的 Matrix4.fromArray ----
-
-const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-
-export function multiply(a, b) {
-  const out = new Array(16);
-  for (let row = 0; row < 16; row += 4) {
-    for (let col = 0; col < 4; col++) {
-      out[row + col] =
-        a[row] * b[col] +
-        a[row + 1] * b[4 + col] +
-        a[row + 2] * b[8 + col] +
-        a[row + 3] * b[12 + col];
-    }
-  }
-  return out;
-}
-
-export function compose(translation, rotation, scaling) {
-  const [x, y, z, w] = rotation ?? [0, 0, 0, 1];
-  const [sx, sy, sz] = scaling ?? [1, 1, 1];
-  const [tx, ty, tz] = translation ?? [0, 0, 0];
-  return [
-    (1 - 2 * (y * y + z * z)) * sx,
-    2 * (x * y + z * w) * sx,
-    2 * (x * z - y * w) * sx,
-    0,
-    2 * (x * y - z * w) * sy,
-    (1 - 2 * (x * x + z * z)) * sy,
-    2 * (y * z + x * w) * sy,
-    0,
-    2 * (x * z + y * w) * sz,
-    2 * (y * z - x * w) * sz,
-    (1 - 2 * (x * x + y * y)) * sz,
-    0,
-    tx,
-    ty,
-    tz,
-    1,
-  ];
-}
-
-const point = (m, [x, y, z]) =>
-  [0, 1, 2].map((i) => x * m[i] + y * m[4 + i] + z * m[8 + i] + m[12 + i]);
-const direction = (m, [x, y, z]) => {
-  const out = [0, 1, 2].map((i) => x * m[i] + y * m[4 + i] + z * m[8 + i]);
-  const length = Math.hypot(...out) || 1;
-  return out.map((v) => v / length);
-};
 const axisLengths = (m) => [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
 
 /** 偏航、俯仰、翻滚 → 四元数，先翻滚再俯仰再偏航 */
@@ -156,12 +111,6 @@ export function evaluate(expression, variables) {
   const result = sum();
   return Number.isFinite(result) ? result : 0;
 }
-
-const mix = (a, b, t) => a.map((v, i) => v + ((b[i] ?? 0) - v) * t);
-const saturate = (color, amount) => {
-  const grey = color[0] * 0.299 + color[1] * 0.587 + color[2] * 0.114;
-  return amount === 1 ? color : mix([grey, grey, grey, color[3] ?? 1], color, Math.max(0, amount));
-};
 
 function curveValue(curve, time, faction) {
   switch (curve._type) {
@@ -433,8 +382,6 @@ const optionsOf = (effect) =>
 const shaderName = (effect) =>
   (effect?.effectFilePath ?? '').toLowerCase().split('/').pop().replace('.fx', '');
 
-const four = (value, fallback) =>
-  Array.isArray(value) ? [0, 1, 2, 3].map((i) => value[i] ?? 0) : fallback;
 const three = (value, fallback = [0, 0, 0]) => (four(value, undefined) ?? fallback).slice(0, 3);
 
 /** 一块带贴图的面：两层贴图相乘，再乘遮罩和颜色 */
@@ -780,58 +727,6 @@ const unseen = (item) =>
   (!item.loops &&
     ((item.color && dark(item.color)) || item.radius === 0 || item.fresnel?.[1] === 0));
 
-/** 船体配方里直接写的发光面片（例如纪念涂装的全息图案），两种状态一样 */
-function planesOf(hull, faction, groups) {
-  const lights = [];
-  const meshes = [];
-  for (const set of hull.planeSets ?? []) {
-    if (!groups.has(set.visibilityGroup ?? 'primary')) continue;
-    for (const item of set.items ?? []) {
-      const base = colorOf(faction, item.colorType).map((v) => v * (item.intensity ?? 1));
-      const color = saturate(base, item.saturation ?? 1).slice(0, 3);
-      const scaling = item.scaling ?? [1, 1, 1];
-      // 这里前两个数是缩放，后两个是偏移，和面片着色器的顺序相反
-      const swap = (value) => {
-        const [sx, sy, x, y] = four(value, [1, 1, 0, 0]);
-        return [x, y, sx, sy];
-      };
-      meshes.push({
-        geometry: null,
-        mesh: 0,
-        area: 0,
-        count: 1,
-        matrix: compose(item.position, item.rotation, scaling),
-        blend: 'add',
-        kind: 'layers',
-        color,
-        fresnel: [0, -1],
-        maps: [set.layer1MapResPath, set.layer2MapResPath, set.maskMapResPath].map(
-          (map) => map ?? null,
-        ),
-        transforms: [swap(item.layer1Transform), swap(item.layer2Transform), [0, 0, 1, 1]],
-        scrolls: [
-          four(item.layer1Scroll, [0, 0, 0, 0]),
-          four(item.layer2Scroll, [0, 0, 0, 0]),
-          [0, 0, 0, 0],
-        ],
-      });
-      const turn = compose(item.position, item.rotation);
-      for (const light of item.lights ?? []) {
-        lights.push({
-          position: point(turn, light.translation ?? [0, 0, 0]),
-          direction: direction(turn, [0, 0, 1]),
-          color: saturate(color, light.saturation ?? 1)
-            .slice(0, 3)
-            .map((v) => v * (light.intensity ?? 1)),
-          radius: (light.outerScaleMultiplier ?? 1) * Math.max(...scaling),
-          innerRadius: (light.innerScaleMultiplier ?? 1) * Math.max(...scaling),
-        });
-      }
-    }
-  }
-  return { lights, meshes };
-}
-
 /** 船体配方里要加载的特效文件；配方写的是 .red，客户端里是 .black */
 export const effectPaths = (hull, groups) => [
   ...new Set(
@@ -891,9 +786,8 @@ function crossFade(from, to, duration) {
  */
 export function effectsOf(trees, hull, faction, groups, clips = {}) {
   const locators = locatorsOf(hull);
-  const planes = planesOf(hull, faction, groups);
   const at = (speed, range = 'NormalLoop', warping = false, docked = false) => {
-    const all = { lights: [...planes.lights], flares: [], meshes: [...planes.meshes] };
+    const all = glowsOf(hull, faction, groups, docked ? 0 : 0.3 + 0.7 * speed);
     for (const source of trees) {
       const play = player(source, faction, Math.max(speed, 0.01), { range, warping, docked });
       const items = withLoops(play, () =>
