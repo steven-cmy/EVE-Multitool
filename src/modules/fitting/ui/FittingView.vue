@@ -283,6 +283,8 @@
           @mode="onSelectMode"
           @activate="onSlotActivate"
           @inspect="onSlotInspect"
+          @rack-filter="onRackFilter"
+          @rack-menu="onMenuRack"
           @menu="onMenuSlot"
           :core="core"
           @core="toggleCore"
@@ -1252,6 +1254,8 @@ const {
   onLooseDrop,
   onUnfitDrop,
   onMenuSlot,
+  onMenuRack,
+  onRackFilter,
   onSelectRow,
   menuOptions,
   onMenuSelect,

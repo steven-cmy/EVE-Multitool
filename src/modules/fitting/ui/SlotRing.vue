@@ -107,16 +107,6 @@
         />
       </g>
 
-      <!-- 槽位组记号：只做显示 -->
-      <g
-        v-for="mark in rackMarks"
-        :key="mark.rack"
-        class="ring-rack-mark"
-        :transform="`translate(${mark.x} ${mark.y}) scale(0.15)`"
-      >
-        <path d="M-4-7.6Q0-9 4-7.6M7.6-4Q9 0 7.6 4M4 7.6Q0 9-4 7.6M-7.6 4Q-9 0-7.6-4" />
-      </g>
-
       <g v-for="group in hardpointGroups" :key="group.key" class="ring-hardpoints">
         <!-- 照客户端的 16 像素图标描成矢量，放大不糊 -->
         <g
@@ -150,6 +140,28 @@
       </g>
     </svg>
 
+    <!-- 槽位组记号：左键在装备浏览器里筛选这类槽位，右键或长按打开整组菜单 -->
+    <button
+      v-for="mark in rackMarks"
+      :key="mark.rack"
+      type="button"
+      class="ring-rack-mark"
+      :style="mark.style"
+      :title="mark.label"
+      :aria-label="mark.label"
+      :data-rack-mark="mark.rack"
+      @click.stop="onMarkClick(mark.rack)"
+      @contextmenu.prevent.stop="onMarkMenu(mark.rack, $event)"
+      @pointerdown="onMarkPress(mark.rack, $event)"
+      @pointerup="cancelMarkPress"
+      @pointerleave="cancelMarkPress"
+      @pointercancel="cancelMarkPress"
+    >
+      <svg viewBox="-10 -10 20 20" aria-hidden="true">
+        <path d="M-4-7.6Q0-9 4-7.6M7.6-4Q9 0 7.6 4M4 7.6Q0 9-4 7.6M-7.6 4Q-9 0-7.6-4" />
+      </svg>
+    </button>
+
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
         <n-tooltip
@@ -163,7 +175,7 @@
               type="button"
               class="slot"
               :class="[
-                `is-${slot.item ? slot.item.state : 'empty'}`,
+                `is-${slot.state}`,
                 `kind-${rack.kind}`,
                 rack.frame ? 'is-frame' : 'is-tile',
                 {
@@ -224,11 +236,8 @@
                 </template>
               </svg>
               <template v-else>
-                <!-- 改装件和子系统的图标自带金属框，后面只垫一块带角标的淡色斜方格；服务槽才画框 -->
                 <span class="slot-ghost" aria-hidden="true"></span>
-                <span v-if="rack.kind === 'service'" class="slot-plate"
-                  ><span class="slot-fill"></span
-                ></span>
+                <span class="slot-plate"><span class="slot-fill"></span></span>
               </template>
               <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
                 <img
@@ -371,7 +380,6 @@ import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import {
   RING,
   annularSector,
-  bandInner,
   tileIconSize,
   tileShape,
   gaugeArc,
@@ -379,8 +387,7 @@ import {
   hardpointLayout,
   hardpointRadius,
   placeSlot,
-  RACK_MARKS,
-  RACK_MARK_R,
+  rackMarkPlacement,
   polar,
   type GaugeKey,
 } from './ringGeometry';
@@ -444,6 +451,8 @@ const emit = defineEmits<{
   inspect: [kind: RackKind, index: number];
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
+  'rack-filter': [kind: RackKind];
+  'rack-menu': [kind: RackKind, at: { clientX: number; clientY: number }];
   mode: [typeID: number];
   core: [];
   drop: [kind: RackKind, index: number, payload: SlotDropPayload];
@@ -574,7 +583,8 @@ const BOX = 106;
 const BAND_OUTER = 0.985;
 const geo = {
   outer: BAND_OUTER * RIM,
-  bandInner: bandInner() * RIM,
+  /** 外圈黑环的内沿（环底贴图里半径 214 像素处）：舰船画面铺到这里，环带透出后面 */
+  black: (214 / 232) * RIM,
   /** 环底贴图 512 像素，外沿线在半径 232 像素处 */
   base: (512 / 232) * RIM,
 };
@@ -599,7 +609,9 @@ const EMPTY_ICON: Record<RackKind, string> = {
   subsystem: '76_64_4',
   service: 'stationserviceslot',
 };
-const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem', 'service']);
+const FRAME_RACKS = new Set<RackKind>(['service']);
+/** 改装件和子系统装上就一直生效，不按开启画成绿色 */
+const PASSIVE_RACKS = new Set<RackKind>(['rig', 'subsystem']);
 
 /**
  * 提示默认从上方弹出；靠近页面上沿（放不下）就改从下方，靠近左右边缘就改成与该边对齐，避免被截断。
@@ -668,9 +680,9 @@ const highs = computed(() =>
 const stance = computed(
   () => props.modes?.find((mode) => mode.typeID === props.fit.ship.mode)?.stance,
 );
-/** 只占环带以内，环带上的槽位不受影响 */
+/** 铺到黑环内沿；槽位按钮在它上层，不受影响 */
 const modelStyle = {
-  inset: `${pct(50 - geo.bandInner)}%`,
+  inset: `${pct(50 - geo.black)}%`,
 };
 
 const GAUGE_KEYS: GaugeKey[] = ['cpu', 'power', 'calibration'];
@@ -875,16 +887,52 @@ const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'se
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
 
 const rackMarks = computed(() =>
-  RACK_MARKS.filter(({ rack }) => props.counts[rack] > 0).map(({ rack, angle }) => ({
-    rack,
-    ...point(angle, RACK_MARK_R * RIM),
-  })),
+  (['high', 'medium', 'low'] as const)
+    .filter((rack) => props.counts[rack] > 0)
+    .map((rack) => {
+      const { angle, radius } = rackMarkPlacement(rack);
+      const { x, y } = point(angle, radius * RIM);
+      return {
+        rack,
+        label: t(`fitting.slots.${rack === 'medium' ? 'mid' : rack}`),
+        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.085)}%` },
+      };
+    }),
 );
+
+/* 触屏长按打开菜单；有的浏览器长按不发 contextmenu */
+let markTimer: number | undefined;
+let markHeld = false;
+const cancelMarkPress = () => window.clearTimeout(markTimer);
+const onMarkPress = (rack: RackKind, event: PointerEvent) => {
+  markHeld = false;
+  if (event.pointerType !== 'touch') {
+    return;
+  }
+  const { clientX, clientY } = event;
+  cancelMarkPress();
+  markTimer = window.setTimeout(() => {
+    markHeld = true;
+    emit('rack-menu', rack, { clientX, clientY });
+  }, 500);
+};
+const onMarkClick = (rack: RackKind) => {
+  if (!markHeld) {
+    emit('rack-filter', rack);
+  }
+};
+const onMarkMenu = (rack: RackKind, event: MouseEvent) => {
+  cancelMarkPress();
+  if (!markHeld) {
+    emit('rack-menu', rack, { clientX: event.clientX, clientY: event.clientY });
+  }
+};
+onBeforeUnmount(cancelMarkPress);
 
 const racks = computed(() =>
   RACK_ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
     const frame = FRAME_RACKS.has(kind);
-    const size = kind === 'service' ? RING.SERVICE : frame ? RING.FRAME : tileArt.width;
+    const size = frame ? RING.SERVICE : tileArt.width;
     const ratio = frame ? 1 : tileArt.width / tileArt.height;
     const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
       const place = placeSlot(kind, index, ringCounts.value);
@@ -894,7 +942,8 @@ const racks = computed(() =>
         ? (props.names.get(item.type_id) ?? String(item.type_id))
         : props.emptyLabels[kind];
       const chargeName = item?.charge ? props.names.get(item.charge.type_id) : undefined;
-      const lit = item?.state === 'active' || item?.state === 'overload';
+      const state = PASSIVE_RACKS.has(kind) && item?.state === 'active' ? 'online' : item?.state;
+      const lit = state === 'active' || state === 'overload';
       const load = frame || !item ? undefined : props.ammo?.get(`${kind}-${index}`);
       // 外侧四个小格按装载比例点亮（向上取整，装了一点也至少亮一格）
       const cells = load ? Math.min(AMMO_CELLS, Math.ceil(load.ratio * AMMO_CELLS - 1e-9)) : 0;
@@ -904,6 +953,7 @@ const racks = computed(() =>
       return {
         index,
         item,
+        state: state ?? 'empty',
         invalid,
         loadText,
         name: [
@@ -1043,7 +1093,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 }
 
 .disc-stop-2 {
-  stop-color: #101d29;
+  stop-color: #203a4f;
 }
 
 .ring-ship {
@@ -1222,14 +1272,6 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke-width: 2;
 }
 
-.slot.is-frame.is-dragover .slot-ghost {
-  background-color: rgba(84, 190, 215, 0.28);
-}
-
-.slot.is-frame.is-invalid .slot-ghost {
-  border: 1px dashed var(--state-invalid);
-}
-
 .slot-plate,
 .slot-fill {
   position: absolute;
@@ -1386,14 +1428,25 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   opacity: 0.3;
 }
 
-/* 空槽：更暗的底板 + 字母 */
+/* 空槽：和游戏一样只有细边框和槽位图标，透出后面的画面 */
 .slot.is-empty {
   --plate: #343c41;
-  --fill: rgba(22, 28, 32, 0.85);
+  --fill: rgba(255, 255, 255, 0.04);
+}
+
+.slot.is-empty .tile-plate {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
 }
 
 .slot.is-empty .tile-stud {
-  opacity: 0.35;
+  display: none;
+}
+
+.slot.is-empty .slot-empty-icon {
+  opacity: 0.6;
 }
 
 /* 改装件 / 子系统：金属斜边的八角形，不旋转，后面垫一块随角度倾斜的淡色方块 */
@@ -1425,25 +1478,36 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   position: absolute;
   inset: 8%;
   transform: rotate(var(--ghost-turn)) scale(1.18);
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) left top / 7px 2px,
-    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) right top / 7px 2px,
-    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) left bottom / 7px 2px,
-    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) right bottom / 7px 2px,
-    rgba(255, 255, 255, 0.07);
-  background-repeat: no-repeat;
-}
-
-.slot.is-frame .slot-icon {
-  transform: scale(1.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .ring-rack-mark {
+  position: absolute;
+  aspect-ratio: 1;
+  padding: 1.8%;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.ring-rack-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
   fill: none;
   stroke: #cfd8de;
   stroke-width: 2;
   opacity: 0.85;
-  pointer-events: none;
+}
+
+.ring-rack-mark:hover svg,
+.ring-rack-mark:focus-visible svg {
+  stroke: #fff;
+  opacity: 1;
 }
 
 .slot:hover,

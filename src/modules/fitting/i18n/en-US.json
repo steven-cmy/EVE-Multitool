@@ -336,7 +336,6 @@
       "fitsRemaining": "Only show modules that fit remaining resources",
       "fitsTotal": "Show modules that fit total resources",
       "totalMark": "Σ",
-      "showingFirst": "Showing first {count} modules",
       "fittedShipsOnly": "Only ships with saved fits"
     },
     "sensors": {

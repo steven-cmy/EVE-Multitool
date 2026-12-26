@@ -128,10 +128,6 @@
       </button>
     </div>
 
-    <div v-if="slotFilter && slotListTruncated" class="browser-note">
-      {{ i18n.t('fitting.browser.showingFirst', { count: 250 }) }}
-    </div>
-
     <div v-if="slotFilter && !query && tab === 'modules' && rows.length === 0" class="browser-note">
       {{ i18n.t('fitting.browser.slotHint', { slot: slotLabel }) }}
     </div>
@@ -366,11 +362,19 @@ const typesByGroup = computed(() => {
     return map;
   }
   const categories = new Set(tabCategories(tab.value));
+  // 装备标签的槽位和资源筛选收窄分组树本身，没有剩下物品的分组不显示
+  const rack = tab.value === 'modules' ? props.slotFilter : undefined;
   for (const row of indexRows) {
     if (!categories.has(row[1]) || (row[4] <= 0 && tab.value !== 'hulls')) {
       continue;
     }
     if (!shipAllowed(row, props.ship, rackFromCode(row[5]))) {
+      continue;
+    }
+    if (rack && (![7, 32, 66].includes(row[1]) || rackFromCode(row[5]) !== rack)) {
+      continue;
+    }
+    if (tab.value === 'modules' && !passesResource(row[0])) {
       continue;
     }
     if (tab.value === 'hulls' && fittedShipsOnly.value && !savedShipIDs.value.has(row[0])) {
@@ -619,27 +623,6 @@ const passesResource = (typeID: number): boolean =>
   (!remainingOnly.value || rowFitsResources(typeID, 'remaining')) &&
   (!totalOnly.value || rowFitsResources(typeID, 'total'));
 
-const slotModuleIDs = computed(() => {
-  if (!props.slotFilter || tab.value !== 'modules' || !ready.value) {
-    return [];
-  }
-  const kind = props.slotFilter;
-  const ids = indexRows
-    .filter(
-      (row) =>
-        (row[1] === 7 || row[1] === 32 || row[1] === 66) &&
-        rackFromCode(row[5]) === kind &&
-        shipAllowed(row, props.ship, kind) &&
-        passesResource(row[0]),
-    )
-    .map((row) => row[0])
-    .sort((a, b) => typeName(a).localeCompare(typeName(b), lang.value));
-  return ids;
-});
-
-const SLOT_LIST_LIMIT = 250;
-const slotListTruncated = computed(() => slotModuleIDs.value.length > SLOT_LIST_LIMIT);
-
 const dragStart = (event: DragEvent, typeID: number) => {
   const row = rowByType.get(typeID);
   if (!row) {
@@ -755,11 +738,6 @@ const rows = computed<BrowserRow[]>(() => {
       depth: 0,
       label: typeName(id),
     }));
-  }
-
-  // 选中槽位：直接列出该槽位所有可装模块（受资源开关过滤）
-  if (props.slotFilter && tab.value === 'modules') {
-    return flatTypes(slotModuleIDs.value.slice(0, SLOT_LIST_LIMIT), 0);
   }
 
   // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开

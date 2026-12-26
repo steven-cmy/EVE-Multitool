@@ -53,10 +53,9 @@ export const RING = {
   /** 弹药小格：高度和到格子外沿的间隙 */
   AMMO_H: 0.017,
   AMMO_GAP: 0.006,
-  /** 改装件 / 子系统的八角框边长、到轨道外沿的边距、子系统之间的间隙 */
+  /** 模式按钮所在一圈：按 FRAME 大小算离轨道外沿的位置 */
   FRAME: 0.135,
   FRAME_MARGIN: 0.02,
-  SUB_GAP: 0.055,
   /** 建筑服务槽的八角框边长、间隙、中心半径 */
   SERVICE: 0.13,
   SERVICE_GAP: 0.03,
@@ -187,17 +186,6 @@ export function annularSector(a0: number, a1: number, r0: number, r1: number, sc
 }
 
 /** 改装件 / 子系统 / 模式中心半径 */
-/**
- * 三组槽位旁的记号，位置按游戏截图量的：高槽左端、中槽上端、低槽右端。
- * 角度从正上方顺时针，半径是外圈半径的倍数。
- */
-export const RACK_MARKS = [
-  { rack: 'high', angle: -43 },
-  { rack: 'medium', angle: 43 },
-  { rack: 'low', angle: 133 },
-] as const;
-export const RACK_MARK_R = 0.74;
-
 export const frameRadius = (): number => RING.TRACK_OUTER - RING.FRAME_MARGIN - RING.FRAME / 2;
 
 /** 半径 r 上，大小 size、间隙 gap 的相邻元素角距 */
@@ -254,11 +242,13 @@ export function placeSlot(
       return { angle, radius: tileRadius(), turn: angle, iconTurn: -angle };
     }
     case 'rig':
-      return { angle: leftPosition(index), radius: frameRadius(), turn: 0, iconTurn: 0 };
     case 'subsystem': {
-      const step = pitch(RING.FRAME, RING.SUB_GAP, frameRadius());
-      const angle = leftRemainder(index, counts.subsystem ?? 0, rigCount, step);
-      return { angle, radius: frameRadius(), turn: 0, iconTurn: 0 };
+      // 改装件和子系统与高中低槽一样，是环带上的扇形格
+      const angle =
+        rack === 'rig'
+          ? leftPosition(index)
+          : leftRemainder(index, counts.subsystem ?? 0, rigCount, tilePitch());
+      return { angle, radius: tileRadius(), turn: angle, iconTurn: -angle };
     }
     case 'service': {
       const step = pitch(RING.SERVICE, RING.SERVICE_GAP, RING.SERVICE_R);
@@ -310,3 +300,12 @@ export function hardpointLayout(kind: 'turret' | 'launcher'): {
   const step = pitch(RING.HP_DOT, RING.HP_GAP, r);
   return { icon, dot: (i: number) => icon + toward * (first + i * step) };
 }
+
+/** 游戏里每组槽位起点前的记号：和槽位同一条环带，在第一格前面一点 */
+export const RACK_MARK_SLOT = -0.85;
+export const rackMarkPlacement = (
+  rack: 'high' | 'medium' | 'low',
+): { angle: number; radius: number } => ({
+  angle: quadrantPosition(AXIS[rack], RACK_MARK_SLOT),
+  radius: tileRadius(),
+});

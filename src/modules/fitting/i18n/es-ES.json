@@ -336,7 +336,6 @@
       "fitsRemaining": "Mostrar solo módulos que caben en los recursos restantes",
       "fitsTotal": "Mostrar módulos que caben en los recursos totales",
       "totalMark": "Σ",
-      "showingFirst": "Mostrando los primeros {count} módulos",
       "fittedShipsOnly": "Solo naves con equipamientos guardados"
     },
     "sensors": {

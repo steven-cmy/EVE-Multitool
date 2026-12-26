@@ -8,12 +8,7 @@
         :class="{ 'is-lit': column }"
         :transform="`rotate(${i * (360 / COLUMNS)})`"
       >
-        <template v-if="column">
-          <rect v-bind="cell(ring, 1.1)" class="cap-glow" />
-          <rect v-bind="cell(ring, 0.45)" class="cap-rim" />
-          <rect v-bind="cell(ring, -0.15)" class="cap-core" />
-        </template>
-        <rect v-else v-bind="cell(ring, 0)" class="cap-off" />
+        <rect v-bind="cell(ring)" :class="column ? 'cap-on' : 'cap-off'" />
       </g>
     </template>
   </svg>
@@ -37,12 +32,12 @@ const columns = computed(() => {
   return Array.from({ length: COLUMNS }, (_, i) => i >= dark);
 });
 
-const cell = ({ r, w, h }: (typeof RINGS)[number], grow: number) => ({
-  x: -w / 2 - grow,
-  y: -r - h / 2 - grow,
-  width: w + 2 * grow,
-  height: h + 2 * grow,
-  rx: 0.6 + Math.max(0, grow),
+const cell = ({ r, w, h }: (typeof RINGS)[number]) => ({
+  x: -w / 2,
+  y: -r - h / 2,
+  width: w,
+  height: h,
+  rx: 0.6,
 });
 </script>
 
@@ -53,18 +48,8 @@ const cell = ({ r, w, h }: (typeof RINGS)[number], grow: number) => ({
   height: 40px;
 }
 
-.cap-glow {
-  fill: #d8561a;
-  opacity: 0.35;
-}
-
-.cap-rim {
-  fill: #f07a24;
-  opacity: 0.75;
-}
-
-.cap-core {
-  fill: #ffe6bd;
+.cap-on {
+  fill: #93412a;
 }
 
 .cap-off {

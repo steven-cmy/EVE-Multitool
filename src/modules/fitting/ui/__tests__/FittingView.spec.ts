@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { NDropdown } from 'naive-ui';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
 import FittingView from '../FittingView.vue';
@@ -130,7 +131,10 @@ const open = async (url = '/fitting') => {
     global: {
       plugins: [pinia, router, i18n],
       stubs: {
-        ModuleBrowser: { name: 'ModuleBrowser', template: '<div><slot name="fits" query="" /></div>' },
+        ModuleBrowser: {
+          name: 'ModuleBrowser',
+          template: '<div><slot name="fits" query="" /></div>',
+        },
         SlotRing: true,
         SlotList: true,
         FitListView: true,
@@ -576,5 +580,39 @@ describe('角色的游戏内装配', () => {
     (document.querySelector('.fw-question-ok') as HTMLElement).click();
     await flushPromises();
     expect(stored().tabs).toHaveLength(before - 1);
+  });
+});
+
+describe('槽位组记号', () => {
+  const twoHighs = () =>
+    fitOf(RIFTER, [
+      { slot: { type: 'high', index: 0 }, type_id: 484, state: 'online' },
+      { slot: { type: 'high', index: 1 }, type_id: 484, state: 'online' },
+    ] as Fit['items']);
+
+  it('左键筛选这类槽位', async () => {
+    seedTabs([twoHighs()]);
+    const { wrapper } = await open();
+    wrapper.findComponent({ name: 'SlotRing' }).vm.$emit('rack-filter', 'high');
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'ModuleBrowser' }).attributes('slotfilter')).toBe('high');
+  });
+
+  it('右键菜单对整组生效，算一步撤销', async () => {
+    seedTabs([twoHighs()]);
+    const { wrapper } = await open();
+    const states = () => stored().tabs[0]!.fit.items.map((item) => item.state);
+    wrapper
+      .findComponent({ name: 'SlotRing' })
+      .vm.$emit('rack-menu', 'high', { clientX: 1, clientY: 1 });
+    await flushPromises();
+    wrapper.findComponent(NDropdown).vm.$emit('select', 'state:offline');
+    await flushPromises();
+    expect(states()).toEqual(['offline', 'offline']);
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    await flushPromises();
+    expect(states()).toEqual(['online', 'online']);
   });
 });
