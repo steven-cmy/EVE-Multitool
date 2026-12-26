@@ -35,14 +35,14 @@ export type RingRack = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'mode' 
 export const RING = {
   /** 环带内沿比格子内沿再往里留的距离 */
   BAND_MARGIN: 0.012,
-  /** 槽位轨道外沿，外面是资源刻度 */
-  TRACK_OUTER: 0.96,
+  /** 槽位轨道外沿 = 环底贴图里半透明环的外沿（232 像素为 1 时的 214）；外面的实心黑圈放资源弧和硬点 */
+  TRACK_OUTER: 0.922,
   /** 每个象限的位置数 */
   QUADRANT_SLOTS: 8,
   /** 装备格：切向宽、径向高、相邻格的间隙 */
-  TILE_W: 0.138,
-  TILE_H: 0.152,
-  TILE_GAP: 0.02,
+  TILE_W: 0.133,
+  TILE_H: 0.143,
+  TILE_GAP: 0.019,
   /** 装备图标边长相对格宽的倍数（游戏里图标比格子大、叠在格子上） */
   TILE_ICON_SCALE: 1.2,
   /** 内圈弹药图标边长、到格子内弧的间隙 */
@@ -50,10 +50,10 @@ export const RING = {
   CHARGE_GAP: 0.008,
   /** 相邻两格之间实际留的缝（在格子中线半径上量） */
   TILE_SEAM: 0.008,
-  /** 弹药小格：高度、到格子外沿的间隙、外弧半径（按游戏截图量的间距） */
-  AMMO_H: 0.017,
+  /** 弹药小格：高度、到格子外沿的间隙、外弧半径（按游戏截图量的，正好压在黑圈内沿上） */
+  AMMO_H: 0.014,
   AMMO_GAP: 0.012,
-  AMMO_OUTER: 0.966,
+  AMMO_OUTER: 0.925,
   /** 相邻子系统格之间的间隙（比其他槽位宽） */
   SUB_GAP: 0.052,
   /** 模式按钮所在一圈：按 FRAME 大小算离轨道外沿的位置 */
@@ -74,7 +74,7 @@ export const RING = {
   /** 资源弧刻度的角距（度），每 10 个一根长刻度；和客户端 fittingbase_overlay 一致 */
   TICK_PITCH: 1.125,
   /** 硬点图标大小、点直径、点之间的间隙、图标到第一个点的间隙 */
-  HP_R: 1.011,
+  HP_R: 0.96,
   HP_ICON: 0.046,
   HP_DOT: 0.03,
   HP_GAP: 0.021,
@@ -311,10 +311,12 @@ export function hardpointLayout(kind: 'turret' | 'launcher'): {
 }
 
 /** 游戏里每组槽位起点前的记号：和槽位同一条环带，在第一格前面一点 */
-export const RACK_MARK_SLOT = -0.85;
+export const RACK_MARK_SLOT = -0.7;
+/** 记号所在半径（游戏截图） */
+const RACK_MARK_R = 0.842;
 export const rackMarkPlacement = (
   rack: 'high' | 'medium' | 'low',
 ): { angle: number; radius: number } => ({
   angle: quadrantPosition(AXIS[rack], RACK_MARK_SLOT),
-  radius: tileRadius(),
+  radius: RACK_MARK_R,
 });
