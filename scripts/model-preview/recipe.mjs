@@ -195,6 +195,8 @@ export function materialNames(hull, faction, look) {
   return [...new Set([...names, ...patternMaterials(faction, look)].filter(Boolean))];
 }
 
+const logoTextures = (decal) => Object.keys(decal.textures).length > 0;
+
 /** 贴花所贴的面：每级精细度一份，取和船体模型同一级（最高一级）的 */
 const decalIndices = (decal) => {
   const first = decal.indexBuffers?.[0];
@@ -236,7 +238,8 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
         ...(kind === 'killmark' && { glow: colorOf(faction, decal.glowColorType) }),
       };
     })
-    .filter((decal) => decal.indices.length > 0);
+    // 有的涂装没有势力徽标
+    .filter((decal) => decal.indices.length > 0 && (decal.kind !== 'logo' || logoTextures(decal)));
 
   return {
     geometry: hull.geometryResFilePath,

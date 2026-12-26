@@ -167,6 +167,12 @@ describe('3D 预览的配方', () => {
     expect(recipe.decals[0]!.indices).toEqual([0, 1, 2]);
   });
 
+  it('势力没有徽标时不画徽标贴花', () => {
+    const plain = { ...faction, logoSet: undefined };
+    const { decals } = buildRecipe(hull, plain, materials, { nebula: 'm02', generic });
+    expect(decals.map((decal) => decal.kind)).not.toContain('logo');
+  });
+
   it('势力不开放 primary 时只取它自己的一套', () => {
     const police = { ...faction, visibilityGroupSet: { visibilityGroups: [{ str: 'police' }] } };
     const { decals, lights } = buildRecipe(hull, police, materials, { nebula: 'm02', generic });
