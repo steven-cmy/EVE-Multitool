@@ -1,6 +1,6 @@
 /**
  * 引擎尾焰和尾迹。喷口的位置、大小、形状和颜色来自客户端配方；着色器没有公开，画法是近似的。
- * 每个喷口三部分：长方体里逐步取样的火焰、喷口的光晕、往后拖的尾迹。全部叠加发光，不写深度。
+ * 每个喷口三部分：把喷口图案往后拉长、逐步取样的火焰、喷口的光晕、往后拖的尾迹。全部叠加发光，不写深度。
  */
 import {
   BoxGeometry,
@@ -26,7 +26,7 @@ import type { HullEngines, Vec3 } from './modelApi';
 /** 尾迹长度是船体半径的几倍 */
 const TRAIL_LENGTH = 4;
 /** 停着时的火焰是全速时的几分之几长 */
-const IDLE_LENGTH = 0.18;
+const IDLE_LENGTH = 0.5;
 
 /** 配方里的颜色是高亮度值，只取色相，亮度在这里定 */
 const hue = (color: Vec3): Vector3 => {
@@ -65,6 +65,7 @@ function plumes(
   engines: HullEngines,
   shapes: Texture,
   time: { value: number },
+  warped: { value: number },
   length = 1,
   level = 1,
 ): InstancedMesh {
@@ -80,6 +81,9 @@ function plumes(
       uShapes: { value: engines.shapeCount },
       uInner: { value: hue(engines.plume[1]) },
       uOuter: { value: hue(engines.plume[0]) },
+      uWarped: warped,
+      uWarpInner: { value: hue(engines.warp.plume[1]) },
+      uWarpOuter: { value: hue(engines.warp.plume[0]) },
     },
     /* glsl */ `
 attribute vec2 nozzle;
@@ -95,35 +99,55 @@ void main() {
     /* glsl */ `
 #include <common>
 uniform sampler2D tShapes;
-uniform float uTime, uShapes, uLevel;
-uniform vec3 uInner, uOuter;
+uniform float uTime, uShapes, uLevel, uWarped;
+uniform vec3 uInner, uOuter, uWarpInner, uWarpOuter;
 varying vec3 vAt;
 varying vec3 vEye;
 varying vec2 vNozzle;
-const int STEPS = 16;
+const int STEPS = 28;
+float cell(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float noise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 o = vec2(0.0, 1.0);
+  return mix(
+    mix(mix(cell(i), cell(i + o.yxx), f.x), mix(cell(i + o.xyx), cell(i + o.yyx), f.x), f.y),
+    mix(mix(cell(i + o.xxy), cell(i + o.yxy), f.x), mix(cell(i + o.xyy), cell(i + 1.0), f.x), f.y),
+    f.z);
+}
 void main() {
   vec3 ray = normalize(vAt - vEye);
   // 从进入的面走到离开长方体的那一面
   vec3 far = (mix(vec3(-1.0, -1.0, -1.0), vec3(1.0, 1.0, 0.0), step(0.0, ray)) - vAt) / ray;
-  float span = min(far.x, min(far.y, far.z));
-  float stride = span / float(STEPS);
+  float stride = min(far.x, min(far.y, far.z)) / float(STEPS);
   float seed = vNozzle.y * 40.0;
-  float pulse = 1.0 + 0.06 * sin(uTime * 21.0 + seed) + 0.05 * sin(uTime * 34.0 + seed * 1.7);
+  vec3 inner = mix(uInner, uWarpInner, uWarped);
+  vec3 outer = mix(uOuter, uWarpOuter, uWarped);
   vec3 light = vec3(0.0);
   float jitter = rand(gl_FragCoord.xy);
   for (int i = 0; i < STEPS; i++) {
     vec3 p = vAt + ray * stride * (float(i) + jitter);
     float back = clamp(-p.z, 0.0, 1.0);
-    float width = mix(0.8, 0.22, pow(back, 0.6)) * pulse;
-    vec2 at = p.xy / width;
-    float inside = step(max(abs(at.x), abs(at.y)), 1.0);
-    // 喷口附近看得出形状，往后化开
+    // 火焰是喷口图案往后拉长的柱体；每一缕长短不同，看起来是一条条顺着喷流的细纹
+    vec3 flow = vec3(p.xy * 5.0 + seed, back * 2.0 - uTime * 6.6);
+    float streak = noise(flow) * 0.6 + noise(flow * vec3(2.7, 2.7, 1.3)) * 0.4;
+    float reach = back / mix(0.35, 1.25, streak);
+    // 越往后晃得越厉害
+    vec2 at = p.xy + (vec2(noise(flow.yxz * 0.7), streak) - 0.5) * 0.25 * back;
     float ring = textureLod(tShapes, vec2(at.x * 0.5 + 0.5, (at.y * 0.46 + 0.5 + vNozzle.x) / uShapes), 0.0).r;
-    float core = exp(-5.0 * dot(at, at));
-    float fade = pow(1.0 - back, 2.2) * pulse;
-    light += (uInner * core * 2.6 + uOuter * ring * (1.0 - back) * 0.9) * fade * stride * inside;
+    float core = smoothstep(0.85, 0.0, length(at));
+    float tail = smoothstep(1.0, 0.6, back);
+    light += (outer * ring * exp(-5.0 * reach) + inner * core * 0.18 * exp(-9.0 * reach)) * tail * stride;
   }
-  gl_FragColor = vec4(light * 1.8 * uLevel, 1.0);
+  // 亮处发白，暗处留下喷流的颜色
+  float top = max(max(light.r, light.g), max(light.b, 1e-5));
+  float level = 1.0 - exp(-1.5 * uLevel * top);
+  gl_FragColor = vec4(mix(light / top, vec3(1.0), 0.6 * level * level) * level, 1.0);
   ${OUTPUT}
 }`,
   );
@@ -183,40 +207,42 @@ const placeOf = (transform: number[]) => {
   };
 };
 
-function glows(engines: HullEngines, time: { value: number }): Mesh {
+function glows(engines: HullEngines, time: { value: number }, warped: { value: number }): Mesh {
   const quads = new Quads();
   engines.nozzles.forEach(({ transform }, i) => {
     const { at, back, radius } = placeOf(transform);
     // 和引擎一样，光晕在喷口后面一点；小喷口按比例靠近
     const near = at.clone().addScaledVector(back, 2.5 * Math.min(1, radius / 3));
     const seed = [(i * 0.618) % 1];
-    const { glow, halo } = engines;
+    const { glow, halo, warp } = engines;
     quads.add({
       position: near.toArray(),
       size: [radius * glow.size * 0.5, radius * glow.size * 0.5],
-      tint: hue(glow.color).multiplyScalar(0.34).toArray(),
+      tint: hue(glow.color).multiplyScalar(0.06).toArray(),
+      warpTint: hue(warp.glow).multiplyScalar(0.06).toArray(),
       seed,
     });
     quads.add({
       position: near.toArray(),
       size: [radius * halo.width * 0.5, radius * halo.height * 0.5],
-      tint: hue(halo.color).multiplyScalar(0.1).toArray(),
+      tint: hue(halo.color).multiplyScalar(0.05).toArray(),
+      warpTint: hue(warp.halo).multiplyScalar(0.05).toArray(),
       seed,
     });
   });
   return quads.mesh(
     glowing(
-      { uTime: time },
+      { uTime: time, uWarped: warped },
       /* glsl */ `
-uniform float uTime;
+uniform float uTime, uWarped;
 attribute vec2 corner, size;
-attribute vec3 tint;
+attribute vec3 tint, warpTint;
 attribute float seed;
 varying vec2 vCorner;
 varying vec3 vTint;
 void main() {
   vCorner = corner;
-  vTint = tint * (1.0 + 0.12 * sin(uTime * 27.0 + seed * 40.0));
+  vTint = mix(tint, warpTint, uWarped) * (1.0 + 0.12 * sin(uTime * 27.0 + seed * 40.0));
   vec4 view = modelViewMatrix * vec4(position, 1.0);
   view.xy += corner * size;
   gl_Position = projectionMatrix * view;
@@ -248,7 +274,7 @@ function trails(engines: HullEngines, length: number, time: { value: number }): 
   });
   return quads.mesh(
     glowing(
-      { uTime: time, uTint: { value: hue(engines.trail).multiplyScalar(0.14) } },
+      { uTime: time, uTint: { value: hue(engines.trail).multiplyScalar(0.05) } },
       /* glsl */ `
 attribute vec2 corner;
 attribute vec3 along;
@@ -288,7 +314,7 @@ export function idleFlames(
   shapes: Texture,
   time: { value: number },
 ): InstancedMesh {
-  const flames = plumes(engines, shapes, time, IDLE_LENGTH, 0.3);
+  const flames = plumes(engines, shapes, time, { value: 0 }, IDLE_LENGTH, 0.7);
   flames.renderOrder = 5;
   return flames;
 }
@@ -298,12 +324,13 @@ export function engineGroup(
   shapes: Texture,
   hullRadius: number,
   time: { value: number },
+  warped: { value: number },
 ): Group {
   const group = new Group();
   const parts = [
     trails(engines, hullRadius * TRAIL_LENGTH, time),
-    plumes(engines, shapes, time),
-    glows(engines, time),
+    plumes(engines, shapes, time, warped),
+    glows(engines, time, warped),
   ];
   for (const part of parts) {
     if (!part) continue;

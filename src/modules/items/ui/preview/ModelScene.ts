@@ -162,6 +162,8 @@ export class ModelScene {
   private readonly time = { value: 0 };
   private hull!: Mesh;
   private engines?: Group;
+  /** 进入跃迁的程度，尾焰按它变色 */
+  private readonly warped = { value: 0 };
   /** 停着时的短火焰，航行时换成全速的，停靠时熄灭 */
   private idle?: Mesh;
   /** 附带的灯光和特效。停靠、停着、全速各一套；跃迁的三段各有自己的 */
@@ -486,7 +488,13 @@ export class ModelScene {
     }
     if (recipe.engines) {
       const shapes = lookup(recipe.engines.shapes)!;
-      this.engines = engineGroup(recipe.engines, shapes, this.bounds.radius, this.time);
+      this.engines = engineGroup(
+        recipe.engines,
+        shapes,
+        this.bounds.radius,
+        this.time,
+        this.warped,
+      );
       this.idle = idleFlames(recipe.engines, shapes, this.time);
       this.scene.add(this.engines, this.idle);
     }
@@ -573,6 +581,7 @@ export class ModelScene {
       return false;
     }
     const moving = rig.update(this.time.value);
+    this.warped.value = rig.warped(this.time.value);
     const changed = rig.stage !== this.posed;
     this.posed = rig.stage;
     if (changed) this.showEffects();

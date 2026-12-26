@@ -99,6 +99,22 @@ describe('进出跃迁', () => {
     expect(rig.stage).toBe('toNormal');
   });
 
+  it('进入跃迁的程度跟着展开和收回走', () => {
+    const rig = make();
+    rig.update(0);
+    expect(rig.warped(0)).toBe(0);
+    rig.warp(true, 0);
+    rig.update(0);
+    rig.update(1);
+    expect(rig.warped(1)).toBeCloseTo(0.5);
+    rig.update(2.1);
+    expect(rig.warped(2.1)).toBe(1);
+    rig.warp(false, 3);
+    rig.update(3);
+    rig.update(4);
+    expect(rig.warped(4)).toBeCloseTo(0.75);
+  });
+
   it('不播过程时直接换过去', () => {
     const rig = make();
     rig.warp(true, 0, true);

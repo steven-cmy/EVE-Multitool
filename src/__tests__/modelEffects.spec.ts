@@ -119,6 +119,7 @@ describe('特效的灯', () => {
       objects: [{ _type: 'EveChildContainer', name: 'Docked', display: false, lights: [light] }],
       controllers: [
         {
+          _type: 'Tr2Controller',
           stateMachines: [
             {
               states: [
