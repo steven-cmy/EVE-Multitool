@@ -271,6 +271,7 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
 /* 行高 = 文字行高，图标和文字一样高（PyFa 的紧凑表格） */
 .fit-list {
   --row-h: 20px;
+  container: fit-list / inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -299,6 +300,35 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   padding: 0 6px;
   color: var(--text-soft);
   cursor: default;
+}
+
+/* 窄时一行放不下七列：弹药和射程放到第二行，把宽度留给装备名 */
+@container fit-list (max-width: 600px) {
+  .fit-list-row {
+    flex: none;
+    grid-template:
+      'state name power cpu cap' minmax(var(--row-h), auto)
+      'state charge range range range' auto
+      / 18px minmax(0, 1fr) 44px 44px 52px;
+    row-gap: 0;
+  }
+
+  .fit-list-cell.is-state {
+    grid-area: state;
+    align-self: start;
+  }
+
+  .fit-list-cell.is-name {
+    grid-area: name;
+  }
+
+  .fit-list-cell.is-charge {
+    grid-area: charge;
+  }
+
+  .fit-list-cell.is-range {
+    grid-area: range;
+  }
 }
 
 .fit-list-row:not(.is-header):hover {
