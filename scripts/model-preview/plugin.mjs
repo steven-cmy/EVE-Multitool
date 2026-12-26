@@ -2,14 +2,16 @@
  * 开发服务器上的 3D 模型预览接口。只在 `npm run dev` 时存在，正式构建里没有。
  *
  * - `/__model/types.json`：有预览的物品和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
- * - `/__model/<typeID>.json`：配方；`/__model/<typeID>.bin`：模型；`/__model/<typeID>/size.json`：要下载多少字节。
- *   都可以带 `?skin=<skinID>`（换上涂装）和 `&parts=3122`（三级战略巡洋舰四个子系统位各用第几种外形）
- * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/<typeID>/parts.json`：能选的子系统
+ * - `/__model/<typeID>.json`：用哪几份配方、能换的子系统和涂装
+ * - `/__model/folder?path=res:/…`：一个目录里有哪些文件、从哪里下载；`/__model/raw/<下载路径>`：转发 CCP 资源服务器上的文件
  * - `/__model/skies.json`：可以换的天空盒
  * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方，`&heights=<graphicID>,<graphicID>` 加上高度图
  * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
  * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
- * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
+ * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级
+ *
+ * 舰船、建筑等的模型在浏览器里解码（见 src/modules/items/ui/preview/decode.worker.ts），这里只给清单和文件。
+ * 天体的配方和星系内地图的低精度模型还在这里解码。
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -28,9 +30,7 @@ import { buildSkins, lookOf, SKIN_TABLES } from './skins.mjs';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 /** 用算出来的地址导入：写成字面量会被打包进 vite 配置，没装解码库时配置就读不进来 */
 const load = (file) => import(pathToFileURL(path.join(HERE, file)).href);
-/** 内存里留几个解码好的模型 */
-const KEPT = 6;
-/** 低精度的很小，多留一些 */
+/** 内存里留几个解码好的低精度模型 */
 const SIMPLE_KEPT = 100;
 
 const isInstalled = () =>
@@ -47,10 +47,8 @@ const once = (make) => {
 };
 
 export async function createModels(cacheDir) {
-  const { createAssembler, recent } = await load('assemble.mjs');
+  const { recent } = await load('assemble.mjs');
   const resources = createResources(cacheDir);
-  const assembler = createAssembler(resources);
-  const built = recent(KEPT);
   const getModels = once(async () => buildModels(await loadTables(cacheDir, MODEL_TABLES)));
   const getSets = once(async () => {
     const { graphicMaterialSets } = await loadTables(cacheDir, ['graphicMaterialSets']);
@@ -147,20 +145,26 @@ export async function createModels(cacheDir) {
     getSkies,
     getSimple,
     getBall,
-    assembler,
     optionsOf,
-    /** 换涂装、换子系统以后各是一份 */
-    get(typeID, chosen) {
-      return built(JSON.stringify([typeID, chosen]), async () => {
-        const model = (await getModels()).get(typeID);
-        const { json, data } = await assembler.build(model, await optionsOf(model, chosen));
-        return { json: JSON.stringify(json), data };
-      });
-    },
-    async size(typeID, chosen) {
+    /** 浏览器解码一件物品要知道的 */
+    async source(typeID) {
       const model = (await getModels()).get(typeID);
-      const files = await assembler.files(model, await optionsOf(model, chosen));
-      return resources.size(files);
+      if (!model) return undefined;
+      const { hull, faction, race, backdrop, slots } = model;
+      const { look } = await optionsOf(model, {});
+      // 涂装数据取不到时，舰船照样能看
+      const skins = await getSkins().catch(() => ({ skins: new Map() }));
+      return {
+        hull,
+        faction,
+        race,
+        backdrop,
+        look,
+        slots,
+        skins: [...skins.skins.values()]
+          .filter((skin) => skin.ships.includes(typeID))
+          .map(({ id, name, look: worn }) => ({ id, name, look: worn })),
+      };
     },
     /** 有预览的物品。涂装数据取不到时，舰船照样能看 */
     async types(onError) {
@@ -186,6 +190,11 @@ export function modelPreviewPlugin() {
   return {
     name: 'model-preview',
     apply: 'serve',
+    // Worker 用的解码库先打包好，不然第一次打开预览时整页会刷新一次
+    config: () =>
+      isInstalled() && !process.env.VITEST
+        ? { optimizeDeps: { entries: ['scripts/model-preview/decode.mjs'] } }
+        : undefined,
     configureServer(server) {
       if (process.env.VITEST) {
         return;
@@ -263,16 +272,21 @@ export function modelPreviewPlugin() {
             }
             return;
           }
-          if (url.pathname === '/mesh') {
-            const name = url.searchParams.get('path') ?? '';
-            const body = /\.gr2$/i.test(name) ? await models.resources.read(name) : undefined;
-            if (body) {
-              const { decodeEffectMesh } = await load('decode.mjs');
-              const index = Number(url.searchParams.get('index')) || 0;
-              send(req, res, 'application/octet-stream', decodeEffectMesh(body, index));
-            } else {
-              fail(404, `not in the client resource list: ${name}`);
+          if (url.pathname === '/folder') {
+            const folder = await models.resources.folder(url.searchParams.get('path') ?? '');
+            send(req, res, 'application/json', JSON.stringify(folder));
+            return;
+          }
+          if (url.pathname.startsWith('/raw/')) {
+            const body = await models.resources.raw(url.pathname.slice('/raw/'.length));
+            if (!body) {
+              fail(404, 'not a resource file');
+              return;
             }
+            // 文件名就是内容哈希，不会变
+            res.setHeader('Content-Type', 'application/octet-stream');
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            res.end(body);
             return;
           }
           const ball = /^\/ball\/(\d+)\.json$/.exec(url.pathname);
@@ -291,47 +305,10 @@ export function modelPreviewPlugin() {
             else send(req, res, 'application/json', JSON.stringify(found.json));
             return;
           }
-          const match = /^\/(\d+)(\.json|\.bin|\/(?:skins|parts|size)\.json)$/.exec(url.pathname);
-          const typeID = Number(match?.[1]);
-          const model = match && (await models.getModels()).get(typeID);
-          if (!model) {
-            fail(404, 'no model');
-            return;
-          }
-          const json = (value) => send(req, res, 'application/json', JSON.stringify(value));
-          if (match[2] === '/skins.json') {
-            const list = [...(await models.getSkins()).skins.values()]
-              .filter((skin) => skin.ships.includes(typeID))
-              .map(({ id, name }) => ({ id, name }));
-            json(list);
-            return;
-          }
-          if (match[2] === '/parts.json') {
-            const chosen = model.slots && (await models.assembler.defaultParts(model));
-            json(chosen ? { slots: model.slots, chosen } : null);
-            return;
-          }
-          const skin = Number(url.searchParams.get('skin')) || undefined;
-          if (skin && !(await models.getSkins()).skins.get(skin)?.ships.includes(typeID)) {
-            fail(404, 'no such SKIN');
-            return;
-          }
-          const parts = url.searchParams.get('parts') ?? undefined;
-          if (parts && !(model.slots && /^[1-9]{4}$/.test(parts))) {
-            fail(404, 'no such subsystems');
-            return;
-          }
-          const chosen = { skin, parts: parts && [...parts].map(Number) };
-          if (match[2] === '/size.json') {
-            json(await models.size(typeID, chosen));
-            return;
-          }
-          const found = await models.get(typeID, chosen);
-          if (match[2] === '.json') {
-            send(req, res, 'application/json', found.json);
-          } else {
-            send(req, res, 'application/octet-stream', found.data);
-          }
+          const typeID = Number(/^\/(\d+)\.json$/.exec(url.pathname)?.[1]);
+          const model = typeID ? await models.source(typeID) : undefined;
+          if (model) send(req, res, 'application/json', JSON.stringify(model));
+          else fail(404, 'no model');
         } catch (error) {
           server.config.logger.error(`[model-preview] ${error?.stack ?? error}`);
           fail(502, error instanceof Error ? error.message : String(error));

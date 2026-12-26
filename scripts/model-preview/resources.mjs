@@ -14,17 +14,32 @@ const HEADERS = { 'User-Agent': 'EVE-Multitool model preview (local development)
 const BUILD_CHECK_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 60_000;
 
+/** 清单里的下载路径 */
+const FILE_NAME = /^[0-9a-f]{2}\/[0-9a-z_]+$/i;
+
 /** 解析资源清单：`res:/路径,<下载路径>,md5,大小,压缩后大小`。路径不分大小写 */
 export function parseResourceIndex(text) {
   const index = new Map();
   for (const line of text.split('\n')) {
     const [name, file, , size, packed] = line.trim().split(',');
     // 下载路径要拼进网址和本机目录，只认“两位目录/哈希名”
-    if (name && /^[0-9a-f]{2}\/[0-9a-z_]+$/i.test(file ?? '')) {
+    if (name && FILE_NAME.test(file ?? '')) {
       index.set(name.toLowerCase(), { file, size: Number(size) || 0, packed: Number(packed) || 0 });
     }
   }
   return index;
+}
+
+/** 清单按目录分开：目录 → { 文件名: [下载路径, 压缩后多少字节] } */
+export function byFolder(index) {
+  const folders = new Map();
+  for (const [name, { file, packed }] of index) {
+    const cut = name.lastIndexOf('/');
+    const folder = name.slice(0, cut);
+    if (!folders.has(folder)) folders.set(folder, {});
+    folders.get(folder)[name.slice(cut + 1)] = [file, packed];
+  }
+  return folders;
 }
 
 export async function download(url) {
@@ -95,7 +110,35 @@ export function createResources(cacheDir) {
       throw error;
     }));
 
+  /** 按下载路径取一个文件 */
+  async function fetchFile(name) {
+    const file = path.join(cacheDir, 'files', name);
+    const cached = await readIfExists(file);
+    if (cached) return cached;
+    // 同时要同一个文件时只下载一次
+    let job = pending.get(name);
+    if (!job) {
+      job = download(`${RESOURCES}/${name}`)
+        .then(async (body) => {
+          await store(file, body);
+          return body;
+        })
+        .finally(() => pending.delete(name));
+      pending.set(name, job);
+    }
+    return job;
+  }
+
+  let folders;
+  const getFolders = async () => (folders ??= byFolder(await getIndex()));
+
   return {
+    /** 一个目录里的文件；没有这个目录时是空的 */
+    async folder(name) {
+      return (await getFolders()).get(name.toLowerCase()) ?? {};
+    },
+    /** 按下载路径取一个文件；不像下载路径的返回 undefined */
+    raw: async (name) => (FILE_NAME.test(name) ? fetchFile(name) : undefined),
     /** 清单里有没有这个文件 */
     async has(name) {
       return (await getIndex()).has(name.toLowerCase());
@@ -122,23 +165,7 @@ export function createResources(cacheDir) {
       if (!entry) {
         return undefined;
       }
-      const file = path.join(cacheDir, 'files', entry.file);
-      const cached = await readIfExists(file);
-      if (cached) {
-        return cached;
-      }
-      // 同时要同一个文件时只下载一次
-      let job = pending.get(entry.file);
-      if (!job) {
-        job = download(`${RESOURCES}/${entry.file}`)
-          .then(async (body) => {
-            await store(file, body);
-            return body;
-          })
-          .finally(() => pending.delete(entry.file));
-        pending.set(entry.file, job);
-      }
-      return job;
+      return fetchFile(entry.file);
     },
   };
 }

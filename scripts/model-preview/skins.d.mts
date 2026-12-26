@@ -1,13 +1,5 @@
 import type { ModelSkin } from '../../src/modules/items/ui/preview/modelApi';
 
-export interface SkinLook {
-  faction?: string;
-  materials: (string | undefined)[];
-  pattern?: string;
-  patternMaterials: (string | undefined)[];
-  folder?: string;
-}
-
 export function buildSkins(
   tables: Record<
     'skins' | 'skinLicenses' | 'skinMaterials' | 'graphicMaterialSets',
@@ -15,6 +7,6 @@ export function buildSkins(
   >,
   ships: Iterable<number>,
 ): {
-  skins: Map<number, ModelSkin & { ships: number[]; look: SkinLook }>;
+  skins: Map<number, ModelSkin & { ships: number[] }>;
   licenses: Record<number, { ships: number[]; skin: number }>;
 };

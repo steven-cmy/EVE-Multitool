@@ -18,7 +18,8 @@ import {
 } from 'three';
 import type { Ball } from '../../../../../../scripts/model-preview/balls.mjs';
 import { parseDds } from '../dds';
-import { type ModelRecipe, request } from '../modelApi';
+import { type ModelRecipe } from '../modelApi';
+import { request } from '../source';
 import { makeTexture, missingExtension } from '../textures';
 import { ballColor, ballGeometry, hullColor, type SimpleArea } from './simpleMaterials';
 

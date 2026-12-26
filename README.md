@@ -210,7 +210,7 @@ npm run dev
 
 `node scripts/model-preview/check.mjs .tmp-build/model-cache --skins --parts` 逐个检查模型、涂装和子系统组合能不能载入，列出失败的和客户端里缺的文件。
 
-没装解码库时不显示“预览”标签。模型、贴图、灯光和特效、星云背景和默认徽标由开发服务器从 CCP 资源服务器下载，涂装的清单来自 SDE，一周更新一次，都缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。正式构建里没有这个功能，混进去会让构建失败。
+没装解码库时不显示“预览”标签。舰船和建筑等的模型在浏览器里解码（Web Worker），天体和星系内地图的低精度模型还由开发服务器解码。文件都由开发服务器从 CCP 资源服务器转发，下载地址写在 `src/modules/items/ui/preview/source.ts`；涂装的清单来自 SDE，一周更新一次，都缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。正式构建里没有这个功能，混进去会让构建失败。
 
 ### 生产构建
 

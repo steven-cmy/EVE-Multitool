@@ -232,7 +232,7 @@ const load = async (keep = false) => {
       parts: chosen.value.join('') || undefined,
     };
     if (allowed !== target.ship) {
-      size.value = await modelSize(target, current.signal);
+      size.value = await modelSize(target);
       if (current.signal.aborted) return;
       if (size.value > LARGE) {
         clear();

@@ -1,4 +1,4 @@
-import type { SkinLook } from './skins.mjs';
+import type { SkinLook } from '../../src/modules/items/ui/preview/modelApi';
 import type {
   ModelRecipe,
   SurfaceMaterial,
