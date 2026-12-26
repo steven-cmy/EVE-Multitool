@@ -170,10 +170,24 @@ function curveValue(curve, time, faction) {
     case 'Tr2CurveScalarExpression':
       return evaluate(curve.expression ?? '0', {
         ...curve,
-        input: (n) => curveValue(curve.inputs?.[n] ?? {}, time, faction),
+        input: (n) => curveValue(curve.inputs?.[n] ?? {}, time, faction) ?? 0,
       });
+    case 'Tr2CurveVector3Expression': {
+      const input = (n) => curveValue(curve.inputs?.[n] ?? {}, time, faction) ?? 0;
+      return ['X', 'Y', 'Z'].map((axis) =>
+        evaluate(curve[`expression${axis}`] ?? '0', { ...curve, input }),
+      );
+    }
+    case 'Tr2CurveVector3':
+      return ['x', 'y', 'z'].map((axis) => (curve[axis] ? sampleCurve(curve[axis], time) : 0));
+    case 'Tr2CurveEulerRotation':
+      return euler(
+        ...['yaw', 'pitch', 'roll'].map((axis) =>
+          curve[axis] ? sampleCurve(curve[axis], time) : 0,
+        ),
+      );
     case 'Tr2CurveEulerRotationExpression': {
-      const input = (n) => curveValue(curve.inputs?.[n] ?? {}, time, faction);
+      const input = (n) => curveValue(curve.inputs?.[n] ?? {}, time, faction) ?? 0;
       const angle = (text) => evaluate(text ?? '0', { ...curve, input });
       return euler(
         angle(curve.expressionYaw),
@@ -194,7 +208,8 @@ function curveValue(curve, time, faction) {
     case 'EveChildInheritProperties':
       return faction;
     default:
-      return 0;
+      // 不认识的曲线不改原来的值
+      return undefined;
   }
 }
 
@@ -937,16 +952,17 @@ export function introOf(rig) {
 }
 
 /** 灯具的配光曲线：从光束中心（0）到正后方（末尾）的亮度，取贴图里 32 格那一级 */
-export function lightProfile(dds) {
-  const width = dds.readUInt32LE(16);
-  if (dds.readUInt32LE(84) !== 111 || dds.readUInt32LE(12) !== 1) {
+export function lightProfile(body) {
+  const dds = new DataView(body.buffer, body.byteOffset, body.byteLength);
+  const width = dds.getUint32(16, true);
+  if (dds.getUint32(84, true) !== 111 || dds.getUint32(12, true) !== 1) {
     throw new Error('unexpected light profile format');
   }
   let offset = 128;
   let size = width;
   for (; size > PROFILE_SIZE; size >>= 1) offset += size * 2;
   return Array.from({ length: PROFILE_SIZE }, (_, i) => {
-    const bits = dds.readUInt16LE(offset + Math.floor((i * size) / PROFILE_SIZE) * 2);
+    const bits = dds.getUint16(offset + Math.floor((i * size) / PROFILE_SIZE) * 2, true);
     const exponent = (bits >> 10) & 31;
     const fraction = (bits & 1023) / 1024;
     return round(exponent ? 2 ** (exponent - 15) * (1 + fraction) : 2 ** -14 * fraction);

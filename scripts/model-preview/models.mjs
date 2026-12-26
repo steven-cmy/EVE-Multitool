@@ -1,0 +1,73 @@
+/**
+ * 哪些物品有模型，用哪份船体、势力、种族配方。数据来自 SDE 的 types、groups、graphics。纯函数。
+ */
+
+export const MODEL_TABLES = ['types', 'groups', 'graphics'];
+
+/** 物品分类：舰船、子系统 */
+const CATEGORIES = new Set([6, 32]);
+const SUBSYSTEMS = 32;
+
+/** 势力 → 信息窗口背景 `showinfo_background_<名称>_01a` 的名称 */
+const FACTION_BACKDROPS = {
+  500001: 'caldari',
+  500002: 'minmatar',
+  500003: 'amarr',
+  500004: 'gallente',
+  500005: 'jove',
+  500006: 'concord',
+  500007: 'ammatar',
+  500008: 'khanid',
+  500009: 'syndicate',
+  500010: 'guristas',
+  500011: 'angel',
+  500012: 'bloodraider',
+  500013: 'interbus',
+  500014: 'ore',
+  500015: 'thukker',
+  500016: 'soe',
+  500017: 'soct',
+  500018: 'morduslegion',
+  500019: 'sansha',
+  500020: 'serpentis',
+  500026: 'triglavian',
+  500027: 'edencom',
+  500029: 'deathless',
+};
+const RACE_BACKDROPS = { 1: 'caldari', 2: 'minmatar', 4: 'amarr', 8: 'gallente' };
+
+/** `asc1_t3_s2v3`：船体 asc1_t3 的第 2 个子系统位、第 3 种外形 */
+const SUBSYSTEM_HULL = /^(.+)_s([1-4])v([1-9])$/;
+
+/** @returns typeID → 配方名称；三级战略巡洋舰另有 `slots`：四个子系统位各有哪几种 */
+export function buildModels({ types, groups, graphics }) {
+  const groupByID = new Map(groups.map((row) => [row.groupID, row]));
+  const graphicByID = new Map(graphics.map((row) => [row.graphicID, row]));
+  const models = new Map();
+  const slots = new Map();
+  for (const type of types) {
+    const group = groupByID.get(type.groupID);
+    const graphic = graphicByID.get(type.graphicID);
+    if (!type.published || !CATEGORIES.has(group?.categoryID)) continue;
+    if (!graphic?.sofHullName || !graphic.sofFactionName || !graphic.sofRaceName) continue;
+    models.set(type.typeID, {
+      hull: graphic.sofHullName,
+      faction: graphic.sofFactionName,
+      race: graphic.sofRaceName,
+      set: graphic.sofMaterialSetID,
+      backdrop: FACTION_BACKDROPS[type.factionID] ?? RACE_BACKDROPS[type.raceID] ?? 'none',
+      name: type.name,
+    });
+    const [, hull, slot, variant] = SUBSYSTEM_HULL.exec(graphic.sofHullName) ?? [];
+    if (group.categoryID !== SUBSYSTEMS || !hull) continue;
+    if (!slots.has(hull)) slots.set(hull, []);
+    const list = slots.get(hull);
+    list[slot - 1] ??= { name: group.name, options: [] };
+    list[slot - 1].options.push({ id: type.typeID, variant: Number(variant), name: type.name });
+  }
+  for (const model of models.values()) {
+    const list = slots.get(model.hull);
+    if (list?.filter(Boolean).length === 4) model.slots = list;
+  }
+  return models;
+}

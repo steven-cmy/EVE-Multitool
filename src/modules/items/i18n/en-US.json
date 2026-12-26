@@ -102,6 +102,8 @@
     "preview": {
       "label": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus, double-click to reset",
       "bodyLabel": "3D model of {name}: drag with the left button to rotate, scroll to zoom, double-click to reset the view",
+      "ship": "Ship",
+      "parts": "Subsystems",
       "skin": "SKIN",
       "noSkin": "Default",
       "killmark": "Kill marks",
@@ -128,7 +130,8 @@
         "still": "Stationary",
         "moving": "Under way",
         "warp": "Warp"
-      }
+      },
+      "download": "Download the 3D model ({size} MB)"
     },
     "usage": {
       "empty": "Nothing found for this item.",

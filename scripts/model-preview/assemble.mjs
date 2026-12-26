@@ -1,0 +1,205 @@
+/**
+ * 把一件物品的配方、模型和特效凑成预览要用的一份。不读文件也不联网，资源怎么取由调用的一方给，
+ * 所以开发服务器和浏览器都能用。
+ */
+import { backdropOf, previewSky } from './backdrop.mjs';
+import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
+import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
+import {
+  buildRecipe,
+  defaultParts,
+  materialNames,
+  mergeHulls,
+  variantPath,
+  visibleGroups,
+} from './recipe.mjs';
+
+const FACTORY = 'res:/dx9/model/spaceobjectfactory';
+const SCENES = 'res:/dx9/scene';
+
+/** 一份数据里提到的贴图和模型 */
+export function filesIn(value, found = new Set()) {
+  if (typeof value === 'string') {
+    if (/^res:\/.*\.(dds|gr2)$/i.test(value)) found.add(value);
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) filesIn(item, found);
+  }
+  return [...found];
+}
+
+/** 只留最近用过的几份 */
+export function recent(limit) {
+  const kept = new Map();
+  return (key, make) => {
+    let job = kept.get(key);
+    kept.delete(key);
+    job ??= make().catch((error) => {
+      // 失败的不留，下次重试
+      if (kept.get(key) === job) kept.delete(key);
+      throw error;
+    });
+    kept.set(key, job);
+    if (kept.size > limit) kept.delete(kept.keys().next().value);
+    return job;
+  };
+}
+
+/**
+ * @param read 按路径读一个资源，没有时返回 undefined
+ * @param has 有没有这个资源
+ * @param onMissing 配方里写了、客户端里却没有的文件
+ */
+export function createAssembler({ read, has, onMissing }) {
+  const shapes = recent(6);
+  const effectFiles = recent(50);
+  const recipes = recent(200);
+  const need = async (name) => {
+    const body = await read(name);
+    if (!body) throw new Error(`not in the client resource list: ${name}`);
+    return body;
+  };
+  const black = (name) =>
+    recipes(name.toLowerCase(), async () => decodeBlack(await need(`${name}.black`)));
+  const factory = (folder, name) => black(`${FACTORY}/${folder}/${name}`);
+
+  /** 换用涂装子目录里的贴图，没有的保持原样；配方写了、客户端里却没有的去掉 */
+  const existing = async (textures, folder) =>
+    Object.fromEntries(
+      (
+        await Promise.all(
+          Object.entries(textures).map(async ([name, file]) => {
+            const variant = variantPath(file, folder);
+            if (await has(variant)) return [name, variant];
+            if (await has(file)) return [name, file];
+            onMissing?.(file);
+            return undefined;
+          }),
+        )
+      ).filter(Boolean),
+    );
+
+  /** 船体配方。`parts` 是三级战略巡洋舰四个子系统位各用第几种外形，不传就用默认模型的 */
+  async function hullOf({ hull: name, slots }, parts) {
+    const whole = await factory('hulls', name);
+    if (!slots) return { hull: whole };
+    const chosen = parts ?? defaultParts(whole);
+    const hulls = await Promise.all(
+      chosen.map((variant, i) => factory('hulls', `${name}_s${i + 1}v${variant}`)),
+    );
+    return { ...mergeHulls(hulls), hulls };
+  }
+
+  /** 除模型以外的一切 */
+  async function plan(model, { look, parts } = {}) {
+    const { race: raceName, backdrop } = model;
+    const { hull, hulls, offsets } = await hullOf(model, parts);
+    const scene = `${SCENES}/preview/${raceName}`;
+    const [faction, race, generic, pattern, space, window] = await Promise.all([
+      factory('factions', look?.faction ?? model.faction),
+      factory('races', raceName),
+      black(`${FACTORY}/generic`),
+      look?.pattern &&
+        has(`${FACTORY}/patterns/${look.pattern}.black`).then((found) =>
+          found ? factory('patterns', look.pattern) : onMissing?.(`pattern ${look.pattern}`),
+        ),
+      has(`${scene}.black`).then((found) => black(found ? scene : `${SCENES}/preview/generic`)),
+      black(`${SCENES}/showinfo/showinfo_background_${backdrop}_01a`),
+    ]);
+    const sky = previewSky(space);
+    if (!sky) throw new Error(`no nebula in the preview scene: ${raceName}`);
+    const materials = Object.fromEntries(
+      await Promise.all(
+        materialNames(hull, faction, look).map(async (name) => {
+          // 有的配方写了客户端里没有的材质，当作没写
+          if (await has(`${FACTORY}/materials/${name}.black`))
+            return [name, await factory('materials', name)];
+          onMissing?.(`material ${name}`);
+          return [name, undefined];
+        }),
+      ),
+    );
+    const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
+    const folder = look?.folder ?? faction.resPathInsert;
+    for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
+      part.textures = await existing(part.textures, folder);
+    }
+    const groups = visibleGroups(faction);
+    const trees = (
+      await Promise.all(
+        effectPaths(hull, groups).map((name) =>
+          recipes(name.toLowerCase(), async () => {
+            const body = await read(name);
+            if (!body) onMissing?.(name);
+            return body && decodeBlack(body);
+          }),
+        ),
+      )
+    ).filter(Boolean);
+    return {
+      recipe,
+      hulls,
+      offsets,
+      backdrop: backdropOf(window),
+      effects: (clips) => effectsOf(trees, hull, faction, groups, clips),
+    };
+  }
+
+  /** 贴花写的是单个子系统模型里的顶点编号，换成拼好的模型里的 */
+  async function matchDecals({ recipe, hulls, offsets }, whole) {
+    const used = [...new Set(recipe.decals.map((decal) => decal.part))];
+    const matches = new Map(
+      await Promise.all(
+        used.map(async (part) => [
+          part,
+          matchVertices(whole, await need(hulls[part].geometryResFilePath), offsets[part]),
+        ]),
+      ),
+    );
+    recipe.decals = recipe.decals
+      .map(({ part, ...decal }) => {
+        const to = matches.get(part);
+        const indices = [];
+        for (let i = 0; i + 2 < decal.indices.length; i += 3) {
+          const triangle = decal.indices.slice(i, i + 3).map((n) => to[n]);
+          if (triangle.every((n) => n !== undefined)) indices.push(...triangle);
+        }
+        return { ...decal, indices };
+      })
+      .filter((decal) => decal.indices.length > 0);
+  }
+
+  return {
+    /** 要下载的贴图和模型，不下载它们 */
+    async files(model, options) {
+      const { recipe, backdrop, effects } = await plan(model, options);
+      // 算特效要一两秒；同一种船体、同一个势力的特效用的文件一样，只算一次
+      const key = [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
+      const more = await effectFiles(key, async () => filesIn(effects()));
+      return [...new Set([...filesIn([recipe, backdrop]), ...more])];
+    },
+
+    /** `json` 是配方和特效，`data` 是模型（见 decode.mjs） */
+    async build(model, options) {
+      const found = await plan(model, options);
+      const { recipe, backdrop } = found;
+      const { data, info, rig } = await shapes(recipe.geometry, async () =>
+        decodeGeometry(await need(recipe.geometry)),
+      );
+      if (found.hulls) await matchDecals(found, await need(recipe.geometry));
+      const effects = found.effects(rig?.clips);
+      // 灯具的配光曲线：路径换成编号
+      const lights = Object.values(effects).flatMap((state) => state.lights);
+      const profiles = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
+      for (const light of lights) {
+        if (light.profile) light.profile = profiles.indexOf(light.profile);
+      }
+      effects.profiles = await Promise.all(
+        profiles.map(async (name) => lightProfile(await need(name))),
+      );
+      const intro = introOf(decodeBlack(await need(INTRO_FILE)));
+      return { json: { ...recipe, effects, intro, rig, backdrop, geometry: info }, data };
+    },
+
+    defaultParts: async ({ hull }) => defaultParts(await factory('hulls', hull)),
+  };
+}

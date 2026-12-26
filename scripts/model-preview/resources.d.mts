@@ -1,1 +1,3 @@
-export function parseResourceIndex(text: string): Map<string, { file: string; size: number }>;
+export function parseResourceIndex(
+  text: string,
+): Map<string, { file: string; size: number; packed: number }>;

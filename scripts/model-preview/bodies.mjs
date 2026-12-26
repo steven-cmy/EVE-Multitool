@@ -33,10 +33,7 @@ function link(root) {
 
 function effectOf(effect) {
   const params = {};
-  for (const { name, value } of [
-    ...(effect.constParameters ?? []),
-    ...(effect.parameters ?? []),
-  ]) {
+  for (const { name, value } of [...(effect.constParameters ?? []), ...(effect.parameters ?? [])]) {
     if (typeof value === 'number') params[name] = [value];
     else if (Array.isArray(value)) params[name] = value;
   }
@@ -113,7 +110,8 @@ export function layersOf(tree) {
 }
 
 /** 只认恒星、行星、卫星的配方，免得拿来读别的 */
-const BODY_FILE = /^res:\/dx9\/model\/(celestial\/sun|worldobject\/(sun|planet))\/[^?#]+\.(red|black)$/i;
+const BODY_FILE =
+  /^res:\/dx9\/model\/(celestial\/sun|worldobject\/(sun|planet))\/[^?#]+\.(red|black)$/i;
 
 /** SDE graphics 里登记的文件 → 客户端里实际的文件；不是天体的返回 undefined */
 export const bodyFile = (graphicFile) =>

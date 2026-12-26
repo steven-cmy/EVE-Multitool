@@ -16,6 +16,17 @@ export const decodeBlack = (body) =>
     ),
   );
 
+/** 几段数组接成一段二进制 */
+function join(parts) {
+  const all = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
+  let offset = 0;
+  for (const part of parts) {
+    all.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), offset);
+    offset += part.byteLength;
+  }
+  return all;
+}
+
 /** 切线加第四位：副切线在哪一边。没有切线的全是 0 */
 function withSide(vertices, normal, tangent, binormal) {
   const tangent4 = new Float32Array(vertices * 4);
@@ -59,7 +70,7 @@ export function decodeGeometry(body) {
   const triangles = mesh.indexBuffer.length / 3;
   return {
     rig: rig?.info,
-    data: Buffer.concat(parts.map((p) => Buffer.from(p.buffer, p.byteOffset, p.byteLength))),
+    data: join(parts),
     info: {
       vertices,
       indices: mesh.indexBuffer.length,
@@ -93,5 +104,35 @@ export function decodeEffectMesh(body, index) {
     texcoord0 ? Float32Array.from(texcoord0) : new Float32Array(vertices * 2),
     Uint32Array.from(mesh.indexBuffer),
   ];
-  return Buffer.concat(parts.map((p) => Buffer.from(p.buffer, p.byteOffset, p.byteLength)));
+  return join(parts);
+}
+
+/**
+ * 三级战略巡洋舰：单个子系统模型里的顶点编号 → 拼好的模型里的编号。按贴图坐标和位置对应，
+ * 对不上的是 undefined（拼合时被去掉的面）。
+ * @param offset 这个子系统在拼好的模型里的位置
+ */
+export function matchVertices(whole, part, offset) {
+  const vertexOf = (body) =>
+    CjsGr2Format.read(new Uint8Array(body), { unpackTangents: true }).meshes[0].vertex;
+  const [to, from] = [vertexOf(whole), vertexOf(part)];
+  const key = ({ texcoord0 }, i) => `${texcoord0[i * 2]},${texcoord0[i * 2 + 1]}`;
+  const near = new Map();
+  for (let i = 0; i < to.position.length / 3; i++) {
+    const at = key(to, i);
+    if (!near.has(at)) near.set(at, []);
+    near.get(at).push(i);
+  }
+  return Array.from({ length: from.position.length / 3 }, (_, i) => {
+    let best;
+    let least = 0.25;
+    for (const n of near.get(key(from, i)) ?? []) {
+      const away = [0, 1, 2].reduce(
+        (sum, k) => sum + (from.position[i * 3 + k] + offset[k] - to.position[n * 3 + k]) ** 2,
+        0,
+      );
+      if (away < least) [best, least] = [n, away];
+    }
+    return best;
+  });
 }

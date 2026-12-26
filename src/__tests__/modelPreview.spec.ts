@@ -98,7 +98,7 @@ describe('3D 预览的配方', () => {
   };
   const recipe = buildRecipe(hull, faction, materials, {
     race,
-    nebula: 'm02',
+    sky: 'res:/dx9/scene/universe/m02_cube_lowdetail.dds',
     generic,
   });
 
@@ -112,7 +112,11 @@ describe('3D 预览的配方', () => {
       scroll: [10, 0, 1, -0.3],
       color: [1.4, 1.5, 1.8],
     });
-    const plain = buildRecipe(hull, faction, materials, { race, nebula: 'm02', generic: {} });
+    const plain = buildRecipe(hull, faction, materials, {
+      race,
+      sky: 'res:/dx9/scene/universe/m02_cube_lowdetail.dds',
+      generic: {},
+    });
     expect(plain.hologram).toBeUndefined();
   });
 
@@ -137,7 +141,7 @@ describe('3D 预览的配方', () => {
     });
     const still = buildRecipe({ ...hull, booster: undefined }, faction, materials, {
       race,
-      nebula: 'm02',
+      sky: 'res:/dx9/scene/universe/m02_cube_lowdetail.dds',
       generic,
     });
     expect(still.engines).toBeUndefined();
@@ -176,13 +180,19 @@ describe('3D 预览的配方', () => {
 
   it('势力没有徽标时不画徽标贴花', () => {
     const plain = { ...faction, logoSet: undefined };
-    const { decals } = buildRecipe(hull, plain, materials, { nebula: 'm02', generic });
+    const { decals } = buildRecipe(hull, plain, materials, {
+      sky: 'res:/dx9/scene/universe/m02_cube_lowdetail.dds',
+      generic,
+    });
     expect(decals.map((decal) => decal.kind)).not.toContain('logo');
   });
 
   it('势力不开放 primary 时只取它自己的一套', () => {
     const police = { ...faction, visibilityGroupSet: { visibilityGroups: [{ str: 'police' }] } };
-    const { decals, lights } = buildRecipe(hull, police, materials, { nebula: 'm02', generic });
+    const { decals, lights } = buildRecipe(hull, police, materials, {
+      sky: 'res:/dx9/scene/universe/m02_cube_lowdetail.dds',
+      generic,
+    });
     expect(decals.map((decal) => decal.name)).toEqual(['police']);
     expect(lights).toHaveLength(1);
   });
@@ -221,7 +231,9 @@ describe('客户端资源清单', () => {
     const index = parseResourceIndex(
       'res:/A/B.dds,ab/abcdef0123_456,md5,120,60\r\nres:/bad.dds,../../secret,md5,1,1\n\n',
     );
-    expect([...index]).toEqual([['res:/a/b.dds', { file: 'ab/abcdef0123_456', size: 120 }]]);
+    expect([...index]).toEqual([
+      ['res:/a/b.dds', { file: 'ab/abcdef0123_456', size: 120, packed: 60 }],
+    ]);
   });
 });
 
