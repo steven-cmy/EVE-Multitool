@@ -6,7 +6,7 @@
 
 1. 新建 `src/modules/<tool>/`：`domain/`（逻辑）、`ui/`（页面与组件）、`i18n/<语言>.json`（文案）。其他模块只能通过它的 `index.ts` 引用它。
 2. 在 `src/modules/<tool>/manifest.ts` 里描述工具（`defineModule`：路由、导航入口、可选的物品页标签和 `setup`），并加到 `src/app/modules.ts`。把模块加进 `src/__tests__/architecture.spec.ts` 的 `MODULE_RANK`；向上引用或跨模块引用会让该测试失败。
-3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。`icon` 填 `public/ui-icons/` 里的 iconID，不能和别的工具重复；数据来源有变化时同步关于页（`src/app/ui/AboutView.vue`）。
+3. 导航栏和首页由各清单的 `nav` 生成（`src/app/registry.ts`）。`icon` 用游戏客户端的界面图标：把单色 PNG 原样放进 `src/core/modules/toolIcons/`，在 `toolIcons.ts` 里登记名称，不能和别的工具重复，不要用物品图标；数据来源有变化时同步关于页（`src/app/ui/AboutView.vue`）。
 4. 每个语言文件都要加文案：公共的在 `src/core/i18n/<语言>.json`，工具自己的在 `src/modules/<tool>/i18n/<语言>.json`。语言按需加载；单元测试检查各语言的 key 是否一致。
    界面文案规则（各语言相同）：
    - 先说清楚，再求短。直接写结论和要做的事，不用口语、客套和套话，不写实现细节；界面上已经看得出来的不重复。

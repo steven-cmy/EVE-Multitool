@@ -11,7 +11,7 @@ export default defineModule({
     {
       route: 'wormhole',
       order: 140,
-      icon: 3736,
+      icon: 'wormholes',
       group: 'navigation',
       title: 'wormhole.title',
       card: { title: 'home.cards.wormhole.title', desc: 'home.cards.wormhole.desc' },

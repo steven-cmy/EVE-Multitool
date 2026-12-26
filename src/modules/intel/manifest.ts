@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'intel',
       order: 110,
-      icon: 21599,
+      icon: 'peopleandplaces',
       section: 'battle',
       group: 'combat',
       title: 'intel.title',

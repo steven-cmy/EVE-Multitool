@@ -130,7 +130,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
                   :class="{ 'is-active': activeTool === tool }"
                   @click="close"
                 >
-                  <ToolIcon :icon="tool.icon" :size="24" />
+                  <ToolIcon :icon="tool.icon" :size="28" />
                   {{ $t(tool.title) }}
                 </RouterLink>
               </li>
@@ -145,7 +145,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
               :class="{ 'is-active': activeTool === tool }"
               @click="close"
             >
-              <ToolIcon :icon="tool.icon" :size="24" class="nav-icon-narrow" />
+              <ToolIcon :icon="tool.icon" :size="28" class="nav-icon-narrow" />
               {{ $t(tool.title) }}
             </RouterLink>
           </li>

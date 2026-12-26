@@ -1,4 +1,5 @@
 import type { RouteRecordRaw, Router } from 'vue-router';
+import type { ToolIconName } from './toolIcons';
 import type { TypeTabDef } from './typeTabs';
 
 /**
@@ -36,8 +37,8 @@ export interface Tool {
   /** 顶栏里的名称 */
   title: string;
   card: { title: string; desc: string };
-  /** 首页和菜单的图标：`public/ui-icons/` 里的游戏界面图标（iconID），随站点打包，各工具不重复 */
-  icon: number;
+  /** 首页和菜单的图标：游戏客户端的界面图标（见 `toolIcons.ts`），各工具不重复 */
+  icon: ToolIconName;
   /** 在所属菜单里属于哪一段；不写表示不分段 */
   section?: ToolSection;
   /** 同属这个工具的子页面路由名，用于高亮 */

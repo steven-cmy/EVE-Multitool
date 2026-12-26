@@ -41,7 +41,7 @@ export default defineModule({
     {
       route: 'market',
       order: 10,
-      icon: 1042,
+      icon: 'market',
       group: 'items',
       title: 'browse.title',
       card: { title: 'home.cards.items.title', desc: 'home.cards.items.desc' },

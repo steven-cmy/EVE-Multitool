@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'log-analysis',
       order: 110,
-      icon: 1192,
+      icon: 'combatlog',
       section: 'battle',
       group: 'combat',
       title: 'log.title',
