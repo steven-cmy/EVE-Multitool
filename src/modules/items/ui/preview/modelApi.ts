@@ -98,6 +98,8 @@ export interface HullEngines {
   plume: [Vec3, Vec3];
   glow: { color: Vec3; size: number };
   halo: { color: Vec3; width: number; height: number };
+  /** 跃迁时换成这些颜色 */
+  warp: { plume: [Vec3, Vec3]; glow: Vec3; halo: Vec3 };
   trail: Vec3;
   shapes: string;
   shapeCount: number;

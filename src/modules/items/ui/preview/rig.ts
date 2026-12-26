@@ -113,6 +113,14 @@ export class Rig {
     return AFTER[this.stage] === this.stage ? passed : Math.min(passed, end - 1e-3);
   }
 
+  /** 进入跃迁的程度，0 到 1 */
+  warped(at: number): number {
+    if (this.stage === 'normal') return 0;
+    if (this.stage === 'warp') return 1;
+    const part = this.elapsed(at) / this.clips[this.stage]!.duration;
+    return this.stage === 'toWarp' ? part : 1 - part;
+  }
+
   /** 走到这一刻，返回正在放的那一段是不是在动 */
   update(at: number): boolean {
     const settled = this.stage === 'normal' || this.stage === 'warp';

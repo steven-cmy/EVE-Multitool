@@ -92,6 +92,12 @@ function enginesOf(hull, race) {
       width: booster.haloScaleX ?? 1,
       height: booster.haloScaleY ?? 1,
     },
+    // 跃迁时换成的颜色；haloColor 的这个字段在客户端里就拼成 Halp
+    warp: {
+      plume: [rgb(booster.warpShape0?.color), rgb(booster.warpShape1?.color)],
+      glow: rgb(booster.warpGlowColor),
+      halo: rgb(booster.warpHalpColor),
+    },
     trail: rgb(booster.trailColor),
     shapes: booster.shapeAtlasResPath,
     shapeCount: booster.shapeAtlasCount ?? 1,

@@ -62,6 +62,7 @@ const hull = {
 const race = {
   booster: {
     shape0: { color: [15, 8, 5, 0] },
+    warpShape0: { color: [9, 13, 12, 0] },
     glowScale: 10,
     trailColor: [9, 6, 3, 1],
     shapeAtlasResPath: 'res:/shape.dds',
@@ -124,6 +125,12 @@ describe('3D 预览的配方', () => {
         [0, 0, 0],
       ],
       glow: { size: 10 },
+      warp: {
+        plume: [
+          [9, 13, 12],
+          [0, 0, 0],
+        ],
+      },
       trail: [9, 6, 3],
       shapes: 'res:/shape.dds',
       shapeCount: 8,
