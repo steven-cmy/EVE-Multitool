@@ -24,10 +24,11 @@ import {
   type Camera,
   type Vec3,
 } from '../domain/orbit';
-import { shapeOf } from '../domain/bodyShapes';
 import { surfaceOf } from '../domain/bodySurface';
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
+import { loadSimpleModels, type SimpleModels, type SimplePart } from '@/modules/items';
+import { beltRocks } from '../domain/beltRocks';
 import { BodyPainter } from './bodyPainter';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
@@ -85,6 +86,9 @@ const MOON_ORBIT_MIN = 14;
 const MIN_DISTANCE = 1e4;
 /** 半径超过这么多像素就不画图标，画成球或外形 */
 const BODY_FROM = 7;
+/** 空间站和星门、小行星带换成模型的大小：再小就看不清，图标更好认 */
+const MODEL_FROM = 12;
+const BELT_FROM = 40;
 /** 停下来多久之后重画一次细的 */
 const SETTLE_MS = 140;
 const DEFAULT_PITCH = 0.75;
@@ -113,6 +117,10 @@ export class SystemMap {
   private measured = '';
   private frame = 0;
   private painter = new BodyPainter();
+  /** 低精度模型；开发环境才有，第一次要画的时候才加载 */
+  private models?: SimpleModels;
+  private modelsAsked = false;
+  private rocks = new Map<number, SimplePart[]>();
   private lastDraw = -Infinity;
   private settle?: ReturnType<typeof setTimeout>;
   private settled = false;
@@ -615,7 +623,7 @@ export class SystemMap {
     this.painter.begin(c, this.view, { right, up, toward: scale(forward, -1) }, moving);
     for (const item of this.drawn) {
       this.drawBehind(item);
-      this.drawBody(item, placed);
+      this.drawBody(item);
     }
     const { again, coarse } = this.painter.end();
     if (again) this.requestDraw();
@@ -648,7 +656,40 @@ export class SystemMap {
     c.globalAlpha = 1;
   }
 
-  private drawBody(item: Drawn, placed: ReadonlyMap<number, Drawn>) {
+  /** 画客户端里的低精度模型；没有、还没下载完时返回 false，照旧画图标 */
+  private drawModel(
+    { x, y, size }: Drawn,
+    parts: readonly SimplePart[],
+    extent: number,
+    light: Vec3,
+  ): boolean {
+    if (!this.models) {
+      if (loadSimpleModels && !this.modelsAsked) {
+        this.modelsAsked = true;
+        loadSimpleModels()
+          .then((Models) => {
+            if (this.disposed) return;
+            this.models = new Models(() => this.requestDraw());
+            this.requestDraw();
+          })
+          // 浏览器不支持 WebGL 时一直用图标
+          .catch((error: unknown) => console.warn('[system map] models are off:', error));
+      }
+      return false;
+    }
+    const { right, up, forward } = cameraAxes(this.camera);
+    const pose = { right, up, toward: scale(forward, -1) };
+    return this.models.draw(this.context, this.view, pose, {
+      parts,
+      x,
+      y,
+      radius: size,
+      extent,
+      light,
+    });
+  }
+
+  private drawBody(item: Drawn) {
     const c = this.context;
     const { body, x, y } = item;
     if (body.kind === 'star' || body.kind === 'effect') {
@@ -683,17 +724,14 @@ export class SystemMap {
     if (surface && item.size > BODY_FROM) {
       if (this.painter.sphere(body.id, surface, x, y, item.size, light)) return;
     }
-    if ((body.kind === 'station' || body.kind === 'gate') && item.size > BODY_FROM) {
-      const shape = shapeOf(body.kind, body.model?.raceID);
-      this.painter.shape(shape, body.id % 7, x, y, item.size, light);
-      return;
+    if ((body.kind === 'station' || body.kind === 'gate') && item.size > MODEL_FROM) {
+      const { graphicID, radius } = body.model ?? {};
+      if (graphicID && radius && this.drawModel(item, [{ graphicID }], radius, light)) return;
     }
-    // 旁边的行星已经画成球了，小行星带也画成碎石
-    const host = placed.get(body.parentID ?? 0)?.size ?? 0;
-    if (body.kind === 'belt' && Math.max(host, item.size) > BODY_FROM) {
-      item.size = Math.max(item.size, 9);
-      this.painter.belt(body.id, x, y, item.size, light);
-      return;
+    if (body.kind === 'belt' && item.size > BELT_FROM) {
+      let rocks = this.rocks.get(body.id);
+      if (!rocks) this.rocks.set(body.id, (rocks = beltRocks(body.id)));
+      if (this.drawModel(item, rocks, 1, light)) return;
     }
     const icon = this.icons.get(body.kind);
     if ((body.kind === 'planet' || body.kind === 'moon') && item.size > BODY_FROM) {
@@ -841,6 +879,7 @@ export class SystemMap {
 
   dispose() {
     this.disposed = true;
+    this.models?.dispose();
     cancelAnimationFrame(this.frame);
     clearTimeout(this.settle);
     this.observer.disconnect();

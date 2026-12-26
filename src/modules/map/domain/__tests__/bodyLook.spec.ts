@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { shapeOf } from '../bodyShapes';
 import { Surface, surfaceOf, type SurfaceKey } from '../bodySurface';
-import { length, type Vec3 } from '../orbit';
+import type { Vec3 } from '../orbit';
 import { rasterSphere } from '../sphereRaster';
 import { STAR_TYPES, starColor } from '../stars';
 
@@ -68,19 +67,6 @@ describe('贴到球上', () => {
     expect(at(36, 20)[3]).toBeGreaterThan(0);
     expect(at(3, 20)[3]).toBe(0);
   });
-});
-
-it('简化外形都在自身半径之内，朝向是单位长度', () => {
-  for (const kind of ['station', 'gate'] as const) {
-    for (const race of [0, 1, 2, 4, 8, 16, 135]) {
-      const { faces } = shapeOf(kind, race);
-      expect(faces.length).toBeGreaterThan(10);
-      for (const { points, normal } of faces) {
-        expect(length(normal)).toBeCloseTo(1);
-        for (const point of points) expect(length(point)).toBeLessThan(1.1);
-      }
-    }
-  }
 });
 
 it('恒星按类型取颜色，不认识的类型按温度', () => {

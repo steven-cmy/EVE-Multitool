@@ -45,12 +45,42 @@ describe('parseDds', () => {
     const buffer = dds('', { width: 1, height: 1, levels: 0, body: 6 });
     const view = new DataView(buffer);
     view.setUint32(24, 2, true);
+    view.setUint32(112, 0x200000, true);
     view.setUint32(88, 24, true);
     view.setUint32(92, 0xff0000, true);
     new Uint8Array(buffer).set([1, 2, 3, 4, 5, 6], 128);
     const image = parseDds(buffer);
     expect(image.depth).toBe(2);
     expect([...image.mipmaps[0]!.data]).toEqual([3, 2, 1, 255, 6, 5, 4, 255]);
+  });
+
+  it('8 位灰度图原样留着', () => {
+    const buffer = dds('', { width: 2, height: 1, levels: 1, body: 2 });
+    new DataView(buffer).setUint32(88, 8, true);
+    new Uint8Array(buffer).set([7, 9], 128);
+    const image = parseDds(buffer);
+    expect(image.format).toBe('r8');
+    expect([...image.mipmaps[0]!.data]).toEqual([7, 9]);
+  });
+
+  it('压缩的立体贴图解开成 RGBA', () => {
+    const buffer = dds('DXT5', { width: 4, height: 4, levels: 1, body: 32 });
+    const view = new DataView(buffer);
+    view.setUint32(24, 2, true);
+    view.setUint32(112, 0x200000, true);
+    const body = new Uint8Array(buffer, 128);
+    // 第一层：透明度 200 和 100，第 2 个像素取第二个，第 6 个像素（跨字节）取两者之间的第一档；颜色全红
+    body.set([200, 100, 0b1000, 0b100, 0, 0, 0, 0, 0x00, 0xf8, 0, 0, 0, 0, 0, 0]);
+    // 第二层：颜色是蓝色的后一种
+    body.set([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x1f, 0, 0x55, 0x55, 0x55, 0x55], 16);
+    const image = parseDds(buffer);
+    expect([image.format, image.depth]).toEqual(['rgba8', 2]);
+    const { data } = image.mipmaps[0]!;
+    const pixel = (i: number) => [...data.subarray(i * 4, i * 4 + 4)];
+    expect(pixel(0)).toEqual([255, 0, 0, 200]);
+    expect(pixel(1)).toEqual([255, 0, 0, 100]);
+    expect(pixel(3)).toEqual([255, 0, 0, 185]);
+    expect(pixel(16)).toEqual([0, 0, 255, 0]);
   });
 
   it('没压缩的颜色条换成 RGBA', () => {

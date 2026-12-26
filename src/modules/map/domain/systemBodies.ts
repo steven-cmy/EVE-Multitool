@@ -46,8 +46,8 @@ export interface SystemBody {
   };
   /** 虫洞效应的名称 */
   effect?: string;
-  /** 空间站、星门：外形的半径（米）和种族 */
-  model?: { radius: number; raceID?: number };
+  /** 空间站、星门：外形的半径（米）和用哪个模型 */
+  model?: { radius: number; graphicID?: number };
 }
 
 export interface SystemBodies {
@@ -105,7 +105,7 @@ export async function loadSystemBodies(
     id ? text((await getType(id).catch(() => undefined))?.name) : '';
   const modelOf = async (id: number | undefined): Promise<SystemBody['model']> => {
     const type = id ? await getType(id).catch(() => undefined) : undefined;
-    return type?.radius ? { radius: type.radius, raceID: type.raceID } : undefined;
+    return type?.radius ? { radius: type.radius, graphicID: type.graphicID } : undefined;
   };
   const report = (loading: boolean): SystemBodies => {
     const state = { system, bodies: [...bodies], loading, failed };

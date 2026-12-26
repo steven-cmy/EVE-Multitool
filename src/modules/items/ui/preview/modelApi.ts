@@ -289,7 +289,7 @@ export interface ModelData {
 
 const BASE = '/__model';
 
-const request = async (url: string, signal?: AbortSignal): Promise<Response> => {
+export const request = async (url: string, signal?: AbortSignal): Promise<Response> => {
   const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error((await response.text()).slice(0, 200) || `HTTP ${response.status}`);
