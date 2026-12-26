@@ -50,7 +50,7 @@ it('有客户端里的二维坐标就直接用，没有的照旧推算', () => {
     collector.addLandmark({
       landmarkID,
       name: { en: `L${landmarkID}` },
-      description: { en: '' },
+      description: { en: 'text' },
       position: at(1, 0, 1),
     });
   }

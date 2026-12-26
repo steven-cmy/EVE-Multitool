@@ -211,6 +211,11 @@
       "reason": "选中一颗行星时读它出产的几种 P0 原料的名称（5 种），SDE 按条读取，没有批量接口。"
     },
     {
+      "file": "map/ui/OreStats.vue",
+      "call": "getType",
+      "reason": "一个星系或一条小行星带里矿石的名称（最多几十种），SDE 按条读取，没有批量接口。"
+    },
+    {
       "file": "map/ui/PlanetStats.vue",
       "call": "getType",
       "reason": "一个星系里行星类型的名称，已按类型合并（最多十种），SDE 按条读取，没有批量接口。"
