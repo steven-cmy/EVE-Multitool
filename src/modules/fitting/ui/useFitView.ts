@@ -170,8 +170,10 @@ export function useFitView(deps: FitViewDeps) {
     () => fit.value.items.filter((item) => item.slot.type === 'booster').length,
   );
 
-  const bayChips = computed<{ key: BayKey; icon: string; label: string; value: string }[]>(() => {
-    const all: { key: BayKey; icon: string; label: string; value: string }[] = [
+  /** art 是客户端图标名，没有对应图标的舱位用字符 icon */
+  type BayChip = { key: BayKey; icon: string; art?: string; label: string; value: string };
+  const bayChips = computed<BayChip[]>(() => {
+    const all: BayChip[] = [
       {
         key: 'cargo',
         icon: '▣',
@@ -181,6 +183,7 @@ export function useFitView(deps: FitViewDeps) {
       {
         key: 'drones',
         icon: '✈',
+        art: 'filtericondrones',
         label: i18n.t('fitting.window.dock.drones'),
         value: `${fixedNumber(bays.value.drone, 1)} / ${fixedNumber(bays.value.droneCapacity, 1)} m³`,
       },

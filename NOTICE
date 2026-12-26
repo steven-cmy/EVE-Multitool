@@ -10,7 +10,7 @@ terms, and nothing in this project grants any right to it.
 
 1. CCP materials and data
    EVE Online trademarks, images, icons (including public/ui-icons/,
-   src/core/modules/toolIcons/ and public/images/), screenshots and game data
+   src/core/modules/toolIcons/, src/modules/fitting/ui/clientArt/ and public/images/), screenshots and game data
    (including data derived from the EVE Static Data Export and the fitting data
    from @eveshipfit/sde) belong to CCP hf. and are used under the
    EVE Developer License Agreement:
