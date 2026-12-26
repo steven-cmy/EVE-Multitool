@@ -11,6 +11,12 @@ export const loadSimpleModels = import.meta.env.DEV
   : undefined;
 export type { SimpleModels, SimplePart } from './ui/preview/simple/SimpleModels';
 
+/** 装配圆圈中心的 3D 舰船；同样只在开发环境有 */
+export const ShipStage: Component | undefined = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('./ui/preview/ShipStage.vue'))
+  : undefined;
+export type { Stance } from './ui/preview/modelApi';
+
 /** 天体的精细预览，点按钮打开；同样只在开发环境有 */
 export const BodyPreviewBox: Component | undefined = import.meta.env.DEV
   ? defineAsyncComponent(() => import('./ui/preview/body/BodyPreviewBox.vue'))

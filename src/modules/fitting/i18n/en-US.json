@@ -251,6 +251,7 @@
       "similar": "Similar",
       "similarOther": "Other",
       "listView": "List",
+      "model3d": "Show the 3D model inside the ring",
       "ringView": "Ring",
       "repairShield": "Shield",
       "repairArmor": "Armor",

@@ -323,11 +323,14 @@ export interface ModelRig {
   /** `layer` 始终叠加在别的片段上，例如一直在转的转子 */
   clips: Partial<
     Record<
-      'normal' | 'layer' | WarpStage,
+      'normal' | 'layer' | WarpStage | Stance,
       { duration: number; tracks: { bone: number; frames: number }[] }
     >
   >;
 }
+
+/** 战术驱逐舰的三种模式：防御、推进、狙击 */
+export type Stance = 'defense' | 'speed' | 'sniper';
 
 /** 附带的灯光和特效：停靠、停着、全速三种样子，有跃迁动画的还有跃迁的三段 */
 export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {

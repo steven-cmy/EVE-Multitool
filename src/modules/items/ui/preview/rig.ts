@@ -3,7 +3,7 @@
  * 展开和收回都播完才切到下一段，中途改主意的等这一段播完，和客户端的状态机一样。
  */
 import { Bone, Group, Matrix4, Quaternion, Skeleton, Vector3 } from 'three';
-import type { ModelRig, WarpStage } from './modelApi';
+import type { ModelRig, Stance, WarpStage } from './modelApi';
 
 export type RigStage = 'normal' | WarpStage;
 
@@ -40,11 +40,13 @@ export class Rig {
   readonly skeleton: Skeleton;
   /** 正在放哪一段，从哪一刻开始（秒） */
   stage: RigStage = 'normal';
+  /** 战术驱逐舰的模式，换掉平时的姿势；没有这种姿势的船照旧 */
+  stance?: Stance;
   private since = 0;
   private warping = false;
   private readonly bones: Bone[];
   private readonly bindings: number[];
-  private readonly clips: Partial<Record<RigStage | 'layer', Clip>> = {};
+  private readonly clips: Partial<Record<RigStage | 'layer' | Stance, Clip>> = {};
   /** 从没变形的位置到现在的位置，按 `bindings` 的编号 */
   private readonly moved: Matrix4[];
   private readonly turnTo = new Quaternion();
@@ -115,7 +117,7 @@ export class Rig {
   /** 这一段放了多久；展开和收回停在最后一格 */
   elapsed(at: number): number {
     const passed = Math.max(0, at - this.since);
-    const end = this.clips[this.stage]?.duration ?? 0;
+    const end = this.playing?.duration ?? 0;
     return AFTER[this.stage] === this.stage ? passed : Math.min(passed, end - 1e-3);
   }
 
@@ -135,15 +137,22 @@ export class Rig {
     }
     if (this.stage === 'normal' && this.warping) this.enter('toWarp', at);
     else if (this.stage === 'warp' && !this.warping) this.enter('toNormal', at);
-    this.apply(this.clips[this.stage], this.elapsed(at));
+    this.apply(this.playing, this.elapsed(at));
     this.apply(this.clips.layer, at);
     this.settle();
-    return Boolean(this.clips[this.stage]?.tracks.some(({ frames }) => frames > 1));
+    return Boolean(this.playing?.tracks.some(({ frames }) => frames > 1));
   }
 
-  /** 船体没变形时的坐标 → 现在的坐标 */
-  matrix(binding = 0): Matrix4 {
+  /** 船体没变形时的坐标 → 现在的坐标；没有挂在骨骼上的不动 */
+  matrix(binding?: number): Matrix4 {
+    if (binding === undefined) return REST;
     return this.moved[binding] ?? this.moved[0] ?? REST;
+  }
+
+  /** 现在该放的片段 */
+  private get playing(): Clip | undefined {
+    const stance = this.stage === 'normal' && this.stance && this.clips[this.stance];
+    return stance || this.clips[this.stage];
   }
 
   private enter(stage: RigStage, at: number): void {
