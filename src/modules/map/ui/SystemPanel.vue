@@ -267,7 +267,9 @@ const factionName = (id: number) =>
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
 const fronts = computed(
-  () => props.sources?.factionWarfare && frontsOf(props.sources.factionWarfare, props.graph),
+  () =>
+    props.sources?.factionWarfare &&
+    frontsOf(props.sources.factionWarfare, props.graph, props.universe.systems),
 );
 const front = computed(() =>
   shows('militia') ? fronts.value?.get(props.systemId ?? 0) : undefined,

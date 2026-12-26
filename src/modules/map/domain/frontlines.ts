@@ -1,9 +1,11 @@
 /**
  * 势力战争星系的前线类型。ESI 和官网的数据里都没有，按 CCP 公布的规则从占领方和星门推算：
- * 和敌方占领的星系有星门相连的是前线，和己方前线相连的是指挥运作，其余是后方。
+ * 和敌方的星系有星门相连的是前线（官网的算法：战区外的邻居按控制它的势力算，例如 Alparena 外的 Maut），
+ * 和己方前线相连的是指挥运作，其余是后方。
  * 壁垒是战区外的高安星系，不能占领，名单固定。
  */
 import type { GateGraph } from '@/core/sde/gateRoute';
+import type { MapSystem } from '@/shared/route/types';
 import type { FwSystem } from './activity';
 
 export const FRONTS = ['frontline', 'command', 'rearguard', 'bulwark'] as const;
@@ -18,7 +20,7 @@ const ENEMIES: Record<number, number> = {
 };
 /**
  * 各势力的壁垒星系。SDE、ESI 和官网都没有，从客户端 3857798 的 clientlocationlists 抄来
- * （列表 5058、5059、5060）；盖伦特的不在这个文件里，还没有依据，先不列。
+ * （列表 5058、5059、5060）。盖伦特的不在这个文件里，下面四个是在游戏星图里看到的，南边的还没核对。
  */
 const BULWARKS: Record<number, number[]> = {
   500001: [
@@ -28,6 +30,7 @@ const BULWARKS: Record<number, number[]> = {
   500002: [
     30002051, 30002054, 30002055, 30002506, 30002507, 30002508, 30002509, 30002512, 30002513,
   ],
+  500004: [30003788, 30003830, 30003831, 30003832],
   500003: [
     30002969, 30002970, 30002971, 30002972, 30002973, 30002974, 30003064, 30003065, 30003066,
   ],
@@ -42,8 +45,12 @@ export const bulwarkOf = (system: number): number | undefined => BULWARK_OWNERS.
 
 export const enemyOf = (faction: number): number | undefined => ENEMIES[faction];
 
-export function frontsOf(war: ReadonlyMap<number, FwSystem>, graph: GateGraph): Map<number, Front> {
-  const holder = (id: number) => war.get(id)?.occupier;
+export function frontsOf(
+  war: ReadonlyMap<number, FwSystem>,
+  graph: GateGraph,
+  systems: ReadonlyMap<number, Pick<MapSystem, 'factionID'>>,
+): Map<number, Front> {
+  const holder = (id: number) => war.get(id)?.occupier ?? systems.get(id)?.factionID;
   const near = (id: number, test: (next: number) => boolean) => (graph.get(id) ?? []).some(test);
   const lines = new Set(
     [...war].flatMap(([id, { occupier }]) => {
