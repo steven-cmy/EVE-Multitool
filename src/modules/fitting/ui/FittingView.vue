@@ -271,7 +271,6 @@
           :ship-name="typeName(fit.ship.type_id)"
           :empty-labels="emptyLabels"
           :target="targetSlot"
-          :group-toggle="groupToggle"
           :state-titles="stateLabels"
           :gauges="gauges"
           :hardpoints="hardpoints"
@@ -287,7 +286,6 @@
           @power="onSlotPower"
           @unload="onSlotUnload"
           @unfit-slot="(kind, index) => onListRemove([{ kind, index }])"
-          @toggle-groups="onToggleGroups"
           @rack-filter="onRackFilter"
           @rack-menu="onMenuRack"
           @menu="onMenuSlot"
@@ -840,7 +838,6 @@ import BayDragHint from '@/modules/fitting/ui/BayDragHint.vue';
 import { useBayDrag } from '@/modules/fitting/ui/useBayDrag';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
-import { canGroup, hasGroups } from '@/modules/fitting/domain/weaponGroups';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
 import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
@@ -1251,7 +1248,6 @@ const {
   onSlotActivate,
   onSlotPower,
   onSlotUnload,
-  onToggleGroups,
   onSlotDrop,
   onListDrop,
   onListState,
@@ -1300,12 +1296,6 @@ const {
   applyChargeToAll,
   mutationOptions,
   onMutationSelect,
-});
-const groupToggle = computed(() => {
-  if (canGroup(fit.value, weaponTypes.value)) {
-    return 'group' as const;
-  }
-  return hasGroups(fit.value) ? ('ungroup' as const) : undefined;
 });
 const dragPreview = useFitDragPreview({
   fit,

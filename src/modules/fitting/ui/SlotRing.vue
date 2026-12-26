@@ -77,8 +77,6 @@
         :height="geo.base"
         class="ring-base"
       />
-      <!-- 槽位环带：游戏里是半透明的蓝灰色，比外圈黑环亮 -->
-      <circle cx="50" cy="50" :r="geo.band.r" :stroke-width="geo.band.width" class="ring-band" />
 
       <!-- 这艘船没有的槽位位置：游戏里留着很浅的占位格 -->
       <path
@@ -177,22 +175,6 @@
       </svg>
     </button>
 
-    <!-- 全部分组 / 取消分组：高槽记号内侧 -->
-    <button
-      v-if="groupToggle && groupMark"
-      type="button"
-      class="ring-group-toggle"
-      :style="groupMark"
-      :title="t(`fitting.window.${groupToggle === 'group' ? 'groupAll' : 'ungroupAll'}`)"
-      :aria-label="t(`fitting.window.${groupToggle === 'group' ? 'groupAll' : 'ungroupAll'}`)"
-      :aria-pressed="groupToggle === 'ungroup'"
-      data-test="ring-group-toggle"
-      @click.stop="emit('toggle-groups')"
-    >
-      <!-- 客户端图标：两个分开的环 = 现在已分组（点了取消），相扣的环 = 点了全部分组 -->
-      <img :src="clientArtUrl(groupToggle === 'group' ? '73_16_252' : '73_16_251')" alt="" />
-    </button>
-
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
         <button
@@ -268,13 +250,14 @@
               draggable="false"
             />
             <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
+            <img
+              v-if="slot.group"
+              class="slot-group"
+              :src="clientArtUrl(`73_16_${176 + Math.min(slot.group, 8)}`)"
+              :alt="String(slot.group)"
+              draggable="false"
+            />
           </span>
-          <img
-            v-if="slot.group"
-            class="slot-group"
-            :src="clientArtUrl(`73_16_${176 + Math.min(slot.group, 8)}`)"
-            :alt="String(slot.group)"
-          />
           <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
           <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
           <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
@@ -502,7 +485,6 @@ const props = defineProps<{
   /** 点过的空槽：下一件装备装到这里 */
   target?: { kind: RackKind; index: number };
   /** 高槽旁的分组开关：`group` 还有能分组的，`ungroup` 已经分好；没有可分组的不显示 */
-  groupToggle?: 'group' | 'ungroup';
   /** 电源按钮的提示 */
   stateTitles?: Record<State, string>;
   gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
@@ -530,7 +512,6 @@ const emit = defineEmits<{
   power: [kind: RackKind, index: number];
   unload: [kind: RackKind, index: number];
   'unfit-slot': [kind: RackKind, index: number];
-  'toggle-groups': [];
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   'rack-filter': [kind: RackKind];
@@ -668,8 +649,6 @@ const geo = {
   black: (214 / 232) * RIM,
   /** 环底贴图 512 像素，外沿线在半径 232 像素处 */
   base: (512 / 232) * RIM,
-  /** 槽位环带：环底贴图里半径 170 到 214 像素之间 */
-  band: { r: (192 / 232) * RIM, width: (44 / 232) * RIM },
 };
 const baseUrl = clientArtUrl('fittingbase');
 
@@ -950,7 +929,7 @@ const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'se
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
 
-/** 每个象限画满的占位格：高中低各 8 个位置；左侧是 3 个改装件和 4 个子系统 */
+/** 占位格：高中低各画满 8 个位置，改装件 3 个。子系统只有能装的船才有格子 */
 const vacantTile = (() => {
   const { span: tileSpan, inner, outer } = tileShape();
   return annularSector(-tileSpan / 2, tileSpan / 2, inner, outer, RIM);
@@ -966,11 +945,6 @@ const vacantAngles = computed(() => {
   for (let n = counts.rig; n < 3; n++) {
     angles.push(placeSlot('rig', n, counts).angle);
   }
-  if (!counts.subsystem && !counts.mode) {
-    for (let n = 0; n < 4; n++) {
-      angles.push(placeSlot('subsystem', n, { rig: 3, subsystem: 4 }).angle);
-    }
-  }
   return angles;
 });
 
@@ -978,12 +952,7 @@ const rackMarks = computed(() =>
   (['high', 'medium', 'low'] as const)
     .filter((rack) => props.counts[rack] > 0)
     .map((rack) => {
-      let { angle, radius } = rackMarkPlacement(rack);
-      // 分组开关占了高槽记号的位置时，记号往里让
-      if (rack === 'high' && props.groupToggle) {
-        angle -= 1.2;
-        radius = 0.765;
-      }
+      const { angle, radius } = rackMarkPlacement(rack);
       const { x, y } = point(angle, radius * RIM);
       return {
         rack,
@@ -1230,16 +1199,6 @@ const actions = computed(() => {
 });
 
 /** 分组开关放在高槽记号往圆心一格的位置，两者不重叠 */
-const groupMark = computed(() => {
-  if (!props.counts.high) {
-    return undefined;
-  }
-  // 游戏里这个开关就在高槽记号的位置
-  const { angle, radius } = rackMarkPlacement('high');
-  const { x, y } = point(angle, radius * RIM);
-  return { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.056)}%` };
-});
-
 /** 浮窗宽度上限（和 ItemTooltip 一致）加内边距 */
 const SLOT_TIP_WIDTH = 384;
 const tip = computed(() => {
@@ -1335,12 +1294,6 @@ const onRingClick = (event: MouseEvent) => {
 
 .ring-model-toggle.is-on {
   color: var(--text);
-}
-
-.ring-band {
-  fill: none;
-  stroke: rgba(130, 165, 195, 0.22);
-  pointer-events: none;
 }
 
 /* 全息圆盘的渐变 */
@@ -1781,34 +1734,6 @@ const onRingClick = (event: MouseEvent) => {
   pointer-events: none;
 }
 
-.ring-group-toggle {
-  position: absolute;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  transform: translate(-50%, -50%);
-  cursor: pointer;
-}
-
-/* 图标很小，点击范围放大一圈 */
-.ring-group-toggle::before {
-  position: absolute;
-  inset: -20%;
-  content: '';
-}
-
-.ring-group-toggle img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.ring-group-toggle:hover img,
-.ring-group-toggle:focus-visible img {
-  filter: brightness(1.4);
-}
-
 .slot-tip {
   position: fixed;
   z-index: 2000;
@@ -1878,11 +1803,12 @@ const onRingClick = (event: MouseEvent) => {
   }
 }
 
-.slot-group {
+.slot-face .slot-group {
   position: absolute;
-  left: 16%;
-  bottom: 12%;
-  width: 42%;
+  left: 14%;
+  bottom: 14%;
+  width: 35%;
+  height: auto;
   pointer-events: none;
 }
 
