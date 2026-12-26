@@ -121,6 +121,7 @@ const FRONT_COLORS: Record<Front, string> = {
   frontline: '#ff4d3d',
   command: '#ffb02e',
   rearguard: '#4f8fd0',
+  bulwark: '#8d7ad6',
 };
 /** 占领方领先多少，从多到少；最后一档是对方领先 50 以上 */
 const LEADS: [min: number, color: string, label: string][] = [

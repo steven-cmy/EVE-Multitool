@@ -217,6 +217,7 @@
       "frontline": "Kriegsfront",
       "command": "Zweitfront",
       "rearguard": "Drittfront",
+      "bulwark": "Bollwerk",
       "none": "Kein System des Fraktionskriegs",
       "note": "Der Fronttyp ist aus Besatzer und Sternentor-Verbindungen abgeleitet und kann vom Spiel abweichen."
     },

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import type { FwSystem } from '../activity';
 import { COLORINGS, groupColor, NO_VALUE_COLOR } from '../coloring';
-import { frontsOf } from '../frontlines';
+import { bulwarkOf, frontsOf } from '../frontlines';
 
 const held = (occupier: number) => ({ owner: occupier, occupier }) as FwSystem;
 /** 1–5 是加达里，6 是盖伦特，7 是米玛塔尔，9 不参战 */
@@ -26,7 +26,8 @@ for (const [a, b] of links) {
 }
 
 it('挨着敌方的是前线，挨着己方前线的是指挥运作，其余是后方', () => {
-  expect(Object.fromEntries(frontsOf(war, graph))).toEqual({
+  const fronts = [...frontsOf(war, graph)].filter(([, front]) => front !== 'bulwark');
+  expect(Object.fromEntries(fronts)).toEqual({
     1: 'frontline',
     2: 'command',
     3: 'rearguard',
@@ -39,7 +40,14 @@ it('挨着敌方的是前线，挨着己方前线的是指挥运作，其余是�
   });
 });
 
-it('三种颜色分得开，合并后取最靠前的；不参战的没有颜色', () => {
+it('壁垒星系按固定名单标出，附所属势力', () => {
+  // Otelen 是艾玛的，Onnamon 是加达里的，Osoggur 是米玛塔尔的
+  expect([30003065, 30045324, 30002506].map(bulwarkOf)).toEqual([500003, 500001, 500002]);
+  expect(frontsOf(war, graph).get(30003065)).toBe('bulwark');
+  expect(bulwarkOf(1)).toBeUndefined();
+});
+
+it('几种颜色分得开，合并后取最靠前的；不参战的没有颜色', () => {
   const coloring = COLORINGS.find(({ id }) => id === 'fronts')!;
   const data = { sources: {}, fronts: frontsOf(war, graph) };
   const systems = [3, 2, 1, 9].map((id) => ({ id }) as MapSystem);

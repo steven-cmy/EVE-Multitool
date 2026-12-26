@@ -217,6 +217,7 @@
       "frontline": "Front",
       "command": "Opérations de commandement",
       "rearguard": "Arrière-garde",
+      "bulwark": "Rempart",
       "none": "Hors guerre des factions",
       "note": "Le type de front est déduit de l'occupant et des liaisons par portail stellaire ; il peut différer du jeu."
     },
