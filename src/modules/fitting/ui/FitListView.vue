@@ -23,7 +23,7 @@
     <template v-for="rack in racks" :key="rack.kind">
       <div class="fit-list-rack" role="row">
         <span>{{ rack.title }}</span>
-        <span class="fit-list-count num">{{ rack.fitted }}/{{ rack.slots.length }}</span>
+        <span class="fit-list-count num">{{ rack.fitted }}/{{ rack.total }}</span>
       </div>
       <div
         v-for="slot in rack.slots"
@@ -35,10 +35,11 @@
           `is-${slot.state}`,
           {
             'is-invalid': slot.invalid,
+            'is-over': slot.over,
             'is-drop': dropKey === slot.key,
           },
         ]"
-        :title="slot.invalid ? invalidLabel : undefined"
+        :title="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
         :data-slot-kind="rack.kind"
         :data-slot-index="slot.index"
         :draggable="Boolean(slot.item)"
@@ -111,7 +112,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
-import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
+import { itemAt, slotIndexes, type RackKind } from '@/modules/fitting/domain/model';
 import type { ModuleColumns } from '@/modules/fitting/domain/engine/moduleColumns';
 import type { SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import { groupOf } from '@/modules/fitting/domain/weaponGroups';
@@ -123,6 +124,9 @@ type SlotRef = { kind: RackKind; index: number };
 const props = defineProps<{
   fit: Fit;
   counts: Record<RackKind, number>;
+  /** 装着装备但船上没有的槽位（键 `${kind}-${index}`） */
+  over?: Set<string>;
+  overLabel?: string;
   names: Map<number, string>;
   titles: Record<RackKind, string>;
   emptyLabels: Record<RackKind, string>;
@@ -161,8 +165,8 @@ const distance = (meters: number) =>
   meters >= 10000 ? `${number(meters / 1000, 1)} km` : `${number(meters, 0)} m`;
 
 const racks = computed(() =>
-  ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
-    const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
+  ORDER.map((kind) => {
+    const slots = slotIndexes(kind, props.counts[kind], props.over).map((index) => {
       const item = itemAt(props.fit, kind, index);
       const key = `${kind}-${index}`;
       const columns = item ? props.modules?.[key] : undefined;
@@ -179,6 +183,7 @@ const racks = computed(() =>
           : '',
         state: item?.state ?? 'empty',
         stateLabel: item ? props.stateLabels[item.state] : '',
+        over: props.over?.has(key) ?? false,
         invalid: Boolean(item) && (props.invalid?.has(key) ?? false),
         power: columns?.power ? number(columns.power, 1) : '',
         cpu: columns?.cpu ? number(columns.cpu, 1) : '',
@@ -195,8 +200,9 @@ const racks = computed(() =>
       title: props.titles[kind],
       slots,
       fitted: slots.filter((slot) => slot.item).length,
+      total: props.counts[kind],
     };
-  }),
+  }).filter((rack) => rack.slots.length > 0),
 );
 
 const onRowDblclick = (event: MouseEvent, kind: RackKind, index: number, fitted: boolean) => {
@@ -370,6 +376,16 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   font-style: normal;
   line-height: 12px;
   text-align: center;
+}
+
+/* 船上没有的槽位里的装备：和圆环一样染成暗红 */
+.fit-list-row.is-over .is-name .fit-list-icon {
+  opacity: 0.8;
+  filter: grayscale(1) brightness(0.5) sepia(1) hue-rotate(-45deg) saturate(6);
+}
+
+.fit-list-row.is-over .is-name .fit-list-text {
+  color: #d0695f;
 }
 
 .fit-list-row.is-invalid,

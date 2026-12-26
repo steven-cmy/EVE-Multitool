@@ -214,6 +214,7 @@
       "snapshot": "快照",
       "snapshotName": "快照名称",
       "snapshotSaved": "快照已保存",
+      "noSuchSlot": "船上没有这个槽位（缺少子系统）",
       "invalidAbyssal": "无效：深渊装备没有随机属性值，不参与计算",
       "clipboardEmpty": "剪贴板是空的",
       "noTabs": "没有打开的装配",

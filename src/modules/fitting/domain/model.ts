@@ -34,6 +34,29 @@ export function itemsOf(fit: Fit, kind: RackKind): FitItem[] {
     );
 }
 
+/**
+ * 装着装备、但船上已经没有这个位置的槽（键 `${kind}-${index}`）：
+ * T3 巡洋舰缺子系统时槽位会变少，装备还留在原来的位置。
+ */
+export function overSlots(fit: Fit, counts: Record<RackKind, number>): Set<string> {
+  return new Set(
+    fit.items.flatMap(({ slot }) =>
+      (slot.type === 'high' || slot.type === 'medium' || slot.type === 'low') &&
+      slot.index < 8 &&
+      slot.index >= counts[slot.type]
+        ? [`${slot.type}-${slot.index}`]
+        : [],
+    ),
+  );
+}
+
+/** 要显示的槽位序号：船上有的，加上 `over` 里多出来的 */
+export function slotIndexes(kind: RackKind, count: number, over?: Set<string>): number[] {
+  return Array.from({ length: Math.max(count, 8) }, (_, index) => index).filter(
+    (index) => index < count || over?.has(`${kind}-${index}`),
+  );
+}
+
 /** 第一个空槽位的序号；没有空位返回 -1 */
 export function firstEmptyIndex(fit: Fit, kind: RackKind, count: number): number {
   for (let index = 0; index < count; index++) {

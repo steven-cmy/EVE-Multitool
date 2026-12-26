@@ -64,3 +64,82 @@ describe('SlotRing 占位格', () => {
     expect(ring().findAll('.ring-vacant')).toHaveLength(6 + 8 + 8 + 3);
   });
 });
+
+describe('SlotRing 缺子系统、模式和服务槽', () => {
+  const mountRing = (props: object) =>
+    mount(SlotRing, {
+      props: {
+        fit,
+        counts: { high: 0, medium: 0, low: 0, rig: 0, subsystem: 0, service: 0 },
+        names: new Map(),
+        emptyLabels: labels,
+        shipName: 'Loki',
+        ...props,
+      } as never,
+      global: { plugins: [i18n], stubs: { ItemTooltip: true } },
+    });
+  const top = (element: { attributes: (name: string) => string | undefined }) =>
+    Number(/top: ([\d.]+)%/.exec(element.attributes('style') ?? '')?.[1]);
+
+  it('没有对应槽位的装备留在原位，不接收拖放', async () => {
+    const wrapper = mountRing({ over: new Set(['high-0']), overLabel: '没有槽位' });
+    const slot = wrapper.find('[data-slot-kind="high"]');
+    expect(slot.classes()).toContain('is-over');
+    expect(slot.attributes('aria-label')).toContain('没有槽位');
+    expect(wrapper.findAll('.ring-vacant')).toHaveLength(7 + 8 + 8 + 3);
+    await slot.trigger('drop', {
+      dataTransfer: {
+        getData: () => JSON.stringify({ kind: 'type', typeID: 484, slotKind: 'high' }),
+      },
+    });
+    expect(wrapper.emitted('drop')).toBeUndefined();
+  });
+
+  it('子系统按类型落位：缺核心时，核心的空位在最下面', () => {
+    const wrapper = mountRing({
+      fit: {
+        ship: { type_id: 29990 },
+        items: [2, 3, 4].map((type_id, index) => ({
+          slot: { type: 'subsystem', index },
+          type_id,
+          state: 'active',
+        })),
+      },
+      counts: { high: 0, medium: 0, low: 0, rig: 0, subsystem: 4, service: 0 },
+      subsystemSlots: new Map([
+        [2, 126],
+        [3, 127],
+        [4, 128],
+      ]),
+    });
+    const order = wrapper
+      .findAll('[data-slot-kind="subsystem"]')
+      .sort((a, b) => top(a) - top(b))
+      .map((slot) => slot.attributes('data-slot-index'));
+    expect(order).toEqual(['2', '1', '0', '3']);
+    expect(wrapper.find('.slot-empty-icon').attributes('src')).toContain('81_64_11');
+  });
+
+  it('模式从上到下是防御、狙击、推进', () => {
+    const wrapper = mountRing({
+      modes: [
+        { typeID: 1, name: 'Defense', stance: 'defense' },
+        { typeID: 2, name: 'Propulsion', stance: 'speed' },
+        { typeID: 3, name: 'Sharpshooter', stance: 'sniper' },
+      ],
+    });
+    expect(wrapper.findAll('.slot-mode').map((mode) => mode.attributes('title'))).toEqual([
+      'Defense',
+      'Sharpshooter',
+      'Propulsion',
+    ]);
+  });
+
+  it('建筑的服务槽画满 8 个位置', () => {
+    const wrapper = mountRing({
+      counts: { high: 0, medium: 0, low: 0, rig: 0, subsystem: 0, service: 3 },
+    });
+    expect(wrapper.findAll('[data-slot-kind="service"]')).toHaveLength(3);
+    expect(wrapper.findAll('.ring-service-vacant')).toHaveLength(5);
+  });
+});

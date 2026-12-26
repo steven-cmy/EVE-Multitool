@@ -5,6 +5,7 @@ import {
   gaugeArc,
   hardpointLayout,
   placeSlot,
+  polar,
   rackMarkPlacement,
   tileMarks,
   tileShape,
@@ -72,7 +73,7 @@ describe('ringGeometry', () => {
 
   it('每组 8 格夹在两侧的记号之间，不和记号重叠', () => {
     const half = tileShape().span / 2;
-    const mark = ((RING.MARK / 2 / RING.MARK_R) * 180) / Math.PI;
+    const mark = (((RING.MARK * 0.75) / 2 / RING.MARK_R) * 180) / Math.PI;
     const starts = [
       rackMarkPlacement('high').angle,
       rackMarkPlacement('medium').angle,
@@ -120,20 +121,19 @@ describe('ringGeometry', () => {
     }
   });
 
-  it('建筑的服务槽从左到右排在环带内侧，8 个也互不重叠', () => {
-    const counts = { high: 8, medium: 8, low: 6, rig: 3, service: 8 };
-    const places = Array.from({ length: 8 }, (_, index) => placeSlot('service', index, counts));
-    const points = places.map(({ angle, radius }) => {
-      const a = (angle * Math.PI) / 180;
-      return [radius * Math.sin(a), -radius * Math.cos(a)] as const;
+  it('建筑的服务槽在圆环正下方排成一行，左右对称、互不重叠', () => {
+    const counts = { high: 8, medium: 8, low: 6, rig: 3, service: 3 };
+    const points = Array.from({ length: RING.SERVICE_SLOTS }, (_, index) => {
+      const { angle, radius } = placeSlot('service', index, counts);
+      return polar(angle, radius);
     });
-    for (let i = 1; i < points.length; i++) {
-      const [x, y] = points[i]!;
-      const [px, py] = points[i - 1]!;
-      expect(x).toBeGreaterThan(px);
-      expect(Math.hypot(x - px, y - py)).toBeGreaterThan(RING.SERVICE);
+    for (let n = 1; n < points.length; n++) {
+      expect(points[n]!.x - points[n - 1]!.x).toBeGreaterThan(RING.SERVICE);
+      expect(points[n]!.y).toBeCloseTo(points[0]!.y, 9);
     }
-    expect(RING.SERVICE_R + RING.SERVICE / 2).toBeLessThan(RING.BAND_INNER);
+    expect(points[0]!.x).toBeCloseTo(-points[points.length - 1]!.x, 9);
+    expect(points[0]!.y - RING.SERVICE / 2).toBeGreaterThan(1);
+    expect(RING.SERVICE_TITLE_Y).toBeGreaterThan(points[0]!.y + RING.SERVICE / 2);
   });
 
   it('四角记号和开启标记落在格子里', () => {
@@ -156,9 +156,13 @@ describe('ringGeometry', () => {
   });
 
   it('资源弧和硬点的角度和截图吻合', () => {
-    expect(off(gaugeArc('power').from, 135)).toBeLessThan(0.5);
-    expect(off(gaugeArc('power').to, 90)).toBeLessThan(0.5);
-    expect(off(gaugeArc('cpu').to, 180)).toBeLessThan(0.5);
+    // 截图里剩余 CPU 152.1/562.5、电网 90.8/875：弧亮到 102.25° 和 175.5°
+    const lit = (key: 'cpu' | 'power', left: number, total: number) => {
+      const { from, to } = gaugeArc(key);
+      return from + (to - from) * (1 - left / total);
+    };
+    expect(off(lit('cpu', 152.1, 562.5), 102.25)).toBeLessThan(0.5);
+    expect(off(lit('power', 90.8, 875), 175.5)).toBeLessThan(0.5);
     expect(off(gaugeArc('calibration').from, 312.9)).toBeLessThan(0.5);
     expect(off(gaugeArc('calibration').to, 282.5)).toBeLessThan(0.5);
     const turret = hardpointLayout('turret');

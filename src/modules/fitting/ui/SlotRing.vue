@@ -2,6 +2,7 @@
   <div
     ref="ringElement"
     class="ring"
+    :class="{ 'has-services': counts.service > 0 }"
     role="group"
     :aria-label="shipName"
     @click="
@@ -108,7 +109,7 @@
         class="ring-vacant"
       />
 
-      <!-- 最外圈：资源弧（电网 / CPU 在右下，校准值在左上）和硬点（左上炮台、右上发射器），规则见 ringGeometry.ts -->
+      <!-- 最外圈：资源弧（CPU / 电网在右下，校准值在左上）和硬点（左上炮台、右上发射器），规则见 ringGeometry.ts -->
       <g
         v-for="gauge in gaugeArcs"
         :key="gauge.key"
@@ -127,7 +128,7 @@
           :y1="tick.y1"
           :x2="tick.x2"
           :y2="tick.y2"
-          :class="{ 'is-lit': tick.lit, 'is-long': tick.long, 'is-origin': tick.origin }"
+          :class="{ 'is-long': tick.long, 'is-origin': tick.origin }"
         />
         <path
           v-if="gauge.change"
@@ -187,13 +188,7 @@
       @pointerleave="cancelMarkPress"
       @pointercancel="cancelMarkPress"
     >
-      <!-- 照游戏截图描的四段弧；朝向本组的那一段更亮 -->
-      <svg :viewBox="markBox" aria-hidden="true">
-        <path d="M-4.2-6.3Q0-8.3 4.2-6.3" class="mark-high" />
-        <path d="M6.3-4.2Q8.3 0 6.3 4.2" class="mark-medium" />
-        <path d="M4.2 6.3Q0 8.3-4.2 6.3" class="mark-low" />
-        <path d="M-6.3 4.2Q-8.3 0-6.3-4.2" />
-      </svg>
+      <img :src="mark.art" alt="" draggable="false" />
     </button>
 
     <template v-for="rack in racks" :key="rack.kind">
@@ -207,6 +202,8 @@
             rack.frame ? 'is-frame' : 'is-tile',
             {
               'is-invalid': slot.invalid,
+              'is-over': slot.over,
+              'is-structure': structure,
               'is-target': !slot.item && target?.kind === rack.kind && target.index === slot.index,
               'is-dragover': dragOver === `${rack.kind}-${slot.index}`,
             },
@@ -258,8 +255,7 @@
             </template>
           </svg>
           <template v-else>
-            <span class="slot-ghost" aria-hidden="true"></span>
-            <span class="slot-plate"><span class="slot-fill"></span></span>
+            <span class="slot-plate"></span>
           </template>
           <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
             <img
@@ -270,7 +266,7 @@
               loading="lazy"
               draggable="false"
             />
-            <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
+            <img v-else class="slot-empty-icon" :src="slot.emptyIcon" alt="" draggable="false" />
           </span>
           <img
             v-if="slot.group"
@@ -347,7 +343,7 @@
           :chargeTypeID="tip.item.charge?.type_id"
           :stateLabel="stateTitles?.[tip.item.state]"
           :chargeLoad="tip.loadText"
-          :warning="tip.invalid ? invalidLabel : undefined"
+          :warning="tip.over ? overLabel : tip.invalid ? invalidLabel : undefined"
           :mutation="tip.item.mutation"
           :note="heatLoss?.[tip.key]?.title"
         />
@@ -377,7 +373,21 @@
       </div>
     </Teleport>
 
-    <!-- 建筑的量子核心：服务槽里侧单独一格，点一下装上或取下 -->
+    <!-- 建筑的服务槽：没有的位置留很浅的方格，标题在这一排下面 -->
+    <template v-if="counts.service > 0">
+      <span
+        v-for="(style, n) in vacantServices"
+        :key="`service-vacant-${n}`"
+        class="ring-service-vacant"
+        :style="style"
+        aria-hidden="true"
+      ></span>
+      <span class="ring-service-title" :style="serviceTitleStyle">{{
+        t('fitting.slots.service')
+      }}</span>
+    </template>
+
+    <!-- 建筑的量子核心：圆盘里单独一格，点一下装上或取下 -->
     <button
       v-if="core"
       type="button"
@@ -389,8 +399,7 @@
       :aria-pressed="core.installed"
       @click.stop="emit('core')"
     >
-      <span class="slot-ghost" aria-hidden="true"></span>
-      <span class="slot-plate"><span class="slot-fill"></span></span>
+      <span class="slot-plate"></span>
       <span class="slot-face">
         <img
           v-if="core.installed"
@@ -403,7 +412,7 @@
       </span>
     </button>
 
-    <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式为红色 -->
+    <!-- T3 驱逐舰的模式：左侧的圆形按钮，当前模式青色高亮 -->
     <button
       v-for="mode in modeSlots"
       :key="`mode-${mode.typeID}`"
@@ -416,9 +425,8 @@
       :aria-pressed="mode.current"
       @click="emit('mode', mode.typeID)"
     >
-      <svg viewBox="0 0 10 10" aria-hidden="true">
-        <path d="M5 2.2 L7.6 7.4 L5 6.1 L2.4 7.4 Z" />
-      </svg>
+      <i v-if="mode.current" class="slot-mode-glow" aria-hidden="true"></i>
+      <img :src="mode.art" alt="" draggable="false" />
     </button>
 
     <button
@@ -446,7 +454,7 @@ import { endFitDrag, fitDrag, startFitDrag, setIconDragImage } from './dragState
 import type { GaugePreview } from './useFitDragPreview';
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
-import { itemAt, itemsOf, type RackKind } from '@/modules/fitting/domain/model';
+import { itemAt, itemsOf, slotIndexes, type RackKind } from '@/modules/fitting/domain/model';
 import { useRouter } from 'vue-router';
 import { groupOf } from '@/modules/fitting/domain/weaponGroups';
 import { useRingModel } from '@/modules/fitting/ui/useRingModel';
@@ -522,6 +530,11 @@ const props = defineProps<{
   /** 无效装备所在的槽位（键 `${kind}-${index}`）：不参与计算，标橙色警告 */
   invalid?: Set<string>;
   invalidLabel?: string;
+  /** 装着装备但船上没有的槽位（键 `${kind}-${index}`）：缺子系统时留在原位，染成暗红 */
+  over?: Set<string>;
+  overLabel?: string;
+  /** 子系统类型 → 游戏里的槽位编号（125 核心、126 防御、127 攻击、128 推进） */
+  subsystemSlots?: Map<number, number>;
   /** 超载装备比优化后的顺序早烧毁多少（键 `${kind}-${index}`） */
   heatLoss?: Record<string, HeatLoss>;
 }>();
@@ -608,6 +621,10 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
     const payload = JSON.parse(raw) as SlotDropPayload;
     // 落在槽位（哪怕是错误的槽位）就算一次有效放置，不触发 dragend 卸下
     dragHandled.value = true;
+    // 船上没有的槽位不能再放东西
+    if (props.over?.has(`${kind}-${index}`)) {
+      return;
+    }
     // 不能装配的物品不允许落到槽位上
     if (payload.slotKind && payload.slotKind !== kind) {
       return;
@@ -674,6 +691,8 @@ const geo = {
 };
 const baseUrl = clientArtUrl('fittingbase');
 const edgeUrl = clientArtUrl('fittingbase_basecircle');
+const modeBase = `url("${clientArtUrl('utilbtnbaseandshadow')}")`;
+const modeGlow = `url("${clientArtUrl('utilbtnglow')}")`;
 
 /** 画布单位 → 容器百分比 */
 const pct = (value: number): number => ((value + 3) * 100) / BOX;
@@ -686,14 +705,20 @@ const point = (angle: number, radius: number) => {
 };
 
 /** 空槽显示客户端的槽位类型图标 */
-const EMPTY_ICON: Record<RackKind, string> = {
-  high: '8_64_11',
-  medium: '8_64_10',
-  low: '8_64_9',
-  rig: '68_64_1',
-  subsystem: '76_64_4',
+const EMPTY_ICON: Record<Exclude<RackKind, 'subsystem'>, string> = {
+  high: '81_64_7',
+  medium: '81_64_6',
+  low: '81_64_5',
+  rig: '81_64_8',
   service: 'stationserviceslot',
 };
+/** 子系统从上到下：推进、攻击、防御、核心；游戏里的槽位编号和空槽图标 */
+const SUBSYSTEMS = [
+  { slot: 128, icon: '81_64_13' },
+  { slot: 127, icon: '81_64_12' },
+  { slot: 126, icon: '81_64_10' },
+  { slot: 125, icon: '81_64_11' },
+];
 const FRAME_RACKS = new Set<RackKind>(['service']);
 /** 改装件和子系统装上就一直生效，不按开启画成绿色 */
 const PASSIVE_RACKS = new Set<RackKind>(['rig', 'subsystem']);
@@ -856,13 +881,12 @@ const gaugeArcs = computed(() =>
       return {
         i,
         long,
-        // 电网和 CPU 的分界，刻度更粗
+        // CPU 和电网的分界，刻度更粗
         origin: key !== 'calibration' && i === 0,
         x1: a.x,
         y1: a.y,
         x2: b.x,
         y2: b.y,
-        lit: gauge !== undefined && at <= ratio + 1e-9,
       };
     });
     return { key, ticks, base, band, over, change: previewChange(key, arc, ratio) };
@@ -962,6 +986,35 @@ const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'se
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
 
+/**
+ * 子系统的数据序号 → 圆环上从上到下的位置。装配里的序号常是导入时的先后，
+ * 显示按类型落位，空槽依次占剩下的位置。
+ */
+const subsystemSeats = computed(() => {
+  const seats = new Map<number, number>();
+  const free = new Set(SUBSYSTEMS.keys());
+  const rest: number[] = [];
+  for (let index = 0; index < props.counts.subsystem; index++) {
+    const item = itemAt(props.fit, 'subsystem', index);
+    const number = item && props.subsystemSlots?.get(item.type_id);
+    const seat = SUBSYSTEMS.findIndex(({ slot }) => slot === number);
+    if (free.delete(seat)) {
+      seats.set(index, seat);
+    } else {
+      rest.push(index);
+    }
+  }
+  const left = [...free];
+  rest.forEach((index, n) => seats.set(index, left[n] ?? index));
+  return seats;
+});
+const placeOf = (kind: RackKind, index: number) =>
+  placeSlot(
+    kind,
+    kind === 'subsystem' ? (subsystemSeats.value.get(index) ?? index) : index,
+    ringCounts.value,
+  );
+
 /** 占位格：高中低各画满 8 个位置，改装件 3 个。子系统只有能装的船才有格子 */
 const vacantTile = (() => {
   const { span: tileSpan, inner, outer } = tileShape();
@@ -969,28 +1022,28 @@ const vacantTile = (() => {
 })();
 const vacantAngles = computed(() => {
   const counts = ringCounts.value;
-  const angles = (['high', 'medium', 'low'] as const).flatMap((rack) =>
-    Array.from(
-      { length: Math.max(0, RING.QUADRANT_SLOTS - counts[rack]) },
-      (_, n) => placeSlot(rack, counts[rack] + n, counts).angle,
-    ),
-  );
+  const angles = (['high', 'medium', 'low'] as const).flatMap((rack) => {
+    const shown = new Set(slotIndexes(rack, counts[rack], props.over));
+    return Array.from({ length: RING.QUADRANT_SLOTS }, (_, index) => index)
+      .filter((index) => !shown.has(index))
+      .map((index) => placeSlot(rack, index, counts).angle);
+  });
   for (let n = counts.rig; n < 3; n++) {
     angles.push(placeSlot('rig', n, counts).angle);
   }
   return angles;
 });
 
-/** 记号按客户端布局像素画，边长 16.5 */
-const markBox = '-8.25 -8.25 16.5 16.5';
+const MARK_ART = { high: 'radialmenu_high', medium: 'radialmenu_med', low: 'radialmenu_low' };
 const rackMarks = computed(() =>
   (['high', 'medium', 'low'] as const)
-    .filter((rack) => props.counts[rack] > 0)
+    .filter((rack) => slotIndexes(rack, props.counts[rack], props.over).length > 0)
     .map((rack) => {
       const { angle, radius } = rackMarkPlacement(rack);
       const { x, y } = point(angle, radius * RIM);
       return {
         rack,
+        art: clientArtUrl(MARK_ART[rack]),
         label: t(`fitting.slots.${rack === 'medium' ? 'mid' : rack}`),
         style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(RING.MARK)}%` },
       };
@@ -1026,13 +1079,16 @@ const onMarkMenu = (rack: RackKind, event: MouseEvent) => {
 };
 onBeforeUnmount(cancelMarkPress);
 
+/** 建筑的开关格没有四角的折角（客户端 slotpassive_structure） */
+const structure = computed(() => props.counts.service > 0);
+
 const racks = computed(() =>
-  RACK_ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
+  RACK_ORDER.map((kind) => {
     const frame = FRAME_RACKS.has(kind);
     const size = frame ? RING.SERVICE : tileArt.width;
     const ratio = frame ? 1 : tileArt.width / tileArt.height;
-    const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
-      const place = placeSlot(kind, index, ringCounts.value);
+    const slots = slotIndexes(kind, props.counts[kind], props.over).map((index) => {
+      const place = placeOf(kind, index);
       const { x, y } = point(place.angle, place.radius * RIM);
       const item: FitItem | undefined = itemAt(props.fit, kind, index);
       const itemName = item
@@ -1044,6 +1100,7 @@ const racks = computed(() =>
       const load = frame || !item ? undefined : props.ammo?.get(`${kind}-${index}`);
       // 外侧四个小格按装载比例点亮（向上取整，装了一点也至少亮一格）
       const cells = load ? Math.min(AMMO_CELLS, Math.ceil(load.ratio * AMMO_CELLS - 1e-9)) : 0;
+      const over = props.over?.has(`${kind}-${index}`) ?? false;
       const invalid = Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false);
       const loadText =
         load && chargeName ? ` ×${load.count}（${Math.round(load.ratio * 100)}%）` : '';
@@ -1053,10 +1110,16 @@ const racks = computed(() =>
         group: groupOf(item),
         state: state ?? 'empty',
         invalid,
+        over,
+        emptyIcon: clientArtUrl(
+          kind === 'subsystem'
+            ? (SUBSYSTEMS[subsystemSeats.value.get(index) ?? index]?.icon ?? '')
+            : EMPTY_ICON[kind],
+        ),
         loadText,
         name: [
           chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName,
-          invalid ? props.invalidLabel : '',
+          over ? props.overLabel : invalid ? props.invalidLabel : '',
         ]
           .filter(Boolean)
           .join(' · '),
@@ -1064,7 +1127,7 @@ const racks = computed(() =>
         cells,
         // 开启 / 过热的格子没有四角的浅灰折角
         lit,
-        studs: !lit,
+        studs: !lit && !structure.value,
         style: {
           left: `${pct(x)}%`,
           top: `${pct(y)}%`,
@@ -1072,25 +1135,53 @@ const racks = computed(() =>
           aspectRatio: String(ratio),
           '--turn': `${place.turn}deg`,
           '--icon-turn': `${place.iconTurn}deg`,
-          '--ghost-turn': `${place.angle}deg`,
         },
       };
     });
-    return { kind, emptyIcon: clientArtUrl(EMPTY_ICON[kind]), frame, slots };
-  }),
+    return { kind, frame, slots };
+  }).filter((rack) => rack.slots.length > 0),
 );
 
+const serviceStyle = (index: number) => {
+  const { angle, radius } = placeSlot('service', index, ringCounts.value);
+  const { x, y } = point(angle, radius * RIM);
+  return { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(RING.SERVICE)}%` };
+};
+const vacantServices = computed(() =>
+  Array.from({ length: Math.max(0, RING.SERVICE_SLOTS - props.counts.service) }, (_, n) =>
+    serviceStyle(props.counts.service + n),
+  ),
+);
+/** 标题左边和第一个方格对齐 */
+const serviceTitleStyle = {
+  left: `${pct(50 - (((RING.SERVICE_SLOTS - 1) * RING.SERVICE_PITCH + RING.SERVICE) / 2) * RIM)}%`,
+  top: `${pct(50 + RING.SERVICE_TITLE_Y * RIM)}%`,
+};
+
+/** 从上到下的顺序和图标（游戏截图）；认不出的模式排在最后 */
+const MODE_ART: [Stance, string][] = [
+  ['defense', 'defence'],
+  ['sniper', 'target'],
+  ['speed', 'speed'],
+];
+const modeRank = (mode: RingMode) => {
+  const rank = MODE_ART.findIndex(([stance]) => stance === mode.stance);
+  return rank < 0 ? MODE_ART.length : rank;
+};
 const modeSlots = computed(() =>
-  (props.modes ?? []).map((mode, index) => {
-    const place = placeSlot('mode', index, ringCounts.value);
-    const { x, y } = point(place.angle, place.radius * RIM);
-    return {
-      typeID: mode.typeID,
-      name: mode.name,
-      current: props.fit.ship.mode === mode.typeID,
-      style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(RING.MODE_D)}%` },
-    };
-  }),
+  [...(props.modes ?? [])]
+    .sort((a, b) => modeRank(a) - modeRank(b))
+    .map((mode, index) => {
+      const place = placeSlot('mode', index, ringCounts.value);
+      const { x, y } = point(place.angle, place.radius * RIM);
+      return {
+        typeID: mode.typeID,
+        name: mode.name,
+        art: clientArtUrl(MODE_ART[modeRank(mode)]?.[1] ?? 'defence'),
+        current: props.fit.ship.mode === mode.typeID,
+        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(RING.MODE_D)}%` },
+      };
+    }),
 );
 
 const coreStyle = computed(() => {
@@ -1102,7 +1193,6 @@ const coreStyle = computed(() => {
     aspectRatio: '1',
     '--turn': '0deg',
     '--icon-turn': '0deg',
-    '--ghost-turn': '0deg',
   };
 });
 const coreTitle = computed(() => {
@@ -1175,7 +1265,7 @@ const actions = computed(() => {
   if (!slot || !item || props.menuOpen || dragOver.value) {
     return undefined;
   }
-  const { angle, radius } = placeSlot(slot.kind, slot.index, ringCounts.value);
+  const { angle, radius } = placeOf(slot.kind, slot.index);
   const at = point(angle, (radius - 0.14) * RIM);
   const length = Math.hypot(at.x - 50, at.y - 50) || 1;
   const list: SlotAction[] = [];
@@ -1262,6 +1352,7 @@ const tip = computed(() => {
     item,
     loadText: view?.loadText ?? '',
     invalid: view?.invalid ?? false,
+    over: view?.over ?? false,
     style:
       left === undefined
         ? { left: '8px', bottom: '8px' }
@@ -1348,13 +1439,13 @@ const onRingClick = (event: MouseEvent) => {
   opacity: 1;
 }
 
-/* 资源弧：颜色取自游戏截图（亮度较低）。整段先铺一层很淡的底，按用量点亮色带和刻度 */
+/* 资源弧：颜色取自游戏截图。刻度是盖在色带上的半透明白线（客户端 fittingbase_overlay），底只用来接收悬停 */
 .gauge-base {
-  fill: rgba(150, 165, 175, 0.05);
+  fill: transparent;
 }
 
 .ring-gauge line {
-  stroke: #2b3135;
+  stroke: rgba(255, 255, 255, 0.36);
   stroke-width: 0.26;
 }
 
@@ -1370,43 +1461,16 @@ const onRingClick = (event: MouseEvent) => {
   stroke: none;
 }
 
-/* 电网：底 #233d41，刻度 #6a7f82 */
-.gauge-power .gauge-band {
-  fill: #233d41;
-}
-
-.gauge-power line.is-lit {
-  stroke: #6a7f82;
-}
-
-.gauge-power line.is-long.is-lit {
-  stroke: #7d8f91;
-}
-
-/* CPU：底 #430d0a，刻度 #6a2a24 */
 .gauge-cpu .gauge-band {
-  fill: #430d0a;
+  fill: #2b5050;
 }
 
-.gauge-cpu line.is-lit {
-  stroke: #6a2a24;
+.gauge-power .gauge-band {
+  fill: #541209;
 }
 
-.gauge-cpu line.is-long.is-lit {
-  stroke: #7a3a33;
-}
-
-/* 校准值：底 #3d4448，刻度 #6b7378 */
 .gauge-calibration .gauge-band {
-  fill: #3d4448;
-}
-
-.gauge-calibration line.is-lit {
-  stroke: #6b7378;
-}
-
-.gauge-calibration line.is-long.is-lit {
-  stroke: #858c90;
+  fill: #3d4548;
 }
 
 /* 拖拽预览：变动的那一段用对应颜色高亮呼吸，超出总量时红色 */
@@ -1416,11 +1480,11 @@ const onRingClick = (event: MouseEvent) => {
 }
 
 .gauge-cpu .gauge-preview {
-  fill: #e06a58;
+  fill: #67c3c9;
 }
 
 .gauge-power .gauge-preview {
-  fill: #67c3c9;
+  fill: #e06a58;
 }
 
 .gauge-calibration .gauge-preview {
@@ -1505,7 +1569,7 @@ const onRingClick = (event: MouseEvent) => {
   background: none;
   color: var(--dim);
   cursor: pointer;
-  /* 装备格：外侧朝上，沿切线旋转；八角框不转 */
+  /* 装备格：外侧朝上，沿切线旋转；服务槽不转 */
   transform: translate(-50%, -50%) rotate(var(--turn));
   transition: filter 0.12s var(--ease);
 }
@@ -1518,26 +1582,19 @@ const onRingClick = (event: MouseEvent) => {
   filter: drop-shadow(0 0 8px var(--accent));
 }
 
-.slot.is-dragover .tile-plate,
 .slot.is-dragover .slot-plate {
+  border-color: var(--accent);
+}
+
+.slot.is-dragover .tile-plate {
   stroke: var(--accent);
   stroke-width: 2;
 }
 
-.slot-plate,
-.slot-fill {
-  position: absolute;
-  display: block;
-}
-
 .slot-plate {
+  position: absolute;
   inset: 0;
-  background: var(--plate);
-}
-
-.slot-fill {
-  inset: 1.5px;
-  overflow: hidden;
+  border: 1px solid var(--plate);
   background: var(--fill);
 }
 
@@ -1621,8 +1678,7 @@ const onRingClick = (event: MouseEvent) => {
   filter: grayscale(0.7);
 }
 
-.slot.is-invalid .tile-plate,
-.slot.is-invalid .slot-plate {
+.slot.is-invalid .tile-plate {
   stroke-dasharray: 3 2;
 }
 
@@ -1704,41 +1760,75 @@ const onRingClick = (event: MouseEvent) => {
   display: none;
 }
 
-.slot.is-empty .slot-empty-icon {
-  opacity: 0.6;
+/* 没有对应槽位的装备（缺子系统）：图标染成暗红，格子只剩淡淡的边；开启的保留绿框 */
+.slot.is-over .slot-icon {
+  opacity: 0.75;
+  filter: grayscale(1) brightness(0.28) sepia(1) hue-rotate(-45deg) saturate(6);
 }
 
-/* 改装件 / 子系统：金属斜边的八角形，不旋转，后面垫一块随角度倾斜的淡色方块 */
+.slot.is-over.is-online,
+.slot.is-over.is-offline {
+  --plate: rgba(255, 255, 255, 0.14);
+  --fill: rgba(20, 24, 27, 0.45);
+}
+
+.slot.is-over.is-active {
+  --fill: rgba(40, 72, 32, 0.8);
+}
+
+.slot.is-over .tile-stud {
+  opacity: 0.3;
+}
+
+/* 建筑在线、未开启的装备：和空槽一样只有细边 */
+.slot.is-structure.is-tile.is-online {
+  --fill: rgba(8, 12, 14, 0.45);
+}
+
+.slot.is-structure.is-tile.is-online .tile-plate {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 建筑服务槽和量子核心：不旋转的方格，细边 */
 .slot.is-frame {
-  --plate: linear-gradient(150deg, #e2e6e9 0%, #7c858b 42%, #2a3136 100%);
-  --fill: linear-gradient(180deg, #3d464c, #1c2226);
+  --plate: rgba(255, 255, 255, 0.32);
+  --fill: rgba(8, 11, 13, 0.6);
   transform: translate(-50%, -50%);
 }
 
-.slot.is-frame .slot-plate,
-.slot.is-frame .slot-fill {
-  clip-path: polygon(24% 0, 76% 0, 100% 24%, 100% 76%, 76% 100%, 24% 100%, 0 76%, 0 24%);
+.slot.is-frame .slot-face {
+  inset: -4.5%;
 }
 
-.slot.is-frame .slot-fill {
-  inset: 2.5px;
-}
-
-.slot.is-frame.is-empty {
-  --plate: linear-gradient(150deg, #8c959a 0%, #4a545a 45%, #22292d 100%);
-  --fill: linear-gradient(180deg, #2b3338, #171d21);
-}
-
-.slot.is-frame.is-offline {
-  --plate: linear-gradient(150deg, #8c959a 0%, #4a545a 45%, #22292d 100%);
-}
-
-.slot-ghost {
+.ring-service-vacant {
   position: absolute;
-  inset: 8%;
-  transform: rotate(var(--ghost-turn)) scale(1.18);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.ring-service-title {
+  position: absolute;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 服务槽排在圆环下面，给它留出高度（圆环最宽 660px） */
+.ring.has-services {
+  margin-bottom: min(10%, 66px);
+}
+
+/* 小圆环上原来的位置会压到服务槽 */
+.has-services .ring-model-toggle {
+  right: 2%;
+  bottom: 3%;
 }
 
 .ring-rack-mark {
@@ -1753,13 +1843,10 @@ const onRingClick = (event: MouseEvent) => {
   -webkit-touch-callout: none;
 }
 
-.ring-rack-mark svg {
+.ring-rack-mark img {
   display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: #cfd8de;
-  stroke-width: 2.1;
 }
 
 /* 记号本身小，点击范围往外扩一圈 */
@@ -1767,17 +1854,6 @@ const onRingClick = (event: MouseEvent) => {
   position: absolute;
   inset: -6px;
   content: '';
-}
-
-.ring-rack-mark path {
-  opacity: 0.55;
-}
-
-.ring-rack-mark[data-rack-mark='high'] .mark-high,
-.ring-rack-mark[data-rack-mark='medium'] .mark-medium,
-.ring-rack-mark[data-rack-mark='low'] .mark-low {
-  stroke: #fff;
-  opacity: 1;
 }
 
 .ring-vacant {
@@ -1867,10 +1943,9 @@ const onRingClick = (event: MouseEvent) => {
   pointer-events: none;
 }
 
-.ring-rack-mark:hover path,
-.ring-rack-mark:focus-visible path {
-  stroke: #fff;
-  opacity: 1;
+.ring-rack-mark:hover img,
+.ring-rack-mark:focus-visible img {
+  filter: brightness(1.6);
 }
 
 .slot:hover,
@@ -1896,7 +1971,6 @@ const onRingClick = (event: MouseEvent) => {
   width: v-bind(emptyIconSize);
   height: v-bind(emptyIconSize);
   object-fit: contain;
-  opacity: 0.35;
   /* 空槽图标跟着格子转（装备图标保持正立） */
   transform: rotate(calc(-1 * var(--icon-turn, 0deg)));
   pointer-events: none;
@@ -1934,29 +2008,30 @@ const onRingClick = (event: MouseEvent) => {
   background: var(--warn);
 }
 
-/* T3 驱逐舰模式：圆形按钮，当前模式红底 */
+/* T3 驱逐舰模式：客户端的圆形按钮底和图标，当前模式垫一层青色光 */
 .slot-mode {
   position: absolute;
   aspect-ratio: 1;
   padding: 0;
-  border: 1px solid #7a848a;
+  border: 0;
   border-radius: 50%;
-  background: rgba(20, 28, 34, 0.85);
+  background: v-bind(modeBase) center / 100% 100% no-repeat;
   cursor: pointer;
   transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
 }
 
-.slot-mode svg {
-  width: 62%;
-  height: 62%;
-  fill: #e8ecee;
+.slot-mode img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.slot-mode.is-current {
-  border-color: #e98a77;
-  background: radial-gradient(circle at 50% 40%, #d0644f, #9a3a2b);
+.slot-mode-glow {
+  position: absolute;
+  inset: 0;
+  background: rgba(103, 180, 200, 0.5);
+  mask: v-bind(modeGlow) center / 100% 100% no-repeat;
 }
 
 .slot-mode:hover,

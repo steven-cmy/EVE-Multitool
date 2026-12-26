@@ -1,9 +1,9 @@
-import { reactive, computed } from 'vue';
-import { getType, getTypeBonus, pickLocale, pickText } from '@/core/sde';
+import { reactive, computed, shallowRef, watch } from 'vue';
+import { getType, getTypeBonus, getTypeDogma, pickLocale, pickText } from '@/core/sde';
 import { getDogmaUnits } from '@/core/sde/queries';
 import { formatAttributeValue } from '@/core/sde/format';
 import { getImageUrl } from '@/core/images';
-import { type RackKind } from '@/modules/fitting/domain/model';
+import { itemsOf, overSlots, type RackKind } from '@/modules/fitting/domain/model';
 import type { State } from '@eveshipfit/dogma-engine';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
@@ -114,6 +114,31 @@ export function useFitInfo(deps: FitInfoDeps) {
     };
   });
 
+  /** 没有对应槽位的装备；引擎算出槽位数之前不判断（T3 巡洋舰船体本身的槽位数是 0） */
+  const extraSlots = computed(() =>
+    stats.value?.slots ? overSlots(fit.value, counts.value) : new Set<string>(),
+  );
+
+  /** 子系统类型 → 游戏里的槽位编号（125 核心、126 防御、127 攻击、128 推进） */
+  const subsystemSlots = shallowRef(new Map<number, number>());
+  watch(
+    () => itemsOf(fit.value, 'subsystem').map((item) => item.type_id),
+    async (typeIDs) => {
+      const missing = typeIDs.filter((id) => !subsystemSlots.value.has(id));
+      if (missing.length === 0) {
+        return;
+      }
+      const found = await Promise.all(
+        missing.map(async (id) => {
+          const dogma = await getTypeDogma(id).catch(() => undefined);
+          return [id, attrOf(dogma, 1366)] as const;
+        }),
+      );
+      subsystemSlots.value = new Map([...subsystemSlots.value, ...found]);
+    },
+    { immediate: true },
+  );
+
   const rackTitles = computed<Record<RackKind, string>>(() => ({
     high: i18n.t('fitting.slots.high'),
     medium: i18n.t('fitting.slots.mid'),
@@ -176,6 +201,8 @@ export function useFitInfo(deps: FitInfoDeps) {
     loadShipInfo,
     shipRender,
     counts,
+    extraSlots,
+    subsystemSlots,
     rackTitles,
     emptyLabels,
     stateLabels,

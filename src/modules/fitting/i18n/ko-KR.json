@@ -214,6 +214,7 @@
       "snapshotName": "스냅샷 이름",
       "maxTabs": "피팅 탭은 최대 8개입니다",
       "snapshotSaved": "스냅샷 저장됨",
+      "noSuchSlot": "함선에 이 슬롯이 없습니다 (서브시스템 없음)",
       "invalidAbyssal": "무효: 무작위 속성값이 없는 어비설 장비라 계산에 포함하지 않습니다",
       "clipboardEmpty": "클립보드가 비어 있습니다",
       "noTabs": "열린 피팅 없음",

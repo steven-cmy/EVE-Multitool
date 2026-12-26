@@ -267,6 +267,8 @@
           data-fit-area
           :fit="displayFit"
           :counts="counts"
+          :over="extraSlots"
+          :over-label="i18n.t('fitting.window.noSuchSlot')"
           :names="names"
           :ship-name="typeName(fit.ship.type_id)"
           :empty-labels="emptyLabels"
@@ -277,6 +279,7 @@
           :preview="dragPreview"
           :menu-open="menu.show"
           :modes="shipModes"
+          :subsystem-slots="subsystemSlots"
           :ammo="ammo"
           :invalid="invalidSlots"
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
@@ -300,6 +303,8 @@
           data-fit-area
           :fit="displayFit"
           :counts="counts"
+          :over="extraSlots"
+          :over-label="i18n.t('fitting.window.noSuchSlot')"
           :names="names"
           :titles="rackTitles"
           :empty-labels="emptyLabels"
@@ -422,6 +427,8 @@
           v-if="mode === 'mobile' && hasShip"
           :fit="displayFit"
           :counts="counts"
+          :over="extraSlots"
+          :over-label="i18n.t('fitting.window.noSuchSlot')"
           :names="names"
           :titles="rackTitles"
           :empty-labels="emptyLabels"
@@ -980,6 +987,8 @@ const {
   loadShipInfo,
   shipRender,
   counts,
+  extraSlots,
+  subsystemSlots,
   rackTitles,
   emptyLabels,
   stateLabels,
@@ -2478,6 +2487,11 @@ onBeforeUnmount(() => {
 
 .mode-desktop .fw-center:has(.fw-head.is-ring) :deep(.ring) {
   max-width: min(660px, calc(clamp(640px, 100vh - 170px, 900px) - 100px));
+}
+
+/* 建筑的服务槽在圆环下面再占一行 */
+.mode-desktop .fw-center:has(.fw-head.is-ring) :deep(.ring.has-services) {
+  max-width: min(660px, calc(clamp(640px, 100vh - 170px, 900px) - 160px));
 }
 
 .fw-center {

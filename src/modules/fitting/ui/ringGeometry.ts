@@ -10,13 +10,13 @@
  *    装备格是环带上的一段扇环：内外两条边是同心圆弧，两条侧边沿半径方向，格子之间留有空隙。
  * 2. 左象限从上往下（逆时针）排：先是改装件，角距和装备相同；
  *    往下是子系统（T3 巡洋，4 个）或模式（T3 驱逐，3 个），以 LEFT_REST 为中心排开。
- *    建筑的服务槽（最多 8 个）左象限放不下，单独排在环带内侧、圆盘下半部的一段弧上，从左到右。
+ *    建筑的服务槽不在圆环上：圆环正下方一排 8 个方格，从左到右，标题在方格下面。
  * 3. 径向：全息圆盘（舰船画面）铺满整个圆，外圈盖一条半透明的环带，再外面是实心黑圈。
  *    格子和它外侧的弹药小格都落在环带里；黑圈里只放资源弧和硬点。
  * 4. 装备格的“上”永远朝外（弹药小格在外侧，开启标记在内侧），底板和空槽图标跟着旋转，装备图标和组号始终正立。
  *    装备图标比格子大，以格子中心为中心叠在格子上；组号贴着格子内侧的逆时针一角，跟着格子转位置。
  * 5. 黑圈里的资源弧和硬点：
- *    - 电网 + CPU 共用右下象限（90° → 180°），在对角线 135° 分开：电网在上半段、CPU 在下半段，
+ *    - CPU + 电网共用右下象限（90° → 180°），在对角线 135° 分开：CPU 在上半段、电网在下半段，
  *      都从 135° 往两头点亮；校准值弧在左上，从上往下点亮；
  *    - 炮台 / 发射器硬点：图标放在左上 / 右上的缺口里，点阵从图标往正上方排，已用的点实心，空的点空心。
  */
@@ -41,7 +41,7 @@ export const RING = {
   TILE_PITCH: 10.25,
   /** 装备图标、空槽图标、组号的边长 */
   TILE_ICON: 48 * UI,
-  EMPTY_ICON: 24 * UI,
+  EMPTY_ICON: 48 * UI,
   GROUP: 16 * UI,
   /** 组号的半径和相对格子中线的角度 */
   GROUP_R: 225 * UI,
@@ -53,19 +53,21 @@ export const RING = {
   AMMO_SEAM: 0.45,
   /** 子系统的角距（比其他槽位宽） */
   SUB_PITCH: 12.73,
-  /** 槽位组记号：边长、中心半径 */
-  MARK: 16.5 * UI,
+  /** 槽位组记号：贴图边长（图形占中间 3/4）、中心半径 */
+  MARK: 22 * UI,
   MARK_R: 243 * UI,
-  /** 建筑服务槽的八角框边长、间隙、中心半径 */
-  SERVICE: 0.13,
-  SERVICE_GAP: 0.03,
-  SERVICE_R: 0.63,
-  /** 建筑量子核心槽的中心半径（正下方，服务槽里侧） */
-  CORE_R: 0.42,
-  /** 模式按钮：直径、间隙、中心半径 */
-  MODE_D: 0.085,
-  MODE_GAP: 0.06,
-  MODE_R: 0.8345,
+  /** 建筑服务槽：位置数、方格边长、相邻方格的间距、这一排中线到圆心的距离、标题顶边到圆心的距离 */
+  SERVICE_SLOTS: 8,
+  SERVICE: 44 * UI,
+  SERVICE_PITCH: 48 * UI,
+  SERVICE_Y: 321 * UI,
+  SERVICE_TITLE_Y: 346 * UI,
+  /** 建筑量子核心槽的中心半径（圆盘里正下方） */
+  CORE_R: 0.63,
+  /** 模式按钮：贴图边长、中心半径、角距（度） */
+  MODE_D: 32 * UI,
+  MODE_R: 240 * UI,
+  MODE_PITCH: 9.7,
   /** 资源弧：色带的内外沿；刻度从内沿起，短、长刻度的外端 */
   GAUGE_IN: 217 * TEX,
   GAUGE_OUT: 227 * TEX,
@@ -167,9 +169,6 @@ export function annularSector(a0: number, a1: number, r0: number, r1: number, sc
   return `M ${p(a0, r1)} A ${R1} ${R1} 0 ${large} 1 ${p(a1, r1)} L ${p(a1, r0)} A ${R0} ${R0} 0 ${large} 0 ${p(a0, r0)} Z`;
 }
 
-/** 半径 r 上，大小 size、间隙 gap 的相邻元素角距 */
-export const pitch = (size: number, gap: number, r: number): number => deg((size + gap) / r);
-
 /** 每组第一格的角度（游戏截图） */
 const FIRST = { high: -35, medium: 54, low: 142.65, rig: 307.5 } as const;
 /** 改装件下面那段弧（子系统、模式）的中点 */
@@ -184,7 +183,7 @@ export interface RingSlotPlacement {
   angle: number;
   /** 中心半径（R = 1） */
   radius: number;
-  /** 格子本身的旋转（装备格朝外；八角框和模式按钮不转） */
+  /** 格子本身的旋转（装备格朝外；服务槽和模式按钮不转） */
   turn: number;
   /** 图标相对格子的反向旋转 */
   iconTurn: number;
@@ -210,13 +209,12 @@ export function placeSlot(
       return { angle, radius: RING.TILE_R, turn: angle, iconTurn: -angle };
     }
     case 'service': {
-      const step = pitch(RING.SERVICE, RING.SERVICE_GAP, RING.SERVICE_R);
-      const angle = 180 + (((counts.service ?? 0) - 1) / 2 - index) * step;
-      return { angle, radius: RING.SERVICE_R, turn: 0, iconTurn: 0 };
+      const x = (index - (RING.SERVICE_SLOTS - 1) / 2) * RING.SERVICE_PITCH;
+      const angle = 180 - deg(Math.atan2(x, RING.SERVICE_Y));
+      return { angle, radius: Math.hypot(x, RING.SERVICE_Y), turn: 0, iconTurn: 0 };
     }
     case 'mode': {
-      const step = pitch(RING.MODE_D, RING.MODE_GAP, RING.MODE_R);
-      const angle = leftRest(index, counts.mode ?? 0, step);
+      const angle = leftRest(index, counts.mode ?? 0, RING.MODE_PITCH);
       return { angle, radius: RING.MODE_R, turn: 0, iconTurn: 0 };
     }
   }
@@ -233,9 +231,9 @@ export type GaugeKey = 'cpu' | 'power' | 'calibration';
 /** 资源弧：from 是读数 0 的一端（从这里开始点亮），to 是满的一端 */
 export function gaugeArc(key: GaugeKey): { from: number; to: number } {
   switch (key) {
-    case 'power':
-      return { from: 135, to: 90 };
     case 'cpu':
+      return { from: 135, to: 90 };
+    case 'power':
       return { from: 135, to: 180 };
     case 'calibration': {
       // 客户端刻度图上的角度（fittingbase_overlay），覆盖 3 个改装件位置
