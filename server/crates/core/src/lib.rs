@@ -87,6 +87,12 @@ pub struct Config {
     pub share_max_mb: u32,
     /// 同一客户端 IP 每小时最多创建多少个分享快照，环境变量 `SHARE_PER_IP_PER_HOUR`，默认 20。
     pub share_per_ip_per_hour: u32,
+    /// CCP 放客户端清单的服务器，环境变量 `CLIENT_BINARIES_BASE`（默认官方地址；测试时指向假服务器）。
+    pub client_binaries_base: String,
+    /// CCP 的资源服务器，环境变量 `CLIENT_RESOURCES_BASE`（同上）。
+    pub client_resources_base: String,
+    /// 3D 预览的客户端文件在本机最多存多少（MB），环境变量 `MODELS_MAX_MB`，默认 5120；超出先删最久没用的。
+    pub models_max_mb: u32,
 }
 
 /// 后台任务（采集、刷新）。由 main 在运行时里启动。
@@ -157,6 +163,9 @@ impl Default for Config {
             share_ttl_days: None,
             share_max_mb: 256,
             share_per_ip_per_hour: 20,
+            client_binaries_base: "https://binaries.eveonline.com".to_owned(),
+            client_resources_base: "https://resources.eveonline.com".to_owned(),
+            models_max_mb: 5120,
         }
     }
 }
@@ -351,6 +360,20 @@ impl Config {
         {
             config.share_per_ip_per_hour = limit;
         }
+        if let Some(base) = lookup("CLIENT_BINARIES_BASE").filter(|value| !value.trim().is_empty())
+        {
+            config.client_binaries_base = base.trim().trim_end_matches('/').to_owned();
+        }
+        if let Some(base) = lookup("CLIENT_RESOURCES_BASE").filter(|value| !value.trim().is_empty())
+        {
+            config.client_resources_base = base.trim().trim_end_matches('/').to_owned();
+        }
+        if let Some(mb) = lookup("MODELS_MAX_MB")
+            .and_then(|value| value.trim().parse::<u32>().ok())
+            .filter(|mb| *mb > 0)
+        {
+            config.models_max_mb = mb;
+        }
         if let Some(days) =
             lookup("KILLS_RETENTION_DAYS").and_then(|value| value.trim().parse::<u32>().ok())
         {
@@ -522,6 +545,7 @@ mod tests {
             ("SHARE_TTL_DAYS", "0"),
             ("SHARE_MAX_MB", "x"),
             ("SHARE_PER_IP_PER_HOUR", "-1"),
+            ("MODELS_MAX_MB", "0"),
         ]));
         assert_eq!(config, Config::default());
     }

@@ -20,6 +20,7 @@ use eve_mod_icons::IconsModule;
 use eve_mod_kills::{IntelApi, KillsApi, KillsModule};
 use eve_mod_market::{ContractsApi, ContractsModule, LoyaltyApi, MarketApi, MarketModule};
 use eve_mod_meta::{MetaApi, MetaModule};
+use eve_mod_models::{ModelsApi, ModelsModule};
 use eve_mod_relay::{RelayApi, RelayModule};
 use eve_mod_sde::{SdeApi, SdeModule};
 use eve_mod_share::{ShareApi, ShareModule};
@@ -39,6 +40,7 @@ pub const OPTIONAL_MODULES: &[&str] = &[
     SdeModule::ID,
     RelayModule::ID,
     ShareModule::ID,
+    ModelsModule::ID,
 ];
 
 #[derive(Debug, PartialEq, Eq)]
@@ -143,6 +145,9 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     if config.modules.contains(ShareModule::ID) {
         modules.push(Box::new(ShareModule::new(&config)));
     }
+    if config.modules.contains(ModelsModule::ID) {
+        modules.push(Box::new(ModelsModule::new(&config)));
+    }
     if config.modules.contains(EsiModule::ID) {
         modules.push(Box::new(EsiModule::new(&config)));
         modules.push(Box::new(WarzoneModule::new(&config)));
@@ -196,6 +201,7 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
     let router = with_request_timeout(app, REQUEST_TIMEOUT)
         .layer(CompressionLayer::new())
         .layer(cors(&config.cors_origins))
+        .layer(middleware::from_fn(allow_any_origin_for_files))
         .layer(middleware::from_fn(log_requests));
     let router = match config.icons_host.as_deref() {
         Some(host) if config.modules.contains(IconsModule::ID) => {
@@ -209,6 +215,19 @@ pub fn build(config: Config, build: String) -> Result<App, UnknownModules> {
         admin: admin_router,
         tasks,
     })
+}
+
+/// 客户端文件会被 Cloudflare 缓存后给所有网站用，不能带着第一个来源的跨域许可，所以一律放行任何来源。
+async fn allow_any_origin_for_files(request: Request, next: Next) -> Response {
+    let shared = request.uri().path().starts_with("/v1/models/files/");
+    let mut response = next.run(request).await;
+    if shared {
+        response.headers_mut().insert(
+            axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            HeaderValue::from_static("*"),
+        );
+    }
+    response
 }
 
 /// 图标服务的独立主机名：Host 是它的请求按根路径交给图标接口（路径补上 `/v1/icons`），其余照旧。
@@ -252,6 +271,7 @@ pub fn openapi() -> utoipa::openapi::OpenApi {
     doc.merge(SdeApi::openapi());
     doc.merge(RelayApi::openapi());
     doc.merge(ShareApi::openapi());
+    doc.merge(ModelsApi::openapi());
     doc.merge(admin::AdminApi::openapi());
     doc
 }
