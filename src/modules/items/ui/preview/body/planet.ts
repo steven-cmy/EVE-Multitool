@@ -400,7 +400,8 @@ const gas: Shader = (layer, context) => {
   const { params, maps } = layer;
   const { texture, heights, seed } = context;
   return layerMaterial(
-    layer,
+    // 客户端里标成半透明，照画不写深度，光环背面的半圈会盖到行星前面
+    { blend: 'solid' },
     context,
     {
       uSunDir: SUN,
