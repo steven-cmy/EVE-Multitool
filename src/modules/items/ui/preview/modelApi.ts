@@ -387,8 +387,14 @@ export const loadSkins = async (ship: number): Promise<ModelSkin[]> =>
 export const loadSkies = async (): Promise<ModelSky[]> =>
   (await request(`${BASE}/skies.json`)).json() as Promise<ModelSky[]>;
 
-export const loadTexture = async (path: string, signal?: AbortSignal): Promise<DdsImage> => {
-  const response = await request(`${BASE}/file?path=${encodeURIComponent(path)}`, signal);
+/** @param max 最大多少像素；不写用原图 */
+export const loadTexture = async (
+  path: string,
+  signal?: AbortSignal,
+  max?: number,
+): Promise<DdsImage> => {
+  const size = max ? `&max=${max}` : '';
+  const response = await request(`${BASE}/file?path=${encodeURIComponent(path)}${size}`, signal);
   return parseDds(await response.arrayBuffer());
 };
 

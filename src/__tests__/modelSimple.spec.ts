@@ -130,6 +130,22 @@ describe('行星和恒星的贴图', () => {
     expect(ballOf({}, 'res:/h.dds')).toBeUndefined();
   });
 
+  it('没有水的温和行星，低处用植被的颜色', () => {
+    const low = (level: number) =>
+      ballOf(
+        recipe('res:/x/earthlikeplanet.fx', {
+          parameters: [
+            { name: 'CoverageFactors', value: [level, 0, 0, 0] },
+            { name: 'WaterColor', value: [0, 0, 1, 1] },
+            { name: 'VegetationTint', value: [0, 1, 0, 1] },
+          ],
+        }),
+        'res:/h.dds',
+      )?.tints[0];
+    expect(low(0.001)).toEqual([0, 1, 0]);
+    expect(low(0.5)).toEqual([0, 0, 1]);
+  });
+
   it('恒星用配方里的表面贴图', () => {
     const tree = recipe('res:/x/sunsurface.fx', {
       resources: [

@@ -18,7 +18,7 @@
       :is="BodyPreviewBox"
       v-if="BodyPreviewBox && previewOf"
       :name="body.name"
-      :graphic-id="previewOf"
+      :look="previewOf"
     />
     <div>
       <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
@@ -118,12 +118,15 @@ const children = computed(() =>
     : [],
 );
 
-/** 有精细预览的：目前是恒星和虫洞效应 */
-const previewOf = computed(() =>
-  props.body?.kind === 'star' || props.body?.kind === 'effect'
-    ? props.body.look?.recipe
-    : undefined,
-);
+/** 有精细预览的：恒星、虫洞效应、行星和卫星 */
+const previewOf = computed(() => {
+  const { body } = props;
+  if (!body?.look) return undefined;
+  const { recipe, pattern, second, populated } = body.look;
+  if (body.kind !== 'planet' && body.kind !== 'moon') return { recipe };
+  const star = [...props.bodies.values()].find(({ kind }) => kind === 'star')?.look?.recipe;
+  return { recipe, heights: [pattern, second], star, populated, seed: body.id };
+});
 
 const resourceNames = shallowRef(new Map<number, string>());
 watch(

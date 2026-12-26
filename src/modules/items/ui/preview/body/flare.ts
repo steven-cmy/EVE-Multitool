@@ -1,7 +1,7 @@
 /**
  * 恒星的镜头光晕。每一片的贴图、颜色、大小和曲线来自客户端（见 scripts/model-preview/flares.mjs）。
  * 着色器没有公开：贴图乘颜色再乘强度、按屏幕坐标放置，是按参数推的；颜色的深浅按画面调过。
- * 随远近变小的规则照 CCP 开源的 trinity（EveLensflare.cpp，MIT）。
+ * 遮挡和远近的规则照 CCP 开源的 trinity（EveLensflare.cpp、EveOccluder.cpp，MIT）。
  */
 import {
   CustomBlending,
@@ -50,6 +50,29 @@ export const curveInputs = (x: number, y: number): Record<FlareCurve['by'], numb
   x: x + 10,
   y: y + 10,
 });
+
+/** 遮挡用的两个环有多大（弧度的正切）；客户端里是宽 50 和 15 的面片，放在 900 远处 */
+const RINGS = [25 / 900, 7.5 / 900];
+const SPOTS = 24;
+
+/** 恒星没被挡住的比例：大小两个环各算一遍再相乘。`hidden` 判断一个方向有没有被挡住 */
+export function visibleShare(direction: Vector3, hidden: (ray: Vector3) => boolean): number {
+  const side = new Vector3(direction.y, direction.z, direction.x).cross(direction).normalize();
+  const up = new Vector3().crossVectors(direction, side).normalize();
+  return RINGS.reduce((share, size) => {
+    let open = 0;
+    for (let i = 0; i < SPOTS; i++) {
+      const angle = (i / SPOTS) * Math.PI * 2;
+      const ray = direction
+        .clone()
+        .addScaledVector(side, Math.cos(angle) * size)
+        .addScaledVector(up, Math.sin(angle) * size)
+        .normalize();
+      if (!hidden(ray)) open++;
+    }
+    return (share * open) / SPOTS;
+  }, 1);
+}
 
 /** 离得越远越小；距离的单位是 AU */
 export const flareSize = (au: number): number => 1.5 / Math.log(au + 2.71);

@@ -26,8 +26,9 @@ const previewTabs: TypeTabDef[] = import.meta.env.DEV
         order: 5,
         component: () => import('./ui/preview/body/BodyTab.vue'),
         supported: async (ctx) =>
-          STAR_GROUPS.includes(ctx.type.groupID) &&
-          Boolean(ctx.type.graphicID) &&
+          (STAR_GROUPS.includes(ctx.type.groupID)
+            ? Boolean(ctx.type.graphicID)
+            : (await import('./ui/preview/body/samples')).hasSample(ctx.type.typeID)) &&
           (await import('./ui/preview/modelApi')).hasBodies(),
       },
     ]

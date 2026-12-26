@@ -60,10 +60,14 @@ export function ballOf(tree, pattern) {
   const values = Object.fromEntries(
     [...(effect.parameters ?? []), ...(effect.constParameters ?? [])].map((p) => [p.name, p.value]),
   );
+  // 水面高度接近 0 的没有水，低处是植被的颜色
+  const dry = name === 'earthlikeplanet.fx' && (values.CoverageFactors?.[0] ?? 1) < 0.05;
   return {
     kind: KIND[name] ?? 'height',
     map: pattern,
-    tints: TINTS[name].map((key) => tint(values[key] ?? [])),
+    tints: TINTS[name].map((key) =>
+      tint(values[dry && key === 'WaterColor' ? 'VegetationTint' : key] ?? []),
+    ),
   };
 }
 

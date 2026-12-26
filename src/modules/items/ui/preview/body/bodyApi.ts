@@ -29,7 +29,25 @@ export interface BodyRecipe {
   layers: BodyLayer[];
   /** 恒星的镜头光晕 */
   flare?: Flare;
+  /** 高度图的路径，和请求时的顺序一样 */
+  heights?: (string | null)[];
 }
+
+/** 一颗天体用什么画；编号都是 graphicID */
+export interface BodyLook {
+  recipe: number;
+  /** 行星、卫星的两张高度图 */
+  heights?: (number | undefined)[];
+  /** 照着它的恒星 */
+  star?: number;
+  /** 有城市灯光 */
+  populated?: boolean;
+  /** 天体的 ID，让用同一套配方的长得不一样 */
+  seed?: number;
+}
+
+/** 贴图最大多大；行星的原图有 4096，占显存太多 */
+const MAX_TEXTURE = 2048;
 
 export interface BodyData {
   recipe: BodyRecipe;
@@ -46,18 +64,28 @@ const each = async <T>(keys: Iterable<string>, load: (key: string) => Promise<T>
   );
 
 /**
- * @param graphicID SDE 里这个天体的外形
  * @param draws 画不画这一层；不画的不用下载
  */
 export async function loadBody(
-  graphicID: number,
+  look: BodyLook,
   draws: (layer: BodyLayer) => boolean,
   signal?: AbortSignal,
 ): Promise<BodyData> {
   const recipe = (await (
-    await request(`/__model/body.json?graphic=${graphicID}`, signal)
+    await request(
+      `/__model/body.json?graphic=${look.recipe}&heights=${(look.heights ?? []).map((id) => id ?? '').join()}`,
+      signal,
+    )
   ).json()) as BodyRecipe;
   recipe.layers = recipe.layers.filter(draws);
+  if (look.star) {
+    // 只要它的光晕；取不到不影响行星
+    const star = await request(`/__model/body.json?graphic=${look.star}`, signal)
+      .then((response) => response.json() as Promise<BodyRecipe>)
+      .catch(() => undefined);
+    signal?.throwIfAborted();
+    recipe.flare = star?.flare;
+  }
   const { layers, flare } = recipe;
   const [meshes, textures] = await Promise.all([
     each([...layers.map(meshOf), ...(flare ? [`${flare.geometry}#0`] : [])], async (key) => {
@@ -66,8 +94,11 @@ export async function loadBody(
       return (await request(url, signal)).arrayBuffer();
     }),
     each(
-      [...layers, ...(flare?.parts ?? [])].flatMap(({ maps }) => Object.values(maps)),
-      (path) => loadTexture(path, signal),
+      [
+        ...[...layers, ...(flare?.parts ?? [])].flatMap(({ maps }) => Object.values(maps)),
+        ...(recipe.heights ?? []).filter((path) => path !== null),
+      ],
+      (path) => loadTexture(path, signal, MAX_TEXTURE),
     ),
   ]);
   return { recipe, meshes, textures };

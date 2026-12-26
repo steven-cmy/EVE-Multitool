@@ -101,7 +101,8 @@
     },
     "preview": {
       "label": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt, Doppelklick setzt zurück",
-      "bodyLabel": "3D-Modell von {name}: Mit der linken Maustaste ziehen dreht, das Mausrad zoomt, Doppelklick setzt die Ansicht zurück",
+      "bodyLabel": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, das Mausrad zoomt, Doppelklick setzt die Ansicht zurück",
+      "bodySample": "Dies ist ein Beispiel dieses Typs. Gelände und Farben sind bei jedem Himmelskörper anders. Wähle einen auf der Systemkarte aus, um ihn anzuzeigen.",
       "ship": "Schiff",
       "parts": "Subsysteme",
       "skin": "SKIN",
