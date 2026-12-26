@@ -112,6 +112,41 @@ describe('特效的灯', () => {
     expect([values[0], values[values.length - 1]]).toEqual([false, true]);
   });
 
+  it('停靠时亮停靠灯：起始状态过几秒转到停下来的那个，中途改过的显示开关一直有效', () => {
+    const go = (name: string, condition: string) => ({ name, condition });
+    const source = {
+      _type: 'EveChildContainer',
+      objects: [{ _type: 'EveChildContainer', name: 'Docked', display: false, lights: [light] }],
+      controllers: [
+        {
+          stateMachines: [
+            {
+              states: [
+                { name: 'Normal', transitions: [go('Docking', 'isDocked')] },
+                {
+                  name: 'Docking',
+                  actions: [
+                    {
+                      _type: 'Tr2ActionSetValue',
+                      path: 'Owner.objects["Docked"]',
+                      attribute: 'display',
+                      value: '1',
+                    },
+                  ],
+                  transitions: [go('Resting', 'StateTime() > 3')],
+                },
+                { name: 'Resting' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const states = effectsOf([source], {}, { colorSet: {} }, new Set(['primary']));
+    expect(states.docked.lights).toHaveLength(1);
+    expect(states.still.lights).toEqual([]);
+  });
+
   it('只加载看得见的那几组特效，路径换成客户端里的扩展名', () => {
     const hull = {
       childSets: [

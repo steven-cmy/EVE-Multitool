@@ -216,12 +216,32 @@ export interface ModelRig {
   >;
 }
 
-/** 附带的灯光和特效：停着和全速两种样子，有跃迁动画的还有跃迁的三段 */
+/** 附带的灯光和特效：停靠、停着、全速三种样子，有跃迁动画的还有跃迁的三段 */
 export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {
+  docked: EffectState;
   still: EffectState;
   moving: EffectState;
   /** 配光曲线：从光束中心到正后方的亮度 */
   profiles: number[][];
+}
+
+/** 信息窗口背景的一层，位置和大小是视线的正切值，见 scripts/model-preview/backdrop.mjs */
+interface BackdropLayer {
+  at: [number, number];
+  size: number;
+  color: Vec3;
+}
+export interface ModelBackdrop {
+  logo?: BackdropLayer & { map: string };
+  glow?: BackdropLayer;
+}
+
+/** 一个天空盒；没有星域在用的没有名称，只有文件名 `id` */
+export interface ModelSky {
+  path: string;
+  id: string;
+  kind: 'region' | 'wormhole' | 'abyssal' | 'other';
+  names: Localized[];
 }
 
 export interface ModelRecipe {
@@ -236,7 +256,9 @@ export interface ModelRecipe {
   effects: ModelEffects;
   intro?: ModelIntro;
   rig?: ModelRig;
-  /** 星云背景，立方体贴图 */
+  /** 不开星云时的背景 */
+  backdrop?: ModelBackdrop;
+  /** 默认的星云背景，立方体贴图 */
   sky: string;
   /** 没登录时用的徽标 */
   logos: Record<HullBanner['kind'], string>;
@@ -289,6 +311,14 @@ export const modelTarget = async (typeID: number): Promise<ModelTarget | undefin
 export const loadSkins = async (ship: number): Promise<ModelSkin[]> =>
   (await request(`${BASE}/${ship}/skins.json`)).json() as Promise<ModelSkin[]>;
 
+export const loadSkies = async (): Promise<ModelSky[]> =>
+  (await request(`${BASE}/skies.json`)).json() as Promise<ModelSky[]>;
+
+export const loadTexture = async (path: string, signal?: AbortSignal): Promise<DdsImage> => {
+  const response = await request(`${BASE}/file?path=${encodeURIComponent(path)}`, signal);
+  return parseDds(await response.arrayBuffer());
+};
+
 export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
   geometry ? `${geometry}#${mesh}` : '';
 
@@ -312,6 +342,7 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
         ? (Object.values(item.textures) as string[])
         : item.maps.filter((path) => path !== null),
     ),
+    ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     recipe.sky,
   ]),
 ];
@@ -330,8 +361,7 @@ export const loadModel = async (
   const textures = new Map(
     await Promise.all(
       texturePaths(recipe).map(async (path): Promise<[string, DdsImage]> => {
-        const response = await request(`${BASE}/file?path=${encodeURIComponent(path)}`, signal);
-        return [path, parseDds(await response.arrayBuffer())];
+        return [path, await loadTexture(path, signal)];
       }),
     ),
   );

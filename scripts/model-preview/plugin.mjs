@@ -3,17 +3,19 @@
  *
  * - `/__model/types.json`：有预览的舰船和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
  * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
- * - `/__model/<typeID>/skins.json`：这艘船的涂装
+ * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/skies.json`：可以换的天空盒
  * - `/__model/file?path=res:/…dds`：贴图；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { backdropOf, previewNebula } from './backdrop.mjs';
 import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
 import { buildRecipe, materialNames, variantPath, visibleGroups } from './recipe.mjs';
 import { createResources } from './resources.mjs';
-import { loadSkins } from './skins.mjs';
+import { buildSkies } from './skies.mjs';
+import { loadSkins, loadTables } from './skins.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 /** 用算出来的地址导入：写成字面量会被打包进 vite 配置，没装解码库时配置就读不进来 */
@@ -22,10 +24,10 @@ const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 
 /**
  * 物品 → 船体、势力、种族配方的名称（SDE graphics 的 sofHullName、sofFactionName、sofRaceName），
- * 和背景用的星云：势力首都星系所在星域的那一张（SDE mapRegions 的 nebulaID）。第一步只有裂谷级。
+ * 和客户端两种默认背景的名称：预览场景（星云）、信息窗口（势力徽标）。第一步只有裂谷级。
  */
 const MODELS = new Map([
-  [587, { hull: 'mf4_t1', faction: 'minmatarbase', race: 'minmatar', nebula: 'm02' }],
+  [587, { hull: 'mf4_t1', faction: 'minmatarbase', race: 'minmatar', backdrop: 'minmatar' }],
 ]);
 
 const isInstalled = () =>
@@ -46,6 +48,15 @@ function createModels(cacheDir) {
       skins = undefined;
       throw error;
     }));
+
+  let skies;
+  const getSkies = () =>
+    (skies ??= Promise.all([resources.list(), loadTables(cacheDir, ['mapRegions', 'graphics'])])
+      .then(([files, tables]) => buildSkies(files, tables))
+      .catch((error) => {
+        skies = undefined;
+        throw error;
+      }));
 
   const need = async (name) => {
     const body = await resources.read(name);
@@ -68,7 +79,7 @@ function createModels(cacheDir) {
 
   async function build(typeID, skinID) {
     const model = MODELS.get(typeID);
-    const { hull: hullName, race: raceName, nebula } = model;
+    const { hull: hullName, race: raceName, backdrop } = model;
     const look = skinID ? (await getSkins()).skins.get(skinID)?.look : undefined;
     const factionName = look?.faction ?? model.faction;
     const { decodeBlack, decodeGeometry } = await import(DECODER);
@@ -89,6 +100,9 @@ function createModels(cacheDir) {
         ]),
       ),
     );
+    const scene = async (name) => decodeBlack(await need(`res:/dx9/scene/${name}.black`));
+    const nebula = previewNebula(await scene(`preview/${backdrop}`));
+    if (!nebula) throw new Error(`no nebula in the preview scene: ${backdrop}`);
     const recipe = buildRecipe(hull, faction, materials, {
       race,
       nebula,
@@ -122,6 +136,7 @@ function createModels(cacheDir) {
         effects,
         intro,
         rig,
+        backdrop: backdropOf(await scene(`showinfo/showinfo_background_${backdrop}_01a`)),
         geometry: info,
       }),
       data,
@@ -131,6 +146,7 @@ function createModels(cacheDir) {
   return {
     resources,
     getSkins,
+    getSkies,
     /** 解码结果留在内存里；失败的不留，下次重试 */
     get(typeID, skinID) {
       const key = `${typeID}:${skinID ?? ''}`;
@@ -204,6 +220,10 @@ export function modelPreviewPlugin() {
               'application/json',
               JSON.stringify({ ships: [...MODELS.keys()], licenses }),
             );
+            return;
+          }
+          if (url.pathname === '/skies.json') {
+            send(req, res, 'application/json', JSON.stringify(await models.getSkies()));
             return;
           }
           if (url.pathname === '/file') {

@@ -374,12 +374,12 @@ ${EDGE}
 vec2 layerAt(int n) {
   return vUv * uTransform[n].zw + uTransform[n].xy + fract(uScroll[n].xy * uTime) + uScroll[n].zw;
 }
-/** 贴图按 sRGB 存 */
-vec3 decoded(sampler2D map, vec2 at) { return pow(texture2D(map, at).rgb, vec3(2.2)); }
+/** 贴图的数值直接当亮度用，不按 sRGB 换算；对照游戏录屏确定的 */
+vec3 layer(int n, sampler2D map) { return texture2D(map, layerAt(n)).rgb; }
 void main() {
   float edge = edgeLevel();
-  vec3 color = decoded(tLayers[0], layerAt(0)) * decoded(tLayers[1], layerAt(1));
-  vec3 mask = decoded(tLayers[2], layerAt(2));
+  vec3 color = layer(0, tLayers[0]) * layer(1, tLayers[1]);
+  vec3 mask = layer(2, tLayers[2]);
   if (uOver) {
     gl_FragColor = vec4(color * uColor, clamp(max(mask.r, max(mask.g, mask.b)) * edge, 0.0, 1.0));
   } else {

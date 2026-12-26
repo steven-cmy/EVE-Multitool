@@ -2,8 +2,8 @@
  * 舰船附带的特效（探照灯、补光灯、光斑、涂装的动态部件）→ 预览要用的平铺清单。纯函数。
  *
  * 客户端里一个特效是一棵树：容器套容器，曲线按绑定去改灯的亮度、贴图的位移，控制器再按航速等条件选曲线。
- * 这里算出“停着”和“全速”两种稳定状态，有跃迁动画的再加上展开、跃迁中和收回三段；会变化的量按时间采样。
- * 停靠和粒子不做。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
+ * 这里算出停靠、停着、全速三种稳定状态，有跃迁动画的再加上展开、跃迁中和收回三段；会变化的量按时间采样。
+ * 粒子不做。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
 import { colorOf, colorNamed } from './recipe.mjs';
@@ -309,12 +309,15 @@ function playback(set, range) {
   return { start: period > 0 ? Math.ceil(done / period) * period : done, period };
 }
 
-/** 起始状态里没有条件的动作；起始状态立刻转走的，跟到转过去的那个 */
-function activeState(machine, variables) {
+/** 起始状态；起始状态立刻转走的，一路跟到停下来的那个。返回经过的每一个 */
+function visitedStates(machine, variables) {
   const states = machine.states ?? [];
   let state = machine.startState ?? states[0];
+  const visited = state ? [state] : [];
   for (let hop = 0; hop < 4 && state; hop++) {
     const next = (state.transitions ?? []).find(({ condition = '' }) => {
+      // 过几秒就转走的只是过程，要的是最后停下来的样子
+      if (/^\s*StateTime\(\)\s*>/.test(condition)) return true;
       const test = /^\s*(\w+)\s*(==|!=)?\s*(\d+)?\s*$/.exec(condition);
       if (!test) return false;
       const value = variables[test[1]] ?? 0;
@@ -323,8 +326,9 @@ function activeState(machine, variables) {
     const target = states.find((entry) => entry.name === next?.name);
     if (!target) break;
     state = target;
+    visited.push(state);
   }
-  return state;
+  return visited;
 }
 
 /**
@@ -335,7 +339,7 @@ function player(source, faction, speed, stage) {
   const { tree, curveSets, controllers } = link(source);
   const variables = {
     ActivationStrength: 1,
-    isDocked: 0,
+    isDocked: stage.docked ? 1 : 0,
     IsWarping: stage.warping ? 1 : 0,
     ShipSpeed: () => speed,
     ShipMaxSpeed: () => 1,
@@ -351,7 +355,16 @@ function player(source, faction, speed, stage) {
   const driven = [];
   for (const controller of controllers) {
     for (const machine of controller.stateMachines ?? []) {
-      for (const action of activeState(machine, variables)?.actions ?? []) {
+      const visited = visitedStates(machine, variables);
+      // 改属性的动作（例如显示停靠灯）离开那个状态以后还有效
+      for (const action of visited.flatMap((state) => state.actions ?? [])) {
+        const [, child] = /^Owner\.objects\["([^"]+)"\]$/.exec(action.path ?? '') ?? [];
+        const target = child && tree.objects?.find(({ name }) => name === child);
+        if (action._type === 'Tr2ActionSetValue' && target) {
+          assign(target, action.attribute, evaluate(action.value ?? '0', variables));
+        }
+      }
+      for (const action of visited.at(-1)?.actions ?? []) {
         if (action._type === 'Tr2ActionAnimateCurveSet' && action.curveSet) {
           driven.push([action.curveSet, evaluate(action.value ?? '0', variables)]);
         } else if (action._type === 'Tr2ActionPlayCurveSet') {
@@ -496,7 +509,7 @@ function lightOf(node, matrix, faction) {
 }
 
 /** 走一遍树，收集这一刻的灯、光斑和面片 */
-function collect(tree, faction, locators, speed, warping) {
+function collect(tree, faction, locators, state) {
   const lights = [];
   const flares = [];
   const meshes = [];
@@ -558,14 +571,7 @@ function collect(tree, faction, locators, speed, warping) {
     if (node._type === 'EveChildSmartLightSet') {
       const hidden = from.shown === false || node.display === false || node.display === 0;
       if (!hidden) {
-        smartLights(
-          node,
-          parent,
-          faction,
-          locators,
-          { speed, warping },
-          { lights, flares, meshes },
-        );
+        smartLights(node, parent, faction, locators, state, { lights, flares, meshes });
       }
       return;
     }
@@ -602,7 +608,7 @@ function collect(tree, faction, locators, speed, warping) {
 // ---- 探照灯组：灯的位置在船体配方里，样式在共用的特效里 ----
 
 /** 随航速和跃迁变色；航速的算式给出混多少 */
-function speedColor(color, modifiers, faction, { speed, warping }) {
+function speedColor(color, modifiers, faction, { speed, warping, docked }) {
   let out = color;
   const run = (list, strength, called = false) => {
     for (const modifier of list ?? []) {
@@ -611,8 +617,7 @@ function speedColor(color, modifiers, faction, { speed, warping }) {
         const amount = evaluate(modifier.expression ?? '0', { shipSpeed: speed, shipMaxSpeed: 1 });
         run(modifier.attributeModifiers, strength * amount);
       } else if (modifier._type === 'EveSmartLightAttributeModifierControllerVariableListener') {
-        // 停靠总是 0，跃迁看这一段
-        const on = warping && modifier.variableName === 'IsWarping';
+        const on = Boolean({ IsWarping: warping, isDocked: docked }[modifier.variableName]);
         if (on !== Boolean(modifier.invertReceivedValue)) {
           run(modifier.attributeModifiers, strength, on);
         }
@@ -865,18 +870,20 @@ function crossFade(from, to, duration) {
 }
 
 /**
- * 停着和全速两种样子；有跃迁动画的再加上跃迁的三段。停着时给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
+ * 停靠、停着、全速三种样子；有跃迁动画的再加上跃迁的三段。停着时给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
  * @param trees 解码后的特效
  * @param clips 骨骼动画的片段（见 rig.mjs），没有动画的不传
  */
 export function effectsOf(trees, hull, faction, groups, clips = {}) {
   const locators = locatorsOf(hull);
   const planes = planesOf(hull, faction, groups);
-  const at = (speed, range = 'NormalLoop', warping = false) => {
+  const at = (speed, range = 'NormalLoop', warping = false, docked = false) => {
     const all = { lights: [...planes.lights], flares: [], meshes: [...planes.meshes] };
     for (const source of trees) {
-      const play = player(source, faction, Math.max(speed, 0.01), { range, warping });
-      const items = withLoops(play, () => collect(play.tree, faction, locators, speed, warping));
+      const play = player(source, faction, Math.max(speed, 0.01), { range, warping, docked });
+      const items = withLoops(play, () =>
+        collect(play.tree, faction, locators, { speed, warping, docked }),
+      );
       for (const list of ['lights', 'flares', 'meshes']) all[list].push(...items[list]);
     }
     return all;
@@ -895,6 +902,7 @@ export function effectsOf(trees, hull, faction, groups, clips = {}) {
       Object.entries(to).map(([list, items]) => [list, crossFade(from[list], items, duration)]),
     );
   return {
+    docked: tidy(at(0, 'NormalLoop', false, true)),
     still: tidy(at(0)),
     moving: tidy(at(1)),
     ...(clips.toWarp &&

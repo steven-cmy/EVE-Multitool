@@ -72,9 +72,11 @@ async function table(cacheDir, name) {
   return rows((await readFile(file)).toString());
 }
 
-export async function loadSkins(cacheDir, ships) {
-  const entries = await Promise.all(
-    TABLES.map(async (name) => [name, await table(cacheDir, name)]),
+/** 读几张 SDE 表，存在本机，一周更新一次 */
+export const loadTables = async (cacheDir, names) =>
+  Object.fromEntries(
+    await Promise.all(names.map(async (name) => [name, await table(cacheDir, name)])),
   );
-  return buildSkins(Object.fromEntries(entries), ships);
-}
+
+export const loadSkins = async (cacheDir, ships) =>
+  buildSkins(await loadTables(cacheDir, TABLES), ships);

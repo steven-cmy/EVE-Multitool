@@ -91,6 +91,7 @@ uniform sampler2D tLamps, tLampProfiles;
 uniform int uLamps;
 vec3 surfaceFresnel;
 float surfaceRoughness;
+float colorShift = 0.0;
 vec2 sailLean = vec2(0.0);
 vec3 bumped(vec2 rg, vec3 n) {
   vec2 xy = rg * 2.0 - 1.0;
@@ -102,7 +103,9 @@ vec3 bumped(vec2 rg, vec3 n) {
 const SPECULAR = /* glsl */ `
 #include <lights_physical_fragment>
 material.diffuseContribution = diffuseColor.rgb;
-material.specularColor = surfaceFresnel;
+// 变色漆：正对着看是底色，越斜反光色越明显
+float slant = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+material.specularColor = surfaceFresnel * mix(1.0, 0.05 + 1.3 * pow(slant, 4.0), colorShift);
 `;
 
 /**
@@ -257,9 +260,15 @@ float rough = texture2D(tRoughness, vHullUv).r;
 float hot = smoothstep(1.0, 3.0, max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)));
 diffuseColor.rgb = mix(mix(kDiffuse, pow(kDiffuse / (1.0 + kDiffuse), vec3(2.2)), hot) * paint, kDust, dirt * (1.0 - hot));
 surfaceFresnel = kFresnel * mix(paint * 3.5 + 0.5, vec3(0.08), hot) * (1.0 - dirt);
-// 按比例压到 1 以内，颜色不变白
-surfaceFresnel *= min(1.0, 0.8 / max(max(surfaceFresnel.r, surfaceFresnel.g), max(surfaceFresnel.b, 1e-4)));
 surfaceRoughness = clamp(0.92 - dot(glosses, share) * (1.0 - rough * 0.5), 0.12, 1.0);
+// 底色和反光色的色相差得远的是变色漆
+float chroma = max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)) - min(kDiffuse.r, min(kDiffuse.g, kDiffuse.b));
+colorShift = smoothstep(0.1, 0.25, chroma) * smoothstep(0.25, 0.6, 1.0 - dot(normalize(kDiffuse + 1e-4), normalize(kFresnel + 1e-4)));
+// 按比例压到 1 以内，颜色不变白；变色漆逐个通道截断，红色超出的变成橙色，和游戏里一样
+surfaceFresnel = mix(
+  surfaceFresnel * min(1.0, 0.8 / max(max(surfaceFresnel.r, surfaceFresnel.g), max(surfaceFresnel.b, 1e-4))),
+  min(vec3(0.9), surfaceFresnel),
+  colorShift);
 #ifdef SAILS
 // 帆板：细密的蓝色网格。纹样太密时换成平均值，免得出摩尔纹
 vec2 meshAt = vHullUv * uSails.x;

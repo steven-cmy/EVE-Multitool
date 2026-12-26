@@ -1,5 +1,9 @@
 import type { ModelSkin } from '../../src/modules/items/ui/preview/modelApi';
 
+export function loadTables(
+  cacheDir: string,
+  names: string[],
+): Promise<Record<string, Record<string, unknown>[]>>;
 export interface SkinLook {
   faction?: string;
   materials: (string | undefined)[];

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Adjustments, Focus2, Palette, Rocket } from '@vicons/tabler';
+import { Adjustments, Focus2, Movie, Palette } from '@vicons/tabler';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { esiGet } from '@/core/esi/get';
@@ -11,10 +11,22 @@ import { useEscapeFull } from '@/shared/hud/escapeFull';
 import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import HudPanel from '@/shared/hud/HudPanel.vue';
+import { filterByName } from '@/shared/names/filterByName';
 import type { MarkKind } from '../preview/materials';
-import { loadModel, loadSkins, type ModelSkin, modelTarget } from '../preview/modelApi';
-import type { ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
-import { PARTS, usePreviewOptions } from '../preview/options';
+import type { DdsImage } from '../preview/dds';
+import { useFillBelow } from '../preview/fillBelow';
+import {
+  loadModel,
+  loadSkies,
+  loadSkins,
+  loadTexture,
+  type ModelSkin,
+  type ModelSky,
+  modelTarget,
+} from '../preview/modelApi';
+import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
+import { FLIGHTS, PARTS, usePreviewOptions } from '../preview/options';
+import { TurnCounter } from '../preview/spin';
 
 /** 舰船的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
 const props = defineProps<{ type: SdeType }>();
@@ -27,11 +39,11 @@ type State = 'loading' | 'ready' | 'failed' | 'unsupported';
 const state = ref<State>('loading');
 const error = ref('');
 const host = useTemplateRef<HTMLElement>('host');
+const height = useFillBelow(useTemplateRef<HTMLElement>('stage'), 240);
 const scene = shallowRef<ModelScene>();
 let request: AbortController | undefined;
 
 const KINDS: MarkKind[] = ['killmark', 'corporation', 'alliance'];
-const EFFECTS = ['engines', 'sky'] as const;
 const options = usePreviewOptions();
 const { shown } = options;
 
@@ -53,8 +65,9 @@ const counts = shallowRef<Partial<Record<MarkKind, number>>>({});
 const kinds = computed(() => KINDS.filter((kind) => counts.value[kind]));
 
 /** 左下角打开的面板 */
-const panel = ref<'skins' | 'options'>();
-const openPanel = (name: 'skins' | 'options') => {
+type Panel = 'skins' | 'flight' | 'options';
+const panel = ref<Panel>();
+const openPanel = (name: Panel) => {
   panel.value = panel.value === name ? undefined : name;
 };
 const full = ref(false);
@@ -67,13 +80,85 @@ useEscapeFull(full, () => {
 watch(full, (on) => document.documentElement.classList.toggle('preview-full', on));
 onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'));
 
-/** 船体自带进出跃迁的动画；开关不记，每次打开都是平时的样子 */
+/** 飞行状态；船体自带进出跃迁动画的才有跃迁，跃迁不记 */
 const warps = ref(false);
-const warping = ref(false);
-const warp = (on: boolean) => {
-  warping.value = on;
-  scene.value?.warp(on);
+const flight = ref<Flight>(options.flight);
+const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
+const fly = (to: Flight) => {
+  flight.value = to;
+  if (to !== 'warp') options.flight = to;
+  scene.value?.fly(to);
 };
+
+/** 可以换的天空盒：打开选项时才读清单 */
+const SKY_KINDS = ['region', 'wormhole', 'abyssal', 'other'] as const;
+const skies = shallowRef<ModelSky[]>([]);
+const defaultSky = ref('');
+const skyBusy = ref(false);
+let skyTurn = 0;
+let skyImage: { path: string; image: DdsImage } | undefined;
+const readSkies = async () => {
+  if (skies.value.length > 0) return;
+  try {
+    skies.value = await loadSkies();
+  } catch (reason) {
+    console.error('[model preview] cannot read the skyboxes:', reason);
+  }
+};
+watch(panel, (open) => {
+  if (open === 'options') void readSkies();
+});
+const skyLabel = ({ id, names }: ModelSky) =>
+  names.map((item) => pickLocale(item, langStore.getNameLang())).join(' / ') || id.toUpperCase();
+const skyOptions = computed(() => {
+  const first = skies.value.find(({ path }) => path === defaultSky.value);
+  return [
+    {
+      value: '',
+      label: first
+        ? t('types.preview.skyDefault', { name: skyLabel(first) })
+        : t('types.preview.noSkin'),
+    },
+    ...SKY_KINDS.map((kind) => ({
+      type: 'group' as const,
+      key: kind,
+      label: t(`types.preview.skies.${kind}`),
+      children: skies.value
+        .filter((item) => item.kind === kind)
+        .map((item) => ({ value: item.path, label: skyLabel(item) })),
+    })),
+  ];
+});
+/** 读换过的天空盒；读不到时用默认的 */
+const chosenSky = async (): Promise<DdsImage | undefined> => {
+  const path = options.sky;
+  if (!path) return undefined;
+  if (skyImage?.path === path) return skyImage.image;
+  try {
+    const image = await loadTexture(path);
+    skyImage = { path, image };
+    return image;
+  } catch (reason) {
+    console.error('[model preview] cannot read the skybox:', reason);
+    if (options.sky === path) options.sky = '';
+    return undefined;
+  }
+};
+const chooseSky = async (path: string) => {
+  options.sky = path;
+  const turn = ++skyTurn;
+  skyBusy.value = true;
+  const image = (await chosenSky()) ?? defaultImage;
+  // 读的时候可能又换了一个
+  if (turn !== skyTurn) return;
+  skyBusy.value = false;
+  if (image) scene.value?.setSky(image);
+};
+let defaultImage: DdsImage | undefined;
+
+/** 转船计数：超过 10 圈才显示。换涂装、进出全屏接着数，离开就清零 */
+let counter = new TurnCounter();
+const turns = ref(0);
 
 const clear = () => {
   request?.abort();
@@ -90,7 +175,8 @@ const load = async (keep = false) => {
   state.value = 'loading';
   if (!keep) {
     counts.value = {};
-    warps.value = warping.value = false;
+    warps.value = false;
+    flight.value = options.flight;
     for (const kind of KINDS) looking[kind] = -1;
   }
   const failed = (kind: State, reason: unknown) => {
@@ -112,9 +198,10 @@ const load = async (keep = false) => {
         (reason) => console.error('[model preview] cannot read the SKINs:', reason),
       );
     }
-    const [data, { ModelScene, UnsupportedError }] = await Promise.all([
+    const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
       loadModel({ ship: ship.value, skin: skin.value || undefined }, current.signal),
       import('../preview/ModelScene'),
+      chosenSky(),
     ]);
     if (current.signal.aborted || !host.value) return;
     const old = scene.value;
@@ -125,7 +212,9 @@ const load = async (keep = false) => {
         data,
         () => failed('failed', 'WebGL context lost'),
         view,
+        sky,
       );
+      scene.value.onSpin = (radians) => (turns.value = counter.add(radians));
       old?.dispose();
     } catch (reason) {
       failed(reason instanceof UnsupportedError ? 'unsupported' : 'failed', reason);
@@ -133,8 +222,10 @@ const load = async (keep = false) => {
     }
     counts.value = scene.value.counts();
     warps.value = scene.value.warps;
-    // 换涂装的途中可能又按了开关
-    scene.value.warp(warping.value);
+    defaultSky.value = data.recipe.sky;
+    defaultImage = data.textures.get(data.recipe.sky);
+    // 换涂装的途中可能又换了状态
+    scene.value.fly(flight.value);
     for (const part of PARTS) scene.value.show(part, shown[part]);
     scene.value.setKills(options.kills ?? 0);
     showLogos();
@@ -195,6 +286,8 @@ watch(
   ([, element]) => {
     ship.value = undefined;
     skins.value = [];
+    counter = new TurnCounter();
+    turns.value = 0;
     if (element) void load();
   },
   { immediate: true, flush: 'post' },
@@ -204,7 +297,13 @@ onBeforeUnmount(clear);
 
 <template>
   <div class="preview">
-    <div class="preview-stage" :class="{ full }" data-test="preview-stage">
+    <div
+      ref="stage"
+      class="preview-stage"
+      :class="{ full }"
+      :style="{ height: `${height}px` }"
+      data-test="preview-stage"
+    >
       <div
         v-show="state === 'loading' || state === 'ready'"
         ref="host"
@@ -266,15 +365,46 @@ onBeforeUnmount(clear);
               }}
             </n-button>
           </div>
-          <div v-for="part in EFFECTS" :key="part" class="preview-row">
+          <div class="preview-row">
             <n-checkbox
-              :checked="shown[part]"
+              :checked="shown.sky"
               :disabled="state !== 'ready'"
-              @update:checked="toggle(part, $event)"
+              data-test="preview-sky"
+              @update:checked="toggle('sky', $event)"
             >
-              {{ $t(`types.preview.${part}`) }}
+              {{ $t('types.preview.sky') }}
             </n-checkbox>
           </div>
+          <n-select
+            v-if="shown.sky"
+            :value="options.sky"
+            :options="skyOptions"
+            size="small"
+            filterable
+            :filter="filterByName"
+            :loading="skyBusy"
+            :disabled="state !== 'ready'"
+            :input-props="{ 'aria-label': $t('types.preview.sky') }"
+            data-test="preview-skies"
+            @update:value="chooseSky"
+          />
+        </HudPanel>
+        <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
+          <fieldset>
+            <legend>{{ $t('types.preview.flight') }}</legend>
+            <button
+              v-for="item in flights"
+              :key="item"
+              type="button"
+              class="preview-skin"
+              :class="{ on: item === flight }"
+              :aria-pressed="item === flight"
+              :data-test="`preview-fly-${item}`"
+              @click="fly(item)"
+            >
+              {{ $t(`types.preview.flights.${item}`) }}
+            </button>
+          </fieldset>
         </HudPanel>
         <div class="preview-buttons">
           <HudButton
@@ -295,16 +425,22 @@ onBeforeUnmount(clear);
             @click="openPanel('options')"
           />
           <HudButton
-            v-if="warps"
-            :icon="Rocket"
-            :label="$t('types.preview.warp')"
-            toggle
-            :on="warping"
-            data-test="preview-warp"
-            @click="warp(!warping)"
+            :icon="Movie"
+            :label="$t('types.preview.flight')"
+            :on="panel === 'flight'"
+            :expanded="panel === 'flight'"
+            data-test="preview-open-flight"
+            @click="openPanel('flight')"
           />
         </div>
       </div>
+      <span
+        v-if="turns > 10"
+        class="preview-turns"
+        :class="{ gold: turns > 1000 }"
+        data-test="preview-turns"
+        >{{ turns }}</span
+      >
       <div class="preview-hud is-right">
         <div class="preview-buttons">
           <HudButton
@@ -317,8 +453,6 @@ onBeforeUnmount(clear);
         </div>
       </div>
     </div>
-
-    <p class="preview-note">{{ $t('types.preview.note') }}</p>
   </div>
 </template>
 
@@ -331,17 +465,9 @@ onBeforeUnmount(clear);
 
 .preview-stage {
   position: relative;
-  height: clamp(280px, 50vh, 640px);
   overflow: hidden;
   container-type: size;
   background: radial-gradient(circle at 50% 45%, #1c2229, #0b0d10 75%);
-}
-
-/* 手机上再矮一点，下面的按钮不用滚动就看得到 */
-@media (max-width: 600px) {
-  .preview-stage {
-    height: clamp(240px, 36vh, 420px);
-  }
 }
 
 /* 铺满窗口，盖住页头；按钮留在画面里 */
@@ -349,7 +475,7 @@ onBeforeUnmount(clear);
   position: fixed;
   inset: 0;
   z-index: 1000;
-  height: auto;
+  height: auto !important;
 }
 
 .preview-canvas {
@@ -410,6 +536,31 @@ onBeforeUnmount(clear);
   right: var(--s2);
 }
 
+/* 转船计数，小小的在正下方 */
+.preview-turns {
+  position: absolute;
+  bottom: var(--s3);
+  left: 50%;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.55);
+  text-shadow: 0 0 3px #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* 铺满窗口时窗口底边正中有开发工具的按钮，让开它 */
+.full .preview-turns {
+  bottom: 44px;
+}
+
+.preview-turns.gold {
+  color: #ffd75e;
+  text-shadow:
+    0 0 4px #ffb300,
+    0 0 12px rgb(255 170 0 / 0.8);
+}
+
 .preview-buttons {
   display: flex;
   width: max-content;
@@ -468,13 +619,6 @@ onBeforeUnmount(clear);
 .preview-skin:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-}
-
-.preview-note {
-  margin: 0;
-  font-size: var(--t-sm);
-  color: var(--muted);
-  overflow-wrap: anywhere;
 }
 </style>
 

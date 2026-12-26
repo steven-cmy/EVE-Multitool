@@ -33,6 +33,7 @@ import {
   RGBA_S3TC_DXT5_Format,
   RGB_BPTC_SIGNED_Format,
   Scene,
+  type ShaderMaterial,
   SkinnedMesh,
   Sphere,
   Spherical,
@@ -46,6 +47,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
+import { Backdrop } from './backdrop';
 import type { BlockFormat, DdsImage } from './dds';
 import { EffectGroup, Lamps } from './effects';
 import { engineGroup, idleFlames } from './engines';
@@ -63,6 +65,7 @@ import {
 import type { HullBanner, ModelData, ModelIntro, WarpStage } from './modelApi';
 import { Rig, type RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
+import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { studio } from './studio';
 
 const GL_FORMAT: Record<BlockFormat, CompressedPixelFormat> = {
@@ -127,11 +130,13 @@ export interface SceneView {
   pose?: RigPose;
 }
 
+/** 飞行状态：停靠、静止、航行、跃迁 */
+export type Flight = 'docked' | 'still' | 'moving' | 'warp';
 /** 灯光和特效的几种状态 */
-type EffectStage = 'still' | 'moving' | WarpStage;
+type EffectStage = Exclude<Flight, 'warp'> | WarpStage;
 
 /** 可以开关的部分 */
-export type ScenePart = MarkKind | 'engines' | 'sky';
+export type ScenePart = MarkKind | 'sky';
 
 /** 显卡或浏览器画不了 */
 export class UnsupportedError extends Error {}
@@ -141,7 +146,7 @@ export class ModelScene {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   private readonly controls: OrbitControls;
-  private readonly environments: Record<'studio' | 'sky', WebGLRenderTarget>;
+  private readonly environments: Partial<Record<'studio' | 'sky', WebGLRenderTarget>> = {};
   private readonly sun = new DirectionalLight(0xffffff);
   private readonly detach: () => void;
   private readonly bounds = new Sphere();
@@ -157,11 +162,12 @@ export class ModelScene {
   private readonly time = { value: 0 };
   private hull!: Mesh;
   private engines?: Group;
-  /** 停着时的短火焰，打开尾焰后换成全速的 */
+  /** 停着时的短火焰，航行时换成全速的，停靠时熄灭 */
   private idle?: Mesh;
-  /** 附带的灯光和特效。停着和全速各一套，打开尾焰时用全速的；跃迁的三段各有自己的 */
+  /** 附带的灯光和特效。停靠、停着、全速各一套；跃迁的三段各有自己的 */
   private readonly effects = new Map<EffectStage, EffectGroup>();
   private shownEffects: EffectStage = 'still';
+  private flight: Flight = 'still';
   private rig?: Rig;
   /** 上一次画的是哪一段 */
   private posed?: Rig['stage'];
@@ -169,9 +175,19 @@ export class ModelScene {
   private readonly riders: { mesh: Mesh; bone: number }[] = [];
   private navigation?: { points: Points; lights: ModelData['recipe']['lights'] };
   private lamps!: Lamps;
-  private readonly sky: Mesh;
+  private sky!: Mesh;
+  private readonly backdrop?: Backdrop;
   /** 点选的位置。锁定时滚轮往这里缩放，平移后解除 */
   private locked?: Vector3;
+  private readonly spin = new Spin();
+  private readonly glide = new Glide();
+  /** 现在的滚动事件，分几帧交给缩放 */
+  private wheel?: { event: WheelEvent; sending: boolean };
+  /** 上一次的水平角度；自动转过去的不算圈数 */
+  private azimuth = 0;
+  private guided = false;
+  /** 手动或者惯性带着水平转过了多少弧度 */
+  onSpin?: (radians: number) => void;
   private flash?: { mark: Mark; start: number };
   /** 刚打开时的灯光；第一次画的时候才开始计时 */
   private intro?: { data: ModelIntro; start?: number; ring: DirectionalLight[] };
@@ -202,6 +218,8 @@ export class ModelScene {
     private readonly data: ModelData,
     private readonly onLost: () => void,
     view?: SceneView,
+    /** 换过的天空盒；不传用默认的 */
+    sky?: DdsImage,
   ) {
     try {
       this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -222,16 +240,18 @@ export class ModelScene {
 
     const pmrem = new PMREMGenerator(renderer);
     const room = studio();
-    const nebula = skyTexture(data.textures.get(data.recipe.sky)!);
-    this.environments = {
-      studio: pmrem.fromScene(room.scene, 0.02),
-      sky: pmrem.fromCubemap(nebula as unknown as CubeTexture),
-    };
+    this.environments.studio = pmrem.fromScene(room.scene, 0.02);
     room.dispose();
     pmrem.dispose();
-    this.sky = skyMesh(nebula);
-    this.scene.add(this.sky);
-    this.show('sky', true);
+    if (data.recipe.backdrop) {
+      this.backdrop = new Backdrop(data.recipe.backdrop, (path) => {
+        const image = data.textures.get(path);
+        return image && this.texture(image);
+      });
+      this.scene.add(this.backdrop.mesh);
+    }
+    this.setSky(sky ?? data.textures.get(data.recipe.sky)!);
+    this.show('sky', false);
     this.build(data);
     if (view?.pose) this.rig?.restore(view.pose);
     this.showEffects();
@@ -249,9 +269,19 @@ export class ModelScene {
       if (this.locked && !this.turn && this.locked.distanceTo(this.controls.target) > 0.01) {
         this.lock(undefined);
       }
+      const at = this.angles();
+      this.spin.drag(at, performance.now());
+      const turned = angleBetween(this.azimuth, at[0]);
+      this.azimuth = at[0];
+      if (turned && !this.turn && !this.guided) this.onSpin?.(turned);
       this.invalidate();
     });
-    host.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
+    this.controls.addEventListener('end', () => {
+      if (this.still) this.spin.stop();
+      else this.spin.release(performance.now());
+      this.invalidate();
+    });
+    host.addEventListener('wheel', this.turnWheel, { capture: true, passive: false });
     host.addEventListener('pointerdown', this.pinch, { capture: true });
     host.addEventListener('keydown', this.keyDown);
     this.detach = attachMapPointer(renderer.domElement, {
@@ -271,7 +301,7 @@ export class ModelScene {
     });
     this.seen.observe(host);
     this.fit();
-    this.place(view?.offset ?? this.homeView(), view?.target ?? this.bounds.center);
+    this.guide(view?.offset ?? this.homeView(), view?.target ?? this.bounds.center);
     this.lock(view?.locked);
     // 换涂装时不重放
     if (!view && !this.still && data.recipe.intro) this.startIntro(data.recipe.intro);
@@ -292,7 +322,7 @@ export class ModelScene {
     const home = this.homeView();
     const far = home.clone();
     far.radius *= INTRO_FAR;
-    this.place(far, this.bounds.center);
+    this.guide(far, this.bounds.center);
     this.moveTo(home, this.bounds.center);
     if (this.turn) this.turn.ms = INTRO_PUSH_MS;
   }
@@ -461,7 +491,7 @@ export class ModelScene {
       this.scene.add(this.engines, this.idle);
     }
     this.addLights(recipe.lights);
-    for (const stage of ['still', 'moving', 'toWarp', 'warp', 'toNormal'] as const) {
+    for (const stage of ['docked', 'still', 'moving', 'toWarp', 'warp', 'toNormal'] as const) {
       const state = recipe.effects[stage];
       if (!state) continue;
       const group = new EffectGroup(state, data.shapes, lookup, this.time, lamps);
@@ -511,10 +541,11 @@ export class ModelScene {
 
   /** 换成现在这个状态的灯光和特效 */
   private showEffects(): void {
-    const cruising = Boolean(this.engines?.visible);
-    if (this.idle) this.idle.visible = !cruising;
+    const cruising = this.flight === 'moving' || this.flight === 'warp';
+    if (this.engines) this.engines.visible = cruising;
+    if (this.idle) this.idle.visible = this.flight === 'still';
     const stage = this.rig?.stage ?? 'normal';
-    const plain = cruising ? 'moving' : 'still';
+    const plain = this.flight === 'warp' ? 'moving' : this.flight;
     this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : plain;
     for (const [name, { group }] of this.effects) group.visible = name === this.shownEffects;
     this.lamps.use(this.data.recipe.effects[this.shownEffects]!.lights);
@@ -525,9 +556,11 @@ export class ModelScene {
     return this.rig?.warps ?? false;
   }
 
-  /** 展开成跃迁的样子，或者收回；正在展开或收回时，放完这一段再换 */
-  warp(on: boolean): void {
-    this.rig?.warp(on, this.time.value, this.still);
+  /** 换飞行状态。跃迁要展开，离开跃迁要收回；正在展开或收回时，放完这一段再换 */
+  fly(flight: Flight): void {
+    this.flight = flight;
+    this.rig?.warp(flight === 'warp', this.time.value, this.still);
+    this.showEffects();
     this.invalidate();
   }
 
@@ -652,15 +685,36 @@ export class ModelScene {
   show(part: ScenePart, on: boolean): void {
     if (part === 'sky') {
       this.sky.visible = on;
-      this.scene.environment = this.environments[on ? 'sky' : 'studio'].texture;
+      if (this.backdrop) this.backdrop.mesh.visible = !on;
+      this.scene.environment = this.environments[on ? 'sky' : 'studio']!.texture;
       this.level = on ? { sun: 6, room: SKY_REFLECTION } : { sun: 2.8, room: 0.85 };
       this.light(1);
     } else {
-      const group = part === 'engines' ? this.engines : this.marks.get(part)?.group;
+      const group = this.marks.get(part)?.group;
       if (group) group.visible = on;
-      if (part === 'engines') this.showEffects();
     }
     this.invalidate();
+  }
+
+  /** 换一个天空盒，船体上的反光跟着换 */
+  setSky(image: DdsImage): void {
+    const texture = skyTexture(image);
+    const pmrem = new PMREMGenerator(this.renderer);
+    const next = pmrem.fromCubemap(texture as unknown as CubeTexture);
+    pmrem.dispose();
+    const { sky: old } = this;
+    this.sky = skyMesh(texture);
+    this.scene.add(this.sky);
+    this.environments.sky?.dispose();
+    this.environments.sky = next;
+    if (old) {
+      this.scene.remove(old);
+      const material = old.material as ShaderMaterial;
+      (material.uniforms.tSky!.value as Texture).dispose();
+      material.dispose();
+      old.geometry.dispose();
+      this.show('sky', old.visible);
+    }
   }
 
   setKills(count: number): void {
@@ -751,11 +805,52 @@ export class ModelScene {
   /** 和星图一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧 */
   private readonly turnWheel = (event: WheelEvent): void => {
     this.turn = undefined;
+    if (this.wheel?.sending) return;
     this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
+    // 双指缩放本来就是连续的
+    if (this.still || event.ctrlKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.wheel = { event, sending: false };
+    this.glide.push(event.deltaY, performance.now());
+    this.invalidate();
   };
 
-  /** 触屏双指缩放和按住中键拖动用平常的方向 */
+  private angles(): Angles {
+    return [this.controls.getAzimuthalAngle(), this.controls.getPolarAngle()];
+  }
+
+  /** 松手后接着转，滚轮一格分几帧走完 */
+  private coast(now: number): void {
+    if (this.spin.moving) {
+      const [theta, phi] = this.spin.step(now);
+      const view = new Spherical().setFromVector3(
+        this.camera.position.clone().sub(this.controls.target),
+      );
+      view.theta += theta;
+      view.phi += phi;
+      this.place(view, this.controls.target.clone());
+    }
+    if (this.glide.moving && this.wheel) {
+      const { clientX, clientY, deltaMode } = this.wheel.event;
+      this.wheel.sending = true;
+      this.renderer.domElement.dispatchEvent(
+        new WheelEvent('wheel', {
+          clientX,
+          clientY,
+          deltaMode,
+          deltaY: this.glide.step(now),
+          cancelable: true,
+        }),
+      );
+      this.wheel.sending = false;
+    }
+  }
+
+  /** 按下时停住惯性。触屏双指缩放和按住中键拖动用平常的方向 */
   private readonly pinch = (): void => {
+    this.glide.stop();
+    this.spin.hold(this.angles(), performance.now());
     this.controls.zoomSpeed = 1;
   };
 
@@ -794,9 +889,18 @@ export class ModelScene {
     this.invalidate();
   }
 
+  /** 直接摆过去，不算转船 */
+  private guide(view: Spherical, target: Vector3): void {
+    this.guided = true;
+    this.place(view, target);
+    this.guided = false;
+  }
+
   private moveTo(to: Spherical, target: Vector3): void {
+    this.spin.stop();
+    this.glide.stop();
     if (this.still) {
-      this.place(to, target);
+      this.guide(to, target);
       return;
     }
     const from = new Spherical().setFromVector3(
@@ -824,6 +928,7 @@ export class ModelScene {
     const narrow = Math.min(1, this.camera.aspect);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
+    this.backdrop?.fit(this.camera.aspect);
     // 进出全屏后画面宽窄变了，船占的宽度不变
     const away = narrow / Math.min(1, this.camera.aspect);
     if (away !== 1) {
@@ -857,7 +962,7 @@ export class ModelScene {
       const t = Math.min(1, (now - start) / (this.turn.ms ?? TURN_MS));
       const eased = t * t * (3 - 2 * t);
       if (t === 1) this.turn = undefined;
-      this.place(
+      this.guide(
         new Spherical(
           MathUtils.lerp(from.radius, to.radius, eased),
           MathUtils.lerp(from.phi, to.phi, eased),
@@ -866,8 +971,9 @@ export class ModelScene {
         target[0].clone().lerp(target[1], eased),
       );
     }
+    this.coast(now);
     if (this.stale || now - this.lastFrame >= BLINK_FRAME_MS) {
-      this.stale = Boolean(this.turn ?? this.intro);
+      this.stale = Boolean(this.turn ?? this.intro) || this.spin.moving || this.glide.moving;
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
       if (!this.still) this.time.value = now / 1000;
@@ -890,7 +996,12 @@ export class ModelScene {
     const moving =
       this.blinking ||
       this.flash ||
-      (!this.still && (this.engines || this.rig?.spins || projecting || this.running.animated));
+      (!this.still &&
+        (this.engines?.visible ||
+          this.idle?.visible ||
+          this.rig?.spins ||
+          projecting ||
+          this.running.animated));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }

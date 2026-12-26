@@ -101,22 +101,33 @@
     },
     "preview": {
       "label": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus, double-click to reset",
-      "note": "Left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus there, double-click to reset. The model, textures and nebula come from the EVE client. Materials, lighting and engine trails are approximate and differ from the game. Logos are those of the active character’s corporation and alliance, or the default ones if there is none. The number of kill marks is an example and can be changed. SKIN colors, patterns, lights and animated effects are recreated from client data; particle effects are not included. The warp animation is also from the client; if you press it again midway, the current part finishes first.",
       "skin": "SKIN",
       "noSkin": "Default",
       "killmark": "Kill marks",
       "kills": "Number of kills",
       "corporation": "Corporation logo",
       "alliance": "Alliance logo",
-      "engines": "Engine trails",
       "options": "Display options",
-      "warp": "Warp animation",
       "home": "Reset view",
-      "sky": "Nebula background",
+      "sky": "Skybox",
       "find": "Show position ({count})",
       "next": "Next ({index}/{count})",
       "unsupported": "This browser or graphics card cannot display the 3D model.",
-      "failed": "The 3D model failed to load: {error}"
+      "failed": "The 3D model failed to load: {error}",
+      "skyDefault": "Default ({name})",
+      "skies": {
+        "region": "Regions",
+        "wormhole": "Wormhole space",
+        "abyssal": "Abyssal space",
+        "other": "Other"
+      },
+      "flight": "Animations",
+      "flights": {
+        "docked": "Docked",
+        "still": "Stationary",
+        "moving": "Under way",
+        "warp": "Warp"
+      }
     },
     "usage": {
       "empty": "Nothing found for this item.",
