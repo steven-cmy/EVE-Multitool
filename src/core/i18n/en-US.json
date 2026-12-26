@@ -136,9 +136,9 @@
     "sources": {
       "sde": "Static data: items, blueprints, attributes, systems and celestials",
       "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
-      "website": "Insurgency corruption and suppression, read from the official website at intervals by the backend",
+      "website": "Insurgency corruption and suppression and faction warfare advantage, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
-      "client": "Models, textures and effects for the 3D preview, passed on by the backend from CCP’s resource server",
+      "client": "Models, textures and effects for the 3D preview, passed on by the backend from CCP’s resource server; landmark positions and asteroid belt ore on the star map",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
       "evewho": "Corporation member lists and records of members joining and leaving",
@@ -320,7 +320,19 @@
     "rampancyDataDump": "Rampancy Data Dump",
     "reactions": "Reactions",
     "miningLaserOptimization": "Mining Laser Optimization",
-    "miningLaserEfficiency": "Mining Laser Efficiency"
+    "miningLaserEfficiency": "Mining Laser Efficiency",
+    "veldspar": "Veldspar",
+    "scordite": "Scordite",
+    "pyroxeres": "Pyroxeres",
+    "plagioclase": "Plagioclase",
+    "omber": "Omber",
+    "kernite": "Kernite",
+    "jaspet": "Jaspet",
+    "hemorphite": "Hemorphite",
+    "hedbergite": "Hedbergite",
+    "bistot": "Bistot",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxit"
   },
   "waypoint": {
     "send": "Send waypoints to game",

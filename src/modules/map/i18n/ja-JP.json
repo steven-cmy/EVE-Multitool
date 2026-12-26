@@ -22,6 +22,8 @@
       "killTrend": "キル傾向",
       "stations": "NPCステーション数",
       "warzone": "戦域の状況",
+      "fronts": "前線の種類（推定）",
+      "advantage": "アドバンテージ",
       "factions": "国家と海賊勢力",
       "sovGain": "獲得した領有権",
       "avoid": "回避する星系",
@@ -211,6 +213,23 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "暗色：係争なし"
     },
+    "front": {
+      "frontline": "フロントライン",
+      "command": "コマンドオペレーション",
+      "rearguard": "リアガード",
+      "none": "派閥戦争の対象外",
+      "note": "前線の種類は占領勢力とスターゲートの隣接関係から推定したもので、ゲーム内と異なる場合があります。"
+    },
+    "advantage": {
+      "value": "{occupier} {own}、{attacker} {other}",
+      "band": {
+        "occupierFar": "占領側が50以上リード",
+        "occupier": "占領側がリード",
+        "even": "互角",
+        "attacker": "相手側がリード",
+        "attackerFar": "相手側が50以上リード"
+      }
+    },
     "campaign": {
       "tcu_defense": "TCU防衛",
       "ihub_defense": "主権ハブ防衛",
@@ -269,6 +288,20 @@
         "plasma": "プラズマ",
         "shattered": "破砕",
         "scorched": "灼熱の荒野"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "ジャンプ（直近1時間）",
@@ -349,9 +382,11 @@
       "sovereignty": "領有権",
       "incursions": "インカージョン",
       "factionWarfare": "派閥戦争",
+      "advantage": "アドバンテージ",
       "sovCampaigns": "主権キャンペーン",
       "industry": "産業コスト指数",
       "planetTypes": "惑星タイプ",
+      "ores": "アステロイドベルトの鉱石",
       "marketPrices": "市場価格",
       "npcDay": "直近24時間のNPC損失",
       "sovChanges": "領有権の変更",
@@ -423,6 +458,11 @@
       "none": "惑星はありません。",
       "openPi": "惑星開発ツールで開く",
       "noColony": "入植できる惑星はありません。"
+    },
+    "ore": {
+      "none": "アステロイドベルトに鉱石はありません。",
+      "failed": "鉱石データを読み込めませんでした。",
+      "note": "数はゲームクライアントの固定設定によるもので、現在の残量ではありません。シグネチャ、アノマリー、アイスベルト、衛星鉱石は含みません。"
     },
     "menu": {
       "center": "中央に表示",
@@ -607,6 +647,7 @@
       "insurgency": "反乱",
       "services": "ステーションサービス",
       "planets": "惑星",
+      "ore": "鉱石",
       "space": "星系",
       "statistics": "統計",
       "industry": "産業コスト指数",

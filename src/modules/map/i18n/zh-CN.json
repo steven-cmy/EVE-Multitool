@@ -22,6 +22,8 @@
       "killTrend": "击杀趋势",
       "stations": "NPC 空间站数量",
       "warzone": "战区状态",
+      "fronts": "前线类型（推算）",
+      "advantage": "优势",
       "factions": "帝国和海盗势力",
       "sovGain": "获得主权",
       "avoid": "避开的星系",
@@ -211,6 +213,23 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "暗色：未争夺"
     },
+    "front": {
+      "frontline": "前线",
+      "command": "指挥运作",
+      "rearguard": "后方",
+      "none": "不是势力战争星系",
+      "note": "前线类型按占领方和星门相邻关系推算，可能和游戏里不同。"
+    },
+    "advantage": {
+      "value": "{occupier} {own}，{attacker} {other}",
+      "band": {
+        "occupierFar": "占领方领先 50 以上",
+        "occupier": "占领方领先",
+        "even": "持平",
+        "attacker": "对方领先",
+        "attackerFar": "对方领先 50 以上"
+      }
+    },
     "campaign": {
       "tcu_defense": "TCU 防御",
       "ihub_defense": "主权枢纽防御",
@@ -269,6 +288,20 @@
         "plasma": "等离子",
         "shattered": "碎裂",
         "scorched": "焦土贫瘠"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "跳跃（近 1 小时）",
@@ -349,9 +382,11 @@
       "sovereignty": "主权",
       "incursions": "入侵",
       "factionWarfare": "势力战争",
+      "advantage": "优势",
       "sovCampaigns": "主权战役",
       "industry": "工业成本指数",
       "planetTypes": "行星类型",
+      "ores": "小行星带矿石",
       "marketPrices": "市场均价",
       "npcDay": "近 24 小时 NPC 被毁",
       "sovChanges": "主权变更",
@@ -423,6 +458,11 @@
       "none": "没有行星。",
       "openPi": "在行星开发工具中打开",
       "noColony": "没有可以殖民的行星。"
+    },
+    "ore": {
+      "none": "小行星带里没有矿石。",
+      "failed": "矿石数据加载失败。",
+      "note": "数量来自游戏客户端的固定配置，不是当前剩余量；不含信号、异常、冰带和卫星矿。"
     },
     "menu": {
       "center": "居中",
@@ -607,6 +647,7 @@
       "insurgency": "海盗入侵",
       "services": "空间站服务",
       "planets": "行星",
+      "ore": "矿石",
       "space": "星系",
       "statistics": "统计",
       "industry": "工业成本指数",

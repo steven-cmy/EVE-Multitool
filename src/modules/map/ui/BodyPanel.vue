@@ -70,6 +70,8 @@
       </template>
     </template>
 
+    <OreStats v-if="body.kind === 'belt'" kind="belt" :id="body.id" :lang="lang" />
+
     <template v-if="children.length">
       <h3>{{ $t('map.local.around') }}</h3>
       <ul class="children">
@@ -91,6 +93,7 @@ import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { distance, formatDistance } from '../domain/orbit';
 import type { SystemBody } from '../domain/systemBodies';
+import OreStats from './OreStats.vue';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { starMapOf } from './starMapLink';

@@ -6,12 +6,15 @@ import { formatCompactPrice } from '@/shared/price/format';
 import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
 import { STATION_SERVICES } from '@/shared/route/universe';
+import { advantageLeads } from './advantage';
+import { FRONTS, type Front } from './frontlines';
 import type { SovereigntyChange } from './history';
 import type { SystemInsurgency } from './insurgency';
 import type { SourceKey, SourceValues } from './sources';
 import { PLANET_KEYS } from '@/modules/pi';
 import { DEAD_PLANETS } from './sources';
 import { HOLDING_KINDS } from './holdings';
+import { ORE_KEYS, ORES, type OreKey } from './ores';
 import { STANDING_BANDS, standingColor } from './personal';
 import { scaleColor, scaleLegend, valueLegend, type ScaleStep } from './scale';
 
@@ -33,6 +36,8 @@ export interface ColoringData {
   splitNull?: boolean;
   /** 海盗入侵；没有可用的数据时为空 */
   insurgency?: ReadonlyMap<number, SystemInsurgency>;
+  /** 势力战争星系的前线类型；占领情况还没加载时为空 */
+  fronts?: ReadonlyMap<number, Front>;
   /** 有堵门的星系和颜色；合并后的点也在里面 */
   camps?: ReadonlyMap<number, string>;
 }
@@ -112,6 +117,19 @@ const MILITIAS: Record<string, number> = {
   amarr: 500003,
   gallente: 500004,
 };
+const FRONT_COLORS: Record<Front, string> = {
+  frontline: '#ff4d3d',
+  command: '#ffb02e',
+  rearguard: '#4f8fd0',
+};
+/** 占领方领先多少，从多到少；最后一档是对方领先 50 以上 */
+const LEADS: [min: number, color: string, label: string][] = [
+  [50, '#2f7fe0', 'map.advantage.band.occupierFar'],
+  [1, '#86b8ee', 'map.advantage.band.occupier'],
+  [0, '#d9dde3', 'map.advantage.band.even'],
+  [-49, '#ffa64d', 'map.advantage.band.attacker'],
+  [-100, '#ff3b2f', 'map.advantage.band.attackerFar'],
+];
 const DAY = 86_400_000;
 /** 占领了不到几天 */
 const CLAIM_AGES: [days: number, color: string, label: string][] = [
@@ -223,6 +241,33 @@ export const COLORINGS: Coloring[] = [
     legend: ({ scale }) => [
       [DIM, '0'],
       ...valueLegend(scale ?? [], (v) => `${v.toFixed(v < 1 ? 1 : 0)}%`),
+    ],
+  },
+  {
+    id: 'fronts',
+    merge: 'first',
+    needs: ['factionWarfare'],
+    color: (s, { fronts }) => FRONT_COLORS[fronts?.get(s.id) ?? ('' as Front)] ?? DIM,
+    legend: [
+      ...FRONTS.map((front): [string, string] => [FRONT_COLORS[front], `map.front.${front}`]),
+      [DIM, 'map.front.none'],
+    ],
+  },
+  {
+    // 占领方的优势值减去对方的
+    id: 'advantage',
+    merge: 'average',
+    needs: ['factionWarfare', 'advantage'],
+    values: ({ factionWarfare, advantage }) =>
+      factionWarfare && advantage && advantageLeads(factionWarfare, advantage),
+    color: (s, { values }) => {
+      const lead = values?.get(s.id);
+      // 合并后的平均值不是整数
+      return lead === undefined ? DIM : LEADS.find(([min]) => Math.round(lead) >= min)![1];
+    },
+    legend: [
+      ...LEADS.map(([, color, label]): [string, string] => [color, label]),
+      [DIM, 'map.front.none'],
     ],
   },
   {
@@ -371,6 +416,18 @@ export const COLORINGS: Coloring[] = [
         [...rows].map(([id, counts]) => [id, counts[variant as keyof typeof counts] ?? 0]),
       );
     },
+    color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
+    legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
+  },
+  {
+    // 小行星带里这种矿石的小行星数
+    id: 'ore',
+    merge: 'sum',
+    needs: ['ores'],
+    variants: [...ORE_KEYS],
+    values: ({ ores }, variant) =>
+      ores &&
+      new Map([...ores].map(([id, counts]) => [id, counts.get(ORES[variant as OreKey][0]) ?? 0])),
     color: (s, { values, scale }) => scaleColor(scale ?? [], values?.get(s.id) ?? 0, DIM),
     legend: ({ scale }) => [[DIM, '0'], ...scaleLegend(scale ?? [])],
   },

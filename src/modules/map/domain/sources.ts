@@ -17,7 +17,9 @@ import {
   loadSystemJumps,
   loadSystemKills,
 } from './activity';
+import { loadAdvantage } from './advantage';
 import { loadNpcDay, loadSovereigntyHistory } from './history';
+import { loadSystemOres } from './ores';
 
 /** 不能殖民的行星 */
 export const DEAD_PLANETS = { shattered: 30889, scorched: 73911 };
@@ -47,10 +49,12 @@ export const SOURCES = {
   sovereignty: loadSovereignty,
   incursions: loadIncursions,
   factionWarfare: loadFactionWarfare,
+  advantage: () => loadAdvantage(),
   sovCampaigns: loadSovCampaigns,
   skyhooks: loadSkyhooks,
   industry: getIndustrySystems,
   planetTypes: loadPlanetTypes,
+  ores: loadSystemOres,
   marketPrices: loadMarketPrices,
   npcDay: () => loadNpcDay(),
   sovChanges: () => loadSovereigntyHistory(),

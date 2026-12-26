@@ -136,9 +136,9 @@
     "sources": {
       "sde": "Статические данные: предметы, чертежи, атрибуты, системы и небесные тела",
       "esi": "Рыночные ордера, цены, суверенитет, активность систем и данные персонажа после входа",
-      "website": "Коррупция и подавление мятежей: бэкенд периодически читает их с официального сайта",
+      "website": "Коррупция и подавление мятежей, преимущество во фракционной войне: бэкенд периодически читает их с официального сайта",
       "images": "Изображения персонажей, корпораций, альянсов и кораблей",
-      "client": "Модели, текстуры и эффекты для 3D-просмотра: бэкенд передаёт их с сервера ресурсов CCP",
+      "client": "Модели, текстуры и эффекты для 3D-просмотра: бэкенд передаёт их с сервера ресурсов CCP; положение ориентиров и руда в поясах астероидов на звёздной карте",
       "zkill": "Килмейлы и стоимость в ISK для отчётов о боях, разведки и карт",
       "everef": "История рынка, публичные контракты, открытые сооружения, ордера всех регионов и архив килмейлов",
       "evewho": "Списки участников корпораций, записи о вступлении и выходе",
@@ -320,7 +320,19 @@
     "rampancyDataDump": "Rampancy Data Dump",
     "reactions": "Ведение реакций",
     "miningLaserOptimization": "Mining Laser Optimization",
-    "miningLaserEfficiency": "Mining Laser Efficiency"
+    "miningLaserEfficiency": "Mining Laser Efficiency",
+    "veldspar": "Veldspar",
+    "scordite": "Scordite",
+    "pyroxeres": "Pyroxeres",
+    "plagioclase": "Plagioclase",
+    "omber": "Omber",
+    "kernite": "Kernite",
+    "jaspet": "Jaspet",
+    "hemorphite": "Hemorphite",
+    "hedbergite": "Hedbergite",
+    "bistot": "Bistot",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxit"
   },
   "waypoint": {
     "send": "Отправить маршрут в игру",

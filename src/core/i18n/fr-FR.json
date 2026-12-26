@@ -136,9 +136,9 @@
     "sources": {
       "sde": "Données statiques : objets, plans, attributs, systèmes et corps célestes",
       "esi": "Ordres de marché, prix, souveraineté, activité des systèmes et, après connexion, les données de votre personnage",
-      "website": "Corruption et répression des insurrections, lues périodiquement par le backend sur le site officiel",
+      "website": "Corruption et répression des insurrections, avantage dans la guerre des factions, lus périodiquement par le backend sur le site officiel",
       "images": "Images des personnages, corporations, alliances et vaisseaux",
-      "client": "Modèles, textures et effets de l’aperçu 3D, relayés par le backend depuis le serveur de ressources de CCP",
+      "client": "Modèles, textures et effets de l’aperçu 3D, relayés par le backend depuis le serveur de ressources de CCP ; position des points de repère et minerai des ceintures d’astéroïdes sur la carte stellaire",
       "zkill": "Killmails et valeurs en ISK pour les rapports de bataille, le renseignement et les cartes",
       "everef": "Historique du marché, contrats publics, structures publiques, ordres de toutes les régions et archive des killmails",
       "evewho": "Listes des membres, arrivées et départs des corporations",
@@ -320,7 +320,19 @@
     "rampancyDataDump": "Vidage de données Endémiques",
     "reactions": "Réactions",
     "miningLaserOptimization": "Mining Laser Optimization",
-    "miningLaserEfficiency": "Efficacité pour laser d’extraction minière"
+    "miningLaserEfficiency": "Efficacité pour laser d’extraction minière",
+    "veldspar": "Veldspar",
+    "scordite": "Scordite",
+    "pyroxeres": "Pyroxeres",
+    "plagioclase": "Plagioclase",
+    "omber": "Omber",
+    "kernite": "Kernite",
+    "jaspet": "Jaspet",
+    "hemorphite": "Hemorphite",
+    "hedbergite": "Hedbergite",
+    "bistot": "Bistot",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxit"
   },
   "waypoint": {
     "send": "Envoyer la route au jeu",

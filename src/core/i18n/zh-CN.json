@@ -141,9 +141,9 @@
     "sources": {
       "sde": "物品、蓝图、属性、星系和天体等静态数据",
       "esi": "市场订单、价格、主权、星系活动，以及登录后的角色数据",
-      "website": "海盗入侵的腐败和镇压，由后端定时读取官网",
+      "website": "海盗入侵的腐败和镇压、势力战争的优势值，由后端定时读取官网",
       "images": "角色、军团、联盟和舰船图片",
-      "client": "3D 预览的模型、贴图和特效，由后端从 CCP 的资源服务器转发",
+      "client": "3D 预览的模型、贴图和特效，由后端从 CCP 的资源服务器转发；星图地标的位置和小行星带的矿石",
       "zkill": "击毁报告与 ISK 价值，用于战报、角色情报和地图",
       "everef": "市场历史、公开合同、公开建筑、全部星域订单和历史击杀归档",
       "evewho": "军团成员名单，以及成员的加入与离开记录",
@@ -320,7 +320,19 @@
     "rampancyDataDump": "猖獗数据转储",
     "reactions": "反应理论",
     "miningLaserOptimization": "采矿激光器优化",
-    "miningLaserEfficiency": "采矿激光器效率"
+    "miningLaserEfficiency": "采矿激光器效率",
+    "veldspar": "凡晶石",
+    "scordite": "灼烧岩",
+    "pyroxeres": "干焦岩",
+    "plagioclase": "斜长岩",
+    "omber": "奥贝尔石",
+    "kernite": "水硼砂",
+    "jaspet": "杰斯贝矿",
+    "hemorphite": "希莫非特",
+    "hedbergite": "同位原矿",
+    "bistot": "双多特石",
+    "arkonor": "艾克诺岩",
+    "mercoxit": "基腹断岩"
   },
   "waypoint": {
     "send": "发送路点到游戏",

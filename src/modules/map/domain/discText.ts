@@ -34,11 +34,14 @@ const COUNT: NumberText = {
   full: (value, locale) => formatQuantity(value, locale, 1),
 };
 const ISK: NumberText = { short: shortNumber, full: (value) => `${formatCompactPrice(value)} ISK` };
+/** 占领方领先为正 */
+const signed = (value: number) => `${value > 0 ? '+' : ''}${Math.round(value)}`;
 const NUMBERS: Record<string, NumberText> = {
   warzone: {
     short: shortNumber,
     full: (value) => `${value.toFixed(value < 1 ? 1 : 0)}%`,
   },
+  advantage: { short: signed, full: signed },
   industry: {
     short: (value) => (value * 100).toFixed(1),
     full: (value) => `${(value * 100).toFixed(2)}%`,
@@ -108,7 +111,8 @@ export function discDetail(
   const amounts = amountOf(coloring, data);
   if (amounts) {
     const value = amounts.get(system.id);
-    if (value === undefined && (data.partial || data.variant === 'standings')) return undefined;
+    const known = coloring.id !== 'advantage' && !data.partial && data.variant !== 'standings';
+    if (value === undefined && !known) return undefined;
     return numberText(coloring, data).full(value ?? 0, locale);
   }
   // 分类的：和它同色的那一条图例

@@ -22,6 +22,8 @@
       "killTrend": "Тренд убийств",
       "stations": "Станции NPC",
       "warzone": "Состояние зоны боевых действий",
+      "fronts": "Тип фронта (расчётный)",
+      "advantage": "Преимущество",
       "factions": "Империи и пиратские фракции",
       "sovGain": "Полученный суверенитет",
       "avoid": "Избегаемые системы",
@@ -211,6 +213,23 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Тёмный: без спора"
     },
+    "front": {
+      "frontline": "Линия фронта",
+      "command": "Зона активных боёв",
+      "rearguard": "Арьергард",
+      "none": "Не участвует во фракционной войне",
+      "note": "Тип фронта рассчитан по тому, кто занимает систему и с кем она соединена звёздными вратами; в игре он может отличаться."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "Занявшая сторона впереди на 50 и более",
+        "occupier": "Занявшая сторона впереди",
+        "even": "Поровну",
+        "attacker": "Противник впереди",
+        "attackerFar": "Противник впереди на 50 и более"
+      }
+    },
     "campaign": {
       "tcu_defense": "Защита TCU",
       "ihub_defense": "Защита узла суверенитета",
@@ -269,6 +288,20 @@
         "plasma": "Плазменная",
         "shattered": "Расколотая",
         "scorched": "Выжженная бесплодная"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "Прыжки (за час)",
@@ -349,9 +382,11 @@
       "sovereignty": "Суверенитет",
       "incursions": "Вторжения",
       "factionWarfare": "Фракционные войны",
+      "advantage": "Преимущество",
       "sovCampaigns": "Кампании за суверенитет",
       "industry": "Индекс стоимости производства",
       "planetTypes": "Типы планет",
+      "ores": "Руда в поясах астероидов",
       "marketPrices": "Рыночные цены",
       "npcDay": "Потери NPC за 24 часа",
       "sovChanges": "Изменения суверенитета",
@@ -423,6 +458,11 @@
       "none": "Планет нет.",
       "openPi": "Открыть в планетарной промышленности",
       "noColony": "Здесь нет планет для колонизации."
+    },
+    "ore": {
+      "none": "В поясах астероидов нет руды.",
+      "failed": "Не удалось загрузить данные о руде.",
+      "note": "Количество взято из постоянных настроек игрового клиента, это не текущий остаток. Сигнатуры, аномалии, ледяные пояса и лунная руда не учитываются."
     },
     "menu": {
       "center": "Центрировать",
@@ -607,6 +647,7 @@
       "insurgency": "Мятежи",
       "services": "Услуги станций",
       "planets": "Планеты",
+      "ore": "Руда",
       "space": "Система",
       "statistics": "Статистика",
       "industry": "Индекс стоимости производства",

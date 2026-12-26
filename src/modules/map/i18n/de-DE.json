@@ -22,6 +22,8 @@
       "killTrend": "Abschusstrend",
       "stations": "NPC-Stationen",
       "warzone": "Status der Kriegszone",
+      "fronts": "Fronttyp (abgeleitet)",
+      "advantage": "Vorteil",
       "factions": "Imperien und Piratenfraktionen",
       "sovGain": "Gewonnene Souveränität",
       "avoid": "Gemiedene Systeme",
@@ -211,6 +213,23 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Dunkel: nicht umkämpft"
     },
+    "front": {
+      "frontline": "Kriegsfront",
+      "command": "Zweitfront",
+      "rearguard": "Drittfront",
+      "none": "Kein System des Fraktionskriegs",
+      "note": "Der Fronttyp ist aus Besatzer und Sternentor-Verbindungen abgeleitet und kann vom Spiel abweichen."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "Besatzer führt mit 50 oder mehr",
+        "occupier": "Besatzer führt",
+        "even": "Ausgeglichen",
+        "attacker": "Gegner führt",
+        "attackerFar": "Gegner führt mit 50 oder mehr"
+      }
+    },
     "campaign": {
       "tcu_defense": "TCU-Verteidigung",
       "ihub_defense": "Souveränitätsknoten-Verteidigung",
@@ -269,6 +288,20 @@
         "plasma": "Plasma",
         "shattered": "Zerborsten",
         "scorched": "Verbrannt karg"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "Sprünge (letzte Stunde)",
@@ -349,9 +382,11 @@
       "sovereignty": "Souveränität",
       "incursions": "Einfälle",
       "factionWarfare": "Fraktionskrieg",
+      "advantage": "Vorteil",
       "sovCampaigns": "Souveränitätskampagnen",
       "industry": "Industriekostenindex",
       "planetTypes": "Planetentypen",
+      "ores": "Erz in Asteroidengürteln",
       "marketPrices": "Marktpreise",
       "npcDay": "NPC-Verluste, letzte 24 Stunden",
       "sovChanges": "Souveränitätswechsel",
@@ -423,6 +458,11 @@
       "none": "Keine Planeten.",
       "openPi": "In der Planetenindustrie öffnen",
       "noColony": "Kein Planet hier kann kolonisiert werden."
+    },
+    "ore": {
+      "none": "In den Asteroidengürteln gibt es kein Erz.",
+      "failed": "Die Erzdaten konnten nicht geladen werden.",
+      "note": "Die Mengen stammen aus der festen Konfiguration des Spielclients, nicht aus dem aktuellen Bestand. Signaturen, Anomalien, Eisgürtel und Monderz sind nicht enthalten."
     },
     "menu": {
       "center": "Zentrieren",
@@ -607,6 +647,7 @@
       "insurgency": "Aufstände",
       "services": "Stationsdienste",
       "planets": "Planeten",
+      "ore": "Erz",
       "space": "System",
       "statistics": "Statistik",
       "industry": "Industriekostenindex",
