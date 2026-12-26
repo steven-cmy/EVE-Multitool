@@ -319,7 +319,8 @@
       "groupAll": "Grouper toutes les armes",
       "ungroupAll": "Dégrouper toutes les armes",
       "allSameType": "Tous de ce type ({count})",
-      "showInfo": "Afficher les infos"
+      "showInfo": "Afficher les infos",
+      "fillSlots": "Remplir les emplacements vides ({count})"
     },
     "browser": {
       "hullsTab": "Coques et équipements",
@@ -390,7 +391,8 @@
       "removeItem": "Objet de soute retiré",
       "moveItem": "Objet de soute déplacé",
       "removeCharge": "Retirer les munitions",
-      "weaponGroups": "Groupes d’armes"
+      "weaponGroups": "Groupes d’armes",
+      "fillSlots": "Remplir les emplacements"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"

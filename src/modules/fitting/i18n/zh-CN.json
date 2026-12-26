@@ -319,7 +319,8 @@
       "groupAll": "全部分组",
       "ungroupAll": "取消全部分组",
       "allSameType": "全部同型（{count}）",
-      "showInfo": "查看详情"
+      "showInfo": "查看详情",
+      "fillSlots": "填满空槽（{count}）"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -390,7 +391,8 @@
       "removeItem": "删除舱内物品",
       "moveItem": "移动舱内物品",
       "removeCharge": "卸下弹药",
-      "weaponGroups": "武器分组"
+      "weaponGroups": "武器分组",
+      "fillSlots": "填满空槽"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"

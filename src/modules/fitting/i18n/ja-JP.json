@@ -319,7 +319,8 @@
       "groupAll": "全兵器をグループ化",
       "ungroupAll": "全兵器のグループを解除",
       "allSameType": "同じ種類すべて（{count}）",
-      "showInfo": "情報を表示"
+      "showInfo": "情報を表示",
+      "fillSlots": "空きスロットを埋める（{count}）"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
@@ -390,7 +391,8 @@
       "removeItem": "ベイのアイテムを削除",
       "moveItem": "ベイのアイテムを移動",
       "removeCharge": "弾薬を外す",
-      "weaponGroups": "武器グループ"
+      "weaponGroups": "武器グループ",
+      "fillSlots": "空きスロットを埋める"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"

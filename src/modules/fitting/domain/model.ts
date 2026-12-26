@@ -1,4 +1,6 @@
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
+
+export type { FitItem };
 import { NO_EXPORT_DETAILS, mutatedValues, type ExportDetails } from './exportDetails';
 import { formatMutation } from './mutation';
 
@@ -28,8 +30,7 @@ export function itemsOf(fit: Fit, kind: RackKind): FitItem[] {
   return fit.items
     .filter((item) => item.slot.type === kind)
     .sort(
-      (a, b) =>
-        ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0),
+      (a, b) => ('index' in a.slot ? a.slot.index : 0) - ('index' in b.slot ? b.slot.index : 0),
     );
 }
 
@@ -296,9 +297,7 @@ export function cargoStacks(fit: Fit): { typeID: number; quantity: number }[] {
 
 /** 把物品放进货柜（同类型合并），用于卸下脑插/增效剂 */
 export function moveItemToCargo(fit: Fit, typeID: number, quantity = 1): Fit {
-  const existing = fit.items.find(
-    (item) => item.slot.type === 'cargo' && item.type_id === typeID,
-  );
+  const existing = fit.items.find((item) => item.slot.type === 'cargo' && item.type_id === typeID);
   if (existing) {
     return withItems(
       fit,

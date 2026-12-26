@@ -124,16 +124,20 @@ export function useFitPlace(deps: FitPlaceDeps) {
   };
 
   /** 放置前用引擎校验船体/槽位/改装件限制；resource/skill 只警告不阻断 */
+  const violationsOf = async (candidate: EsfFit): Promise<Violation[]> => {
+    const result = await getEngineClient().calculate({
+      fit: JSON.parse(
+        JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value)),
+      ) as EsfFit,
+      skills: { ...skillStore.skills },
+      validate: true,
+    });
+    return (result.violations ?? []) as Violation[];
+  };
+
   const validateCandidate = async (candidate: EsfFit): Promise<Violation | undefined> => {
     try {
-      const result = await getEngineClient().calculate({
-        fit: JSON.parse(
-          JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value)),
-        ) as EsfFit,
-        skills: { ...skillStore.skills },
-        validate: true,
-      });
-      return blockingViolation((result.violations ?? []) as Violation[]);
+      return blockingViolation(await violationsOf(candidate));
     } catch {
       return undefined;
     }
@@ -238,6 +242,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
     onShip,
     isCore,
     slotKindOf,
+    violationsOf,
     validateCandidate,
     moduleCandidate,
     placeModule,

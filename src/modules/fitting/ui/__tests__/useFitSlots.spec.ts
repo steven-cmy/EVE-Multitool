@@ -70,6 +70,8 @@ const setup = (chargeTypes: number[] = []) => {
     browserShip: computed(() => ({ typeID: 587, groupID: 25 })),
     typeName: (id: number) => `type ${id}`,
     mutationOptions: () => [],
+    counts: computed(() => ({ high: 0, medium: 4, low: 0, rig: 0, subsystem: 0, service: 0 })),
+    violationsOf: async () => [],
     chargeModules: ref(chargeTypes.map((typeID) => ({ typeID, groups: [83], moduleName: '' }))),
   } as unknown as FitSlotsDeps;
   return { api: useFitSlots(deps), menu, similar };
@@ -91,6 +93,13 @@ describe('右键菜单', () => {
     expect(keys(api.menuOptions.value)).toContain('similar');
     await done;
     expect(similar.value.map((entry) => entry.typeID)).toEqual([20, 40]);
+  });
+
+  it('有空槽能装时列出填满空槽', async () => {
+    const { api } = setup();
+    await api.onMenuSlot('medium', 0, click);
+    await flushPromises();
+    expect(keys(api.menuOptions.value)).toContain('fill');
   });
 
   it('状态收进子菜单', () => {

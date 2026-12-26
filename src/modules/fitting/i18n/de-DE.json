@@ -319,7 +319,8 @@
       "groupAll": "Alle Waffen gruppieren",
       "ungroupAll": "Gruppierung aller Waffen aufheben",
       "allSameType": "Alle dieses Typs ({count})",
-      "showInfo": "Info anzeigen"
+      "showInfo": "Info anzeigen",
+      "fillSlots": "Leere Slots füllen ({count})"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -390,7 +391,8 @@
       "removeItem": "Gegenstand entfernt",
       "moveItem": "Gegenstand verschoben",
       "removeCharge": "Munition entfernen",
-      "weaponGroups": "Waffengruppen"
+      "weaponGroups": "Waffengruppen",
+      "fillSlots": "Leere Slots füllen"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
