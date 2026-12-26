@@ -22,7 +22,7 @@ import { UnsupportedError } from '../unsupported';
 import { type BodyData, type BodyLayer, type BodyLook, meshOf } from './bodyApi';
 import { OrbitView } from './OrbitView';
 import { FlareSprites, flareSize, visibleShare } from './flare';
-import { air, airTop, PLANET_SHADERS, type PlanetContext, SUN } from './planet';
+import { air, airColor, airTop, PLANET_SHADERS, type PlanetContext, SUN } from './planet';
 import { BLACK, type LayerContext, levelsOf, WHITE } from './shading';
 import { HALO, STAR_SHADERS } from './star';
 
@@ -144,7 +144,8 @@ export class BodyScene extends OrbitView {
     const context: PlanetContext = {
       ...this.contextOf(data),
       heights: (recipe.heights ?? []).map((path) => path ?? undefined),
-      seed: ((look.seed ?? 0) % 100) / 100,
+      seed: look.seed ?? 0,
+      air: airColor(recipe.layers.find(({ shader }) => shader === 'atmosphere')),
       populated: Boolean(look.populated),
     };
     this.addFlare(data, context);
