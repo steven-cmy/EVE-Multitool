@@ -114,6 +114,7 @@
                   {{ i18n.t('fitting.panel.repair') }} · {{ repairLabel }} ▾
                 </button>
               </n-dropdown>
+              <img class="stats-icon" :src="clientArtUrl(REPAIR_ICON[repairLayer])" alt="" />
               <button type="button" class="stats-repair-value num" @click="repairEhp = !repairEhp">
                 {{ repairText }}
               </button>
@@ -124,8 +125,9 @@
               v-for="damageType in DAMAGE_TYPES"
               :key="damageType.key"
               :class="`is-${damageType.key}`"
+              :title="i18n.t(`fitting.conditions.${damageType.key}`)"
             >
-              {{ damageType.label }}
+              <img class="stats-icon" :src="clientArtUrl(`${damageType.key}resistance`)" alt="" />
             </span>
           </div>
         </div>
@@ -133,6 +135,7 @@
         <template v-if="group.key === 'defense'">
           <div v-for="layer in layers" :key="layer.key" class="stats-layer">
             <div class="stats-cell">
+              <img class="stats-icon" :src="clientArtUrl(layer.art)" alt="" />
               <span class="stats-label">{{ layer.label }}</span>
               <span class="stats-value num">{{ layer.hp }}</span>
               <span v-if="layer.extra" class="stats-extra num">{{ layer.extra }}</span>
@@ -160,6 +163,7 @@
             :class="{ 'is-wide': row.wide }"
             :title="row.hint"
           >
+            <img v-if="ROW_ICON[row.key]" class="stats-icon" :src="clientArtUrl(ROW_ICON[row.key]!)" alt="" />
             <span class="stats-label">{{ row.label }}</span>
             <span class="stats-value num" :class="{ 'is-danger': row.danger }">
               <SensorIcon v-if="row.sensor" :type="row.sensor" />
@@ -206,6 +210,7 @@ import {
   type SecurityLevel,
 } from '@/modules/fitting/ui/useConditions';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
+import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import { resistance } from '@/modules/fitting/domain/format';
 import { dominantRepairLayer, type RepairLayer } from '@/modules/fitting/domain/repair';
 import {
@@ -237,11 +242,33 @@ const toggle = (key: string) => {
 };
 
 const DAMAGE_TYPES = [
-  { key: 'em', label: 'EM' },
-  { key: 'thermal', label: 'TH' },
-  { key: 'kinetic', label: 'KI' },
-  { key: 'explosive', label: 'EX' },
+  { key: 'em' },
+  { key: 'thermal' },
+  { key: 'kinetic' },
+  { key: 'explosive' },
 ] as const;
+
+/** 属性名前面的客户端图标；没有对应图标的行只有文字 */
+const ROW_ICON: Record<string, string> = {
+  weaponDps: 'turretdps',
+  droneDps: 'dronedps',
+  volley: 'alphastrike',
+  scanRes: 'scanresolution',
+  signature: 'signatureradius',
+  maxTargets: 'maximumlockedtargets',
+  mass: 'mass',
+  inertia: 'inertiamodifier',
+  warp: 'warpspeed',
+  align: 'aligntime',
+  bandwidth: 'bandwidth',
+};
+
+const REPAIR_ICON: Record<RepairLayer, string> = {
+  shield: 'shieldboostrate',
+  armor: 'armorrepairrate',
+  hull: 'hullrepairrate',
+  passiveShield: 'passiveshieldrecharge',
+};
 
 const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 
@@ -362,6 +389,7 @@ const resists = (layer: 'shield' | 'armor' | 'hull') =>
 const layers = computed(() => [
   {
     key: 'shield',
+    art: 'shieldhp',
     label: i18n.t('fitting.stats.shield'),
     hp: `${wholeNumber(props.stats.shieldHp)} hp`,
     extra: '',
@@ -369,6 +397,7 @@ const layers = computed(() => [
   },
   {
     key: 'armor',
+    art: 'armorhp',
     label: i18n.t('fitting.stats.armor'),
     hp: `${wholeNumber(props.stats.armorHp)} hp`,
     extra: '',
@@ -376,6 +405,7 @@ const layers = computed(() => [
   },
   {
     key: 'hull',
+    art: 'structurehp',
     label: i18n.t('fitting.stats.hull'),
     hp: `${wholeNumber(props.stats.hullHp)} hp`,
     extra: '',
@@ -747,6 +777,7 @@ const groups = computed<Group[]>(() => {
 .stats-cell {
   display: flex;
   flex-wrap: wrap;
+  align-content: flex-start;
   align-items: baseline;
   gap: var(--s3);
   min-width: 0;
@@ -755,6 +786,14 @@ const groups = computed<Group[]>(() => {
 
 .stats-cell.is-wide {
   grid-column: 1 / -1;
+}
+
+.stats-icon {
+  flex: none;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -2px;
 }
 
 .stats-label {

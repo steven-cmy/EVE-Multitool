@@ -169,7 +169,8 @@
                 class="fw-violations"
                 :aria-label="i18n.t('fitting.editor.violations')"
               >
-                <span aria-hidden="true">⚠</span> {{ groupedViolations.length }}
+                <img class="fw-violations-art" :src="clientArtUrl('warninggroup')" alt="" />
+                {{ groupedViolations.length }}
               </button>
             </template>
             <div class="fw-violation-list">
@@ -332,7 +333,8 @@
               :data-bay="chip.key"
             >
               <button type="button" class="fw-bay" @click="toggleBay(chip.key)">
-                <span class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
+                <img v-if="chip.art" class="fw-bay-art" :src="clientArtUrl(chip.art)" alt="" />
+                <span v-else class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
                 <span class="num">{{ chip.value }}</span>
               </button>
 
@@ -779,6 +781,7 @@ import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
 import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
+import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
 import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
 import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
@@ -1961,6 +1964,18 @@ onBeforeUnmount(() => {
 .fw-view-toggle:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.fw-bay-art {
+  width: 20px;
+  height: 20px;
+  margin: -3px -2px;
+}
+
+.fw-violations-art {
+  width: 18px;
+  height: 18px;
+  margin-bottom: -4px;
 }
 
 .fw-violations {

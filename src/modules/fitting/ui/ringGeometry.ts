@@ -69,8 +69,8 @@ export const RING = {
   /** 最外圈：资源弧和硬点所在的环 */
   OUTER_IN: 0.955,
   OUTER_OUT: 1,
-  /** 资源弧刻度的角距（度），每 5 个一根长刻度 */
-  TICK_PITCH: 0.9,
+  /** 资源弧刻度的角距（度），每 10 个一根长刻度；和客户端 fittingbase_overlay 一致 */
+  TICK_PITCH: 1.125,
   /** 硬点图标大小、点直径、点之间的间隙、图标到第一个点的间隙 */
   HP_ICON: 0.046,
   HP_DOT: 0.03,
@@ -123,6 +123,47 @@ export const tileRadius = (): number => tileShape().radius;
 
 /** 环带内沿：格子内弧再往里 BAND_MARGIN */
 export const bandInner = (): number => tileShape().inner - RING.BAND_MARGIN;
+
+/** 客户端槽位贴图（64 像素，格子本身宽 42、高 44）上的尺寸，按格子比例换算 */
+const TEX_W = 42;
+const TEX_H = 44;
+
+/**
+ * 装备格里的两种记号（客户端 slotpassive / slotactive），坐标同 annularSector：
+ * 被动时四角的斜角小块，开启和超载时内弧中间的梯形。
+ */
+export function tileMarks(shape: TileShape, scale = 1): { corners: string[]; tab: string } {
+  const x = (px: number) => (px / TEX_W) * shape.span;
+  const y = (px: number) => (px / TEX_H) * (shape.outer - shape.inner);
+  const p = (angle: number, r: number) => {
+    const t = (angle * Math.PI) / 180;
+    return `${(r * Math.sin(t) * scale).toFixed(3)} ${(-r * Math.cos(t) * scale).toFixed(3)}`;
+  };
+  const quad = (points: [number, number][]) => `M ${points.map(([a, r]) => p(a, r)).join(' L ')} Z`;
+  const half = shape.span / 2;
+  const corners = [-1, 1].flatMap((side) =>
+    [
+      { r: shape.outer - y(2.5), toward: -1 },
+      { r: shape.inner + y(2.5), toward: 1 },
+    ].map(({ r, toward }) => {
+      const edge = side * (half - x(2.5));
+      return quad([
+        [edge, r],
+        [edge - side * x(8), r],
+        [edge - side * x(5), r + toward * y(3)],
+        [edge, r + toward * y(3)],
+      ]);
+    }),
+  );
+  const base = shape.inner + y(1);
+  const tab = quad([
+    [-x(11.5), base],
+    [-x(7), base + y(5)],
+    [x(7), base + y(5)],
+    [x(11.5), base],
+  ]);
+  return { corners, tab };
+}
 
 /** 扇环路径：以 (0,0) 为圆心、正上方 0° 顺时针，角度 a0 → a1，半径 r0 → r1，坐标乘 scale */
 export function annularSector(a0: number, a1: number, r0: number, r1: number, scale = 1): string {
@@ -228,9 +269,8 @@ export function gaugeArc(key: GaugeKey): { from: number; to: number } {
     case 'cpu':
       return { from: (AXIS.medium + AXIS.low) / 2, to: AXIS.low };
     case 'calibration': {
-      // 覆盖 3 个改装件位置（改装件最多 3 个），各外扩半个角距
-      const half = tilePitch() / 2;
-      return { from: leftPosition(0) + half, to: leftPosition(2) - half };
+      // 客户端刻度图上的角度（fittingbase_overlay），覆盖 3 个改装件位置
+      return { from: 312.85, to: 282.47 };
     }
   }
 }
