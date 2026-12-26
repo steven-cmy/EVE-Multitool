@@ -204,7 +204,7 @@ npm ci --prefix scripts/model-preview
 npm run dev
 ```
 
-没装解码库时不显示这个标签。模型和贴图由开发服务器从 CCP 资源服务器下载，缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。正式构建里没有这个功能，混进去会让构建失败。
+没装解码库时不显示这个标签。模型、贴图、星云背景和默认徽标由开发服务器从 CCP 资源服务器下载，缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。正式构建里没有这个功能，混进去会让构建失败。
 
 ### 生产构建
 

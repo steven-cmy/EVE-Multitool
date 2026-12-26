@@ -52,8 +52,8 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
-import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
-import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from './mapPointer';
+import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
+import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { displaySecurity } from '@/shared/route/security';
 import { arcPoints } from './arc';
 import { mapSecurityColor } from './splitNull';

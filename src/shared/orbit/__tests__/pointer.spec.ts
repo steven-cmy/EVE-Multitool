@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { attachMapPointer } from '../mapPointer';
+import { attachMapPointer } from '../pointer';
 
 let canvas: HTMLElement;
 let detach: () => void;

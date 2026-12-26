@@ -6,17 +6,12 @@
  */
 import {
   AdditiveBlending,
-  CanvasTexture,
-  Color,
   DataTexture,
   DoubleSide,
-  GreaterDepth,
-  LessEqualDepth,
   Matrix4,
   MeshStandardMaterial,
   Quaternion,
   ShaderMaterial,
-  SRGBColorSpace,
   type Texture,
   Vector3,
   Vector4,
@@ -216,9 +211,9 @@ surfaceRoughness = clamp(texture2D(tRoughness, at).r, 0.12, 1.0);
 }
 
 /** 航行灯：按配方闪烁。平时是最小尺寸，每次闪 0.2 秒：前 0.05 秒升到最大，再落回 */
-export const lightMaterial = (): ShaderMaterial =>
+export const lightMaterial = (time: { value: number }): ShaderMaterial =>
   new ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uPixels: { value: 1 } },
+    uniforms: { uTime: time, uPixels: { value: 1 } },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
@@ -255,102 +250,91 @@ void main() {
   });
 
 export type MarkKind = 'killmark' | 'corporation' | 'alliance';
-export const MARK_COLORS: Record<MarkKind, string> = {
-  killmark: '#ff7a45',
-  corporation: '#4fc3f7',
-  alliance: '#ffd54f',
-};
 
-/** 占位图：击杀标记画成计数划，徽标画成盾形 */
-export function markTexture(kind: MarkKind): CanvasTexture {
-  const canvas = document.createElement('canvas');
-  // 击杀标记是横条，约 3:1
-  const [w, h] = kind === 'killmark' ? [768, 256] : [256, 256];
-  canvas.width = w;
-  canvas.height = h;
-  const pen = canvas.getContext('2d')!;
-  pen.strokeStyle = '#fff';
-  pen.lineJoin = 'round';
-  pen.lineCap = 'round';
-  pen.lineWidth = 14;
-  pen.strokeRect(7, 7, w - 14, h - 14);
-  pen.beginPath();
-  if (kind === 'killmark') {
-    for (const left of [120, 440]) {
-      for (let i = 0; i < 4; i++) {
-        pen.moveTo(left + i * 52, 64);
-        pen.lineTo(left + i * 52, 192);
-      }
-      pen.moveTo(left - 34, 176);
-      pen.lineTo(left + 190, 80);
-    }
-  } else {
-    pen.moveTo(128, 50);
-    pen.lineTo(194, 74);
-    pen.quadraticCurveTo(194, 168, 128, 208);
-    pen.quadraticCurveTo(62, 168, 62, 74);
-    pen.closePath();
-    if (kind === 'alliance') {
-      pen.moveTo(128, 50);
-      pen.lineTo(128, 208);
-      pen.moveTo(64, 116);
-      pen.lineTo(192, 116);
-    }
-  }
-  pen.stroke();
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
-  return texture;
+/** 每种标记一起变化的量 */
+export interface MarkUniforms {
+  /** 平时是 1，按“查看位置”后亮一下 */
+  boost: { value: number };
 }
 
+const OVER_HULL = {
+  transparent: true,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -4,
+  polygonOffsetUnits: -4,
+};
+
 /**
- * 位置高亮。贴在船体上的（击杀标记）按贴花盒子取坐标，单独的面片（徽标）用自己的贴图坐标。
- * `hidden` 只画被船体挡住的部分，淡一些。
+ * 击杀标记。一条分三行九列，三行依次是贴图里从小到大的三种图标，代表 1、10、100 次击杀；
+ * 每行亮几个就是那一位的数字，最多 999。排列方式按贴图和贴花的比例推出来的，着色器没有公开。
  */
-export function markMaterial(
-  kind: MarkKind,
-  map: Texture,
-  hidden: boolean,
-  decal?: HullDecal,
+export function killmarkMaterial(
+  decal: HullDecal,
+  texture: TextureLookup,
+  kills: { value: number },
+  { boost }: MarkUniforms,
 ): ShaderMaterial {
   return new ShaderMaterial({
+    ...OVER_HULL,
     uniforms: {
-      uColor: { value: new Color(MARK_COLORS[kind]) },
-      uAlpha: { value: hidden ? 0.3 : 1 },
-      tMark: { value: map },
-      uToBox: decal ? toBox(decal) : { value: new Matrix4() },
+      uColor: { value: vec(decal.glow ?? [1, 1, 1]) },
+      uKills: kills,
+      uBoost: boost,
+      tMark: { value: texture(decal.textures.transparency) ?? blank('transparency') },
+      uToBox: toBox(decal),
     },
-    defines: decal ? { IN_BOX: '' } : {},
-    transparent: true,
-    depthWrite: false,
-    depthFunc: hidden ? GreaterDepth : LessEqualDepth,
-    side: DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
     vertexShader: /* glsl */ `
-varying vec2 vUv;
 ${BOX_VERTEX.head}
 void main() {
-  vUv = uv;
   ${BOX_VERTEX.body}
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`,
     fragmentShader: /* glsl */ `
 uniform vec3 uColor;
-uniform float uAlpha;
+uniform float uKills, uBoost;
 uniform sampler2D tMark;
-varying vec2 vUv;
 ${BOX_FRAGMENT}
 void main() {
-  vec2 at = vUv;
-  #ifdef IN_BOX
-    if (outsideBox()) discard;
-    at = boxUv();
-  #endif
-  float ink = texture2D(tMark, at).a;
-  gl_FragColor = vec4(uColor, mix(0.4, 1.0, ink) * uAlpha);
+  if (outsideBox()) discard;
+  vec2 at = boxUv() * vec2(9.0, 1.0);
+  float row = min(floor(at.y * 3.0), 2.0);
+  float digit = mod(floor(uKills / pow(10.0, row) + 0.001), 10.0);
+  if (floor(at.x) >= digit) discard;
+  float ink = textureGrad(tMark, vec2(fract(at.x), at.y), dFdx(at), dFdy(at)).r;
+  gl_FragColor = vec4(uColor * 4.0 * uBoost, ink);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+}
+
+/** 军团和联盟徽标：面片上直接显示徽标图。`mirrored` 是从面片背面看的，左右翻转 */
+export function logoMaterial(
+  map: { value: Texture | null },
+  mirrored: boolean,
+  { boost }: MarkUniforms,
+): ShaderMaterial {
+  return new ShaderMaterial({
+    ...OVER_HULL,
+    side: DoubleSide,
+    uniforms: { tLogo: map, uBoost: boost, uMirrored: { value: mirrored } },
+    vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform sampler2D tLogo;
+uniform float uBoost;
+uniform bool uMirrored;
+varying vec2 vUv;
+void main() {
+  // 贴图第一行在上面
+  vec4 logo = texture2D(tLogo, vec2(uMirrored ? 1.0 - vUv.x : vUv.x, 1.0 - vUv.y));
+  gl_FragColor = vec4(pow(logo.rgb, vec3(2.2)) * 1.3 * uBoost, logo.a);
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
   });

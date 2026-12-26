@@ -439,7 +439,7 @@ import LayoutPanel from './LayoutPanel.vue';
 import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
-import type { ClickKeys } from './mapPointer';
+import type { ClickKeys } from '@/shared/orbit/pointer';
 import { StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { mapMemory, useMapMemory } from './mapMemory';
 import MapHeader from './MapHeader.vue';

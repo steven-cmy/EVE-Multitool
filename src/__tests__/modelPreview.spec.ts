@@ -27,7 +27,7 @@ const hull = {
   decalSets: [
     {
       items: [
-        { name: 'kill', usage: 1, ...surface },
+        { name: 'kill', usage: 1, glowColorType: 7, ...surface },
         { name: 'logo', usage: 6, ...surface },
         { name: 'number', ...surface, textures: [texture('DecalTransparencyMap', 't.dds')] },
         { name: 'hole', usage: 2, ...surface },
@@ -41,6 +41,12 @@ const hull = {
     { items: [{ position: [1, 2, 3], colorType: 7, intensity: 2, blinkRate: 0 }, {}] },
     { visibilityGroup: 'police', items: [{}] },
   ],
+  booster: {
+    items: [
+      { transform: [1, 2, 3], atlasIndex0: 3 },
+      { transform: [4], hasTrail: false },
+    ],
+  },
   bannerSets: [
     {
       banners: [
@@ -53,14 +59,55 @@ const hull = {
   ],
 };
 
+const race = {
+  booster: {
+    shape0: { color: [15, 8, 5, 0] },
+    glowScale: 10,
+    trailColor: [9, 6, 3, 1],
+    shapeAtlasResPath: 'res:/shape.dds',
+    shapeAtlasCount: 8,
+  },
+};
+const logos = { corporation: 'res:/corp.dds', alliance: 'res:/alliance.dds' };
+
 describe('3D 预览的配方', () => {
-  const recipe = buildRecipe(hull, faction, {
+  const materials = {
     a: {
       parameters: [
         { name: 'DiffuseColor', value: [0.1, 0.2, 0.3, 1] },
         { name: 'Gloss', value: [0.7, 0, 0, 0] },
       ],
     },
+  };
+  const recipe = buildRecipe(hull, faction, materials, { race, nebula: 'm02', logos });
+
+  it('引擎：位置来自船体，颜色来自种族；没有喷口的船不画', () => {
+    expect(recipe.engines).toMatchObject({
+      nozzles: [
+        { transform: [1, 2, 3], shape: 3, trail: true },
+        { transform: [4], shape: 0, trail: false },
+      ],
+      plume: [
+        [15, 8, 5],
+        [0, 0, 0],
+      ],
+      glow: { size: 10 },
+      trail: [9, 6, 3],
+      shapes: 'res:/shape.dds',
+      shapeCount: 8,
+    });
+    const still = buildRecipe({ ...hull, booster: undefined }, faction, materials, {
+      race,
+      nebula: 'm02',
+      logos,
+    });
+    expect(still.engines).toBeUndefined();
+  });
+
+  it('带上星云背景、默认徽标和击杀标记的颜色', () => {
+    expect(recipe.sky).toBe('res:/dx9/scene/universe/m02_cube_lowdetail.dds');
+    expect(recipe.logos).toEqual(logos);
+    expect(recipe.decals[0]!.glow).toEqual([0.5, 0, 0]);
   });
 
   it('分区没写的材质用主分区的', () => {

@@ -99,15 +99,18 @@
       "preview": "Vorschau"
     },
     "preview": {
-      "label": "3D-Modell von {name}: Ziehen zum Drehen, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen",
-      "note": "Ziehen zum Drehen, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen. Das Modell stammt aus dem EVE-Client. Materialien und Beleuchtung sind angenähert und weichen vom Spiel ab. Platzhalter zeigen, wo Abschussmarkierungen und Logos sitzen.",
+      "label": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt, Doppelklick setzt zurück",
+      "note": "Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt dorthin, Doppelklick setzt zurück. Modell, Texturen und Nebel stammen aus dem EVE-Client. Materialien, Beleuchtung und Triebwerksspuren sind angenähert und weichen vom Spiel ab. Die Logos gehören zu Corporation und Allianz des aktiven Charakters; sonst werden die Standardlogos gezeigt. Die Zahl der Abschussmarkierungen ist ein Beispiel und lässt sich ändern.",
       "killmark": "Abschussmarkierungen",
+      "kills": "Anzahl der Abschüsse",
       "corporation": "Corporationlogo",
       "alliance": "Allianzlogo",
+      "engines": "Triebwerksspuren",
+      "sky": "Nebelhintergrund",
       "find": "Position zeigen ({count})",
       "next": "Nächste ({index}/{count})",
-      "unsupported": "Dieser Browser oder diese Grafikkarte kann das 3D-Modell nicht anzeigen. Stattdessen wird das offizielle Bild gezeigt.",
-      "failed": "Das 3D-Modell konnte nicht geladen werden. Stattdessen wird das offizielle Bild gezeigt: {error}"
+      "unsupported": "Dieser Browser oder diese Grafikkarte kann das 3D-Modell nicht anzeigen.",
+      "failed": "Das 3D-Modell konnte nicht geladen werden: {error}"
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",

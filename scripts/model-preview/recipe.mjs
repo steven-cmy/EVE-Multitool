@@ -55,6 +55,30 @@ const rgb = (value) => [value?.[0] ?? 0, value?.[1] ?? 0, value?.[2] ?? 0];
 
 const colorOf = (faction, type) => rgb(faction.colorSet?.[COLOR_TYPES[type ?? 0]]);
 
+/** 引擎喷口和尾焰。喷口的位置、大小在船体配方里，颜色在种族配方里 */
+function enginesOf(hull, race) {
+  const booster = race?.booster;
+  const nozzles = hull.booster?.items ?? [];
+  if (!booster || nozzles.length === 0) return undefined;
+  return {
+    nozzles: nozzles.map((item) => ({
+      transform: Array.from(item.transform),
+      shape: item.atlasIndex0 ?? 0,
+      trail: item.hasTrail ?? true,
+    })),
+    plume: [rgb(booster.shape0?.color), rgb(booster.shape1?.color)],
+    glow: { color: rgb(booster.glowColor), size: booster.glowScale ?? 1 },
+    halo: {
+      color: rgb(booster.haloColor),
+      width: booster.haloScaleX ?? 1,
+      height: booster.haloScaleY ?? 1,
+    },
+    trail: rgb(booster.trailColor),
+    shapes: booster.shapeAtlasResPath,
+    shapeCount: booster.shapeAtlasCount ?? 1,
+  };
+}
+
 /** 贴图列表 → { 名称: 路径 }；名称去掉 Map 后缀和贴花的 Decal 前缀 */
 const texturesOf = (list) =>
   Object.fromEntries(
@@ -110,8 +134,9 @@ const decalIndices = (decal) => {
  * @param hull 船体配方
  * @param faction 势力配方
  * @param materials 材质名称 → 材质配方
+ * @param scene 种族配方、星云名称和默认徽标
  */
-export function buildRecipe(hull, faction, materials) {
+export function buildRecipe(hull, faction, materials, { race, nebula, logos }) {
   const groups = visibleGroups(faction);
   const shown = (sets) => (sets ?? []).filter((set) => groups.has(set.visibilityGroup ?? ''));
   const decals = shown(hull.decalSets)
@@ -129,6 +154,7 @@ export function buildRecipe(hull, faction, materials) {
         scaling: decal.scaling ?? [1, 1, 1],
         textures: texturesOf(kind === 'logo' ? logo?.textures : decal.textures),
         indices: decalIndices(decal),
+        ...(kind === 'killmark' && { glow: colorOf(faction, decal.glowColorType) }),
       };
     })
     .filter((decal) => decal.indices.length > 0);
@@ -162,6 +188,10 @@ export function buildRecipe(hull, faction, materials) {
         minScale: item.minScale ?? 1,
         maxScale: item.maxScale ?? 10,
       })),
+    engines: enginesOf(hull, race),
+    // 完整的一张 25 MB，用 1.5 MB 的低清版
+    sky: `res:/dx9/scene/universe/${nebula}_cube_lowdetail.dds`,
+    logos,
     banners: shown(hull.bannerSets)
       .flatMap((set) => set.banners ?? [])
       .filter((banner) => BANNER_KIND[banner.usage ?? 3])

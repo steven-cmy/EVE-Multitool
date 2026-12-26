@@ -99,15 +99,18 @@
       "preview": "Aperçu"
     },
     "preview": {
-      "label": "Modèle 3D de {name} : glisser pour tourner, molette pour zoomer, double-clic pour réinitialiser",
-      "note": "Glissez pour tourner, utilisez la molette pour zoomer, double-cliquez pour réinitialiser. Le modèle provient du client EVE. Les matériaux et l’éclairage sont approximatifs et diffèrent du jeu. Des repères indiquent l’emplacement des marques de victoire et des logos.",
+      "label": "Modèle 3D de {name} : glisser avec le bouton gauche pour tourner, avec le droit pour déplacer, molette pour zoomer, clic sur la coque pour déplacer le point de vue, double-clic pour réinitialiser",
+      "note": "Glissez avec le bouton gauche pour tourner et avec le droit pour déplacer, utilisez la molette pour zoomer, cliquez sur la coque pour y placer le point de vue, double-cliquez pour réinitialiser. Le modèle, les textures et la nébuleuse proviennent du client EVE. Les matériaux, l’éclairage et les traînées sont approximatifs et diffèrent du jeu. Les logos sont ceux de la corporation et de l’alliance du personnage actif ou, à défaut, les logos par défaut. Le nombre de marques de victoire est un exemple et peut être modifié.",
       "killmark": "Marques de victoire",
+      "kills": "Nombre de victoires",
       "corporation": "Logo de la corporation",
       "alliance": "Logo de l’alliance",
+      "engines": "Traînées des moteurs",
+      "sky": "Nébuleuse en arrière-plan",
       "find": "Voir l’emplacement ({count})",
       "next": "Suivant ({index}/{count})",
-      "unsupported": "Ce navigateur ou cette carte graphique ne peut pas afficher le modèle 3D. L’image officielle est affichée à la place.",
-      "failed": "Le modèle 3D n’a pas pu être chargé. L’image officielle est affichée à la place : {error}"
+      "unsupported": "Ce navigateur ou cette carte graphique ne peut pas afficher le modèle 3D.",
+      "failed": "Le modèle 3D n’a pas pu être chargé : {error}"
     },
     "usage": {
       "empty": "Rien trouvé pour cet objet.",
