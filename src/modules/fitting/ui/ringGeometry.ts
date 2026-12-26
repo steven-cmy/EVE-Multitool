@@ -53,6 +53,8 @@ export const RING = {
   /** 弹药小格：高度和到格子外沿的间隙 */
   AMMO_H: 0.017,
   AMMO_GAP: 0.006,
+  /** 相邻子系统格之间的间隙（比其他槽位宽） */
+  SUB_GAP: 0.052,
   /** 模式按钮所在一圈：按 FRAME 大小算离轨道外沿的位置 */
   FRAME: 0.135,
   FRAME_MARGIN: 0.02,
@@ -247,7 +249,12 @@ export function placeSlot(
       const angle =
         rack === 'rig'
           ? leftPosition(index)
-          : leftRemainder(index, counts.subsystem ?? 0, rigCount, tilePitch());
+          : leftRemainder(
+              index,
+              counts.subsystem ?? 0,
+              rigCount,
+              pitch(RING.TILE_W, RING.SUB_GAP, tileRadius()),
+            );
       return { angle, radius: tileRadius(), turn: angle, iconTurn: -angle };
     }
     case 'service': {

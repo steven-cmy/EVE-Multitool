@@ -595,7 +595,7 @@ describe('槽位组记号', () => {
     const { wrapper } = await open();
     wrapper.findComponent({ name: 'SlotRing' }).vm.$emit('rack-filter', 'high');
     await flushPromises();
-    expect(wrapper.findComponent({ name: 'ModuleBrowser' }).attributes('slotfilter')).toBe('high');
+    expect(wrapper.findComponent({ name: 'ModuleBrowser' }).attributes('slot-filter')).toBe('high');
   });
 
   it('右键菜单对整组生效，算一步撤销', async () => {
@@ -609,7 +609,7 @@ describe('槽位组记号', () => {
     wrapper.findComponent(NDropdown).vm.$emit('select', 'state:offline');
     await flushPromises();
     expect(states()).toEqual(['offline', 'offline']);
-    window.dispatchEvent(
+    document.body.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }),
     );
     await flushPromises();
