@@ -136,9 +136,9 @@
     "sources": {
       "sde": "Datos estáticos: objetos, planos, atributos, sistemas y cuerpos celestes",
       "esi": "Órdenes de mercado, precios, soberanía, actividad de sistemas y, tras iniciar sesión, los datos de tu personaje",
-      "website": "Corrupción y supresión de las insurgencias; el backend las lee periódicamente del sitio web oficial",
+      "website": "Corrupción y supresión de las insurgencias, y ventaja en la guerra de facciones; el backend las lee periódicamente del sitio web oficial",
       "images": "Imágenes de personajes, corporaciones, alianzas y naves",
-      "client": "Modelos, texturas y efectos de la vista previa en 3D; el backend los reenvía desde el servidor de recursos de CCP",
+      "client": "Modelos, texturas y efectos de la vista previa en 3D; el backend los reenvía desde el servidor de recursos de CCP; posición de los puntos de referencia y mena de los cinturones de asteroides en el mapa estelar",
       "zkill": "Killmails y valores en ISK para informes de batalla, inteligencia y mapas",
       "everef": "Historial de mercado, contratos públicos, estructuras públicas, órdenes de todas las regiones y archivo de killmails",
       "evewho": "Listas de miembros y registros de entradas y salidas de corporaciones",
@@ -320,7 +320,19 @@
     "rampancyDataDump": "Volcado de datos de descontrol",
     "reactions": "Reacciones",
     "miningLaserOptimization": "Mejora de láser minero",
-    "miningLaserEfficiency": "Eficiencia de láser minero"
+    "miningLaserEfficiency": "Eficiencia de láser minero",
+    "veldspar": "Veldspar",
+    "scordite": "Escordita",
+    "pyroxeres": "Piroxeno",
+    "plagioclase": "Plagioclasa",
+    "omber": "Ómber",
+    "kernite": "Kernita",
+    "jaspet": "Jaspetita",
+    "hemorphite": "Hemorfita",
+    "hedbergite": "Hedbergita",
+    "bistot": "Bistotina",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxita"
   },
   "waypoint": {
     "send": "Enviar ruta al juego",

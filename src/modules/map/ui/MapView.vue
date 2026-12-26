@@ -405,6 +405,7 @@ import {
   shownRegions,
 } from '../domain/mapLabels';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
+import { frontsOf } from '../domain/frontlines';
 import { allowsBubbles } from '../domain/insurgency';
 import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
@@ -1005,6 +1006,7 @@ const coloringData = computed<ColoringData>(() => {
           ? pirateNames.value
           : undefined,
     insurgency: insurgency.systems.value,
+    fronts: coloring.value.id === 'fronts' ? fronts.value : undefined,
     splitNull: splitNull.value,
     camps: coloring.value.id === 'camps' ? campColors.value : undefined,
     values,
@@ -1012,6 +1014,10 @@ const coloringData = computed<ColoringData>(() => {
       ? killScale(ranked(values), positive.length ? Math.min(...positive) : 1)
       : killScale(kills && coloring.value.id === 'kills' ? ranked(kills) : []),
   };
+});
+const fronts = computed(() => {
+  const war = sourceValues.value.factionWarfare;
+  return war && graph.value && frontsOf(war, graph.value);
 });
 /** 正在入侵的海盗势力 */
 const pirateNames = computed<ReadonlyMap<number, string>>(() => {
@@ -1795,7 +1801,7 @@ watch(entityDays, () => coloringID.value === 'entity' && void loadEntity());
 /** 信息里各组功能要的数据；主权一直要 */
 const DETAIL_SOURCES: Partial<Record<ModeGroupID, SourceKey[]>> = {
   statistics: ['kills', 'jumps'],
-  militia: ['factionWarfare'],
+  militia: ['factionWarfare', 'advantage'],
   conflict: ['incursions'],
   sovereignty: ['sovCampaigns', 'skyhooks'],
 };

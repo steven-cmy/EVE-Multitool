@@ -37,3 +37,25 @@ it('地标按自己的坐标放，二维位置按附近的星系推算，同名�
   ]);
   expect(regions).toEqual([[10000001, { en: 'text' }]]);
 });
+
+it('有客户端里的二维坐标就直接用，没有的照旧推算', () => {
+  const collector = createLandmarksCollector();
+  collector.addSystem({
+    solarSystemID: 30000001,
+    name: { en: 'S0' },
+    position: at(0, 0, 0),
+    position2D: flat(0, 0),
+  });
+  for (const landmarkID of [1, 2]) {
+    collector.addLandmark({
+      landmarkID,
+      name: { en: `L${landmarkID}` },
+      description: { en: '' },
+      position: at(1, 0, 1),
+    });
+  }
+  const guess = collector.finish().landmarks.map((row) => row.slice(4, 6));
+  const { landmarks } = collector.finish(new Map([[1, [-20 * LY, 25 * LY]]]));
+  expect(landmarks.map((row) => row.slice(4, 6))).toEqual([[-20000, 25000], guess[1]]);
+  expect(landmarks.map((row) => row[10])).toEqual([0, 1]);
+});

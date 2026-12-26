@@ -1,10 +1,10 @@
+import { ORE_KEYS } from './ores';
 import { STATION_SERVICES } from '@/shared/route/universe';
 
 /**
  * 图下方的筛选栏：分组、顺序和选项照游戏里的新星图（2026-12 的客户端）。
  *
  * 游戏里有、这里没放的：ESI 和 SDE 都没有数据。
- * - 矿石一组全部；
  * - 诱导力场、超新星风暴、赏金修正、干扰；太空中和停靠的平均人数；近 24 小时开工的工业任务；
  * - DED 报告、EDENCOM 堡垒、两种小胜星系、SARO 黑站；去过的星系。
  */
@@ -21,6 +21,7 @@ export const MODE_GROUPS = [
   'insurgency',
   'services',
   'planets',
+  'ore',
   'space',
   'statistics',
   'industry',
@@ -51,6 +52,8 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     item('militiaShips', '1'),
     item('militiaShips', '24'),
     item('warzone'),
+    item('fronts'),
+    item('advantage'),
   ],
   insurgency: [item('insurgencies'), item('corruption'), item('suppression')],
   services: STATION_SERVICES.map((service) => item('services', service)),
@@ -66,6 +69,7 @@ export const MODES: Readonly<Record<ModeGroupID, readonly ModeItem[]>> = {
     'shattered',
     'scorched',
   ].map((key) => item('planetTypes', key)),
+  ore: ORE_KEYS.map((key) => item('ore', key)),
   space: [item('starColor'), item('security'), item('region'), item('stations')],
   statistics: [
     item('activity', 'jumps'),

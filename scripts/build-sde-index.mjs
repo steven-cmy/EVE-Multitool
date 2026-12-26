@@ -24,6 +24,7 @@ import { createStarbasesCollector } from './starbases.mjs';
 import { buildNpcNames } from './npcNames.mjs';
 import { createVariationsCollector } from './typeVariations.mjs';
 import { createModelsCollector, MODEL_LIST_TABLES } from './modelLists.mjs';
+import { openClient, oreRows, readBelts, readLandmarks } from './clientMap.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -44,6 +45,11 @@ const POSITIONS_2D_OUT_FILE = path.join(OUT_DIR, 'system-positions-2d.json');
 const MAP_OUT_FILE = path.join(OUT_DIR, 'map-universe.json');
 const LANDMARKS_OUT_FILE = path.join(OUT_DIR, 'map-landmarks.json');
 const REGION_DESCRIPTIONS_OUT_FILE = path.join(OUT_DIR, 'region-descriptions.json');
+/** 小行星带的矿石：每个星系的合计，和每条带的明细（较大，选中小行星带才下载） */
+const ORE_OUT_FILE = path.join(OUT_DIR, 'map-ore.json');
+const BELTS_OUT_FILE = path.join(OUT_DIR, 'belt-ores.json');
+/** 上一份索引：客户端数据取不到时沿用里面的 */
+const PREVIOUS_DIR = process.env.SDE_PREVIOUS_DIR || OUT_DIR;
 /** 跳跃引擎距离（光年）属性，和「跳跃引擎校正」技能每级的百分比加成属性 */
 const ATTRIBUTE_JUMP_RANGE = 867;
 const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
@@ -758,9 +764,22 @@ console.log(
   `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
 );
 
+// 客户端数据取不到时照常生成其余的：地标改为推算，矿石沿用上一份
+const clientFailed = (what) => (error) => {
+  console.warn(`[sde:index] ${what} not read from the client: ${error.message}`);
+  return undefined;
+};
+const client = await openClient(info.buildNumber).catch(clientFailed('files'));
+const [landmarkSpots, belts] = client
+  ? await Promise.all([
+      readLandmarks(client).catch(clientFailed('landmark positions')),
+      readBelts(client).catch(clientFailed('belt ores')),
+    ])
+  : [];
+
 // 地标在星图画好后下载；星域简介较大，看星系详情时才下载
 await readJsonl('landmarks', (record) => landmarksCollector.addLandmark(record));
-const { landmarks, regions: regionDescriptions } = landmarksCollector.finish();
+const { landmarks, regions: regionDescriptions } = landmarksCollector.finish(landmarkSpots);
 fs.writeFileSync(
   LANDMARKS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, landmarks }),
@@ -772,6 +791,33 @@ fs.writeFileSync(
 console.log(
   `[sde:index] wrote ${LANDMARKS_OUT_FILE} (${landmarks.length} landmarks) and ${REGION_DESCRIPTIONS_OUT_FILE} (${regionDescriptions.length} regions)`,
 );
+
+// 矿石的两份写 client（客户端版本），不写 release：沿用的旧数据属于更早的版本。没有数据时 client 是 0
+const ores = { systems: [], belts: [] };
+if (belts) {
+  const beltSystems = new Map();
+  await readJsonl('mapAsteroidBelts', (record) =>
+    beltSystems.set(record.asteroidBeltID, record.solarSystemID),
+  );
+  Object.assign(ores, oreRows(belts, beltSystems, publishedGroup));
+}
+for (const [file, key] of [
+  [ORE_OUT_FILE, 'systems'],
+  [BELTS_OUT_FILE, 'belts'],
+]) {
+  let content = { client: info.buildNumber, generatedAt, [key]: ores[key] };
+  if (!ores[key].length) {
+    try {
+      content = JSON.parse(fs.readFileSync(path.join(PREVIOUS_DIR, path.basename(file)), 'utf8'));
+    } catch {
+      content = { client: 0, generatedAt, [key]: [] };
+    }
+  }
+  fs.writeFileSync(file, JSON.stringify(content));
+  console.log(
+    `[sde:index] wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB, client ${content.client}, ${content[key].length} ${key})`,
+  );
+}
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
 const wormholes = wormholesCollector.finish();

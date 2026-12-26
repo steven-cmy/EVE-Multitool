@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
+  currentDir,
   dailyMinute,
   fetchLatestRelease,
   generatorVersion,
@@ -31,7 +32,7 @@ const ctx = {
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log,
   latest: () => fetchLatestRelease(base),
-  run: ({ outDir }) => runGenerator({ script, base, outDir }),
+  run: ({ outDir }) => runGenerator({ script, base, outDir, previousDir: currentDir(volume) }),
 };
 
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));

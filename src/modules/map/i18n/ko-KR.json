@@ -22,6 +22,8 @@
       "killTrend": "격침 추세",
       "stations": "NPC 정거장 수",
       "warzone": "전쟁 지역 현황",
+      "fronts": "전선 유형(추정)",
+      "advantage": "승기",
       "factions": "제국 및 해적 팩션",
       "sovGain": "획득한 소버린티",
       "avoid": "회피 항성계",
@@ -211,6 +213,27 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "어두운 색: 분쟁 없음"
     },
+    "front": {
+      "frontline": "전방 기지",
+      "command": "지휘본부",
+      "rearguard": "후방 기지",
+      "none": "진영 전쟁 성계 아님",
+      "note": "전선 유형은 점령 세력과 스타게이트 연결 관계로 추정한 것으로, 게임과 다를 수 있습니다."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "점령 측이 50 이상 우세",
+        "occupier": "점령 측 우세",
+        "even": "동률",
+        "attacker": "상대 측 우세",
+        "attackerFar": "상대 측이 50 이상 우세"
+      },
+      "by": {
+        "occupier": "점령 측이 {value} 우세",
+        "attacker": "상대 측이 {value} 우세"
+      }
+    },
     "campaign": {
       "tcu_defense": "TCU 방어",
       "ihub_defense": "점령 허브 방어",
@@ -269,6 +292,20 @@
         "plasma": "플라즈마",
         "shattered": "조각남",
         "scorched": "화염 사막"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "점프 (최근 1시간)",
@@ -349,9 +386,11 @@
       "sovereignty": "주권",
       "incursions": "침공",
       "factionWarfare": "진영 전쟁",
+      "advantage": "승기",
       "sovCampaigns": "점령 캠페인",
       "industry": "산업 비용 지수",
       "planetTypes": "행성 유형",
+      "ores": "소행성 벨트 광석",
       "marketPrices": "시장 가격",
       "npcDay": "최근 24시간 NPC 손실",
       "sovChanges": "소버린티 변경",
@@ -423,6 +462,11 @@
       "none": "행성이 없습니다.",
       "openPi": "행성 개발 도구에서 열기",
       "noColony": "정착할 수 있는 행성이 없습니다."
+    },
+    "ore": {
+      "none": "소행성 벨트에 광석이 없습니다.",
+      "failed": "광석 데이터를 불러오지 못했습니다.",
+      "note": "수량은 게임 클라이언트의 고정 설정값이며 현재 남은 양이 아닙니다. 시그니처, 어노말리, 얼음 벨트, 위성 광석은 포함되지 않습니다."
     },
     "menu": {
       "center": "가운데로",
@@ -607,6 +651,7 @@
       "insurgency": "반란",
       "services": "정거장 서비스",
       "planets": "행성",
+      "ore": "광석",
       "space": "항성계",
       "statistics": "통계",
       "industry": "산업 비용 지수",

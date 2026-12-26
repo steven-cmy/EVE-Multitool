@@ -22,6 +22,8 @@
       "killTrend": "Kill trend",
       "stations": "NPC stations",
       "warzone": "Warzone status",
+      "fronts": "Front type (derived)",
+      "advantage": "Advantage",
       "factions": "Empire & pirate factions",
       "sovGain": "Sovereignty gain",
       "avoid": "Avoidance systems",
@@ -211,6 +213,27 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Dark: uncontested"
     },
+    "front": {
+      "frontline": "Frontline",
+      "command": "Command operations",
+      "rearguard": "Rearguard",
+      "none": "Not a faction warfare system",
+      "note": "The front type is derived from the occupier and the stargate connections, and may differ from the game."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "Occupier leads by 50 or more",
+        "occupier": "Occupier leads",
+        "even": "Even",
+        "attacker": "Opponent leads",
+        "attackerFar": "Opponent leads by 50 or more"
+      },
+      "by": {
+        "occupier": "Occupier leads by {value}",
+        "attacker": "Opponent leads by {value}"
+      }
+    },
     "campaign": {
       "tcu_defense": "TCU defense",
       "ihub_defense": "Sov hub defense",
@@ -269,6 +292,20 @@
         "plasma": "Plasma",
         "shattered": "Shattered",
         "scorched": "Scorched barren"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "Jumps (last hour)",
@@ -349,9 +386,11 @@
       "sovereignty": "Sovereignty",
       "incursions": "Incursions",
       "factionWarfare": "Faction warfare",
+      "advantage": "Advantage",
       "sovCampaigns": "Sovereignty campaigns",
       "industry": "Industry cost index",
       "planetTypes": "Planet types",
+      "ores": "Asteroid belt ore",
       "marketPrices": "Market prices",
       "npcDay": "NPC losses, last 24 hours",
       "sovChanges": "Sovereignty changes",
@@ -423,6 +462,11 @@
       "none": "No planets.",
       "openPi": "Open in planetary industry",
       "noColony": "No planet here can be colonised."
+    },
+    "ore": {
+      "none": "There is no ore in the asteroid belts.",
+      "failed": "The ore data could not be loaded.",
+      "note": "Counts come from the fixed setup in the game client, not what is left right now. Signatures, anomalies, ice belts and moon ore are not included."
     },
     "menu": {
       "center": "Center",
@@ -607,6 +651,7 @@
       "insurgency": "Insurgencies",
       "services": "Station services",
       "planets": "Planets",
+      "ore": "Ore",
       "space": "System",
       "statistics": "Statistics",
       "industry": "Industry cost index",

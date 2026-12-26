@@ -114,7 +114,15 @@
           {{ $t('map.camp.updated', { minutes: insurgencyAge }) }}
         </p>
       </template>
+      <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
+      <OreStats
+        v-if="shows('ore')"
+        kind="system"
+        :id="system.id"
+        :lang="lang"
+        :untitled="!!mode"
+      />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
           $t('map.detail.openBattleReport')
@@ -132,6 +140,8 @@ import EntityLink from '@/shared/entity/EntityLink.vue';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { formatCompactPrice } from '@/shared/price/format';
+import { advantageSides } from '../domain/advantage';
+import { enemyOf, frontsOf } from '../domain/frontlines';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
@@ -154,6 +164,7 @@ import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import GameIcon from './GameIcon.vue';
 import LoreText from './LoreText.vue';
+import OreStats from './OreStats.vue';
 import PlanetStats from './PlanetStats.vue';
 import RecentKills from './RecentKills.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -261,6 +272,12 @@ const factionName = (id: number) =>
 
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
+const fronts = computed(
+  () => props.sources?.factionWarfare && frontsOf(props.sources.factionWarfare, props.graph),
+);
+const front = computed(() =>
+  shows('militia') ? fronts.value?.get(props.systemId ?? 0) : undefined,
+);
 /** 名称解析好一批就加一 */
 const resolved = ref(0);
 /** 记录到的主权变更，只列最近几条 */
@@ -354,6 +371,21 @@ const rows = computed<[string, string][]>(() => {
           threshold: fw.threshold,
         }),
     );
+    if (fw) {
+      add(t('map.color.fronts'), front.value && t(`map.front.${front.value}`));
+      const advantage = s.advantage?.get(id);
+      const sides = advantage && advantageSides(advantage, fw);
+      add(
+        t('map.color.advantage'),
+        sides &&
+          t('map.advantage.value', {
+            occupier: factionName(fw.occupier),
+            own: sides.occupier,
+            attacker: factionName(enemyOf(fw.occupier) ?? 0),
+            other: sides.attacker,
+          }),
+      );
+    }
   }
   if (shows('sovereignty')) {
     const sov = s.sovereignty?.get(id);
@@ -418,7 +450,7 @@ const holderChanges = computed(() => {
   }));
 });
 /** 这一组有没有可写的 */
-const extra = computed(() => rows.value.length > 0 || holderChanges.value.length > 0 || shows('planets') || shows('statistics'));
+const extra = computed(() => rows.value.length > 0 || holderChanges.value.length > 0 || shows('planets') || shows('ore') || shows('statistics'));
 
 const constellation = computed(
   () => props.universe.constellations.get(system.value?.constellationID ?? 0)?.name,

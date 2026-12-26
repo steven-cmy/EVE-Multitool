@@ -22,6 +22,8 @@
       "killTrend": "Tendencia de bajas",
       "stations": "Estaciones NPC",
       "warzone": "Estado de la zona de guerra",
+      "fronts": "Tipo de frente (deducido)",
+      "advantage": "Ventaja",
       "factions": "Imperios y facciones piratas",
       "sovGain": "Soberanía ganada",
       "avoid": "Sistemas que evitar",
@@ -211,6 +213,27 @@
       "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Oscuro: sin disputa"
     },
+    "front": {
+      "frontline": "Primera línea",
+      "command": "Operaciones de mando",
+      "rearguard": "Retaguardia",
+      "none": "No es un sistema de guerra de facciones",
+      "note": "El tipo de frente se deduce del ocupante y de las conexiones por portal estelar, y puede diferir del juego."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "El ocupante gana por 50 o más",
+        "occupier": "El ocupante va por delante",
+        "even": "Empate",
+        "attacker": "El rival va por delante",
+        "attackerFar": "El rival gana por 50 o más"
+      },
+      "by": {
+        "occupier": "El ocupante gana por {value}",
+        "attacker": "El rival gana por {value}"
+      }
+    },
     "campaign": {
       "tcu_defense": "Defensa de TCU",
       "ihub_defense": "Defensa del nodo de soberanía",
@@ -269,6 +292,20 @@
         "plasma": "Plasma",
         "shattered": "Destrozado",
         "scorched": "Baldío calcinado"
+      },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
       },
       "activity": {
         "jumps": "Saltos (última hora)",
@@ -349,9 +386,11 @@
       "sovereignty": "Soberanía",
       "incursions": "Incursiones",
       "factionWarfare": "Guerra de facciones",
+      "advantage": "Ventaja",
       "sovCampaigns": "Campañas de soberanía",
       "industry": "Índice de coste industrial",
       "planetTypes": "Tipos de planeta",
+      "ores": "Mena de los cinturones de asteroides",
       "marketPrices": "Precios de mercado",
       "npcDay": "Pérdidas de NPC, últimas 24 horas",
       "sovChanges": "Cambios de soberanía",
@@ -423,6 +462,11 @@
       "none": "Sin planetas.",
       "openPi": "Abrir en industria planetaria",
       "noColony": "Ningún planeta de aquí se puede colonizar."
+    },
+    "ore": {
+      "none": "No hay mena en los cinturones de asteroides.",
+      "failed": "No se han podido cargar los datos de mena.",
+      "note": "Las cantidades proceden de la configuración fija del cliente del juego, no de lo que queda ahora. No se incluyen firmas, anomalías, cinturones de hielo ni mena lunar."
     },
     "menu": {
       "center": "Centrar",
@@ -607,6 +651,7 @@
       "insurgency": "Insurgencias",
       "services": "Servicios de estación",
       "planets": "Planetas",
+      "ore": "Mena",
       "space": "Sistema",
       "statistics": "Estadísticas",
       "industry": "Índice de coste industrial",

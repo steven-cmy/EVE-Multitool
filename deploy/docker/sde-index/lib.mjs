@@ -25,6 +25,8 @@ export const FILES = [
   'map-character.json',
   'map-landmarks.json',
   'region-descriptions.json',
+  'map-ore.json',
+  'belt-ores.json',
   'wormholes.json',
   'starbases.json',
   'npc-names.json',
@@ -110,10 +112,10 @@ export const generatorVersion = (script) => {
 };
 
 /** 用真正的生成脚本生成；退出码非 0 抛错。 */
-export const runGenerator = ({ script, base, outDir }) =>
+export const runGenerator = ({ script, base, outDir, previousDir = '' }) =>
   new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [script], {
-      env: { ...process.env, SDE_BASE: base, SDE_OUT_DIR: outDir },
+      env: { ...process.env, SDE_BASE: base, SDE_OUT_DIR: outDir, SDE_PREVIOUS_DIR: previousDir },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let tail = '';
@@ -218,8 +220,10 @@ export const checkOnce = async (ctx) => {
   const status = readStatus(ctx.volume);
   // 新版本的生成器多出文件（例如 rigs.json）时，旧的 current 不齐，即使 release 没变也要重新生成
   const complete = FILES.every((name) => fs.existsSync(path.join(currentDir(ctx.volume), name)));
+  // 上次没取到客户端数据，也没有更早的可以沿用：每次检查都再试
+  const hasOres = readJson(path.join(currentDir(ctx.volume), 'map-ore.json'))?.client !== 0;
   const sameGenerator = status?.generator === ctx.generator;
-  if (status && status.release === latest && sameGenerator && currentTarget(ctx.volume) && complete) {
+  if (status && status.release === latest && sameGenerator && currentTarget(ctx.volume) && complete && hasOres) {
     recordCheck(ctx);
     ctx.log(`sde release ${latest} unchanged`);
     return 'unchanged';
