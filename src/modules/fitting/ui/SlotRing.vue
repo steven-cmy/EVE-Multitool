@@ -33,7 +33,7 @@
       <defs>
         <!-- 黑圈内沿的浅色细线：取 fittingbase_basecircle 形状的边（含四处缺口） -->
         <filter id="ring-edge" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse">
-          <feMorphology in="SourceAlpha" operator="erode" radius="0.35" result="inner" />
+          <feMorphology in="SourceAlpha" operator="erode" radius="0.45" result="inner" />
           <feComposite in="SourceAlpha" in2="inner" operator="out" result="edge" />
           <feFlood flood-color="#c8d4dc" flood-opacity="0.24" />
           <feComposite in2="edge" operator="in" />
@@ -127,7 +127,7 @@
           :y1="tick.y1"
           :x2="tick.x2"
           :y2="tick.y2"
-          :class="{ 'is-lit': tick.lit, 'is-long': tick.long }"
+          :class="{ 'is-lit': tick.lit, 'is-long': tick.long, 'is-origin': tick.origin }"
         />
         <path
           v-if="gauge.change"
@@ -188,11 +188,11 @@
       @pointercancel="cancelMarkPress"
     >
       <!-- 照游戏截图描的四段弧；朝向本组的那一段更亮 -->
-      <svg viewBox="-10 -10 20 20" aria-hidden="true">
-        <path d="M-4-7.6Q0-9 4-7.6" class="mark-high" />
-        <path d="M7.6-4Q9 0 7.6 4" class="mark-medium" />
-        <path d="M4 7.6Q0 9-4 7.6" class="mark-low" />
-        <path d="M-7.6 4Q-9 0-7.6-4" />
+      <svg :viewBox="markBox" aria-hidden="true">
+        <path d="M-4.2-6.3Q0-8.3 4.2-6.3" class="mark-high" />
+        <path d="M6.3-4.2Q8.3 0 6.3 4.2" class="mark-medium" />
+        <path d="M4.2 6.3Q0 8.3-4.2 6.3" class="mark-low" />
+        <path d="M-6.3 4.2Q-8.3 0-6.3-4.2" />
       </svg>
     </button>
 
@@ -271,14 +271,15 @@
               draggable="false"
             />
             <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
-            <img
-              v-if="slot.group"
-              class="slot-group"
-              :src="clientArtUrl(`73_16_${176 + Math.min(slot.group, 8)}`)"
-              :alt="String(slot.group)"
-              draggable="false"
-            />
           </span>
+          <img
+            v-if="slot.group"
+            class="slot-group"
+            :style="tileArt.groupStyle"
+            :src="clientArtUrl(`73_16_${176 + Math.min(slot.group, 8)}`)"
+            :alt="String(slot.group)"
+            draggable="false"
+          />
           <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
           <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
           <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
@@ -458,12 +459,10 @@ import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import {
   RING,
   annularSector,
-  tileIconSize,
   tileShape,
   gaugeArc,
   tileMarks,
   hardpointLayout,
-  hardpointRadius,
   placeSlot,
   rackMarkPlacement,
   polar,
@@ -753,9 +752,8 @@ const modelStyle = {
 };
 
 const GAUGE_KEYS: GaugeKey[] = ['cpu', 'power', 'calibration'];
-const OUT_IN = RING.OUTER_IN * RIM;
-const OUT_OUT = RING.OUTER_OUT * RIM;
-const OUT_SPAN = OUT_OUT - OUT_IN;
+const OUT_IN = RING.GAUGE_IN * RIM;
+const OUT_OUT = RING.GAUGE_OUT * RIM;
 
 /** 环形扇面的 SVG 路径（角度从 a0 顺时针到 a1，a0 < a1） */
 const sector = (a0: number, a1: number, r0: number, r1: number): string => {
@@ -853,11 +851,13 @@ const gaugeArcs = computed(() =>
       const angle = arc.from + (arc.to - arc.from) * at;
       // 校准值弧只在两端用长刻度
       const long = key === 'calibration' ? i === 0 || i === count - 1 : i % 10 === 0;
-      const a = point(angle, OUT_IN + OUT_SPAN * 0.12);
-      const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.92 : 0.62));
+      const a = point(angle, OUT_IN);
+      const b = point(angle, (long ? RING.TICK_LONG : RING.TICK_SHORT) * RIM);
       return {
         i,
         long,
+        // 电网和 CPU 的分界，刻度更粗
+        origin: key !== 'calibration' && i === 0,
         x1: a.x,
         y1: a.y,
         x2: b.x,
@@ -871,7 +871,9 @@ const gaugeArcs = computed(() =>
 
 /** 硬点图标的缩放：图标按客户端的 16 像素格子画，图形宽 14 */
 const hpIconScale = (RING.HP_ICON * RIM) / 14;
-const hpDotR = (RING.HP_DOT * RIM) / 2;
+/** 直径算到描边外沿 */
+const HP_STROKE = 0.2;
+const hpDotR = (RING.HP_DOT * RIM - HP_STROKE) / 2;
 
 const hardpointGroups = computed(() =>
   (['turret', 'launcher'] as const)
@@ -879,12 +881,11 @@ const hardpointGroups = computed(() =>
     .filter((group) => group.gauge && group.gauge.total > 0)
     .map(({ key, gauge }) => {
       const layout = hardpointLayout(key);
-      const r = hardpointRadius() * RIM;
       const dots = Array.from({ length: Math.min(gauge!.total, 8) }, (_, i) => {
-        const { x, y } = point(layout.dot(i), r);
+        const { x, y } = point(layout.dot(i), RING.HP_DOT_R * RIM);
         return { i, x, y, used: i < gauge!.used };
       });
-      return { key, icon: point(layout.icon, r), dots };
+      return { key, icon: point(layout.icon, RING.HP_ICON_R * RIM), dots };
     }),
 );
 
@@ -898,7 +899,7 @@ const K = 100;
 const tileArt = (() => {
   const shape = tileShape();
   const half = shape.span / 2;
-  const border = 0.006;
+  const border = 0.0048;
   const bAngle = (border / shape.radius) * (180 / Math.PI);
   const halfW = Math.max(
     shape.outer * Math.sin((half * Math.PI) / 180),
@@ -914,14 +915,15 @@ const tileArt = (() => {
   // 四角斜角块和开启标记：形状照客户端贴图
   const marks = tileMarks(shape, K);
   // 外侧弹药小格：四段同心圆弧
-  const cellGap = shape.ammoSpan * 0.05;
+  const cellGap = RING.AMMO_SEAM;
   const cellSpan = (shape.ammoSpan - cellGap * (AMMO_CELLS - 1)) / AMMO_CELLS;
   const cells = Array.from({ length: AMMO_CELLS }, (_, n) => {
     const from = -shape.ammoSpan / 2 + n * (cellSpan + cellGap);
     return annularSector(from, from + cellSpan, shape.ammoInner, shape.ammoOuter, K);
   });
   // 装备图标：比格子大，以格子中心为中心，可以超出格子
-  const face = tileIconSize();
+  const face = RING.TILE_ICON;
+  const group = polar(RING.GROUP_TURN, RING.GROUP_R);
   return {
     viewBox,
     width: 2 * halfW,
@@ -946,8 +948,15 @@ const tileArt = (() => {
       right: 'auto',
       bottom: 'auto',
     },
+    groupStyle: {
+      left: `${50 + (group.x / (2 * halfW)) * 100}%`,
+      top: `${50 + ((group.y + shape.radius) / (2 * halfH)) * 100}%`,
+      width: `${(RING.GROUP / (2 * halfW)) * 100}%`,
+    },
   };
 })();
+/** 空槽图标相对装备图标的大小 */
+const emptyIconSize = `${(RING.EMPTY_ICON / RING.TILE_ICON) * 100}%`;
 const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 /** 槽位数量（含模式），给几何计算用 */
@@ -972,6 +981,8 @@ const vacantAngles = computed(() => {
   return angles;
 });
 
+/** 记号按客户端布局像素画，边长 16.5 */
+const markBox = '-8.25 -8.25 16.5 16.5';
 const rackMarks = computed(() =>
   (['high', 'medium', 'low'] as const)
     .filter((rack) => props.counts[rack] > 0)
@@ -981,7 +992,7 @@ const rackMarks = computed(() =>
       return {
         rack,
         label: t(`fitting.slots.${rack === 'medium' ? 'mid' : rack}`),
-        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.072)}%` },
+        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(RING.MARK)}%` },
       };
     }),
 );
@@ -1344,11 +1355,15 @@ const onRingClick = (event: MouseEvent) => {
 
 .ring-gauge line {
   stroke: #2b3135;
-  stroke-width: 0.3;
+  stroke-width: 0.26;
 }
 
 .ring-gauge line.is-long {
-  stroke-width: 0.45;
+  stroke-width: 0.32;
+}
+
+.ring-gauge line.is-origin {
+  stroke-width: 0.6;
 }
 
 .gauge-band {
@@ -1471,7 +1486,7 @@ const onRingClick = (event: MouseEvent) => {
 .hardpoint-dot {
   fill: none;
   stroke: #c9cdd0;
-  stroke-width: 0.3;
+  stroke-width: 0.2;
 }
 
 .hardpoint-dot.is-used {
@@ -1568,7 +1583,7 @@ const onRingClick = (event: MouseEvent) => {
 
 .tile-cell.is-loaded {
   fill: #e9ecee;
-  stroke: #c9ced2;
+  stroke: none;
 }
 
 /* 图标始终正立（抵消格子的旋转） */
@@ -1648,6 +1663,13 @@ const onRingClick = (event: MouseEvent) => {
   white-space: nowrap;
   transform: translateX(-50%) rotate(var(--icon-turn, 0deg));
   pointer-events: none;
+}
+
+/* 有组号时让到另一角 */
+.slot-group ~ .slot-heat {
+  right: 0;
+  left: auto;
+  transform: rotate(var(--icon-turn, 0deg));
 }
 
 /* 下线：底板几乎透明，图标暗淡 */
@@ -1737,7 +1759,14 @@ const onRingClick = (event: MouseEvent) => {
   height: 100%;
   fill: none;
   stroke: #cfd8de;
-  stroke-width: 2;
+  stroke-width: 2.1;
+}
+
+/* 记号本身小，点击范围往外扩一圈 */
+.ring-rack-mark::before {
+  position: absolute;
+  inset: -6px;
+  content: '';
 }
 
 .ring-rack-mark path {
@@ -1831,12 +1860,10 @@ const onRingClick = (event: MouseEvent) => {
   }
 }
 
-.slot-face .slot-group {
+.slot-group {
   position: absolute;
-  left: 14%;
-  bottom: 14%;
-  width: 35%;
   height: auto;
+  transform: translate(-50%, -50%) rotate(var(--icon-turn));
   pointer-events: none;
 }
 
@@ -1866,10 +1893,12 @@ const onRingClick = (event: MouseEvent) => {
 
 .slot-empty-icon {
   position: relative;
-  width: 72%;
-  height: 72%;
+  width: v-bind(emptyIconSize);
+  height: v-bind(emptyIconSize);
   object-fit: contain;
   opacity: 0.35;
+  /* 空槽图标跟着格子转（装备图标保持正立） */
+  transform: rotate(calc(-1 * var(--icon-turn, 0deg)));
   pointer-events: none;
 }
 
