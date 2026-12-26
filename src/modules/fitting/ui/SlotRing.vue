@@ -77,6 +77,8 @@
         :height="geo.base"
         class="ring-base"
       />
+      <!-- 槽位环带：游戏里是半透明的蓝灰色，比外圈黑环亮 -->
+      <circle cx="50" cy="50" :r="geo.band.r" :stroke-width="geo.band.width" class="ring-band" />
 
       <!-- 最外圈：资源弧（电网 / CPU 在右下，校准值在左上）和硬点（左上炮台、右上发射器），规则见 ringGeometry.ts -->
       <g
@@ -587,6 +589,8 @@ const geo = {
   black: (214 / 232) * RIM,
   /** 环底贴图 512 像素，外沿线在半径 232 像素处 */
   base: (512 / 232) * RIM,
+  /** 槽位环带：环底贴图里半径 170 到 214 像素之间 */
+  band: { r: (192 / 232) * RIM, width: (44 / 232) * RIM },
 };
 const baseUrl = clientArtUrl('fittingbase');
 
@@ -895,7 +899,7 @@ const rackMarks = computed(() =>
       return {
         rack,
         label: t(`fitting.slots.${rack === 'medium' ? 'mid' : rack}`),
-        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.085)}%` },
+        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.08)}%` },
       };
     }),
 );
@@ -1068,8 +1072,8 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .ring-model-toggle {
   position: absolute;
-  right: 2%;
-  bottom: 2%;
+  right: 13%;
+  bottom: 1%;
   padding: 2px 8px;
   border: 1px solid var(--line-strong);
   background: none;
@@ -1081,6 +1085,12 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .ring-model-toggle.is-on {
   color: var(--text);
+}
+
+.ring-band {
+  fill: none;
+  stroke: rgba(130, 165, 195, 0.22);
+  pointer-events: none;
 }
 
 /* 全息圆盘的渐变 */
@@ -1485,7 +1495,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 .ring-rack-mark {
   position: absolute;
   aspect-ratio: 1;
-  padding: 1.8%;
+  padding: 0;
   border: 0;
   background: transparent;
   transform: translate(-50%, -50%);
