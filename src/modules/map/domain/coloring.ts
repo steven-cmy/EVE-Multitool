@@ -7,7 +7,7 @@ import { securityColor } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
 import { STATION_SERVICES } from '@/shared/route/universe';
 import { advantageLeads } from './advantage';
-import { FRONTS, type Front } from './frontlines';
+import { bulwarkOf, FRONTS, type Front } from './frontlines';
 import type { SovereigntyChange } from './history';
 import type { SystemInsurgency } from './insurgency';
 import type { SourceKey, SourceValues } from './sources';
@@ -62,8 +62,10 @@ export interface Coloring {
     variant: string,
   ) => ReadonlyMap<number, number> | undefined;
   color: (system: MapSystem, data: ColoringData) => string;
-  /** 图例：[颜色, 文字或 i18n 键]；刻度随数据变的用函数 */
-  legend?: [string, string][] | ((data: ColoringData) => [string, string][]);
+  /** 图例：[颜色（一行可以有几个）, 文字或 i18n 键]；刻度随数据变的用函数 */
+  legend?: [string | string[], string][] | ((data: ColoringData) => [string, string][]);
+  /** 合并时颜色的先后，不写就按图例 */
+  order?: string[];
   /** 图例是随数据变的名单，不是从低到高的刻度 */
   list?: boolean;
 }
@@ -117,10 +119,12 @@ const MILITIAS: Record<string, number> = {
   amarr: 500003,
   gallente: 500004,
 };
-const FRONT_COLORS: Record<Front, string> = {
-  frontline: '#ff4d3d',
-  command: '#ffb02e',
-  rearguard: '#4f8fd0',
+/** 游戏星图的颜色，依次是前线、指挥运作、后方、壁垒 */
+const FRONT_COLORS: Record<number, string[]> = {
+  500003: ['#e1be12', '#9f6b06', '#623a02', '#3c3324'],
+  500001: ['#05d5ec', '#0288b9', '#063f7d', '#182c50'],
+  500004: ['#29f15b', '#00b579', '#006655', '#1c3a38'],
+  500002: ['#ff1c33', '#a70624', '#670f20', '#411b26'],
 };
 /** 占领方领先多少，从多到少；最后一档是对方领先 50 以上 */
 const LEADS: [min: number, color: string, label: string][] = [
@@ -247,9 +251,18 @@ export const COLORINGS: Coloring[] = [
     id: 'fronts',
     merge: 'first',
     needs: ['factionWarfare'],
-    color: (s, { fronts }) => FRONT_COLORS[fronts?.get(s.id) ?? ('' as Front)] ?? DIM,
+    order: FRONTS.flatMap((_, i) => Object.values(FRONT_COLORS).map((colors) => colors[i]!)),
+    color: (s, { fronts, sources }) => {
+      const front = fronts?.get(s.id);
+      const faction = sources.factionWarfare?.get(s.id)?.occupier ?? bulwarkOf(s.id);
+      return (front && FRONT_COLORS[faction ?? 0]?.[FRONTS.indexOf(front)]) || DIM;
+    },
     legend: [
-      ...FRONTS.map((front): [string, string] => [FRONT_COLORS[front], `map.front.${front}`]),
+      [FRONT_COLORS[500003]!, 'map.fw.amarr'],
+      [FRONT_COLORS[500001]!, 'map.fw.caldari'],
+      [FRONT_COLORS[500004]!, 'map.fw.gallente'],
+      [FRONT_COLORS[500002]!, 'map.fw.minmatar'],
+      [[], 'map.front.order'],
       [DIM, 'map.front.none'],
     ],
   },
@@ -564,7 +577,9 @@ export function groupColor(
   }
   if (!tally.size) return DIM;
   if (merge === 'most') return [...tally].sort((a, b) => b[1] - a[1])[0]![0];
-  const order = (typeof legend === 'function' ? legend(data) : (legend ?? [])).map(([c]) => c);
+  const order =
+    coloring.order ??
+    (typeof legend === 'function' ? legend(data) : (legend ?? [])).flatMap(([c]) => c);
   const found = order.filter((color) => tally.has(color));
   return (merge === 'first' ? found[0] : found[found.length - 1]) ?? DIM;
 }

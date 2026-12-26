@@ -8,7 +8,13 @@
     </ul>
     <ul v-if="rows.length" :class="{ scale, long: rows.length > 15 }">
       <li v-for="[color, text] in rows" :key="text">
-        <span class="swatch" :style="{ background: color }" />
+        <span
+          v-for="one in [color].flat()"
+          :key="one"
+          class="swatch"
+          :class="{ joined: Array.isArray(color) }"
+          :style="{ background: one }"
+        />
         {{ text.startsWith('map.') ? $t(text) : text }}
       </li>
     </ul>
@@ -22,7 +28,7 @@ import { CAMP_COLOR, type CAMP_KINDS } from '../domain/camps';
 
 /** 图左下角的图例；数值型的画成一条色条，高的在上 */
 const props = defineProps<{
-  entries: readonly (readonly [color: string, text: string])[];
+  entries: readonly (readonly [color: string | readonly string[], text: string])[];
   scale: boolean;
   camps: readonly (typeof CAMP_KINDS)[number][];
   notes: readonly string[];
@@ -61,6 +67,9 @@ li {
   height: 10px;
   margin-right: var(--s1);
   border-radius: 50%;
+}
+.swatch.joined {
+  margin-right: 2px;
 }
 .scale .swatch {
   height: 18px;

@@ -217,6 +217,8 @@
       "frontline": "Frontline",
       "command": "Command operations",
       "rearguard": "Rearguard",
+      "bulwark": "Bulwark",
+      "order": "Bright to dark: frontline, command operations, rearguard, bulwark",
       "none": "Not a faction warfare system",
       "note": "The front type is derived from the occupier and the stargate connections, and may differ from the game."
     },

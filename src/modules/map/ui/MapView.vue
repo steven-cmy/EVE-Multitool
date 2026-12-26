@@ -1017,7 +1017,7 @@ const coloringData = computed<ColoringData>(() => {
 });
 const fronts = computed(() => {
   const war = sourceValues.value.factionWarfare;
-  return war && graph.value && frontsOf(war, graph.value);
+  return war && graph.value && universe.value && frontsOf(war, graph.value, universe.value.systems);
 });
 /** 正在入侵的海盗势力 */
 const pirateNames = computed<ReadonlyMap<number, string>>(() => {

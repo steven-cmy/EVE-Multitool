@@ -116,13 +116,7 @@
       </template>
       <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
-      <OreStats
-        v-if="shows('ore')"
-        kind="system"
-        :id="system.id"
-        :lang="lang"
-        :untitled="!!mode"
-      />
+      <OreStats v-if="shows('ore')" kind="system" :id="system.id" :lang="lang" :untitled="!!mode" />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
           $t('map.detail.openBattleReport')
@@ -141,7 +135,7 @@ import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames'
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { formatCompactPrice } from '@/shared/price/format';
 import { advantageSides } from '../domain/advantage';
-import { enemyOf, frontsOf } from '../domain/frontlines';
+import { bulwarkOf, enemyOf, frontsOf } from '../domain/frontlines';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
@@ -273,7 +267,9 @@ const factionName = (id: number) =>
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
 const fronts = computed(
-  () => props.sources?.factionWarfare && frontsOf(props.sources.factionWarfare, props.graph),
+  () =>
+    props.sources?.factionWarfare &&
+    frontsOf(props.sources.factionWarfare, props.graph, props.universe.systems),
 );
 const front = computed(() =>
   shows('militia') ? fronts.value?.get(props.systemId ?? 0) : undefined,
@@ -371,6 +367,10 @@ const rows = computed<[string, string][]>(() => {
           threshold: fw.threshold,
         }),
     );
+    const bulwark = !fw && bulwarkOf(id);
+    if (bulwark) {
+      add(t('map.color.fronts'), `${t('map.front.bulwark')} · ${factionName(bulwark)}`);
+    }
     if (fw) {
       add(t('map.color.fronts'), front.value && t(`map.front.${front.value}`));
       const advantage = s.advantage?.get(id);
@@ -450,7 +450,14 @@ const holderChanges = computed(() => {
   }));
 });
 /** 这一组有没有可写的 */
-const extra = computed(() => rows.value.length > 0 || holderChanges.value.length > 0 || shows('planets') || shows('ore') || shows('statistics'));
+const extra = computed(
+  () =>
+    rows.value.length > 0 ||
+    holderChanges.value.length > 0 ||
+    shows('planets') ||
+    shows('ore') ||
+    shows('statistics'),
+);
 
 const constellation = computed(
   () => props.universe.constellations.get(system.value?.constellationID ?? 0)?.name,

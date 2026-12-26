@@ -119,6 +119,9 @@ export function discDetail(
     }
     return numberText(coloring, data).full(value ?? 0, locale);
   }
+  // 图例按势力分行，类型要另写
+  const front = coloring.id === 'fronts' && data.fronts?.get(system.id);
+  if (front) return { key: `map.front.${front}` };
   // 分类的：和它同色的那一条图例
   const { legend } = coloring;
   const color = coloring.color(system, data);
