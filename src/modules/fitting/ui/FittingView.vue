@@ -835,7 +835,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted, onBeforeUnmount, ref } from 'vue';
+import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
