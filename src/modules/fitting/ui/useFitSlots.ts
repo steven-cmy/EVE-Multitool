@@ -48,6 +48,7 @@ import type { DropdownOption } from 'naive-ui';
 import { computed, h, ref, shallowRef } from 'vue';
 import { getImageUrl } from '@/core/images';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+import { useSkillImpact } from '@/modules/fitting/ui/useSkillImpact';
 import { useFitView } from '@/modules/fitting/ui/useFitView';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
@@ -55,7 +56,8 @@ import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitCharges } from '@/modules/fitting/ui/useFitCharges';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 
-export type FitSlotsDeps = Pick<ReturnType<typeof useFitView>, 'weaponTypes'> &
+export type FitSlotsDeps = Pick<ReturnType<typeof useSkillImpact>, 'openSkills'> &
+  Pick<ReturnType<typeof useFitView>, 'weaponTypes'> &
   Pick<
     ReturnType<typeof useFitBase>,
     | 'selected'
@@ -124,6 +126,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
     chargeModules,
     mutationOptions,
     onMutationSelect,
+    openSkills,
   } = deps;
   const slotKeyOf = (slot: { kind: RackKind; index: number }) => `${slot.kind}-${slot.index}`;
 
@@ -891,6 +894,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
       });
     }
     options.push(...mutationOptions(menuTargets()));
+    if (menuSameType.value && !rackMenu.value) {
+      options.push({ label: i18n.t('fitting.skillImpact.title'), key: 'skills' });
+    }
     const same = menuSameType.value ? sameTypeSlots(menu.kind, menu.index).length : 0;
     if (same > items.length) {
       options.push({
@@ -982,6 +988,8 @@ export function useFitSlots(deps: FitSlotsDeps) {
     } else if (key === 'charge:pick') {
       targetSlot.value = selected.value[0];
       openBrowser('charges');
+    } else if (key === 'skills') {
+      openSkills({ kind: menu.kind, index: menu.index });
     } else if (key === 'same-type') {
       selected.value = sameTypeSlots(menu.kind, menu.index);
       await showMenu(menu.kind, menu.index, menu.x, menu.y);

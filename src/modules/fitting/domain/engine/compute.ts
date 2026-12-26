@@ -12,6 +12,7 @@ import {
   overSlots,
   stackKey,
   stripOffline,
+  type RackKind,
 } from '../model';
 import {
   applyActiveDrones,
@@ -30,6 +31,7 @@ import {
 import { capacitorOf } from './capacitorSimulation';
 import { combatProfile, type CombatProfile } from './combat';
 import { correctDps } from './dpsCorrections';
+import { skillImpact, type AffectingSkill } from './skillImpact';
 import { moduleColumns, shipHeat } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
 import { securityBlocked, structureStats } from './structure';
@@ -78,6 +80,8 @@ export interface ComputeInput {
   validate?: boolean;
   /** 另外给出伤害图用的数据 */
   combat?: boolean;
+  /** 另外找出影响这个槽位的装备的技能 */
+  impact?: { slot: { kind: RackKind; index: number }; skillIDs: number[] };
 }
 
 export interface ComputeResult {
@@ -85,6 +89,7 @@ export interface ComputeResult {
   violations: FitViolation[];
   limits: LaunchLimits;
   combat?: CombatProfile;
+  skills?: AffectingSkill[];
 }
 
 const MODULE_RACKS = new Set(['high', 'medium', 'low', 'rig', 'subsystem', 'service']);
@@ -253,6 +258,9 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
     stats,
     violations: [...slotViolations, ...describeViolations(calculation, calculated)],
     limits,
+    ...(input.impact
+      ? { skills: skillImpact(calculated, input.impact.slot, input.impact.skillIDs) }
+      : {}),
     ...(input.combat
       ? {
           combat: combatProfile({

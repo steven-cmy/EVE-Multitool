@@ -667,6 +667,27 @@
       "groups": "Groupes d’armes modifiés",
       "conditions": "Bonus de commandement ou environnement modifiés",
       "more": "{count} de plus"
+    },
+    "skillImpact": {
+      "title": "Compétences concernées",
+      "percent": "Les pourcentages comparent le niveau actuel de chaque compétence au niveau 0.",
+      "hint": "Les niveaux temporaires s’appliquent à tout l’équipement. Ils ne modifient pas les compétences du personnage et ne sont pas enregistrés ; ils sont perdus à la fermeture de l’onglet ou au rechargement de la page.",
+      "changed": "Compétences modifiées temporairement",
+      "reset": "Rétablir",
+      "resetAll": "Tout rétablir",
+      "none": "Aucune compétence n’affecte ce module.",
+      "level": "Niveau",
+      "chip": "Compétences temporaires : {count}",
+      "groups": {
+        "fitting": "Besoins d’équipement",
+        "capacitor": "Capaciteur",
+        "damage": "Dégâts",
+        "rate": "Cadence de tir et durée du cycle",
+        "range": "Portée",
+        "precision": "Précision",
+        "heat": "Surchauffe",
+        "effect": "Effet du module"
+      }
     }
   }
 }

@@ -14,13 +14,13 @@ const STANCES: [RegExp, Stance][] = [
 
 export type FitModesDeps = Pick<
   ReturnType<typeof useFitBase>,
-  'fit' | 'lang' | 'conditions' | 'skillStore'
+  'fit' | 'lang' | 'conditions' | 'skills'
 > &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
   Pick<ReturnType<typeof useFitEngine>, 'recalculate'>;
 
 export function useFitModes(deps: FitModesDeps) {
-  const { fit, lang, conditions, skillStore, updateFit, recalculate } = deps;
+  const { fit, lang, conditions, skills, updateFit, recalculate } = deps;
   /* ---------- T3 驱逐舰模式：Ship Modifiers 分组里以舰船英文名开头的类型 ---------- */
   const SHIP_MODE_GROUP = 1306;
   const shipModeTypes = ref<SdeType[]>([]);
@@ -74,7 +74,7 @@ export function useFitModes(deps: FitModesDeps) {
   );
 
   watch(
-    () => skillStore.skills,
+    skills,
     () => void recalculate(),
     { deep: true },
   );

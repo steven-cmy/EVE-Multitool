@@ -667,6 +667,27 @@
       "groups": "Waffengruppen geändert",
       "conditions": "Kommandoboni oder Umgebung geändert",
       "more": "{count} weitere"
+    },
+    "skillImpact": {
+      "title": "Beeinflussende Skills",
+      "percent": "Die Prozentwerte vergleichen die aktuelle Stufe jedes Skills mit Stufe 0.",
+      "hint": "Temporäre Stufen gelten für die ganze Ausrüstung. Sie ändern die Skills des Charakters nicht und werden nicht gespeichert; beim Schließen des Tabs oder Neuladen der Seite gehen sie verloren.",
+      "changed": "Temporär geänderte Skills",
+      "reset": "Zurücksetzen",
+      "resetAll": "Alle zurücksetzen",
+      "none": "Kein Skill beeinflusst dieses Modul.",
+      "level": "Stufe",
+      "chip": "Temporäre Skills: {count}",
+      "groups": {
+        "fitting": "Ausrüstungsbedarf",
+        "capacitor": "Energiespeicher",
+        "damage": "Schaden",
+        "rate": "Feuerrate und Zykluszeit",
+        "range": "Reichweite",
+        "precision": "Präzision",
+        "heat": "Überhitzung",
+        "effect": "Modulwirkung"
+      }
     }
   }
 }

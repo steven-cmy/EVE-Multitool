@@ -34,7 +34,7 @@ export type FitPlaceDeps = Pick<
   | 'fit'
   | 'selected'
   | 'abyssalTypes'
-  | 'skillStore'
+  | 'skills'
   | 'hasShip'
   | 'flash'
   | 'i18n'
@@ -62,7 +62,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
     fit,
     selected,
     abyssalTypes,
-    skillStore,
+    skills,
     hasShip,
     flash,
     i18n,
@@ -129,7 +129,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
       fit: JSON.parse(
         JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value)),
       ) as EsfFit,
-      skills: { ...skillStore.skills },
+      skills: { ...skills.value },
       validate: true,
     });
     return (result.violations ?? []) as Violation[];
