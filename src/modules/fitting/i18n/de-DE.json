@@ -232,7 +232,6 @@
       "droneAdded": "{name} in den Drohnenhangar gelegt",
       "cannotFit": "Dieser Gegenstand passt in keinen Slot",
       "noFreeSlot": "Kein freier Slot in {slot}",
-      "pickModuleFirst": "Klicke zuerst ein eingebautes Modul an und wähle dann die Munition",
       "removeCharge": "Munition entfernen",
       "chooseCharge": "Munition wählen…",
       "unfit": "Ausbauen",
@@ -316,7 +315,11 @@
         "alreadyLoaded": "Diese Munition ist bereits geladen und bleibt an ihrem Platz",
         "coreInstalled": "Der Quantenkern ist bereits eingebaut",
         "failed": "Daten konnten nicht gelesen werden, der Gegenstand bleibt an seinem Platz"
-      }
+      },
+      "groupAll": "Alle Waffen gruppieren",
+      "ungroupAll": "Gruppierung aller Waffen aufheben",
+      "allSameType": "Alle dieses Typs ({count})",
+      "showInfo": "Info anzeigen"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -330,7 +333,7 @@
       "empty": "Nichts gefunden",
       "chargesFor": "Munition für {module}",
       "chargeModules": "Module mit Munition",
-      "chargeHint": "Wähle ein eingebautes Modul, um passende Munition zu sehen, oder suche nach Namen.",
+      "chargeHint": "Klick auf Munition lädt alle passenden Module; auf ein Modul gezogen lädt nur dieses (eine Waffengruppe gemeinsam).",
       "filterSlot": "Module für {slot}",
       "slotHint": "Mit den aktuellen Filtern passt kein Modul in diesen Slot.",
       "fitsRemaining": "Nur Module zeigen, die in die freien Ressourcen passen",

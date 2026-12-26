@@ -1,4 +1,5 @@
 import { type SdeTypeDogma, getType, getTypeDogma } from '@/core/sde';
+import { groupSlots } from '@/modules/fitting/domain/weaponGroups';
 import { chargeFits, itemAt, setCharge } from '@/modules/fitting/domain/model';
 import { computed, ref, watch } from 'vue';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
@@ -163,14 +164,28 @@ export function useFitCharges(deps: FitChargesDeps) {
 
   const onCharge = (typeID: number) => {
     const slot = primarySelected.value;
+    // 没有指定槽位时装到所有能装的装备上
     if (!slot || !itemAt(fit.value, slot.kind, slot.index)) {
-      flash(i18n.t('fitting.window.pickModuleFirst'));
-      return;
+      void applyChargeToAll(typeID);
+    } else {
+      updateFit((current) =>
+        groupSlots(current, slot.kind, slot.index).reduce(
+          (next, member) => setCharge(next, member.kind, member.index, typeID),
+          current,
+        ),
+      );
     }
-    updateFit((current) => setCharge(current, slot.kind, slot.index, typeID));
     if (mode.value === 'mobile') {
       showBrowser.value = false;
     }
   };
-  return { chargeSpecOf, chargeUsers, applyChargeToAll, groupsOf, chargeContext, chargeModules, onCharge };
+  return {
+    chargeSpecOf,
+    chargeUsers,
+    applyChargeToAll,
+    groupsOf,
+    chargeContext,
+    chargeModules,
+    onCharge,
+  };
 }

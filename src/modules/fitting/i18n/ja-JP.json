@@ -232,7 +232,6 @@
       "droneAdded": "{name}をドローンベイに追加しました",
       "cannotFit": "このアイテムはスロットに装備できません",
       "noFreeSlot": "{slot}に空きがありません",
-      "pickModuleFirst": "先に装備中のモジュールをクリックしてから弾薬を選んでください",
       "removeCharge": "弾薬を外す",
       "chooseCharge": "弾薬を選択…",
       "unfit": "取り外す",
@@ -316,7 +315,11 @@
         "alreadyLoaded": "この弾薬はすでに装填済みのため、元の場所に残します",
         "coreInstalled": "クアンタムコアは設置済みです",
         "failed": "データを読み込めなかったため、元の場所に残します"
-      }
+      },
+      "groupAll": "全兵器をグループ化",
+      "ungroupAll": "全兵器のグループを解除",
+      "allSameType": "同じ種類すべて（{count}）",
+      "showInfo": "情報を表示"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
@@ -330,7 +333,7 @@
       "empty": "見つかりません",
       "chargesFor": "{module}の弾薬",
       "chargeModules": "弾薬を使う装備",
-      "chargeHint": "装備中のモジュールを選ぶと対応する弾薬を表示します。名前でも検索できます。",
+      "chargeHint": "弾薬をクリックすると対応する全モジュールに装填します。1つにドラッグするとそのモジュールだけ（武器グループは全体）に装填します。",
       "filterSlot": "{slot}用のモジュールを表示中",
       "slotHint": "現在のフィルターではこのスロットに合うモジュールがありません。",
       "fitsRemaining": "残りリソースに収まるモジュールのみ表示",

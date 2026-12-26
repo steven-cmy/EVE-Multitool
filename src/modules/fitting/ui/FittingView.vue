@@ -270,7 +270,9 @@
           :names="names"
           :ship-name="typeName(fit.ship.type_id)"
           :empty-labels="emptyLabels"
-          :selected="selected"
+          :target="targetSlot"
+          :group-toggle="groupToggle"
+          :state-titles="stateLabels"
           :gauges="gauges"
           :hardpoints="hardpoints"
           :preview="dragPreview"
@@ -282,7 +284,10 @@
           :heat-loss="heatLoss"
           @mode="onSelectMode"
           @activate="onSlotActivate"
-          @inspect="onSlotInspect"
+          @power="onSlotPower"
+          @unload="onSlotUnload"
+          @unfit-slot="(kind, index) => onListRemove([{ kind, index }])"
+          @toggle-groups="onToggleGroups"
           @rack-filter="onRackFilter"
           @rack-menu="onMenuRack"
           @menu="onMenuSlot"
@@ -291,7 +296,6 @@
           @drop="(kind, index, payload) => dropCore(payload) || onSlotDrop(kind, index, payload)"
           @drop-ring="(payload) => dropCore(payload) || onLooseDrop(payload)"
           @unfit="onUnfitDrop"
-          @clear-selection="clearSelection"
         />
         <FitListView
           v-else-if="mode !== 'mobile' && hasShip"
@@ -302,13 +306,11 @@
           :titles="rackTitles"
           :empty-labels="emptyLabels"
           :state-labels="stateLabels"
-          :selected="selected"
           :invalid="invalidSlots"
           :invalid-label="i18n.t('fitting.window.invalidAbyssal')"
           :modules="stats?.modules"
           :heat-loss="heatLoss"
           @state="onListState"
-          @select="onListSelect"
           @remove="onListRemove"
           @browse="onListBrowse"
           @menu="onMenuSlot"
@@ -838,6 +840,7 @@ import BayDragHint from '@/modules/fitting/ui/BayDragHint.vue';
 import { useBayDrag } from '@/modules/fitting/ui/useBayDrag';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
+import { canGroup, hasGroups } from '@/modules/fitting/domain/weaponGroups';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import { useFitDragPreview } from '@/modules/fitting/ui/useFitDragPreview';
 import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeInfo';
@@ -912,6 +915,7 @@ const {
   shipCapacity,
   selected,
   primarySelected,
+  targetSlot,
   selectedDogma,
   requestedTab,
   slotFilter,
@@ -1071,16 +1075,17 @@ const { showGraph, graph, attacker, targetProfiles, graphError } = useDamageGrap
   calculateFit,
   combatOfTarget,
 });
-const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = useFitView({
-  indexByType,
-  fit,
-  shipDogma,
-  stats,
-  attrOf,
-  shipCapacity,
-  i18n,
-  isStructure,
-});
+const { browserShip, gauges, hardpoints, weaponTypes, caps, displayFit, bays, bayChips } =
+  useFitView({
+    indexByType,
+    fit,
+    shipDogma,
+    stats,
+    attrOf,
+    shipCapacity,
+    i18n,
+    isStructure,
+  });
 const { showHeat, heatRacks, heatError, heatLoading, heatLoss, setHeatChoice, applyHeatOrder } =
   useFitHeat({
     fit,
@@ -1243,12 +1248,12 @@ const {
 });
 const {
   onSlotActivate,
-  clearSelection,
-  onSlotInspect,
+  onSlotPower,
+  onSlotUnload,
+  onToggleGroups,
   onSlotDrop,
   onListDrop,
   onListState,
-  onListSelect,
   onListRemove,
   onListBrowse,
   onLooseDrop,
@@ -1261,6 +1266,8 @@ const {
   onMenuSelect,
 } = useFitSlots({
   selected,
+  targetSlot,
+  weaponTypes,
   fit,
   cloakTypes,
   flash,
@@ -1291,6 +1298,12 @@ const {
   applyChargeToAll,
   mutationOptions,
   onMutationSelect,
+});
+const groupToggle = computed(() => {
+  if (canGroup(fit.value, weaponTypes.value)) {
+    return 'group' as const;
+  }
+  return hasGroups(fit.value) ? ('ungroup' as const) : undefined;
 });
 const dragPreview = useFitDragPreview({
   fit,

@@ -232,7 +232,6 @@
       "droneAdded": "{name} añadido a la bodega de drones",
       "cannotFit": "Este objeto no se puede equipar en una ranura",
       "noFreeSlot": "No hay ranuras libres en {slot}",
-      "pickModuleFirst": "Haz clic primero en un módulo equipado y luego elige su munición",
       "removeCharge": "Quitar munición",
       "chooseCharge": "Elegir munición…",
       "unfit": "Desequipar",
@@ -316,7 +315,11 @@
         "alreadyLoaded": "Esta munición ya está cargada; se queda en su sitio",
         "coreInstalled": "El núcleo cuántico ya está instalado",
         "failed": "No se pudieron leer los datos; el objeto se queda en su sitio"
-      }
+      },
+      "groupAll": "Agrupar todas las armas",
+      "ungroupAll": "Desagrupar todas las armas",
+      "allSameType": "Todos de este tipo ({count})",
+      "showInfo": "Mostrar información"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
@@ -330,7 +333,7 @@
       "empty": "No se encontró nada",
       "chargesFor": "Munición para {module}",
       "chargeModules": "Módulos con munición",
-      "chargeHint": "Selecciona un módulo equipado para ver su munición o busca por nombre.",
+      "chargeHint": "Haz clic en la munición para cargar todos los módulos compatibles, o arrástrala a uno (un grupo de armas se carga entero).",
       "filterSlot": "Módulos para {slot}",
       "slotHint": "Ningún módulo cabe en esta ranura con los filtros actuales.",
       "fitsRemaining": "Mostrar solo módulos que caben en los recursos restantes",

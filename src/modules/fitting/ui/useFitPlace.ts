@@ -9,6 +9,7 @@ import {
   addCargo,
   addFighter,
   firstEmptyIndex,
+  itemAt,
 } from '@/modules/fitting/domain/model';
 import { getTypeDogma } from '@/core/sde';
 import { moduleSlotKind } from '@/modules/fitting/domain/slots';
@@ -111,8 +112,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
     }
   };
 
-  const isCore = (typeID: number): boolean =>
-    indexByType.value.get(typeID)?.[2] === CORE_GROUP;
+  const isCore = (typeID: number): boolean => indexByType.value.get(typeID)?.[2] === CORE_GROUP;
 
   const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
     const dogma = await getTypeDogma(typeID);
@@ -219,7 +219,9 @@ export function useFitPlace(deps: FitPlaceDeps) {
     const total = counts.value[kind];
     // 选中了同类型的槽位就装在那里，否则装进第一个空槽
     const index =
-      primarySelected.value?.kind === kind && primarySelected.value.index < total
+      primarySelected.value?.kind === kind &&
+      primarySelected.value.index < total &&
+      !itemAt(fit.value, kind, primarySelected.value.index)
         ? primarySelected.value.index
         : firstEmptyIndex(fit.value, kind, total);
     if (index < 0) {

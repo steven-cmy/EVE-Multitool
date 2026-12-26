@@ -616,3 +616,30 @@ describe('槽位组记号', () => {
     expect(states()).toEqual(['online', 'online']);
   });
 });
+
+describe('武器分组和悬停按钮', () => {
+  const guns = () =>
+    fitOf(RIFTER, [
+      { slot: { type: 'high', index: 0 }, type_id: 484, state: 'online', weaponGroup: 1 },
+      { slot: { type: 'high', index: 1 }, type_id: 484, state: 'online', weaponGroup: 1 },
+      { slot: { type: 'high', index: 2 }, type_id: 484, state: 'online' },
+    ] as Fit['items']);
+  const ring = async () => {
+    seedTabs([guns()]);
+    const { wrapper } = await open();
+    return wrapper.findComponent({ name: 'SlotRing' }).vm;
+  };
+  const items = () => stored().tabs[0]!.fit.items;
+
+  it('电源按钮对整组生效', async () => {
+    (await ring()).$emit('power', 'high', 0);
+    await flushPromises();
+    expect(items().map((item) => item.state)).toEqual(['offline', 'offline', 'online']);
+  });
+
+  it('卸下按钮整组卸下', async () => {
+    (await ring()).$emit('unfit-slot', 'high', 1);
+    await flushPromises();
+    expect(items().map((item) => ('index' in item.slot ? item.slot.index : -1))).toEqual([2]);
+  });
+});
