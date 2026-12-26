@@ -132,13 +132,18 @@ varying vec3 vNozzle;
 const int STEPS = 28;
 /**
  * 渐变图横向是沿喷流的距离，八行分两组：上面四行平时用，下面四行跃迁用，组内按喷口图案从暗到亮。
- * 跃迁的四行在三分之一处有一道亮带，就是游戏里那圈像马赫环的亮边；平时较亮的两行有一段淡红的芯。
+ * 跃迁的第一张图在三成和六成处各亮一次，后一次柔和；第二张图在三成处另有一道很窄的白线，就是游戏里那圈实的亮边。
+ * 平时第二张图在两成处有一段淡红的细线。这些颜色是图里自带的，不再染成火焰的颜色。
  */
-vec4 ramp(sampler2D gradient, float along, float body) {
-  float row = 0.5 + 3.0 * smoothstep(0.0, 0.6, body);
+vec4 ramp(sampler2D gradient, int layer, float along, float body) {
+  float bright = smoothstep(0.0, 0.6, body);
+  // 最暗的一行有杂色，不用
+  // 第二张图平时最亮的一行，喷口处的白线太靠前，截图里没有
+  float row = layer == 0 ? 1.7 + 1.8 * bright : 2.5;
+  float warpRow = 2.3 + 1.2 * bright;
   return mix(
     textureLod(gradient, vec2(along, row / 8.0), 0.0),
-    textureLod(gradient, vec2(along, (row + 4.0) / 8.0), 0.0),
+    textureLod(gradient, vec2(along, (warpRow + 4.0) / 8.0), 0.0),
     uWarped);
 }
 /**
@@ -162,11 +167,18 @@ vec3 flame(sampler2D gradient, int layer, float shape, vec3 p) {
   float along = clamp(back, 0.0, 1.0);
   float inside = step(max(abs(across.x), abs(across.y)), 1.0);
   float body = textureLod(tShapes, vec2(across.x * 0.5 + 0.5, (across.y * 0.46 + 0.5 + shape) / uShapes), 0.0).r;
-  vec4 fade = ramp(gradient, along, body);
+  vec4 fade = ramp(gradient, layer, along, body);
   // 图案边缘的过渡处会带出渐变图的杂色，压掉
-  inside *= smoothstep(0.05, 0.3, body);
-  float level = max(0.0, 1.0 + noise.x * (layer == 0 ? 1.2 : 0.5)) * smoothstep(1.0, 0.55, back);
-  return mix(uColor[layer], uColor[warp], uWarped) * fade.rgb * fade.a * (layer == 0 ? mix(0.6, 0.22, uWarped) : mix(4.0, 3.6, uWarped)) * inside * level;
+  inside *= smoothstep(mix(0.05, 0.0, uWarped), mix(0.3, 0.12, uWarped), body);
+  float level = max(0.0, 1.0 + noise.x * (layer == 0 ? 1.2 : 0.5)) * smoothstep(1.0, mix(0.55, 0.65, uWarped), back);
+  // 紧贴喷口的一小段叠着光晕，压低一些
+  level *= mix(0.45, 1.0, smoothstep(0.0, 0.12, back));
+  vec3 tint = mix(uColor[layer], uColor[warp], uWarped);
+  // 第二张图的透明通道是一段段的平台，和截图对过，跃迁时看不到，平时只淡淡垫一层
+  vec3 ink = layer == 0
+    ? tint * fade.rgb * fade.a * mix(0.36, 0.5, uWarped)
+    : fade.rgb * fade.a * mix(0.8 * smoothstep(0.08, 0.17, back), 2.2, uWarped) + tint * fade.a * 0.12 * (1.0 - uWarped);
+  return ink * inside * level;
 }
 void main() {
   vec3 ray = normalize(vAt - vEye);
@@ -254,15 +266,24 @@ function glows(engines: HullEngines, state: EngineState): Mesh {
     quads.add({
       position: near.toArray(),
       size: [radius * glow.size * 0.5, radius * glow.size * 0.5],
-      tint: hue(glow.color).multiplyScalar(0.06).toArray(),
-      warpTint: hue(warp.glow).multiplyScalar(0.06).toArray(),
+      tint: hue(glow.color).multiplyScalar(0.04).toArray(),
+      warpTint: hue(warp.glow).multiplyScalar(0.04).toArray(),
+      seed,
+    });
+    // 圆的一团和横着拉长的一条，颜色相同
+    const far = at.clone().addScaledVector(back, 3 * Math.min(1, radius / 3));
+    quads.add({
+      position: far.toArray(),
+      size: [radius * halo.round * 0.5, radius * halo.round * 0.5],
+      tint: hue(halo.color).multiplyScalar(0.02).toArray(),
+      warpTint: hue(warp.halo).multiplyScalar(0.02).toArray(),
       seed,
     });
     quads.add({
-      position: near.toArray(),
+      position: far.toArray(),
       size: [radius * halo.width * 0.5, radius * halo.height * 0.5],
-      tint: hue(halo.color).multiplyScalar(0.05).toArray(),
-      warpTint: hue(warp.halo).multiplyScalar(0.05).toArray(),
+      tint: hue(halo.color).multiplyScalar(0.035).toArray(),
+      warpTint: hue(warp.halo).multiplyScalar(0.035).toArray(),
       seed,
     });
   });

@@ -13,6 +13,7 @@ import {
   variantPath,
   visibleGroups,
 } from './recipe.mjs';
+import { withWarp } from './rig.mjs';
 
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
@@ -194,10 +195,13 @@ export function createAssembler({ read, has, onMissing }) {
     async build(model, options) {
       const found = await plan(model, options);
       const { recipe, backdrop } = found;
-      const { data, info, rig } = await shapes(recipe.geometry, async () =>
-        decodeGeometry(await need(recipe.geometry)),
-      );
+      const {
+        data,
+        info,
+        rig: own,
+      } = await shapes(recipe.geometry, async () => decodeGeometry(await need(recipe.geometry)));
       if (found.hulls) await matchDecals(found, await need(recipe.geometry));
+      const rig = model.warps && recipe.engines ? withWarp(own) : own;
       const effects = await found.effects(rig?.clips);
       // 灯具的配光曲线：路径换成编号
       const lights = Object.values(effects).flatMap((state) => state.lights);

@@ -38,9 +38,11 @@ import {
   type EffectMesh,
   type EffectPart,
   type EffectState,
+  type HullEngines,
   type Loops,
   meshKey,
   type ModelEffects,
+  type Vec3,
 } from './modelApi';
 
 /** 小灯照在船体上的亮度，对照游戏截图定的 */
@@ -56,7 +58,7 @@ export type Follow = (bone: number | undefined) => Matrix4;
 const around = new Matrix4();
 const place = new Matrix4();
 /** 灯、光斑、面片从没变形的位置到现在的位置 */
-const carried = (item: EffectPart, follow: Follow): Matrix4 => {
+export const carried = (item: EffectPart, follow: Follow): Matrix4 => {
   const moved = follow(item.bone);
   if (!item.around) return moved;
   around.fromArray(item.around);
@@ -64,7 +66,7 @@ const carried = (item: EffectPart, follow: Follow): Matrix4 => {
 };
 
 /** 这一刻的样子：会变化的量换成采样值 */
-const nowOf = <T extends { loops?: Loops }>(item: T, seconds: number): T => {
+export const nowOf = <T extends { loops?: Loops }>(item: T, seconds: number): T => {
   if (!item.loops) return item;
   const changed = Object.entries(item.loops).map(([field, { period, values }]) => [
     field,
@@ -103,18 +105,45 @@ const dataTexture = (width: number, height: number): DataTexture => {
   return texture;
 };
 
+const engineLights = ({ nozzles, lamp }: HullEngines): EffectLight[] =>
+  !lamp
+    ? []
+    : nozzles.map(({ transform, lamp: scale }) => {
+        const matrix = new Matrix4().fromArray(transform);
+        const size = new Vector3().setFromMatrixScale(matrix);
+        const reach = Math.max(size.x, size.y) * scale;
+        return {
+          position: new Vector3(0, 0, -lamp.offset).applyMatrix4(matrix).toArray(),
+          direction: [0, 0, -1],
+          color: lamp.color[0],
+          radius: lamp.radius[0] * reach,
+          innerRadius: 0,
+          noise: lamp.noise,
+          engine: { radius: lamp.radius[1] * reach, color: lamp.color[1] },
+        };
+      });
+
 /** 照亮船体的小灯，存成一张数据贴图给船体材质用；停着和全速两套换着用 */
 export class Lamps {
   readonly uniforms: LampUniforms;
+  private own?: EffectLight[];
   private lights: EffectLight[] = [];
   /** 每盏灯现在的位置和方向 */
   private places: Vector3[] = [];
   private readonly data: Float32Array;
   private readonly texture: DataTexture;
 
-  constructor(effects: ModelEffects) {
+  private readonly engines: EffectLight[];
+  private gain = 0;
+  private warped = 0;
+
+  constructor(effects: ModelEffects, engines?: HullEngines) {
+    this.engines = engines ? engineLights(engines) : [];
     const { profiles, ...states } = effects;
-    const most = Math.max(1, ...Object.values(states).map((state) => state.lights.length));
+    const most = Math.max(
+      1,
+      ...Object.values(states).map((state) => state.lights.length + this.engines.length),
+    );
     this.texture = dataTexture(TEXELS, most);
     this.data = this.texture.image.data as unknown as Float32Array;
     const width = profiles[0]?.length ?? 1;
@@ -129,8 +158,16 @@ export class Lamps {
     };
   }
 
-  use(lights: EffectLight[]): void {
-    if (lights === this.lights) return;
+  /** 喷口的灯跟着火焰走 */
+  thrust(gain: number, warped: number): void {
+    this.gain = gain;
+    this.warped = warped;
+  }
+
+  use(own: EffectLight[]): void {
+    if (own === this.own) return;
+    this.own = own;
+    const lights = [...own, ...this.engines];
     this.lights = lights;
     this.places = lights.flatMap((light) => [
       new Vector3(...light.position),
@@ -152,8 +189,19 @@ export class Lamps {
     if (changed) this.texture.needsUpdate = true;
   }
 
+  private fired(light: EffectLight): EffectLight {
+    if (!light.engine) return light;
+    const { radius, color } = light.engine;
+    const mix = (from: number, to: number) => from + (to - from) * this.warped;
+    return {
+      ...light,
+      radius: mix(light.radius, radius) * this.gain,
+      color: light.color.map((value, i) => mix(value, color[i]!)) as Vec3,
+    };
+  }
+
   private write(index: number, seconds: number, follow?: Follow): void {
-    const light = nowOf(this.lights[index]!, seconds);
+    const light = this.fired(nowOf(this.lights[index]!, seconds));
     const cone = light.cone?.map((degrees) => Math.cos((degrees * Math.PI) / 180));
     const noise = light.noise
       ? flicker(seconds * light.noise[1] + index * 7.3) * light.noise[0]
@@ -202,7 +250,7 @@ const OVER = {
   blendDstAlpha: OneMinusSrcAlphaFactor,
 } as const;
 
-const OUTPUT = /* glsl */ `
+export const OUTPUT = /* glsl */ `
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 `;
@@ -626,6 +674,7 @@ export class EffectGroup {
     }
     this.animated =
       [...state.lights, ...state.flares, ...state.meshes].some((item) => item.loops) ||
+      state.emitters.length > 0 ||
       state.lights.some((light) => light.noise) ||
       state.meshes.some(
         (item) => item.kind === 'layers' && item.scrolls.some(([x, y]) => x !== 0 || y !== 0),

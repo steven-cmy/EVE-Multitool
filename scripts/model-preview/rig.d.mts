@@ -16,3 +16,4 @@ export function rigOf(
     ): ArrayLike<number> & Iterable<number>;
   },
 ): { info: ModelRig; data: Float32Array } | undefined;
+export function withWarp(rig?: ModelRig): ModelRig;
