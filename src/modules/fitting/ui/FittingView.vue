@@ -136,7 +136,7 @@
 
       <!-- 中栏：装配名、校验、圆环槽位、资源 -->
       <main class="fw-center">
-        <div class="fw-head" :class="`is-${viewMode}`">
+        <div class="fw-head" :class="{ 'is-ring': viewMode === 'ring' && mode !== 'mobile' }">
           <div class="fw-ident">
             <div class="fw-ident-line">
               <input
@@ -2483,43 +2483,45 @@ onBeforeUnmount(() => {
   background: #6b5830;
 }
 
-/* 圆环模式：两个方钮在左侧、工具在右上，都不占圆环的高度 */
-.fw-head.is-ring {
-  z-index: 2;
-  /* 圆环四角是空的：舰名、工具和资源叠在角上，整窗高度留给圆环 */
-  margin-bottom: -56px;
-  pointer-events: none;
-}
-
-.fw-head.is-ring > *,
-.fw-center:has(.fw-head.is-ring) .fw-resources > * {
-  pointer-events: auto;
-}
-
 .mode-desktop .fw-center:has(.fw-head.is-ring) :deep(.ring) {
   max-width: min(660px, calc(clamp(640px, 100vh - 170px, 900px) - 100px));
 }
 
-.mode-desktop .fw-center:has(.fw-head.is-ring) .fw-resources {
-  position: relative;
-  z-index: 2;
-  margin-top: -130px;
-  pointer-events: none;
+.fw-center {
+  container: fit-center / inline-size;
 }
 
-.fw-head.is-ring .fw-tools {
-  flex-direction: column;
-}
+/* 圆环模式：两个方钮在左侧、工具在右上，都不占圆环的高度。中栏窄时会盖住槽位，就照常排在圆环上下 */
+@container fit-center (min-width: 628px) {
+  .fw-head.is-ring {
+    z-index: 2;
+    /* 圆环四角是空的：舰名、工具和资源叠在角上，整窗高度留给圆环 */
+    margin-bottom: -56px;
+    pointer-events: none;
+  }
 
-.fw-head.is-ring .fw-views {
-  position: absolute;
-  top: 110px;
-  left: 0;
-  flex-direction: column;
-}
+  .fw-head.is-ring > *,
+  .fw-center:has(.fw-head.is-ring) .fw-resources > * {
+    pointer-events: auto;
+  }
 
-.mode-mobile .fw-head.is-ring .fw-tools {
-  flex-direction: row;
+  .mode-desktop .fw-center:has(.fw-head.is-ring) .fw-resources {
+    position: relative;
+    z-index: 2;
+    margin-top: -130px;
+    pointer-events: none;
+  }
+
+  .fw-head.is-ring .fw-tools {
+    flex-direction: column;
+  }
+
+  .fw-head.is-ring .fw-views {
+    position: absolute;
+    top: 110px;
+    left: 0;
+    flex-direction: column;
+  }
 }
 
 .fw-bays {
@@ -2560,6 +2562,19 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* 手机：三项资源在各舱下面横排，不和各舱挤一行 */
+.mode-mobile .fw-resources {
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+
+.mode-mobile .fw-resource-column {
+  flex: 1 1 100%;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
 }
 
 .fw-history-strip {
