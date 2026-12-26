@@ -18,7 +18,7 @@ const dict = (values: [key: number, value: Buffer][], entrySize = 8) => {
   });
   const foot = Buffer.concat([u32(values.length), ...entries]);
   const body = Buffer.concat([...values.map(([, value]) => value), foot]);
-  return Buffer.concat([u32(body.length + 4), body, u32(foot.length + 4)]);
+  return Buffer.concat([u32(body.length + 4), body, u32(foot.length)]);
 };
 const note = Buffer.from('layout');
 const layout = createHash('sha256').update(note).digest('hex');
