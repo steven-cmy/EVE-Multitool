@@ -25,9 +25,9 @@ const GJ_PER_COLUMN = 50;
 const MAX_COLUMNS = 10;
 /** 从内到外的三圈：半径、格子宽、格子高 */
 const RINGS = [
-  { r: 6.4, w: 3.2, h: 1.9 },
-  { r: 11.4, w: 5.4, h: 2 },
-  { r: 16.4, w: 7.2, h: 2.1 },
+  { r: 6.6, w: 3, h: 1.6 },
+  { r: 11.6, w: 4.6, h: 1.6 },
+  { r: 16.6, w: 6.5, h: 1.7 },
 ];
 /** 满电时点亮格的颜色；电量越低越暗 */
 const FULL = [243, 99, 61];
@@ -64,8 +64,8 @@ const rect = ({ r, w, h }: (typeof RINGS)[number]) => ({
 <style scoped>
 .cap-ring {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
 }
 
 .cap-on {
