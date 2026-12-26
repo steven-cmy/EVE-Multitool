@@ -1,6 +1,8 @@
-/** 从开发服务器读预览用的模型（见 scripts/model-preview/plugin.mjs） */
+/** 预览用的模型：清单来自开发服务器（见 scripts/model-preview/plugin.mjs），文件的下载见 source.ts，解码在 Worker 里 */
 import type { Localized } from '@/core/sde';
 import { parseDds, type DdsImage } from './dds';
+import { decode, type Chosen } from './decoder';
+import { API, createSource, request } from './source';
 
 export type Vec3 = [number, number, number];
 export type Vec4 = [number, number, number, number];
@@ -64,6 +66,30 @@ export interface PatternLayer extends Placement {
 export interface ModelSkin {
   id: number;
   name: Localized;
+  look: SkinLook;
+}
+
+/** 换掉配方里的哪些东西；没写的用原来的 */
+export interface SkinLook {
+  faction?: string;
+  materials: (string | null | undefined)[];
+  pattern?: string;
+  patternMaterials: (string | null | undefined)[];
+  folder?: string;
+}
+
+/** 一件物品用哪份船体、势力、种族配方 */
+export interface ModelSource {
+  hull: string;
+  faction: string;
+  race: string;
+  backdrop: string;
+  /** 有的特别版自己带一套材质 */
+  look?: SkinLook;
+  /** 只有三级战略巡洋舰有：四个子系统位各有哪几种 */
+  slots?: { name: Localized; options: { id: number; variant: number; name: Localized }[] }[];
+  /** 能换的涂装 */
+  skins: ModelSkin[];
 }
 
 /** 护盾、电弧这类只发光的分区 */
@@ -303,15 +329,7 @@ export interface ModelData {
   textures: Map<string, DdsImage>;
 }
 
-const BASE = '/__model';
-
-export const request = async (url: string, signal?: AbortSignal): Promise<Response> => {
-  const response = await fetch(url, { signal });
-  if (!response.ok) {
-    throw new Error((await response.text()).slice(0, 200) || `HTTP ${response.status}`);
-  }
-  return response;
-};
+const source = createSource();
 
 /** 预览哪件物品 */
 export interface ModelTarget {
@@ -337,7 +355,7 @@ interface ModelList {
 
 /** 三级战略巡洋舰能选的子系统 */
 export interface ModelParts {
-  slots: { name: Localized; options: { id: number; variant: number; name: Localized }[] }[];
+  slots: NonNullable<ModelSource['slots']>;
   /** 默认模型用的 */
   chosen: number[];
 }
@@ -345,7 +363,7 @@ export interface ModelParts {
 let list: Promise<ModelList> | undefined;
 
 const modelList = (): Promise<ModelList> =>
-  (list ??= request(`${BASE}/types.json`)
+  (list ??= request(`${API}/types.json`)
     .then((response) => response.json() as Promise<ModelList>)
     .catch((error) => {
       console.warn('[model preview] cannot read the model list:', error);
@@ -364,38 +382,64 @@ export const modelSubject = async (typeID: number): Promise<ModelSubject | undef
   return license && { ...license, ships: license.ships.map((id) => ({ id, name: names[id] })) };
 };
 
-const query = ({ skin, parts }: ModelTarget): string => {
-  const chosen = new URLSearchParams();
-  if (skin) chosen.set('skin', String(skin));
-  if (parts) chosen.set('parts', parts);
-  return chosen.size > 0 ? `?${chosen}` : '';
+const sources = new Map<number, Promise<ModelSource>>();
+
+const sourceOf = (ship: number): Promise<ModelSource> => {
+  let job = sources.get(ship);
+  if (!job) {
+    job = request(`${API}/${ship}.json`).then(
+      (response) => response.json() as Promise<ModelSource>,
+    );
+    // 失败的不留，下次重试
+    job.catch(() => sources.delete(ship));
+    sources.set(ship, job);
+  }
+  return job;
 };
 
+/** 换上涂装和子系统；没换涂装时用这艘船自己的材质 */
+export function chosenOf({ look, skins }: ModelSource, { skin, parts }: ModelTarget): Chosen {
+  const worn = skins.find(({ id }) => id === skin);
+  if (skin && !worn) throw new Error(`no such SKIN: ${skin}`);
+  return { look: worn?.look ?? look, parts: parts ? [...parts].map(Number) : undefined };
+}
+
 /** 要下载多少字节 */
-export const modelSize = async (target: ModelTarget, signal?: AbortSignal): Promise<number> =>
-  (
-    await request(`${BASE}/${target.ship}/size.json${query(target)}`, signal)
-  ).json() as Promise<number>;
+export const modelSize = async (target: ModelTarget): Promise<number> => {
+  const model = await sourceOf(target.ship);
+  return decode('size', model, chosenOf(model, target));
+};
 
 /** 不是三级战略巡洋舰的没有 */
-export const loadParts = async (ship: number): Promise<ModelParts | null> =>
-  (await request(`${BASE}/${ship}/parts.json`)).json() as Promise<ModelParts | null>;
+export const loadParts = async (ship: number): Promise<ModelParts | null> => {
+  const model = await sourceOf(ship);
+  return model.slots ? { slots: model.slots, chosen: await decode('parts', model) } : null;
+};
 
-export const loadSkins = async (ship: number): Promise<ModelSkin[]> =>
-  (await request(`${BASE}/${ship}/skins.json`)).json() as Promise<ModelSkin[]>;
+export const loadSkins = async (ship: number): Promise<ModelSkin[]> => (await sourceOf(ship)).skins;
 
 export const loadSkies = async (): Promise<ModelSky[]> =>
-  (await request(`${BASE}/skies.json`)).json() as Promise<ModelSky[]>;
+  (await request(`${API}/skies.json`)).json() as Promise<ModelSky[]>;
 
-/** @param max 最大多少像素；不写用原图 */
+/** @param max 最大多少像素，开发服务器去掉更大的几级；不写用原图 */
 export const loadTexture = async (
   path: string,
   signal?: AbortSignal,
   max?: number,
 ): Promise<DdsImage> => {
-  const size = max ? `&max=${max}` : '';
-  const response = await request(`${BASE}/file?path=${encodeURIComponent(path)}${size}`, signal);
-  return parseDds(await response.arrayBuffer());
+  if (max) {
+    const url = `${API}/file?path=${encodeURIComponent(path)}&max=${max}`;
+    return parseDds(await (await request(url, signal)).arrayBuffer());
+  }
+  const body = await source.read(path, signal);
+  if (!body) throw new Error(`not in the client resource list: ${path}`);
+  return parseDds(body.buffer as ArrayBuffer);
+};
+
+/** 特效用的面片；`key` 见 `meshKey` */
+export const loadMesh = (key: string): Promise<ArrayBuffer> => {
+  const [path, index] = key.split('#');
+  return decode('mesh', path!, Number(index));
 };
 
 export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
@@ -429,13 +473,9 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
 ];
 
 export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Promise<ModelData> => {
-  // 两个请求一起发，服务器只解码一次
-  const [recipe, geometry] = await Promise.all([
-    request(`${BASE}/${target.ship}.json${query(target)}`, signal).then(
-      (r) => r.json() as Promise<ModelRecipe>,
-    ),
-    request(`${BASE}/${target.ship}.bin${query(target)}`, signal).then((r) => r.arrayBuffer()),
-  ]);
+  const model = await sourceOf(target.ship);
+  const { recipe, geometry } = await decode('model', model, chosenOf(model, target));
+  signal?.throwIfAborted();
   const textures = new Map(
     await Promise.all(
       texturePaths(recipe).map(async (path): Promise<[string, DdsImage]> => {
@@ -447,11 +487,7 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
     await Promise.all(
       [...new Set(effectMeshes(recipe).map(meshKey))]
         .filter((key) => key)
-        .map(async (key): Promise<[string, ArrayBuffer]> => {
-          const [path, index] = key.split('#');
-          const url = `${BASE}/mesh?path=${encodeURIComponent(path!)}&index=${index}`;
-          return [key, await (await request(url, signal)).arrayBuffer()];
-        }),
+        .map(async (key): Promise<[string, ArrayBuffer]> => [key, await loadMesh(key)]),
     ),
   );
   return { recipe, geometry, textures, shapes };

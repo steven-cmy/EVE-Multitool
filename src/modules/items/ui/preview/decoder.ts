@@ -1,0 +1,72 @@
+/** 主线程这边：把解码交给 Worker，一直用同一个 */
+import type { ModelRecipe, ModelSource } from './modelApi';
+
+export interface Chosen {
+  look?: ModelSource['look'];
+  /** 三级战略巡洋舰四个子系统位各用第几种外形 */
+  parts?: number[];
+}
+
+export interface DecodeCalls {
+  /** 要下载多少字节 */
+  size: (model: ModelSource, chosen: Chosen) => Promise<number>;
+  /** 三级战略巡洋舰默认模型用的子系统外形 */
+  parts: (model: ModelSource) => Promise<number[]>;
+  model: (
+    model: ModelSource,
+    chosen: Chosen,
+  ) => Promise<{ recipe: ModelRecipe; geometry: ArrayBuffer }>;
+  /** 特效用的面片 */
+  mesh: (path: string, index: number) => Promise<ArrayBuffer>;
+}
+
+export interface DecodeRequest {
+  id: number;
+  name: keyof DecodeCalls;
+  args: unknown[];
+}
+
+export interface DecodeReply {
+  id: number;
+  result?: unknown;
+  error?: string;
+}
+
+interface Waiting {
+  resolve: (result: never) => void;
+  reject: (reason: Error) => void;
+}
+
+let worker: Worker | undefined;
+let last = 0;
+const waiting = new Map<number, Waiting>();
+
+function start(): Worker {
+  const started = new Worker(new URL('./decode.worker.ts', import.meta.url), { type: 'module' });
+  started.onmessage = ({ data }: MessageEvent<DecodeReply>) => {
+    const job = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (data.error === undefined) job?.resolve(data.result as never);
+    else job?.reject(new Error(data.error));
+  };
+  // 解码库读不进来：在等的都算失败，下次重新开一个
+  started.onerror = (event) => {
+    const error = new Error(event.message || 'model worker failed');
+    for (const job of waiting.values()) job.reject(error);
+    waiting.clear();
+    started.terminate();
+    worker = undefined;
+  };
+  return started;
+}
+
+export const decode = <N extends keyof DecodeCalls>(
+  name: N,
+  ...args: Parameters<DecodeCalls[N]>
+): ReturnType<DecodeCalls[N]> =>
+  new Promise((resolve, reject) => {
+    const id = ++last;
+    waiting.set(id, { resolve, reject });
+    worker ??= start();
+    worker.postMessage({ id, name, args } satisfies DecodeRequest);
+  }) as ReturnType<DecodeCalls[N]>;

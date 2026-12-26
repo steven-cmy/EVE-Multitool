@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { previewModules } from '../../scripts/model-preview/plugin.mjs';
 import { buildRecipe, materialNames } from '../../scripts/model-preview/recipe.mjs';
-import { parseResourceIndex } from '../../scripts/model-preview/resources.mjs';
+import { byFolder, parseResourceIndex } from '../../scripts/model-preview/resources.mjs';
 
 const texture = (name: string, file: string) => ({ name, resFilePath: `res:/${file}` });
 const surface = { indexBuffers: [{ indexBuffer: [0, 1, 2] }, { indexBuffer: [3, 4, 5] }] };
@@ -246,5 +246,15 @@ describe('正式构建检查', () => {
         '/app/src/modules/items/ui/tabs/UsedByTab.vue',
       ]),
     ).toHaveLength(2);
+  });
+});
+
+describe('按目录分开的清单', () => {
+  it('每个目录列出文件名、下载路径和大小', () => {
+    const text = 'res:/A/x.dds,aa/11,md5,20,10\nres:/a/b/y.gr2,bb/22,md5,40,30';
+    expect([...byFolder(parseResourceIndex(text))]).toEqual([
+      ['res:/a', { 'x.dds': ['aa/11', 10] }],
+      ['res:/a/b', { 'y.gr2': ['bb/22', 30] }],
+    ]);
   });
 });
