@@ -75,7 +75,7 @@ vHullAt = position;
 vPosedAt = (modelMatrix * vec4(position, 1.0)).xyz;
 mat3 posed = normalMatrix;
 #ifdef USE_SKINNING
-vPosedAt = (boneMatX * vec4(position, 1.0)).xyz;
+vPosedAt = (modelMatrix * boneMatX * vec4(position, 1.0)).xyz;
 posed = normalMatrix * mat3(boneMatX);
 #endif
 vTangentDir = normalize(posed * tangentDir.xyz);
@@ -257,6 +257,9 @@ void addDetail(sampler2D map, vec3 at, float amount) {
 `;
 
 const HULL_SURFACE = /* glsl */ `
+#ifdef CUT
+if (vHeight < uCut) discard;
+#endif
 #ifdef CLIP
 if (texture2D(tMask, vHullUv).r < 0.5) discard;
 #endif
@@ -310,6 +313,15 @@ surfaceRoughness = 0.38;
 #endif
 `;
 
+/** 炮台按展开后的高度截掉底座 */
+const HEIGHT = /* glsl */ `
+#ifdef USE_SKINNING
+vHeight = (boneMatX * vec4(position, 1.0)).y;
+#else
+vHeight = position.y;
+#endif
+`;
+
 export function hullMaterial(
   area: HullArea,
   pattern: PatternLayer[],
@@ -328,6 +340,7 @@ export function hullMaterial(
   if (sails) material.defines = { ...material.defines, SAILS: '' };
   const { details } = area;
   if (details) material.defines = { ...material.defines, DETAILED: '' };
+  if (area.cut !== undefined) material.defines = { ...material.defines, CUT: '' };
   // 镂空和透明的程度在 paintMask 贴图里（通用配方的 transparencyTextureName）
   const mask = area.surface && texture(area.textures.paintMask);
   if (mask) {
@@ -368,11 +381,15 @@ export function hullMaterial(
       uDust: { value: area.materials.map((m) => vec(m.dust)) },
       uGloss: { value: new Vector4(...area.materials.map((m) => m.gloss)) },
       ...(mask && { tMask: { value: mask } }),
+      ...(area.cut !== undefined && { uCut: { value: area.cut } }),
       uGlow: { value: vec(area.glow).multiplyScalar(area.heat ? 0.45 : 0.3) },
       ...(patterned && patternUniforms(area, pattern, texture)),
     },
     {
+      vertexHead: area.cut === undefined ? '' : 'varying float vHeight;',
+      vertexBody: area.cut === undefined ? '' : HEIGHT,
       head: /* glsl */ `
+${area.cut === undefined ? '' : 'varying float vHeight;\nuniform float uCut;'}
 uniform sampler2D tAlbedo, tDirt, tGlow, tMaterial, tRoughness;
 uniform vec3 uDiffuse[4], uFresnel[4], uDust[4], uGlow;
 uniform vec4 uGloss;

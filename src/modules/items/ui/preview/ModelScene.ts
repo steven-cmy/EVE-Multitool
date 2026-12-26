@@ -5,6 +5,7 @@
  */
 import {
   ACESFilmicToneMapping,
+  Box3,
   BufferAttribute,
   BufferGeometry,
   type CubeTexture,
@@ -39,6 +40,7 @@ import { Backdrop } from './backdrop';
 import type { DdsImage } from './dds';
 import { EffectGroup, type Follow, Lamps } from './effects';
 import { engineGroup } from './engines';
+import { addAreas, readShape, type Shape } from './geometry';
 import {
   decalMaterial,
   energyMaterial,
@@ -56,17 +58,20 @@ import {
   type HullBanner,
   type ModelData,
   type ModelIntro,
+  type ModelStage,
   PARTICLE_ATLAS,
   type Stance,
   type WarpStage,
 } from './modelApi';
 import { Particles } from './particles';
-import { Rig, type RigPose } from './rig';
+import type { Rig, RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
 import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
+import { Stage } from './stage';
 import { studio } from './studio';
-import { makeTexture, missingExtension } from './textures';
+import { makeTexture, missingExtension, textureLookup } from './textures';
+import { type MountedTurret, Turrets } from './turrets';
 import { UnsupportedError } from './unsupported';
 
 /** 默认视角：左前方略偏上，和官方渲染图接近 */
@@ -144,7 +149,8 @@ export class ModelScene {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   private readonly controls: OrbitControls;
-  private readonly environments: Partial<Record<'studio' | 'sky', WebGLRenderTarget>> = {};
+  private readonly environments: Partial<Record<'studio' | 'sky' | 'stage', WebGLRenderTarget>> =
+    {};
   private readonly sun = new DirectionalLight(0xffffff);
   private readonly detach: () => void;
   private readonly bounds = new Sphere();
@@ -159,6 +165,8 @@ export class ModelScene {
   /** 秒；系统设置了减少动态效果时停在 0 */
   private readonly time = { value: 0 };
   private hull!: Mesh;
+  private stage?: Stage;
+  private turrets?: Turrets;
   private engines?: Group;
   /** 进入跃迁的程度，尾焰按它变色 */
   private readonly warped = { value: 0 };
@@ -253,8 +261,8 @@ export class ModelScene {
       this.scene.add(this.backdrop.mesh);
     }
     this.setSky(settings.sky ?? data.textures.get(data.recipe.sky)!);
-    this.show('sky', false);
     this.build(data);
+    this.show('sky', false);
     if (view?.pose) this.rig?.restore(view.pose);
     if (settings.stance) this.stand(settings.stance);
     this.showEffects();
@@ -295,7 +303,7 @@ export class ModelScene {
       menu: () => {},
     });
     this.camera.near = this.bounds.radius / 100;
-    this.camera.far = this.bounds.radius * 12;
+    this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
 
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
@@ -309,7 +317,8 @@ export class ModelScene {
     this.guide(view?.offset ?? this.homeView(), view?.target ?? this.bounds.center);
     this.lock(view?.locked);
     // 换涂装时不重放
-    if (!view && !settings.fixed && !this.still && data.recipe.intro) this.startIntro(data.recipe.intro);
+    if (!view && !settings.fixed && !this.still && data.recipe.intro)
+      this.startIntro(data.recipe.intro);
   }
 
   private light(share: number): void {
@@ -380,89 +389,41 @@ export class ModelScene {
 
   private build(data: ModelData): void {
     const { recipe } = data;
-    const { vertices, indices } = recipe.geometry;
-    const textures = new Map<string, Texture>();
-    const lookup = (path: string | undefined) => {
-      const image = path && data.textures.get(path);
-      if (!path || !image) return undefined;
-      const made = textures.get(path) ?? makeTexture(image);
-      textures.set(path, made);
-      return made;
-    };
-
-    let offset = 0;
-    const floats = (size: number) => {
-      const part = new BufferAttribute(
-        new Float32Array(data.geometry, offset, vertices * size),
-        size,
-      );
-      offset += part.array.byteLength;
-      return part;
-    };
-    const attributes: Record<string, BufferAttribute> & { normal: BufferAttribute } = {
-      position: floats(3),
-      normal: floats(3),
-      tangentDir: floats(4),
-      uv: floats(2),
-    };
-    const bone = floats(1).array;
-    // 有的船没有骨骼，只有跃迁的三段
-    const skinned = Boolean(recipe.rig?.bones.length);
-    if (skinned) {
-      // 一个顶点只跟一根骨骼
-      const index = new Uint8Array(vertices * 4);
-      const weight = new Uint8Array(vertices * 4);
-      for (let i = 0; i < vertices; i++) {
-        index[i * 4] = bone[i]!;
-        weight[i * 4] = 255;
-      }
-      attributes.skinIndex = new BufferAttribute(index, 4);
-      attributes.skinWeight = new BufferAttribute(weight, 4, true);
-    }
-    const share = (index: BufferAttribute) => {
-      const geometry = new BufferGeometry();
-      for (const [name, value] of Object.entries(attributes)) geometry.setAttribute(name, value);
-      return geometry.setIndex(index);
-    };
-
+    const lookup = textureLookup(data.textures);
+    const shape = readShape(data.geometry, recipe);
+    const { attributes, solid } = shape;
+    const hull = shape.whole;
     this.lamps = new Lamps(recipe.effects, recipe.engines);
     const lamps = this.lamps.uniforms;
-    const hull = share(new BufferAttribute(new Uint32Array(data.geometry, offset, indices), 1));
-    if (recipe.rig) {
-      this.rig = new Rig(recipe.rig, new Float32Array(data.geometry, offset + indices * 4));
+    if (shape.rig) {
+      this.rig = shape.rig;
       this.scene.add(this.rig.root);
     }
-    /** 船体和贴花跟着同一副骨骼 */
-    const solid = (geometry: BufferGeometry, material: Material | Material[]) => {
-      if (!this.rig || !skinned) return new Mesh(geometry, material);
-      const mesh = new SkinnedMesh(geometry, material);
-      mesh.bind(this.rig.skeleton, new Matrix4());
-      mesh.frustumCulled = false;
-      return mesh;
-    };
-    hull.computeBoundingBox();
-    hull.boundingBox!.getBoundingSphere(this.bounds);
     const materials: Material[] = [];
     for (const area of recipe.areas) {
-      for (const range of recipe.geometry.areas.slice(area.index, area.index + area.count)) {
-        hull.addGroup(range.start * 3, range.count * 3, materials.length);
-      }
+      addAreas(hull, recipe.geometry, area, materials.length);
       materials.push(hullMaterial(area, recipe.pattern, lookup, lamps));
     }
     for (const area of recipe.energy) {
-      for (const range of recipe.geometry.areas.slice(area.index, area.index + area.count)) {
-        hull.addGroup(range.start * 3, range.count * 3, materials.length);
-      }
+      addAreas(hull, recipe.geometry, area, materials.length);
       materials.push(energyMaterial(area, lookup, this.time));
     }
     this.hull = solid(hull, materials);
     this.scene.add(this.hull);
+    if (recipe.stage) {
+      // 炮台展开以后和没变形时差得远
+      this.poseBounds();
+      this.addStage(recipe.stage, lookup, solid);
+    } else {
+      hull.computeBoundingBox();
+      hull.boundingBox!.getBoundingSphere(this.bounds);
+    }
     // 没变形的船体，只用来看徽标朝哪边
     const ship = new Mesh(hull, materials);
 
     const hologram = hologramUniforms(recipe.hologram, lookup, this.time, this.still);
     for (const decal of recipe.decals) {
-      const geometry = share(new BufferAttribute(Uint32Array.from(decal.indices), 1));
+      const geometry = shape.part(new BufferAttribute(Uint32Array.from(decal.indices), 1));
       if (decal.kind === 'killmark') {
         this.addMark('killmark', hologram, decalSpot(decal, attributes), (mark) =>
           solid(geometry, killmarkMaterial(decal, lookup, this.kills, mark)),
@@ -502,8 +463,10 @@ export class ModelScene {
       });
     }
     for (const kind of ['corporation', 'alliance'] as const) {
-      this.defaultLogos[kind] = lookup(recipe.logos[kind])!;
-      this.logos[kind].value = this.defaultLogos[kind];
+      const logo = lookup(recipe.logos[kind]);
+      if (!logo) continue;
+      this.defaultLogos[kind] = logo;
+      this.logos[kind].value = logo;
     }
     if (recipe.engines) {
       const { shapes, gradients, noise } = recipe.engines;
@@ -533,6 +496,44 @@ export class ModelScene {
       this.particles = new Particles(atlas);
       this.scene.add(this.particles.mesh);
     }
+  }
+
+  /** 按现在的姿势算范围 */
+  private poseBounds(): void {
+    const box = new Box3();
+    const at = new Vector3();
+    const { count } = this.hull.geometry.attributes.position!;
+    for (let i = 0; i < count; i++) box.expandByPoint(this.hull.getVertexPosition(i, at));
+    box.getBoundingSphere(this.bounds);
+  }
+
+  /** 单独看一件装备时的场景 */
+  private addStage(
+    recipe: ModelStage,
+    lookup: (path: string) => Texture | undefined,
+    solid: Shape['solid'],
+  ): void {
+    const { textures } = this.data;
+    const reflection = skyTexture(textures.get(recipe.reflection)!);
+    this.stage = new Stage(recipe, skyTexture(textures.get(recipe.sky)!), lookup);
+    this.stage.reflect(solid, this.hull);
+    this.scene.add(this.stage.group);
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.environments.stage = pmrem.fromCubemap(reflection as unknown as CubeTexture);
+    pmrem.dispose();
+    reflection.dispose();
+  }
+
+  /** 换船身上的炮台 */
+  mount(turrets: MountedTurret[]): void {
+    if (this.turrets) {
+      this.scene.remove(this.turrets.group);
+      this.turrets.dispose();
+    }
+    this.turrets = new Turrets(turrets, this.data.recipe.mounts, this.lamps.uniforms);
+    this.scene.add(this.turrets.group);
+    this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
   }
 
   private smoke(at: number, follow?: Follow): void {
@@ -629,12 +630,14 @@ export class ModelScene {
   private pose(): boolean {
     const { rig } = this;
     if (!rig) {
+      this.turrets?.update(this.time.value);
       this.running.update(this.time.value);
       this.lamps.update(this.time.value);
       this.smoke(this.time.value);
       return false;
     }
     const moving = rig.update(this.time.value);
+    this.turrets?.update(this.time.value, rig);
     this.warped.value = rig.warped(this.time.value);
     const changed = rig.stage !== this.posed;
     this.posed = rig.stage;
@@ -724,8 +727,11 @@ export class ModelScene {
     if (part === 'sky') {
       this.sky.visible = on;
       if (this.backdrop) this.backdrop.mesh.visible = !on;
-      this.scene.environment = this.environments[on ? 'sky' : 'studio']!.texture;
-      this.level = on ? { sun: 6, room: SKY_REFLECTION } : { sun: 2.8, room: 0.85 };
+      if (this.stage) this.stage.group.visible = !on;
+      const around = on ? 'sky' : this.stage ? 'stage' : 'studio';
+      this.scene.environment = this.environments[around]!.texture;
+      this.level =
+        around !== 'studio' ? { sun: 6, room: SKY_REFLECTION } : { sun: 2.8, room: 0.85 };
       this.light(1);
     } else {
       const group = this.marks.get(part)?.group;
@@ -925,7 +931,9 @@ export class ModelScene {
     const { position } = this.hull.geometry.attributes;
     const step = Math.ceil(position!.count / 20000);
     for (let i = 0; i < position!.count; i += step) {
-      at.fromBufferAttribute(position as BufferAttribute, i).sub(this.bounds.center);
+      if (this.stage) this.hull.getVertexPosition(i, at);
+      else at.fromBufferAttribute(position as BufferAttribute, i);
+      at.sub(this.bounds.center);
       const need = Math.max(Math.abs(at.dot(up)) / tall, Math.abs(at.dot(right)) / wide);
       view.radius = Math.max(view.radius, need + at.dot(ahead));
     }
@@ -1051,6 +1059,7 @@ export class ModelScene {
         (this.engines?.visible ||
           this.rig?.spins ||
           projecting ||
+          this.turrets?.animated ||
           this.running.animated ||
           this.particles?.busy));
     if (this.stale || moving) {

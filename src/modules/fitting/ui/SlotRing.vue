@@ -16,8 +16,10 @@
       :ship="fit.ship.type_id"
       :name="shipName"
       :subsystems="subsystems"
+      :highs="highs"
       :stance="stance"
       @ready="modelReady = $event"
+      @none="modelNone = $event"
     />
     <svg
       class="ring-svg"
@@ -37,7 +39,7 @@
       <!-- 全息圆盘铺满整个圆：渐变 + 舰船渲染图（不画网格） -->
       <circle cx="50" cy="50" :r="geo.outer" fill="url(#ring-disc)" class="ring-disc" />
       <image
-        v-if="renderUrl"
+        v-if="renderUrl && (!modelOn || modelNone)"
         :href="renderUrl"
         :x="50 - geo.outer"
         :y="50 - geo.outer"
@@ -561,10 +563,21 @@ const renderUrl = computed(() => {
 
 /* ---------- 圆盘里的 3D 舰船（只在开发环境有） ---------- */
 const modelOn = useRingModel(Boolean(ShipStage));
-/** 画出来以后才收起渲染图 */
+/** 画出来以后收起圆盘底色 */
 const modelReady = ref(false);
-watch(modelOn, () => (modelReady.value = false));
+/** 这艘船没有模型，照旧显示渲染图 */
+const modelNone = ref(false);
+watch(modelOn, () => {
+  modelReady.value = false;
+  modelNone.value = false;
+});
 const subsystems = computed(() => itemsOf(props.fit, 'subsystem').map((item) => item.type_id));
+/** 高槽里的装备，船身上的炮台按槽位编号装；超出槽位数的不算 */
+const highs = computed(() =>
+  itemsOf(props.fit, 'high').flatMap(({ slot, type_id: type }) =>
+    'index' in slot && slot.index < props.counts.high ? { slot: slot.index + 1, type } : [],
+  ),
+);
 const stance = computed(
   () => props.modes?.find((mode) => mode.typeID === props.fit.ship.mode)?.stance,
 );
@@ -880,13 +893,11 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   pointer-events: auto;
 }
 
-.ring-disc,
-.ring-ship {
+.ring-disc {
   transition: opacity 0.3s;
 }
 
-.is-model-ready .ring-disc,
-.is-model-ready .ring-ship {
+.is-model-ready .ring-disc {
   opacity: 0;
 }
 

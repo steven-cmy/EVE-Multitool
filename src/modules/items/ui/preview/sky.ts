@@ -8,6 +8,7 @@ import {
   Mesh,
   RGB_BPTC_SIGNED_Format,
   ShaderMaterial,
+  Vector3,
 } from 'three';
 import type { DdsImage } from './dds';
 
@@ -27,9 +28,10 @@ export function skyTexture(image: DdsImage): CompressedCubeTexture {
   return texture;
 }
 
-export function skyMesh(texture: CompressedCubeTexture): Mesh {
+/** @param tint 星云乘上的颜色 */
+export function skyMesh(texture: CompressedCubeTexture, tint = new Vector3(1, 1, 1)): Mesh {
   const material = new ShaderMaterial({
-    uniforms: { tSky: { value: texture }, uExposure: { value: SKY_EXPOSURE } },
+    uniforms: { tSky: { value: texture }, uExposure: { value: tint.multiplyScalar(SKY_EXPOSURE) } },
     side: BackSide,
     depthWrite: false,
     depthTest: false,
@@ -42,7 +44,7 @@ void main() {
 }`,
     fragmentShader: /* glsl */ `
 uniform samplerCube tSky;
-uniform float uExposure;
+uniform vec3 uExposure;
 varying vec3 vDirection;
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);

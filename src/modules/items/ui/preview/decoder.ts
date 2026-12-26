@@ -1,5 +1,5 @@
 /** 主线程这边：把解码交给 Worker，一直用同一个 */
-import type { ModelRecipe, ModelSource } from './modelApi';
+import type { ModelRecipe, ModelSource, TurretData } from './modelApi';
 
 export interface Chosen {
   look?: ModelSource['look'];
@@ -16,6 +16,12 @@ export interface DecodeCalls {
     model: ModelSource,
     chosen: Chosen,
   ) => Promise<{ recipe: ModelRecipe; geometry: ArrayBuffer }>;
+  /** 装在这艘船上的炮台 */
+  turret: (
+    model: ModelSource,
+    ship: ModelSource,
+    chosen: Chosen,
+  ) => Promise<Pick<TurretData, 'recipe' | 'geometry'>>;
   /** 特效用的面片 */
   mesh: (path: string, index: number) => Promise<ArrayBuffer>;
 }

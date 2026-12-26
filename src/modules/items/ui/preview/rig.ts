@@ -46,6 +46,7 @@ export class Rig {
   private warping = false;
   private readonly bones: Bone[];
   private readonly bindings: number[];
+  private readonly names: Map<string, number>;
   private readonly clips: Partial<Record<RigStage | 'layer' | Stance, Clip>> = {};
   /** 从没变形的位置到现在的位置，按 `bindings` 的编号 */
   private readonly moved: Matrix4[];
@@ -67,6 +68,7 @@ export class Rig {
     }
     this.root.updateMatrixWorld(true);
     this.bindings = rig.bindings;
+    this.names = new Map(rig.bones.flatMap(({ name }, i) => (name ? [[name, i]] : [])));
     this.skeleton = new Skeleton(rig.bindings.map((bone) => this.bones[bone]!));
     this.moved = rig.bindings.map(() => new Matrix4());
     let offset = 0;
@@ -87,6 +89,17 @@ export class Rig {
   /** 有没有骨骼；没有的只分跃迁的三段 */
   get bends(): boolean {
     return this.bones.length > 0;
+  }
+
+  /** 平时的姿势会不会动 */
+  get moves(): boolean {
+    return Boolean(this.clips.normal?.tracks.some(({ frames }) => frames > 1));
+  }
+
+  /** 这个名称的骨骼现在的位置；只有炮台的安装位置有名称 */
+  joint(name: string): Matrix4 | undefined {
+    const bone = this.names.get(name);
+    return bone === undefined ? undefined : this.bones[bone]!.matrixWorld;
   }
 
   /** 有没有整套跃迁动画 */

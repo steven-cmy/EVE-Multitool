@@ -47,14 +47,15 @@ function withSide(vertices, normal, tangent, binormal) {
  * 模型 → 一段二进制和它的说明。只取最高一级精细度。
  * 顺序：位置 3、法线 3、切线 4（第四位是副切线方向）、贴图坐标 2、骨骼编号 1，都是 float32；然后是 uint32
  * 三角形索引；有骨骼动画的，最后是动画的 float32 采样（见 rig.mjs）。
+ * @param clipNames 取哪几段动画，不传是舰船的
  */
-export function decodeGeometry(body) {
+export function decodeGeometry(body, clipNames) {
   const file = CjsGr2Format.read(new Uint8Array(body), { unpackTangents: true });
   const mesh = file.meshes[0];
   const { position, normal, tangent, binormal, texcoord0 } = mesh.vertex;
   const vertices = position.length / 3;
   const { blendIndice } = mesh.vertex;
-  const rig = blendIndice && rigOf(file, CjsGr2Format.curves);
+  const rig = blendIndice && rigOf(file, CjsGr2Format.curves, clipNames);
   const parts = [
     Float32Array.from(position),
     Float32Array.from(normal),

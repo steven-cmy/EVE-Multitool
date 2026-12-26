@@ -21,6 +21,9 @@ const CLIPS = {
   sniper: 'SniperModeLoop',
 };
 
+/** 炮台展开以后的姿势 */
+export const TURRET_CLIPS = { normal: 'Active' };
+
 /** 没有跃迁动画的船，进入、停在和退出跃迁各放几秒；退出时要等烟冒完 */
 const PLAIN_WARP = { toWarp: 5, warp: 5, toNormal: 8 };
 
@@ -46,18 +49,19 @@ const differs = (frames) =>
 /**
  * @param file 解码后的 .gr2
  * @param curves 解码库的曲线工具：`decode(curve, 维数)` 和 `sample(out, curve, time, cycle, duration)`
+ * @param clipNames 取哪几段动画
  * @returns 没有平时姿势的动画时是 undefined。`data` 按 `clips` 的顺序排：逐个片段、逐根骨骼、逐格的位置和旋转
  */
-export function rigOf(file, curves) {
+export function rigOf(file, curves, clipNames = CLIPS) {
   const bones = file.models?.[0]?.skeleton?.bones ?? [];
   const byName = new Map(bones.map((bone, i) => [bone.name, i]));
   const bindings = (file.meshes[0].boneBindings ?? []).map(({ name }) => byName.get(name) ?? 0);
   const animations = new Map((file.animations ?? []).map((clip) => [clip.name, clip]));
-  if (bindings.length === 0 || !animations.has(CLIPS.normal)) return undefined;
+  if (bindings.length === 0 || !animations.has(clipNames.normal)) return undefined;
 
   const values = [];
   const clips = {};
-  for (const [stage, name] of Object.entries(CLIPS)) {
+  for (const [stage, name] of Object.entries(clipNames)) {
     const clip = animations.get(name);
     if (!clip) continue;
     const count = Math.max(2, Math.ceil(clip.duration * RATE) + 1);
@@ -88,6 +92,8 @@ export function rigOf(file, curves) {
     info: {
       bones: bones.map((bone) => ({
         parent: bone.parentIndex ?? -1,
+        // 有的船把炮台的安装位置做成骨骼，跟着船体变形
+        ...(/^locator_/i.test(bone.name) && { name: bone.name }),
         position: Array.from(bone.position ?? [0, 0, 0]),
         rotation: Array.from(bone.orientation ?? [0, 0, 0, 1]),
       })),

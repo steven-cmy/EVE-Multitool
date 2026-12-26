@@ -6,6 +6,7 @@ export function buildModels(tables: Record<'types' | 'groups' | 'graphics', Row[
   number,
   {
     hull: string;
+    turret?: string;
     faction: string;
     race: string;
     set?: number;

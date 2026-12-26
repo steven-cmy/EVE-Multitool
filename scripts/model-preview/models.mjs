@@ -2,6 +2,8 @@
  * 哪些物品有模型，用哪份船体、势力、种族配方。数据来自 SDE 的 types、groups、graphics。纯函数。
  */
 
+import { turretFile } from './turrets.mjs';
+
 export const MODEL_TABLES = ['types', 'groups', 'graphics'];
 
 /**
@@ -10,6 +12,8 @@ export const MODEL_TABLES = ['types', 'groups', 'graphics'];
 const CATEGORIES = new Set([6, 8, 18, 22, 23, 32, 40, 46, 65, 87]);
 /** 没有发布、但地图里看得到的：星门、NPC 空间站 */
 const UNPUBLISHED_GROUPS = new Set([10, 15]);
+/** 装备和建筑装备：只有炮台、发射器这类装在外面的才有模型 */
+const MODULES = new Set([7, 66]);
 const SUBSYSTEMS = 32;
 /** 能跃迁的分类：舰船、铁骑舰载机 */
 const WARPING = new Set([6, 87]);
@@ -54,6 +58,18 @@ export function buildModels({ types, groups, graphics }) {
   for (const type of types) {
     const group = groupByID.get(type.groupID);
     const graphic = graphicByID.get(type.graphicID);
+    const turret = MODULES.has(group?.categoryID) && turretFile(graphic?.graphicFile);
+    if (type.published && turret) {
+      models.set(type.typeID, {
+        turret,
+        hull: '',
+        faction: graphic.sofFactionName ?? '',
+        race: graphic.sofRaceName ?? 'generic',
+        backdrop: 'none',
+        name: type.name,
+      });
+      continue;
+    }
     const listed = type.published && CATEGORIES.has(group?.categoryID);
     if (!listed && !UNPUBLISHED_GROUPS.has(type.groupID)) continue;
     if (!graphic?.sofHullName || !graphic.sofFactionName || !graphic.sofRaceName) continue;
