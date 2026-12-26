@@ -50,9 +50,10 @@ describe('ringGeometry', () => {
     expect(off(shape.inner * R, 273)).toBeLessThan(1.5);
     expect(off(shape.outer * R, 326.5)).toBeLessThan(1.5);
     expect(off(RING.TILE_ICON * R, 60.25)).toBeLessThan(0.5);
-    expect(off(RING.EMPTY_ICON * R, 30)).toBeLessThan(0.5);
+    expect(off(RING.EMPTY_ICON * R, 60.25)).toBeLessThan(0.5);
     expect(off(RING.GROUP * R, 20)).toBeLessThan(0.5);
-    expect(off(RING.MARK * R, 20.5)).toBeLessThan(0.5);
+    // 贴图四周留空，图形占 3/4
+    expect(off(RING.MARK * 0.75 * R, 20.5)).toBeLessThan(0.5);
     expect(off(RING.HP_ICON * R, 17.5)).toBeLessThan(0.5);
     expect(off(RING.HP_DOT * R, 11.5)).toBeLessThan(0.5);
     expect(off(RING.GAUGE_IN * R, 339)).toBeLessThan(1);
