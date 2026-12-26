@@ -17,8 +17,13 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 const DECODER = pathToFileURL(path.join(HERE, 'decode.mjs')).href;
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 
-/** 物品 → 船体和势力配方的名称（SDE graphics 的 sofHullName、sofFactionName）。第一步只有裂谷级 */
-const MODELS = new Map([[587, { hull: 'mf4_t1', faction: 'minmatarbase' }]]);
+/**
+ * 物品 → 船体、势力、种族配方的名称（SDE graphics 的 sofHullName、sofFactionName、sofRaceName），
+ * 和背景用的星云：势力首都星系所在星域的那一张（SDE mapRegions 的 nebulaID）。第一步只有裂谷级。
+ */
+const MODELS = new Map([
+  [587, { hull: 'mf4_t1', faction: 'minmatarbase', race: 'minmatar', nebula: 'm02' }],
+]);
 
 const isInstalled = () =>
   existsSync(path.join(HERE, 'node_modules', '@carbonenginejs', 'runtime', 'package.json'));
@@ -36,20 +41,26 @@ function createModels(cacheDir) {
   };
 
   async function build(typeID) {
-    const { hull: hullName, faction: factionName } = MODELS.get(typeID);
+    const { hull: hullName, faction: factionName, race: raceName, nebula } = MODELS.get(typeID);
     const { decodeBlack, decodeGeometry } = await import(DECODER);
     const black = async (folder, name) =>
       decodeBlack(await need(`${FACTORY}/${folder}/${name}.black`));
-    const [hull, faction] = await Promise.all([
+    const [hull, faction, race, generic] = await Promise.all([
       black('hulls', hullName),
       black('factions', factionName),
+      black('races', raceName),
+      need(`${FACTORY}/generic.black`).then(decodeBlack),
     ]);
     const materials = Object.fromEntries(
       await Promise.all(
         materialNames(hull, faction).map(async (name) => [name, await black('materials', name)]),
       ),
     );
-    const recipe = buildRecipe(hull, faction, materials);
+    const recipe = buildRecipe(hull, faction, materials, {
+      race,
+      nebula,
+      logos: { corporation: generic.resPathDefaultCorp, alliance: generic.resPathDefaultAlliance },
+    });
     const { data, info } = decodeGeometry(await need(recipe.geometry));
     return { json: JSON.stringify({ ...recipe, geometry: info }), data };
   }

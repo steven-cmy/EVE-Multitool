@@ -1,4 +1,4 @@
-/** 图获得焦点后的按键：方向键旋转（二维是平移），加减号缩放。星图和星系内地图共用 */
+/** 图获得焦点后的按键：方向键旋转（二维是平移），加减号缩放。星图、星系内地图和模型预览共用 */
 export type MapKey = { move: readonly [dx: number, dy: number] } | { zoom: number };
 
 const ARROWS: Record<string, readonly [number, number]> = {

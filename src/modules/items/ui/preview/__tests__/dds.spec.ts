@@ -41,6 +41,16 @@ describe('parseDds', () => {
     expect(image.mipmaps[0]!.data.byteOffset).toBe(148);
   });
 
+  it('立方体贴图按六个面切开', () => {
+    const buffer = dds('DX10', { width: 4, height: 4, levels: 1, dxgi: 96, body: 16 * 6 });
+    new DataView(buffer).setUint32(112, 0xfe00, true);
+    const image = parseDds(buffer);
+    expect(image.format).toBe('bc6h');
+    expect(image.faces!.map((face) => face[0]!.data.byteOffset)).toEqual([
+      148, 164, 180, 196, 212, 228,
+    ]);
+  });
+
   it('文件不完整时只取有数据的级别，一级都没有就报错', () => {
     expect(
       parseDds(dds('ATI2', { width: 8, height: 8, levels: 4, body: 64 })).mipmaps,

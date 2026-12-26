@@ -1,6 +1,7 @@
 /**
- * 舰船的 3D 预览（three.js / WebGL）。拖动旋转、滚轮缩放、双击复位。
- * 画面有变化才重画；船上有会闪的航行灯时每秒画约 30 帧，看不见画布时停下。
+ * 舰船的 3D 预览（three.js / WebGL）。操作和星图一致：左键旋转、右键平移、滚轮往指针处缩放
+ * （向下滚是放大）；点船体表面把视点移到那里，双击复位。
+ * 画面有变化才重画；有会闪的航行灯或尾焰时每秒画约 30 帧，看不见画布时停下。
  */
 import {
   ACESFilmicToneMapping,
@@ -8,6 +9,7 @@ import {
   BufferGeometry,
   CompressedTexture,
   type CompressedPixelFormat,
+  type CubeTexture,
   DirectionalLight,
   Group,
   LinearFilter,
@@ -27,26 +29,33 @@ import {
   RGBA_BPTC_Format,
   RGBA_S3TC_DXT1_Format,
   RGBA_S3TC_DXT5_Format,
+  RGB_BPTC_SIGNED_Format,
   Scene,
   Sphere,
   Spherical,
   type Texture,
+  TextureLoader,
+  Vector2,
   Vector3,
   WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
+import { attachMapPointer } from '@/shared/orbit/pointer';
 import type { BlockFormat, DdsImage } from './dds';
+import { engineGroup } from './engines';
 import {
   decalMaterial,
   hullMaterial,
+  killmarkMaterial,
   lightMaterial,
+  logoMaterial,
   type MarkKind,
-  markMaterial,
-  markTexture,
   placementMatrix,
 } from './materials';
-import type { ModelData } from './modelApi';
+import type { HullBanner, ModelData } from './modelApi';
+import { skyMesh, skyTexture } from './sky';
 import { studio } from './studio';
 
 const GL_FORMAT: Record<BlockFormat, CompressedPixelFormat> = {
@@ -54,6 +63,7 @@ const GL_FORMAT: Record<BlockFormat, CompressedPixelFormat> = {
   bc3: RGBA_S3TC_DXT5_Format,
   bc4: RED_RGTC1_Format,
   bc5: RED_GREEN_RGTC2_Format,
+  bc6h: RGB_BPTC_SIGNED_Format,
   bc7: RGBA_BPTC_Format,
 };
 const EXTENSION: Record<BlockFormat, string> = {
@@ -61,6 +71,7 @@ const EXTENSION: Record<BlockFormat, string> = {
   bc3: 'WEBGL_compressed_texture_s3tc',
   bc4: 'EXT_texture_compression_rgtc',
   bc5: 'EXT_texture_compression_rgtc',
+  bc6h: 'EXT_texture_compression_bptc',
   bc7: 'EXT_texture_compression_bptc',
 };
 
@@ -70,6 +81,11 @@ const FOV = 30;
 /** 闪灯时每帧至少隔多久 */
 const BLINK_FRAME_MS = 33;
 const TURN_MS = 450;
+/** 转过去以后标记亮多久 */
+const FLASH_MS = 1600;
+
+/** 星云映在船体上的亮度 */
+const SKY_REFLECTION = 9;
 
 /** 一处标记：位置、朝外的方向和大小 */
 interface Spot {
@@ -78,7 +94,16 @@ interface Spot {
   size: number;
 }
 
-/** 显卡或浏览器画不了；页面改用官方渲染图 */
+interface Mark {
+  group: Group;
+  spots: Spot[];
+  boost: { value: number };
+}
+
+/** 可以开关的部分 */
+export type ScenePart = MarkKind | 'engines' | 'sky';
+
+/** 显卡或浏览器画不了 */
 export class UnsupportedError extends Error {}
 
 export class ModelScene {
@@ -86,14 +111,32 @@ export class ModelScene {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   private readonly controls: OrbitControls;
-  private readonly environment: WebGLRenderTarget;
+  private readonly environments: Record<'studio' | 'sky', WebGLRenderTarget>;
+  private readonly sun = new DirectionalLight(0xffffff);
+  private readonly detach: () => void;
   private readonly bounds = new Sphere();
-  private readonly marks = new Map<MarkKind, { group: Group; spots: Spot[] }>();
-  private readonly lights = lightMaterial();
+  private readonly marks = new Map<MarkKind, Mark>();
+  private readonly defaultLogos = {} as Record<HullBanner['kind'], Texture>;
+  private readonly logos: Record<HullBanner['kind'], { value: Texture | null }> = {
+    corporation: { value: null },
+    alliance: { value: null },
+  };
+  private readonly logoUrls: Partial<Record<HullBanner['kind'], string>> = {};
+  private readonly kills = { value: 0 };
+  /** 秒；系统设置了减少动态效果时停在 0 */
+  private readonly time = { value: 0 };
+  private hull!: Mesh;
+  private engines?: Group;
+  private readonly sky: Mesh;
+  /** 点选的位置。锁定时滚轮往这里缩放，平移后解除 */
+  private locked?: Vector3;
+  private flash?: { mark: Mark; start: number };
   private readonly resize: ResizeObserver;
   private readonly seen: IntersectionObserver;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly lights = lightMaterial(this.time);
   private blinking = false;
+  private gone = false;
   private visible = true;
   private frame = 0;
   private lastFrame = 0;
@@ -120,18 +163,22 @@ export class ModelScene {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.domElement.addEventListener('webglcontextlost', this.lost);
-    renderer.domElement.addEventListener('dblclick', this.home);
     host.append(renderer.domElement);
 
     const pmrem = new PMREMGenerator(renderer);
     const room = studio();
-    this.environment = pmrem.fromScene(room.scene, 0.02);
+    const nebula = skyTexture(data.textures.get(data.recipe.sky)!);
+    this.environments = {
+      studio: pmrem.fromScene(room.scene, 0.02),
+      sky: pmrem.fromCubemap(nebula as unknown as CubeTexture),
+    };
     room.dispose();
     pmrem.dispose();
-    this.scene.environment = this.environment.texture;
-    this.scene.environmentIntensity = 0.7;
-    const sun = new DirectionalLight(0xffffff, 2.5);
+    this.sky = skyMesh(nebula);
+    this.scene.add(this.sky);
+    this.show('sky', true);
     // 灯跟着镜头，转到哪一面都看得清
+    const { sun } = this;
     sun.position.set(-0.6, 1, 0.5);
     this.camera.add(sun, sun.target);
     sun.target.position.set(0, 0, -1);
@@ -140,12 +187,27 @@ export class ModelScene {
     this.build(data);
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
-    this.controls.enablePan = false;
+    this.controls.zoomToCursor = true;
+    this.controls.screenSpacePanning = true;
     this.controls.enableDamping = false;
     this.controls.minDistance = this.bounds.radius * 0.35;
     this.controls.maxDistance = this.bounds.radius * 8;
     this.controls.addEventListener('start', () => (this.turn = undefined));
-    this.controls.addEventListener('change', this.invalidate);
+    this.controls.addEventListener('change', () => {
+      // 平移离开了点选的位置（滚轮和旋转不会移动视点）
+      if (this.locked && !this.turn && this.locked.distanceTo(this.controls.target) > 0.01) {
+        this.lock(undefined);
+      }
+      this.invalidate();
+    });
+    host.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
+    host.addEventListener('pointerdown', this.pinch, { capture: true });
+    host.addEventListener('keydown', this.keyDown);
+    this.detach = attachMapPointer(renderer.domElement, {
+      click: (x, y) => this.focusAt(x, y),
+      doubleClick: () => this.home(),
+      menu: () => {},
+    });
     this.camera.near = this.bounds.radius / 100;
     this.camera.far = this.bounds.radius * 12;
 
@@ -205,13 +267,16 @@ export class ModelScene {
       materials.push(hullMaterial(area, lookup));
     }
     const ship = new Mesh(hull, materials);
+    this.hull = ship;
     this.scene.add(ship);
 
     const base = recipe.areas[0]!;
     for (const decal of recipe.decals) {
       const geometry = share(new BufferAttribute(Uint32Array.from(decal.indices), 1));
       if (decal.kind === 'killmark') {
-        this.addMark('killmark', geometry, decalSpot(decal, attributes), decal);
+        this.addMark('killmark', geometry, decalSpot(decal, attributes), (mark) =>
+          killmarkMaterial(decal, lookup, this.kills, mark),
+        );
       } else {
         const mesh = new Mesh(geometry, decalMaterial(decal, base, lookup));
         mesh.renderOrder = 1;
@@ -220,12 +285,24 @@ export class ModelScene {
     }
     for (const banner of recipe.banners) {
       const matrix = placementMatrix(banner);
+      const { facing, mirrored } = openSide(ship, matrix);
       const spot: Spot = {
         at: new Vector3().setFromMatrixPosition(matrix),
-        facing: openSide(ship, matrix),
+        facing,
         size: Math.max(banner.scaling[0], banner.scaling[1]),
       };
-      this.addMark(banner.kind, new PlaneGeometry(1, 1).applyMatrix4(matrix), spot);
+      this.addMark(banner.kind, new PlaneGeometry(1, 1).applyMatrix4(matrix), spot, (mark) =>
+        logoMaterial(this.logos[banner.kind], mirrored, mark),
+      );
+    }
+    for (const kind of ['corporation', 'alliance'] as const) {
+      this.defaultLogos[kind] = lookup(recipe.logos[kind])!;
+      this.logos[kind].value = this.defaultLogos[kind];
+    }
+    if (recipe.engines) {
+      const shapes = lookup(recipe.engines.shapes)!;
+      this.engines = engineGroup(recipe.engines, shapes, this.bounds.radius, this.time);
+      this.scene.add(this.engines);
     }
     this.addLights(recipe.lights);
   }
@@ -249,22 +326,18 @@ export class ModelScene {
     kind: MarkKind,
     geometry: BufferGeometry,
     spot: Spot,
-    decal?: ModelData['recipe']['decals'][number],
+    material: (mark: Mark) => Material,
   ): void {
-    let entry = this.marks.get(kind);
-    if (!entry) {
-      entry = { group: new Group(), spots: [] };
-      entry.group.visible = false;
-      entry.group.userData.map = markTexture(kind);
-      this.marks.set(kind, entry);
-      this.scene.add(entry.group);
+    let mark = this.marks.get(kind);
+    if (!mark) {
+      mark = { group: new Group(), spots: [], boost: { value: 1 } };
+      this.marks.set(kind, mark);
+      this.scene.add(mark.group);
     }
-    for (const hidden of [true, false]) {
-      const mesh = new Mesh(geometry, markMaterial(kind, entry.group.userData.map, hidden, decal));
-      mesh.renderOrder = hidden ? 3 : 4;
-      entry.group.add(mesh);
-    }
-    entry.spots.push(spot);
+    const mesh = new Mesh(geometry, material(mark));
+    mesh.renderOrder = 3;
+    mark.group.add(mesh);
+    mark.spots.push(spot);
   }
 
   private addLights(lights: ModelData['recipe']['lights']): void {
@@ -305,30 +378,121 @@ export class ModelScene {
     return Object.fromEntries([...this.marks].map(([kind, entry]) => [kind, entry.spots.length]));
   }
 
-  showMarks(kind: MarkKind, on: boolean): void {
-    const entry = this.marks.get(kind);
-    if (entry) {
-      entry.group.visible = on;
-      this.invalidate();
+  show(part: ScenePart, on: boolean): void {
+    if (part === 'sky') {
+      this.sky.visible = on;
+      this.scene.environment = this.environments[on ? 'sky' : 'studio'].texture;
+      this.scene.environmentIntensity = on ? SKY_REFLECTION : 0.7;
+      this.sun.intensity = on ? 6 : 2.5;
+    } else {
+      const group = part === 'engines' ? this.engines : this.marks.get(part)?.group;
+      if (group) group.visible = on;
     }
+    this.invalidate();
+  }
+
+  setKills(count: number): void {
+    this.kills.value = count;
+    this.invalidate();
+  }
+
+  /** 换成指定的徽标图；不传时、图片取不到时用客户端的默认徽标 */
+  setLogo(kind: HullBanner['kind'], url: string | undefined): void {
+    if (this.logoUrls[kind] === url) return;
+    this.logoUrls[kind] = url;
+    const use = (texture: Texture) => {
+      if (this.logoUrls[kind] !== url || this.gone) return;
+      this.logos[kind].value = texture;
+      this.invalidate();
+    };
+    use(this.defaultLogos[kind]);
+    if (!url) return;
+    new TextureLoader().load(
+      url,
+      (texture) => {
+        texture.flipY = false;
+        texture.anisotropy = 8;
+        use(texture);
+      },
+      undefined,
+      () => console.warn('[model preview] cannot load the logo:', url),
+    );
   }
 
   /** 把镜头转到第几处标记的正面 */
   lookAt(kind: MarkKind, index: number): void {
-    const spot = this.marks.get(kind)?.spots[index];
+    const mark = this.marks.get(kind);
+    const spot = mark?.spots[index];
     if (!spot) return;
     // 不贴得太近，周围要看得出是船的哪个部位
-    const distance = Math.max(spot.size * 7, this.bounds.radius * 0.9);
+    const distance = Math.max(spot.size * 4.5, this.bounds.radius * 0.35);
     const view = new Spherical().setFromVector3(spot.facing.clone().setLength(distance));
     // 朝正上或正下的，斜着看，才分得清船头船尾
     if (Math.sin(view.phi) < 0.5) {
       view.phi = view.phi < Math.PI / 2 ? Math.PI / 6 : (Math.PI * 5) / 6;
       view.theta = MathUtils.degToRad(HOME.azimuth);
     }
+    this.endFlash();
+    if (!this.still) this.flash = { mark, start: performance.now() };
     this.moveTo(view, spot.at);
+    this.lock(spot.at);
   }
 
-  readonly home = (): void => this.moveTo(this.homeView(), this.bounds.center);
+  home(): void {
+    this.lock(undefined);
+    this.moveTo(this.homeView(), this.bounds.center);
+  }
+
+  /** 点到船体时把视点移到那个点，角度和远近不变 */
+  private focusAt(x: number, y: number): void {
+    const { clientWidth, clientHeight } = this.renderer.domElement;
+    const at = new Vector2((x / clientWidth) * 2 - 1, 1 - (y / clientHeight) * 2);
+    const ray = new Raycaster();
+    ray.setFromCamera(at, this.camera);
+    const point = ray.intersectObject(this.hull)[0]?.point;
+    if (!point) return;
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    this.moveTo(new Spherical().setFromVector3(offset), point);
+    this.lock(point);
+  }
+
+  private lock(point: Vector3 | undefined): void {
+    this.locked = point?.clone();
+    this.controls.zoomToCursor = !point;
+  }
+
+  private endFlash(): void {
+    if (this.flash) this.flash.mark.boost.value = 1;
+    this.flash = undefined;
+  }
+
+  /** 和星图一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧 */
+  private readonly turnWheel = (event: WheelEvent): void => {
+    this.turn = undefined;
+    this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
+  };
+
+  /** 触屏双指缩放和按住中键拖动用平常的方向 */
+  private readonly pinch = (): void => {
+    this.controls.zoomSpeed = 1;
+  };
+
+  /** 方向键旋转，加减号缩放 */
+  private readonly keyDown = (event: KeyboardEvent): void => {
+    const key = mapKey(event);
+    if (!key) return;
+    event.preventDefault();
+    this.turn = undefined;
+    const { minDistance, maxDistance, target } = this.controls;
+    const view = new Spherical().setFromVector3(this.camera.position.clone().sub(target));
+    if ('move' in key) {
+      view.theta -= key.move[0] * KEY_TURN * 0.006;
+      view.phi -= key.move[1] * KEY_TURN * 0.006;
+    } else {
+      view.radius = MathUtils.clamp(view.radius * key.zoom, minDistance, maxDistance);
+    }
+    this.place(view, target.clone());
+  };
 
   private homeView(): Spherical {
     const half = MathUtils.degToRad(FOV / 2);
@@ -408,11 +572,19 @@ export class ModelScene {
       this.stale = Boolean(this.turn);
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
-      this.lights.uniforms.uTime!.value = now / 1000;
+      if (!this.still) this.time.value = now / 1000;
+      if (this.flash) {
+        const t = (now - this.flash.start) / FLASH_MS;
+        // 亮两下
+        this.flash.mark.boost.value =
+          1 + 2 * Math.sin(Math.min(1, Math.max(0, t)) * Math.PI * 2) ** 2;
+        if (t >= 1) this.endFlash();
+      }
       this.lights.uniforms.uPixels!.value = height / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
       this.renderer.render(this.scene, this.camera);
     }
-    if (this.stale || this.blinking) {
+    const moving = this.blinking || this.flash || (!this.still && this.engines?.visible);
+    if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }
   };
@@ -425,12 +597,17 @@ export class ModelScene {
   dispose(): void {
     cancelAnimationFrame(this.frame);
     this.visible = false;
+    this.gone = true;
+    this.detach();
+    this.host.removeEventListener('wheel', this.turnWheel, { capture: true });
+    this.host.removeEventListener('pointerdown', this.pinch, { capture: true });
+    this.host.removeEventListener('keydown', this.keyDown);
     this.resize.disconnect();
     this.seen.disconnect();
     this.controls.dispose();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.lost);
     this.scene.environment = null;
-    this.environment.dispose();
+    for (const target of Object.values(this.environments)) target.dispose();
     this.lights.dispose();
     // 整个上下文一起释放，贴图和网格不用逐个删
     this.renderer.dispose();
@@ -455,10 +632,11 @@ function decalSpot(
 }
 
 /** 徽标面片朝外的一面。有的面片法线朝着船身，看哪边没有被船体挡住 */
-function openSide(ship: Mesh, matrix: Matrix4): Vector3 {
+function openSide(ship: Mesh, matrix: Matrix4): { facing: Vector3; mirrored: boolean } {
   const at = new Vector3().setFromMatrixPosition(matrix);
   const front = new Vector3(0, 0, 1).transformDirection(matrix);
   const back = front.clone().negate();
   const blocked = (side: Vector3) => new Raycaster(at, side).intersectObject(ship).length > 0;
-  return blocked(front) && !blocked(back) ? back : front;
+  const mirrored = blocked(front) && !blocked(back);
+  return { facing: mirrored ? back : front, mirrored };
 }

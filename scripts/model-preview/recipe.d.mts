@@ -11,4 +11,5 @@ export function buildRecipe(
   hull: Source,
   faction: Source,
   materials: Record<string, Source>,
+  scene: { race?: Source; nebula: string; logos: ModelRecipe['logos'] },
 ): Omit<ModelRecipe, 'geometry'> & { geometry: string };

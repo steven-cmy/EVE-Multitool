@@ -100,15 +100,18 @@
       "preview": "Preview"
     },
     "preview": {
-      "label": "3D model of {name}: drag to rotate, scroll to zoom, double-click to reset",
-      "note": "Drag to rotate, scroll to zoom, double-click to reset. The model comes from the EVE client. Materials and lighting are approximate and differ from the game. Placeholders show where kill marks and logos go.",
+      "label": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus, double-click to reset",
+      "note": "Left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus there, double-click to reset. The model, textures and nebula come from the EVE client. Materials, lighting and engine trails are approximate and differ from the game. Logos are those of the active character’s corporation and alliance, or the default ones if there is none. The number of kill marks is an example and can be changed.",
       "killmark": "Kill marks",
+      "kills": "Number of kills",
       "corporation": "Corporation logo",
       "alliance": "Alliance logo",
+      "engines": "Engine trails",
+      "sky": "Nebula background",
       "find": "Show position ({count})",
       "next": "Next ({index}/{count})",
-      "unsupported": "This browser or graphics card cannot display the 3D model. The official render is shown instead.",
-      "failed": "The 3D model failed to load. The official render is shown instead: {error}"
+      "unsupported": "This browser or graphics card cannot display the 3D model.",
+      "failed": "The 3D model failed to load: {error}"
     },
     "usage": {
       "empty": "Nothing found for this item.",

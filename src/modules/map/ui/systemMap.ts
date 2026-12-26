@@ -25,8 +25,8 @@ import {
 } from '../domain/orbit';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
 import { BODY_ICONS } from './bodyIcons';
-import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
-import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
+import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
+import { attachMapPointer, DRAG_THRESHOLD } from '@/shared/orbit/pointer';
 import { canvasFont, whenMapFontsReady } from './mapFont';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */

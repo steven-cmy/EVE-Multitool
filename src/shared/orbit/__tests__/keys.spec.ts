@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapKey } from '../mapKeys';
+import { mapKey } from '../keys';
 
 const press = (key: string, held = {}) =>
   mapKey({ key, ctrlKey: false, metaKey: false, altKey: false, ...held });

@@ -46,6 +46,8 @@ export interface HullDecal extends Placement {
   textures: TexturePaths;
   /** 贴在船体的哪些三角形上 */
   indices: number[];
+  /** 击杀标记的颜色 */
+  glow?: Vec3;
 }
 
 export interface HullBanner extends Placement {
@@ -62,12 +64,28 @@ export interface HullLight {
   maxScale: number;
 }
 
+export interface HullEngines {
+  /** `shape` 是喷口形状在图集里的编号 */
+  nozzles: { transform: number[]; shape: number; trail: boolean }[];
+  plume: [Vec3, Vec3];
+  glow: { color: Vec3; size: number };
+  halo: { color: Vec3; width: number; height: number };
+  trail: Vec3;
+  shapes: string;
+  shapeCount: number;
+}
+
 export interface ModelRecipe {
   geometry: { vertices: number; indices: number; areas: { start: number; count: number }[] };
   areas: HullArea[];
   decals: HullDecal[];
   lights: HullLight[];
   banners: HullBanner[];
+  engines?: HullEngines;
+  /** 星云背景，立方体贴图 */
+  sky: string;
+  /** 没登录时用的徽标 */
+  logos: Record<HullBanner['kind'], string>;
 }
 
 export interface ModelData {
@@ -102,9 +120,14 @@ export const hasModel = async (typeID: number): Promise<boolean> => {
 
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe): string[] => [
-  ...new Set(
-    [...recipe.areas, ...recipe.decals].flatMap((part) => Object.values(part.textures) as string[]),
-  ),
+  ...new Set([
+    ...[...recipe.areas, ...recipe.decals].flatMap(
+      (part) => Object.values(part.textures) as string[],
+    ),
+    ...(recipe.engines ? [recipe.engines.shapes] : []),
+    ...Object.values(recipe.logos),
+    recipe.sky,
+  ]),
 ];
 
 export const loadModel = async (typeID: number, signal?: AbortSignal): Promise<ModelData> => {

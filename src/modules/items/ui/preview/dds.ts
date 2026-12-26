@@ -1,13 +1,20 @@
 /** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压 */
 
-export type BlockFormat = 'bc1' | 'bc3' | 'bc4' | 'bc5' | 'bc7';
+export type BlockFormat = 'bc1' | 'bc3' | 'bc4' | 'bc5' | 'bc6h' | 'bc7';
 
 export interface DdsImage {
   format: BlockFormat;
   width: number;
   height: number;
   /** 从大到小 */
-  mipmaps: { data: Uint8Array; width: number; height: number }[];
+  mipmaps: DdsLevel[];
+  /** 立方体贴图的六面（+x −x +y −y +z −z），每面各级；`mipmaps` 是第一面 */
+  faces?: DdsLevel[][];
+}
+export interface DdsLevel {
+  data: Uint8Array;
+  width: number;
+  height: number;
 }
 
 const FOUR_CC: Record<string, BlockFormat> = {
@@ -26,6 +33,8 @@ const DXGI: Record<number, BlockFormat> = {
   78: 'bc3',
   80: 'bc4',
   83: 'bc5',
+  // 有符号的 BC6H；星云背景只有这一种
+  96: 'bc6h',
   98: 'bc7',
   99: 'bc7',
 };
@@ -45,20 +54,26 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
   const width = view.getUint32(16, true);
   const levels = Math.max(1, view.getUint32(28, true));
   const block = format === 'bc1' || format === 'bc4' ? 8 : 16;
-  const mipmaps: DdsImage['mipmaps'] = [];
   let offset = extended ? 148 : 128;
-  for (let level = 0; level < levels; level++) {
-    const w = Math.max(1, width >> level);
-    const h = Math.max(1, height >> level);
-    const size = Math.ceil(w / 4) * Math.ceil(h / 4) * block;
-    if (offset + size > buffer.byteLength) {
-      break;
+  const face = (): DdsLevel[] => {
+    const found: DdsLevel[] = [];
+    for (let level = 0; level < levels; level++) {
+      const w = Math.max(1, width >> level);
+      const h = Math.max(1, height >> level);
+      const size = Math.ceil(w / 4) * Math.ceil(h / 4) * block;
+      if (offset + size > buffer.byteLength) break;
+      found.push({ data: new Uint8Array(buffer, offset, size), width: w, height: h });
+      offset += size;
     }
-    mipmaps.push({ data: new Uint8Array(buffer, offset, size), width: w, height: h });
-    offset += size;
+    if (found.length === 0) {
+      throw new Error('DDS file has no image data');
+    }
+    return found;
+  };
+  // caps2 里的立方体标志
+  if (view.getUint32(112, true) & 0x200) {
+    const faces = Array.from({ length: 6 }, face);
+    return { format, width, height, mipmaps: faces[0]!, faces };
   }
-  if (mipmaps.length === 0) {
-    throw new Error('DDS file has no image data');
-  }
-  return { format, width, height, mipmaps };
+  return { format, width, height, mipmaps: face() };
 }
