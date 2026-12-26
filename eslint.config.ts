@@ -67,6 +67,20 @@ export default defineConfigWithVueTs(
     },
   },
 
+  // 这些脚本不过类型检查，未定义的变量只能在这里查出来
+  {
+    name: 'app/script-globals',
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['AbortSignal', 'Buffer', 'URL', 'clearTimeout', 'console', 'fetch', 'process', 'setTimeout', 'structuredClone'].map(
+          (name) => [name, 'readonly'],
+        ),
+      ),
+    },
+    rules: { 'no-undef': 'error' },
+  },
+
   {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],
