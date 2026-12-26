@@ -783,7 +783,10 @@ const dark = (color) => color.every((v) => Math.abs(v) < 1e-4);
 const unseen = (item) =>
   (item.shown === false && !item.loops?.shown?.values.some(Boolean)) ||
   (!item.loops &&
-    ((item.color && dark(item.color)) || item.radius === 0 || item.fresnel?.[1] === 0)) ||
+    ((item.color && dark(item.color)) ||
+      // 发射器的半径是 0 表示从一个点冒出来，不是看不见
+      (item.radius === 0 && item.rate === undefined) ||
+      item.fresnel?.[1] === 0)) ||
   (item.rate === 0 && !item.loops?.rate) ||
   (item.colors && !item.loops?.colors && sooty(item.colors));
 
