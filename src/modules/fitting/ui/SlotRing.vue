@@ -168,9 +168,13 @@
       @pointerleave="cancelMarkPress"
       @pointercancel="cancelMarkPress"
     >
-      <!-- 客户端的 16 像素记号；朝向本组的那一段更亮 -->
-      <img :src="markUrl" alt="" />
-      <img :src="markUrl" alt="" class="mark-side" />
+      <!-- 照游戏截图描的四段弧；朝向本组的那一段更亮 -->
+      <svg viewBox="-10 -10 20 20" aria-hidden="true">
+        <path d="M-4-7.6Q0-9 4-7.6" class="mark-high" />
+        <path d="M7.6-4Q9 0 7.6 4" class="mark-medium" />
+        <path d="M4 7.6Q0 9-4 7.6" class="mark-low" />
+        <path d="M-7.6 4Q-9 0-7.6-4" />
+      </svg>
     </button>
 
     <!-- 全部分组 / 取消分组：高槽记号内侧 -->
@@ -943,8 +947,6 @@ const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'se
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
 
-const markUrl = clientArtUrl('38_16_39');
-
 /** 每个象限画满的占位格：高中低各 8 个位置；左侧是 3 个改装件和 4 个子系统 */
 const vacantTile = (() => {
   const { span: tileSpan, inner, outer } = tileShape();
@@ -978,7 +980,7 @@ const rackMarks = computed(() =>
       return {
         rack,
         label: t(`fitting.slots.${rack === 'medium' ? 'mid' : rack}`),
-        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.066)}%` },
+        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.072)}%` },
       };
     }),
 );
@@ -1743,37 +1745,24 @@ const onRingClick = (event: MouseEvent) => {
   -webkit-touch-callout: none;
 }
 
-/* 图标只有约 3% 直径，点击范围放大一圈 */
-.ring-rack-mark::before {
-  position: absolute;
-  inset: -25%;
-  content: '';
-}
-
-.ring-rack-mark img {
+.ring-rack-mark svg {
   display: block;
   width: 100%;
   height: 100%;
+  fill: none;
+  stroke: #cfd8de;
+  stroke-width: 2;
+}
+
+.ring-rack-mark path {
   opacity: 0.55;
 }
 
-.ring-rack-mark .mark-side {
-  position: absolute;
-  inset: 0;
+.ring-rack-mark[data-rack-mark='high'] .mark-high,
+.ring-rack-mark[data-rack-mark='medium'] .mark-medium,
+.ring-rack-mark[data-rack-mark='low'] .mark-low {
+  stroke: #fff;
   opacity: 1;
-  filter: brightness(1.3);
-}
-
-.ring-rack-mark[data-rack-mark='high'] .mark-side {
-  clip-path: inset(0 0 70% 0);
-}
-
-.ring-rack-mark[data-rack-mark='medium'] .mark-side {
-  clip-path: inset(0 0 0 70%);
-}
-
-.ring-rack-mark[data-rack-mark='low'] .mark-side {
-  clip-path: inset(70% 0 0 0);
 }
 
 .ring-vacant {
@@ -1894,8 +1883,9 @@ const onRingClick = (event: MouseEvent) => {
   pointer-events: none;
 }
 
-.ring-rack-mark:hover img,
-.ring-rack-mark:focus-visible img {
+.ring-rack-mark:hover path,
+.ring-rack-mark:focus-visible path {
+  stroke: #fff;
   opacity: 1;
 }
 
