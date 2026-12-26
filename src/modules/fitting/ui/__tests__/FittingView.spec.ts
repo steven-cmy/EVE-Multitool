@@ -627,7 +627,8 @@ describe('武器分组和悬停按钮', () => {
   const ring = async () => {
     seedTabs([guns()]);
     const { wrapper } = await open();
-    return wrapper.findComponent({ name: 'SlotRing' }).vm;
+    const vm = wrapper.findComponent({ name: 'SlotRing' }).vm;
+    return vm;
   };
   const items = () => stored().tabs[0]!.fit.items;
 
@@ -635,6 +636,22 @@ describe('武器分组和悬停按钮', () => {
     (await ring()).$emit('power', 'high', 0);
     await flushPromises();
     expect(items().map((item) => item.state)).toEqual(['offline', 'offline', 'online']);
+  });
+
+  it('高槽记号的菜单里取消分组和全部分组', async () => {
+    seedTabs([guns()]);
+    const { wrapper } = await open();
+    wrapper
+      .findComponent({ name: 'SlotRing' })
+      .vm.$emit('rack-menu', 'high', new MouseEvent('contextmenu'));
+    await flushPromises();
+    wrapper.findComponent(NDropdown).vm.$emit('select', 'ungroup-all');
+    await flushPromises();
+    expect(items().map((item) => (item as { weaponGroup?: number }).weaponGroup)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('卸下按钮整组卸下', async () => {

@@ -1,3 +1,4 @@
+import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import type { FitItem } from '@/modules/fitting/domain/model';
 import { planFill, type FillPlan } from '@/modules/fitting/domain/fillSlots';
 import {
@@ -13,6 +14,7 @@ import {
 } from '@/modules/fitting/domain/model';
 import {
   canGroup,
+  hasGroups,
   expandSlots,
   groupAll,
   groupOf,
@@ -263,16 +265,6 @@ export function useFitSlots(deps: FitSlotsDeps) {
   const onSlotUnload = (kind: RackKind, index: number) => removeCharges([{ kind, index }]);
 
   /** 高槽旁的开关：还有能分组的就全部分组，否则全部取消 */
-  const onToggleGroups = () => {
-    updateFit(
-      (current) =>
-        canGroup(current, weaponTypes.value)
-          ? groupAll(current, weaponTypes.value)
-          : ungroupAll(current),
-      'weapon groups',
-    );
-  };
-
   /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
   const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {
     if (payload.kind === 'type') {
@@ -859,6 +851,14 @@ export function useFitSlots(deps: FitSlotsDeps) {
       : similar.value.map((entry) => menuTypeOption(entry));
   };
 
+  /** 分组菜单项，图标用客户端的 */
+  const groupOption = (key: string, label: string, art: string): DropdownOption => ({
+    label: i18n.t(`fitting.window.${label}`),
+    key,
+    icon: () =>
+      h('img', { src: clientArtUrl(art), alt: '', style: 'width:20px;height:20px;display:block;' }),
+  });
+
   /** 选中的装备在 fit.items 里的位置 */
   const menuTargets = (): number[] =>
     menuSelectedEntries.value.map((entry) => fit.value.items.indexOf(entry.item));
@@ -897,6 +897,15 @@ export function useFitSlots(deps: FitSlotsDeps) {
         label: i18n.t('fitting.window.allSameType', { count: same }),
         key: 'same-type',
       });
+    }
+    // 只有高槽能分组：整组操作放在高槽记号的菜单里
+    if (rackMenu.value && menu.kind === 'high') {
+      if (canGroup(fit.value, weaponTypes.value)) {
+        options.push(groupOption('group-all', 'groupAll', '73_16_252'));
+      }
+      if (hasGroups(fit.value)) {
+        options.push(groupOption('ungroup-all', 'ungroupAll', '73_16_251'));
+      }
     }
     if (fill.value?.added && fill.value.base === fit.value) {
       options.push({
@@ -976,6 +985,10 @@ export function useFitSlots(deps: FitSlotsDeps) {
     } else if (key === 'same-type') {
       selected.value = sameTypeSlots(menu.kind, menu.index);
       await showMenu(menu.kind, menu.index, menu.x, menu.y);
+    } else if (key === 'group-all') {
+      updateFit((current) => groupAll(current, weaponTypes.value), 'weapon groups');
+    } else if (key === 'ungroup-all') {
+      updateFit(ungroupAll, 'weapon groups');
     } else if (key === 'fill') {
       const plan = fill.value;
       if (plan && plan.base === fit.value) {
@@ -997,7 +1010,6 @@ export function useFitSlots(deps: FitSlotsDeps) {
     onSlotActivate,
     onSlotPower,
     onSlotUnload,
-    onToggleGroups,
     onSlotDrop,
     onListDrop,
     onListState,

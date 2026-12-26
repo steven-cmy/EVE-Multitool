@@ -28,7 +28,6 @@ const ring = () =>
       names: new Map([[484, '200mm AutoCannon']]),
       emptyLabels: labels,
       shipName: 'Rifter',
-      groupToggle: 'ungroup',
     } as never,
     global: { plugins: [i18n], stubs: { ItemTooltip: true } },
   });
@@ -52,18 +51,16 @@ describe('SlotRing 悬停按钮', () => {
     expect(wrapper.emitted('power')).toEqual([['high', 0]]);
   });
 
-  it('空槽没有按钮；分组开关和组号', async () => {
+  it('空槽没有按钮；组号', async () => {
     const wrapper = ring();
     await wrapper.find('[data-slot-kind="high"][data-slot-index="1"]').trigger('mouseenter');
     expect(wrapper.find('.slot-actions').exists()).toBe(false);
     expect(wrapper.find('.slot-group').attributes('alt')).toBe('1');
-    await wrapper.find('[data-test="ring-group-toggle"]').trigger('click');
-    expect(wrapper.emitted('toggle-groups')).toHaveLength(1);
   });
 });
 
 describe('SlotRing 占位格', () => {
-  it('没有的槽位位置画占位：高 6、中低各 8、改装件 3、子系统 4', () => {
-    expect(ring().findAll('.ring-vacant')).toHaveLength(6 + 8 + 8 + 3 + 4);
+  it('没有的槽位位置画占位：高 6、中低各 8、改装件 3；子系统不画', () => {
+    expect(ring().findAll('.ring-vacant')).toHaveLength(6 + 8 + 8 + 3);
   });
 });
