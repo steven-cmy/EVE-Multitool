@@ -26,6 +26,7 @@ interface Clip {
 
 /** 每格：位置 3 个数，旋转 4 个数 */
 const SIZE = 7;
+const REST = new Matrix4();
 const AFTER: Record<RigStage, RigStage> = {
   normal: 'normal',
   toWarp: 'warp',
@@ -79,6 +80,11 @@ export class Rig {
     }
     this.apply(this.clips.normal, 0);
     this.settle();
+  }
+
+  /** 有没有骨骼；没有的只分跃迁的三段 */
+  get bends(): boolean {
+    return this.bones.length > 0;
   }
 
   /** 有没有整套跃迁动画 */
@@ -137,7 +143,7 @@ export class Rig {
 
   /** 船体没变形时的坐标 → 现在的坐标 */
   matrix(binding = 0): Matrix4 {
-    return this.moved[binding] ?? this.moved[0]!;
+    return this.moved[binding] ?? this.moved[0] ?? REST;
   }
 
   private enter(stage: RigStage, at: number): void {

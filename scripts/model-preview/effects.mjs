@@ -3,7 +3,7 @@
  *
  * 客户端里一个特效是一棵树：容器套容器，曲线按绑定去改灯的亮度、贴图的位移，控制器再按航速等条件选曲线。
  * 这里算出停靠、停着、全速三种稳定状态，有跃迁动画的再加上展开、跃迁中和收回三段；会变化的量按时间采样。
- * 粒子不做。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
+ * 粒子只收在显卡上算的那种（多数舰船的烟），较早的那种不做。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
 import { colorOf, colorNamed } from './recipe.mjs';
@@ -196,17 +196,20 @@ function link(source) {
   return { tree, ...found };
 }
 
+const SLOTS = { x: 0, y: 1, z: 2, w: 3, r: 0, g: 1, b: 2, a: 3 };
+
 function assign(target, attribute, value) {
   if (!target || !attribute) return;
-  const [name, part] = attribute.split('.');
-  if (!part) {
+  const dot = attribute.indexOf('.');
+  if (dot < 0) {
     // 一个数写进颜色或缩放时，每个分量都是它
     const vector =
-      Array.isArray(target[name]) || ['color', 'scaling', 'translation'].includes(name);
-    target[name] = vector && !Array.isArray(value) ? [value, value, value, value] : value;
+      Array.isArray(target[attribute]) || ['color', 'scaling', 'translation'].includes(attribute);
+    target[attribute] = vector && !Array.isArray(value) ? [value, value, value, value] : value;
     return;
   }
-  const slot = { x: 0, y: 1, z: 2, w: 3, r: 0, g: 1, b: 2, a: 3 }[part];
+  const name = attribute.slice(0, dot);
+  const slot = SLOTS[attribute.slice(dot + 1)];
   const vector = [...(target[name] ?? [0, 0, 0, 0])];
   vector[slot] = Array.isArray(value) ? (value[slot] ?? 0) : value;
   target[name] = vector;
@@ -232,7 +235,11 @@ function applyBindings(set, faction) {
   }
 }
 
-function runSet(set, time, faction) {
+/** 一组里的曲线；每一刻都要用，只找一遍 */
+const curvesOf = new WeakMap();
+function curvesIn(set) {
+  const known = curvesOf.get(set);
+  if (known) return known;
   const curves = new Set(set.curves ?? []);
   // 有的曲线（例如混色）只挂在绑定上
   for (const { sourceObject, destinationObject } of set.bindings ?? []) {
@@ -240,6 +247,12 @@ function runSet(set, time, faction) {
       if (/^Tr2Curve/.test(node?._type ?? '')) curves.add(node);
     }
   }
+  curvesOf.set(set, curves);
+  return curves;
+}
+
+function runSet(set, time, faction) {
+  const curves = curvesIn(set);
   const update = () => {
     for (const curve of curves) curve.currentValue = curveValue(curve, time, faction);
   };
@@ -470,11 +483,43 @@ function lightOf(node, matrix, faction) {
   };
 }
 
+/** 冒烟、冒火花的地方；没写的量在客户端里都是 0 */
+function emitterOf(source, matrix) {
+  const scale = source.scaledByParent
+    ? axisLengths(matrix).reduce((sum, length) => sum + length, 0) / 3
+    : 1;
+  const strength = (source.attractorStrength ?? 0) * scale;
+  const { minSpeed = 0, maxSpeed = 0, minLifeTime = 0, maxLifeTime = 0 } = source;
+  return {
+    position: point(matrix, source.position ?? [0, 0, 0]),
+    direction: direction(matrix, source.direction ?? [0, 1, 0]),
+    rate: source.rate ?? 0,
+    radius: (source.radius ?? 0) * scale,
+    angles: [source.innerAngle ?? 0, source.angle ?? 0],
+    speed: [minSpeed * scale, maxSpeed * scale],
+    life: [minLifeTime, maxLifeTime],
+    sizes: three(source.sizes, [0, 0, 0]).map((size) => size * scale),
+    variance: source.sizeVariance ?? 0,
+    colors: [0, 1, 2, 3].flatMap((n) => four(source[`color${n}`] ?? [0, 0, 0, 0])),
+    midpoint: source.colorMidpoint ?? 0.5,
+    tile: source.textureIndex ?? 0,
+    drag: source.drag ?? 0,
+    gravity: (source.gravity ?? 0) * scale,
+    turbulence: (source.turbulenceAmplitude ?? 0) * scale,
+    frequency: source.turbulenceFrequency ?? 1,
+    spin: source.velocityStretchRotation ?? 0,
+    ...(strength !== 0 && {
+      attractor: { position: point(matrix, source.attractorPosition ?? [0, 0, 0]), strength },
+    }),
+  };
+}
+
 /** 走一遍树，收集这一刻的灯、光斑和面片 */
 function collect(tree, faction, locators, state) {
   const lights = [];
   const flares = [];
   const meshes = [];
+  const emitters = [];
 
   const place = (node, parent) => {
     let base = parent;
@@ -558,13 +603,20 @@ function collect(tree, faction, locators, state) {
         ...(facing && { facing, shrink: true }),
       });
     } else if (node._type === 'EveChildMesh') addMesh(node, at, own);
+    else if (node._type === 'EveChildParticleSystem') {
+      for (const source of node.particleEmitters ?? []) {
+        if (/^Tr2Gpu(Unique|Shared)Emitter$/.test(source._type) && source.enabled !== false) {
+          emitters.push({ ...own, ...emitterOf(source, at.matrix) });
+        }
+      }
+    }
     for (const light of node.lights ?? []) {
       lights.push({ ...own, ...lightOf(light, at.matrix, faction) });
     }
     for (const child of node.objects ?? []) walk(child, at.matrix, facing, own);
   };
   walk(tree, IDENTITY);
-  return { lights, flares, meshes };
+  return { lights, flares, meshes, emitters };
 }
 
 // ---- 探照灯组：灯的位置在船体配方里，样式在共用的特效里 ----
@@ -692,6 +744,10 @@ function close(a, b) {
     return Math.abs(a - b) <= 1e-5 * Math.max(Math.abs(a), Math.abs(b));
   }
   if (!isObject(a) || !isObject(b)) return false;
+  if (Array.isArray(a)) {
+    for (let i = 0; i < a.length; i++) if (!close(a[i], b[i])) return false;
+    return true;
+  }
   for (const key in a) if (!close(a[key], b[key])) return false;
   return true;
 }
@@ -706,7 +762,7 @@ function withLoops(play, read) {
       play.seek((period * i) / count, period);
       return read();
     });
-    for (const list of ['lights', 'flares', 'meshes']) {
+    for (const list of Object.keys(items)) {
       items[list].forEach((item, n) => {
         for (const field of Object.keys(item)) {
           if (field === 'loops') continue;
@@ -721,11 +777,15 @@ function withLoops(play, read) {
   return items;
 }
 
+/** 只遮光的黑烟。游戏里有多浓没法核对，照配方画会把半条船盖黑，先不画 */
+const sooty = (colors) => colors.every((v, i) => i % 4 === 3 || v < 0.02);
 const dark = (color) => color.every((v) => Math.abs(v) < 1e-4);
 const unseen = (item) =>
   (item.shown === false && !item.loops?.shown?.values.some(Boolean)) ||
   (!item.loops &&
-    ((item.color && dark(item.color)) || item.radius === 0 || item.fresnel?.[1] === 0));
+    ((item.color && dark(item.color)) || item.radius === 0 || item.fresnel?.[1] === 0)) ||
+  (item.rate === 0 && !item.loops?.rate) ||
+  (item.colors && !item.loops?.colors && sooty(item.colors));
 
 /** 船体配方里要加载的特效文件；配方写的是 .red，客户端里是 .black */
 export const effectPaths = (hull, groups) => [
@@ -787,13 +847,16 @@ function crossFade(from, to, duration) {
 export function effectsOf(trees, hull, faction, groups, clips = {}) {
   const locators = locatorsOf(hull);
   const at = (speed, range = 'NormalLoop', warping = false, docked = false) => {
-    const all = glowsOf(hull, faction, groups, docked ? 0 : 0.3 + 0.7 * speed);
+    const all = {
+      ...glowsOf(hull, faction, groups, docked ? 0 : 0.3 + 0.7 * speed),
+      emitters: [],
+    };
     for (const source of trees) {
       const play = player(source, faction, Math.max(speed, 0.01), { range, warping, docked });
       const items = withLoops(play, () =>
         collect(play.tree, faction, locators, { speed, warping, docked }),
       );
-      for (const list of ['lights', 'flares', 'meshes']) all[list].push(...items[list]);
+      for (const list of Object.keys(items)) all[list].push(...items[list]);
     }
     return all;
   };

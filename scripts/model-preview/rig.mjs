@@ -17,6 +17,25 @@ const CLIPS = {
   layer: 'Layer1Loop',
 };
 
+/** 没有跃迁动画的船，进入、停在和退出跃迁各放几秒；退出时要等烟冒完 */
+const PLAIN_WARP = { toWarp: 5, warp: 5, toNormal: 8 };
+
+/** 会跃迁、但船体不变形的船：骨骼不动，只分出三段给灯光、尾焰和烟用 */
+export function withWarp(rig) {
+  if (rig?.clips.toWarp && rig.clips.warp && rig.clips.toNormal) return rig;
+  const plain = Object.entries(PLAIN_WARP).map(([stage, duration]) => [
+    stage,
+    { duration, tracks: [] },
+  ]);
+  // 新加的排在后面：采样数据按片段的顺序读
+  return {
+    bones: [],
+    bindings: [],
+    ...rig,
+    clips: { ...rig?.clips, ...Object.fromEntries(plain.filter(([stage]) => !rig?.clips[stage])) },
+  };
+}
+
 const differs = (frames) =>
   frames.some((frame) => frame.some((value, i) => Math.abs(value - frames[0][i]) > 1e-5));
 

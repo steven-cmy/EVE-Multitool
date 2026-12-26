@@ -11,6 +11,8 @@ const CATEGORIES = new Set([6, 8, 18, 22, 23, 32, 40, 46, 65, 87]);
 /** 没有发布、但地图里看得到的：星门、NPC 空间站 */
 const UNPUBLISHED_GROUPS = new Set([10, 15]);
 const SUBSYSTEMS = 32;
+/** 能跃迁的分类：舰船、铁骑舰载机 */
+const WARPING = new Set([6, 87]);
 
 /** 势力 → 信息窗口背景 `showinfo_background_<名称>_01a` 的名称 */
 const FACTION_BACKDROPS = {
@@ -62,6 +64,7 @@ export function buildModels({ types, groups, graphics }) {
       set: graphic.sofMaterialSetID,
       backdrop: FACTION_BACKDROPS[type.factionID] ?? RACE_BACKDROPS[type.raceID] ?? 'none',
       name: type.name,
+      ...(WARPING.has(group?.categoryID) && { warps: true }),
     });
     const [, hull, slot, variant] = SUBSYSTEM_HULL.exec(graphic.sofHullName) ?? [];
     if (group.categoryID !== SUBSYSTEMS || !hull) continue;

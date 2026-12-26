@@ -89,6 +89,8 @@ export interface ModelSource {
   faction: string;
   race: string;
   backdrop: string;
+  /** 能跃迁 */
+  warps?: boolean;
   /** 有的特别版自己带一套材质 */
   look?: SkinLook;
   /** 只有三级战略巡洋舰有：四个子系统位各有哪几种 */
@@ -149,10 +151,15 @@ export interface PlumeLayer {
 
 export interface HullEngines {
   /** `shapes` 是两层火焰的喷口形状在图集里的编号 */
-  nozzles: { transform: number[]; shapes: [number, number]; trail: boolean }[];
+  nozzles: { transform: number[]; shapes: [number, number]; trail: boolean; lamp: number }[];
+  /** 火焰一直全开，不看航速：无人机 */
+  alwaysOn: boolean;
   plume: [PlumeLayer, PlumeLayer];
   glow: { color: Vec3; size: number };
-  halo: { color: Vec3; width: number; height: number };
+  /** `round` 是圆的那团的大小，`width`、`height` 是横着拉长的那条 */
+  halo: { color: Vec3; round: number; width: number; height: number };
+  /** 每个喷口带一盏灯，照亮附近的船体；两个数或两种颜色分别是平时和跃迁 */
+  lamp?: { radius: [number, number]; color: [Vec3, Vec3]; offset: number; noise: [number, number] };
   /** 跃迁时换成这些颜色 */
   warp: { plume: [PlumeLayer, PlumeLayer]; glow: Vec3; halo: Vec3 };
   trail: Vec3;
@@ -202,6 +209,8 @@ export interface EffectLight extends EffectPart {
   profile?: number;
   /** 明暗起伏的幅度和快慢 */
   noise?: [number, number];
+  /** 喷口的灯：跃迁时的半径和颜色，平时的写在上面；半径再乘火焰的强度 */
+  engine?: { radius: number; color: Vec3 };
 }
 
 export interface EffectFlare extends EffectPart {
@@ -256,10 +265,44 @@ export type EffectMesh = EffectMeshBase &
       }
   );
 
+/** 往外冒烟或火花的一处。受力都是每秒改变多少速度 */
+export interface ParticleEmitter extends EffectPart {
+  position: Vec3;
+  direction: Vec3;
+  /** 每秒几颗 */
+  rate: number;
+  radius: number;
+  /** 偏离方向的内、外角度，弧度 */
+  angles: [number, number];
+  speed: [number, number];
+  /** 活几秒 */
+  life: [number, number];
+  /** 刚出来、中间和消失时的大小；`variance` 是最多再大几倍 */
+  sizes: Vec3;
+  variance: number;
+  /** 一生里的四个颜色和透明度，连着排 */
+  colors: number[];
+  midpoint: number;
+  /** 用第几张图，见 `PARTICLE_ATLAS` */
+  tile: number;
+  drag: number;
+  gravity: number;
+  turbulence: number;
+  frequency: number;
+  /** 正数是每秒转多少弧度，负数是沿速度方向拉长多少 */
+  spin: number;
+  /** 强度是负数的往外推 */
+  attractor?: { position: Vec3; strength: number };
+}
+
+/** 烟和火花共用的贴图，横着排 8 张 */
+export const PARTICLE_ATLAS = 'res:/fisfx/gpuparticles/systematlas.dds';
+
 export interface EffectState {
   lights: EffectLight[];
   flares: EffectFlare[];
   meshes: EffectMesh[];
+  emitters: ParticleEmitter[];
 }
 
 /** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的位置还差的角度（弧度） */
@@ -459,6 +502,8 @@ export const loadMesh = (key: string): Promise<ArrayBuffer> => {
 export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
   geometry ? `${geometry}#${mesh}` : '';
 
+const effectStates = ({ effects }: ModelRecipe): EffectState[] =>
+  Object.values(effects).filter((state): state is EffectState => 'emitters' in state);
 const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] =>
   Object.values(effects).flatMap((state) => ('meshes' in state ? state.meshes : []));
 
@@ -483,6 +528,7 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
           ? []
           : item.maps.filter((path) => path !== null),
     ),
+    ...(effectStates(recipe).some((state) => state.emitters.length > 0) ? [PARTICLE_ATLAS] : []),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     recipe.sky,
   ]),

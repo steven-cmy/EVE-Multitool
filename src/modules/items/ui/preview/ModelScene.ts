@@ -37,7 +37,7 @@ import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
 import { Backdrop } from './backdrop';
 import type { DdsImage } from './dds';
-import { EffectGroup, Lamps } from './effects';
+import { EffectGroup, type Follow, Lamps } from './effects';
 import { engineGroup } from './engines';
 import {
   decalMaterial,
@@ -52,7 +52,14 @@ import {
   type MarkUniforms,
   placementMatrix,
 } from './materials';
-import type { HullBanner, ModelData, ModelIntro, WarpStage } from './modelApi';
+import {
+  type HullBanner,
+  type ModelData,
+  type ModelIntro,
+  PARTICLE_ATLAS,
+  type WarpStage,
+} from './modelApi';
+import { Particles } from './particles';
 import { Rig, type RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
 import { Throttle, type Thrust } from './throttle';
@@ -152,6 +159,8 @@ export class ModelScene {
   /** 停着时的短火焰，航行时换成全速的，停靠时熄灭 */
   /** 附带的灯光和特效。停靠、停着、全速各一套；跃迁的三段各有自己的 */
   private readonly effects = new Map<EffectStage, EffectGroup>();
+  /** 换了状态以后，已经冒出来的烟接着飘 */
+  private particles?: Particles;
   private shownEffects: EffectStage = 'still';
   private flight: Flight = 'still';
   private rig?: Rig;
@@ -386,7 +395,9 @@ export class ModelScene {
       uv: floats(2),
     };
     const bone = floats(1).array;
-    if (recipe.rig) {
+    // 有的船没有骨骼，只有跃迁的三段
+    const skinned = Boolean(recipe.rig?.bones.length);
+    if (skinned) {
       // 一个顶点只跟一根骨骼
       const index = new Uint8Array(vertices * 4);
       const weight = new Uint8Array(vertices * 4);
@@ -403,7 +414,7 @@ export class ModelScene {
       return geometry.setIndex(index);
     };
 
-    this.lamps = new Lamps(recipe.effects);
+    this.lamps = new Lamps(recipe.effects, recipe.engines);
     const lamps = this.lamps.uniforms;
     const hull = share(new BufferAttribute(new Uint32Array(data.geometry, offset, indices), 1));
     if (recipe.rig) {
@@ -412,7 +423,7 @@ export class ModelScene {
     }
     /** 船体和贴花跟着同一副骨骼 */
     const solid = (geometry: BufferGeometry, material: Material | Material[]) => {
-      if (!this.rig) return new Mesh(geometry, material);
+      if (!this.rig || !skinned) return new Mesh(geometry, material);
       const mesh = new SkinnedMesh(geometry, material);
       mesh.bind(this.rig.skeleton, new Matrix4());
       mesh.frustumCulled = false;
@@ -506,6 +517,16 @@ export class ModelScene {
       this.effects.set(stage, group);
       this.scene.add(group.group);
     }
+    const atlas = lookup(PARTICLE_ATLAS);
+    if (atlas) {
+      this.particles = new Particles(atlas);
+      this.scene.add(this.particles.mesh);
+    }
+  }
+
+  private smoke(at: number, follow?: Follow): void {
+    const { emitters } = this.data.recipe.effects[this.shownEffects]!;
+    this.particles?.update(emitters, at, this.time.value, this.camera, follow);
   }
 
   /** 主光源跟着镜头，转到哪一面都看得清；船体会挡住自己 */
@@ -560,9 +581,11 @@ export class ModelScene {
   private thrust(now: number): void {
     if (!this.engines) return;
     if (this.throttle.update(now, THRUST[this.flight], this.still)) this.stale = true;
-    this.gain.value = this.throttle.gain;
+    const gain = this.data.recipe.engines?.alwaysOn ? 1 : this.throttle.gain;
+    this.gain.value = gain;
     this.speed.value = this.throttle.speed;
-    this.engines.visible = this.throttle.gain > 0.01;
+    this.lamps.thrust(gain, this.warped.value);
+    this.engines.visible = gain > 0.01;
   }
 
   /** 会不会飞：有引擎或跃迁动画。空间站、星门这类没有 */
@@ -570,7 +593,7 @@ export class ModelScene {
     return this.engines !== undefined || this.warps;
   }
 
-  /** 有没有进出跃迁的动画 */
+  /** 能不能进出跃迁 */
   get warps(): boolean {
     return this.rig?.warps ?? false;
   }
@@ -589,6 +612,7 @@ export class ModelScene {
     if (!rig) {
       this.running.update(this.time.value);
       this.lamps.update(this.time.value);
+      this.smoke(this.time.value);
       return false;
     }
     const moving = rig.update(this.time.value);
@@ -597,11 +621,12 @@ export class ModelScene {
     this.posed = rig.stage;
     if (changed) this.showEffects();
     if (moving || changed) this.renderer.shadowMap.needsUpdate = true;
-    const follow = (bone: number | undefined) => rig.matrix(bone);
+    const follow = rig.bends ? (bone: number | undefined) => rig.matrix(bone) : undefined;
     // 跃迁的三段从头算，平时的一直往前走
     const at = this.shownEffects === rig.stage ? rig.elapsed(this.time.value) : this.time.value;
     this.running.update(at, follow);
     this.lamps.update(at, follow);
+    this.smoke(at, follow);
     for (const { mesh, bone } of this.riders) {
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(rig.matrix(bone));
@@ -1004,7 +1029,11 @@ export class ModelScene {
       this.blinking ||
       this.flash ||
       (!this.still &&
-        (this.engines?.visible || this.rig?.spins || projecting || this.running.animated));
+        (this.engines?.visible ||
+          this.rig?.spins ||
+          projecting ||
+          this.running.animated ||
+          this.particles?.busy));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }

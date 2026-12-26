@@ -43,7 +43,7 @@ const hull = {
   ],
   booster: {
     items: [
-      { transform: [1, 2, 3], atlasIndex0: 3 },
+      { transform: [1, 2, 3], atlasIndex0: 3, lightScale: 0.5 },
       { transform: [4], hasTrail: false },
     ],
   },
@@ -66,6 +66,13 @@ const race = {
     gradient1ResPath: 'res:/g1.dds',
     warpShape0: { color: [9, 13, 12, 0] },
     glowScale: 10,
+    symHaloScale: 7,
+    lightRadius: 10,
+    lightWarpRadius: 15,
+    lightColor: [0.6, 0.4, 0.2, 0],
+    lightWarpColor: [0.3, 0.6, 1, 0],
+    lightFlickerAmplitude: 0.2,
+    lightFlickerFrequency: 40,
     trailColor: [9, 6, 3, 1],
     shapeAtlasResPath: 'res:/shape.dds',
     shapeAtlasCount: 8,
@@ -123,8 +130,8 @@ describe('3D 预览的配方', () => {
   it('引擎：位置来自船体，颜色来自种族；没有喷口的船不画', () => {
     expect(recipe.engines).toMatchObject({
       nozzles: [
-        { transform: [1, 2, 3], shapes: [3, 0], trail: true },
-        { transform: [4], shapes: [0, 0], trail: false },
+        { transform: [1, 2, 3], shapes: [3, 0], trail: true, lamp: 0.5 },
+        { transform: [4], shapes: [0, 0], trail: false, lamp: 1 },
       ],
       plume: [
         { color: [15, 8, 5], speed: 6, frequency: [1, 2, 3, 4], start: [0, 0, 0, 0] },
@@ -132,6 +139,16 @@ describe('3D 预览的配方', () => {
       ],
       gradients: ['res:/g0.dds', 'res:/g1.dds'],
       glow: { size: 10 },
+      halo: { round: 7 },
+      lamp: {
+        radius: [10, 15],
+        color: [
+          [0.6, 0.4, 0.2],
+          [0.3, 0.6, 1],
+        ],
+        offset: 0,
+        noise: [0.2, 40],
+      },
       warp: {
         plume: [{ color: [9, 13, 12] }, { color: [0, 0, 0] }],
       },
@@ -145,6 +162,18 @@ describe('3D 预览的配方', () => {
       generic,
     });
     expect(still.engines).toBeUndefined();
+  });
+
+  it('无人机：火焰一直全开，没有尾迹', () => {
+    const booster = { ...hull.booster, alwaysOn: true, hasTrails: false };
+    const drone = buildRecipe({ ...hull, booster }, faction, materials, {
+      race,
+      sky: 'res:/sky.dds',
+      generic,
+    });
+    expect(recipe.engines!.alwaysOn).toBe(false);
+    expect(drone.engines!.alwaysOn).toBe(true);
+    expect(drone.engines!.nozzles.map((nozzle) => nozzle.trail)).toEqual([false, false]);
   });
 
   it('带上星云背景、默认徽标和击杀标记的颜色', () => {

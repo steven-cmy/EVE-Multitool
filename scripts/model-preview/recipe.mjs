@@ -191,13 +191,16 @@ function enginesOf(hull, race) {
     nozzles: nozzles.map((item) => ({
       transform: Array.from(item.transform),
       shapes: [item.atlasIndex0 ?? 0, item.atlasIndex1 ?? 0],
-      trail: item.hasTrail ?? true,
+      trail: hull.booster.hasTrails !== false && (item.hasTrail ?? true),
+      lamp: item.lightScale ?? 1,
     })),
+    alwaysOn: hull.booster.alwaysOn ?? false,
     // 引擎只把第一层的噪声频率交给着色器，两层共用
     plume: [plumeOf(booster.shape0, booster.shape0), plumeOf(booster.shape1, booster.shape0)],
     glow: { color: rgb(booster.glowColor), size: booster.glowScale ?? 1 },
     halo: {
       color: rgb(booster.haloColor),
+      round: booster.symHaloScale ?? 1,
       width: booster.haloScaleX ?? 1,
       height: booster.haloScaleY ?? 1,
     },
@@ -211,6 +214,12 @@ function enginesOf(hull, race) {
       halo: rgb(booster.warpHalpColor),
     },
     trail: rgb(booster.trailColor),
+    lamp: booster.lightColor && {
+      radius: [booster.lightRadius ?? 0, booster.lightWarpRadius ?? 0],
+      color: [rgb(booster.lightColor), rgb(booster.lightWarpColor ?? booster.lightColor)],
+      offset: booster.lightOffset ?? 0,
+      noise: [booster.lightFlickerAmplitude ?? 0, booster.lightFlickerFrequency ?? 0],
+    },
     shapes: booster.shapeAtlasResPath,
     gradients: [booster.gradient0ResPath, booster.gradient1ResPath],
     // 引擎里写死的路径
