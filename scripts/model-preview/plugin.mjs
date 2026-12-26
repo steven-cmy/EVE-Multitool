@@ -56,9 +56,19 @@ export async function createModels(cacheDir) {
     const { graphicMaterialSets } = await loadTables(cacheDir, ['graphicMaterialSets']);
     return new Map(graphicMaterialSets.map((row) => [row.materialSetID, row]));
   });
-  const getSkins = once(async () =>
-    buildSkins(await loadTables(cacheDir, SKIN_TABLES), (await getModels()).keys()),
-  );
+  const getSkins = once(async () => {
+    const tables = await loadTables(cacheDir, SKIN_TABLES);
+    // 有的涂装用的势力配方已经不在客户端里，不列出来
+    const sets = await Promise.all(
+      tables.graphicMaterialSets.map(async (row) => {
+        const name = row.sofFactionName;
+        const file = `res:/dx9/model/spaceobjectfactory/factions/${name}.black`;
+        return (!name || (await resources.has(file))) && row;
+      }),
+    );
+    tables.graphicMaterialSets = sets.filter(Boolean);
+    return buildSkins(tables, (await getModels()).keys());
+  });
   const getSkies = once(async () =>
     buildSkies(await resources.list(), await loadTables(cacheDir, ['mapRegions', 'graphics'])),
   );

@@ -28,15 +28,15 @@ describe('哪些物品有模型', () => {
   });
   const models = buildModels({
     types: [
-      type(1, 10, { raceID: 4 }),
-      type(2, 10, { published: false }),
-      type(3, 10),
+      type(1, 25, { raceID: 4 }),
+      type(2, 25, { published: false }),
+      type(3, 25),
       type(4, 30),
-      type(5, 10, { factionID: 500019, raceID: 4 }),
+      type(5, 25, { factionID: 500019, raceID: 4 }),
       ...[1, 2, 3, 4].map((slot) => type(20 + slot, 20)),
     ],
     groups: [
-      { groupID: 10, categoryID: 6 },
+      { groupID: 25, categoryID: 6 },
       { groupID: 20, categoryID: 32, name: { en: 'slot' } },
       { groupID: 30, categoryID: 7 },
     ],
@@ -52,6 +52,17 @@ describe('哪些物品有模型', () => {
 
   it('只收已发布、有船体配方的舰船和子系统', () => {
     expect([...models.keys()]).toEqual([1, 5, 21, 22, 23, 24]);
+  });
+
+  it('没发布的只收星门和空间站', () => {
+    const row = (typeID: number, groupID: number) =>
+      type(typeID, groupID, { graphicID: 1, published: false });
+    const found = buildModels({
+      types: [row(1, 10), row(2, 15), row(3, 25)],
+      groups: [10, 15, 25].map((groupID) => ({ groupID, categoryID: 2 })),
+      graphics: [graphic(1, 'gate')],
+    });
+    expect([...found.keys()]).toEqual([1, 2]);
   });
 
   it('背景按势力，没有势力的按种族', () => {
