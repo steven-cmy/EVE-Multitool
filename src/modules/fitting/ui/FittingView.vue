@@ -230,6 +230,11 @@
               {{ i18n.t('fitting.window.drag.undo') }}
             </button>
           </span>
+          <div v-if="hasShip && Object.keys(tempSkills).length > 0" class="fw-tools">
+            <button type="button" class="fw-btn is-temp-skills" @click="openSkills()">
+              {{ i18n.t('fitting.skillImpact.chip', { count: Object.keys(tempSkills).length }) }}
+            </button>
+          </div>
           <div v-if="hasShip && !isStructure" class="fw-tools">
             <button type="button" class="fw-btn" @click="showGraph = true">
               {{ i18n.t('fitting.graph.title') }}
@@ -663,6 +668,29 @@
       />
     </n-modal>
 
+    <!-- 影响一件装备的技能，可以临时改等级 -->
+    <n-modal
+      v-model:show="showSkills"
+      preset="card"
+      :title="
+        skillItem
+          ? `${i18n.t('fitting.skillImpact.title')} · ${typeName(skillItem.type_id)}`
+          : i18n.t('fitting.skillImpact.changed')
+      "
+      class="fw-modal is-heat"
+    >
+      <SkillImpact
+        :has-item="Boolean(skillItem)"
+        :skills="affecting"
+        :error="skillsError"
+        :base="skillStore.skills"
+        :overrides="tempSkills"
+        :type-name="typeName"
+        @level="setTempSkill"
+        @reset="resetTempSkills"
+      />
+    </n-modal>
+
     <!-- 按超载热量优化槽位顺序 -->
     <n-modal
       v-model:show="showHeat"
@@ -850,6 +878,7 @@ import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
 import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
 import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
 import HeatOrder from '@/modules/fitting/ui/HeatOrder.vue';
+import SkillImpact from '@/modules/fitting/ui/SkillImpact.vue';
 import { useFitHeat } from '@/modules/fitting/ui/useFitHeat';
 import { useDamageGraph } from '@/modules/fitting/ui/useDamageGraph';
 import { useFitScenario } from '@/modules/fitting/ui/useFitScenario';
@@ -858,6 +887,7 @@ import PriceText from '@/shared/price/PriceText.vue';
 import PriceBasisPicker from '@/shared/market/PriceBasisPicker.vue';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
+import { useSkillImpact } from '@/modules/fitting/ui/useSkillImpact';
 import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
 import { useFitPricing } from '@/modules/fitting/ui/useFitPricing';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
@@ -888,6 +918,10 @@ const {
   EMPTY_SHIP,
   i18n,
   skillStore,
+  skills,
+  tempSkills,
+  setTempSkill,
+  resetTempSkills,
   fittingStore,
   marketStore,
   router,
@@ -972,6 +1006,7 @@ const { recalculate, loadEngine, calculateFit, combatOfTarget } = useFitEngine({
   abyssalTypes,
   isStructureType,
   skillStore,
+  skills,
   engineError,
   engineProgress,
   engineStage,
@@ -1074,8 +1109,16 @@ const { showGraph, graph, attacker, targetProfiles, graphError } = useDamageGrap
   fit,
   stats,
   scenario,
+  skills,
   calculateFit,
   combatOfTarget,
+});
+const { showSkills, skillItem, affecting, skillsError, openSkills } = useSkillImpact({
+  fit,
+  stats,
+  skillStore,
+  activeTabId,
+  calculateFit,
 });
 /** 历史条上每一步的提示：时间、动作（快照是名字），下面是具体改了什么 */
 const historyTip = (entry: FitHistoryEntry): string =>
@@ -1165,7 +1208,7 @@ const {
   fit,
   selected,
   abyssalTypes,
-  skillStore,
+  skills,
   hasShip,
   flash,
   i18n,
@@ -1282,6 +1325,7 @@ const {
   menuOptions,
   onMenuSelect,
 } = useFitSlots({
+  openSkills,
   selected,
   targetSlot,
   weaponTypes,
@@ -1393,7 +1437,7 @@ const { loadShipModes, shipModes, onSelectMode } = useFitModes({
   fit,
   lang,
   conditions,
-  skillStore,
+  skills,
   updateFit,
   recalculate,
 });
@@ -2423,6 +2467,10 @@ onBeforeUnmount(() => {
 
 .is-skill .fw-violations-art {
   filter: brightness(0) saturate(100%) invert(62%) sepia(90%) saturate(1500%);
+}
+
+.fw-btn.is-temp-skills {
+  color: var(--fw-amber);
 }
 
 .fw-tools,

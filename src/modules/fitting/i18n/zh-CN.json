@@ -667,6 +667,27 @@
       "groups": "调整武器分组",
       "conditions": "修改指挥加成或环境",
       "more": "另有 {count} 项"
+    },
+    "skillImpact": {
+      "title": "影响技能",
+      "percent": "百分比是这个技能现在的等级和 0 级相比的变化。",
+      "hint": "临时等级影响整套装配的计算，不改角色技能，也不会保存；关闭标签页或刷新页面后失效。",
+      "changed": "临时改过的技能",
+      "reset": "还原",
+      "resetAll": "全部还原",
+      "none": "没有技能影响这件装备。",
+      "level": "等级",
+      "chip": "临时技能 {count}",
+      "groups": {
+        "fitting": "装配需求",
+        "capacitor": "电容",
+        "damage": "伤害",
+        "rate": "射速和循环时间",
+        "range": "射程",
+        "precision": "命中精度",
+        "heat": "过热",
+        "effect": "装备效果"
+      }
     }
   }
 }

@@ -667,6 +667,27 @@
       "groups": "Weapon groups changed",
       "conditions": "Command boosts or environment changed",
       "more": "{count} more"
+    },
+    "skillImpact": {
+      "title": "Skills affecting this",
+      "percent": "Percentages compare the current level of each skill with level 0.",
+      "hint": "Temporary levels apply to the whole fit. They do not change your character’s skills and are not saved; they are lost when you close the tab or reload the page.",
+      "changed": "Temporarily changed skills",
+      "reset": "Reset",
+      "resetAll": "Reset all",
+      "none": "No skill affects this module.",
+      "level": "Level",
+      "chip": "Temporary skills: {count}",
+      "groups": {
+        "fitting": "Fitting requirements",
+        "capacitor": "Capacitor",
+        "damage": "Damage",
+        "rate": "Rate of fire and cycle time",
+        "range": "Range",
+        "precision": "Precision",
+        "heat": "Overheating",
+        "effect": "Module effect"
+      }
     }
   }
 }

@@ -50,6 +50,7 @@ const setup = (chargeTypes: number[] = []) => {
   const menu = reactive({ show: false, x: 0, y: 0, kind: 'high', index: 0 });
   const variants = ref<unknown[]>([]);
   const similar = ref<{ typeID: number; group: string }[]>([]);
+  const openSkills = vi.fn();
   const deps = {
     selected: ref([]),
     fit,
@@ -70,11 +71,12 @@ const setup = (chargeTypes: number[] = []) => {
     browserShip: computed(() => ({ typeID: 587, groupID: 25 })),
     typeName: (id: number) => `type ${id}`,
     mutationOptions: () => [],
+    openSkills,
     counts: computed(() => ({ high: 0, medium: 4, low: 0, rig: 0, subsystem: 0, service: 0 })),
     violationsOf: async () => [],
     chargeModules: ref(chargeTypes.map((typeID) => ({ typeID, groups: [83], moduleName: '' }))),
   } as unknown as FitSlotsDeps;
-  return { api: useFitSlots(deps), menu, similar };
+  return { api: useFitSlots(deps), menu, similar, openSkills };
 };
 
 const click = { clientX: 1, clientY: 1 } as MouseEvent;
@@ -112,6 +114,14 @@ describe('右键菜单', () => {
       'state:active',
       'state:offline',
     ]);
+  });
+
+  it('影响技能打开点中的那件装备', async () => {
+    const { api, openSkills } = setup();
+    await api.onMenuSlot('medium', 1, click);
+    expect(keys(api.menuOptions.value)).toContain('skills');
+    await api.onMenuSelect('skills');
+    expect(openSkills).toHaveBeenCalledWith({ kind: 'medium', index: 1 });
   });
 
   it('过期的结果不覆盖后一次右键', async () => {

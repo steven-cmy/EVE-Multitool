@@ -667,6 +667,27 @@
       "groups": "Grupos de armas modificados",
       "conditions": "Bonificaciones de mando o entorno modificados",
       "more": "{count} más"
+    },
+    "skillImpact": {
+      "title": "Habilidades que influyen",
+      "percent": "Los porcentajes comparan el nivel actual de cada habilidad con el nivel 0.",
+      "hint": "Los niveles temporales se aplican a todo el ajuste. No cambian las habilidades del personaje ni se guardan; se pierden al cerrar la pestaña o recargar la página.",
+      "changed": "Habilidades cambiadas temporalmente",
+      "reset": "Restablecer",
+      "resetAll": "Restablecer todo",
+      "none": "Ninguna habilidad influye en este módulo.",
+      "level": "Nivel",
+      "chip": "Habilidades temporales: {count}",
+      "groups": {
+        "fitting": "Requisitos de ajuste",
+        "capacitor": "Condensador",
+        "damage": "Daño",
+        "rate": "Cadencia de tiro y duración del ciclo",
+        "range": "Alcance",
+        "precision": "Precisión",
+        "heat": "Sobrecalentamiento",
+        "effect": "Efecto del módulo"
+      }
     }
   }
 }

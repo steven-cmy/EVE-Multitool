@@ -98,6 +98,28 @@ export function useFitBase() {
   const selectedDogma = ref<SdeTypeDogma>();
   const requestedTab = ref<BrowserTab>();
   const slotFilter = ref<RackKind>();
+  /**
+   * 临时改过等级的技能，按标签页分开。只留在内存里：不写进装配、历史和保存的数据，
+   * 也不动角色和技能设置。
+   */
+  const tempSkillsByTab = ref<Record<string, Record<number, number>>>({});
+  const tempSkills = computed(() => tempSkillsByTab.value[activeTabId.value ?? ''] ?? {});
+  /** 计算实际用的技能等级 */
+  const skills = computed(() => ({ ...skillStore.skills, ...tempSkills.value }));
+  const setTempSkills = (next: Record<number, number>) => {
+    tempSkillsByTab.value = { ...tempSkillsByTab.value, [activeTabId.value ?? '']: next };
+  };
+  /** 临时改一个技能；改回原来的等级就是还原 */
+  const setTempSkill = (typeID: number, level: number) => {
+    const next = { ...tempSkills.value };
+    if (level === (skillStore.skills[typeID] ?? 0)) {
+      delete next[typeID];
+    } else {
+      next[typeID] = level;
+    }
+    setTempSkills(next);
+  };
+  const resetTempSkills = () => setTempSkills({});
   const showHistory = ref(false);
   const showSnapshot = ref(false);
   const snapshotName = ref('');
@@ -278,6 +300,10 @@ export function useFitBase() {
     EMPTY_SHIP,
     i18n,
     skillStore,
+    skills,
+    tempSkills,
+    setTempSkill,
+    resetTempSkills,
     fittingStore,
     marketStore,
     router,

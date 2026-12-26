@@ -11,7 +11,7 @@ import {
   save_esi_fitting,
 } from '@eveshipfit/dogma-engine';
 import { initEngine, fetchNames, loadEftLenient, plainMutations } from './esf';
-import { computeFit, type ComputeResult } from './compute';
+import { computeFit, type ComputeInput, type ComputeResult } from './compute';
 import { applyIncoming, restoreStates, type IncomingRequest } from './incoming';
 
 /** 主线程 → Worker */
@@ -34,6 +34,8 @@ export type EngineRequest =
       validate?: boolean;
       /** 另外返回伤害图用的数据 */
       combat?: boolean;
+      /** 另外找出影响一件装备的技能 */
+      impact?: ComputeInput['impact'];
     }
   | {
       type: 'import';
@@ -186,6 +188,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         damageProfile: environment.damage_profile,
         validate: data.validate,
         combat: data.combat,
+        impact: data.impact,
       });
       self.postMessage({ type: 'result', id: data.id, ...result } satisfies EngineResponse);
     } catch (error) {
