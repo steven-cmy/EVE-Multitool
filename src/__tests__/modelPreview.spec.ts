@@ -183,6 +183,7 @@ describe('3D 预览的配方', () => {
   it('航行灯补上省略的默认值', () => {
     expect(recipe.lights).toEqual([
       {
+        bone: 0,
         position: [1, 2, 3],
         color: [1, 0, 0],
         blinkRate: 0,
@@ -191,6 +192,7 @@ describe('3D 预览的配方', () => {
         maxScale: 10,
       },
       {
+        bone: 0,
         position: [0, 0, 0],
         color: [1, 0, 0],
         blinkRate: 0.1,

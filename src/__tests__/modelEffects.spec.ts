@@ -86,7 +86,9 @@ describe('特效的灯', () => {
             { name: 'WarpLoop', startTime: 3, endTime: 4 },
             { name: 'Warp2Normal', startTime: 4, endTime: 6 },
           ],
-          curves: [{ _type: 'Tr2CurveScalar', _id: 2, keys: [key(0, 0), key(2, 1), key(5, 0)] }],
+          curves: [
+            { _type: 'Tr2CurveScalar', _id: 2, keys: [key(0, 0), key(1, 0), key(2, 1), key(5, 0)] },
+          ],
           bindings: [
             {
               sourceObject: { _ref: 2 },
