@@ -101,7 +101,7 @@
     },
     "preview": {
       "label": "Modelo 3D de {name}: arrastra con el botón izquierdo para girar y con el derecho para desplazar, rueda para el zoom, clic en el casco para mover el punto de vista, doble clic para restablecer",
-      "note": "Arrastra con el botón izquierdo para girar y con el derecho para desplazar, usa la rueda para el zoom, haz clic en el casco para mover allí el punto de vista y doble clic para restablecer. El modelo, las texturas y la nebulosa proceden del cliente de EVE. Los materiales, la iluminación y las estelas son aproximados y difieren del juego. Los logotipos son los de la corporación y la alianza del personaje activo o, si no hay, los predeterminados. El número de marcas de bajas es un ejemplo y se puede cambiar. Los colores, patrones, luces y efectos animados de los SKIN siguen los datos del cliente; no se incluyen los efectos de partículas.",
+      "note": "Arrastra con el botón izquierdo para girar y con el derecho para desplazar, usa la rueda para el zoom, haz clic en el casco para mover allí el punto de vista y doble clic para restablecer. El modelo, las texturas y la nebulosa proceden del cliente de EVE. Los materiales, la iluminación y las estelas son aproximados y difieren del juego. Los logotipos son los de la corporación y la alianza del personaje activo o, si no hay, los predeterminados. El número de marcas de bajas es un ejemplo y se puede cambiar. Los colores, patrones, luces y efectos animados de los SKIN siguen los datos del cliente; no se incluyen los efectos de partículas. La animación de warp también procede del cliente; si la pulsas de nuevo a mitad, primero termina la parte en curso.",
       "skin": "SKIN",
       "noSkin": "Original",
       "killmark": "Marcas de bajas",
@@ -109,6 +109,9 @@
       "corporation": "Logotipo de la corporación",
       "alliance": "Logotipo de la alianza",
       "engines": "Estelas de los motores",
+      "options": "Opciones de visualización",
+      "warp": "Animación de warp",
+      "home": "Restablecer vista",
       "sky": "Fondo de nebulosa",
       "find": "Ver posición ({count})",
       "next": "Siguiente ({index}/{count})",

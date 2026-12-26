@@ -61,6 +61,55 @@ describe('特效的灯', () => {
     expect(lights(tree({ display: false }))).toEqual([]);
   });
 
+  it('跟着骨骼动的写明骨骼和容器自己的变换', () => {
+    const transformModifiers = [{ _type: 'EveChildModifierAttachToBone', boneIndex: 4 }];
+    const attached = tree({ transformModifiers });
+    expect(lights(attached)).toMatchObject([{ bone: 4, position: [0, 3, 1] }]);
+    expect(lights(attached)[0]!.around!.slice(12, 15)).toEqual([0, 3, 0]);
+    const plain = tree({ translation: [0, 0, 0], transformModifiers });
+    expect(lights(plain)[0]).not.toHaveProperty('around');
+  });
+
+  it('跃迁的三段按船体动画的时间取，平时藏着的到时候才显示', () => {
+    const hidden = {
+      _type: 'EveChildContainer',
+      _id: 1,
+      display: false,
+      lights: [light],
+      curveSets: [
+        {
+          _type: 'TriCurveSet',
+          name: 'ShipStandard',
+          ranges: [
+            { name: 'NormalLoop', startTime: 0, endTime: 1 },
+            { name: 'Normal2Warp', startTime: 1, endTime: 3 },
+            { name: 'WarpLoop', startTime: 3, endTime: 4 },
+            { name: 'Warp2Normal', startTime: 4, endTime: 6 },
+          ],
+          curves: [{ _type: 'Tr2CurveScalar', _id: 2, keys: [key(0, 0), key(2, 1), key(5, 0)] }],
+          bindings: [
+            {
+              sourceObject: { _ref: 2 },
+              destinationObject: { _ref: 1 },
+              destinationAttribute: 'display',
+            },
+          ],
+        },
+      ],
+    };
+    const clip = (duration: number) => ({ duration, tracks: [] });
+    const states = effectsOf([hidden], {}, { colorSet: {} }, new Set(['primary']), {
+      toWarp: clip(2),
+      warp: clip(1),
+      toNormal: clip(2),
+    });
+    expect(states.still.lights).toEqual([]);
+    expect(states.warp!.lights).toHaveLength(1);
+    const { period, values } = states.toWarp!.lights[0]!.loops!.shown!;
+    expect(period).toBe(2);
+    expect([values[0], values[values.length - 1]]).toEqual([false, true]);
+  });
+
   it('只加载看得见的那几组特效，路径换成客户端里的扩展名', () => {
     const hull = {
       childSets: [

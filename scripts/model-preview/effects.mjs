@@ -2,7 +2,8 @@
  * 舰船附带的特效（探照灯、补光灯、光斑、涂装的动态部件）→ 预览要用的平铺清单。纯函数。
  *
  * 客户端里一个特效是一棵树：容器套容器，曲线按绑定去改灯的亮度、贴图的位移，控制器再按航速等条件选曲线。
- * 这里算出“停着”和“全速”两种稳定状态，会循环变化的量按一个周期采样；跃迁、停靠、过渡动画和粒子不做。
+ * 这里算出“停着”和“全速”两种稳定状态，有跃迁动画的再加上展开、跃迁中和收回三段；会变化的量按时间采样。
+ * 停靠和粒子不做。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
 import { colorOf, colorNamed } from './recipe.mjs';
@@ -16,14 +17,19 @@ const PROFILE_SIZE = 32;
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
-export const multiply = (a, b) =>
-  Array.from({ length: 16 }, (_, i) => {
-    const row = i & ~3;
-    const col = i & 3;
-    return (
-      a[row] * b[col] + a[row + 1] * b[4 + col] + a[row + 2] * b[8 + col] + a[row + 3] * b[12 + col]
-    );
-  });
+export function multiply(a, b) {
+  const out = new Array(16);
+  for (let row = 0; row < 16; row += 4) {
+    for (let col = 0; col < 4; col++) {
+      out[row + col] =
+        a[row] * b[col] +
+        a[row + 1] * b[4 + col] +
+        a[row + 2] * b[8 + col] +
+        a[row + 3] * b[12 + col];
+    }
+  }
+  return out;
+}
 
 export function compose(translation, rotation, scaling) {
   const [x, y, z, w] = rotation ?? [0, 0, 0, 1];
@@ -325,21 +331,21 @@ function activeState(machine, variables) {
  * 一棵特效树在某个航速下的样子。返回的函数把曲线推到某一刻：
  * `period` 是正在推进的那一组的周期，其余的停在各自的起点。
  */
-function player(source, faction, speed) {
+function player(source, faction, speed, stage) {
   const { tree, curveSets, controllers } = link(source);
   const variables = {
     ActivationStrength: 1,
     isDocked: 0,
-    IsWarping: 0,
+    IsWarping: stage.warping ? 1 : 0,
     ShipSpeed: () => speed,
     ShipMaxSpeed: () => 1,
     shipSpeed: speed,
     shipMaxSpeed: 1,
   };
   const ranges = new Map();
-  // 这一组由船体自己的控制器播放，平时放的是 NormalLoop
+  // 这一组由船体自己的控制器播放，和船体动画放同一段
   for (const set of curveSets) {
-    const loop = set.ranges?.find((range) => range.name === 'NormalLoop');
+    const loop = set.ranges?.find((range) => range.name === stage.range);
     if (set.name === 'ShipStandard' && loop) ranges.set(set, loop);
   }
   const driven = [];
@@ -463,6 +469,8 @@ function flipbook(effect) {
     maps: [maps.TextureMap, maps.ColorRampMap].map((map) => map ?? null),
     frames: four(values.AtlasInfo, [1, 1, 1, 1]).slice(0, 2),
     at: Array.isArray(now) ? now[0] : (now ?? 0),
+    // 没写边缘明暗的整块一样亮
+    fresnel: four(values.FresnelFactors, [0, 1, 0, 0]).slice(0, 2),
   };
 }
 
@@ -488,7 +496,7 @@ function lightOf(node, matrix, faction) {
 }
 
 /** 走一遍树，收集这一刻的灯、光斑和面片 */
-function collect(tree, faction, locators, speed) {
+function collect(tree, faction, locators, speed, warping) {
   const lights = [];
   const flares = [];
   const meshes = [];
@@ -497,10 +505,12 @@ function collect(tree, faction, locators, speed) {
     let base = parent;
     let halo;
     let billboard = false;
+    let bone;
     for (const modifier of node.transformModifiers ?? []) {
       if (modifier._type === 'EveChildModifierSRT') {
         base = multiply(compose(modifier.translation, modifier.rotation, modifier.scaling), base);
       } else if (/Halo/.test(modifier._type)) halo = true;
+      else if (/AttachToBone/.test(modifier._type)) bone = modifier.boneIndex ?? 0;
       else if (/CameraOrientedRotationConstrained/.test(modifier._type)) billboard = true;
     }
     const own =
@@ -508,10 +518,10 @@ function collect(tree, faction, locators, speed) {
         ? compose(node.translation, node.rotation, node.scaling)
         : (node.localTransform ?? IDENTITY);
     const matrix = multiply(own, base);
-    return { matrix, halo: halo && direction(matrix, [0, 0, 1]), billboard };
+    return { matrix, halo: halo && direction(matrix, [0, 0, 1]), billboard, bone };
   };
 
-  const addMesh = (node, { matrix, billboard }) => {
+  const addMesh = (node, { matrix, billboard }, own) => {
     const mesh = node.mesh;
     if (!mesh?.geometryResPath) return;
     for (const [kind, blend] of [
@@ -528,6 +538,7 @@ function collect(tree, faction, locators, speed) {
           count: area.count ?? 1,
           matrix,
           blend,
+          ...own,
           ...(billboard && { billboard }),
         };
         if (/^ubershader/.test(name))
@@ -541,25 +552,48 @@ function collect(tree, faction, locators, speed) {
     }
   };
 
-  const walk = (node, parent, halo) => {
-    if (!node || node.display === false || node.display === 0) return;
+  // 藏着的也收进来，标上 shown: false：有的过一会儿才显示，每一刻的清单要对得上
+  const walk = (node, parent, halo, from = {}) => {
+    if (!node) return;
     if (node._type === 'EveChildSmartLightSet') {
-      smartLights(node, parent, faction, locators, speed, { lights, flares, meshes });
+      const hidden = from.shown === false || node.display === false || node.display === 0;
+      if (!hidden) {
+        smartLights(
+          node,
+          parent,
+          faction,
+          locators,
+          { speed, warping },
+          { lights, flares, meshes },
+        );
+      }
       return;
     }
     const at = place(node, parent);
     const facing = at.halo || halo;
+    const own = {
+      ...from,
+      // 先跟骨骼动，再做容器自己的变换：同一根转子骨骼可以平移到另一侧接着转
+      ...(at.bone !== undefined && {
+        bone: at.bone,
+        ...(!same(at.matrix, IDENTITY) && { around: at.matrix }),
+      }),
+      shown: from.shown !== false && node.display !== false && node.display !== 0,
+    };
     if (node._type === 'EveChildQuad') {
       const size = axisLengths(at.matrix);
       flares.push({
+        ...own,
         position: at.matrix.slice(12, 15),
         size: size.slice(0, 2),
         color: three(node.color, [1, 1, 1]).map((v) => v * (node.brightness ?? 1)),
         ...(facing && { facing, shrink: true }),
       });
-    } else if (node._type === 'EveChildMesh') addMesh(node, at);
-    for (const light of node.lights ?? []) lights.push(lightOf(light, at.matrix, faction));
-    for (const child of node.objects ?? []) walk(child, at.matrix, facing);
+    } else if (node._type === 'EveChildMesh') addMesh(node, at, own);
+    for (const light of node.lights ?? []) {
+      lights.push({ ...own, ...lightOf(light, at.matrix, faction) });
+    }
+    for (const child of node.objects ?? []) walk(child, at.matrix, facing, own);
   };
   walk(tree, IDENTITY);
   return { lights, flares, meshes };
@@ -567,18 +601,21 @@ function collect(tree, faction, locators, speed) {
 
 // ---- 探照灯组：灯的位置在船体配方里，样式在共用的特效里 ----
 
-/** 随航速变色：灯组里“不在跃迁时”那一支，算式给出混多少 */
-function speedColor(color, modifiers, faction, speed) {
+/** 随航速和跃迁变色；航速的算式给出混多少 */
+function speedColor(color, modifiers, faction, { speed, warping }) {
   let out = color;
-  const run = (list, strength) => {
+  const run = (list, strength, called = false) => {
     for (const modifier of list ?? []) {
-      if (modifier.active === false && modifier._type.endsWith('Color')) continue;
+      if (!called && modifier.active === false && modifier._type.endsWith('Color')) continue;
       if (modifier._type === 'EveSmartLightAttributeModifierExpressionBucket') {
         const amount = evaluate(modifier.expression ?? '0', { shipSpeed: speed, shipMaxSpeed: 1 });
         run(modifier.attributeModifiers, strength * amount);
       } else if (modifier._type === 'EveSmartLightAttributeModifierControllerVariableListener') {
-        // 停靠和跃迁都是 0，只剩取反的那一支
-        if (modifier.invertReceivedValue) run(modifier.attributeModifiers, strength);
+        // 停靠总是 0，跃迁看这一段
+        const on = warping && modifier.variableName === 'IsWarping';
+        if (on !== Boolean(modifier.invertReceivedValue)) {
+          run(modifier.attributeModifiers, strength, on);
+        }
       } else if (modifier._type === 'EveSmartLightAttributeModifierColor' && strength > 0) {
         const target = modifier.useFactionColor
           ? colorOf(faction, modifier.factionColor)
@@ -593,7 +630,7 @@ function speedColor(color, modifiers, faction, speed) {
   return out;
 }
 
-function smartLights(set, parent, faction, locators, speed, out) {
+function smartLights(set, parent, faction, locators, state, out) {
   const names = (set.distribution?.placementGenerators ?? []).map((g) =>
     g.locatorSetName?.toLowerCase(),
   );
@@ -605,7 +642,7 @@ function smartLights(set, parent, faction, locators, speed, out) {
       (group.useFactionColor
         ? colorOf(faction, group.factionColor)
         : three(group.customColor ?? group.color));
-    const color = speedColor(own, group.attributeModifiers, faction, speed);
+    const color = speedColor(own, group.attributeModifiers, faction, state);
     if (group.lightGroups) {
       for (const child of group.lightGroups) add(child, color);
       return;
@@ -616,6 +653,7 @@ function smartLights(set, parent, faction, locators, speed, out) {
     );
     for (const place of places) {
       const scale = place.scaling ?? [1, 1, 1];
+      const bone = place.boneIndex ?? 0;
       const turn = compose(undefined, place.rotation);
       const offset = point(turn, group.staticOffsetTranslation ?? [0, 0, 0]);
       const local = (place.position ?? [0, 0, 0]).map((v, i) => v + offset[i]);
@@ -626,6 +664,7 @@ function smartLights(set, parent, faction, locators, speed, out) {
       if (group._type === 'EveSmartLightQuad') {
         const size = group.staticQuadScale ?? [1, 1, 1];
         out.flares.push({
+          bone,
           position: at,
           size: [size[0] * scale[0], size[1] * scale[1]],
           color: color.map((v) => v * level),
@@ -633,6 +672,7 @@ function smartLights(set, parent, faction, locators, speed, out) {
         });
       } else if (/(Point|Spot)Light$/.test(group._type)) {
         out.lights.push({
+          bone,
           position: at,
           direction: ahead,
           color: color.map((v) => v * level),
@@ -646,6 +686,7 @@ function smartLights(set, parent, faction, locators, speed, out) {
         const size = (group.staticOffsetScale ?? [1, 1, 1]).map((v, i) => v * scale[i]);
         for (const area of group.mesh.additiveAreas ?? []) {
           out.meshes.push({
+            bone,
             geometry: group.mesh.geometryResPath,
             mesh: group.mesh.meshIndex ?? 0,
             area: area.index ?? 0,
@@ -677,6 +718,17 @@ const round = (value) =>
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+/** 四舍五入后看不出差别 */
+function close(a, b) {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') {
+    return Math.abs(a - b) <= 1e-5 * Math.max(Math.abs(a), Math.abs(b));
+  }
+  if (!isObject(a) || !isObject(b)) return false;
+  for (const key in a) if (!close(a[key], b[key])) return false;
+  return true;
+}
+
 /** 会循环变化的量另存一份：`{ 名称: { period, values } }` */
 function withLoops(play, read) {
   play.seek();
@@ -691,9 +743,9 @@ function withLoops(play, read) {
       items[list].forEach((item, n) => {
         for (const field of Object.keys(item)) {
           if (field === 'loops') continue;
-          const values = frames.map((frame) => round(frame[list][n]?.[field]));
-          if (values.every((value) => value !== undefined && same(value, values[0]))) continue;
-          item.loops = { ...item.loops, [field]: { period, values } };
+          const values = frames.map((frame) => frame[list][n]?.[field]);
+          if (values.every((value) => close(value, values[0]))) continue;
+          item.loops = { ...item.loops, [field]: { period, values: values.map(round) } };
         }
       });
     }
@@ -704,10 +756,9 @@ function withLoops(play, read) {
 
 const dark = (color) => color.every((v) => Math.abs(v) < 1e-4);
 const unseen = (item) =>
-  !item.loops &&
-  ((item.color && dark(item.color)) ||
-    item.radius === 0 ||
-    (item.kind === 'layers' && item.fresnel[1] === 0));
+  (item.shown === false && !item.loops?.shown?.values.some(Boolean)) ||
+  (!item.loops &&
+    ((item.color && dark(item.color)) || item.radius === 0 || item.fresnel?.[1] === 0));
 
 /** 船体配方里直接写的发光面片（例如纪念涂装的全息图案），两种状态一样 */
 function planesOf(hull, faction, groups) {
@@ -779,28 +830,81 @@ const locatorsOf = (hull) =>
       .map((set) => [set.name?.toLowerCase(), set.locators ?? []]),
   );
 
+/** 灯的颜色从上一个状态过渡过来用多少秒，和客户端灯组的 crossFadeDuration 一样 */
+const CROSS_FADE = 2.5;
+const FADING = ['color', 'size', 'radius', 'fresnel'];
+
+/** 只播一遍的那一段：开头是 `from` 的样子，慢慢变成 `to` 的。两份清单逐项对应 */
+function crossFade(from, to, duration) {
+  const count = Math.min(MAX_SAMPLES, Math.round(duration * SAMPLE_RATE));
+  const at = (item, field, i) => {
+    const loop = item[field] === undefined ? undefined : item.loops?.[field];
+    return loop ? loop.values[Math.floor((i * loop.values.length) / count)] : item[field];
+  };
+  // 按别的周期变的量对不上这一段的时刻，直接用新的
+  const fits = (item, field) =>
+    !item.loops?.[field] || Math.abs(item.loops[field].period - duration) < 1e-3;
+  return to.map((item, n) => {
+    const old = from[n];
+    const loops = { ...item.loops };
+    for (const field of FADING) {
+      if (item[field] === undefined || !fits(item, field) || !fits(old, field)) continue;
+      const pairs = Array.from({ length: count }, (_, i) =>
+        [old, item].map((v) => at(v, field, i)),
+      );
+      if (pairs.every(([a, b]) => close(a, b))) continue;
+      const values = pairs.map(([a, b], i) => {
+        const t = Math.min(1, (i * duration) / count / CROSS_FADE);
+        const eased = t * t * (3 - 2 * t);
+        return round(Array.isArray(b) ? mix(a, b, eased) : a + (b - a) * eased);
+      });
+      loops[field] = { period: duration, values };
+    }
+    return Object.keys(loops).length > 0 ? { ...item, loops } : item;
+  });
+}
+
 /**
- * 停着和全速两种样子。停着时给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
+ * 停着和全速两种样子；有跃迁动画的再加上跃迁的三段。停着时给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
  * @param trees 解码后的特效
+ * @param clips 骨骼动画的片段（见 rig.mjs），没有动画的不传
  */
-export function effectsOf(trees, hull, faction, groups) {
+export function effectsOf(trees, hull, faction, groups, clips = {}) {
   const locators = locatorsOf(hull);
   const planes = planesOf(hull, faction, groups);
-  const at = (speed) => {
+  const at = (speed, range = 'NormalLoop', warping = false) => {
     const all = { lights: [...planes.lights], flares: [], meshes: [...planes.meshes] };
     for (const source of trees) {
-      const play = player(source, faction, Math.max(speed, 0.01));
-      const items = withLoops(play, () => collect(play.tree, faction, locators, speed));
+      const play = player(source, faction, Math.max(speed, 0.01), { range, warping });
+      const items = withLoops(play, () => collect(play.tree, faction, locators, speed, warping));
       for (const list of ['lights', 'flares', 'meshes']) all[list].push(...items[list]);
     }
-    return Object.fromEntries(
+    return all;
+  };
+  const tidy = (all) =>
+    Object.fromEntries(
       Object.entries(all).map(([list, items]) => [
         list,
-        items.filter((item) => !unseen(item)).map(round),
+        items
+          .filter((item) => !unseen(item))
+          .map(({ shown, ...item }) => round(item.loops?.shown ? { ...item, shown } : item)),
       ]),
     );
+  const faded = (from, to, { duration }) =>
+    Object.fromEntries(
+      Object.entries(to).map(([list, items]) => [list, crossFade(from[list], items, duration)]),
+    );
+  return {
+    still: tidy(at(0)),
+    moving: tidy(at(1)),
+    ...(clips.toWarp &&
+      clips.warp &&
+      clips.toNormal && {
+        toWarp: tidy(faded(at(0, 'Normal2Warp'), at(1, 'Normal2Warp', true), clips.toWarp)),
+        warp: tidy(at(1, 'WarpLoop', true)),
+        toNormal: tidy(faded(at(1, 'Warp2Normal', true), at(0, 'Warp2Normal'), clips.toNormal)),
+      }),
   };
-  return { still: at(0), moving: at(1) };
 }
 
 /** 信息窗口刚打开时的灯光：一圈灯边转边亮起来 */

@@ -55,7 +55,7 @@ import { useI18n } from 'vue-i18n';
 import { BRIDGE_LAYERS, type BridgeLayer } from '../domain/bridges';
 import type { GroupLevel } from '../domain/grouping';
 import { LINK_SCOPES, REGION_LABELS, type LabelSettings } from '../domain/mapLabels';
-import HudPanel from './HudPanel.vue';
+import HudPanel from '@/shared/hud/HudPanel.vue';
 import OptionRow from './OptionRow.vue';
 
 /** 画哪些连线和跳桥（和游戏里的布局面板一样），加上名称的选项；点怎么合并在下面的 MapLayoutBar 选 */

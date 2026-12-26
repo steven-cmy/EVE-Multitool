@@ -16,7 +16,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   type Material,
-  type Matrix4,
+  Matrix4,
   MathUtils,
   Mesh,
   PCFShadowMap,
@@ -33,6 +33,7 @@ import {
   RGBA_S3TC_DXT5_Format,
   RGB_BPTC_SIGNED_Format,
   Scene,
+  SkinnedMesh,
   Sphere,
   Spherical,
   type Texture,
@@ -59,7 +60,8 @@ import {
   type MarkUniforms,
   placementMatrix,
 } from './materials';
-import type { HullBanner, ModelData, ModelIntro } from './modelApi';
+import type { HullBanner, ModelData, ModelIntro, WarpStage } from './modelApi';
+import { Rig, type RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
 import { studio } from './studio';
 
@@ -107,6 +109,8 @@ interface Spot {
   size: number;
   /** 图案的上方 */
   up?: Vector3;
+  /** 跟着哪根骨骼动 */
+  bone: number;
 }
 
 interface Mark extends MarkUniforms {
@@ -119,7 +123,12 @@ export interface SceneView {
   offset: Spherical;
   target: Vector3;
   locked?: Vector3;
+  /** 动画放到哪了 */
+  pose?: RigPose;
 }
+
+/** 灯光和特效的几种状态 */
+type EffectStage = 'still' | 'moving' | WarpStage;
 
 /** 可以开关的部分 */
 export type ScenePart = MarkKind | 'engines' | 'sky';
@@ -150,8 +159,15 @@ export class ModelScene {
   private engines?: Group;
   /** 停着时的短火焰，打开尾焰后换成全速的 */
   private idle?: Mesh;
-  /** 附带的灯光和特效，停着和全速各一套；打开尾焰时用全速的 */
-  private effects!: Record<'still' | 'moving', EffectGroup>;
+  /** 附带的灯光和特效。停着和全速各一套，打开尾焰时用全速的；跃迁的三段各有自己的 */
+  private readonly effects = new Map<EffectStage, EffectGroup>();
+  private shownEffects: EffectStage = 'still';
+  private rig?: Rig;
+  /** 上一次画的是哪一段 */
+  private posed?: Rig['stage'];
+  /** 跟着骨骼动的面片和航行灯 */
+  private readonly riders: { mesh: Mesh; bone: number }[] = [];
+  private navigation?: { points: Points; lights: ModelData['recipe']['lights'] };
   private lamps!: Lamps;
   private readonly sky: Mesh;
   /** 点选的位置。锁定时滚轮往这里缩放，平移后解除 */
@@ -217,6 +233,8 @@ export class ModelScene {
     this.scene.add(this.sky);
     this.show('sky', true);
     this.build(data);
+    if (view?.pose) this.rig?.restore(view.pose);
+    this.showEffects();
     this.addSun();
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
@@ -321,6 +339,7 @@ export class ModelScene {
       offset: new Spherical().setFromVector3(this.camera.position.clone().sub(target)),
       target: target.clone(),
       locked: this.locked,
+      pose: this.rig?.pose,
     };
   }
 
@@ -345,12 +364,24 @@ export class ModelScene {
       offset += part.array.byteLength;
       return part;
     };
-    const attributes = {
+    const attributes: Record<string, BufferAttribute> & { normal: BufferAttribute } = {
       position: floats(3),
       normal: floats(3),
       tangentDir: floats(4),
       uv: floats(2),
     };
+    const bone = floats(1).array;
+    if (recipe.rig) {
+      // 一个顶点只跟一根骨骼
+      const index = new Uint8Array(vertices * 4);
+      const weight = new Uint8Array(vertices * 4);
+      for (let i = 0; i < vertices; i++) {
+        index[i * 4] = bone[i]!;
+        weight[i * 4] = 255;
+      }
+      attributes.skinIndex = new BufferAttribute(index, 4);
+      attributes.skinWeight = new BufferAttribute(weight, 4, true);
+    }
     const share = (index: BufferAttribute) => {
       const geometry = new BufferGeometry();
       for (const [name, value] of Object.entries(attributes)) geometry.setAttribute(name, value);
@@ -360,6 +391,18 @@ export class ModelScene {
     this.lamps = new Lamps(recipe.effects);
     const lamps = this.lamps.uniforms;
     const hull = share(new BufferAttribute(new Uint32Array(data.geometry, offset, indices), 1));
+    if (recipe.rig) {
+      this.rig = new Rig(recipe.rig, new Float32Array(data.geometry, offset + indices * 4));
+      this.scene.add(this.rig.root);
+    }
+    /** 船体和贴花跟着同一副骨骼 */
+    const solid = (geometry: BufferGeometry, material: Material | Material[]) => {
+      if (!this.rig) return new Mesh(geometry, material);
+      const mesh = new SkinnedMesh(geometry, material);
+      mesh.bind(this.rig.skeleton, new Matrix4());
+      mesh.frustumCulled = false;
+      return mesh;
+    };
     hull.computeBoundingBox();
     hull.boundingBox!.getBoundingSphere(this.bounds);
     const materials: Material[] = [];
@@ -369,20 +412,21 @@ export class ModelScene {
       }
       materials.push(hullMaterial(area, recipe.pattern, lookup, lamps));
     }
+    this.hull = solid(hull, materials);
+    this.scene.add(this.hull);
+    // 没变形的船体，只用来看徽标朝哪边
     const ship = new Mesh(hull, materials);
-    this.hull = ship;
-    this.scene.add(ship);
 
     const hologram = hologramUniforms(recipe.hologram, lookup, this.time, this.still);
     const base = recipe.areas[0]!;
     for (const decal of recipe.decals) {
       const geometry = share(new BufferAttribute(Uint32Array.from(decal.indices), 1));
       if (decal.kind === 'killmark') {
-        this.addMark('killmark', hologram, geometry, decalSpot(decal, attributes), (mark) =>
-          killmarkMaterial(decal, lookup, this.kills, mark),
+        this.addMark('killmark', hologram, decalSpot(decal, attributes), (mark) =>
+          solid(geometry, killmarkMaterial(decal, lookup, this.kills, mark)),
         );
       } else {
-        const mesh = new Mesh(geometry, decalMaterial(decal, base, lookup, lamps));
+        const mesh = solid(geometry, decalMaterial(decal, base, lookup, lamps));
         mesh.renderOrder = 1;
         this.scene.add(mesh);
       }
@@ -395,14 +439,16 @@ export class ModelScene {
         facing,
         size: Math.max(banner.scaling[0], banner.scaling[1]),
         up: new Vector3(0, 1, 0).transformDirection(matrix),
+        bone: banner.bone,
       };
-      this.addMark(
-        banner.kind,
-        hologram,
-        new PlaneGeometry(1, 1).applyMatrix4(matrix),
-        spot,
-        (mark) => logoMaterial(this.logos[banner.kind], mirrored, mark),
-      );
+      this.addMark(banner.kind, hologram, spot, (mark) => {
+        const mesh = new Mesh(
+          new PlaneGeometry(1, 1).applyMatrix4(matrix),
+          logoMaterial(this.logos[banner.kind], mirrored, mark),
+        );
+        this.riders.push({ mesh, bone: banner.bone });
+        return mesh;
+      });
     }
     for (const kind of ['corporation', 'alliance'] as const) {
       this.defaultLogos[kind] = lookup(recipe.logos[kind])!;
@@ -415,11 +461,13 @@ export class ModelScene {
       this.scene.add(this.engines, this.idle);
     }
     this.addLights(recipe.lights);
-    const effect = (state: 'still' | 'moving') =>
-      new EffectGroup(recipe.effects[state], data.shapes, lookup, this.time, lamps);
-    this.effects = { still: effect('still'), moving: effect('moving') };
-    this.scene.add(this.effects.still.group, this.effects.moving.group);
-    this.showEffects(recipe, false);
+    for (const stage of ['still', 'moving', 'toWarp', 'warp', 'toNormal'] as const) {
+      const state = recipe.effects[stage];
+      if (!state) continue;
+      const group = new EffectGroup(state, data.shapes, lookup, this.time, lamps);
+      this.effects.set(stage, group);
+      this.scene.add(group.group);
+    }
   }
 
   /** 主光源跟着镜头，转到哪一面都看得清；船体会挡住自己 */
@@ -433,8 +481,10 @@ export class ModelScene {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.normalBias = bounds.radius * 0.002;
     const view = sun.shadow.camera;
-    view.left = view.bottom = -bounds.radius;
-    view.right = view.top = bounds.radius;
+    // 展开以后比平时大
+    const reach = bounds.radius * (this.rig?.warps ? 1.25 : 1);
+    view.left = view.bottom = -reach;
+    view.right = view.top = reach;
     view.near = bounds.radius * 0.5;
     view.far = bounds.radius * 3.5;
     this.scene.add(sun, sun.target);
@@ -459,11 +509,61 @@ export class ModelScene {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  private showEffects({ effects }: ModelData['recipe'], moving: boolean): void {
-    this.effects.still.group.visible = !moving;
-    this.effects.moving.group.visible = moving;
-    if (this.idle) this.idle.visible = !moving;
-    this.lamps.use(effects[moving ? 'moving' : 'still'].lights);
+  /** 换成现在这个状态的灯光和特效 */
+  private showEffects(): void {
+    const cruising = Boolean(this.engines?.visible);
+    if (this.idle) this.idle.visible = !cruising;
+    const stage = this.rig?.stage ?? 'normal';
+    const plain = cruising ? 'moving' : 'still';
+    this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : plain;
+    for (const [name, { group }] of this.effects) group.visible = name === this.shownEffects;
+    this.lamps.use(this.data.recipe.effects[this.shownEffects]!.lights);
+  }
+
+  /** 有没有进出跃迁的动画 */
+  get warps(): boolean {
+    return this.rig?.warps ?? false;
+  }
+
+  /** 展开成跃迁的样子，或者收回；正在展开或收回时，放完这一段再换 */
+  warp(on: boolean): void {
+    this.rig?.warp(on, this.time.value, this.still);
+    this.invalidate();
+  }
+
+  /** 船体走到这一刻的姿势，灯光、徽标都跟着；返回是不是正在展开或收回 */
+  private pose(): boolean {
+    const { rig } = this;
+    if (!rig) {
+      this.running.update(this.time.value);
+      this.lamps.update(this.time.value);
+      return false;
+    }
+    const moving = rig.update(this.time.value);
+    const changed = rig.stage !== this.posed;
+    this.posed = rig.stage;
+    if (changed) this.showEffects();
+    if (moving || changed) this.renderer.shadowMap.needsUpdate = true;
+    const follow = (bone: number | undefined) => rig.matrix(bone);
+    // 跃迁的三段从头算，平时的一直往前走
+    const at = this.shownEffects === rig.stage ? rig.elapsed(this.time.value) : this.time.value;
+    this.running.update(at, follow);
+    this.lamps.update(at, follow);
+    for (const { mesh, bone } of this.riders) {
+      mesh.matrixAutoUpdate = false;
+      mesh.matrix.copy(rig.matrix(bone));
+    }
+    if (this.navigation) {
+      const { points, lights } = this.navigation;
+      const places = points.geometry.getAttribute('position');
+      const place = new Vector3();
+      lights.forEach((light, i) => {
+        place.set(...light.position).applyMatrix4(rig.matrix(light.bone));
+        places.setXYZ(i, place.x, place.y, place.z);
+      });
+      places.needsUpdate = true;
+    }
+    return moving;
   }
 
   private texture(image: DdsImage): Texture {
@@ -495,9 +595,8 @@ export class ModelScene {
   private addMark(
     kind: MarkKind,
     hologram: MarkUniforms['hologram'],
-    geometry: BufferGeometry,
     spot: Spot,
-    material: (mark: Mark) => Material,
+    make: (mark: Mark) => Mesh,
   ): void {
     let mark = this.marks.get(kind);
     if (!mark) {
@@ -505,7 +604,7 @@ export class ModelScene {
       this.marks.set(kind, mark);
       this.scene.add(mark.group);
     }
-    const mesh = new Mesh(geometry, material(mark));
+    const mesh = make(mark);
     mesh.renderOrder = 3;
     mark.group.add(mesh);
     mark.spots.push(spot);
@@ -541,6 +640,7 @@ export class ModelScene {
     const points = new Points(geometry, this.lights);
     points.frustumCulled = false;
     points.renderOrder = 2;
+    this.navigation = { points, lights };
     this.scene.add(points);
   }
 
@@ -558,7 +658,7 @@ export class ModelScene {
     } else {
       const group = part === 'engines' ? this.engines : this.marks.get(part)?.group;
       if (group) group.visible = on;
-      if (part === 'engines') this.showEffects(this.data.recipe, on);
+      if (part === 'engines') this.showEffects();
     }
     this.invalidate();
   }
@@ -597,18 +697,22 @@ export class ModelScene {
     const spot = mark?.spots[index];
     if (!spot) return;
     // 不贴得太近，周围要看得出是船的哪个部位
+    const moved = this.rig?.matrix(spot.bone) ?? new Matrix4();
+    const at = spot.at.clone().applyMatrix4(moved);
+    const facing = spot.facing.clone().transformDirection(moved);
+    const up = spot.up?.clone().transformDirection(moved);
     const distance = Math.max(spot.size * 4.5, this.bounds.radius * 0.35);
-    const view = new Spherical().setFromVector3(spot.facing.clone().setLength(distance));
+    const view = new Spherical().setFromVector3(facing.setLength(distance));
     // 朝正上或正下的，斜着看，才分得清船头船尾
     if (Math.sin(view.phi) < 0.5) {
       view.phi = view.phi < Math.PI / 2 ? Math.PI / 6 : (Math.PI * 5) / 6;
       // 从图案的下方看过去，徽标才是正的
-      view.theta = spot.up ? Math.atan2(-spot.up.x, -spot.up.z) : MathUtils.degToRad(HOME.azimuth);
+      view.theta = up ? Math.atan2(-up.x, -up.z) : MathUtils.degToRad(HOME.azimuth);
     }
     this.endFlash();
     if (!this.still) this.flash = { mark, start: performance.now() };
-    this.moveTo(view, spot.at);
-    this.lock(spot.at);
+    this.moveTo(view, at);
+    this.lock(at);
   }
 
   home(): void {
@@ -622,6 +726,11 @@ export class ModelScene {
     const at = new Vector2((x / clientWidth) * 2 - 1, 1 - (y / clientHeight) * 2);
     const ray = new Raycaster();
     ray.setFromCamera(at, this.camera);
+    // 船体会变形，范围要按现在的样子重算
+    if (this.hull instanceof SkinnedMesh) {
+      this.hull.computeBoundingBox();
+      this.hull.computeBoundingSphere();
+    }
     const point = ray.intersectObject(this.hull)[0]?.point;
     if (!point) return;
     const offset = this.camera.position.clone().sub(this.controls.target);
@@ -712,8 +821,19 @@ export class ModelScene {
     const { clientWidth, clientHeight } = this.host;
     if (clientWidth === 0 || clientHeight === 0) return;
     this.renderer.setSize(clientWidth, clientHeight);
+    const narrow = Math.min(1, this.camera.aspect);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
+    // 进出全屏后画面宽窄变了，船占的宽度不变
+    const away = narrow / Math.min(1, this.camera.aspect);
+    if (away !== 1) {
+      this.camera.position.sub(this.controls.target).multiplyScalar(away).add(this.controls.target);
+      if (this.turn) {
+        this.turn.from.radius *= away;
+        this.turn.to.radius *= away;
+      }
+      this.controls.update();
+    }
     this.invalidate();
   }
 
@@ -726,7 +846,7 @@ export class ModelScene {
 
   /** 正在显示的那一套特效 */
   private get running(): EffectGroup {
-    return this.effects[this.effects.moving.group.visible ? 'moving' : 'still'];
+    return this.effects.get(this.shownEffects)!;
   }
 
   private readonly draw = (now: number): void => {
@@ -751,8 +871,7 @@ export class ModelScene {
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
       if (!this.still) this.time.value = now / 1000;
-      this.running.update(this.time.value);
-      this.lamps.update(this.time.value);
+      if (this.pose()) this.stale = true;
       if (this.flash) {
         const t = (now - this.flash.start) / FLASH_MS;
         // 亮两下
@@ -771,7 +890,7 @@ export class ModelScene {
     const moving =
       this.blinking ||
       this.flash ||
-      (!this.still && (this.engines || projecting || this.running.animated));
+      (!this.still && (this.engines || this.rig?.spins || projecting || this.running.animated));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }
@@ -814,6 +933,7 @@ function decalSpot(
   for (const index of decal.indices) facing.add(one.fromBufferAttribute(normal, index));
   return {
     at: new Vector3(...decal.position),
+    bone: decal.bone,
     facing: facing.normalize(),
     size: Math.max(...decal.scaling) * 2,
   };

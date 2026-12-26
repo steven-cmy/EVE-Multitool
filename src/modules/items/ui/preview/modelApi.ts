@@ -66,6 +66,8 @@ export interface ModelSkin {
 
 export interface HullDecal extends Placement {
   name: string;
+  /** 跟着哪根骨骼动，`ModelRig.bindings` 里的编号；位置都是船体没变形时的 */
+  bone: number;
   kind: 'killmark' | 'logo' | 'marking';
   textures: TexturePaths;
   /** 贴在船体的哪些三角形上 */
@@ -77,9 +79,11 @@ export interface HullDecal extends Placement {
 export interface HullBanner extends Placement {
   kind: 'corporation' | 'alliance';
   name: string;
+  bone: number;
 }
 
 export interface HullLight {
+  bone: number;
   position: Vec3;
   color: Vec3;
   blinkRate: number;
@@ -116,7 +120,16 @@ export interface Hologram {
 /** 循环变化的量：一个周期里等间隔的采样 */
 export type Loops = Record<string, { period: number; values: unknown[] }>;
 
-export interface EffectLight {
+/** 灯、光斑、面片共有的：跟着哪根骨骼动，这一刻显示不显示（默认显示） */
+export interface EffectPart {
+  bone?: number;
+  /** 骨骼的移动发生在这个变换之前 */
+  around?: number[];
+  shown?: boolean;
+  loops?: Loops;
+}
+
+export interface EffectLight extends EffectPart {
   position: Vec3;
   direction: Vec3;
   color: Vec3;
@@ -128,20 +141,18 @@ export interface EffectLight {
   profile?: number;
   /** 明暗起伏的幅度和快慢 */
   noise?: [number, number];
-  loops?: Loops;
 }
 
-export interface EffectFlare {
+export interface EffectFlare extends EffectPart {
   position: Vec3;
   size: [number, number];
   color: Vec3;
   /** 朝着镜头才看得见；`shrink` 的转开时变小，其余的变暗 */
   facing?: Vec3;
   shrink?: boolean;
-  loops?: Loops;
 }
 
-interface EffectMeshBase {
+interface EffectMeshBase extends EffectPart {
   /** 没有的是一块边长 1 的方片 */
   geometry: string | null;
   mesh: number;
@@ -151,7 +162,6 @@ interface EffectMeshBase {
   blend: 'add' | 'over' | 'solid';
   /** 绕自己的 y 轴转向镜头 */
   billboard?: boolean;
-  loops?: Loops;
 }
 export type EffectMesh = EffectMeshBase &
   (
@@ -167,7 +177,13 @@ export type EffectMesh = EffectMeshBase &
         scrolls: Vec4[];
       }
     | { kind: 'surface'; glow: Vec3; materials: SurfaceMaterial[]; textures: TexturePaths }
-    | { kind: 'flipbook'; maps: (string | null)[]; frames: [number, number]; at: number }
+    | {
+        kind: 'flipbook';
+        maps: (string | null)[];
+        frames: [number, number];
+        at: number;
+        fresnel: [number, number];
+      }
   );
 
 export interface EffectState {
@@ -176,7 +192,6 @@ export interface EffectState {
   meshes: EffectMesh[];
 }
 
-/** 附带的灯光和特效：停着和全速两种样子 */
 /** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的位置还差的角度（弧度） */
 export interface ModelIntro {
   rate: number;
@@ -184,7 +199,25 @@ export interface ModelIntro {
   turn: number[];
 }
 
-export interface ModelEffects {
+/** 跃迁的三段：展开、跃迁中、收回 */
+export type WarpStage = 'toWarp' | 'warp' | 'toNormal';
+
+/** 模型自带的骨骼动画。采样排在模型数据的最后，按片段、骨骼、格的顺序，每格是位置 3 和旋转 4 */
+export interface ModelRig {
+  bones: { parent: number; position: Vec3; rotation: Quat }[];
+  /** 模型和配方里的骨骼编号 → `bones` 里的第几根 */
+  bindings: number[];
+  /** `layer` 始终叠加在别的片段上，例如一直在转的转子 */
+  clips: Partial<
+    Record<
+      'normal' | 'layer' | WarpStage,
+      { duration: number; tracks: { bone: number; frames: number }[] }
+    >
+  >;
+}
+
+/** 附带的灯光和特效：停着和全速两种样子，有跃迁动画的还有跃迁的三段 */
+export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {
   still: EffectState;
   moving: EffectState;
   /** 配光曲线：从光束中心到正后方的亮度 */
@@ -202,6 +235,7 @@ export interface ModelRecipe {
   engines?: HullEngines;
   effects: ModelEffects;
   intro?: ModelIntro;
+  rig?: ModelRig;
   /** 星云背景，立方体贴图 */
   sky: string;
   /** 没登录时用的徽标 */
@@ -258,10 +292,8 @@ export const loadSkins = async (ship: number): Promise<ModelSkin[]> =>
 export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
   geometry ? `${geometry}#${mesh}` : '';
 
-const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] => [
-  ...effects.still.meshes,
-  ...effects.moving.meshes,
-];
+const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] =>
+  Object.values(effects).flatMap((state) => ('meshes' in state ? state.meshes : []));
 
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe): string[] => [

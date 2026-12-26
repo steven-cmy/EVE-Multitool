@@ -1,10 +1,9 @@
 <template>
   <HudButton
     :icon="full ? ArrowsMinimize : ArrowsMaximize"
-    :label="$t(full ? 'map.full.exit' : 'map.full.enter')"
+    :label="$t(full ? 'fullView.exit' : 'fullView.enter')"
     toggle
     :on="full"
-    data-test="map-full"
     @click="full = !full"
   />
 </template>
@@ -13,6 +12,6 @@
 import { ArrowsMaximize, ArrowsMinimize } from '@vicons/tabler';
 import HudButton from './HudButton.vue';
 
-/** 进入或退出全屏；星图和星系内地图共用 */
+/** 进入或退出全屏；星图、星系内地图和 3D 预览共用 */
 const full = defineModel<boolean>({ required: true });
 </script>

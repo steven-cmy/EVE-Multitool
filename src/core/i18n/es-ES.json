@@ -342,6 +342,10 @@
     "hint": "Ver en el mapa del sistema solar; clic derecho: fijar como destino en el juego",
     "hintStarMap": "Ver en el mapa estelar; clic derecho: fijar como destino en el juego"
   },
+  "fullView": {
+    "enter": "Pantalla completa",
+    "exit": "Salir de pantalla completa"
+  },
   "outbound": {
     "title": "Abrir sitio web externo",
     "text": "Este enlace lleva a un sitio web ajeno a esta página cuyo contenido no se ha comprobado. No introduzcas tu cuenta ni tu contraseña en sitios en los que no confíes.",

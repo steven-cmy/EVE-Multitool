@@ -342,6 +342,10 @@
     "hint": "Voir sur la carte du système solaire; clic droit : définir comme destination en jeu",
     "hintStarMap": "Voir sur la carte stellaire ; clic droit : définir comme destination en jeu"
   },
+  "fullView": {
+    "enter": "Plein écran",
+    "exit": "Quitter le plein écran"
+  },
   "outbound": {
     "title": "Ouvrir un site externe",
     "text": "Ce lien mène à un site extérieur dont le contenu n'a pas été vérifié. Ne saisissez pas votre compte ni votre mot de passe sur un site auquel vous ne faites pas confiance.",

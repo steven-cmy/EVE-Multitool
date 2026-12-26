@@ -6,6 +6,7 @@ import '@carbonenginejs/runtime/sof';
 import '@carbonenginejs/runtime/sof/data';
 import { CjsBlackFormat } from '@carbonenginejs/runtime/blue/formats/black';
 import { CjsGr2Format } from '@carbonenginejs/runtime/resource/formats/gr2';
+import { rigOf } from './rig.mjs';
 
 /** 配方 → 普通对象 */
 export const decodeBlack = (body) =>
@@ -33,24 +34,31 @@ function withSide(vertices, normal, tangent, binormal) {
 
 /**
  * 模型 → 一段二进制和它的说明。只取最高一级精细度。
- * 顺序：位置 3、法线 3、切线 4（第四位是副切线方向）、贴图坐标 2，都是 float32；最后是 uint32 三角形索引。
+ * 顺序：位置 3、法线 3、切线 4（第四位是副切线方向）、贴图坐标 2、骨骼编号 1，都是 float32；然后是 uint32
+ * 三角形索引；有骨骼动画的，最后是动画的 float32 采样（见 rig.mjs）。
  */
 export function decodeGeometry(body) {
   const file = CjsGr2Format.read(new Uint8Array(body), { unpackTangents: true });
   const mesh = file.meshes[0];
   const { position, normal, tangent, binormal, texcoord0 } = mesh.vertex;
   const vertices = position.length / 3;
+  const { blendIndice } = mesh.vertex;
+  const rig = blendIndice && rigOf(file, CjsGr2Format.curves);
   const parts = [
     Float32Array.from(position),
     Float32Array.from(normal),
     withSide(vertices, normal, tangent, binormal),
     Float32Array.from(texcoord0),
+    // 一个顶点只跟一根骨骼
+    Float32Array.from({ length: vertices }, (_, i) => blendIndice?.[i * 4] ?? 0),
     Uint32Array.from(mesh.indexBuffer),
+    ...(rig ? [rig.data] : []),
   ];
   // 分区起点按三角形计，下一个分区的起点就是这个分区的终点
   const starts = mesh.indices.map((area) => area.firstElement);
   const triangles = mesh.indexBuffer.length / 3;
   return {
+    rig: rig?.info,
     data: Buffer.concat(parts.map((p) => Buffer.from(p.buffer, p.byteOffset, p.byteLength))),
     info: {
       vertices,

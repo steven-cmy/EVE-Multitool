@@ -63,13 +63,21 @@ varying vec2 vHullUv;
 varying vec3 vTangentDir;
 varying vec3 vBinormalDir;
 varying vec3 vHullAt;
+varying vec3 vPosedAt;
 `;
 const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
 vHullUv = uv;
+// 贴花和图案按没变形时的位置投，灯按现在的位置照
 vHullAt = position;
-vTangentDir = normalize(normalMatrix * tangentDir.xyz);
-vBinormalDir = normalize(normalMatrix * cross(normal, tangentDir.xyz) * tangentDir.w);
+vPosedAt = (modelMatrix * vec4(position, 1.0)).xyz;
+mat3 posed = normalMatrix;
+#ifdef USE_SKINNING
+vPosedAt = (boneMatX * vec4(position, 1.0)).xyz;
+posed = normalMatrix * mat3(boneMatX);
+#endif
+vTangentDir = normalize(posed * tangentDir.xyz);
+vBinormalDir = normalize(posed * cross(normal, tangentDir.xyz) * tangentDir.w);
 `;
 const FRAGMENT_HEAD = /* glsl */ `
 #include <common>
@@ -77,6 +85,7 @@ varying vec2 vHullUv;
 varying vec3 vTangentDir;
 varying vec3 vBinormalDir;
 varying vec3 vHullAt;
+varying vec3 vPosedAt;
 uniform sampler2D tNormal;
 uniform sampler2D tLamps, tLampProfiles;
 uniform int uLamps;
@@ -106,7 +115,7 @@ const LAMPS = /* glsl */ `
   float ownRoughness = material.roughness;
   for (int i = 0; i < uLamps; i++) {
     vec4 place = texelFetch(tLamps, ivec2(0, i), 0);
-    vec3 toLamp = place.xyz - vHullAt;
+    vec3 toLamp = place.xyz - vPosedAt;
     float far2 = dot(toLamp, toLamp);
     if (far2 >= place.w * place.w) continue;
     vec4 tint = texelFetch(tLamps, ivec2(1, i), 0);
@@ -514,10 +523,15 @@ export function killmarkMaterial(
       uToBox: toBox(decal),
     },
     vertexShader: /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
 ${BOX_VERTEX.head}
 void main() {
   ${BOX_VERTEX.body}
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  #include <skinbase_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
 }`,
     fragmentShader: /* glsl */ `
 uniform vec3 uColor;

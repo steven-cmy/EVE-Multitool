@@ -3,7 +3,7 @@
 </template>
 
 <style scoped>
-/* 图左下角按钮上方的选项面板；星图和星系内地图共用 */
+/* 图左下角按钮上方的选项面板；星图、星系内地图和 3D 预览共用 */
 .hud-panel {
   display: flex;
   flex-direction: column;

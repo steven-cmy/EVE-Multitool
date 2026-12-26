@@ -34,6 +34,12 @@ const isInstalled = () =>
 function createModels(cacheDir) {
   const resources = createResources(cacheDir);
   const built = new Map();
+  /** 换涂装时模型不变，不重复解码 */
+  const shapes = new Map();
+  const geometryOf = async (name, decode) => {
+    if (!shapes.has(name)) shapes.set(name, decode(await need(name)));
+    return shapes.get(name);
+  };
   let skins;
   const getSkins = () =>
     (skins ??= loadSkins(cacheDir, [...MODELS.keys()]).catch((error) => {
@@ -98,9 +104,10 @@ function createModels(cacheDir) {
     const trees = await Promise.all(
       effectPaths(hull, groups).map(async (name) => decodeBlack(await need(name))),
     );
-    const effects = effectsOf(trees, hull, faction, groups);
+    const { data, info, rig } = await geometryOf(recipe.geometry, decodeGeometry);
+    const effects = effectsOf(trees, hull, faction, groups, rig?.clips);
     // 灯具的配光曲线：路径换成编号
-    const lights = [effects.still, effects.moving].flatMap((state) => state.lights);
+    const lights = Object.values(effects).flatMap((state) => state.lights);
     const files = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
     for (const light of lights) {
       if (light.profile) light.profile = files.indexOf(light.profile);
@@ -109,12 +116,12 @@ function createModels(cacheDir) {
       files.map(async (name) => lightProfile(Buffer.from(await need(name)))),
     );
     const intro = introOf(decodeBlack(await need(INTRO_FILE)));
-    const { data, info } = decodeGeometry(await need(recipe.geometry));
     return {
       json: JSON.stringify({
         ...recipe,
         effects,
         intro,
+        rig,
         geometry: info,
       }),
       data,

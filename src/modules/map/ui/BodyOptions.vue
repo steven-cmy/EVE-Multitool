@@ -21,7 +21,7 @@
 
 <script setup lang="ts">
 import type { BodyKind } from '../domain/systemBodies';
-import HudPanel from './HudPanel.vue';
+import HudPanel from '@/shared/hud/HudPanel.vue';
 
 /** 星系内地图画哪些实体、写不写名称 */
 defineProps<{
