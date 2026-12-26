@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { bodyFile, isSkyBound, layersOf } from '../../scripts/model-preview/bodies.mjs';
 import { flareFile, flareOf } from '../../scripts/model-preview/flares.mjs';
 import { parseDds } from '@/modules/items/ui/preview/dds';
-import { curveAt, curveInputs, flareSize } from '@/modules/items/ui/preview/body/flare';
+import { Vector3 } from 'three';
+import {
+  curveAt,
+  curveInputs,
+  flareSize,
+  visibleShare,
+} from '@/modules/items/ui/preview/body/flare';
 import { levelsOf, rampGain } from '@/modules/items/ui/preview/body/shading';
 
 const mesh = (list: string, shader: string, extra = {}) => ({
@@ -162,6 +168,16 @@ describe('恒星的镜头光晕', () => {
     expect([-1, 0.5, 9].map((at) => curveAt(keys(1), at))).toEqual([0, 1, 4]);
     expect(curveAt(keys(2), 0.5)).toBeCloseTo(0.625);
     expect(curveAt(keys(0), 1.9)).toBe(0);
+  });
+
+  it('被挡住多少：全露、全挡、挡一半', () => {
+    const sun = new Vector3(0, 0, -1);
+    expect(visibleShare(sun, () => false)).toBe(1);
+    expect(visibleShare(sun, () => true)).toBe(0);
+    // 大小两个环各挡一半
+    const half = visibleShare(sun, (ray) => ray.y < -1e-9);
+    expect(half).toBeGreaterThan(0.2);
+    expect(half).toBeLessThan(0.35);
   });
 
   it('按恒星在屏幕上的位置取值，越远越小', () => {

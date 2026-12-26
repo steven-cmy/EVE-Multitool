@@ -150,6 +150,8 @@ export interface SdeCelestialLook {
   /** 地形花纹，两张叠起来用 */
   heightMap1?: number;
   heightMap2?: number;
+  /** 有人居住，夜里有灯光 */
+  population?: boolean;
 }
 export interface SdePlanet {
   planetID: number;

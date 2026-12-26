@@ -101,7 +101,8 @@
     },
     "preview": {
       "label": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus, double-click to reset",
-      "bodyLabel": "3D model of {name}: drag with the left button to rotate, scroll to zoom, double-click to reset the view",
+      "bodyLabel": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, double-click to reset the view",
+      "bodySample": "This is one example of the type. Terrain and colors differ for each one; select one on the in-system map to preview it.",
       "ship": "Ship",
       "parts": "Subsystems",
       "skin": "SKIN",

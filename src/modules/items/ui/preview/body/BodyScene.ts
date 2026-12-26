@@ -6,6 +6,7 @@ import {
   Matrix4,
   Mesh,
   Quaternion,
+  SphereGeometry,
   Spherical,
   Vector2,
   Vector3,
@@ -18,17 +19,24 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { readMesh } from '../effects';
 import { makeTexture, missingExtension } from '../textures';
 import { UnsupportedError } from '../unsupported';
-import { type BodyData, type BodyLayer, meshOf } from './bodyApi';
+import { type BodyData, type BodyLayer, type BodyLook, meshOf } from './bodyApi';
 import { OrbitView } from './OrbitView';
-import { FlareSprites, flareSize } from './flare';
+import { FlareSprites, flareSize, visibleShare } from './flare';
+import { air, airTop, PLANET_SHADERS, type PlanetContext, SUN } from './planet';
 import { BLACK, type LayerContext, levelsOf, WHITE } from './shading';
 import { HALO, STAR_SHADERS } from './star';
 
+const triple = (value: number) => [value, value, value] as const;
 const DEG = Math.PI / 180;
 
 /** 画不画这一层；黑洞外面那层是给画面扭曲用的，没有扭曲时只是一片红 */
 export const draws = ({ shader, group }: BodyLayer): boolean =>
-  shader in STAR_SHADERS && group !== 'Wobbler';
+  (shader in STAR_SHADERS || shader in PLANET_SHADERS || shader === 'atmosphere') &&
+  group !== 'Wobbler';
+/** 能画成云的；同一个着色器也用来画风暴行星的地表 */
+const CLOUDY = ['earthlikeclouds', 'thunderstormplanet'];
+const isPlanet = (layers: readonly BodyLayer[]) =>
+  layers.some(({ shader }) => shader in PLANET_SHADERS);
 
 /** 预览里的 1 是多少 AU；恒星的半径画成 0.5，按 50 万公里算 */
 const AU = 0.0067;
@@ -58,7 +66,10 @@ export class BodyScene extends OrbitView {
   /** 正对镜头的 */
   private readonly facing: { mesh: Mesh; at: Matrix4; inner: Matrix4 }[] = [];
 
-  constructor(host: HTMLElement, data: BodyData, onLost: () => void) {
+  /** 是不是行星、卫星：恒星在远处照着它 */
+  private readonly lit: boolean;
+
+  constructor(host: HTMLElement, data: BodyData, look: BodyLook, onLost: () => void) {
     super(host, onLost);
     const { renderer, scene, camera } = this;
     const missing = missingExtension(renderer, data.textures.values());
@@ -76,6 +87,7 @@ export class BodyScene extends OrbitView {
     this.composer.addPass(new RenderPass(scene, camera));
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.lit = isPlanet(data.recipe.layers);
     const from = data.recipe.skyBound ? skyCenter(data.recipe.layers) : undefined;
     if (from) {
       this.build(data, skyFrame(from));
@@ -87,6 +99,16 @@ export class BodyScene extends OrbitView {
       });
       return;
     }
+    if (this.lit) {
+      this.buildPlanet(data, look);
+      const ringed = data.recipe.layers.some(({ shader }) => shader === 'rings');
+      this.start({
+        home: new Spherical(ringed ? 11 : 5.2, 76 * DEG, -18 * DEG),
+        distance: [1.25, 40],
+        slide: true,
+      });
+      return;
+    }
     this.build(data);
     this.start({
       home: new Spherical(3.1, 80 * DEG, 20 * DEG),
@@ -95,10 +117,9 @@ export class BodyScene extends OrbitView {
     });
   }
 
-  /** @param sky 画在天空里的：客户端的坐标 → 预览的坐标 */
-  private build({ recipe, meshes, textures }: BodyData, sky?: Matrix4): void {
+  private contextOf({ textures }: BodyData): LayerContext {
     const made = new Map<string, ReturnType<typeof makeTexture>>();
-    const context: LayerContext = {
+    return {
       time: this.time,
       levels: (path) => levelsOf(path ? textures.get(path) : undefined),
       texture: (path, fallback = 'black') => {
@@ -109,12 +130,57 @@ export class BodyScene extends OrbitView {
         return texture;
       },
     };
-    if (recipe.flare) {
-      const { flare } = recipe;
-      const white = (path: string | undefined) => context.texture(path, 'white');
-      this.flare = new FlareSprites(flare, meshes.get(`${flare.geometry}#0`)!, white);
-      this.scene.add(...this.flare.meshes);
-    }
+  }
+
+  private addFlare({ recipe: { flare }, meshes }: BodyData, context: LayerContext): void {
+    if (!flare) return;
+    const white = (path: string | undefined) => context.texture(path, 'white');
+    this.flare = new FlareSprites(flare, meshes.get(`${flare.geometry}#0`)!, white);
+    this.scene.add(...this.flare.meshes);
+  }
+
+  private buildPlanet(data: BodyData, look: BodyLook): void {
+    const { recipe, meshes } = data;
+    const context: PlanetContext = {
+      ...this.contextOf(data),
+      heights: (recipe.heights ?? []).map((path) => path ?? undefined),
+      seed: ((look.seed ?? 0) % 100) / 100,
+      populated: Boolean(look.populated),
+    };
+    this.addFlare(data, context);
+    const hue = recipe.layers.find(({ maps }) => maps.GroundScattering2)?.maps.GroundScattering2;
+    const ball = new SphereGeometry(1, 96, 64);
+    let airs = 0;
+    recipe.layers.forEach((layer, i) => {
+      const { shader } = layer;
+      // 大气有里外两层，外面那层就够；光环分前后两半，这里一次画完
+      if (shader === 'atmosphere' && airs++ > 0) return;
+      if (shader === 'rings' && layer.params.IsBack?.[0] === 1) return;
+      const inAir = shader === 'atmosphere';
+      const material = inAir
+        ? air(layer, context, hue)
+        : shader === 'sunwhisps' && layer.maps.ColorRampMap
+          ? STAR_SHADERS[shader]!(layer, context)
+          : PLANET_SHADERS[shader]?.(layer, context);
+      if (!material) return;
+      const geometry = inAir ? ball : readMesh(meshes.get(meshOf(layer))!, layer.area, layer.count);
+      const mesh = new Mesh(geometry, material);
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
+      const cloud = CLOUDY.includes(shader) && layer.blend !== 'solid';
+      if (inAir) mesh.matrix.makeScale(...triple(airTop(layer)));
+      else if (cloud) mesh.matrix.makeScale(...triple(1.003 + i * 0.0004));
+      else if (shader !== 'rings') mesh.matrix.fromArray(layer.matrix);
+      mesh.renderOrder = layer.blend === 'solid' ? 0 : shader === 'rings' ? 50 : i + 1;
+      this.scene.add(mesh);
+    });
+  }
+
+  /** @param sky 画在天空里的：客户端的坐标 → 预览的坐标 */
+  private build(data: BodyData, sky?: Matrix4): void {
+    const { recipe, meshes } = data;
+    const context = this.contextOf(data);
+    this.addFlare(data, context);
     const ramp = recipe.layers.find(({ shader }) => shader === 'suncorona')?.maps.ColorRampMap;
     recipe.layers.forEach((layer, i) => {
       const { shader } = layer;
@@ -164,7 +230,15 @@ export class BodyScene extends OrbitView {
   }
 
   protected override prepare(): void {
-    if (this.flare) {
+    if (this.flare && this.lit) {
+      const { position } = this.camera;
+      // 行星挡住恒星的部分
+      const share = visibleShare(SUN, (ray) => {
+        const along = position.dot(ray);
+        return along < 0 && position.lengthSq() - along * along < 1;
+      });
+      this.flare.update(this.camera, SUN, flareSize(1), share);
+    } else if (this.flare) {
       const away = this.camera.position.length();
       // 游戏里很少贴着恒星看；近到占满画面时光晕会盖住表面，减弱
       const share = MathUtils.smoothstep(away, 1.2, 16) * 0.9 + 0.1;

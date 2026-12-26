@@ -6,7 +6,7 @@
  *   都可以带 `?skin=<skinID>`（换上涂装）和 `&parts=3122`（三级战略巡洋舰四个子系统位各用第几种外形）
  * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/<typeID>/parts.json`：能选的子系统
  * - `/__model/skies.json`：可以换的天空盒
- * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方
+ * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方，`&heights=<graphicID>,<graphicID>` 加上高度图
  * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
  * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
  * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
@@ -104,7 +104,7 @@ export async function createModels(cacheDir) {
     return flareOf(decodeBlack(body));
   };
   /** 天体的配方；不是天体的返回 undefined */
-  const getBody = async (graphicID) => {
+  const getBody = async (graphicID, heightIDs = []) => {
     const file = bodyFile((await graphicOf(graphicID))?.graphicFile);
     const body = file && (await resources.read(file));
     if (!body) return undefined;
@@ -118,7 +118,15 @@ export async function createModels(cacheDir) {
       }
     }
     const flare = await getFlare(file);
-    return { skyBound: isSkyBound(tree), layers, ...(flare && { flare }) };
+    const heights = await Promise.all(
+      heightIDs.map(async (id) => ballFile((await graphicOf(id))?.graphicFile) ?? null),
+    );
+    return {
+      skyBound: isSkyBound(tree),
+      layers,
+      ...(flare && { flare }),
+      ...(heights.length && { heights }),
+    };
   };
 
   return {
@@ -222,7 +230,10 @@ export function modelPreviewPlugin() {
             return;
           }
           if (url.pathname === '/body.json') {
-            const body = await models.getBody(Number(url.searchParams.get('graphic')));
+            const body = await models.getBody(
+              Number(url.searchParams.get('graphic')),
+              url.searchParams.get('heights')?.split(',').filter(Boolean).map(Number),
+            );
             if (body) send(req, res, 'application/json', JSON.stringify(body));
             else fail(404, 'not a star, planet or moon');
             return;

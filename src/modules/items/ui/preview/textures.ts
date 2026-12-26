@@ -13,6 +13,7 @@ import {
   RGB_BPTC_SIGNED_Format,
   RGBA_BPTC_Format,
   RGBA_S3TC_DXT1_Format,
+  RGBA_S3TC_DXT3_Format,
   RGBA_S3TC_DXT5_Format,
   type Texture,
   type WebGLRenderer,
@@ -21,6 +22,7 @@ import type { BlockFormat, DdsImage } from './dds';
 
 const GL_FORMAT: Record<BlockFormat, CompressedPixelFormat> = {
   bc1: RGBA_S3TC_DXT1_Format,
+  bc2: RGBA_S3TC_DXT3_Format,
   bc3: RGBA_S3TC_DXT5_Format,
   bc4: RED_RGTC1_Format,
   bc5: RED_GREEN_RGTC2_Format,
@@ -29,6 +31,7 @@ const GL_FORMAT: Record<BlockFormat, CompressedPixelFormat> = {
 };
 const EXTENSION: Record<BlockFormat, string> = {
   bc1: 'WEBGL_compressed_texture_s3tc',
+  bc2: 'WEBGL_compressed_texture_s3tc',
   bc3: 'WEBGL_compressed_texture_s3tc',
   bc4: 'EXT_texture_compression_rgtc',
   bc5: 'EXT_texture_compression_rgtc',

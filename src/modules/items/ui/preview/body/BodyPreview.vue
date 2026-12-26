@@ -5,14 +5,13 @@ import { useEscapeFull } from '@/shared/hud/escapeFull';
 import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import { UnsupportedError } from '../unsupported';
-import { loadBody } from './bodyApi';
+import { type BodyLook, loadBody } from './bodyApi';
 import type { BodyScene } from './BodyScene';
 
 /** 恒星、行星、卫星的 3D 预览，高度由外面定 */
 const props = defineProps<{
   name: string;
-  /** SDE 里的外形 */
-  graphicId: number;
+  look: BodyLook;
 }>();
 
 type State = 'loading' | 'ready' | 'failed' | 'unsupported';
@@ -45,16 +44,18 @@ const load = async () => {
   };
   try {
     const { BodyScene, draws } = await import('./BodyScene');
-    const data = await loadBody(props.graphicId, draws, current.signal);
+    const data = await loadBody(props.look, draws, current.signal);
     if (current.signal.aborted || !host.value) return;
-    scene.value = new BodyScene(host.value, data, () => failed(new Error('WebGL context lost')));
+    scene.value = new BodyScene(host.value, data, props.look, () =>
+      failed(new Error('WebGL context lost')),
+    );
     state.value = 'ready';
   } catch (reason) {
     failed(reason);
   }
 };
 watch(
-  [() => props.graphicId, host],
+  [() => JSON.stringify(props.look), host],
   ([, element]) => {
     if (element) void load();
   },

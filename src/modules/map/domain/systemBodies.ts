@@ -49,8 +49,8 @@ export interface SystemBody {
   effect?: string;
   /** 空间站、星门：外形的半径（米）和用哪个模型 */
   model?: { radius: number; graphicID?: number };
-  /** 恒星、行星、卫星：配方和地形花纹，都是 graphicID */
-  look?: { recipe: number; pattern?: number };
+  /** 恒星、行星、卫星：配方和两张地形花纹，都是 graphicID；有没有城市灯光 */
+  look?: { recipe: number; pattern?: number; second?: number; populated?: boolean };
 }
 
 export interface SystemBodies {
@@ -112,7 +112,12 @@ export async function loadSystemBodies(
   };
   const lookOf = ({ attributes }: { attributes?: SdeCelestialLook }): SystemBody['look'] =>
     attributes?.shaderPreset
-      ? { recipe: attributes.shaderPreset, pattern: attributes.heightMap1 }
+      ? {
+          recipe: attributes.shaderPreset,
+          pattern: attributes.heightMap1,
+          second: attributes.heightMap2,
+          populated: attributes.population,
+        }
       : undefined;
   const report = (loading: boolean): SystemBodies => {
     const state = { system, bodies: [...bodies], loading, failed };

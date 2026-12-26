@@ -1,7 +1,7 @@
 /** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压；没压缩的和立体贴图转成 RGBA */
 import { unpackBlocks } from './blocks';
 
-export type BlockFormat = 'bc1' | 'bc3' | 'bc4' | 'bc5' | 'bc6h' | 'bc7';
+export type BlockFormat = 'bc1' | 'bc2' | 'bc3' | 'bc4' | 'bc5' | 'bc6h' | 'bc7';
 
 export interface DdsImage {
   /** `rgba8`、`r8` 是没压缩的，只留最大的一级 */
@@ -23,6 +23,7 @@ export interface DdsLevel {
 
 const FOUR_CC: Record<string, BlockFormat> = {
   DXT1: 'bc1',
+  DXT3: 'bc2',
   DXT5: 'bc3',
   ATI1: 'bc4',
   BC4U: 'bc4',
@@ -33,6 +34,8 @@ const FOUR_CC: Record<string, BlockFormat> = {
 const DXGI: Record<number, BlockFormat> = {
   71: 'bc1',
   72: 'bc1',
+  74: 'bc2',
+  75: 'bc2',
   77: 'bc3',
   78: 'bc3',
   80: 'bc4',
