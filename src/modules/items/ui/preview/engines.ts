@@ -26,7 +26,7 @@ import type { HullEngines, Vec3 } from './modelApi';
 /** 尾迹长度是船体半径的几倍 */
 const TRAIL_LENGTH = 4;
 /** 停着时的火焰是全速时的几分之几长 */
-const IDLE_LENGTH = 0.5;
+const IDLE_LENGTH = 0.35;
 
 /** 配方里的颜色是高亮度值，只取色相，亮度在这里定 */
 const hue = (color: Vec3): Vector3 => {
@@ -147,7 +147,7 @@ void main() {
   // 亮处发白，暗处留下喷流的颜色
   float top = max(max(light.r, light.g), max(light.b, 1e-5));
   float level = 1.0 - exp(-1.5 * uLevel * top);
-  gl_FragColor = vec4(mix(light / top, vec3(1.0), 0.6 * level * level) * level, 1.0);
+  gl_FragColor = vec4(mix(light / top, vec3(1.0), 0.2 + 0.4 * level * level) * level * 0.85, 1.0);
   ${OUTPUT}
 }`,
   );
