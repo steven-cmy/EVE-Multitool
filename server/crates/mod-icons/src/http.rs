@@ -126,7 +126,13 @@ fn render(state: &IconsState, request: &IconRequest) -> Rendered {
         return not_found("No such variant for this type");
     }
 
-    if let (Plan::Stored(file), false) = (&chosen, custom) {
+    // 普通物品（不带蓝图、反应、遗物背景）有原生大图时，大尺寸用大图画
+    let large = (request.variant == "icon" && entry.k.is_none())
+        .then(|| state.entry(BASE_STYLE, request.type_id))
+        .flatten()
+        .and_then(|clean| bytes(blob_key(clean.large(request.size)?)));
+
+    if let (Plan::Stored(file), false, None) = (&chosen, custom, &large) {
         let Some(png) = bytes(blob_key(file)) else {
             return not_found("No icon for this type");
         };
@@ -206,6 +212,11 @@ fn render(state: &IconsState, request: &IconRequest) -> Rendered {
         })
         .collect();
 
+    if let Some(large) = large {
+        return compose::compose_large(&large, &badges, request.size)
+            .map(|png| (png, None))
+            .map_err(|error| (500, error));
+    }
     if matches!(chosen, Plan::Stored(_)) || request.variant == "icon" {
         return compose::compose_icon(&base, &badges, request.size)
             .map(|png| (png, None))
@@ -263,6 +274,18 @@ fn render_compose(state: &IconsState, request: &ComposeRequest) -> Result<Vec<u8
             name: name.clone(),
             png,
         });
+    }
+    // 只有图标和角标时，大尺寸同样用原生大图
+    if background.is_none() && overlay.is_none() {
+        let large = request
+            .icon
+            .and_then(|id| state.entry(BASE_STYLE, id))
+            .filter(|entry| entry.k.is_none())
+            .and_then(|entry| bytes(blob_key(entry.large(request.size)?)));
+        if let Some(large) = large {
+            return compose::compose_large(&large, &badges, request.size)
+                .map_err(|error| (500, error));
+        }
     }
     compose::compose_layers(
         background.as_deref(),

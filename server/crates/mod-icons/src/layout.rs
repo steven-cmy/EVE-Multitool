@@ -17,7 +17,7 @@ pub const STYLES: [&str; 4] = ["old", "new", "bonus", "clean"];
 pub const DEFAULT_STYLE: &str = "old";
 /// 自定义角标组合用这个风格的基础图标。
 pub const BASE_STYLE: &str = "clean";
-/// 源图是 64 像素，其他尺寸都是重采样；512 和 1024 是老 Worker 因免费套餐的 CPU 限制没开的尺寸（CCP 官方图片服务也提供）。
+/// 图标是 64 像素，有原生大图的类型在大于 64 的尺寸用大图，其余尺寸都是重采样；512 和 1024 是老 Worker 因免费套餐的 CPU 限制没开的尺寸（CCP 官方图片服务也提供）。
 pub const SIZES: [u32; 6] = [32, 64, 128, 256, 512, 1024];
 /// 内存里只缓存不超过这个尺寸的渲染结果：大尺寸的图每张可能有几百 KB，交给 Cloudflare 缓存。
 pub const MEMORY_CACHE_MAX_SIZE: u32 = 256;
@@ -64,6 +64,23 @@ pub struct TypeEntry {
     /// 这个类型自带的角标（只在 `clean` 索引里有）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub o: Option<Vec<String>>,
+    /// 客户端自带的 128 像素原图（在 `blobs/` 下，只在 `clean` 索引里有），128 像素用它。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub m: Option<String>,
+    /// 同上，更大的原图（通常 512 像素），256 及以上用它。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub l: Option<String>,
+}
+
+impl TypeEntry {
+    /// 这个尺寸该用哪张原生大图；没有就用 64 像素图标。
+    pub fn large(&self, size: u32) -> Option<&str> {
+        match size {
+            0..=NATIVE_SIZE => None,
+            65..=128 => self.m.as_deref(),
+            _ => self.l.as_deref(),
+        }
+    }
 }
 
 pub type Shard = BTreeMap<String, TypeEntry>;
@@ -122,7 +139,7 @@ pub const OLD_T4_BADGE: &[u8] =
     include_bytes!("../../../vendor/turtletools/eveicongenerator/src/rsc/overlay/old/Tech 4.png");
 
 /// 生成内容的版本：导出的文件有增减时加一，客户端版本没变也会重新生成一次。
-pub const RECIPE: u32 = 1;
+pub const RECIPE: u32 = 2;
 
 /// 角标名：`family-xxx[-yyy]`，只含小写字母数字。
 pub fn is_badge_name(name: &str) -> bool {

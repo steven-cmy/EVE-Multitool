@@ -101,7 +101,7 @@ fn compose_operation(size: Value) -> Value {
 /// `server_url` 是这个服务的根（根路径部署时是 `https://主机`，挂在后端时带 `/v1/icons`）。
 pub fn openapi(server_url: &str) -> Value {
     let type_id = json!({ "name": "typeId", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 1 }, "description": "EVE type ID" });
-    let size = json!({ "name": "size", "in": "path", "required": true, "schema": { "type": "integer", "enum": SIZES }, "description": "Pixel size. Source icons are 64 px; other sizes are resampled." });
+    let size = json!({ "name": "size", "in": "path", "required": true, "schema": { "type": "integer", "enum": SIZES }, "description": "Pixel size. Icons are 64 px; items with larger artwork in the game client (ships, drones, structures and the like) use it above 64 px, other sizes are resampled." });
     let style = json!({ "name": "style", "in": "path", "required": true, "schema": { "type": "string", "enum": STYLES }, "description": format!("Icon style. Leave the segment out for `{DEFAULT_STYLE}`.") });
     let variant = json!({ "name": "variant", "in": "path", "required": true, "schema": { "type": "string", "enum": ["bpo", "bpc"] }, "description": "Draw the item as a blueprint original (bpo) or copy (bpc)." });
     let set = json!({ "name": "set", "in": "path", "required": true, "schema": { "type": "string", "enum": BADGE_SETS }, "description": "Badge artwork: the old glossy set or the one the game shows today." });
