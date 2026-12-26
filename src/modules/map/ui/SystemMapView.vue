@@ -280,7 +280,7 @@ const goHere = (id: number, station?: number) => {
 };
 /** 把选中的置中，视角恢复成刚打开时的角度；没有选中时回到整个星系 */
 const recenter = () => {
-  if (selectedBody.value) map?.focus(selectedBody.value.id, true);
+  if (selectedBody.value) map?.focus(selectedBody.value.id, { level: true });
   else map?.reset();
 };
 /** 路线在星图里规划 */
@@ -339,7 +339,10 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
       select(body.id);
       map?.center(body.id);
     });
-    add(t('map.local.focus'), () => select(body.id, true));
+    add(t('map.local.focus'), () => {
+      select(body.id);
+      map?.focus(body.id, { close: true });
+    });
     items.push('line');
     const measuring = body.id === reference.value;
     add(t(measuring ? 'map.local.clearReference' : 'map.local.setReference'), () => {
@@ -457,9 +460,7 @@ const PLANET_COLORS: Record<PlanetKey, string> = {
   storm: '#8d9ad6',
   plasma: '#c77be0',
 };
-const EFFECT_COLOR = '#b79cff';
 const colorOf = (body: SystemBody): string => {
-  if (body.kind === 'effect') return EFFECT_COLOR;
   if (body.kind === 'moon') return '#9aa3b2';
   const key = planetKeyOfTypeID(body.typeID);
   return key ? PLANET_COLORS[key] : '#8b8f98';
