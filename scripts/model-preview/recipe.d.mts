@@ -12,10 +12,10 @@ export function areaMaterials(
 export function materialValues(material?: Source): SurfaceMaterial;
 export function materialNames(hull: Source, faction: Source, look?: SkinLook): string[];
 export function variantPath(file: string, folder?: string): string;
-/** geometry 是模型文件的路径，服务器读完模型后换成它的说明 */
+/** geometry 是模型文件的路径，服务器读完模型后换成它的说明；特效由服务器另外加上 */
 export function buildRecipe(
   hull: Source,
   faction: Source,
   materials: Record<string, Source>,
   scene: { race?: Source; nebula: string; generic: Source; look?: SkinLook; pattern?: Source },
-): Omit<ModelRecipe, 'geometry'> & { geometry: string };
+): Omit<ModelRecipe, 'geometry' | 'effects'> & { geometry: string };

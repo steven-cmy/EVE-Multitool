@@ -10,6 +10,7 @@ import {
   CompressedTexture,
   type CompressedPixelFormat,
   type CubeTexture,
+  DataTexture,
   DirectionalLight,
   Group,
   LinearFilter,
@@ -18,6 +19,7 @@ import {
   type Matrix4,
   MathUtils,
   Mesh,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
@@ -44,7 +46,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
 import type { BlockFormat, DdsImage } from './dds';
-import { engineGroup } from './engines';
+import { EffectGroup, Lamps } from './effects';
+import { engineGroup, idleFlames } from './engines';
 import {
   decalMaterial,
   hologramUniforms,
@@ -56,7 +59,7 @@ import {
   type MarkUniforms,
   placementMatrix,
 } from './materials';
-import type { HullBanner, ModelData } from './modelApi';
+import type { HullBanner, ModelData, ModelIntro } from './modelApi';
 import { skyMesh, skyTexture } from './sky';
 import { studio } from './studio';
 
@@ -85,6 +88,14 @@ const BLINK_FRAME_MS = 33;
 const TURN_MS = 450;
 /** 转过去以后标记亮多久 */
 const FLASH_MS = 1600;
+
+/** 刚打开时：镜头从多远推近、推多久（毫秒）、画面多久从全黑淡入（秒）。对照游戏录屏 */
+const INTRO_FAR = 1.1;
+const INTRO_PUSH_MS = 3000;
+const INTRO_FADE = 0.4;
+
+/** 主光源在镜头坐标里的方向：左上方 */
+const SUN_FROM = new Vector3(-0.6, 1, 1.5);
 
 /** 星云映在船体上的亮度 */
 const SKY_REFLECTION = 9;
@@ -137,10 +148,21 @@ export class ModelScene {
   private readonly time = { value: 0 };
   private hull!: Mesh;
   private engines?: Group;
+  /** 停着时的短火焰，打开尾焰后换成全速的 */
+  private idle?: Mesh;
+  /** 附带的灯光和特效，停着和全速各一套；打开尾焰时用全速的 */
+  private effects!: Record<'still' | 'moving', EffectGroup>;
+  private lamps!: Lamps;
   private readonly sky: Mesh;
   /** 点选的位置。锁定时滚轮往这里缩放，平移后解除 */
   private locked?: Vector3;
   private flash?: { mark: Mark; start: number };
+  /** 刚打开时的灯光；第一次画的时候才开始计时 */
+  private intro?: { data: ModelIntro; start?: number; ring: DirectionalLight[] };
+  /** 主光源离平时的位置还差多少角度 */
+  private sunTurn = 0;
+  /** 主光源和环境光平时的亮度 */
+  private level = { sun: 0, room: 0 };
   private readonly resize: ResizeObserver;
   private readonly seen: IntersectionObserver;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -151,11 +173,17 @@ export class ModelScene {
   private frame = 0;
   private lastFrame = 0;
   private stale = true;
-  private turn?: { from: Spherical; to: Spherical; target: [Vector3, Vector3]; start: number };
+  private turn?: {
+    from: Spherical;
+    to: Spherical;
+    target: [Vector3, Vector3];
+    start: number;
+    ms?: number;
+  };
 
   constructor(
     private readonly host: HTMLElement,
-    data: ModelData,
+    private readonly data: ModelData,
     private readonly onLost: () => void,
     view?: SceneView,
   ) {
@@ -166,7 +194,7 @@ export class ModelScene {
     }
     const { renderer } = this;
     for (const image of data.textures.values()) {
-      if (!renderer.extensions.has(EXTENSION[image.format])) {
+      if (image.format !== 'rgba8' && !renderer.extensions.has(EXTENSION[image.format])) {
         this.renderer.dispose();
         throw new UnsupportedError(`missing ${EXTENSION[image.format]}`);
       }
@@ -188,14 +216,8 @@ export class ModelScene {
     this.sky = skyMesh(nebula);
     this.scene.add(this.sky);
     this.show('sky', true);
-    // 灯跟着镜头，转到哪一面都看得清
-    const { sun } = this;
-    sun.position.set(-0.6, 1, 0.5);
-    this.camera.add(sun, sun.target);
-    sun.target.position.set(0, 0, -1);
-    this.scene.add(this.camera);
-
     this.build(data);
+    this.addSun();
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
     this.controls.zoomToCursor = true;
@@ -233,6 +255,64 @@ export class ModelScene {
     this.fit();
     this.place(view?.offset ?? this.homeView(), view?.target ?? this.bounds.center);
     this.lock(view?.locked);
+    // 换涂装时不重放
+    if (!view && !this.still && data.recipe.intro) this.startIntro(data.recipe.intro);
+  }
+
+  private light(share: number): void {
+    this.sun.intensity = this.level.sun * share;
+    this.scene.environmentIntensity = this.level.room * share;
+  }
+
+  /** 从全黑开始，一圈灯绕着船边转边亮，镜头慢慢推近 */
+  private startIntro(data: ModelIntro): void {
+    const ring = [1, 2, 3].map(() => new DirectionalLight(0xffffff, 0));
+    for (const lamp of ring) this.scene.add(lamp, lamp.target);
+    for (const lamp of ring) lamp.target.position.copy(this.bounds.center);
+    this.intro = { data, ring };
+    this.renderer.domElement.style.opacity = '0';
+    const home = this.homeView();
+    const far = home.clone();
+    far.radius *= INTRO_FAR;
+    this.place(far, this.bounds.center);
+    this.moveTo(home, this.bounds.center);
+    if (this.turn) this.turn.ms = INTRO_PUSH_MS;
+  }
+
+  private playIntro(now: number): void {
+    const { intro } = this;
+    if (!intro) return;
+    if (intro.start === undefined) {
+      intro.start = now;
+      if (this.turn) this.turn.start = now;
+    }
+    const { rate, light, turn } = intro.data;
+    const seconds = (now - intro.start) / 1000;
+    const at = seconds * rate;
+    if (at >= light.length - 1) {
+      this.endIntro();
+      return;
+    }
+    const sample = (list: number[]) =>
+      MathUtils.lerp(list[Math.floor(at)]!, list[Math.floor(at) + 1]!, at % 1);
+    const share = sample(light);
+    this.renderer.domElement.style.opacity = String(Math.min(1, seconds / INTRO_FADE));
+    this.light(share);
+    this.sunTurn = sample(turn);
+    // 客户端里是四盏一样的灯；停下来以后只留主光源，其余三盏随着转动变慢淡出
+    const rest = Math.min(1, Math.abs(this.sunTurn));
+    intro.ring.forEach((lamp, i) => {
+      lamp.position.copy(this.sunAt(((i + 1) * Math.PI) / 2));
+      lamp.intensity = this.level.sun * share * rest * 0.5;
+    });
+  }
+
+  private endIntro(): void {
+    for (const lamp of this.intro?.ring ?? []) lamp.intensity = 0;
+    this.intro = undefined;
+    this.sunTurn = 0;
+    this.light(1);
+    this.renderer.domElement.style.opacity = '';
   }
 
   view(): SceneView {
@@ -277,6 +357,8 @@ export class ModelScene {
       return geometry.setIndex(index);
     };
 
+    this.lamps = new Lamps(recipe.effects);
+    const lamps = this.lamps.uniforms;
     const hull = share(new BufferAttribute(new Uint32Array(data.geometry, offset, indices), 1));
     hull.computeBoundingBox();
     hull.boundingBox!.getBoundingSphere(this.bounds);
@@ -285,7 +367,7 @@ export class ModelScene {
       for (const range of recipe.geometry.areas.slice(area.index, area.index + area.count)) {
         hull.addGroup(range.start * 3, range.count * 3, materials.length);
       }
-      materials.push(hullMaterial(area, recipe.pattern, lookup));
+      materials.push(hullMaterial(area, recipe.pattern, lookup, lamps));
     }
     const ship = new Mesh(hull, materials);
     this.hull = ship;
@@ -300,7 +382,7 @@ export class ModelScene {
           killmarkMaterial(decal, lookup, this.kills, mark),
         );
       } else {
-        const mesh = new Mesh(geometry, decalMaterial(decal, base, lookup));
+        const mesh = new Mesh(geometry, decalMaterial(decal, base, lookup, lamps));
         mesh.renderOrder = 1;
         this.scene.add(mesh);
       }
@@ -329,12 +411,73 @@ export class ModelScene {
     if (recipe.engines) {
       const shapes = lookup(recipe.engines.shapes)!;
       this.engines = engineGroup(recipe.engines, shapes, this.bounds.radius, this.time);
-      this.scene.add(this.engines);
+      this.idle = idleFlames(recipe.engines, shapes, this.time);
+      this.scene.add(this.engines, this.idle);
     }
     this.addLights(recipe.lights);
+    const effect = (state: 'still' | 'moving') =>
+      new EffectGroup(recipe.effects[state], data.shapes, lookup, this.time, lamps);
+    this.effects = { still: effect('still'), moving: effect('moving') };
+    this.scene.add(this.effects.still.group, this.effects.moving.group);
+    this.showEffects(recipe, false);
+  }
+
+  /** 主光源跟着镜头，转到哪一面都看得清；船体会挡住自己 */
+  private addSun(): void {
+    const { sun, renderer, bounds } = this;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    this.hull.castShadow = this.hull.receiveShadow = true;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.normalBias = bounds.radius * 0.002;
+    const view = sun.shadow.camera;
+    view.left = view.bottom = -bounds.radius;
+    view.right = view.top = bounds.radius;
+    view.near = bounds.radius * 0.5;
+    view.far = bounds.radius * 3.5;
+    this.scene.add(sun, sun.target);
+    sun.target.position.copy(bounds.center);
+  }
+
+  /** 主光源的位置，再绕船转一个角度 */
+  private sunAt(angle: number): Vector3 {
+    return SUN_FROM.clone()
+      .applyQuaternion(this.camera.quaternion)
+      .applyAxisAngle(this.camera.up, this.sunTurn + angle)
+      .setLength(this.bounds.radius * 2)
+      .add(this.bounds.center);
+  }
+
+  /** 灯或镜头转了才重画阴影 */
+  private aimSun(): void {
+    const { sun } = this;
+    const at = this.sunAt(0);
+    if (at.distanceToSquared(sun.position) < 1e-6) return;
+    sun.position.copy(at);
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  private showEffects({ effects }: ModelData['recipe'], moving: boolean): void {
+    this.effects.still.group.visible = !moving;
+    this.effects.moving.group.visible = moving;
+    if (this.idle) this.idle.visible = !moving;
+    this.lamps.use(effects[moving ? 'moving' : 'still'].lights);
   }
 
   private texture(image: DdsImage): Texture {
+    if (image.format === 'rgba8') {
+      const [level] = image.mipmaps;
+      const plain = new DataTexture(
+        level!.data as Uint8Array<ArrayBuffer>,
+        image.width,
+        image.height,
+      );
+      plain.magFilter = plain.minFilter = LinearFilter;
+      plain.needsUpdate = true;
+      return plain;
+    }
     const texture = new CompressedTexture(
       image.mipmaps,
       image.width,
@@ -410,11 +553,12 @@ export class ModelScene {
     if (part === 'sky') {
       this.sky.visible = on;
       this.scene.environment = this.environments[on ? 'sky' : 'studio'].texture;
-      this.scene.environmentIntensity = on ? SKY_REFLECTION : 1.1;
-      this.sun.intensity = on ? 6 : 3.5;
+      this.level = on ? { sun: 6, room: SKY_REFLECTION } : { sun: 2.8, room: 0.85 };
+      this.light(1);
     } else {
       const group = part === 'engines' ? this.engines : this.marks.get(part)?.group;
       if (group) group.visible = on;
+      if (part === 'engines') this.showEffects(this.data.recipe, on);
     }
     this.invalidate();
   }
@@ -580,12 +724,17 @@ export class ModelScene {
     }
   };
 
+  /** 正在显示的那一套特效 */
+  private get running(): EffectGroup {
+    return this.effects[this.effects.moving.group.visible ? 'moving' : 'still'];
+  }
+
   private readonly draw = (now: number): void => {
     this.frame = 0;
     if (!this.visible) return;
     if (this.turn) {
       const { from, to, target, start } = this.turn;
-      const t = Math.min(1, (now - start) / TURN_MS);
+      const t = Math.min(1, (now - start) / (this.turn.ms ?? TURN_MS));
       const eased = t * t * (3 - 2 * t);
       if (t === 1) this.turn = undefined;
       this.place(
@@ -598,10 +747,12 @@ export class ModelScene {
       );
     }
     if (this.stale || now - this.lastFrame >= BLINK_FRAME_MS) {
-      this.stale = Boolean(this.turn);
+      this.stale = Boolean(this.turn ?? this.intro);
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
       if (!this.still) this.time.value = now / 1000;
+      this.running.update(this.time.value);
+      this.lamps.update(this.time.value);
       if (this.flash) {
         const t = (now - this.flash.start) / FLASH_MS;
         // 亮两下
@@ -610,11 +761,17 @@ export class ModelScene {
         if (t >= 1) this.endFlash();
       }
       this.lights.uniforms.uPixels!.value = height / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
+      this.playIntro(now);
+      this.aimSun();
       this.renderer.render(this.scene, this.camera);
     }
-    const projecting = [...this.marks.values()].some((mark) => mark.group.visible);
+    const projecting = [...this.marks].some(
+      ([kind, { group }]) => kind !== 'killmark' && group.visible,
+    );
     const moving =
-      this.blinking || this.flash || (!this.still && (this.engines?.visible || projecting));
+      this.blinking ||
+      this.flash ||
+      (!this.still && (this.engines || projecting || this.running.animated));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }

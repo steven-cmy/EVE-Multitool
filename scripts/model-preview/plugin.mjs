@@ -4,13 +4,14 @@
  * - `/__model/types.json`：有预览的舰船和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
  * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
  * - `/__model/<typeID>/skins.json`：这艘船的涂装
- * - `/__model/file?path=res:/…dds`：贴图
+ * - `/__model/file?path=res:/…dds`：贴图；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildRecipe, materialNames, variantPath } from './recipe.mjs';
+import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
+import { buildRecipe, materialNames, variantPath, visibleGroups } from './recipe.mjs';
 import { createResources } from './resources.mjs';
 import { loadSkins } from './skins.mjs';
 
@@ -93,8 +94,31 @@ function createModels(cacheDir) {
     for (const part of [...recipe.areas, ...recipe.decals]) {
       part.textures = await variants(part.textures, folder);
     }
+    const groups = visibleGroups(faction);
+    const trees = await Promise.all(
+      effectPaths(hull, groups).map(async (name) => decodeBlack(await need(name))),
+    );
+    const effects = effectsOf(trees, hull, faction, groups);
+    // 灯具的配光曲线：路径换成编号
+    const lights = [effects.still, effects.moving].flatMap((state) => state.lights);
+    const files = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
+    for (const light of lights) {
+      if (light.profile) light.profile = files.indexOf(light.profile);
+    }
+    effects.profiles = await Promise.all(
+      files.map(async (name) => lightProfile(Buffer.from(await need(name)))),
+    );
+    const intro = introOf(decodeBlack(await need(INTRO_FILE)));
     const { data, info } = decodeGeometry(await need(recipe.geometry));
-    return { json: JSON.stringify({ ...recipe, geometry: info }), data };
+    return {
+      json: JSON.stringify({
+        ...recipe,
+        effects,
+        intro,
+        geometry: info,
+      }),
+      data,
+    };
   }
 
   return {
@@ -180,6 +204,18 @@ export function modelPreviewPlugin() {
             const body = /\.dds$/i.test(name) ? await models.resources.read(name) : undefined;
             if (body) {
               send(req, res, 'application/octet-stream', body);
+            } else {
+              fail(404, `not in the client resource list: ${name}`);
+            }
+            return;
+          }
+          if (url.pathname === '/mesh') {
+            const name = url.searchParams.get('path') ?? '';
+            const body = /\.gr2$/i.test(name) ? await models.resources.read(name) : undefined;
+            if (body) {
+              const { decodeEffectMesh } = await import(DECODER);
+              const index = Number(url.searchParams.get('index')) || 0;
+              send(req, res, 'application/octet-stream', decodeEffectMesh(body, index));
             } else {
               fail(404, `not in the client resource list: ${name}`);
             }

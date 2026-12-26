@@ -35,6 +35,8 @@ export interface HullArea {
   /** 涂装图案会不会画在这个分区上 */
   patterned: boolean;
   glow: Vec3;
+  /** 帆板纹样：第一个数是重复几次，第三个数是起伏 */
+  sails?: Vec4;
   textures: TexturePaths;
 }
 
@@ -111,6 +113,84 @@ export interface Hologram {
   color: Vec3;
 }
 
+/** 循环变化的量：一个周期里等间隔的采样 */
+export type Loops = Record<string, { period: number; values: unknown[] }>;
+
+export interface EffectLight {
+  position: Vec3;
+  direction: Vec3;
+  color: Vec3;
+  radius: number;
+  innerRadius: number;
+  /** 照射范围的外、内角度；没有的是点光源 */
+  cone?: [number, number];
+  /** 第几条配光曲线 */
+  profile?: number;
+  /** 明暗起伏的幅度和快慢 */
+  noise?: [number, number];
+  loops?: Loops;
+}
+
+export interface EffectFlare {
+  position: Vec3;
+  size: [number, number];
+  color: Vec3;
+  /** 朝着镜头才看得见；`shrink` 的转开时变小，其余的变暗 */
+  facing?: Vec3;
+  shrink?: boolean;
+  loops?: Loops;
+}
+
+interface EffectMeshBase {
+  /** 没有的是一块边长 1 的方片 */
+  geometry: string | null;
+  mesh: number;
+  area: number;
+  count: number;
+  matrix: number[];
+  blend: 'add' | 'over' | 'solid';
+  /** 绕自己的 y 轴转向镜头 */
+  billboard?: boolean;
+  loops?: Loops;
+}
+export type EffectMesh = EffectMeshBase &
+  (
+    | {
+        kind: 'layers';
+        color: Vec3;
+        fresnel: [number, number];
+        /** 两层图案和遮罩 */
+        maps: (string | null)[];
+        /** 前两个数是偏移，后两个数是缩放 */
+        transforms: Vec4[];
+        /** 前两个数是每秒移动多少，后两个数是偏移 */
+        scrolls: Vec4[];
+      }
+    | { kind: 'surface'; glow: Vec3; materials: SurfaceMaterial[]; textures: TexturePaths }
+    | { kind: 'flipbook'; maps: (string | null)[]; frames: [number, number]; at: number }
+  );
+
+export interface EffectState {
+  lights: EffectLight[];
+  flares: EffectFlare[];
+  meshes: EffectMesh[];
+}
+
+/** 附带的灯光和特效：停着和全速两种样子 */
+/** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的位置还差的角度（弧度） */
+export interface ModelIntro {
+  rate: number;
+  light: number[];
+  turn: number[];
+}
+
+export interface ModelEffects {
+  still: EffectState;
+  moving: EffectState;
+  /** 配光曲线：从光束中心到正后方的亮度 */
+  profiles: number[][];
+}
+
 export interface ModelRecipe {
   geometry: { vertices: number; indices: number; areas: { start: number; count: number }[] };
   areas: HullArea[];
@@ -120,6 +200,8 @@ export interface ModelRecipe {
   banners: HullBanner[];
   hologram?: Hologram;
   engines?: HullEngines;
+  effects: ModelEffects;
+  intro?: ModelIntro;
   /** 星云背景，立方体贴图 */
   sky: string;
   /** 没登录时用的徽标 */
@@ -129,6 +211,8 @@ export interface ModelRecipe {
 export interface ModelData {
   recipe: ModelRecipe;
   geometry: ArrayBuffer;
+  /** 特效用的面片，键见 `meshKey` */
+  shapes: Map<string, ArrayBuffer>;
   textures: Map<string, DdsImage>;
 }
 
@@ -171,6 +255,14 @@ export const modelTarget = async (typeID: number): Promise<ModelTarget | undefin
 export const loadSkins = async (ship: number): Promise<ModelSkin[]> =>
   (await request(`${BASE}/${ship}/skins.json`)).json() as Promise<ModelSkin[]>;
 
+export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
+  geometry ? `${geometry}#${mesh}` : '';
+
+const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] => [
+  ...effects.still.meshes,
+  ...effects.moving.meshes,
+];
+
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe): string[] => [
   ...new Set([
@@ -183,6 +275,11 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
     ...(recipe.hologram
       ? [recipe.hologram.noise, recipe.hologram.pulse, recipe.hologram.lines]
       : []),
+    ...effectMeshes(recipe).flatMap((item) =>
+      item.kind === 'surface'
+        ? (Object.values(item.textures) as string[])
+        : item.maps.filter((path) => path !== null),
+    ),
     recipe.sky,
   ]),
 ];
@@ -206,5 +303,16 @@ export const loadModel = async (
       }),
     ),
   );
-  return { recipe, geometry, textures };
+  const shapes = new Map(
+    await Promise.all(
+      [...new Set(effectMeshes(recipe).map(meshKey))]
+        .filter((key) => key)
+        .map(async (key): Promise<[string, ArrayBuffer]> => {
+          const [path, index] = key.split('#');
+          const url = `${BASE}/mesh?path=${encodeURIComponent(path!)}&index=${index}`;
+          return [key, await (await request(url, signal)).arrayBuffer()];
+        }),
+    ),
+  );
+  return { recipe, geometry, textures, shapes };
 };

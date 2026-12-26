@@ -19,6 +19,7 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import type { LampUniforms } from './effects';
 import type {
   Hologram,
   HullArea,
@@ -75,9 +76,13 @@ const FRAGMENT_HEAD = /* glsl */ `
 varying vec2 vHullUv;
 varying vec3 vTangentDir;
 varying vec3 vBinormalDir;
+varying vec3 vHullAt;
 uniform sampler2D tNormal;
+uniform sampler2D tLamps, tLampProfiles;
+uniform int uLamps;
 vec3 surfaceFresnel;
 float surfaceRoughness;
+vec2 sailLean = vec2(0.0);
 vec3 bumped(vec2 rg, vec3 n) {
   vec2 xy = rg * 2.0 - 1.0;
   float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
@@ -89,6 +94,52 @@ const SPECULAR = /* glsl */ `
 #include <lights_physical_fragment>
 material.diffuseContribution = diffuseColor.rgb;
 material.specularColor = surfaceFresnel;
+`;
+
+/**
+ * 船体附带的小灯逐盏照到这一点上。衰减公式没有公开：按距离平方衰减，到半径处为零，
+ * 内半径让灯跟前不至于过亮。
+ */
+const LAMPS = /* glsl */ `
+#include <lights_fragment_begin>
+{
+  float ownRoughness = material.roughness;
+  for (int i = 0; i < uLamps; i++) {
+    vec4 place = texelFetch(tLamps, ivec2(0, i), 0);
+    vec3 toLamp = place.xyz - vHullAt;
+    float far2 = dot(toLamp, toLamp);
+    if (far2 >= place.w * place.w) continue;
+    vec4 tint = texelFetch(tLamps, ivec2(1, i), 0);
+    vec4 aim = texelFetch(tLamps, ivec2(2, i), 0);
+    vec2 extra = texelFetch(tLamps, ivec2(3, i), 0).xy;
+    float far = sqrt(far2);
+    toLamp /= max(far, 1e-3);
+    float ahead = -dot(toLamp, aim.xyz);
+    float share = far2 / (place.w * place.w);
+    float level = (1.0 - share * share) * (1.0 - share * share) / (far2 + tint.w * tint.w + 1.0);
+    if (aim.w > 0.0) {
+      float inside = clamp((ahead - aim.w) / max(1e-4, extra.x - aim.w), 0.0, 1.0);
+      level *= inside * inside;
+    }
+    if (extra.y >= 0.0) {
+      ivec2 size = textureSize(tLampProfiles, 0);
+      float at = clamp(0.5 - 0.5 * ahead, 0.0, 1.0) * float(size.x - 1);
+      int row = int(extra.y);
+      level *= mix(
+        texelFetch(tLampProfiles, ivec2(int(at), row), 0).r,
+        texelFetch(tLampProfiles, ivec2(min(int(at) + 1, size.x - 1), row), 0).r,
+        fract(at));
+    }
+    if (level <= 1e-5) continue;
+    material.roughness = min(1.0, ownRoughness + pow(clamp(tint.w / far, 0.0, 0.8), 4.0));
+    IncidentLight lamp;
+    lamp.color = tint.rgb * level;
+    lamp.direction = normalize(mat3(viewMatrix) * toLamp);
+    lamp.visible = true;
+    RE_Direct(lamp, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+  }
+  material.roughness = ownRoughness;
+}
 `;
 
 const patch = (
@@ -107,16 +158,16 @@ const patch = (
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = surfaceRoughness;')
       .replace(
         '#include <normal_fragment_maps>',
-        'normal = bumped(texture2D(tNormal, vHullUv).rg, normal);',
+        'normal = bumped(texture2D(tNormal, vHullUv).rg + sailLean, normal);',
       )
       .replace('#include <lights_physical_fragment>', SPECULAR)
+      .replace('#include <lights_fragment_begin>', LAMPS)
       .replace('#include <emissivemap_fragment>', parts.glow ?? '');
   };
 };
 
 /** 涂装图案：贴图越亮，越换成图案的材质 */
 const PATTERN_HEAD = /* glsl */ `
-varying vec3 vHullAt;
 uniform sampler2D tPattern[2];
 uniform mat4 uToPattern[2];
 /** 前两个数是横竖两个方向：0 重复，1 边缘延伸，2 外面没有；第三个数是左右对称 */
@@ -131,7 +182,10 @@ float patternAt(sampler2D map, mat4 toPattern, vec3 wrap) {
   vec2 at = (toPattern * vec4(vHullAt * side, 1.0)).yz * 0.5 + 0.5;
   vec2 dx = (turn * (dFdx(vHullAt) * side)).yz * 0.5;
   vec2 dy = (turn * (dFdy(vHullAt) * side)).yz * 0.5;
-  vec2 edge = 0.5 / vec2(textureSize(map, 0));
+  // 停在所用贴图级别的边缘半格处，不然会混进对面那条边的颜色
+  vec2 size = vec2(textureSize(map, 0));
+  float level = ceil(log2(max(1.0, max(length(dx * size), length(dy * size)))));
+  vec2 edge = min(vec2(0.5), 0.5 * exp2(level) / size);
   vec2 kept = mix(at, clamp(at, edge, 1.0 - edge), step(0.5, wrap.xy));
   vec2 outside = step(1.5, wrap.xy) * step(0.5, abs(at - 0.5));
   return textureGrad(map, kept, dx, dy).r * (1.0 - max(outside.x, outside.y));
@@ -170,6 +224,9 @@ const patternUniforms = (area: HullArea, layers: PatternLayer[], texture: Textur
   };
 };
 
+/** 帆板反光比配方里的数值亮多少，对照游戏截图定的 */
+const SAIL_SHINE = 9;
+
 const HULL_SURFACE = /* glsl */ `
 float zone = texture2D(tMaterial, vHullUv).r * 3.0;
 vec4 share = max(vec4(0.0), 1.0 - abs(zone - vec4(0.0, 1.0, 2.0, 3.0)));
@@ -187,15 +244,28 @@ vec3 kDust = dusts[0] * share.x + dusts[1] * share.y + dusts[2] * share.z + dust
 vec3 paint = pow(texture2D(tAlbedo, vHullUv).rgb, vec3(2.2));
 float dirt = texture2D(tDirt, vHullUv).r * 0.6;
 float rough = texture2D(tRoughness, vHullUv).r;
-diffuseColor.rgb = mix(kDiffuse * paint, kDust, dirt);
-surfaceFresnel = kFresnel * (paint * 2.5 + 0.4) * (1.0 - dirt);
-surfaceRoughness = clamp(1.0 - dot(glosses, share) * (1.0 - rough * 0.5), 0.12, 1.0);
+// 有的涂装颜色远大于 1（发亮的橙色），逐个通道压回来，保住色相
+float hot = smoothstep(1.0, 3.0, max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)));
+diffuseColor.rgb = mix(mix(kDiffuse, pow(kDiffuse / (1.0 + kDiffuse), vec3(2.2)), hot) * paint, kDust, dirt * (1.0 - hot));
+surfaceFresnel = kFresnel * mix(paint * 3.5 + 0.5, vec3(0.08), hot) * (1.0 - dirt);
+// 按比例压到 1 以内，颜色不变白
+surfaceFresnel *= min(1.0, 0.8 / max(max(surfaceFresnel.r, surfaceFresnel.g), max(surfaceFresnel.b, 1e-4)));
+surfaceRoughness = clamp(0.92 - dot(glosses, share) * (1.0 - rough * 0.5), 0.12, 1.0);
+#ifdef SAILS
+// 帆板：细密的蓝色网格。纹样太密时换成平均值，免得出摩尔纹
+vec2 meshAt = vHullUv * uSails.x;
+vec2 lean = texture2D(tSails, meshAt).rg * 2.0 - 1.0;
+sailLean = lean * uSails.z * (1.0 - smoothstep(0.3, 1.0, max(fwidth(meshAt.x), fwidth(meshAt.y))));
+surfaceFresnel = kFresnel * vec3(0.8, 1.0, 1.25) * ${SAIL_SHINE.toFixed(1)} * (1.0 - 0.6 * min(1.0, dot(lean, lean)));
+surfaceRoughness = 0.38;
+#endif
 `;
 
 export function hullMaterial(
   area: HullArea,
   pattern: PatternLayer[],
   texture: TextureLookup,
+  lamps: LampUniforms,
 ): MeshStandardMaterial {
   const map = (name: TextureName) => ({ value: texture(area.textures[name]) ?? blank(name) });
   // 玻璃和帆板是单层面片
@@ -204,9 +274,16 @@ export function hullMaterial(
   const patterned = area.patterned && pattern.length > 0;
   // three.js 按 defines 区分编译结果，有图案和没图案的不会混用
   if (patterned) material.defines = { ...material.defines, PATTERNED: '' };
+  const sails = area.type === 'Sails' && texture(area.textures.sailsDetail);
+  if (sails) material.defines = { ...material.defines, SAILS: '' };
   patch(
     material,
     {
+      ...lamps,
+      ...(sails && {
+        tSails: { value: sails },
+        uSails: { value: new Vector4(...(area.sails ?? [80, 0, 0.15, 0.65])) },
+      }),
       tAlbedo: map('albedo'),
       tDirt: map('dirt'),
       tGlow: map('glow'),
@@ -217,7 +294,7 @@ export function hullMaterial(
       uFresnel: { value: area.materials.map((m) => vec(m.fresnel)) },
       uDust: { value: area.materials.map((m) => vec(m.dust)) },
       uGloss: { value: new Vector4(...area.materials.map((m) => m.gloss)) },
-      uGlow: { value: vec(area.glow).multiplyScalar(area.heat ? 0.6 : 0.3) },
+      uGlow: { value: vec(area.glow).multiplyScalar(area.heat ? 0.45 : 0.3) },
       ...(patterned && patternUniforms(area, pattern, texture)),
     },
     {
@@ -225,6 +302,7 @@ export function hullMaterial(
 uniform sampler2D tAlbedo, tDirt, tGlow, tMaterial, tRoughness;
 uniform vec3 uDiffuse[4], uFresnel[4], uDust[4], uGlow;
 uniform vec4 uGloss;
+${sails ? 'uniform sampler2D tSails;\nuniform vec4 uSails;' : ''}
 ${patterned ? PATTERN_HEAD : ''}`,
       surface: HULL_SURFACE,
       glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow;',
@@ -256,6 +334,7 @@ export function decalMaterial(
   decal: HullDecal,
   hull: HullArea,
   texture: TextureLookup,
+  lamps: LampUniforms,
 ): MeshStandardMaterial {
   const map = (name: TextureName) => ({ value: texture(decal.textures[name]) ?? blank(name) });
   const material = new MeshStandardMaterial({
@@ -268,6 +347,7 @@ export function decalMaterial(
   patch(
     material,
     {
+      ...lamps,
       uToBox: toBox(decal),
       tNormal: { value: texture(hull.textures.normal) ?? blank('normal') },
       tDirt: { value: texture(hull.textures.dirt) ?? blank('dirt') },
@@ -319,17 +399,19 @@ void main() {
   gl_Position = projectionMatrix * view;
   // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
   gl_Position.z -= 0.0004 * gl_Position.w;
-  float pixels = size * uPixels / gl_Position.w;
+  float pixels = size * 0.6 * uPixels / gl_Position.w;
   // 小于 1 像素时变暗，不再缩小
   gl_PointSize = max(pixels, 1.0);
-  vTint = tint * min(1.0, pixels * pixels);
+  // 直接用配方的颜色，红灯会偏橙；把色相加深一点，和游戏里一样
+  float top = max(max(tint.r, tint.g), max(tint.b, 1e-4));
+  vTint = top * pow(tint / top, vec3(1.6)) * 1.5 * min(1.0, pixels * pixels);
 }`,
     fragmentShader: /* glsl */ `
 varying vec3 vTint;
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
   float glow = pow(max(0.0, 1.0 - r), 2.0) + 0.6 * smoothstep(0.35, 0.0, r);
-  gl_FragColor = vec4(vTint * glow * 2.0, glow);
+  gl_FragColor = vec4(vTint * glow, glow);
   #include <colorspace_fragment>
 }`,
   });
@@ -404,27 +486,27 @@ vec4 projected(vec3 color, float ink, vec2 at) {
   // 远看时扫描线比像素还细，换成平均亮度，免得出摩尔纹
   float dense = smoothstep(0.004, 0.012, fwidth(at.y));
   float lines = mix(texture2D(tLines, at).r, 0.8, dense);
-  float light = noise * lines * (0.16 + 1.1 * scan) * uBoost;
-  float alpha = ink * (0.3 + 0.2 * scan);
+  // 明暗对照游戏录屏：平时就很亮，亮带扫过时再亮七成左右
+  float light = noise * lines * (0.5 + 0.4 * scan) * uBoost;
+  float alpha = ink * 0.6;
   return vec4(color * light * ink, alpha);
 }
 `;
 
 /**
  * 击杀标记。一条分三行九列，三行依次是贴图里从小到大的三种图标，代表 1、10、100 次击杀；
- * 每行亮几个就是那一位的数字，最多 999。排列方式按贴图和贴花的比例推出来的，着色器没有公开。
- * 配方里只有颜色，投影效果用徽标的那一组参数。
+ * 每行亮几个就是那一位的数字，最多 999。排列对照游戏截图（洛基级，61 次）。
+ * 实心，没有投影效果。颜色很亮，各通道分别截断，所以橙色看上去是浅黄色。
  */
 export function killmarkMaterial(
   decal: HullDecal,
   texture: TextureLookup,
   kills: { value: number },
-  { boost, hologram }: MarkUniforms,
+  { boost }: MarkUniforms,
 ): ShaderMaterial {
   return new ShaderMaterial({
     ...OVER_HULL,
     uniforms: {
-      ...hologram,
       uColor: { value: vec(decal.glow ?? [1, 1, 1]) },
       uKills: kills,
       uBoost: boost,
@@ -439,20 +521,18 @@ void main() {
 }`,
     fragmentShader: /* glsl */ `
 uniform vec3 uColor;
-uniform float uKills;
+uniform float uKills, uBoost;
 uniform sampler2D tMark;
 ${BOX_FRAGMENT}
-${HOLOGRAM}
 void main() {
-  vec4 color = projected(uColor * 4.0, 1.0, boxUv());
   if (outsideBox()) discard;
   vec2 at = boxUv() * vec2(9.0, 1.0);
-  float row = min(floor(at.y * 3.0), 2.0);
+  // 个位在最下面一行、从贴图的右边往左排；图标本身不翻
+  float row = 2.0 - min(floor(at.y * 3.0), 2.0);
   float digit = mod(floor(uKills / pow(10.0, row) + 0.001), 10.0);
-  if (floor(at.x) >= digit) discard;
-  float ink = textureGrad(tMark, vec2(fract(at.x), at.y), dFdx(at), dFdy(at)).r;
-  gl_FragColor = color * ink;
-  #include <tonemapping_fragment>
+  if (8.0 - floor(at.x) >= digit) discard;
+  float ink = textureGrad(tMark, vec2(fract(at.x), (row + fract(at.y * 3.0)) / 3.0), dFdx(at), dFdy(at)).r;
+  gl_FragColor = vec4(min(uColor * 7.0 * uBoost, vec3(1.0)) * ink, ink);
   #include <colorspace_fragment>
 }`,
   });

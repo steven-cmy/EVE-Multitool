@@ -41,6 +41,17 @@ describe('parseDds', () => {
     expect(image.mipmaps[0]!.data.byteOffset).toBe(148);
   });
 
+  it('没压缩的颜色条换成 RGBA', () => {
+    const buffer = dds('', { width: 2, height: 1, levels: 1, body: 8 });
+    const view = new DataView(buffer);
+    view.setUint32(88, 32, true);
+    view.setUint32(92, 0xff0000, true);
+    new Uint8Array(buffer).set([1, 2, 3, 4, 5, 6, 7, 8], 128);
+    const image = parseDds(buffer);
+    expect(image.format).toBe('rgba8');
+    expect([...image.mipmaps[0]!.data]).toEqual([3, 2, 1, 4, 7, 6, 5, 8]);
+  });
+
   it('立方体贴图按六个面切开', () => {
     const buffer = dds('DX10', { width: 4, height: 4, levels: 1, dxgi: 96, body: 16 * 6 });
     new DataView(buffer).setUint32(112, 0xfe00, true);

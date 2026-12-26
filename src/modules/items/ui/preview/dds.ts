@@ -1,9 +1,10 @@
-/** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压 */
+/** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压；没压缩的只有几张颜色条 */
 
 export type BlockFormat = 'bc1' | 'bc3' | 'bc4' | 'bc5' | 'bc6h' | 'bc7';
 
 export interface DdsImage {
-  format: BlockFormat;
+  /** `rgba8` 是没压缩的，只留最大的一级 */
+  format: BlockFormat | 'rgba8';
   width: number;
   height: number;
   /** 从大到小 */
@@ -45,6 +46,19 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
     throw new Error('not a DDS file');
   }
   const fourCC = String.fromCharCode(...new Uint8Array(buffer, 84, 4));
+  // 没压缩的 32 位 BGRA
+  if (view.getUint32(84, true) === 0 && view.getUint32(88, true) === 32) {
+    const height = view.getUint32(12, true);
+    const width = view.getUint32(16, true);
+    if (buffer.byteLength < 128 + width * height * 4 || view.getUint32(92, true) !== 0xff0000) {
+      throw new Error('unsupported uncompressed DDS');
+    }
+    const data = new Uint8Array(buffer.slice(128, 128 + width * height * 4));
+    for (let i = 0; i < data.length; i += 4) {
+      [data[i], data[i + 2]] = [data[i + 2]!, data[i]!];
+    }
+    return { format: 'rgba8', width, height, mipmaps: [{ data, width, height }] };
+  }
   const extended = fourCC === 'DX10';
   const format = extended ? DXGI[view.getUint32(128, true)] : FOUR_CC[fourCC];
   if (!format) {

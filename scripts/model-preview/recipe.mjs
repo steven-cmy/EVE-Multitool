@@ -49,11 +49,30 @@ const COLOR_TYPES = [
   'SecondaryLight',
   'TertiaryLight',
   'WhiteLight',
+  'PrimaryHologram',
+  'SecondaryHologram',
+  'TertiaryHologram',
+  'State0',
+  'State1',
+  'State2',
+  'State3',
+  'StateVulnerable',
+  'StateInvulnerable',
+  'PrimaryForcefield',
+  'SecondaryForcefield',
+  'PrimaryBanner',
+  'PrimaryFx',
+  'SecondaryFx',
+  'PrimarySpotlight',
+  'SecondarySpotlight',
+  'TertiarySpotlight',
 ];
 
-const rgb = (value) => [value?.[0] ?? 0, value?.[1] ?? 0, value?.[2] ?? 0];
+export const rgb = (value) => [value?.[0] ?? 0, value?.[1] ?? 0, value?.[2] ?? 0];
 
-const colorOf = (faction, type) => rgb(faction.colorSet?.[COLOR_TYPES[type ?? 0]]);
+export const colorNamed = (faction, name) => rgb(faction.colorSet?.[name]);
+
+export const colorOf = (faction, type) => colorNamed(faction, COLOR_TYPES[type ?? 0]);
 
 /** 引擎喷口和尾焰。喷口的位置、大小在船体配方里，颜色在种族配方里 */
 function enginesOf(hull, race) {
