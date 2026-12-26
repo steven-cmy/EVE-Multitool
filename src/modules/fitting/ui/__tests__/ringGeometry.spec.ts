@@ -21,7 +21,7 @@ const hecate = { high: 6, medium: 4, low: 4, rig: 3, mode: 3 };
 describe('ringGeometry', () => {
   it('装备格和弹药小格（扇环）完整落在环带内', () => {
     const shape = tileShape();
-    expect(shape.ammoOuter).toBeLessThanOrEqual(RING.TRACK_OUTER + 1e-9);
+    expect(shape.ammoOuter).toBeLessThanOrEqual(RING.AMMO_OUTER + 1e-9);
     expect(shape.ammoInner - shape.outer).toBeCloseTo(RING.AMMO_GAP, 9);
     expect(shape.outer - shape.inner).toBeCloseTo(RING.TILE_H, 9);
     // 扇环离圆心最近的是内弧
@@ -33,7 +33,7 @@ describe('ringGeometry', () => {
 
   it('格子是扇环、紧密排列：相邻格只隔一条窄缝', () => {
     const shape = tileShape();
-    const seam = ((shape.pitch - shape.span) * Math.PI) / 180 * shape.radius;
+    const seam = (((shape.pitch - shape.span) * Math.PI) / 180) * shape.radius;
     expect(seam).toBeCloseTo(RING.TILE_SEAM, 9);
     expect(shape.span).toBeLessThan(shape.pitch);
     expect(shape.ammoSpan).toBeLessThan(shape.span);
@@ -44,7 +44,7 @@ describe('ringGeometry', () => {
   });
 
   it('每个象限 8 格不越过象限边界，相邻格不重叠', () => {
-    const arc = (tilePitch() * Math.PI) / 180 * tileRadius();
+    const arc = ((tilePitch() * Math.PI) / 180) * tileRadius();
     expect(arc).toBeGreaterThan(RING.TILE_W);
     const last = placeSlot('high', 7, loki).angle;
     expect(last + tilePitch() / 2).toBeLessThan(45);
@@ -111,7 +111,10 @@ describe('ringGeometry', () => {
     const { corners, tab } = tileMarks(shape);
     expect(corners).toHaveLength(4);
     for (const d of [...corners, tab]) {
-      const points = [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+      const points = [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [
+        Number(x),
+        Number(y),
+      ]);
       for (const [x, y] of points) {
         const radius = Math.hypot(x!, y!);
         const angle = (Math.atan2(x!, -y!) * 180) / Math.PI;

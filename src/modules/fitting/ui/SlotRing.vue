@@ -80,6 +80,15 @@
       <!-- 槽位环带：游戏里是半透明的蓝灰色，比外圈黑环亮 -->
       <circle cx="50" cy="50" :r="geo.band.r" :stroke-width="geo.band.width" class="ring-band" />
 
+      <!-- 这艘船没有的槽位位置：游戏里留着很浅的占位格 -->
+      <path
+        v-for="angle in vacantAngles"
+        :key="angle"
+        :d="vacantTile"
+        :transform="`translate(50 50) rotate(${angle})`"
+        class="ring-vacant"
+      />
+
       <!-- 最外圈：资源弧（电网 / CPU 在右下，校准值在左上）和硬点（左上炮台、右上发射器），规则见 ringGeometry.ts -->
       <g
         v-for="gauge in gaugeArcs"
@@ -159,9 +168,9 @@
       @pointerleave="cancelMarkPress"
       @pointercancel="cancelMarkPress"
     >
-      <svg viewBox="-10 -10 20 20" aria-hidden="true">
-        <path d="M-4-7.6Q0-9 4-7.6M7.6-4Q9 0 7.6 4M4 7.6Q0 9-4 7.6M-7.6 4Q-9 0-7.6-4" />
-      </svg>
+      <!-- 客户端的 16 像素记号；朝向本组的那一段更亮 -->
+      <img :src="markUrl" alt="" />
+      <img :src="markUrl" alt="" class="mark-side" />
     </button>
 
     <!-- 全部分组 / 取消分组：高槽记号内侧 -->
@@ -934,6 +943,32 @@ const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'se
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
 
+const markUrl = clientArtUrl('38_16_39');
+
+/** 每个象限画满的占位格：高中低各 8 个位置；左侧是 3 个改装件和 4 个子系统 */
+const vacantTile = (() => {
+  const { span: tileSpan, inner, outer } = tileShape();
+  return annularSector(-tileSpan / 2, tileSpan / 2, inner, outer, RIM);
+})();
+const vacantAngles = computed(() => {
+  const counts = ringCounts.value;
+  const angles = (['high', 'medium', 'low'] as const).flatMap((rack) =>
+    Array.from(
+      { length: Math.max(0, RING.QUADRANT_SLOTS - counts[rack]) },
+      (_, n) => placeSlot(rack, counts[rack] + n, counts).angle,
+    ),
+  );
+  for (let n = counts.rig; n < 3; n++) {
+    angles.push(placeSlot('rig', n, counts).angle);
+  }
+  if (!counts.subsystem && !counts.mode) {
+    for (let n = 0; n < 4; n++) {
+      angles.push(placeSlot('subsystem', n, { rig: 3, subsystem: 4 }).angle);
+    }
+  }
+  return angles;
+});
+
 const rackMarks = computed(() =>
   (['high', 'medium', 'low'] as const)
     .filter((rack) => props.counts[rack] > 0)
@@ -943,7 +978,7 @@ const rackMarks = computed(() =>
       return {
         rack,
         label: t(`fitting.slots.${rack === 'medium' ? 'mid' : rack}`),
-        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.08)}%` },
+        style: { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.066)}%` },
       };
     }),
 );
@@ -1708,14 +1743,44 @@ const onRingClick = (event: MouseEvent) => {
   -webkit-touch-callout: none;
 }
 
-.ring-rack-mark svg {
+/* 图标只有约 3% 直径，点击范围放大一圈 */
+.ring-rack-mark::before {
+  position: absolute;
+  inset: -25%;
+  content: '';
+}
+
+.ring-rack-mark img {
   display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: #cfd8de;
-  stroke-width: 2;
-  opacity: 0.85;
+  opacity: 0.55;
+}
+
+.ring-rack-mark .mark-side {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  filter: brightness(1.3);
+}
+
+.ring-rack-mark[data-rack-mark='high'] .mark-side {
+  clip-path: inset(0 0 70% 0);
+}
+
+.ring-rack-mark[data-rack-mark='medium'] .mark-side {
+  clip-path: inset(0 0 0 70%);
+}
+
+.ring-rack-mark[data-rack-mark='low'] .mark-side {
+  clip-path: inset(70% 0 0 0);
+}
+
+.ring-vacant {
+  fill: rgba(0, 0, 0, 0.1);
+  stroke: rgba(190, 215, 235, 0.09);
+  stroke-width: 0.2;
+  pointer-events: none;
 }
 
 .ring-group-toggle {
@@ -1829,9 +1894,8 @@ const onRingClick = (event: MouseEvent) => {
   pointer-events: none;
 }
 
-.ring-rack-mark:hover svg,
-.ring-rack-mark:focus-visible svg {
-  stroke: #fff;
+.ring-rack-mark:hover img,
+.ring-rack-mark:focus-visible img {
   opacity: 1;
 }
 
