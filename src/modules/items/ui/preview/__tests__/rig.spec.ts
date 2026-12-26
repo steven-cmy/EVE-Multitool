@@ -339,7 +339,9 @@ describe('炮台', () => {
     rig.update(2);
     rig.update(3);
     expect(x(rig)).toBeCloseTo(15);
+    // 装填的最后一格和平时接不上，慢慢移回去
     rig.update(4.1);
+    rig.update(5);
     expect(x(rig)).toBeCloseTo(10);
     expect(rig.update(10)).toBe(false);
   });
