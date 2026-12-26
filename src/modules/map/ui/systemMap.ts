@@ -12,6 +12,7 @@ import {
   clipNear,
   compassTurn,
   distance,
+  dot,
   focalLength,
   length,
   mayCross,
@@ -23,7 +24,11 @@ import {
   type Camera,
   type Vec3,
 } from '../domain/orbit';
+import { shapeOf } from '../domain/bodyShapes';
+import { surfaceOf } from '../domain/bodySurface';
+import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
+import { BodyPainter } from './bodyPainter';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD } from '@/shared/orbit/pointer';
@@ -76,21 +81,14 @@ interface Drawn {
 const BACKGROUND = '#05080d';
 const PICK_RADIUS = 12;
 const MOON_ORBIT_MIN = 14;
-const MIN_DISTANCE = 1e6;
+/** 最近能靠到多近：星门只有几公里大 */
+const MIN_DISTANCE = 1e4;
+/** 半径超过这么多像素就不画图标，画成球或外形 */
+const BODY_FROM = 7;
+/** 停下来多久之后重画一次细的 */
+const SETTLE_MS = 140;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
-
-/** 恒星颜色按表面温度 */
-const starColor = (temperature = 5800): string =>
-  temperature > 9000
-    ? '#a9c6ff'
-    : temperature > 7000
-      ? '#e8edff'
-      : temperature > 5500
-        ? '#fff1c9'
-        : temperature > 4000
-          ? '#ffc078'
-          : '#ff8a5c';
 
 export class SystemMap {
   private canvas = document.createElement('canvas');
@@ -114,6 +112,10 @@ export class SystemMap {
   private reference?: number;
   private measured = '';
   private frame = 0;
+  private painter = new BodyPainter();
+  private lastDraw = -Infinity;
+  private settle?: ReturnType<typeof setTimeout>;
+  private settled = false;
   private flight?: { from: Camera; to: Camera; start: number };
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
@@ -264,8 +266,11 @@ export class SystemMap {
     this.flyTo({ ...this.camera, target: body.position });
   }
 
-  /** 移到某个实体旁边；行星连同它的卫星一起放进画面。`level`：视角恢复成刚打开时的角度 */
-  focus(id: number, level = false) {
+  /**
+   * 移到某个实体旁边；行星连同它的卫星一起放进画面。`level`：视角恢复成刚打开时的角度；
+   * `close`：除了行星，都靠近到看得出外形，否则留着周围
+   */
+  focus(id: number, { level = false, close = false } = {}) {
     const body = this.byID.get(id);
     if (!body) return;
     this.locked = true;
@@ -282,6 +287,11 @@ export class SystemMap {
     const reach = this.bodies
       .filter((other) => other.parentID === id)
       .map((other) => distance(other.position, body.position));
+    const near = close && (body.model?.radius ?? (body.kind === 'planet' ? 0 : body.radius));
+    if (near) {
+      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: near * 11 });
+      return;
+    }
     const size = Math.max(...reach, (body.radius ?? 0) * 4, body.kind === 'gate' ? 1e9 : 2e7);
     this.flyTo({ ...this.camera, ...angle, target: body.position, distance: size * 3.6 });
   }
@@ -560,9 +570,10 @@ export class SystemMap {
     const placed = new Map<number, Drawn>();
     for (const body of this.bodies) {
       const p = project(body.position);
-      if (p[2] < near) continue;
+      // 镜头已经进到球里面的不画
+      if (p[2] < near || length(p) < (body.radius ?? 0)) continue;
       const [x, y] = toScreen(p, this.view);
-      const actual = ((body.radius ?? 0) * focal) / p[2];
+      const actual = ((body.model?.radius ?? body.radius ?? 0) * focal) / p[2];
       placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body] });
     }
 
@@ -596,10 +607,24 @@ export class SystemMap {
       return lead;
     });
     this.drawn.sort((a, b) => b.depth - a.depth);
-    const sun = project([0, 0, 0]);
+    const { right, up, forward } = cameraAxes(this.camera);
+    const now = performance.now();
+    const moving = !this.settled && now - this.lastDraw < SETTLE_MS;
+    this.settled = false;
+    this.lastDraw = now;
+    this.painter.begin(c, this.view, { right, up, toward: scale(forward, -1) }, moving);
     for (const item of this.drawn) {
       this.drawBehind(item);
-      this.drawBody(item, sun, project(item.body.position));
+      this.drawBody(item, placed);
+    }
+    const { again, coarse } = this.painter.end();
+    if (again) this.requestDraw();
+    clearTimeout(this.settle);
+    if (coarse) {
+      this.settle = setTimeout(() => {
+        this.settled = true;
+        this.requestDraw();
+      }, SETTLE_MS);
     }
     this.drawMeasure(project, near);
     this.drawMarks();
@@ -623,12 +648,15 @@ export class SystemMap {
     c.globalAlpha = 1;
   }
 
-  private drawBody(item: Drawn, sun: Vec3, at: Vec3) {
+  private drawBody(item: Drawn, placed: ReadonlyMap<number, Drawn>) {
     const c = this.context;
     const { body, x, y } = item;
     if (body.kind === 'star' || body.kind === 'effect') {
       const core = Math.max(item.size, body.kind === 'star' ? 5 : 4);
-      const color = body.kind === 'star' ? starColor(body.star?.temperature) : this.colorOf(body);
+      const color =
+        body.kind === 'star'
+          ? starColor(body.typeID, body.star?.temperature)
+          : effectColor(body.typeID);
       const glow = c.createRadialGradient(x, y, 0, x, y, core * 3.2);
       glow.addColorStop(0, '#ffffff');
       glow.addColorStop(0.28, color);
@@ -638,16 +666,41 @@ export class SystemMap {
       c.beginPath();
       c.arc(x, y, core * 3.2, 0, Math.PI * 2);
       c.fill();
+      if (body.typeID === BLACK_HOLE) {
+        c.fillStyle = '#000000';
+        c.beginPath();
+        c.arc(x, y, core * 0.95, 0, Math.PI * 2);
+        c.fill();
+      } else if (body.kind === 'star' && core > 9) {
+        this.painter.sphere(body.id, 'star', x, y, core, undefined, color);
+      }
       item.size = core;
       return;
     }
+    // 恒星在原点
+    const light = scale(body.position, -1 / (length(body.position) || 1));
+    const surface = surfaceOf(body);
+    if (surface && item.size > BODY_FROM) {
+      if (this.painter.sphere(body.id, surface, x, y, item.size, light)) return;
+    }
+    if ((body.kind === 'station' || body.kind === 'gate') && item.size > BODY_FROM) {
+      const shape = shapeOf(body.kind, body.model?.raceID);
+      this.painter.shape(shape, body.id % 7, x, y, item.size, light);
+      return;
+    }
+    // 旁边的行星已经画成球了，小行星带也画成碎石
+    const host = placed.get(body.parentID ?? 0)?.size ?? 0;
+    if (body.kind === 'belt' && Math.max(host, item.size) > BODY_FROM) {
+      item.size = Math.max(item.size, 9);
+      this.painter.belt(body.id, x, y, item.size, light);
+      return;
+    }
     const icon = this.icons.get(body.kind);
-    if ((body.kind === 'planet' || body.kind === 'moon') && item.size > 7) {
-      // 向着恒星的一面亮
-      const light = subtract(sun, at);
-      const far = length(light) || 1;
+    if ((body.kind === 'planet' || body.kind === 'moon') && item.size > BODY_FROM) {
+      // 花纹还没算好：先画单色的，向着恒星的一面亮
+      const { right, up } = cameraAxes(this.camera);
       const shift = item.size * 0.65;
-      const [lx, ly] = [x + (light[0] / far) * shift, y - (light[1] / far) * shift];
+      const [lx, ly] = [x + dot(light, right) * shift, y - dot(light, up) * shift];
       const shade = c.createRadialGradient(lx, ly, 0, lx, ly, item.size * 1.7);
       const color = this.colorOf(body);
       shade.addColorStop(0, color);
@@ -789,6 +842,7 @@ export class SystemMap {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.settle);
     this.observer.disconnect();
     this.detach();
     this.container.removeEventListener('keydown', this.keyDown);

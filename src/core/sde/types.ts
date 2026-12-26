@@ -19,6 +19,8 @@ export interface SdeType {
   iconID?: number;
   graphicID?: number;
   raceID?: number;
+  /** 模型的半径（米） */
+  radius?: number;
 }
 
 export interface SdeGroup {
