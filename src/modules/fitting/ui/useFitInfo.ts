@@ -5,6 +5,7 @@ import { formatAttributeValue } from '@/core/sde/format';
 import { getImageUrl } from '@/core/images';
 import { itemsOf, overSlots, type RackKind } from '@/modules/fitting/domain/model';
 import type { State } from '@eveshipfit/dogma-engine';
+import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
@@ -165,8 +166,7 @@ export function useFitInfo(deps: FitInfoDeps) {
   }));
 
   /* ---------- 资源 ---------- */
-  const resources = computed(() => {
-    const s = stats.value;
+  const resourceRows = (s: FitStats | undefined) => {
     if (!s) {
       return [];
     }
@@ -174,6 +174,8 @@ export function useFitInfo(deps: FitInfoDeps) {
       key,
       label,
       over: used > total,
+      free: total - used,
+      digits,
       left: fixedNumber(total - used, digits),
       total: fixedNumber(total, digits),
     });
@@ -182,7 +184,8 @@ export function useFitInfo(deps: FitInfoDeps) {
       row('power', i18n.t('fitting.window.powerGrid'), s.powerUsed, s.powerOutput),
       row('calibration', i18n.t('fitting.stats.calibration'), s.calibrationUsed, s.calibration, 0),
     ];
-  });
+  };
+  const resources = computed(() => resourceRows(stats.value));
 
   /** 浏览器资源过滤用：当前已用 / 总量 */
   const browserResources = computed(() => {
@@ -207,6 +210,7 @@ export function useFitInfo(deps: FitInfoDeps) {
     emptyLabels,
     stateLabels,
     resources,
+    resourceRows,
     browserResources,
   };
 }

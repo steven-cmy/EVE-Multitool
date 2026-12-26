@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
-import { endFitDrag, fitDrag, startFitDrag } from '../dragState';
-import { useFitDragPreview } from '../useFitDragPreview';
+import { endFitDrag, fitDrag, fitHover, startFitDrag } from '../dragState';
+import { useFitPreview } from '../useFitPreview';
 
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
@@ -31,14 +31,15 @@ const setup = () => {
   const calculate = vi.fn<(candidate: Fit) => Promise<FitStats>>(async (candidate) =>
     stats(candidate.items.length * 30),
   );
-  const preview = useFitDragPreview({
+  const { gauges: preview, previewSlot } = useFitPreview({
     fit,
     stats: ref(stats(30)),
     counts: computed(() => ({ high: 0, medium: 3, low: 0, rig: 0, subsystem: 0, service: 0 })),
+    target: ref(),
     slotKindOf: async () => 'medium',
     calculate,
   });
-  return { preview, calculate };
+  return { preview, previewSlot, calculate };
 };
 
 describe('拖拽预览', () => {
@@ -59,6 +60,21 @@ describe('拖拽预览', () => {
     await flushPromises();
     expect(preview.value?.cpu.delta).toBe(-30);
     endFitDrag();
+  });
+
+  it('悬停浏览器里的装备：稍等再算，给出会装进的空槽，移开就清空', async () => {
+    vi.useFakeTimers();
+    const { preview, previewSlot, calculate } = setup();
+    fitHover.value = { source: 'outside', typeID: 11, categoryID: 7 };
+    await flushPromises();
+    expect(calculate).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(preview.value?.cpu.delta).toBe(30);
+    expect(previewSlot.value).toEqual({ kind: 'medium', index: 1, typeID: 11 });
+    fitHover.value = undefined;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(previewSlot.value).toBeUndefined();
+    vi.useRealTimers();
   });
 
   it('弹药不预览', async () => {

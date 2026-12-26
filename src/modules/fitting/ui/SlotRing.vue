@@ -267,6 +267,13 @@
               draggable="false"
             />
             <img
+              v-else-if="ghostAt(rack.kind, slot.index)"
+              class="slot-icon is-ghost"
+              :src="iconUrl(ghostAt(rack.kind, slot.index)!, true)"
+              alt=""
+              draggable="false"
+            />
+            <img
               v-else
               class="slot-empty-icon"
               :class="{ 'is-inward': rack.kind === 'subsystem' }"
@@ -332,9 +339,10 @@
       </template>
     </div>
 
-    <!-- 信息浮窗放在圆环外侧（和游戏一样），不挡住悬停按钮 -->
+    <!-- 信息浮窗贴着槽位，放在背向圆心的一侧，不挡住悬停按钮；拖动时不显示 -->
     <Teleport v-if="tip" to="body">
       <div
+        ref="tipElement"
         class="slot-tip"
         data-popup
         role="tooltip"
@@ -458,7 +466,7 @@ import { useI18n } from 'vue-i18n';
 import { useThemeVars } from 'naive-ui';
 import { gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
 import { endFitDrag, fitDrag, startFitDrag, setIconDragImage } from './dragState';
-import type { GaugePreview } from './useFitDragPreview';
+import type { GaugePreview, PreviewSlot } from './useFitPreview';
 import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, itemsOf, slotIndexes, type RackKind } from '@/modules/fitting/domain/model';
@@ -526,8 +534,10 @@ const props = defineProps<{
   hardpoints?: { turret: RingGauge; launcher: RingGauge };
   /** 右键菜单打开时不弹装备提示，免得盖住菜单 */
   menuOpen?: boolean;
-  /** 正在拖拽的装备放下/卸下后资源的变化 */
+  /** 悬停或正在拖拽的装备装上/卸下后资源的变化 */
   preview?: GaugePreview;
+  /** 悬停的装备会装进哪个空槽：在那里显示淡一些的图标 */
+  ghost?: PreviewSlot;
   /** T3 驱逐舰的模式（其它舰船为空） */
   modes?: RingMode[];
   /** 建筑的量子核心；舰船没有 */
@@ -569,8 +579,10 @@ const dragCancelled = ref(false);
 const dragging = ref<SlotDropPayload>();
 
 const ringElement = ref<HTMLElement>();
-/** 开始拖动就显示预览 */
-const shownPreview = computed(() => (fitDrag.value ? props.preview : undefined));
+const ghostAt = (kind: RackKind, index: number) =>
+  !fitDrag.value && props.ghost?.kind === kind && props.ghost.index === index
+    ? props.ghost.typeID
+    : undefined;
 
 const onEscape = (event: KeyboardEvent) => {
   if (event.key === 'Escape') {
@@ -607,8 +619,11 @@ const onDragStart = (
   setIconDragImage(event, iconUrl(item.type_id));
 };
 
+/** 只有放得进去的槽位才高亮 */
 const onDragOver = (kind: RackKind, index: number) => {
-  dragOver.value = `${kind}-${index}`;
+  const wanted = fitDrag.value?.fromKind ?? fitDrag.value?.slotKind;
+  const key = `${kind}-${index}`;
+  dragOver.value = (wanted && wanted !== kind) || props.over?.has(key) ? undefined : key;
 };
 
 const onDragLeave = (kind: RackKind, index: number) => {
@@ -805,7 +820,7 @@ const arcSector = (arc: { from: number; to: number }, start: number, end: number
 
 /** 预览段：增加的接在已点亮部分之后（超出总量时红色），释放的是已点亮部分的末尾 */
 const previewChange = (key: GaugeKey, arc: { from: number; to: number }, ratio: number) => {
-  const change = shownPreview.value?.[key];
+  const change = props.preview?.[key];
   const used = props.gauges?.[key].used ?? 0;
   if (!change || Math.abs(change.delta) < 1e-6) {
     return undefined;
@@ -1269,7 +1284,7 @@ const typeHref = (typeID: number): string | undefined =>
 const actions = computed(() => {
   const slot = hovered.value;
   const item = slot && itemAt(props.fit, slot.kind, slot.index);
-  if (!slot || !item || props.menuOpen || dragOver.value) {
+  if (!slot || !item || props.menuOpen || fitDrag.value) {
     return undefined;
   }
   const { angle, radius } = placeOf(slot.kind, slot.index);
@@ -1330,16 +1345,35 @@ const actions = computed(() => {
   };
 });
 
-/** 分组开关放在高槽记号往圆心一格的位置，两者不重叠 */
-/** 浮窗宽度上限（和 ItemTooltip 一致）加内边距 */
+/** 浮窗宽度上限（和 ItemTooltip 一致）加内边距；放不下时收窄，低于下限就换到另一边 */
 const SLOT_TIP_WIDTH = 384;
+const SLOT_TIP_MIN = 240;
+const TIP_GAP = 10;
+/** 浮窗的实际高度：靠近窗口下沿时往上移 */
+const tipElement = ref<HTMLElement>();
+const tipHeight = ref(0);
+const tipObserver =
+  typeof ResizeObserver === 'undefined'
+    ? undefined
+    : new ResizeObserver(() => (tipHeight.value = tipElement.value?.offsetHeight ?? 0));
+watch(tipElement, (element, old) => {
+  if (old) {
+    tipObserver?.unobserve(old);
+  }
+  if (element) {
+    tipObserver?.observe(element);
+  }
+});
+onBeforeUnmount(() => tipObserver?.disconnect());
 const tip = computed(() => {
   const slot = hovered.value;
   const item = slot && itemAt(props.fit, slot.kind, slot.index);
-  if (!slot || !item || props.menuOpen || dragOver.value) {
+  if (!slot || !item || props.menuOpen || fitDrag.value) {
     return undefined;
   }
-  const rect = ringElement.value?.getBoundingClientRect();
+  const rect = ringElement.value
+    ?.querySelector(`[data-slot-kind="${slot.kind}"][data-slot-index="${slot.index}"]`)
+    ?.getBoundingClientRect();
   if (!rect) {
     return undefined;
   }
@@ -1347,23 +1381,29 @@ const tip = computed(() => {
   const view = racks.value
     .find((rack) => rack.kind === slot.kind)
     ?.slots.find((entry) => entry.index === slot.index);
-  // 右边放得下就放右边，否则左边，都放不下（手机）就贴在底部
-  const left =
-    rect.right + SLOT_TIP_WIDTH <= window.innerWidth
-      ? rect.right
-      : rect.left - SLOT_TIP_WIDTH >= 0
-        ? rect.left - SLOT_TIP_WIDTH
-        : undefined;
+  // 悬停按钮往圆心排，浮窗放在背向圆心的一侧；那边太窄才换边
+  const room = {
+    left: rect.left - TIP_GAP - 8,
+    right: window.innerWidth - rect.right - TIP_GAP - 8,
+  };
+  const { angle } = placeOf(slot.kind, slot.index);
+  const outward = Math.sin((angle * Math.PI) / 180) >= 0 ? 'right' : 'left';
+  const inward = outward === 'right' ? 'left' : 'right';
+  const side = room[outward] >= SLOT_TIP_MIN || room[outward] >= room[inward] ? outward : inward;
+  const top = Math.max(8, Math.min(rect.top, window.innerHeight - 8 - tipHeight.value));
   return {
     key,
     item,
     loadText: view?.loadText ?? '',
     invalid: view?.invalid ?? false,
     over: view?.over ?? false,
-    style:
-      left === undefined
-        ? { left: '8px', bottom: '8px' }
-        : { left: `${left}px`, top: `${Math.max(8, rect.top)}px` },
+    style: {
+      top: `${top}px`,
+      maxWidth: `${Math.min(SLOT_TIP_WIDTH, room[side])}px`,
+      ...(side === 'right'
+        ? { left: `${rect.right + TIP_GAP}px` }
+        : { right: `${document.documentElement.clientWidth - rect.left + TIP_GAP}px` }),
+    },
   };
 });
 
@@ -1585,18 +1625,6 @@ const onRingClick = (event: MouseEvent) => {
   cursor: grab;
 }
 
-.slot.is-dragover {
-  filter: drop-shadow(0 0 8px var(--accent));
-}
-
-.slot.is-dragover .slot-plate {
-  border-color: var(--accent);
-}
-
-.slot.is-dragover .tile-plate {
-  stroke: var(--accent);
-  stroke-width: 2;
-}
 
 .slot-plate {
   position: absolute;
@@ -1618,9 +1646,10 @@ const onRingClick = (event: MouseEvent) => {
   overflow: visible;
 }
 
+/* 空槽没有填充，也要整格都能点、能放 */
 .tile-plate {
   fill: var(--plate);
-  pointer-events: visiblePainted;
+  pointer-events: all;
 }
 
 .tile-fill {
@@ -1765,6 +1794,26 @@ const onRingClick = (event: MouseEvent) => {
 
 .slot.is-empty .tile-stud {
   display: none;
+}
+
+/* 拖动经过能放的槽位：细边稍亮、格子里微微发亮，不加颜色和光晕 */
+.slot.is-dragover .slot-plate {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.slot.is-dragover .tile-plate {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.slot.is-empty.is-dragover .tile-fill {
+  fill: rgba(255, 255, 255, 0.12);
+}
+
+.slot.is-dragover .slot-icon {
+  filter: brightness(1.15);
 }
 
 /* 没有对应槽位的装备（缺子系统）：图标染成暗红，格子只剩淡淡的边；开启的保留绿框 */
@@ -1971,6 +2020,11 @@ const onRingClick = (event: MouseEvent) => {
   height: 100%;
   object-fit: contain;
   pointer-events: none;
+}
+
+/* 预览：装上后的样子，比真的装着淡 */
+.slot-icon.is-ghost {
+  opacity: 0.6;
 }
 
 .slot-empty-icon {
