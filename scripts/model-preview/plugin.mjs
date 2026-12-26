@@ -1,20 +1,19 @@
 /**
- * 开发服务器上的 3D 模型预览接口。只在 `npm run dev` 时存在，正式构建里没有。
+ * 开发服务器上的 3D 模型预览接口，只在 `npm run dev` 时存在。
  *
- * - `/__model/types.json`：有预览的物品和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
- * - `/__model/<typeID>.json`：用哪几份配方、能换的子系统和涂装
- * - `/__model/folder?path=res:/…`：一个目录里有哪些文件、从哪里下载；`/__model/raw/<下载路径>`：转发 CCP 资源服务器上的文件
- * - `/__model/skies.json`：可以换的天空盒
+ * 前两个和后端的 models 模块（server/crates/mod-models）一样，开发时不用另外起后端：
+ * - `/__model/folder?path=res:/…`：一个目录里有哪些文件、从哪里下载
+ * - `/__model/files/<下载路径>.bin`：转发 CCP 资源服务器上的文件
+ *
+ * 其余的只有开发时有，正式构建里没有天体的精细预览和星系内地图的低精度模型：
  * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方，`&heights=<graphicID>,<graphicID>` 加上高度图
  * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
  * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
  * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级
  *
- * 舰船、建筑等的模型在浏览器里解码（见 src/modules/items/ui/preview/decode.worker.ts），这里只给清单和文件。
- * 天体的配方和星系内地图的低精度模型还在这里解码。
+ * 哪些物品有模型、用哪几份配方见 scripts/modelLists.mjs，和别的 SDE 索引一起生成。
  */
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildModels, MODEL_TABLES } from './models.mjs';
@@ -24,17 +23,13 @@ import { loadTables } from './sde.mjs';
 import { ballFile, ballOf, shrinkDds } from './balls.mjs';
 import { flareFile, flareOf } from './flares.mjs';
 import { buildSimple } from './simple.mjs';
-import { buildSkies } from './skies.mjs';
 import { buildSkins, lookOf, SKIN_TABLES } from './skins.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-/** 用算出来的地址导入：写成字面量会被打包进 vite 配置，没装解码库时配置就读不进来 */
+/** 用算出来的地址导入：写成字面量会把解码库打包进 vite 配置 */
 const load = (file) => import(pathToFileURL(path.join(HERE, file)).href);
 /** 内存里留几个解码好的低精度模型 */
 const SIMPLE_KEPT = 100;
-
-const isInstalled = () =>
-  existsSync(path.join(HERE, 'node_modules', '@carbonenginejs', 'runtime', 'package.json'));
 
 /** 读一次就留着；失败的不留，下次重试 */
 const once = (make) => {
@@ -67,9 +62,6 @@ export async function createModels(cacheDir) {
     tables.graphicMaterialSets = sets.filter(Boolean);
     return buildSkins(tables, (await getModels()).keys());
   });
-  const getSkies = once(async () =>
-    buildSkies(await resources.list(), await loadTables(cacheDir, ['mapRegions', 'graphics'])),
-  );
   /** 换上涂装；没换时用这艘船自己的材质（有的特别版是这样上色的） */
   const optionsOf = async (model, { skin, parts }) => ({
     look: skin
@@ -142,49 +134,9 @@ export async function createModels(cacheDir) {
     getModels,
     getBody,
     getSkins,
-    getSkies,
     getSimple,
     getBall,
     optionsOf,
-    /** 浏览器解码一件物品要知道的 */
-    async source(typeID) {
-      const model = (await getModels()).get(typeID);
-      if (!model) return undefined;
-      const { hull, turret, missile, faction, race, backdrop, warps, slots } = model;
-      const { look } = await optionsOf(model, {});
-      // 涂装数据取不到时，舰船照样能看
-      const skins = await getSkins().catch(() => ({ skins: new Map() }));
-      return {
-        hull,
-        turret,
-        missile,
-        faction,
-        race,
-        backdrop,
-        warps,
-        look,
-        slots,
-        skins: [...skins.skins.values()]
-          .filter((skin) => skin.ships.includes(typeID))
-          .map(({ id, name, look: worn }) => ({ id, name, look: worn })),
-      };
-    },
-    /** 有预览的物品。涂装数据取不到时，舰船照样能看 */
-    async types(onError) {
-      const models = await getModels();
-      const { licenses } = await getSkins().catch((error) => {
-        onError(error);
-        return { licenses: {} };
-      });
-      const shared = Object.values(licenses).flatMap(({ ships }) => (ships[1] ? ships : []));
-      return {
-        models: [...models.keys()],
-        bodies: true,
-        licenses,
-        // 一款涂装适用几艘船时，要让人选
-        names: Object.fromEntries(shared.map((typeID) => [typeID, models.get(typeID).name])),
-      };
-    },
   };
 }
 
@@ -195,9 +147,9 @@ export function modelPreviewPlugin() {
     apply: 'serve',
     // Worker 用的解码库先打包好，不然第一次打开预览时整页会刷新一次
     config: () =>
-      isInstalled() && !process.env.VITEST
-        ? { optimizeDeps: { entries: ['scripts/model-preview/decode.mjs'] } }
-        : undefined,
+      process.env.VITEST
+        ? undefined
+        : { optimizeDeps: { entries: ['scripts/model-preview/decode.mjs'] } },
     configureServer(server) {
       if (process.env.VITEST) {
         return;
@@ -226,31 +178,11 @@ export function modelPreviewPlugin() {
         };
         try {
           const url = new URL(req.url ?? '/', 'http://localhost');
-          if (url.pathname === '/types.json' && !isInstalled()) {
-            send(
-              req,
-              res,
-              'application/json',
-              JSON.stringify({ models: [], licenses: {}, names: {} }),
-            );
-            return;
-          }
-          if (!isInstalled()) {
-            fail(404, 'run: npm ci --prefix scripts/model-preview');
-            return;
-          }
           ready ??= createModels(cacheDir).catch((error) => {
             ready = undefined;
             throw error;
           });
           const models = await ready;
-          if (url.pathname === '/types.json') {
-            const types = await models.types((error) =>
-              server.config.logger.error(`[model-preview] ${error?.stack ?? error}`),
-            );
-            send(req, res, 'application/json', JSON.stringify(types));
-            return;
-          }
           if (url.pathname === '/body.json') {
             const body = await models.getBody(
               Number(url.searchParams.get('graphic')),
@@ -258,10 +190,6 @@ export function modelPreviewPlugin() {
             );
             if (body) send(req, res, 'application/json', JSON.stringify(body));
             else fail(404, 'not a star, planet or moon');
-            return;
-          }
-          if (url.pathname === '/skies.json') {
-            send(req, res, 'application/json', JSON.stringify(await models.getSkies()));
             return;
           }
           if (url.pathname === '/file') {
@@ -280,8 +208,9 @@ export function modelPreviewPlugin() {
             send(req, res, 'application/json', JSON.stringify(folder));
             return;
           }
-          if (url.pathname.startsWith('/raw/')) {
-            const body = await models.resources.raw(url.pathname.slice('/raw/'.length));
+          const file = /^\/files\/(.+)\.bin$/.exec(url.pathname)?.[1];
+          if (file) {
+            const body = await models.resources.raw(file);
             if (!body) {
               fail(404, 'not a resource file');
               return;
@@ -308,10 +237,7 @@ export function modelPreviewPlugin() {
             else send(req, res, 'application/json', JSON.stringify(found.json));
             return;
           }
-          const typeID = Number(/^\/(\d+)\.json$/.exec(url.pathname)?.[1]);
-          const model = typeID ? await models.source(typeID) : undefined;
-          if (model) send(req, res, 'application/json', JSON.stringify(model));
-          else fail(404, 'no model');
+          fail(404, 'not found');
         } catch (error) {
           server.config.logger.error(`[model-preview] ${error?.stack ?? error}`);
           fail(502, error instanceof Error ? error.message : String(error));
@@ -321,14 +247,14 @@ export function modelPreviewPlugin() {
   };
 }
 
-/** 只在本地用的预览代码，不能进正式构建 */
-const LOCAL_ONLY = /\/src\/modules\/items\/ui\/(preview\/|tabs\/PreviewTab\.vue)/;
+/** 天体的精细预览和星系内地图的低精度模型靠开发服务器解码，不能进正式构建 */
+const LOCAL_ONLY = /\/src\/modules\/items\/ui\/(preview\/(body|simple)\/|tabs\/BodyPreviewTab\.vue)/;
 
 export const previewModules = (ids) =>
   ids.filter((id) => LOCAL_ONLY.test(id.replaceAll('\\', '/')));
 
 /**
- * 正式构建里出现预览代码就让构建失败。
+ * 正式构建里出现只在本地用的代码就让构建失败。
  * @returns {import('vite').Plugin}
  */
 export function modelPreviewGuard() {
@@ -340,7 +266,7 @@ export function modelPreviewGuard() {
         file.type === 'chunk' ? previewModules(file.moduleIds) : [],
       );
       if (found.length > 0) {
-        this.error(`3D 预览只在本地用，不能进正式构建：${found.join(', ')}`);
+        this.error(`这些 3D 预览代码只在本地用，不能进正式构建：${found.join(', ')}`);
       }
     },
   };

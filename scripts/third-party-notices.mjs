@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const LICENSE_FILE = /^(licen[cs]e|copying|notice|unlicense|copyright)/i;
+const LICENSE_FILE = /^(licen[cs]e|copying|notice|unlicense|copyright|third-party-notices)/i;
 
 /** 模块路径所在的 npm 包目录；不在 node_modules 里（本项目代码、虚拟模块）返回 undefined */
 export const npmPackageDir = (moduleId) => {
@@ -20,11 +20,20 @@ export const npmPackageDir = (moduleId) => {
   return /^(.*\/node_modules\/(?:@[^/]+\/)?[^/]+)(?:\/|$)/.exec(path)?.[1];
 };
 
-const licenseTexts = (dir) =>
+const textsIn = (dir) =>
   readdirSync(dir)
     .filter((name) => LICENSE_FILE.test(name) && statSync(join(dir, name)).isFile())
     .sort()
     .map((name) => readFileSync(join(dir, name), 'utf8').trim());
+
+/** 有的包把移植来的各部分的声明另放在 `format-notices/<名称>/` 里 */
+const licenseTexts = (dir) => {
+  const more = join(dir, 'format-notices');
+  const parts = existsSync(more)
+    ? readdirSync(more, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+    : [];
+  return [dir, ...parts.map(({ name }) => join(more, name))].flatMap(textsIn);
+};
 
 export const formatNotices = (title, packages) => {
   const rule = '='.repeat(72);

@@ -58,6 +58,11 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
     mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),
     mapRegions: () => lines(1, () => ({ regionID: 10000001 })),
+    graphics: () => lines(1, () => ({ graphicID: 1, sofHullName: 'h', sofFactionName: 'f', sofRaceName: 'r' })),
+    skins: () => lines(1, () => ({ skinID: 1, skinMaterialID: 1, types: [1], visibleTranquility: true })),
+    skinLicenses: () => lines(1, () => ({ licenseTypeID: 2, skinID: 1 })),
+    skinMaterials: () => lines(1, () => ({ skinMaterialID: 1, materialSetID: 1, displayName: { en: 'S' } })),
+    graphicMaterialSets: () => lines(1, () => ({ materialSetID: 1, sofFactionName: 'f' })),
     dynamicItemAttributes: () => lines(1, () => ({ typeID: 1, inputOutputMapping: [] })),
     races: () => lines(1, () => ({ raceID: 1, name: { en: 'Caldari' }, skills: {} })),
     blueprints: () =>

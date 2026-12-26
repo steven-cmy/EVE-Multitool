@@ -9,7 +9,9 @@ The material listed below is NOT covered by that license. Each item keeps its ow
 terms, and nothing in this project grants any right to it.
 
 1. CCP materials and data
-   EVE Online trademarks, images, icons (including public/ui-icons/,
+   EVE Online trademarks, 3D models, textures and effects (shown in the 3D
+   preview, passed on by the server from CCP's resource server; none are stored
+   in this repository), images, icons (including public/ui-icons/,
    src/core/modules/toolIcons/, src/modules/fitting/ui/clientArt/ and public/images/), screenshots and game data
    (including data derived from the EVE Static Data Export and the fitting data
    from @eveshipfit/sde) belong to CCP hf. and are used under the
@@ -86,7 +88,14 @@ terms, and nothing in this project grants any right to it.
    eos/saveddata/targetProfile.py (GNU Lesser General Public License, as above).
    Those parts are used here under the GNU General Public License, version 3.
 
-8. Third-party libraries
+8. Carbon engine (trinity)
+   How the 3D preview puts models together and reads effects
+   (scripts/model-preview/ and src/modules/items/ui/preview/) follows the rules in
+   https://github.com/carbonengine/trinity , MIT License (same terms as printed in
+   item 4), Copyright (c) 2026 Fenris Creations. Client files are decoded with
+   https://github.com/carbonenginejs/runtime .
+
+9. Third-party libraries
    Libraries bundled into the builds keep their own licenses. The builds carry
    them in third-party-notices.txt (web pages) or THIRD-PARTY-NOTICES*.txt
    (server image and helper app).

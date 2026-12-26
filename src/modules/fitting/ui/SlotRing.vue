@@ -10,7 +10,7 @@
   >
     <component
       :is="ShipStage"
-      v-if="ShipStage && modelOn"
+      v-if="modelOn"
       class="ring-model"
       :style="modelStyle"
       :ship="fit.ship.type_id"
@@ -280,7 +280,7 @@
     </button>
 
     <button
-      v-if="ShipStage"
+      v-if="modelsAvailable()"
       type="button"
       class="ring-model-toggle"
       :class="{ 'is-on': modelOn }"
@@ -306,6 +306,7 @@ import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, itemsOf, type RackKind } from '@/modules/fitting/domain/model';
 import { useRingModel } from '@/modules/fitting/ui/useRingModel';
+import { modelsAvailable } from '@/core/backend/models';
 import { ShipStage, type Stance } from '@/modules/items';
 import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
@@ -586,8 +587,8 @@ const renderUrl = computed(() => {
   }
 });
 
-/* ---------- 圆盘里的 3D 舰船（只在开发环境有） ---------- */
-const modelOn = useRingModel(Boolean(ShipStage));
+/* ---------- 圆盘里的 3D 舰船 ---------- */
+const modelOn = useRingModel(modelsAvailable);
 /** 画出来以后收起圆盘底色 */
 const modelReady = ref(false);
 /** 这艘船没有模型，照旧显示渲染图 */

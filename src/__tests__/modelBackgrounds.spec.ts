@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { backdropOf, previewSky } from '../../scripts/model-preview/backdrop.mjs';
-import { buildSkies } from '../../scripts/model-preview/skies.mjs';
+import { buildSkies, skyNames } from '../../scripts/model-preview/skies.mjs';
 
 describe('3D 预览的默认背景', () => {
   it('从预览场景里读出用哪张星云', () => {
@@ -67,7 +67,7 @@ describe('天空盒清单', () => {
       path('universe/ah1_cube'),
       'res:/dx9/scene/universe/m01_cube.dds',
     ],
-    {
+    skyNames({
       graphics: [
         { graphicID: 1, graphicFile: 'res:/dx9/scene/Universe/m01_cube.red' },
         { graphicID: 2 },
@@ -77,7 +77,7 @@ describe('天空盒清单', () => {
         { nebulaID: 1, name: { en: 'Metropolis', zh: '美特伯里斯' } },
         { nebulaID: 2, name: { en: 'Nowhere' } },
       ],
-    },
+    }),
   );
 
   it('只收低清版，按星域、虫洞、其他排', () => {

@@ -125,6 +125,7 @@ Docker 构建过程中会自行生成 SDE 索引，因此需要能访问外网�
 | `EVE_SSO_CLIENT_ID` | EVE SSO 的 `client_id`（公开值；回调地址始终是 `https://<你的域名>/sso/callback`） | `VITE_EVE_ESI_CLIENT_ID` |
 | `EVE_STATUS_URL` | 页脚的状态页链接 | `VITE_STATUS_URL` |
 | `EVE_BACKEND_BASE` | 后端地址，不带结尾斜杠 | `VITE_BACKEND_BASE` |
+| `EVE_MODEL_PREVIEW` | 填 `none` 关掉 3D 预览；不设时后端启用了 `models` 模块就有 | `VITE_MODEL_PREVIEW` |
 | `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | 物品图标服务 | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
 
 ```bash
@@ -195,28 +196,25 @@ npm run dev
 
 `npm run dev` 和 `npm run build` 会先把装配引擎数据复制到 `public/esf/`（`npm run esf:data`）。
 
-#### 3D 模型预览（实验，只在本地）
+#### 3D 模型预览
 
-物品浏览器里的“预览”标签，支持全部舰船（三级战略巡洋舰可以换子系统）、子系统、涂装许可证、无人机、铁骑舰载机、扫描探针、可部署设备、母星和玩家建筑、星门和 NPC 空间站，以及炮台、发射器这类装在船身外面的装备，和有弹体的导弹、炸弹（装备和弹药的背景是客户端里展示装备的网格地面）。文件超过 20 MB 的先显示大小，点了再下载。先安装解码库（约 126 MB，不进主依赖），再启动开发服务器：
+物品浏览器里的“预览”标签，支持全部舰船（三级战略巡洋舰可以换子系统）、子系统、涂装许可证、无人机、铁骑舰载机、扫描探针、可部署设备、母星和玩家建筑、星门和 NPC 空间站，以及炮台、发射器这类装在船身外面的装备，和有弹体的导弹、炸弹（装备和弹药的背景是客户端里展示装备的网格地面）。文件超过 20 MB 的先显示大小，点了再下载。
 
-```sh
-npm ci --prefix scripts/model-preview
-npm run dev
-```
+正式站要后端启用 `models` 模块才有，部署见[部署文档](deploy/docker/README.md#3d-预览modules-里加-models)。`npm run dev` 时由开发服务器转发文件，不用另外起后端。
 
-星系内地图放大后，空间站、星门和小行星带用客户端里的低精度模型和基础贴图，恒星、行星和卫星是一个球加客户端的贴图（最大 1024 像素）；没装解码库、没下载完、读不到或模型太大时显示图标，天体显示单色的球。
+下面两项只在本地开发时有，不进正式构建：星系内地图放大后，空间站、星门和小行星带用客户端里的低精度模型和基础贴图，恒星、行星和卫星是一个球加客户端的贴图（最大 1024 像素）；没下载完、读不到或模型太大时显示图标，天体显示单色的球。
 
 “动画”菜单里是模型自带的动画：飞行（停靠、静止、航行、跃迁），形态（战术驱逐舰的三种模式，攻城类舰船的展开，三神裔舰船的攻击，可部署设备的启动，装备的收起、展开、开火和装填），以及航母的机库门。只列出这个模型有的。弹道、命中和爆炸不做。
 
 导弹和炸弹像游戏里预览弹药那样竖放在地面上，没有火焰和飞行。圣甲虫突破者座舱、炸弹和重型导弹有完整的模型；巡航导弹、鱼雷和它们的超大型版本用发射器里装着的那一枚，没有藏在发射器里的尾段；其余的客户端里没有找到，用重型导弹的模型按配方里的长度和粗细缩放。
 
-装配界面的圆环中心也显示 3D 舰船：外形跟着已装的子系统和战术驱逐舰的模式变，高槽里的炮台、发射器按槽位装在船身上，可以旋转和缩放。圆环右下角的“3D”按钮开关，记在本机；触屏设备默认关。
+装配界面的圆环中心也显示 3D 舰船：外形跟着已装的子系统和战术驱逐舰的模式变，高槽里的炮台、发射器按槽位装在船身上，可以旋转和缩放。圆环右下角的“3D”按钮开关，默认关，记在本机。
 
-恒星、虫洞效应、行星和卫星也有精细预览：在物品页的“预览”标签，或在星系内地图选中后点“预览”。行星和卫星每颗不同，物品页只显示一个示例。恒星带镜头光晕，右键拖动把恒星挪开就能看到它跟着变。贴图和参数来自客户端，着色器是按参数自己写的，和游戏里不会完全一样。
+恒星、虫洞效应、行星和卫星也有精细预览（同样只在本地开发时有）：在物品页的“预览”标签，或在星系内地图选中后点“预览”。行星和卫星每颗不同，物品页只显示一个示例。恒星带镜头光晕，右键拖动把恒星挪开就能看到它跟着变。贴图和参数来自客户端，着色器是按参数自己写的，和游戏里不会完全一样。
 
 `node scripts/model-preview/check.mjs .tmp-build/model-cache --skins --parts` 逐个检查模型、涂装和子系统组合能不能载入，列出失败的和客户端里缺的文件。
 
-没装解码库时不显示“预览”标签。舰船和建筑等的模型在浏览器里解码（Web Worker），探照灯、光雾、尾焰、粒子和表面细节按配方画，着色器是自己写的，天体和星系内地图的低精度模型还由开发服务器解码。文件都由开发服务器从 CCP 资源服务器转发，下载地址写在 `src/modules/items/ui/preview/source.ts`；涂装的清单来自 SDE，一周更新一次，都缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。正式构建里没有这个功能，混进去会让构建失败。
+哪些物品有模型、用哪几份配方和涂装写在 `model-types.json` 和 `model-recipes.json`，和其他 SDE 索引一起生成（`scripts/modelLists.mjs`）。模型在浏览器里解码（Web Worker，解码库 `@carbonenginejs/runtime` 打开预览时才下载），探照灯、光雾、尾焰、粒子和表面细节按配方画，着色器是自己写的。天体和星系内地图的低精度模型由开发服务器解码，这部分代码混进正式构建会让构建失败。开发服务器下载的文件缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。
 
 ### 生产构建
 
@@ -315,7 +313,7 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 
 数据与服务：
 
-- **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）、官方图片服务，以及官网的海盗入侵数据（星图，后端使用）
+- **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）、官方图片服务，客户端的模型、贴图和特效（3D 预览，后端转发），以及官网的海盗入侵数据（星图，后端使用）
 - [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图、虫洞）
 - [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用），公开建筑列表（星图直接读取）
 - [EveWho](https://evewho.com/)：军团加入与离开记录、成员名单（角色情报）
@@ -327,6 +325,7 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 - [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle）：界面图标，以及后端生成物品图标用的生成器（随仓库附带，许可见 `server/vendor/turtletools/LICENSE.md`）
 - [go-evepraisal](https://github.com/evepraisal/go-evepraisal)：估价粘贴格式的部分解析规则与测试样例移植自该项目（MIT License, Copyright (c) 2017 Kevin McDonald）
 - [Tripwire](https://bitbucket.org/daimian/tripwire)：虫洞工具的固定洞与虫洞来源资料（MIT License）
+- [CarbonEngineJS](https://github.com/carbonenginejs/runtime)：读取客户端模型文件的解码库；3D 预览怎样拼模型、读特效参照 [carbonengine/trinity](https://github.com/carbonengine/trinity)（MIT License）
 - [pyfa](https://github.com/pyfa-org/Pyfa)：装配计算结果的对照参考
 - [TradingView Lightweight Charts™](https://www.tradingview.com/)：价格图表（Apache 2.0；Copyright (c) 2025 TradingView, Inc.）
 - [Vue](https://vuejs.org/)、[Vite](https://vite.dev/)、[Naive UI](https://www.naiveui.com/)、[Pinia](https://pinia.vuejs.org/)、[Vue I18n](https://vue-i18n.intlify.dev/)、[Dexie](https://dexie.org/)、[three.js](https://threejs.org/)、[Tabler Icons](https://tabler.io/icons)；后端与小程序使用 [Tokio](https://tokio.rs/) / [axum](https://github.com/tokio-rs/axum) 等 Rust 库

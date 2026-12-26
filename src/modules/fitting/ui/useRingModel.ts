@@ -1,20 +1,20 @@
-import { ref, watch, type Ref } from 'vue';
+import { computed, ref, watch, type WritableComputedRef } from 'vue';
 
 export const RING_MODEL_KEY = 'fitting-ring-model';
 
-/** 圆环中心要不要显示 3D 舰船，记在本机。触屏设备默认不开，点了才下载 */
-export function useRingModel(available: boolean): Ref<boolean> {
-  const initial = (): boolean => {
-    if (!available) return false;
+/**
+ * 圆环中心要不要显示 3D 舰船，记在本机。默认不开：模型有几 MB 到几十 MB，点了才下载
+ * @param available 现在能不能用；不能用时一直是关的，不影响记住的选择
+ */
+export function useRingModel(available: () => boolean): WritableComputedRef<boolean> {
+  const saved = (): boolean => {
     try {
-      const saved = localStorage.getItem(RING_MODEL_KEY);
-      if (saved) return saved === 'on';
+      return localStorage.getItem(RING_MODEL_KEY) === 'on';
     } catch {
-      // 存储不可用：用默认值
+      return false;
     }
-    return !window.matchMedia('(pointer: coarse)').matches;
   };
-  const on = ref(initial());
+  const on = ref(saved());
   watch(on, (value) => {
     try {
       localStorage.setItem(RING_MODEL_KEY, value ? 'on' : 'off');
@@ -22,5 +22,8 @@ export function useRingModel(available: boolean): Ref<boolean> {
       // 存储不可用时只在这一页有效
     }
   });
-  return on;
+  return computed({
+    get: () => available() && on.value,
+    set: (value) => (on.value = value),
+  });
 }

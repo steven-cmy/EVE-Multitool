@@ -1,4 +1,4 @@
-import { readonly, ref } from 'vue';
+import { readonly, ref, watch } from 'vue';
 import { backendBaseConfig } from '@/core/runtimeConfig';
 import type { components } from './schema';
 
@@ -70,6 +70,18 @@ export async function probeBackend(fetchImpl: FetchLike = fetch as unknown as Fe
   }
   return stateRef.value;
 }
+
+/** 等正在进行的探测有结果；没在探测时马上返回 */
+export const backendSettled = (): Promise<void> =>
+  new Promise((resolve) => {
+    if (stateRef.value !== 'checking') return resolve();
+    const stop = watch(stateRef, (state) => {
+      if (state !== 'checking') {
+        stop();
+        resolve();
+      }
+    });
+  });
 
 /** 启动时探测一次，之后每次回到标签页且距上次超过一分钟再探测 */
 export function startBackendProbe(): void {

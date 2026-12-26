@@ -1,7 +1,7 @@
 /** 从开发服务器读恒星、行星、卫星的配方、网格和贴图（见 scripts/model-preview/bodies.mjs） */
 import type { Flare } from '../../../../../../scripts/model-preview/flares.mjs';
-import type { DdsImage } from '../dds';
-import { loadMesh, loadTexture } from '../modelApi';
+import { parseDds, type DdsImage } from '../dds';
+import { loadMesh } from '../modelApi';
 import { request } from '../source';
 
 /** 天体的一层：一个网格分区和它的着色器 */
@@ -47,8 +47,13 @@ export interface BodyLook {
   seed?: number;
 }
 
-/** 贴图最大多大；行星的原图有 4096，占显存太多 */
+/** 贴图最大多大；行星的原图有 4096，占显存太多，由开发服务器去掉更大的几级 */
 const MAX_TEXTURE = 2048;
+
+const loadTexture = async (path: string, signal?: AbortSignal): Promise<DdsImage> => {
+  const url = `/__model/file?path=${encodeURIComponent(path)}&max=${MAX_TEXTURE}`;
+  return parseDds(await (await request(url, signal)).arrayBuffer());
+};
 
 export interface BodyData {
   recipe: BodyRecipe;
@@ -95,7 +100,7 @@ export async function loadBody(
         ...[...layers, ...(flare?.parts ?? [])].flatMap(({ maps }) => Object.values(maps)),
         ...(recipe.heights ?? []).filter((path) => path !== null),
       ],
-      (path) => loadTexture(path, signal, MAX_TEXTURE),
+      (path) => loadTexture(path, signal),
     ),
   ]);
   return { recipe, meshes, textures };

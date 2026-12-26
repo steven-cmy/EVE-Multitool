@@ -2,10 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildModels } from '../../scripts/model-preview/models.mjs';
 import { mergeHulls } from '../../scripts/model-preview/recipe.mjs';
+import { turretFile } from '../../scripts/model-preview/models.mjs';
 import {
   mountsOf,
   turretArea,
-  turretFile,
   turretMaterials,
 } from '../../scripts/model-preview/turrets.mjs';
 

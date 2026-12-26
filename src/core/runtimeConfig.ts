@@ -11,6 +11,7 @@ export interface RuntimeConfig {
   backendBase?: string;
   iconServiceBase?: string;
   iconServiceFallbackBase?: string;
+  modelPreview?: string;
 }
 
 declare global {
@@ -58,6 +59,11 @@ export const statusUrl = (): string => {
 
 /** 后端地址（不带结尾斜杠）；空串表示不使用后端 */
 export const backendBaseConfig = (): string => url('backendBase', import.meta.env.VITE_BACKEND_BASE);
+
+/** 网站要不要 3D 预览；写 `none` 就整个关掉 */
+export const modelPreviewEnabled = (): boolean =>
+  (runtimeValue('modelPreview') ?? import.meta.env.VITE_MODEL_PREVIEW ?? '').trim().toLowerCase() !==
+  DISABLED;
 
 export const iconServiceBase = (): string => url('iconServiceBase', import.meta.env.VITE_ICON_SERVICE_BASE);
 
