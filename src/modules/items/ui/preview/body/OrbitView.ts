@@ -2,7 +2,15 @@
  * 围着原点看的 3D 画面：左键旋转、滚轮缩放（向下滚是放大）、双击复位、方向键和加减号。
  * 手感和舰船预览一致。画面一直在动时每秒约 30 帧，看不见画布时停下。
  */
-import { MathUtils, PerspectiveCamera, Scene, Spherical, Vector3, WebGLRenderer } from 'three';
+import {
+  MathUtils,
+  PerspectiveCamera,
+  Scene,
+  Spherical,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
@@ -20,6 +28,8 @@ export interface OrbitLimits {
   distance: [number, number];
   /** 从默认角度最多转开多少弧度；不写就随便转 */
   swing?: number;
+  /** 右键拖动能不能挪画面 */
+  slide?: boolean;
 }
 
 export abstract class OrbitView {
@@ -38,6 +48,9 @@ export abstract class OrbitView {
   private readonly seen: IntersectionObserver;
   private turn?: { from: Spherical; to: Spherical; start: number };
   private wheelSpeed = 0;
+  /** 右键拖动把画面挪开多少（半个画面是 1）；恒星离开中心，光晕才会跟着变 */
+  private readonly shift = new Vector2();
+  private grabbed?: { x: number; y: number };
   private visible = true;
   private stale = true;
   private frame = 0;
@@ -71,6 +84,11 @@ export abstract class OrbitView {
     host.addEventListener('wheel', this.wheel, { capture: true, passive: false });
     host.addEventListener('pointerdown', this.press, { capture: true });
     host.addEventListener('keydown', this.keyDown);
+    canvas.addEventListener('pointerdown', this.grab);
+    canvas.addEventListener('pointermove', this.slide);
+    canvas.addEventListener('pointerup', this.drop);
+    canvas.addEventListener('pointercancel', this.drop);
+    canvas.addEventListener('contextmenu', this.noMenu);
     this.detach = attachMapPointer(canvas, {
       click: () => {},
       doubleClick: () => this.home(),
@@ -111,6 +129,7 @@ export abstract class OrbitView {
   protected prepare(): void {}
 
   home(): void {
+    this.moveTo(0, 0);
     this.spin.stop();
     this.glide.stop();
     const to = this.homeView();
@@ -170,6 +189,38 @@ export abstract class OrbitView {
     this.invalidate();
   };
 
+  private readonly noMenu = (event: Event): void => event.preventDefault();
+  private readonly grab = (event: PointerEvent): void => {
+    if (event.button !== 2 || !this.limits.slide) return;
+    this.grabbed = { x: event.clientX, y: event.clientY };
+    this.renderer.domElement.setPointerCapture(event.pointerId);
+  };
+  private readonly slide = (event: PointerEvent): void => {
+    if (!this.grabbed) return;
+    const { clientWidth, clientHeight } = this.host;
+    const move = (now: number, before: number, size: number) => ((now - before) / size) * 2;
+    this.moveTo(
+      this.shift.x + move(event.clientX, this.grabbed.x, clientWidth),
+      this.shift.y - move(event.clientY, this.grabbed.y, clientHeight),
+    );
+    this.grabbed = { x: event.clientX, y: event.clientY };
+  };
+  private readonly drop = (): void => (this.grabbed = undefined);
+
+  protected moveTo(x: number, y: number): void {
+    this.shift.set(MathUtils.clamp(x, -1.4, 1.4), MathUtils.clamp(y, -1.4, 1.4));
+    this.project();
+    this.invalidate();
+  }
+
+  private project(): void {
+    const { camera, shift } = this;
+    camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[8]! -= shift.x;
+    camera.projectionMatrix.elements[9]! -= shift.y;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  }
+
   private readonly press = (): void => {
     this.glide.stop();
     this.spin.hold(this.angles(), performance.now());
@@ -195,7 +246,7 @@ export abstract class OrbitView {
     if (clientWidth === 0 || clientHeight === 0) return;
     const before = Math.min(1, this.camera.aspect);
     this.camera.aspect = clientWidth / clientHeight;
-    this.camera.updateProjectionMatrix();
+    this.project();
     this.renderer.setSize(clientWidth, clientHeight);
     this.resized(clientWidth, clientHeight);
     // 进出全屏后宽窄变了，天体占的宽度不变

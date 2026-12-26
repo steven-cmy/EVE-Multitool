@@ -88,9 +88,9 @@ export function decodeEffectMesh(body, index) {
       ...starts.flatMap((start, i) => [start, (starts[i + 1] ?? triangles) - start]),
     ),
     Float32Array.from(position),
-    normal ? Float32Array.from(normal) : new Float32Array(vertices * 3),
+    normal?.length ? Float32Array.from(normal) : new Float32Array(vertices * 3),
     withSide(vertices, normal, tangent, binormal),
-    texcoord0 ? Float32Array.from(texcoord0) : new Float32Array(vertices * 2),
+    texcoord0?.length ? Float32Array.from(texcoord0) : new Float32Array(vertices * 2),
     Uint32Array.from(mesh.indexBuffer),
   ];
   return Buffer.concat(parts.map((p) => Buffer.from(p.buffer, p.byteOffset, p.byteLength)));

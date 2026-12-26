@@ -2,6 +2,7 @@
 import {
   ACESFilmicToneMapping,
   HalfFloatType,
+  MathUtils,
   Matrix4,
   Mesh,
   Quaternion,
@@ -19,6 +20,7 @@ import { makeTexture, missingExtension } from '../textures';
 import { UnsupportedError } from '../unsupported';
 import { type BodyData, type BodyLayer, meshOf } from './bodyApi';
 import { OrbitView } from './OrbitView';
+import { FlareSprites, flareSize } from './flare';
 import { BLACK, type LayerContext, levelsOf, WHITE } from './shading';
 import { HALO, STAR_SHADERS } from './star';
 
@@ -27,6 +29,9 @@ const DEG = Math.PI / 180;
 /** 画不画这一层；黑洞外面那层是给画面扭曲用的，没有扭曲时只是一片红 */
 export const draws = ({ shader, group }: BodyLayer): boolean =>
   shader in STAR_SHADERS && group !== 'Wobbler';
+
+/** 预览里的 1 是多少 AU；恒星的半径画成 0.5，按 50 万公里算 */
+const AU = 0.0067;
 
 /** 离镜头这么近的（客户端的坐标）是包着镜头的底色 */
 const NEARBY = 1000;
@@ -47,9 +52,10 @@ const skyFrame = (center: Vector3): Matrix4 => {
 export class BodyScene extends OrbitView {
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
-  /** 正对镜头的 */
+  private flare?: FlareSprites;
   /** 画在天空里的底色，一直包着镜头 */
   private readonly around: Mesh[] = [];
+  /** 正对镜头的 */
   private readonly facing: { mesh: Mesh; at: Matrix4; inner: Matrix4 }[] = [];
 
   constructor(host: HTMLElement, data: BodyData, onLost: () => void) {
@@ -84,7 +90,8 @@ export class BodyScene extends OrbitView {
     this.build(data);
     this.start({
       home: new Spherical(3.1, 80 * DEG, 20 * DEG),
-      distance: [0.75, 12],
+      distance: [0.75, 40],
+      slide: true,
     });
   }
 
@@ -102,6 +109,12 @@ export class BodyScene extends OrbitView {
         return texture;
       },
     };
+    if (recipe.flare) {
+      const { flare } = recipe;
+      const white = (path: string | undefined) => context.texture(path, 'white');
+      this.flare = new FlareSprites(flare, meshes.get(`${flare.geometry}#0`)!, white);
+      this.scene.add(...this.flare.meshes);
+    }
     const ramp = recipe.layers.find(({ shader }) => shader === 'suncorona')?.maps.ColorRampMap;
     recipe.layers.forEach((layer, i) => {
       const { shader } = layer;
@@ -151,6 +164,13 @@ export class BodyScene extends OrbitView {
   }
 
   protected override prepare(): void {
+    if (this.flare) {
+      const away = this.camera.position.length();
+      // 游戏里很少贴着恒星看；近到占满画面时光晕会盖住表面，减弱
+      const share = MathUtils.smoothstep(away, 1.2, 16) * 0.9 + 0.1;
+      const direction = this.camera.position.clone().negate().normalize();
+      this.flare.update(this.camera, direction, flareSize(away * AU), share);
+    }
     for (const mesh of this.around) mesh.matrix.setPosition(this.camera.position);
     const place = new Vector3();
     const size = new Vector3();
