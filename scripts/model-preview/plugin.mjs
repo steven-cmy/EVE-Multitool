@@ -20,6 +20,7 @@ import { bodyFile, isSkyBound, layersOf } from './bodies.mjs';
 import { createResources } from './resources.mjs';
 import { loadTables } from './sde.mjs';
 import { ballFile, ballOf, shrinkDds } from './balls.mjs';
+import { flareFile, flareOf } from './flares.mjs';
 import { buildSimple } from './simple.mjs';
 import { buildSkies } from './skies.mjs';
 import { buildSkins, lookOf, SKIN_TABLES } from './skins.mjs';
@@ -94,6 +95,13 @@ export async function createModels(cacheDir) {
     const map = pattern && ballFile((await graphicOf(pattern))?.graphicFile);
     return ballOf(decodeBlack(body), map);
   };
+  /** 恒星的镜头光晕 */
+  const getFlare = async (sunFile) => {
+    const file = flareFile(sunFile);
+    if (!file || !(await resources.has(file))) return undefined;
+    const { decodeBlack } = await import(DECODER);
+    return flareOf(decodeBlack(await need(file)));
+  };
   /** 天体的配方；不是天体的返回 undefined */
   const getBody = async (graphicID) => {
     const file = bodyFile((await graphicOf(graphicID))?.graphicFile);
@@ -108,7 +116,8 @@ export async function createModels(cacheDir) {
         if (!(await resources.has(path))) delete maps[name];
       }
     }
-    return { skyBound: isSkyBound(tree), layers };
+    const flare = await getFlare(file);
+    return { skyBound: isSkyBound(tree), layers, ...(flare && { flare }) };
   };
 
   return {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bodyFile, isSkyBound, layersOf } from '../../scripts/model-preview/bodies.mjs';
+import { flareFile, flareOf } from '../../scripts/model-preview/flares.mjs';
 import { parseDds } from '@/modules/items/ui/preview/dds';
+import { curveAt, curveInputs, flareSize } from '@/modules/items/ui/preview/body/flare';
 import { levelsOf, rampGain } from '@/modules/items/ui/preview/body/shading';
 
 const mesh = (list: string, shader: string, extra = {}) => ({
@@ -90,5 +92,81 @@ describe('颜色条', () => {
     const { format, mipmaps } = parseDds(buffer);
     expect(format).toBe('rgba8');
     expect([...mipmaps[0]!.data]).toEqual([128, 255, 0, 255]);
+  });
+});
+
+describe('恒星的镜头光晕', () => {
+  it('按恒星外形的名字找光晕', () => {
+    const of = (name: string) => flareFile(`res:/dx9/model/celestial/sun/${name}.red`);
+    expect(of('sun_yellow_small_01b')).toBe('res:/fisfx/lensflare/yellow_small.black');
+    expect(of('sun_blue_kspace_triglavian_01a')).toBe(
+      'res:/fisfx/lensflare/sun_kspace_triglavian_01a_fromblue.black',
+    );
+    expect(flareFile('res:/dx9/model/worldobject/planet/moon.red')).toBeUndefined();
+  });
+
+  it('把曲线接到它改的那个参数上，跳过镜头污渍', () => {
+    const effect = (file: string, extra = {}) => ({
+      effectFilePath: `res:/x/${file}.fx`,
+      resources: [{ name: 'TexMap', resourcePath: 'res:/A/Halo.dds' }],
+      ...extra,
+    });
+    const flare = flareOf({
+      mesh: {
+        geometryResPath: 'res:/A/Flare.gr2',
+        additiveAreas: [
+          { name: 'Grime', index: 1, effect: effect('LensGrime') },
+          {
+            name: 'Halo',
+            index: 4,
+            effect: effect('LensFlare', {
+              parameters: [{ name: 'Intensity', value: [2, 0, 1, 0], _id: 7 }],
+            }),
+          },
+        ],
+      },
+      distanceToEdgeCurves: [
+        { _id: 9, keys: [{ time: 0, value: 1, interpolation: 1 }] },
+        { _id: 10, keys: [{ time: 0, value: 1, interpolation: 1 }] },
+      ],
+      bindings: [
+        {
+          sourceObject: { _ref: 9 },
+          destinationObject: { _ref: 7 },
+          destinationAttribute: 'value.y',
+        },
+      ],
+    });
+    expect(flare).toEqual({
+      geometry: 'res:/a/flare.gr2',
+      parts: [
+        {
+          name: 'Halo',
+          area: 4,
+          params: { Intensity: [2, 0, 1, 0] },
+          maps: { TexMap: 'res:/a/halo.dds' },
+        },
+      ],
+      curves: [
+        { by: 'edge', keys: [[0, 1, 0, 0, 1]], targets: [{ part: 0, param: 'Intensity', at: 1 }] },
+      ],
+    });
+  });
+
+  it('曲线：两头不变，中间按直线、曲线或不变', () => {
+    expect(curveAt([], 1)).toBe(0);
+    const keys = (kind: number): [number, number, number, number, number][] => [
+      [0, 0, 0, 0, kind],
+      [2, 4, 0, 0, kind],
+    ];
+    expect([-1, 0.5, 9].map((at) => curveAt(keys(1), at))).toEqual([0, 1, 4]);
+    expect(curveAt(keys(2), 0.5)).toBeCloseTo(0.625);
+    expect(curveAt(keys(0), 1.9)).toBe(0);
+  });
+
+  it('按恒星在屏幕上的位置取值，越远越小', () => {
+    expect(curveInputs(0.6, -0.8)).toMatchObject({ edge: 0.8, center: 1, x: 10.6, y: 9.2 });
+    expect(flareSize(0)).toBeCloseTo(1.5, 1);
+    expect(flareSize(30)).toBeLessThan(flareSize(1));
   });
 });

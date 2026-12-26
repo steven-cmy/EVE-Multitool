@@ -1,4 +1,5 @@
 /** 从开发服务器读恒星、行星、卫星的配方、网格和贴图（见 scripts/model-preview/bodies.mjs） */
+import type { Flare } from '../../../../../../scripts/model-preview/flares.mjs';
 import type { DdsImage } from '../dds';
 import { loadTexture, request } from '../modelApi';
 
@@ -26,6 +27,8 @@ export interface BodyRecipe {
   /** 画在天空里的，只能从固定的方向看 */
   skyBound: boolean;
   layers: BodyLayer[];
+  /** 恒星的镜头光晕 */
+  flare?: Flare;
 }
 
 export interface BodyData {
@@ -55,15 +58,15 @@ export async function loadBody(
     await request(`/__model/body.json?graphic=${graphicID}`, signal)
   ).json()) as BodyRecipe;
   recipe.layers = recipe.layers.filter(draws);
-  const { layers } = recipe;
+  const { layers, flare } = recipe;
   const [meshes, textures] = await Promise.all([
-    each(layers.map(meshOf), async (key) => {
+    each([...layers.map(meshOf), ...(flare ? [`${flare.geometry}#0`] : [])], async (key) => {
       const [path, index] = key.split('#');
       const url = `/__model/mesh?path=${encodeURIComponent(path!)}&index=${index}`;
       return (await request(url, signal)).arrayBuffer();
     }),
     each(
-      layers.flatMap(({ maps }) => Object.values(maps)),
+      [...layers, ...(flare?.parts ?? [])].flatMap(({ maps }) => Object.values(maps)),
       (path) => loadTexture(path, signal),
     ),
   ]);
