@@ -23,8 +23,10 @@ export interface PreviewSlot {
 }
 
 interface FitPreview {
-  stats: FitStats;
+  stats?: FitStats;
   slot?: PreviewSlot;
+  /** 装不上的原因；这时不预览属性 */
+  blocked?: string;
 }
 
 /** 装备（7）、子系统（32）和建筑装备（66）；弹药、无人机等不预览 */
@@ -39,18 +41,22 @@ export interface FitPreviewDeps {
   /** 选中的空槽：同类装备会装在这里 */
   target: Ref<{ kind: RackKind; index: number } | undefined>;
   slotKindOf: (typeID: number) => Promise<RackKind | undefined>;
-  /** 算不出来或这件装备不能装时没有结果；卸下不用检查能不能装 */
-  calculate: (candidate: Fit, placing: boolean) => Promise<FitStats | undefined>;
+  /** 引擎没就绪时没有结果；不能装时返回原因，卸下不用检查 */
+  calculate: (
+    candidate: Fit,
+    placing: boolean,
+  ) => Promise<{ stats: FitStats; blocked?: string } | undefined>;
+  noFreeSlot: (kind: RackKind) => string;
 }
 
 /** 悬停浏览器里的装备、或者拖动装备时，算一次装上（卸下）后的整套属性 */
 export function useFitPreview(deps: FitPreviewDeps) {
-  const { fit, stats, counts, target, slotKindOf, calculate } = deps;
+  const { fit, stats, counts, target, slotKindOf, calculate, noFreeSlot } = deps;
   const result = shallowRef<FitPreview>();
 
   const candidateFor = async (
     source: FitDrag,
-  ): Promise<{ fit: Fit; slot?: PreviewSlot } | undefined> => {
+  ): Promise<{ fit: Fit; slot?: PreviewSlot } | { blocked: string } | undefined> => {
     if (source.source === 'ring') {
       return source.fromKind === undefined || source.fromIndex === undefined
         ? undefined
@@ -71,7 +77,7 @@ export function useFitPreview(deps: FitPreviewDeps) {
         ? chosen.index
         : firstEmptyIndex(fit.value, kind, counts.value[kind]);
     if (index < 0) {
-      return undefined;
+      return { blocked: noFreeSlot(kind) };
     }
     const dogma = await getTypeDogma(source.typeID);
     // 服务模块只有在线和离线
@@ -88,8 +94,14 @@ export function useFitPreview(deps: FitPreviewDeps) {
     let next: FitPreview | undefined;
     try {
       const candidate = await candidateFor(source);
-      const after = candidate && (await calculate(candidate.fit, source.source !== 'ring'));
-      next = after && { stats: after, slot: candidate.slot };
+      if (candidate && 'blocked' in candidate) {
+        next = candidate;
+      } else if (candidate) {
+        const after = await calculate(candidate.fit, source.source !== 'ring');
+        next = after?.blocked
+          ? { blocked: after.blocked }
+          : after && { stats: after.stats, slot: candidate.slot };
+      }
     } catch {
       // 引擎没就绪或计算失败：不预览
     }
@@ -138,5 +150,6 @@ export function useFitPreview(deps: FitPreviewDeps) {
     gauges,
     previewStats: computed(() => result.value?.stats),
     previewSlot: computed(() => result.value?.slot),
+    previewBlocked: computed(() => result.value?.blocked),
   };
 }

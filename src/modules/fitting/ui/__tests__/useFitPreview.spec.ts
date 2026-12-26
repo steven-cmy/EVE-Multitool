@@ -28,18 +28,21 @@ const setup = () => {
     items: [{ slot: { type: 'medium', index: 0 }, type_id: 10, state: 'online', quantity: 1 }],
   } as unknown as Fit);
   // 每个装备占 30 CPU
-  const calculate = vi.fn<(candidate: Fit) => Promise<FitStats>>(async (candidate) =>
-    stats(candidate.items.length * 30),
+  const calculate = vi.fn(
+    async (candidate: Fit): Promise<{ stats: FitStats; blocked?: string }> => ({
+      stats: stats(candidate.items.length * 30),
+    }),
   );
-  const { gauges: preview, previewSlot } = useFitPreview({
+  const { gauges: preview, previewSlot, previewStats, previewBlocked } = useFitPreview({
     fit,
     stats: ref(stats(30)),
     counts: computed(() => ({ high: 0, medium: 3, low: 0, rig: 0, subsystem: 0, service: 0 })),
     target: ref(),
     slotKindOf: async () => 'medium',
     calculate,
+    noFreeSlot: () => '没有空位',
   });
-  return { preview, previewSlot, calculate };
+  return { fit, preview, previewSlot, previewStats, previewBlocked, calculate };
 };
 
 describe('拖拽预览', () => {
@@ -75,6 +78,32 @@ describe('拖拽预览', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(previewSlot.value).toBeUndefined();
     vi.useRealTimers();
+  });
+
+  it('没有空槽或不能装时只给原因，不预览属性', async () => {
+    const { fit, previewSlot, previewStats, previewBlocked, calculate } = setup();
+    calculate.mockResolvedValueOnce({ stats: stats(60), blocked: '挂点不够' });
+    startFitDrag({ source: 'outside', typeID: 11, categoryID: 7 });
+    await flushPromises();
+    expect([previewBlocked.value, previewSlot.value, previewStats.value]).toEqual([
+      '挂点不够',
+      undefined,
+      undefined,
+    ]);
+    endFitDrag();
+    fit.value = {
+      ...fit.value,
+      items: [0, 1, 2].map((index) => ({
+        slot: { type: 'medium', index },
+        type_id: 10,
+        state: 'online',
+      })),
+    } as unknown as Fit;
+    await flushPromises();
+    startFitDrag({ source: 'outside', typeID: 11, categoryID: 7 });
+    await flushPromises();
+    expect(previewBlocked.value).toBe('没有空位');
+    endFitDrag();
   });
 
   it('弹药不预览', async () => {

@@ -13,10 +13,7 @@
           >▸</span
         >
         <span class="stats-group-title">{{ group.title }}</span>
-        <span
-          class="stats-group-summary num"
-          :class="toneClass(group)"
-        >
+        <span class="stats-group-summary num" :class="toneClass(group)">
           {{ group.summary }}
         </span>
       </div>

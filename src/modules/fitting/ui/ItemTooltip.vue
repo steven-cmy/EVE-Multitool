@@ -27,10 +27,16 @@
     <div v-if="note" class="item-tip-note">{{ note }}</div>
 
     <div v-if="attrs.length > 0" class="item-tip-attrs">
-      <span v-for="attr in attrs" :key="attr.key" class="item-tip-attr">
-        <svg class="item-tip-glyph" viewBox="0 0 16 16" aria-hidden="true">
-          <path :d="GLYPHS[attr.kind] ?? GLYPHS.dot" />
-        </svg>
+      <span v-if="resources.length > 0" class="item-tip-attr is-resources">
+        <span v-for="attr in resources" :key="attr.key" class="item-tip-resource">
+          <img class="item-tip-icon" :src="attrIcon(attr)" alt="" />
+          <span class="item-tip-label is-hidden">{{ attr.label }}</span>
+          <b class="num">{{ attr.value }}</b>
+        </span>
+      </span>
+      <span v-for="attr in rest" :key="attr.key" class="item-tip-attr">
+        <img v-if="attrIcon(attr)" class="item-tip-icon" :src="attrIcon(attr)" alt="" />
+        <i v-else class="item-tip-icon is-none" aria-hidden="true"></i>
         <span class="item-tip-label">{{ attr.label }}</span>
         <b class="num">{{ attr.value }}</b>
       </span>
@@ -56,7 +62,9 @@ import {
 } from '@/core/sde';
 import { originalNames } from '@/core/sde/officialNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { buildTooltipRows, mutatedDogma, type TipRow } from './tooltipModel';
+import { getUiIconUrl } from '@/core/sde/uiIcon';
+import { clientArtUrl } from './clientArt';
+import { RESOURCE_ROWS, buildTooltipRows, mutatedDogma, type TipRow } from './tooltipModel';
 
 const props = defineProps<{
   typeID: number;
@@ -91,18 +99,12 @@ const attrs = ref<TipRow[]>([]);
 /** 物品详情页，新窗口打开 */
 const typeHref = computed(() => router.resolve({ name: 'types-showinfo', params: { typeid: props.typeID } }).href);
 
-/** 属性行左侧的线条小图标，按属性类别；没有对应类别的用圆点 */
-const GLYPHS: Record<string, string> = {
-  dot: 'M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z',
-  fit: 'M3 3h10v10H3zM6 6h4v4H6z',
-  power: 'M9 1 3 9h4l-1 6 7-9H9z',
-  range: 'M1 8h14M1 8l3-3M1 8l3 3M15 8l-3-3M15 8l-3 3',
-  damage: 'M2 14 13 3M9 3h4v4M3 10l3 3',
-  time: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM8 5v3.5l2.5 1.5',
-  cap: 'M3 5h9v6H3zM12 7h2v2h-2z',
-  hp: 'M8 2 2 4v4c0 3 2.5 5 6 6 3.5-1 6-3 6-6V4z',
-  speed: 'M2 11a6 6 0 0 1 12 0M8 11l3-4',
-};
+const resources = computed(() => attrs.value.filter((row) => RESOURCE_ROWS.has(row.key)));
+const rest = computed(() => attrs.value.filter((row) => !RESOURCE_ROWS.has(row.key)));
+
+/** 游戏里这个属性的图标；DPS 不是 SDE 属性，用装配窗口的火力图标 */
+const attrIcon = (row: TipRow): string | undefined =>
+  row.key === 'dps' ? clientArtUrl('turretdps') : getUiIconUrl(row.iconID);
 
 const chargeIcon = computed(() => {
   if (!props.chargeTypeID) {
@@ -182,7 +184,7 @@ watch(() => [props.typeID, props.chargeTypeID, props.mutation, lang.value, uiLan
 
 .item-tip {
   width: max-content;
-  max-width: min(360px, 86vw);
+  max-width: min(360px, 86vw, 100%);
   font-family: var(--font-ui);
   font-size: calc(var(--t-md) + 2px);
   color: #cfd8de;
@@ -265,15 +267,31 @@ watch(() => [props.typeID, props.chargeTypeID, props.mutation, lang.value, uiLan
   color: #a9b8c0;
 }
 
-.item-tip-glyph {
-  width: 20px;
-  height: 20px;
+.item-tip-icon {
+  width: 22px;
+  height: 22px;
   flex: none;
-  fill: none;
-  stroke: #9fb0ba;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
+  object-fit: contain;
+}
+
+.item-tip-attr.is-resources {
+  gap: 20px;
+}
+
+.item-tip-resource {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 只给读屏 */
+.item-tip-label.is-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .item-tip-label {

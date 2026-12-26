@@ -627,27 +627,26 @@
     },
     "heat": {
       "title": "Slot-Reihenfolge optimieren",
-      "hint": "Setzt nicht überhitzte Module und leere Slots zwischen die überhitzten, damit benachbarte Module weniger Hitzeschaden nehmen. Module werden nur innerhalb ihrer Slotreihe verschoben und behalten Munition und Status. Module mit hoher Priorität werden zuerst geschützt.",
+      "hint": "Setzt nicht überhitzte Module und leere Slots zwischen die überhitzten, damit benachbarte Module weniger Hitzeschaden nehmen. Module werden nur innerhalb ihrer Slotreihe verschoben und behalten Munition und Status. Überhitzte Module stehen nach Priorität sortiert, die obersten werden zuerst geschützt. Ohne eigene Sortierung gelten alle gleich.",
       "nothing": "Es gibt keine Module zum Umordnen.",
       "emptySlot": "Leerer Slot",
       "module": "Modul",
-      "overheat": "Überhitzen",
-      "priority": "Priorität",
       "slot": "Slot",
       "burnout": "Voraussichtlich ausgebrannt nach",
-      "burnoutHint": "Die Schätzung geht davon aus, dass alle markierten Module ohne Anfangshitze dauerhaft überhitzt werden. Im Spiel ist jeder Schadenswurf zufällig.",
+      "burnoutHint": "Die Schätzung geht davon aus, dass alle Module außerhalb von „Nicht überhitzt“ ohne Anfangshitze dauerhaft überhitzt werden. Im Spiel ist jeder Schadenswurf zufällig. Bei Waffengruppen zählt die Waffe, die zuerst ausbrennt.",
       "current": "Aktuell",
       "optimized": "Optimiert",
       "same": "Die aktuelle Reihenfolge ist bereits die beste.",
-      "cold": "Kein Modul ist zum Überhitzen markiert, daher muss nichts verschoben werden.",
+      "cold": "Kein Modul soll überhitzt werden, daher muss nichts verschoben werden.",
       "apply": "Anwenden",
       "applied": "Slot-Reihenfolge geändert. Das lässt sich rückgängig machen.",
-      "level": {
-        "high": "Hoch",
-        "normal": "Mittel",
-        "low": "Niedrig"
-      },
-      "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized})."
+      "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized}).",
+      "coldZone": "Nicht überhitzt",
+      "coldHint": "Hier abgelegte Module gelten als nicht überhitzt",
+      "reset": "Auf gleiche Priorität zurücksetzen",
+      "drag": "Zum Sortieren ziehen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten"
     },
     "auth": {
       "read": "Die im Spiel gespeicherten Ausrüstungen des Charakters lesen und in der Liste anzeigen.",

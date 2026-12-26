@@ -44,7 +44,12 @@ export interface TipRow {
   label: string;
   value: string;
   kind: TipKind;
+  /** SDE 里这个属性的图标 */
+  iconID?: number;
 }
+
+/** CPU 和能量栅格的行键：显示在同一行，只留图标 */
+export const RESOURCE_ROWS: ReadonlySet<string> = new Set(['a50', 'a30']);
 
 export interface TooltipContext {
   attributes: Map<number, SdeDogmaAttribute>;
@@ -205,6 +210,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
     label: attributeLabel(attribute, ctx.lang),
     value: format(attribute, value, ctx),
     kind: kindFor(attribute),
+    iconID: attribute.iconID,
   }));
 
   // 弹药：每发伤害（含装备的伤害系数）逐类型列出，再给出 DPS
@@ -223,6 +229,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
       label: attributeLabel(attribute, ctx.lang),
       value: number(value * multiplier, ctx.lang),
       kind: 'damage',
+      iconID: attribute.iconID,
     });
   }
   if (damageParts.length > 0 && rateOfFire > 0) {
@@ -256,6 +263,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
       label: mergeLabels(names),
       value: format(candidate.attribute, candidate.value, ctx),
       kind: kindFor(candidate.attribute),
+      iconID: candidate.attribute.iconID,
     });
   }
 

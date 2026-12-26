@@ -278,6 +278,7 @@
           :hardpoints="hardpoints"
           :preview="gaugePreview"
           :ghost="previewSlot"
+          :blocked="previewBlocked"
           :menu-open="menu.show"
           :modes="shipModes"
           :subsystem-slots="subsystemSlots"
@@ -701,7 +702,8 @@
         :error="heatError"
         :titles="rackTitles"
         :type-name="typeName"
-        @change="setHeatChoice"
+        @place="placeHeat"
+        @reset="resetHeat"
         @apply="applyHeatOrder"
       />
     </n-modal>
@@ -1092,18 +1094,26 @@ const { browserShip, gauges, hardpoints, weaponTypes, caps, displayFit, bays, ba
     i18n,
     isStructure,
   });
-const { showHeat, heatRacks, heatError, heatLoading, heatLoss, setHeatChoice, applyHeatOrder } =
-  useFitHeat({
-    fit,
-    stats,
-    selected,
-    flash,
-    i18n,
-    counts,
-    caps,
-    calculateFit,
-    updateFit,
-  });
+const {
+  showHeat,
+  heatRacks,
+  heatError,
+  heatLoading,
+  heatLoss,
+  placeHeat,
+  resetHeat,
+  applyHeatOrder,
+} = useFitHeat({
+  fit,
+  stats,
+  selected,
+  flash,
+  i18n,
+  counts,
+  caps,
+  calculateFit,
+  updateFit,
+});
 const {
   droneActiveCount,
   droneMaxActive,
@@ -1310,6 +1320,7 @@ const {
   gauges: gaugePreview,
   previewStats,
   previewSlot,
+  previewBlocked,
 } = useFitPreview({
   fit,
   stats,
@@ -1321,10 +1332,12 @@ const {
       return undefined;
     }
     const result = await calculateFit(candidate);
-    return placing && blockingViolation((result.violations ?? []) as Violation[])
-      ? undefined
-      : result.stats;
+    const blocked = placing
+      ? blockingViolation((result.violations ?? []) as Violation[])
+      : undefined;
+    return { stats: result.stats, blocked: blocked && violationText(blocked) };
   },
+  noFreeSlot: (kind) => i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }),
 });
 
 /** 反应装甲硬化器（组 1150）：装了才显示自适应开关 */

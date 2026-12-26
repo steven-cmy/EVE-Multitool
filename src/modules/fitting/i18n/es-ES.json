@@ -627,27 +627,26 @@
     },
     "heat": {
       "title": "Optimizar el orden de las ranuras",
-      "hint": "Coloca los módulos que no se sobrecalientan y las ranuras vacías entre los que sí, para que los módulos vecinos reciban menos daño por calor. Los módulos solo se mueven dentro de su fila y conservan la munición y el estado. Se protegen primero los de mayor prioridad.",
+      "hint": "Coloca los módulos que no se sobrecalientan y las ranuras vacías entre los que sí, para que los módulos vecinos reciban menos daño por calor. Los módulos solo se mueven dentro de su fila y conservan la munición y el estado. Los módulos sobrecalentados aparecen por prioridad: los de arriba se protegen primero. Mientras no los ordenes, se tratan por igual.",
       "nothing": "No hay módulos que reordenar.",
       "emptySlot": "Ranura vacía",
       "module": "Módulo",
-      "overheat": "Sobrecalentar",
-      "priority": "Prioridad",
       "slot": "Ranura",
       "burnout": "Tiempo estimado hasta quemarse",
-      "burnoutHint": "La estimación supone que todos los módulos marcados se sobrecalientan sin parar, empezando sin calor. En el juego, cada tirada de daño es aleatoria.",
+      "burnoutHint": "La estimación supone que todos los módulos fuera de «Sin sobrecalentar» se sobrecalientan sin parar, empezando sin calor. En el juego, cada tirada de daño es aleatoria. En los grupos de armas se muestra la primera que se quema.",
       "current": "Actual",
       "optimized": "Optimizado",
       "same": "El orden actual ya es el mejor.",
-      "cold": "Ningún módulo está marcado para sobrecalentarse, así que no hay que mover nada.",
+      "cold": "Ningún módulo se va a sobrecalentar, así que no hay que mover nada.",
       "apply": "Aplicar",
       "applied": "Orden de las ranuras actualizado. Se puede deshacer.",
-      "level": {
-        "high": "Alta",
-        "normal": "Media",
-        "low": "Baja"
-      },
-      "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized})."
+      "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized}).",
+      "coldZone": "Sin sobrecalentar",
+      "coldHint": "Los módulos que sueltes aquí cuentan como no sobrecalentados",
+      "reset": "Restablecer la misma prioridad",
+      "drag": "Arrastra para ordenar",
+      "moveUp": "Subir",
+      "moveDown": "Bajar"
     },
     "auth": {
       "read": "Leer los equipamientos que el personaje tiene guardados en el juego y mostrarlos en la lista.",

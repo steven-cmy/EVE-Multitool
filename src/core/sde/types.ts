@@ -71,6 +71,7 @@ export interface SdeDogmaAttribute {
   name: string;
   attributeCategoryID?: number;
   displayName?: Localized;
+  iconID?: number;
   unitID?: number;
   published: boolean;
   highIsGood?: boolean;

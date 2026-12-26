@@ -299,6 +299,8 @@
       </template>
     </template>
 
+    <p v-if="blocked" class="ring-blocked" role="status">{{ blocked }}</p>
+
     <!-- 悬停按钮（和游戏一样从槽位往圆心排）；触屏点一下槽位显示 -->
     <div
       v-if="actions"
@@ -538,6 +540,8 @@ const props = defineProps<{
   preview?: GaugePreview;
   /** 悬停的装备会装进哪个空槽：在那里显示淡一些的图标 */
   ghost?: PreviewSlot;
+  /** 悬停或拖着的装备装不上的原因 */
+  blocked?: string;
   /** T3 驱逐舰的模式（其它舰船为空） */
   modes?: RingMode[];
   /** 建筑的量子核心；舰船没有 */
@@ -1625,7 +1629,6 @@ const onRingClick = (event: MouseEvent) => {
   cursor: grab;
 }
 
-
 .slot-plate {
   position: absolute;
   inset: 0;
@@ -1920,6 +1923,24 @@ const onRingClick = (event: MouseEvent) => {
 }
 
 .ring-edge {
+  pointer-events: none;
+}
+
+/* 装不上的原因写在圆环中下方（位置取自游戏截图） */
+.ring-blocked {
+  position: absolute;
+  top: 77%;
+  left: 50%;
+  z-index: 3;
+  width: 52%;
+  margin: 0;
+  color: #f2f6f8;
+  font-size: var(--t-lg);
+  text-align: center;
+  text-shadow:
+    0 0 4px #000,
+    0 0 2px #000;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
