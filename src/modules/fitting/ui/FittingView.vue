@@ -2214,13 +2214,6 @@ onBeforeUnmount(() => {
   color: var(--danger);
 }
 
-@media (max-width: 700px) {
-  .fw-bay-popover {
-    left: 0;
-    bottom: calc(100% + 8px);
-  }
-}
-
 .fw-bay-icon {
   width: 18px;
   color: var(--muted);
@@ -2526,22 +2519,44 @@ onBeforeUnmount(() => {
 
 /* 中栏窄时，各舱的弹窗以整条资源区为准、和中栏同宽，不从右边伸出去被切掉 */
 @container fit-center (max-width: 627.98px) {
-  .fw:not(.mode-mobile) .fw-resources {
+  .fw-resources {
     position: relative;
   }
 
-  .fw:not(.mode-mobile) .fw-bays,
-  .fw:not(.mode-mobile) .fw-bay-wrap {
+  .fw-bays,
+  .fw-bay-wrap {
     position: static;
   }
 
-  .fw:not(.mode-mobile) .fw-bay-popover {
+  .fw-bay-popover {
     right: 0;
     bottom: calc(100% + 8px);
     left: 0;
     width: auto;
     max-width: none;
+    /* 矮窗口的列表视图上面只有四百来像素，再高关闭按钮就顶出去了 */
+    max-height: min(62vh, 380px);
   }
+}
+
+/* 手机：资源区上面没有多少地方，往下展开 */
+.mode-mobile .fw-resources {
+  position: relative;
+}
+
+.mode-mobile .fw-bays,
+.mode-mobile .fw-bay-wrap {
+  position: static;
+}
+
+.mode-mobile .fw-bay-popover {
+  top: calc(100% + 8px);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  width: auto;
+  max-width: none;
+  max-height: 62vh;
 }
 
 .fw-bays {
