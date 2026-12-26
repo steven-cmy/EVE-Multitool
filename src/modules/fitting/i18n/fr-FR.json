@@ -214,7 +214,7 @@
       "snapshotName": "Nom de l'instantané",
       "maxTabs": "8 onglets d'équipement au maximum",
       "snapshotSaved": "Instantané enregistré",
-      "noSuchSlot": "Le vaisseau n'a pas cet emplacement (sous-système manquant)",
+      "noSuchSlot": "Le vaisseau n'a pas cet emplacement (sous-système manquant), non pris en compte",
       "invalidAbyssal": "Invalide : module abyssal sans attributs tirés, non pris en compte",
       "clipboardEmpty": "Le presse-papiers est vide",
       "noTabs": "Aucun équipement ouvert",

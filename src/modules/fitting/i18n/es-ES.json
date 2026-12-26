@@ -214,7 +214,7 @@
       "snapshotName": "Nombre de la instantánea",
       "maxTabs": "Máximo 8 pestañas de equipamiento",
       "snapshotSaved": "Instantánea guardada",
-      "noSuchSlot": "La nave no tiene esta ranura (falta un subsistema)",
+      "noSuchSlot": "La nave no tiene esta ranura (falta un subsistema), no se calcula",
       "invalidAbyssal": "No válido: módulo abisal sin atributos mutados, no se calcula",
       "clipboardEmpty": "El portapapeles está vacío",
       "noTabs": "Ningún equipamiento abierto",

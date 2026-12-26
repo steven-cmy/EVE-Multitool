@@ -20,7 +20,10 @@ beforeAll(async () => {
     new Uint8Array(readFileSync(join(sdeDir, 'sde.dat'))),
   );
   const ids = JSON.parse(
-    readFileSync(join(root, 'src/modules/fitting/domain/__tests__/fixtures/all-skills.json'), 'utf8'),
+    readFileSync(
+      join(root, 'src/modules/fitting/domain/__tests__/fixtures/all-skills.json'),
+      'utf8',
+    ),
   ) as number[];
   skills = Object.fromEntries(ids.map((id) => [id, 5]));
 });
@@ -184,5 +187,61 @@ describe('外部指挥加成', () => {
     const best = shield(applyIncoming(target(), { links: [strong] }));
     expect(shield(applyIncoming(target(), { links: [weak, strong] }))).toBe(best);
     expect(shield(applyIncoming(target(), { links: [weak] }))).toBeLessThan(best);
+  });
+});
+
+describe('没有对应槽位的装备', () => {
+  const racks = {
+    low: ['Damage Control II', 'Ballistic Control System II', ...Array(2).fill('Co-Processor II')],
+    med: Array(5).fill('Large Shield Extender II'),
+    high: Array(7).fill('Heavy Assault Missile Launcher II, Scourge Rage Heavy Assault Missile'),
+  };
+  const loki = (...subsystems: string[]) =>
+    load(
+      [
+        '[Loki, test]',
+        racks.low.join('\n'),
+        racks.med.join('\n'),
+        racks.high.join('\n'),
+        'Medium Core Defense Field Extender I',
+        subsystems.join('\n'),
+      ].join('\n\n'),
+    );
+
+  it('缺子系统时，结果和没装这些装备一样；装配本身不变', () => {
+    const fit = loki('Loki Core - Dissolution Sequencer');
+    const before = JSON.stringify(fit);
+    const { stats, violations } = computeFit(fit);
+    expect(JSON.stringify(fit)).toBe(before);
+    const { high, mid, low } = stats.slots;
+    expect(high).toBeLessThan(7);
+    const kept: Fit = {
+      ...fit,
+      items: fit.items.filter(({ slot }) => {
+        const limit = { high, medium: mid, low }[slot.type as string];
+        return limit === undefined || !('index' in slot) || slot.index < limit;
+      }),
+    };
+    expect(kept.items.length).toBeLessThan(fit.items.length);
+    expect(stats).toEqual(computeFit(kept).stats);
+    // 槽位不够的警告还在
+    expect(
+      violations.some(
+        ({ rule }) => rule.type === 'slots' && rule.slot === 'high' && rule.used === 7,
+      ),
+    ).toBe(true);
+  });
+
+  it('子系统齐全时照常计入', () => {
+    const { stats } = computeFit(
+      loki(
+        'Loki Core - Dissolution Sequencer',
+        'Loki Defensive - Augmented Durability',
+        'Loki Offensive - Launcher Efficiency Configuration',
+        'Loki Propulsion - Wake Limiter',
+      ),
+    );
+    expect(stats.slots.high).toBe(7);
+    expect(stats.weaponDps).toBeGreaterThan(0);
   });
 });

@@ -38,7 +38,10 @@ export function itemsOf(fit: Fit, kind: RackKind): FitItem[] {
  * 装着装备、但船上已经没有这个位置的槽（键 `${kind}-${index}`）：
  * T3 巡洋舰缺子系统时槽位会变少，装备还留在原来的位置。
  */
-export function overSlots(fit: Fit, counts: Record<RackKind, number>): Set<string> {
+export function overSlots(
+  fit: Fit,
+  counts: Pick<Record<RackKind, number>, 'high' | 'medium' | 'low'>,
+): Set<string> {
   return new Set(
     fit.items.flatMap(({ slot }) =>
       (slot.type === 'high' || slot.type === 'medium' || slot.type === 'low') &&

@@ -214,7 +214,7 @@
       "snapshotName": "Name der Momentaufnahme",
       "maxTabs": "Höchstens 8 Fitting-Tabs",
       "snapshotSaved": "Momentaufnahme gespeichert",
-      "noSuchSlot": "Das Schiff hat diesen Slot nicht (Subsystem fehlt)",
+      "noSuchSlot": "Das Schiff hat diesen Slot nicht (Subsystem fehlt), wird nicht berechnet",
       "invalidAbyssal": "Ungültig: Abyssal-Modul ohne gewürfelte Attribute, wird nicht berechnet",
       "clipboardEmpty": "Zwischenablage ist leer",
       "noTabs": "Kein Fitting geöffnet",
