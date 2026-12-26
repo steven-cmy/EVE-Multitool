@@ -3,6 +3,41 @@
     <header class="fw-title">
       <span class="fw-logo" aria-hidden="true">◈</span>
       <span class="fw-tab is-active">{{ i18n.t('fitting.title') }}</span>
+      <div v-if="tabs.length > 0" class="fw-tabs">
+        <div
+          v-for="tab in tabs"
+          :key="tab.id"
+          class="fw-tab-item"
+          :class="{ 'is-active': tab.id === activeTabId }"
+          @click="activateTab(tab.id)"
+        >
+          <span
+            v-if="unsavedTabs.has(tab.id)"
+            class="fw-tab-unsaved"
+            role="img"
+            :title="i18n.t('fitting.character.unsaved')"
+            :aria-label="i18n.t('fitting.character.unsaved')"
+            >●</span
+          >
+          <span class="fw-tab-name">{{ tab.name || i18n.t('fitting.window.newFit') }}</span>
+          <button
+            type="button"
+            class="fw-tab-close"
+            :aria-label="i18n.t('fitting.window.closeTab')"
+            @click.stop="requestCloseTab(tab.id)"
+          >
+            ×
+          </button>
+        </div>
+        <button
+          type="button"
+          class="fw-tab-add"
+          :title="i18n.t('fitting.window.newTab')"
+          @click="newTab()"
+        >
+          +
+        </button>
+      </div>
       <span class="fw-spacer"></span>
       <button
         type="button"
@@ -22,25 +57,6 @@
       >
         ↷
       </button>
-      <button
-        v-if="hasShip && !isStructure"
-        type="button"
-        class="fw-btn"
-        @click="showGraph = true"
-      >
-        {{ i18n.t('fitting.graph.title') }}
-      </button>
-      <button
-        v-if="hasShip && !isStructure"
-        type="button"
-        class="fw-btn"
-        @click="showHeat = true"
-      >
-        {{ i18n.t('fitting.heat.title') }}
-      </button>
-      <button type="button" class="fw-btn" @click="showHistory = true">
-        {{ i18n.t('fitting.window.history') }}
-      </button>
       <button type="button" class="fw-btn" @click="shareLink">
         {{ i18n.t('fitting.window.share') }}
       </button>
@@ -51,42 +67,6 @@
         {{ i18n.t('fitting.window.browse') }}
       </n-button>
     </header>
-
-    <div v-if="tabs.length > 0" class="fw-tabs">
-      <div
-        v-for="tab in tabs"
-        :key="tab.id"
-        class="fw-tab-item"
-        :class="{ 'is-active': tab.id === activeTabId }"
-        @click="activateTab(tab.id)"
-      >
-        <span
-          v-if="unsavedTabs.has(tab.id)"
-          class="fw-tab-unsaved"
-          role="img"
-          :title="i18n.t('fitting.character.unsaved')"
-          :aria-label="i18n.t('fitting.character.unsaved')"
-          >●</span
-        >
-        <span class="fw-tab-name">{{ tab.name || i18n.t('fitting.window.newFit') }}</span>
-        <button
-          type="button"
-          class="fw-tab-close"
-          :aria-label="i18n.t('fitting.window.closeTab')"
-          @click.stop="requestCloseTab(tab.id)"
-        >
-          ×
-        </button>
-      </div>
-      <button
-        type="button"
-        class="fw-tab-add"
-        :title="i18n.t('fitting.window.newTab')"
-        @click="newTab()"
-      >
-        +
-      </button>
-    </div>
 
     <div v-if="esiNotice && !showSaveAs" class="fw-banner is-error fw-esi-notice" role="alert">
       <span>{{ esiNotice }}</span>
@@ -118,6 +98,7 @@
           @charge="onCharge"
           @load-saved="loadSaved"
           @clear-slot-filter="slotFilter = undefined"
+          @set-slot-filter="(kind) => (slotFilter = kind)"
         >
           <template #fits="{ query }">
             <EsiFitList
@@ -155,70 +136,92 @@
 
       <!-- 中栏：装配名、校验、圆环槽位、资源 -->
       <main class="fw-center">
-        <div class="fw-head">
-          <input
-            v-model="fitName"
-            class="fw-name"
-            :placeholder="i18n.t('fitting.editor.name')"
-            @input="persist"
-          />
-          <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
-            <template #trigger>
-              <button
-                type="button"
-                class="fw-violations"
-                :aria-label="i18n.t('fitting.editor.violations')"
-              >
-                <img class="fw-violations-art" :src="clientArtUrl('warninggroup')" alt="" />
-                {{ groupedViolations.length }}
-              </button>
-            </template>
-            <div class="fw-violation-list">
-              <div v-for="group in groupedViolations" :key="group.key" class="fw-violation-group">
-                <div class="fw-violation-title">
-                  <span>{{ group.label }}</span>
-                  <b v-if="group.count > 1" class="num">×{{ group.count }}</b>
-                </div>
-                <details v-if="group.lines.length > 0">
-                  <summary>{{ i18n.t('fitting.editor.detail') }}</summary>
-                  <div v-for="(line, index) in group.lines" :key="index" class="fw-violation-line">
-                    <b v-if="line.title">{{ line.title }}</b>
-                    <div v-for="item in line.items" :key="item">{{ item }}</div>
-                  </div>
-                </details>
-              </div>
-            </div>
-          </n-popover>
-          <n-popover
-            v-if="hasShip && mode !== 'mobile'"
-            trigger="hover"
-            :delay="260"
-            placement="bottom-start"
-            @update:show="(show: boolean) => show && loadShipInfo(fit.ship.type_id)"
-          >
-            <template #trigger>
-              <TypeLabel
-                class="fw-ship-name"
-                :type-id="fit.ship.type_id"
-                :name="typeName(fit.ship.type_id)"
-                :icon="false"
-                new-tab
+        <div class="fw-head" :class="`is-${viewMode}`">
+          <div class="fw-ident">
+            <div class="fw-ident-line">
+              <input
+                v-model="fitName"
+                class="fw-name"
+                :placeholder="i18n.t('fitting.editor.name')"
+                @input="persist"
               />
-            </template>
-            <div class="fw-ship-info">
-              <b>{{ typeName(fit.ship.type_id) }}</b>
-              <p v-if="shipInfo.loading">{{ i18n.t('fitting.loading') }}</p>
-              <EveHtml v-else-if="shipInfo.description" :text="shipInfo.description" />
-              <template v-if="shipInfo.bonuses.length > 0">
-                <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
-                <div v-for="(bonus, index) in shipInfo.bonuses" :key="index" class="fw-ship-bonus">
-                  <span v-if="bonus.title" class="fw-ship-bonus-title">{{ bonus.title }}</span>
-                  <span v-if="bonus.value" class="fw-ship-bonus-value num">{{ bonus.value }}</span>
-                  <EveHtml v-if="bonus.text" :text="bonus.text" class="fw-ship-bonus-text" />
+              <n-popover
+                v-if="hasShip && mode !== 'mobile'"
+                trigger="hover"
+                :delay="260"
+                placement="bottom-start"
+                @update:show="(show: boolean) => show && loadShipInfo(fit.ship.type_id)"
+              >
+                <template #trigger>
+                  <TypeLabel
+                    class="fw-ship-name"
+                    :type-id="fit.ship.type_id"
+                    :name="typeName(fit.ship.type_id)"
+                    :icon="false"
+                    new-tab
+                  />
+                </template>
+                <div class="fw-ship-info">
+                  <b>{{ typeName(fit.ship.type_id) }}</b>
+                  <p v-if="shipInfo.loading">{{ i18n.t('fitting.loading') }}</p>
+                  <EveHtml v-else-if="shipInfo.description" :text="shipInfo.description" />
+                  <template v-if="shipInfo.bonuses.length > 0">
+                    <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>
+                    <div
+                      v-for="(bonus, index) in shipInfo.bonuses"
+                      :key="index"
+                      class="fw-ship-bonus"
+                    >
+                      <span v-if="bonus.title" class="fw-ship-bonus-title">{{ bonus.title }}</span>
+                      <span v-if="bonus.value" class="fw-ship-bonus-value num">{{
+                        bonus.value
+                      }}</span>
+                      <EveHtml v-if="bonus.text" :text="bonus.text" class="fw-ship-bonus-text" />
+                    </div>
+                  </template>
                 </div>
-              </template>
+              </n-popover>
             </div>
-          </n-popover>
+            <n-popover v-if="violations.length > 0" trigger="click" placement="bottom-start">
+              <template #trigger>
+                <button
+                  type="button"
+                  class="fw-violations"
+                  :aria-label="i18n.t('fitting.editor.violations')"
+                >
+                  <span v-if="otherViolations > 0" class="fw-warn is-other">
+                    <img class="fw-violations-art" :src="clientArtUrl('warninggroup')" alt="" />{{
+                      otherViolations
+                    }}
+                  </span>
+                  <span v-if="skillViolations > 0" class="fw-warn is-skill">
+                    <img class="fw-violations-art" :src="clientArtUrl('warningskills')" alt="" />{{
+                      skillViolations
+                    }}
+                  </span>
+                </button>
+              </template>
+              <div class="fw-violation-list">
+                <div v-for="group in groupedViolations" :key="group.key" class="fw-violation-group">
+                  <div class="fw-violation-title">
+                    <span>{{ group.label }}</span>
+                    <b v-if="group.count > 1" class="num">×{{ group.count }}</b>
+                  </div>
+                  <details v-if="group.lines.length > 0">
+                    <summary>{{ i18n.t('fitting.editor.detail') }}</summary>
+                    <div
+                      v-for="(line, index) in group.lines"
+                      :key="index"
+                      class="fw-violation-line"
+                    >
+                      <b v-if="line.title">{{ line.title }}</b>
+                      <div v-for="item in line.items" :key="item">{{ item }}</div>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            </n-popover>
+          </div>
           <span class="fw-spacer"></span>
           <span v-if="notice" class="fw-notice" role="status">{{ notice }}</span>
           <span v-if="removedNotice" class="fw-notice" role="status">
@@ -227,18 +230,30 @@
               {{ i18n.t('fitting.window.drag.undo') }}
             </button>
           </span>
-          <button
-            v-if="hasShip && mode !== 'mobile'"
-            type="button"
-            class="fw-view-toggle"
-            @click="toggleViewMode"
-          >
-            {{
-              viewMode === 'ring'
-                ? i18n.t('fitting.window.listView')
-                : i18n.t('fitting.window.ringView')
-            }}
-          </button>
+          <div v-if="hasShip && !isStructure" class="fw-tools">
+            <button type="button" class="fw-btn" @click="showGraph = true">
+              {{ i18n.t('fitting.graph.title') }}
+            </button>
+            <button type="button" class="fw-btn" @click="showHeat = true">
+              {{ i18n.t('fitting.heat.title') }}
+            </button>
+          </div>
+          <!-- 游戏里圆环左侧的两个方钮：圆环 / 列表 -->
+          <div v-if="hasShip && mode !== 'mobile'" class="fw-views">
+            <button
+              v-for="view in VIEWS"
+              :key="view.mode"
+              type="button"
+              class="fw-view"
+              :class="{ 'is-active': viewMode === view.mode }"
+              :title="i18n.t(view.label)"
+              :aria-label="i18n.t(view.label)"
+              :aria-pressed="viewMode === view.mode"
+              @click="viewMode === view.mode || toggleViewMode()"
+            >
+              <img :src="clientArtUrl(view.art)" alt="" />
+            </button>
+          </div>
         </div>
 
         <div v-if="engineStatus === 'error'" class="fw-banner is-error">
@@ -333,9 +348,18 @@
               :data-bay="chip.key"
             >
               <button type="button" class="fw-bay" @click="toggleBay(chip.key)">
-                <img v-if="chip.art" class="fw-bay-art" :src="clientArtUrl(chip.art)" alt="" />
+                <CrumbIcon
+                  v-if="chip.key === 'implants' && implantIcon"
+                  class="fw-bay-art"
+                  :icon-id="implantIcon"
+                />
+                <img v-else-if="chip.art" class="fw-bay-art" :src="clientArtUrl(chip.art)" alt="" />
                 <span v-else class="fw-bay-icon" aria-hidden="true">{{ chip.icon }}</span>
-                <span class="num">{{ chip.value }}</span>
+                <span class="fw-bay-value num">
+                  <span v-for="(line, index) in chip.value.split('/')" :key="index"
+                    >{{ index > 0 ? '/ ' : '' }}{{ line.trim() }}</span
+                  >
+                </span>
               </button>
 
               <div v-if="bayPopup === chip.key" class="fw-bay-popover">
@@ -370,65 +394,26 @@
               </div>
             </div>
           </div>
-          <div
-            v-for="res in resources"
-            :key="res.key"
-            class="fw-resource"
-            :class="{ 'is-over': res.over }"
-          >
-            <span class="fw-resource-label">{{ res.label }}</span>
-            <span
-              v-if="resourceDelta(res.key)"
-              class="fw-resource-delta num"
-              :class="[`is-${res.key}`, { 'is-over': resourceDelta(res.key)!.over }]"
-              >{{ resourceDelta(res.key)!.text }}</span
+          <div class="fw-resource-column">
+            <div
+              v-for="res in sideResources"
+              :key="res.key"
+              class="fw-resource"
+              :class="{ 'is-over': res.over }"
             >
-            <span class="fw-resource-value num"
-              ><b class="fw-resource-left">{{ res.left }}</b
-              >/{{ res.total }}</span
-            >
-          </div>
-
-          <n-popover
-            trigger="hover"
-            placement="top-end"
-            @update:show="(show: boolean) => show && loadPrice()"
-          >
-            <template #trigger>
-              <button type="button" class="fw-price">
-                ≈ <template v-if="priceLoading">…</template
-                ><PriceText v-else inline compact :value="priceTotal" />
-              </button>
-            </template>
-            <div class="fw-price-pop">
-              <div class="fw-price-head">
-                <b>{{ i18n.t('fitting.window.appraisal') }}</b>
-                <PriceText inline :value="priceTotal" />
-              </div>
-              <PriceBasisPicker v-model="priceBasis" />
-              <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
-              <div v-if="priceLoading" class="fw-price-loading">
-                {{ i18n.t('fitting.loading') }}
-              </div>
-              <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
-                <TypeLabel
-                  class="fw-price-name"
-                  :type-id="row.typeID"
-                  :name="typeName(row.typeID)"
-                  :icon="false"
-                  new-tab
-                />
-                <span class="num">×{{ row.quantity }}</span>
-                <PriceText :value="row.total" />
-              </div>
-              <n-button size="tiny" :disabled="priceRows.length === 0" @click="copyMultibuy">
-                {{ i18n.t('fitting.window.copyMultibuy') }}
-              </n-button>
-              <n-button v-if="canAppraise" size="tiny" :disabled="priceRows.length === 0" @click="openPriceAppraisal">
-                {{ i18n.t('fitting.window.openAppraisal') }}
-              </n-button>
+              <span class="fw-resource-label">{{ res.label }}</span>
+              <span
+                v-if="resourceDelta(res.key)"
+                class="fw-resource-delta num"
+                :class="[`is-${res.key}`, { 'is-over': resourceDelta(res.key)!.over }]"
+                >{{ resourceDelta(res.key)!.text }}</span
+              >
+              <span class="fw-resource-value num"
+                ><b class="fw-resource-left">{{ res.left }}</b
+                >/{{ res.total }}</span
+              >
             </div>
-          </n-popover>
+          </div>
         </div>
 
         <SlotList
@@ -464,19 +449,41 @@
           </button>
         </div>
         <div v-if="activeTab" class="fw-history-strip">
-          <span class="fw-history-strip-title">{{ i18n.t('fitting.window.history') }}</span>
+          <button type="button" class="fw-history-strip-title" @click="showHistory = true">
+            {{ i18n.t('fitting.window.history') }}
+          </button>
           <button
-            v-for="entry in history.historyList.value.slice(0, 24)"
-            :key="entry.index"
             type="button"
-            class="fw-history-card"
-            :class="{
-              'is-current': entry.index === history.index.value,
-              'is-snapshot': entry.snapshot,
-            }"
-            :title="`${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`"
-            @click="jumpHistory(entry.index)"
-          ></button>
+            class="fw-history-step"
+            :disabled="!history.canUndo.value"
+            :aria-label="i18n.t('fitting.window.undo')"
+            @click="undoFit"
+          >
+            ◀
+          </button>
+          <div class="fw-history-track">
+            <button
+              v-for="entry in history.historyList.value.slice(0, 24)"
+              :key="entry.index"
+              type="button"
+              class="fw-history-card"
+              :class="{
+                'is-current': entry.index === history.index.value,
+                'is-snapshot': entry.snapshot,
+              }"
+              :title="`${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`"
+              @click="jumpHistory(entry.index)"
+            ></button>
+          </div>
+          <button
+            type="button"
+            class="fw-history-step"
+            :disabled="!history.canRedo.value"
+            :aria-label="i18n.t('fitting.window.redo')"
+            @click="redoFit"
+          >
+            ▶
+          </button>
           <button type="button" class="fw-history-snapshot" @click="openSnapshot">
             {{ i18n.t('fitting.window.snapshot') }}
           </button>
@@ -485,35 +492,87 @@
 
       <!-- 右栏：属性面板 -->
       <aside class="fw-right">
-        <StatsPanel
-          v-if="stats"
-          :stats="stats"
-          :conditions="conditions"
-          :show-reactive="hasReactiveArmor"
-          :core="core"
-        />
-        <div v-else class="fw-banner">
-          {{
-            engineStatus === 'ready'
-              ? i18n.t('fitting.loading')
-              : i18n.t('fitting.window.waitEngine')
-          }}
+        <div class="fw-right-scroll">
+          <StatsPanel
+            v-if="stats"
+            :stats="stats"
+            :conditions="conditions"
+            :show-reactive="hasReactiveArmor"
+            :core="core"
+          />
+          <div v-else class="fw-banner">
+            {{
+              engineStatus === 'ready'
+                ? i18n.t('fitting.loading')
+                : i18n.t('fitting.window.waitEngine')
+            }}
+          </div>
+          <BoostPanel
+            v-if="hasShip && !isStructure"
+            :boosts="scenario.boosts ?? []"
+            :sources="boosterSources"
+            :type-name="typeName"
+            :newer-fit="newerFit"
+            @update="(boosts) => updateScenario({ boosts }, 'boosts')"
+          />
+          <EnvironmentPanel
+            v-if="hasShip && !isStructure"
+            :environment="scenario.environment ?? []"
+            :type-name="typeName"
+            @update="(environment) => updateScenario({ environment }, 'environment')"
+          />
+          <FittingSettings />
         </div>
-        <BoostPanel
-          v-if="hasShip && !isStructure"
-          :boosts="scenario.boosts ?? []"
-          :sources="boosterSources"
-          :type-name="typeName"
-          :newer-fit="newerFit"
-          @update="(boosts) => updateScenario({ boosts }, 'boosts')"
-        />
-        <EnvironmentPanel
-          v-if="hasShip && !isStructure"
-          :environment="scenario.environment ?? []"
-          :type-name="typeName"
-          @update="(environment) => updateScenario({ environment }, 'environment')"
-        />
-        <FittingSettings />
+        <n-popover
+          trigger="hover"
+          placement="top-end"
+          @update:show="(show: boolean) => show && loadPrice()"
+        >
+          <template #trigger>
+            <button type="button" class="fw-price">
+              ≈ <template v-if="priceLoading">…</template
+              ><PriceText v-else inline compact :value="priceTotal" />
+              <!-- 游戏的估价图标：敞口容器里三个小方块 -->
+              <svg class="fw-price-icon" viewBox="0 0 20 18" aria-hidden="true">
+                <path class="fw-price-box" d="M1 2 4 4V16H16V4L19 2" />
+                <path d="M8 5h4v4H8zM5.6 10h4v4h-4zM10.4 10h4v4h-4z" />
+              </svg>
+            </button>
+          </template>
+          <div class="fw-price-pop">
+            <div class="fw-price-head">
+              <b>{{ i18n.t('fitting.window.appraisal') }}</b>
+              <PriceText inline :value="priceTotal" />
+            </div>
+            <PriceBasisPicker v-model="priceBasis" />
+            <div class="fw-price-note">{{ i18n.t('market.priceMethod.note') }}</div>
+            <div v-if="priceLoading" class="fw-price-loading">
+              {{ i18n.t('fitting.loading') }}
+            </div>
+            <div v-for="row in priceRows" :key="row.typeID" class="fw-price-row">
+              <TypeLabel
+                class="fw-price-name"
+                :type-id="row.typeID"
+                :name="typeName(row.typeID)"
+                :icon="false"
+                new-tab
+              />
+              <span class="num">×{{ row.quantity }}</span>
+              <PriceText :value="row.total" />
+            </div>
+            <n-button size="tiny" :disabled="priceRows.length === 0" @click="copyMultibuy">
+              {{ i18n.t('fitting.window.copyMultibuy') }}
+            </n-button>
+            <n-button
+              v-if="canAppraise"
+              size="tiny"
+              :disabled="priceRows.length === 0"
+              @click="openPriceAppraisal"
+            >
+              {{ i18n.t('fitting.window.openAppraisal') }}
+            </n-button>
+          </div>
+        </n-popover>
       </aside>
     </div>
 
@@ -574,6 +633,7 @@
           @charge="onCharge"
           @load-saved="loadSaved"
           @clear-slot-filter="slotFilter = undefined"
+          @set-slot-filter="(kind) => (slotFilter = kind)"
         >
           <template #fits="{ query }">
             <EsiFitList
@@ -767,7 +827,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, watch, onMounted, onBeforeUnmount, ref } from 'vue';
 import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
@@ -782,6 +842,8 @@ import { gaugeDelta, type GaugeResource } from '@/modules/fitting/domain/gaugeIn
 import SlotList from '@/modules/fitting/ui/SlotList.vue';
 import StatsPanel from '@/modules/fitting/ui/StatsPanel.vue';
 import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
+import CrumbIcon from '@/shared/type/CrumbIcon.vue';
+import { getMarketGroupMap } from '@/core/sde';
 import BoostPanel from '@/modules/fitting/ui/BoostPanel.vue';
 import EnvironmentPanel from '@/modules/fitting/ui/EnvironmentPanel.vue';
 import DamageGraph from '@/modules/fitting/ui/DamageGraph.vue';
@@ -991,14 +1053,15 @@ const {
   flash,
   recalculate,
 });
-const { scenario, fitSources, boosterSources, newerFit, updateScenario, updateGraph } = useFitScenario({
-  fit,
-  tabs,
-  activeTabId,
-  fittingStore,
-  indexByType,
-  updateFit,
-});
+const { scenario, fitSources, boosterSources, newerFit, updateScenario, updateGraph } =
+  useFitScenario({
+    fit,
+    tabs,
+    activeTabId,
+    fittingStore,
+    indexByType,
+    updateFit,
+  });
 const { showGraph, graph, attacker, targetProfiles, graphError } = useDamageGraph({
   fit,
   stats,
@@ -1016,25 +1079,18 @@ const { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips } = us
   i18n,
   isStructure,
 });
-const {
-  showHeat,
-  heatRacks,
-  heatError,
-  heatLoading,
-  heatLoss,
-  setHeatChoice,
-  applyHeatOrder,
-} = useFitHeat({
-  fit,
-  stats,
-  selected,
-  flash,
-  i18n,
-  counts,
-  caps,
-  calculateFit,
-  updateFit,
-});
+const { showHeat, heatRacks, heatError, heatLoading, heatLoss, setHeatChoice, applyHeatOrder } =
+  useFitHeat({
+    fit,
+    stats,
+    selected,
+    flash,
+    i18n,
+    counts,
+    caps,
+    calculateFit,
+    updateFit,
+  });
 const {
   droneActiveCount,
   droneMaxActive,
@@ -1426,6 +1482,36 @@ watch(abyssalTypes, () => void recalculate());
 
 watch(lang, () => {
   nameTick.value++;
+});
+
+/** 游戏里从上到下是校准值、CPU、能量栅格 */
+const sideResources = computed(() =>
+  [...resources.value].sort(
+    (x, y) => Number(y.key === 'calibration') - Number(x.key === 'calibration'),
+  ),
+);
+
+const VIEWS = [
+  { mode: 'ring', art: 'tabhardware', label: 'fitting.window.ringView' },
+  { mode: 'list', art: 'filtericonskills', label: 'fitting.window.listView' },
+] as const;
+
+/** 技能不够单独用一个图标计数，其余超限合在一起 */
+const skillViolations = computed(
+  () => groupedViolations.value.find((group) => group.key === 'skill')?.count ?? 0,
+);
+const otherViolations = computed(
+  () => groupedViolations.value.filter((group) => group.key !== 'skill').length,
+);
+
+/** “植入体和增效剂”市场组的图标 */
+const implantIcon = ref<number>();
+onMounted(async () => {
+  try {
+    implantIcon.value = (await getMarketGroupMap()).get(24)?.iconID;
+  } catch {
+    // 取不到时用字符图标
+  }
 });
 
 onMounted(async () => {
@@ -2280,6 +2366,274 @@ onBeforeUnmount(() => {
 .fw-hint {
   color: var(--muted);
   font-size: var(--t-sm);
+}
+/* ---------- 向游戏窗口靠拢 ---------- */
+.fw {
+  --panel: #0d0f11;
+  --panel-sub: #111416;
+  --panel-2: #181b1e;
+  --panel-inset: #101315;
+}
+
+.fw-title .fw-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.fw-btn {
+  border-color: #5a4d30;
+  background: #15140f;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+.fw-head {
+  position: relative;
+  align-items: flex-start;
+}
+
+.fw-ident,
+.fw-ident-line {
+  display: flex;
+  gap: var(--s3);
+}
+
+.fw-ident {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.fw-ident-line {
+  align-items: center;
+}
+
+.fw-ident .fw-name {
+  width: 180px;
+  field-sizing: content;
+  min-width: 80px;
+  max-width: 240px;
+}
+
+.fw-violations {
+  display: flex;
+  gap: var(--s5);
+  padding: 2px 8px;
+  border: 0;
+  background: transparent;
+}
+
+.fw-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.fw-warn.is-skill {
+  color: #f0961e;
+}
+
+.fw-violations-art {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.is-other .fw-violations-art {
+  filter: brightness(0) saturate(100%) invert(31%) sepia(80%) saturate(2200%) hue-rotate(340deg);
+}
+
+.is-skill .fw-violations-art {
+  filter: brightness(0) saturate(100%) invert(62%) sepia(90%) saturate(1500%);
+}
+
+.fw-tools,
+.fw-views {
+  display: flex;
+  gap: 4px;
+}
+
+.fw-view {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: #171a1c;
+  cursor: pointer;
+}
+
+.fw-view img {
+  width: 30px;
+  height: 30px;
+}
+
+.fw-view.is-active {
+  background: #6b5830;
+}
+
+/* 圆环模式：两个方钮在左侧、工具在右上，都不占圆环的高度 */
+.fw-head.is-ring {
+  z-index: 2;
+  /* 圆环四角是空的：舰名、工具和资源叠在角上，整窗高度留给圆环 */
+  margin-bottom: -56px;
+  pointer-events: none;
+}
+
+.fw-head.is-ring > *,
+.fw-center:has(.fw-head.is-ring) .fw-resources > * {
+  pointer-events: auto;
+}
+
+.mode-desktop .fw-center:has(.fw-head.is-ring) :deep(.ring) {
+  max-width: min(660px, calc(clamp(640px, 100vh - 170px, 900px) - 100px));
+}
+
+.mode-desktop .fw-center:has(.fw-head.is-ring) .fw-resources {
+  position: relative;
+  z-index: 2;
+  margin-top: -130px;
+  pointer-events: none;
+}
+
+.fw-head.is-ring .fw-tools {
+  flex-direction: column;
+}
+
+.fw-head.is-ring .fw-views {
+  position: absolute;
+  top: 110px;
+  left: 0;
+  flex-direction: column;
+}
+
+.mode-mobile .fw-head.is-ring .fw-tools {
+  flex-direction: row;
+}
+
+.fw-bays {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: end;
+  gap: 6px var(--s6);
+}
+
+.fw-bay {
+  gap: var(--s4);
+}
+
+.fw-bay-art,
+.fw-bay-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  font-size: 24px;
+}
+
+.fw-bay-value {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* 校准值、CPU、能量栅格在右下竖排 */
+.fw-resources {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.fw-resource-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fw-history-strip {
+  justify-content: center;
+  border-top: 0;
+  overflow: visible;
+}
+
+.fw-history-strip-title,
+.fw-history-step {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--t-md);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fw-history-step {
+  color: var(--muted);
+}
+
+.fw-history-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fw-history-track {
+  display: flex;
+  gap: 2px;
+  width: min(300px, 40%);
+  overflow: hidden;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-inset);
+}
+
+.fw-history-track .fw-history-card {
+  flex: 0 0 14px;
+  height: 10px;
+}
+
+.fw-right {
+  overflow: hidden;
+}
+
+.fw-right-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--s4);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.fw-right .fw-price {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--t-md);
+}
+
+.fw-price-icon {
+  width: 20px;
+  height: 18px;
+  fill: #8f999f;
+}
+
+.fw-price-box {
+  fill: none;
+  stroke: #b9c2c8;
+  stroke-width: 1.6;
+}
+
+.mode-mobile .fw-right,
+.mode-mobile .fw-right-scroll {
+  overflow: visible;
 }
 </style>
 

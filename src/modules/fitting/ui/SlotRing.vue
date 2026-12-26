@@ -4,7 +4,10 @@
     class="ring"
     role="group"
     :aria-label="shipName"
-    @click="onRingClick($event); hideGauge()"
+    @click="
+      onRingClick($event);
+      hideGauge();
+    "
     @dragover.prevent="onRingDragOver"
     @drop.prevent="onRingDrop"
   >
@@ -40,7 +43,13 @@
           <stop offset="100%" class="heat-stop-1" />
         </radialGradient>
         <!-- 无效装备的斜纹（客户端 modulewarningframe） -->
-        <pattern id="ring-hatch" patternUnits="userSpaceOnUse" width="1.6" height="1.6" patternTransform="rotate(45)">
+        <pattern
+          id="ring-hatch"
+          patternUnits="userSpaceOnUse"
+          width="1.6"
+          height="1.6"
+          patternTransform="rotate(45)"
+        >
           <rect width="0.55" height="1.6" class="hatch-line" />
         </pattern>
       </defs>
@@ -98,9 +107,22 @@
         />
       </g>
 
+      <!-- 槽位组记号：只做显示 -->
+      <g
+        v-for="mark in rackMarks"
+        :key="mark.rack"
+        class="ring-rack-mark"
+        :transform="`translate(${mark.x} ${mark.y}) scale(0.15)`"
+      >
+        <path d="M-4-7.6Q0-9 4-7.6M7.6-4Q9 0 7.6 4M4 7.6Q0 9-4 7.6M-7.6 4Q-9 0-7.6-4" />
+      </g>
+
       <g v-for="group in hardpointGroups" :key="group.key" class="ring-hardpoints">
         <!-- 照客户端的 16 像素图标描成矢量，放大不糊 -->
-        <g class="hardpoint-icon" :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale}) translate(-8 -7.5)`">
+        <g
+          class="hardpoint-icon"
+          :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale}) translate(-8 -7.5)`"
+        >
           <template v-if="group.key === 'turret'">
             <path d="M6 4 H13 V5 H15 V6 H14 V7 H5 V6 H1 V5 H6 Z" />
             <path d="M8 7 H12 L11 8 H10 V9 H12 V10 H6 V9 H7 V8 H8 Z" class="hardpoint-neck" />
@@ -130,87 +152,119 @@
 
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
-      <n-tooltip trigger="hover" :delay="350" :placement="tipPlacement" :disabled="!slot.item || menuOpen">
-        <template #trigger>
-        <button
-        type="button"
-        class="slot"
-        :class="[
-          `is-${slot.item ? slot.item.state : 'empty'}`,
-          `kind-${rack.kind}`,
-          rack.frame ? 'is-frame' : 'is-tile',
-          { 'is-invalid': slot.invalid, 'is-selected': isSelected(rack.kind, slot.index), 'is-dragover': dragOver === `${rack.kind}-${slot.index}` },
-        ]"
-        :style="slot.style"
-        :title="slot.item ? undefined : slot.name"
-        :data-own-names="slot.item ? '' : undefined"
-        :aria-label="slot.name"
-        :data-slot-kind="rack.kind"
-        :data-slot-index="slot.index"
-        :draggable="Boolean(slot.item)"
-        @mouseenter="onSlotEnter"
-        @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
-        @dragend="onDragEnd"
-        @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
-        @dragleave="onDragLeave(rack.kind, slot.index)"
-        @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
-        @click.stop="emit('activate', rack.kind, slot.index, $event)"
-        @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
-        @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
-      >
-        <!-- 装备格：SVG 扇环（底板、内填、四角斜角块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
-        <svg v-if="!rack.frame" class="slot-shape" :viewBox="tileArt.viewBox" aria-hidden="true">
-          <path :d="tileArt.plate" class="tile-plate" />
-          <path :d="tileArt.fill" class="tile-fill" />
-          <path v-if="slot.item?.state === 'overload'" :d="tileArt.fill" fill="url(#ring-heat)" />
-          <path v-if="slot.invalid" :d="tileArt.fill" fill="url(#ring-hatch)" class="tile-hatch" />
-          <template v-if="slot.studs">
-            <path v-for="(d, n) in tileArt.studs" :key="`s${n}`" :d="d" class="tile-stud" />
+        <n-tooltip
+          trigger="hover"
+          :delay="350"
+          :placement="tipPlacement"
+          :disabled="!slot.item || menuOpen"
+        >
+          <template #trigger>
+            <button
+              type="button"
+              class="slot"
+              :class="[
+                `is-${slot.item ? slot.item.state : 'empty'}`,
+                `kind-${rack.kind}`,
+                rack.frame ? 'is-frame' : 'is-tile',
+                {
+                  'is-invalid': slot.invalid,
+                  'is-selected': isSelected(rack.kind, slot.index),
+                  'is-dragover': dragOver === `${rack.kind}-${slot.index}`,
+                },
+              ]"
+              :style="slot.style"
+              :title="slot.item ? undefined : slot.name"
+              :data-own-names="slot.item ? '' : undefined"
+              :aria-label="slot.name"
+              :data-slot-kind="rack.kind"
+              :data-slot-index="slot.index"
+              :draggable="Boolean(slot.item)"
+              @mouseenter="onSlotEnter"
+              @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
+              @dragend="onDragEnd"
+              @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
+              @dragleave="onDragLeave(rack.kind, slot.index)"
+              @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
+              @click.stop="emit('activate', rack.kind, slot.index, $event)"
+              @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
+              @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
+            >
+              <!-- 装备格：SVG 扇环（底板、内填、四角斜角块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
+              <svg
+                v-if="!rack.frame"
+                class="slot-shape"
+                :viewBox="tileArt.viewBox"
+                aria-hidden="true"
+              >
+                <path :d="tileArt.plate" class="tile-plate" />
+                <path :d="tileArt.fill" class="tile-fill" />
+                <path
+                  v-if="slot.item?.state === 'overload'"
+                  :d="tileArt.fill"
+                  fill="url(#ring-heat)"
+                />
+                <path
+                  v-if="slot.invalid"
+                  :d="tileArt.fill"
+                  fill="url(#ring-hatch)"
+                  class="tile-hatch"
+                />
+                <template v-if="slot.studs">
+                  <path v-for="(d, n) in tileArt.studs" :key="`s${n}`" :d="d" class="tile-stud" />
+                </template>
+                <path v-if="slot.lit" :d="tileArt.tab" class="tile-tab" />
+                <template v-if="slot.ammo">
+                  <path
+                    v-for="(d, n) in tileArt.cells"
+                    :key="`c${n}`"
+                    :d="d"
+                    class="tile-cell"
+                    :class="{ 'is-loaded': n < slot.cells }"
+                  />
+                </template>
+              </svg>
+              <template v-else>
+                <!-- 改装件和子系统的图标自带金属框，后面只垫一块带角标的淡色斜方格；服务槽才画框 -->
+                <span class="slot-ghost" aria-hidden="true"></span>
+                <span v-if="rack.kind === 'service'" class="slot-plate"
+                  ><span class="slot-fill"></span
+                ></span>
+              </template>
+              <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
+                <img
+                  v-if="slot.item"
+                  class="slot-icon"
+                  :src="iconUrl(slot.item.charge?.type_id ?? slot.item.type_id, true)"
+                  :alt="slot.name"
+                  loading="lazy"
+                  draggable="false"
+                />
+                <img
+                  v-else
+                  class="slot-empty-icon"
+                  :src="rack.emptyIcon"
+                  alt=""
+                  draggable="false"
+                />
+              </span>
+              <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
+              <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
+              <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
+                heatLoss[`${rack.kind}-${slot.index}`]!.text
+              }}</i>
+            </button>
           </template>
-          <path v-if="slot.lit" :d="tileArt.tab" class="tile-tab" />
-          <template v-if="slot.ammo">
-            <path
-              v-for="(d, n) in tileArt.cells"
-              :key="`c${n}`"
-              :d="d"
-              class="tile-cell"
-              :class="{ 'is-loaded': n < slot.cells }"
-            />
-          </template>
-        </svg>
-        <template v-else>
-          <span class="slot-ghost" aria-hidden="true"></span>
-          <span class="slot-plate"><span class="slot-fill"></span></span>
-        </template>
-        <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
-          <img
+          <ItemTooltip
             v-if="slot.item"
-            class="slot-icon"
-            :src="iconUrl(slot.item.charge?.type_id ?? slot.item.type_id, true)"
-            :alt="slot.name"
-            loading="lazy"
-            draggable="false"
+            :typeID="slot.item.type_id"
+            :chargeTypeID="slot.item.charge?.type_id"
+            :stateLabel="slot.item.state"
+            :chargeLoad="slot.loadText"
+            :warning="slot.invalid ? invalidLabel : undefined"
+            :mutation="slot.item.mutation"
+            :note="heatLoss?.[`${rack.kind}-${slot.index}`]?.title"
           />
-          <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
-        </span>
-        <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
-        <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
-        <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
-          heatLoss[`${rack.kind}-${slot.index}`]!.text
-        }}</i>
-      </button>
-        </template>
-        <ItemTooltip
-          v-if="slot.item"
-          :typeID="slot.item.type_id"
-          :chargeTypeID="slot.item.charge?.type_id"
-          :stateLabel="slot.item.state"
-          :chargeLoad="slot.loadText"
-          :warning="slot.invalid ? invalidLabel : undefined"
-          :mutation="slot.item.mutation"
-          :note="heatLoss?.[`${rack.kind}-${slot.index}`]?.title"
-        />
-      </n-tooltip>
+        </n-tooltip>
       </template>
     </template>
 
@@ -276,7 +330,9 @@
       :aria-pressed="mode.current"
       @click="emit('mode', mode.typeID)"
     >
-      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 2.2 L7.6 7.4 L5 6.1 L2.4 7.4 Z" /></svg>
+      <svg viewBox="0 0 10 10" aria-hidden="true">
+        <path d="M5 2.2 L7.6 7.4 L5 6.1 L2.4 7.4 Z" />
+      </svg>
     </button>
 
     <button
@@ -322,6 +378,8 @@ import {
   hardpointLayout,
   hardpointRadius,
   placeSlot,
+  RACK_MARKS,
+  RACK_MARK_R,
   polar,
   type GaugeKey,
 } from './ringGeometry';
@@ -548,10 +606,13 @@ const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem', 'service']);
  */
 const TIP_WIDTH = 360;
 const TIP_HEIGHT = 340;
-const tipPlacement = ref<'top' | 'bottom' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'>('top');
+const tipPlacement = ref<
+  'top' | 'bottom' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
+>('top');
 const onSlotEnter = (event: MouseEvent) => {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  const vertical = rect.top >= TIP_HEIGHT || rect.top >= window.innerHeight - rect.bottom ? 'top' : 'bottom';
+  const vertical =
+    rect.top >= TIP_HEIGHT || rect.top >= window.innerHeight - rect.bottom ? 'top' : 'bottom';
   const centerX = rect.left + rect.width / 2;
   const half = TIP_WIDTH / 2;
   const side = centerX < half ? '-start' : centerX > window.innerWidth - half ? '-end' : '';
@@ -640,7 +701,10 @@ const previewChange = (key: GaugeKey, arc: { from: number; to: number }, ratio: 
     return undefined;
   }
   const next = used + change.delta;
-  const nextRatio = Math.min(1, Math.max(0, change.total > 0 ? next / change.total : next > 0 ? 1 : 0));
+  const nextRatio = Math.min(
+    1,
+    Math.max(0, change.total > 0 ? next / change.total : next > 0 ? 1 : 0),
+  );
   const over = change.delta > 0 && next > change.total + 1e-9;
   const kind = change.delta < 0 ? 'free' : over ? 'over' : 'add';
   const start = Math.min(ratio, nextRatio);
@@ -657,7 +721,11 @@ const hideGauge = () => {
 };
 /** 弹在指针上方；横向和顶部夹在视口内（提示约 220×90） */
 const openGauge = (key: GaugeKey, x: number, y: number) => {
-  gaugeTip.value = { key, x: Math.max(118, Math.min(x, window.innerWidth - 118)), y: Math.max(108, y) };
+  gaugeTip.value = {
+    key,
+    x: Math.max(118, Math.min(x, window.innerWidth - 118)),
+    y: Math.max(108, y),
+  };
 };
 const onGaugeEnter = (event: MouseEvent, key: GaugeKey) => {
   const { clientX: x, clientY: y } = event;
@@ -696,7 +764,9 @@ const gaugeArcs = computed(() =>
     const litEnd = arc.from + (arc.to - arc.from) * ratio;
     const base = sector(Math.min(arc.from, arc.to), Math.max(arc.from, arc.to), OUT_IN, OUT_OUT);
     const band =
-      gauge && ratio > 0 ? sector(Math.min(arc.from, litEnd), Math.max(arc.from, litEnd), OUT_IN, OUT_OUT) : '';
+      gauge && ratio > 0
+        ? sector(Math.min(arc.from, litEnd), Math.max(arc.from, litEnd), OUT_IN, OUT_OUT)
+        : '';
     const count = Math.round(Math.abs(arc.to - arc.from) / RING.TICK_PITCH) + 1;
     const ticks = Array.from({ length: count }, (_, i) => {
       const at = i / (count - 1);
@@ -705,7 +775,15 @@ const gaugeArcs = computed(() =>
       const long = key === 'calibration' ? i === 0 || i === count - 1 : i % 10 === 0;
       const a = point(angle, OUT_IN + OUT_SPAN * 0.12);
       const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.92 : 0.62));
-      return { i, long, x1: a.x, y1: a.y, x2: b.x, y2: b.y, lit: gauge !== undefined && at <= ratio + 1e-9 };
+      return {
+        i,
+        long,
+        x1: a.x,
+        y1: a.y,
+        x2: b.x,
+        y2: b.y,
+        lit: gauge !== undefined && at <= ratio + 1e-9,
+      };
     });
     return { key, ticks, base, band, over, change: previewChange(key, arc, ratio) };
   }),
@@ -750,7 +828,9 @@ const tileArt = (() => {
     shape.ammoOuter - shape.radius,
     shape.radius - shape.inner * Math.cos((half * Math.PI) / 180),
   );
-  const viewBox = [-halfW, -shape.radius - halfH, 2 * halfW, 2 * halfH].map((v) => (v * K).toFixed(3)).join(' ');
+  const viewBox = [-halfW, -shape.radius - halfH, 2 * halfW, 2 * halfH]
+    .map((v) => (v * K).toFixed(3))
+    .join(' ');
   // 四角斜角块和开启标记：形状照客户端贴图
   const marks = tileMarks(shape, K);
   // 外侧弹药小格：四段同心圆弧
@@ -767,7 +847,13 @@ const tileArt = (() => {
     width: 2 * halfW,
     height: 2 * halfH,
     plate: annularSector(-half, half, shape.inner, shape.outer, K),
-    fill: annularSector(-half + bAngle, half - bAngle, shape.inner + border, shape.outer - border, K),
+    fill: annularSector(
+      -half + bAngle,
+      half - bAngle,
+      shape.inner + border,
+      shape.outer - border,
+      K,
+    ),
     studs: marks.corners,
     // 开启 / 过热：内弧中间的梯形
     tab: marks.tab,
@@ -787,6 +873,13 @@ const RACK_ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'se
 /** 槽位数量（含模式），给几何计算用 */
 const ringCounts = computed(() => ({ ...props.counts, mode: props.modes?.length ?? 0 }));
 
+const rackMarks = computed(() =>
+  RACK_MARKS.filter(({ rack }) => props.counts[rack] > 0).map(({ rack, angle }) => ({
+    rack,
+    ...point(angle, RACK_MARK_R * RIM),
+  })),
+);
+
 const racks = computed(() =>
   RACK_ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
     const frame = FRAME_RACKS.has(kind);
@@ -796,20 +889,26 @@ const racks = computed(() =>
       const place = placeSlot(kind, index, ringCounts.value);
       const { x, y } = point(place.angle, place.radius * RIM);
       const item: FitItem | undefined = itemAt(props.fit, kind, index);
-      const itemName = item ? (props.names.get(item.type_id) ?? String(item.type_id)) : props.emptyLabels[kind];
+      const itemName = item
+        ? (props.names.get(item.type_id) ?? String(item.type_id))
+        : props.emptyLabels[kind];
       const chargeName = item?.charge ? props.names.get(item.charge.type_id) : undefined;
       const lit = item?.state === 'active' || item?.state === 'overload';
       const load = frame || !item ? undefined : props.ammo?.get(`${kind}-${index}`);
       // 外侧四个小格按装载比例点亮（向上取整，装了一点也至少亮一格）
       const cells = load ? Math.min(AMMO_CELLS, Math.ceil(load.ratio * AMMO_CELLS - 1e-9)) : 0;
       const invalid = Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false);
-      const loadText = load && chargeName ? ` ×${load.count}（${Math.round(load.ratio * 100)}%）` : '';
+      const loadText =
+        load && chargeName ? ` ×${load.count}（${Math.round(load.ratio * 100)}%）` : '';
       return {
         index,
         item,
         invalid,
         loadText,
-        name: [chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName, invalid ? props.invalidLabel : '']
+        name: [
+          chargeName ? `${itemName} — ${chargeName}${loadText}` : itemName,
+          invalid ? props.invalidLabel : '',
+        ]
           .filter(Boolean)
           .join(' · '),
         ammo: load !== undefined,
@@ -1122,6 +1221,14 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke-width: 2;
 }
 
+.slot.is-frame.is-dragover .slot-ghost {
+  background-color: rgba(84, 190, 215, 0.28);
+}
+
+.slot.is-frame.is-invalid .slot-ghost {
+  border: 1px dashed var(--state-invalid);
+}
+
 .slot-plate,
 .slot-fill {
   position: absolute;
@@ -1317,8 +1424,25 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   position: absolute;
   inset: 8%;
   transform: rotate(var(--ghost-turn)) scale(1.18);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.06);
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) left top / 7px 2px,
+    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) right top / 7px 2px,
+    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) left bottom / 7px 2px,
+    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) right bottom / 7px 2px,
+    rgba(255, 255, 255, 0.07);
+  background-repeat: no-repeat;
+}
+
+.slot.is-frame .slot-icon {
+  transform: scale(1.12);
+}
+
+.ring-rack-mark {
+  fill: none;
+  stroke: #cfd8de;
+  stroke-width: 2;
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .slot:hover,

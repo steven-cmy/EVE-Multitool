@@ -106,7 +106,16 @@ export const tileShape = (): TileShape => {
   const radius = (outer + inner) / 2;
   const step = deg((RING.TILE_W + RING.TILE_GAP) / radius);
   const span = step - deg(RING.TILE_SEAM / radius);
-  return { inner, outer, radius, pitch: step, span, ammoInner, ammoOuter, ammoSpan: span * AMMO_W_RATIO };
+  return {
+    inner,
+    outer,
+    radius,
+    pitch: step,
+    span,
+    ammoInner,
+    ammoOuter,
+    ammoSpan: span * AMMO_W_RATIO,
+  };
 };
 
 /** 装备图标边长 */
@@ -178,6 +187,17 @@ export function annularSector(a0: number, a1: number, r0: number, r1: number, sc
 }
 
 /** 改装件 / 子系统 / 模式中心半径 */
+/**
+ * 三组槽位旁的记号，位置按游戏截图量的：高槽左端、中槽上端、低槽右端。
+ * 角度从正上方顺时针，半径是外圈半径的倍数。
+ */
+export const RACK_MARKS = [
+  { rack: 'high', angle: -43 },
+  { rack: 'medium', angle: 43 },
+  { rack: 'low', angle: 133 },
+] as const;
+export const RACK_MARK_R = 0.74;
+
 export const frameRadius = (): number => RING.TRACK_OUTER - RING.FRAME_MARGIN - RING.FRAME / 2;
 
 /** 半径 r 上，大小 size、间隙 gap 的相邻元素角距 */
@@ -279,7 +299,10 @@ export function gaugeArc(key: GaugeKey): { from: number; to: number } {
 export const hardpointRadius = (): number => RING.OUTER_OUT - RING.HP_DOT / 2;
 
 /** 硬点：图标角度和第 i 个点的角度（炮台在左上、发射器在右上，点阵朝正上方排） */
-export function hardpointLayout(kind: 'turret' | 'launcher'): { icon: number; dot: (i: number) => number } {
+export function hardpointLayout(kind: 'turret' | 'launcher'): {
+  icon: number;
+  dot: (i: number) => number;
+} {
   const r = hardpointRadius();
   const icon = kind === 'turret' ? -45 : 45;
   const toward = kind === 'turret' ? 1 : -1;

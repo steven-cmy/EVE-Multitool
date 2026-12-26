@@ -134,9 +134,9 @@
 
         <template v-if="group.key === 'defense'">
           <div v-for="layer in layers" :key="layer.key" class="stats-layer">
-            <div class="stats-cell">
+            <div class="stats-cell" :title="layer.label">
               <img class="stats-icon" :src="clientArtUrl(layer.art)" alt="" />
-              <span class="stats-label">{{ layer.label }}</span>
+              <span class="stats-label is-hidden">{{ layer.label }}</span>
               <span class="stats-value num">{{ layer.hp }}</span>
               <span v-if="layer.extra" class="stats-extra num">{{ layer.extra }}</span>
             </div>
@@ -155,16 +155,33 @@
           </div>
         </template>
 
+        <div v-else-if="group.key === 'capacitor'" class="stats-capacitor">
+          <CapacitorRing :level="capLevel" />
+          <div class="stats-capacitor-lines">
+            <div v-for="row in group.rows" :key="row.key" class="stats-cell" :title="row.label">
+              <span class="stats-label is-hidden">{{ row.label }}</span>
+              <span class="stats-value num" :class="{ 'is-danger': row.danger }">{{
+                row.value
+              }}</span>
+            </div>
+          </div>
+        </div>
+
         <div v-else class="stats-grid">
           <div
             v-for="row in group.rows"
             :key="row.key"
             class="stats-cell"
             :class="{ 'is-wide': row.wide }"
-            :title="row.hint"
+            :title="row.hint ? `${row.label} · ${row.hint}` : row.label"
           >
-            <img v-if="ROW_ICON[row.key]" class="stats-icon" :src="clientArtUrl(ROW_ICON[row.key]!)" alt="" />
-            <span class="stats-label">{{ row.label }}</span>
+            <img
+              v-if="ROW_ICON[row.key]"
+              class="stats-icon"
+              :src="clientArtUrl(ROW_ICON[row.key]!)"
+              alt=""
+            />
+            <span class="stats-label" :class="{ 'is-hidden': iconOnly(row) }">{{ row.label }}</span>
             <span class="stats-value num" :class="{ 'is-danger': row.danger }">
               <SensorIcon v-if="row.sensor" :type="row.sensor" />
               {{ row.value }}
@@ -210,6 +227,7 @@ import {
   type SecurityLevel,
 } from '@/modules/fitting/ui/useConditions';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
+import CapacitorRing from '@/modules/fitting/ui/CapacitorRing.vue';
 import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import { resistance } from '@/modules/fitting/domain/format';
 import { dominantRepairLayer, type RepairLayer } from '@/modules/fitting/domain/repair';
@@ -269,6 +287,15 @@ const REPAIR_ICON: Record<RepairLayer, string> = {
   hull: 'hullrepairrate',
   passiveShield: 'passiveshieldrecharge',
 };
+
+/** 游戏里这些行只有图标和数值，名称在悬停提示里 */
+const iconOnly = (row: Row): boolean =>
+  Boolean(ROW_ICON[row.key] || row.sensor) || row.key === 'active';
+
+const capLevel = computed(() => {
+  const state = capacitorStatus(props.stats.capacitor);
+  return state.stable ? state.percent / 100 : 0;
+});
 
 const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 
@@ -593,6 +620,11 @@ const groups = computed<Group[]>(() => {
           value: dpsText(stats.weaponDps, stats.withReload.weapon),
           hint: i18n.t('fitting.rows.reloadHint'),
         },
+        {
+          key: 'volley',
+          label: i18n.t('fitting.panel.volley'),
+          value: `${wholeNumber(stats.weaponVolley)} hp`,
+        },
         ...(stats.structure
           ? []
           : [
@@ -605,13 +637,9 @@ const groups = computed<Group[]>(() => {
         {
           key: 'fighterDps',
           label: i18n.t('fitting.rows.fighterDps'),
+          wide: true,
           value: dpsText(stats.fighterDps, stats.withReload.fighter),
           hint: i18n.t('fitting.rows.reloadHint'),
-        },
-        {
-          key: 'volley',
-          label: i18n.t('fitting.panel.volley'),
-          value: `${wholeNumber(stats.weaponVolley)} hp`,
         },
       ],
     },
@@ -775,6 +803,7 @@ const groups = computed<Group[]>(() => {
 }
 
 .stats-cell {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -800,6 +829,38 @@ const groups = computed<Group[]>(() => {
   color: var(--dim);
   font-size: var(--t-xs);
   white-space: nowrap;
+}
+
+/* 只给读屏和悬停用 */
+.stats-label.is-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.stats-capacitor {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+}
+
+.stats-capacitor-lines {
+  flex: 1;
+  min-width: 0;
+}
+
+.stats-capacitor .stats-cell {
+  padding: 1px 0;
+}
+
+.stats-capacitor .stats-value {
+  margin-left: 0;
+}
+
+.stats-label.is-hidden ~ .stats-value {
+  margin-left: 0;
 }
 
 .stats-value {
