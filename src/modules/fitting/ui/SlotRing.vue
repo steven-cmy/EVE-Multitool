@@ -184,125 +184,87 @@
 
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
-        <n-tooltip
-          trigger="hover"
-          :delay="350"
-          :placement="tipPlacement"
-          :disabled="!slot.item || menuOpen"
+        <button
+          type="button"
+          class="slot"
+          :class="[
+            `is-${slot.state}`,
+            `kind-${rack.kind}`,
+            rack.frame ? 'is-frame' : 'is-tile',
+            {
+              'is-invalid': slot.invalid,
+              'is-target': !slot.item && target?.kind === rack.kind && target.index === slot.index,
+              'is-dragover': dragOver === `${rack.kind}-${slot.index}`,
+            },
+          ]"
+          :style="slot.style"
+          :title="slot.item ? undefined : slot.name"
+          :data-own-names="slot.item ? '' : undefined"
+          :aria-label="slot.name"
+          :data-slot-kind="rack.kind"
+          :data-slot-index="slot.index"
+          :draggable="Boolean(slot.item)"
+          @mouseenter="showActions(rack.kind, slot.index)"
+          @mouseleave="hideActions"
+          @focus="showActions(rack.kind, slot.index)"
+          @blur="hideActions"
+          @pointerdown="pointerType = $event.pointerType"
+          @keydown.delete.prevent="emit('unfit-slot', rack.kind, slot.index)"
+          @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
+          @dragend="onDragEnd"
+          @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
+          @dragleave="onDragLeave(rack.kind, slot.index)"
+          @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
+          @click.stop="onSlotClick(rack.kind, slot.index, $event)"
+          @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
         >
-          <template #trigger>
-            <button
-              type="button"
-              class="slot"
-              :class="[
-                `is-${slot.state}`,
-                `kind-${rack.kind}`,
-                rack.frame ? 'is-frame' : 'is-tile',
-                {
-                  'is-invalid': slot.invalid,
-                  'is-target':
-                    !slot.item && target?.kind === rack.kind && target.index === slot.index,
-                  'is-dragover': dragOver === `${rack.kind}-${slot.index}`,
-                },
-              ]"
-              :style="slot.style"
-              :title="slot.item ? undefined : slot.name"
-              :data-own-names="slot.item ? '' : undefined"
-              :aria-label="slot.name"
-              :data-slot-kind="rack.kind"
-              :data-slot-index="slot.index"
-              :draggable="Boolean(slot.item)"
-              @mouseenter="
-                onSlotEnter($event);
-                showActions(rack.kind, slot.index);
-              "
-              @mouseleave="hideActions"
-              @focus="showActions(rack.kind, slot.index)"
-              @blur="hideActions"
-              @pointerdown="pointerType = $event.pointerType"
-              @keydown.delete.prevent="emit('unfit-slot', rack.kind, slot.index)"
-              @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
-              @dragend="onDragEnd"
-              @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
-              @dragleave="onDragLeave(rack.kind, slot.index)"
-              @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
-              @click.stop="onSlotClick(rack.kind, slot.index, $event)"
-              @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
-            >
-              <!-- 装备格：SVG 扇环（底板、内填、四角斜角块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
-              <svg
-                v-if="!rack.frame"
-                class="slot-shape"
-                :viewBox="tileArt.viewBox"
-                aria-hidden="true"
-              >
-                <path :d="tileArt.plate" class="tile-plate" />
-                <path :d="tileArt.fill" class="tile-fill" />
-                <path
-                  v-if="slot.item?.state === 'overload'"
-                  :d="tileArt.fill"
-                  fill="url(#ring-heat)"
-                />
-                <path
-                  v-if="slot.invalid"
-                  :d="tileArt.fill"
-                  fill="url(#ring-hatch)"
-                  class="tile-hatch"
-                />
-                <template v-if="slot.studs">
-                  <path v-for="(d, n) in tileArt.studs" :key="`s${n}`" :d="d" class="tile-stud" />
-                </template>
-                <path v-if="slot.lit" :d="tileArt.tab" class="tile-tab" />
-                <template v-if="slot.ammo">
-                  <path
-                    v-for="(d, n) in tileArt.cells"
-                    :key="`c${n}`"
-                    :d="d"
-                    class="tile-cell"
-                    :class="{ 'is-loaded': n < slot.cells }"
-                  />
-                </template>
-              </svg>
-              <template v-else>
-                <span class="slot-ghost" aria-hidden="true"></span>
-                <span class="slot-plate"><span class="slot-fill"></span></span>
-              </template>
-              <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
-                <img
-                  v-if="slot.item"
-                  class="slot-icon"
-                  :src="iconUrl(slot.item.charge?.type_id ?? slot.item.type_id, true)"
-                  :alt="slot.name"
-                  loading="lazy"
-                  draggable="false"
-                />
-                <img
-                  v-else
-                  class="slot-empty-icon"
-                  :src="rack.emptyIcon"
-                  alt=""
-                  draggable="false"
-                />
-              </span>
-              <i v-if="slot.group" class="slot-group num">{{ slot.group }}</i>
-              <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
-              <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
-              <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
-                heatLoss[`${rack.kind}-${slot.index}`]!.text
-              }}</i>
-            </button>
+          <!-- 装备格：SVG 扇环（底板、内填、四角斜角块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
+          <svg v-if="!rack.frame" class="slot-shape" :viewBox="tileArt.viewBox" aria-hidden="true">
+            <path :d="tileArt.plate" class="tile-plate" />
+            <path :d="tileArt.fill" class="tile-fill" />
+            <path v-if="slot.item?.state === 'overload'" :d="tileArt.fill" fill="url(#ring-heat)" />
+            <path
+              v-if="slot.invalid"
+              :d="tileArt.fill"
+              fill="url(#ring-hatch)"
+              class="tile-hatch"
+            />
+            <template v-if="slot.studs">
+              <path v-for="(d, n) in tileArt.studs" :key="`s${n}`" :d="d" class="tile-stud" />
+            </template>
+            <path v-if="slot.lit" :d="tileArt.tab" class="tile-tab" />
+            <template v-if="slot.ammo">
+              <path
+                v-for="(d, n) in tileArt.cells"
+                :key="`c${n}`"
+                :d="d"
+                class="tile-cell"
+                :class="{ 'is-loaded': n < slot.cells }"
+              />
+            </template>
+          </svg>
+          <template v-else>
+            <span class="slot-ghost" aria-hidden="true"></span>
+            <span class="slot-plate"><span class="slot-fill"></span></span>
           </template>
-          <ItemTooltip
-            v-if="slot.item"
-            :typeID="slot.item.type_id"
-            :chargeTypeID="slot.item.charge?.type_id"
-            :stateLabel="slot.item.state"
-            :chargeLoad="slot.loadText"
-            :warning="slot.invalid ? invalidLabel : undefined"
-            :mutation="slot.item.mutation"
-            :note="heatLoss?.[`${rack.kind}-${slot.index}`]?.title"
-          />
-        </n-tooltip>
+          <span class="slot-face" :style="rack.frame ? undefined : tileArt.faceStyle">
+            <img
+              v-if="slot.item"
+              class="slot-icon"
+              :src="iconUrl(slot.item.charge?.type_id ?? slot.item.type_id, true)"
+              :alt="slot.name"
+              loading="lazy"
+              draggable="false"
+            />
+            <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
+          </span>
+          <i v-if="slot.group" class="slot-group num">{{ slot.group }}</i>
+          <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
+          <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
+          <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
+            heatLoss[`${rack.kind}-${slot.index}`]!.text
+          }}</i>
+        </button>
       </template>
     </template>
 
@@ -345,6 +307,31 @@
         </component>
       </template>
     </div>
+
+    <!-- 信息浮窗放在圆环外侧（和游戏一样），不挡住悬停按钮 -->
+    <Teleport v-if="tip" to="body">
+      <div
+        class="slot-tip"
+        data-popup
+        role="tooltip"
+        :style="{
+          ...tip.style,
+          background: theme.popoverColor,
+          boxShadow: theme.boxShadow2,
+          borderRadius: theme.borderRadius,
+        }"
+      >
+        <ItemTooltip
+          :typeID="tip.item.type_id"
+          :chargeTypeID="tip.item.charge?.type_id"
+          :stateLabel="stateTitles?.[tip.item.state]"
+          :chargeLoad="tip.loadText"
+          :warning="tip.invalid ? invalidLabel : undefined"
+          :mutation="tip.item.mutation"
+          :note="heatLoss?.[tip.key]?.title"
+        />
+      </div>
+    </Teleport>
 
     <Teleport v-if="gaugeTip && gaugeDetail" to="body">
       <div
@@ -692,25 +679,6 @@ const EMPTY_ICON: Record<RackKind, string> = {
 const FRAME_RACKS = new Set<RackKind>(['service']);
 /** 改装件和子系统装上就一直生效，不按开启画成绿色 */
 const PASSIVE_RACKS = new Set<RackKind>(['rig', 'subsystem']);
-
-/**
- * 提示默认从上方弹出；靠近页面上沿（放不下）就改从下方，靠近左右边缘就改成与该边对齐，避免被截断。
- * 提示最大约 360 宽、约 380 高。
- */
-const TIP_WIDTH = 360;
-const TIP_HEIGHT = 340;
-const tipPlacement = ref<
-  'top' | 'bottom' | 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end'
->('top');
-const onSlotEnter = (event: MouseEvent) => {
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-  const vertical =
-    rect.top >= TIP_HEIGHT || rect.top >= window.innerHeight - rect.bottom ? 'top' : 'bottom';
-  const centerX = rect.left + rect.width / 2;
-  const half = TIP_WIDTH / 2;
-  const side = centerX < half ? '-start' : centerX > window.innerWidth - half ? '-end' : '';
-  tipPlacement.value = `${vertical}${side}` as typeof tipPlacement.value;
-};
 
 /** clean：环内装备图标用无角标版本；拖拽预览、弹药等其他图标保持默认 */
 const iconUrl = (typeID: number, clean = false): string => {
@@ -1226,6 +1194,41 @@ const groupMark = computed(() => {
   return { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.1)}%` };
 });
 
+/** 浮窗宽度上限（和 ItemTooltip 一致）加内边距 */
+const SLOT_TIP_WIDTH = 384;
+const tip = computed(() => {
+  const slot = hovered.value;
+  const item = slot && itemAt(props.fit, slot.kind, slot.index);
+  if (!slot || !item || props.menuOpen || dragOver.value) {
+    return undefined;
+  }
+  const rect = ringElement.value?.getBoundingClientRect();
+  if (!rect) {
+    return undefined;
+  }
+  const key = `${slot.kind}-${slot.index}`;
+  const view = racks.value
+    .find((rack) => rack.kind === slot.kind)
+    ?.slots.find((entry) => entry.index === slot.index);
+  // 右边放得下就放右边，否则左边，都放不下（手机）就贴在底部
+  const left =
+    rect.right + SLOT_TIP_WIDTH <= window.innerWidth
+      ? rect.right
+      : rect.left - SLOT_TIP_WIDTH >= 0
+        ? rect.left - SLOT_TIP_WIDTH
+        : undefined;
+  return {
+    key,
+    item,
+    loadText: view?.loadText ?? '',
+    invalid: view?.invalid ?? false,
+    style:
+      left === undefined
+        ? { left: '8px', bottom: '8px' }
+        : { left: `${left}px`, top: `${Math.max(8, rect.top)}px` },
+  };
+});
+
 const onRingClick = (event: MouseEvent) => {
   const element = event.target as HTMLElement | null;
   if (!element?.closest('.slot, .slot-actions')) {
@@ -1739,6 +1742,15 @@ const onRingClick = (event: MouseEvent) => {
 .ring-group-toggle:focus-visible svg {
   stroke: #fff;
   opacity: 1;
+}
+
+.slot-tip {
+  position: fixed;
+  z-index: 2000;
+  max-height: calc(100vh - 16px);
+  padding: 10px 12px;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .slot-actions {
