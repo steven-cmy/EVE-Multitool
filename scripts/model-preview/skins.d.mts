@@ -1,9 +1,5 @@
 import type { ModelSkin } from '../../src/modules/items/ui/preview/modelApi';
 
-export function loadTables(
-  cacheDir: string,
-  names: string[],
-): Promise<Record<string, Record<string, unknown>[]>>;
 export interface SkinLook {
   faction?: string;
   materials: (string | undefined)[];
@@ -17,8 +13,8 @@ export function buildSkins(
     'skins' | 'skinLicenses' | 'skinMaterials' | 'graphicMaterialSets',
     Record<string, unknown>[]
   >,
-  ships: number[],
+  ships: Iterable<number>,
 ): {
   skins: Map<number, ModelSkin & { ships: number[]; look: SkinLook }>;
-  licenses: Record<number, { ship: number; skin: number }>;
+  licenses: Record<number, { ships: number[]; skin: number }>;
 };

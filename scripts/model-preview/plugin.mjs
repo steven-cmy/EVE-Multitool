@@ -1,9 +1,11 @@
 /**
  * 开发服务器上的 3D 模型预览接口。只在 `npm run dev` 时存在，正式构建里没有。
  *
- * - `/__model/types.json`：有预览的舰船和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
- * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
- * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/skies.json`：可以换的天空盒
+ * - `/__model/types.json`：有预览的物品和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
+ * - `/__model/<typeID>.json`：配方；`/__model/<typeID>.bin`：模型；`/__model/<typeID>/size.json`：要下载多少字节。
+ *   都可以带 `?skin=<skinID>`（换上涂装）和 `&parts=3122`（三级战略巡洋舰四个子系统位各用第几种外形）
+ * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/<typeID>/parts.json`：能选的子系统
+ * - `/__model/skies.json`：可以换的天空盒
  * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方
  * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
  * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
@@ -13,176 +15,85 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { backdropOf, previewNebula } from './backdrop.mjs';
+import { buildModels, MODEL_TABLES } from './models.mjs';
 import { bodyFile, isSkyBound, layersOf } from './bodies.mjs';
-import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
-import { buildRecipe, materialNames, variantPath, visibleGroups } from './recipe.mjs';
 import { createResources } from './resources.mjs';
+import { loadTables } from './sde.mjs';
 import { ballFile, ballOf, shrinkDds } from './balls.mjs';
 import { flareFile, flareOf } from './flares.mjs';
 import { buildSimple } from './simple.mjs';
 import { buildSkies } from './skies.mjs';
-import { loadSkins, loadTables } from './skins.mjs';
+import { buildSkins, lookOf, SKIN_TABLES } from './skins.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 /** 用算出来的地址导入：写成字面量会被打包进 vite 配置，没装解码库时配置就读不进来 */
-const DECODER = pathToFileURL(path.join(HERE, 'decode.mjs')).href;
-const FACTORY = 'res:/dx9/model/spaceobjectfactory';
-
-/**
- * 物品 → 船体、势力、种族配方的名称（SDE graphics 的 sofHullName、sofFactionName、sofRaceName），
- * 和客户端两种默认背景的名称：预览场景（星云）、信息窗口（势力徽标）。第一步只有裂谷级。
- */
-const MODELS = new Map([
-  [587, { hull: 'mf4_t1', faction: 'minmatarbase', race: 'minmatar', backdrop: 'minmatar' }],
-]);
+const load = (file) => import(pathToFileURL(path.join(HERE, file)).href);
+/** 内存里留几个解码好的模型 */
+const KEPT = 6;
+/** 低精度的很小，多留一些 */
+const SIMPLE_KEPT = 100;
 
 const isInstalled = () =>
   existsSync(path.join(HERE, 'node_modules', '@carbonenginejs', 'runtime', 'package.json'));
 
-function createModels(cacheDir) {
-  const resources = createResources(cacheDir);
-  const built = new Map();
-  /** 换涂装时模型不变，不重复解码 */
-  const shapes = new Map();
-  const geometryOf = async (name, decode) => {
-    if (!shapes.has(name)) shapes.set(name, decode(await need(name)));
-    return shapes.get(name);
-  };
-  let skins;
-  const getSkins = () =>
-    (skins ??= loadSkins(cacheDir, [...MODELS.keys()]).catch((error) => {
-      skins = undefined;
+/** 读一次就留着；失败的不留，下次重试 */
+const once = (make) => {
+  let job;
+  return () =>
+    (job ??= make().catch((error) => {
+      job = undefined;
       throw error;
     }));
+};
 
-  let skies;
-  const getSkies = () =>
-    (skies ??= Promise.all([resources.list(), loadTables(cacheDir, ['mapRegions', 'graphics'])])
-      .then(([files, tables]) => buildSkies(files, tables))
-      .catch((error) => {
-        skies = undefined;
-        throw error;
-      }));
-
-  const need = async (name) => {
-    const body = await resources.read(name);
-    if (!body) {
-      throw new Error(`not in the client resource list: ${name}`);
-    }
-    return body;
-  };
-
-  /** 换用涂装子目录里的贴图，没有的保持原样 */
-  const variants = async (textures, folder) =>
-    Object.fromEntries(
-      await Promise.all(
-        Object.entries(textures).map(async ([name, file]) => {
-          const variant = variantPath(file, folder);
-          return [name, (await resources.has(variant)) ? variant : file];
-        }),
-      ),
-    );
-
-  async function build(typeID, skinID) {
-    const model = MODELS.get(typeID);
-    const { hull: hullName, race: raceName, backdrop } = model;
-    const look = skinID ? (await getSkins()).skins.get(skinID)?.look : undefined;
-    const factionName = look?.faction ?? model.faction;
-    const { decodeBlack, decodeGeometry } = await import(DECODER);
-    const black = async (folder, name) =>
-      decodeBlack(await need(`${FACTORY}/${folder}/${name}.black`));
-    const [hull, faction, race, generic, pattern] = await Promise.all([
-      black('hulls', hullName),
-      black('factions', factionName),
-      black('races', raceName),
-      need(`${FACTORY}/generic.black`).then(decodeBlack),
-      look?.pattern && black('patterns', look.pattern),
-    ]);
-    const materials = Object.fromEntries(
-      await Promise.all(
-        materialNames(hull, faction, look).map(async (name) => [
-          name,
-          await black('materials', name),
-        ]),
-      ),
-    );
-    const scene = async (name) => decodeBlack(await need(`res:/dx9/scene/${name}.black`));
-    const nebula = previewNebula(await scene(`preview/${backdrop}`));
-    if (!nebula) throw new Error(`no nebula in the preview scene: ${backdrop}`);
-    const recipe = buildRecipe(hull, faction, materials, {
-      race,
-      nebula,
-      generic,
-      look,
-      pattern,
-    });
-    const folder = look?.folder ?? faction.resPathInsert;
-    for (const part of [...recipe.areas, ...recipe.decals]) {
-      part.textures = await variants(part.textures, folder);
-    }
-    const groups = visibleGroups(faction);
-    const trees = await Promise.all(
-      effectPaths(hull, groups).map(async (name) => decodeBlack(await need(name))),
-    );
-    const { data, info, rig } = await geometryOf(recipe.geometry, decodeGeometry);
-    const effects = effectsOf(trees, hull, faction, groups, rig?.clips);
-    // 灯具的配光曲线：路径换成编号
-    const lights = Object.values(effects).flatMap((state) => state.lights);
-    const files = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
-    for (const light of lights) {
-      if (light.profile) light.profile = files.indexOf(light.profile);
-    }
-    effects.profiles = await Promise.all(
-      files.map(async (name) => lightProfile(Buffer.from(await need(name)))),
-    );
-    const intro = introOf(decodeBlack(await need(INTRO_FILE)));
-    return {
-      json: JSON.stringify({
-        ...recipe,
-        effects,
-        intro,
-        rig,
-        backdrop: backdropOf(await scene(`showinfo/showinfo_background_${backdrop}_01a`)),
-        geometry: info,
-      }),
-      data,
-    };
-  }
+export async function createModels(cacheDir) {
+  const { createAssembler, recent } = await load('assemble.mjs');
+  const resources = createResources(cacheDir);
+  const assembler = createAssembler(resources);
+  const built = recent(KEPT);
+  const getModels = once(async () => buildModels(await loadTables(cacheDir, MODEL_TABLES)));
+  const getSets = once(async () => {
+    const { graphicMaterialSets } = await loadTables(cacheDir, ['graphicMaterialSets']);
+    return new Map(graphicMaterialSets.map((row) => [row.materialSetID, row]));
+  });
+  const getSkins = once(async () =>
+    buildSkins(await loadTables(cacheDir, SKIN_TABLES), (await getModels()).keys()),
+  );
+  const getSkies = once(async () =>
+    buildSkies(await resources.list(), await loadTables(cacheDir, ['mapRegions', 'graphics'])),
+  );
+  /** 换上涂装；没换时用这艘船自己的材质（有的特别版是这样上色的） */
+  const optionsOf = async (model, { skin, parts }) => ({
+    look: skin
+      ? (await getSkins()).skins.get(skin).look
+      : model.set && lookOf((await getSets()).get(model.set)),
+    parts,
+  });
 
   /** 低精度模型，按 graphicID；只有势力配方拼出来的那些才有 */
-  let graphics;
-  const simple = new Map();
-  const graphicOf = async (graphicID) => {
-    graphics ??= loadTables(cacheDir, ['graphics']).then(
-      (tables) => new Map(tables.graphics.map((row) => [row.graphicID, row])),
-    );
-    const graphic = await graphics.catch((error) => {
-      graphics = undefined;
-      throw error;
-    });
-    return graphic.get(graphicID);
-  };
+  const getGraphics = once(
+    async () =>
+      new Map(
+        (await loadTables(cacheDir, ['graphics'])).graphics.map((row) => [row.graphicID, row]),
+      ),
+  );
+  const graphicOf = async (graphicID) => (await getGraphics()).get(graphicID);
+  const simple = recent(SIMPLE_KEPT);
   const getSimple = async (graphicID) => {
     const row = await graphicOf(graphicID);
     if (!row?.sofHullName) return undefined;
-    if (!simple.has(graphicID)) {
-      const job = import(DECODER)
-        .then((decoder) => buildSimple(row, { ...resources, ...decoder }))
-        .catch((error) => {
-          simple.delete(graphicID);
-          throw error;
-        });
-      simple.set(graphicID, job);
-    }
-    return simple.get(graphicID);
+    return simple(graphicID, async () =>
+      buildSimple(row, { ...resources, ...(await load('decode.mjs')) }),
+    );
   };
   const getBall = async (graphicID, pattern) => {
     const file = ballFile((await graphicOf(graphicID))?.graphicFile);
     if (!file) return undefined;
-    const { decodeBlack } = await import(DECODER);
+    const body = await resources.read(file);
+    if (!body) throw new Error(`not in the client resource list: ${file}`);
+    const { decodeBlack } = await load('decode.mjs');
     const map = pattern && ballFile((await graphicOf(pattern))?.graphicFile);
-    return ballOf(decodeBlack(await need(file)), map);
+    return ballOf(decodeBlack(body), map);
   };
   /** 恒星的镜头光晕 */
   const getFlare = async (sunFile) => {
@@ -196,7 +107,7 @@ function createModels(cacheDir) {
     const file = bodyFile((await graphicOf(graphicID))?.graphicFile);
     const body = file && (await resources.read(file));
     if (!body) return undefined;
-    const { decodeBlack } = await import(DECODER);
+    const { decodeBlack } = await load('decode.mjs');
     const tree = decodeBlack(body);
     const layers = layersOf(tree);
     // 有些配方写着客户端里已经没有的贴图
@@ -211,23 +122,42 @@ function createModels(cacheDir) {
 
   return {
     resources,
+    getModels,
     getBody,
     getSkins,
     getSkies,
     getSimple,
     getBall,
-    /** 解码结果留在内存里；失败的不留，下次重试 */
-    get(typeID, skinID) {
-      const key = `${typeID}:${skinID ?? ''}`;
-      let job = built.get(key);
-      if (!job) {
-        job = build(typeID, skinID).catch((error) => {
-          built.delete(key);
-          throw error;
-        });
-        built.set(key, job);
-      }
-      return job;
+    assembler,
+    optionsOf,
+    /** 换涂装、换子系统以后各是一份 */
+    get(typeID, chosen) {
+      return built(JSON.stringify([typeID, chosen]), async () => {
+        const model = (await getModels()).get(typeID);
+        const { json, data } = await assembler.build(model, await optionsOf(model, chosen));
+        return { json: JSON.stringify(json), data };
+      });
+    },
+    async size(typeID, chosen) {
+      const model = (await getModels()).get(typeID);
+      const files = await assembler.files(model, await optionsOf(model, chosen));
+      return resources.size(files);
+    },
+    /** 有预览的物品。涂装数据取不到时，舰船照样能看 */
+    async types(onError) {
+      const models = await getModels();
+      const { licenses } = await getSkins().catch((error) => {
+        onError(error);
+        return { licenses: {} };
+      });
+      const shared = Object.values(licenses).flatMap(({ ships }) => (ships[1] ? ships : []));
+      return {
+        models: [...models.keys()],
+        bodies: true,
+        licenses,
+        // 一款涂装适用几艘船时，要让人选
+        names: Object.fromEntries(shared.map((typeID) => [typeID, models.get(typeID).name])),
+      };
     },
   };
 }
@@ -243,7 +173,7 @@ export function modelPreviewPlugin() {
       }
       const cacheDir =
         process.env.MODEL_CACHE_DIR ?? path.join(server.config.root, '.tmp-build', 'model-cache');
-      let models;
+      let ready;
       const send = (req, res, type, body) => {
         const tag = `"${createHash('sha1').update(body).digest('hex')}"`;
         res.setHeader('Content-Type', type);
@@ -266,29 +196,28 @@ export function modelPreviewPlugin() {
         try {
           const url = new URL(req.url ?? '/', 'http://localhost');
           if (url.pathname === '/types.json' && !isInstalled()) {
-            send(req, res, 'application/json', JSON.stringify({ ships: [], licenses: {} }));
+            send(
+              req,
+              res,
+              'application/json',
+              JSON.stringify({ models: [], licenses: {}, names: {} }),
+            );
             return;
           }
           if (!isInstalled()) {
             fail(404, 'run: npm ci --prefix scripts/model-preview');
             return;
           }
-          models ??= createModels(cacheDir);
+          ready ??= createModels(cacheDir).catch((error) => {
+            ready = undefined;
+            throw error;
+          });
+          const models = await ready;
           if (url.pathname === '/types.json') {
-            // 涂装数据取不到时，舰船照样能看
-            const licenses = await models.getSkins().then(
-              (found) => found.licenses,
-              (error) => {
-                server.config.logger.error(`[model-preview] ${error?.stack ?? error}`);
-                return {};
-              },
+            const types = await models.types((error) =>
+              server.config.logger.error(`[model-preview] ${error?.stack ?? error}`),
             );
-            send(
-              req,
-              res,
-              'application/json',
-              JSON.stringify({ ships: [...MODELS.keys()], licenses, bodies: true }),
-            );
+            send(req, res, 'application/json', JSON.stringify(types));
             return;
           }
           if (url.pathname === '/body.json') {
@@ -316,7 +245,7 @@ export function modelPreviewPlugin() {
             const name = url.searchParams.get('path') ?? '';
             const body = /\.gr2$/i.test(name) ? await models.resources.read(name) : undefined;
             if (body) {
-              const { decodeEffectMesh } = await import(DECODER);
+              const { decodeEffectMesh } = await load('decode.mjs');
               const index = Number(url.searchParams.get('index')) || 0;
               send(req, res, 'application/octet-stream', decodeEffectMesh(body, index));
             } else {
@@ -340,29 +269,46 @@ export function modelPreviewPlugin() {
             else send(req, res, 'application/json', JSON.stringify(found.json));
             return;
           }
-          const match = /^\/(\d+)(\.json|\.bin|\/skins\.json)$/.exec(url.pathname);
+          const match = /^\/(\d+)(\.json|\.bin|\/(?:skins|parts|size)\.json)$/.exec(url.pathname);
           const typeID = Number(match?.[1]);
-          if (!match || !MODELS.has(typeID)) {
+          const model = match && (await models.getModels()).get(typeID);
+          if (!model) {
             fail(404, 'no model');
             return;
           }
+          const json = (value) => send(req, res, 'application/json', JSON.stringify(value));
           if (match[2] === '/skins.json') {
             const list = [...(await models.getSkins()).skins.values()]
               .filter((skin) => skin.ships.includes(typeID))
               .map(({ id, name }) => ({ id, name }));
-            send(req, res, 'application/json', JSON.stringify(list));
+            json(list);
             return;
           }
-          const skinID = Number(url.searchParams.get('skin')) || undefined;
-          if (skinID && !(await models.getSkins()).skins.get(skinID)?.ships.includes(typeID)) {
+          if (match[2] === '/parts.json') {
+            const chosen = model.slots && (await models.assembler.defaultParts(model));
+            json(chosen ? { slots: model.slots, chosen } : null);
+            return;
+          }
+          const skin = Number(url.searchParams.get('skin')) || undefined;
+          if (skin && !(await models.getSkins()).skins.get(skin)?.ships.includes(typeID)) {
             fail(404, 'no such SKIN');
             return;
           }
-          const model = await models.get(typeID, skinID);
+          const parts = url.searchParams.get('parts') ?? undefined;
+          if (parts && !(model.slots && /^[1-9]{4}$/.test(parts))) {
+            fail(404, 'no such subsystems');
+            return;
+          }
+          const chosen = { skin, parts: parts && [...parts].map(Number) };
+          if (match[2] === '/size.json') {
+            json(await models.size(typeID, chosen));
+            return;
+          }
+          const found = await models.get(typeID, chosen);
           if (match[2] === '.json') {
-            send(req, res, 'application/json', model.json);
+            send(req, res, 'application/json', found.json);
           } else {
-            send(req, res, 'application/octet-stream', model.data);
+            send(req, res, 'application/octet-stream', found.data);
           }
         } catch (error) {
           server.config.logger.error(`[model-preview] ${error?.stack ?? error}`);
