@@ -9,7 +9,7 @@
       :aria-label="$t('types.preview.fitLabel', { name })"
       data-test="ship-stage"
     />
-    <n-spin v-if="state === 'loading'" class="stage-note" size="small" />
+    <n-spin v-if="state === 'loading'" class="stage-note" />
     <n-button
       v-else-if="state === 'large'"
       class="stage-note"
@@ -32,19 +32,32 @@
 import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { DRAG_THRESHOLD } from '@/shared/orbit/pointer';
-import { loadModel, loadParts, modelSize, modelSubject, type Stance } from './modelApi';
+import {
+  loadModel,
+  loadParts,
+  loadTurret,
+  modelSize,
+  modelSubject,
+  type ModelTarget,
+  type Stance,
+  type TurretData,
+  turretModel,
+} from './modelApi';
 import type { ModelScene } from './ModelScene';
 import { partsOf } from './shipParts';
 
-/** 装配圆圈中心的舰船：星云背景，只能旋转和缩放。画好之前由外面显示渲染图 */
+/** 装配圆圈中心的舰船：星云背景，只能旋转和缩放 */
 const props = defineProps<{
   ship: number;
   name: string;
   /** 已装的子系统，决定三级战略巡洋舰的外形 */
   subsystems: number[];
+  /** 高槽里的装备；`slot` 从 1 数，装在外面的才画得出来 */
+  highs: { slot: number; type: number }[];
   stance?: Stance;
 }>();
-const emit = defineEmits<{ ready: [ready: boolean] }>();
+/** `ready`：画面有没有画出来；`none`：这艘船没有模型，由外面显示渲染图 */
+const emit = defineEmits<{ ready: [ready: boolean]; none: [none: boolean] }>();
 
 /** 连着换装配、换子系统时，停下来这么久才开始读 */
 const SETTLE_MS = 250;
@@ -56,6 +69,7 @@ type State = 'loading' | 'ready' | 'large' | 'none' | 'unsupported' | 'failed';
 const state = ref<State>('loading');
 const ready = ref(false);
 watch(ready, (value) => emit('ready', value));
+watch(state, (value) => emit('none', value === 'none'));
 const error = ref('');
 const size = ref(0);
 const megabytes = computed(() =>
@@ -66,7 +80,10 @@ const megabytes = computed(() =>
 const host = useTemplateRef<HTMLElement>('host');
 const scene = shallowRef<ModelScene>();
 /** 现在画着的是哪艘、哪种外形 */
-let shown: { ship: number; parts?: string } | undefined;
+let shown: ModelTarget | undefined;
+/** 读过的炮台，按模型记；配色跟着船，换船就清掉 */
+let turrets: { ship: number; models: Map<string, Promise<TurretData>> } | undefined;
+let arming = 0;
 let allowed: number | undefined;
 let request: AbortController | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -80,6 +97,38 @@ const clear = () => {
   scene.value = undefined;
   shown = undefined;
   ready.value = false;
+};
+
+/** 按高槽换上船身的炮台；读不到的不画 */
+const arm = async () => {
+  const target = shown;
+  const current = scene.value;
+  if (!target || !current) return;
+  const turn = ++arming;
+  if (turrets?.ship !== target.ship) turrets = { ship: target.ship, models: new Map() };
+  const { models } = turrets;
+  const found = await Promise.all(
+    props.highs.map(async ({ slot, type }) => {
+      try {
+        const model = await turretModel(type);
+        if (!model) return undefined;
+        let job = models.get(model);
+        if (!job) {
+          job = loadTurret(type, target);
+          // 失败的不留，下次重试
+          job.catch(() => models.delete(model));
+          models.set(model, job);
+        }
+        return { slot, data: await job };
+      } catch (reason) {
+        console.error('[model preview] cannot read the turret:', type, reason);
+        return undefined;
+      }
+    }),
+  );
+  // 读的时候可能又换了装备或换了船
+  if (turn !== arming || scene.value !== current) return;
+  current.mount(found.filter((item) => item !== undefined));
 };
 
 const load = async () => {
@@ -145,6 +194,7 @@ const load = async () => {
     shown = target;
     state.value = 'ready';
     ready.value = true;
+    void arm();
   } catch (reason) {
     failed('failed', reason);
   }
@@ -159,13 +209,14 @@ watch(
   () => [props.ship, ...props.subsystems].join(),
   () => {
     stop();
-    // 换了船先回到渲染图；只换子系统时旧的留到新的画好
+    // 换了船不留着旧的；只换子系统时旧的留到新的画好
     if (shown?.ship !== props.ship) clear();
     state.value = 'loading';
     timer = setTimeout(load, SETTLE_MS);
   },
   { immediate: true },
 );
+watch(() => props.highs.map(({ slot, type }) => `${slot}:${type}`).join(), arm);
 watch(
   () => props.stance,
   (stance) => scene.value?.stand(stance),
@@ -224,12 +275,12 @@ const click = (event: MouseEvent) => {
 
 .stage-note {
   position: absolute;
-  bottom: 14%;
+  top: 50%;
   left: 50%;
   z-index: 1;
   max-width: 60%;
   margin: 0;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   text-align: center;
 }
 </style>

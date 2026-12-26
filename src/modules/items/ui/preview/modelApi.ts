@@ -42,6 +42,8 @@ export interface HullArea {
   /** 涂装图案会不会画在这个分区上 */
   patterned: boolean;
   glow: Vec3;
+  /** 炮台埋在船体里的底座不画：比这个高度低的部分 */
+  cut?: number;
   /** 帆板纹样：第一个数是重复几次，第三个数是起伏 */
   sails?: Vec4;
   /** 重复铺开的细节，每层是 [重复几次, 强度, 转多少弧度]；`selector` 是四种材质各用多少 */
@@ -85,6 +87,8 @@ export interface SkinLook {
 
 /** 一件物品用哪份船体、势力、种族配方 */
 export interface ModelSource {
+  /** 炮台、发射器这类装备的配方；它们没有船体配方，`hull` 是空的 */
+  turret?: string;
   hull: string;
   faction: string;
   race: string;
@@ -317,7 +321,8 @@ export type WarpStage = 'toWarp' | 'warp' | 'toNormal';
 
 /** 模型自带的骨骼动画。采样排在模型数据的最后，按片段、骨骼、格的顺序，每格是位置 3 和旋转 4 */
 export interface ModelRig {
-  bones: { parent: number; position: Vec3; rotation: Quat }[];
+  /** 只有炮台的安装位置带名称 */
+  bones: { parent: number; name?: string; position: Vec3; rotation: Quat }[];
   /** 模型和配方里的骨骼编号 → `bones` 里的第几根 */
   bindings: number[];
   /** `layer` 始终叠加在别的片段上，例如一直在转的转子 */
@@ -360,6 +365,36 @@ export interface ModelSky {
   names: Localized[];
 }
 
+/** 船上的一个安装位置：`locator_turret_3a` 是第 3 个高槽的第一门 */
+export interface TurretMount {
+  name: string;
+  /** `locator_turret_` 这一段 */
+  prefix: string;
+  number: number;
+  transform: number[];
+}
+
+/** 展示场景地面上的一层 */
+export interface StageLayer {
+  color: Vec4;
+  map: string;
+  /** 图案重复几次 */
+  repeat: number;
+  /** 从中间往外淡出 */
+  fade: string;
+}
+
+/** 单独看一件装备时的场景：背景和带网格的地面 */
+export interface ModelStage {
+  sky: string;
+  tint: Vec3;
+  /** 映在装备上的环境 */
+  reflection: string;
+  size: number;
+  plane: StageLayer;
+  grid: StageLayer;
+}
+
 export interface ModelRecipe {
   geometry: { vertices: number; indices: number; areas: { start: number; count: number }[] };
   areas: HullArea[];
@@ -373,12 +408,15 @@ export interface ModelRecipe {
   effects: ModelEffects;
   intro?: ModelIntro;
   rig?: ModelRig;
-  /** 不开星云时的背景 */
+  /** 不开星云时的背景；装备用 `stage` */
   backdrop?: ModelBackdrop;
+  stage?: ModelStage;
+  /** 能装炮台的位置 */
+  mounts: TurretMount[];
   /** 默认的星云背景，立方体贴图 */
   sky: string;
-  /** 没登录时用的徽标 */
-  logos: Record<HullBanner['kind'], string>;
+  /** 没登录时用的徽标；装备没有 */
+  logos: Partial<Record<HullBanner['kind'], string>>;
 }
 
 export interface ModelData {
@@ -386,6 +424,16 @@ export interface ModelData {
   geometry: ArrayBuffer;
   /** 特效用的面片，键见 `meshKey` */
   shapes: Map<string, ArrayBuffer>;
+  textures: Map<string, DdsImage>;
+}
+
+/** 装在船上的一种炮台 */
+export interface TurretData {
+  recipe: Pick<ModelRecipe, 'geometry' | 'areas' | 'rig'> & {
+    /** 装在哪种位置上，`locator_turret_` 这样的名称 */
+    locator: string;
+  };
+  geometry: ArrayBuffer;
   textures: Map<string, DdsImage>;
 }
 
@@ -510,6 +558,9 @@ const effectStates = ({ effects }: ModelRecipe): EffectState[] =>
 const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] =>
   Object.values(effects).flatMap((state) => ('meshes' in state ? state.meshes : []));
 
+const areaTextures = (areas: { textures: TexturePaths }[]): string[] =>
+  areas.flatMap((part) => Object.values(part.textures));
+
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe): string[] => [
   ...new Set([
@@ -533,21 +584,50 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
     ),
     ...(effectStates(recipe).some((state) => state.emitters.length > 0) ? [PARTICLE_ATLAS] : []),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
+    ...(recipe.stage
+      ? [
+          recipe.stage.sky,
+          recipe.stage.reflection,
+          ...[recipe.stage.plane, recipe.stage.grid].flatMap(({ map, fade }) => [map, fade]),
+        ]
+      : []),
     recipe.sky,
   ]),
 ];
+
+const loadTextures = async (
+  paths: string[],
+  signal?: AbortSignal,
+): Promise<Map<string, DdsImage>> =>
+  new Map(
+    await Promise.all(
+      paths.map(async (path): Promise<[string, DdsImage]> => [
+        path,
+        await loadTexture(path, signal),
+      ]),
+    ),
+  );
+
+/** 装备的模型文件；不是装在外面的装备、没有模型时是 undefined。同一种模型的装备文件相同 */
+export const turretModel = async (typeID: number): Promise<string | undefined> =>
+  (await modelList()).models.includes(typeID) ? (await sourceOf(typeID)).turret : undefined;
+
+/** 装在这艘船上的一种炮台，配色跟着船 */
+export const loadTurret = async (typeID: number, target: ModelTarget): Promise<TurretData> => {
+  const [turret, ship] = await Promise.all([sourceOf(typeID), sourceOf(target.ship)]);
+  const { recipe, geometry } = await decode('turret', turret, ship, chosenOf(ship, target));
+  return {
+    recipe,
+    geometry,
+    textures: await loadTextures([...new Set(areaTextures(recipe.areas))]),
+  };
+};
 
 export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Promise<ModelData> => {
   const model = await sourceOf(target.ship);
   const { recipe, geometry } = await decode('model', model, chosenOf(model, target));
   signal?.throwIfAborted();
-  const textures = new Map(
-    await Promise.all(
-      texturePaths(recipe).map(async (path): Promise<[string, DdsImage]> => {
-        return [path, await loadTexture(path, signal)];
-      }),
-    ),
-  );
+  const textures = await loadTextures(texturePaths(recipe), signal);
   const shapes = new Map(
     await Promise.all(
       [...new Set(effectMeshes(recipe).map(meshKey))]

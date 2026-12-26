@@ -136,6 +136,12 @@ export function mergeHulls(hulls) {
     const next = (hull.locatorSets ?? []).find((set) => set.name === 'next_subsystem');
     if (next?.locators?.[0]) offset = add(next.locators[0].position, offset);
   });
+  merged.locatorTurrets = hulls.flatMap((hull, part) =>
+    (hull.locatorTurrets ?? []).map((mount) => ({
+      ...mount,
+      ...(mount.transform && move(mount, offsets[part])),
+    })),
+  );
   // 几个子系统有同名的位置组时合成一组
   const byName = new Map();
   for (const set of merged.locatorSets) {

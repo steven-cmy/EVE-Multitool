@@ -8,5 +8,10 @@ export function createAssembler(tools: {
 }): {
   files(model: ModelSource, chosen?: Chosen): Promise<string[]>;
   build(model: ModelSource, chosen?: Chosen): Promise<{ json: object; data: Uint8Array }>;
+  turret(
+    model: ModelSource,
+    ship: ModelSource,
+    chosen?: Chosen,
+  ): Promise<{ json: object; data: Uint8Array }>;
   defaultParts(model: ModelSource): Promise<number[]>;
 };

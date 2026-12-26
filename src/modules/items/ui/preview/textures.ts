@@ -51,6 +51,25 @@ export function missingExtension(
   return undefined;
 }
 
+/** 按路径取贴图，每张只做一次；没有的是 undefined */
+export function textureLookup(
+  images: Map<string, DdsImage>,
+  onMade?: (texture: Texture) => void,
+): (path: string | undefined) => Texture | undefined {
+  const made = new Map<string, Texture>();
+  return (path) => {
+    const image = path && images.get(path);
+    if (!path || !image) return undefined;
+    let texture = made.get(path);
+    if (!texture) {
+      texture = makeTexture(image);
+      made.set(path, texture);
+      onMade?.(texture);
+    }
+    return texture;
+  };
+}
+
 export function makeTexture(image: DdsImage): Texture {
   const { format, width, height, depth } = image;
   if (format === 'rgba8' || format === 'r8') {

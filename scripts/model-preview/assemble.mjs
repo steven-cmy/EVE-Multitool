@@ -13,10 +13,13 @@ import {
   variantPath,
   visibleGroups,
 } from './recipe.mjs';
-import { withWarp } from './rig.mjs';
+import { TURRET_CLIPS, withWarp } from './rig.mjs';
+import { mountsOf, STAGE_FILES, stageOf, turretArea, turretMaterials } from './turrets.mjs';
 
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
+/** 没有灯光和特效 */
+const PLAIN = { lights: [], flares: [], meshes: [], emitters: [] };
 
 /** 一份数据里提到的贴图和模型 */
 export function filesIn(value, found = new Set()) {
@@ -102,27 +105,11 @@ export function createAssembler({ read, has, onMissing }) {
     return { ...mergeHulls(hulls), hulls };
   }
 
-  /** 除模型以外的一切 */
-  async function plan(model, { look, parts } = {}) {
-    const { race: raceName, backdrop } = model;
-    const { hull, hulls, offsets } = await hullOf(model, parts);
-    const scene = `${SCENES}/preview/${raceName}`;
-    const [faction, race, generic, pattern, space, window] = await Promise.all([
-      factory('factions', look?.faction ?? model.faction),
-      factory('races', raceName),
-      black(`${FACTORY}/generic`),
-      look?.pattern &&
-        has(`${FACTORY}/patterns/${look.pattern}.black`).then((found) =>
-          found ? factory('patterns', look.pattern) : onMissing?.(`pattern ${look.pattern}`),
-        ),
-      has(`${scene}.black`).then((found) => black(found ? scene : `${SCENES}/preview/generic`)),
-      black(`${SCENES}/showinfo/showinfo_background_${backdrop}_01a`),
-    ]);
-    const sky = previewSky(space);
-    if (!sky) throw new Error(`no nebula in the preview scene: ${raceName}`);
-    const materials = Object.fromEntries(
+  /** 材质名称 → 材质配方 */
+  const materialsOf = async (names) =>
+    Object.fromEntries(
       await Promise.all(
-        materialNames(hull, faction, look).map(async (name) => {
+        names.map(async (name) => {
           // 有的配方写了客户端里没有的材质，当作没写
           if (await has(`${FACTORY}/materials/${name}.black`))
             return [name, await factory('materials', name)];
@@ -131,6 +118,69 @@ export function createAssembler({ read, has, onMissing }) {
         }),
       ),
     );
+
+  /** 种族的预览场景里的星云 */
+  const skyOf = async (race) => {
+    const scene = `${SCENES}/preview/${race}`;
+    const space = await black((await has(`${scene}.black`)) ? scene : `${SCENES}/preview/generic`);
+    const sky = previewSky(space);
+    if (!sky) throw new Error(`no nebula in the preview scene: ${race}`);
+    return sky;
+  };
+
+  /** 炮台的配色和模型路径。`wearer` 是装着它的船，配色跟着船；没有时用它自己的势力 */
+  async function turretPlan({ turret, faction: own }, wearer, look) {
+    const name = wearer ? (look?.faction ?? wearer.faction) : own;
+    const [tree, faction] = await Promise.all([
+      black(turret),
+      name ? factory('factions', name) : undefined,
+    ]);
+    const names = faction ? turretMaterials(faction, look).filter(Boolean) : [];
+    const materials = await materialsOf([...new Set(names)]);
+    const areaFor = async (count) => {
+      const area = turretArea(tree, count, { faction, look, materials });
+      area.textures = await existing(area.textures);
+      return area;
+    };
+    return { geometry: tree.geometryResPath, locator: tree.locatorName, areaFor };
+  }
+
+  /** 炮台的模型：姿势是展开以后的 */
+  async function buildTurret(model, wearer, look) {
+    const { geometry, locator, areaFor } = await turretPlan(model, wearer, look);
+    const { data, info, rig } = await shapes(geometry, async () =>
+      decodeGeometry(await need(geometry), TURRET_CLIPS),
+    );
+    const areas = [await areaFor(info.areas.length)];
+    return { json: { geometry: info, areas, rig, locator }, data };
+  }
+
+  /** 单独看一件装备时的背景 */
+  const surroundings = async (race) => {
+    const [scene, ship, sky] = await Promise.all([
+      black(STAGE_FILES.scene),
+      black(STAGE_FILES.ship),
+      skyOf(race),
+    ]);
+    return { stage: stageOf(scene, ship), sky };
+  };
+
+  /** 除模型以外的一切 */
+  async function plan(model, { look, parts } = {}) {
+    const { race: raceName, backdrop } = model;
+    const { hull, hulls, offsets } = await hullOf(model, parts);
+    const [faction, race, generic, pattern, sky, window] = await Promise.all([
+      factory('factions', look?.faction ?? model.faction),
+      factory('races', raceName),
+      black(`${FACTORY}/generic`),
+      look?.pattern &&
+        has(`${FACTORY}/patterns/${look.pattern}.black`).then((found) =>
+          found ? factory('patterns', look.pattern) : onMissing?.(`pattern ${look.pattern}`),
+        ),
+      skyOf(raceName),
+      black(`${SCENES}/showinfo/showinfo_background_${backdrop}_01a`),
+    ]);
+    const materials = await materialsOf(materialNames(hull, faction, look));
     const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
     const folder = look?.folder ?? faction.resPathInsert;
     for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
@@ -153,6 +203,7 @@ export function createAssembler({ read, has, onMissing }) {
       hulls,
       offsets,
       backdrop: backdropOf(window),
+      mounts: mountsOf(hull),
       effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips)),
     };
   }
@@ -184,6 +235,10 @@ export function createAssembler({ read, has, onMissing }) {
   return {
     /** 要下载的贴图和模型，不下载它们 */
     async files(model, options) {
+      if (model.turret) {
+        const { geometry, areaFor } = await turretPlan(model);
+        return filesIn([geometry, await areaFor(1), await surroundings(model.race)]);
+      }
       const { recipe, backdrop, effects } = await plan(model, options);
       // 算特效要一两秒；同一种船体、同一个势力的特效用的文件一样，只算一次
       const key = [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
@@ -193,8 +248,15 @@ export function createAssembler({ read, has, onMissing }) {
 
     /** `json` 是配方和特效，`data` 是模型（见 decode.mjs） */
     async build(model, options) {
+      if (model.turret) {
+        const { json, data } = await buildTurret(model);
+        const effects = { docked: PLAIN, still: PLAIN, moving: PLAIN, profiles: [] };
+        const none = { energy: [], pattern: [], decals: [], lights: [], banners: [], logos: {} };
+        const more = await surroundings(model.race);
+        return { json: { ...json, ...none, ...more, effects, mounts: [] }, data };
+      }
       const found = await plan(model, options);
-      const { recipe, backdrop } = found;
+      const { recipe, backdrop, mounts } = found;
       const {
         data,
         info,
@@ -213,8 +275,11 @@ export function createAssembler({ read, has, onMissing }) {
         profiles.map(async (name) => lightProfile(await need(name))),
       );
       const intro = introOf(decodeBlack(await need(INTRO_FILE)));
-      return { json: { ...recipe, effects, intro, rig, backdrop, geometry: info }, data };
+      return { json: { ...recipe, effects, intro, rig, backdrop, mounts, geometry: info }, data };
     },
+
+    /** 装在船上的一种炮台 */
+    turret: (model, ship, options) => buildTurret(model, ship, options?.look),
 
     defaultParts: async ({ hull }) => defaultParts(await factory('hulls', hull)),
   };
