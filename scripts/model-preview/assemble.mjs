@@ -78,6 +78,18 @@ export function createAssembler({ read, has, onMissing }) {
       ).filter(Boolean),
     );
 
+  /** 去掉模型不在客户端里的特效 */
+  const drawable = async (effects) => {
+    for (const state of Object.values(effects)) {
+      const found = await Promise.all(
+        state.meshes.map(({ geometry }) => !geometry || has(geometry)),
+      );
+      state.meshes.filter((_, i) => !found[i]).forEach(({ geometry }) => onMissing?.(geometry));
+      state.meshes = state.meshes.filter((_, i) => found[i]);
+    }
+    return effects;
+  };
+
   /** 船体配方。`parts` 是三级战略巡洋舰四个子系统位各用第几种外形，不传就用默认模型的 */
   async function hullOf({ hull: name, slots }, parts) {
     const whole = await factory('hulls', name);
@@ -140,7 +152,7 @@ export function createAssembler({ read, has, onMissing }) {
       hulls,
       offsets,
       backdrop: backdropOf(window),
-      effects: (clips) => effectsOf(trees, hull, faction, groups, clips),
+      effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips)),
     };
   }
 
@@ -174,7 +186,7 @@ export function createAssembler({ read, has, onMissing }) {
       const { recipe, backdrop, effects } = await plan(model, options);
       // 算特效要一两秒；同一种船体、同一个势力的特效用的文件一样，只算一次
       const key = [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
-      const more = await effectFiles(key, async () => filesIn(effects()));
+      const more = await effectFiles(key, async () => filesIn(await effects()));
       return [...new Set([...filesIn([recipe, backdrop]), ...more])];
     },
 
@@ -186,7 +198,7 @@ export function createAssembler({ read, has, onMissing }) {
         decodeGeometry(await need(recipe.geometry)),
       );
       if (found.hulls) await matchDecals(found, await need(recipe.geometry));
-      const effects = found.effects(rig?.clips);
+      const effects = await found.effects(rig?.clips);
       // 灯具的配光曲线：路径换成编号
       const lights = Object.values(effects).flatMap((state) => state.lights);
       const profiles = [...new Set(lights.map((light) => light.profile).filter(Boolean))];

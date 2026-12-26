@@ -271,7 +271,7 @@ export function areaMaterials(faction, area, look) {
     const name = `material${n + 1}`;
     const chosen = (blocked ? undefined : look?.materials[n]) ?? own[name] ?? base[name];
     // 有的配方用 None 表示这一种没有用到
-    return chosen === 'None' ? undefined : chosen;
+    return /^none$/i.test(chosen ?? '') ? undefined : chosen;
   });
 }
 

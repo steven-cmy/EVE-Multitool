@@ -565,6 +565,11 @@ export class ModelScene {
     this.engines.visible = this.throttle.gain > 0.01;
   }
 
+  /** 会不会飞：有引擎或跃迁动画。空间站、星门这类没有 */
+  get flies(): boolean {
+    return this.engines !== undefined || this.warps;
+  }
+
   /** 有没有进出跃迁的动画 */
   get warps(): boolean {
     return this.rig?.warps ?? false;

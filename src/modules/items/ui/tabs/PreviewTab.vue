@@ -101,6 +101,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'))
 
 /** 飞行状态；船体自带进出跃迁动画的才有跃迁，跃迁不记 */
 const warps = ref(false);
+const flies = ref(false);
 const flight = ref<Flight>(options.flight);
 const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
 const fly = (to: Flight) => {
@@ -205,6 +206,7 @@ const load = async (keep = false) => {
   if (!keep) {
     counts.value = {};
     warps.value = false;
+    flies.value = false;
     flight.value = options.flight;
     for (const kind of KINDS) looking[kind] = -1;
   }
@@ -262,10 +264,11 @@ const load = async (keep = false) => {
     }
     counts.value = scene.value.counts();
     warps.value = scene.value.warps;
+    flies.value = scene.value.flies;
     defaultSky.value = data.recipe.sky;
     defaultImage = data.textures.get(data.recipe.sky);
     // 换涂装的途中可能又换了状态
-    scene.value.fly(flight.value);
+    scene.value.fly(flies.value ? flight.value : 'still');
     for (const part of PARTS) scene.value.show(part, shown[part]);
     scene.value.setKills(options.kills ?? 0);
     showLogos();
@@ -563,6 +566,7 @@ onBeforeUnmount(clear);
             @click="openPanel('options')"
           />
           <HudButton
+            v-if="flies"
             :icon="Movie"
             :label="$t('types.preview.flight')"
             :on="panel === 'flight'"

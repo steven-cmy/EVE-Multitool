@@ -4,8 +4,12 @@
 
 export const MODEL_TABLES = ['types', 'groups', 'graphics'];
 
-/** 物品分类：舰船、子系统 */
-const CATEGORIES = new Set([6, 32]);
+/**
+ * 物品分类：舰船、探针、无人机、可部署设备、星城部署装置、子系统、主权建筑、轨道设施、玩家建筑、铁骑舰载机
+ */
+const CATEGORIES = new Set([6, 8, 18, 22, 23, 32, 40, 46, 65, 87]);
+/** 没有发布、但地图里看得到的：星门、NPC 空间站 */
+const UNPUBLISHED_GROUPS = new Set([10, 15]);
 const SUBSYSTEMS = 32;
 
 /** 势力 → 信息窗口背景 `showinfo_background_<名称>_01a` 的名称 */
@@ -48,7 +52,8 @@ export function buildModels({ types, groups, graphics }) {
   for (const type of types) {
     const group = groupByID.get(type.groupID);
     const graphic = graphicByID.get(type.graphicID);
-    if (!type.published || !CATEGORIES.has(group?.categoryID)) continue;
+    const listed = type.published && CATEGORIES.has(group?.categoryID);
+    if (!listed && !UNPUBLISHED_GROUPS.has(type.groupID)) continue;
     if (!graphic?.sofHullName || !graphic.sofFactionName || !graphic.sofRaceName) continue;
     models.set(type.typeID, {
       hull: graphic.sofHullName,
