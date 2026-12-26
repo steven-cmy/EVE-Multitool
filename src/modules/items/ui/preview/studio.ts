@@ -13,7 +13,7 @@ export function studio(): { scene: Scene; dispose: () => void } {
   const scene = new Scene();
   const room = new Mesh(
     new BoxGeometry(20, 20, 20),
-    new MeshBasicMaterial({ color: new Color(0.16, 0.17, 0.19), side: BackSide }),
+    new MeshBasicMaterial({ color: new Color(0.045, 0.045, 0.05), side: BackSide }),
   );
   scene.add(room);
   const meshes: Mesh[] = [room];

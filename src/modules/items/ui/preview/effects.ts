@@ -1,0 +1,522 @@
+/**
+ * 舰船附带的灯光和特效：探照灯、补光灯、光斑和涂装的动态部件。
+ * 位置、颜色、大小和变化都来自客户端配方（见 scripts/model-preview/effects.mjs），着色器没有公开，画法是近似的。
+ */
+import {
+  AddEquation,
+  BufferAttribute,
+  BufferGeometry,
+  CustomBlending,
+  DataTexture,
+  DoubleSide,
+  FloatType,
+  Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  Matrix3,
+  Matrix4,
+  Mesh,
+  NearestFilter,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  PlaneGeometry,
+  RGBAFormat,
+  ShaderMaterial,
+  SrcAlphaFactor,
+  type Texture,
+  Vector2,
+  Vector3,
+  Vector4,
+  ZeroFactor,
+} from 'three';
+import { hullMaterial, type TextureLookup } from './materials';
+import {
+  type EffectFlare,
+  type EffectLight,
+  type EffectMesh,
+  type EffectState,
+  type Loops,
+  meshKey,
+  type ModelEffects,
+} from './modelApi';
+
+/** 小灯照在船体上的亮度，对照游戏截图定的 */
+const LAMP_LEVEL = 0.6;
+const FLARE_LEVEL = 0.07;
+/** 每盏灯在数据贴图里占几格 */
+const TEXELS = 4;
+
+type Clock = { value: number };
+
+/** 这一刻的样子：会变化的量换成采样值 */
+const nowOf = <T extends { loops?: Loops }>(item: T, seconds: number): T => {
+  if (!item.loops) return item;
+  const changed = Object.entries(item.loops).map(([field, { period, values }]) => [
+    field,
+    values[Math.floor(((seconds / period) % 1) * values.length)],
+  ]);
+  return { ...item, ...Object.fromEntries(changed) };
+};
+
+/** 0 到 1 之间平滑的随机起伏 */
+const flicker = (at: number): number => {
+  const random = (n: number) => {
+    const x = Math.sin(n * 127.1) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const whole = Math.floor(at);
+  const t = at - whole;
+  return random(whole) + (random(whole + 1) - random(whole)) * t * t * (3 - 2 * t);
+};
+
+export interface LampUniforms {
+  tLamps: { value: DataTexture };
+  tLampProfiles: { value: DataTexture };
+  uLamps: { value: number };
+}
+
+const dataTexture = (width: number, height: number): DataTexture => {
+  const texture = new DataTexture(
+    new Float32Array(width * height * 4),
+    width,
+    height,
+    RGBAFormat,
+    FloatType,
+  );
+  texture.minFilter = texture.magFilter = NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+/** 照亮船体的小灯，存成一张数据贴图给船体材质用；停着和全速两套换着用 */
+export class Lamps {
+  readonly uniforms: LampUniforms;
+  private lights: EffectLight[] = [];
+  private readonly data: Float32Array;
+  private readonly texture: DataTexture;
+
+  constructor(effects: ModelEffects) {
+    const most = Math.max(1, effects.still.lights.length, effects.moving.lights.length);
+    this.texture = dataTexture(TEXELS, most);
+    this.data = this.texture.image.data as unknown as Float32Array;
+    const { profiles } = effects;
+    const width = profiles[0]?.length ?? 1;
+    const curves = dataTexture(width, Math.max(1, profiles.length));
+    profiles
+      .flat()
+      .forEach((level, i) => ((curves.image.data as unknown as Float32Array)[i * 4] = level));
+    this.uniforms = {
+      tLamps: { value: this.texture },
+      tLampProfiles: { value: curves },
+      uLamps: { value: 0 },
+    };
+  }
+
+  use(lights: EffectLight[]): void {
+    this.lights = lights;
+    this.uniforms.uLamps.value = lights.length;
+    lights.forEach((_, i) => this.write(i, 0));
+    this.texture.needsUpdate = true;
+  }
+
+  update(seconds: number): void {
+    let changed = false;
+    this.lights.forEach((light, i) => {
+      if (!light.loops && !light.noise) return;
+      this.write(i, seconds);
+      changed = true;
+    });
+    if (changed) this.texture.needsUpdate = true;
+  }
+
+  private write(index: number, seconds: number): void {
+    const light = nowOf(this.lights[index]!, seconds);
+    const cone = light.cone?.map((degrees) => Math.cos((degrees * Math.PI) / 180));
+    const noise = light.noise
+      ? flicker(seconds * light.noise[1] + index * 7.3) * light.noise[0]
+      : 1;
+    // 和客户端一样，亮度还要乘半径
+    const level = LAMP_LEVEL * light.radius * noise;
+    this.data.set(
+      [
+        ...light.position,
+        light.radius,
+        ...light.color.map((value) => value * level),
+        light.innerRadius,
+        ...light.direction,
+        cone?.[0] ?? 0,
+        cone?.[1] ?? 0,
+        light.profile ?? -1,
+        0,
+        0,
+      ],
+      index * TEXELS * 4,
+    );
+  }
+}
+
+/** 叠加发光：只加亮度，不动画布的透明度 */
+const ADD = {
+  blending: CustomBlending,
+  blendEquation: AddEquation,
+  blendSrc: OneFactor,
+  blendDst: OneFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
+/** 按透明度盖住后面的 */
+const OVER = {
+  blending: CustomBlending,
+  blendEquation: AddEquation,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneMinusSrcAlphaFactor,
+  blendSrcAlpha: OneFactor,
+  blendDstAlpha: OneMinusSrcAlphaFactor,
+} as const;
+
+const OUTPUT = /* glsl */ `
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+`;
+
+// ---- 光斑：总对着镜头的方片，中间最亮 ----
+
+class Flares {
+  readonly mesh: Mesh;
+  private readonly attributes: Record<'at' | 'size' | 'tint' | 'facing', InstancedBufferAttribute>;
+
+  constructor(private readonly flares: EffectFlare[]) {
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3),
+    );
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.instanceCount = flares.length;
+    const make = (size: number) =>
+      new InstancedBufferAttribute(new Float32Array(flares.length * size), size);
+    this.attributes = { at: make(3), size: make(2), tint: make(3), facing: make(4) };
+    for (const [name, value] of Object.entries(this.attributes)) geometry.setAttribute(name, value);
+    flares.forEach((_, i) => this.write(i, 0));
+    this.mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        ...ADD,
+        vertexShader: /* glsl */ `
+attribute vec3 at, tint;
+attribute vec2 size;
+/** 朝向；第四个数：0 哪边看都一样，1 对着镜头才亮，2 对着镜头才大 */
+attribute vec4 facing;
+varying vec2 vCorner;
+varying vec3 vTint;
+void main() {
+  vec3 world = (modelMatrix * vec4(at, 1.0)).xyz;
+  float ahead = max(0.0, dot(normalize(cameraPosition - world), facing.xyz));
+  vec2 extent = size * 0.5 * (facing.w > 1.5 ? ahead * ahead : 1.0);
+  vTint = tint * (facing.w > 0.5 && facing.w < 1.5 ? ahead : 1.0);
+  vCorner = position.xy;
+  vec4 view = viewMatrix * vec4(world, 1.0);
+  // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
+  view.xyz *= 1.0 - min(0.2, 0.25 * min(extent.x, extent.y) / length(view.xyz));
+  view.xy += position.xy * extent;
+  gl_Position = projectionMatrix * view;
+}`,
+        fragmentShader: /* glsl */ `
+varying vec2 vCorner;
+varying vec3 vTint;
+void main() {
+  float r = dot(vCorner, vCorner);
+  if (r >= 1.0) discard;
+  // 中间一小点很亮，外面一圈淡淡的光晕
+  float level = (1.0 / (r + 0.012) - 1.0 / 1.012) * (1.0 - r);
+  gl_FragColor = vec4(vTint * level * ${FLARE_LEVEL.toFixed(2)}, 1.0);
+  ${OUTPUT}
+}`,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+  }
+
+  update(seconds: number): void {
+    let changed = false;
+    this.flares.forEach((flare, i) => {
+      if (!flare.loops) return;
+      this.write(i, seconds);
+      changed = true;
+    });
+    if (!changed) return;
+    for (const attribute of Object.values(this.attributes)) attribute.needsUpdate = true;
+  }
+
+  private write(index: number, seconds: number): void {
+    const flare = nowOf(this.flares[index]!, seconds);
+    const { at, size, tint, facing } = this.attributes;
+    at.set(flare.position, index * 3);
+    size.set(flare.size, index * 2);
+    tint.set(flare.color, index * 3);
+    facing.set(
+      [...(flare.facing ?? [0, 0, 1]), flare.facing ? (flare.shrink ? 2 : 1) : 0],
+      index * 4,
+    );
+  }
+}
+
+// ---- 面片 ----
+
+/** 读 /__model/mesh 的二进制，只留指定的分区 */
+function readMesh(buffer: ArrayBuffer, first: number, count: number): BufferGeometry {
+  const [vertices, indices, areas] = new Uint32Array(buffer, 0, 3) as unknown as number[];
+  const ranges = new Uint32Array(buffer, 12, areas! * 2);
+  let offset = 12 + ranges.byteLength;
+  const geometry = new BufferGeometry();
+  for (const [name, size] of [
+    ['position', 3],
+    ['normal', 3],
+    ['tangentDir', 4],
+    ['uv', 2],
+  ] as const) {
+    const values = new Float32Array(buffer, offset, vertices! * size);
+    offset += values.byteLength;
+    geometry.setAttribute(name, new BufferAttribute(values.slice(), size));
+  }
+  const all = new Uint32Array(buffer, offset, indices);
+  const wanted: number[] = [];
+  for (let area = first; area < Math.min(areas!, first + count); area++) {
+    const start = ranges[area * 2]! * 3;
+    for (const index of all.subarray(start, start + ranges[area * 2 + 1]! * 3)) wanted.push(index);
+  }
+  return geometry.setIndex(wanted);
+}
+
+const PLACED_VERTEX = /* glsl */ `
+uniform mat4 uPlace;
+uniform bool uTurn;
+varying vec2 vUv;
+varying vec3 vNormalDir, vToEye;
+void main() {
+  vUv = uv;
+  vec3 world;
+  if (uTurn) {
+    // 绕自己的 y 轴转，宽的一面总对着镜头
+    vec3 axis = normalize(uPlace[1].xyz);
+    vec3 side = normalize(cross(axis, cameraPosition - uPlace[3].xyz) + vec3(1e-6));
+    vNormalDir = cross(side, axis);
+    world = uPlace[3].xyz + uPlace[1].xyz * position.y
+      + side * position.x * length(uPlace[0].xyz) + vNormalDir * position.z * length(uPlace[2].xyz);
+  } else {
+    world = (uPlace * vec4(position, 1.0)).xyz;
+    vNormalDir = transpose(inverse(mat3(uPlace))) * normal;
+  }
+  vToEye = cameraPosition - world;
+  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+}`;
+
+/** 两层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
+const LAYERS_FRAGMENT = /* glsl */ `
+uniform sampler2D tLayers[3];
+uniform vec4 uTransform[3], uScroll[3];
+uniform vec3 uColor;
+uniform vec2 uFresnel;
+uniform float uTime;
+uniform bool uOver;
+varying vec2 vUv;
+varying vec3 vNormalDir, vToEye;
+vec2 layerAt(int n) {
+  return vUv * uTransform[n].zw + uTransform[n].xy + fract(uScroll[n].xy * uTime) + uScroll[n].zw;
+}
+/** 贴图按 sRGB 存 */
+vec3 decoded(sampler2D map, vec2 at) { return pow(texture2D(map, at).rgb, vec3(2.2)); }
+void main() {
+  float facing = abs(dot(normalize(vNormalDir), normalize(vToEye)));
+  float edge = abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x);
+  vec3 color = decoded(tLayers[0], layerAt(0)) * decoded(tLayers[1], layerAt(1));
+  vec3 mask = decoded(tLayers[2], layerAt(2));
+  if (uOver) {
+    gl_FragColor = vec4(color * uColor, clamp(max(mask.r, max(mask.g, mask.b)) * edge, 0.0, 1.0));
+  } else {
+    gl_FragColor = vec4(color * mask * uColor * edge, 1.0);
+  }
+  ${OUTPUT}
+}`;
+
+/** 序列帧：灰度图按颜色条上色 */
+const FLIPBOOK_FRAGMENT = /* glsl */ `
+uniform sampler2D tFrames, tRamp;
+uniform vec2 uGrid;
+uniform float uAt;
+varying vec2 vUv;
+void main() {
+  float total = uGrid.x * uGrid.y;
+  float n = clamp(uAt, 0.0, 0.9999) * total;
+  vec2 cell = vec2(mod(floor(n), uGrid.x), floor(n / uGrid.x));
+  vec4 ink = texture2D(tFrames, (fract(vUv) + cell) / uGrid);
+  float level = max(ink.r, max(ink.g, ink.b));
+  gl_FragColor = vec4(texture2D(tRamp, vec2(level, 0.5)).rgb * level, 1.0);
+  ${OUTPUT}
+}`;
+
+const white = (() => {
+  const texture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  texture.needsUpdate = true;
+  return texture;
+})();
+
+const four = (values: number[] | undefined) => new Vector4(...(values ?? [0, 0, 0, 0]));
+
+class Panel {
+  readonly mesh: Mesh;
+  private readonly uniforms: ShaderMaterial['uniforms'] = {};
+
+  constructor(
+    private readonly item: EffectMesh,
+    shape: BufferGeometry,
+    texture: TextureLookup,
+    time: Clock,
+    lamps: LampUniforms,
+  ) {
+    if (item.kind === 'surface') {
+      this.mesh = new Mesh(
+        placed(shape, item.matrix),
+        hullMaterial(
+          {
+            index: 0,
+            count: 1,
+            type: 'Glass',
+            heat: false,
+            patterned: false,
+            materials: item.materials,
+            glow: item.glow,
+            textures: item.textures,
+          },
+          [],
+          texture,
+          lamps,
+        ),
+      );
+      return;
+    }
+    const map = (path: string | null | undefined): Texture => texture(path ?? undefined) ?? white;
+    this.uniforms = {
+      uPlace: { value: new Matrix4() },
+      uTurn: { value: item.billboard ?? false },
+      ...(item.kind === 'layers'
+        ? {
+            tLayers: { value: item.maps.map(map) },
+            uTransform: { value: item.transforms.map(four) },
+            uScroll: { value: item.scrolls.map(four) },
+            uColor: { value: new Vector3() },
+            uFresnel: { value: new Vector2() },
+            uOver: { value: item.blend !== 'add' },
+            uTime: time,
+          }
+        : {
+            tFrames: { value: map(item.maps[0]) },
+            tRamp: { value: map(item.maps[1]) },
+            uGrid: { value: new Vector2(...item.frames) },
+            uAt: { value: 0 },
+          }),
+    };
+    this.mesh = new Mesh(
+      shape,
+      new ShaderMaterial({
+        uniforms: this.uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        ...(item.kind === 'layers' && item.blend !== 'add' ? OVER : ADD),
+        vertexShader: PLACED_VERTEX,
+        fragmentShader: item.kind === 'layers' ? LAYERS_FRAGMENT : FLIPBOOK_FRAGMENT,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = item.blend === 'add' ? 5 : 4;
+    this.write(0);
+  }
+
+  update(seconds: number): void {
+    if (this.item.loops && this.item.kind !== 'surface') this.write(seconds);
+  }
+
+  private write(seconds: number): void {
+    const item = nowOf(this.item, seconds);
+    const { uniforms } = this;
+    (uniforms.uPlace!.value as Matrix4).fromArray(item.matrix);
+    if (item.kind === 'layers') {
+      (uniforms.uColor!.value as Vector3).fromArray(item.color);
+      (uniforms.uFresnel!.value as Vector2).fromArray(item.fresnel);
+      item.transforms.forEach((v, i) => (uniforms.uTransform!.value as Vector4[])[i]!.fromArray(v));
+      item.scrolls.forEach((v, i) => (uniforms.uScroll!.value as Vector4[])[i]!.fromArray(v));
+    } else if (item.kind === 'flipbook') {
+      uniforms.uAt!.value = item.at;
+    }
+  }
+}
+
+/** 船体材质按船体坐标算光，面片要先摆到位 */
+function placed(shape: BufferGeometry, at: number[]): BufferGeometry {
+  const matrix = new Matrix4().fromArray(at);
+  const geometry = shape.clone().applyMatrix4(matrix);
+  const turn = new Matrix3().setFromMatrix4(matrix);
+  const tangents = geometry.getAttribute('tangentDir');
+  const one = new Vector3();
+  for (let i = 0; i < tangents.count; i++) {
+    one.fromBufferAttribute(tangents, i).applyMatrix3(turn).normalize();
+    tangents.setXYZ(i, one.x, one.y, one.z);
+  }
+  return geometry;
+}
+
+/** 一种状态（停着或全速）的光斑和面片 */
+export class EffectGroup {
+  readonly group = new Group();
+  /** 有没有会动的 */
+  readonly animated: boolean;
+  private readonly parts: { update(seconds: number): void }[] = [];
+
+  constructor(
+    state: EffectState,
+    shapes: ReadonlyMap<string, ArrayBuffer>,
+    texture: TextureLookup,
+    time: Clock,
+    lamps: LampUniforms,
+  ) {
+    const made = new Map<string, BufferGeometry>();
+    const shapeOf = (item: EffectMesh): BufferGeometry => {
+      const key = `${meshKey(item)}:${item.area}:${item.count}`;
+      let shape = made.get(key);
+      if (!shape) {
+        const body = shapes.get(meshKey(item));
+        shape = body ? readMesh(body, item.area, item.count) : new PlaneGeometry(1, 1);
+        made.set(key, shape);
+      }
+      return shape;
+    };
+    for (const item of state.meshes) {
+      const panel = new Panel(item, shapeOf(item), texture, time, lamps);
+      this.parts.push(panel);
+      this.group.add(panel.mesh);
+    }
+    if (state.flares.length > 0) {
+      const flares = new Flares(state.flares);
+      this.parts.push(flares);
+      this.group.add(flares.mesh);
+    }
+    this.animated =
+      [...state.lights, ...state.flares, ...state.meshes].some((item) => item.loops) ||
+      state.lights.some((light) => light.noise) ||
+      state.meshes.some(
+        (item) => item.kind === 'layers' && item.scrolls.some(([x, y]) => x !== 0 || y !== 0),
+      );
+  }
+
+  update(seconds: number): void {
+    for (const part of this.parts) part.update(seconds);
+  }
+}

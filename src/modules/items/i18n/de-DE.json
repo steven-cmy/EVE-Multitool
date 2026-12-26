@@ -101,7 +101,7 @@
     },
     "preview": {
       "label": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt, Doppelklick setzt zurück",
-      "note": "Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt dorthin, Doppelklick setzt zurück. Modell, Texturen und Nebel stammen aus dem EVE-Client. Materialien, Beleuchtung und Triebwerksspuren sind angenähert und weichen vom Spiel ab. Die Logos gehören zu Corporation und Allianz des aktiven Charakters; sonst werden die Standardlogos gezeigt. Die Zahl der Abschussmarkierungen ist ein Beispiel und lässt sich ändern. Farben und Muster der SKINs folgen den Clientdaten, animierte Effekte fehlen.",
+      "note": "Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt dorthin, Doppelklick setzt zurück. Modell, Texturen und Nebel stammen aus dem EVE-Client. Materialien, Beleuchtung und Triebwerksspuren sind angenähert und weichen vom Spiel ab. Die Logos gehören zu Corporation und Allianz des aktiven Charakters; sonst werden die Standardlogos gezeigt. Die Zahl der Abschussmarkierungen ist ein Beispiel und lässt sich ändern. Farben, Muster, Lichter und animierte Effekte der SKINs folgen den Clientdaten; Partikeleffekte fehlen.",
       "skin": "SKIN",
       "noSkin": "Standard",
       "killmark": "Abschussmarkierungen",

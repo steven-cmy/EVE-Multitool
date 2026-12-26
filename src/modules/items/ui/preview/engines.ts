@@ -25,6 +25,8 @@ import type { HullEngines, Vec3 } from './modelApi';
 
 /** 尾迹长度是船体半径的几倍 */
 const TRAIL_LENGTH = 4;
+/** 停着时的火焰是全速时的几分之几长 */
+const IDLE_LENGTH = 0.18;
 
 /** 配方里的颜色是高亮度值，只取色相，亮度在这里定 */
 const hue = (color: Vec3): Vector3 => {
@@ -59,7 +61,13 @@ const glowing = (
   });
 
 /** 喷口坐标：x、y 从 -1 到 1，z 从 0（喷口）到 -1（末端） */
-function plumes(engines: HullEngines, shapes: Texture, time: { value: number }): InstancedMesh {
+function plumes(
+  engines: HullEngines,
+  shapes: Texture,
+  time: { value: number },
+  length = 1,
+  level = 1,
+): InstancedMesh {
   const box = new BoxGeometry(2, 2, 1).translate(0, 0, -0.5);
   const { nozzles } = engines;
   const values = nozzles.flatMap((nozzle, i) => [nozzle.shape, (i * 0.618) % 1]);
@@ -67,6 +75,7 @@ function plumes(engines: HullEngines, shapes: Texture, time: { value: number }):
   const material = glowing(
     {
       uTime: time,
+      uLevel: { value: level },
       tShapes: { value: shapes },
       uShapes: { value: engines.shapeCount },
       uInner: { value: hue(engines.plume[1]) },
@@ -86,7 +95,7 @@ void main() {
     /* glsl */ `
 #include <common>
 uniform sampler2D tShapes;
-uniform float uTime, uShapes;
+uniform float uTime, uShapes, uLevel;
 uniform vec3 uInner, uOuter;
 varying vec3 vAt;
 varying vec3 vEye;
@@ -114,12 +123,14 @@ void main() {
     float fade = pow(1.0 - back, 2.2) * pulse;
     light += (uInner * core * 2.6 + uOuter * ring * (1.0 - back) * 0.9) * fade * stride * inside;
   }
-  gl_FragColor = vec4(light * 1.8, 1.0);
+  gl_FragColor = vec4(light * 1.8 * uLevel, 1.0);
   ${OUTPUT}
 }`,
   );
   const mesh = new InstancedMesh(box, material, nozzles.length);
-  nozzles.forEach((nozzle, i) => mesh.setMatrixAt(i, new Matrix4().fromArray(nozzle.transform)));
+  nozzles.forEach((nozzle, i) =>
+    mesh.setMatrixAt(i, new Matrix4().fromArray(nozzle.transform).scale(new Vector3(1, 1, length))),
+  );
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -269,6 +280,17 @@ void main() {
       DoubleSide,
     ),
   );
+}
+
+/** 停着时喷口也有一点短火焰 */
+export function idleFlames(
+  engines: HullEngines,
+  shapes: Texture,
+  time: { value: number },
+): InstancedMesh {
+  const flames = plumes(engines, shapes, time, IDLE_LENGTH, 0.3);
+  flames.renderOrder = 5;
+  return flames;
 }
 
 export function engineGroup(

@@ -101,7 +101,7 @@
     },
     "preview": {
       "label": "Modèle 3D de {name} : glisser avec le bouton gauche pour tourner, avec le droit pour déplacer, molette pour zoomer, clic sur la coque pour déplacer le point de vue, double-clic pour réinitialiser",
-      "note": "Glissez avec le bouton gauche pour tourner et avec le droit pour déplacer, utilisez la molette pour zoomer, cliquez sur la coque pour y placer le point de vue, double-cliquez pour réinitialiser. Le modèle, les textures et la nébuleuse proviennent du client EVE. Les matériaux, l’éclairage et les traînées sont approximatifs et diffèrent du jeu. Les logos sont ceux de la corporation et de l’alliance du personnage actif ou, à défaut, les logos par défaut. Le nombre de marques de victoire est un exemple et peut être modifié. Les couleurs et motifs des SKIN suivent les données du client, sans les effets animés.",
+      "note": "Glissez avec le bouton gauche pour tourner et avec le droit pour déplacer, utilisez la molette pour zoomer, cliquez sur la coque pour y placer le point de vue, double-cliquez pour réinitialiser. Le modèle, les textures et la nébuleuse proviennent du client EVE. Les matériaux, l’éclairage et les traînées sont approximatifs et diffèrent du jeu. Les logos sont ceux de la corporation et de l’alliance du personnage actif ou, à défaut, les logos par défaut. Le nombre de marques de victoire est un exemple et peut être modifié. Les couleurs, motifs, lumières et effets animés des SKIN suivent les données du client ; les effets de particules ne sont pas inclus.",
       "skin": "SKIN",
       "noSkin": "Par défaut",
       "killmark": "Marques de victoire",
