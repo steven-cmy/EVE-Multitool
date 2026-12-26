@@ -388,7 +388,9 @@
       "boosts": "コマンドバースト効果",
       "environment": "環境効果",
       "removeItem": "ベイのアイテムを削除",
-      "moveItem": "ベイのアイテムを移動"
+      "moveItem": "ベイのアイテムを移動",
+      "removeCharge": "弾薬を外す",
+      "weaponGroups": "武器グループ"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"

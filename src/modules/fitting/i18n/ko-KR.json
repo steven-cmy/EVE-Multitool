@@ -388,7 +388,9 @@
       "boosts": "커맨드 버스트 효과",
       "environment": "환경 효과",
       "removeItem": "칸 아이템 제거",
-      "moveItem": "칸 아이템 이동"
+      "moveItem": "칸 아이템 이동",
+      "removeCharge": "탄약 제거",
+      "weaponGroups": "무기 그룹"
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"
