@@ -228,6 +228,10 @@
         "even": "持平",
         "attacker": "对方领先",
         "attackerFar": "对方领先 50 以上"
+      },
+      "by": {
+        "occupier": "占领方领先 {value}",
+        "attacker": "对方领先 {value}"
       }
     },
     "campaign": {

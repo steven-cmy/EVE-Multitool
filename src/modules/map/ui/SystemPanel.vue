@@ -116,7 +116,13 @@
       </template>
       <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
-      <OreStats v-if="shows('ore')" kind="system" :id="system.id" :lang="lang" />
+      <OreStats
+        v-if="shows('ore')"
+        kind="system"
+        :id="system.id"
+        :lang="lang"
+        :untitled="!!mode"
+      />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
           $t('map.detail.openBattleReport')

@@ -217,7 +217,7 @@
       "frontline": "전방 기지",
       "command": "지휘본부",
       "rearguard": "후방 기지",
-      "none": "진영 전쟁 항성계 아님",
+      "none": "진영 전쟁 성계 아님",
       "note": "전선 유형은 점령 세력과 스타게이트 연결 관계로 추정한 것으로, 게임과 다를 수 있습니다."
     },
     "advantage": {
@@ -228,6 +228,10 @@
         "even": "동률",
         "attacker": "상대 측 우세",
         "attackerFar": "상대 측이 50 이상 우세"
+      },
+      "by": {
+        "occupier": "점령 측이 {value} 우세",
+        "attacker": "상대 측이 {value} 우세"
       }
     },
     "campaign": {

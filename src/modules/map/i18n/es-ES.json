@@ -228,6 +228,10 @@
         "even": "Empate",
         "attacker": "El rival va por delante",
         "attackerFar": "El rival gana por 50 o más"
+      },
+      "by": {
+        "occupier": "El ocupante gana por {value}",
+        "attacker": "El rival gana por {value}"
       }
     },
     "campaign": {

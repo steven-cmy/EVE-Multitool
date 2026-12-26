@@ -113,6 +113,10 @@ export function discDetail(
     const value = amounts.get(system.id);
     const known = coloring.id !== 'advantage' && !data.partial && data.variant !== 'standings';
     if (value === undefined && !known) return undefined;
+    if (coloring.id === 'advantage' && value) {
+      const side = value > 0 ? 'occupier' : 'attacker';
+      return { key: `map.advantage.by.${side}`, params: { value: Math.abs(Math.round(value)) } };
+    }
     return numberText(coloring, data).full(value ?? 0, locale);
   }
   // 分类的：和它同色的那一条图例

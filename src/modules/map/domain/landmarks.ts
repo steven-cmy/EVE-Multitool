@@ -15,6 +15,8 @@ export interface Landmark {
   /** 和某个星系或星座同名：简介也是它的 */
   systemID?: number;
   constellationID?: number;
+  /** 二维位置是推算的 */
+  estimated: boolean;
 }
 
 type Row = [
@@ -28,6 +30,7 @@ type Row = [
   text: Localized,
   systemID: number,
   constellationID: number,
+  estimated: number,
 ];
 
 const once = <T>(name: string) => {
@@ -50,7 +53,7 @@ const regionFile = once<{ regions: [number, Localized][] }>('region-descriptions
 export async function loadLandmarks(nameLang: string, textLang: string): Promise<Landmark[]> {
   const unit = 1 / UNITS_PER_LIGHT_YEAR;
   return (await landmarkFile()).landmarks.map(
-    ([id, x, y, z, u, v, name, text, systemID, constellationID]) => ({
+    ([id, x, y, z, u, v, name, text, systemID, constellationID, estimated]) => ({
       id,
       name: pickLocale(name, nameLang),
       text: pickText(text, textLang),
@@ -58,6 +61,7 @@ export async function loadLandmarks(nameLang: string, textLang: string): Promise
       flat: [u * unit, v * unit],
       systemID: systemID || undefined,
       constellationID: constellationID || undefined,
+      estimated: !!estimated,
     }),
   );
 }

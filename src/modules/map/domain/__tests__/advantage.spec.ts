@@ -52,6 +52,10 @@ it('按领先多少分色，圆里写带正负号的差；没有数据的不写�
     '',
     '',
   ]);
+  expect(discDetail(at(2), coloring, colored, 'en')).toEqual({
+    key: 'map.advantage.by.attacker',
+    params: { value: 20 },
+  });
   expect(discDetail(at(3), coloring, colored, 'en')).toBe('0');
   expect(discDetail(at(6), coloring, colored, 'en')).toBeUndefined();
 });

@@ -228,6 +228,10 @@
         "even": "Ausgeglichen",
         "attacker": "Gegner führt",
         "attackerFar": "Gegner führt mit 50 oder mehr"
+      },
+      "by": {
+        "occupier": "Besatzer führt mit {value}",
+        "attacker": "Gegner führt mit {value}"
       }
     },
     "campaign": {

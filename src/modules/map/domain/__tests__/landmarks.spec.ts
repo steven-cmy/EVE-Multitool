@@ -57,4 +57,5 @@ it('有客户端里的二维坐标就直接用，没有的照旧推算', () => {
   const guess = collector.finish().landmarks.map((row) => row.slice(4, 6));
   const { landmarks } = collector.finish(new Map([[1, [-20 * LY, 25 * LY]]]));
   expect(landmarks.map((row) => row.slice(4, 6))).toEqual([[-20000, 25000], guess[1]]);
+  expect(landmarks.map((row) => row[10])).toEqual([0, 1]);
 });

@@ -228,6 +228,10 @@
         "even": "Even",
         "attacker": "Opponent leads",
         "attackerFar": "Opponent leads by 50 or more"
+      },
+      "by": {
+        "occupier": "Occupier leads by {value}",
+        "attacker": "Opponent leads by {value}"
       }
     },
     "campaign": {

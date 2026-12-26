@@ -228,6 +228,10 @@
         "even": "Égalité",
         "attacker": "L'adversaire mène",
         "attackerFar": "L'adversaire mène de 50 ou plus"
+      },
+      "by": {
+        "occupier": "L'occupant mène de {value}",
+        "attacker": "L'adversaire mène de {value}"
       }
     },
     "campaign": {

@@ -85,6 +85,7 @@ export function createLandmarksCollector() {
             record.description,
             names.system.get(record.name.en) ?? 0,
             names.constellation.get(record.name.en) ?? 0,
+            flat ? 0 : 1,
           ];
         }),
         regions,

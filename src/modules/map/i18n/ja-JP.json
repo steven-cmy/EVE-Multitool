@@ -228,6 +228,10 @@
         "even": "互角",
         "attacker": "相手側がリード",
         "attackerFar": "相手側が50以上リード"
+      },
+      "by": {
+        "occupier": "占領側が{value}リード",
+        "attacker": "相手側が{value}リード"
       }
     },
     "campaign": {

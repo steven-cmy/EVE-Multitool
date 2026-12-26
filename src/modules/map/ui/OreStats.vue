@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h3>{{ $t('map.modes.ore') }}</h3>
+    <h3 v-if="!untitled">{{ $t('map.modes.ore') }}</h3>
     <p v-if="failed" role="alert" class="muted">{{ $t('map.ore.failed') }}</p>
     <n-spin v-else-if="!rows" size="small" />
     <BusyArea v-else :busy="busy">
@@ -27,7 +27,13 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { loadBeltOres, loadSystemOres, ORE_KEYS, ORES } from '../domain/ores';
 
 /** 一个星系的矿石（按种类合计），或一条小行星带的矿石（分到 II、III 级） */
-const props = defineProps<{ kind: 'system' | 'belt'; id: number; lang: string }>();
+const props = defineProps<{
+  kind: 'system' | 'belt';
+  id: number;
+  lang: string;
+  /** 外面已经写了“矿石” */
+  untitled?: boolean;
+}>();
 const { locale } = useI18n();
 
 const rows = shallowRef<{ typeID: number; name: string; count: number }[]>();

@@ -12,6 +12,8 @@ export type LandmarkRow = [
   text: Names,
   systemID: number,
   constellationID: number,
+  /** 二维位置是推算的：1，来自客户端：0 */
+  estimated: number,
 ];
 
 export function createLandmarksCollector(): {
