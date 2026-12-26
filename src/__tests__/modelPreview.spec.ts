@@ -14,7 +14,7 @@ const faction = {
   },
   colorSet: { Primary: [1, 0, 0, 1], Hull: [5, 2, 1, 1], Glass: [0, 0, 1, 1], Red: [0.5, 0, 0, 1] },
   logoSet: { Primary: { textures: [texture('DecalAlbedoMap', 'logo_a.dds')] } },
-  visibilityGroupSet: { visibilityGroups: [{ str: 'race' }] },
+  visibilityGroupSet: { visibilityGroups: [{ str: 'primary' }, { str: 'race' }] },
 };
 
 const hull = {
@@ -68,7 +68,21 @@ const race = {
     shapeAtlasCount: 8,
   },
 };
-const logos = { corporation: 'res:/corp.dds', alliance: 'res:/alliance.dds' };
+const generic = {
+  resPathDefaultCorp: 'res:/corp.dds',
+  resPathDefaultAlliance: 'res:/alliance.dds',
+  bannerShader: {
+    defaultTextures: [
+      texture('Layer1Map', 'noise.dds'),
+      texture('Layer2Map', 'pulse.dds'),
+      texture('MaskMap', 'lines.dds'),
+    ],
+    defaultParameters: [
+      { name: 'LayerScroll', value: [10, 0, 1, -0.3] },
+      { name: 'Color', value: [1.4, 1.5, 1.8, 1] },
+    ],
+  },
+};
 
 describe('3D 预览的配方', () => {
   const materials = {
@@ -79,7 +93,25 @@ describe('3D 预览的配方', () => {
       ],
     },
   };
-  const recipe = buildRecipe(hull, faction, materials, { race, nebula: 'm02', logos });
+  const recipe = buildRecipe(hull, faction, materials, {
+    race,
+    nebula: 'm02',
+    generic,
+  });
+
+  it('徽标的全息投影取自通用配方；配方里没有就不带', () => {
+    expect(recipe.hologram).toEqual({
+      noise: 'res:/noise.dds',
+      pulse: 'res:/pulse.dds',
+      lines: 'res:/lines.dds',
+      noiseScale: [1, 1, 0, 0],
+      pulseScale: [1, 1, 0, 0],
+      scroll: [10, 0, 1, -0.3],
+      color: [1.4, 1.5, 1.8],
+    });
+    const plain = buildRecipe(hull, faction, materials, { race, nebula: 'm02', generic: {} });
+    expect(plain.hologram).toBeUndefined();
+  });
 
   it('引擎：位置来自船体，颜色来自种族；没有喷口的船不画', () => {
     expect(recipe.engines).toMatchObject({
@@ -99,14 +131,14 @@ describe('3D 预览的配方', () => {
     const still = buildRecipe({ ...hull, booster: undefined }, faction, materials, {
       race,
       nebula: 'm02',
-      logos,
+      generic,
     });
     expect(still.engines).toBeUndefined();
   });
 
   it('带上星云背景、默认徽标和击杀标记的颜色', () => {
     expect(recipe.sky).toBe('res:/dx9/scene/universe/m02_cube_lowdetail.dds');
-    expect(recipe.logos).toEqual(logos);
+    expect(recipe.logos).toEqual({ corporation: 'res:/corp.dds', alliance: 'res:/alliance.dds' });
     expect(recipe.decals[0]!.glow).toEqual([0.5, 0, 0]);
   });
 
@@ -133,6 +165,13 @@ describe('3D 预览的配方', () => {
     expect(recipe.decals[1]!.textures).toEqual({ albedo: 'res:/logo_a.dds' });
     expect(recipe.decals[2]!.textures).toEqual({ transparency: 'res:/t.dds' });
     expect(recipe.decals[0]!.indices).toEqual([0, 1, 2]);
+  });
+
+  it('势力不开放 primary 时只取它自己的一套', () => {
+    const police = { ...faction, visibilityGroupSet: { visibilityGroups: [{ str: 'police' }] } };
+    const { decals, lights } = buildRecipe(hull, police, materials, { nebula: 'm02', generic });
+    expect(decals.map((decal) => decal.name)).toEqual(['police']);
+    expect(lights).toHaveLength(1);
   });
 
   it('航行灯补上省略的默认值', () => {

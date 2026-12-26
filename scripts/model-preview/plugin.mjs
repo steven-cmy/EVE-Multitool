@@ -1,16 +1,18 @@
 /**
  * 开发服务器上的 3D 模型预览接口。只在 `npm run dev` 时存在，正式构建里没有。
  *
- * - `/__model/types.json`：有预览的物品 ID；解码库没装时是空列表，页面上就不显示“预览”
- * - `/__model/<typeID>.json`：配方；`/__model/<typeID>.bin`：模型
+ * - `/__model/types.json`：有预览的舰船和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
+ * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
+ * - `/__model/<typeID>/skins.json`：这艘船的涂装
  * - `/__model/file?path=res:/…dds`：贴图
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildRecipe, materialNames } from './recipe.mjs';
+import { buildRecipe, materialNames, variantPath } from './recipe.mjs';
 import { createResources } from './resources.mjs';
+import { loadSkins } from './skins.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 /** 用算出来的地址导入：写成字面量会被打包进 vite 配置，没装解码库时配置就读不进来 */
@@ -31,6 +33,12 @@ const isInstalled = () =>
 function createModels(cacheDir) {
   const resources = createResources(cacheDir);
   const built = new Map();
+  let skins;
+  const getSkins = () =>
+    (skins ??= loadSkins(cacheDir, [...MODELS.keys()]).catch((error) => {
+      skins = undefined;
+      throw error;
+    }));
 
   const need = async (name) => {
     const body = await resources.read(name);
@@ -40,42 +48,68 @@ function createModels(cacheDir) {
     return body;
   };
 
-  async function build(typeID) {
-    const { hull: hullName, faction: factionName, race: raceName, nebula } = MODELS.get(typeID);
+  /** 换用涂装子目录里的贴图，没有的保持原样 */
+  const variants = async (textures, folder) =>
+    Object.fromEntries(
+      await Promise.all(
+        Object.entries(textures).map(async ([name, file]) => {
+          const variant = variantPath(file, folder);
+          return [name, (await resources.has(variant)) ? variant : file];
+        }),
+      ),
+    );
+
+  async function build(typeID, skinID) {
+    const model = MODELS.get(typeID);
+    const { hull: hullName, race: raceName, nebula } = model;
+    const look = skinID ? (await getSkins()).skins.get(skinID)?.look : undefined;
+    const factionName = look?.faction ?? model.faction;
     const { decodeBlack, decodeGeometry } = await import(DECODER);
     const black = async (folder, name) =>
       decodeBlack(await need(`${FACTORY}/${folder}/${name}.black`));
-    const [hull, faction, race, generic] = await Promise.all([
+    const [hull, faction, race, generic, pattern] = await Promise.all([
       black('hulls', hullName),
       black('factions', factionName),
       black('races', raceName),
       need(`${FACTORY}/generic.black`).then(decodeBlack),
+      look?.pattern && black('patterns', look.pattern),
     ]);
     const materials = Object.fromEntries(
       await Promise.all(
-        materialNames(hull, faction).map(async (name) => [name, await black('materials', name)]),
+        materialNames(hull, faction, look).map(async (name) => [
+          name,
+          await black('materials', name),
+        ]),
       ),
     );
     const recipe = buildRecipe(hull, faction, materials, {
       race,
       nebula,
-      logos: { corporation: generic.resPathDefaultCorp, alliance: generic.resPathDefaultAlliance },
+      generic,
+      look,
+      pattern,
     });
+    const folder = look?.folder ?? faction.resPathInsert;
+    for (const part of [...recipe.areas, ...recipe.decals]) {
+      part.textures = await variants(part.textures, folder);
+    }
     const { data, info } = decodeGeometry(await need(recipe.geometry));
     return { json: JSON.stringify({ ...recipe, geometry: info }), data };
   }
 
   return {
     resources,
+    getSkins,
     /** 解码结果留在内存里；失败的不留，下次重试 */
-    get(typeID) {
-      let job = built.get(typeID);
+    get(typeID, skinID) {
+      const key = `${typeID}:${skinID ?? ''}`;
+      let job = built.get(key);
       if (!job) {
-        job = build(typeID).catch((error) => {
-          built.delete(typeID);
+        job = build(typeID, skinID).catch((error) => {
+          built.delete(key);
           throw error;
         });
-        built.set(typeID, job);
+        built.set(key, job);
       }
       return job;
     },
@@ -115,13 +149,8 @@ export function modelPreviewPlugin() {
         };
         try {
           const url = new URL(req.url ?? '/', 'http://localhost');
-          if (url.pathname === '/types.json') {
-            send(
-              req,
-              res,
-              'application/json',
-              JSON.stringify(isInstalled() ? [...MODELS.keys()] : []),
-            );
+          if (url.pathname === '/types.json' && !isInstalled()) {
+            send(req, res, 'application/json', JSON.stringify({ ships: [], licenses: {} }));
             return;
           }
           if (!isInstalled()) {
@@ -129,6 +158,23 @@ export function modelPreviewPlugin() {
             return;
           }
           models ??= createModels(cacheDir);
+          if (url.pathname === '/types.json') {
+            // 涂装数据取不到时，舰船照样能看
+            const licenses = await models.getSkins().then(
+              (found) => found.licenses,
+              (error) => {
+                server.config.logger.error(`[model-preview] ${error?.stack ?? error}`);
+                return {};
+              },
+            );
+            send(
+              req,
+              res,
+              'application/json',
+              JSON.stringify({ ships: [...MODELS.keys()], licenses }),
+            );
+            return;
+          }
           if (url.pathname === '/file') {
             const name = url.searchParams.get('path') ?? '';
             const body = /\.dds$/i.test(name) ? await models.resources.read(name) : undefined;
@@ -139,13 +185,26 @@ export function modelPreviewPlugin() {
             }
             return;
           }
-          const match = /^\/(\d+)\.(json|bin)$/.exec(url.pathname);
-          if (!match || !MODELS.has(Number(match[1]))) {
+          const match = /^\/(\d+)(\.json|\.bin|\/skins\.json)$/.exec(url.pathname);
+          const typeID = Number(match?.[1]);
+          if (!match || !MODELS.has(typeID)) {
             fail(404, 'no model');
             return;
           }
-          const model = await models.get(Number(match[1]));
-          if (match[2] === 'json') {
+          if (match[2] === '/skins.json') {
+            const list = [...(await models.getSkins()).skins.values()]
+              .filter((skin) => skin.ships.includes(typeID))
+              .map(({ id, name }) => ({ id, name }));
+            send(req, res, 'application/json', JSON.stringify(list));
+            return;
+          }
+          const skinID = Number(url.searchParams.get('skin')) || undefined;
+          if (skinID && !(await models.getSkins()).skins.get(skinID)?.ships.includes(typeID)) {
+            fail(404, 'no such SKIN');
+            return;
+          }
+          const model = await models.get(typeID, skinID);
+          if (match[2] === '.json') {
             send(req, res, 'application/json', model.json);
           } else {
             send(req, res, 'application/octet-stream', model.data);

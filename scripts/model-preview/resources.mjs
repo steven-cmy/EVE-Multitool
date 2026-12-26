@@ -27,7 +27,7 @@ export function parseResourceIndex(text) {
   return index;
 }
 
-async function download(url) {
+export async function download(url) {
   const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) {
     throw new Error(`${response.status} ${url}`);
@@ -35,7 +35,7 @@ async function download(url) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function store(file, body) {
+export async function store(file, body) {
   await mkdir(path.dirname(file), { recursive: true });
   const part = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.part`;
   await writeFile(part, body);
