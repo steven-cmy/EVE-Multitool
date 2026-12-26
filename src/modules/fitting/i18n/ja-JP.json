@@ -321,7 +321,6 @@
       },
       "groupAll": "全兵器をグループ化",
       "ungroupAll": "全兵器のグループを解除",
-      "allSameType": "同じ種類すべて（{count}）",
       "showInfo": "情報を表示",
       "fillSlots": "空きスロットを埋める（{count}）",
       "snapshotRemove": "スナップショットを削除",

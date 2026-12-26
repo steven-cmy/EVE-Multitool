@@ -321,7 +321,6 @@
       },
       "groupAll": "모든 무기 그룹화",
       "ungroupAll": "모든 무기 그룹 해제",
-      "allSameType": "같은 종류 전체({count})",
       "showInfo": "정보 보기",
       "fillSlots": "빈 슬롯 채우기 ({count})",
       "snapshotRemove": "스냅샷 삭제",

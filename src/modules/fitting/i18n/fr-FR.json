@@ -321,7 +321,6 @@
       },
       "groupAll": "Grouper toutes les armes",
       "ungroupAll": "Dégrouper toutes les armes",
-      "allSameType": "Tous de ce type ({count})",
       "showInfo": "Afficher les infos",
       "fillSlots": "Remplir les emplacements vides ({count})",
       "snapshotRemove": "Supprimer l’instantané",
