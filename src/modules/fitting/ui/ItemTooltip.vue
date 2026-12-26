@@ -2,24 +2,29 @@
   <div class="item-tip" data-own-names>
     <div class="item-tip-head">
       <img :src="icon" alt="" />
-      <a
-        class="item-tip-name"
-        :href="typeHref"
-        target="_blank"
-        rel="noopener"
-        @click.stop
-      >{{ name }}<small v-for="own in originalsOf(name)" :key="own" class="item-tip-original">{{ own }}</small></a>
+      <a class="item-tip-name" :href="typeHref" target="_blank" rel="noopener" @click.stop
+        >{{ name
+        }}<small v-for="own in originalsOf(name)" :key="own" class="item-tip-original">{{
+          own
+        }}</small></a
+      >
       <span v-if="stateLabel" class="item-tip-state">{{ stateLabel }}</span>
     </div>
 
     <div v-if="baseName" class="item-tip-base">
-      {{ baseName }}<small v-for="own in originalsOf(baseName)" :key="own" class="item-tip-original">{{ own }}</small>
+      {{ baseName
+      }}<small v-for="own in originalsOf(baseName)" :key="own" class="item-tip-original">{{
+        own
+      }}</small>
     </div>
 
     <div v-if="chargeName" class="item-tip-charge">
       <img v-if="chargeIcon" :src="chargeIcon" alt="" />
       <span>
-        {{ chargeName }}{{ chargeLoad }}<small v-for="own in originalsOf(chargeName)" :key="own" class="item-tip-original">{{ own }}</small>
+        {{ chargeName }}{{ chargeLoad
+        }}<small v-for="own in originalsOf(chargeName)" :key="own" class="item-tip-original">{{
+          own
+        }}</small>
       </span>
     </div>
 
@@ -97,7 +102,9 @@ const chargeName = ref('');
 const attrs = ref<TipRow[]>([]);
 
 /** 物品详情页，新窗口打开 */
-const typeHref = computed(() => router.resolve({ name: 'types-showinfo', params: { typeid: props.typeID } }).href);
+const typeHref = computed(
+  () => router.resolve({ name: 'types-showinfo', params: { typeid: props.typeID } }).href,
+);
 
 const resources = computed(() => attrs.value.filter((row) => RESOURCE_ROWS.has(row.key)));
 const rest = computed(() => attrs.value.filter((row) => !RESOURCE_ROWS.has(row.key)));
@@ -133,22 +140,27 @@ const loadType = async (typeID: number) => {
 };
 
 const loadEffects = (dogma?: SdeTypeDogma): Promise<(SdeDogmaEffect | undefined)[]> =>
-  Promise.all((dogma?.dogmaEffects ?? []).map((entry) => getDogmaEffect(entry.effectID).catch(() => undefined)));
+  Promise.all(
+    (dogma?.dogmaEffects ?? []).map((entry) =>
+      getDogmaEffect(entry.effectID).catch(() => undefined),
+    ),
+  );
 
 const reload = async () => {
   const typeID = props.typeID;
   const chargeTypeID = props.chargeTypeID;
   const mutation = props.mutation;
-  const [type, ownDogma, charge, chargeDogma, attributes, units, base, baseDogma] = await Promise.all([
-    loadType(typeID),
-    getTypeDogma(typeID).catch(() => undefined),
-    chargeTypeID ? loadType(chargeTypeID) : undefined,
-    chargeTypeID ? getTypeDogma(chargeTypeID).catch(() => undefined) : undefined,
-    getDogmaAttributes().catch(() => new Map()),
-    getDogmaUnits().catch(() => new Map()),
-    mutation ? loadType(mutation.base) : undefined,
-    mutation ? getTypeDogma(mutation.base).catch(() => undefined) : undefined,
-  ]);
+  const [type, ownDogma, charge, chargeDogma, attributes, units, base, baseDogma] =
+    await Promise.all([
+      loadType(typeID),
+      getTypeDogma(typeID).catch(() => undefined),
+      chargeTypeID ? loadType(chargeTypeID) : undefined,
+      chargeTypeID ? getTypeDogma(chargeTypeID).catch(() => undefined) : undefined,
+      getDogmaAttributes().catch(() => new Map()),
+      getDogmaUnits().catch(() => new Map()),
+      mutation ? loadType(mutation.base) : undefined,
+      mutation ? getTypeDogma(mutation.base).catch(() => undefined) : undefined,
+    ]);
   const dogma = mutation ? mutatedDogma(ownDogma, baseDogma, mutation) : ownDogma;
   const effects = await loadEffects(dogma);
   if (
@@ -160,7 +172,11 @@ const reload = async () => {
   }
   name.value = type ? pickLocale(type.name, lang.value) : String(typeID);
   baseName.value = base ? pickLocale(base.name, lang.value) : '';
-  chargeName.value = chargeTypeID ? (charge ? pickLocale(charge.name, lang.value) : String(chargeTypeID)) : '';
+  chargeName.value = chargeTypeID
+    ? charge
+      ? pickLocale(charge.name, lang.value)
+      : String(chargeTypeID)
+    : '';
   attrs.value = buildTooltipRows(
     { dogma, effects, chargeDogma },
     {
@@ -172,7 +188,11 @@ const reload = async () => {
   );
 };
 
-watch(() => [props.typeID, props.chargeTypeID, props.mutation, lang.value, uiLang.value], () => void reload(), { immediate: true });
+watch(
+  () => [props.typeID, props.chargeTypeID, props.mutation, lang.value, uiLang.value],
+  () => void reload(),
+  { immediate: true },
+);
 </script>
 
 <style scoped>

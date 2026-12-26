@@ -33,7 +33,12 @@ const setup = () => {
       stats: stats(candidate.items.length * 30),
     }),
   );
-  const { gauges: preview, previewSlot, previewStats, previewBlocked } = useFitPreview({
+  const {
+    gauges: preview,
+    previewSlot,
+    previewStats,
+    previewBlocked,
+  } = useFitPreview({
     fit,
     stats: ref(stats(30)),
     counts: computed(() => ({ high: 0, medium: 3, low: 0, rig: 0, subsystem: 0, service: 0 })),

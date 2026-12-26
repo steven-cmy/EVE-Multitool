@@ -113,7 +113,11 @@ describe('useFitHeat', () => {
     expect(updateFit).toHaveBeenCalledTimes(1);
     expect(updateFit).toHaveBeenCalledWith(expect.any(Function), 'heat order');
     expect(
-      fit.value.items.map((item) => [item.type_id, 'index' in item.slot && item.slot.index, item.state]),
+      fit.value.items.map((item) => [
+        item.type_id,
+        'index' in item.slot && item.slot.index,
+        item.state,
+      ]),
     ).toEqual([
       [1, 0, 'active'],
       [2, 2, 'active'],

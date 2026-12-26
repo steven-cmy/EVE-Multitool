@@ -17,7 +17,18 @@ vi.mock('@/core/sde', async (original) => ({
   getTypeDogma: async (id: number) =>
     id === 1 ? { dogmaAttributes: [{ attributeID: 50, value: 25 }], dogmaEffects: [] } : undefined,
   getDogmaAttributes: async () =>
-    new Map([[50, { attributeID: 50, attributeCategoryID: 1, published: true, name: 'cpu', displayName: { en: 'CPU usage', zh: 'CPU 使用量' } }]]),
+    new Map([
+      [
+        50,
+        {
+          attributeID: 50,
+          attributeCategoryID: 1,
+          published: true,
+          name: 'cpu',
+          displayName: { en: 'CPU usage', zh: 'CPU 使用量' },
+        },
+      ],
+    ]),
   getDogmaUnits: async () => new Map(),
 }));
 
@@ -44,7 +55,9 @@ it('名称显示英文时在下面写原文，属性名仍是界面语言，装�
   await flushPromises();
   expect(wrapper.find('.item-tip-name').text()).toBe('425mm AutoCannon II425mm自动加农炮 II');
   expect(wrapper.find('.item-tip-charge').text()).toBe('Barrage M ×120（100%）雷暴 M');
-  expect(wrapper.find('.item-tip-attr.is-resources .item-tip-label.is-hidden').text()).toBe('CPU 使用量');
+  expect(wrapper.find('.item-tip-attr.is-resources .item-tip-label.is-hidden').text()).toBe(
+    'CPU 使用量',
+  );
   expect(wrapper.text()).toContain('装不下');
   useLanguageStore().setEnglishNames(false);
 });

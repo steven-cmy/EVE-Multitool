@@ -1,4 +1,10 @@
-import { pickText, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/core/sde';
+import {
+  pickText,
+  type SdeDogmaAttribute,
+  type SdeDogmaEffect,
+  type SdeDogmaUnit,
+  type SdeTypeDogma,
+} from '@/core/sde';
 import { formatAttributeValue } from '@/core/sde/format';
 import type { FitItem } from '@eveshipfit/dogma-engine';
 import { mutatedValues } from '@/modules/fitting/domain/exportDetails';
@@ -37,7 +43,8 @@ const SPEED_CATEGORY = 17;
 /** 最多显示的行数 */
 export const TOOLTIP_ROW_LIMIT = 12;
 
-export type TipKind = 'dot' | 'fit' | 'power' | 'range' | 'damage' | 'time' | 'cap' | 'hp' | 'speed';
+export type TipKind =
+  'dot' | 'fit' | 'power' | 'range' | 'damage' | 'time' | 'cap' | 'hp' | 'speed';
 
 export interface TipRow {
   key: string;
@@ -75,7 +82,8 @@ const attributeLabel = (attribute: SdeDogmaAttribute, lang: string): string =>
   pickText(attribute.displayName, lang) || attribute.name;
 
 const isWeaponCategory = (attribute: SdeDogmaAttribute): boolean =>
-  attribute.attributeCategoryID !== undefined && WEAPON_CATEGORIES.has(attribute.attributeCategoryID);
+  attribute.attributeCategoryID !== undefined &&
+  WEAPON_CATEGORIES.has(attribute.attributeCategoryID);
 
 const kindFor = (attribute: SdeDogmaAttribute): TipKind => {
   const category = attribute.attributeCategoryID;
@@ -190,7 +198,8 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
     if (category === FITTING_CATEGORY) {
       fitting.push({ attribute, value });
     } else if (
-      (category !== undefined && (WEAPON_CATEGORIES.has(category) || PERFORMANCE_CATEGORIES.has(category))) ||
+      (category !== undefined &&
+        (WEAPON_CATEGORIES.has(category) || PERFORMANCE_CATEGORIES.has(category))) ||
       sources.has(attributeID) ||
       attributeID === CYCLE_TIME_ATTRIBUTE
     ) {
@@ -219,7 +228,12 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
   const damageParts: Candidate[] = [];
   for (const [attributeID, value] of chargeValues) {
     const attribute = ctx.attributes.get(attributeID);
-    if (attribute?.published && attribute.unitID === UNIT_HP && isWeaponCategory(attribute) && value > 0) {
+    if (
+      attribute?.published &&
+      attribute.unitID === UNIT_HP &&
+      isWeaponCategory(attribute) &&
+      value > 0
+    ) {
       damageParts.push({ attribute, value });
     }
   }
