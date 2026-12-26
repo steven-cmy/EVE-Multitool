@@ -101,9 +101,9 @@ describe('特效的灯', () => {
     };
     const clip = (duration: number) => ({ duration, tracks: [] });
     const states = effectsOf([hidden], {}, { colorSet: {} }, new Set(['primary']), {
-      toWarp: clip(2),
+      'normal>warp': clip(2),
       warp: clip(1),
-      toNormal: clip(2),
+      'warp>normal': clip(2),
     });
     expect(states.still.lights).toEqual([]);
     expect(states.warp!.lights).toHaveLength(1);

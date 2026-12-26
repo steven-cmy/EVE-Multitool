@@ -484,7 +484,7 @@ function lightOf(node, matrix, faction) {
 }
 
 /** 冒烟、冒火花的地方；没写的量在客户端里都是 0 */
-function emitterOf(source, matrix) {
+export function emitterOf(source, matrix) {
   const scale = source.scaledByParent
     ? axisLengths(matrix).reduce((sum, length) => sum + length, 0) / 3
     : 1;
@@ -880,12 +880,14 @@ export function effectsOf(trees, hull, faction, groups, clips = {}) {
     docked: tidy(at(0, 'NormalLoop', false, true)),
     still: tidy(at(0)),
     moving: tidy(at(1)),
-    ...(clips.toWarp &&
+    ...(clips['normal>warp'] &&
       clips.warp &&
-      clips.toNormal && {
-        toWarp: tidy(faded(at(0, 'Normal2Warp'), at(1, 'Normal2Warp', true), clips.toWarp)),
+      clips['warp>normal'] && {
+        toWarp: tidy(faded(at(0, 'Normal2Warp'), at(1, 'Normal2Warp', true), clips['normal>warp'])),
         warp: tidy(at(1, 'WarpLoop', true)),
-        toNormal: tidy(faded(at(1, 'Warp2Normal', true), at(0, 'Warp2Normal'), clips.toNormal)),
+        toNormal: tidy(
+          faded(at(1, 'Warp2Normal', true), at(0, 'Warp2Normal'), clips['warp>normal']),
+        ),
       }),
   };
 }

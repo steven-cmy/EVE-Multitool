@@ -133,7 +133,24 @@
         "moving": "В движении",
         "warp": "Варп"
       },
-      "download": "Загрузить 3D-модель ({size} МБ)"
+      "download": "Загрузить 3D-модель ({size} МБ)",
+      "motion": "Полёт",
+      "pose": "Форма",
+      "poses": {
+        "packed": "Сложено",
+        "normal": "Обычная",
+        "active": "Активно",
+        "trigger": "Сработало",
+        "siege": "Развёрнуто",
+        "attack": "Атака",
+        "siegeAttack": "Развёрнуто и атакует",
+        "defense": "Defense Mode",
+        "speed": "Propulsion Mode",
+        "sniper": "Sharpshooter Mode",
+        "fire": "Огонь"
+      },
+      "reload": "Перезарядить",
+      "doors": "Открыть ворота ангара"
     },
     "usage": {
       "empty": "Для этого предмета ничего не найдено.",

@@ -1,4 +1,4 @@
-import type { ModelRig } from '../../src/modules/items/ui/preview/modelApi';
+import type { ModelRig, Pose } from '../../src/modules/items/ui/preview/modelApi';
 
 type Source = Record<string, unknown>;
 
@@ -15,5 +15,9 @@ export function rigOf(
       duration: number,
     ): ArrayLike<number> & Iterable<number>;
   },
+  clipNames?: Record<string, string[]>,
 ): { info: ModelRig; data: Float32Array } | undefined;
+export const TURRET_CLIPS: Record<string, string[]>;
+export const MOUNTED_CLIPS: Record<string, string[]>;
+export function startOf(rig: ModelRig, controllers?: unknown[]): Pose;
 export function withWarp(rig?: ModelRig): ModelRig;

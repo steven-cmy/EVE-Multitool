@@ -133,7 +133,24 @@
         "moving": "Under way",
         "warp": "Warp"
       },
-      "download": "Download the 3D model ({size} MB)"
+      "download": "Download the 3D model ({size} MB)",
+      "motion": "Flight",
+      "pose": "Form",
+      "poses": {
+        "packed": "Stowed",
+        "normal": "Normal",
+        "active": "Active",
+        "trigger": "Triggered",
+        "siege": "Deployed",
+        "attack": "Attack",
+        "siegeAttack": "Deployed and attacking",
+        "defense": "Defense Mode",
+        "speed": "Propulsion Mode",
+        "sniper": "Sharpshooter Mode",
+        "fire": "Firing"
+      },
+      "reload": "Reload",
+      "doors": "Open hangar doors"
     },
     "usage": {
       "empty": "Nothing found for this item.",

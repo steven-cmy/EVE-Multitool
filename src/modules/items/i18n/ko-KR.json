@@ -133,7 +133,24 @@
         "moving": "항행",
         "warp": "워프"
       },
-      "download": "3D 모델 다운로드 ({size} MB)"
+      "download": "3D 모델 다운로드 ({size} MB)",
+      "motion": "비행",
+      "pose": "형태",
+      "poses": {
+        "packed": "수납",
+        "normal": "평상시",
+        "active": "활성화",
+        "trigger": "작동",
+        "siege": "전개",
+        "attack": "공격",
+        "siegeAttack": "전개 및 공격",
+        "defense": "방어 모드",
+        "speed": "추진 모드",
+        "sniper": "저격 모드",
+        "fire": "발사"
+      },
+      "reload": "재장전",
+      "doors": "격납고 문 열기"
     },
     "usage": {
       "empty": "이 아이템과 관련된 항목이 없습니다.",

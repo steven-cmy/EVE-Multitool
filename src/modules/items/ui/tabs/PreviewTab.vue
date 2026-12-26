@@ -27,6 +27,7 @@ import {
   type ModelSky,
   modelSubject,
   type ModelSubject,
+  type Pose,
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
 import { FLIGHTS, PARTS, usePreviewOptions } from '../preview/options';
@@ -103,11 +104,45 @@ onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'))
 const warps = ref(false);
 const flies = ref(false);
 const flight = ref<Flight>(options.flight);
-const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
+/** 导弹只有静止和航行，打开时在飞，不记 */
+const trails = ref(false);
+const flights = computed(() =>
+  FLIGHTS.filter((item) => (item === 'warp' ? warps.value : item !== 'docked' || !trails.value)),
+);
 const fly = (to: Flight) => {
   flight.value = to;
-  if (to !== 'warp') options.flight = to;
+  if (to !== 'warp' && !trails.value) options.flight = to;
   scene.value?.fly(to);
+};
+
+/** 船体和装备自带的动画：几种姿势、机库门、装填。都不记，每次打开是平时的样子 */
+const poses = shallowRef<Pose[]>([]);
+const pose = ref<Pose>('normal');
+const hasDoors = ref(false);
+const doorsOpen = ref(false);
+const reloads = ref(false);
+const animated = computed(
+  () => flies.value || poses.value.length > 1 || hasDoors.value || reloads.value,
+);
+/** 采矿器、打捞器这类：开火的动画就是在工作 */
+const TOOL_GROUPS = new Set([54, 464, 483, 650, 737, 1122, 1887, 2004, 2018, 4138]);
+const poseLabel = (item: Pose) => {
+  if (item === 'fire' && TOOL_GROUPS.has(props.type.groupID)) return 'active';
+  // 炮台平时是展开的
+  if (item === 'normal' && poses.value.includes('packed')) return 'siege';
+  return item;
+};
+const take = (to: Pose) => {
+  pose.value = to;
+  scene.value?.take(to);
+};
+const openDoors = (on: boolean) => {
+  doorsOpen.value = on;
+  scene.value?.open(on);
+};
+const reload = () => {
+  scene.value?.reload();
+  pose.value = scene.value?.posture ?? pose.value;
 };
 
 /** 可以换的天空盒：打开选项时才读清单 */
@@ -208,6 +243,8 @@ const load = async (keep = false) => {
     warps.value = false;
     flies.value = false;
     flight.value = options.flight;
+    poses.value = [];
+    hasDoors.value = doorsOpen.value = reloads.value = trails.value = false;
     for (const kind of KINDS) looking[kind] = -1;
   }
   const failed = (kind: State, reason: unknown) => {
@@ -265,6 +302,12 @@ const load = async (keep = false) => {
     counts.value = scene.value.counts();
     warps.value = scene.value.warps;
     flies.value = scene.value.flies;
+    if (scene.value.trails && !trails.value) flight.value = 'moving';
+    trails.value = scene.value.trails;
+    poses.value = scene.value.poses;
+    pose.value = scene.value.posture;
+    hasDoors.value = scene.value.hasDoors;
+    reloads.value = scene.value.reloads;
     defaultSky.value = data.recipe.sky;
     defaultImage = data.textures.get(data.recipe.sky);
     // 换涂装的途中可能又换了状态
@@ -513,8 +556,8 @@ onBeforeUnmount(clear);
           />
         </HudPanel>
         <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
-          <fieldset>
-            <legend>{{ $t('types.preview.flight') }}</legend>
+          <fieldset v-if="flies">
+            <legend>{{ $t('types.preview.motion') }}</legend>
             <button
               v-for="item in flights"
               :key="item"
@@ -528,6 +571,41 @@ onBeforeUnmount(clear);
               {{ $t(`types.preview.flights.${item}`) }}
             </button>
           </fieldset>
+          <fieldset v-if="poses.length > 1 || reloads">
+            <legend>{{ $t('types.preview.pose') }}</legend>
+            <template v-if="poses.length > 1">
+              <button
+                v-for="item in poses"
+                :key="item"
+                type="button"
+                class="preview-skin"
+                :class="{ on: item === pose }"
+                :aria-pressed="item === pose"
+                :data-test="`preview-pose-${item}`"
+                @click="take(item)"
+              >
+                {{ $t(`types.preview.poses.${poseLabel(item)}`) }}
+              </button>
+            </template>
+            <button
+              v-if="reloads"
+              type="button"
+              class="preview-skin"
+              data-test="preview-reload"
+              @click="reload"
+            >
+              {{ $t('types.preview.reload') }}
+            </button>
+          </fieldset>
+          <n-checkbox
+            v-if="hasDoors"
+            :checked="doorsOpen"
+            :disabled="flight === 'warp'"
+            data-test="preview-doors"
+            @update:checked="openDoors"
+          >
+            {{ $t('types.preview.doors') }}
+          </n-checkbox>
         </HudPanel>
         <div class="preview-buttons">
           <HudButton
@@ -566,7 +644,7 @@ onBeforeUnmount(clear);
             @click="openPanel('options')"
           />
           <HudButton
-            v-if="flies"
+            v-if="animated"
             :icon="Movie"
             :label="$t('types.preview.flight')"
             :on="panel === 'flight'"

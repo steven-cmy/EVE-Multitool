@@ -133,7 +133,24 @@
         "moving": "En movimiento",
         "warp": "Warp"
       },
-      "download": "Descargar el modelo 3D ({size} MB)"
+      "download": "Descargar el modelo 3D ({size} MB)",
+      "motion": "Vuelo",
+      "pose": "Forma",
+      "poses": {
+        "packed": "Plegado",
+        "normal": "Normal",
+        "active": "Activo",
+        "trigger": "Accionado",
+        "siege": "Desplegado",
+        "attack": "Ataque",
+        "siegeAttack": "Desplegado y atacando",
+        "defense": "Modo de defensa",
+        "speed": "Modo de propulsión",
+        "sniper": "Modo de francotirador",
+        "fire": "Disparando"
+      },
+      "reload": "Recargar",
+      "doors": "Abrir las puertas del hangar"
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",

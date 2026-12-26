@@ -50,7 +50,13 @@ function withSide(vertices, normal, tangent, binormal) {
  * @param clipNames 取哪几段动画，不传是舰船的
  */
 export function decodeGeometry(body, clipNames) {
-  const file = CjsGr2Format.read(new Uint8Array(body), { unpackTangents: true });
+  const raw = CjsGr2Format.readRaw(new Uint8Array(body));
+  const file = CjsGr2Format.read(raw, { unpackTangents: true });
+  // 模型是按哪个姿势做的：有的和骨骼写的静止姿势不一样，解码库的普通输出里没有
+  const bound = (raw.fileInfo ?? raw).Models?.[0]?.Skeleton?.Bones ?? [];
+  file.models?.[0]?.skeleton?.bones.forEach((bone, i) => {
+    bone.inverse = bound[i]?.InverseWorldTransform;
+  });
   const mesh = file.meshes[0];
   const { position, normal, tangent, binormal, texcoord0 } = mesh.vertex;
   const vertices = position.length / 3;

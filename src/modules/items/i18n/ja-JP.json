@@ -133,7 +133,24 @@
         "moving": "航行中",
         "warp": "ワープ"
       },
-      "download": "3Dモデルをダウンロード（{size} MB）"
+      "download": "3Dモデルをダウンロード（{size} MB）",
+      "motion": "飛行",
+      "pose": "形態",
+      "poses": {
+        "packed": "格納",
+        "normal": "通常",
+        "active": "起動",
+        "trigger": "作動",
+        "siege": "展開",
+        "attack": "攻撃",
+        "siegeAttack": "展開して攻撃",
+        "defense": "防衛モード",
+        "speed": "推進モード",
+        "sniper": "射撃モード",
+        "fire": "発射"
+      },
+      "reload": "リロード",
+      "doors": "ハンガーの扉を開く"
     },
     "usage": {
       "empty": "このアイテムに関する情報は見つかりませんでした。",
