@@ -2524,6 +2524,26 @@ onBeforeUnmount(() => {
   }
 }
 
+/* 中栏窄时，各舱的弹窗以整条资源区为准、和中栏同宽，不从右边伸出去被切掉 */
+@container fit-center (max-width: 627.98px) {
+  .fw:not(.mode-mobile) .fw-resources {
+    position: relative;
+  }
+
+  .fw:not(.mode-mobile) .fw-bays,
+  .fw:not(.mode-mobile) .fw-bay-wrap {
+    position: static;
+  }
+
+  .fw:not(.mode-mobile) .fw-bay-popover {
+    right: 0;
+    bottom: calc(100% + 8px);
+    left: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
 .fw-bays {
   display: grid;
   grid-template-columns: auto auto;
