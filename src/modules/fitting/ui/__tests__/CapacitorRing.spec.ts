@@ -33,7 +33,7 @@ describe('CapacitorRing', () => {
   });
 
   it('电量越低点亮色越暗', () => {
-    expect(ring(281, 1).attributes('style')).toContain('rgb(243, 99, 61)');
-    expect(ring(281, 0.4).attributes('style')).toContain('rgb(148, 60, 37)');
+    expect(ring(281, 1).find('svg').attributes('style')).toContain('rgb(243, 99, 61)');
+    expect(ring(281, 0.4).find('svg').attributes('style')).toContain('rgb(148, 60, 37)');
   });
 });
