@@ -4,8 +4,11 @@
  * - `fittingbase`、`fittingbase_basecircle`、`warninggroup`、`filtericondrones`、`stationserviceslot`：`res:/ui/texture/classes/fitting/`
  * - 全部分组 / 取消分组 `73_16_252` / `73_16_251`、组号 `73_16_177`–`184`：`res:/ui/texture/icons/`
  * - 属性图标：`res:/ui/texture/classes/fitting/statsicons/`
- * - 空槽图标 `8_64_9`（低）、`8_64_10`（中）、`8_64_11`（高）、`68_64_1`（改装件）、`76_64_4`（子系统）：
- *   `res:/ui/texture/icons/`
+ * - 空槽图标 `81_64_5`（低）、`81_64_6`（中）、`81_64_7`（高）、`81_64_8`（改装件），
+ *   子系统 `81_64_13`（推进）、`81_64_12`（攻击）、`81_64_10`（防御）、`81_64_11`（核心）：`res:/ui/texture/icons/`
+ * - 战术驱逐舰模式 `defence`、`target`、`speed`：`res:/ui/texture/icons/`；
+ *   按钮底和高亮 `utilbtnbaseandshadow`、`utilbtnglow`：`res:/ui/texture/classes/shipui/`
+ * - 槽位组记号 `radialmenu_high` / `med` / `low`：`res:/ui/texture/classes/radialmenu/fitting/` 下的 high、med、low
  */
 const files = import.meta.glob<string>('./clientArt/*.png', {
   eager: true,
