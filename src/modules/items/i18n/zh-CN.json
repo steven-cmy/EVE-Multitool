@@ -133,7 +133,24 @@
         "moving": "航行",
         "warp": "跃迁"
       },
-      "download": "下载 3D 模型（{size} MB）"
+      "download": "下载 3D 模型（{size} MB）",
+      "motion": "飞行",
+      "pose": "形态",
+      "poses": {
+        "packed": "收起",
+        "normal": "平时",
+        "active": "启动",
+        "trigger": "触发",
+        "siege": "展开",
+        "attack": "攻击",
+        "siegeAttack": "展开并攻击",
+        "defense": "防御模式",
+        "speed": "高速模式",
+        "sniper": "狙击模式",
+        "fire": "开火"
+      },
+      "reload": "装填",
+      "doors": "打开机库门"
     },
     "usage": {
       "empty": "没有找到相关物品。",

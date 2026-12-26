@@ -60,6 +60,7 @@ import {
   type ModelIntro,
   type ModelStage,
   PARTICLE_ATLAS,
+  type Pose,
   type Stance,
   type WarpStage,
 } from './modelApi';
@@ -139,6 +140,7 @@ export interface SceneSettings {
   sky?: DdsImage;
   /** 船固定在画面中间，只能旋转和缩放；不放开场的灯光 */
   fixed?: boolean;
+  /** 战术驱逐舰的模式 */
   stance?: Stance;
 }
 
@@ -264,7 +266,7 @@ export class ModelScene {
     this.build(data);
     this.show('sky', false);
     if (view?.pose) this.rig?.restore(view.pose);
-    if (settings.stance) this.stand(settings.stance);
+    if (settings.stance) this.rig?.take(settings.stance, 0, true);
     this.showEffects();
     this.addSun();
 
@@ -273,7 +275,8 @@ export class ModelScene {
     this.controls.screenSpacePanning = true;
     this.controls.enableDamping = false;
     this.controls.minDistance = this.bounds.radius * 0.35;
-    this.controls.maxDistance = this.bounds.radius * 8;
+    // 导弹的烟比弹体大得多
+    this.controls.maxDistance = this.bounds.radius * (this.trails ? 60 : 8);
     this.controls.addEventListener('start', () => (this.turn = undefined));
     this.controls.addEventListener('change', () => {
       // 平移离开了点选的位置（滚轮和旋转不会移动视点）
@@ -303,7 +306,11 @@ export class ModelScene {
       menu: () => {},
     });
     this.camera.near = this.bounds.radius / 100;
-    this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
+    this.camera.far = Math.max(
+      this.bounds.radius * 12,
+      data.recipe.stage?.size ?? 0,
+      this.trails ? 20000 : 0,
+    );
 
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
@@ -553,7 +560,7 @@ export class ModelScene {
     sun.shadow.normalBias = bounds.radius * 0.002;
     const view = sun.shadow.camera;
     // 展开以后比平时大
-    const reach = bounds.radius * (this.rig?.warps ? 1.25 : 1);
+    const reach = bounds.radius * (this.rig?.warps || this.rig?.poses[1] ? 1.25 : 1);
     view.left = view.bottom = -reach;
     view.right = view.top = reach;
     view.near = bounds.radius * 0.5;
@@ -600,9 +607,14 @@ export class ModelScene {
     this.engines.visible = gain > 0.01;
   }
 
-  /** 会不会飞：有引擎或跃迁动画。空间站、星门这类没有 */
+  /** 会不会飞：有引擎或跃迁动画，或者是导弹。空间站、星门这类没有 */
   get flies(): boolean {
-    return this.engines !== undefined || this.warps;
+    return this.engines !== undefined || this.warps || this.trails;
+  }
+
+  /** 是不是导弹、炸弹：烟和火焰留在身后 */
+  get trails(): boolean {
+    return this.data.recipe.effects.moving.emitters.some(({ drift }) => drift);
   }
 
   /** 能不能进出跃迁 */
@@ -618,11 +630,42 @@ export class ModelScene {
     this.invalidate();
   }
 
-  /** 换战术驱逐舰的模式，直接换过去 */
-  stand(stance: Stance | undefined): void {
-    if (!this.rig) return;
-    this.rig.stance = stance;
+  /** 能选的姿势和现在的姿势 */
+  get poses(): Pose[] {
+    return this.rig?.poses ?? [];
+  }
+
+  get posture(): Pose {
+    return this.rig?.chosen ?? 'normal';
+  }
+
+  /** 有没有机库门 */
+  get hasDoors(): boolean {
+    return this.rig?.hasDoors ?? false;
+  }
+
+  /** 能不能装填 */
+  get reloads(): boolean {
+    return !this.still && (this.rig?.reloads ?? false);
+  }
+
+  /** 换姿势，会放过渡 */
+  take(pose: Pose): void {
+    this.rig?.take(pose, this.time.value, this.still);
     this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
+  }
+
+  /** 开关机库门 */
+  open(on: boolean): void {
+    this.rig?.open(on, this.time.value, this.still);
+    this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
+  }
+
+  /** 装填一次 */
+  reload(): void {
+    this.rig?.reload();
     this.invalidate();
   }
 
@@ -919,7 +962,8 @@ export class ModelScene {
     const view = new Spherical(
       1,
       MathUtils.degToRad(90 - HOME.elevation),
-      MathUtils.degToRad(HOME.azimuth),
+      // 导弹从侧面看，火焰不会叠在弹体后面
+      MathUtils.degToRad(this.trails ? 80 : HOME.azimuth),
     );
     // 从这个方向看，整艘船都放得进画面的最近距离，四周留一点边
     const ahead = new Vector3().setFromSpherical(view);
@@ -937,6 +981,8 @@ export class ModelScene {
       const need = Math.max(Math.abs(at.dot(up)) / tall, Math.abs(at.dot(right)) / wide);
       view.radius = Math.max(view.radius, need + at.dot(ahead));
     }
+    // 留出后面的火焰
+    if (this.trails) view.radius *= 4;
     return view;
   }
 

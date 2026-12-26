@@ -142,7 +142,7 @@ export class ParticleField {
       seed: random(),
       depth: 0,
     };
-    position.addScaledVector(velocity, particle.age);
+    this.carry(particle, particle.age);
     this.alive.push(particle);
   }
 
@@ -164,7 +164,12 @@ export class ParticleField {
       velocity.z += force * Math.sin(x * scale + phase * 3) * Math.cos(y * scale * 1.7 + phase);
     }
     velocity.multiplyScalar(Math.exp(-source.drag * dt));
+    this.carry(particle, dt);
+  }
+
+  private carry({ source, position, velocity }: Particle, dt: number): void {
     position.addScaledVector(velocity, dt);
+    if (source.drift) position.addScaledVector(push.fromArray(source.drift), dt);
   }
 }
 

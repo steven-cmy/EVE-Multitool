@@ -100,11 +100,11 @@ describe('配方里的发射器', () => {
 
 describe('没有跃迁动画的船', () => {
   it('补上三段，已有的动画不改', () => {
-    expect(Object.keys(withWarp().clips)).toEqual(['toWarp', 'warp', 'toNormal']);
+    expect(Object.keys(withWarp().clips)).toEqual(['normal>warp', 'warp', 'warp>normal']);
     const clip = { duration: 3, tracks: [] };
     const spinning = { bones: [], bindings: [], clips: { normal: clip, layer: clip } };
     expect(Object.keys(withWarp(spinning).clips).slice(0, 2)).toEqual(['normal', 'layer']);
-    const whole = { ...spinning, clips: { toWarp: clip, warp: clip, toNormal: clip } };
+    const whole = { ...spinning, clips: { 'normal>warp': clip, warp: clip, 'warp>normal': clip } };
     expect(withWarp(whole)).toBe(whole);
   });
 });

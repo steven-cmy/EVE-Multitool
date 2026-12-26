@@ -219,7 +219,7 @@ watch(
 watch(() => props.highs.map(({ slot, type }) => `${slot}:${type}`).join(), arm);
 watch(
   () => props.stance,
-  (stance) => scene.value?.stand(stance),
+  (stance) => stance && scene.value?.take(stance),
 );
 onBeforeUnmount(() => {
   stop();

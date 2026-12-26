@@ -2,6 +2,7 @@
  * 哪些物品有模型，用哪份船体、势力、种族配方。数据来自 SDE 的 types、groups、graphics。纯函数。
  */
 
+import { missileFile } from './missiles.mjs';
 import { turretFile } from './turrets.mjs';
 
 export const MODEL_TABLES = ['types', 'groups', 'graphics'];
@@ -14,6 +15,8 @@ const CATEGORIES = new Set([6, 8, 18, 22, 23, 32, 40, 46, 65, 87]);
 const UNPUBLISHED_GROUPS = new Set([10, 15]);
 /** 装备和建筑装备：只有炮台、发射器这类装在外面的才有模型 */
 const MODULES = new Set([7, 66]);
+/** 弹药：只有导弹、炸弹这类有弹体 */
+const CHARGES = 8;
 const SUBSYSTEMS = 32;
 /** 能跃迁的分类：舰船、铁骑舰载机 */
 const WARPING = new Set([6, 87]);
@@ -59,9 +62,10 @@ export function buildModels({ types, groups, graphics }) {
     const group = groupByID.get(type.groupID);
     const graphic = graphicByID.get(type.graphicID);
     const turret = MODULES.has(group?.categoryID) && turretFile(graphic?.graphicFile);
-    if (type.published && turret) {
+    const missile = group?.categoryID === CHARGES && missileFile(graphic?.graphicFile);
+    if (type.published && (turret || missile)) {
       models.set(type.typeID, {
-        turret,
+        ...(turret ? { turret } : { missile }),
         hull: '',
         faction: graphic.sofFactionName ?? '',
         race: graphic.sofRaceName ?? 'generic',

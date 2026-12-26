@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
-import { rigOf } from '../../../../../../scripts/model-preview/rig.mjs';
+import { rigOf, startOf, TURRET_CLIPS } from '../../../../../../scripts/model-preview/rig.mjs';
 import { Rig } from '../rig';
 
 /** 曲线直接写成“时间 → 值”的函数 */
@@ -57,7 +57,7 @@ describe('骨骼动画的数据', () => {
     const { info } = rigOf(file, curves)!;
     expect(info.bindings).toEqual([0, 2, 1]);
     expect(info.clips.normal!.tracks.map((track) => track.frames)).toEqual([1, 1]);
-    expect(info.clips.toWarp!.tracks.map((track) => track.frames)).toEqual([41, 1]);
+    expect(info.clips['normal>warp']!.tracks.map((track) => track.frames)).toEqual([41, 1]);
     expect(info.clips.layer!.tracks.map((track) => track.bone)).toEqual([2]);
   });
 
@@ -144,28 +144,254 @@ describe('进出跃迁', () => {
   });
 });
 
+/** 只有一根骨骼的模型，每段动画是它的 x 从多少到多少 */
+const single = (clips: Record<string, [number, number]>, names?: Record<string, string[]>) => {
+  const { info, data } = rigOf(
+    {
+      models: [{ skeleton: { bones: [{ name: 'Door', parentIndex: -1 }] } }],
+      meshes: [{ boneBindings: [{ name: 'Door' }] }],
+      animations: Object.entries(clips).map(([name, [from, to]]) =>
+        clip(name, 2, { Door: (t) => from + ((to - from) * t) / 2 }),
+      ),
+    },
+    curves,
+    names,
+  )!;
+  return { info, rig: new Rig({ ...info, start: startOf(info) }, data) };
+};
+const x = (rig: Rig) => moved(rig, 0);
+
+describe('换姿势', () => {
+  it('放一遍过渡再停在新的姿势，能换回来', () => {
+    const { rig } = single({
+      NormalLoop: [0, 0],
+      SiegeLoop: [10, 10],
+      StartSiege: [0, 10],
+      EndSiege: [10, 0],
+    });
+    expect(rig.poses).toEqual(['normal', 'siege']);
+    rig.update(0);
+    rig.take('siege', 0);
+    rig.update(0);
+    expect(rig.update(1)).toBe(true);
+    expect(x(rig)).toBeCloseTo(5);
+    expect(rig.update(2.1)).toBe(false);
+    expect(x(rig)).toBeCloseTo(10);
+    rig.take('normal', 3);
+    rig.update(3);
+    rig.update(4);
+    expect(x(rig)).toBeCloseTo(5);
+  });
+
+  it('缺停下来的那一段时，停在过渡的那一头', () => {
+    const { rig } = single({ StartSiege: [0, 10], EndSiege: [10, 0] });
+    expect(rig.poses).toEqual(['normal', 'siege']);
+    rig.take('siege', 0, true);
+    rig.update(0);
+    expect(x(rig)).toBeCloseTo(10);
+  });
+
+  it('会战中直接跃迁，用它自己的那段过渡', () => {
+    const { rig } = single({
+      NormalLoop: [0, 0],
+      SiegeLoop: [10, 10],
+      Siege2Warp: [10, 20],
+      Normal2Warp: [0, 20],
+      Warp: [20, 20],
+      Warp2Normal: [20, 0],
+    });
+    rig.take('siege', 0, true);
+    rig.warp(true, 0);
+    rig.update(0);
+    rig.update(1);
+    expect(rig.stage).toBe('toWarp');
+    expect(x(rig)).toBeCloseTo(15);
+    expect(rig.warped(1)).toBeCloseTo(0.5);
+  });
+
+  it('没有过渡的，从现在的样子慢慢移过去', () => {
+    const { rig } = single({ NormalLoop: [0, 0], AttackLoop: [10, 10] });
+    rig.update(0);
+    rig.take('attack', 1);
+    rig.update(1);
+    expect(x(rig)).toBeCloseTo(0);
+    rig.update(1.2);
+    expect(x(rig)).toBeCloseTo(5);
+    rig.update(2);
+    expect(x(rig)).toBeCloseTo(10);
+  });
+
+  it('减少动态效果时直接换', () => {
+    const { rig } = single({ NormalLoop: [0, 0], AttackLoop: [10, 10] });
+    rig.update(0);
+    rig.take('attack', 0, true);
+    rig.update(0);
+    expect(x(rig)).toBeCloseTo(10);
+  });
+});
+
 describe('战术驱逐舰的模式', () => {
-  it('换掉平时的姿势，跃迁中不受影响', () => {
+  const make = () =>
+    single({
+      NormalLoop: [0, 0],
+      DefensiveModeLoop: [10, 10],
+      SpeedModeLoop: [20, 20],
+      SniperModeLoop: [30, 30],
+      Speed2Sniper: [20, 30],
+    }).rig;
+
+  it('平时是推进模式，菜单里只有三种模式', () => {
     const rig = make();
-    rig.stance = 'sniper';
     rig.update(0);
-    expect(moved(rig, 2)).toBeCloseTo(20);
-    rig.warp(true, 0, true);
-    rig.update(0.5);
-    expect(moved(rig, 2)).toBeCloseTo(10);
+    expect(x(rig)).toBeCloseTo(20);
+    expect(rig.poses).toEqual(['defense', 'speed', 'sniper']);
   });
 
-  it('没有这种姿势、没选模式时照平时的', () => {
+  it('切换时放过渡', () => {
     const rig = make();
-    rig.stance = 'speed';
     rig.update(0);
-    expect(moved(rig, 2)).toBeCloseTo(0);
+    rig.take('sniper', 0);
+    rig.update(0);
+    rig.update(1);
+    expect(x(rig)).toBeCloseTo(25);
   });
 
-  it('没有挂在骨骼上的特效不跟着动', () => {
+  it('没有这种姿势时不变', () => {
     const rig = make();
-    rig.stance = 'sniper';
+    rig.take('siege', 0, true);
     rig.update(0);
-    expect(new Vector3().applyMatrix4(rig.matrix(undefined)).x).toBe(0);
+    expect(rig.chosen).toBe('speed');
+    expect(x(rig)).toBeCloseTo(20);
   });
+});
+
+describe('机库门', () => {
+  it('打开和关上各放一遍，跃迁时关着', () => {
+    const { rig } = single({
+      Doors_Closed: [0, 0],
+      Doors_Closed2Open: [0, 10],
+      Doors_open: [10, 10],
+      Doors_open2Closed: [10, 0],
+      Normal2Warp: [0, 0],
+      WarpLoop: [0, 0],
+      Warp2Normal: [0, 0],
+    });
+    expect(rig.hasDoors).toBe(true);
+    rig.open(true, 0);
+    rig.update(0);
+    rig.update(1);
+    expect(x(rig)).toBeCloseTo(5);
+    rig.update(2.1);
+    expect(x(rig)).toBeCloseTo(10);
+    rig.warp(true, 3);
+    rig.update(3);
+    rig.update(4);
+    expect(x(rig)).toBeCloseTo(5);
+    rig.update(5.1);
+    expect(x(rig)).toBeCloseTo(0);
+  });
+});
+
+describe('炮台', () => {
+  const make = () =>
+    single(
+      {
+        Active: [10, 10],
+        Inactive: [0, 0],
+        Deploy: [0, 10],
+        Pack: [10, 0],
+        Fire: [10, 12],
+        Fire01: [10, 14],
+        Reload: [10, 20],
+      },
+      TURRET_CLIPS,
+    ).rig;
+
+  it('平时是展开的，可以收起', () => {
+    const rig = make();
+    expect(rig.poses).toEqual(['packed', 'normal', 'fire']);
+    rig.update(0);
+    expect(x(rig)).toBeCloseTo(10);
+    rig.take('packed', 0);
+    rig.update(0);
+    rig.update(1);
+    expect(x(rig)).toBeCloseTo(5);
+  });
+
+  it('开火的几段轮着放，中间停一下', () => {
+    const rig = make();
+    rig.take('fire', 0, true);
+    rig.update(1);
+    expect(x(rig)).toBeCloseTo(11);
+    rig.update(3);
+    expect(x(rig)).toBeCloseTo(10);
+    rig.update(4.5);
+    expect(x(rig)).toBeCloseTo(12);
+  });
+
+  it('装填一次后回到原来的样子；收起来的先展开', () => {
+    const rig = make();
+    rig.update(0);
+    rig.take('packed', 0, true);
+    rig.reload();
+    expect(rig.chosen).toBe('normal');
+    rig.update(0);
+    rig.update(2);
+    rig.update(3);
+    expect(x(rig)).toBeCloseTo(15);
+    rig.update(4.1);
+    expect(x(rig)).toBeCloseTo(10);
+    expect(rig.update(10)).toBe(false);
+  });
+});
+
+it('没有挂在骨骼上的特效不跟着动', () => {
+  const rig = make();
+  rig.take('sniper', 0, true);
+  rig.update(0);
+  expect(new Vector3().applyMatrix4(rig.matrix(undefined)).x).toBe(0);
+});
+
+it('模型不是按骨骼的静止姿势做的，用它自己记的基准；骨骼可以缩放', () => {
+  const { info, data } = rigOf(
+    {
+      models: [
+        {
+          skeleton: {
+            bones: [
+              {
+                name: 'Arm',
+                parentIndex: -1,
+                inverse: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -4, 0, 0, 1],
+              },
+            ],
+          },
+        },
+      ],
+      meshes: [{ boneBindings: [{ name: 'Arm' }] }],
+      animations: [
+        {
+          name: 'NormalLoop',
+          duration: 1,
+          trackGroups: [
+            {
+              transformTracks: [
+                {
+                  name: 'Arm',
+                  position: fixed(10, 0, 0),
+                  orientation: fixed(0, 0, 0, 1),
+                  scaleShear: fixed(2, 0, 0, 0, 1, 0, 0, 0, 1),
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    curves,
+  )!;
+  const rig = new Rig(info, data);
+  rig.update(0);
+  // 基准在 4，离它 1 的点放大一倍后在 12
+  expect(new Vector3(5, 0, 0).applyMatrix4(rig.matrix(0)).x).toBeCloseTo(12);
 });

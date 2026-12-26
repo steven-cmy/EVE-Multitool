@@ -150,13 +150,14 @@ export async function createModels(cacheDir) {
     async source(typeID) {
       const model = (await getModels()).get(typeID);
       if (!model) return undefined;
-      const { hull, turret, faction, race, backdrop, warps, slots } = model;
+      const { hull, turret, missile, faction, race, backdrop, warps, slots } = model;
       const { look } = await optionsOf(model, {});
       // 涂装数据取不到时，舰船照样能看
       const skins = await getSkins().catch(() => ({ skins: new Map() }));
       return {
         hull,
         turret,
+        missile,
         faction,
         race,
         backdrop,

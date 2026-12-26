@@ -133,7 +133,24 @@
         "moving": "In Fahrt",
         "warp": "Warp"
       },
-      "download": "3D-Modell herunterladen ({size} MB)"
+      "download": "3D-Modell herunterladen ({size} MB)",
+      "motion": "Flug",
+      "pose": "Form",
+      "poses": {
+        "packed": "Eingefahren",
+        "normal": "Normal",
+        "active": "Aktiv",
+        "trigger": "Ausgelöst",
+        "siege": "Ausgefahren",
+        "attack": "Angriff",
+        "siegeAttack": "Ausgefahren im Angriff",
+        "defense": "Verteidigungsmodus",
+        "speed": "Antriebsmodus",
+        "sniper": "Scharfschützenmodus",
+        "fire": "Feuern"
+      },
+      "reload": "Nachladen",
+      "doors": "Hangartore öffnen"
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",

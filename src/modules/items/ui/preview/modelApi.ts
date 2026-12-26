@@ -89,6 +89,8 @@ export interface SkinLook {
 export interface ModelSource {
   /** 炮台、发射器这类装备的配方；它们没有船体配方，`hull` 是空的 */
   turret?: string;
+  /** 导弹、炸弹的弹体 */
+  missile?: string;
   hull: string;
   faction: string;
   race: string;
@@ -297,6 +299,8 @@ export interface ParticleEmitter extends EffectPart {
   spin: number;
   /** 强度是负数的往外推 */
   attractor?: { position: Vec3; strength: number };
+  /** 每秒整体往哪边移动多少：导弹不动，烟和火焰往后退 */
+  drift?: Vec3;
 }
 
 /** 烟和火花共用的贴图，横着排 8 张 */
@@ -319,23 +323,44 @@ export interface ModelIntro {
 /** 跃迁的三段：展开、跃迁中、收回 */
 export type WarpStage = 'toWarp' | 'warp' | 'toNormal';
 
-/** 模型自带的骨骼动画。采样排在模型数据的最后，按片段、骨骼、格的顺序，每格是位置 3 和旋转 4 */
+/** 模型自带的骨骼动画。采样排在模型数据的最后，按片段、骨骼、格的顺序，每格是位置 3、旋转 4、缩放 3 */
 export interface ModelRig {
   /** 只有炮台的安装位置带名称 */
-  bones: { parent: number; name?: string; position: Vec3; rotation: Quat }[];
+  bones: {
+    parent: number;
+    name?: string;
+    position: Vec3;
+    rotation: Quat;
+    scale?: Vec3;
+    /** 模型没变形时这根骨骼的世界变换的逆；不写的照上面几项算 */
+    inverse?: number[];
+  }[];
   /** 模型和配方里的骨骼编号 → `bones` 里的第几根 */
   bindings: number[];
-  /** `layer` 始终叠加在别的片段上，例如一直在转的转子 */
-  clips: Partial<
-    Record<
-      'normal' | 'layer' | WarpStage | Stance,
-      { duration: number; tracks: { bone: number; frames: number }[] }
-    >
-  >;
+  /** 姿势 → 循环的一段，`normal>siege` 这样的是过渡；`layer` 始终叠加，机库门另算。见 rig.mjs */
+  clips: Record<string, { duration: number; tracks: { bone: number; frames: number }[] }>;
+  /** 刚打开时的姿势，不写的是 `normal` */
+  start?: Pose;
 }
 
 /** 战术驱逐舰的三种模式：防御、推进、狙击 */
 export type Stance = 'defense' | 'speed' | 'sniper';
+
+/** 能选的姿势，按菜单里的顺序：收起、平时、启动、触发、会战、攻击、边会战边攻击、三种模式、开火 */
+export const POSES = [
+  'packed',
+  'normal',
+  'active',
+  'trigger',
+  'siege',
+  'attack',
+  'siegeAttack',
+  'defense',
+  'speed',
+  'sniper',
+  'fire',
+] as const;
+export type Pose = (typeof POSES)[number];
 
 /** 附带的灯光和特效：停靠、停着、全速三种样子，有跃迁动画的还有跃迁的三段 */
 export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {
