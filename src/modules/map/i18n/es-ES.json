@@ -218,6 +218,7 @@
       "command": "Operaciones de mando",
       "rearguard": "Retaguardia",
       "bulwark": "Baluarte",
+      "order": "De claro a oscuro: primera línea, operaciones de mando, retaguardia, baluarte",
       "none": "No es un sistema de guerra de facciones",
       "note": "El tipo de frente se deduce del ocupante y de las conexiones por portal estelar, y puede diferir del juego."
     },

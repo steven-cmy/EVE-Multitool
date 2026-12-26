@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import type { FwSystem } from '../activity';
 import { COLORINGS, groupColor, NO_VALUE_COLOR } from '../coloring';
+import { discDetail } from '../discText';
 import { bulwarkOf, frontsOf } from '../frontlines';
 
 const held = (occupier: number) => ({ owner: occupier, occupier }) as FwSystem;
@@ -56,13 +57,22 @@ it('壁垒星系按固定名单标出，附所属势力', () => {
   expect(bulwarkOf(1)).toBeUndefined();
 });
 
-it('几种颜色分得开，合并后取最靠前的；不参战的没有颜色', () => {
+it('按占领方和类型分色，合并后取最靠前的；不参战的没有颜色', () => {
   const coloring = COLORINGS.find(({ id }) => id === 'fronts')!;
-  const data = { sources: {}, fronts: frontsOf(war, graph, outside) };
+  const data = { sources: { factionWarfare: war }, fronts: frontsOf(war, graph, outside) };
   const systems = [3, 2, 1, 9].map((id) => ({ id }) as MapSystem);
   const colors = systems.map((system) => coloring.color(system, data));
   expect(new Set(colors).size).toBe(4);
   expect(colors[3]).toBe(NO_VALUE_COLOR);
   expect(groupColor(coloring, systems[0]!, systems, data)).toBe(colors[2]);
+  // 不同势力的前线颜色不同；壁垒按所属势力
+  const color = (id: number) => coloring.color({ id } as MapSystem, data);
+  expect(color(6)).not.toBe(color(1));
+  expect(color(30003065)).not.toBe(color(30045324));
+  expect(discDetail(systems[2]!, coloring, data, 'zh-CN')).toEqual({ key: 'map.front.frontline' });
+  expect(discDetail(systems[3]!, coloring, data, 'zh-CN')).toBeUndefined();
+  // 合并时先看类型再看势力：艾玛的壁垒排在加达里的前线后面
+  const mixed = [30003065, 1].map((id) => ({ id }) as MapSystem);
+  expect(groupColor(coloring, mixed[0]!, mixed, data)).toBe(color(1));
   expect(coloring.color(systems[0]!, { sources: {} })).toBe(NO_VALUE_COLOR);
 });

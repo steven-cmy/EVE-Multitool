@@ -218,6 +218,7 @@
       "command": "Zweitfront",
       "rearguard": "Drittfront",
       "bulwark": "Bollwerk",
+      "order": "Hell nach dunkel: Kriegsfront, Zweitfront, Drittfront, Bollwerk",
       "none": "Kein System des Fraktionskriegs",
       "note": "Der Fronttyp ist aus Besatzer und Sternentor-Verbindungen abgeleitet und kann vom Spiel abweichen."
     },
