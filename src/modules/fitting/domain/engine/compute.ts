@@ -163,7 +163,9 @@ const describeViolations = (calculation: Calculation, calculated: EsfFit): FitVi
 export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeResult {
   // post_load 会把舰载机放进发射管；先收回机库，放出数量以请求为准
   let fit = resetDroneStates(normalizeBays(source).fit);
-  let { limits, over } = readLimits(fit);
+  const first = readLimits(fit);
+  const { over } = first;
+  let { limits } = first;
   // 没有对应槽位的装备（T3 巡洋舰缺子系统）留在装配里，但和游戏一样完全不参与计算
   let slotViolations: Violation[] = [];
   if (over.size > 0) {
