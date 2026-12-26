@@ -11,7 +11,12 @@ import { useFitHistory, type FitHistoryEntry } from '@/modules/fitting/ui/useFit
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import type { FitViolation } from '@/modules/fitting/domain/engine/compute';
 import { type LaunchLimits } from '@/modules/fitting/domain/launch';
-import { searchRowName, type SdeTypeDogma, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
+import {
+  searchRowName,
+  type SdeTypeDogma,
+  type FittingIndexRow,
+  type SdeSearchRow,
+} from '@/core/sde';
 import {
   type RackKind,
   ABYSSAL_META_GROUP,
@@ -83,7 +88,9 @@ export function useFitBase() {
   const shipDogma = ref<SdeTypeDogma>();
   const shipCapacity = ref(0);
   const selected = ref<{ kind: RackKind; index: number }[]>([]);
-  const primarySelected = computed(() => selected.value[selected.value.length - 1]);
+  /** 点了空槽后，下一件装备装到这里；`selected` 只是菜单操作的对象，界面上没有选中状态 */
+  const targetSlot = ref<{ kind: RackKind; index: number }>();
+  const primarySelected = computed(() => targetSlot.value);
   const selectedDogma = ref<SdeTypeDogma>();
   const requestedTab = ref<BrowserTab>();
   const slotFilter = ref<RackKind>();
@@ -251,6 +258,7 @@ export function useFitBase() {
     shipCapacity,
     selected,
     primarySelected,
+    targetSlot,
     selectedDogma,
     requestedTab,
     slotFilter,

@@ -232,7 +232,6 @@
       "droneAdded": "已把 {name} 放入无人机舱",
       "cannotFit": "这个物品不能装进槽位",
       "noFreeSlot": "{slot}没有空位了",
-      "pickModuleFirst": "请先点选一个已装的装备，再选弹药",
       "removeCharge": "卸下弹药",
       "chooseCharge": "选择弹药…",
       "unfit": "卸下",
@@ -316,7 +315,11 @@
         "alreadyLoaded": "已经装着这种弹药，留在原处",
         "coreInstalled": "量子芯已经装上",
         "failed": "数据没有读到，物品留在原处"
-      }
+      },
+      "groupAll": "全部分组",
+      "ungroupAll": "取消全部分组",
+      "allSameType": "全部同型（{count}）",
+      "showInfo": "查看详情"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -330,7 +333,7 @@
       "empty": "没有找到",
       "chargesFor": "{module} 可用的弹药",
       "chargeModules": "可装弹药的装备",
-      "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。",
+      "chargeHint": "点弹药装到所有能装它的装备上，拖到某件装备上只装这一件（分组的武器装整组）。",
       "filterSlot": "只显示可装入{slot}的装备",
       "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
       "fitsRemaining": "只显示剩余资源够装的装备",

@@ -1,4 +1,9 @@
-import { extractEsfLink, detectImportFormat, normalizeEft } from '@/modules/fitting/domain/importDetect';
+import {
+  extractEsfLink,
+  detectImportFormat,
+  normalizeEft,
+} from '@/modules/fitting/domain/importDetect';
+import { applyGroups, extractGroups, GROUPS_PARAM } from '@/modules/fitting/domain/weaponGroups';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { computed, watch } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
@@ -194,7 +199,10 @@ export function useFitImport(deps: FitImportDeps) {
         ...skillStore.skills,
       });
       const { settled } = await settleImported(
-        await attachScenario(imported, params.get(SCENARIO_PARAM)),
+        applyGroups(
+          await attachScenario(imported, params.get(SCENARIO_PARAM)),
+          params.get(GROUPS_PARAM) ?? '',
+        ),
         false,
       );
       if (!applyImported(settled)) {
@@ -206,6 +214,7 @@ export function useFitImport(deps: FitImportDeps) {
       const query = { ...route.query };
       delete query.fit;
       delete query[SCENARIO_PARAM];
+      delete query[GROUPS_PARAM];
       await router.replace({ query, hash: route.hash });
     } catch (err) {
       flash(err instanceof Error ? err.message : String(err));
@@ -396,13 +405,23 @@ export function useFitImport(deps: FitImportDeps) {
       }
 
       const parsed = format === 'eft' ? parseEft(text) : undefined;
-      const { fit: loaded, skipped } = await getEngineClient().importFit(format, payload as string, {
-        ...skillStore.skills,
-      });
+      const { fit: loaded, skipped } = await getEngineClient().importFit(
+        format,
+        payload as string,
+        {
+          ...skillStore.skills,
+        },
+      );
       const { fit: imported, unresolved } = parsed
         ? await attachEftMutations(loaded, parsed)
         : {
-            fit: format === 'esf' ? await attachScenario(loaded, extractScenario(text)) : loaded,
+            fit:
+              format === 'esf'
+                ? applyGroups(
+                    await attachScenario(loaded, extractScenario(text)),
+                    extractGroups(text) ?? '',
+                  )
+                : loaded,
             unresolved: 0,
           };
       const importedName =

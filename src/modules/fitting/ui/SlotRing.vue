@@ -164,6 +164,24 @@
       </svg>
     </button>
 
+    <!-- 全部分组 / 取消分组：高槽记号内侧 -->
+    <button
+      v-if="groupToggle && groupMark"
+      type="button"
+      class="ring-group-toggle"
+      :style="groupMark"
+      :title="t(`fitting.window.${groupToggle === 'group' ? 'groupAll' : 'ungroupAll'}`)"
+      :aria-label="t(`fitting.window.${groupToggle === 'group' ? 'groupAll' : 'ungroupAll'}`)"
+      :aria-pressed="groupToggle === 'ungroup'"
+      data-test="ring-group-toggle"
+      @click.stop="emit('toggle-groups')"
+    >
+      <svg viewBox="-12 -8 24 16" aria-hidden="true">
+        <circle cx="-4.5" r="5.5" />
+        <circle cx="4.5" r="5.5" />
+      </svg>
+    </button>
+
     <template v-for="rack in racks" :key="rack.kind">
       <template v-for="slot in rack.slots" :key="`${rack.kind}-${slot.index}`">
         <n-tooltip
@@ -182,7 +200,8 @@
                 rack.frame ? 'is-frame' : 'is-tile',
                 {
                   'is-invalid': slot.invalid,
-                  'is-selected': isSelected(rack.kind, slot.index),
+                  'is-target':
+                    !slot.item && target?.kind === rack.kind && target.index === slot.index,
                   'is-dragover': dragOver === `${rack.kind}-${slot.index}`,
                 },
               ]"
@@ -193,14 +212,21 @@
               :data-slot-kind="rack.kind"
               :data-slot-index="slot.index"
               :draggable="Boolean(slot.item)"
-              @mouseenter="onSlotEnter"
+              @mouseenter="
+                onSlotEnter($event);
+                showActions(rack.kind, slot.index);
+              "
+              @mouseleave="hideActions"
+              @focus="showActions(rack.kind, slot.index)"
+              @blur="hideActions"
+              @pointerdown="pointerType = $event.pointerType"
+              @keydown.delete.prevent="emit('unfit-slot', rack.kind, slot.index)"
               @dragstart="onDragStart($event, rack.kind, slot.index, slot.item)"
               @dragend="onDragEnd"
               @dragover.prevent.stop="onDragOver(rack.kind, slot.index)"
               @dragleave="onDragLeave(rack.kind, slot.index)"
               @drop.prevent.stop="onDrop($event, rack.kind, slot.index)"
-              @click.stop="emit('activate', rack.kind, slot.index, $event)"
-              @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
+              @click.stop="onSlotClick(rack.kind, slot.index, $event)"
               @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
             >
               <!-- 装备格：SVG 扇环（底板、内填、四角斜角块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
@@ -258,6 +284,7 @@
                   draggable="false"
                 />
               </span>
+              <i v-if="slot.group" class="slot-group num">{{ slot.group }}</i>
               <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
               <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
               <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
@@ -278,6 +305,46 @@
         </n-tooltip>
       </template>
     </template>
+
+    <!-- 悬停按钮（和游戏一样从槽位往圆心排）；触屏点一下槽位显示 -->
+    <div
+      v-if="actions"
+      class="slot-actions"
+      :style="actions.style"
+      @mouseenter="keepActions"
+      @mouseleave="hideActions"
+      @focusin="keepActions"
+      @focusout="hideActions"
+    >
+      <template v-for="(action, i) in actions.list" :key="action.key">
+        <span
+          v-if="action.icon"
+          class="slot-action is-label"
+          :style="{ '--i': i }"
+          aria-hidden="true"
+        >
+          <img :src="action.icon" alt="" draggable="false" />
+        </span>
+        <component
+          :is="action.href ? 'a' : 'button'"
+          v-else
+          class="slot-action"
+          :style="{ '--i': i }"
+          :href="action.href"
+          :target="action.href ? '_blank' : undefined"
+          :rel="action.href ? 'noopener' : undefined"
+          :type="action.href ? undefined : 'button'"
+          :title="action.title"
+          :aria-label="action.title"
+          :data-action="action.key"
+          @click.stop="action.run?.()"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path :d="ACTION_GLYPHS[action.glyph!]" />
+          </svg>
+        </component>
+      </template>
+    </div>
 
     <Teleport v-if="gaugeTip && gaugeDetail" to="body">
       <div
@@ -369,9 +436,11 @@ import { useThemeVars } from 'naive-ui';
 import { gaugeInfo } from '@/modules/fitting/domain/gaugeInfo';
 import { endFitDrag, fitDrag, startFitDrag, setIconDragImage } from './dragState';
 import type { GaugePreview } from './useFitDragPreview';
-import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
+import type { Fit, FitItem, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import { itemAt, itemsOf, type RackKind } from '@/modules/fitting/domain/model';
+import { useRouter } from 'vue-router';
+import { groupOf } from '@/modules/fitting/domain/weaponGroups';
 import { useRingModel } from '@/modules/fitting/ui/useRingModel';
 import { modelsAvailable } from '@/core/backend/models';
 import { ShipStage, type Stance } from '@/modules/items';
@@ -427,7 +496,12 @@ const props = defineProps<{
   names: Map<number, string>;
   shipName: string;
   emptyLabels: Record<RackKind, string>;
-  selected?: { kind: RackKind; index: number }[];
+  /** 点过的空槽：下一件装备装到这里 */
+  target?: { kind: RackKind; index: number };
+  /** 高槽旁的分组开关：`group` 还有能分组的，`ungroup` 已经分好；没有可分组的不显示 */
+  groupToggle?: 'group' | 'ungroup';
+  /** 电源按钮的提示 */
+  stateTitles?: Record<State, string>;
   gauges?: { cpu: RingGauge; power: RingGauge; calibration: RingGauge };
   hardpoints?: { turret: RingGauge; launcher: RingGauge };
   /** 右键菜单打开时不弹装备提示，免得盖住菜单 */
@@ -450,7 +524,10 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [kind: RackKind, index: number, event?: MouseEvent];
   activate: [kind: RackKind, index: number, event: MouseEvent];
-  inspect: [kind: RackKind, index: number];
+  power: [kind: RackKind, index: number];
+  unload: [kind: RackKind, index: number];
+  'unfit-slot': [kind: RackKind, index: number];
+  'toggle-groups': [];
   toggle: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
   'rack-filter': [kind: RackKind];
@@ -460,7 +537,6 @@ const emit = defineEmits<{
   drop: [kind: RackKind, index: number, payload: SlotDropPayload];
   'drop-ring': [payload: SlotDropPayload];
   unfit: [payload: SlotDropPayload];
-  'clear-selection': [];
 }>();
 
 const dragOver = ref<string>();
@@ -957,6 +1033,7 @@ const racks = computed(() =>
       return {
         index,
         item,
+        group: groupOf(item),
         state: state ?? 'empty',
         invalid,
         loadText,
@@ -1021,16 +1098,140 @@ const coreTitle = computed(() => {
     : '';
 });
 
-const onRingClick = (event: MouseEvent) => {
-  const target = event.target as HTMLElement | null;
-  if (target?.closest('.slot, .slot-mode')) {
-    return;
-  }
-  emit('clear-selection');
-};
+/* 悬停按钮：鼠标从槽位移到按钮之间有缝隙，离开后稍等再收起 */
+const ACTION_GLYPHS = {
+  eject: 'M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13ZM11.5 8h-7M7 5.5 4.5 8 7 10.5',
+  info: 'M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13ZM8 7v4.5M8 4.6v.4',
+  power: 'M5 3.2a6 6 0 1 0 6 0M8 1v6.5',
+} as const;
 
-const isSelected = (kind: RackKind, index: number): boolean =>
-  props.selected?.some((slot) => slot.kind === kind && slot.index === index) ?? false;
+interface SlotAction {
+  key: string;
+  title?: string;
+  glyph?: keyof typeof ACTION_GLYPHS;
+  /** 分隔用的武器图标 */
+  icon?: string;
+  href?: string;
+  run?: () => void;
+}
+
+const router = useRouter();
+const hovered = ref<{ kind: RackKind; index: number }>();
+let hideTimer: number | undefined;
+const pointerType = ref('mouse');
+
+const keepActions = () => window.clearTimeout(hideTimer);
+const showActions = (kind: RackKind, index: number) => {
+  keepActions();
+  hovered.value = itemAt(props.fit, kind, index) ? { kind, index } : undefined;
+};
+const hideActions = () => {
+  keepActions();
+  hideTimer = window.setTimeout(() => (hovered.value = undefined), 350);
+};
+onBeforeUnmount(keepActions);
+
+let wasOpen = false;
+const onSlotClick = (kind: RackKind, index: number, event: MouseEvent) => {
+  // 触屏：第一下只显示按钮，不改状态
+  if (pointerType.value === 'touch' && itemAt(props.fit, kind, index)) {
+    const open = wasOpen;
+    wasOpen = true;
+    showActions(kind, index);
+    if (!open) {
+      return;
+    }
+  }
+  emit('activate', kind, index, event);
+};
+watch(
+  () => hovered.value && `${hovered.value.kind}-${hovered.value.index}`,
+  () => (wasOpen = false),
+);
+
+const typeHref = (typeID: number): string | undefined =>
+  router?.resolve({ name: 'types-showinfo', params: { typeid: typeID } }).href;
+
+const actions = computed(() => {
+  const slot = hovered.value;
+  const item = slot && itemAt(props.fit, slot.kind, slot.index);
+  if (!slot || !item || props.menuOpen || dragOver.value) {
+    return undefined;
+  }
+  const { angle, radius } = placeSlot(slot.kind, slot.index, ringCounts.value);
+  const at = point(angle, (radius - 0.14) * RIM);
+  const length = Math.hypot(at.x - 50, at.y - 50) || 1;
+  const list: SlotAction[] = [];
+  if (item.charge) {
+    const charge = item.charge.type_id;
+    list.push(
+      {
+        key: 'unload',
+        glyph: 'eject',
+        title: t('fitting.window.removeCharge'),
+        run: () => emit('unload', slot.kind, slot.index),
+      },
+      {
+        key: 'charge-info',
+        glyph: 'info',
+        title: t('fitting.window.showInfo'),
+        href: typeHref(charge),
+      },
+      { key: 'weapon', icon: iconUrl(item.type_id) },
+    );
+  }
+  list.push(
+    {
+      key: 'unfit',
+      glyph: 'eject',
+      title: t('fitting.window.unfit'),
+      run: () => {
+        hovered.value = undefined;
+        emit('unfit-slot', slot.kind, slot.index);
+      },
+    },
+    {
+      key: 'info',
+      glyph: 'info',
+      title: t('fitting.window.showInfo'),
+      href: typeHref(item.type_id),
+    },
+  );
+  if (slot.kind !== 'rig' && slot.kind !== 'subsystem') {
+    list.push({
+      key: 'power',
+      glyph: 'power',
+      title: props.stateTitles?.[item.state === 'offline' ? 'online' : 'offline'],
+      run: () => emit('power', slot.kind, slot.index),
+    });
+  }
+  return {
+    list,
+    style: {
+      left: `${pct(at.x)}%`,
+      top: `${pct(at.y)}%`,
+      '--ux': String((50 - at.x) / length),
+      '--uy': String((50 - at.y) / length),
+    },
+  };
+});
+
+/** 分组开关放在高槽记号往圆心一格的位置，两者不重叠 */
+const groupMark = computed(() => {
+  if (!props.counts.high) {
+    return undefined;
+  }
+  const { angle, radius } = rackMarkPlacement('high');
+  const { x, y } = point(angle, (radius - 0.13) * RIM);
+  return { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.1)}%` };
+});
+
+const onRingClick = (event: MouseEvent) => {
+  const element = event.target as HTMLElement | null;
+  if (!element?.closest('.slot, .slot-actions')) {
+    hovered.value = undefined;
+  }
+};
 </script>
 
 <style scoped>
@@ -1514,6 +1715,108 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   opacity: 0.85;
 }
 
+.ring-group-toggle {
+  position: absolute;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.ring-group-toggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #cfd8de;
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+
+.ring-group-toggle:hover svg,
+.ring-group-toggle:focus-visible svg {
+  stroke: #fff;
+  opacity: 1;
+}
+
+.slot-actions {
+  --step: 30px;
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 3;
+}
+
+.slot-action {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(8, 10, 12, 0.72);
+  color: #dfe7ec;
+  cursor: pointer;
+  transform: translate(-50%, -50%)
+    translate(calc(var(--ux) * var(--i) * var(--step)), calc(var(--uy) * var(--i) * var(--step)));
+}
+
+.slot-action:hover {
+  background: rgba(40, 52, 62, 0.95);
+  color: #fff;
+}
+
+.slot-action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.slot-action.is-label {
+  cursor: default;
+  background: none;
+  pointer-events: none;
+}
+
+.slot-action img {
+  width: 22px;
+  height: 22px;
+}
+
+@media (pointer: coarse) {
+  .slot-actions {
+    --step: 38px;
+  }
+
+  .slot-action {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.slot-group {
+  position: absolute;
+  left: 22%;
+  bottom: 14%;
+  min-width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: rgba(10, 12, 14, 0.85);
+  color: #fff;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
 .ring-rack-mark:hover svg,
 .ring-rack-mark:focus-visible svg {
   stroke: #fff;
@@ -1526,7 +1829,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   outline: none;
 }
 
-.slot.is-selected {
+.slot.is-target {
   filter: drop-shadow(0 0 3px #d7a34a) drop-shadow(0 0 1px #d7a34a);
 }
 

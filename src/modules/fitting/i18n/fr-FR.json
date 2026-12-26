@@ -232,7 +232,6 @@
       "droneAdded": "{name} ajouté à la soute à drones",
       "cannotFit": "Cet objet ne peut pas être placé dans un emplacement",
       "noFreeSlot": "Aucun emplacement libre dans {slot}",
-      "pickModuleFirst": "Cliquez d'abord sur un module équipé, puis choisissez sa munition",
       "removeCharge": "Retirer la munition",
       "chooseCharge": "Choisir une munition…",
       "unfit": "Déséquiper",
@@ -316,7 +315,11 @@
         "alreadyLoaded": "Cette munition est déjà chargée, elle reste en place",
         "coreInstalled": "Le réacteur quantique est déjà installé",
         "failed": "Données illisibles, l'objet reste en place"
-      }
+      },
+      "groupAll": "Grouper toutes les armes",
+      "ungroupAll": "Dégrouper toutes les armes",
+      "allSameType": "Tous de ce type ({count})",
+      "showInfo": "Afficher les infos"
     },
     "browser": {
       "hullsTab": "Coques et équipements",
@@ -330,7 +333,7 @@
       "empty": "Aucun résultat",
       "chargesFor": "Munitions pour {module}",
       "chargeModules": "Modules avec munitions",
-      "chargeHint": "Sélectionnez un module équipé pour voir ses munitions, ou cherchez par nom.",
+      "chargeHint": "Cliquez sur des munitions pour charger tous les modules compatibles, ou glissez-les sur un module (un groupe d’armes se charge en entier).",
       "filterSlot": "Modules pour {slot}",
       "slotHint": "Aucun module ne convient à cet emplacement avec les filtres actuels.",
       "fitsRemaining": "N'afficher que les modules compatibles avec les ressources restantes",

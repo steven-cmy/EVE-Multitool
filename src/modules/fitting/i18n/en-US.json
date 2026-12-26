@@ -232,7 +232,6 @@
       "droneAdded": "Added {name} to the drone bay",
       "cannotFit": "This item cannot be fitted to a slot",
       "noFreeSlot": "No free slot in {slot}",
-      "pickModuleFirst": "Click a fitted module first, then pick its charge",
       "removeCharge": "Remove charge",
       "chooseCharge": "Choose charge…",
       "unfit": "Unfit",
@@ -316,7 +315,11 @@
         "alreadyLoaded": "This charge is already loaded, it stays where it was",
         "coreInstalled": "The quantum core is already installed",
         "failed": "Data could not be read, the item stays where it was"
-      }
+      },
+      "groupAll": "Group All Weapons",
+      "ungroupAll": "Ungroup All Weapons",
+      "allSameType": "All of this type ({count})",
+      "showInfo": "Show Info"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -330,7 +333,7 @@
       "empty": "Nothing found",
       "chargesFor": "Charges for {module}",
       "chargeModules": "Charge-capable modules",
-      "chargeHint": "Select a fitted module to see its charges, or search by name.",
+      "chargeHint": "Click ammo to load every module that takes it, or drag it onto one module (a weapon group loads together).",
       "filterSlot": "Showing modules for {slot}",
       "slotHint": "No modules fit this slot with the current filters.",
       "fitsRemaining": "Only show modules that fit remaining resources",

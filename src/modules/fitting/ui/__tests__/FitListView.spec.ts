@@ -5,7 +5,7 @@ import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
 import FitListView from '../FitListView.vue';
 
-/** 列表模式的交互按 PyFa：状态列点击、选择、双击移除、键盘 */
+/** 列表模式的交互按 PyFa：状态列点击、点空槽、双击移除、Delete 键 */
 
 const fit: Fit = {
   ship_type_id: 24698,
@@ -19,7 +19,7 @@ const fit: Fit = {
 
 const titles = { high: 'High', medium: 'Mid', low: 'Low', rig: 'Rig', subsystem: 'Sub' };
 
-const mountList = (selected: { kind: string; index: number }[] = []) =>
+const mountList = () =>
   mount(FitListView, {
     props: {
       fit,
@@ -31,7 +31,6 @@ const mountList = (selected: { kind: string; index: number }[] = []) =>
       titles,
       emptyLabels: titles,
       stateLabels: { offline: 'Off', online: 'On', active: 'Active', overload: 'Heat' },
-      selected,
       invalid: new Set(['medium-0']),
       modules: { 'high-0': { cpu: 41.3, power: 94.5, capPerSecond: 0, range: 78600, falloff: 0 } },
     } as never,
@@ -67,8 +66,6 @@ describe('FitListView', () => {
       ['high', 1, 'ctrl', false],
       ['high', 1, 'left', true],
     ]);
-    // 状态列的点击不改变选择
-    expect(wrapper.emitted('select')).toBeUndefined();
   });
 
   it('middle click sets offline and stops the browser autoscroll that would swallow it', async () => {
@@ -81,33 +78,12 @@ describe('FitListView', () => {
     expect(wrapper.emitted('state')).toEqual([['high', 1, 'ctrl', false]]);
   });
 
-  it('selects with click, ctrl and shift', async () => {
-    const wrapper = mountList([{ kind: 'high', index: 0 }]);
-    await rows(wrapper)[0]!.trigger('click');
-    await rows(wrapper)[2]!.trigger('click', { shiftKey: true });
-    await rows(wrapper)[4]!.trigger('click', { ctrlKey: true });
-    const emitted = wrapper.emitted('select')!;
-    expect(emitted[0]).toEqual([[{ kind: 'high', index: 0 }]]);
-    expect(emitted[1]).toEqual([
-      [
-        { kind: 'high', index: 0 },
-        { kind: 'high', index: 1 },
-        { kind: 'high', index: 2 },
-      ],
-    ]);
-    expect(emitted[2]).toEqual([
-      [
-        { kind: 'high', index: 0 },
-        { kind: 'medium', index: 0 },
-      ],
-    ]);
-  });
-
-  it('double click removes a module, or browses for an empty slot', async () => {
+  it('clicking an empty slot browses, double click removes a module', async () => {
     const wrapper = mountList();
+    await rows(wrapper)[0]!.trigger('click');
+    await rows(wrapper)[3]!.trigger('click');
     await rows(wrapper)[0]!.trigger('dblclick');
     await rows(wrapper)[1]!.trigger('dblclick', { altKey: true });
-    await rows(wrapper)[3]!.trigger('dblclick');
     expect(wrapper.emitted('remove')).toEqual([
       [[{ kind: 'high', index: 0 }], false],
       [[{ kind: 'high', index: 1 }], true],
@@ -115,16 +91,10 @@ describe('FitListView', () => {
     expect(wrapper.emitted('browse')).toEqual([['high', 3]]);
   });
 
-  it('keyboard: Esc clears, Ctrl+A selects fitted, Delete removes selected', async () => {
-    const selected = [{ kind: 'high', index: 2 }];
-    const wrapper = mountList(selected);
-    const list = wrapper.find('.fit-list');
-    await list.trigger('keydown', { key: 'Escape' });
-    await list.trigger('keydown', { key: 'a', ctrlKey: true });
-    await list.trigger('keydown', { key: 'Delete' });
-    const emitted = wrapper.emitted('select')!;
-    expect(emitted[0]).toEqual([[]]);
-    expect(emitted[1]![0]).toHaveLength(4);
-    expect(wrapper.emitted('remove')).toEqual([[selected, false]]);
+  it('Delete removes the focused row and shows the weapon group', async () => {
+    const wrapper = mountList();
+    await rows(wrapper)[2]!.trigger('keydown', { key: 'Delete' });
+    expect(wrapper.emitted('remove')).toEqual([[[{ kind: 'high', index: 2 }], false]]);
+    expect(wrapper.find('.fit-list-group').exists()).toBe(false);
   });
 });

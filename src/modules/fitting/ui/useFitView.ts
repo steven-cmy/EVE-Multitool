@@ -60,18 +60,24 @@ export function useFitView(deps: FitViewDeps) {
 
   /** 已占用的炮台 / 发射器硬点：看高槽装备带的 turretFitted(42) / launcherFitted(40) 效果 */
   const hardpointsUsed = ref({ turret: 0, launcher: 0 });
+  /** 高槽里能分组的装备：炮台和发射器 */
+  const weaponTypes = ref<Set<number>>(new Set());
 
   watch(
     () => fit.value.items,
     async (items) => {
       let turret = 0;
       let launcher = 0;
+      const weapons = new Set<number>();
       for (const item of items) {
         if (item.slot.type !== 'high') {
           continue;
         }
         const dogma = await getTypeDogma(item.type_id);
         const effects = (dogma?.dogmaEffects ?? []).map((effect) => effect.effectID);
+        if (effects.includes(42) || effects.includes(40)) {
+          weapons.add(item.type_id);
+        }
         if (effects.includes(42)) {
           turret++;
         } else if (effects.includes(40)) {
@@ -79,6 +85,7 @@ export function useFitView(deps: FitViewDeps) {
         }
       }
       hardpointsUsed.value = { turret, launcher };
+      weaponTypes.value = weapons;
     },
     { immediate: true },
   );
@@ -222,5 +229,5 @@ export function useFitView(deps: FitViewDeps) {
     };
     return all.filter((chip) => present[chip.key] ?? true);
   });
-  return { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips };
+  return { browserShip, gauges, hardpoints, weaponTypes, caps, displayFit, bays, bayChips };
 }
