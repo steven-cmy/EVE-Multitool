@@ -29,6 +29,8 @@ struct Kinds {
 
 type ServiceMetadata = HashMap<String, Kinds>;
 type OverlayMetadata = HashMap<String, Vec<String>>;
+/// typeID → 尺寸档（`128`、`512`）→ 文件名。
+type LargeMetadata = HashMap<String, HashMap<String, String>>;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ImportReport {
@@ -62,6 +64,7 @@ fn build_index(
     style: &str,
     meta: &ServiceMetadata,
     overlays: Option<&OverlayMetadata>,
+    large: Option<&LargeMetadata>,
 ) -> (BTreeMap<u32, Shard>, HashSet<String>, usize) {
     let mut shards: BTreeMap<u32, Shard> = BTreeMap::new();
     let mut files = HashSet::new();
@@ -100,6 +103,11 @@ fn build_index(
                     entry.o = Some(sorted);
                 }
             }
+            if let Some(sources) = large.and_then(|all| all.get(&id.to_string())) {
+                entry.m = sources.get("128").cloned();
+                entry.l = sources.get("512").cloned();
+                files.extend(sources.values().cloned());
+            }
         }
         shards
             .entry(shard_index(id))
@@ -134,7 +142,19 @@ pub fn import(
         } else {
             None
         };
-        let (shards, files, count) = build_index(style, &meta, overlays.as_ref());
+        // 旧版生成器不导出大图清单：照常发布，只是没有大图
+        let large: Option<LargeMetadata> = match read_entry(&mut archive, "large_metadata.json") {
+            Ok(bytes) if style == "clean" => Some(
+                serde_json::from_slice(&bytes)
+                    .map_err(|error| format!("{style}: large_metadata.json: {error}"))?,
+            ),
+            Err(error) if style == "clean" => {
+                tracing::warn!(%error, "the generator exported no large icons");
+                None
+            }
+            _ => None,
+        };
+        let (shards, files, count) = build_index(style, &meta, overlays.as_ref(), large.as_ref());
         if count < min_types {
             return Err(format!(
                 "{style}: only {count} types, refusing to publish (expected at least {min_types})"

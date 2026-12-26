@@ -9,6 +9,7 @@ import {
   gaugeArc,
   hardpointLayout,
   placeSlot,
+  tileMarks,
   tilePitch,
   tileRadius,
   tileShape,
@@ -105,14 +106,30 @@ describe('ringGeometry', () => {
     expect(RING.SERVICE_R + RING.SERVICE / 2).toBeLessThan(bandInner());
   });
 
+  it('四角记号和开启标记落在格子里', () => {
+    const shape = tileShape();
+    const { corners, tab } = tileMarks(shape);
+    expect(corners).toHaveLength(4);
+    for (const d of [...corners, tab]) {
+      const points = [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+      for (const [x, y] of points) {
+        const radius = Math.hypot(x!, y!);
+        const angle = (Math.atan2(x!, -y!) * 180) / Math.PI;
+        expect(radius).toBeGreaterThan(shape.inner - 1e-3);
+        expect(radius).toBeLessThan(shape.outer + 1e-3);
+        expect(Math.abs(angle)).toBeLessThan(shape.span / 2);
+      }
+    }
+  });
+
   it('资源弧和硬点的角度和截图吻合（±3°）', () => {
     const near = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThan(3);
-    // Vargur：电网 137.7° → 91.5°，CPU 137.7° → 181.5°，校准值 312.2° → 278.5°
+    // Vargur：电网 137.7° → 91.5°，CPU 137.7° → 181.5°；校准值按客户端刻度图 312.85° → 282.47°
     near(gaugeArc('power').from, 137.7);
     near(gaugeArc('power').to, 91.5);
     near(gaugeArc('cpu').to, 181.5);
     near(gaugeArc('calibration').from, 312.2);
-    near(gaugeArc('calibration').to, 278.5);
+    near(gaugeArc('calibration').to, 282.5);
     // 炮台图标 −45.5°，点阵 −40.6 / −37.6 / −34.7 / −31.7°；发射器图标 45.2°
     const turret = hardpointLayout('turret');
     near(turret.icon, -45.5);

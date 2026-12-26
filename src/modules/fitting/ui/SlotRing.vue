@@ -34,6 +34,15 @@
           <stop offset="100%" class="disc-stop-2" />
         </radialGradient>
         <clipPath id="ring-clip"><circle cx="50" cy="50" :r="geo.outer" /></clipPath>
+        <!-- 超载格子中间偏亮（客户端 slotoverheated） -->
+        <radialGradient id="ring-heat">
+          <stop offset="0%" class="heat-stop-0" />
+          <stop offset="100%" class="heat-stop-1" />
+        </radialGradient>
+        <!-- 无效装备的斜纹（客户端 modulewarningframe） -->
+        <pattern id="ring-hatch" patternUnits="userSpaceOnUse" width="1.6" height="1.6" patternTransform="rotate(45)">
+          <rect width="0.55" height="1.6" class="hatch-line" />
+        </pattern>
       </defs>
 
       <!-- 全息圆盘铺满整个圆：渐变 + 舰船渲染图（不画网格） -->
@@ -50,10 +59,15 @@
         class="ring-ship"
       />
 
-      <!-- 半透明的槽位环带：盖在渲染图外圈，格子完整落在里面 -->
-      <circle cx="50" cy="50" :r="geo.trackMid" :stroke-width="geo.trackWidth" class="ring-track" />
-      <circle cx="50" cy="50" :r="geo.bandInner" class="ring-band-edge" />
-      <circle cx="50" cy="50" :r="geo.rim" class="ring-rim" />
+      <!-- 客户端的环底：外圈放资源弧和硬点，里面半透明的一圈放槽位 -->
+      <image
+        :href="baseUrl"
+        :x="50 - geo.base / 2"
+        :y="50 - geo.base / 2"
+        :width="geo.base"
+        :height="geo.base"
+        class="ring-base"
+      />
 
       <!-- 最外圈：资源弧（电网 / CPU 在右下，校准值在左上）和硬点（左上炮台、右上发射器），规则见 ringGeometry.ts -->
       <g
@@ -85,15 +99,21 @@
       </g>
 
       <g v-for="group in hardpointGroups" :key="group.key" class="ring-hardpoints">
-        <g class="hardpoint-icon" :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale})`">
-          <!-- 炮台：底座 + 炮管；发射器：带三个孔的发射舱 -->
-          <path v-if="group.key === 'turret'" d="M-1.6 0.4 H1.2 V1.4 H-1.6 Z M-0.9 -0.8 H1 V0.4 H-0.9 Z M-2 -0.55 H-0.9 V-0.05 H-2 Z" />
+        <!-- 照客户端的 16 像素图标描成矢量，放大不糊 -->
+        <g class="hardpoint-icon" :transform="`translate(${group.icon.x} ${group.icon.y}) scale(${hpIconScale}) translate(-8 -7.5)`">
+          <template v-if="group.key === 'turret'">
+            <path d="M6 4 H13 V5 H15 V6 H14 V7 H5 V6 H1 V5 H6 Z" />
+            <path d="M8 7 H12 L11 8 H10 V9 H12 V10 H6 V9 H7 V8 H8 Z" class="hardpoint-neck" />
+            <path d="M3 10 H13 V11 H3 Z" class="hardpoint-foot" />
+          </template>
           <template v-else>
-            <rect x="-1.9" y="-0.9" width="3.8" height="1.5" rx="0.6" />
-            <rect x="-1.1" y="0.6" width="2.2" height="0.6" />
-            <circle cx="-1" cy="-0.15" r="0.32" class="hardpoint-hole" />
-            <circle cx="0" cy="-0.15" r="0.32" class="hardpoint-hole" />
-            <circle cx="1" cy="-0.15" r="0.32" class="hardpoint-hole" />
+            <path d="M3 4 H12 V5 H3 Z" />
+            <path
+              fill-rule="evenodd"
+              d="M1 5 H14 V8 H1 Z M2.5 6 h2 v1.4 h-2 Z M6.5 6 h2 v1.4 h-2 Z M10.5 6 h2 v1.4 h-2 Z"
+            />
+            <path d="M3 8 H12 V9 H3 Z M4 9 H11 V10 H4 Z" class="hardpoint-neck" />
+            <path d="M2 10 H13 V11 H2 Z" class="hardpoint-foot" />
           </template>
         </g>
         <circle
@@ -138,10 +158,12 @@
         @dblclick.prevent="emit('inspect', rack.kind, slot.index)"
         @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
       >
-        <!-- 装备格：SVG 扇环（底板、内填、四角浅灰块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
+        <!-- 装备格：SVG 扇环（底板、内填、四角斜角块、开启标记、外侧弹药小格；装了弹药时图标显示弹药） -->
         <svg v-if="!rack.frame" class="slot-shape" :viewBox="tileArt.viewBox" aria-hidden="true">
           <path :d="tileArt.plate" class="tile-plate" />
           <path :d="tileArt.fill" class="tile-fill" />
+          <path v-if="slot.item?.state === 'overload'" :d="tileArt.fill" fill="url(#ring-heat)" />
+          <path v-if="slot.invalid" :d="tileArt.fill" fill="url(#ring-hatch)" class="tile-hatch" />
           <template v-if="slot.studs">
             <path v-for="(d, n) in tileArt.studs" :key="`s${n}`" :d="d" class="tile-stud" />
           </template>
@@ -169,7 +191,7 @@
             loading="lazy"
             draggable="false"
           />
-          <span v-else class="slot-glyph">{{ rack.glyph }}</span>
+          <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
         </span>
         <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
         <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
@@ -288,6 +310,7 @@ import { ShipStage, type Stance } from '@/modules/items';
 import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
+import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import {
   RING,
   annularSector,
@@ -295,6 +318,7 @@ import {
   tileIconSize,
   tileShape,
   gaugeArc,
+  tileMarks,
   hardpointLayout,
   hardpointRadius,
   placeSlot,
@@ -490,12 +514,12 @@ const BOX = 106;
 /** 环带外沿（资源刻度压在环带上，外面只剩外沿线） */
 const BAND_OUTER = 0.985;
 const geo = {
-  rim: RIM,
   outer: BAND_OUTER * RIM,
   bandInner: bandInner() * RIM,
-  trackMid: ((bandInner() + BAND_OUTER) / 2) * RIM,
-  trackWidth: (BAND_OUTER - bandInner()) * RIM,
+  /** 环底贴图 512 像素，外沿线在半径 232 像素处 */
+  base: (512 / 232) * RIM,
 };
+const baseUrl = clientArtUrl('fittingbase');
 
 /** 画布单位 → 容器百分比 */
 const pct = (value: number): number => ((value + 3) * 100) / BOX;
@@ -507,13 +531,14 @@ const point = (angle: number, radius: number) => {
   return { x: 50 + p.x * RIM, y: 50 + p.y * RIM };
 };
 
-const RACK_GLYPH: Record<RackKind, string> = {
-  high: 'H',
-  medium: 'M',
-  low: 'L',
-  rig: 'R',
-  subsystem: 'S',
-  service: 'SV',
+/** 空槽显示客户端的槽位类型图标 */
+const EMPTY_ICON: Record<RackKind, string> = {
+  high: '8_64_11',
+  medium: '8_64_10',
+  low: '8_64_9',
+  rig: '68_64_1',
+  subsystem: '76_64_4',
+  service: 'stationserviceslot',
 };
 const FRAME_RACKS = new Set<RackKind>(['rig', 'subsystem', 'service']);
 
@@ -676,17 +701,18 @@ const gaugeArcs = computed(() =>
     const ticks = Array.from({ length: count }, (_, i) => {
       const at = i / (count - 1);
       const angle = arc.from + (arc.to - arc.from) * at;
-      const long = i % 5 === 0;
-      const a = point(angle, OUT_IN + OUT_SPAN * (long ? 0.12 : 0.28));
-      const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.88 : 0.72));
+      // 校准值弧只在两端用长刻度
+      const long = key === 'calibration' ? i === 0 || i === count - 1 : i % 10 === 0;
+      const a = point(angle, OUT_IN + OUT_SPAN * 0.12);
+      const b = point(angle, OUT_IN + OUT_SPAN * (long ? 0.92 : 0.62));
       return { i, long, x1: a.x, y1: a.y, x2: b.x, y2: b.y, lit: gauge !== undefined && at <= ratio + 1e-9 };
     });
     return { key, ticks, base, band, over, change: previewChange(key, arc, ratio) };
   }),
 );
 
-/** 硬点图标的缩放：图标路径按 4 个单位宽画 */
-const hpIconScale = (RING.HP_ICON * RIM) / 4;
+/** 硬点图标的缩放：图标按客户端的 16 像素格子画，图形宽 14 */
+const hpIconScale = (RING.HP_ICON * RIM) / 14;
 const hpDotR = (RING.HP_DOT * RIM) / 2;
 
 const hardpointGroups = computed(() =>
@@ -725,19 +751,8 @@ const tileArt = (() => {
     shape.radius - shape.inner * Math.cos((half * Math.PI) / 180),
   );
   const viewBox = [-halfW, -shape.radius - halfH, 2 * halfW, 2 * halfH].map((v) => (v * K).toFixed(3)).join(' ');
-  // 四角浅灰块：沿内外弧、紧贴两侧边
-  const studLen = (0.022 / shape.radius) * (180 / Math.PI);
-  const studT = 0.011;
-  const a0 = -half + bAngle + 0.6;
-  const a1 = half - bAngle - 0.6;
-  const rOut = shape.outer - border - 0.006;
-  const rIn = shape.inner + border + 0.006;
-  const studs = [
-    annularSector(a0, a0 + studLen, rOut - studT, rOut, K),
-    annularSector(a1 - studLen, a1, rOut - studT, rOut, K),
-    annularSector(a0, a0 + studLen, rIn, rIn + studT, K),
-    annularSector(a1 - studLen, a1, rIn, rIn + studT, K),
-  ];
+  // 四角斜角块和开启标记：形状照客户端贴图
+  const marks = tileMarks(shape, K);
   // 外侧弹药小格：四段同心圆弧
   const cellGap = shape.ammoSpan * 0.05;
   const cellSpan = (shape.ammoSpan - cellGap * (AMMO_CELLS - 1)) / AMMO_CELLS;
@@ -753,9 +768,9 @@ const tileArt = (() => {
     height: 2 * halfH,
     plate: annularSector(-half, half, shape.inner, shape.outer, K),
     fill: annularSector(-half + bAngle, half - bAngle, shape.inner + border, shape.outer - border, K),
-    studs,
-    // 开启 / 过热：内弧中间的小块
-    tab: annularSector(-half * 0.3, half * 0.3, shape.inner + border, shape.inner + border + 0.014, K),
+    studs: marks.corners,
+    // 开启 / 过热：内弧中间的梯形
+    tab: marks.tab,
     cells,
     faceStyle: {
       left: `${50 - (face / (4 * halfW)) * 100}%`,
@@ -813,7 +828,7 @@ const racks = computed(() =>
         },
       };
     });
-    return { kind, glyph: RACK_GLYPH[kind], frame, slots };
+    return { kind, emptyIcon: clientArtUrl(EMPTY_ICON[kind]), frame, slots };
   }),
 );
 
@@ -918,13 +933,6 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   color: var(--text);
 }
 
-/* 槽位环带：实体深色底，外圈底色不能透没 */
-.ring-track {
-  fill: none;
-  stroke: #0c151c;
-  opacity: 0.96;
-}
-
 /* 全息圆盘的渐变 */
 .disc-stop-0 {
   stop-color: #4b7391;
@@ -936,19 +944,6 @@ const isSelected = (kind: RackKind, index: number): boolean =>
 
 .disc-stop-2 {
   stop-color: #101d29;
-}
-
-/* 外沿细线 */
-.ring-rim {
-  fill: none;
-  stroke: #3a3c46;
-  stroke-width: 0.35;
-}
-
-.ring-band-edge {
-  fill: none;
-  stroke: rgba(150, 190, 215, 0.32);
-  stroke-width: 0.35;
 }
 
 .ring-ship {
@@ -1078,8 +1073,12 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   fill: #c9cdd0;
 }
 
-.hardpoint-hole {
-  fill: #1a2127;
+.hardpoint-neck {
+  opacity: 0.7;
+}
+
+.hardpoint-foot {
+  opacity: 0.5;
 }
 
 .hardpoint-dot {
@@ -1209,7 +1208,7 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   --tab: var(--state-overload);
 }
 
-/* 无效（没有随机属性值的深渊装备）：橙色底板 + 虚线边 + 右上角警告角标，与过热的红色区分 */
+/* 无效（没有随机属性值的深渊装备）：橙色底板 + 虚线边 + 斜纹 + 左下角警告角标，与过热的红色区分 */
 .slot.is-invalid {
   --plate: var(--state-invalid);
   --fill: rgba(70, 28, 10, 0.96);
@@ -1225,16 +1224,17 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   stroke-dasharray: 3 2;
 }
 
+/* 左下角的圆形感叹号，位置和形状照客户端 */
 .slot-invalid {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  bottom: 2px;
+  left: 0;
   display: grid;
   place-items: center;
   width: 14px;
   height: 14px;
   border: 1px solid #fff;
-  border-radius: 3px;
+  border-radius: 50%;
   background: var(--state-invalid);
   color: #fff;
   font-size: 10px;
@@ -1339,11 +1339,35 @@ const isSelected = (kind: RackKind, index: number): boolean =>
   pointer-events: none;
 }
 
+.slot-empty-icon {
+  position: relative;
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .slot-glyph {
   position: relative;
   font-size: clamp(var(--t-xs), 1.4vw, var(--t-md));
   letter-spacing: 0.04em;
   opacity: 0.45;
+}
+
+.heat-stop-0 {
+  stop-color: #ff9a86;
+  stop-opacity: 0.45;
+}
+
+.heat-stop-1 {
+  stop-color: #ff9a86;
+  stop-opacity: 0;
+}
+
+.hatch-line {
+  fill: var(--state-invalid);
+  opacity: 0.7;
 }
 
 .slot-mutated {

@@ -19,6 +19,14 @@ fn solid(size: u32, color: [u8; 4]) -> Vec<u8> {
     out.into_inner()
 }
 
+fn jpeg(size: u32, color: [u8; 3]) -> Vec<u8> {
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(size, size, image::Rgb(color))
+        .write_to(&mut out, ImageFormat::Jpeg)
+        .unwrap();
+    out.into_inner()
+}
+
 /// 左半透明、右半红的 64x64 图标
 fn half_icon() -> Vec<u8> {
     let mut image = RgbaImage::new(64, 64);
@@ -49,6 +57,7 @@ fn setup(name: &str) -> Router {
     let meta = json!({
         "34": { "icon": "ICON.png" },
         "983": { "icon": "BP.png", "bp": "BP.png", "bpc": "BPC.png" },
+        "587": { "icon": "ICON.png" },
     })
     .to_string()
     .into_bytes();
@@ -78,6 +87,14 @@ fn setup(name: &str) -> Router {
             ("overlay/old/module-high.png", solid(16, [255, 255, 0, 255])),
             ("overlay/old/clone-omega.png", solid(16, [255, 0, 255, 255])),
             ("overlay/new/meta-t2.png", solid(16, [0, 100, 0, 255])),
+            (
+                "large_metadata.json",
+                json!({ "587": { "128": "MID.png", "512": "BIG.jpg" } })
+                    .to_string()
+                    .into_bytes(),
+            ),
+            ("MID.png", solid(128, [0, 0, 250, 255])),
+            ("BIG.jpg", jpeg(512, [250, 0, 0])),
         ]),
     );
     write_zip(
@@ -132,6 +149,33 @@ fn pixel(png: &[u8], x: u32, y: u32) -> [u8; 4] {
 fn size(png: &[u8]) -> (u32, u32) {
     let image = image::load_from_memory(png).unwrap();
     (image.width(), image.height())
+}
+
+#[tokio::test]
+async fn large_sizes_use_the_native_artwork() {
+    let app = setup("large");
+    // 64 及以下仍用图标本身
+    let (_, small) = get(&app, "/v1/icons/clean/587_64.png").await;
+    assert_eq!(pixel(&small, 40, 40), [200, 0, 0, 255]);
+    let (_, mid) = get(&app, "/v1/icons/clean/587_128.png").await;
+    assert_eq!(size(&mid), (128, 128));
+    assert_eq!(pixel(&mid, 80, 80), [0, 0, 250, 255]);
+    for wanted in [256, 512, 1024] {
+        let (status, big) = get(&app, &format!("/v1/icons/587_{wanted}.png")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(size(&big), (wanted, wanted));
+        let [r, _, b, _] = pixel(&big, wanted / 2, wanted / 2);
+        assert!(r > 240 && b < 10, "{wanted}");
+    }
+    // 角标按比例放大：16x16 在 128 像素上是 32x32
+    let (_, badged) = get(&app, "/v1/icons/clean/587_128.png?add=meta-t2").await;
+    assert_eq!(pixel(&badged, 30, 30), [0, 255, 0, 255]);
+    assert_eq!(pixel(&badged, 33, 33), [0, 0, 250, 255]);
+    let (_, composed) = get(&app, "/v1/icons/compose/128.png?icon=587").await;
+    assert_eq!(pixel(&composed, 80, 80), [0, 0, 250, 255]);
+    // 蓝图外观仍按 64 像素画
+    let (_, blueprint) = get(&app, "/v1/icons/clean/587_128_bpc.png").await;
+    assert_ne!(pixel(&blueprint, 80, 80), [0, 0, 250, 255]);
 }
 
 #[tokio::test]
