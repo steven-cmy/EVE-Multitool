@@ -321,7 +321,6 @@
       },
       "groupAll": "Group All Weapons",
       "ungroupAll": "Ungroup All Weapons",
-      "allSameType": "All of this type ({count})",
       "showInfo": "Show Info",
       "fillSlots": "Fill empty slots ({count})",
       "snapshotRemove": "Remove snapshot",

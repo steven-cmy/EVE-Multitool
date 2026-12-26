@@ -358,7 +358,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
 
   /**
    * 列表模式点状态列（按 PyFa）：左键在 在线 ↔ 开启 之间切换（离线 → 在线、超载 → 开启），
-   * 右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备，点在选中行上作用于全部选中行。
+   * 右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备。
    */
   const onListState = (
     kind: RackKind,
@@ -709,10 +709,10 @@ export function useFitSlots(deps: FitSlotsDeps) {
     await showMenu(kind, selected.value[0]?.index ?? 0, at.clientX, at.clientY);
   };
 
-  /** 右键：操作这件装备（分组的武器是整组）；按住 Alt 操作全部同型 */
+  /** 右键：操作这件装备（分组的武器是整组） */
   const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
     rackMenu.value = false;
-    selected.value = event.altKey ? sameTypeSlots(kind, index) : groupSlots(fit.value, kind, index);
+    selected.value = groupSlots(fit.value, kind, index);
     await showMenu(kind, index, event.clientX, event.clientY);
   };
 
@@ -897,13 +897,6 @@ export function useFitSlots(deps: FitSlotsDeps) {
     if (menuSameType.value && !rackMenu.value) {
       options.push({ label: i18n.t('fitting.skillImpact.title'), key: 'skills' });
     }
-    const same = menuSameType.value ? sameTypeSlots(menu.kind, menu.index).length : 0;
-    if (same > items.length) {
-      options.push({
-        label: i18n.t('fitting.window.allSameType', { count: same }),
-        key: 'same-type',
-      });
-    }
     // 只有高槽能分组：整组操作放在高槽记号的菜单里
     if (rackMenu.value && menu.kind === 'high') {
       if (canGroup(fit.value, weaponTypes.value)) {
@@ -990,9 +983,6 @@ export function useFitSlots(deps: FitSlotsDeps) {
       openBrowser('charges');
     } else if (key === 'skills') {
       openSkills({ kind: menu.kind, index: menu.index });
-    } else if (key === 'same-type') {
-      selected.value = sameTypeSlots(menu.kind, menu.index);
-      await showMenu(menu.kind, menu.index, menu.x, menu.y);
     } else if (key === 'group-all') {
       updateFit((current) => groupAll(current, weaponTypes.value), 'weapon groups');
     } else if (key === 'ungroup-all') {

@@ -321,7 +321,6 @@
       },
       "groupAll": "Alle Waffen gruppieren",
       "ungroupAll": "Gruppierung aller Waffen aufheben",
-      "allSameType": "Alle dieses Typs ({count})",
       "showInfo": "Info anzeigen",
       "fillSlots": "Leere Slots füllen ({count})",
       "snapshotRemove": "Momentaufnahme entfernen",

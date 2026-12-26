@@ -321,7 +321,6 @@
       },
       "groupAll": "全部分组",
       "ungroupAll": "取消全部分组",
-      "allSameType": "全部同型（{count}）",
       "showInfo": "查看详情",
       "fillSlots": "填满空槽（{count}）",
       "snapshotRemove": "删除快照",
