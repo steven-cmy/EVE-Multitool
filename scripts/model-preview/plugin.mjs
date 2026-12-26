@@ -6,7 +6,9 @@
  *   都可以带 `?skin=<skinID>`（换上涂装）和 `&parts=3122`（三级战略巡洋舰四个子系统位各用第几种外形）
  * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/<typeID>/parts.json`：能选的子系统
  * - `/__model/skies.json`：可以换的天空盒
- * - `/__model/file?path=res:/…dds`：贴图；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
+ * - `/__model/simple/<graphicID>.json`、`.bin`：低精度模型，星系内地图用
+ * - `/__model/ball/<graphicID>.json?pattern=<graphicID>`：行星、卫星、恒星的贴图和颜色，星系内地图用
+ * - `/__model/file?path=res:/…dds`：贴图，`&max=512` 只要不超过这么大的几级；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
  */
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
@@ -15,6 +17,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildModels, MODEL_TABLES } from './models.mjs';
 import { createResources } from './resources.mjs';
 import { loadTables } from './sde.mjs';
+import { ballFile, ballOf, shrinkDds } from './balls.mjs';
+import { buildSimple } from './simple.mjs';
 import { buildSkies } from './skies.mjs';
 import { buildSkins, lookOf, SKIN_TABLES } from './skins.mjs';
 
@@ -23,6 +27,8 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 const load = (file) => import(pathToFileURL(path.join(HERE, file)).href);
 /** 内存里留几个解码好的模型 */
 const KEPT = 6;
+/** 低精度的很小，多留一些 */
+const SIMPLE_KEPT = 100;
 
 const isInstalled = () =>
   existsSync(path.join(HERE, 'node_modules', '@carbonenginejs', 'runtime', 'package.json'));
@@ -60,11 +66,39 @@ export async function createModels(cacheDir) {
       : model.set && lookOf((await getSets()).get(model.set)),
     parts,
   });
+
+  /** 低精度模型，按 graphicID；只有势力配方拼出来的那些才有 */
+  const getGraphics = once(
+    async () =>
+      new Map(
+        (await loadTables(cacheDir, ['graphics'])).graphics.map((row) => [row.graphicID, row]),
+      ),
+  );
+  const graphicOf = async (graphicID) => (await getGraphics()).get(graphicID);
+  const simple = recent(SIMPLE_KEPT);
+  const getSimple = async (graphicID) => {
+    const row = await graphicOf(graphicID);
+    if (!row?.sofHullName) return undefined;
+    return simple(graphicID, async () =>
+      buildSimple(row, { ...resources, ...(await load('decode.mjs')) }),
+    );
+  };
+  const getBall = async (graphicID, pattern) => {
+    const file = ballFile((await graphicOf(graphicID))?.graphicFile);
+    if (!file) return undefined;
+    const body = await resources.read(file);
+    if (!body) throw new Error(`not in the client resource list: ${file}`);
+    const { decodeBlack } = await load('decode.mjs');
+    const map = pattern && ballFile((await graphicOf(pattern))?.graphicFile);
+    return ballOf(decodeBlack(body), map);
+  };
   return {
     resources,
     getModels,
     getSkins,
     getSkies,
+    getSimple,
+    getBall,
     assembler,
     optionsOf,
     /** 换涂装、换子系统以后各是一份 */
@@ -164,7 +198,8 @@ export function modelPreviewPlugin() {
             const name = url.searchParams.get('path') ?? '';
             const body = /\.dds$/i.test(name) ? await models.resources.read(name) : undefined;
             if (body) {
-              send(req, res, 'application/octet-stream', body);
+              const max = Number(url.searchParams.get('max'));
+              send(req, res, 'application/octet-stream', max ? shrinkDds(body, max) : body);
             } else {
               fail(404, `not in the client resource list: ${name}`);
             }
@@ -180,6 +215,22 @@ export function modelPreviewPlugin() {
             } else {
               fail(404, `not in the client resource list: ${name}`);
             }
+            return;
+          }
+          const ball = /^\/ball\/(\d+)\.json$/.exec(url.pathname);
+          if (ball) {
+            const pattern = Number(url.searchParams.get('pattern')) || undefined;
+            const found = await models.getBall(Number(ball[1]), pattern);
+            if (found) send(req, res, 'application/json', JSON.stringify(found));
+            else fail(404, 'no texture');
+            return;
+          }
+          const low = /^\/simple\/(\d+)\.(json|bin)$/.exec(url.pathname);
+          if (low) {
+            const found = await models.getSimple(Number(low[1]));
+            if (!found) fail(404, 'no model');
+            else if (low[2] === 'bin') send(req, res, 'application/octet-stream', found.data);
+            else send(req, res, 'application/json', JSON.stringify(found.json));
             return;
           }
           const match = /^\/(\d+)(\.json|\.bin|\/(?:skins|parts|size)\.json)$/.exec(url.pathname);

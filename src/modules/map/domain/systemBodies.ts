@@ -9,6 +9,7 @@ import { CELESTIAL_WORDS, loadNpcNames, stationNames, toRoman } from '@/core/sde
 import { getSdeRecord, getSolarSystem, getType } from '@/core/sde/queries';
 import type {
   Localized,
+  SdeCelestialLook,
   SdeCelestialStatistics,
   SdeLang,
   SdePlanet,
@@ -46,6 +47,10 @@ export interface SystemBody {
   };
   /** 虫洞效应的名称 */
   effect?: string;
+  /** 空间站、星门：外形的半径（米）和用哪个模型 */
+  model?: { radius: number; graphicID?: number };
+  /** 恒星、行星、卫星：配方和地形花纹，都是 graphicID */
+  look?: { recipe: number; pattern?: number };
 }
 
 export interface SystemBodies {
@@ -78,9 +83,15 @@ export async function loadSystemBodies(
   const text = (value: Localized | undefined) => pickLocale(value, lang);
   /** 拼出来的名称（行星、卫星、空间站等）：每种语言各拼一份，悬停才能显示原文 */
   type Named = (lang: string) => string;
-  const named = (value: Localized | undefined): Named => (l) => pickText(value, l);
+  const named =
+    (value: Localized | undefined): Named =>
+    (l) =>
+      pickText(value, l);
   const show = (name: Named) =>
-    pickLocale(Object.fromEntries((lang === 'en' ? ALL_LANGS : [lang]).map((l) => [l, name(l)])), lang);
+    pickLocale(
+      Object.fromEntries((lang === 'en' ? ALL_LANGS : [lang]).map((l) => [l, name(l)])),
+      lang,
+    );
   const bodies: SystemBody[] = [];
   let failed = 0;
 
@@ -95,6 +106,14 @@ export async function loadSystemBodies(
     ).then((rows) => rows.filter((row) => row !== undefined) as Exclude<T, undefined>[]);
   const typeName = async (id: number | undefined) =>
     id ? text((await getType(id).catch(() => undefined))?.name) : '';
+  const modelOf = async (id: number | undefined): Promise<SystemBody['model']> => {
+    const type = id ? await getType(id).catch(() => undefined) : undefined;
+    return type?.radius ? { radius: type.radius, graphicID: type.graphicID } : undefined;
+  };
+  const lookOf = ({ attributes }: { attributes?: SdeCelestialLook }): SystemBody['look'] =>
+    attributes?.shaderPreset
+      ? { recipe: attributes.shaderPreset, pattern: attributes.heightMap1 }
+      : undefined;
   const report = (loading: boolean): SystemBodies => {
     const state = { system, bodies: [...bodies], loading, failed };
     onProgress?.(state);
@@ -109,18 +128,19 @@ export async function loadSystemBodies(
 
   const loadStar = async (id: number): Promise<SystemBody | undefined> => {
     const star = await getSdeRecord('mapStars', id);
-    return (
-      star && {
-        id,
-        kind: 'star',
-        name: show(systemName),
-        typeID: star.typeID,
-        typeName: await typeName(star.typeID),
-        position: [0, 0, 0],
-        radius: star.radius,
-        star: star.statistics,
-      }
-    );
+    if (!star) return undefined;
+    const recipe = (await getType(star.typeID).catch(() => undefined))?.graphicID;
+    return {
+      id,
+      kind: 'star',
+      name: show(systemName),
+      typeID: star.typeID,
+      typeName: await typeName(star.typeID),
+      position: [0, 0, 0],
+      radius: star.radius,
+      star: star.statistics,
+      look: recipe ? { recipe } : undefined,
+    };
   };
   const planets: SdePlanet[] = [];
   const planetNames = new Map<number, Named>();
@@ -139,6 +159,7 @@ export async function loadSystemBodies(
       typeName: await typeName(planet.typeID),
       position: vec(planet.position),
       radius: planet.radius,
+      look: lookOf(planet),
       parentID: system.starID,
       statistics: planet.statistics,
     };
@@ -147,9 +168,10 @@ export async function loadSystemBodies(
     const gate = await getSdeRecord('mapStargates', id);
     if (!gate) return undefined;
     const to = gate.destination;
-    const [target, type] = await Promise.all([
+    const [target, type, model] = await Promise.all([
       getSolarSystem(to.solarSystemID).catch(() => undefined),
       typeName(gate.typeID),
+      modelOf(gate.typeID),
     ]);
     const targetName: Named = (l) => pickText(target?.name, l) || String(to.solarSystemID);
     return {
@@ -159,6 +181,7 @@ export async function loadSystemBodies(
       typeID: gate.typeID,
       typeName: type,
       position: vec(gate.position),
+      model,
       destination: {
         systemID: to.solarSystemID,
         gateID: to.stargateID,
@@ -218,6 +241,7 @@ export async function loadSystemBodies(
         typeName: await typeName(body.typeID),
         position: vec(body.position),
         radius: body.radius,
+        look: lookOf(body),
         parentID: body.orbitID,
         statistics: body.statistics,
       };
@@ -238,7 +262,7 @@ export async function loadSystemBodies(
   const loadStation = async (id: number): Promise<SystemBody | undefined> => {
     const station = await getSdeRecord('npcStations', id);
     if (!station) return undefined;
-    const [owner, operation, type] = await Promise.all([
+    const [owner, operation, type, model] = await Promise.all([
       station.ownerID
         ? getSdeRecord('npcCorporations', station.ownerID).catch(() => undefined)
         : undefined,
@@ -246,6 +270,7 @@ export async function loadSystemBodies(
         ? getSdeRecord('stationOperations', station.operationID).catch(() => undefined)
         : undefined,
       typeName(station.typeID),
+      modelOf(station.typeID),
     ]);
     const services = await Promise.all(
       (operation?.services ?? []).map((service) =>
@@ -269,6 +294,7 @@ export async function loadSystemBodies(
       typeID: station.typeID ?? 0,
       typeName: type,
       position: vec(station.position),
+      model,
       parentID: station.orbitID,
       station: {
         ownerID: station.ownerID,
