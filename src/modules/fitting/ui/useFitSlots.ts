@@ -127,7 +127,12 @@ export function useFitSlots(deps: FitSlotsDeps) {
   };
 
   /** 应用状态到一组槽位；隐身逻辑：开隐身会关掉其它装备，隐身期间其它装备不能开启 */
-  const applyStateToSlots = (slots: { kind: RackKind; index: number }[], next: State) => {
+  /** 单个装备的开关状态不进历史；整组操作（record）记一步，方便撤销 */
+  const applyStateToSlots = (
+    slots: { kind: RackKind; index: number }[],
+    next: State,
+    record = false,
+  ) => {
     const entries = slots
       .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
       .filter(
@@ -175,7 +180,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
         }),
       }),
       cloakActivating ? 'cloak' : 'state',
-      { recordHistory: false },
+      { recordHistory: record },
     );
   };
 
@@ -958,7 +963,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
   const onMenuSelect = async (key: string) => {
     menu.show = false;
     if (key.startsWith('state:')) {
-      applyStateToSlots(selected.value, key.slice(6) as State);
+      applyStateToSlots(selected.value, key.slice(6) as State, rackMenu.value);
     } else if (key === 'charge:remove') {
       const keys = new Set(selected.value.map(slotKeyOf));
       updateFit(

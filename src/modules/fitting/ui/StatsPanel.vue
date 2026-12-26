@@ -156,7 +156,7 @@
         </template>
 
         <div v-else-if="group.key === 'capacitor'" class="stats-capacitor">
-          <CapacitorRing :level="capLevel" />
+          <CapacitorRing :level="capLevel" :capacity="props.stats.capacitor.capacity" />
           <div class="stats-capacitor-lines">
             <div v-for="row in group.rows" :key="row.key" class="stats-cell" :title="row.label">
               <span class="stats-label is-hidden">{{ row.label }}</span>
