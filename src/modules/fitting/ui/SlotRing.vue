@@ -189,10 +189,8 @@
       data-test="ring-group-toggle"
       @click.stop="emit('toggle-groups')"
     >
-      <svg viewBox="-12 -8 24 16" aria-hidden="true">
-        <circle cx="-4.5" r="5.5" />
-        <circle cx="4.5" r="5.5" />
-      </svg>
+      <!-- 客户端图标：两个分开的环 = 现在已分组（点了取消），相扣的环 = 点了全部分组 -->
+      <img :src="clientArtUrl(groupToggle === 'group' ? '73_16_252' : '73_16_251')" alt="" />
     </button>
 
     <template v-for="rack in racks" :key="rack.kind">
@@ -271,7 +269,12 @@
             />
             <img v-else class="slot-empty-icon" :src="rack.emptyIcon" alt="" draggable="false" />
           </span>
-          <i v-if="slot.group" class="slot-group num">{{ slot.group }}</i>
+          <img
+            v-if="slot.group"
+            class="slot-group"
+            :src="clientArtUrl(`73_16_${176 + Math.min(slot.group, 8)}`)"
+            :alt="String(slot.group)"
+          />
           <i v-if="slot.item?.mutation" class="slot-mutated" aria-hidden="true"></i>
           <i v-if="slot.invalid" class="slot-invalid" aria-hidden="true">!</i>
           <i v-if="heatLoss?.[`${rack.kind}-${slot.index}`]" class="slot-heat num">{{
@@ -975,7 +978,12 @@ const rackMarks = computed(() =>
   (['high', 'medium', 'low'] as const)
     .filter((rack) => props.counts[rack] > 0)
     .map((rack) => {
-      const { angle, radius } = rackMarkPlacement(rack);
+      let { angle, radius } = rackMarkPlacement(rack);
+      // 分组开关占了高槽记号的位置时，记号往里让
+      if (rack === 'high' && props.groupToggle) {
+        angle -= 1.2;
+        radius = 0.765;
+      }
       const { x, y } = point(angle, radius * RIM);
       return {
         rack,
@@ -1226,9 +1234,10 @@ const groupMark = computed(() => {
   if (!props.counts.high) {
     return undefined;
   }
+  // 游戏里这个开关就在高槽记号的位置
   const { angle, radius } = rackMarkPlacement('high');
-  const { x, y } = point(angle, (radius - 0.13) * RIM);
-  return { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.1)}%` };
+  const { x, y } = point(angle, radius * RIM);
+  return { left: `${pct(x)}%`, top: `${pct(y)}%`, width: `${span(0.056)}%` };
 });
 
 /** 浮窗宽度上限（和 ItemTooltip 一致）加内边距 */
@@ -1774,7 +1783,7 @@ const onRingClick = (event: MouseEvent) => {
 
 .ring-group-toggle {
   position: absolute;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1782,20 +1791,22 @@ const onRingClick = (event: MouseEvent) => {
   cursor: pointer;
 }
 
-.ring-group-toggle svg {
+/* 图标很小，点击范围放大一圈 */
+.ring-group-toggle::before {
+  position: absolute;
+  inset: -20%;
+  content: '';
+}
+
+.ring-group-toggle img {
   display: block;
   width: 100%;
   height: 100%;
-  fill: none;
-  stroke: #cfd8de;
-  stroke-width: 1.6;
-  opacity: 0.8;
 }
 
-.ring-group-toggle:hover svg,
-.ring-group-toggle:focus-visible svg {
-  stroke: #fff;
-  opacity: 1;
+.ring-group-toggle:hover img,
+.ring-group-toggle:focus-visible img {
+  filter: brightness(1.4);
 }
 
 .slot-tip {
@@ -1869,17 +1880,9 @@ const onRingClick = (event: MouseEvent) => {
 
 .slot-group {
   position: absolute;
-  left: 22%;
-  bottom: 14%;
-  min-width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: rgba(10, 12, 14, 0.85);
-  color: #fff;
-  font-size: 10px;
-  font-style: normal;
-  line-height: 13px;
-  text-align: center;
+  left: 18%;
+  bottom: 12%;
+  width: 34%;
   pointer-events: none;
 }
 

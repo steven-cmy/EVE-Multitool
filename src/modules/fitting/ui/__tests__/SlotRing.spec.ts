@@ -56,7 +56,7 @@ describe('SlotRing 悬停按钮', () => {
     const wrapper = ring();
     await wrapper.find('[data-slot-kind="high"][data-slot-index="1"]').trigger('mouseenter');
     expect(wrapper.find('.slot-actions').exists()).toBe(false);
-    expect(wrapper.find('.slot-group').text()).toBe('1');
+    expect(wrapper.find('.slot-group').attributes('alt')).toBe('1');
     await wrapper.find('[data-test="ring-group-toggle"]').trigger('click');
     expect(wrapper.emitted('toggle-groups')).toHaveLength(1);
   });
