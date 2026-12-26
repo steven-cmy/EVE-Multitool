@@ -1,19 +1,13 @@
-import type {
-  HullArea,
-  HullLight,
-  ModelEffects,
-  ModelRecipe,
-} from '../../src/modules/items/ui/preview/modelApi';
+import type { HullArea, ModelRecipe } from '../../src/modules/items/ui/preview/modelApi';
 
-type Source = Record<string, unknown>;
+type Axis = 'y' | 'z';
 interface Body {
   data: Uint8Array;
   info: ModelRecipe['geometry'];
 }
 
+export const COMMON: { geometry: string; albedo: string; recipe: string };
 export function missileFile(file?: string): string | undefined;
-export function cylinder(length: number, radius: number): Body;
-export function placeBody(body: Body, warhead: Source): Body;
-export function missileTexture(warhead: Source): string;
-export function missileArea(albedo: string): HullArea;
-export function missileEffects(warhead: Source): { lights: HullLight[]; effects: ModelEffects };
+export function loadedIn(missile: string): { bone: string; nose: Axis } | undefined;
+export function stand(body: Body, nose: Axis, scale?: { length: number; width: number }): Body;
+export function plainArea(albedo: string): HullArea;

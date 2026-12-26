@@ -1,11 +1,9 @@
 /**
- * 导弹、炸弹的弹体：尾部的光点、火焰和烟来自客户端的配方。纯函数，输入是解码后的配方。
- * 规则对照 carbonengine/trinity 的 EveMissileWarhead、Tr2GpuSharedEmitter（MIT）。
+ * 导弹、炸弹的弹体，像游戏里预览弹药那样竖放在地面上。纯函数。
  *
- * 配方里的弹体是一个单位立方体，画成什么形状由着色器决定，它只收到长度、半径和一张展开的贴图；
- * 这里按同样的长度、半径和贴图画成圆柱。圣甲虫突破者座舱另有自己的模型，用它的。
+ * 飞行中的弹体在配方里只有一个单位立方体、长度和半径，形状在着色器里，读不到。能找到的模型有三种来源：
+ * 自己的文件；发射器的模型里装着的那一枚；都没有的用客户端里通用的一枚，按配方的长度和半径缩放。
  */
-import { emitterOf } from './effects.mjs';
 
 /** 弹药写的是命中效果，飞行中的弹体在同一个目录里 */
 export const missileFile = (file) => {
@@ -16,92 +14,90 @@ export const missileFile = (file) => {
   return folder && `${folder}${name}_missile`.toLowerCase();
 };
 
-/** 预览里飞多快（米/秒）。烟和火焰按飞过的距离冒；真正的导弹快得多，火焰会拖到几百米以外，看不清 */
-const SPEED = 200;
-const SIDES = 48;
-const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-const PLAIN = { lights: [], flares: [], meshes: [], emitters: [] };
+/** 客户端里单独的一枚导弹，名称是重型导弹 */
+export const COMMON = {
+  geometry: 'res:/graphics/generic/custom/heavymissile/heavy_missile_t1.gr2',
+  albedo: 'res:/graphics/generic/custom/heavymissile/heavy_missile_t1_d.dds',
+  /** 它对应的弹体配方，别的导弹按两份配方的比例缩放 */
+  recipe: 'res:/dx9/model/turret/launcher/heavy/heavy_missile',
+};
 
-/** 离地面多高：整枚都露在地面上 */
-const heightOf = ({ warheadLength, warheadRadius }) => warheadLength * 0.35 + warheadRadius;
+/**
+ * 发射器的模型里哪根骨骼带着弹体，弹头朝哪边。炸弹是完整的，另外四种没有藏在发射器里的尾段。
+ * 轻型和重型攻击导弹的发射器里只有弹头，火箭的没有，不用。
+ */
+const LOADED = {
+  bomb: { bone: 'Bomb1', nose: 'z' },
+  cruise: { bone: 'Deploy_missile_1', nose: 'y' },
+  torpedo: { bone: 'Deploy_missile_1', nose: 'y' },
+  citadelcruise: { bone: 'Deploy_missile_1', nose: 'y' },
+  citadeltorpedo: { bone: 'Deploy_missile_1', nose: 'y' },
+};
+export const loadedIn = (missile) => LOADED[/([a-z]+)_missile$/.exec(missile)[1]];
 
-/** 圆柱：尾部在原点，头朝 +z。贴图的 u 沿着弹身，v 绕一圈 */
-export function cylinder(length, radius) {
-  const position = [];
-  const normal = [];
-  const tangent = [];
-  const uv = [];
-  const index = [];
-  const add = (at, out, along, map) => {
-    position.push(...at);
-    normal.push(...out);
-    tangent.push(...along, 1);
-    uv.push(...map);
-    return position.length / 3 - 1;
-  };
-  const rim = Array.from({ length: SIDES + 1 }, (_, i) => {
-    const angle = (i / SIDES) * Math.PI * 2;
-    return [Math.cos(angle), Math.sin(angle), i / SIDES];
+/** 每个顶点的数据依次有几个数：位置、法线、切线、贴图坐标、骨骼 */
+const SIZES = [3, 3, 4, 2, 1];
+
+/**
+ * 竖起来：弹头朝上，底部贴着地面，左右居中。没有用到的顶点去掉。
+ * @param nose 弹头原来朝哪根轴的正方向
+ * @param scale 长度和粗细各放大多少倍
+ */
+export function stand({ data, info }, nose, scale = { length: 1, width: 1 }) {
+  const { vertices, indices } = info;
+  const width = SIZES.reduce((sum, size) => sum + size, 0);
+  const old = new Float32Array(data.slice(0, vertices * width * 4).buffer);
+  const start = vertices * width * 4;
+  const faces = new Uint32Array(data.slice(start, start + indices * 4).buffer);
+  const used = [...new Set(faces)];
+  const place = new Map(used.map((from, to) => [from, to]));
+  const upright = ([x, y, z]) => (nose === 'z' ? [x, z, -y] : [x, y, z]);
+
+  const floats = new Float32Array(used.length * width);
+  let from = 0;
+  let to = 0;
+  const parts = SIZES.map((size) => {
+    const part = floats.subarray(to, to + used.length * size);
+    used.forEach((vertex, i) => {
+      const at = from + vertex * size;
+      part.set(old.subarray(at, at + size), i * size);
+    });
+    from += vertices * size;
+    to += used.length * size;
+    return part;
   });
-  const sides = rim.map(([x, y, v]) =>
-    [0, 1].map((u) => add([x * radius, y * radius, u * length], [x, y, 0], [0, 0, 1], [u, v])),
-  );
-  for (let i = 0; i < SIDES; i++) {
-    const [[a, b], [c, d]] = [sides[i], sides[i + 1]];
-    index.push(a, c, b, c, d, b);
-  }
-  for (const u of [0, 1]) {
-    const out = [0, 0, u * 2 - 1];
-    const middle = add([0, 0, u * length], out, [1, 0, 0], [u, 0]);
-    const edge = rim.map(([x, y, v]) =>
-      add([x * radius, y * radius, u * length], out, [1, 0, 0], [u, v]),
+  const [position, normal, tangent, , bone] = parts;
+  bone.fill(0);
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  used.forEach((_, i) => {
+    const [x, y, z] = upright(position.subarray(i * 3, i * 3 + 3));
+    const at = [x * scale.width, y * scale.length, z * scale.width];
+    position.set(at, i * 3);
+    at.forEach((value, k) => {
+      low[k] = Math.min(low[k], value);
+      high[k] = Math.max(high[k], value);
+    });
+    const [nx, ny, nz] = upright(normal.subarray(i * 3, i * 3 + 3));
+    const out = [nx / scale.width, ny / scale.length, nz / scale.width];
+    const size = Math.hypot(...out) || 1;
+    normal.set(
+      out.map((value) => value / size),
+      i * 3,
     );
-    for (let i = 0; i < SIDES; i++) {
-      index.push(middle, ...(u ? [edge[i], edge[i + 1]] : [edge[i + 1], edge[i]]));
-    }
-  }
-  const vertices = position.length / 3;
-  const floats = Float32Array.from([
-    ...position,
-    ...normal,
-    ...tangent,
-    ...uv,
-    ...Array(vertices).fill(0),
-  ]);
-  const data = new Uint8Array(floats.byteLength + index.length * 4);
-  data.set(new Uint8Array(floats.buffer));
-  data.set(new Uint8Array(Uint32Array.from(index).buffer), floats.byteLength);
-  return {
-    data,
-    info: {
-      vertices,
-      indices: index.length,
-      areas: [{ start: 0, count: index.length / 3 }],
-    },
-  };
+    tangent.set(upright(tangent.subarray(i * 4, i * 4 + 3)), i * 4);
+  });
+  const shift = [-(low[0] + high[0]) / 2, -low[1], -(low[2] + high[2]) / 2];
+  for (let i = 0; i < position.length; i++) position[i] += shift[i % 3];
+
+  const moved = new Uint8Array(floats.byteLength + indices * 4);
+  moved.set(new Uint8Array(floats.buffer));
+  moved.set(new Uint8Array(faces.map((vertex) => place.get(vertex)).buffer), floats.byteLength);
+  return { data: moved, info: { ...info, vertices: used.length } };
 }
 
-/** 弹体抬到地面以上，尾部对齐原点 */
-export function placeBody({ data, info }, warhead) {
-  const moved = data.slice();
-  const at = new Float32Array(moved.buffer, 0, info.vertices * 3);
-  const up = heightOf(warhead);
-  let tail = Infinity;
-  for (let i = 2; i < at.length; i += 3) tail = Math.min(tail, at[i]);
-  for (let i = 0; i < at.length; i += 3) {
-    at[i + 1] += up;
-    at[i + 2] -= tail;
-  }
-  return { data: moved, info };
-}
-
-/** 弹体的贴图 */
-export const missileTexture = (warhead) =>
-  warhead.mesh.opaqueAreas[0].effect.resources.find(({ name }) => name === 'DiffuseMap')
-    .resourcePath;
-
-/** 弹体的分区：只有一张贴图，没有材质 */
-export const missileArea = (albedo) => {
+/** 通用的那一枚的分区：只有一张贴图，没有材质 */
+export const plainArea = (albedo) => {
   const material = {
     diffuse: [1, 1, 1],
     fresnel: [0.04, 0.04, 0.04],
@@ -119,32 +115,3 @@ export const missileArea = (albedo) => {
     textures: { albedo },
   };
 };
-
-/** 尾部一闪一闪的光点，和飞行时的火焰、烟 */
-export function missileEffects(warhead) {
-  const up = heightOf(warhead);
-  const lift = ([x, y, z]) => [x, y + up, z];
-  const emitters = (warhead.particleEmitters ?? [])
-    .filter((source) => source.enabled !== false)
-    .map((source) => {
-      const emitter = emitterOf(source, IDENTITY);
-      return {
-        ...emitter,
-        position: lift(emitter.position),
-        rate: (source.emissionDensity ?? 0) * SPEED,
-        drift: [0, 0, -SPEED],
-      };
-    });
-  return {
-    lights: (warhead.spriteSet?.sprites ?? []).map((sprite) => ({
-      bone: 0,
-      position: lift(sprite.position ?? [0, 0, 0]),
-      color: sprite.color.slice(0, 3),
-      blinkRate: sprite.blinkRate ?? 0,
-      blinkPhase: sprite.blinkPhase ?? 0,
-      minScale: sprite.minScale ?? 1,
-      maxScale: sprite.maxScale ?? 1,
-    })),
-    effects: { docked: PLAIN, still: PLAIN, moving: { ...PLAIN, emitters }, profiles: [] },
-  };
-}

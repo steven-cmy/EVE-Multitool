@@ -275,8 +275,7 @@ export class ModelScene {
     this.controls.screenSpacePanning = true;
     this.controls.enableDamping = false;
     this.controls.minDistance = this.bounds.radius * 0.35;
-    // 导弹的烟比弹体大得多
-    this.controls.maxDistance = this.bounds.radius * (this.trails ? 60 : 8);
+    this.controls.maxDistance = this.bounds.radius * 8;
     this.controls.addEventListener('start', () => (this.turn = undefined));
     this.controls.addEventListener('change', () => {
       // 平移离开了点选的位置（滚轮和旋转不会移动视点）
@@ -306,11 +305,7 @@ export class ModelScene {
       menu: () => {},
     });
     this.camera.near = this.bounds.radius / 100;
-    this.camera.far = Math.max(
-      this.bounds.radius * 12,
-      data.recipe.stage?.size ?? 0,
-      this.trails ? 20000 : 0,
-    );
+    this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
 
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
@@ -607,14 +602,9 @@ export class ModelScene {
     this.engines.visible = gain > 0.01;
   }
 
-  /** 会不会飞：有引擎或跃迁动画，或者是导弹。空间站、星门这类没有 */
+  /** 会不会飞：有引擎或跃迁动画。空间站、星门这类没有 */
   get flies(): boolean {
-    return this.engines !== undefined || this.warps || this.trails;
-  }
-
-  /** 是不是导弹、炸弹：烟和火焰留在身后 */
-  get trails(): boolean {
-    return this.data.recipe.effects.moving.emitters.some(({ drift }) => drift);
+    return this.engines !== undefined || this.warps;
   }
 
   /** 能不能进出跃迁 */
@@ -962,8 +952,7 @@ export class ModelScene {
     const view = new Spherical(
       1,
       MathUtils.degToRad(90 - HOME.elevation),
-      // 导弹从侧面看，火焰不会叠在弹体后面
-      MathUtils.degToRad(this.trails ? 80 : HOME.azimuth),
+      MathUtils.degToRad(HOME.azimuth),
     );
     // 从这个方向看，整艘船都放得进画面的最近距离，四周留一点边
     const ahead = new Vector3().setFromSpherical(view);
@@ -981,8 +970,6 @@ export class ModelScene {
       const need = Math.max(Math.abs(at.dot(up)) / tall, Math.abs(at.dot(right)) / wide);
       view.radius = Math.max(view.radius, need + at.dot(ahead));
     }
-    // 留出后面的火焰
-    if (this.trails) view.radius *= 4;
     return view;
   }
 

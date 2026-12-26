@@ -10,6 +10,12 @@ export const STAGE_FILES = {
   ship: 'res:/dx9/model/ship/iconpreview/previewturretship',
 };
 
+/** 展示弹药的场景 */
+export const AMMO_STAGE_FILES = {
+  scene: 'res:/dx9/scene/fitting/previewammo',
+  ship: 'res:/dx9/model/ship/iconpreview/previewammoship',
+};
+
 /** SDE 里写的是 .red，客户端里是编译好的 .black。命中效果（弹药写的是这个）不算 */
 export const turretFile = (file) =>
   /^res:\/dx9\/model\/turret\/.*\.red$/i.test(file ?? '') && !/_impact[_.]/i.test(file)

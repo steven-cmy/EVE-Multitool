@@ -484,7 +484,7 @@ function lightOf(node, matrix, faction) {
 }
 
 /** 冒烟、冒火花的地方；没写的量在客户端里都是 0 */
-export function emitterOf(source, matrix) {
+function emitterOf(source, matrix) {
   const scale = source.scaledByParent
     ? axisLengths(matrix).reduce((sum, length) => sum + length, 0) / 3
     : 1;

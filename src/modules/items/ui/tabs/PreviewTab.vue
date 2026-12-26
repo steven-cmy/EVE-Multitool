@@ -104,14 +104,10 @@ onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'))
 const warps = ref(false);
 const flies = ref(false);
 const flight = ref<Flight>(options.flight);
-/** 导弹只有静止和航行，打开时在飞，不记 */
-const trails = ref(false);
-const flights = computed(() =>
-  FLIGHTS.filter((item) => (item === 'warp' ? warps.value : item !== 'docked' || !trails.value)),
-);
+const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
 const fly = (to: Flight) => {
   flight.value = to;
-  if (to !== 'warp' && !trails.value) options.flight = to;
+  if (to !== 'warp') options.flight = to;
   scene.value?.fly(to);
 };
 
@@ -244,7 +240,7 @@ const load = async (keep = false) => {
     flies.value = false;
     flight.value = options.flight;
     poses.value = [];
-    hasDoors.value = doorsOpen.value = reloads.value = trails.value = false;
+    hasDoors.value = doorsOpen.value = reloads.value = false;
     for (const kind of KINDS) looking[kind] = -1;
   }
   const failed = (kind: State, reason: unknown) => {
@@ -302,8 +298,6 @@ const load = async (keep = false) => {
     counts.value = scene.value.counts();
     warps.value = scene.value.warps;
     flies.value = scene.value.flies;
-    if (scene.value.trails && !trails.value) flight.value = 'moving';
-    trails.value = scene.value.trails;
     poses.value = scene.value.poses;
     pose.value = scene.value.posture;
     hasDoors.value = scene.value.hasDoors;
