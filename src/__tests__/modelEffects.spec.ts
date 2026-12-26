@@ -32,7 +32,7 @@ describe('特效的曲线和算式', () => {
   it('先缩放，再旋转，再平移', () => {
     const turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
     const matrix = multiply(compose([1, 0, 0], undefined, [2, 2, 2]), compose([0, 5, 0], turn));
-    expect(matrix.slice(12, 15).map((v) => Number(v.toFixed(6)))).toEqual([0, 5, -1]);
+    expect(matrix.slice(12, 15).map((v) => Number(v.toFixed(6)) + 0)).toEqual([0, 5, -1]);
   });
 });
 
