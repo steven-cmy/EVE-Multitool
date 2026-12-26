@@ -447,6 +447,7 @@ const sections = computed(() => ([
 
 <style scoped>
 .dock {
+  container: fit-dock / inline-size;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -539,6 +540,17 @@ const sections = computed(() => ([
 
 .dock-row.is-mutated .dock-grab {
   flex-basis: calc(100% - 28px);
+}
+
+/* 无人机和舰载机有两个数量框：窄时名字单独占一行，数量和按钮放到下一行 */
+@container fit-dock (max-width: 480px) {
+  .dock-row:has(.dock-active-label) {
+    justify-content: flex-end;
+  }
+
+  .dock-row:has(.dock-active-label) .dock-grab {
+    flex-basis: 100%;
+  }
 }
 
 .dock-slot {
