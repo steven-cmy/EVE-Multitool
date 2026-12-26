@@ -15,7 +15,7 @@
             v-if="unsavedTabs.has(tab.id)"
             class="fw-tab-unsaved"
             role="img"
-            :title="i18n.t('fitting.character.unsaved')"
+            v-tip="i18n.t('fitting.character.unsaved')"
             :aria-label="i18n.t('fitting.character.unsaved')"
             >●</span
           >
@@ -32,7 +32,7 @@
         <button
           type="button"
           class="fw-tab-add"
-          :title="i18n.t('fitting.window.newTab')"
+          v-tip="i18n.t('fitting.window.newTab')"
           @click="newTab()"
         >
           +
@@ -43,7 +43,7 @@
         type="button"
         class="fw-btn is-icon"
         :disabled="!history.canUndo.value"
-        :title="i18n.t('fitting.window.undo')"
+        v-tip="i18n.t('fitting.window.undo')"
         @click="undoFit"
       >
         ↶
@@ -52,7 +52,7 @@
         type="button"
         class="fw-btn is-icon"
         :disabled="!history.canRedo.value"
-        :title="i18n.t('fitting.window.redo')"
+        v-tip="i18n.t('fitting.window.redo')"
         @click="redoFit"
       >
         ↷
@@ -246,7 +246,7 @@
               type="button"
               class="fw-view"
               :class="{ 'is-active': viewMode === view.mode }"
-              :title="i18n.t(view.label)"
+              v-tip="i18n.t(view.label)"
               :aria-label="i18n.t(view.label)"
               :aria-pressed="viewMode === view.mode"
               @click="viewMode === view.mode || toggleViewMode()"
@@ -362,7 +362,7 @@
                   :class="{ 'is-flat': FLAT_ART.has(chip.art) }"
                   :src="clientArtUrl(chip.art)"
                   :alt="chip.label"
-                  :title="chip.label"
+                  v-tip="chip.label"
                 />
                 <span class="fw-bay-value num">
                   <span v-for="(line, index) in chip.value.split('/')" :key="index"
@@ -456,46 +456,20 @@
             {{ i18n.t('fitting.editor.export') }}
           </button>
         </div>
-        <div v-if="activeTab" class="fw-history-strip">
-          <button type="button" class="fw-history-strip-title" @click="showHistory = true">
-            {{ i18n.t('fitting.window.history') }}
-          </button>
-          <button
-            type="button"
-            class="fw-history-step"
-            :disabled="!history.canUndo.value"
-            :aria-label="i18n.t('fitting.window.undo')"
-            @click="undoFit"
-          >
-            ◀
-          </button>
-          <div class="fw-history-track">
-            <button
-              v-for="entry in history.historyList.value.slice(0, 24)"
-              :key="entry.index"
-              type="button"
-              class="fw-history-card"
-              :class="{
-                'is-current': entry.index === history.index.value,
-                'is-snapshot': entry.snapshot,
-              }"
-              :title="`${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`"
-              @click="jumpHistory(entry.index)"
-            ></button>
-          </div>
-          <button
-            type="button"
-            class="fw-history-step"
-            :disabled="!history.canRedo.value"
-            :aria-label="i18n.t('fitting.window.redo')"
-            @click="redoFit"
-          >
-            ▶
-          </button>
-          <button type="button" class="fw-history-snapshot" @click="openSnapshot">
-            {{ i18n.t('fitting.window.snapshot') }}
-          </button>
-        </div>
+        <HistoryStrip
+          v-if="activeTab"
+          :entries="history.entries.value"
+          :index="history.index.value"
+          :can-undo="history.canUndo.value"
+          :can-redo="history.canRedo.value"
+          :tip-of="historyTip"
+          @open="showHistory = true"
+          @undo="undoFit"
+          @redo="redoFit"
+          @jump="jumpHistory"
+          @snapshot="openSnapshot"
+          @unsnapshot="removeSnapshot"
+        />
       </main>
 
       <!-- 右栏：属性面板 -->
@@ -801,18 +775,33 @@
       class="fw-modal"
     >
       <div class="fw-history">
-        <button
+        <div
           v-for="entry in history.historyList.value"
           :key="entry.index"
-          type="button"
           class="fw-history-row"
-          :class="{ 'is-current': entry.index === history.index.value }"
-          @click="jumpHistory(entry.index)"
+          :class="{
+            'is-current': entry.index === history.index.value,
+            'is-snapshot': entry.snapshot,
+          }"
         >
-          <span class="fw-history-time">{{ new Date(entry.at).toLocaleTimeString() }}</span>
-          <span class="fw-history-label">{{ historyLabel(entry) }}</span>
-          <span class="fw-history-ship">{{ typeName(entry.fit.ship.type_id) }}</span>
-        </button>
+          <button type="button" class="fw-history-open" @click="jumpHistory(entry.index)">
+            <span class="fw-history-time">{{ new Date(entry.at).toLocaleTimeString() }}</span>
+            <span class="fw-history-label">
+              {{ historyLabel(entry) }}
+              <small v-for="line in changeLines(entry.changes)" :key="line">{{ line }}</small>
+            </span>
+            <span class="fw-history-ship">{{ typeName(entry.fit.ship.type_id) }}</span>
+          </button>
+          <n-button
+            v-if="entry.snapshot"
+            size="tiny"
+            quaternary
+            v-tip="i18n.t('fitting.window.snapshotRemoveHint')"
+            @click="removeSnapshot(entry.index)"
+          >
+            {{ i18n.t('fitting.window.snapshotRemove') }}
+          </n-button>
+        </div>
       </div>
     </n-modal>
 
@@ -837,6 +826,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { loadFittingIndexRows, getSearchRowMap } from '@/core/sde';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -844,6 +834,8 @@ import ModuleBrowser from '@/modules/fitting/ui/ModuleBrowser.vue';
 import FitDock from '@/modules/fitting/ui/FitDock.vue';
 import BayDragHint from '@/modules/fitting/ui/BayDragHint.vue';
 import { useBayDrag } from '@/modules/fitting/ui/useBayDrag';
+import type { FitHistoryEntry } from '@/modules/fitting/ui/useFitHistory';
+import HistoryStrip from '@/modules/fitting/ui/HistoryStrip.vue';
 import FitListView from '@/modules/fitting/ui/FitListView.vue';
 import EveHtml from '@/shared/ui/EveHtml.vue';
 import SlotRing, { type SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
@@ -962,6 +954,7 @@ const {
   boosterSideEffects,
   flash,
   historyLabel,
+  changeLines,
   violationText,
 } = useFitBase();
 const { recalculate, loadEngine, calculateFit, combatOfTarget } = useFitEngine({
@@ -1050,6 +1043,7 @@ const {
   jumpHistory,
   openSnapshot,
   saveSnapshot,
+  removeSnapshot,
   hasTextSelection,
 } = useFitEdit({
   closeBay,
@@ -1083,6 +1077,13 @@ const { showGraph, graph, attacker, targetProfiles, graphError } = useDamageGrap
   calculateFit,
   combatOfTarget,
 });
+/** 历史条上每一步的提示：时间、动作（快照是名字），下面是具体改了什么 */
+const historyTip = (entry: FitHistoryEntry): string =>
+  [
+    `${new Date(entry.at).toLocaleTimeString()} · ${historyLabel(entry)}`,
+    ...changeLines(entry.changes),
+  ].join('\n');
+
 const { browserShip, gauges, hardpoints, weaponTypes, caps, displayFit, bays, bayChips } =
   useFitView({
     indexByType,
@@ -1860,11 +1861,22 @@ onBeforeUnmount(() => {
 
 .fw-history-row {
   display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.fw-history-row.is-snapshot .fw-history-label {
+  color: var(--ok);
+}
+
+.fw-history-open {
+  display: flex;
+  flex: 1;
   align-items: baseline;
   gap: var(--s4);
+  min-width: 0;
   padding: 5px 8px;
   border: 0;
-  border-bottom: 1px solid var(--line-soft);
   background: transparent;
   color: var(--text-soft);
   font: inherit;
@@ -1889,64 +1901,17 @@ onBeforeUnmount(() => {
 
 .fw-history-label {
   flex: 1;
+  min-width: 0;
+}
+
+.fw-history-label small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-xs);
 }
 
 .fw-history-ship {
   color: var(--muted);
-}
-
-.fw-history-strip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px var(--s6);
-  border-top: 1px solid var(--line);
-  overflow-x: auto;
-}
-
-.fw-history-strip-title {
-  color: var(--muted);
-  font-size: var(--t-sm);
-  white-space: nowrap;
-}
-
-.fw-history-card {
-  width: 12px;
-  height: 12px;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-inset);
-  cursor: pointer;
-}
-
-.fw-history-card:hover {
-  border-color: var(--fw-amber);
-}
-
-.fw-history-card.is-current {
-  border-color: var(--fw-amber);
-  background: var(--fw-amber);
-}
-
-.fw-history-card.is-snapshot {
-  border-color: var(--ok);
-  transform: rotate(45deg);
-}
-
-.fw-history-snapshot {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--t-xs);
-  cursor: pointer;
-}
-
-.fw-history-snapshot:hover {
-  color: var(--ok);
-  border-color: var(--ok);
 }
 
 .fw-head {
@@ -2625,47 +2590,6 @@ onBeforeUnmount(() => {
   flex-direction: row;
   flex-wrap: wrap;
   justify-content: space-between;
-}
-
-.fw-history-strip {
-  justify-content: center;
-  border-top: 0;
-  overflow: visible;
-}
-
-.fw-history-strip-title,
-.fw-history-step {
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--t-md);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.fw-history-step {
-  color: var(--muted);
-}
-
-.fw-history-step:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.fw-history-track {
-  display: flex;
-  gap: 2px;
-  width: min(300px, 40%);
-  overflow: hidden;
-  padding: 2px;
-  border: 1px solid var(--line-strong);
-  background: var(--panel-inset);
-}
-
-.fw-history-track .fw-history-card {
-  flex: 0 0 14px;
-  height: 10px;
 }
 
 .fw-right {

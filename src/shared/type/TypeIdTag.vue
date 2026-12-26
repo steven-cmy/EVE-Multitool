@@ -5,13 +5,14 @@
       v-if="unpublished"
       class="type-id-unpublished"
       role="img"
-      :title="i18n.t('types.unpublished')"
+      v-tip="i18n.t('types.unpublished')"
       :aria-label="i18n.t('types.unpublished')"
       ><EyeOff /></n-icon
   ></span>
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { EyeOff } from '@vicons/tabler';

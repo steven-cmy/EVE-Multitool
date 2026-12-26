@@ -24,8 +24,12 @@ import {
   droneStacks,
   fighterStacks,
 } from '@/modules/fitting/domain/model';
+import type { FitChange } from '@/modules/fitting/domain/fitChanges';
 import { isStructureCategory } from '@/modules/fitting/domain/shipFilter';
 import { type BrowserTab } from '@/modules/fitting/ui/ModuleBrowser.vue';
+
+/** 历史提示里最多列几项变化 */
+const MAX_CHANGE_LINES = 10;
 
 /** 标签页对应的游戏内装配（从角色装配打开，或已保存到角色） */
 export interface EsiFitLink {
@@ -216,9 +220,50 @@ export function useFitBase() {
 
   /* ---------- 历史记录的名称 ---------- */
   /** 历史里存的是固定的英文动作名，显示时翻译；手动快照是用户起的名字，原样显示 */
-  const historyLabel = (entry: { label: string; snapshot?: boolean }): string => {
+  const historyLabel = (entry: Pick<FitHistoryEntry, 'label' | 'snapshot' | 'name'>): string => {
+    if (entry.snapshot && entry.name) {
+      return entry.name;
+    }
     const key = `fitting.historyLabels.${entry.label.replace(/ (\w)/g, (_, letter: string) => letter.toUpperCase())}`;
     return !entry.snapshot && i18n.te(key) ? i18n.t(key) : entry.label;
+  };
+
+  /** 这一步具体改了什么，一项一行 */
+  const changeLines = (changes: FitChange[] = []): string[] => {
+    const text = (key: string, values: Record<string, unknown> = {}) =>
+      i18n.t(`fitting.historyChanges.${key}`, values);
+    const lines = changes.map((change): string => {
+      if (change.kind === 'groups' || change.kind === 'conditions') {
+        return text(change.kind);
+      }
+      const times = 'count' in change && change.count > 1 ? ` ×${change.count}` : '';
+      const name = typeName(change.typeID) + times;
+      switch (change.kind) {
+        case 'add':
+        case 'remove': {
+          const line = `${change.kind === 'add' ? '+' : '−'} ${name}`;
+          return change.bay
+            ? text('inBay', { change: line, bay: i18n.t(`fitting.window.dock.${change.bay}`) })
+            : line;
+        }
+        case 'charge': {
+          const charge = (typeID?: number) => (typeID ? typeName(typeID) : text('noCharge'));
+          return text('changed', { name, from: charge(change.from), to: charge(change.to) });
+        }
+        case 'state': {
+          const state = (value: string) => i18n.t(`fitting.editor.state.${value}`);
+          return text('changed', { name, from: state(change.from), to: state(change.to) });
+        }
+        default:
+          return text(change.kind, { name });
+      }
+    });
+    return lines.length > MAX_CHANGE_LINES
+      ? [
+          ...lines.slice(0, MAX_CHANGE_LINES),
+          text('more', { count: lines.length - MAX_CHANGE_LINES }),
+        ]
+      : lines;
   };
 
   /* ---------- 校验提示 ---------- */
@@ -300,6 +345,7 @@ export function useFitBase() {
     boosterSideEffects,
     flash,
     historyLabel,
+    changeLines,
     violationText,
   };
 }

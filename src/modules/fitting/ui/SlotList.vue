@@ -1,14 +1,19 @@
 <template>
   <div class="slot-list">
     <section v-for="rack in racks" :key="rack.kind" class="slot-rack">
-      <h3>{{ rack.title }} <span class="slot-rack-count">{{ rack.fitted }}/{{ rack.total }}</span></h3>
+      <h3>
+        {{ rack.title }} <span class="slot-rack-count">{{ rack.fitted }}/{{ rack.total }}</span>
+      </h3>
       <button
         v-for="slot in rack.slots"
         :key="`${rack.kind}-${slot.index}`"
         type="button"
         class="slot-row"
-        :class="[`is-${slot.item ? slot.item.state : 'empty'}`, { 'is-invalid': slot.invalid, 'is-over': slot.over }]"
-        :title="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
+        :class="[
+          `is-${slot.item ? slot.item.state : 'empty'}`,
+          { 'is-invalid': slot.invalid, 'is-over': slot.over },
+        ]"
+        v-tip="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
         @click="emit('select', rack.kind, slot.index, $event)"
       >
         <span class="slot-box">
@@ -31,7 +36,7 @@
         <span
           v-if="heatLoss?.[`${rack.kind}-${slot.index}`]"
           class="slot-heat num"
-          :title="heatLoss[`${rack.kind}-${slot.index}`]!.title"
+          v-tip="heatLoss[`${rack.kind}-${slot.index}`]!.title"
           >{{ heatLoss[`${rack.kind}-${slot.index}`]!.text }}</span
         >
         <span v-if="slot.item" class="slot-state">{{ stateLabels[slot.item.state] }}</span>
@@ -41,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed } from 'vue';
 import type { Fit, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
@@ -86,7 +92,9 @@ const racks = computed(() =>
         item,
         over: props.over?.has(`${kind}-${index}`) ?? false,
         invalid: Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false),
-        name: item ? (props.names.get(item.type_id) ?? String(item.type_id)) : props.emptyLabels[kind],
+        name: item
+          ? (props.names.get(item.type_id) ?? String(item.type_id))
+          : props.emptyLabels[kind],
       };
     });
     return {

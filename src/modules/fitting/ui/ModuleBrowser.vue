@@ -38,7 +38,7 @@
         type="button"
         class="browser-charger"
         :class="{ 'is-active': chargeFilterTypeID === mod.typeID }"
-        :title="mod.moduleName"
+        v-tip="mod.moduleName"
         :aria-pressed="chargeFilterTypeID === mod.typeID"
         @click="toggleChargeFilter(mod.typeID)"
       >
@@ -63,7 +63,7 @@
         type="button"
         class="browser-flt"
         :class="{ 'is-on': slotFilter === item.kind }"
-        :title="item.label"
+        v-tip="item.label"
         :aria-label="item.label"
         :aria-pressed="slotFilter === item.kind"
         @click="emit('set-slot-filter', slotFilter === item.kind ? undefined : item.kind)"
@@ -80,7 +80,7 @@
       <label
         class="browser-flt"
         :class="{ 'is-on': remainingOnly, 'is-disabled': !resources }"
-        :title="i18n.t('fitting.browser.fitsRemaining')"
+        v-tip="i18n.t('fitting.browser.fitsRemaining')"
       >
         <input
           v-model="remainingOnly"
@@ -99,7 +99,7 @@
       <label
         class="browser-flt"
         :class="{ 'is-on': totalOnly, 'is-disabled': !resources }"
-        :title="i18n.t('fitting.browser.fitsTotal')"
+        v-tip="i18n.t('fitting.browser.fitsTotal')"
       >
         <input
           v-model="totalOnly"
@@ -182,6 +182,7 @@
             trigger="hover"
             :delay="400"
             placement="right"
+            :keep-alive-on-hover="false"
             :disabled="fitDrag !== undefined"
           >
             <template #trigger>
@@ -217,6 +218,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { endFitDrag, fitDrag, fitHover, startFitDrag, type FitDrag } from './dragState';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

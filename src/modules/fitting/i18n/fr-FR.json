@@ -179,7 +179,9 @@
       "repair": "Réparation",
       "depletes": "Épuisé dans",
       "activeSuffix": "actifs",
-      "noRepair": "Aucune réparation"
+      "noRepair": "Aucune réparation",
+      "toggleEhp": "Cliquer pour basculer entre HP et EHP",
+      "toggleMass": "Cliquer pour basculer entre t et kg"
     },
     "drones": "Drones",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "Dégrouper toutes les armes",
       "allSameType": "Tous de ce type ({count})",
       "showInfo": "Afficher les infos",
-      "fillSlots": "Remplir les emplacements vides ({count})"
+      "fillSlots": "Remplir les emplacements vides ({count})",
+      "snapshotRemove": "Supprimer l’instantané",
+      "snapshotRemoveHint": "Redevient un état normal et reste dans l’historique",
+      "snapshotRemoved": "Instantané supprimé"
     },
     "browser": {
       "hullsTab": "Coques et équipements",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "Lire les équipements enregistrés en jeu par le personnage et les afficher dans la liste.",
       "write": "Enregistrer des équipements en jeu ou les y supprimer."
+    },
+    "historyChanges": {
+      "ship": "Vaisseau : {name}",
+      "move": "{name} déplacé",
+      "mutation": "{name} : attributs abyssaux modifiés",
+      "inBay": "{change} ({bay})",
+      "changed": "{name} : {from} → {to}",
+      "noCharge": "sans munition",
+      "groups": "Groupes d’armes modifiés",
+      "conditions": "Bonus de commandement ou environnement modifiés",
+      "more": "{count} de plus"
     }
   }
 }

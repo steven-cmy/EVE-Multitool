@@ -9,12 +9,12 @@
   -->
   <div class="fit-list" role="grid">
     <div class="fit-list-row is-header" role="row">
-      <span class="fit-list-cell is-state" :title="t('fitting.list.stateHint')"></span>
+      <span class="fit-list-cell is-state" v-tip="t('fitting.list.stateHint')"></span>
       <span class="fit-list-cell is-name">{{ t('fitting.list.module') }}</span>
       <span class="fit-list-cell is-charge">{{ t('fitting.list.charge') }}</span>
       <span class="fit-list-cell is-num">{{ t('fitting.list.power') }}</span>
       <span class="fit-list-cell is-num">CPU</span>
-      <span class="fit-list-cell is-num" :title="t('fitting.list.capHint')">{{
+      <span class="fit-list-cell is-num" v-tip="t('fitting.list.capHint')">{{
         t('fitting.list.cap')
       }}</span>
       <span class="fit-list-cell is-num is-range">{{ t('fitting.list.range') }}</span>
@@ -39,7 +39,7 @@
             'is-drop': dropKey === slot.key,
           },
         ]"
-        :title="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
+        v-tip="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
         :data-slot-kind="rack.kind"
         :data-slot-index="slot.index"
         :draggable="Boolean(slot.item)"
@@ -57,7 +57,7 @@
       >
         <span
           class="fit-list-cell is-state"
-          :title="slot.stateLabel"
+          v-tip="slot.stateLabel"
           @click.stop="onStateClick($event, rack.kind, slot.index)"
           @mousedown.middle.prevent
           @auxclick.stop.prevent="onStateAux($event, rack.kind, slot.index)"
@@ -83,7 +83,7 @@
           <span
             v-if="heatLoss?.[slot.key]"
             class="fit-list-heat num"
-            :title="heatLoss[slot.key]!.title"
+            v-tip="heatLoss[slot.key]!.title"
             >{{ heatLoss[slot.key]!.text }}</span
           >
         </span>
@@ -101,13 +101,14 @@
         <span class="fit-list-cell is-num num">{{ slot.power }}</span>
         <span class="fit-list-cell is-num num">{{ slot.cpu }}</span>
         <span class="fit-list-cell is-num num">{{ slot.cap }}</span>
-        <span class="fit-list-cell is-num is-range num" :title="slot.range">{{ slot.range }}</span>
+        <span class="fit-list-cell is-num is-range num" v-tip="slot.range">{{ slot.range }}</span>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit, State } from '@eveshipfit/dogma-engine';

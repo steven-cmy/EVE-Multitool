@@ -1,19 +1,24 @@
 <template>
   <div class="stats-panel">
     <section v-for="group in groups" :key="group.key" class="stats-group">
-      <div
-        class="stats-group-head"
-        role="button"
-        tabindex="0"
-        :aria-expanded="open[group.key]"
-        @click="toggle(group.key)"
-        @keydown.enter="toggle(group.key)"
-      >
-        <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true"
-          >▸</span
+      <div class="stats-group-head" @click="toggle(group.key)">
+        <button type="button" class="stats-group-open" :aria-expanded="open[group.key]">
+          <span class="stats-caret" :class="{ 'is-open': open[group.key] }" aria-hidden="true"
+            >▸</span
+          >
+          <span class="stats-group-title">{{ group.title }}</span>
+        </button>
+        <button
+          v-if="group.key === 'defense'"
+          v-tip="i18n.t('fitting.panel.toggleEhp')"
+          type="button"
+          class="stats-group-summary stats-unit num"
+          :class="toneClass(group)"
+          @click.stop="defenseUnit.toggle()"
         >
-        <span class="stats-group-title">{{ group.title }}</span>
-        <span class="stats-group-summary num" :class="toneClass(group)">
+          {{ group.summary }}
+        </button>
+        <span v-else class="stats-group-summary num" :class="toneClass(group)">
           {{ group.summary }}
         </span>
       </div>
@@ -73,7 +78,9 @@
               class="stats-resist num"
               :class="`is-${type.key}`"
               :style="{ '--fill': `${Math.round((damage[type.key] ?? 0) * 100)}%` }"
-              :title="`${i18n.t(`fitting.conditions.${type.key}`)} ${Math.round((damage[type.key] ?? 0) * 100)}%`"
+              v-tip="
+                `${i18n.t(`fitting.conditions.${type.key}`)} ${Math.round((damage[type.key] ?? 0) * 100)}%`
+              "
             >
               {{ Math.round((damage[type.key] ?? 0) * 100) }}%
             </span>
@@ -86,7 +93,7 @@
             <button
               type="button"
               class="stats-profile-select"
-              :title="i18n.t('fitting.structure.securityHint')"
+              v-tip="i18n.t('fitting.structure.securityHint')"
               @click.stop
             >
               <span>{{ securityLabel(conditions.structureSecurity.value) }}</span>
@@ -98,7 +105,7 @@
         <label
           v-if="group.key === 'defense' && showReactive"
           class="stats-reactive"
-          :title="i18n.t('fitting.conditions.reactiveHint')"
+          v-tip="i18n.t('fitting.conditions.reactiveHint')"
         >
           <span>{{ i18n.t('fitting.conditions.reactive') }}</span>
           <n-switch v-model:value="conditions.reactiveAdapt.value" size="small" />
@@ -114,9 +121,10 @@
               <img class="stats-icon" :src="clientArtUrl(REPAIR_ICON[repairLayer])" alt="" />
               <button
                 type="button"
-                class="stats-repair-value num"
+                v-tip="i18n.t('fitting.panel.toggleEhp')"
+                class="stats-repair-value stats-unit num"
                 :class="toneClass({ tone: repairTone })"
-                @click="repairEhp = !repairEhp"
+                @click="defenseUnit.toggle()"
               >
                 {{ repairText }}
               </button>
@@ -127,7 +135,7 @@
               v-for="damageType in DAMAGE_TYPES"
               :key="damageType.key"
               :class="`is-${damageType.key}`"
-              :title="i18n.t(`fitting.conditions.${damageType.key}`)"
+              v-tip="i18n.t(`fitting.conditions.${damageType.key}`)"
             >
               <img class="stats-icon" :src="clientArtUrl(`${damageType.key}resistance`)" alt="" />
             </span>
@@ -136,11 +144,17 @@
 
         <template v-if="group.key === 'defense'">
           <div v-for="layer in layers" :key="layer.key" class="stats-layer">
-            <div class="stats-cell" :title="layer.label">
-              <img class="stats-icon" :src="clientArtUrl(layer.art)" alt="" />
-              <span class="stats-label is-hidden">{{ layer.label }}</span>
-              <span class="stats-value num" :class="toneClass(layer)">{{ layer.hp }}</span>
-              <span v-if="layer.extra" class="stats-extra num">{{ layer.extra }}</span>
+            <div class="stats-cell">
+              <button
+                v-tip="`${layer.label} · ${i18n.t('fitting.panel.toggleEhp')}`"
+                type="button"
+                class="stats-unit stats-layer-hp"
+                @click="defenseUnit.toggle()"
+              >
+                <img class="stats-icon" :src="clientArtUrl(layer.art)" alt="" />
+                <span class="stats-label is-hidden">{{ layer.label }}</span>
+                <span class="stats-value num" :class="toneClass(layer)">{{ layer.hp }}</span>
+              </button>
             </div>
             <div class="stats-resist-row">
               <span
@@ -149,7 +163,7 @@
                 class="stats-resist num"
                 :class="[`is-${res.key}`, toneClass(res)]"
                 :style="{ '--fill': res.width }"
-                :title="`${i18n.t(`fitting.conditions.${res.key}`)}: ${res.text}`"
+                v-tip="`${i18n.t(`fitting.conditions.${res.key}`)}: ${res.exact}`"
               >
                 {{ res.text }}
               </span>
@@ -160,7 +174,7 @@
         <div v-else-if="group.key === 'capacitor'" class="stats-capacitor">
           <CapacitorRing :level="capLevel" :capacity="shown.capacitor.capacity" />
           <div class="stats-capacitor-lines">
-            <div v-for="row in group.rows" :key="row.key" class="stats-cell" :title="row.label">
+            <div v-for="row in group.rows" :key="row.key" class="stats-cell" v-tip="row.label">
               <span class="stats-label is-hidden">{{ row.label }}</span>
               <span class="stats-value num"
                 ><span :class="toneClass(row)">{{ row.value }}</span
@@ -176,7 +190,7 @@
             :key="row.key"
             class="stats-cell"
             :class="{ 'is-wide': row.wide }"
-            :title="row.hint ? `${row.label} · ${row.hint}` : row.label"
+            v-tip="row.hint ? `${row.label} · ${row.hint}` : row.label"
           >
             <img
               v-if="ROW_ICON[row.key]"
@@ -185,7 +199,16 @@
               alt=""
             />
             <span class="stats-label" :class="{ 'is-hidden': iconOnly(row) }">{{ row.label }}</span>
-            <span class="stats-value num" :class="toneClass(row)">
+            <button
+              v-if="row.key === 'mass'"
+              type="button"
+              class="stats-value stats-unit num"
+              :class="toneClass(row)"
+              @click="massUnit.toggle()"
+            >
+              {{ row.value }}
+            </button>
+            <span v-else class="stats-value num" :class="toneClass(row)">
               <SensorIcon v-if="row.sensor" :type="row.sensor" />
               {{ row.value }}
             </span>
@@ -212,6 +235,7 @@ const open = reactive<Record<string, boolean>>({
 </script>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, onMounted, ref } from 'vue';
 import type { DropdownOption } from 'naive-ui';
 import { getSearchRowMap, searchRowName } from '@/core/sde';
@@ -232,6 +256,7 @@ import {
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import CapacitorRing from '@/modules/fitting/ui/CapacitorRing.vue';
 import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
+import { defenseUnit, massUnit } from '@/modules/fitting/ui/panelUnits';
 import { resistance } from '@/modules/fitting/domain/format';
 import { dominantRepairLayer, type RepairLayer } from '@/modules/fitting/domain/repair';
 import {
@@ -408,9 +433,8 @@ onMounted(() => {
 /** 没手动选过时跟随装配：显示维修量最大的那一层 */
 const chosenRepairLayer = ref<RepairLayer>();
 const repairLayer = computed(
-  () => chosenRepairLayer.value ?? dominantRepairLayer(shown.value.repairs),
+  () => chosenRepairLayer.value ?? dominantRepairLayer(shown.value.repairs, defenseUnit.unit.value),
 );
-const repairEhp = ref(false);
 const showCustomDamage = ref(false);
 
 const repairLabel = computed(
@@ -435,20 +459,26 @@ const repairOptions = computed(() => [
 
 const resists = (layer: 'shield' | 'armor' | 'hull') =>
   DAMAGE_TYPES.map((damage) => {
-    const percent = (stats: FitStats) =>
-      Math.round(resistance(stats.resonance[layer][damage.key]) * 100);
+    const exact = (stats: FitStats) => resistance(stats.resonance[layer][damage.key]) * 100;
+    const percent = (stats: FitStats) => Math.round(exact(stats));
     const value = percent(shown.value);
     const before = percent(props.stats);
     return {
       key: damage.key,
       width: `${value}%`,
       text: `${value} %`,
+      exact: `${fixedNumber(exact(shown.value), 2)}%`,
       tone: toneOf({ text: `${value}`, score: value }, { text: `${before}`, score: before }),
     };
   });
 
-const hpOf = (key: 'shieldHp' | 'armorHp' | 'hullHp') => {
-  const read = (stats: FitStats) => ({ text: `${wholeNumber(stats[key])} hp`, score: stats[key] });
+/** 一层的血量：有效值按这一层自己的抗性算 */
+const hpOf = (layer: 'shield' | 'armor' | 'hull') => {
+  const unit = defenseUnit.unit.value;
+  const read = (stats: FitStats) => {
+    const score = unit === 'ehp' ? stats.ehp[layer] : stats[`${layer}Hp`];
+    return { text: `${wholeNumber(score)} ${unit}`, score };
+  };
   const now = read(shown.value);
   return { hp: now.text, tone: toneOf(now, read(props.stats)) };
 };
@@ -458,35 +488,29 @@ const layers = computed(() => [
     key: 'shield',
     art: 'shieldhp',
     label: i18n.t('fitting.stats.shield'),
-    ...hpOf('shieldHp'),
-    extra: '',
+    ...hpOf('shield'),
     resists: resists('shield'),
   },
   {
     key: 'armor',
     art: 'armorhp',
     label: i18n.t('fitting.stats.armor'),
-    ...hpOf('armorHp'),
-    extra: '',
+    ...hpOf('armor'),
     resists: resists('armor'),
   },
   {
     key: 'hull',
     art: 'structurehp',
     label: i18n.t('fitting.stats.hull'),
-    ...hpOf('hullHp'),
-    extra: '',
+    ...hpOf('hull'),
     resists: resists('hull'),
   },
 ]);
 
 const repairOf = (stats: FitStats) => {
-  const data = stats.repairs[repairLayer.value];
-  const score = repairEhp.value ? data.ehp : data.hp;
-  const text =
-    score <= 0
-      ? i18n.t('fitting.panel.noRepair')
-      : `${fixedNumber(score, 1)} ${repairEhp.value ? 'ehp/s' : 'hp/s'}`;
+  const unit = defenseUnit.unit.value;
+  const score = stats.repairs[repairLayer.value][unit];
+  const text = score <= 0 ? i18n.t('fitting.panel.noRepair') : `${fixedNumber(score, 1)} ${unit}/s`;
   return { text, score };
 };
 const repairText = computed(() => repairOf(shown.value).text);
@@ -630,6 +654,10 @@ const groupsOf = (stats: FitStats): Group[] => {
   const capState = capacitorStatus(cap);
   const rechargeSeconds = cap.rechargeRate / 1000;
   const totalDps = stats.weaponDps + stats.droneDps + stats.fighterDps;
+  const totalHp =
+    defenseUnit.unit.value === 'ehp'
+      ? stats.ehp.total
+      : stats.shieldHp + stats.armorHp + stats.hullHp;
   const percent = capDeltaPercent(cap.delta, cap.capacity, rechargeSeconds);
 
   const all: Group[] = [
@@ -704,8 +732,8 @@ const groupsOf = (stats: FitStats): Group[] => {
     {
       key: 'defense',
       title: i18n.t('fitting.panel.defense'),
-      summary: `${wholeNumber(stats.ehp.total)} ehp`,
-      score: stats.ehp.total,
+      summary: `${wholeNumber(totalHp)} ${defenseUnit.unit.value}`,
+      score: totalHp,
       rows: [],
     },
     {
@@ -750,8 +778,12 @@ const groupsOf = (stats: FitStats): Group[] => {
         {
           key: 'mass',
           label: i18n.t('fitting.panel.mass'),
-          value: `${fixedNumber(stats.mass / 1000, 2)} t`,
+          value:
+            massUnit.unit.value === 't'
+              ? `${fixedNumber(stats.mass / 1000, 2)} t`
+              : `${wholeNumber(stats.mass)} kg`,
           score: -stats.mass,
+          hint: i18n.t('fitting.panel.toggleMass'),
         },
         {
           key: 'inertia',
@@ -834,6 +866,42 @@ const groups = computed<Group[]>(() => {
 </script>
 
 <style scoped>
+/* 点一下换单位的数值：看起来还是普通数值，指着时才提示可以点 */
+.stats-unit {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.stats-unit:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stats-layer-hp {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+.stats-group-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .stats-panel {
   display: flex;
   flex-direction: column;
@@ -970,11 +1038,6 @@ const groups = computed<Group[]>(() => {
   white-space: nowrap;
 }
 
-.stats-extra {
-  color: var(--muted);
-  font-size: var(--t-sm);
-}
-
 .stats-defense-head,
 .stats-layer {
   display: grid;
@@ -1013,12 +1076,6 @@ const groups = computed<Group[]>(() => {
 }
 
 .stats-repair-value {
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
   white-space: nowrap;
 }
 

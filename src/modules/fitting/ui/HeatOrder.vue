@@ -16,7 +16,7 @@
               :key="index"
               class="heat-slot"
               :class="{ 'is-hot': row?.overheat, 'is-moved': row && row.from !== row.to }"
-              :title="row ? typeName(row.typeID) : t('fitting.heat.emptySlot')"
+              v-tip="row ? typeName(row.typeID) : t('fitting.heat.emptySlot')"
             >
               <img v-if="row" :src="iconUrl(row.typeID)" alt="" class="heat-icon" />
             </span>
@@ -60,7 +60,7 @@
             >
               <span
                 class="heat-rank num"
-                :title="entry.canOverheat ? t('fitting.heat.drag') : undefined"
+                v-tip="entry.canOverheat ? t('fitting.heat.drag') : undefined"
               >
                 <span v-if="entry.canOverheat" class="heat-grip" aria-hidden="true">⠿</span>
                 <template v-if="zone.key === 'hot' && rack.sorted">{{ index + 1 }}</template>
@@ -123,6 +123,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { NButton } from 'naive-ui';

@@ -52,7 +52,7 @@
       </li>
       <li v-for="line in lines" :key="line.key">
         <span class="chart-swatch" :style="{ background: line.color }" />
-        <span class="chart-name" :title="line.name">{{ line.name }}</span>
+        <span class="chart-name" v-tip="line.name">{{ line.name }}</span>
         <b class="num">{{
           formatY(at === undefined ? peak(line.points) : curveValue(line.points, at, stepped))
         }}</b>
@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { curveValue, type GraphPoint } from '@/modules/fitting/domain/damageGraph';
 

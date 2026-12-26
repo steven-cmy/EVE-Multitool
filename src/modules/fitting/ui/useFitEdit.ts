@@ -111,6 +111,12 @@ export function useFitEdit(deps: FitEditDeps) {
     flash(i18n.t('fitting.window.snapshotSaved'));
   };
 
+  const removeSnapshot = (index: number) => {
+    history.removeSnapshot(index);
+    persistTabs();
+    flash(i18n.t('fitting.window.snapshotRemoved'));
+  };
+
   /** 有选中文字时 Ctrl+C 要留给浏览器复制 */
   const hasTextSelection = (): boolean => (window.getSelection()?.toString() ?? '') !== '';
   return {
@@ -121,6 +127,7 @@ export function useFitEdit(deps: FitEditDeps) {
     jumpHistory,
     openSnapshot,
     saveSnapshot,
+    removeSnapshot,
     hasTextSelection,
   };
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCopyFlash } from '@/shared/ui/copyValue';
@@ -59,7 +60,7 @@ const label = computed(() =>
       'price--flash': flashed,
     }"
     :aria-label="label"
-    :title="copyable && valid ? t('app.clickToCopy') : undefined"
+    v-tip="copyable && valid ? t('app.clickToCopy') : undefined"
     @click="onCopy"
   >
     <span v-if="currency" class="price-cur" :data-cur="currency" aria-hidden="true" />

@@ -179,7 +179,9 @@
       "repair": "修復",
       "depletes": "枯渇まで",
       "activeSuffix": "展開中",
-      "noRepair": "修復なし"
+      "noRepair": "修復なし",
+      "toggleEhp": "クリックでHPとEHPを切り替え",
+      "toggleMass": "クリックでtとkgを切り替え"
     },
     "drones": "ドローン",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "全兵器のグループを解除",
       "allSameType": "同じ種類すべて（{count}）",
       "showInfo": "情報を表示",
-      "fillSlots": "空きスロットを埋める（{count}）"
+      "fillSlots": "空きスロットを埋める（{count}）",
+      "snapshotRemove": "スナップショットを削除",
+      "snapshotRemoveHint": "通常の状態に戻り、履歴には残ります",
+      "snapshotRemoved": "スナップショットを削除しました"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "キャラクターがゲーム内に保存した装備構成を読み取り、一覧に表示します。",
       "write": "装備構成をゲーム内に保存、またはゲーム内から削除します。"
+    },
+    "historyChanges": {
+      "ship": "艦船：{name}",
+      "move": "{name}を移動",
+      "mutation": "{name}：アビサル属性を変更",
+      "inBay": "{change}（{bay}）",
+      "changed": "{name}：{from} → {to}",
+      "noCharge": "弾薬なし",
+      "groups": "兵器グループを変更",
+      "conditions": "コマンドブーストまたは環境を変更",
+      "more": "ほか{count}件"
     }
   }
 }

@@ -135,7 +135,7 @@ describe('SlotRing 缺子系统、模式和服务槽', () => {
         { typeID: 3, name: 'Sharpshooter', stance: 'sniper' },
       ],
     });
-    expect(wrapper.findAll('.slot-mode').map((mode) => mode.attributes('title'))).toEqual([
+    expect(wrapper.findAll('.slot-mode').map((mode) => mode.attributes('aria-label'))).toEqual([
       'Defense',
       'Sharpshooter',
       'Propulsion',

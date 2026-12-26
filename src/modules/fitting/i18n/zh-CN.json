@@ -179,7 +179,9 @@
       "repair": "维修",
       "depletes": "耗尽于",
       "activeSuffix": "已放出",
-      "noRepair": "无维修模块"
+      "noRepair": "无维修模块",
+      "toggleEhp": "点击切换 HP 和 EHP",
+      "toggleMass": "点击切换 t 和 kg"
     },
     "drones": "无人机",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "取消全部分组",
       "allSameType": "全部同型（{count}）",
       "showInfo": "查看详情",
-      "fillSlots": "填满空槽（{count}）"
+      "fillSlots": "填满空槽（{count}）",
+      "snapshotRemove": "删除快照",
+      "snapshotRemoveHint": "变回普通状态，仍留在历史里",
+      "snapshotRemoved": "快照已删除"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "读取角色保存在游戏里的装配，显示在装配列表。",
       "write": "把装配保存到游戏里，或从游戏里删除。"
+    },
+    "historyChanges": {
+      "ship": "舰船：{name}",
+      "move": "移动 {name}",
+      "mutation": "{name}：修改深渊属性",
+      "inBay": "{change}（{bay}）",
+      "changed": "{name}：{from} → {to}",
+      "noCharge": "无弹药",
+      "groups": "调整武器分组",
+      "conditions": "修改指挥加成或环境",
+      "more": "另有 {count} 项"
     }
   }
 }
