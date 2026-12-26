@@ -179,7 +179,9 @@
       "repair": "Reparación",
       "depletes": "Se agota en",
       "activeSuffix": "activos",
-      "noRepair": "Sin reparación"
+      "noRepair": "Sin reparación",
+      "toggleEhp": "Haz clic para cambiar entre HP y EHP",
+      "toggleMass": "Haz clic para cambiar entre t y kg"
     },
     "drones": "Drones",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "Desagrupar todas las armas",
       "allSameType": "Todos de este tipo ({count})",
       "showInfo": "Mostrar información",
-      "fillSlots": "Rellenar ranuras vacías ({count})"
+      "fillSlots": "Rellenar ranuras vacías ({count})",
+      "snapshotRemove": "Quitar instantánea",
+      "snapshotRemoveHint": "Vuelve a ser un estado normal y sigue en el historial",
+      "snapshotRemoved": "Instantánea quitada"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "Leer los equipamientos que el personaje tiene guardados en el juego y mostrarlos en la lista.",
       "write": "Guardar equipamientos en el juego o eliminarlos de él."
+    },
+    "historyChanges": {
+      "ship": "Nave: {name}",
+      "move": "{name} cambiado de ranura",
+      "mutation": "{name}: atributos abisales modificados",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "sin munición",
+      "groups": "Grupos de armas modificados",
+      "conditions": "Bonificaciones de mando o entorno modificados",
+      "more": "{count} más"
     }
   }
 }

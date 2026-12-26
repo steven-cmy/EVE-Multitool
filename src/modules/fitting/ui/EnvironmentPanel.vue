@@ -7,12 +7,12 @@
     </summary>
     <div class="env-body">
       <div v-for="typeID in environment" :key="typeID" class="env-row">
-        <span class="env-name" :title="names.get(typeID)">{{ names.get(typeID) }}</span>
+        <span class="env-name" v-tip="names.get(typeID)">{{ names.get(typeID) }}</span>
         <button
           type="button"
           class="env-remove"
           :aria-label="t('fitting.environment.remove')"
-          :title="t('fitting.environment.remove')"
+          v-tip="t('fitting.environment.remove')"
           @click="
             emit(
               'update',
@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

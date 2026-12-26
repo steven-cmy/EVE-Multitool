@@ -179,7 +179,9 @@
       "repair": "Reparatur",
       "depletes": "Leer in",
       "activeSuffix": "aktiv",
-      "noRepair": "Keine Reparatur"
+      "noRepair": "Keine Reparatur",
+      "toggleEhp": "Klicken, um zwischen HP und EHP zu wechseln",
+      "toggleMass": "Klicken, um zwischen t und kg zu wechseln"
     },
     "drones": "Drohnen",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "Gruppierung aller Waffen aufheben",
       "allSameType": "Alle dieses Typs ({count})",
       "showInfo": "Info anzeigen",
-      "fillSlots": "Leere Slots füllen ({count})"
+      "fillSlots": "Leere Slots füllen ({count})",
+      "snapshotRemove": "Momentaufnahme entfernen",
+      "snapshotRemoveHint": "Wird wieder zu einem normalen Zustand und bleibt im Verlauf",
+      "snapshotRemoved": "Momentaufnahme entfernt"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "Die im Spiel gespeicherten Ausrüstungen des Charakters lesen und in der Liste anzeigen.",
       "write": "Ausrüstungen im Spiel speichern oder dort löschen."
+    },
+    "historyChanges": {
+      "ship": "Schiff: {name}",
+      "move": "{name} verschoben",
+      "mutation": "{name}: Abyss-Attribute geändert",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "keine Munition",
+      "groups": "Waffengruppen geändert",
+      "conditions": "Kommandoboni oder Umgebung geändert",
+      "more": "{count} weitere"
     }
   }
 }

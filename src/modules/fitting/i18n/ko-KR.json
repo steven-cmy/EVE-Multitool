@@ -179,7 +179,9 @@
       "repair": "수리",
       "depletes": "소진까지",
       "activeSuffix": "출격 중",
-      "noRepair": "수리 없음"
+      "noRepair": "수리 없음",
+      "toggleEhp": "클릭하여 HP와 EHP 전환",
+      "toggleMass": "클릭하여 t와 kg 전환"
     },
     "drones": "드론",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "모든 무기 그룹 해제",
       "allSameType": "같은 종류 전체({count})",
       "showInfo": "정보 보기",
-      "fillSlots": "빈 슬롯 채우기 ({count})"
+      "fillSlots": "빈 슬롯 채우기 ({count})",
+      "snapshotRemove": "스냅샷 삭제",
+      "snapshotRemoveHint": "일반 상태로 돌아가며 기록에는 남습니다",
+      "snapshotRemoved": "스냅샷을 삭제했습니다"
     },
     "browser": {
       "hullsTab": "함선 및 피팅",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "캐릭터가 게임에 저장한 피팅을 읽어 목록에 표시합니다.",
       "write": "피팅을 게임에 저장하거나 게임에서 삭제합니다."
+    },
+    "historyChanges": {
+      "ship": "함선: {name}",
+      "move": "{name} 이동",
+      "mutation": "{name}: 어비설 속성 변경",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "탄약 없음",
+      "groups": "무기 그룹 변경",
+      "conditions": "지휘 보너스 또는 환경 변경",
+      "more": "{count}개 더"
     }
   }
 }

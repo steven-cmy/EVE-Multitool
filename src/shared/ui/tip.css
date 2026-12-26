@@ -1,0 +1,16 @@
+.app-tip {
+  position: fixed;
+  z-index: 100001;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(360px, 100vw - 8px);
+  padding: 4px 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--overlay);
+  color: var(--text);
+  font-size: var(--t-md);
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

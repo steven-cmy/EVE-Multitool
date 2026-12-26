@@ -22,7 +22,9 @@
           type="button"
           class="ef-icon-btn ef-refresh"
           :disabled="section.loading"
-          :title="`${i18n.t('fitting.character.refresh')} · ${i18n.t('fitting.character.cacheNote')}`"
+          v-tip="
+            `${i18n.t('fitting.character.refresh')} · ${i18n.t('fitting.character.cacheNote')}`
+          "
           :aria-label="i18n.t('fitting.character.refresh')"
           @click="emit('refresh', section.id)"
         >
@@ -62,7 +64,7 @@
                 type="button"
                 class="ef-row ef-open"
                 :class="{ 'is-active': isActive(section.id, fitting.fitting_id) }"
-                :title="fitting.name"
+                v-tip="fitting.name"
                 :disabled="busy"
                 @click="emit('open', section.id, fitting)"
               >
@@ -73,7 +75,7 @@
                 type="button"
                 class="ef-icon-btn ef-remove"
                 :disabled="busy"
-                :title="i18n.t('fitting.character.remove')"
+                v-tip="i18n.t('fitting.character.remove')"
                 :aria-label="`${i18n.t('fitting.character.remove')} ${fitting.name}`"
                 @click="emit('remove', section.id, fitting.fitting_id, fitting.name)"
               >
@@ -89,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { EsiFitting } from '@/core/esi/fittings';

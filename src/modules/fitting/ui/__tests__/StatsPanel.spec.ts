@@ -36,7 +36,7 @@ const render = () => {
 describe('StatsPanel', () => {
   it('装甲维修的船默认显示装甲维修量', () => {
     const wrapper = render();
-    expect(wrapper.find('.stats-repair-value').text()).toBe('102.2 hp/s');
+    expect(wrapper.find('.stats-repair-value').text()).toBe('204.4 ehp/s');
     expect(wrapper.find('.stats-repair-label').text()).toContain(
       i18n.global.t('fitting.window.repairArmor'),
     );
@@ -76,7 +76,7 @@ describe('StatsPanel', () => {
     ]);
     (dropdown.props('onSelect') as (key: string) => void)('passiveShield');
     await wrapper.vm.$nextTick();
-    expect(wrapper.find('.stats-repair-value').text()).toBe('5.0 hp/s');
+    expect(wrapper.find('.stats-repair-value').text()).toBe('10.0 ehp/s');
     expect(wrapper.find('.stats-repair-label').text()).toContain(
       i18n.global.t('fitting.window.repairPassiveShield'),
     );
@@ -133,7 +133,51 @@ describe('StatsPanel', () => {
     const first = render();
     await first.find('.stats-group-head').trigger('click');
     first.unmount();
-    expect(render().find('.stats-group-head').attributes('aria-expanded')).toBe('false');
+    expect(render().find('.stats-group-open').attributes('aria-expanded')).toBe('false');
+  });
+});
+
+describe('StatsPanel 点数值换单位', () => {
+  it('点任意一个血量，整个防御区一起在有效值和原始值之间切换', async () => {
+    const wrapper = render();
+    await wrapper.setProps({
+      stats: {
+        ...stats,
+        shieldHp: 100,
+        armorHp: 200,
+        hullHp: 300,
+        ehp: { shield: 150, armor: 800, hull: 450, total: 1400 },
+      } as unknown as FitStats,
+    });
+    const texts = () => [
+      wrapper.find('.stats-group-summary.stats-unit').text(),
+      ...wrapper.findAll('.stats-layer .stats-value').map((entry) => entry.text()),
+      wrapper.find('.stats-repair-value').text(),
+    ];
+    expect(texts()).toEqual(['1,400 ehp', '150 ehp', '800 ehp', '450 ehp', '204.4 ehp/s']);
+    await wrapper.find('.stats-layer-hp').trigger('click');
+    expect(texts()).toEqual(['600 hp', '100 hp', '200 hp', '300 hp', '102.2 hp/s']);
+    await wrapper.find('.stats-group-summary.stats-unit').trigger('click');
+    expect(texts()[0]).toBe('1,400 ehp');
+  });
+
+  it('质量在 t 和 kg 之间切换；抗性悬停显示两位小数', async () => {
+    const wrapper = render();
+    await wrapper.setProps({
+      stats: {
+        ...stats,
+        mass: 15_331_250,
+        resonance: { ...stats.resonance, armor: { ...layer, em: 0.25678 } },
+      } as unknown as FitStats,
+    });
+    const mass = () => wrapper.find('button.stats-value.stats-unit');
+    expect(mass().text()).toBe('15,331.25 t');
+    await mass().trigger('click');
+    expect(mass().text()).toBe('15,331,250 kg');
+    await mass().trigger('click');
+    const resist = wrapper.findAll('.stats-layer')[1]!.find('.stats-resist');
+    expect(resist.text()).toBe('74 %');
+    expect(resist.attributes('aria-description')).toContain('74.32%');
   });
 });
 

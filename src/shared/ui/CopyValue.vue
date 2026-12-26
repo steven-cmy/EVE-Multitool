@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { useI18n } from 'vue-i18n';
 import { useCopyFlash } from './copyValue';
 
@@ -15,7 +16,7 @@ const { flashed, copy } = useCopyFlash();
   <span
     class="copy-value"
     :class="{ 'copy-value--flash': flashed }"
-    :title="t('app.clickToCopy')"
+    v-tip="t('app.clickToCopy')"
     @click="copy(props.value)"
   >
     <slot />

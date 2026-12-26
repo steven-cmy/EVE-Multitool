@@ -29,7 +29,7 @@
               v-if="basePosition(row) !== undefined"
               class="mut-base"
               :style="{ left: `${basePosition(row)! * 100}%` }"
-              :title="i18n.t('fitting.mutation.base', { value: text(row, row.base) })"
+              v-tip="i18n.t('fitting.mutation.base', { value: text(row, row.base) })"
             ></i>
             <n-slider
               :value="Math.round(position(row, row.value) * STEPS)"
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/core/images';

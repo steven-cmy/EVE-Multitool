@@ -179,7 +179,9 @@
       "repair": "Repair",
       "depletes": "Depletes in",
       "activeSuffix": "Active",
-      "noRepair": "No repair"
+      "noRepair": "No repair",
+      "toggleEhp": "Click to switch between HP and EHP",
+      "toggleMass": "Click to switch between t and kg"
     },
     "drones": "Drones",
     "slots": {
@@ -321,7 +323,10 @@
       "ungroupAll": "Ungroup All Weapons",
       "allSameType": "All of this type ({count})",
       "showInfo": "Show Info",
-      "fillSlots": "Fill empty slots ({count})"
+      "fillSlots": "Fill empty slots ({count})",
+      "snapshotRemove": "Remove snapshot",
+      "snapshotRemoveHint": "Turns it back into a normal state that stays in the history",
+      "snapshotRemoved": "Snapshot removed"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -651,6 +656,17 @@
     "auth": {
       "read": "Read the character's fittings saved in game and show them in the fitting list.",
       "write": "Save fittings to the game or delete them from it."
+    },
+    "historyChanges": {
+      "ship": "Ship: {name}",
+      "move": "Moved {name}",
+      "mutation": "{name}: abyssal attributes changed",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "no charge",
+      "groups": "Weapon groups changed",
+      "conditions": "Command boosts or environment changed",
+      "more": "{count} more"
     }
   }
 }

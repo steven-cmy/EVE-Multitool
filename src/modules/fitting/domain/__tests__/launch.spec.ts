@@ -5,7 +5,6 @@ import { allocateDrones, allocateFighters, type LaunchLimits } from '../launch';
 import { addDrone, droneStacks, fighterStacks, normalizeBays, setDroneQuantity } from '../model';
 import { MAX_TABS, newFitTarget } from '../tabs';
 import { isTextEditingTarget } from '@/shared/ui/pasteShortcut';
-import { dominantRepairLayer } from '../repair';
 
 const limits: LaunchLimits = {
   bandwidth: 125,
@@ -132,14 +131,5 @@ describe('isTextEditingTarget', () => {
     expect(isTextEditingTarget(checkbox)).toBe(false);
     expect(isTextEditingTarget(document.body)).toBe(false);
     expect(isTextEditingTarget(window)).toBe(false);
-  });
-});
-
-describe('dominantRepairLayer', () => {
-  it('默认显示维修量最大的层', () => {
-    const none = { shield: { hp: 0 }, armor: { hp: 0 }, hull: { hp: 0 } };
-    expect(dominantRepairLayer({ ...none, armor: { hp: 100 } })).toBe('armor');
-    expect(dominantRepairLayer({ ...none, shield: { hp: 80 }, armor: { hp: 20 } })).toBe('shield');
-    expect(dominantRepairLayer(none)).toBe('passiveShield');
   });
 });

@@ -178,7 +178,7 @@
       type="button"
       class="ring-rack-mark"
       :style="mark.style"
-      :title="mark.label"
+      v-tip="mark.label"
       :aria-label="mark.label"
       :data-rack-mark="mark.rack"
       @click.stop="onMarkClick(mark.rack)"
@@ -209,7 +209,7 @@
             },
           ]"
           :style="slot.style"
-          :title="slot.item ? undefined : slot.name"
+          v-tip="slot.item ? undefined : slot.name"
           :data-own-names="slot.item ? '' : undefined"
           :aria-label="slot.name"
           :data-slot-kind="rack.kind"
@@ -329,7 +329,7 @@
           :target="action.href ? '_blank' : undefined"
           :rel="action.href ? 'noopener' : undefined"
           :type="action.href ? undefined : 'button'"
-          :title="action.title"
+          v-tip="action.title"
           :aria-label="action.title"
           :data-action="action.key"
           @click.stop="action.run?.()"
@@ -411,7 +411,7 @@
       class="slot is-frame kind-core"
       :class="core.installed ? 'is-online' : 'is-empty'"
       :style="coreStyle"
-      :title="coreTitle"
+      v-tip="coreTitle"
       :aria-label="coreTitle"
       :aria-pressed="core.installed"
       @click.stop="emit('core')"
@@ -437,7 +437,7 @@
       class="slot-mode"
       :class="{ 'is-current': mode.current }"
       :style="mode.style"
-      :title="mode.name"
+      v-tip="mode.name"
       :aria-label="mode.name"
       :aria-pressed="mode.current"
       @click="emit('mode', mode.typeID)"
@@ -451,7 +451,7 @@
       type="button"
       class="ring-model-toggle"
       :class="{ 'is-on': modelOn }"
-      :title="t('fitting.window.model3d')"
+      v-tip="t('fitting.window.model3d')"
       :aria-label="t('fitting.window.model3d')"
       :aria-pressed="modelOn"
       data-test="ring-model-toggle"
@@ -463,6 +463,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useThemeVars } from 'naive-ui';

@@ -56,7 +56,7 @@
       <label
         v-if="view.axis === 'time'"
         class="graph-field"
-        :title="t('fitting.graph.approach.tip')"
+        v-tip="t('fitting.graph.approach.tip')"
       >
         <n-switch
           :value="approaching"
@@ -119,7 +119,7 @@
             </n-input-number>
           </label>
           <label class="graph-field">
-            <span :title="t('fitting.graph.angleHint')">{{ t('fitting.graph.angle') }}</span>
+            <span v-tip="t('fitting.graph.angleHint')">{{ t('fitting.graph.angle') }}</span>
             <n-input-number
               :value="view[side.angle]"
               :min="-180"
@@ -167,7 +167,7 @@
     <section class="graph-targets">
       <div v-for="(target, index) in view.targets" :key="index" class="graph-target">
         <span class="graph-swatch" :style="{ background: COLORS[index] }" />
-        <b class="graph-target-name" :title="names[index]">{{ names[index] }}</b>
+        <b class="graph-target-name" v-tip="names[index]">{{ names[index] }}</b>
         <template v-if="target.kind === 'profile'">
           <label v-for="(damage, type) in DAMAGE_KEYS" :key="damage" class="graph-small">
             <span>{{ t(`fitting.conditions.${damage}`) }}</span>
@@ -203,7 +203,13 @@
           </label>
         </template>
         <template v-else>
-          <TypeLabel :type-id="target.fit.ship.type_id" :name="typeName(target.fit.ship.type_id)" :icon="false" new-tab class="graph-hull" />
+          <TypeLabel
+            :type-id="target.fit.ship.type_id"
+            :name="typeName(target.fit.ship.type_id)"
+            :icon="false"
+            new-tab
+            class="graph-hull"
+          />
           <n-select
             :value="target.skills"
             :options="skillOptions"
@@ -229,7 +235,7 @@
           type="button"
           class="graph-remove"
           :aria-label="t('fitting.graph.remove')"
-          :title="t('fitting.graph.remove')"
+          v-tip="t('fitting.graph.remove')"
           @click="patch({ targets: view.targets.filter((_, at) => at !== index) })"
         >
           ×
@@ -252,6 +258,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { filterByName } from '@/shared/names/filterByName';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
