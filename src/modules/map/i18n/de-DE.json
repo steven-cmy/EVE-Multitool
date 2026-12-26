@@ -408,7 +408,7 @@
       "loading": "Himmelskörper werden geladen…",
       "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
       "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
-      "notShown": "Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt. Oberflächen sowie Formen von Stationen und Sprungtoren sind vereinfacht und entsprechen nicht dem Aussehen im Spiel.",
+      "notShown": "Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
       "options": "Anzeigeoptionen",
       "here": "Sonnensystem deines Charakters öffnen",
       "tabs": {

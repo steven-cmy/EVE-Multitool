@@ -58,7 +58,8 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
     // 没压缩的：8 位灰度、24 位 BGR、32 位 BGRA
     const bytes = view.getUint32(88, true) / 8;
     const count = width * height * (depth || 1);
-    const known = bytes === 1 || ((bytes === 3 || bytes === 4) && view.getUint32(92, true) === 0xff0000);
+    const known =
+      bytes === 1 || ((bytes === 3 || bytes === 4) && view.getUint32(92, true) === 0xff0000);
     if (!known || buffer.byteLength < 128 + count * bytes) {
       throw new Error('unsupported uncompressed DDS');
     }
@@ -74,6 +75,14 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
       data[i + 3] = bytes === 4 ? from[p + 3]! : 255;
     }
     return { format: 'rgba8', width, height, ...slices, mipmaps: [{ data, width, height }] };
+  }
+  // D3DFMT_A32B32G32R32F：小的颜色条用，超过 1 的压到 1
+  if (view.getUint32(84, true) === 116) {
+    const from = new Float32Array(buffer.slice(128, 128 + width * height * 16));
+    const data = Uint8Array.from(from, (value) =>
+      Math.round(Math.min(1, Math.max(0, value)) * 255),
+    );
+    return { format: 'rgba8', width, height, mipmaps: [{ data, width, height }] };
   }
   const extended = fourCC === 'DX10';
   const format = extended ? DXGI[view.getUint32(128, true)] : FOUR_CC[fourCC];

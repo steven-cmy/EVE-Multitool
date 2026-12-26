@@ -408,7 +408,7 @@
       "loading": "Loading celestials…",
       "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
       "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
-      "notShown": "Player structures, wrecks and signatures are not in the static data and are not shown. Surfaces and station and stargate shapes are simplified and do not match their in-game appearance.",
+      "notShown": "Player structures, wrecks and signatures are not in the static data and are not shown.",
       "options": "Display options",
       "here": "Open the system your character is in",
       "tabs": {

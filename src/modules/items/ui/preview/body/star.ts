@@ -2,7 +2,7 @@
  * 恒星各层的画法。参数和贴图是客户端的，着色器没有公开，这里按参数的名称和贴图的内容自己写，不会和游戏里一模一样。
  * 距离按恒星半径算：网格里半径是 0.5。
  */
-import { FrontSide, type ShaderMaterial, Vector2 } from 'three';
+import { FrontSide, type ShaderMaterial, Vector2, type Vector4 } from 'three';
 import type { BodyLayer } from './bodyApi';
 import { four, layerMaterial, type LayerContext, rampGain } from './shading';
 
@@ -44,6 +44,7 @@ uniform float uGain;
 uniform vec2 uWaveLevel;
 uniform vec4 uVolume, uFlow, uWaves;
 ${STANDARD}
+const mat3 TILT = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
 /** 贴图里的亮暗：赤道附近用展开图，两极换成俯视图 */
 float grain(vec2 uv, vec3 dir) {
   float belt = texture2D(tFlow, uv).a - 0.4;
@@ -60,11 +61,14 @@ void main() {
     grain(vUv + flow * uFlow.y * phase.x, dir),
     grain(vUv + flow * uFlow.y * phase.y, dir),
     abs(phase.x * 2.0 - 1.0));
-  vec3 at = dir * uVolume.y * 0.62;
+  // 立体贴图是一格一格重复的：斜着取，再按大块的起伏错开，看不出格子
+  vec3 tilted = TILT * dir;
+  float bend = texture(tVolume, tilted * 0.83).a - texture(tVolume, tilted.zxy * 1.31).a;
+  vec3 at = tilted * uVolume.y * 0.62 + bend * vec3(0.9, -0.7, 0.8);
   vec3 drift = vec3(0.0, uTime * uVolume.w * 0.08, 0.0);
   float cells = standard(texture(tVolume, at + drift + heat * 0.25).a);
   float fine = standard(texture(tVolume, at * 2.7 - drift).a);
-  float waves = (texture(tWaves, dir * uWaves.y * 0.22 + uTime * uWaves.z).a - uWaveLevel.x)
+  float waves = (texture(tWaves, tilted * uWaves.y * 0.22 + uTime * uWaves.z).a - uWaveLevel.x)
     / uWaveLevel.y;
   float temperature = 0.5 + heat * 1.5 + cells * 0.075 + fine * 0.05
     + smoothstep(0.8, 2.6, waves) * 0.2;
@@ -72,7 +76,7 @@ void main() {
   float facing = clamp(dot(normalize(vNormalDir), normalize(cameraPosition - vWorld)), 0.0, 1.0);
   temperature -= (1.0 - pow(facing, 0.6)) * 0.22;
   vec3 color = texture2D(tRamp, vec2(clamp(temperature, 0.01, 0.99), 0.5)).rgb;
-  gl_FragColor = vec4(color * color * uGain * 0.85, 1.0);
+  gl_FragColor = vec4(color * color * uGain * 0.75, 1.0);
 }`,
     { side: FrontSide },
   );
@@ -132,12 +136,16 @@ const whisps: Draw = (layer, context) => {
       uScroll1: four(params.TextureScroll1),
       uScroll2: four(params.TextureScroll2),
       uHeat: params.Temperature?.[0] ?? 1,
+      // 有的恒星在外面套着整圈的细丝，客户端里调得很暗
+      uPower:
+        (layer.geometry.includes('whispset') ? 6 : 1) *
+        Math.min(1, (params.Brightness?.[0] ?? 1.5) / 1.5),
       uGain: rampGain(context.levels(maps.ColorRampMap)),
     },
     /* glsl */ `
 uniform sampler2D tRamp, tFirst, tSecond, tMask;
 uniform vec4 uFirst, uSecond, uScroll1, uScroll2;
-uniform float uHeat, uGain;
+uniform float uHeat, uGain, uPower;
 void main() {
   float first = texture2D(tFirst, vUv * uFirst.zw + uFirst.xy + fract(uScroll1.xy * uTime)).r;
   float second = texture2D(tSecond, vUv * uSecond.zw + uSecond.xy + fract(uScroll2.xy * uTime)).r;
@@ -145,7 +153,7 @@ void main() {
   // 面片侧对镜头时变淡，看不出是平的
   float facing = abs(dot(normalize(vNormalDir), normalize(cameraPosition - vWorld)));
   vec3 color = texture2D(tRamp, vec2(clamp(level * uHeat, 0.02, 0.98), 0.5)).rgb;
-  gl_FragColor = vec4(color * color * uGain * level * smoothstep(0.0, 0.35, facing) * 6.0, 1.0);
+  gl_FragColor = vec4(color * color * uGain * level * smoothstep(0.0, 0.35, facing) * uPower, 1.0);
 }`,
   );
 };
@@ -200,9 +208,17 @@ void main() {
   float fade = 1.0 - smoothstep(1.0, ${HALO.toFixed(1)}, r);
   float level = fade * fade * 0.11 / max(0.35, r * r * 0.5);
   vec3 color = texture2D(tRamp, vec2(0.42, 0.5)).rgb;
-  gl_FragColor = vec4(color * color * uGain * level * 0.4, 1.0);
+  gl_FragColor = vec4(color * color * uGain * level * 0.15, 1.0);
 }`,
   );
+
+/** 有的颜色写到几百，是配合客户端的曝光用的，这里压到不会一片白 */
+const BRIGHTEST = 1.6;
+const calm = (values: number[] | undefined): Vector4 => {
+  const color = four(values, [1, 1, 1, 1]);
+  const top = Math.max(color.x, color.y, color.z);
+  return top > BRIGHTEST ? color.multiplyScalar(BRIGHTEST / top) : color;
+};
 
 /** 客户端通用的特效着色器：两层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
 const layered: Draw = (layer, context) => {
@@ -218,14 +234,11 @@ const layered: Draw = (layer, context) => {
       tMask: sky(maps.MaskMap),
       uFirst: four(params.TextureTransform1, [0, 0, 1, 1]),
       uSecond: four(params.TextureTransform2, [0, 0, 1, 1]),
-      uMask: four(
-        options.MASK_TRANSFORM === 'ON' ? params.MaskTransform : undefined,
-        [0, 0, 1, 1],
-      ),
+      uMask: four(options.MASK_TRANSFORM === 'ON' ? params.MaskTransform : undefined, [0, 0, 1, 1]),
       uScroll1: four(params.TextureScroll1),
       uScroll2: four(params.TextureScroll2),
       uScroll3: four(params.MaskScroll),
-      uColor: four(params.DiffuseColor, [1, 1, 1, 1]),
+      uColor: calm(params.DiffuseColor),
       uFresnel: four(params.FresnelFactors, [0, 1, 0, 0]),
       uOver: layer.blend !== 'add',
     },
@@ -240,8 +253,9 @@ void main() {
   float facing = abs(dot(normalize(vNormalDir), normalize(cameraPosition - vWorld)));
   float edge = abs(uFresnel.y)
     * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), abs(uFresnel.x));
-  vec3 color = read(tFirst, uFirst, uScroll1) * read(tSecond, uSecond, uScroll2) * uColor.rgb;
-  vec3 mask = read(tMask, uMask, uScroll3);
+  vec3 ink = read(tFirst, uFirst, uScroll1) * read(tSecond, uSecond, uScroll2);
+  vec3 color = ink * ink * uColor.rgb;
+  vec3 mask = texture2D(tMask, clamp(vUv, 0.004, 0.996) * uMask.zw + uMask.xy + uScroll3.zw).rgb;
   if (uOver) gl_FragColor = vec4(color, clamp(max(mask.r, max(mask.g, mask.b)) * edge, 0.0, 1.0));
   else gl_FragColor = vec4(color * mask * edge, 1.0);
 }`,
@@ -256,7 +270,7 @@ const tinted: Draw = (layer, context) => {
     context,
     {
       tMap: context.texture(maps.DiffuseMap, 'white'),
-      uColor: four(params.DiffuseColor, [1, 1, 1, 1]),
+      uColor: calm(params.DiffuseColor),
       uMove: four(params.TextureTranslation),
       uScale: four(params.TextureScaling, [1, 1, 1, 1]),
       uBrightness: params.Brightness?.[0] ?? 1,
@@ -268,8 +282,9 @@ uniform vec4 uColor, uMove, uScale;
 uniform float uBrightness;
 uniform bool uOver;
 void main() {
-  vec4 ink = texture2D(tMap, vUv * uScale.xy + uMove.xy);
-  gl_FragColor = vec4(ink.rgb * uColor.rgb * uBrightness, uOver ? ink.a * uColor.a : 1.0);
+  // 边上不能绕回另一头，否则有一圈细线
+  vec4 ink = texture2D(tMap, clamp(vUv, 0.004, 0.996) * uScale.xy + uMove.xy);
+  gl_FragColor = vec4(ink.rgb * ink.rgb * uColor.rgb * uBrightness, uOver ? ink.a * uColor.a : 1.0);
 }`,
   );
 };

@@ -108,8 +108,7 @@ export function layersOf(tree) {
     }
   };
   // 最外层的缩放是星系里的实际大小，预览里不用
-  const { scaling: _size, ...root } = tree;
-  walk(root, IDENTITY, undefined, '');
+  walk({ ...tree, scaling: undefined }, IDENTITY, undefined, '');
   return layers;
 }
 

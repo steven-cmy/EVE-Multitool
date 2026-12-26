@@ -42,9 +42,9 @@ export function levelsOf(image: DdsImage | undefined): Levels {
   return { mean, spread };
 }
 
-/** 让颜色条的平均亮度变成 1 要乘多少；颜色按平方换算成线性 */
+/** 让颜色条里最亮的通道平均到 1 要乘多少；按亮度算的话红色的会被提到发白。颜色按平方换算成线性 */
 export const rampGain = ({ mean }: Levels): number =>
-  1 / Math.max(0.02, 0.2126 * mean[0]! ** 2 + 0.7152 * mean[1]! ** 2 + 0.0722 * mean[2]! ** 2);
+  Math.min(8, 1 / Math.max(0.02, ...mean.slice(0, 3).map((value) => value ** 2)));
 
 export interface LayerContext {
   time: { value: number };

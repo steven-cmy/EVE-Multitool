@@ -24,13 +24,32 @@ import { HALO, STAR_SHADERS } from './star';
 
 const DEG = Math.PI / 180;
 
-/** 画不画这一层 */
-export const draws = (layer: BodyLayer): boolean => layer.shader in STAR_SHADERS;
+/** 画不画这一层；黑洞外面那层是给画面扭曲用的，没有扭曲时只是一片红 */
+export const draws = ({ shader, group }: BodyLayer): boolean =>
+  shader in STAR_SHADERS && group !== 'Wobbler';
+
+/** 离镜头这么近的（客户端的坐标）是包着镜头的底色 */
+const NEARBY = 1000;
+const placeOf = (matrix: Matrix4) => new Vector3().setFromMatrixPosition(matrix);
+
+/** 画在天空里的天体在镜头的哪边、多远 */
+const skyCenter = (layers: readonly BodyLayer[]): Vector3 | undefined =>
+  layers
+    .map(({ facing, matrix }) => placeOf(new Matrix4().fromArray(facing ?? matrix)))
+    .find((place) => place.length() > NEARBY);
+const skyFrame = (center: Vector3): Matrix4 => {
+  const size = 1 / center.length();
+  return new Matrix4()
+    .makeScale(size, size, size)
+    .multiply(new Matrix4().makeTranslation(center.clone().negate()));
+};
 
 export class BodyScene extends OrbitView {
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
   /** 正对镜头的 */
+  /** 画在天空里的底色，一直包着镜头 */
+  private readonly around: Mesh[] = [];
   private readonly facing: { mesh: Mesh; at: Matrix4; inner: Matrix4 }[] = [];
 
   constructor(host: HTMLElement, data: BodyData, onLost: () => void) {
@@ -51,6 +70,17 @@ export class BodyScene extends OrbitView {
     this.composer.addPass(new RenderPass(scene, camera));
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    const from = data.recipe.skyBound ? skyCenter(data.recipe.layers) : undefined;
+    if (from) {
+      this.build(data, skyFrame(from));
+      // 客户端里镜头永远在原点；把天体挪到原点，镜头就在反方向的 1 处
+      this.start({
+        home: new Spherical().setFromVector3(from.clone().normalize().negate()),
+        distance: [0.35, 1.6],
+        swing: 0.45,
+      });
+      return;
+    }
     this.build(data);
     this.start({
       home: new Spherical(3.1, 80 * DEG, 20 * DEG),
@@ -58,7 +88,8 @@ export class BodyScene extends OrbitView {
     });
   }
 
-  private build({ recipe, meshes, textures }: BodyData): void {
+  /** @param sky 画在天空里的：客户端的坐标 → 预览的坐标 */
+  private build({ recipe, meshes, textures }: BodyData, sky?: Matrix4): void {
     const made = new Map<string, ReturnType<typeof makeTexture>>();
     const context: LayerContext = {
       time: this.time,
@@ -82,6 +113,27 @@ export class BodyScene extends OrbitView {
       mesh.frustumCulled = false;
       mesh.renderOrder = layer.blend === 'solid' ? 0 : i + 1;
       const inner = new Matrix4().fromArray(layer.matrix);
+      if (sky) {
+        this.scene.add(mesh);
+        const at = new Matrix4().fromArray(layer.facing ?? layer.matrix);
+        if (layer.facing) {
+          // 没写位置的在天体中间
+          const free = placeOf(at).length() < NEARBY;
+          at.premultiply(sky);
+          if (free) at.setPosition(0, 0, 0);
+          this.facing.push({ mesh, at, inner });
+        } else if (placeOf(at).length() < NEARBY) {
+          mesh.matrix.extractRotation(at).scale(new Vector3(50, 50, 50));
+          mesh.material.depthTest = false;
+          // 铺满整个画面的，照原样会盖住别的
+          (mesh.material.uniforms.uBrightness as { value: number }).value *= 0.4;
+          mesh.renderOrder = -1;
+          this.around.push(mesh);
+        } else {
+          mesh.matrix.multiplyMatrices(sky, at);
+        }
+        return;
+      }
       if (shader === 'sunflare') {
         this.facing.push({ mesh, at: new Matrix4().makeScale(HALO, HALO, HALO), inner });
       } else if (shader === 'suntexturedflare') {
@@ -99,6 +151,7 @@ export class BodyScene extends OrbitView {
   }
 
   protected override prepare(): void {
+    for (const mesh of this.around) mesh.matrix.setPosition(this.camera.position);
     const place = new Vector3();
     const size = new Vector3();
     for (const { mesh, at, inner } of this.facing) {

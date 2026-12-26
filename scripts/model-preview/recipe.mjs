@@ -148,7 +148,7 @@ function hologramOf(shader) {
 }
 
 /** 贴图列表 → { 名称: 路径 }；名称去掉 Map 后缀和贴花的 Decal 前缀 */
-const texturesOf = (list) =>
+export const texturesOf = (list) =>
   Object.fromEntries(
     (list ?? []).map((entry) => [
       entry.name
