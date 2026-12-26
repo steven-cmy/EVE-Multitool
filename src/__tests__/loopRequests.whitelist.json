@@ -32,6 +32,11 @@
     },
     {
       "file": "fitting/ui/useFitInfo.ts",
+      "call": "getTypeDogma",
+      "reason": "装着的子系统，最多 4 个，查过的不再查；SDE 按条读取，没有批量接口。"
+    },
+    {
+      "file": "fitting/ui/useFitInfo.ts",
       "call": "getType",
       "reason": "读配装信息里每个组的代表物品，数量等于组数（个位数）。"
     },
