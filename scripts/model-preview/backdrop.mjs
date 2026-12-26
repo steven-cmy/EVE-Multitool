@@ -2,10 +2,11 @@
  * 客户端的两种默认背景：预览场景的星云，和信息窗口的暗色底加势力徽标。纯函数，输入是解码后的配方。
  */
 
-/** 预览场景用哪张星云，例如 `m01` */
-export function previewNebula(scene) {
+/** 预览场景的星云，取清晰度低的那张：`…/universe/m01_cube_lowdetail.dds` */
+export function previewSky(scene) {
   const map = (scene.backgroundEffect?.resources ?? []).find(({ name }) => name === 'NebulaMap');
-  return /\/([^/]+)_cube\.dds$/i.exec(map?.resourcePath ?? '')?.[1];
+  const [, name] = /^(.+_cube)\.dds$/i.exec(map?.resourcePath ?? '') ?? [];
+  return name && `${name.toLowerCase()}_lowdetail.dds`;
 }
 
 const named = (list, name) => (list ?? []).find((entry) => entry.name === name);

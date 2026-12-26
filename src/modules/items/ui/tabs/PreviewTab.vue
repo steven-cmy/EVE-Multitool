@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Adjustments, Focus2, Movie, Palette } from '@vicons/tabler';
+import { Adjustments, Focus2, Movie, Palette, Puzzle, Ship } from '@vicons/tabler';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { esiGet } from '@/core/esi/get';
@@ -17,25 +17,30 @@ import type { DdsImage } from '../preview/dds';
 import { useFillBelow } from '../preview/fillBelow';
 import {
   loadModel,
+  loadParts,
   loadSkies,
   loadSkins,
   loadTexture,
+  modelSize,
+  type ModelParts,
   type ModelSkin,
   type ModelSky,
-  modelTarget,
+  modelSubject,
+  type ModelSubject,
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
 import { FLIGHTS, PARTS, usePreviewOptions } from '../preview/options';
 import { TurnCounter } from '../preview/spin';
 
-/** 舰船的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
+/** 物品的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
 const props = defineProps<{ type: SdeType }>();
 
 const langStore = useLanguageStore();
 const { t } = useI18n();
 const name = computed(() => pickLocale(props.type.name, langStore.getNameLang()));
 
-type State = 'loading' | 'ready' | 'failed' | 'unsupported';
+/** `large` 是文件大，等人点了再下载 */
+type State = 'loading' | 'ready' | 'failed' | 'unsupported' | 'large';
 const state = ref<State>('loading');
 const error = ref('');
 const host = useTemplateRef<HTMLElement>('host');
@@ -49,6 +54,20 @@ const { shown } = options;
 
 /** 正在看的船。涂装的选择不记：每次打开都是原版，许可证是它自己的涂装 */
 const ship = ref<number>();
+/** 涂装许可证适用的几艘船 */
+const ships = shallowRef<ModelSubject['ships']>([]);
+/** 三级战略巡洋舰能选的子系统，和四个位置现在各选了第几种外形 */
+const parts = shallowRef<ModelParts | null>(null);
+const chosen = ref<number[]>([]);
+const partOptions = computed(() =>
+  (parts.value?.slots ?? []).map(({ name: names, options: list }) => ({
+    label: pickLocale(names, langStore.getNameLang()),
+    options: list.map(({ variant, name: own }) => ({
+      value: variant,
+      label: pickLocale(own, langStore.getNameLang()),
+    })),
+  })),
+);
 const skins = shallowRef<ModelSkin[]>([]);
 /** 0 是原版 */
 const skin = ref(0);
@@ -65,7 +84,7 @@ const counts = shallowRef<Partial<Record<MarkKind, number>>>({});
 const kinds = computed(() => KINDS.filter((kind) => counts.value[kind]));
 
 /** 左下角打开的面板 */
-type Panel = 'skins' | 'flight' | 'options';
+type Panel = 'ships' | 'parts' | 'skins' | 'flight' | 'options';
 const panel = ref<Panel>();
 const openPanel = (name: Panel) => {
   panel.value = panel.value === name ? undefined : name;
@@ -166,7 +185,17 @@ const clear = () => {
   scene.value = undefined;
 };
 
-/** `keep`：换涂装时旧的先留着，新的接着用同一个视角 */
+/** 超过这么多字节的，先显示大小，点了再下载 */
+const LARGE = 20e6;
+const size = ref(0);
+/** 点过下载的船，换涂装时不再问 */
+let allowed: number | undefined;
+const download = () => {
+  allowed = ship.value;
+  void load();
+};
+
+/** `keep`：换涂装、换子系统时旧的先留着，新的接着用同一个视角 */
 const load = async (keep = false) => {
   if (!keep) clear();
   request?.abort();
@@ -188,18 +217,29 @@ const load = async (keep = false) => {
   };
   try {
     if (!ship.value) {
-      const target = await modelTarget(props.type.typeID);
+      const subject = await modelSubject(props.type.typeID);
       if (current.signal.aborted) return;
-      if (!target) throw new Error('no model');
-      ship.value = target.ship;
-      skin.value = target.skin ?? 0;
-      loadSkins(target.ship).then(
-        (found) => (skins.value = found),
-        (reason) => console.error('[model preview] cannot read the SKINs:', reason),
-      );
+      if (!subject) throw new Error('no model');
+      ships.value = subject.ships;
+      skin.value = subject.skin ?? 0;
+      board(subject.ships[0]!.id);
+    }
+    const target = {
+      ship: ship.value!,
+      skin: skin.value || undefined,
+      parts: chosen.value.join('') || undefined,
+    };
+    if (allowed !== target.ship) {
+      size.value = await modelSize(target, current.signal);
+      if (current.signal.aborted) return;
+      if (size.value > LARGE) {
+        clear();
+        state.value = 'large';
+        return;
+      }
     }
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
-      loadModel({ ship: ship.value, skin: skin.value || undefined }, current.signal),
+      loadModel(target, current.signal),
       import('../preview/ModelScene'),
       chosenSky(),
     ]);
@@ -235,6 +275,39 @@ const load = async (keep = false) => {
   }
 };
 
+/** 换成看哪艘船：它的涂装和子系统另外读 */
+const board = (id: number) => {
+  ship.value = id;
+  skins.value = [];
+  parts.value = null;
+  chosen.value = [];
+  const own =
+    <T,>(use: (found: T) => void) =>
+    (found: T) => {
+      if (ship.value === id) use(found);
+    };
+  loadSkins(id).then(
+    own((found) => (skins.value = found)),
+    (reason) => console.error('[model preview] cannot read the SKINs:', reason),
+  );
+  loadParts(id).then(
+    own((found) => {
+      parts.value = found;
+      if (found) chosen.value = found.chosen;
+    }),
+    (reason) => console.error('[model preview] cannot read the subsystems:', reason),
+  );
+};
+const chooseShip = (id: number) => {
+  if (id === ship.value) return;
+  board(id);
+  void load();
+};
+const choosePart = (slot: number, variant: number) => {
+  chosen.value = chosen.value.map((old, i) => (i === slot ? variant : old));
+  void load(Boolean(scene.value));
+};
+
 const toggle = (part: ScenePart, on: boolean) => {
   shown[part] = on;
   scene.value?.show(part, on);
@@ -247,6 +320,11 @@ watch(
   () => options.kills,
   (count) => scene.value?.setKills(count ?? 0),
 );
+
+const megabytes = (bytes: number) =>
+  new Intl.NumberFormat(langStore.getShortLocale(), { maximumFractionDigits: 0 }).format(
+    bytes / 1e6,
+  );
 
 /** 登录了用当前角色的军团和联盟；没登录、没有联盟、读不到时用默认徽标 */
 const tokenStore = useTokenStore();
@@ -285,7 +363,11 @@ watch(
   [() => props.type.typeID, host],
   ([, element]) => {
     ship.value = undefined;
+    ships.value = [];
     skins.value = [];
+    parts.value = null;
+    allowed = undefined;
+    panel.value = undefined;
     counter = new TurnCounter();
     turns.value = 0;
     if (element) void load();
@@ -317,13 +399,51 @@ onBeforeUnmount(clear);
       <p v-else-if="state === 'unsupported'" class="preview-over" role="alert">
         {{ $t('types.preview.unsupported') }}
       </p>
+      <div v-else-if="state === 'large'" class="preview-over">
+        <n-button data-test="preview-download" @click="download">
+          {{ $t('types.preview.download', { size: megabytes(size) }) }}
+        </n-button>
+      </div>
       <div v-else-if="state === 'failed'" class="preview-over" role="alert">
         <p>{{ $t('types.preview.failed', { error }) }}</p>
         <n-button size="small" @click="load()">{{ $t('types.retry') }}</n-button>
       </div>
 
       <div class="preview-hud is-left">
-        <HudPanel v-if="panel === 'skins'" class="preview-panel" data-test="preview-skins">
+        <HudPanel v-if="panel === 'ships'" class="preview-panel" data-test="preview-ships">
+          <fieldset>
+            <legend>{{ $t('types.preview.ship') }}</legend>
+            <button
+              v-for="option in ships"
+              :key="option.id"
+              type="button"
+              class="preview-skin"
+              :class="{ on: option.id === ship }"
+              :aria-pressed="option.id === ship"
+              @click="chooseShip(option.id)"
+            >
+              {{ pickLocale(option.name, langStore.getNameLang()) }}
+            </button>
+          </fieldset>
+        </HudPanel>
+        <HudPanel
+          v-else-if="panel === 'parts'"
+          class="preview-panel preview-parts"
+          data-test="preview-parts"
+        >
+          <label v-for="(slot, i) in partOptions" :key="i">
+            {{ slot.label }}
+            <n-select
+              :value="chosen[i]"
+              :options="slot.options"
+              size="small"
+              filterable
+              :filter="filterByName"
+              @update:value="choosePart(i, $event)"
+            />
+          </label>
+        </HudPanel>
+        <HudPanel v-else-if="panel === 'skins'" class="preview-panel" data-test="preview-skins">
           <fieldset>
             <legend>{{ $t('types.preview.skin') }}</legend>
             <button
@@ -407,6 +527,24 @@ onBeforeUnmount(clear);
           </fieldset>
         </HudPanel>
         <div class="preview-buttons">
+          <HudButton
+            v-if="ships.length > 1"
+            :icon="Ship"
+            :label="$t('types.preview.ship')"
+            :on="panel === 'ships'"
+            :expanded="panel === 'ships'"
+            data-test="preview-open-ships"
+            @click="openPanel('ships')"
+          />
+          <HudButton
+            v-if="parts"
+            :icon="Puzzle"
+            :label="$t('types.preview.parts')"
+            :on="panel === 'parts'"
+            :expanded="panel === 'parts'"
+            data-test="preview-open-parts"
+            @click="openPanel('parts')"
+          />
           <HudButton
             v-if="skins.length > 0"
             :icon="Palette"
@@ -575,6 +713,13 @@ onBeforeUnmount(clear);
   .preview-panel {
     max-height: max(45cqh, min(170px, 100cqh - 32px - var(--s2) * 3));
   }
+}
+
+.preview-parts {
+  display: grid;
+  gap: var(--s2);
+  width: 260px;
+  font-size: var(--t-sm);
 }
 
 .preview-row {

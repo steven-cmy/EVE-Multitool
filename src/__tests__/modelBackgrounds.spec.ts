@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { backdropOf, previewNebula } from '../../scripts/model-preview/backdrop.mjs';
+import { backdropOf, previewSky } from '../../scripts/model-preview/backdrop.mjs';
 import { buildSkies } from '../../scripts/model-preview/skies.mjs';
 
 describe('3D 预览的默认背景', () => {
@@ -8,8 +8,10 @@ describe('3D 预览的默认背景', () => {
     const scene = (resourcePath: string) => ({
       backgroundEffect: { resources: [{ name: 'NebulaMap', resourcePath }] },
     });
-    expect(previewNebula(scene('res:/dx9/scene/universe/m01_cube.dds'))).toBe('m01');
-    expect(previewNebula({})).toBeUndefined();
+    expect(previewSky(scene('res:/dx9/scene/universe/m01_cube.dds'))).toBe(
+      'res:/dx9/scene/universe/m01_cube_lowdetail.dds',
+    );
+    expect(previewSky({})).toBeUndefined();
   });
 
   it('信息窗口的徽标和光换算成视线方向；没有徽标的只有光', () => {

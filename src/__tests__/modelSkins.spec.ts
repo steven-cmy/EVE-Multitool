@@ -11,23 +11,24 @@ const faction = {
   },
 };
 
+const tables = {
+  skins: [
+    { skinID: 1, skinMaterialID: 10, types: [587, 588], visibleTranquility: true },
+    { skinID: 2, skinMaterialID: 10, types: [587], visibleTranquility: false },
+    { skinID: 3, skinMaterialID: 10, types: [588], visibleTranquility: true },
+  ],
+  skinLicenses: [
+    { licenseTypeID: 100, skinID: 1 },
+    { licenseTypeID: 101, skinID: 1 },
+    { licenseTypeID: 102, skinID: 3 },
+  ],
+  skinMaterials: [{ skinMaterialID: 10, materialSetID: 20, displayName: { zh: '克鲁夏' } }],
+  graphicMaterialSets: [
+    { materialSetID: 20, sofFactionName: 'krusual', material1: 'm1', sofPatternName: 'stripes' },
+  ],
+};
+
 describe('涂装数据', () => {
-  const tables = {
-    skins: [
-      { skinID: 1, skinMaterialID: 10, types: [587, 588], visibleTranquility: true },
-      { skinID: 2, skinMaterialID: 10, types: [587], visibleTranquility: false },
-      { skinID: 3, skinMaterialID: 10, types: [588], visibleTranquility: true },
-    ],
-    skinLicenses: [
-      { licenseTypeID: 100, skinID: 1 },
-      { licenseTypeID: 101, skinID: 1 },
-      { licenseTypeID: 102, skinID: 3 },
-    ],
-    skinMaterials: [{ skinMaterialID: 10, materialSetID: 20, displayName: { zh: '克鲁夏' } }],
-    graphicMaterialSets: [
-      { materialSetID: 20, sofFactionName: 'krusual', material1: 'm1', sofPatternName: 'stripes' },
-    ],
-  };
   const { skins, licenses } = buildSkins(tables, [587]);
 
   it('只收有模型的船、宁静服务器上看得到的涂装', () => {
@@ -44,7 +45,14 @@ describe('涂装数据', () => {
   });
 
   it('同一款涂装的几种许可证都认', () => {
-    expect(licenses).toEqual({ 100: { ship: 587, skin: 1 }, 101: { ship: 587, skin: 1 } });
+    expect(licenses).toEqual({ 100: { ships: [587], skin: 1 }, 101: { ships: [587], skin: 1 } });
+  });
+});
+
+describe('一款涂装适用几艘船', () => {
+  it('有模型的船都列出来', () => {
+    const { licenses } = buildSkins(tables, [587, 588]);
+    expect(licenses[100]).toEqual({ ships: [587, 588], skin: 1 });
   });
 });
 
@@ -93,7 +101,11 @@ describe('涂装的图案', () => {
   };
   const materials = { p1: { parameters: [{ name: 'Gloss', value: [0.7] }] } };
   const build = (scene: object) =>
-    buildRecipe(hull, faction, materials, { nebula: 'm02', generic, ...scene });
+    buildRecipe(hull, faction, materials, {
+      sky: 'res:/dx9/scene/universe/m02_cube_lowdetail.dds',
+      generic,
+      ...scene,
+    });
 
   it('按船体各自的位置投两层；玻璃不画图案', () => {
     const recipe = build({ look, pattern });

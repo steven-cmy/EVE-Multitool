@@ -54,6 +54,8 @@ import { EffectGroup, Lamps } from './effects';
 import { engineGroup } from './engines';
 import {
   decalMaterial,
+  energyMaterial,
+  glowMaterial,
   hologramUniforms,
   hullMaterial,
   killmarkMaterial,
@@ -455,13 +457,18 @@ export class ModelScene {
       }
       materials.push(hullMaterial(area, recipe.pattern, lookup, lamps));
     }
+    for (const area of recipe.energy) {
+      for (const range of recipe.geometry.areas.slice(area.index, area.index + area.count)) {
+        hull.addGroup(range.start * 3, range.count * 3, materials.length);
+      }
+      materials.push(energyMaterial(area, lookup, this.time));
+    }
     this.hull = solid(hull, materials);
     this.scene.add(this.hull);
     // 没变形的船体，只用来看徽标朝哪边
     const ship = new Mesh(hull, materials);
 
     const hologram = hologramUniforms(recipe.hologram, lookup, this.time, this.still);
-    const base = recipe.areas[0]!;
     for (const decal of recipe.decals) {
       const geometry = share(new BufferAttribute(Uint32Array.from(decal.indices), 1));
       if (decal.kind === 'killmark') {
@@ -469,7 +476,16 @@ export class ModelScene {
           solid(geometry, killmarkMaterial(decal, lookup, this.kills, mark)),
         );
       } else {
-        const mesh = solid(geometry, decalMaterial(decal, base, lookup, lamps));
+        const base =
+          recipe.areas.find(
+            ({ index, count }) => decal.area >= index && decal.area < index + count,
+          ) ?? recipe.areas[0]!;
+        const mesh = solid(
+          geometry,
+          decal.kind === 'glow'
+            ? glowMaterial(decal, lookup)
+            : decalMaterial(decal, base, lookup, lamps),
+        );
         mesh.renderOrder = 1;
         this.scene.add(mesh);
       }
@@ -913,14 +929,26 @@ export class ModelScene {
   };
 
   private homeView(): Spherical {
-    const half = MathUtils.degToRad(FOV / 2);
-    // 窄画面按宽度留边
-    const narrow = Math.min(1, this.camera.aspect);
-    return new Spherical(
-      (this.bounds.radius / Math.sin(half) / narrow) * 0.68,
+    const view = new Spherical(
+      1,
       MathUtils.degToRad(90 - HOME.elevation),
       MathUtils.degToRad(HOME.azimuth),
     );
+    // 从这个方向看，整艘船都放得进画面的最近距离，四周留一点边
+    const ahead = new Vector3().setFromSpherical(view);
+    const right = new Vector3(0, 1, 0).cross(ahead).normalize();
+    const up = ahead.clone().cross(right);
+    const tall = Math.tan(MathUtils.degToRad(FOV / 2)) * 0.8;
+    const wide = tall * this.camera.aspect;
+    const at = new Vector3();
+    const { position } = this.hull.geometry.attributes;
+    const step = Math.ceil(position!.count / 20000);
+    for (let i = 0; i < position!.count; i += step) {
+      at.fromBufferAttribute(position as BufferAttribute, i).sub(this.bounds.center);
+      const need = Math.max(Math.abs(at.dot(up)) / tall, Math.abs(at.dot(right)) / wide);
+      view.radius = Math.max(view.radius, need + at.dot(ahead));
+    }
+    return view;
   }
 
   private place(view: Spherical, target: Vector3): void {

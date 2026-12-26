@@ -101,6 +101,8 @@
     },
     "preview": {
       "label": "{name} 的 3D 模型：左键拖动旋转，右键拖动平移，滚轮缩放，点击船体移动视点，双击复位",
+      "ship": "舰船",
+      "parts": "子系统",
       "skin": "涂装",
       "noSkin": "原版",
       "killmark": "击杀标记",
@@ -127,7 +129,8 @@
         "still": "静止",
         "moving": "航行",
         "warp": "跃迁"
-      }
+      },
+      "download": "下载 3D 模型（{size} MB）"
     },
     "usage": {
       "empty": "没有找到相关物品。",

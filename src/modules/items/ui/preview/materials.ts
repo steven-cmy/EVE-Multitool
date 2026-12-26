@@ -16,11 +16,13 @@ import {
   Quaternion,
   ShaderMaterial,
   type Texture,
+  Vector2,
   Vector3,
   Vector4,
 } from 'three';
 import type { LampUniforms } from './effects';
 import type {
+  EnergyArea,
   Hologram,
   HullArea,
   HullDecal,
@@ -240,6 +242,12 @@ const patternUniforms = (area: HullArea, layers: PatternLayer[], texture: Textur
 const SAIL_SHINE = 9;
 
 const HULL_SURFACE = /* glsl */ `
+#ifdef CLIP
+if (texture2D(tMask, vHullUv).r < 0.5) discard;
+#endif
+#ifdef GLASS
+diffuseColor.a = texture2D(tMask, vHullUv).r;
+#endif
 float zone = texture2D(tMaterial, vHullUv).r * 3.0;
 vec4 share = max(vec4(0.0), 1.0 - abs(zone - vec4(0.0, 1.0, 2.0, 3.0)));
 vec3 diffuses[4] = uDiffuse;
@@ -287,13 +295,19 @@ export function hullMaterial(
 ): MeshStandardMaterial {
   const map = (name: TextureName) => ({ value: texture(area.textures[name]) ?? blank(name) });
   // 玻璃和帆板是单层面片
-  const thin = area.type === 'Glass' || area.type === 'Sails';
+  const thin = area.type === 'Glass' || area.type === 'Sails' || area.surface !== undefined;
   const material = new MeshStandardMaterial(thin ? { side: DoubleSide } : {});
+  if (area.surface === 'glass') Object.assign(material, { transparent: true, depthWrite: false });
   const patterned = area.patterned && pattern.length > 0;
   // three.js 按 defines 区分编译结果，有图案和没图案的不会混用
   if (patterned) material.defines = { ...material.defines, PATTERNED: '' };
   const sails = area.type === 'Sails' && texture(area.textures.sailsDetail);
   if (sails) material.defines = { ...material.defines, SAILS: '' };
+  // 镂空和透明的程度在 paintMask 贴图里（通用配方的 transparencyTextureName）
+  const mask = area.surface && texture(area.textures.paintMask);
+  if (mask) {
+    material.defines = { ...material.defines, [area.surface === 'clip' ? 'CLIP' : 'GLASS']: '' };
+  }
   patch(
     material,
     {
@@ -312,6 +326,7 @@ export function hullMaterial(
       uFresnel: { value: area.materials.map((m) => vec(m.fresnel)) },
       uDust: { value: area.materials.map((m) => vec(m.dust)) },
       uGloss: { value: new Vector4(...area.materials.map((m) => m.gloss)) },
+      ...(mask && { tMask: { value: mask } }),
       uGlow: { value: vec(area.glow).multiplyScalar(area.heat ? 0.45 : 0.3) },
       ...(patterned && patternUniforms(area, pattern, texture)),
     },
@@ -321,6 +336,7 @@ uniform sampler2D tAlbedo, tDirt, tGlow, tMaterial, tRoughness;
 uniform vec3 uDiffuse[4], uFresnel[4], uDust[4], uGlow;
 uniform vec4 uGloss;
 ${sails ? 'uniform sampler2D tSails;\nuniform vec4 uSails;' : ''}
+${mask ? 'uniform sampler2D tMask;' : ''}
 ${patterned ? PATTERN_HEAD : ''}`,
       surface: HULL_SURFACE,
       glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow;',
@@ -392,6 +408,110 @@ surfaceRoughness = clamp(texture2D(tRoughness, at).r, 0.12, 1.0);
   );
   return material;
 }
+
+/** 盒子里只发光、不受光的贴花：跑道灯、灯带 */
+const boxVertex = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+${BOX_VERTEX.head}
+void main() {
+  ${BOX_VERTEX.body}
+  #include <skinbase_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
+}`;
+
+export const glowMaterial = (decal: HullDecal, texture: TextureLookup): ShaderMaterial =>
+  new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    uniforms: {
+      uColor: { value: vec(decal.glow ?? [1, 1, 1]) },
+      tGlow: { value: texture(decal.textures.glow) ?? blank('glow') },
+      tAlpha: { value: texture(decal.textures.transparency) ?? blank('transparency') },
+      uToBox: toBox(decal),
+    },
+    vertexShader: boxVertex,
+    fragmentShader: /* glsl */ `
+uniform vec3 uColor;
+uniform sampler2D tGlow, tAlpha;
+${BOX_FRAGMENT}
+void main() {
+  if (outsideBox()) discard;
+  vec2 at = boxUv();
+  float ink = texture2D(tAlpha, at).r;
+  gl_FragColor = vec4(texture2D(tGlow, at).r * uColor * ink, ink);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+
+/** 护盾、电弧：两层贴图各自移动，乘在一起；着色器没有公开，按参数名近似 */
+export const energyMaterial = (
+  { textures, color, fresnel, layers }: EnergyArea,
+  texture: TextureLookup,
+  time: { value: number },
+): ShaderMaterial => {
+  const two = (read: (layer: EnergyArea['layers'][number]) => [number, number]) => ({
+    value: layers.map((layer) => new Vector2(...read(layer))),
+  });
+  const map = (path?: string) => ({ value: texture(path) ?? blank('transparency') });
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+    uniforms: {
+      tLayer1: map(textures.layer1),
+      tLayer2: map(textures.layer2),
+      tMask: map(textures.layerMask),
+      uScale: two((layer) => layer.scale),
+      uScroll: two((layer) => layer.scroll),
+      uColor: { value: vec(color) },
+      uFresnel: { value: new Vector2(...fresnel) },
+      uTime: time,
+    },
+    vertexShader: /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+varying vec2 vUv;
+varying vec3 vNormalDir, vToEye;
+void main() {
+  vUv = uv;
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 view = modelViewMatrix * vec4(transformed, 1.0);
+  vNormalDir = normalMatrix * objectNormal;
+  vToEye = -view.xyz;
+  gl_Position = projectionMatrix * view;
+}`,
+    fragmentShader: /* glsl */ `
+uniform sampler2D tLayer1, tLayer2, tMask;
+uniform vec2 uScale[2], uScroll[2], uFresnel;
+uniform vec3 uColor;
+uniform float uTime;
+varying vec2 vUv;
+varying vec3 vNormalDir, vToEye;
+void main() {
+  vec3 one = texture2D(tLayer1, vUv * uScale[0] + fract(uScroll[0] * uTime)).rgb;
+  vec3 two = texture2D(tLayer2, vUv * uScale[1] + fract(uScroll[1] * uTime)).rgb;
+  float slant = 1.0 - abs(dot(normalize(vNormalDir), normalize(vToEye)));
+  float edge = min(1.0, uFresnel.x + pow(slant, max(uFresnel.y, 0.01)));
+  vec3 light = one * two * texture2D(tMask, vUv).rgb * uColor * edge * 2.0;
+  gl_FragColor = vec4(light, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+};
 
 /** 航行灯：按配方闪烁。平时是最小尺寸，每次闪 0.2 秒：前 0.05 秒升到最大，再落回 */
 export const lightMaterial = (time: { value: number }): ShaderMaterial =>
@@ -531,17 +651,7 @@ export function killmarkMaterial(
       tMark: { value: texture(decal.textures.transparency) ?? blank('transparency') },
       uToBox: toBox(decal),
     },
-    vertexShader: /* glsl */ `
-#include <common>
-#include <skinning_pars_vertex>
-${BOX_VERTEX.head}
-void main() {
-  ${BOX_VERTEX.body}
-  #include <skinbase_vertex>
-  #include <begin_vertex>
-  #include <skinning_vertex>
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0);
-}`,
+    vertexShader: boxVertex,
     fragmentShader: /* glsl */ `
 uniform vec3 uColor;
 uniform float uKills, uBoost;

@@ -18,10 +18,10 @@ const TIMEOUT_MS = 60_000;
 export function parseResourceIndex(text) {
   const index = new Map();
   for (const line of text.split('\n')) {
-    const [name, file, , size] = line.trim().split(',');
+    const [name, file, , size, packed] = line.trim().split(',');
     // 下载路径要拼进网址和本机目录，只认“两位目录/哈希名”
     if (name && /^[0-9a-f]{2}\/[0-9a-z_]+$/i.test(file ?? '')) {
-      index.set(name.toLowerCase(), { file, size: Number(size) || 0 });
+      index.set(name.toLowerCase(), { file, size: Number(size) || 0, packed: Number(packed) || 0 });
     }
   }
   return index;
@@ -99,6 +99,14 @@ export function createResources(cacheDir) {
     /** 清单里有没有这个文件 */
     async has(name) {
       return (await getIndex()).has(name.toLowerCase());
+    },
+    /** 下载这些文件一共要多少字节（传输时是压缩的） */
+    async size(names) {
+      const known = await getIndex();
+      const files = new Map(
+        names.map((name) => known.get(name.toLowerCase())).map((entry) => [entry?.file, entry]),
+      );
+      return [...files.values()].reduce((sum, entry) => sum + (entry?.packed ?? 0), 0);
     },
     /** 清单里的全部路径，小写 */
     async list() {

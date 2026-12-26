@@ -30,6 +30,8 @@ export interface HullArea {
   index: number;
   count: number;
   type: string;
+  /** 不写的是不透明的；`clip` 有镂空，`glass` 半透明 */
+  surface?: 'clip' | 'glass';
   heat: boolean;
   materials: SurfaceMaterial[];
   /** 涂装图案会不会画在这个分区上 */
@@ -64,15 +66,28 @@ export interface ModelSkin {
   name: Localized;
 }
 
+/** 护盾、电弧这类只发光的分区 */
+export interface EnergyArea {
+  index: number;
+  count: number;
+  textures: Partial<Record<'layer1' | 'layer2' | 'layerMask', string>>;
+  color: Vec3;
+  /** 正对着看时的亮度，和越斜越亮的次方 */
+  fresnel: [number, number];
+  layers: { scale: [number, number]; scroll: [number, number] }[];
+}
+
 export interface HullDecal extends Placement {
   name: string;
   /** 跟着哪根骨骼动，`ModelRig.bindings` 里的编号；位置都是船体没变形时的 */
   bone: number;
-  kind: 'killmark' | 'logo' | 'marking';
+  kind: 'killmark' | 'logo' | 'marking' | 'glow';
+  /** 贴在哪个分区上 */
+  area: number;
   textures: TexturePaths;
   /** 贴在船体的哪些三角形上 */
   indices: number[];
-  /** 击杀标记的颜色 */
+  /** 击杀标记和发光贴花的颜色 */
   glow?: Vec3;
 }
 
@@ -262,6 +277,7 @@ export interface ModelSky {
 export interface ModelRecipe {
   geometry: { vertices: number; indices: number; areas: { start: number; count: number }[] };
   areas: HullArea[];
+  energy: EnergyArea[];
   pattern: PatternLayer[];
   decals: HullDecal[];
   lights: HullLight[];
@@ -297,31 +313,66 @@ const request = async (url: string, signal?: AbortSignal): Promise<Response> => 
   return response;
 };
 
-/** 预览哪艘船；涂装许可证还带着涂装 */
+/** 预览哪件物品 */
 export interface ModelTarget {
   ship: number;
+  skin?: number;
+  /** 三级战略巡洋舰四个子系统位各用第几种外形，例如 `3122` */
+  parts?: string;
+}
+
+/** 物品页预览什么。涂装许可证带着涂装；适用几艘船的，`ships` 是全部能选的 */
+export interface ModelSubject {
+  ships: { id: number; name?: Localized }[];
   skin?: number;
 }
 
 interface ModelList {
-  ships: number[];
-  licenses: Record<number, ModelTarget>;
+  models: number[];
+  licenses: Record<number, { ships: number[]; skin: number }>;
+  names: Record<number, Localized>;
+}
+
+/** 三级战略巡洋舰能选的子系统 */
+export interface ModelParts {
+  slots: { name: Localized; options: { id: number; variant: number; name: Localized }[] }[];
+  /** 默认模型用的 */
+  chosen: number[];
 }
 
 let list: Promise<ModelList> | undefined;
 
 /** 这个物品预览什么；没有预览、读不到清单时是 undefined */
-export const modelTarget = async (typeID: number): Promise<ModelTarget | undefined> => {
+export const modelSubject = async (typeID: number): Promise<ModelSubject | undefined> => {
   list ??= request(`${BASE}/types.json`)
     .then((response) => response.json() as Promise<ModelList>)
     .catch((error) => {
       console.warn('[model preview] cannot read the model list:', error);
       list = undefined;
-      return { ships: [], licenses: {} };
+      return { models: [], licenses: {}, names: {} };
     });
-  const { ships, licenses } = await list;
-  return ships.includes(typeID) ? { ship: typeID } : licenses[typeID];
+  const { models, licenses, names } = await list;
+  if (models.includes(typeID)) return { ships: [{ id: typeID }] };
+  const license = licenses[typeID];
+  return license && { ...license, ships: license.ships.map((id) => ({ id, name: names[id] })) };
 };
+
+const query = ({ skin, parts }: ModelTarget): string => {
+  const chosen = new URLSearchParams();
+  if (skin) chosen.set('skin', String(skin));
+  if (parts) chosen.set('parts', parts);
+  return chosen.size > 0 ? `?${chosen}` : '';
+};
+
+/** 要下载多少字节 */
+export const modelSize = async (target: ModelTarget, signal?: AbortSignal): Promise<number> =>
+  (
+    await request(`${BASE}/${target.ship}/size.json${query(target)}`, signal)
+  ).json() as Promise<number>;
+
+/** 不是三级战略巡洋舰的没有 */
+export const loadParts = async (ship: number): Promise<ModelParts | null> =>
+  (await request(`${BASE}/${ship}/parts.json`)).json() as Promise<ModelParts | null>;
 
 export const loadSkins = async (ship: number): Promise<ModelSkin[]> =>
   (await request(`${BASE}/${ship}/skins.json`)).json() as Promise<ModelSkin[]>;
@@ -343,7 +394,7 @@ const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] =>
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe): string[] => [
   ...new Set([
-    ...[...recipe.areas, ...recipe.decals].flatMap(
+    ...[...recipe.areas, ...recipe.energy, ...recipe.decals].flatMap(
       (part) => Object.values(part.textures) as string[],
     ),
     ...recipe.pattern.map((layer) => layer.texture),
@@ -364,16 +415,13 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
   ]),
 ];
 
-export const loadModel = async (
-  { ship, skin }: ModelTarget,
-  signal?: AbortSignal,
-): Promise<ModelData> => {
+export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Promise<ModelData> => {
   // 两个请求一起发，服务器只解码一次
   const [recipe, geometry] = await Promise.all([
-    request(`${BASE}/${ship}.json${skin ? `?skin=${skin}` : ''}`, signal).then(
+    request(`${BASE}/${target.ship}.json${query(target)}`, signal).then(
       (r) => r.json() as Promise<ModelRecipe>,
     ),
-    request(`${BASE}/${ship}.bin`, signal).then((r) => r.arrayBuffer()),
+    request(`${BASE}/${target.ship}.bin${query(target)}`, signal).then((r) => r.arrayBuffer()),
   ]);
   const textures = new Map(
     await Promise.all(

@@ -15,7 +15,7 @@ const previewTabs: TypeTabDef[] = import.meta.env.DEV
         order: 5,
         component: () => import('./ui/tabs/PreviewTab.vue'),
         supported: async (ctx) =>
-          Boolean(await (await import('./ui/preview/modelApi')).modelTarget(ctx.type.typeID)),
+          Boolean(await (await import('./ui/preview/modelApi')).modelSubject(ctx.type.typeID)),
       },
     ]
   : [];

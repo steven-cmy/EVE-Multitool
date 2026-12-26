@@ -4,8 +4,13 @@
  * 配方文件里等于默认值的字段会省略，所以取值时都要补默认值（默认值见 CarbonEngineJS 的 SOF 数据类）。
  */
 
-/** 配方里的贴花用途。破洞、柱面和自发光的贴花还没做，先不取 */
-const DECAL_KIND = { 0: 'marking', 1: 'killmark', 6: 'logo' };
+/** 配方里的贴花用途。破洞和柱面的贴花还没做，先不取 */
+const DECAL_KIND = { 0: 'marking', 1: 'killmark', 5: 'glow', 6: 'logo' };
+
+/** 船体的几种分区。`clip` 是贴图上有镂空的，`glass` 是半透明的 */
+const SURFACES = { opaqueAreas: undefined, decalAreas: 'clip', transparentAreas: 'glass' };
+/** 分区的编号按这几种一起数 */
+const AREA_SETS = [...Object.keys(SURFACES), 'additiveAreas', 'distortionAreas'];
 
 /** 徽标位的用途：0 联盟徽标，1 军团徽标，其余是空间站广告牌之类 */
 const BANNER_KIND = { 0: 'alliance', 1: 'corporation' };
@@ -68,13 +73,98 @@ const COLOR_TYPES = [
   'TertiarySpotlight',
 ];
 
+const add = (a, b) => [0, 1, 2].map((i) => (a?.[i] ?? 0) + b[i]);
+
+/** 配方里一组组的东西，和每组的清单叫什么 */
+const PLACED_SETS = {
+  decalSets: 'items',
+  spriteSets: 'items',
+  spriteLineSets: 'items',
+  planeSets: 'items',
+  hazeSets: 'items',
+  lightSets: 'items',
+  spotlightSets: 'items',
+  bannerSets: 'banners',
+  locatorSets: 'locators',
+};
+
+/** 移动一件东西：有的写位置，有的写整个变换 */
+const move = (item, by) =>
+  item.transform
+    ? {
+        ...item,
+        transform: item.transform.map((v, i) => v + (i >= 12 && i < 15 ? by[i - 12] : 0)),
+      }
+    : { ...item, position: add(item.position, by) };
+
+/**
+ * 三级战略巡洋舰：四个子系统的配方接成一份。下一个子系统接在上一个的 next_subsystem 处，
+ * 分区编号接着往下数；附带的特效只用第一个子系统的。规则对照 carbonengine/trinity 的 EveSOF（MIT）。
+ * 贴花记下是第几个子系统的（`part`），它贴的面要换成拼好的模型里的编号；`offsets` 是各子系统的位置。
+ */
+export function mergeHulls(hulls) {
+  const merged = { ...hulls[0], booster: { items: [] } };
+  for (const name of [...AREA_SETS, ...Object.keys(PLACED_SETS)]) merged[name] = [];
+  const offsets = [];
+  let offset = [0, 0, 0];
+  let areas = 0;
+  hulls.forEach((hull, part) => {
+    offsets.push(offset);
+    for (const name of AREA_SETS) {
+      const list = hull[name] ?? [];
+      merged[name].push(...list.map((area) => ({ ...area, index: (area.index ?? 0) + areas })));
+    }
+    for (const [name, list] of Object.entries(PLACED_SETS)) {
+      merged[name].push(
+        ...(hull[name] ?? []).map((set) => ({
+          ...set,
+          [list]: (set[list] ?? []).map((item) => ({
+            ...move(item, offset),
+            part,
+            // 贴花在哪个分区上
+            ...(name === 'decalSets' && { meshIndex: (item.meshIndex ?? 0) + areas }),
+          })),
+        })),
+      );
+    }
+    merged.booster.items.push(...(hull.booster?.items ?? []).map((item) => move(item, offset)));
+    areas += AREA_SETS.reduce((sum, name) => sum + (hull[name]?.length ?? 0), 0);
+    const next = (hull.locatorSets ?? []).find((set) => set.name === 'next_subsystem');
+    if (next?.locators?.[0]) offset = add(next.locators[0].position, offset);
+  });
+  // 几个子系统有同名的位置组时合成一组
+  const byName = new Map();
+  for (const set of merged.locatorSets) {
+    const same = byName.get(set.name);
+    if (same) same.locators.push(...set.locators);
+    else byName.set(set.name, set);
+  }
+  merged.locatorSets = [...byName.values()];
+  // .../asc1/asc1_t3_s1v3/asc1_t3_s1v3.gr2 → .../asc1/asc1_t3_all/asc1_t3_3122.gr2
+  const variants = hulls.map((hull) => hull.name.slice(-1)).join('');
+  merged.geometryResFilePath = hulls[0].geometryResFilePath.replace(
+    /_s\dv\d\/([^/]*)_s\dv\d\.gr2$/i,
+    `_all/$1_${variants}.gr2`,
+  );
+  return { hull: merged, offsets };
+}
+
+/** 三级战略巡洋舰的默认模型用的是哪四种子系统，看它的贴图 */
+export const defaultParts = (hull) =>
+  [1, 2, 3, 4].map((slot) => {
+    const paths = (hull.opaqueAreas ?? []).flatMap((area) => area.textures ?? []);
+    const found = paths
+      .map(({ resFilePath }) => new RegExp(`_s${slot}v(\\d)_`, 'i').exec(resFilePath)?.[1])
+      .find(Boolean);
+    return Number(found ?? 1);
+  });
+
 export const rgb = (value) => [value?.[0] ?? 0, value?.[1] ?? 0, value?.[2] ?? 0];
 
 export const colorNamed = (faction, name) => rgb(faction.colorSet?.[name]);
 
 export const colorOf = (faction, type) => colorNamed(faction, COLOR_TYPES[type ?? 0]);
 
-/** 引擎喷口和尾焰。喷口的位置、大小在船体配方里，颜色在种族配方里 */
 /** 一层火焰：颜色，和噪声的速度、频率、喷口处与末端的幅度 */
 const plumeOf = (shape, first) => {
   const four = (value) => Array.from(value ?? [0, 0, 0, 0]);
@@ -88,6 +178,7 @@ const plumeOf = (shape, first) => {
   };
 };
 
+/** 引擎喷口和尾焰。喷口的位置、大小在船体配方里，颜色在种族配方里 */
 function enginesOf(hull, race) {
   const booster = race?.booster;
   const nozzles = hull.booster?.items ?? [];
@@ -178,7 +269,9 @@ export function areaMaterials(faction, area, look) {
   return [0, 1, 2, 3].map((n) => {
     const blocked = ((area.blockedMaterials ?? 0) >> n) & 1;
     const name = `material${n + 1}`;
-    return (blocked ? undefined : look?.materials[n]) ?? own[name] ?? base[name];
+    const chosen = (blocked ? undefined : look?.materials[n]) ?? own[name] ?? base[name];
+    // 有的配方用 None 表示这一种没有用到
+    return chosen === 'None' ? undefined : chosen;
   });
 }
 
@@ -236,11 +329,32 @@ export function materialValues(material) {
 
 /** 这艘船用到的全部材质名称 */
 export function materialNames(hull, faction, look) {
-  const names = (hull.opaqueAreas ?? []).flatMap((area) => areaMaterials(faction, area, look));
+  const areas = Object.keys(SURFACES).flatMap((set) => hull[set] ?? []);
+  const names = areas.flatMap((area) => areaMaterials(faction, area, look));
   return [...new Set([...names, ...patternMaterials(faction, look)].filter(Boolean))];
 }
 
+/** 配方里写在一件东西上的参数 */
+const parameterOf = (item, name) =>
+  (item.parameters ?? []).find((entry) => entry.name === name)?.value;
+
 const logoTextures = (decal) => Object.keys(decal.textures).length > 0;
+
+/** 护盾、电弧这类只发光的分区：两层移动的贴图 */
+const energyOf = (area) => {
+  const [low, power] = parameterOf(area, 'FresnelFactors') ?? [0, 1];
+  return {
+    index: area.index ?? 0,
+    count: area.count ?? 1,
+    textures: texturesOf(area.textures),
+    color: rgb(parameterOf(area, 'BaseColor') ?? [1, 1, 1]),
+    fresnel: [low, power],
+    layers: [1, 2].map((n) => ({
+      scale: (parameterOf(area, `Layer${n}Transform`) ?? [1, 1]).slice(0, 2),
+      scroll: (parameterOf(area, `Layer${n}Scroll`) ?? [0, 0]).slice(0, 2),
+    })),
+  };
+};
 
 /** 贴花所贴的面：每级精细度一份，取和船体模型同一级（最高一级）的 */
 const decalIndices = (decal) => {
@@ -252,9 +366,9 @@ const decalIndices = (decal) => {
  * @param hull 船体配方
  * @param faction 势力配方
  * @param materials 材质名称 → 材质配方
- * @param scene 种族配方、星云名称、通用配方；换了涂装时还有涂装和它的图案配方
+ * @param scene 种族配方、星云贴图、通用配方；换了涂装时还有涂装和它的图案配方
  */
-export function buildRecipe(hull, faction, materials, { race, nebula, generic, look, pattern }) {
+export function buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern }) {
   const groups = visibleGroups(faction);
   const layers = patternOf(hull, faction, materials, look, pattern);
   // 玻璃、帆板的着色器不接图案
@@ -274,6 +388,7 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
       const logo = faction.logoSet?.[decal.logoType === 1 ? 'Secondary' : 'Primary'];
       return {
         name: decal.name ?? '',
+        area: decal.meshIndex ?? 0,
         bone: decal.boneIndex ?? 0,
         kind,
         position: decal.position ?? [0, 0, 0],
@@ -281,7 +396,13 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
         scaling: decal.scaling ?? [1, 1, 1],
         textures: texturesOf(kind === 'logo' ? logo?.textures : decal.textures),
         indices: decalIndices(decal),
+        ...(decal.part !== undefined && { part: decal.part }),
         ...(kind === 'killmark' && { glow: colorOf(faction, decal.glowColorType) }),
+        ...(kind === 'glow' && {
+          glow: rgb(
+            parameterOf(decal, 'DecalGlowColor') ?? colorOf(faction, decal.glowColorType),
+          ).map((v) => v * (parameterOf(decal, 'DecalIntensityData')?.[0] ?? 1)),
+        }),
       };
     })
     // 有的涂装没有势力徽标
@@ -289,21 +410,30 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
 
   return {
     geometry: hull.geometryResFilePath,
-    areas: (hull.opaqueAreas ?? []).map((area) => ({
-      index: area.index ?? 0,
-      count: area.count ?? 1,
-      type: AREA_TYPES[area.areaType ?? 0] ?? 'Primary',
-      heat: /heat/i.test(area.shader ?? ''),
-      patterned: patterned.has(area.shader),
-      materials: areaMaterials(faction, area, look).map((name) => materialValues(materials[name])),
-      glow: colorOf(
-        faction,
-        faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]]?.colorType ??
-          // 主分区没写颜色编号时用船体色
-          (area.areaType ? 0 : COLOR_TYPES.indexOf('Hull')),
-      ),
-      textures: texturesOf(area.textures),
-    })),
+    areas: Object.entries(SURFACES).flatMap(([set, surface]) =>
+      (hull[set] ?? []).map((area) => ({
+        ...(surface && { surface }),
+        index: area.index ?? 0,
+        count: area.count ?? 1,
+        type: AREA_TYPES[area.areaType ?? 0] ?? 'Primary',
+        heat: /heat/i.test(area.shader ?? ''),
+        patterned: patterned.has(area.shader),
+        materials: areaMaterials(faction, area, look).map((name) =>
+          materialValues(materials[name]),
+        ),
+        glow: colorOf(
+          faction,
+          faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]]?.colorType ??
+            // 主分区没写颜色编号时用船体色
+            (area.areaType ? 0 : COLOR_TYPES.indexOf('Hull')),
+        ),
+        ...(parameterOf(area, 'SailsDetailData') && {
+          sails: parameterOf(area, 'SailsDetailData'),
+        }),
+        textures: texturesOf(area.textures),
+      })),
+    ),
+    energy: (hull.additiveAreas ?? []).map(energyOf),
     pattern: layers,
     decals,
     lights: shown(hull.spriteSets)
@@ -319,7 +449,7 @@ export function buildRecipe(hull, faction, materials, { race, nebula, generic, l
       })),
     engines: enginesOf(hull, race),
     // 完整的一张 25 MB，用 1.5 MB 的低清版
-    sky: `res:/dx9/scene/universe/${nebula}_cube_lowdetail.dds`,
+    sky,
     logos: { corporation: generic.resPathDefaultCorp, alliance: generic.resPathDefaultAlliance },
     hologram: hologramOf(generic.bannerShader),
     banners: shown(hull.bannerSets)
