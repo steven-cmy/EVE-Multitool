@@ -10,6 +10,7 @@ import {
   CompressedTexture,
   type CompressedPixelFormat,
   type CubeTexture,
+  Data3DTexture,
   DataTexture,
   DirectionalLight,
   Group,
@@ -50,7 +51,7 @@ import { attachMapPointer } from '@/shared/orbit/pointer';
 import { Backdrop } from './backdrop';
 import type { BlockFormat, DdsImage } from './dds';
 import { EffectGroup, Lamps } from './effects';
-import { engineGroup, idleFlames } from './engines';
+import { engineGroup } from './engines';
 import {
   decalMaterial,
   hologramUniforms,
@@ -65,6 +66,7 @@ import {
 import type { HullBanner, ModelData, ModelIntro, WarpStage } from './modelApi';
 import { Rig, type RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
+import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { studio } from './studio';
 
@@ -132,6 +134,13 @@ export interface SceneView {
 
 /** 飞行状态：停靠、静止、航行、跃迁 */
 export type Flight = 'docked' | 'still' | 'moving' | 'warp';
+/** 停靠时引擎熄火；太空里停着时留一点火焰 */
+const THRUST: Record<Flight, Thrust> = {
+  docked: { speed: 0, idle: 0 },
+  still: { speed: 0, idle: 0.3 },
+  moving: { speed: 1, idle: 0.3 },
+  warp: { speed: 1.25, idle: 0.3 },
+};
 /** 灯光和特效的几种状态 */
 type EffectStage = Exclude<Flight, 'warp'> | WarpStage;
 
@@ -164,8 +173,10 @@ export class ModelScene {
   private engines?: Group;
   /** 进入跃迁的程度，尾焰按它变色 */
   private readonly warped = { value: 0 };
+  private readonly throttle = new Throttle();
+  private readonly gain = { value: 0 };
+  private readonly speed = { value: 0 };
   /** 停着时的短火焰，航行时换成全速的，停靠时熄灭 */
-  private idle?: Mesh;
   /** 附带的灯光和特效。停靠、停着、全速各一套；跃迁的三段各有自己的 */
   private readonly effects = new Map<EffectStage, EffectGroup>();
   private shownEffects: EffectStage = 'still';
@@ -487,16 +498,19 @@ export class ModelScene {
       this.logos[kind].value = this.defaultLogos[kind];
     }
     if (recipe.engines) {
-      const shapes = lookup(recipe.engines.shapes)!;
-      this.engines = engineGroup(
-        recipe.engines,
-        shapes,
-        this.bounds.radius,
-        this.time,
-        this.warped,
-      );
-      this.idle = idleFlames(recipe.engines, shapes, this.time);
-      this.scene.add(this.engines, this.idle);
+      const { shapes, gradients, noise } = recipe.engines;
+      const textures = {
+        shapes: lookup(shapes)!,
+        gradients: [lookup(gradients[0])!, lookup(gradients[1])!] as [Texture, Texture],
+        noise: lookup(noise)!,
+      };
+      this.engines = engineGroup(recipe.engines, textures, this.bounds.radius, {
+        time: this.time,
+        warped: this.warped,
+        gain: this.gain,
+        speed: this.speed,
+      });
+      this.scene.add(this.engines);
     }
     this.addLights(recipe.lights);
     for (const stage of ['docked', 'still', 'moving', 'toWarp', 'warp', 'toNormal'] as const) {
@@ -549,14 +563,20 @@ export class ModelScene {
 
   /** 换成现在这个状态的灯光和特效 */
   private showEffects(): void {
-    const cruising = this.flight === 'moving' || this.flight === 'warp';
-    if (this.engines) this.engines.visible = cruising;
-    if (this.idle) this.idle.visible = this.flight === 'still';
     const stage = this.rig?.stage ?? 'normal';
     const plain = this.flight === 'warp' ? 'moving' : this.flight;
     this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : plain;
     for (const [name, { group }] of this.effects) group.visible = name === this.shownEffects;
     this.lamps.use(this.data.recipe.effects[this.shownEffects]!.lights);
+  }
+
+  /** 火焰和尾迹跟着航速变；熄火后不画 */
+  private thrust(now: number): void {
+    if (!this.engines) return;
+    if (this.throttle.update(now, THRUST[this.flight], this.still)) this.stale = true;
+    this.gain.value = this.throttle.gain;
+    this.speed.value = this.throttle.speed;
+    this.engines.visible = this.throttle.gain > 0.01;
   }
 
   /** 有没有进出跃迁的动画 */
@@ -611,6 +631,18 @@ export class ModelScene {
   private texture(image: DdsImage): Texture {
     if (image.format === 'rgba8') {
       const [level] = image.mipmaps;
+      if (image.depth) {
+        const volume = new Data3DTexture(
+          level!.data as Uint8Array<ArrayBuffer>,
+          image.width,
+          image.height,
+          image.depth,
+        );
+        volume.magFilter = volume.minFilter = LinearFilter;
+        volume.wrapS = volume.wrapT = volume.wrapR = RepeatWrapping;
+        volume.needsUpdate = true;
+        return volume;
+      }
       const plain = new DataTexture(
         level!.data as Uint8Array<ArrayBuffer>,
         image.width,
@@ -987,6 +1019,7 @@ export class ModelScene {
       const height = this.renderer.domElement.height;
       if (!this.still) this.time.value = now / 1000;
       if (this.pose()) this.stale = true;
+      this.thrust(now / 1000);
       if (this.flash) {
         const t = (now - this.flash.start) / FLASH_MS;
         // 亮两下
@@ -1006,11 +1039,7 @@ export class ModelScene {
       this.blinking ||
       this.flash ||
       (!this.still &&
-        (this.engines?.visible ||
-          this.idle?.visible ||
-          this.rig?.spins ||
-          projecting ||
-          this.running.animated));
+        (this.engines?.visible || this.rig?.spins || projecting || this.running.animated));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }

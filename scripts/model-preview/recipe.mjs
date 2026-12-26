@@ -75,6 +75,19 @@ export const colorNamed = (faction, name) => rgb(faction.colorSet?.[name]);
 export const colorOf = (faction, type) => colorNamed(faction, COLOR_TYPES[type ?? 0]);
 
 /** 引擎喷口和尾焰。喷口的位置、大小在船体配方里，颜色在种族配方里 */
+/** 一层火焰：颜色，和噪声的速度、频率、喷口处与末端的幅度 */
+const plumeOf = (shape, first) => {
+  const four = (value) => Array.from(value ?? [0, 0, 0, 0]);
+  return {
+    color: rgb(shape?.color),
+    speed: shape?.noiseSpeed ?? 0,
+    frequency: four(first?.noiseFrequency),
+    // 字段名在客户端里就拼成 Ampliture
+    start: four(shape?.noiseAmplitureStart),
+    end: four(shape?.noiseAmplitureEnd),
+  };
+};
+
 function enginesOf(hull, race) {
   const booster = race?.booster;
   const nozzles = hull.booster?.items ?? [];
@@ -82,10 +95,11 @@ function enginesOf(hull, race) {
   return {
     nozzles: nozzles.map((item) => ({
       transform: Array.from(item.transform),
-      shape: item.atlasIndex0 ?? 0,
+      shapes: [item.atlasIndex0 ?? 0, item.atlasIndex1 ?? 0],
       trail: item.hasTrail ?? true,
     })),
-    plume: [rgb(booster.shape0?.color), rgb(booster.shape1?.color)],
+    // 引擎只把第一层的噪声频率交给着色器，两层共用
+    plume: [plumeOf(booster.shape0, booster.shape0), plumeOf(booster.shape1, booster.shape0)],
     glow: { color: rgb(booster.glowColor), size: booster.glowScale ?? 1 },
     halo: {
       color: rgb(booster.haloColor),
@@ -94,12 +108,18 @@ function enginesOf(hull, race) {
     },
     // 跃迁时换成的颜色；haloColor 的这个字段在客户端里就拼成 Halp
     warp: {
-      plume: [rgb(booster.warpShape0?.color), rgb(booster.warpShape1?.color)],
+      plume: [
+        plumeOf(booster.warpShape0, booster.warpShape0),
+        plumeOf(booster.warpShape1, booster.warpShape0),
+      ],
       glow: rgb(booster.warpGlowColor),
       halo: rgb(booster.warpHalpColor),
     },
     trail: rgb(booster.trailColor),
     shapes: booster.shapeAtlasResPath,
+    gradients: [booster.gradient0ResPath, booster.gradient1ResPath],
+    // 引擎里写死的路径
+    noise: 'res:/texture/global/noise32cube_volume.dds',
     shapeCount: booster.shapeAtlasCount ?? 1,
   };
 }
