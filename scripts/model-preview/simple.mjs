@@ -1,45 +1,48 @@
 /**
- * 低精度模型：星系内地图拉近后用。只有船体和贴图，没有涂装、灯光、尾焰。
+ * 低精度模型：星系内地图拉近后用。只有形状和基础颜色，没有反光、灯光和特效。
  * 客户端给每个模型都备了一份低精度的（文件名带 _lowdetail），贴图只有几 KB。
  */
 import {
-  AREA_TYPES,
   areaMaterials,
-  COLOR_TYPES,
-  colorOf,
   materialNames,
   materialValues,
   texturesOf,
   variantPath,
 } from './recipe.mjs';
 
+/** 低精度的还超过这么多字节就不用了，由页面显示图标 */
+const TOO_BIG = 20_000_000;
+
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 
 export const lowPath = (file) => file.replace(/(\.\w+)$/, '_lowdetail$1');
+
+/** 只要两张：基础颜色，和每处用哪种材质 */
+const baseTextures = (list) => {
+  const { albedo, material } = texturesOf(list);
+  return { ...(albedo && { albedo }), ...(material && { material }) };
+};
 
 /** 船体、势力、材质 → 各分区的材质和贴图 */
 export const simpleAreas = (hull, faction, materials) =>
   (hull.opaqueAreas ?? []).map((area) => ({
     index: area.index ?? 0,
     count: area.count ?? 1,
-    type: AREA_TYPES[area.areaType ?? 0] ?? 'Primary',
-    heat: /heat/i.test(area.shader ?? ''),
-    patterned: false,
-    materials: areaMaterials(faction, area).map((name) => materialValues(materials[name])),
-    glow: colorOf(
-      faction,
-      faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]]?.colorType ??
-        (area.areaType ? 0 : COLOR_TYPES.indexOf('Hull')),
-    ),
-    textures: texturesOf(area.textures),
+    materials: areaMaterials(faction, area).map((name) => {
+      const { diffuse, fresnel } = materialValues(materials[name]);
+      return { diffuse, fresnel };
+    }),
+    textures: baseTextures(area.textures),
   }));
 
 /**
  * @param graphic SDE graphics 里的一行
  * @param read 按路径读一个资源，没有时返回 undefined
  * @param has 有没有这个资源
+ * @param bytes 资源多大
+ * @returns 太大的是 undefined
  */
-export async function buildSimple(graphic, { read, has, decodeBlack, decodeGeometry }) {
+export async function buildSimple(graphic, { read, has, bytes, decodeBlack, decodeGeometry }) {
   const need = async (name) => {
     const body = await read(name);
     if (!body) throw new Error(`not in the client resource list: ${name}`);
@@ -71,7 +74,8 @@ export async function buildSimple(graphic, { read, has, decodeBlack, decodeGeome
     );
     area.textures = Object.fromEntries(found.filter(([, file]) => file));
   }
-  const geometry = await low(hull.geometryResFilePath);
-  const { data, info } = decodeGeometry(await need(geometry ?? hull.geometryResFilePath));
+  const geometry = (await low(hull.geometryResFilePath)) ?? hull.geometryResFilePath;
+  if ((await bytes(geometry)) > TOO_BIG) return undefined;
+  const { data, info } = decodeGeometry(await need(geometry));
   return { json: { areas, geometry: info }, data };
 }

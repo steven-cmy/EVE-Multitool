@@ -11,7 +11,7 @@ const DECAL_KIND = { 0: 'marking', 1: 'killmark', 6: 'logo' };
 const BANNER_KIND = { 0: 'alliance', 1: 'corporation' };
 
 /** 船体分区类型 → 势力配方里的分区名 */
-export const AREA_TYPES = [
+const AREA_TYPES = [
   'Primary',
   'Glass',
   'Sails',
@@ -26,7 +26,7 @@ export const AREA_TYPES = [
 ];
 
 /** 颜色编号 → 势力配方里的颜色名 */
-export const COLOR_TYPES = [
+const COLOR_TYPES = [
   'Primary',
   'Secondary',
   'Tertiary',
