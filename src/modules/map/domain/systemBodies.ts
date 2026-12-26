@@ -193,9 +193,10 @@ export async function loadSystemBodies(
   const loadEffect = async (id: number): Promise<SystemBody | undefined> => {
     const sun = await getSdeRecord('mapSecondarySuns', id);
     if (!sun) return undefined;
-    const [name, effect] = await Promise.all([
+    const [name, effect, type] = await Promise.all([
       typeName(sun.typeID),
       typeName(sun.effectBeaconTypeID),
+      getType(sun.typeID).catch(() => undefined),
     ]);
     return {
       id,
@@ -205,6 +206,7 @@ export async function loadSystemBodies(
       typeName: name,
       position: vec(sun.position),
       effect,
+      look: type?.graphicID ? { recipe: type.graphicID } : undefined,
     };
   };
 

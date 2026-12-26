@@ -306,7 +306,7 @@ void main() {
 // ---- 面片 ----
 
 /** 读 /__model/mesh 的二进制，只留指定的分区 */
-function readMesh(buffer: ArrayBuffer, first: number, count: number): BufferGeometry {
+export function readMesh(buffer: ArrayBuffer, first: number, count: number): BufferGeometry {
   const [vertices, indices, areas] = new Uint32Array(buffer, 0, 3) as unknown as number[];
   const ranges = new Uint32Array(buffer, 12, areas! * 2);
   let offset = 12 + ranges.byteLength;

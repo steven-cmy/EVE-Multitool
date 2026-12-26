@@ -14,6 +14,12 @@
         <dd class="num">{{ value }}</dd>
       </template>
     </dl>
+    <component
+      :is="BodyPreviewBox"
+      v-if="BodyPreviewBox && previewOf"
+      :name="body.name"
+      :graphic-id="previewOf"
+    />
     <div>
       <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
         $t(isReference ? 'map.local.clearReference' : 'map.local.setReference')
@@ -80,6 +86,7 @@ import { computed, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
+import { BodyPreviewBox } from '@/modules/items';
 import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { distance, formatDistance } from '../domain/orbit';
@@ -109,6 +116,13 @@ const children = computed(() =>
   props.body && props.body.kind !== 'star'
     ? [...props.bodies.values()].filter((other) => other.parentID === props.body!.id)
     : [],
+);
+
+/** 有精细预览的：目前是恒星和虫洞效应 */
+const previewOf = computed(() =>
+  props.body?.kind === 'star' || props.body?.kind === 'effect'
+    ? props.body.look?.recipe
+    : undefined,
 );
 
 const resourceNames = shallowRef(new Map<number, string>());
