@@ -112,7 +112,7 @@ export interface HullEngines {
   trail: Vec3;
   shapes: string;
   shapeCount: number;
-  /** 两层火焰沿长度变化的渐变图，一种喷口形状一行 */
+  /** 两层火焰沿长度变化的渐变图，上面四行平时用，下面四行跃迁用 */
   gradients: [string, string];
   /** 立体噪声图 */
   noise: string;
