@@ -335,6 +335,7 @@
       "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
       "fitsRemaining": "只显示剩余资源够装的装备",
       "fitsTotal": "只显示总资源够装的装备",
+      "totalMark": "总",
       "showingFirst": "只显示前 {count} 个装备",
       "fittedShipsOnly": "只显示有装配的舰船"
     },
