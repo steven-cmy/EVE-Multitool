@@ -7,15 +7,9 @@ import {
   ACESFilmicToneMapping,
   BufferAttribute,
   BufferGeometry,
-  CompressedTexture,
-  type CompressedPixelFormat,
   type CubeTexture,
-  Data3DTexture,
-  DataTexture,
   DirectionalLight,
   Group,
-  LinearFilter,
-  LinearMipmapLinearFilter,
   type Material,
   Matrix4,
   MathUtils,
@@ -26,13 +20,6 @@ import {
   PMREMGenerator,
   Points,
   Raycaster,
-  RED_GREEN_RGTC2_Format,
-  RED_RGTC1_Format,
-  RepeatWrapping,
-  RGBA_BPTC_Format,
-  RGBA_S3TC_DXT1_Format,
-  RGBA_S3TC_DXT5_Format,
-  RGB_BPTC_SIGNED_Format,
   Scene,
   type ShaderMaterial,
   SkinnedMesh,
@@ -49,7 +36,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
 import { Backdrop } from './backdrop';
-import type { BlockFormat, DdsImage } from './dds';
+import type { DdsImage } from './dds';
 import { EffectGroup, Lamps } from './effects';
 import { engineGroup } from './engines';
 import {
@@ -69,23 +56,8 @@ import { skyMesh, skyTexture } from './sky';
 import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { studio } from './studio';
-
-const GL_FORMAT: Record<BlockFormat, CompressedPixelFormat> = {
-  bc1: RGBA_S3TC_DXT1_Format,
-  bc3: RGBA_S3TC_DXT5_Format,
-  bc4: RED_RGTC1_Format,
-  bc5: RED_GREEN_RGTC2_Format,
-  bc6h: RGB_BPTC_SIGNED_Format,
-  bc7: RGBA_BPTC_Format,
-};
-const EXTENSION: Record<BlockFormat, string> = {
-  bc1: 'WEBGL_compressed_texture_s3tc',
-  bc3: 'WEBGL_compressed_texture_s3tc',
-  bc4: 'EXT_texture_compression_rgtc',
-  bc5: 'EXT_texture_compression_rgtc',
-  bc6h: 'EXT_texture_compression_bptc',
-  bc7: 'EXT_texture_compression_bptc',
-};
+import { makeTexture, missingExtension } from './textures';
+import { UnsupportedError } from './unsupported';
 
 /** 默认视角：左前方略偏上，和官方渲染图接近 */
 const HOME = { azimuth: 28, elevation: 20 };
@@ -147,8 +119,7 @@ type EffectStage = Exclude<Flight, 'warp'> | WarpStage;
 /** 可以开关的部分 */
 export type ScenePart = MarkKind | 'sky';
 
-/** 显卡或浏览器画不了 */
-export class UnsupportedError extends Error {}
+export { UnsupportedError };
 
 export class ModelScene {
   private readonly renderer: WebGLRenderer;
@@ -240,11 +211,10 @@ export class ModelScene {
       throw new UnsupportedError(error instanceof Error ? error.message : String(error));
     }
     const { renderer } = this;
-    for (const image of data.textures.values()) {
-      if (image.format !== 'rgba8' && !renderer.extensions.has(EXTENSION[image.format])) {
-        this.renderer.dispose();
-        throw new UnsupportedError(`missing ${EXTENSION[image.format]}`);
-      }
+    const missing = missingExtension(renderer, data.textures.values());
+    if (missing) {
+      this.renderer.dispose();
+      throw new UnsupportedError(`missing ${missing}`);
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -259,7 +229,7 @@ export class ModelScene {
     if (data.recipe.backdrop) {
       this.backdrop = new Backdrop(data.recipe.backdrop, (path) => {
         const image = data.textures.get(path);
-        return image && this.texture(image);
+        return image && makeTexture(image);
       });
       this.scene.add(this.backdrop.mesh);
     }
@@ -393,7 +363,7 @@ export class ModelScene {
     const lookup = (path: string | undefined) => {
       const image = path && data.textures.get(path);
       if (!path || !image) return undefined;
-      const made = textures.get(path) ?? this.texture(image);
+      const made = textures.get(path) ?? makeTexture(image);
       textures.set(path, made);
       return made;
     };
@@ -626,44 +596,6 @@ export class ModelScene {
       places.needsUpdate = true;
     }
     return moving;
-  }
-
-  private texture(image: DdsImage): Texture {
-    if (image.format === 'rgba8') {
-      const [level] = image.mipmaps;
-      if (image.depth) {
-        const volume = new Data3DTexture(
-          level!.data as Uint8Array<ArrayBuffer>,
-          image.width,
-          image.height,
-          image.depth,
-        );
-        volume.magFilter = volume.minFilter = LinearFilter;
-        volume.wrapS = volume.wrapT = volume.wrapR = RepeatWrapping;
-        volume.needsUpdate = true;
-        return volume;
-      }
-      const plain = new DataTexture(
-        level!.data as Uint8Array<ArrayBuffer>,
-        image.width,
-        image.height,
-      );
-      plain.magFilter = plain.minFilter = LinearFilter;
-      plain.needsUpdate = true;
-      return plain;
-    }
-    const texture = new CompressedTexture(
-      image.mipmaps,
-      image.width,
-      image.height,
-      GL_FORMAT[image.format],
-    );
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.magFilter = LinearFilter;
-    texture.minFilter = image.mipmaps.length > 1 ? LinearMipmapLinearFilter : LinearFilter;
-    texture.anisotropy = 8;
-    texture.needsUpdate = true;
-    return texture;
   }
 
   private addMark(

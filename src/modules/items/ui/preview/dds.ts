@@ -1,10 +1,11 @@
-/** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压；没压缩的只有几张颜色条 */
+/** 读 DDS 贴图：游戏用的几种块压缩格式，原样交给显卡，不解压；没压缩的和立体贴图转成 RGBA */
+import { unpackBlocks } from './blocks';
 
 export type BlockFormat = 'bc1' | 'bc3' | 'bc4' | 'bc5' | 'bc6h' | 'bc7';
 
 export interface DdsImage {
-  /** `rgba8` 是没压缩的，只留最大的一级 */
-  format: BlockFormat | 'rgba8';
+  /** `rgba8`、`r8` 是没压缩的，只留最大的一级 */
+  format: BlockFormat | 'rgba8' | 'r8';
   width: number;
   height: number;
   /** 立体贴图有几层，各层在 `data` 里依次排 */
@@ -48,42 +49,43 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
     throw new Error('not a DDS file');
   }
   const fourCC = String.fromCharCode(...new Uint8Array(buffer, 84, 4));
-  // 没压缩的 32 位 BGRA
-  if (view.getUint32(84, true) === 0 && view.getUint32(88, true) === 32) {
-    const height = view.getUint32(12, true);
-    const width = view.getUint32(16, true);
-    if (buffer.byteLength < 128 + width * height * 4 || view.getUint32(92, true) !== 0xff0000) {
+  const height = view.getUint32(12, true);
+  const width = view.getUint32(16, true);
+  // caps2 里的立体贴图标志
+  const depth = view.getUint32(112, true) & 0x200000 ? Math.max(1, view.getUint32(24, true)) : 0;
+  const slices = depth ? { depth } : {};
+  if (view.getUint32(84, true) === 0) {
+    // 没压缩的：8 位灰度、24 位 BGR、32 位 BGRA
+    const bytes = view.getUint32(88, true) / 8;
+    const count = width * height * (depth || 1);
+    const known = bytes === 1 || ((bytes === 3 || bytes === 4) && view.getUint32(92, true) === 0xff0000);
+    if (!known || buffer.byteLength < 128 + count * bytes) {
       throw new Error('unsupported uncompressed DDS');
     }
-    const data = new Uint8Array(buffer.slice(128, 128 + width * height * 4));
-    for (let i = 0; i < data.length; i += 4) {
-      [data[i], data[i + 2]] = [data[i + 2]!, data[i]!];
+    const from = new Uint8Array(buffer, 128, count * bytes);
+    if (bytes === 1) {
+      return { format: 'r8', width, height, ...slices, mipmaps: [{ data: from, width, height }] };
     }
-    return { format: 'rgba8', width, height, mipmaps: [{ data, width, height }] };
-  }
-  // 没压缩的 24 位 BGR 立体贴图，只有噪声图是这样
-  if (view.getUint32(84, true) === 0 && view.getUint32(88, true) === 24) {
-    const height = view.getUint32(12, true);
-    const width = view.getUint32(16, true);
-    const depth = Math.max(1, view.getUint32(24, true));
-    const count = width * height * depth;
-    if (buffer.byteLength < 128 + count * 3 || view.getUint32(92, true) !== 0xff0000) {
-      throw new Error('unsupported uncompressed DDS');
-    }
-    const from = new Uint8Array(buffer, 128);
     const data = new Uint8Array(count * 4);
-    for (let i = 0; i < count; i++) {
-      data.set([from[i * 3 + 2]!, from[i * 3 + 1]!, from[i * 3]!, 255], i * 4);
+    for (let i = 0, p = 0; i < data.length; i += 4, p += bytes) {
+      data[i] = from[p + 2]!;
+      data[i + 1] = from[p + 1]!;
+      data[i + 2] = from[p]!;
+      data[i + 3] = bytes === 4 ? from[p + 3]! : 255;
     }
-    return { format: 'rgba8', width, height, depth, mipmaps: [{ data, width, height }] };
+    return { format: 'rgba8', width, height, ...slices, mipmaps: [{ data, width, height }] };
   }
   const extended = fourCC === 'DX10';
   const format = extended ? DXGI[view.getUint32(128, true)] : FOUR_CC[fourCC];
   if (!format) {
     throw new Error(`unsupported DDS format: ${extended ? view.getUint32(128, true) : fourCC}`);
   }
-  const height = view.getUint32(12, true);
-  const width = view.getUint32(16, true);
+  if (depth && (format === 'bc1' || format === 'bc3')) {
+    // 显卡不收压缩的立体贴图，先解开
+    const offset = extended ? 148 : 128;
+    const data = unpackBlocks(new Uint8Array(buffer, offset), format, width, height, depth);
+    return { format: 'rgba8', width, height, depth, mipmaps: [{ data, width, height }] };
+  }
   const levels = Math.max(1, view.getUint32(28, true));
   const block = format === 'bc1' || format === 'bc4' ? 8 : 16;
   let offset = extended ? 148 : 128;

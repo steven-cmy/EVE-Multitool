@@ -101,6 +101,7 @@
     },
     "preview": {
       "label": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt, Doppelklick setzt zurück",
+      "bodyLabel": "3D-Modell von {name}: Mit der linken Maustaste ziehen dreht, das Mausrad zoomt, Doppelklick setzt die Ansicht zurück",
       "skin": "SKIN",
       "noSkin": "Standard",
       "killmark": "Abschussmarkierungen",

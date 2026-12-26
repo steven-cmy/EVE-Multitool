@@ -4,6 +4,7 @@
  * - `/__model/types.json`：有预览的舰船和涂装许可证；解码库没装时是空的，页面上就不显示“预览”
  * - `/__model/<typeID>.json`：配方，`?skin=<skinID>` 是换上涂装的；`/__model/<typeID>.bin`：模型
  * - `/__model/<typeID>/skins.json`：这艘船的涂装；`/__model/skies.json`：可以换的天空盒
+ * - `/__model/body.json?graphic=<graphicID>`：恒星、行星、卫星的配方
  * - `/__model/file?path=res:/…dds`：贴图；`/__model/mesh?path=res:/…gr2&index=0`：特效用的面片
  */
 import { createHash } from 'node:crypto';
@@ -11,6 +12,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { backdropOf, previewNebula } from './backdrop.mjs';
+import { bodyFile, isSkyBound, layersOf } from './bodies.mjs';
 import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
 import { buildRecipe, materialNames, variantPath, visibleGroups } from './recipe.mjs';
 import { createResources } from './resources.mjs';
@@ -143,8 +145,34 @@ function createModels(cacheDir) {
     };
   }
 
+  /** 天体的配方；不是天体的返回 undefined */
+  let graphics;
+  const getGraphics = () =>
+    (graphics ??= loadTables(cacheDir, ['graphics'])
+      .then((tables) => new Map(tables.graphics.map((row) => [row.graphicID, row.graphicFile])))
+      .catch((error) => {
+        graphics = undefined;
+        throw error;
+      }));
+  const getBody = async (graphicID) => {
+    const file = bodyFile((await getGraphics()).get(graphicID));
+    const body = file && (await resources.read(file));
+    if (!body) return undefined;
+    const { decodeBlack } = await import(DECODER);
+    const tree = decodeBlack(body);
+    const layers = layersOf(tree);
+    // 有些配方写着客户端里已经没有的贴图
+    for (const { maps } of layers) {
+      for (const [name, path] of Object.entries(maps)) {
+        if (!(await resources.has(path))) delete maps[name];
+      }
+    }
+    return { skyBound: isSkyBound(tree), layers };
+  };
+
   return {
     resources,
+    getBody,
     getSkins,
     getSkies,
     /** 解码结果留在内存里；失败的不留，下次重试 */
@@ -218,8 +246,14 @@ export function modelPreviewPlugin() {
               req,
               res,
               'application/json',
-              JSON.stringify({ ships: [...MODELS.keys()], licenses }),
+              JSON.stringify({ ships: [...MODELS.keys()], licenses, bodies: true }),
             );
+            return;
+          }
+          if (url.pathname === '/body.json') {
+            const body = await models.getBody(Number(url.searchParams.get('graphic')));
+            if (body) send(req, res, 'application/json', JSON.stringify(body));
+            else fail(404, 'not a star, planet or moon');
             return;
           }
           if (url.pathname === '/skies.json') {
