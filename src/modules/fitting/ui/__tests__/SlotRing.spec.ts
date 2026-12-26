@@ -118,6 +118,12 @@ describe('SlotRing 缺子系统、模式和服务槽', () => {
       .map((slot) => slot.attributes('data-slot-index'));
     expect(order).toEqual(['2', '1', '0', '3']);
     expect(wrapper.find('.slot-empty-icon').attributes('src')).toContain('81_64_11');
+    // 子系统的空槽图标顶边朝圆心（和游戏一致），其他槽位的朝外
+    expect(wrapper.find('.slot-empty-icon').classes()).toContain('is-inward');
+    const other = mountRing({
+      counts: { high: 1, medium: 0, low: 0, rig: 1, subsystem: 0, service: 0 },
+    });
+    expect(other.findAll('.slot-empty-icon.is-inward')).toHaveLength(0);
   });
 
   it('模式从上到下是防御、狙击、推进', () => {

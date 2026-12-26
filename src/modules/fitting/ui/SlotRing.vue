@@ -266,7 +266,14 @@
               loading="lazy"
               draggable="false"
             />
-            <img v-else class="slot-empty-icon" :src="slot.emptyIcon" alt="" draggable="false" />
+            <img
+              v-else
+              class="slot-empty-icon"
+              :class="{ 'is-inward': rack.kind === 'subsystem' }"
+              :src="slot.emptyIcon"
+              alt=""
+              draggable="false"
+            />
           </span>
           <img
             v-if="slot.group"
@@ -1974,6 +1981,11 @@ const onRingClick = (event: MouseEvent) => {
   /* 空槽图标跟着格子转（装备图标保持正立） */
   transform: rotate(calc(-1 * var(--icon-turn, 0deg)));
   pointer-events: none;
+}
+
+/* 子系统的空槽图标顶边朝圆心，其他槽位的朝外 */
+.slot-empty-icon.is-inward {
+  transform: rotate(calc(180deg - var(--icon-turn, 0deg)));
 }
 
 .slot-glyph {
