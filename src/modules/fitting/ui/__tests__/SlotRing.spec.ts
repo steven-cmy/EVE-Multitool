@@ -61,3 +61,9 @@ describe('SlotRing 悬停按钮', () => {
     expect(wrapper.emitted('toggle-groups')).toHaveLength(1);
   });
 });
+
+describe('SlotRing 占位格', () => {
+  it('没有的槽位位置画占位：高 6、中低各 8、改装件 3、子系统 4', () => {
+    expect(ring().findAll('.ring-vacant')).toHaveLength(6 + 8 + 8 + 3 + 4);
+  });
+});

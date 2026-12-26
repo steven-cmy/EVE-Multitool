@@ -15,7 +15,7 @@
  *    建筑的服务槽（最多 8 个）左象限放不下，单独排在环带内侧、圆盘下半部的一段弧上，从左到右。
  * 3. 径向：全息圆盘（舰船渲染图）铺满整个圆，外圈盖一条半透明的槽位轨道（环带），
  *    环带外面是资源刻度和外沿线。格子要完整落在环带里：
- *    - 外侧：弹药小格也是同心圆弧，外弧半径 = TRACK_OUTER；往里依次是间隙、格子外弧；
+ *    - 外侧：弹药小格也是同心圆弧，外弧半径 = AMMO_OUTER；往里依次是间隙、格子外弧；
  *    - 内侧：格子内弧半径 = 外弧 − 格高；环带内沿 = 格子内弧再往里留 BAND_MARGIN。
  *    改装件 / 子系统 / 模式的中心半径 = 轨道外沿 − 边距 − 自身大小/2。
  * 4. 装备格的“上”永远朝外（弹药小格在外侧，开启标记在内侧），只有底板旋转，图标始终正立。
@@ -27,7 +27,7 @@
  *    - 校准值弧覆盖左上的改装件所在角度（第一个到最后一个改装件位置各再外扩半个角距），从上往下点亮；
  *    - 炮台 / 发射器硬点：图标放在左上 / 右上对角线（−45° / 45°），点阵从图标往正上方排，
  *      第一个点离图标（图标半宽 + 间隙 + 点半径），之后按（点直径 + 间隙）的角距排开；
- *      点和图标贴着最外圈外沿（半径 = 外沿 − 点半径），已用的点实心，空的点空心。
+ *      点和图标在最外圈靠外（半径 HP_R），和下面的弹药小格隔开，已用的点实心，空的点空心。
  */
 
 export type RingRack = 'high' | 'medium' | 'low' | 'rig' | 'subsystem' | 'mode' | 'service';
@@ -50,9 +50,10 @@ export const RING = {
   CHARGE_GAP: 0.008,
   /** 相邻两格之间实际留的缝（在格子中线半径上量） */
   TILE_SEAM: 0.008,
-  /** 弹药小格：高度和到格子外沿的间隙 */
+  /** 弹药小格：高度、到格子外沿的间隙、外弧半径（按游戏截图量的间距） */
   AMMO_H: 0.017,
-  AMMO_GAP: 0.006,
+  AMMO_GAP: 0.012,
+  AMMO_OUTER: 0.966,
   /** 相邻子系统格之间的间隙（比其他槽位宽） */
   SUB_GAP: 0.052,
   /** 模式按钮所在一圈：按 FRAME 大小算离轨道外沿的位置 */
@@ -73,6 +74,7 @@ export const RING = {
   /** 资源弧刻度的角距（度），每 10 个一根长刻度；和客户端 fittingbase_overlay 一致 */
   TICK_PITCH: 1.125,
   /** 硬点图标大小、点直径、点之间的间隙、图标到第一个点的间隙 */
+  HP_R: 1.011,
   HP_ICON: 0.046,
   HP_DOT: 0.03,
   HP_GAP: 0.021,
@@ -100,7 +102,7 @@ export interface TileShape {
 
 /** 装备格形状（扇环）：从轨道外沿往里依次是弹药小格、间隙、格子 */
 export const tileShape = (): TileShape => {
-  const ammoOuter = RING.TRACK_OUTER;
+  const ammoOuter = RING.AMMO_OUTER;
   const ammoInner = ammoOuter - RING.AMMO_H;
   const outer = ammoInner - RING.AMMO_GAP;
   const inner = outer - RING.TILE_H;
@@ -293,7 +295,7 @@ export function gaugeArc(key: GaugeKey): { from: number; to: number } {
 }
 
 /** 硬点所在半径：点贴着最外圈外沿，避开下面高槽的弹药小格 */
-export const hardpointRadius = (): number => RING.OUTER_OUT - RING.HP_DOT / 2;
+export const hardpointRadius = (): number => RING.HP_R;
 
 /** 硬点：图标角度和第 i 个点的角度（炮台在左上、发射器在右上，点阵朝正上方排） */
 export function hardpointLayout(kind: 'turret' | 'launcher'): {
