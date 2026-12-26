@@ -388,7 +388,9 @@
       "boosts": "指挥加成",
       "environment": "环境影响",
       "removeItem": "删除舱内物品",
-      "moveItem": "移动舱内物品"
+      "moveItem": "移动舱内物品",
+      "removeCharge": "卸下弹药",
+      "weaponGroups": "武器分组"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"

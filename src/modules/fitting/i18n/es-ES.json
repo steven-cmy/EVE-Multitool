@@ -388,7 +388,9 @@
       "boosts": "Bonificaciones de mando",
       "environment": "Entorno",
       "removeItem": "Quitar objeto de la bodega",
-      "moveItem": "Mover objeto de la bodega"
+      "moveItem": "Mover objeto de la bodega",
+      "removeCharge": "Quitar munición",
+      "weaponGroups": "Grupos de armas"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"

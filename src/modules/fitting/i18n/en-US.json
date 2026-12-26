@@ -388,7 +388,9 @@
       "boosts": "Command boosts",
       "environment": "Environment",
       "removeItem": "Remove bay item",
-      "moveItem": "Move bay item"
+      "moveItem": "Move bay item",
+      "removeCharge": "Remove charge",
+      "weaponGroups": "Weapon groups"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"

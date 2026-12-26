@@ -388,7 +388,9 @@
       "boosts": "Kommandoboni",
       "environment": "Umgebung",
       "removeItem": "Gegenstand entfernt",
-      "moveItem": "Gegenstand verschoben"
+      "moveItem": "Gegenstand verschoben",
+      "removeCharge": "Munition entfernen",
+      "weaponGroups": "Waffengruppen"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"

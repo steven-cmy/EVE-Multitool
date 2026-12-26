@@ -388,7 +388,9 @@
       "boosts": "Bonus de commandement",
       "environment": "Environnement",
       "removeItem": "Objet de soute retiré",
-      "moveItem": "Objet de soute déplacé"
+      "moveItem": "Objet de soute déplacé",
+      "removeCharge": "Retirer les munitions",
+      "weaponGroups": "Groupes d’armes"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
