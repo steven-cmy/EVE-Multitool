@@ -4,6 +4,8 @@ import { onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useEscapeFull } from '@/shared/hud/escapeFull';
 import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
+import { Batch } from '../downloads';
+import DownloadProgress from '../DownloadProgress.vue';
 import { UnsupportedError } from '../unsupported';
 import { type BodyData, type BodyLook, loadBody } from './bodyApi';
 import type { BodyScene } from './BodyScene';
@@ -12,8 +14,9 @@ import type { BodyScene } from './BodyScene';
 const props = defineProps<{
   name: string;
   look: BodyLook;
-  /** 已经在下载的数据；不给就自己下载 */
+  /** 已经在下载的数据和它的进度；不给就自己下载 */
   data?: () => Promise<BodyData>;
+  batch?: Batch;
 }>();
 
 type State = 'loading' | 'ready' | 'failed' | 'unsupported';
@@ -22,6 +25,7 @@ const error = ref('');
 const host = useTemplateRef<HTMLElement>('host');
 const scene = shallowRef<BodyScene>();
 let request: AbortController | undefined;
+const own = new Batch();
 
 const full = ref(false);
 useEscapeFull(full, () => false);
@@ -37,6 +41,7 @@ const load = async () => {
   const current = new AbortController();
   request = current;
   state.value = 'loading';
+  if (!props.data) own.begin();
   const failed = (reason: unknown) => {
     if (current.signal.aborted) return;
     clear();
@@ -65,6 +70,7 @@ watch(
 );
 onBeforeUnmount(() => {
   clear();
+  own.end();
   document.documentElement.classList.remove('preview-full');
 });
 </script>
@@ -79,7 +85,7 @@ onBeforeUnmount(() => {
       tabindex="0"
       :aria-label="$t('types.preview.bodyLabel', { name })"
     />
-    <n-spin v-if="state === 'loading'" class="body-over" />
+    <DownloadProgress v-if="state === 'loading'" class="body-over" :batch="batch ?? own" />
     <p v-else-if="state === 'unsupported'" class="body-over" role="alert">
       {{ $t('types.preview.unsupported') }}
     </p>

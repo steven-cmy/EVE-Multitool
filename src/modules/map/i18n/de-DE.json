@@ -416,6 +416,8 @@
       "destination": "Führt nach",
       "enter": "{name} betreten",
       "showOnMap": "Auf der Sternenkarte zeigen",
+      "zoomSelected": "Auswahl zentrieren und bis zum Modell heranzoomen",
+      "openPreview": "3D-Vorschau: {name}",
       "services": "Stationsdienste",
       "resources": "Planetare Rohstoffe",
       "noColony": "Dieser Planet kann nicht kolonisiert werden.",

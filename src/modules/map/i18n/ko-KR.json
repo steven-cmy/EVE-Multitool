@@ -416,6 +416,8 @@
       "destination": "목적지",
       "enter": "{name} 진입",
       "showOnMap": "성계 지도에서 보기",
+      "zoomSelected": "선택 대상을 중앙에 놓고 모델까지 확대",
+      "openPreview": "{name} 3D 미리보기",
       "services": "정거장 서비스",
       "resources": "행성 자원",
       "noColony": "이 행성에는 정착할 수 없습니다.",

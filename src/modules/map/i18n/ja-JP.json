@@ -416,6 +416,8 @@
       "destination": "行き先",
       "enter": "{name}に入る",
       "showOnMap": "星図で表示",
+      "zoomSelected": "選択対象を中央に表示し、モデルまで拡大",
+      "openPreview": "{name} の3Dプレビュー",
       "services": "ステーションサービス",
       "resources": "惑星資源",
       "noColony": "この惑星には入植できません。",

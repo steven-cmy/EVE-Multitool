@@ -52,6 +52,7 @@
           </div>
           <div
             v-if="open"
+            :key="panel"
             id="map-side"
             class="side-body"
             role="tabpanel"

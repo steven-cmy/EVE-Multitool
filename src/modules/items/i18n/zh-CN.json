@@ -133,7 +133,10 @@
         "moving": "航行",
         "warp": "跃迁"
       },
-      "download": "下载 3D 模型（{size} MB）",
+      "currentFile": "当前文件",
+      "allFiles": "全部文件",
+      "downloading": "正在下载 {file}",
+      "preparing": "正在加载 3D 模型",
       "motion": "飞行",
       "pose": "形态",
       "poses": {

@@ -5,6 +5,7 @@ import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
 import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
 import { decode, type Chosen } from './decoder';
+import { report } from './downloads';
 import { loadModelRecipes, loadModelTypes, sourceIn } from './lists';
 import { createSource } from './source';
 
@@ -466,7 +467,7 @@ export interface TurretData {
   textures: Map<string, DdsImage>;
 }
 
-const source = createSource(modelsBase);
+const source = createSource(modelsBase, undefined, report);
 
 /** 预览哪件物品 */
 export interface ModelTarget {

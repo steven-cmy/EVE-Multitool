@@ -116,6 +116,18 @@
       </template>
       <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
+      <template v-if="stationInfo">
+        <h3>{{ $t('map.local.services') }}</h3>
+        <p class="stations" data-test="station-count">
+          {{ $t('map.color.stations') }}
+          <span class="num">{{ stationInfo.count }}</span>
+        </p>
+        <ul v-if="stationInfo.services.length" class="services" data-test="services">
+          <li v-for="[service, count] in stationInfo.services" :key="service">
+            {{ $t(`map.variant.services.${service}`) }} <span class="num">× {{ count }}</span>
+          </li>
+        </ul>
+      </template>
       <OreStats v-if="shows('ore')" kind="system" :id="system.id" :lang="lang" :untitled="!!mode" />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
@@ -243,6 +255,20 @@ const neighbours = computed(() =>
     (id) => props.universe.systems.get(id) ?? [],
   ),
 );
+
+/** 全写时列出空间站数和有哪些服务；选了某一组时由那一组写 */
+const stationInfo = computed(() => {
+  const { stations, services } = props.universe;
+  if (props.mode || !stations) return undefined;
+  const id = props.systemId ?? 0;
+  const counts = services?.get(id);
+  return {
+    count: stations.get(id)?.length ?? 0,
+    services: STATION_SERVICES.map((service, i) => [service, counts?.[i] ?? 0] as const).filter(
+      ([, count]) => count > 0,
+    ),
+  };
+});
 
 const heatText = computed(() => {
   if (!props.heat) return '—';
@@ -563,6 +589,23 @@ dd {
 .mark {
   display: flex;
   gap: var(--s2);
+}
+.stations {
+  margin: 0;
+}
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.services li {
+  padding: 1px 6px;
+  font-size: var(--t-sm);
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 .neighbours {
   display: flex;

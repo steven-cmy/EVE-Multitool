@@ -1,7 +1,11 @@
 <template>
   <p v-if="!body" class="muted">{{ $t('map.local.pick') }}</p>
   <div v-else class="body-panel">
-    <h2>{{ body.name }}</h2>
+    <div class="head">
+      <BodyImage v-if="body.typeID" :type-id="body.typeID" :name="body.typeName" />
+      <!-- 实体的 ID 写成和物品页 typeID 一样的角标 -->
+      <h2>{{ body.name }}<TypeIdTag show-id :type-id="body.id" published /></h2>
+    </div>
     <p class="muted">
       {{ $t(`map.local.kind.${body.kind}`) }}
       <template v-if="body.typeID">
@@ -85,9 +89,11 @@ import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import { BodyPreviewBox } from '@/modules/items';
 import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
+import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { distance, formatDistance } from '../domain/orbit';
 import type { SystemBody } from '../domain/systemBodies';
+import BodyImage from './BodyImage.vue';
 import OreStats from './OreStats.vue';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
@@ -212,7 +218,6 @@ const rows = computed<[string, string][]>(() => {
     put('efficiency', body.station.efficiency, (v) => `${number(v * 100, 1)}%`);
     put('take', body.station.take, (v) => `${number(v * 100, 1)}%`);
   }
-  out.push(['ID', String(body.id)]);
   return out;
 });
 </script>
@@ -222,6 +227,16 @@ const rows = computed<[string, string][]>(() => {
   display: flex;
   flex-direction: column;
   gap: var(--s3);
+}
+.head {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+}
+.head h2 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 .body-panel p {
   margin: 0;

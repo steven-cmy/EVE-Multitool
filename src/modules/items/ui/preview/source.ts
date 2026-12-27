@@ -5,6 +5,8 @@
  * 不能直接读 https://resources.eveonline.com：浏览器的请求会带 priority 头，那边这时不返回跨域许可。
  */
 
+import { receive, type Report } from './downloads';
+
 /** 一个目录里的文件：文件名 → [下载路径, 压缩后多少字节] */
 type Folder = Map<string, [file: string, packed: number]>;
 
@@ -32,8 +34,13 @@ export const request = async (url: string, signal?: AbortSignal): Promise<Respon
 /**
  * 清单很大，按目录分开，用到哪个目录才读哪个
  * @param base 转发接口的地址
+ * @param report 每个文件下载到哪里了
  */
-export function createSource(base: () => string, get: typeof request = request): Source {
+export function createSource(
+  base: () => string,
+  get: typeof request = request,
+  report: Report = () => {},
+): Source {
   const folders = new Map<string, Promise<Folder>>();
 
   const folderOf = (path: string): Promise<Folder> => {
@@ -60,11 +67,18 @@ export function createSource(base: () => string, get: typeof request = request):
     async read(name, signal, max) {
       const entry = await find(name);
       if (!entry) return undefined;
-      return new Uint8Array(
-        await (
-          await get(`${base()}/files/${entry[0]}.bin${max ? `?max=${max}` : ''}`, signal)
-        ).arrayBuffer(),
-      );
+      const path = name.toLowerCase();
+      const file = { id: `${path}?${max ?? ''}`, name: path, packed: entry[1] };
+      report({ ...file, state: 'start', part: 0 });
+      try {
+        const url = `${base()}/files/${entry[0]}.bin${max ? `?max=${max}` : ''}`;
+        const body = await receive(await get(url, signal), file, report);
+        report({ ...file, state: 'done', part: 1 });
+        return body;
+      } catch (error) {
+        report({ ...file, state: 'failed', part: 0 });
+        throw error;
+      }
     },
     async list(folder) {
       const path = folder.toLowerCase();

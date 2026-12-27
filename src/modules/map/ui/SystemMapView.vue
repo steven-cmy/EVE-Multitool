@@ -42,6 +42,7 @@
         {{ $t('map.sourceFailed', { names: failedSourceNames }) }}
         <n-button size="tiny" @click="ensureSources(failedSources)">{{ $t('map.retry') }}</n-button>
       </p>
+      <ModelDownloads />
     </template>
     <template v-if="universe" #top>
       <MapHeader
@@ -77,6 +78,7 @@
         v-model:full="full"
         :turn="turn"
         :here-label="$t('map.local.here')"
+        :selected-label="$t('map.local.zoomSelected')"
         @go="goHere"
         @recenter="recenter"
         @north="map?.faceNorth()"
@@ -143,6 +145,7 @@ import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateGraph } from '@/core/sde/gates';
 import { pickLocale } from '@/core/sde/locale';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { ModelDownloads } from '@/modules/items';
 import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import { loadKillHeat, type Heat } from '../domain/heat';
 import { loadAvoid, saveAvoid } from '../domain/avoid';
@@ -278,9 +281,9 @@ const goHere = (id: number, station?: number) => {
   if (station) select(station, true);
   else map?.reset();
 };
-/** 把选中的置中，视角恢复成刚打开时的角度；没有选中时回到整个星系 */
+/** 把选中的置中，放大到看得出模型，视角恢复成刚打开时的角度；没有选中时回到整个星系 */
 const recenter = () => {
-  if (selectedBody.value) map?.focus(selectedBody.value.id, { level: true });
+  if (selectedBody.value) map?.focus(selectedBody.value.id, { level: true, model: true });
   else map?.reset();
 };
 /** 路线在星图里规划 */

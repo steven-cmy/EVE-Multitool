@@ -14,6 +14,8 @@ import HudPanel from '@/shared/hud/HudPanel.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import type { MarkKind } from '../preview/materials';
 import type { DdsImage } from '../preview/dds';
+import { Batch } from '../preview/downloads';
+import DownloadProgress from '../preview/DownloadProgress.vue';
 import { useFillBelow } from '../preview/fillBelow';
 import {
   loadModel,
@@ -40,14 +42,15 @@ const langStore = useLanguageStore();
 const { t } = useI18n();
 const name = computed(() => pickLocale(props.type.name, langStore.getNameLang()));
 
-/** `large` 是文件大，等人点了再下载 */
-type State = 'loading' | 'ready' | 'failed' | 'unsupported' | 'large';
+type State = 'loading' | 'ready' | 'failed' | 'unsupported';
 const state = ref<State>('loading');
 const error = ref('');
 const host = useTemplateRef<HTMLElement>('host');
 const height = useFillBelow(useTemplateRef<HTMLElement>('stage'), 240);
 const scene = shallowRef<ModelScene>();
 let request: AbortController | undefined;
+const batch = new Batch();
+onBeforeUnmount(() => batch.end());
 
 const KINDS: MarkKind[] = ['killmark', 'corporation', 'alliance'];
 const options = usePreviewOptions();
@@ -199,6 +202,7 @@ const chooseSky = async (path: string) => {
   options.sky = path;
   const turn = ++skyTurn;
   skyBusy.value = true;
+  batch.begin();
   const image = (await chosenSky()) ?? defaultImage;
   // 读的时候可能又换了一个
   if (turn !== skyTurn) return;
@@ -217,22 +221,13 @@ const clear = () => {
   scene.value = undefined;
 };
 
-/** 超过这么多字节的，先显示大小，点了再下载 */
-const LARGE = 20e6;
-const size = ref(0);
-/** 点过下载的船，换涂装时不再问 */
-let allowed: number | undefined;
-const download = () => {
-  allowed = ship.value;
-  void load();
-};
-
 /** `keep`：换涂装、换子系统时旧的先留着，新的接着用同一个视角 */
 const load = async (keep = false) => {
   if (!keep) clear();
   request?.abort();
   const current = new AbortController();
   request = current;
+  batch.end();
   state.value = 'loading';
   if (!keep) {
     counts.value = {};
@@ -264,15 +259,7 @@ const load = async (keep = false) => {
       skin: skin.value || undefined,
       parts: chosen.value.join('') || undefined,
     };
-    if (allowed !== target.ship) {
-      size.value = await modelSize(target);
-      if (current.signal.aborted) return;
-      if (size.value > LARGE) {
-        clear();
-        state.value = 'large';
-        return;
-      }
-    }
+    batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
       loadModel(target, current.signal),
       import('../preview/ModelScene'),
@@ -361,11 +348,6 @@ watch(
   (count) => scene.value?.setKills(count ?? 0),
 );
 
-const megabytes = (bytes: number) =>
-  new Intl.NumberFormat(langStore.getShortLocale(), { maximumFractionDigits: 0 }).format(
-    bytes / 1e6,
-  );
-
 /** 登录了用当前角色的军团和联盟；没登录、没有联盟、读不到时用默认徽标 */
 const tokenStore = useTokenStore();
 const member = shallowRef<{ corporation_id?: number; alliance_id?: number }>({});
@@ -406,7 +388,6 @@ watch(
     ships.value = [];
     skins.value = [];
     parts.value = null;
-    allowed = undefined;
     panel.value = undefined;
     counter = new TurnCounter();
     turns.value = 0;
@@ -435,15 +416,14 @@ onBeforeUnmount(clear);
         tabindex="0"
         :aria-label="$t('types.preview.label', { name })"
       />
-      <n-spin v-if="state === 'loading'" class="preview-over" />
+      <DownloadProgress
+        v-if="state === 'loading' || (state === 'ready' && skyBusy)"
+        class="preview-over"
+        :batch="batch"
+      />
       <p v-else-if="state === 'unsupported'" class="preview-over" role="alert">
         {{ $t('types.preview.unsupported') }}
       </p>
-      <div v-else-if="state === 'large'" class="preview-over">
-        <n-button data-test="preview-download" @click="download">
-          {{ $t('types.preview.download', { size: megabytes(size) }) }}
-        </n-button>
-      </div>
       <div v-else-if="state === 'failed'" class="preview-over" role="alert">
         <p>{{ $t('types.preview.failed', { error }) }}</p>
         <n-button size="small" @click="load()">{{ $t('types.retry') }}</n-button>
@@ -542,7 +522,6 @@ onBeforeUnmount(clear);
             size="small"
             filterable
             :filter="filterByName"
-            :loading="skyBusy"
             :disabled="state !== 'ready'"
             :input-props="{ 'aria-label': $t('types.preview.sky') }"
             data-test="preview-skies"

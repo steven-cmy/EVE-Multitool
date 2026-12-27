@@ -416,6 +416,8 @@
       "destination": "Lleva a",
       "enter": "Entrar en {name}",
       "showOnMap": "Ver en el mapa estelar",
+      "zoomSelected": "Centrar la selección y acercar hasta el modelo",
+      "openPreview": "Vista previa 3D: {name}",
       "services": "Servicios de la estación",
       "resources": "Recursos planetarios",
       "noColony": "Este planeta no se puede colonizar.",

@@ -5,7 +5,7 @@
  */
 import { aroundPointer, setDrawnText, type DrawnText } from '@/shared/names/nameAtPoint';
 import type { MapMode } from '@/shared/route/types';
-import { BODY_ORDER, stackBodies } from '../domain/bodyGroups';
+import { BODY_ORDER, ICON_SIZE, moonGaps, stackBodies } from '../domain/bodyGroups';
 import {
   add,
   cameraAxes,
@@ -75,6 +75,8 @@ interface Drawn {
   depth: number;
   /** 叠在这一处的全部实体，第一个是自己 */
   members: SystemBody[];
+  /** 其中排在最后的几颗卫星不画图标 */
+  folded: number;
 }
 
 const BACKGROUND = '#05080d';
@@ -101,6 +103,8 @@ export class SystemMap {
   private bodies: SystemBody[] = [];
   private byID = new Map<number, SystemBody>();
   private orbits = new Map<number, Vec3[]>();
+  /** 行星 → 它的卫星一般隔多远 */
+  private gaps = new Map<number, number>();
   private drawn: Drawn[] = [];
   private hidden: ReadonlySet<BodyKind> = new Set();
   private labels = true;
@@ -183,6 +187,7 @@ export class SystemMap {
     this.bodies = bodies;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
     this.orbits.clear();
+    this.gaps = moonGaps(bodies);
     for (const body of bodies) {
       const center =
         body.kind === 'planet'
@@ -272,13 +277,18 @@ export class SystemMap {
 
   /**
    * 移到某个实体旁边；行星连同它的卫星一起放进画面。`level`：视角恢复成刚打开时的角度；
-   * `close`：除了行星，都靠近到看得出外形，否则留着周围
+   * `close`：除了恒星和行星，都靠近到看得出外形，否则留着周围；`model`：恒星和行星也靠近
    */
-  focus(id: number, { level = false, close = false } = {}) {
+  focus(id: number, { level = false, close = false, model = false } = {}) {
     const body = this.byID.get(id);
     if (!body) return;
     this.locked = true;
     const angle = level ? this.level : {};
+    const radius = body.model?.radius ?? body.radius;
+    if (radius && (model || (close && body.kind !== 'star' && body.kind !== 'planet'))) {
+      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: radius * 11 });
+      return;
+    }
     if (body.kind === 'star' || body.kind === 'effect') {
       this.flyTo({
         ...this.camera,
@@ -291,11 +301,6 @@ export class SystemMap {
     const reach = this.bodies
       .filter((other) => other.parentID === id)
       .map((other) => distance(other.position, body.position));
-    const near = close && (body.model?.radius ?? (body.kind === 'planet' ? 0 : body.radius));
-    if (near) {
-      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: near * 11 });
-      return;
-    }
     const size = Math.max(...reach, (body.radius ?? 0) * 4, body.kind === 'gate' ? 1e9 : 2e7);
     this.flyTo({ ...this.camera, ...angle, target: body.position, distance: size * 3.6 });
   }
@@ -578,8 +583,15 @@ export class SystemMap {
       if (p[2] < near || length(p) < (body.radius ?? 0)) continue;
       const [x, y] = toScreen(p, this.view);
       const actual = ((body.model?.radius ?? body.radius ?? 0) * focal) / p[2];
-      placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body] });
+      placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body], folded: 0 });
     }
+    /** 拉远以后图标会互相盖住的卫星：收进行星里。行星没画出来时照常 */
+    const folded = ({ id, kind, parentID }: SystemBody): boolean => {
+      if (kind !== 'moon' || id === this.selected || id === this.reference) return false;
+      const planet = placed.get(parentID ?? 0);
+      if (!planet || this.hidden.has('planet')) return false;
+      return ((this.gaps.get(planet.body.id) ?? 0) * focal) / planet.depth < ICON_SIZE;
+    };
 
     c.lineWidth = 1;
     for (const [id, points] of this.orbits) {
@@ -589,6 +601,7 @@ export class SystemMap {
         const planet = placed.get(body.parentID ?? 0);
         const size = distance(body.position, this.byID.get(body.parentID ?? 0)!.position);
         if (!planet || (size * focal) / planet.depth < MOON_ORBIT_MIN) continue;
+        if (folded(body)) continue;
       }
       const active = id === this.selected || id === this.hovered;
       c.strokeStyle = active
@@ -605,8 +618,10 @@ export class SystemMap {
       const edge = size + 40;
       return x > -edge && x < width + edge && y > -edge && y < height + edge;
     });
-    this.drawn = stackBodies(seen, this.selected).map((group) => {
+    const stacks = stackBodies(seen, this.selected, ({ body }) => folded(body));
+    this.drawn = stacks.map((group) => {
       const lead = group[0]!;
+      lead.folded = group.filter(({ body }) => folded(body)).length;
       lead.members = group.map(({ body }) => body);
       return lead;
     });
@@ -622,7 +637,8 @@ export class SystemMap {
   }
 
   /** 叠着别的实体：后面错开露出最多两个图标 */
-  private drawBehind({ members, x, y }: Drawn) {
+  private drawBehind({ members: all, folded, x, y }: Drawn) {
+    const members = all.slice(0, all.length - folded);
     const c = this.context;
     c.globalAlpha = 0.65;
     // 先露出别的种类
@@ -863,10 +879,11 @@ export class SystemMap {
       const active = rank(item) < 0;
       if (!this.labels && !active) continue;
       const more = item.members.length - 1;
+      const behind = more - item.folded;
       const text = more ? `${item.body.name} +${more}` : item.body.name;
       const wide = c.measureText(text).width;
       // 后面露出的图标占着右上角
-      const right = item.x + item.size + 5 + Math.min(more, 2) * 5;
+      const right = item.x + item.size + 5 + Math.min(behind, 2) * 5;
       const left = item.x - item.size - 5 - wide;
       // 先写在右边；右边放不下或被占了写在左边
       const boxes = [right, left].map((x): Box => [x, item.y - 7, x + wide, item.y + 7]);

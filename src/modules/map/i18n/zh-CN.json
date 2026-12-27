@@ -416,6 +416,8 @@
       "destination": "通往",
       "enter": "进入 {name}",
       "showOnMap": "在星图中查看",
+      "zoomSelected": "将选中的置中并放大到模型",
+      "openPreview": "{name} 的 3D 预览",
       "services": "空间站服务",
       "resources": "行星资源",
       "noColony": "这颗行星不能殖民。",

@@ -133,7 +133,10 @@
         "moving": "航行中",
         "warp": "ワープ"
       },
-      "download": "3Dモデルをダウンロード（{size} MB）",
+      "currentFile": "現在のファイル",
+      "allFiles": "すべてのファイル",
+      "downloading": "{file} をダウンロード中",
+      "preparing": "3Dモデルを読み込み中",
       "motion": "飛行",
       "pose": "形態",
       "poses": {
