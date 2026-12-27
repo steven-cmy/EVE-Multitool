@@ -48,6 +48,7 @@ import {
   hologramUniforms,
   hullMaterial,
   killmarkMaterial,
+  LIGHT_REACH,
   lightMaterial,
   logoMaterial,
   type MarkKind,
@@ -304,6 +305,7 @@ export class ModelScene {
       doubleClick: () => this.home(),
       menu: () => {},
     });
+    this.lights.uniforms.uReach!.value = this.bounds.radius * LIGHT_REACH;
     this.camera.near = this.bounds.radius / 100;
     this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
 

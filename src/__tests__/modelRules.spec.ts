@@ -8,6 +8,7 @@ import { evaluate, randomFor } from '../../scripts/model-preview/expression.mjs'
 import { glowsOf } from '../../scripts/model-preview/glows.mjs';
 import { areaMaterials, buildRecipe, materialNames } from '../../scripts/model-preview/recipe.mjs';
 import type { ModelRig, ParticleEmitter } from '@/modules/items/ui/preview/modelApi';
+import { LIGHT_REACH, lightDepth } from '@/modules/items/ui/preview/materials';
 import { ParticleField } from '@/modules/items/ui/preview/particles';
 import { Rig } from '@/modules/items/ui/preview/rig';
 
@@ -398,6 +399,28 @@ describe('客户端里没有涂装写的势力', () => {
     expect(missing).toEqual(['faction gone']);
     expect(asked.some((name) => name.endsWith('/factions/own.black'))).toBe(true);
     expect(asked.some((name) => name.includes('gone'))).toBe(false);
+  });
+});
+
+describe('航行灯往镜头方向挪多少', () => {
+  const radius = 500;
+  /** 画面高 800 像素、视角 30 度时，离镜头 1 的地方 1 有多少像素 */
+  const pixels = 400 / Math.tan(Math.PI / 12);
+
+  it('拉得再远也不超过船体半径的 1%，不会透过船体', () => {
+    for (const away of [1.2, 3, 8]) {
+      const depth = away * radius;
+      for (const size of [4, 9, 200]) {
+        const shift = depth - lightDepth(depth, size, pixels, radius * LIGHT_REACH);
+        expect(shift).toBeGreaterThan(0);
+        expect(shift).toBeLessThanOrEqual(radius * 0.01 + 1e-9);
+      }
+    }
+  });
+
+  it('小灯只挪自己的半径，贴着镜头的不越过镜头', () => {
+    expect(lightDepth(100, 4, 200, 50)).toBeCloseTo(99);
+    expect(lightDepth(2, 1000, 200, 50)).toBeCloseTo(0.2);
   });
 });
 

@@ -572,15 +572,27 @@ void main() {
   });
 };
 
+/** 航行灯最多往镜头方向挪船体半径的多少 */
+export const LIGHT_REACH = 0.01;
+
+/**
+ * 航行灯在画面深处的位置：往镜头方向挪灯自己的半径那么远，最多 `reach`，不越过镜头。
+ * 和 `lightMaterial` 里的是同一条算式。
+ * @param depth 灯离镜头多远
+ * @param size 灯在画面上的直径，和 `pixels` 是同一种像素
+ */
+export const lightDepth = (depth: number, size: number, pixels: number, reach: number): number =>
+  Math.max(depth - Math.min((size * 0.5 * depth) / pixels, reach), depth * 0.1);
+
 /** 航行灯：按配方闪烁。平时是最小尺寸，每次闪 0.2 秒：前 0.05 秒升到最大，再落回 */
 export const lightMaterial = (time: { value: number }): ShaderMaterial =>
   new ShaderMaterial({
-    uniforms: { uTime: time, uPixels: { value: 1 }, uDots: { value: 1 } },
+    uniforms: { uTime: time, uPixels: { value: 1 }, uDots: { value: 1 }, uReach: { value: 0 } },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
     vertexShader: /* glsl */ `
-uniform float uTime, uPixels, uDots;
+uniform float uTime, uPixels, uDots, uReach;
 attribute vec3 tint;
 /** 频率、相位、最小尺寸、最大尺寸 */
 attribute vec4 blink;
@@ -595,11 +607,13 @@ void main() {
   }
   vec4 view = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * view;
-  // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
-  gl_Position.z -= 0.0004 * gl_Position.w;
   float pixels = size * 0.6 * uPixels / gl_Position.w;
   // 离得再远也看得见：游戏里至少占两三个像素，闪的时候再大一圈（量自游戏截图，着色器没有公开）
   gl_PointSize = max(pixels, mix(4.0, 9.0, level) * uDots);
+  // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半。按实际距离挪，离得再远也不会透过船体
+  float shift = min(gl_PointSize * 0.5 * gl_Position.w / uPixels, uReach);
+  vec4 nearer = projectionMatrix * vec4(view.xy, min(view.z + shift, view.z * 0.1), 1.0);
+  gl_Position.z = nearer.z / nearer.w * gl_Position.w;
   // 直接用配方的颜色，红灯会偏橙；把色相加深一点，和游戏里一样
   float top = max(max(tint.r, tint.g), max(tint.b, 1e-4));
   vTint = top * pow(tint / top, vec3(1.6)) * 1.5;
