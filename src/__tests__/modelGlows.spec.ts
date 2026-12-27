@@ -95,7 +95,7 @@ describe('发光面片', () => {
   });
 
   it('忽明忽暗的按快慢采样', () => {
-    const { period, values } = planes({ blinkMode: 4, rate: 0.5 })[0]!.loops!.color!;
+    const { period, values } = planes({ blinkMode: 4, blinkRate: 0.5 })[0]!.loops!.color!;
     expect(period).toBe(2);
     expect((values[0] as number[])[0]).toBeCloseTo(2 ** 2.2 / 2);
     expect((values[values.length / 4] as number[])[0]).toBeCloseTo(2 ** 2.2);
@@ -181,7 +181,7 @@ describe('玩家建筑的状态配方', () => {
     expect(hull.geometryResFilePath).toBe('res:/a.gr2');
     expect(hull.spriteLineSets).toEqual([
       { items: [{}] },
-      { items: [{ spacing: 10, boneIndex: 0 }] },
+      { skinned: false, items: [{ spacing: 10, boneIndex: undefined }] },
     ]);
   });
 });

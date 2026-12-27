@@ -3,11 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildModels } from '../../scripts/model-preview/models.mjs';
 import { mergeHulls } from '../../scripts/model-preview/recipe.mjs';
 import { turretFile } from '../../scripts/model-preview/models.mjs';
-import {
-  mountsOf,
-  turretArea,
-  turretMaterials,
-} from '../../scripts/model-preview/turrets.mjs';
+import { mountsOf, turretArea, turretMaterials } from '../../scripts/model-preview/turrets.mjs';
 
 const color = (value: number[]) => ({ parameters: [{ name: 'DiffuseColor', value }] });
 const faction = {
@@ -59,7 +55,8 @@ describe('装备的模型', () => {
   });
 
   it('四种材质按势力写的顺序换，没写的不换', () => {
-    expect(turretMaterials(faction)).toEqual(['c', 'b', 'a', 'd']);
+    const all = { a: {}, b: {}, c: {}, d: {} };
+    expect(turretMaterials(faction, undefined, all)).toEqual(['c', 'b', 'a', 'd']);
   });
 
   it('配色用势力的，势力材质没写的用模型自带的；没有势力时全用自带的', () => {

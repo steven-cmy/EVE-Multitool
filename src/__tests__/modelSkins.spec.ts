@@ -58,14 +58,21 @@ describe('一款涂装适用几艘船', () => {
 
 describe('涂装的材质', () => {
   it('涂装指定的优先，没写的用势力的；屏蔽的分区不换', () => {
-    expect(areaMaterials(faction, {}, look)).toEqual(['m1', 'b', 'm3', 'm4']);
-    expect(areaMaterials(faction, { areaType: 1, blockedMaterials: 15 }, look)).toEqual([
+    const names = ['m1', 'm3', 'm4', 'a', 'b', 'c', 'd', 'glass'];
+    const all = Object.fromEntries(names.map((name) => [name, {}]));
+    expect(areaMaterials(faction, {}, look, all)).toEqual(['m1', 'b', 'm3', 'm4']);
+    expect(areaMaterials(faction, { areaType: 1, blockedMaterials: 15 }, look, all)).toEqual([
       'a',
       'b',
       'c',
       'glass',
     ]);
-    expect(areaMaterials(faction, { blockedMaterials: 12 }, look)).toEqual(['m1', 'b', 'c', 'd']);
+    expect(areaMaterials(faction, { blockedMaterials: 12 }, look, all)).toEqual([
+      'm1',
+      'b',
+      'c',
+      'd',
+    ]);
   });
 
   it('换用子目录里的贴图', () => {

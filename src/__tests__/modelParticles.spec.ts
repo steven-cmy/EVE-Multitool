@@ -86,7 +86,7 @@ describe('配方里的发射器', () => {
     ],
   };
   const read = (set: object) =>
-    effectsOf([set], {}, { colorSet: {} }, new Set(['primary'])).still.emitters;
+    effectsOf([{ tree: set }], {}, { colorSet: {} }, new Set(['primary'])).still.emitters;
 
   it('位置跟着上级变换，不冒的和只有黑烟的去掉，没写的是 0', () => {
     const [only, ...rest] = read(source);

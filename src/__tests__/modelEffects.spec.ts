@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   compose,
-  effectPaths,
+  effectPlaces,
   effectsOf,
   evaluate,
   introOf,
@@ -50,8 +50,10 @@ describe('特效的灯', () => {
     lights: [light],
     ...extra,
   });
+  // 根节点自己的位置不算，所以外面套一层
   const lights = (source: object) =>
-    effectsOf([source], {}, { colorSet: {} }, new Set(['primary'])).still.lights;
+    effectsOf([{ tree: { objects: [source] } }], {}, { colorSet: {} }, new Set(['primary'])).still
+      .lights;
 
   it('位置随容器走，亮度乘进颜色', () => {
     expect(lights(tree())).toMatchObject([{ position: [0, 3, 1], color: [2, 1, 0], radius: 10 }]);
@@ -100,7 +102,7 @@ describe('特效的灯', () => {
       ],
     };
     const clip = (duration: number) => ({ duration, tracks: [] });
-    const states = effectsOf([hidden], {}, { colorSet: {} }, new Set(['primary']), {
+    const states = effectsOf([{ tree: hidden }], {}, { colorSet: {} }, new Set(['primary']), {
       'normal>warp': clip(2),
       warp: clip(1),
       'warp>normal': clip(2),
@@ -143,19 +145,26 @@ describe('特效的灯', () => {
         },
       ],
     };
-    const states = effectsOf([source], {}, { colorSet: {} }, new Set(['primary']));
+    const states = effectsOf([{ tree: source }], {}, { colorSet: {} }, new Set(['primary']));
     expect(states.docked.lights).toHaveLength(1);
     expect(states.still.lights).toEqual([]);
   });
 
-  it('只加载看得见的那几组特效，路径换成客户端里的扩展名', () => {
+  it('只取看得见的那几组特效，路径换成客户端里的扩展名；同一个文件可以摆几份', () => {
     const hull = {
+      sof6: true,
       childSets: [
-        { items: [{ redFilePath: 'res:/a.red' }, { redFilePath: 'res:/a.red' }] },
+        {
+          items: [{ redFilePath: 'res:/a.red' }, { redFilePath: 'res:/a.red', scaling: [2, 2, 2] }],
+        },
         { visibilityGroup: 'police', items: [{ redFilePath: 'res:/b.red' }] },
       ],
+      children: [{ redFilePath: 'res:/old.red' }],
     };
-    expect(effectPaths(hull, new Set(['primary']))).toEqual(['res:/a.black']);
+    expect(effectPlaces(hull, {}, new Set(['primary']))).toEqual([
+      { path: 'res:/a.black' },
+      { path: 'res:/a.black', scaling: [2, 2, 2] },
+    ]);
   });
 });
 

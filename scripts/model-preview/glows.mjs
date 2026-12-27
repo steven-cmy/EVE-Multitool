@@ -2,9 +2,11 @@
  * 船体配方里直接写的发光部件：面片、探照灯、光雾。位置和颜色的算法照 trinity 的 EveSOF.cpp（MIT）；
  * 光雾的着色器没有公开，画法见 effects.ts。纯函数。
  */
+import { ownBone, skinnedBone } from './bones.mjs';
 import { compose, direction, four, point, saturate } from './math.mjs';
-import { colorOf } from './recipe.mjs';
+import { colorOf, HULL_COLOR } from './recipe.mjs';
 
+/** 附带的灯跟着哪根骨骼，不看整组的设置 */
 const boneOf = ({ boneIndex }) => (boneIndex > 0 ? boneIndex : undefined);
 
 /**
@@ -31,6 +33,7 @@ const HAZE_PLANES = 5;
 const VIDEO_PLANES = [2, 3];
 /** 面片忽明忽暗的方式 */
 const FADES = {
+  1: (at) => (at % 1 < 0.5 ? 1 : 0),
   2: (at) => at % 1,
   3: (at) => 1 - (at % 1),
   4: (at) => (Math.sin(at * 2 * Math.PI) + 1) / 2,
@@ -38,10 +41,10 @@ const FADES = {
 const FADE_SAMPLES = 48;
 
 /** 忽明忽暗的面片，颜色按时间采样 */
-function fading({ blinkMode, rate = 1, phase = 0 }, color) {
+function fading({ blinkMode, blinkRate: rate = 1, blinkPhase: phase = 0 }, color) {
   const fade = FADES[blinkMode];
   if (!fade || !(rate > 0)) return undefined;
-  // 正弦的相位直接加，另外两种的先乘快慢
+  // 正弦的相位直接加，另外几种的先乘快慢
   const start = blinkMode === 4 ? phase : phase * rate;
   const values = Array.from({ length: FADE_SAMPLES }, (_, i) =>
     color.map((v) => v * fade(start + i / FADE_SAMPLES)),
@@ -84,7 +87,7 @@ function planes(sets, faction, sof6, { lights, meshes }) {
         mesh: 0,
         area: 0,
         count: 1,
-        bone: boneOf(item),
+        bone: skinnedBone(set, item, -1),
         matrix: compose(item.position, item.rotation, scaling),
         blend: 'add',
         kind: 'layers',
@@ -115,7 +118,7 @@ function planes(sets, faction, sof6, { lights, meshes }) {
           color: saturate(shade, light.saturation ?? 1)
             .slice(0, 3)
             .map((v) => v * (light.intensity ?? 1)),
-          radius: (light.outerScaleMultiplier ?? 1) * Math.max(...scaling),
+          radius: (light.outerScaleMultiplier ?? 2) * Math.max(...scaling),
           innerRadius: (light.innerScaleMultiplier ?? 1) * Math.max(...scaling),
         });
       }
@@ -138,8 +141,8 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
     for (const item of set.items ?? []) {
       const at = item.transform;
       if (!at) continue;
-      const bone = boneOf(item);
-      const color = colorOf(faction, item.colorType);
+      const bone = skinnedBone(set, item, 0);
+      const color = colorOf(faction, item.colorType ?? HULL_COLOR);
       const saturation = item.saturation ?? 1;
       const power = item.boosterGainInfluence ? thrust : 1;
       const [x, y, z] = [0, 4, 8].map((i) => at.slice(i, i + 3));
@@ -191,7 +194,7 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
         const angle = (Math.atan(Math.max(width, height) / (2 * length)) * 180) / Math.PI;
         const lit = saturate(color, saturation * (light.saturation ?? 1)).slice(0, 3);
         lights.push({
-          bone,
+          bone: boneOf(item),
           position: position.map((v, i) => v + (light.translation?.[i] ?? 0)),
           direction: facing,
           color: lit.map((v) => v * (light.intensity ?? 1) * cone),
@@ -199,7 +202,7 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
           innerRadius: length * (light.innerScaleMultiplier ?? 1),
           cone: [
             Math.min(89, angle * (light.outerAngleMultiplier ?? 1)),
-            Math.min(88, angle * (light.innerAngleMultiplier ?? 1)),
+            Math.min(88, angle * (light.innerAngleMultiplier ?? 0.5)),
           ],
         });
       }
@@ -211,14 +214,13 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
 function hazes(sets, faction, thrust, { lights, meshes }) {
   for (const set of sets) {
     for (const item of set.items ?? []) {
-      const bone = boneOf(item);
       const base = colorOf(faction, item.colorType);
       const power = item.boosterGainInfluence ? thrust : 1;
-      const level = (item.hazeBrightness ?? 0) * power;
+      const level = (item.hazeBrightness ?? 1) * power;
       const scaling = item.scaling ?? [1, 1, 1];
       if (level > 0) {
         meshes.push({
-          bone,
+          bone: skinnedBone(set, item, -1),
           geometry: null,
           mesh: 0,
           area: 0,
@@ -229,21 +231,21 @@ function hazes(sets, faction, thrust, { lights, meshes }) {
           color: saturate(base, item.saturation ?? 1)
             .slice(0, 3)
             .map((v) => toLinear(v * level)),
-          falloff: item.hazeFalloff ?? 3,
-          source: [item.sourceSize ?? 0, item.sourceBrightness ?? 0],
+          falloff: item.hazeFalloff ?? 6,
+          source: [item.sourceSize ?? 0.2, item.sourceBrightness ?? 2],
         });
       }
       const turn = compose(item.position, item.rotation);
       const size = Math.max(...scaling);
       for (const light of item.lights ?? []) {
         lights.push({
-          bone,
+          bone: boneOf(item),
           position: point(turn, light.translation ?? [0, 0, 0]),
           direction: direction(turn, [0, 0, 1]),
           color: saturate(base, light.saturation ?? 1)
             .slice(0, 3)
             .map((v) => v * (light.intensity ?? 1) * power),
-          radius: (light.outerScaleMultiplier ?? 1) * size,
+          radius: (light.outerScaleMultiplier ?? 2) * size,
           innerRadius: (light.innerScaleMultiplier ?? 1) * size,
           ...(light.noiseAmplitude && {
             noise: [light.noiseAmplitude, light.noiseFrequency ?? 1],
@@ -259,7 +261,7 @@ function hullLights(sets, faction, { lights }) {
   for (const item of sets.flatMap((set) => set.items ?? [])) {
     const spot = /SpotLight$/.test(item._type ?? '');
     lights.push({
-      bone: boneOf(item),
+      bone: ownBone(item.boneIndex),
       position: item.position ?? [0, 0, 0],
       direction: direction(compose(undefined, item.rotation), [0, 0, 1]),
       color: colorOf(faction, item.lightColor)

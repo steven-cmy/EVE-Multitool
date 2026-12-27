@@ -4,7 +4,7 @@
  */
 import { backdropOf, previewSky } from './backdrop.mjs';
 import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
-import { effectPaths, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
+import { effectPlaces, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
 import { COMMON, loadedIn, plainArea, stand } from './missiles.mjs';
 import {
   buildRecipe,
@@ -21,7 +21,7 @@ import {
   STAGE_FILES,
   stageOf,
   turretArea,
-  turretMaterials,
+  turretMaterialNames,
 } from './turrets.mjs';
 
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
@@ -57,7 +57,8 @@ const STATE_SETS = [
 export function withState(hull, state) {
   const still = (set) => ({
     ...set,
-    items: (set.items ?? []).map((item) => ({ ...item, boneIndex: 0 })),
+    skinned: false,
+    items: (set.items ?? []).map((item) => ({ ...item, boneIndex: undefined })),
   });
   return {
     ...hull,
@@ -170,6 +171,17 @@ export function createAssembler({ read, has, onMissing }) {
     return { ...mergeHulls(hulls), hulls };
   }
 
+  /** 涂装换用的势力配方；客户端里没有的用船自己的 */
+  const factionOf = async (model, look) => {
+    if (look?.faction) {
+      if (await has(`${FACTORY}/factions/${look.faction}.black`)) {
+        return factory('factions', look.faction);
+      }
+      onMissing?.(`faction ${look.faction}`);
+    }
+    return factory('factions', model.faction);
+  };
+
   /** 材质名称 → 材质配方 */
   const materialsOf = async (names) =>
     Object.fromEntries(
@@ -195,13 +207,11 @@ export function createAssembler({ read, has, onMissing }) {
 
   /** 炮台的配色和模型路径。`wearer` 是装着它的船，配色跟着船；没有时用它自己的势力 */
   async function turretPlan({ turret, faction: own }, wearer, look) {
-    const name = wearer ? (look?.faction ?? wearer.faction) : own;
     const [tree, faction] = await Promise.all([
       black(turret),
-      name ? factory('factions', name) : undefined,
+      wearer ? factionOf(wearer, look) : own && factory('factions', own),
     ]);
-    const names = faction ? turretMaterials(faction, look).filter(Boolean) : [];
-    const materials = await materialsOf([...new Set(names)]);
+    const materials = await materialsOf(faction ? turretMaterialNames(faction, look) : []);
     const areaFor = async (count) => {
       const area = turretArea(tree, count, { faction, look, materials });
       area.textures = await existing(area.textures);
@@ -280,7 +290,7 @@ export function createAssembler({ read, has, onMissing }) {
     const { race: raceName, backdrop } = model;
     const { hull, hulls, offsets } = await hullOf(model, parts);
     const [faction, race, generic, pattern, sky, window] = await Promise.all([
-      factory('factions', look?.faction ?? model.faction),
+      factionOf(model, look),
       factory('races', raceName),
       black(`${FACTORY}/generic`),
       look?.pattern &&
@@ -299,15 +309,16 @@ export function createAssembler({ read, has, onMissing }) {
     const groups = visibleGroups(faction);
     const trees = (
       await Promise.all(
-        effectPaths(hull, groups).map((name) =>
-          recipes(name.toLowerCase(), async () => {
-            const body = await read(name);
-            if (!body) onMissing?.(name);
+        effectPlaces(hull, faction, groups).map(async ({ path, ...place }) => ({
+          ...place,
+          tree: await recipes(path.toLowerCase(), async () => {
+            const body = await read(path);
+            if (!body) onMissing?.(path);
             return body && decodeBlack(body);
           }),
-        ),
+        })),
       )
-    ).filter(Boolean);
+    ).filter(({ tree }) => tree);
     return {
       recipe,
       hulls,
