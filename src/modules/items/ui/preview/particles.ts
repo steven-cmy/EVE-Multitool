@@ -107,22 +107,21 @@ export class ParticleField {
     const { random } = this;
     const life = between(source.life, random());
     if (!(life > 0)) return;
-    const position = new Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1)
-      .normalize()
-      .multiplyScalar(source.radius * Math.cbrt(random()))
-      .add(push.fromArray(source.position));
     // 在内外两个角度之间的一圈里挑一个方向
     const axis = push.fromArray(source.direction);
     side.set(0, 1, 0);
     if (Math.abs(axis.y) > 0.9) side.set(1, 0, 0);
     side.cross(axis).normalize();
     other.crossVectors(axis, side);
-    const lean = Math.min(Math.PI, between(source.angles, random()));
+    const [inner, outer] = source.angles;
+    const lean = between([inner, outer >= Math.PI / 2 ? Math.PI : outer], random());
     const turn = random() * Math.PI * 2;
     const velocity = new Vector3()
       .addScaledVector(axis, Math.cos(lean))
       .addScaledVector(side, Math.sin(lean) * Math.cos(turn))
       .addScaledVector(other, Math.sin(lean) * Math.sin(turn));
+    // 从一个球面上冒出来，往外飞
+    const position = new Vector3(...source.position).addScaledVector(velocity, source.radius);
     const pull = source.attractor && new Vector3(...source.attractor.position);
     if (follow) {
       const moved = carried(source, follow);
@@ -153,7 +152,7 @@ export class ParticleField {
       const far = push.length();
       if (far > 1e-3) velocity.addScaledVector(push, (source.attractor!.strength * dt) / far);
     }
-    velocity.y -= source.gravity * dt;
+    velocity.y += source.gravity * dt;
     if (source.turbulence > 0) {
       const scale = (source.frequency / TURBULENCE_LENGTH) * Math.PI * 2;
       const { x, y, z } = position;

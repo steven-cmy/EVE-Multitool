@@ -10,13 +10,20 @@ type Vector = readonly number[];
 export function multiply(a: Vector, b: Vector): number[];
 export function compose(translation?: Vector, rotation?: Vector, scaling?: Vector): number[];
 export function sampleCurve(curve: Source, time: number): number;
-export function evaluate(
-  expression: string,
-  variables: Record<string, number | ((...args: number[]) => number)>,
-): number;
-export function effectPaths(hull: Source, groups: Set<string>): string[];
+export { evaluate } from './expression.mjs';
+/** 摆在船体的哪里；没写的是原点、不转、1 倍 */
+interface Place {
+  translation?: Vector;
+  rotation?: Vector;
+  scaling?: Vector;
+}
+export function effectPlaces(
+  hull: Source,
+  faction: Source,
+  groups: Set<string>,
+): ({ path: string } & Place)[];
 export function effectsOf(
-  trees: object[],
+  placed: ({ tree: object } & Place)[],
   hull: Source,
   faction: Source,
   groups: Set<string>,

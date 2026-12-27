@@ -201,6 +201,11 @@ describe('各种分区和发光贴花', () => {
   });
 
   it('写成 None 的材质当作没有', () => {
-    expect(areaMaterials(faction, {})).toEqual(['a', undefined, undefined, undefined]);
+    expect(areaMaterials(faction, {}, undefined, { a: {}, None: {} })).toEqual([
+      'a',
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });

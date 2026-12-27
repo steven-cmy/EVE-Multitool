@@ -8,10 +8,15 @@ import type {
 type Source = Record<string, unknown>;
 
 export function visibleGroups(faction: Source): Set<string>;
+/** 部位没写颜色编号时用的 */
+export const HULL_COLOR: number;
+/** 四种材质各自的候选，前面的优先 */
+export function materialChoices(faction: Source, area: Source, look?: SkinLook): string[][];
 export function areaMaterials(
   faction: Source,
   area: Source,
-  look?: SkinLook,
+  look: SkinLook | undefined,
+  materials: Record<string, Source | undefined>,
 ): (string | undefined)[];
 /** 三级战略巡洋舰四个子系统的配方接成一份 */
 export function mergeHulls(hulls: Source[]): {
@@ -26,6 +31,6 @@ export function variantPath(file: string, folder?: string): string;
 export function buildRecipe(
   hull: Source,
   faction: Source,
-  materials: Record<string, Source>,
+  materials: Record<string, Source | undefined>,
   scene: { race?: Source; sky: string; generic: Source; look?: SkinLook; pattern?: Source },
 ): Omit<ModelRecipe, 'geometry' | 'effects'> & { geometry: string };

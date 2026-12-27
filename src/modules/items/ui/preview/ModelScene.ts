@@ -103,7 +103,7 @@ interface Spot {
   /** 图案的上方 */
   up?: Vector3;
   /** 跟着哪根骨骼动 */
-  bone: number;
+  bone?: number;
 }
 
 interface Mark extends MarkUniforms {
@@ -186,7 +186,7 @@ export class ModelScene {
   /** 上一次画的是哪一段 */
   private posed?: Rig['stage'];
   /** 跟着骨骼动的面片和航行灯 */
-  private readonly riders: { mesh: Mesh; bone: number }[] = [];
+  private readonly riders: { mesh: Mesh; bone?: number }[] = [];
   private navigation?: { points: Points; lights: ModelData['recipe']['lights'] };
   private lamps!: Lamps;
   private sky!: Mesh;

@@ -332,7 +332,7 @@ export class Rig {
   /** 船体没变形时的坐标 → 现在的坐标；没有挂在骨骼上的不动 */
   matrix(binding?: number): Matrix4 {
     if (binding === undefined) return REST;
-    return this.moved[binding] ?? this.moved[0] ?? REST;
+    return this.moved[binding] ?? REST;
   }
 
   private get goal(): string {

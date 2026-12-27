@@ -122,8 +122,8 @@ export interface EnergyArea {
 
 export interface HullDecal extends Placement {
   name: string;
-  /** 跟着哪根骨骼动，`ModelRig.bindings` 里的编号；位置都是船体没变形时的 */
-  bone: number;
+  /** 跟着哪根骨骼动，`ModelRig.bindings` 里的编号，没有的固定不动；位置都是船体没变形时的 */
+  bone?: number;
   kind: 'killmark' | 'logo' | 'marking' | 'glow';
   /** 贴在哪个分区上 */
   area: number;
@@ -137,11 +137,11 @@ export interface HullDecal extends Placement {
 export interface HullBanner extends Placement {
   kind: 'corporation' | 'alliance';
   name: string;
-  bone: number;
+  bone?: number;
 }
 
 export interface HullLight {
-  bone: number;
+  bone?: number;
   position: Vec3;
   color: Vec3;
   blinkRate: number;
