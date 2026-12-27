@@ -17,6 +17,7 @@ const faction = {
 };
 
 const hull = {
+  sof6: true,
   geometryResFilePath: 'res:/ship.gr2',
   opaqueAreas: [
     { shader: 'quad/quadv5.fx', textures: [texture('AlbedoMap', 'a.dds')] },
