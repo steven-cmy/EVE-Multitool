@@ -7,7 +7,6 @@ import {
   HOLDING_SCOPES,
   HoldingError,
   mergeHoldings,
-  scopesToAsk,
   type HoldingKind,
   type HoldingProblem,
   type HoldingResult,
@@ -30,6 +29,8 @@ export function useHoldings() {
 
   const key = (characterId: number, kind: HoldingKind) => `${characterId}:${kind}`;
   const characters = computed(() => tokens.characters.filter((c) => !c.needsLogin));
+  /** 登录失效的角色：读不了，要重新登录 */
+  const expired = computed(() => tokens.characters.filter((c) => c.needsLogin));
   const selected = computed(() =>
     chosen.value.length
       ? characters.value.filter((c) => chosen.value.includes(c.id))
@@ -94,17 +95,9 @@ export function useHoldings() {
   const updatedAt = (kind: HoldingKind) =>
     Math.max(0, ...authorized(kind).map((c) => results.value[key(c.id, kind)]?.updatedAt ?? 0));
 
-  /** 在角色原有的 scope 上补这种数据要的，别的不一起申请 */
-  const wantedScopes = (characterId: number, kind: HoldingKind) =>
-    [
-      ...new Set([
-        ...(tokens.characters.find((c) => c.id === characterId)?.scopes ?? []),
-        ...scopesToAsk(kind),
-      ]),
-    ].join(' ');
-
   return {
     characters,
+    expired,
     chosen,
     setChosen: (ids: number[]) => (chosen.value = ids),
     selected,
@@ -116,6 +109,5 @@ export function useHoldings() {
     ready,
     unplaced,
     updatedAt,
-    wantedScopes,
   };
 }

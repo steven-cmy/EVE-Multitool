@@ -26,7 +26,7 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: 'open', typeID: number): void; (e: 'loaded'): void }>();
 const i18n = useI18n();
 const setup = piSetup();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const systemOptions = ref<{ value: number; label: string }[]>([]);
 const systemLabel = ref('');
@@ -44,8 +44,8 @@ const search = async (query: string) => {
   }
 };
 watch(
-  () => setup.systemId,
-  async (id) => {
+  [() => setup.systemId, lang],
+  async ([id]) => {
     if (!id) return;
     const row = await getSystemRow(id).catch(() => undefined);
     if (row) {

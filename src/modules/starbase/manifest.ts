@@ -11,7 +11,7 @@ export default defineModule({
     {
       route: 'starbase',
       order: 85,
-      icon: 2193,
+      icon: 'structurebrowser',
       section: 'setup',
       group: 'combat',
       title: 'starbase.title',

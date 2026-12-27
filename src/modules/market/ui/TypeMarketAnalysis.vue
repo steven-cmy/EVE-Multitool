@@ -87,7 +87,9 @@ const props = defineProps<{ type?: SdeType }>();
 const i18n = useI18n();
 const langStore = useLanguageStore();
 const marketStore = useMarketPageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const prefsStore = useOrderPrefsStore();
 /** 本次统计含合同时，两侧各计入了多少份；没开这个开关时是 undefined */
@@ -143,7 +145,7 @@ const scopeNote = computed(() => {
 });
 
 const formatInt = (value?: number): string =>
-  value === undefined ? '—' : value.toLocaleString(lang.value);
+  value === undefined ? '—' : value.toLocaleString(uiLang.value);
 
 const sideRows = (
   side: MarketSideStats | undefined,

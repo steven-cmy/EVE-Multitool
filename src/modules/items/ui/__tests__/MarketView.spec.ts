@@ -6,6 +6,8 @@ import { NPagination, NTabPane, NTabs } from 'naive-ui';
 import { createRouter, createMemoryHistory } from 'vue-router';
 import i18n from '@/core/i18n';
 import { useMarketPageStore } from '@/shared/market/MarketPageStore';
+import { registerTypeTabs, unregisterTypeTabs } from '@/core/modules/typeTabs';
+import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import MarketView from '../MarketView.vue';
 
 vi.mock('@/core/sde', async (original) => ({
@@ -20,6 +22,8 @@ vi.mock('@/core/sde', async (original) => ({
         [index + 1, `Item ${index + 1}`, '', 1, index < 60 ? 1 : 2],
       ]),
     ),
+  getUnpublishedRows: async () => [[900, 'Hidden', '', 1, 1, {}, 0, 0, true]],
+  getGroup: async () => ({ groupID: 1, categoryID: 2 }),
   getType: async (id: number) => ({ typeID: id, published: true, name: { en: `Item ${id}` } }),
   listRegions: async () => [{ regionID: 10000002, name: { en: 'The Forge', zh: '伏尔戈' } }],
 }));
@@ -84,6 +88,42 @@ describe('市场浏览器', () => {
     await flushPromises();
     expect(wrapper.find('.panel-head h1').text()).toBe('Item 7');
     expect(wrapper.find('.panel-head + .browser-path').text()).toBe('Ships');
+  });
+
+  it('打开“显示未发布”后分组里也列出未发布的物品，关掉恢复', async () => {
+    const wrapper = await mountView();
+    const store = useBrowseStore();
+    store.chooseShowUnpublished(true);
+    await flushPromises();
+    expect(wrapper.findAll('market-group-item-stub')).toHaveLength(61);
+    store.chooseShowUnpublished(false);
+    await flushPromises();
+    expect(wrapper.findAll('market-group-item-stub')).toHaveLength(60);
+  });
+
+  it('物品有主要标签时先停在那里，地址指定了标签时以地址为准', async () => {
+    registerTypeTabs([
+      {
+        key: 'demo',
+        labelKey: 'types.compare.tab',
+        order: 1,
+        primary: true,
+        component: async () => ({ default: { template: '<div />' } }),
+        supported: () => true,
+      },
+    ]);
+    try {
+      const wrapper = await mountView();
+      const initial = () => wrapper.find('type-attributes-stub').attributes('initialtab');
+      await wrapper.vm.$router.push('/market/1?type=7');
+      await flushPromises();
+      expect(initial()).toBe('demo');
+      await wrapper.vm.$router.push('/market/1?type=7&tab=market');
+      await flushPromises();
+      expect(initial()).toBe('market');
+    } finally {
+      unregisterTypeTabs(['demo']);
+    }
   });
 
   it('有详情和分组两个标签', async () => {

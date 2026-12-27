@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 /** 和别的计划抢槽位：哪几份、什么时候、差几个；没开始执行的可以并成一份一起排 */
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -37,7 +38,7 @@ const merge = async () => {
     <div v-if="drafts.length" class="bp-row plan-conflicts-pick">
       <label class="bp-field">
         <span>{{ i18n.t('plan.conflict.drafts') }}</span>
-        <n-select v-model:value="picked" multiple filterable size="small" max-tag-count="responsive" :options="options" :placeholder="i18n.t('plan.conflict.draftsHint', { n: drafts.length })" />
+        <n-select v-model:value="picked" multiple filterable :filter="filterByName" size="small" max-tag-count="responsive" :options="options" :placeholder="i18n.t('plan.conflict.draftsHint', { n: drafts.length })" />
       </label>
       <n-button size="small" :disabled="!chosen.length || !!store.state.run" :loading="merging" @click="merge">{{ i18n.t('plan.conflict.merge') }}</n-button>
     </div>

@@ -5,12 +5,17 @@ import { computed, ref, watch } from 'vue';
 import NavBar from '@/app/ui/NavBar.vue';
 import AccountMenu from '@/app/ui/AccountMenu.vue';
 import EVExcel from '@/shared/ui/icons/IconEvexcel.vue';
+import OriginalNameTip from '@/shared/names/OriginalNameTip.vue';
 import SettingsMenu from '@/app/ui/SettingsMenu.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { scaleThemeOverrides } from '@/app/theme/naive';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
+import { UI_THEME } from '@/core/settings/theme';
 import { BASE_ROOT_PX } from '@/core/settings/settings';
+import { authPrompt } from '@/core/sso/authPrompt';
 import { COMPAT_DATE } from '@/core/esi/constants';
+import LocationMenu from '@/shared/location/LocationMenu.vue';
+import OutboundDialog from '@/shared/link/OutboundDialog.vue';
 import { statusUrl as readStatusUrl } from '@/core/runtimeConfig';
 
 const langStore = useLanguageStore();
@@ -41,13 +46,13 @@ watch(
 
 <template>
   <n-config-provider
-    :theme="darkTheme"
+    :theme="UI_THEME === 'dark' ? darkTheme : null"
     :theme-overrides="themeOverrides"
     :locale="loc"
     :date-locale="dLoc"
   >
     <div class="shell">
-      <header class="topbar">
+      <header class="topbar" :class="{ 'is-asking': authPrompt }">
         <RouterLink to="/" class="brand" :aria-label="$t('home.title')">
           <span class="brand-mark" aria-hidden="true"><EVExcel /></span>
           <span class="brand-copy">
@@ -83,7 +88,10 @@ watch(
         <span class="footer-disclaimer">{{ $t('app.disclaimer') }} {{ $t('app.iconCredit') }}</span>
       </footer>
     </div>
+    <LocationMenu />
+    <OutboundDialog />
     <n-back-top :bottom="70" />
     <n-global-style />
+    <OriginalNameTip />
   </n-config-provider>
 </template>

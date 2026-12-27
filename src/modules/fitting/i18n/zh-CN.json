@@ -127,7 +127,7 @@
       "explosive": "爆炸",
       "custom": "自定义",
       "reactive": "反应式装甲自适应",
-      "reactiveHint": "只有装备反应式装甲增强器时才会改变抗性。",
+      "reactiveHint": "只有装备@.official:{'official.reactiveArmorHardener'}时才会改变抗性。",
       "noSideEffects": "无副作用",
       "single": "单一伤害",
       "npcMenu": "NPC 势力",
@@ -139,22 +139,22 @@
         "missile": "导弹"
       },
       "npc": {
-        "angel": "天使企业联合体",
-        "bloodRaiders": "血袭者同盟",
-        "guristas": "古斯塔斯海盗",
-        "sansha": "萨沙共和国",
-        "serpentis": "天蛇集团",
-        "rogueDrones": "自由无人机",
-        "triglavian": "三神裔",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "流浪者",
         "sleepers": "沉睡者",
-        "mordu": "莫德团",
-        "thukker": "图克尔部落",
-        "amarr": "艾玛帝国",
-        "caldari": "加达里合众国",
-        "gallente": "盖伦特联邦",
-        "minmatar": "米玛塔尔共和国",
-        "khanid": "卡尼迪王国",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "统合部"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "维修",
       "depletes": "耗尽于",
       "activeSuffix": "已放出",
-      "noRepair": "无维修模块"
+      "noRepair": "无维修模块",
+      "toggleEhp": "点击切换 HP 和 EHP",
+      "toggleMass": "点击切换 t 和 kg"
     },
     "drones": "无人机",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshot": "快照",
       "snapshotName": "快照名称",
       "snapshotSaved": "快照已保存",
+      "noSuchSlot": "船上没有这个槽位（缺少子系统），不参与计算",
       "invalidAbyssal": "无效：深渊装备没有随机属性值，不参与计算",
       "clipboardEmpty": "剪贴板是空的",
       "noTabs": "没有打开的装配",
@@ -232,7 +235,6 @@
       "droneAdded": "已把 {name} 放入无人机舱",
       "cannotFit": "这个物品不能装进槽位",
       "noFreeSlot": "{slot}没有空位了",
-      "pickModuleFirst": "请先点选一个已装的装备，再选弹药",
       "removeCharge": "卸下弹药",
       "chooseCharge": "选择弹药…",
       "unfit": "卸下",
@@ -251,6 +253,7 @@
       "similar": "相似",
       "similarOther": "其他",
       "listView": "列表",
+      "model3d": "圆环中心显示 3D 模型",
       "ringView": "圆环",
       "repairShield": "护盾",
       "repairArmor": "装甲",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "已经装着这种弹药，留在原处",
         "coreInstalled": "量子芯已经装上",
         "failed": "数据没有读到，物品留在原处"
-      }
+      },
+      "groupAll": "全部分组",
+      "ungroupAll": "取消全部分组",
+      "showInfo": "查看详情",
+      "fillSlots": "填满空槽（{count}）",
+      "snapshotRemove": "删除快照",
+      "snapshotRemoveHint": "变回普通状态，仍留在历史里",
+      "snapshotRemoved": "快照已删除"
     },
     "browser": {
       "hullsTab": "舰船和装配",
@@ -329,12 +339,12 @@
       "empty": "没有找到",
       "chargesFor": "{module} 可用的弹药",
       "chargeModules": "可装弹药的装备",
-      "chargeHint": "选中一个已装的装备可以看到它的弹药，也可以直接搜索。",
+      "chargeHint": "点弹药装到所有能装它的装备上，拖到某件装备上只装这一件（分组的武器装整组）。",
       "filterSlot": "只显示可装入{slot}的装备",
       "slotHint": "当前过滤条件下没有可装进这个槽位的装备。",
       "fitsRemaining": "只显示剩余资源够装的装备",
       "fitsTotal": "只显示总资源够装的装备",
-      "showingFirst": "只显示前 {count} 个装备",
+      "totalMark": "总",
       "fittedShipsOnly": "只显示有装配的舰船"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "指挥加成",
       "environment": "环境影响",
       "removeItem": "删除舱内物品",
-      "moveItem": "移动舱内物品"
+      "moveItem": "移动舱内物品",
+      "removeCharge": "卸下弹药",
+      "weaponGroups": "武器分组",
+      "fillSlots": "填满空槽"
     },
     "tooltip": {
       "chargeDps": "DPS（含弹药）"
@@ -421,11 +434,7 @@
       "itemFailed": "查询物品失败（HTTP {status}）"
     },
     "character": {
-      "login": "登录后，角色在游戏里的装配会显示在这里。",
       "corpNote": "只有个人装配：ESI 没有提供军团装配。",
-      "needRead": "还没有授权读取这个角色的装配。",
-      "needWrite": "保存和删除需要多一项授权，到这一步才申请。",
-      "needsLogin": "这个角色的登录已失效。",
       "name": "装配名称",
       "cancel": "取消",
       "content": "装填的弹药、激活的植入体和增效剂会放进货舱；装备的开关状态、加成来源和环境不会保存。",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "优化槽位顺序",
-      "hint": "把不超载的装备和空槽隔在超载的装备之间，减少相邻装备受到的热量损伤。只在同一排里移动，装备、弹药和状态不变；优先级高的装备先保护。",
+      "hint": "把不超载的装备和空槽隔在超载的装备之间，减少相邻装备受到的热量损伤。只在同一排里移动，装备、弹药和状态不变。超载的装备从上到下是优先级，排在前面的先保护；没排过序时同等对待。",
       "nothing": "没有可以调整的装备。",
       "emptySlot": "空槽",
       "module": "装备",
-      "overheat": "超载",
-      "priority": "优先级",
       "slot": "槽位",
       "burnout": "预计烧毁时间",
-      "burnoutHint": "预计时间按勾选的装备从没有热量开始、同时持续超载来估算；游戏里每次是否受损是随机的。",
+      "burnoutHint": "预计时间按“不超载”以外的装备从没有热量开始、同时持续超载来估算；游戏里每次是否受损是随机的。武器组显示最先烧毁的一件。",
       "current": "当前",
       "optimized": "优化后",
       "same": "现在的顺序已经最好。",
-      "cold": "没有勾选会超载的装备，不需要调整。",
+      "cold": "没有要超载的装备，不需要调整。",
       "apply": "应用",
       "applied": "已调整槽位顺序，可以撤销",
-      "level": {
-        "high": "高",
-        "normal": "中",
-        "low": "低"
-      },
-      "loss": "按现在的槽位顺序，预计 {current} 烧毁，比优化后（{optimized}）早 {percent}%。"
+      "loss": "按现在的槽位顺序，预计 {current} 烧毁，比优化后（{optimized}）早 {percent}%。",
+      "coldZone": "不超载",
+      "coldHint": "拖到这里的装备按不超载处理",
+      "reset": "恢复同等优先",
+      "drag": "拖动排序",
+      "moveUp": "上移",
+      "moveDown": "下移"
+    },
+    "auth": {
+      "read": "读取角色保存在游戏里的装配，显示在装配列表。",
+      "write": "把装配保存到游戏里，或从游戏里删除。"
+    },
+    "historyChanges": {
+      "ship": "舰船：{name}",
+      "move": "移动 {name}",
+      "mutation": "{name}：修改深渊属性",
+      "inBay": "{change}（{bay}）",
+      "changed": "{name}：{from} → {to}",
+      "noCharge": "无弹药",
+      "groups": "调整武器分组",
+      "conditions": "修改指挥加成或环境",
+      "more": "另有 {count} 项"
+    },
+    "skillImpact": {
+      "title": "影响技能",
+      "percent": "百分比是这个技能现在的等级和 0 级相比的变化。",
+      "hint": "临时等级影响整套装配的计算，不改角色技能，也不会保存；关闭标签页或刷新页面后失效。",
+      "changed": "临时改过的技能",
+      "reset": "还原",
+      "resetAll": "全部还原",
+      "none": "没有技能影响这件装备。",
+      "level": "等级",
+      "chip": "临时技能 {count}",
+      "groups": {
+        "fitting": "装配需求",
+        "capacitor": "电容",
+        "damage": "伤害",
+        "rate": "射速和循环时间",
+        "range": "射程",
+        "precision": "命中精度",
+        "heat": "过热",
+        "effect": "装备效果"
+      }
     }
   }
 }

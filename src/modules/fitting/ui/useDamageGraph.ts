@@ -10,11 +10,13 @@ export type DamageGraphDeps = {
   fit: Ref<EsfFit>;
   stats: Ref<FitStats | undefined>;
   scenario: Ref<Scenario>;
+  /** 当前用的技能等级（含临时改动） */
+  skills: Ref<Record<number, number>>;
 } & Pick<ReturnType<typeof useFitEngine>, 'calculateFit' | 'combatOfTarget'>;
 
 /** DPS 模拟窗口：打开时才计算当前装配和目标装配的战斗数据，装配每次重算后跟着更新 */
 export function useDamageGraph(deps: DamageGraphDeps) {
-  const { fit, stats, scenario, calculateFit, combatOfTarget } = deps;
+  const { fit, stats, scenario, skills, calculateFit, combatOfTarget } = deps;
 
   const showGraph = ref(false);
   const graph = computed(() => scenario.value.graph ?? defaultGraph());
@@ -52,7 +54,9 @@ export function useDamageGraph(deps: DamageGraphDeps) {
     showGraph.value
       ? JSON.stringify([
           graph.value.targets.map((target) =>
-            target.kind === 'fit' ? [target.fit, target.skills] : null,
+            target.kind === 'fit'
+              ? [target.fit, target.skills === 'current' ? skills.value : target.skills]
+              : null,
           ),
           scenario.value.environment ?? [],
         ])

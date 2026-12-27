@@ -127,7 +127,7 @@
       "explosive": "폭발",
       "custom": "사용자 지정",
       "reactive": "반응형 장갑 적응",
-      "reactiveHint": "반응성 장갑 강화장치를 장착한 경우에만 저항이 변합니다.",
+      "reactiveHint": "@.official:{'official.reactiveArmorHardener'}를 장착한 경우에만 저항이 변합니다.",
       "noSideEffects": "부작용 없음",
       "single": "단일 피해",
       "npcMenu": "NPC 세력",
@@ -139,22 +139,22 @@
         "missile": "미사일"
       },
       "npc": {
-        "angel": "Angel Cartel",
-        "bloodRaiders": "Blood Raiders",
-        "guristas": "Guristas Pirates",
-        "sansha": "Sansha's Nation",
-        "serpentis": "Serpentis",
-        "rogueDrones": "Rogue Drones",
-        "triglavian": "Triglavian Collective",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "Drifters",
         "sleepers": "Sleepers",
-        "mordu": "Mordu's Legion",
-        "thukker": "Thukker Tribe",
-        "amarr": "Amarr Empire",
-        "caldari": "Caldari State",
-        "gallente": "Gallente Federation",
-        "minmatar": "Minmatar Republic",
-        "khanid": "Khanid Kingdom",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "수리",
       "depletes": "소진까지",
       "activeSuffix": "출격 중",
-      "noRepair": "수리 없음"
+      "noRepair": "수리 없음",
+      "toggleEhp": "클릭하여 HP와 EHP 전환",
+      "toggleMass": "클릭하여 t와 kg 전환"
     },
     "drones": "드론",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshotName": "스냅샷 이름",
       "maxTabs": "피팅 탭은 최대 8개입니다",
       "snapshotSaved": "스냅샷 저장됨",
+      "noSuchSlot": "함선에 이 슬롯이 없어 (서브시스템 없음) 계산에 포함하지 않습니다",
       "invalidAbyssal": "무효: 무작위 속성값이 없는 어비설 장비라 계산에 포함하지 않습니다",
       "clipboardEmpty": "클립보드가 비어 있습니다",
       "noTabs": "열린 피팅 없음",
@@ -232,7 +235,6 @@
       "droneAdded": "{name}을(를) 드론 격납고에 추가했습니다",
       "cannotFit": "이 아이템은 슬롯에 장착할 수 없습니다",
       "noFreeSlot": "{slot}에 빈 슬롯이 없습니다",
-      "pickModuleFirst": "먼저 장착된 모듈을 클릭한 다음 탄약을 선택하세요",
       "removeCharge": "탄약 제거",
       "chooseCharge": "탄약 선택…",
       "unfit": "장착 해제",
@@ -251,6 +253,7 @@
       "similar": "유사 아이템",
       "similarOther": "기타",
       "listView": "목록",
+      "model3d": "링 중앙에 3D 모델 표시",
       "ringView": "링",
       "repairShield": "실드",
       "repairArmor": "장갑",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "이미 장전된 탄약이라 제자리에 둡니다",
         "coreInstalled": "양자코어가 이미 설치되어 있습니다",
         "failed": "데이터를 읽지 못해 제자리에 둡니다"
-      }
+      },
+      "groupAll": "모든 무기 그룹화",
+      "ungroupAll": "모든 무기 그룹 해제",
+      "showInfo": "정보 보기",
+      "fillSlots": "빈 슬롯 채우기 ({count})",
+      "snapshotRemove": "스냅샷 삭제",
+      "snapshotRemoveHint": "일반 상태로 돌아가며 기록에는 남습니다",
+      "snapshotRemoved": "스냅샷을 삭제했습니다"
     },
     "browser": {
       "hullsTab": "함선 및 피팅",
@@ -329,12 +339,12 @@
       "empty": "결과 없음",
       "chargesFor": "{module}용 탄약",
       "chargeModules": "탄약 사용 장비",
-      "chargeHint": "장착된 모듈을 선택하면 사용 가능한 탄약이 표시됩니다. 이름으로 검색할 수도 있습니다.",
+      "chargeHint": "탄약을 클릭하면 장전 가능한 모든 모듈에 장전합니다. 모듈에 끌어다 놓으면 해당 모듈만(무기 그룹은 전체) 장전합니다.",
       "filterSlot": "{slot} 모듈 표시 중",
       "slotHint": "현재 필터로는 이 슬롯에 맞는 모듈이 없습니다.",
       "fitsRemaining": "남은 자원에 맞는 모듈만 표시",
       "fitsTotal": "전체 자원에 맞는 모듈 표시",
-      "showingFirst": "처음 {count}개 모듈 표시",
+      "totalMark": "총",
       "fittedShipsOnly": "저장한 피팅이 있는 함선만"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "커맨드 버스트 효과",
       "environment": "환경 효과",
       "removeItem": "칸 아이템 제거",
-      "moveItem": "칸 아이템 이동"
+      "moveItem": "칸 아이템 이동",
+      "removeCharge": "탄약 제거",
+      "weaponGroups": "무기 그룹",
+      "fillSlots": "빈 슬롯 채우기"
     },
     "tooltip": {
       "chargeDps": "DPS(탄약 포함)"
@@ -421,11 +434,7 @@
       "itemFailed": "아이템 조회 실패(HTTP {status})"
     },
     "character": {
-      "login": "로그인하면 캐릭터가 게임에 저장한 피팅이 여기에 표시됩니다.",
       "corpNote": "개인 피팅만 가능합니다. ESI는 코퍼레이션 피팅을 제공하지 않습니다.",
-      "needRead": "이 캐릭터의 피팅 읽기 권한이 아직 없습니다.",
-      "needWrite": "저장과 삭제에는 권한이 하나 더 필요하며, 지금 처음 요청합니다.",
-      "needsLogin": "이 캐릭터의 로그인이 만료되었습니다.",
       "name": "피팅 이름",
       "cancel": "취소",
       "content": "장전된 탄약과 활성 임플란트·부스터는 화물칸에 들어가며, 모듈 상태, 외부 보너스, 환경은 저장되지 않습니다.",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "슬롯 순서 최적화",
-      "hint": "과부하하지 않는 모듈과 빈 슬롯을 과부하하는 모듈 사이에 배치하여 인접한 모듈이 받는 열 피해를 줄입니다. 같은 열 안에서만 이동하며 탄약과 상태는 그대로 유지됩니다. 우선순위가 높은 모듈부터 보호합니다.",
+      "hint": "과부하하지 않는 모듈과 빈 슬롯을 과부하하는 모듈 사이에 배치하여 인접한 모듈이 받는 열 피해를 줄입니다. 같은 열 안에서만 이동하며 탄약과 상태는 그대로 유지됩니다. 과부하하는 모듈은 위에서부터 우선순위 순서이며, 위에 있는 모듈부터 보호합니다. 순서를 바꾸기 전에는 모두 똑같이 취급합니다.",
       "nothing": "재배치할 모듈이 없습니다.",
       "emptySlot": "빈 슬롯",
       "module": "모듈",
-      "overheat": "과부하",
-      "priority": "우선순위",
       "slot": "슬롯",
       "burnout": "예상 손상 한계 시간",
-      "burnoutHint": "선택한 모듈을 열이 없는 상태에서 동시에 계속 과부하한다고 가정한 값입니다. 게임에서는 피해 발생 여부가 매번 무작위로 결정됩니다.",
+      "burnoutHint": "“과부하하지 않음” 이외의 모듈을 열이 없는 상태에서 동시에 계속 과부하한다고 가정한 값입니다. 게임에서는 피해 발생 여부가 매번 무작위로 결정됩니다. 무기 그룹은 가장 먼저 타 버리는 무기의 시간을 표시합니다.",
       "current": "현재",
       "optimized": "최적화 후",
       "same": "현재 순서가 이미 최적입니다.",
-      "cold": "과부하할 모듈이 선택되지 않아 이동할 필요가 없습니다.",
+      "cold": "과부하할 모듈이 없어 이동할 필요가 없습니다.",
       "apply": "적용",
       "applied": "슬롯 순서를 변경했습니다. 실행 취소할 수 있습니다.",
-      "level": {
-        "high": "높음",
-        "normal": "중간",
-        "low": "낮음"
-      },
-      "loss": "현재 슬롯 순서에서는 약 {current} 후 손상 한계에 도달하며, 최적화 후({optimized})보다 {percent}% 빠릅니다."
+      "loss": "현재 슬롯 순서에서는 약 {current} 후 손상 한계에 도달하며, 최적화 후({optimized})보다 {percent}% 빠릅니다.",
+      "coldZone": "과부하하지 않음",
+      "coldHint": "여기에 놓은 모듈은 과부하하지 않는 것으로 계산합니다",
+      "reset": "같은 우선순위로 되돌리기",
+      "drag": "끌어서 순서 변경",
+      "moveUp": "위로",
+      "moveDown": "아래로"
+    },
+    "auth": {
+      "read": "캐릭터가 게임에 저장한 피팅을 읽어 목록에 표시합니다.",
+      "write": "피팅을 게임에 저장하거나 게임에서 삭제합니다."
+    },
+    "historyChanges": {
+      "ship": "함선: {name}",
+      "move": "{name} 이동",
+      "mutation": "{name}: 어비설 속성 변경",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "탄약 없음",
+      "groups": "무기 그룹 변경",
+      "conditions": "지휘 보너스 또는 환경 변경",
+      "more": "{count}개 더"
+    },
+    "skillImpact": {
+      "title": "영향을 주는 스킬",
+      "percent": "백분율은 각 스킬의 현재 레벨을 레벨 0과 비교한 변화입니다.",
+      "hint": "임시 레벨은 피팅 전체 계산에 적용됩니다. 캐릭터의 스킬은 바뀌지 않고 저장되지도 않으며, 탭을 닫거나 페이지를 새로 고치면 사라집니다.",
+      "changed": "임시로 변경한 스킬",
+      "reset": "되돌리기",
+      "resetAll": "모두 되돌리기",
+      "none": "이 모듈에 영향을 주는 스킬이 없습니다.",
+      "level": "레벨",
+      "chip": "임시 스킬 {count}",
+      "groups": {
+        "fitting": "피팅 요구량",
+        "capacitor": "캐패시터",
+        "damage": "피해",
+        "rate": "발사 속도 및 작동 시간",
+        "range": "사거리",
+        "precision": "정확도",
+        "heat": "과부하",
+        "effect": "모듈 효과"
+      }
     }
   }
 }

@@ -15,18 +15,13 @@
       />
       <n-select v-model:value="target" size="small" :options="options" :disabled="busy" />
 
-      <p v-if="section?.needsLogin" class="fsa-note is-error">
-        {{ i18n.t('fitting.character.needsLogin') }}
-        <RouterLink :to="grantRoute(section)">{{ i18n.t('sso.relogin') }}</RouterLink>
-      </p>
-      <p v-else-if="section && !section.canWrite" class="fsa-note">
-        {{ i18n.t('fitting.character.needWrite') }}
-        <RouterLink
-          class="fsa-grant"
-          :to="grantRoute(section, [SCOPE_FITTINGS_READ, SCOPE_FITTINGS_WRITE])"
-          >{{ i18n.t('character.grant') }}</RouterLink
-        >
-      </p>
+      <AuthHint
+        v-if="section && !section.canWrite"
+        :scopes="[SCOPE_FITTINGS_READ, SCOPE_FITTINGS_WRITE]"
+        :reason="i18n.t('fitting.auth.write')"
+        :character-id="section.id"
+        redirect="/fitting"
+      />
       <template v-else-if="section">
         <p class="fsa-note">{{ i18n.t('fitting.character.content') }}</p>
         <p v-if="mutated > 0" class="fsa-note is-error">
@@ -51,11 +46,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink } from 'vue-router';
 import { FITTING_LIMITS } from '@/core/esi/fittings';
 import { SCOPE_FITTINGS_READ, SCOPE_FITTINGS_WRITE } from '@/core/esi/scopes';
-import { grantRoute } from '@/modules/fitting/ui/esiGrant';
 import type { EsiFitSection, SaveTarget } from '@/modules/fitting/ui/useFitEsi';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 
 /** 另存为：选名称和位置（某个角色，或浏览器本地） */
 

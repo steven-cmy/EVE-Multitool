@@ -82,8 +82,6 @@
         "unknown": "データなし",
         "sim": "シミュレーション"
       },
-      "login": "確認するにはキャラクターでログインしてください。",
-      "loginAction": "ログイン",
       "noData": {
         "skills": "このキャラクターのスキルデータはまだありません。",
         "assets": "このキャラクターの資産データはまだありません。",
@@ -186,12 +184,17 @@
         "lab": "研究・コピー・発明",
         "reaction": "リアクション"
       },
-      "need": {
-        "login": "ログインすると、アイテムがあるステーションとストラクチャを表示します。",
-        "grantAssets": "資産の読み取りを許可すると、アイテムがある場所を表示します。",
-        "loadAssets": "資産データがまだありません。更新するとアイテムがある場所を表示します。",
-        "grantStructures": "ストラクチャ情報の読み取りを許可すると、プレイヤーのストラクチャを表示します。"
-      }
+      "needAssets": "資産データがまだありません。更新するとアイテムがある場所を表示します。"
+    },
+    "auth": {
+      "ready": "キャラクターのスキル、資産、設計図、産業ジョブを読み取り、ジョブを開始できるか確認します。",
+      "site": "キャラクターの資産とストラクチャ名を読み取り、アイテムがあるステーションとストラクチャを表示します。",
+      "siteLabel": "アイテムがある場所",
+      "blueprints": "キャラクターの設計図を読み取り、ME / TE とともに選べるようにします。許可しなくても、設計図を検索して手入力できます。",
+      "library": "キャラクターの設計図と資産を読み取り、設計図ライブラリと在庫に反映します。許可しなくても手入力できます。",
+      "jobs": "キャラクターのスキルと実行中の産業ジョブを読み取り、空きスロットを計算します。手入力とプリセットのキャラクターはログイン不要です。",
+      "jobsLabel": "実行中の産業ジョブ",
+      "libraryLabel": "キャラクターの設計図と資産"
     }
   },
   "research": {
@@ -244,8 +247,6 @@
     },
     "owned": {
       "title": "所持ブループリント（ESI）",
-      "login": "ログインするとキャラクターのブループリントから選べます（現在の ME / TE を読み込みます）。ログインしなくても上で検索して手入力できます。",
-      "needScope": "ブループリントの読み取り専用アクセスを許可する必要があります。",
       "refresh": "ブループリントを読み込む",
       "filter": "名前で絞り込み",
       "none": "該当するブループリントがありません。",
@@ -399,7 +400,7 @@
   },
   "reaction": {
     "title": "リアクション",
-    "subtitle": "アサノアまたはタタラでリアクションフォーミュラを実行：素材、時間、ジョブ費用、利益、1時間あたりのISK。リグ、スキル、多段チェーン（ムーン素材 → コンポジット → 先進コンポーネント素材）に対応。",
+    "subtitle": "@.official:{'official.athanor'}または@.official:{'official.tatara'}でリアクションフォーミュラを実行：素材、時間、ジョブ費用、利益、1時間あたりのISK。リグ、スキル、多段チェーン（ムーン素材 → コンポジット → 先進コンポーネント素材）に対応。",
     "formula": "リアクションフォーミュラ",
     "notReaction": "このブループリントにはリアクション工程がありません。",
     "empty": "リアクションフォーミュラを選ぶか、アイテムページから開いてください。",
@@ -447,7 +448,7 @@
     "salesTax": "売上税（%）",
     "brokerFee": "ブローカー手数料（%）",
     "costIndexName": "リアクション",
-    "structureBonus": "ストラクチャの時間係数 ×{time}（SDE。アサノアにはリアクションボーナスなし、タタラは ×0.75）。化学反応スキルは1レベルごとに時間 {skill}%",
+    "structureBonus": "ストラクチャの時間係数 ×{time}（SDE。@.official:{'official.athanor'}にはリアクションボーナスなし、@.official:{'official.tatara'}は ×0.75）。@.official:{'official.reactions'}スキルは1レベルごとに時間 {skill}%",
     "security": "システムのセキュリティ：{klass}（{status}）。リアクターリグはローセクで ×1.0、ヌルセクで ×1.1 の効果になり、ハイセクには装着できません",
     "rigLine": "{name}：時間 {time}%、素材 {material}%、ここでは ×{mult}",
     "setupNote": "リグは同じ種類のリアクション（Composite / Hybrid / Biochemical）にのみ効果があります。L-Setリグは3種類すべてに効きます。"
@@ -628,7 +629,7 @@
       "depth": "工程が深すぎるため、購入にしました：{name}。",
       "missingPrice": "価格がありません：{name}。",
       "noRecipe": "レシピがなく、購入のみです：{name}。",
-      "reactionBlocked": "選択した施設では反応できません（アサノアかタタラが必要）：{name}。",
+      "reactionBlocked": "選択した施設では反応できません（@.official:{'official.athanor'}か@.official:{'official.tatara'}が必要）：{name}。",
       "iterations": "需要が {limit} 回の反復で収束しませんでした。",
       "unknownSkill": "スキルデータがありません：{name}。",
       "zeroProbability": "発明の成功率が 0 のため、購入にしました：{name}。",
@@ -652,11 +653,11 @@
       },
       "structure": {
         "npc": "NPC ステーション",
-        "raitaru": "ライタル",
-        "azbel": "アズベル",
-        "sotiyo": "ソティヨ",
-        "athanor": "アサノア",
-        "tatara": "タタラ"
+        "raitaru": "@.official:{'official.raitaru'}",
+        "azbel": "@.official:{'official.azbel'}",
+        "sotiyo": "@.official:{'official.sotiyo'}",
+        "athanor": "@.official:{'official.athanor'}",
+        "tatara": "@.official:{'official.tatara'}"
       },
       "drawerTitle": "施設プロファイル",
       "profile": "プロファイル",
@@ -711,7 +712,7 @@
       "methodLabel": "価格の取り方",
       "salesTaxOverride": "売上税の上書き（%）",
       "brokerOverride": "仲介手数料の上書き（%）",
-      "feeNote": "空欄の場合は会計とブローカー関係スキルから推定します（推定：構造物や好感度の影響は含みません）。"
+      "feeNote": "空欄の場合は@.official:{'official.accounting'}と@.official:{'official.brokerRelations'}スキルから推定します（推定：構造物や好感度の影響は含みません）。"
     },
     "opt": {
       "title": "最適化",
@@ -803,16 +804,12 @@
     },
     "lib": {
       "charactersTitle": "キャラクター",
-      "login": "EVE キャラクターでログインすると ESI からブループリントと資産を読み込めます。下で手入力もできます。",
       "charactersPlaceholder": "現在のキャラクター",
       "charactersNote": "複数選択すると、ブループリントと資産を統合します。スキルはキャラクタープロファイルから取得します。",
       "title": "ブループリントライブラリ",
       "note": "ライブラリにあるブループリントは仮定ではなく実際の ME / TE と BPC 回数で計算します。所持している T2 は発明を行いません。手入力は ESI より優先されます。",
       "useEsi": "ESI のブループリントを使う",
       "refresh": "更新",
-      "needScope": "ブループリントの読み取りが未承認です（{names}）。",
-      "needScopeAssets": "資産の読み取りが未承認です（{names}）。",
-      "degrade": "代わりに下で手入力できます。",
       "blueprint": "ブループリント",
       "pick": "ブループリントを検索…",
       "add": "追加",
@@ -863,12 +860,10 @@
       "colRounds": "ラウンド",
       "colFinish": "完了まで",
       "occupied": "実行中の ESI ジョブが使用中のスロット",
-      "slotNote": "セル：割り当てジョブ数 / スロット総数（▣ = 実行中ジョブが使用中）。スロット = 1 + スキルレベル（製造：大量生産 + 高度な大量生産、研究：研究所オペレーション + 高度研究所オペレーション、反応：質量化学反応 + 高度な大量化学反応）。推定：ゲームの一般的なルールで、ここではゲーム内で確認していません。最初のキャラクターが計画の基準時間と税スキルを決めます。",
+      "slotNote": "セル：割り当てジョブ数 / スロット総数（▣ = 実行中ジョブが使用中）。スロット = 1 + スキルレベル（製造：@.official:{'official.massProduction'} + @.official:{'official.advancedMassProduction'}、研究：@.official:{'official.laboratoryOperation'} + @.official:{'official.advancedLaboratoryOperation'}、反応：@.official:{'official.massReactions'} + @.official:{'official.advancedMassReactions'}）。推定：ゲームの一般的なルールで、ここではゲーム内で確認していません。最初のキャラクターが計画の基準時間と税スキルを決めます。",
       "slotMissing": "{n} 個のスロットスキルが SDE に見つからず、レベル 0 として扱います。",
-      "login": "ログインすると ESI からキャラクターのスキルと実行中ジョブを読み取れます（読み取り専用）。手入力・プリセットのキャラクターはログイン不要です。",
       "noEsiMember": "ESI キャラクターが選ばれていません：実行中ジョブは ESI 由来のプロファイルのみ読み取ります。手入力・プリセットのキャラクターはスロットがすべて空きです。",
       "refreshJobs": "実行中ジョブを更新",
-      "needScope": "実行中ジョブの読み取りには「産業ジョブ」の権限が必要です：{names}。",
       "running": "実行中ジョブ（{n}）",
       "remaining": "残り",
       "ready": "完了（受け取り待ち）",

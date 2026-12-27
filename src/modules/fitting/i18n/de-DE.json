@@ -127,7 +127,7 @@
       "explosive": "Explosiv",
       "custom": "Benutzerdefiniert",
       "reactive": "Reaktive Panzerung passt sich an",
-      "reactiveHint": "Verschiebt Resistenzen nur, wenn ein Reactive Armor Hardener eingebaut ist.",
+      "reactiveHint": "Verschiebt Resistenzen nur, wenn ein @.official:{'official.reactiveArmorHardener'} eingebaut ist.",
       "noSideEffects": "Keine Nebenwirkungen",
       "single": "Einzelschaden",
       "npcMenu": "NPC-Fraktionen",
@@ -139,22 +139,22 @@
         "missile": "Lenkwaffe"
       },
       "npc": {
-        "angel": "Angel Cartel",
-        "bloodRaiders": "Blood Raider-Bund",
-        "guristas": "Guristas Pirates",
-        "sansha": "Sansha's Nation",
-        "serpentis": "Serpentis",
-        "rogueDrones": "Raubdrohnen",
-        "triglavian": "Triglavia-Kollektiv",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "Drifters",
         "sleepers": "Sleeper",
-        "mordu": "Mordu's Legion",
-        "thukker": "Thukker Tribe",
-        "amarr": "Amarr Empire",
-        "caldari": "Caldari State",
-        "gallente": "Gallente Federation",
-        "minmatar": "Minmatar Republic",
-        "khanid": "Khanid Kingdom",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "Reparatur",
       "depletes": "Leer in",
       "activeSuffix": "aktiv",
-      "noRepair": "Keine Reparatur"
+      "noRepair": "Keine Reparatur",
+      "toggleEhp": "Klicken, um zwischen HP und EHP zu wechseln",
+      "toggleMass": "Klicken, um zwischen t und kg zu wechseln"
     },
     "drones": "Drohnen",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshotName": "Name der Momentaufnahme",
       "maxTabs": "Höchstens 8 Fitting-Tabs",
       "snapshotSaved": "Momentaufnahme gespeichert",
+      "noSuchSlot": "Das Schiff hat diesen Slot nicht (Subsystem fehlt), wird nicht berechnet",
       "invalidAbyssal": "Ungültig: Abyssal-Modul ohne gewürfelte Attribute, wird nicht berechnet",
       "clipboardEmpty": "Zwischenablage ist leer",
       "noTabs": "Kein Fitting geöffnet",
@@ -232,7 +235,6 @@
       "droneAdded": "{name} in den Drohnenhangar gelegt",
       "cannotFit": "Dieser Gegenstand passt in keinen Slot",
       "noFreeSlot": "Kein freier Slot in {slot}",
-      "pickModuleFirst": "Klicke zuerst ein eingebautes Modul an und wähle dann die Munition",
       "removeCharge": "Munition entfernen",
       "chooseCharge": "Munition wählen…",
       "unfit": "Ausbauen",
@@ -251,6 +253,7 @@
       "similar": "Ähnliche",
       "similarOther": "Sonstige",
       "listView": "Liste",
+      "model3d": "3D-Modell im Ring anzeigen",
       "ringView": "Ring",
       "repairShield": "Schild",
       "repairArmor": "Panzerung",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "Diese Munition ist bereits geladen und bleibt an ihrem Platz",
         "coreInstalled": "Der Quantenkern ist bereits eingebaut",
         "failed": "Daten konnten nicht gelesen werden, der Gegenstand bleibt an seinem Platz"
-      }
+      },
+      "groupAll": "Alle Waffen gruppieren",
+      "ungroupAll": "Gruppierung aller Waffen aufheben",
+      "showInfo": "Info anzeigen",
+      "fillSlots": "Leere Slots füllen ({count})",
+      "snapshotRemove": "Momentaufnahme entfernen",
+      "snapshotRemoveHint": "Wird wieder zu einem normalen Zustand und bleibt im Verlauf",
+      "snapshotRemoved": "Momentaufnahme entfernt"
     },
     "browser": {
       "hullsTab": "Schiffe & Fittings",
@@ -329,12 +339,12 @@
       "empty": "Nichts gefunden",
       "chargesFor": "Munition für {module}",
       "chargeModules": "Module mit Munition",
-      "chargeHint": "Wähle ein eingebautes Modul, um passende Munition zu sehen, oder suche nach Namen.",
+      "chargeHint": "Klick auf Munition lädt alle passenden Module; auf ein Modul gezogen lädt nur dieses (eine Waffengruppe gemeinsam).",
       "filterSlot": "Module für {slot}",
       "slotHint": "Mit den aktuellen Filtern passt kein Modul in diesen Slot.",
       "fitsRemaining": "Nur Module zeigen, die in die freien Ressourcen passen",
       "fitsTotal": "Module zeigen, die in die Gesamtressourcen passen",
-      "showingFirst": "Erste {count} Module werden angezeigt",
+      "totalMark": "Σ",
       "fittedShipsOnly": "Nur Schiffe mit gespeicherten Fittings"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "Kommandoboni",
       "environment": "Umgebung",
       "removeItem": "Gegenstand entfernt",
-      "moveItem": "Gegenstand verschoben"
+      "moveItem": "Gegenstand verschoben",
+      "removeCharge": "Munition entfernen",
+      "weaponGroups": "Waffengruppen",
+      "fillSlots": "Leere Slots füllen"
     },
     "tooltip": {
       "chargeDps": "DPS mit Ladung"
@@ -421,11 +434,7 @@
       "itemFailed": "Abfrage fehlgeschlagen (HTTP {status})"
     },
     "character": {
-      "login": "Melde dich an, um hier die im Spiel gespeicherten Ausrüstungen deiner Charaktere zu sehen.",
       "corpNote": "Nur persönliche Ausrüstungen: ESI bietet keine Corporation-Ausrüstungen an.",
-      "needRead": "Das Lesen der Ausrüstungen dieses Charakters ist noch nicht autorisiert.",
-      "needWrite": "Speichern und Löschen brauchen eine weitere Berechtigung, die erst jetzt angefordert wird.",
-      "needsLogin": "Die Anmeldung dieses Charakters ist abgelaufen.",
       "name": "Name der Ausrüstung",
       "cancel": "Abbrechen",
       "content": "Geladene Munition sowie aktive Implantate und Booster kommen in den Frachtraum; Modulzustände, Boosts und Umgebungen werden nicht gespeichert.",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "Slot-Reihenfolge optimieren",
-      "hint": "Setzt nicht überhitzte Module und leere Slots zwischen die überhitzten, damit benachbarte Module weniger Hitzeschaden nehmen. Module werden nur innerhalb ihrer Slotreihe verschoben und behalten Munition und Status. Module mit hoher Priorität werden zuerst geschützt.",
+      "hint": "Setzt nicht überhitzte Module und leere Slots zwischen die überhitzten, damit benachbarte Module weniger Hitzeschaden nehmen. Module werden nur innerhalb ihrer Slotreihe verschoben und behalten Munition und Status. Überhitzte Module stehen nach Priorität sortiert, die obersten werden zuerst geschützt. Ohne eigene Sortierung gelten alle gleich.",
       "nothing": "Es gibt keine Module zum Umordnen.",
       "emptySlot": "Leerer Slot",
       "module": "Modul",
-      "overheat": "Überhitzen",
-      "priority": "Priorität",
       "slot": "Slot",
       "burnout": "Voraussichtlich ausgebrannt nach",
-      "burnoutHint": "Die Schätzung geht davon aus, dass alle markierten Module ohne Anfangshitze dauerhaft überhitzt werden. Im Spiel ist jeder Schadenswurf zufällig.",
+      "burnoutHint": "Die Schätzung geht davon aus, dass alle Module außerhalb von „Nicht überhitzt“ ohne Anfangshitze dauerhaft überhitzt werden. Im Spiel ist jeder Schadenswurf zufällig. Bei Waffengruppen zählt die Waffe, die zuerst ausbrennt.",
       "current": "Aktuell",
       "optimized": "Optimiert",
       "same": "Die aktuelle Reihenfolge ist bereits die beste.",
-      "cold": "Kein Modul ist zum Überhitzen markiert, daher muss nichts verschoben werden.",
+      "cold": "Kein Modul soll überhitzt werden, daher muss nichts verschoben werden.",
       "apply": "Anwenden",
       "applied": "Slot-Reihenfolge geändert. Das lässt sich rückgängig machen.",
-      "level": {
-        "high": "Hoch",
-        "normal": "Mittel",
-        "low": "Niedrig"
-      },
-      "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized})."
+      "loss": "Mit der aktuellen Slot-Reihenfolge voraussichtlich nach {current} ausgebrannt, {percent}% früher als optimiert ({optimized}).",
+      "coldZone": "Nicht überhitzt",
+      "coldHint": "Hier abgelegte Module gelten als nicht überhitzt",
+      "reset": "Auf gleiche Priorität zurücksetzen",
+      "drag": "Zum Sortieren ziehen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten"
+    },
+    "auth": {
+      "read": "Die im Spiel gespeicherten Ausrüstungen des Charakters lesen und in der Liste anzeigen.",
+      "write": "Ausrüstungen im Spiel speichern oder dort löschen."
+    },
+    "historyChanges": {
+      "ship": "Schiff: {name}",
+      "move": "{name} verschoben",
+      "mutation": "{name}: Abyss-Attribute geändert",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "keine Munition",
+      "groups": "Waffengruppen geändert",
+      "conditions": "Kommandoboni oder Umgebung geändert",
+      "more": "{count} weitere"
+    },
+    "skillImpact": {
+      "title": "Beeinflussende Skills",
+      "percent": "Die Prozentwerte vergleichen die aktuelle Stufe jedes Skills mit Stufe 0.",
+      "hint": "Temporäre Stufen gelten für die ganze Ausrüstung. Sie ändern die Skills des Charakters nicht und werden nicht gespeichert; beim Schließen des Tabs oder Neuladen der Seite gehen sie verloren.",
+      "changed": "Temporär geänderte Skills",
+      "reset": "Zurücksetzen",
+      "resetAll": "Alle zurücksetzen",
+      "none": "Kein Skill beeinflusst dieses Modul.",
+      "level": "Stufe",
+      "chip": "Temporäre Skills: {count}",
+      "groups": {
+        "fitting": "Ausrüstungsbedarf",
+        "capacitor": "Energiespeicher",
+        "damage": "Schaden",
+        "rate": "Feuerrate und Zykluszeit",
+        "range": "Reichweite",
+        "precision": "Präzision",
+        "heat": "Überhitzung",
+        "effect": "Modulwirkung"
+      }
     }
   }
 }

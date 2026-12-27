@@ -26,7 +26,7 @@
         </n-checkbox>
       </div>
       <p class="contracts-note">
-        {{ i18n.t('market.contracts.note', { time: new Date(snapshotAt).toLocaleString(lang) }) }}
+        {{ i18n.t('market.contracts.note', { time: new Date(snapshotAt).toLocaleString(uiLang) }) }}
       </p>
 
       <n-empty
@@ -86,14 +86,18 @@
                 <PriceText v-else :value="row.price" />
               </td>
               <td class="num"><PriceText :value="row.unitPrice" /></td>
-              <td class="contract-place" :title="row.place.label">
+              <td class="contract-place">
                 <span
                   v-if="row.place.security"
                   class="contract-sec"
                   :style="{ color: row.place.color }"
                   >{{ row.place.security }}</span
                 >
-                {{ row.place.label }}
+                <LocationLink
+                  :name="row.place.label"
+                  :location-id="row.place.locationId"
+                  :system-id="row.place.systemId"
+                />
               </td>
               <td class="num">{{ row.left }}</td>
             </tr>
@@ -130,6 +134,7 @@ import {
   type ContractMatch,
 } from '@/core/backend/contracts';
 import type { MarketLocation } from '@/core/capabilities/prices';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import {
@@ -173,7 +178,7 @@ const COLUMNS: { column: ContractColumn; numeric?: boolean }[] = [
 ];
 
 const i18n = useI18n();
-const { int, lang } = useMarketFormat();
+const { int, lang, uiLang } = useMarketFormat();
 const { load: loadPlaces, placeOf } = useContractPlaces();
 const { itemText } = useContractItemText();
 

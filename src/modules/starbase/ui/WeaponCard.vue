@@ -47,6 +47,7 @@
                 <n-select
                   size="small"
                   filterable
+                  :filter="filterByName"
                   :value="item.ammo.typeID"
                   :options="ammoOptions(item)"
                   :input-props="{
@@ -140,6 +141,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, ref } from 'vue';
 import type { SelectOption } from 'naive-ui';
 import TypeLabel from '@/shared/type/TypeLabel.vue';

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount, shallowMount } from '@vue/test-utils';
 import { nextTick } from 'vue';
+import { createPinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
@@ -29,7 +30,7 @@ const open = (settings: GraphSettings, attacker?: Partial<CombatProfile>) =>
       ownFit: { key: 'own', name: '本装配', shipTypeID: 588, fit: ownFit },
       typeName: (id: number) => `type ${id}`,
     },
-    global: { plugins: [i18n], stubs: { Select: true, InputNumber: true, Checkbox: true } },
+    global: { plugins: [createPinia(), i18n], stubs: { Select: true, InputNumber: true, Checkbox: true } },
   });
 
 describe('DPS 模拟界面', () => {
@@ -87,7 +88,7 @@ describe('DPS 模拟界面', () => {
         ownFit: { key: 'own', name: '本装配', shipTypeID: 588, fit: ownFit },
         typeName: String,
       },
-      global: { plugins: [i18n] },
+      global: { plugins: [createPinia(), i18n] },
     });
     expect(wrapper.find('.graph-inert').exists()).toBe(false);
     // 只看提示，曲线用不到的武器数据不用给全

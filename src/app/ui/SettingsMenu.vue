@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { Settings } from '@vicons/tabler';
+import { Settings, X } from '@vicons/tabler';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { useMarketStore } from '@/shared/market/MarketStore';
 import { useSettingsStore } from '@/core/settings/SettingsStore';
-import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES, PRICE_METHODS } from '@/core/settings/settings';
+import { trustedHosts, untrustHost } from '@/shared/link/trustedHosts';
+import { BASE_ROOT_PX, FONT_BASE_PX, FONT_SIZES } from '@/core/settings/settings';
 
 // 总设置：只放全站通用的设置；各工具自己的设置留在工具页里
 const { t, locale } = useI18n();
 const langStore = useLanguageStore();
-const marketStore = useMarketStore();
 const settings = useSettingsStore();
 
 const languages = langStore.availableLocales();
@@ -45,6 +44,19 @@ const languages = langStore.availableLocales();
           </div>
         </div>
 
+        <div v-if="!locale.startsWith('en')" class="field">
+          <div class="switch-row">
+            <span class="field-label">{{ t('settings.importantNames') }}</span>
+            <n-switch
+              :value="langStore.englishNames"
+              size="small"
+              :aria-label="t('settings.importantNames')"
+              @update:value="langStore.setEnglishNames"
+            />
+          </div>
+          <p class="note">{{ t('settings.importantNamesNote') }}</p>
+        </div>
+
         <div class="field" role="group" :aria-label="t('settings.fontSize')">
           <span class="field-label">{{ t('settings.fontSize') }}</span>
           <div class="sizes">
@@ -64,26 +76,24 @@ const languages = langStore.availableLocales();
             </button>
           </div>
         </div>
-      </section>
 
-      <section class="group">
-        <h3>{{ t('settings.market') }}</h3>
-        <div class="field" role="group" :aria-label="t('market.priceMethod.label')">
-          <span class="field-label">{{ t('market.priceMethod.label') }}</span>
-          <div class="methods">
-            <button
-              v-for="method in PRICE_METHODS"
-              :key="method"
-              type="button"
-              class="choice"
-              :class="{ 'is-on': marketStore.priceMethod === method }"
-              :aria-pressed="marketStore.priceMethod === method"
-              @click="marketStore.priceMethod = method"
-            >
-              {{ t(`market.priceMethod.${method}`) }}
-            </button>
-          </div>
-          <p class="note">{{ t('settings.priceMethodNote') }}</p>
+        <div v-if="trustedHosts.length" class="field" role="group" :aria-label="t('settings.trustedHosts')">
+          <span class="field-label">{{ t('settings.trustedHosts') }}</span>
+          <ul class="hosts">
+            <li v-for="host in trustedHosts" :key="host">
+              <span class="host">{{ host }}</span>
+              <button
+                type="button"
+                class="remove"
+                :title="t('settings.removeHost', { host })"
+                :aria-label="t('settings.removeHost', { host })"
+                @click="untrustHost(host)"
+              >
+                <n-icon :component="X" size="14" />
+              </button>
+            </li>
+          </ul>
+          <p class="note">{{ t('settings.trustedHostsNote') }}</p>
         </div>
       </section>
     </div>
@@ -147,6 +157,13 @@ const languages = langStore.availableLocales();
   color: var(--muted);
 }
 
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
 .langs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -156,12 +173,6 @@ const languages = langStore.availableLocales();
 .sizes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--s2);
-}
-
-.methods {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s2);
 }
 
@@ -203,6 +214,44 @@ const languages = langStore.availableLocales();
 .size-name {
   font-size: var(--t-xs);
   text-align: center;
+}
+
+.hosts {
+  max-height: 9rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  list-style: none;
+}
+
+.hosts li {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+}
+
+.host {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.remove:hover {
+  color: var(--text);
 }
 
 .note {

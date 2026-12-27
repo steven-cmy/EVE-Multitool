@@ -22,6 +22,7 @@
             :options="groupOptions"
             size="small"
             filterable
+            :filter="filterByName"
             class="reprocess-group"
             @update:value="saveGroup"
           />
@@ -197,6 +198,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, h, onMounted, ref, watch, type VNode } from 'vue';
 import PriceText from '@/shared/price/PriceText.vue';
 import BusyArea from '@/shared/settled/BusyArea.vue';
@@ -266,7 +268,7 @@ const marketStore = useMarketStore();
 const profileStore = useProfileStore();
 const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const readStoredGroup = (): number | undefined => {
   if (typeof localStorage === 'undefined') return undefined;
@@ -371,7 +373,7 @@ const groups = ref<Awaited<ReturnType<typeof listOreGroups>>>([]);
 const selectedGroupId = ref<number | undefined>(readStoredGroup());
 const items = ref<ReprocessItem[]>([]);
 const stats = ref<Map<number, MarketStats>>(new Map());
-const skillNames = ref<Map<number, string>>(new Map());
+const skillNames = ref<Map<number, Localized>>(new Map());
 const loading = ref(true);
 const error = ref<string>();
 
@@ -404,7 +406,7 @@ const manualSkills = computed(() => {
   // 技能名还没加载出来时先不渲染，避免露出 typeID 数字
   return [...ids]
     .filter((id) => skillNames.value.has(id))
-    .map((id) => ({ id, name: skillNames.value.get(id)! }));
+    .map((id) => ({ id, name: pickLocale(skillNames.value.get(id), lang.value) }));
 });
 
 const setManualLevel = (skillID: number, value: number | null) => {
@@ -593,7 +595,7 @@ const pasteError = ref<string>();
 /** 解析出的行（typeID + 数量），每次点“计算”重新生成 */
 const pasteLines = ref<InventoryLine[]>([]);
 const pasteItems = ref<Map<number, ReprocessItem | undefined>>(new Map());
-const pasteNames = ref<Map<number, string>>(new Map());
+const pasteNames = ref<Map<number, Localized>>(new Map());
 const pasteUnrecognized = ref<string[]>([]);
 
 const inventory = computed(() =>
@@ -613,7 +615,7 @@ const inventoryAdvice = computed(() =>
   ),
 );
 
-const nameOf = (typeID: number) => pasteNames.value.get(typeID) ?? String(typeID);
+const nameOf = (typeID: number) => pickLocale(pasteNames.value.get(typeID), lang.value) || String(typeID);
 
 const pasteUnrefinable = computed(() =>
   inventory.value.unrefinable.map((typeID) => nameOf(typeID)),
@@ -733,12 +735,12 @@ const runPaste = async () => {
     const nextItems = new Map<number, ReprocessItem | undefined>();
     merged.forEach((line, index) => nextItems.set(line.typeID, loaded[index]));
 
-    const nextNames = new Map<number, string>();
+    const nextNames = new Map<number, Localized>();
     await Promise.all(
       merged.map(async (line) => {
         const type =
           loaded[merged.indexOf(line)]?.type ?? (await getType(line.typeID).catch(() => undefined));
-        if (type) nextNames.set(line.typeID, pickLocale(type.name, lang.value));
+        if (type) nextNames.set(line.typeID, type.name);
       }),
     );
 
@@ -767,7 +769,7 @@ const loadMaterialNames = async () => {
       .filter((id) => !next.has(id))
       .map(async (id) => {
         const type = await getType(id).catch(() => undefined);
-        if (type) next.set(id, pickLocale(type.name, lang.value));
+        if (type) next.set(id, type.name);
       }),
   );
   pasteNames.value = next;
@@ -804,7 +806,7 @@ const loadSkillNames = async () => {
       .filter((id) => !next.has(id))
       .map(async (id) => {
         const type = await getType(id).catch(() => undefined);
-        if (type) next.set(id, pickLocale(type.name, lang.value));
+        if (type) next.set(id, type.name);
       }),
   );
   skillNames.value = next;

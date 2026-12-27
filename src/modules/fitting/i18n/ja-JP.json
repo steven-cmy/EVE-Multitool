@@ -127,7 +127,7 @@
       "explosive": "爆発",
       "custom": "カスタム",
       "reactive": "リアクティブアーマーの適応",
-      "reactiveHint": "リアクティブアーマーハードナーを装備している場合のみ耐性が変化します。",
+      "reactiveHint": "@.official:{'official.reactiveArmorHardener'}を装備している場合のみ耐性が変化します。",
       "noSideEffects": "副作用なし",
       "single": "単一ダメージ",
       "npcMenu": "NPC勢力",
@@ -139,22 +139,22 @@
         "missile": "ミサイル"
       },
       "npc": {
-        "angel": "エンジェルカルテル",
-        "bloodRaiders": "ブラッドレイダー盟約",
-        "guristas": "ガリスタス海賊団",
-        "sansha": "サンシャ国",
-        "serpentis": "サーペンティス",
-        "rogueDrones": "ローグドローン",
-        "triglavian": "トリグラビアンコレクティブ",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "漂流者",
         "sleepers": "スリーパー",
-        "mordu": "モーダスリージョン",
-        "thukker": "サッカー部族",
-        "amarr": "アマー帝国",
-        "caldari": "カルダリ連合",
-        "gallente": "ガレンテ連邦",
-        "minmatar": "ミンマター共和国",
-        "khanid": "クーニッド王国",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "修復",
       "depletes": "枯渇まで",
       "activeSuffix": "展開中",
-      "noRepair": "修復なし"
+      "noRepair": "修復なし",
+      "toggleEhp": "クリックでHPとEHPを切り替え",
+      "toggleMass": "クリックでtとkgを切り替え"
     },
     "drones": "ドローン",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshotName": "スナップショット名",
       "maxTabs": "装備タブは8個までです",
       "snapshotSaved": "スナップショットを保存しました",
+      "noSuchSlot": "艦船にこのスロットがないため（サブシステム不足）、計算に含めません",
       "invalidAbyssal": "無効：ランダム属性値のないアビサル装備のため計算に含めません",
       "clipboardEmpty": "クリップボードが空です",
       "noTabs": "開いている装備構成はありません",
@@ -232,7 +235,6 @@
       "droneAdded": "{name}をドローンベイに追加しました",
       "cannotFit": "このアイテムはスロットに装備できません",
       "noFreeSlot": "{slot}に空きがありません",
-      "pickModuleFirst": "先に装備中のモジュールをクリックしてから弾薬を選んでください",
       "removeCharge": "弾薬を外す",
       "chooseCharge": "弾薬を選択…",
       "unfit": "取り外す",
@@ -251,6 +253,7 @@
       "similar": "類似品",
       "similarOther": "その他",
       "listView": "リスト",
+      "model3d": "リングの中央に3Dモデルを表示",
       "ringView": "リング",
       "repairShield": "シールド",
       "repairArmor": "アーマー",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "この弾薬はすでに装填済みのため、元の場所に残します",
         "coreInstalled": "クアンタムコアは設置済みです",
         "failed": "データを読み込めなかったため、元の場所に残します"
-      }
+      },
+      "groupAll": "全兵器をグループ化",
+      "ungroupAll": "全兵器のグループを解除",
+      "showInfo": "情報を表示",
+      "fillSlots": "空きスロットを埋める（{count}）",
+      "snapshotRemove": "スナップショットを削除",
+      "snapshotRemoveHint": "通常の状態に戻り、履歴には残ります",
+      "snapshotRemoved": "スナップショットを削除しました"
     },
     "browser": {
       "hullsTab": "艦船と装備構成",
@@ -329,12 +339,12 @@
       "empty": "見つかりません",
       "chargesFor": "{module}の弾薬",
       "chargeModules": "弾薬を使う装備",
-      "chargeHint": "装備中のモジュールを選ぶと対応する弾薬を表示します。名前でも検索できます。",
+      "chargeHint": "弾薬をクリックすると対応する全モジュールに装填します。1つにドラッグするとそのモジュールだけ（武器グループは全体）に装填します。",
       "filterSlot": "{slot}用のモジュールを表示中",
       "slotHint": "現在のフィルターではこのスロットに合うモジュールがありません。",
       "fitsRemaining": "残りリソースに収まるモジュールのみ表示",
       "fitsTotal": "総リソースに収まるモジュールを表示",
-      "showingFirst": "最初の{count}件を表示",
+      "totalMark": "総",
       "fittedShipsOnly": "保存済み装備のある艦船のみ"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "コマンドバースト効果",
       "environment": "環境効果",
       "removeItem": "ベイのアイテムを削除",
-      "moveItem": "ベイのアイテムを移動"
+      "moveItem": "ベイのアイテムを移動",
+      "removeCharge": "弾薬を外す",
+      "weaponGroups": "武器グループ",
+      "fillSlots": "空きスロットを埋める"
     },
     "tooltip": {
       "chargeDps": "DPS（弾薬込み）"
@@ -421,11 +434,7 @@
       "itemFailed": "アイテムの照会に失敗しました（HTTP {status}）"
     },
     "character": {
-      "login": "ログインすると、キャラクターがゲーム内に保存した装備構成がここに表示されます。",
       "corpNote": "個人の装備構成のみです。ESIはコーポレーションの装備構成を提供していません。",
-      "needRead": "このキャラクターの装備構成の読み取りはまだ許可されていません。",
-      "needWrite": "保存と削除には追加の権限が必要で、ここで初めて求めます。",
-      "needsLogin": "このキャラクターのログインは期限切れです。",
       "name": "装備構成の名前",
       "cancel": "キャンセル",
       "content": "装填済みの弾薬と、有効なインプラント・ブースターはカーゴに入ります。モジュールの状態、支援効果、環境は保存されません。",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "スロット順を最適化",
-      "hint": "オーバーヒートしない装備と空きスロットをオーバーヒートする装備の間に置き、隣の装備が受ける熱ダメージを減らします。移動は同じ段の中だけで、弾薬と状態は変わりません。優先度の高い装備から保護します。",
+      "hint": "オーバーヒートしない装備と空きスロットをオーバーヒートする装備の間に置き、隣の装備が受ける熱ダメージを減らします。移動は同じ段の中だけで、弾薬と状態は変わりません。オーバーヒートする装備は上から順に優先して保護します。並べ替えるまでは同じ優先度として扱います。",
       "nothing": "並べ替える装備がありません。",
       "emptySlot": "空きスロット",
       "module": "装備",
-      "overheat": "オーバーヒート",
-      "priority": "優先度",
       "slot": "スロット",
       "burnout": "焼損までの予想時間",
-      "burnoutHint": "チェックした装備を熱がない状態から同時にオーバーヒートし続けた場合の予想です。ゲーム内では、ダメージを受けるかどうかは毎回ランダムです。",
+      "burnoutHint": "「オーバーヒートしない」以外の装備を、熱がない状態から同時にオーバーヒートし続けた場合の予想です。ゲーム内では、ダメージを受けるかどうかは毎回ランダムです。兵器グループは最初に焼き切れる装備の時間を表示します。",
       "current": "現在",
       "optimized": "最適化後",
       "same": "現在の順番が最適です。",
-      "cold": "オーバーヒートする装備が選ばれていないため、移動は不要です。",
+      "cold": "オーバーヒートする装備がないため、移動は不要です。",
       "apply": "適用",
       "applied": "スロット順を変更しました。元に戻せます。",
-      "level": {
-        "high": "高",
-        "normal": "中",
-        "low": "低"
-      },
-      "loss": "現在のスロット順では約{current}で焼損する見込みです。最適化後（{optimized}）より{percent}%早くなります。"
+      "loss": "現在のスロット順では約{current}で焼損する見込みです。最適化後（{optimized}）より{percent}%早くなります。",
+      "coldZone": "オーバーヒートしない",
+      "coldHint": "ここに置いた装備はオーバーヒートしないものとして扱います",
+      "reset": "同じ優先度に戻す",
+      "drag": "ドラッグして並べ替え",
+      "moveUp": "上へ",
+      "moveDown": "下へ"
+    },
+    "auth": {
+      "read": "キャラクターがゲーム内に保存した装備構成を読み取り、一覧に表示します。",
+      "write": "装備構成をゲーム内に保存、またはゲーム内から削除します。"
+    },
+    "historyChanges": {
+      "ship": "艦船：{name}",
+      "move": "{name}を移動",
+      "mutation": "{name}：アビサル属性を変更",
+      "inBay": "{change}（{bay}）",
+      "changed": "{name}：{from} → {to}",
+      "noCharge": "弾薬なし",
+      "groups": "兵器グループを変更",
+      "conditions": "コマンドブーストまたは環境を変更",
+      "more": "ほか{count}件"
+    },
+    "skillImpact": {
+      "title": "影響するスキル",
+      "percent": "パーセントは、各スキルの現在のレベルをレベル0と比べた変化です。",
+      "hint": "一時的なレベルはフィット全体の計算に反映されます。キャラクターのスキルは変わらず、保存もされません。タブを閉じるかページを再読み込みすると元に戻ります。",
+      "changed": "一時的に変更したスキル",
+      "reset": "元に戻す",
+      "resetAll": "すべて元に戻す",
+      "none": "この装備に影響するスキルはありません。",
+      "level": "レベル",
+      "chip": "一時スキル {count}",
+      "groups": {
+        "fitting": "装備要件",
+        "capacitor": "キャパシタ",
+        "damage": "ダメージ",
+        "rate": "発射速度とサイクル時間",
+        "range": "射程",
+        "precision": "精度",
+        "heat": "オーバーヒート",
+        "effect": "装備の効果"
+      }
     }
   }
 }

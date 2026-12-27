@@ -16,7 +16,6 @@
     "assetsNote": "Les modules montés, implants et similaires sont ignorés ; seul le stock est conservé.",
     "refresh": "Actualiser",
     "wait": "Dans {minutes} min",
-    "grant": "Accorder l'accès",
     "errors": {
       "missingScope": "Accès non encore accordé pour ces données.",
       "unauthorized": "Connexion expirée.",
@@ -25,6 +24,8 @@
       "network": "Erreur réseau, vérifiez votre connexion.",
       "notFound": "Introuvable.",
       "http": "La requête a échoué."
-    }
+    },
+    "authReason": "Importer les données du personnage : {kind}.",
+    "expired": "Reconnectez-vous pour actualiser les données du personnage."
   }
 }

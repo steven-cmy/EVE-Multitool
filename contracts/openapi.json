@@ -367,6 +367,60 @@
         }
       }
     },
+    "/v1/intel/corporation/{id}/members": {
+      "get": {
+        "tags": [],
+        "summary": "军团现在的成员（角色 ID 和名称），来自 EveWho，按名称排列，每页 500 人。\n每页缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。",
+        "operationId": "corporation_members",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "军团 id",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "第几页，从 1 开始，默认 1，最大 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成员名单的一页",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpRoster"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不对"
+          },
+          "404": {
+            "description": "EveWho 没有这个军团"
+          },
+          "502": {
+            "description": "EveWho 取不到，也没有缓存"
+          },
+          "503": {
+            "description": "后端没有启用这个来源"
+          }
+        }
+      }
+    },
     "/v1/intel/corporation/{id}/moves": {
       "get": {
         "tags": [],
@@ -1506,6 +1560,90 @@
         }
       }
     },
+    "/v1/models/files/{folder}/{name}": {
+      "get": {
+        "tags": [],
+        "summary": "客户端里的一个文件，内容和 CCP 资源服务器上的一样。下载路径取自 `/v1/models/folder`，后面加 `.bin`：\nCloudflare 按扩展名决定缓存哪些文件，`.bin` 在默认名单里，不用另外加规则。",
+        "operationId": "file",
+        "parameters": [
+          {
+            "name": "folder",
+            "in": "path",
+            "description": "下载路径的前两位目录",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "下载路径里的文件名加 `.bin`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文件内容，多数带 `Content-Encoding: gzip`",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "不在预览用得到的文件里"
+          },
+          "429": {
+            "description": "一分钟内要下载的新文件太多"
+          },
+          "502": {
+            "description": "从 CCP 下载失败"
+          }
+        }
+      }
+    },
+    "/v1/models/folder": {
+      "get": {
+        "tags": [],
+        "summary": "一个目录里有哪些文件：文件名 → [下载路径, 压缩后多少字节]。没有这个目录、或预览用不到时是空的。",
+        "operationId": "folder",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "description": "客户端里的目录，如 `res:/dx9/model/ship/minmatar/frigate/mf4`，不分大小写",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "文件名 → [下载路径, 压缩后多少字节]",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "502": {
+            "description": "读不到客户端资源清单"
+          }
+        }
+      }
+    },
     "/v1/relay/rooms": {
       "post": {
         "tags": [],
@@ -1813,6 +1951,30 @@
         }
       }
     },
+    "/v1/warzone/advantage": {
+      "get": {
+        "tags": [
+          "advantage"
+        ],
+        "summary": "势力战争双方在每个参战星系的优势值。",
+        "operationId": "advantage",
+        "responses": {
+          "200": {
+            "description": "最近一次取到的数据，时间见 fetchedAt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Advantages"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "还没有取到过"
+          }
+        }
+      }
+    },
     "/v1/warzone/insurgency": {
       "get": {
         "tags": [],
@@ -1929,6 +2091,28 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "Advantages": {
+        "type": "object",
+        "required": [
+          "fetchedAt",
+          "systems"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "从官网取到这份数据的时间，秒级时间戳",
+            "minimum": 0
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SystemAdvantage"
+            },
+            "description": "所有参战的星系"
           }
         }
       },
@@ -2529,6 +2713,23 @@
           }
         }
       },
+      "CorpMember": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "角色 ID"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "CorpMove": {
         "type": "object",
         "required": [
@@ -2589,6 +2790,57 @@
           "stale": {
             "type": "boolean",
             "description": "上游暂时取不到，这是过期的缓存"
+          }
+        }
+      },
+      "CorpRoster": {
+        "type": "object",
+        "required": [
+          "members",
+          "page",
+          "pages",
+          "total",
+          "fetchedAt",
+          "source"
+        ],
+        "properties": {
+          "fetchedAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "取自 EveWho 的时间（秒）"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorpMember"
+            },
+            "description": "这一页的成员，按名称排列，最多 500 个"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "description": "第几页，从 1 开始",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "description": "一共几页",
+            "minimum": 0
+          },
+          "source": {
+            "type": "string",
+            "description": "固定为 `evewho`"
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "上游暂时取不到，这是过期的缓存"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "EveWho 名单里的总人数",
+            "minimum": 0
           }
         }
       },
@@ -2687,6 +2939,25 @@
           "volume_total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "FactionAdvantage": {
+        "type": "object",
+        "required": [
+          "factionId",
+          "total"
+        ],
+        "properties": {
+          "factionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 到 100",
+            "minimum": 0
           }
         }
       },
@@ -4561,6 +4832,26 @@
             "propertyNames": {
               "type": "string"
             }
+          }
+        }
+      },
+      "SystemAdvantage": {
+        "type": "object",
+        "required": [
+          "systemId",
+          "factions"
+        ],
+        "properties": {
+          "factions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FactionAdvantage"
+            },
+            "description": "没有列出的势力是 0；海盗势力也可能在里面"
+          },
+          "systemId": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

@@ -1,5 +1,6 @@
 <template>
   <svg
+    v-tip="hint"
     class="dial"
     :viewBox="`0 0 ${SIZE} ${SIZE}`"
     role="slider"
@@ -17,7 +18,6 @@
     @wheel="onWheel"
     @keydown="onKey"
   >
-    <title>{{ hint }}</title>
     <circle :cx="CENTER" :cy="CENTER" :r="RADIUS" class="dial-face" />
     <line
       v-for="tick in 24"
@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed } from 'vue';
 import {
   dialFromPoint,

@@ -1,27 +1,29 @@
-import { reactive, computed } from 'vue';
-import { getType, getTypeBonus, pickLocale } from '@/core/sde';
+import { reactive, computed, shallowRef, watch } from 'vue';
+import { getType, getTypeBonus, getTypeDogma, pickLocale, pickText } from '@/core/sde';
 import { getDogmaUnits } from '@/core/sde/queries';
 import { formatAttributeValue } from '@/core/sde/format';
 import { getImageUrl } from '@/core/images';
-import { type RackKind } from '@/modules/fitting/domain/model';
+import { itemsOf, overSlots, type RackKind } from '@/modules/fitting/domain/model';
 import type { State } from '@eveshipfit/dogma-engine';
+import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 
 export type FitInfoDeps = Pick<
   ReturnType<typeof useFitBase>,
-  'lang' | 'i18n' | 'fit' | 'stats' | 'shipDogma' | 'attrOf'
+  'lang' | 'uiLang' | 'i18n' | 'fit' | 'stats' | 'shipDogma' | 'attrOf'
 >;
 
 export function useFitInfo(deps: FitInfoDeps) {
-  const { lang, i18n, fit, stats, shipDogma, attrOf } = deps;
+  const { lang, uiLang, i18n, fit, stats, shipDogma, attrOf } = deps;
   const shipInfo = reactive({
     loading: false,
     description: '',
     bonuses: [] as { title?: string; text: string; value?: string }[],
   });
+  /** 船型、名称语言、界面语言 → 说明；换语言后重新取 */
   const shipInfoCache = new Map<
-    number,
+    string,
     { description: string; bonuses: { title?: string; text: string; value?: string }[] }
   >();
 
@@ -29,7 +31,8 @@ export function useFitInfo(deps: FitInfoDeps) {
     if (typeID <= 0 || shipInfo.loading) {
       return;
     }
-    const cached = shipInfoCache.get(typeID);
+    const cacheKey = `${typeID}:${lang.value}:${uiLang.value}`;
+    const cached = shipInfoCache.get(cacheKey);
     if (cached) {
       Object.assign(shipInfo, cached, { loading: false });
       return;
@@ -51,13 +54,13 @@ export function useFitInfo(deps: FitInfoDeps) {
         entry: { bonus?: number; bonusText?: unknown; unitID?: number },
         title?: string,
       ) => {
-        const text = pickLocale(entry.bonusText as never, lang.value);
+        const text = pickText(entry.bonusText as never, uiLang.value);
         const unitName = entry.unitID
-          ? pickLocale(units.get(entry.unitID)?.displayName, lang.value)
+          ? pickText(units.get(entry.unitID)?.displayName, uiLang.value)
           : undefined;
         const value =
           typeof entry.bonus === 'number' && Number.isFinite(entry.bonus)
-            ? formatAttributeValue(entry.bonus, entry.unitID, lang.value, unitName).text
+            ? formatAttributeValue(entry.bonus, entry.unitID, uiLang.value, unitName).text
             : undefined;
         pushBonus(text, title, value);
       };
@@ -75,10 +78,10 @@ export function useFitInfo(deps: FitInfoDeps) {
         bonusRow(entry);
       }
       const info = {
-        description: type ? pickLocale(type.description, lang.value) : '',
+        description: type ? pickText(type.description, uiLang.value) : '',
         bonuses,
       };
-      shipInfoCache.set(typeID, info);
+      shipInfoCache.set(cacheKey, info);
       Object.assign(shipInfo, info, { loading: false });
     } catch {
       shipInfo.loading = false;
@@ -112,6 +115,31 @@ export function useFitInfo(deps: FitInfoDeps) {
     };
   });
 
+  /** 没有对应槽位的装备；引擎算出槽位数之前不判断（T3 巡洋舰船体本身的槽位数是 0） */
+  const extraSlots = computed(() =>
+    stats.value?.slots ? overSlots(fit.value, counts.value) : new Set<string>(),
+  );
+
+  /** 子系统类型 → 游戏里的槽位编号（125 核心、126 防御、127 攻击、128 推进） */
+  const subsystemSlots = shallowRef(new Map<number, number>());
+  watch(
+    () => itemsOf(fit.value, 'subsystem').map((item) => item.type_id),
+    async (typeIDs) => {
+      const missing = typeIDs.filter((id) => !subsystemSlots.value.has(id));
+      if (missing.length === 0) {
+        return;
+      }
+      const found = await Promise.all(
+        missing.map(async (id) => {
+          const dogma = await getTypeDogma(id).catch(() => undefined);
+          return [id, attrOf(dogma, 1366)] as const;
+        }),
+      );
+      subsystemSlots.value = new Map([...subsystemSlots.value, ...found]);
+    },
+    { immediate: true },
+  );
+
   const rackTitles = computed<Record<RackKind, string>>(() => ({
     high: i18n.t('fitting.slots.high'),
     medium: i18n.t('fitting.slots.mid'),
@@ -138,8 +166,7 @@ export function useFitInfo(deps: FitInfoDeps) {
   }));
 
   /* ---------- 资源 ---------- */
-  const resources = computed(() => {
-    const s = stats.value;
+  const resourceRows = (s: FitStats | undefined) => {
     if (!s) {
       return [];
     }
@@ -147,6 +174,8 @@ export function useFitInfo(deps: FitInfoDeps) {
       key,
       label,
       over: used > total,
+      free: total - used,
+      digits,
       left: fixedNumber(total - used, digits),
       total: fixedNumber(total, digits),
     });
@@ -155,7 +184,8 @@ export function useFitInfo(deps: FitInfoDeps) {
       row('power', i18n.t('fitting.window.powerGrid'), s.powerUsed, s.powerOutput),
       row('calibration', i18n.t('fitting.stats.calibration'), s.calibrationUsed, s.calibration, 0),
     ];
-  });
+  };
+  const resources = computed(() => resourceRows(stats.value));
 
   /** 浏览器资源过滤用：当前已用 / 总量 */
   const browserResources = computed(() => {
@@ -174,10 +204,13 @@ export function useFitInfo(deps: FitInfoDeps) {
     loadShipInfo,
     shipRender,
     counts,
+    extraSlots,
+    subsystemSlots,
     rackTitles,
     emptyLabels,
     stateLabels,
     resources,
+    resourceRows,
     browserResources,
   };
 }

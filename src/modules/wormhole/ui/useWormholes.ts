@@ -1,6 +1,6 @@
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { pickLocale } from '@/core/sde/locale';
+import { pickLocale, pickText } from '@/core/sde/locale';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { HIGH, isNamedClass, LOW, NULL, POCHVEN } from '../domain/classes';
 import { TERMS, type TermKey, type WormholeData, type WormholeSystem } from '../domain/data';
@@ -12,7 +12,7 @@ const shared = shallowRef<WormholeData>();
 /** 虫洞数据，加上按界面语言取名的几个函数 */
 export function useWormholes() {
   const i18n = useI18n();
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   const error = ref<string>();
 
   const load = async () => {
@@ -44,7 +44,7 @@ export function useWormholes() {
   const attributeName = (row: EffectRow): string =>
     row.label
       ? i18n.t(`wormhole.attribute.${row.label}`)
-      : pickLocale(shared.value?.attributes.get(row.attributeID), lang.value) ||
+      : pickText(shared.value?.attributes.get(row.attributeID), useLanguageStore().getShortLocale() ?? 'en') ||
         String(row.attributeID);
 
   const number = (value: number, digits = 0): string =>

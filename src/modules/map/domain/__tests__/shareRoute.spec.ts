@@ -56,6 +56,14 @@ describe('分享链接', () => {
     });
     expect(sharedSystems(shared.draft)).toEqual([A, B, C, ZARZAKH, D]);
   });
+  it('手填了跃迁速度时用版本 3，跳桥也照样写', () => {
+    const legs = [leg('gate', A, B, C)];
+    const text = shareText({ ...options, auto: [], legs, warp: 4.15, bridges: true })!;
+    expect(text.startsWith('3.')).toBe(true);
+    expect(parseShared(text)).toMatchObject({ ...options, warp: 4.15, bridges: true });
+    const plain = parseShared(shareText({ ...options, auto: [], legs, warp: 1.5 })!);
+    expect(plain).toMatchObject({ warp: 1.5, bridges: undefined });
+  });
   it('写进了跳桥的链接用新版本号，读得出过门段的每一跳', () => {
     const legs = [leg('gate', A, B, C), leg('jump', C, D)];
     const text = shareText({ ...options, auto: [], legs, bridges: true })!;
@@ -85,7 +93,7 @@ describe('分享链接', () => {
   });
   it('版本更新的和坏掉的分开说明', () => {
     const text = shareText({ ...options, auto: [], legs: [leg('gate', A, B)] })!;
-    expect(parseShared(`3${text.slice(1)}`)).toBe('version');
+    expect(parseShared(`4${text.slice(1)}`)).toBe('version');
     for (const bad of [
       '',
       '1',

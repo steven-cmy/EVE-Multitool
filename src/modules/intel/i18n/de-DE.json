@@ -64,13 +64,22 @@
     "members": "Mitglieder",
     "ceo": "CEO",
     "executor": "Exekutiv-Corporation",
+    "allianceSince": "Allianzbeitritt",
     "recentJoins": "Kürzlich beigetreten",
     "joinsNote": "Nur Mitglieder, die auf Killmails vorkommen (in den letzten {days} Tagen gesehen und noch dabei).",
     "movesNote": "Zuerst ESI-Allianzhistorie, dann täglicher Listenvergleich; fehlt beides, Schätzung aus erstem bzw. letztem Auftreten auf Killmails.",
     "joinsSkipped": "Nur die {limit} zuletzt erstmals gesehenen Piloten wurden geprüft; {count} nicht.",
     "failedCount": "{count} Abfragen fehlgeschlagen; die Liste ist eventuell unvollständig.",
-    "recentCorps": "Kürzlich beigetretene Corporations",
-    "recentLeft": "Kürzlich ausgetretene Corporations",
+    "memberSection": "Mitglieder",
+    "currentMembers": "Aktuelle Mitglieder",
+    "rosterNote": "Von EveWho, nach Name sortiert. Die Gesamtzahl kann von der Mitgliederzahl in ESI abweichen.",
+    "rosterProgress": "{done} / {total} Mitglieder geladen",
+    "rosterMissing": "EveWho hat keine Daten zu dieser Corporation.",
+    "retry": "Erneut versuchen",
+    "sortSize": "Nach Mitgliederzahl",
+    "sortName": "Nach Name",
+    "sizeProgress": "Mitgliederzahlen werden geladen {done}/{total}; danach gilt die gewählte Sortierung.",
+    "sizeFailed": "Mitgliederzahl nicht verfügbar für {count} Corporations.",
     "none": "Keine",
     "from": "Von {name}",
     "movedTo": "Gewechselt zu {name}",
@@ -116,9 +125,7 @@
     "openZkill": "Auf zKillboard ansehen",
     "openInGame": "Im Spiel öffnen",
     "opened": "Im Spiel geöffnet",
-    "openNeedScope": "Zum Öffnen im Spiel wird eine weitere Berechtigung benötigt (esi-ui.open_window.v1), die erst jetzt angefragt wird. Unten autorisieren und erneut klicken.",
     "open": {
-      "auth": "Das Spiel hat die Anfrage abgelehnt ({status}): keine Berechtigung zum Öffnen von Fenstern oder Anmeldung abgelaufen. Unten erneut autorisieren.",
       "limited": "Die Spiel-API ist gedrosselt ({status}). Gleich noch einmal versuchen.",
       "unavailable": "Die Spiel-API ist nicht erreichbar ({status}). Später erneut versuchen.",
       "other": "Das Spiel hat die Anfrage nicht angenommen ({status}); der Charakter ist evtl. offline.",
@@ -144,6 +151,7 @@
     "paste": {
       "failed": "Die Zwischenablage enthält keinen erkannten Charakter, keine Korporation oder Allianz, bitte prüfen und manuell suchen",
       "empty": "Zwischenablage ist leer"
-    }
+    },
+    "authReason": "Das Infofenster dieses Charakters, dieser Corporation oder Allianz im Spielclient öffnen."
   }
 }

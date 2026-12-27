@@ -60,18 +60,24 @@ export function useFitView(deps: FitViewDeps) {
 
   /** 已占用的炮台 / 发射器硬点：看高槽装备带的 turretFitted(42) / launcherFitted(40) 效果 */
   const hardpointsUsed = ref({ turret: 0, launcher: 0 });
+  /** 高槽里能分组的装备：炮台和发射器 */
+  const weaponTypes = ref<Set<number>>(new Set());
 
   watch(
     () => fit.value.items,
     async (items) => {
       let turret = 0;
       let launcher = 0;
+      const weapons = new Set<number>();
       for (const item of items) {
         if (item.slot.type !== 'high') {
           continue;
         }
         const dogma = await getTypeDogma(item.type_id);
         const effects = (dogma?.dogmaEffects ?? []).map((effect) => effect.effectID);
+        if (effects.includes(42) || effects.includes(40)) {
+          weapons.add(item.type_id);
+        }
         if (effects.includes(42)) {
           turret++;
         } else if (effects.includes(40)) {
@@ -79,6 +85,7 @@ export function useFitView(deps: FitViewDeps) {
         }
       }
       hardpointsUsed.value = { turret, launcher };
+      weaponTypes.value = weapons;
     },
     { immediate: true },
   );
@@ -170,17 +177,19 @@ export function useFitView(deps: FitViewDeps) {
     () => fit.value.items.filter((item) => item.slot.type === 'booster').length,
   );
 
-  const bayChips = computed<{ key: BayKey; icon: string; label: string; value: string }[]>(() => {
-    const all: { key: BayKey; icon: string; label: string; value: string }[] = [
+  /** art 是客户端图标名 */
+  type BayChip = { key: BayKey; art: string; label: string; value: string };
+  const bayChips = computed<BayChip[]>(() => {
+    const all: BayChip[] = [
       {
         key: 'cargo',
-        icon: '▣',
+        art: 'ships',
         label: i18n.t('fitting.window.dock.cargo'),
         value: `${fixedNumber(bays.value.cargo, 1)} / ${fixedNumber(bays.value.cargoCapacity, 1)} m³`,
       },
       {
         key: 'drones',
-        icon: '✈',
+        art: 'dronebay',
         label: i18n.t('fitting.window.dock.drones'),
         value: `${fixedNumber(bays.value.drone, 1)} / ${fixedNumber(bays.value.droneCapacity, 1)} m³`,
       },
@@ -188,7 +197,7 @@ export function useFitView(deps: FitViewDeps) {
     if (bays.value.fighterCapacity > 0) {
       all.push({
         key: 'fighters',
-        icon: '✦',
+        art: 'fighterbay',
         label: i18n.t('fitting.window.dock.fighters'),
         value: `${fixedNumber(bays.value.fighter, 1)} / ${fixedNumber(bays.value.fighterCapacity, 1)} m³`,
       });
@@ -196,13 +205,13 @@ export function useFitView(deps: FitViewDeps) {
     all.push(
       {
         key: 'implants',
-        icon: '◇',
+        art: 'augmentations',
         label: i18n.t('fitting.window.dock.implants'),
         value: `${implantCount.value}/10`,
       },
       {
         key: 'boosters',
-        icon: '✧',
+        art: 'boosterhold',
         label: i18n.t('fitting.window.dock.boosters'),
         value: `${boosterCount.value}`,
       },
@@ -219,5 +228,5 @@ export function useFitView(deps: FitViewDeps) {
     };
     return all.filter((chip) => present[chip.key] ?? true);
   });
-  return { browserShip, gauges, hardpoints, caps, displayFit, bays, bayChips };
+  return { browserShip, gauges, hardpoints, weaponTypes, caps, displayFit, bays, bayChips };
 }

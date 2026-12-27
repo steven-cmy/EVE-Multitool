@@ -10,7 +10,7 @@ export default defineModule({
       route: 'pi',
       order: 50,
       section: 'materials',
-      icon: 2526,
+      icon: 'planets',
       group: 'production',
       title: 'pi.title',
       card: { title: 'home.cards.pi.title', desc: 'home.cards.pi.desc' },

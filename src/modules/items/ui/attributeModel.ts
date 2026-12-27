@@ -2,6 +2,7 @@ import {
   getGroup,
   getType,
   pickLocale,
+  pickText,
   type Localized,
   type SdeDogmaAttribute,
   type SdeDogmaUnit,
@@ -63,6 +64,8 @@ export interface AttributeRow {
   sensor?: { type: SensorKind; value: number };
   /** 判断两个物品这一行是否相同用的键 */
   cmpKey: string;
+  /** SDE 标为未发布的属性（只在打开“显示未发布”后出现） */
+  unpublished?: boolean;
   /** 可着色的数值（只有普通数值属性和感应强度有；名称/链接/大小等不着色） */
   num?: number;
   /** SDE 的 highIsGood；undefined 表示 SDE 没给方向 */
@@ -81,9 +84,14 @@ export interface AttributeContext {
   attributes: Map<number, SdeDogmaAttribute>;
   units: Map<number, SdeDogmaUnit>;
   categoryNames: Map<number, string>;
+  /** 属性名、数字和单位用的语言 */
   lang: string;
+  /** 数值引用的物品、分组名称用的语言，默认同 lang */
+  nameLang?: string;
   /** 解析单位 115/116/119 的名字；key 为 `unitID:value` */
   labels: Map<string, ResolvedLabel>;
+  /** 也列出未发布的属性；没有本地化名称的用 SDE 里的原始英文名 */
+  showUnpublished?: boolean;
   /** i18n 取词 */
   t: (key: string) => string;
 }
@@ -93,7 +101,10 @@ const labelFor = (ctx: AttributeContext, key: string, fallback: string): string 
   if (!resolved) {
     return fallback;
   }
-  const localized = pickLocale(resolved.localized, ctx.lang);
+  // 119 引用的是属性，属性名跟随界面语言
+  const localized = key.startsWith('119:')
+    ? pickText(resolved.localized, ctx.lang)
+    : pickLocale(resolved.localized, ctx.nameLang ?? ctx.lang);
   return localized || resolved.fallback || fallback;
 };
 
@@ -101,6 +112,7 @@ const labelFor = (ctx: AttributeContext, key: string, fallback: string): string 
 export const resolveLinkedNames = async (
   typeDogma: SdeTypeDogma | undefined,
   attributeMap: Map<number, SdeDogmaAttribute>,
+  showUnpublished = false,
 ): Promise<Map<string, ResolvedLabel>> => {
   const resolved = new Map<string, ResolvedLabel>();
   if (!typeDogma) {
@@ -111,7 +123,7 @@ export const resolveLinkedNames = async (
 
   for (const entry of typeDogma.dogmaAttributes) {
     const attribute = attributeMap.get(entry.attributeID);
-    if (!attribute?.published || !attribute.unitID) {
+    if (!attribute?.unitID || !(attribute.published || showUnpublished)) {
       continue;
     }
     const key = `${attribute.unitID}:${entry.value}`;
@@ -183,7 +195,7 @@ const sensorRow = (values: Map<number, number>, ctx: AttributeContext): Attribut
     return undefined;
   }
   const attribute = ctx.attributes.get(SENSOR_ATTRIBUTES[best.type]);
-  const unitName = pickLocale(ctx.units.get(attribute?.unitID ?? -1)?.displayName, ctx.lang);
+  const unitName = pickText(ctx.units.get(attribute?.unitID ?? -1)?.displayName, ctx.lang);
   const text = formatAttributeValue(best.value, attribute?.unitID, ctx.lang, unitName).text;
   return {
     id: 'sensor',
@@ -226,7 +238,7 @@ export const buildAttributeGroups = (
 
   for (const entry of entries) {
     const attribute = ctx.attributes.get(entry.attributeID);
-    if (!attribute || !attribute.published) {
+    if (!attribute || !(attribute.published || ctx.showUnpublished)) {
       continue;
     }
     const categoryID = attribute.attributeCategoryID ?? OTHER_CATEGORY;
@@ -261,7 +273,7 @@ export const buildAttributeGroups = (
       continue;
     }
 
-    const unitName = pickLocale(ctx.units.get(attribute.unitID ?? -1)?.displayName, ctx.lang);
+    const unitName = pickText(ctx.units.get(attribute.unitID ?? -1)?.displayName, ctx.lang);
     const formatted = formatAttributeValue(entry.value, attribute.unitID, ctx.lang, unitName);
     const needsName =
       attribute.unitID === 115 || attribute.unitID === 116 || attribute.unitID === 119;
@@ -270,13 +282,14 @@ export const buildAttributeGroups = (
 
     push(categoryID, {
       id: `a${attribute.attributeID}`,
-      name: pickLocale(attribute.displayName, ctx.lang) || attribute.name,
+      name: pickText(attribute.displayName, ctx.lang) || attribute.name,
       kind: 'text',
       value: text,
       link: needsName ? formatted.link : undefined,
       cmpKey: String(entry.value),
       num: NON_NUMERIC_UNITS.has(attribute.unitID ?? -1) || !Number.isFinite(entry.value) ? undefined : entry.value,
       highIsGood: attribute.highIsGood,
+      ...(attribute.published ? {} : { unpublished: true }),
     });
   }
 

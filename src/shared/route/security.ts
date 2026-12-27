@@ -4,6 +4,13 @@ export type SecurityClass = 'high' | 'low' | 'null';
 export const securityClass = (security: number): SecurityClass =>
   security >= 0.45 ? 'high' : security > 0 ? 'low' : 'null';
 
+/**
+ * 尽量避开低安和零安时，进入一个星系算几份代价：零安是低安的两倍，和 ESI 的 POST /route（preference Safer）一致。
+ * 用 scripts/check-esi-routes.mjs 核对。
+ */
+export const unsafeWeight = (security: number): number =>
+  ({ high: 0, low: 1, null: 2 })[securityClass(security)];
+
 export const displaySecurity = (security: number): number => {
   if (security > 0 && security < 0.05) return 0.1;
   const rounded = Math.round(security * 10) / 10;

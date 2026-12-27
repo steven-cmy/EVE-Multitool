@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getSearchRowMap,
+  groupByMeta,
   listAllGroups,
+  loadVariationIndex,
+  metaGroupRank,
   pickLocale,
   searchRowName,
+  type MetaSection,
   type SdeSearchRow,
+  type VariationIndex,
 } from '@/core/sde';
 import { romanLevel } from '@/core/sde/format';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -15,19 +20,20 @@ import type { UsageEntry, UsageSection } from '@/modules/items/domain/usage';
 import { formatAmount } from '@/modules/items/domain/refinedFrom';
 
 /**
- * Used by / Used with 共用的列表：按物品组分块，物品名用 TypeLabel。
+ * Used by / Used with 共用的列表：按物品组分块，组里有几种元组时再按元组分开，物品名用 TypeLabel。
  * 名称来自已发布物品的搜索索引，未发布的物品不会出现在列表里。
  */
 const props = defineProps<{ sections: UsageSection[]; sectionPrefix: string }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 /** 一个区块最多先显示多少条，超出的点“显示更多” */
 const PAGE_SIZE = 150;
 
 const rows = ref<Map<number, SdeSearchRow>>(new Map());
+const metaIndex = shallowRef<VariationIndex>();
 const groupNames = ref<Map<number, Record<string, string>>>(new Map());
 const loading = ref(true);
 const error = ref<string>();
@@ -40,7 +46,16 @@ watch(
     error.value = undefined;
     limits.value = {};
     try {
-      const [map, groups] = await Promise.all([getSearchRowMap(), listAllGroups()]);
+      const [map, groups, meta] = await Promise.all([
+        getSearchRowMap(),
+        listAllGroups(),
+        // 读不到时只是不按元组分开，列表照常显示
+        loadVariationIndex().catch((err: unknown) => {
+          console.error('[usage] cannot read type-variations.json:', err);
+          return undefined;
+        }),
+      ]);
+      metaIndex.value = meta;
       rows.value = map;
       groupNames.value = new Map(groups.map((group) => [group.groupID, group.name as Record<string, string>]));
     } catch (err) {
@@ -52,11 +67,19 @@ watch(
   { immediate: true },
 );
 
+type Entry = UsageEntry & { name: string; groupID: number; metaGroupID: number };
+
+/** SDE 没写元组的按科技等级；都没有是 0 */
+const metaOf = (row: SdeSearchRow): number => row[7] || metaIndex.value?.techGroups.get(row[0]) || 0;
+const metaTitle = (metaGroupID: number): string =>
+  pickLocale(metaIndex.value?.metaGroups.get(metaGroupID), lang.value) || i18n.t('types.attributes.other');
+const metaOrder = (metaGroupID: number) => (metaGroupID === 0 ? Number.MAX_SAFE_INTEGER : metaGroupRank(metaGroupID));
+
 interface Block {
   key: string;
   title: string;
   total: number;
-  groups: { groupID: number; title: string; entries: (UsageEntry & { name: string })[] }[];
+  groups: { groupID: number; title: string; metas: (MetaSection<Entry> & { title?: string })[] }[];
   hidden: number;
 }
 
@@ -66,11 +89,11 @@ const blocks = computed<Block[]>(() =>
       const resolved = section.entries
         .map((entry) => {
           const row = rows.value.get(entry.typeID);
-          return row ? { ...entry, name: searchRowName(row, lang.value), groupID: row[3] } : undefined;
+          return row ? { ...entry, name: searchRowName(row, lang.value), groupID: row[3], metaGroupID: metaIndex.value ? metaOf(row) : 0 } : undefined;
         })
-        .filter((entry): entry is UsageEntry & { name: string; groupID: number } => !!entry);
+        .filter((entry): entry is Entry => !!entry);
       const limit = limits.value[section.key] ?? PAGE_SIZE;
-      const byGroup = new Map<number, (UsageEntry & { name: string })[]>();
+      const byGroup = new Map<number, Entry[]>();
       for (const entry of resolved) {
         const list = byGroup.get(entry.groupID) ?? [];
         list.push(entry);
@@ -80,7 +103,11 @@ const blocks = computed<Block[]>(() =>
         .map(([groupID, entries]) => ({
           groupID,
           title: pickLocale(groupNames.value.get(groupID), lang.value) || String(groupID),
-          entries: entries.sort((a, b) => a.name.localeCompare(b.name, lang.value)),
+          mixed: entries.some((entry) => entry.metaGroupID !== entries[0]!.metaGroupID),
+          entries: entries.sort(
+            (a, b) =>
+              metaOrder(a.metaGroupID) - metaOrder(b.metaGroupID) || a.name.localeCompare(b.name, lang.value),
+          ),
         }))
         .sort((a, b) => a.title.localeCompare(b.title, lang.value));
 
@@ -93,7 +120,15 @@ const blocks = computed<Block[]>(() =>
         }
         const entries = group.entries.slice(0, remaining);
         remaining -= entries.length;
-        shown.push({ ...group, entries });
+        shown.push({
+          groupID: group.groupID,
+          title: group.title,
+          // 只有一种元组时不加小标题
+          metas: groupByMeta(entries, (entry) => entry.metaGroupID).map((meta) => ({
+            ...meta,
+            title: group.mixed ? metaTitle(meta.metaGroupID) : undefined,
+          })),
+        });
       }
       return {
         key: section.key,
@@ -128,13 +163,16 @@ const showMore = (key: string) => {
       </h3>
       <div v-for="group in block.groups" :key="group.groupID" class="usage-group">
         <h4 class="usage-group-title">{{ group.title }}</h4>
-        <ul class="usage-items">
-          <li v-for="entry in group.entries" :key="entry.typeID">
-            <TypeLabel :type-id="entry.typeID" :name="entry.name" />
-            <span v-if="entry.level" class="usage-meta num">{{ romanLevel(entry.level) }}</span>
-            <span v-else-if="entry.quantity" class="usage-meta num">{{ amountText(entry) }}</span>
-          </li>
-        </ul>
+        <div v-for="meta in group.metas" :key="meta.metaGroupID" class="usage-tier">
+          <h5 v-if="meta.title" class="usage-tier-title">{{ meta.title }}</h5>
+          <ul class="usage-items">
+            <li v-for="entry in meta.entries" :key="entry.typeID">
+              <TypeLabel :type-id="entry.typeID" :name="entry.name" />
+              <span v-if="entry.level" class="usage-meta num">{{ romanLevel(entry.level) }}</span>
+              <span v-else-if="entry.quantity" class="usage-meta num">{{ amountText(entry) }}</span>
+            </li>
+          </ul>
+        </div>
       </div>
       <n-button v-if="block.hidden > 0" size="small" @click="showMore(block.key)">
         {{ $t('types.usage.showMore', { count: block.hidden }) }}
@@ -175,6 +213,17 @@ const showMore = (key: string) => {
   letter-spacing: 0.08em;
   color: var(--warn);
   text-transform: uppercase;
+}
+
+.usage-tier + .usage-tier {
+  margin-top: var(--s3);
+}
+
+.usage-tier-title {
+  margin: 0 0 var(--s1);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--muted);
 }
 
 .usage-items {

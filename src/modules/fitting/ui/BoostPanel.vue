@@ -38,7 +38,13 @@
             </n-checkbox>
           </div>
           <div v-else class="boost-options">
-            <span class="boost-hint">{{ typeName(boost.fit.ship.type_id) }}</span>
+            <TypeLabel
+              :type-id="boost.fit.ship.type_id"
+              :name="typeName(boost.fit.ship.type_id)"
+              :icon="false"
+              new-tab
+              class="boost-hint"
+            />
             <n-select
               :value="boost.skills"
               :options="skillOptions"
@@ -50,7 +56,7 @@
             <n-button
               v-if="newerFit(boost)"
               size="tiny"
-              :title="t('fitting.boosts.outdated')"
+              v-tip="t('fitting.boosts.outdated')"
               @click="patch(index, { fit: newerFit(boost) })"
             >
               {{ t('fitting.boosts.update') }}
@@ -61,7 +67,7 @@
           type="button"
           class="boost-remove"
           :aria-label="t('fitting.boosts.remove')"
-          :title="t('fitting.boosts.remove')"
+          v-tip="t('fitting.boosts.remove')"
           @click="remove(index)"
         >
           ×
@@ -73,6 +79,7 @@
         :options="linkOptions"
         size="small"
         filterable
+        :filter="filterByName"
         class="boost-add-link"
         :placeholder="t('fitting.boosts.addLink')"
         @update:value="addLink"
@@ -82,6 +89,7 @@
         :options="sourceOptions"
         size="small"
         filterable
+        :filter="filterByName"
         class="boost-add-fit"
         :placeholder="t('fitting.boosts.addFit')"
         @update:value="addFit"
@@ -94,6 +102,8 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
+import { filterByName } from '@/shared/names/filterByName';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit } from '@eveshipfit/dogma-engine';
@@ -106,6 +116,7 @@ import {
   type LinkBoost,
 } from '@/modules/fitting/domain/scenario';
 import type { FitSource } from '@/modules/fitting/ui/useFitScenario';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 const props = defineProps<{
   boosts: Boost[];
@@ -135,8 +146,7 @@ const linkInfo = computed(
           },
         ] as const,
         ...category.links.map(
-          (link) =>
-            [link.key, { typeID: link.typeID, name: props.typeName(link.typeID) }] as const,
+          (link) => [link.key, { typeID: link.typeID, name: props.typeName(link.typeID) }] as const,
         ),
       ]),
     ),
@@ -192,8 +202,7 @@ const remove = (index: number) =>
 const addLink = (link: string) => {
   // 沿用上一条的设置，连续添加时不用重复选
   const previous = [...props.boosts].reverse().find((boost) => boost.kind === 'links') as
-    | LinkBoost
-    | undefined;
+    LinkBoost | undefined;
   emit('update', [
     ...props.boosts,
     {

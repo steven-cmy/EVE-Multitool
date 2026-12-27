@@ -1,3 +1,4 @@
+import { isAuthError } from '@/core/esi/authed';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
   getEngineeringBonuses,
@@ -186,10 +187,7 @@ export function useOwnedBlueprints() {
   );
   const refresh = () => character.value && store.refresh(character.value.id, 'blueprints');
   const waitMs = (now = Date.now()) => (character.value ? store.waitMs(character.value.id, 'blueprints', now) : 0);
-  const grantQuery = (redirect: string) => ({
-    character: character.value?.id,
-    scope: [...(character.value?.scopes ?? []), SCOPE_BLUEPRINTS].join(' '),
-    redirect,
-  });
-  return { character, granted, rows, status, refresh, waitMs, grantQuery };
+  /** ESI 拒绝了：登录失效或权限被撤销 */
+  const refused = computed(() => isAuthError(status.value?.error));
+  return { character, granted, refused, rows, status, refresh, waitMs };
 }

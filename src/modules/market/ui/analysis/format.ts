@@ -5,15 +5,18 @@ import { formatPrice } from '@/shared/price/format';
 /** 分析面板里统一的数字格式 */
 export function useMarketFormat() {
   const langStore = useLanguageStore();
-  const lang = computed(() => langStore.getShortLocale() ?? 'en');
+  const lang = computed(() => langStore.getNameLang());
+  const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
   const format = (value: number | undefined, options: Intl.NumberFormatOptions): string =>
     value === undefined || !Number.isFinite(value)
       ? '—'
-      : value.toLocaleString(lang.value, options);
+      : value.toLocaleString(uiLang.value, options);
 
   return {
+    /** 官方名称用的语言；数字、日期用 uiLang */
     lang,
+    uiLang,
     /** 纯文本价格（图表标签、悬浮提示）：会计格式的数值部分；表格单元格请用 PriceText */
     isk: (value?: number) => formatPrice(value, langStore.getLocale()),
     int: (value?: number) => format(value, { maximumFractionDigits: 0 }),

@@ -13,6 +13,7 @@
         class="mining-filter-select"
         clearable
         filterable
+        :filter="filterByName"
       />
       <n-checkbox v-model:checked="onlyPriced">{{ $t('mining.table.onlyPriced') }}</n-checkbox>
     </div>
@@ -36,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, h, nextTick, onMounted, ref, watch, type PropType } from 'vue';
 import type { DataTableColumns } from 'naive-ui';
 import { NTag } from 'naive-ui';
@@ -74,7 +76,7 @@ const props = defineProps({
 });
 
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const loading = ref(true);
 const error = ref<string>();

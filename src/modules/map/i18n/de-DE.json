@@ -22,6 +22,8 @@
       "killTrend": "Abschusstrend",
       "stations": "NPC-Stationen",
       "warzone": "Status der Kriegszone",
+      "fronts": "Fronttyp (abgeleitet)",
+      "advantage": "Vorteil",
       "factions": "Imperien und Piratenfraktionen",
       "sovGain": "Gewonnene Souveränität",
       "avoid": "Gemiedene Systeme",
@@ -106,6 +108,9 @@
     },
     "route": {
       "shortest": "Kürzeste",
+      "fastest": "Schnellste",
+      "byLabel": "Route wählen nach",
+      "anySecurity": "Jede Sicherheit",
       "highsec": "Nur Highsec",
       "avoidUnsafe": "Low und Null meiden",
       "jumps": "{count} Sprünge",
@@ -120,7 +125,7 @@
       "toJump": "Springen",
       "detour": "Von hier per Tor nach…",
       "detourTo": "Per Tor in welches System",
-      "shipForTime": "Schiff wählen, um Zeiten zu schätzen und Routen zu suchen",
+      "shipForTime": "Schiff wählen, um Zeiten zu schätzen",
       "shipFailed": "Schiffsdaten konnten nicht geladen werden. Wähle das Schiff später erneut.",
       "align": "Ausrichtzeit (s)",
       "pass": "Durchgangszeit (s)",
@@ -141,36 +146,40 @@
       },
       "cooldownOnly": "Cooldown {cooldown}",
       "find": "Route suchen",
-      "findFastest": "Schnellste",
+      "findAny": "Ermüdung egal",
       "findLimited": "Ermüdung begrenzen",
       "maxFatigue": "Max. Ermüdung bei Ankunft (min)",
       "startFatigue": "Ermüdung beim Start (min)",
       "startCooldown": "Cooldown beim Start (min)",
       "findRun": "Route suchen",
       "findUndo": "Rückgängig",
-      "findNote": "Berücksichtigt Tore und Sprünge und wo längeres Warten insgesamt Zeit spart. Ersetzt die aktuellen Abschnitte; Start, Ziel und Wegpunkte bleiben. Das Ergebnis ist eine Näherung und kann etwas langsamer als die schnellste Route sein.",
+      "findNote": "Vergleicht Tore und Sprünge nach derselben geschätzten Zeit und wo längeres Warten insgesamt Zeit spart. Ersetzt die aktuellen Abschnitte; Start, Ziel und Wegpunkte bleiben. Das Ergebnis ist eine Näherung und kann etwas langsamer als die schnellste Route sein.",
       "findPartial": "Die Route ist zu komplex für eine vollständige Suche. Dies ist die bisher schnellste.",
       "findNone": "Mit den aktuellen Einstellungen wurde keine Route gefunden.",
       "findTired": "Nicht möglich. Die niedrigste Ermüdung bei Ankunft ist hier {fatigue}.",
       "findFailed": "Die Berechnung ist fehlgeschlagen. Bitte erneut versuchen.",
       "speed": "Unterlichtgeschwindigkeit (m/s)",
+      "warp": "Warpgeschwindigkeit (AE/s)",
       "autopilot": "Mit Autopilot durch Tore",
-      "autopilotNote": "Der Autopilot beendet den Warp 10 km vor dem Tor und fliegt bis auf 2,5 km heran. Ohne Angabe gelten Navigation V und keine Module.",
+      "autopilotNote": "Der Autopilot beendet den Warp 10 km vor dem Tor und fliegt bis auf 2,5 km heran. Ohne Angabe gelten @.official:{'official.navigation'} V und keine Module.",
       "cooldownHold": "Cooldown {cooldown}, noch {wait} warten, davon {hold} extra zum Abbau der Ermüdung",
       "waitFirst": "Vor dem Aufbruch {wait} warten",
       "cooldownDone": "Cooldown {cooldown}, vor dem nächsten Sprung abgelaufen",
-      "settings": "Schiff, Skills und Ermüdung beim Start"
+      "settings": "Schiff, Skills und Ermüdung beim Start",
+      "fastNote": "„Schnellste“ wählt die Route mit der kürzesten geschätzten Zeit. Berücksichtigt werden die tatsächliche Entfernung zwischen den Toren jedes Systems, Ausrichtzeit, Warpgeschwindigkeit und Durchgangszeit; es können mehr Sprünge sein. Gerechnet wird mit manuellem Warp zu jedem Tor.",
+      "assumed": "Kein Schiff gewählt: Es gelten {align} s Ausrichtzeit und {warp} AE/s Warp. Wähle ein Schiff oder ändere die Werte unten.",
+      "shortestRoute": "Kürzeste Route"
     },
     "jump": {
       "ship": "Schiff",
-      "skill": "Jump Drive Calibration",
+      "skill": "@.official:{'official.jumpDriveCalibration'}",
       "range": "Reichweite: {ly} Lj",
       "inRange": "Absprung in {system}: {count} Systeme in Reichweite",
       "rule": "Sprünge können nicht im Highsec, in Pochven, Zarzakh oder im Wurmlochraum enden.",
       "hops": "{count} Sprünge, insgesamt {ly} Lj",
       "ly": "{ly} Lj",
-      "conservation": "Jump Fuel Conservation",
-      "freighters": "Jump Freighters",
+      "conservation": "@.official:{'official.jumpFuelConservation'}",
+      "freighters": "@.official:{'official.jumpFreighters'}",
       "swap": "Ändern",
       "resetPicks": "Zurück zur automatischen Route",
       "wait": "Wartezeit unterwegs",
@@ -182,22 +191,6 @@
       "kills": "{count} Abschüsse in der letzten Stunde",
       "more": "Mehr anzeigen",
       "assume": "Annahme: Sprung sofort nach jedem Cooldown, außer wo zusätzliches Warten angegeben ist. Treibstoff wird pro Sprung aufgerundet, Module sind nicht berücksichtigt."
-    },
-    "waypoint": {
-      "send": "Wegpunkte ans Spiel senden",
-      "every": "Jedes System senden",
-      "needScope": "Dafür ist die Berechtigung nötig, Wegpunkte im Spielclient zu setzen.",
-      "progress": "Sende {sent} von {total}…",
-      "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
-      "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
-      "setDestination": "Als Ziel im Spiel setzen",
-      "appendOne": "An Route im Spiel anhängen",
-      "append": "An bestehende Wegpunkte anhängen",
-      "auth": "Anmeldung abgelehnt oder Berechtigung für Wegpunkte fehlt (ESI {status}). Bitte neu autorisieren.",
-      "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
-      "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
-      "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
-      "network": "ESI nicht erreichbar: {message}"
     },
     "heat": {
       "period1": "1 Stunde",
@@ -214,11 +207,34 @@
       "none": "Kein Einfall"
     },
     "fw": {
-      "caldari": "Caldari",
-      "minmatar": "Minmatar",
-      "amarr": "Amarr",
-      "gallente": "Gallente",
+      "caldari": "@.official:{'official.caldariShort'}",
+      "minmatar": "@.official:{'official.minmatarShort'}",
+      "amarr": "@.official:{'official.amarrShort'}",
+      "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Dunkel: nicht umkämpft"
+    },
+    "front": {
+      "frontline": "Kriegsfront",
+      "command": "Zweitfront",
+      "rearguard": "Drittfront",
+      "bulwark": "Bollwerk",
+      "order": "Hell nach dunkel: Kriegsfront, Zweitfront, Drittfront, Bollwerk",
+      "none": "Kein System des Fraktionskriegs",
+      "note": "Der Fronttyp ist aus Besatzer und Sternentor-Verbindungen abgeleitet und kann vom Spiel abweichen."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "Besatzer führt mit 50 oder mehr",
+        "occupier": "Besatzer führt",
+        "even": "Ausgeglichen",
+        "attacker": "Gegner führt",
+        "attackerFar": "Gegner führt mit 50 oder mehr"
+      },
+      "by": {
+        "occupier": "Besatzer führt mit {value}",
+        "attacker": "Gegner führt mit {value}"
+      }
     },
     "campaign": {
       "tcu_defense": "TCU-Verteidigung",
@@ -279,6 +295,20 @@
         "shattered": "Zerborsten",
         "scorched": "Verbrannt karg"
       },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
+      },
       "activity": {
         "jumps": "Sprünge (letzte Stunde)",
         "ships": "Zerstörte Schiffe (letzte Stunde)",
@@ -320,15 +350,11 @@
       "incomplete": "Daten unvollständig (über dem Limit pro Anfrage oder außerhalb der Abdeckung)."
     },
     "mine": {
-      "login": "Anmelden und autorisieren, um Standort, Assets, Aufträge, Industrie, Kolonien, Klone und Verträge deiner Charaktere auf der Karte zu sehen.",
       "charactersHint": "Ohne Auswahl zählen alle angemeldeten Charaktere; mehrere werden summiert.",
       "refresh": "Aktualisieren",
       "summary": "{total} in {systems} Systemen",
       "unplaced": "{count} weitere konnten keinem System zugeordnet werden (z. B. private Strukturen ohne Zugriff) und werden nicht angezeigt.",
-      "needScope": "Diesen Charakteren fehlen Berechtigungen; neu autorisieren, um die Daten zu lesen:",
       "error": {
-        "unauthorized": "{name}: bitte neu anmelden.",
-        "missingScope": "{name}: diese Daten sind nicht autorisiert.",
         "rateLimited": "{name}: ESI begrenzt, in {seconds} s erneut versuchen.",
         "notFound": "{name}: keine Daten gefunden.",
         "server": "{name}: ESI vorübergehend nicht verfügbar.",
@@ -346,7 +372,7 @@
       "summarySystems": "{systems} Systeme",
       "note": {
         "cargoIllegality": "Die Zahl gibt an, wie viele Arten von Gegenständen in deinem Schiff der Zoll der örtlichen Fraktion beschlagnahmen würde. Die Fracht stammt aus den ESI-Assets und kann bis zu 1 Stunde alt sein; Kapseln und gerade bestiegene Schiffe können fehlen.",
-        "scanRange": "Gemessen vom aktuellen System deines Charakters. Die Reichweite in Lichtjahren hängt von deiner Stufe in Remote Sensing ab; ohne den Skill kannst du nur das eigene System scannen.",
+        "scanRange": "Gemessen vom aktuellen System deines Charakters. Die Reichweite in Lichtjahren hängt von deiner Stufe in @.official:{'official.remoteSensing'} ab; ohne den Skill kannst du nur das eigene System scannen.",
         "fleet": "Nur der Flottenboss kann die Standorte der Mitglieder lesen. Sie können bis zu 1 Minute alt sein; mit Aktualisieren neu laden.",
         "agents": "Berechnet aus Ansehen und Sozial-Skills. Zählt nur normale Missionsagenten, keine Forschungs-, Storyline-, Fraktionskriegs- oder Epic-Arc-Agenten.",
         "standings": "Bei Systemen von Spielern zählen Kontakte: erst persönliche, dann die der Corporation, dann die der Allianz; die eigene Corporation oder Allianz zählt als 10. Bei NPC-Fraktionen zählt das Ansehen des Charakters ohne Skill-Boni. Bei mehreren Charakteren wird der niedrigste Wert gezeigt.",
@@ -362,9 +388,11 @@
       "sovereignty": "Souveränität",
       "incursions": "Einfälle",
       "factionWarfare": "Fraktionskrieg",
+      "advantage": "Vorteil",
       "sovCampaigns": "Souveränitätskampagnen",
       "industry": "Industriekostenindex",
       "planetTypes": "Planetentypen",
+      "ores": "Erz in Asteroidengürteln",
       "marketPrices": "Marktpreise",
       "npcDay": "NPC-Verluste, letzte 24 Stunden",
       "sovChanges": "Souveränitätswechsel",
@@ -437,6 +465,11 @@
       "openPi": "In der Planetenindustrie öffnen",
       "noColony": "Kein Planet hier kann kolonisiert werden."
     },
+    "ore": {
+      "none": "In den Asteroidengürteln gibt es kein Erz.",
+      "failed": "Die Erzdaten konnten nicht geladen werden.",
+      "note": "Die Mengen stammen aus der festen Konfiguration des Spielclients, nicht aus dem aktuellen Bestand. Signaturen, Anomalien, Eisgürtel und Monderz sind nicht enthalten."
+    },
     "menu": {
       "center": "Zentrieren",
       "detail": "Details anzeigen",
@@ -462,8 +495,7 @@
       "searchMore": "{count} weitere prüfen",
       "noStations": "Die Stationsdaten sind noch nicht aktualisiert, NPC-Stationen werden nicht angezeigt.",
       "publicFailed": "Öffentliche Strukturen konnten nicht geladen werden.",
-      "note": "Andocken möglich: Zugriff vorhanden und das gewählte Schiff passt hinein. Nur Vertäuung: Zugriff vorhanden, das Schiff ist aber zu groß zum Andocken. Öffentliche Strukturen stammen von EVE Ref und können veraltet sein. ESI gibt nicht an, ob eine Struktur aufgegeben ist; dort ist keine Vertäuung möglich.",
-      "login": "Nach Anmeldung und Freigabe werden auch Strukturen angezeigt, an denen du andocken darfst."
+      "note": "Andocken möglich: Zugriff vorhanden und das gewählte Schiff passt hinein. Nur Vertäuung: Zugriff vorhanden, das Schiff ist aber zu groß zum Andocken. Öffentliche Strukturen stammen von EVE Ref und können veraltet sein. ESI gibt nicht an, ob eine Struktur aufgegeben ist; dort ist keine Vertäuung möglich."
     },
     "labels": {
       "title": "Namen",
@@ -503,7 +535,7 @@
       "crew": "Etwa {count} Piloten, vor allem {ships}.",
       "people": "Etwa {count} Piloten.",
       "kills": "Abschüsse in den letzten 24 h: {count}.",
-      "anchored": "Verankerte Bubble vorhanden (Mobiler Warp-Unterbrecher).",
+      "anchored": "Verankerte Bubble vorhanden (@.official:{'official.mobileWarpDisruptor'}).",
       "bubbleShips": "Schiffe vorhanden, die Bubbles einsetzen können.",
       "regulars": "Die Angreifer campen oft an diesem Tor.",
       "often": "An diesem Tor wurde in den letzten zwei Wochen oft gecampt. Nur zur Information, ohne Einfluss auf die Gefahr.",
@@ -549,8 +581,6 @@
       "close": "Schließen",
       "stop": "Navigation beenden",
       "startNote": "Aktualisiert Restzeit und Ankunft anhand des Systems deines Charakters. Erfordert eine Autorisierung. Ohne Schiffsauswahl gilt dein aktuelles Schiff.",
-      "needLogin": "Die Navigation liest Charakterdaten. Melde dich an und erlaube: {scopes}.",
-      "needScope": "{name} fehlen noch diese Berechtigungen: {scopes}.",
       "took": "{system} nach {time} erreicht.",
       "nextGate": "Nächstes System: durchs Sternentor",
       "nextJump": "Nächstes System: Sprung über {ly} Lj",
@@ -623,6 +653,7 @@
       "insurgency": "Aufstände",
       "services": "Stationsdienste",
       "planets": "Planeten",
+      "ore": "Erz",
       "space": "System",
       "statistics": "Statistik",
       "industry": "Industriekostenindex",
@@ -630,18 +661,13 @@
       "sovereignty": "Souveränität",
       "personal": "Eigenes"
     },
-    "full": {
-      "enter": "Vollbild",
-      "exit": "Vollbild beenden"
-    },
     "where": {
       "label": "Ansicht",
       "selected": "Auf die Auswahl zentrieren und Ansicht zurücksetzen",
       "here": "Auf das System des Charakters zentrieren",
       "north": "Norden nach oben drehen",
       "busy": "Wird geladen…",
-      "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen.",
-      "need": "Melde dich an und erlaube das Lesen des Standorts deines Charakters."
+      "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen."
     },
     "bridge": {
       "title": "Sprungbrücken",
@@ -720,6 +746,15 @@
     "scan": {
       "in": "In Reichweite",
       "out": "Außer Reichweite"
+    },
+    "auth": {
+      "here": "Den Standort des Charakters lesen und die Karte auf dieses System zentrieren.",
+      "nav": "Während der Navigation Standort, Schiff und Onlinestatus des Charakters lesen, bei Routen mit Sprüngen auch die Sprungermüdung.",
+      "bridges": "Strukturen durchsuchen, auf die der Charakter Zugriff hat, und die Sprungbrücken darunter finden.",
+      "places": "Spielerstrukturen auflisten, an denen der Charakter andocken darf.",
+      "placesLabel": "Spielerstrukturen zum Andocken",
+      "mine": "Charakterdaten lesen, um „{kind}“ auf der Karte anzuzeigen.",
+      "mineAny": "Standort, Besitz, Aufträge, Industrieaufträge, Kolonien, Klone und Verträge der Charaktere auf der Karte anzeigen."
     }
   }
 }

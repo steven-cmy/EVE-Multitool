@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import { NDropdown } from 'naive-ui';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import i18n from '@/core/i18n';
 import FittingView from '../FittingView.vue';
@@ -130,7 +131,10 @@ const open = async (url = '/fitting') => {
     global: {
       plugins: [pinia, router, i18n],
       stubs: {
-        ModuleBrowser: { name: 'ModuleBrowser', template: '<div><slot name="fits" query="" /></div>' },
+        ModuleBrowser: {
+          name: 'ModuleBrowser',
+          template: '<div><slot name="fits" query="" /></div>',
+        },
         SlotRing: true,
         SlotList: true,
         FitListView: true,
@@ -373,13 +377,10 @@ describe('估价', () => {
     }
   });
 
-  it.each([
-    ['已保存的价格口径', 'fitting-price-basis', 'sellFivePercent'],
-    ['沿用旧的取价方式', 'market-price-method', 'fivePercent'],
-  ])('估价按%s取价', async (_name, key, value) => {
+  it('估价按已保存的价格口径取价', async () => {
     vi.useFakeTimers();
     try {
-      localStorage.setItem(key, value);
+      localStorage.setItem('fitting-price-basis', 'sellFivePercent');
       market.stats.mockImplementation(
         async (_location, ids) =>
           new Map(ids.map((id) => [id, { sell: { best: 1000, percentile: 2000 } }])),
@@ -579,5 +580,83 @@ describe('角色的游戏内装配', () => {
     (document.querySelector('.fw-question-ok') as HTMLElement).click();
     await flushPromises();
     expect(stored().tabs).toHaveLength(before - 1);
+  });
+});
+
+describe('槽位组记号', () => {
+  const twoHighs = () =>
+    fitOf(RIFTER, [
+      { slot: { type: 'high', index: 0 }, type_id: 484, state: 'online' },
+      { slot: { type: 'high', index: 1 }, type_id: 484, state: 'online' },
+    ] as Fit['items']);
+
+  it('左键筛选这类槽位', async () => {
+    seedTabs([twoHighs()]);
+    const { wrapper } = await open();
+    wrapper.findComponent({ name: 'SlotRing' }).vm.$emit('rack-filter', 'high');
+    await flushPromises();
+    expect(wrapper.findComponent({ name: 'ModuleBrowser' }).attributes('slot-filter')).toBe('high');
+  });
+
+  it('右键菜单对整组生效，算一步撤销', async () => {
+    seedTabs([twoHighs()]);
+    const { wrapper } = await open();
+    const states = () => stored().tabs[0]!.fit.items.map((item) => item.state);
+    wrapper
+      .findComponent({ name: 'SlotRing' })
+      .vm.$emit('rack-menu', 'high', { clientX: 1, clientY: 1 });
+    await flushPromises();
+    wrapper.findComponent(NDropdown).vm.$emit('select', 'state:offline');
+    await flushPromises();
+    expect(states()).toEqual(['offline', 'offline']);
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }),
+    );
+    await flushPromises();
+    expect(states()).toEqual(['online', 'online']);
+  });
+});
+
+describe('武器分组和悬停按钮', () => {
+  const guns = () =>
+    fitOf(RIFTER, [
+      { slot: { type: 'high', index: 0 }, type_id: 484, state: 'online', weaponGroup: 1 },
+      { slot: { type: 'high', index: 1 }, type_id: 484, state: 'online', weaponGroup: 1 },
+      { slot: { type: 'high', index: 2 }, type_id: 484, state: 'online' },
+    ] as Fit['items']);
+  const ring = async () => {
+    seedTabs([guns()]);
+    const { wrapper } = await open();
+    const vm = wrapper.findComponent({ name: 'SlotRing' }).vm;
+    return vm;
+  };
+  const items = () => stored().tabs[0]!.fit.items;
+
+  it('电源按钮对整组生效', async () => {
+    (await ring()).$emit('power', 'high', 0);
+    await flushPromises();
+    expect(items().map((item) => item.state)).toEqual(['offline', 'offline', 'online']);
+  });
+
+  it('高槽记号的菜单里取消分组和全部分组', async () => {
+    seedTabs([guns()]);
+    const { wrapper } = await open();
+    wrapper
+      .findComponent({ name: 'SlotRing' })
+      .vm.$emit('rack-menu', 'high', new MouseEvent('contextmenu'));
+    await flushPromises();
+    wrapper.findComponent(NDropdown).vm.$emit('select', 'ungroup-all');
+    await flushPromises();
+    expect(items().map((item) => (item as { weaponGroup?: number }).weaponGroup)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('卸下按钮整组卸下', async () => {
+    (await ring()).$emit('unfit-slot', 'high', 1);
+    await flushPromises();
+    expect(items().map((item) => ('index' in item.slot ? item.slot.index : -1))).toEqual([2]);
   });
 });

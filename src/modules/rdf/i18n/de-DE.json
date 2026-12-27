@@ -39,7 +39,7 @@
       "title": "Bedrohungsstufe",
       "NaN": "-"
     },
-    "buyback_note": "Rampancy Data Dump wird zum festen Systemankaufspreis bewertet (unbegrenzt, die Kauforder wird sofort erneuert, sobald sie erfüllt ist). Markttiefe und Liquidität spielen keine Rolle, ein Tiefenabschlag wird nicht angesetzt.",
+    "buyback_note": "@.official:{'official.rampancyDataDump'} wird zum festen Systemankaufspreis bewertet (unbegrenzt, die Kauforder wird sofort erneuert, sobald sie erfüllt ist). Markttiefe und Liquidität spielen keine Rolle, ein Tiefenabschlag wird nicht angesetzt.",
     "buyback_price": "Ankaufspreis pro Data Dump",
     "shop": {
       "title": "Data-Dump-Shop",

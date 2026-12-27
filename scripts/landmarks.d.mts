@@ -12,6 +12,8 @@ export type LandmarkRow = [
   text: Names,
   systemID: number,
   constellationID: number,
+  /** 二维位置是推算的：1，来自客户端：0 */
+  estimated: number,
 ];
 
 export function createLandmarksCollector(): {
@@ -19,5 +21,5 @@ export function createLandmarksCollector(): {
   addConstellation(record: Row): void;
   addRegion(record: Row): void;
   addLandmark(record: Row): void;
-  finish(): { landmarks: LandmarkRow[]; regions: [number, Names][] };
+  finish(flatByID?: ReadonlyMap<number, readonly [number, number]>): { landmarks: LandmarkRow[]; regions: [number, Names][] };
 };

@@ -11,7 +11,7 @@ export default defineModule({
     {
       route: 'wormhole',
       order: 140,
-      icon: 3736,
+      icon: 'wormholes',
       group: 'navigation',
       title: 'wormhole.title',
       card: { title: 'home.cards.wormhole.title', desc: 'home.cards.wormhole.desc' },
@@ -23,6 +23,7 @@ export default defineModule({
       key: 'wormhole',
       labelKey: 'wormhole.tab',
       order: 70,
+      primary: true,
       component: () => import('./ui/WormholeTab.vue'),
       supported: (ctx) => ctx.type.groupID === WORMHOLE_GROUP,
     },

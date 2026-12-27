@@ -5,7 +5,7 @@
     "dataSource": "Données : EVE SDE + ESI",
     "statusPage": "État du service",
     "disclaimer": "EVE Online ainsi que tous les logos et designs associés sont la propriété intellectuelle de CCP hf. Cet outil n'est ni affilié à CCP hf. ni approuvé par CCP hf.",
-    "iconCredit": "Icônes de l'interface : icônes du jeu extraites par TurtleTools (SentientTurtle/EVE-TurtleTools) ; icônes de la carte stellaire : issues du client du jeu. Icônes © CCP hf. Tous droits réservés ; utilisées selon l'EVE Developer License Agreement.",
+    "iconCredit": "Icônes de l'interface : icônes du jeu extraites par TurtleTools (SentientTurtle/EVE-TurtleTools) ; icônes de la carte stellaire et des outils : issues du client du jeu. Icônes © CCP hf. Tous droits réservés ; utilisées selon l'EVE Developer License Agreement.",
     "ssoLogin": "Se connecter avec EVE Online",
     "clickToCopy": "Cliquer pour copier la valeur exacte"
   },
@@ -136,11 +136,12 @@
     "sources": {
       "sde": "Données statiques : objets, plans, attributs, systèmes et corps célestes",
       "esi": "Ordres de marché, prix, souveraineté, activité des systèmes et, après connexion, les données de votre personnage",
-      "website": "Corruption et répression des insurrections, lues périodiquement par le backend sur le site officiel",
+      "website": "Corruption et répression des insurrections, avantage dans la guerre des factions, lus périodiquement par le backend sur le site officiel",
       "images": "Images des personnages, corporations, alliances et vaisseaux",
+      "client": "Modèles, textures et effets de l’aperçu 3D, relayés par le backend depuis le serveur de ressources de CCP ; position des points de repère et minerai des ceintures d’astéroïdes sur la carte stellaire",
       "zkill": "Killmails et valeurs en ISK pour les rapports de bataille, le renseignement et les cartes",
       "everef": "Historique du marché, contrats publics, structures publiques, ordres de toutes les régions et archive des killmails",
-      "evewho": "Arrivées et départs des membres de corporations",
+      "evewho": "Listes des membres, arrivées et départs des corporations",
       "tripwire": "Statiques et origines des trous de ver",
       "uniwiki": "Référence pour vérifier certaines formules et valeurs (CC BY-SA)"
     },
@@ -155,6 +156,7 @@
     "credits": {
       "esf": "Moteur et données d’équipement",
       "turtletools": "Icônes de l’interface et générateur d’icônes du backend",
+      "carbonengine": "Décodeur des fichiers de modèles du client",
       "pyfa": "Puissance des bonus de commandement et certains effets d’environnement",
       "evepraisal": "Certaines règles de lecture des listes collées"
     },
@@ -230,16 +232,19 @@
     "title": "Paramètres",
     "interface": "Interface",
     "language": "Langue",
+    "importantNames": "Noms importants en anglais",
+    "importantNamesNote": "Les noms officiels (objets, systèmes solaires, etc.) sont affichés en anglais ; survolez un nom pour voir l’original. Les textes de l’interface et les descriptions ne changent pas.",
     "fontSize": "Taille du texte",
-    "market": "Marché",
-    "priceMethodNote": "Base de prix par défaut pour le fitting. L’évaluation a son propre sélecteur sur la page.",
     "sizes": {
       "smallest": "Minimum",
       "smaller": "Plus petit",
       "normal": "Standard",
       "larger": "Plus grand",
       "largest": "Maximum"
-    }
+    },
+    "trustedHosts": "Sites externes de confiance",
+    "trustedHostsNote": "Les liens vers ces domaines s’ouvrent sans avertissement. Enregistré uniquement sur cet appareil.",
+    "removeHost": "Retirer {host}"
   },
   "fitPopover": {
     "failed": "Impossible de charger le montage",
@@ -263,5 +268,127 @@
     "invalid": "Non reconnu, montant inchangé. Saisissez le nombre complet ou une forme courte : 1,5 Md, 200 M, 1,5b ou 15k.",
     "min": "Ne peut pas être inférieur à {n} ISK, montant inchangé.",
     "max": "Ne peut pas être supérieur à {n} ISK, montant inchangé."
+  },
+  "official": {
+    "angel": "Cartel angel",
+    "bloodRaiders": "Cabale blood raider",
+    "guristas": "Pirates guristas",
+    "sansha": "Sansha's Nation",
+    "serpentis": "Serpentis",
+    "rogueDrones": "Drones renégats",
+    "triglavian": "Collectif Triglavian",
+    "mordu": "Mordu's Legion",
+    "thukker": "Tribu thukker",
+    "amarr": "Empire amarr",
+    "caldari": "État caldari",
+    "gallente": "Fédération gallente",
+    "minmatar": "République minmatar",
+    "khanid": "Royaume khanid",
+    "caldariShort": "Caldari",
+    "minmatarShort": "Minmatar",
+    "amarrShort": "Amarr",
+    "gallenteShort": "Gallente",
+    "jumpDriveCalibration": "Étalonnage du propulseur hyperspatial",
+    "jumpFuelConservation": "Économie de carburant de saut hyperspatial",
+    "jumpFreighters": "Transports de fret hyperspatiaux",
+    "athanor": "Athanor",
+    "tatara": "Tatara",
+    "drifters": "Drifters",
+    "raitaru": "Raitaru",
+    "azbel": "Azbel",
+    "sotiyo": "Sotiyo",
+    "reactiveArmorHardener": "Renforcement de blindage réactif",
+    "brokerRelations": "Relations courtières",
+    "accounting": "Comptabilité",
+    "advancedMassProduction": "Production de masse avancée",
+    "massProduction": "Production de masse",
+    "advancedLaboratoryOperation": "Gestion de laboratoire avancée",
+    "laboratoryOperation": "Gestion de laboratoire",
+    "advancedMassReactions": "Réactions de masse avancées",
+    "massReactions": "Réactions de masse",
+    "scrapmetalProcessing": "Traitement de la ferraille",
+    "cruor": "Cruor",
+    "ashimmu": "Ashimmu",
+    "bhaalgorn": "Bhaalgorn",
+    "navigation": "Navigation",
+    "remoteSensing": "Détection à distance",
+    "mobileWarpDisruptor": "Perturbateur de warp mobile",
+    "gasCloudHarvesting": "Collecte de nuages de gaz",
+    "customsCodeExpertise": "Expertise du code des douanes",
+    "advancedPlanetology": "Planétologie avancée",
+    "planetology": "Planétologie",
+    "rampancyDataDump": "Vidage de données Endémiques",
+    "reactions": "Réactions",
+    "miningLaserOptimization": "Mining Laser Optimization",
+    "miningLaserEfficiency": "Efficacité pour laser d’extraction minière",
+    "veldspar": "Veldspar",
+    "scordite": "Scordite",
+    "pyroxeres": "Pyroxeres",
+    "plagioclase": "Plagioclase",
+    "omber": "Omber",
+    "kernite": "Kernite",
+    "jaspet": "Jaspet",
+    "hemorphite": "Hemorphite",
+    "hedbergite": "Hedbergite",
+    "bistot": "Bistot",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxit"
+  },
+  "waypoint": {
+    "send": "Envoyer la route au jeu",
+    "every": "Envoyer chaque système",
+    "progress": "Envoi {sent} sur {total}…",
+    "done": "{count} points de passage envoyés à {name} (ESI {status}).",
+    "failed": "Arrêt après {sent} points. {reason}",
+    "setDestination": "Définir comme destination en jeu",
+    "appendOne": "Ajouter à la route en jeu",
+    "append": "Ajouter aux points actuels",
+    "auth": "Connexion refusée ou autorisation manquante (ESI {status}). Autorisez à nouveau.",
+    "limited": "ESI limite les requêtes (ESI {status}). Réessayez plus tard.",
+    "unavailable": "ESI est indisponible (ESI {status}). Réessayez plus tard.",
+    "other": "ESI a refusé la requête (ESI {status}).",
+    "network": "Impossible de joindre ESI : {message}",
+    "authReason": "Définir des points de passage dans le client du jeu."
+  },
+  "place": {
+    "openMap": "Ouvrir la carte du système solaire",
+    "copyName": "Copier le nom",
+    "hint": "Voir sur la carte du système solaire; clic droit : définir comme destination en jeu",
+    "hintStarMap": "Voir sur la carte stellaire ; clic droit : définir comme destination en jeu"
+  },
+  "fullView": {
+    "enter": "Plein écran",
+    "exit": "Quitter le plein écran"
+  },
+  "outbound": {
+    "title": "Ouvrir un site externe",
+    "text": "Ce lien mène à un site extérieur dont le contenu n'a pas été vérifié. Ne saisissez pas votre compte ni votre mot de passe sur un site auquel vous ne faites pas confiance.",
+    "address": "Adresse réelle",
+    "open": "Ouvrir le site",
+    "cancel": "Annuler",
+    "trust": "Faire confiance à {host} et ne plus demander",
+    "trustNote": "Ne vaut que pour ce domaine, pas pour ses sous-domaines. Vous pouvez le retirer dans les paramètres, en haut à droite."
+  },
+  "auth": {
+    "hint": {
+      "login": "Connexion requise",
+      "grant": "Autorisation requise",
+      "expired": "Connexion expirée, reconnectez-vous",
+      "named": "{name} : {hint}"
+    },
+    "title": {
+      "login": "Connectez un personnage EVE",
+      "grant": "Autoriser {name}",
+      "expired": "{name} doit se reconnecter"
+    },
+    "body": {
+      "login": "Aucun personnage n'est connecté. La connexion ne demande que les autorisations ci-dessous.",
+      "grant": "Connecté, mais les autorisations ci-dessous manquent. Choisissez {name} sur la page de connexion.",
+      "expired": "La connexion a expiré ou l'accès a été révoqué. Reconnectez-vous et choisissez {name} sur la page de connexion."
+    },
+    "scopes": "Autorisations demandées",
+    "back": "Vous reviendrez ensuite sur cette page.",
+    "backKeep": "Les autorisations existantes sont conservées et vous reviendrez ensuite sur cette page.",
+    "close": "Fermer"
   }
 }

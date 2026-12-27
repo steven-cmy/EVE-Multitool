@@ -77,7 +77,7 @@ const emit = defineEmits<{
 }>();
 const i18n = useI18n();
 const router = useRouter();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const inventionSource = useInventionSource(toRef(props, 'blueprintTypeID'));
 const available = computed<Record<ActivityKey, boolean>>(() => availableActivities(props.activities, inventionSource.value));

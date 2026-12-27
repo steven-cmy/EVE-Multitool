@@ -1,9 +1,12 @@
 import { getType } from './queries';
+import { noteOfficialName } from './officialNames';
 import type { SdeSearchIndex, SdeSearchRow } from './types';
 
 /** 搜索行在指定语言下的名称；没有该语言时中文界面回退中文名，其它语言回退英文名 */
-export const searchRowName = (row: SdeSearchRow, lang: string): string =>
-  row[5]?.[lang] || (lang === 'zh' ? row[2] || row[1] : row[1] || row[2]);
+export const searchRowName = (row: SdeSearchRow, lang: string): string => {
+  if (lang === 'en') noteOfficialName({ ...row[5], en: row[1], zh: row[2] || row[1] });
+  return row[5]?.[lang] || (lang === 'zh' ? row[2] || row[1] : row[1] || row[2]);
+};
 
 /**
  * 物品名称搜索索引（public/sde/types-search.json，构建时生成）。
@@ -35,7 +38,7 @@ const loadSearchIndex = (): Promise<SdeSearchIndex> => {
 let unpublishedRows: Promise<SdeSearchRow[]> | null = null;
 
 /** 未发布的物品（public/sde/types-unpublished.json）：用到时才下载 */
-const loadUnpublishedRows = (): Promise<SdeSearchRow[]> => {
+export const getUnpublishedRows = (): Promise<SdeSearchRow[]> => {
   unpublishedRows ??= fetch(`${import.meta.env.BASE_URL}sde/types-unpublished.json`)
     .then(async (response) => {
       if (!response.ok) {
@@ -133,7 +136,7 @@ export async function searchTypes(
 
   const [index, extra] = await Promise.all([
     loadSearchIndex(),
-    unpublished ? loadUnpublishedRows() : [],
+    unpublished ? getUnpublishedRows() : [],
   ]);
   const numeric = /^\d+$/.test(normalized) ? Number(normalized) : undefined;
 

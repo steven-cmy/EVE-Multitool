@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getType, pickLocale } from '@/core/sde';
+import { getType, pickLocale, type Localized } from '@/core/sde';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { ADVANCED_INDUSTRY_SKILL_TYPE_ID, INDUSTRY_SKILL_TYPE_ID } from '@/modules/industry/domain/constants';
@@ -19,16 +19,16 @@ const props = defineProps<{
 }>();
 
 const i18n = useI18n();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 const { setup, source, profile, level, profiles, security } = props.api;
 
 const skillIds = [INDUSTRY_SKILL_TYPE_ID, ADVANCED_INDUSTRY_SKILL_TYPE_ID];
-const skillNames = ref<Record<number, string>>({});
+const skillNames = ref<Record<number, Localized>>({});
 onMounted(async () => {
   const types = await Promise.all(skillIds.map((id) => getType(id).catch(() => undefined)));
-  skillNames.value = Object.fromEntries(types.flatMap((type) => (type ? [[type.typeID, pickLocale(type.name, lang.value)]] : [])));
+  skillNames.value = Object.fromEntries(types.flatMap((type) => (type ? [[type.typeID, type.name]] : [])));
 });
-const nameOf = (typeID: number): string => skillNames.value[typeID] ?? String(typeID);
+const nameOf = (typeID: number): string => pickLocale(skillNames.value[typeID], lang.value) || String(typeID);
 
 const options = computed(() => [
   { value: MANUAL_SOURCE_ID, label: i18n.t('reprocess.manualSkills') },

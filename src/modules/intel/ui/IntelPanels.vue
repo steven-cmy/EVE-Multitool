@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ZkillStats } from '@/core/capabilities/kills/zkill';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import TypeImage from '@/shared/type/TypeImage.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { WINDOW_DAYS } from '../domain/api';
@@ -207,7 +208,9 @@ const relationColumns = computed(() =>
             v-for="system in placeTab === 'recent' ? recentPlaceList?.systems : tops.systems"
             :key="system.id"
           >
-            <span class="intel-grow">{{ systemName(system.id) }}</span>
+            <span class="intel-grow">
+              <LocationLink star-map :name="systemName(system.id)" :system-id="system.id" />
+            </span>
             <strong>{{ number(system.count) }}</strong>
           </li>
         </ol>

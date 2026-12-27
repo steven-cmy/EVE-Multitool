@@ -41,8 +41,14 @@ const REQUIRED = [
   'map-character.json',
   'map-landmarks.json',
   'region-descriptions.json',
+  'map-ore.json',
+  'belt-ores.json',
   'wormholes.json',
   'starbases.json',
+  'npc-names.json',
+  'type-variations.json',
+  'model-types.json',
+  'model-recipes.json',
 ];
 
 const LATEST_URL = 'https://sde.evetech.net/tranquility/latest/';

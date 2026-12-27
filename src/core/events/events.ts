@@ -9,6 +9,10 @@ export interface PendingAppraisalItem {
   typeID?: number;
   name: string;
   quantity: number;
+  /** 蓝图副本：估价页按流程数和材料效率估，不当成原版 */
+  copy?: { runs?: number; me?: number; te?: number };
+  /** 明确是蓝图原版 */
+  original?: boolean;
 }
 
 export interface AppEvents {

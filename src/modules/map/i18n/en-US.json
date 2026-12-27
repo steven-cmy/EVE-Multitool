@@ -22,6 +22,8 @@
       "killTrend": "Kill trend",
       "stations": "NPC stations",
       "warzone": "Warzone status",
+      "fronts": "Front type (derived)",
+      "advantage": "Advantage",
       "factions": "Empire & pirate factions",
       "sovGain": "Sovereignty gain",
       "avoid": "Avoidance systems",
@@ -106,6 +108,9 @@
     },
     "route": {
       "shortest": "Shortest",
+      "fastest": "Fastest",
+      "byLabel": "Choose route by",
+      "anySecurity": "Any security",
       "highsec": "High-sec only",
       "avoidUnsafe": "Avoid low and null",
       "jumps": "{count} jumps",
@@ -120,7 +125,7 @@
       "toJump": "Use jump drive",
       "detour": "Gate from here to…",
       "detourTo": "Gate to which system",
-      "shipForTime": "Pick a ship to estimate the time and find routes",
+      "shipForTime": "Pick a ship to estimate the time",
       "shipFailed": "The ship data could not be loaded. Pick the ship again later.",
       "align": "Align time (s)",
       "pass": "Pass time (s)",
@@ -141,36 +146,40 @@
       },
       "cooldownOnly": "Cooldown {cooldown}",
       "find": "Find a route",
-      "findFastest": "Fastest",
+      "findAny": "Any fatigue",
       "findLimited": "Limit fatigue",
       "maxFatigue": "Max fatigue on arrival (min)",
       "startFatigue": "Fatigue at departure (min)",
       "startCooldown": "Cooldown at departure (min)",
       "findRun": "Find route",
       "findUndo": "Undo",
-      "findNote": "Considers gates and jumps, and where waiting longer saves time overall. Replaces the current legs; start, destination and waypoints stay the same. The result is approximate and may be slightly slower than the true fastest route.",
+      "findNote": "Compares gates and jumps by the same estimated time, and where waiting longer saves time overall. Replaces the current legs; start, destination and waypoints stay the same. The result is approximate and may be slightly slower than the true fastest route.",
       "findPartial": "The route is too complex to search fully. This is the fastest one found so far.",
       "findNone": "No route found with the current settings.",
       "findTired": "Not possible. The lowest fatigue on arrival here is {fatigue}.",
       "findFailed": "The calculation failed. Try again.",
       "speed": "Sub-warp speed (m/s)",
+      "warp": "Warp speed (AU/s)",
       "autopilot": "Using autopilot for gates",
-      "autopilotNote": "Autopilot leaves warp 10 km from the gate and flies to within 2.5 km to jump. An empty speed assumes Navigation V and no modules.",
+      "autopilotNote": "Autopilot leaves warp 10 km from the gate and flies to within 2.5 km to jump. An empty speed assumes @.official:{'official.navigation'} V and no modules.",
       "cooldownHold": "Cooldown {cooldown}, {wait} left to wait, including {hold} extra to let fatigue decay",
       "waitFirst": "Wait {wait} before leaving",
       "cooldownDone": "Cooldown {cooldown}, over before the next jump",
-      "settings": "Ship, skills and fatigue at departure"
+      "settings": "Ship, skills and fatigue at departure",
+      "fastNote": "“Fastest” picks the route with the lowest estimated time. It counts the actual distance between gates in each system, align time, warp speed and pass time, and may use more jumps. Assumes you warp to each gate manually.",
+      "assumed": "No ship is selected, so {align} s align and {warp} AU/s warp are assumed. Pick a ship, or change the values below.",
+      "shortestRoute": "Shortest route"
     },
     "jump": {
       "ship": "Ship",
-      "skill": "Jump Drive Calibration",
+      "skill": "@.official:{'official.jumpDriveCalibration'}",
       "range": "Range: {ly} ly",
       "inRange": "Jumping from {system}: {count} systems in range",
       "rule": "Jumps cannot end in high-security space, Pochven, Zarzakh or wormhole space.",
       "hops": "{count} jumps, {ly} ly in total",
       "ly": "{ly} ly",
-      "conservation": "Jump Fuel Conservation",
-      "freighters": "Jump Freighters",
+      "conservation": "@.official:{'official.jumpFuelConservation'}",
+      "freighters": "@.official:{'official.jumpFreighters'}",
       "swap": "Change",
       "resetPicks": "Back to automatic route",
       "wait": "Waiting on the way",
@@ -182,22 +191,6 @@
       "kills": "{count} kills in the last hour",
       "more": "Show more",
       "assume": "Assumes jumping as soon as each cooldown ends, except where extra waiting is shown. Fuel is rounded up per jump and ignores fitted modules."
-    },
-    "waypoint": {
-      "send": "Send waypoints to game",
-      "every": "Send every system",
-      "needScope": "This needs permission to set waypoints in your game client.",
-      "progress": "Sending {sent} of {total}…",
-      "done": "Sent {count} waypoints to {name} (ESI {status}).",
-      "failed": "Stopped after {sent} waypoints. {reason}",
-      "setDestination": "Set as in-game destination",
-      "appendOne": "Add to in-game route",
-      "append": "Append to current waypoints",
-      "auth": "The login was rejected or lacks the waypoint permission (ESI {status}). Authorize again.",
-      "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
-      "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
-      "other": "ESI refused the request (ESI {status}).",
-      "network": "Could not reach ESI: {message}"
     },
     "heat": {
       "period1": "1 hour",
@@ -214,11 +207,34 @@
       "none": "No incursion"
     },
     "fw": {
-      "caldari": "Caldari",
-      "minmatar": "Minmatar",
-      "amarr": "Amarr",
-      "gallente": "Gallente",
+      "caldari": "@.official:{'official.caldariShort'}",
+      "minmatar": "@.official:{'official.minmatarShort'}",
+      "amarr": "@.official:{'official.amarrShort'}",
+      "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Dark: uncontested"
+    },
+    "front": {
+      "frontline": "Frontline",
+      "command": "Command operations",
+      "rearguard": "Rearguard",
+      "bulwark": "Bulwark",
+      "order": "Bright to dark: frontline, command operations, rearguard, bulwark",
+      "none": "Not a faction warfare system",
+      "note": "The front type is derived from the occupier and the stargate connections, and may differ from the game."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "Occupier leads by 50 or more",
+        "occupier": "Occupier leads",
+        "even": "Even",
+        "attacker": "Opponent leads",
+        "attackerFar": "Opponent leads by 50 or more"
+      },
+      "by": {
+        "occupier": "Occupier leads by {value}",
+        "attacker": "Opponent leads by {value}"
+      }
     },
     "campaign": {
       "tcu_defense": "TCU defense",
@@ -279,6 +295,20 @@
         "shattered": "Shattered",
         "scorched": "Scorched barren"
       },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
+      },
       "activity": {
         "jumps": "Jumps (last hour)",
         "ships": "Ships destroyed (last hour)",
@@ -320,15 +350,11 @@
       "incomplete": "Data is incomplete (over the per-request limit or outside the database's coverage)."
     },
     "mine": {
-      "login": "Sign in and authorise to see your characters' location, assets, orders, industry jobs, colonies, clones and contracts on the map.",
       "charactersHint": "None ticked means all signed-in characters; several characters are added together.",
       "refresh": "Refresh",
       "summary": "{total} in {systems} systems",
       "unplaced": "{count} more could not be placed in a system (for example private structures you cannot read), so they are not drawn.",
-      "needScope": "These characters lack some permissions; re-authorise to read the matching data:",
       "error": {
-        "unauthorized": "{name}: sign in again.",
-        "missingScope": "{name}: this data is not authorised.",
         "rateLimited": "{name}: ESI is rate limiting, retry in {seconds} s.",
         "notFound": "{name}: no data found.",
         "server": "{name}: ESI is temporarily unavailable.",
@@ -346,7 +372,7 @@
       "summarySystems": "{systems} systems",
       "note": {
         "cargoIllegality": "The number is how many kinds of item in your ship the local faction’s customs would confiscate. Cargo comes from ESI assets and can be up to 1 hour old; capsules and ships you just boarded may be missing.",
-        "scanRange": "Measured from your character’s current system. The range in light years depends on your Remote Sensing level; without the skill you can only scan the system you are in.",
+        "scanRange": "Measured from your character’s current system. The range in light years depends on your @.official:{'official.remoteSensing'} level; without the skill you can only scan the system you are in.",
         "fleet": "Only the fleet boss can read member locations. They can be up to 1 minute old; use Refresh to update.",
         "agents": "Based on standings and social skills. Counts regular mission agents only, not research, storyline, faction warfare or epic arc agents.",
         "standings": "Player-held systems use contacts: personal first, then corporation, then alliance; your own corporation or alliance counts as 10. NPC factions use your character’s standing without skill bonuses. With several characters the lowest is shown.",
@@ -362,9 +388,11 @@
       "sovereignty": "Sovereignty",
       "incursions": "Incursions",
       "factionWarfare": "Faction warfare",
+      "advantage": "Advantage",
       "sovCampaigns": "Sovereignty campaigns",
       "industry": "Industry cost index",
       "planetTypes": "Planet types",
+      "ores": "Asteroid belt ore",
       "marketPrices": "Market prices",
       "npcDay": "NPC losses, last 24 hours",
       "sovChanges": "Sovereignty changes",
@@ -437,6 +465,11 @@
       "openPi": "Open in planetary industry",
       "noColony": "No planet here can be colonised."
     },
+    "ore": {
+      "none": "There is no ore in the asteroid belts.",
+      "failed": "The ore data could not be loaded.",
+      "note": "Counts come from the fixed setup in the game client, not what is left right now. Signatures, anomalies, ice belts and moon ore are not included."
+    },
     "menu": {
       "center": "Center",
       "detail": "Show details",
@@ -462,8 +495,7 @@
       "searchMore": "Check {count} more",
       "noStations": "Station data has not been updated yet, so NPC stations are not shown.",
       "publicFailed": "Public structures could not be loaded.",
-      "note": "Can dock: you have access and the chosen ship fits. Tether only: you have access but the chosen ship is too large to dock. Public structures come from EVE Ref and may be out of date. ESI does not say whether a structure is abandoned; abandoned structures do not offer tethering.",
-      "login": "Log in and authorize to also see structures you have docking access to."
+      "note": "Can dock: you have access and the chosen ship fits. Tether only: you have access but the chosen ship is too large to dock. Public structures come from EVE Ref and may be out of date. ESI does not say whether a structure is abandoned; abandoned structures do not offer tethering."
     },
     "labels": {
       "title": "Names",
@@ -503,7 +535,7 @@
       "crew": "About {count} pilots, mainly {ships}.",
       "people": "About {count} pilots.",
       "kills": "Kills in the last 24 h: {count}.",
-      "anchored": "Anchored bubble present (Mobile Warp Disruptor).",
+      "anchored": "Anchored bubble present (@.official:{'official.mobileWarpDisruptor'}).",
       "bubbleShips": "Ships that can deploy bubbles present.",
       "regulars": "The attackers often camp this gate.",
       "often": "This gate was often camped in the last two weeks. For reference only; this does not affect the heat.",
@@ -549,8 +581,6 @@
       "close": "Close",
       "stop": "End navigation",
       "startNote": "Updates the time left and arrival time from your character’s system. Needs authorization. If no ship is selected, your current ship is used.",
-      "needLogin": "Navigation reads character data. Log in and authorize: {scopes}.",
-      "needScope": "{name} still needs to authorize: {scopes}.",
       "took": "Arrived in {system} after {time}.",
       "nextGate": "Next system: take the gate",
       "nextJump": "Next system: jump {ly} ly",
@@ -623,6 +653,7 @@
       "insurgency": "Insurgencies",
       "services": "Station services",
       "planets": "Planets",
+      "ore": "Ore",
       "space": "System",
       "statistics": "Statistics",
       "industry": "Industry cost index",
@@ -630,18 +661,13 @@
       "sovereignty": "Sovereignty",
       "personal": "Personal"
     },
-    "full": {
-      "enter": "Fullscreen",
-      "exit": "Exit fullscreen"
-    },
     "where": {
       "label": "View",
       "selected": "Center on the selection and reset the view",
       "here": "Center on your character’s system",
       "north": "Turn north up",
       "busy": "Loading…",
-      "failed": "Loading failed. Try again later.",
-      "need": "Log in and authorize reading your character’s location."
+      "failed": "Loading failed. Try again later."
     },
     "bridge": {
       "title": "Jump bridges",
@@ -720,6 +746,15 @@
     "scan": {
       "in": "In range",
       "out": "Out of range"
+    },
+    "auth": {
+      "here": "Read the character's location and move the map to that system.",
+      "nav": "Read the character's location, ship and online status during navigation, plus jump fatigue when the route includes jumps.",
+      "bridges": "Search the structures the character can access and find the jump bridges among them.",
+      "places": "List the player structures where the character may dock.",
+      "placesLabel": "Player structures you can dock at",
+      "mine": "Read character data to show “{kind}” on the map.",
+      "mineAny": "Show character locations, assets, orders, industry jobs, colonies, clones and contracts on the map."
     }
   }
 }

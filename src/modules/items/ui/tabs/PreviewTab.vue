@@ -1,0 +1,850 @@
+<script setup lang="ts">
+import { Adjustments, Focus2, Movie, Palette, Puzzle, Ship } from '@vicons/tabler';
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { esiGet } from '@/core/esi/get';
+import { getImageUrl } from '@/core/images';
+import { pickLocale, type SdeType } from '@/core/sde';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { useTokenStore } from '@/core/sso/TokenStore';
+import { useEscapeFull } from '@/shared/hud/escapeFull';
+import FullButton from '@/shared/hud/FullButton.vue';
+import HudButton from '@/shared/hud/HudButton.vue';
+import HudPanel from '@/shared/hud/HudPanel.vue';
+import { filterByName } from '@/shared/names/filterByName';
+import type { MarkKind } from '../preview/materials';
+import type { DdsImage } from '../preview/dds';
+import { useFillBelow } from '../preview/fillBelow';
+import {
+  loadModel,
+  loadParts,
+  loadSkies,
+  loadSkins,
+  loadTexture,
+  modelSize,
+  type ModelParts,
+  type ModelSkin,
+  type ModelSky,
+  modelSubject,
+  type ModelSubject,
+  type Pose,
+} from '../preview/modelApi';
+import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
+import { FLIGHTS, PARTS, usePreviewOptions } from '../preview/options';
+import { TurnCounter } from '../preview/spin';
+
+/** 物品的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
+const props = defineProps<{ type: SdeType }>();
+
+const langStore = useLanguageStore();
+const { t } = useI18n();
+const name = computed(() => pickLocale(props.type.name, langStore.getNameLang()));
+
+/** `large` 是文件大，等人点了再下载 */
+type State = 'loading' | 'ready' | 'failed' | 'unsupported' | 'large';
+const state = ref<State>('loading');
+const error = ref('');
+const host = useTemplateRef<HTMLElement>('host');
+const height = useFillBelow(useTemplateRef<HTMLElement>('stage'), 240);
+const scene = shallowRef<ModelScene>();
+let request: AbortController | undefined;
+
+const KINDS: MarkKind[] = ['killmark', 'corporation', 'alliance'];
+const options = usePreviewOptions();
+const { shown } = options;
+
+/** 正在看的船。涂装的选择不记：每次打开都是原版，许可证是它自己的涂装 */
+const ship = ref<number>();
+/** 涂装许可证适用的几艘船 */
+const ships = shallowRef<ModelSubject['ships']>([]);
+/** 三级战略巡洋舰能选的子系统，和四个位置现在各选了第几种外形 */
+const parts = shallowRef<ModelParts | null>(null);
+const chosen = ref<number[]>([]);
+const partOptions = computed(() =>
+  (parts.value?.slots ?? []).map(({ name: names, options: list }) => ({
+    label: pickLocale(names, langStore.getNameLang()),
+    options: list.map(({ variant, name: own }) => ({
+      value: variant,
+      label: pickLocale(own, langStore.getNameLang()),
+    })),
+  })),
+);
+const skins = shallowRef<ModelSkin[]>([]);
+/** 0 是原版 */
+const skin = ref(0);
+const skinOptions = computed(() => [
+  { id: 0, label: t('types.preview.noSkin') },
+  ...skins.value.map(({ id, name: names }) => ({
+    id,
+    label: pickLocale(names, langStore.getNameLang()),
+  })),
+]);
+/** 每种标记上次看的是第几处；还没看过是 -1 */
+const looking = reactive<Record<MarkKind, number>>({ killmark: -1, corporation: -1, alliance: -1 });
+const counts = shallowRef<Partial<Record<MarkKind, number>>>({});
+const kinds = computed(() => KINDS.filter((kind) => counts.value[kind]));
+
+/** 左下角打开的面板 */
+type Panel = 'ships' | 'parts' | 'skins' | 'flight' | 'options';
+const panel = ref<Panel>();
+const openPanel = (name: Panel) => {
+  panel.value = panel.value === name ? undefined : name;
+};
+const full = ref(false);
+useEscapeFull(full, () => {
+  const open = panel.value !== undefined;
+  panel.value = undefined;
+  return open;
+});
+/** 铺满窗口时后面的页面不滚动 */
+watch(full, (on) => document.documentElement.classList.toggle('preview-full', on));
+onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'));
+
+/** 飞行状态；船体自带进出跃迁动画的才有跃迁，跃迁不记 */
+const warps = ref(false);
+const flies = ref(false);
+const flight = ref<Flight>(options.flight);
+const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
+const fly = (to: Flight) => {
+  flight.value = to;
+  if (to !== 'warp') options.flight = to;
+  scene.value?.fly(to);
+};
+
+/** 船体和装备自带的动画：几种姿势、机库门、装填。都不记，每次打开是平时的样子 */
+const poses = shallowRef<Pose[]>([]);
+const pose = ref<Pose>('normal');
+const hasDoors = ref(false);
+const doorsOpen = ref(false);
+const reloads = ref(false);
+const animated = computed(
+  () => flies.value || poses.value.length > 1 || hasDoors.value || reloads.value,
+);
+/** 采矿器、打捞器这类：开火的动画就是在工作 */
+const TOOL_GROUPS = new Set([54, 464, 483, 650, 737, 1122, 1887, 2004, 2018, 4138]);
+const poseLabel = (item: Pose) => {
+  if (item === 'fire' && TOOL_GROUPS.has(props.type.groupID)) return 'active';
+  // 炮台平时是展开的
+  if (item === 'normal' && poses.value.includes('packed')) return 'siege';
+  return item;
+};
+const take = (to: Pose) => {
+  pose.value = to;
+  scene.value?.take(to);
+};
+const openDoors = (on: boolean) => {
+  doorsOpen.value = on;
+  scene.value?.open(on);
+};
+const reload = () => {
+  scene.value?.reload();
+  pose.value = scene.value?.posture ?? pose.value;
+};
+
+/** 可以换的天空盒：打开选项时才读清单 */
+const SKY_KINDS = ['region', 'wormhole', 'abyssal', 'other'] as const;
+const skies = shallowRef<ModelSky[]>([]);
+const defaultSky = ref('');
+const skyBusy = ref(false);
+let skyTurn = 0;
+let skyImage: { path: string; image: DdsImage } | undefined;
+const readSkies = async () => {
+  if (skies.value.length > 0) return;
+  try {
+    skies.value = await loadSkies();
+  } catch (reason) {
+    console.error('[model preview] cannot read the skyboxes:', reason);
+  }
+};
+watch(panel, (open) => {
+  if (open === 'options') void readSkies();
+});
+const skyLabel = ({ id, names }: ModelSky) =>
+  names.map((item) => pickLocale(item, langStore.getNameLang())).join(' / ') || id.toUpperCase();
+const skyOptions = computed(() => {
+  const first = skies.value.find(({ path }) => path === defaultSky.value);
+  return [
+    {
+      value: '',
+      label: first
+        ? t('types.preview.skyDefault', { name: skyLabel(first) })
+        : t('types.preview.noSkin'),
+    },
+    ...SKY_KINDS.map((kind) => ({
+      type: 'group' as const,
+      key: kind,
+      label: t(`types.preview.skies.${kind}`),
+      children: skies.value
+        .filter((item) => item.kind === kind)
+        .map((item) => ({ value: item.path, label: skyLabel(item) })),
+    })),
+  ];
+});
+/** 读换过的天空盒；读不到时用默认的 */
+const chosenSky = async (): Promise<DdsImage | undefined> => {
+  const path = options.sky;
+  if (!path) return undefined;
+  if (skyImage?.path === path) return skyImage.image;
+  try {
+    const image = await loadTexture(path);
+    skyImage = { path, image };
+    return image;
+  } catch (reason) {
+    console.error('[model preview] cannot read the skybox:', reason);
+    if (options.sky === path) options.sky = '';
+    return undefined;
+  }
+};
+const chooseSky = async (path: string) => {
+  options.sky = path;
+  const turn = ++skyTurn;
+  skyBusy.value = true;
+  const image = (await chosenSky()) ?? defaultImage;
+  // 读的时候可能又换了一个
+  if (turn !== skyTurn) return;
+  skyBusy.value = false;
+  if (image) scene.value?.setSky(image);
+};
+let defaultImage: DdsImage | undefined;
+
+/** 转船计数：超过 10 圈才显示。换涂装、进出全屏接着数，离开就清零 */
+let counter = new TurnCounter();
+const turns = ref(0);
+
+const clear = () => {
+  request?.abort();
+  scene.value?.dispose();
+  scene.value = undefined;
+};
+
+/** 超过这么多字节的，先显示大小，点了再下载 */
+const LARGE = 20e6;
+const size = ref(0);
+/** 点过下载的船，换涂装时不再问 */
+let allowed: number | undefined;
+const download = () => {
+  allowed = ship.value;
+  void load();
+};
+
+/** `keep`：换涂装、换子系统时旧的先留着，新的接着用同一个视角 */
+const load = async (keep = false) => {
+  if (!keep) clear();
+  request?.abort();
+  const current = new AbortController();
+  request = current;
+  state.value = 'loading';
+  if (!keep) {
+    counts.value = {};
+    warps.value = false;
+    flies.value = false;
+    flight.value = options.flight;
+    poses.value = [];
+    hasDoors.value = doorsOpen.value = reloads.value = false;
+    for (const kind of KINDS) looking[kind] = -1;
+  }
+  const failed = (kind: State, reason: unknown) => {
+    if (current.signal.aborted) return;
+    clear();
+    console.error('[model preview]', reason);
+    error.value = reason instanceof Error ? reason.message : String(reason);
+    state.value = kind;
+  };
+  try {
+    if (!ship.value) {
+      const subject = await modelSubject(props.type.typeID);
+      if (current.signal.aborted) return;
+      if (!subject) throw new Error('no model');
+      ships.value = subject.ships;
+      skin.value = subject.skin ?? 0;
+      board(subject.ships[0]!.id);
+    }
+    const target = {
+      ship: ship.value!,
+      skin: skin.value || undefined,
+      parts: chosen.value.join('') || undefined,
+    };
+    if (allowed !== target.ship) {
+      size.value = await modelSize(target);
+      if (current.signal.aborted) return;
+      if (size.value > LARGE) {
+        clear();
+        state.value = 'large';
+        return;
+      }
+    }
+    const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
+      loadModel(target, current.signal),
+      import('../preview/ModelScene'),
+      chosenSky(),
+    ]);
+    if (current.signal.aborted || !host.value) return;
+    const old = scene.value;
+    const view: SceneView | undefined = old?.view();
+    try {
+      scene.value = new ModelScene(
+        host.value,
+        data,
+        () => failed('failed', 'WebGL context lost'),
+        view,
+        { sky },
+      );
+      scene.value.onSpin = (radians) => (turns.value = counter.add(radians));
+      old?.dispose();
+    } catch (reason) {
+      failed(reason instanceof UnsupportedError ? 'unsupported' : 'failed', reason);
+      return;
+    }
+    counts.value = scene.value.counts();
+    warps.value = scene.value.warps;
+    flies.value = scene.value.flies;
+    poses.value = scene.value.poses;
+    pose.value = scene.value.posture;
+    hasDoors.value = scene.value.hasDoors;
+    reloads.value = scene.value.reloads;
+    defaultSky.value = data.recipe.sky;
+    defaultImage = data.textures.get(data.recipe.sky);
+    // 换涂装的途中可能又换了状态
+    scene.value.fly(flies.value ? flight.value : 'still');
+    for (const part of PARTS) scene.value.show(part, shown[part]);
+    scene.value.setKills(options.kills ?? 0);
+    showLogos();
+    state.value = 'ready';
+  } catch (reason) {
+    failed('failed', reason);
+  }
+};
+
+/** 换成看哪艘船：它的涂装和子系统另外读 */
+const board = (id: number) => {
+  ship.value = id;
+  skins.value = [];
+  parts.value = null;
+  chosen.value = [];
+  const own =
+    <T,>(use: (found: T) => void) =>
+    (found: T) => {
+      if (ship.value === id) use(found);
+    };
+  loadSkins(id).then(
+    own((found) => (skins.value = found)),
+    (reason) => console.error('[model preview] cannot read the SKINs:', reason),
+  );
+  loadParts(id).then(
+    own((found) => {
+      parts.value = found;
+      if (found) chosen.value = found.chosen;
+    }),
+    (reason) => console.error('[model preview] cannot read the subsystems:', reason),
+  );
+};
+const chooseShip = (id: number) => {
+  if (id === ship.value) return;
+  board(id);
+  void load();
+};
+const choosePart = (slot: number, variant: number) => {
+  chosen.value = chosen.value.map((old, i) => (i === slot ? variant : old));
+  void load(Boolean(scene.value));
+};
+
+const toggle = (part: ScenePart, on: boolean) => {
+  shown[part] = on;
+  scene.value?.show(part, on);
+};
+const wear = (id: number) => {
+  skin.value = id;
+  void load(Boolean(scene.value));
+};
+watch(
+  () => options.kills,
+  (count) => scene.value?.setKills(count ?? 0),
+);
+
+const megabytes = (bytes: number) =>
+  new Intl.NumberFormat(langStore.getShortLocale(), { maximumFractionDigits: 0 }).format(
+    bytes / 1e6,
+  );
+
+/** 登录了用当前角色的军团和联盟；没登录、没有联盟、读不到时用默认徽标 */
+const tokenStore = useTokenStore();
+const member = shallowRef<{ corporation_id?: number; alliance_id?: number }>({});
+const showLogos = () => {
+  const logo = (category: 'corporations' | 'alliances', id: number | undefined) =>
+    id ? getImageUrl({ category, id, size: 256 }) : undefined;
+  scene.value?.setLogo('corporation', logo('corporations', member.value.corporation_id));
+  scene.value?.setLogo('alliance', logo('alliances', member.value.alliance_id));
+};
+watch(
+  () => tokenStore.activeId,
+  async (id) => {
+    let found = {};
+    if (id) {
+      try {
+        found = (await esiGet('/characters/{character_id}', { path: { character_id: id } })).data;
+      } catch (reason) {
+        console.warn('[model preview] cannot read the character:', reason);
+      }
+    }
+    if (tokenStore.activeId !== id) return;
+    member.value = found;
+    showLogos();
+  },
+  { immediate: true },
+);
+/** 转到下一处；没打开的先打开 */
+const next = (kind: MarkKind) => {
+  if (!shown[kind]) toggle(kind, true);
+  looking[kind] = (looking[kind] + 1) % (counts.value[kind] ?? 1);
+  scene.value?.lookAt(kind, looking[kind]);
+};
+
+watch(
+  [() => props.type.typeID, host],
+  ([, element]) => {
+    ship.value = undefined;
+    ships.value = [];
+    skins.value = [];
+    parts.value = null;
+    allowed = undefined;
+    panel.value = undefined;
+    counter = new TurnCounter();
+    turns.value = 0;
+    if (element) void load();
+  },
+  { immediate: true, flush: 'post' },
+);
+onBeforeUnmount(clear);
+</script>
+
+<template>
+  <div class="preview">
+    <div
+      ref="stage"
+      class="preview-stage"
+      :class="{ full }"
+      :style="{ height: `${height}px` }"
+      data-test="preview-stage"
+    >
+      <div
+        v-show="state === 'loading' || state === 'ready'"
+        ref="host"
+        class="preview-canvas"
+        :class="{ 'is-old': state === 'loading' }"
+        role="application"
+        tabindex="0"
+        :aria-label="$t('types.preview.label', { name })"
+      />
+      <n-spin v-if="state === 'loading'" class="preview-over" />
+      <p v-else-if="state === 'unsupported'" class="preview-over" role="alert">
+        {{ $t('types.preview.unsupported') }}
+      </p>
+      <div v-else-if="state === 'large'" class="preview-over">
+        <n-button data-test="preview-download" @click="download">
+          {{ $t('types.preview.download', { size: megabytes(size) }) }}
+        </n-button>
+      </div>
+      <div v-else-if="state === 'failed'" class="preview-over" role="alert">
+        <p>{{ $t('types.preview.failed', { error }) }}</p>
+        <n-button size="small" @click="load()">{{ $t('types.retry') }}</n-button>
+      </div>
+
+      <div class="preview-hud is-left">
+        <HudPanel v-if="panel === 'ships'" class="preview-panel" data-test="preview-ships">
+          <fieldset>
+            <legend>{{ $t('types.preview.ship') }}</legend>
+            <button
+              v-for="option in ships"
+              :key="option.id"
+              type="button"
+              class="preview-skin"
+              :class="{ on: option.id === ship }"
+              :aria-pressed="option.id === ship"
+              @click="chooseShip(option.id)"
+            >
+              {{ pickLocale(option.name, langStore.getNameLang()) }}
+            </button>
+          </fieldset>
+        </HudPanel>
+        <HudPanel
+          v-else-if="panel === 'parts'"
+          class="preview-panel preview-parts"
+          data-test="preview-parts"
+        >
+          <label v-for="(slot, i) in partOptions" :key="i">
+            {{ slot.label }}
+            <n-select
+              :value="chosen[i]"
+              :options="slot.options"
+              size="small"
+              filterable
+              :filter="filterByName"
+              @update:value="choosePart(i, $event)"
+            />
+          </label>
+        </HudPanel>
+        <HudPanel v-else-if="panel === 'skins'" class="preview-panel" data-test="preview-skins">
+          <fieldset>
+            <legend>{{ $t('types.preview.skin') }}</legend>
+            <button
+              v-for="option in skinOptions"
+              :key="option.id"
+              type="button"
+              class="preview-skin"
+              :class="{ on: option.id === skin }"
+              :aria-pressed="option.id === skin"
+              @click="wear(option.id)"
+            >
+              {{ option.label }}
+            </button>
+          </fieldset>
+        </HudPanel>
+        <HudPanel v-else-if="panel === 'options'" class="preview-panel" data-test="preview-options">
+          <div v-for="kind in kinds" :key="kind" class="preview-row">
+            <n-checkbox :checked="shown[kind]" @update:checked="toggle(kind, $event)">
+              {{ $t(`types.preview.${kind}`) }}
+            </n-checkbox>
+            <n-input-number
+              v-if="kind === 'killmark'"
+              v-model:value="options.kills"
+              class="preview-kills"
+              size="tiny"
+              :min="0"
+              :max="999"
+              :precision="0"
+              :show-button="false"
+              :disabled="!shown.killmark"
+              :input-props="{ 'aria-label': $t('types.preview.kills') }"
+              :title="$t('types.preview.kills')"
+            />
+            <n-button class="preview-find" size="tiny" @click="next(kind)">
+              {{
+                looking[kind] < 0
+                  ? $t('types.preview.find', { count: counts[kind] })
+                  : $t('types.preview.next', { index: looking[kind] + 1, count: counts[kind] })
+              }}
+            </n-button>
+          </div>
+          <div class="preview-row">
+            <n-checkbox
+              :checked="shown.sky"
+              :disabled="state !== 'ready'"
+              data-test="preview-sky"
+              @update:checked="toggle('sky', $event)"
+            >
+              {{ $t('types.preview.sky') }}
+            </n-checkbox>
+          </div>
+          <n-select
+            v-if="shown.sky"
+            :value="options.sky"
+            :options="skyOptions"
+            size="small"
+            filterable
+            :filter="filterByName"
+            :loading="skyBusy"
+            :disabled="state !== 'ready'"
+            :input-props="{ 'aria-label': $t('types.preview.sky') }"
+            data-test="preview-skies"
+            @update:value="chooseSky"
+          />
+        </HudPanel>
+        <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
+          <fieldset v-if="flies">
+            <legend>{{ $t('types.preview.motion') }}</legend>
+            <button
+              v-for="item in flights"
+              :key="item"
+              type="button"
+              class="preview-skin"
+              :class="{ on: item === flight }"
+              :aria-pressed="item === flight"
+              :data-test="`preview-fly-${item}`"
+              @click="fly(item)"
+            >
+              {{ $t(`types.preview.flights.${item}`) }}
+            </button>
+          </fieldset>
+          <fieldset v-if="poses.length > 1 || reloads">
+            <legend>{{ $t('types.preview.pose') }}</legend>
+            <template v-if="poses.length > 1">
+              <button
+                v-for="item in poses"
+                :key="item"
+                type="button"
+                class="preview-skin"
+                :class="{ on: item === pose }"
+                :aria-pressed="item === pose"
+                :data-test="`preview-pose-${item}`"
+                @click="take(item)"
+              >
+                {{ $t(`types.preview.poses.${poseLabel(item)}`) }}
+              </button>
+            </template>
+            <button
+              v-if="reloads"
+              type="button"
+              class="preview-skin"
+              data-test="preview-reload"
+              @click="reload"
+            >
+              {{ $t('types.preview.reload') }}
+            </button>
+          </fieldset>
+          <n-checkbox
+            v-if="hasDoors"
+            :checked="doorsOpen"
+            :disabled="flight === 'warp'"
+            data-test="preview-doors"
+            @update:checked="openDoors"
+          >
+            {{ $t('types.preview.doors') }}
+          </n-checkbox>
+        </HudPanel>
+        <div class="preview-buttons">
+          <HudButton
+            v-if="ships.length > 1"
+            :icon="Ship"
+            :label="$t('types.preview.ship')"
+            :on="panel === 'ships'"
+            :expanded="panel === 'ships'"
+            data-test="preview-open-ships"
+            @click="openPanel('ships')"
+          />
+          <HudButton
+            v-if="parts"
+            :icon="Puzzle"
+            :label="$t('types.preview.parts')"
+            :on="panel === 'parts'"
+            :expanded="panel === 'parts'"
+            data-test="preview-open-parts"
+            @click="openPanel('parts')"
+          />
+          <HudButton
+            v-if="skins.length > 0"
+            :icon="Palette"
+            :label="$t('types.preview.skin')"
+            :on="panel === 'skins'"
+            :expanded="panel === 'skins'"
+            data-test="preview-open-skins"
+            @click="openPanel('skins')"
+          />
+          <HudButton
+            :icon="Adjustments"
+            :label="$t('types.preview.options')"
+            :on="panel === 'options'"
+            :expanded="panel === 'options'"
+            data-test="preview-open-options"
+            @click="openPanel('options')"
+          />
+          <HudButton
+            v-if="animated"
+            :icon="Movie"
+            :label="$t('types.preview.flight')"
+            :on="panel === 'flight'"
+            :expanded="panel === 'flight'"
+            data-test="preview-open-flight"
+            @click="openPanel('flight')"
+          />
+        </div>
+      </div>
+      <span
+        v-if="turns > 10"
+        class="preview-turns"
+        :class="{ gold: turns > 1000 }"
+        data-test="preview-turns"
+        >{{ turns }}</span
+      >
+      <div class="preview-hud is-right">
+        <div class="preview-buttons">
+          <HudButton
+            :icon="Focus2"
+            :label="$t('types.preview.home')"
+            data-test="preview-home"
+            @click="scene?.home()"
+          />
+          <FullButton v-model="full" data-test="preview-full" />
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.preview-stage {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  background: radial-gradient(circle at 50% 45%, #1c2229, #0b0d10 75%);
+}
+
+/* 铺满窗口，盖住页头；按钮留在画面里 */
+.preview-stage.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: auto !important;
+}
+
+.preview-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+}
+
+.preview-canvas:active {
+  cursor: grabbing;
+}
+
+.preview-canvas.is-old {
+  opacity: 0.45;
+}
+
+.preview-canvas :deep(canvas) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+
+.preview-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+  margin: 0;
+  padding: var(--s5);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.preview-over p {
+  margin: 0;
+}
+
+/* 左下角和右下角的按钮，和星图一样；空的地方不挡住拖动 */
+.preview-hud {
+  position: absolute;
+  bottom: var(--s2);
+  pointer-events: none;
+}
+
+.preview-hud > * {
+  pointer-events: auto;
+}
+
+.preview-hud.is-left {
+  left: var(--s2);
+}
+
+.preview-hud.is-right {
+  right: var(--s2);
+}
+
+/* 转船计数，小小的在正下方 */
+.preview-turns {
+  position: absolute;
+  bottom: var(--s3);
+  left: 50%;
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.55);
+  text-shadow: 0 0 3px #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* 铺满窗口时窗口底边正中有开发工具的按钮，让开它 */
+.full .preview-turns {
+  bottom: 44px;
+}
+
+.preview-turns.gold {
+  color: #ffd75e;
+  text-shadow:
+    0 0 4px #ffb300,
+    0 0 12px rgb(255 170 0 / 0.8);
+}
+
+.preview-buttons {
+  display: flex;
+  width: max-content;
+}
+
+.preview-panel {
+  max-height: calc(100cqh - 32px - var(--s2) * 3);
+}
+
+/* 窄画面里面板只占下半边，看得到船 */
+@container (max-width: 600px) {
+  .preview-panel {
+    max-height: max(45cqh, min(170px, 100cqh - 32px - var(--s2) * 3));
+  }
+}
+
+.preview-parts {
+  display: grid;
+  gap: var(--s2);
+  width: 260px;
+  font-size: var(--t-sm);
+}
+
+.preview-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 24px;
+}
+
+.preview-find {
+  margin-left: auto;
+}
+
+.preview-kills {
+  width: 52px;
+}
+
+.preview-skin {
+  display: block;
+  width: 100%;
+  padding: var(--s2);
+  font: inherit;
+  font-size: var(--t-sm);
+  text-align: left;
+  color: #aeb7c6;
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+
+.preview-skin:hover {
+  color: #fff;
+  background: rgb(60 70 88 / 0.5);
+}
+
+.preview-skin.on {
+  color: #fff;
+  border-left-color: var(--accent);
+}
+
+.preview-skin:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+</style>
+
+<style>
+html.preview-full {
+  overflow: hidden;
+}
+</style>

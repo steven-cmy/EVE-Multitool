@@ -64,13 +64,22 @@
     "members": "Members",
     "ceo": "CEO",
     "executor": "Executor corporation",
+    "allianceSince": "Joined alliance",
     "recentJoins": "Recently joined",
     "joinsNote": "Only members who appear on killmails (seen in the last {days} days and still in this corporation).",
     "movesNote": "ESI alliance history first, then daily member-list comparison; without either, guessed from first or last appearance on killmails.",
     "joinsSkipped": "Only the {limit} most recently first-seen pilots were checked; {count} were not.",
     "failedCount": "{count} lookups failed; the list may be incomplete.",
-    "recentCorps": "Recently joined corporations",
-    "recentLeft": "Recently left corporations",
+    "memberSection": "Members",
+    "currentMembers": "Current members",
+    "rosterNote": "From EveWho, sorted by name. The total may differ from the ESI member count.",
+    "rosterProgress": "{done} / {total} members loaded",
+    "rosterMissing": "EveWho has no data for this corporation.",
+    "retry": "Retry",
+    "sortSize": "By member count",
+    "sortName": "By name",
+    "sizeProgress": "Loading member counts {done}/{total}; the chosen order applies once done.",
+    "sizeFailed": "Member count unavailable for {count} corporations.",
     "none": "None",
     "from": "From {name}",
     "movedTo": "Moved to {name}",
@@ -116,9 +125,7 @@
     "openZkill": "View on zKillboard",
     "openInGame": "Open in game",
     "opened": "Opened in game",
-    "openNeedScope": "Opening in game needs one more permission (esi-ui.open_window.v1), requested only now. Authorize below, then click again.",
     "open": {
-      "auth": "The game refused the request ({status}): no permission to open windows, or the login expired. Authorize again below.",
       "limited": "The game API is rate limited ({status}). Try again in a moment.",
       "unavailable": "The game API is unavailable ({status}). Try again later.",
       "other": "The game did not accept the request ({status}); the character may be offline.",
@@ -144,6 +151,7 @@
     "paste": {
       "failed": "The clipboard is not a recognized character, corporation or alliance, check it and search manually",
       "empty": "Clipboard is empty"
-    }
+    },
+    "authReason": "Open the information window of this character, corporation or alliance in the game client."
   }
 }

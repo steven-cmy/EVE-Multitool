@@ -1,23 +1,17 @@
 <script setup lang="ts">
-import { useDarkmodeStore } from '@/core/settings/DarkmodeStore';
 import { computed } from 'vue';
 import { useRoute, RouterLink } from 'vue-router';
 import { DEFAULT_SCOPES } from '@/core/esi/scopes';
+import { UI_THEME } from '@/core/settings/theme';
 
 const route = useRoute();
 
-const darkmodeStore = useDarkmodeStore();
-const color = computed(() => {
-  if (props.dark || darkmodeStore.isDarkmode()) {
-    return 'black';
-  } else {
-    return 'white';
-  }
-});
-
-const ssoButtonUrl = computed(() => {
-  return `https://web.ccpgamescdn.com/eveonlineassets/developers/eve-sso-login-${color.value}-${props.size}.png`;
-});
+// CCP 官方按钮：暗色界面用黑色版，亮色界面用白色版
+const color = UI_THEME === 'dark' ? 'black' : 'white';
+const ssoButtonUrl = computed(
+  () =>
+    `https://web.ccpgamescdn.com/eveonlineassets/developers/eve-sso-login-${color}-${props.size}.png`,
+);
 
 const props = withDefaults(
   defineProps<{
@@ -25,7 +19,6 @@ const props = withDefaults(
     /** 给已有角色追加 scope 时传入角色 ID */
     character?: number;
     redirect?: string;
-    dark?: boolean;
     size?: 'large' | 'small';
   }>(),
   {
@@ -33,7 +26,6 @@ const props = withDefaults(
     character: undefined,
     size: 'large',
     redirect: '',
-    dark: false,
   },
 );
 

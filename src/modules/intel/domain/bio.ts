@@ -1,3 +1,4 @@
+import { outboundHref } from '@/shared/link/outbound';
 import type { EntityKind } from './stats';
 
 /**
@@ -92,13 +93,8 @@ export function linkTarget(href: string | undefined): Target | undefined {
     if (type === ALLIANCE_TYPE) return { type: 'intel', entity: 'alliance', id };
     return undefined;
   }
-  if (!/^https?:\/\//i.test(href)) return undefined;
-  try {
-    const url = new URL(href);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? { type: 'external', href: url.href } : undefined;
-  } catch {
-    return undefined;
-  }
+  const external = outboundHref(href);
+  return external ? { type: 'external', href: external } : undefined;
 }
 
 export function parseBio(raw: string | undefined): BioNode[] {

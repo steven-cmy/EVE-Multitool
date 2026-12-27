@@ -39,7 +39,7 @@
       "title": "Nivel de amenaza",
       "NaN": "-"
     },
-    "buyback_note": "El Volcado de datos de descontrol se valora al precio fijo de recompra del sistema (ilimitado; la orden de compra se renueva en cuanto se agota), así que no influyen la profundidad ni la liquidez del mercado ni se aplica descuento.",
+    "buyback_note": "El @.official:{'official.rampancyDataDump'} se valora al precio fijo de recompra del sistema (ilimitado; la orden de compra se renueva en cuanto se agota), así que no influyen la profundidad ni la liquidez del mercado ni se aplica descuento.",
     "buyback_price": "Precio de recompra por volcado de datos",
     "shop": {
       "title": "Tienda de volcados de datos",

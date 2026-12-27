@@ -22,6 +22,8 @@
       "killTrend": "击杀趋势",
       "stations": "NPC 空间站数量",
       "warzone": "战区状态",
+      "fronts": "前线类型（推算）",
+      "advantage": "优势",
       "factions": "帝国和海盗势力",
       "sovGain": "获得主权",
       "avoid": "避开的星系",
@@ -106,6 +108,9 @@
     },
     "route": {
       "shortest": "最短",
+      "fastest": "最快",
+      "byLabel": "选路方式",
+      "anySecurity": "不限安全等级",
       "highsec": "只走高安",
       "avoidUnsafe": "避开低安和零安",
       "jumps": "{count} 跳",
@@ -120,7 +125,7 @@
       "toJump": "改为跳跃",
       "detour": "从这里过门到…",
       "detourTo": "过门到哪个星系",
-      "shipForTime": "选舰船后估算用时、自动找路线",
+      "shipForTime": "选舰船后估算用时",
       "shipFailed": "舰船数据加载失败，请稍后再选一次。",
       "align": "对齐时间（秒）",
       "pass": "通过时间（秒）",
@@ -141,36 +146,40 @@
       },
       "cooldownOnly": "冷却 {cooldown}",
       "find": "自动找路线",
-      "findFastest": "最快",
+      "findAny": "不限疲劳",
       "findLimited": "限制疲劳",
       "maxFatigue": "到达时疲劳上限（分钟）",
       "startFatigue": "出发时的疲劳（分钟）",
       "startCooldown": "出发时的冷却（分钟）",
       "findRun": "找路线",
       "findUndo": "撤销",
-      "findNote": "过门和跳跃都会考虑，也会算在哪里多等一会更快。找到后替换现在的走法，起点、终点和途经点不变。结果是近似值，可能比真正最快的略慢。",
+      "findNote": "按同样的估算用时比较过门和跳跃，也会计算在哪里多等一会总用时更短。找到后替换现在的走法，起点、终点和途经点不变。结果是近似值，可能比真正最快的略慢。",
       "findPartial": "路线太复杂，没有搜完。这是目前找到的最快路线。",
       "findNone": "按当前设置找不到路线。",
       "findTired": "做不到。到达这个终点时，疲劳最低是 {fatigue}。",
       "findFailed": "计算失败，请重试。",
       "speed": "常规速度（m/s）",
+      "warp": "跃迁速度（AU/s）",
       "autopilot": "过门用自动导航",
-      "autopilotNote": "自动导航在离星门 10 公里处结束跃迁，再飞到 2.5 公里以内过门；速度不填时按导航学五级、不装装备计算。",
+      "autopilotNote": "自动导航在离星门 10 公里处结束跃迁，再飞到 2.5 公里以内过门；速度不填时按@.official:{'official.navigation'}五级、不装装备计算。",
       "cooldownHold": "冷却 {cooldown}，还要等 {wait}，其中多等 {hold} 让疲劳消退",
       "waitFirst": "出发前等 {wait}",
       "cooldownDone": "冷却 {cooldown}，下次起跳前已走完",
-      "settings": "舰船、技能和出发时的疲劳"
+      "settings": "舰船、技能和出发时的疲劳",
+      "fastNote": "“最快”按估算用时选路：每个星系里两座星门的实际距离、对齐时间、跃迁速度和通过时间都计入，跳数可能更多。按手动跃迁到星门计算。",
+      "assumed": "没有选舰船，按对齐 {align} 秒、跃迁 {warp} AU/s 估算。选舰船，或在下面修改数值。",
+      "shortestRoute": "最短路线"
     },
     "jump": {
       "ship": "舰船",
-      "skill": "跳跃引擎校对理论",
+      "skill": "@.official:{'official.jumpDriveCalibration'}",
       "range": "跳跃距离：{ly} 光年",
       "inRange": "从 {system} 起跳，范围内有 {count} 个星系",
       "rule": "跳跃目的地不能是高安、波赫文、扎尔扎克或虫洞星系。",
       "hops": "{count} 次跳跃，共 {ly} 光年",
       "ly": "{ly} 光年",
-      "conservation": "跳跃引擎燃料节约技术",
-      "freighters": "战略货舰操作",
+      "conservation": "@.official:{'official.jumpFuelConservation'}",
+      "freighters": "@.official:{'official.jumpFreighters'}",
       "swap": "换星系",
       "resetPicks": "恢复自动路线",
       "wait": "途中等待",
@@ -182,22 +191,6 @@
       "kills": "近 1 小时击杀 {count}",
       "more": "显示更多",
       "assume": "除了标明要多等的地方，都按冷却一结束就跳计算。燃料每跳向上取整，不含舰船装备的影响。"
-    },
-    "waypoint": {
-      "send": "发送路点到游戏",
-      "every": "发送途中每个星系",
-      "needScope": "需要授权在游戏客户端中设置路点。",
-      "progress": "正在发送 {sent} / {total}…",
-      "done": "已向 {name} 发送 {count} 个路点（ESI {status}）。",
-      "failed": "发送 {sent} 个后停止。{reason}",
-      "setDestination": "设为游戏目的地",
-      "appendOne": "追加到游戏路线",
-      "append": "追加到现有路点",
-      "auth": "登录被拒绝或缺少路点权限（ESI {status}），请重新授权。",
-      "limited": "ESI 正在限速（ESI {status}），请稍后再试。",
-      "unavailable": "ESI 暂时不可用（ESI {status}），请稍后再试。",
-      "other": "ESI 拒绝了请求（ESI {status}）。",
-      "network": "连不上 ESI：{message}"
     },
     "heat": {
       "period1": "1 小时",
@@ -214,11 +207,34 @@
       "none": "无入侵"
     },
     "fw": {
-      "caldari": "加达里",
-      "minmatar": "米玛塔尔",
-      "amarr": "艾玛",
-      "gallente": "盖伦特",
+      "caldari": "@.official:{'official.caldariShort'}",
+      "minmatar": "@.official:{'official.minmatarShort'}",
+      "amarr": "@.official:{'official.amarrShort'}",
+      "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "暗色：未争夺"
+    },
+    "front": {
+      "frontline": "前线",
+      "command": "指挥运作",
+      "rearguard": "后方",
+      "bulwark": "壁垒",
+      "order": "从亮到暗：前线、指挥运作、后方、壁垒",
+      "none": "不是势力战争星系",
+      "note": "前线类型按占领方和星门相邻关系推算，可能和游戏里不同。"
+    },
+    "advantage": {
+      "value": "{occupier} {own}，{attacker} {other}",
+      "band": {
+        "occupierFar": "占领方领先 50 以上",
+        "occupier": "占领方领先",
+        "even": "持平",
+        "attacker": "对方领先",
+        "attackerFar": "对方领先 50 以上"
+      },
+      "by": {
+        "occupier": "占领方领先 {value}",
+        "attacker": "对方领先 {value}"
+      }
     },
     "campaign": {
       "tcu_defense": "TCU 防御",
@@ -279,6 +295,20 @@
         "shattered": "碎裂",
         "scorched": "焦土贫瘠"
       },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
+      },
       "activity": {
         "jumps": "跳跃（近 1 小时）",
         "ships": "舰船被毁（近 1 小时）",
@@ -320,15 +350,11 @@
       "incomplete": "数据不完整（超过单次上限或超出击杀库覆盖）。"
     },
     "mine": {
-      "login": "登录并授权后，可以在星图上看自己角色的位置、资产、挂单、工业任务、殖民地、克隆体和合同。",
       "charactersHint": "不勾选表示全部已登录角色；多个角色会合计。",
       "refresh": "刷新",
       "summary": "共 {total}，{systems} 个星系",
       "unplaced": "另有 {count} 条找不到所在星系（例如没有权限读取的私人建筑），没有画在图上。",
-      "needScope": "下列角色还缺部分权限，重新授权后才能读取对应数据：",
       "error": {
-        "unauthorized": "{name}：需要重新登录。",
-        "missingScope": "{name}：缺少这项数据的授权。",
         "rateLimited": "{name}：ESI 限速，{seconds} 秒后再试。",
         "notFound": "{name}：没有找到数据。",
         "server": "{name}：ESI 暂时不可用。",
@@ -346,7 +372,7 @@
       "summarySystems": "{systems} 个星系",
       "note": {
         "cargoIllegality": "数字是舰船里会被该势力海关没收的物品种类数。货物来自 ESI 的资产，最多滞后 1 小时；太空舱和刚换的船可能读不到。",
-        "scanRange": "从角色现在的位置算起，光年数由遥测感应技术的等级决定；没有这个技能时只能扫描所在星系。",
+        "scanRange": "从角色现在的位置算起，光年数由@.official:{'official.remoteSensing'}的等级决定；没有这个技能时只能扫描所在星系。",
         "fleet": "只有舰队老板能读取成员位置，位置最多滞后 1 分钟，点刷新更新。",
         "agents": "按声望和社交技能计算，只算普通任务代理人；研究、剧情、势力战争和史诗任务的代理人没有算。",
         "standings": "玩家占领的星系看联系人：先看个人的，再看军团、联盟的，自己的军团或联盟算 10。NPC 势力的看角色声望，不含技能加成。选了几个角色时取最低的。",
@@ -362,9 +388,11 @@
       "sovereignty": "主权",
       "incursions": "入侵",
       "factionWarfare": "势力战争",
+      "advantage": "优势",
       "sovCampaigns": "主权战役",
       "industry": "工业成本指数",
       "planetTypes": "行星类型",
+      "ores": "小行星带矿石",
       "marketPrices": "市场均价",
       "npcDay": "近 24 小时 NPC 被毁",
       "sovChanges": "主权变更",
@@ -437,6 +465,11 @@
       "openPi": "在行星开发工具中打开",
       "noColony": "没有可以殖民的行星。"
     },
+    "ore": {
+      "none": "小行星带里没有矿石。",
+      "failed": "矿石数据加载失败。",
+      "note": "数量来自游戏客户端的固定配置，不是当前剩余量；不含信号、异常、冰带和卫星矿。"
+    },
     "menu": {
       "center": "居中",
       "detail": "查看详情",
@@ -462,8 +495,7 @@
       "searchMore": "再查 {count} 个",
       "noStations": "空间站数据还没有更新，暂时不显示 NPC 空间站。",
       "publicFailed": "公开建筑加载失败。",
-      "note": "可停靠：有权限，而且所选舰船能停进去。只能驻留：有权限，但所选舰船停不进去。公开建筑来自 EVE Ref，可能有延迟。ESI 不提供建筑是否已断电废弃，这类建筑不能驻留。",
-      "login": "登录并授权后，还会显示你有停靠权限的建筑。"
+      "note": "可停靠：有权限，而且所选舰船能停进去。只能驻留：有权限，但所选舰船停不进去。公开建筑来自 EVE Ref，可能有延迟。ESI 不提供建筑是否已断电废弃，这类建筑不能驻留。"
     },
     "labels": {
       "title": "名称",
@@ -503,7 +535,7 @@
       "crew": "约 {count} 人，主要是{ships}。",
       "people": "约 {count} 人。",
       "kills": "近 24 小时 {count} 次击杀。",
-      "anchored": "有锚定的拦截泡泡（机动跃迁扰断器）。",
+      "anchored": "有锚定的拦截泡泡（@.official:{'official.mobileWarpDisruptor'}）。",
       "bubbleShips": "有能放拦截泡泡的船。",
       "regulars": "击杀者常蹲这道星门。",
       "often": "这道星门近两周常被蹲，仅供参考，不影响热度。",
@@ -549,8 +581,6 @@
       "close": "关闭",
       "stop": "结束导航",
       "startNote": "按角色所在的星系更新剩余时间和到达时间，需要授权。没选舰船时，按角色现在驾驶的船计算。",
-      "needLogin": "导航要读取角色的数据，请登录并授权：{scopes}。",
-      "needScope": "{name} 还缺这些授权：{scopes}。",
       "took": "已到达 {system}，用时 {time}。",
       "nextGate": "下一个星系：过星门",
       "nextJump": "下一个星系：跳跃 {ly} 光年",
@@ -623,6 +653,7 @@
       "insurgency": "海盗入侵",
       "services": "空间站服务",
       "planets": "行星",
+      "ore": "矿石",
       "space": "星系",
       "statistics": "统计",
       "industry": "工业成本指数",
@@ -630,18 +661,13 @@
       "sovereignty": "主权",
       "personal": "我的"
     },
-    "full": {
-      "enter": "全屏",
-      "exit": "退出全屏"
-    },
     "where": {
       "label": "视角",
       "selected": "将选中的置中并重置视角",
       "here": "将角色所在的星系置中",
       "north": "转回北朝上",
       "busy": "正在读取…",
-      "failed": "读取失败，请稍后重试。",
-      "need": "需要登录并授权读取角色当前位置。"
+      "failed": "读取失败，请稍后重试。"
     },
     "bridge": {
       "title": "跳桥",
@@ -720,6 +746,15 @@
     "scan": {
       "in": "范围内",
       "out": "范围外"
+    },
+    "auth": {
+      "here": "读取角色位置，把星图移到角色所在的星系。",
+      "nav": "导航中持续读取角色的位置、舰船和在线状态；路线有跳跃时，还要读取跳跃疲劳。",
+      "bridges": "搜索角色能进入的建筑，找出其中的跳桥。",
+      "places": "列出角色有停靠权限的玩家建筑。",
+      "placesLabel": "可停靠的玩家建筑",
+      "mine": "读取角色数据，在星图上显示“{kind}”。",
+      "mineAny": "在星图上显示角色的位置、资产、挂单、工业任务、殖民地、克隆体和合同。"
     }
   }
 }

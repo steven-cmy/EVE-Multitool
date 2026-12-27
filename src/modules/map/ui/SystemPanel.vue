@@ -84,10 +84,26 @@
     </ul>
     <section v-if="extra" class="extra" data-test="mode-detail">
       <h3 v-if="mode">{{ $t(`map.modes.${mode}`) }}</h3>
-      <dl v-if="rows.length">
+      <dl v-if="rows.length || holderChanges.length">
         <template v-for="row in rows" :key="row[0]">
           <dt>{{ row[0] }}</dt>
           <dd class="num">{{ row[1] }}</dd>
+        </template>
+        <template v-for="change in holderChanges" :key="change.at">
+          <dt>{{ $t('map.history.change') }}</dt>
+          <dd class="num">
+            <i18n-t keypath="map.history.changeValue" scope="global">
+              <template #time>{{ new Date(change.at * 1000).toLocaleString() }}</template>
+              <template #from>
+                <EntityLink v-if="change.from" kind="alliance" v-bind="change.from" />
+                <template v-else>{{ $t('map.sov.none') }}</template>
+              </template>
+              <template #to>
+                <EntityLink v-if="change.to" kind="alliance" v-bind="change.to" />
+                <template v-else>{{ $t('map.sov.none') }}</template>
+              </template>
+            </i18n-t>
+          </dd>
         </template>
       </dl>
       <template v-if="mode === 'insurgency'">
@@ -98,7 +114,9 @@
           {{ $t('map.camp.updated', { minutes: insurgencyAge }) }}
         </p>
       </template>
+      <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
+      <OreStats v-if="shows('ore')" kind="system" :id="system.id" :lang="lang" :untitled="!!mode" />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
           $t('map.detail.openBattleReport')
@@ -112,14 +130,18 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { formatCompactPrice } from '@/shared/price/format';
+import { advantageSides } from '../domain/advantage';
+import { bulwarkOf, enemyOf, frontsOf } from '../domain/frontlines';
 import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
 import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
 import { starMapOf } from './starMapLink';
+import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
 import type { ModeGroupID } from '../domain/modes';
@@ -136,6 +158,7 @@ import { FIRST_UNKNOWN_SPACE_ID } from '@/shared/route/jump';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import GameIcon from './GameIcon.vue';
 import LoreText from './LoreText.vue';
+import OreStats from './OreStats.vue';
 import PlanetStats from './PlanetStats.vue';
 import RecentKills from './RecentKills.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -243,6 +266,14 @@ const factionName = (id: number) =>
 
 const insurgencyRow = computed(() => props.insurgency?.get(props.systemId ?? 0));
 const shows = (group: ModeGroupID) => !props.mode || props.mode === group;
+const fronts = computed(
+  () =>
+    props.sources?.factionWarfare &&
+    frontsOf(props.sources.factionWarfare, props.graph, props.universe.systems),
+);
+const front = computed(() =>
+  shows('militia') ? fronts.value?.get(props.systemId ?? 0) : undefined,
+);
 /** 名称解析好一批就加一 */
 const resolved = ref(0);
 /** 记录到的主权变更，只列最近几条 */
@@ -313,7 +344,7 @@ const rows = computed<[string, string][]>(() => {
     const row = insurgencyRow.value;
     const none = props.insurgency && !row ? t('map.insurgency.none') : undefined;
     const stage = (level?: InsurgencyLevel) =>
-      level && t('map.insurgency.stage', stageParams(level, props.lang));
+      level && t('map.insurgency.stage', stageParams(level, langStore.getShortLocale() ?? 'en'));
     add(
       t('map.insurgency.pirates'),
       none ?? (row && (props.universe.factions?.get(row.factionID) ?? String(row.factionID))),
@@ -336,6 +367,25 @@ const rows = computed<[string, string][]>(() => {
           threshold: fw.threshold,
         }),
     );
+    const bulwark = !fw && bulwarkOf(id);
+    if (bulwark) {
+      add(t('map.color.fronts'), `${t('map.front.bulwark')} · ${factionName(bulwark)}`);
+    }
+    if (fw) {
+      add(t('map.color.fronts'), front.value && t(`map.front.${front.value}`));
+      const advantage = s.advantage?.get(id);
+      const sides = advantage && advantageSides(advantage, fw);
+      add(
+        t('map.color.advantage'),
+        sides &&
+          t('map.advantage.value', {
+            occupier: factionName(fw.occupier),
+            own: sides.occupier,
+            attacker: factionName(enemyOf(fw.occupier) ?? 0),
+            other: sides.attacker,
+          }),
+      );
+    }
   }
   if (shows('sovereignty')) {
     const sov = s.sovereignty?.get(id);
@@ -353,19 +403,6 @@ const rows = computed<[string, string][]>(() => {
     );
     if (props.mode)
       add(t('map.detail.claimed'), sov?.claimedSince ? date(sov.claimedSince) : undefined);
-    void resolved.value;
-    const holder = (alliance?: number | null) =>
-      alliance ? (getCachedEntityName(alliance) ?? String(alliance)) : t('map.sov.none');
-    for (const { at, fromAllianceId, toAllianceId } of changes.value) {
-      out.push([
-        t('map.history.change'),
-        t('map.history.changeValue', {
-          time: new Date(at * 1000).toLocaleString(),
-          from: holder(fromAllianceId),
-          to: holder(toAllianceId),
-        }),
-      ]);
-    }
     const standing = props.mine?.standings?.get(id);
     if (standing) out.push([t('map.variant.mine.standings'), standing.total.toFixed(2)]);
     for (const { start, end } of s.skyhooks?.get(id) ?? [])
@@ -401,8 +438,26 @@ const rows = computed<[string, string][]>(() => {
   }
   return out;
 });
+/** 主权易手记录，联盟名链接到情报 */
+const holderChanges = computed(() => {
+  void resolved.value;
+  if (!shows('sovereignty')) return [];
+  const holder = (id?: number | null) => (id ? { id, name: getCachedEntityName(id) } : undefined);
+  return changes.value.map(({ at, fromAllianceId, toAllianceId }) => ({
+    at,
+    from: holder(fromAllianceId),
+    to: holder(toAllianceId),
+  }));
+});
 /** 这一组有没有可写的 */
-const extra = computed(() => rows.value.length > 0 || shows('planets') || shows('statistics'));
+const extra = computed(
+  () =>
+    rows.value.length > 0 ||
+    holderChanges.value.length > 0 ||
+    shows('planets') ||
+    shows('ore') ||
+    shows('statistics'),
+);
 
 const constellation = computed(
   () => props.universe.constellations.get(system.value?.constellationID ?? 0)?.name,
@@ -417,20 +472,23 @@ const areaLink = (kind: MapArea['kind']) => ({
 const openArea = (area: MapArea) => emit('area', area);
 
 // 官方简介：只有写成地标的那几个星系有；星座和星域的在它们自己的面板里
+const langStore = useLanguageStore();
 const landmarks = shallowRef<Landmark[]>([]);
 watch(
-  () => props.lang,
+  () => langStore.getShortLocale() ?? 'en',
   async (lang, _, onCleanup) => {
     let stale = false;
     onCleanup(() => (stale = true));
     // 取不到时不显示简介，其他信息照常
-    const all = await loadLandmarks(lang).catch(() => []);
+    const all = await loadLandmarks(lang, lang).catch(() => []);
     if (!stale) landmarks.value = all;
   },
   { immediate: true },
 );
 const lore = computed(() => landmarks.value.find((l) => l.systemID === props.systemId)?.text);
 
+/** SDE 里 NPC 势力的名字，跟界面语言走；ESI 的 `/universe/names` 只有英文 */
+const npcName = (id: number) => props.universe.factions?.get(id);
 const holderIDs = computed<{ id: number; route?: string }[]>(() => {
   const sov = props.sovereignty?.get(props.systemId ?? 0);
   if (sov?.allianceID) {
@@ -444,7 +502,7 @@ const holderIDs = computed<{ id: number; route?: string }[]>(() => {
 });
 watch(
   () => [
-    ...holderIDs.value.map((row) => row.id),
+    ...holderIDs.value.map((row) => row.id).filter((id) => !npcName(id)),
     ...changes.value.flatMap((row) => [row.fromAllianceId ?? [], row.toAllianceId ?? []].flat()),
   ],
   async (ids) => {
@@ -456,7 +514,10 @@ watch(
 );
 const holders = computed(() => {
   void resolved.value;
-  return holderIDs.value.map((row) => ({ ...row, name: getCachedEntityName(row.id) ?? row.id }));
+  return holderIDs.value.map((row) => ({
+    ...row,
+    name: npcName(row.id) ?? getCachedEntityName(row.id) ?? row.id,
+  }));
 });
 </script>
 

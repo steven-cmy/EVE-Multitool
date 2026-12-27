@@ -1,5 +1,5 @@
 import { getTypeDogma } from '@/core/sde';
-import { getEngineClient } from '@/modules/fitting/domain/engine/client';
+import { getEngineClient, type CalcRequest } from '@/modules/fitting/domain/engine/client';
 import { stripTemplateAbyssal } from '@/modules/fitting/domain/model';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { FITTING_SECURITY } from '@/modules/fitting/ui/useConditions';
@@ -24,6 +24,7 @@ export type FitEngineDeps = Pick<
   | 'abyssalTypes'
   | 'isStructureType'
   | 'skillStore'
+  | 'skills'
   | 'engineError'
   | 'engineProgress'
   | 'engineStage'
@@ -45,6 +46,7 @@ export function useFitEngine(deps: FitEngineDeps) {
     abyssalTypes,
     isStructureType,
     skillStore,
+    skills,
     engineError,
     engineProgress,
     engineStage,
@@ -77,10 +79,7 @@ export function useFitEngine(deps: FitEngineDeps) {
     const scenario = scenarioOf(target);
     const boosts = (scenario.boosts ?? []).filter((boost) => !boost.off);
     const environment = scenario.environment ?? [];
-    if (
-      (boosts.length === 0 && environment.length === 0) ||
-      isStructureType(target.ship.type_id)
-    ) {
+    if ((boosts.length === 0 && environment.length === 0) || isStructureType(target.ship.type_id)) {
       return undefined;
     }
     const fits = boosts.filter((boost) => boost.kind === 'fit');
@@ -93,13 +92,16 @@ export function useFitEngine(deps: FitEngineDeps) {
       links: boosts.filter((boost) => boost.kind === 'links'),
       fits: fits.map((boost) => ({
         fit: stripTemplateAbyssal(boost.fit, abyssalTypes.value),
-        skills: boost.skills === 'all5' ? all5 : { ...skillStore.skills },
+        skills: boost.skills === 'all5' ? all5 : { ...skills.value },
       })),
     };
   };
 
   /** 按当前的技能、条件和放出的无人机计算任意一个装配；`combat` 另外给出伤害图用的数据 */
-  const calculateFit = async (target: EsfFit, options: { combat?: boolean } = {}) => {
+  const calculateFit = async (
+    target: EsfFit,
+    options: Pick<CalcRequest, 'combat' | 'impact'> = {},
+  ) => {
     // 发送请求数量，超限部分由 Worker 按当前这艘船的限制裁掉
     const requested = (
       stacks: { typeID: number; key?: string }[],
@@ -121,8 +123,10 @@ export function useFitEngine(deps: FitEngineDeps) {
     ]);
     return getEngineClient().calculate({
       // Vue 的 reactive 代理不能 structured-clone，发送前转成纯数据
-      fit: JSON.parse(JSON.stringify(stripTemplateAbyssal(withoutScenario(target), abyssalTypes.value))) as EsfFit,
-      skills: { ...skillStore.skills },
+      fit: JSON.parse(
+        JSON.stringify(stripTemplateAbyssal(withoutScenario(target), abyssalTypes.value)),
+      ) as EsfFit,
+      skills: { ...skills.value },
       environment: {
         damage_profile: conditions.damageProfile.value,
         reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
@@ -138,6 +142,7 @@ export function useFitEngine(deps: FitEngineDeps) {
       incoming,
       validate: true,
       combat: options.combat,
+      impact: options.impact,
     });
   };
 
@@ -147,20 +152,20 @@ export function useFitEngine(deps: FitEngineDeps) {
    */
   const combatOfTarget = async (
     target: EsfFit,
-    skills: 'all5' | 'current',
+    targetSkills: 'all5' | 'current',
     environment: number[],
   ): Promise<CombatProfile | undefined> => {
     const isStructure = isStructureType(target.ship.type_id);
     const [kinds] = await Promise.all([
       highSlotKinds(target).catch(() => undefined),
-      skills === 'all5' ? skillStore.ensureSkillIDs().catch(() => undefined) : undefined,
+      targetSkills === 'all5' ? skillStore.ensureSkillIDs().catch(() => undefined) : undefined,
     ]);
     const result = await getEngineClient().calculate({
       fit: stripTemplateAbyssal(withoutScenario(target), abyssalTypes.value),
       skills:
-        skills === 'all5'
+        targetSkills === 'all5'
           ? Object.fromEntries(skillStore.skillIDs.map((id) => [id, 5]))
-          : { ...skillStore.skills },
+          : { ...skills.value },
       environment: {
         damage_profile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
         reactive_armor: 'damage_profile',

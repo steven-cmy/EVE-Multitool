@@ -33,7 +33,7 @@ The old icon service (the separate [eve-icons](https://github.com/steven-cmy/eve
 | `bonus` | `new` plus module-slot and Alpha/Omega badges |
 | `clean` | No badges |
 
-**Sizes** are 32, 64, 128, 256, 512 and 1024; other sizes return 400. The source icons are 64 px, so every other size is resampled.
+**Sizes** are 32, 64, 128, 256, 512 and 1024; other sizes return 400. 32 and 64 use the 64 px icon. Items with larger artwork in the game client (ships, drones, structures and other types with a model, plus the few whose icon file is larger than 64 px) use the native 128 px image at 128 and the native 512 px image at 256 and 512 (256 is scaled down from it); 1024 is scaled up from it, and badges scale in proportion. Everything else only exists at 64 px, so larger sizes are upscaled. Blueprints, reaction formulas, relics and SKINs do not use the large artwork.
 
 **Blueprint looks.** For a blueprint, `_bpo` is the same as the plain URL and `_bpc` is the copy. For any other item both suffixes draw the blueprint background and overlay around its icon. Reaction formulas have no copy look, and relics have neither.
 

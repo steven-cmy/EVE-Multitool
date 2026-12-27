@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'fitting',
       order: 80,
-      icon: 1443,
+      icon: 'fitting',
       section: 'setup',
       group: 'combat',
       title: 'fitting.title',

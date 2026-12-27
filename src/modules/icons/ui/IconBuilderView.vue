@@ -172,7 +172,7 @@ const OWN_BACKGROUND_CATEGORIES = [BLUEPRINT_CATEGORY, 34];
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 /** 搜索时包含未发布的物品，每次打开页面都是关的 */
 const unpublished = ref(false);

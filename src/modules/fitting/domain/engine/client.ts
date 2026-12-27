@@ -1,6 +1,6 @@
 import type { Environment, Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import type { EngineRequest, EngineResponse } from './worker';
-import type { ComputeResult } from './compute';
+import type { ComputeInput, ComputeResult } from './compute';
 import type { IncomingRequest } from './incoming';
 
 export type EngineStage = 'engine' | 'data' | 'init';
@@ -23,6 +23,8 @@ export interface CalcRequest {
   validate?: boolean;
   /** 另外返回伤害图用的数据 */
   combat?: boolean;
+  /** 另外找出影响一件装备的技能 */
+  impact?: ComputeInput['impact'];
 }
 
 export type CalcResult = ComputeResult;
@@ -135,6 +137,7 @@ class EngineClient {
             violations: data.violations,
             limits: data.limits,
             combat: data.combat,
+            skills: data.skills,
           });
         }
       }

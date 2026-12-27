@@ -33,6 +33,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { aroundPointer, setDrawnText, type DrawnText } from '@/shared/names/nameAtPoint';
 import type { MapMode } from '@/shared/route/types';
 import {
   DISC_SIZE,
@@ -51,12 +52,13 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
-import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
-import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from './mapPointer';
+import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
+import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { displaySecurity } from '@/shared/route/security';
 import { arcPoints } from './arc';
 import { mapSecurityColor } from './splitNull';
 import { maxGlows, pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
+import { canvasFont, whenMapFontsReady } from './mapFont';
 
 export interface MapPoint {
   id: number;
@@ -137,12 +139,12 @@ const SYSTEM_ZOOM = 16;
 const CLOSE_ZOOM = { '2d': 110, '3d': 38 };
 /** 变成圆以后画面里的星系少了，名称全写 */
 const MAX_LABELS = { dots: 180, discs: 500 };
-const LABEL_FONT: Record<LabelLevel, [css: string, height: number]> = {
-  region: ['600 13px system-ui, sans-serif', 18],
-  constellation: ['12px system-ui, sans-serif', 16],
-  system: ['11px system-ui, sans-serif', 14],
-  landmark: ['italic 12px system-ui, sans-serif', 16],
-  note: ['600 12px system-ui, sans-serif', 16],
+const LABEL_FONT: Record<LabelLevel, [style: string, height: number]> = {
+  region: ['600 13px', 18],
+  constellation: ['12px', 16],
+  system: ['11px', 14],
+  landmark: ['italic 12px', 16],
+  note: ['600 12px', 16],
 };
 /** 画的先后：线都在星系的点下面，标记和圆圈在上面 */
 const ORDER = {
@@ -402,6 +404,7 @@ export class StarMap {
   private pinnedLandmark?: number;
   private labelNodes = new Map<string, HTMLElement>();
   private widths = new Map<string, number>();
+  private disposed = false;
   private measure = document.createElement('canvas').getContext('2d')!;
   private systemNames = true;
   /** 选中的星系所在的星域和星座：名称最亮 */
@@ -469,6 +472,13 @@ export class StarMap {
     this.observer.observe(container);
     canvas.addEventListener('pointermove', this.hover);
     canvas.addEventListener('pointerleave', this.unhover);
+    setDrawnText(this.renderer.domElement, this.textAt);
+    // 字体到了以后，按回退字体量过的宽度作废，圆里的数字也重画
+    void whenMapFontsReady(() => {
+      if (this.disposed) return;
+      this.widths.clear();
+      this.requestRender();
+    });
     overlay.addEventListener('contextmenu', this.blockMenu);
     overlay.addEventListener('wheel', this.passWheel, { passive: false });
     container.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
@@ -497,6 +507,23 @@ export class StarMap {
     this.hovered = id;
     this.renderer.domElement.style.cursor = id === undefined ? '' : 'pointer';
     this.requestRender();
+  };
+  /** 名称盖在画布上，不接收指针；指着名称，或指着点时它旁边的名称 */
+  private textAt: DrawnText = (x, y) => {
+    for (const node of this.labelNodes.values()) {
+      const box = node.getBoundingClientRect();
+      if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+        return { text: node.textContent ?? '', box };
+      }
+    }
+    const point = this.points[this.index.get(this.hovered ?? 0) ?? -1];
+    const node = point && this.labelNodes.get(`${point.group?.level ?? 'system'}:${point.id}`);
+    return (
+      node && {
+        text: node.textContent ?? '',
+        box: aroundPointer(node.getBoundingClientRect(), x, y),
+      }
+    );
   };
   private unhover = () => {
     this.hovered = undefined;
@@ -1569,7 +1596,7 @@ export class StarMap {
     const key = `${level}|${text}`;
     let width = this.widths.get(key);
     if (width === undefined) {
-      this.measure.font = LABEL_FONT[level][0];
+      this.measure.font = canvasFont(LABEL_FONT[level][0]);
       const shown = level === 'region' ? text.toUpperCase() : text;
       const spacing = LETTER_SPACING[level] * text.length;
       width =
@@ -1786,6 +1813,7 @@ export class StarMap {
   }
 
   dispose() {
+    this.disposed = true;
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.controls?.dispose();

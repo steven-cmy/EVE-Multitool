@@ -75,7 +75,7 @@ import { chartFontSize, cssVar, LINE_COLORS, useMarketFormat } from './format';
 const props = defineProps<{ analysis: Analysis; settings: ChartSettings }>();
 
 const i18n = useI18n();
-const { lang, isk, int, compact, percent } = useMarketFormat();
+const { uiLang, isk, int, compact, percent } = useMarketFormat();
 const appearance = useSettingsStore();
 
 const container = ref<HTMLDivElement>();
@@ -279,7 +279,7 @@ const draw = () => {
     crosshair: { mode: CrosshairMode.Normal },
     // 竖向拖动留给页面滚动
     handleScroll: { vertTouchDrag: false },
-    localization: { locale: lang.value, dateFormat: 'yyyy-MM-dd' },
+    localization: { locale: uiLang.value, dateFormat: 'yyyy-MM-dd' },
   });
   chart.value = next;
 
@@ -453,7 +453,7 @@ watch(
     props.analysis,
     props.settings.priceStyle,
     props.settings.logScale,
-    lang.value,
+    uiLang.value,
     appearance.fontSize,
   ],
   draw,

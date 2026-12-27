@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { DeviceGamepad, ExternalLink } from '@vicons/tabler';
 import { openInformationWindow, openWindowFailure, OpenWindowError } from '@/core/esi/openWindow';
-import { DEFAULT_SCOPES, SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { askAuth, useAuth, useAuthResume } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import type { EntityKind } from '../domain/stats';
 import { zkillEntityLink } from './route';
 
@@ -17,26 +17,27 @@ const tokens = useTokenStore();
 
 const busy = ref(false);
 const message = ref('');
-const needsLogin = ref(false);
-const scope = computed(() =>
-  [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(' '),
-);
+const { ensure } = useAuth();
 
-/** 缺授权时只提示并给登录入口，到这一步才申请多出来的权限 */
+const dismiss = () => (message.value = '');
+// 换到别的档案时收起
+watch(() => [props.kind, props.id], dismiss);
+
+/** 缺授权时在标题栏请求，到这一步才申请多出来的权限 */
 const open = async () => {
   message.value = '';
   const character = tokens.activeCharacter;
-  needsLogin.value = !character || !tokens.hasScope(character.id, SCOPE_OPEN_WINDOW);
-  if (needsLogin.value || !character) {
-    message.value = t('intel.openNeedScope');
-    return;
-  }
+  const auth = {
+    scopes: [SCOPE_OPEN_WINDOW],
+    reason: t('intel.authReason'),
+    resume: { action: 'open-info', payload: props.id },
+  };
+  if (!ensure(auth) || !character) return;
   busy.value = true;
   try {
     const token = await tokens.getValidAccessToken(character.id);
     if (!token) {
-      needsLogin.value = true;
-      message.value = t('intel.openNeedScope');
+      askAuth({ ...auth, refused: true });
       return;
     }
     await openInformationWindow(token, props.id);
@@ -44,7 +45,7 @@ const open = async () => {
   } catch (err) {
     if (err instanceof OpenWindowError) {
       const failure = openWindowFailure(err.status);
-      if (failure === 'auth') needsLogin.value = true;
+      if (failure === 'auth') return askAuth({ ...auth, refused: true });
       message.value = t(`intel.open.${failure}`, { status: err.status });
     } else {
       const text = (err as { message?: string }).message ?? String(err);
@@ -56,6 +57,7 @@ const open = async () => {
     busy.value = false;
   }
 };
+useAuthResume<number>('open-info', open, (id) => id === props.id);
 </script>
 
 <template>
@@ -70,20 +72,23 @@ const open = async () => {
     >
       <n-icon :component="ExternalLink" />
     </a>
-    <button
-      type="button"
-      class="intel-icon-button"
-      :disabled="busy"
-      :title="$t('intel.openInGame')"
-      :aria-label="$t('intel.openInGame')"
-      @click="open"
-    >
-      <n-icon :component="DeviceGamepad" />
-    </button>
-    <span v-if="message" role="status" class="intel-actions-note intel-muted">{{ message }}</span>
-    <span v-if="needsLogin" class="intel-actions-note">
-      <SSOLogin :scope="scope" :character="tokens.activeCharacter?.id" size="small" />
-    </span>
+    <!-- 结果放在弹窗里，不占标题栏的位置 -->
+    <n-popover trigger="manual" placement="bottom-end" :show="!!message" @clickoutside="dismiss">
+      <template #trigger>
+        <button
+          type="button"
+          class="intel-icon-button"
+          :disabled="busy"
+          :title="$t('intel.openInGame')"
+          :aria-label="$t('intel.openInGame')"
+          :aria-expanded="!!message"
+          @click="message ? dismiss() : open()"
+        >
+          <n-icon :component="DeviceGamepad" />
+        </button>
+      </template>
+      <p class="intel-actions-note" role="status" @keydown.esc="dismiss">{{ message }}</p>
+    </n-popover>
   </span>
 </template>
 
@@ -92,8 +97,7 @@ const open = async () => {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  flex: none;
   gap: var(--s3);
 }
 .intel-icon-button {
@@ -117,6 +121,7 @@ const open = async () => {
   cursor: progress;
 }
 .intel-actions-note {
-  font-size: 12px;
+  max-width: min(320px, 80vw);
+  margin: 0;
 }
 </style>

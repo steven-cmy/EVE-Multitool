@@ -15,13 +15,13 @@ const emit = defineEmits<{ open: [typeId: number]; notice: [text: string] }>();
 const i18n = useI18n();
 const store = useQuickbarStore();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 const name = ref('');
 const pinned = computed(() => store.isPinned(props.typeId));
 
 watch(
-  () => props.typeId,
-  async (id) => {
+  [() => props.typeId, lang],
+  async ([id]) => {
     const type = await getType(id).catch(() => undefined);
     name.value = type ? pickLocale(type.name, lang.value) : String(id);
   },

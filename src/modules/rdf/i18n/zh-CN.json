@@ -39,7 +39,7 @@
       "title": "威胁等级",
       "NaN": "-"
     },
-    "buyback_note": "猖獗数据转储按系统回收价计价，价格固定、不限数量，买单被吃完会立即刷新，所以不考虑市场深度，也不打折。",
+    "buyback_note": "@.official:{'official.rampancyDataDump'}按系统回收价计价，价格固定、不限数量，买单被吃完会立即刷新，所以不考虑市场深度，也不打折。",
     "buyback_price": "每个数据转储回收价",
     "shop": {
       "title": "数据转储商店兑换",

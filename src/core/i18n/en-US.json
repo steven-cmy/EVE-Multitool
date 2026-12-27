@@ -5,7 +5,7 @@
     "dataSource": "Data: EVE SDE + ESI",
     "statusPage": "Service status",
     "disclaimer": "EVE Online and all related logos and designs are the intellectual property of CCP hf. This tool is not affiliated with, or endorsed by, CCP hf.",
-    "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools); star map icons: from the game client. Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
+    "iconCredit": "UI icons: game icons extracted by TurtleTools (SentientTurtle/EVE-TurtleTools); star map and tool icons: from the game client. Icons © CCP hf. All rights reserved; used under the EVE Developer License Agreement.",
     "ssoLogin": "Log in with EVE Online",
     "clickToCopy": "Click to copy the exact value"
   },
@@ -136,11 +136,12 @@
     "sources": {
       "sde": "Static data: items, blueprints, attributes, systems and celestials",
       "esi": "Market orders, prices, sovereignty, system activity, and your character data after login",
-      "website": "Insurgency corruption and suppression, read from the official website at intervals by the backend",
+      "website": "Insurgency corruption and suppression and faction warfare advantage, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
+      "client": "Models, textures and effects for the 3D preview, passed on by the backend from CCP’s resource server; landmark positions and asteroid belt ore on the star map",
       "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
-      "evewho": "Records of members joining and leaving corporations",
+      "evewho": "Corporation member lists and records of members joining and leaving",
       "tripwire": "Wormhole statics and origins",
       "uniwiki": "Reference for checking some formulas and figures (CC BY-SA)"
     },
@@ -155,6 +156,7 @@
     "credits": {
       "esf": "Fitting engine and fitting data",
       "turtletools": "Interface icons, and the backend’s item icon generator",
+      "carbonengine": "Decoder for the client’s model files",
       "pyfa": "Command boost strengths and some environment effect values",
       "evepraisal": "Some parsing rules for pasted item lists"
     },
@@ -230,16 +232,19 @@
     "title": "Settings",
     "interface": "Interface",
     "language": "Language",
+    "importantNames": "Important Names in English",
+    "importantNamesNote": "Official names such as items and solar systems are shown in English, and hovering over a name shows the original. Interface text and item descriptions stay in your language.",
     "fontSize": "Font size",
-    "market": "Market",
-    "priceMethodNote": "Default price basis for Fitting. Appraisal has its own selector on the page.",
     "sizes": {
       "smallest": "Smallest",
       "smaller": "Smaller",
       "normal": "Standard",
       "larger": "Larger",
       "largest": "Largest"
-    }
+    },
+    "trustedHosts": "Trusted external websites",
+    "trustedHostsNote": "Links to these domains open without a warning. Saved on this device only.",
+    "removeHost": "Remove {host}"
   },
   "fitPopover": {
     "failed": "Could not load the fit",
@@ -263,5 +268,127 @@
     "invalid": "Not recognised, amount unchanged. Enter a full number or a short form such as 1.5b, 200m or 15k.",
     "min": "Cannot be less than {n} ISK, amount unchanged.",
     "max": "Cannot be more than {n} ISK, amount unchanged."
+  },
+  "official": {
+    "angel": "Angel Cartel",
+    "bloodRaiders": "Blood Raiders",
+    "guristas": "Guristas Pirates",
+    "sansha": "Sansha's Nation",
+    "serpentis": "Serpentis",
+    "rogueDrones": "Rogue Drones",
+    "triglavian": "Triglavian Collective",
+    "mordu": "Mordu's Legion",
+    "thukker": "Thukker Tribe",
+    "amarr": "Amarr Empire",
+    "caldari": "Caldari State",
+    "gallente": "Gallente Federation",
+    "minmatar": "Minmatar Republic",
+    "khanid": "Khanid Kingdom",
+    "caldariShort": "Caldari",
+    "minmatarShort": "Minmatar",
+    "amarrShort": "Amarr",
+    "gallenteShort": "Gallente",
+    "jumpDriveCalibration": "Jump Drive Calibration",
+    "jumpFuelConservation": "Jump Fuel Conservation",
+    "jumpFreighters": "Jump Freighters",
+    "athanor": "Athanor",
+    "tatara": "Tatara",
+    "drifters": "Drifters",
+    "raitaru": "Raitaru",
+    "azbel": "Azbel",
+    "sotiyo": "Sotiyo",
+    "reactiveArmorHardener": "Reactive Armor Hardener",
+    "brokerRelations": "Broker Relations",
+    "accounting": "Accounting",
+    "advancedMassProduction": "Advanced Mass Production",
+    "massProduction": "Mass Production",
+    "advancedLaboratoryOperation": "Advanced Laboratory Operation",
+    "laboratoryOperation": "Laboratory Operation",
+    "advancedMassReactions": "Advanced Mass Reactions",
+    "massReactions": "Mass Reactions",
+    "scrapmetalProcessing": "Scrapmetal Processing",
+    "cruor": "Cruor",
+    "ashimmu": "Ashimmu",
+    "bhaalgorn": "Bhaalgorn",
+    "navigation": "Navigation",
+    "remoteSensing": "Remote Sensing",
+    "mobileWarpDisruptor": "Mobile Warp Disruptor",
+    "gasCloudHarvesting": "Gas Cloud Harvesting",
+    "customsCodeExpertise": "Customs Code Expertise",
+    "advancedPlanetology": "Advanced Planetology",
+    "planetology": "Planetology",
+    "rampancyDataDump": "Rampancy Data Dump",
+    "reactions": "Reactions",
+    "miningLaserOptimization": "Mining Laser Optimization",
+    "miningLaserEfficiency": "Mining Laser Efficiency",
+    "veldspar": "Veldspar",
+    "scordite": "Scordite",
+    "pyroxeres": "Pyroxeres",
+    "plagioclase": "Plagioclase",
+    "omber": "Omber",
+    "kernite": "Kernite",
+    "jaspet": "Jaspet",
+    "hemorphite": "Hemorphite",
+    "hedbergite": "Hedbergite",
+    "bistot": "Bistot",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxit"
+  },
+  "waypoint": {
+    "send": "Send waypoints to game",
+    "every": "Send every system",
+    "progress": "Sending {sent} of {total}…",
+    "done": "Sent {count} waypoints to {name} (ESI {status}).",
+    "failed": "Stopped after {sent} waypoints. {reason}",
+    "setDestination": "Set as in-game destination",
+    "appendOne": "Add to in-game route",
+    "append": "Append to current waypoints",
+    "auth": "The login was rejected or lacks the waypoint permission (ESI {status}). Authorize again.",
+    "limited": "ESI is rate limiting requests (ESI {status}). Try again later.",
+    "unavailable": "ESI is unavailable right now (ESI {status}). Try again later.",
+    "other": "ESI refused the request (ESI {status}).",
+    "network": "Could not reach ESI: {message}",
+    "authReason": "Set waypoints in the game client."
+  },
+  "place": {
+    "openMap": "Open solar system map",
+    "copyName": "Copy name",
+    "hint": "View on the solar system map; right-click: set as in-game destination",
+    "hintStarMap": "View on the star map; right-click: set as in-game destination"
+  },
+  "fullView": {
+    "enter": "Fullscreen",
+    "exit": "Exit fullscreen"
+  },
+  "outbound": {
+    "title": "Open external website",
+    "text": "This link leads to a website outside this site, and its content has not been checked. Do not enter your account name or password on websites you do not trust.",
+    "address": "Actual address",
+    "open": "Open website",
+    "cancel": "Cancel",
+    "trust": "Trust {host} and do not ask again",
+    "trustNote": "Applies to this domain only, not its subdomains. You can remove it in Settings at the top right."
+  },
+  "auth": {
+    "hint": {
+      "login": "Login required",
+      "grant": "Authorization required",
+      "expired": "Login expired, log in again",
+      "named": "{name}: {hint}"
+    },
+    "title": {
+      "login": "Log in with an EVE character",
+      "grant": "Authorize {name}",
+      "expired": "{name} needs to log in again"
+    },
+    "body": {
+      "login": "No character is logged in. Login asks only for the permissions listed below.",
+      "grant": "Logged in, but the permissions below are missing. Choose {name} on the login page.",
+      "expired": "The login expired or access was revoked. Log in again and choose {name} on the login page."
+    },
+    "scopes": "Permissions requested",
+    "back": "You will return to this page afterwards.",
+    "backKeep": "Existing permissions are kept, and you will return to this page afterwards.",
+    "close": "Close"
   }
 }

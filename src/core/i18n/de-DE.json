@@ -5,7 +5,7 @@
     "dataSource": "Daten: EVE SDE + ESI",
     "statusPage": "Dienststatus",
     "disclaimer": "EVE Online und alle zugehörigen Logos und Designs sind geistiges Eigentum von CCP hf. Dieses Werkzeug ist weder mit CCP hf. verbunden noch von CCP hf. unterstützt.",
-    "iconCredit": "Oberflächen-Symbole: von TurtleTools (SentientTurtle/EVE-TurtleTools) extrahierte Spielsymbole; Symbole der Sternenkarte: aus dem Spielclient. Symbole © CCP hf. Alle Rechte vorbehalten; Nutzung gemäß EVE Developer License Agreement.",
+    "iconCredit": "Oberflächen-Symbole: von TurtleTools (SentientTurtle/EVE-TurtleTools) extrahierte Spielsymbole; Symbole der Sternenkarte und der Werkzeuge: aus dem Spielclient. Symbole © CCP hf. Alle Rechte vorbehalten; Nutzung gemäß EVE Developer License Agreement.",
     "ssoLogin": "Mit EVE Online anmelden",
     "clickToCopy": "Klicken, um den genauen Wert zu kopieren"
   },
@@ -136,11 +136,12 @@
     "sources": {
       "sde": "Statische Daten: Gegenstände, Blaupausen, Attribute, Systeme und Himmelskörper",
       "esi": "Marktaufträge, Preise, Souveränität, Systemaktivität und nach der Anmeldung deine Charakterdaten",
-      "website": "Korruption und Unterdrückung bei Aufständen, vom Backend regelmäßig von der offiziellen Website gelesen",
+      "website": "Korruption und Unterdrückung bei Aufständen sowie der Vorteil im Fraktionskrieg, vom Backend regelmäßig von der offiziellen Website gelesen",
       "images": "Bilder von Charakteren, Corporations, Allianzen und Schiffen",
+      "client": "Modelle, Texturen und Effekte der 3D-Vorschau, vom Backend vom Ressourcenserver von CCP weitergeleitet; Positionen der Landmarken und Erz der Asteroidengürtel auf der Sternenkarte",
       "zkill": "Killmails und ISK-Werte für Kampfberichte, Aufklärung und Karten",
       "everef": "Marktverlauf, öffentliche Verträge und Strukturen, Aufträge aller Regionen und das Killmail-Archiv",
-      "evewho": "Ein- und Austritte von Corporation-Mitgliedern",
+      "evewho": "Mitgliederlisten sowie Ein- und Austritte von Corporations",
       "tripwire": "Statics und Herkunft der Wurmlöcher",
       "uniwiki": "Abgleich einiger Formeln und Werte (CC BY-SA)"
     },
@@ -155,6 +156,7 @@
     "credits": {
       "esf": "Fitting-Engine und Fitting-Daten",
       "turtletools": "Oberflächen-Icons und der Icon-Generator des Backends",
+      "carbonengine": "Decoder für die Modelldateien des Clients",
       "pyfa": "Stärke der Kommandoboni und einige Umgebungseffekte",
       "evepraisal": "Einige Regeln zum Lesen eingefügter Listen"
     },
@@ -230,16 +232,19 @@
     "title": "Einstellungen",
     "interface": "Oberfläche",
     "language": "Sprache",
+    "importantNames": "Wichtige Namen auf Englisch",
+    "importantNamesNote": "Offizielle Namen wie Gegenstände und Sonnensysteme werden auf Englisch angezeigt; beim Zeigen auf einen Namen erscheint das Original. Oberflächentexte und Beschreibungen bleiben unverändert.",
     "fontSize": "Schriftgröße",
-    "market": "Markt",
-    "priceMethodNote": "Standard-Preisbasis für Fitting. Die Bewertung hat eine eigene Auswahl auf der Seite.",
     "sizes": {
       "smallest": "Kleinste",
       "smaller": "Kleiner",
       "normal": "Standard",
       "larger": "Größer",
       "largest": "Größte"
-    }
+    },
+    "trustedHosts": "Vertrauenswürdige externe Websites",
+    "trustedHostsNote": "Links zu diesen Domains öffnen sich ohne Warnung. Nur auf diesem Gerät gespeichert.",
+    "removeHost": "{host} entfernen"
   },
   "fitPopover": {
     "failed": "Fitting konnte nicht geladen werden",
@@ -263,5 +268,127 @@
     "invalid": "Nicht erkannt, Betrag unverändert. Vollständige Zahl oder Kurzform eingeben, z. B. 1,5 Mrd, 200 Mio, 1,5b oder 200m.",
     "min": "Darf nicht kleiner als {n} ISK sein, Betrag unverändert.",
     "max": "Darf nicht größer als {n} ISK sein, Betrag unverändert."
+  },
+  "official": {
+    "angel": "Angel Cartel",
+    "bloodRaiders": "Blood Raider-Bund",
+    "guristas": "Guristas Pirates",
+    "sansha": "Sansha's Nation",
+    "serpentis": "Serpentis",
+    "rogueDrones": "Raubdrohnen",
+    "triglavian": "Triglavia-Kollektiv",
+    "mordu": "Mordu's Legion",
+    "thukker": "Thukker Tribe",
+    "amarr": "Amarr Empire",
+    "caldari": "Caldari State",
+    "gallente": "Gallente Federation",
+    "minmatar": "Minmatar Republic",
+    "khanid": "Khanid Kingdom",
+    "caldariShort": "Caldari",
+    "minmatarShort": "Minmatar",
+    "amarrShort": "Amarr",
+    "gallenteShort": "Gallente",
+    "jumpDriveCalibration": "Jump Drive Calibration",
+    "jumpFuelConservation": "Jump Fuel Conservation",
+    "jumpFreighters": "Jump Freighters",
+    "athanor": "Athanor",
+    "tatara": "Tatara",
+    "drifters": "Drifter",
+    "raitaru": "Raitaru",
+    "azbel": "Azbel",
+    "sotiyo": "Sotiyo",
+    "reactiveArmorHardener": "Reactive Armor Hardener",
+    "brokerRelations": "Broker Relations",
+    "accounting": "Accounting",
+    "advancedMassProduction": "Advanced Mass Production",
+    "massProduction": "Mass Production",
+    "advancedLaboratoryOperation": "Advanced Laboratory Operation",
+    "laboratoryOperation": "Laboratory Operation",
+    "advancedMassReactions": "Advanced Mass Reactions",
+    "massReactions": "Mass Reactions",
+    "scrapmetalProcessing": "Scrapmetal Processing",
+    "cruor": "Cruor",
+    "ashimmu": "Ashimmu",
+    "bhaalgorn": "Bhaalgorn",
+    "navigation": "Navigation",
+    "remoteSensing": "Remote Sensing",
+    "mobileWarpDisruptor": "Mobiler Warp-Unterbrecher",
+    "gasCloudHarvesting": "Gas Cloud Harvesting",
+    "customsCodeExpertise": "Customs Code Expertise",
+    "advancedPlanetology": "Advanced Planetology",
+    "planetology": "Planetology",
+    "rampancyDataDump": "Rampancy Data Dump",
+    "reactions": "Reactions",
+    "miningLaserOptimization": "Mining Laser Optimization",
+    "miningLaserEfficiency": "Mining Laser Efficiency",
+    "veldspar": "Veldspar",
+    "scordite": "Scordite",
+    "pyroxeres": "Pyroxeres",
+    "plagioclase": "Plagioclase",
+    "omber": "Omber",
+    "kernite": "Kernite",
+    "jaspet": "Jaspet",
+    "hemorphite": "Hemorphite",
+    "hedbergite": "Hedbergite",
+    "bistot": "Bistot",
+    "arkonor": "Arkonor",
+    "mercoxit": "Mercoxit"
+  },
+  "waypoint": {
+    "send": "Wegpunkte ans Spiel senden",
+    "every": "Jedes System senden",
+    "progress": "Sende {sent} von {total}…",
+    "done": "{count} Wegpunkte an {name} gesendet (ESI {status}).",
+    "failed": "Nach {sent} Wegpunkten abgebrochen. {reason}",
+    "setDestination": "Als Ziel im Spiel setzen",
+    "appendOne": "An Route im Spiel anhängen",
+    "append": "An bestehende Wegpunkte anhängen",
+    "auth": "Anmeldung abgelehnt oder Berechtigung für Wegpunkte fehlt (ESI {status}). Bitte neu autorisieren.",
+    "limited": "ESI begrenzt die Anfragen (ESI {status}). Später erneut versuchen.",
+    "unavailable": "ESI ist gerade nicht verfügbar (ESI {status}). Später erneut versuchen.",
+    "other": "ESI hat die Anfrage abgelehnt (ESI {status}).",
+    "network": "ESI nicht erreichbar: {message}",
+    "authReason": "Wegpunkte im Spielclient setzen."
+  },
+  "place": {
+    "openMap": "Sonnensystemkarte öffnen",
+    "copyName": "Namen kopieren",
+    "hint": "Auf der Sonnensystemkarte ansehen; Rechtsklick: als Ziel im Spiel setzen",
+    "hintStarMap": "Auf der Sternenkarte ansehen; Rechtsklick: als Ziel im Spiel setzen"
+  },
+  "fullView": {
+    "enter": "Vollbild",
+    "exit": "Vollbild beenden"
+  },
+  "outbound": {
+    "title": "Externe Website öffnen",
+    "text": "Dieser Link führt zu einer Website außerhalb dieser Seite, deren Inhalt nicht geprüft wurde. Gib Kontonamen und Passwort nicht auf Websites ein, denen du nicht vertraust.",
+    "address": "Tatsächliche Adresse",
+    "open": "Website öffnen",
+    "cancel": "Abbrechen",
+    "trust": "{host} vertrauen und nicht mehr nachfragen",
+    "trustNote": "Gilt nur für diese Domain, nicht für Subdomains. Du kannst sie oben rechts in den Einstellungen entfernen."
+  },
+  "auth": {
+    "hint": {
+      "login": "Anmeldung erforderlich",
+      "grant": "Autorisierung erforderlich",
+      "expired": "Anmeldung abgelaufen, bitte erneut anmelden",
+      "named": "{name}: {hint}"
+    },
+    "title": {
+      "login": "Mit einem EVE-Charakter anmelden",
+      "grant": "{name} autorisieren",
+      "expired": "{name} muss sich erneut anmelden"
+    },
+    "body": {
+      "login": "Es ist kein Charakter angemeldet. Bei der Anmeldung werden nur die unten genannten Berechtigungen angefragt.",
+      "grant": "Angemeldet, aber die folgenden Berechtigungen fehlen. Wähle auf der Anmeldeseite {name}.",
+      "expired": "Die Anmeldung ist abgelaufen oder der Zugriff wurde widerrufen. Melde dich erneut an und wähle auf der Anmeldeseite {name}."
+    },
+    "scopes": "Angefragte Berechtigungen",
+    "back": "Danach kehrst du zu dieser Seite zurück.",
+    "backKeep": "Vorhandene Berechtigungen bleiben erhalten. Danach kehrst du zu dieser Seite zurück.",
+    "close": "Schließen"
   }
 }

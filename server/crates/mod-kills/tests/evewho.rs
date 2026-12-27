@@ -14,7 +14,7 @@ use axum::{
 use eve_mod_esi::client::UpstreamClient;
 use eve_mod_kills::{
     db::KillsDb,
-    evewho::{corporation_moves, EveWhoClient, EveWhoError, CACHE_TTL_SECS},
+    evewho::{corporation_moves, corporation_roster, EveWhoClient, EveWhoError, CACHE_TTL_SECS},
     intel::{self, IntelState},
 };
 use serde_json::{json, Value};
@@ -57,10 +57,35 @@ async fn handle(
     Json(json!({"characters": characters, "pagination": {"page": 1, "pages": 1}})).into_response()
 }
 
+async fn handle_roster(
+    State(fake): State<Arc<Fake>>,
+    Path((corp, page)): Path<(i64, u32)>,
+) -> Response {
+    fake.hits.fetch_add(1, Ordering::SeqCst);
+    if corp == 404 {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    if fake.fail.load(Ordering::SeqCst) {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    }
+    let characters = match page {
+        1 => json!([{"character_id": 11, "name": "Aafen"}, {"character_id": 12, "name": "Aarae"}]),
+        2 => json!([{"character_id": 13, "name": "Zeratul"}]),
+        _ => json!([]),
+    };
+    Json(json!({
+        "info": [{"corporation_id": corp, "name": "Corp", "memberCount": 4}],
+        "characters": characters,
+        "pagination": {"page": page, "limit": 2, "total": 3, "pages": 2}
+    }))
+    .into_response()
+}
+
 async fn fake_evewho() -> (String, Arc<Fake>) {
     let fake = Arc::new(Fake::default());
     let app = Router::new()
         .route("/api/{kind}/{corp}", get(handle))
+        .route("/api/corplist/{corp}/page/{page}", get(handle_roster))
         .with_state(Arc::clone(&fake));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
@@ -174,6 +199,36 @@ async fn too_many_requests_waits_for_retry_after_and_retries() {
 }
 
 #[tokio::test]
+async fn roster_caches_each_page_and_falls_back_to_stale() {
+    let (base, fake) = fake_evewho().await;
+    let client = EveWhoClient::new(&base, "test");
+    let db = KillsDb::in_memory();
+
+    let first = corporation_roster(&db, &client, 7, 1, NOW).await.unwrap();
+    let names: Vec<(i64, &str)> = first
+        .members
+        .iter()
+        .map(|m| (m.id, m.name.as_str()))
+        .collect();
+    assert_eq!(names, [(11, "Aafen"), (12, "Aarae")]);
+    assert_eq!((first.page, first.pages, first.total), (1, 2, 3));
+
+    let second = corporation_roster(&db, &client, 7, 2, NOW).await.unwrap();
+    assert_eq!(second.members[0].id, 13, "each page has its own cache");
+    corporation_roster(&db, &client, 7, 1, NOW + CACHE_TTL_SECS - 1)
+        .await
+        .unwrap();
+    assert_eq!(fake.hits.load(Ordering::SeqCst), 2, "page 1 was cached");
+
+    fake.fail.store(true, Ordering::SeqCst);
+    let stale = corporation_roster(&db, &client, 7, 1, NOW + CACHE_TTL_SECS)
+        .await
+        .unwrap();
+    assert_eq!((stale.stale, stale.fetched_at), (true, NOW));
+    assert!(corporation_roster(&db, &client, 8, 1, NOW).await.is_err());
+}
+
+#[tokio::test]
 async fn http_route_maps_failures_to_statuses() {
     let (base, fake) = fake_evewho().await;
     let esi = UpstreamClient::new("http://127.0.0.1:1", "2026-11-19", "test");
@@ -208,6 +263,19 @@ async fn http_route_maps_failures_to_statuses() {
         call("/corporation/0/moves").await.0,
         StatusCode::BAD_REQUEST
     );
+
+    let (status, body) = call("/corporation/7/members?page=2").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["members"], json!([{"id": 13, "name": "Zeratul"}]));
+    assert_eq!(body["total"], 3);
+    assert_eq!(
+        call("/corporation/404/members").await.0,
+        StatusCode::NOT_FOUND
+    );
+    for page in ["0", "101"] {
+        let path: &'static str = format!("/corporation/7/members?page={page}").leak();
+        assert_eq!(call(path).await.0, StatusCode::BAD_REQUEST);
+    }
 
     fake.fail.store(true, Ordering::SeqCst);
     assert_eq!(

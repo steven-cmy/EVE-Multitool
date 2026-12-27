@@ -59,7 +59,12 @@
 
     <h3>{{ $t('map.bridge.search') }}</h3>
     <p class="muted small">{{ $t('map.bridge.searchNote') }}</p>
-    <SSOLogin v-if="!authorized" :scope="wantedScopes" :character="character?.id" size="small" />
+    <AuthHint
+      v-if="!authorized || refused"
+      :scopes="BRIDGE_SCOPES"
+      :reason="$t('map.auth.bridges')"
+      :refused="refused"
+    />
     <n-button
       v-else
       size="small"
@@ -69,7 +74,7 @@
       @click="search"
       >{{ $t('map.bridge.searchRun', { name: character?.name }) }}</n-button
     >
-    <p v-if="searchError" role="alert">
+    <p v-if="searchError && !refused" role="alert">
       {{ $t(`map.mine.error.${searchError}`, { name: character?.name, seconds: '—' }) }}
     </p>
 
@@ -121,13 +126,15 @@
 </template>
 
 <script setup lang="ts">
+import { isAuthError } from '@/core/esi/authed';
 import { computed, ref } from 'vue';
 import { copyText } from '@/shared/copyText';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { lightYears } from '@/shared/route/jump';
 import type { Universe } from '@/shared/route/universe';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
 import {
   BRIDGE_COLOR,
+  BRIDGE_SCOPES,
   bridgeKey,
   bridgeProblem,
   bridgesText,
@@ -148,11 +155,11 @@ const {
   remove,
   character,
   authorized,
-  wantedScopes,
   searching,
   searchError,
   find,
 } = props.state;
+const refused = computed(() => isAuthError(searchError.value));
 
 const from = ref<number>();
 const to = ref<number>();

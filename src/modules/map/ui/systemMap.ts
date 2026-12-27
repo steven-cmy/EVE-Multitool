@@ -3,6 +3,7 @@
  * 同一张图要从整个星系（几十亿公里）放大到一颗卫星旁的空间站，所以投影全程用双精度自己算，
  * 图标和文字直接画在画布上。只在画面有变化时画一帧。
  */
+import { aroundPointer, setDrawnText, type DrawnText } from '@/shared/names/nameAtPoint';
 import type { MapMode } from '@/shared/route/types';
 import { BODY_ORDER, stackBodies } from '../domain/bodyGroups';
 import {
@@ -11,6 +12,7 @@ import {
   clipNear,
   compassTurn,
   distance,
+  dot,
   focalLength,
   length,
   mayCross,
@@ -22,10 +24,14 @@ import {
   type Camera,
   type Vec3,
 } from '../domain/orbit';
+import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
+import { loadSimpleModels, type SimpleModels, type SimplePart } from '@/modules/items';
+import { beltRocks } from '../domain/beltRocks';
 import { BODY_ICONS } from './bodyIcons';
-import { KEY_PAN, KEY_TURN, mapKey } from './mapKeys';
-import { attachMapPointer, DRAG_THRESHOLD } from './mapPointer';
+import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
+import { attachMapPointer, DRAG_THRESHOLD } from '@/shared/orbit/pointer';
+import { canvasFont, whenMapFontsReady } from './mapFont';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
 export interface Stack {
@@ -74,21 +80,15 @@ interface Drawn {
 const BACKGROUND = '#05080d';
 const PICK_RADIUS = 12;
 const MOON_ORBIT_MIN = 14;
-const MIN_DISTANCE = 1e6;
+/** 最近能靠到多近：星门只有几公里大 */
+const MIN_DISTANCE = 1e4;
+/** 半径超过这么多像素就不画图标，画成球 */
+const BODY_FROM = 7;
+/** 空间站和星门、小行星带换成模型的大小：再小就看不清，图标更好认 */
+const MODEL_FROM = 12;
+const BELT_FROM = 40;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
-
-/** 恒星颜色按表面温度 */
-const starColor = (temperature = 5800): string =>
-  temperature > 9000
-    ? '#a9c6ff'
-    : temperature > 7000
-      ? '#e8edff'
-      : temperature > 5500
-        ? '#fff1c9'
-        : temperature > 4000
-          ? '#ffc078'
-          : '#ff8a5c';
 
 export class SystemMap {
   private canvas = document.createElement('canvas');
@@ -106,9 +106,16 @@ export class SystemMap {
   private labels = true;
   private selected?: number;
   private hovered?: number;
+  /** 画面上写出来的名称和位置 */
+  private written: { id: number; text: string; box: readonly [number, number, number, number] }[] =
+    [];
   private reference?: number;
   private measured = '';
   private frame = 0;
+  /** 低精度模型；开发环境才有，第一次要画的时候才加载 */
+  private models?: SimpleModels;
+  private modelsAsked = false;
+  private rocks = new Map<number, SimplePart[]>();
   private flight?: { from: Camera; to: Camera; start: number };
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
@@ -120,6 +127,8 @@ export class SystemMap {
   private detach: () => void;
   private observer: ResizeObserver;
 
+  private disposed = false;
+
   constructor(
     private container: HTMLElement,
     private events: SystemMapEvents,
@@ -128,6 +137,10 @@ export class SystemMap {
     const canvas = this.canvas;
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     container.prepend(canvas);
+    setDrawnText(canvas, this.textAt);
+    void whenMapFontsReady(() => {
+      if (!this.disposed) this.requestDraw();
+    });
     for (const [kind, url] of Object.entries(BODY_ICONS)) {
       const image = new Image();
       image.onload = () => this.requestDraw();
@@ -253,8 +266,11 @@ export class SystemMap {
     this.flyTo({ ...this.camera, target: body.position });
   }
 
-  /** 移到某个实体旁边；行星连同它的卫星一起放进画面。`level`：视角恢复成刚打开时的角度 */
-  focus(id: number, level = false) {
+  /**
+   * 移到某个实体旁边；行星连同它的卫星一起放进画面。`level`：视角恢复成刚打开时的角度；
+   * `close`：除了行星，都靠近到看得出外形，否则留着周围
+   */
+  focus(id: number, { level = false, close = false } = {}) {
     const body = this.byID.get(id);
     if (!body) return;
     this.locked = true;
@@ -271,6 +287,11 @@ export class SystemMap {
     const reach = this.bodies
       .filter((other) => other.parentID === id)
       .map((other) => distance(other.position, body.position));
+    const near = close && (body.model?.radius ?? (body.kind === 'planet' ? 0 : body.radius));
+    if (near) {
+      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: near * 11 });
+      return;
+    }
     const size = Math.max(...reach, (body.radius ?? 0) * 4, body.kind === 'gate' ? 1e9 : 2e7);
     this.flyTo({ ...this.camera, ...angle, target: body.position, distance: size * 3.6 });
   }
@@ -549,9 +570,10 @@ export class SystemMap {
     const placed = new Map<number, Drawn>();
     for (const body of this.bodies) {
       const p = project(body.position);
-      if (p[2] < near) continue;
+      // 镜头已经进到球里面的不画
+      if (p[2] < near || length(p) < (body.radius ?? 0)) continue;
       const [x, y] = toScreen(p, this.view);
-      const actual = ((body.radius ?? 0) * focal) / p[2];
+      const actual = ((body.model?.radius ?? body.radius ?? 0) * focal) / p[2];
       placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body] });
     }
 
@@ -585,10 +607,9 @@ export class SystemMap {
       return lead;
     });
     this.drawn.sort((a, b) => b.depth - a.depth);
-    const sun = project([0, 0, 0]);
     for (const item of this.drawn) {
       this.drawBehind(item);
-      this.drawBody(item, sun, project(item.body.position));
+      this.drawBody(item);
     }
     this.drawMeasure(project, near);
     this.drawMarks();
@@ -612,12 +633,56 @@ export class SystemMap {
     c.globalAlpha = 1;
   }
 
-  private drawBody(item: Drawn, sun: Vec3, at: Vec3) {
+  /** 画客户端里的低精度模型；没有、还没下载完时返回 false，照旧画图标 */
+  private drawModel(
+    { x, y, size }: Drawn,
+    parts: readonly SimplePart[],
+    extent: number,
+    light: Vec3,
+  ): boolean {
+    if (!this.models) {
+      if (loadSimpleModels && !this.modelsAsked) {
+        this.modelsAsked = true;
+        loadSimpleModels()
+          .then((Models) => {
+            if (this.disposed) return;
+            this.models = new Models(() => this.requestDraw());
+            this.requestDraw();
+          })
+          // 浏览器不支持 WebGL 时一直用图标
+          .catch((error: unknown) => console.warn('[system map] models are off:', error));
+      }
+      return false;
+    }
+    const { right, up, forward } = cameraAxes(this.camera);
+    const pose = { right, up, toward: scale(forward, -1) };
+    return this.models.draw(this.context, this.view, pose, {
+      parts,
+      x,
+      y,
+      radius: size,
+      extent,
+      light,
+    });
+  }
+
+  /** 恒星、行星、卫星：一个球加客户端里的低清贴图 */
+  private drawBall(item: Drawn, light: Vec3): boolean {
+    const { look } = item.body;
+    if (!look) return false;
+    const part = { graphicID: look.recipe, ball: { pattern: look.pattern } };
+    return this.drawModel(item, [part], 1, light);
+  }
+
+  private drawBody(item: Drawn) {
     const c = this.context;
     const { body, x, y } = item;
     if (body.kind === 'star' || body.kind === 'effect') {
       const core = Math.max(item.size, body.kind === 'star' ? 5 : 4);
-      const color = body.kind === 'star' ? starColor(body.star?.temperature) : this.colorOf(body);
+      const color =
+        body.kind === 'star'
+          ? starColor(body.typeID, body.star?.temperature)
+          : effectColor(body.typeID);
       const glow = c.createRadialGradient(x, y, 0, x, y, core * 3.2);
       glow.addColorStop(0, '#ffffff');
       glow.addColorStop(0.28, color);
@@ -627,16 +692,34 @@ export class SystemMap {
       c.beginPath();
       c.arc(x, y, core * 3.2, 0, Math.PI * 2);
       c.fill();
+      if (body.typeID === BLACK_HOLE) {
+        c.fillStyle = '#000000';
+        c.beginPath();
+        c.arc(x, y, core * 0.95, 0, Math.PI * 2);
+        c.fill();
+      }
       item.size = core;
+      if (body.kind === 'star' && core > 9) this.drawBall(item, [0, 0, 1]);
       return;
     }
+    // 恒星在原点
+    const light = scale(body.position, -1 / (length(body.position) || 1));
+    if (item.size > BODY_FROM && this.drawBall(item, light)) return;
+    if ((body.kind === 'station' || body.kind === 'gate') && item.size > MODEL_FROM) {
+      const { graphicID, radius } = body.model ?? {};
+      if (graphicID && radius && this.drawModel(item, [{ graphicID }], radius, light)) return;
+    }
+    if (body.kind === 'belt' && item.size > BELT_FROM) {
+      let rocks = this.rocks.get(body.id);
+      if (!rocks) this.rocks.set(body.id, (rocks = beltRocks(body.id)));
+      if (this.drawModel(item, rocks, 1, light)) return;
+    }
     const icon = this.icons.get(body.kind);
-    if ((body.kind === 'planet' || body.kind === 'moon') && item.size > 7) {
-      // 向着恒星的一面亮
-      const light = subtract(sun, at);
-      const far = length(light) || 1;
+    if ((body.kind === 'planet' || body.kind === 'moon') && item.size > BODY_FROM) {
+      // 没有贴图、还没下载完：画单色的，向着恒星的一面亮
+      const { right, up } = cameraAxes(this.camera);
       const shift = item.size * 0.65;
-      const [lx, ly] = [x + (light[0] / far) * shift, y - (light[1] / far) * shift];
+      const [lx, ly] = [x + dot(light, right) * shift, y - dot(light, up) * shift];
       const shade = c.createRadialGradient(lx, ly, 0, lx, ly, item.size * 1.7);
       const color = this.colorOf(body);
       shade.addColorStop(0, color);
@@ -704,7 +787,7 @@ export class SystemMap {
 
   private text(value: string, x: number, y: number, color: string, align: CanvasTextAlign) {
     const c = this.context;
-    c.font = '11px system-ui, sans-serif';
+    c.font = canvasFont('11px');
     c.textAlign = align;
     c.textBaseline = 'middle';
     c.lineWidth = 3;
@@ -714,7 +797,25 @@ export class SystemMap {
     c.fillText(value, x, y);
   }
 
+  /** 指着的名称，或指着的天体旁边的名称 */
+  private textAt: DrawnText = (x, y) => {
+    const { left, top } = this.canvas.getBoundingClientRect();
+    const found =
+      this.written.find(
+        ({ box }) =>
+          x - left >= box[0] && x - left <= box[2] && y - top >= box[1] && y - top <= box[3],
+      ) ?? this.written.find(({ id }) => id === this.hovered);
+    if (!found) return undefined;
+    const [x0, y0, x1, y1] = found.box;
+    const box = { left: x0 + left, top: y0 + top, right: x1 + left, bottom: y1 + top };
+    return {
+      text: found.text,
+      box: found.id === this.hovered ? aroundPointer(box, x, y) : box,
+    };
+  };
+
   private drawLabels() {
+    this.written = [];
     const rank = ({ body }: Drawn) =>
       body.id === this.selected
         ? -2
@@ -731,7 +832,7 @@ export class SystemMap {
       return { item, box };
     });
     const c = this.context;
-    c.font = '11px system-ui, sans-serif';
+    c.font = canvasFont('11px');
     for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.depth - b.depth)) {
       const active = rank(item) < 0;
       if (!this.labels && !active) continue;
@@ -752,11 +853,14 @@ export class SystemMap {
       const box = free ?? (active ? (inside[0] ?? boxes[0]) : undefined);
       if (!box) continue;
       taken.push(box);
+      this.written.push({ id: item.body.id, text, box });
       this.text(text, box[0], item.y, active ? '#ffffff' : '#aebbd0', 'left');
     }
   }
 
   dispose() {
+    this.disposed = true;
+    this.models?.dispose();
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.detach();

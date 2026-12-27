@@ -48,6 +48,7 @@
                 :options="optionsFor(profile.tabs[index]!.overview)"
                 size="small"
                 filterable
+                :filter="filterByName"
                 :placeholder="$t('overview.tabs.unset')"
                 @update:value="(name: string) => change(index, (tab) => (tab.overview = name))"
               />
@@ -66,6 +67,7 @@
                 :options="optionsFor(profile.tabs[index]!.bracket)"
                 size="small"
                 filterable
+                :filter="filterByName"
                 :placeholder="$t('overview.tabs.unset')"
                 :aria-label="$t('overview.tabs.bracket')"
                 @update:value="(name: string) => change(index, (tab) => setBracket(tab, name))"
@@ -82,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { useI18n } from 'vue-i18n';
 import type { SelectOption } from 'naive-ui';
 import { move, setBracket } from '@/modules/overview/domain/edit';

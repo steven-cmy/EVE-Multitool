@@ -95,3 +95,7 @@
   padding: var(--s3) var(--s5);
   border-bottom: 1px solid var(--line);
 }
+/* 情报页里的角色、军团、联盟名和其他链接同色 */
+.intel a.entity-link {
+  color: var(--accent);
+}

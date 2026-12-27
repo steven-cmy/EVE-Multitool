@@ -14,6 +14,12 @@
         <dd class="num">{{ value }}</dd>
       </template>
     </dl>
+    <component
+      :is="BodyPreviewBox"
+      v-if="BodyPreviewBox && previewOf"
+      :name="body.name"
+      :look="previewOf"
+    />
     <div>
       <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
         $t(isReference ? 'map.local.clearReference' : 'map.local.setReference')
@@ -64,6 +70,8 @@
       </template>
     </template>
 
+    <OreStats v-if="body.kind === 'belt'" kind="belt" :id="body.id" :lang="lang" />
+
     <template v-if="children.length">
       <h3>{{ $t('map.local.around') }}</h3>
       <ul class="children">
@@ -80,10 +88,12 @@ import { computed, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
+import { BodyPreviewBox } from '@/modules/items';
 import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { distance, formatDistance } from '../domain/orbit';
 import type { SystemBody } from '../domain/systemBodies';
+import OreStats from './OreStats.vue';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
 import { starMapOf } from './starMapLink';
@@ -110,6 +120,16 @@ const children = computed(() =>
     ? [...props.bodies.values()].filter((other) => other.parentID === props.body!.id)
     : [],
 );
+
+/** 有精细预览的：恒星、虫洞效应、行星和卫星 */
+const previewOf = computed(() => {
+  const { body } = props;
+  if (!body?.look) return undefined;
+  const { recipe, pattern, second, populated } = body.look;
+  if (body.kind !== 'planet' && body.kind !== 'moon') return { recipe };
+  const star = [...props.bodies.values()].find(({ kind }) => kind === 'star')?.look?.recipe;
+  return { recipe, heights: [pattern, second], star, populated, seed: body.id };
+});
 
 const resourceNames = shallowRef(new Map<number, string>());
 watch(

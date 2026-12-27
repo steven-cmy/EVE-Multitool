@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
-import { SCOPE_LOCATION, DEFAULT_SCOPES } from '@/core/esi/scopes';
-import { useTokenStore } from '@/core/sso/TokenStore';
+import { SCOPE_LOCATION } from '@/core/esi/scopes';
+import { useAuth } from '@/core/sso/authPrompt';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { applyDefaultLocation, type DefaultLocation } from './defaultLocation';
 import { useMarketPageStore } from './MarketPageStore';
 import SystemSelect from './SystemSelect.vue';
 
 /** 设置里的“默认位置”：自动（角色位置，未登录 Jita）或指定任意星系（可搜索，同右上角的星系选择器） */
 const i18n = useI18n();
-const route = useRoute();
 const store = useMarketPageStore();
-const tokens = useTokenStore();
+const { need } = useAuth();
 
 const auto = computed(() => store.defaultLocation.kind === 'auto');
 const fixedId = computed(() => (store.defaultLocation.kind === 'system' ? store.defaultLocation.id : store.systemId));
@@ -23,23 +22,6 @@ const change = (next: DefaultLocation) => {
 };
 const onAuto = (value: boolean) =>
   change(value ? { kind: 'auto' } : { kind: 'system', id: store.systemId });
-
-/** 自动模式下缺授权时的提示：没登录 / 没授权位置权限 */
-const hint = computed(() => {
-  if (!auto.value) return undefined;
-  const who = tokens.activeCharacter;
-  if (!who || who.needsLogin) return i18n.t('market.defaultLocation.login');
-  if (!who.scopes.includes(SCOPE_LOCATION)) return i18n.t('market.defaultLocation.scope');
-  return undefined;
-});
-const grant = computed(() => {
-  const who = tokens.activeCharacter;
-  return {
-    scope: [...new Set([...(who?.scopes ?? DEFAULT_SCOPES), SCOPE_LOCATION])].join(' '),
-    ...(who ? { character: who.id } : {}),
-    redirect: route.fullPath,
-  };
-});
 </script>
 
 <template>
@@ -54,9 +36,9 @@ const grant = computed(() => {
       :model-value="fixedId"
       @update:model-value="(id: number) => change({ kind: 'system', id })"
     />
-    <p v-if="hint" class="default-location-hint">
-      {{ hint }}
-      <RouterLink :to="{ name: 'sso-login', query: grant }">{{ i18n.t('market.defaultLocation.grant') }}</RouterLink>
+    <p v-if="auto && need([SCOPE_LOCATION])" class="default-location-hint">
+      {{ i18n.t('market.defaultLocation.fallback') }}
+      <AuthHint :scopes="[SCOPE_LOCATION]" :reason="i18n.t('market.auth.defaultLocation')" />
     </p>
   </div>
 </template>

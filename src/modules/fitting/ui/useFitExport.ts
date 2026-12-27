@@ -1,4 +1,5 @@
 import { ref, computed, watch } from 'vue';
+import { encodeGroups, GROUPS_PARAM } from '@/modules/fitting/domain/weaponGroups';
 import { toEft } from '@/modules/fitting/domain/model';
 import { buildDna, buildFittingXml } from '@/modules/fitting/domain/formats';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
@@ -27,12 +28,10 @@ export function useFitExport(deps: FitExportDeps) {
     exportBusy.value = true;
     try {
       if (exportFormat.value === 'eft') {
-        exportText.value = toEft(
-          fit.value,
-          fitName.value,
-          englishName,
-          { ...(await loadExportDetails(fit.value)), slots: counts.value },
-        );
+        exportText.value = toEft(fit.value, fitName.value, englishName, {
+          ...(await loadExportDetails(fit.value)),
+          slots: counts.value,
+        });
       } else if (exportFormat.value === 'dna') {
         exportText.value = buildDna(fit.value, await loadExportDetails(fit.value));
       } else if (exportFormat.value === 'xml') {
@@ -112,6 +111,12 @@ export function useFitExport(deps: FitExportDeps) {
         url.searchParams.set(SCENARIO_PARAM, scenario);
       } else {
         url.searchParams.delete(SCENARIO_PARAM);
+      }
+      const groups = encodeGroups(fit.value);
+      if (groups) {
+        url.searchParams.set(GROUPS_PARAM, groups);
+      } else {
+        url.searchParams.delete(GROUPS_PARAM);
       }
       await navigator.clipboard.writeText(url.toString());
       flash(i18n.t('fitting.window.shareCopied'));

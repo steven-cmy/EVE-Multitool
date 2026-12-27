@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { searchSystems, systemRowName } from '@/core/industry';
@@ -15,7 +16,7 @@ const props = defineProps<{ show: boolean; nameOf: (typeID: number) => string; s
 const emit = defineEmits<{ 'update:show': [value: boolean] }>();
 const i18n = useI18n();
 const profiles = useProfileStore();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const STRUCTURES: FacilityStructure[] = ['npc', 'raitaru', 'azbel', 'sotiyo', 'athanor', 'tatara'];
 const PROTECTED_IDS = new Set(['default-facility', 'plan-reaction-default']);
@@ -165,7 +166,7 @@ const remove = async () => {
           </div>
           <label v-if="draft.structure !== 'npc'" class="bp-field">
             <span>{{ i18n.t('plan.facility.rigs', { max: maxRigs }) }}</span>
-            <n-select :value="draft.rigs" :options="rigOptions" multiple filterable size="small" :max-tag-count="3" @update:value="onRigs" />
+            <n-select :value="draft.rigs" :options="rigOptions" multiple filterable :filter="filterByName" size="small" :max-tag-count="3" @update:value="onRigs" />
           </label>
           <p v-if="isReaction" class="bp-note">{{ i18n.t('plan.facility.reactionRigNote') }}</p>
           <p v-else class="bp-note">{{ i18n.t('plan.facility.scienceNote') }}</p>

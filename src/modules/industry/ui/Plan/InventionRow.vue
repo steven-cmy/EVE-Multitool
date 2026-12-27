@@ -9,6 +9,7 @@ import { compareDecryptorOptions, type InventionOption } from '@/modules/industr
 import type { PlanEnv } from '@/modules/industry/domain/plan/env';
 import type { PricedDecryptor } from '@/modules/industry/domain/plan/optimize';
 import type { InventionSource, InventionPrefs, T1ChoiceMode, T2Mode } from '@/modules/industry/domain/plan/types';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 /**
  * T2 产物的发明行：T2 BPC（买 | 发明 | 自动）、T1 BPC（买 | 拷贝 | 自动）、解码器（不用 / 自动 / 指定），
@@ -143,7 +144,10 @@ const relicMissing = computed(() => props.prefs.t1 !== 'buy' && !props.prices.ha
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.decryptor?.typeID ?? 0" :class="{ 'is-best': row.best }">
-              <td>{{ row.decryptor ? nameOf(row.decryptor.typeID) : i18n.t('plan.inv.decryptorNone') }}</td>
+              <td>
+                <TypeLabel v-if="row.decryptor" :type-id="row.decryptor.typeID" :name="nameOf(row.decryptor.typeID)" :icon="false" />
+                <template v-else>{{ i18n.t('plan.inv.decryptorNone') }}</template>
+              </td>
               <td class="num">{{ pct(row.probability) }}</td>
               <td class="num">{{ row.runs }}</td>
               <td class="num">{{ row.me }}</td>

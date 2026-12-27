@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'icons',
       order: 150,
-      icon: 26053,
+      icon: 'paint_tool',
       group: 'reference',
       title: 'icons.title',
       card: { title: 'home.cards.icons.title', desc: 'home.cards.icons.desc' },

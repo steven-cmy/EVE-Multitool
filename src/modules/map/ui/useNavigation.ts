@@ -1,15 +1,9 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import { getCurrentShip } from '@/core/esi/currentShip';
-import { isEsiRequestError } from '@/core/esi/authed';
+import { isAuthError, isEsiRequestError } from '@/core/esi/authed';
 import { dockIdOf, getCharacterLocation } from '@/core/esi/location';
 import { getCharacterFatigue, isCharacterOnline } from '@/core/esi/presence';
-import {
-  DEFAULT_SCOPES,
-  SCOPE_FATIGUE,
-  SCOPE_LOCATION,
-  SCOPE_ONLINE,
-  SCOPE_SHIP,
-} from '@/core/esi/scopes';
+import { SCOPE_FATIGUE, SCOPE_LOCATION, SCOPE_ONLINE, SCOPE_SHIP } from '@/core/esi/scopes';
 import type { GateDistance } from '@/core/sde/gatePositions';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { useTokenStore } from '@/core/sso/TokenStore';
@@ -97,9 +91,14 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
   const missing = computed(() =>
     needed.value.filter((scope) => !pilot.value || !tokens.hasScope(pilot.value.id, scope)),
   );
-  const wantedScopes = computed(() =>
-    [...new Set([...(pilot.value?.scopes ?? DEFAULT_SCOPES), ...needed.value])].join(' '),
-  );
+
+  /** 按用时选路时，没选船就用现在开的船；没授权或读不到就算了，用户可以自己选 */
+  const useFlownShip = async () => {
+    const id = pilot.value?.id;
+    if (!id || plan.shipID.value || !tokens.hasScope(id, SCOPE_SHIP)) return;
+    const ship = await getCurrentShip(id).catch(() => undefined);
+    if (ship && plan.fast.value && !plan.shipID.value) plan.shipID.value = ship.ship_type_id;
+  };
 
   // ---- 读位置 ----
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -169,7 +168,7 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
     } catch (error) {
       if (mine !== turn) return;
       const kind = isEsiRequestError(error) ? error.kind : 'network';
-      if (kind === 'missingScope' || kind === 'unauthorized') {
+      if (isAuthError(kind)) {
         trouble.value = 'auth';
       } else {
         trouble.value = kind === 'rateLimited' ? 'limited' : 'lost';
@@ -329,6 +328,7 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
             kinds: ['gate'],
             avoid,
             mode: mode.value,
+            timing: plan.timing.value,
             limits: plan.ship.value?.limits,
           })[0]
         : undefined;
@@ -364,8 +364,9 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
     state,
     active: computed(() => !!state.value),
     pilot,
-    missing,
-    wantedScopes,
+    /** 正在导航的角色；还没开始时为空，用当前角色 */
+    character,
+    needed,
     outlook: computed(() => state.value && outlook(state.value, now.value)),
     now,
     online,
@@ -381,6 +382,7 @@ export function useNavigation({ plan, universe, graph, distance, mode, resume }:
     ),
     /** 从现在的位置起还要经过的星系 */
     ahead: computed(() => state.value?.steps.slice(state.value.at) ?? []),
+    useFlownShip,
     start,
     stop,
     replan,

@@ -22,6 +22,8 @@
       "killTrend": "격침 추세",
       "stations": "NPC 정거장 수",
       "warzone": "전쟁 지역 현황",
+      "fronts": "전선 유형(추정)",
+      "advantage": "승기",
       "factions": "제국 및 해적 팩션",
       "sovGain": "획득한 소버린티",
       "avoid": "회피 항성계",
@@ -106,6 +108,9 @@
     },
     "route": {
       "shortest": "최단",
+      "fastest": "가장 빠름",
+      "byLabel": "경로 선택 기준",
+      "anySecurity": "보안 등급 제한 없음",
       "highsec": "하이섹만",
       "avoidUnsafe": "로우/널 회피",
       "jumps": "{count} 점프",
@@ -120,7 +125,7 @@
       "toJump": "점프로 변경",
       "detour": "여기서 게이트로…",
       "detourTo": "게이트로 갈 성계",
-      "shipForTime": "함선을 고르면 소요 시간을 추정하고 경로를 찾을 수 있습니다",
+      "shipForTime": "함선을 고르면 소요 시간을 추정합니다",
       "shipFailed": "함선 데이터를 불러오지 못했습니다. 나중에 다시 선택하세요.",
       "align": "정렬 시간(초)",
       "pass": "통과 시간(초)",
@@ -141,36 +146,40 @@
       },
       "cooldownOnly": "재사용 대기 {cooldown}",
       "find": "경로 자동 찾기",
-      "findFastest": "가장 빠름",
+      "findAny": "피로도 제한 없음",
       "findLimited": "피로도 제한",
       "maxFatigue": "도착 시 최대 피로도(분)",
       "startFatigue": "출발 시 피로도(분)",
       "startCooldown": "출발 시 재사용 대기(분)",
       "findRun": "경로 찾기",
       "findUndo": "되돌리기",
-      "findNote": "게이트와 점프를 모두 고려하고, 더 기다리면 전체가 빨라지는 곳도 계산합니다. 현재 구간을 바꾸며 출발지, 목적지, 경유지는 그대로입니다. 결과는 근사값이며 실제 최단 시간보다 조금 느릴 수 있습니다.",
+      "findNote": "같은 예상 시간으로 게이트와 점프를 비교하고, 더 기다리면 전체가 빨라지는 곳도 계산합니다. 현재 구간을 바꾸며 출발지, 목적지, 경유지는 그대로입니다. 결과는 근사값이며 실제 가장 빠른 경로보다 조금 느릴 수 있습니다.",
       "findPartial": "경로가 복잡해 끝까지 찾지 못했습니다. 지금까지 찾은 가장 빠른 경로입니다.",
       "findNone": "현재 설정으로는 경로를 찾을 수 없습니다.",
       "findTired": "불가능합니다. 이곳에 도착할 때 최저 피로도는 {fatigue}입니다.",
       "findFailed": "계산에 실패했습니다. 다시 시도하세요.",
       "speed": "일반 속도(m/s)",
+      "warp": "워프 속도(AU/s)",
       "autopilot": "게이트에서 자동항법 사용",
-      "autopilotNote": "자동항법은 게이트 10 km 앞에서 워프를 끝내고 2.5 km 이내로 비행합니다. 속도를 비워 두면 항법 V, 모듈 없음으로 계산합니다.",
+      "autopilotNote": "자동@.official:{'official.navigation'}은 게이트 10 km 앞에서 워프를 끝내고 2.5 km 이내로 비행합니다. 속도를 비워 두면 항법 V, 모듈 없음으로 계산합니다.",
       "cooldownHold": "재사용 대기 {cooldown}, 남은 대기 {wait}(피로도를 낮추기 위한 추가 {hold} 포함)",
       "waitFirst": "출발 전 {wait} 대기",
       "cooldownDone": "재사용 대기 {cooldown}, 다음 점프 전에 끝남",
-      "settings": "함선, 스킬, 출발 시 피로도"
+      "settings": "함선, 스킬, 출발 시 피로도",
+      "fastNote": "“가장 빠름”은 예상 시간이 가장 짧은 경로를 고릅니다. 각 성계의 게이트 간 실제 거리, 정렬 시간, 워프 속도, 통과 시간을 포함하며 점프 수가 더 많을 수 있습니다. 각 게이트로 직접 워프하는 것으로 계산합니다.",
+      "assumed": "함선을 고르지 않아 정렬 {align}초, 워프 {warp} AU/s로 추정합니다. 함선을 고르거나 아래 값을 바꾸세요.",
+      "shortestRoute": "최단 경로"
     },
     "jump": {
       "ship": "함선",
-      "skill": "점프 드라이브 최적화",
+      "skill": "@.official:{'official.jumpDriveCalibration'}",
       "range": "점프 거리: {ly} 광년",
       "inRange": "{system}에서 점프: 범위 안에 성계 {count}개",
       "rule": "하이섹, Pochven, Zarzakh, 웜홀 성계로는 점프할 수 없습니다.",
       "hops": "{count}회 점프, 총 {ly} 광년",
       "ly": "{ly} 광년",
-      "conservation": "점프 연료 관리",
-      "freighters": "점프 프레이터",
+      "conservation": "@.official:{'official.jumpFuelConservation'}",
+      "freighters": "@.official:{'official.jumpFreighters'}",
       "swap": "변경",
       "resetPicks": "자동 경로로 되돌리기",
       "wait": "이동 중 대기 시간",
@@ -182,22 +191,6 @@
       "kills": "최근 1시간 킬 {count}",
       "more": "더 보기",
       "assume": "추가 대기가 표시된 곳을 빼면 대기 시간이 끝나는 즉시 점프한다고 계산합니다. 연료는 점프마다 올림하며 장착 모듈 효과는 포함하지 않습니다."
-    },
-    "waypoint": {
-      "send": "경유지를 게임에 보내기",
-      "every": "모든 성계 보내기",
-      "needScope": "게임 클라이언트에 경유지를 설정할 권한이 필요합니다.",
-      "progress": "보내는 중 {sent} / {total}…",
-      "done": "{name}에게 경유지 {count}개를 보냈습니다 (ESI {status}).",
-      "failed": "{sent}개 전송 후 중단. {reason}",
-      "setDestination": "게임 내 목적지로 설정",
-      "appendOne": "게임 내 경로에 추가",
-      "append": "현재 경유지에 추가",
-      "auth": "로그인이 거부되었거나 경유지 권한이 없습니다 (ESI {status}). 다시 인증하세요.",
-      "limited": "ESI가 요청을 제한하고 있습니다 (ESI {status}). 나중에 다시 시도하세요.",
-      "unavailable": "ESI를 지금 사용할 수 없습니다 (ESI {status}). 나중에 다시 시도하세요.",
-      "other": "ESI가 요청을 거부했습니다 (ESI {status}).",
-      "network": "ESI에 연결할 수 없습니다: {message}"
     },
     "heat": {
       "period1": "1시간",
@@ -214,11 +207,34 @@
       "none": "침공 없음"
     },
     "fw": {
-      "caldari": "칼다리",
-      "minmatar": "민마타",
-      "amarr": "아마르",
-      "gallente": "갈란테",
+      "caldari": "@.official:{'official.caldariShort'}",
+      "minmatar": "@.official:{'official.minmatarShort'}",
+      "amarr": "@.official:{'official.amarrShort'}",
+      "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "어두운 색: 분쟁 없음"
+    },
+    "front": {
+      "frontline": "전방 기지",
+      "command": "지휘본부",
+      "rearguard": "후방 기지",
+      "bulwark": "방벽",
+      "order": "밝은 색부터: 전방 기지, 지휘본부, 후방 기지, 방벽",
+      "none": "진영 전쟁 성계 아님",
+      "note": "전선 유형은 점령 세력과 스타게이트 연결 관계로 추정한 것으로, 게임과 다를 수 있습니다."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "점령 측이 50 이상 우세",
+        "occupier": "점령 측 우세",
+        "even": "동률",
+        "attacker": "상대 측 우세",
+        "attackerFar": "상대 측이 50 이상 우세"
+      },
+      "by": {
+        "occupier": "점령 측이 {value} 우세",
+        "attacker": "상대 측이 {value} 우세"
+      }
     },
     "campaign": {
       "tcu_defense": "TCU 방어",
@@ -279,6 +295,20 @@
         "shattered": "조각남",
         "scorched": "화염 사막"
       },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
+      },
       "activity": {
         "jumps": "점프 (최근 1시간)",
         "ships": "파괴된 함선 (최근 1시간)",
@@ -320,15 +350,11 @@
       "incomplete": "데이터가 불완전합니다(요청당 한도 초과 또는 범위 밖)."
     },
     "mine": {
-      "login": "로그인하고 권한을 허용하면 캐릭터의 위치, 자산, 주문, 산업 작업, 식민지, 클론, 계약을 지도에서 볼 수 있습니다.",
       "charactersHint": "선택하지 않으면 로그인한 모든 캐릭터이며, 여러 캐릭터는 합산됩니다.",
       "refresh": "새로고침",
       "summary": "항성계 {systems}개, 총 {total}",
       "unplaced": "{count}건은 항성계를 알 수 없어(읽기 권한이 없는 개인 구조물 등) 지도에 표시되지 않습니다.",
-      "needScope": "다음 캐릭터는 일부 권한이 없습니다. 다시 인증하면 해당 데이터를 읽을 수 있습니다:",
       "error": {
-        "unauthorized": "{name}: 다시 로그인하세요.",
-        "missingScope": "{name}: 이 데이터는 허용되지 않았습니다.",
         "rateLimited": "{name}: ESI 속도 제한, {seconds}초 후 다시 시도하세요.",
         "notFound": "{name}: 데이터가 없습니다.",
         "server": "{name}: ESI를 일시적으로 사용할 수 없습니다.",
@@ -346,7 +372,7 @@
       "summarySystems": "항성계 {systems}개",
       "note": {
         "cargoIllegality": "숫자는 함선에 실린 아이템 중 현지 팩션 세관이 압수할 종류의 수입니다. 화물은 ESI 자산에서 읽으며 최대 1시간 늦을 수 있습니다. 캡슐이나 방금 갈아탄 함선은 읽지 못할 수 있습니다.",
-        "scanRange": "캐릭터의 현재 항성계에서 잽니다. 광년 거리는 Remote Sensing 레벨에 따라 달라지며, 스킬이 없으면 현재 항성계만 스캔할 수 있습니다.",
+        "scanRange": "캐릭터의 현재 항성계에서 잽니다. 광년 거리는 @.official:{'official.remoteSensing'} 레벨에 따라 달라지며, 스킬이 없으면 현재 항성계만 스캔할 수 있습니다.",
         "fleet": "함대 보스만 멤버 위치를 읽을 수 있습니다. 최대 1분 늦을 수 있으니 새로고침을 누르세요.",
         "agents": "평판과 사회 스킬로 계산합니다. 일반 미션 에이전트만 세며 연구, 스토리라인, 팩션 전쟁, 에픽 아크 에이전트는 포함하지 않습니다.",
         "standings": "플레이어가 점유한 항성계는 연락처로 판단합니다. 개인, 코퍼레이션, 얼라이언스 순이며 자신의 코퍼레이션이나 얼라이언스는 10으로 봅니다. NPC 팩션은 스킬 보너스를 뺀 캐릭터 평판입니다. 캐릭터가 여럿이면 가장 낮은 값을 표시합니다.",
@@ -362,9 +388,11 @@
       "sovereignty": "주권",
       "incursions": "침공",
       "factionWarfare": "진영 전쟁",
+      "advantage": "승기",
       "sovCampaigns": "점령 캠페인",
       "industry": "산업 비용 지수",
       "planetTypes": "행성 유형",
+      "ores": "소행성 벨트 광석",
       "marketPrices": "시장 가격",
       "npcDay": "최근 24시간 NPC 손실",
       "sovChanges": "소버린티 변경",
@@ -437,6 +465,11 @@
       "openPi": "행성 개발 도구에서 열기",
       "noColony": "정착할 수 있는 행성이 없습니다."
     },
+    "ore": {
+      "none": "소행성 벨트에 광석이 없습니다.",
+      "failed": "광석 데이터를 불러오지 못했습니다.",
+      "note": "수량은 게임 클라이언트의 고정 설정값이며 현재 남은 양이 아닙니다. 시그니처, 어노말리, 얼음 벨트, 위성 광석은 포함되지 않습니다."
+    },
     "menu": {
       "center": "가운데로",
       "detail": "자세히 보기",
@@ -462,8 +495,7 @@
       "searchMore": "{count}개 더 확인",
       "noStations": "정거장 데이터가 아직 갱신되지 않아 NPC 정거장을 표시하지 않습니다.",
       "publicFailed": "공개 구조물을 불러오지 못했습니다.",
-      "note": "도킹 가능: 접근 권한이 있고 선택한 함선이 들어갈 수 있습니다. 테더링만: 접근 권한은 있지만 선택한 함선이 너무 커서 도킹할 수 없습니다. 공개 구조물은 EVE Ref 자료이며 최신이 아닐 수 있습니다. ESI는 구조물이 버려진 상태인지 알려 주지 않으며, 그런 구조물에서는 테더링할 수 없습니다.",
-      "login": "로그인하고 권한을 허용하면 도킹 권한이 있는 구조물도 표시됩니다."
+      "note": "도킹 가능: 접근 권한이 있고 선택한 함선이 들어갈 수 있습니다. 테더링만: 접근 권한은 있지만 선택한 함선이 너무 커서 도킹할 수 없습니다. 공개 구조물은 EVE Ref 자료이며 최신이 아닐 수 있습니다. ESI는 구조물이 버려진 상태인지 알려 주지 않으며, 그런 구조물에서는 테더링할 수 없습니다."
     },
     "labels": {
       "title": "이름",
@@ -503,7 +535,7 @@
       "crew": "약 {count}명, 주로 {ships}.",
       "people": "약 {count}명.",
       "kills": "최근 24시간 킬: {count}건.",
-      "anchored": "고정된 버블이 있습니다 (이동식 워프 디스럽터).",
+      "anchored": "고정된 버블이 있습니다 (@.official:{'official.mobileWarpDisruptor'}).",
       "bubbleShips": "버블을 전개할 수 있는 함선이 있습니다.",
       "regulars": "공격자들이 이 게이트에서 자주 캠프합니다.",
       "often": "이 게이트는 최근 2주 동안 자주 캠프되었습니다. 참고용이며 위험도에는 영향을 주지 않습니다.",
@@ -549,8 +581,6 @@
       "close": "닫기",
       "stop": "내비게이션 종료",
       "startNote": "캐릭터가 있는 항성계에 맞춰 남은 시간과 도착 시간을 갱신합니다. 권한이 필요합니다. 함선을 고르지 않으면 현재 탑승 함선으로 계산합니다.",
-      "needLogin": "내비게이션은 캐릭터 정보를 읽습니다. 로그인하고 허용하세요: {scopes}.",
-      "needScope": "{name}에게 다음 권한이 더 필요합니다: {scopes}.",
       "took": "{system}에 도착했습니다. 걸린 시간 {time}.",
       "nextGate": "다음 항성계: 스타게이트 통과",
       "nextJump": "다음 항성계: {ly}광년 점프",
@@ -623,6 +653,7 @@
       "insurgency": "반란",
       "services": "정거장 서비스",
       "planets": "행성",
+      "ore": "광석",
       "space": "항성계",
       "statistics": "통계",
       "industry": "산업 비용 지수",
@@ -630,18 +661,13 @@
       "sovereignty": "소버린티",
       "personal": "내 정보"
     },
-    "full": {
-      "enter": "전체 화면",
-      "exit": "전체 화면 종료"
-    },
     "where": {
       "label": "시점",
       "selected": "선택한 대상을 가운데로 맞추고 시점 초기화",
       "here": "캐릭터가 있는 항성계를 가운데로",
       "north": "북쪽을 위로 돌리기",
       "busy": "불러오는 중…",
-      "failed": "불러오지 못했습니다. 나중에 다시 시도하세요.",
-      "need": "로그인하고 캐릭터의 현재 위치 읽기를 인증하세요."
+      "failed": "불러오지 못했습니다. 나중에 다시 시도하세요."
     },
     "bridge": {
       "title": "점프 브릿지",
@@ -720,6 +746,15 @@
     "scan": {
       "in": "범위 안",
       "out": "범위 밖"
+    },
+    "auth": {
+      "here": "캐릭터 위치를 읽어 지도를 해당 항성계로 옮깁니다.",
+      "nav": "내비게이션 중 캐릭터의 위치, 함선, 접속 상태를 읽습니다. 점프가 포함된 경로에서는 점프 피로도 읽습니다.",
+      "bridges": "캐릭터가 이용할 수 있는 구조물을 검색해 점프 브리지를 찾습니다.",
+      "places": "캐릭터가 도킹할 수 있는 플레이어 구조물을 표시합니다.",
+      "placesLabel": "도킹 가능한 플레이어 구조물",
+      "mine": "캐릭터 데이터를 읽어 지도에 “{kind}”을(를) 표시합니다.",
+      "mineAny": "캐릭터의 위치, 자산, 주문, 산업 작업, 식민지, 클론, 계약을 지도에 표시합니다."
     }
   }
 }

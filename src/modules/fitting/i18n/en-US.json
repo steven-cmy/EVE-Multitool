@@ -127,7 +127,7 @@
       "explosive": "Explosive",
       "custom": "Custom",
       "reactive": "Reactive armor adapts",
-      "reactiveHint": "Only shifts resists when a Reactive Armor Hardener is fitted.",
+      "reactiveHint": "Only shifts resists when a @.official:{'official.reactiveArmorHardener'} is fitted.",
       "noSideEffects": "No side effects",
       "single": "Single damage",
       "npcMenu": "NPC factions",
@@ -139,22 +139,22 @@
         "missile": "Missile"
       },
       "npc": {
-        "angel": "Angel Cartel",
-        "bloodRaiders": "Blood Raiders",
-        "guristas": "Guristas Pirates",
-        "sansha": "Sansha's Nation",
-        "serpentis": "Serpentis",
-        "rogueDrones": "Rogue Drones",
-        "triglavian": "Triglavian Collective",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "Drifters",
         "sleepers": "Sleepers",
-        "mordu": "Mordu's Legion",
-        "thukker": "Thukker Tribe",
-        "amarr": "Amarr Empire",
-        "caldari": "Caldari State",
-        "gallente": "Gallente Federation",
-        "minmatar": "Minmatar Republic",
-        "khanid": "Khanid Kingdom",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "Repair",
       "depletes": "Depletes in",
       "activeSuffix": "Active",
-      "noRepair": "No repair"
+      "noRepair": "No repair",
+      "toggleEhp": "Click to switch between HP and EHP",
+      "toggleMass": "Click to switch between t and kg"
     },
     "drones": "Drones",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshotName": "Snapshot name",
       "maxTabs": "At most 8 fitting tabs",
       "snapshotSaved": "Snapshot saved",
+      "noSuchSlot": "The ship has no such slot (subsystem missing), not counted",
       "invalidAbyssal": "Invalid: abyssal module without rolled attributes, not counted",
       "clipboardEmpty": "Clipboard is empty",
       "noTabs": "No fitting open",
@@ -232,7 +235,6 @@
       "droneAdded": "Added {name} to the drone bay",
       "cannotFit": "This item cannot be fitted to a slot",
       "noFreeSlot": "No free slot in {slot}",
-      "pickModuleFirst": "Click a fitted module first, then pick its charge",
       "removeCharge": "Remove charge",
       "chooseCharge": "Choose charge…",
       "unfit": "Unfit",
@@ -251,6 +253,7 @@
       "similar": "Similar",
       "similarOther": "Other",
       "listView": "List",
+      "model3d": "Show the 3D model inside the ring",
       "ringView": "Ring",
       "repairShield": "Shield",
       "repairArmor": "Armor",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "This charge is already loaded, it stays where it was",
         "coreInstalled": "The quantum core is already installed",
         "failed": "Data could not be read, the item stays where it was"
-      }
+      },
+      "groupAll": "Group All Weapons",
+      "ungroupAll": "Ungroup All Weapons",
+      "showInfo": "Show Info",
+      "fillSlots": "Fill empty slots ({count})",
+      "snapshotRemove": "Remove snapshot",
+      "snapshotRemoveHint": "Turns it back into a normal state that stays in the history",
+      "snapshotRemoved": "Snapshot removed"
     },
     "browser": {
       "hullsTab": "Hulls & Fits",
@@ -329,12 +339,12 @@
       "empty": "Nothing found",
       "chargesFor": "Charges for {module}",
       "chargeModules": "Charge-capable modules",
-      "chargeHint": "Select a fitted module to see its charges, or search by name.",
+      "chargeHint": "Click ammo to load every module that takes it, or drag it onto one module (a weapon group loads together).",
       "filterSlot": "Showing modules for {slot}",
       "slotHint": "No modules fit this slot with the current filters.",
       "fitsRemaining": "Only show modules that fit remaining resources",
       "fitsTotal": "Show modules that fit total resources",
-      "showingFirst": "Showing first {count} modules",
+      "totalMark": "Σ",
       "fittedShipsOnly": "Only ships with saved fits"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "Command boosts",
       "environment": "Environment",
       "removeItem": "Remove bay item",
-      "moveItem": "Move bay item"
+      "moveItem": "Move bay item",
+      "removeCharge": "Remove charge",
+      "weaponGroups": "Weapon groups",
+      "fillSlots": "Fill empty slots"
     },
     "tooltip": {
       "chargeDps": "DPS with charge"
@@ -421,11 +434,7 @@
       "itemFailed": "Item lookup failed (HTTP {status})"
     },
     "character": {
-      "login": "Log in to see the fittings your characters have in game here.",
       "corpNote": "Personal fittings only: ESI does not offer corporation fittings.",
-      "needRead": "Reading this character's fittings is not authorized yet.",
-      "needWrite": "Saving and deleting need one more permission, requested only now.",
-      "needsLogin": "This character's login has expired.",
       "name": "Fitting name",
       "cancel": "Cancel",
       "content": "Loaded charges and active implants and boosters go into the cargo hold; module states, boosts and environments are not saved.",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "Optimize slot order",
-      "hint": "Puts modules that are not overheated and empty slots between the overheated ones, so neighbors take less heat damage. Modules only move within their rack and keep their charges and states. Higher priority modules are protected first.",
+      "hint": "Puts modules that are not overheated and empty slots between the overheated ones, so neighbors take less heat damage. Modules only move within their rack and keep their charges and states. Overheated modules are listed by priority: the ones at the top are protected first. Until you sort them, they are treated equally.",
       "nothing": "There are no modules to rearrange.",
       "emptySlot": "Empty slot",
       "module": "Module",
-      "overheat": "Overheat",
-      "priority": "Priority",
       "slot": "Slot",
       "burnout": "Estimated burnout",
-      "burnoutHint": "Estimates assume all checked modules overheat continuously, starting with no heat. In game, each damage roll is random.",
+      "burnoutHint": "Estimates assume all modules outside “Not overheated” overheat continuously, starting with no heat. In game, each damage roll is random. Weapon groups show the first weapon to burn out.",
       "current": "Current",
       "optimized": "Optimized",
       "same": "The current order is already the best.",
       "cold": "No module is set to overheat, so nothing needs to move.",
       "apply": "Apply",
       "applied": "Slot order updated. You can undo this.",
-      "level": {
-        "high": "High",
-        "normal": "Medium",
-        "low": "Low"
-      },
-      "loss": "Estimated burnout is {current} with the current slot order, {percent}% sooner than when optimized ({optimized})."
+      "loss": "Estimated burnout is {current} with the current slot order, {percent}% sooner than when optimized ({optimized}).",
+      "coldZone": "Not overheated",
+      "coldHint": "Modules dropped here count as not overheated",
+      "reset": "Reset to equal priority",
+      "drag": "Drag to reorder",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    },
+    "auth": {
+      "read": "Read the character's fittings saved in game and show them in the fitting list.",
+      "write": "Save fittings to the game or delete them from it."
+    },
+    "historyChanges": {
+      "ship": "Ship: {name}",
+      "move": "Moved {name}",
+      "mutation": "{name}: abyssal attributes changed",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "no charge",
+      "groups": "Weapon groups changed",
+      "conditions": "Command boosts or environment changed",
+      "more": "{count} more"
+    },
+    "skillImpact": {
+      "title": "Skills affecting this",
+      "percent": "Percentages compare the current level of each skill with level 0.",
+      "hint": "Temporary levels apply to the whole fit. They do not change your character’s skills and are not saved; they are lost when you close the tab or reload the page.",
+      "changed": "Temporarily changed skills",
+      "reset": "Reset",
+      "resetAll": "Reset all",
+      "none": "No skill affects this module.",
+      "level": "Level",
+      "chip": "Temporary skills: {count}",
+      "groups": {
+        "fitting": "Fitting requirements",
+        "capacitor": "Capacitor",
+        "damage": "Damage",
+        "rate": "Rate of fire and cycle time",
+        "range": "Range",
+        "precision": "Precision",
+        "heat": "Overheating",
+        "effect": "Module effect"
+      }
     }
   }
 }

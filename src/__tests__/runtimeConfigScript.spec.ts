@@ -283,6 +283,14 @@ describe.skipIf(!hasSh)('web 镜像的运行时配置脚本', { timeout: 30_000 
     }
   }, 60_000);
 
+  it('3D 预览只认 none，别的值忽略并提示', () => {
+    const box = sandbox();
+    box.run({ EVE_MODEL_PREVIEW: ' None ' });
+    expect(box.config()).toEqual({ modelPreview: 'none' });
+    const other = sandbox().run({ EVE_MODEL_PREVIEW: 'on' });
+    expect(other.stderr).toContain('EVE_MODEL_PREVIEW');
+  });
+
   it('首尾空白会被去掉', () => {
     const box = sandbox();
     box.run({ EVE_SSO_CLIENT_ID: '  spaced-id  ', EVE_STATUS_URL: ' https://s.example.org ' });

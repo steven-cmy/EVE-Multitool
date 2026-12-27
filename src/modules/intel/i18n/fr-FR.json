@@ -64,13 +64,22 @@
     "members": "Membres",
     "ceo": "PDG",
     "executor": "Corporation exécutrice",
+    "allianceSince": "Entrée dans l’alliance",
     "recentJoins": "Arrivées récentes",
     "joinsNote": "Uniquement les membres présents sur des killmails (vus ces {days} derniers jours et toujours membres).",
     "movesNote": "Historique d’alliance ESI d’abord, puis comparaison quotidienne des membres ; à défaut, estimation d’après la première ou dernière apparition sur les killmails.",
     "joinsSkipped": "Seuls les {limit} pilotes apparus le plus récemment ont été vérifiés ; {count} ne l’ont pas été.",
     "failedCount": "{count} requêtes ont échoué ; la liste peut être incomplète.",
-    "recentCorps": "Corporations arrivées récemment",
-    "recentLeft": "Corporations parties récemment",
+    "memberSection": "Membres",
+    "currentMembers": "Membres actuels",
+    "rosterNote": "Depuis EveWho, par ordre alphabétique. Le total peut différer du nombre de membres dans ESI.",
+    "rosterProgress": "{done} / {total} membres chargés",
+    "rosterMissing": "EveWho n’a aucune donnée sur cette corporation.",
+    "retry": "Réessayer",
+    "sortSize": "Par nombre de membres",
+    "sortName": "Par nom",
+    "sizeProgress": "Chargement du nombre de membres {done}/{total} ; le tri choisi s’appliquera ensuite.",
+    "sizeFailed": "Nombre de membres indisponible pour {count} corporations.",
     "none": "Aucune",
     "from": "Vient de {name}",
     "movedTo": "Parti vers {name}",
@@ -116,9 +125,7 @@
     "openZkill": "Voir sur zKillboard",
     "openInGame": "Ouvrir dans le jeu",
     "opened": "Ouvert dans le jeu",
-    "openNeedScope": "Ouvrir dans le jeu demande une autorisation de plus (esi-ui.open_window.v1), demandée seulement maintenant. Autorisez ci-dessous puis recliquez.",
     "open": {
-      "auth": "Le jeu a refusé la requête ({status}) : pas le droit d’ouvrir des fenêtres ou connexion expirée. Réautorisez ci-dessous.",
       "limited": "L’API du jeu est limitée ({status}). Réessayez dans un instant.",
       "unavailable": "L’API du jeu est indisponible ({status}). Réessayez plus tard.",
       "other": "Le jeu n’a pas accepté la requête ({status}) ; le personnage est peut-être hors ligne.",
@@ -144,6 +151,7 @@
     "paste": {
       "failed": "Le presse-papiers ne correspond à aucun personnage, corporation ou alliance, vérifiez-le et cherchez manuellement",
       "empty": "Le presse-papiers est vide"
-    }
+    },
+    "authReason": "Ouvrir dans le client du jeu la fenêtre d'information de ce personnage, de cette corporation ou de cette alliance."
   }
 }

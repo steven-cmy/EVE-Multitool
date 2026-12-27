@@ -39,7 +39,7 @@
       "title": "Threat Tier",
       "NaN": "-"
     },
-    "buyback_note": "Rampancy Data Dump is valued at the fixed system buyback price (unlimited; the buy order refreshes as soon as it is filled), so market depth and liquidity do not apply and no depth discount is used.",
+    "buyback_note": "@.official:{'official.rampancyDataDump'} is valued at the fixed system buyback price (unlimited; the buy order refreshes as soon as it is filled), so market depth and liquidity do not apply and no depth discount is used.",
     "buyback_price": "Buyback price per Data Dump",
     "shop": {
       "title": "Data Dump shop",

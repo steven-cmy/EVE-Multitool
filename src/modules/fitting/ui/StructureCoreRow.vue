@@ -10,7 +10,7 @@
       class="core-slot"
       :class="{ 'is-empty': !core.installed }"
       :aria-pressed="core.installed"
-      :title="t(core.installed ? 'fitting.structure.coreRemove' : 'fitting.structure.coreInstall')"
+      v-tip="t(core.installed ? 'fitting.structure.coreRemove' : 'fitting.structure.coreInstall')"
       @click="emit('toggle')"
     >
       <TypeImage v-if="core.installed" :typeid="core.typeID" class="core-icon" />
@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { useI18n } from 'vue-i18n';
 import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
 import TypeImage from '@/shared/type/TypeImage.vue';

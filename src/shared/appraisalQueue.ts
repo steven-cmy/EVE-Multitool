@@ -36,13 +36,17 @@ export function takePendingAppraisal(): PendingAppraisalItem[] {
   }
 }
 
-/** 把估价款目转成估价页 textarea 能解析的文本。 */
-export function appraisalLines(
-  items: PendingAppraisalItem[],
-): { raw: string; name: string; quantity: number }[] {
-  return items.map((item) => ({
-    raw: `${item.name} x${item.quantity}`,
-    name: item.name,
-    quantity: item.quantity,
-  }));
+/**
+ * 估价款目在估价页文本框里的一行。蓝图写成游戏里合同物品的格式（名称、数量、类型、分类、详情），
+ * 估价页从详情列认出副本、流程数和材料效率。
+ */
+export function appraisalLine({ name, quantity, copy, original }: PendingAppraisalItem): string {
+  const contract = (details: string) => [name, quantity, '', '', details].join('\t');
+  if (copy) {
+    const { runs = 1, me = 0, te = 0 } = copy;
+    return contract(
+      `BLUEPRINT COPY - Runs: ${runs} - Material Level: ${me} - Productivity Level: ${te}`,
+    );
+  }
+  return original ? contract('ORIGINAL BLUEPRINT') : `${name} x${quantity}`;
 }

@@ -167,6 +167,8 @@ describe('合同计入统计', () => {
       '/src/modules/appraisal/domain/row.ts',
       '/src/modules/appraisal/ui/AppraisalView.vue',
       '/src/modules/industry/store/usePlan.ts',
+      // 只看公开合同里有没有蓝图的原版和拷贝，不用价格
+      '/src/modules/items/ui/useBlueprintKinds.ts',
       '/src/modules/market/domain/contractList.ts',
       '/src/modules/market/domain/contractOrders.ts',
       '/src/modules/market/ui/MarketOrderList.vue',

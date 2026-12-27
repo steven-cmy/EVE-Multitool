@@ -127,7 +127,7 @@
       "explosive": "Explosivo",
       "custom": "Personalizado",
       "reactive": "El blindaje reactivo se adapta",
-      "reactiveHint": "Solo cambia las resistencias si hay un Endurecedor de blindaje reactivo equipado.",
+      "reactiveHint": "Solo cambia las resistencias si hay un @.official:{'official.reactiveArmorHardener'} equipado.",
       "noSideEffects": "Sin efectos secundarios",
       "single": "Daño único",
       "npcMenu": "Facciones PNJ",
@@ -139,22 +139,22 @@
         "missile": "Misil"
       },
       "npc": {
-        "angel": "Angel Cartel",
-        "bloodRaiders": "Blood Raiders",
-        "guristas": "Guristas Pirates",
-        "sansha": "Sansha's Nation",
-        "serpentis": "Serpentis",
-        "rogueDrones": "Rogue Drones",
-        "triglavian": "Triglavian Collective",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "Drifters",
         "sleepers": "Sleepers",
-        "mordu": "Mordu's Legion",
-        "thukker": "Thukker Tribe",
-        "amarr": "Amarr Empire",
-        "caldari": "Caldari State",
-        "gallente": "Gallente Federation",
-        "minmatar": "Minmatar Republic",
-        "khanid": "Khanid Kingdom",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "Reparación",
       "depletes": "Se agota en",
       "activeSuffix": "activos",
-      "noRepair": "Sin reparación"
+      "noRepair": "Sin reparación",
+      "toggleEhp": "Haz clic para cambiar entre HP y EHP",
+      "toggleMass": "Haz clic para cambiar entre t y kg"
     },
     "drones": "Drones",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshotName": "Nombre de la instantánea",
       "maxTabs": "Máximo 8 pestañas de equipamiento",
       "snapshotSaved": "Instantánea guardada",
+      "noSuchSlot": "La nave no tiene esta ranura (falta un subsistema), no se calcula",
       "invalidAbyssal": "No válido: módulo abisal sin atributos mutados, no se calcula",
       "clipboardEmpty": "El portapapeles está vacío",
       "noTabs": "Ningún equipamiento abierto",
@@ -232,7 +235,6 @@
       "droneAdded": "{name} añadido a la bodega de drones",
       "cannotFit": "Este objeto no se puede equipar en una ranura",
       "noFreeSlot": "No hay ranuras libres en {slot}",
-      "pickModuleFirst": "Haz clic primero en un módulo equipado y luego elige su munición",
       "removeCharge": "Quitar munición",
       "chooseCharge": "Elegir munición…",
       "unfit": "Desequipar",
@@ -251,6 +253,7 @@
       "similar": "Similares",
       "similarOther": "Otros",
       "listView": "Lista",
+      "model3d": "Mostrar el modelo 3D dentro del anillo",
       "ringView": "Anillo",
       "repairShield": "Escudo",
       "repairArmor": "Blindaje",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "Esta munición ya está cargada; se queda en su sitio",
         "coreInstalled": "El núcleo cuántico ya está instalado",
         "failed": "No se pudieron leer los datos; el objeto se queda en su sitio"
-      }
+      },
+      "groupAll": "Agrupar todas las armas",
+      "ungroupAll": "Desagrupar todas las armas",
+      "showInfo": "Mostrar información",
+      "fillSlots": "Rellenar ranuras vacías ({count})",
+      "snapshotRemove": "Quitar instantánea",
+      "snapshotRemoveHint": "Vuelve a ser un estado normal y sigue en el historial",
+      "snapshotRemoved": "Instantánea quitada"
     },
     "browser": {
       "hullsTab": "Naves y equipamientos",
@@ -329,12 +339,12 @@
       "empty": "No se encontró nada",
       "chargesFor": "Munición para {module}",
       "chargeModules": "Módulos con munición",
-      "chargeHint": "Selecciona un módulo equipado para ver su munición o busca por nombre.",
+      "chargeHint": "Haz clic en la munición para cargar todos los módulos compatibles, o arrástrala a uno (un grupo de armas se carga entero).",
       "filterSlot": "Módulos para {slot}",
       "slotHint": "Ningún módulo cabe en esta ranura con los filtros actuales.",
       "fitsRemaining": "Mostrar solo módulos que caben en los recursos restantes",
       "fitsTotal": "Mostrar módulos que caben en los recursos totales",
-      "showingFirst": "Mostrando los primeros {count} módulos",
+      "totalMark": "Σ",
       "fittedShipsOnly": "Solo naves con equipamientos guardados"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "Bonificaciones de mando",
       "environment": "Entorno",
       "removeItem": "Quitar objeto de la bodega",
-      "moveItem": "Mover objeto de la bodega"
+      "moveItem": "Mover objeto de la bodega",
+      "removeCharge": "Quitar munición",
+      "weaponGroups": "Grupos de armas",
+      "fillSlots": "Rellenar ranuras"
     },
     "tooltip": {
       "chargeDps": "DPS con munición"
@@ -421,11 +434,7 @@
       "itemFailed": "Error al consultar el objeto (HTTP {status})"
     },
     "character": {
-      "login": "Inicia sesión para ver aquí los equipamientos que tus personajes tienen en el juego.",
       "corpNote": "Solo equipamientos personales: ESI no ofrece los de corporación.",
-      "needRead": "Aún no se ha autorizado leer los equipamientos de este personaje.",
-      "needWrite": "Guardar y eliminar necesitan un permiso más, que se pide solo ahora.",
-      "needsLogin": "La sesión de este personaje ha caducado.",
       "name": "Nombre del equipamiento",
       "cancel": "Cancelar",
       "content": "La munición cargada y los implantes y potenciadores activos van a la bodega; el estado de los módulos, las bonificaciones externas y el entorno no se guardan.",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "Optimizar el orden de las ranuras",
-      "hint": "Coloca los módulos que no se sobrecalientan y las ranuras vacías entre los que sí, para que los módulos vecinos reciban menos daño por calor. Los módulos solo se mueven dentro de su fila y conservan la munición y el estado. Se protegen primero los de mayor prioridad.",
+      "hint": "Coloca los módulos que no se sobrecalientan y las ranuras vacías entre los que sí, para que los módulos vecinos reciban menos daño por calor. Los módulos solo se mueven dentro de su fila y conservan la munición y el estado. Los módulos sobrecalentados aparecen por prioridad: los de arriba se protegen primero. Mientras no los ordenes, se tratan por igual.",
       "nothing": "No hay módulos que reordenar.",
       "emptySlot": "Ranura vacía",
       "module": "Módulo",
-      "overheat": "Sobrecalentar",
-      "priority": "Prioridad",
       "slot": "Ranura",
       "burnout": "Tiempo estimado hasta quemarse",
-      "burnoutHint": "La estimación supone que todos los módulos marcados se sobrecalientan sin parar, empezando sin calor. En el juego, cada tirada de daño es aleatoria.",
+      "burnoutHint": "La estimación supone que todos los módulos fuera de «Sin sobrecalentar» se sobrecalientan sin parar, empezando sin calor. En el juego, cada tirada de daño es aleatoria. En los grupos de armas se muestra la primera que se quema.",
       "current": "Actual",
       "optimized": "Optimizado",
       "same": "El orden actual ya es el mejor.",
-      "cold": "Ningún módulo está marcado para sobrecalentarse, así que no hay que mover nada.",
+      "cold": "Ningún módulo se va a sobrecalentar, así que no hay que mover nada.",
       "apply": "Aplicar",
       "applied": "Orden de las ranuras actualizado. Se puede deshacer.",
-      "level": {
-        "high": "Alta",
-        "normal": "Media",
-        "low": "Baja"
-      },
-      "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized})."
+      "loss": "Con el orden actual de las ranuras se quema en unos {current}, un {percent}% antes que con el orden optimizado ({optimized}).",
+      "coldZone": "Sin sobrecalentar",
+      "coldHint": "Los módulos que sueltes aquí cuentan como no sobrecalentados",
+      "reset": "Restablecer la misma prioridad",
+      "drag": "Arrastra para ordenar",
+      "moveUp": "Subir",
+      "moveDown": "Bajar"
+    },
+    "auth": {
+      "read": "Leer los equipamientos que el personaje tiene guardados en el juego y mostrarlos en la lista.",
+      "write": "Guardar equipamientos en el juego o eliminarlos de él."
+    },
+    "historyChanges": {
+      "ship": "Nave: {name}",
+      "move": "{name} cambiado de ranura",
+      "mutation": "{name}: atributos abisales modificados",
+      "inBay": "{change} ({bay})",
+      "changed": "{name}: {from} → {to}",
+      "noCharge": "sin munición",
+      "groups": "Grupos de armas modificados",
+      "conditions": "Bonificaciones de mando o entorno modificados",
+      "more": "{count} más"
+    },
+    "skillImpact": {
+      "title": "Habilidades que influyen",
+      "percent": "Los porcentajes comparan el nivel actual de cada habilidad con el nivel 0.",
+      "hint": "Los niveles temporales se aplican a todo el ajuste. No cambian las habilidades del personaje ni se guardan; se pierden al cerrar la pestaña o recargar la página.",
+      "changed": "Habilidades cambiadas temporalmente",
+      "reset": "Restablecer",
+      "resetAll": "Restablecer todo",
+      "none": "Ninguna habilidad influye en este módulo.",
+      "level": "Nivel",
+      "chip": "Habilidades temporales: {count}",
+      "groups": {
+        "fitting": "Requisitos de ajuste",
+        "capacitor": "Condensador",
+        "damage": "Daño",
+        "rate": "Cadencia de tiro y duración del ciclo",
+        "range": "Alcance",
+        "precision": "Precisión",
+        "heat": "Sobrecalentamiento",
+        "effect": "Efecto del módulo"
+      }
     }
   }
 }

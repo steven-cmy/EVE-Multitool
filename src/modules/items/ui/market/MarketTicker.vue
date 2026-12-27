@@ -27,7 +27,7 @@ const i18n = useI18n();
 const market = useMarketPageStore();
 const quickbar = useQuickbarStore();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 /** 已取到价格的物品；取到一个显示一个，刷新时先留着旧价格 */
 const loaded = ref(new Map<number, Entry>());

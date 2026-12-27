@@ -11,7 +11,12 @@ import { useFitHistory, type FitHistoryEntry } from '@/modules/fitting/ui/useFit
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import type { FitViolation } from '@/modules/fitting/domain/engine/compute';
 import { type LaunchLimits } from '@/modules/fitting/domain/launch';
-import { type SdeTypeDogma, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
+import {
+  searchRowName,
+  type SdeTypeDogma,
+  type FittingIndexRow,
+  type SdeSearchRow,
+} from '@/core/sde';
 import {
   type RackKind,
   ABYSSAL_META_GROUP,
@@ -19,8 +24,12 @@ import {
   droneStacks,
   fighterStacks,
 } from '@/modules/fitting/domain/model';
+import type { FitChange } from '@/modules/fitting/domain/fitChanges';
 import { isStructureCategory } from '@/modules/fitting/domain/shipFilter';
 import { type BrowserTab } from '@/modules/fitting/ui/ModuleBrowser.vue';
+
+/** 历史提示里最多列几项变化 */
+const MAX_CHANGE_LINES = 10;
 
 /** 标签页对应的游戏内装配（从角色装配打开，或已保存到角色） */
 export interface EsiFitLink {
@@ -61,7 +70,9 @@ export function useFitBase() {
   const route = useRoute();
   const conditions = useConditions();
   const reactiveAdapt = conditions.reactiveAdapt;
-  const lang = computed(() => langStore.getShortLocale() ?? 'en');
+  /** 官方名称用的语言；数字、说明文字用 uiLang */
+  const lang = computed(() => langStore.getNameLang());
+  const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
   const fit = ref<EsfFit>({ ship: { type_id: EMPTY_SHIP }, items: [] } as EsfFit);
   const history = useFitHistory(fit.value);
@@ -81,10 +92,34 @@ export function useFitBase() {
   const shipDogma = ref<SdeTypeDogma>();
   const shipCapacity = ref(0);
   const selected = ref<{ kind: RackKind; index: number }[]>([]);
-  const primarySelected = computed(() => selected.value[selected.value.length - 1]);
+  /** 点了空槽后，下一件装备装到这里；`selected` 只是菜单操作的对象，界面上没有选中状态 */
+  const targetSlot = ref<{ kind: RackKind; index: number }>();
+  const primarySelected = computed(() => targetSlot.value);
   const selectedDogma = ref<SdeTypeDogma>();
   const requestedTab = ref<BrowserTab>();
   const slotFilter = ref<RackKind>();
+  /**
+   * 临时改过等级的技能，按标签页分开。只留在内存里：不写进装配、历史和保存的数据，
+   * 也不动角色和技能设置。
+   */
+  const tempSkillsByTab = ref<Record<string, Record<number, number>>>({});
+  const tempSkills = computed(() => tempSkillsByTab.value[activeTabId.value ?? ''] ?? {});
+  /** 计算实际用的技能等级 */
+  const skills = computed(() => ({ ...skillStore.skills, ...tempSkills.value }));
+  const setTempSkills = (next: Record<number, number>) => {
+    tempSkillsByTab.value = { ...tempSkillsByTab.value, [activeTabId.value ?? '']: next };
+  };
+  /** 临时改一个技能；改回原来的等级就是还原 */
+  const setTempSkill = (typeID: number, level: number) => {
+    const next = { ...tempSkills.value };
+    if (level === (skillStore.skills[typeID] ?? 0)) {
+      delete next[typeID];
+    } else {
+      next[typeID] = level;
+    }
+    setTempSkills(next);
+  };
+  const resetTempSkills = () => setTempSkills({});
   const showHistory = ref(false);
   const showSnapshot = ref(false);
   const snapshotName = ref('');
@@ -161,11 +196,7 @@ export function useFitBase() {
     if (!row) {
       return String(typeID);
     }
-    return (
-      row[5]?.[lang.value] ||
-      (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
-      String(typeID)
-    );
+    return searchRowName(row, lang.value) || String(typeID);
   };
 
   const englishName = (typeID: number): string => searchRows.get(typeID)?.[1] || String(typeID);
@@ -211,9 +242,50 @@ export function useFitBase() {
 
   /* ---------- 历史记录的名称 ---------- */
   /** 历史里存的是固定的英文动作名，显示时翻译；手动快照是用户起的名字，原样显示 */
-  const historyLabel = (entry: { label: string; snapshot?: boolean }): string => {
+  const historyLabel = (entry: Pick<FitHistoryEntry, 'label' | 'snapshot' | 'name'>): string => {
+    if (entry.snapshot && entry.name) {
+      return entry.name;
+    }
     const key = `fitting.historyLabels.${entry.label.replace(/ (\w)/g, (_, letter: string) => letter.toUpperCase())}`;
     return !entry.snapshot && i18n.te(key) ? i18n.t(key) : entry.label;
+  };
+
+  /** 这一步具体改了什么，一项一行 */
+  const changeLines = (changes: FitChange[] = []): string[] => {
+    const text = (key: string, values: Record<string, unknown> = {}) =>
+      i18n.t(`fitting.historyChanges.${key}`, values);
+    const lines = changes.map((change): string => {
+      if (change.kind === 'groups' || change.kind === 'conditions') {
+        return text(change.kind);
+      }
+      const times = 'count' in change && change.count > 1 ? ` ×${change.count}` : '';
+      const name = typeName(change.typeID) + times;
+      switch (change.kind) {
+        case 'add':
+        case 'remove': {
+          const line = `${change.kind === 'add' ? '+' : '−'} ${name}`;
+          return change.bay
+            ? text('inBay', { change: line, bay: i18n.t(`fitting.window.dock.${change.bay}`) })
+            : line;
+        }
+        case 'charge': {
+          const charge = (typeID?: number) => (typeID ? typeName(typeID) : text('noCharge'));
+          return text('changed', { name, from: charge(change.from), to: charge(change.to) });
+        }
+        case 'state': {
+          const state = (value: string) => i18n.t(`fitting.editor.state.${value}`);
+          return text('changed', { name, from: state(change.from), to: state(change.to) });
+        }
+        default:
+          return text(change.kind, { name });
+      }
+    });
+    return lines.length > MAX_CHANGE_LINES
+      ? [
+          ...lines.slice(0, MAX_CHANGE_LINES),
+          text('more', { count: lines.length - MAX_CHANGE_LINES }),
+        ]
+      : lines;
   };
 
   /* ---------- 校验提示 ---------- */
@@ -228,6 +300,10 @@ export function useFitBase() {
     EMPTY_SHIP,
     i18n,
     skillStore,
+    skills,
+    tempSkills,
+    setTempSkill,
+    resetTempSkills,
     fittingStore,
     marketStore,
     router,
@@ -235,6 +311,7 @@ export function useFitBase() {
     conditions,
     reactiveAdapt,
     lang,
+    uiLang,
     fit,
     history,
     tabs,
@@ -252,6 +329,7 @@ export function useFitBase() {
     shipCapacity,
     selected,
     primarySelected,
+    targetSlot,
     selectedDogma,
     requestedTab,
     slotFilter,
@@ -293,6 +371,7 @@ export function useFitBase() {
     boosterSideEffects,
     flash,
     historyLabel,
+    changeLines,
     violationText,
   };
 }

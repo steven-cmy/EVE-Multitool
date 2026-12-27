@@ -1,3 +1,4 @@
+import { canvasFont } from './mapFont';
 /**
  * 2D 星图放大后的显示方式，和游戏里一样：星系从小点变成同样大小的圆，圆里写数值，
  * 选中的变成菱形，跨星域的连线在星系旁边加箭头。圆由 WebGL 画，数字、菱形和箭头画在这一层。
@@ -92,7 +93,7 @@ export class DiscLayer {
     for (const disc of chosen ? [...discs, chosen] : discs) {
       if (!disc.text) continue;
       const size = FONT_SIZE[disc.text.length] ?? 8;
-      context.font = `600 ${size}px system-ui, sans-serif`;
+      context.font = canvasFont(`600 ${size}px`);
       context.fillStyle = disc.dark ? '#fff' : '#111';
       context.fillText(disc.text, disc.x, disc.y + 0.5);
     }

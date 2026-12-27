@@ -1,6 +1,6 @@
 import { usePriceBasis } from '@/shared/market/usePriceBasis';
 import { makeBasis, basisPrice } from '@/shared/market/priceBasis';
-import { readPriceMethod } from '@/shared/market/priceMethod';
+import { DEFAULT_PRICE_METHOD } from '@/shared/market/priceMethod';
 import { shallowRef, computed, ref, watch, onBeforeUnmount, reactive } from 'vue';
 import {
   type MarketStats,
@@ -21,7 +21,7 @@ export type FitPricingDeps = Pick<
 export function useFitPricing(deps: FitPricingDeps) {
   const { typeName, hasShip, fit, marketStore, flash, i18n } = deps;
   /** 估价口径；首次使用时沿用原来的取价方式（卖单） */
-  const priceBasis = usePriceBasis('fitting-price-basis', makeBasis('sell', readPriceMethod()));
+  const priceBasis = usePriceBasis('fitting-price-basis', makeBasis('sell', DEFAULT_PRICE_METHOD));
 
   /** 最近一次取到的原始价格；切换取价方式时只重算，不再请求 */
   const priceData = shallowRef<{

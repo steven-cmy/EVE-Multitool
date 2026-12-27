@@ -184,6 +184,7 @@ import { computed, ref } from 'vue';
 import type { SelectOption } from 'naive-ui';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { filterByName } from '@/shared/names/filterByName';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import {
@@ -269,6 +270,7 @@ const option = (typeID: number): SelectOption => ({ value: typeID, label: nameOf
 /** 界面语言和英文名都能搜；分组标题没有数字值，不参与匹配 */
 const matches = (pattern: string, item: SelectOption): boolean => {
   if (typeof item.value !== 'number') return false;
+  if (filterByName(pattern, item)) return true;
   const text = `${String(item.label)} ${rowOf(item.value)?.[1] ?? ''}`.toLowerCase();
   return text.includes(pattern.trim().toLowerCase());
 };

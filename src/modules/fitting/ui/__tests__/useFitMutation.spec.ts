@@ -57,6 +57,7 @@ const setup = async (items: unknown[], free = 3) => {
     flash: vi.fn(),
     i18n: { t: (key: string) => key },
     lang: computed(() => 'en'),
+    uiLang: computed(() => 'en'),
     hasShip: computed(() => fit.value.ship.type_id > 0),
     selected: ref([]),
     primarySelected: ref<{ kind: string; index: number }>(),

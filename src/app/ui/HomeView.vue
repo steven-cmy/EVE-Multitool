@@ -64,7 +64,7 @@ const recent = recentTools();
       :to="{ name: tool.route }"
       class="recent-link"
     >
-      <ToolIcon :icon="tool.icon" :size="20" />
+      <ToolIcon :icon="tool.icon" :size="24" />
       {{ i18n.t(tool.card.title) }}
     </RouterLink>
   </nav>
@@ -87,7 +87,7 @@ const recent = recentTools();
             :to="{ name: tool.route }"
             class="data-row tool"
           >
-            <ToolIcon :icon="tool.icon" :size="40" />
+            <ToolIcon :icon="tool.icon" :size="48" />
             <span class="data-row-main">
               <span class="data-row-name">{{ i18n.t(tool.card.title) }}</span>
               <span class="tool-desc">{{ i18n.t(tool.card.desc) }}</span>
@@ -109,7 +109,7 @@ const recent = recentTools();
           target="_blank"
           rel="noopener noreferrer"
         >
-          <ToolIcon :icon="link.icon" :size="40" />
+          <ToolIcon :icon="link.icon" :size="48" />
           <span class="data-row-main">
             <span class="data-row-name">
               {{ i18n.t(link.card.title) }}

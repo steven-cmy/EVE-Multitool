@@ -1,4 +1,5 @@
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
+import { normalizeGroups } from '@/modules/fitting/domain/weaponGroups';
 import { fitsEqual, normalizeBays } from '@/modules/fitting/domain/model';
 import { scenarioOf, withScenario } from '@/modules/fitting/domain/scenario';
 import { useFitTabs } from '@/modules/fitting/ui/useFitTabs';
@@ -57,7 +58,7 @@ export function useFitEdit(deps: FitEditDeps) {
     label = 'edit',
     options: { recordHistory?: boolean; recalculate?: boolean } = {},
   ) => {
-    const next = mutate(fit.value);
+    const next = normalizeGroups(mutate(fit.value));
     if (fitsEqual(next, fit.value)) {
       return;
     }
@@ -110,6 +111,12 @@ export function useFitEdit(deps: FitEditDeps) {
     flash(i18n.t('fitting.window.snapshotSaved'));
   };
 
+  const removeSnapshot = (index: number) => {
+    history.removeSnapshot(index);
+    persistTabs();
+    flash(i18n.t('fitting.window.snapshotRemoved'));
+  };
+
   /** 有选中文字时 Ctrl+C 要留给浏览器复制 */
   const hasTextSelection = (): boolean => (window.getSelection()?.toString() ?? '') !== '';
   return {
@@ -120,6 +127,7 @@ export function useFitEdit(deps: FitEditDeps) {
     jumpHistory,
     openSnapshot,
     saveSnapshot,
+    removeSnapshot,
     hasTextSelection,
   };
 }

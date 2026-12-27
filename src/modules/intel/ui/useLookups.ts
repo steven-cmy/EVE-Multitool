@@ -3,6 +3,7 @@ import type { ZkillStats } from '@/core/capabilities/kills/zkill';
 import type { BattleKillmail } from '@/core/capabilities/kills/types';
 import { resolveEntityNames } from '@/core/esi/entityNames';
 import { getSystemRow, systemRowName, type SdeSystemSearchRow } from '@/core/industry';
+import { npcEntityName } from '@/core/sde/npcNames';
 import { listRegions, pickLocale, type SdeRegion } from '@/core/sde';
 import {
   killsCoverage,
@@ -96,7 +97,8 @@ export function useLookups(lang: Ref<string>, stats: Ref<Block<ZkillStats>>) {
   const regionOf = (system: number) => systems.value.get(system)?.[3];
   const securityOf = (system: number) => systems.value.get(system)?.[4];
 
-  const nameOf = (entity: number) => names.value.get(entity) ?? String(entity);
+  const nameOf = (entity: number) =>
+    npcEntityName(entity, lang.value) ?? names.value.get(entity) ?? String(entity);
   const systemName = (system: number) => {
     const row = systems.value.get(system);
     return row ? systemRowName(row, lang.value) : String(system);

@@ -50,6 +50,7 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     npcStations: () => lines(1, () => ({ stationID: 60000001, solarSystemID: 30000001, orbitID: 40000001 })),
     stationOperations: () => lines(1, () => ({ operationID: 1, services: [5] })),
     npcCorporations: () => lines(1, () => ({ corporationID: 1000001, factionID: 500024 })),
+    metaGroups: () => lines(1, () => ({ metaGroupID: 1, name: { en: 'Tech I' } })),
     npcCharacters: () =>
       lines(1, () => ({ characterID: 3000001, corporationID: 1000001, locationID: 60000001, agent: { agentTypeID: 2, level: 1 } })),
     agentsInSpace: () => lines(1, () => ({ agentID: 3000002, solarSystemID: 30000001 })),
@@ -57,6 +58,11 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
     mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),
     mapRegions: () => lines(1, () => ({ regionID: 10000001 })),
+    graphics: () => lines(1, () => ({ graphicID: 1, sofHullName: 'h', sofFactionName: 'f', sofRaceName: 'r' })),
+    skins: () => lines(1, () => ({ skinID: 1, skinMaterialID: 1, types: [1], visibleTranquility: true })),
+    skinLicenses: () => lines(1, () => ({ licenseTypeID: 2, skinID: 1 })),
+    skinMaterials: () => lines(1, () => ({ skinMaterialID: 1, materialSetID: 1, displayName: { en: 'S' } })),
+    graphicMaterialSets: () => lines(1, () => ({ materialSetID: 1, sofFactionName: 'f' })),
     dynamicItemAttributes: () => lines(1, () => ({ typeID: 1, inputOutputMapping: [] })),
     races: () => lines(1, () => ({ raceID: 1, name: { en: 'Caldari' }, skills: {} })),
     blueprints: () =>

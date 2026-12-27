@@ -161,6 +161,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/intel/corporation/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 军团现在的成员（角色 ID 和名称），来自 EveWho，按名称排列，每页 500 人。
+         *     每页缓存一小时；EveWho 暂时取不到而有旧缓存时照常返回并带 `stale: true`，没有缓存才回 502。
+         */
+        get: operations["corporation_members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/intel/corporation/{id}/moves": {
         parameters: {
             query?: never;
@@ -695,6 +715,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/models/files/{folder}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 客户端里的一个文件，内容和 CCP 资源服务器上的一样。下载路径取自 `/v1/models/folder`，后面加 `.bin`：
+         *     Cloudflare 按扩展名决定缓存哪些文件，`.bin` 在默认名单里，不用另外加规则。
+         */
+        get: operations["file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/models/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一个目录里有哪些文件：文件名 → [下载路径, 压缩后多少字节]。没有这个目录、或预览用不到时是空的。 */
+        get: operations["folder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/relay/rooms": {
         parameters: {
             query?: never;
@@ -861,6 +918,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/warzone/advantage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 势力战争双方在每个参战星系的优势值。 */
+        get: operations["advantage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/warzone/insurgency": {
         parameters: {
             query?: never;
@@ -928,6 +1002,15 @@ export interface components {
             /** Format: int64 */
             uptimeSeconds: number;
             version: string;
+        };
+        Advantages: {
+            /**
+             * Format: int64
+             * @description 从官网取到这份数据的时间，秒级时间戳
+             */
+            fetchedAt: number;
+            /** @description 所有参战的星系 */
+            systems: components["schemas"]["SystemAdvantage"][];
         };
         AllianceChange: {
             /** Format: int64 */
@@ -1179,6 +1262,14 @@ export interface components {
             /** Format: int64 */
             systemId: number;
         };
+        CorpMember: {
+            /**
+             * Format: int64
+             * @description 角色 ID
+             */
+            id: number;
+            name: string;
+        };
         CorpMove: {
             /** @description 离开的时间；仍在本军团的没有 */
             end?: string | null;
@@ -1204,6 +1295,34 @@ export interface components {
             source: string;
             /** @description 上游暂时取不到，这是过期的缓存 */
             stale?: boolean;
+        };
+        CorpRoster: {
+            /**
+             * Format: int64
+             * @description 取自 EveWho 的时间（秒）
+             */
+            fetchedAt: number;
+            /** @description 这一页的成员，按名称排列，最多 500 个 */
+            members: components["schemas"]["CorpMember"][];
+            /**
+             * Format: int32
+             * @description 第几页，从 1 开始
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @description 一共几页
+             */
+            pages: number;
+            /** @description 固定为 `evewho` */
+            source: string;
+            /** @description 上游暂时取不到，这是过期的缓存 */
+            stale?: boolean;
+            /**
+             * Format: int32
+             * @description EveWho 名单里的总人数
+             */
+            total: number;
         };
         CreatedRoom: {
             /** @description 8 位房间码（A–Z、2–7），队员凭它加入 */
@@ -1239,6 +1358,15 @@ export interface components {
             volume_remain: number;
             /** Format: int64 */
             volume_total: number;
+        };
+        FactionAdvantage: {
+            /** Format: int64 */
+            factionId: number;
+            /**
+             * Format: int32
+             * @description 0 到 100
+             */
+            total: number;
         };
         FactionWarfare: {
             /** @description 两份数据里较旧那份的取得时间 */
@@ -2016,6 +2144,12 @@ export interface components {
                 [key: string]: string;
             };
         };
+        SystemAdvantage: {
+            /** @description 没有列出的势力是 0；海盗势力也可能在里面 */
+            factions: components["schemas"]["FactionAdvantage"][];
+            /** Format: int64 */
+            systemId: number;
+        };
         /** @description 一个星系近期的疑似投送。 */
         SystemDrops: {
             /** @description 几次；同一星系相隔不到 15 分钟的击杀算一次 */
@@ -2477,6 +2611,60 @@ export interface operations {
                 content?: never;
             };
             /** @description 第一次打开时 ESI 暂时取不到名单 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    corporation_members: {
+        parameters: {
+            query?: {
+                /** @description 第几页，从 1 开始，默认 1，最大 100 */
+                page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description 军团 id */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成员名单的一页 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorpRoster"];
+                };
+            };
+            /** @description 参数不对 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description EveWho 没有这个军团 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description EveWho 取不到，也没有缓存 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 后端没有启用这个来源 */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3470,6 +3658,82 @@ export interface operations {
             };
         };
     };
+    file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 下载路径的前两位目录 */
+                folder: string;
+                /** @description 下载路径里的文件名加 `.bin` */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 文件内容，多数带 `Content-Encoding: gzip` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": number[];
+                };
+            };
+            /** @description 不在预览用得到的文件里 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 一分钟内要下载的新文件太多 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 从 CCP 下载失败 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 客户端里的目录，如 `res:/dx9/model/ship/minmatar/frigate/mf4`，不分大小写 */
+                path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 文件名 → [下载路径, 压缩后多少字节] */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description 读不到客户端资源清单 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     create_room: {
         parameters: {
             query?: never;
@@ -3813,6 +4077,33 @@ export interface operations {
             };
             /** @description 没有这个 id、已过期或已被清除 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    advantage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 最近一次取到的数据，时间见 fetchedAt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Advantages"];
+                };
+            };
+            /** @description 还没有取到过 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

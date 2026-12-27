@@ -1,14 +1,19 @@
 <template>
   <div class="slot-list">
     <section v-for="rack in racks" :key="rack.kind" class="slot-rack">
-      <h3>{{ rack.title }} <span class="slot-rack-count">{{ rack.fitted }}/{{ rack.slots.length }}</span></h3>
+      <h3>
+        {{ rack.title }} <span class="slot-rack-count">{{ rack.fitted }}/{{ rack.total }}</span>
+      </h3>
       <button
         v-for="slot in rack.slots"
         :key="`${rack.kind}-${slot.index}`"
         type="button"
         class="slot-row"
-        :class="[`is-${slot.item ? slot.item.state : 'empty'}`, { 'is-invalid': slot.invalid }]"
-        :title="slot.invalid ? invalidLabel : undefined"
+        :class="[
+          `is-${slot.item ? slot.item.state : 'empty'}`,
+          { 'is-invalid': slot.invalid, 'is-over': slot.over },
+        ]"
+        v-tip="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
         @click="emit('select', rack.kind, slot.index, $event)"
       >
         <span class="slot-box">
@@ -31,7 +36,7 @@
         <span
           v-if="heatLoss?.[`${rack.kind}-${slot.index}`]"
           class="slot-heat num"
-          :title="heatLoss[`${rack.kind}-${slot.index}`]!.title"
+          v-tip="heatLoss[`${rack.kind}-${slot.index}`]!.title"
           >{{ heatLoss[`${rack.kind}-${slot.index}`]!.text }}</span
         >
         <span v-if="slot.item" class="slot-state">{{ stateLabels[slot.item.state] }}</span>
@@ -41,15 +46,19 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed } from 'vue';
 import type { Fit, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
 import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
-import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
+import { itemAt, slotIndexes, type RackKind } from '@/modules/fitting/domain/model';
 
 const props = defineProps<{
   fit: Fit;
   counts: Record<RackKind, number>;
+  /** 装着装备但船上没有的槽位（键 `${kind}-${index}`） */
+  over?: Set<string>;
+  overLabel?: string;
   names: Map<number, string>;
   titles: Record<RackKind, string>;
   emptyLabels: Record<RackKind, string>;
@@ -75,14 +84,17 @@ const iconUrl = (typeID: number): string => {
 };
 
 const racks = computed(() =>
-  ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
-    const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
+  ORDER.map((kind) => {
+    const slots = slotIndexes(kind, props.counts[kind], props.over).map((index) => {
       const item = itemAt(props.fit, kind, index);
       return {
         index,
         item,
+        over: props.over?.has(`${kind}-${index}`) ?? false,
         invalid: Boolean(item) && (props.invalid?.has(`${kind}-${index}`) ?? false),
-        name: item ? (props.names.get(item.type_id) ?? String(item.type_id)) : props.emptyLabels[kind],
+        name: item
+          ? (props.names.get(item.type_id) ?? String(item.type_id))
+          : props.emptyLabels[kind],
       };
     });
     return {
@@ -90,8 +102,9 @@ const racks = computed(() =>
       title: props.titles[kind],
       slots,
       fitted: slots.filter((slot) => slot.item).length,
+      total: props.counts[kind],
     };
-  }),
+  }).filter((rack) => rack.slots.length > 0),
 );
 </script>
 
@@ -155,6 +168,20 @@ const racks = computed(() =>
 
 .slot-row.is-overload {
   border-left-color: #ee5a4f;
+}
+
+/* 船上没有的槽位里的装备：和圆环一样染成暗红 */
+.slot-row.is-over {
+  border-left-color: #8a2a22;
+}
+
+.slot-row.is-over .slot-box img {
+  opacity: 0.8;
+  filter: grayscale(1) brightness(0.5) sepia(1) hue-rotate(-45deg) saturate(6);
+}
+
+.slot-row.is-over .slot-name {
+  color: #d0695f;
 }
 
 .slot-row.is-invalid {

@@ -1,3 +1,4 @@
+import { metaGroupRank } from '@/core/sde/metaGroups';
 import { ABYSSAL_META_GROUP } from './model';
 
 /** 右键菜单里候选物品的排序信息 */
@@ -8,14 +9,6 @@ export interface MetaEntry {
   meta: number;
   name: string;
 }
-
-/** metaGroup 的固定顺序：T1、T2、势力、剧情、死亡空间、官员；其余按 id 排在后面 */
-const GROUP_ORDER = [1, 2, 4, 3, 6, 5];
-
-export const metaGroupRank = (metaGroup: number): number => {
-  const index = GROUP_ORDER.indexOf(metaGroup);
-  return index < 0 ? GROUP_ORDER.length + metaGroup : index;
-};
 
 /** 深渊装备没有 meta 等级，排在本组最后 */
 const unranked = (entry: MetaEntry): number =>

@@ -64,13 +64,22 @@
     "members": "メンバー数",
     "ceo": "CEO",
     "executor": "執行コーポ",
+    "allianceSince": "アライアンス加入日",
     "recentJoins": "最近の加入",
     "joinsNote": "キルメールに登場したメンバーのみ（直近 {days} 日に登場し、現在も所属）。",
     "movesNote": "ESI のアライアンス履歴を優先し、次に毎日の名簿比較を使います。どちらもない場合はキルメールの初回・最終登場からの推測です。",
     "joinsSkipped": "初登場が新しい {limit} 人のみ確認しました。未確認 {count} 人。",
     "failedCount": "{count} 件の取得に失敗。一覧は不完全な可能性があります。",
-    "recentCorps": "最近加入したコーポ",
-    "recentLeft": "最近脱退したコーポ",
+    "memberSection": "メンバー",
+    "currentMembers": "現在のメンバー",
+    "rosterNote": "EveWho のデータを名前順に表示します。合計は ESI のメンバー数と異なる場合があります。",
+    "rosterProgress": "{done} / {total} 人を読み込み済み",
+    "rosterMissing": "EveWho にこのコーポレーションのデータはありません。",
+    "retry": "再試行",
+    "sortSize": "メンバー数順",
+    "sortName": "名前順",
+    "sizeProgress": "メンバー数を読み込み中 {done}/{total}。完了後に選択した順で並べ替えます。",
+    "sizeFailed": "{count} 件のコーポレーションのメンバー数を取得できませんでした。",
     "none": "なし",
     "from": "{name} から",
     "movedTo": "{name} へ移籍",
@@ -116,9 +125,7 @@
     "openZkill": "zKillboard で見る",
     "openInGame": "ゲーム内で開く",
     "opened": "ゲーム内で開きました",
-    "openNeedScope": "ゲーム内で開くには追加の権限（esi-ui.open_window.v1）が必要です。ここで初めて要求します。下で認可してからもう一度押してください。",
     "open": {
-      "auth": "ゲームがリクエストを拒否しました（{status}）：ウィンドウを開く権限がないか、ログインの期限切れです。下で再認可してください。",
       "limited": "ゲーム API が制限中です（{status}）。しばらくしてからお試しください。",
       "unavailable": "ゲーム API が利用できません（{status}）。後でお試しください。",
       "other": "ゲームがリクエストを受け付けませんでした（{status}）。キャラクターがオフラインの可能性があります。",
@@ -144,6 +151,7 @@
     "paste": {
       "failed": "クリップボードはキャラクター、コーポレーション、アライアンスとして認識できません。確認して手動で検索してください",
       "empty": "クリップボードが空です"
-    }
+    },
+    "authReason": "このキャラクター、コーポレーション、アライアンスの情報ウィンドウをゲーム内で開きます。"
   }
 }

@@ -21,6 +21,10 @@ import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
 import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
+import { buildNpcNames } from './npcNames.mjs';
+import { createVariationsCollector } from './typeVariations.mjs';
+import { createModelsCollector, MODEL_LIST_TABLES } from './modelLists.mjs';
+import { openClient, oreRows, readBelts, readLandmarks } from './clientMap.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -41,6 +45,11 @@ const POSITIONS_2D_OUT_FILE = path.join(OUT_DIR, 'system-positions-2d.json');
 const MAP_OUT_FILE = path.join(OUT_DIR, 'map-universe.json');
 const LANDMARKS_OUT_FILE = path.join(OUT_DIR, 'map-landmarks.json');
 const REGION_DESCRIPTIONS_OUT_FILE = path.join(OUT_DIR, 'region-descriptions.json');
+/** 小行星带的矿石：每个星系的合计，和每条带的明细（较大，选中小行星带才下载） */
+const ORE_OUT_FILE = path.join(OUT_DIR, 'map-ore.json');
+const BELTS_OUT_FILE = path.join(OUT_DIR, 'belt-ores.json');
+/** 上一份索引：客户端数据取不到时沿用里面的 */
+const PREVIOUS_DIR = process.env.SDE_PREVIOUS_DIR || OUT_DIR;
 /** 跳跃引擎距离（光年）属性，和「跳跃引擎校正」技能每级的百分比加成属性 */
 const ATTRIBUTE_JUMP_RANGE = 867;
 const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
@@ -54,6 +63,10 @@ const TYPE_FLAGS_OUT_FILE = path.join(OUT_DIR, 'type-flags.json');
 const LISTS_OUT_FILE = path.join(OUT_DIR, 'lists.json');
 const WORMHOLES_OUT_FILE = path.join(OUT_DIR, 'wormholes.json');
 const STARBASES_OUT_FILE = path.join(OUT_DIR, 'starbases.json');
+const NPC_NAMES_OUT_FILE = path.join(OUT_DIR, 'npc-names.json');
+const VARIATIONS_OUT_FILE = path.join(OUT_DIR, 'type-variations.json');
+const MODEL_TYPES_OUT_FILE = path.join(OUT_DIR, 'model-types.json');
+const MODEL_RECIPES_OUT_FILE = path.join(OUT_DIR, 'model-recipes.json');
 const RIGS_OUT_FILE = path.join(OUT_DIR, 'rigs.json');
 const MIN_TYPE_COUNT = 10000;
 const MIN_PUBLISHED_COUNT = 10000;
@@ -90,6 +103,8 @@ const groupCategory = new Map();
 /** [groupID, categoryID, 英文名]，给工具清单索引用 */
 const groupRecords = [];
 const starbasesCollector = createStarbasesCollector();
+const variationsCollector = createVariationsCollector();
+const modelsCollector = createModelsCollector();
 for await (const line of readline.createInterface({
   input: Readable.fromWeb(groupsResponse.body),
   crlfDelay: Infinity,
@@ -103,6 +118,7 @@ for await (const line of readline.createInterface({
     if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
       groupCategory.set(record.groupID, record.categoryID);
       starbasesCollector.addGroup(record);
+      modelsCollector.addGroup(record);
       groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
     }
   } catch {
@@ -291,6 +307,8 @@ for await (const line of reader) {
   }
   wormholesCollector.addType(record);
   starbasesCollector.addType(record);
+  variationsCollector.addType(record);
+  modelsCollector.addType(record);
   typeCount++;
 }
 
@@ -625,6 +643,7 @@ const regions = [];
 await readJsonl('mapRegions', (record) => {
   wormholesCollector.addRegion(record);
   landmarksCollector.addRegion(record);
+  modelsCollector.add('mapRegions', record);
   regions.push([record.regionID, record.name ?? {}]);
   if (record.factionID) regionFaction.set(record.regionID, record.factionID);
 });
@@ -668,11 +687,16 @@ await readJsonl('factions', (record) => {
   wormholesCollector.addFaction(record); // 虫洞工具也用这张表，只下载一次
 });
 const stationOperations = new Map();
+const operationRecords = [];
 await readJsonl('stationOperations', (record) => {
+  operationRecords.push(record);
   stationOperations.set(record.operationID, record.services ?? []);
 });
 const corporationFaction = new Map();
+const corporationRecords = [];
 await readJsonl('npcCorporations', (record) => {
+  corporationRecords.push(record);
+  variationsCollector.addCorporation(record);
   corporationFaction.set(record.corporationID, record.factionID);
 });
 /** solarSystemID → 光谱型 */
@@ -740,9 +764,22 @@ console.log(
   `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
 );
 
+// 客户端数据取不到时照常生成其余的：地标改为推算，矿石沿用上一份
+const clientFailed = (what) => (error) => {
+  console.warn(`[sde:index] ${what} not read from the client: ${error.message}`);
+  return undefined;
+};
+const client = await openClient(info.buildNumber).catch(clientFailed('files'));
+const [landmarkSpots, belts] = client
+  ? await Promise.all([
+      readLandmarks(client).catch(clientFailed('landmark positions')),
+      readBelts(client).catch(clientFailed('belt ores')),
+    ])
+  : [];
+
 // 地标在星图画好后下载；星域简介较大，看星系详情时才下载
 await readJsonl('landmarks', (record) => landmarksCollector.addLandmark(record));
-const { landmarks, regions: regionDescriptions } = landmarksCollector.finish();
+const { landmarks, regions: regionDescriptions } = landmarksCollector.finish(landmarkSpots);
 fs.writeFileSync(
   LANDMARKS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, landmarks }),
@@ -754,6 +791,33 @@ fs.writeFileSync(
 console.log(
   `[sde:index] wrote ${LANDMARKS_OUT_FILE} (${landmarks.length} landmarks) and ${REGION_DESCRIPTIONS_OUT_FILE} (${regionDescriptions.length} regions)`,
 );
+
+// 矿石的两份写 client（客户端版本），不写 release：沿用的旧数据属于更早的版本。没有数据时 client 是 0
+const ores = { systems: [], belts: [] };
+if (belts) {
+  const beltSystems = new Map();
+  await readJsonl('mapAsteroidBelts', (record) =>
+    beltSystems.set(record.asteroidBeltID, record.solarSystemID),
+  );
+  Object.assign(ores, oreRows(belts, beltSystems, publishedGroup));
+}
+for (const [file, key] of [
+  [ORE_OUT_FILE, 'systems'],
+  [BELTS_OUT_FILE, 'belts'],
+]) {
+  let content = { client: info.buildNumber, generatedAt, [key]: ores[key] };
+  if (!ores[key].length) {
+    try {
+      content = JSON.parse(fs.readFileSync(path.join(PREVIOUS_DIR, path.basename(file)), 'utf8'));
+    } catch {
+      content = { client: 0, generatedAt, [key]: [] };
+    }
+  }
+  fs.writeFileSync(file, JSON.stringify(content));
+  console.log(
+    `[sde:index] wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB, client ${content.client}, ${content[key].length} ${key})`,
+  );
+}
 
 // 虫洞工具：星系等级与效应、虫洞类型、各级效应数值
 const wormholes = wormholesCollector.finish();
@@ -838,7 +902,25 @@ if (gateCount < MIN_GATE_COUNT) {
 }
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
-await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json'));
+/** `星系:行星序号` → 有专名的行星 */
+const planetNames = new Map();
+await buildSystemPlanets(info.release, path.join(OUT_DIR, 'system-planets.json'), (record) => {
+  if (record.uniqueName) planetNames.set(`${record.solarSystemID}:${record.celestialIndex}`, record.uniqueName);
+});
+
+// NPC 军团、势力的各语言名称和空间站名的拼法
+const npcNames = await buildNpcNames({
+  stations: npcStations,
+  operations: operationRecords,
+  corporations: corporationRecords,
+  factions: factionNames,
+  planetNames,
+  getMoon: async (id) => (await fetchOk(`${SDE_BASE}/${TENANT}/${info.release}/mapMoons/${id}.json`)).json(),
+});
+fs.writeFileSync(NPC_NAMES_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...npcNames }));
+console.log(
+  `[sde:index] wrote ${NPC_NAMES_OUT_FILE} (${(fs.statSync(NPC_NAMES_OUT_FILE).size / 1024).toFixed(1)} KB, ${npcNames.stations.length} stations, ${npcNames.corporations.length} corporations)`,
+);
 
 // 工具清单索引：采矿 / 采气舰船、反应改装件、矿石分类等“挑哪些物品”的清单，前端据此读取，不再写死
 const lists = listsCollector.finish({ marketGroupParent });
@@ -959,6 +1041,7 @@ for await (const line of readline.createInterface({
   }
   try {
     const record = JSON.parse(trimmed);
+    variationsCollector.addBlueprint(record);
     for (const product of record.activities?.manufacturing?.products ?? []) {
       manufacturingProducts.add(product.typeID);
     }
@@ -992,6 +1075,27 @@ fs.writeFileSync(
 console.log(
   `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto)`,
 );
+
+// 变种家族、元组名称、蓝图有没有原版和拷贝的依据
+await readJsonl('metaGroups', (record) => variationsCollector.addMetaGroup(record));
+const variations = variationsCollector.finish();
+fs.writeFileSync(VARIATIONS_OUT_FILE, JSON.stringify({ release: info.release, generatedAt, ...variations }));
+console.log(
+  `[sde:index] wrote ${VARIATIONS_OUT_FILE} (${(fs.statSync(VARIATIONS_OUT_FILE).size / 1024).toFixed(1)} KB, ${variations.families.length} families, ${variations.blueprints.length} blueprints)`,
+);
+
+// 3D 预览：哪些物品有模型，用哪几份配方
+for (const name of MODEL_LIST_TABLES) {
+  await readJsonl(name, (record) => modelsCollector.add(name, record));
+}
+const modelLists = modelsCollector.finish();
+for (const [file, content] of [
+  [MODEL_TYPES_OUT_FILE, modelLists.types],
+  [MODEL_RECIPES_OUT_FILE, modelLists.recipes],
+]) {
+  fs.writeFileSync(file, JSON.stringify({ release: info.release, generatedAt, ...content }));
+  console.log(`[sde:index] wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB)`);
+}
 
 if (typeCount < MIN_TYPE_COUNT) {
   console.error(`[sde:index] type count ${typeCount} < ${MIN_TYPE_COUNT}, looks like a broken download`);

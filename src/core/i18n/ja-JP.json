@@ -5,7 +5,7 @@
     "dataSource": "データ: EVE SDE + ESI",
     "statusPage": "サービス状況",
     "disclaimer": "EVE Onlineおよび関連するロゴとデザインはCCP hf.の知的財産です。このツールはCCP hf.と提携しておらず、公認もされていません。",
-    "iconCredit": "UIアイコン：TurtleTools（SentientTurtle/EVE-TurtleTools）が抽出したゲーム内アイコン。星図のアイコンはゲームクライアントのもの。アイコンの著作権は © CCP hf. All rights reserved.、EVE Developer License Agreement に基づき使用。",
+    "iconCredit": "UIアイコン：TurtleTools（SentientTurtle/EVE-TurtleTools）が抽出したゲーム内アイコン。星図とツールのアイコンはゲームクライアントのもの。アイコンの著作権は © CCP hf. All rights reserved.、EVE Developer License Agreement に基づき使用。",
     "ssoLogin": "EVE Onlineでログイン",
     "clickToCopy": "クリックで正確な値をコピー"
   },
@@ -136,11 +136,12 @@
     "sources": {
       "sde": "アイテム、設計図、属性、星系、天体などの静的データ",
       "esi": "市場注文、価格、領有権、星系の活動、ログイン後のキャラクターデータ",
-      "website": "反乱の腐敗と鎮圧（バックエンドが公式サイトから定期的に取得）",
+      "website": "反乱の腐敗と鎮圧、派閥戦争のアドバンテージ（バックエンドが公式サイトから定期的に取得）",
       "images": "キャラクター、コーポレーション、アライアンス、艦船の画像",
+      "client": "3Dプレビューのモデル、テクスチャ、エフェクト（バックエンドがCCPのリソースサーバーから転送）、星図のランドマークの位置とアステロイドベルトの鉱石",
       "zkill": "戦闘レポート、パイロット情報、地図で使うキルメールとISK評価額",
       "everef": "市場履歴、公開契約、公開ストラクチャ、全リージョンの注文、過去のキルメール",
-      "evewho": "コーポレーションメンバーの加入と脱退の記録",
+      "evewho": "コーポレーションのメンバー一覧、加入と脱退の記録",
       "tripwire": "ワームホールのスタティックと出現元",
       "uniwiki": "一部の計算式と数値の確認元（CC BY-SA）"
     },
@@ -155,6 +156,7 @@
     "credits": {
       "esf": "装備計算エンジンと装備データ",
       "turtletools": "画面のアイコンと、バックエンドのアイコン生成",
+      "carbonengine": "クライアントのモデルファイルを読むデコーダー",
       "pyfa": "コマンドブーストと一部の環境効果の数値",
       "evepraisal": "貼り付けた一覧の解析ルールの一部"
     },
@@ -230,16 +232,19 @@
     "title": "設定",
     "interface": "表示",
     "language": "言語",
+    "importantNames": "重要用語を英語で表示",
+    "importantNamesNote": "アイテムやソーラーシステムなどの公式名称を英語で表示し、カーソルを合わせると元の名称を表示します。画面の文章とアイテムの説明は変わりません。",
     "fontSize": "文字サイズ",
-    "market": "市場",
-    "priceMethodNote": "フィッティングの既定の価格基準です。査定はページ内で個別に選びます。",
     "sizes": {
       "smallest": "最小",
       "smaller": "小",
       "normal": "標準",
       "larger": "大",
       "largest": "最大"
-    }
+    },
+    "trustedHosts": "信頼済みの外部サイト",
+    "trustedHostsNote": "これらのドメインへのリンクは確認なしで開きます。この端末にのみ保存されます。",
+    "removeHost": "{host} を削除"
   },
   "fitPopover": {
     "failed": "装備構成を読み込めませんでした",
@@ -263,5 +268,127 @@
     "invalid": "認識できないため、金額は変更されていません。数字をすべて入力するか、1.5b、200m、5万、3億 のように入力してください。",
     "min": "{n} ISK 未満にはできません。金額は変更されていません。",
     "max": "{n} ISK を超えることはできません。金額は変更されていません。"
+  },
+  "official": {
+    "angel": "エンジェルカルテル",
+    "bloodRaiders": "ブラッドレイダー盟約",
+    "guristas": "ガリスタス海賊団",
+    "sansha": "サンシャ国",
+    "serpentis": "サーペンティス",
+    "rogueDrones": "ローグドローン",
+    "triglavian": "トリグラビアンコレクティブ",
+    "mordu": "モーダスリージョン",
+    "thukker": "サッカー部族",
+    "amarr": "アマー帝国",
+    "caldari": "カルダリ連合",
+    "gallente": "ガレンテ連邦",
+    "minmatar": "ミンマター共和国",
+    "khanid": "クーニッド王国",
+    "caldariShort": "カルダリ",
+    "minmatarShort": "ミンマター",
+    "amarrShort": "アマー",
+    "gallenteShort": "ガレンテ",
+    "jumpDriveCalibration": "ジャンプドライブキャリブレーション",
+    "jumpFuelConservation": "ジャンプ燃料管理技術",
+    "jumpFreighters": "ジャンプドライブ搭載型輸送艦",
+    "athanor": "アサノア",
+    "tatara": "タタラ",
+    "drifters": "ドリフター",
+    "raitaru": "ライタル",
+    "azbel": "アズベル",
+    "sotiyo": "ソティヨ",
+    "reactiveArmorHardener": "リアクティブアーマーハードナー",
+    "brokerRelations": "ブローカー関係",
+    "accounting": "会計",
+    "advancedMassProduction": "高度な大量生産",
+    "massProduction": "大量生産",
+    "advancedLaboratoryOperation": "高度研究所オペレーション",
+    "laboratoryOperation": "研究所オペレーション",
+    "advancedMassReactions": "高度な大量化学反応",
+    "massReactions": "質量化学反応",
+    "scrapmetalProcessing": "スクラップメタル処理",
+    "cruor": "クルール",
+    "ashimmu": "アシッムー",
+    "bhaalgorn": "バールゴーン",
+    "navigation": "航行技術",
+    "remoteSensing": "リモートセンシング",
+    "mobileWarpDisruptor": "移動型ワープ妨害器",
+    "gasCloudHarvesting": "ガス雲採掘",
+    "customsCodeExpertise": "関税知識",
+    "advancedPlanetology": "高度惑星学",
+    "planetology": "惑星学",
+    "rampancyDataDump": "侵食のデータダンプ",
+    "reactions": "化学反応",
+    "miningLaserOptimization": "採掘レーザー最適化",
+    "miningLaserEfficiency": "採掘レーザー効率",
+    "veldspar": "ベルドスパー",
+    "scordite": "スコダイト",
+    "pyroxeres": "パイロゼリース",
+    "plagioclase": "プラジオクレイス",
+    "omber": "オンバー",
+    "kernite": "ケルナイト",
+    "jaspet": "ジャスペット",
+    "hemorphite": "ヘモファイト",
+    "hedbergite": "ヘッドバーガイト",
+    "bistot": "ビストット",
+    "arkonor": "アーコナー",
+    "mercoxit": "メロコキサイト"
+  },
+  "waypoint": {
+    "send": "経由地をゲームに送る",
+    "every": "途中の全星系を送る",
+    "progress": "送信中 {sent} / {total}…",
+    "done": "{name} に経由地を {count} 件送信しました（ESI {status}）。",
+    "failed": "{sent} 件で中断しました。{reason}",
+    "setDestination": "ゲーム内の目的地にする",
+    "appendOne": "ゲーム内ルートに追加",
+    "append": "現在の経由地に追加",
+    "auth": "ログインが拒否されたか、経由地の権限がありません（ESI {status}）。再度認可してください。",
+    "limited": "ESIがリクエストを制限しています（ESI {status}）。後で再試行してください。",
+    "unavailable": "ESIは現在利用できません（ESI {status}）。後で再試行してください。",
+    "other": "ESIがリクエストを拒否しました（ESI {status}）。",
+    "network": "ESIに接続できません：{message}",
+    "authReason": "ゲームクライアントに経由地を設定します。"
+  },
+  "place": {
+    "openMap": "星系内マップを開く",
+    "copyName": "名前をコピー",
+    "hint": "星系内マップで見る；右クリック：ゲーム内の目的地にする",
+    "hintStarMap": "星図で見る；右クリック：ゲーム内の目的地にする"
+  },
+  "fullView": {
+    "enter": "全画面",
+    "exit": "全画面を終了"
+  },
+  "outbound": {
+    "title": "外部サイトを開く",
+    "text": "このリンクは当サイト外のウェブサイトにつながります。内容は確認されていません。信頼できないサイトでアカウント名やパスワードを入力しないでください。",
+    "address": "実際のアドレス",
+    "open": "サイトを開く",
+    "cancel": "キャンセル",
+    "trust": "{host} を信頼し、今後は確認しない",
+    "trustNote": "このドメインのみが対象で、サブドメインは含みません。右上の設定から削除できます。"
+  },
+  "auth": {
+    "hint": {
+      "login": "ログインが必要です",
+      "grant": "許可が必要です",
+      "expired": "ログインの期限が切れました。再ログインが必要です",
+      "named": "{name}：{hint}"
+    },
+    "title": {
+      "login": "EVEキャラクターでログイン",
+      "grant": "{name} に権限を付与",
+      "expired": "{name} は再ログインが必要です"
+    },
+    "body": {
+      "login": "ログイン中のキャラクターがいません。ログイン時に求めるのは下記の権限だけです。",
+      "grant": "ログイン済みですが、下記の権限が不足しています。ログインページで {name} を選んでください。",
+      "expired": "ログインの期限が切れたか、許可が取り消されました。再ログインし、ログインページで {name} を選んでください。"
+    },
+    "scopes": "求める権限",
+    "back": "完了後、このページに戻ります。",
+    "backKeep": "既存の権限はそのまま残り、完了後このページに戻ります。",
+    "close": "閉じる"
   }
 }

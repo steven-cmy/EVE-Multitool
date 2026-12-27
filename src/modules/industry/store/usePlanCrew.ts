@@ -5,6 +5,7 @@ import { findTypeByExactName } from '@/core/sde';
 import { useCharacterStore, type RefreshResult } from '@/modules/character';
 import { usePlanStore } from '@/modules/industry/store/PlanStore';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
+import { useCharacterAuth } from '@/modules/industry/store/useCharacterAuth';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import { parseRunning, type RunningJob } from '@/modules/industry/domain/plan/running';
 import { SLOT_SKILL_NAMES, type SlotSkillIds, type SlotSkillKey } from '@/modules/industry/domain/plan/slots';
@@ -74,6 +75,7 @@ export function usePlanCrew(primary: Ref<CharacterProfile>) {
     { immediate: true },
   );
 
+  const { needsOf } = useCharacterAuth();
   const hasScope = (id: number, kind: CrewKind) => !!accounts.value.find((entry) => entry.id === id)?.scopes.includes(SCOPE_OF[kind]);
   const scopedIds = (kind: CrewKind) => esiMembers.value.filter((entry) => hasScope(entry.id, kind)).map((entry) => entry.id);
   const missingScope = (kind: CrewKind) => esiMembers.value.filter((entry) => !hasScope(entry.id, kind)).map((entry) => entry.id);
@@ -139,11 +141,8 @@ export function usePlanCrew(primary: Ref<CharacterProfile>) {
     () => skillTargets.value.filter((entry) => !profiles.characters.some((profile) => profile.id === `esi-${entry.id}`)).length,
   );
 
-  const grantQuery = (kind: CrewKind, redirect: string) => {
-    const id = missingScope(kind)[0] ?? tokens.activeId ?? undefined;
-    const current = accounts.value.find((entry) => entry.id === id)?.scopes ?? [];
-    return { character: id, scope: [...new Set([...current, SCOPE_OF[kind]])].join(' '), redirect };
-  };
+  /** 要授权才能读的参与角色：缺权限、登录失效，或被 ESI 拒绝 */
+  const authNeeds = (kind: CrewKind) => needsOf(esiMembers.value.map((entry) => entry.id), SCOPE_OF[kind], (id) => characters.statusOf(id, kind).error);
 
   return {
     slotIds,
@@ -167,6 +166,6 @@ export function usePlanCrew(primary: Ref<CharacterProfile>) {
     missingProfiles,
     missingScope,
     nameOfCharacter,
-    grantQuery,
+    authNeeds,
   };
 }

@@ -38,7 +38,7 @@
         type="button"
         class="browser-charger"
         :class="{ 'is-active': chargeFilterTypeID === mod.typeID }"
-        :title="mod.moduleName"
+        v-tip="mod.moduleName"
         :aria-pressed="chargeFilterTypeID === mod.typeID"
         @click="toggleChargeFilter(mod.typeID)"
       >
@@ -55,31 +55,84 @@
 
     <div v-if="loadError" class="browser-note is-error">{{ loadError }}</div>
 
-    <div v-if="tab === 'modules'" class="browser-toggles">
-      <label :class="{ 'is-disabled': !resources }">
-        <input v-model="remainingOnly" type="checkbox" :disabled="!resources" />
-        {{ i18n.t('fitting.browser.fitsRemaining') }}
+    <!-- 和游戏一样的一排图标开关：低槽、中槽、高槽、改装件，然后是资源筛选 -->
+    <div v-if="tab === 'modules'" class="browser-filters">
+      <button
+        v-for="item in slotToggles"
+        :key="item.kind"
+        type="button"
+        class="browser-flt"
+        :class="{ 'is-on': slotFilter === item.kind }"
+        v-tip="item.label"
+        :aria-label="item.label"
+        :aria-pressed="slotFilter === item.kind"
+        @click="emit('set-slot-filter', slotFilter === item.kind ? undefined : item.kind)"
+      >
+        <img class="browser-flt-art" :src="clientArtUrl(item.art)" alt="" />
+        <img
+          v-if="slotFilter === item.kind"
+          class="browser-flt-check"
+          :src="clientArtUrl('checksmall')"
+          alt=""
+        />
+      </button>
+      <span class="browser-flt-gap"></span>
+      <label
+        class="browser-flt"
+        :class="{ 'is-on': remainingOnly, 'is-disabled': !resources }"
+        v-tip="i18n.t('fitting.browser.fitsRemaining')"
+      >
+        <input
+          v-model="remainingOnly"
+          type="checkbox"
+          :disabled="!resources"
+          :aria-label="i18n.t('fitting.browser.fitsRemaining')"
+        />
+        <img class="browser-flt-art" :src="clientArtUrl('filtericonresources')" alt="" />
+        <img
+          v-if="remainingOnly"
+          class="browser-flt-check"
+          :src="clientArtUrl('checksmall')"
+          alt=""
+        />
       </label>
-      <label :class="{ 'is-disabled': !resources }">
-        <input v-model="totalOnly" type="checkbox" :disabled="!resources" />
-        {{ i18n.t('fitting.browser.fitsTotal') }}
+      <label
+        class="browser-flt"
+        :class="{ 'is-on': totalOnly, 'is-disabled': !resources }"
+        v-tip="i18n.t('fitting.browser.fitsTotal')"
+      >
+        <input
+          v-model="totalOnly"
+          type="checkbox"
+          :disabled="!resources"
+          :aria-label="i18n.t('fitting.browser.fitsTotal')"
+        />
+        <img class="browser-flt-art" :src="clientArtUrl('filtericonresources')" alt="" />
+        <span class="browser-flt-mark" aria-hidden="true">{{
+          i18n.t('fitting.browser.totalMark')
+        }}</span>
+        <img v-if="totalOnly" class="browser-flt-check" :src="clientArtUrl('checksmall')" alt="" />
       </label>
     </div>
 
-    <div v-if="slotFilter" class="browser-filter">
+    <!-- 上面没有图标的槽位（子系统、服务）用文字条 -->
+    <div
+      v-if="
+        slotFilter && !(tab === 'modules' && slotToggles.some((item) => item.kind === slotFilter))
+      "
+      class="browser-filter"
+    >
       <span>{{ i18n.t('fitting.browser.filterSlot', { slot: slotLabel }) }}</span>
-      <button type="button" class="browser-filter-clear" @click="emit('clear-slot-filter')">×</button>
-    </div>
-
-    <div v-if="slotFilter && slotListTruncated" class="browser-note">
-      {{ i18n.t('fitting.browser.showingFirst', { count: 250 }) }}
+      <button type="button" class="browser-filter-clear" @click="emit('clear-slot-filter')">
+        ×
+      </button>
     </div>
 
     <div v-if="slotFilter && !query && tab === 'modules' && rows.length === 0" class="browser-note">
       {{ i18n.t('fitting.browser.slotHint', { slot: slotLabel }) }}
     </div>
 
-    <div class="browser-list">
+    <div class="browser-list" @mouseover="onHover" @mouseleave="fitHover = undefined">
       <!-- 游戏内装配（装配页放进来），然后是保存在浏览器里的 -->
       <slot v-if="tab === 'hulls'" name="fits" :query="query" />
       <template v-if="tab === 'hulls' && !query && savedFits.length > 0">
@@ -125,11 +178,19 @@
           <span class="browser-row-name">{{ row.label }}</span>
         </button>
         <template v-else>
-          <n-tooltip trigger="hover" :delay="400" placement="right">
+          <n-tooltip
+            trigger="hover"
+            :delay="400"
+            placement="right"
+            :keep-alive-on-hover="false"
+            :disabled="fitDrag !== undefined"
+          >
             <template #trigger>
               <button
                 type="button"
                 class="browser-row browser-type"
+                data-own-names
+                :data-type-id="row.id"
                 :style="{ paddingLeft: `${8 + row.depth * 14}px` }"
                 draggable="true"
                 @dragstart="dragStart($event, row.id)"
@@ -146,7 +207,10 @@
         </template>
       </template>
 
-      <div v-if="!loading && rows.length === 0 && (query || tab === 'charges')" class="browser-note">
+      <div
+        v-if="!loading && rows.length === 0 && (query || tab === 'charges')"
+        class="browser-note"
+      >
         {{ i18n.t('fitting.browser.empty') }}
       </div>
     </div>
@@ -154,8 +218,9 @@
 </template>
 
 <script setup lang="ts">
-import { endFitDrag, startFitDrag } from './dragState';
-import { computed, onMounted, ref, watch } from 'vue';
+import { vTip } from '@/shared/ui/tip';
+import { endFitDrag, fitDrag, fitHover, startFitDrag, type FitDrag } from './dragState';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/core/images';
 import {
@@ -168,6 +233,7 @@ import {
   FACTION_COLUMN,
   loadEmpires,
   pickLocale,
+  searchRowName,
   searchTypes,
   type FittingIndexRow,
   type Localized,
@@ -177,11 +243,16 @@ import {
   type SdeSearchRow,
 } from '@/core/sde';
 import { moduleSlotKind, slotKindFromCode } from '@/modules/fitting/domain/slots';
-import { isStructureCategory, shipAllowed, type ShipInfo } from '@/modules/fitting/domain/shipFilter';
+import {
+  isStructureCategory,
+  shipAllowed,
+  type ShipInfo,
+} from '@/modules/fitting/domain/shipFilter';
 import { empireIconIds, groupShipsByEmpire } from '@/modules/fitting/domain/shipFactions';
 import type { RackKind } from '@/modules/fitting/domain/model';
 import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
 import CrumbIcon from '@/shared/type/CrumbIcon.vue';
+import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
@@ -216,11 +287,12 @@ const emit = defineEmits<{
   charge: [typeID: number];
   'load-saved': [id: string];
   'clear-slot-filter': [];
+  'set-slot-filter': [kind: RackKind | undefined];
 }>();
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const TAB_CATEGORIES: Record<BrowserTab, number[]> = {
   hulls: [6, 65],
@@ -278,11 +350,7 @@ const typeName = (typeID: number): string => {
   if (!row) {
     return String(typeID);
   }
-  return (
-    row[5]?.[lang.value] ||
-    (lang.value === 'zh' ? row[2] || row[1] : row[1] || row[2]) ||
-    String(typeID)
-  );
+  return searchRowName(row, lang.value) || String(typeID);
 };
 
 const groupName = (group: SdeMarketGroup): string => pickLocale(group.name, lang.value);
@@ -302,6 +370,8 @@ const typesByGroup = computed(() => {
     return map;
   }
   const categories = new Set(tabCategories(tab.value));
+  // 装备标签的槽位和资源筛选收窄分组树本身，没有剩下物品的分组不显示
+  const rack = tab.value === 'modules' ? props.slotFilter : undefined;
   for (const row of indexRows) {
     if (!categories.has(row[1]) || (row[4] <= 0 && tab.value !== 'hulls')) {
       continue;
@@ -309,11 +379,13 @@ const typesByGroup = computed(() => {
     if (!shipAllowed(row, props.ship, rackFromCode(row[5]))) {
       continue;
     }
-    if (
-      tab.value === 'hulls' &&
-      fittedShipsOnly.value &&
-      !savedShipIDs.value.has(row[0])
-    ) {
+    if (rack && (![7, 32, 66].includes(row[1]) || rackFromCode(row[5]) !== rack)) {
+      continue;
+    }
+    if (tab.value === 'modules' && !passesResource(row[0])) {
+      continue;
+    }
+    if (tab.value === 'hulls' && fittedShipsOnly.value && !savedShipIDs.value.has(row[0])) {
       continue;
     }
     // 舰船按船组分，其余按市场分组
@@ -333,7 +405,8 @@ const usedGroups = computed(() => {
     let depth = 0;
     while (current && !used.has(current.marketGroupID) && depth < 20) {
       used.add(current.marketGroupID);
-      current = current.parentGroupID === undefined ? undefined : marketGroups.get(current.parentGroupID);
+      current =
+        current.parentGroupID === undefined ? undefined : marketGroups.get(current.parentGroupID);
       depth++;
     }
   }
@@ -347,9 +420,10 @@ const childGroups = computed(() => {
     if (!group) {
       continue;
     }
-    const parent = group.parentGroupID !== undefined && usedGroups.value.has(group.parentGroupID)
-      ? group.parentGroupID
-      : undefined;
+    const parent =
+      group.parentGroupID !== undefined && usedGroups.value.has(group.parentGroupID)
+        ? group.parentGroupID
+        : undefined;
     const list = children.get(parent) ?? [];
     list.push(group);
     children.set(parent, list);
@@ -419,7 +493,10 @@ watch(
 watch(
   () => props.chargeModules,
   (modules) => {
-    if (chargeFilterTypeID.value !== undefined && !modules?.some((m) => m.typeID === chargeFilterTypeID.value)) {
+    if (
+      chargeFilterTypeID.value !== undefined &&
+      !modules?.some((m) => m.typeID === chargeFilterTypeID.value)
+    ) {
       chargeFilterTypeID.value = undefined;
     }
   },
@@ -461,6 +538,20 @@ const SLOT_LABEL_KEY: Record<RackKind, string> = {
   service: 'service',
 };
 
+/** 有图标的槽位筛选，顺序和游戏一样 */
+const SLOT_TOGGLES = [
+  { kind: 'low', art: 'filtericonlowslot' },
+  { kind: 'medium', art: 'filtericonmediumslot' },
+  { kind: 'high', art: 'filtericonhighslot' },
+  { kind: 'rig', art: 'filtericonrigslot' },
+] as const;
+const slotToggles = computed(() =>
+  SLOT_TOGGLES.map((item) => ({
+    ...item,
+    label: i18n.t(`fitting.slots.${SLOT_LABEL_KEY[item.kind]}`),
+  })),
+);
+
 const slotLabel = computed(() =>
   props.slotFilter ? i18n.t(`fitting.slots.${SLOT_LABEL_KEY[props.slotFilter]}`) : '',
 );
@@ -482,8 +573,7 @@ const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
   }
   const dogma = await getTypeDogma(typeID).catch(() => undefined);
   const kind = moduleSlotKind((dogma?.dogmaEffects ?? []).map((effect) => effect.effectID));
-  const mapped: RackKind | undefined =
-    kind === 'mid' ? 'medium' : (kind as RackKind | undefined);
+  const mapped: RackKind | undefined = kind === 'mid' ? 'medium' : (kind as RackKind | undefined);
   slotKindCache.set(typeID, mapped);
   return mapped;
 };
@@ -541,37 +631,40 @@ const passesResource = (typeID: number): boolean =>
   (!remainingOnly.value || rowFitsResources(typeID, 'remaining')) &&
   (!totalOnly.value || rowFitsResources(typeID, 'total'));
 
-const slotModuleIDs = computed(() => {
-  if (!props.slotFilter || tab.value !== 'modules' || !ready.value) {
-    return [];
-  }
-  const kind = props.slotFilter;
-  const ids = indexRows
-    .filter(
-      (row) =>
-        (row[1] === 7 || row[1] === 32 || row[1] === 66) &&
-        rackFromCode(row[5]) === kind &&
-        shipAllowed(row, props.ship, kind) &&
-        passesResource(row[0]),
-    )
-    .map((row) => row[0])
-    .sort((a, b) => typeName(a).localeCompare(typeName(b), lang.value));
-  return ids;
-});
-
-const SLOT_LIST_LIMIT = 250;
-const slotListTruncated = computed(() => slotModuleIDs.value.length > SLOT_LIST_LIMIT);
-
-const dragStart = (event: DragEvent, typeID: number) => {
+const dragOf = (typeID: number): FitDrag | undefined => {
   const row = rowByType.get(typeID);
-  if (!row) {
+  return (
+    row && {
+      source: 'outside',
+      typeID,
+      categoryID: row[1],
+      slotKind: rackFromCode(row[5]) ?? slotKindCache.get(typeID),
+    }
+  );
+};
+
+/** 在列表上统一监听：行被换掉时鼠标没动，也会收到新位置的事件 */
+const onHover = (event: MouseEvent) => {
+  const typeID = Number(
+    (event.target as Element | null)?.closest<HTMLElement>('[data-type-id]')?.dataset.typeId ?? 0,
+  );
+  if (fitDrag.value || fitHover.value?.typeID === typeID) {
     return;
   }
-  const slotKind = rackFromCode(row[5]) ?? slotKindCache.get(typeID);
-  startFitDrag({ source: 'outside', typeID, categoryID: row[1], slotKind });
+  fitHover.value = typeID ? dragOf(typeID) : undefined;
+};
+onBeforeUnmount(() => (fitHover.value = undefined));
+
+const dragStart = (event: DragEvent, typeID: number) => {
+  const drag = dragOf(typeID);
+  if (!drag) {
+    return;
+  }
+  const { categoryID, slotKind } = drag;
+  startFitDrag(drag);
   event.dataTransfer?.setData(
     'application/x-eve-fit',
-    JSON.stringify({ kind: 'type', typeID, categoryID: row[1], slotKind, name: typeName(typeID) }),
+    JSON.stringify({ kind: 'type', typeID, categoryID, slotKind, name: typeName(typeID) }),
   );
   if (event.dataTransfer) {
     event.dataTransfer.effectAllowed = 'copy';
@@ -617,11 +710,8 @@ watch(
           row !== undefined &&
           categories.has(row[1]) &&
           (tab.value !== 'charges' || chargeAllowed(id)) &&
-          (tab.value === 'charges' ||
-            shipAllowed(row, props.ship, rackFromCode(row[5]))) &&
-          (!fittedShipsOnly.value ||
-            tab.value !== 'hulls' ||
-            savedShipIDs.value.has(id)) &&
+          (tab.value === 'charges' || shipAllowed(row, props.ship, rackFromCode(row[5]))) &&
+          (!fittedShipsOnly.value || tab.value !== 'hulls' || savedShipIDs.value.has(id)) &&
           passesResource(id)
         );
       });
@@ -682,11 +772,6 @@ const rows = computed<BrowserRow[]>(() => {
     }));
   }
 
-  // 选中槽位：直接列出该槽位所有可装模块（受资源开关过滤）
-  if (props.slotFilter && tab.value === 'modules') {
-    return flatTypes(slotModuleIDs.value.slice(0, SLOT_LIST_LIMIT), 0);
-  }
-
   // 选中了装备：弹药标签直接列出能装的弹药，不用逐层展开
   if (tab.value === 'charges' && activeChargeContext.value) {
     const ids = indexRows
@@ -700,7 +785,11 @@ const rows = computed<BrowserRow[]>(() => {
     const listed = (groups: SdeGroup[], structure: boolean) =>
       groups
         .filter((group) => typesByGroup.value.has(group.groupID))
-        .map((group) => ({ id: group.groupID, label: pickLocale(group.name, lang.value), structure }))
+        .map((group) => ({
+          id: group.groupID,
+          label: pickLocale(group.name, lang.value),
+          structure,
+        }))
         .sort((a, b) => a.label.localeCompare(b.label, lang.value));
     // 建筑排在舰船后面，不分势力
     const used = [...listed(shipGroups, false), ...listed(structureGroups, true)];
@@ -958,6 +1047,70 @@ onMounted(async () => {
 .browser-toggles label.is-disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.browser-filters {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.browser-flt-gap {
+  width: var(--s4);
+}
+
+.browser-flt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+}
+
+.browser-flt:hover,
+.browser-flt:focus-within {
+  border-color: var(--line-strong);
+}
+
+.browser-flt.is-on {
+  border-color: #6b5830;
+  background: #2a2415;
+}
+
+.browser-flt.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.browser-flt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.browser-flt-art {
+  width: 28px;
+  height: 28px;
+}
+
+.browser-flt-check {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 12px;
+  height: 12px;
+}
+
+.browser-flt-mark {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  color: var(--muted);
+  font-size: 10px;
 }
 
 .browser-filter span {

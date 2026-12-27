@@ -212,6 +212,7 @@
         :options="stateOptions"
         multiple
         filterable
+        :filter="filterByName"
         max-tag-count="responsive"
         size="small"
         :aria-label="$t('overview.preview.statesOf', { name: nameOf(selected) })"
@@ -222,6 +223,8 @@
 </template>
 
 <script setup lang="ts">
+import { pickLocale } from '@/core/sde/locale';
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
@@ -387,8 +390,7 @@ const typeName = (object: SampleObject) => {
   if (names.rowOf(object.typeID)) return names.nameOf(object.typeID);
   const extra = (sampleNames as Record<string, Record<string, string>>)[object.typeID];
   return (
-    extra?.[language.getShortLocale() ?? 'en'] ??
-    extra?.en ??
+    pickLocale(extra, language.getNameLang()) ||
     props.groups.groupName(object.groupID)
   );
 };

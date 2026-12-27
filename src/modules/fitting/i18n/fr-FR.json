@@ -127,7 +127,7 @@
       "explosive": "Explosif",
       "custom": "Personnalisé",
       "reactive": "Le blindage réactif s'adapte",
-      "reactiveHint": "Ne modifie les résistances que si un Renforcement de blindage réactif est équipé.",
+      "reactiveHint": "Ne modifie les résistances que si un @.official:{'official.reactiveArmorHardener'} est équipé.",
       "noSideEffects": "Aucun effet secondaire",
       "single": "Dégât unique",
       "npcMenu": "Factions PNJ",
@@ -139,22 +139,22 @@
         "missile": "Missiles"
       },
       "npc": {
-        "angel": "Cartel angel",
-        "bloodRaiders": "Cabale blood raider",
-        "guristas": "Pirates guristas",
-        "sansha": "Sansha's Nation",
-        "serpentis": "Serpentis",
-        "rogueDrones": "Drones renégats",
-        "triglavian": "Collectif Triglavian",
+        "angel": "@.official:{'official.angel'}",
+        "bloodRaiders": "@.official:{'official.bloodRaiders'}",
+        "guristas": "@.official:{'official.guristas'}",
+        "sansha": "@.official:{'official.sansha'}",
+        "serpentis": "@.official:{'official.serpentis'}",
+        "rogueDrones": "@.official:{'official.rogueDrones'}",
+        "triglavian": "@.official:{'official.triglavian'}",
         "drifters": "Drifters",
         "sleepers": "Sleepers",
-        "mordu": "Mordu's Legion",
-        "thukker": "Tribu thukker",
-        "amarr": "Empire amarr",
-        "caldari": "État caldari",
-        "gallente": "Fédération gallente",
-        "minmatar": "République minmatar",
-        "khanid": "Royaume khanid",
+        "mordu": "@.official:{'official.mordu'}",
+        "thukker": "@.official:{'official.thukker'}",
+        "amarr": "@.official:{'official.amarr'}",
+        "caldari": "@.official:{'official.caldari'}",
+        "gallente": "@.official:{'official.gallente'}",
+        "minmatar": "@.official:{'official.minmatar'}",
+        "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
       }
     },
@@ -179,7 +179,9 @@
       "repair": "Réparation",
       "depletes": "Épuisé dans",
       "activeSuffix": "actifs",
-      "noRepair": "Aucune réparation"
+      "noRepair": "Aucune réparation",
+      "toggleEhp": "Cliquer pour basculer entre HP et EHP",
+      "toggleMass": "Cliquer pour basculer entre t et kg"
     },
     "drones": "Drones",
     "slots": {
@@ -214,6 +216,7 @@
       "snapshotName": "Nom de l'instantané",
       "maxTabs": "8 onglets d'équipement au maximum",
       "snapshotSaved": "Instantané enregistré",
+      "noSuchSlot": "Le vaisseau n'a pas cet emplacement (sous-système manquant), non pris en compte",
       "invalidAbyssal": "Invalide : module abyssal sans attributs tirés, non pris en compte",
       "clipboardEmpty": "Le presse-papiers est vide",
       "noTabs": "Aucun équipement ouvert",
@@ -232,7 +235,6 @@
       "droneAdded": "{name} ajouté à la soute à drones",
       "cannotFit": "Cet objet ne peut pas être placé dans un emplacement",
       "noFreeSlot": "Aucun emplacement libre dans {slot}",
-      "pickModuleFirst": "Cliquez d'abord sur un module équipé, puis choisissez sa munition",
       "removeCharge": "Retirer la munition",
       "chooseCharge": "Choisir une munition…",
       "unfit": "Déséquiper",
@@ -251,6 +253,7 @@
       "similar": "Similaires",
       "similarOther": "Autres",
       "listView": "Liste",
+      "model3d": "Afficher le modèle 3D dans l’anneau",
       "ringView": "Anneau",
       "repairShield": "Bouclier",
       "repairArmor": "Blindage",
@@ -315,7 +318,14 @@
         "alreadyLoaded": "Cette munition est déjà chargée, elle reste en place",
         "coreInstalled": "Le réacteur quantique est déjà installé",
         "failed": "Données illisibles, l'objet reste en place"
-      }
+      },
+      "groupAll": "Grouper toutes les armes",
+      "ungroupAll": "Dégrouper toutes les armes",
+      "showInfo": "Afficher les infos",
+      "fillSlots": "Remplir les emplacements vides ({count})",
+      "snapshotRemove": "Supprimer l’instantané",
+      "snapshotRemoveHint": "Redevient un état normal et reste dans l’historique",
+      "snapshotRemoved": "Instantané supprimé"
     },
     "browser": {
       "hullsTab": "Coques et équipements",
@@ -329,12 +339,12 @@
       "empty": "Aucun résultat",
       "chargesFor": "Munitions pour {module}",
       "chargeModules": "Modules avec munitions",
-      "chargeHint": "Sélectionnez un module équipé pour voir ses munitions, ou cherchez par nom.",
+      "chargeHint": "Cliquez sur des munitions pour charger tous les modules compatibles, ou glissez-les sur un module (un groupe d’armes se charge en entier).",
       "filterSlot": "Modules pour {slot}",
       "slotHint": "Aucun module ne convient à cet emplacement avec les filtres actuels.",
       "fitsRemaining": "N'afficher que les modules compatibles avec les ressources restantes",
       "fitsTotal": "Afficher les modules compatibles avec les ressources totales",
-      "showingFirst": "{count} premiers modules affichés",
+      "totalMark": "Σ",
       "fittedShipsOnly": "Uniquement les vaisseaux avec des équipements enregistrés"
     },
     "sensors": {
@@ -384,7 +394,10 @@
       "boosts": "Bonus de commandement",
       "environment": "Environnement",
       "removeItem": "Objet de soute retiré",
-      "moveItem": "Objet de soute déplacé"
+      "moveItem": "Objet de soute déplacé",
+      "removeCharge": "Retirer les munitions",
+      "weaponGroups": "Groupes d’armes",
+      "fillSlots": "Remplir les emplacements"
     },
     "tooltip": {
       "chargeDps": "DPS avec charge"
@@ -421,11 +434,7 @@
       "itemFailed": "Échec de la recherche de l’objet (HTTP {status})"
     },
     "character": {
-      "login": "Connectez-vous pour voir ici les équipements de vos personnages en jeu.",
       "corpNote": "Équipements personnels uniquement : ESI ne propose pas ceux de corporation.",
-      "needRead": "La lecture des équipements de ce personnage n'est pas encore autorisée.",
-      "needWrite": "L'enregistrement et la suppression demandent une autorisation de plus, sollicitée seulement maintenant.",
-      "needsLogin": "La connexion de ce personnage a expiré.",
       "name": "Nom de l'équipement",
       "cancel": "Annuler",
       "content": "Les munitions chargées, implants et boosters actifs vont dans la soute ; l'état des modules, les bonus externes et l'environnement ne sont pas enregistrés.",
@@ -622,27 +631,62 @@
     },
     "heat": {
       "title": "Optimiser l’ordre des emplacements",
-      "hint": "Place les modules non surchauffés et les emplacements vides entre les modules surchauffés, afin que les modules voisins subissent moins de dégâts de chaleur. Les modules ne bougent que dans leur rangée et gardent leurs munitions et leur état. Les modules prioritaires sont protégés en premier.",
+      "hint": "Place les modules non surchauffés et les emplacements vides entre les modules surchauffés, afin que les modules voisins subissent moins de dégâts de chaleur. Les modules ne bougent que dans leur rangée et gardent leurs munitions et leur état. Les modules surchauffés sont classés par priorité : ceux du haut sont protégés en premier. Sans tri, ils sont traités à égalité.",
       "nothing": "Aucun module à réorganiser.",
       "emptySlot": "Emplacement vide",
       "module": "Module",
-      "overheat": "Surchauffe",
-      "priority": "Priorité",
       "slot": "Emplacement",
       "burnout": "Temps estimé avant destruction",
-      "burnoutHint": "L’estimation suppose que tous les modules cochés sont surchauffés en continu, sans chaleur au départ. En jeu, chaque tirage de dégâts est aléatoire.",
+      "burnoutHint": "L’estimation suppose que tous les modules hors de « Sans surchauffe » sont surchauffés en continu, sans chaleur au départ. En jeu, chaque tirage de dégâts est aléatoire. Pour un groupe d’armes, c’est la première arme à griller qui compte.",
       "current": "Actuel",
       "optimized": "Optimisé",
       "same": "L’ordre actuel est déjà le meilleur.",
-      "cold": "Aucun module n’est coché pour la surchauffe, il n’y a rien à déplacer.",
+      "cold": "Aucun module ne doit être surchauffé, il n’y a rien à déplacer.",
       "apply": "Appliquer",
       "applied": "Ordre des emplacements modifié. Vous pouvez annuler.",
-      "level": {
-        "high": "Haute",
-        "normal": "Moyenne",
-        "low": "Basse"
-      },
-      "loss": "Avec l’ordre actuel des emplacements, destruction estimée après {current}, soit {percent}% plus tôt qu’avec l’ordre optimisé ({optimized})."
+      "loss": "Avec l’ordre actuel des emplacements, destruction estimée après {current}, soit {percent}% plus tôt qu’avec l’ordre optimisé ({optimized}).",
+      "coldZone": "Sans surchauffe",
+      "coldHint": "Les modules déposés ici comptent comme non surchauffés",
+      "reset": "Rétablir la même priorité",
+      "drag": "Glisser pour réordonner",
+      "moveUp": "Monter",
+      "moveDown": "Descendre"
+    },
+    "auth": {
+      "read": "Lire les équipements enregistrés en jeu par le personnage et les afficher dans la liste.",
+      "write": "Enregistrer des équipements en jeu ou les y supprimer."
+    },
+    "historyChanges": {
+      "ship": "Vaisseau : {name}",
+      "move": "{name} déplacé",
+      "mutation": "{name} : attributs abyssaux modifiés",
+      "inBay": "{change} ({bay})",
+      "changed": "{name} : {from} → {to}",
+      "noCharge": "sans munition",
+      "groups": "Groupes d’armes modifiés",
+      "conditions": "Bonus de commandement ou environnement modifiés",
+      "more": "{count} de plus"
+    },
+    "skillImpact": {
+      "title": "Compétences concernées",
+      "percent": "Les pourcentages comparent le niveau actuel de chaque compétence au niveau 0.",
+      "hint": "Les niveaux temporaires s’appliquent à tout l’équipement. Ils ne modifient pas les compétences du personnage et ne sont pas enregistrés ; ils sont perdus à la fermeture de l’onglet ou au rechargement de la page.",
+      "changed": "Compétences modifiées temporairement",
+      "reset": "Rétablir",
+      "resetAll": "Tout rétablir",
+      "none": "Aucune compétence n’affecte ce module.",
+      "level": "Niveau",
+      "chip": "Compétences temporaires : {count}",
+      "groups": {
+        "fitting": "Besoins d’équipement",
+        "capacitor": "Capaciteur",
+        "damage": "Dégâts",
+        "rate": "Cadence de tir et durée du cycle",
+        "range": "Portée",
+        "precision": "Précision",
+        "heat": "Surchauffe",
+        "effect": "Effet du module"
+      }
     }
   }
 }

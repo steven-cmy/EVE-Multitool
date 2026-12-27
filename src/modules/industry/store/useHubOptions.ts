@@ -5,7 +5,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 /** 五个交易中心的下拉选项（星系名随界面语言） */
 export function useHubOptions() {
-  const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+  const lang = computed(() => useLanguageStore().getNameLang());
   const systems = ref<SdeSolarSystem[]>([]);
   onMounted(async () => {
     const rows = await Promise.all(TRADE_HUBS.map((hub) => getSolarSystem(hub.systemId).catch(() => undefined)));

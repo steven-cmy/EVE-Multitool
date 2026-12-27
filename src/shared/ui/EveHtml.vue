@@ -1,6 +1,8 @@
 <script lang="ts">
 import { computed, defineComponent, h, type VNode } from 'vue';
 import { RouterLink } from 'vue-router';
+import { outboundHref } from '@/shared/link/outbound';
+import OutboundLink from '@/shared/link/OutboundLink.vue';
 import { eveColorToCss, parseEveHtml, type EveElement, type EveNode } from '@/shared/eve-html/parse';
 
 const linkTarget = (element: EveElement): string | undefined => {
@@ -8,8 +10,7 @@ const linkTarget = (element: EveElement): string | undefined => {
   if (!raw) {
     return undefined;
   }
-  const value = raw.trim();
-  return /^https?:\/\//i.test(value) ? value : undefined;
+  return outboundHref(raw);
 };
 
 const showInfoType = (element: EveElement): number | undefined => {
@@ -63,11 +64,7 @@ const renderNode = (node: EveNode): VNode | string => {
   if (tag === 'a' || tag === 'url') {
     const external = linkTarget(node);
     if (external) {
-      return h(
-        'a',
-        { href: external, target: '_blank', rel: 'noopener noreferrer', style },
-        children,
-      );
+      return h(OutboundLink, { href: external, style }, () => children);
     }
     const typeID = showInfoType(node);
     if (typeID && typeID > 0) {

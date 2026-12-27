@@ -1,3 +1,5 @@
+import { openOutbound } from '@/shared/link/outbound';
+import { npcEntityName } from '@/core/sde/npcNames';
 import { partyIdOf } from '@/modules/battle-report/domain/sides';
 import { ref, watch, computed } from 'vue';
 import { buildComposition } from '@/modules/battle-report/domain/composition';
@@ -22,6 +24,7 @@ export type BrDetailDeps = Pick<
   | 'shipVolumes'
   | 'shipTech'
   | 'entityNames'
+  | 'lang'
 > &
   Pick<ReturnType<typeof useBrSides>, 'rows'> &
   Pick<ReturnType<typeof useBrUnits>, 'current'> &
@@ -38,6 +41,7 @@ export function useBrDetail(deps: BrDetailDeps) {
     shipVolumes,
     shipTech,
     entityNames,
+    lang,
     rows,
     current,
     partyName,
@@ -108,9 +112,6 @@ export function useBrDetail(deps: BrDetailDeps) {
   /** 死过的船链到那条击杀，没死过的链到 zKill 的船型页 */
   const lossUrl = (killmailID: number | undefined, shipTypeID?: number): string | undefined =>
     killmailID ? zkillKillUrl(killmailID) : shipTypeID ? zkillShipUrl(shipTypeID) : undefined;
-  const openUrl = (url: string) => {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
   /** 联盟下面实际出现的军团 ID */
   const groupCorpIds = (sideId: string, party: string): number[] => {
     const ids = new Set<number>();
@@ -121,7 +122,9 @@ export function useBrDetail(deps: BrDetailDeps) {
   };
   const characterName = (id: number): string => entityNames.value.get(id) ?? String(id);
   const nameOf = (id: number | undefined): string | undefined =>
-    id ? (entityNames.value.get(id) ?? String(id)) : undefined;
+    id
+      ? (npcEntityName(id, lang.value) ?? entityNames.value.get(id) ?? String(id))
+      : undefined;
   /** 飞行员所属的联盟与军团名：联盟在前；没有联盟就只写军团 */
   const orgText = (pilot: { corporationID?: number; allianceID?: number }): string =>
     [nameOf(pilot.allianceID), nameOf(pilot.corporationID)].filter(Boolean).join(' · ');
@@ -160,7 +163,7 @@ export function useBrDetail(deps: BrDetailDeps) {
     partyCategory,
     partyId,
     lossUrl,
-    openUrl,
+    openUrl: openOutbound,
     groupCorpIds,
     characterName,
     nameOf,

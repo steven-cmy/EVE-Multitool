@@ -1,3 +1,6 @@
+import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
+import type { FitItem } from '@/modules/fitting/domain/model';
+import { planFill, type FillPlan } from '@/modules/fitting/domain/fillSlots';
 import {
   type RackKind,
   itemAt,
@@ -9,6 +12,15 @@ import {
   clearSlot,
   setModule,
 } from '@/modules/fitting/domain/model';
+import {
+  canGroup,
+  hasGroups,
+  expandSlots,
+  groupAll,
+  groupOf,
+  groupSlots,
+  ungroupAll,
+} from '@/modules/fitting/domain/weaponGroups';
 import type { State } from '@eveshipfit/dogma-engine';
 import type { SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
 import {
@@ -36,6 +48,7 @@ import type { DropdownOption } from 'naive-ui';
 import { computed, h, ref, shallowRef } from 'vue';
 import { getImageUrl } from '@/core/images';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
+import { useSkillImpact } from '@/modules/fitting/ui/useSkillImpact';
 import { useFitView } from '@/modules/fitting/ui/useFitView';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitInfo } from '@/modules/fitting/ui/useFitInfo';
@@ -43,30 +56,33 @@ import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitCharges } from '@/modules/fitting/ui/useFitCharges';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 
-export type FitSlotsDeps = Pick<
-  ReturnType<typeof useFitBase>,
-  | 'selected'
-  | 'fit'
-  | 'cloakTypes'
-  | 'flash'
-  | 'i18n'
-  | 'slotFilter'
-  | 'mode'
-  | 'showBrowser'
-  | 'menu'
-  | 'variants'
-  | 'similar'
-  | 'indexByType'
-  | 'lang'
-  | 'violationText'
-  | 'typeName'
-> &
+export type FitSlotsDeps = Pick<ReturnType<typeof useSkillImpact>, 'openSkills'> &
+  Pick<ReturnType<typeof useFitView>, 'weaponTypes'> &
+  Pick<
+    ReturnType<typeof useFitBase>,
+    | 'selected'
+    | 'targetSlot'
+    | 'fit'
+    | 'cloakTypes'
+    | 'flash'
+    | 'i18n'
+    | 'slotFilter'
+    | 'mode'
+    | 'showBrowser'
+    | 'menu'
+    | 'variants'
+    | 'similar'
+    | 'indexByType'
+    | 'lang'
+    | 'violationText'
+    | 'typeName'
+  > &
   Pick<ReturnType<typeof useFitView>, 'caps' | 'browserShip'> &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
   Pick<ReturnType<typeof useFitInfo>, 'counts' | 'rackTitles' | 'stateLabels'> &
   Pick<
     ReturnType<typeof useFitPlace>,
-    'openBrowser' | 'slotKindOf' | 'placeModule' | 'validateCandidate'
+    'openBrowser' | 'slotKindOf' | 'placeModule' | 'validateCandidate' | 'violationsOf'
   > &
   Pick<
     ReturnType<typeof useFitCharges>,
@@ -77,6 +93,8 @@ export type FitSlotsDeps = Pick<
 export function useFitSlots(deps: FitSlotsDeps) {
   const {
     selected,
+    targetSlot,
+    weaponTypes,
     fit,
     cloakTypes,
     flash,
@@ -101,17 +119,16 @@ export function useFitSlots(deps: FitSlotsDeps) {
     slotKindOf,
     placeModule,
     validateCandidate,
+    violationsOf,
     chargeSpecOf,
     groupsOf,
     applyChargeToAll,
     chargeModules,
     mutationOptions,
     onMutationSelect,
+    openSkills,
   } = deps;
   const slotKeyOf = (slot: { kind: RackKind; index: number }) => `${slot.kind}-${slot.index}`;
-
-  const isSlotSelected = (kind: RackKind, index: number): boolean =>
-    selected.value.some((slot) => slot.kind === kind && slot.index === index);
 
   const clampState = (item: { type_id: number }, next: State): State => {
     if (next === 'active' && !caps.value?.activatable.has(item.type_id)) {
@@ -127,8 +144,13 @@ export function useFitSlots(deps: FitSlotsDeps) {
   };
 
   /** 应用状态到一组槽位；隐身逻辑：开隐身会关掉其它装备，隐身期间其它装备不能开启 */
-  const applyStateToSlots = (slots: { kind: RackKind; index: number }[], next: State) => {
-    const entries = slots
+  /** 单个装备的开关状态不进历史；整组操作（record）记一步，方便撤销 */
+  const applyStateToSlots = (
+    slots: { kind: RackKind; index: number }[],
+    next: State,
+    record = false,
+  ) => {
+    const entries = expandSlots(fit.value, slots)
       .map((slot) => ({ slot, item: itemAt(fit.value, slot.kind, slot.index) }))
       .filter(
         (
@@ -175,17 +197,8 @@ export function useFitSlots(deps: FitSlotsDeps) {
         }),
       }),
       cloakActivating ? 'cloak' : 'state',
-      { recordHistory: false },
+      { recordHistory: record },
     );
-  };
-
-  let slotTimer: number | undefined;
-
-  const cancelSlotTimer = () => {
-    if (slotTimer !== undefined) {
-      window.clearTimeout(slotTimer);
-      slotTimer = undefined;
-    }
   };
 
   const nextStateFor = (item: { type_id: number; state: State }, reverse: boolean): State => {
@@ -205,78 +218,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
     return item.state;
   };
 
-  const cycleState = (kind: RackKind, index: number, reverse: boolean) => {
-    const item = itemAt(fit.value, kind, index);
-    if (!item) {
-      return;
-    }
-    const slots = selected.value.some((slot) => slot.kind === kind && slot.index === index)
-      ? selected.value
-      : [{ kind, index }];
-    applyStateToSlots(slots, nextStateFor(item, reverse));
-  };
-
-  const cycleSlotState = (kind: RackKind, index: number, reverse: boolean) => {
-    cycleState(kind, index, reverse);
-  };
-
-  /** 单击：延迟 220ms 执行开关，避免和双击选中冲突 */
-  const onSlotActivate = (kind: RackKind, index: number, event: MouseEvent) => {
-    const item = itemAt(fit.value, kind, index);
-    const inSelection = isSlotSelected(kind, index);
-
-    if (selected.value.length > 0 && !inSelection) {
-      cancelSlotTimer();
-      selected.value = [...selected.value, { kind, index }];
-      slotFilter.value = kind;
-      return;
-    }
-
-    if (!item) {
-      return;
-    }
-    if (event.shiftKey) {
-      cancelSlotTimer();
-      cycleSlotState(kind, index, true);
-      return;
-    }
-    cancelSlotTimer();
-    slotTimer = window.setTimeout(() => {
-      slotTimer = undefined;
-      cycleSlotState(kind, index, false);
-    }, 220);
-  };
-
-  const clearSelection = () => {
-    cancelSlotTimer();
-    selected.value = [];
-  };
-
-  /** 双击：进入选择模式；再次双击已选中项则全选同型装备/槽位 */
-  const onSlotInspect = (kind: RackKind, index: number) => {
-    cancelSlotTimer();
-    const item = itemAt(fit.value, kind, index);
-    const wasSelected = isSlotSelected(kind, index);
-    if (wasSelected) {
-      if (item) {
-        const ids = new Set(
-          fit.value.items
-            .filter((entry) => entry.type_id === item.type_id && 'index' in entry.slot)
-            .map((entry) => ({
-              kind: entry.slot.type as RackKind,
-              index: (entry.slot as { index: number }).index,
-            })),
-        );
-        selected.value = ids.size > 0 ? [...ids] : [{ kind, index }];
-      } else {
-        selected.value = Array.from({ length: counts.value[kind] }, (_, slotIndex) => ({
-          kind,
-          index: slotIndex,
-        })).filter((slot) => !itemAt(fit.value, slot.kind, slot.index));
-      }
-    } else {
-      selected.value = [{ kind, index }];
-    }
+  /** 打开装备浏览器，只看这类槽位；接下来选的装备装到这个空槽 */
+  const browseSlot = (kind: RackKind, index: number) => {
+    targetSlot.value = { kind, index };
     slotFilter.value = kind;
     openBrowser('modules');
     if (mode.value !== 'desktop') {
@@ -284,6 +228,46 @@ export function useFitSlots(deps: FitSlotsDeps) {
     }
   };
 
+  /** 左键（和游戏的模拟装配一样）：切换状态，Shift 反向；空槽打开装备浏览器 */
+  const onSlotActivate = (kind: RackKind, index: number, event: MouseEvent) => {
+    const item = itemAt(fit.value, kind, index);
+    if (!item) {
+      browseSlot(kind, index);
+      return;
+    }
+    applyStateToSlots([{ kind, index }], nextStateFor(item, event.shiftKey));
+  };
+
+  /** 悬停按钮的电源：离线 ↔ 在线（能开启的直接开启） */
+  const onSlotPower = (kind: RackKind, index: number) => {
+    const item = itemAt(fit.value, kind, index);
+    if (!item) {
+      return;
+    }
+    const on: State =
+      kind !== 'service' && caps.value?.activatable.has(item.type_id) ? 'active' : 'online';
+    applyStateToSlots([{ kind, index }], item.state === 'offline' ? on : 'offline');
+  };
+
+  /** 卸下弹药：分组的武器整组卸 */
+  const removeCharges = (targets: { kind: RackKind; index: number }[]) => {
+    const keys = new Set(expandSlots(fit.value, targets).map(slotKeyOf));
+    updateFit(
+      (current) => ({
+        ...current,
+        items: current.items.map((item) =>
+          'index' in item.slot && keys.has(`${item.slot.type}-${item.slot.index}`)
+            ? { ...item, charge: undefined }
+            : item,
+        ),
+      }),
+      'remove charge',
+    );
+  };
+
+  const onSlotUnload = (kind: RackKind, index: number) => removeCharges([{ kind, index }]);
+
+  /** 高槽旁的开关：还有能分组的就全部分组，否则全部取消 */
   /** 拖放：浏览器 → 槽位；槽位 → 同类型槽位（移动/替换） */
   const onSlotDrop = async (kind: RackKind, index: number, payload: SlotDropPayload) => {
     if (payload.kind === 'type') {
@@ -302,7 +286,14 @@ export function useFitSlots(deps: FitSlotsDeps) {
           flash(i18n.t('fitting.window.noCompatibleCharge'));
           return;
         }
-        updateFit((current) => setCharge(current, kind, index, payload.typeID), 'load charge');
+        updateFit(
+          (current) =>
+            groupSlots(current, kind, index).reduce(
+              (next, slot) => setCharge(next, slot.kind, slot.index, payload.typeID),
+              current,
+            ),
+          'load charge',
+        );
         return;
       }
       if (payload.categoryID === 18) {
@@ -340,13 +331,11 @@ export function useFitSlots(deps: FitSlotsDeps) {
           }),
           'copy module',
         );
-        selected.value = [{ kind, index }];
       }
       return;
     }
     // 同类型槽位：目标有装备就交换，目标为空就移动（状态和弹药一起走）
     updateFit((current) => swapSlots(current, fromKind, fromIndex, kind, index), 'swap module');
-    selected.value = [{ kind, index }];
   };
 
   const onListDrop = (kind: RackKind, index: number, payload: unknown) => {
@@ -369,7 +358,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
 
   /**
    * 列表模式点状态列（按 PyFa）：左键在 在线 ↔ 开启 之间切换（离线 → 在线、超载 → 开启），
-   * 右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备，点在选中行上作用于全部选中行。
+   * 右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备。
    */
   const onListState = (
     kind: RackKind,
@@ -394,28 +383,15 @@ export function useFitSlots(deps: FitSlotsDeps) {
       // 离线 → 在线，超载 → 开启
       next = item.state === 'overload' ? 'active' : 'online';
     }
-    const slots = alt
-      ? sameTypeSlots(kind, index)
-      : isSlotSelected(kind, index)
-        ? selected.value
-        : [{ kind, index }];
-    applyStateToSlots(slots, next);
+    applyStateToSlots(alt ? sameTypeSlots(kind, index) : [{ kind, index }], next);
   };
 
-  /** 列表模式的选择（单击 / Ctrl / Shift 由列表算好传进来） */
-  const onListSelect = (slots: { kind: RackKind; index: number }[]) => {
-    cancelSlotTimer();
-    selected.value = slots;
-    const last = slots[slots.length - 1];
-    if (last) {
-      slotFilter.value = last.kind;
-    }
-  };
-
-  /** 列表模式移除：双击（Alt 时同型全部）或 Delete 键移除选中的装备 */
+  /** 移除装备（列表双击、Delete 键、悬停按钮）；Alt 时同型全部，分组的武器整组 */
   const onListRemove = (slots: { kind: RackKind; index: number }[], alt = false) => {
-    const targets =
-      alt && slots.length === 1 ? sameTypeSlots(slots[0]!.kind, slots[0]!.index) : slots;
+    const targets = expandSlots(
+      fit.value,
+      alt && slots.length === 1 ? sameTypeSlots(slots[0]!.kind, slots[0]!.index) : slots,
+    );
     const keys = new Set(
       targets.filter((slot) => itemAt(fit.value, slot.kind, slot.index)).map(slotKeyOf),
     );
@@ -433,18 +409,6 @@ export function useFitSlots(deps: FitSlotsDeps) {
       }),
       'unfit module',
     );
-    selected.value = [];
-  };
-
-  /** 列表模式双击空槽：打开装备浏览器，筛选这个槽位 */
-  const onListBrowse = (kind: RackKind, index: number) => {
-    cancelSlotTimer();
-    selected.value = [{ kind, index }];
-    slotFilter.value = kind;
-    openBrowser('modules');
-    if (mode.value !== 'desktop') {
-      showBrowser.value = true;
-    }
   };
 
   /** 拖到圆环空白 / 拖离槽位：浏览器装备自动进第一个可用槽，已装装备卸下 */
@@ -479,11 +443,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
     if (payload.fromKind === undefined || payload.fromIndex === undefined) {
       return;
     }
-    updateFit(
-      (current) => clearSlot(current, payload.fromKind!, payload.fromIndex!),
-      'unfit module',
-    );
-    selected.value = [];
+    onListRemove([{ kind: payload.fromKind, index: payload.fromIndex }]);
   };
 
   type Lists = { variants: typeof variants.value; similar: typeof similar.value };
@@ -682,6 +642,18 @@ export function useFitSlots(deps: FitSlotsDeps) {
     }
   };
 
+  /** “填满空槽”能加几件；一件也加不了（例如只能装一个的装备）就不出这一项 */
+  const fill = shallowRef<FillPlan>();
+  const loadFill = async (request: number, kind: RackKind, source: FitItem) => {
+    const total = counts.value[kind];
+    const plan = await planFill(fit.value, kind, source, total, violationsOf).catch(
+      () => undefined,
+    );
+    if (request === menuRequest) {
+      fill.value = plan;
+    }
+  };
+
   /** 先弹出菜单，变种/相似/弹药随后异步填入 */
   const showMenu = async (kind: RackKind, index: number, x: number, y: number) => {
     const entries = selectionEntries();
@@ -689,6 +661,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
       return;
     }
     const request = ++menuRequest;
+    fill.value = undefined;
     variants.value = [];
     similar.value = [];
     charges.value = [];
@@ -703,7 +676,7 @@ export function useFitSlots(deps: FitSlotsDeps) {
     const tasks: Promise<void>[] = [];
     const first = entries[0]!.item;
     if (entries.every((entry) => entry.item.type_id === first.type_id)) {
-      tasks.push(loadLists(request, kind, first.type_id));
+      tasks.push(loadLists(request, kind, first.type_id), loadFill(request, kind, first));
     }
     const modules = selectedChargeModules();
     if (modules) {
@@ -712,20 +685,46 @@ export function useFitSlots(deps: FitSlotsDeps) {
     await Promise.all(tasks);
   };
 
-  const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
-    if (!isSlotSelected(kind, index)) {
-      selected.value = [{ kind, index }];
+  /** 菜单是从槽位组记号打开的：状态项只要组里有装备支持就列出 */
+  const rackMenu = ref(false);
+
+  /** 左键记号：装备浏览器只看这类槽位 */
+  const onRackFilter = (kind: RackKind) => {
+    targetSlot.value = undefined;
+    selected.value = [];
+    slotFilter.value = kind;
+    openBrowser('modules');
+    if (mode.value !== 'desktop') {
+      showBrowser.value = true;
     }
+  };
+
+  /** 右键记号：选中整组装备后打开同一个菜单，每项操作算一步撤销 */
+  const onMenuRack = async (kind: RackKind, at: { clientX: number; clientY: number }) => {
+    selected.value = Array.from({ length: counts.value[kind] }, (_, index) => ({
+      kind,
+      index,
+    })).filter((slot) => itemAt(fit.value, slot.kind, slot.index));
+    rackMenu.value = true;
+    await showMenu(kind, selected.value[0]?.index ?? 0, at.clientX, at.clientY);
+  };
+
+  /** 右键：操作这件装备（分组的武器是整组） */
+  const onMenuSlot = async (kind: RackKind, index: number, event: MouseEvent) => {
+    rackMenu.value = false;
+    selected.value = groupSlots(fit.value, kind, index);
     await showMenu(kind, index, event.clientX, event.clientY);
   };
 
   const onSelectRow = (kind: RackKind, index: number, event: MouseEvent) => {
-    selected.value = [{ kind, index }];
-    slotFilter.value = kind;
+    rackMenu.value = false;
     if (!itemAt(fit.value, kind, index)) {
-      openBrowser('modules');
+      browseSlot(kind, index);
       return;
     }
+    targetSlot.value = undefined;
+    slotFilter.value = kind;
+    selected.value = groupSlots(fit.value, kind, index);
     void showMenu(kind, index, event.clientX, event.clientY);
   };
 
@@ -783,7 +782,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
 
   const stateOption = (items: { type_id: number; state: State }[]): DropdownOption | undefined => {
     const children = (['online', 'active', 'overload', 'offline'] as State[])
-      .filter((state) => items.every((item) => supportsState(item, state)))
+      .filter((state) =>
+        items[rackMenu.value ? 'some' : 'every']((item) => supportsState(item, state)),
+      )
       .map((state) => ({
         label: `${stateLabels.value[state]}${items.every((item) => item.state === state) ? ' ✓' : ''}`,
         key: `state:${state}`,
@@ -853,6 +854,14 @@ export function useFitSlots(deps: FitSlotsDeps) {
       : similar.value.map((entry) => menuTypeOption(entry));
   };
 
+  /** 分组菜单项，图标用客户端的 */
+  const groupOption = (key: string, label: string, art: string): DropdownOption => ({
+    label: i18n.t(`fitting.window.${label}`),
+    key,
+    icon: () =>
+      h('img', { src: clientArtUrl(art), alt: '', style: 'width:20px;height:20px;display:block;' }),
+  });
+
   /** 选中的装备在 fit.items 里的位置 */
   const menuTargets = (): number[] =>
     menuSelectedEntries.value.map((entry) => fit.value.items.indexOf(entry.item));
@@ -885,6 +894,24 @@ export function useFitSlots(deps: FitSlotsDeps) {
       });
     }
     options.push(...mutationOptions(menuTargets()));
+    if (menuSameType.value && !rackMenu.value) {
+      options.push({ label: i18n.t('fitting.skillImpact.title'), key: 'skills' });
+    }
+    // 只有高槽能分组：整组操作放在高槽记号的菜单里
+    if (rackMenu.value && menu.kind === 'high') {
+      if (canGroup(fit.value, weaponTypes.value)) {
+        options.push(groupOption('group-all', 'groupAll', '73_16_252'));
+      }
+      if (hasGroups(fit.value)) {
+        options.push(groupOption('ungroup-all', 'ungroupAll', '73_16_251'));
+      }
+    }
+    if (fill.value?.added && fill.value.base === fit.value) {
+      options.push({
+        label: i18n.t('fitting.window.fillSlots', { count: fill.value.added }),
+        key: 'fill',
+      });
+    }
     options.push({ label: i18n.t('fitting.window.unfit'), key: 'unfit' });
     if (mode.value === 'mobile' && menuSameType.value) {
       options.push({ label: i18n.t('fitting.window.chooseCharge'), key: 'charge:pick' });
@@ -918,6 +945,15 @@ export function useFitSlots(deps: FitSlotsDeps) {
         }
       }
     }
+    const groups = new Map(entries.map((entry) => [slotKeyOf(entry.slot), groupOf(entry.item)]));
+    candidate = {
+      ...candidate,
+      items: candidate.items.map((item) => {
+        const group =
+          'index' in item.slot ? groups.get(`${item.slot.type}-${item.slot.index}`) : undefined;
+        return group === undefined ? item : { ...item, weaponGroup: group };
+      }),
+    };
     const blocked = await validateCandidate(candidate);
     if (blocked) {
       flash(violationText(blocked));
@@ -929,19 +965,9 @@ export function useFitSlots(deps: FitSlotsDeps) {
   const onMenuSelect = async (key: string) => {
     menu.show = false;
     if (key.startsWith('state:')) {
-      applyStateToSlots(selected.value, key.slice(6) as State);
+      applyStateToSlots(selected.value, key.slice(6) as State, rackMenu.value);
     } else if (key === 'charge:remove') {
-      const keys = new Set(selected.value.map(slotKeyOf));
-      updateFit(
-        (current) => ({
-          ...current,
-          items: current.items.map((item) => {
-            const key = `${item.slot.type}-${'index' in item.slot ? item.slot.index : ''}`;
-            return keys.has(key) ? { ...item, charge: undefined } : item;
-          }),
-        }),
-        'remove charge',
-      );
+      removeCharges(selected.value);
     } else if (key.startsWith('charge-load:')) {
       const chargeID = Number(key.slice('charge-load:'.length));
       updateFit(
@@ -953,14 +979,25 @@ export function useFitSlots(deps: FitSlotsDeps) {
         'load charge',
       );
     } else if (key === 'charge:pick') {
+      targetSlot.value = selected.value[0];
       openBrowser('charges');
+    } else if (key === 'skills') {
+      openSkills({ kind: menu.kind, index: menu.index });
+    } else if (key === 'group-all') {
+      updateFit((current) => groupAll(current, weaponTypes.value), 'weapon groups');
+    } else if (key === 'ungroup-all') {
+      updateFit(ungroupAll, 'weapon groups');
+    } else if (key === 'fill') {
+      const plan = fill.value;
+      if (plan && plan.base === fit.value) {
+        updateFit(() => plan.fit, 'fill slots');
+      }
     } else if (key === 'unfit') {
       updateFit(
         (current) =>
           selected.value.reduce((next, slot) => clearSlot(next, slot.kind, slot.index), current),
         'unfit module',
       );
-      selected.value = [];
     } else if (key.startsWith('variant:')) {
       await applyTypeToSelection(Number(key.slice('variant:'.length)));
     } else if (key.startsWith('mutation:')) {
@@ -969,17 +1006,18 @@ export function useFitSlots(deps: FitSlotsDeps) {
   };
   return {
     onSlotActivate,
-    clearSelection,
-    onSlotInspect,
+    onSlotPower,
+    onSlotUnload,
     onSlotDrop,
     onListDrop,
     onListState,
-    onListSelect,
     onListRemove,
-    onListBrowse,
+    onListBrowse: browseSlot,
     onLooseDrop,
     onUnfitDrop,
     onMenuSlot,
+    onMenuRack,
+    onRackFilter,
     onSelectRow,
     menuOptions,
     onMenuSelect,

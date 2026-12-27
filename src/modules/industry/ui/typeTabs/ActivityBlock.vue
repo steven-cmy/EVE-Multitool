@@ -25,7 +25,9 @@ const props = defineProps<{
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const types = ref<Map<number, SdeType>>(new Map());
 
@@ -86,7 +88,7 @@ const grandTotal = computed(() => {
   return { sum, missing };
 });
 
-const fmt =(value: number) => value.toLocaleString(lang.value);
+const fmt =(value: number) => value.toLocaleString(uiLang.value);
 </script>
 
 <template>

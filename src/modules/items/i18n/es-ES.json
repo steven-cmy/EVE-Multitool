@@ -87,6 +87,7 @@
       "hull": "Resistencias de la estructura"
     },
     "tabs": {
+      "variations": "Variaciones",
       "usedBy": "Usado por",
       "usedWith": "Se usa con",
       "refinesInto": "Resultado del reprocesado",
@@ -95,7 +96,61 @@
       "process": "Proceso",
       "pi": "Planetario",
       "mine": "Minería",
-      "lpOffers": "Tienda LP"
+      "lpOffers": "Tienda LP",
+      "preview": "Vista previa"
+    },
+    "preview": {
+      "label": "Modelo 3D de {name}: arrastra con el botón izquierdo para girar y con el derecho para desplazar, rueda para el zoom, clic en el casco para mover el punto de vista, doble clic para restablecer",
+      "fitLabel": "Modelo 3D de {name}: arrastra para girar, rueda para ampliar, doble clic para restablecer",
+      "bodyLabel": "Modelo 3D de {name}: arrastra con el botón izquierdo para girar y con el derecho para desplazar, usa la rueda para acercar o alejar y haz doble clic para restablecer la vista",
+      "bodySample": "Este es un ejemplo del tipo. El terreno y los colores son distintos en cada uno; selecciona uno en el mapa del sistema para ver su vista previa.",
+      "ship": "Nave",
+      "parts": "Subsistemas",
+      "skin": "SKIN",
+      "noSkin": "Original",
+      "killmark": "Marcas de bajas",
+      "kills": "Número de bajas",
+      "corporation": "Logotipo de la corporación",
+      "alliance": "Logotipo de la alianza",
+      "options": "Opciones de visualización",
+      "home": "Restablecer vista",
+      "sky": "Skybox",
+      "find": "Ver posición ({count})",
+      "next": "Siguiente ({index}/{count})",
+      "unsupported": "Este navegador o esta tarjeta gráfica no puede mostrar el modelo 3D.",
+      "failed": "No se pudo cargar el modelo 3D: {error}",
+      "skyDefault": "Original ({name})",
+      "skies": {
+        "region": "Regiones",
+        "wormhole": "Espacio de agujero de gusano",
+        "abyssal": "Espacio abisal",
+        "other": "Otros"
+      },
+      "flight": "Animaciones",
+      "flights": {
+        "docked": "Atracada",
+        "still": "Detenida",
+        "moving": "En movimiento",
+        "warp": "Warp"
+      },
+      "download": "Descargar el modelo 3D ({size} MB)",
+      "motion": "Vuelo",
+      "pose": "Forma",
+      "poses": {
+        "packed": "Plegado",
+        "normal": "Normal",
+        "active": "Activo",
+        "trigger": "Accionado",
+        "siege": "Desplegado",
+        "attack": "Ataque",
+        "siegeAttack": "Desplegado y atacando",
+        "defense": "Modo de defensa",
+        "speed": "Modo de propulsión",
+        "sniper": "Modo de francotirador",
+        "fire": "Disparando"
+      },
+      "reload": "Recargar",
+      "doors": "Abrir las puertas del hangar"
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",
@@ -185,9 +240,15 @@
       "item": "Resultado",
       "each": "Se obtiene por unidad",
       "portion": "Un lote son {count} unidades; lo que no llegue a un lote completo no se puede reprocesar.",
-      "scrap": "Se reprocesa con la habilidad «Procesamiento de chatarra»; el rendimiento máximo es del 55 %.",
+      "scrap": "Se reprocesa con la habilidad «@.official:{'official.scrapmetalProcessing'}»; el rendimiento máximo es del 55 %.",
       "gas": "El gas comprimido se descomprime, no se reprocesa; en el proceso se pierde una parte.",
       "open": "Abrir en la herramienta de reprocesado"
+    },
+    "blueprint": {
+      "original": "Plano original",
+      "copy": "Copia de plano",
+      "unknown": "Sin confirmar",
+      "note": "BPO aparece si las corporaciones PNJ venden el original o si hay alguno en contratos públicos. BPC aparece si el original se puede copiar, si el plano se puede inventar, si lo ofrece una tienda LP o si hay copias en contratos públicos. Los contratos públicos cuentan a partir de 3. Si falta una etiqueta, solo significa que no se encontraron pruebas, no que el plano no exista."
     }
   },
   "browse": {
@@ -200,6 +261,7 @@
     "tabBrowse": "Explorar",
     "tabQuickbar": "Barra rápida",
     "settings": "Ajustes",
+    "showUnpublished": "Mostrar objetos y atributos no publicados",
     "byCategory": "Mostrar por categoría"
   },
   "marketBrowser": {

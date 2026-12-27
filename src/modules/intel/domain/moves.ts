@@ -92,3 +92,13 @@ export function historyContext(
   if (best < 0) return {};
   return { from: sorted[best - 1]?.corporation_id, to: sorted[best + 1]?.corporation_id };
 }
+
+/** 军团加入现在这个联盟的时间；最新一条记录不是这个联盟时（ESI 两个接口还没同步）不给 */
+export function allianceSince(
+  history: { alliance_id?: number; record_id: number; start_date: string }[],
+  alliance: number | undefined,
+): string | undefined {
+  if (!alliance || !history.length) return undefined;
+  const latest = history.reduce((a, b) => (b.record_id > a.record_id ? b : a));
+  return latest.alliance_id === alliance ? latest.start_date : undefined;
+}

@@ -87,6 +87,7 @@
       "hull": "Résistances de la structure"
     },
     "tabs": {
+      "variations": "Variations",
       "usedBy": "Utilisé par",
       "usedWith": "Utilisé avec",
       "refinesInto": "Produits du retraitement",
@@ -95,7 +96,61 @@
       "process": "Processus",
       "pi": "Planétaire",
       "mine": "Minage",
-      "lpOffers": "Boutique LP"
+      "lpOffers": "Boutique LP",
+      "preview": "Aperçu"
+    },
+    "preview": {
+      "label": "Modèle 3D de {name} : glisser avec le bouton gauche pour tourner, avec le droit pour déplacer, molette pour zoomer, clic sur la coque pour déplacer le point de vue, double-clic pour réinitialiser",
+      "fitLabel": "Modèle 3D de {name} : glisser pour tourner, molette pour zoomer, double-clic pour réinitialiser",
+      "bodyLabel": "Modèle 3D de {name} : glisser avec le bouton gauche pour tourner, avec le droit pour déplacer, molette pour zoomer, double-clic pour rétablir la vue",
+      "bodySample": "Ceci est un exemple de ce type. Le relief et les couleurs varient d’un astre à l’autre ; sélectionnez-en un sur la carte du système pour en voir l’aperçu.",
+      "ship": "Vaisseau",
+      "parts": "Sous-systèmes",
+      "skin": "SKIN",
+      "noSkin": "Par défaut",
+      "killmark": "Marques de victoire",
+      "kills": "Nombre de victoires",
+      "corporation": "Logo de la corporation",
+      "alliance": "Logo de l’alliance",
+      "options": "Options d’affichage",
+      "home": "Réinitialiser la vue",
+      "sky": "Skybox",
+      "find": "Voir l’emplacement ({count})",
+      "next": "Suivant ({index}/{count})",
+      "unsupported": "Ce navigateur ou cette carte graphique ne peut pas afficher le modèle 3D.",
+      "failed": "Le modèle 3D n’a pas pu être chargé : {error}",
+      "skyDefault": "Par défaut ({name})",
+      "skies": {
+        "region": "Régions",
+        "wormhole": "Espace de trou de ver",
+        "abyssal": "Espace abyssal",
+        "other": "Autres"
+      },
+      "flight": "Animations",
+      "flights": {
+        "docked": "Amarré",
+        "still": "À l’arrêt",
+        "moving": "En mouvement",
+        "warp": "Warp"
+      },
+      "download": "Télécharger le modèle 3D ({size} Mo)",
+      "motion": "Vol",
+      "pose": "Forme",
+      "poses": {
+        "packed": "Replié",
+        "normal": "Normal",
+        "active": "Actif",
+        "trigger": "Déclenché",
+        "siege": "Déployé",
+        "attack": "Attaque",
+        "siegeAttack": "Déployé et en attaque",
+        "defense": "Mode de défense",
+        "speed": "Mode Propulsion",
+        "sniper": "Mode Sharpshooter",
+        "fire": "Tir"
+      },
+      "reload": "Recharger",
+      "doors": "Ouvrir les portes du hangar"
     },
     "usage": {
       "empty": "Rien trouvé pour cet objet.",
@@ -185,9 +240,15 @@
       "item": "Produit",
       "each": "Obtenu par unité",
       "portion": "Un lot compte {count} unités ; un reste inférieur à un lot complet ne peut pas être retraité.",
-      "scrap": "Son retraitement dépend de la compétence « Traitement de la ferraille » ; le rendement maximal est de 55 %.",
+      "scrap": "Son retraitement dépend de la compétence « @.official:{'official.scrapmetalProcessing'} » ; le rendement maximal est de 55 %.",
       "gas": "Le gaz comprimé est décompressé, pas retraité ; une partie est perdue.",
       "open": "Ouvrir dans l’outil de retraitement"
+    },
+    "blueprint": {
+      "original": "Plan original",
+      "copy": "Copie de plan",
+      "unknown": "Non confirmé",
+      "note": "BPO apparaît si des corporations PNJ vendent l’original ou si des contrats publics en proposent. BPC apparaît si l’original peut être copié, si le plan peut être inventé, si une boutique LP le propose ou si des contrats publics proposent une copie. Les contrats publics comptent à partir de 3. Une mention absente signifie seulement qu’aucune preuve n’a été trouvée, pas que le plan n’existe pas."
     }
   },
   "browse": {
@@ -200,6 +261,7 @@
     "tabBrowse": "Parcourir",
     "tabQuickbar": "Barre rapide",
     "settings": "Paramètres",
+    "showUnpublished": "Afficher les objets et attributs non publiés",
     "byCategory": "Afficher par catégorie"
   },
   "marketBrowser": {

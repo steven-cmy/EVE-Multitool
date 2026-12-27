@@ -50,4 +50,16 @@ describe('分类树', () => {
     expect(tree).toHaveLength(2);
     expect(tree.flatMap((node) => node.children)).toHaveLength(3);
   });
+
+  it('当前打开的未发布物品组总是显示，其他的仍隐藏', () => {
+    const hidden = [
+      ...groups,
+      { groupID: 30, categoryID: 300, published: false, name: { en: 'Wormhole' } },
+      { groupID: 31, categoryID: 300, published: false, name: { en: 'Other' } },
+    ] as unknown as SdeGroup[];
+    const all = [...categories, { categoryID: 300, published: false, name: { en: 'Celestial' } }] as unknown as SdeCategory[];
+    const tree = buildCategoryTree(all, hidden, 'en', false, icons, 'grp:30');
+    expect(tree.map((node) => node.key)).toEqual(['cat:300', 'cat:100']);
+    expect(tree[0]!.children.map((node) => node.key)).toEqual(['grp:30']);
+  });
 });

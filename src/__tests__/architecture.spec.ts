@@ -138,6 +138,22 @@ const collect = (): string[] => {
   return [...violations].sort();
 };
 
+describe('登录和授权入口', () => {
+  it('只在标题栏：其他地方用 useAuth().ensure 或 AuthHint', () => {
+    const allowed = [
+      'app/router/sso.ts',
+      'app/ui/AccountMenu.vue',
+      'app/ui/AuthPopdown.vue',
+      'shared/ui/SSOLogin.vue',
+    ];
+    const found = walk(srcRoot)
+      .filter((file) => /SSOLogin|['"]sso-login['"]/.test(readFileSync(file, 'utf8')))
+      .map((file) => toPosix(relative(srcRoot, file)))
+      .sort();
+    expect(found).toEqual(allowed);
+  });
+});
+
 describe('目录依赖方向', () => {
   const current = collect();
 

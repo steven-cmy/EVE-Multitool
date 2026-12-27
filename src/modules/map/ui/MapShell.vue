@@ -94,6 +94,10 @@ const show = (id: T) => {
 </script>
 
 <style scoped>
+/* 原生按钮默认用浏览器自己的字体 */
+.map-view :deep(button) {
+  font-family: inherit;
+}
 .map-view.page-fill,
 .fill {
   display: flex;

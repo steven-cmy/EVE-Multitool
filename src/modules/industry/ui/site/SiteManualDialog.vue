@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 /**
  * 改装件和设施税：官方接口读不到，由用户手填一次，按角色和地点记住，制造、图纸类、反应都用这一份。
  * 列出这座建筑装得上的改装件：尺寸要一致，反应改装件只有精炼厂能装。
@@ -113,6 +114,7 @@ const clear = () => {
           multiple
           clearable
           filterable
+          :filter="filterByName"
           :placeholder="i18n.t('industry.setup.rigsPlaceholder')"
         />
       </label>

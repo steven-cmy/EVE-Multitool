@@ -32,7 +32,7 @@ const props = defineProps<{ type: SdeType }>();
 
 const router = useRouter();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 interface Source {
   activity: Extract<BlueprintActivity, 'manufacturing' | 'reaction'>;
@@ -101,7 +101,7 @@ const load = async () => {
   }
 };
 
-watch(() => props.type.typeID, load, { immediate: true });
+watch([() => props.type.typeID, lang], load, { immediate: true });
 
 const openReaction = (blueprintTypeID: number) => {
   void router.push(reactionLocation(blueprintTypeID, RUNS));

@@ -146,6 +146,51 @@ fn draw_badges(image: &mut RgbaImage, badges: &[Badge]) -> Result<(), String> {
     Ok(())
 }
 
+/// 按预乘 alpha 缩放，放大角标时透明像素不会在边缘带出黑边。
+fn resize_alpha(image: &RgbaImage, width: u32, height: u32) -> RgbaImage {
+    let mut premultiplied = image.clone();
+    for pixel in premultiplied.pixels_mut() {
+        let alpha = u16::from(pixel.0[3]);
+        for channel in pixel.0.iter_mut().take(3) {
+            *channel = ((u16::from(*channel) * alpha + 127) / 255) as u8;
+        }
+    }
+    let mut resized = image::imageops::resize(&premultiplied, width, height, FilterType::Lanczos3);
+    for pixel in resized.pixels_mut() {
+        let alpha = u32::from(pixel.0[3]);
+        if alpha == 0 {
+            continue;
+        }
+        for channel in pixel.0.iter_mut().take(3) {
+            *channel = ((u32::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+        }
+    }
+    resized
+}
+
+/// 原生大图（PNG 或 JPEG）缩到 `size`，再画角标。角标按 `size / 64` 放大，大小和位置与 64 像素图标的比例一致。
+pub fn compose_large(source: &[u8], badges: &[Badge], size: u32) -> Result<Vec<u8>, String> {
+    let mut image = image::load_from_memory(source)
+        .map_err(|error| error.to_string())?
+        .to_rgba8();
+    if image.dimensions() != (size, size) {
+        image = image::imageops::resize(&image, size, size, FilterType::Lanczos3);
+    }
+    let scale = |value: u32| value * size / NATIVE_SIZE;
+    for badge in badges {
+        let art = decode(&badge.png)?;
+        let art = resize_alpha(&art, scale(art.width()), scale(art.height()));
+        let (x, y) = badge_position(&badge.name);
+        over(
+            &mut image,
+            &art,
+            x * i64::from(size) / i64::from(NATIVE_SIZE),
+            y * i64::from(size) / i64::from(NATIVE_SIZE),
+        );
+    }
+    encode(&image, size)
+}
+
 /// 在 64x64 图标上按给定顺序画角标，再缩放到 `size`（角标按原尺寸画，其他尺寸是同一张图缩放）。
 pub fn compose_icon(base: &[u8], badges: &[Badge], size: u32) -> Result<Vec<u8>, String> {
     let mut image = decode(base)?;

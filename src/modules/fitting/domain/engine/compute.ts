@@ -1,6 +1,19 @@
-import type { Calculation, DamageProfile, Fit as EsfFit, Violation } from '@eveshipfit/dogma-engine';
+import type {
+  Calculation,
+  DamageProfile,
+  Fit as EsfFit,
+  Violation,
+} from '@eveshipfit/dogma-engine';
 import { allocateDrones, allocateFighters, type FighterClass, type LaunchLimits } from '../launch';
-import { droneStacks, fighterStacks, normalizeBays, stackKey, stripOffline } from '../model';
+import {
+  droneStacks,
+  fighterStacks,
+  normalizeBays,
+  overSlots,
+  stackKey,
+  stripOffline,
+  type RackKind,
+} from '../model';
 import {
   applyActiveDrones,
   applyActiveFighters,
@@ -18,12 +31,16 @@ import {
 import { capacitorOf } from './capacitorSimulation';
 import { combatProfile, type CombatProfile } from './combat';
 import { correctDps } from './dpsCorrections';
+import { skillImpact, type AffectingSkill } from './skillImpact';
 import { moduleColumns, shipHeat } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
 import { securityBlocked, structureStats } from './structure';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
 
+/** 舰船的高、中、低槽数量 */
+const SLOT_ATTRIBUTES = { high: 14, medium: 13, low: 12 } as const;
+const RACK_SLOTS = new Set<string>(Object.keys(SLOT_ATTRIBUTES));
 /** 可同时控制的无人机数量（角色属性 maxActiveDrones，来自 Drones 技能） */
 const MAX_ACTIVE_DRONES = 352;
 /** 每架无人机占用的带宽 */
@@ -63,6 +80,8 @@ export interface ComputeInput {
   validate?: boolean;
   /** 另外给出伤害图用的数据 */
   combat?: boolean;
+  /** 另外找出影响这个槽位的装备的技能 */
+  impact?: { slot: { kind: RackKind; index: number }; skillIDs: number[] };
 }
 
 export interface ComputeResult {
@@ -70,6 +89,7 @@ export interface ComputeResult {
   violations: FitViolation[];
   limits: LaunchLimits;
   combat?: CombatProfile;
+  skills?: AffectingSkill[];
 }
 
 const MODULE_RACKS = new Set(['high', 'medium', 'low', 'rig', 'subsystem', 'service']);
@@ -86,8 +106,8 @@ const forCalculation = (fit: EsfFit): EsfFit => ({
 const isBay = (type: string): boolean =>
   type === 'drone_bay' || type === 'fighter_bay' || type === 'fighter_tube';
 
-/** 当前舰船（含子系统、技能）的放出限制，以及舱内每种无人机 / 舰载机的占用 */
-function readLimits(fit: EsfFit): LaunchLimits {
+/** 当前舰船（含子系统、技能）的放出限制、舱内每种无人机 / 舰载机的占用，和没有对应槽位的装备 */
+function readLimits(fit: EsfFit): { limits: LaunchLimits; over: Set<string> } {
   const probe = stripOffline({
     ...fit,
     items: fit.items.map((item) =>
@@ -111,7 +131,12 @@ function readLimits(fit: EsfFit): LaunchLimits {
     }
   });
   const ship = (id: number): number => calculation.ship.attributes.get(id)?.value ?? 0;
-  return {
+  const over = overSlots(fit, {
+    high: ship(SLOT_ATTRIBUTES.high),
+    medium: ship(SLOT_ATTRIBUTES.medium),
+    low: ship(SLOT_ATTRIBUTES.low),
+  });
+  const limits: LaunchLimits = {
     bandwidth: ship(DRONE_BANDWIDTH),
     maxDrones: calculation.character.attributes.get(MAX_ACTIVE_DRONES)?.value ?? 0,
     tubes: ship(FIGHTER_TUBES),
@@ -122,6 +147,7 @@ function readLimits(fit: EsfFit): LaunchLimits {
     ) as LaunchLimits['classTubes'],
     fighterClass,
   };
+  return { limits, over };
 }
 
 const describeViolations = (calculation: Calculation, calculated: EsfFit): FitViolation[] =>
@@ -142,7 +168,25 @@ const describeViolations = (calculation: Calculation, calculated: EsfFit): FitVi
 export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeResult {
   // post_load 会把舰载机放进发射管；先收回机库，放出数量以请求为准
   let fit = resetDroneStates(normalizeBays(source).fit);
-  const limits = readLimits(fit);
+  const first = readLimits(fit);
+  const { over } = first;
+  let { limits } = first;
+  // 没有对应槽位的装备（T3 巡洋舰缺子系统）留在装配里，但和游戏一样完全不参与计算
+  let slotViolations: Violation[] = [];
+  if (over.size > 0) {
+    if (input.validate ?? true) {
+      slotViolations = (
+        calculateFit(forCalculation(fit), { validate: true }).violations ?? []
+      ).filter(({ rule }) => rule.type === 'slots' && RACK_SLOTS.has(rule.slot));
+    }
+    fit = {
+      ...fit,
+      items: fit.items.filter(
+        ({ slot }) => !('index' in slot && over.has(`${slot.type}-${slot.index}`)),
+      ),
+    };
+    ({ limits } = readLimits(fit));
+  }
   const requested = (entries: { typeID: number; count: number; key?: string }[] | undefined) =>
     Object.fromEntries((entries ?? []).map((entry) => [stackKey(entry), entry.count]));
 
@@ -212,8 +256,11 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
   };
   return {
     stats,
-    violations: describeViolations(calculation, calculated),
+    violations: [...slotViolations, ...describeViolations(calculation, calculated)],
     limits,
+    ...(input.impact
+      ? { skills: skillImpact(calculated, input.impact.slot, input.impact.skillIDs) }
+      : {}),
     ...(input.combat
       ? {
           combat: combatProfile({

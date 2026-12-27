@@ -88,7 +88,17 @@
           {{ $t('map.entity.failed') }}
         </p>
         <p v-else-if="entityState === 'ready' && entity" role="status">
-          {{ $t('map.entity.shown', { name: entityName, count: entity.systems.size }) }}
+          <i18n-t keypath="map.entity.shown" scope="global">
+            <template #name>
+              <EntityLink
+                v-if="entityRef"
+                :kind="entityRef.kind"
+                :id="entityRef.id"
+                :name="entityName"
+              />
+            </template>
+            <template #count>{{ entity.systems.size }}</template>
+          </i18n-t>
           <template v-if="entity.incomplete">{{ $t('map.entity.incomplete') }}</template>
         </p>
       </template>
@@ -349,6 +359,7 @@ import { useRoute, useRouter } from 'vue-router';
 import type { GateGraph } from '@/core/sde/gateRoute';
 import { loadGateDistance, type GateDistance } from '@/core/sde/gatePositions';
 import { loadGateGraph } from '@/core/sde/gates';
+import EntityLink from '@/shared/entity/EntityLink.vue';
 import { getCachedEntityName, resolveEntityNames } from '@/core/esi/entityNames';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { IntelError, resolveEntity, type EntityRef } from '@/modules/intel';
@@ -394,6 +405,7 @@ import {
   shownRegions,
 } from '../domain/mapLabels';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
+import { frontsOf } from '../domain/frontlines';
 import { allowsBubbles } from '../domain/insurgency';
 import { loadAvoid, saveAvoid } from '../domain/avoid';
 import { PLACE_FILTERS } from '../domain/docking';
@@ -428,7 +440,7 @@ import LayoutPanel from './LayoutPanel.vue';
 import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
-import type { ClickKeys } from './mapPointer';
+import type { ClickKeys } from '@/shared/orbit/pointer';
 import { StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { mapMemory, useMapMemory } from './mapMemory';
 import MapHeader from './MapHeader.vue';
@@ -457,7 +469,9 @@ const i18n = useI18n();
 const router = useRouter();
 const current = useRoute();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale());
+/** 官方名称用的语言；数字、说明文字用 uiLang */
+const lang = computed(() => langStore.getNameLang());
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const universe = shallowRef<Universe>();
 const graph = shallowRef<GateGraph>();
@@ -647,6 +661,8 @@ const plan = useRoutePlan(
           freighters: shared.freighters,
           align: shared.align ?? null,
           speed: shared.speed ?? null,
+          warp: shared.warp ?? null,
+          fast: false,
           auto: shared.auto,
           ...shared.draft,
         }
@@ -657,6 +673,8 @@ const plan = useRoutePlan(
           freighters: level('jf'),
           align: Number(query('align')) > 0 ? Number(query('align')) : null,
           speed: Number(query('speed')) > 0 ? Number(query('speed')) : null,
+          warp: Number(query('warp')) > 0 ? Number(query('warp')) : null,
+          fast: query('by') === 'time',
           auto: numbers(query('auto')),
           holds: parseHolds(query('holds'), firstStops),
           // 还没选好起点和终点时，也要记住打开的是跳跃
@@ -729,6 +747,7 @@ const shareLink = computed(() => {
     freighters: plan.freighters.value ?? 0,
     align: plan.align.value ?? undefined,
     speed: plan.speed.value ?? undefined,
+    warp: plan.warp.value ?? undefined,
   });
   return (
     text && new URL(router.resolve({ name: 'map', query: { r: text } }).href, location.href).href
@@ -768,6 +787,8 @@ const planState = [
   plan.freighters,
   plan.align,
   plan.speed,
+  plan.warp,
+  plan.fast,
   plan.holds,
   plan.filter,
   plan.kinds,
@@ -811,7 +832,10 @@ const writeQuery = () => {
   put('mode', routeMode.value === 'shortest' ? undefined : routeMode.value);
   const ship = plan.shipID.value;
   put('ship', ship);
-  put('align', ship ? plan.align.value : undefined);
+  put('by', plan.fast.value ? 'time' : undefined);
+  const timed = ship || plan.fast.value;
+  put('align', timed ? plan.align.value : undefined);
+  put('warp', timed ? plan.warp.value : undefined);
   put('speed', ship ? plan.speed.value : undefined);
   put('auto', via.value.filter((id) => plan.auto.value.has(id)).join(','));
   put('holds', holdsText(stops.value, plan.holds.value));
@@ -982,6 +1006,7 @@ const coloringData = computed<ColoringData>(() => {
           ? pirateNames.value
           : undefined,
     insurgency: insurgency.systems.value,
+    fronts: coloring.value.id === 'fronts' ? fronts.value : undefined,
     splitNull: splitNull.value,
     camps: coloring.value.id === 'camps' ? campColors.value : undefined,
     values,
@@ -989,6 +1014,10 @@ const coloringData = computed<ColoringData>(() => {
       ? killScale(ranked(values), positive.length ? Math.min(...positive) : 1)
       : killScale(kills && coloring.value.id === 'kills' ? ranked(kills) : []),
   };
+});
+const fronts = computed(() => {
+  const war = sourceValues.value.factionWarfare;
+  return war && graph.value && universe.value && frontsOf(war, graph.value, universe.value.systems);
 });
 /** 正在入侵的海盗势力 */
 const pirateNames = computed<ReadonlyMap<number, string>>(() => {
@@ -1286,10 +1315,15 @@ const chosenNote = computed(() => {
       .map((kind) => i18n.t(`map.camp.kinds.${kind}`))
       .join(' · ');
   }
-  const detail = discDetail(system, coloring.value, coloringData.value, lang.value);
+  const detail = discDetail(system, coloring.value, coloringData.value, uiLang.value);
   return i18n.t('map.discNote', {
     name: i18n.t(modeOf(coloring.value.id, variant.value).item.label),
-    value: typeof detail === 'object' ? i18n.t(detail.key, detail.params ?? {}) : (detail ?? '—'),
+    value:
+      typeof detail === 'object'
+        ? detail.params
+          ? i18n.t(detail.key, detail.params)
+          : i18n.t(detail.key)
+        : (detail ?? '—'),
   });
 });
 watch(chosenNote, (text) => map?.setNote(text));
@@ -1349,10 +1383,10 @@ const landmarks = shallowRef<Landmark[]>([]);
 const landmarksFailed = ref(false);
 const landmark = computed(() => landmarks.value.find(({ id }) => id === landmarkID.value));
 const fetchLandmarks = async () => {
-  const asked = lang.value;
+  const [names, texts] = [lang.value, uiLang.value];
   try {
-    const all = await loadLandmarks(asked);
-    if (asked === lang.value) landmarks.value = all;
+    const all = await loadLandmarks(names, texts);
+    if (names === lang.value && texts === uiLang.value) landmarks.value = all;
     landmarksFailed.value = false;
   } catch {
     landmarksFailed.value = true;
@@ -1645,8 +1679,8 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
     }
     items.push('line');
     if (known) {
-      add(t('map.waypoint.setDestination'), () => void sendWaypoint(id, false));
-      add(t('map.waypoint.appendOne'), () => void sendWaypoint(id, true));
+      add(t('waypoint.setDestination'), () => void sendWaypoint(id, false));
+      add(t('waypoint.appendOne'), () => void sendWaypoint(id, true));
     }
     add(t(marks.value[id] ? 'map.marks.remove' : 'map.marks.add'), () =>
       setMark(id, marks.value[id] ? undefined : { note: '' }),
@@ -1767,7 +1801,7 @@ watch(entityDays, () => coloringID.value === 'entity' && void loadEntity());
 /** 信息里各组功能要的数据；主权一直要 */
 const DETAIL_SOURCES: Partial<Record<ModeGroupID, SourceKey[]>> = {
   statistics: ['kills', 'jumps'],
-  militia: ['factionWarfare'],
+  militia: ['factionWarfare', 'advantage'],
   conflict: ['incursions'],
   sovereignty: ['sovCampaigns', 'skyhooks'],
 };
@@ -1799,9 +1833,9 @@ watch(drawn, () => drawn.value !== onMap && redraw());
 watch(plan.hasJump, (on) => on && void ensureSources(['kills']), { immediate: true });
 // 只有算过门时间才用得上真实距离
 watch(
-  [plan.shipID, plan.hasGate],
-  async ([ship, gate]) => {
-    if (ship && gate && !gateDistance.value) gateDistance.value = await loadGateDistance();
+  [() => !!plan.shipID.value || plan.fast.value, plan.hasGate],
+  async ([timed, gate]) => {
+    if (timed && gate && !gateDistance.value) gateDistance.value = await loadGateDistance();
   },
   { immediate: true },
 );
@@ -1844,7 +1878,7 @@ const load = async () => {
   }
 };
 watch(lang, load);
-watch(lang, fetchLandmarks);
+watch([lang, uiLang], fetchLandmarks);
 
 /** 从星系内地图回来，2D / 3D 也没变 */
 const viewKept = () => mapMemory.crossed && last?.mode === mode.value;
@@ -1940,10 +1974,7 @@ onBeforeUnmount(() => map?.dispose());
   top: 0;
   white-space: nowrap;
   color: #c9d3e3;
-  font:
-    11px system-ui,
-    sans-serif;
-  line-height: 14px;
+  font: 11px/14px var(--font-ui);
   text-shadow:
     0 0 3px #000,
     0 0 3px #000;
@@ -1956,34 +1987,22 @@ onBeforeUnmount(() => map?.dispose());
   pointer-events: auto;
 }
 .overlay :deep(.map-label-region) {
-  font:
-    600 13px system-ui,
-    sans-serif;
-  line-height: 18px;
+  font: 600 13px/18px var(--font-ui);
   letter-spacing: 2px;
   text-transform: uppercase;
   color: #f0d9a0;
 }
 .overlay :deep(.map-label-landmark) {
-  font:
-    italic 12px system-ui,
-    sans-serif;
-  line-height: 16px;
+  font: italic 12px/16px var(--font-ui);
   letter-spacing: 1px;
   color: #b9c2d0;
 }
 .overlay :deep(.map-label-constellation) {
-  font:
-    12px system-ui,
-    sans-serif;
-  line-height: 16px;
+  font: 12px/16px var(--font-ui);
   color: #8fb4d9;
 }
 .overlay :deep(.map-label-note) {
-  font:
-    600 12px system-ui,
-    sans-serif;
-  line-height: 16px;
+  font: 600 12px/16px var(--font-ui);
 }
 .overlay :deep(.map-label-strong) {
   color: #fff;

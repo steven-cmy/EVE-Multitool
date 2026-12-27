@@ -87,6 +87,7 @@
       "hull": "结构抗性"
     },
     "tabs": {
+      "variations": "衍生型",
       "usedBy": "被使用",
       "usedWith": "配合使用",
       "refinesInto": "精炼产出",
@@ -95,7 +96,61 @@
       "process": "流程",
       "pi": "行星开发",
       "mine": "采矿",
-      "lpOffers": "LP 兑换"
+      "lpOffers": "LP 兑换",
+      "preview": "预览"
+    },
+    "preview": {
+      "label": "{name} 的 3D 模型：左键拖动旋转，右键拖动平移，滚轮缩放，点击船体移动视点，双击复位",
+      "fitLabel": "{name} 的 3D 模型：拖动旋转，滚轮缩放，双击复位",
+      "bodyLabel": "{name} 的 3D 模型：左键拖动旋转，右键拖动平移，滚轮缩放，双击复位",
+      "bodySample": "这是同类天体中的一个示例。每颗的地形和颜色不同，在星系内地图选中某一颗可以预览它。",
+      "ship": "舰船",
+      "parts": "子系统",
+      "skin": "涂装",
+      "noSkin": "原版",
+      "killmark": "击杀标记",
+      "kills": "击杀数",
+      "corporation": "军团徽标",
+      "alliance": "联盟徽标",
+      "options": "显示选项",
+      "home": "复位视角",
+      "sky": "天空盒",
+      "find": "查看位置（{count} 处）",
+      "next": "下一处（{index}/{count}）",
+      "unsupported": "当前浏览器或显卡无法显示 3D 模型。",
+      "failed": "3D 模型加载失败：{error}",
+      "skyDefault": "默认（{name}）",
+      "skies": {
+        "region": "星域",
+        "wormhole": "虫洞空间",
+        "abyssal": "深渊空间",
+        "other": "其他"
+      },
+      "flight": "动画",
+      "flights": {
+        "docked": "停靠",
+        "still": "静止",
+        "moving": "航行",
+        "warp": "跃迁"
+      },
+      "download": "下载 3D 模型（{size} MB）",
+      "motion": "飞行",
+      "pose": "形态",
+      "poses": {
+        "packed": "收起",
+        "normal": "平时",
+        "active": "启动",
+        "trigger": "触发",
+        "siege": "展开",
+        "attack": "攻击",
+        "siegeAttack": "展开并攻击",
+        "defense": "防御模式",
+        "speed": "高速模式",
+        "sniper": "狙击模式",
+        "fire": "开火"
+      },
+      "reload": "装填",
+      "doors": "打开机库门"
     },
     "usage": {
       "empty": "没有找到相关物品。",
@@ -185,9 +240,15 @@
       "item": "产物",
       "each": "每个得到",
       "portion": "每份 {count} 个，不足一份的部分不能精炼。",
-      "scrap": "它用“碎铁处理技术”技能精炼，产率最高 55%。",
+      "scrap": "它用“@.official:{'official.scrapmetalProcessing'}”技能精炼，产率最高 55%。",
       "gas": "高密度气云通过解压得到产物，不是精炼；解压会有损耗。",
       "open": "在精炼页打开"
+    },
+    "blueprint": {
+      "original": "蓝图原版",
+      "copy": "蓝图拷贝",
+      "unknown": "未查到",
+      "note": "BPO 的依据：NPC 军团出售，或公开合同里有原版。BPC 的依据：原版可以拷贝、能发明出来、LP 商店可以兑换，或公开合同里有拷贝。公开合同满 3 份才计入。没有标出的只表示未查到依据，不代表不存在。"
     }
   },
   "browse": {
@@ -200,6 +261,7 @@
     "tabBrowse": "浏览",
     "tabQuickbar": "快捷栏",
     "settings": "设置",
+    "showUnpublished": "显示未发布的物品和属性",
     "byCategory": "按分类显示"
   },
   "marketBrowser": {

@@ -102,13 +102,11 @@
     "fit": {
       "calc": "Calcular el DPS teórico de {name} con la nave actual",
       "result": "{ship}: teórico {dps} DPS; media de este registro {avg}. La columna de eficiencia muestra ahora media ÷ teórico (marcado con *).",
-      "grant": "Autorizar",
-      "missingScope": "Requiere permiso para leer la nave actual y los activos. Sin él se usa el mayor DPS en 30 segundos de los registros.",
-      "unauthorized": "Vuelve a iniciar sesión para leer la nave de este personaje.",
       "rateLimited": "ESI limita las solicitudes; inténtalo de nuevo en {n} s.",
       "noFit": "No se encontraron módulos instalados en la nave actual (puede estar solo en la cápsula).",
       "other": "No se pudo leer la nave o su ajuste desde ESI.",
-      "note": "El DPS teórico usa la nave que pilota ahora el personaje, las habilidades configuradas en la herramienta de ajustes y los drones lanzados; si el registro es de otra nave, el porcentaje es solo orientativo. Los datos de ESI se guardan en caché hasta una hora."
+      "note": "El DPS teórico usa la nave que pilota ahora el personaje, las habilidades configuradas en la herramienta de ajustes y los drones lanzados; si el registro es de otra nave, el porcentaje es solo orientativo. Los datos de ESI se guardan en caché hasta una hora.",
+      "authReason": "Leer la nave actual y los módulos del personaje para calcular el DPS teórico. Sin este permiso, la eficiencia se estima con el mayor DPS en 30 segundos del registro."
     },
     "tabs": {
       "offline": "Análisis sin conexión",
@@ -146,7 +144,7 @@
       "zero": "{who}: {type} sobre {other} es 0.",
       "low": "{who}: {type} sobre {other} es casi 0.",
       "detail": "Media de {per} GJ por ciclo (completo ≈ {full} GJ), {cycles} ciclos, {from}–{to} UTC.",
-      "nosHint": "Un nosferatu normalmente solo drena si tu condensador es menor que el del objetivo, así que el tuyo puede ser simplemente mayor. Las naves de los Blood Raider (como Cruor, Ashimmu y Bhaalgorn) no tienen este límite.",
+      "nosHint": "Un nosferatu normalmente solo drena si tu condensador es menor que el del objetivo, así que el tuyo puede ser simplemente mayor. Las naves de los Blood Raider (como @.official:{'official.cruor'}, @.official:{'official.ashimmu'} y @.official:{'official.bhaalgorn'}) no tienen este límite.",
       "none": "Ahora mismo no hay nada vaciado.",
       "noneOffline": "No se encontraron objetivos vaciados en estos registros."
     },

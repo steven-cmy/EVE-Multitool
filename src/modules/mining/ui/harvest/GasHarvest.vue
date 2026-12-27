@@ -78,7 +78,7 @@ const props = defineProps({
 
 const gasCloudGroup = 711;
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const loading = ref(true);
 const error = ref<string>();

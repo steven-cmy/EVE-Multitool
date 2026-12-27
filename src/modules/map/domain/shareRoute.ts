@@ -6,6 +6,7 @@
  * - 舰船：typeID，36 进制；没选是 0
  * - 选项：路线偏好一个字母，三个技能各一位数字；手填了对齐时间时接 -a<0.01 秒>，常规速度接 -v<m/s>，36 进制
  *   版本 2：过门段里有跳桥，相邻两站之间没有星门的就是。用户同意才写进去；没有跳桥时仍写成版本 1
+ *   版本 3：手填了跃迁速度时接 -w<0.01 AU/s>，36 进制；过门段里有跳桥时再接 -b
  * - 段：g 过门、j 跳跃，大写表示终点是自动加的途经点；接着每个星系 3 个字符；多等时接 -<秒>，36 进制
  * - 校验：2 个字符；粘贴时少了一截能看出来，不会当成一条更短的路线
  * 改了格式就加版本号；旧版本要继续能读。
@@ -17,6 +18,7 @@ import type { RouteDraft } from './editRoute';
 
 const VERSION = '1';
 const WITH_BRIDGES = '2';
+const WITH_WARP = '3';
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 /** 已知空间从 0 开始，虫洞星系接在后面；3 个字符够到 238327 */
 const KNOWN = 30_000_000;
@@ -35,6 +37,7 @@ export interface SharedRoute {
   freighters: number;
   align?: number;
   speed?: number;
+  warp?: number;
   /** 过门段里有跳桥 */
   bridges?: boolean;
 }
@@ -79,6 +82,8 @@ export function shareText(input: ShareInput): string | undefined {
     input.freighters,
     input.align ? `-a${Math.round(input.align * 100).toString(36)}` : '',
     input.speed ? `-v${Math.round(input.speed).toString(36)}` : '',
+    input.warp ? `-w${Math.round(input.warp * 100).toString(36)}` : '',
+    input.warp && input.bridges ? '-b' : '',
   ].join('');
   const parts = legs.map((leg, index) => {
     const added = index < legs.length - 1 && auto.has(leg.to);
@@ -92,7 +97,7 @@ export function shareText(input: ShareInput): string | undefined {
     ].join('-');
   });
   const text = [
-    input.bridges ? WITH_BRIDGES : VERSION,
+    input.warp ? WITH_WARP : input.bridges ? WITH_BRIDGES : VERSION,
     (input.ship ?? 0).toString(36),
     options,
     systemCode(legs[0]!.from) + parts.join('.'),
@@ -103,12 +108,17 @@ export function shareText(input: ShareInput): string | undefined {
 export function parseShared(text: string): SharedRoute | SharedFailure {
   const end = text.lastIndexOf('.');
   const [version, ship = '', options = '', first = '', ...rest] = text.slice(0, end).split('.');
-  if (/^\d+$/.test(version ?? '') && Number(version) > Number(WITH_BRIDGES)) return 'version';
+  if (/^\d+$/.test(version ?? '') && Number(version) > Number(WITH_WARP)) return 'version';
   if (end < 0 || checkOf(text.slice(0, end)) !== text.slice(end + 1)) return 'broken';
-  const option = /^([sha])([0-5])([0-5])([0-5])(?:-a([0-9a-z]{1,6}))?(?:-v([0-9a-z]{1,5}))?$/.exec(
-    options,
-  );
-  if ((version !== VERSION && version !== WITH_BRIDGES) || !/^[0-9a-z]{1,7}$/.test(ship) || !option)
+  const option =
+    /^([sha])([0-5])([0-5])([0-5])(?:-a([0-9a-z]{1,6}))?(?:-v([0-9a-z]{1,5}))?(?:-w([0-9a-z]{1,4}))?(-b)?$/.exec(
+      options,
+    );
+  if (
+    ![VERSION, WITH_BRIDGES, WITH_WARP].includes(version!) ||
+    !/^[0-9a-z]{1,7}$/.test(ship) ||
+    !option
+  )
     return 'broken';
   const start = first.slice(0, 3);
   const parts = [first.slice(3), ...rest].map((part) =>
@@ -149,7 +159,8 @@ export function parseShared(text: string): SharedRoute | SharedFailure {
     freighters: Number(option[4]),
     align: option[5] ? parseInt(option[5], 36) / 100 : undefined,
     speed: option[6] ? parseInt(option[6], 36) : undefined,
-    bridges: version === WITH_BRIDGES || undefined,
+    warp: option[7] ? parseInt(option[7], 36) / 100 : undefined,
+    bridges: version === WITH_BRIDGES || !!option[8] || undefined,
   };
 }
 

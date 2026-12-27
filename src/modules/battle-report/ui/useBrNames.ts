@@ -1,3 +1,4 @@
+import { npcEntityName } from '@/core/sde/npcNames';
 import { loadFittingIndexRows } from '@/core/sde/fittingIndex';
 import { NPC_PARTY, partyIdOf } from '@/modules/battle-report/domain/sides';
 import { buildShipTech } from '@/modules/battle-report/domain/shipTech';
@@ -26,7 +27,7 @@ export function useBrNames(deps: BrNamesDeps) {
   const partyName = (key: string): string => {
     if (key === NPC_PARTY) return 'NPC';
     const id = partyIdOf(key);
-    return entityNames.value.get(id) ?? String(id);
+    return npcEntityName(id, lang.value) ?? entityNames.value.get(id) ?? String(id);
   };
   return { techOf, systemName, shipName, partyName };
 }

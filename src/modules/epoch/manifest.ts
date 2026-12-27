@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'epoch',
       order: 110,
-      icon: 1392,
+      icon: 'calendar',
       group: 'time',
       title: 'epoch.title',
       card: { title: 'home.cards.epoch.title', desc: 'home.cards.epoch.desc' },

@@ -9,6 +9,7 @@ import {
   addCargo,
   addFighter,
   firstEmptyIndex,
+  itemAt,
 } from '@/modules/fitting/domain/model';
 import { getTypeDogma } from '@/core/sde';
 import { moduleSlotKind } from '@/modules/fitting/domain/slots';
@@ -33,7 +34,7 @@ export type FitPlaceDeps = Pick<
   | 'fit'
   | 'selected'
   | 'abyssalTypes'
-  | 'skillStore'
+  | 'skills'
   | 'hasShip'
   | 'flash'
   | 'i18n'
@@ -61,7 +62,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
     fit,
     selected,
     abyssalTypes,
-    skillStore,
+    skills,
     hasShip,
     flash,
     i18n,
@@ -111,8 +112,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
     }
   };
 
-  const isCore = (typeID: number): boolean =>
-    indexByType.value.get(typeID)?.[2] === CORE_GROUP;
+  const isCore = (typeID: number): boolean => indexByType.value.get(typeID)?.[2] === CORE_GROUP;
 
   const slotKindOf = async (typeID: number): Promise<RackKind | undefined> => {
     const dogma = await getTypeDogma(typeID);
@@ -124,16 +124,20 @@ export function useFitPlace(deps: FitPlaceDeps) {
   };
 
   /** 放置前用引擎校验船体/槽位/改装件限制；resource/skill 只警告不阻断 */
+  const violationsOf = async (candidate: EsfFit): Promise<Violation[]> => {
+    const result = await getEngineClient().calculate({
+      fit: JSON.parse(
+        JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value)),
+      ) as EsfFit,
+      skills: { ...skills.value },
+      validate: true,
+    });
+    return (result.violations ?? []) as Violation[];
+  };
+
   const validateCandidate = async (candidate: EsfFit): Promise<Violation | undefined> => {
     try {
-      const result = await getEngineClient().calculate({
-        fit: JSON.parse(
-          JSON.stringify(stripTemplateAbyssal(candidate, abyssalTypes.value)),
-        ) as EsfFit,
-        skills: { ...skillStore.skills },
-        validate: true,
-      });
-      return blockingViolation((result.violations ?? []) as Violation[]);
+      return blockingViolation(await violationsOf(candidate));
     } catch {
       return undefined;
     }
@@ -219,7 +223,9 @@ export function useFitPlace(deps: FitPlaceDeps) {
     const total = counts.value[kind];
     // 选中了同类型的槽位就装在那里，否则装进第一个空槽
     const index =
-      primarySelected.value?.kind === kind && primarySelected.value.index < total
+      primarySelected.value?.kind === kind &&
+      primarySelected.value.index < total &&
+      !itemAt(fit.value, kind, primarySelected.value.index)
         ? primarySelected.value.index
         : firstEmptyIndex(fit.value, kind, total);
     if (index < 0) {
@@ -236,6 +242,7 @@ export function useFitPlace(deps: FitPlaceDeps) {
     onShip,
     isCore,
     slotKindOf,
+    violationsOf,
     validateCandidate,
     moduleCandidate,
     placeModule,

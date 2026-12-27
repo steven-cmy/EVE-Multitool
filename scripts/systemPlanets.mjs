@@ -14,7 +14,8 @@ const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/
 const TENANT = 'tranquility';
 const MIN_PLANET_COUNT = 50000;
 
-export async function buildSystemPlanets(release, outFile) {
+/** `onRecord`：顺便把每条行星记录交给调用方，整表只下载一次 */
+export async function buildSystemPlanets(release, outFile, onRecord) {
   const url = `${SDE_BASE}/${TENANT}/${release}/mapPlanets.jsonl`;
   console.log(`[sde:index] downloading ${url}`);
   const response = await fetch(url);
@@ -33,6 +34,7 @@ export async function buildSystemPlanets(release, outFile) {
     if (!trimmed) continue;
     try {
       const record = JSON.parse(trimmed);
+      onRecord?.(record);
       if (!Number.isInteger(record.solarSystemID) || !Number.isInteger(record.typeID)) continue;
       const counts = systems.get(record.solarSystemID) ?? new Map();
       counts.set(record.typeID, (counts.get(record.typeID) ?? 0) + 1);

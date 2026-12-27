@@ -5,6 +5,7 @@
  */
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import type { JobReadiness, ReadyKind } from '@/modules/industry/store/useJobReadiness';
 import { combineStates, type ReadyState } from '@/modules/industry/domain/readiness';
@@ -49,8 +50,6 @@ const stateText = (item: Item) => {
   return count > 0 ? `${text} ${count}` : text;
 };
 
-const loginLink = computed(() => props.readiness.access.skills.link);
-
 const opened = ref<Key>();
 const content = computed<TipContent | undefined>(() => {
   const item = items.value.find((entry) => entry.key === opened.value);
@@ -63,7 +62,7 @@ const content = computed<TipContent | undefined>(() => {
     <p v-if="readiness.simulated" class="rdb-sim">
       <i class="rdb-line" />
       {{ i18n.t('industry.ready.simNote') }}
-      <router-link v-if="loginLink" :to="loginLink">{{ i18n.t('industry.ready.loginAction') }}</router-link>
+      <AuthHint :scopes="readiness.access.skills.scopes" :reason="i18n.t('industry.auth.ready')" />
     </p>
     <div class="rdb-items">
       <button

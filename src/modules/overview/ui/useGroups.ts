@@ -5,7 +5,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 /** SDE 的全部物品组和分类名（一次读完，按当前语言显示） */
 export function useGroups() {
   const language = useLanguageStore();
-  const lang = computed(() => language.getShortLocale() ?? 'en');
+  const lang = computed(() => language.getNameLang());
   const groups = shallowRef<SdeGroup[]>([]);
   const categories = shallowRef(new Map<number, Parameters<typeof pickLocale>[0]>());
   const failed = ref(false);

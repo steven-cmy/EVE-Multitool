@@ -8,7 +8,7 @@ export default defineModule({
     {
       route: 'battle-report',
       order: 100,
-      icon: 3947,
+      icon: 'warreport',
       section: 'battle',
       group: 'combat',
       title: 'br.title',

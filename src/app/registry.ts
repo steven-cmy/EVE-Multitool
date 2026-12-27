@@ -10,6 +10,7 @@ import {
   type Tool,
   type ToolSection,
 } from '@/core/modules/manifest';
+import type { ToolIconName } from '@/core/modules/toolIcons';
 import { manifests } from '@/app/modules';
 
 export { groups, toolSections };
@@ -48,7 +49,7 @@ export interface ExternalLink {
   title: string;
   card: { title: string; desc: string };
   /** 同 `Tool.icon` */
-  icon: number;
+  icon: ToolIconName;
 }
 
 export const externalLinks: ExternalLink[] = [
@@ -57,6 +58,6 @@ export const externalLinks: ExternalLink[] = [
     url: 'https://fitdle.itworks.cc/',
     title: 'nav.external.fitdle',
     card: { title: 'home.external.fitdle.title', desc: 'home.external.fitdle.desc' },
-    icon: 27593,
+    icon: 'question',
   },
 ];

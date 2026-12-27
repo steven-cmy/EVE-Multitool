@@ -1,18 +1,26 @@
 import { ref, computed, watch } from 'vue';
 import { type SdeType, listTypeIdsByGroup, getType, pickLocale } from '@/core/sde';
+import type { Stance } from '@/modules/items';
 import { useFitBase } from '@/modules/fitting/ui/useFitBase';
 import { useFitEdit } from '@/modules/fitting/ui/useFitEdit';
 import { useFitEngine } from '@/modules/fitting/ui/useFitEngine';
 
+/** 模式名 → 船体的姿势；其他舰船的模式不变形 */
+const STANCES: [RegExp, Stance][] = [
+  [/ Defense Mode$/, 'defense'],
+  [/ Propulsion Mode$/, 'speed'],
+  [/ Sharpshooter Mode$/, 'sniper'],
+];
+
 export type FitModesDeps = Pick<
   ReturnType<typeof useFitBase>,
-  'fit' | 'lang' | 'conditions' | 'skillStore'
+  'fit' | 'lang' | 'conditions' | 'skills'
 > &
   Pick<ReturnType<typeof useFitEdit>, 'updateFit'> &
   Pick<ReturnType<typeof useFitEngine>, 'recalculate'>;
 
 export function useFitModes(deps: FitModesDeps) {
-  const { fit, lang, conditions, skillStore, updateFit, recalculate } = deps;
+  const { fit, lang, conditions, skills, updateFit, recalculate } = deps;
   /* ---------- T3 驱逐舰模式：Ship Modifiers 分组里以舰船英文名开头的类型 ---------- */
   const SHIP_MODE_GROUP = 1306;
   const shipModeTypes = ref<SdeType[]>([]);
@@ -41,6 +49,7 @@ export function useFitModes(deps: FitModesDeps) {
     shipModeTypes.value.map((type) => ({
       typeID: type.typeID,
       name: pickLocale(type.name, lang.value),
+      stance: STANCES.find(([name]) => name.test(type.name.en ?? ''))?.[1],
     })),
   );
 
@@ -65,7 +74,7 @@ export function useFitModes(deps: FitModesDeps) {
   );
 
   watch(
-    () => skillStore.skills,
+    skills,
     () => void recalculate(),
     { deep: true },
   );

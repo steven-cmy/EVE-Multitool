@@ -6,7 +6,13 @@
       class="dock-section"
       :data-bay="section.key"
     >
-      <button v-if="!only" type="button" class="dock-head" :aria-expanded="open[section.key]" @click="toggle(section.key)">
+      <button
+        v-if="!only"
+        type="button"
+        class="dock-head"
+        :aria-expanded="open[section.key]"
+        @click="toggle(section.key)"
+      >
         <span class="dock-caret" :class="{ 'is-open': open[section.key] }">▸</span>
         <span class="dock-title">{{ section.title }}</span>
         <span class="dock-summary num">{{ section.summary }}</span>
@@ -23,7 +29,7 @@
           <span
             class="dock-grab"
             :draggable="draggable"
-            :title="draggable ? i18n.t('fitting.window.drag.handle') : undefined"
+            v-tip="draggable ? i18n.t('fitting.window.drag.handle') : undefined"
             @dragstart.stop="onDragStart($event, row.stack)"
           >
             <img :src="iconUrl(row.typeID)" alt="" class="dock-icon" :draggable="false" />
@@ -66,7 +72,7 @@
             <button
               type="button"
               class="dock-mutate"
-              :title="i18n.t('fitting.mutation.title')"
+              v-tip="i18n.t('fitting.mutation.title')"
               :aria-label="i18n.t('fitting.mutation.title')"
             >
               ⋯
@@ -77,18 +83,27 @@
             v-if="row.podAction"
             type="button"
             class="dock-pod"
-            :title="i18n.t(`fitting.window.dock.${row.podAction}Hint`)"
+            v-tip="i18n.t(`fitting.window.dock.${row.podAction}Hint`)"
             @click="row.onPod?.()"
           >
             {{ i18n.t(`fitting.window.dock.${row.podAction}`) }}
           </button>
 
-          <button type="button" class="dock-remove" :title="i18n.t('fitting.window.dock.remove')" @click="row.onRemove?.()">
+          <button
+            type="button"
+            class="dock-remove"
+            v-tip="i18n.t('fitting.window.dock.remove')"
+            @click="row.onRemove?.()"
+          >
             ×
           </button>
 
           <div v-if="row.booster" class="dock-effects">
-            <label v-for="effect in effectsOf(row.typeID)" :key="effect.effectID" class="dock-effect">
+            <label
+              v-for="effect in effectsOf(row.typeID)"
+              :key="effect.effectID"
+              class="dock-effect"
+            >
               <span class="dock-effect-label">{{ effectName(effect) }}</span>
               <n-switch
                 size="small"
@@ -103,7 +118,9 @@
           </div>
         </div>
 
-        <div v-if="section.rows.length === 0" class="dock-empty">{{ i18n.t('fitting.window.dock.empty') }}</div>
+        <div v-if="section.rows.length === 0" class="dock-empty">
+          {{ i18n.t('fitting.window.dock.empty') }}
+        </div>
 
         <TypePicker
           v-if="section.add"
@@ -118,22 +135,23 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DropdownOption } from 'naive-ui';
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
-import { loadFittingIndexRows, pickLocale, type FittingIndexRow, type SdeSearchRow } from '@/core/sde';
+import {
+  loadFittingIndexRows,
+  pickText,
+  type FittingIndexRow,
+  type SdeSearchRow,
+} from '@/core/sde';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadSideEffects, type BoosterSideEffect } from '@/modules/fitting/domain/boosters';
 import TypePicker from '@/shared/type/TypePicker.vue';
-import {
-  cargoStacks,
-  droneStacks,
-  fighterStacks,
-  stackKey,
-} from '@/modules/fitting/domain/model';
+import { cargoStacks, droneStacks, fighterStacks, stackKey } from '@/modules/fitting/domain/model';
 import type { BayStack } from '@/modules/fitting/domain/bayDrag';
 import { setIconDragImage } from '@/modules/fitting/ui/dragState';
 import { isStandupFighter } from '@/modules/fitting/domain/shipFilter';
@@ -238,8 +256,7 @@ const implantFilter = (row: SdeSearchRow): boolean =>
   isCategory(row, 20) && row[3] !== 303 && !isCopy(row[0]);
 
 /** 增效剂：category 20，group 303 */
-const boosterFilter = (row: SdeSearchRow): boolean =>
-  isCategory(row, 20) && row[3] === 303;
+const boosterFilter = (row: SdeSearchRow): boolean => isCategory(row, 20) && row[3] === 303;
 
 const langStore = useLanguageStore();
 
@@ -267,7 +284,7 @@ watch(
 const effectsOf = (typeID: number): BoosterSideEffect[] => sideEffects.value.get(typeID) ?? [];
 
 const effectName = (effect: BoosterSideEffect): string =>
-  pickLocale(effect.name, langStore.getShortLocale() ?? 'en') || String(effect.effectID);
+  pickText(effect.name, langStore.getShortLocale() ?? 'en') || String(effect.effectID);
 
 const toggleEffect = (typeID: number, effectID: number, enabled: boolean) =>
   emit('action', { type: 'setBoosterSideEffect', typeID, effectID, enabled });
@@ -330,8 +347,7 @@ const cargoRows = computed<DockRow[]>(() =>
     quantity: stack.quantity,
     onQuantity: (value) =>
       emit('action', { type: 'setCargo', typeID: stack.typeID, quantity: value }),
-    podAction:
-      categoryByType.value.get(stack.typeID) === IMPLANT_CATEGORY ? 'activate' : undefined,
+    podAction: categoryByType.value.get(stack.typeID) === IMPLANT_CATEGORY ? 'activate' : undefined,
     onPod: () => emit('action', { type: 'activatePod', typeID: stack.typeID }),
     onRemove: () => emit('action', { type: 'removeCargo', typeID: stack.typeID }),
   })),
@@ -374,79 +390,76 @@ const fighterRows = computed<DockRow[]>(() =>
   })),
 );
 
-const sections = computed(() => ([
-  {
-    key: 'implants',
-    title: i18n.t('fitting.window.dock.implants'),
-    summary: `${implantRows.value.length}/10`,
-    rows: implantRows.value,
-    add: {
-      filter: implantFilter,
-      placeholder: i18n.t('fitting.window.dock.addImplant'),
-      onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'activatePod', typeID: row[0] }),
+const sections = computed(() =>
+  [
+    {
+      key: 'implants',
+      title: i18n.t('fitting.window.dock.implants'),
+      summary: `${implantRows.value.length}/10`,
+      rows: implantRows.value,
+      add: {
+        filter: implantFilter,
+        placeholder: i18n.t('fitting.window.dock.addImplant'),
+        onSelect: (row: SdeSearchRow) => emit('action', { type: 'activatePod', typeID: row[0] }),
+      },
     },
-  },
-  {
-    key: 'boosters',
-    title: i18n.t('fitting.window.dock.boosters'),
-    summary: `${boosterRows.value.length}`,
-    rows: boosterRows.value,
-    add: {
-      filter: boosterFilter,
-      placeholder: i18n.t('fitting.window.dock.addBooster'),
-      onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'activatePod', typeID: row[0] }),
+    {
+      key: 'boosters',
+      title: i18n.t('fitting.window.dock.boosters'),
+      summary: `${boosterRows.value.length}`,
+      rows: boosterRows.value,
+      add: {
+        filter: boosterFilter,
+        placeholder: i18n.t('fitting.window.dock.addBooster'),
+        onSelect: (row: SdeSearchRow) => emit('action', { type: 'activatePod', typeID: row[0] }),
+      },
     },
-  },
-  {
-    key: 'fighters',
-    title: i18n.t('fitting.window.dock.fighters'),
-    summary: capacityText(props.bays.fighter, props.capacities.fighter),
-    rows: fighterRows.value,
-    add: {
-      filter: (row: SdeSearchRow) =>
-        isCategory(row, 87) && isStandupFighter(row[3]) === props.structure,
-      placeholder: i18n.t('fitting.window.dock.addFighter'),
-      onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'addFighter', typeID: row[0] }),
+    {
+      key: 'fighters',
+      title: i18n.t('fitting.window.dock.fighters'),
+      summary: capacityText(props.bays.fighter, props.capacities.fighter),
+      rows: fighterRows.value,
+      add: {
+        filter: (row: SdeSearchRow) =>
+          isCategory(row, 87) && isStandupFighter(row[3]) === props.structure,
+        placeholder: i18n.t('fitting.window.dock.addFighter'),
+        onSelect: (row: SdeSearchRow) => emit('action', { type: 'addFighter', typeID: row[0] }),
+      },
     },
-  },
-  {
-    key: 'cargo',
-    title: i18n.t('fitting.window.dock.cargo'),
-    summary: capacityText(props.bays.cargo, props.capacities.cargo),
-    rows: cargoRows.value,
-    add: {
-      filter: undefined,
-      placeholder: i18n.t('fitting.window.dock.addCargo'),
-      onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'addCargo', typeID: row[0] }),
+    {
+      key: 'cargo',
+      title: i18n.t('fitting.window.dock.cargo'),
+      summary: capacityText(props.bays.cargo, props.capacities.cargo),
+      rows: cargoRows.value,
+      add: {
+        filter: undefined,
+        placeholder: i18n.t('fitting.window.dock.addCargo'),
+        onSelect: (row: SdeSearchRow) => emit('action', { type: 'addCargo', typeID: row[0] }),
+      },
     },
-  },
-  {
-    key: 'drones',
-    title: i18n.t('fitting.window.dock.drones'),
-    summary: capacityText(props.bays.drone, props.capacities.drone),
-    rows: droneRows.value,
-    add: {
-      filter: (row: SdeSearchRow) =>
-        isCategory(row, 18) && !isCopy(row[0]),
-      placeholder: i18n.t('fitting.window.dock.addDrone'),
-      onSelect: (row: SdeSearchRow) =>
-        emit('action', { type: 'addDrone', typeID: row[0] }),
+    {
+      key: 'drones',
+      title: i18n.t('fitting.window.dock.drones'),
+      summary: capacityText(props.bays.drone, props.capacities.drone),
+      rows: droneRows.value,
+      add: {
+        filter: (row: SdeSearchRow) => isCategory(row, 18) && !isCopy(row[0]),
+        placeholder: i18n.t('fitting.window.dock.addDrone'),
+        onSelect: (row: SdeSearchRow) => emit('action', { type: 'addDrone', typeID: row[0] }),
+      },
     },
-  },
-]).filter((section) => {
-  if (props.only) {
-    return section.key === props.only;
-  }
-  return section.key !== 'fighters' || props.capacities.fighter > 0;
-}));
+  ].filter((section) => {
+    if (props.only) {
+      return section.key === props.only;
+    }
+    return section.key !== 'fighters' || props.capacities.fighter > 0;
+  }),
+);
 </script>
 
 <style scoped>
 .dock {
+  container: fit-dock / inline-size;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -539,6 +552,17 @@ const sections = computed(() => ([
 
 .dock-row.is-mutated .dock-grab {
   flex-basis: calc(100% - 28px);
+}
+
+/* 无人机和舰载机有两个数量框：窄时名字单独占一行，数量和按钮放到下一行 */
+@container fit-dock (max-width: 480px) {
+  .dock-row:has(.dock-active-label) {
+    justify-content: flex-end;
+  }
+
+  .dock-row:has(.dock-active-label) .dock-grab {
+    flex-basis: 100%;
+  }
 }
 
 .dock-slot {

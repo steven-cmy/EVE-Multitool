@@ -1,39 +1,41 @@
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { openContractWindow, openWindowFailure, OpenWindowError } from '@/core/esi/openWindow';
-import { DEFAULT_SCOPES, SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { SCOPE_OPEN_WINDOW } from '@/core/esi/scopes';
+import { askAuth, useAuth } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
 
 /**
  * 在游戏客户端里打开一份合同（订单列表和合同详情共用）。
- * 缺授权时只把 `needsLogin` 置真，由界面给登录入口（带 `scope`），不做别的写操作。
+ * 缺授权时在标题栏请求授权，不做别的写操作。
  */
+/** 授权回来后接着打开；由订单列表处理，它是市场页默认显示的标签 */
+export const CONTRACT_RESUME = 'open-contract';
+
 export function useOpenContract() {
   const i18n = useI18n();
   const tokens = useTokenStore();
 
   const openingId = ref<number>();
   const message = ref('');
-  const needsLogin = ref(false);
-  const scope = computed(() =>
-    [...new Set([...(tokens.activeCharacter?.scopes ?? DEFAULT_SCOPES), SCOPE_OPEN_WINDOW])].join(' '),
-  );
+  const { ensure } = useAuth();
 
-  const reset = () => {
-    message.value = '';
-    needsLogin.value = false;
-  };
+  const reset = () => (message.value = '');
 
   const open = async (contractId: number) => {
     message.value = '';
     const character = tokens.activeCharacter;
-    needsLogin.value = !character || !tokens.hasScope(character.id, SCOPE_OPEN_WINDOW);
-    if (needsLogin.value || !character) return;
+    const auth = {
+      scopes: [SCOPE_OPEN_WINDOW],
+      reason: i18n.t('market.auth.contract'),
+      resume: { action: CONTRACT_RESUME, payload: contractId },
+    };
+    if (!ensure(auth) || !character) return;
     openingId.value = contractId;
     try {
       const token = await tokens.getValidAccessToken(character.id);
       if (!token) {
-        needsLogin.value = true;
+        askAuth({ ...auth, refused: true });
         return;
       }
       const status = await openContractWindow(token, contractId);
@@ -45,7 +47,7 @@ export function useOpenContract() {
     } catch (err) {
       if (err instanceof OpenWindowError) {
         const kind = openWindowFailure(err.status);
-        if (kind === 'auth') needsLogin.value = true;
+        if (kind === 'auth') return askAuth({ ...auth, refused: true });
         message.value = i18n.t(`market.orderList.contract.${kind}`, { status: err.status });
       } else {
         // esiFetch 限流时抛的对象自带翻译好的说明
@@ -59,5 +61,5 @@ export function useOpenContract() {
     }
   };
 
-  return { openingId, message, needsLogin, scope, open, reset };
+  return { openingId, message, open, reset };
 }

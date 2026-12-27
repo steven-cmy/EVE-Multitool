@@ -5,6 +5,7 @@ import {
   IntelError,
   loadAffiliations,
   loadAlliance,
+  loadAllianceHistory,
   loadBackendMoves,
   loadAllianceChanges,
   loadAllianceCorps,
@@ -26,7 +27,7 @@ import {
   memberSightings,
   type Join,
 } from '../domain/joins';
-import { historyContext } from '../domain/moves';
+import { allianceSince, historyContext } from '../domain/moves';
 import { recentNamesForAllModes } from '../domain/ships';
 import { associations } from '../domain/stats';
 import {
@@ -42,7 +43,7 @@ import {
 export type GroupKind = 'corporation' | 'alliance';
 
 export type GroupPublic =
-  | ({ kind: 'corporation' } & CorporationPublic)
+  | ({ kind: 'corporation'; allianceSince?: string } & CorporationPublic)
   | ({ kind: 'alliance'; corporations: number[] } & AlliancePublic);
 
 export interface Recent {
@@ -110,7 +111,17 @@ export function useIntelGroup(
   let run = 0;
 
   const loadInfo = async (kind: GroupKind, id: number): Promise<GroupPublic> => {
-    if (kind === 'corporation') return { kind, ...(await loadCorporation(id)) };
+    if (kind === 'corporation') {
+      const [corporation, history] = await Promise.all([
+        loadCorporation(id),
+        loadAllianceHistory(id).catch(() => []),
+      ]);
+      return {
+        kind,
+        ...corporation,
+        allianceSince: allianceSince(history, corporation.alliance_id),
+      };
+    }
     const [alliance, corporations] = await Promise.all([loadAlliance(id), loadAllianceCorps(id)]);
     return { kind, corporations, ...alliance };
   };
@@ -335,6 +346,7 @@ export function useIntelGroup(
     doctrine,
     notFound,
     tops,
+    resolveNames,
     nameOf,
     systemName,
     regionName,

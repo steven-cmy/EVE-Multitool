@@ -29,7 +29,7 @@
               v-if="basePosition(row) !== undefined"
               class="mut-base"
               :style="{ left: `${basePosition(row)! * 100}%` }"
-              :title="i18n.t('fitting.mutation.base', { value: text(row, row.base) })"
+              v-tip="i18n.t('fitting.mutation.base', { value: text(row, row.base) })"
             ></i>
             <n-slider
               :value="Math.round(position(row, row.value) * STEPS)"
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getImageUrl } from '@/core/images';
@@ -111,7 +112,8 @@ const emit = defineEmits<{
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const icon = computed(() =>
   getImageUrl({ id: props.typeID, category: 'types', variation: 'icon', size: 64 }),
@@ -128,7 +130,7 @@ const basePosition = (row: MutationRow): number | undefined =>
   row.base >= row.low && row.base <= row.high ? position(row, row.base) : undefined;
 
 const text = (row: MutationRow, value: number): string =>
-  formatAttributeValue(value, row.unitID, lang.value, row.unitName).text;
+  formatAttributeValue(value, row.unitID, uiLang.value, row.unitName).text;
 
 const limits = (row: MutationRow): [number, number] => {
   const ends = [row.low, row.high].map((value) => toDisplay(row.unitID, value));
@@ -164,7 +166,7 @@ const onInput = (row: MutationRow, shown: number | null) => {
 const ratio = (row: MutationRow): number => (row.value / row.base - 1) * 100;
 const change = (row: MutationRow): string => {
   const percent = Number(ratio(row).toFixed(2));
-  return `${percent > 0 ? '+' : ''}${percent.toLocaleString(lang.value)}%`;
+  return `${percent > 0 ? '+' : ''}${percent.toLocaleString(uiLang.value)}%`;
 };
 const changeClass = (row: MutationRow) => {
   if (Math.abs(ratio(row)) < 0.005) {

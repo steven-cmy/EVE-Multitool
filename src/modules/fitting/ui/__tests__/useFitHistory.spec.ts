@@ -72,4 +72,48 @@ describe('useFitHistory', () => {
     expect(history.entries.value).toHaveLength(100);
     expect(history.entries.value[99]!.fit.ship.type_id).toBe(130);
   });
+
+  it('快照不会被挤掉，也不随撤销后的新修改丢掉', () => {
+    const history = useFitHistory(fit(0));
+    history.record(fit(1), 'a');
+    history.recordSnapshot(fit(1), '备用');
+    for (let i = 2; i <= 150; i++) {
+      history.record(fit(i), `s${i}`);
+    }
+    expect(history.entries.value).toHaveLength(101);
+    expect(history.entries.value[0]).toMatchObject({ snapshot: true, name: '备用', label: 'a' });
+    expect(history.exportState(30).entries.filter((entry) => entry.snapshot)).toHaveLength(1);
+
+    const branch = useFitHistory(fit(0));
+    branch.record(fit(1), 'a');
+    branch.record(fit(2), 'b');
+    branch.recordSnapshot(fit(2), '分支');
+    branch.undo();
+    branch.record(fit(3), 'c');
+    expect(branch.entries.value.map((entry) => entry.fit.ship.type_id)).toEqual([0, 1, 2, 3]);
+    // 撤销回到真正的前一步，跳过另一条线上的快照；直接点仍能打开
+    expect(branch.undo()?.ship.type_id).toBe(1);
+    expect(branch.redo()?.ship.type_id).toBe(3);
+    expect(branch.jump(2)?.ship.type_id).toBe(2);
+    // 从快照接着改，撤销回到快照
+    branch.record(fit(4), 'd');
+    expect(branch.undo()?.ship.type_id).toBe(2);
+  });
+
+  it('保存快照不多出一条；删除快照变回普通状态', () => {
+    const history = useFitHistory(fit(0));
+    history.record(fit(1), 'fit module');
+    history.recordSnapshot(fit(1), '备用');
+    expect(history.entries.value).toHaveLength(2);
+    history.removeSnapshot(1);
+    expect(history.entries.value[1]).toMatchObject({ label: 'fit module' });
+    expect(history.entries.value[1]!.snapshot).toBeUndefined();
+    expect(history.undo()?.ship.type_id).toBe(0);
+  });
+
+  it('记下每一步改了什么', () => {
+    const history = useFitHistory(fit(1));
+    history.record(fit(2), 'ship');
+    expect(history.entries.value[1]!.changes).toEqual([{ kind: 'ship', typeID: 2 }]);
+  });
 });

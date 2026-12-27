@@ -2,7 +2,6 @@ import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 import { DEFAULT_HUB_KEY, getTradeHub } from '@/core/capabilities/prices/hubs';
 import type { MarketLocation } from '@/core/capabilities/prices/source';
-import { readPriceMethod, writePriceMethod, type PriceMethod } from '@/shared/market/priceMethod';
 
 export type MarketMode = 'hub' | 'region';
 
@@ -54,10 +53,6 @@ export const useMarketStore = defineStore('MarketStore', () => {
 
   restore();
 
-  /** 全局默认取价方式（装配页用；估价页有自己的计价方式） */
-  const priceMethod = ref<PriceMethod>(readPriceMethod());
-  watch(priceMethod, writePriceMethod);
-
   const hub = computed(() => getTradeHub(hubKey.value) ?? defaultHub);
 
   const location = computed<MarketLocation>(() =>
@@ -99,5 +94,5 @@ export const useMarketStore = defineStore('MarketStore', () => {
     }
   });
 
-  return { mode, hubKey, regionId, priceMethod, hub, location, setMode, setHub, setRegion };
+  return { mode, hubKey, regionId, hub, location, setMode, setHub, setRegion };
 });

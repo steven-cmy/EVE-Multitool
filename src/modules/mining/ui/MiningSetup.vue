@@ -15,11 +15,11 @@
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.ship') }}</span>
-          <n-select v-model:value="shipId" :options="shipOptions" size="small" filterable />
+          <n-select v-model:value="shipId" :options="shipOptions" size="small" filterable :filter="filterByName" />
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.module') }}</span>
-          <n-select v-model:value="moduleId" :options="moduleOptions" size="small" filterable />
+          <n-select v-model:value="moduleId" :options="moduleOptions" size="small" filterable :filter="filterByName" />
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.count') }} (≤ {{ limit }})</span>
@@ -34,11 +34,11 @@
         </label>
         <label v-if="hasCrystals" class="mining-field">
           <span>{{ $t('mining.setup.crystal') }}</span>
-          <n-select v-model:value="setup.crystal" :options="crystalOptions" size="small" filterable />
+          <n-select v-model:value="setup.crystal" :options="crystalOptions" size="small" filterable :filter="filterByName" />
         </label>
         <label class="mining-field">
           <span>{{ $t('mining.setup.upgrade') }}</span>
-          <n-select v-model:value="upgradeId" :options="upgradeOptions" size="small" filterable />
+          <n-select v-model:value="upgradeId" :options="upgradeOptions" size="small" filterable :filter="filterByName" />
         </label>
         <label v-if="upgradeId" class="mining-field">
           <span>{{ $t('mining.setup.upgradeCount') }}</span>
@@ -162,6 +162,7 @@ const loadCatalogOnce = () =>
 </script>
 
 <script setup lang="ts">
+import { filterByName } from '@/shared/names/filterByName';
 import { computed, onMounted, ref, watch, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/core/sde';
@@ -197,7 +198,7 @@ const langStore = useLanguageStore();
 const profileStore = useProfileStore();
 const tokenStore = useTokenStore();
 const characterStore = useCharacterStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
 
 const NO_SHIP = 0;
 const DEFAULT_SLOTS = 8;
@@ -217,7 +218,7 @@ const catalog = ref<MiningCatalog>({
   skillBonus: { mining: 5, astrogeology: 5, iceHarvesting: -5 },
 });
 const oreSets = ref<Map<number, OreSet | undefined>>(new Map());
-const skillNames = ref<Map<number, string>>(new Map());
+const skillNames = ref<Map<number, Localized>>(new Map());
 
 const name = (value: Localized) => pickLocale(value, lang.value);
 
@@ -445,7 +446,7 @@ const warnings = computed(() => {
       out.push(
         i18n.t('mining.setup.needLevel', {
           name: name(module.name),
-          skill: skillNames.value.get(requirement.skillID) ?? requirement.skillID,
+          skill: pickLocale(skillNames.value.get(requirement.skillID), lang.value) || requirement.skillID,
           level: requirement.level,
           have: level.value(requirement.skillID),
         }),
@@ -482,7 +483,7 @@ const relevantSkillIds = computed(() => {
 const manualSkills = computed(() =>
   relevantSkillIds.value
     .filter((id) => skillNames.value.has(id))
-    .map((id) => ({ id, name: skillNames.value.get(id)! })),
+    .map((id) => ({ id, name: name(skillNames.value.get(id)!) })),
 );
 /** 自己添加的角色改的是它自己的档案，手动输入改的是本页配置 */
 const editable = computed(() => !!selectedProfile.value && isOwnCharacter(selectedProfile.value));
@@ -502,7 +503,7 @@ watch(
     await Promise.all(
       missing.map(async (id) => {
         const type = await getType(id).catch(() => undefined);
-        if (type) next.set(id, pickLocale(type.name, lang.value));
+        if (type) next.set(id, type.name);
       }),
     );
     skillNames.value = next;

@@ -703,6 +703,50 @@ impl IconBuildData {
     }
 }
 
+/// Sources larger than the 64 px icon, for one type: size class ("128" or "512") -> bundle file name.
+type LargeIcons = BTreeMap<u32, BTreeMap<&'static str, String>>;
+
+/// Collects the native large artwork of a type. `model` is the graphic's `{folder}/{graphicID}` prefix when the icon
+/// comes from it: those ship separate 128 px and 512 px files. Otherwise the icon resource itself is used when it is
+/// larger than 64 px. A source that cannot be fetched is skipped, so the type keeps its 64 px icon.
+fn collect_large<C: SharedCache>(
+    cache: &C,
+    type_id: u32,
+    icon_resource: &str,
+    model: Option<&str>,
+    large: &mut LargeIcons,
+    files: &mut BTreeMap<String, PathBuf>,
+) {
+    let mut add = |resource: &str, sizes: &[&'static str], larger_than: u32| {
+        if !cache.has_resource(resource) { return; }
+        let fetched = cache.path_of(resource).map_err(IconError::from).and_then(|path| {
+            let (width, height) = ImageReader::open(&path)?.with_guessed_format()?.into_dimensions()?;
+            Ok((path, cache.hash_of(resource)?, width == height && width > larger_than))
+        });
+        match fetched {
+            Ok((path, hash, true)) => {
+                let extension = if resource.ends_with(".jpg") { "jpg" } else { "png" };
+                let name = hash::index_key(extension, ("large", hash));
+                for size in sizes {
+                    large.entry(type_id).or_default().insert(size, name.clone());
+                }
+                files.insert(name, path);
+            }
+            Ok((_, _, false)) => {}
+            Err(err) => {
+                if let Some(mut log) = crate::LOG_FILE.get() { let _ = writeln!(log, "\tERR: No large icon for: {} ({})", type_id, err); }
+            }
+        }
+    };
+    match model {
+        Some(prefix) => {
+            add(&format!("{}_128.png", prefix), &["128"], 64);
+            add(&format!("{}_512.jpg", prefix), &["512"], 128);
+        }
+        None => add(icon_resource, &["128", "512"], 64),
+    }
+}
+
 fn composite_blueprint(background: &Path, overlay: &Path, icon: &Path, tech_icon: Option<&DynamicImage>, out: &Path) -> Result<(), IconError> {
     let mut background_image = ImageReader::open(background)?.with_guessed_format()?.decode()?.into_rgba8();
     let icon_image = ImageReader::open(icon)?.with_guessed_format()?.decode()?.resize_exact(64, 64, FilterType::Lanczos3);
@@ -845,6 +889,8 @@ pub fn build_icon_export<C: SharedCache, P: AsRef<Path>>(icon_config: IconConfig
     let mut service_metadata = BTreeMap::<u32, BTreeMap<IconKind, String>>::new();
     let mut overlay_metadata = BTreeMap::<u32, BTreeSet<&'static str>>::new();
     let mut new_index = HashSet::<String>::new();
+    let mut large_metadata = LargeIcons::new();
+    let mut large_files = BTreeMap::<String, PathBuf>::new();
 
     fn is_up_to_date(old_index: &HashSet<String>, new_index: &mut HashSet<String>, index_key: &str, force_rebuild: bool) -> bool {
         new_index.insert(index_key.to_string());
@@ -1074,6 +1120,12 @@ pub fn build_icon_export<C: SharedCache, P: AsRef<Path>>(icon_config: IconConfig
                         }
                     }
 
+                    if icon_config.external_overlays {
+                        let prefix = format!("{}/{}", folder.trim_end_matches('/'), type_info.graphic_id.unwrap());
+                        let model = (icon_resource == format!("{}_64.png", prefix)).then_some(prefix.as_str());
+                        collect_large(cache, *type_id, &icon_resource, model, &mut large_metadata, &mut large_files);
+                    }
+
                     let render_resource = format!("{}/{}_512.jpg", folder.trim_end_matches('/'), type_info.graphic_id.unwrap());
                     if cache.has_resource(&*render_resource) {
                         let index_key = hash::index_key("jpg", cache.hash_of(&render_resource)?);
@@ -1097,6 +1149,9 @@ pub fn build_icon_export<C: SharedCache, P: AsRef<Path>>(icon_config: IconConfig
                     }
                 } else if let Some(icon) = type_info.icon_id {
                     icon_resource = data.icon_files.get(&icon).ok_or(IconError::String(format!("unknown icon id: {}", icon)))?.clone();
+                    if icon_config.external_overlays && type_info.category_id != 91 {
+                        collect_large(cache, *type_id, &icon_resource, None, &mut large_metadata, &mut large_files);
+                    }
                 } else if type_info.category_id == 91 {
                     // SKIN
                     if let Some(material_id) = data.skin_materials.get(type_id) {
@@ -1253,6 +1308,14 @@ pub fn build_icon_export<C: SharedCache, P: AsRef<Path>>(icon_config: IconConfig
                     serde_json::to_writer(&mut writer, &overlay_metadata).map_err(io::Error::other)?;
 
                     write_overlays(cache, &mut writer)?;
+
+                    // Native large artwork, copied as shipped
+                    for (name, path) in &large_files {
+                        writer.start_file(&**name, FileOptions::<()>::default().compression_method(CompressionMethod::Stored)).map_err(io::Error::other)?;
+                        io::copy(&mut File::open(path)?, &mut writer)?;
+                    }
+                    writer.start_file("large_metadata.json", FileOptions::<()>::default()).map_err(io::Error::other)?;
+                    serde_json::to_writer(&mut writer, &large_metadata).map_err(io::Error::other)?;
                 }
 
                 writer.finish().map_err(io::Error::other)?.flush()?;

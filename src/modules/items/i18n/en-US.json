@@ -87,6 +87,7 @@
       "hull": "Structure resistances"
     },
     "tabs": {
+      "variations": "Variations",
       "usedBy": "Used by",
       "usedWith": "Used with",
       "refinesInto": "Reprocesses into",
@@ -95,7 +96,61 @@
       "process": "Process",
       "pi": "Planetary",
       "mine": "Mining",
-      "lpOffers": "LP store"
+      "lpOffers": "LP store",
+      "preview": "Preview"
+    },
+    "preview": {
+      "label": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, click the hull to move the focus, double-click to reset",
+      "fitLabel": "3D model of {name}: drag to rotate, scroll to zoom, double-click to reset",
+      "bodyLabel": "3D model of {name}: left-drag to rotate, right-drag to pan, scroll to zoom, double-click to reset the view",
+      "bodySample": "This is one example of the type. Terrain and colors differ for each one; select one on the in-system map to preview it.",
+      "ship": "Ship",
+      "parts": "Subsystems",
+      "skin": "SKIN",
+      "noSkin": "Default",
+      "killmark": "Kill marks",
+      "kills": "Number of kills",
+      "corporation": "Corporation logo",
+      "alliance": "Alliance logo",
+      "options": "Display options",
+      "home": "Reset view",
+      "sky": "Skybox",
+      "find": "Show position ({count})",
+      "next": "Next ({index}/{count})",
+      "unsupported": "This browser or graphics card cannot display the 3D model.",
+      "failed": "The 3D model failed to load: {error}",
+      "skyDefault": "Default ({name})",
+      "skies": {
+        "region": "Regions",
+        "wormhole": "Wormhole space",
+        "abyssal": "Abyssal space",
+        "other": "Other"
+      },
+      "flight": "Animations",
+      "flights": {
+        "docked": "Docked",
+        "still": "Stationary",
+        "moving": "Under way",
+        "warp": "Warp"
+      },
+      "download": "Download the 3D model ({size} MB)",
+      "motion": "Flight",
+      "pose": "Form",
+      "poses": {
+        "packed": "Stowed",
+        "normal": "Normal",
+        "active": "Active",
+        "trigger": "Triggered",
+        "siege": "Deployed",
+        "attack": "Attack",
+        "siegeAttack": "Deployed and attacking",
+        "defense": "Defense Mode",
+        "speed": "Propulsion Mode",
+        "sniper": "Sharpshooter Mode",
+        "fire": "Firing"
+      },
+      "reload": "Reload",
+      "doors": "Open hangar doors"
     },
     "usage": {
       "empty": "Nothing found for this item.",
@@ -185,9 +240,15 @@
       "item": "Output",
       "each": "Yield per unit",
       "portion": "One portion is {count} units; anything short of a full portion cannot be reprocessed.",
-      "scrap": "It is reprocessed with the Scrapmetal Processing skill, at 55% at most.",
+      "scrap": "It is reprocessed with the @.official:{'official.scrapmetalProcessing'} skill, at 55% at most.",
       "gas": "Compressed gas is decompressed, not reprocessed; some gas is lost in the process.",
       "open": "Open in the reprocessing tool"
+    },
+    "blueprint": {
+      "original": "Blueprint original",
+      "copy": "Blueprint copy",
+      "unknown": "Not confirmed",
+      "note": "BPO is shown when NPC corporations sell the original or public contracts offer one. BPC is shown when the original can be copied, the blueprint can be invented, an LP store offers it, or public contracts offer a copy. Public contracts count from 3 contracts up. A missing label only means no evidence was found, not that the blueprint does not exist."
     }
   },
   "browse": {
@@ -200,6 +261,7 @@
     "tabBrowse": "Browse",
     "tabQuickbar": "Quickbar",
     "settings": "Settings",
+    "showUnpublished": "Show unpublished items and attributes",
     "byCategory": "Show by category"
   },
   "marketBrowser": {

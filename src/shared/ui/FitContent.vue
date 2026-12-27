@@ -9,13 +9,14 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { encodeEft, FIT_SLOT_KINDS, toEft } from '@/shared/fit/fit';
 import { loadFit, type LoadedFit } from '@/shared/fit/load';
 import TypeImage from '@/shared/type/TypeImage.vue';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 
 /** 一套装配的内容：各槽位的物品、复制 EFT、导入装配工具 */
 const props = defineProps<{ shipTypeID: number; items: FitItem[]; name?: string }>();
 
 const { t } = useI18n();
 const router = useRouter();
-const lang = computed(() => useLanguageStore().getShortLocale() ?? 'en');
+const lang = computed(() => useLanguageStore().getNameLang());
 
 const loaded = shallowRef<LoadedFit>();
 const failed = shallowRef(false);
@@ -67,7 +68,7 @@ const openInFitting = () => {
 
 <template>
   <div class="fit-popover">
-      <p class="fit-title">{{ nameOf(shipTypeID) }}</p>
+      <p class="fit-title"><TypeLabel :type-id="shipTypeID" :name="nameOf(shipTypeID)" :icon="false" /></p>
       <p v-if="failed">{{ t('fitPopover.failed') }}</p>
       <p v-else-if="!loaded">{{ t('fitPopover.loading') }}</p>
       <template v-else>

@@ -13,6 +13,8 @@ export interface TypeTabContext {
   type: SdeType;
   /** 物品所属分类，由详情页解析好再传入（解析失败时为 undefined） */
   categoryID?: number;
+  /** 设置里打开了“显示未发布的物品和属性” */
+  showUnpublished?: boolean;
 }
 
 export interface TypeTabDef {
@@ -24,6 +26,8 @@ export interface TypeTabDef {
   order: number;
   /** 异步加载组件，保证未打开的标签不会进入首屏 */
   component: () => Promise<{ default: Component }>;
+  /** 没有指定标签时，打开物品先停在这个标签（默认停在描述） */
+  primary?: boolean;
   /**
    * 是否为这个物品显示该标签。只允许用已有的内存数据或体积很小的索引判断，
    * 不要在这里发起大请求。

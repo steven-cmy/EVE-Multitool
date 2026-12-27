@@ -102,13 +102,11 @@
     "fit": {
       "calc": "Theoretisches DPS von {name} aus dem aktuellen Schiff berechnen",
       "result": "{ship}: theoretisch {dps} DPS; Durchschnitt in diesem Log {avg}. Die Effizienzspalte zeigt jetzt Durchschnitt ÷ Theorie (mit * markiert).",
-      "grant": "Autorisieren",
-      "missingScope": "Benötigt die Berechtigung, aktuelles Schiff und Assets zu lesen. Ohne sie wird das höchste 30-Sekunden-DPS aus den Logs verwendet.",
-      "unauthorized": "Zum Lesen des Schiffs dieses Charakters erneut anmelden.",
       "rateLimited": "ESI begrenzt die Anfragen; in {n} s erneut versuchen.",
       "noFit": "Keine montierten Module am aktuellen Schiff gefunden (evtl. nur in der Kapsel).",
       "other": "Schiff oder Ausrüstung konnte nicht von ESI gelesen werden.",
-      "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert."
+      "note": "Das theoretische DPS nutzt das aktuell geflogene Schiff, die im Fitting-Tool eingestellten Skills und ausgesetzte Drohnen; stammt das Log von einem anderen Schiff, ist der Prozentwert nur ein Richtwert. ESI-Daten werden bis zu einer Stunde zwischengespeichert.",
+      "authReason": "Aktuelles Schiff und Module des Charakters lesen, um den theoretischen DPS zu berechnen. Ohne sie wird die Effizienz anhand des höchsten 30-Sekunden-DPS im Log geschätzt."
     },
     "tabs": {
       "offline": "Offline-Analyse",
@@ -146,7 +144,7 @@
       "zero": "{who}: {type} auf {other} ist 0.",
       "low": "{who}: {type} auf {other} ist nahe 0.",
       "detail": "Durchschnitt {per} GJ pro Zyklus (voll ≈ {full} GJ), {cycles} Zyklen, {from}–{to} UTC.",
-      "nosHint": "Ein Nosferatu saugt normalerweise nur, wenn dein Kondensator niedriger als der des Ziels ist; dein eigener kann also einfach höher sein. Für Schiffe der Blood Raider (etwa Cruor, Ashimmu und Bhaalgorn) gilt das nicht.",
+      "nosHint": "Ein Nosferatu saugt normalerweise nur, wenn dein Kondensator niedriger als der des Ziels ist; dein eigener kann also einfach höher sein. Für Schiffe der Blood Raider (etwa @.official:{'official.cruor'}, @.official:{'official.ashimmu'} und @.official:{'official.bhaalgorn'}) gilt das nicht.",
       "none": "Gerade ist nichts leergesaugt.",
       "noneOffline": "In diesen Logs wurde nichts leergesaugt."
     },

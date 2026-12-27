@@ -19,6 +19,7 @@
 import { computed, ref } from 'vue';
 import type { SelectInst } from 'naive-ui';
 import { searchSystems } from '@/core/sde/industry';
+import { filterByName } from '@/shared/names/filterByName';
 import { displaySecurity } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
 import type { Landmark } from '../domain/landmarks';
@@ -52,7 +53,7 @@ const search = async (query: string) => {
   found.value = rows.map((row) => row[0]);
   const text = query.trim().toLowerCase();
   foundLandmarks.value = text
-    ? (props.landmarks ?? []).filter((l) => l.name.toLowerCase().includes(text))
+    ? (props.landmarks ?? []).filter((l) => filterByName(text, { label: l.name }))
     : [];
 };
 

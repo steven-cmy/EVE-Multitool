@@ -22,6 +22,8 @@
       "killTrend": "Tendencia de bajas",
       "stations": "Estaciones NPC",
       "warzone": "Estado de la zona de guerra",
+      "fronts": "Tipo de frente (deducido)",
+      "advantage": "Ventaja",
       "factions": "Imperios y facciones piratas",
       "sovGain": "Soberanía ganada",
       "avoid": "Sistemas que evitar",
@@ -106,6 +108,9 @@
     },
     "route": {
       "shortest": "Más corta",
+      "fastest": "Más rápida",
+      "byLabel": "Elegir ruta por",
+      "anySecurity": "Cualquier seguridad",
       "highsec": "Solo alta seguridad",
       "avoidUnsafe": "Evitar baja y nula",
       "jumps": "{count} saltos",
@@ -120,7 +125,7 @@
       "toJump": "Usar salto",
       "detour": "Desde aquí, por portales a…",
       "detourTo": "A qué sistema por portales",
-      "shipForTime": "Elige una nave para estimar el tiempo y buscar rutas",
+      "shipForTime": "Elige una nave para estimar el tiempo",
       "shipFailed": "No se pudieron cargar los datos de la nave. Vuelve a elegirla más tarde.",
       "align": "Tiempo de alineación (s)",
       "pass": "Tiempo de paso (s)",
@@ -141,36 +146,40 @@
       },
       "cooldownOnly": "Espera {cooldown}",
       "find": "Buscar ruta",
-      "findFastest": "Más rápida",
+      "findAny": "Sin límite de fatiga",
       "findLimited": "Limitar fatiga",
       "maxFatigue": "Fatiga máx. al llegar (min)",
       "startFatigue": "Fatiga al salir (min)",
       "startCooldown": "Espera al salir (min)",
       "findRun": "Buscar ruta",
       "findUndo": "Deshacer",
-      "findNote": "Tiene en cuenta portales y saltos, y dónde esperar más ahorra tiempo en total. Sustituye los tramos actuales; origen, destino y puntos de paso no cambian. El resultado es aproximado y puede ser algo más lento que la ruta óptima.",
+      "findNote": "Compara portales y saltos con el mismo tiempo estimado, y dónde esperar más ahorra tiempo en total. Sustituye los tramos actuales; origen, destino y puntos de paso no cambian. El resultado es aproximado y puede ser algo más lento que la ruta óptima.",
       "findPartial": "La ruta es demasiado compleja para buscarla por completo. Esta es la más rápida encontrada.",
       "findNone": "No hay ruta con los ajustes actuales.",
       "findTired": "No es posible. La fatiga mínima al llegar aquí es {fatigue}.",
       "findFailed": "El cálculo ha fallado. Inténtalo de nuevo.",
       "speed": "Velocidad subwarp (m/s)",
+      "warp": "Velocidad de warp (UA/s)",
       "autopilot": "Portales con piloto automático",
-      "autopilotNote": "El piloto automático sale de warp a 10 km del portal y se acerca a 2,5 km. Si no indicas la velocidad, se supone Navegación V y sin módulos.",
+      "autopilotNote": "El piloto automático sale de warp a 10 km del portal y se acerca a 2,5 km. Si no indicas la velocidad, se supone @.official:{'official.navigation'} V y sin módulos.",
       "cooldownHold": "Espera {cooldown}, quedan {wait}, de ellos {hold} más para reducir la fatiga",
       "waitFirst": "Espera {wait} antes de salir",
       "cooldownDone": "Espera {cooldown}, termina antes del próximo salto",
-      "settings": "Nave, habilidades y fatiga al salir"
+      "settings": "Nave, habilidades y fatiga al salir",
+      "fastNote": "«Más rápida» elige la ruta con menor tiempo estimado. Cuenta la distancia real entre los portales de cada sistema, la alineación, la velocidad de warp y el tiempo de paso, y puede tener más saltos. Supone warp manual a cada portal.",
+      "assumed": "No hay nave elegida: se suponen {align} s de alineación y {warp} UA/s de warp. Elige una nave o cambia los valores de abajo.",
+      "shortestRoute": "Ruta más corta"
     },
     "jump": {
       "ship": "Nave",
-      "skill": "Calibración de motor de salto",
+      "skill": "@.official:{'official.jumpDriveCalibration'}",
       "range": "Alcance: {ly} al",
       "inRange": "Salto desde {system}: {count} sistemas al alcance",
       "rule": "Los saltos no pueden terminar en alta seguridad, Pochven, Zarzakh ni en agujeros de gusano.",
       "hops": "{count} saltos, {ly} al en total",
       "ly": "{ly} al",
-      "conservation": "Conservación de combustible de salto",
-      "freighters": "Cargueros de salto",
+      "conservation": "@.official:{'official.jumpFuelConservation'}",
+      "freighters": "@.official:{'official.jumpFreighters'}",
       "swap": "Cambiar",
       "resetPicks": "Volver a la ruta automática",
       "wait": "Espera en el camino",
@@ -182,22 +191,6 @@
       "kills": "{count} bajas en la última hora",
       "more": "Mostrar más",
       "assume": "Se supone que saltas en cuanto acaba cada espera, salvo donde se indica una espera adicional. El combustible se redondea hacia arriba en cada salto y no incluye módulos."
-    },
-    "waypoint": {
-      "send": "Enviar ruta al juego",
-      "every": "Enviar todos los sistemas",
-      "needScope": "Hace falta permiso para fijar puntos de ruta en el cliente del juego.",
-      "progress": "Enviando {sent} de {total}…",
-      "done": "{count} puntos de ruta enviados a {name} (ESI {status}).",
-      "failed": "Detenido tras {sent} puntos. {reason}",
-      "setDestination": "Fijar como destino en el juego",
-      "appendOne": "Añadir a la ruta del juego",
-      "append": "Añadir a los puntos actuales",
-      "auth": "Sesión rechazada o sin permiso de puntos de ruta (ESI {status}). Autoriza de nuevo.",
-      "limited": "ESI está limitando las peticiones (ESI {status}). Inténtalo más tarde.",
-      "unavailable": "ESI no está disponible ahora (ESI {status}). Inténtalo más tarde.",
-      "other": "ESI rechazó la petición (ESI {status}).",
-      "network": "No se pudo conectar con ESI: {message}"
     },
     "heat": {
       "period1": "1 hora",
@@ -214,11 +207,34 @@
       "none": "Sin incursión"
     },
     "fw": {
-      "caldari": "Caldari",
-      "minmatar": "Minmatar",
-      "amarr": "Amarr",
-      "gallente": "Gallente",
+      "caldari": "@.official:{'official.caldariShort'}",
+      "minmatar": "@.official:{'official.minmatarShort'}",
+      "amarr": "@.official:{'official.amarrShort'}",
+      "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "Oscuro: sin disputa"
+    },
+    "front": {
+      "frontline": "Primera línea",
+      "command": "Operaciones de mando",
+      "rearguard": "Retaguardia",
+      "bulwark": "Baluarte",
+      "order": "De claro a oscuro: primera línea, operaciones de mando, retaguardia, baluarte",
+      "none": "No es un sistema de guerra de facciones",
+      "note": "El tipo de frente se deduce del ocupante y de las conexiones por portal estelar, y puede diferir del juego."
+    },
+    "advantage": {
+      "value": "{occupier} {own}, {attacker} {other}",
+      "band": {
+        "occupierFar": "El ocupante gana por 50 o más",
+        "occupier": "El ocupante va por delante",
+        "even": "Empate",
+        "attacker": "El rival va por delante",
+        "attackerFar": "El rival gana por 50 o más"
+      },
+      "by": {
+        "occupier": "El ocupante gana por {value}",
+        "attacker": "El rival gana por {value}"
+      }
     },
     "campaign": {
       "tcu_defense": "Defensa de TCU",
@@ -279,6 +295,20 @@
         "shattered": "Destrozado",
         "scorched": "Baldío calcinado"
       },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
+      },
       "activity": {
         "jumps": "Saltos (última hora)",
         "ships": "Naves destruidas (última hora)",
@@ -320,15 +350,11 @@
       "incomplete": "Datos incompletos (supera el límite por petición o queda fuera de la cobertura)."
     },
     "mine": {
-      "login": "Inicia sesión y autoriza para ver en el mapa la ubicación, activos, órdenes, industria, colonias, clones y contratos de tus personajes.",
       "charactersHint": "Sin marcar = todos los personajes conectados; varios personajes se suman.",
       "refresh": "Actualizar",
       "summary": "{total} en {systems} sistemas",
       "unplaced": "{count} más no se pudieron situar en un sistema (por ejemplo estructuras privadas sin acceso) y no se dibujan.",
-      "needScope": "A estos personajes les faltan permisos; vuelve a autorizar para leer los datos:",
       "error": {
-        "unauthorized": "{name}: inicia sesión de nuevo.",
-        "missingScope": "{name}: estos datos no están autorizados.",
         "rateLimited": "{name}: ESI limita, reintenta en {seconds} s.",
         "notFound": "{name}: sin datos.",
         "server": "{name}: ESI no disponible temporalmente.",
@@ -346,7 +372,7 @@
       "summarySystems": "{systems} sistemas",
       "note": {
         "cargoIllegality": "El número indica cuántos tipos de objeto de tu nave confiscaría la aduana de la facción local. La carga viene de los activos de ESI y puede tener hasta 1 hora de retraso; pueden faltar las cápsulas y las naves recién abordadas.",
-        "scanRange": "Se mide desde el sistema actual de tu personaje. El alcance en años luz depende de tu nivel de Remote Sensing; sin la habilidad solo puedes escanear el sistema en el que estás.",
+        "scanRange": "Se mide desde el sistema actual de tu personaje. El alcance en años luz depende de tu nivel de @.official:{'official.remoteSensing'}; sin la habilidad solo puedes escanear el sistema en el que estás.",
         "fleet": "Solo el jefe de flota puede leer la ubicación de los miembros. Puede tener hasta 1 minuto de retraso; pulsa Actualizar.",
         "agents": "Según la reputación y las habilidades sociales. Solo cuenta agentes de misiones normales, no los de investigación, historia, guerra de facciones ni arcos épicos.",
         "standings": "En los sistemas de jugadores se usan los contactos: primero los personales, luego los de la corporación y los de la alianza; tu propia corporación o alianza cuenta como 10. En las facciones NPC se usa la reputación del personaje sin bonificaciones de habilidades. Con varios personajes se muestra la más baja.",
@@ -362,9 +388,11 @@
       "sovereignty": "Soberanía",
       "incursions": "Incursiones",
       "factionWarfare": "Guerra de facciones",
+      "advantage": "Ventaja",
       "sovCampaigns": "Campañas de soberanía",
       "industry": "Índice de coste industrial",
       "planetTypes": "Tipos de planeta",
+      "ores": "Mena de los cinturones de asteroides",
       "marketPrices": "Precios de mercado",
       "npcDay": "Pérdidas de NPC, últimas 24 horas",
       "sovChanges": "Cambios de soberanía",
@@ -437,6 +465,11 @@
       "openPi": "Abrir en industria planetaria",
       "noColony": "Ningún planeta de aquí se puede colonizar."
     },
+    "ore": {
+      "none": "No hay mena en los cinturones de asteroides.",
+      "failed": "No se han podido cargar los datos de mena.",
+      "note": "Las cantidades proceden de la configuración fija del cliente del juego, no de lo que queda ahora. No se incluyen firmas, anomalías, cinturones de hielo ni mena lunar."
+    },
     "menu": {
       "center": "Centrar",
       "detail": "Ver detalles",
@@ -462,8 +495,7 @@
       "searchMore": "Comprobar {count} más",
       "noStations": "Los datos de estaciones aún no se han actualizado; no se muestran estaciones PNJ.",
       "publicFailed": "No se han podido cargar las estructuras públicas.",
-      "note": "Puede acoplarse: tienes acceso y la nave elegida cabe. Solo amarre: tienes acceso, pero la nave es demasiado grande para acoplarse. Las estructuras públicas vienen de EVE Ref y pueden estar desactualizadas. La ESI no indica si una estructura está abandonada; en ellas no hay amarre.",
-      "login": "Inicia sesión y autoriza para ver también las estructuras donde puedes acoplarte."
+      "note": "Puede acoplarse: tienes acceso y la nave elegida cabe. Solo amarre: tienes acceso, pero la nave es demasiado grande para acoplarse. Las estructuras públicas vienen de EVE Ref y pueden estar desactualizadas. La ESI no indica si una estructura está abandonada; en ellas no hay amarre."
     },
     "labels": {
       "title": "Nombres",
@@ -503,7 +535,7 @@
       "crew": "Unos {count} pilotos, sobre todo {ships}.",
       "people": "Unos {count} pilotos.",
       "kills": "Bajas en las últimas 24 h: {count}.",
-      "anchored": "Hay una burbuja anclada (disruptor de warp móvil).",
+      "anchored": "Hay una burbuja anclada (@.official:{'official.mobileWarpDisruptor'}).",
       "bubbleShips": "Hay naves que pueden desplegar burbujas.",
       "regulars": "Los atacantes suelen campear este portal.",
       "often": "Este portal se ha campeado a menudo en las últimas dos semanas. Solo como referencia; no afecta al peligro.",
@@ -549,8 +581,6 @@
       "close": "Cerrar",
       "stop": "Terminar navegación",
       "startNote": "Actualiza el tiempo restante y la llegada según el sistema de tu personaje. Requiere autorización. Si no eliges nave, se usa la actual.",
-      "needLogin": "La navegación lee datos del personaje. Inicia sesión y autoriza: {scopes}.",
-      "needScope": "A {name} le faltan estas autorizaciones: {scopes}.",
       "took": "Llegada a {system} en {time}.",
       "nextGate": "Siguiente sistema: por el portal",
       "nextJump": "Siguiente sistema: salto de {ly} al",
@@ -623,6 +653,7 @@
       "insurgency": "Insurgencias",
       "services": "Servicios de estación",
       "planets": "Planetas",
+      "ore": "Mena",
       "space": "Sistema",
       "statistics": "Estadísticas",
       "industry": "Índice de coste industrial",
@@ -630,18 +661,13 @@
       "sovereignty": "Soberanía",
       "personal": "Personal"
     },
-    "full": {
-      "enter": "Pantalla completa",
-      "exit": "Salir de pantalla completa"
-    },
     "where": {
       "label": "Vista",
       "selected": "Centrar en la selección y restablecer la vista",
       "here": "Centrar en el sistema del personaje",
       "north": "Girar con el norte arriba",
       "busy": "Cargando…",
-      "failed": "Error al cargar. Inténtalo más tarde.",
-      "need": "Inicia sesión y autoriza la lectura de la ubicación del personaje."
+      "failed": "Error al cargar. Inténtalo más tarde."
     },
     "bridge": {
       "title": "Puentes de salto",
@@ -720,6 +746,15 @@
     "scan": {
       "in": "Dentro del alcance",
       "out": "Fuera del alcance"
+    },
+    "auth": {
+      "here": "Leer la ubicación del personaje y centrar el mapa en ese sistema.",
+      "nav": "Leer durante la navegación la ubicación, la nave y el estado en línea del personaje, y la fatiga de salto si la ruta incluye saltos.",
+      "bridges": "Buscar entre las estructuras a las que el personaje tiene acceso los puentes de salto.",
+      "places": "Listar las estructuras de jugadores donde el personaje puede acoplarse.",
+      "placesLabel": "Estructuras donde puedes acoplarte",
+      "mine": "Leer datos del personaje para mostrar «{kind}» en el mapa.",
+      "mineAny": "Mostrar en el mapa la ubicación, los activos, las órdenes, los trabajos industriales, las colonias, los clones y los contratos de los personajes."
     }
   }
 }

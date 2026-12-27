@@ -13,10 +13,11 @@
 
 ## SDE 索引（前端数据）
 
-前端用到 18 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
+前端用到 27 个由 SDE 派生的索引文件（物品搜索、星系、星门、配装、关系标记、工具清单等）。正式站不再靠每天重建前端镜像来更新它们：`sde-index` 容器在冷启动和每天 `DAILY_CHECK_TIME`（和后端同一个变量，旧名 `ICONS_CHECK_TIME` 也认，默认 11:15 UTC）问一次 `sde.evetech.net` 的最新 release，变了才生成；升级镜像后如果生成脚本变了，冷启动时也会自动重新生成，不用手动处理。CCP 几点发新 SDE 没有承诺，所以到点时 release 没变的话，每 30 分钟再查一次，最多查 3 小时，然后等第二天。
 
-- 生成：只访问 `sde.evetech.net`（每次 18 个 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
-- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，18 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- 生成：只访问 `sde.evetech.net`（每次 35 个左右的 GET），不调用 ESI，所以不占后端 ESI 的限流额度。
+- 数据卷（Env File 里的 `SDE_DATA_PATH`，必填，要归 `PUID:PGID` 所有）：`releases/<release>-<时间戳>/sde/*.json`，加一个相对符号链接 `current`。先写到临时目录，27 个文件都在、能解析、release 一致，才把 `current` 原子地切过去；失败就删掉这次的目录，`current` 不动，30 分钟后重试，最多 3 次，然后等第二天。只留当前和上一份。
+- 地标位置和小行星带矿石来自游戏客户端，生成时还要能访问 `binaries.eveonline.com` 和 `resources.eveonline.com`（最多约 25 MB）。取不到或格式变了不影响其他文件：矿石沿用上一份，没有上一份时页面提示加载失败，每次检查时再试；地标按附近的星系推算
 - `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。
@@ -125,9 +126,9 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 
 ## 图标（`MODULES` 里加 `icons`）
 
-服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `DAILY_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后；旧名 `ICONS_CHECK_TIME` 仍有效）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 360 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 200 MB），`icons/work/cache` 是下载缓存（约 360 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。
+服务端自己下载并生成图标，不依赖 CI，也不预先生成：冷启动和每天 `DAILY_CHECK_TIME`（UTC，默认 11:15，在每日停机维护之后；旧名 `ICONS_CHECK_TIME` 仍有效）比较 CCP 客户端版本，有新版本才跑生成器（TurtleTools 图标生成器，源码在 `server/vendor/turtletools`，已编进镜像）。首次约下载 440 MB（只取图标相关文件和静态数据表）、需要几分钟到十几分钟，之后只补变了的文件。结果存在数据目录的 `icons/`（按内容哈希命名，只增不删，约 350 MB），`icons/work/cache` 是下载缓存（约 440 MB）。运维接口 `/v1/admin/status` 里的 `icons` 能看到当前版本和进度。
 
-**公开成独立的图标服务**：后端始终在 `/v1/icons/` 下提供图标；另外，请求的 `Host` 等于图标主机名时，同一套接口按根路径提供（`/{typeID}_{size}.png`、`/{风格}/…`、`/types/…`、`/badges.json`、`/build.json`、`/badges/{old|new}/{名称}.png`），根路径 `/` 和 `/openapi.json` 返回 OpenAPI 3 的接口描述（用法、角标服务、CCP 图片的版权说明）。这个主机上只有图标，其他接口都是 404。图标主机名默认是 `icons.<APP_BASE_DOMAIN>`（和 web、监控共用同一个变量），也可以用 `ICONS_HOST` 直接指定，填 `none` 关闭；非法值会被忽略并在日志里只提示变量名。要让 Cloudflare 把这个主机名转进来，隧道的公共主机名要指到后端（`http://server:8080`）且保留原始 `Host`（默认就保留，不要改“HTTP 主机标头”）。图标响应对任何来源放行（`Access-Control-Allow-Origin: *`，不受 `CORS_ORIGINS` 限制），图片带 `Cache-Control: public, max-age=86400, stale-while-revalidate=2592000`，找不到的带 5 分钟短缓存；游戏更新后图标变了，缓存会在一天左右自己更新，想立刻生效可以在 Cloudflare 里清一次这个主机的缓存。尺寸支持 32、64、128、256、512、1024（源图是 64 像素，其余都是重采样；旧 Worker 因 CPU 限制只开到 256）；512 和 1024 的图按需渲染、不进内存缓存，靠 Cloudflare 缓存。接口说明见[图标服务文档](../../server/crates/mod-icons/README.md)。旧的 Worker 服务已迁移到 <https://eve-icons.itworks.cc/>；两者的区别：后端的单个角标图地址是 `/badges/{old|new}/{名称}.png`，不支持旧服务的 `/badges/{名称}_{size}.png`。
+**公开成独立的图标服务**：后端始终在 `/v1/icons/` 下提供图标；另外，请求的 `Host` 等于图标主机名时，同一套接口按根路径提供（`/{typeID}_{size}.png`、`/{风格}/…`、`/types/…`、`/badges.json`、`/build.json`、`/badges/{old|new}/{名称}.png`），根路径 `/` 和 `/openapi.json` 返回 OpenAPI 3 的接口描述（用法、角标服务、CCP 图片的版权说明）。这个主机上只有图标，其他接口都是 404。图标主机名默认是 `icons.<APP_BASE_DOMAIN>`（和 web、监控共用同一个变量），也可以用 `ICONS_HOST` 直接指定，填 `none` 关闭；非法值会被忽略并在日志里只提示变量名。要让 Cloudflare 把这个主机名转进来，隧道的公共主机名要指到后端（`http://server:8080`）且保留原始 `Host`（默认就保留，不要改“HTTP 主机标头”）。图标响应对任何来源放行（`Access-Control-Allow-Origin: *`，不受 `CORS_ORIGINS` 限制），图片带 `Cache-Control: public, max-age=86400, stale-while-revalidate=2592000`，找不到的带 5 分钟短缓存；游戏更新后图标变了，缓存会在一天左右自己更新，想立刻生效可以在 Cloudflare 里清一次这个主机的缓存。尺寸支持 32、64、128、256、512、1024（图标是 64 像素，游戏客户端里有更大原图的物品在大于 64 的尺寸用原图，其余是重采样；旧 Worker 因 CPU 限制只开到 256）；512 和 1024 的图按需渲染、不进内存缓存，靠 Cloudflare 缓存。接口说明见[图标服务文档](../../server/crates/mod-icons/README.md)。旧的 Worker 服务已迁移到 <https://eve-icons.itworks.cc/>；两者的区别：后端的单个角标图地址是 `/badges/{old|new}/{名称}.png`，不支持旧服务的 `/badges/{名称}_{size}.png`。
 
 ## SDE 缓存（`MODULES` 里加 `sde`）
 
@@ -147,6 +148,17 @@ docker run --rm --user 99:100 -v <RESTORE_PATH>:/r keinos/sqlite3 sqlite3 /r/kil
 - 防滥用：只接受白名单里的类型（目前只有估价）；单份快照序列化后不超过 1 MiB（超了返回 413）；同一客户端 IP 每小时最多保存 `SHARE_PER_IP_PER_HOUR`（默认 20）份（超了返回 429，客户端 IP 的取法同实时房间）；被拒绝的请求不占次数。
 - 接口：`POST /v1/share/snapshots`（`{ kind, data }`，返回 `{ id }`）和 `GET /v1/share/snapshots/{id}`（读取，缓存 5 分钟）。`/v1/admin/status` 的 `share` 里有快照数、占用字节和保存期限。
 - 没启用这个模块时，前端不显示“分享”按钮；已有的分享链接在后端没启用时打不开。
+
+## 3D 预览（`MODULES` 里加 `models`）
+
+物品页的“预览”和装配圆环里的 3D 舰船要用游戏客户端的模型、贴图和特效配方。后端从 CCP 的资源服务器（`resources.eveonline.com`）按需转发原文件，解码在浏览器里做。浏览器不能直接读那台服务器：请求带了 `priority` 头时它不返回跨域许可。
+
+- 只转发预览用得到的目录和类型（模型 `.gr2`、贴图 `.dds`、配方 `.black`），而且必须在客户端的资源清单里，不能拿来下载别的文件。同一个 IP 每分钟最多让后端去下载 1200 个文件，已经存在本机的不算。
+- 看过的文件存在数据目录的 `models/`，上限 `MODELS_MAX_MB`（默认 5120），超出先删最久没用的；删掉整个目录也没关系，会重新下载。
+- 每天 `DAILY_CHECK_TIME` 检查一次客户端版本，变了就换新的资源清单，上一版的文件仍然能取，开着的旧页面不受影响。
+- 文件地址以 `.bin` 结尾、按内容哈希命名、缓存一年，Cloudflare 默认就会缓存，不用另加规则，也不需要清缓存。
+- 接口：`GET /v1/models/folder?path=res:/…`（一个目录的文件清单）和 `GET /v1/models/files/{目录}/{文件}.bin`。`/v1/admin/status` 的 `models` 里有客户端版本、文件数和占用空间。
+- 没启用这个模块时，前端不显示任何 3D 入口。只想在前端关掉，设 `EVE_MODEL_PREVIEW=none` 后重建 web 容器。
 
 ## 实时房间转发（`MODULES` 里加 `relay`）
 

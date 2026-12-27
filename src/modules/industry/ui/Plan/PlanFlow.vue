@@ -492,7 +492,7 @@ const toggle = (typeID: number) => {
           >
             <div class="plan-flow-title" :title="labelOf(entry.typeID)">
               <TypeImage :typeid="entry.product.recipe!.blueprintTypeID" :variation="usesCopy(entry.product) ? 'bpc' : 'bp'" class="plan-flow-icon" />
-              <span class="plan-flow-name">{{ labelOf(entry.typeID) }}</span>
+              <span class="plan-flow-name" @click.stop><TypeLabel :type-id="entry.product.recipe!.blueprintTypeID" :name="labelOf(entry.typeID)" :icon="false" /></span>
             </div>
             <BlueprintRow
               compact
@@ -507,7 +507,7 @@ const toggle = (typeID: number) => {
       </div>
     </div>
     <div v-if="focusNode && hasBlueprint(focusNode)" class="plan-flow-detail">
-      <strong>{{ nameOf(focusNode.typeID) }} · {{ i18n.t(focusNode.recipe!.kind === 'blueprint' ? 'plan.copy.title' : 'plan.bp.title') }}</strong>
+      <strong><TypeLabel :type-id="focusNode.typeID" :name="nameOf(focusNode.typeID)" :icon="false" /> · {{ i18n.t(focusNode.recipe!.kind === 'blueprint' ? 'plan.copy.title' : 'plan.bp.title') }}</strong>
       <BlueprintRow
         :node="focusNode"
         :prefs="blueprints[focusNode.typeID]"

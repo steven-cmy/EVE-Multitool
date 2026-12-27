@@ -23,6 +23,7 @@ import { useI18n } from 'vue-i18n';
 import {
   getType,
   pickLocale,
+  pickText,
   type SdeBonusEntry,
   type SdeDogmaUnit,
   type SdeTypeBonus,
@@ -39,7 +40,9 @@ const props = defineProps<{
 
 const i18n = useI18n();
 const langStore = useLanguageStore();
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 
 const KNOWN_KEYS = new Set(['typeID', 'types', 'roleBonuses', 'miscBonuses']);
 const warnedKeys = new Set<string>();
@@ -63,16 +66,16 @@ const unitName = (unitID?: number): string | undefined => {
   if (!unitID) {
     return undefined;
   }
-  return pickLocale(props.units?.get(unitID)?.displayName, lang.value);
+  return pickText(props.units?.get(unitID)?.displayName, uiLang.value);
 };
 
 const toRow = (entry: SdeBonusEntry, prefix: string, index: number): BonusRow => {
-  const html = pickLocale(entry.bonusText, lang.value);
+  const html = pickText(entry.bonusText, uiLang.value);
   const hasBonus = typeof entry.bonus === 'number' && Number.isFinite(entry.bonus);
   return {
     key: `${prefix}-${index}`,
     value: hasBonus
-      ? formatAttributeValue(entry.bonus!, entry.unitID, lang.value, unitName(entry.unitID)).text
+      ? formatAttributeValue(entry.bonus!, entry.unitID, uiLang.value, unitName(entry.unitID)).text
       : undefined,
     html,
   };
@@ -131,7 +134,7 @@ const groups = computed<BonusGroup[]>(() => {
       title: key,
       rows: (value as SdeBonusEntry[]).map((entry, index) => ({
         key: `unknown-${key}-${index}`,
-        html: pickLocale(entry.bonusText, lang.value),
+        html: pickText(entry.bonusText, uiLang.value),
       })),
     });
   }

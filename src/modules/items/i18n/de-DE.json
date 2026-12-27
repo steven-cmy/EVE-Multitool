@@ -87,6 +87,7 @@
       "hull": "Strukturresistenzen"
     },
     "tabs": {
+      "variations": "Varianten",
       "usedBy": "Verwendet von",
       "usedWith": "Verwendet mit",
       "refinesInto": "Aufbereitet zu",
@@ -95,7 +96,61 @@
       "process": "Prozess",
       "pi": "Planetar",
       "mine": "Bergbau",
-      "lpOffers": "LP-Laden"
+      "lpOffers": "LP-Laden",
+      "preview": "Vorschau"
+    },
+    "preview": {
+      "label": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, Mausrad zoomt, Klick auf den Rumpf versetzt den Blickpunkt, Doppelklick setzt zurück",
+      "fitLabel": "3D-Modell von {name}: Ziehen zum Drehen, Mausrad zum Zoomen, Doppelklick zum Zurücksetzen",
+      "bodyLabel": "3D-Modell von {name}: Linksziehen dreht, Rechtsziehen verschiebt, das Mausrad zoomt, Doppelklick setzt die Ansicht zurück",
+      "bodySample": "Dies ist ein Beispiel dieses Typs. Gelände und Farben sind bei jedem Himmelskörper anders. Wähle einen auf der Systemkarte aus, um ihn anzuzeigen.",
+      "ship": "Schiff",
+      "parts": "Subsysteme",
+      "skin": "SKIN",
+      "noSkin": "Standard",
+      "killmark": "Abschussmarkierungen",
+      "kills": "Anzahl der Abschüsse",
+      "corporation": "Corporationlogo",
+      "alliance": "Allianzlogo",
+      "options": "Anzeigeoptionen",
+      "home": "Ansicht zurücksetzen",
+      "sky": "Skybox",
+      "find": "Position zeigen ({count})",
+      "next": "Nächste ({index}/{count})",
+      "unsupported": "Dieser Browser oder diese Grafikkarte kann das 3D-Modell nicht anzeigen.",
+      "failed": "Das 3D-Modell konnte nicht geladen werden: {error}",
+      "skyDefault": "Standard ({name})",
+      "skies": {
+        "region": "Regionen",
+        "wormhole": "Wurmloch-Raum",
+        "abyssal": "Abyssischer Raum",
+        "other": "Andere"
+      },
+      "flight": "Animationen",
+      "flights": {
+        "docked": "Angedockt",
+        "still": "Stillstand",
+        "moving": "In Fahrt",
+        "warp": "Warp"
+      },
+      "download": "3D-Modell herunterladen ({size} MB)",
+      "motion": "Flug",
+      "pose": "Form",
+      "poses": {
+        "packed": "Eingefahren",
+        "normal": "Normal",
+        "active": "Aktiv",
+        "trigger": "Ausgelöst",
+        "siege": "Ausgefahren",
+        "attack": "Angriff",
+        "siegeAttack": "Ausgefahren im Angriff",
+        "defense": "Verteidigungsmodus",
+        "speed": "Antriebsmodus",
+        "sniper": "Scharfschützenmodus",
+        "fire": "Feuern"
+      },
+      "reload": "Nachladen",
+      "doors": "Hangartore öffnen"
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",
@@ -185,9 +240,15 @@
       "item": "Ergebnis",
       "each": "Ertrag pro Einheit",
       "portion": "Eine Charge umfasst {count} Einheiten; ein Rest unter einer vollen Charge kann nicht aufbereitet werden.",
-      "scrap": "Die Aufbereitung nutzt den Skill „Scrapmetal Processing“; die Ausbeute beträgt höchstens 55 %.",
+      "scrap": "Die Aufbereitung nutzt den Skill „@.official:{'official.scrapmetalProcessing'}“; die Ausbeute beträgt höchstens 55 %.",
       "gas": "Komprimiertes Gas wird dekomprimiert, nicht aufbereitet; dabei geht ein Teil verloren.",
       "open": "In der Wiederaufbereitung öffnen"
+    },
+    "blueprint": {
+      "original": "Blaupausen-Original",
+      "copy": "Blaupausen-Kopie",
+      "unknown": "Nicht bestätigt",
+      "note": "BPO steht dort, wo NPC-Corporations das Original verkaufen oder öffentliche Verträge eines anbieten. BPC steht dort, wo sich das Original kopieren lässt, die Blaupause erfunden werden kann, ein LP-Laden sie anbietet oder öffentliche Verträge eine Kopie anbieten. Öffentliche Verträge zählen ab 3 Stück. Fehlt eine Angabe, wurde nur kein Beleg gefunden; die Blaupause kann trotzdem existieren."
     }
   },
   "browse": {
@@ -200,6 +261,7 @@
     "tabBrowse": "Durchsuchen",
     "tabQuickbar": "Schnellleiste",
     "settings": "Einstellungen",
+    "showUnpublished": "Unveröffentlichte Gegenstände und Attribute anzeigen",
     "byCategory": "Nach Kategorie anzeigen"
   },
   "marketBrowser": {

@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, type ComputedRef, type Ref } from 'vue';
+import { groupSlots } from '@/modules/fitting/domain/weaponGroups';
 import type { Fit } from '@eveshipfit/dogma-engine';
 import { getType, type FittingIndexRow } from '@/core/sde';
 import { fullLoadCount } from '@/shared/market/chargeLoad';
@@ -37,9 +38,7 @@ interface SlotRef {
 
 /** 鼠标现在在哪里：某个舱、圆环或列表（可能正对着一个槽位）、其它地方 */
 export type BayDropTarget =
-  | { type: 'bay'; bay: BayKey }
-  | { type: 'area'; slot?: SlotRef }
-  | { type: 'outside' };
+  { type: 'bay'; bay: BayKey } | { type: 'area'; slot?: SlotRef } | { type: 'outside' };
 
 /** 松手后的结果；`next` 是新的装配，没有就是不变 */
 interface BayDropPlan extends DragHint {
@@ -220,11 +219,28 @@ export function useBayDrag(deps: BayDragDeps) {
       return remove(stack, i18n.t('fitting.window.noCompatibleCharge'));
     }
     const at = compatible.find(
-      (item) => slot && item.slot.type === slot.kind && 'index' in item.slot && item.slot.index === slot.index,
+      (item) =>
+        slot &&
+        item.slot.type === slot.kind &&
+        'index' in item.slot &&
+        item.slot.index === slot.index,
     );
-    const items = (at ? [at] : compatible).filter(
-      (item) => item.charge?.type_id !== stack.typeID,
-    );
+    // 落在分组的武器上时整组一起装
+    const group = at
+      ? new Set(
+          groupSlots(fit.value, at.slot.type as RackKind, (at.slot as { index: number }).index).map(
+            (s) => s.index,
+          ),
+        )
+      : undefined;
+    const items = (
+      at
+        ? compatible.filter(
+            (item) =>
+              item.slot.type === at.slot.type && group!.has((item.slot as { index: number }).index),
+          )
+        : compatible
+    ).filter((item) => item.charge?.type_id !== stack.typeID);
     // 已经装着同一种弹药不算装不上，备用弹药不能因此被删掉
     if (items.length === 0) {
       return keep(text('alreadyLoaded'), text('alreadyLoaded'));
@@ -329,9 +345,7 @@ export function useBayDrag(deps: BayDragDeps) {
     if (target.type === 'bay') {
       return planMove(stack, target.bay);
     }
-    return target.type === 'area'
-      ? planArea(stack, target.slot)
-      : Promise.resolve(remove(stack));
+    return target.type === 'area' ? planArea(stack, target.slot) : Promise.resolve(remove(stack));
   };
 
   /* ---------- 拖动过程 ---------- */

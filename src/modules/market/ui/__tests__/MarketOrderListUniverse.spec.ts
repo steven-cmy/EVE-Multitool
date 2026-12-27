@@ -28,6 +28,7 @@ const order = (id: number, location: number, over: object = {}) => ({
 });
 
 let answer: UniverseOrders;
+let regions: number[] = [];
 /** 登录查询到的建筑名 */
 let loginNames = new Map<number, string>();
 
@@ -37,7 +38,7 @@ vi.mock('@/core/capabilities/prices', async (original) => ({
 }));
 vi.mock('@/core/sde', async (original) => ({
   ...(await original<typeof import('@/core/sde')>()),
-  listRegions: async () => [],
+  listRegions: async () => regions.map((regionID) => ({ regionID, name: { en: 'R' } })),
 }));
 vi.mock('@/core/sde/industry', async (original) => ({
   ...(await original<typeof import('@/core/sde/industry')>()),
@@ -67,6 +68,10 @@ vi.mock('@/core/sso/TokenStore', () => ({
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
+    { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
+    { path: '/intel/:id', name: 'intel', component: { template: '<div />' } },
+    { path: '/intel/corporation/:id', name: 'intel-corporation', component: { template: '<div />' } },
+    { path: '/intel/alliance/:id', name: 'intel-alliance', component: { template: '<div />' } },
     { path: '/', component: { template: '<div />' } },
     { path: '/sso/login', name: 'sso-login', component: { template: '<div />' } },
   ],
@@ -97,6 +102,7 @@ beforeEach(() => {
   localStorage.clear();
   i18n.global.locale.value = 'en-US';
   answer = base();
+  regions = [];
   loginNames = new Map();
   scopes = [];
 });
@@ -107,6 +113,14 @@ describe('全宇宙订单列表', () => {
     expect(text).toContain('3 of 3 regions covered');
     expect(text).toContain('live: 1 regions (about 2 min ago)');
     expect(text).toContain('snapshot: 2 regions (about 20 min ago)');
+  });
+
+  it('抓取的星域都读到了：其余的写成没有公开订单，不写没覆盖', async () => {
+    regions = [10000001, 10000002, 10000060, 10000061, 10000062];
+    expect((await render()).text()).toContain('3 regions have orders, the other 2 have no public orders');
+    // 有星域没读到时不能这么说
+    answer = base({ mirroredRegions: [10000002, 10000061] });
+    expect((await render()).text()).toContain('3 of 5 regions covered');
   });
 
   it('没有快照时只有实时那段', async () => {

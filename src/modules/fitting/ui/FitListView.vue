@@ -2,26 +2,19 @@
   <!--
     列表模式，交互按 PyFa 的装配列表：
     - 点状态列：左键 在线 ↔ 开启，右键超载，Ctrl / 中键离线；Alt 作用于全部同型装备。
-    - 点其它列：选择（Ctrl 增减、Shift 连选）；右键打开菜单。
-    - 双击：移除装备（Alt 时移除全部同型）；双击空槽打开装备浏览器。
+    - 右键打开菜单（分组的武器整组操作，按住 Alt 操作全部同型）；点空槽打开装备浏览器。
+    - 双击：移除装备（Alt 时移除全部同型）。
     - 拖动：同类槽位之间交换，按住 Ctrl 拖到空槽为复制。
-    - 键盘：Esc 取消选择，Ctrl+A 全选，Delete 移除选中的装备。
+    - 键盘：Delete 移除焦点所在行的装备。
   -->
-  <div
-    ref="root"
-    class="fit-list"
-    tabindex="0"
-    role="grid"
-    :aria-multiselectable="true"
-    @keydown="onKeydown"
-  >
+  <div class="fit-list" role="grid">
     <div class="fit-list-row is-header" role="row">
-      <span class="fit-list-cell is-state" :title="t('fitting.list.stateHint')"></span>
+      <span class="fit-list-cell is-state" v-tip="t('fitting.list.stateHint')"></span>
       <span class="fit-list-cell is-name">{{ t('fitting.list.module') }}</span>
       <span class="fit-list-cell is-charge">{{ t('fitting.list.charge') }}</span>
       <span class="fit-list-cell is-num">{{ t('fitting.list.power') }}</span>
       <span class="fit-list-cell is-num">CPU</span>
-      <span class="fit-list-cell is-num" :title="t('fitting.list.capHint')">{{
+      <span class="fit-list-cell is-num" v-tip="t('fitting.list.capHint')">{{
         t('fitting.list.cap')
       }}</span>
       <span class="fit-list-cell is-num is-range">{{ t('fitting.list.range') }}</span>
@@ -30,29 +23,32 @@
     <template v-for="rack in racks" :key="rack.kind">
       <div class="fit-list-rack" role="row">
         <span>{{ rack.title }}</span>
-        <span class="fit-list-count num">{{ rack.fitted }}/{{ rack.slots.length }}</span>
+        <span class="fit-list-count num">{{ rack.fitted }}/{{ rack.total }}</span>
       </div>
       <div
         v-for="slot in rack.slots"
         :key="slot.key"
         class="fit-list-row"
         role="row"
-        :aria-selected="slot.selected"
+        tabindex="0"
         :class="[
           `is-${slot.state}`,
           {
-            'is-selected': slot.selected,
             'is-invalid': slot.invalid,
+            'is-over': slot.over,
             'is-drop': dropKey === slot.key,
           },
         ]"
-        :title="slot.invalid ? invalidLabel : undefined"
+        v-tip="slot.over ? overLabel : slot.invalid ? invalidLabel : undefined"
         :data-slot-kind="rack.kind"
         :data-slot-index="slot.index"
         :draggable="Boolean(slot.item)"
-        @click="onRowClick($event, rack.kind, slot.index)"
+        @click="slot.item || emit('browse', rack.kind, slot.index)"
+        @keydown.delete.prevent="
+          slot.item && emit('remove', [{ kind: rack.kind, index: slot.index }], false)
+        "
         @dblclick="onRowDblclick($event, rack.kind, slot.index, Boolean(slot.item))"
-        @contextmenu.prevent="onRowMenu($event, rack.kind, slot.index)"
+        @contextmenu.prevent="emit('menu', rack.kind, slot.index, $event)"
         @dragstart="onDragStart($event, rack.kind, slot.index, slot.item?.type_id)"
         @dragend="onDragEnd"
         @dragover.prevent="dropKey = slot.key"
@@ -61,7 +57,7 @@
       >
         <span
           class="fit-list-cell is-state"
-          :title="slot.stateLabel"
+          v-tip="slot.stateLabel"
           @click.stop="onStateClick($event, rack.kind, slot.index)"
           @mousedown.middle.prevent
           @auxclick.stop.prevent="onStateAux($event, rack.kind, slot.index)"
@@ -82,10 +78,14 @@
             alt=""
             draggable="false"
           />
+          <i v-if="slot.group" class="fit-list-group num">{{ slot.group }}</i>
           <span class="fit-list-text">{{ slot.name }}</span>
-          <span v-if="heatLoss?.[slot.key]" class="fit-list-heat num" :title="heatLoss[slot.key]!.title">{{
-            heatLoss[slot.key]!.text
-          }}</span>
+          <span
+            v-if="heatLoss?.[slot.key]"
+            class="fit-list-heat num"
+            v-tip="heatLoss[slot.key]!.title"
+            >{{ heatLoss[slot.key]!.text }}</span
+          >
         </span>
         <span class="fit-list-cell is-charge">
           <template v-if="slot.item?.charge">
@@ -101,20 +101,22 @@
         <span class="fit-list-cell is-num num">{{ slot.power }}</span>
         <span class="fit-list-cell is-num num">{{ slot.cpu }}</span>
         <span class="fit-list-cell is-num num">{{ slot.cap }}</span>
-        <span class="fit-list-cell is-num is-range num" :title="slot.range">{{ slot.range }}</span>
+        <span class="fit-list-cell is-num is-range num" v-tip="slot.range">{{ slot.range }}</span>
       </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { vTip } from '@/shared/ui/tip';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Fit, State } from '@eveshipfit/dogma-engine';
 import { getImageUrl } from '@/core/images';
-import { itemAt, type RackKind } from '@/modules/fitting/domain/model';
+import { itemAt, slotIndexes, type RackKind } from '@/modules/fitting/domain/model';
 import type { ModuleColumns } from '@/modules/fitting/domain/engine/moduleColumns';
 import type { SlotDropPayload } from '@/modules/fitting/ui/SlotRing.vue';
+import { groupOf } from '@/modules/fitting/domain/weaponGroups';
 import type { HeatLoss } from '@/modules/fitting/ui/useFitHeat';
 import { endFitDrag, startFitDrag } from './dragState';
 
@@ -123,11 +125,13 @@ type SlotRef = { kind: RackKind; index: number };
 const props = defineProps<{
   fit: Fit;
   counts: Record<RackKind, number>;
+  /** 装着装备但船上没有的槽位（键 `${kind}-${index}`） */
+  over?: Set<string>;
+  overLabel?: string;
   names: Map<number, string>;
   titles: Record<RackKind, string>;
   emptyLabels: Record<RackKind, string>;
   stateLabels: Record<State, string>;
-  selected: SlotRef[];
   invalid?: Set<string>;
   invalidLabel?: string;
   /** 超载装备比优化后的顺序早烧毁多少（键 `${kind}-${index}`） */
@@ -137,7 +141,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   state: [kind: RackKind, index: number, click: 'left' | 'right' | 'ctrl', alt: boolean];
-  select: [slots: SlotRef[]];
   remove: [slots: SlotRef[], alt: boolean];
   browse: [kind: RackKind, index: number];
   menu: [kind: RackKind, index: number, event: MouseEvent];
@@ -145,11 +148,7 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
-const root = ref<HTMLElement>();
 const dropKey = ref<string>();
-/** Shift 连选的起点 */
-const anchor = ref<SlotRef>();
-
 const ORDER: RackKind[] = ['high', 'medium', 'low', 'rig', 'subsystem', 'service'];
 
 const iconUrl = (typeID: number): string => {
@@ -160,9 +159,6 @@ const iconUrl = (typeID: number): string => {
   }
 };
 
-const keyOf = (slot: SlotRef) => `${slot.kind}-${slot.index}`;
-const selectedSet = computed(() => new Set(props.selected.map(keyOf)));
-
 const number = (value: number, digits: number) =>
   value.toLocaleString(locale.value, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 /** 射程：1 万米以上用 km */
@@ -170,8 +166,8 @@ const distance = (meters: number) =>
   meters >= 10000 ? `${number(meters / 1000, 1)} km` : `${number(meters, 0)} m`;
 
 const racks = computed(() =>
-  ORDER.filter((kind) => props.counts[kind] > 0).map((kind) => {
-    const slots = Array.from({ length: props.counts[kind] }, (_, index) => {
+  ORDER.map((kind) => {
+    const slots = slotIndexes(kind, props.counts[kind], props.over).map((index) => {
       const item = itemAt(props.fit, kind, index);
       const key = `${kind}-${index}`;
       const columns = item ? props.modules?.[key] : undefined;
@@ -179,6 +175,7 @@ const racks = computed(() =>
         index,
         key,
         item,
+        group: groupOf(item),
         name: item
           ? (props.names.get(item.type_id) ?? String(item.type_id))
           : props.emptyLabels[kind],
@@ -187,7 +184,7 @@ const racks = computed(() =>
           : '',
         state: item?.state ?? 'empty',
         stateLabel: item ? props.stateLabels[item.state] : '',
-        selected: selectedSet.value.has(key),
+        over: props.over?.has(key) ?? false,
         invalid: Boolean(item) && (props.invalid?.has(key) ?? false),
         power: columns?.power ? number(columns.power, 1) : '',
         cpu: columns?.cpu ? number(columns.cpu, 1) : '',
@@ -204,63 +201,18 @@ const racks = computed(() =>
       title: props.titles[kind],
       slots,
       fitted: slots.filter((slot) => slot.item).length,
+      total: props.counts[kind],
     };
-  }),
+  }).filter((rack) => rack.slots.length > 0),
 );
-
-/** 所有槽位按显示顺序排成一列（Shift 连选用） */
-const flat = computed<SlotRef[]>(() =>
-  racks.value.flatMap((rack) => rack.slots.map((slot) => ({ kind: rack.kind, index: slot.index }))),
-);
-
-const onRowClick = (event: MouseEvent, kind: RackKind, index: number) => {
-  root.value?.focus({ preventScroll: true });
-  const slot = { kind, index };
-  if (event.shiftKey && anchor.value) {
-    const from = flat.value.findIndex((entry) => keyOf(entry) === keyOf(anchor.value!));
-    const to = flat.value.findIndex((entry) => keyOf(entry) === keyOf(slot));
-    if (from >= 0 && to >= 0) {
-      const [start, end] = from < to ? [from, to] : [to, from];
-      emit('select', flat.value.slice(start, end + 1));
-      return;
-    }
-  }
-  anchor.value = slot;
-  if (event.ctrlKey || event.metaKey) {
-    const key = keyOf(slot);
-    emit(
-      'select',
-      selectedSet.value.has(key)
-        ? props.selected.filter((entry) => keyOf(entry) !== key)
-        : [...props.selected, slot],
-    );
-    return;
-  }
-  emit('select', [slot]);
-};
 
 const onRowDblclick = (event: MouseEvent, kind: RackKind, index: number, fitted: boolean) => {
-  if (event.ctrlKey || event.metaKey) {
-    return;
-  }
-  if (fitted) {
+  if (fitted && !event.ctrlKey && !event.metaKey) {
     emit('remove', [{ kind, index }], event.altKey);
-  } else {
-    emit('browse', kind, index);
   }
-};
-
-const onRowMenu = (event: MouseEvent, kind: RackKind, index: number) => {
-  // 右键没选中的行：先只选中这一行（和 PyFa 一样）
-  if (!selectedSet.value.has(`${kind}-${index}`)) {
-    anchor.value = { kind, index };
-    emit('select', [{ kind, index }]);
-  }
-  emit('menu', kind, index, event);
 };
 
 const onStateClick = (event: MouseEvent, kind: RackKind, index: number) => {
-  root.value?.focus({ preventScroll: true });
   emit('state', kind, index, event.ctrlKey || event.metaKey ? 'ctrl' : 'left', event.altKey);
 };
 
@@ -273,21 +225,6 @@ const onStateAux = (event: MouseEvent, kind: RackKind, index: number) => {
 
 const onStateRight = (event: MouseEvent, kind: RackKind, index: number) => {
   emit('state', kind, index, 'right', event.altKey);
-};
-
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') {
-    emit('select', []);
-  } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
-    event.preventDefault();
-    emit(
-      'select',
-      flat.value.filter((slot) => itemAt(props.fit, slot.kind, slot.index)),
-    );
-  } else if (event.key === 'Delete' && props.selected.length > 0) {
-    event.preventDefault();
-    emit('remove', props.selected, false);
-  }
 };
 
 const onDragStart = (event: DragEvent, kind: RackKind, index: number, typeID?: number) => {
@@ -341,6 +278,7 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
 /* 行高 = 文字行高，图标和文字一样高（PyFa 的紧凑表格） */
 .fit-list {
   --row-h: 20px;
+  container: fit-list / inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -369,6 +307,35 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   padding: 0 6px;
   color: var(--text-soft);
   cursor: default;
+}
+
+/* 窄时一行放不下七列：弹药和射程放到第二行，把宽度留给装备名 */
+@container fit-list (max-width: 600px) {
+  .fit-list-row {
+    flex: none;
+    grid-template:
+      'state name power cpu cap' minmax(var(--row-h), auto)
+      'state charge range range range' auto
+      / 18px minmax(0, 1fr) 44px 44px 52px;
+    row-gap: 0;
+  }
+
+  .fit-list-cell.is-state {
+    grid-area: state;
+    align-self: start;
+  }
+
+  .fit-list-cell.is-name {
+    grid-area: name;
+  }
+
+  .fit-list-cell.is-charge {
+    grid-area: charge;
+  }
+
+  .fit-list-cell.is-range {
+    grid-area: range;
+  }
 }
 
 .fit-list-row:not(.is-header):hover {
@@ -400,9 +367,26 @@ const onDrop = (event: DragEvent, kind: RackKind, index: number) => {
   font-weight: 400;
 }
 
-.fit-list-row.is-selected,
-.fit-list-row.is-selected:hover {
-  background: var(--row-selected, rgba(215, 163, 74, 0.18));
+.fit-list-group {
+  flex: none;
+  min-width: 14px;
+  height: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 10px;
+  font-style: normal;
+  line-height: 12px;
+  text-align: center;
+}
+
+/* 船上没有的槽位里的装备：和圆环一样染成暗红 */
+.fit-list-row.is-over .is-name .fit-list-icon {
+  opacity: 0.8;
+  filter: grayscale(1) brightness(0.5) sepia(1) hue-rotate(-45deg) saturate(6);
+}
+
+.fit-list-row.is-over .is-name .fit-list-text {
+  color: #d0695f;
 }
 
 .fit-list-row.is-invalid,

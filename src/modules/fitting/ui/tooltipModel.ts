@@ -1,4 +1,10 @@
-import { pickLocale, type SdeDogmaAttribute, type SdeDogmaEffect, type SdeDogmaUnit, type SdeTypeDogma } from '@/core/sde';
+import {
+  pickText,
+  type SdeDogmaAttribute,
+  type SdeDogmaEffect,
+  type SdeDogmaUnit,
+  type SdeTypeDogma,
+} from '@/core/sde';
 import { formatAttributeValue } from '@/core/sde/format';
 import type { FitItem } from '@eveshipfit/dogma-engine';
 import { mutatedValues } from '@/modules/fitting/domain/exportDetails';
@@ -37,18 +43,25 @@ const SPEED_CATEGORY = 17;
 /** 最多显示的行数 */
 export const TOOLTIP_ROW_LIMIT = 12;
 
-export type TipKind = 'dot' | 'fit' | 'power' | 'range' | 'damage' | 'time' | 'cap' | 'hp' | 'speed';
+export type TipKind =
+  'dot' | 'fit' | 'power' | 'range' | 'damage' | 'time' | 'cap' | 'hp' | 'speed';
 
 export interface TipRow {
   key: string;
   label: string;
   value: string;
   kind: TipKind;
+  /** SDE 里这个属性的图标 */
+  iconID?: number;
 }
+
+/** CPU 和能量栅格的行键：显示在同一行，只留图标 */
+export const RESOURCE_ROWS: ReadonlySet<string> = new Set(['a50', 'a30']);
 
 export interface TooltipContext {
   attributes: Map<number, SdeDogmaAttribute>;
   units: Map<number, SdeDogmaUnit>;
+  /** 属性名、数字和单位用的语言 */
   lang: string;
   /** 弹药 DPS 一行的名称 */
   dpsLabel: string;
@@ -66,10 +79,11 @@ interface Candidate {
 }
 
 const attributeLabel = (attribute: SdeDogmaAttribute, lang: string): string =>
-  pickLocale(attribute.displayName, lang) || attribute.name;
+  pickText(attribute.displayName, lang) || attribute.name;
 
 const isWeaponCategory = (attribute: SdeDogmaAttribute): boolean =>
-  attribute.attributeCategoryID !== undefined && WEAPON_CATEGORIES.has(attribute.attributeCategoryID);
+  attribute.attributeCategoryID !== undefined &&
+  WEAPON_CATEGORIES.has(attribute.attributeCategoryID);
 
 const kindFor = (attribute: SdeDogmaAttribute): TipKind => {
   const category = attribute.attributeCategoryID;
@@ -95,7 +109,7 @@ const kindFor = (attribute: SdeDogmaAttribute): TipKind => {
 };
 
 const format = (attribute: SdeDogmaAttribute, value: number, ctx: TooltipContext): string => {
-  const unitName = pickLocale(ctx.units.get(attribute.unitID ?? -1)?.displayName, ctx.lang);
+  const unitName = pickText(ctx.units.get(attribute.unitID ?? -1)?.displayName, ctx.lang);
   const text = formatAttributeValue(value, attribute.unitID, ctx.lang, unitName).text;
   return attribute.unitID === UNIT_MODIFIER_PERCENT && value > 0 ? `+${text}` : text;
 };
@@ -184,7 +198,8 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
     if (category === FITTING_CATEGORY) {
       fitting.push({ attribute, value });
     } else if (
-      (category !== undefined && (WEAPON_CATEGORIES.has(category) || PERFORMANCE_CATEGORIES.has(category))) ||
+      (category !== undefined &&
+        (WEAPON_CATEGORIES.has(category) || PERFORMANCE_CATEGORIES.has(category))) ||
       sources.has(attributeID) ||
       attributeID === CYCLE_TIME_ATTRIBUTE
     ) {
@@ -204,6 +219,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
     label: attributeLabel(attribute, ctx.lang),
     value: format(attribute, value, ctx),
     kind: kindFor(attribute),
+    iconID: attribute.iconID,
   }));
 
   // 弹药：每发伤害（含装备的伤害系数）逐类型列出，再给出 DPS
@@ -212,7 +228,12 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
   const damageParts: Candidate[] = [];
   for (const [attributeID, value] of chargeValues) {
     const attribute = ctx.attributes.get(attributeID);
-    if (attribute?.published && attribute.unitID === UNIT_HP && isWeaponCategory(attribute) && value > 0) {
+    if (
+      attribute?.published &&
+      attribute.unitID === UNIT_HP &&
+      isWeaponCategory(attribute) &&
+      value > 0
+    ) {
       damageParts.push({ attribute, value });
     }
   }
@@ -222,6 +243,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
       label: attributeLabel(attribute, ctx.lang),
       value: number(value * multiplier, ctx.lang),
       kind: 'damage',
+      iconID: attribute.iconID,
     });
   }
   if (damageParts.length > 0 && rateOfFire > 0) {
@@ -255,6 +277,7 @@ export const buildTooltipRows = (input: TooltipInput, ctx: TooltipContext): TipR
       label: mergeLabels(names),
       value: format(candidate.attribute, candidate.value, ctx),
       kind: kindFor(candidate.attribute),
+      iconID: candidate.attribute.iconID,
     });
   }
 

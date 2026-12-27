@@ -52,8 +52,8 @@
 
 ### 导航与时间
 
-- **星图**（`/map`）：新伊甸 2D / 3D 星图，着色选项的分组和游戏内新星图一致（安等、主权、势力战争、行星、工业成本、击杀等；击杀近 1 小时来自 ESI，24 小时和 7 天需要后端；海盗入侵的腐败和镇压、民兵和近 24 小时海盗、警察舰船被毁、主权变更记录也需要后端；登录后可看自己和军团的资产、成员、舰队、可用代理人、扫描范围等），2D 放大后每个星系画成写着数值的圆，点可以按星座或星域合并，标出官方地标，记住上次用的着色，登录后可一键移到角色所在的星系，星系详情、官方简介与最近击杀、本地标记、路线规划（每一段可选过星门或跳跃，跳跃之间能插入过门；中途每一站都能换成别的星系，标出 NPC 空间站、可停靠和只能驻留的建筑，以及落点近 7 天的疑似投送次数（按击杀推断，需要后端）；估算用时、同位素、冷却和疲劳；能自动找最快的走法，或限制到达时的疲劳；要避开的星系记在本机；可以复制链接分享整条路线）、跳桥（自己填写或成批粘贴，只存在本机，分有权限和无权限画在图上，路线可以走有权限的；登录后可按建筑名查找角色能看到的）、导航（登录后按角色所在的星系更新下一个星系、倒计时、剩余和到达时间，自动识别手动或自动导航；走偏、换船、前方有堵门时可重新规划）、堵门（按最近 1、3、6 或 24 小时星门旁的击杀算出每道星门的热度，在图上标出普通堵门、炸弹堵门和舰队战，列出对方大概人数和主要船型，路线可以避开；需要后端），可把路线作为自动导航路点发送到游戏
-- **星系内地图**（`/map/system/<星系 ID>`）：按游戏内的坐标和轨道画出一个星系的恒星、行星、卫星、小行星带、星门和 NPC 空间站（含虫洞星系），2D / 3D 切换，界面和操作与星图一致；重叠的图标合成一处，停在上面展开列表；可选中查看详情、测距，从星门进入相邻星系；同时显示近 1 小时跳跃、刷怪和击杀、行星类型统计，并与星图和行星开发工具互相链接。玩家建筑不在静态数据里，图上没有
+- **星图**（`/map`）：新伊甸 2D / 3D 星图，着色选项的分组和游戏内新星图一致（安等、主权、势力战争、行星、小行星带矿石、工业成本、击杀等；击杀近 1 小时来自 ESI，24 小时和 7 天需要后端；海盗入侵的腐败和镇压、势力战争的优势值、民兵和近 24 小时海盗、警察舰船被毁、主权变更记录也需要后端；登录后可看自己和军团的资产、成员、舰队、可用代理人、扫描范围等），2D 放大后每个星系画成写着数值的圆，点可以按星座或星域合并，标出官方地标，前线类型按占领方和星门推算，记住上次用的着色，登录后可一键移到角色所在的星系，星系详情、官方简介与最近击杀、本地标记、路线规划（每一段可选过星门或跳跃，跳跃之间能插入过门；中途每一站都能换成别的星系，标出 NPC 空间站、可停靠和只能驻留的建筑，以及落点近 7 天的疑似投送次数（按击杀推断，需要后端）；估算用时、同位素、冷却和疲劳；能自动找最快的走法，或限制到达时的疲劳；要避开的星系记在本机；可以复制链接分享整条路线）、跳桥（自己填写或成批粘贴，只存在本机，分有权限和无权限画在图上，路线可以走有权限的；登录后可按建筑名查找角色能看到的）、导航（登录后按角色所在的星系更新下一个星系、倒计时、剩余和到达时间，自动识别手动或自动导航；走偏、换船、前方有堵门时可重新规划）、堵门（按最近 1、3、6 或 24 小时星门旁的击杀算出每道星门的热度，在图上标出普通堵门、炸弹堵门和舰队战，列出对方大概人数和主要船型，路线可以避开；需要后端），可把路线作为自动导航路点发送到游戏
+- **星系内地图**（`/map/system/<星系 ID>`）：按游戏内的坐标和轨道画出一个星系的恒星、行星、卫星、小行星带、星门和 NPC 空间站（含虫洞星系），2D / 3D 切换，界面和操作与星图一致；重叠的图标合成一处，停在上面展开列表；可选中查看详情、测距，小行星带列出每种矿石的小行星数，从星门进入相邻星系；同时显示近 1 小时跳跃、刷怪和击杀、行星类型统计，并与星图和行星开发工具互相链接。玩家建筑不在静态数据里，图上没有
 - **虫洞**（`/wormhole`）：按等级、固定洞去向、效应、行星和是否破碎筛选全部虫洞星系；星系页列出固定洞、可能的随机洞、效应数值、天体和 zKillboard 击杀活跃时段；另有虫洞类型对照表（来源 × 去向、质量、寿命）。数据来自 SDE，只有固定洞和虫洞来源用 Tripwire 的社区资料（`node scripts/build-wormhole-statics.mjs` 手动更新）
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
 
@@ -70,7 +70,7 @@
 
 ## 架构总览
 
-- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站用 Docker Compose 自托管，GitHub Pages 只放 `develop` 分支的开发版预览。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、堵门识别、疑似投送次数、海盗入侵、团队房间。
+- **前端**（本仓库的 `src/`）：静态 Vue 3 站点。正式站用 Docker Compose 自托管，GitHub Pages 只放 `develop` 分支的开发版预览。前端可以独立工作：ESI、SDE 文件、zKillboard、EveWho 和图标服务浏览器都能直连。依赖后端的功能有：公开合同价格、全部星域订单、24 小时 / 7 天击杀着色、堵门识别、疑似投送次数、海盗入侵、势力战争优势值、团队房间。
 - **后端**（可选，`server/`）：Rust 服务，对同样的公开数据做缓存和聚合（市场订单、击杀记录、图标、SDE 文件、实时房间转发）。前端会探测它并把它当加速层；后端不可用时前端自动退回直连。部署见 [deploy/docker/README.md](deploy/docker/README.md)，接口描述见 `contracts/openapi.json`。
 - **日志 helper**（可选，`helper/`）：运行在玩家本机的小程序，读取 EVE 游戏日志并交给日志分析工具。见 [helper/README.md](helper/README.md)。
 
@@ -125,6 +125,7 @@ Docker 构建过程中会自行生成 SDE 索引，因此需要能访问外网�
 | `EVE_SSO_CLIENT_ID` | EVE SSO 的 `client_id`（公开值；回调地址始终是 `https://<你的域名>/sso/callback`） | `VITE_EVE_ESI_CLIENT_ID` |
 | `EVE_STATUS_URL` | 页脚的状态页链接 | `VITE_STATUS_URL` |
 | `EVE_BACKEND_BASE` | 后端地址，不带结尾斜杠 | `VITE_BACKEND_BASE` |
+| `EVE_MODEL_PREVIEW` | 填 `none` 关掉 3D 预览；不设时后端启用了 `models` 模块就有 | `VITE_MODEL_PREVIEW` |
 | `EVE_ICON_SERVICE_BASE` / `EVE_ICON_SERVICE_FALLBACK_BASE` | 物品图标服务 | `VITE_ICON_SERVICE_BASE` / `VITE_ICON_SERVICE_FALLBACK_BASE` |
 
 ```bash
@@ -185,6 +186,8 @@ npm run sde:index
 
 总览编辑器的 NEW 标记按大版本起算，基准清单提交在仓库里（`src/modules/overview/domain/knownGroups.json`）。游戏出新的大版本后，用上线前最后一个 SDE 的 build 更新一次：`node scripts/update-overview-known-groups.mjs <build> "<版本名>" <上线日期>`，旧 SDE 从 EVE Ref 的存档读取。
 
+改了过门选路后，用 `node scripts/check-esi-routes.mjs` 和 ESI 的官方路线接口核对跳数与安全偏好（手动运行，要联网，不进 CI）。
+
 ### 启动开发服务器
 
 ```sh
@@ -192,6 +195,26 @@ npm run dev
 ```
 
 `npm run dev` 和 `npm run build` 会先把装配引擎数据复制到 `public/esf/`（`npm run esf:data`）。
+
+#### 3D 模型预览
+
+物品浏览器里的“预览”标签，支持全部舰船（三级战略巡洋舰可以换子系统）、子系统、涂装许可证、无人机、铁骑舰载机、扫描探针、可部署设备、母星和玩家建筑、星门和 NPC 空间站，以及炮台、发射器这类装在船身外面的装备，和有弹体的导弹、炸弹（装备和弹药的背景是客户端里展示装备的网格地面）。文件超过 20 MB 的先显示大小，点了再下载。
+
+正式站要后端启用 `models` 模块才有，部署见[部署文档](deploy/docker/README.md#3d-预览modules-里加-models)。`npm run dev` 时由开发服务器转发文件，不用另外起后端。
+
+下面两项只在本地开发时有，不进正式构建：星系内地图放大后，空间站、星门和小行星带用客户端里的低精度模型和基础贴图，恒星、行星和卫星是一个球加客户端的贴图（最大 1024 像素）；没下载完、读不到或模型太大时显示图标，天体显示单色的球。
+
+“动画”菜单里是模型自带的动画：飞行（停靠、静止、航行、跃迁），形态（战术驱逐舰的三种模式，攻城类舰船的展开，三神裔舰船的攻击，可部署设备的启动，装备的收起、展开、开火和装填），以及航母的机库门。只列出这个模型有的。弹道、命中和爆炸不做。
+
+导弹和炸弹像游戏里预览弹药那样竖放在地面上，没有火焰和飞行。圣甲虫突破者座舱、炸弹和重型导弹有完整的模型；巡航导弹、鱼雷和它们的超大型版本用发射器里装着的那一枚，没有藏在发射器里的尾段；其余的客户端里没有找到，用重型导弹的模型按配方里的长度和粗细缩放。
+
+装配界面的圆环中心也显示 3D 舰船：外形跟着已装的子系统和战术驱逐舰的模式变，高槽里的炮台、发射器按槽位装在船身上，可以旋转和缩放。圆环右下角的“3D”按钮开关，默认关，记在本机。
+
+恒星、虫洞效应、行星和卫星也有精细预览（同样只在本地开发时有）：在物品页的“预览”标签，或在星系内地图选中后点“预览”。行星和卫星每颗不同，物品页只显示一个示例。恒星带镜头光晕，右键拖动把恒星挪开就能看到它跟着变。贴图和参数来自客户端，着色器是按参数自己写的，和游戏里不会完全一样。
+
+`node scripts/model-preview/check.mjs .tmp-build/model-cache --skins --parts` 逐个检查模型、涂装和子系统组合能不能载入，列出失败的和客户端里缺的文件。
+
+哪些物品有模型、用哪几份配方和涂装写在 `model-types.json` 和 `model-recipes.json`，和其他 SDE 索引一起生成（`scripts/modelLists.mjs`）。模型在浏览器里解码（Web Worker，解码库 `@carbonenginejs/runtime` 打开预览时才下载），探照灯、光雾、尾焰、粒子和表面细节按配方画，着色器是自己写的。天体和星系内地图的低精度模型由开发服务器解码，这部分代码混进正式构建会让构建失败。开发服务器下载的文件缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。
 
 ### 生产构建
 
@@ -237,7 +260,7 @@ npm run test:e2e
 
 ## 图标
 
-界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`，手动更新。首页和导航的工具图标也取自同一版客户端，放在 `src/core/modules/toolIcons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。
 
 更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 
@@ -290,10 +313,10 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 
 数据与服务：
 
-- **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）、官方图片服务，以及官网的海盗入侵数据（星图，后端使用）
+- **CCP Games / Fenris Creations**：[ESI](https://developers.eveonline.com/)、静态数据导出（SDE）、官方图片服务，客户端的模型、贴图和特效（3D 预览，后端转发），客户端的地标位置和小行星带矿石（星图，生成 SDE 索引时读取），以及官网的海盗入侵和势力战争优势值（星图，后端使用）
 - [zKillboard](https://zkillboard.com/)：击杀报告（战报、情报、星图、虫洞）
 - [EVE Ref](https://everef.net/)：历史击杀归档、公开合同和市场历史快照（后端使用），公开建筑列表（星图直接读取）
-- [EveWho](https://evewho.com/)：军团加入与离开记录（角色情报）
+- [EveWho](https://evewho.com/)：军团加入与离开记录、成员名单（角色情报）
 - [EVE University Wiki](https://wiki.eveuniversity.org/)：部分公式与数值的核对来源（CC BY-SA，只引用公式和数字）
 
 代码与素材：
@@ -302,6 +325,7 @@ deploy/         部署文件（deploy/docker：compose、监控、说明）
 - [EVE-TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle）：界面图标，以及后端生成物品图标用的生成器（随仓库附带，许可见 `server/vendor/turtletools/LICENSE.md`）
 - [go-evepraisal](https://github.com/evepraisal/go-evepraisal)：估价粘贴格式的部分解析规则与测试样例移植自该项目（MIT License, Copyright (c) 2017 Kevin McDonald）
 - [Tripwire](https://bitbucket.org/daimian/tripwire)：虫洞工具的固定洞与虫洞来源资料（MIT License）
+- [CarbonEngineJS](https://github.com/carbonenginejs/runtime)：读取客户端模型文件的解码库；3D 预览怎样拼模型、读特效参照 [carbonengine/trinity](https://github.com/carbonengine/trinity)（MIT License）
 - [pyfa](https://github.com/pyfa-org/Pyfa)：装配计算结果的对照参考
 - [TradingView Lightweight Charts™](https://www.tradingview.com/)：价格图表（Apache 2.0；Copyright (c) 2025 TradingView, Inc.）
 - [Vue](https://vuejs.org/)、[Vite](https://vite.dev/)、[Naive UI](https://www.naiveui.com/)、[Pinia](https://pinia.vuejs.org/)、[Vue I18n](https://vue-i18n.intlify.dev/)、[Dexie](https://dexie.org/)、[three.js](https://threejs.org/)、[Tabler Icons](https://tabler.io/icons)；后端与小程序使用 [Tokio](https://tokio.rs/) / [axum](https://github.com/tokio-rs/axum) 等 Rust 库

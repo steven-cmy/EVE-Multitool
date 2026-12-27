@@ -61,6 +61,13 @@ describe('bestOrder', () => {
     expect(Math.abs(order.indexOf(0) - order.indexOf(1))).toBe(3);
   });
 
+  it('同一级里分量大的放在受损更慢的位置', () => {
+    // 三件一样的超载装备挤在一起：中间那件受损最快，分量最大的应该在两端
+    const slots = [1, 4, 2].map((weight) => ({ ...hot(5), weight }));
+    expect(bestOrder(slots, 0.5).indexOf(1)).not.toBe(1);
+    expect(bestOrder([hot(5), hot(5), hot(5)], 0.5)).toEqual([0, 1, 2]);
+  });
+
   it('已经最好、镜像一样好、没有超载时都不动', () => {
     expect(bestOrder([hot(5), cold(), hot(5)], 0.5)).toEqual([0, 1, 2]);
     expect(bestOrder([hot(5), cold(), hot(8)], 0.5)).toEqual([0, 1, 2]);

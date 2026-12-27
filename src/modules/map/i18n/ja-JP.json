@@ -22,6 +22,8 @@
       "killTrend": "キル傾向",
       "stations": "NPCステーション数",
       "warzone": "戦域の状況",
+      "fronts": "前線の種類（推定）",
+      "advantage": "アドバンテージ",
       "factions": "国家と海賊勢力",
       "sovGain": "獲得した領有権",
       "avoid": "回避する星系",
@@ -106,6 +108,9 @@
     },
     "route": {
       "shortest": "最短",
+      "fastest": "最速",
+      "byLabel": "ルートの選び方",
+      "anySecurity": "セキュリティ制限なし",
       "highsec": "ハイセクのみ",
       "avoidUnsafe": "ローとヌルを回避",
       "jumps": "{count} ジャンプ",
@@ -120,7 +125,7 @@
       "toJump": "ジャンプにする",
       "detour": "ここからゲートで…",
       "detourTo": "ゲートで向かう星系",
-      "shipForTime": "艦船を選ぶと所要時間の概算とルート検索ができます",
+      "shipForTime": "艦船を選ぶと所要時間を概算します",
       "shipFailed": "艦船データを読み込めませんでした。後でもう一度選んでください。",
       "align": "整列時間（秒）",
       "pass": "通過時間（秒）",
@@ -141,36 +146,40 @@
       },
       "cooldownOnly": "クールダウン {cooldown}",
       "find": "ルートを自動検索",
-      "findFastest": "最速",
+      "findAny": "疲労制限なし",
       "findLimited": "疲労を制限",
       "maxFatigue": "到着時の疲労上限（分）",
       "startFatigue": "出発時の疲労（分）",
       "startCooldown": "出発時のクールダウン（分）",
       "findRun": "検索",
       "findUndo": "元に戻す",
-      "findNote": "ゲートとジャンプの両方と、長めに待つと全体が早くなる場所を考慮します。現在の区間を置き換えます。出発地、目的地、経由地は変わりません。結果は近似で、実際の最速よりわずかに遅いことがあります。",
+      "findNote": "ゲートとジャンプを同じ所要時間の概算で比較し、長めに待つと全体が早くなる場所も計算します。現在の区間を置き換えます。出発地、目的地、経由地は変わりません。結果は近似で、実際の最速よりわずかに遅いことがあります。",
       "findPartial": "ルートが複雑で検索を完了できませんでした。これまでに見つかった最速のルートです。",
       "findNone": "現在の設定ではルートが見つかりません。",
       "findTired": "できません。ここに到着する時の疲労は最低でも {fatigue} です。",
       "findFailed": "計算に失敗しました。もう一度お試しください。",
       "speed": "通常速度（m/s）",
+      "warp": "ワープ速度（AU/s）",
       "autopilot": "ゲートでオートパイロットを使用",
-      "autopilotNote": "オートパイロットはゲートから 10 km でワープを終え、2.5 km 以内まで飛行します。速度が空欄の場合、航行技術 V・装備なしとして計算します。",
+      "autopilotNote": "オートパイロットはゲートから 10 km でワープを終え、2.5 km 以内まで飛行します。速度が空欄の場合、@.official:{'official.navigation'} V・装備なしとして計算します。",
       "cooldownHold": "クールダウン {cooldown}、残り待ち時間 {wait}（うち {hold} は疲労を減らすための追加）",
       "waitFirst": "出発前に {wait} 待つ",
       "cooldownDone": "クールダウン {cooldown}、次のジャンプ前に終了",
-      "settings": "艦船、スキル、出発時の疲労"
+      "settings": "艦船、スキル、出発時の疲労",
+      "fastNote": "「最速」は所要時間の概算が最も短いルートを選びます。各星系のゲート間の実際の距離、整列時間、ワープ速度、通過時間を含めて計算し、ジャンプ数が増えることがあります。各ゲートへ手動でワープする前提です。",
+      "assumed": "艦船が未選択のため、整列 {align} 秒、ワープ {warp} AU/s と仮定しています。艦船を選ぶか、下の値を変更してください。",
+      "shortestRoute": "最短ルート"
     },
     "jump": {
       "ship": "艦船",
-      "skill": "ジャンプドライブキャリブレーション",
+      "skill": "@.official:{'official.jumpDriveCalibration'}",
       "range": "ジャンプ距離：{ly} 光年",
       "inRange": "{system} からのジャンプ：範囲内に {count} 星系",
       "rule": "ハイセク、Pochven、Zarzakh、ワームホール星系へはジャンプできません。",
       "hops": "{count} ジャンプ、合計 {ly} 光年",
       "ly": "{ly} 光年",
-      "conservation": "ジャンプ燃料管理技術",
-      "freighters": "ジャンプドライブ搭載型輸送艦",
+      "conservation": "@.official:{'official.jumpFuelConservation'}",
+      "freighters": "@.official:{'official.jumpFreighters'}",
       "swap": "変更",
       "resetPicks": "自動ルートに戻す",
       "wait": "途中の待ち時間",
@@ -182,22 +191,6 @@
       "kills": "直近1時間のキル {count}",
       "more": "さらに表示",
       "assume": "追加の待ち時間が表示されている場所を除き、クールダウンが終わるとすぐジャンプするものとして計算します。燃料はジャンプごとに切り上げ、装備の効果は含みません。"
-    },
-    "waypoint": {
-      "send": "経由地をゲームに送る",
-      "every": "途中の全星系を送る",
-      "needScope": "ゲームクライアントに経由地を設定する権限が必要です。",
-      "progress": "送信中 {sent} / {total}…",
-      "done": "{name} に経由地を {count} 件送信しました（ESI {status}）。",
-      "failed": "{sent} 件で中断しました。{reason}",
-      "setDestination": "ゲーム内の目的地にする",
-      "appendOne": "ゲーム内ルートに追加",
-      "append": "現在の経由地に追加",
-      "auth": "ログインが拒否されたか、経由地の権限がありません（ESI {status}）。再度認可してください。",
-      "limited": "ESIがリクエストを制限しています（ESI {status}）。後で再試行してください。",
-      "unavailable": "ESIは現在利用できません（ESI {status}）。後で再試行してください。",
-      "other": "ESIがリクエストを拒否しました（ESI {status}）。",
-      "network": "ESIに接続できません：{message}"
     },
     "heat": {
       "period1": "1時間",
@@ -214,11 +207,34 @@
       "none": "インカージョンなし"
     },
     "fw": {
-      "caldari": "カルダリ",
-      "minmatar": "ミンマター",
-      "amarr": "アマー",
-      "gallente": "ガレンテ",
+      "caldari": "@.official:{'official.caldariShort'}",
+      "minmatar": "@.official:{'official.minmatarShort'}",
+      "amarr": "@.official:{'official.amarrShort'}",
+      "gallente": "@.official:{'official.gallenteShort'}",
       "dimNote": "暗色：係争なし"
+    },
+    "front": {
+      "frontline": "フロントライン",
+      "command": "コマンドオペレーション",
+      "rearguard": "リアガード",
+      "bulwark": "ブルワーク",
+      "order": "明るい順：フロントライン、コマンドオペレーション、リアガード、ブルワーク",
+      "none": "派閥戦争の対象外",
+      "note": "前線の種類は占領勢力とスターゲートの隣接関係から推定したもので、ゲーム内と異なる場合があります。"
+    },
+    "advantage": {
+      "value": "{occupier} {own}、{attacker} {other}",
+      "band": {
+        "occupierFar": "占領側が50以上リード",
+        "occupier": "占領側がリード",
+        "even": "互角",
+        "attacker": "相手側がリード",
+        "attackerFar": "相手側が50以上リード"
+      },
+      "by": {
+        "occupier": "占領側が{value}リード",
+        "attacker": "相手側が{value}リード"
+      }
     },
     "campaign": {
       "tcu_defense": "TCU防衛",
@@ -279,6 +295,20 @@
         "shattered": "破砕",
         "scorched": "灼熱の荒野"
       },
+      "ore": {
+        "veldspar": "@.official:{'official.veldspar'}",
+        "scordite": "@.official:{'official.scordite'}",
+        "pyroxeres": "@.official:{'official.pyroxeres'}",
+        "plagioclase": "@.official:{'official.plagioclase'}",
+        "omber": "@.official:{'official.omber'}",
+        "kernite": "@.official:{'official.kernite'}",
+        "jaspet": "@.official:{'official.jaspet'}",
+        "hemorphite": "@.official:{'official.hemorphite'}",
+        "hedbergite": "@.official:{'official.hedbergite'}",
+        "bistot": "@.official:{'official.bistot'}",
+        "arkonor": "@.official:{'official.arkonor'}",
+        "mercoxit": "@.official:{'official.mercoxit'}"
+      },
       "activity": {
         "jumps": "ジャンプ（直近1時間）",
         "ships": "破壊された艦船（直近1時間）",
@@ -320,15 +350,11 @@
       "incomplete": "データが不完全です（1回の上限超過、またはカバー範囲外）。"
     },
     "mine": {
-      "login": "ログインして許可すると、自分のキャラクターの現在地、アセット、注文、産業ジョブ、コロニー、クローン、コントラクトを地図上で見られます。",
       "charactersHint": "何も選ばない場合はログイン中の全キャラクター。複数は合算されます。",
       "refresh": "更新",
       "summary": "計 {total}、{systems} システム",
       "unplaced": "さらに {count} 件はシステムを特定できず（読み取り権限のない私設建造物など）、地図には表示されません。",
-      "needScope": "次のキャラクターは権限が不足しています。再認可すると該当データを読み取れます：",
       "error": {
-        "unauthorized": "{name}：再ログインが必要です。",
-        "missingScope": "{name}：このデータは許可されていません。",
         "rateLimited": "{name}：ESI のレート制限中。{seconds} 秒後に再試行してください。",
         "notFound": "{name}：データが見つかりません。",
         "server": "{name}：ESI が一時的に利用できません。",
@@ -346,7 +372,7 @@
       "summarySystems": "{systems} システム",
       "note": {
         "cargoIllegality": "数字は、船内の品目のうち現地勢力の税関に没収される種類の数です。積荷は ESI のアセットによるもので、最大1時間遅れます。カプセルや乗り換えた直後の船は読み取れないことがあります。",
-        "scanRange": "キャラクターの現在地から測ります。光年数は Remote Sensing のレベルで決まり、スキルがない場合は今いるシステムだけスキャンできます。",
+        "scanRange": "キャラクターの現在地から測ります。光年数は @.official:{'official.remoteSensing'} のレベルで決まり、スキルがない場合は今いるシステムだけスキャンできます。",
         "fleet": "メンバーの位置を読み取れるのはフリートボスだけです。最大1分遅れるため、更新ボタンで読み直してください。",
         "agents": "スタンディングとソーシャル系スキルから計算します。通常のミッションエージェントだけを数え、研究、ストーリーライン、勢力戦争、エピックアークのエージェントは含みません。",
         "standings": "プレイヤーが領有するシステムはコンタクトで判定します。個人、コーポレーション、アライアンスの順に見て、自分のコーポレーションとアライアンスは 10 とします。NPC 勢力はキャラクターのスタンディングで、スキル補正は含みません。複数キャラクターの場合は最も低い値です。",
@@ -362,9 +388,11 @@
       "sovereignty": "領有権",
       "incursions": "インカージョン",
       "factionWarfare": "派閥戦争",
+      "advantage": "アドバンテージ",
       "sovCampaigns": "主権キャンペーン",
       "industry": "産業コスト指数",
       "planetTypes": "惑星タイプ",
+      "ores": "アステロイドベルトの鉱石",
       "marketPrices": "市場価格",
       "npcDay": "直近24時間のNPC損失",
       "sovChanges": "領有権の変更",
@@ -437,6 +465,11 @@
       "openPi": "惑星開発ツールで開く",
       "noColony": "入植できる惑星はありません。"
     },
+    "ore": {
+      "none": "アステロイドベルトに鉱石はありません。",
+      "failed": "鉱石データを読み込めませんでした。",
+      "note": "数はゲームクライアントの固定設定によるもので、現在の残量ではありません。シグネチャ、アノマリー、アイスベルト、衛星鉱石は含みません。"
+    },
     "menu": {
       "center": "中央に表示",
       "detail": "詳細を見る",
@@ -462,8 +495,7 @@
       "searchMore": "さらに {count} 星系を確認",
       "noStations": "ステーションのデータがまだ更新されていないため、NPCステーションは表示されません。",
       "publicFailed": "公開ストラクチャを読み込めませんでした。",
-      "note": "入港可：アクセス権があり、選んだ艦船が入港できます。テザリングのみ：アクセス権はありますが、選んだ艦船は大きすぎて入港できません。公開ストラクチャは EVE Ref のデータで、最新でない場合があります。ストラクチャが放棄状態かどうかは ESI では分からず、放棄状態ではテザリングできません。",
-      "login": "ログインして許可すると、入港権のあるストラクチャも表示されます。"
+      "note": "入港可：アクセス権があり、選んだ艦船が入港できます。テザリングのみ：アクセス権はありますが、選んだ艦船は大きすぎて入港できません。公開ストラクチャは EVE Ref のデータで、最新でない場合があります。ストラクチャが放棄状態かどうかは ESI では分からず、放棄状態ではテザリングできません。"
     },
     "labels": {
       "title": "名称",
@@ -503,7 +535,7 @@
       "crew": "約 {count} 人、主に{ships}。",
       "people": "約 {count} 人。",
       "kills": "直近 24 時間のキル：{count} 件。",
-      "anchored": "設置されたバブルあり（移動型ワープ妨害器）。",
+      "anchored": "設置されたバブルあり（@.official:{'official.mobileWarpDisruptor'}）。",
       "bubbleShips": "バブルを展開できる艦船あり。",
       "regulars": "攻撃者はこのゲートで頻繁にキャンプしています。",
       "often": "このゲートは直近 2 週間に頻繁にキャンプされています。参考情報で、危険度には影響しません。",
@@ -549,8 +581,6 @@
       "close": "閉じる",
       "stop": "ナビゲーションを終了",
       "startNote": "キャラクターのいる星系から残り時間と到着時刻を更新します。許可が必要です。艦船を選んでいない場合は、現在の搭乗艦で計算します。",
-      "needLogin": "ナビゲーションはキャラクターのデータを読み取ります。ログインして許可してください：{scopes}。",
-      "needScope": "{name} に次の許可が足りません：{scopes}。",
       "took": "{system} に到着しました。所要時間 {time}。",
       "nextGate": "次の星系：スターゲートを通過",
       "nextJump": "次の星系：{ly} 光年ジャンプ",
@@ -623,6 +653,7 @@
       "insurgency": "反乱",
       "services": "ステーションサービス",
       "planets": "惑星",
+      "ore": "鉱石",
       "space": "星系",
       "statistics": "統計",
       "industry": "産業コスト指数",
@@ -630,18 +661,13 @@
       "sovereignty": "領有権",
       "personal": "マイデータ"
     },
-    "full": {
-      "enter": "全画面",
-      "exit": "全画面を終了"
-    },
     "where": {
       "label": "視点",
       "selected": "選択中のものを中央に表示して視点をリセット",
       "here": "キャラクターのいる星系を中央に表示",
       "north": "北を上に戻す",
       "busy": "読み込み中…",
-      "failed": "読み込みに失敗しました。後でもう一度お試しください。",
-      "need": "ログインして、キャラクターの現在地の読み取りを認証してください。"
+      "failed": "読み込みに失敗しました。後でもう一度お試しください。"
     },
     "bridge": {
       "title": "ジャンプブリッジ",
@@ -720,6 +746,15 @@
     "scan": {
       "in": "範囲内",
       "out": "範囲外"
+    },
+    "auth": {
+      "here": "キャラクターの現在地を読み取り、地図をそのソーラーシステムに移動します。",
+      "nav": "ナビ中にキャラクターの現在地、艦船、オンライン状態を読み取ります。ジャンプを含むルートではジャンプ疲労も読み取ります。",
+      "bridges": "キャラクターが利用できるストラクチャを検索し、ジャンプブリッジを探します。",
+      "places": "キャラクターが入港できるプレイヤーのストラクチャを一覧に加えます。",
+      "placesLabel": "入港できるストラクチャ",
+      "mine": "キャラクターのデータを読み取り、「{kind}」を地図に表示します。",
+      "mineAny": "キャラクターの現在地、資産、注文、産業ジョブ、コロニー、クローン、コントラクトを地図に表示します。"
     }
   }
 }

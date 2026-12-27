@@ -16,6 +16,9 @@ export interface FitDrag {
 
 export const fitDrag = shallowRef<FitDrag>();
 
+/** 鼠标停在装备浏览器的哪件装备上：右侧预览装上后的属性 */
+export const fitHover = shallowRef<FitDrag>();
+
 /** 从各舱拖出物品时，鼠标旁边显示松手后的结果 */
 export interface DragHint {
   text: string;
@@ -32,6 +35,7 @@ export const endFitDrag = () => {
 
 export const startFitDrag = (drag: FitDrag) => {
   fitDrag.value = drag;
+  fitHover.value = undefined;
   window.addEventListener('dragend', endFitDrag);
   window.addEventListener('drop', endFitDrag);
 };

@@ -19,6 +19,8 @@ export interface SdeType {
   iconID?: number;
   graphicID?: number;
   raceID?: number;
+  /** 模型的半径（米） */
+  radius?: number;
 }
 
 export interface SdeGroup {
@@ -69,6 +71,7 @@ export interface SdeDogmaAttribute {
   name: string;
   attributeCategoryID?: number;
   displayName?: Localized;
+  iconID?: number;
   unitID?: number;
   published: boolean;
   highIsGood?: boolean;
@@ -141,6 +144,16 @@ export interface SdeCelestialStatistics {
 }
 
 /** 行星；只有少数带专名（`uniqueName`） */
+/** 行星、卫星长什么样，都是 graphicID */
+export interface SdeCelestialLook {
+  /** 配方 */
+  shaderPreset?: number;
+  /** 地形花纹，两张叠起来用 */
+  heightMap1?: number;
+  heightMap2?: number;
+  /** 有人居住，夜里有灯光 */
+  population?: boolean;
+}
 export interface SdePlanet {
   planetID: number;
   solarSystemID: number;
@@ -154,6 +167,7 @@ export interface SdePlanet {
   asteroidBeltIDs?: number[];
   npcStationIDs?: number[];
   statistics?: SdeCelestialStatistics;
+  attributes?: SdeCelestialLook;
 }
 
 export interface SdeStar {
@@ -185,6 +199,7 @@ export interface SdeOrbitBody {
   radius?: number;
   npcStationIDs?: number[];
   statistics?: SdeCelestialStatistics;
+  attributes?: SdeCelestialLook;
 }
 
 export interface SdeStargate {

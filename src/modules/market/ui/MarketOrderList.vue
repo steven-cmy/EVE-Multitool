@@ -11,11 +11,14 @@
 
     <template v-else>
       <div class="order-bar">
-        <p v-if="markHint" class="order-hint">
-          {{ markHint }}
-          <RouterLink v-if="markGrant" :to="{ name: 'sso-login', query: markGrant }">
-            {{ i18n.t('market.orderList.structureGrant') }}
-          </RouterLink>
+        <AuthHint
+          v-if="markStatus === 'login' || markStatus === 'scope'"
+          :label="i18n.t('market.auth.marksLabel')"
+          :scopes="[SCOPE_LOCATION]"
+          :reason="i18n.t('market.auth.marks')"
+        />
+        <p v-else-if="markStatus === 'error'" class="order-hint">
+          {{ i18n.t('market.orderList.mark.error') }}
         </p>
         <ul
           v-else-if="marking"
@@ -31,17 +34,12 @@
         <p v-if="openMessage" role="status" class="order-hint">{{ openMessage }}</p>
         <span class="spacer"></span>
       </div>
-      <!-- 只有点了「在游戏里打开」而且缺授权时才请求打开窗口的权限 -->
-      <div v-if="openNeedsLogin" class="order-open-login">
-        <p class="order-hint">{{ i18n.t('market.orderList.contract.needScope') }}</p>
-        <SSOLogin :scope="openScope" :character="tokens.activeCharacter?.id" size="small" />
-      </div>
-      <p v-if="showStructureHint" class="order-hint">
-        {{ i18n.t('market.orderList.structureHint') }}
-        <RouterLink :to="{ name: 'sso-login', query: grantQuery }">
-          {{ i18n.t('market.orderList.structureGrant') }}
-        </RouterLink>
-      </p>
+      <AuthHint
+        v-if="showStructureHint"
+        :label="i18n.t('market.auth.namesLabel')"
+        :scopes="[SCOPE_STRUCTURES]"
+        :reason="i18n.t('market.auth.names')"
+      />
       <section v-for="side in sides" :key="side.key" class="order-side">
         <h3 class="order-side-title">
           <span :class="side.key === 'sell' ? 'tone-sell' : 'tone-buy'">{{ side.title }}</span>
@@ -129,7 +127,12 @@
                     >
                       {{ row.security }}
                     </span>
-                    <span class="order-loc-name" :title="row.location">{{ row.location }}</span>
+                    <LocationLink
+                      class="order-loc-name"
+                      :name="row.location"
+                      :location-id="row.locationId"
+                      :system-id="row.systemId"
+                    />
                     <span v-if="row.kind" class="order-kind">{{ row.kind }}</span>
                     <span
                       v-if="row.npc"
@@ -193,25 +196,20 @@ import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { ExternalLink } from '@vicons/tabler';
 import PriceText from '@/shared/price/PriceText.vue';
-import { useRoute } from 'vue-router';
+import { getCachedStructureName, isStructureId, resolveStructureName } from '@/core/esi/names';
+import { loadStationNames, stationName } from '@/core/sde/npcNames';
+import LocationLink from '@/shared/location/LocationLink.vue';
 import {
-  getCachedStationName,
-  getCachedStructureName,
-  isStructureId,
-  resolveStationNames,
-  resolveStructureName,
-} from '@/core/esi/names';
-import {
-  DEFAULT_SCOPES,
   SCOPE_LOCATION,
   SCOPE_STRUCTURE_MARKETS,
   SCOPE_STRUCTURES,
 } from '@/core/esi/scopes';
 import { getContractOrders } from '@/core/backend/contracts';
-import SSOLogin from '@/shared/ui/SSOLogin.vue';
+import AuthHint from '@/shared/auth/AuthHint.vue';
 import { contractsToOrders, mergeContractOrders } from '@/modules/market/domain/contractOrders';
 import { useOrderPrefsStore } from '@/modules/market/store/OrderPrefsStore';
 import { defaultSort } from '@/modules/market/domain/orderPrefs';
+import { useAuthResume } from '@/core/sso/authPrompt';
 import { useTokenStore } from '@/core/sso/TokenStore';
 import {
   getHubOrders,
@@ -238,7 +236,7 @@ import MarketSkeleton from './MarketSkeleton.vue';
 import { isNpcOrder } from '@/modules/market/domain/npcOrder';
 import { orderRefreshTick } from '@/shared/market/orderRefresh';
 import { useOrderMarks } from './useOrderMarks';
-import { useOpenContract } from './useOpenContract';
+import { CONTRACT_RESUME, useOpenContract } from './useOpenContract';
 import { formatLeft, formatSecurity, secColor } from './orderFormat';
 import { useMarketFormat } from './analysis/format';
 
@@ -297,11 +295,12 @@ const systems = shallowRef<Map<number, { name: string; security: number; regionI
   new Map(),
 );
 
-const lang = computed(() => langStore.getShortLocale() ?? 'en');
-const route = useRoute();
+const lang = computed(() => langStore.getNameLang());
+/** 数字格式和说明文字跟随界面语言 */
+const uiLang = computed(() => langStore.getShortLocale() ?? 'en');
 const tokens = useTokenStore();
 
-/** 具体站名 / 建筑名（location_id → 名称），只解析当前显示的订单 */
+/** 用角色权限查到的建筑名（location_id → 名称），只查当前显示的订单 */
 const placeNames = shallowRef<Map<number, string>>(new Map());
 
 /** 能读建筑名的角色：当前角色已登录且授权了建筑名 scope */
@@ -310,15 +309,6 @@ const structureCharacter = computed(() => {
   return character && !character.needsLogin && character.scopes.includes(SCOPE_STRUCTURES)
     ? character.id
     : undefined;
-});
-
-const grantQuery = computed(() => {
-  const character = tokens.activeCharacter;
-  return {
-    scope: [...(character?.scopes ?? DEFAULT_SCOPES), SCOPE_STRUCTURES].join(' '),
-    ...(character ? { character: character.id } : {}),
-    redirect: route.fullPath,
-  };
 });
 
 /** 随全宇宙订单返回的公开建筑名（EVE Ref） */
@@ -332,7 +322,7 @@ const nameOf = (locationId: number): string | undefined =>
         ? undefined
         : getCachedStructureName(structureCharacter.value, locationId)) ??
       publicNames.value[locationId])
-    : getCachedStationName(locationId));
+    : stationName(locationId, lang.value));
 
 /** 名字查不到的玩家建筑写成“玩家建筑 · 星系” */
 const unnamedStructure = (order: MarketOrder): string | undefined => {
@@ -509,10 +499,9 @@ const loadContracts = async () => {
 const {
   openingId,
   message: openMessage,
-  needsLogin: openNeedsLogin,
-  scope: openScope,
   open: openContract,
 } = useOpenContract();
+useAuthResume<number>(CONTRACT_RESUME, openContract);
 
 const locationLabel = (order: MarketOrder): string =>
   nameOf(order.location_id) ??
@@ -541,8 +530,8 @@ const copyTextOf = (contract: ContractInfo): string => {
 /** 悬停说明：有效期、快照时间，以及可能已被接受、要整单成交 */
 const contractTitleOf = (contract: ContractInfo, buying: boolean): string =>
   i18n.t(buying ? 'market.orderList.contract.buyTitle' : 'market.orderList.contract.title', {
-    expires: new Date(contract.expires).toLocaleString(lang.value),
-    time: new Date(contract.snapshotAt).toLocaleString(lang.value),
+    expires: new Date(contract.expires).toLocaleString(uiLang.value),
+    time: new Date(contract.snapshotAt).toLocaleString(uiLang.value),
   });
 
 const buildRow = (order: MarketOrder) => {
@@ -552,6 +541,7 @@ const buildRow = (order: MarketOrder) => {
     mark: markFor(order),
     distance: formatLy(distanceOf(order)),
     locationId: order.location_id,
+    systemId: order.system_id,
     id: order.order_id ?? `${order.location_id}-${order.price}-${order.volume_remain}`,
     quantity: int(order.volume_remain),
     total:
@@ -594,29 +584,6 @@ const {
 });
 
 const marking = computed(() => markStatus.value === 'ready' || markStatus.value === 'loading');
-
-const markGrant = computed(() => {
-  if (markStatus.value !== 'login' && markStatus.value !== 'scope') return undefined;
-  const character = tokens.activeCharacter;
-  return {
-    scope: [...new Set([...(character?.scopes ?? DEFAULT_SCOPES), SCOPE_LOCATION])].join(' '),
-    ...(character ? { character: character.id } : {}),
-    redirect: route.fullPath,
-  };
-});
-
-const markHint = computed(() => {
-  switch (markStatus.value) {
-    case 'login':
-      return i18n.t('market.orderList.mark.login');
-    case 'scope':
-      return i18n.t('market.orderList.mark.scope');
-    case 'error':
-      return i18n.t('market.orderList.mark.error');
-    default:
-      return undefined;
-  }
-});
 
 const sides = computed(() => {
   // 依赖 systems/语言，让星系名到位后重新生成
@@ -667,9 +634,7 @@ const loadPlaceNames = async (ids: number[]) => {
   const character = structureCharacter.value;
 
   await Promise.all([
-    resolveStationNames(stations)
-      .then((found) => found.forEach((name, id) => names.set(id, name)))
-      .catch(() => undefined),
+    loadStationNames(stations).catch(() => undefined),
     ...(character === undefined
       ? []
       : structures.map((id) =>
@@ -700,6 +665,8 @@ const coverage = ref<{
   snapshot: number;
   snapshotOldest: number;
   total: number;
+  /** 后端抓取的星域都读到了：剩下的就是没有公开订单，不是没抓到 */
+  complete: boolean;
 }>();
 
 /** 只数已知空间（不含虫洞、深渊） */
@@ -725,6 +692,8 @@ const loadOrders = async (): Promise<MarketOrder[]> => {
       snapshot,
       snapshotOldest: result.snapshotOldestAt ?? 0,
       total: Math.max(known, live + snapshot),
+      complete:
+        snapshot > 0 && result.mirroredRegions.every((id) => result.loadedRegions.includes(id)),
     };
     publicNames.value = result.structureNames ?? {};
     return result.orders;
@@ -736,11 +705,11 @@ const coverageText = computed(() => {
   const value = coverage.value;
   if (!value) return undefined;
   const minutes = (since: number) => Math.max(0, Math.round((Date.now() - since) / 60_000));
+  const loaded = value.live + value.snapshot;
   const parts = [
-    i18n.t('market.universeCoverage', {
-      loaded: value.live + value.snapshot,
-      total: value.total,
-    }),
+    value.complete && loaded < value.total
+      ? i18n.t('market.universeWithOrders', { count: loaded, empty: value.total - loaded })
+      : i18n.t('market.universeCoverage', { loaded, total: value.total }),
     i18n.t('market.universeLive', { count: value.live, minutes: minutes(value.liveOldest) }),
   ];
   if (value.snapshot > 0) {
@@ -892,12 +861,6 @@ tr.is-npc td:first-child {
   width: 20px;
   height: 18px;
   padding: 0;
-}
-
-.order-open-login {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
 }
 
 .order-retry {
