@@ -3667,6 +3667,8 @@ export interface operations {
                 folder: string;
                 /** @description 下载路径里的文件名加 `.bin` */
                 name: string;
+                /** @description 贴图只要边长不超过这么多的几级：1024 或 2048，写别的不起作用。不是贴图的照原样给 */
+                max: number | null;
             };
             cookie?: never;
         };

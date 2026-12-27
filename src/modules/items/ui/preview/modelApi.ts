@@ -1,6 +1,7 @@
 /** 预览用的模型：清单见 lists.ts，文件的下载见 source.ts，解码在 Worker 里 */
 import { modelsBase, modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
+import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
 import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
 import { decode, type Chosen } from './decoder';
@@ -554,10 +555,17 @@ export const loadSkies = async (): Promise<ModelSky[]> => {
   return buildSkies(folders.flat(), skies);
 };
 
-export const loadTexture = async (path: string, signal?: AbortSignal): Promise<DdsImage> => {
-  const body = await source.read(path, signal);
+/** @param max 只要不超过这么大的几级，1024 或 2048 */
+export const loadTexture = async (
+  path: string,
+  signal?: AbortSignal,
+  max?: number,
+): Promise<DdsImage> => {
+  const body = await source.read(path, signal, max);
   if (!body) throw new Error(`not in the client resource list: ${path}`);
-  return parseDds(body.buffer as ArrayBuffer);
+  // 不压缩的、没有小图的，后端照原样给
+  const small = max ? shrinkDds(body, max) : body;
+  return parseDds(small.buffer as ArrayBuffer);
 };
 
 /** 特效用的面片；`key` 见 `meshKey` */

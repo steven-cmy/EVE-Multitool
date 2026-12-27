@@ -15,6 +15,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "net
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 zstd = "0.13"
+flate2 = "1"
 utoipa = "6"
 tower = "0.5"
 tower-http = { version = "0.7", features = ["cors", "trace", "compression-gzip", "timeout"] }

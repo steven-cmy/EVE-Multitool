@@ -10,8 +10,11 @@ type Folder = Map<string, [file: string, packed: number]>;
 
 export interface Source {
   has: (name: string) => Promise<boolean>;
-  /** 没有这个资源时是 undefined */
-  read: (name: string, signal?: AbortSignal) => Promise<Uint8Array | undefined>;
+  /**
+   * 没有这个资源时是 undefined
+   * @param max 贴图只要不超过这么大的几级，1024 或 2048；小图多下载得快
+   */
+  read: (name: string, signal?: AbortSignal, max?: number) => Promise<Uint8Array | undefined>;
   /** 一个目录里的全部文件，完整路径 */
   list: (folder: string) => Promise<string[]>;
   /** 这些文件一共要下载多少字节 */
@@ -54,11 +57,13 @@ export function createSource(base: () => string, get: typeof request = request):
 
   return {
     has: async (name) => (await find(name)) !== undefined,
-    async read(name, signal) {
+    async read(name, signal, max) {
       const entry = await find(name);
       if (!entry) return undefined;
       return new Uint8Array(
-        await (await get(`${base()}/files/${entry[0]}.bin`, signal)).arrayBuffer(),
+        await (
+          await get(`${base()}/files/${entry[0]}.bin${max ? `?max=${max}` : ''}`, signal)
+        ).arrayBuffer(),
       );
     },
     async list(folder) {

@@ -9,6 +9,7 @@ pub mod files;
 pub mod http;
 pub mod index;
 pub mod service;
+pub mod shrink;
 pub mod upstream;
 
 use std::path::Path;
