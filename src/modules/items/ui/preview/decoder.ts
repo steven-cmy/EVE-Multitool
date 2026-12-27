@@ -3,6 +3,7 @@ import { modelsBase } from '@/core/backend/models';
 import type { SdeGraphic } from '@/core/sde/types';
 import type { Ball } from '../../../../../scripts/model-preview/balls.mjs';
 import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
+import { type FileReport, report } from './downloads';
 import type { BodyRecipe } from './body/bodyApi';
 import type { SimpleRecipe } from './simple/SimpleModels';
 import type { ModelRecipe, ModelSource, TurretData } from './modelApi';
@@ -65,7 +66,11 @@ const waiting = new Map<number, Waiting>();
 
 function start(): Worker {
   const started = new Worker(new URL('./decode.worker.ts', import.meta.url), { type: 'module' });
-  started.onmessage = ({ data }: MessageEvent<DecodeReply>) => {
+  started.onmessage = ({ data }: MessageEvent<DecodeReply | FileReport>) => {
+    if ('part' in data) {
+      report(data);
+      return;
+    }
     const job = waiting.get(data.id);
     waiting.delete(data.id);
     if (data.error === undefined) job?.resolve(data.result as never);

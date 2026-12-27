@@ -32,9 +32,16 @@ const universe = {
   factions: new Map([[500007, '艾玛达共和国']]),
 } as unknown as Universe;
 
-const mountPanel = async (sovereignty: Map<number, Sovereignty>) => {
+const mountPanel = async (sovereignty: Map<number, Sovereignty>, more: object = {}) => {
   const wrapper = shallowMount(SystemPanel, {
-    props: { universe, graph: new Map(), systemId: 30000001, lang: 'zh-CN', sovereignty } as never,
+    props: {
+      universe,
+      graph: new Map(),
+      systemId: 30000001,
+      lang: 'zh-CN',
+      sovereignty,
+      ...more,
+    } as never,
     global: {
       plugins: [
         createPinia(),
@@ -61,4 +68,15 @@ it('主权里的 NPC 势力用界面语言的名字，也不去问 ESI；玩家�
 
   const player = await mountPanel(new Map([[30000001, { allianceID: 99 } as Sovereignty]]));
   expect(player.text()).toContain('Some Alliance');
+});
+
+it('全写时列出空间站数和有的服务；选了某一组时不写', async () => {
+  const stations = new Map([[30000001, [60000001, 60000002]]]);
+  const services = new Map([[30000001, [2, 0, 0, 0, 1, 0, 0, 0]]]);
+  const panel = await mountPanel(new Map(), { universe: { ...universe, stations, services } });
+  expect(panel.get('[data-test="station-count"]').text()).toContain('2');
+  const listed = panel.findAll('[data-test="services"] li').map((row) => row.text());
+  expect(listed).toEqual(['map.variant.services.cloneBay × 2', 'map.variant.services.repair × 1']);
+  await panel.setProps({ mode: 'ore' } as never);
+  expect(panel.find('[data-test="station-count"]').exists()).toBe(false);
 });

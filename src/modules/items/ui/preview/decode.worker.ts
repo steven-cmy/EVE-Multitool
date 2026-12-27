@@ -6,7 +6,12 @@ import type { DecodeCalls, DecodeReply, DecodeRequest } from './decoder';
 import { createSource } from './source';
 
 let base = '';
-const source = createSource(() => base);
+const source = createSource(
+  () => base,
+  undefined,
+  // 主线程那边把它当下载进度
+  (file) => self.postMessage(file),
+);
 const assembler = createAssembler(source);
 const celestials = createCelestials(source);
 

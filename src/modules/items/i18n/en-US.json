@@ -133,7 +133,10 @@
         "moving": "Under way",
         "warp": "Warp"
       },
-      "download": "Download the 3D model ({size} MB)",
+      "currentFile": "Current file",
+      "allFiles": "All files",
+      "downloading": "Downloading {file}",
+      "preparing": "Loading the 3D model",
       "motion": "Flight",
       "pose": "Form",
       "poses": {

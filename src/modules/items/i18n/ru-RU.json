@@ -133,7 +133,10 @@
         "moving": "В движении",
         "warp": "Варп"
       },
-      "download": "Загрузить 3D-модель ({size} МБ)",
+      "currentFile": "Текущий файл",
+      "allFiles": "Все файлы",
+      "downloading": "Загрузка {file}",
+      "preparing": "Загрузка 3D-модели",
       "motion": "Полёт",
       "pose": "Форма",
       "poses": {

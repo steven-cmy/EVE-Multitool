@@ -416,6 +416,8 @@
       "destination": "Leads to",
       "enter": "Enter {name}",
       "showOnMap": "Show on the star map",
+      "zoomSelected": "Center on the selection and zoom in to the model",
+      "openPreview": "3D preview of {name}",
       "services": "Station services",
       "resources": "Planetary resources",
       "noColony": "This planet cannot be colonised.",

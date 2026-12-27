@@ -1,10 +1,6 @@
 import { MODULE_CATEGORY, SHIP_CATEGORY, byFlags } from '@/core/modules/typeTabs';
 import { defineModule } from '@/core/modules/manifest';
-import { modelsReady } from '@/core/backend/models';
 import routes from './routes';
-
-/** 恒星、虫洞效应的恒星 */
-const STAR_GROUPS = [6, 995];
 
 export default defineModule({
   id: 'items',
@@ -33,11 +29,7 @@ export default defineModule({
       labelKey: 'types.tabs.preview',
       order: 5,
       component: () => import('./ui/preview/body/BodyTab.vue'),
-      supported: async (ctx) =>
-        (STAR_GROUPS.includes(ctx.type.groupID)
-          ? Boolean(ctx.type.graphicID)
-          : (await import('./ui/preview/body/samples')).hasSample(ctx.type.typeID)) &&
-        modelsReady(),
+      supported: async (ctx) => (await import('./ui/preview/previewTab')).hasBody(ctx.type),
     },
     {
       key: 'variations',
