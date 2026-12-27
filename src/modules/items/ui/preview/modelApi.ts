@@ -247,6 +247,8 @@ export type EffectMesh = EffectMeshBase &
   (
     | {
         kind: 'layers';
+        /** 贴图是屏幕上的颜色，要换成亮度 */
+        srgb?: boolean;
         color: Vec3;
         fresnel: [number, number];
         /** 两层图案和遮罩 */
@@ -619,18 +621,30 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
   ]),
 ];
 
+/** 缺了就画不出来的贴图 */
+const requiredTextures = ({ sky, engines, stage }: ModelRecipe): string[] => [
+  sky,
+  ...(engines ? [engines.shapes, ...engines.gradients, engines.noise] : []),
+  ...(stage ? [stage.sky, stage.reflection] : []),
+];
+
+/** 客户端里没有的贴图先空着，不让整个模型打不开；`required` 里的除外 */
 const loadTextures = async (
   paths: string[],
+  required: string[] = [],
   signal?: AbortSignal,
-): Promise<Map<string, DdsImage>> =>
-  new Map(
-    await Promise.all(
-      paths.map(async (path): Promise<[string, DdsImage]> => [
-        path,
-        await loadTexture(path, signal),
-      ]),
-    ),
+): Promise<Map<string, DdsImage>> => {
+  const loaded = await Promise.all(
+    paths.map(async (path): Promise<[string, DdsImage] | undefined> => {
+      if (!required.includes(path) && !(await source.has(path))) {
+        console.error('[model preview] texture not in the client, drawing without it:', path);
+        return undefined;
+      }
+      return [path, await loadTexture(path, signal)];
+    }),
   );
+  return new Map(loaded.filter((entry) => entry !== undefined));
+};
 
 /** 装备的模型文件；不是装在外面的装备、没有模型时是 undefined。同一种模型的装备文件相同 */
 export const turretModel = async (typeID: number): Promise<string | undefined> =>
@@ -651,7 +665,7 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
   const model = await sourceOf(target.ship);
   const { recipe, geometry } = await decode('model', model, chosenOf(model, target));
   signal?.throwIfAborted();
-  const textures = await loadTextures(texturePaths(recipe), signal);
+  const textures = await loadTextures(texturePaths(recipe), requiredTextures(recipe), signal);
   const shapes = new Map(
     await Promise.all(
       [...new Set(effectMeshes(recipe).map(meshKey))]

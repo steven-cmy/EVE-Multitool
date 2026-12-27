@@ -575,21 +575,22 @@ void main() {
 /** 航行灯：按配方闪烁。平时是最小尺寸，每次闪 0.2 秒：前 0.05 秒升到最大，再落回 */
 export const lightMaterial = (time: { value: number }): ShaderMaterial =>
   new ShaderMaterial({
-    uniforms: { uTime: time, uPixels: { value: 1 } },
+    uniforms: { uTime: time, uPixels: { value: 1 }, uDots: { value: 1 } },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
     vertexShader: /* glsl */ `
-uniform float uTime, uPixels;
+uniform float uTime, uPixels, uDots;
 attribute vec3 tint;
 /** 频率、相位、最小尺寸、最大尺寸 */
 attribute vec4 blink;
 varying vec3 vTint;
 void main() {
   float size = blink.z;
+  float level = 0.0;
   if (blink.x > 0.0) {
     float seconds = fract(uTime * blink.x + blink.y) / blink.x;
-    float level = seconds < 0.05 ? seconds / 0.05 : max(0.0, 1.0 - (seconds - 0.05) / 0.15);
+    level = seconds < 0.05 ? seconds / 0.05 : max(0.0, 1.0 - (seconds - 0.05) / 0.15);
     size = mix(blink.z, blink.w, level);
   }
   vec4 view = modelViewMatrix * vec4(position, 1.0);
@@ -597,11 +598,11 @@ void main() {
   // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
   gl_Position.z -= 0.0004 * gl_Position.w;
   float pixels = size * 0.6 * uPixels / gl_Position.w;
-  // 小于 1 像素时变暗，不再缩小
-  gl_PointSize = max(pixels, 1.0);
+  // 离得再远也看得见：游戏里至少占两三个像素，闪的时候再大一圈（量自游戏截图，着色器没有公开）
+  gl_PointSize = max(pixels, mix(4.0, 9.0, level) * uDots);
   // 直接用配方的颜色，红灯会偏橙；把色相加深一点，和游戏里一样
   float top = max(max(tint.r, tint.g), max(tint.b, 1e-4));
-  vTint = top * pow(tint / top, vec3(1.6)) * 1.5 * min(1.0, pixels * pixels);
+  vTint = top * pow(tint / top, vec3(1.6)) * 1.5;
 }`,
     fragmentShader: /* glsl */ `
 varying vec3 vTint;

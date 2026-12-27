@@ -417,15 +417,18 @@ uniform vec4 uTransform[3], uScroll[3];
 uniform vec3 uColor;
 uniform vec2 uFresnel;
 uniform float uTime;
-uniform bool uOver;
+uniform bool uOver, uSrgb;
 varying vec2 vUv;
 varying vec3 vNormalDir, vToEye;
 ${EDGE}
 vec2 layerAt(int n) {
   return vUv * uTransform[n].zw + uTransform[n].xy + fract(uScroll[n].xy * uTime) + uScroll[n].zw;
 }
-/** 贴图的数值直接当亮度用，不按 sRGB 换算；对照游戏录屏确定的 */
-vec3 layer(int n, sampler2D map) { return texture2D(map, layerAt(n)).rgb; }
+/** 特效模型的贴图，数值直接当亮度用；船体配方里的面片要按 sRGB 换算。都是对照游戏画面确定的 */
+vec3 layer(int n, sampler2D map) {
+  vec3 ink = texture2D(map, layerAt(n)).rgb;
+  return uSrgb ? pow(ink, vec3(2.2)) : ink;
+}
 void main() {
   float edge = edgeLevel();
   vec3 color = layer(0, tLayers[0]) * layer(1, tLayers[1]);
@@ -565,6 +568,7 @@ class Panel {
             uScroll: { value: item.scrolls.map(four) },
             uColor: { value: new Vector3() },
             uOver: { value: item.blend !== 'add' },
+            uSrgb: { value: item.srgb ?? false },
             uTime: time,
           }
         : {
