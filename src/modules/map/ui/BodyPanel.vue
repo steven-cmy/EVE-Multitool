@@ -14,12 +14,7 @@
         <dd class="num">{{ value }}</dd>
       </template>
     </dl>
-    <component
-      :is="BodyPreviewBox"
-      v-if="BodyPreviewBox && previewOf"
-      :name="body.name"
-      :look="previewOf"
-    />
+    <BodyPreviewBox v-if="previewOf" :name="body.name" :look="previewOf" />
     <div>
       <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
         $t(isReference ? 'map.local.clearReference' : 'map.local.setReference')

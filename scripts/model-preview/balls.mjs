@@ -19,7 +19,8 @@ const TINTS = {
 };
 const KIND = { 'gasgiant.fx': 'bands', 'lavaplanet.fx': 'lava' };
 
-const FOLDER = /^res:\/dx9\/model\/(worldobject\/planet|celestial\/sun)\/[\w/]+\.(red|black|dds)$/i;
+const FOLDER =
+  /^res:\/dx9\/model\/(worldobject\/planet|celestial\/sun)\/[\w/-]+\.(red|black|dds)$/i;
 
 /** graphics 里的路径 → 能读的文件；不是天体的返回 undefined */
 export const ballFile = (file) =>

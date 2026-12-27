@@ -635,6 +635,7 @@ version = "1.12.0"
 dependencies = [
  "axum",
  "eve-core",
+ "flate2",
  "reqwest",
  "serde",
  "serde_json",

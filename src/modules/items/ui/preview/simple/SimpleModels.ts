@@ -1,5 +1,5 @@
 /**
- * 把客户端里的低精度模型和天体画到别的画布上，星系内地图用。模型第一次要画的时候才下载；
+ * 把客户端里的低精度模型和天体画到别的画布上，星系内地图用。模型在 `preload` 或第一次要画的时候下载；
  * 没下载完、没有或者读不了时 `draw` 返回 false，由调用的一方画图标。
  */
 import {
@@ -16,10 +16,9 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import type { Ball } from '../../../../../../scripts/model-preview/balls.mjs';
-import { parseDds } from '../dds';
-import { type ModelRecipe } from '../modelApi';
-import { request } from '../source';
+import { getSdeRecord } from '@/core/sde/queries';
+import { decode } from '../decoder';
+import { loadTexture, type ModelRecipe } from '../modelApi';
 import { makeTexture, missingExtension } from '../textures';
 import { ballColor, ballGeometry, hullColor, type SimpleArea } from './simpleMaterials';
 
@@ -56,7 +55,7 @@ export interface SimplePose {
   toward: Vec3;
 }
 
-interface SimpleRecipe {
+export interface SimpleRecipe {
   areas: SimpleArea[];
   geometry: ModelRecipe['geometry'];
 }
@@ -103,6 +102,15 @@ export function simpleGeometry(
   return geometry;
 }
 
+const graphicOf = async (graphicID: number) => {
+  const graphic = await getSdeRecord('graphics', graphicID);
+  if (!graphic) throw new Error(`no such graphic: ${graphicID}`);
+  return graphic;
+};
+
+const keyOf = ({ graphicID, ball }: SimplePart): string =>
+  ball ? `${graphicID}+${ball.pattern}` : String(graphicID);
+
 export class SimpleModels {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -123,6 +131,16 @@ export class SimpleModels {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setScissorTest(true);
     renderer.domElement.addEventListener('webglcontextlost', this.onLost);
+  }
+
+  /** 不等画到就开始下载；上次没读成的再试一次 */
+  preload(parts: readonly SimplePart[]): void {
+    if (this.lost) return;
+    for (const part of parts) {
+      const key = keyOf(part);
+      if (this.models.get(key) === 'none') this.models.delete(key);
+    }
+    for (const part of parts) this.model(part);
   }
 
   draw(
@@ -207,8 +225,9 @@ export class SimpleModels {
   };
 
   /** 没读过的开始读 */
-  private model({ graphicID, ball }: SimplePart): Model | undefined {
-    const key = ball ? `${graphicID}+${ball.pattern}` : String(graphicID);
+  private model(part: SimplePart): Model | undefined {
+    const { graphicID, ball } = part;
+    const key = keyOf(part);
     const known = this.models.get(key);
     if (known) return typeof known === 'string' ? undefined : known;
     this.models.set(key, 'loading');
@@ -228,22 +247,22 @@ export class SimpleModels {
   }
 
   private async loadBall(recipe: number, pattern?: number): Promise<Model> {
-    const url = `/__model/ball/${recipe}.json${pattern ? `?pattern=${pattern}` : ''}`;
-    const ball = (await (await request(url, this.abort.signal)).json()) as Ball;
-    const [map, ramp] = await Promise.all([
+    const [file, map] = await Promise.all([
+      graphicOf(recipe),
+      pattern ? graphicOf(pattern) : undefined,
+    ]);
+    const ball = await decode('ball', file.graphicFile, map?.graphicFile);
+    this.abort.signal.throwIfAborted();
+    const [image, ramp] = await Promise.all([
       this.texture(ball.map),
       ball.ramp ? this.texture(ball.ramp) : undefined,
     ]);
-    return { geometry: this.ball, materials: [ballColor(ball, map, ramp, this.sun)] };
+    return { geometry: this.ball, materials: [ballColor(ball, image, ramp, this.sun)] };
   }
 
   private async load(graphicID: number): Promise<Model> {
-    const { signal } = this.abort;
-    const base = `/__model/simple/${graphicID}`;
-    const [recipe, data] = await Promise.all([
-      request(`${base}.json`, signal).then((r) => r.json() as Promise<SimpleRecipe>),
-      request(`${base}.bin`, signal).then((r) => r.arrayBuffer()),
-    ]);
+    const { recipe, geometry } = await decode('simple', await graphicOf(graphicID));
+    this.abort.signal.throwIfAborted();
     const paths = new Set(
       recipe.areas.flatMap(({ textures }) => Object.values(textures) as string[]),
     );
@@ -257,7 +276,7 @@ export class SimpleModels {
     );
     const look = (path: string | undefined) => (path ? textures.get(path) : undefined);
     return {
-      geometry: simpleGeometry(recipe.geometry, data, recipe.areas),
+      geometry: simpleGeometry(recipe.geometry, geometry, recipe.areas),
       materials: recipe.areas.map((area) => hullColor(area, look, this.sun)),
     };
   }
@@ -266,15 +285,13 @@ export class SimpleModels {
   private texture(path: string): Promise<Texture> {
     let job = this.textures.get(path);
     if (!job) {
-      const url = `/__model/file?path=${encodeURIComponent(path)}&max=${TEXTURE}`;
-      job = request(url, this.abort.signal)
-        .then((response) => response.arrayBuffer())
-        .then((body) => {
-          const image = parseDds(body);
-          const missing = missingExtension(this.renderer, [image]);
-          if (missing) throw new Error(`missing ${missing}`);
-          return makeTexture(image);
-        });
+      job = loadTexture(path, this.abort.signal, TEXTURE).then((image) => {
+        const missing = missingExtension(this.renderer, [image]);
+        if (missing) throw new Error(`missing ${missing}`);
+        return makeTexture(image);
+      });
+      // 失败的不留，下次重试
+      job.catch(() => this.textures.delete(path));
       this.textures.set(path, job);
     }
     return job;

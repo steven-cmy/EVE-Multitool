@@ -39,18 +39,31 @@ async fn manifest(Path(file): Path<String>) -> String {
     format!("app:/other.txt,x\napp:/resfileindex.txt,{build}/{build}11223344556677_{HASH},x,1,1\n")
 }
 
-/// 11 版有 0a 和 0f，12 版的 a.gr2 换成了 0b
+/// 11 版有 0a，12 版的 a.gr2 换成了 0b
 async fn index(Path((build, _)): Path<(String, String)>) -> String {
     let first = name(if build == "11" { "0a" } else { "0b" });
     format!(
         "res:/dx9/model/ship/a.gr2,{first},x,100,4\n\
          res:/dx9/model/ship/plain.dds,{},x,5,5\n\
          res:/dx9/model/ship/gone.dds,{},x,5,5\n\
+         res:/dx9/model/ship/big.dds,{},x,5,5\n\
          res:/audio/a.black,{},x,5,5\n",
         name("0c"),
         name("0d"),
+        name("0f"),
         name("0e"),
     )
+}
+
+/// 4096×4 的 DXT1，三级：8192、4096（2048×2）、2048（1024×1）字节
+fn texture() -> Vec<u8> {
+    let mut body = vec![0; 128 + 8192 + 4096 + 2048];
+    body[..4].copy_from_slice(b"DDS ");
+    body[12] = 4;
+    body[16..20].copy_from_slice(&4096u32.to_le_bytes());
+    body[28] = 3;
+    body[84..88].copy_from_slice(b"DXT1");
+    body
 }
 
 async fn resource(
@@ -64,6 +77,7 @@ async fn resource(
     tokio::time::sleep(Duration::from_millis(50)).await;
     match folder.as_str() {
         "0c" => "plain".into_response(),
+        "0f" => texture().into_response(),
         "0d" => StatusCode::NOT_FOUND.into_response(),
         _ => (
             [(header::CONTENT_ENCODING, "gzip")],
@@ -194,13 +208,39 @@ async fn downloads_a_file_once_and_keeps_it_across_restarts() {
 }
 
 #[tokio::test]
+async fn sends_smaller_textures_when_asked() {
+    let setup = setup("small").await;
+    let module = ModelsModule::new(&setup.config);
+    let app = app(&module, &setup.config);
+    let path = file("0f");
+    let (_, headers, whole) = ask(&app, &path).await;
+    assert_eq!(whole, texture());
+    assert!(!headers.contains_key(header::CONTENT_ENCODING));
+    let (status, headers, small) = ask(&app, &format!("{path}?max=2048")).await;
+    assert_eq!(status, 200);
+    assert_eq!(headers[header::CONTENT_ENCODING], "gzip");
+    assert!(small.len() < whole.len());
+    let kept = module.service().status()["files"].clone();
+    // 缩好的存着；别的大小和不是贴图的照原样
+    assert_eq!(ask(&app, &format!("{path}?max=2048")).await.2, small);
+    assert_eq!(ask(&app, &format!("{path}?max=77")).await.2, whole);
+    assert_eq!(
+        ask(&app, &format!("{}?max=1024", file("0c"))).await.2,
+        b"plain"
+    );
+    assert_eq!(kept, json!(2));
+    assert_eq!(setup.fake.downloads.load(Ordering::SeqCst), 2);
+    assert_eq!(ask(&app, &format!("{}?max=1024", file("0e"))).await.0, 404);
+}
+
+#[tokio::test]
 async fn refuses_what_is_not_listed() {
     let setup = setup("refuse").await;
     let module = ModelsModule::new(&setup.config);
     let app = app(&module, &setup.config);
     for path in [
         file("0e"),
-        file("0f"),
+        file("1f"),
         format!("/files/{}", name("0a")),
         "/files/..%2f..%2f/x.bin".to_owned(),
     ] {

@@ -1,5 +1,10 @@
 /** 主线程这边：把解码交给 Worker，一直用同一个 */
 import { modelsBase } from '@/core/backend/models';
+import type { SdeGraphic } from '@/core/sde/types';
+import type { Ball } from '../../../../../scripts/model-preview/balls.mjs';
+import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
+import type { BodyRecipe } from './body/bodyApi';
+import type { SimpleRecipe } from './simple/SimpleModels';
 import type { ModelRecipe, ModelSource, TurretData } from './modelApi';
 
 export interface Chosen {
@@ -25,6 +30,14 @@ export interface DecodeCalls {
   ) => Promise<Pick<TurretData, 'recipe' | 'geometry'>>;
   /** 特效用的面片 */
   mesh: (path: string, index: number) => Promise<ArrayBuffer>;
+  /** 恒星、行星、卫星的配方；文件名都是 SDE graphics 里的 */
+  body: (graphicFile?: string, heightFiles?: (string | undefined)[]) => Promise<BodyRecipe>;
+  /** 恒星的镜头光晕 */
+  flare: (graphicFile?: string) => Promise<Flare | undefined>;
+  /** 星系内地图上的天体：一张贴图和几种颜色 */
+  ball: (graphicFile?: string, patternFile?: string) => Promise<Ball>;
+  /** 星系内地图上的空间站、星门、小行星 */
+  simple: (graphic: SdeGraphic) => Promise<{ recipe: SimpleRecipe; geometry: ArrayBuffer }>;
 }
 
 export interface DecodeRequest {

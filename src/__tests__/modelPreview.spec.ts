@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { previewModules } from '../../scripts/model-preview/plugin.mjs';
 import { buildRecipe, materialNames } from '../../scripts/model-preview/recipe.mjs';
 import { byFolder, parseResourceIndex } from '../../scripts/model-preview/resources.mjs';
 
@@ -263,20 +262,6 @@ describe('客户端资源清单', () => {
     expect([...index]).toEqual([
       ['res:/a/b.dds', { file: 'ab/abcdef0123_456', size: 120, packed: 60 }],
     ]);
-  });
-});
-
-describe('正式构建检查', () => {
-  it('认得出只在本地用的预览代码，两种斜杠都行', () => {
-    expect(
-      previewModules([
-        'C:\\app\\src\\modules\\items\\ui\\preview\\body\\bodyApi.ts',
-        '/app/src/modules/items/ui/preview/simple/SimpleModels.ts',
-        '/app/src/modules/items/ui/preview/dds.ts',
-        '/app/src/modules/items/ui/tabs/PreviewTab.vue?vue&type=script',
-        '/app/src/modules/items/ui/tabs/UsedByTab.vue',
-      ]),
-    ).toHaveLength(2);
   });
 });
 

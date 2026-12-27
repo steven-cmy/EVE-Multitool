@@ -112,7 +112,7 @@ export class SystemMap {
   private reference?: number;
   private measured = '';
   private frame = 0;
-  /** 低精度模型；开发环境才有，第一次要画的时候才加载 */
+  /** 低精度模型；第一次要画或选中一个实体的时候才加载 */
   private models?: SimpleModels;
   private modelsAsked = false;
   private rocks = new Map<number, SimplePart[]>();
@@ -193,11 +193,15 @@ export class SystemMap {
       if (center) this.orbits.set(body.id, orbitPath(center, body.position));
     }
     if (reframe) this.reset();
+    this.preload();
     this.requestDraw();
   }
 
   setSelected(id: number | undefined, reference: number | undefined, measured: string) {
-    this.selected = id;
+    if (id !== this.selected) {
+      this.selected = id;
+      this.preload();
+    }
     this.reference = reference;
     this.measured = measured;
     this.requestDraw();
@@ -633,6 +637,43 @@ export class SystemMap {
     c.globalAlpha = 1;
   }
 
+  private loadModels() {
+    if (this.modelsAsked) return;
+    this.modelsAsked = true;
+    loadSimpleModels()
+      .then((Models) => {
+        if (this.disposed || !Models) return;
+        this.models = new Models(() => this.requestDraw());
+        this.preload();
+        this.requestDraw();
+      })
+      // 浏览器不支持 WebGL 时一直用图标
+      .catch((error: unknown) => console.warn('[system map] models are off:', error));
+  }
+
+  /** 这个实体放大后画什么；只有图标的是空的 */
+  private partsOf({ id, kind, look, model }: SystemBody): readonly SimplePart[] {
+    // 虫洞效应在地图上只画光
+    if (kind === 'effect') return [];
+    if (look) return [{ graphicID: look.recipe, ball: { pattern: look.pattern } }];
+    if (kind === 'station' || kind === 'gate') {
+      return model?.graphicID && model.radius ? [{ graphicID: model.graphicID }] : [];
+    }
+    if (kind !== 'belt') return [];
+    let rocks = this.rocks.get(id);
+    if (!rocks) this.rocks.set(id, (rocks = beltRocks(id)));
+    return rocks;
+  }
+
+  /** 选中的马上开始下载，不等放大 */
+  private preload() {
+    const body = this.byID.get(this.selected ?? 0);
+    const parts = body ? this.partsOf(body) : [];
+    if (!parts.length) return;
+    if (this.models) this.models.preload(parts);
+    else this.loadModels();
+  }
+
   /** 画客户端里的低精度模型；没有、还没下载完时返回 false，照旧画图标 */
   private drawModel(
     { x, y, size }: Drawn,
@@ -641,17 +682,7 @@ export class SystemMap {
     light: Vec3,
   ): boolean {
     if (!this.models) {
-      if (loadSimpleModels && !this.modelsAsked) {
-        this.modelsAsked = true;
-        loadSimpleModels()
-          .then((Models) => {
-            if (this.disposed) return;
-            this.models = new Models(() => this.requestDraw());
-            this.requestDraw();
-          })
-          // 浏览器不支持 WebGL 时一直用图标
-          .catch((error: unknown) => console.warn('[system map] models are off:', error));
-      }
+      this.loadModels();
       return false;
     }
     const { right, up, forward } = cameraAxes(this.camera);
@@ -668,10 +699,7 @@ export class SystemMap {
 
   /** 恒星、行星、卫星：一个球加客户端里的低清贴图 */
   private drawBall(item: Drawn, light: Vec3): boolean {
-    const { look } = item.body;
-    if (!look) return false;
-    const part = { graphicID: look.recipe, ball: { pattern: look.pattern } };
-    return this.drawModel(item, [part], 1, light);
+    return !!item.body.look && this.drawModel(item, this.partsOf(item.body), 1, light);
   }
 
   private drawBody(item: Drawn) {
@@ -706,13 +734,11 @@ export class SystemMap {
     const light = scale(body.position, -1 / (length(body.position) || 1));
     if (item.size > BODY_FROM && this.drawBall(item, light)) return;
     if ((body.kind === 'station' || body.kind === 'gate') && item.size > MODEL_FROM) {
-      const { graphicID, radius } = body.model ?? {};
-      if (graphicID && radius && this.drawModel(item, [{ graphicID }], radius, light)) return;
+      const parts = this.partsOf(body);
+      if (parts.length && this.drawModel(item, parts, body.model!.radius!, light)) return;
     }
     if (body.kind === 'belt' && item.size > BELT_FROM) {
-      let rocks = this.rocks.get(body.id);
-      if (!rocks) this.rocks.set(body.id, (rocks = beltRocks(body.id)));
-      if (this.drawModel(item, rocks, 1, light)) return;
+      if (this.drawModel(item, this.partsOf(body), 1, light)) return;
     }
     const icon = this.icons.get(body.kind);
     if ((body.kind === 'planet' || body.kind === 'moon') && item.size > BODY_FROM) {

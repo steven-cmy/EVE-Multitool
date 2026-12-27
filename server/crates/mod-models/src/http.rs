@@ -14,6 +14,7 @@ use utoipa::{IntoParams, OpenApi};
 
 use crate::index::is_download_path;
 use crate::service::{FileError, ModelsService};
+use crate::shrink::SIZES;
 
 type Shared = State<Arc<ModelsService>>;
 
@@ -73,6 +74,12 @@ async fn folder(
     response
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct FileQuery {
+    /// 贴图只要边长不超过这么多的几级：1024 或 2048，写别的不起作用。不是贴图的照原样给
+    pub max: Option<u32>,
+}
+
 /// 客户端里的一个文件，内容和 CCP 资源服务器上的一样。下载路径取自 `/v1/models/folder`，后面加 `.bin`：
 /// Cloudflare 按扩展名决定缓存哪些文件，`.bin` 在默认名单里，不用另外加规则。
 #[utoipa::path(
@@ -81,6 +88,7 @@ async fn folder(
     params(
         ("folder" = String, Path, description = "下载路径的前两位目录"),
         ("name" = String, Path, description = "下载路径里的文件名加 `.bin`"),
+        FileQuery,
     ),
     responses(
         (status = 200, description = "文件内容，多数带 `Content-Encoding: gzip`", body = [u8], content_type = "application/octet-stream"),
@@ -92,6 +100,7 @@ async fn folder(
 async fn file(
     State(service): Shared,
     Path((folder, name)): Path<(String, String)>,
+    Query(query): Query<FileQuery>,
     headers: HeaderMap,
 ) -> Response {
     let path = name
@@ -101,10 +110,12 @@ async fn file(
     let Some(path) = path else {
         return error(StatusCode::NOT_FOUND, "not found");
     };
-    let blob = match service
-        .file(&path, &eve_core::net::client_ip(&headers))
-        .await
-    {
+    let client = eve_core::net::client_ip(&headers);
+    let found = match query.max.filter(|max| SIZES.contains(max)) {
+        Some(max) => service.small(&path, max, &client).await,
+        None => service.file(&path, &client).await,
+    };
+    let blob = match found {
         Ok(blob) => blob,
         Err(FileError::NotFound) => return error(StatusCode::NOT_FOUND, "not found"),
         Err(FileError::Limited) => {

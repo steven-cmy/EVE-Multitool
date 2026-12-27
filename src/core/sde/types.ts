@@ -63,7 +63,13 @@ export interface SdeDogmaEffect {
   /** 增效剂副作用才有：出现几率所在的属性 */
   fittingUsageChanceAttributeID?: number;
   /** 这个效果修改哪些属性：modifyingAttributeID 是物品自己的属性（加成值） */
-  modifierInfo?: { domain?: string; func?: string; modifiedAttributeID?: number; modifyingAttributeID?: number; operation?: number }[];
+  modifierInfo?: {
+    domain?: string;
+    func?: string;
+    modifiedAttributeID?: number;
+    modifyingAttributeID?: number;
+    operation?: number;
+  }[];
 }
 
 export interface SdeDogmaAttribute {
@@ -281,12 +287,7 @@ export interface SdeCompressibleType {
 
 /** 蓝图活动键 */
 export type BlueprintActivity =
-  | 'copying'
-  | 'invention'
-  | 'manufacturing'
-  | 'research_material'
-  | 'research_time'
-  | 'reaction';
+  'copying' | 'invention' | 'manufacturing' | 'research_material' | 'research_time' | 'reaction';
 
 export interface SdeBlueprintMaterial {
   typeID: number;
@@ -349,7 +350,19 @@ export interface SdePlanetSchematic {
   types: { typeID: number; isInput: boolean; quantity: number }[];
 }
 
+/** 画面资源；物品和天体的 graphicID 指向这里 */
+export interface SdeGraphic {
+  graphicID: number;
+  /** 客户端里的文件，`res:/` 开头 */
+  graphicFile?: string;
+  /** 由船体、势力、种族的配方拼出来的 */
+  sofHullName?: string;
+  sofFactionName?: string;
+  sofRaceName?: string;
+}
+
 export interface SdeTableMap {
+  graphics: SdeGraphic;
   planetSchematics: SdePlanetSchematic;
   types: SdeType;
   groups: SdeGroup;
