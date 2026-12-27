@@ -5,7 +5,7 @@ import { glowsOf } from '../../scripts/model-preview/glows.mjs';
 import { buildRecipe } from '../../scripts/model-preview/recipe.mjs';
 import { findTexture, withState } from '../../scripts/model-preview/assemble.mjs';
 
-const faction = { colorSet: { Primary: [2, 1, 0, 1] } };
+const faction = { colorSet: { Primary: [2, 1, 0, 1], Hull: [2, 1, 0, 1] } };
 const groups = new Set(['primary']);
 /** 屏幕上的颜色换成亮度 */
 const linear = (color: number[]) => color.map((v) => expect.closeTo(v ** 2.2, 6) as number);
@@ -126,7 +126,7 @@ describe('光雾', () => {
 
   it('颜色乘亮度；跟着引擎亮的，熄火时不画', () => {
     expect(glowsOf(haze({}), faction, groups, 0).meshes).toMatchObject([
-      { kind: 'haze', color: linear([1, 0.5, 0]), source: [0, 0] },
+      { kind: 'haze', color: linear([1, 0.5, 0]), source: [0.2, 2] },
     ]);
     const linked = haze({ boosterGainInfluence: true });
     expect(glowsOf(linked, faction, groups, 0).meshes).toEqual([]);

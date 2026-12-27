@@ -28,7 +28,7 @@ export const simpleAreas = (hull, faction, materials) =>
   (hull.opaqueAreas ?? []).map((area) => ({
     index: area.index ?? 0,
     count: area.count ?? 1,
-    materials: areaMaterials(faction, area).map((name) => {
+    materials: areaMaterials(faction, area, undefined, materials).map((name) => {
       const { diffuse, fresnel } = materialValues(materials[name]);
       return { diffuse, fresnel };
     }),
@@ -56,7 +56,11 @@ export async function buildSimple(graphic, { read, has, bytes, decodeBlack, deco
   ]);
   const materials = Object.fromEntries(
     await Promise.all(
-      materialNames(hull, faction).map(async (name) => [name, await factory('materials', name)]),
+      materialNames(hull, faction).map(async (name) => {
+        // 只是候选，客户端里没有的用下一个
+        const known = await has(`${FACTORY}/materials/${name}.black`);
+        return [name, known ? await factory('materials', name) : undefined];
+      }),
     ),
   );
   /** 有低精度的就用低精度的；配方写了、客户端里却没有的贴图是 undefined */

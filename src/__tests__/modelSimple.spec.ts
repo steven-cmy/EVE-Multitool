@@ -17,7 +17,7 @@ const HULL = {
     },
   ],
 };
-const FACTION = { areaTypes: { Primary: { material1: 'paint' } } };
+const FACTION = { areaTypes: { Primary: { material1: 'paint', material2: 'gone' } } };
 
 const build = (files: string[], size = 100) => {
   const read: string[] = [];
@@ -66,6 +66,8 @@ describe('低精度模型', () => {
     });
     expect(read).toContain('res:/gate/csg_lowdetail.gr2');
     expect(read).not.toContain('res:/gate/csg.gr2');
+    // 客户端里没有的材质不去读，也不因为它打不开
+    expect(read.some((name) => name.includes('gone'))).toBe(false);
   });
 
   it('模型文件不在客户端里时报错，不给空模型', async () => {
