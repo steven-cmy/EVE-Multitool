@@ -5,13 +5,15 @@ import { useEscapeFull } from '@/shared/hud/escapeFull';
 import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import { UnsupportedError } from '../unsupported';
-import { type BodyLook, loadBody } from './bodyApi';
+import { type BodyData, type BodyLook, loadBody } from './bodyApi';
 import type { BodyScene } from './BodyScene';
 
 /** 恒星、行星、卫星的 3D 预览，高度由外面定 */
 const props = defineProps<{
   name: string;
   look: BodyLook;
+  /** 已经在下载的数据；不给就自己下载 */
+  data?: () => Promise<BodyData>;
 }>();
 
 type State = 'loading' | 'ready' | 'failed' | 'unsupported';
@@ -44,7 +46,7 @@ const load = async () => {
   };
   try {
     const { BodyScene, draws } = await import('./BodyScene');
-    const data = await loadBody(props.look, draws, current.signal);
+    const data = await (props.data?.() ?? loadBody(props.look, draws, current.signal));
     if (current.signal.aborted || !host.value) return;
     scene.value = new BodyScene(host.value, data, props.look, () =>
       failed(new Error('WebGL context lost')),

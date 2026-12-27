@@ -19,6 +19,8 @@ describe('客户端资源的下载', () => {
     const { source } = setup();
     const body = await source.read('res:/DX9/ship/A.dds');
     expect(new TextDecoder().decode(body)).toBe('/m/files/aa/1.bin');
+    const small = await source.read('res:/dx9/ship/a.dds', undefined, 1024);
+    expect(new TextDecoder().decode(small)).toBe('/m/files/aa/1.bin?max=1024');
     expect(await source.read('res:/dx9/ship/none.dds')).toBeUndefined();
     expect(await source.has('res:/dx9/other/a.dds')).toBe(false);
     expect(await source.has('res:/dx9/ship/constructor')).toBe(false);

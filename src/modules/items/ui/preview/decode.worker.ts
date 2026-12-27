@@ -1,5 +1,6 @@
 /** 在 Worker 里解码客户端的配方和模型，凑成预览要用的一份；解码库只在这里加载 */
 import { createAssembler } from '../../../../../scripts/model-preview/assemble.mjs';
+import { createCelestials } from '../../../../../scripts/model-preview/celestials.mjs';
 import { decodeEffectMesh } from '../../../../../scripts/model-preview/decode.mjs';
 import type { DecodeCalls, DecodeReply, DecodeRequest } from './decoder';
 import { createSource } from './source';
@@ -7,12 +8,13 @@ import { createSource } from './source';
 let base = '';
 const source = createSource(() => base);
 const assembler = createAssembler(source);
+const celestials = createCelestials(source);
 
 /** 解码的结果会留着再用，交出去的是一份拷贝 */
 const copy = (data: Uint8Array): ArrayBuffer => new Uint8Array(data).buffer;
 
 /** 没写的字段去掉，数组里空着的变成 null */
-const plain = ({ json, data }: { json: object; data: Uint8Array }) => ({
+const plain = <T extends object>({ json, data }: { json: T; data: Uint8Array }) => ({
   recipe: JSON.parse(JSON.stringify(json)),
   geometry: copy(data),
 });
@@ -27,6 +29,10 @@ const calls: DecodeCalls = {
     if (!body) throw new Error(`not in the client resource list: ${path}`);
     return copy(decodeEffectMesh(body, index));
   },
+  body: celestials.body,
+  flare: celestials.flare,
+  ball: celestials.ball,
+  simple: async (graphic) => plain(await celestials.simple(graphic)),
 };
 
 const buffersIn = (result: unknown): Transferable[] =>

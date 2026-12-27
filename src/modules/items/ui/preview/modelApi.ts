@@ -1,6 +1,7 @@
 /** 预览用的模型：清单见 lists.ts，文件的下载见 source.ts，解码在 Worker 里 */
 import { modelsBase, modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
+import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
 import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
 import { decode, type Chosen } from './decoder';
@@ -246,6 +247,8 @@ export type EffectMesh = EffectMeshBase &
   (
     | {
         kind: 'layers';
+        /** 贴图是屏幕上的颜色，要换成亮度 */
+        srgb?: boolean;
         color: Vec3;
         fresnel: [number, number];
         /** 两层图案和遮罩 */
@@ -554,10 +557,17 @@ export const loadSkies = async (): Promise<ModelSky[]> => {
   return buildSkies(folders.flat(), skies);
 };
 
-export const loadTexture = async (path: string, signal?: AbortSignal): Promise<DdsImage> => {
-  const body = await source.read(path, signal);
+/** @param max 只要不超过这么大的几级，1024 或 2048 */
+export const loadTexture = async (
+  path: string,
+  signal?: AbortSignal,
+  max?: number,
+): Promise<DdsImage> => {
+  const body = await source.read(path, signal, max);
   if (!body) throw new Error(`not in the client resource list: ${path}`);
-  return parseDds(body.buffer as ArrayBuffer);
+  // 不压缩的、没有小图的，后端照原样给
+  const small = max ? shrinkDds(body, max) : body;
+  return parseDds(small.buffer as ArrayBuffer);
 };
 
 /** 特效用的面片；`key` 见 `meshKey` */
@@ -611,18 +621,30 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
   ]),
 ];
 
+/** 缺了就画不出来的贴图 */
+const requiredTextures = ({ sky, engines, stage }: ModelRecipe): string[] => [
+  sky,
+  ...(engines ? [engines.shapes, ...engines.gradients, engines.noise] : []),
+  ...(stage ? [stage.sky, stage.reflection] : []),
+];
+
+/** 客户端里没有的贴图先空着，不让整个模型打不开；`required` 里的除外 */
 const loadTextures = async (
   paths: string[],
+  required: string[] = [],
   signal?: AbortSignal,
-): Promise<Map<string, DdsImage>> =>
-  new Map(
-    await Promise.all(
-      paths.map(async (path): Promise<[string, DdsImage]> => [
-        path,
-        await loadTexture(path, signal),
-      ]),
-    ),
+): Promise<Map<string, DdsImage>> => {
+  const loaded = await Promise.all(
+    paths.map(async (path): Promise<[string, DdsImage] | undefined> => {
+      if (!required.includes(path) && !(await source.has(path))) {
+        console.error('[model preview] texture not in the client, drawing without it:', path);
+        return undefined;
+      }
+      return [path, await loadTexture(path, signal)];
+    }),
   );
+  return new Map(loaded.filter((entry) => entry !== undefined));
+};
 
 /** 装备的模型文件；不是装在外面的装备、没有模型时是 undefined。同一种模型的装备文件相同 */
 export const turretModel = async (typeID: number): Promise<string | undefined> =>
@@ -643,7 +665,7 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
   const model = await sourceOf(target.ship);
   const { recipe, geometry } = await decode('model', model, chosenOf(model, target));
   signal?.throwIfAborted();
-  const textures = await loadTextures(texturePaths(recipe), signal);
+  const textures = await loadTextures(texturePaths(recipe), requiredTextures(recipe), signal);
   const shapes = new Map(
     await Promise.all(
       [...new Set(effectMeshes(recipe).map(meshKey))]

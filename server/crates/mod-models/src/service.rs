@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use crate::files::FileStore;
 use crate::index::Index;
+use crate::shrink::shrink;
 use crate::upstream::{Blob, Upstream};
 
 const INDEX_FILE: &str = "index-";
@@ -44,6 +45,7 @@ pub struct ModelsService {
     previous: RwLock<Option<Arc<Index>>>,
     index_lock: tokio::sync::Mutex<()>,
     index_failed: Mutex<Option<Instant>>,
+    shrink_lock: tokio::sync::Mutex<()>,
     locks: Mutex<HashMap<String, Lock>>,
     failed: Mutex<HashMap<String, Instant>>,
     pub limiter: Limiter,
@@ -119,6 +121,7 @@ impl ModelsService {
             previous: RwLock::new(None),
             index_lock: tokio::sync::Mutex::new(()),
             index_failed: Mutex::new(None),
+            shrink_lock: tokio::sync::Mutex::new(()),
             locks: Mutex::new(HashMap::new()),
             failed: Mutex::new(HashMap::new()),
             limiter: Limiter::new(DOWNLOADS_PER_MINUTE),
@@ -241,6 +244,33 @@ impl ModelsService {
             locks.remove(path);
         }
         result
+    }
+
+    /// 贴图去掉比 `max` 大的几级；缩好的也存在本机。不是贴图、本来就不大的和 `file` 一样。
+    pub async fn small(&self, path: &str, max: u32, client: &str) -> Result<Blob, FileError> {
+        let key = format!("{path}-{max}");
+        if let Some(blob) = self.kept(&key).await {
+            self.stats.hits.fetch_add(1, Ordering::Relaxed);
+            return Ok(blob);
+        }
+        let whole = self.file(path, client).await?;
+        // 解压再压缩要占不少内存，一次只做一张
+        let _guard = self.shrink_lock.lock().await;
+        if let Some(blob) = self.kept(&key).await {
+            return Ok(blob);
+        }
+        let files = Arc::clone(&self.files);
+        tokio::task::spawn_blocking(move || {
+            let Some(small) = shrink(&whole, max) else {
+                return whole;
+            };
+            if let Err(error) = files.put(&key, &small) {
+                tracing::warn!(target: "models", %error, "cannot keep a smaller texture");
+            }
+            small
+        })
+        .await
+        .map_err(|_| FileError::Unavailable)
     }
 
     async fn download(&self, path: &str) -> Result<Blob, FileError> {

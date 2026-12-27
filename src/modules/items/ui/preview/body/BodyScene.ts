@@ -143,7 +143,7 @@ export class BodyScene extends OrbitView {
     const { recipe, meshes } = data;
     const context: PlanetContext = {
       ...this.contextOf(data),
-      heights: (recipe.heights ?? []).map((path) => path ?? undefined),
+      heights: recipe.heights.map((path) => path ?? undefined),
       seed: look.seed ?? 0,
       air: airColor(recipe.layers.find(({ shader }) => shader === 'atmosphere')),
       populated: Boolean(look.populated),

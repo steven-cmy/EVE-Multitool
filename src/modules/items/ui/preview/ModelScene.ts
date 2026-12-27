@@ -1078,6 +1078,7 @@ export class ModelScene {
         if (t >= 1) this.endFlash();
       }
       this.lights.uniforms.uPixels!.value = height / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
+      this.lights.uniforms.uDots!.value = this.renderer.getPixelRatio();
       this.playIntro(now);
       this.aimSun();
       this.renderer.render(this.scene, this.camera);

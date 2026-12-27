@@ -516,8 +516,11 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
     sky,
     logos: { corporation: generic.resPathDefaultCorp, alliance: generic.resPathDefaultAlliance },
     hologram: hologramOf(generic.bannerShader),
-    banners: shown(hull.bannerSets)
-      .flatMap((set) => set.banners ?? [])
+    // 早期的船体不分组，直接列出来
+    banners: (hull.sof6
+      ? shown(hull.bannerSets).flatMap((set) => set.banners ?? [])
+      : shown(hull.banners)
+    )
       .filter((banner) => BANNER_KIND[banner.usage ?? 3])
       .map((banner) => ({
         kind: BANNER_KIND[banner.usage],

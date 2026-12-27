@@ -39,6 +39,40 @@ export function filesIn(value, found = new Set()) {
   return [...found];
 }
 
+/**
+ * 玩家建筑周围的航道灯、全息标志和光雾另有一份配方，每种状态一份，和建筑叠在一起画。
+ * 用平时的那种（护盾可以被攻击）：灯是白、橙、青三色，和游戏里一样。
+ */
+const STATE = '_vul_active_state';
+const STATE_SETS = [
+  'spriteSets',
+  'spriteLineSets',
+  'planeSets',
+  'spotlightSets',
+  'hazeSets',
+  'lightSets',
+];
+
+/** 叠上状态配方；它的骨骼编号是自己模型里的，和建筑的对不上，也不会动 */
+export function withState(hull, state) {
+  const still = (set) => ({
+    ...set,
+    items: (set.items ?? []).map((item) => ({ ...item, boneIndex: 0 })),
+  });
+  return {
+    ...hull,
+    ...Object.fromEntries(
+      STATE_SETS.map((name) => [name, [...(hull[name] ?? []), ...(state[name] ?? []).map(still)]]),
+    ),
+  };
+}
+
+/** 配方写的贴图在客户端里的路径；有的还写着打包前的格式（.tga），客户端里是 .dds */
+export async function findTexture(file, has) {
+  for (const path of [file, file.replace(/\.\w+$/, '.dds')]) if (await has(path)) return path;
+  return undefined;
+}
+
 /** 只留最近用过的几份 */
 export function recent(limit) {
   const kept = new Map();
@@ -90,9 +124,27 @@ export function createAssembler({ read, has, onMissing }) {
       ).filter(Boolean),
     );
 
-  /** 去掉模型不在客户端里的特效 */
+  const textureOf = async (file) => {
+    const path = await findTexture(file, has);
+    if (!path) onMissing?.(file);
+    return path;
+  };
+
+  /** 特效的贴图换成客户端里有的；缺了就画不对的返回 false */
+  const textured = async (item) => {
+    if (item.maps) {
+      const maps = await Promise.all(item.maps.map((map) => map && textureOf(map)));
+      if (maps.includes(undefined)) return false;
+      item.maps = maps;
+    } else if (item.textures) item.textures = await existing(item.textures);
+    return true;
+  };
+
+  /** 去掉模型或贴图不在客户端里的特效，别的照常画 */
   const drawable = async (effects) => {
     for (const state of Object.values(effects)) {
+      const whole = await Promise.all(state.meshes.map(textured));
+      state.meshes = state.meshes.filter((_, i) => whole[i]);
       const found = await Promise.all(
         state.meshes.map(({ geometry }) => !geometry || has(geometry)),
       );
@@ -105,7 +157,12 @@ export function createAssembler({ read, has, onMissing }) {
   /** 船体配方。`parts` 是三级战略巡洋舰四个子系统位各用第几种外形，不传就用默认模型的 */
   async function hullOf({ hull: name, slots }, parts) {
     const whole = await factory('hulls', name);
-    if (!slots) return { hull: whole };
+    if (!slots) {
+      const around = `${name}${STATE}`;
+      return (await has(`${FACTORY}/hulls/${around}.black`))
+        ? { hull: withState(whole, await factory('hulls', around)) }
+        : { hull: whole };
+    }
     const chosen = parts ?? defaultParts(whole);
     const hulls = await Promise.all(
       chosen.map((variant, i) => factory('hulls', `${name}_s${i + 1}v${variant}`)),
