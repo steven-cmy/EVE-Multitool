@@ -229,6 +229,20 @@ describe('特效摆在哪里', () => {
     expect(lit({ objects: [inner({ boneIndex: 0 })] }).lights[0]!.bone).toBe(0);
   });
 
+  it('边长超过船体半径 4 倍的光斑画在船体后面；特效文件里的不按探照灯画', () => {
+    const quad = (size: number) => ({
+      _type: 'EveChildQuad',
+      scaling: [size, size, size],
+      color: [1, 1, 1],
+      effect: { effectFilePath: 'res:/graphics/effect/managed/space/spaceobject/flarequad.fx' },
+    });
+    const { flares } = lit({ objects: [quad(30), quad(50)] }, { boundingSphere: [0, 0, 0, 10] });
+    expect(flares.map(({ size, behind, sharp }) => [size[0], behind, sharp])).toEqual([
+      [30, undefined, undefined],
+      [50, true, undefined],
+    ]);
+  });
+
   it('智能灯可以自带灯位，没写组名的用 damage 那一组', () => {
     const set = (source: object) => ({
       objects: [

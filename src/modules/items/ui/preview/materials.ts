@@ -450,7 +450,8 @@ ${burn ? 'varying float vBurnt;\nuniform sampler2D tAsh;\nuniform vec3 uBurn, uA
 ${patterned ? PATTERN_HEAD : ''}
 ${details ? DETAIL_HEAD : ''}`,
       surface: HULL_SURFACE,
-      glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow * (1.0 - burnt);',
+      // 信息窗口里舷窗要暗一些
+      glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow * mix(1.0, 0.2, uStudio) * (1.0 - burnt);',
     },
   );
   return material;

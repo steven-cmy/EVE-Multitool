@@ -242,6 +242,10 @@ export interface EffectFlare extends EffectPart {
   shrink?: boolean;
   /** 往外暗得更快，中心正好是 `color` 的颜色 */
   soft?: boolean;
+  /** 探照灯的光斑：中心很亮，往外很快变暗 */
+  sharp?: boolean;
+  /** 比船体大得多，画在船体后面 */
+  behind?: boolean;
 }
 
 interface EffectMeshBase extends EffectPart {

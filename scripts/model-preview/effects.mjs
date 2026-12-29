@@ -1247,6 +1247,9 @@ function landing(items, next, duration) {
   });
 }
 
+/** 光斑的边长超过船体半径的这么多倍时，画在船体后面，不然整艘船像蒙了一层雾 */
+const WIDE = 4;
+
 /** 活动特效算好的清单：特效树 → 清单。算一次要好几秒，不看航速、停靠和星门启动没有，各种样子共用 */
 const eventLists = new WeakMap();
 
@@ -1309,6 +1312,11 @@ export function effectsOf(placed, hull, faction, groups, clips = {}, variables =
         list,
         items
           .filter((item) => !unseen(item))
+          .map((item) =>
+            list === 'flares' && size > 0 && Math.min(...item.size) > WIDE * size
+              ? { ...item, behind: true }
+              : item,
+          )
           .map(({ shown, ...item }) => round(item.loops?.shown ? { ...item, shown } : item)),
       ]),
     );

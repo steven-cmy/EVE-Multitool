@@ -276,7 +276,7 @@ gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
 class Flares {
   readonly mesh: Mesh;
   private readonly attributes: Record<
-    'at' | 'size' | 'tint' | 'facing' | 'soft',
+    'at' | 'size' | 'tint' | 'facing' | 'kind',
     InstancedBufferAttribute
   >;
 
@@ -297,7 +297,7 @@ class Flares {
     geometry.instanceCount = flares.length;
     const make = (size: number) =>
       new InstancedBufferAttribute(new Float32Array(flares.length * size), size);
-    this.attributes = { at: make(3), size: make(2), tint: make(3), facing: make(4), soft: make(1) };
+    this.attributes = { at: make(3), size: make(2), tint: make(3), facing: make(4), kind: make(2) };
     for (const [name, value] of Object.entries(this.attributes)) geometry.setAttribute(name, value);
     flares.forEach((_, i) => this.write(i, 0));
     this.mesh = new Mesh(
@@ -308,8 +308,9 @@ class Flares {
         side: DoubleSide,
         ...SCREEN,
         vertexShader: /* glsl */ `
-attribute float soft;
-varying float vSoft;
+/** 形状：0 普通，1 柔和，2 探照灯；第二个数是 1 的画在船体后面 */
+attribute vec2 kind;
+varying float vKind;
 attribute vec3 at, tint;
 attribute vec2 size;
 /** 朝向；第四个数：0 哪边看都一样，1 对着镜头才亮，2 对着镜头才大 */
@@ -322,23 +323,28 @@ void main() {
   vec2 extent = size * 0.5 * (facing.w > 1.5 ? ahead * ahead : 1.0);
   vTint = tint * (facing.w > 0.5 && facing.w < 1.5 ? ahead : 1.0);
   vCorner = position.xy;
-  vSoft = soft;
+  vKind = kind.x;
   vec4 view = viewMatrix * vec4(world, 1.0);
   // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
   view.xyz *= 1.0 - min(0.2, 0.25 * min(extent.x, extent.y) / length(view.xyz));
   view.xy += position.xy * extent;
   gl_Position = projectionMatrix * view;
+  if (kind.y > 0.5) gl_Position.z = gl_Position.w * 0.99999;
 }`,
         fragmentShader: /* glsl */ `
 varying vec2 vCorner;
 varying vec3 vTint;
-varying float vSoft;
+varying float vKind;
 void main() {
   float r = dot(vCorner, vCorner);
   if (r >= 1.0) discard;
-  // 中间一小点很亮，外面一圈淡淡的光晕；柔和的那种是从两张游戏截图里量出来的
-  float level = vSoft > 0.5
-    ? pow(1.0 - sqrt(r), 4.0)
+  // 中间一小点很亮，外面一圈淡淡的光晕；柔和的那种是从两张游戏截图里量出来的，
+  // 探照灯的照客户端贴图 whitesharp.dds 的形状
+  float away = sqrt(r);
+  float level = vKind > 1.5
+    ? pow(0.12 / (away + 0.12) * (1.0 - away), 2.2)
+    : vKind > 0.5
+    ? pow(1.0 - away, 4.0)
     : (1.0 / (r + 0.012) - 1.0 / 1.012) * (1.0 - r) * ${FLARE_LEVEL.toFixed(2)};
   gl_FragColor = vec4(vTint * level, 1.0);
   ${OUTPUT}
@@ -367,8 +373,8 @@ void main() {
       this.places[index * 2]!.fromArray(flare.position).applyMatrix4(moved);
       this.places[index * 2 + 1]!.fromArray(flare.facing ?? [0, 0, 1]).transformDirection(moved);
     }
-    const { at, size, tint, facing, soft } = this.attributes;
-    soft.set([flare.soft ? 1 : 0], index);
+    const { at, size, tint, facing, kind } = this.attributes;
+    kind.set([flare.sharp ? 2 : flare.soft ? 1 : 0, flare.behind ? 1 : 0], index * 2);
     at.set(this.places[index * 2]!.toArray(), index * 3);
     size.set(flare.shown === false ? [0, 0] : flare.size, index * 2);
     tint.set(flare.color, index * 3);

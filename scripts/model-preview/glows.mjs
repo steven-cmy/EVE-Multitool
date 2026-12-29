@@ -188,7 +188,7 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
       const glow = (size, shade, more) =>
         shade.some((v) => v > 0) &&
         size > 0 &&
-        flares.push({ bone, position, size: [size, size], color: shade, ...more });
+        flares.push({ bone, position, size: [size, size], color: shade, sharp: true, ...more });
       glow(sprite, tint('spriteColor', 0.9, 0.75, (item.spriteIntensity ?? 0) * power));
       glow(flare, tint('flareColor', 1, 1, (item.flareIntensity ?? 0) * power), { facing });
       if (sof6 && item.light && length > 0) {
