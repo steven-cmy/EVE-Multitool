@@ -1,16 +1,16 @@
 <template>
-  <div class="wh-filter" role="group" :aria-label="label">
-    <span class="wh-filter-label muted">{{ label }}</span>
+  <div class="chips" role="group" :aria-label="label">
+    <span class="chips-label muted">{{ label }}</span>
     <button
       v-for="option in options"
       :key="option.value"
       type="button"
-      class="wh-chip"
+      class="chip"
       :aria-pressed="selected.includes(option.value)"
       :style="option.color ? { color: option.color } : undefined"
       @click="emit('toggle', option.value)"
     >
-      {{ option.label }}
+      <slot name="icon" :value="option.value" />{{ option.label }}
     </button>
   </div>
 </template>
@@ -21,20 +21,25 @@ defineProps<{
   options: { value: T; label: string; color?: string }[];
   selected: readonly T[];
 }>();
+/** 选项文字前面的图标，不传就没有 */
+defineSlots<{ icon?: (props: { value: T }) => unknown }>();
 const emit = defineEmits<{ toggle: [value: T] }>();
 </script>
 
 <style scoped>
-.wh-filter {
+.chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
 }
-.wh-filter-label {
+.chips-label {
   min-width: 6.5em;
 }
-.wh-chip {
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
   padding: 2px var(--s4);
   color: var(--text);
   font: inherit;
@@ -44,10 +49,10 @@ const emit = defineEmits<{ toggle: [value: T] }>();
   border-radius: var(--radius);
   cursor: pointer;
 }
-.wh-chip:hover {
+.chip:hover {
   background: var(--button-bg-hover);
 }
-.wh-chip[aria-pressed='true'] {
+.chip[aria-pressed='true'] {
   background: var(--accent-soft);
   border-color: var(--accent);
 }

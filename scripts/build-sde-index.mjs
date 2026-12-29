@@ -16,6 +16,7 @@ import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRig
 import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { buildMapCharacter } from './mapCharacter.mjs';
+import { arcMissionIDs, buildAgents, buildEpicArcs, keyOf, researchFields } from './agents.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -55,6 +56,9 @@ const ATTRIBUTE_JUMP_RANGE = 867;
 const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
 const SKILL_JUMP_DRIVE_CALIBRATION = 21611;
 const MIN_GATE_COUNT = 1000;
+const MIN_AGENT_COUNT = 10000;
+const MIN_AGENT_SITE_COUNT = 100;
+const MIN_EPIC_ARC_COUNT = 15;
 /** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/core/sde/distance.ts 保持一致） */
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
 const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
@@ -900,6 +904,48 @@ console.log(
 if (gateCount < MIN_GATE_COUNT) {
   console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
   process.exit(1);
+}
+
+// 代理人工具：全部代理人（名字按语言分开）和史诗任务
+const divisions = [];
+await readJsonl('npcCorporationDivisions', (record) => divisions.push(record));
+const arcRecords = [];
+await readJsonl('epicArcs', (record) => arcRecords.push(record));
+// missions 有 50 多 MB，只留史诗任务用到的
+const arcMissions = new Map();
+const wantedMissions = arcMissionIDs(arcRecords);
+await readJsonl('missions', (record) => {
+  const id = keyOf(record);
+  if (wantedMissions.has(id)) arcMissions.set(id, record);
+});
+const { byLang: agentNames, ...agentData } = buildAgents({
+  characters: tables.npcCharacters,
+  agentsInSpace: tables.agentsInSpace,
+  stations: npcStations,
+  corporationFaction,
+  divisions,
+  edges: [...gateEdges.values()],
+  fields: researchFields(searchTypes, skillUsers),
+});
+const epicArcs = buildEpicArcs(arcRecords, arcMissions);
+for (const [name, content] of [
+  ['agents.json', agentData],
+  ...Object.entries(agentNames).map(([lang, names]) => [`agent-names-${lang}.json`, { names }]),
+  ['epic-arcs.json', { arcs: epicArcs }],
+]) {
+  const file = path.join(OUT_DIR, name);
+  fs.writeFileSync(file, JSON.stringify({ release: info.release, generatedAt, ...content }));
+  console.log(`[sde:index] wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB)`);
+}
+for (const [what, count, min] of [
+  ['agent', agentData.agents.length, MIN_AGENT_COUNT],
+  ['agent site', agentData.sites.length, MIN_AGENT_SITE_COUNT],
+  ['epic arc', epicArcs.length, MIN_EPIC_ARC_COUNT],
+]) {
+  if (count < min) {
+    console.error(`[sde:index] ${what} count ${count} < ${min}, looks like a broken download`);
+    process.exit(1);
+  }
 }
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取

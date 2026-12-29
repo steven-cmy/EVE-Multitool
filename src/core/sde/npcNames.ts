@@ -177,6 +177,10 @@ export const stationNames = (id: number | undefined): Localized | undefined => {
 export const stationName = (id: number | undefined, lang: string): string | undefined =>
   pickLocale(stationNames(id), lang) || undefined;
 
+/** NPC 空间站所在的星系；索引还没读到或没有这座空间站时是 undefined */
+export const npcStationSystem = (id: number): number | undefined =>
+  index.value?.stations.get(id)?.[1];
+
 /** 显示一批空间站之前调用：读索引，索引里没有的（刚加的站、索引太旧）再向 ESI 查英文名 */
 export async function loadStationNames(ids: Iterable<number>): Promise<void> {
   const wanted = [...new Set(ids)].filter((id) => id > 0 && !isStructureId(id));
