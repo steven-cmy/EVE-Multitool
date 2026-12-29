@@ -84,16 +84,21 @@ export function sampleCurve(curve, time) {
 }
 
 /** 曲线的算式里能用的：自己的几个输入值，这一刻，和接在它前面的曲线 */
+const termsKept = new WeakMap();
 function termsOf(curve, time, faction) {
-  const now = time / (curve.timeScale ?? 1);
-  const inputAt = (n, at) => curveValue(curve.inputs?.[Math.round(n)] ?? {}, at, faction) ?? 0;
-  return {
-    ...curve,
-    ...randomFor(curve._id ?? curve._order ?? 0),
-    time: now,
-    input: (n) => inputAt(n, now),
-    inputAt,
-  };
+  let terms = termsKept.get(curve);
+  if (!terms) {
+    // 每一刻都要用，只搭一次。曲线自己的字段从原型上读，绑定改过以后读到的是新的
+    const inputAt = (n, at) => curveValue(curve.inputs?.[Math.round(n)] ?? {}, at, faction) ?? 0;
+    terms = Object.assign(Object.create(curve), randomFor(curve._id ?? curve._order ?? 0), {
+      time: 0,
+      input: (n) => inputAt(n, terms.time),
+      inputAt,
+    });
+    termsKept.set(curve, terms);
+  }
+  terms.time = time / (curve.timeScale ?? 1);
+  return terms;
 }
 
 function curveValue(curve, time, faction) {
@@ -203,28 +208,68 @@ function targetOf(owner, path) {
 
 const SLOTS = { x: 0, y: 1, z: 2, w: 3, r: 0, g: 1, b: 2, a: 3 };
 
+/** `value.y` → `['value', 'y']`；没有点的只有一段 */
+const attributeParts = new Map();
+function partsOf(attribute) {
+  let parts = attributeParts.get(attribute);
+  if (!parts) {
+    const dot = attribute.indexOf('.');
+    parts = dot < 0 ? [attribute] : [attribute.slice(0, dot), attribute.slice(dot + 1)];
+    attributeParts.set(attribute, parts);
+  }
+  return parts;
+}
+
+/** 同一个数，或者每一项都一样的一排数 */
+function unchanged(old, value) {
+  if (Object.is(old, value)) return true;
+  if (!Array.isArray(old) || !Array.isArray(value) || old.length !== value.length) return false;
+  for (let i = 0; i < old.length; i++) if (!Object.is(old[i], value[i])) return false;
+  return true;
+}
+
+/** 对象 → 用到它的结果；对象一改，这些结果就要重算 */
+const readers = new WeakMap();
+/** `targets` 里有一个改了，`result.stale` 就变成 true */
+function watch(targets, result) {
+  for (const target of targets) {
+    if (!readers.has(target)) readers.set(target, []);
+    readers.get(target).push(result);
+  }
+  return result;
+}
+
+/** 特效树里的值只从这里改 */
 function assign(target, attribute, value) {
   if (!target || !attribute) return;
-  const dot = attribute.indexOf('.');
-  if (dot < 0) {
+  const [name, part] = partsOf(attribute);
+  const old = target[name];
+  let next = value;
+  if (part !== undefined) {
+    next = [...(old ?? [0, 0, 0, 0])];
+    const slot = SLOTS[part];
+    next[slot] = Array.isArray(value) ? (value[slot] ?? 0) : value;
+  } else if (
+    !Array.isArray(value) &&
     // 一个数写进颜色或缩放时，每个分量都是它
-    const vector =
-      Array.isArray(target[attribute]) || ['color', 'scaling', 'translation'].includes(attribute);
-    target[attribute] = vector && !Array.isArray(value) ? [value, value, value, value] : value;
-    return;
+    (Array.isArray(old) || ['color', 'scaling', 'translation'].includes(name))
+  ) {
+    next = [value, value, value, value];
   }
-  const name = attribute.slice(0, dot);
-  const slot = SLOTS[attribute.slice(dot + 1)];
-  const vector = [...(target[name] ?? [0, 0, 0, 0])];
-  vector[slot] = Array.isArray(value) ? (value[slot] ?? 0) : value;
-  target[name] = vector;
+  if (unchanged(old, next)) return;
+  target[name] = next;
+  for (const result of readers.get(target) ?? []) {
+    result.stale = true;
+    // 上级也要知道下面有变化
+    for (let part = result; part && !part.changed; part = part.above) part.changed = true;
+  }
 }
 
 function applyBindings(set, faction) {
   for (const binding of set.bindings ?? []) {
     const from = binding.sourceObject;
     if (!from) continue;
-    const [name, part] = (binding.sourceAttribute ?? 'currentValue').split('.');
+    const [name, part] = partsOf(binding.sourceAttribute ?? 'currentValue');
     let value = from._type === 'EveChildInheritProperties' ? colorNamed(faction, name) : from[name];
     if (part && Array.isArray(value)) value = value[{ x: 0, y: 1, z: 2, w: 3 }[part]];
     if (value === undefined) continue;
@@ -256,16 +301,49 @@ function curvesIn(set) {
   return curves;
 }
 
-function runSet(set, time, faction) {
-  const curves = curvesIn(set);
-  const update = () => {
-    for (const curve of curves) curve.currentValue = curveValue(curve, time, faction);
+/** 这一组算的时候会读到的对象：曲线和它们的输入、绑定自己（倍率也会被别的绑定改）和它的来源 */
+function readBy(set) {
+  const found = new Set([set]);
+  const add = (value) => {
+    if (!isObject(value) || found.has(value)) return;
+    found.add(value);
+    for (const child of Object.values(value)) add(child);
   };
-  update();
-  applyBindings(set, faction);
+  for (const curve of curvesIn(set)) add(curve);
+  for (const binding of set.bindings ?? []) {
+    found.add(binding);
+    if (binding.sourceObject) found.add(binding.sourceObject);
+  }
+  return found;
+}
+
+/** 曲线组上次算到哪一刻，和从那以后有没有别的东西动过它读的、写的对象 */
+const runs = new WeakMap();
+function runOf(set) {
+  let run = runs.get(set);
+  if (!run) {
+    const written = (set.bindings ?? []).map((binding) => binding.destinationObject);
+    run = {
+      read: watch(readBy(set), { stale: true }),
+      written: watch(new Set(written.filter(isObject)), { stale: true }),
+    };
+    runs.set(set, run);
+  }
+  return run;
+}
+
+function runSet(set, time, faction) {
+  const run = runOf(set);
   // 绑定改了混色、算式的输入，再算一遍才是对的
-  update();
-  applyBindings(set, faction);
+  for (let pass = 0; pass < 2; pass++) {
+    // 时刻没变，读的和写的也没人动过：再算还是一样
+    if (Object.is(run.time, time) && !run.read.stale && !run.written.stale) return;
+    run.time = time;
+    run.read.stale = false;
+    for (const curve of curvesIn(set)) curve.currentValue = curveValue(curve, time, faction);
+    applyBindings(set, faction);
+    run.written.stale = false;
+  }
 }
 
 const keyed = (curve) => {
@@ -596,8 +674,16 @@ const texturesIn = (effect) =>
   Object.fromEntries((effect?.resources ?? []).map((r) => [r.name, r.resourcePath]));
 const optionsOf = (effect) =>
   Object.fromEntries((effect?.options ?? []).map((o) => [o.name, o.value]));
-const shaderName = (effect) =>
-  (effect?.effectFilePath ?? '').toLowerCase().split('/').pop().replace('.fx', '');
+const shaderNames = new Map();
+const shaderName = (effect) => {
+  const path = effect?.effectFilePath ?? '';
+  let name = shaderNames.get(path);
+  if (name === undefined) {
+    name = path.toLowerCase().split('/').pop().replace('.fx', '');
+    shaderNames.set(path, name);
+  }
+  return name;
+};
 
 const three = (value, fallback = [0, 0, 0]) => (four(value, undefined) ?? fallback).slice(0, 3);
 
@@ -803,18 +889,46 @@ const softness = (effect) => (shaderName(effect) === 'flarequadsoft' ? { soft: t
 /** 活动特效里的实物，例如广告牌和小飞船：和船体一样的材质 */
 const HULL_SHADERS = ['quadv5', 'quadenvironmentv5', 'quadheatv5'];
 
+const emptyLists = () => ({
+  lights: [],
+  flares: [],
+  meshes: [],
+  emitters: [],
+  beams: [],
+  traffic: [],
+});
+const LISTS = Object.keys(emptyLists());
+
+/** 算节点自己的样子用不到的：下级另有一份，曲线和控制器只通过 `assign` 起作用 */
+const APART = new Set(['objects', 'curveSets', 'controllers']);
+/** 节点自己的样子由哪些对象决定 */
+function partsIn(node) {
+  const found = new Set([node]);
+  const add = (value) => {
+    if (!isObject(value) || found.has(value)) return;
+    if (!Array.isArray(value)) found.add(value);
+    for (const child of Object.values(value)) add(child);
+  };
+  for (const [key, value] of Object.entries(node)) if (!APART.has(key)) add(value);
+  return found;
+}
+/** 算出来和上次一样的，接着用上次那份，下级就不用重算 */
+const keep = (old, next) => (unchanged(old, next) ? old : next);
+const keepFields = (old, next) => {
+  const fields = Object.keys(next);
+  const alike =
+    old !== undefined &&
+    Object.keys(old).length === fields.length &&
+    fields.every((field) => unchanged(old[field], next[field]));
+  return alike ? old : next;
+};
+
 /**
- * 走一遍树，收集这一刻的灯、光斑和面片
+ * 走一遍树，收集这一刻的灯、光斑和面片。返回的函数每一刻调一次；没有改过的节点直接用上次的结果，
+ * 所以收到的清单只能看，不能改。
  * @param event 是活动特效
  */
-function collect(tree, faction, locators, state, event) {
-  const lights = [];
-  const flares = [];
-  const meshes = [];
-  const emitters = [];
-  const beams = [];
-  const traffic = [];
-
+function collector(tree, faction, locators, state, event) {
   const place = (node, parent) => {
     let moved = IDENTITY;
     let halo;
@@ -836,7 +950,7 @@ function collect(tree, faction, locators, state, event) {
     return { matrix, halo: halo && direction(matrix, [0, 0, 1]), billboard, bone };
   };
 
-  const addMesh = (node, { matrix, billboard }, own) => {
+  const addMesh = (node, { matrix, billboard }, own, { meshes, traffic }) => {
     const mesh = node.mesh;
     if (!mesh?.geometryResPath) return;
     for (const [kind, blend] of [
@@ -874,11 +988,12 @@ function collect(tree, faction, locators, state, event) {
   };
 
   // 藏着的也收进来，标上 shown: false：有的过一会儿才显示，每一刻的清单要对得上
-  const walk = (node, parent, halo, from = {}) => {
-    if (!node) return;
+  const read = (part, node, parent, halo, from) => {
+    const out = emptyLists();
+    part.out = out;
     if (node._type === 'EveChildSmartLightSet') {
       const shown = from.shown !== false && !hiddenNode(node);
-      smartLights(node, parent, shown, faction, locators, state, { lights, flares, meshes });
+      smartLights(node, parent, shown, faction, locators, state, out);
       return;
     }
     const at = place(node, parent);
@@ -894,7 +1009,7 @@ function collect(tree, faction, locators, state, event) {
     };
     if (node._type === 'EveChildQuad') {
       const size = axisLengths(at.matrix);
-      flares.push({
+      out.flares.push({
         ...own,
         position: at.matrix.slice(12, 15),
         size: size.slice(0, 2),
@@ -902,23 +1017,49 @@ function collect(tree, faction, locators, state, event) {
         ...softness(node.effect),
         ...(facing && { facing, shrink: true }),
       });
-    } else if (node._type === 'EveChildMesh') addMesh(node, at, own);
+    } else if (node._type === 'EveChildMesh') addMesh(node, at, own, out);
     else if (node._type === 'EveChildParticleSystem') {
       const beam = beamOf(node, at.matrix);
-      if (beam) beams.push({ ...own, ...beam });
+      if (beam) out.beams.push({ ...own, ...beam });
       for (const source of node.particleEmitters ?? []) {
         if (/^Tr2Gpu(Unique|Shared)Emitter$/.test(source._type) && source.enabled !== false) {
-          emitters.push({ ...own, ...emitterOf(source, at.matrix) });
+          out.emitters.push({ ...own, ...emitterOf(source, at.matrix) });
         }
       }
     }
     for (const light of node.lights ?? []) {
-      lights.push({ ...own, ...lightOf(light, at.matrix, faction) });
+      out.lights.push({ ...own, ...lightOf(light, at.matrix, faction) });
     }
-    for (const child of node.objects ?? []) walk(child, at.matrix, facing, own);
+    part.matrix = keep(part.matrix, at.matrix);
+    part.facing = keep(part.facing, facing);
+    part.own = keepFields(part.own, own);
   };
-  walk(tree, IDENTITY);
-  return { lights, flares, meshes, emitters, beams, traffic };
+
+  const partOf = (node, above) =>
+    watch(partsIn(node), { node, above, below: [], stale: true, changed: true });
+  /** 这个节点和它下面的全部清单 */
+  const walk = (part, parent, halo, from) => {
+    const { node } = part;
+    if (part.stale || part.parent !== parent || part.halo !== halo || part.from !== from) {
+      read(part, node, parent, halo, from);
+      Object.assign(part, { stale: false, parent, halo, from });
+    } else if (!part.changed) return part.all;
+    part.changed = false;
+    part.all = part.out;
+    if (node._type === 'EveChildSmartLightSet' || !node.objects?.length) return part.all;
+    part.all = emptyLists();
+    for (const list of LISTS) part.all[list].push(...part.out[list]);
+    node.objects.forEach((child, n) => {
+      if (!child) return;
+      part.below[n] ??= partOf(child, part);
+      const lists = walk(part.below[n], part.matrix, part.facing, part.own);
+      for (const list of LISTS) for (const item of lists[list]) part.all[list].push(item);
+    });
+    return part.all;
+  };
+  const top = tree && partOf(tree);
+  const nothing = {};
+  return () => (top ? walk(top, IDENTITY, undefined, nothing) : emptyLists());
 }
 
 // ---- 探照灯组：灯的位置在船体配方里，样式在共用的特效里 ----
@@ -1067,7 +1208,11 @@ const samplesIn = (seconds) =>
 /** 会循环变化的量另存一份：`{ 名称: { period, values } }` */
 function withLoops(play, read) {
   play.seek();
-  const items = read();
+  const first = read();
+  // 下面要往里写，不能写进共用的那份
+  const items = Object.fromEntries(
+    Object.entries(first).map(([list, all]) => [list, all.map((item) => ({ ...item }))]),
+  );
   for (const period of play.periods) {
     const count = samplesIn(period);
     const frames = Array.from({ length: count }, (_, i) => {
@@ -1076,6 +1221,7 @@ function withLoops(play, read) {
     });
     for (const list of Object.keys(items)) {
       items[list].forEach((item, n) => {
+        if (frames.every((frame) => frame[list][n] === frames[0][list][n])) return;
         for (const field of Object.keys(item)) {
           if (field === 'loops') continue;
           const values = frames.map((frame) => frame[list][n]?.[field]);
@@ -1111,6 +1257,7 @@ function withReplay(make, read, duration) {
   let moving;
   for (const list of Object.keys(items)) {
     items[list].forEach((item, n) => {
+      if (held.every((frame) => frame[list][n] === held[0][list][n])) return;
       for (const field of Object.keys(item)) {
         if (field === 'loops') continue;
         const at = (all) => all.map((frame) => frame[list][n]?.[field]);
@@ -1282,7 +1429,13 @@ export function effectsOf(placed, hull, faction, groups, clips = {}, variables =
     ...(disconnected && { gateOff: true }),
     speed: Math.max(stage.speed, 0.01),
   });
-  const reader = (stage) => (play) => collect(play.tree, faction, locators, stage, play.event);
+  const collectors = new WeakMap();
+  const reader = (stage) => (play) => {
+    if (!collectors.has(play)) {
+      collectors.set(play, collector(play.tree, faction, locators, stage, play.event));
+    }
+    return collectors.get(play)();
+  };
 
   /** 每个特效文件各一份清单 */
   const steady = (stage) =>

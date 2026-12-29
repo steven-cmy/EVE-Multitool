@@ -194,3 +194,79 @@ describe('刚打开时的灯光', () => {
     expect(introOf({})).toBeUndefined();
   });
 });
+
+describe('重复的不重算，结果不变', () => {
+  const key = (time: number, value: number) => ({ time, value, interpolation: 1 });
+  const curve = (id: number, ...keys: object[]) => ({
+    _type: 'Tr2CurveScalar',
+    _id: id,
+    keys,
+    extrapolationAfter: 1,
+  });
+  const bind = (from: number, to: number, attribute: string, more = {}) => ({
+    sourceObject: { _ref: from },
+    destinationObject: { _ref: to },
+    destinationAttribute: attribute,
+    ...more,
+  });
+  const lamp = { _type: 'Tr2PointLight', _id: 1, color: [1, 1, 1, 1], brightness: 1, radius: 1 };
+  const lightOf = (...curveSets: object[]) =>
+    effectsOf(
+      [{ tree: { objects: [{ _type: 'EveChildContainer', lights: [lamp] }], curveSets } }],
+      {},
+      { colorSet: {} },
+      new Set(['primary']),
+    ).still.lights[0]!;
+
+  it('后面的绑定改了前面那条的倍率，前面的跟着重算', () => {
+    const light = lightOf({
+      _type: 'TriCurveSet',
+      curves: [curve(2, key(0, 1)), curve(3, key(0, 0.5))],
+      bindings: [bind(2, 1, 'brightness', { _id: 4, scale: 1 }), bind(3, 4, 'scale')],
+    });
+    expect(light.color).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it('两组写同一处时，后面那组说了算，前面的在动也一样', () => {
+    const moving = {
+      _type: 'TriCurveSet',
+      curves: [curve(2, key(0, 1), key(1, 3))],
+      bindings: [bind(2, 1, 'brightness')],
+    };
+    const fixed = {
+      _type: 'TriCurveSet',
+      curves: [curve(3, key(0, 2))],
+      bindings: [bind(3, 1, 'brightness')],
+    };
+    expect(lightOf(moving, fixed)).toMatchObject({ color: [2, 2, 2] });
+    expect(lightOf(moving, fixed).loops).toBeUndefined();
+    expect(lightOf(fixed, moving).loops?.color?.values.length).toBe(24);
+  });
+
+  it('父节点在动，没有改过的子节点也跟着走；不漏', () => {
+    const tree = {
+      objects: [
+        {
+          _type: 'EveChildContainer',
+          _id: 5,
+          translation: [0, 0, 0],
+          objects: [{ _type: 'EveChildContainer', lights: [{ ...lamp, position: [0, 1, 0] }] }],
+        },
+      ],
+      curveSets: [
+        {
+          _type: 'TriCurveSet',
+          curves: [curve(2, key(0, 0), key(1, 24))],
+          bindings: [bind(2, 5, 'translation.x')],
+        },
+      ],
+    };
+    const [light] = effectsOf([{ tree }], {}, { colorSet: {} }, new Set(['primary'])).still.lights;
+    // 停在走完一轮的地方
+    expect(light!.position).toEqual([24, 1, 0]);
+    expect(light!.loops!.position!.values.slice(1, 3)).toEqual([
+      [1, 1, 0],
+      [2, 1, 0],
+    ]);
+  });
+});

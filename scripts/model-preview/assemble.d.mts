@@ -15,13 +15,25 @@ export function findTexture(
 /** 配方里写到的全部客户端文件 */
 export function filesIn(value: unknown, found?: Set<string>): string[];
 
+/** 相同的可以共用一份算好的特效 */
+export function effectKeyOf(
+  model: ModelSource,
+  recipe: { geometry: string },
+  chosen?: Chosen,
+): string;
+
 export function createAssembler(tools: {
   read: (name: string) => Promise<Uint8Array | undefined>;
   has: (name: string) => Promise<boolean>;
   onMissing?: (file: string) => void;
+  shapesKept?: number;
 }): {
   files(model: ModelSource, chosen?: Chosen): Promise<string[]>;
-  effects(model: ModelSource, chosen?: Chosen): Promise<object>;
+  inspect(
+    model: ModelSource,
+    chosen?: Chosen,
+    whole?: boolean,
+  ): Promise<{ files: string[]; effects?: object; built?: { json: object; data: Uint8Array } }>;
   build(model: ModelSource, chosen?: Chosen): Promise<{ json: object; data: Uint8Array }>;
   turret(
     model: ModelSource,

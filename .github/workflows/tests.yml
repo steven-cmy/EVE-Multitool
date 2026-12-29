@@ -76,7 +76,6 @@ jobs:
   # 所以不访问任何真实第三方服务，SDE 每日更新也不会让它变红
   e2etest:
     name: End-to-end Tests
-    needs: unittest
     timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:

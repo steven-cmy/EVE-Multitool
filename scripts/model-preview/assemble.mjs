@@ -102,12 +102,26 @@ export function recent(limit) {
 }
 
 /**
+ * 这几样都相同，特效就一样。有的船体共用一个模型，特效却不同，所以两样都写上；
+ * 有没有跃迁也要写，NPC 的同一种船没有跃迁那几段。
+ */
+export const effectKeyOf = (model, recipe, options) =>
+  [
+    model.hull,
+    recipe.geometry,
+    Boolean(model.warps),
+    options?.look?.faction ?? model.faction,
+    ...(options?.events ?? []),
+  ].join('|');
+
+/**
  * @param read 按路径读一个资源，没有时返回 undefined
  * @param has 有没有这个资源
  * @param onMissing 配方里写了、客户端里却没有的文件
+ * @param shapesKept 解码后的模型留几个
  */
-export function createAssembler({ read, has, onMissing }) {
-  const shapes = recent(6);
+export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
+  const shapes = recent(shapesKept);
   const effectFiles = recent(50);
   const recipes = recent(200);
   const eventTrees = recent(10);
@@ -409,20 +423,70 @@ export function createAssembler({ read, has, onMissing }) {
     );
   };
   const rigFor = (model, recipe, own) => (model.warps && recipe.engines ? withWarp(own) : own);
-  /** 同一种船体、同一个势力、打开同样的活动，特效就一样 */
-  const effectKey = (model, recipe, options) =>
-    [recipe.geometry, options?.look?.faction ?? model.faction, ...(options?.events ?? [])].join(
-      '|',
-    );
-  const checked = recent(200);
+  /** 检查时一样的排在一起，留最近的就够 */
+  const checked = recent(2);
 
-  return {
-    /** 按船自己的动画把特效算一遍，检查用；一样的只算一次 */
-    async effects(model, options) {
-      const { recipe, effects } = await plan(model, options);
-      return checked(effectKey(model, recipe, options), async () =>
-        effects(rigFor(model, recipe, (await shapeOf(recipe)).rig)?.clips),
-      );
+  /** 配方、模型和算好的特效凑成预览要用的一份 */
+  async function finish(model, { recipe, backdrop, mounts, controllers, events, ...found }, make) {
+    const { data, info, rig: own } = await shapeOf(recipe);
+    if (found.hulls) await matchDecals({ recipe, ...found }, await need(recipe.geometry));
+    recipe.reflection.radius ||= farthest(data, info.vertices);
+    const rig = rigFor(model, recipe, own);
+    const start = rig && startOf(rig, controllers);
+    const made = await make(rig?.clips);
+    // 灯具的配光曲线：路径换成编号
+    const lights = Object.values(made).flatMap((state) => state.lights);
+    const profiles = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
+    const numbered = (light) =>
+      light.profile ? { ...light, profile: profiles.indexOf(light.profile) } : light;
+    const effects = Object.fromEntries(
+      Object.entries(made).map(([name, state]) => [
+        name,
+        { ...state, lights: state.lights.map(numbered) },
+      ]),
+    );
+    effects.profiles = await Promise.all(
+      profiles.map(async (name) => lightProfile(await need(name))),
+    );
+    const intro = introOf(decodeBlack(await need(INTRO_FILE)));
+    return {
+      json: {
+        ...recipe,
+        effects,
+        intro,
+        rig: rig && { ...rig, start },
+        backdrop,
+        mounts,
+        events,
+        geometry: info,
+      },
+      data,
+    };
+  }
+
+  const assembler = {
+    /**
+     * 检查用：特效只按船自己的动画算一遍，要下载的文件从同一份里找。
+     * 比 `files` 多出进出跃迁那几段用到的，其余一样。
+     * @param whole 连模型一起凑出来，和 `build` 一样
+     */
+    async inspect(model, options, whole = false) {
+      if (model.turret || model.missile) {
+        const built = whole ? await assembler.build(model, options) : undefined;
+        return { files: await assembler.files(model, options), built };
+      }
+      const found = await plan(model, options);
+      const { recipe, backdrop, effects } = found;
+      const { made, used } = await checked(effectKeyOf(model, recipe, options), async () => {
+        const made = await effects(rigFor(model, recipe, (await shapeOf(recipe)).rig)?.clips);
+        return { made, used: filesIn(made) };
+      });
+      const files = [...new Set([...filesIn([recipe, backdrop]), ...used])];
+      return {
+        files,
+        effects: made,
+        built: whole ? await finish(model, found, async () => made) : undefined,
+      };
     },
 
     /** 要下载的贴图和模型，不下载它们 */
@@ -437,7 +501,7 @@ export function createAssembler({ read, has, onMissing }) {
       }
       const { recipe, backdrop, effects } = await plan(model, options);
       // 算特效要一两秒，用的文件一样的只算一次
-      const key = effectKey(model, recipe, options);
+      const key = effectKeyOf(model, recipe, options);
       const more = await effectFiles(key, async () => filesIn(await effects()));
       return [...new Set([...filesIn([recipe, backdrop]), ...more])];
     },
@@ -460,36 +524,7 @@ export function createAssembler({ read, has, onMissing }) {
         return { json: { ...none, ...more, effects, mounts: [], ...json }, data };
       }
       const found = await plan(model, options);
-      const { recipe, backdrop, mounts, controllers } = found;
-      const { data, info, rig: own } = await shapeOf(recipe);
-      if (found.hulls) await matchDecals(found, await need(recipe.geometry));
-      recipe.reflection.radius ||= farthest(data, info.vertices);
-      const rig = rigFor(model, recipe, own);
-      const start = rig && startOf(rig, controllers);
-      const effects = await found.effects(rig?.clips);
-      // 灯具的配光曲线：路径换成编号
-      const lights = Object.values(effects).flatMap((state) => state.lights);
-      const profiles = [...new Set(lights.map((light) => light.profile).filter(Boolean))];
-      for (const light of lights) {
-        if (light.profile) light.profile = profiles.indexOf(light.profile);
-      }
-      effects.profiles = await Promise.all(
-        profiles.map(async (name) => lightProfile(await need(name))),
-      );
-      const intro = introOf(decodeBlack(await need(INTRO_FILE)));
-      return {
-        json: {
-          ...recipe,
-          effects,
-          intro,
-          rig: rig && { ...rig, start },
-          backdrop,
-          mounts,
-          events: found.events,
-          geometry: info,
-        },
-        data,
-      };
+      return finish(model, found, async (clips) => found.effects(clips));
     },
 
     /** 装在船上的一种炮台 */
@@ -497,4 +532,5 @@ export function createAssembler({ read, has, onMissing }) {
 
     defaultParts: async ({ hull }) => defaultParts(await factory('hulls', hull)),
   };
+  return assembler;
 }

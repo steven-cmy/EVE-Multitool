@@ -214,7 +214,7 @@ npm run dev
 
 恒星、虫洞效应、行星和卫星也有精细预览：在物品页的“预览”标签，或在星系内地图选中后点“预览”。行星和卫星每颗不同，物品页只显示一个示例。恒星带镜头光晕，右键拖动把恒星挪开就能看到它跟着变。贴图和参数来自客户端，着色器是按参数自己写的，和游戏里不会完全一样。
 
-`node scripts/model-preview/check.mjs .tmp-build/model-cache --skins --parts` 逐个检查模型、涂装和子系统组合能不能载入，列出失败的和客户端里缺的文件。
+`node scripts/model-preview/check.mjs .tmp-build/model-cache --skins --parts` 逐个检查模型、涂装和子系统组合能不能载入，列出失败的和客户端里缺的文件；有失败的退出码是 1。默认的线程数是核数减 2，内存每个线程按 5 GB 分，`--threads=4` 可以改；`--report=文件` 写出每一件的结果摘要，改了特效计算以后用来逐件对比。
 
 哪些物品有模型、用哪几份配方和涂装写在 `model-types.json` 和 `model-recipes.json`，和其他 SDE 索引一起生成（`scripts/modelLists.mjs`）。模型在浏览器里解码（Web Worker，解码库 `@carbonenginejs/runtime` 打开预览时才下载），探照灯、光雾、尾焰、粒子和表面细节按配方画，着色器是自己写的。天体和星系内地图的低精度模型也这样解码，用哪份配方查 SDE 的 `graphics`。行星的贴图原图有 4096 像素，后端去掉用不到的几级再发（预览最大 2048，地图最大 1024）。开发服务器下载的文件缓存在 `.tmp-build/model-cache`（`MODEL_CACHE_DIR` 可改）。
 
