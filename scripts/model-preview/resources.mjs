@@ -59,7 +59,11 @@ export async function store(file, body) {
 
 const readIfExists = (file) => readFile(file).catch(() => undefined);
 
-export function createResources(cacheDir) {
+/**
+ * @param shared 几个线程共用一个缓存目录时，由主线程给：`build` 是游戏版本，`fetchTo` 让主线程下载一个文件，
+ * 存好了再返回
+ */
+export function createResources(cacheDir, shared) {
   const buildFile = path.join(cacheDir, 'build.txt');
   let index;
   const pending = new Map();
@@ -87,7 +91,7 @@ export function createResources(cacheDir) {
   }
 
   async function loadIndex() {
-    const build = await currentBuild();
+    const build = shared?.build ?? (await currentBuild());
     const file = path.join(cacheDir, `resfileindex-${build}.txt`);
     const cached = await readIfExists(file);
     if (cached) {
@@ -118,12 +122,16 @@ export function createResources(cacheDir) {
     // 同时要同一个文件时只下载一次
     let job = pending.get(name);
     if (!job) {
-      job = download(`${RESOURCES}/${name}`)
-        .then(async (body) => {
-          await store(file, body);
-          return body;
-        })
-        .finally(() => pending.delete(name));
+      const load = async () => {
+        if (shared) {
+          await shared.fetchTo(name);
+          return readFile(file);
+        }
+        const body = await download(`${RESOURCES}/${name}`);
+        await store(file, body);
+        return body;
+      };
+      job = load().finally(() => pending.delete(name));
       pending.set(name, job);
     }
     return job;
@@ -133,6 +141,8 @@ export function createResources(cacheDir) {
   const getFolders = async () => (folders ??= byFolder(await getIndex()));
 
   return {
+    /** 当前游戏版本 */
+    build: currentBuild,
     /** 一个目录里的文件；没有这个目录时是空的 */
     async folder(name) {
       return (await getFolders()).get(name.toLowerCase()) ?? {};
