@@ -15,6 +15,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
 import { type Angles, Glide, Spin } from '../spin';
+import { isNotch } from '@/shared/orbit/zoom';
 import { UnsupportedError } from '../unsupported';
 
 const FOV = 30;
@@ -184,7 +185,8 @@ export abstract class OrbitView {
     this.turn = undefined;
     // 触控板的双指缩放带 ctrlKey，方向和滚轮相反
     this.wheelSpeed = event.ctrlKey ? 0.01 : -0.001;
-    if (this.still || event.ctrlKey) this.zoom(Math.exp(event.deltaY * this.wheelSpeed));
+    if (this.still || event.ctrlKey || !isNotch(event))
+      this.zoom(Math.exp(event.deltaY * this.wheelSpeed));
     else this.glide.push(event.deltaY, performance.now());
     this.invalidate();
   };

@@ -52,6 +52,7 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
+import { MapZoom } from './mapZoom';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { displaySecurity } from '@/shared/route/security';
@@ -137,6 +138,9 @@ const CONSTELLATION_ZOOM = 9;
 const SYSTEM_ZOOM = 16;
 /** 点星座名、移近一个星系时放大到多少；2D 里已经变成圆 */
 const CLOSE_ZOOM = { '2d': 110, '3d': 38 };
+/** 最近放大到多少：2D 是像素 / 光年，3D 是离焦点多少光年。再近也没有新东西 */
+const MAX_ZOOM = 200;
+const MIN_DISTANCE = 5;
 /** 变成圆以后画面里的星系少了，名称全写 */
 const MAX_LABELS = { dots: 180, discs: 500 };
 const LABEL_FONT: Record<LabelLevel, [style: string, height: number]> = {
@@ -421,8 +425,14 @@ export class StarMap {
   private observer: ResizeObserver;
   private detach: () => void;
   private framed: MapPoint[] = [];
-  /** 3D 里焦点锁在某个星系上：滚轮朝它缩放，不跟着指针跑，直到平移或重新取景 */
+  /** 3D 里焦点锁在某个星系上：双指也朝它缩放，直到平移或重新取景 */
   private locked?: Vector3;
+  private readonly zooming = new MapZoom({
+    room: () => this.room(),
+    apply: (amount) => this.zoomIn(amount),
+    wake: () => this.requestRender(),
+    still: () => !!this.motion?.matches,
+  });
   private flight?: { from: View; to: View; start: number };
   /** 刚换了数据，还没画过：视角直接到位，不用动画 */
   private fresh = true;
@@ -480,8 +490,8 @@ export class StarMap {
       this.requestRender();
     });
     overlay.addEventListener('contextmenu', this.blockMenu);
-    overlay.addEventListener('wheel', this.passWheel, { passive: false });
-    container.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
+    // 名称盖在画布上，也在容器里：指针停在名称上时一样能缩放
+    container.addEventListener('wheel', this.wheel, { capture: true, passive: false });
     container.addEventListener('pointerdown', this.pinch, { capture: true });
     container.addEventListener('keydown', this.keyDown);
     this.motion?.addEventListener?.('change', this.motionChanged);
@@ -530,44 +540,74 @@ export class StarMap {
     this.requestRender();
   };
   private blockMenu = (event: Event) => event.preventDefault();
-  /** 指针停在名称上时，滚轮也能缩放 */
-  private passWheel = (event: WheelEvent) => {
+  /** 自己缩放，不交给 OrbitControls */
+  private wheel = (event: WheelEvent) => {
     event.preventDefault();
-    this.renderer.domElement.dispatchEvent(new WheelEvent(event.type, event));
-  };
-  /** 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧 */
-  private turnWheel = (event: WheelEvent) => {
+    event.stopPropagation();
+    if (!this.controls) return;
     this.finishMoves();
-    if (this.controls) this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
+    this.zooming.wheel(event);
   };
-  /** 触屏双指缩放和按住中键拖动用平常的方向 */
-  private pinch = () => {
-    if (this.controls) this.controls.zoomSpeed = 1;
+  /** 只有触屏双指缩放跟着手指，其他都朝画面中心 */
+  private pinch = (event: PointerEvent) => {
+    this.zooming.stop();
+    if (this.controls) {
+      this.controls.zoomToCursor = event.pointerType === 'touch' && !this.locked;
+    }
   };
+  /** 离两头各还有多远（对数） */
+  private room() {
+    const { controls, ortho } = this;
+    if (!controls) return { nearer: 0, farther: 0 };
+    if (this.mode === '2d') {
+      return {
+        nearer: Math.log(controls.maxZoom / ortho.zoom),
+        farther: Math.log(ortho.zoom / controls.minZoom),
+      };
+    }
+    const distance = this.perspective.position.distanceTo(controls.target);
+    return {
+      nearer: Math.log(distance / controls.minDistance),
+      farther: Math.log(controls.maxDistance / distance),
+    };
+  }
+  /** 朝焦点靠近；负数是远离 */
+  private zoomIn(amount: number) {
+    const { controls, ortho, camera } = this;
+    if (!controls) return;
+    if (this.mode === '2d') {
+      ortho.zoom = Math.min(
+        Math.max(ortho.zoom * Math.exp(amount), controls.minZoom),
+        controls.maxZoom,
+      );
+      ortho.updateProjectionMatrix();
+    } else {
+      const offset = camera.position.clone().sub(controls.target);
+      offset.setLength(Math.max(controls.minDistance, offset.length() * Math.exp(-amount)));
+      camera.position.copy(controls.target).add(offset);
+    }
+    controls.update();
+    this.requestRender();
+  }
   private keyDown = (event: KeyboardEvent) => {
     const { controls } = this;
     const key = controls && mapKey(event);
     if (!key) return;
     event.preventDefault();
     this.finishMoves();
-    const { camera, ortho } = this;
+    if ('zoom' in key) return this.zooming.key(key.zoom);
+    this.zooming.stop();
+    const { camera } = this;
     const offset = camera.position.clone().sub(controls.target);
-    if ('move' in key) {
-      const [x, y] = key.move;
-      if (this.mode === '3d') {
-        const at = new Spherical().setFromVector3(offset);
-        at.theta -= x * KEY_TURN * 0.006;
-        at.phi -= y * KEY_TURN * 0.006;
-        offset.setFromSpherical(at.makeSafe());
-      } else {
-        const step = KEY_PAN / this.pixelsPerLightYear();
-        controls.target.add(new Vector3(x * step, -y * step, 0));
-      }
-    } else if (this.mode === '3d') {
-      offset.setLength(Math.max(controls.minDistance, offset.length() * key.zoom));
+    const [x, y] = key.move;
+    if (this.mode === '3d') {
+      const at = new Spherical().setFromVector3(offset);
+      at.theta -= x * KEY_TURN * 0.006;
+      at.phi -= y * KEY_TURN * 0.006;
+      offset.setFromSpherical(at.makeSafe());
     } else {
-      ortho.zoom = Math.min(Math.max(ortho.zoom / key.zoom, controls.minZoom), controls.maxZoom);
-      ortho.updateProjectionMatrix();
+      const step = KEY_PAN / this.pixelsPerLightYear();
+      controls.target.add(new Vector3(x * step, -y * step, 0));
     }
     camera.position.copy(controls.target).add(offset);
     controls.update();
@@ -1058,16 +1098,15 @@ export class StarMap {
     const { camera } = this;
     camera.up.set(0, 1, 0);
     const controls = new OrbitControls(camera, this.renderer.domElement);
-    controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
     if (this.mode === '2d') {
       controls.enableRotate = false;
       controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
       controls.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN };
       controls.minZoom = zoom * 0.5;
-      controls.maxZoom = 400;
+      controls.maxZoom = MAX_ZOOM;
     } else {
-      controls.minDistance = 2;
+      controls.minDistance = MIN_DISTANCE;
     }
     controls.addEventListener('change', () => {
       // 平移离开了锁定的星系（滚轮和旋转不会移动焦点）
@@ -1085,7 +1124,6 @@ export class StarMap {
 
   private lock(target: Vector3 | undefined) {
     this.locked = this.mode === '3d' ? target : undefined;
-    if (this.controls) this.controls.zoomToCursor = !this.locked;
   }
 
   /** 3D：把焦点移到某个星系上，角度和远近不变 */
@@ -1105,6 +1143,7 @@ export class StarMap {
   private fly(to: View) {
     const { controls } = this;
     if (!controls) return;
+    this.zooming.stop();
     const from: View = {
       target: controls.target.clone(),
       offset: this.camera.position.clone().sub(controls.target),
@@ -1786,6 +1825,7 @@ export class StarMap {
       this.frame = 0;
       this.fresh = false;
       this.stepFlight();
+      this.zooming.step();
       const shifting = this.stepMotion();
       const moving = this.stepPulse() || shifting;
       this.camera.updateMatrixWorld();
@@ -1838,8 +1878,8 @@ export class StarMap {
     this.visibility?.disconnect();
     this.motion?.removeEventListener?.('change', this.motionChanged);
     this.overlay.removeEventListener('contextmenu', this.blockMenu);
-    this.overlay.removeEventListener('wheel', this.passWheel);
-    this.container.removeEventListener('wheel', this.turnWheel, { capture: true });
+    this.container.removeEventListener('wheel', this.wheel, { capture: true });
+    this.zooming.dispose();
     this.container.removeEventListener('keydown', this.keyDown);
     this.container.removeEventListener('pointerdown', this.pinch, { capture: true });
     this.detach();

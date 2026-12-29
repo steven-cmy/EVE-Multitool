@@ -32,6 +32,7 @@ import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD } from '@/shared/orbit/pointer';
 import { canvasFont, whenMapFontsReady } from './mapFont';
+import { MapZoom } from './mapZoom';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
 export interface Stack {
@@ -126,8 +127,18 @@ export class SystemMap {
   private touch = false;
   /** 用户动过视角之后，数据陆续到达时不再自动移动 */
   touched = false;
-  /** 焦点锁在某个实体上：滚轮朝它缩放，不跟着指针跑，直到平移或回到整个星系 */
+  /** 焦点锁在某个实体上：双指也朝它缩放，直到平移或回到整个星系 */
   private locked = false;
+  private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  private readonly zooming = new MapZoom({
+    room: () => ({
+      nearer: Math.log(this.camera.distance / MIN_DISTANCE),
+      farther: Math.log(this.farthest() / this.camera.distance),
+    }),
+    apply: (amount) => this.scaleDistance(Math.exp(-amount)),
+    wake: () => this.requestDraw(),
+    still: () => !!this.motion?.matches,
+  });
   private detach: () => void;
   private observer: ResizeObserver;
 
@@ -244,6 +255,16 @@ export class SystemMap {
     return (this.extent() * focalLength(this.view)) / (half * 0.88);
   }
 
+  /** 刚打开时的远近：整个星系，四周留出星门连线的地方 */
+  private openDistance(): number {
+    return this.fitDistance() * 1.2;
+  }
+
+  /** 最远拉到多远 */
+  private farthest(): number {
+    return this.fitDistance() * 2;
+  }
+
   private get level() {
     return { yaw: 0, pitch: this.mode === '2d' ? Math.PI / 2 : DEFAULT_PITCH };
   }
@@ -259,7 +280,7 @@ export class SystemMap {
   /** 回到刚打开时的取景：整个星系 */
   reset() {
     this.locked = false;
-    this.flyTo({ target: [0, 0, 0], ...this.level, distance: this.fitDistance() });
+    this.flyTo({ target: [0, 0, 0], ...this.level, distance: this.openDistance() });
   }
 
   /** 转回北朝上，俯仰和远近不变 */
@@ -294,7 +315,7 @@ export class SystemMap {
         ...this.camera,
         ...angle,
         target: body.position,
-        distance: this.fitDistance(),
+        distance: this.openDistance(),
       });
       return;
     }
@@ -307,25 +328,30 @@ export class SystemMap {
 
   /** 移动途中又有操作：直接到位，焦点才不会停在半路 */
   private land() {
+    this.zooming.stop();
+    this.finishFlight();
+  }
+
+  private finishFlight() {
     if (this.flight) this.camera = this.flight.to;
     this.flight = undefined;
   }
 
-  zoomBy(factor: number) {
+  /** 朝焦点缩放 */
+  private scaleDistance(factor: number) {
     this.closeStack();
-    this.land();
     this.camera = { ...this.camera, distance: this.limit(this.camera.distance * factor) };
     this.requestDraw();
   }
 
   private limit(value: number): number {
-    return Math.min(Math.max(value, MIN_DISTANCE), this.fitDistance() * 5);
+    return Math.min(Math.max(value, MIN_DISTANCE), this.farthest());
   }
 
   private flyTo(to: Camera) {
     this.closeStack();
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (still || !this.drawn.length) {
+    this.zooming.stop();
+    if (this.motion?.matches || !this.drawn.length) {
       this.flight = undefined;
       this.camera = to;
     } else {
@@ -384,9 +410,9 @@ export class SystemMap {
     };
   }
 
-  /** 以画面上某一点为中心缩放；指着实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
+  /** 双指缩放：以两指中间为中心，那里有实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
   private zoomAt(x: number, y: number, factor: number) {
-    if (this.locked) return this.zoomBy(factor);
+    if (this.locked) return this.scaleDistance(factor);
     this.closeStack();
     this.land();
     const next = this.limit(this.camera.distance * factor);
@@ -490,11 +516,8 @@ export class SystemMap {
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
     this.touched = true;
-    const { x, y } = this.local(event);
-    const lines = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-    // 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧
-    const farther = event.ctrlKey ? lines : -lines;
-    this.zoomAt(x, y, Math.exp(Math.max(-300, Math.min(300, farther)) * 0.0018));
+    this.finishFlight();
+    this.zooming.wheel(event);
   };
 
   private keyDown = (event: KeyboardEvent) => {
@@ -503,9 +526,10 @@ export class SystemMap {
     event.preventDefault();
     this.touched = true;
     this.closeStack();
-    this.land();
-    if ('zoom' in key) this.zoomBy(key.zoom);
-    else if (this.mode === '3d') this.rotate(key.move[0] * KEY_TURN, key.move[1] * KEY_TURN);
+    this.finishFlight();
+    if ('zoom' in key) return this.zooming.key(key.zoom);
+    this.zooming.stop();
+    if (this.mode === '3d') this.rotate(key.move[0] * KEY_TURN, key.move[1] * KEY_TURN);
     else {
       this.locked = false;
       const { target } = this.camera;
@@ -527,7 +551,7 @@ export class SystemMap {
     this.canvas.width = Math.round(this.view.width * ratio);
     this.canvas.height = Math.round(this.view.height * ratio);
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (before.width <= 1) this.camera = { ...this.camera, distance: this.fitDistance() };
+    if (before.width <= 1) this.camera = { ...this.camera, distance: this.openDistance() };
     this.requestDraw();
   }
 
@@ -536,6 +560,7 @@ export class SystemMap {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.stepFlight();
+      this.zooming.step();
       this.draw();
     });
   }
@@ -907,6 +932,7 @@ export class SystemMap {
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
     this.detach();
+    this.zooming.dispose();
     this.container.removeEventListener('keydown', this.keyDown);
     this.canvas.remove();
   }
