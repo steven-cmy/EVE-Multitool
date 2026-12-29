@@ -18,6 +18,7 @@ export function createAssembler(tools: {
   onMissing?: (file: string) => void;
 }): {
   files(model: ModelSource, chosen?: Chosen): Promise<string[]>;
+  effects(model: ModelSource, chosen?: Chosen): Promise<object>;
   build(model: ModelSource, chosen?: Chosen): Promise<{ json: object; data: Uint8Array }>;
   turret(
     model: ModelSource,

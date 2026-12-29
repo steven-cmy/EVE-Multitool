@@ -19,7 +19,9 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  PointLight,
   Points,
+  Quaternion,
   Raycaster,
   Scene,
   type ShaderMaterial,
@@ -71,7 +73,7 @@ import { skyMesh, skyTexture } from './sky';
 import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { Stage } from './stage';
-import { studio } from './studio';
+import { nebulaRoom, studio } from './studio';
 import { makeTexture, missingExtension, textureLookup } from './textures';
 import { type MountedTurret, Turrets } from './turrets';
 import { UnsupportedError } from './unsupported';
@@ -90,7 +92,25 @@ const INTRO_FAR = 1.1;
 const INTRO_PUSH_MS = 3000;
 const INTRO_FADE = 0.4;
 
-/** 主光源在镜头坐标里的方向：左上方 */
+/**
+ * 信息窗口里照亮船的灯：正上方一个白色的太阳，和围着船的四盏灯。位置和范围按船体半径算，
+ * 数字来自客户端的灯光文件和引擎的公开源码。
+ */
+const RIG = {
+  places: [
+    [1.118, 0.6, 0],
+    [-1.118, 0.6, 0],
+    [0, 0.6, 1.118],
+    [0, 0.6, -1.118],
+  ] as [number, number, number][],
+  tilt: new Quaternion(0.218, 0, 0, 0.976),
+  reach: 1.945,
+  // 文件里的 1.3 乘 0.357
+  level: 0.464,
+};
+const OVERHEAD = new Vector3(0, 1, 0);
+
+/** 开着天空盒或在展示场景里时，主光源在镜头坐标里的方向：左上方 */
 const SUN_FROM = new Vector3(-0.6, 1, 1.5);
 
 /** 星云映在船体上的亮度 */
@@ -131,7 +151,7 @@ const THRUST: Record<Flight, Thrust> = {
   warp: { speed: 1.25, idle: 0.4 },
 };
 /** 灯光和特效的几种状态 */
-type EffectStage = Exclude<Flight, 'warp'> | WarpStage;
+type EffectStage = Exclude<Flight, 'warp'> | WarpStage | 'gateOff';
 
 /** 可以开关的部分 */
 export type ScenePart = MarkKind | 'sky';
@@ -183,6 +203,10 @@ export class ModelScene {
   private particles?: Particles;
   private shownEffects: EffectStage = 'still';
   private flight: Flight = 'still';
+  /** 星门启动了没有 */
+  private gate = true;
+  /** 是不是信息窗口的灯光：没开天空盒，也不是展示场景 */
+  private windowed = false;
   private rig?: Rig;
   /** 上一次画的是哪一段 */
   private posed?: Rig['stage'];
@@ -205,11 +229,11 @@ export class ModelScene {
   onSpin?: (radians: number) => void;
   private flash?: { mark: Mark; start: number };
   /** 刚打开时的灯光；第一次画的时候才开始计时 */
-  private intro?: { data: ModelIntro; start?: number; ring: DirectionalLight[] };
-  /** 主光源离平时的位置还差多少角度 */
-  private sunTurn = 0;
-  /** 主光源和环境光平时的亮度 */
-  private level = { sun: 0, room: 0 };
+  private intro?: { data: ModelIntro; start?: number };
+  /** 信息窗口的四盏灯；没有这种灯光的是空的 */
+  private rigLights: PointLight[] = [];
+  /** 主光源、四盏灯和环境光平时的亮度 */
+  private level = { sun: 0, lamps: 0, room: 0 };
   private readonly resize: ResizeObserver;
   private readonly seen: IntersectionObserver;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -251,11 +275,7 @@ export class ModelScene {
     renderer.domElement.addEventListener('webglcontextlost', this.lost);
     host.append(renderer.domElement);
 
-    const pmrem = new PMREMGenerator(renderer);
-    const room = studio();
-    this.environments.studio = pmrem.fromScene(room.scene, 0.02);
-    room.dispose();
-    pmrem.dispose();
+    this.addStudio();
     if (data.recipe.backdrop) {
       this.backdrop = new Backdrop(data.recipe.backdrop, (path) => {
         const image = data.textures.get(path);
@@ -327,15 +347,13 @@ export class ModelScene {
 
   private light(share: number): void {
     this.sun.intensity = this.level.sun * share;
+    for (const lamp of this.rigLights) lamp.intensity = this.level.lamps * share;
     this.scene.environmentIntensity = this.level.room * share;
   }
 
   /** 从全黑开始，一圈灯绕着船边转边亮，镜头慢慢推近 */
   private startIntro(data: ModelIntro): void {
-    const ring = [1, 2, 3].map(() => new DirectionalLight(0xffffff, 0));
-    for (const lamp of ring) this.scene.add(lamp, lamp.target);
-    for (const lamp of ring) lamp.target.position.copy(this.bounds.center);
-    this.intro = { data, ring };
+    this.intro = { data };
     this.renderer.domElement.style.opacity = '0';
     const home = this.homeView();
     const far = home.clone();
@@ -361,24 +379,47 @@ export class ModelScene {
     }
     const sample = (list: number[]) =>
       MathUtils.lerp(list[Math.floor(at)]!, list[Math.floor(at) + 1]!, at % 1);
-    const share = sample(light);
     this.renderer.domElement.style.opacity = String(Math.min(1, seconds / INTRO_FADE));
-    this.light(share);
-    this.sunTurn = sample(turn);
-    // 客户端里是四盏一样的灯；停下来以后只留主光源，其余三盏随着转动变慢淡出
-    const rest = Math.min(1, Math.abs(this.sunTurn));
-    intro.ring.forEach((lamp, i) => {
-      lamp.position.copy(this.sunAt(((i + 1) * Math.PI) / 2));
-      lamp.intensity = this.level.sun * share * rest * 0.5;
-    });
+    this.light(sample(light));
+    this.turnRig(sample(turn));
   }
 
   private endIntro(): void {
-    for (const lamp of this.intro?.ring ?? []) lamp.intensity = 0;
     this.intro = undefined;
-    this.sunTurn = 0;
+    this.turnRig(0);
     this.light(1);
     this.renderer.domElement.style.opacity = '';
+  }
+
+  /** 不开天空盒时的环境和灯光 */
+  private addStudio(): void {
+    const { reflection } = this.data.recipe;
+    const image = reflection && this.data.textures.get(reflection.map);
+    const map = image && skyTexture(image);
+    const room = map ? nebulaRoom(map, reflection!.strength) : studio();
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.environments.studio = pmrem.fromScene(room.scene, map ? 0 : 0.02);
+    room.dispose();
+    map?.dispose();
+    pmrem.dispose();
+    if (!map) return;
+    this.rigLights = RIG.places.map(
+      () => new PointLight(0xffffff, 0, RIG.reach * reflection!.radius, 2),
+    );
+    this.scene.add(...this.rigLights);
+    this.turnRig(0);
+  }
+
+  /** 四盏灯绕着船摆好，离停下来的位置还差 `turn` 弧度 */
+  private turnRig(turn: number): void {
+    const { reflection, intro } = this.data.recipe;
+    this.rigLights.forEach((lamp, i) =>
+      lamp.position
+        .set(...RIG.places[i]!)
+        .applyAxisAngle(OVERHEAD, (intro?.last ?? 0) + turn)
+        .applyQuaternion(RIG.tilt)
+        .multiplyScalar(reflection!.radius),
+    );
   }
 
   view(): SceneView {
@@ -488,7 +529,15 @@ export class ModelScene {
       this.scene.add(this.engines);
     }
     this.addLights(recipe.lights);
-    for (const stage of ['docked', 'still', 'moving', 'toWarp', 'warp', 'toNormal'] as const) {
+    for (const stage of [
+      'docked',
+      'still',
+      'moving',
+      'gateOff',
+      'toWarp',
+      'warp',
+      'toNormal',
+    ] as const) {
       const state = recipe.effects[stage];
       if (!state) continue;
       const group = new EffectGroup(state, data.shapes, lookup, this.time, lamps);
@@ -545,7 +594,7 @@ export class ModelScene {
     this.particles?.update(emitters, at, this.time.value, this.camera, follow);
   }
 
-  /** 主光源跟着镜头，转到哪一面都看得清；船体会挡住自己 */
+  /** 主光源；船体会挡住自己 */
   private addSun(): void {
     const { sun, renderer, bounds } = this;
     renderer.shadowMap.enabled = true;
@@ -566,19 +615,18 @@ export class ModelScene {
     sun.target.position.copy(bounds.center);
   }
 
-  /** 主光源的位置，再绕船转一个角度 */
-  private sunAt(angle: number): Vector3 {
-    return SUN_FROM.clone()
-      .applyQuaternion(this.camera.quaternion)
-      .applyAxisAngle(this.camera.up, this.sunTurn + angle)
-      .setLength(this.bounds.radius * 2)
-      .add(this.bounds.center);
+  /** 主光源的位置：信息窗口里在正上方，别处跟着镜头，转到哪一面都看得清 */
+  private sunAt(): Vector3 {
+    const from = this.windowed
+      ? OVERHEAD.clone()
+      : SUN_FROM.clone().applyQuaternion(this.camera.quaternion);
+    return from.setLength(this.bounds.radius * 2).add(this.bounds.center);
   }
 
   /** 灯或镜头转了才重画阴影 */
   private aimSun(): void {
     const { sun } = this;
-    const at = this.sunAt(0);
+    const at = this.sunAt();
     if (at.distanceToSquared(sun.position) < 1e-6) return;
     sun.position.copy(at);
     this.renderer.shadowMap.needsUpdate = true;
@@ -588,7 +636,8 @@ export class ModelScene {
   private showEffects(): void {
     const stage = this.rig?.stage ?? 'normal';
     const plain = this.flight === 'warp' ? 'moving' : this.flight;
-    this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : plain;
+    const calm = plain === 'still' && !this.gate && this.hasGate ? 'gateOff' : plain;
+    this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : calm;
     for (const [name, { group }] of this.effects) group.visible = name === this.shownEffects;
     this.lamps.use(this.data.recipe.effects[this.shownEffects]!.lights);
   }
@@ -618,6 +667,18 @@ export class ModelScene {
   fly(flight: Flight): void {
     this.flight = flight;
     this.rig?.warp(flight === 'warp', this.time.value, this.still);
+    this.showEffects();
+    this.invalidate();
+  }
+
+  /** 是不是能启动的星门 */
+  get hasGate(): boolean {
+    return this.data.recipe.effects.gateOff !== undefined;
+  }
+
+  /** 启动或关掉星门 */
+  openGate(on: boolean): void {
+    this.gate = on;
     this.showEffects();
     this.invalidate();
   }
@@ -765,8 +826,15 @@ export class ModelScene {
       if (this.stage) this.stage.group.visible = !on;
       const around = on ? 'sky' : this.stage ? 'stage' : 'studio';
       this.scene.environment = this.environments[around]!.texture;
+      const reach = this.data.recipe.reflection?.radius ?? 0;
+      this.windowed = around === 'studio' && this.rigLights.length > 0;
+      this.lamps.uniforms.uStudio.value = this.windowed ? 1 : 0;
       this.level =
-        around !== 'studio' ? { sun: 6, room: SKY_REFLECTION } : { sun: 2.8, room: 0.85 };
+        around !== 'studio'
+          ? { sun: 6, lamps: 0, room: SKY_REFLECTION }
+          : this.windowed
+            ? { sun: Math.PI, lamps: RIG.level * reach * reach, room: 1 }
+            : { sun: 2.8, lamps: 0, room: 0.85 };
       this.light(1);
     } else {
       const group = this.marks.get(part)?.group;

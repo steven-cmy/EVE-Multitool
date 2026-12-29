@@ -91,9 +91,10 @@ varying vec3 vPosedAt;
 uniform sampler2D tNormal;
 uniform sampler2D tLamps, tLampProfiles;
 uniform int uLamps;
+/** 1 是信息窗口里的灯光，见 LampUniforms */
+uniform float uStudio;
 vec3 surfaceFresnel;
 float surfaceRoughness;
-float colorShift = 0.0;
 vec2 sailLean = vec2(0.0);
 vec3 bumped(vec2 rg, vec3 n) {
   vec2 xy = rg * 2.0 - 1.0;
@@ -105,9 +106,23 @@ vec3 bumped(vec2 rg, vec3 n) {
 const SPECULAR = /* glsl */ `
 #include <lights_physical_fragment>
 material.diffuseContribution = diffuseColor.rgb;
-// 变色漆：正对着看是底色，越斜反光色越明显
-float slant = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-material.specularColor = surfaceFresnel * mix(1.0, 0.05 + 1.3 * pow(slant, 4.0), colorShift);
+material.specularColor = surfaceFresnel;
+// 太阳和灯照出的高光读的是这个
+material.specularColorBlended = material.specularColor;
+`;
+
+/** 信息窗口的明暗曲线：先提亮多少，和亮部收得多快。对照 16 张游戏截图定的 */
+const STUDIO_GAIN = 1.3;
+const STUDIO_SHOULDER = 0.55;
+const TONE = /* glsl */ `
+#if defined( TONE_MAPPING )
+if (uStudio > 0.5) {
+  vec3 x = gl_FragColor.rgb * ${STUDIO_GAIN.toFixed(2)};
+  gl_FragColor.rgb = 1.0 - exp(-x * (1.0 + ${STUDIO_SHOULDER.toFixed(2)} * x));
+} else {
+  gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
+}
+#endif
 `;
 
 /**
@@ -176,7 +191,8 @@ const patch = (
       )
       .replace('#include <lights_physical_fragment>', SPECULAR)
       .replace('#include <lights_fragment_begin>', LAMPS)
-      .replace('#include <emissivemap_fragment>', parts.glow ?? '');
+      .replace('#include <emissivemap_fragment>', parts.glow ?? '')
+      .replace('#include <tonemapping_fragment>', TONE);
   };
 };
 
@@ -261,7 +277,8 @@ const HULL_SURFACE = /* glsl */ `
 if (vHeight < uCut) discard;
 #endif
 #ifdef CLIP
-if (texture2D(tMask, vHullUv).r < 0.5) discard;
+// 遮罩里黑的是实心，白的是空的
+if (texture2D(tMask, vHullUv).r >= 0.5) discard;
 #endif
 #ifdef GLASS
 diffuseColor.a = texture2D(tMask, vHullUv).r;
@@ -282,19 +299,12 @@ vec3 kDust = dusts[0] * share.x + dusts[1] * share.y + dusts[2] * share.z + dust
 vec3 paint = pow(texture2D(tAlbedo, vHullUv).rgb, vec3(2.2));
 float dirt = texture2D(tDirt, vHullUv).r * 0.6;
 float rough = texture2D(tRoughness, vHullUv).r;
-// 有的涂装颜色远大于 1（发亮的橙色），逐个通道压回来，保住色相
-float hot = smoothstep(1.0, 3.0, max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)));
+// 有的涂装颜色远大于 1（发亮的橙色）。开着天空盒时逐个通道压回来，保住色相；信息窗口里照原值用
+float hot = smoothstep(1.0, 3.0, max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b))) * (1.0 - uStudio);
 diffuseColor.rgb = mix(mix(kDiffuse, pow(kDiffuse / (1.0 + kDiffuse), vec3(2.2)), hot) * paint, kDust, dirt * (1.0 - hot));
-surfaceFresnel = kFresnel * mix(paint * 3.5 + 0.5, vec3(0.08), hot) * (1.0 - dirt);
-surfaceRoughness = clamp(0.92 - dot(glosses, share) * (1.0 - rough * 0.5), 0.12, 1.0);
-// 底色和反光色的色相差得远的是变色漆
-float chroma = max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)) - min(kDiffuse.r, min(kDiffuse.g, kDiffuse.b));
-colorShift = smoothstep(0.1, 0.25, chroma) * smoothstep(0.25, 0.6, 1.0 - dot(normalize(kDiffuse + 1e-4), normalize(kFresnel + 1e-4)));
-// 按比例压到 1 以内，颜色不变白；变色漆逐个通道截断，红色超出的变成橙色，和游戏里一样
-surfaceFresnel = mix(
-  surfaceFresnel * min(1.0, 0.8 / max(max(surfaceFresnel.r, surfaceFresnel.g), max(surfaceFresnel.b, 1e-4))),
-  min(vec3(0.9), surfaceFresnel),
-  colorShift);
+// 贴图的数值大反而更光滑
+surfaceRoughness = clamp(1.0 - dot(glosses, share) * rough, 0.06, 1.0);
+surfaceFresnel = min(vec3(1.0), kFresnel * (1.0 - dirt));
 #ifdef DETAILED
 float detailed = clamp(dot(uDetailSelector, share), 0.0, 1.0);
 addDetail(tDetail[0], uDetail[0], detailed);

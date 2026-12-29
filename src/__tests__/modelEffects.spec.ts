@@ -187,6 +187,7 @@ describe('刚打开时的灯光', () => {
       0, 1, 1,
     ]);
     expect([intro.turn[0], intro.turn[2 * intro.rate]]).toEqual([-3, 0]);
+    expect(intro.last).toBe(3);
   });
 
   it('没有这组灯光时不播放', () => {

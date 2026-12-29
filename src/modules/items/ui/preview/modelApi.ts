@@ -231,6 +231,8 @@ export interface EffectFlare extends EffectPart {
   /** 朝着镜头才看得见；`shrink` 的转开时变小，其余的变暗 */
   facing?: Vec3;
   shrink?: boolean;
+  /** 往外暗得更快，中心正好是 `color` 的颜色 */
+  soft?: boolean;
 }
 
 interface EffectMeshBase extends EffectPart {
@@ -308,6 +310,29 @@ export interface ParticleEmitter extends EffectPart {
   attractor?: { position: Vec3; strength: number };
 }
 
+/** 星门核心射出的光束：一条条顺着自己 z 轴往外飞的光丝。范围都是 [最小, 最大] */
+export interface EffectBeam extends EffectPart {
+  matrix: number[];
+  /** 每秒几条 */
+  rate: number;
+  /** 活几秒 */
+  life: [number, number];
+  size: [number, number];
+  /** 从多远的地方出来，散在多大的圆盘里 */
+  start: number;
+  radius: number;
+  force: number;
+  drag: number;
+  color: Vec3;
+  /** 长度是速度的多少倍 */
+  stretch: number;
+  /** 两层图案和遮罩 */
+  maps: (string | null)[];
+  scales: [number, number][];
+  /** 图案每秒移动多少 */
+  speeds: [number, number][];
+}
+
 /** 烟和火花共用的贴图，横着排 8 张 */
 export const PARTICLE_ATLAS = 'res:/fisfx/gpuparticles/systematlas.dds';
 
@@ -316,11 +341,13 @@ export interface EffectState {
   flares: EffectFlare[];
   meshes: EffectMesh[];
   emitters: ParticleEmitter[];
+  beams: EffectBeam[];
 }
 
-/** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的位置还差的角度（弧度） */
+/** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的角度 `last` 还差多少（弧度） */
 export interface ModelIntro {
   rate: number;
+  last: number;
   light: number[];
   turn: number[];
 }
@@ -372,6 +399,8 @@ export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {
   docked: EffectState;
   still: EffectState;
   moving: EffectState;
+  /** 星门没启动的样子；没有的不是星门 */
+  gateOff?: EffectState;
   /** 配光曲线：从光束中心到正后方的亮度 */
   profiles: number[][];
 }
@@ -385,6 +414,14 @@ interface BackdropLayer {
 export interface ModelBackdrop {
   logo?: BackdropLayer & { map: string };
   glow?: BackdropLayer;
+}
+
+/** 不开天空盒时映在船体上的星云，和灯光摆多远。见 scripts/model-preview/backdrop.mjs */
+export interface ModelReflection {
+  map: string;
+  strength: number;
+  /** 船体的半径，灯光的位置和范围都按它算 */
+  radius: number;
 }
 
 /** 一个天空盒；没有星域在用的没有名称，只有文件名 `id` */
@@ -440,6 +477,8 @@ export interface ModelRecipe {
   rig?: ModelRig;
   /** 不开星云时的背景；装备用 `stage` */
   backdrop?: ModelBackdrop;
+  /** 装备没有 */
+  reflection?: ModelReflection;
   stage?: ModelStage;
   /** 能装炮台的位置 */
   mounts: TurretMount[];
@@ -609,8 +648,12 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
           ? []
           : item.maps.filter((path) => path !== null),
     ),
+    ...effectStates(recipe).flatMap(({ beams }) =>
+      beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
+    ),
     ...(effectStates(recipe).some((state) => state.emitters.length > 0) ? [PARTICLE_ATLAS] : []),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
+    ...(recipe.reflection ? [recipe.reflection.map] : []),
     ...(recipe.stage
       ? [
           recipe.stage.sky,

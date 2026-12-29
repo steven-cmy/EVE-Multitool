@@ -130,6 +130,12 @@ describe('涂装的图案', () => {
     ]);
   });
 
+  it('同一种船体写了两遍的，用后面那份', () => {
+    const again = { name: 'ship', transformLayer1: { position: [7, 7, 7] } };
+    const doubled = { ...pattern, projections: [...pattern.projections, again] };
+    expect(build({ look, pattern: doubled }).pattern).toMatchObject([{ position: [7, 7, 7] }]);
+  });
+
   it('原版、图案里没有这艘船时不画', () => {
     expect(build({}).pattern).toEqual([]);
     expect(build({ look, pattern: { ...pattern, projections: [] } }).pattern).toEqual([]);

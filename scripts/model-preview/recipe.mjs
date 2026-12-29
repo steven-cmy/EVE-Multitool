@@ -320,7 +320,8 @@ const WRAP = ['repeat', 'clamp', 'border'];
 
 /** 图案：每层一张黑白图，按船体各自的位置投上去，白的地方换成另一种材质。最多两层 */
 function patternOf(hull, faction, materials, look, pattern) {
-  const at = pattern?.projections?.find((entry) => entry.name === hull.name);
+  // 同一种船体可以写两遍，客户端按名字存，后面的盖掉前面的
+  const at = pattern?.projections?.findLast((entry) => entry.name === hull.name);
   if (!at) return [];
   const names = firstFound(patternChoices(faction, look), materials);
   return [

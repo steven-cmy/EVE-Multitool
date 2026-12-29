@@ -41,3 +41,49 @@ export function backdropOf(tree) {
     }),
   };
 }
+
+/** 没有这一层的势力用的：文件里没有写，是我们定的 */
+const PLAIN_REFLECTION = {
+  map: 'res:/dx9/scene/universe/g01_cube_lowdetail.dds',
+  strength: 1.55,
+};
+
+/** 绑在 `target` 的 `attribute` 上的曲线，播完以后的值 */
+function settled(tree, target, attribute) {
+  const is = (value, node) => value === node || (value?._ref ?? value?._id) === node._id;
+  for (const { curves = [], bindings = [] } of tree.curveSets ?? []) {
+    const bound = bindings.find(
+      ({ destinationObject, destinationAttribute }) =>
+        destinationAttribute === attribute &&
+        target._id !== undefined &&
+        is(destinationObject, target),
+    );
+    const { sourceObject } = bound ?? {};
+    const curve = sourceObject?.keys
+      ? sourceObject
+      : curves.find((entry) => entry._id !== undefined && is(sourceObject, entry));
+    const last = curve?.keys?.[curve.keys.length - 1];
+    if (last) return (last.value ?? 0) * (bound.scale ?? 1) + (bound.offset ?? 0);
+  }
+  return undefined;
+}
+
+/** 信息窗口里映在船体上的星云，只反光、不显示。清晰度取低的那张 */
+export function reflectionOf(tree) {
+  const layer = named(tree.objects, 'BackgroundNebula_ReflectionOnly');
+  const meshes = [layer, ...(layer?.objects ?? [])].map((node) => node?.mesh);
+  const effect = meshes
+    .flatMap((mesh) => mesh?.opaqueAreas ?? [])
+    .map((area) => area.effect)
+    .find((entry) => named(entry?.resources, 'ReflectionMap'));
+  const [, name] =
+    /^(.+)\.dds$/i.exec(named(effect?.resources, 'ReflectionMap')?.resourcePath ?? '') ?? [];
+  if (!name) return PLAIN_REFLECTION;
+  const factors = named(effect.parameters, 'ReflectionFactors');
+  const strength =
+    (factors && settled(tree, factors, 'value.x')) ?? valueOf(effect, 'ReflectionFactors')?.[0];
+  return {
+    map: `${name.toLowerCase()}_lowdetail.dds`,
+    strength: Number((strength ?? PLAIN_REFLECTION.strength).toPrecision(5)),
+  };
+}

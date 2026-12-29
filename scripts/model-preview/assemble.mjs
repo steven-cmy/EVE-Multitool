@@ -2,7 +2,7 @@
  * 把一件物品的配方、模型和特效凑成预览要用的一份。不读文件也不联网，资源怎么取由调用的一方给，
  * 所以开发服务器和浏览器都能用。
  */
-import { backdropOf, previewSky } from './backdrop.mjs';
+import { backdropOf, previewSky, reflectionOf } from './backdrop.mjs';
 import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
 import { effectPlaces, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
 import { COMMON, loadedIn, plainArea, stand } from './missiles.mjs';
@@ -27,7 +27,7 @@ import {
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
 /** 没有灯光和特效 */
-const PLAIN = { lights: [], flares: [], meshes: [], emitters: [] };
+const PLAIN = { lights: [], flares: [], meshes: [], emitters: [], beams: [] };
 
 /** 一份数据里提到的贴图和模型 */
 export function filesIn(value, found = new Set()) {
@@ -72,6 +72,15 @@ export function withState(hull, state) {
 export async function findTexture(file, has) {
   for (const path of [file, file.replace(/\.\w+$/, '.dds')]) if (await has(path)) return path;
   return undefined;
+}
+
+/** 模型顶点离原点最远多少；位置排在数据的最前面 */
+function farthest(data, vertices) {
+  const at = new Float32Array(data.buffer, data.byteOffset, vertices * 3);
+  let most = 0;
+  for (let i = 0; i < at.length; i += 3)
+    most = Math.max(most, Math.hypot(...at.subarray(i, i + 3)));
+  return most;
 }
 
 /** 只留最近用过的几份 */
@@ -144,8 +153,10 @@ export function createAssembler({ read, has, onMissing }) {
   /** 去掉模型或贴图不在客户端里的特效，别的照常画 */
   const drawable = async (effects) => {
     for (const state of Object.values(effects)) {
-      const whole = await Promise.all(state.meshes.map(textured));
-      state.meshes = state.meshes.filter((_, i) => whole[i]);
+      for (const list of ['meshes', 'beams']) {
+        const whole = await Promise.all(state[list].map(textured));
+        state[list] = state[list].filter((_, i) => whole[i]);
+      }
       const found = await Promise.all(
         state.meshes.map(({ geometry }) => !geometry || has(geometry)),
       );
@@ -306,6 +317,7 @@ export function createAssembler({ read, has, onMissing }) {
     for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
       part.textures = await existing(part.textures, folder);
     }
+    recipe.reflection = { ...reflectionOf(window), radius: hull.boundingSphere?.[3] };
     const groups = visibleGroups(faction);
     const trees = (
       await Promise.all(
@@ -354,7 +366,23 @@ export function createAssembler({ read, has, onMissing }) {
       .filter((decal) => decal.indices.length > 0);
   }
 
+  const shapeOf = ({ geometry }) =>
+    shapes(geometry, async () => decodeGeometry(await need(geometry)));
+  const rigFor = (model, recipe, own) => (model.warps && recipe.engines ? withWarp(own) : own);
+  /** 同一种船体、同一个势力的特效一样 */
+  const effectKey = (model, recipe, options) =>
+    [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
+  const checked = recent(200);
+
   return {
+    /** 按船自己的动画把特效算一遍，检查用；一样的只算一次 */
+    async effects(model, options) {
+      const { recipe, effects } = await plan(model, options);
+      return checked(effectKey(model, recipe, options), async () =>
+        effects(rigFor(model, recipe, (await shapeOf(recipe)).rig)?.clips),
+      );
+    },
+
     /** 要下载的贴图和模型，不下载它们 */
     async files(model, options) {
       if (model.turret) {
@@ -366,8 +394,8 @@ export function createAssembler({ read, has, onMissing }) {
         return filesIn([geometry, area, await surroundings(model)]);
       }
       const { recipe, backdrop, effects } = await plan(model, options);
-      // 算特效要一两秒；同一种船体、同一个势力的特效用的文件一样，只算一次
-      const key = [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
+      // 算特效要一两秒，用的文件一样的只算一次
+      const key = effectKey(model, recipe, options);
       const more = await effectFiles(key, async () => filesIn(await effects()));
       return [...new Set([...filesIn([recipe, backdrop]), ...more])];
     },
@@ -383,13 +411,10 @@ export function createAssembler({ read, has, onMissing }) {
       }
       const found = await plan(model, options);
       const { recipe, backdrop, mounts, controllers } = found;
-      const {
-        data,
-        info,
-        rig: own,
-      } = await shapes(recipe.geometry, async () => decodeGeometry(await need(recipe.geometry)));
+      const { data, info, rig: own } = await shapeOf(recipe);
       if (found.hulls) await matchDecals(found, await need(recipe.geometry));
-      const rig = model.warps && recipe.engines ? withWarp(own) : own;
+      recipe.reflection.radius ||= farthest(data, info.vertices);
+      const rig = rigFor(model, recipe, own);
       const start = rig && startOf(rig, controllers);
       const effects = await found.effects(rig?.clips);
       // 灯具的配光曲线：路径换成编号

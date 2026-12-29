@@ -153,7 +153,8 @@
         "fire": "Disparando"
       },
       "reload": "Recargar",
-      "doors": "Abrir las puertas del hangar"
+      "doors": "Abrir las puertas del hangar",
+      "gate": "Portal activo"
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",

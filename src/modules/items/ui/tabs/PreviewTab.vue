@@ -119,6 +119,12 @@ const poses = shallowRef<Pose[]>([]);
 const pose = ref<Pose>('normal');
 const hasDoors = ref(false);
 const doorsOpen = ref(false);
+/** 星门能启动和关掉，记在本机 */
+const hasGate = ref(false);
+const openGate = (on: boolean) => {
+  options.gate = on;
+  scene.value?.openGate(on);
+};
 const reloads = ref(false);
 const animated = computed(
   () => flies.value || poses.value.length > 1 || hasDoors.value || reloads.value,
@@ -235,7 +241,7 @@ const load = async (keep = false) => {
     flies.value = false;
     flight.value = options.flight;
     poses.value = [];
-    hasDoors.value = doorsOpen.value = reloads.value = false;
+    hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = false;
     for (const kind of KINDS) looking[kind] = -1;
   }
   const failed = (kind: State, reason: unknown) => {
@@ -289,6 +295,8 @@ const load = async (keep = false) => {
     pose.value = scene.value.posture;
     hasDoors.value = scene.value.hasDoors;
     reloads.value = scene.value.reloads;
+    hasGate.value = scene.value.hasGate;
+    scene.value.openGate(options.gate);
     defaultSky.value = data.recipe.sky;
     defaultImage = data.textures.get(data.recipe.sky);
     // 换涂装的途中可能又换了状态
@@ -527,6 +535,11 @@ onBeforeUnmount(clear);
             data-test="preview-skies"
             @update:value="chooseSky"
           />
+          <div v-if="hasGate" class="preview-row">
+            <n-checkbox :checked="options.gate" data-test="preview-gate" @update:checked="openGate">
+              {{ $t('types.preview.gate') }}
+            </n-checkbox>
+          </div>
         </HudPanel>
         <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
           <fieldset v-if="flies">

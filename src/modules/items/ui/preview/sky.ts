@@ -3,26 +3,42 @@ import {
   BackSide,
   BoxGeometry,
   CompressedCubeTexture,
+  type CompressedPixelFormat,
   type CompressedTexture,
   LinearFilter,
   Mesh,
+  NoColorSpace,
   RGB_BPTC_SIGNED_Format,
+  RGBA_BPTC_Format,
   ShaderMaterial,
+  SRGBColorSpace,
   Vector3,
 } from 'three';
-import type { DdsImage } from './dds';
+import type { BlockFormat, DdsImage } from './dds';
 
 /** 贴图存的是线性亮度，数值很低，显示时统一提亮 */
 export const SKY_EXPOSURE = 3;
 
+/** 绝大多数是 BC6H，存线性亮度；个别是 BC7，存的是 sRGB 值，显卡读的时候换成线性的 */
+const SKY_FORMATS: Partial<
+  Record<BlockFormat, [CompressedPixelFormat, typeof SRGBColorSpace | typeof NoColorSpace]>
+> = {
+  bc6h: [RGB_BPTC_SIGNED_Format, NoColorSpace],
+  bc7: [RGBA_BPTC_Format, SRGBColorSpace],
+};
+
 export function skyTexture(image: DdsImage): CompressedCubeTexture {
   if (!image.faces) throw new Error('the sky is not a cube map');
+  const known = SKY_FORMATS[image.format as BlockFormat];
+  if (!known) throw new Error(`unsupported sky format: ${image.format}`);
+  const [format, colorSpace] = known;
   const faces = image.faces.map((mipmaps) => ({
     mipmaps,
     width: image.width,
     height: image.height,
   })) as unknown as CompressedTexture[];
-  const texture = new CompressedCubeTexture(faces, RGB_BPTC_SIGNED_Format);
+  const texture = new CompressedCubeTexture(faces, format);
+  texture.colorSpace = colorSpace;
   texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
   return texture;

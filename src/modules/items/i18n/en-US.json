@@ -153,7 +153,8 @@
         "fire": "Firing"
       },
       "reload": "Reload",
-      "doors": "Open hangar doors"
+      "doors": "Open hangar doors",
+      "gate": "Gate active"
     },
     "usage": {
       "empty": "Nothing found for this item.",
