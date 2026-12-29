@@ -22,8 +22,8 @@ import {
   WebGLRenderTarget,
 } from 'three';
 
-/** 比这暗的不发光 */
-const THRESHOLD = 0.349;
+/** 比这暗的不发光，按线性的亮度算：受光的浅色船体最亮约 0.8，只让灯和光束泛光 */
+const THRESHOLD = 0.8;
 const STRENGTH = 0.55;
 /** 三层各缩小几倍、糊开多少（最终画面的像素） */
 const LEVELS = [
@@ -59,10 +59,10 @@ export class Bloom {
     /* glsl */ `
 uniform sampler2D tMap;
 void main() {
-  vec3 color = texture2D(tMap, vUv).rgb;
+  vec3 color = pow(texture2D(tMap, vUv).rgb, vec3(2.2));
   float most = max(color.r, max(color.g, color.b));
   float part = clamp((most - ${THRESHOLD}) / ${(1 - THRESHOLD).toFixed(3)}, 0.0, 1.0);
-  gl_FragColor = vec4(pow(color, vec3(2.2)) * part, 1.0);
+  gl_FragColor = vec4(color * part, 1.0);
 }`,
     { tMap: null },
   );

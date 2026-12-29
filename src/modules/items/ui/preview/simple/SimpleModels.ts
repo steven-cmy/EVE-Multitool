@@ -571,7 +571,7 @@ export class SimpleModels {
       const packed = this.pack?.balls[graphicID];
       if (!packed) return body.want('low', (basket) => this.lowBall(graphicID, ball, basket));
       const wanted = sized(ballTextureSize(radius * ratio, this.quality.textures));
-      const texture = body.value ? wanted : BALL_TEXTURE;
+      const texture = body.value ? wanted : FIRST_TEXTURE;
       return body.want(`ball@${texture}`, async (basket) =>
         this.paintBall(await fullBall(packed, ball.pattern), texture, basket),
       );

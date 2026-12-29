@@ -22,8 +22,10 @@ const TEXTURE_STEPS = [
   [500, 1024],
   [150, 512],
 ] as const;
-/** 行星、恒星只有一张贴图，直接用这么大的 */
+/** 没有打包数据时，行星、恒星的贴图用这么大的 */
 export const BALL_TEXTURE = 1024;
+/** 半径不超过这么多实际像素的行星、恒星，256 的贴图和 1024 的看不出区别 */
+const BALL_SMALL = 40;
 
 /**
  * @param pixels 半径，屏幕的实际像素
@@ -38,8 +40,10 @@ export function textureSize(
   return Math.max(FIRST_TEXTURE, Math.min(wanted, MOST_TEXTURE[textures], side));
 }
 
-export const ballTextureSize = (pixels: number, textures: ModelQuality['textures']): number =>
-  textures === 'large' && pixels >= 1000 ? 2048 : BALL_TEXTURE;
+export const ballTextureSize = (pixels: number, textures: ModelQuality['textures']): number => {
+  if (pixels <= BALL_SMALL) return FIRST_TEXTURE;
+  return textures === 'large' && pixels >= 1000 ? 2048 : BALL_TEXTURE;
+};
 
 /** 半径到了这么多像素才有灯光、粒子和动画 */
 export const ALIVE_FROM = 100;

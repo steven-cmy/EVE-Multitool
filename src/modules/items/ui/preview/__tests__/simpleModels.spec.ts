@@ -157,9 +157,20 @@ describe('下载哪些', () => {
     draw(models, 100, { graphicID: 9, ball: { pattern: 3 } });
     await settle();
     expect(draw(models, 100, { graphicID: 9, ball: { pattern: 3 } })).toBe(true);
-    expect(made).toHaveLength(1);
-    expect(made[0]!.size).toBe(1024);
+    expect(made.map(({ size }) => size)).toEqual([256]);
+    await settle();
+    // 先有小的，大过 40 像素再换
+    expect(made.map(({ size }) => size)).toEqual([256, 1024]);
     expect(decode).not.toHaveBeenCalled();
+  });
+
+  it('天体小的时候只要小贴图', async () => {
+    const models = new SimpleModels(() => {}, pack, MEDIUM);
+    for (let i = 0; i < 2; i++) {
+      draw(models, 40, { graphicID: 9, ball: { pattern: 3 } });
+      await settle();
+    }
+    expect(made.map(({ size }) => size)).toEqual([256]);
   });
 
   it.each([

@@ -4,7 +4,7 @@ import type { MapPackIndex } from '../../../../../../scripts/map-models/build.mj
 import { type Ball, ballFile } from '../../../../../../scripts/model-preview/balls.mjs';
 import { source } from '../clientFiles';
 import { packUrl } from './pack';
-import { BALL_TEXTURE, filesFor, type ModelQuality } from './quality';
+import { FIRST_TEXTURE, filesFor, type ModelQuality } from './quality';
 
 /** 哪种模型；`ball` 见 SimplePart */
 export interface Look {
@@ -46,7 +46,7 @@ export async function firstUrls(
   let files: string[] = [];
   if (ball) {
     const full = await fullBall(pack.balls[graphicID]!, ball.pattern);
-    files = ballTextures(full).map((path) => `${path}@${BALL_TEXTURE}`);
+    files = ballTextures(full).map((path) => `${path}@${FIRST_TEXTURE}`);
   } else {
     const look = pack.looks[graphicID]!;
     files = filesFor(quality, look, pack.hulls[look.hull]!, 0, false);
