@@ -2,6 +2,10 @@
 import { nextTick } from 'vue';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+// 每次重新打开都要再读一遍模块，不带上整张地图
+vi.mock('@/modules/agents', () => ({ AGENT_MARKS: [], AGENT_MARK_LOOK: {} }));
+vi.mock('../systemMap', () => ({ NOTE_MARK: 12 }));
+
 beforeEach(() => {
   const store = new Map<string, string>();
   vi.stubGlobal('localStorage', {
