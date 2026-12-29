@@ -46,7 +46,8 @@ export interface Stack {
 }
 
 export interface SystemMapEvents {
-  onPick: (id: number) => void;
+  /** 点在空白处时没有 id */
+  onPick: (id: number | undefined) => void;
   /** 右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
   onMenu: (id: number | undefined, page: { x: number; y: number }) => void;
   /**
@@ -171,7 +172,7 @@ export class SystemMap {
       press: () => this.events.onPress?.(),
       click: (x, y) => {
         const item = this.pick(x, y);
-        if (!item) return;
+        if (!item) return this.events.onPick(undefined);
         // 手指没法悬停：点按展开，再点其中一行
         if (this.touch && item.members.length > 1) this.openStack(item);
         else this.events.onPick(item.body.id);

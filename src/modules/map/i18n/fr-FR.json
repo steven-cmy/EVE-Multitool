@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Carte du système solaire",
-      "pick": "Cliquez sur un objet de la carte ou choisissez-le dans la liste.",
       "kind": {
         "star": "Étoile",
         "effect": "Effet du système",
@@ -458,7 +457,8 @@
         "selected": "Sélection",
         "list": "Objets"
       },
-      "noInfo": "Aucune statistique pour ce système."
+      "noInfo": "Aucune statistique pour ce système.",
+      "moons": "Lunes de {name} ({count})"
     },
     "planets": {
       "title": "Planètes",

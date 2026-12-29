@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "星系内地图",
-      "pick": "在图上点选一个实体，或从列表里选。",
       "kind": {
         "star": "恒星",
         "effect": "星系效应",
@@ -458,7 +457,8 @@
         "selected": "选中",
         "list": "实体"
       },
-      "noInfo": "这个星系没有统计信息。"
+      "noInfo": "这个星系没有统计信息。",
+      "moons": "{name} 的卫星（{count}）"
     },
     "planets": {
       "title": "行星",

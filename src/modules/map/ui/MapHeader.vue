@@ -9,16 +9,12 @@
             v-if="row.area"
             :area="row.area"
             :deep="!!system && !system.flat"
-            :leave="!!inSystemMap"
             @open="(area) => emit('area', area)"
             >{{ row.name }}</AreaLink
           >
-          <router-link
-            v-else-if="inSystemMap && system && row.system"
-            :to="starMapOf(system.id, system.flat)"
-            :title="$t('map.local.showOnMap')"
-            >{{ row.name }}</router-link
-          >
+          <router-link v-else-if="up && row.system" :to="up" :title="$t('map.local.showOnMap')">{{
+            row.name
+          }}</router-link>
           <template v-else>{{ row.name }}</template>
           <SecurityTag v-if="row.security !== undefined" :security="row.security" class="sec" />
         </dd>
@@ -27,12 +23,11 @@
     <template v-if="system">
       <HudButton
         game="destination"
-        :label="$t(inSystemMap ? 'map.actions.to' : 'map.header.destination')"
+        :label="$t('map.header.destination')"
         data-test="set-destination"
         @click="emit('destination', system.id)"
       />
       <HudButton
-        v-if="!inSystemMap"
         game="waypoint"
         :label="$t('map.header.waypoint')"
         data-test="add-waypoint"
@@ -45,11 +40,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { RouteLocationRaw } from 'vue-router';
 import { getImageUrl } from '@/core/images/eis';
 import type { MapSystem } from '@/shared/route/types';
 import type { Universe } from '@/shared/route/universe';
 import type { Sovereignty } from '../domain/activity';
-import { starMapOf } from './starMapLink';
 import AreaLink, { type MapArea } from './AreaLink.vue';
 import HudButton from './HudButton.vue';
 import SecurityTag from './SecurityTag.vue';
@@ -61,8 +56,8 @@ const props = defineProps<{
   /** [星域, 星座] */
   chosen: readonly number[];
   sovereignty?: ReadonlyMap<number, Sovereignty>;
-  /** 在星系内地图里：名称链接到星图；那里没有路线，不能添加路点 */
-  inSystemMap?: boolean;
+  /** 在星系里面时，点星系名去哪里 */
+  up?: RouteLocationRaw;
 }>();
 const emit = defineEmits<{
   area: [area: MapArea];

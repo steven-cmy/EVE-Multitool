@@ -98,11 +98,7 @@
       },
       "map": {
         "title": "Mapa estelar",
-        "desc": "Mapa 2D y 3D con rutas por portales y saltos."
-      },
-      "systemMap": {
-        "title": "Mapa del sistema solar",
-        "desc": "Planetas, portales y estaciones de un sistema, con distancias."
+        "desc": "Mapa 2D y 3D: planifica rutas y saltos, y acércate a un sistema para ver planetas, portales y estaciones."
       },
       "wormhole": {
         "title": "Agujeros de gusano",

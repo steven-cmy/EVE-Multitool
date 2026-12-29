@@ -98,11 +98,7 @@
       },
       "map": {
         "title": "Star map",
-        "desc": "2D and 3D map with gate routes and jump planning."
-      },
-      "systemMap": {
-        "title": "Solar system map",
-        "desc": "Planets, gates and stations in a system, with distances."
+        "desc": "2D and 3D map: plan routes and jumps, zoom into a system to see its planets, stargates and stations."
       },
       "wormhole": {
         "title": "Wormholes",

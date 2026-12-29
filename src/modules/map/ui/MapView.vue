@@ -3,24 +3,60 @@
     v-model:panel="panel"
     v-model:open="sideOpen"
     :title="$t('map.title')"
-    :tabs="PANELS.map((id) => ({ id, label: panelLabel(id) }))"
-    :note="!universe && !failed ? $t('map.loading') : undefined"
+    :name="inside ? insideName : undefined"
+    :tabs="panels.map((id) => ({ id, label: panelLabel(id) }))"
+    :note="note"
     :full="full"
   >
     <template #canvas>
       <div
         ref="container"
         class="canvas"
+        :class="{ away: inside }"
+        :inert="!!inside"
         role="application"
         tabindex="0"
         :aria-label="$t('map.title')"
+        data-test="star-layer"
       >
         <div ref="overlay" class="overlay" />
       </div>
+      <div
+        ref="localBox"
+        class="canvas"
+        :class="{ away: !inside }"
+        :inert="!inside"
+        role="application"
+        tabindex="0"
+        :aria-label="$t('map.local.title')"
+        data-test="local-layer"
+      />
+      <BodyStack
+        v-if="stack"
+        :stack="stack"
+        :reference="referenceBody"
+        :selected="bodyID"
+        @select="local.pickRow"
+        @menu="local.openMenu"
+        @pointerenter="local.keepStack"
+        @pointerleave="local.leaveStack"
+      />
       <MapMenu ref="menu" />
     </template>
     <template #notices>
-      <p v-if="failed" role="alert">{{ $t('map.failed') }}</p>
+      <template v-if="inside">
+        <p v-if="localState === 'failed'" role="alert">
+          {{ $t('map.local.failed') }}
+          <n-button size="tiny" @click="local.retry">{{ $t('map.retry') }}</n-button>
+        </p>
+        <p v-else-if="localState === 'missing'" role="alert">{{ $t('map.local.missing') }}</p>
+        <p v-else-if="localData?.failed && !localData.loading" role="alert">
+          {{ $t('map.local.incomplete', { count: localData.failed }) }}
+          <n-button size="tiny" @click="local.retry">{{ $t('map.retry') }}</n-button>
+        </p>
+        <ModelDownloads />
+      </template>
+      <p v-else-if="failed" role="alert">{{ $t('map.failed') }}</p>
       <p v-if="sharedError" role="alert" data-test="shared-error">
         {{ $t(`map.share.error.${sharedError}`) }}
       </p>
@@ -105,10 +141,12 @@
     </template>
     <template v-if="universe" #top>
       <MapHeader
+        v-if="!inside || systems.has(inside)"
         :universe="universe"
         :system="systems.get(selected ?? 0)"
         :chosen="chosen"
         :sovereignty="sourceValues.sovereignty"
+        :up="inside ? starMapOf(inside, systems.get(inside)?.flat) : undefined"
         @area="openArea"
         @destination="setDestination"
         @waypoint="appendStop"
@@ -117,19 +155,36 @@
         v-model:open="searchOpen"
         :systems="systems"
         :landmarks="landmarks"
-        @system="(id) => select(id, true)"
+        @system="goTo"
         @landmark="(id) => openLandmark(id, true)"
       />
     </template>
-    <template v-if="universe" #corner>
+    <template #corner>
       <MapLegend
+        v-if="universe"
         :entries="legend ?? []"
         :scale="typeof coloring.legend === 'function' && !coloring.list"
         :camps="campLegend"
         :notes="mergeNotes"
       />
+      <template v-if="inside">
+        <BodyOptions
+          v-if="optionsOpen"
+          v-model:hidden="hiddenKinds"
+          v-model:labels="bodyLabels"
+          :kinds="bodyKinds"
+        />
+        <HudButton
+          game="more"
+          :size="16"
+          :label="$t('map.local.options')"
+          :expanded="optionsOpen"
+          data-test="map-more"
+          @click="optionsOpen = !optionsOpen"
+        />
+      </template>
       <LayoutPanel
-        v-if="moreOpen"
+        v-if="universe && !inside && moreOpen"
         :level="groupLevel"
         v-model:bridges="bridges.settings.show"
         :names="labelSettings"
@@ -137,10 +192,16 @@
         :chosen="chosen.length > 0"
         :security="coloring.id === 'security'"
       />
-      <MapLayoutBar v-model:level="groupLevel" v-model:open="layoutOpen" v-model:more="moreOpen" />
+      <MapLayoutBar
+        v-if="universe && !inside"
+        v-model:level="groupLevel"
+        v-model:open="layoutOpen"
+        v-model:more="moreOpen"
+      />
     </template>
-    <template v-if="universe" #bottom>
+    <template #bottom>
       <MapModeBar
+        v-if="universe"
         v-model:open="modeOpen"
         :coloring="coloring.id"
         :variant="variant"
@@ -199,24 +260,52 @@
         </template>
       </MapModeBar>
       <MapViewBar
-        v-model:mode="mode"
+        v-if="universe || inside"
+        v-model:mode="chosenMode"
         v-model:full="full"
         :turn="turn"
-        @go="(id) => select(id, true)"
-        @recenter="recenter"
-        @north="map?.faceNorth()"
+        :here-label="inside ? $t('map.local.here') : undefined"
+        :selected-label="inside ? $t('map.local.zoomSelected') : undefined"
+        @go="goHere"
+        @recenter="inside ? local.recenter() : recenter()"
+        @north="inside ? local.north() : map?.faceNorth()"
       />
     </template>
-    <template v-if="universe && graph" #default>
+    <template v-if="panel === 'selected' && inside" #default>
+      <BodyPanel
+        v-if="selectedBody"
+        :body="selectedBody"
+        :bodies="bodiesByID"
+        :reference="referenceBody"
+        :is-reference="bodyID === referenceID"
+        :system-id="inside"
+        :lang="lang"
+        @select="(id) => local.select(id, true)"
+        @reference="(id) => (referenceID = id)"
+      />
+    </template>
+    <template v-else-if="panel === 'list' && inside" #default>
+      <BodyList
+        v-model:opened="openedPlanets"
+        :bodies="listedBodies"
+        :reference="referenceBody"
+        :selected="bodyID"
+        @select="(id) => local.select(id, true)"
+      />
+      <p class="muted">{{ $t('map.local.notShown') }}</p>
+      <p class="muted">{{ $t(mode === '2d' ? 'map.local.hint2d' : 'map.local.hint3d') }}</p>
+    </template>
+    <template v-else-if="universe && graph" #default>
       <template v-if="panel === 'system'">
-        <LandmarkPanel v-if="landmark" :landmark="landmark" :flat="mode === '2d'" />
+        <p v-if="inside && !systems.has(inside)" class="muted">{{ $t('map.local.noInfo') }}</p>
+        <LandmarkPanel v-else-if="landmark" :landmark="landmark" :flat="mode === '2d'" />
         <AreaPanel
           v-else-if="area"
           :area="area"
           :universe="universe"
           :lang="lang"
           @area="openArea"
-          @select="(id) => select(id, true)"
+          @select="goTo"
         />
         <SystemPanel
           v-else-if="selected"
@@ -225,11 +314,12 @@
           :graph="graph"
           :system-id="selected"
           :lang="lang"
-          :mode="detailMode"
+          :in-system-map="!!inside"
+          :mode="inside ? undefined : detailMode"
           :sovereignty="sourceValues.sovereignty"
           :kills="sourceValues.kills"
-          :period="extraHours[0] ?? period"
-          :heat="extraHours[0] ? extraHeat[extraHours[0]] : heat"
+          :period="inside ? 24 : (extraHours[0] ?? period)"
+          :heat="inside ? dayHeat : extraHours[0] ? extraHeat[extraHours[0]] : heat"
           :jumps="sourceValues.jumps"
           :sources="sourceValues"
           :insurgency="insurgency.systems.value"
@@ -237,7 +327,7 @@
           :entity="coloringID === 'entity' ? entity?.systems : undefined"
           :mine="mineTotals"
           :mark="marks[selected]"
-          @select="(id) => select(id, true)"
+          @select="goTo"
           @from="planFrom"
           @via="planVia"
           @to="planTo"
@@ -259,7 +349,7 @@
             :bubbles="selected ? undefined : bubbleSystems"
             :universe="universe"
             :within="chosenSystems"
-            @select="(id) => select(id, true)"
+            @select="goTo"
           />
         </section>
       </template>
@@ -273,7 +363,7 @@
         :bridges="sharedBridges"
         @accept="importShared"
         @dismiss="dismissShared"
-        @select="(id) => select(id, true)"
+        @select="goTo"
       />
       <NavPanel
         v-else-if="panel === 'route' && nav.active.value"
@@ -282,7 +372,7 @@
         :camps="gateCamps"
         :bubbles="bubbleSystems"
         :lang="lang"
-        @select="(id) => select(id, true)"
+        @select="goTo"
       />
       <RoutePanel
         v-else-if="panel === 'route'"
@@ -295,7 +385,7 @@
         :share-link="shareLink"
         :kills="sourceValues.kills"
         @mode="(value) => (routeMode = value)"
-        @select="(id) => select(id, true)"
+        @select="goTo"
         @hand-back="handBack"
       >
         <template #stops>
@@ -308,7 +398,7 @@
             :graph="plan.graph.value ?? graph"
             :mode="routeMode"
             :avoid="avoid"
-            @select="(id) => select(id, true)"
+            @select="goTo"
           />
         </template>
       </RoutePanel>
@@ -316,20 +406,20 @@
         v-else-if="panel === 'bridges'"
         :state="bridges"
         :universe="universe"
-        @select="(id) => select(id, true)"
+        @select="goTo"
       />
       <MinePanel
         v-else-if="panel === 'mine'"
         :holdings="holdings"
         :variant="mineKind"
         :universe="universe"
-        @select="(id) => select(id, true)"
+        @select="goTo"
       />
       <template v-else>
         <p v-if="!markList.length" class="muted">{{ $t('map.marks.empty') }}</p>
         <ul v-else class="marks">
           <li v-for="row in markList" :key="row.system.id">
-            <button type="button" @click="select(row.system.id, true)">
+            <button type="button" @click="goTo(row.system.id)">
               {{ row.system.name }}
             </button>
             <span class="muted">{{ row.note }}</span>
@@ -442,7 +532,13 @@ import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
 import { StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
-import { mapMemory, useMapMemory } from './mapMemory';
+import { starMapOf } from './starMapLink';
+import { ModelDownloads } from '@/modules/items';
+import BodyList from './BodyList.vue';
+import BodyOptions from './BodyOptions.vue';
+import BodyPanel from './BodyPanel.vue';
+import BodyStack from './BodyStack.vue';
+import HudButton from './HudButton.vue';
 import MapHeader from './MapHeader.vue';
 import MapLayoutBar from './MapLayoutBar.vue';
 import MapLegend from './MapLegend.vue';
@@ -459,6 +555,8 @@ import { useFullView } from './useFullView';
 import { useGateCamps } from './useGateCamps';
 import { splitNull } from './splitNull';
 import { useInsurgency } from './useInsurgency';
+import { useLocalMap } from './useLocalMap';
+import { useMapAddress, type MapTarget } from './useMapAddress';
 import { useHeatOptions } from './useHeatOptions';
 import { useHoldings } from './useHoldings';
 import { useNavigation } from './useNavigation';
@@ -508,10 +606,7 @@ const parseEntity = (value: string): EntityRef | undefined => {
     : undefined;
 };
 
-// 从星系内地图用导航栏回来时地址是空的，接着离开时的样子
-const last = mapMemory.star;
-const resumed = mapMemory.crossed && !Object.keys(current.query).length ? last : undefined;
-const opening = resumed?.query ?? current.query;
+const opening = current.query;
 const query = (key: string) => {
   const value = opening[key];
   return typeof value === 'string' ? value : '';
@@ -523,7 +618,26 @@ const numbers = (value: string) =>
     .filter((n) => n > 0);
 
 // 选择写进地址栏：授权跳转回来、分享链接时都还在
-const mode = ref<MapMode>(query('view') === '3d' ? '3d' : '2d');
+/** 进出星系时不变 */
+const VIEW_KEY = 'map.view';
+const mode = ref<MapMode>(
+  (['2d', '3d'] as const).find((view) => view === query('view')) ??
+    (localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'),
+);
+/** 用户点按钮换的才记在本机 */
+const chosenMode = computed({
+  get: () => mode.value,
+  set: (value: MapMode) => {
+    mode.value = value;
+    try {
+      localStorage.setItem(VIEW_KEY, value);
+    } catch {
+      // 存不下时下次从 2D 开始
+    }
+  },
+});
+/** 在哪个星系里面；没有时是星图。在里面时 selected 就是它 */
+const inside = ref<number | undefined>(Number(current.params.inside) || undefined);
 /** 图上每个点是一个星系，还是整个星座、星域 */
 const groupLevel = ref<GroupLevel>(GROUP_LEVELS.find((id) => id === query('group')) ?? 'system');
 const holdings = useHoldings();
@@ -541,7 +655,7 @@ const coloringID = ref(
       ? 'camps'
       : 'security',
 );
-const selected = ref<number | undefined>(Number(query('system')) || undefined);
+const selected = ref<number | undefined>(inside.value ?? (Number(query('system')) || undefined));
 /** 选中的地标；星系、地标、星域或星座只留一个 */
 const landmarkID = ref<number | undefined>(
   selected.value ? undefined : Number(query('landmark')) || undefined,
@@ -554,7 +668,7 @@ const area = shallowRef<MapArea | undefined>(
     .find(({ id }) => id > 0 && !selected.value && !landmarkID.value),
 );
 /** 右侧的标签；别的工具用 tab=route 打开路线 */
-const PANELS = ['system', 'route', 'bridges', 'mine', 'marks'] as const;
+const PANELS = ['system', 'selected', 'list', 'route', 'bridges', 'mine', 'marks'] as const;
 type PanelID = (typeof PANELS)[number];
 /** 旧链接里跳跃是单独一页：没写每段走法的，全程都跳 */
 const oldJump = query('tab') === 'jump' || query('path') === 'jump';
@@ -570,7 +684,7 @@ const panel = ref<PanelID>(
 );
 /** 手机上面板在图下面，平时只留标签 */
 const narrow = window.matchMedia?.('(max-width: 900px)').matches;
-const sideOpen = ref(mapMemory.side ?? (!narrow || panel.value !== 'system'));
+const sideOpen = ref(!narrow || !['system', 'selected', 'list'].includes(panel.value));
 const show = (id: PanelID) => {
   panel.value = id;
   sideOpen.value = true;
@@ -700,8 +814,10 @@ const nav = useNavigation({
   resume: !shared && !query('key'),
 });
 if (nav.active.value) show('route');
-const panelLabel = (id: PanelID) =>
-  i18n.t(id === 'route' && nav.active.value ? 'map.nav.active' : `map.tabs.${id}`);
+const panelLabel = (id: PanelID) => {
+  if (id === 'selected' || id === 'list') return i18n.t(`map.local.tabs.${id}`);
+  return i18n.t(id === 'route' && nav.active.value ? 'map.nav.active' : `map.tabs.${id}`);
+};
 /** 导航时图上画的路线：走过的变暗，下一段变亮 */
 const navPath = computed(() => {
   const now = nav.state.value;
@@ -794,36 +910,24 @@ const planState = [
   plan.kinds,
   plan.legs,
 ];
-watch(
-  [
-    ...urlState,
-    ...planState,
-    landmarkID,
-    area,
-    groupLevel,
-    preview,
-    period,
-    playersOnly,
-    variantQuery,
-    entityRef,
-    entityDays,
-  ],
-  () => writeQuery(),
-);
-/** 把现在的样子写进地址栏 */
-const writeQuery = () => {
+/** 按现在的样子，地址里该写什么 */
+const queryNow = () => {
   // 还没导入时，地址栏留着分享链接
-  if (preview.value) return;
+  if (preview.value) return opening;
   const next: Record<string, string> = {};
   const put = (key: string, value: unknown) => {
     if (value !== undefined && value !== null && value !== '') next[key] = String(value);
   };
-  put('view', mode.value === '3d' ? '3d' : undefined);
+  put('view', mode.value);
   put('group', groupLevel.value === 'system' ? undefined : groupLevel.value);
-  put('system', selected.value);
+  if (inside.value) {
+    put('select', local.selected.value);
+    put('ref', local.reference.value);
+  } else put('system', selected.value);
   put('landmark', landmarkID.value);
   if (area.value) put(area.value.kind, area.value.id);
-  put('tab', panel.value === 'system' ? undefined : panel.value);
+  // 有选中的实体时，打开链接就看它
+  put('tab', ['system', 'selected'].includes(panel.value) ? undefined : panel.value);
   put('legs', kindsText(plan.kinds.value));
   put('from', from.value);
   put('to', to.value);
@@ -849,7 +953,7 @@ const writeQuery = () => {
   Object.assign(next, modeNow());
   put('use', user.use);
   put('key', user.key);
-  router.replace({ query: next }).catch(() => undefined);
+  return next;
 };
 
 const systems = computed<ReadonlyMap<number, MapSystem>>(
@@ -1077,6 +1181,7 @@ const stopEvents = {
 const modeOpen = ref(false);
 const layoutOpen = ref(false);
 const moreOpen = ref(false);
+const optionsOpen = ref(false);
 /** 视角转了多少度，罗盘用 */
 const turn = ref(0);
 const tunable = computed(() => ['camps', 'entity', 'kills'].includes(coloring.value.id));
@@ -1114,6 +1219,7 @@ const setMark = (id: number, mark: SystemMark | undefined) => {
 const container = ref<HTMLElement>();
 const overlay = ref<HTMLElement>();
 let map: StarMap | undefined;
+const localBox = ref<HTMLElement>();
 
 /** 3D 用真实坐标（游戏里的 y 朝上），2D 用星图布局 */
 const pointOf = (system: MapSystem): MapPoint | undefined => {
@@ -1406,6 +1512,7 @@ const drawLandmarks = () => {
   map?.setPinnedLandmark(landmarkID.value);
 };
 const openLandmark = async (id: number, focus = false) => {
+  leave();
   selected.value = area.value = undefined;
   landmarkID.value = id;
   if (!focus) return;
@@ -1431,6 +1538,7 @@ const selectArea = (next: MapArea) => {
 };
 /** 从链接打开：选中，移过去，看它的信息 */
 const openArea = (next: MapArea) => {
+  leave();
   selectArea(next);
   show('system');
   frameArea();
@@ -1539,6 +1647,7 @@ const rebuild = (reframe: boolean) => {
   if (!map || !world || !graph.value) return;
   const points = places.value;
   if (reframe) {
+    onMode = mode.value;
     map.setData(
       mode.value,
       points,
@@ -1565,7 +1674,11 @@ const rebuild = (reframe: boolean) => {
 };
 /** 合并方式或展开的部分变了：换图上的点，视角不变 */
 let onMap: unknown;
+/** 图上现在是哪种模式的位置 */
+let onMode: MapMode | undefined;
 const redraw = () => {
+  // 在星系里面换了 2D、3D：回来时再按新的模式重画
+  if (onMode !== mode.value) return;
   onMap = drawn.value;
   map?.setNodes(drawn.value.nodes, drawn.value.edges, linkKind, drawn.value.nodeOf);
   drawLabels();
@@ -1580,6 +1693,38 @@ const select = (id: number, focus = false) => {
   selected.value = id;
   area.value = undefined;
   if (focus) map?.focus(id);
+};
+
+// ---------- 星系里面 ----------
+/** 进到一个星系里面，可以选中其中一个实体 */
+const enter = (id: number, body?: number, from?: number) => {
+  local.prepare(body, from);
+  select(id);
+  inside.value = id;
+};
+/** 虫洞在二维布局里没有位置，要看它就换成 3D；不记在本机 */
+const needDepth = (id: number) => {
+  const system = systems.value.get(id);
+  if (system && !system.flat) mode.value = '3d';
+};
+/** 回到星图，选中的星系不变 */
+const leave = () => {
+  if (!inside.value) return;
+  needDepth(inside.value);
+  inside.value = undefined;
+  local.prepare();
+};
+/** 去看一个星系：在星图里移过去，在星系里面时换到那个里面；就是现在这个时重置视角 */
+const goTo = (id: number) => {
+  if (!inside.value) select(id, true);
+  else if (id === inside.value) local.reset();
+  else enter(id);
+};
+/** 角色所在的星系；在里面看、又停靠在空间站时选中它 */
+const goHere = (id: number, station?: number) => {
+  if (!inside.value || !station) goTo(id);
+  else if (id === inside.value) local.select(station, true);
+  else enter(id, station);
 };
 /** 点了合并后的点：选中整个星座或星域，展开它 */
 const selectGroup = (id: number) => {
@@ -1630,8 +1775,8 @@ const planAvoid = (id: number) => (avoid.value = [...new Set([...avoid.value, id
 const menu = ref<InstanceType<typeof MapMenu>>();
 /** Esc 一次关一个 */
 const full = useFullView(() => {
-  if (menu.value?.close()) return true;
-  const open = [searchOpen, modeOpen, moreOpen].find((state) => state.value);
+  if (menu.value?.close() || local.closeStack()) return true;
+  const open = [searchOpen, modeOpen, moreOpen, optionsOpen].find((state) => state.value);
   if (open) open.value = false;
   return !!open;
 });
@@ -1687,7 +1832,7 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
     );
     add(t('map.menu.copyName'), () => void copyText(nameOf(id)));
     items.push('line');
-    add(t('map.detail.openSystemMap'), () => router.push({ name: 'system-map', params: { id } }));
+    add(t('map.detail.openSystemMap'), () => enter(id));
     if (!known) {
       add(t('map.detail.openWormhole'), () =>
         router.push({ name: 'wormhole-system', params: { system: id } }),
@@ -1805,8 +1950,25 @@ const DETAIL_SOURCES: Partial<Record<ModeGroupID, SourceKey[]>> = {
   conflict: ['incursions'],
   sovereignty: ['sovCampaigns', 'skyhooks'],
 };
-const loadDetail = () => {
+/** 在星系里面时各组全写 */
+const LOCAL_SOURCES: SourceKey[] = [
+  'kills',
+  'jumps',
+  'sovereignty',
+  'incursions',
+  'factionWarfare',
+  'sovCampaigns',
+  'industry',
+];
+/** 在星系里面时固定写近 24 小时；没有后端时取不到，写成没有数据 */
+const dayHeat = shallowRef<Heat>();
+const loadDetail = async () => {
   if (!selected.value) return;
+  if (inside.value) {
+    void ensureSources(LOCAL_SOURCES);
+    dayHeat.value = await loadKillHeat(24).catch(() => undefined);
+    return;
+  }
   void ensureSources(['sovereignty', ...(DETAIL_SOURCES[modeGroup.value] ?? [])]);
   if (modeGroup.value === 'statistics') void loadHeat();
 };
@@ -1820,6 +1982,7 @@ watch(universe, (world) => {
   dismissShared();
 });
 watch(mode, () => {
+  if (inside.value) return;
   // 换 2D / 3D 时选中的星系或地标留在画面中间，远近不变
   const zoom = map?.zoom;
   map?.keepPlaces();
@@ -1861,7 +2024,7 @@ watch(
 );
 watch(campMarks, paintCamps);
 watch(bridges.settings, paintBridges);
-watch([selected, modeGroup], loadDetail);
+watch([selected, modeGroup, inside], loadDetail);
 watch(period, async () => {
   heat.value = undefined;
   heatFailed.value = false;
@@ -1880,35 +2043,122 @@ const load = async () => {
 watch(lang, load);
 watch([lang, uiLang], fetchLandmarks);
 
-/** 从星系内地图回来，2D / 3D 也没变 */
-const viewKept = () => mapMemory.crossed && last?.mode === mode.value;
-/** 恢复离开时的视角；选中的也没变时返回 true */
-const restoreView = () => {
-  if (!last || !viewKept()) return false;
-  map?.setView(last.view);
-  return (
-    last.system === selected.value &&
-    last.landmark === landmarkID.value &&
-    last.area?.kind === area.value?.kind &&
-    last.area?.id === area.value?.id
-  );
-};
-useMapMemory(() => {
-  mapMemory.side = sideOpen.value;
-  const view = map?.view;
-  if (!view) return;
-  mapMemory.star = {
-    query: router.currentRoute.value.query,
-    mode: mode.value,
-    view,
-    system: selected.value,
-    landmark: landmarkID.value,
-    area: area.value,
-  };
+// ---------- 进出和地址 ----------
+const local = useLocalMap({
+  inside,
+  mode,
+  lang,
+  container: localBox,
+  onSelect: () => (panel.value = 'selected'),
+  onDetail: () => (sideOpen.value = true),
+  enter,
+  leave: (id) => {
+    leave();
+    select(id, true);
+  },
+  openMenu: (page, title, items) => void menu.value?.open(page, title, items),
+  onPress: () => {
+    menu.value?.close();
+    modeOpen.value = false;
+  },
+  onTurn: (degrees) => inside.value && (turn.value = degrees),
+});
+const {
+  data: localData,
+  state: localState,
+  byID: bodiesByID,
+  kinds: bodyKinds,
+  selected: bodyID,
+  reference: referenceID,
+  selectedBody,
+  referenceBody,
+  hidden: hiddenKinds,
+  labels: bodyLabels,
+  opened: openedPlanets,
+  listed: listedBodies,
+  stack,
+} = local;
+const number = (key: string) => Number(query(key)) || undefined;
+if (inside.value) local.prepare(number('select'), number('ref'));
+const insideName = computed(
+  () => systems.value.get(inside.value ?? 0)?.name ?? local.systemName.value,
+);
+const note = computed(() => {
+  if (inside.value)
+    return localData.value?.loading || localState.value === 'loading'
+      ? i18n.t('map.local.loading')
+      : undefined;
+  return !universe.value && !failed.value ? i18n.t('map.loading') : undefined;
 });
 
-onMounted(async () => {
-  if (resumed) writeQuery();
+/** “实体”只在星系里面有，“选中”还要真的选中了一个 */
+const panels = computed(() =>
+  PANELS.filter((id) => {
+    if (id === 'selected') return !!inside.value && !!selectedBody.value;
+    return id !== 'list' || !!inside.value;
+  }),
+);
+watch(
+  () => selectedBody.value?.id,
+  (id) => id && panel.value === 'system' && (panel.value = 'selected'),
+);
+watch([panels, panel], () => panels.value.includes(panel.value) || (panel.value = 'system'));
+
+/** 点了链接、后退、前进：只换层级和选中的，着色、路线、2D / 3D 不变 */
+const openAddress = (target: MapTarget) => {
+  if (target.inside) {
+    if (target.inside !== inside.value) enter(target.inside, target.select, target.ref);
+    else {
+      local.reference.value = target.ref;
+      if (target.select && target.select !== local.selected.value)
+        local.select(target.select, true);
+      else local.selected.value = target.select;
+    }
+    return;
+  }
+  const crossed = !!inside.value;
+  leave();
+  if (target.empty) return;
+  if (target.system) {
+    needDepth(target.system);
+    if (crossed || target.system !== selected.value) select(target.system, true);
+  } else if (target.landmark) void openLandmark(target.landmark, true);
+  else {
+    const kind = (['constellation', 'region'] as const).find((key) => target[key]);
+    if (kind) {
+      selectArea({ kind, id: target[kind]! });
+      frameArea();
+    } else selected.value = landmarkID.value = area.value = undefined;
+  }
+};
+const address = useMapAddress({
+  now: () => ({ inside: inside.value, query: queryNow() }),
+  open: openAddress,
+});
+
+watch(
+  [
+    ...urlState,
+    ...planState,
+    landmarkID,
+    area,
+    groupLevel,
+    preview,
+    period,
+    playersOnly,
+    variantQuery,
+    entityRef,
+    entityDays,
+    inside,
+    () => local.selected.value,
+    () => local.reference.value,
+  ],
+  () => address.write(),
+);
+
+/** 星图在第一次要看的时候才建；直接打开星系里面时先不建 */
+const startStar = async () => {
+  if (map || failed.value) return;
   try {
     map = new StarMap(container.value!, overlay.value!, {
       onPick: pick,
@@ -1919,28 +2169,44 @@ onMounted(async () => {
         menu.value?.close();
         modeOpen.value = false;
       },
-      onTurn: (degrees) => (turn.value = degrees),
+      onTurn: (degrees) => inside.value || (turn.value = degrees),
     });
   } catch {
     failed.value = true;
     return;
   }
-  await load();
+  await loading;
   rebuild(!map.view);
-  const same = restoreView();
-  void ensureExtraHeat();
-  if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
-  if (!same) {
-    if (area.value) frameArea();
-    // 从星系内地图回来，但换了星系：远近和角度不变
-    else if (selected.value) map.focus(selected.value, { zoom: viewKept() ? map.zoom : undefined });
-  }
-  void fetchLandmarks().then(() => {
-    if (landmarkID.value && !area.value && !same) map?.focusLandmark(landmarkID.value);
-  });
+  aim();
+  void landmarksReady.then(() => landmarkID.value && aim());
   await loadNeeded(coloring.value.needs);
   paint();
-  loadDetail();
+};
+/** 视角对准选中的 */
+const aim = () => {
+  if (area.value) frameArea();
+  else if (selected.value) map?.focus(selected.value);
+  else if (landmarkID.value) map?.focusLandmark(landmarkID.value);
+};
+/** 从星系里面回来 */
+const showStar = async () => {
+  if (!map) return startStar();
+  if (onMode !== mode.value) rebuild(true);
+  aim();
+};
+watch(inside, (id) => id || void showStar());
+
+let loading: Promise<void> | undefined;
+let landmarksReady: Promise<void> = Promise.resolve();
+onMounted(() => {
+  address.write();
+  loading = load();
+  landmarksReady = fetchLandmarks();
+  void ensureExtraHeat();
+  if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
+  void loadDetail();
+  if (inside.value) void loadNeeded(coloring.value.needs);
+  else void startStar();
 });
 onBeforeUnmount(() => map?.dispose());
 </script>
@@ -2030,6 +2296,9 @@ onBeforeUnmount(() => map?.dispose());
   border: 0;
   color: inherit;
   cursor: pointer;
+}
+.away {
+  visibility: hidden;
 }
 .muted {
   color: var(--muted);

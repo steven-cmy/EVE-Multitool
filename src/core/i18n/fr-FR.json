@@ -98,11 +98,7 @@
       },
       "map": {
         "title": "Carte stellaire",
-        "desc": "Carte 2D et 3D, itinéraires par portails et sauts."
-      },
-      "systemMap": {
-        "title": "Carte du système solaire",
-        "desc": "Planètes, portails et stations d’un système, avec distances."
+        "desc": "Carte 2D et 3D : planifiez itinéraires et sauts, zoomez dans un système pour voir planètes, portails et stations."
       },
       "wormhole": {
         "title": "Trous de ver",

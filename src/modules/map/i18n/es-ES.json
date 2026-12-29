@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Mapa del sistema solar",
-      "pick": "Haz clic en un objeto del mapa o elígelo en la lista.",
       "kind": {
         "star": "Estrella",
         "effect": "Efecto del sistema",
@@ -458,7 +457,8 @@
         "selected": "Selección",
         "list": "Objetos"
       },
-      "noInfo": "No hay estadísticas de este sistema."
+      "noInfo": "No hay estadísticas de este sistema.",
+      "moons": "Lunas de {name} ({count})"
     },
     "planets": {
       "title": "Planetas",

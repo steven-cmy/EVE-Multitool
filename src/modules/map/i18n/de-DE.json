@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Sonnensystemkarte",
-      "pick": "Klicke ein Objekt auf der Karte an oder wähle es in der Liste.",
       "kind": {
         "star": "Stern",
         "effect": "Systemeffekt",
@@ -458,7 +457,8 @@
         "selected": "Auswahl",
         "list": "Objekte"
       },
-      "noInfo": "Für dieses System gibt es keine Statistik."
+      "noInfo": "Für dieses System gibt es keine Statistik.",
+      "moons": "Monde von {name} ({count})"
     },
     "planets": {
       "title": "Planeten",

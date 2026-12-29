@@ -1,6 +1,5 @@
 <template>
-  <p v-if="!body" class="muted">{{ $t('map.local.pick') }}</p>
-  <div v-else class="body-panel">
+  <div class="body-panel">
     <div class="head">
       <BodyImage v-if="body.typeID" :type-id="body.typeID" :name="body.typeName" />
       <!-- 实体的 ID 写成和物品页 typeID 一样的角标 -->
@@ -28,14 +27,9 @@
     <template v-if="body.destination">
       <h3>{{ $t('map.local.destination') }}</h3>
       <p class="line">
-        <router-link
-          :to="{
-            name: 'system-map',
-            params: { id: body.destination.systemID },
-            query: { select: body.destination.gateID },
-          }"
-          >{{ $t('map.local.enter', { name: body.destination.name }) }}</router-link
-        >
+        <router-link :to="insideOf(body.destination.systemID, body.destination.gateID)">{{
+          $t('map.local.enter', { name: body.destination.name })
+        }}</router-link>
         <SecurityTag :security="body.destination.security" />
       </p>
       <router-link :to="starMapOf(body.destination.systemID, true)">{{
@@ -97,10 +91,10 @@ import BodyImage from './BodyImage.vue';
 import OreStats from './OreStats.vue';
 import SecurityTag from './SecurityTag.vue';
 import SendWaypoints from './SendWaypoints.vue';
-import { starMapOf } from './starMapLink';
+import { insideOf, starMapOf } from './starMapLink';
 
 const props = defineProps<{
-  body?: SystemBody;
+  body: SystemBody;
   bodies: ReadonlyMap<number, SystemBody>;
   reference?: SystemBody;
   isReference: boolean;
@@ -114,18 +108,18 @@ const emit = defineEmits<{
 const { t, locale } = useI18n();
 
 const planetKey = computed(() =>
-  props.body?.kind === 'planet' ? planetKeyOfTypeID(props.body.typeID) : undefined,
+  props.body.kind === 'planet' ? planetKeyOfTypeID(props.body.typeID) : undefined,
 );
 const children = computed(() =>
-  props.body && props.body.kind !== 'star'
-    ? [...props.bodies.values()].filter((other) => other.parentID === props.body!.id)
+  props.body.kind !== 'star'
+    ? [...props.bodies.values()].filter((other) => other.parentID === props.body.id)
     : [],
 );
 
 /** 有精细预览的：恒星、虫洞效应、行星和卫星 */
 const previewOf = computed(() => {
   const { body } = props;
-  if (!body?.look) return undefined;
+  if (!body.look) return undefined;
   const { recipe, pattern, second, populated } = body.look;
   if (body.kind !== 'planet' && body.kind !== 'moon') return { recipe };
   const star = [...props.bodies.values()].find(({ kind }) => kind === 'star')?.look?.recipe;
@@ -172,7 +166,6 @@ const age = (seconds: number) =>
 /** SDE 没有的数据不出现 */
 const rows = computed<[string, string][]>(() => {
   const { body, reference } = props;
-  if (!body) return [];
   const out: [string, string][] = [];
   const put = (key: string, value: number | undefined, format: (v: number) => string) => {
     if (value) out.push([t(`map.local.row.${key}`), format(value)]);

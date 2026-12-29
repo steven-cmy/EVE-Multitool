@@ -152,7 +152,7 @@ import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
 import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
-import { starMapOf } from './starMapLink';
+import { insideOf, starMapOf } from './starMapLink';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
@@ -180,7 +180,7 @@ const props = defineProps<{
   universe: Universe;
   graph: GateGraph;
   systemId?: number;
-  /** 已经在星系内地图里了：地图图标改为通往星图 */
+  /** 在星系里面看：地图图标改为通往星图 */
   inSystemMap?: boolean;
   lang: string;
   sovereignty?: ReadonlyMap<number, Sovereignty>;
@@ -238,7 +238,7 @@ const system = computed(() =>
 );
 /** ESI 的击杀和跳跃统计不含虫洞空间，不能当成 0 */
 const unlisted = computed(() => (props.systemId ?? 0) >= FIRST_UNKNOWN_SPACE_ID);
-/** 星图和星系内地图互相通往 */
+/** 星图和星系里面互相通往 */
 const otherMap = computed(() =>
   props.inSystemMap
     ? {
@@ -246,7 +246,7 @@ const otherMap = computed(() =>
         label: i18n.t('map.local.showOnMap'),
       }
     : {
-        to: { name: 'system-map', params: { id: props.systemId } },
+        to: insideOf(props.systemId!),
         label: i18n.t('map.detail.openSystemMap'),
       },
 );
@@ -493,7 +493,6 @@ const areaLink = (kind: MapArea['kind']) => ({
   area: { kind, id: system.value![`${kind}ID`] },
   /** 虫洞只在 3D 星图里有位置 */
   deep: !system.value!.flat,
-  leave: !!props.inSystemMap,
 });
 const openArea = (area: MapArea) => emit('area', area);
 

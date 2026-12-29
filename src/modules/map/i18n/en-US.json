@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Solar system map",
-      "pick": "Click something on the map, or pick it from the list.",
       "kind": {
         "star": "Star",
         "effect": "System effect",
@@ -458,7 +457,8 @@
         "selected": "Selected",
         "list": "Objects"
       },
-      "noInfo": "No statistics are available for this system."
+      "noInfo": "No statistics are available for this system.",
+      "moons": "Moons of {name} ({count})"
     },
     "planets": {
       "title": "Planets",

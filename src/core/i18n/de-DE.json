@@ -98,11 +98,7 @@
       },
       "map": {
         "title": "Sternenkarte",
-        "desc": "2D- und 3D-Karte mit Routen- und Sprungplanung."
-      },
-      "systemMap": {
-        "title": "Sonnensystemkarte",
-        "desc": "Planeten, Sprungtore und Stationen eines Systems, mit Entfernungen."
+        "desc": "2D- und 3D-Karte: Routen und Sprünge planen, in Systeme hineinzoomen und Planeten, Sprungtore und Stationen sehen."
       },
       "wormhole": {
         "title": "Wurmlöcher",
