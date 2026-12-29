@@ -4,6 +4,7 @@
  * 没下载完、没有或者读不了时 `draw` 返回 false，由调用的一方画图标。
  */
 import {
+  ACESFilmicToneMapping,
   BufferAttribute,
   BufferGeometry,
   Group,
@@ -16,18 +17,28 @@ import {
   WebGLRenderer,
 } from 'three';
 import { getSdeRecord } from '@/core/sde/queries';
-import type { MapPackIndex, MeshHead } from '../../../../../../scripts/map-models/build.mjs';
+import type { LightsHead, ParticlesHead } from '../../../../../../scripts/map-models/alive.mjs';
+import type {
+  MapPackIndex,
+  MeshHead,
+  MotionHead,
+} from '../../../../../../scripts/map-models/build.mjs';
 import { type Ball, ballFile } from '../../../../../../scripts/model-preview/balls.mjs';
 import { decode } from '../decoder';
 import { loadTexture, type ModelRecipe } from '../modelApi';
 import { makeTexture, missingExtension } from '../textures';
-import { areaGeometry, hullMesh, type HullShape, hullShape } from './hullMesh';
+import { type AlivePart, lightsPart, particlesPart, partTextures } from './AliveParts';
+import { areaGeometry, hullMesh, type HullShape, hullShape, type Motion } from './hullMesh';
 import { loadPackFile } from './pack';
 import {
   ballTextureSize,
   BALL_TEXTURE,
+  EFFECT_TEXTURE,
+  MOST_TEXTURE,
   FIRST_TEXTURE,
   type ModelQuality,
+  STILL_AT,
+  type Wanted,
   wantedFor,
 } from './quality';
 import { ballColor, ballGeometry, hullColor, type SimpleArea } from './simpleMaterials';
@@ -54,6 +65,8 @@ export interface SimpleItem extends Framed {
   light: Vec3;
   /** 直射光剩下几成 */
   sun: number;
+  /** 画面里最大的那两个，可以有灯光、粒子和动画 */
+  alive?: boolean;
 }
 
 /** 地图的画面大小和焦距 */
@@ -77,6 +90,10 @@ interface Body {
   fallback?: boolean;
 }
 
+/** 靠近才有的几部分；名字和画质的设置相同 */
+const PARTS = ['lights', 'particles'] as const;
+type PartName = (typeof PARTS)[number];
+
 /** 一种模型 */
 interface Entry {
   body: Slot<Body>;
@@ -84,7 +101,9 @@ interface Entry {
   frame: number;
   /** 靠近时要过的最大一档贴图；拉远不往回换 */
   texture: number;
-  actor?: { body: Body } & ReturnType<typeof hullMesh>;
+  motion: Slot<Motion>;
+  parts: Record<PartName, Slot<AlivePart>>;
+  actor?: { body: Body; motion?: Motion } & ReturnType<typeof hullMesh>;
 }
 
 /** 低精度模型的贴图最多用多大的 */
@@ -144,9 +163,11 @@ export class SimpleModels {
   private readonly entries = new Map<string, Entry>();
   private readonly images = new Shelf<Texture>((texture) => texture.dispose());
   private readonly shapes = new Shelf<HullShape>(({ geometry }) => geometry.dispose());
+  private readonly time = { value: 0 };
   private frame = 0;
   private size = '';
   private lost = false;
+  private stirring = false;
 
   /**
    * @param onChange 又有模型能画了，或者都画不了了
@@ -160,6 +181,8 @@ export class SimpleModels {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     const { renderer } = this;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // 特效和预览一样；船体和天体自己处理颜色，不受影响
+    renderer.toneMapping = ACESFilmicToneMapping;
     renderer.setScissorTest(true);
     renderer.domElement.addEventListener('webglcontextlost', this.onLost);
   }
@@ -177,7 +200,10 @@ export class SimpleModels {
       if (entry.frame < this.frame) {
         this.free(entry);
         this.entries.delete(key);
+        continue;
       }
+      if (!quality.motion) entry.motion.clear();
+      for (const name of PARTS) if (!quality[name]) entry.parts[name].clear();
     }
     this.onChange();
   }
@@ -185,6 +211,13 @@ export class SimpleModels {
   /** 新的一帧开始 */
   begin(): void {
     this.frame++;
+    this.stirring = false;
+    this.time.value = this.quality.motion ? performance.now() / 1000 : STILL_AT;
+  }
+
+  /** 这一帧画的东西里有没有会动的 */
+  get moving(): boolean {
+    return this.stirring;
   }
 
   /** 不等画到就开始下载；上次没读成的再试一次 */
@@ -206,7 +239,11 @@ export class SimpleModels {
     const { parts } = item;
     const found = parts.map((part) => this.body(part, item.radius));
     if (!found.every((body) => body !== undefined)) return false;
-    const region = regionOf(view, item, view.focal, false);
+    const [only] = parts;
+    const alive =
+      parts.length === 1 && only && !only.ball && item.alive ? this.liven(only, item) : undefined;
+    const lit = !!alive && alive.length > 0;
+    const region = regionOf(view, item, view.focal, lit);
     if (!region) return true;
 
     const { renderer, camera, scene } = this;
@@ -216,7 +253,6 @@ export class SimpleModels {
       renderer.setSize(view.width, view.height, false);
     }
     // 只有一个的不转模型，转镜头：特效都按没转过的算
-    const [only] = parts;
     const seen =
       parts.length === 1 && only?.rotation
         ? turned(pose, item.light, only.rotation)
@@ -229,7 +265,9 @@ export class SimpleModels {
     parts.forEach((part, i) => {
       const body = found[i]!;
       if (parts.length === 1) {
-        group.add(this.actor(this.entry(part), body).mesh);
+        const actor = this.actor(this.entry(part), body);
+        if (alive) this.stir(actor, alive, view, item);
+        group.add(actor.mesh, ...(alive ?? []).map(({ object }) => object));
         return;
       }
       const mesh = new Mesh(body.geometry, body.materials);
@@ -271,6 +309,8 @@ export class SimpleModels {
     entry.actor?.rig?.skeleton.dispose();
     entry.actor = undefined;
     entry.body.clear();
+    entry.motion.clear();
+    for (const name of PARTS) entry.parts[name].clear();
   }
 
   private entry(part: SimplePart): Entry {
@@ -281,18 +321,92 @@ export class SimpleModels {
         console.warn(`[model preview] no simple model for graphic ${key} (${what}):`, error);
         this.onChange();
       };
-      entry = { body: new Slot(() => this.onChange(), failing), frame: 0, texture: 0 };
+      const slot = <T>() => new Slot<T>(() => this.onChange(), failing);
+      entry = {
+        body: slot(),
+        motion: slot(),
+        parts: { lights: slot(), particles: slot() },
+        frame: 0,
+        texture: 0,
+      };
       this.entries.set(key, entry);
     }
     return entry;
   }
 
   private actor(entry: Entry, body: Body): NonNullable<Entry['actor']> {
-    if (entry.actor?.body !== body) {
+    const motion = entry.motion.value;
+    if (entry.actor?.body !== body || entry.actor.motion !== motion) {
       entry.actor?.rig?.skeleton.dispose();
-      entry.actor = { body, ...hullMesh(body.geometry, body.materials, body.rest) };
+      const made = hullMesh(body.geometry, body.materials, body.rest, motion);
+      entry.actor = { body, motion, ...made };
     }
     return entry.actor;
+  }
+
+  /** 灯光、粒子和动画：到齐了的先画，没有的去下载 */
+  private liven(part: SimplePart, { radius }: SimpleItem): AlivePart[] {
+    const entry = this.entry(part);
+    const look = this.pack?.looks[part.graphicID];
+    const hull = look && this.pack!.hulls[look.hull];
+    if (!hull || entry.body.value?.fallback) return [];
+    const wanted = wantedFor(this.quality, look, hull, radius, false);
+    const { motion } = wanted;
+    const size = Math.min(EFFECT_TEXTURE, MOST_TEXTURE[this.quality.textures]);
+    if (motion) {
+      entry.motion.want(motion, async ({ signal }) => {
+        const { head, parts } = await loadPackFile<MotionHead>(motion, look.hull, signal);
+        return { clips: head.clips, samples: new Float32Array(parts[0]!.buffer) };
+      });
+    }
+    return PARTS.flatMap((name) => {
+      const file = wanted[name];
+      const made =
+        file &&
+        entry.parts[name].want(`${file}@${size}`, (basket) =>
+          this.part(name, file, look.hull, size, basket),
+        );
+      return made ? [made] : [];
+    });
+  }
+
+  private async part(
+    name: PartName,
+    file: NonNullable<Wanted[PartName]>,
+    hull: string,
+    size: number,
+    basket: Basket,
+  ): Promise<AlivePart> {
+    const { head, parts } = await loadPackFile<LightsHead | ParticlesHead>(
+      file,
+      hull,
+      basket.signal,
+    );
+    const textures = await this.textures(partTextures(head), size, basket);
+    basket.signal.throwIfAborted();
+    const made =
+      name === 'lights'
+        ? lightsPart(head as LightsHead, parts, textures, this.time)
+        : particlesPart(head as ParticlesHead, parts, textures, this.time);
+    basket.own(() => made.dispose());
+    return made;
+  }
+
+  /** 摆到这一刻的样子 */
+  private stir(
+    { rig, follow }: NonNullable<Entry['actor']>,
+    parts: AlivePart[],
+    { focal }: SimpleView,
+    { extent }: SimpleItem,
+  ): void {
+    const { motion } = this.quality;
+    const seconds = this.time.value;
+    if (motion) rig?.update(seconds);
+    const ratio = this.renderer.getPixelRatio();
+    for (const part of parts) {
+      part.update({ seconds, still: !motion, follow, focal, extent, ratio });
+    }
+    if (motion && (rig?.moves || parts.some(({ moving }) => moving))) this.stirring = true;
   }
 
   /** 现在能画的；不够清楚的同时去下载。`radius` 是画面上的半径 */

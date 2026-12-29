@@ -2,7 +2,7 @@ import { PerspectiveCamera, type Texture, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cameraAxes, focalLength, toCamera, toScreen } from '@/modules/map/domain/orbit';
 import type { MapPackIndex } from '../../../../../../scripts/map-models/build.mjs';
-import { splitFile } from '../../../../../../scripts/map-models/container.mjs';
+import { joinFile, splitFile } from '../../../../../../scripts/map-models/container.mjs';
 import { meshFile } from '../../../../../../scripts/map-models/model.mjs';
 import { filesFor, type ModelQuality, textureSize } from '../simple/quality';
 import { SimpleModels } from '../simple/SimpleModels';
@@ -36,7 +36,10 @@ vi.mock('@/core/sde/queries', () => ({
   }),
 }));
 vi.mock('../decoder', () => ({ decode }));
-vi.mock('../modelApi', () => ({ loadTexture }));
+vi.mock('../modelApi', async (original) => ({
+  ...(await original<typeof import('../modelApi')>()),
+  loadTexture,
+}));
 vi.mock('../simple/pack', () => ({ loadPackFile }));
 vi.mock('../textures', () => ({
   missingExtension: () => undefined,
@@ -98,6 +101,7 @@ const draw = (models: SimpleModels, radius: number, part: object = { graphicID: 
   models.begin();
   return models.draw(context, view, pose, {
     parts: [part as { graphicID: number }],
+    alive: true,
     x: 400,
     y: 300,
     radius,
@@ -209,6 +213,52 @@ describe('换画质', () => {
     expect(draw(models, 1200)).toBe(true);
     expect(now.every(({ dispose }) => dispose.mock.calls.length === 0)).toBe(true);
     expect(made.filter(({ dispose }) => dispose.mock.calls.length === 0)).toHaveLength(2);
+  });
+
+  it('灯光和动画靠近才下；关掉就释放，关着动画不下动画文件', async () => {
+    const lights = joinFile({
+      lights: [
+        {
+          position: [0, 0, 0],
+          color: [1, 1, 1],
+          blinkRate: 1,
+          blinkPhase: 0,
+          minScale: 1,
+          maxScale: 2,
+        },
+      ],
+      flares: [],
+      meshes: [],
+      shapes: [],
+    });
+    const motion = joinFile({ clips: {} }, [new Float32Array(1)]);
+    const files: Record<string, Uint8Array> = { 'lights.bin': lights, 'motion.bin': motion };
+    loadPackFile.mockImplementation(async (name: string) => splitFile(files[name] ?? mesh));
+    const asked = () => loadPackFile.mock.calls.map(([name]) => name as string);
+    const full = structuredClone(pack);
+    full.looks[7]!.parts = { lights: 'lights.bin' };
+    full.hulls.gate!.motion = 'motion.bin';
+
+    const off = { ...MEDIUM, motion: false };
+    const models = new SimpleModels(() => {}, full, off);
+    draw(models, 90);
+    await settle();
+    expect(asked()).toEqual(['high.bin']);
+    draw(models, 120);
+    await settle();
+    expect(asked()).toEqual(['high.bin', 'lights.bin']);
+    draw(models, 120);
+    expect(models.moving).toBe(false);
+    models.setQuality(MEDIUM);
+    draw(models, 120);
+    expect(models.moving).toBe(true);
+    expect(asked()).toEqual(['high.bin', 'lights.bin', 'motion.bin']);
+    models.setQuality({ ...off, lights: false });
+    draw(models, 120);
+    expect(models.moving).toBe(false);
+    models.setQuality(off);
+    draw(models, 120);
+    expect(asked().slice(-1)).toEqual(['lights.bin']);
   });
 
   it('不在画面里的马上释放', async () => {

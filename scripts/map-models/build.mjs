@@ -9,9 +9,10 @@ import { gzipSync } from 'node:zlib';
 import { parseStationLooks, STATIONS } from '../clientMap.mjs';
 import { createAssembler } from '../model-preview/assemble.mjs';
 import { ballFile, ballOf } from '../model-preview/balls.mjs';
-import { decodeBlack, decodeLevels } from '../model-preview/decode.mjs';
+import { decodeBlack, decodeLevels, decodeSpots, effectMeshOf } from '../model-preview/decode.mjs';
 import { lowPath } from '../model-preview/simple.mjs';
 import { lookOf } from '../model-preview/skins.mjs';
+import { lightsFile, particlesFile } from './alive.mjs';
 import { mapAreas, meshFile, pickLevels, pickRock, restOf, short, sideOf } from './model.mjs';
 
 export const PACK_TABLES = [
@@ -30,7 +31,14 @@ export const ROCKS = [32509, 32510, 32511, 32512];
 /** 下载要超过这么多字节的，换低精度的那份；还超过就不打包 */
 const TOO_BIG = 12_000_000;
 
-const DECODERS = { decodeLevels, decodeBlack, parseStationLooks, createAssembler };
+const DECODERS = {
+  decodeLevels,
+  decodeBlack,
+  decodeSpots,
+  effectMeshOf,
+  parseStationLooks,
+  createAssembler,
+};
 
 const readJson = async (file) => {
   try {
@@ -84,7 +92,8 @@ const allSame = async (resources, files) => {
 /** 在用的外观：`graphicID` 的列表，和配方编号的列表 */
 function wantedOf(tables, stations) {
   const graphicOf = new Map(tables.types.map((row) => [row.typeID, row.graphicID]));
-  const looks = new Set(tables.mapStargates.map(({ typeID }) => graphicOf.get(typeID)));
+  const gates = new Set(tables.mapStargates.map(({ typeID }) => graphicOf.get(typeID)));
+  const looks = new Set(gates);
   const own = {};
   for (const { stationID, typeID } of tables.npcStations) {
     const usual = graphicOf.get(typeID);
@@ -98,7 +107,7 @@ function wantedOf(tables, stations) {
     ...tables.mapStars.map(({ typeID }) => graphicOf.get(typeID)),
   ]);
   const ids = (set) => [...set].filter(Boolean).sort((a, b) => a - b);
-  return { looks: ids(looks), balls: ids(balls), own };
+  return { looks: ids(looks), balls: ids(balls), own, gates };
 }
 
 /**
@@ -214,12 +223,13 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     };
   }
 
-  async function packLook(id, hull) {
+  /** @param bones 配方里的骨骼编号 → 骨架里的编号 */
+  async function packLook(id, hull, bones) {
     const seen = track(resources);
     const graphic = graphics.get(id);
     const set = sets.get(graphic.sofMaterialSetID);
     const assembler = tools.createAssembler(seen);
-    const { recipe } = await assembler.outline(
+    const { recipe, trees, stillOf } = await assembler.outline(
       {
         hull,
         faction: graphic.sofFactionName,
@@ -233,18 +243,38 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     for (const name of new Set(areas.flatMap(({ textures }) => Object.values(textures)))) {
       if (await seen.has(name)) bytes = Math.max(bytes, (await resources.entry(name)).size);
     }
-    return { entry: { hull, areas, side: sideOf(bytes), parts: {} }, files: seen.files };
+    const parts = {};
+    if (!ROCKS.includes(id)) {
+      const source = {
+        lights: recipe.lights,
+        still: await stillOf(trees),
+        gate: wanted.gates.has(id),
+        bones,
+      };
+      const using = { ...tools, read: seen.read, log: (text) => log(`graphic ${id}: ${text}`) };
+      for (const [name, make] of [
+        ['lights', lightsFile],
+        ['particles', particlesFile],
+      ]) {
+        const body = await make(source, using);
+        if (body) parts[name] = await write(body);
+      }
+    }
+    return { entry: { hull, areas, side: sideOf(bytes), parts }, files: seen.files };
   }
 
   let [done, tooBig] = [0, 0];
   for (const [hull, ids] of byHull) {
     const rock = ids.some((id) => ROCKS.includes(id));
+    /** 灯里写着骨骼编号，骨架变了要跟着重做 */
+    let sameBones = true;
     try {
       if (await reusable(lastState?.hulls?.[hull])) keep('hulls', hull);
       else {
         const { entry, bones, files } = await packHull(hull, rock);
         if (entry) index.hulls[hull] = entry;
         state.hulls[hull] = { files: table.add(files), bones };
+        sameBones = JSON.stringify(bones) === JSON.stringify(lastState?.hulls?.[hull]?.bones);
       }
       if (!index.hulls[hull]) {
         log(`hull ${hull}: too big, skipped (${ids.length} looks)`);
@@ -261,7 +291,8 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     }
     for (const id of ids) {
       try {
-        if (old?.looks[id]?.hull === hull && (await reusable(lastState?.looks?.[id]))) {
+        const usable = sameBones && old?.looks[id]?.hull === hull;
+        if (usable && (await reusable(lastState?.looks?.[id]))) {
           keep('looks', id);
         } else {
           const made = await packLook(id, hull, state.hulls[hull].bones);

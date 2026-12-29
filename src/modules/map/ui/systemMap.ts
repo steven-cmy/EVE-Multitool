@@ -33,6 +33,7 @@ import {
   type SimplePart,
 } from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
+import { PRESETS, SlowWatch } from '../domain/quality';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
@@ -75,6 +76,8 @@ export interface SystemMapEvents {
   onTurn?: (degrees: number) => void;
   /** 缩小到头后还在继续缩小：0 到 1，1 是该出去了；离开这一头时是 undefined */
   onEdge?: (share: number | undefined) => void;
+  /** 画得太慢，该换低一档的画质 */
+  onSlow?: () => void;
 }
 
 type Angle = Pick<Camera, 'yaw' | 'pitch'>;
@@ -143,15 +146,10 @@ const TAP_HEIGHT = 36;
 /** 连线名称在 written 里的编号，实体都大于 0 */
 const LINK_NAME = 0;
 
-const MODEL_QUALITY: ModelQuality = {
-  detail: 'high',
-  textures: 'medium',
-  lights: false,
-  particles: false,
-  motion: false,
-  boards: false,
-  extras: false,
-};
+/** 有会动的东西时，隔多久重画一次（毫秒） */
+const TICK_MS = 33;
+/** 最多几个模型有灯光、粒子和动画：实体隔得很远，几乎不会同时有更多靠得这么近 */
+const MOST_ALIVE = 2;
 
 const rgba = (hex: string, alpha: number) => {
   const value = parseInt(hex.slice(1), 16);
@@ -201,6 +199,10 @@ export class SystemMap {
   /** 整张图要重画，不只是路线上的亮光 */
   private stale = false;
   private onScreen = true;
+  /** 模型在动时下一次重画；这一次重画是不是它要的 */
+  private ticking?: ReturnType<typeof setTimeout>;
+  private ticked = false;
+  private playing = false;
   private visibility?: IntersectionObserver;
 
   // 星门连线
@@ -220,6 +222,12 @@ export class SystemMap {
   private modelsAsked = false;
   /** 第几次加载模型：暂停以后才到的不要了 */
   private asking = 0;
+  private quality: ModelQuality = PRESETS.medium;
+  /** 画得慢时要不要换低一档 */
+  private measuring = false;
+  private slow = new SlowWatch();
+  /** 画面上最大的那几个 */
+  private alive: ReadonlySet<number> = new Set();
   private rocks = new Map<number, SimplePart[]>();
   /** 被行星、卫星挡住恒星后，直射光剩下几成；天体不会动，各算一次 */
   private shares = new Map<number, number>();
@@ -285,14 +293,25 @@ export class SystemMap {
     if (typeof IntersectionObserver === 'function') {
       this.visibility = new IntersectionObserver(([entry]) => {
         this.onScreen = entry?.isIntersecting ?? true;
-        if (this.onScreen) this.schedule();
+        if (this.onScreen) this.wake();
       });
       this.visibility.observe(container);
     }
+    document.addEventListener('visibilitychange', this.wake);
     this.resize();
   }
 
-  private motionChanged = () => this.requestDraw();
+  private motionChanged = () => {
+    this.models?.setQuality(this.effective);
+    this.requestDraw();
+  };
+
+  /** 又看得见了：停着的模型接着动 */
+  private wake = () => {
+    if (document.hidden || !this.onScreen) this.slow.drop();
+    else if (this.models) this.requestDraw();
+    else this.schedule();
+  };
 
   private attach() {
     this.detach = attachMapPointer(this.canvas, {
@@ -372,6 +391,20 @@ export class SystemMap {
     this.requestDraw();
   }
 
+  /** 模型的画质；`measuring`：画得慢时通知 onSlow */
+  setQuality(quality: ModelQuality, measuring: boolean) {
+    this.quality = quality;
+    this.measuring = measuring;
+    this.slow = new SlowWatch();
+    this.models?.setQuality(this.effective);
+    this.requestDraw();
+  }
+
+  /** 系统设了减少动态效果时没有动画 */
+  private get effective(): ModelQuality {
+    return this.motion?.matches ? { ...this.quality, motion: false } : this.quality;
+  }
+
   // ---------- 相机 ----------
 
   private extent(): number {
@@ -445,6 +478,7 @@ export class SystemMap {
   private beginCross(cross: NonNullable<SystemMap['cross']>) {
     this.closeStack();
     this.land();
+    this.stopTicking();
     this.locked = false;
     this.hovered = undefined;
     this.cross = cross;
@@ -502,6 +536,7 @@ export class SystemMap {
     this.paused = true;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.stopTicking();
     this.land();
     this.pointers.clear();
     this.canvas.width = this.canvas.height = 1;
@@ -853,6 +888,7 @@ export class SystemMap {
   }
 
   requestDraw() {
+    this.ticked = false;
     this.stale = true;
     this.schedule();
   }
@@ -862,13 +898,61 @@ export class SystemMap {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       if (this.stale) {
-        this.stale = false;
+        const { ticked } = this;
+        this.stale = this.ticked = false;
+        const from = performance.now();
         this.stepFlight();
         this.zooming.step();
         this.zooming.check();
         this.draw();
+        if (ticked) this.measure();
+        else this.slow.drop();
+        this.plan(from);
       }
       if (this.drawLight()) this.schedule();
+    });
+  }
+
+  // ---------- 会动的模型 ----------
+
+  private stopTicking() {
+    clearTimeout(this.ticking);
+    this.ticking = undefined;
+    this.playing = false;
+    this.slow.drop();
+  }
+
+  /** 画面里有会动的：过一会儿再画。看不见时停在这一刻，回来时由 wake 接着画 */
+  private plan(from: number) {
+    clearTimeout(this.ticking);
+    this.ticking = undefined;
+    const moving = !!this.models?.moving && this.onScreen && !document.hidden;
+    if (moving && !this.playing) this.slow.restart();
+    this.playing = moving;
+    if (!moving || this.paused || this.cross || this.disposed) return;
+    this.ticking = setTimeout(
+      () => {
+        this.ticking = undefined;
+        // 同一帧里还有别的原因要画时不量
+        this.ticked = !this.stale;
+        this.stale = true;
+        this.schedule();
+      },
+      Math.max(0, TICK_MS - (performance.now() - from)),
+    );
+  }
+
+  /** 下一帧隔多久才来：把显卡用的时间也算进去 */
+  private measure() {
+    if (!this.measuring) return;
+    const from = performance.now();
+    const watch = this.slow;
+    requestAnimationFrame(() => {
+      if (watch !== this.slow || !this.playing || document.hidden) return;
+      if (watch.add(performance.now() - from)) {
+        this.measuring = false;
+        this.events.onSlow?.();
+      }
     });
   }
 
@@ -971,6 +1055,13 @@ export class SystemMap {
     });
     this.drawn.sort((a, b) => b.depth - a.depth);
     this.models?.begin();
+    this.alive = new Set(
+      this.drawn
+        .filter(({ body: { kind } }) => kind === 'station' || kind === 'gate')
+        .sort((a, b) => b.size - a.size)
+        .slice(0, MOST_ALIVE)
+        .map(({ body }) => body.id),
+    );
     for (const item of this.drawn) {
       this.drawBehind(item);
       this.drawBody(item);
@@ -1306,7 +1397,10 @@ export class SystemMap {
     loadSimpleModels()
       .then((make) => {
         if (this.disposed || ticket !== this.asking || !make) return;
-        this.models = make(() => this.requestDraw(), MODEL_QUALITY);
+        this.models = make(() => {
+          this.slow.restart();
+          this.requestDraw();
+        }, this.effective);
         this.preload();
         this.requestDraw();
       })
@@ -1380,6 +1474,7 @@ export class SystemMap {
       extent,
       light,
       sun: this.shareOf(body),
+      alive: this.alive.has(body.id),
     });
   }
 
@@ -1580,6 +1675,8 @@ export class SystemMap {
 
   dispose() {
     this.disposed = true;
+    this.stopTicking();
+    document.removeEventListener('visibilitychange', this.wake);
     this.models?.dispose();
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();

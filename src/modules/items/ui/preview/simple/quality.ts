@@ -15,7 +15,7 @@ export interface ModelQuality {
 
 /** 最先下载的，几乎马上能看到 */
 export const FIRST_TEXTURE = 256;
-const MOST_TEXTURE = { small: 256, medium: 1024, large: 2048 } as const;
+export const MOST_TEXTURE = { small: 256, medium: 1024, large: 2048 } as const;
 /** 半径到了这么多实际像素，换更大的贴图 */
 const TEXTURE_STEPS = [
   [1000, 2048],
@@ -43,6 +43,10 @@ export const ballTextureSize = (pixels: number, textures: ModelQuality['textures
 
 /** 半径到了这么多像素才有灯光、粒子和动画 */
 export const ALIVE_FROM = 100;
+/** 特效的贴图最多用多大的 */
+export const EFFECT_TEXTURE = 512;
+/** 关掉动画时停在第几秒：一开始还没有粒子 */
+export const STILL_AT = 20;
 /** 再小就看不清牌子 */
 export const BOARDS_FROM = 200;
 

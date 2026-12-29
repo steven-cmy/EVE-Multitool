@@ -10,7 +10,7 @@ import { buildPack, ROCKS } from '../../scripts/map-models/build.mjs';
 interface Index {
   client: string;
   hulls: Record<string, { high: string; mid: string; source: string }>;
-  looks: Record<string, { hull: string }>;
+  looks: Record<string, { hull: string; parts: Record<string, string> }>;
   balls: Record<string, { kind: string }>;
   stations: { source: string; looks: Record<string, number> };
 }
@@ -85,7 +85,12 @@ const decoders = {
     hull: async (hull: string) => ({ geometryResFilePath: `res:\\${hull}.gr2` }),
     outline: async ({ hull }: { hull: string }) => {
       await seen.read(`res:/${hull}.black`);
-      return { recipe: { areas: [] } };
+      const still = { flares: [], meshes: [], beams: [], traffic: [] };
+      return {
+        recipe: { areas: [], lights: hull === 'gate' ? [{ bone: 1 }] : [] },
+        trees: [],
+        stillOf: async () => still,
+      };
     },
   }),
 };
@@ -122,6 +127,10 @@ it('只写和物品类型不同的空间站；同一个客户端第二次什么�
   expect(Object.keys(first.looks).map(Number)).toEqual([100, 200, 201, ...ROCKS]);
   expect(first.hulls.rock!.high).toBe(first.hulls.rock!.mid);
   expect(first.hulls.gate!.source).toBe('gate/1');
+  expect(Object.values(first.looks).map(({ parts }) => Object.keys(parts))).toEqual([
+    ['lights'],
+    ...Array(6).fill([]),
+  ]);
   reads = [];
   expect(await run()).toBe('unchanged');
   expect(reads).toEqual([]);

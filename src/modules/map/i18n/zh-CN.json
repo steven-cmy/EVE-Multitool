@@ -459,7 +459,28 @@
       },
       "noInfo": "这个星系没有统计信息。",
       "moons": "{name} 的卫星（{count}）",
-      "lineColors": "连线使用星图颜色"
+      "lineColors": "连线使用星图颜色",
+      "quality": {
+        "title": "画质",
+        "low": "低",
+        "medium": "中",
+        "high": "高",
+        "custom": "自定义",
+        "items": "逐项调整",
+        "detail": "模型",
+        "detailMid": "中等",
+        "detailHigh": "精细",
+        "textures": "贴图",
+        "small": "小",
+        "middle": "中",
+        "large": "大",
+        "lights": "灯光",
+        "particles": "光束和飞船灯流",
+        "motion": "动画",
+        "boards": "信息牌和海报",
+        "extras": "泛光和光雾",
+        "slow": "这台设备画得有点慢，已自动换成“低”。选任意一档后不再自动改。"
+      }
     },
     "planets": {
       "title": "行星",

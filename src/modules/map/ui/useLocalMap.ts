@@ -15,7 +15,9 @@ import {
 import type { MapMenuItem } from './MapMenu.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
 import { NO_GATES, type GateView } from './gateView';
+import { mayLower, slowQuality } from '../domain/quality';
 import { lineColors } from './lineColors';
+import { mapQuality } from './mapQuality';
 import { SystemMap, type Stack } from './systemMap';
 
 /** 进来以后实体才到：从远处靠近要多久（毫秒） */
@@ -259,6 +261,9 @@ export function useLocalMap(options: {
     );
   };
 
+  const putQuality = () => map?.setQuality(mapQuality.value.items, mayLower(mapQuality.value));
+  watch(mapQuality, putQuality);
+
   /** 第一次要看或要提前加载时才建；没在看的时候停着 */
   const start = () => {
     if (map || !container.value) return;
@@ -273,11 +278,13 @@ export function useLocalMap(options: {
         onEdge: options.onEdge,
         onLink: options.onLink,
         onLinkMenu: options.onLinkMenu,
+        onSlow: () => (mapQuality.value = slowQuality()),
       },
       colorOf,
     );
     map.setMode(mode.value);
     map.setHidden(hidden.value, labels.value);
+    putQuality();
     syncSelection();
     if (!inside.value) map.pause();
   };

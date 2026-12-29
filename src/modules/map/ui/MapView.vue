@@ -180,6 +180,9 @@
           v-model:hidden="hiddenKinds"
           v-model:labels="bodyLabels"
           v-model:line-colors="lineColors"
+          :quality="packed ? mapQuality : undefined"
+          @update:quality="(next) => next && (mapQuality = next)"
+          :still="lessMotion"
           :kinds="bodyKinds"
         />
         <HudButton
@@ -544,9 +547,10 @@ import RouteStops from './RouteStops.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
 import { gateView } from './gateView';
 import { lineColors } from './lineColors';
+import { mapQuality } from './mapQuality';
 import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
-import { ModelDownloads } from '@/modules/items';
+import { hasMapPack, ModelDownloads } from '@/modules/items';
 import BodyList from './BodyList.vue';
 import BodyOptions from './BodyOptions.vue';
 import BodyPanel from './BodyPanel.vue';
@@ -1200,6 +1204,14 @@ const modeOpen = ref(false);
 const layoutOpen = ref(false);
 const moreOpen = ref(false);
 const optionsOpen = ref(false);
+/** 有打包好的模型才有画质可选；打开选项时再看一次系统设置 */
+const packed = ref(false);
+const lessMotion = ref(false);
+watch(optionsOpen, async (open) => {
+  if (!open) return;
+  lessMotion.value = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  packed.value = await hasMapPack().catch(() => false);
+});
 /** 视角转了多少度，罗盘用 */
 const turn = ref(0);
 const tunable = computed(() => ['camps', 'entity', 'kills'].includes(coloring.value.id));

@@ -16,6 +16,13 @@ export const loadSimpleModels = async () => {
   return (onChange: () => void, quality: ModelQuality) => new SimpleModels(onChange, pack, quality);
 };
 
+/** 有没有打包好的模型；没有时地图上只有低精度的，画质选项不起作用 */
+export const hasMapPack = async (): Promise<boolean> => {
+  if (!(await modelsReady())) return false;
+  const { loadMapPack } = await import('./ui/preview/simple/pack');
+  return !!(await loadMapPack());
+};
+
 /** 模型文件的下载进度，放在画面角落；没有在下载时不显示 */
 export const ModelDownloads: Component = defineAsyncComponent(
   () => import('./ui/preview/DownloadCorner.vue'),
