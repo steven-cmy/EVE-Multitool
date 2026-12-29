@@ -20,6 +20,11 @@
 - 地标位置和小行星带矿石来自游戏客户端，生成时还要能访问 `binaries.eveonline.com` 和 `resources.eveonline.com`（最多约 25 MB）。取不到或格式变了不影响其他文件：矿石沿用上一份，没有上一份时页面提示加载失败，每次检查时再试；地标按附近的星系推算
 - `web` 容器只读挂载同一个卷，`/sde/` 先读卷里的文件，没有的退回镜像里构建时生成的那份；`/sde/status.json` 能直接看到 release、生成时间、上次成功检查时间和上次错误。
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
+- 系内地图的模型：每次检查完 SDE，`sde-index` 接着看游戏客户端有没有更新，更新过才把星门、空间站和小行星重新打包到 `<SDE_DATA_PATH>/models/`，`web` 从 `/map-models/` 提供。
+  - 第一次要从 `resources.eveonline.com` 下载约 350 MB（放在容器的临时目录，用完就删），本机实测处理约 1 分钟，另加下载的时间；以后只下载改过的。成品约 70 MB。
+  - 解码最大的两个模型要 2 GB 左右内存，所以 `mem_limit` 是 3g；这是上限，不是一直占着。
+  - 失败只写日志（`docker logs eve-multitool-sde-index-1`，看 `[map-models]` 和 `map models failed`），原来的那份照用，不影响索引和健康检查，第二天再试。还没有成品时地图用原来的做法，功能不受影响。
+  - 要重来：删掉 `<SDE_DATA_PATH>/models/`，重启 `sde-index` 容器。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。
 - GitHub Pages（`develop` 的开发版预览）由 `pages-develop.yml` 在每次推送和每天 12:30 UTC 构建时生成，不受影响。
 

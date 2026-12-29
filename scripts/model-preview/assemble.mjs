@@ -368,7 +368,8 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       });
     const trees = (
       await Promise.all(
-        places.map(async ({ path, ...place }) => {
+        places.map(async (place) => {
+          const { path } = place;
           // 算下载大小和真正打开用同一棵，清单只算一次
           const key = [path, look?.faction ?? model.faction, JSON.stringify(variables)].join('|');
           const whole = async (tree) => tree && assembleEvent(tree, variables, treeAt);
@@ -389,6 +390,10 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       controllers: hull.controllers,
       events,
       effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips, variables)),
+      hull,
+      trees,
+      stillOf: async (chosen) =>
+        (await drawable(effectsOf(chosen, hull, faction, groups, {}, variables, true))).still,
     };
   }
 
@@ -525,6 +530,18 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       }
       const found = await plan(model, options);
       return finish(model, found, async (clips) => found.effects(clips));
+    },
+
+    /** 一份船体配方 */
+    hull: async (name) => (await hullOf({ hull: name })).hull,
+
+    /**
+     * 地图打包用：配方、船体、附带的特效树，和只算停着的样子的 `stillOf`（传要算的那几棵树）。
+     * 模型由打包脚本自己读。
+     */
+    async outline(model, options) {
+      const { recipe, hull, trees, stillOf } = await plan(model, options);
+      return { recipe, hull, trees, stillOf };
     },
 
     /** 装在船上的一种炮台 */

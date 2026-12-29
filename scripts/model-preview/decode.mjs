@@ -6,6 +6,7 @@ import '@carbonenginejs/runtime/sof';
 import '@carbonenginejs/runtime/sof/data';
 import { CjsBlackFormat } from '@carbonenginejs/runtime/blue/formats/black';
 import { CjsGr2Format } from '@carbonenginejs/runtime/resource/formats/gr2';
+import { joinEffectMesh, join } from './meshes.mjs';
 import { rigOf } from './rig.mjs';
 
 /** 配方 → 普通对象 */
@@ -17,17 +18,6 @@ export const decodeBlack = (body) =>
       return typeof value === 'bigint' ? Number(value) : value;
     }),
   );
-
-/** 几段数组接成一段二进制 */
-function join(parts) {
-  const all = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
-  let offset = 0;
-  for (const part of parts) {
-    all.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), offset);
-    offset += part.byteLength;
-  }
-  return all;
-}
 
 /** 切线加第四位：副切线在哪一边。没有切线的全是 0 */
 function withSide(vertices, normal, tangent, binormal) {
@@ -110,32 +100,82 @@ export function decodeGeometry(body, clipNames, only, burnt = false) {
   };
 }
 
+/** 名字结尾的数字：屏幕上不超过这么多像素时用这一级；没写的总能用 */
+const lodOf = (name) => Number(/LOD[ _]?(\d+)$/i.exec(name ?? '')?.[1] ?? Infinity);
+
+/** 各分区的起点和三角形数；起点按三角形计，下一个分区的起点就是这个分区的终点 */
+const areasOf = (mesh) => {
+  const starts = mesh.indices.map((area) => area.firstElement);
+  const triangles = mesh.indexBuffer.length / 3;
+  return starts.map((start, i) => ({ start, count: (starts[i + 1] ?? triangles) - start }));
+};
+
+/** 一个网格的各样数据，分开放；没有的填 0 */
+function arraysOf(mesh) {
+  const { position, normal, tangent, binormal, texcoord0 } = mesh.vertex;
+  const vertices = position.length / 3;
+  return {
+    position: Float32Array.from(position),
+    normal: normal?.length ? Float32Array.from(normal) : new Float32Array(vertices * 3),
+    tangent: withSide(vertices, normal, tangent, binormal),
+    uv: texcoord0?.length ? Float32Array.from(texcoord0) : new Float32Array(vertices * 2),
+    indices: Uint32Array.from(mesh.indexBuffer),
+    areas: areasOf(mesh),
+  };
+}
+
+/**
+ * 模型的各级精细度，从高到低，地图打包用。`read` 才把那一级取出来：最大的模型一级就有几百 MB。
+ * `bindings` 是那一级自己的骨骼编号对应骨架里的第几根，各级不一样；`rig` 见 rig.mjs，没有动画的没有。
+ */
+export function decodeLevels(body) {
+  const raw = CjsGr2Format.readRaw(new Uint8Array(body));
+  const file = CjsGr2Format.read(raw, { unpackTangents: true });
+  const bound = (raw.fileInfo ?? raw).Models?.[0]?.Skeleton?.Bones ?? [];
+  const bones = file.models?.[0]?.skeleton?.bones ?? [];
+  bones.forEach((bone, i) => {
+    bone.inverse = bound[i]?.InverseWorldTransform;
+  });
+  const byName = new Map(bones.map((bone, i) => [bone.name, i]));
+  const rig = file.meshes[0].vertex.blendIndice && rigOf(file, CjsGr2Format.curves);
+  return {
+    rig: rig || undefined,
+    levels: file.meshes.map((mesh) => ({
+      lod: lodOf(mesh.name),
+      triangles: mesh.indexBuffer.length / 3,
+      read() {
+        const { blendIndice, position } = mesh.vertex;
+        const skinned = rig && blendIndice;
+        return {
+          ...arraysOf(mesh),
+          ...(skinned && {
+            // 一个顶点只跟一根骨骼
+            bone: Uint32Array.from(
+              { length: position.length / 3 },
+              (_, i) => blendIndice[i * 4] ?? 0,
+            ),
+            bindings: (mesh.boneBindings ?? []).map(({ name }) => byName.get(name) ?? 0),
+          }),
+        };
+      },
+    })),
+  };
+}
+
+/** 特效用的面片，各样数据分开放 */
+export function effectMeshOf(body, index) {
+  const file = CjsGr2Format.read(new Uint8Array(body), { unpackTangents: true });
+  const mesh = file.meshes[index];
+  if (!mesh) throw new Error(`no mesh ${index}`);
+  return arraysOf(mesh);
+}
+
 /**
  * 特效用的面片 → 一段二进制。开头是 uint32：顶点数、索引数、分区数、各分区的起点和三角形数；
  * 然后是 float32 的位置 3、法线 3、切线 4、贴图坐标 2（没有的填 0），最后是 uint32 三角形索引。
  */
 export function decodeEffectMesh(body, index) {
-  const file = CjsGr2Format.read(new Uint8Array(body), { unpackTangents: true });
-  const mesh = file.meshes[index];
-  if (!mesh) throw new Error(`no mesh ${index}`);
-  const { position, normal, tangent, binormal, texcoord0 } = mesh.vertex;
-  const vertices = position.length / 3;
-  const triangles = mesh.indexBuffer.length / 3;
-  const starts = mesh.indices.map((area) => area.firstElement);
-  const parts = [
-    Uint32Array.of(
-      vertices,
-      mesh.indexBuffer.length,
-      starts.length,
-      ...starts.flatMap((start, i) => [start, (starts[i + 1] ?? triangles) - start]),
-    ),
-    Float32Array.from(position),
-    normal?.length ? Float32Array.from(normal) : new Float32Array(vertices * 3),
-    withSide(vertices, normal, tangent, binormal),
-    texcoord0?.length ? Float32Array.from(texcoord0) : new Float32Array(vertices * 2),
-    Uint32Array.from(mesh.indexBuffer),
-  ];
-  return join(parts);
+  return joinEffectMesh(effectMeshOf(body, index));
 }
 
 /** 沿路线走的光点：每个点依次是位置 4（第四位是第几条路线）、贴图坐标 4，都是 float32 */

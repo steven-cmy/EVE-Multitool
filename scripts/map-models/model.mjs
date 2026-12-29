@@ -1,0 +1,151 @@
+/** 解码后的模型、配方和特效 → 地图用的文件。纯函数，不读文件。 */
+import { compose, multiply } from '../model-preview/math.mjs';
+import { startOf } from '../model-preview/rig.mjs';
+import { joinFile } from './container.mjs';
+import { packMesh } from './packed.mjs';
+
+/** 三角形超过这么多的，换低一级 */
+const MOST_TRIANGLES = 135_000;
+/** 中等精细的：在这么多像素以内看不出和最高一级的区别 */
+const MID_LOD = 160;
+/** 岩石最大只有几十像素 */
+const ROCK_LOD = 80;
+/** 一根骨骼最多留几格动画 */
+const MOST_FRAMES = 601;
+/** 每格：位置 3、旋转 4、缩放 3 */
+const FRAME = 10;
+
+/** 精细的和中等的各用第几级 */
+export function pickLevels(levels) {
+  const fits = levels.findIndex(({ triangles }) => triangles <= MOST_TRIANGLES);
+  const high = fits < 0 ? levels.length - 1 : fits;
+  const mid = levels.findIndex(({ lod }) => lod <= MID_LOD);
+  return { high, mid: Math.max(high, mid) };
+}
+
+export function pickRock(levels) {
+  const exact = levels.findIndex(({ lod }) => lod === ROCK_LOD);
+  return exact < 0 ? pickLevels(levels).mid : exact;
+}
+
+/** 等间隔取，落在两格中间的插值 */
+function thinned(frames) {
+  if (frames.length <= MOST_FRAMES) return frames;
+  return Array.from({ length: MOST_FRAMES }, (_, i) => {
+    const at = (i * (frames.length - 1)) / (MOST_FRAMES - 1);
+    const from = Math.floor(at);
+    const [a, b, part] = [frames[from], frames[Math.min(frames.length - 1, from + 1)], at - from];
+    // 同一个朝向可以写成相反的四个数
+    const same = a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6] < 0 ? -1 : 1;
+    const out = a.map((v, k) => v + (b[k] * (k > 2 && k < 7 ? same : 1) - v) * part);
+    const long = Math.hypot(...out.slice(3, 7)) || 1;
+    return out.map((v, k) => (k > 2 && k < 7 ? v / long : v));
+  });
+}
+
+/** 一段动画里每根骨骼的各格 */
+function framesOf({ info, data }, wanted) {
+  let offset = 0;
+  for (const [name, { tracks }] of Object.entries(info.clips)) {
+    const read = tracks.map(({ bone, frames }) => ({
+      bone,
+      frames: Array.from({ length: frames }, () =>
+        Array.from(data.subarray(offset, (offset += FRAME))),
+      ),
+    }));
+    if (name === wanted) return read;
+  }
+  return [];
+}
+
+/** 旋转、缩放、位移组成的矩阵的逆，按列存 */
+function invert(m) {
+  const [a, b, c] = [m.slice(0, 3), m.slice(4, 7), m.slice(8, 11)];
+  const cross = (u, v) => [
+    u[1] * v[2] - u[2] * v[1],
+    u[2] * v[0] - u[0] * v[2],
+    u[0] * v[1] - u[1] * v[0],
+  ];
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  const rows = [cross(b, c), cross(c, a), cross(a, b)];
+  const size = dot(a, rows[0]) || 1;
+  const [x, y, z] = rows.map((row) => row.map((v) => v / size));
+  const at = m.slice(12, 15);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0].concat(
+    [x, y, z].map((row) => -dot(row, at)),
+    1,
+  );
+}
+
+/**
+ * 骨骼换成平时那段动画第一格的姿势，这样不下载动画也有正确的样子；没变形时的逆矩阵用原来的。
+ * @param rig 见 rig.mjs 的 rigOf
+ * @returns `motion` 是平时那段动画的文件，一动不动的没有
+ */
+export function restOf(rig, controllers) {
+  const worlds = [];
+  const bones = rig.info.bones.map(({ parent, position, rotation, scale, inverse }) => {
+    const own = compose(position, rotation, scale);
+    worlds.push(parent < 0 ? own : multiply(own, worlds[parent]));
+    return { parent, position, rotation, scale, inverse: inverse ?? invert(worlds.at(-1)) };
+  });
+  const start = startOf(rig.info, controllers);
+  const pose = (clip) => {
+    for (const { bone, frames } of framesOf(rig, clip)) {
+      const [first] = frames;
+      Object.assign(bones[bone], {
+        position: first.slice(0, 3),
+        rotation: first.slice(3, 7),
+        scale: first.slice(7, 10),
+      });
+    }
+  };
+  pose('normal');
+  if (start !== 'normal') pose(start);
+  const moving = framesOf(rig, start)
+    .filter(({ frames }) => frames.length > 1)
+    .map(({ bone, frames }) => ({ bone, frames: thinned(frames) }));
+  if (moving.length === 0) return { bones };
+  const clip = {
+    duration: rig.info.clips[start].duration,
+    tracks: moving.map(({ bone, frames }) => ({ bone, frames: frames.length })),
+  };
+  return {
+    bones,
+    motion: joinFile({ clips: { normal: clip } }, [
+      Float32Array.from(moving.flatMap(({ frames }) => frames.flat())),
+    ]),
+  };
+}
+
+/** 一级网格的文件 */
+export function meshFile({ bindings, areas, ...mesh }, bones) {
+  const { head, body } = packMesh(mesh);
+  return joinFile({ ...head, areas, ...(bindings && bones && { rig: { bones, bindings } }) }, [
+    body,
+  ]);
+}
+
+const TEXTURES = ['albedo', 'normal', 'material', 'glow', 'cutout'];
+/** 单精度转成十进制有一长串，留五位就够 */
+export const short = (value) => {
+  if (typeof value === 'number') return Number(value.toPrecision(5));
+  if (Array.isArray(value)) return value.map(short);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, short(item)]));
+};
+
+/** 不透明和镂空的分区，只留画的时候要的；玻璃不画 */
+export const mapAreas = (areas) =>
+  areas
+    .filter(({ surface }) => surface !== 'glass')
+    .map(({ surface, index, count, materials, glow, textures }) => ({
+      index,
+      count,
+      ...(surface && { clip: true }),
+      materials: short(materials.map(({ diffuse, fresnel }) => ({ diffuse, fresnel }))),
+      glow: short(glow),
+      textures: Object.fromEntries(
+        TEXTURES.filter((name) => textures[name]).map((name) => [name, textures[name]]),
+      ),
+    }));
