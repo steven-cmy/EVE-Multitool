@@ -23,8 +23,8 @@ import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 import { buildNpcNames } from './npcNames.mjs';
 import { createVariationsCollector } from './typeVariations.mjs';
-import { createModelsCollector, MODEL_LIST_TABLES } from './modelLists.mjs';
-import { openClient, oreRows, readBelts, readLandmarks } from './clientMap.mjs';
+import { createModelsCollector, MODEL_LIST_TABLES, wrecksIn } from './modelLists.mjs';
+import { openClient, oreRows, readBelts, readLandmarks, readWrecks } from './clientMap.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -764,16 +764,17 @@ console.log(
   `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
 );
 
-// 客户端数据取不到时照常生成其余的：地标改为推算，矿石沿用上一份
+// 客户端数据取不到时照常生成其余的：地标改为推算，矿石和残骸沿用上一份
 const clientFailed = (what) => (error) => {
   console.warn(`[sde:index] ${what} not read from the client: ${error.message}`);
   return undefined;
 };
 const client = await openClient(info.buildNumber).catch(clientFailed('files'));
-const [landmarkSpots, belts] = client
+const [landmarkSpots, belts, wreckTable] = client
   ? await Promise.all([
       readLandmarks(client).catch(clientFailed('landmark positions')),
       readBelts(client).catch(clientFailed('belt ores')),
+      readWrecks(client).catch(clientFailed('wrecks')),
     ])
   : [];
 
@@ -1088,7 +1089,16 @@ console.log(
 for (const name of MODEL_LIST_TABLES) {
   await readJsonl(name, (record) => modelsCollector.add(name, record));
 }
-const modelLists = modelsCollector.finish();
+let previousWrecks;
+if (!wreckTable) {
+  try {
+    const file = path.join(PREVIOUS_DIR, path.basename(MODEL_RECIPES_OUT_FILE));
+    previousWrecks = wrecksIn(JSON.parse(fs.readFileSync(file, 'utf8')));
+  } catch {
+    // 没有上一份：都没有残骸
+  }
+}
+const modelLists = modelsCollector.finish({ wreckTable, previousWrecks });
 for (const [file, content] of [
   [MODEL_TYPES_OUT_FILE, modelLists.types],
   [MODEL_RECIPES_OUT_FILE, modelLists.recipes],

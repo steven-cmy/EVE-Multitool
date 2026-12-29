@@ -12,6 +12,8 @@ export function dictEntries(
 ): Generator<[key: number, at: number]>;
 export function parseLandmarks(data: Buffer, layout?: string): Map<number, [number, number]>;
 export function parseBelts(data: Buffer, layout?: string): Map<number, Ores>;
+export function parseWrecks(data: Buffer, layout?: string): Map<number, number>;
+export function readWrecks(client: Client): Promise<Map<number, number>>;
 export function readLandmarks(client: Client): Promise<Map<number, [number, number]>>;
 export function readBelts(client: Client): Promise<Map<number, Ores>>;
 export function oreRows(

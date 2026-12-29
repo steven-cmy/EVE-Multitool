@@ -155,6 +155,7 @@
       "reload": "装填",
       "doors": "打开机库门",
       "gate": "启动星门",
+      "wreck": "残骸",
       "events": {
         "title": "活动特效",
         "corruption": "腐蚀",

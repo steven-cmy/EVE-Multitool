@@ -84,6 +84,7 @@ describe('涂装的材质', () => {
 
 describe('涂装的图案', () => {
   const hull = {
+    geometryResFilePath: 'res:/ship.gr2',
     name: 'ship',
     opaqueAreas: [{ shader: 'quad.fx' }, { shader: 'glass.fx', areaType: 1 }],
   };

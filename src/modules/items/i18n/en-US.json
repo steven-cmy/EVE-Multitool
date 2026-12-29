@@ -155,6 +155,7 @@
       "reload": "Reload",
       "doors": "Open hangar doors",
       "gate": "Gate active",
+      "wreck": "Wreck",
       "events": {
         "title": "Event effects",
         "corruption": "Corruption",

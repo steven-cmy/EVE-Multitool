@@ -47,9 +47,16 @@ const listed = async (model, options) => {
 };
 
 const byHull = [...models].sort(([, a], [, b]) => a.hull.localeCompare(b.hull));
+// 几千个 NPC 共用一千来种外观，除了名称都一样的只查一件
+const looks = new Map();
+for (const [typeID, model] of byHull) {
+  const look = JSON.stringify({ ...model, name: undefined });
+  if (!looks.has(look)) looks.set(look, [typeID, model]);
+}
+console.log(`${models.size} types, ${looks.size} looks`);
 await run(
   'models',
-  byHull.map(([typeID, model]) => ({
+  [...looks.values()].map(([typeID, model]) => ({
     name: `${typeID} ${model.name.en}`,
     run: async () => {
       const options = await optionsOf(model, {});

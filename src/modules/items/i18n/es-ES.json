@@ -155,6 +155,7 @@
       "reload": "Recargar",
       "doors": "Abrir las puertas del hangar",
       "gate": "Portal activo",
+      "wreck": "Restos",
       "events": {
         "title": "Efectos de eventos",
         "corruption": "Corrupción",

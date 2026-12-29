@@ -1,7 +1,7 @@
 /**
- * 星图用的客户端数据，SDE 和 ESI 都没有：地标在二维星图上的位置，每条小行星带的矿石。
+ * SDE 和 ESI 都没有的客户端数据：地标在二维星图上的位置，每条小行星带的矿石，物品被击毁后留下哪种残骸。
  *
- * 文件从 CCP 的下载服务器取，只取要用的两个。格式没有文档，用文件开头结构说明的哈希把关：
+ * 文件从 CCP 的下载服务器取，只取要用的三个。格式没有文档，用文件开头结构说明的哈希把关：
  * 变了就抛错，由调用方决定用什么代替，不猜。
  */
 import { createHash } from 'node:crypto';
@@ -24,9 +24,17 @@ const BELTS = {
   path: 'res:/staticdata/asteroidcountbytypeidbeltid.static',
   layout: '9789e710df43c398d57f754fb488c1f76b5b2f26f1ac9100875e20d0bf5d9f7a',
 };
+/** 前 16 字节是结构指纹；没有列名，记录 152 字节，第 140 字节是残骸 typeID */
+const TYPES = {
+  path: 'res:/staticdata/types.fsdbinary',
+  layout: '4f25d0f64115864bd8c4f58da09c1758',
+  size: 152,
+  wreck: 140,
+};
 /** 少于这些就当作没读对 */
 const MIN_LANDMARKS = 40;
 const MIN_BELTS = 35_000;
+const MIN_WRECKS = 5_000;
 
 async function download(url) {
   for (let attempt = 1; ; attempt += 1) {
@@ -115,6 +123,31 @@ export function parseBelts(data, layout = BELTS.layout) {
   return out;
 }
 
+/** 物品 typeID → 残骸 typeID */
+export function parseWrecks(data, layout = TYPES.layout) {
+  if (data.subarray(0, 16).toString('hex') !== layout) {
+    throw new Error('types.fsdbinary has a new layout');
+  }
+  // 指针从 0x18 算起，0 是没有
+  const at = (o) => {
+    const to = Number(data.readBigUInt64LE(o));
+    return to ? to + 0x18 : 0;
+  };
+  const count = (o) => Number(data.readBigUInt64LE(o));
+  const out = new Map();
+  const table = at(0x20);
+  for (let k = 0; k < count(table); k++) {
+    const bucket = at(table + 8 + 8 * k);
+    if (!bucket) continue;
+    for (let j = 0; j < count(bucket); j++) {
+      const row = bucket + 8 + j * TYPES.size;
+      const wreck = data.readUInt32LE(row + TYPES.wreck);
+      if (wreck) out.set(data.readUInt32LE(row), wreck);
+    }
+  }
+  return out;
+}
+
 const atLeast = (map, count, what) => {
   if (map.size < count) throw new Error(`only ${map.size} ${what}`);
   return map;
@@ -123,6 +156,8 @@ export const readLandmarks = async (client) =>
   atLeast(parseLandmarks(await client.read(LANDMARKS.path)), MIN_LANDMARKS, 'landmarks');
 export const readBelts = async (client) =>
   atLeast(parseBelts(await client.read(BELTS.path)), MIN_BELTS, 'belts');
+export const readWrecks = async (client) =>
+  atLeast(parseWrecks(await client.read(TYPES.path)), MIN_WRECKS, 'wrecks');
 
 /**
  * 写进索引的两份。

@@ -155,6 +155,7 @@
       "reload": "재장전",
       "doors": "격납고 문 열기",
       "gate": "게이트 활성화",
+      "wreck": "잔해",
       "events": {
         "title": "이벤트 효과",
         "corruption": "변절",

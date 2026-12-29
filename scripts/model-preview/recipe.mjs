@@ -6,8 +6,8 @@
 import { ownBone, skinnedBone } from './bones.mjs';
 import { compose, point } from './math.mjs';
 
-/** 配方里的贴花用途。破洞和柱面的贴花还没做，先不取 */
-const DECAL_KIND = { 0: 'marking', 1: 'killmark', 5: 'glow', 6: 'logo' };
+/** 配方里的贴花用途。柱面的贴花还没做，先不取 */
+const DECAL_KIND = { 0: 'marking', 1: 'killmark', 2: 'hole', 5: 'glow', 6: 'logo' };
 
 /** 一条灯带最多画多少盏 */
 const MAX_LINE = 500;
@@ -288,17 +288,27 @@ export function visibleGroups(faction) {
 /** 写了名称的；空字符串和 None 都算没写 */
 const written = (names) => names.filter((name) => name && !/^none$/i.test(name));
 
+/** 残骸的断面不管哪个势力都用通用配方里的一套，优先于别的。依据是引擎的 EveSOFDNA.cpp */
+const wreckMaterial = (area, generic) =>
+  AREA_TYPES[area.areaType ?? 0] === 'Wreck' ? generic?.genericWreckMaterial : undefined;
+
 /**
- * 某个分区四种材质各自的候选，前面的优先：涂装指定的（分区可以按位屏蔽，例如玻璃全部屏蔽），
+ * 某个分区四种材质各自的候选，前面的优先：残骸断面通用的，涂装指定的（分区可以按位屏蔽，例如玻璃全部屏蔽），
  * 势力配方里分区自己的，主分区的。
  */
-export function materialChoices(faction, area, look) {
+export function materialChoices(faction, area, look, generic) {
+  const wreck = wreckMaterial(area, generic);
   const own = faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]] ?? {};
   const base = faction.areaTypes?.Primary ?? {};
   return [0, 1, 2, 3].map((n) => {
     const blocked = ((area.blockedMaterials ?? 0) >> n) & 1;
     const name = `material${n + 1}`;
-    return written([blocked ? undefined : look?.materials[n], own[name], base[name]]);
+    return written([
+      wreck?.[name],
+      blocked ? undefined : look?.materials[n],
+      own[name],
+      base[name],
+    ]);
   });
 }
 
@@ -313,8 +323,8 @@ const firstFound = (choices, materials) =>
   choices.map((names) => names.find((name) => materials[name]));
 
 /** 某个分区四种材质的名称。`materials` 是加载好的，客户端里没有的那几个是 undefined */
-export const areaMaterials = (faction, area, look, materials) =>
-  firstFound(materialChoices(faction, area, look), materials);
+export const areaMaterials = (faction, area, look, materials, generic) =>
+  firstFound(materialChoices(faction, area, look, generic), materials);
 
 const WRAP = ['repeat', 'clamp', 'border'];
 
@@ -364,9 +374,9 @@ export function materialValues(material) {
 }
 
 /** 这艘船可能用到的全部材质名称，挑哪个要等加载以后 */
-export function materialNames(hull, faction, look) {
+export function materialNames(hull, faction, look, generic) {
   const areas = Object.keys(SURFACES).flatMap((set) => hull[set] ?? []);
-  const names = areas.flatMap((area) => materialChoices(faction, area, look));
+  const names = areas.flatMap((area) => materialChoices(faction, area, look, generic));
   return [...new Set([...names, ...patternChoices(faction, look)].flat())];
 }
 
@@ -409,7 +419,7 @@ const decalIndices = (decal) => {
  * 着色器没有公开，各个数的用途是按数值和贴图推的。
  */
 function detailsOf(area) {
-  if (!/detail/i.test(area.shader ?? '')) return undefined;
+  if (!/detail|rock/i.test(area.shader ?? '')) return undefined;
   const layers = [1, 2, 3].map((n) => {
     const [scale = 0, amount = 0, turn = 0] = parameterOf(area, `Detail${n}Data`) ?? [];
     return [scale, amount, turn];
@@ -422,6 +432,23 @@ function detailsOf(area) {
       selector,
       albedo: rgb(parameterOf(area, 'DetailAlbedoColor')),
       fresnel: rgb(parameterOf(area, 'DetailFresnelColor')),
+    },
+  };
+}
+
+/** 有的残骸断面第三个数是负的，最多只烧到这么黑 */
+const HALF_BURNT = 0.6;
+
+/** 残骸和受损星门的断面：烟灰贴图重复几次，烧得多重，最多盖掉多少，烟灰的颜色 */
+function burnOf(area, type) {
+  if (!/quadwreck/i.test(area.shader ?? '')) return undefined;
+  const [repeat = 1, strength = 1, limit = 0] = parameterOf(area, 'WreckFactors') ?? [];
+  return {
+    burn: {
+      repeat,
+      strength,
+      most: type === 'Wreck' && limit < 0 ? HALF_BURNT : 1,
+      color: rgb(parameterOf(area, 'WreckColor')),
     },
   };
 }
@@ -481,6 +508,7 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         indices: decalIndices(decal),
         ...(decal.part !== undefined && { part: decal.part }),
         ...(kind === 'killmark' && { glow: colorOf(faction, decal.glowColorType) }),
+        ...(kind === 'hole' && { glow: rgb(parameterOf(decal, 'DecalGlowColor')) }),
         ...(kind === 'glow' && {
           glow: rgb(
             parameterOf(decal, 'DecalGlowColor') ?? colorOf(faction, decal.glowColorType),
@@ -491,7 +519,8 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
     .filter((decal) => decal.indices.length > 0 && (decal.kind !== 'logo' || logoTextures(decal)));
 
   return {
-    geometry: hull.geometryResFilePath,
+    // 有的配方写的是反斜杠
+    geometry: hull.geometryResFilePath.replaceAll('\\', '/'),
     areas: Object.entries(SURFACES).flatMap(([set, surface]) =>
       (hull[set] ?? []).map((area) => ({
         ...(surface && { surface }),
@@ -500,18 +529,21 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         type: AREA_TYPES[area.areaType ?? 0] ?? 'Primary',
         heat: /heat/i.test(area.shader ?? ''),
         patterned: patterned.has(area.shader),
-        materials: areaMaterials(faction, area, look, materials).map((name) =>
+        materials: areaMaterials(faction, area, look, materials, generic).map((name) =>
           materialValues(materials[name]),
         ),
         glow: colorOf(
           faction,
-          (faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]] ?? faction.areaTypes?.Primary)
-            ?.colorType ?? HULL_COLOR,
+          wreckMaterial(area, generic)?.colorType ??
+            (faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]] ?? faction.areaTypes?.Primary)
+              ?.colorType ??
+            HULL_COLOR,
         ),
         ...(parameterOf(area, 'SailsDetailData') && {
           sails: parameterOf(area, 'SailsDetailData'),
         }),
         ...detailsOf(area),
+        ...burnOf(area, AREA_TYPES[area.areaType ?? 0]),
         textures: texturesOf(area.textures),
       })),
     ),

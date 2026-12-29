@@ -4,10 +4,11 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// 预览会读的目录：模型和配方、背景场景、弹药模型、公用贴图、特效、占位徽标和炮台底座。
+/// 预览会读的目录：模型和配方、背景场景、弹药模型、公用贴图、残骸破洞的贴图、特效、占位徽标和炮台底座。
 const FOLDERS: &[&str] = &[
     "res:/dx9/model/",
     "res:/dx9/scene/",
+    "res:/dx9/texture/decal/",
     "res:/graphics/generic/",
     "res:/texture/",
     "res:/fisfx/",
@@ -117,6 +118,8 @@ mod tests {
                 "res:/dx9/Model/Ship/a.gr2,{A},x,100,40\r\n\
                  res:/dx9/model/ship/b.dds,{B},x,10,9\n\
                  res:/dx9/model/ship/readme.txt,{A},x,1,1\n\
+                 res:/dx9/texture/decal/inside_cube.dds,{A},x,1,1\n\
+                 res:/dx9/texture/other/a.dds,{A},x,1,1\n\
                  res:/audio/a.dds,{A},x,1,1\n\
                  res:/ui/texture/icons/a.dds,{A},x,1,1\n\
                  res:/ui/texture/DefaultAlliance.dds,{B},x,10,9\n\
@@ -132,6 +135,8 @@ mod tests {
         let folder = index.folder("res:/DX9/model/ship/").unwrap();
         assert_eq!(folder.len(), 2);
         assert_eq!(folder["a.gr2"], (A.to_owned(), 40));
+        assert_eq!(index.folder("res:/dx9/texture/decal").unwrap().len(), 1);
+        assert!(index.folder("res:/dx9/texture/other").is_none());
         assert!(index.folder("res:/audio").is_none());
         assert!(index.folder("res:/ui/texture/icons").is_none());
         assert_eq!(index.folder("res:/ui/texture").unwrap().len(), 1);

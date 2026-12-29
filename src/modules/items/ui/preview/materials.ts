@@ -14,6 +14,7 @@ import {
   OneFactor,
   OneMinusSrcAlphaFactor,
   Quaternion,
+  RED_RGTC1_Format,
   ShaderMaterial,
   type Texture,
   Vector2,
@@ -34,8 +35,8 @@ import type {
 
 export type TextureLookup = (path: string | undefined) => Texture | undefined;
 
-const solid = (r: number, g: number, b: number): DataTexture => {
-  const texture = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+const solid = (r: number, g: number, b: number, a = 255): DataTexture => {
+  const texture = new DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
   texture.needsUpdate = true;
   return texture;
 };
@@ -45,6 +46,7 @@ const blankTextures = () => {
   const none = solid(0, 0, 0);
   const others: Partial<Record<TextureName, Texture>> = {
     albedo: solid(128, 128, 128),
+    alphaThreshold: solid(23, 23, 20, 13),
     normal: solid(128, 128, 255),
     transparency: solid(255, 255, 255),
   };
@@ -102,11 +104,20 @@ vec3 bumped(vec2 rg, vec3 n) {
   return normalize(vTangentDir * xy.x + vBinormalDir * xy.y + n * z);
 }
 `;
+/** 油膜的反光颜色占多少。取色的方式和下面的倍数都是猜的，等有冬眠者的截图再定 */
+const FILM_AMOUNT = 0.35;
+const FILM_SHINE = 2.5;
 /** 反光色由配方直接给出，不用标准材质的金属度算法 */
 const SPECULAR = /* glsl */ `
 #include <lights_physical_fragment>
 material.diffuseContribution = diffuseColor.rgb;
 material.specularColor = surfaceFresnel;
+#ifdef FILM
+// 油膜：看的角度不同，反光的颜色不同
+float facing = abs(dot(normal, normalize(vViewPosition)));
+vec3 film = pow(texture2D(tFilm, vec2(facing, 0.5)).rgb, vec3(2.2));
+material.specularColor *= mix(vec3(1.0), film * ${FILM_SHINE.toFixed(1)}, ${FILM_AMOUNT.toFixed(2)});
+#endif
 // 太阳和灯照出的高光读的是这个
 material.specularColorBlended = material.specularColor;
 `;
@@ -254,6 +265,11 @@ const patternUniforms = (area: HullArea, layers: PatternLayer[], texture: Textur
   };
 };
 
+/** 烧痕的过渡有多宽，烧到的地方反多少光、多粗糙；都是推断的 */
+const BURN_EDGE = 0.3;
+const BURNT_SHINE = 0.012;
+const BURNT_ROUGHNESS = 0.95;
+
 /** 帆板反光比配方里的数值亮多少，对照游戏截图定的 */
 const SAIL_SHINE = 9;
 
@@ -321,6 +337,15 @@ sailLean = lean * uSails.z * (1.0 - smoothstep(0.3, 1.0, max(fwidth(meshAt.x), f
 surfaceFresnel = kFresnel * vec3(0.8, 1.0, 1.25) * ${SAIL_SHINE.toFixed(1)} * (1.0 - 0.6 * min(1.0, dot(lean, lean)));
 surfaceRoughness = 0.38;
 #endif
+float burnt = 0.0;
+#ifdef BURN
+// 顶点颜色越黑烧得越重；烟灰贴图的透明通道越大的地方越先烧到，边缘就碎了
+vec4 ash = texture2D(tAsh, vHullUv * uBurn.x);
+burnt = smoothstep(0.0, ${BURN_EDGE.toFixed(1)}, vBurnt * uBurn.y + ash.a - 1.0) * uBurn.z;
+diffuseColor.rgb = mix(diffuseColor.rgb, pow(ash.rgb, vec3(uAshPower)) * uAshColor, burnt);
+surfaceFresnel = mix(surfaceFresnel, vec3(${BURNT_SHINE}), burnt);
+surfaceRoughness = mix(surfaceRoughness, ${BURNT_ROUGHNESS}, burnt);
+#endif
 `;
 
 /** 炮台按展开后的高度截掉底座 */
@@ -351,6 +376,11 @@ export function hullMaterial(
   const { details } = area;
   if (details) material.defines = { ...material.defines, DETAILED: '' };
   if (area.cut !== undefined) material.defines = { ...material.defines, CUT: '' };
+  const film = texture(area.textures.oilFilmLookup);
+  if (film) material.defines = { ...material.defines, FILM: '' };
+  const { burn } = area;
+  if (burn) material.defines = { ...material.defines, BURN: '' };
+  const ash = texture(area.textures.alphaThreshold) ?? blank('alphaThreshold');
   // 镂空和透明的程度在 paintMask 贴图里（通用配方的 transparencyTextureName）
   const mask = area.surface && texture(area.textures.paintMask);
   if (mask) {
@@ -391,13 +421,23 @@ export function hullMaterial(
       uDust: { value: area.materials.map((m) => vec(m.dust)) },
       uGloss: { value: new Vector4(...area.materials.map((m) => m.gloss)) },
       ...(mask && { tMask: { value: mask } }),
+      ...(film && { tFilm: { value: film } }),
+      ...(burn && {
+        tAsh: { value: ash },
+        uBurn: { value: new Vector3(burn.repeat, burn.strength, burn.most) },
+        uAshColor: { value: vec(burn.color) },
+        // 只有一个通道的贴图存的是线性值
+        uAshPower: { value: (ash.format as number) === RED_RGTC1_Format ? 1 : 2.2 },
+      }),
       ...(area.cut !== undefined && { uCut: { value: area.cut } }),
       uGlow: { value: vec(area.glow).multiplyScalar(area.heat ? 0.45 : 0.3) },
       ...(patterned && patternUniforms(area, pattern, texture)),
     },
     {
-      vertexHead: area.cut === undefined ? '' : 'varying float vHeight;',
-      vertexBody: area.cut === undefined ? '' : HEIGHT,
+      vertexHead:
+        (area.cut === undefined ? '' : 'varying float vHeight;\n') +
+        (burn ? 'attribute float burnt;\nvarying float vBurnt;\n' : ''),
+      vertexBody: (area.cut === undefined ? '' : HEIGHT) + (burn ? 'vBurnt = burnt;\n' : ''),
       head: /* glsl */ `
 ${area.cut === undefined ? '' : 'varying float vHeight;\nuniform float uCut;'}
 uniform sampler2D tAlbedo, tDirt, tGlow, tMaterial, tRoughness;
@@ -405,10 +445,12 @@ uniform vec3 uDiffuse[4], uFresnel[4], uDust[4], uGlow;
 uniform vec4 uGloss;
 ${sails ? 'uniform sampler2D tSails;\nuniform vec4 uSails;' : ''}
 ${mask ? 'uniform sampler2D tMask;' : ''}
+${film ? 'uniform sampler2D tFilm;' : ''}
+${burn ? 'varying float vBurnt;\nuniform sampler2D tAsh;\nuniform vec3 uBurn, uAshColor;\nuniform float uAshPower;' : ''}
 ${patterned ? PATTERN_HEAD : ''}
 ${details ? DETAIL_HEAD : ''}`,
       surface: HULL_SURFACE,
-      glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow;',
+      glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow * (1.0 - burnt);',
     },
   );
   return material;
@@ -473,6 +515,95 @@ diffuseColor.a = texture2D(tAlpha, at).r;
 surfaceFresnel = texture2D(tFresnel, at).rgb;
 surfaceRoughness = clamp(texture2D(tRoughness, at).r, 0.12, 1.0);
 `,
+    },
+  );
+  return material;
+}
+
+/** 破洞：洞里多亮、越往里暗得多快，船壳侧面看得到多深、什么颜色，焦痕多深；都是推断的 */
+const HOLE_LEVEL = 0.4;
+const HOLE_FADE = 0.5;
+const HOLE_WALL = 0.06;
+const HOLE_WALL_COLOR = 'vec3(0.03, 0.028, 0.026)';
+const HOLE_SCORCH = 0.35;
+
+/** 残骸船壳上的破洞：从洞口看进去是一间屋子，屋里的样子在一张立方体贴图里 */
+export function holeMaterial(
+  decal: HullDecal,
+  hull: HullArea,
+  texture: TextureLookup,
+  cube: TextureLookup,
+  lamps: LampUniforms,
+): MeshStandardMaterial {
+  const map = (name: TextureName) => ({ value: texture(decal.textures[name]) ?? blank(name) });
+  const deck = cube(decal.textures.insideCube);
+  const material = new MeshStandardMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  if (deck) material.defines = { ...material.defines, DECK: '' };
+  patch(
+    material,
+    {
+      ...lamps,
+      uToBox: toBox(decal),
+      tNormal: { value: texture(hull.textures.normal) ?? blank('normal') },
+      tHole: map('hole'),
+      tAlpha: map('transparency'),
+      ...(deck && { tDeck: { value: deck } }),
+      uGlow: { value: vec(decal.glow ?? [0, 0, 0]) },
+    },
+    {
+      vertexHead: `${BOX_VERTEX.head}varying vec3 vFromEye;\n`,
+      vertexBody: /* glsl */ `${BOX_VERTEX.body}
+mat4 toWorld = modelMatrix;
+#ifdef USE_SKINNING
+toWorld = modelMatrix * boneMatX;
+#endif
+vFromEye = position - (inverse(toWorld) * vec4(cameraPosition, 1.0)).xyz;
+`,
+      head: /* glsl */ `
+uniform sampler2D tHole, tAlpha;
+#ifdef DECK
+uniform samplerCube tDeck;
+#endif
+uniform mat4 uToBox;
+uniform vec3 uGlow;
+varying vec3 vFromEye;
+${BOX_FRAGMENT}`,
+      surface: /* glsl */ `
+if (outsideBox()) discard;
+vec2 at = boxUv();
+vec4 hole = texture2D(tHole, at);
+vec4 scorch = texture2D(tAlpha, at);
+float cut = smoothstep(0.35, 0.65, hole.a);
+vec3 ember = pow(hole.rgb, vec3(2.2)) * uGlow;
+float cover = max(max(scorch.a, cut), min(1.0, max(ember.r, max(ember.g, ember.b))));
+if (cover < 0.004) discard;
+// 视线继续往盒子里走，打到哪面墙就取哪里的贴图
+vec3 d = normalize(mat3(uToBox) * vFromEye);
+vec3 way = vec3(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0, d.z < 0.0 ? -1.0 : 1.0);
+vec3 from = vec3(-way.x, vBox.yz);
+vec3 steps = (way - from) / (way * max(abs(d), vec3(1e-6)));
+float reach = min(steps.x, min(steps.y, steps.z));
+#ifdef DECK
+vec3 inside = pow(textureCube(tDeck, from + d * reach).rgb, vec3(2.2)) * ${HOLE_LEVEL} / (1.0 + ${HOLE_FADE} * reach);
+#else
+vec3 inside = vec3(0.0);
+#endif
+// 断口有厚度：往里走一小段还没进洞的，是船壳的侧面
+vec2 deeper = clamp(at + d.yz / max(abs(d.x), 0.25) * ${HOLE_WALL}, 0.0, 1.0);
+float wall = 1.0 - smoothstep(0.35, 0.65, texture2D(tHole, deeper).a);
+inside = mix(inside, ${HOLE_WALL_COLOR}, wall);
+diffuseColor = vec4(pow(scorch.rgb, vec3(2.2)) * ${HOLE_SCORCH} * (1.0 - cut), cover);
+surfaceFresnel = vec3(${BURNT_SHINE}) * (1.0 - cut);
+surfaceRoughness = ${BURNT_ROUGHNESS};
+`,
+      // 除以 cover，混合时会乘回来
+      glow: 'totalEmissiveRadiance += (inside * cut + ember) / cover;',
     },
   );
   return material;

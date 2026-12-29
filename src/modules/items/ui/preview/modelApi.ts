@@ -6,21 +6,26 @@ import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/sk
 import { parseDds, type DdsImage } from './dds';
 import { decode, type Chosen } from './decoder';
 import { report } from './downloads';
-import { loadModelRecipes, loadModelTypes, sourceIn } from './lists';
+import { loadModelRecipes, loadModelTypes, modelIn, positionIn, sourceIn, wreckIn } from './lists';
 import { createSource } from './source';
+import { readRoutes, spotsKey, type TrafficData } from './traffic';
 
 export type Vec3 = [number, number, number];
 export type Vec4 = [number, number, number, number];
 export type Quat = [number, number, number, number];
 export type TextureName =
   | 'albedo'
+  | 'alphaThreshold'
   | 'detail1'
   | 'detail2'
   | 'detail3'
   | 'dirt'
   | 'glow'
+  | 'hole'
+  | 'insideCube'
   | 'material'
   | 'normal'
+  | 'oilFilmLookup'
   | 'paintMask'
   | 'roughness'
   | 'sailsDetail'
@@ -53,6 +58,8 @@ export interface HullArea {
   sails?: Vec4;
   /** 重复铺开的细节，每层是 [重复几次, 强度, 转多少弧度]；`selector` 是四种材质各用多少 */
   details?: { layers: Vec3[]; selector: number[]; albedo: Vec3; fresnel: Vec3 };
+  /** 烧痕：烟灰贴图重复几次，烧得多重，最多盖掉多少，烟灰的颜色 */
+  burn?: { repeat: number; strength: number; most: number; color: Vec3 };
   textures: TexturePaths;
 }
 
@@ -102,6 +109,8 @@ export interface ModelSource {
   backdrop: string;
   /** 能跃迁 */
   warps?: boolean;
+  /** NPC：没有击杀标记和徽标 */
+  npc?: boolean;
   /** 有的特别版自己带一套材质 */
   look?: SkinLook;
   /** 只有三级战略巡洋舰有：四个子系统位各有哪几种 */
@@ -125,13 +134,13 @@ export interface HullDecal extends Placement {
   name: string;
   /** 跟着哪根骨骼动，`ModelRig.bindings` 里的编号，没有的固定不动；位置都是船体没变形时的 */
   bone?: number;
-  kind: 'killmark' | 'logo' | 'marking' | 'glow';
+  kind: 'killmark' | 'logo' | 'marking' | 'glow' | 'hole';
   /** 贴在哪个分区上 */
   area: number;
   textures: TexturePaths;
   /** 贴在船体的哪些三角形上 */
   indices: number[];
-  /** 击杀标记和发光贴花的颜色 */
+  /** 击杀标记、发光贴花和破洞边缘余烬的颜色 */
   glow?: Vec3;
 }
 
@@ -340,6 +349,27 @@ export interface EffectBeam extends EffectPart {
   speeds: [number, number][];
 }
 
+/** 一组沿路线走的光点：空间站周围的小飞船，感染的船身上爬动的光 */
+export interface EffectTraffic extends EffectPart {
+  matrix: number[];
+  /** 路线贴图，和每个点所在的模型、第几个网格；格式见 traffic.ts */
+  routes: string;
+  spots: string;
+  mesh: number;
+  /** 一个点的样子 */
+  dot?: string;
+  /** 每个点的颜色在这两种之间 */
+  tints: [Vec3, Vec3];
+  /** 再乘每个点自己的大小，是边长 */
+  size: number;
+  /** 每秒走几圈，再乘每个点自己的快慢 */
+  speed: number;
+  /** 每个点离路线的偏移乘多少倍 */
+  spread: number;
+  /** 最小也有离镜头多远的这个比例大 */
+  least: number;
+}
+
 /** 烟和火花共用的贴图，横着排 8 张 */
 export const PARTICLE_ATLAS = 'res:/fisfx/gpuparticles/systematlas.dds';
 
@@ -349,6 +379,7 @@ export interface EffectState {
   meshes: EffectMesh[];
   emitters: ParticleEmitter[];
   beams: EffectBeam[];
+  traffic: EffectTraffic[];
 }
 
 /** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的角度 `last` 还差多少（弧度） */
@@ -480,7 +511,13 @@ export interface ModelStage {
 }
 
 export interface ModelRecipe {
-  geometry: { vertices: number; indices: number; areas: { start: number; count: number }[] };
+  geometry: {
+    vertices: number;
+    indices: number;
+    areas: { start: number; count: number }[];
+    /** 带着每个顶点烧到多少 */
+    burnt?: boolean;
+  };
   areas: HullArea[];
   energy: EnergyArea[];
   pattern: PatternLayer[];
@@ -512,6 +549,7 @@ export interface ModelData {
   geometry: ArrayBuffer;
   /** 特效用的面片，键见 `meshKey` */
   shapes: Map<string, ArrayBuffer>;
+  traffic: TrafficData;
   textures: Map<string, DdsImage>;
 }
 
@@ -554,8 +592,8 @@ export interface ModelParts {
 export const hasModel = async (typeID: number): Promise<boolean> => {
   if (!(await modelsReady())) return false;
   try {
-    const { models, licenses } = await loadModelTypes();
-    return typeID in licenses || models.includes(typeID);
+    const { ids, licenses } = await loadModelTypes();
+    return typeID in licenses || positionIn(ids, typeID) !== undefined;
   } catch (error) {
     console.error('[model preview] cannot read model-types.json, hiding the preview:', error);
     return false;
@@ -603,6 +641,12 @@ export const loadParts = async (ship: number): Promise<ModelParts | null> => {
   const model = await sourceOf(ship);
   return model.slots ? { slots: model.slots, chosen: await decode('parts', model) } : null;
 };
+
+/** 这艘船被击毁后的残骸；没有时是 undefined */
+export const loadWreck = async (
+  typeID: number,
+): Promise<{ id: number; name: Localized } | undefined> =>
+  wreckIn(await loadModelRecipes(), typeID);
 
 /** 有的涂装用的势力配方已经不在客户端里，不列出来 */
 export const loadSkins = async (ship: number): Promise<ModelSkin[]> => {
@@ -679,6 +723,9 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
     ...effectStates(recipe).flatMap(({ beams }) =>
       beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
     ),
+    ...effectStates(recipe).flatMap(({ traffic }) =>
+      traffic.flatMap(({ dot }) => (dot ? [dot] : [])),
+    ),
     ...(effectStates(recipe).some((state) => state.emitters.length > 0) ? [PARTICLE_ATLAS] : []),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     ...(recipe.reflection ? [recipe.reflection.map] : []),
@@ -718,9 +765,50 @@ const loadTextures = async (
   return new Map(loaded.filter((entry) => entry !== undefined));
 };
 
+/** 同一个文件只取一次；读不懂的不画，不影响模型 */
+const loadEach = async <T>(
+  keys: string[],
+  read: (key: string) => Promise<T>,
+): Promise<Map<string, T>> => {
+  const loaded = await Promise.all(
+    [...new Set(keys)].map(async (key): Promise<[string, T] | undefined> => {
+      try {
+        return [key, await read(key)];
+      } catch (error) {
+        console.error(
+          '[model preview] cannot read the moving lights, drawing without them:',
+          error,
+        );
+        return undefined;
+      }
+    }),
+  );
+  return new Map(loaded.filter((entry) => entry !== undefined));
+};
+
+const loadTraffic = async (recipe: ModelRecipe, signal?: AbortSignal): Promise<TrafficData> => {
+  const items = effectStates(recipe).flatMap(({ traffic }) => traffic);
+  const [routes, spots] = await Promise.all([
+    loadEach(
+      items.map((item) => item.routes),
+      async (path) => {
+        const body = await source.read(path, signal);
+        if (!body) throw new Error(`not in the client resource list: ${path}`);
+        return readRoutes(body);
+      },
+    ),
+    loadEach(items.map(spotsKey), async (key) => {
+      const [path, index] = key.split('#');
+      return new Float32Array(await decode('spots', path!, Number(index)));
+    }),
+  ]);
+  signal?.throwIfAborted();
+  return { routes, spots };
+};
+
 /** 装备的模型文件；不是装在外面的装备、没有模型时是 undefined。同一种模型的装备文件相同 */
 export const turretModel = async (typeID: number): Promise<string | undefined> =>
-  (await loadModelRecipes()).models[typeID]?.turret;
+  modelIn(await loadModelRecipes(), typeID)?.turret;
 
 /** 装在这艘船上的一种炮台，配色跟着船 */
 export const loadTurret = async (typeID: number, target: ModelTarget): Promise<TurretData> => {
@@ -745,5 +833,5 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
         .map(async (key): Promise<[string, ArrayBuffer]> => [key, await loadMesh(key)]),
     ),
   );
-  return { recipe, geometry, textures, shapes };
+  return { recipe, geometry, textures, shapes, traffic: await loadTraffic(recipe, signal) };
 };

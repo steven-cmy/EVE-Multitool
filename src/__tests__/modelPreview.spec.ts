@@ -200,6 +200,7 @@ describe('3D 预览的配方', () => {
       ['kill', 'killmark'],
       ['logo', 'logo'],
       ['number', 'marking'],
+      ['hole', 'hole'],
       ['race stripe', 'marking'],
     ]);
     expect(recipe.decals[1]!.textures).toEqual({ albedo: 'res:/logo_a.dds' });

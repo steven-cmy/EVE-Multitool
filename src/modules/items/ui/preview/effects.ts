@@ -15,6 +15,8 @@ import {
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
   Matrix3,
   Matrix4,
   Mesh,
@@ -39,12 +41,14 @@ import {
   type EffectMesh,
   type EffectPart,
   type EffectState,
+  type EffectTraffic,
   type HullEngines,
   type Loops,
   meshKey,
   type ModelEffects,
   type Vec3,
 } from './modelApi';
+import { type Routes, spotsKey } from './traffic';
 
 /** 小灯照在船体上的亮度，对照游戏截图定的 */
 const LAMP_LEVEL = 0.6;
@@ -823,6 +827,128 @@ class Beam {
   }
 }
 
+// ---- 沿路线走的光点 ----
+
+/** 路线贴图和光点，见 traffic.ts */
+export interface TrafficSource {
+  routes: ReadonlyMap<string, DataTexture>;
+  spots: ReadonlyMap<string, Float32Array<ArrayBuffer>>;
+}
+
+export const routeTexture = ({ width, height, data }: Routes): DataTexture => {
+  const texture = new DataTexture(data, width, height, RGBAFormat, FloatType);
+  texture.minFilter = texture.magFilter = NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+/** 路线两头渐隐的那一段占多长：起点是从录像里量的，末端是推断 */
+const ROUTE_ENDS = 0.015;
+
+const TRAFFIC_VERTEX = /* glsl */ `
+uniform sampler2D tRoutes;
+uniform mat4 uPlace;
+uniform vec3 uTints[2];
+uniform float uSize, uSpeed, uSpread, uLeast, uTime;
+/** 偏移和第几条路线；大小、快慢和方向、颜色、起点 */
+attribute vec4 spot, seed;
+varying vec3 vTint;
+varying vec2 vDot;
+void main() {
+  int route = int(mod(spot.w + 0.5, float(textureSize(tRoutes, 0).y)));
+  float phase = fract(seed.w + seed.y * uSpeed * uTime);
+  // 和显卡的线性采样一致：像素中心在半格，首尾相接
+  int count = textureSize(tRoutes, 0).x;
+  float at = phase * float(count) - 0.5;
+  int first = int(floor(at));
+  vec3 from = texelFetch(tRoutes, ivec2((first + count) % count, route), 0).xyz;
+  vec3 to = texelFetch(tRoutes, ivec2((first + 1) % count, route), 0).xyz;
+  vec4 view = viewMatrix * modelMatrix * uPlace * vec4(mix(from, to, fract(at)) + spot.xyz * uSpread, 1.0);
+  // 远处不小于视角的这个比例，免得空间站的灯流看不见
+  float side = max(seed.x * uSize * length(uPlace[0].xyz), uLeast * length(view.xyz));
+  view.xy += position.xy * 0.5 * side;
+  gl_Position = projectionMatrix * view;
+  // 两头渐隐，点从末端回到起点时看不到它飞过去
+  vTint = mix(uTints[0], uTints[1], seed.z) * clamp(min(phase, 1.0 - phase) / ${ROUTE_ENDS}, 0.0, 1.0);
+  vDot = position.xy * 0.5 + 0.5;
+}`;
+/** 文件里的颜色就是屏幕颜色，不做色调映射，也不做颜色空间换算 */
+const TRAFFIC_FRAGMENT = /* glsl */ `
+uniform sampler2D tDot;
+varying vec3 vTint;
+varying vec2 vDot;
+void main() {
+  vec4 ink = texture2D(tDot, vDot);
+  gl_FragColor = vec4(min(vTint * ink.rgb * ink.a, vec3(1.0)), 1.0);
+}`;
+
+class Traffic {
+  readonly mesh: Mesh;
+  private readonly uniforms: ShaderMaterial['uniforms'];
+  private readonly moved = new Matrix4();
+
+  constructor(
+    private readonly item: EffectTraffic,
+    routes: DataTexture,
+    spots: Float32Array<ArrayBuffer>,
+    texture: TextureLookup,
+    time: Clock,
+  ) {
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3),
+    );
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.instanceCount = spots.length / 8;
+    const values = new InstancedInterleavedBuffer(spots, 8);
+    geometry.setAttribute('spot', new InterleavedBufferAttribute(values, 4, 0));
+    geometry.setAttribute('seed', new InterleavedBufferAttribute(values, 4, 4));
+    this.uniforms = {
+      tRoutes: { value: routes },
+      tDot: { value: texture(item.dot) ?? white },
+      uPlace: { value: new Matrix4() },
+      uTints: { value: item.tints.map((tint) => new Vector3(...tint)) },
+      uSize: { value: item.size },
+      uSpeed: { value: item.speed },
+      uSpread: { value: item.spread },
+      uLeast: { value: item.least },
+      uTime: time,
+    };
+    this.mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        uniforms: this.uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        ...SCREEN,
+        vertexShader: TRAFFIC_VERTEX,
+        fragmentShader: TRAFFIC_FRAGMENT,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+    this.write(0);
+  }
+
+  update(seconds: number, follow?: Follow): void {
+    if (follow || this.item.loops) this.write(seconds, follow);
+  }
+
+  private write(seconds: number, follow?: Follow): void {
+    const item = nowOf(this.item, seconds);
+    const { uniforms } = this;
+    if (follow) this.moved.copy(carried(item, follow));
+    this.mesh.visible = item.shown !== false;
+    (uniforms.uPlace!.value as Matrix4).fromArray(item.matrix).premultiply(this.moved);
+    item.tints.forEach((tint, i) => (uniforms.uTints!.value as Vector3[])[i]!.fromArray(tint));
+    uniforms.uSize!.value = item.size;
+    uniforms.uSpread!.value = item.spread;
+    uniforms.uLeast!.value = item.least;
+  }
+}
+
 /** 船体材质按船体坐标算光，面片要先摆到位 */
 function placed(shape: BufferGeometry, at: number[]): BufferGeometry {
   const matrix = new Matrix4().fromArray(at);
@@ -847,6 +973,7 @@ export class EffectGroup {
   constructor(
     state: EffectState,
     shapes: ReadonlyMap<string, ArrayBuffer>,
+    traffic: TrafficSource,
     texture: TextureLookup,
     time: Clock,
     lamps: LampUniforms,
@@ -874,6 +1001,15 @@ export class EffectGroup {
       this.parts.push(beam);
       this.group.add(beam.mesh);
     }
+    for (const item of state.traffic) {
+      const routes = traffic.routes.get(item.routes);
+      const spots = traffic.spots.get(spotsKey(item));
+      // 读不懂的在下载时已经报过
+      if (!routes || !spots) continue;
+      const lane = new Traffic(item, routes, spots, texture, time);
+      this.parts.push(lane);
+      this.group.add(lane.mesh);
+    }
     if (state.flares.length > 0) {
       const flares = new Flares(state.flares);
       this.parts.push(flares);
@@ -883,6 +1019,7 @@ export class EffectGroup {
       [...state.lights, ...state.flares, ...state.meshes].some((item) => item.loops) ||
       state.emitters.length > 0 ||
       state.beams.length > 0 ||
+      state.traffic.length > 0 ||
       state.lights.some((light) => light.noise) ||
       state.meshes.some(
         (item) => item.kind === 'layers' && item.scrolls.some(([x, y]) => x !== 0 || y !== 0),

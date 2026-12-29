@@ -28,7 +28,7 @@ import {
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
 /** 没有灯光和特效 */
-const PLAIN = { lights: [], flares: [], meshes: [], emitters: [], beams: [] };
+const PLAIN = { lights: [], flares: [], meshes: [], emitters: [], beams: [], traffic: [] };
 
 /** 一份数据里提到的贴图和模型 */
 export function filesIn(value, found = new Set()) {
@@ -164,6 +164,17 @@ export function createAssembler({ read, has, onMissing }) {
       );
       state.meshes.filter((_, i) => !found[i]).forEach(({ geometry }) => onMissing?.(geometry));
       state.meshes = state.meshes.filter((_, i) => found[i]);
+      const lanes = await Promise.all(
+        state.traffic.map(async (item) => {
+          const missing = [];
+          for (const file of [item.routes, item.spots]) {
+            if (!file || !(await has(file))) missing.push(file);
+          }
+          missing.filter(Boolean).forEach((file) => onMissing?.(file));
+          return missing.length === 0;
+        }),
+      );
+      state.traffic = state.traffic.filter((_, i) => lanes[i]);
     }
     return effects;
   };
@@ -212,8 +223,9 @@ export function createAssembler({ read, has, onMissing }) {
   /** 种族的预览场景里的星云 */
   const skyOf = async (race) => {
     const scene = `${SCENES}/preview/${race}`;
-    const space = await black((await has(`${scene}.black`)) ? scene : `${SCENES}/preview/generic`);
-    const sky = previewSky(space);
+    const own = (await has(`${scene}.black`)) && previewSky(await black(scene));
+    // 有的种族没有场景，有的（塔洛迦）场景里没有星云
+    const sky = own || previewSky(await black(`${SCENES}/preview/generic`));
     if (!sky) throw new Error(`no nebula in the preview scene: ${race}`);
     return sky;
   };
@@ -322,7 +334,7 @@ export function createAssembler({ read, has, onMissing }) {
     const hull = disconnected
       ? { ...whole, planeSets: [], spotlightSets: [], hazeSets: [] }
       : whole;
-    const materials = await materialsOf(materialNames(hull, faction, look));
+    const materials = await materialsOf(materialNames(hull, faction, look, generic));
     const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
     const folder = look?.folder ?? faction.resPathInsert;
     for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
@@ -330,6 +342,10 @@ export function createAssembler({ read, has, onMissing }) {
     }
     recipe.reflection = { ...reflectionOf(window), radius: hull.boundingSphere?.[3] };
     if (disconnected) recipe.lights = [];
+    if (model.npc) {
+      recipe.decals = recipe.decals.filter(({ kind }) => kind !== 'killmark');
+      recipe.banners = [];
+    }
     const treeAt = (path) =>
       recipes(path.toLowerCase(), async () => {
         const body = await read(path);
@@ -386,8 +402,12 @@ export function createAssembler({ read, has, onMissing }) {
       .filter((decal) => decal.indices.length > 0);
   }
 
-  const shapeOf = ({ geometry }) =>
-    shapes(geometry, async () => decodeGeometry(await need(geometry)));
+  const shapeOf = ({ geometry, areas }) => {
+    const burnt = areas.some(({ burn }) => burn);
+    return shapes([geometry, burnt].join('|'), async () =>
+      decodeGeometry(await need(geometry), undefined, undefined, burnt),
+    );
+  };
   const rigFor = (model, recipe, own) => (model.warps && recipe.engines ? withWarp(own) : own);
   /** 同一种船体、同一个势力、打开同样的活动，特效就一样 */
   const effectKey = (model, recipe, options) =>

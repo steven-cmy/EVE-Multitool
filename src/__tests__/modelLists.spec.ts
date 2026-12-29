@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createModelsCollector } from '../../scripts/modelLists.mjs';
-import { sourceIn } from '@/modules/items/ui/preview/lists';
+import { createModelsCollector, wrecksIn } from '../../scripts/modelLists.mjs';
+import { positionIn, sourceIn, wreckIn } from '@/modules/items/ui/preview/lists';
 
-const collect = () => {
+const collect = (options?: Parameters<ReturnType<typeof createModelsCollector>['finish']>[0]) => {
   const collector = createModelsCollector();
   collector.addGroup({ groupID: 25, categoryID: 6, name: { en: 'Frigate' } });
-  for (const typeID of [587, 588, 600]) {
+  collector.addGroup({ groupID: 186, categoryID: 2, name: { en: 'Wreck' } });
+  collector.addType({ typeID: 700, groupID: 186, graphicID: 3, name: { en: 'Frigate Wreck' } });
+  for (const typeID of [588, 587, 600]) {
     collector.addType({
       typeID,
       groupID: 25,
@@ -18,6 +20,12 @@ const collect = () => {
   collector.add('graphics', {
     graphicID: 1,
     sofHullName: 'h',
+    sofFactionName: 'f',
+    sofRaceName: 'r',
+  });
+  collector.add('graphics', {
+    graphicID: 3,
+    sofHullName: 'h_wreck',
     sofFactionName: 'f',
     sofRaceName: 'r',
   });
@@ -36,14 +44,40 @@ const collect = () => {
     collector.add('skins', { skinID, skinMaterialID: 3, types, visibleTranquility: true });
   }
   collector.add('skinLicenses', { licenseTypeID: 100, skinID: 1 });
-  return collector.finish();
+  return collector.finish(options);
 };
 
 describe('3D 预览的静态清单', () => {
-  const { types, recipes } = collect();
+  const wreckTable = new Map([
+    [587, 700],
+    [588, 700],
+  ]);
+  const { types, recipes } = collect({ wreckTable });
 
   it('小清单只有编号：有模型的物品，许可证对应的涂装', () => {
-    expect(types).toEqual({ models: [587, 588], licenses: { 100: 1 } });
+    expect(types).toEqual({ ids: [587, 1, 112], licenses: { 100: 1 } });
+    expect([587, 588, 600, 700].map((id) => positionIn(types.ids, id))).toEqual([
+      0,
+      1,
+      undefined,
+      2,
+    ]);
+  });
+
+  it('外观相同的物品只占一行', () => {
+    expect(recipes.models).toEqual([0, 0, 1]);
+    expect(recipes.sources).toHaveLength(2);
+  });
+
+  it('物品对应的残骸能从清单还原；没读到对应表时沿用', () => {
+    expect(recipes.wreckNames).toEqual([[700, { en: 'Frigate Wreck' }]]);
+    expect(wreckIn(recipes, 588)).toEqual({ id: 700, name: { en: 'Frigate Wreck' } });
+    expect(wreckIn(recipes, 700)).toBeUndefined();
+    const previousWrecks = wrecksIn(recipes);
+    expect(previousWrecks).toEqual({ 587: 700, 588: 700 });
+    expect(collect({ previousWrecks }).recipes.wrecks).toEqual(recipes.wrecks);
+    expect(wrecksIn({})).toEqual({});
+    expect(collect().recipes.wrecks).toEqual({ ids: [], at: [] });
   });
 
   it('同名同样子的涂装只存一份；共用涂装的船带上名称', () => {

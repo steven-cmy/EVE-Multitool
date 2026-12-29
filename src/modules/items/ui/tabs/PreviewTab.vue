@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Adjustments, Focus2, Movie, Palette, Puzzle, Ship } from '@vicons/tabler';
+import { Adjustments, Flame, Focus2, Movie, Palette, Puzzle, Ship } from '@vicons/tabler';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { esiGet } from '@/core/esi/get';
@@ -12,6 +12,7 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 import { filterByName } from '@/shared/names/filterByName';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { MarkKind } from '../preview/materials';
 import type { DdsImage } from '../preview/dds';
 import { Batch } from '../preview/downloads';
@@ -23,6 +24,7 @@ import {
   loadSkies,
   loadSkins,
   loadTexture,
+  loadWreck,
   modelSize,
   EVENTS,
   type EventId,
@@ -84,6 +86,16 @@ const skinOptions = computed(() => [
     label: pickLocale(names, langStore.getNameLang()),
   })),
 ]);
+/** 这艘船被击毁后的残骸，没有的没有按钮；和现在是不是在看残骸，不记 */
+const wreck = shallowRef<Awaited<ReturnType<typeof loadWreck>>>();
+const wrecked = ref(false);
+const wreckName = computed(() => pickLocale(wreck.value?.name, langStore.getNameLang()));
+const switchWreck = () => {
+  wrecked.value = !wrecked.value;
+  panel.value = undefined;
+  // 残骸和船大小差很多，视角重新摆
+  void load();
+};
 /** 每种标记上次看的是第几处；还没看过是 -1 */
 const looking = reactive<Record<MarkKind, number>>({ killmark: -1, corporation: -1, alliance: -1 });
 const counts = shallowRef<Partial<Record<MarkKind, number>>>({});
@@ -270,9 +282,13 @@ const load = async (keep = false) => {
       board(subject.ships[0]!.id);
     }
     const target = {
-      ship: ship.value!,
-      skin: skin.value || undefined,
-      parts: chosen.value.join('') || undefined,
+      ...(wrecked.value && wreck.value
+        ? { ship: wreck.value.id }
+        : {
+            ship: ship.value!,
+            skin: skin.value || undefined,
+            parts: chosen.value.join('') || undefined,
+          }),
       events: EVENTS.filter((id) => options.events[id]),
     };
     batch.begin(modelSize(target));
@@ -321,9 +337,11 @@ const load = async (keep = false) => {
   }
 };
 
-/** 换成看哪艘船：它的涂装和子系统另外读 */
+/** 换成看哪艘船：它的残骸、涂装和子系统另外读 */
 const board = (id: number) => {
   ship.value = id;
+  wreck.value = undefined;
+  wrecked.value = false;
   skins.value = [];
   parts.value = null;
   chosen.value = [];
@@ -332,6 +350,10 @@ const board = (id: number) => {
     (found: T) => {
       if (ship.value === id) use(found);
     };
+  loadWreck(id).then(
+    own((found) => (wreck.value = found)),
+    (reason) => console.error('[model preview] cannot read the wreck:', reason),
+  );
   loadSkins(id).then(
     own((found) => (skins.value = found)),
     (reason) => console.error('[model preview] cannot read the SKINs:', reason),
@@ -404,6 +426,8 @@ watch(
   [() => props.type.typeID, host],
   ([, element]) => {
     ship.value = undefined;
+    wreck.value = undefined;
+    wrecked.value = false;
     ships.value = [];
     skins.value = [];
     parts.value = null;
@@ -433,7 +457,7 @@ onBeforeUnmount(clear);
         :class="{ 'is-old': state === 'loading' }"
         role="application"
         tabindex="0"
-        :aria-label="$t('types.preview.label', { name })"
+        :aria-label="$t('types.preview.label', { name: wrecked ? wreckName : name })"
       />
       <DownloadProgress
         v-if="state === 'loading' || (state === 'ready' && skyBusy)"
@@ -448,7 +472,7 @@ onBeforeUnmount(clear);
         <n-button size="small" @click="load()">{{ $t('types.retry') }}</n-button>
       </div>
 
-      <div class="preview-hud is-left">
+      <div class="preview-hud is-left" :class="{ 'has-link': wrecked }">
         <HudPanel v-if="panel === 'ships'" class="preview-panel" data-test="preview-ships">
           <fieldset>
             <legend>{{ $t('types.preview.ship') }}</legend>
@@ -616,9 +640,16 @@ onBeforeUnmount(clear);
             {{ $t('types.preview.doors') }}
           </n-checkbox>
         </HudPanel>
+        <TypeLabel
+          v-if="wrecked && wreck"
+          class="preview-wreck"
+          :type-id="wreck.id"
+          :name="wreckName"
+          data-test="preview-wreck-link"
+        />
         <div class="preview-buttons">
           <HudButton
-            v-if="ships.length > 1"
+            v-if="ships.length > 1 && !wrecked"
             :icon="Ship"
             :label="$t('types.preview.ship')"
             :on="panel === 'ships'"
@@ -627,7 +658,16 @@ onBeforeUnmount(clear);
             @click="openPanel('ships')"
           />
           <HudButton
-            v-if="parts"
+            v-if="wreck"
+            :icon="Flame"
+            :label="$t('types.preview.wreck')"
+            toggle
+            :on="wrecked"
+            data-test="preview-wreck"
+            @click="switchWreck"
+          />
+          <HudButton
+            v-if="parts && !wrecked"
             :icon="Puzzle"
             :label="$t('types.preview.parts')"
             :on="panel === 'parts'"
@@ -636,7 +676,7 @@ onBeforeUnmount(clear);
             @click="openPanel('parts')"
           />
           <HudButton
-            v-if="skins.length > 0"
+            v-if="skins.length > 0 && !wrecked"
             :icon="Palette"
             :label="$t('types.preview.skin')"
             :on="panel === 'skins'"
@@ -795,14 +835,42 @@ onBeforeUnmount(clear);
   width: max-content;
 }
 
+/* 正在看的残骸，按钮上面一行 */
+.preview-hud.is-left {
+  --link-height: 0px;
+}
+
+.preview-hud.is-left.has-link {
+  --link-height: 28px;
+}
+
+.preview-wreck {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100cqw - var(--s2) * 2);
+  height: var(--link-height);
+  padding: 0 var(--s2);
+  font-size: var(--t-sm);
+  background: rgb(11 15 22 / 0.9);
+}
+
+.preview-wreck :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .preview-panel {
-  max-height: calc(100cqh - 32px - var(--s2) * 3);
+  max-height: calc(100cqh - 32px - var(--link-height) - var(--s2) * 3);
 }
 
 /* 窄画面里面板只占下半边，看得到船 */
 @container (max-width: 600px) {
   .preview-panel {
-    max-height: max(45cqh, min(170px, 100cqh - 32px - var(--s2) * 3));
+    max-height: max(
+      45cqh - var(--link-height),
+      min(170px, 100cqh - 32px - var(--link-height) - var(--s2) * 3)
+    );
   }
 }
 

@@ -11,7 +11,9 @@ use crate::index::Index;
 use crate::shrink::shrink;
 use crate::upstream::{Blob, Upstream};
 
-const INDEX_FILE: &str = "index-";
+/// `index.rs` 收的目录变了就换个名字：同一个游戏版本存下的旧清单缺新目录，不能接着用。
+const INDEX_FILE: &str = "index-v2-";
+const OLD_INDEX_FILE: &str = "index-";
 /// 读清单失败后，用户的请求多久内不再触发下载。
 const INDEX_RETRY: Duration = Duration::from_secs(30);
 /// 下载失败的文件多久内不再重试。
@@ -174,6 +176,16 @@ impl ModelsService {
         std::fs::rename(&part, path(&index.build))?;
         if let Some(old) = old {
             let _ = std::fs::remove_file(path(&old.build));
+        }
+        // 上一种名字的留着没用
+        for entry in std::fs::read_dir(&self.root)?.flatten() {
+            let name = entry.file_name();
+            let outdated = name.to_str().is_some_and(|name| {
+                name.starts_with(OLD_INDEX_FILE) && !name.starts_with(INDEX_FILE)
+            });
+            if outdated {
+                let _ = std::fs::remove_file(entry.path());
+            }
         }
         Ok(())
     }

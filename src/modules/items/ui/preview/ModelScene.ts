@@ -40,7 +40,7 @@ import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
 import { Backdrop } from './backdrop';
 import type { DdsImage } from './dds';
-import { EffectGroup, type Follow, Lamps } from './effects';
+import { EffectGroup, type Follow, Lamps, routeTexture } from './effects';
 import { engineGroup } from './engines';
 import { addAreas, readShape, type Shape } from './geometry';
 import {
@@ -48,6 +48,7 @@ import {
   energyMaterial,
   glowMaterial,
   hologramUniforms,
+  holeMaterial,
   hullMaterial,
   killmarkMaterial,
   LIGHT_REACH,
@@ -74,7 +75,7 @@ import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { Stage } from './stage';
 import { nebulaRoom, studio } from './studio';
-import { makeTexture, missingExtension, textureLookup } from './textures';
+import { cubeLookup, makeTexture, missingExtension, textureLookup } from './textures';
 import { type MountedTurret, Turrets } from './turrets';
 import { UnsupportedError } from './unsupported';
 
@@ -435,6 +436,7 @@ export class ModelScene {
   private build(data: ModelData): void {
     const { recipe } = data;
     const lookup = textureLookup(data.textures);
+    const cube = cubeLookup(data.textures);
     const shape = readShape(data.geometry, recipe);
     const { attributes, solid } = shape;
     const hull = shape.whole;
@@ -447,7 +449,9 @@ export class ModelScene {
     const materials: Material[] = [];
     for (const area of recipe.areas) {
       addAreas(hull, recipe.geometry, area, materials.length);
-      materials.push(hullMaterial(area, recipe.pattern, lookup, lamps));
+      // 烧痕要模型里带着每个顶点烧到多少
+      const drawn = recipe.geometry.burnt ? area : { ...area, burn: undefined };
+      materials.push(hullMaterial(drawn, recipe.pattern, lookup, lamps));
     }
     for (const area of recipe.energy) {
       addAreas(hull, recipe.geometry, area, materials.length);
@@ -468,6 +472,7 @@ export class ModelScene {
 
     const hologram = hologramUniforms(recipe.hologram, lookup, this.time, this.still);
     for (const decal of recipe.decals) {
+      if (decal.kind === 'hole' && !lookup(decal.textures.hole)) continue;
       const geometry = shape.part(new BufferAttribute(Uint32Array.from(decal.indices), 1));
       if (decal.kind === 'killmark') {
         this.addMark('killmark', hologram, decalSpot(decal, attributes), (mark) =>
@@ -482,7 +487,9 @@ export class ModelScene {
           geometry,
           decal.kind === 'glow'
             ? glowMaterial(decal, lookup)
-            : decalMaterial(decal, base, lookup, lamps),
+            : decal.kind === 'hole'
+              ? holeMaterial(decal, base, lookup, cube, lamps)
+              : decalMaterial(decal, base, lookup, lamps),
         );
         mesh.renderOrder = 1;
         this.scene.add(mesh);
@@ -529,6 +536,12 @@ export class ModelScene {
       this.scene.add(this.engines);
     }
     this.addLights(recipe.lights);
+    const traffic = {
+      routes: new Map(
+        [...data.traffic.routes].map(([path, routes]) => [path, routeTexture(routes)]),
+      ),
+      spots: data.traffic.spots,
+    };
     for (const stage of [
       'docked',
       'still',
@@ -540,7 +553,7 @@ export class ModelScene {
     ] as const) {
       const state = recipe.effects[stage];
       if (!state) continue;
-      const group = new EffectGroup(state, data.shapes, lookup, this.time, lamps);
+      const group = new EffectGroup(state, data.shapes, traffic, lookup, this.time, lamps);
       this.effects.set(stage, group);
       this.scene.add(group.group);
     }

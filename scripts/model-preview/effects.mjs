@@ -3,7 +3,7 @@
  *
  * 客户端里一个特效是一棵树：容器套容器，曲线按绑定去改灯的亮度、贴图的位移，控制器再按航速等条件选曲线。
  * 这里算出停靠、停着、全速三种稳定状态，有跃迁动画的再加上展开、跃迁中和收回三段；会变化的量按时间采样。
- * 粒子只收在显卡上算的那种（多数舰船的烟）和星门的光束，较早的那种其余的不做。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
+ * 粒子只收在显卡上算的那种（多数舰船的烟）和星门的光束，较早的那种其余的不做；沿路线走的光点另外一份清单。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
 import { ownBone } from './bones.mjs';
@@ -777,6 +777,26 @@ function beamOf(node, matrix) {
   };
 }
 
+/** 沿路线走的光点：空间站周围的小飞船，感染的船身上爬动的光。每个数的用途对着游戏截图和录像核对过 */
+function trafficOf(mesh, effect, matrix) {
+  const values = parametersOf(effect);
+  const maps = texturesIn(effect);
+  const [, , speed, spread] = four(values.TextureProperties, [0, 0, 0, 0]);
+  return {
+    matrix,
+    routes: maps.PositionMap,
+    spots: mesh.instanceGeometryResPath,
+    mesh: mesh.instanceMeshIndex ?? 0,
+    dot: maps.TexMap,
+    tints: [three(values.GlowColor1), three(values.GlowColor2)],
+    size: four(values.SpriteSizes, [0, 0, 0, 0])[0],
+    speed,
+    spread,
+    // 推断：最小也有离镜头多远的这个比例大
+    least: four(values.SpriteProperties, [0, 0, 0, 0])[1],
+  };
+}
+
 /** 光斑的两种衰减：柔和的那种中间暗得多 */
 const softness = (effect) => (shaderName(effect) === 'flarequadsoft' ? { soft: true } : {});
 
@@ -793,6 +813,7 @@ function collect(tree, faction, locators, state, event) {
   const meshes = [];
   const emitters = [];
   const beams = [];
+  const traffic = [];
 
   const place = (node, parent) => {
     let moved = IDENTITY;
@@ -825,6 +846,10 @@ function collect(tree, faction, locators, state, event) {
     ]) {
       for (const area of mesh[kind] ?? []) {
         const name = shaderName(area.effect);
+        if (name === 'traffic') {
+          traffic.push({ ...own, ...trafficOf(mesh, area.effect, matrix) });
+          continue;
+        }
         const at = {
           geometry: mesh.geometryResPath,
           mesh: mesh.meshIndex ?? 0,
@@ -893,7 +918,7 @@ function collect(tree, faction, locators, state, event) {
     for (const child of node.objects ?? []) walk(child, at.matrix, facing, own);
   };
   walk(tree, IDENTITY);
-  return { lights, flares, meshes, emitters, beams };
+  return { lights, flares, meshes, emitters, beams, traffic };
 }
 
 // ---- 探照灯组：灯的位置在船体配方里，样式在共用的特效里 ----
@@ -1112,6 +1137,7 @@ const unseen = (item) =>
       (item.radius === 0 && item.rate === undefined) ||
       item.fresnel?.[1] === 0)) ||
   (item.rate === 0 && !item.loops?.rate) ||
+  (item.size === 0 && !item.loops?.size) ||
   (item.colors && !item.loops?.colors && sooty(item.colors));
 
 /**
@@ -1270,6 +1296,7 @@ export function effectsOf(placed, hull, faction, groups, clips = {}, variables =
       ...glowsOf(hull, faction, groups, docked ? 0 : 0.3 + 0.7 * speed),
       emitters: [],
       beams: [],
+      traffic: [],
     };
     for (const items of parts) {
       for (const list of Object.keys(items)) all[list].push(...items[list]);
