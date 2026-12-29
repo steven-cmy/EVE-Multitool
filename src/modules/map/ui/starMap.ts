@@ -52,6 +52,7 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
+import { brighten } from './lineLook';
 import { MapZoom } from './mapZoom';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
@@ -187,7 +188,7 @@ const NONE_DISC = new Color('#8c8c8c');
 /** 从选中的部分通往外面的连线，比里面的暗多少 */
 const LEAVING_FADE = 0.4;
 /** 跨星座画短虚线，跨星域画长虚线（像素：线段、间隔） */
-const DASH: Record<LinkKind, [dash: number, gap: number] | undefined> = {
+export const DASH: Record<LinkKind, [dash: number, gap: number] | undefined> = {
   inside: undefined,
   constellation: [4, 3],
   region: [12, 5],
@@ -1725,7 +1726,7 @@ export class StarMap {
     this.pulse = {
       line,
       path,
-      colors: tints.map((c) => [c, c.clone().lerp(new Color('#ffffff'), 0.75)]),
+      colors: tints.map((c) => [c, brighten(c)]),
     };
   }
 

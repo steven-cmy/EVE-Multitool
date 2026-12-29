@@ -13,6 +13,9 @@ import {
   type SystemBody,
 } from '../domain/systemBodies';
 import type { MapMenuItem } from './MapMenu.vue';
+import type { ClickKeys } from '@/shared/orbit/pointer';
+import { NO_GATES, type GateView } from './gateView';
+import { lineColors } from './lineColors';
 import { SystemMap, type Stack } from './systemMap';
 
 /** 进来以后实体才到：从远处靠近要多久（毫秒） */
@@ -57,6 +60,11 @@ export function useLocalMap(options: {
   onPress: () => void;
   onTurn: (degrees: number) => void;
   onEdge: (share: number | undefined) => void;
+  /** 星门连线和路线 */
+  gates: (data: SystemBodies) => GateView;
+  /** 点了连线、右键单击连线：它通往的星系 */
+  onLink: (system: number, keys: ClickKeys) => void;
+  onLinkMenu: (system: number, page: { x: number; y: number }) => void;
 }) {
   const { inside, mode, lang, container } = options;
   const i18n = useI18n();
@@ -180,8 +188,13 @@ export function useLocalMap(options: {
   let direct = true;
   /** 图上先留着原来的实体 */
   let kept = false;
+  const gates = computed(() => (data.value ? options.gates(data.value) : NO_GATES));
+  const putGates = () => {
+    if (!kept) map?.setGates(gates.value, lineColors.value);
+  };
   const put = () => {
     if (!kept) map?.setBodies(data.value?.bodies ?? [], state.value === 'loading');
+    putGates();
   };
   /**
    * 对准选中的实体；没有选中时看整个星系。卫星到齐之后行星周围的范围才知道，
@@ -258,6 +271,8 @@ export function useLocalMap(options: {
         onPress: options.onPress,
         onTurn: options.onTurn,
         onEdge: options.onEdge,
+        onLink: options.onLink,
+        onLinkMenu: options.onLinkMenu,
       },
       colorOf,
     );
@@ -277,6 +292,11 @@ export function useLocalMap(options: {
 
   watch([selected, reference, data, () => i18n.locale.value], syncSelection);
   watch(mode, (next) => map?.setMode(next));
+  // 不在里面时不用算；进来时会一起给
+  watch(
+    () => (inside.value ? [gates.value, lineColors.value] : undefined),
+    (now) => now && putGates(),
+  );
   watch([hidden, labels], () => {
     showStack(undefined, true);
     map?.setHidden(hidden.value, labels.value);

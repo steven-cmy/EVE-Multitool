@@ -16,6 +16,9 @@
     <n-checkbox v-model:checked="labels" data-test="body-labels">{{
       $t('map.local.labels')
     }}</n-checkbox>
+    <n-checkbox v-model:checked="lineColors" data-test="line-colors">{{
+      $t('map.local.lineColors')
+    }}</n-checkbox>
   </HudPanel>
 </template>
 
@@ -23,13 +26,14 @@
 import type { BodyKind } from '../domain/systemBodies';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 
-/** 星系内地图画哪些实体、写不写名称 */
+/** 星系内地图画哪些实体、写不写名称、连线用什么颜色 */
 defineProps<{
   /** 这个星系有的种类和数量 */
   kinds: readonly (readonly [BodyKind, number])[];
 }>();
 const hidden = defineModel<ReadonlySet<BodyKind>>('hidden', { required: true });
 const labels = defineModel<boolean>('labels', { required: true });
+const lineColors = defineModel<boolean>('lineColors', { required: true });
 const toggle = (kind: BodyKind, on: boolean) => {
   const next = new Set(hidden.value);
   if (on) next.delete(kind);

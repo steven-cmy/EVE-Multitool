@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures';
 import {
   mockEntityNames,
+  mockMap,
   mockMarketOrders,
   mockSdeIndex,
   mockSdeRecords,
@@ -55,6 +56,25 @@ test('battle report: a killmail id produces a report with both sides listed', as
   await expect(main).toContainText(/Team Beta Alliance \(3\)/);
   await expect(main).toContainText('Alpha Alliance');
   await expect(main).toContainText('Beta Alliance');
+});
+
+test('map: the system name leads out to the star map, back leads in again', async ({ page }) => {
+  await mockSdeRecords(page);
+  await mockMap(page);
+  await page.goto('/map/30000142');
+  const bodies = page.locator('[data-test="panel-list"]');
+  await expect(bodies).toBeVisible();
+  await bodies.click();
+  await expect(page.locator('main')).toContainText('Stargate (Perimeter)');
+  await page.locator('[data-test="map-header"]').getByText('Jita', { exact: true }).click();
+  await expect(page).toHaveURL(/\/map\?.*system=30000142/);
+  await expect(bodies).toHaveCount(0);
+  await expect(page.locator('[data-test="star-layer"]')).toBeVisible();
+  await expect(page.locator('[data-test="local-layer"]')).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/map\/30000142/);
+  await expect(page.locator('[data-test="local-layer"]')).toBeVisible();
+  await expect(bodies).toBeVisible();
 });
 
 test.describe('overview editor', () => {

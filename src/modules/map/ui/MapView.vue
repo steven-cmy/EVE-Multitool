@@ -46,6 +46,9 @@
       />
       <CrossHint :text="crossText" :share="hint?.share ?? 0" @go="crossing.accept" />
       <MapMenu ref="menu" />
+      <FloatingNotice v-if="sentNote" @close="sentNote = ''">
+        <p>{{ sentNote }}</p>
+      </FloatingNotice>
     </template>
     <template #notices>
       <template v-if="inside">
@@ -176,6 +179,7 @@
           v-if="optionsOpen"
           v-model:hidden="hiddenKinds"
           v-model:labels="bodyLabels"
+          v-model:line-colors="lineColors"
           :kinds="bodyKinds"
         />
         <HudButton
@@ -516,6 +520,7 @@ import {
 } from '../domain/shareRoute';
 import { nodeAt, nodesOf } from '../domain/navigation';
 import { BRIDGE_COLOR, BRIDGE_RANGE, type Link } from '../domain/bridges';
+import type { HopKind, RouteLine } from '../domain/gateLines';
 import { loadMarks, saveMarks, type SystemMark } from '../domain/marks';
 import { modeOf, type ModeGroupID } from '../domain/modes';
 import type { RouteMode } from '@/shared/route/routing';
@@ -537,7 +542,9 @@ import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
-import { StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
+import { gateView } from './gateView';
+import { lineColors } from './lineColors';
+import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
 import { ModelDownloads } from '@/modules/items';
 import BodyList from './BodyList.vue';
@@ -561,7 +568,10 @@ import { useBridges } from './useBridges';
 import { useCrossing } from './useCrossing';
 import { useFullView } from './useFullView';
 import { useGateCamps } from './useGateCamps';
-import { splitNull } from './splitNull';
+import { mapSecurityColor, splitNull } from './splitNull';
+import { displaySecurity } from '@/shared/route/security';
+import { useSendWaypoints } from '@/shared/waypoint/useSendWaypoints';
+import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import { useInsurgency } from './useInsurgency';
 import { useLocalMap } from './useLocalMap';
 import { useMapAddress, type MapTarget } from './useMapAddress';
@@ -1311,23 +1321,44 @@ const LEG_COLOR = { gate: '#35e0ff', jump: '#ff9f43' };
 /** 导航：下一段用原来的颜色，之后的调暗；走过的，和现在的位置 */
 const LATER_COLOR = { gate: '#1c7f92', jump: '#96602c' };
 /** 过门段里走跳桥的那一跳用跳桥的颜色 */
+const hopKind = (kind: LegKind, a: number, b: number): HopKind =>
+  kind === 'gate' && !graph.value?.get(a)?.includes(b) ? 'bridge' : kind;
 const hopColor = (kind: LegKind, a: number, b: number) =>
-  kind === 'gate' && !graph.value?.get(a)?.includes(b) ? BRIDGE_COLOR.open : LEG_COLOR[kind];
+  hopKind(kind, a, b) === 'bridge' ? BRIDGE_COLOR.open : LEG_COLOR[kind];
 const PASSED_COLOR = '#3d4a5c';
 const HERE_COLOR = '#5dff8f';
 
+/** 图上画的路线，星图和星系里面共用 */
+const routeLine = computed<RouteLine>(() => {
+  const going = navPath.value;
+  const nodes = going ? nodesOf(going.steps) : plan.path.value.systems;
+  const legs = going ? going.steps.map(({ kind }) => kind) : plan.path.value.kinds;
+  const kinds = legs.map((kind, i) => hopKind(kind, nodes[i]!, nodes[i + 1]!));
+  const colors = legs.map((kind, i) => {
+    if (going && i < going.at) return PASSED_COLOR;
+    if (going && i > going.at) return LATER_COLOR[kind];
+    return hopColor(kind, nodes[i]!, nodes[i + 1]!);
+  });
+  return { nodes, kinds, colors, next: going?.at };
+});
+
+const shownBridges = computed(() => {
+  const layer = bridges.settings.show;
+  return bridges.settings.rows
+    .filter(({ access }) => layer === 'all' || (layer === 'access' && access))
+    .map(({ a, b, access }) => ({
+      a,
+      b,
+      color: access ? BRIDGE_COLOR.open : BRIDGE_COLOR.closed,
+    }));
+});
 const paintBridges = () =>
   map?.setBridges(
-    bridges.settings.rows
-      .filter(({ access }) => {
-        const layer = bridges.settings.show;
-        return layer === 'all' || (layer === 'access' && access);
-      })
-      .map(({ a, b, access }) => ({
-        from: drawn.value.nodeOf(a),
-        to: drawn.value.nodeOf(b),
-        color: access ? BRIDGE_COLOR.open : BRIDGE_COLOR.closed,
-      })),
+    shownBridges.value.map(({ a, b, color }) => ({
+      from: drawn.value.nodeOf(a),
+      to: drawn.value.nodeOf(b),
+      color,
+    })),
   );
 /** 画在图上的堵门：越热越亮，热的盖在上面 */
 const CAMP_GLOW = { high: 1, medium: 0.7, low: 0.45, faint: 0.28 };
@@ -1340,6 +1371,8 @@ const campMarks = computed(() =>
           to: camp.destinationId,
           kinds: camp.kinds,
           glow: CAMP_GLOW[camp.heat],
+          color: CAMP_COLOR[camp.kinds[0]!],
+          diamond: camp.kinds[0] === 'fleet',
         }))
     : [],
 );
@@ -1366,12 +1399,12 @@ const paintCamps = () => {
     }),
   );
   map?.setGateMarks(
-    [...spots.values()].map(({ from, to, kinds, glow }) => ({
+    [...spots.values()].map(({ from, to, color, glow, diamond }) => ({
       from,
       to,
-      color: CAMP_COLOR[kinds[0]!],
+      color,
       glow,
-      diamond: kinds[0] === 'fleet',
+      diamond,
     })),
   );
 };
@@ -1463,24 +1496,8 @@ const highlight = () => {
   const next = hint.value?.system;
   if (next && next !== selected.value) entries.push({ id: next, color: '#ffffff' });
   map.setRings(entries.map((entry) => ({ ...entry, id: drawn.value.nodeOf(entry.id) })));
-  if (going) {
-    map.setRoute(
-      nodesOf(going.steps),
-      going.steps.map((step, index) => {
-        if (index < going.at) return PASSED_COLOR;
-        if (index > going.at) return LATER_COLOR[step.kind];
-        const nodes = nodesOf(going.steps);
-        return hopColor(step.kind, nodes[index]!, nodes[index + 1]!);
-      }),
-      going.at,
-    );
-  } else {
-    const { systems: ids, kinds } = plan.path.value;
-    map.setRoute(
-      ids,
-      kinds.map((kind, index) => hopColor(kind, ids[index]!, ids[index + 1]!)),
-    );
-  }
+  const route = routeLine.value;
+  map.setRoute(route.nodes, route.colors, route.next);
   map.setSphere(plan.range.value ? plan.jumpFrom.value : undefined, plan.range.value ?? 0);
   // 跳跃落地的每一站都要停，都写名称
   map.setPinned([
@@ -1793,7 +1810,15 @@ const full = useFullView(() => {
   return !!open;
 });
 const detail = ref<InstanceType<typeof SystemPanel>>();
+/** 在星系里面给别的星系发路点：右侧没有它的详情，结果浮在页面底部 */
+const { message: sentNote, sending: sendingAway, send: sendAway } = useSendWaypoints();
+watch([sentNote, sendingAway], ([text, busy], _, onCleanup) => {
+  if (!text || busy) return;
+  const timer = setTimeout(() => (sentNote.value = ''), 6000);
+  onCleanup(() => clearTimeout(timer));
+});
 const sendWaypoint = async (id: number, append: boolean) => {
+  if (inside.value && id !== inside.value) return sendAway({ targets: [id], append });
   // 结果和授权提示显示在右侧这个星系的详情里
   select(id);
   show('system');
@@ -1816,15 +1841,24 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
     });
   } else if (id) {
     const known = id < FIRST_UNKNOWN_SPACE_ID;
+    // 在星系里面右键单击连线：别的星系的详情和位置要回星图看
     add(t('map.menu.detail'), () => {
+      leave();
       select(id);
       show('system');
     });
-    add(t('map.menu.center'), () => {
-      select(id);
-      map?.center(id);
-    });
-    add(t('map.local.focus'), () => select(id, true));
+    if (inside.value) {
+      add(t('map.local.showOnMap'), () => {
+        leave();
+        select(id);
+      });
+    } else {
+      add(t('map.menu.center'), () => {
+        select(id);
+        map?.center(id);
+      });
+      add(t('map.local.focus'), () => select(id, true));
+    }
     items.push('line');
     add(t('map.actions.from'), () => planFrom(id));
     add(t('map.actions.via'), () => planVia(id));
@@ -2076,6 +2110,28 @@ const local = useLocalMap({
   },
   onTurn: (degrees) => inside.value && (turn.value = degrees),
   onEdge: (share) => crossing.pushed('local', share),
+  gates: ({ system, bodies }) =>
+    gateView({
+      here: systems.value.get(system.solarSystemID),
+      bodies,
+      systems: systems.value,
+      mode: mode.value,
+      route: routeLine.value,
+      bridges: shownBridges.value,
+      camps: campMarks.value,
+      colorOf: (one) => coloring.value.color(one, coloringData.value),
+      dashOf: (a, b) => DASH[linkKind(a, b)],
+      securityOf: ({ security }) => ({
+        text: displaySecurity(security).toFixed(1),
+        color: mapSecurityColor(security),
+      }),
+      nameOf: (kind, name) =>
+        kind === 'gate'
+          ? name
+          : `${i18n.t(kind === 'bridge' ? 'map.bridge.title' : 'map.route.jump')} · ${name}`,
+    }),
+  onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : enter(id)),
+  onLinkMenu: openMenu,
 });
 const {
   data: localData,
