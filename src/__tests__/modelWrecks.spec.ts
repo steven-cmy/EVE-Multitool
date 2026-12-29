@@ -481,4 +481,26 @@ describe('材质', () => {
     expect(made(() => new Texture())).toHaveProperty('DECK');
     expect(made(() => undefined)).not.toHaveProperty('DECK');
   });
+
+  it('没有立方体贴图的破洞也有自己的着色器；自由无人机涂装的按名字认', () => {
+    const made = (name: string) =>
+      holeMaterial(
+        {
+          kind: 'hole',
+          name,
+          position: [0, 0, 0],
+          rotation: [0, 0, 0, 1],
+          scaling: [1, 1, 1],
+          textures: { hole: 'h' },
+        } as unknown as HullDecal,
+        area({}),
+        texture,
+        () => undefined,
+        lamps,
+      ).defines;
+    expect(made('Infested_Damage_01')).toHaveProperty('HOLE');
+    expect(made('Infested_Damage_01')).toHaveProperty('INFESTED');
+    expect(made('Damage_01')).toHaveProperty('HOLE');
+    expect(made('Damage_01')).not.toHaveProperty('INFESTED');
+  });
 });

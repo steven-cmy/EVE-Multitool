@@ -527,6 +527,12 @@ const HOLE_FADE = 0.5;
 const HOLE_WALL = 0.06;
 const HOLE_WALL_COLOR = 'vec3(0.03, 0.028, 0.026)';
 const HOLE_SCORCH = 0.35;
+/** 自由无人机涂装的破洞：洞口的余烬、断口里的余烬、洞里被映红的墙和灯各多亮；照游戏截图调的 */
+const INFESTED = /^Infested_Damage_/;
+const INFESTED_EMBER = '6.0';
+const INFESTED_WALL_EMBER = '4.0';
+const INFESTED_DECK = '1.0';
+const INFESTED_LAMP = '2.0';
 
 /** 残骸船壳上的破洞：从洞口看进去是一间屋子，屋里的样子在一张立方体贴图里 */
 export function holeMaterial(
@@ -545,7 +551,13 @@ export function holeMaterial(
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  if (deck) material.defines = { ...material.defines, DECK: '' };
+  // three.js 按 defines 区分着色器：没有 HOLE 时，缺了立方体贴图的破洞会错用普通贴花的着色器，整个不见
+  material.defines = {
+    ...material.defines,
+    HOLE: '',
+    ...(deck && { DECK: '' }),
+    ...(INFESTED.test(decal.name) && { INFESTED: '' }),
+  };
   patch(
     material,
     {
@@ -582,6 +594,9 @@ vec4 hole = texture2D(tHole, at);
 vec4 scorch = texture2D(tAlpha, at);
 float cut = smoothstep(0.35, 0.65, hole.a);
 vec3 ember = pow(hole.rgb, vec3(2.2)) * uGlow;
+#ifdef INFESTED
+ember *= ${INFESTED_EMBER};
+#endif
 float cover = max(max(scorch.a, cut), min(1.0, max(ember.r, max(ember.g, ember.b))));
 if (cover < 0.004) discard;
 // 视线继续往盒子里走，打到哪面墙就取哪里的贴图
@@ -591,14 +606,23 @@ vec3 from = vec3(-way.x, vBox.yz);
 vec3 steps = (way - from) / (way * max(abs(d), vec3(1e-6)));
 float reach = min(steps.x, min(steps.y, steps.z));
 #ifdef DECK
-vec3 inside = pow(textureCube(tDeck, from + d * reach).rgb, vec3(2.2)) * ${HOLE_LEVEL} / (1.0 + ${HOLE_FADE} * reach);
+vec4 deck = textureCube(tDeck, from + d * reach);
+vec3 inside = pow(deck.rgb, vec3(2.2)) * ${HOLE_LEVEL};
+#ifdef INFESTED
+inside += (pow(deck.rgb, vec3(2.2)) * ${INFESTED_DECK} + deck.a * ${INFESTED_LAMP}) * uGlow;
+#endif
+inside /= 1.0 + ${HOLE_FADE} * reach;
 #else
 vec3 inside = vec3(0.0);
 #endif
 // 断口有厚度：往里走一小段还没进洞的，是船壳的侧面
 vec2 deeper = clamp(at + d.yz / max(abs(d.x), 0.25) * ${HOLE_WALL}, 0.0, 1.0);
 float wall = 1.0 - smoothstep(0.35, 0.65, texture2D(tHole, deeper).a);
+#ifdef INFESTED
+inside = inside * (1.0 - wall) + pow(texture2D(tHole, deeper).rgb, vec3(2.2)) * uGlow * ${INFESTED_WALL_EMBER};
+#else
 inside = mix(inside, ${HOLE_WALL_COLOR}, wall);
+#endif
 diffuseColor = vec4(pow(scorch.rgb, vec3(2.2)) * ${HOLE_SCORCH} * (1.0 - cut), cover);
 surfaceFresnel = vec3(${BURNT_SHINE}) * (1.0 - cut);
 surfaceRoughness = ${BURNT_ROUGHNESS};
