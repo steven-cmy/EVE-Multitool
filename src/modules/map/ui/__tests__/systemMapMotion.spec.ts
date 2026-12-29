@@ -10,6 +10,7 @@ const models = vi.hoisted(() => ({
   moving: true,
   change: () => {},
   quality: undefined as unknown,
+  busy: () => false,
   begin: vi.fn(),
   draw: vi.fn<(...args: unknown[]) => boolean>(() => true),
   preload: vi.fn(),
@@ -18,6 +19,7 @@ const models = vi.hoisted(() => ({
   dispose: vi.fn(),
 }));
 vi.mock('@/modules/items', () => ({
+  loadPreloader: async () => undefined,
   loadSimpleModels: async () => (change: () => void, quality: unknown) => {
     Object.assign(models, { change, quality });
     return models;

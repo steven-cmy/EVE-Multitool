@@ -47,6 +47,8 @@ export interface GateView {
   /** 路线进出的两座星门之间 */
   joins: { from: number; to: number; color: string }[];
   lights: LightPath[];
+  /** 路线从哪座星门出去 */
+  onward?: number;
 }
 export const NO_GATES: GateView = { lines: [], joins: [], lights: [] };
 
@@ -122,7 +124,9 @@ export function gateView(input: {
       joins.set([from, to].sort().join(), { from, to, color: b!.color });
     }
   }
+  const out = (passes.find(({ now }) => now) ?? passes[0])?.out;
   return {
+    onward: out?.kind === 'gate' ? gates.get(out.system)?.id : undefined,
     lines: [...lines.values()],
     joins: [...joins.values()],
     lights: passes.flatMap((pass) => lightPath(pass) ?? []),

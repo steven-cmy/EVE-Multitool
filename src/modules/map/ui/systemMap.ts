@@ -27,6 +27,7 @@ import {
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
 import {
+  loadPreloader,
   loadSimpleModels,
   type ModelQuality,
   type SimpleModels,
@@ -34,6 +35,7 @@ import {
 } from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
 import type { GateBoards } from '../domain/gateBoards';
+import { preloadOrder } from '../domain/preloadOrder';
 import { PRESETS, SlowWatch } from '../domain/quality';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
@@ -44,6 +46,7 @@ import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateVie
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from './mapFont';
 import { MapZoom } from './mapZoom';
+import { preloadAllowed } from './preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
@@ -156,6 +159,9 @@ const MOST_ALIVE = 2;
 /** 星门的牌子：多大才显示（半径，像素；和 items 的 BOARDS_FROM 一样），隔多久问一次新的数据，靠近时停在半径几倍的地方才看得清 */
 const BOARDS = { from: 200, every: 5 * 60_000, close: 2.6 };
 
+/** 停留这么久才在后台下载（毫秒）：快速滚过、路过时不下 */
+const PRELOAD_AFTER = 1000;
+
 const rgba = (hex: string, alpha: number) => {
   const value = parseInt(hex.slice(1), 16);
   return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
@@ -245,6 +251,12 @@ export class SystemMap {
   private paused = false;
   /** 实体还没到：先画出恒星 */
   private waiting = false;
+  /** 实体到齐了 */
+  private arrived = false;
+  /** 停下等着的或正在进行的后台下载 */
+  private stopPreload?: () => void;
+  /** 后台下载在等正在看的东西下完 */
+  private resting: (() => void)[] = [];
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
   private touch = false;
@@ -316,6 +328,8 @@ export class SystemMap {
 
   /** 又看得见了：停着的模型接着动 */
   private wake = () => {
+    if (document.hidden) this.endPreload();
+    else if (!this.stopPreload) this.preloadLater();
     if (document.hidden || !this.onScreen) this.slow.drop();
     else if (this.models) this.requestDraw();
     else this.schedule();
@@ -355,10 +369,11 @@ export class SystemMap {
 
   // ---------- 数据 ----------
 
-  /** 换数据，视角不变；`waiting`：还在取，先只画恒星 */
+  /** 换数据，视角不变；`waiting`：还在取，一个都没有时先只画恒星 */
   setBodies(bodies: SystemBody[], waiting = false) {
     this.bodies = bodies;
     this.waiting = waiting && !bodies.length;
+    this.arrived = !waiting;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
     this.boardsAsked = -Infinity;
     this.orbits.clear();
@@ -374,12 +389,15 @@ export class SystemMap {
       if (center) this.orbits.set(body.id, orbitPath(center, body.position));
     }
     this.preload();
+    this.preloadLater();
     this.requestDraw();
   }
 
   /** 星门连线和路线；`colored`：普通的连线用星图的颜色 */
   setGates(gates: GateView, colored: boolean) {
+    const turned = gates.onward !== this.gates.onward;
     this.gates = gates;
+    if (turned) this.preloadLater();
     this.colored = colored;
     this.requestDraw();
   }
@@ -401,14 +419,18 @@ export class SystemMap {
   }
 
   setHidden(kinds: ReadonlySet<BodyKind>, labels: boolean) {
+    const same = kinds.size === this.hidden.size && [...kinds].every((k) => this.hidden.has(k));
     this.hidden = kinds;
+    if (!same) this.preloadLater();
     this.labels = labels;
     this.requestDraw();
   }
 
   /** 模型的画质；`measuring`：画得慢时通知 onSlow */
   setQuality(quality: ModelQuality, measuring: boolean) {
+    const { detail } = this.quality;
     this.quality = quality;
+    if (detail !== quality.detail) this.preloadLater();
     this.measuring = measuring;
     this.slow = new SlowWatch();
     this.models?.setQuality(this.effective);
@@ -552,6 +574,7 @@ export class SystemMap {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.stopTicking();
+    this.endPreload();
     this.land();
     this.pointers.clear();
     this.canvas.width = this.canvas.height = 1;
@@ -576,6 +599,7 @@ export class SystemMap {
     this.zooming.release();
     this.land();
     this.preload();
+    this.preloadLater();
     this.resize();
   }
 
@@ -922,6 +946,8 @@ export class SystemMap {
         this.zooming.step();
         this.zooming.check();
         this.draw();
+        // 有的下载被取消了，不会来通知
+        this.rest();
         if (ticked) this.measure();
         else this.slow.drop();
         this.plan(from);
@@ -1423,6 +1449,7 @@ export class SystemMap {
         if (this.disposed || ticket !== this.asking || !make) return;
         this.models = make(() => {
           this.slow.restart();
+          this.rest();
           this.requestDraw();
         }, this.effective);
         this.preload();
@@ -1433,12 +1460,15 @@ export class SystemMap {
   }
 
   /** 这个实体放大后画什么；只有图标的是空的 */
-  private partsOf({ id, kind, look, model, position }: SystemBody): readonly SimplePart[] {
+  private partsOf(
+    { id, kind, look, model, position }: SystemBody,
+    lookOfStation = (station: number) => this.models?.lookOfStation(station),
+  ): readonly SimplePart[] {
     // 虫洞效应在地图上只画光
     if (kind === 'effect') return [];
     if (look) return [{ graphicID: look.recipe, ball: { pattern: look.pattern } }];
     if (kind === 'station' || kind === 'gate') {
-      const own = kind === 'station' ? this.models?.lookOfStation(id) : undefined;
+      const own = kind === 'station' ? lookOfStation(id) : undefined;
       const graphicID = own ?? model?.graphicID;
       if (!graphicID || !model?.radius) return [];
       const far = kind === 'gate' ? this.gateLine(id)?.far : undefined;
@@ -1457,6 +1487,51 @@ export class SystemMap {
     if (!parts.length) return;
     if (this.models) this.models.preload(parts);
     else this.loadModels();
+  }
+
+  /** 停留一会儿之后，在后台下载这个星系会用到的小模型 */
+  private preloadLater() {
+    this.endPreload();
+    if (this.paused || this.disposed || !this.arrived || document.hidden) return;
+    const timer = setTimeout(() => void this.preloadSystem(), PRELOAD_AFTER);
+    this.stopPreload = () => clearTimeout(timer);
+  }
+
+  private endPreload() {
+    this.stopPreload?.();
+    this.stopPreload = undefined;
+    // 等着的看到已经停了就结束
+    for (const go of this.resting.splice(0)) go();
+  }
+
+  private async preloadSystem() {
+    let stopped = false;
+    this.stopPreload = () => (stopped = true);
+    if (!preloadAllowed()) return;
+    // 没下成照旧，要看的时候再下
+    const preloader = await loadPreloader().catch(() => undefined);
+    if (stopped || !preloader) return;
+    const items = this.bodies.flatMap((body) => {
+      const { id, kind, position } = body;
+      if (kind === 'effect' || this.hidden.has(kind)) return [];
+      const parts = this.partsOf(body, preloader.lookOfStation);
+      const key = preloader.keyOf(parts);
+      return key ? [{ key, kind, position, parts, onward: id === this.gates.onward }] : [];
+    });
+    const ordered = preloadOrder(items, this.camera.target);
+    this.stopPreload = preloader.start(ordered, this.quality, () => this.whenIdle());
+  }
+
+  /** 正在看的东西下完了 */
+  private whenIdle(): Promise<void> {
+    if (!this.models?.busy()) return Promise.resolve();
+    return new Promise((go) => this.resting.push(go));
+  }
+
+  private rest() {
+    if (this.resting.length && !this.models?.busy()) {
+      for (const go of this.resting.splice(0)) go();
+    }
   }
 
   /** 直射光剩下几成。行星不算：按中心一点算，卫星的小影子会让整颗变暗 */
@@ -1711,6 +1786,7 @@ export class SystemMap {
   dispose() {
     this.disposed = true;
     this.stopTicking();
+    this.endPreload();
     document.removeEventListener('visibilitychange', this.wake);
     this.models?.dispose();
     cancelAnimationFrame(this.frame);

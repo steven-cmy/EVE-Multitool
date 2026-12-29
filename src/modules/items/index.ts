@@ -16,6 +16,17 @@ export const loadSimpleModels = async () => {
   return (onChange: () => void, quality: ModelQuality) => new SimpleModels(onChange, pack, quality);
 };
 
+/** 进星系后在后台先下载小模型；没有打包好的数据时是 undefined */
+export const loadPreloader = async () => {
+  if (!(await modelsReady())) return undefined;
+  const [{ createPreloader }, { loadMapPack }] = await Promise.all([
+    import('./ui/preview/simple/preloadFiles'),
+    import('./ui/preview/simple/pack'),
+  ]);
+  const pack = await loadMapPack();
+  return pack && createPreloader(pack);
+};
+
 /** 有没有打包好的模型；没有时地图上只有低精度的，画质选项不起作用 */
 export const hasMapPack = async (): Promise<boolean> => {
   if (!(await modelsReady())) return false;

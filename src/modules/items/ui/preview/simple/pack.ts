@@ -10,6 +10,9 @@ import { request } from '../source';
 // 注意用 BASE_URL：GitHub Pages 部署在子路径下
 const urlOf = (name: string) => `${import.meta.env.BASE_URL}map-models/${name}`;
 
+/** 打包好的一个文件的地址 */
+export const packUrl = (name: string): string => urlOf(`files/${name}`);
+
 let index: Promise<MapPackIndex | undefined> | undefined;
 
 /** 只读一次；没有时是 undefined */
@@ -45,7 +48,7 @@ export async function loadPackBytes(
 ): Promise<Uint8Array> {
   const file = { id: name, name: shown, packed: 0 };
   try {
-    const response = await request(urlOf(`files/${name}`), signal);
+    const response = await request(packUrl(name), signal);
     file.packed = Number(response.headers.get('content-length')) || 0;
     report({ ...file, state: 'start', part: 0 });
     const body = await receive(response, file, report, file.packed || undefined);

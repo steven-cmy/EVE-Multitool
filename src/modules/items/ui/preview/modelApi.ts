@@ -1,13 +1,12 @@
 /** 预览用的模型：清单见 lists.ts，文件的下载见 source.ts，解码在 Worker 里 */
-import { modelsBase, modelsReady } from '@/core/backend/models';
+import { modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
 import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
 import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
+import { source } from './clientFiles';
 import { decode, type Chosen } from './decoder';
-import { report } from './downloads';
 import { loadModelRecipes, loadModelTypes, modelIn, positionIn, sourceIn, wreckIn } from './lists';
-import { createSource } from './source';
 import { readRoutes, spotsKey, type TrafficData } from './traffic';
 
 export type Vec3 = [number, number, number];
@@ -566,8 +565,6 @@ export interface TurretData {
   geometry: ArrayBuffer;
   textures: Map<string, DdsImage>;
 }
-
-const source = createSource(modelsBase, undefined, report);
 
 /** 预览哪件物品 */
 export interface ModelTarget {

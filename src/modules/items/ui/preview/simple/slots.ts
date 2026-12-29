@@ -101,6 +101,11 @@ export class Slot<T> {
     return this.value;
   }
 
+  /** 正在下载 */
+  get busy(): boolean {
+    return !!this.job;
+  }
+
   /** 没做成的下次再试 */
   retry(): void {
     this.failed = undefined;

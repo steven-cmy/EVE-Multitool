@@ -17,6 +17,8 @@ export interface Source {
    * @param max 贴图只要不超过这么大的几级，256、512、1024 或 2048；小图多下载得快
    */
   read: (name: string, signal?: AbortSignal, max?: number) => Promise<Uint8Array | undefined>;
+  /** 从哪个地址下载；没有这个资源时是 undefined */
+  urlOf: (name: string, max?: number) => Promise<string | undefined>;
   /** 一个目录里的全部文件，完整路径 */
   list: (folder: string) => Promise<string[]>;
   /** 这些文件一共要下载多少字节 */
@@ -62,8 +64,15 @@ export function createSource(
     return (await folderOf(path.slice(0, cut))).get(path.slice(cut + 1));
   };
 
+  const addressOf = (file: string, max?: number) =>
+    `${base()}/files/${file}.bin${max ? `?max=${max}` : ''}`;
+
   return {
     has: async (name) => (await find(name)) !== undefined,
+    async urlOf(name, max) {
+      const entry = await find(name);
+      return entry && addressOf(entry[0], max);
+    },
     async read(name, signal, max) {
       const entry = await find(name);
       if (!entry) return undefined;
@@ -71,8 +80,7 @@ export function createSource(
       const file = { id: `${path}?${max ?? ''}`, name: path, packed: entry[1] };
       report({ ...file, state: 'start', part: 0 });
       try {
-        const url = `${base()}/files/${entry[0]}.bin${max ? `?max=${max}` : ''}`;
-        const body = await receive(await get(url, signal), file, report);
+        const body = await receive(await get(addressOf(entry[0], max), signal), file, report);
         report({ ...file, state: 'done', part: 1 });
         return body;
       } catch (error) {

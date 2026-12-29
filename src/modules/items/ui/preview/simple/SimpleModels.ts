@@ -19,7 +19,6 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { getSdeRecord } from '@/core/sde/queries';
 import type { LightsHead, ParticlesHead } from '../../../../../../scripts/map-models/alive.mjs';
 import type { BoardsHead } from '../../../../../../scripts/map-models/boards.mjs';
 import type {
@@ -27,13 +26,14 @@ import type {
   MeshHead,
   MotionHead,
 } from '../../../../../../scripts/map-models/build.mjs';
-import { type Ball, ballFile } from '../../../../../../scripts/model-preview/balls.mjs';
+import type { Ball } from '../../../../../../scripts/model-preview/balls.mjs';
 import { decode } from '../decoder';
 import { loadTexture, type ModelRecipe } from '../modelApi';
 import { makeTexture, missingExtension } from '../textures';
 import { type AlivePart, lightsPart, particlesPart, partTextures } from './AliveParts';
 import { Bloom } from './Bloom';
 import { Boards } from './Boards';
+import { ballTextures, fullBall, graphicOf, keyOf } from './files';
 import { areaGeometry, hullMesh, type HullShape, hullShape, type Motion } from './hullMesh';
 import { loadPackBytes, loadPackFile } from './pack';
 import {
@@ -168,16 +168,6 @@ export function simpleGeometry(
   return geometry;
 }
 
-const graphicOf = async (graphicID: number) => {
-  const graphic = await getSdeRecord('graphics', graphicID);
-  if (!graphic) throw new Error(`no such graphic: ${graphicID}`);
-  return graphic;
-};
-
-/** 只认配方和花纹，画质另算 */
-const keyOf = ({ graphicID, ball }: SimplePart): string =>
-  ball ? `${graphicID}+${ball.pattern}` : String(graphicID);
-
 export class SimpleModels {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -254,6 +244,19 @@ export class SimpleModels {
   /** 这一帧画的东西里有没有会动的 */
   get moving(): boolean {
     return this.stirring;
+  }
+
+  /** 有没有正在下载的；下完或没下成时会调 onChange */
+  busy(): boolean {
+    const slots = [...this.entries.values()].flatMap(({ body, motion, parts, boards }) => [
+      body,
+      motion,
+      boards,
+      ...Object.values(parts),
+    ]);
+    return (
+      slots.some(({ busy }) => busy) || [...this.pictures.values()].some(({ slot }) => slot.busy)
+    );
   }
 
   /** 不等画到就开始下载；上次没读成的再试一次 */
@@ -569,11 +572,9 @@ export class SimpleModels {
       if (!packed) return body.want('low', (basket) => this.lowBall(graphicID, ball, basket));
       const wanted = sized(ballTextureSize(radius * ratio, this.quality.textures));
       const texture = body.value ? wanted : BALL_TEXTURE;
-      return body.want(`ball@${texture}`, async (basket) => {
-        const map = packed.map ?? ballFile((await graphicOf(ball.pattern ?? 0)).graphicFile);
-        if (!map) throw new Error(`no pattern: ${ball.pattern}`);
-        return this.paintBall({ ...packed, map }, texture, basket);
-      });
+      return body.want(`ball@${texture}`, async (basket) =>
+        this.paintBall(await fullBall(packed, ball.pattern), texture, basket),
+      );
     }
     const look = this.pack?.looks[graphicID];
     const hull = look && this.pack!.hulls[look.hull];
@@ -630,7 +631,7 @@ export class SimpleModels {
 
   private async paintBall(ball: Ball, size: number, basket: Basket): Promise<Body> {
     const { map, ramp } = ball;
-    const textures = await this.textures([map, ...(ramp ? [ramp] : [])], size, basket);
+    const textures = await this.textures(ballTextures(ball), size, basket);
     basket.signal.throwIfAborted();
     const material = ballColor(ball, textures(map)!, textures(ramp), this.sun);
     basket.own(() => material.dispose());

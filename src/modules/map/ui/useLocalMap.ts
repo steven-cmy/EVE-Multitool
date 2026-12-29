@@ -198,7 +198,9 @@ export function useLocalMap(options: {
     if (!kept) map?.setGates(gates.value, lineColors.value);
   };
   const put = () => {
-    if (!kept) map?.setBodies(data.value?.bodies ?? [], state.value === 'loading');
+    // 最后一批到的时候 state 还是 loading
+    const waiting = data.value?.loading ?? state.value === 'loading';
+    if (!kept) map?.setBodies(data.value?.bodies ?? [], waiting);
     putGates();
   };
   /**
