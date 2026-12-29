@@ -100,6 +100,10 @@
         "title": "Mapa estelar",
         "desc": "Mapa 2D y 3D: planifica rutas y saltos, y acércate a un sistema para ver planetas, portales y estaciones."
       },
+      "agents": {
+        "title": "Agentes",
+        "desc": "Busca agentes por nivel, corporación, ubicación y saltos, y consulta los arcos épicos paso a paso."
+      },
       "wormhole": {
         "title": "Agujeros de gusano",
         "desc": "Busca sistemas por clase, estáticos y efecto, y todos los tipos de agujero."

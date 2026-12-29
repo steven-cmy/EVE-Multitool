@@ -28,7 +28,10 @@ const build = () =>
       agent(1),
       agent(2, { locationID: 60000002 }),
       agent(3, { name: { en: 'exploration test' } }),
-      agent(4, { name: { en: 'Rat', de: 'Ratte' }, agent: { agentTypeID: 8, divisionID: 18, level: 1, isLocator: true } }),
+      agent(4, {
+        name: { en: 'Rat', de: 'Ratte' },
+        agent: { agentTypeID: 8, divisionID: 18, level: 1, isLocator: true },
+      }),
       { ...agent(6), agent: undefined },
     ],
     agentsInSpace: [{ agentID: 4, dungeonID: 77, solarSystemID: NEXT }],

@@ -100,6 +100,10 @@
         "title": "Carte stellaire",
         "desc": "Carte 2D et 3D : planifiez itinéraires et sauts, zoomez dans un système pour voir planètes, portails et stations."
       },
+      "agents": {
+        "title": "Agents",
+        "desc": "Trouvez des agents par niveau, corporation, emplacement et sauts, et suivez les arcs épiques étape par étape."
+      },
       "wormhole": {
         "title": "Trous de ver",
         "desc": "Cherchez par classe, statiques et effet, avec tous les types de trous."
