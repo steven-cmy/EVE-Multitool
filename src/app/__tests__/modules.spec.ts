@@ -44,6 +44,7 @@ describe('模块清单', () => {
       'epoch',
       'overview',
       'map',
+      'agents',
       'wormhole',
       'icons',
     ]);
