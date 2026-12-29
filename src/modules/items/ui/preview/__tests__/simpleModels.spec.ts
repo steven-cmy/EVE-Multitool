@@ -8,11 +8,12 @@ import { filesFor, type ModelQuality, textureSize } from '../simple/quality';
 import { SimpleModels } from '../simple/SimpleModels';
 import { placeCamera, regionOf } from '../simple/view';
 
-const { made, decode, loadTexture, loadPackFile } = vi.hoisted(() => ({
+const { made, decode, loadTexture, loadPackFile, loadPackBytes } = vi.hoisted(() => ({
   made: [] as { path: string; size: number; dispose: ReturnType<typeof vi.fn> }[],
   decode: vi.fn(),
   loadTexture: vi.fn(),
   loadPackFile: vi.fn(),
+  loadPackBytes: vi.fn(),
 }));
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
@@ -25,6 +26,9 @@ vi.mock('three', async (original) => ({
     setViewport() {}
     setScissor() {}
     render() {}
+    clear() {}
+    copyFramebufferToTexture() {}
+    setRenderTarget() {}
     dispose() {}
     forceContextLoss() {}
   },
@@ -40,7 +44,7 @@ vi.mock('../modelApi', async (original) => ({
   ...(await original<typeof import('../modelApi')>()),
   loadTexture,
 }));
-vi.mock('../simple/pack', () => ({ loadPackFile }));
+vi.mock('../simple/pack', () => ({ loadPackFile, loadPackBytes }));
 vi.mock('../textures', () => ({
   missingExtension: () => undefined,
   makeTexture: ({ path, size }: { path: string; size: number }) => {
@@ -124,6 +128,7 @@ beforeEach(() => {
     size,
   }));
   loadPackFile.mockImplementation(async () => splitFile(mesh));
+  loadPackBytes.mockImplementation(async () => new Uint8Array(4));
 });
 
 describe('下载哪些', () => {
@@ -342,4 +347,47 @@ describe('镜头', () => {
     });
     expect(regionOf(size, { ...item, x: -400, radius: 100 }, 951, false)).toBeUndefined();
   });
+});
+
+it('牌子：够大才下载，只要用得上的图；从上往下看和关掉时没有', async () => {
+  const look = pack.looks[7]!;
+  const signed = {
+    ...pack,
+    looks: { 7: { ...look, parts: { boards: 'b.bin' } } },
+    signs: { caldari: { file: 's.bin', kind: 'raw', width: 1, height: 1 } },
+  } as unknown as MapPackIndex;
+  const head = {
+    boards: [{ usage: 5, position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1] }],
+    posters: [],
+  };
+  loadPackFile.mockImplementation(async (file: string) =>
+    file === 'b.bin' ? { head, parts: [] } : splitFile(mesh),
+  );
+  const models = new SimpleModels(() => {}, signed, { ...MEDIUM, boards: true });
+  const show = async (radius: number, flat = false) => {
+    for (let i = 0; i < 4; i++) {
+      models.begin();
+      models.draw(context, view, pose, {
+        parts: [{ graphicID: 7 }],
+        alive: true,
+        id: 1,
+        flat,
+        signs: { 5: 'caldari' },
+        x: 400,
+        y: 300,
+        radius,
+        extent: 1000,
+        light: [0, 1, 0],
+        sun: 1,
+      });
+      await settle();
+    }
+    return loadPackFile.mock.calls.filter(([file]) => file === 'b.bin').length;
+  };
+  expect(await show(199)).toBe(0);
+  expect(await show(300, true)).toBe(0);
+  expect(await show(200)).toBe(1);
+  expect(loadPackBytes).toHaveBeenCalledTimes(1);
+  expect(loadPackBytes.mock.calls[0]![0]).toBe('s.bin');
+  models.dispose();
 });

@@ -50,6 +50,7 @@ export function createAssembler(tools: {
     chosen?: Chosen,
   ): Promise<{
     recipe: ModelRecipe;
+    hull: Source;
     trees: { path: string; tree: Source }[];
     stillOf(trees: { path: string; tree: Source }[]): Promise<EffectState>;
   }>;

@@ -33,6 +33,7 @@ import {
   type SimplePart,
 } from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
+import type { GateBoards } from '../domain/gateBoards';
 import { PRESETS, SlowWatch } from '../domain/quality';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
@@ -76,6 +77,8 @@ export interface SystemMapEvents {
   onTurn?: (degrees: number) => void;
   /** 缩小到头后还在继续缩小：0 到 1，1 是该出去了；离开这一头时是 undefined */
   onEdge?: (share: number | undefined) => void;
+  /** 要显示星门的牌子了：去取数据，用 setBoards 给 */
+  onBoards?: () => void;
   /** 画得太慢，该换低一档的画质 */
   onSlow?: () => void;
 }
@@ -150,6 +153,8 @@ const LINK_NAME = 0;
 const TICK_MS = 33;
 /** 最多几个模型有灯光、粒子和动画：实体隔得很远，几乎不会同时有更多靠得这么近 */
 const MOST_ALIVE = 2;
+/** 星门的牌子：多大才显示（半径，像素；和 items 的 BOARDS_FROM 一样），隔多久问一次新的数据，靠近时停在半径几倍的地方才看得清 */
+const BOARDS = { from: 200, every: 5 * 60_000, close: 2.6 };
 
 const rgba = (hex: string, alpha: number) => {
   const value = parseInt(hex.slice(1), 16);
@@ -226,6 +231,9 @@ export class SystemMap {
   /** 画得慢时要不要换低一档 */
   private measuring = false;
   private slow = new SlowWatch();
+  private boards: ReadonlyMap<number, GateBoards> = new Map();
+  /** 上次要牌子的数据是什么时候 */
+  private boardsAsked = -Infinity;
   /** 画面上最大的那几个 */
   private alive: ReadonlySet<number> = new Set();
   private rocks = new Map<number, SimplePart[]>();
@@ -352,6 +360,7 @@ export class SystemMap {
     this.bodies = bodies;
     this.waiting = waiting && !bodies.length;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
+    this.boardsAsked = -Infinity;
     this.orbits.clear();
     this.shares.clear();
     this.gaps = moonGaps(bodies);
@@ -372,6 +381,12 @@ export class SystemMap {
   setGates(gates: GateView, colored: boolean) {
     this.gates = gates;
     this.colored = colored;
+    this.requestDraw();
+  }
+
+  /** 星门 → 牌子上放什么 */
+  setBoards(boards: ReadonlyMap<number, GateBoards>) {
+    this.boards = boards;
     this.requestDraw();
   }
 
@@ -588,7 +603,9 @@ export class SystemMap {
     const angle = level ? this.level : {};
     const radius = body.model?.radius ?? body.radius;
     if (radius && (model || (close && body.kind !== 'star' && body.kind !== 'planet'))) {
-      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: radius * CLOSE });
+      const signs = close && body.kind === 'gate' && this.mode === '3d' && this.quality.boards;
+      const away = radius * (signs ? BOARDS.close : CLOSE);
+      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: away });
       return;
     }
     if (body.kind === 'star' || body.kind === 'effect') {
@@ -940,6 +957,13 @@ export class SystemMap {
       },
       Math.max(0, TICK_MS - (performance.now() - from)),
     );
+  }
+
+  private askBoards() {
+    const now = performance.now();
+    if (now - this.boardsAsked < BOARDS.every) return;
+    this.boardsAsked = now;
+    this.events.onBoards?.();
   }
 
   /** 下一帧隔多久才来：把显卡用的时间也算进去 */
@@ -1466,6 +1490,12 @@ export class SystemMap {
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
     const view = { ...this.view, focal: focalLength(this.view) };
+    const alive = this.alive.has(body.id);
+    const flat = this.mode === '2d';
+    if (body.kind === 'gate' && alive && !flat && this.quality.boards && size >= BOARDS.from) {
+      this.askBoards();
+    }
+    const boards = this.boards.get(body.id);
     return this.models.draw(this.context, view, pose, {
       parts,
       x,
@@ -1474,7 +1504,12 @@ export class SystemMap {
       extent,
       light,
       sun: this.shareOf(body),
-      alive: this.alive.has(body.id),
+      alive,
+      id: body.id,
+      flat,
+      signs: boards?.signs,
+      // 还不知道归谁的时候先不放
+      noPosters: body.kind === 'gate' && !boards?.posters,
     });
   }
 

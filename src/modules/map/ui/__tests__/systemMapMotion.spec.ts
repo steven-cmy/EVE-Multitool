@@ -30,6 +30,7 @@ let hidden = false;
 let see: (on: boolean) => void = () => {};
 let map: SystemMap;
 const onSlow = vi.fn();
+const onBoards = vi.fn();
 const frame = () => {
   const now = frames;
   frames = [];
@@ -114,6 +115,7 @@ const open = async (bodies = [gate(1, 0)], quality: ModelQuality = PRESETS.mediu
       onPick: vi.fn(),
       onMenu: vi.fn(),
       onSlow,
+      onBoards,
     },
     () => '#888888',
   );
@@ -181,6 +183,22 @@ it('只有最大的两个有灯光和动画', async () => {
   const alive = models.draw.mock.calls.map((call) => (call[3] as { alive: boolean }).alive);
   expect(alive.length).toBeGreaterThan(1);
   expect(alive.filter(Boolean).length).toBeLessThanOrEqual(2);
+});
+
+it('牌子的数据只在开着、够大、不是从上往下看时要一次', async () => {
+  await open();
+  expect(onBoards).not.toHaveBeenCalled();
+  map.dispose();
+  await open([gate(1, 0)], PRESETS.high);
+  play(500);
+  expect(onBoards).toHaveBeenCalledTimes(1);
+  map.setBoards(new Map([[1, { signs: { 5: 'caldari' }, posters: true }]]));
+  frame();
+  expect(models.draw.mock.lastCall![3]).toMatchObject({
+    id: 1,
+    signs: { 5: 'caldari' },
+    noPosters: false,
+  });
 });
 
 it('一直画得很慢时通知一次；自己选过的不量', async () => {

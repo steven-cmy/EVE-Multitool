@@ -45,6 +45,8 @@ export const ballTextureSize = (pixels: number, textures: ModelQuality['textures
 export const ALIVE_FROM = 100;
 /** 特效的贴图最多用多大的 */
 export const EFFECT_TEXTURE = 512;
+/** 竖旗和海报 */
+export const PICTURE_TEXTURE = 512;
 /** 关掉动画时停在第几秒：一开始还没有粒子 */
 export const STILL_AT = 20;
 /** 再小就看不清牌子 */

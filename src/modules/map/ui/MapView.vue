@@ -477,7 +477,7 @@ import {
 import { discDetail, discText } from '../domain/discText';
 import { FULL_DAY, recordedSince } from '../domain/history';
 import { loadMode, saveMode, type SavedMode } from '../domain/savedMode';
-import type { SourceKey } from '../domain/sources';
+import { type SourceKey, SOURCES } from '../domain/sources';
 import { KILL_PERIODS, loadKillHeat, type Heat, type KillPeriod } from '../domain/heat';
 import { killScale, scaleStep } from '../domain/scale';
 import {
@@ -545,6 +545,7 @@ import NavPanel from './NavPanel.vue';
 import RoutePanel from './RoutePanel.vue';
 import RouteStops from './RouteStops.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
+import { gateBoards } from '../domain/gateBoards';
 import { gateView } from './gateView';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
@@ -2142,6 +2143,10 @@ const local = useLocalMap({
           ? name
           : `${i18n.t(kind === 'bridge' ? 'map.bridge.title' : 'map.route.jump')} · ${name}`,
     }),
+  boards: async ({ system, bodies }) => {
+    const here = systems.value.get(system.solarSystemID);
+    return here ? gateBoards(here, bodies, systems.value, SOURCES) : new Map();
+  },
   onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : enter(id)),
   onLinkMenu: openMenu,
 });

@@ -46,6 +46,8 @@ export interface MapPackIndex {
   hulls: Record<string, MapHull>;
   looks: Record<number, MapLook>;
   balls: Record<number, MapBall>;
+  /** 牌子上的图；`raw` 是 R、G、B、A 的像素 */
+  signs?: Record<string, { file: string; kind: 'raw' | 'png'; width?: number; height?: number }>;
   /** 每座空间站自己的外观，只有和物品类型不同的 */
   stations: { source: string; looks: Record<number, number> };
 }

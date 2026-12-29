@@ -15,6 +15,7 @@ import {
 import type { MapMenuItem } from './MapMenu.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
 import { NO_GATES, type GateView } from './gateView';
+import type { GateBoards } from '../domain/gateBoards';
 import { mayLower, slowQuality } from '../domain/quality';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
@@ -64,6 +65,8 @@ export function useLocalMap(options: {
   onEdge: (share: number | undefined) => void;
   /** 星门连线和路线 */
   gates: (data: SystemBodies) => GateView;
+  /** 星门牌子上放什么 */
+  boards: (data: SystemBodies) => Promise<ReadonlyMap<number, GateBoards>>;
   /** 点了连线、右键单击连线：它通往的星系 */
   onLink: (system: number, keys: ClickKeys) => void;
   onLinkMenu: (system: number, page: { x: number; y: number }) => void;
@@ -261,6 +264,12 @@ export function useLocalMap(options: {
     );
   };
 
+  const putBoards = async () => {
+    const now = data.value;
+    if (!now) return;
+    const boards = await options.boards(now);
+    if (now.system === data.value?.system) map?.setBoards(boards);
+  };
   const putQuality = () => map?.setQuality(mapQuality.value.items, mayLower(mapQuality.value));
   watch(mapQuality, putQuality);
 
@@ -278,6 +287,7 @@ export function useLocalMap(options: {
         onEdge: options.onEdge,
         onLink: options.onLink,
         onLinkMenu: options.onLinkMenu,
+        onBoards: () => void putBoards(),
         onSlow: () => (mapQuality.value = slowQuality()),
       },
       colorOf,

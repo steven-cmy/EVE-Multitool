@@ -38,11 +38,11 @@ const unzip = async (body: Uint8Array): Promise<Uint8Array> => {
 };
 
 /** @param shown 下载进度里写的名字 */
-export async function loadPackFile<T>(
+export async function loadPackBytes(
   name: string,
   shown: string,
   signal: AbortSignal,
-): Promise<{ head: T; parts: Uint8Array<ArrayBuffer>[] }> {
+): Promise<Uint8Array> {
   const file = { id: name, name: shown, packed: 0 };
   try {
     const response = await request(urlOf(`files/${name}`), signal);
@@ -50,9 +50,17 @@ export async function loadPackFile<T>(
     report({ ...file, state: 'start', part: 0 });
     const body = await receive(response, file, report, file.packed || undefined);
     report({ ...file, state: 'done', part: 1 });
-    return splitFile<T>(await unzip(body));
+    return await unzip(body);
   } catch (error) {
     report({ ...file, state: 'failed', part: 0 });
     throw error;
   }
 }
+
+/** 头和几段二进制，见 container.mjs */
+export const loadPackFile = async <T>(
+  name: string,
+  shown: string,
+  signal: AbortSignal,
+): Promise<{ head: T; parts: Uint8Array<ArrayBuffer>[] }> =>
+  splitFile<T>(await loadPackBytes(name, shown, signal));

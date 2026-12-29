@@ -13,7 +13,9 @@ import { decodeBlack, decodeLevels, decodeSpots, effectMeshOf } from '../model-p
 import { lowPath } from '../model-preview/simple.mjs';
 import { lookOf } from '../model-preview/skins.mjs';
 import { lightsFile, particlesFile } from './alive.mjs';
+import { boardsFile, extrasFile } from './boards.mjs';
 import { mapAreas, meshFile, pickLevels, pickRock, restOf, short, sideOf } from './model.mjs';
+import { packSign, SIGN_FILES } from './signs.mjs';
 
 export const PACK_TABLES = [
   'types',
@@ -229,15 +231,17 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     const graphic = graphics.get(id);
     const set = sets.get(graphic.sofMaterialSetID);
     const assembler = tools.createAssembler(seen);
-    const { recipe, trees, stillOf } = await assembler.outline(
+    const outline = await assembler.outline(
       {
         hull,
         faction: graphic.sofFactionName,
         race: graphic.sofRaceName ?? 'generic',
         backdrop: 'none',
       },
-      { look: set && lookOf(set) },
+      // 宣传海报算活动特效，不说就不给；它的树另外处理
+      { look: set && lookOf(set), events: ['propaganda'] },
     );
+    const { recipe, trees, stillOf } = outline;
     const areas = mapAreas(recipe.areas);
     let bytes = 0;
     for (const name of new Set(areas.flatMap(({ textures }) => Object.values(textures)))) {
@@ -246,15 +250,18 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     const parts = {};
     if (!ROCKS.includes(id)) {
       const source = {
+        ...outline,
         lights: recipe.lights,
-        still: await stillOf(trees),
+        still: await stillOf(trees.filter(({ event }) => !event)),
         gate: wanted.gates.has(id),
         bones,
       };
-      const using = { ...tools, read: seen.read, log: (text) => log(`graphic ${id}: ${text}`) };
+      const using = { ...tools, ...seen, log: (text) => log(`graphic ${id}: ${text}`) };
       for (const [name, make] of [
         ['lights', lightsFile],
         ['particles', particlesFile],
+        ['boards', boardsFile],
+        ['extras', extrasFile],
       ]) {
         const body = await make(source, using);
         if (body) parts[name] = await write(body);
@@ -345,6 +352,34 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
   }
   if (done * 2 < wanted.balls.length) {
     throw new Error(`only ${done} of ${wanted.balls.length} balls worked`);
+  }
+
+  // ---- 牌子上的图 ----
+  index.signs = {};
+  state.signs = {};
+  for (const [name, paths] of Object.entries(SIGN_FILES)) {
+    const from = [];
+    for (const file of paths) from.push((await resources.entry(file))?.file ?? '');
+    try {
+      const known = same && lastState.signs?.[name] === from.join('|');
+      if (known) {
+        if (old.signs?.[name]) index.signs[name] = old.signs[name];
+      } else {
+        const sign = await packSign(
+          paths.filter((_, i) => from[i]),
+          resources.read,
+        );
+        if (sign) {
+          const { body, ...rest } = sign;
+          index.signs[name] = { ...rest, file: await write(body) };
+        } else log(`sign ${name}: not in the client`);
+      }
+      state.signs[name] = from.join('|');
+    } catch (error) {
+      log(`sign ${name}: ${reasonOf(error)}`);
+      failed += 1;
+      if (old?.signs?.[name]) index.signs[name] = old.signs[name];
+    }
   }
 
   index.stations = { source, looks: wanted.own };

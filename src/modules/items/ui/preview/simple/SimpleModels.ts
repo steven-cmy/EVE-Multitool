@@ -7,17 +7,21 @@ import {
   ACESFilmicToneMapping,
   BufferAttribute,
   BufferGeometry,
+  DataTexture,
   Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   type Material,
   Mesh,
   PerspectiveCamera,
   Scene,
-  type Texture,
+  Texture,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { getSdeRecord } from '@/core/sde/queries';
 import type { LightsHead, ParticlesHead } from '../../../../../../scripts/map-models/alive.mjs';
+import type { BoardsHead } from '../../../../../../scripts/map-models/boards.mjs';
 import type {
   MapPackIndex,
   MeshHead,
@@ -28,15 +32,19 @@ import { decode } from '../decoder';
 import { loadTexture, type ModelRecipe } from '../modelApi';
 import { makeTexture, missingExtension } from '../textures';
 import { type AlivePart, lightsPart, particlesPart, partTextures } from './AliveParts';
+import { Bloom } from './Bloom';
+import { Boards } from './Boards';
 import { areaGeometry, hullMesh, type HullShape, hullShape, type Motion } from './hullMesh';
-import { loadPackFile } from './pack';
+import { loadPackBytes, loadPackFile } from './pack';
 import {
   ballTextureSize,
+  ALIVE_FROM,
   BALL_TEXTURE,
   EFFECT_TEXTURE,
   MOST_TEXTURE,
   FIRST_TEXTURE,
   type ModelQuality,
+  PICTURE_TEXTURE,
   STILL_AT,
   type Wanted,
   wantedFor,
@@ -67,6 +75,14 @@ export interface SimpleItem extends Framed {
   sun: number;
   /** 画面里最大的那两个，可以有灯光、粒子和动画 */
   alive?: boolean;
+  /** 哪个实体；海报从第几张开始看它 */
+  id?: number;
+  /** 从正上方看，牌子只剩一条线 */
+  flat?: boolean;
+  /** 星门牌子的 `usage` → 图：客户端贴图的路径、图片的网址，或打包好的图标的名字 */
+  signs?: Readonly<Record<number, string>>;
+  /** 不放宣传海报 */
+  noPosters?: boolean;
 }
 
 /** 地图的画面大小和焦距 */
@@ -91,8 +107,11 @@ interface Body {
 }
 
 /** 靠近才有的几部分；名字和画质的设置相同 */
-const PARTS = ['lights', 'particles'] as const;
+const PARTS = ['lights', 'particles', 'extras'] as const;
 type PartName = (typeof PARTS)[number];
+/** 光雾和光片也算灯光 */
+const allowed = (quality: ModelQuality, name: PartName): boolean =>
+  quality[name] && (name !== 'extras' || quality.lights);
 
 /** 一种模型 */
 interface Entry {
@@ -103,6 +122,7 @@ interface Entry {
   texture: number;
   motion: Slot<Motion>;
   parts: Record<PartName, Slot<AlivePart>>;
+  boards: Slot<Boards>;
   actor?: { body: Body; motion?: Motion } & ReturnType<typeof hullMesh>;
 }
 
@@ -110,6 +130,10 @@ interface Entry {
 const TEXTURE = 1024;
 /** 全挡住时直射光留两成：完全没有光时，没有灯的模型看不出形状 */
 const SHADOW = 0.2;
+/** 牌子的图留这么多张，再多就释放好一会儿没用过的 */
+const PICTURES = 48;
+/** 好一会儿是多少帧 */
+const STALE_FRAMES = 300;
 
 /** 二进制的顺序见 scripts/model-preview/decode.mjs 的 decodeGeometry */
 export function simpleGeometry(
@@ -164,6 +188,10 @@ export class SimpleModels {
   private readonly images = new Shelf<Texture>((texture) => texture.dispose());
   private readonly shapes = new Shelf<HullShape>(({ geometry }) => geometry.dispose());
   private readonly time = { value: 0 };
+  /** 牌子和海报的图 */
+  private readonly pictures = new Map<string, { slot: Slot<Texture>; frame: number }>();
+  private readonly signs = new Scene();
+  private bloom?: Bloom;
   private frame = 0;
   private size = '';
   private lost = false;
@@ -183,6 +211,8 @@ export class SimpleModels {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     // 特效和预览一样；船体和天体自己处理颜色，不受影响
     renderer.toneMapping = ACESFilmicToneMapping;
+    // 泛光和牌子接着画在同一块上
+    renderer.autoClear = false;
     renderer.setScissorTest(true);
     renderer.domElement.addEventListener('webglcontextlost', this.onLost);
   }
@@ -203,7 +233,13 @@ export class SimpleModels {
         continue;
       }
       if (!quality.motion) entry.motion.clear();
-      for (const name of PARTS) if (!quality[name]) entry.parts[name].clear();
+      for (const name of PARTS) if (!allowed(quality, name)) entry.parts[name].clear();
+      if (!quality.boards) entry.boards.clear();
+    }
+    if (!quality.boards) this.dropPictures(() => true);
+    if (!quality.extras) {
+      this.bloom?.dispose();
+      this.bloom = undefined;
     }
     this.onChange();
   }
@@ -262,11 +298,15 @@ export class SimpleModels {
     this.sun.uShade.value = SHADOW + (1 - SHADOW) * item.sun;
 
     const group = new Group();
+    let boards: Boards | undefined;
     parts.forEach((part, i) => {
       const body = found[i]!;
       if (parts.length === 1) {
         const actor = this.actor(this.entry(part), body);
-        if (alive) this.stir(actor, alive, view, item);
+        if (alive) {
+          this.stir(actor, alive, view, item);
+          boards = this.hang(part, item, actor.follow);
+        }
         group.add(actor.mesh, ...(alive ?? []).map(({ object }) => object));
         return;
       }
@@ -280,8 +320,19 @@ export class SimpleModels {
     const { left, top, width, height } = region;
     renderer.setViewport(0, 0, width, height);
     renderer.setScissor(0, 0, width, height);
+    renderer.clear();
     renderer.render(scene, camera);
     scene.remove(group);
+    if (alive && this.quality.extras && item.radius >= ALIVE_FROM) {
+      this.bloom ??= new Bloom();
+      this.bloom.render(renderer, width, height);
+    }
+    // 牌子不参加泛光，否则白色的标志会糊掉
+    if (boards) {
+      this.signs.add(boards.object);
+      renderer.render(this.signs, camera);
+      this.signs.remove(boards.object);
+    }
 
     const canvas = renderer.domElement;
     const ratio = renderer.getPixelRatio();
@@ -295,6 +346,8 @@ export class SimpleModels {
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
     for (const entry of this.entries.values()) this.free(entry);
     this.entries.clear();
+    this.dropPictures(() => true);
+    this.bloom?.dispose();
     this.ball.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -311,6 +364,7 @@ export class SimpleModels {
     entry.body.clear();
     entry.motion.clear();
     for (const name of PARTS) entry.parts[name].clear();
+    entry.boards.clear();
   }
 
   private entry(part: SimplePart): Entry {
@@ -325,7 +379,8 @@ export class SimpleModels {
       entry = {
         body: slot(),
         motion: slot(),
-        parts: { lights: slot(), particles: slot() },
+        parts: { lights: slot(), particles: slot(), extras: slot() },
+        boards: slot(),
         frame: 0,
         texture: 0,
       };
@@ -385,11 +440,101 @@ export class SimpleModels {
     const textures = await this.textures(partTextures(head), size, basket);
     basket.signal.throwIfAborted();
     const made =
-      name === 'lights'
-        ? lightsPart(head as LightsHead, parts, textures, this.time)
-        : particlesPart(head as ParticlesHead, parts, textures, this.time);
+      name === 'particles'
+        ? particlesPart(head as ParticlesHead, parts, textures, this.time)
+        : lightsPart(head as LightsHead, parts, textures, this.time);
     basket.own(() => made.dispose());
     return made;
+  }
+
+  /** 牌子和海报，换成这个实体的图 */
+  private hang(
+    part: SimplePart,
+    { id = 0, radius, flat = false, signs, noPosters }: SimpleItem,
+    follow: ReturnType<typeof hullMesh>['follow'],
+  ): Boards | undefined {
+    const entry = this.entry(part);
+    const look = this.pack?.looks[part.graphicID];
+    const hull = look && this.pack!.hulls[look.hull];
+    const file =
+      hull && !entry.body.value?.fallback
+        ? wantedFor(this.quality, look, hull, radius, flat).boards
+        : undefined;
+    const boards =
+      file &&
+      entry.boards.want(file, async (basket) => {
+        const { head } = await loadPackFile<BoardsHead>(file, look!.hull, basket.signal);
+        const made = new Boards(head);
+        basket.own(() => made.dispose());
+        return made;
+      });
+    if (!boards) return undefined;
+    const seconds = this.quality.motion ? this.time.value : undefined;
+    const turning = boards.show({ id, signs, posters: !noPosters, seconds, follow }, (name) =>
+      this.picture(name),
+    );
+    if (turning) this.stirring = true;
+    return boards;
+  }
+
+  private picture(name: string): Texture | undefined {
+    let picture = this.pictures.get(name);
+    if (!picture) {
+      const oldest = this.frame - STALE_FRAMES;
+      if (this.pictures.size >= PICTURES) this.dropPictures(({ frame }) => frame < oldest);
+      const slot = new Slot<Texture>(
+        () => this.onChange(),
+        // 这一块空着
+        (_, error) => console.warn(`[model preview] no picture ${name}:`, error),
+      );
+      picture = { slot, frame: 0 };
+      this.pictures.set(name, picture);
+    }
+    picture.frame = this.frame;
+    return picture.slot.want(name, (basket) => this.loadPicture(name, basket));
+  }
+
+  private async loadPicture(name: string, basket: Basket): Promise<Texture> {
+    if (name.startsWith('res:/')) {
+      return (await this.textures([name], PICTURE_TEXTURE, basket))(name)!;
+    }
+    let texture: Texture;
+    const sign = this.pack?.signs?.[name];
+    if (sign?.kind === 'raw') {
+      const body = await loadPackBytes(sign.file, name, basket.signal);
+      texture = new DataTexture(body as Uint8Array<ArrayBuffer>, sign.width, sign.height);
+    } else if (sign) {
+      const body = await loadPackBytes(sign.file, name, basket.signal);
+      // 不乘透明度：着色器自己乘
+      const image = await createImageBitmap(new Blob([body as Uint8Array<ArrayBuffer>]), {
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      });
+      basket.own(() => image.close());
+      texture = new Texture(image);
+    } else if (name.startsWith('https://')) {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.src = name;
+      await image.decode();
+      texture = new Texture(image);
+    } else throw new Error('not in the packed models');
+    texture.flipY = false;
+    texture.generateMipmaps = true;
+    texture.magFilter = LinearFilter;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    basket.own(() => texture.dispose());
+    return texture;
+  }
+
+  private dropPictures(which: (picture: { frame: number }) => boolean): void {
+    for (const [name, picture] of this.pictures) {
+      if (!which(picture)) continue;
+      picture.slot.clear();
+      this.pictures.delete(name);
+    }
   }
 
   /** 摆到这一刻的样子 */

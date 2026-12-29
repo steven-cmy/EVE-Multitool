@@ -88,6 +88,7 @@ const decoders = {
       const still = { flares: [], meshes: [], beams: [], traffic: [] };
       return {
         recipe: { areas: [], lights: hull === 'gate' ? [{ bone: 1 }] : [] },
+        hull: {},
         trees: [],
         stillOf: async () => still,
       };
