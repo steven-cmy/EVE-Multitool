@@ -84,6 +84,7 @@ describe('涂装的材质', () => {
 
 describe('涂装的图案', () => {
   const hull = {
+    geometryResFilePath: 'res:/ship.gr2',
     name: 'ship',
     opaqueAreas: [{ shader: 'quad.fx' }, { shader: 'glass.fx', areaType: 1 }],
   };
@@ -128,6 +129,12 @@ describe('涂装的图案', () => {
       },
       { scaling: [2, 2, 2], mirrored: false, wrap: ['repeat', 'border'], material: 2 },
     ]);
+  });
+
+  it('同一种船体写了两遍的，用后面那份', () => {
+    const again = { name: 'ship', transformLayer1: { position: [7, 7, 7] } };
+    const doubled = { ...pattern, projections: [...pattern.projections, again] };
+    expect(build({ look, pattern: doubled }).pattern).toMatchObject([{ position: [7, 7, 7] }]);
   });
 
   it('原版、图案里没有这艘船时不画', () => {

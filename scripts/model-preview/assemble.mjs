@@ -2,9 +2,10 @@
  * 把一件物品的配方、模型和特效凑成预览要用的一份。不读文件也不联网，资源怎么取由调用的一方给，
  * 所以开发服务器和浏览器都能用。
  */
-import { backdropOf, previewSky } from './backdrop.mjs';
+import { backdropOf, previewSky, reflectionOf } from './backdrop.mjs';
 import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
 import { effectPlaces, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
+import { assembleEvent, chooseEvents } from './events.mjs';
 import { COMMON, loadedIn, plainArea, stand } from './missiles.mjs';
 import {
   buildRecipe,
@@ -27,7 +28,7 @@ import {
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
 /** 没有灯光和特效 */
-const PLAIN = { lights: [], flares: [], meshes: [], emitters: [] };
+const PLAIN = { lights: [], flares: [], meshes: [], emitters: [], beams: [], traffic: [] };
 
 /** 一份数据里提到的贴图和模型 */
 export function filesIn(value, found = new Set()) {
@@ -74,6 +75,15 @@ export async function findTexture(file, has) {
   return undefined;
 }
 
+/** 模型顶点离原点最远多少；位置排在数据的最前面 */
+function farthest(data, vertices) {
+  const at = new Float32Array(data.buffer, data.byteOffset, vertices * 3);
+  let most = 0;
+  for (let i = 0; i < at.length; i += 3)
+    most = Math.max(most, Math.hypot(...at.subarray(i, i + 3)));
+  return most;
+}
+
 /** 只留最近用过的几份 */
 export function recent(limit) {
   const kept = new Map();
@@ -100,6 +110,7 @@ export function createAssembler({ read, has, onMissing }) {
   const shapes = recent(6);
   const effectFiles = recent(50);
   const recipes = recent(200);
+  const eventTrees = recent(10);
   const need = async (name) => {
     const body = await read(name);
     if (!body) throw new Error(`not in the client resource list: ${name}`);
@@ -144,13 +155,26 @@ export function createAssembler({ read, has, onMissing }) {
   /** 去掉模型或贴图不在客户端里的特效，别的照常画 */
   const drawable = async (effects) => {
     for (const state of Object.values(effects)) {
-      const whole = await Promise.all(state.meshes.map(textured));
-      state.meshes = state.meshes.filter((_, i) => whole[i]);
+      for (const list of ['meshes', 'beams']) {
+        const whole = await Promise.all(state[list].map(textured));
+        state[list] = state[list].filter((_, i) => whole[i]);
+      }
       const found = await Promise.all(
         state.meshes.map(({ geometry }) => !geometry || has(geometry)),
       );
       state.meshes.filter((_, i) => !found[i]).forEach(({ geometry }) => onMissing?.(geometry));
       state.meshes = state.meshes.filter((_, i) => found[i]);
+      const lanes = await Promise.all(
+        state.traffic.map(async (item) => {
+          const missing = [];
+          for (const file of [item.routes, item.spots]) {
+            if (!file || !(await has(file))) missing.push(file);
+          }
+          missing.filter(Boolean).forEach((file) => onMissing?.(file));
+          return missing.length === 0;
+        }),
+      );
+      state.traffic = state.traffic.filter((_, i) => lanes[i]);
     }
     return effects;
   };
@@ -199,8 +223,9 @@ export function createAssembler({ read, has, onMissing }) {
   /** 种族的预览场景里的星云 */
   const skyOf = async (race) => {
     const scene = `${SCENES}/preview/${race}`;
-    const space = await black((await has(`${scene}.black`)) ? scene : `${SCENES}/preview/generic`);
-    const sky = previewSky(space);
+    const own = (await has(`${scene}.black`)) && previewSky(await black(scene));
+    // 有的种族没有场景，有的（塔洛迦）场景里没有星云
+    const sky = own || previewSky(await black(`${SCENES}/preview/generic`));
     if (!sky) throw new Error(`no nebula in the preview scene: ${race}`);
     return sky;
   };
@@ -286,9 +311,9 @@ export function createAssembler({ read, has, onMissing }) {
   };
 
   /** 除模型以外的一切 */
-  async function plan(model, { look, parts } = {}) {
+  async function plan(model, { look, parts, events: on } = {}) {
     const { race: raceName, backdrop } = model;
-    const { hull, hulls, offsets } = await hullOf(model, parts);
+    const { hull: whole, hulls, offsets } = await hullOf(model, parts);
     const [faction, race, generic, pattern, sky, window] = await Promise.all([
       factionOf(model, look),
       factory('races', raceName),
@@ -300,23 +325,45 @@ export function createAssembler({ read, has, onMissing }) {
       skyOf(raceName),
       black(`${SCENES}/showinfo/showinfo_background_${backdrop}_01a`),
     ]);
-    const materials = await materialsOf(materialNames(hull, faction, look));
+    const groups = visibleGroups(faction);
+    const { events, variables, disconnected, places } = chooseEvents(
+      effectPlaces(whole, faction, groups),
+      on,
+    );
+    // 断开的星门，船体上的灯和光片也灭了
+    const hull = disconnected
+      ? { ...whole, planeSets: [], spotlightSets: [], hazeSets: [] }
+      : whole;
+    const materials = await materialsOf(materialNames(hull, faction, look, generic));
     const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
     const folder = look?.folder ?? faction.resPathInsert;
     for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
       part.textures = await existing(part.textures, folder);
     }
-    const groups = visibleGroups(faction);
+    recipe.reflection = { ...reflectionOf(window), radius: hull.boundingSphere?.[3] };
+    if (disconnected) recipe.lights = [];
+    if (model.npc) {
+      recipe.decals = recipe.decals.filter(({ kind }) => kind !== 'killmark');
+      recipe.banners = [];
+    }
+    const treeAt = (path) =>
+      recipes(path.toLowerCase(), async () => {
+        const body = await read(path);
+        if (!body) onMissing?.(path);
+        return body && decodeBlack(body);
+      });
     const trees = (
       await Promise.all(
-        effectPlaces(hull, faction, groups).map(async ({ path, ...place }) => ({
-          ...place,
-          tree: await recipes(path.toLowerCase(), async () => {
-            const body = await read(path);
-            if (!body) onMissing?.(path);
-            return body && decodeBlack(body);
-          }),
-        })),
+        places.map(async ({ path, ...place }) => {
+          // 算下载大小和真正打开用同一棵，清单只算一次
+          const key = [path, look?.faction ?? model.faction, JSON.stringify(variables)].join('|');
+          const whole = async (tree) => tree && assembleEvent(tree, variables, treeAt);
+          const tree = await treeAt(path);
+          return {
+            ...place,
+            tree: place.event ? await eventTrees(key, () => whole(tree)) : tree,
+          };
+        }),
       )
     ).filter(({ tree }) => tree);
     return {
@@ -326,7 +373,8 @@ export function createAssembler({ read, has, onMissing }) {
       backdrop: backdropOf(window),
       mounts: mountsOf(hull),
       controllers: hull.controllers,
-      effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips)),
+      events,
+      effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips, variables)),
     };
   }
 
@@ -354,7 +402,29 @@ export function createAssembler({ read, has, onMissing }) {
       .filter((decal) => decal.indices.length > 0);
   }
 
+  const shapeOf = ({ geometry, areas }) => {
+    const burnt = areas.some(({ burn }) => burn);
+    return shapes([geometry, burnt].join('|'), async () =>
+      decodeGeometry(await need(geometry), undefined, undefined, burnt),
+    );
+  };
+  const rigFor = (model, recipe, own) => (model.warps && recipe.engines ? withWarp(own) : own);
+  /** 同一种船体、同一个势力、打开同样的活动，特效就一样 */
+  const effectKey = (model, recipe, options) =>
+    [recipe.geometry, options?.look?.faction ?? model.faction, ...(options?.events ?? [])].join(
+      '|',
+    );
+  const checked = recent(200);
+
   return {
+    /** 按船自己的动画把特效算一遍，检查用；一样的只算一次 */
+    async effects(model, options) {
+      const { recipe, effects } = await plan(model, options);
+      return checked(effectKey(model, recipe, options), async () =>
+        effects(rigFor(model, recipe, (await shapeOf(recipe)).rig)?.clips),
+      );
+    },
+
     /** 要下载的贴图和模型，不下载它们 */
     async files(model, options) {
       if (model.turret) {
@@ -366,8 +436,8 @@ export function createAssembler({ read, has, onMissing }) {
         return filesIn([geometry, area, await surroundings(model)]);
       }
       const { recipe, backdrop, effects } = await plan(model, options);
-      // 算特效要一两秒；同一种船体、同一个势力的特效用的文件一样，只算一次
-      const key = [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
+      // 算特效要一两秒，用的文件一样的只算一次
+      const key = effectKey(model, recipe, options);
       const more = await effectFiles(key, async () => filesIn(await effects()));
       return [...new Set([...filesIn([recipe, backdrop]), ...more])];
     },
@@ -377,19 +447,24 @@ export function createAssembler({ read, has, onMissing }) {
       if (model.turret || model.missile) {
         const { json, data } = await (model.turret ? buildTurret(model) : buildMissile(model));
         const effects = { docked: PLAIN, still: PLAIN, moving: PLAIN, profiles: [] };
-        const none = { energy: [], pattern: [], decals: [], lights: [], banners: [], logos: {} };
+        const none = {
+          energy: [],
+          pattern: [],
+          decals: [],
+          lights: [],
+          banners: [],
+          logos: {},
+          events: [],
+        };
         const more = await surroundings(model);
         return { json: { ...none, ...more, effects, mounts: [], ...json }, data };
       }
       const found = await plan(model, options);
       const { recipe, backdrop, mounts, controllers } = found;
-      const {
-        data,
-        info,
-        rig: own,
-      } = await shapes(recipe.geometry, async () => decodeGeometry(await need(recipe.geometry)));
+      const { data, info, rig: own } = await shapeOf(recipe);
       if (found.hulls) await matchDecals(found, await need(recipe.geometry));
-      const rig = model.warps && recipe.engines ? withWarp(own) : own;
+      recipe.reflection.radius ||= farthest(data, info.vertices);
+      const rig = rigFor(model, recipe, own);
       const start = rig && startOf(rig, controllers);
       const effects = await found.effects(rig?.clips);
       // 灯具的配光曲线：路径换成编号
@@ -410,6 +485,7 @@ export function createAssembler({ read, has, onMissing }) {
           rig: rig && { ...rig, start },
           backdrop,
           mounts,
+          events: found.events,
           geometry: info,
         },
         data,

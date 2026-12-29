@@ -4,7 +4,7 @@
  *   node scripts/model-preview/check.mjs <缓存目录> [--skins] [--parts]
  *
  * 会下载配方和模型（只下载一次，存在缓存目录），贴图只查清单里有没有，不下载。
- * `--skins` 再查每款涂装，`--parts` 再查三级战略巡洋舰的每种子系统组合，这两种都不解码模型。
+ * `--skins` 再查每款涂装，连特效一起算；`--parts` 再查三级战略巡洋舰的每种子系统组合，不解码模型。
  */
 import { createAssembler } from './assemble.mjs';
 import { createModels } from './plugin.mjs';
@@ -47,9 +47,16 @@ const listed = async (model, options) => {
 };
 
 const byHull = [...models].sort(([, a], [, b]) => a.hull.localeCompare(b.hull));
+// 几千个 NPC 共用一千来种外观，除了名称都一样的只查一件
+const looks = new Map();
+for (const [typeID, model] of byHull) {
+  const look = JSON.stringify({ ...model, name: undefined });
+  if (!looks.has(look)) looks.set(look, [typeID, model]);
+}
+console.log(`${models.size} types, ${looks.size} looks`);
 await run(
   'models',
-  byHull.map(([typeID, model]) => ({
+  [...looks.values()].map(([typeID, model]) => ({
     name: `${typeID} ${model.name.en}`,
     run: async () => {
       const options = await optionsOf(model, {});
@@ -68,7 +75,11 @@ if (flags.includes('--skins')) {
         .filter((skin) => skin.ships.includes(typeID))
         .map((skin) => ({
           name: `${skin.id} ${skin.name.en} / ${model.name.en}`,
-          run: async () => listed(model, await optionsOf(model, { skin: skin.id })),
+          run: async () => {
+            const options = await optionsOf(model, { skin: skin.id });
+            await assembler.effects(model, options);
+            await listed(model, options);
+          },
         })),
     ),
   );

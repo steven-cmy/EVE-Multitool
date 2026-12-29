@@ -11,9 +11,11 @@ import { rigOf } from './rig.mjs';
 /** 配方 → 普通对象 */
 export const decodeBlack = (body) =>
   JSON.parse(
-    JSON.stringify(CjsBlackFormat.read(new Uint8Array(body)).object, (_key, value) =>
-      ArrayBuffer.isView(value) ? Array.from(value) : value,
-    ),
+    JSON.stringify(CjsBlackFormat.read(new Uint8Array(body)).object, (_key, value) => {
+      if (ArrayBuffer.isView(value)) return Array.from(value);
+      // JSON 写不了 BigInt
+      return typeof value === 'bigint' ? Number(value) : value;
+    }),
   );
 
 /** 几段数组接成一段二进制 */
@@ -43,14 +45,28 @@ function withSide(vertices, normal, tangent, binormal) {
   return tangent4;
 }
 
+const meshesIn = (raw) => (raw.fileInfo ?? raw).Meshes ?? [];
+
+/** 每个顶点烧到多少：写在顶点颜色里，越黑越重。模型没有顶点颜色时全部烧到。解码库的普通输出里没有 */
+export function burntOf(raw, vertices) {
+  const points =
+    meshesIn(raw).find((mesh) => mesh?.PrimaryVertexData?.Vertices?.length > 0)?.PrimaryVertexData
+      .Vertices ?? [];
+  return Float32Array.from(
+    { length: vertices },
+    (_, i) => 1 - (points[i]?.DiffuseColor0?.[0] ?? 0),
+  );
+}
+
 /**
  * 模型 → 一段二进制和它的说明。只取最高一级精细度。
- * 顺序：位置 3、法线 3、切线 4（第四位是副切线方向）、贴图坐标 2、骨骼编号 1，都是 float32；然后是 uint32
- * 三角形索引；有骨骼动画的，最后是动画的 float32 采样（见 rig.mjs）。
+ * 顺序：位置 3、法线 3、切线 4（第四位是副切线方向）、贴图坐标 2、骨骼编号 1，要烧痕的再加 1（0 完好，1 烧到），
+ * 都是 float32；然后是 uint32 三角形索引；有骨骼动画的，最后是动画的 float32 采样（见 rig.mjs）。
  * @param clipNames 取哪几段动画，不传是舰船的
  * @param only 只要跟着这根骨骼的面，并且不要动画
+ * @param burnt 要不要每个顶点烧到多少
  */
-export function decodeGeometry(body, clipNames, only) {
+export function decodeGeometry(body, clipNames, only, burnt = false) {
   const raw = CjsGr2Format.readRaw(new Uint8Array(body));
   const file = CjsGr2Format.read(raw, { unpackTangents: true });
   // 模型是按哪个姿势做的：有的和骨骼写的静止姿势不一样，解码库的普通输出里没有
@@ -75,6 +91,7 @@ export function decodeGeometry(body, clipNames, only) {
     Float32Array.from(texcoord0),
     // 一个顶点只跟一根骨骼
     Float32Array.from({ length: vertices }, (_, i) => blendIndice?.[i * 4] ?? 0),
+    ...(burnt ? [burntOf(raw, vertices)] : []),
     Uint32Array.from(faces),
     ...(rig ? [rig.data] : []),
   ];
@@ -86,6 +103,7 @@ export function decodeGeometry(body, clipNames, only) {
     data: join(parts),
     info: {
       vertices,
+      ...(burnt && { burnt: true }),
       indices: faces.length,
       areas: starts.map((start, i) => ({ start, count: (starts[i + 1] ?? triangles) - start })),
     },
@@ -118,6 +136,19 @@ export function decodeEffectMesh(body, index) {
     Uint32Array.from(mesh.indexBuffer),
   ];
   return join(parts);
+}
+
+/** 沿路线走的光点：每个点依次是位置 4（第四位是第几条路线）、贴图坐标 4，都是 float32 */
+export function decodeSpots(body, index) {
+  const mesh = meshesIn(CjsGr2Format.readRaw(new Uint8Array(body)))[index];
+  const points = mesh?.PrimaryVertexData?.Vertices ?? [];
+  if (points.length === 0) throw new Error(`no spots in mesh ${index}`);
+  const all = new Float32Array(points.length * 8);
+  points.forEach(({ Position, TextureCoordinates0 }, i) => {
+    all.set(Array.from(Position).slice(0, 4), i * 8);
+    all.set(Array.from(TextureCoordinates0).slice(0, 4), i * 8 + 4);
+  });
+  return new Uint8Array(all.buffer);
 }
 
 /**

@@ -259,7 +259,21 @@ async fn refuses_what_is_not_listed() {
 async fn a_game_update_switches_the_list_and_still_serves_the_old_files() {
     let setup = setup("update").await;
     let module = ModelsModule::new(&setup.config);
+    let folder = |wanted: &str| {
+        std::fs::read_dir(PathBuf::from(&setup.config.data_dir).join("models"))
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(wanted))
+            .collect::<Vec<_>>()
+    };
+    let root = PathBuf::from(&setup.config.data_dir).join("models");
+    // 上一版程序存下的清单缺新目录，不接着用
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("index-11.txt"), "").unwrap();
     module.service().refresh().await.unwrap();
+    assert_eq!(folder("index-").len(), 1);
+    assert_eq!(folder("index-v2-").len(), 1);
     *setup.fake.build.lock().unwrap() = 12;
     module.service().refresh().await.unwrap();
     let app = app(&module, &setup.config);

@@ -15,16 +15,18 @@ import {
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
   Matrix3,
   Matrix4,
   Mesh,
   NearestFilter,
   OneFactor,
+  OneMinusDstColorFactor,
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
   RGBAFormat,
   ShaderMaterial,
-  SrcAlphaFactor,
   type Texture,
   Vector2,
   Vector3,
@@ -33,21 +35,26 @@ import {
 } from 'three';
 import { hullMaterial, type TextureLookup } from './materials';
 import {
+  type EffectBeam,
   type EffectFlare,
   type EffectLight,
   type EffectMesh,
   type EffectPart,
   type EffectState,
+  type EffectTraffic,
   type HullEngines,
   type Loops,
   meshKey,
   type ModelEffects,
   type Vec3,
 } from './modelApi';
+import { type Routes, spotsKey } from './traffic';
 
 /** 小灯照在船体上的亮度，对照游戏截图定的 */
 const LAMP_LEVEL = 0.6;
 const FLARE_LEVEL = 0.07;
+/** 两层贴图相乘后比这暗的，颜色不可信，按灰的算 */
+const NOISE_FLOOR = 0.06;
 /** 每盏灯在数据贴图里占几格 */
 const TEXELS = 4;
 
@@ -90,6 +97,8 @@ export interface LampUniforms {
   tLamps: { value: DataTexture };
   tLampProfiles: { value: DataTexture };
   uLamps: { value: number };
+  /** 船体用哪套灯光和明暗：1 是信息窗口的，0 是天空盒和展示场景的 */
+  uStudio: { value: number };
 }
 
 const dataTexture = (width: number, height: number): DataTexture => {
@@ -155,6 +164,7 @@ export class Lamps {
       tLamps: { value: this.texture },
       tLampProfiles: { value: curves },
       uLamps: { value: 0 },
+      uStudio: { value: 0 },
     };
   }
 
@@ -240,11 +250,13 @@ const ADD = {
   blendSrcAlpha: ZeroFactor,
   blendDstAlpha: OneFactor,
 } as const;
-/** 按透明度盖住后面的 */
+/** 越叠越接近白，但不会截断 */
+const SCREEN = { ...ADD, blendSrc: OneMinusDstColorFactor } as const;
+/** 按透明度盖住后面的，颜色已经乘过 */
 const OVER = {
   blending: CustomBlending,
   blendEquation: AddEquation,
-  blendSrc: SrcAlphaFactor,
+  blendSrc: OneFactor,
   blendDst: OneMinusSrcAlphaFactor,
   blendSrcAlpha: OneFactor,
   blendDstAlpha: OneMinusSrcAlphaFactor,
@@ -254,12 +266,19 @@ export const OUTPUT = /* glsl */ `
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 `;
+/** 有多亮就盖住后面多少，所以不会出现黑片。要放在色调映射之后 */
+const COVER = /* glsl */ `
+gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+`;
 
 // ---- 光斑：总对着镜头的方片，中间最亮 ----
 
 class Flares {
   readonly mesh: Mesh;
-  private readonly attributes: Record<'at' | 'size' | 'tint' | 'facing', InstancedBufferAttribute>;
+  private readonly attributes: Record<
+    'at' | 'size' | 'tint' | 'facing' | 'kind',
+    InstancedBufferAttribute
+  >;
 
   /** 每个光斑现在的位置和朝向 */
   private readonly places: Vector3[];
@@ -278,7 +297,7 @@ class Flares {
     geometry.instanceCount = flares.length;
     const make = (size: number) =>
       new InstancedBufferAttribute(new Float32Array(flares.length * size), size);
-    this.attributes = { at: make(3), size: make(2), tint: make(3), facing: make(4) };
+    this.attributes = { at: make(3), size: make(2), tint: make(3), facing: make(4), kind: make(2) };
     for (const [name, value] of Object.entries(this.attributes)) geometry.setAttribute(name, value);
     flares.forEach((_, i) => this.write(i, 0));
     this.mesh = new Mesh(
@@ -287,8 +306,11 @@ class Flares {
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
-        ...ADD,
+        ...SCREEN,
         vertexShader: /* glsl */ `
+/** 形状：0 普通，1 柔和，2 探照灯；第二个数是 1 的画在船体后面 */
+attribute vec2 kind;
+varying float vKind;
 attribute vec3 at, tint;
 attribute vec2 size;
 /** 朝向；第四个数：0 哪边看都一样，1 对着镜头才亮，2 对着镜头才大 */
@@ -301,21 +323,30 @@ void main() {
   vec2 extent = size * 0.5 * (facing.w > 1.5 ? ahead * ahead : 1.0);
   vTint = tint * (facing.w > 0.5 && facing.w < 1.5 ? ahead : 1.0);
   vCorner = position.xy;
+  vKind = kind.x;
   vec4 view = viewMatrix * vec4(world, 1.0);
   // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
   view.xyz *= 1.0 - min(0.2, 0.25 * min(extent.x, extent.y) / length(view.xyz));
   view.xy += position.xy * extent;
   gl_Position = projectionMatrix * view;
+  if (kind.y > 0.5) gl_Position.z = gl_Position.w * 0.99999;
 }`,
         fragmentShader: /* glsl */ `
 varying vec2 vCorner;
 varying vec3 vTint;
+varying float vKind;
 void main() {
   float r = dot(vCorner, vCorner);
   if (r >= 1.0) discard;
-  // 中间一小点很亮，外面一圈淡淡的光晕
-  float level = (1.0 / (r + 0.012) - 1.0 / 1.012) * (1.0 - r);
-  gl_FragColor = vec4(vTint * level * ${FLARE_LEVEL.toFixed(2)}, 1.0);
+  // 中间一小点很亮，外面一圈淡淡的光晕；柔和的那种是从两张游戏截图里量出来的，
+  // 探照灯的照客户端贴图 whitesharp.dds 的形状
+  float away = sqrt(r);
+  float level = vKind > 1.5
+    ? pow(0.12 / (away + 0.12) * (1.0 - away), 2.2)
+    : vKind > 0.5
+    ? pow(1.0 - away, 4.0)
+    : (1.0 / (r + 0.012) - 1.0 / 1.012) * (1.0 - r) * ${FLARE_LEVEL.toFixed(2)};
+  gl_FragColor = vec4(vTint * level, 1.0);
   ${OUTPUT}
 }`,
       }),
@@ -342,7 +373,8 @@ void main() {
       this.places[index * 2]!.fromArray(flare.position).applyMatrix4(moved);
       this.places[index * 2 + 1]!.fromArray(flare.facing ?? [0, 0, 1]).transformDirection(moved);
     }
-    const { at, size, tint, facing } = this.attributes;
+    const { at, size, tint, facing, kind } = this.attributes;
+    kind.set([flare.sharp ? 2 : flare.soft ? 1 : 0, flare.behind ? 1 : 0], index * 2);
     at.set(this.places[index * 2]!.toArray(), index * 3);
     size.set(flare.shown === false ? [0, 0] : flare.size, index * 2);
     tint.set(flare.color, index * 3);
@@ -410,10 +442,10 @@ float edgeLevel() {
   return abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x);
 }`;
 
-/** 两层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
+/** 两三层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
 const LAYERS_FRAGMENT = /* glsl */ `
-uniform sampler2D tLayers[3];
-uniform vec4 uTransform[3], uScroll[3];
+uniform sampler2D tLayers[4];
+uniform vec4 uTransform[4], uScroll[4];
 uniform vec3 uColor;
 uniform vec2 uFresnel;
 uniform float uTime;
@@ -431,14 +463,23 @@ vec3 layer(int n, sampler2D map) {
 }
 void main() {
   float edge = edgeLevel();
-  vec3 color = layer(0, tLayers[0]) * layer(1, tLayers[1]);
-  vec3 mask = layer(2, tLayers[2]);
+  vec3 color = layer(0, tLayers[0]) * layer(1, tLayers[1]) * layer(3, tLayers[3]);
   if (uOver) {
-    gl_FragColor = vec4(color * uColor, clamp(max(mask.r, max(mask.g, mask.b)) * edge, 0.0, 1.0));
-  } else {
+    vec4 ink = texture2D(tLayers[2], layerAt(2));
+    // 淡出写在透明通道里；没有透明通道的贴图读出来是 1，用颜色
+    float mask = min(max(ink.r, max(ink.g, ink.b)), ink.a);
+    // 很暗的地方只剩压缩噪点的颜色，放大前去掉
+    float raw = max(color.r, max(color.g, color.b));
+    float clean = min(1.0, raw / ${NOISE_FLOOR.toFixed(2)});
+    color = mix(vec3(raw), color, clean * clean);
     gl_FragColor = vec4(color * mask * uColor * edge, 1.0);
+  } else {
+    gl_FragColor = vec4(color * layer(2, tLayers[2]) * uColor * edge, 1.0);
   }
   ${OUTPUT}
+  if (uOver) {
+    ${COVER}
+  }
 }`;
 
 /** 序列帧：灰度图按颜色条上色 */
@@ -518,7 +559,7 @@ class Panel {
           {
             index: 0,
             count: 1,
-            type: 'Glass',
+            type: item.opaque ? 'Primary' : 'Glass',
             heat: false,
             patterned: false,
             materials: item.materials,
@@ -585,7 +626,7 @@ class Panel {
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
-        ...(item.kind === 'layers' && item.blend !== 'add' ? OVER : ADD),
+        ...(item.kind === 'layers' && item.blend !== 'add' ? OVER : SCREEN),
         vertexShader: PLACED_VERTEX,
         fragmentShader: item.kind === 'layers' ? LAYERS_FRAGMENT : FLIPBOOK_FRAGMENT,
         polygonOffset: true,
@@ -626,6 +667,294 @@ class Panel {
   }
 }
 
+// ---- 星门的光束 ----
+
+/** 光丝的宽、长和亮度比配方里的数字大多少，对照游戏截图定的 */
+const BEAM_WIDTH = 0.7;
+const BEAM_LENGTH = 1.6;
+const BEAM_LEVEL = 80;
+/** 出来以后多久最亮，占寿命的比例 */
+const BEAM_RISE = 0.1;
+
+/** 固定的随机数，0 到 1 */
+const chance = (index: number, round: number, which: number): number => {
+  const x = Math.sin(index * 127.1 + round * 311.7 + which * 74.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const within = ([low, high]: [number, number], share: number) => low + (high - low) * share;
+
+/** 最多同时有几条 */
+export const beamCount = ({ rate, life }: EffectBeam): number => Math.ceil(rate * life[1]);
+
+/**
+ * 第几条光丝这一刻的样子，位置在光束自己的坐标里；还没出来或已经消失的是 undefined。
+ * 受力和阻力都不变，走了多远可以直接算。
+ */
+export function beamSpark(beam: EffectBeam, index: number, seconds: number) {
+  const { rate, life, size, start, radius, force, drag, stretch } = beam;
+  const span = beamCount(beam) / rate;
+  const clock = seconds + index / rate;
+  const round = Math.floor(clock / span);
+  const age = clock - round * span;
+  const pick = (which: number) => chance(index, round, which);
+  const share = age / within(life, pick(0));
+  if (share >= 1) return undefined;
+  const away = radius * Math.sqrt(pick(1));
+  const around = pick(2) * 2 * Math.PI;
+  const most = force / drag;
+  const speed = most * (1 - Math.exp(-drag * age));
+  return {
+    at: [
+      away * Math.cos(around),
+      away * Math.sin(around),
+      start + most * age - speed / drag,
+    ] as Vec3,
+    width: BEAM_WIDTH * within(size, pick(3)),
+    length: BEAM_LENGTH * speed * stretch,
+    level: share < BEAM_RISE ? share / BEAM_RISE : (1 - share) / (1 - BEAM_RISE),
+    age,
+    shift: [pick(4), pick(5)] as [number, number],
+  };
+}
+
+const BEAM_VERTEX = /* glsl */ `
+uniform vec3 uAxis;
+/** 中心的位置；宽、长、明暗、年龄；贴图偏移 */
+attribute vec3 at;
+attribute vec4 shape;
+attribute vec2 shift;
+varying vec2 vUv, vShift;
+varying float vLevel, vAge;
+void main() {
+  vUv = position.xy + 0.5;
+  vShift = shift;
+  vLevel = shape.z;
+  vAge = shape.w;
+  // 长边顺着光束，绕它转到朝向镜头
+  vec3 side = normalize(cross(uAxis, cameraPosition - at) + vec3(1e-6));
+  vec3 world = at + side * position.x * shape.x + uAxis * position.y * shape.y;
+  gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+}`;
+const BEAM_FRAGMENT = /* glsl */ `
+uniform sampler2D tLayers[3];
+uniform vec2 uScale[2], uSpeed[2];
+uniform vec3 uColor;
+varying vec2 vUv, vShift;
+varying float vLevel, vAge;
+vec3 layer(sampler2D map, vec2 scale, vec2 speed) {
+  return pow(texture2D(map, vUv * scale + vShift + speed * vAge).rgb, vec3(2.2));
+}
+void main() {
+  vec4 ink = texture2D(tLayers[2], vUv);
+  float mask = min(pow(max(ink.r, max(ink.g, ink.b)), 2.2), ink.a);
+  vec3 color = layer(tLayers[0], uScale[0], uSpeed[0]) * layer(tLayers[1], uScale[1], uSpeed[1]);
+  gl_FragColor = vec4(color * mask * uColor * vLevel * ${BEAM_LEVEL.toFixed(1)}, 1.0);
+  ${OUTPUT}
+  ${COVER}
+}`;
+
+class Beam {
+  readonly mesh: Mesh;
+  private readonly count: number;
+  private readonly attributes: Record<'at' | 'shape' | 'shift', InstancedBufferAttribute>;
+  private readonly uniforms: ShaderMaterial['uniforms'];
+  private readonly matrix = new Matrix4();
+
+  constructor(
+    private readonly item: EffectBeam,
+    texture: TextureLookup,
+  ) {
+    this.count = beamCount(item);
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(
+        Float32Array.of(-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0),
+        3,
+      ),
+    );
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    const make = (size: number) =>
+      new InstancedBufferAttribute(new Float32Array(this.count * size), size);
+    this.attributes = { at: make(3), shape: make(4), shift: make(2) };
+    for (const [name, value] of Object.entries(this.attributes)) geometry.setAttribute(name, value);
+    this.uniforms = {
+      uAxis: { value: new Vector3() },
+      uColor: { value: new Vector3(...item.color) },
+      uScale: { value: item.scales.map((pair) => new Vector2(...pair)) },
+      uSpeed: { value: item.speeds.map((pair) => new Vector2(...pair)) },
+      tLayers: { value: item.maps.map((path) => texture(path ?? undefined) ?? white) },
+    };
+    this.mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        uniforms: this.uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        ...OVER,
+        vertexShader: BEAM_VERTEX,
+        fragmentShader: BEAM_FRAGMENT,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 5;
+    this.update(0);
+  }
+
+  update(seconds: number, follow?: Follow): void {
+    const item = nowOf(this.item, seconds);
+    this.mesh.visible = item.shown !== false;
+    this.matrix.fromArray(item.matrix);
+    if (follow) this.matrix.premultiply(carried(item, follow));
+    const { elements } = this.matrix;
+    (this.uniforms.uAxis!.value as Vector3).setFromMatrixColumn(this.matrix, 2).normalize();
+    (this.uniforms.uColor!.value as Vector3).fromArray(item.color);
+    const scale =
+      [0, 4, 8].reduce(
+        (sum, i) => sum + Math.hypot(elements[i]!, elements[i + 1]!, elements[i + 2]!),
+        0,
+      ) / 3;
+    const { at, shape, shift } = this.attributes;
+    const place = new Vector3();
+    let alive = 0;
+    for (let i = 0; i < this.count; i++) {
+      const spark = beamSpark(item, i, seconds);
+      if (!spark) continue;
+      place.fromArray(spark.at).applyMatrix4(this.matrix);
+      const width = spark.width * scale;
+      at.setXYZ(alive, place.x, place.y, place.z);
+      shape.setXYZW(alive, width, Math.max(width, spark.length), spark.level, spark.age);
+      shift.setXY(alive, ...spark.shift);
+      alive++;
+    }
+    (this.mesh.geometry as InstancedBufferGeometry).instanceCount = alive;
+    for (const attribute of Object.values(this.attributes)) attribute.needsUpdate = true;
+  }
+}
+
+// ---- 沿路线走的光点 ----
+
+/** 路线贴图和光点，见 traffic.ts */
+export interface TrafficSource {
+  routes: ReadonlyMap<string, DataTexture>;
+  spots: ReadonlyMap<string, Float32Array<ArrayBuffer>>;
+}
+
+export const routeTexture = ({ width, height, data }: Routes): DataTexture => {
+  const texture = new DataTexture(data, width, height, RGBAFormat, FloatType);
+  texture.minFilter = texture.magFilter = NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+/** 路线两头渐隐的那一段占多长：起点是从录像里量的，末端是推断 */
+const ROUTE_ENDS = 0.015;
+
+const TRAFFIC_VERTEX = /* glsl */ `
+uniform sampler2D tRoutes;
+uniform mat4 uPlace;
+uniform vec3 uTints[2];
+uniform float uSize, uSpeed, uSpread, uLeast, uTime;
+/** 偏移和第几条路线；大小、快慢和方向、颜色、起点 */
+attribute vec4 spot, seed;
+varying vec3 vTint;
+varying vec2 vDot;
+void main() {
+  int route = int(mod(spot.w + 0.5, float(textureSize(tRoutes, 0).y)));
+  float phase = fract(seed.w + seed.y * uSpeed * uTime);
+  // 和显卡的线性采样一致：像素中心在半格，首尾相接
+  int count = textureSize(tRoutes, 0).x;
+  float at = phase * float(count) - 0.5;
+  int first = int(floor(at));
+  vec3 from = texelFetch(tRoutes, ivec2((first + count) % count, route), 0).xyz;
+  vec3 to = texelFetch(tRoutes, ivec2((first + 1) % count, route), 0).xyz;
+  vec4 view = viewMatrix * modelMatrix * uPlace * vec4(mix(from, to, fract(at)) + spot.xyz * uSpread, 1.0);
+  // 远处不小于视角的这个比例，免得空间站的灯流看不见
+  float side = max(seed.x * uSize * length(uPlace[0].xyz), uLeast * length(view.xyz));
+  view.xy += position.xy * 0.5 * side;
+  gl_Position = projectionMatrix * view;
+  // 两头渐隐，点从末端回到起点时看不到它飞过去
+  vTint = mix(uTints[0], uTints[1], seed.z) * clamp(min(phase, 1.0 - phase) / ${ROUTE_ENDS}, 0.0, 1.0);
+  vDot = position.xy * 0.5 + 0.5;
+}`;
+/** 文件里的颜色就是屏幕颜色，不做色调映射，也不做颜色空间换算 */
+const TRAFFIC_FRAGMENT = /* glsl */ `
+uniform sampler2D tDot;
+varying vec3 vTint;
+varying vec2 vDot;
+void main() {
+  vec4 ink = texture2D(tDot, vDot);
+  gl_FragColor = vec4(min(vTint * ink.rgb * ink.a, vec3(1.0)), 1.0);
+}`;
+
+class Traffic {
+  readonly mesh: Mesh;
+  private readonly uniforms: ShaderMaterial['uniforms'];
+  private readonly moved = new Matrix4();
+
+  constructor(
+    private readonly item: EffectTraffic,
+    routes: DataTexture,
+    spots: Float32Array<ArrayBuffer>,
+    texture: TextureLookup,
+    time: Clock,
+  ) {
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(Float32Array.of(-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0), 3),
+    );
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.instanceCount = spots.length / 8;
+    const values = new InstancedInterleavedBuffer(spots, 8);
+    geometry.setAttribute('spot', new InterleavedBufferAttribute(values, 4, 0));
+    geometry.setAttribute('seed', new InterleavedBufferAttribute(values, 4, 4));
+    this.uniforms = {
+      tRoutes: { value: routes },
+      tDot: { value: texture(item.dot) ?? white },
+      uPlace: { value: new Matrix4() },
+      uTints: { value: item.tints.map((tint) => new Vector3(...tint)) },
+      uSize: { value: item.size },
+      uSpeed: { value: item.speed },
+      uSpread: { value: item.spread },
+      uLeast: { value: item.least },
+      uTime: time,
+    };
+    this.mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        uniforms: this.uniforms,
+        transparent: true,
+        depthWrite: false,
+        side: DoubleSide,
+        ...SCREEN,
+        vertexShader: TRAFFIC_VERTEX,
+        fragmentShader: TRAFFIC_FRAGMENT,
+      }),
+    );
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 6;
+    this.write(0);
+  }
+
+  update(seconds: number, follow?: Follow): void {
+    if (follow || this.item.loops) this.write(seconds, follow);
+  }
+
+  private write(seconds: number, follow?: Follow): void {
+    const item = nowOf(this.item, seconds);
+    const { uniforms } = this;
+    if (follow) this.moved.copy(carried(item, follow));
+    this.mesh.visible = item.shown !== false;
+    (uniforms.uPlace!.value as Matrix4).fromArray(item.matrix).premultiply(this.moved);
+    item.tints.forEach((tint, i) => (uniforms.uTints!.value as Vector3[])[i]!.fromArray(tint));
+    uniforms.uSize!.value = item.size;
+    uniforms.uSpread!.value = item.spread;
+    uniforms.uLeast!.value = item.least;
+  }
+}
+
 /** 船体材质按船体坐标算光，面片要先摆到位 */
 function placed(shape: BufferGeometry, at: number[]): BufferGeometry {
   const matrix = new Matrix4().fromArray(at);
@@ -650,6 +979,7 @@ export class EffectGroup {
   constructor(
     state: EffectState,
     shapes: ReadonlyMap<string, ArrayBuffer>,
+    traffic: TrafficSource,
     texture: TextureLookup,
     time: Clock,
     lamps: LampUniforms,
@@ -671,6 +1001,21 @@ export class EffectGroup {
       this.parts.push(panel);
       this.group.add(panel.mesh);
     }
+    for (const item of state.beams) {
+      if (beamCount(item) === 0) continue;
+      const beam = new Beam(item, texture);
+      this.parts.push(beam);
+      this.group.add(beam.mesh);
+    }
+    for (const item of state.traffic) {
+      const routes = traffic.routes.get(item.routes);
+      const spots = traffic.spots.get(spotsKey(item));
+      // 读不懂的在下载时已经报过
+      if (!routes || !spots) continue;
+      const lane = new Traffic(item, routes, spots, texture, time);
+      this.parts.push(lane);
+      this.group.add(lane.mesh);
+    }
     if (state.flares.length > 0) {
       const flares = new Flares(state.flares);
       this.parts.push(flares);
@@ -679,6 +1024,8 @@ export class EffectGroup {
     this.animated =
       [...state.lights, ...state.flares, ...state.meshes].some((item) => item.loops) ||
       state.emitters.length > 0 ||
+      state.beams.length > 0 ||
+      state.traffic.length > 0 ||
       state.lights.some((light) => light.noise) ||
       state.meshes.some(
         (item) => item.kind === 'layers' && item.scrolls.some(([x, y]) => x !== 0 || y !== 0),

@@ -12,12 +12,16 @@ export function findTexture(
   has: (name: string) => Promise<boolean>,
 ): Promise<string | undefined>;
 
+/** 配方里写到的全部客户端文件 */
+export function filesIn(value: unknown, found?: Set<string>): string[];
+
 export function createAssembler(tools: {
   read: (name: string) => Promise<Uint8Array | undefined>;
   has: (name: string) => Promise<boolean>;
   onMissing?: (file: string) => void;
 }): {
   files(model: ModelSource, chosen?: Chosen): Promise<string[]>;
+  effects(model: ModelSource, chosen?: Chosen): Promise<object>;
   build(model: ModelSource, chosen?: Chosen): Promise<{ json: object; data: Uint8Array }>;
   turret(
     model: ModelSource,

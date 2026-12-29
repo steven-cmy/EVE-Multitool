@@ -153,7 +153,17 @@
         "fire": "Firing"
       },
       "reload": "Reload",
-      "doors": "Open hangar doors"
+      "doors": "Open hangar doors",
+      "gate": "Gate active",
+      "wreck": "Wreck",
+      "events": {
+        "title": "Event effects",
+        "corruption": "Corruption",
+        "suppression": "Suppression",
+        "disconnectedTriglavian": "Disconnected gate (Triglavian)",
+        "disconnectedEmpire": "Disconnected gate (Empire)",
+        "propaganda": "Propaganda"
+      }
     },
     "usage": {
       "empty": "Nothing found for this item.",

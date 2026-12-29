@@ -6,12 +6,14 @@ import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
 import { type FileReport, report } from './downloads';
 import type { BodyRecipe } from './body/bodyApi';
 import type { SimpleRecipe } from './simple/SimpleModels';
-import type { ModelRecipe, ModelSource, TurretData } from './modelApi';
+import type { EventId, ModelRecipe, ModelSource, TurretData } from './modelApi';
 
 export interface Chosen {
   look?: ModelSource['look'];
   /** 三级战略巡洋舰四个子系统位各用第几种外形 */
   parts?: number[];
+  /** 打开的活动特效 */
+  events?: EventId[];
 }
 
 export interface DecodeCalls {
@@ -31,6 +33,8 @@ export interface DecodeCalls {
   ) => Promise<Pick<TurretData, 'recipe' | 'geometry'>>;
   /** 特效用的面片 */
   mesh: (path: string, index: number) => Promise<ArrayBuffer>;
+  /** 沿路线走的光点 */
+  spots: (path: string, index: number) => Promise<ArrayBuffer>;
   /** 恒星、行星、卫星的配方；文件名都是 SDE graphics 里的 */
   body: (graphicFile?: string, heightFiles?: (string | undefined)[]) => Promise<BodyRecipe>;
   /** 恒星的镜头光晕 */

@@ -63,6 +63,13 @@ function parse(expression) {
     if (!take(token)) throw new SyntaxError(expression);
   };
 
+  /** 单独一个带引号的参数，照原样传给函数 */
+  const name = () => {
+    const [text, after] = tokens.slice(i, i + 2);
+    if (!text?.startsWith('"') || (after !== ',' && after !== ')')) return undefined;
+    i++;
+    return () => text.slice(1, -1);
+  };
   const single = () => {
     const token = tokens[i++];
     if (token === '(') {
@@ -70,7 +77,7 @@ function parse(expression) {
       need(')');
       return inner;
     }
-    // 引号里是动画的名称，只当作函数的参数
+    // 引号里是动画、曲线组的名称，只当作函数的参数
     if (token?.startsWith('"')) return () => 0;
     if (/^[\d.]/.test(token ?? '')) return () => Number(token);
     if (!/^\w/.test(token ?? '')) throw new SyntaxError(expression);
@@ -82,7 +89,7 @@ function parse(expression) {
     }
     const args = [];
     if (!take(')')) {
-      do args.push(choice());
+      do args.push(name() ?? choice());
       while (take(','));
       need(')');
     }

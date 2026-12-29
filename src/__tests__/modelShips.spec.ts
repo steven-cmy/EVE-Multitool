@@ -143,6 +143,7 @@ describe('各种分区和发光贴花', () => {
   const recipe = buildRecipe(
     {
       name: 'ship',
+      geometryResFilePath: 'res:/ship.gr2',
       opaqueAreas: [{ index: 0 }],
       decalAreas: [{ index: 1 }],
       transparentAreas: [{ index: 2 }],

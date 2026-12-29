@@ -1,7 +1,9 @@
 /** 游戏贴图 → three.js 贴图；舰船和天体的预览共用 */
 import {
+  CompressedCubeTexture,
   CompressedTexture,
   type CompressedPixelFormat,
+  CubeTexture,
   Data3DTexture,
   DataTexture,
   LinearFilter,
@@ -51,23 +53,59 @@ export function missingExtension(
   return undefined;
 }
 
-/** 按路径取贴图，每张只做一次；没有的是 undefined */
-export function textureLookup(
-  images: Map<string, DdsImage>,
-  onMade?: (texture: Texture) => void,
-): (path: string | undefined) => Texture | undefined {
-  const made = new Map<string, Texture>();
-  return (path) => {
+/** 按路径取，每张只做一次；没有的、做不成的是 undefined */
+function lookup<T>(images: Map<string, DdsImage>, make: (image: DdsImage) => T | undefined) {
+  const made = new Map<string, T | undefined>();
+  return (path: string | undefined): T | undefined => {
     const image = path && images.get(path);
     if (!path || !image) return undefined;
-    let texture = made.get(path);
-    if (!texture) {
-      texture = makeTexture(image);
-      made.set(path, texture);
-      onMade?.(texture);
-    }
-    return texture;
+    if (!made.has(path)) made.set(path, make(image));
+    return made.get(path);
   };
+}
+
+/** 平面和立体的贴图 */
+export const textureLookup = (
+  images: Map<string, DdsImage>,
+  onMade?: (texture: Texture) => void,
+): ((path: string | undefined) => Texture | undefined) =>
+  lookup(images, (image) => {
+    const texture = makeTexture(image);
+    onMade?.(texture);
+    return texture;
+  });
+
+/** 立方体贴图 */
+export const cubeLookup = (
+  images: Map<string, DdsImage>,
+): ((path: string | undefined) => Texture | undefined) => lookup(images, makeCube);
+
+/** 六面的顺序照 DDS，不翻转；不是立方体的是 undefined */
+function makeCube({ format, width, height, faces }: DdsImage): Texture | undefined {
+  if (!faces) return undefined;
+  let texture: Texture;
+  if (format === 'rgba8' || format === 'r8') {
+    const level = (n: number) =>
+      new CubeTexture(
+        faces.map((levels) => {
+          const { data, width: w, height: h } = levels[n]!;
+          return new DataTexture(data as Uint8Array<ArrayBuffer>, w, h);
+        }) as unknown as HTMLImageElement[],
+      );
+    texture = level(0);
+    // 没压缩的立方体贴图，这里只放第一级以外的
+    texture.mipmaps = faces[0]!.slice(1).map((_, n) => level(n + 1)) as never;
+  } else {
+    texture = new CompressedCubeTexture(
+      faces.map((mipmaps) => ({ mipmaps, width, height })) as unknown as CompressedTexture[],
+      GL_FORMAT[format],
+    );
+  }
+  texture.magFilter = LinearFilter;
+  texture.minFilter = faces[0]!.length > 1 ? LinearMipmapLinearFilter : LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 export function makeTexture(image: DdsImage): Texture {

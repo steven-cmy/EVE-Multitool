@@ -45,6 +45,7 @@ describe('探照灯', () => {
       [6, [0, 0, 1]],
     ]);
     expect(Math.max(...flares[1]!.color)).toBe(1);
+    expect(flares.map(({ sharp }) => sharp)).toEqual([true, true]);
     expect(lights).toMatchObject([{ position: [0, 0, 5], direction: [0, 0, 1], radius: 15 }]);
   });
 });

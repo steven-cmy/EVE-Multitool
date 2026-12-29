@@ -153,7 +153,17 @@
         "fire": "开火"
       },
       "reload": "装填",
-      "doors": "打开机库门"
+      "doors": "打开机库门",
+      "gate": "启动星门",
+      "wreck": "残骸",
+      "events": {
+        "title": "活动特效",
+        "corruption": "腐蚀",
+        "suppression": "镇压",
+        "disconnectedTriglavian": "断开的星门（三神裔）",
+        "disconnectedEmpire": "断开的星门（帝国）",
+        "propaganda": "宣传广告"
+      }
     },
     "usage": {
       "empty": "没有找到相关物品。",

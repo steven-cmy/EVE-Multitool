@@ -153,7 +153,17 @@
         "fire": "発射"
       },
       "reload": "リロード",
-      "doors": "ハンガーの扉を開く"
+      "doors": "ハンガーの扉を開く",
+      "gate": "ゲート起動",
+      "wreck": "残骸",
+      "events": {
+        "title": "イベントエフェクト",
+        "corruption": "腐敗",
+        "suppression": "鎮圧",
+        "disconnectedTriglavian": "切断されたゲート（トリグラビアン）",
+        "disconnectedEmpire": "切断されたゲート（帝国）",
+        "propaganda": "プロパガンダ"
+      }
     },
     "usage": {
       "empty": "このアイテムに関する情報は見つかりませんでした。",

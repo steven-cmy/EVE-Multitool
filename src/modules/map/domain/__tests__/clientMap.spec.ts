@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { oreRows, parseBelts, parseLandmarks } from '../../../../../scripts/clientMap.mjs';
+import {
+  oreRows,
+  parseBelts,
+  parseLandmarks,
+  parseWrecks,
+} from '../../../../../scripts/clientMap.mjs';
 
 const u32 = (...values: number[]) => {
   const out = Buffer.alloc(values.length * 4);
@@ -99,4 +104,42 @@ it('星系按矿石分组合计，小行星带保留具体矿石', () => {
       [2, 1230, 5, 17470, 2],
     ],
   });
+});
+
+it('读出物品的残骸，没有的不收；结构变了就报错', () => {
+  const u64 = (value: number) => {
+    const out = Buffer.alloc(8);
+    out.writeBigUInt64LE(BigInt(value));
+    return out;
+  };
+  const record = (type: number, wreck: number) => {
+    const out = Buffer.alloc(152);
+    out.writeUInt32LE(type, 0);
+    out.writeUInt32LE(wreck, 140);
+    return out;
+  };
+  const layoutId = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
+  // 指针从 0x18 算起：表在 0x28，三个桶，中间一个是空的
+  const table = 0x28;
+  const first = table + 8 * 4;
+  const second = first + 8 + 152 * 2;
+  const data = Buffer.concat([
+    layoutId,
+    Buffer.alloc(16),
+    u64(table - 0x18),
+    u64(3),
+    u64(first - 0x18),
+    u64(0),
+    u64(second - 0x18),
+    u64(2),
+    record(587, 26468),
+    record(670, 0),
+    u64(1),
+    record(645, 26472),
+  ]);
+  expect([...parseWrecks(data, layoutId.toString('hex'))]).toEqual([
+    [587, 26468],
+    [645, 26472],
+  ]);
+  expect(() => parseWrecks(data)).toThrow('new layout');
 });

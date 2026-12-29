@@ -104,6 +104,31 @@ describe('parseDds', () => {
     ]);
   });
 
+  it('没压缩的立方体贴图读出六面和各级，都换成 RGBA', () => {
+    // 每面 2×2 和 1×1，各 4 字节一个像素
+    const make = (body: number) => {
+      const buffer = dds('', { width: 2, height: 2, levels: 2, body });
+      const view = new DataView(buffer);
+      view.setUint32(88, 32, true);
+      view.setUint32(92, 0xff0000, true);
+      view.setUint32(112, 0xfe00, true);
+      new Uint8Array(buffer, 128).forEach((_, i, all) => (all[i] = i));
+      return buffer;
+    };
+    const image = parseDds(make(20 * 6));
+    expect(image.format).toBe('rgba8');
+    expect(image.faces!.map((face) => face.map(({ width, height }) => [width, height]))).toEqual(
+      Array(6).fill([
+        [2, 2],
+        [1, 1],
+      ]),
+    );
+    expect(image.mipmaps).toBe(image.faces![0]);
+    expect([...image.faces![1]![0]!.data.subarray(0, 4)]).toEqual([22, 21, 20, 23]);
+    expect([...image.faces![5]![1]!.data]).toEqual([118, 117, 116, 119]);
+    expect(() => parseDds(make(20 * 6 - 1))).toThrow('unsupported uncompressed DDS');
+  });
+
   it('文件不完整时只取有数据的级别，一级都没有就报错', () => {
     expect(
       parseDds(dds('ATI2', { width: 8, height: 8, levels: 4, body: 64 })).mipmaps,

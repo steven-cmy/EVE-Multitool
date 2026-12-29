@@ -16,6 +16,7 @@ export function buildModels(tables: Record<'types' | 'groups' | 'graphics', Row[
     name: Localized;
     /** 能跃迁 */
     warps?: boolean;
+    npc?: boolean;
     slots?: { name: Localized; options: { id: number; variant: number; name: Localized }[] }[];
   }
 >;

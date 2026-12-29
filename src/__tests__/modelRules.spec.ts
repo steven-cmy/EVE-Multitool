@@ -173,17 +173,29 @@ const lit = (tree: object, hull: Record<string, unknown> = {}, place: object = {
   effectsOf([{ tree, ...place }], hull, faction, groups).still;
 
 describe('特效摆在哪里', () => {
-  it('旧船体用 children，势力写明不显示的那组去掉', () => {
+  it('旧船体用 children，势力提到的那组要写明显示才显示，写了几条的看最后一条', () => {
     const children = [
       { redFilePath: 'res:/a.red', groupIndex: 1 },
       { redFilePath: 'res:/b.red', groupIndex: 2, translation: [0, 0, 5] },
       { redFilePath: 'res:/c.red' },
+      { redFilePath: 'res:/d.red', groupIndex: 3 },
+      { redFilePath: 'res:/e.red', groupIndex: 4 },
+      { redFilePath: 'res:/f.red', groupIndex: 5 },
     ];
-    const shown = [{ groupIndex: 1, isVisible: false }, { groupIndex: 2 }, { isVisible: false }];
+    const shown = [
+      { groupIndex: 1, isVisible: false },
+      { groupIndex: 2 },
+      { groupIndex: 2, isVisible: true },
+      { groupIndex: 3 },
+      { groupIndex: 4, isVisible: true },
+      { groupIndex: 4, isVisible: false },
+      { isVisible: false },
+    ];
     const childSets = [{ items: [{ redFilePath: 'res:/new.red' }] }];
     expect(effectPlaces({ children, childSets }, { children: shown }, groups)).toEqual([
       { path: 'res:/b.black', translation: [0, 0, 5] },
       { path: 'res:/c.black' },
+      { path: 'res:/f.black' },
     ]);
   });
 
@@ -215,6 +227,20 @@ describe('特效摆在哪里', () => {
     });
     expect(lit({ objects: [inner({})] }).lights[0]!.bone).toBe(4);
     expect(lit({ objects: [inner({ boneIndex: 0 })] }).lights[0]!.bone).toBe(0);
+  });
+
+  it('边长超过船体半径 4 倍的光斑画在船体后面；特效文件里的不按探照灯画', () => {
+    const quad = (size: number) => ({
+      _type: 'EveChildQuad',
+      scaling: [size, size, size],
+      color: [1, 1, 1],
+      effect: { effectFilePath: 'res:/graphics/effect/managed/space/spaceobject/flarequad.fx' },
+    });
+    const { flares } = lit({ objects: [quad(30), quad(50)] }, { boundingSphere: [0, 0, 0, 10] });
+    expect(flares.map(({ size, behind, sharp }) => [size[0], behind, sharp])).toEqual([
+      [30, undefined, undefined],
+      [50, true, undefined],
+    ]);
   });
 
   it('智能灯可以自带灯位，没写组名的用 damage 那一组', () => {
