@@ -104,8 +104,8 @@ vec3 bumped(vec2 rg, vec3 n) {
   return normalize(vTangentDir * xy.x + vBinormalDir * xy.y + n * z);
 }
 `;
-/** 油膜的反光颜色占多少。取色的方式和下面的倍数都是猜的，等有冬眠者的截图再定 */
-const FILM_AMOUNT = 0.35;
+/** 油膜的反光颜色占多少，对照四张游戏截图量的 */
+const FILM_AMOUNT = 0.03;
 const FILM_SHINE = 2.5;
 /** 反光色由配方直接给出，不用标准材质的金属度算法 */
 const SPECULAR = /* glsl */ `
