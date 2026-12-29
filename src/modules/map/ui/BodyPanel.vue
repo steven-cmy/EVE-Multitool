@@ -46,6 +46,7 @@
           <li v-for="service in body.station.services" :key="service">{{ service }}</li>
         </ul>
       </template>
+      <StationAgents :station-id="body.id" />
     </template>
 
     <template v-if="body.kind === 'planet'">
@@ -81,6 +82,7 @@ import { computed, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
+import { StationAgents } from '@/modules/agents';
 import { BodyPreviewBox } from '@/modules/items';
 import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';

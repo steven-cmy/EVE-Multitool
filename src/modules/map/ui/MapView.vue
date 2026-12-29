@@ -179,6 +179,7 @@
           v-if="optionsOpen"
           v-model:hidden="hiddenKinds"
           v-model:labels="bodyLabels"
+          v-model:agent-notes="agentNotes"
           v-model:line-colors="lineColors"
           :quality="packed ? mapQuality : undefined"
           @update:quality="(next) => next && (mapQuality = next)"
@@ -296,6 +297,7 @@
       />
     </template>
     <template v-else-if="panel === 'list' && inside" #default>
+      <SpaceAgents :system-id="inside" />
       <BodyList
         v-model:opened="openedPlanets"
         :bodies="listedBodies"
@@ -551,7 +553,9 @@ import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
 import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
+import { SpaceAgents } from '@/modules/agents';
 import { hasMapPack, ModelDownloads } from '@/modules/items';
+import { agentNotes } from './agentNotes';
 import BodyList from './BodyList.vue';
 import BodyOptions from './BodyOptions.vue';
 import BodyPanel from './BodyPanel.vue';

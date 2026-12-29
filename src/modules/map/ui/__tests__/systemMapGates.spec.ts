@@ -336,3 +336,35 @@ it('“连线使用星图颜色”默认关，存过的能读回来', async () =
   expect((await load()).value).toBe(true);
   localStorage.clear();
 });
+
+describe('名称下面的说明', () => {
+  const NOTES = new Map([[12, { text: 'Agents 3', marks: [] }]]);
+  const redraw = (change: () => void) => {
+    texts = [];
+    change();
+    settle();
+  };
+  it('写在名称下面；清空后、名称关掉时不写', () => {
+    make();
+    redraw(() => map.setNotes(NOTES));
+    expect(texts).toContain('gate 12');
+    expect(texts).toContain('Agents 3');
+    // 悬停显示原文只认名称那一行
+    expect(map['written'].find(({ id }) => id === 12)).toMatchObject({ text: 'gate 12' });
+    const [, top, , bottom] = map['written'].find(({ id }) => id === 12)!.box;
+    expect(bottom - top).toBe(14);
+    redraw(() => map.setHidden(new Set(), false));
+    expect(texts).not.toContain('Agents 3');
+    redraw(() => map.setHidden(new Set(), true));
+    expect(texts).toContain('Agents 3');
+    redraw(() => map.setNotes(new Map()));
+    expect(texts).not.toContain('Agents 3');
+  });
+  it('放不下两行时只写名称', () => {
+    make();
+    const wide = { text: 'x'.repeat(200), marks: [] };
+    redraw(() => map.setNotes(new Map([[12, wide]])));
+    expect(texts).toContain('gate 12');
+    expect(texts).not.toContain(wide.text);
+  });
+});

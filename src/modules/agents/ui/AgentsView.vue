@@ -132,16 +132,7 @@
       <n-button v-if="Object.keys(filterQuery(filter)).length" size="tiny" @click="reset">{{
         $t('agents.filter.reset')
       }}</n-button>
-      <AuthHint
-        :scopes="ACCESS_SCOPES"
-        :reason="$t('agents.access.reason')"
-        :label="$t('agents.column.access')"
-        :refused="access.refused.value"
-      />
-      <span v-if="access.error.value" role="alert" class="agents-problem"
-        >{{ access.error.value }}
-        <n-button size="tiny" @click="access.reload">{{ $t('agents.retry') }}</n-button></span
-      >
+      <AccessHint :access="access" />
       <n-radio-group
         :value="filter.view"
         size="small"
@@ -192,7 +183,6 @@ import { useRoute, useRouter } from 'vue-router';
 import { pickLocale } from '@/core/sde/locale';
 import { npcEntityName, stationName } from '@/core/sde/npcNames';
 import { useAuth, useAuthResume } from '@/core/sso/authPrompt';
-import AuthHint from '@/shared/auth/AuthHint.vue';
 import SystemSelect from '@/shared/market/SystemSelect.vue';
 import { filterByName } from '@/shared/names/filterByName';
 import { securityClass } from '@/shared/route/security';
@@ -213,6 +203,7 @@ import {
   type AgentFilter,
   type AgentView,
 } from '../domain/filter';
+import AccessHint from './AccessHint.vue';
 import AgentGroupTable from './AgentGroupTable.vue';
 import AgentMark from './AgentMark.vue';
 import AgentsShell from './AgentsShell.vue';
@@ -385,9 +376,5 @@ const sendTo = (target: number) => void send({ targets: [target], append: false 
 }
 .agents-view {
   margin-left: auto;
-}
-.agents-problem {
-  color: var(--warn);
-  font-size: var(--t-sm);
 }
 </style>

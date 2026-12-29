@@ -16,6 +16,9 @@
     <n-checkbox v-model:checked="labels" data-test="body-labels">{{
       $t('map.local.labels')
     }}</n-checkbox>
+    <n-checkbox v-model:checked="agentNotes" data-test="agent-notes">{{
+      $t('agents.map.toggle')
+    }}</n-checkbox>
     <n-checkbox v-model:checked="lineColors" data-test="line-colors">{{
       $t('map.local.lineColors')
     }}</n-checkbox>
@@ -29,7 +32,7 @@ import type { SavedQuality } from '../domain/quality';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 import QualityOptions from './QualityOptions.vue';
 
-/** 星系内地图画哪些实体、写不写名称、连线用什么颜色 */
+/** 星系内地图画哪些实体、写不写名称和代理人数量、连线用什么颜色 */
 defineProps<{
   /** 这个星系有的种类和数量 */
   kinds: readonly (readonly [BodyKind, number])[];
@@ -38,6 +41,7 @@ defineProps<{
 }>();
 const hidden = defineModel<ReadonlySet<BodyKind>>('hidden', { required: true });
 const labels = defineModel<boolean>('labels', { required: true });
+const agentNotes = defineModel<boolean>('agentNotes', { required: true });
 const lineColors = defineModel<boolean>('lineColors', { required: true });
 /** 模型的画质；没有打包好的模型时不给 */
 const quality = defineModel<SavedQuality>('quality');
