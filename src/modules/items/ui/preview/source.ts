@@ -14,7 +14,7 @@ export interface Source {
   has: (name: string) => Promise<boolean>;
   /**
    * 没有这个资源时是 undefined
-   * @param max 贴图只要不超过这么大的几级，1024 或 2048；小图多下载得快
+   * @param max 贴图只要不超过这么大的几级，256、512、1024 或 2048；小图多下载得快
    */
   read: (name: string, signal?: AbortSignal, max?: number) => Promise<Uint8Array | undefined>;
   /** 一个目录里的全部文件，完整路径 */

@@ -673,7 +673,7 @@ export const loadSkies = async (): Promise<ModelSky[]> => {
   return buildSkies(folders.flat(), skies);
 };
 
-/** @param max 只要不超过这么大的几级，1024 或 2048 */
+/** @param max 只要不超过这么大的几级，256、512、1024 或 2048 */
 export const loadTexture = async (
   path: string,
   signal?: AbortSignal,

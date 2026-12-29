@@ -75,6 +75,14 @@ export function ballOf(tree, pattern) {
 const BLOCK = { DXT1: 8, DXT3: 16, DXT5: 16, ATI1: 8, BC4U: 8, ATI2: 16, BC5U: 16 };
 const MAGIC = 0x20534444;
 
+/** DX10 头里的格式（DXGI）：每个 4×4 块多少字节；别的格式不认 */
+const dxgiBlock = (format) =>
+  [71, 72, 80, 81].includes(format)
+    ? 8
+    : [74, 75, 77, 78, 83, 84, 95, 96, 98, 99].includes(format)
+      ? 16
+      : undefined;
+
 /**
  * 去掉 DDS 里比 `max` 大的几级，只留小的。整个文件在 CCP 那边是压缩着的，没法只下载小的那几级。
  * 没有缩小图的、立体的和不认识的格式原样返回。
@@ -87,11 +95,21 @@ export function shrinkDds(body, max) {
   let mips = head.getUint32(28, true);
   const code = String.fromCharCode(...body.subarray(84, 88));
   const bits = head.getUint32(88, true);
-  // 立体贴图、立方体贴图、DX10 格式
-  if (head.getUint32(112, true) || code === 'DX10') return body;
-  const block = BLOCK[code];
+  // 立体贴图、立方体贴图
+  if (head.getUint32(112, true)) return body;
+  const extended = code === 'DX10';
+  // 扩展头里写的：不是二维的、立方体的、几张叠在一起的
+  if (
+    extended &&
+    (head.getUint32(132, true) !== 3 ||
+      head.getUint32(136, true) & 4 ||
+      head.getUint32(140, true) > 1)
+  )
+    return body;
+  const start = extended ? 148 : 128;
+  const block = extended ? dxgiBlock(head.getUint32(128, true)) : BLOCK[code];
   if (!block && !(head.getUint32(84, true) === 0 && bits)) return body;
-  let offset = 128;
+  let offset = start;
   while (mips > 1 && Math.max(width, height) > max) {
     offset += block
       ? Math.ceil(width / 4) * Math.ceil(height / 4) * block
@@ -100,10 +118,11 @@ export function shrinkDds(body, max) {
     height = Math.max(1, height >> 1);
     mips--;
   }
-  if (offset === 128) return body;
-  const small = new Uint8Array(128 + body.byteLength - offset);
-  small.set(body.subarray(0, 128));
-  small.set(body.subarray(offset), 128);
+  // 文件比头里写的短，也原样返回
+  if (offset === start || offset >= body.byteLength) return body;
+  const small = new Uint8Array(start + body.byteLength - offset);
+  small.set(body.subarray(0, start));
+  small.set(body.subarray(offset), start);
   const next = new DataView(small.buffer);
   next.setUint32(12, height, true);
   next.setUint32(16, width, true);
