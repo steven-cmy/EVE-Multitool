@@ -4,16 +4,19 @@ import { useRouter } from 'vue-router';
 import { pickLocale } from '@/core/sde/locale';
 import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import type { MapMode } from '@/shared/route/types';
+import { BodyCache } from '../domain/bodyCache';
 import { distance, formatDistance } from '../domain/orbit';
 import {
   BODY_KINDS,
-  loadSystemBodies,
   type BodyKind,
   type SystemBodies,
   type SystemBody,
 } from '../domain/systemBodies';
 import type { MapMenuItem } from './MapMenu.vue';
 import { SystemMap, type Stack } from './systemMap';
+
+/** 进来以后实体才到：从远处靠近要多久（毫秒） */
+const LATE_MS = 450;
 
 const PLANET_COLORS: Record<PlanetKey, string> = {
   temperate: '#6fae7f',
@@ -53,6 +56,7 @@ export function useLocalMap(options: {
   ) => void;
   onPress: () => void;
   onTurn: (degrees: number) => void;
+  onEdge: (share: number | undefined) => void;
 }) {
   const { inside, mode, lang, container } = options;
   const i18n = useI18n();
@@ -167,36 +171,70 @@ export function useLocalMap(options: {
   };
 
   // ---------- 数据 ----------
+  const cache = new BodyCache();
   let latest = 0;
+  /** 第一批到了没有 */
+  let arrived = false;
+  /** 进来的过渡播完了没有；直接打开的没有过渡 */
+  let settled = true;
+  let direct = true;
+  /** 图上先留着原来的实体 */
+  let kept = false;
+  const put = () => {
+    if (!kept) map?.setBodies(data.value?.bodies ?? [], state.value === 'loading');
+  };
+  /**
+   * 对准选中的实体；没有选中时看整个星系。卫星到齐之后行星周围的范围才知道，
+   * 所以每批都重新对准，直到用户自己动过视角。
+   */
+  const aim = (late: boolean) => {
+    const target = selectedBody.value;
+    // 星门周围没有别的东西，从相邻星系跳过来时看整个星系更有用
+    if (target && target.kind !== 'gate') {
+      if (!map?.touched) map?.focus(target.id);
+    } else if (late && direct) map?.reset();
+    else if (late) map?.approach(LATE_MS);
+  };
   /** `fresh`：换了星系，要重新取景；否则（重试、换语言）保持当前视角 */
-  const load = async (fresh: boolean) => {
+  const load = (fresh: boolean): Promise<void> => {
     const id = inside.value;
     const ticket = ++latest;
-    if (!id) return;
-    let framed = !fresh;
+    if (!id) return Promise.resolve();
     state.value = 'loading';
     if (fresh) {
+      arrived = false;
       data.value = undefined;
-      map?.setBodies([], false);
+      put();
       if (map) map.touched = false;
     }
-    try {
-      const result = await loadSystemBodies(id, lang.value, (next) => {
-        if (ticket !== latest) return;
-        // 图上已经有了：到齐再换，免得卫星等先消失又出现
-        if (!fresh && data.value && next.loading) return;
-        data.value = next;
-        map?.setBodies(next.bodies, !framed);
-        framed = true;
-        // 卫星到齐之后行星周围的范围才知道，所以每批都重新对准，直到用户自己动过视角
-        // 星门周围没有别的东西，从相邻星系跳过来时看整个星系更有用
-        const target = byID.value.get(selected.value ?? 0);
-        if (fresh && target && target.kind !== 'gate' && !map?.touched) map?.focus(target.id);
-      });
-      if (ticket === latest) state.value = result ? 'ready' : 'missing';
-    } catch {
-      if (ticket === latest) state.value = 'failed';
-    }
+    return new Promise((first) => {
+      cache
+        .open(id, lang.value, (next) => {
+          if (ticket !== latest) return;
+          // 图上已经有了：到齐再换，免得卫星等先消失又出现
+          if (!fresh && data.value && next.loading) return;
+          data.value = next;
+          put();
+          const late = !arrived;
+          arrived = true;
+          if (settled && fresh) aim(late);
+          first();
+        })
+        .then((result) => (result ? ('ready' as const) : ('missing' as const)))
+        .catch(() => 'failed' as const)
+        .then((result) => {
+          if (ticket === latest) {
+            state.value = result;
+            if (!data.value) put();
+          }
+          first();
+        });
+    });
+  };
+  /** 过渡播完了：第一批已经到了就对准选中的，没到的到了再说 */
+  const settle = () => {
+    settled = true;
+    if (arrived) aim(false);
   };
 
   const syncSelection = () => {
@@ -208,6 +246,7 @@ export function useLocalMap(options: {
     );
   };
 
+  /** 第一次要看或要提前加载时才建；没在看的时候停着 */
   const start = () => {
     if (map || !container.value) return;
     map = new SystemMap(
@@ -218,12 +257,14 @@ export function useLocalMap(options: {
         onStack: showStack,
         onPress: options.onPress,
         onTurn: options.onTurn,
+        onEdge: options.onEdge,
       },
       colorOf,
     );
     map.setMode(mode.value);
     map.setHidden(hidden.value, labels.value);
     syncSelection();
+    if (!inside.value) map.pause();
   };
 
   /** 换星系之前调用：带着要选中的实体和测距起点过去 */
@@ -234,16 +275,6 @@ export function useLocalMap(options: {
     showStack(undefined, true);
   };
 
-  // 容器要先挂上去才能画
-  watch(
-    [inside, container],
-    ([id, box]) => {
-      if (!box) return;
-      if (id) start();
-      void load(true);
-    },
-    { flush: 'post' },
-  );
   watch([selected, reference, data, () => i18n.locale.value], syncSelection);
   watch(mode, (next) => map?.setMode(next));
   watch([hidden, labels], () => {
@@ -282,6 +313,31 @@ export function useLocalMap(options: {
     openMenu,
     retry: () => void load(false),
     reset: () => map?.reset(),
+    /** 给过渡用的 */
+    crossing: {
+      box: container,
+      map: () => map,
+      open: () => {
+        start();
+        map?.resume();
+        return map;
+      },
+      load: (now: boolean) => {
+        direct = now;
+        settled = now;
+        return load(true);
+      },
+      keep: (on: boolean) => {
+        const release = kept && !on;
+        kept = on;
+        if (release) put();
+      },
+      settle,
+      preload: (system: number) => {
+        start();
+        void cache.open(system, lang.value).catch(() => undefined);
+      },
+    },
     north: () => map?.faceNorth(),
   };
 }

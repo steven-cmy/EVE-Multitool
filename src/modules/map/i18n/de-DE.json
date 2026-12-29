@@ -458,7 +458,8 @@
         "list": "Objekte"
       },
       "noInfo": "Für dieses System gibt es keine Statistik.",
-      "moons": "Monde von {name} ({count})"
+      "moons": "Monde von {name} ({count})",
+      "lineColors": "Verbindungslinien in Farben der Sternenkarte"
     },
     "planets": {
       "title": "Planeten",
@@ -757,6 +758,12 @@
       "placesLabel": "Spielerstrukturen zum Andocken",
       "mine": "Charakterdaten lesen, um „{kind}“ auf der Karte anzuzeigen.",
       "mineAny": "Standort, Besitz, Aufträge, Industrieaufträge, Kolonien, Klone und Verträge der Charaktere auf der Karte anzeigen."
+    },
+    "cross": {
+      "enter": "Weiter hineinzoomen, um {name} zu betreten",
+      "leave": "Weiter herauszoomen, um zur Sternenkarte zurückzukehren",
+      "hintStar": "Bei maximaler Vergrößerung kurz anhalten und weiter hineinzoomen, um das System in der Mitte zu betreten.",
+      "hintLocal": "Bei minimaler Vergrößerung kurz anhalten und weiter herauszoomen, um zur Sternenkarte zurückzukehren. Linien führen von jedem Sprungtor in Richtung Zielsystem: Mauszeiger darauf zeigt den Namen, ein Klick öffnet es. Auf dem Touchscreen erst die Linie, dann den Namen antippen."
     }
   }
 }

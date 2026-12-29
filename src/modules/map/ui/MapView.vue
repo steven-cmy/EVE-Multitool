@@ -9,23 +9,26 @@
     :full="full"
   >
     <template #canvas>
-      <div
-        ref="container"
-        class="canvas"
-        :class="{ away: inside }"
-        :inert="!!inside"
-        role="application"
-        tabindex="0"
-        :aria-label="$t('map.title')"
-        data-test="star-layer"
-      >
-        <div ref="overlay" class="overlay" />
+      <!-- 过渡时星图会放大，不能盖到右侧面板上 -->
+      <div class="canvas">
+        <div
+          ref="container"
+          class="canvas"
+          :class="{ away: !shows.star }"
+          :inert="crossing.busy.value || layer !== 'star'"
+          role="application"
+          tabindex="0"
+          :aria-label="$t('map.title')"
+          data-test="star-layer"
+        >
+          <div ref="overlay" class="overlay" />
+        </div>
       </div>
       <div
         ref="localBox"
         class="canvas"
-        :class="{ away: !inside }"
-        :inert="!inside"
+        :class="{ away: !shows.local }"
+        :inert="crossing.busy.value || layer !== 'local'"
         role="application"
         tabindex="0"
         :aria-label="$t('map.local.title')"
@@ -41,6 +44,7 @@
         @pointerenter="local.keepStack"
         @pointerleave="local.leaveStack"
       />
+      <CrossHint :text="crossText" :share="hint?.share ?? 0" @go="crossing.accept" />
       <MapMenu ref="menu" />
     </template>
     <template #notices>
@@ -294,6 +298,7 @@
       />
       <p class="muted">{{ $t('map.local.notShown') }}</p>
       <p class="muted">{{ $t(mode === '2d' ? 'map.local.hint2d' : 'map.local.hint3d') }}</p>
+      <p class="muted">{{ $t('map.cross.hintLocal') }}</p>
     </template>
     <template v-else-if="universe && graph" #default>
       <template v-if="panel === 'system'">
@@ -338,6 +343,7 @@
         <div v-else class="muted" data-test="nothing-selected">
           <p>{{ $t('map.detail.empty') }}</p>
           <p>{{ $t(mode === '2d' ? 'map.hint2d' : 'map.hint3d') }}</p>
+          <p>{{ $t('map.cross.hintStar') }}</p>
         </div>
         <section v-if="coloringID === 'camps'" class="mode-part">
           <h3>{{ $t('map.color.camps') }}</h3>
@@ -538,6 +544,7 @@ import BodyList from './BodyList.vue';
 import BodyOptions from './BodyOptions.vue';
 import BodyPanel from './BodyPanel.vue';
 import BodyStack from './BodyStack.vue';
+import CrossHint from './CrossHint.vue';
 import HudButton from './HudButton.vue';
 import MapHeader from './MapHeader.vue';
 import MapLayoutBar from './MapLayoutBar.vue';
@@ -551,6 +558,7 @@ import SharedPreview from './SharedPreview.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import { useBridges } from './useBridges';
+import { useCrossing } from './useCrossing';
 import { useFullView } from './useFullView';
 import { useGateCamps } from './useGateCamps';
 import { splitNull } from './splitNull';
@@ -1451,6 +1459,9 @@ const highlight = () => {
   if (selected.value) entries.push({ id: selected.value, color: '#ffffff', chosen: true });
   const going = navPath.value;
   if (going) entries.push({ id: going.here, color: HERE_COLOR });
+  // 继续放大会进去的
+  const next = hint.value?.system;
+  if (next && next !== selected.value) entries.push({ id: next, color: '#ffffff' });
   map.setRings(entries.map((entry) => ({ ...entry, id: drawn.value.nodeOf(entry.id) })));
   if (going) {
     map.setRoute(
@@ -1476,6 +1487,7 @@ const highlight = () => {
     ...(selected.value ? [selected.value] : []),
     ...stops.value,
     ...plan.landings.value,
+    ...(next ? [next] : []),
     ...(going ? [going.here, nodeAt(going.steps, going.at + 1)] : []),
   ]);
 };
@@ -1982,6 +1994,7 @@ watch(universe, (world) => {
   dismissShared();
 });
 watch(mode, () => {
+  crossing.finish();
   if (inside.value) return;
   // 换 2D / 3D 时选中的星系或地标留在画面中间，远近不变
   const zoom = map?.zoom;
@@ -2062,6 +2075,7 @@ const local = useLocalMap({
     modeOpen.value = false;
   },
   onTurn: (degrees) => inside.value && (turn.value = degrees),
+  onEdge: (share) => crossing.pushed('local', share),
 });
 const {
   data: localData,
@@ -2078,6 +2092,20 @@ const {
   listed: listedBodies,
   stack,
 } = local;
+const crossing = useCrossing({
+  first: inside.value ? 'local' : 'star',
+  star: { box: container, map: () => map, open: () => openStar() },
+  local: local.crossing,
+  cross: (system) => (system ? enter(system) : leave()),
+});
+const { hint, layer, shows } = crossing;
+const crossText = computed(() => {
+  if (!hint.value) return undefined;
+  const { system } = hint.value;
+  return system ? i18n.t('map.cross.enter', { name: nameOf(system) }) : i18n.t('map.cross.leave');
+});
+watch(() => hint.value?.system, highlight);
+
 const number = (key: string) => Number(query(key)) || undefined;
 if (inside.value) local.prepare(number('select'), number('ref'));
 const insideName = computed(
@@ -2158,7 +2186,6 @@ watch(
 
 /** 星图在第一次要看的时候才建；直接打开星系里面时先不建 */
 const startStar = async () => {
-  if (map || failed.value) return;
   try {
     map = new StarMap(container.value!, overlay.value!, {
       onPick: pick,
@@ -2170,6 +2197,8 @@ const startStar = async () => {
         modeOpen.value = false;
       },
       onTurn: (degrees) => inside.value || (turn.value = degrees),
+      onEdge: (share) => crossing.pushed('star', share),
+      onCentre: crossing.centred,
     });
   } catch {
     failed.value = true;
@@ -2179,8 +2208,17 @@ const startStar = async () => {
   rebuild(!map.view);
   aim();
   void landmarksReady.then(() => landmarkID.value && aim());
-  await loadNeeded(coloring.value.needs);
-  paint();
+  void loadNeeded(coloring.value.needs).then(paint);
+  // 还在星系里面，只是先建好
+  if (!shows.star) map.pause();
+};
+let starting: Promise<void> | undefined;
+/** 建好星图；在星系里面换过 2D、3D 的按新的模式重画 */
+const openStar = async () => {
+  await (starting ??= startStar());
+  if (!map) starting = undefined;
+  else if (onMode !== mode.value) rebuild(true);
+  return map;
 };
 /** 视角对准选中的 */
 const aim = () => {
@@ -2188,13 +2226,15 @@ const aim = () => {
   else if (selected.value) map?.focus(selected.value);
   else if (landmarkID.value) map?.focusLandmark(landmarkID.value);
 };
-/** 从星系里面回来 */
-const showStar = async () => {
-  if (!map) return startStar();
-  if (onMode !== mode.value) rebuild(true);
-  aim();
-};
-watch(inside, (id) => id || void showStar());
+watch(
+  inside,
+  async (next, before) => {
+    const done = await crossing.go(next, before);
+    // 回来时停在刚才的星系上；要看的是别的，再移过去
+    if (done && !next && selected.value !== before) aim();
+  },
+  { flush: 'post' },
+);
 
 let loading: Promise<void> | undefined;
 let landmarksReady: Promise<void> = Promise.resolve();
@@ -2206,7 +2246,7 @@ onMounted(() => {
   if (coloring.value.id === 'entity' && entityRef.value) void loadEntity();
   void loadDetail();
   if (inside.value) void loadNeeded(coloring.value.needs);
-  else void startStar();
+  else void openStar();
 });
 onBeforeUnmount(() => map?.dispose());
 </script>

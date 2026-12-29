@@ -69,4 +69,62 @@ describe('地图的滚轮和加减号', () => {
     expect(map.moving).toBe(false);
     expect(zoom).toBeCloseTo(100 * ZOOM_PER_PIXEL);
   });
+
+  describe('到头以后', () => {
+    const shares: (number | undefined)[] = [];
+    const last = () => shares[shares.length - 1];
+    const edged = (side: 'nearer' | 'farther') => {
+      shares.length = 0;
+      return new MapZoom({
+        room: () => ({ nearer: 1 - zoom, farther: zoom + 1 }),
+        apply: (amount) => (zoom += amount),
+        wake,
+        still: () => still,
+        edge: { side, on: (share) => shares.push(share) },
+      });
+    };
+
+    it('一格没走完就算到头；停一下再滚两格报 1，往回滚报离开', () => {
+      const map = edged('nearer');
+      for (let i = 0; i < 10; i++) map.wheel(wheel(100));
+      expect(last()).toBe(0);
+      run(map);
+      expect(Math.max(...shares.map((share) => share ?? 0))).toBe(0);
+      vi.advanceTimersByTime(300);
+      map.wheel(wheel(100));
+      expect(last()).toBeLessThan(1);
+      map.wheel(wheel(100));
+      expect(last()).toBe(1);
+      map.wheel(wheel(-100));
+      expect(last()).toBeUndefined();
+    });
+
+    it('星系里面看缩小那一头；按住减号不算', () => {
+      const map = edged('farther');
+      zoom = -1;
+      map.key(1 / 0.75);
+      map.key(1 / 0.75, true);
+      expect(last()).toBe(1);
+      map.release();
+      expect(last()).toBe(0);
+      zoom = 0;
+      map.key(1 / 0.75);
+      for (let i = 0; i < 20; i++) map.key(1 / 0.75, true);
+      expect(last()).toBe(0);
+    });
+
+    it('双指：第二根手指按下时已经到头的才算', () => {
+      const map = edged('nearer');
+      zoom = 1;
+      map.pinch(0.2, true);
+      map.pinch(0.2, false);
+      expect(last()).toBe(1);
+      map.release();
+      zoom = 0.5;
+      map.pinch(0.5, true);
+      zoom = 1;
+      map.pinch(0.5, false);
+      expect(last()).toBe(0);
+    });
+  });
 });

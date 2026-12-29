@@ -59,14 +59,11 @@ export interface SystemMapEvents {
   onPress?: () => void;
   /** 视角绕竖轴转了多少度；0 是北朝上 */
   onTurn?: (degrees: number) => void;
+  /** 缩小到头后还在继续缩小：0 到 1，1 是该出去了；离开这一头时是 undefined */
+  onEdge?: (share: number | undefined) => void;
 }
 
-/** 存下来、之后原样恢复的视角 */
-export interface SystemView {
-  camera: Camera;
-  /** 焦点锁在一个实体上 */
-  locked: boolean;
-}
+type Angle = Pick<Camera, 'yaw' | 'pitch'>;
 
 interface Drawn {
   body: SystemBody;
@@ -81,7 +78,8 @@ interface Drawn {
   folded: number;
 }
 
-const BACKGROUND = '#05080d';
+/** 和星图一样 */
+const BACKGROUND = '#0b0f16';
 const PICK_RADIUS = 12;
 const MOON_ORBIT_MIN = 14;
 /** 最近能靠到多近：星门只有几公里大 */
@@ -93,6 +91,20 @@ const MODEL_FROM = 12;
 const BELT_FROM = 40;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
+/** 过渡开始时整个星系缩成星图上圆的大小（半径，像素），画在比它大一点的圆里 */
+const SEED = 12;
+const SEED_CLIP = 15;
+
+/** 还不知道是哪种恒星 */
+const UNKNOWN_STAR: Drawn = {
+  body: { id: 0, kind: 'star', name: '', typeID: 0, typeName: '', position: [0, 0, 0] },
+  x: 0,
+  y: 0,
+  size: 0,
+  depth: 1,
+  members: [],
+  folded: 0,
+};
 
 export class SystemMap {
   private canvas = document.createElement('canvas');
@@ -121,8 +133,15 @@ export class SystemMap {
   /** 低精度模型；第一次要画或选中一个实体的时候才加载 */
   private models?: SimpleModels;
   private modelsAsked = false;
+  /** 第几次加载模型：暂停以后才到的不要了 */
+  private asking = 0;
   private rocks = new Map<number, SimplePart[]>();
-  private flight?: { from: Camera; to: Camera; start: number };
+  private flight?: { from: Camera; to: Camera; start: number; ms?: number };
+  /** 正在进出：e 从 0（星图）到 1（星系里面）；out 是出去时原来的相机 */
+  private cross?: { e: number; angle: Angle; out?: Camera };
+  private paused = false;
+  /** 实体还没到：先画出恒星 */
+  private waiting = false;
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
   private touch = false;
@@ -139,8 +158,10 @@ export class SystemMap {
     apply: (amount) => this.scaleDistance(Math.exp(-amount)),
     wake: () => this.requestDraw(),
     still: () => !!this.motion?.matches,
+    edge: { side: 'farther', on: (share) => this.events.onEdge?.(share) },
   });
-  private detach: () => void;
+  private pinchBegins = false;
+  private detach!: () => void;
   private observer: ResizeObserver;
 
   private disposed = false;
@@ -168,7 +189,16 @@ export class SystemMap {
     canvas.addEventListener('pointerup', this.pointerUp);
     canvas.addEventListener('pointercancel', this.pointerUp);
     canvas.addEventListener('pointerleave', this.pointerLeave);
-    this.detach = attachMapPointer(canvas, {
+    this.attach();
+    canvas.addEventListener('wheel', this.wheel, { passive: false });
+    container.addEventListener('keydown', this.keyDown);
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(container);
+    this.resize();
+  }
+
+  private attach() {
+    this.detach = attachMapPointer(this.canvas, {
       press: () => this.events.onPress?.(),
       click: (x, y) => {
         const item = this.pick(x, y);
@@ -185,18 +215,14 @@ export class SystemMap {
       },
       menu: (x, y, page) => this.events.onMenu(this.pick(x, y)?.body.id, page),
     });
-    canvas.addEventListener('wheel', this.wheel, { passive: false });
-    container.addEventListener('keydown', this.keyDown);
-    this.observer = new ResizeObserver(() => this.resize());
-    this.observer.observe(container);
-    this.resize();
   }
 
   // ---------- 数据 ----------
 
-  /** 换数据；`reframe` 为真时重新取景到整个星系 */
-  setBodies(bodies: SystemBody[], reframe: boolean) {
+  /** 换数据，视角不变；`waiting`：还在取，先只画恒星 */
+  setBodies(bodies: SystemBody[], waiting = false) {
     this.bodies = bodies;
+    this.waiting = waiting && !bodies.length;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
     this.orbits.clear();
     this.gaps = moonGaps(bodies);
@@ -209,7 +235,6 @@ export class SystemMap {
             : undefined;
       if (center) this.orbits.set(body.id, orbitPath(center, body.position));
     }
-    if (reframe) this.reset();
     this.preload();
     this.requestDraw();
   }
@@ -236,19 +261,6 @@ export class SystemMap {
     return Math.max(1e10, ...this.bodies.map((body) => length(body.position)));
   }
 
-  /** 现在的视角；正在移动时给终点 */
-  get saved(): SystemView {
-    return { camera: this.flight?.to ?? this.camera, locked: this.locked };
-  }
-
-  /** 直接恢复成存下来的视角 */
-  restore({ camera, locked }: SystemView) {
-    this.flight = undefined;
-    this.camera = camera;
-    this.locked = locked;
-    this.requestDraw();
-  }
-
   /** 整个星系放进画面需要的距离 */
   private fitDistance(): number {
     const { width, height } = this.view;
@@ -266,7 +278,13 @@ export class SystemMap {
     return this.fitDistance() * 2;
   }
 
-  private get level() {
+  /** 整个星系缩成一个圆点那么大的距离 */
+  private farDistance(): number {
+    const { width, height } = this.view;
+    return (this.fitDistance() * 0.88 * Math.min(width, height)) / 2 / SEED;
+  }
+
+  private get level(): Angle {
     return { yaw: 0, pitch: this.mode === '2d' ? Math.PI / 2 : DEFAULT_PITCH };
   }
 
@@ -282,6 +300,106 @@ export class SystemMap {
   reset() {
     this.locked = false;
     this.flyTo({ target: [0, 0, 0], ...this.level, distance: this.openDistance() });
+  }
+
+  // ---------- 进出星系 ----------
+
+  /** 从哪个方向看；星图回来时用同一个方向 */
+  get angle(): Angle {
+    const { yaw, pitch } = this.flight?.to ?? this.camera;
+    return { yaw, pitch };
+  }
+
+  /** 开始进去。`angle`：星图 3D 现在的方向 */
+  enter(angle: Angle = this.level) {
+    this.beginCross({ e: 0, angle: this.mode === '2d' ? this.level : angle });
+  }
+
+  /** 开始出去 */
+  exit() {
+    this.land();
+    this.beginCross({ e: 1, angle: this.angle, out: this.camera });
+  }
+
+  private beginCross(cross: NonNullable<SystemMap['cross']>) {
+    this.closeStack();
+    this.land();
+    this.locked = false;
+    this.hovered = undefined;
+    this.cross = cross;
+    this.drawCross(cross.e);
+  }
+
+  /** 过渡中的一帧 */
+  drawCross(e: number) {
+    if (!this.cross) return;
+    this.cross.e = e;
+    this.draw();
+  }
+
+  private crossCamera({ e, angle, out }: NonNullable<SystemMap['cross']>): Camera {
+    const far = this.farDistance();
+    if (!out) {
+      return { target: [0, 0, 0], ...angle, distance: far * (this.openDistance() / far) ** e };
+    }
+    const away = far * (out.distance / far) ** e;
+    // 焦点跟着距离走，免得中途飞出画面
+    const left = (far - away) / (far - out.distance || 1);
+    return { target: scale(out.target, left), ...angle, distance: away };
+  }
+
+  /** 过渡完了，或者中途跳到结尾 */
+  endCross() {
+    const { cross } = this;
+    if (!cross) return;
+    this.cross = undefined;
+    this.camera = this.crossCamera({ ...cross, e: 1 });
+    this.canvas.style.opacity = '';
+    // 过渡中换了 2D
+    if (this.mode === '2d' && this.camera.pitch !== this.level.pitch) {
+      this.camera = { ...this.camera, ...this.level };
+    }
+    this.requestDraw();
+  }
+
+  /** 从远处靠近到刚打开时的远近；`from` 是那时距离的几倍，不给时从最小的样子开始 */
+  approach(ms: number, from?: number) {
+    this.land();
+    this.locked = false;
+    const angle = this.mode === '2d' ? this.level : this.angle;
+    const to: Camera = { target: [0, 0, 0], ...angle, distance: this.openDistance() };
+    const start = { ...to, distance: from ? to.distance * from : this.farDistance() };
+    this.camera = this.motion?.matches ? to : start;
+    if (!this.motion?.matches) this.flight = { from: start, to, start: performance.now(), ms };
+    this.requestDraw();
+  }
+
+  /** 不再重画，放掉画布和模型占的显存 */
+  pause() {
+    this.endCross();
+    this.paused = true;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.land();
+    this.pointers.clear();
+    this.canvas.width = this.canvas.height = 1;
+    this.models?.dispose();
+    this.models = undefined;
+    this.modelsAsked = false;
+    this.asking++;
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.hovered = undefined;
+    // 切走时还按着的手指不会再收到松开
+    this.detach();
+    this.attach();
+    this.zooming.release();
+    this.land();
+    this.preload();
+    this.resize();
   }
 
   /** 转回北朝上，俯仰和远近不变 */
@@ -350,8 +468,11 @@ export class SystemMap {
   }
 
   private flyTo(to: Camera) {
+    // 进出途中不接受别的移动
+    if (this.cross) return;
     this.closeStack();
     this.zooming.stop();
+    this.zooming.release();
     if (this.motion?.matches || !this.drawn.length) {
       this.flight = undefined;
       this.camera = to;
@@ -367,7 +488,7 @@ export class SystemMap {
   private stepFlight() {
     const flight = this.flight;
     if (!flight) return;
-    const t = Math.min(1, (performance.now() - flight.start) / FLY_MS);
+    const t = Math.min(1, (performance.now() - flight.start) / (flight.ms ?? FLY_MS));
     const k = t * t * (3 - 2 * t);
     const { from, to } = flight;
     // 距离跨好几个数量级，按对数插值；目标点跟着距离走，免得中途飞出画面
@@ -468,7 +589,9 @@ export class SystemMap {
     if (!this.pointers.size) this.moved = 0;
     this.touched = true;
     this.pointers.set(event.pointerId, this.local(event));
+    this.pinchBegins = this.pointers.size === 2;
     this.land();
+    this.zooming.release();
   };
 
   private pointerMove = (event: PointerEvent) => {
@@ -494,7 +617,11 @@ export class SystemMap {
       const was = Math.hypot(before.x - other.x, before.y - other.y);
       const is = Math.hypot(now.x - other.x, now.y - other.y);
       this.pan(dx / 2, dy / 2);
-      if (was > 0 && is > 0) this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
+      if (was > 0 && is > 0) {
+        this.zooming.pinch(Math.log(is / was), this.pinchBegins);
+        this.pinchBegins = false;
+        this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
+      }
     } else if (this.mode === '2d' || event.buttons & 6 || event.shiftKey) {
       this.pan(dx, dy);
     } else {
@@ -528,8 +655,9 @@ export class SystemMap {
     this.touched = true;
     this.closeStack();
     this.finishFlight();
-    if ('zoom' in key) return this.zooming.key(key.zoom);
+    if ('zoom' in key) return this.zooming.key(key.zoom, event.repeat);
     this.zooming.stop();
+    this.zooming.release();
     if (this.mode === '3d') this.rotate(key.move[0] * KEY_TURN, key.move[1] * KEY_TURN);
     else {
       this.locked = false;
@@ -543,6 +671,7 @@ export class SystemMap {
   // ---------- 绘制 ----------
 
   private resize() {
+    if (this.paused) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const before = this.view;
     this.view = {
@@ -557,11 +686,12 @@ export class SystemMap {
   }
 
   requestDraw() {
-    if (this.frame) return;
+    if (this.frame || this.paused || this.cross) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.stepFlight();
       this.zooming.step();
+      this.zooming.check();
       this.draw();
     });
   }
@@ -596,6 +726,17 @@ export class SystemMap {
   private draw() {
     const c = this.context;
     const { width, height } = this.view;
+    const { cross } = this;
+    if (cross) {
+      this.camera = this.crossCamera(cross);
+      this.canvas.style.opacity = String(Math.min(1, cross.e / 0.1));
+      c.clearRect(0, 0, width, height);
+      c.save();
+      c.beginPath();
+      const full = Math.hypot(width, height) / 2;
+      c.arc(width / 2, height / 2, SEED_CLIP * (full / SEED_CLIP) ** cross.e, 0, Math.PI * 2);
+      c.clip();
+    }
     c.fillStyle = BACKGROUND;
     c.fillRect(0, 0, width, height);
     const project = toCamera(this.camera);
@@ -656,6 +797,8 @@ export class SystemMap {
       this.drawBehind(item);
       this.drawBody(item);
     }
+    if (this.waiting) this.drawBody({ ...UNKNOWN_STAR, x: width / 2, y: height / 2 });
+    if (cross) return c.restore();
     this.drawMeasure(project, near);
     this.drawMarks();
     this.drawLabels();
@@ -680,11 +823,12 @@ export class SystemMap {
   }
 
   private loadModels() {
-    if (this.modelsAsked) return;
+    if (this.modelsAsked || this.paused) return;
     this.modelsAsked = true;
+    const ticket = this.asking;
     loadSimpleModels()
       .then((Models) => {
-        if (this.disposed || !Models) return;
+        if (this.disposed || ticket !== this.asking || !Models) return;
         this.models = new Models(() => this.requestDraw());
         this.preload();
         this.requestDraw();

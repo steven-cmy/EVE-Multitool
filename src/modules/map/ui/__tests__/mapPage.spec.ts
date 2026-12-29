@@ -144,7 +144,11 @@ beforeEach(() => {
     'fetch',
     vi.fn(async () => new Response('{}', { status: 503 })),
   );
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }));
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    // 过渡直接到位
+    matches: query.includes('reduced-motion'),
+    media: query,
+  }));
 });
 afterEach(() => {
   page?.unmount();
