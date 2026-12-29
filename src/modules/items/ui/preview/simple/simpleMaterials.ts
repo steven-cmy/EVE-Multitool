@@ -156,6 +156,8 @@ export function ballGeometry(): BufferGeometry {
   const sphere = new SphereGeometry(1, 96, 64);
   const uv = sphere.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) - 0.5, 1 - uv.getY(i));
+  // 材质是按分区的数组
+  sphere.addGroup(0, sphere.index!.count, 0);
   return sphere;
 }
 
@@ -184,6 +186,27 @@ const PAINT: Record<Ball['kind'], string> = {
   glow *= clamp(0.68 / max(0.05, max(usual.r, max(usual.g, usual.b))), 1.0, 2.6);`,
 };
 
+/** 起伏有多明显，照着游戏截图调的 */
+const RELIEF = 0.004;
+
+/** 用高度图算坡度，只有固体的有起伏 */
+const SLOPES = /* glsl */ `
+  vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), dir) + vec3(1e-6, 0.0, 0.0));
+  vec3 north = cross(dir, east);
+  // 至少隔一个像素，远看时不会闪
+  float gap = max(6.2832 / float(textureSize(tMap, 0).x), length(fwidth(dir)));
+  vec2 du = vec2(gap / 6.2832 / max(0.05, length(dir.xz)), 0.0);
+  vec2 dv = vec2(0.0, -gap / 3.1416);
+  vec2 slope = vec2(
+    heightAt(vUv + du, dir + east * gap) - heightAt(vUv - du, dir - east * gap),
+    heightAt(vUv + dv, dir + north * gap) - heightAt(vUv - dv, dir - north * gap));
+  slope *= ${RELIEF} / (2.0 * gap) / max(0.06, mean * 0.45);
+  // 陡坡压住，免得发黑
+  slope /= 1.0 + 1.5 * length(slope);
+  vec3 n = normalize(dir - slope.x * east - slope.y * north);
+  float sun = lit(0.05, max(0.0, dot(n, uSun)) * smoothstep(-0.05, 0.1, dot(dir, uSun)));`;
+const SMOOTH = 'float sun = lit(0.05, dot(dir, uSun));';
+
 export function ballColor(
   { kind, tints }: Ball,
   map: Texture,
@@ -205,6 +228,10 @@ ${HEAD}
 uniform sampler2D tMap, tRamp;
 uniform vec3 uTints[3];
 vec4 pattern(vec2 at) { return texture2D(tMap, at); }
+/** 展开图在两极挤成一团，换成从上往下投 */
+float heightAt(vec2 at, vec3 dir) {
+  return mix(pattern(at).r, pattern(dir.xz * 0.35 + 0.5).r, smoothstep(0.7, 0.9, abs(dir.y)));
+}
 /** 和整张图的平均值差多少；各张图深浅差很多 */
 float high;
 vec3 byHeight() {
@@ -213,15 +240,12 @@ vec3 byHeight() {
 }
 void main() {
   vec3 dir = normalize(vAt);
-  // 展开图在两极挤成一团，换成从上往下投
-  float belt = pattern(vUv).r;
-  float cap = pattern(dir.xz * 0.35 + 0.5).r;
-  float value = mix(belt, cap, smoothstep(0.7, 0.9, abs(dir.y)));
   float mean = textureLod(tMap, vec2(0.5), 20.0).r;
-  high = (value - mean) / max(0.06, mean * 0.45);
+  high = (heightAt(vUv, dir) - mean) / max(0.06, mean * 0.45);
   vec3 color = vec3(0.0), glow = vec3(0.0);
   ${PAINT[kind]}
-  gl_FragColor = vec4(color * lit(0.05, dot(normalize(vFacing), uSun)) + glow, 1.0);
+  ${kind === 'height' || kind === 'lava' ? SLOPES : SMOOTH}
+  gl_FragColor = vec4(color * sun + glow, 1.0);
 }`,
   });
 }
