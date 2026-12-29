@@ -30,4 +30,5 @@ export function meshFile(
   bones?: Bone[],
 ): Uint8Array;
 export function mapAreas(areas: readonly object[]): object[];
+export function sideOf(bytes: number): number;
 export function short<T>(value: T): T;

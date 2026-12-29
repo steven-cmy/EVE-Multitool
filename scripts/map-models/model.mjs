@@ -126,7 +126,7 @@ export function meshFile({ bindings, areas, ...mesh }, bones) {
   ]);
 }
 
-const TEXTURES = ['albedo', 'normal', 'material', 'glow', 'cutout'];
+const TEXTURES = ['albedo', 'normal', 'material', 'glow'];
 /** 单精度转成十进制有一长串，留五位就够 */
 export const short = (value) => {
   if (typeof value === 'number') return Number(value.toPrecision(5));
@@ -145,7 +145,19 @@ export const mapAreas = (areas) =>
       ...(surface && { clip: true }),
       materials: short(materials.map(({ diffuse, fresnel }) => ({ diffuse, fresnel }))),
       glow: short(glow),
-      textures: Object.fromEntries(
-        TEXTURES.filter((name) => textures[name]).map((name) => [name, textures[name]]),
-      ),
+      textures: {
+        ...Object.fromEntries(
+          TEXTURES.filter((name) => textures[name]).map((name) => [name, textures[name]]),
+        ),
+        // 镂空的形状在配方里和涂装范围是同一张贴图
+        ...(surface && textures.paintMask && { cutout: textures.paintMask }),
+      },
     }));
+
+/** 贴图文件不超过这么多字节的，边长不超过前面的数；按一个像素一字节的格式加上各级缩小图算 */
+const SIDES = [
+  [512, 360_000],
+  [1024, 1_450_000],
+];
+/** 最大的一张贴图多大。浏览器靠它知道再要更大的也没有用 */
+export const sideOf = (bytes) => SIDES.find(([, most]) => bytes <= most)?.[0] ?? 2048;

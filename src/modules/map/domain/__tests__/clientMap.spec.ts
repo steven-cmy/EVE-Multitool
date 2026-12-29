@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { createHash } from 'node:crypto';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   oreRows,
   parseBelts,
   parseLandmarks,
+  parseStationLooks,
   parseWrecks,
 } from '../../../../../scripts/clientMap.mjs';
 
@@ -72,6 +73,62 @@ it('读出有二维坐标的地标，前面有别的可选字段也认得', () =
     [1, [-1.5e17, 2.5e17]],
     [2, [-1.5e17, 2.5e17]],
   ]);
+});
+
+describe('空间站的外观', () => {
+  /** 固定部分、标志位，再是各个长度不定的字段 */
+  const row = (fixed: number, flags: number, ...parts: Buffer[]) => {
+    let at = 0;
+    const offsets = parts.map((part) => (at += part.length) - part.length);
+    return Buffer.concat([Buffer.alloc(fixed), u32(flags, 0, ...offsets), ...parts]);
+  };
+  const other = u32(99);
+  const station = (graphicID: number, turned: boolean) =>
+    turned ? row(58, 1, other, u32(graphicID), other) : row(58, 0, u32(graphicID), other);
+  const stations = (id: number, graphicID: number, turned = false) =>
+    dict([[id, station(graphicID, turned)]], 12);
+  const moon = row(36, 1 | 2, other, stations(63, 1003), other);
+  // 有名称、卫星、空间站，没有小行星带
+  const planet = row(
+    40,
+    1 | 2 | 4,
+    other,
+    other,
+    other,
+    dict([[41, moon]], 12),
+    stations(62, 1002, true),
+  );
+  const bare = row(40, 0, other, other);
+  const planets = dict(
+    [
+      [31, planet],
+      [32, bare],
+    ],
+    12,
+  );
+  const star = row(12, 1 | 2, other, stations(61, 1001));
+  const data = file(
+    dict(
+      [
+        // 有说明和恒星
+        [30000001, row(98, 1 | 128, other, planets, star, other)],
+        [30000002, row(98, 32, dict([], 12), other, other)],
+      ],
+      12,
+    ),
+  );
+
+  it('恒星、行星、卫星旁边的都读到，跳过没写的字段', () => {
+    expect([...parseStationLooks(data, layout)].sort()).toEqual([
+      [61, 1001],
+      [62, 1002],
+      [63, 1003],
+    ]);
+  });
+
+  it('结构变了就报错', () => {
+    expect(() => parseStationLooks(data)).toThrow('layout changed');
+  });
 });
 
 it('结构说明变了就报错，不猜', () => {

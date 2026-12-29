@@ -2,7 +2,7 @@
 import { METERS_PER_LIGHT_YEAR } from '@/core/sde/distance';
 import type { LegKind } from '@/shared/route/legKinds';
 import type { MapMode, MapSystem } from '@/shared/route/types';
-import type { Vec3 } from './orbit';
+import { length, scale, subtract, type Vec3 } from './orbit';
 
 /** 从星门往目的地的方向，很远的一点；二维布局里没有位置时是空的 */
 export function farPoint(
@@ -21,6 +21,40 @@ export function farPoint(
   }
   const [a, b] = [here.position, there.position];
   return [-(b[0] - a[0]) * k, (b[1] - a[1]) * k, (b[2] - a[2]) * k];
+}
+
+/** 星门转到正对目的地：模型的 +Z 指向 `far`，尽量保持正立。四元数，x、y、z、w */
+export function gateTurn(gate: Vec3, far: Vec3): readonly [number, number, number, number] {
+  const away = subtract(far, gate);
+  const z = scale(away, 1 / (length(away) || 1));
+  // 上方向和 z 叉乘；正对着上或下时随便取一个
+  const level = Math.hypot(z[2], z[0]);
+  const x: Vec3 = level < 1e-3 ? [1, 0, 0] : [z[2] / level, 0, -z[0] / level];
+  const y: Vec3 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  // 旋转矩阵 → 四元数：从最大的那个分量算起
+  const four = [
+    1 + x[0] - y[1] - z[2],
+    1 - x[0] + y[1] - z[2],
+    1 - x[0] - y[1] + z[2],
+    1 + x[0] + y[1] + z[2],
+  ];
+  const most = four.indexOf(Math.max(...four));
+  const s = 2 * Math.sqrt(four[most]!);
+  const [a, b, c] = [y[2] - z[1], z[0] - x[2], x[1] - y[0]].map((v) => v / s) as [
+    number,
+    number,
+    number,
+  ];
+  const [d, e, f] = [x[1] + y[0], z[0] + x[2], y[2] + z[1]].map((v) => v / s) as [
+    number,
+    number,
+    number,
+  ];
+  const own = s / 4;
+  if (most === 0) return [own, d, e, a];
+  if (most === 1) return [d, own, f, b];
+  if (most === 2) return [e, f, own, c];
+  return [a, b, c, own];
 }
 
 export type Spot = readonly [number, number];

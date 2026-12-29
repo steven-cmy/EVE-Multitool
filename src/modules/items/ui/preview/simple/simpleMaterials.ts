@@ -15,13 +15,28 @@ export interface SimpleArea {
   index: number;
   count: number;
   materials: { diffuse: Vec3; fresnel: Vec3 }[];
-  textures: { albedo?: string; material?: string };
+  /** 自己发的光 */
+  glow?: Vec3;
+  /** 低精度的那种没有后三张 */
+  textures: {
+    albedo?: string;
+    material?: string;
+    normal?: string;
+    glow?: string;
+    cutout?: string;
+  };
 }
 
-/** 光从哪边来，所有材质共用 */
+/** 光从哪边来、直射光剩下几成，所有材质共用 */
 export interface SunUniform {
   uSun: { value: Vector3 };
+  uShade: { value: number };
 }
+
+/** 船体背光面、受光面和自己发光的亮度，照着渲染图调的 */
+const HULL_DARK = 0.08;
+const HULL_LEVEL = 1.7;
+const HULL_GLOW = 1.4;
 
 const vectors = (list: readonly Vec3[]) => list.map((v) => new Vector3(...v));
 
@@ -37,11 +52,36 @@ void main() {
 
 const HEAD = /* glsl */ `
 uniform vec3 uSun;
+uniform float uShade;
 varying vec2 vUv;
 varying vec3 vAt, vFacing;
-/** 背光面留一点，不然看不见形状 */
-float lit(float dark) { return dark + (1.0 - dark) * max(0.0, dot(normalize(vFacing), uSun)); }
+/** 背光面留一点，不然看不见形状；被别的天体挡住时只少直射的那一半 */
+float lit(float dark, float facing) { return dark + (1.0 - dark) * max(0.0, facing) * uShade; }
 `;
+
+/** 一个顶点最多跟一根骨骼 */
+const HULL_VERTEX = /* glsl */ `
+#include <skinning_pars_vertex>
+attribute vec4 tangentDir;
+#ifdef USE_SKINNING
+attribute float bone;
+#endif
+varying vec2 vUv;
+varying vec3 vAt, vFacing;
+varying vec4 vTangent;
+void main() {
+  mat4 place = modelMatrix;
+  #ifdef USE_SKINNING
+  place = place * getBoneMatrix(bone);
+  #endif
+  vUv = uv;
+  vAt = position;
+  vFacing = mat3(place) * normal;
+  #ifdef BUMP
+  vTangent = vec4(mat3(place) * tangentDir.xyz, tangentDir.w);
+  #endif
+  gl_Position = projectionMatrix * viewMatrix * place * vec4(position, 1.0);
+}`;
 
 /** 船体：四种材质的颜色按材质贴图选，再乘基础贴图 */
 export function hullColor(
@@ -49,22 +89,39 @@ export function hullColor(
   texture: (path: string | undefined) => Texture | undefined,
   sun: SunUniform,
 ): ShaderMaterial {
-  const [albedo, zone] = [texture(area.textures.albedo), texture(area.textures.material)];
+  const { albedo, material, normal, glow, cutout } = area.textures;
+  const maps = {
+    ALBEDO: texture(albedo),
+    ZONE: texture(material),
+    BUMP: texture(normal),
+    GLOW: area.glow && texture(glow),
+    CUTOUT: texture(cutout),
+  };
+  const defines = Object.entries(maps).flatMap(([name, map]) => (map ? [[name, '']] : []));
   return new ShaderMaterial({
-    defines: { ...(albedo && { ALBEDO: '' }), ...(zone && { ZONE: '' }) },
+    defines: Object.fromEntries(defines),
     uniforms: {
-      uSun: sun.uSun,
-      tAlbedo: { value: albedo ?? null },
-      tZone: { value: zone ?? null },
+      ...sun,
+      tAlbedo: { value: maps.ALBEDO ?? null },
+      tZone: { value: maps.ZONE ?? null },
+      tNormal: { value: maps.BUMP ?? null },
+      tGlow: { value: maps.GLOW ?? null },
+      tCutout: { value: maps.CUTOUT ?? null },
+      uGlow: { value: new Vector3(...(area.glow ?? [0, 0, 0])) },
       uDiffuse: { value: vectors(area.materials.map((m) => m.diffuse)) },
       uFresnel: { value: vectors(area.materials.map((m) => m.fresnel)) },
     },
-    vertexShader: VERTEX,
+    vertexShader: HULL_VERTEX,
     fragmentShader: /* glsl */ `
 ${HEAD}
-uniform sampler2D tAlbedo, tZone;
-uniform vec3 uDiffuse[4], uFresnel[4];
+uniform sampler2D tAlbedo, tZone, tNormal, tGlow, tCutout;
+uniform vec3 uDiffuse[4], uFresnel[4], uGlow;
+varying vec4 vTangent;
 void main() {
+  #ifdef CUTOUT
+  // 黑的是实心，白的是空的
+  if (texture2D(tCutout, vUv).r >= 0.5) discard;
+  #endif
   float zone = 0.0;
   #ifdef ZONE
   zone = texture2D(tZone, vUv).r * 3.0;
@@ -77,7 +134,18 @@ void main() {
   #ifdef ALBEDO
   color *= pow(texture2D(tAlbedo, vUv).rgb, vec3(2.2));
   #endif
-  color *= lit(0.18) * 2.6;
+  vec3 n = normalize(vFacing);
+  #ifdef BUMP
+  // 贴图只有两个通道，第三个自己算
+  vec2 bump = texture2D(tNormal, vUv).rg * 2.0 - 1.0;
+  vec3 t = normalize(vTangent.xyz);
+  vec3 b = cross(n, t) * vTangent.w;
+  n = normalize(t * bump.x + b * bump.y + n * sqrt(max(0.0, 1.0 - dot(bump, bump))));
+  #endif
+  color *= lit(${HULL_DARK.toFixed(2)}, dot(n, uSun)) * ${HULL_LEVEL.toFixed(2)};
+  #ifdef GLOW
+  color += texture2D(tGlow, vUv).r * uGlow * ${HULL_GLOW.toFixed(2)};
+  #endif
   gl_FragColor = vec4(pow(color / (1.0 + color * 0.4), vec3(1.0 / 2.2)), 1.0);
 }`,
   });
@@ -126,7 +194,7 @@ export function ballColor(
   map.wrapS = map.wrapT = RepeatWrapping;
   return new ShaderMaterial({
     uniforms: {
-      uSun: sun.uSun,
+      ...sun,
       tMap: { value: map },
       tRamp: { value: ramp ?? null },
       uTints: { value: vectors([0, 1, 2].map((i): Vec3 => shown[i] ?? [0, 0, 0])) },
@@ -153,7 +221,7 @@ void main() {
   high = (value - mean) / max(0.06, mean * 0.45);
   vec3 color = vec3(0.0), glow = vec3(0.0);
   ${PAINT[kind]}
-  gl_FragColor = vec4(color * lit(0.05) + glow, 1.0);
+  gl_FragColor = vec4(color * lit(0.05, dot(normalize(vFacing), uSun)) + glow, 1.0);
 }`,
   });
 }

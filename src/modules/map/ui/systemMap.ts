@@ -26,12 +26,18 @@ import {
 } from '../domain/orbit';
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
-import { loadSimpleModels, type SimpleModels, type SimplePart } from '@/modules/items';
+import {
+  loadSimpleModels,
+  type ModelQuality,
+  type SimpleModels,
+  type SimplePart,
+} from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
+import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
-import { exitPoint, nearestLine, type Box, type Spot } from '../domain/gateLines';
+import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from './mapFont';
@@ -112,9 +118,13 @@ const MOON_ORBIT_MIN = 14;
 const MIN_DISTANCE = 1e4;
 /** 半径超过这么多像素就不画图标，画成球 */
 const BODY_FROM = 7;
-/** 空间站和星门、小行星带换成模型的大小：再小就看不清，图标更好认 */
-const MODEL_FROM = 12;
+/** 空间站和星门、小行星带换成模型的大小：再小就又暗又看不清，图标更好认 */
+const MODEL_FROM = 20;
 const BELT_FROM = 40;
+/** 靠近时停在半径几倍的地方：窗口 700 像素高时，模型的半径约 220 像素 */
+const CLOSE = 5;
+/** 拉到最近是半径的几倍，再近会钻进模型里 */
+const CLOSEST = 1.2;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
 /** 过渡开始时整个星系缩成星图上圆的大小（半径，像素），画在比它大一点的圆里 */
@@ -132,6 +142,16 @@ const FADE_MS = 200;
 const TAP_HEIGHT = 36;
 /** 连线名称在 written 里的编号，实体都大于 0 */
 const LINK_NAME = 0;
+
+const MODEL_QUALITY: ModelQuality = {
+  detail: 'high',
+  textures: 'medium',
+  lights: false,
+  particles: false,
+  motion: false,
+  boards: false,
+  extras: false,
+};
 
 const rgba = (hex: string, alpha: number) => {
   const value = parseInt(hex.slice(1), 16);
@@ -201,6 +221,8 @@ export class SystemMap {
   /** 第几次加载模型：暂停以后才到的不要了 */
   private asking = 0;
   private rocks = new Map<number, SimplePart[]>();
+  /** 被行星、卫星挡住恒星后，直射光剩下几成；天体不会动，各算一次 */
+  private shares = new Map<number, number>();
   private flight?: { from: Camera; to: Camera; start: number; ms?: number };
   /** 正在进出：e 从 0（星图）到 1（星系里面）；out 是出去时原来的相机 */
   private cross?: { e: number; angle: Angle; out?: Camera };
@@ -217,7 +239,7 @@ export class SystemMap {
   private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private readonly zooming = new MapZoom({
     room: () => ({
-      nearer: Math.log(this.camera.distance / MIN_DISTANCE),
+      nearer: Math.max(0, Math.log(this.camera.distance / this.closest())),
       farther: Math.log(this.farthest() / this.camera.distance),
     }),
     apply: (amount) => this.scaleDistance(Math.exp(-amount)),
@@ -312,6 +334,7 @@ export class SystemMap {
     this.waiting = waiting && !bodies.length;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
     this.orbits.clear();
+    this.shares.clear();
     this.gaps = moonGaps(bodies);
     for (const body of bodies) {
       const center =
@@ -530,7 +553,7 @@ export class SystemMap {
     const angle = level ? this.level : {};
     const radius = body.model?.radius ?? body.radius;
     if (radius && (model || (close && body.kind !== 'star' && body.kind !== 'planet'))) {
-      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: radius * 11 });
+      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: radius * CLOSE });
       return;
     }
     if (body.kind === 'star' || body.kind === 'effect') {
@@ -567,8 +590,17 @@ export class SystemMap {
     this.requestDraw();
   }
 
+  /** 画面中心是模型时能一直靠到它跟前：小的星门只有几公里 */
+  private closest(): number {
+    const { target } = this.camera;
+    const center =
+      this.models && this.bodies.find(({ position }) => distance(position, target) < 1);
+    const isModel = center && (center.kind === 'station' || center.kind === 'gate');
+    return isModel && this.partsOf(center).length ? center.model!.radius * CLOSEST : MIN_DISTANCE;
+  }
+
   private limit(value: number): number {
-    return Math.min(Math.max(value, MIN_DISTANCE), this.farthest());
+    return Math.min(Math.max(value, this.closest()), this.farthest());
   }
 
   private flyTo(to: Camera) {
@@ -938,6 +970,7 @@ export class SystemMap {
       return lead;
     });
     this.drawn.sort((a, b) => b.depth - a.depth);
+    this.models?.begin();
     for (const item of this.drawn) {
       this.drawBehind(item);
       this.drawBody(item);
@@ -1271,9 +1304,9 @@ export class SystemMap {
     this.modelsAsked = true;
     const ticket = this.asking;
     loadSimpleModels()
-      .then((Models) => {
-        if (this.disposed || ticket !== this.asking || !Models) return;
-        this.models = new Models(() => this.requestDraw());
+      .then((make) => {
+        if (this.disposed || ticket !== this.asking || !make) return;
+        this.models = make(() => this.requestDraw(), MODEL_QUALITY);
         this.preload();
         this.requestDraw();
       })
@@ -1282,12 +1315,16 @@ export class SystemMap {
   }
 
   /** 这个实体放大后画什么；只有图标的是空的 */
-  private partsOf({ id, kind, look, model }: SystemBody): readonly SimplePart[] {
+  private partsOf({ id, kind, look, model, position }: SystemBody): readonly SimplePart[] {
     // 虫洞效应在地图上只画光
     if (kind === 'effect') return [];
     if (look) return [{ graphicID: look.recipe, ball: { pattern: look.pattern } }];
     if (kind === 'station' || kind === 'gate') {
-      return model?.graphicID && model.radius ? [{ graphicID: model.graphicID }] : [];
+      const own = kind === 'station' ? this.models?.lookOfStation(id) : undefined;
+      const graphicID = own ?? model?.graphicID;
+      if (!graphicID || !model?.radius) return [];
+      const far = kind === 'gate' ? this.gateLine(id)?.far : undefined;
+      return [{ graphicID, rotation: far && gateTurn(position, far) }];
     }
     if (kind !== 'belt') return [];
     let rocks = this.rocks.get(id);
@@ -1304,9 +1341,26 @@ export class SystemMap {
     else this.loadModels();
   }
 
-  /** 画客户端里的低精度模型；没有、还没下载完时返回 false，照旧画图标 */
+  /** 直射光剩下几成。行星不算：按中心一点算，卫星的小影子会让整颗变暗 */
+  private shareOf({ id, kind, position }: SystemBody): number {
+    if (kind === 'star' || kind === 'effect' || kind === 'planet') return 1;
+    let share = this.shares.get(id);
+    if (share === undefined) {
+      const star = this.bodies.find((body) => body.kind === 'star');
+      const blockers = this.bodies.flatMap(({ kind: other, position, radius }) =>
+        radius && (other === 'planet' || (other === 'moon' && kind !== 'moon'))
+          ? [{ position, radius }]
+          : [],
+      );
+      share = sunShare(position, star?.radius, blockers);
+      this.shares.set(id, share);
+    }
+    return share;
+  }
+
+  /** 画模型；没有、还没下载完时返回 false，照旧画图标 */
   private drawModel(
-    { x, y, size }: Drawn,
+    { body, x, y, size }: Drawn,
     parts: readonly SimplePart[],
     extent: number,
     light: Vec3,
@@ -1317,13 +1371,15 @@ export class SystemMap {
     }
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
-    return this.models.draw(this.context, this.view, pose, {
+    const view = { ...this.view, focal: focalLength(this.view) };
+    return this.models.draw(this.context, view, pose, {
       parts,
       x,
       y,
       radius: size,
       extent,
       light,
+      sun: this.shareOf(body),
     });
   }
 

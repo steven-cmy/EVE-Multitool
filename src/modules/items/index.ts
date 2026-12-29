@@ -1,14 +1,20 @@
 /** items 模块的对外接口：其他模块只能从这里引用本模块的东西，不要深层 import 内部文件。 */
 import { type Component, defineAsyncComponent } from 'vue';
 import { modelsReady } from '@/core/backend/models';
+import type { ModelQuality } from './ui/preview/simple/quality';
 
 export { default as TabError } from './ui/tabs/TabError.vue';
 
-/** 客户端里的低精度模型，给星系内地图用；3D 预览没开时是 undefined */
-export const loadSimpleModels = async () =>
-  (await modelsReady())
-    ? (await import('./ui/preview/simple/SimpleModels')).SimpleModels
-    : undefined;
+/** 星系内地图上的模型和天体；3D 预览没开时是 undefined */
+export const loadSimpleModels = async () => {
+  if (!(await modelsReady())) return undefined;
+  const [{ SimpleModels }, { loadMapPack }] = await Promise.all([
+    import('./ui/preview/simple/SimpleModels'),
+    import('./ui/preview/simple/pack'),
+  ]);
+  const pack = await loadMapPack();
+  return (onChange: () => void, quality: ModelQuality) => new SimpleModels(onChange, pack, quality);
+};
 
 /** 模型文件的下载进度，放在画面角落；没有在下载时不显示 */
 export const ModelDownloads: Component = defineAsyncComponent(
@@ -18,6 +24,7 @@ export const ModelDownloads: Component = defineAsyncComponent(
 export const previewTabOf = async (typeID: number) =>
   (await import('./ui/preview/previewTab')).previewTabOf(typeID);
 
+export type { ModelQuality };
 export type { SimpleModels, SimplePart } from './ui/preview/simple/SimpleModels';
 
 /** 装配圆圈中心的 3D 舰船；能不能用看 `modelsAvailable` */

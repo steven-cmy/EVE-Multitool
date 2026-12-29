@@ -12,7 +12,7 @@ import { ballFile, ballOf } from '../model-preview/balls.mjs';
 import { decodeBlack, decodeLevels } from '../model-preview/decode.mjs';
 import { lowPath } from '../model-preview/simple.mjs';
 import { lookOf } from '../model-preview/skins.mjs';
-import { mapAreas, meshFile, pickLevels, pickRock, restOf, short } from './model.mjs';
+import { mapAreas, meshFile, pickLevels, pickRock, restOf, short, sideOf } from './model.mjs';
 
 export const PACK_TABLES = [
   'types',
@@ -228,7 +228,12 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
       },
       { look: set && lookOf(set) },
     );
-    return { entry: { hull, areas: mapAreas(recipe.areas), parts: {} }, files: seen.files };
+    const areas = mapAreas(recipe.areas);
+    let bytes = 0;
+    for (const name of new Set(areas.flatMap(({ textures }) => Object.values(textures)))) {
+      if (await seen.has(name)) bytes = Math.max(bytes, (await resources.entry(name)).size);
+    }
+    return { entry: { hull, areas, side: sideOf(bytes), parts: {} }, files: seen.files };
   }
 
   let [done, tooBig] = [0, 0];
