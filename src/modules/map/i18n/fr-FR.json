@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Carte du système solaire",
-      "pick": "Cliquez sur un objet de la carte ou choisissez-le dans la liste.",
       "kind": {
         "star": "Étoile",
         "effect": "Effet du système",
@@ -458,7 +457,9 @@
         "selected": "Sélection",
         "list": "Objets"
       },
-      "noInfo": "Aucune statistique pour ce système."
+      "noInfo": "Aucune statistique pour ce système.",
+      "moons": "Lunes de {name} ({count})",
+      "lineColors": "Lignes aux couleurs de la carte stellaire"
     },
     "planets": {
       "title": "Planètes",
@@ -757,6 +758,12 @@
       "placesLabel": "Structures où vous pouvez vous amarrer",
       "mine": "Lire les données du personnage pour afficher « {kind} » sur la carte.",
       "mineAny": "Afficher sur la carte la position, les actifs, les ordres, les travaux industriels, les colonies, les clones et les contrats des personnages."
+    },
+    "cross": {
+      "enter": "Continuez à zoomer pour entrer dans {name}",
+      "leave": "Continuez à dézoomer pour revenir à la carte stellaire",
+      "hintStar": "Au zoom maximal, marquez une pause, puis continuez à zoomer pour entrer dans le système au centre.",
+      "hintLocal": "Au zoom minimal, marquez une pause, puis continuez à dézoomer pour revenir à la carte stellaire. Les lignes partent de chaque portail stellaire vers sa destination : survolez-en une pour voir le nom, cliquez pour y aller. Sur écran tactile, touchez la ligne, puis le nom."
     }
   }
 }

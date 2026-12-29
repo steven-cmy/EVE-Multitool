@@ -30,8 +30,13 @@ import { loadSimpleModels, type SimpleModels, type SimplePart } from '@/modules/
 import { beltRocks } from '../domain/beltRocks';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
-import { attachMapPointer, DRAG_THRESHOLD } from '@/shared/orbit/pointer';
+import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
+import { exitPoint, nearestLine, type Box, type Spot } from '../domain/gateLines';
+import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
+import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from './mapFont';
+import { MapZoom } from './mapZoom';
+import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
 export interface Stack {
@@ -45,7 +50,8 @@ export interface Stack {
 }
 
 export interface SystemMapEvents {
-  onPick: (id: number) => void;
+  /** 点在空白处时没有 id */
+  onPick: (id: number | undefined) => void;
   /** 右键单击或长按；点在空白处时没有 id。`page` 是窗口坐标 */
   onMenu: (id: number | undefined, page: { x: number; y: number }) => void;
   /**
@@ -53,18 +59,19 @@ export interface SystemMapEvents {
    * `now`：视角变了，马上收起
    */
   onStack?: (stack: Stack | undefined, now?: boolean) => void;
+  /** 点了连线：它通往的星系。触屏是点它的名称 */
+  onLink?: (system: number, keys: ClickKeys) => void;
+  /** 右键单击连线，或长按它的名称 */
+  onLinkMenu?: (system: number, page: { x: number; y: number }) => void;
   /** 画布上有按下动作 */
   onPress?: () => void;
   /** 视角绕竖轴转了多少度；0 是北朝上 */
   onTurn?: (degrees: number) => void;
+  /** 缩小到头后还在继续缩小：0 到 1，1 是该出去了；离开这一头时是 undefined */
+  onEdge?: (share: number | undefined) => void;
 }
 
-/** 存下来、之后原样恢复的视角 */
-export interface SystemView {
-  camera: Camera;
-  /** 焦点锁在一个实体上 */
-  locked: boolean;
-}
+type Angle = Pick<Camera, 'yaw' | 'pitch'>;
 
 interface Drawn {
   body: SystemBody;
@@ -79,7 +86,26 @@ interface Drawn {
   folded: number;
 }
 
-const BACKGROUND = '#05080d';
+/** 画在画面上的一条连线 */
+interface Traced {
+  line: GateLine;
+  from: Spot;
+  end: Spot;
+}
+
+/** 画面上的一条亮光路线 */
+interface Light {
+  path: RoutePath;
+  segments: {
+    shown: boolean;
+    color: string;
+    /** 虚线从哪一点开始数 */
+    dashFrom?: Spot;
+  }[];
+}
+
+/** 和星图一样 */
+const BACKGROUND = '#0b0f16';
 const PICK_RADIUS = 12;
 const MOON_ORBIT_MIN = 14;
 /** 最近能靠到多近：星门只有几公里大 */
@@ -91,6 +117,43 @@ const MODEL_FROM = 12;
 const BELT_FROM = 40;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
+/** 过渡开始时整个星系缩成星图上圆的大小（半径，像素），画在比它大一点的圆里 */
+const SEED = 12;
+const SEED_CLIP = 15;
+/** 跳跃、跳桥从恒星出发的虚线 */
+const HOP_DASH = [10, 6] as const;
+/** 连线画到画布外多远 */
+const OVERSHOOT = 20;
+/** 堵门：加粗多长，标记离星门多远，对面的标记离画布边多远 */
+const CAMP = { long: 60, mark: 22, inset: 40, size: 7 };
+const LIGHT_WIDTH = 3;
+const FADE_MS = 200;
+/** 触屏上连线名称的点按范围至少多高 */
+const TAP_HEIGHT = 36;
+/** 连线名称在 written 里的编号，实体都大于 0 */
+const LINK_NAME = 0;
+
+const rgba = (hex: string, alpha: number) => {
+  const value = parseInt(hex.slice(1), 16);
+  return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+};
+/** 从 a 往 b 走这么多像素；b 更近时就是 b */
+const along = (a: Spot, b: Spot, pixels: number): Spot => {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const k = long ? Math.min(1, pixels / long) : 0;
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+};
+
+/** 还不知道是哪种恒星 */
+const UNKNOWN_STAR: Drawn = {
+  body: { id: 0, kind: 'star', name: '', typeID: 0, typeName: '', position: [0, 0, 0] },
+  x: 0,
+  y: 0,
+  size: 0,
+  depth: 1,
+  members: [],
+  folded: 0,
+};
 
 export class SystemMap {
   private canvas = document.createElement('canvas');
@@ -111,24 +174,59 @@ export class SystemMap {
   private selected?: number;
   private hovered?: number;
   /** 画面上写出来的名称和位置 */
-  private written: { id: number; text: string; box: readonly [number, number, number, number] }[] =
-    [];
+  private written: { id: number; text: string; box: Box }[] = [];
   private reference?: number;
   private measured = '';
   private frame = 0;
+  /** 整张图要重画，不只是路线上的亮光 */
+  private stale = false;
+  private onScreen = true;
+  private visibility?: IntersectionObserver;
+
+  // 星门连线
+  private gates: GateView = NO_GATES;
+  private colored = false;
+  private traced: Traced[] = [];
+  /** 写出名称的连线：鼠标指着的，或手指点过的 */
+  private tag?: { key: string; at: Spot; touch: boolean; box?: Box };
+  /** 换了 2D、3D，或刚过渡完：从什么时候起渐显 */
+  private linesFrom = 0;
+  private lightFrom = 0;
+  private lights: Light[] = [];
+  /** 亮光单独一块画布，每帧只擦掉重画用过的那一块 */
+  private glow?: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; box?: Box };
   /** 低精度模型；第一次要画或选中一个实体的时候才加载 */
   private models?: SimpleModels;
   private modelsAsked = false;
+  /** 第几次加载模型：暂停以后才到的不要了 */
+  private asking = 0;
   private rocks = new Map<number, SimplePart[]>();
-  private flight?: { from: Camera; to: Camera; start: number };
+  private flight?: { from: Camera; to: Camera; start: number; ms?: number };
+  /** 正在进出：e 从 0（星图）到 1（星系里面）；out 是出去时原来的相机 */
+  private cross?: { e: number; angle: Angle; out?: Camera };
+  private paused = false;
+  /** 实体还没到：先画出恒星 */
+  private waiting = false;
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
   private touch = false;
   /** 用户动过视角之后，数据陆续到达时不再自动移动 */
   touched = false;
-  /** 焦点锁在某个实体上：滚轮朝它缩放，不跟着指针跑，直到平移或回到整个星系 */
+  /** 焦点锁在某个实体上：双指也朝它缩放，直到平移或回到整个星系 */
   private locked = false;
-  private detach: () => void;
+  private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  private readonly zooming = new MapZoom({
+    room: () => ({
+      nearer: Math.log(this.camera.distance / MIN_DISTANCE),
+      farther: Math.log(this.farthest() / this.camera.distance),
+    }),
+    apply: (amount) => this.scaleDistance(Math.exp(-amount)),
+    wake: () => this.requestDraw(),
+    still: () => !!this.motion?.matches,
+    edge: { side: 'farther', on: (share) => this.events.onEdge?.(share) },
+  });
+  private pinchBegins = false;
+  private detach!: () => void;
   private observer: ResizeObserver;
 
   private disposed = false;
@@ -156,11 +254,37 @@ export class SystemMap {
     canvas.addEventListener('pointerup', this.pointerUp);
     canvas.addEventListener('pointercancel', this.pointerUp);
     canvas.addEventListener('pointerleave', this.pointerLeave);
-    this.detach = attachMapPointer(canvas, {
+    this.attach();
+    canvas.addEventListener('wheel', this.wheel, { passive: false });
+    container.addEventListener('keydown', this.keyDown);
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(container);
+    this.motion?.addEventListener?.('change', this.motionChanged);
+    if (typeof IntersectionObserver === 'function') {
+      this.visibility = new IntersectionObserver(([entry]) => {
+        this.onScreen = entry?.isIntersecting ?? true;
+        if (this.onScreen) this.schedule();
+      });
+      this.visibility.observe(container);
+    }
+    this.resize();
+  }
+
+  private motionChanged = () => this.requestDraw();
+
+  private attach() {
+    this.detach = attachMapPointer(this.canvas, {
       press: () => this.events.onPress?.(),
-      click: (x, y) => {
+      click: (x, y, keys) => {
+        const named = this.tappedName(x, y);
+        if (named) return this.events.onLink?.(named.system, { ctrl: false, shift: false });
         const item = this.pick(x, y);
-        if (!item) return;
+        const line = item ? undefined : this.lineUnder(x, y);
+        // 手指没法悬停：先写出名称，点名称才进去
+        if (line && this.touch) return this.setTag({ key: line.key, at: [x, y], touch: true });
+        if (line) return this.events.onLink?.(line.system, keys);
+        this.setTag(undefined);
+        if (!item) return this.events.onPick(undefined);
         // 手指没法悬停：点按展开，再点其中一行
         if (this.touch && item.members.length > 1) this.openStack(item);
         else this.events.onPick(item.body.id);
@@ -171,20 +295,21 @@ export class SystemMap {
         if (this.mode === '2d') this.focus(id);
         else this.center(id);
       },
-      menu: (x, y, page) => this.events.onMenu(this.pick(x, y)?.body.id, page),
+      menu: (x, y, page) => {
+        const item = this.pick(x, y);
+        const line = this.tappedName(x, y) ?? (item ? undefined : this.lineUnder(x, y));
+        if (line) this.events.onLinkMenu?.(line.system, page);
+        else this.events.onMenu(item?.body.id, page);
+      },
     });
-    canvas.addEventListener('wheel', this.wheel, { passive: false });
-    container.addEventListener('keydown', this.keyDown);
-    this.observer = new ResizeObserver(() => this.resize());
-    this.observer.observe(container);
-    this.resize();
   }
 
   // ---------- 数据 ----------
 
-  /** 换数据；`reframe` 为真时重新取景到整个星系 */
-  setBodies(bodies: SystemBody[], reframe: boolean) {
+  /** 换数据，视角不变；`waiting`：还在取，先只画恒星 */
+  setBodies(bodies: SystemBody[], waiting = false) {
     this.bodies = bodies;
+    this.waiting = waiting && !bodies.length;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
     this.orbits.clear();
     this.gaps = moonGaps(bodies);
@@ -197,8 +322,14 @@ export class SystemMap {
             : undefined;
       if (center) this.orbits.set(body.id, orbitPath(center, body.position));
     }
-    if (reframe) this.reset();
     this.preload();
+    this.requestDraw();
+  }
+
+  /** 星门连线和路线；`colored`：普通的连线用星图的颜色 */
+  setGates(gates: GateView, colored: boolean) {
+    this.gates = gates;
+    this.colored = colored;
     this.requestDraw();
   }
 
@@ -224,19 +355,6 @@ export class SystemMap {
     return Math.max(1e10, ...this.bodies.map((body) => length(body.position)));
   }
 
-  /** 现在的视角；正在移动时给终点 */
-  get saved(): SystemView {
-    return { camera: this.flight?.to ?? this.camera, locked: this.locked };
-  }
-
-  /** 直接恢复成存下来的视角 */
-  restore({ camera, locked }: SystemView) {
-    this.flight = undefined;
-    this.camera = camera;
-    this.locked = locked;
-    this.requestDraw();
-  }
-
   /** 整个星系放进画面需要的距离 */
   private fitDistance(): number {
     const { width, height } = this.view;
@@ -244,7 +362,23 @@ export class SystemMap {
     return (this.extent() * focalLength(this.view)) / (half * 0.88);
   }
 
-  private get level() {
+  /** 刚打开时的远近：整个星系，四周留出星门连线的地方 */
+  private openDistance(): number {
+    return this.fitDistance() * 1.2;
+  }
+
+  /** 最远拉到多远 */
+  private farthest(): number {
+    return this.fitDistance() * 2;
+  }
+
+  /** 整个星系缩成一个圆点那么大的距离 */
+  private farDistance(): number {
+    const { width, height } = this.view;
+    return (this.fitDistance() * 0.88 * Math.min(width, height)) / 2 / SEED;
+  }
+
+  private get level(): Angle {
     return { yaw: 0, pitch: this.mode === '2d' ? Math.PI / 2 : DEFAULT_PITCH };
   }
 
@@ -252,6 +386,10 @@ export class SystemMap {
   setMode(mode: MapMode) {
     if (mode === this.mode) return;
     this.mode = mode;
+    // 两种模式里连线的方向不同：转完再显示
+    if (!this.paused && this.drawn.length && !this.motion?.matches) {
+      this.linesFrom = performance.now() + FLY_MS;
+    }
     this.land();
     this.flyTo({ ...this.camera, ...this.level });
   }
@@ -259,7 +397,113 @@ export class SystemMap {
   /** 回到刚打开时的取景：整个星系 */
   reset() {
     this.locked = false;
-    this.flyTo({ target: [0, 0, 0], ...this.level, distance: this.fitDistance() });
+    this.flyTo({ target: [0, 0, 0], ...this.level, distance: this.openDistance() });
+  }
+
+  // ---------- 进出星系 ----------
+
+  /** 从哪个方向看；星图回来时用同一个方向 */
+  get angle(): Angle {
+    const { yaw, pitch } = this.flight?.to ?? this.camera;
+    return { yaw, pitch };
+  }
+
+  /** 开始进去。`angle`：星图 3D 现在的方向 */
+  enter(angle: Angle = this.level) {
+    this.beginCross({ e: 0, angle: this.mode === '2d' ? this.level : angle });
+  }
+
+  /** 开始出去 */
+  exit() {
+    this.land();
+    this.beginCross({ e: 1, angle: this.angle, out: this.camera });
+  }
+
+  private beginCross(cross: NonNullable<SystemMap['cross']>) {
+    this.closeStack();
+    this.land();
+    this.locked = false;
+    this.hovered = undefined;
+    this.cross = cross;
+    this.drawCross(cross.e);
+  }
+
+  /** 过渡中的一帧 */
+  drawCross(e: number) {
+    if (!this.cross) return;
+    this.cross.e = e;
+    this.draw();
+  }
+
+  private crossCamera({ e, angle, out }: NonNullable<SystemMap['cross']>): Camera {
+    const far = this.farDistance();
+    if (!out) {
+      return { target: [0, 0, 0], ...angle, distance: far * (this.openDistance() / far) ** e };
+    }
+    const away = far * (out.distance / far) ** e;
+    // 焦点跟着距离走，免得中途飞出画面
+    const left = (far - away) / (far - out.distance || 1);
+    return { target: scale(out.target, left), ...angle, distance: away };
+  }
+
+  /** 过渡完了，或者中途跳到结尾 */
+  endCross() {
+    const { cross } = this;
+    if (!cross) return;
+    this.cross = undefined;
+    this.lightFrom = performance.now();
+    this.camera = this.crossCamera({ ...cross, e: 1 });
+    this.canvas.style.opacity = '';
+    // 过渡中换了 2D
+    if (this.mode === '2d' && this.camera.pitch !== this.level.pitch) {
+      this.camera = { ...this.camera, ...this.level };
+    }
+    this.requestDraw();
+  }
+
+  /** 从远处靠近到刚打开时的远近；`from` 是那时距离的几倍，不给时从最小的样子开始 */
+  approach(ms: number, from?: number) {
+    this.land();
+    this.locked = false;
+    const angle = this.mode === '2d' ? this.level : this.angle;
+    const to: Camera = { target: [0, 0, 0], ...angle, distance: this.openDistance() };
+    const start = { ...to, distance: from ? to.distance * from : this.farDistance() };
+    this.camera = this.motion?.matches ? to : start;
+    if (!this.motion?.matches) this.flight = { from: start, to, start: performance.now(), ms };
+    this.requestDraw();
+  }
+
+  /** 不再重画，放掉画布和模型占的显存 */
+  pause() {
+    this.endCross();
+    this.paused = true;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.land();
+    this.pointers.clear();
+    this.canvas.width = this.canvas.height = 1;
+    if (this.glow) {
+      this.glow.canvas.width = this.glow.canvas.height = 1;
+      this.glow.box = undefined;
+    }
+    this.linesFrom = 0;
+    this.models?.dispose();
+    this.models = undefined;
+    this.modelsAsked = false;
+    this.asking++;
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.hovered = undefined;
+    // 切走时还按着的手指不会再收到松开
+    this.detach();
+    this.attach();
+    this.zooming.release();
+    this.land();
+    this.preload();
+    this.resize();
   }
 
   /** 转回北朝上，俯仰和远近不变 */
@@ -294,7 +538,7 @@ export class SystemMap {
         ...this.camera,
         ...angle,
         target: body.position,
-        distance: this.fitDistance(),
+        distance: this.openDistance(),
       });
       return;
     }
@@ -307,25 +551,33 @@ export class SystemMap {
 
   /** 移动途中又有操作：直接到位，焦点才不会停在半路 */
   private land() {
+    this.zooming.stop();
+    this.finishFlight();
+  }
+
+  private finishFlight() {
     if (this.flight) this.camera = this.flight.to;
     this.flight = undefined;
   }
 
-  zoomBy(factor: number) {
+  /** 朝焦点缩放 */
+  private scaleDistance(factor: number) {
     this.closeStack();
-    this.land();
     this.camera = { ...this.camera, distance: this.limit(this.camera.distance * factor) };
     this.requestDraw();
   }
 
   private limit(value: number): number {
-    return Math.min(Math.max(value, MIN_DISTANCE), this.fitDistance() * 5);
+    return Math.min(Math.max(value, MIN_DISTANCE), this.farthest());
   }
 
   private flyTo(to: Camera) {
+    // 进出途中不接受别的移动
+    if (this.cross) return;
     this.closeStack();
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (still || !this.drawn.length) {
+    this.zooming.stop();
+    this.zooming.release();
+    if (this.motion?.matches || !this.drawn.length) {
       this.flight = undefined;
       this.camera = to;
     } else {
@@ -340,7 +592,7 @@ export class SystemMap {
   private stepFlight() {
     const flight = this.flight;
     if (!flight) return;
-    const t = Math.min(1, (performance.now() - flight.start) / FLY_MS);
+    const t = Math.min(1, (performance.now() - flight.start) / (flight.ms ?? FLY_MS));
     const k = t * t * (3 - 2 * t);
     const { from, to } = flight;
     // 距离跨好几个数量级，按对数插值；目标点跟着距离走，免得中途飞出画面
@@ -384,9 +636,9 @@ export class SystemMap {
     };
   }
 
-  /** 以画面上某一点为中心缩放；指着实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
+  /** 双指缩放：以两指中间为中心，那里有实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
   private zoomAt(x: number, y: number, factor: number) {
-    if (this.locked) return this.zoomBy(factor);
+    if (this.locked) return this.scaleDistance(factor);
     this.closeStack();
     this.land();
     const next = this.limit(this.camera.distance * factor);
@@ -414,8 +666,32 @@ export class SystemMap {
     this.events.onStack?.({ bodies: members, x, y, ...this.view });
   }
 
+  /** 视角要变了：收起重叠列表和连线的名称 */
   private closeStack() {
+    this.tag = undefined;
     this.events.onStack?.(undefined, true);
+  }
+
+  // ---------- 指着连线 ----------
+
+  private setTag(tag: SystemMap['tag']) {
+    if (tag?.key === this.tag?.key) return;
+    this.tag = tag;
+    this.requestDraw();
+  }
+
+  private lineUnder(x: number, y: number): GateLine | undefined {
+    return this.traced[nearestLine([x, y], this.traced) ?? -1]?.line;
+  }
+
+  /** 手指点过连线以后写出来的名称 */
+  private tappedName(x: number, y: number): GateLine | undefined {
+    const { tag } = this;
+    if (!tag?.touch || !tag.box) return undefined;
+    const [left, top, right, bottom] = tag.box;
+    const more = Math.max(0, TAP_HEIGHT - (bottom - top)) / 2;
+    const hit = x >= left - 8 && x <= right + 8 && y >= top - more && y <= bottom + more;
+    return hit ? this.traced.find(({ line }) => line.key === tag.key)?.line : undefined;
   }
 
   private pick(x: number, y: number): Drawn | undefined {
@@ -437,11 +713,13 @@ export class SystemMap {
   private pointerDown = (event: PointerEvent) => {
     this.canvas.setPointerCapture(event.pointerId);
     this.touch = event.pointerType === 'touch';
-    this.closeStack();
+    this.events.onStack?.(undefined, true);
     if (!this.pointers.size) this.moved = 0;
     this.touched = true;
     this.pointers.set(event.pointerId, this.local(event));
+    this.pinchBegins = this.pointers.size === 2;
     this.land();
+    this.zooming.release();
   };
 
   private pointerMove = (event: PointerEvent) => {
@@ -454,20 +732,27 @@ export class SystemMap {
       else this.events.onStack?.(undefined);
       if (id !== this.hovered) {
         this.hovered = id;
-        this.canvas.style.cursor = id ? 'pointer' : 'grab';
         this.requestDraw();
       }
+      const line = item ? undefined : this.lineUnder(now.x, now.y);
+      this.setTag(line && { key: line.key, at: [now.x, now.y], touch: false });
+      this.canvas.style.cursor = id || line ? 'pointer' : 'grab';
       return;
     }
     const [dx, dy] = [now.x - before.x, now.y - before.y];
     this.moved += Math.hypot(dx, dy);
+    if (this.moved > DRAG_THRESHOLD) this.tag = undefined;
     const other = [...this.pointers].find(([id]) => id !== event.pointerId)?.[1];
     this.pointers.set(event.pointerId, now);
     if (other) {
       const was = Math.hypot(before.x - other.x, before.y - other.y);
       const is = Math.hypot(now.x - other.x, now.y - other.y);
       this.pan(dx / 2, dy / 2);
-      if (was > 0 && is > 0) this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
+      if (was > 0 && is > 0) {
+        this.zooming.pinch(Math.log(is / was), this.pinchBegins);
+        this.pinchBegins = false;
+        this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
+      }
     } else if (this.mode === '2d' || event.buttons & 6 || event.shiftKey) {
       this.pan(dx, dy);
     } else {
@@ -483,18 +768,18 @@ export class SystemMap {
   private pointerLeave = (event: PointerEvent) => {
     this.hovered = undefined;
     // 手指抬起也算离开，点按展开的列表要留着
-    if (event.pointerType !== 'touch') this.events.onStack?.(undefined);
+    if (event.pointerType !== 'touch') {
+      this.events.onStack?.(undefined);
+      this.tag = undefined;
+    }
     this.requestDraw();
   };
 
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
     this.touched = true;
-    const { x, y } = this.local(event);
-    const lines = event.deltaMode === 1 ? event.deltaY * 33 : event.deltaY;
-    // 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧
-    const farther = event.ctrlKey ? lines : -lines;
-    this.zoomAt(x, y, Math.exp(Math.max(-300, Math.min(300, farther)) * 0.0018));
+    this.finishFlight();
+    this.zooming.wheel(event);
   };
 
   private keyDown = (event: KeyboardEvent) => {
@@ -503,9 +788,11 @@ export class SystemMap {
     event.preventDefault();
     this.touched = true;
     this.closeStack();
-    this.land();
-    if ('zoom' in key) this.zoomBy(key.zoom);
-    else if (this.mode === '3d') this.rotate(key.move[0] * KEY_TURN, key.move[1] * KEY_TURN);
+    this.finishFlight();
+    if ('zoom' in key) return this.zooming.key(key.zoom, event.repeat);
+    this.zooming.stop();
+    this.zooming.release();
+    if (this.mode === '3d') this.rotate(key.move[0] * KEY_TURN, key.move[1] * KEY_TURN);
     else {
       this.locked = false;
       const { target } = this.camera;
@@ -518,6 +805,7 @@ export class SystemMap {
   // ---------- 绘制 ----------
 
   private resize() {
+    if (this.paused) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const before = this.view;
     this.view = {
@@ -527,16 +815,28 @@ export class SystemMap {
     this.canvas.width = Math.round(this.view.width * ratio);
     this.canvas.height = Math.round(this.view.height * ratio);
     this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (before.width <= 1) this.camera = { ...this.camera, distance: this.fitDistance() };
+    if (this.glow) this.sizeGlow();
+    if (before.width <= 1) this.camera = { ...this.camera, distance: this.openDistance() };
     this.requestDraw();
   }
 
   requestDraw() {
-    if (this.frame) return;
+    this.stale = true;
+    this.schedule();
+  }
+
+  private schedule() {
+    if (this.frame || this.paused || this.cross || this.disposed) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
-      this.stepFlight();
-      this.draw();
+      if (this.stale) {
+        this.stale = false;
+        this.stepFlight();
+        this.zooming.step();
+        this.zooming.check();
+        this.draw();
+      }
+      if (this.drawLight()) this.schedule();
     });
   }
 
@@ -570,6 +870,13 @@ export class SystemMap {
   private draw() {
     const c = this.context;
     const { width, height } = this.view;
+    const { cross } = this;
+    if (cross) {
+      this.camera = this.crossCamera(cross);
+      this.canvas.style.opacity = String(Math.min(1, cross.e / 0.1));
+      c.clearRect(0, 0, width, height);
+      this.clipCross(cross.e);
+    }
     c.fillStyle = BACKGROUND;
     c.fillRect(0, 0, width, height);
     const project = toCamera(this.camera);
@@ -607,10 +914,15 @@ export class SystemMap {
       c.strokeStyle = active
         ? 'rgba(150, 205, 255, 0.85)'
         : body.kind === 'planet'
-          ? 'rgba(150, 165, 190, 0.38)'
+          ? PLAIN_LINE
           : 'rgba(150, 165, 190, 0.22)';
       this.path(points, project);
     }
+
+    // 过渡中连线一直画到画面外，不受中间的圆限制
+    if (cross) c.restore();
+    this.drawGates(project, near);
+    if (cross) this.clipCross(cross.e);
 
     const seen = [...placed.values()].filter(({ body, x, y, size }) => {
       const chosen = body.id === this.selected || body.id === this.reference;
@@ -630,10 +942,311 @@ export class SystemMap {
       this.drawBehind(item);
       this.drawBody(item);
     }
+    if (this.waiting) this.drawBody({ ...UNKNOWN_STAR, x: width / 2, y: height / 2 });
+    if (cross) return c.restore();
     this.drawMeasure(project, near);
     this.drawMarks();
     this.drawLabels();
+    this.drawTag();
     this.events.onTurn?.(Math.round(compassTurn(this.camera)));
+  }
+
+  /** 过渡中星系画在一个越来越大的圆里；用完要 restore */
+  private clipCross(e: number) {
+    const c = this.context;
+    const { width, height } = this.view;
+    const full = Math.hypot(width, height) / 2;
+    c.save();
+    c.beginPath();
+    c.arc(width / 2, height / 2, SEED_CLIP * (full / SEED_CLIP) ** e, 0, Math.PI * 2);
+    c.clip();
+  }
+
+  // ---------- 星门连线 ----------
+
+  /** 从 a 到 b 在画面上从哪里到哪里；a 不在画面里时不画 */
+  private trace(
+    a: Vec3,
+    b: Vec3,
+    project: (p: Vec3) => Vec3,
+    near: number,
+  ): { from: Spot; end: Spot } | undefined {
+    const start = project(a);
+    if (start[2] < near) return undefined;
+    const { width, height } = this.view;
+    const from = toScreen(start, this.view);
+    if (from[0] < 0 || from[1] < 0 || from[0] > width || from[1] > height) return undefined;
+    const part = clipNear(start, project(b), near);
+    if (!part) return undefined;
+    const box = [-OVERSHOOT, -OVERSHOOT, width + OVERSHOOT, height + OVERSHOOT] as const;
+    return { from, end: exitPoint(from, toScreen(part[1], this.view), box) };
+  }
+
+  private stroke(from: Spot, end: Spot, width: number, style: string | CanvasGradient) {
+    const c = this.context;
+    c.lineWidth = width;
+    c.strokeStyle = style;
+    c.beginPath();
+    c.moveTo(...from);
+    c.lineTo(...end);
+    c.stroke();
+  }
+
+  /** 换 2D、3D 后渐显的浓淡 */
+  private linesFade(): number {
+    if (!this.linesFrom) return 1;
+    const t = (performance.now() - this.linesFrom) / FADE_MS;
+    if (t < 1) return Math.max(0, t);
+    this.linesFrom = 0;
+    return 1;
+  }
+
+  private drawGates(project: (p: Vec3) => Vec3, near: number) {
+    this.traced = [];
+    this.lights = [];
+    const { lines, joins } = this.gates;
+    const fade = this.linesFade();
+    if (fade < 1) this.requestDraw();
+    if (!fade || !lines.length) return;
+    const c = this.context;
+    c.save();
+    c.globalAlpha = fade;
+    for (const line of lines) {
+      // 隐藏了星门时只留路线用到的
+      if (line.gate && this.hidden.has('gate') && !line.own?.route) continue;
+      const start = line.gate ? this.byID.get(line.gate)?.position : ([0, 0, 0] as const);
+      const spots = start && this.trace(start, line.far, project, near);
+      if (spots) this.traced.push({ line, ...spots });
+    }
+    const active = this.tag?.key ?? this.gateLine(this.hovered)?.key;
+    for (const route of [false, true]) {
+      for (const item of this.traced) {
+        if (!!item.line.own?.route === route) this.drawLine(item, item.line.key === active);
+      }
+    }
+    const ends = new Map<number, Spot>();
+    for (const { from, to, color } of joins) {
+      const [a, b] = [from, to].map((id) => this.byID.get(id)?.position);
+      if (!a || !b) continue;
+      const ahead = this.trace(a, b, project, near);
+      const back = ahead ? undefined : this.trace(b, a, project, near);
+      const spots = ahead ?? back;
+      if (!spots) continue;
+      this.stroke(spots.from, spots.end, 3, color);
+      ends.set(back ? to : from, spots.from);
+      ends.set(back ? from : to, spots.end);
+    }
+    for (const { line, from, end } of this.traced) {
+      const { width, height } = this.view;
+      const inset = CAMP.inset;
+      if (line.camp) this.drawCamp(line.camp, from, end, CAMP.mark);
+      const edge = exitPoint(from, end, [inset, inset, width - inset, height - inset]);
+      if (line.farCamp) this.drawCamp(line.farCamp, edge, from, 0);
+    }
+    c.restore();
+    if (!this.cross) this.traceLights(ends);
+  }
+
+  private gateLine(gate: number | undefined): GateLine | undefined {
+    return gate ? this.gates.lines.find((line) => line.gate === gate) : undefined;
+  }
+
+  private drawLine({ line, from, end }: Traced, active: boolean) {
+    const c = this.context;
+    if (!line.gate) c.setLineDash([...HOP_DASH]);
+    if (line.own) {
+      const { route, color } = line.own;
+      this.stroke(from, end, (route ? 3 : 1.6) + (active ? (route ? 1 : 0.9) : 0), color);
+      c.setLineDash([]);
+      return;
+    }
+    // 过渡时从星图的样子变过来
+    const mix = this.cross ? Math.min(1, Math.max(0, (this.cross.e - 0.4) / 0.5)) : 1;
+    const look = lineLook(line.colors, !!line.dash, this.colored ? 0 : mix);
+    let style: string | CanvasGradient = look.colors[0];
+    if (active && !this.colored) style = style.replace(/[\d.]+\)$/, '1)');
+    else if (look.colors[0] !== look.colors[1]) {
+      style = c.createLinearGradient(...from, ...end);
+      style.addColorStop(0, look.colors[0]);
+      style.addColorStop(1, look.colors[1]);
+    }
+    const fade = c.globalAlpha;
+    for (const [part, dash] of [
+      [look.solid, []],
+      [look.dashed, line.dash ?? []],
+    ] as const) {
+      if (!part) continue;
+      c.globalAlpha = fade * part;
+      c.setLineDash([...dash]);
+      this.stroke(from, end, active ? 2.5 : look.width, style);
+    }
+    c.globalAlpha = fade;
+    c.setLineDash([]);
+  }
+
+  /** 从 `at` 往 `to` 加粗一段，`mark` 像素处放三角或菱形；形状和星图上的一样 */
+  private drawCamp({ color, glow, diamond }: CampLook, at: Spot, to: Spot, mark: number) {
+    const c = this.context;
+    const tint = dimmed(color, glow);
+    this.stroke(at, along(at, to, CAMP.long), 4, tint);
+    const [x, y] = along(at, to, mark);
+    const r = CAMP.size;
+    const corners = diamond
+      ? [
+          [0, -r],
+          [r, 0],
+          [0, r],
+          [-r, 0],
+        ]
+      : [
+          [0, -r],
+          [r, r * 0.8],
+          [-r, r * 0.8],
+        ];
+    c.beginPath();
+    for (const [dx, dy] of corners) c.lineTo(x + dx!, y + dy!);
+    c.closePath();
+    c.lineWidth = 1.5;
+    c.strokeStyle = '#000000';
+    c.stroke();
+    c.fillStyle = tint;
+    c.fill();
+  }
+
+  /** 亮光在画面上走的折线；没画出来的那几段只算长度 */
+  private traceLights(ends: ReadonlyMap<number, Spot>) {
+    const traced = new Map(this.traced.map((item) => [item.line.key, item]));
+    const gateOf = new Map(this.gates.lines.map((line) => [line.key, line.gate]));
+    this.lights = this.gates.lights.flatMap(({ stops, segments }) => {
+      const spots = stops.map(({ line, edge }) => {
+        const item = traced.get(line);
+        return edge ? item?.end : (item?.from ?? ends.get(gateOf.get(line) ?? 0));
+      });
+      // 不在画面里的点并到旁边那个上，段数不变，快慢就不变
+      const known = spots.find(Boolean);
+      if (!known) return [];
+      let last = known;
+      const points = spots.map((spot) => (last = spot ?? last));
+      const path = routePath(points.map(([x, y]) => [x, y, 0]));
+      const parts = segments.map(({ along: kind, color, dashed }, i) => {
+        const shown = kind !== 'hidden' && !!spots[i] && !!spots[i + 1];
+        const star = stops[i]!.edge ? points[i + 1] : points[i];
+        return { shown, color: brightOf(color), dashFrom: dashed ? star : undefined };
+      });
+      return path.total && parts.some(({ shown }) => shown) ? [{ path, segments: parts }] : [];
+    });
+  }
+
+  private sizeGlow() {
+    const { canvas, context } = this.glow!;
+    canvas.width = this.canvas.width;
+    canvas.height = this.canvas.height;
+    const ratio = this.canvas.width / this.view.width;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.glow!.box = undefined;
+  }
+
+  private makeGlow() {
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    this.canvas.after(canvas);
+    this.glow = { canvas, context: canvas.getContext('2d')! };
+    this.sizeGlow();
+    return this.glow;
+  }
+
+  /** 把亮光挪到现在的位置，别的都不动；返回还要不要继续画下一帧 */
+  private drawLight(): boolean {
+    if (this.glow?.box) {
+      const [left, top, right, bottom] = this.glow.box;
+      this.glow.context.clearRect(left, top, right - left, bottom - top);
+      this.glow.box = undefined;
+    }
+    const { lights } = this;
+    if (!lights.length || this.motion?.matches || !this.onScreen || this.cross) return false;
+    const glow = this.glow ?? this.makeGlow();
+    const c = glow.context;
+    const now = performance.now();
+    c.globalAlpha = this.linesFade() * Math.min(1, (now - this.lightFrom) / FADE_MS);
+    c.lineWidth = LIGHT_WIDTH;
+    const spots: Spot[] = [];
+    for (const { path, segments } of lights) {
+      for (const { segment, from, to, fromLight, toLight } of pulseGlows(path, now / 1000)) {
+        const { shown, color, dashFrom } = segments[segment]!;
+        if (!shown) continue;
+        const [ax, ay] = pointAt(path, from);
+        const [bx, by] = pointAt(path, to);
+        const style = c.createLinearGradient(ax, ay, bx, by);
+        style.addColorStop(0, rgba(color, fromLight));
+        style.addColorStop(1, rgba(color, toLight));
+        c.strokeStyle = style;
+        c.beginPath();
+        if (dashFrom) {
+          // 虚线从恒星数起，和下面那条对齐
+          const [a, b] = [
+            Math.hypot(ax - dashFrom[0], ay - dashFrom[1]),
+            Math.hypot(bx - dashFrom[0], by - dashFrom[1]),
+          ];
+          c.setLineDash([...HOP_DASH]);
+          c.lineDashOffset = Math.min(a, b);
+          c.moveTo(...(a < b ? ([ax, ay] as const) : ([bx, by] as const)));
+          c.lineTo(...(a < b ? ([bx, by] as const) : ([ax, ay] as const)));
+        } else {
+          c.moveTo(ax, ay);
+          c.lineTo(bx, by);
+        }
+        c.stroke();
+        c.setLineDash([]);
+        spots.push([ax, ay], [bx, by]);
+      }
+    }
+    if (spots.length) {
+      const [xs, ys] = [spots.map(([x]) => x), spots.map(([, y]) => y)];
+      const box: Box = [
+        Math.min(...xs) - 4,
+        Math.min(...ys) - 4,
+        Math.max(...xs) + 4,
+        Math.max(...ys) + 4,
+      ];
+      glow.box = box;
+      // 从图标下面过去
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = '#000000';
+      for (const { x, y, size } of this.drawn) {
+        if (x + size < box[0] || x - size > box[2] || y + size < box[1] || y - size > box[3]) {
+          continue;
+        }
+        c.beginPath();
+        c.arc(x, y, size, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.globalCompositeOperation = 'source-over';
+    }
+    return true;
+  }
+
+  /** 指着的连线通往哪里，写在指针旁边，盖在最上面 */
+  private drawTag() {
+    const { tag } = this;
+    if (!tag) return;
+    const line = this.traced.find(({ line }) => line.key === tag.key)?.line;
+    if (!line) {
+      this.tag = undefined;
+      return;
+    }
+    const c = this.context;
+    c.font = canvasFont('11px');
+    const text = `${line.name} ${line.security}`;
+    const wide = c.measureText(text).width;
+    const [x, y] = tag.at;
+    const left = x + 12 + wide < this.view.width ? x + 12 : Math.max(0, x - 12 - wide);
+    const middle = y - 26 > 0 ? y - 19 : y + 19;
+    tag.box = [left, middle - 7, left + wide, middle + 7];
+    this.written.push({ id: LINK_NAME, text, box: tag.box });
+    this.text(line.name, left, middle, '#c9d3e3', 'left');
+    const after = left + c.measureText(`${line.name} `).width;
+    this.text(line.security, after, middle, line.securityColor, 'left');
   }
 
   /** 叠着别的实体：后面错开露出最多两个图标 */
@@ -654,11 +1267,12 @@ export class SystemMap {
   }
 
   private loadModels() {
-    if (this.modelsAsked) return;
+    if (this.modelsAsked || this.paused) return;
     this.modelsAsked = true;
+    const ticket = this.asking;
     loadSimpleModels()
       .then((Models) => {
-        if (this.disposed || !Models) return;
+        if (this.disposed || ticket !== this.asking || !Models) return;
         this.models = new Models(() => this.requestDraw());
         this.preload();
         this.requestDraw();
@@ -842,17 +1456,18 @@ export class SystemMap {
   /** 指着的名称，或指着的天体旁边的名称 */
   private textAt: DrawnText = (x, y) => {
     const { left, top } = this.canvas.getBoundingClientRect();
+    const over = this.tag ? LINK_NAME : this.hovered;
     const found =
       this.written.find(
         ({ box }) =>
           x - left >= box[0] && x - left <= box[2] && y - top >= box[1] && y - top <= box[3],
-      ) ?? this.written.find(({ id }) => id === this.hovered);
+      ) ?? this.written.find(({ id }) => id === over);
     if (!found) return undefined;
     const [x0, y0, x1, y1] = found.box;
     const box = { left: x0 + left, top: y0 + top, right: x1 + left, bottom: y1 + top };
     return {
       text: found.text,
-      box: found.id === this.hovered ? aroundPointer(box, x, y) : box,
+      box: found.id === over ? aroundPointer(box, x, y) : box,
     };
   };
 
@@ -864,7 +1479,6 @@ export class SystemMap {
         : body.id === this.hovered
           ? -1
           : BODY_ORDER.indexOf(body.kind);
-    type Box = readonly [number, number, number, number];
     const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     const taken: Box[] = [];
     // 文字也不压住别处的图标
@@ -880,7 +1494,10 @@ export class SystemMap {
       if (!this.labels && !active) continue;
       const more = item.members.length - 1;
       const behind = more - item.folded;
-      const text = more ? `${item.body.name} +${more}` : item.body.name;
+      const name = more ? `${item.body.name} +${more}` : item.body.name;
+      // 指着星门时加上目的地的安全等级
+      const to = item.body.id === this.hovered ? this.gateLine(item.body.id) : undefined;
+      const text = to ? `${name} ${to.security}` : name;
       const wide = c.measureText(text).width;
       // 后面露出的图标占着右上角
       const right = item.x + item.size + 5 + Math.min(behind, 2) * 5;
@@ -897,7 +1514,11 @@ export class SystemMap {
       if (!box) continue;
       taken.push(box);
       this.written.push({ id: item.body.id, text, box });
-      this.text(text, box[0], item.y, active ? '#ffffff' : '#aebbd0', 'left');
+      this.text(name, box[0], item.y, active ? '#ffffff' : '#aebbd0', 'left');
+      if (to) {
+        const after = box[0] + c.measureText(`${name} `).width;
+        this.text(to.security, after, item.y, to.securityColor, 'left');
+      }
     }
   }
 
@@ -906,7 +1527,11 @@ export class SystemMap {
     this.models?.dispose();
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();
+    this.visibility?.disconnect();
+    this.motion?.removeEventListener?.('change', this.motionChanged);
+    this.glow?.canvas.remove();
     this.detach();
+    this.zooming.dispose();
     this.container.removeEventListener('keydown', this.keyDown);
     this.canvas.remove();
   }

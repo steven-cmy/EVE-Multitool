@@ -22,13 +22,15 @@ export const openLocationMenu = (request: LocationMenuRequest): void => {
   locationMenu.value = request;
 };
 
-/** 星系内地图里的对应实体（空间站，也可以是行星等天体）；玩家建筑不在地图里，只打开星系 */
+/** 星系里面的对应实体（空间站，也可以是行星等天体）；玩家建筑不在地图里，只打开星系 */
 export const placeRoute = ({ systemId, locationId }: Omit<PlaceRef, 'name'>) =>
   systemId
     ? {
-        name: 'system-map',
-        params: { id: systemId },
-        ...(locationId && !isStructureId(locationId) ? { query: { select: String(locationId) } } : {}),
+        name: 'map',
+        params: { inside: systemId },
+        ...(locationId && !isStructureId(locationId)
+          ? { query: { select: String(locationId) } }
+          : {}),
       }
     : undefined;
 

@@ -52,6 +52,8 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { startsAndGhosts } from './nodeMotion';
+import { brighten } from './lineLook';
+import { MapZoom } from './mapZoom';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { displaySecurity } from '@/shared/route/security';
@@ -130,6 +132,10 @@ export interface StarMapEvents {
   onTurn?: (degrees: number) => void;
   /** 画布上有按下动作 */
   onPress?: () => void;
+  /** 放大到头后还在继续放大：0 到 1，1 是该进去了；离开这一头时是 undefined */
+  onEdge?: (share: number | undefined) => void;
+  /** 快放大到头时，画面中间是哪个星系 */
+  onCentre?: (id: number | undefined) => void;
 }
 
 /** 超过这个「像素 / 光年」才出现星座名、星系名 */
@@ -137,6 +143,9 @@ const CONSTELLATION_ZOOM = 9;
 const SYSTEM_ZOOM = 16;
 /** 点星座名、移近一个星系时放大到多少；2D 里已经变成圆 */
 const CLOSE_ZOOM = { '2d': 110, '3d': 38 };
+/** 最近放大到多少：2D 是像素 / 光年，3D 是离焦点多少光年。再近也没有新东西 */
+const MAX_ZOOM = 200;
+const MIN_DISTANCE = 5;
 /** 变成圆以后画面里的星系少了，名称全写 */
 const MAX_LABELS = { dots: 180, discs: 500 };
 const LABEL_FONT: Record<LabelLevel, [style: string, height: number]> = {
@@ -179,7 +188,7 @@ const NONE_DISC = new Color('#8c8c8c');
 /** 从选中的部分通往外面的连线，比里面的暗多少 */
 const LEAVING_FADE = 0.4;
 /** 跨星座画短虚线，跨星域画长虚线（像素：线段、间隔） */
-const DASH: Record<LinkKind, [dash: number, gap: number] | undefined> = {
+export const DASH: Record<LinkKind, [dash: number, gap: number] | undefined> = {
   inside: undefined,
   constellation: [4, 3],
   region: [12, 5],
@@ -197,11 +206,15 @@ const LETTER_SPACING: Record<LabelLevel, number> = {
 const PICK_RADIUS = 14;
 const FOV = 45;
 const FLY_MS = 350;
+/** 远近已经到头，只移到正中间 */
+const CENTRE_MS = 200;
+/** 3D 里离焦点多少光年以内才算在中间 */
+const CENTRE_REACH = 3;
 /** 3D 刚打开时从哪边看过去：从上往下，稍微偏南 */
 const TILT = new Vector3(0, 0.94, 0.34);
 
-const ease = (start: number) => {
-  const t = Math.min(1, (performance.now() - start) / FLY_MS);
+const ease = (start: number, ms = FLY_MS) => {
+  const t = Math.min(1, (performance.now() - start) / ms);
   return t * t * (3 - 2 * t);
 };
 
@@ -419,11 +432,24 @@ export class StarMap {
   private width = 1;
   private height = 1;
   private observer: ResizeObserver;
-  private detach: () => void;
+  private detach!: () => void;
+  /** held：画面留着，不再画；paused：连画布也放掉 */
+  private halted?: 'held' | 'paused';
+  private centre?: number;
+  /** 触屏上按着的手指 */
+  private touches = new Map<number, { x: number; y: number }>();
+  private pinchBegins = false;
   private framed: MapPoint[] = [];
-  /** 3D 里焦点锁在某个星系上：滚轮朝它缩放，不跟着指针跑，直到平移或重新取景 */
+  /** 3D 里焦点锁在某个星系上：双指也朝它缩放，直到平移或重新取景 */
   private locked?: Vector3;
-  private flight?: { from: View; to: View; start: number };
+  private readonly zooming = new MapZoom({
+    room: () => this.room(),
+    apply: (amount) => this.zoomIn(amount),
+    wake: () => this.requestRender(),
+    still: () => !!this.motion?.matches,
+    edge: { side: 'nearer', on: (share) => this.events.onEdge?.(share) },
+  });
+  private flight?: { from: View; to: View; start: number; ms?: number };
   /** 刚换了数据，还没画过：视角直接到位，不用动画 */
   private fresh = true;
   /** 星系画在哪个点上 */
@@ -454,7 +480,39 @@ export class StarMap {
     canvas.style.touchAction = 'none';
     container.prepend(canvas, this.discs.canvas);
     this.look.ratio.value = this.renderer.getPixelRatio();
-    this.detach = attachMapPointer(canvas, {
+    this.attach();
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(container);
+    canvas.addEventListener('pointermove', this.hover);
+    canvas.addEventListener('pointerleave', this.unhover);
+    setDrawnText(this.renderer.domElement, this.textAt);
+    // 字体到了以后，按回退字体量过的宽度作废，圆里的数字也重画
+    void whenMapFontsReady(() => {
+      if (this.disposed) return;
+      this.widths.clear();
+      this.requestRender();
+    });
+    overlay.addEventListener('contextmenu', this.blockMenu);
+    // 名称盖在画布上，也在容器里：指针停在名称上时一样能缩放
+    container.addEventListener('wheel', this.wheel, { capture: true, passive: false });
+    container.addEventListener('pointerdown', this.pinch, { capture: true });
+    container.addEventListener('pointermove', this.spread, { capture: true });
+    container.addEventListener('pointerup', this.lift, { capture: true });
+    container.addEventListener('pointercancel', this.lift, { capture: true });
+    container.addEventListener('keydown', this.keyDown);
+    this.motion?.addEventListener?.('change', this.motionChanged);
+    if (typeof IntersectionObserver === 'function') {
+      this.visibility = new IntersectionObserver(([entry]) => {
+        this.onScreen = entry?.isIntersecting ?? true;
+        if (this.onScreen) this.requestRender();
+      });
+      this.visibility.observe(container);
+    }
+    this.resize();
+  }
+
+  private attach() {
+    this.detach = attachMapPointer(this.renderer.domElement, {
       press: () => {
         this.finishMoves();
         this.events.onPress?.();
@@ -468,31 +526,6 @@ export class StarMap {
       },
       menu: (x, y, page) => this.events.onMenu?.(this.pick(x, y), page),
     });
-    this.observer = new ResizeObserver(() => this.resize());
-    this.observer.observe(container);
-    canvas.addEventListener('pointermove', this.hover);
-    canvas.addEventListener('pointerleave', this.unhover);
-    setDrawnText(this.renderer.domElement, this.textAt);
-    // 字体到了以后，按回退字体量过的宽度作废，圆里的数字也重画
-    void whenMapFontsReady(() => {
-      if (this.disposed) return;
-      this.widths.clear();
-      this.requestRender();
-    });
-    overlay.addEventListener('contextmenu', this.blockMenu);
-    overlay.addEventListener('wheel', this.passWheel, { passive: false });
-    container.addEventListener('wheel', this.turnWheel, { capture: true, passive: true });
-    container.addEventListener('pointerdown', this.pinch, { capture: true });
-    container.addEventListener('keydown', this.keyDown);
-    this.motion?.addEventListener?.('change', this.motionChanged);
-    if (typeof IntersectionObserver === 'function') {
-      this.visibility = new IntersectionObserver(([entry]) => {
-        this.onScreen = entry?.isIntersecting ?? true;
-        if (this.onScreen) this.requestRender();
-      });
-      this.visibility.observe(container);
-    }
-    this.resize();
   }
 
   private get camera() {
@@ -530,44 +563,95 @@ export class StarMap {
     this.requestRender();
   };
   private blockMenu = (event: Event) => event.preventDefault();
-  /** 指针停在名称上时，滚轮也能缩放 */
-  private passWheel = (event: WheelEvent) => {
+  /** 自己缩放，不交给 OrbitControls */
+  private wheel = (event: WheelEvent) => {
     event.preventDefault();
-    this.renderer.domElement.dispatchEvent(new WheelEvent(event.type, event));
-  };
-  /** 和游戏里一样，向下滚是放大；触控板的双指缩放带 ctrlKey，方向照旧 */
-  private turnWheel = (event: WheelEvent) => {
+    event.stopPropagation();
+    if (!this.controls) return;
     this.finishMoves();
-    if (this.controls) this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
+    this.zooming.wheel(event);
   };
-  /** 触屏双指缩放和按住中键拖动用平常的方向 */
-  private pinch = () => {
-    if (this.controls) this.controls.zoomSpeed = 1;
+  /** 只有触屏双指缩放跟着手指，其他都朝画面中心 */
+  private pinch = (event: PointerEvent) => {
+    this.zooming.stop();
+    this.zooming.release();
+    if (event.pointerType === 'touch') {
+      this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      this.pinchBegins = this.touches.size === 2;
+    }
+    if (this.controls) {
+      this.controls.zoomToCursor = event.pointerType === 'touch' && !this.locked;
+    }
   };
+  /** 双指缩放由 OrbitControls 处理，这里只量张开了多少，看有没有到头后继续放大 */
+  private spread = (event: PointerEvent) => {
+    const before = this.touches.get(event.pointerId);
+    if (!before) return;
+    const now = { x: event.clientX, y: event.clientY };
+    const other = [...this.touches].find(([id]) => id !== event.pointerId)?.[1];
+    this.touches.set(event.pointerId, now);
+    if (!other || this.touches.size !== 2) return;
+    const was = Math.hypot(before.x - other.x, before.y - other.y);
+    const is = Math.hypot(now.x - other.x, now.y - other.y);
+    if (!was || !is) return;
+    this.zooming.pinch(Math.log(is / was), this.pinchBegins);
+    this.pinchBegins = false;
+  };
+  private lift = (event: PointerEvent) => void this.touches.delete(event.pointerId);
+  /** 离两头各还有多远（对数） */
+  private room() {
+    const { controls, ortho } = this;
+    if (!controls) return { nearer: 0, farther: 0 };
+    if (this.mode === '2d') {
+      return {
+        nearer: Math.log(controls.maxZoom / ortho.zoom),
+        farther: Math.log(ortho.zoom / controls.minZoom),
+      };
+    }
+    const distance = this.perspective.position.distanceTo(controls.target);
+    return {
+      nearer: Math.log(distance / controls.minDistance),
+      farther: Math.log(controls.maxDistance / distance),
+    };
+  }
+  /** 朝焦点靠近；负数是远离 */
+  private zoomIn(amount: number) {
+    const { controls, ortho, camera } = this;
+    if (!controls) return;
+    if (this.mode === '2d') {
+      ortho.zoom = Math.min(
+        Math.max(ortho.zoom * Math.exp(amount), controls.minZoom),
+        controls.maxZoom,
+      );
+      ortho.updateProjectionMatrix();
+    } else {
+      const offset = camera.position.clone().sub(controls.target);
+      offset.setLength(Math.max(controls.minDistance, offset.length() * Math.exp(-amount)));
+      camera.position.copy(controls.target).add(offset);
+    }
+    controls.update();
+    this.requestRender();
+  }
   private keyDown = (event: KeyboardEvent) => {
     const { controls } = this;
     const key = controls && mapKey(event);
     if (!key) return;
     event.preventDefault();
     this.finishMoves();
-    const { camera, ortho } = this;
+    if ('zoom' in key) return this.zooming.key(key.zoom, event.repeat);
+    this.zooming.stop();
+    this.zooming.release();
+    const { camera } = this;
     const offset = camera.position.clone().sub(controls.target);
-    if ('move' in key) {
-      const [x, y] = key.move;
-      if (this.mode === '3d') {
-        const at = new Spherical().setFromVector3(offset);
-        at.theta -= x * KEY_TURN * 0.006;
-        at.phi -= y * KEY_TURN * 0.006;
-        offset.setFromSpherical(at.makeSafe());
-      } else {
-        const step = KEY_PAN / this.pixelsPerLightYear();
-        controls.target.add(new Vector3(x * step, -y * step, 0));
-      }
-    } else if (this.mode === '3d') {
-      offset.setLength(Math.max(controls.minDistance, offset.length() * key.zoom));
+    const [x, y] = key.move;
+    if (this.mode === '3d') {
+      const at = new Spherical().setFromVector3(offset);
+      at.theta -= x * KEY_TURN * 0.006;
+      at.phi -= y * KEY_TURN * 0.006;
+      offset.setFromSpherical(at.makeSafe());
     } else {
-      ortho.zoom = Math.min(Math.max(ortho.zoom / key.zoom, controls.minZoom), controls.maxZoom);
-      ortho.updateProjectionMatrix();
+      const step = KEY_PAN / this.pixelsPerLightYear();
+      controls.target.add(new Vector3(x * step, -y * step, 0));
     }
     camera.position.copy(controls.target).add(offset);
     controls.update();
@@ -605,6 +689,7 @@ export class StarMap {
   }
 
   resize() {
+    if (this.halted) return;
     this.width = Math.max(1, this.container.clientWidth);
     this.height = Math.max(1, this.container.clientHeight);
     this.renderer.setSize(this.width, this.height);
@@ -1058,16 +1143,15 @@ export class StarMap {
     const { camera } = this;
     camera.up.set(0, 1, 0);
     const controls = new OrbitControls(camera, this.renderer.domElement);
-    controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
     if (this.mode === '2d') {
       controls.enableRotate = false;
       controls.mouseButtons = { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
       controls.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN };
       controls.minZoom = zoom * 0.5;
-      controls.maxZoom = 400;
+      controls.maxZoom = MAX_ZOOM;
     } else {
-      controls.minDistance = 2;
+      controls.minDistance = MIN_DISTANCE;
     }
     controls.addEventListener('change', () => {
       // 平移离开了锁定的星系（滚轮和旋转不会移动焦点）
@@ -1085,7 +1169,6 @@ export class StarMap {
 
   private lock(target: Vector3 | undefined) {
     this.locked = this.mode === '3d' ? target : undefined;
-    if (this.controls) this.controls.zoomToCursor = !this.locked;
   }
 
   /** 3D：把焦点移到某个星系上，角度和远近不变 */
@@ -1102,16 +1185,18 @@ export class StarMap {
   }
 
   /** 视角移过去；刚换数据或系统设置了减少动态效果时直接到位 */
-  private fly(to: View) {
+  private fly(to: View, ms = FLY_MS) {
     const { controls } = this;
     if (!controls) return;
+    this.zooming.stop();
+    this.zooming.release();
     const from: View = {
       target: controls.target.clone(),
       offset: this.camera.position.clone().sub(controls.target),
       zoom: this.ortho.zoom,
     };
     const still = this.fresh || this.motion?.matches;
-    this.flight = { from, to, start: still ? -Infinity : performance.now() };
+    this.flight = { from, to, start: still ? -Infinity : performance.now(), ms };
     if (still) this.stepFlight();
     this.requestRender();
   }
@@ -1120,7 +1205,7 @@ export class StarMap {
     const { flight, controls } = this;
     if (!flight || !controls) return;
     const { from, to } = flight;
-    const t = ease(flight.start);
+    const t = ease(flight.start, flight.ms);
     const target = from.target.clone().lerp(to.target, t);
     const offset = to.offset.clone();
     if (t < 1) {
@@ -1163,6 +1248,141 @@ export class StarMap {
     this.flight = { from: to, to, start: -Infinity };
     this.stepFlight();
     this.requestRender();
+  }
+
+  // ---------- 进出星系 ----------
+
+  /** 画面中间的星系；没有，或者中间是合并后的点时是 undefined */
+  centred(): number | undefined {
+    const { controls, locked } = this;
+    if (!controls) return undefined;
+    if (locked) {
+      for (const { id, x, y, z } of this.places.values())
+        if (locked.x === x && locked.y === y && locked.z === z) return id;
+    }
+    const reach = Math.min(this.width, this.height) / 4;
+    const v = new Vector3();
+    let best: MapPoint | undefined;
+    let least = Infinity;
+    for (const point of this.points) {
+      if (!this.project(point, v)) continue;
+      const gap = Math.hypot(v.x - this.width / 2, v.y - this.height / 2);
+      if (gap > reach) continue;
+      const far =
+        this.mode === '3d' ? controls.target.distanceTo(v.set(point.x, point.y, point.z)) : 0;
+      if (far > CENTRE_REACH) continue;
+      const score = this.mode === '3d' ? far : gap;
+      if (score >= least) continue;
+      least = score;
+      best = point;
+    }
+    return best?.group ? undefined : best?.id;
+  }
+
+  private watchCentre() {
+    const id = this.zooming.gap <= Math.LN2 ? this.centred() : undefined;
+    if (id === this.centre) return;
+    this.centre = id;
+    this.events.onCentre?.(id);
+  }
+
+  /** 3D 里从哪个方向看；和星系里面的相机同一种写法 */
+  get angle(): { yaw: number; pitch: number } | undefined {
+    if (this.mode !== '3d' || !this.controls) return undefined;
+    return {
+      yaw: this.controls.getAzimuthalAngle(),
+      pitch: Math.PI / 2 - this.controls.getPolarAngle(),
+    };
+  }
+
+  /** 把一个星系移到正中间，放大到头。返回要多久（毫秒）；图上没有它时是 undefined */
+  approach(id: number): number | undefined {
+    const { controls } = this;
+    const point = this.places.get(id);
+    if (!point || !controls) return undefined;
+    this.finishMoves();
+    const target = new Vector3(point.x, point.y, point.z);
+    const near = this.room().nearer;
+    const off = target.distanceTo(controls.target) * this.pixelsPerLightYear();
+    this.lock(target);
+    if (near < 0.001 && off <= 2) return 0;
+    const ms = near < 0.01 ? CENTRE_MS : FLY_MS;
+    const offset = this.camera.position.clone().sub(controls.target);
+    if (this.mode === '3d') offset.setLength(MIN_DISTANCE);
+    this.fly({ target, offset, zoom: MAX_ZOOM }, ms);
+    return this.flight ? ms : 0;
+  }
+
+  /** 直接摆成刚从这个星系出来的样子：它在正中间，远近在头上。图上没有它时返回 false，视角不变 */
+  place(id: number, angle?: { yaw: number; pitch: number }): boolean {
+    const { controls } = this;
+    const point = this.places.get(id);
+    if (!point || !controls) return false;
+    const offset = this.camera.position.clone().sub(controls.target);
+    if (this.mode === '3d') {
+      if (angle) {
+        offset.setFromSpherical(
+          new Spherical(MIN_DISTANCE, Math.PI / 2 - angle.pitch, angle.yaw).makeSafe(),
+        );
+      } else offset.setLength(MIN_DISTANCE);
+    }
+    this.finishMoves();
+    this.setView({
+      target: new Vector3(point.x, point.y, point.z),
+      offset,
+      zoom: MAX_ZOOM,
+      locked: this.mode === '3d',
+    });
+    return true;
+  }
+
+  /** 画好现在的样子，之后不再重画：过渡时只用样式放大 */
+  hold() {
+    this.stale = true;
+    this.render();
+    this.halted = 'held';
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  /** 不再重画，也放掉画布占的显存；要求重画的都等恢复以后 */
+  pause() {
+    this.halted = 'paused';
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.zooming.stop();
+    this.renderer.setDrawingBufferSize(1, 1, 1);
+    this.discs.resize(1, 1, 1);
+  }
+
+  /** 恢复，马上画一帧 */
+  resume() {
+    if (!this.halted) return;
+    this.halted = undefined;
+    // 切走时还按着的手指、按键不会再收到松开
+    this.touches.clear();
+    this.detach();
+    this.attach();
+    this.renewControls();
+    this.zooming.stop();
+    this.zooming.release();
+    this.renderer.setPixelRatio(this.look.ratio.value);
+    this.resize();
+    this.stale = true;
+    this.render();
+  }
+
+  private renewControls() {
+    const { controls } = this;
+    if (!controls) return;
+    const { minZoom, maxZoom, target } = controls;
+    controls.dispose();
+    this.makeControls(this.ortho.zoom);
+    const next = this.controls!;
+    next.minZoom = minZoom;
+    next.maxZoom = maxZoom;
+    next.target.copy(target);
+    next.update();
   }
 
   /** 现在的远近，换 2D / 3D 后用来保持一样大 */
@@ -1506,7 +1726,7 @@ export class StarMap {
     this.pulse = {
       line,
       path,
-      colors: tints.map((c) => [c, c.clone().lerp(new Color('#ffffff'), 0.75)]),
+      colors: tints.map((c) => [c, brighten(c)]),
     };
   }
 
@@ -1781,27 +2001,33 @@ export class StarMap {
   }
 
   private schedule() {
-    if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.fresh = false;
-      this.stepFlight();
-      const shifting = this.stepMotion();
-      const moving = this.stepPulse() || shifting;
-      this.camera.updateMatrixWorld();
-      this.scaleDashes();
-      this.applyStage();
-      if (this.stale || shifting) this.drawDiscs();
-      this.renderer.render(this.scene, this.camera);
-      if (this.stale) {
-        this.stale = false;
-        this.drawLabels();
-        const turn = this.mode === '3d' ? (this.controls?.getAzimuthalAngle() ?? 0) : 0;
-        this.events.onTurn?.(Math.round((turn * 180) / Math.PI));
-      }
-      if (moving) this.schedule();
-    });
+    if (this.frame || this.halted || this.disposed) return;
+    this.frame = requestAnimationFrame(this.render);
   }
+
+  private render = () => {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.fresh = false;
+    this.stepFlight();
+    this.zooming.step();
+    this.zooming.check();
+    const shifting = this.stepMotion();
+    const moving = this.stepPulse() || shifting;
+    this.camera.updateMatrixWorld();
+    this.scaleDashes();
+    this.applyStage();
+    if (this.stale || shifting) this.drawDiscs();
+    this.renderer.render(this.scene, this.camera);
+    if (this.stale) {
+      this.stale = false;
+      this.drawLabels();
+      const turn = this.mode === '3d' ? (this.controls?.getAzimuthalAngle() ?? 0) : 0;
+      this.events.onTurn?.(Math.round((turn * 180) / Math.PI));
+      this.watchCentre();
+    }
+    if (moving) this.schedule();
+  };
 
   private clearObject(object: Points | LineSegments | LineSegments2 | Mesh | undefined) {
     if (!object) return;
@@ -1838,8 +2064,8 @@ export class StarMap {
     this.visibility?.disconnect();
     this.motion?.removeEventListener?.('change', this.motionChanged);
     this.overlay.removeEventListener('contextmenu', this.blockMenu);
-    this.overlay.removeEventListener('wheel', this.passWheel);
-    this.container.removeEventListener('wheel', this.turnWheel, { capture: true });
+    this.container.removeEventListener('wheel', this.wheel, { capture: true });
+    this.zooming.dispose();
     this.container.removeEventListener('keydown', this.keyDown);
     this.container.removeEventListener('pointerdown', this.pinch, { capture: true });
     this.detach();

@@ -73,6 +73,7 @@ import type { Rig, RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
 import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
+import { isNotch } from '@/shared/orbit/zoom';
 import { Stage } from './stage';
 import { nebulaRoom, studio } from './studio';
 import { cubeLookup, makeTexture, missingExtension, textureLookup } from './textures';
@@ -217,7 +218,7 @@ export class ModelScene {
   private lamps!: Lamps;
   private sky!: Mesh;
   private readonly backdrop?: Backdrop;
-  /** 点选的位置。锁定时滚轮往这里缩放，平移后解除 */
+  /** 点选的位置。锁定时双指往这里缩放，平移后解除 */
   private locked?: Vector3;
   private readonly spin = new Spin();
   private readonly glide = new Glide();
@@ -954,7 +955,6 @@ export class ModelScene {
 
   private lock(point: Vector3 | undefined): void {
     this.locked = point?.clone();
-    this.controls.zoomToCursor = !point && !this.settings.fixed;
   }
 
   private endFlash(): void {
@@ -967,8 +967,9 @@ export class ModelScene {
     this.turn = undefined;
     if (this.wheel?.sending) return;
     this.controls.zoomSpeed = event.ctrlKey ? 1 : -1;
-    // 双指缩放本来就是连续的
-    if (this.still || event.ctrlKey) return;
+    this.controls.zoomToCursor = false;
+    // 触控板本来就是连续的
+    if (this.still || event.ctrlKey || !isNotch(event)) return;
     event.preventDefault();
     event.stopPropagation();
     this.wheel = { event, sending: false };
@@ -1007,8 +1008,10 @@ export class ModelScene {
     }
   }
 
-  /** 按下时停住惯性。触屏双指缩放和按住中键拖动用平常的方向 */
-  private readonly pinch = (): void => {
+  /** 按下时停住惯性。触屏双指缩放和按住中键拖动用平常的方向；只有双指缩放跟着手指 */
+  private readonly pinch = (event: PointerEvent): void => {
+    this.controls.zoomToCursor =
+      event.pointerType === 'touch' && !this.locked && !this.settings.fixed;
     this.glide.stop();
     this.spin.hold(this.angles(), performance.now());
     this.controls.zoomSpeed = 1;

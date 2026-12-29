@@ -13,13 +13,5 @@ export default defineModule({
       title: 'map.title',
       card: { title: 'home.cards.map.title', desc: 'home.cards.map.desc' },
     },
-    {
-      route: 'system-map',
-      order: 131,
-      icon: 'solar_system',
-      group: 'navigation',
-      title: 'map.local.title',
-      card: { title: 'home.cards.systemMap.title', desc: 'home.cards.systemMap.desc' },
-    },
   ],
 });

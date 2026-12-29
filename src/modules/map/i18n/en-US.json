@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Solar system map",
-      "pick": "Click something on the map, or pick it from the list.",
       "kind": {
         "star": "Star",
         "effect": "System effect",
@@ -458,7 +457,9 @@
         "selected": "Selected",
         "list": "Objects"
       },
-      "noInfo": "No statistics are available for this system."
+      "noInfo": "No statistics are available for this system.",
+      "moons": "Moons of {name} ({count})",
+      "lineColors": "Star map colours for gate lines"
     },
     "planets": {
       "title": "Planets",
@@ -757,6 +758,12 @@
       "placesLabel": "Player structures you can dock at",
       "mine": "Read character data to show “{kind}” on the map.",
       "mineAny": "Show character locations, assets, orders, industry jobs, colonies, clones and contracts on the map."
+    },
+    "cross": {
+      "enter": "Keep zooming in to enter {name}",
+      "leave": "Keep zooming out to return to the star map",
+      "hintStar": "At the closest zoom, pause, then keep zooming in to enter the system in the centre.",
+      "hintLocal": "At the widest zoom, pause, then keep zooming out to return to the star map. Lines run from each stargate towards its destination: point at one to see the name, click to go there. On a touchscreen, tap the line, then the name."
     }
   }
 }

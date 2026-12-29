@@ -111,3 +111,67 @@ export async function mockEntityNames(page: Page) {
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
   });
 }
+
+/** 星图：Jita 和 Perimeter 两个星系，中间一道星门 */
+export async function mockMap(page: Page) {
+  const index = { release: 'fixture', generatedAt: STAMP };
+  const files: Record<string, object> = {
+    'systems-search.json': {
+      systems: [
+        [30000142, 'Jita', '吉他', 10000002, 0.9, {}],
+        [30000144, 'Perimeter', '皮尔米特', 10000002, 0.9, {}],
+      ],
+    },
+    'system-positions.json': {
+      positions: [
+        [30000142, -13642, 6422, 12417],
+        [30000144, -15143, 6862, 11012],
+      ],
+    },
+    'system-positions-2d.json': {
+      positions: [
+        [30000142, -4560, 18893],
+        [30000144, -5212, 18458],
+      ],
+    },
+    'gates.json': { edges: [[30000142, 30000144]] },
+    'map-universe.json': {
+      systems: [
+        [30000142, 20000020, 500001],
+        [30000144, 20000020, 500001],
+      ],
+      constellations: [[20000020, 10000002, { en: 'Kimotoro' }]],
+      regions: [[10000002, { en: 'The Forge' }]],
+      factions: [],
+      jumpShips: [],
+      jumpRangeBonus: 0,
+    },
+  };
+  for (const [name, content] of Object.entries(files)) {
+    await page.route(`**/sde/${name}`, (route) => json(route, { ...index, ...content }));
+  }
+  const records: Record<string, object> = {
+    'mapSolarSystems/30000142': {
+      solarSystemID: 30000142,
+      name: { en: 'Jita' },
+      regionID: 10000002,
+      constellationID: 20000020,
+      securityStatus: 0.9,
+      starID: 40009076,
+      stargateIDs: [50001248],
+    },
+    'mapSolarSystems/30000144': { solarSystemID: 30000144, name: { en: 'Perimeter' }, regionID: 10000002 },
+    'mapStars/40009076': { starID: 40009076, typeID: 3796, radius: 1e8, statistics: { temperature: 5800 } },
+    'mapStargates/50001248': {
+      stargateID: 50001248,
+      typeID: 29624,
+      position: { x: 5e11, y: 0, z: -5e11 },
+      destination: { solarSystemID: 30000144, stargateID: 50001249 },
+    },
+  };
+  await page.route('https://sde.evetech.net/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const found = Object.entries(records).find(([key]) => path.endsWith(`/${key}.json`));
+    return found ? json(route, found[1]) : route.fallback();
+  });
+}

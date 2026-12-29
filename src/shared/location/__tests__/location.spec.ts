@@ -16,7 +16,7 @@ const router = createRouter({
   history: createMemoryHistory(),
   routes: [
     { path: '/', component: page },
-    { path: '/map/system/:id', name: 'system-map', component: page },
+    { path: '/map/:inside(\\d+)?', name: 'map', component: page },
     { path: '/intel/:id', name: 'intel', component: page },
     { path: '/intel/corporation/:id', name: 'intel-corporation', component: page },
   ],
@@ -34,8 +34,8 @@ describe('地点', () => {
       select: String(STATION),
     });
     expect(placeRoute({ systemId: JITA, locationId: STRUCTURE })).toEqual({
-      name: 'system-map',
-      params: { id: JITA },
+      name: 'map',
+      params: { inside: JITA },
     });
     expect(placeRoute({ locationId: STRUCTURE })).toBeUndefined();
   });
@@ -61,7 +61,7 @@ describe('地点', () => {
       props: { name: 'Jita 4-4', systemId: JITA, locationId: STATION },
       global,
     });
-    expect(link.attributes('href')).toBe(`/map/system/${JITA}?select=${STATION}`);
+    expect(link.attributes('href')).toBe(`/map/${JITA}?select=${STATION}`);
     await link.trigger('contextmenu', { clientX: 5, clientY: 6 });
     expect(locationMenu.value).toEqual({
       name: 'Jita 4-4',
@@ -75,10 +75,17 @@ describe('地点', () => {
 
 describe('EntityLink', () => {
   it('玩家和军团链接到情报，势力只显示名字，没查到名字显示 ID', () => {
-    const link = mount(EntityLink, { props: { kind: 'corporation', id: 98000001, name: 'Corp' }, global });
+    const link = mount(EntityLink, {
+      props: { kind: 'corporation', id: 98000001, name: 'Corp' },
+      global,
+    });
     expect(link.attributes('href')).toBe('/intel/corporation/98000001');
     expect(link.text()).toBe('Corp');
     expect(mount(EntityLink, { props: { kind: 'character', id: 9 }, global }).text()).toBe('9');
-    expect(mount(EntityLink, { props: { kind: 'faction', id: 9, name: 'F' }, global }).find('a').exists()).toBe(false);
+    expect(
+      mount(EntityLink, { props: { kind: 'faction', id: 9, name: 'F' }, global })
+        .find('a')
+        .exists(),
+    ).toBe(false);
   });
 });
