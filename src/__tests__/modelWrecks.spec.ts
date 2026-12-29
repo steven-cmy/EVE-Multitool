@@ -500,6 +500,7 @@ describe('材质', () => {
       ).defines;
     expect(made('Infested_Damage_01')).toHaveProperty('HOLE');
     expect(made('Infested_Damage_01')).toHaveProperty('INFESTED');
+    expect(made('Infested_Hole_04')).toHaveProperty('INFESTED');
     expect(made('Damage_01')).toHaveProperty('HOLE');
     expect(made('Damage_01')).not.toHaveProperty('INFESTED');
   });

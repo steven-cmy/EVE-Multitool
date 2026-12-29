@@ -528,7 +528,7 @@ const HOLE_WALL = 0.06;
 const HOLE_WALL_COLOR = 'vec3(0.03, 0.028, 0.026)';
 const HOLE_SCORCH = 0.35;
 /** 自由无人机涂装的破洞：洞口的余烬、断口里的余烬、洞里被映红的墙和灯各多亮；照游戏截图调的 */
-const INFESTED = /^Infested_Damage_/;
+const INFESTED = /^Infested_(Damage|Hole)_/;
 const INFESTED_EMBER = '6.0';
 const INFESTED_WALL_EMBER = '4.0';
 const INFESTED_DECK = '1.0';
@@ -592,8 +592,9 @@ if (outsideBox()) discard;
 vec2 at = boxUv();
 vec4 hole = texture2D(tHole, at);
 vec4 scorch = texture2D(tAlpha, at);
-float cut = smoothstep(0.35, 0.65, hole.a);
-vec3 ember = pow(hole.rgb, vec3(2.2)) * uGlow;
+// 洞只在透明贴图里有；有的涂装洞形贴图是全白的，形状只画在透明贴图里
+float cut = smoothstep(0.35, 0.65, hole.a) * scorch.a;
+vec3 ember = pow(hole.rgb, vec3(2.2)) * uGlow * scorch.a;
 #ifdef INFESTED
 ember *= ${INFESTED_EMBER};
 #endif
