@@ -16,6 +16,7 @@ import {
   generateAndSwitch,
   generatorVersion,
   healthy,
+  packModels,
   readStatus,
   runForever,
   runGenerator,
@@ -281,6 +282,23 @@ test('常驻：冷启动一次，之后每天在设定的时间', async () => {
   // 冷启动 1 次；到点 2 次，每次 release 没变，各等 6 轮再查，每轮查一次
   assert.ok(latestCalls >= 3);
   assert.equal(clock.sleeps[0], 75 * 60 * 1000, '第一次等到当天 11:15');
+});
+
+test('每轮检查完打包一次地图模型；失败只记日志，不影响索引的状态', async () => {
+  const volume = tmp();
+  const logs = [];
+  const dirs = [];
+  const { ctx } = makeCtx(volume, { log: (line) => logs.push(line) });
+  const pack = async ({ outDir }) => {
+    assert.ok(fs.existsSync(currentDir(volume)), '索引先切换好');
+    dirs.push(path.relative(volume, outDir));
+    throw new Error('exited with 1');
+  };
+  await runForever({ ...ctx, pack }, 11 * 60 + 15, 2);
+  assert.deepEqual(dirs, ['models', 'models', 'models'], '冷启动一次，两天各一次');
+  assert.ok(logs.includes('map models failed: exited with 1'));
+  assert.equal(readStatus(volume).lastError, null);
+  await packModels(ctx);
 });
 
 test('健康检查看上次成功检查，36 小时内才算健康', async () => {

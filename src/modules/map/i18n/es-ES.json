@@ -459,7 +459,28 @@
       },
       "noInfo": "No hay estadísticas de este sistema.",
       "moons": "Lunas de {name} ({count})",
-      "lineColors": "Líneas con los colores del mapa estelar"
+      "lineColors": "Líneas con los colores del mapa estelar",
+      "quality": {
+        "title": "Calidad",
+        "low": "Baja",
+        "medium": "Media",
+        "high": "Alta",
+        "custom": "Personalizada",
+        "items": "Ajustar cada opción",
+        "detail": "Modelos",
+        "detailMid": "Medio",
+        "detailHigh": "Fino",
+        "textures": "Texturas",
+        "small": "Pequeñas",
+        "middle": "Medianas",
+        "large": "Grandes",
+        "lights": "Luces",
+        "particles": "Haces y tráfico de naves",
+        "motion": "Animación",
+        "boards": "Paneles y carteles",
+        "extras": "Resplandor y neblina",
+        "slow": "El dibujo iba lento en este dispositivo, así que la calidad pasó a Baja. Si eliges un nivel, no volverá a cambiar sola."
+      }
     },
     "planets": {
       "title": "Planetas",

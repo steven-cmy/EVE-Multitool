@@ -3,7 +3,7 @@
  *
  * 和后端的 models 模块（server/crates/mod-models）一样，开发时不用另外起后端：
  * - `/__model/folder?path=res:/…`：一个目录里有哪些文件、从哪里下载
- * - `/__model/files/<下载路径>.bin`：转发 CCP 资源服务器上的文件，贴图加 `?max=1024` 或 `2048` 只要不超过这么大的几级
+ * - `/__model/files/<下载路径>.bin`：转发 CCP 资源服务器上的文件，贴图加 `?max=`（256、512、1024 或 2048）只要不超过这么大的几级
  *
  * 哪些物品有模型、用哪几份配方见 scripts/modelLists.mjs，和别的 SDE 索引一起生成。
  */

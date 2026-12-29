@@ -1,5 +1,9 @@
 import type { Chosen } from '../../src/modules/items/ui/preview/decoder';
-import type { ModelSource } from '../../src/modules/items/ui/preview/modelApi';
+import type {
+  EffectState,
+  ModelRecipe,
+  ModelSource,
+} from '../../src/modules/items/ui/preview/modelApi';
 
 type Source = Record<string, unknown>;
 
@@ -40,5 +44,15 @@ export function createAssembler(tools: {
     ship: ModelSource,
     chosen?: Chosen,
   ): Promise<{ json: object; data: Uint8Array }>;
+  /** 不解码模型：配方，和指定的几棵特效树在平时的样子 */
+  outline(
+    model: ModelSource,
+    chosen?: Chosen,
+  ): Promise<{
+    recipe: ModelRecipe;
+    hull: Source;
+    trees: { path: string; tree: Source }[];
+    stillOf(trees: { path: string; tree: Source }[]): Promise<EffectState>;
+  }>;
   defaultParts(model: ModelSource): Promise<number[]>;
 };

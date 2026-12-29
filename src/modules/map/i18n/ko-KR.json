@@ -459,7 +459,28 @@
       },
       "noInfo": "이 항성계의 통계가 없습니다.",
       "moons": "{name}의 위성 ({count})",
-      "lineColors": "연결선에 성계 지도 색상 사용"
+      "lineColors": "연결선에 성계 지도 색상 사용",
+      "quality": {
+        "title": "화질",
+        "low": "낮음",
+        "medium": "중간",
+        "high": "높음",
+        "custom": "사용자 지정",
+        "items": "항목별 조정",
+        "detail": "모델",
+        "detailMid": "중간",
+        "detailHigh": "정밀",
+        "textures": "텍스처",
+        "small": "작게",
+        "middle": "중간",
+        "large": "크게",
+        "lights": "조명",
+        "particles": "빔과 함선 통행",
+        "motion": "애니메이션",
+        "boards": "안내판과 포스터",
+        "extras": "블룸과 안개",
+        "slow": "이 기기에서 그리기가 느려 화질을 '낮음'으로 바꿨습니다. 직접 고르면 다시 자동으로 바뀌지 않습니다."
+      }
     },
     "planets": {
       "title": "행성",

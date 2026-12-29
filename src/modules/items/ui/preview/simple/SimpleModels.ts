@@ -1,28 +1,59 @@
 /**
- * 把客户端里的低精度模型和天体画到别的画布上，星系内地图用。模型在 `preload` 或第一次要画的时候下载；
+ * 把模型和天体画到别的画布上，星系内地图用。有打包好的数据时先用小的，靠近了换清楚的；
+ * 没有时用客户端里的低精度模型。模型在 `preload` 或第一次要画的时候下载；
  * 没下载完、没有或者读不了时 `draw` 返回 false，由调用的一方画图标。
  */
 import {
+  ACESFilmicToneMapping,
   BufferAttribute,
   BufferGeometry,
+  DataTexture,
   Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   type Material,
-  Matrix4,
   Mesh,
-  OrthographicCamera,
-  Quaternion,
+  PerspectiveCamera,
   Scene,
-  type Texture,
+  Texture,
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { getSdeRecord } from '@/core/sde/queries';
+import type { LightsHead, ParticlesHead } from '../../../../../../scripts/map-models/alive.mjs';
+import type { BoardsHead } from '../../../../../../scripts/map-models/boards.mjs';
+import type {
+  MapPackIndex,
+  MeshHead,
+  MotionHead,
+} from '../../../../../../scripts/map-models/build.mjs';
+import type { Ball } from '../../../../../../scripts/model-preview/balls.mjs';
 import { decode } from '../decoder';
 import { loadTexture, type ModelRecipe } from '../modelApi';
 import { makeTexture, missingExtension } from '../textures';
+import { type AlivePart, lightsPart, particlesPart, partTextures } from './AliveParts';
+import { Bloom } from './Bloom';
+import { Boards } from './Boards';
+import { ballTextures, fullBall, graphicOf, keyOf } from './files';
+import { areaGeometry, hullMesh, type HullShape, hullShape, type Motion } from './hullMesh';
+import { loadPackBytes, loadPackFile } from './pack';
+import {
+  ballTextureSize,
+  ALIVE_FROM,
+  BALL_TEXTURE,
+  EFFECT_TEXTURE,
+  MOST_TEXTURE,
+  FIRST_TEXTURE,
+  type ModelQuality,
+  PICTURE_TEXTURE,
+  STILL_AT,
+  type Wanted,
+  wantedFor,
+} from './quality';
 import { ballColor, ballGeometry, hullColor, type SimpleArea } from './simpleMaterials';
+import { type Basket, Shelf, Slot } from './slots';
+import { type Framed, placeCamera, regionOf, type SimplePose, turned } from './view';
 
-export type { SimpleArea };
+export type { SimpleArea, SimplePose };
 
 type Vec3 = readonly [number, number, number];
 
@@ -36,38 +67,73 @@ export interface SimplePart {
   rotation?: readonly [number, number, number, number];
 }
 
-export interface SimpleItem {
+export interface SimpleItem extends Framed {
   parts: readonly SimplePart[];
-  /** 中心在画面里的位置和半径，像素 */
-  x: number;
-  y: number;
-  radius: number;
-  /** 半径在模型里是多长 */
-  extent: number;
   /** 光从哪边来 */
   light: Vec3;
+  /** 直射光剩下几成 */
+  sun: number;
+  /** 画面里最大的那两个，可以有灯光、粒子和动画 */
+  alive?: boolean;
+  /** 哪个实体；海报从第几张开始看它 */
+  id?: number;
+  /** 从正上方看，牌子只剩一条线 */
+  flat?: boolean;
+  /** 星门牌子的 `usage` → 图：客户端贴图的路径、图片的网址，或打包好的图标的名字 */
+  signs?: Readonly<Record<number, string>>;
+  /** 不放宣传海报 */
+  noPosters?: boolean;
 }
 
-export interface SimplePose {
-  right: Vec3;
-  up: Vec3;
-  /** 朝向观察者 */
-  toward: Vec3;
+/** 地图的画面大小和焦距 */
+export interface SimpleView {
+  width: number;
+  height: number;
+  focal: number;
 }
 
 export interface SimpleRecipe {
   areas: SimpleArea[];
   geometry: ModelRecipe['geometry'];
 }
-interface Model {
+
+/** 能画的一份：几何、材质和骨骼 */
+interface Body {
   geometry: BufferGeometry;
   materials: Material[];
+  rest?: MeshHead['rig'];
+  /** 打包好的读不了，用的是低精度的；不再换更清楚的 */
+  fallback?: boolean;
 }
 
-/** 画的范围比半径大多少：有的模型伸出去一截 */
-const MARGIN = 1.35;
-/** 贴图最多用多大的 */
+/** 靠近才有的几部分；名字和画质的设置相同 */
+const PARTS = ['lights', 'particles', 'extras'] as const;
+type PartName = (typeof PARTS)[number];
+/** 光雾和光片也算灯光 */
+const allowed = (quality: ModelQuality, name: PartName): boolean =>
+  quality[name] && (name !== 'extras' || quality.lights);
+
+/** 一种模型 */
+interface Entry {
+  body: Slot<Body>;
+  /** 上次画它是第几帧 */
+  frame: number;
+  /** 靠近时要过的最大一档贴图；拉远不往回换 */
+  texture: number;
+  motion: Slot<Motion>;
+  parts: Record<PartName, Slot<AlivePart>>;
+  boards: Slot<Boards>;
+  actor?: { body: Body; motion?: Motion } & ReturnType<typeof hullMesh>;
+}
+
+/** 低精度模型的贴图最多用多大的 */
 const TEXTURE = 1024;
+/** 全挡住时直射光留两成：完全没有光时，没有灯的模型看不出形状 */
+const SHADOW = 0.2;
+/** 牌子的图留这么多张，再多就释放好一会儿没用过的 */
+const PICTURES = 48;
+/** 好一会儿是多少帧 */
+const STALE_FRAMES = 300;
 
 /** 二进制的顺序见 scripts/model-preview/decode.mjs 的 decodeGeometry */
 export function simpleGeometry(
@@ -102,62 +168,122 @@ export function simpleGeometry(
   return geometry;
 }
 
-const graphicOf = async (graphicID: number) => {
-  const graphic = await getSdeRecord('graphics', graphicID);
-  if (!graphic) throw new Error(`no such graphic: ${graphicID}`);
-  return graphic;
-};
-
-const keyOf = ({ graphicID, ball }: SimplePart): string =>
-  ball ? `${graphicID}+${ball.pattern}` : String(graphicID);
-
 export class SimpleModels {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
-  private readonly camera = new OrthographicCamera();
-  private readonly sun = { uSun: { value: new Vector3() } };
+  private readonly camera = new PerspectiveCamera();
+  private readonly sun = { uSun: { value: new Vector3() }, uShade: { value: 1 } };
   private readonly ball = ballGeometry();
-  /** 还没读完的是 `loading`，没有或读不了的是 `none` */
-  private readonly models = new Map<string, Model | 'loading' | 'none'>();
-  private readonly textures = new Map<string, Promise<Texture>>();
-  private readonly abort = new AbortController();
+  private readonly entries = new Map<string, Entry>();
+  private readonly images = new Shelf<Texture>((texture) => texture.dispose());
+  private readonly shapes = new Shelf<HullShape>(({ geometry }) => geometry.dispose());
+  private readonly time = { value: 0 };
+  /** 牌子和海报的图 */
+  private readonly pictures = new Map<string, { slot: Slot<Texture>; frame: number }>();
+  private readonly signs = new Scene();
+  private bloom?: Bloom;
+  private frame = 0;
   private size = '';
   private lost = false;
+  private stirring = false;
 
-  /** @param onChange 又有模型能画了，或者都画不了了 */
-  constructor(private readonly onChange: () => void) {
+  /**
+   * @param onChange 又有模型能画了，或者都画不了了
+   * @param pack 打包好的数据，没有时用低精度的
+   */
+  constructor(
+    private readonly onChange: () => void,
+    private readonly pack: MapPackIndex | undefined,
+    private quality: ModelQuality,
+  ) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     const { renderer } = this;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // 特效和预览一样；船体和天体自己处理颜色，不受影响
+    renderer.toneMapping = ACESFilmicToneMapping;
+    // 泛光和牌子接着画在同一块上
+    renderer.autoClear = false;
     renderer.setScissorTest(true);
     renderer.domElement.addEventListener('webglcontextlost', this.onLost);
+  }
+
+  /** 每座空间站自己的外观；和物品类型相同的不写 */
+  lookOfStation(id: number): number | undefined {
+    return this.pack?.stations.looks[id];
+  }
+
+  /** 换画质：画面里的接着画旧的，新的到齐后换掉；不在画面里的马上释放 */
+  setQuality(quality: ModelQuality): void {
+    this.quality = quality;
+    for (const [key, entry] of this.entries) {
+      entry.texture = 0;
+      if (entry.frame < this.frame) {
+        this.free(entry);
+        this.entries.delete(key);
+        continue;
+      }
+      if (!quality.motion) entry.motion.clear();
+      for (const name of PARTS) if (!allowed(quality, name)) entry.parts[name].clear();
+      if (!quality.boards) entry.boards.clear();
+    }
+    if (!quality.boards) this.dropPictures(() => true);
+    if (!quality.extras) {
+      this.bloom?.dispose();
+      this.bloom = undefined;
+    }
+    this.onChange();
+  }
+
+  /** 新的一帧开始 */
+  begin(): void {
+    this.frame++;
+    this.stirring = false;
+    this.time.value = this.quality.motion ? performance.now() / 1000 : STILL_AT;
+  }
+
+  /** 这一帧画的东西里有没有会动的 */
+  get moving(): boolean {
+    return this.stirring;
+  }
+
+  /** 有没有正在下载的；下完或没下成时会调 onChange */
+  busy(): boolean {
+    const slots = [...this.entries.values()].flatMap(({ body, motion, parts, boards }) => [
+      body,
+      motion,
+      boards,
+      ...Object.values(parts),
+    ]);
+    return (
+      slots.some(({ busy }) => busy) || [...this.pictures.values()].some(({ slot }) => slot.busy)
+    );
   }
 
   /** 不等画到就开始下载；上次没读成的再试一次 */
   preload(parts: readonly SimplePart[]): void {
     if (this.lost) return;
     for (const part of parts) {
-      const key = keyOf(part);
-      if (this.models.get(key) === 'none') this.models.delete(key);
+      this.entry(part).body.retry();
+      this.body(part, 0);
     }
-    for (const part of parts) this.model(part);
   }
 
   draw(
     context: CanvasRenderingContext2D,
-    view: { width: number; height: number },
+    view: SimpleView,
     pose: SimplePose,
-    { parts, x, y, radius, extent, light }: SimpleItem,
+    item: SimpleItem,
   ): boolean {
     if (this.lost) return false;
-    const found = parts.map((part) => this.model(part));
-    if (!found.every((model) => model !== undefined)) return false;
-    // 只画看得见的那一块
-    const reach = radius * MARGIN;
-    const [left, top] = [Math.max(0, Math.floor(x - reach)), Math.max(0, Math.floor(y - reach))];
-    const width = Math.min(view.width, Math.ceil(x + reach)) - left;
-    const height = Math.min(view.height, Math.ceil(y + reach)) - top;
-    if (width <= 0 || height <= 0) return true;
+    const { parts } = item;
+    const found = parts.map((part) => this.body(part, item.radius));
+    if (!found.every((body) => body !== undefined)) return false;
+    const [only] = parts;
+    const alive =
+      parts.length === 1 && only && !only.ball && item.alive ? this.liven(only, item) : undefined;
+    const lit = !!alive && alive.length > 0;
+    const region = regionOf(view, item, view.focal, lit);
+    if (!region) return true;
 
     const { renderer, camera, scene } = this;
     const size = `${view.width}x${view.height}`;
@@ -165,35 +291,51 @@ export class SimpleModels {
       this.size = size;
       renderer.setSize(view.width, view.height, false);
     }
-    const unit = extent / radius;
-    const toward = new Vector3(...pose.toward);
-    camera.left = (left - x) * unit;
-    camera.right = (left + width - x) * unit;
-    camera.top = (y - top) * unit;
-    camera.bottom = (y - top - height) * unit;
-    camera.near = 0;
-    camera.far = extent * MARGIN * 4;
-    camera.position.copy(toward).multiplyScalar(extent * MARGIN * 2);
-    camera.quaternion.setFromRotationMatrix(
-      new Matrix4().makeBasis(new Vector3(...pose.right), new Vector3(...pose.up), toward),
-    );
-    camera.updateProjectionMatrix();
-    this.sun.uSun.value.set(...light);
+    // 只有一个的不转模型，转镜头：特效都按没转过的算
+    const seen =
+      parts.length === 1 && only?.rotation
+        ? turned(pose, item.light, only.rotation)
+        : { pose, light: item.light };
+    placeCamera(camera, view, region, seen.pose, item, view.focal);
+    this.sun.uSun.value.set(...seen.light);
+    this.sun.uShade.value = SHADOW + (1 - SHADOW) * item.sun;
 
     const group = new Group();
+    let boards: Boards | undefined;
     parts.forEach((part, i) => {
-      const { geometry, materials } = found[i]!;
-      const mesh = new Mesh(geometry, geometry.groups.length > 0 ? materials : materials[0]);
+      const body = found[i]!;
+      if (parts.length === 1) {
+        const actor = this.actor(this.entry(part), body);
+        if (alive) {
+          this.stir(actor, alive, view, item);
+          boards = this.hang(part, item, actor.follow);
+        }
+        group.add(actor.mesh, ...(alive ?? []).map(({ object }) => object));
+        return;
+      }
+      const mesh = new Mesh(body.geometry, body.materials);
       if (part.at) mesh.position.set(...part.at);
       if (part.scale) mesh.scale.setScalar(part.scale);
-      if (part.rotation) mesh.quaternion.copy(new Quaternion(...part.rotation));
+      if (part.rotation) mesh.quaternion.set(...part.rotation);
       group.add(mesh);
     });
     scene.add(group);
+    const { left, top, width, height } = region;
     renderer.setViewport(0, 0, width, height);
     renderer.setScissor(0, 0, width, height);
+    renderer.clear();
     renderer.render(scene, camera);
     scene.remove(group);
+    if (alive && this.quality.extras && item.radius >= ALIVE_FROM) {
+      this.bloom ??= new Bloom();
+      this.bloom.render(renderer, width, height);
+    }
+    // 牌子不参加泛光，否则白色的标志会糊掉
+    if (boards) {
+      this.signs.add(boards.object);
+      renderer.render(this.signs, camera);
+      this.signs.remove(boards.object);
+    }
 
     const canvas = renderer.domElement;
     const ratio = renderer.getPixelRatio();
@@ -204,16 +346,11 @@ export class SimpleModels {
 
   dispose(): void {
     this.lost = true;
-    this.abort.abort();
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost);
-    for (const model of this.models.values()) {
-      if (typeof model === 'string') continue;
-      model.geometry.dispose();
-      for (const material of model.materials) material.dispose();
-    }
-    for (const texture of this.textures.values()) {
-      void texture.then((made) => made.dispose()).catch(() => {});
-    }
+    for (const entry of this.entries.values()) this.free(entry);
+    this.entries.clear();
+    this.dropPictures(() => true);
+    this.bloom?.dispose();
     this.ball.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -224,76 +361,322 @@ export class SimpleModels {
     this.onChange();
   };
 
-  /** 没读过的开始读 */
-  private model(part: SimplePart): Model | undefined {
-    const { graphicID, ball } = part;
-    const key = keyOf(part);
-    const known = this.models.get(key);
-    if (known) return typeof known === 'string' ? undefined : known;
-    this.models.set(key, 'loading');
-    (ball ? this.loadBall(graphicID, ball.pattern) : this.load(graphicID)).then(
-      (model) => {
-        if (this.abort.signal.aborted) return;
-        this.models.set(key, model);
-        this.onChange();
-      },
-      (error: unknown) => {
-        if (this.abort.signal.aborted) return;
-        this.models.set(key, 'none');
-        console.warn(`[model preview] no simple model for graphic ${key}:`, error);
-      },
-    );
-    return undefined;
+  private free(entry: Entry): void {
+    entry.actor?.rig?.skeleton.dispose();
+    entry.actor = undefined;
+    entry.body.clear();
+    entry.motion.clear();
+    for (const name of PARTS) entry.parts[name].clear();
+    entry.boards.clear();
   }
 
-  private async loadBall(recipe: number, pattern?: number): Promise<Model> {
+  private entry(part: SimplePart): Entry {
+    const key = keyOf(part);
+    let entry = this.entries.get(key);
+    if (!entry) {
+      const failing = (what: string, error: unknown) => {
+        console.warn(`[model preview] no simple model for graphic ${key} (${what}):`, error);
+        this.onChange();
+      };
+      const slot = <T>() => new Slot<T>(() => this.onChange(), failing);
+      entry = {
+        body: slot(),
+        motion: slot(),
+        parts: { lights: slot(), particles: slot(), extras: slot() },
+        boards: slot(),
+        frame: 0,
+        texture: 0,
+      };
+      this.entries.set(key, entry);
+    }
+    return entry;
+  }
+
+  private actor(entry: Entry, body: Body): NonNullable<Entry['actor']> {
+    const motion = entry.motion.value;
+    if (entry.actor?.body !== body || entry.actor.motion !== motion) {
+      entry.actor?.rig?.skeleton.dispose();
+      const made = hullMesh(body.geometry, body.materials, body.rest, motion);
+      entry.actor = { body, motion, ...made };
+    }
+    return entry.actor;
+  }
+
+  /** 灯光、粒子和动画：到齐了的先画，没有的去下载 */
+  private liven(part: SimplePart, { radius }: SimpleItem): AlivePart[] {
+    const entry = this.entry(part);
+    const look = this.pack?.looks[part.graphicID];
+    const hull = look && this.pack!.hulls[look.hull];
+    if (!hull || entry.body.value?.fallback) return [];
+    const wanted = wantedFor(this.quality, look, hull, radius, false);
+    const { motion } = wanted;
+    const size = Math.min(EFFECT_TEXTURE, MOST_TEXTURE[this.quality.textures]);
+    if (motion) {
+      entry.motion.want(motion, async ({ signal }) => {
+        const { head, parts } = await loadPackFile<MotionHead>(motion, look.hull, signal);
+        return { clips: head.clips, samples: new Float32Array(parts[0]!.buffer) };
+      });
+    }
+    return PARTS.flatMap((name) => {
+      const file = wanted[name];
+      const made =
+        file &&
+        entry.parts[name].want(`${file}@${size}`, (basket) =>
+          this.part(name, file, look.hull, size, basket),
+        );
+      return made ? [made] : [];
+    });
+  }
+
+  private async part(
+    name: PartName,
+    file: NonNullable<Wanted[PartName]>,
+    hull: string,
+    size: number,
+    basket: Basket,
+  ): Promise<AlivePart> {
+    const { head, parts } = await loadPackFile<LightsHead | ParticlesHead>(
+      file,
+      hull,
+      basket.signal,
+    );
+    const textures = await this.textures(partTextures(head), size, basket);
+    basket.signal.throwIfAborted();
+    const made =
+      name === 'particles'
+        ? particlesPart(head as ParticlesHead, parts, textures, this.time)
+        : lightsPart(head as LightsHead, parts, textures, this.time);
+    basket.own(() => made.dispose());
+    return made;
+  }
+
+  /** 牌子和海报，换成这个实体的图 */
+  private hang(
+    part: SimplePart,
+    { id = 0, radius, flat = false, signs, noPosters }: SimpleItem,
+    follow: ReturnType<typeof hullMesh>['follow'],
+  ): Boards | undefined {
+    const entry = this.entry(part);
+    const look = this.pack?.looks[part.graphicID];
+    const hull = look && this.pack!.hulls[look.hull];
+    const file =
+      hull && !entry.body.value?.fallback
+        ? wantedFor(this.quality, look, hull, radius, flat).boards
+        : undefined;
+    const boards =
+      file &&
+      entry.boards.want(file, async (basket) => {
+        const { head } = await loadPackFile<BoardsHead>(file, look!.hull, basket.signal);
+        const made = new Boards(head);
+        basket.own(() => made.dispose());
+        return made;
+      });
+    if (!boards) return undefined;
+    const seconds = this.quality.motion ? this.time.value : undefined;
+    const turning = boards.show({ id, signs, posters: !noPosters, seconds, follow }, (name) =>
+      this.picture(name),
+    );
+    if (turning) this.stirring = true;
+    return boards;
+  }
+
+  private picture(name: string): Texture | undefined {
+    let picture = this.pictures.get(name);
+    if (!picture) {
+      const oldest = this.frame - STALE_FRAMES;
+      if (this.pictures.size >= PICTURES) this.dropPictures(({ frame }) => frame < oldest);
+      const slot = new Slot<Texture>(
+        () => this.onChange(),
+        // 这一块空着
+        (_, error) => console.warn(`[model preview] no picture ${name}:`, error),
+      );
+      picture = { slot, frame: 0 };
+      this.pictures.set(name, picture);
+    }
+    picture.frame = this.frame;
+    return picture.slot.want(name, (basket) => this.loadPicture(name, basket));
+  }
+
+  private async loadPicture(name: string, basket: Basket): Promise<Texture> {
+    if (name.startsWith('res:/')) {
+      return (await this.textures([name], PICTURE_TEXTURE, basket))(name)!;
+    }
+    let texture: Texture;
+    const sign = this.pack?.signs?.[name];
+    if (sign?.kind === 'raw') {
+      const body = await loadPackBytes(sign.file, name, basket.signal);
+      texture = new DataTexture(body as Uint8Array<ArrayBuffer>, sign.width, sign.height);
+    } else if (sign) {
+      const body = await loadPackBytes(sign.file, name, basket.signal);
+      // 不乘透明度：着色器自己乘
+      const image = await createImageBitmap(new Blob([body as Uint8Array<ArrayBuffer>]), {
+        premultiplyAlpha: 'none',
+        colorSpaceConversion: 'none',
+      });
+      basket.own(() => image.close());
+      texture = new Texture(image);
+    } else if (name.startsWith('https://')) {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.src = name;
+      await image.decode();
+      texture = new Texture(image);
+    } else throw new Error('not in the packed models');
+    texture.flipY = false;
+    texture.generateMipmaps = true;
+    texture.magFilter = LinearFilter;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    basket.own(() => texture.dispose());
+    return texture;
+  }
+
+  private dropPictures(which: (picture: { frame: number }) => boolean): void {
+    for (const [name, picture] of this.pictures) {
+      if (!which(picture)) continue;
+      picture.slot.clear();
+      this.pictures.delete(name);
+    }
+  }
+
+  /** 摆到这一刻的样子 */
+  private stir(
+    { rig, follow }: NonNullable<Entry['actor']>,
+    parts: AlivePart[],
+    { focal }: SimpleView,
+    { extent }: SimpleItem,
+  ): void {
+    const { motion } = this.quality;
+    const seconds = this.time.value;
+    if (motion) rig?.update(seconds);
+    const ratio = this.renderer.getPixelRatio();
+    for (const part of parts) {
+      part.update({ seconds, still: !motion, follow, focal, extent, ratio });
+    }
+    if (motion && (rig?.moves || parts.some(({ moving }) => moving))) this.stirring = true;
+  }
+
+  /** 现在能画的；不够清楚的同时去下载。`radius` 是画面上的半径 */
+  private body(part: SimplePart, radius: number): Body | undefined {
+    const entry = this.entry(part);
+    entry.frame = this.frame;
+    const { body } = entry;
+    if (body.value?.fallback) return body.value;
+    const { graphicID, ball } = part;
+    const ratio = this.renderer.getPixelRatio();
+    /** 只往大换；换过设置后重新算 */
+    const sized = (texture: number) => (entry.texture = Math.max(entry.texture, texture));
+    if (ball) {
+      const packed = this.pack?.balls[graphicID];
+      if (!packed) return body.want('low', (basket) => this.lowBall(graphicID, ball, basket));
+      const wanted = sized(ballTextureSize(radius * ratio, this.quality.textures));
+      const texture = body.value ? wanted : FIRST_TEXTURE;
+      return body.want(`ball@${texture}`, async (basket) =>
+        this.paintBall(await fullBall(packed, ball.pattern), texture, basket),
+      );
+    }
+    const look = this.pack?.looks[graphicID];
+    const hull = look && this.pack!.hulls[look.hull];
+    if (!hull) return body.want('low', (basket) => this.low(graphicID, basket));
+    const wanted = wantedFor(this.quality, look, hull, part.at ? 0 : radius, false, ratio);
+    const most = sized(wanted.texture);
+    const texture = body.value ? most : FIRST_TEXTURE;
+    return body.want(`${wanted.mesh}@${texture}`, async (basket) => {
+      try {
+        return await this.packed(look, wanted.mesh, texture, basket);
+      } catch (error) {
+        // 更清楚的没下载成，接着用现在的
+        if (basket.signal.aborted || body.value) throw error;
+        console.warn(`[model preview] packed model ${graphicID} is off:`, error);
+        return { ...(await this.low(graphicID, basket)), fallback: true };
+      }
+    });
+  }
+
+  private async packed(
+    look: MapPackIndex['looks'][number],
+    mesh: string,
+    size: number,
+    basket: Basket,
+  ): Promise<Body> {
+    const paths = look.areas.flatMap(({ textures }) => Object.values(textures));
+    const [shape, textures] = await Promise.all([
+      basket.take(this.shapes, mesh, async (signal) => {
+        const { head, parts } = await loadPackFile<MeshHead>(mesh, look.hull, signal);
+        return hullShape(head, parts[0]!);
+      }),
+      this.textures(paths, size, basket),
+    ]);
+    return {
+      ...this.painted(areaGeometry(shape, look.areas), look.areas, textures, basket),
+      rest: shape.rig,
+    };
+  }
+
+  private painted(
+    geometry: BufferGeometry,
+    areas: SimpleArea[],
+    textures: (path: string | undefined) => Texture | undefined,
+    basket: Basket,
+  ): Body {
+    basket.signal.throwIfAborted();
+    const materials = areas.map((area) => hullColor(area, textures, this.sun));
+    basket.own(() => {
+      geometry.dispose();
+      for (const material of materials) material.dispose();
+    });
+    return { geometry, materials };
+  }
+
+  private async paintBall(ball: Ball, size: number, basket: Basket): Promise<Body> {
+    const { map, ramp } = ball;
+    const textures = await this.textures(ballTextures(ball), size, basket);
+    basket.signal.throwIfAborted();
+    const material = ballColor(ball, textures(map)!, textures(ramp), this.sun);
+    basket.own(() => material.dispose());
+    return { geometry: this.ball, materials: [material] };
+  }
+
+  private async lowBall(
+    recipe: number,
+    { pattern }: NonNullable<SimplePart['ball']>,
+    basket: Basket,
+  ): Promise<Body> {
     const [file, map] = await Promise.all([
       graphicOf(recipe),
       pattern ? graphicOf(pattern) : undefined,
     ]);
     const ball = await decode('ball', file.graphicFile, map?.graphicFile);
-    this.abort.signal.throwIfAborted();
-    const [image, ramp] = await Promise.all([
-      this.texture(ball.map),
-      ball.ramp ? this.texture(ball.ramp) : undefined,
-    ]);
-    return { geometry: this.ball, materials: [ballColor(ball, image, ramp, this.sun)] };
+    return this.paintBall(ball, BALL_TEXTURE, basket);
   }
 
-  private async load(graphicID: number): Promise<Model> {
+  private async low(graphicID: number, basket: Basket): Promise<Body> {
     const { recipe, geometry } = await decode('simple', await graphicOf(graphicID));
-    this.abort.signal.throwIfAborted();
-    const paths = new Set(
-      recipe.areas.flatMap(({ textures }) => Object.values(textures) as string[]),
-    );
-    const textures = new Map(
-      await Promise.all(
-        [...paths].map(async (path): Promise<[string, Texture]> => [
-          path,
-          await this.texture(path),
-        ]),
-      ),
-    );
-    const look = (path: string | undefined) => (path ? textures.get(path) : undefined);
-    return {
-      geometry: simpleGeometry(recipe.geometry, geometry, recipe.areas),
-      materials: recipe.areas.map((area) => hullColor(area, look, this.sun)),
-    };
+    const paths = recipe.areas.flatMap(({ textures }) => Object.values(textures) as string[]);
+    const textures = await this.textures(paths, TEXTURE, basket);
+    const shape = simpleGeometry(recipe.geometry, geometry, recipe.areas);
+    return this.painted(shape, recipe.areas, textures, basket);
   }
 
-  /** 几个模型常用同一张 */
-  private texture(path: string): Promise<Texture> {
-    let job = this.textures.get(path);
-    if (!job) {
-      job = loadTexture(path, this.abort.signal, TEXTURE).then((image) => {
-        const missing = missingExtension(this.renderer, [image]);
-        if (missing) throw new Error(`missing ${missing}`);
-        return makeTexture(image);
-      });
-      // 失败的不留，下次重试
-      job.catch(() => this.textures.delete(path));
-      this.textures.set(path, job);
-    }
-    return job;
+  /** 几个模型常用同一张；全部到齐才返回 */
+  private async textures(
+    paths: readonly string[],
+    size: number,
+    basket: Basket,
+  ): Promise<(path: string | undefined) => Texture | undefined> {
+    const loaded = await Promise.all(
+      [...new Set(paths)].map(async (path): Promise<[string, Texture]> => {
+        const texture = await basket.take(this.images, `${path}@${size}`, async (signal) => {
+          const image = await loadTexture(path, signal, size);
+          const missing = missingExtension(this.renderer, [image]);
+          if (missing) throw new Error(`missing ${missing}`);
+          return makeTexture(image);
+        });
+        return [path, texture];
+      }),
+    );
+    const found = new Map(loaded);
+    return (path) => (path ? found.get(path) : undefined);
   }
 }

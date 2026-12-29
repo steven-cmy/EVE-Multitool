@@ -4,13 +4,18 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { download, store } from './resources.mjs';
 
-const SDE = 'https://sde.evetech.net/tranquility/latest';
+const BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
+const SDE = `${BASE}/tranquility/latest`;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** 物品表连说明一共 150 MB，只留用得到的字段 */
 const KEEP = {
   types: ['typeID', 'groupID', 'graphicID', 'factionID', 'raceID', 'published', 'name'],
   groups: ['groupID', 'categoryID', 'name'],
+  // 行星和卫星的整表有 250 MB，地图打包只要它们用哪份配方
+  mapPlanets: ['attributes'],
+  mapMoons: ['attributes'],
+  mapStars: ['typeID'],
 };
 
 const lines = (text) => text.split('\n').filter((line) => line.trim());
@@ -27,7 +32,7 @@ export function slim(name, text) {
     .join('\n');
 }
 
-async function table(cacheDir, name) {
+async function table(cacheDir, name, agent) {
   const file = path.join(cacheDir, 'sde', `${name}${KEEP[name] ? '.slim' : ''}.jsonl`);
   const age = await stat(file).then(
     (info) => Date.now() - info.mtimeMs,
@@ -35,7 +40,7 @@ async function table(cacheDir, name) {
   );
   if (age > MAX_AGE_MS) {
     try {
-      const body = await download(`${SDE}/${name}.jsonl`);
+      const body = await download(`${SDE}/${name}.jsonl`, agent);
       const text = (body[0] === 0x1f && body[1] === 0x8b ? gunzipSync(body) : body).toString();
       // 读得懂才换掉旧的
       const kept = slim(name, text);
@@ -49,7 +54,7 @@ async function table(cacheDir, name) {
 }
 
 /** 读几张表 */
-export const loadTables = async (cacheDir, names) =>
+export const loadTables = async (cacheDir, names, agent) =>
   Object.fromEntries(
-    await Promise.all(names.map(async (name) => [name, await table(cacheDir, name)])),
+    await Promise.all(names.map(async (name) => [name, await table(cacheDir, name, agent)])),
   );

@@ -148,6 +148,96 @@ export function parseWrecks(data, layout = TYPES.layout) {
   return out;
 }
 
+export const STATIONS = {
+  path: 'res:/staticdata/solarsystemcontent.static',
+  layout: 'f139dfbb6c56435ac58bf74b6cdca2cdca13b8efbcdd8d59f57f059ab99349a2',
+};
+/** 对象的固定部分多长；后面依次是哪些长度不定的字段，数字是标志位，没有数字的总是有 */
+const SYSTEM = [
+  98,
+  {
+    descriptionID: 1,
+    planets: 0,
+    wormholeClassID: 2,
+    secondarySun: 4,
+    securityClass: 8,
+    factionID: 16,
+    sunTypeID: 32,
+    sunFlareGraphicID: 64,
+    star: 128,
+    stargates: 0,
+    disruptedStargates: 256,
+    warpTunnelOverwrite: 512,
+    systemWideCloud: 1024,
+    visualEffect: 2048,
+    disallowedAnchorGroups: 4096,
+    disallowedAnchorCategories: 8192,
+    dscanRange: 16384,
+    disallowScanning: 32768,
+    disallowCyno: 65536,
+  },
+];
+const STAR = [12, { statistics: 1, npcStations: 2 }];
+const PLANET = [
+  40,
+  {
+    planetAttributes: 0,
+    planetNameID: 1,
+    statistics: 0,
+    moons: 2,
+    npcStations: 4,
+    asteroidBelts: 8,
+  },
+];
+const MOON = [
+  36,
+  {
+    moonNameID: 1,
+    npcStations: 2,
+    planetAttributes: 0,
+    statistics: 4,
+    asteroidBelts: 8,
+    miningBeacon: 16,
+    environmentTemplateID: 32,
+  },
+];
+const STATION = [
+  58,
+  { rotation: 1, graphicID: 0, stationName: 0, ignoredByCorporationDefenseDjinn: 2 },
+];
+
+/** 一个字段从哪里开始；这一条没有写就是 undefined */
+function fieldAt(data, at, [fixed, fields], name) {
+  const flags = data.readUInt32LE(at + fixed);
+  const present = Object.keys(fields).filter((key) => !fields[key] || flags & fields[key]);
+  const index = present.indexOf(name);
+  if (index < 0) return undefined;
+  const table = at + fixed + 8;
+  return table + present.length * 4 + data.readUInt32LE(table + index * 4);
+}
+
+/** 空间站 ID → graphicID：同一种空间站，各家公司的配色不同 */
+export function parseStationLooks(data, layout = STATIONS.layout) {
+  const out = new Map();
+  const stations = (at, kind) => {
+    const list = at !== undefined && fieldAt(data, at, kind, 'npcStations');
+    if (!list) return;
+    for (const [id, spot] of dictEntries(data, list, 12)) {
+      out.set(id, data.readUInt32LE(fieldAt(data, spot, STATION, 'graphicID')));
+    }
+  };
+  for (const [, system] of dictEntries(data, dataStart(data, layout), 12)) {
+    stations(fieldAt(data, system, SYSTEM, 'star'), STAR);
+    for (const [, planet] of dictEntries(data, fieldAt(data, system, SYSTEM, 'planets'), 12)) {
+      stations(planet, PLANET);
+      const moons = fieldAt(data, planet, PLANET, 'moons');
+      if (!moons) continue;
+      for (const [, moon] of dictEntries(data, moons, 12)) stations(moon, MOON);
+    }
+  }
+  return out;
+}
+
 const atLeast = (map, count, what) => {
   if (map.size < count) throw new Error(`only ${map.size} ${what}`);
   return map;

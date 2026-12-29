@@ -8,7 +8,10 @@ import { gateView } from '../gateView';
 import { lineLook, PLAIN_LINE } from '../lineLook';
 import { SystemMap } from '../systemMap';
 
-vi.mock('@/modules/items', () => ({ loadSimpleModels: async () => undefined }));
+vi.mock('@/modules/items', () => ({
+  loadSimpleModels: async () => undefined,
+  loadPreloader: async () => undefined,
+}));
 
 const [HERE, EAST, WEST] = [1, 2, 3];
 const place = (id: number, x: number) =>
@@ -54,6 +57,21 @@ const THROUGH: RouteLine = {
   kinds: ['gate', 'gate'],
   colors: ['#0000ff', '#00ffff'],
 };
+
+it('路线从哪座星门出去：导航时看现在走的那一次', () => {
+  expect(view().onward).toBeUndefined();
+  expect(view(THROUGH).onward).toBe(12);
+  expect(view({ ...THROUGH, nodes: [WEST, 8, EAST] }).onward).toBeUndefined();
+  expect(view({ ...THROUGH, kinds: ['gate', 'jump'] }).onward).toBeUndefined();
+  // 经过两次
+  const twice: RouteLine = {
+    nodes: [HERE, EAST, HERE, WEST],
+    kinds: ['gate', 'gate', 'gate'],
+    colors: ['#0000ff', '#0000ff', '#0000ff'],
+  };
+  expect(view(twice).onward).toBe(12);
+  expect(view({ ...twice, next: 1 }).onward).toBe(13);
+});
 
 let frames: FrameRequestCallback[] = [];
 let strokes: { width: number; style: unknown; canvas: HTMLCanvasElement }[] = [];

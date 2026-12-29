@@ -26,16 +26,27 @@ import {
 } from '../domain/orbit';
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
-import { loadSimpleModels, type SimpleModels, type SimplePart } from '@/modules/items';
+import {
+  loadPreloader,
+  loadSimpleModels,
+  type ModelQuality,
+  type SimpleModels,
+  type SimplePart,
+} from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
+import type { GateBoards } from '../domain/gateBoards';
+import { preloadOrder } from '../domain/preloadOrder';
+import { PRESETS, SlowWatch } from '../domain/quality';
+import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
-import { exitPoint, nearestLine, type Box, type Spot } from '../domain/gateLines';
+import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from './mapFont';
 import { MapZoom } from './mapZoom';
+import { preloadAllowed } from './preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
@@ -69,6 +80,10 @@ export interface SystemMapEvents {
   onTurn?: (degrees: number) => void;
   /** 缩小到头后还在继续缩小：0 到 1，1 是该出去了；离开这一头时是 undefined */
   onEdge?: (share: number | undefined) => void;
+  /** 要显示星门的牌子了：去取数据，用 setBoards 给 */
+  onBoards?: () => void;
+  /** 画得太慢，该换低一档的画质 */
+  onSlow?: () => void;
 }
 
 type Angle = Pick<Camera, 'yaw' | 'pitch'>;
@@ -112,9 +127,13 @@ const MOON_ORBIT_MIN = 14;
 const MIN_DISTANCE = 1e4;
 /** 半径超过这么多像素就不画图标，画成球 */
 const BODY_FROM = 7;
-/** 空间站和星门、小行星带换成模型的大小：再小就看不清，图标更好认 */
-const MODEL_FROM = 12;
+/** 空间站和星门、小行星带换成模型的大小：再小就又暗又看不清，图标更好认 */
+const MODEL_FROM = 20;
 const BELT_FROM = 40;
+/** 靠近时停在半径几倍的地方：窗口 700 像素高时，模型的半径约 220 像素 */
+const CLOSE = 5;
+/** 拉到最近是半径的几倍，再近会钻进模型里 */
+const CLOSEST = 1.2;
 const DEFAULT_PITCH = 0.75;
 const FLY_MS = 450;
 /** 过渡开始时整个星系缩成星图上圆的大小（半径，像素），画在比它大一点的圆里 */
@@ -132,6 +151,16 @@ const FADE_MS = 200;
 const TAP_HEIGHT = 36;
 /** 连线名称在 written 里的编号，实体都大于 0 */
 const LINK_NAME = 0;
+
+/** 有会动的东西时，隔多久重画一次（毫秒） */
+const TICK_MS = 33;
+/** 最多几个模型有灯光、粒子和动画：实体隔得很远，几乎不会同时有更多靠得这么近 */
+const MOST_ALIVE = 2;
+/** 星门的牌子：多大才显示（半径，像素；和 items 的 BOARDS_FROM 一样），隔多久问一次新的数据，靠近时停在半径几倍的地方才看得清 */
+const BOARDS = { from: 200, every: 5 * 60_000, close: 2.6 };
+
+/** 停留这么久才在后台下载（毫秒）：快速滚过、路过时不下 */
+const PRELOAD_AFTER = 1000;
 
 const rgba = (hex: string, alpha: number) => {
   const value = parseInt(hex.slice(1), 16);
@@ -181,6 +210,10 @@ export class SystemMap {
   /** 整张图要重画，不只是路线上的亮光 */
   private stale = false;
   private onScreen = true;
+  /** 模型在动时下一次重画；这一次重画是不是它要的 */
+  private ticking?: ReturnType<typeof setTimeout>;
+  private ticked = false;
+  private playing = false;
   private visibility?: IntersectionObserver;
 
   // 星门连线
@@ -200,13 +233,30 @@ export class SystemMap {
   private modelsAsked = false;
   /** 第几次加载模型：暂停以后才到的不要了 */
   private asking = 0;
+  private quality: ModelQuality = PRESETS.medium;
+  /** 画得慢时要不要换低一档 */
+  private measuring = false;
+  private slow = new SlowWatch();
+  private boards: ReadonlyMap<number, GateBoards> = new Map();
+  /** 上次要牌子的数据是什么时候 */
+  private boardsAsked = -Infinity;
+  /** 画面上最大的那几个 */
+  private alive: ReadonlySet<number> = new Set();
   private rocks = new Map<number, SimplePart[]>();
+  /** 被行星、卫星挡住恒星后，直射光剩下几成；天体不会动，各算一次 */
+  private shares = new Map<number, number>();
   private flight?: { from: Camera; to: Camera; start: number; ms?: number };
   /** 正在进出：e 从 0（星图）到 1（星系里面）；out 是出去时原来的相机 */
   private cross?: { e: number; angle: Angle; out?: Camera };
   private paused = false;
   /** 实体还没到：先画出恒星 */
   private waiting = false;
+  /** 实体到齐了 */
+  private arrived = false;
+  /** 停下等着的或正在进行的后台下载 */
+  private stopPreload?: () => void;
+  /** 后台下载在等正在看的东西下完 */
+  private resting: (() => void)[] = [];
   private pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
   private touch = false;
@@ -217,7 +267,7 @@ export class SystemMap {
   private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private readonly zooming = new MapZoom({
     room: () => ({
-      nearer: Math.log(this.camera.distance / MIN_DISTANCE),
+      nearer: Math.max(0, Math.log(this.camera.distance / this.closest())),
       farther: Math.log(this.farthest() / this.camera.distance),
     }),
     apply: (amount) => this.scaleDistance(Math.exp(-amount)),
@@ -263,14 +313,27 @@ export class SystemMap {
     if (typeof IntersectionObserver === 'function') {
       this.visibility = new IntersectionObserver(([entry]) => {
         this.onScreen = entry?.isIntersecting ?? true;
-        if (this.onScreen) this.schedule();
+        if (this.onScreen) this.wake();
       });
       this.visibility.observe(container);
     }
+    document.addEventListener('visibilitychange', this.wake);
     this.resize();
   }
 
-  private motionChanged = () => this.requestDraw();
+  private motionChanged = () => {
+    this.models?.setQuality(this.effective);
+    this.requestDraw();
+  };
+
+  /** 又看得见了：停着的模型接着动 */
+  private wake = () => {
+    if (document.hidden) this.endPreload();
+    else if (!this.stopPreload) this.preloadLater();
+    if (document.hidden || !this.onScreen) this.slow.drop();
+    else if (this.models) this.requestDraw();
+    else this.schedule();
+  };
 
   private attach() {
     this.detach = attachMapPointer(this.canvas, {
@@ -306,12 +369,15 @@ export class SystemMap {
 
   // ---------- 数据 ----------
 
-  /** 换数据，视角不变；`waiting`：还在取，先只画恒星 */
+  /** 换数据，视角不变；`waiting`：还在取，一个都没有时先只画恒星 */
   setBodies(bodies: SystemBody[], waiting = false) {
     this.bodies = bodies;
     this.waiting = waiting && !bodies.length;
+    this.arrived = !waiting;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
+    this.boardsAsked = -Infinity;
     this.orbits.clear();
+    this.shares.clear();
     this.gaps = moonGaps(bodies);
     for (const body of bodies) {
       const center =
@@ -323,13 +389,22 @@ export class SystemMap {
       if (center) this.orbits.set(body.id, orbitPath(center, body.position));
     }
     this.preload();
+    this.preloadLater();
     this.requestDraw();
   }
 
   /** 星门连线和路线；`colored`：普通的连线用星图的颜色 */
   setGates(gates: GateView, colored: boolean) {
+    const turned = gates.onward !== this.gates.onward;
     this.gates = gates;
+    if (turned) this.preloadLater();
     this.colored = colored;
+    this.requestDraw();
+  }
+
+  /** 星门 → 牌子上放什么 */
+  setBoards(boards: ReadonlyMap<number, GateBoards>) {
+    this.boards = boards;
     this.requestDraw();
   }
 
@@ -344,9 +419,27 @@ export class SystemMap {
   }
 
   setHidden(kinds: ReadonlySet<BodyKind>, labels: boolean) {
+    const same = kinds.size === this.hidden.size && [...kinds].every((k) => this.hidden.has(k));
     this.hidden = kinds;
+    if (!same) this.preloadLater();
     this.labels = labels;
     this.requestDraw();
+  }
+
+  /** 模型的画质；`measuring`：画得慢时通知 onSlow */
+  setQuality(quality: ModelQuality, measuring: boolean) {
+    const { detail } = this.quality;
+    this.quality = quality;
+    if (detail !== quality.detail) this.preloadLater();
+    this.measuring = measuring;
+    this.slow = new SlowWatch();
+    this.models?.setQuality(this.effective);
+    this.requestDraw();
+  }
+
+  /** 系统设了减少动态效果时没有动画 */
+  private get effective(): ModelQuality {
+    return this.motion?.matches ? { ...this.quality, motion: false } : this.quality;
   }
 
   // ---------- 相机 ----------
@@ -422,6 +515,7 @@ export class SystemMap {
   private beginCross(cross: NonNullable<SystemMap['cross']>) {
     this.closeStack();
     this.land();
+    this.stopTicking();
     this.locked = false;
     this.hovered = undefined;
     this.cross = cross;
@@ -479,6 +573,8 @@ export class SystemMap {
     this.paused = true;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.stopTicking();
+    this.endPreload();
     this.land();
     this.pointers.clear();
     this.canvas.width = this.canvas.height = 1;
@@ -503,6 +599,7 @@ export class SystemMap {
     this.zooming.release();
     this.land();
     this.preload();
+    this.preloadLater();
     this.resize();
   }
 
@@ -530,7 +627,9 @@ export class SystemMap {
     const angle = level ? this.level : {};
     const radius = body.model?.radius ?? body.radius;
     if (radius && (model || (close && body.kind !== 'star' && body.kind !== 'planet'))) {
-      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: radius * 11 });
+      const signs = close && body.kind === 'gate' && this.mode === '3d' && this.quality.boards;
+      const away = radius * (signs ? BOARDS.close : CLOSE);
+      this.flyTo({ ...this.camera, ...angle, target: body.position, distance: away });
       return;
     }
     if (body.kind === 'star' || body.kind === 'effect') {
@@ -567,8 +666,17 @@ export class SystemMap {
     this.requestDraw();
   }
 
+  /** 画面中心是模型时能一直靠到它跟前：小的星门只有几公里 */
+  private closest(): number {
+    const { target } = this.camera;
+    const center =
+      this.models && this.bodies.find(({ position }) => distance(position, target) < 1);
+    const isModel = center && (center.kind === 'station' || center.kind === 'gate');
+    return isModel && this.partsOf(center).length ? center.model!.radius * CLOSEST : MIN_DISTANCE;
+  }
+
   private limit(value: number): number {
-    return Math.min(Math.max(value, MIN_DISTANCE), this.farthest());
+    return Math.min(Math.max(value, this.closest()), this.farthest());
   }
 
   private flyTo(to: Camera) {
@@ -821,6 +929,7 @@ export class SystemMap {
   }
 
   requestDraw() {
+    this.ticked = false;
     this.stale = true;
     this.schedule();
   }
@@ -830,13 +939,70 @@ export class SystemMap {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       if (this.stale) {
-        this.stale = false;
+        const { ticked } = this;
+        this.stale = this.ticked = false;
+        const from = performance.now();
         this.stepFlight();
         this.zooming.step();
         this.zooming.check();
         this.draw();
+        // 有的下载被取消了，不会来通知
+        this.rest();
+        if (ticked) this.measure();
+        else this.slow.drop();
+        this.plan(from);
       }
       if (this.drawLight()) this.schedule();
+    });
+  }
+
+  // ---------- 会动的模型 ----------
+
+  private stopTicking() {
+    clearTimeout(this.ticking);
+    this.ticking = undefined;
+    this.playing = false;
+    this.slow.drop();
+  }
+
+  /** 画面里有会动的：过一会儿再画。看不见时停在这一刻，回来时由 wake 接着画 */
+  private plan(from: number) {
+    clearTimeout(this.ticking);
+    this.ticking = undefined;
+    const moving = !!this.models?.moving && this.onScreen && !document.hidden;
+    if (moving && !this.playing) this.slow.restart();
+    this.playing = moving;
+    if (!moving || this.paused || this.cross || this.disposed) return;
+    this.ticking = setTimeout(
+      () => {
+        this.ticking = undefined;
+        // 同一帧里还有别的原因要画时不量
+        this.ticked = !this.stale;
+        this.stale = true;
+        this.schedule();
+      },
+      Math.max(0, TICK_MS - (performance.now() - from)),
+    );
+  }
+
+  private askBoards() {
+    const now = performance.now();
+    if (now - this.boardsAsked < BOARDS.every) return;
+    this.boardsAsked = now;
+    this.events.onBoards?.();
+  }
+
+  /** 下一帧隔多久才来：把显卡用的时间也算进去 */
+  private measure() {
+    if (!this.measuring) return;
+    const from = performance.now();
+    const watch = this.slow;
+    requestAnimationFrame(() => {
+      if (watch !== this.slow || !this.playing || document.hidden) return;
+      if (watch.add(performance.now() - from)) {
+        this.measuring = false;
+        this.events.onSlow?.();
+      }
     });
   }
 
@@ -938,6 +1104,14 @@ export class SystemMap {
       return lead;
     });
     this.drawn.sort((a, b) => b.depth - a.depth);
+    this.models?.begin();
+    this.alive = new Set(
+      this.drawn
+        .filter(({ body: { kind } }) => kind === 'station' || kind === 'gate')
+        .sort((a, b) => b.size - a.size)
+        .slice(0, MOST_ALIVE)
+        .map(({ body }) => body.id),
+    );
     for (const item of this.drawn) {
       this.drawBehind(item);
       this.drawBody(item);
@@ -1271,9 +1445,13 @@ export class SystemMap {
     this.modelsAsked = true;
     const ticket = this.asking;
     loadSimpleModels()
-      .then((Models) => {
-        if (this.disposed || ticket !== this.asking || !Models) return;
-        this.models = new Models(() => this.requestDraw());
+      .then((make) => {
+        if (this.disposed || ticket !== this.asking || !make) return;
+        this.models = make(() => {
+          this.slow.restart();
+          this.rest();
+          this.requestDraw();
+        }, this.effective);
         this.preload();
         this.requestDraw();
       })
@@ -1282,12 +1460,19 @@ export class SystemMap {
   }
 
   /** 这个实体放大后画什么；只有图标的是空的 */
-  private partsOf({ id, kind, look, model }: SystemBody): readonly SimplePart[] {
+  private partsOf(
+    { id, kind, look, model, position }: SystemBody,
+    lookOfStation = (station: number) => this.models?.lookOfStation(station),
+  ): readonly SimplePart[] {
     // 虫洞效应在地图上只画光
     if (kind === 'effect') return [];
     if (look) return [{ graphicID: look.recipe, ball: { pattern: look.pattern } }];
     if (kind === 'station' || kind === 'gate') {
-      return model?.graphicID && model.radius ? [{ graphicID: model.graphicID }] : [];
+      const own = kind === 'station' ? lookOfStation(id) : undefined;
+      const graphicID = own ?? model?.graphicID;
+      if (!graphicID || !model?.radius) return [];
+      const far = kind === 'gate' ? this.gateLine(id)?.far : undefined;
+      return [{ graphicID, rotation: far && gateTurn(position, far) }];
     }
     if (kind !== 'belt') return [];
     let rocks = this.rocks.get(id);
@@ -1304,9 +1489,71 @@ export class SystemMap {
     else this.loadModels();
   }
 
-  /** 画客户端里的低精度模型；没有、还没下载完时返回 false，照旧画图标 */
+  /** 停留一会儿之后，在后台下载这个星系会用到的小模型 */
+  private preloadLater() {
+    this.endPreload();
+    if (this.paused || this.disposed || !this.arrived || document.hidden) return;
+    const timer = setTimeout(() => void this.preloadSystem(), PRELOAD_AFTER);
+    this.stopPreload = () => clearTimeout(timer);
+  }
+
+  private endPreload() {
+    this.stopPreload?.();
+    this.stopPreload = undefined;
+    // 等着的看到已经停了就结束
+    for (const go of this.resting.splice(0)) go();
+  }
+
+  private async preloadSystem() {
+    let stopped = false;
+    this.stopPreload = () => (stopped = true);
+    if (!preloadAllowed()) return;
+    // 没下成照旧，要看的时候再下
+    const preloader = await loadPreloader().catch(() => undefined);
+    if (stopped || !preloader) return;
+    const items = this.bodies.flatMap((body) => {
+      const { id, kind, position } = body;
+      if (kind === 'effect' || this.hidden.has(kind)) return [];
+      const parts = this.partsOf(body, preloader.lookOfStation);
+      const key = preloader.keyOf(parts);
+      return key ? [{ key, kind, position, parts, onward: id === this.gates.onward }] : [];
+    });
+    const ordered = preloadOrder(items, this.camera.target);
+    this.stopPreload = preloader.start(ordered, this.quality, () => this.whenIdle());
+  }
+
+  /** 正在看的东西下完了 */
+  private whenIdle(): Promise<void> {
+    if (!this.models?.busy()) return Promise.resolve();
+    return new Promise((go) => this.resting.push(go));
+  }
+
+  private rest() {
+    if (this.resting.length && !this.models?.busy()) {
+      for (const go of this.resting.splice(0)) go();
+    }
+  }
+
+  /** 直射光剩下几成。行星不算：按中心一点算，卫星的小影子会让整颗变暗 */
+  private shareOf({ id, kind, position }: SystemBody): number {
+    if (kind === 'star' || kind === 'effect' || kind === 'planet') return 1;
+    let share = this.shares.get(id);
+    if (share === undefined) {
+      const star = this.bodies.find((body) => body.kind === 'star');
+      const blockers = this.bodies.flatMap(({ kind: other, position, radius }) =>
+        radius && (other === 'planet' || (other === 'moon' && kind !== 'moon'))
+          ? [{ position, radius }]
+          : [],
+      );
+      share = sunShare(position, star?.radius, blockers);
+      this.shares.set(id, share);
+    }
+    return share;
+  }
+
+  /** 画模型；没有、还没下载完时返回 false，照旧画图标 */
   private drawModel(
-    { x, y, size }: Drawn,
+    { body, x, y, size }: Drawn,
     parts: readonly SimplePart[],
     extent: number,
     light: Vec3,
@@ -1317,13 +1564,27 @@ export class SystemMap {
     }
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
-    return this.models.draw(this.context, this.view, pose, {
+    const view = { ...this.view, focal: focalLength(this.view) };
+    const alive = this.alive.has(body.id);
+    const flat = this.mode === '2d';
+    if (body.kind === 'gate' && alive && !flat && this.quality.boards && size >= BOARDS.from) {
+      this.askBoards();
+    }
+    const boards = this.boards.get(body.id);
+    return this.models.draw(this.context, view, pose, {
       parts,
       x,
       y,
       radius: size,
       extent,
       light,
+      sun: this.shareOf(body),
+      alive,
+      id: body.id,
+      flat,
+      signs: boards?.signs,
+      // 还不知道归谁的时候先不放
+      noPosters: body.kind === 'gate' && !boards?.posters,
     });
   }
 
@@ -1524,6 +1785,9 @@ export class SystemMap {
 
   dispose() {
     this.disposed = true;
+    this.stopTicking();
+    this.endPreload();
+    document.removeEventListener('visibilitychange', this.wake);
     this.models?.dispose();
     cancelAnimationFrame(this.frame);
     this.observer.disconnect();

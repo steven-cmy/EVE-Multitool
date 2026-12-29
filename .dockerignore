@@ -6,6 +6,7 @@ dist
 **/target
 helper/target
 public/sde
+public/map-models
 public/esf
 .wt-*
 test-results

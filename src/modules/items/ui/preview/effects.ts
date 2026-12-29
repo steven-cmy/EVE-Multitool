@@ -262,10 +262,16 @@ const OVER = {
   blendDstAlpha: OneMinusSrcAlphaFactor,
 } as const;
 
+/** 画在透明的画布上再叠到别处时，有多亮就有多不透明 */
+const ON_CANVAS = /* glsl */ `
+#ifdef ON_CANVAS
+gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+#endif
+`;
 export const OUTPUT = /* glsl */ `
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-`;
+${ON_CANVAS}`;
 /** 有多亮就盖住后面多少，所以不会出现黑片。要放在色调映射之后 */
 const COVER = /* glsl */ `
 gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
@@ -886,6 +892,7 @@ varying vec2 vDot;
 void main() {
   vec4 ink = texture2D(tDot, vDot);
   gl_FragColor = vec4(min(vTint * ink.rgb * ink.a, vec3(1.0)), 1.0);
+  ${ON_CANVAS}
 }`;
 
 class Traffic {

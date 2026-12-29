@@ -31,6 +31,7 @@ export function effectsOf(
   groups: Set<string>,
   clips?: ModelRig['clips'],
   variables?: Record<string, number>,
+  stillOnly?: boolean,
 ): Omit<ModelEffects, 'profiles'>;
 export const INTRO_FILE: string;
 export function introOf(rig: Source): ModelIntro | undefined;

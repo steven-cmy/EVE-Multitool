@@ -178,4 +178,51 @@ describe('行星和恒星的贴图', () => {
     expect([...small.subarray(128)]).toEqual(Array(21).fill(7));
     expect(shrinkDds(body, 8)).toBe(body);
   });
+
+  describe('DX10 头的贴图', () => {
+    /** 16×16，三级：16、4、1 块 */
+    const dx10 = (format: number, block: number, more: [number, number][] = []) => {
+      const body = new Uint8Array(148 + 21 * block).map((_, i) => i % 251);
+      const head = new DataView(body.buffer);
+      for (const [at, value] of [
+        [0, 0x20534444],
+        [12, 16],
+        [16, 16],
+        [28, 3],
+        [84, 0x30315844],
+        [112, 0],
+        [128, format],
+        [132, 3],
+        [136, 0],
+        [140, 1],
+        ...more,
+      ] as [number, number][]) {
+        head.setUint32(at, value, true);
+      }
+      return body;
+    };
+
+    it.each([
+      [98, 16],
+      [83, 16],
+      [80, 8],
+    ])('格式 %i 留下整个 148 字节的头', (format, block) => {
+      const body = dx10(format, block);
+      const small = shrinkDds(body, 8);
+      const next = new DataView(small.buffer);
+      expect([12, 16, 28].map((at) => next.getUint32(at, true))).toEqual([8, 8, 2]);
+      expect(small.subarray(128, 148)).toEqual(body.subarray(128, 148));
+      expect(small.subarray(148)).toEqual(body.subarray(148 + 16 * block));
+    });
+
+    it.each([
+      ['不认识的格式', [[128, 28]]],
+      ['立体的', [[132, 4]]],
+      ['立方体的', [[136, 4]]],
+      ['几张叠在一起的', [[140, 2]]],
+    ] as [string, [number, number][]][])('%s 原样返回', (_, more) => {
+      const body = dx10(98, 16, more);
+      expect(shrinkDds(body, 8)).toBe(body);
+    });
+  });
 });

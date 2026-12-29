@@ -21,3 +21,6 @@ export function oreRows(
   systemOf: ReadonlyMap<number, number>,
   groupOf: ReadonlyMap<number, number>,
 ): { systems: number[][]; belts: number[][] };
+/** 空间站的外观：文件的路径和结构说明的哈希 */
+export const STATIONS: { path: string; layout: string };
+export function parseStationLooks(data: Buffer, layout?: string): Map<number, number>;

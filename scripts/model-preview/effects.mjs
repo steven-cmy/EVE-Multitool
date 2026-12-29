@@ -1414,8 +1414,17 @@ function hasGate(node, seen = new Set()) {
  * @param placed 解码后的特效（`tree`），和各自摆在船体的哪里
  * @param clips 骨骼动画的片段（见 rig.mjs），没有动画的不传
  * @param variables 打开的活动给控制器的值（见 events.mjs）
+ * @param stillOnly 只要停着的样子，别的不算
  */
-export function effectsOf(placed, hull, faction, groups, clips = {}, variables = {}) {
+export function effectsOf(
+  placed,
+  hull,
+  faction,
+  groups,
+  clips = {},
+  variables = {},
+  stillOnly = false,
+) {
   /** 断开的星门一直是熄灭的 */
   const disconnected = variables.InvasionState > 0;
   const locators = locatorsOf(hull);
@@ -1504,6 +1513,10 @@ export function effectsOf(placed, hull, faction, groups, clips = {}, variables =
   const warp = { speed: 1, warping: true, range: 'WarpLoop' };
   const [enter, stay, leave] = [clips['normal>warp'], clips.warp, clips['warp>normal']];
   const resting = steady(still);
+  if (stillOnly) {
+    const all = tidy(gather(still, resting));
+    return { still: disconnected ? { ...all, beams: [] } : all };
+  }
   const states = {
     docked: at({ ...still, docked: true }),
     still: tidy(gather(still, resting)),
