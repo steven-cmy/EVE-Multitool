@@ -154,7 +154,15 @@
       },
       "reload": "Nachladen",
       "doors": "Hangartore öffnen",
-      "gate": "Sprungtor aktiv"
+      "gate": "Sprungtor aktiv",
+      "events": {
+        "title": "Event-Effekte",
+        "corruption": "Korruption",
+        "suppression": "Bekämpfung",
+        "disconnectedTriglavian": "Getrenntes Sprungtor (Triglavia)",
+        "disconnectedEmpire": "Getrenntes Sprungtor (Imperien)",
+        "propaganda": "Propaganda"
+      }
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",

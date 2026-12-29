@@ -254,7 +254,7 @@ export type EffectMesh = EffectMeshBase &
         srgb?: boolean;
         color: Vec3;
         fresnel: [number, number];
-        /** 两层图案和遮罩 */
+        /** 两层图案，遮罩，第三层图案 */
         maps: (string | null)[];
         /** 前两个数是偏移，后两个数是缩放 */
         transforms: Vec4[];
@@ -270,7 +270,14 @@ export type EffectMesh = EffectMeshBase &
         /** 中间的光源：占椭球多大，多亮 */
         source: [number, number];
       }
-    | { kind: 'surface'; glow: Vec3; materials: SurfaceMaterial[]; textures: TexturePaths }
+    | {
+        kind: 'surface';
+        /** 和船体一样不透明；不写的是玻璃 */
+        opaque?: boolean;
+        glow: Vec3;
+        materials: SurfaceMaterial[];
+        textures: TexturePaths;
+      }
     | {
         kind: 'flipbook';
         maps: (string | null)[];
@@ -394,6 +401,16 @@ export const POSES = [
 ] as const;
 export type Pose = (typeof POSES)[number];
 
+/** 星门和空间站的活动特效，按菜单里的顺序，见 scripts/model-preview/events.mjs */
+export const EVENTS = [
+  'corruption',
+  'suppression',
+  'disconnectedTriglavian',
+  'disconnectedEmpire',
+  'propaganda',
+] as const;
+export type EventId = (typeof EVENTS)[number];
+
 /** 附带的灯光和特效：停靠、停着、全速三种样子，有跃迁动画的还有跃迁的三段 */
 export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {
   docked: EffectState;
@@ -482,6 +499,8 @@ export interface ModelRecipe {
   stage?: ModelStage;
   /** 能装炮台的位置 */
   mounts: TurretMount[];
+  /** 能打开哪些活动特效 */
+  events: EventId[];
   /** 默认的星云背景，立方体贴图 */
   sky: string;
   /** 没登录时用的徽标；装备没有 */
@@ -514,6 +533,8 @@ export interface ModelTarget {
   skin?: number;
   /** 三级战略巡洋舰四个子系统位各用第几种外形，例如 `3122` */
   parts?: string;
+  /** 打开的活动特效；这个模型没有的不起作用 */
+  events?: EventId[];
 }
 
 /** 物品页预览什么。涂装许可证带着涂装；适用几艘船的，`ships` 是全部能选的 */
@@ -557,11 +578,18 @@ const sourceOf = async (ship: number): Promise<ModelSource> => {
   return model;
 };
 
-/** 换上涂装和子系统；没换涂装时用这艘船自己的材质 */
-export function chosenOf({ look, skins }: ModelSource, { skin, parts }: ModelTarget): Chosen {
+/** 换上涂装和子系统，打开活动特效；没换涂装时用这艘船自己的材质 */
+export function chosenOf(
+  { look, skins }: ModelSource,
+  { skin, parts, events }: ModelTarget,
+): Chosen {
   const worn = skins.find(({ id }) => id === skin);
   if (skin && !worn) throw new Error(`no such SKIN: ${skin}`);
-  return { look: worn?.look ?? look, parts: parts ? [...parts].map(Number) : undefined };
+  return {
+    look: worn?.look ?? look,
+    parts: parts ? [...parts].map(Number) : undefined,
+    ...(events && events.length > 0 && { events }),
+  };
 }
 
 /** 要下载多少字节 */

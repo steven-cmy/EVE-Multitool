@@ -24,6 +24,8 @@ import {
   loadSkins,
   loadTexture,
   modelSize,
+  EVENTS,
+  type EventId,
   type ModelParts,
   type ModelSkin,
   type ModelSky,
@@ -32,7 +34,7 @@ import {
   type Pose,
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
-import { FLIGHTS, PARTS, usePreviewOptions } from '../preview/options';
+import { FLIGHTS, PARTS, switchEvent, usePreviewOptions } from '../preview/options';
 import { TurnCounter } from '../preview/spin';
 
 /** 物品的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
@@ -124,6 +126,12 @@ const hasGate = ref(false);
 const openGate = (on: boolean) => {
   options.gate = on;
   scene.value?.openGate(on);
+};
+/** 这个模型能打开的活动特效 */
+const events = shallowRef<EventId[]>([]);
+const openEvent = (id: EventId, on: boolean) => {
+  switchEvent(options.events, id, on);
+  void load(Boolean(scene.value));
 };
 const reloads = ref(false);
 const animated = computed(
@@ -242,6 +250,7 @@ const load = async (keep = false) => {
     flight.value = options.flight;
     poses.value = [];
     hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = false;
+    events.value = [];
     for (const kind of KINDS) looking[kind] = -1;
   }
   const failed = (kind: State, reason: unknown) => {
@@ -264,6 +273,7 @@ const load = async (keep = false) => {
       ship: ship.value!,
       skin: skin.value || undefined,
       parts: chosen.value.join('') || undefined,
+      events: EVENTS.filter((id) => options.events[id]),
     };
     batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
@@ -297,6 +307,7 @@ const load = async (keep = false) => {
     reloads.value = scene.value.reloads;
     hasGate.value = scene.value.hasGate;
     scene.value.openGate(options.gate);
+    events.value = data.recipe.events;
     defaultSky.value = data.recipe.sky;
     defaultImage = data.textures.get(data.recipe.sky);
     // 换涂装的途中可能又换了状态
@@ -540,6 +551,18 @@ onBeforeUnmount(clear);
               {{ $t('types.preview.gate') }}
             </n-checkbox>
           </div>
+          <fieldset v-if="events.length > 0" data-test="preview-events">
+            <legend>{{ $t('types.preview.events.title') }}</legend>
+            <div v-for="id in events" :key="id" class="preview-row">
+              <n-checkbox
+                :checked="options.events[id]"
+                :data-test="`preview-event-${id}`"
+                @update:checked="openEvent(id, $event)"
+              >
+                {{ $t(`types.preview.events.${id}`) }}
+              </n-checkbox>
+            </div>
+          </fieldset>
         </HudPanel>
         <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
           <fieldset v-if="flies">

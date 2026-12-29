@@ -95,17 +95,19 @@ function planes(sets, faction, sof6, { lights, meshes }) {
         srgb: true,
         fresnel: [set.usage === HAZE_PLANES ? 1 : 0, -1],
         ...(loops && { loops }),
-        maps: [set.layer1MapResPath, set.layer2MapResPath, set.maskMapResPath].map(
+        maps: [set.layer1MapResPath, set.layer2MapResPath, set.maskMapResPath, null].map(
           (map) => map ?? null,
         ),
         transforms: [
           swap(item.layer1Transform),
           swap(item.layer2Transform),
           upright(atlasCell(set.atlasSize, item.maskMapAtlasIndex)),
+          [0, 0, 1, 1],
         ],
         scrolls: [
           four(item.layer1Scroll, [0, 0, 0, 0]),
           four(item.layer2Scroll, [0, 0, 0, 0]),
+          [0, 0, 0, 0],
           [0, 0, 0, 0],
         ],
       });
@@ -177,9 +179,9 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
           color: tint('coneColor', 0.75, 0.5, cone),
           // 顺着光看时淡下去
           fresnel: [1, -1],
-          maps: [set.coneTextureResPath, null, null],
-          transforms: Array.from({ length: 3 }, () => [0, 0, 1, 1]),
-          scrolls: Array.from({ length: 3 }, () => [0, 0, 0, 0]),
+          maps: [set.coneTextureResPath, null, null, null],
+          transforms: Array.from({ length: 4 }, () => [0, 0, 1, 1]),
+          scrolls: Array.from({ length: 4 }, () => [0, 0, 0, 0]),
         });
       }
       const [flare, , sprite] = item.spriteScale ?? [1, 1, 1];

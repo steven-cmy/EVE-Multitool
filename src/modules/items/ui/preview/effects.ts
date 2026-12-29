@@ -432,10 +432,10 @@ float edgeLevel() {
   return abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x);
 }`;
 
-/** 两层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
+/** 两三层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
 const LAYERS_FRAGMENT = /* glsl */ `
-uniform sampler2D tLayers[3];
-uniform vec4 uTransform[3], uScroll[3];
+uniform sampler2D tLayers[4];
+uniform vec4 uTransform[4], uScroll[4];
 uniform vec3 uColor;
 uniform vec2 uFresnel;
 uniform float uTime;
@@ -453,7 +453,7 @@ vec3 layer(int n, sampler2D map) {
 }
 void main() {
   float edge = edgeLevel();
-  vec3 color = layer(0, tLayers[0]) * layer(1, tLayers[1]);
+  vec3 color = layer(0, tLayers[0]) * layer(1, tLayers[1]) * layer(3, tLayers[3]);
   if (uOver) {
     vec4 ink = texture2D(tLayers[2], layerAt(2));
     // 淡出写在透明通道里；没有透明通道的贴图读出来是 1，用颜色
@@ -549,7 +549,7 @@ class Panel {
           {
             index: 0,
             count: 1,
-            type: 'Glass',
+            type: item.opaque ? 'Primary' : 'Glass',
             heat: false,
             patterned: false,
             materials: item.materials,

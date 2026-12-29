@@ -6,12 +6,14 @@ import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
 import { type FileReport, report } from './downloads';
 import type { BodyRecipe } from './body/bodyApi';
 import type { SimpleRecipe } from './simple/SimpleModels';
-import type { ModelRecipe, ModelSource, TurretData } from './modelApi';
+import type { EventId, ModelRecipe, ModelSource, TurretData } from './modelApi';
 
 export interface Chosen {
   look?: ModelSource['look'];
   /** 三级战略巡洋舰四个子系统位各用第几种外形 */
   parts?: number[];
+  /** 打开的活动特效 */
+  events?: EventId[];
 }
 
 export interface DecodeCalls {

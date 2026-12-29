@@ -16,6 +16,8 @@ interface Place {
   translation?: Vector;
   rotation?: Vector;
   scaling?: Vector;
+  /** 是活动特效 */
+  event?: boolean;
 }
 export function effectPlaces(
   hull: Source,
@@ -28,6 +30,7 @@ export function effectsOf(
   faction: Source,
   groups: Set<string>,
   clips?: ModelRig['clips'],
+  variables?: Record<string, number>,
 ): Omit<ModelEffects, 'profiles'>;
 export const INTRO_FILE: string;
 export function introOf(rig: Source): ModelIntro | undefined;

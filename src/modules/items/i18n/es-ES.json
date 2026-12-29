@@ -154,7 +154,15 @@
       },
       "reload": "Recargar",
       "doors": "Abrir las puertas del hangar",
-      "gate": "Portal activo"
+      "gate": "Portal activo",
+      "events": {
+        "title": "Efectos de eventos",
+        "corruption": "Corrupción",
+        "suppression": "Represión",
+        "disconnectedTriglavian": "Portal desconectado (Triglaviano)",
+        "disconnectedEmpire": "Portal desconectado (Imperios)",
+        "propaganda": "Propaganda"
+      }
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",

@@ -1,5 +1,6 @@
 /** 预览的显示选项，记在本机。第一次打开时都是关的，船是静止的；只有星门是启动的 */
 import { reactive, watch } from 'vue';
+import { EVENTS, type EventId } from './modelApi';
 import type { Flight, ScenePart } from './ModelScene';
 
 export const OPTIONS_KEY = 'model-preview-options';
@@ -16,7 +17,16 @@ export interface PreviewOptions {
   sky: string;
   /** 星门启动了没有 */
   gate: boolean;
+  /** 打开的活动特效；没有这个活动的模型不起作用 */
+  events: Record<EventId, boolean>;
 }
+
+/** 两种断开的星门只能开一个 */
+const DISCONNECTED: EventId[] = ['disconnectedTriglavian', 'disconnectedEmpire'];
+export const switchEvent = (events: PreviewOptions['events'], id: EventId, on: boolean): void => {
+  if (on && DISCONNECTED.includes(id)) for (const other of DISCONNECTED) events[other] = false;
+  events[id] = on;
+};
 
 const read = (): PreviewOptions => {
   let saved: {
@@ -25,6 +35,7 @@ const read = (): PreviewOptions => {
     flight?: unknown;
     sky?: unknown;
     gate?: unknown;
+    events?: Record<string, unknown>;
   } | null = null;
   try {
     saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null');
@@ -37,6 +48,9 @@ const read = (): PreviewOptions => {
     flight: flight === 'docked' || flight === 'moving' ? flight : 'still',
     sky: typeof sky === 'string' ? sky : '',
     gate: saved?.gate !== false,
+    events: Object.fromEntries(
+      EVENTS.map((id) => [id, saved?.events?.[id] === true]),
+    ) as PreviewOptions['events'],
     shown: Object.fromEntries(
       PARTS.map((part) => [part, saved?.shown?.[part] === true]),
     ) as PreviewOptions['shown'],

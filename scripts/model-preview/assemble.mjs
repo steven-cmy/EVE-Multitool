@@ -5,6 +5,7 @@
 import { backdropOf, previewSky, reflectionOf } from './backdrop.mjs';
 import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
 import { effectPlaces, effectsOf, INTRO_FILE, introOf, lightProfile } from './effects.mjs';
+import { assembleEvent, chooseEvents } from './events.mjs';
 import { COMMON, loadedIn, plainArea, stand } from './missiles.mjs';
 import {
   buildRecipe,
@@ -109,6 +110,7 @@ export function createAssembler({ read, has, onMissing }) {
   const shapes = recent(6);
   const effectFiles = recent(50);
   const recipes = recent(200);
+  const eventTrees = recent(10);
   const need = async (name) => {
     const body = await read(name);
     if (!body) throw new Error(`not in the client resource list: ${name}`);
@@ -297,9 +299,9 @@ export function createAssembler({ read, has, onMissing }) {
   };
 
   /** 除模型以外的一切 */
-  async function plan(model, { look, parts } = {}) {
+  async function plan(model, { look, parts, events: on } = {}) {
     const { race: raceName, backdrop } = model;
-    const { hull, hulls, offsets } = await hullOf(model, parts);
+    const { hull: whole, hulls, offsets } = await hullOf(model, parts);
     const [faction, race, generic, pattern, sky, window] = await Promise.all([
       factionOf(model, look),
       factory('races', raceName),
@@ -311,6 +313,15 @@ export function createAssembler({ read, has, onMissing }) {
       skyOf(raceName),
       black(`${SCENES}/showinfo/showinfo_background_${backdrop}_01a`),
     ]);
+    const groups = visibleGroups(faction);
+    const { events, variables, disconnected, places } = chooseEvents(
+      effectPlaces(whole, faction, groups),
+      on,
+    );
+    // 断开的星门，船体上的灯和光片也灭了
+    const hull = disconnected
+      ? { ...whole, planeSets: [], spotlightSets: [], hazeSets: [] }
+      : whole;
     const materials = await materialsOf(materialNames(hull, faction, look));
     const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
     const folder = look?.folder ?? faction.resPathInsert;
@@ -318,17 +329,25 @@ export function createAssembler({ read, has, onMissing }) {
       part.textures = await existing(part.textures, folder);
     }
     recipe.reflection = { ...reflectionOf(window), radius: hull.boundingSphere?.[3] };
-    const groups = visibleGroups(faction);
+    if (disconnected) recipe.lights = [];
+    const treeAt = (path) =>
+      recipes(path.toLowerCase(), async () => {
+        const body = await read(path);
+        if (!body) onMissing?.(path);
+        return body && decodeBlack(body);
+      });
     const trees = (
       await Promise.all(
-        effectPlaces(hull, faction, groups).map(async ({ path, ...place }) => ({
-          ...place,
-          tree: await recipes(path.toLowerCase(), async () => {
-            const body = await read(path);
-            if (!body) onMissing?.(path);
-            return body && decodeBlack(body);
-          }),
-        })),
+        places.map(async ({ path, ...place }) => {
+          // 算下载大小和真正打开用同一棵，清单只算一次
+          const key = [path, look?.faction ?? model.faction, JSON.stringify(variables)].join('|');
+          const whole = async (tree) => tree && assembleEvent(tree, variables, treeAt);
+          const tree = await treeAt(path);
+          return {
+            ...place,
+            tree: place.event ? await eventTrees(key, () => whole(tree)) : tree,
+          };
+        }),
       )
     ).filter(({ tree }) => tree);
     return {
@@ -338,7 +357,8 @@ export function createAssembler({ read, has, onMissing }) {
       backdrop: backdropOf(window),
       mounts: mountsOf(hull),
       controllers: hull.controllers,
-      effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips)),
+      events,
+      effects: (clips) => drawable(effectsOf(trees, hull, faction, groups, clips, variables)),
     };
   }
 
@@ -369,9 +389,11 @@ export function createAssembler({ read, has, onMissing }) {
   const shapeOf = ({ geometry }) =>
     shapes(geometry, async () => decodeGeometry(await need(geometry)));
   const rigFor = (model, recipe, own) => (model.warps && recipe.engines ? withWarp(own) : own);
-  /** 同一种船体、同一个势力的特效一样 */
+  /** 同一种船体、同一个势力、打开同样的活动，特效就一样 */
   const effectKey = (model, recipe, options) =>
-    [recipe.geometry, options?.look?.faction ?? model.faction].join('|');
+    [recipe.geometry, options?.look?.faction ?? model.faction, ...(options?.events ?? [])].join(
+      '|',
+    );
   const checked = recent(200);
 
   return {
@@ -405,7 +427,15 @@ export function createAssembler({ read, has, onMissing }) {
       if (model.turret || model.missile) {
         const { json, data } = await (model.turret ? buildTurret(model) : buildMissile(model));
         const effects = { docked: PLAIN, still: PLAIN, moving: PLAIN, profiles: [] };
-        const none = { energy: [], pattern: [], decals: [], lights: [], banners: [], logos: {} };
+        const none = {
+          energy: [],
+          pattern: [],
+          decals: [],
+          lights: [],
+          banners: [],
+          logos: {},
+          events: [],
+        };
         const more = await surroundings(model);
         return { json: { ...none, ...more, effects, mounts: [], ...json }, data };
       }
@@ -435,6 +465,7 @@ export function createAssembler({ read, has, onMissing }) {
           rig: rig && { ...rig, start },
           backdrop,
           mounts,
+          events: found.events,
           geometry: info,
         },
         data,

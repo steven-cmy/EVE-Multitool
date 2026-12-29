@@ -146,7 +146,7 @@ function curveValue(curve, time, faction) {
 const isObject = (value) => value !== null && typeof value === 'object';
 
 /** 把 `{ _ref }` 换成它指的那个对象；顺带收集曲线组，和控制器各挂在哪个节点上 */
-function link(source) {
+export function link(source) {
   const tree = structuredClone(source);
   const byId = new Map();
   const curveSets = new Set();
@@ -299,7 +299,7 @@ const MOST_HOPS = 40;
  * 从起始状态一路跟到停下来的那个；又走回来的，就停在走回来的那个。
  * @param enter 每进一个状态时调用，动作可能会改后面条件用的变量
  */
-function restingState(machine, variables, enter) {
+export function restingState(machine, variables, enter) {
   const states = machine.states ?? [];
   let state = machine.startState ?? states[0];
   const visited = new Set();
@@ -321,7 +321,7 @@ function restingState(machine, variables, enter) {
 const SETTLED = 1e6;
 
 /** 控制器条件里的变量和函数。看停下来以后的样子时，在一个状态里待了多久都算很久 */
-const variablesOf = (controller, known) => ({
+export const variablesOf = (controller, known) => ({
   ShaderQuality: () => 3,
   StateTime: () => SETTLED,
   CurveSetTime: () => 0,
@@ -389,9 +389,9 @@ const looping = (set, range) =>
  * 传了 `change` 的是进出跃迁的那一段：控制器先停在旧的样子里，从 0 秒起换成新的，`replay` 走到第几秒，
  * 只能从头往后走。
  * @param placed 解码后的特效（`tree`），和它摆在船体的哪里
- * @param stage 航速、跃迁、停靠，和船体动画放哪一段
+ * @param stage 航速、跃迁、停靠，和船体动画放哪一段；`variables` 是打开的活动给控制器的值
  */
-function player({ tree: source, ...place }, faction, stage, change) {
+function player({ tree: source, event, ...place }, faction, stage, change) {
   const { tree, curveSets, controllers } = link(source);
   settle(tree, place);
   let clock = 0;
@@ -421,7 +421,7 @@ function player({ tree: source, ...place }, faction, stage, change) {
 
   const machines = [];
   for (const { controller, owner } of controllers) {
-    const variables = variablesOf(controller, inputsOf(stage));
+    const variables = variablesOf(controller, { ...inputsOf(stage), ...stage.variables });
     if (change) variables.CurveSetTime = curveSetTime;
     const names = new Set((controller.variables ?? []).map(({ name }) => name));
     // 改属性的动作（例如显示停靠灯）离开那个状态以后还有效
@@ -575,6 +575,7 @@ function player({ tree: source, ...place }, faction, stage, change) {
   if (!change) seek();
   return {
     tree,
+    event,
     seek,
     replay,
     unfinished,
@@ -600,28 +601,34 @@ const shaderName = (effect) =>
 
 const three = (value, fallback = [0, 0, 0]) => (four(value, undefined) ?? fallback).slice(0, 3);
 
-/** 一块带贴图的面：两层贴图相乘，再乘遮罩和颜色 */
+/** 一块带贴图的面：两三层贴图相乘，再乘遮罩和颜色。遮罩排在第三，第三层排在最后 */
 function layered(effect) {
   const values = parametersOf(effect);
   const maps = texturesIn(effect);
   const options = optionsOf(effect);
   const single = options.DIFFUSE_MAP_COUNT === 'ONE' || !maps.DiffuseMap2;
+  const triple = options.DIFFUSE_MAP_COUNT === 'THREE';
   return {
     color: three(values.DiffuseColor, [1, 1, 1]),
     // 第一个数是边缘变淡（或变亮）的快慢，第二个是强弱，负数是边缘变淡
     fresnel: four(values.FresnelFactors, [1, -1, 0, 0]).slice(0, 2),
-    maps: [maps.DiffuseMap1, single ? undefined : maps.DiffuseMap2, maps.MaskMap].map(
-      (map) => map ?? null,
-    ),
+    maps: [
+      maps.DiffuseMap1,
+      single ? undefined : maps.DiffuseMap2,
+      maps.MaskMap,
+      triple ? maps.DiffuseMap3 : undefined,
+    ].map((map) => map ?? null),
     transforms: [
       four(values.TextureTransform1, [0, 0, 1, 1]),
       four(values.TextureTransform2, [0, 0, 1, 1]),
       options.MASK_TRANSFORM === 'ON' ? four(values.MaskTransform, [0, 0, 1, 1]) : [0, 0, 1, 1],
+      triple ? four(values.TextureTransform3, [0, 0, 1, 1]) : [0, 0, 1, 1],
     ],
     scrolls: [
       four(values.TextureScroll1, [0, 0, 0, 0]),
       four(values.TextureScroll2, [0, 0, 0, 0]),
       four(values.MaskScroll, [0, 0, 0, 0]),
+      triple ? four(values.TextureScroll3, [0, 0, 0, 0]) : [0, 0, 0, 0],
     ],
   };
 }
@@ -773,8 +780,14 @@ function beamOf(node, matrix) {
 /** 光斑的两种衰减：柔和的那种中间暗得多 */
 const softness = (effect) => (shaderName(effect) === 'flarequadsoft' ? { soft: true } : {});
 
-/** 走一遍树，收集这一刻的灯、光斑和面片 */
-function collect(tree, faction, locators, state) {
+/** 活动特效里的实物，例如广告牌和小飞船：和船体一样的材质 */
+const HULL_SHADERS = ['quadv5', 'quadenvironmentv5', 'quadheatv5'];
+
+/**
+ * 走一遍树，收集这一刻的灯、光斑和面片
+ * @param event 是活动特效
+ */
+function collect(tree, faction, locators, state, event) {
   const lights = [];
   const flares = [];
   const meshes = [];
@@ -826,6 +839,8 @@ function collect(tree, faction, locators, state) {
           meshes.push({ ...at, kind: 'layers', ...layered(area.effect) });
         else if (name === 'quadglassv5') {
           meshes.push({ ...at, kind: 'surface', ...glass(area.effect) });
+        } else if (event && blend === 'solid' && HULL_SHADERS.includes(name)) {
+          meshes.push({ ...at, kind: 'surface', opaque: true, ...glass(area.effect) });
         } else if (name === 'motionvectorramp') {
           meshes.push({ ...at, kind: 'flipbook', ...flipbook(area.effect) });
         }
@@ -1206,11 +1221,15 @@ function landing(items, next, duration) {
   });
 }
 
+/** 活动特效算好的清单：特效树 → 清单。算一次要好几秒，不看航速、停靠和星门启动没有，各种样子共用 */
+const eventLists = new WeakMap();
+
 /** 有没有能启动、关闭的星门曲线 */
-function hasGate(node) {
-  if (!isObject(node)) return false;
+function hasGate(node, seen = new Set()) {
+  if (!isObject(node) || seen.has(node)) return false;
+  seen.add(node);
   if (node._type === 'TriCurveSet' && node.name === GATE_CURVES) return true;
-  return Object.values(node).some(hasGate);
+  return Object.values(node).some((child) => hasGate(child, seen));
 }
 
 /**
@@ -1218,24 +1237,33 @@ function hasGate(node) {
  * 停着时给一点点航速，否则警灯这类按航速调快慢的会停在半亮。
  * @param placed 解码后的特效（`tree`），和各自摆在船体的哪里
  * @param clips 骨骼动画的片段（见 rig.mjs），没有动画的不传
+ * @param variables 打开的活动给控制器的值（见 events.mjs）
  */
-export function effectsOf(placed, hull, faction, groups, clips = {}) {
+export function effectsOf(placed, hull, faction, groups, clips = {}, variables = {}) {
+  /** 断开的星门一直是熄灭的 */
+  const disconnected = variables.InvasionState > 0;
   const locators = locatorsOf(hull);
   const size = hull.boundingSphere?.[3] ?? 0;
   /** 控制器那边停着也有一点点航速 */
   const stageOf = (stage) => ({
     docked: false,
     size,
+    variables,
     ...stage,
+    ...(disconnected && { gateOff: true }),
     speed: Math.max(stage.speed, 0.01),
   });
-  const reader = (stage) => (play) => collect(play.tree, faction, locators, stage);
+  const reader = (stage) => (play) => collect(play.tree, faction, locators, stage, play.event);
 
   /** 每个特效文件各一份清单 */
   const steady = (stage) =>
     placed.map((source) => {
+      const known = source.event && eventLists.get(source.tree);
+      if (known) return known;
       const play = player(source, faction, stageOf(stage));
-      return withLoops(play, () => reader(stage)(play));
+      const lists = withLoops(play, () => reader(stage)(play));
+      if (source.event) eventLists.set(source.tree, lists);
+      return lists;
     });
   const gather = ({ speed, docked }, parts) => {
     const all = {
@@ -1299,7 +1327,9 @@ export function effectsOf(placed, hull, faction, groups, clips = {}) {
     states.warp = tidy(gather(warp, flying));
     states.toNormal = change(warp, still, 'Warp2Normal', leave, resting);
   }
-  if (placed.some(({ tree }) => hasGate(tree))) {
+  if (disconnected) {
+    for (const state of Object.values(states)) state.beams = [];
+  } else if (placed.some(({ tree }) => hasGate(tree))) {
     states.gateOff = { ...at({ ...still, gateOff: true }), beams: [] };
   }
   return states;

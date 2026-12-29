@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
-import { OPTIONS_KEY, PARTS, usePreviewOptions } from '../options';
+import { EVENTS } from '../modelApi';
+import { OPTIONS_KEY, PARTS, switchEvent, usePreviewOptions } from '../options';
 
 describe('3D 预览的显示选项', () => {
   beforeEach(() => localStorage.clear());
@@ -10,6 +11,19 @@ describe('3D 预览的显示选项', () => {
     const options = usePreviewOptions();
     expect(PARTS.map((part) => options.shown[part])).toEqual([false, false, false, false]);
     expect(options).toMatchObject({ kills: 123, flight: 'still', sky: '', gate: true });
+    expect(EVENTS.map((id) => options.events[id])).toEqual([false, false, false, false, false]);
+  });
+
+  it('两种断开的星门只能开一个，别的互不影响，都记住', async () => {
+    const { events } = usePreviewOptions();
+    switchEvent(events, 'corruption', true);
+    switchEvent(events, 'disconnectedTriglavian', true);
+    switchEvent(events, 'disconnectedEmpire', true);
+    await nextTick();
+    const saved = usePreviewOptions().events;
+    expect(EVENTS.filter((id) => saved[id])).toEqual(['corruption', 'disconnectedEmpire']);
+    switchEvent(saved, 'disconnectedEmpire', false);
+    expect(EVENTS.filter((id) => saved[id])).toEqual(['corruption']);
   });
 
   it('记住上次的选择', async () => {
