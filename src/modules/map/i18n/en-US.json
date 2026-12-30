@@ -481,10 +481,6 @@
       "reset": "Reset view",
       "copyName": "Copy system name"
     },
-    "panels": {
-      "hide": "Collapse panel",
-      "show": "Expand panel"
-    },
     "place": {
       "filter": "Docking on the way",
       "filters": {

@@ -4,7 +4,14 @@
  */
 import type { MapSystem } from '@/shared/route/types';
 import type { Spot } from './gateLines';
-import { cameraAxes, dot, focalLength, subtract, type Vec3, type Viewport } from './orbit';
+import {
+  cameraAxes,
+  dot,
+  focalLength,
+  subtract,
+  type Vec3,
+  type Viewport,
+} from '@/shared/orbit/camera';
 
 export interface SkyStar {
   id: number;

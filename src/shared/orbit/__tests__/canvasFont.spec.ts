@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest';
-import { canvasFont, whenMapFontsReady } from '../mapFont';
+import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
 
 it('画布上的字用主站的字体；字体加载失败也会重画', async () => {
   document.documentElement.style.setProperty('--font-ui', "'Eve Sans Neue', sans-serif");

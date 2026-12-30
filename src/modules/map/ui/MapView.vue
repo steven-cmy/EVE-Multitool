@@ -3,6 +3,8 @@
     v-model:panel="panel"
     v-model:open="sideOpen"
     :title="$t('map.title')"
+    :kicker="$t('map.kicker')"
+    :fine="$t('map.finePrint')"
     :name="inside ? insideName : undefined"
     :tabs="panels.map((id) => ({ id, label: panelLabel(id) }))"
     :note="note"
@@ -571,7 +573,7 @@ import BodyList from './BodyList.vue';
 import BodyOptions from './BodyOptions.vue';
 import BodyPanel from './BodyPanel.vue';
 import BodyStack from './BodyStack.vue';
-import CrossHint from './CrossHint.vue';
+import CrossHint from '@/shared/hud/CrossHint.vue';
 import HudButton from './HudButton.vue';
 import MapHeader from './MapHeader.vue';
 import MapLoading from './MapLoading.vue';
@@ -580,14 +582,14 @@ import MapLegend from './MapLegend.vue';
 import MapModeBar from './MapModeBar.vue';
 import MapViewBar from './MapViewBar.vue';
 import MapSearch from './MapSearch.vue';
-import MapShell from './MapShell.vue';
+import MapShell from '@/shared/hud/MapShell.vue';
 import MapMenu, { type MapMenuItem } from './MapMenu.vue';
 import SharedPreview from './SharedPreview.vue';
 import SystemPanel from './SystemPanel.vue';
 import MinePanel from './MinePanel.vue';
 import { useBridges } from './useBridges';
 import { useCrossing } from './useCrossing';
-import { useFullView } from './useFullView';
+import { useFullView } from '@/shared/hud/useFullView';
 import { useGateCamps } from './useGateCamps';
 import { mapSecurityColor, splitNull } from './splitNull';
 import { displaySecurity } from '@/shared/route/security';

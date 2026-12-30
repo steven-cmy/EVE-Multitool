@@ -2,7 +2,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import { farPoint, gateTurn } from '../gateLines';
-import type { Vec3 } from '../orbit';
+import type { Vec3 } from '@/shared/orbit/camera';
 
 const system = (position: Vec3, flat: [number, number]) =>
   ({ position, flat }) as unknown as MapSystem;

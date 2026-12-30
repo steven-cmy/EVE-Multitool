@@ -360,6 +360,10 @@
     "enter": "Vollbild",
     "exit": "Vollbild beenden"
   },
+  "sidePanel": {
+    "hide": "Bereich einklappen",
+    "show": "Bereich ausklappen"
+  },
   "outbound": {
     "title": "Externe Website öffnen",
     "text": "Dieser Link führt zu einer Website außerhalb dieser Seite, deren Inhalt nicht geprüft wurde. Gib Kontonamen und Passwort nicht auf Websites ein, denen du nicht vertraust.",

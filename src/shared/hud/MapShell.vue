@@ -1,7 +1,7 @@
 <template>
   <section class="map-view" :class="full ? 'page-fill bleed' : 'panel'">
     <header :class="full ? 'sr-only' : 'panel-head'">
-      <span class="panel-kicker">{{ $t('map.kicker') }}</span>
+      <span class="panel-kicker">{{ kicker }}</span>
       <h1>{{ name ? `${title} · ${name}` : title }}</h1>
     </header>
     <div :class="full ? 'fill' : 'panel-body body'">
@@ -16,7 +16,7 @@
             <div class="corner"><slot name="corner" /></div>
             <slot name="bottom" />
             <p v-if="full" class="fine">
-              {{ $t('map.finePrint') }}
+              {{ fine }}
               <span :title="$t('app.disclaimer')">© CCP hf.</span>
               <router-link :to="{ name: 'about' }">{{ $t('about.title') }}</router-link>
             </p>
@@ -44,7 +44,7 @@
             <HudButton
               class="fold"
               :icon="open ? LayoutSidebarRightCollapse : LayoutSidebarRightExpand"
-              :label="$t(open ? 'map.panels.hide' : 'map.panels.show')"
+              :label="$t(open ? 'sidePanel.hide' : 'sidePanel.show')"
               :expanded="open"
               data-test="side-toggle"
               @click="open = !open"
@@ -62,7 +62,7 @@
           </div>
         </aside>
       </div>
-      <p v-if="!full" class="fine" data-test="map-fine">{{ $t('map.finePrint') }}</p>
+      <p v-if="!full" class="fine" data-test="map-fine">{{ fine }}</p>
     </div>
   </section>
 </template>
@@ -72,12 +72,16 @@ import { LayoutSidebarRightCollapse, LayoutSidebarRightExpand } from '@vicons/ta
 import HudButton from './HudButton.vue';
 
 /**
- * 星图和星系内地图共用的界面：左边是图和浮在上面的按钮，右边是分成标签的面板。
+ * 星图、星系内地图和副本地图共用的界面：左边是图和浮在上面的按钮，右边是分成标签的面板。
  * canvas：铺满的画布；top：正中的标题和右上角的搜索；corner：左下角；
  * bottom：正中的功能菜单和右下角的视角按钮；默认插槽：当前标签的内容。
  */
 defineProps<{
   title: string;
+  /** 标题上面的小字 */
+  kicker: string;
+  /** 图下面的说明 */
+  fine: string;
   /** 标题后面的名称 */
   name?: string;
   tabs: readonly { id: T; label: string }[];

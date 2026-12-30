@@ -360,6 +360,10 @@
     "enter": "Fullscreen",
     "exit": "Exit fullscreen"
   },
+  "sidePanel": {
+    "hide": "Collapse panel",
+    "show": "Expand panel"
+  },
   "outbound": {
     "title": "Open external website",
     "text": "This link leads to a website outside this site, and its content has not been checked. Do not enter your account name or password on websites you do not trust.",

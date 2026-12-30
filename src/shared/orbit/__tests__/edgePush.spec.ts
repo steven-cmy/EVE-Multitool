@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EdgePush } from '../edgePush';
+import { EdgePush } from '@/shared/orbit/edgePush';
 
 const NOTCH = 0.18;
 /** 从离头 `left` 远开始，每 `every` 毫秒推一次；返回每次推完的进度 */

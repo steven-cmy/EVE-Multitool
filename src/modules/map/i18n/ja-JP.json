@@ -481,10 +481,6 @@
       "reset": "視点をリセット",
       "copyName": "星系名をコピー"
     },
-    "panels": {
-      "hide": "パネルを閉じる",
-      "show": "パネルを開く"
-    },
     "place": {
       "filter": "途中の入港先",
       "filters": {

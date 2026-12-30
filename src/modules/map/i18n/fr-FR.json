@@ -481,10 +481,6 @@
       "reset": "Réinitialiser la vue",
       "copyName": "Copier le nom du système"
     },
-    "panels": {
-      "hide": "Réduire le panneau",
-      "show": "Déployer le panneau"
-    },
     "place": {
       "filter": "Amarrage en route",
       "filters": {

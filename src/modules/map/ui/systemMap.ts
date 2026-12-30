@@ -26,7 +26,7 @@ import {
   toScreen,
   type Camera,
   type Vec3,
-} from '../domain/orbit';
+} from '@/shared/orbit/camera';
 import { BLACK_HOLE, effectColor, starColor } from '../domain/stars';
 import type { BodyKind, SystemBody } from '../domain/systemBodies';
 import {
@@ -60,8 +60,8 @@ import {
 } from '../domain/journey';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
-import { canvasFont, whenMapFontsReady } from './mapFont';
-import { MapZoom } from './mapZoom';
+import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
+import { MapZoom } from '@/shared/orbit/mapZoom';
 import { preloadAllowed } from '@/shared/preload/preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 import { SkyLayer } from './skyLayer';

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import { farPoint } from '../gateLines';
-import { toCamera, toScreen } from '../orbit';
+import { toCamera, toScreen } from '@/shared/orbit/camera';
 import { nearestStar, placeSky, skyStars, type SkyView } from '../sky';
 
 const view = { width: 800, height: 600 };

@@ -57,7 +57,7 @@ import { useI18n } from 'vue-i18n';
 import type { Universe } from '@/shared/route/universe';
 import { CAMP_COLOR, type GateCamp } from '../domain/camps';
 import SystemLine from './SystemLine.vue';
-import { useGroupNames } from './useGroupNames';
+import { useGroupNames } from '@/shared/type/useGroupNames';
 
 /** 一批堵门：在哪道门、哪一种、热度、最近一次击杀，和大概是谁 */
 const props = defineProps<{
