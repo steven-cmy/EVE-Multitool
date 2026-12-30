@@ -19,7 +19,7 @@ import {
   Vector3,
   Vector4,
 } from 'three';
-import { ADD, carried, type Follow, OUTPUT, OVER, white } from './effects';
+import { ADD, carried, type Follow, OUTPUT, OVER, RAMP, white } from './effects';
 import type { TextureLookup } from './materials';
 import type {
   DustForce,
@@ -433,6 +433,7 @@ void main() {
 /** 序列帧：相邻两格一边过渡一边顺着流动图挪，颜色条横着是明暗、竖着是活了多久 */
 const FILM_FRAGMENT = /* glsl */ `
 ${HEAD}
+${RAMP}
 uniform vec2 uCells;
 uniform float uStarts, uOpacity;
 uniform vec4 uRange, uGlow;
@@ -457,9 +458,9 @@ void main() {
     texture2D(tMaps[0], cellAt(next, vUv + come * (1.0 - t))), t);
   float level = max(ink.r, max(ink.g, ink.b));
 #ifdef RAMPED
-  vec4 paint = texture2D(tMaps[1], vec2(clamp(mix(uRange.x, uRange.y, level), 0.01, 0.99), clamp(vLife.x, 0.01, 0.99)));
+  vec4 paint = rampAt(tMaps[1], vec2(mix(uRange.x, uRange.y, level), vLife.x));
   vec3 color = paint.rgb * uRange.z
-    + texture2D(tMaps[3], vec2(clamp(mix(uGlow.x, uGlow.y, level), 0.01, 0.99), clamp(vLife.x, 0.01, 0.99))).rgb * uGlow.z;
+    + rampAt(tMaps[3], vec2(mix(uGlow.x, uGlow.y, level), vLife.x)).rgb * uGlow.z;
 #else
   vec4 paint = vec4(vTint.rgb * level, vTint.a);
   vec3 color = paint.rgb;
@@ -472,12 +473,13 @@ void main() {
 /** 厚度方向是时间的立体贴图：颜色通道是发光的部分，透明通道是烟的浓淡 */
 const VOLUME_FRAGMENT = /* glsl */ `
 ${HEAD}
+${RAMP}
 uniform highp sampler3D tVolume;
 void main() {
   float age = clamp(vLife.x, 0.0, 1.0);
   vec4 ink = texture(tVolume, vec3(clamp(vUv, 0.01, 0.99), 0.02 + age * 0.96));
   float cover = clamp(ink.a * vTint.a, 0.0, 1.0);
-  vec3 paint = texture2D(tMaps[1], vec2(clamp(age, 0.01, 0.99), clamp(1.0 - ink.a, 0.01, 0.99))).rgb;
+  vec3 paint = rampAt(tMaps[1], vec2(age, 1.0 - ink.a)).rgb;
   gl_FragColor = vec4(vTint.rgb * paint * ink.rgb * cover, cover);
   ${OUTPUT}
 }`;
