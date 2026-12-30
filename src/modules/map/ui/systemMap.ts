@@ -40,21 +40,20 @@ import { beltRocks } from '../domain/beltRocks';
 import type { GateBoards } from '../domain/gateBoards';
 import { preloadOrder } from '../domain/preloadOrder';
 import { PRESETS, SlowWatch } from '../domain/quality';
-import { FLAT_SCALE, placeSky, type SkyStar, type SkyView } from '../domain/sky';
+import { type SkyStar, type SkyView } from '../domain/sky';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
 import {
-  journeyPose,
-  LAND_FROM,
-  landed,
-  PAN_DONE,
-  planJourney,
+  journeyMs,
+  planSlide,
+  skyOnWay,
+  type Slide,
+  type SlidePose,
+  slidePose,
   swing,
-  type JourneyPath,
-  type JourneyPose,
 } from '../domain/journey';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
@@ -107,25 +106,16 @@ export interface SystemMapEvents {
 
 type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
 
-/** 移到另一个星系：起点、途中和终点 */
+/** 正在移到另一个星系。实体、镜头出发时就换成目标的，这里只管画的时候挪开多少 */
 interface Journey {
-  path: JourneyPath;
-  to: SkyStar;
-  from: SkyStar;
+  slide: Slide;
+  from: Vec3;
+  to: Vec3;
   start: number;
-  last: number;
-  /** 出发时的焦点离恒星多远；换成目标的实体以后不再用 */
-  rest: Vec3;
-  pose: JourneyPose;
-  /** 目标的数据到了 */
-  ready: boolean;
-  /** 换成目标的实体 */
-  swap: () => void;
-  landing?: { start: number; distance: number };
-  /** 途中换了 2D、3D：转到新的角度 */
-  turn?: { from: Angle; to: Angle; start: number };
-  /** 停在这一刻不再走 */
-  halted?: boolean;
+  ms: number;
+  /** 出发时的画面，没有背景；`soft`：后面两边是虚的，滑开时不露出画面的边 */
+  ghost: { full: HTMLCanvasElement; soft: HTMLCanvasElement };
+  color: string;
   done: () => void;
 }
 
@@ -192,9 +182,11 @@ const OVERSHOOT = 20;
 const CAMP = { long: 60, mark: 22, inset: 40, size: 7 };
 const LIGHT_WIDTH = 3;
 const FADE_MS = 200;
-/** 换星系时，整个星系在画面上小于这么多像素就看不见了 */
-const GONE = 8;
-/** 指着的、换星系时亮着的背景星系多大 */
+/** 滑出去的画面，后面两边虚化多宽：占画面的几成 */
+const SOFT = 0.4;
+/** 实体还没到时当作多大：一般星系的最远处（米） */
+const USUAL_EXTENT = 4e12;
+/** 指着的、要去的背景星系多大 */
 const POINTED = 3.5;
 /** 触屏上连线名称的点按范围至少多高 */
 const TAP_HEIGHT = 36;
@@ -341,12 +333,12 @@ export class SystemMap {
   private cross?: { e: number; angle: Angle; out?: Camera };
   /** 正在移到另一个星系 */
   private journey?: Journey;
-  /** 换星系时亮着的圆点：星系 → 多亮 */
-  private beacons = new Map<number, number>();
-  /** 换星系时实体、连线、文字画多浓 */
-  private show = { bodies: 1, lines: 1, texts: 1 };
+  /** 正在滑进来的画多浓 */
+  private shown = 1;
   /** 背景里的星系画不画；不画时换星系仍然要用到它们的位置 */
   private skyShown = true;
+  /** 正在留下出发时的画面：不要背景 */
+  private bare = false;
   private paused = false;
   /** 实体还没到：先画出恒星 */
   private waiting = false;
@@ -582,6 +574,7 @@ export class SystemMap {
   // ---------- 相机 ----------
 
   private extent(): number {
+    if (!this.bodies.length) return USUAL_EXTENT;
     return Math.max(1e10, ...this.bodies.map((body) => length(body.position)));
   }
 
@@ -650,147 +643,152 @@ export class SystemMap {
   // ---------- 换星系 ----------
 
   /**
-   * 从现在的画面移到另一个星系：拉远、平移、靠近。`ready` 是目标的数据；到了以后在看不见实体的时候
-   * 调用 `swap` 换上，没到就停在途中等。两头有一个没有真实位置时返回 undefined，什么都不做
+   * 从现在的画面移到另一个星系：马上调用 `swap` 换成目标的数据，没到的到了再画，不用等。
+   * 只是画的时候挪开，途中缩放、转动、选中都和平时一样。两头有一个没有真实位置时返回 undefined，什么都不做
    */
-  travel(id: number, ready: Promise<void>, swap: () => void): Promise<void> | undefined {
+  travel(id: number, swap: () => void): Promise<void> | undefined {
     const to = this.sky.star(id);
     const from = this.here;
     if (!to || !from || this.cross || this.paused || this.motion?.matches) return undefined;
-    this.closeStack();
-    const { pointed } = this;
-    this.land();
     const before = this.journey;
-    before?.done();
-    if (!before) this.beacons.clear();
-    if (pointed) this.beacons.set(pointed.id, 1);
-    this.hovered = undefined;
     const now = performance.now();
-    const pose = before?.pose ?? {
-      ...{ at: from.at, flat: from.flat, scale: FLAT_SCALE },
-      distance: this.camera.distance,
-    };
-    const { width, height } = this.view;
-    const path = planJourney(pose, to, {
-      focal: focalLength(this.view),
-      short: Math.min(width, height),
-      lightYear: METERS_PER_LIGHT_YEAR,
-    });
+    const at = before ? this.passing(before, now).at : from.at;
+    const slide = this.slideTo(from, to, before);
+    this.closeStack();
+    const full = this.keepPicture();
+    const ghost = { full, soft: this.softened(full, slide.out) };
+    before?.done();
+    const { turning } = this;
+    this.land();
+    this.hovered = undefined;
+    this.locked = false;
     return new Promise((done) => {
-      const journey: Journey = {
-        ...{ path, to, from, start: now, last: now, pose, ready: false, swap, done },
-        rest: before ? before.rest : this.camera.target,
-        turn: before?.turn,
+      const ms = journeyMs(distance(at, to.at));
+      const { color } = to;
+      this.journey = {
+        ...{ slide, from: at, to: to.at, start: now, ms },
+        ...{ ghost, color, done },
       };
-      this.journey = journey;
-      void ready.then(() => {
-        journey.ready = true;
-        this.requestDraw();
-      });
+      swap();
+      this.camera = { ...this.camera, target: [0, 0, 0], distance: this.openDistance() };
+      if (turning) this.flyTo({ ...this.camera, ...turning });
       this.requestDraw();
     });
   }
 
-  /** 停在换星系的这一刻，画面留着，好淡出 */
-  halt() {
-    if (this.journey) this.journey.halted = true;
+  /** 正在转到哪个角度 */
+  private get turning(): Angle | undefined {
+    if (!this.flight) return undefined;
+    const { yaw, pitch, flat } = this.flight.to;
+    return { yaw, pitch, flat };
   }
 
-  private stepJourney() {
+  /** 朝目标的真实方向滑：3D 是它在背景里的方向，2D 是星图平面布局里的方向 */
+  private slideTo(from: SkyStar, to: SkyStar, before: Journey | undefined): Slide {
+    const flat: Spot = [to.flat[0] - from.flat[0], from.flat[1] - to.flat[1]];
+    if (this.camera.flat) return planSlide(flat, this.view);
+    const { right, up } = cameraAxes(this.camera);
+    const way = subtract(to.at, from.at);
+    const toward: Spot = [dot(way, right), -dot(way, up)];
+    const level = Math.hypot(...toward) > length(way) * 1e-3;
+    const { width, height } = this.view;
+    const spot = before || !this.skyLevel ? undefined : this.sky.spot(to.id);
+    const seen = spot && ([spot[0] - width / 2, spot[1] - height / 2] as const);
+    return planSlide(level ? toward : flat, this.view, seen);
+  }
+
+  /** 现在的画面，不带背景 */
+  private keepPicture(): HTMLCanvasElement {
+    this.bare = true;
+    this.draw();
+    this.bare = false;
+    const ghost = document.createElement('canvas');
+    ghost.width = this.canvas.width;
+    ghost.height = this.canvas.height;
+    ghost.getContext('2d')!.drawImage(this.canvas, 0, 0);
+    return ghost;
+  }
+
+  /** 滑开时落在后面的那两边渐隐 */
+  private softened(full: HTMLCanvasElement, [dx, dy]: Spot): HTMLCanvasElement {
+    const { width, height } = full;
+    const soft = document.createElement('canvas');
+    soft.width = width;
+    soft.height = height;
+    const c = soft.getContext('2d')!;
+    c.drawImage(full, 0, 0);
+    c.globalCompositeOperation = 'destination-out';
+    for (const [ax, ay, bx, by] of [
+      [dx > 0 ? 0 : width, 0, dx > 0 ? width * SOFT : width * (1 - SOFT), 0],
+      [0, dy > 0 ? 0 : height, 0, dy > 0 ? height * SOFT : height * (1 - SOFT)],
+    ] as const) {
+      const fade = c.createLinearGradient(ax, ay, bx, by);
+      fade.addColorStop(0, '#000000');
+      fade.addColorStop(1, '#00000000');
+      c.fillStyle = fade;
+      c.fillRect(0, 0, width, height);
+    }
+    return soft;
+  }
+
+  private passing({ from, to, start, ms }: Journey, now: number) {
+    return skyOnWay(from, to, (now - start) / ms);
+  }
+
+  /** 到了就结束；没到，这一帧挪到哪里 */
+  private stepJourney(): SlidePose | undefined {
     const { journey } = this;
-    if (!journey || journey.halted) return;
-    const now = performance.now();
-    const { path, to } = journey;
-    const t = (now - journey.start) / path.ms;
-    const hidden = this.reachOnScreen(journey.pose.distance) < GONE;
-    if (!journey.landing && journey.ready && t >= LAND_FROM && hidden) {
-      journey.swap();
-      // 换上以后才知道这个星系有多大
-      if (this.here?.id !== to.id) return this.endJourney();
-      journey.rest = [0, 0, 0];
-      this.locked = false;
-      journey.landing = { start: now, distance: this.openDistance() };
+    if (!journey) return undefined;
+    const t = (performance.now() - journey.start) / journey.ms;
+    if (t < 1) return slidePose(journey.slide, t);
+    this.endJourney();
+    return undefined;
+  }
+
+  /** 目标的恒星挪到画面上的这一点，远近差一点 */
+  private slid({ at, zoom }: SlidePose['next']): Camera {
+    const away = { ...this.camera, distance: this.camera.distance * zoom };
+    const { right, up } = cameraAxes(away);
+    const k = away.distance / focalLength(this.view);
+    const shift = add(scale(right, at[0] * k), scale(up, -at[1] * k));
+    return { ...away, target: subtract(away.target, shift) };
+  }
+
+  /** 出发时的画面滑出去；目标还没显出来的时候，它是一个亮着的圆点 */
+  private drawGhost({ old, next }: SlidePose) {
+    const { ghost, slide, color } = this.journey!;
+    const { width, height } = this.view;
+    const c = this.context;
+    if (old.level) {
+      const [wide, high] = [width * old.scale, height * old.scale];
+      const [left, top] = [(width - wide) / 2 + old.at[0], (height - high) / 2 + old.at[1]];
+      c.globalAlpha = old.level;
+      c.drawImage(ghost.soft, left, top, wide, high);
+      if (old.soft < 1) {
+        c.globalAlpha = old.level * (1 - old.soft);
+        c.drawImage(ghost.full, left, top, wide, high);
+      }
     }
-    const { landing } = journey;
-    const near = landing && { t: (now - landing.start) / path.ms, distance: landing.distance };
-    journey.pose = journeyPose(path, t, near);
-    this.turnJourney(journey, now);
-    this.placeJourney(journey);
-    this.stepBeacons(journey, t, now);
-    if (near && landed(near.t)) return this.endJourney();
-    this.requestDraw();
-  }
-
-  private turnJourney(journey: Journey, now: number) {
-    const { turn } = journey;
-    if (!turn) return;
-    const t = Math.min(1, (now - turn.start) / FLY_MS);
-    this.camera = { ...this.camera, ...mixAngle(turn.from, turn.to, t * t * (3 - 2 * t)) };
-    if (t >= 1) journey.turn = undefined;
-  }
-
-  /** 焦点换算到现在画着的星系里：3D 里是真实的位置，2D 里让恒星正好在它的圆点上 */
-  private placeJourney({ pose, rest }: Journey) {
-    const here = this.here!;
-    this.camera = { ...this.camera, distance: pose.distance };
-    const flat = this.camera.flat ?? 0;
-    const real = scale(subtract(pose.at, here.at), METERS_PER_LIGHT_YEAR);
-    const drawn = this.planeOffset(
-      (pose.flat[0] - here.flat[0]) * pose.scale,
-      (here.flat[1] - pose.flat[1]) * pose.scale,
-    );
-    this.camera.target = add(rest, add(scale(real, 1 - flat), scale(drawn, flat)));
-    const reach = this.reachOnScreen(pose.distance);
-    const share = reach / this.reachOnScreen(this.openDistance());
-    const part = (value: number) => Math.min(1, Math.max(0, value));
-    this.show = {
-      bodies: part((reach - GONE) / 16),
-      lines: part((share - 0.1) / 0.4),
-      texts: part((share - 0.4) / 0.5),
-    };
-  }
-
-  /** 整个星系在画面上的半径（像素） */
-  private reachOnScreen(distance: number): number {
-    return (this.extent() * focalLength(this.view)) / distance;
-  }
-
-  /** 出发和要去的星系亮着，换了目标时也是渐渐变 */
-  private stepBeacons(journey: Journey, t: number, now: number) {
-    const step = (now - journey.last) / FADE_MS;
-    journey.last = now;
-    const { to, from } = journey;
-    for (const id of [to.id, from.id]) if (!this.beacons.has(id)) this.beacons.set(id, 0);
-    for (const [id, level] of this.beacons) {
-      const goal = id === to.id || (id === from.id && t < PAN_DONE) ? 1 : 0;
-      const next = level + Math.min(step, Math.max(-step, goal - level));
-      if (next > 0 || goal) this.beacons.set(id, next);
-      else this.beacons.delete(id);
+    if (slide.dot && next.level < 1) {
+      c.globalAlpha = 1 - next.level;
+      c.fillStyle = color;
+      c.beginPath();
+      c.arc(width / 2 + next.at[0], height / 2 + next.at[1], POINTED, 0, Math.PI * 2);
+      c.fill();
     }
+    c.globalAlpha = 1;
   }
 
   private endJourney() {
     const { journey } = this;
     if (!journey) return;
     this.journey = undefined;
-    this.show = { bodies: 1, lines: 1, texts: 1 };
-    this.beacons.clear();
     journey.done();
     this.requestDraw();
   }
 
-  /** 用户要缩放或平移：快到了就从现在的画面接手，还在途中时不理。返回现在能不能动 */
-  private takeOver(): boolean {
-    const { journey } = this;
-    if (!journey) return true;
-    const t = (performance.now() - journey.start) / journey.path.ms;
-    if (!journey.landing || t < PAN_DONE || this.camera.distance > this.farthest()) return false;
-    if (journey.turn) this.camera = { ...this.camera, ...journey.turn.to };
-    this.endJourney();
-    return true;
-  }
-
   private beginCross(cross: NonNullable<SystemMap['cross']>) {
+    this.endJourney();
     this.closeStack();
     this.land();
     this.stopTicking();
@@ -833,14 +831,26 @@ export class SystemMap {
     this.requestDraw();
   }
 
-  /** 从远处靠近到刚打开时的远近；`from` 是那时距离的几倍，不给时从最小的样子开始 */
-  approach(ms: number, from?: number) {
+  /** 实体到了：对准整个星系，角度不变。什么都还没画时直接到位 */
+  open() {
+    const { turning } = this;
+    const to: Camera = { ...this.camera, target: [0, 0, 0], distance: this.openDistance() };
+    this.locked = false;
+    if (this.journey || !this.drawn.length) {
+      this.flight = undefined;
+      this.camera = to;
+    }
+    this.flyTo({ ...to, ...turning });
+  }
+
+  /** 从远处靠近到刚打开时的远近；`from` 是那时距离的几倍 */
+  approach(ms: number, from: number) {
     this.endJourney();
     this.land();
     this.locked = false;
     const angle = this.mode === '2d' ? this.level : this.angle;
     const to: Camera = { target: [0, 0, 0], ...angle, distance: this.openDistance() };
-    const start = { ...to, distance: from ? to.distance * from : this.farDistance() };
+    const start = { ...to, distance: to.distance * from };
     this.camera = this.motion?.matches ? to : start;
     if (!this.motion?.matches) this.flight = { from: start, to, start: performance.now(), ms };
     this.requestDraw();
@@ -976,21 +986,10 @@ export class SystemMap {
   private flyTo(to: Camera) {
     // 进出途中不接受别的移动
     if (this.cross) return;
-    // 正在换星系：只转角度，要看的到了再对准
-    if (this.journey) {
-      const { yaw, pitch, flat } = this.camera;
-      const turn = { yaw: to.yaw, pitch: to.pitch, flat: to.flat };
-      this.journey.turn = {
-        from: { yaw: nearTurn(yaw, to.yaw), pitch, flat },
-        to: turn,
-        start: performance.now(),
-      };
-      return this.requestDraw();
-    }
     this.closeStack();
     this.zooming.stop();
     this.zooming.release();
-    if (this.motion?.matches || !this.drawn.length) {
+    if (this.motion?.matches || (!this.drawn.length && !this.journey)) {
       this.flight = undefined;
       this.camera = to;
     } else {
@@ -1040,7 +1039,6 @@ export class SystemMap {
 
   /** 在焦点所在、平行于画面的平面上平移 */
   private pan(dx: number, dy: number) {
-    if (!this.takeOver()) return;
     if (this.moved > DRAG_THRESHOLD) this.locked = false;
     this.camera = {
       ...this.camera,
@@ -1050,7 +1048,6 @@ export class SystemMap {
 
   /** 双指缩放：以两指中间为中心，那里有实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
   private zoomAt(x: number, y: number, factor: number) {
-    if (!this.takeOver()) return;
     if (this.locked) return this.scaleDistance(factor);
     this.closeStack();
     this.land();
@@ -1192,7 +1189,7 @@ export class SystemMap {
       const was = Math.hypot(before.x - other.x, before.y - other.y);
       const is = Math.hypot(now.x - other.x, now.y - other.y);
       this.pan(dx / 2, dy / 2);
-      if (was > 0 && is > 0 && !this.journey) {
+      if (was > 0 && is > 0) {
         this.zooming.pinch(Math.log(is / was), this.pinchBegins);
         this.pinchBegins = false;
         this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
@@ -1221,7 +1218,6 @@ export class SystemMap {
 
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
-    if (!this.takeOver()) return;
     this.touched = true;
     this.finishFlight();
     this.zooming.wheel(event);
@@ -1231,7 +1227,6 @@ export class SystemMap {
     const key = mapKey(event);
     if (!key) return;
     event.preventDefault();
-    if (!this.takeOver()) return;
     this.touched = true;
     this.closeStack();
     this.finishFlight();
@@ -1281,7 +1276,6 @@ export class SystemMap {
         this.stale = this.ticked = false;
         const from = performance.now();
         this.stepFlight();
-        this.stepJourney();
         this.zooming.step();
         this.zooming.check();
         this.draw();
@@ -1373,18 +1367,32 @@ export class SystemMap {
   }
 
   private draw() {
+    const { camera } = this;
+    const step = this.stepJourney();
+    if (step) this.camera = this.slid(step.next);
+    this.paint(step);
+    if (!step) return;
+    this.camera = camera;
+    if (!this.bare) this.requestDraw();
+  }
+
+  private paint(step: SlidePose | undefined) {
     const c = this.context;
     const { width, height } = this.view;
-    const { cross } = this;
+    const { cross, bare } = this;
     if (cross) {
       this.camera = this.crossCamera(cross);
       this.canvas.style.opacity = String(Math.min(1, cross.e / 0.1));
       c.clearRect(0, 0, width, height);
       this.clipCross(cross.e);
     }
-    c.fillStyle = BACKGROUND;
-    c.fillRect(0, 0, width, height);
-    this.drawSky();
+    if (bare) c.clearRect(0, 0, width, height);
+    else {
+      c.fillStyle = BACKGROUND;
+      c.fillRect(0, 0, width, height);
+      this.drawSky();
+    }
+    if (step) this.drawGhost(step);
     const project = toCamera(this.camera);
     const focal = focalLength(this.view);
     const near = this.camera.distance * 1e-4;
@@ -1416,10 +1424,10 @@ export class SystemMap {
       return ((this.gaps.get(planet.body.id) ?? 0) * focal) / planet.depth < ICON_SIZE;
     };
 
-    const { show } = this;
-    c.globalAlpha = show.bodies;
+    const level = (this.shown = step?.next.level ?? 1);
+    c.globalAlpha = level;
     c.lineWidth = 1;
-    for (const [id, points] of show.bodies ? this.orbits : []) {
+    for (const [id, points] of level ? this.orbits : []) {
       const body = this.byID.get(id)!;
       if (this.hidden.has(body.kind)) continue;
       if (body.kind === 'moon') {
@@ -1444,7 +1452,7 @@ export class SystemMap {
     if (cross) this.clipCross(cross.e);
 
     const seen = [...placed.values()].filter(({ body, x, y, size }) => {
-      if (!show.bodies) return false;
+      if (!level) return false;
       const chosen = body.id === this.selected || body.id === this.reference;
       if (this.hidden.has(body.kind) && !chosen) return false;
       const edge = size + (body.kind === 'star' ? FLARE_EDGE : 40);
@@ -1466,25 +1474,33 @@ export class SystemMap {
         .slice(0, MOST_ALIVE)
         .map(({ body }) => body.id),
     );
-    c.globalAlpha = show.bodies;
+    c.globalAlpha = level;
     for (const item of this.drawn) {
       this.drawBehind(item);
       this.drawBody(item);
     }
-    c.globalAlpha = 1;
-    if (this.waiting) this.drawBody({ ...UNKNOWN_STAR, x: width / 2, y: height / 2 });
-    if (cross) return c.restore();
-    if (this.journey) this.drawBeacons();
-    c.globalAlpha = show.texts;
-    if (show.texts) {
+    if (this.waiting) this.drawUnknown(project([0, 0, 0]), near);
+    if (cross) {
+      c.globalAlpha = 1;
+      return c.restore();
+    }
+    if (level) {
       this.drawMeasure(project, near);
       this.drawMarks();
       this.drawLabels();
     } else this.written = [];
     c.globalAlpha = 1;
+    if (bare) return;
     this.drawTag();
     this.drawPointed();
     this.events.onTurn?.(Math.round(compassTurn(this.camera)));
+  }
+
+  /** 实体还没到：先画恒星，不知道是哪种 */
+  private drawUnknown(at: Vec3, near: number) {
+    if (at[2] < near) return;
+    const [x, y] = toScreen(at, this.view);
+    this.drawBody({ ...UNKNOWN_STAR, x, y });
   }
 
   /** 背景画多浓。2D 只从正上方看，背景是空的；换 2D、3D 时渐隐渐显 */
@@ -1494,7 +1510,7 @@ export class SystemMap {
 
   private skyView(here: SkyStar): SkyView {
     const { yaw, pitch, distance: away } = this.camera;
-    const { at } = this.journey?.pose ?? here;
+    const { at } = this.journey ? this.passing(this.journey, performance.now()) : here;
     return { at, yaw, pitch, away: away / METERS_PER_LIGHT_YEAR };
   }
 
@@ -1502,36 +1518,10 @@ export class SystemMap {
     const { here, cross } = this;
     if (!here) return;
     // 进来的后半段才出现：前半段还看得见星图
-    const alpha = this.skyLevel * (cross ? Math.max(0, cross.e * 2 - 1) : 1);
+    const passing = this.journey ? this.passing(this.journey, performance.now()).level : 1;
+    const alpha = this.skyLevel * passing * (cross ? Math.max(0, cross.e * 2 - 1) : 1);
     const ratio = this.canvas.width / this.view.width;
-    this.sky.draw(
-      this.context,
-      this.view,
-      ratio,
-      this.skyView(here),
-      this.journey ? undefined : here.id,
-      alpha,
-    );
-  }
-
-  /** 换星系时出发和要去的圆点，只有 3D 里有。星系大到看得见时，圆点让给它的恒星 */
-  private drawBeacons() {
-    const here = this.here!;
-    const level = 1 - (this.camera.flat ?? 0);
-    if (!level) return;
-    const c = this.context;
-    const stars = [...this.beacons.keys()].flatMap((id) => this.sky.star(id) ?? []);
-    const places = placeSky(stars, this.view, this.skyView(here));
-    stars.forEach((star, i) => {
-      if (!places[i * 3 + 2]) return;
-      const left = star.id === here.id ? 1 - this.show.bodies : 1;
-      c.globalAlpha = this.beacons.get(star.id)! * left * level;
-      c.fillStyle = star.color;
-      c.beginPath();
-      c.arc(places[i * 3]!, places[i * 3 + 1]!, POINTED, 0, Math.PI * 2);
-      c.fill();
-    });
-    c.globalAlpha = 1;
+    this.sky.draw(this.context, this.view, ratio, this.skyView(here), here.id, alpha);
   }
 
   /** 背景里要突出的星系：选中的圈出来并写出名称；指着的也写；指着连线时，它通往的那颗亮起来 */
@@ -1646,7 +1636,7 @@ export class SystemMap {
     this.traced = [];
     this.lights = [];
     const { lines, joins } = this.gates;
-    const fade = this.show.lines;
+    const fade = this.shown;
     if (this.veer) {
       if (performance.now() - this.veer.start >= FLY_MS) this.veer = undefined;
       this.requestDraw();
@@ -1812,7 +1802,7 @@ export class SystemMap {
     const glow = this.glow ?? this.makeGlow();
     const c = glow.context;
     const now = performance.now();
-    c.globalAlpha = this.show.lines * Math.min(1, (now - this.lightFrom) / FADE_MS);
+    c.globalAlpha = this.shown * Math.min(1, (now - this.lightFrom) / FADE_MS);
     c.lineWidth = LIGHT_WIDTH;
     const spots: Spot[] = [];
     for (const { path, segments } of lights) {
@@ -1898,7 +1888,7 @@ export class SystemMap {
   private drawBehind({ members: all, folded, x, y }: Drawn) {
     const members = all.slice(0, all.length - folded);
     const c = this.context;
-    c.globalAlpha = 0.65 * this.show.bodies;
+    c.globalAlpha = 0.65 * this.shown;
     // 先露出别的种类
     const kinds = [...new Set(members.map(({ kind }) => kind))].slice(1);
     const shown = [...kinds, ...members.slice(1).map(({ kind }) => kind)].slice(0, 2);
@@ -1908,7 +1898,7 @@ export class SystemMap {
       if (!icon || !icon.complete || !icon.naturalWidth) continue;
       c.drawImage(icon, Math.round(x - 8 + step * 5), Math.round(y - 8 - step * 5), 16, 16);
     }
-    c.globalAlpha = this.show.bodies;
+    c.globalAlpha = this.shown;
   }
 
   private loadModels() {
@@ -2078,7 +2068,7 @@ export class SystemMap {
         item.order < order &&
         item.size > BODY_FROM,
     );
-    const share = openShare([x, y], balls) * Math.max(0, 1 - out / FLARE_EDGE) * this.show.bodies;
+    const share = openShare([x, y], balls) * Math.max(0, 1 - out / FLARE_EDGE) * this.shown;
     drawFlare(this.context, [x, y], color, body.typeID, level * share, width);
   }
 

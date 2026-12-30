@@ -14,7 +14,7 @@ const EXPAND_MS = 500;
 const FADE_MS = 250;
 const SWITCH_OUT_MS = 120;
 const SWITCH_IN_MS = 250;
-/** 最多等多久再动：实体的第一批，或者星图建好 */
+/** 出来时最多等多久：星图建好 */
 const WAIT_MS = 400;
 /** 滚轮停多久才算另一次 */
 const PAUSE_MS = 200;
@@ -38,8 +38,8 @@ export function useCrossing(options: {
     box: Readonly<Ref<HTMLElement | undefined>>;
     open: () => SystemMap | undefined;
     map: () => SystemMap | undefined;
-    /** 开始取现在这个星系的实体；第一批到了或者取不到时完成 */
-    load: (direct: boolean) => Promise<void>;
+    /** 开始取现在这个星系的实体；画面不等它 */
+    load: (direct: boolean) => void;
     /** 图上先留着原来的实体 */
     keep: (on: boolean) => void;
     /** 过渡完了 */
@@ -114,10 +114,11 @@ export function useCrossing(options: {
     local.map()?.drawCross(e);
   };
 
-  const goIn = async (system: number, first: Promise<void>, alive: () => boolean) => {
+  const goIn = async (system: number, alive: () => boolean) => {
     const map = star.map();
     const ms = map?.approach(system);
-    await Promise.all([Promise.race([first, sleep(WAIT_MS)]), ms ? sleep(ms) : undefined]);
+    // 不等实体：没到时里面先只有恒星，到了再出现
+    if (ms) await sleep(ms);
     if (!alive()) return;
     const inner = local.open();
     map?.hold();
@@ -134,11 +135,10 @@ export function useCrossing(options: {
   const goOut = async (
     system: number,
     still: boolean,
-    /** 还没到就要出去：画面停在这一刻淡出 */
+    /** 还没到就要出去：直接淡出 */
     halfway: boolean,
     alive: () => boolean,
   ) => {
-    if (halfway) local.map()?.halt();
     const map = await Promise.race([star.open(), sleep(WAIT_MS)]);
     if (!alive()) return;
     if (!map) return;
@@ -155,21 +155,18 @@ export function useCrossing(options: {
     await play(EXPAND_MS, alive, (t) => expand(ease(1 - t)));
   };
 
-  const goAcross = async (next: number, first: Promise<void>, alive: () => boolean) => {
+  const goAcross = async (next: number, alive: () => boolean) => {
     const box = local.box.value;
     const inner = local.map();
-    const moving = inner?.travel(next, first, () => alive() && local.keep(false));
+    const moving = inner?.travel(next, () => local.keep(false));
     if (moving) {
       travelling.value = true;
       return moving;
     }
     // 有一头没有真实的位置，或者要减少动态效果：淡出再淡入
-    inner?.halt();
     await play(SWITCH_OUT_MS, alive, (t) => style(box, 1 - t));
     if (!alive()) return;
     local.keep(false);
-    await Promise.race([first, sleep(WAIT_MS)]);
-    if (!alive()) return;
     inner?.approach(SWITCH_IN_MS, 3);
     await play(SWITCH_IN_MS, alive, (t) => style(box, ease(t)));
   };
@@ -196,9 +193,9 @@ export function useCrossing(options: {
       local.open();
       const across = layer.value === 'local';
       local.keep(across);
-      const first = local.load(false);
-      if (across) await goAcross(next, first, alive);
-      else if (!still) await goIn(next, first, alive);
+      local.load(false);
+      if (across) await goAcross(next, alive);
+      else if (!still) await goIn(next, alive);
     } else if (before) await goOut(before, still, onTheWay, alive);
     if (!alive()) return false;
     finish?.();
@@ -259,7 +256,7 @@ export function useCrossing(options: {
     window.addEventListener('wheel', swallow, { capture: true, passive: false });
     if (options.first !== 'local') return;
     local.open();
-    void local.load(true);
+    local.load(true);
   });
   onBeforeUnmount(() => {
     ticket++;

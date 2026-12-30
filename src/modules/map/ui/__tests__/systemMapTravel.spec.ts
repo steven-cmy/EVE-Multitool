@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 系内地图移到另一个星系：什么时候换实体，途中又有操作时怎么接 */
+/** 系内地图移到另一个星系：不等数据，途中一直能操作 */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import { skyStars } from '../../domain/sky';
@@ -41,6 +41,17 @@ const swapTo = (id: number, bodies: SystemBody[]) =>
     map.setSky(stars, id);
   });
 const camera = () => map['camera'];
+/** 目标的恒星离画面中间多远（像素） */
+const sun = () => {
+  const item = map['drawn'].find(({ body: { id } }) => id === 11);
+  return item && ([item.x - 400, item.y - 300] as const);
+};
+const wheel = () =>
+  map['canvas'].dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+const fire = (type: string, x: number, y: number) =>
+  map['canvas'].dispatchEvent(
+    Object.assign(new MouseEvent(type, { clientX: x, clientY: y }), { pointerId: 1 }),
+  );
 const lineTo = (far: readonly [number, number, number]): GateView => ({
   lines: [
     {
@@ -98,19 +109,23 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('原来的看不见了才换成目标的，最后和刚打开时一样', async () => {
+it('出发时就换成目标的，从旁边滑进来，最后和刚打开时一样', async () => {
   const swap = swapTo(2, TWO);
   const done = vi.fn();
-  void map.travel(2, Promise.resolve(), swap)!.then(done);
-  const shown: number[] = [];
-  swap.mockImplementationOnce(() => {
-    shown.push(map['show'].bodies);
-    map.setBodies(TWO);
-    map.setSky(stars, 2);
-  });
-  await pass(1100);
+  void map.travel(2, swap)!.then(done);
   expect(swap).toHaveBeenCalledOnce();
-  expect(shown).toEqual([0]);
+  /** 看得见以后每一帧在哪里 */
+  const seen: (readonly [number, number])[] = [];
+  await pass(1100, () => {
+    const now = sun();
+    if (now) seen.push(now);
+  });
+  // 从画面外进来，一步不跳
+  expect(Math.max(Math.abs(seen[0]![0]) / 400, Math.abs(seen[0]![1]) / 300)).toBeGreaterThan(0.9);
+  const steps = seen.slice(1).map(([x, y], i) => Math.hypot(x - seen[i]![0], y - seen[i]![1]));
+  expect(Math.max(...steps)).toBeLessThan(45);
+  const last = seen[seen.length - 1];
+  expect(last!.map((value) => Math.abs(Math.round(value)))).toEqual([0, 0]);
   expect(done).toHaveBeenCalledOnce();
   expect(camera().distance).toBeCloseTo(map['openDistance'](), -6);
   expect(map['drawn'].map(({ body: { id } }) => id).sort()).toEqual([11, 12]);
@@ -119,112 +134,102 @@ it('原来的看不见了才换成目标的，最后和刚打开时一样', asyn
   expect(frames).toHaveLength(0);
 });
 
-it('数据慢：停在途中等，不闪空的；到了再靠近', async () => {
-  let arrive = () => undefined as void;
-  const swap = swapTo(2, TWO);
-  void map.travel(2, new Promise<void>((done) => (arrive = done)), swap);
-  await pass(3000);
-  expect(swap).not.toHaveBeenCalled();
-  expect(map['beacons'].get(2)).toBe(1);
-  arrive();
-  await pass(600);
-  expect(swap).toHaveBeenCalledOnce();
+it('数据没到也照样过去，先只有恒星；到了再出现，不影响操作', async () => {
+  void map.travel(2, swapTo(2, []));
+  map.setBodies([], true);
+  await pass(1100);
   expect(map['journey']).toBeUndefined();
-});
-
-it('中途改去别处：从现在的画面接着走，原来那次不再换', async () => {
-  const [first, second] = [swapTo(2, TWO), swapTo(3, TWO)];
-  void map.travel(2, Promise.resolve(), first);
-  await pass(300);
-  const before = { ...camera() };
-  void map.travel(3, Promise.resolve(), second);
-  expect(camera()).toEqual(before);
-  await pass(16);
-  expect(Math.abs(Math.log(camera().distance / before.distance))).toBeLessThan(0.2);
-  await pass(1200);
-  expect(first).not.toHaveBeenCalled();
-  expect(second).toHaveBeenCalledOnce();
-  expect(map['here']?.id).toBe(3);
-});
-
-it('连点两次同一个：接着走，只换一次', async () => {
-  const [first, second] = [swapTo(2, TWO), swapTo(2, TWO)];
-  void map.travel(2, Promise.resolve(), first);
-  await pass(100);
-  void map.travel(2, Promise.resolve(), second);
-  await pass(1200);
-  expect(first).not.toHaveBeenCalled();
-  expect(second).toHaveBeenCalledOnce();
-});
-
-it('刚到就往回走：也从现在的样子开始', async () => {
-  void map.travel(2, Promise.resolve(), swapTo(2, TWO));
-  await pass(700);
-  const { distance } = camera();
-  void map.travel(1, Promise.resolve(), swapTo(1, ONE));
-  await pass(16);
-  expect(Math.abs(Math.log(camera().distance / distance))).toBeLessThan(0.5);
-  await pass(1200);
-  expect(map['here']?.id).toBe(1);
-});
-
-it('滚轮：还在途中时不理，快到了就接手', async () => {
-  const wheel = () =>
-    map['canvas'].dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
-  void map.travel(2, Promise.resolve(), swapTo(2, TWO));
-  await pass(200);
+  expect(map['here']?.id).toBe(2);
+  expect(map['drawn']).toHaveLength(0);
   wheel();
-  expect(map['journey']).toBeDefined();
-  await pass(560);
-  expect(map['journey']).toBeDefined();
+  await pass(1000);
   const { distance } = camera();
-  wheel();
-  expect(map['journey']).toBeUndefined();
+  expect(distance).not.toBeCloseTo(map['openDistance'](), -6);
+  map.setBodies(TWO);
+  await pass(32);
+  expect(map['drawn'].map(({ body: { id } }) => id).sort()).toEqual([11, 12]);
   expect(camera().distance).toBe(distance);
 });
 
-it('途中换 2D：边走边转，到了是正交的', async () => {
-  void map.travel(2, Promise.resolve(), swapTo(2, TWO));
-  await pass(200);
+it('实体到了：没动过视角的对准整个星系', async () => {
+  void map.travel(2, swapTo(2, []));
+  await pass(1100);
+  map.setBodies(TWO);
+  map.open();
+  await pass(16);
+  expect(camera().distance).toBeCloseTo(map['openDistance'](), -6);
+});
+
+it('途中滚轮、拖动马上有反应', async () => {
+  void map.travel(2, swapTo(2, TWO));
+  await pass(100);
+  const before = { ...camera() };
+  wheel();
+  await pass(100);
+  expect(camera().distance).toBeLessThan(before.distance);
+  expect(map['journey']).toBeDefined();
+  fire('pointerdown', 400, 300);
+  fire('pointermove', 460, 300);
+  expect(camera().yaw).not.toBe(before.yaw);
+  fire('pointerup', 460, 300);
+  await pass(1000);
+  expect(map['journey']).toBeUndefined();
+  expect(camera().target).toEqual([0, 0, 0]);
+});
+
+it('中途改去别处：从现在的画面接着走', async () => {
+  const done = vi.fn();
+  void map.travel(2, swapTo(2, TWO))!.then(done);
+  await pass(300);
+  const pass1 = map['passing'](map['journey']!, performance.now()).at;
+  const second = swapTo(3, TWO);
+  void map.travel(3, second);
+  await pass(0);
+  await Promise.resolve();
+  expect(done).toHaveBeenCalledOnce();
+  expect(second).toHaveBeenCalledOnce();
+  expect(map['journey']!.from).toEqual(pass1);
+  await pass(1200);
+  expect(map['here']?.id).toBe(3);
+  expect(map['journey']).toBeUndefined();
+});
+
+it('2D 按星图平面的方向滑，途中换 3D 边走边转', async () => {
   map.setMode('2d');
-  let flat = 0;
+  await pass(600);
+  // S3 在 S1 的左上方
+  void map.travel(3, swapTo(3, TWO));
+  const { from } = map['journey']!.slide;
+  expect(from[0]).toBeLessThan(0);
+  expect(from[1] / from[0]).toBeCloseTo(0.5);
+  await pass(200);
+  map.setMode('3d');
+  let flat = 1;
   await pass(1000, () => {
-    expect((camera().flat ?? 0) - flat).toBeLessThan(0.1);
+    expect(Math.abs((camera().flat ?? 0) - flat)).toBeLessThan(0.1);
     flat = camera().flat ?? 0;
   });
-  expect(camera()).toMatchObject({ flat: 1, pitch: Math.PI / 2, yaw: 0 });
+  expect(camera().flat).toBe(0);
 });
 
 it('没有真实位置的、减少动态效果的不移动，交给淡入淡出', () => {
-  expect(map.travel(31000005, Promise.resolve(), vi.fn())).toBeUndefined();
+  expect(map.travel(31000005, vi.fn())).toBeUndefined();
   still = true;
   Object.assign(map['motion']!, { matches: true });
-  expect(map.travel(2, Promise.resolve(), vi.fn())).toBeUndefined();
+  expect(map.travel(2, vi.fn())).toBeUndefined();
 });
 
-it('背景里的星系关掉了：指不着，换星系照样移动，只亮两头的圆点', async () => {
+it('背景里的星系关掉了：指不着，换星系照样移动', async () => {
   map.setSky(stars, 1, false);
   await pass(32);
   expect(map['starUnder'](400, 300)).toBeUndefined();
-  const swap = vi.fn(() => {
+  void map.travel(2, () => {
     map.setBodies(TWO);
     map.setSky(stars, 2, false);
   });
-  void map.travel(2, Promise.resolve(), swap);
-  await pass(300);
-  expect([...map['beacons'].keys()].sort()).toEqual([1, 2]);
-  await pass(900);
-  expect(swap).toHaveBeenCalledOnce();
+  expect(map['journey']!.slide.dot).toBe(false);
+  await pass(1100);
   expect(map['here']?.id).toBe(2);
-});
-
-it('停在途中淡出：画面不再动', async () => {
-  void map.travel(2, Promise.resolve(), swapTo(2, TWO));
-  await pass(200);
-  map.halt();
-  const { distance } = camera();
-  await pass(200);
-  expect(camera().distance).toBe(distance);
 });
 
 it('换 2D、3D 时连线一直都在，从原来的方向转过去', async () => {
@@ -249,7 +254,8 @@ it('2D 里移动的途中也没有圆点', async () => {
   map.setMode('2d');
   await pass(600);
   const draw = vi.spyOn(map['sky'], 'draw');
-  void map.travel(2, Promise.resolve(), swapTo(2, TWO));
+  void map.travel(2, swapTo(2, TWO));
+  expect(map['journey']!.slide.dot).toBe(false);
   await pass(1100, () => expect(map['skyLevel']).toBe(0));
   expect(draw.mock.calls.every(([, , , , , alpha]) => alpha === 0)).toBe(true);
 });

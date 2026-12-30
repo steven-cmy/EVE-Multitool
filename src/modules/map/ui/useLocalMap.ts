@@ -25,9 +25,6 @@ import { mapQuality } from './mapQuality';
 import { otherSystems } from './otherSystems';
 import { SystemMap, type BodyNote, type Stack } from './systemMap';
 
-/** 进来以后实体才到：从远处靠近要多久（毫秒） */
-const LATE_MS = 450;
-
 const PLANET_COLORS: Record<PlanetKey, string> = {
   temperate: '#6fae7f',
   ice: '#bfe3f2',
@@ -223,18 +220,19 @@ export function useLocalMap(options: {
    * 所以每批都重新对准，直到用户自己动过视角。
    */
   const aim = (late: boolean) => {
+    if (map?.touched) return;
     const target = selectedBody.value;
     // 星门周围没有别的东西，从相邻星系跳过来时看整个星系更有用
     if (target && target.kind !== 'gate') {
-      if (!map?.touched) map?.focus(target.id);
+      map?.focus(target.id);
     } else if (late && direct) map?.reset();
-    else if (late) map?.approach(LATE_MS);
+    else if (late) map?.open();
   };
   /** `fresh`：换了星系，要重新取景；否则（重试、换语言）保持当前视角 */
-  const load = (fresh: boolean): Promise<void> => {
+  const load = (fresh: boolean) => {
     const id = inside.value;
     const ticket = ++latest;
-    if (!id) return Promise.resolve();
+    if (!id) return;
     state.value = 'loading';
     if (fresh) {
       arrived = false;
@@ -242,29 +240,27 @@ export function useLocalMap(options: {
       put();
       if (map) map.touched = false;
     }
-    return new Promise((first) => {
-      cache
-        .open(id, lang.value, (next) => {
-          if (ticket !== latest) return;
-          // 图上已经有了：到齐再换，免得卫星等先消失又出现
-          if (!fresh && data.value && next.loading) return;
-          data.value = next;
-          put();
-          const late = !arrived;
-          arrived = true;
-          if (settled && fresh) aim(late);
-          first();
-        })
-        .then((result) => (result ? ('ready' as const) : ('missing' as const)))
-        .catch(() => 'failed' as const)
-        .then((result) => {
-          if (ticket === latest) {
-            state.value = result;
-            if (!data.value) put();
-          }
-          first();
-        });
-    });
+    cache
+      .open(id, lang.value, (next) => {
+        if (ticket !== latest) return;
+        // 图上已经有了：到齐再换，免得卫星等先消失又出现
+        if (!fresh && data.value && next.loading) return;
+        data.value = next;
+        put();
+        const late = !arrived;
+        arrived = true;
+        if (settled && fresh) aim(late);
+        // 还在滑过来：先按整个星系摆好，到了再对准选中的
+        else if (late && !kept && !map?.touched) map?.open();
+      })
+      .then((result) => (result ? ('ready' as const) : ('missing' as const)))
+      .catch(() => 'failed' as const)
+      .then((result) => {
+        if (ticket === latest) {
+          state.value = result;
+          if (!data.value) put();
+        }
+      });
   };
   /** 过渡播完了：第一批已经到了就对准选中的，没到的到了再说 */
   const settle = () => {
@@ -377,7 +373,7 @@ export function useLocalMap(options: {
     showStack(undefined, true);
     map?.setHidden(hidden.value, labels.value);
   });
-  watch(lang, () => void load(false));
+  watch(lang, () => load(false));
   onBeforeUnmount(() => {
     latest++;
     keepStack();
@@ -407,7 +403,7 @@ export function useLocalMap(options: {
     recenter,
     prepare,
     openMenu,
-    retry: () => void load(false),
+    retry: () => load(false),
     reset: () => map?.reset(),
     /** 给过渡用的 */
     crossing: {
@@ -421,7 +417,7 @@ export function useLocalMap(options: {
       load: (now: boolean) => {
         direct = now;
         settled = now;
-        return load(true);
+        load(true);
       },
       keep: (on: boolean) => {
         const release = kept && !on;

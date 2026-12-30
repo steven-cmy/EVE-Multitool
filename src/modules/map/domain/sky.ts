@@ -20,16 +20,13 @@ export interface SkyStar {
 
 /** 从哪里看这些星系 */
 export interface SkyView {
-  /** 焦点 */
+  /** 焦点。换星系时在两个星系之间 */
   at: Vec3;
   yaw: number;
   pitch: number;
   /** 离焦点多远；系内的远近和它比几乎是 0 */
   away: number;
 }
-
-/** 2D 换星系时，平面布局 1 光年画成多少像素 */
-export const FLAT_SCALE = 60;
 
 /** 有真实邻居的星系才有背景；虫洞、深渊没有平面布局的位置，也不画在别的星系的背景里 */
 export function skyStars(
@@ -63,7 +60,7 @@ export function placeSky(
     const seen = deep > 0 && x > -4 && y > -4 && x < view.width + 4 && y < view.height + 4;
     out[i * 3] = x;
     out[i * 3 + 1] = y;
-    // 离焦点远的暗一些，看得出前后；换星系时镜头退到很远，也按焦点算
+    // 离得远的暗一些，看得出前后
     out[i * 3 + 2] = seen ? 1 / (1 + Math.hypot(side, rise, deep - away) / 50) : 0;
   }
   return out;
