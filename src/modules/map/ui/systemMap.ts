@@ -87,8 +87,10 @@ export interface SystemMapEvents {
    * `now`：视角变了，马上收起
    */
   onStack?: (stack: Stack | undefined, now?: boolean) => void;
-  /** 点了连线或背景里的星系：要去的星系。触屏是点它的名称，背景里的再点一次圆点也行 */
+  /** 点了连线、连线的名称或背景里的星系：选中它，不进去 */
   onLink?: (system: number, keys: ClickKeys) => void;
+  /** 双击了连线、连线的名称或背景里的星系：进去 */
+  onEnter?: (system: number) => void;
   /** 右键单击连线或背景里的星系，或长按它的名称 */
   onLinkMenu?: (system: number, page: { x: number; y: number }) => void;
   /** 画布上有按下动作 */
@@ -308,6 +310,8 @@ export class SystemMap {
   private here?: SkyStar;
   /** 写出名称的背景星系：鼠标指着的，或手指点过的 */
   private pointed?: { id: number; touch: boolean; box?: Box };
+  /** 选中的别的星系 */
+  private chosen?: number;
   /** 刚换了 2D、3D：每条连线原来指向哪里，从什么时候开始转 */
   private veer?: { from: ReadonlyMap<string, Vec3>; start: number };
   /** 亮光从什么时候起渐显 */
@@ -434,34 +438,35 @@ export class SystemMap {
     this.detach = attachMapPointer(this.canvas, {
       press: () => this.events.onPress?.(),
       click: (x, y, keys) => {
-        const named = this.tappedName(x, y);
-        if (named) return this.events.onLink?.(named.system, { ctrl: false, shift: false });
         const item = this.pick(x, y);
-        const line = item ? undefined : this.lineUnder(x, y);
-        // 手指没法悬停：先写出名称，点名称才进去
-        if (line && this.touch) return this.setTag({ key: line.key, at: [x, y], touch: true });
-        if (line) return this.events.onLink?.(line.system, keys);
-        this.setTag(undefined);
-        const star = item ? undefined : this.starUnder(x, y);
-        // 手指没法悬停：第一下写出名称，再点同一颗才进去
-        if (star && this.touch && this.pointed?.id !== star.id) return this.point(star.id, true);
-        if (star) return this.events.onLink?.(star.id, keys);
-        this.point(undefined);
+        const { line, star } = this.systemUnder(x, y, item);
+        // 手指没法悬停：点了才写出名称
+        if (this.touch && !this.tappedName(x, y)) {
+          this.setTag(line && { key: line.key, at: [x, y], touch: true });
+          this.point(star?.id, true);
+        }
+        const system = line?.system ?? star?.id;
+        if (system) return this.events.onLink?.(system, keys);
         if (!item) return this.events.onPick(undefined);
         // 手指没法悬停：点按展开，再点其中一行
         if (this.touch && item.members.length > 1) this.openStack(item);
         else this.events.onPick(item.body.id);
       },
-      doubleClick: (x, y) => {
-        const id = this.pick(x, y)?.body.id;
+      doubleClick: (x, y, keys) => {
+        const item = this.pick(x, y);
+        const { line, star } = this.systemUnder(x, y, item);
+        const system = line?.system ?? star?.id;
+        // 按着 Ctrl 是在设目的地，不进去
+        if (system) return keys.ctrl ? undefined : this.events.onEnter?.(system);
+        const id = item?.body.id;
         if (!id) return;
         if (this.mode === '2d') this.focus(id);
         else this.center(id);
       },
       menu: (x, y, page) => {
         const item = this.pick(x, y);
-        const line = this.tappedName(x, y) ?? (item ? undefined : this.lineUnder(x, y));
-        const system = line?.system ?? (item ? undefined : this.starUnder(x, y)?.id);
+        const { line, star } = this.systemUnder(x, y, item);
+        const system = line?.system ?? star?.id;
         if (system) this.events.onLinkMenu?.(system, page);
         else this.events.onMenu(item?.body.id, page);
       },
@@ -524,6 +529,13 @@ export class SystemMap {
   /** 星门 → 牌子上放什么 */
   setBoards(boards: ReadonlyMap<number, GateBoards>) {
     this.boards = boards;
+    this.requestDraw();
+  }
+
+  /** 选中的别的星系：圈出它，写出名称，通往它的连线亮着 */
+  setChosen(system: number | undefined) {
+    if (system === this.chosen) return;
+    this.chosen = system;
     this.requestDraw();
   }
 
@@ -1104,6 +1116,16 @@ export class SystemMap {
     return this.sky.pick(x, y, this.touch);
   }
 
+  /** 点在哪个别的星系上：连线的名称最先，再是实体，再是连线，最后是背景里的星系 */
+  private systemUnder(
+    x: number,
+    y: number,
+    item: Drawn | undefined,
+  ): { line?: GateLine; star?: SkyStar } {
+    const line = this.tappedName(x, y) ?? (item ? undefined : this.lineUnder(x, y));
+    return line || item ? { line } : { star: this.starUnder(x, y) };
+  }
+
   /** 手指点过连线以后写出来的名称 */
   private tappedName(x: number, y: number): GateLine | undefined {
     const { tag } = this;
@@ -1512,31 +1534,47 @@ export class SystemMap {
     c.globalAlpha = 1;
   }
 
-  /** 指着的背景星系亮起来，写出名称、安全等级和星域；指着连线时，它通往的那颗也亮起来 */
+  /** 背景里要突出的星系：选中的圈出来并写出名称；指着的也写；指着连线时，它通往的那颗亮起来 */
   private drawPointed() {
-    const { pointed } = this;
+    if (!this.skyLevel) return;
+    const { pointed, chosen } = this;
     const line = this.tag && this.traced.find((item) => item.line.key === this.tag!.key)?.line;
-    const star = this.sky.star(pointed?.id ?? line?.system);
-    const spot = star && this.skyLevel ? this.sky.spot(star.id) : undefined;
-    if (!spot || !star) return;
+    if (chosen && chosen !== pointed?.id) this.drawStar(chosen, true);
+    if (pointed) pointed.box = this.drawStar(pointed.id, true);
+    else if (line && line.system !== chosen) this.drawStar(line.system, false);
+  }
+
+  /** 亮起来的一颗；返回名称写在哪里 */
+  private drawStar(id: number, named: boolean): Box | undefined {
+    const star = this.sky.star(id);
+    const spot = star && this.sky.spot(id);
+    if (!star || !spot) return undefined;
     const c = this.context;
     c.fillStyle = star.color;
     c.beginPath();
     c.arc(...spot, POINTED, 0, Math.PI * 2);
     c.fill();
-    if (!pointed) return;
+    if (id === this.chosen) {
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(...spot, POINTED + 4, 0, Math.PI * 2);
+      c.stroke();
+    }
+    if (!named) return undefined;
     c.font = canvasFont('11px');
     const name = `${star.name} `;
     const security = `${star.security} `;
     const [first, second] = [c.measureText(name).width, c.measureText(security).width];
     const wide = first + second + c.measureText(star.region).width;
     const [x, y] = spot;
-    const left = x + 9 + wide < this.view.width ? x + 9 : Math.max(0, x - 9 - wide);
-    pointed.box = [left, y - 7, left + wide, y + 7];
-    this.written.push({ id: LINK_NAME, text: `${name}${star.security}`, box: pointed.box });
+    const left = x + 12 + wide < this.view.width ? x + 12 : Math.max(0, x - 12 - wide);
+    const box: Box = [left, y - 7, left + wide, y + 7];
+    this.written.push({ id: LINK_NAME, text: `${name}${star.security}`, box });
     this.text(name, left, y, '#ffffff', 'left');
     this.text(security, left + first, y, star.color, 'left');
     this.text(star.region, left + first + second, y, NOTE_COLOR, 'left');
+    return box;
   }
 
   /** 镜头进到球里面了：不画，否则整个画面都是它。`p`、`order`：球心在镜头里的位置 */
@@ -1627,7 +1665,8 @@ export class SystemMap {
     const active = this.tag?.key ?? this.gateLine(this.hovered)?.key;
     for (const route of [false, true]) {
       for (const item of this.traced) {
-        if (!!item.line.own?.route === route) this.drawLine(item, item.line.key === active);
+        const { key, system, own } = item.line;
+        if (!!own?.route === route) this.drawLine(item, key === active || system === this.chosen);
       }
     }
     const ends = new Map<number, Spot>();

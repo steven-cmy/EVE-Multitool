@@ -785,7 +785,7 @@
       "enter": "Keep zooming in to enter {name}",
       "leave": "Keep zooming out to return to the star map",
       "hintStar": "At the closest zoom, pause, then keep zooming in to enter the system in the centre.",
-      "hintLocal": "At the widest zoom, pause, then keep zooming out to return to the star map. Lines run from each stargate towards its destination: point at one to see the name, click to go there. On a touchscreen, tap the line, then the name."
+      "hintLocal": "At the widest zoom, pause, then keep zooming out to return to the star map. Lines run from each stargate towards its destination: point at one to see the name. Click a line or a system in the background to select it, double-click (double-tap on touch) to go there."
     }
   }
 }

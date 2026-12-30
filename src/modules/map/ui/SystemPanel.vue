@@ -15,6 +15,14 @@
         /></a>
       </router-link>
     </div>
+    <n-button
+      v-if="away"
+      size="small"
+      type="primary"
+      data-test="enter-system"
+      @click="emit('enter', system.id)"
+      >{{ $t('map.local.enter', { name: system.name }) }}</n-button
+    >
     <dl>
       <dt>{{ $t('map.detail.constellation') }}</dt>
       <dd>
@@ -182,6 +190,8 @@ const props = defineProps<{
   systemId?: number;
   /** 在星系里面看：地图图标改为通往星图 */
   inSystemMap?: boolean;
+  /** 在星系里面看别的星系：给一个进去的按钮 */
+  away?: boolean;
   lang: string;
   sovereignty?: ReadonlyMap<number, Sovereignty>;
   kills?: ReadonlyMap<number, SystemKills>;
@@ -203,6 +213,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [id: number];
+  enter: [id: number];
   from: [id: number];
   via: [id: number];
   to: [id: number];

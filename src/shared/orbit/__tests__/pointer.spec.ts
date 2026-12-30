@@ -33,7 +33,10 @@ it('左键单击给出画布内的坐标，很快再点一次是双击', () => {
   expect(events.click).toHaveBeenCalledExactlyOnceWith(10, 20, { ctrl: false, shift: false });
   vi.advanceTimersByTime(200);
   tap(112, 70);
-  expect(events.doubleClick).toHaveBeenCalledExactlyOnceWith(12, 20);
+  expect(events.doubleClick).toHaveBeenCalledExactlyOnceWith(12, 20, {
+    ctrl: false,
+    shift: false,
+  });
   expect(events.click).toHaveBeenCalledTimes(1);
 });
 

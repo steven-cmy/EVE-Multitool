@@ -150,7 +150,7 @@
       <MapHeader
         v-if="!inside || systems.has(inside)"
         :universe="universe"
-        :system="systems.get(selected ?? 0)"
+        :system="systems.get(inside ?? selected ?? 0)"
         :chosen="chosen"
         :sovereignty="sourceValues.sovereignty"
         :up="inside ? starMapOf(inside, systems.get(inside)?.flat) : undefined"
@@ -321,7 +321,7 @@
           :universe="universe"
           :lang="lang"
           @area="openArea"
-          @select="goTo"
+          @select="look"
         />
         <SystemPanel
           v-else-if="selected"
@@ -331,6 +331,7 @@
           :system-id="selected"
           :lang="lang"
           :in-system-map="!!inside"
+          :away="!!inside && selected !== inside"
           :mode="inside ? undefined : detailMode"
           :sovereignty="sourceValues.sovereignty"
           :kills="sourceValues.kills"
@@ -343,7 +344,8 @@
           :entity="coloringID === 'entity' ? entity?.systems : undefined"
           :mine="mineTotals"
           :mark="marks[selected]"
-          @select="goTo"
+          @select="look"
+          @enter="(id) => enter(id)"
           @from="planFrom"
           @via="planVia"
           @to="planTo"
@@ -1600,7 +1602,7 @@ const gatesOf = (id: number) => graph.value?.get(id)?.length ?? 0;
 const labelSource = shallowRef<LabelLevels>();
 /** 选中的星系、星座或星域：[星域, 星座] */
 const chosen = computed<number[]>(() => {
-  const system = systems.value.get(selected.value ?? 0);
+  const system = systems.value.get(inside.value ?? selected.value ?? 0);
   if (system) return [system.regionID, system.constellationID];
   const shown = area.value;
   if (!shown) return [];
@@ -1770,6 +1772,14 @@ const goTo = (id: number) => {
   else if (id === inside.value) local.reset();
   else enter(id);
 };
+/** 看一个星系的信息，不去那里：在星系里面时画面不动，右侧换成它的 */
+const look = (id: number) => {
+  if (!inside.value) return goTo(id);
+  select(id);
+  panel.value = 'system';
+};
+/** 选中的换回现在所在的星系 */
+const backHere = () => inside.value && selected.value !== inside.value && select(inside.value);
 /** 角色所在的星系；在里面看、又停靠在空间站时选中它 */
 const goHere = (id: number, station?: number) => {
   if (!inside.value || !station) goTo(id);
@@ -1862,13 +1872,12 @@ const openMenu = (id: number | undefined, page: { x: number; y: number }) => {
     });
   } else if (id) {
     const known = id < FIRST_UNKNOWN_SPACE_ID;
-    // 在星系里面右键单击连线：别的星系的详情和位置要回星图看
     add(t('map.menu.detail'), () => {
-      leave();
-      select(id);
+      look(id);
       show('system');
     });
     if (inside.value) {
+      add(t('map.local.enter', { name: nameOf(id) }), () => enter(id));
       add(t('map.local.showOnMap'), () => {
         leave();
         select(id);
@@ -2127,7 +2136,12 @@ const local = useLocalMap({
   mode,
   lang,
   container: localBox,
-  onSelect: () => (panel.value = 'selected'),
+  onSelect: () => {
+    backHere();
+    panel.value = 'selected';
+  },
+  onClear: () => backHere(),
+  chosen: () => (selected.value === inside.value ? undefined : selected.value),
   onDetail: () => (sideOpen.value = true),
   enter,
   leave: (id) => {
@@ -2166,7 +2180,8 @@ const local = useLocalMap({
     return here ? gateBoards(here, bodies, systems.value, SOURCES) : new Map();
   },
   sky: () => skyOf.value,
-  onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : enter(id)),
+  onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : look(id)),
+  onEnter: (id) => enter(id),
   onLinkMenu: openMenu,
 });
 const {

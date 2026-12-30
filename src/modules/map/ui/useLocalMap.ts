@@ -53,6 +53,10 @@ export function useLocalMap(options: {
   container: Readonly<Ref<HTMLElement | undefined>>;
   /** 选中了一个实体 */
   onSelect: () => void;
+  /** 点了空白处 */
+  onClear: () => void;
+  /** 选中的别的星系，在图上突出 */
+  chosen: () => number | undefined;
   /** 展开右侧面板 */
   onDetail: () => void;
   /** 去别的星系里面，可以选中其中一个实体 */
@@ -73,8 +77,9 @@ export function useLocalMap(options: {
   boards: (data: SystemBodies) => Promise<ReadonlyMap<number, GateBoards>>;
   /** 背景里的星系 */
   sky: () => readonly SkyStar[];
-  /** 点了、右键单击了连线或背景里的星系：要去的星系 */
+  /** 单击、双击、右键单击了连线或背景里的星系 */
   onLink: (system: number, keys: ClickKeys) => void;
+  onEnter: (system: number) => void;
   onLinkMenu: (system: number, page: { x: number; y: number }) => void;
 }) {
   const { inside, mode, lang, container } = options;
@@ -321,13 +326,18 @@ export function useLocalMap(options: {
     map = new SystemMap(
       container.value,
       {
-        onPick: (id) => (id === undefined ? (selected.value = undefined) : select(id)),
+        onPick: (id) => {
+          if (id !== undefined) return select(id);
+          selected.value = undefined;
+          options.onClear();
+        },
         onMenu: openMenu,
         onStack: showStack,
         onPress: options.onPress,
         onTurn: options.onTurn,
         onEdge: options.onEdge,
         onLink: options.onLink,
+        onEnter: options.onEnter,
         onLinkMenu: options.onLinkMenu,
         onBoards: () => void putBoards(),
         onSlow: () => (mapQuality.value = slowQuality()),
@@ -339,6 +349,7 @@ export function useLocalMap(options: {
     putNotes();
     putQuality();
     syncSelection();
+    map.setChosen(options.chosen());
     if (!inside.value) map.pause();
   };
 
@@ -351,6 +362,7 @@ export function useLocalMap(options: {
   };
 
   watch([selected, reference, data, () => i18n.locale.value], syncSelection);
+  watch(options.chosen, (next) => map?.setChosen(next));
   watch(mode, (next) => map?.setMode(next));
   // 不在里面时不用算；进来时会一起给
   watch(

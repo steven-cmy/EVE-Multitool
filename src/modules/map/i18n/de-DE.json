@@ -785,7 +785,7 @@
       "enter": "Weiter hineinzoomen, um {name} zu betreten",
       "leave": "Weiter herauszoomen, um zur Sternenkarte zurückzukehren",
       "hintStar": "Bei maximaler Vergrößerung kurz anhalten und weiter hineinzoomen, um das System in der Mitte zu betreten.",
-      "hintLocal": "Bei minimaler Vergrößerung kurz anhalten und weiter herauszoomen, um zur Sternenkarte zurückzukehren. Linien führen von jedem Sprungtor in Richtung Zielsystem: Mauszeiger darauf zeigt den Namen, ein Klick öffnet es. Auf dem Touchscreen erst die Linie, dann den Namen antippen."
+      "hintLocal": "Bei minimaler Vergrößerung kurz anhalten und weiter herauszoomen, um zur Sternenkarte zurückzukehren. Linien führen von jedem Sprungtor in Richtung Zielsystem: Mauszeiger darauf zeigt den Namen. Ein Klick auf eine Linie oder ein System im Hintergrund wählt es aus, ein Doppelklick (Touch: doppelt tippen) führt hinein."
     }
   }
 }

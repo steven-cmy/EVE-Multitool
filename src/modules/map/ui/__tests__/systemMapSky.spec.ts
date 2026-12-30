@@ -14,7 +14,10 @@ vi.mock('@/modules/items', () => ({
 
 let frames: FrameRequestCallback[] = [];
 let still = true;
-const events = { onPick: vi.fn(), onMenu: vi.fn(), onLink: vi.fn(), onLinkMenu: vi.fn() };
+const events = {
+  ...{ onPick: vi.fn(), onMenu: vi.fn(), onLinkMenu: vi.fn() },
+  ...{ onLink: vi.fn(), onEnter: vi.fn() },
+};
 let texts: string[] = [];
 let map: SystemMap;
 const body = (id: number, kind: string, position: readonly number[], radius?: number) =>
@@ -48,10 +51,14 @@ const fire = (type: string, x: number, y: number, pointerType = 'mouse', pointer
   Object.assign(event, { pointerId, pointerType });
   map['canvas'].dispatchEvent(event);
 };
-const tap = (x: number, y: number, kind = 'mouse') => {
+const tap = (x: number, y: number, kind = 'mouse', wait = 1000) => {
   fire('pointerdown', x, y, kind);
   fire('pointerup', x, y, kind);
-  vi.advanceTimersByTime(1000);
+  vi.advanceTimersByTime(wait);
+};
+const twice = (x: number, y: number, kind = 'mouse') => {
+  tap(x, y, kind, 100);
+  tap(x, y, kind);
 };
 
 beforeEach(() => {
@@ -98,13 +105,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('指着时写出名称、安全等级和星域，点了就进去', () => {
+it('指着时写出名称、安全等级和星域，单击只选中，双击才进去', () => {
   fire('pointermove', TWO[0] + 4, TWO[1]);
   frame();
   expect(texts.join('')).toContain('S2 0.5 Domain');
   expect(map['canvas'].style.cursor).toBe('pointer');
   tap(...TWO);
-  expect(events.onLink).toHaveBeenCalledWith(2, expect.anything());
+  expect(events.onLink).toHaveBeenCalledExactlyOnceWith(2, expect.anything());
+  expect(events.onEnter).not.toHaveBeenCalled();
+  twice(...THREE);
+  expect(events.onLink).toHaveBeenCalledTimes(2);
+  expect(events.onEnter).toHaveBeenCalledExactlyOnceWith(3);
   expect(events.onPick).not.toHaveBeenCalled();
 });
 
@@ -129,20 +140,32 @@ it('拖动、双指缩放以后松手不算点', () => {
 it('实体盖着的星不能点，选中的是实体', () => {
   const gate = map['drawn'].find(({ body: { id } }) => id === 2)!;
   Object.assign(gate, { x: TWO[0], y: TWO[1] });
-  tap(gate.x, gate.y);
+  twice(gate.x, gate.y);
   expect(events.onLink).not.toHaveBeenCalled();
+  expect(events.onEnter).not.toHaveBeenCalled();
   expect(events.onPick).toHaveBeenCalledWith(2);
 });
 
-it('触屏第一下写出名称，再点同一颗才进去，点别的换成别的', () => {
+it('触屏：点一下选中并写出名称，慢慢再点还是选中，点两下才进去', () => {
   tap(...TWO, 'touch');
-  expect(events.onLink).not.toHaveBeenCalled();
+  tap(...TWO, 'touch');
+  expect(events.onEnter).not.toHaveBeenCalled();
   frame();
   expect(texts.join('')).toContain('S2 0.5 Domain');
-  tap(...THREE, 'touch');
-  expect(events.onLink).not.toHaveBeenCalled();
-  tap(...THREE, 'touch');
-  expect(events.onLink).toHaveBeenCalledExactlyOnceWith(3, expect.anything());
+  twice(...THREE, 'touch');
+  expect(events.onEnter).toHaveBeenCalledExactlyOnceWith(3);
+});
+
+it('选中的一直圈着、写着名称；双击实体仍是对准它，双击空白什么都不做', () => {
+  map.setChosen(2);
+  frame();
+  expect(texts.join('')).toContain('S2 0.5 Domain');
+  const gate = map['drawn'].find(({ body: { id } }) => id === 2)!;
+  const center = vi.spyOn(map, 'center').mockImplementation(() => undefined);
+  twice(gate.x, gate.y);
+  twice(20, 20);
+  expect(center).toHaveBeenCalledExactlyOnceWith(2);
+  expect(events.onEnter).not.toHaveBeenCalled();
 });
 
 it('镜头没转就不重画那几千个点，静止时整张都不画', () => {

@@ -785,7 +785,7 @@
       "enter": "Continuez à zoomer pour entrer dans {name}",
       "leave": "Continuez à dézoomer pour revenir à la carte stellaire",
       "hintStar": "Au zoom maximal, marquez une pause, puis continuez à zoomer pour entrer dans le système au centre.",
-      "hintLocal": "Au zoom minimal, marquez une pause, puis continuez à dézoomer pour revenir à la carte stellaire. Les lignes partent de chaque portail stellaire vers sa destination : survolez-en une pour voir le nom, cliquez pour y aller. Sur écran tactile, touchez la ligne, puis le nom."
+      "hintLocal": "Au zoom minimal, marquez une pause, puis continuez à dézoomer pour revenir à la carte stellaire. Les lignes partent de chaque portail stellaire vers sa destination : survolez-en une pour voir le nom. Cliquez sur une ligne ou un système à l’arrière-plan pour le sélectionner, double-cliquez (tactile : touchez deux fois) pour y aller."
     }
   }
 }

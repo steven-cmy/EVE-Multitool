@@ -785,7 +785,7 @@
       "enter": "Sigue acercando para entrar en {name}",
       "leave": "Sigue alejando para volver al mapa estelar",
       "hintStar": "Con el zoom al máximo, haz una pausa y sigue acercando para entrar en el sistema del centro.",
-      "hintLocal": "Con el zoom al mínimo, haz una pausa y sigue alejando para volver al mapa estelar. Las líneas van de cada portal estelar hacia su destino: pasa el cursor para ver el nombre y haz clic para ir allí. En pantalla táctil, toca la línea y luego el nombre."
+      "hintLocal": "Con el zoom al mínimo, haz una pausa y sigue alejando para volver al mapa estelar. Las líneas van de cada portal estelar hacia su destino: pasa el cursor para ver el nombre. Haz clic en una línea o en un sistema del fondo para seleccionarlo y doble clic (en táctil, toca dos veces) para ir allí."
     }
   }
 }
