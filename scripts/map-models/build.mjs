@@ -30,10 +30,11 @@ export const PACK_TABLES = [
 
 /** 小行星带的岩石，和 src/modules/map/domain/beltRocks.ts 相同 */
 export const ROCKS = [32509, 32510, 32511, 32512];
-/** 下载要超过这么多字节的，换低精度的那份 */
-const TOO_BIG = 12_000_000;
-/** 低精度的还超过这么多就不打包。跨学科研究协会的两种空间站是 36 和 30 MB，解码要 2.3 GB 内存 */
-const LOW_TOO_BIG = 40_000_000;
+/**
+ * 下载要超过这么多字节的，换低精度的那份；那份也超过就不打包。低精度的只有最粗的一级，放大了有洞，
+ * 所以尽量用原来的。现在最大的是跨学科研究协会的空间站，44 MB，打包时最多用到 2.6 GB 内存
+ */
+const TOO_BIG = 50_000_000;
 
 const DECODERS = {
   decodeLevels,
@@ -197,13 +198,10 @@ export async function buildPack({ resources, tables: load, out, generator, log, 
     const { geometryResFilePath, controllers } = await tools.createAssembler(seen).hull(hull);
     const full = geometryResFilePath.replaceAll('\\', '/');
     let found;
-    for (const [name, most] of [
-      [full, TOO_BIG],
-      [lowPath(full), LOW_TOO_BIG],
-    ]) {
+    for (const name of [full, lowPath(full)]) {
       if (!(await seen.has(name))) continue;
       const entry = await resources.entry(name);
-      if (entry.packed <= most) {
+      if (entry.packed <= TOO_BIG) {
         found = { name, source: entry.file };
         break;
       }

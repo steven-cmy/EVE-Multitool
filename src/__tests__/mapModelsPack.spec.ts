@@ -115,18 +115,26 @@ describe('选哪一级', () => {
     expect(pickRock(list)).toBe(3);
   });
 
-  it('只有 20 和 10 的选 20；都超过 160 的和精细的相同', () => {
-    expect(pickLevels(levels([Infinity, 900], [20, 500], [10, 100])).mid).toBe(1);
-    expect(pickLevels(levels([Infinity, 900], [320, 500])).mid).toBe(1 - 1);
+  it('都超过 160 的选最粗的一级', () => {
+    expect(pickLevels(levels([Infinity, 900], [640, 700], [320, 500])).mid).toBe(2);
+  });
+
+  it('80 以下的放大了有洞，不用；只有这一级时才用', () => {
+    expect(pickLevels(levels([Infinity, 900], [320, 500], [10, 100])).mid).toBe(1);
+    // 跨学科研究协会的空间站
+    const huge = levels([Infinity, 543663], [640, 236760], [160, 166639], [10, 67486]);
+    expect(pickLevels(huge)).toEqual({ high: 2, mid: 2 });
+    expect(pickLevels(levels([Infinity, 500000], [160, 180000], [10, 67486])).high).toBe(1);
+    expect(pickLevels(levels([10, 67486]))).toEqual({ high: 0, mid: 0 });
   });
 
   it('三角形太多的，精细的也往下选', () => {
-    expect(pickLevels(levels([Infinity, 200000], [320, 135000], [100, 9]))).toEqual({
+    expect(pickLevels(levels([Infinity, 200000], [320, 170000], [100, 9]))).toEqual({
       high: 1,
       mid: 2,
     });
-    expect(pickLevels(levels([Infinity, 200000], [160, 150000], [80, 90])).high).toBe(2);
-    expect(pickLevels(levels([Infinity, 200000], [160, 150000], [80, 90])).mid).toBe(2);
+    expect(pickLevels(levels([Infinity, 200000], [160, 180000], [80, 90])).high).toBe(2);
+    expect(pickLevels(levels([Infinity, 200000], [160, 180000], [80, 90])).mid).toBe(2);
   });
 });
 

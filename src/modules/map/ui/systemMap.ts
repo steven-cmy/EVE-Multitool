@@ -47,6 +47,7 @@ import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
+import { facingOf } from '../domain/facing';
 import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
 import {
   flatOnWay,
@@ -2021,7 +2022,7 @@ export class SystemMap {
       if (!graphicID || !model?.radius) return [];
       const line = kind === 'gate' ? this.gateLine(id) : undefined;
       const far = line && this.farOf(line);
-      return [{ graphicID, rotation: far && gateTurn(position, far) }];
+      return [{ graphicID, rotation: facingOf(id) ?? (far && gateTurn(position, far)) }];
     }
     if (kind !== 'belt') return [];
     let rocks = this.rocks.get(id);
