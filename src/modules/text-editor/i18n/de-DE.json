@@ -195,6 +195,62 @@
       "deleteAsk": "Aus „Meine Links“ löschen? Bereits eingefügte Links bleiben.",
       "saveFailed": "Nicht gespeichert: Der Browserspeicher ist voll oder deaktiviert.",
       "local": "„Meine Links“ werden nur im Browser dieses Geräts gespeichert."
+    },
+    "send": {
+      "button": {
+        "mail": "Mail senden",
+        "fleet": "Flotten-MOTD setzen"
+      },
+      "bringBack": "Zurück zur Ausrüstung",
+      "mailTitle": "Mail senden",
+      "from": "Charakter",
+      "to": "Empfänger",
+      "add": "Hinzufügen",
+      "oneGroup": "Eine Mail kann nur an eine Corporation oder Allianz gehen.",
+      "tooMany": "Höchstens {max} Empfänger.",
+      "subject": "Betreff",
+      "tooLong": "Der Text ist {count} Zeichen über dem Limit von {max}. Kürze ihn zuerst.",
+      "review": "Vorschau",
+      "body": "Text",
+      "openNote": "Im Spiel öffnen: Die fertige Mail öffnet sich im Spielclient, dort prüfst und sendest du sie. Der Charakter muss online sein.",
+      "selfNote": "Geht die Mail nur an eine Corporation oder Allianz, verlangt ESI trotzdem mindestens einen Charakter. Deshalb wirst du selbst eingetragen und kannst dich im Spiel entfernen.",
+      "directNote": "Sofort senden: Die Mail geht direkt raus und lässt sich nicht zurückholen. Verlangt ein Empfänger eine Kontaktgebühr, wird sie nicht für dich bezahlt und die Mail schlägt fehl.",
+      "back": "Zurück zum Bearbeiten",
+      "direct": "Sofort senden",
+      "open": "Im Spiel öffnen",
+      "fleetTitle": "Flotten-MOTD setzen",
+      "motdNow": "Aktuelle MOTD",
+      "motdNone": "Derzeit gibt es keine MOTD.",
+      "motdNext": "Ersetzen durch ({count} Zeichen)",
+      "motdLong": "Mehr als {limit} Zeichen. Das genaue Limit ist nicht bekannt; das Spiel kann längere Texte abschneiden oder ablehnen.",
+      "motdNote": "Die aktuelle MOTD wird ersetzt, das lässt sich nicht rückgängig machen. Andere Flotteneinstellungen bleiben gleich.",
+      "motdWrite": "MOTD ersetzen",
+      "reading": "Flotte wird gelesen…",
+      "readFailed": "Die Flotte konnte nicht gelesen werden. Versuche es später erneut.",
+      "reload": "Erneut lesen",
+      "notInFleet": "{name} ist gerade in keiner Flotte. Nach dem Beitritt braucht ESI bis zu 1 Minute.",
+      "notBoss": "{name} ist nicht der Flottenboss und kann die MOTD nicht ändern.",
+      "auth": {
+        "mail": "Mails im Spiel mit diesem Charakter senden. Jede Mail wird vorher angezeigt und bestätigt.",
+        "window": "Die fertige Mail im Spielclient öffnen, wo du sie selbst sendest.",
+        "fleet": "Die aktuelle MOTD deiner Flotte lesen und nach Bestätigung ersetzen. Nur für den Flottenboss."
+      },
+      "done": {
+        "mail": "Mail gesendet.",
+        "window": "Im Spiel geöffnet. Prüfe und sende sie dort.",
+        "fleet": "Flotten-MOTD ersetzt."
+      },
+      "problem": {
+        "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
+        "auth": "Keine Berechtigung, bitte erneut autorisieren. ESI meldet: {reason}",
+        "fleetGone": "Die Flotte gibt es nicht mehr oder du bist nicht mehr der Flottenboss. Die MOTD wurde nicht geändert.",
+        "refused": "ESI hat die Anfrage abgelehnt, nichts wurde geschrieben. Grund: {reason}",
+        "unknown": {
+          "mail": "Keine Bestätigung erhalten; die Mail wurde vielleicht gesendet. Sieh zuerst im Spiel unter den gesendeten Mails nach. ({reason})",
+          "window": "Keine Bestätigung erhalten; das Mailfenster ist vielleicht schon im Spiel offen. Sieh zuerst dort nach. ({reason})",
+          "fleet": "Keine Bestätigung erhalten; die MOTD wurde vielleicht ersetzt. Sieh zuerst im Spiel nach. ({reason})"
+        }
+      }
     }
   }
 }

@@ -326,7 +326,9 @@
       "allianceContacts": "얼라이언스 연락처 읽기",
       "fleet": "현재 함대 읽기",
       "corporationMembers": "코퍼레이션 멤버 위치 읽기",
-      "corporationAssets": "코퍼레이션 자산 읽기"
+      "corporationAssets": "코퍼레이션 자산 읽기",
+      "mailSend": "게임 내 메일 보내기",
+      "fleetWrite": "현재 함대 설정 변경"
     },
     "errors": {
       "state": "로그인 실패: 응답이 이 브라우저의 요청과 일치하지 않습니다. 다시 시도하세요.",

@@ -195,6 +195,62 @@
       "deleteAsk": "¿Eliminarlo de «Mis enlaces»? Los ya insertados se conservan.",
       "saveFailed": "No se ha guardado: el almacenamiento del navegador está lleno o desactivado.",
       "local": "«Mis enlaces» solo se guarda en el navegador de este dispositivo."
+    },
+    "send": {
+      "button": {
+        "mail": "Enviar correo",
+        "fleet": "Cambiar el MD de la flota"
+      },
+      "bringBack": "Volver al equipamiento",
+      "mailTitle": "Enviar correo",
+      "from": "Personaje",
+      "to": "Destinatarios",
+      "add": "Añadir",
+      "oneGroup": "Un correo solo puede ir a una corporación o alianza.",
+      "tooMany": "Como máximo {max} destinatarios.",
+      "subject": "Asunto",
+      "tooLong": "El texto supera en {count} caracteres el límite de {max}. Acórtalo primero.",
+      "review": "Vista previa",
+      "body": "Texto",
+      "openNote": "Abrir en el juego: el correo ya escrito se abre en el cliente para que lo revises y lo envíes. El personaje debe estar conectado.",
+      "selfNote": "Si solo escribes a una corporación o alianza, ESI exige igualmente un personaje, así que se te añade a ti. Puedes quitarte en el juego.",
+      "directNote": "Enviar ahora: sale al instante y no se puede retirar. Si un destinatario cobra una tarifa de contacto, no se paga por ti y el correo falla.",
+      "back": "Volver a editar",
+      "direct": "Enviar ahora",
+      "open": "Abrir en el juego",
+      "fleetTitle": "Cambiar el MD de la flota",
+      "motdNow": "MD actual",
+      "motdNone": "Ahora no hay MD.",
+      "motdNext": "Sustituir por ({count} caracteres)",
+      "motdLong": "Más de {limit} caracteres. No se conoce el límite real; el juego puede cortar o rechazar un texto más largo.",
+      "motdNote": "El MD actual se sustituye y no se puede deshacer. Los demás ajustes de la flota no cambian.",
+      "motdWrite": "Sustituir el MD",
+      "reading": "Leyendo la flota…",
+      "readFailed": "No se ha podido leer la flota. Inténtalo más tarde.",
+      "reload": "Volver a leer",
+      "notInFleet": "{name} ahora no está en una flota. Al unirse a una, ESI puede tardar hasta 1 minuto en actualizarse.",
+      "notBoss": "{name} no es el jefe de flota y no puede cambiar el MD.",
+      "auth": {
+        "mail": "Enviar correos del juego con este personaje. Cada correo se muestra y se confirma antes.",
+        "window": "Abrir el correo ya escrito en el cliente del juego, donde lo envías tú.",
+        "fleet": "Leer el MD actual de tu flota y sustituirlo cuando lo confirmes. Solo para el jefe de flota."
+      },
+      "done": {
+        "mail": "Correo enviado.",
+        "window": "Abierto en el juego. Revísalo y envíalo allí.",
+        "fleet": "MD de la flota sustituido."
+      },
+      "problem": {
+        "rateLimited": "ESI limitó las peticiones; reintenta en {seconds} s.",
+        "auth": "Sin permiso; vuelve a autorizar. ESI indica: {reason}",
+        "fleetGone": "La flota ya no existe o ya no eres su jefe. El MD no ha cambiado.",
+        "refused": "ESI rechazó la petición y no se escribió nada. Motivo: {reason}",
+        "unknown": {
+          "mail": "No llegó confirmación; puede que el correo se haya enviado. Mira los enviados en el juego antes de reintentar. ({reason})",
+          "window": "No llegó confirmación; puede que la ventana del correo ya esté abierta en el juego. Compruébalo allí primero. ({reason})",
+          "fleet": "No llegó confirmación; puede que el MD se haya sustituido. Compruébalo primero en el juego. ({reason})"
+        }
+      }
     }
   }
 }

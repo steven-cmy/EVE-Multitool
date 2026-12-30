@@ -326,7 +326,9 @@
       "allianceContacts": "Read alliance contacts",
       "fleet": "Read your current fleet",
       "corporationMembers": "Read corporation member locations",
-      "corporationAssets": "Read corporation assets"
+      "corporationAssets": "Read corporation assets",
+      "mailSend": "Send in-game mail",
+      "fleetWrite": "Change the settings of your current fleet"
     },
     "errors": {
       "state": "Login failed: the response did not match this browser's request. Please try again.",

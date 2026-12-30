@@ -459,14 +459,21 @@
       "problem": {
         "empty": "The fitting has no items to save.",
         "tooMany": "The fitting has {count} items, over the ESI limit of {max}.",
-        "name": "The name must be 1 to {max} characters."
+        "name": "The name must be 1 to {max} characters.",
+        "description": "The description has {count} characters, over the limit of {max}. Shorten it under Save as, then choose to overwrite the old fitting."
       },
       "error": {
         "unauthorized": "The login has expired. Log in again.",
         "missingScope": "Not permitted. Authorize again.",
         "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
         "other": "Request failed: {message}"
-      }
+      },
+      "description": "Description (optional)",
+      "descriptionLong": "The description is over {max} characters. Shorten it before saving; tags count too.",
+      "overwrite": "Overwrite “{name}” in game",
+      "overwriteNote": "ESI cannot edit a fitting: a new one is saved first, then the old one is deleted.",
+      "fullEditor": "Open in the full editor",
+      "tabGone": "The fitting tab was closed, so the description was not brought back. The text is still in your text editor drafts."
     },
     "structure": {
       "title": "Structure",

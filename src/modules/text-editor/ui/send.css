@@ -1,0 +1,71 @@
+/* 写进游戏的两个对话框共用。弹窗挂在 body 下，所以不用 scoped */
+.send-dialog {
+  width: 720px;
+  max-width: calc(100vw - 24px);
+}
+.send {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+.send p,
+.send dl,
+.send dd {
+  margin: 0;
+}
+.send .field {
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.send .ask,
+.send .actions,
+.send .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.send .ask {
+  flex-wrap: nowrap;
+}
+.send .chips span {
+  overflow-wrap: anywhere;
+}
+.send .spacer {
+  flex: 1;
+}
+.send .start {
+  justify-self: start;
+}
+.send dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s2) var(--s6);
+}
+.send dt {
+  color: var(--muted);
+}
+.send dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.send .shown {
+  --et-min-height: 60px;
+}
+.send .shown .stage {
+  max-height: 40vh;
+}
+.send .shown.small .stage {
+  max-height: 24vh;
+}
+.send .fine {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.send .problem {
+  color: var(--danger);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}

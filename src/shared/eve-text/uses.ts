@@ -1,4 +1,5 @@
-import { serializeEveText, type EveText } from './format';
+import { unwrapPython } from '@/shared/eve-html/python';
+import { parseEveText, serializeEveText, type EveText } from './format';
 
 /**
  * 文字用在游戏的哪个地方：上限、预览的底色和宽度。测出新数字改这张表就行。
@@ -59,3 +60,9 @@ export const markupFor = (
     defaultColor: motd && motdDefault === 'pink' ? MOTD_PINK : undefined,
   });
 };
+
+/** 改过的文字写回去：内容和读来时一样就原样返回，不改写原文 */
+export function markupUnlessSame(original: string, text: EveText, use: UseId): string {
+  const next = markupFor(text, use);
+  return next === markupFor(parseEveText(unwrapPython(original)).text, use) ? original : next;
+}

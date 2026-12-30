@@ -326,7 +326,9 @@
       "allianceContacts": "Leer contactos de la alianza",
       "fleet": "Leer tu flota actual",
       "corporationMembers": "Leer la ubicación de los miembros de la corporación",
-      "corporationAssets": "Leer los activos de la corporación"
+      "corporationAssets": "Leer los activos de la corporación",
+      "mailSend": "Enviar correos en el juego",
+      "fleetWrite": "Cambiar los ajustes de tu flota actual"
     },
     "errors": {
       "state": "Error de inicio de sesión: la respuesta no coincide con la solicitud de este navegador. Inténtalo de nuevo.",

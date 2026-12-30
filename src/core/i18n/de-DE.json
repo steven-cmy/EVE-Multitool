@@ -326,7 +326,9 @@
       "allianceContacts": "Kontakte der Allianz lesen",
       "fleet": "Aktuelle Flotte lesen",
       "corporationMembers": "Standorte der Corporation-Mitglieder lesen",
-      "corporationAssets": "Assets der Corporation lesen"
+      "corporationAssets": "Assets der Corporation lesen",
+      "mailSend": "Mails im Spiel senden",
+      "fleetWrite": "Einstellungen der aktuellen Flotte ändern"
     },
     "errors": {
       "state": "Anmeldung fehlgeschlagen: Die Antwort passte nicht zur Anfrage dieses Browsers. Bitte erneut versuchen.",
