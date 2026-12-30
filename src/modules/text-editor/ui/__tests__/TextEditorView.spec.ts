@@ -13,7 +13,6 @@ import TextEditorView from '../TextEditorView.vue';
 
 const load = vi.hoisted(() => vi.fn());
 vi.mock('../../domain/load', () => ({ findDescriptions: load }));
-vi.mock('@/modules/intel', () => ({ IntelError: class extends Error {} }));
 
 const text = (value: string): EveText => ({
   lines: [{ runs: [{ text: value }] }],

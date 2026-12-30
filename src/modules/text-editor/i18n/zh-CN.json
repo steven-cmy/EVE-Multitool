@@ -121,6 +121,80 @@
         "rulesTitle": "注意",
         "rules": "· 带够弹药和纳米修复胶\n· 听从指挥，不要抢跳"
       }
+    },
+    "links": {
+      "button": "游戏链接",
+      "title": "插入游戏内链接",
+      "build": "生成链接",
+      "saved": "我的链接",
+      "type": "链接类型",
+      "kind": {
+        "item": "物品",
+        "system": "星系",
+        "station": "空间站",
+        "entity": "角色、军团、联盟",
+        "fitting": "装配",
+        "killReport": "击毁报告",
+        "warReport": "战争报告",
+        "joinChannel": "频道",
+        "overviewPreset": "总览",
+        "sharedSetting": "共享设置",
+        "bookmarkFolder": "地点文件夹",
+        "skillPlan": "技能方案",
+        "recruitmentAd": "军团招募广告",
+        "hyperNet": "超网",
+        "helpPointer": "帮助指引",
+        "showinfo": "物品、人物或地点",
+        "other": "其他链接"
+      },
+      "search": "按名称或 ID 搜索",
+      "input": {
+        "entity": "完整名称或 ID",
+        "killReport": "zKillboard 网址或击毁报告 ID",
+        "warReport": "战争 ID",
+        "fitting": "粘贴 EFT、DNA 或游戏里的装配链接",
+        "joinChannel": "频道编号或链接",
+        "overviewPreset": "总览编号或链接",
+        "sharedSetting": "共享设置的编号或链接"
+      },
+      "look": "查找",
+      "entity": {
+        "character": "角色 {name}",
+        "corporation": "军团 {name}",
+        "alliance": "联盟 {name}"
+      },
+      "entityNone": "没有找到。名称要和游戏里完全一致。",
+      "killNone": "没有找到这封击毁报告。",
+      "warName": "战争 {id}",
+      "fitSaved": "选择这台设备上保存的装配",
+      "read": "读取",
+      "fitBad": "没有读出装配，请检查粘贴的内容。",
+      "fitSkipped": "这些物品认不出，没有写进链接：{names}",
+      "fitNote": "链接里不含装配名称、槽位顺序、空槽、突变数值和货柜里的装备。",
+      "shape": {
+        "joinChannel": "格式是 player_ 加 32 位十六进制字符；旧频道是 player_ 加数字，或者一个负数。",
+        "overviewPreset": "格式是 40 位十六进制字符。",
+        "sharedSetting": "格式是 40 位十六进制字符，后面接 //数字//数字。"
+      },
+      "badId": "格式不对。",
+      "checkInGame": "这里只能检查格式，查不出编号是否存在。进游戏后请点一下确认。",
+      "onLines": "链接会加在选中的几行文字上。",
+      "insert": "插入",
+      "failed": "没有查到，请稍后再试。",
+      "savedNone": "还没有保存链接。",
+      "add": "添加链接",
+      "howTo": "频道、总览、共享设置、地点文件夹、技能方案和招募广告的链接只能从游戏里拿：在游戏里把它拖进自己的个人信息或邮件并保存，再把文字复制到下面；也可以等公开资料更新后（最多 24 小时）用角色名称读入。总览链接指向分享时的设置，之后改了要重新分享。",
+      "paste": "粘贴带链接的文字",
+      "scan": "找出链接",
+      "scanNone": "没有找到游戏内链接。",
+      "already": "已保存",
+      "saveChosen": "保存所选（{count}）",
+      "name": "名称",
+      "rename": "改名",
+      "save": "保存",
+      "deleteAsk": "从“我的链接”里删除？已经插入的不受影响。",
+      "saveFailed": "没有保存：浏览器存储空间不足或被禁用。",
+      "local": "“我的链接”只保存在这台设备的浏览器里。"
     }
   }
 }

@@ -121,6 +121,80 @@
         "rulesTitle": "À savoir",
         "rules": "· Prenez assez de munitions et de pâte de réparation nanite\n· Suivez les ordres et ne sautez pas trop tôt"
       }
+    },
+    "links": {
+      "button": "Lien du jeu",
+      "title": "Insérer un lien du jeu",
+      "build": "Créer un lien",
+      "saved": "Mes liens",
+      "type": "Type de lien",
+      "kind": {
+        "item": "Objet",
+        "system": "Système solaire",
+        "station": "Station",
+        "entity": "Personnage, corporation, alliance",
+        "fitting": "Montage",
+        "killReport": "Rapport de victimes",
+        "warReport": "Rapport de guerre",
+        "joinChannel": "Canal",
+        "overviewPreset": "Aperçu",
+        "sharedSetting": "Réglage partagé",
+        "bookmarkFolder": "Dossier d’emplacements",
+        "skillPlan": "Projet de compétences",
+        "recruitmentAd": "Annonce de recrutement de corporation",
+        "hyperNet": "Hypernet",
+        "helpPointer": "Repère d’aide",
+        "showinfo": "Objet, pilote ou lieu",
+        "other": "Autre lien"
+      },
+      "search": "Rechercher par nom ou ID",
+      "input": {
+        "entity": "Nom complet ou ID",
+        "killReport": "Adresse zKillboard ou ID du rapport de victimes",
+        "warReport": "ID de la guerre",
+        "fitting": "Collez un EFT, un ADN ou un lien de montage du jeu",
+        "joinChannel": "ID ou lien du canal",
+        "overviewPreset": "ID ou lien de l’aperçu",
+        "sharedSetting": "ID ou lien du réglage partagé"
+      },
+      "look": "Rechercher",
+      "entity": {
+        "character": "Personnage {name}",
+        "corporation": "Corporation {name}",
+        "alliance": "Alliance {name}"
+      },
+      "entityNone": "Aucun résultat. Le nom doit être exactement celui du jeu.",
+      "killNone": "Ce rapport de victimes est introuvable.",
+      "warName": "Guerre {id}",
+      "fitSaved": "Choisir un montage enregistré sur cet appareil",
+      "read": "Lire",
+      "fitBad": "Aucun montage n’a pu être lu. Vérifiez le texte collé.",
+      "fitSkipped": "Ces objets n’ont pas été reconnus et ne figurent pas dans le lien : {names}",
+      "fitNote": "Le lien ne contient ni le nom du montage, ni l’ordre des emplacements, ni les emplacements vides, ni les valeurs mutées, ni les modules en soute.",
+      "shape": {
+        "joinChannel": "Le format est player_ suivi de 32 caractères hexadécimaux. Les anciens canaux utilisent player_ et un nombre, ou un nombre négatif.",
+        "overviewPreset": "Le format est de 40 caractères hexadécimaux.",
+        "sharedSetting": "Le format est de 40 caractères hexadécimaux suivis de //nombre//nombre."
+      },
+      "badId": "Le format est incorrect.",
+      "checkInGame": "Seul le format est vérifié ici, pas l’existence de l’ID. Cliquez sur le lien dans le jeu pour confirmer.",
+      "onLines": "Le lien sera ajouté aux lignes sélectionnées.",
+      "insert": "Insérer",
+      "failed": "La recherche a échoué. Réessayez plus tard.",
+      "savedNone": "Aucun lien enregistré.",
+      "add": "Ajouter des liens",
+      "howTo": "Les liens vers les canaux, aperçus, réglages partagés, dossiers d’emplacements, projets de compétences et annonces de recrutement ne s’obtiennent que dans le jeu. Faites-les glisser dans votre propre bio ou dans un e-mail, enregistrez, puis copiez le texte ici. Vous pouvez aussi charger votre personnage par son nom une fois les données publiques à jour (jusqu’à 24 heures). Un lien d’aperçu renvoie aux réglages au moment du partage ; partagez-le de nouveau après une modification.",
+      "paste": "Collez un texte contenant des liens",
+      "scan": "Trouver les liens",
+      "scanNone": "Aucun lien du jeu trouvé.",
+      "already": "Enregistré",
+      "saveChosen": "Enregistrer la sélection ({count})",
+      "name": "Nom",
+      "rename": "Renommer",
+      "save": "Enregistrer",
+      "deleteAsk": "Supprimer de « Mes liens » ? Les liens déjà insérés restent.",
+      "saveFailed": "Non enregistré : le stockage du navigateur est plein ou désactivé.",
+      "local": "« Mes liens » est enregistré uniquement dans le navigateur de cet appareil."
     }
   }
 }

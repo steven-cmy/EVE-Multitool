@@ -1,5 +1,5 @@
 import { Fragment, Slice, type Mark, type Node, type ResolvedPos } from 'prosemirror-model';
-import { TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
+import { Selection, TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
 import {
   FLAGS,
   endFont,
@@ -161,6 +161,35 @@ export function setLink(state: EditorState, link: { href: string; text: string; 
   tr.addMark(from, end, schema.marks.link.create({ href: link.href }));
   // 已有的链接只改地址，颜色用户可能调过
   if (href === undefined) tr.addMark(from, end, schema.marks.color.create({ value: link.color }));
+  return tr.setSelection(TextSelection.create(tr.doc, end)).setStoredMarks(after);
+}
+
+/**
+ * 插入一条链接：有选中时加在选中的文字上；光标在别的链接里时插到它后面，不改动它。
+ * 后面接着打的字用原来的格式。
+ */
+export function insertLink(state: EditorState, link: { href: string; text: string; color: string }) {
+  const { empty, $from } = state.selection;
+  // 全选的两端在行外面，收到第一行和最后一行的文字里
+  const from = $from.parent.inlineContent ? $from.pos : Selection.atStart(state.doc).from;
+  const to = state.selection.$to.parent.inlineContent
+    ? state.selection.to
+    : Selection.atEnd(state.doc).to;
+  const type = schema.marks.link;
+  const inside = empty && !!type.isInSet($from.marks());
+  const at = inside ? linkRange(state).to : from;
+  let after = type.removeFromSet(typingMarks(state));
+  // 链接的颜色不带到后面
+  if (inside) after = schema.marks.color.removeFromSet(after);
+  const { tr } = state;
+  let end = empty ? at : to;
+  if (empty || state.doc.textBetween(from, to, '\n') !== link.text) {
+    const style = styleOf(empty ? after : type.removeFromSet(state.doc.nodeAt(from)?.marks ?? after));
+    tr.replaceWith(at, end, runNodes([{ ...style, text: link.text }]));
+    end = at + link.text.length;
+  }
+  tr.addMark(at, end, type.create({ href: link.href }));
+  tr.addMark(at, end, schema.marks.color.create({ value: link.color }));
   return tr.setSelection(TextSelection.create(tr.doc, end)).setStoredMarks(after);
 }
 

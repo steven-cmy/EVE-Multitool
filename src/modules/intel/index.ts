@@ -2,6 +2,7 @@
 export {
   IntelError,
   killsCoverage,
+  loadAlliance,
   loadCharacter,
   loadCorporation,
   loadOwnKills,

@@ -121,6 +121,80 @@
         "rulesTitle": "Notas",
         "rules": "· Llevad munición y pasta de reparación de nanobots\n· Seguid las órdenes y no saltéis antes de tiempo"
       }
+    },
+    "links": {
+      "button": "Enlace del juego",
+      "title": "Insertar enlace del juego",
+      "build": "Crear enlace",
+      "saved": "Mis enlaces",
+      "type": "Tipo de enlace",
+      "kind": {
+        "item": "Objeto",
+        "system": "Sistema solar",
+        "station": "Estación",
+        "entity": "Personaje, corporación, alianza",
+        "fitting": "Equipamiento",
+        "killReport": "Informe de muertes",
+        "warReport": "Parte de guerra",
+        "joinChannel": "Canal",
+        "overviewPreset": "Vista general",
+        "sharedSetting": "Ajuste compartido",
+        "bookmarkFolder": "Carpeta de ubicaciones",
+        "skillPlan": "Plan de habilidades",
+        "recruitmentAd": "Anuncio de reclutamiento de corporación",
+        "hyperNet": "HyperNet",
+        "helpPointer": "Indicación de ayuda",
+        "showinfo": "Objeto, piloto o lugar",
+        "other": "Otro enlace"
+      },
+      "search": "Buscar por nombre o ID",
+      "input": {
+        "entity": "Nombre completo o ID",
+        "killReport": "Dirección de zKillboard o ID del informe de muertes",
+        "warReport": "ID de la guerra",
+        "fitting": "Pega EFT, ADN o un enlace de equipamiento del juego",
+        "joinChannel": "ID o enlace del canal",
+        "overviewPreset": "ID o enlace de la vista general",
+        "sharedSetting": "ID o enlace del ajuste compartido"
+      },
+      "look": "Buscar",
+      "entity": {
+        "character": "Personaje {name}",
+        "corporation": "Corporación {name}",
+        "alliance": "Alianza {name}"
+      },
+      "entityNone": "No se ha encontrado nada. El nombre debe coincidir exactamente con el del juego.",
+      "killNone": "No se ha encontrado este informe de muertes.",
+      "warName": "Guerra {id}",
+      "fitSaved": "Elige un equipamiento guardado en este dispositivo",
+      "read": "Leer",
+      "fitBad": "No se ha podido leer ningún equipamiento. Revisa el texto pegado.",
+      "fitSkipped": "Estos objetos no se han reconocido y no están en el enlace: {names}",
+      "fitNote": "El enlace no incluye el nombre del equipamiento, el orden de las ranuras, las ranuras vacías, los valores mutados ni los módulos de la bodega.",
+      "shape": {
+        "joinChannel": "El formato es player_ seguido de 32 caracteres hexadecimales. Los canales antiguos usan player_ y un número, o un número negativo.",
+        "overviewPreset": "El formato son 40 caracteres hexadecimales.",
+        "sharedSetting": "El formato son 40 caracteres hexadecimales seguidos de //número//número."
+      },
+      "badId": "El formato no es correcto.",
+      "checkInGame": "Aquí solo se comprueba el formato, no si el ID existe. Haz clic en el enlace dentro del juego para confirmarlo.",
+      "onLines": "El enlace se añadirá a las líneas seleccionadas.",
+      "insert": "Insertar",
+      "failed": "La consulta ha fallado. Inténtalo más tarde.",
+      "savedNone": "Todavía no hay enlaces guardados.",
+      "add": "Añadir enlaces",
+      "howTo": "Los enlaces a canales, vistas generales, ajustes compartidos, carpetas de ubicaciones, planes de habilidades y anuncios de reclutamiento solo se obtienen en el juego. Arrástralos allí a tu propia biografía o a un correo, guarda y copia el texto aquí. También puedes cargar tu personaje por nombre cuando se actualicen los datos públicos (hasta 24 horas). Un enlace de vista general apunta a los ajustes del momento en que se compartió; vuelve a compartirlo si los cambias.",
+      "paste": "Pega texto con enlaces",
+      "scan": "Buscar enlaces",
+      "scanNone": "No se han encontrado enlaces del juego.",
+      "already": "Guardado",
+      "saveChosen": "Guardar selección ({count})",
+      "name": "Nombre",
+      "rename": "Cambiar nombre",
+      "save": "Guardar",
+      "deleteAsk": "¿Eliminarlo de «Mis enlaces»? Los ya insertados se conservan.",
+      "saveFailed": "No se ha guardado: el almacenamiento del navegador está lleno o desactivado.",
+      "local": "«Mis enlaces» solo se guarda en el navegador de este dispositivo."
     }
   }
 }

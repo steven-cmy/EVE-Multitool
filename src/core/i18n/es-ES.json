@@ -147,7 +147,7 @@
       "website": "Corrupción y supresión de las insurgencias, y ventaja en la guerra de facciones; el backend las lee periódicamente del sitio web oficial",
       "images": "Imágenes de personajes, corporaciones, alianzas y naves",
       "client": "Modelos, texturas y efectos de la vista previa en 3D; el backend los reenvía desde el servidor de recursos de CCP; posición de los puntos de referencia y mena de los cinturones de asteroides en el mapa estelar",
-      "zkill": "Killmails y valores en ISK para informes de batalla, inteligencia y mapas",
+      "zkill": "Killmails y valores en ISK para informes de batalla, inteligencia, mapas y el editor de texto",
       "everef": "Historial de mercado, contratos públicos, estructuras públicas, órdenes de todas las regiones y archivo de killmails",
       "evewho": "Listas de miembros y registros de entradas y salidas de corporaciones",
       "tripwire": "Estáticos y orígenes de los agujeros de gusano",
