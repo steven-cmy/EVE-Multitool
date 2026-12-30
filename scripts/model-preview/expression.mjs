@@ -161,7 +161,7 @@ export function evaluate(expression, terms) {
 }
 
 /** 0 到 1 之间的数，看着随机，同一个编号每次一样 */
-const hashed = (seed) => {
+export const hashed = (seed) => {
   const wave = Math.sin((seed + 1) * 12.9898) * 43758.5453;
   return wave - Math.floor(wave);
 };
