@@ -20,7 +20,9 @@ describe('SDE 索引的生成脚本哈希', () => {
 
   it('包含生成脚本和它导入的相邻脚本', () => {
     const names = generatorFiles().map((file) => path.basename(file));
-    expect(names).toEqual(expect.arrayContaining(['build-sde-index.mjs', 'sdeRigs.mjs']));
+    expect(names).toEqual(
+      expect.arrayContaining(['build-sde-index.mjs', 'sdeRigs.mjs', 'spawns.json']),
+    );
   });
 
   it('没有记录或记录不一致算过期', () => {

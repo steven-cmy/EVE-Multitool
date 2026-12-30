@@ -2,11 +2,17 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { roomsFile } from '../../domain/__tests__/fixture';
 import { buildRooms, thingsIn } from '../../domain/data';
+import { ABILITY_LOOK } from '../abilityLook';
 import { DungeonScene, type SceneOptions } from '../dungeonScene';
 
 vi.mock('../kindLook', async (original) => ({
   ...(await original<object>()),
   kindIcons: async () => new Map(),
+}));
+
+vi.mock('../abilityLook', async (original) => ({
+  ...(await original<object>()),
+  abilityImage: () => Promise.reject(new Error('offline')),
 }));
 
 let frames: FrameRequestCallback[] = [];
@@ -196,4 +202,24 @@ it('没有房间时画布是空的；拆掉后不再画', () => {
   scene.setPicked([1]);
   expect(frames).toHaveLength(0);
   expect(thingsIn(rooms[0]!)).toHaveLength(1);
+});
+
+it('扰频画红圈、扰断画橙圈，不知道方向的写在圈边上；数据来晚了重新取景', () => {
+  const { scene } = setup(1);
+  settle();
+  const context = document.createElement('canvas').getContext('2d')! as unknown as {
+    strokeStyle: string;
+    arc: unknown;
+  };
+  const rings: string[] = [];
+  context.arc = () => rings.push(context.strokeStyle);
+  scene.setRats({
+    marks: new Map([[rooms[1]!.spawns[0]!.id, ['scram', 'disrupt', 'web']]]),
+    bands: [{ room: 1, meters: 90000, text: 'far group', lit: false }],
+  });
+  expect(settle()).toContain('far group');
+  expect(rings).toContain(ABILITY_LOOK.scram.color);
+  expect(rings).toContain(ABILITY_LOOK.disrupt.color);
+  scene.setOptions({ hidden: new Set(['spawn']), rings: true, top: false });
+  expect(settle()).not.toContain('far group');
 });

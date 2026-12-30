@@ -34,7 +34,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PriceText from '@/shared/price/PriceText.vue';
-import ResistBar from './ResistBar.vue';
+import ResistBar from '@/shared/fit/ResistBar.vue';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import type { AttributeRow } from './attributeModel';

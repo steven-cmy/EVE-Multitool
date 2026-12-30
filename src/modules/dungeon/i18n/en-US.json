@@ -11,7 +11,7 @@
     "noRooms": "There is no room data for this one yet",
     "noKind": "Not stated",
     "unknown": "Unknown",
-    "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. Neither says which NPCs appear or in which waves.",
+    "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. NPCs, waves and drops come from the EVE University Wiki, which does not cover every site.",
     "fine": "Room data from game client {client}. The circles around spawn points are only schematic.",
     "filter": {
       "search": "Name, in your language or English",
@@ -75,7 +75,6 @@
     },
     "spawn": {
       "name": "Spawn point {number}",
-      "unknown": "Wave and NPCs unknown.",
       "circle": "The 2.5 km circle is only schematic.",
       "note": "Spawn points are inferred from triggers in the client."
     },
@@ -90,6 +89,7 @@
     "back": "Keep zooming out for the overview",
     "panel": {
       "room": "Rooms",
+      "rats": "NPCs",
       "info": "Details"
     },
     "options": {
@@ -105,7 +105,142 @@
     "sources": {
       "title": "Sources",
       "client": "Rooms, objects and ship restrictions: game client {client}. Names and rewards: SDE. © CCP hf.",
-      "guess": "Inferred, not stated in the client: spawn points, where you land behind a gate, and gate destinations marked as inferred."
+      "guess": "Inferred, not stated in the client: spawn points, where you land behind a gate, and gate destinations marked as inferred.",
+      "wiki": "NPCs, waves and drops:"
+    },
+    "rats": {
+      "loading": "Loading NPC data…",
+      "failed": "Could not load NPC data",
+      "state": {
+        "none": "The EVE University Wiki does not list the NPCs here. Waves and NPCs are unknown.",
+        "several": "Several versions share this name and the wiki does not say which one it describes, so no NPCs are listed.",
+        "elsewhere": "The wiki does not say what spawns here. Unknown."
+      },
+      "shared": "The wiki does not cover this site. These NPCs come from another site that uses the same spawn group ID in the game client. Spawn points not listed are unknown.",
+      "unplaced": "The wiki lists NPCs for this room, but they could not be matched to a spawn point.",
+      "showTable": "Show all NPCs",
+      "survival": "EVE-Survival mission reports",
+      "wave": {
+        "arrival": "On arrival",
+        "number": "Wave {number}",
+        "range": "Waves {from} to {to}",
+        "onward": "Wave {from} onward",
+        "later": "Later reinforcements",
+        "unknown": "Wave not stated"
+      },
+      "group": {
+        "by": "Group by",
+        "wave": "Wave",
+        "room": "Room",
+        "spawn": "Spawn point",
+        "size": "Ship class"
+      },
+      "sort": {
+        "by": "Sort by",
+        "page": "Page order",
+        "dps": "DPS",
+        "hp": "HP",
+        "bounty": "Bounty"
+      },
+      "total": "Whole site",
+      "subtotal": "Subtotal",
+      "roomTotal": "{room} total",
+      "count": "{count} NPCs",
+      "partial": "Some counts or stats are unknown and not included.",
+      "roomUnknown": "Room not matched",
+      "clock": "{hour} o'clock from above",
+      "noDirection": "direction unknown",
+      "auto": "Attacks on arrival",
+      "maybe": "May not spawn",
+      "unchecked": "Unverified",
+      "uncheckedNote": "Fewer than two of distance, count and sentries match the game client. It may be outdated or matched to the wrong room.",
+      "wiki": "Wiki: {text}",
+      "revised": "revised {date}",
+      "cause": {
+        "kill": "Spawns when {name} is destroyed",
+        "last": "Spawns when the last {name} is destroyed",
+        "attack": "Spawns when {name} is attacked"
+      },
+      "trigger": {
+        "kill": "When destroyed: {wave}",
+        "last": "When the last one is destroyed: {wave}",
+        "attack": "When attacked: {wave}",
+        "next": "next wave",
+        "escalation": "May start an escalation",
+        "objective": "Mission objective",
+        "gate": "Destroy to unlock the gate",
+        "end": "Ends the site when destroyed"
+      },
+      "oneOf": "(1 of {count} types)",
+      "more": "The wiki does not list every type.",
+      "sameName": "{count} NPCs share this name with different stats. Which one appears is unknown.",
+      "friend": "Friendly",
+      "nameUnknown": "A name was not found in the game data.",
+      "countUnknown": "Count unknown",
+      "statsUnknown": "Stats unknown",
+      "hp": "HP",
+      "dps": "DPS",
+      "reach": "Range",
+      "bounty": "Bounty",
+      "layer": {
+        "shield": "Shield",
+        "armor": "Armor",
+        "hull": "Hull"
+      },
+      "weak": "Best damage: {damage}",
+      "gun": "Turrets",
+      "noGun": "No turrets",
+      "missile": "Missiles",
+      "noMissile": "No missiles",
+      "ramp": "rises to {times}× with continuous fire",
+      "engage": "Attack range",
+      "orbit": "Orbit range",
+      "orbitSpeed": "Orbit speed",
+      "speed": "Max velocity",
+      "signature": "Signature radius",
+      "security": "Security status change",
+      "ability": {
+        "scram": "Warp scrambler",
+        "disrupt": "Warp disruptor",
+        "web": "Stasis webifier",
+        "neut": "Energy neutralizer",
+        "nos": "Energy nosferatu",
+        "paint": "Target painter",
+        "damp": "Sensor dampener",
+        "track": "Tracking disruptor",
+        "guide": "Guidance disruptor",
+        "ecm": "ECM",
+        "armor": "Remote armor repair",
+        "shield": "Remote shield boost"
+      },
+      "some": "Only some of the possible types have it",
+      "strength": "strength {value}",
+      "chance": "{chance}% chance",
+      "lasts": "lasts {seconds} s",
+      "size": {
+        "sentry": "Sentry",
+        "drone": "Drone",
+        "fighter": "Fighter",
+        "frigate": "Frigate",
+        "destroyer": "Destroyer",
+        "cruiser": "Cruiser",
+        "battlecruiser": "Battlecruiser",
+        "battleship": "Battleship",
+        "industrial": "Industrial",
+        "carrier": "Carrier",
+        "dreadnought": "Dreadnought",
+        "supercarrier": "Supercarrier",
+        "titan": "Titan",
+        "other": "Class not stated"
+      },
+      "drops": {
+        "title": "Drops",
+        "sure": "Always",
+        "maybe": "Possible"
+      },
+      "boxes": "Container contents",
+      "boxUnknown": "Contents unknown.",
+      "boxOthers": "The wiki lists containers in this room, but not which one:"
     }
   }
 }

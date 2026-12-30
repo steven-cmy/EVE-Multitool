@@ -15,10 +15,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { DAMAGE_KEYS, type ResistValues } from './attributeModel';
+import { DAMAGE_KEYS, type DamageValues } from './resist';
 
 /** 一层（护盾/装甲/结构）的四色抗性条：电磁、热能、动能、爆炸；配色和装配页的抗性条一致 */
-const props = defineProps<{ values: ResistValues }>();
+const props = defineProps<{ values: DamageValues }>();
 const i18n = useI18n();
 
 const summary = computed(() =>

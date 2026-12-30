@@ -57,6 +57,7 @@ const REQUIRED = [
   'agent-names-ko.json',
   'epic-arcs.json',
   'dungeons.json',
+  'dungeon-npcs.json',
   ...ROOM_FILES,
 ];
 

@@ -2,7 +2,7 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import CrossHint from '@/shared/hud/CrossHint.vue';
-import type { SceneEvents, SceneOptions, SceneTexts } from '../dungeonScene';
+import type { SceneEvents, SceneOptions, SceneRats, SceneTexts } from '../dungeonScene';
 import DungeonView from '../DungeonView.vue';
 import { mountAt } from './mount';
 
@@ -10,8 +10,10 @@ const scene = vi.hoisted(() => ({
   events: undefined as unknown as SceneEvents,
   texts: undefined as unknown as SceneTexts,
   options: undefined as SceneOptions | undefined,
+  rats: undefined as SceneRats | undefined,
   calls: [] as unknown[][],
   broken: false,
+  noRats: false,
 }));
 vi.mock('../dungeonScene', () => ({
   DungeonScene: class {
@@ -23,6 +25,7 @@ vi.mock('../dungeonScene', () => ({
       scene.calls.push(['rooms', rooms.length, index]);
     show = (index?: number) => scene.calls.push(['show', index]);
     setOptions = (options: SceneOptions) => (scene.options = options);
+    setRats = (rats: SceneRats) => (scene.rats = rats);
     setPicked = (ids: number[]) => scene.calls.push(['picked', ...ids]);
     focus = (id: number) => scene.calls.push(['focus', id]);
     reset = () => scene.calls.push(['reset']);
@@ -32,7 +35,12 @@ vi.mock('../dungeonScene', () => ({
 vi.mock('../../domain/load', async () => {
   const { list, roomsFile } = await import('../../domain/__tests__/fixture');
   const { buildRooms } = await import('../../domain/data');
+  const { npcsFile, spawnsFile } = await import('../../domain/__tests__/rats');
   return {
+    loadSpawns: async () => {
+      if (scene.noRats) throw new Error('offline');
+      return { file: spawnsFile(), npcs: npcsFile() };
+    },
     loadDungeons: async () => list(),
     loadRooms: async (id: number) => {
       if (scene.broken) throw new Error('offline');
@@ -62,7 +70,7 @@ const calls = () => scene.calls.splice(0);
 beforeEach(() => void calls());
 afterEach(() => {
   vi.useRealTimers();
-  scene.broken = false;
+  scene.broken = scene.noRats = false;
 });
 const query = (router: { currentRoute: { value: { query: object } } }) =>
   router.currentRoute.value.query;
@@ -94,7 +102,7 @@ it('多间的先看总览，点一间进去，网址跟着变；选中的门写�
   expect(query(router)).toEqual({ room: '3' });
 });
 
-it('刷新区写明波次未知；点列表里的一样东西，图移过去', async () => {
+it('刷新区写第几波、刷什么；点列表里的一样东西，图移过去', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   calls();
   const spawn = wrapper
@@ -106,7 +114,13 @@ it('刷新区写明波次未知；点列表里的一样东西，图移过去', a
       .map(([name]) => name)
       .sort(),
   ).toEqual(['focus', 'picked']);
-  expect(wrapper.get('[data-test="thing"]').text()).toContain('Wave and NPCs unknown.');
+  const card = wrapper.get('[data-test="thing"]');
+  expect(card.text()).toContain('On arrival');
+  expect(card.text()).toContain('6 × Frigate (1 of 2 types)');
+  await card.get('[data-test="rat"] button').trigger('click');
+  expect(card.findAll('.detail')).toHaveLength(2);
+  expect(card.text()).toContain('14 km (10 km + 4.0 km)');
+  expect(card.text()).toContain('No missiles');
 });
 
 it('只有一间的直接进去，没有总览，写错的房间号不管', async () => {
@@ -168,4 +182,76 @@ it('没有这个副本、读不到时说清楚；离开时拆掉画布', async (
   expect(calls()).toContainEqual(['rooms', 3, undefined]);
   wrapper.unmount();
   expect(calls()).toContainEqual(['dispose']);
+});
+
+it('总表：点一行图上标出刷新区，点刷新区对应的行亮；扰频、扰断画在图上', async () => {
+  const { wrapper, router } = await mountAt(DungeonView, '/dungeons/101');
+  await wrapper.get('[data-test="panel-rats"]').trigger('click');
+  const panel = () => wrapper.get('[role="tabpanel"]');
+  expect(panel().get('[data-test="site-total"]').text()).toContain('9–12 NPCs');
+  expect(panel().text()).toContain('Spawns when the last Boss is destroyed');
+  expect(panel().findAll('[data-test="unchecked"]')).toHaveLength(1);
+  // 一种也查不到数值的小计不写 0
+  expect(panel().text()).toMatch(/0 NPCs · Stats unknown/i);
+  expect(panel().get('[data-test="mark-scram"]').attributes('style')).toContain('background');
+  expect(panel().get('[data-test="mark-wave"]').attributes('aria-label')).toBe(
+    'When the last one is destroyed: Wave 1',
+  );
+  calls();
+  const row = () =>
+    panel()
+      .findAll('[data-test="rat"]')
+      .find((one) => one.text().includes('Twin'))!;
+  await row().get('button').trigger('click');
+  await flushPromises();
+  expect(query(router)).toEqual({ room: '2' });
+  // 第 2 间里离得远的那处
+  const [spawn] = [...scene.rats!.marks].find(([, codes]) => codes.includes('disrupt'))!;
+  expect(calls()).toContainEqual(['picked', spawn]);
+  expect(row().classes()).toContain('on');
+  expect(row().text()).toContain('strength 1 · 30 km · lasts 5 s');
+
+  scene.events.onPick(undefined);
+  await flushPromises();
+  expect(row().classes()).not.toContain('on');
+  scene.events.onPick(spawn);
+  await flushPromises();
+  expect(row().classes()).toContain('on');
+});
+
+it('没有刷新区的一间把 wiki 的距离画成圈；有刷新区的点了那一行才画', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
+  expect(scene.rats!.bands).toEqual([
+    { room: 2, meters: 45000, text: 'Wave not stated · direction unknown', lit: false },
+  ]);
+  await wrapper.get('[data-test="panel-rats"]').trigger('click');
+  const boss = wrapper.findAll('[data-test="rat"]').find((one) => one.text().includes('Boss'))!;
+  await boss.get('button').trigger('click');
+  expect(scene.rats!.bands[0]).toMatchObject({ room: 1, meters: 30000, lit: true });
+});
+
+it('没有配上的写原因，不列怪；页脚写页面、修订时间和授权；读不到可以重试', async () => {
+  const several = await mountAt(DungeonView, '/dungeons/102');
+  await several.wrapper.get('[data-test="panel-rats"]').trigger('click');
+  expect(several.wrapper.get('[data-test="rats-unknown"]').text()).toContain('Several versions');
+  const fine = several.wrapper.get('[data-test="map-fine"]');
+  expect(fine.text()).toContain('Den (revised 2024-05-06)');
+  expect(fine.text()).toContain('CC BY-SA 4.0');
+
+  scene.noRats = true;
+  const none = await mountAt(DungeonView, '/dungeons/201');
+  await none.wrapper.get('[data-test="panel-rats"]').trigger('click');
+  scene.noRats = false;
+  await none.wrapper.get('[role="tabpanel"] [role="alert"] button').trigger('click');
+  await flushPromises();
+  expect(none.wrapper.get('[data-test="rats-unknown"]').text()).toContain('unknown');
+  expect(none.wrapper.html()).toContain('eve-survival.org');
+});
+
+it('选中箱子写里面有什么，任务物品写固定还是可能', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=3');
+  await wrapper.get('.things button').trigger('click');
+  const card = wrapper.get('[data-test="thing"]');
+  expect(card.text()).toContain('Always');
+  expect(card.get('a[href="/type/9"]').text()).toBe('Key');
 });

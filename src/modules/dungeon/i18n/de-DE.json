@@ -11,7 +11,7 @@
     "noRooms": "Für diesen Ort gibt es noch keine Raumdaten",
     "noKind": "Nicht angegeben",
     "unknown": "Unbekannt",
-    "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. Wellen und Schiffe der NPCs stehen in keiner der beiden Quellen.",
+    "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. NPCs, Wellen und Beute stammen aus dem EVE University Wiki, das nicht jeden Ort abdeckt.",
     "fine": "Raumdaten aus dem Spielclient {client}. Kreise der Spawnpunkte sind nur schematisch.",
     "filter": {
       "search": "Name, auch auf Englisch",
@@ -75,7 +75,6 @@
     },
     "spawn": {
       "name": "Spawnpunkt {number}",
-      "unknown": "Welle und Schiffe unbekannt.",
       "circle": "Der Kreis (2,5 km) ist nur schematisch.",
       "note": "Spawnpunkte sind aus Auslösern im Client abgeleitet."
     },
@@ -90,6 +89,7 @@
     "back": "Weiter herauszoomen zur Übersicht",
     "panel": {
       "room": "Räume",
+      "rats": "NPCs",
       "info": "Infos"
     },
     "options": {
@@ -105,7 +105,142 @@
     "sources": {
       "title": "Quellen",
       "client": "Räume, Objekte und Schiffsbeschränkungen: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
-      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Ankunft hinter Toren und jedes Torziel mit dem Zusatz „vermutet“."
+      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Ankunft hinter Toren und jedes Torziel mit dem Zusatz „vermutet“.",
+      "wiki": "NPCs, Wellen und Beute:"
+    },
+    "rats": {
+      "loading": "NPC-Daten werden geladen…",
+      "failed": "NPC-Daten konnten nicht geladen werden",
+      "state": {
+        "none": "Das EVE University Wiki nennt hier keine NPCs. Wellen und NPCs sind unbekannt.",
+        "several": "Mehrere Versionen tragen diesen Namen und das Wiki sagt nicht, welche es beschreibt. Daher werden keine NPCs aufgeführt.",
+        "elsewhere": "Das Wiki nennt nicht, was hier erscheint. Unbekannt."
+      },
+      "shared": "Das Wiki beschreibt diesen Ort nicht. Diese NPCs stammen von einem anderen Ort, der im Spielclient dieselbe Spawngruppen-ID verwendet. Nicht aufgeführte Spawnpunkte sind unbekannt.",
+      "unplaced": "Das Wiki nennt NPCs für diesen Raum, sie ließen sich aber keinem Spawnpunkt zuordnen.",
+      "showTable": "Alle NPCs anzeigen",
+      "survival": "Missionsberichte auf EVE-Survival",
+      "wave": {
+        "arrival": "Bei Ankunft",
+        "number": "Welle {number}",
+        "range": "Welle {from} bis {to}",
+        "onward": "Ab Welle {from}",
+        "later": "Spätere Verstärkung",
+        "unknown": "Welle nicht angegeben"
+      },
+      "group": {
+        "by": "Gruppieren",
+        "wave": "Welle",
+        "room": "Raum",
+        "spawn": "Spawnpunkt",
+        "size": "Schiffsklasse"
+      },
+      "sort": {
+        "by": "Sortieren",
+        "page": "Seitenreihenfolge",
+        "dps": "DPS",
+        "hp": "HP",
+        "bounty": "Kopfgeld"
+      },
+      "total": "Gesamter Ort",
+      "subtotal": "Zwischensumme",
+      "roomTotal": "{room} gesamt",
+      "count": "{count} NPCs",
+      "partial": "Einige Anzahlen oder Werte sind unbekannt und nicht enthalten.",
+      "roomUnknown": "Raum nicht zugeordnet",
+      "clock": "{hour} Uhr in der Draufsicht",
+      "noDirection": "Richtung unbekannt",
+      "auto": "Greift bei Ankunft an",
+      "maybe": "Erscheint nicht immer",
+      "unchecked": "Ungeprüft",
+      "uncheckedNote": "Weniger als zwei Merkmale (Entfernung, Anzahl, Geschütze) stimmen mit dem Spielclient überein. Die Angabe kann veraltet oder dem falschen Raum zugeordnet sein.",
+      "wiki": "Wiki: {text}",
+      "revised": "Stand {date}",
+      "cause": {
+        "kill": "Erscheint, wenn {name} zerstört wird",
+        "last": "Erscheint, wenn das letzte Schiff zerstört wird: {name}",
+        "attack": "Erscheint, wenn {name} angegriffen wird"
+      },
+      "trigger": {
+        "kill": "Bei Zerstörung: {wave}",
+        "last": "Bei Zerstörung des letzten: {wave}",
+        "attack": "Bei Angriff: {wave}",
+        "next": "nächste Welle",
+        "escalation": "Kann eine Eskalation auslösen",
+        "objective": "Missionsziel",
+        "gate": "Zerstören, um das Tor zu öffnen",
+        "end": "Zerstörung beendet den Ort"
+      },
+      "oneOf": "(einer von {count} Typen)",
+      "more": "Das Wiki nennt nicht alle Typen.",
+      "sameName": "{count} NPCs mit diesem Namen haben verschiedene Werte. Welcher erscheint, ist unbekannt.",
+      "friend": "Freundlich",
+      "nameUnknown": "Ein Name wurde in den Spieldaten nicht gefunden.",
+      "countUnknown": "Anzahl unbekannt",
+      "statsUnknown": "Werte unbekannt",
+      "hp": "HP",
+      "dps": "DPS",
+      "reach": "Reichweite",
+      "bounty": "Kopfgeld",
+      "layer": {
+        "shield": "Schild",
+        "armor": "Panzerung",
+        "hull": "Hülle"
+      },
+      "weak": "Bester Schaden: {damage}",
+      "gun": "Geschütze",
+      "noGun": "Keine Geschütze",
+      "missile": "Lenkwaffen",
+      "noMissile": "Keine Lenkwaffen",
+      "ramp": "steigt bei Dauerfeuer auf das {times}-Fache",
+      "engage": "Angriffsreichweite",
+      "orbit": "Orbitdistanz",
+      "orbitSpeed": "Orbitgeschwindigkeit",
+      "speed": "Höchstgeschwindigkeit",
+      "signature": "Signaturradius",
+      "security": "Änderung des Sicherheitsstatus",
+      "ability": {
+        "scram": "Warpstörer (Scrambler)",
+        "disrupt": "Warpunterbrecher (Disruptor)",
+        "web": "Stasisnetz",
+        "neut": "Energieneutralisierer",
+        "nos": "Energie-Nosferatu",
+        "paint": "Zielmarkierer",
+        "damp": "Sensordämpfer",
+        "track": "Nachführungsstörer",
+        "guide": "Lenkstörer",
+        "ecm": "ECM",
+        "armor": "Panzerungsfernreparatur",
+        "shield": "Schildfernbooster"
+      },
+      "some": "Nur einige der möglichen Typen haben dies",
+      "strength": "Stärke {value}",
+      "chance": "{chance} % Chance",
+      "lasts": "dauert {seconds} s",
+      "size": {
+        "sentry": "Geschütz",
+        "drone": "Drohne",
+        "fighter": "Jäger",
+        "frigate": "Fregatte",
+        "destroyer": "Zerstörer",
+        "cruiser": "Kreuzer",
+        "battlecruiser": "Schlachtkreuzer",
+        "battleship": "Schlachtschiff",
+        "industrial": "Industrieschiff",
+        "carrier": "Träger",
+        "dreadnought": "Dreadnought",
+        "supercarrier": "Superträger",
+        "titan": "Titan",
+        "other": "Klasse nicht angegeben"
+      },
+      "drops": {
+        "title": "Beute",
+        "sure": "Immer",
+        "maybe": "Möglich"
+      },
+      "boxes": "Inhalt der Behälter",
+      "boxUnknown": "Inhalt unbekannt.",
+      "boxOthers": "Das Wiki nennt Behälter in diesem Raum, aber nicht, welcher es ist:"
     }
   }
 }

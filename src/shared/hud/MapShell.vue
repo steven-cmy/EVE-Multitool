@@ -16,7 +16,7 @@
             <div class="corner"><slot name="corner" /></div>
             <slot name="bottom" />
             <p v-if="full" class="fine">
-              {{ fine }}
+              <slot name="fine">{{ fine }}</slot>
               <span :title="$t('app.disclaimer')">© CCP hf.</span>
               <router-link :to="{ name: 'about' }">{{ $t('about.title') }}</router-link>
             </p>
@@ -62,7 +62,9 @@
           </div>
         </aside>
       </div>
-      <p v-if="!full" class="fine" data-test="map-fine">{{ fine }}</p>
+      <p v-if="!full" class="fine" data-test="map-fine">
+        <slot name="fine">{{ fine }}</slot>
+      </p>
     </div>
   </section>
 </template>
@@ -74,7 +76,7 @@ import HudButton from './HudButton.vue';
 /**
  * 星图、星系内地图和副本地图共用的界面：左边是图和浮在上面的按钮，右边是分成标签的面板。
  * canvas：铺满的画布；top：正中的标题和右上角的搜索；corner：左下角；
- * bottom：正中的功能菜单和右下角的视角按钮；默认插槽：当前标签的内容。
+ * bottom：正中的功能菜单和右下角的视角按钮；fine：图下面的说明里要放链接时用；默认插槽：当前标签的内容。
  */
 defineProps<{
   title: string;
@@ -210,7 +212,7 @@ const show = (id: T) => {
   background: rgb(11 15 22 / 0.8);
   pointer-events: none;
 }
-.fine a {
+.fine :deep(a) {
   pointer-events: auto;
 }
 /* 免责小字在图和外框之间的空隙里，上下一样宽 */

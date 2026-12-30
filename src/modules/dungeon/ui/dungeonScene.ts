@@ -35,6 +35,8 @@ import {
   roomPlaces,
   SPAWN_RADIUS,
 } from '../domain/layout';
+import type { AbilityCode } from '../domain/spawns';
+import { ABILITY_LOOK, abilityImage } from './abilityLook';
 import { KIND_LOOK, kindIcons, LANDING_COLOR } from './kindLook';
 
 export interface SceneEvents {
@@ -54,6 +56,19 @@ export interface SceneTexts {
   thing: (thing: Thing) => string;
   landing: string;
   away: (meters: number) => string;
+}
+/** 只知道离落点多远、不知道在哪边的怪群，画成落点周围的一圈 */
+export interface Band {
+  room: number;
+  meters: number;
+  text: string;
+  /** 正在看的 */
+  lit: boolean;
+}
+export interface SceneRats {
+  /** 刷新区、炮台 → 那里的怪有哪些特殊能力 */
+  marks: ReadonlyMap<number, readonly AbilityCode[]>;
+  bands: readonly Band[];
 }
 export interface SceneOptions {
   hidden: ReadonlySet<Kind>;
@@ -77,6 +92,9 @@ type Spot = [number, number];
 type Box = [left: number, top: number, right: number, bottom: number];
 type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
 
+const BAND_COLOR = 'rgba(255, 90, 79, 0.45)';
+/** 图上的能力图标（像素） */
+const MARK = 14;
 const BACKGROUND = '#0b0f16';
 const OPEN: Angle = { yaw: 0.5, pitch: 0.62, flat: 0 };
 const ABOVE: Angle = { yaw: 0, pitch: Math.PI / 2, flat: 1 };
@@ -113,6 +131,8 @@ export class DungeonScene {
   /** 正在看第几间；没有就是总览 */
   private index?: number;
   private options: SceneOptions = { hidden: new Set(), rings: true, top: false };
+  private rats: SceneRats = { marks: new Map(), bands: [] };
+  private abilityIcons = new Map<AbilityCode, HTMLImageElement>();
   private picked: ReadonlySet<number> = new Set();
   private hovered?: number;
   private hoveredRoom?: number;
@@ -228,6 +248,23 @@ export class DungeonScene {
     this.draw();
   }
 
+  setRats(rats: SceneRats) {
+    // 怪的数据比房间晚到：还没动过镜头的，重新取景把圈放进来
+    const untouched = this.camera === this.home;
+    this.rats = rats;
+    if (untouched && this.index !== undefined && this.rooms.length) this.jump(this.settle());
+    for (const code of new Set([...rats.marks.values()].flat())) {
+      if (this.abilityIcons.has(code)) continue;
+      void abilityImage(code)
+        .then((image) => {
+          this.abilityIcons.set(code, image);
+          this.draw();
+        })
+        .catch(() => undefined);
+    }
+    this.draw();
+  }
+
   setPicked(ids: Iterable<number>) {
     this.picked = new Set(ids);
     this.draw();
@@ -264,9 +301,27 @@ export class DungeonScene {
     this.home =
       index === undefined
         ? fitCamera(places, from, view, { margin: RING * 1.3, least: RING * 2 })
-        : fitCamera(framed(rooms[index]!), from, view, { margin: SPAWN_RADIUS, least: LEAST });
+        : fitCamera([...framed(rooms[index]!), ...this.bandEdges(rooms[index]!)], from, view, {
+            margin: SPAWN_RADIUS,
+            least: LEAST,
+          });
     return this.home;
   }
+  private bandEdges({ index, landing }: Room): Vec3[] {
+    if (!landing) return [];
+    const far = Math.max(
+      0,
+      ...this.rats.bands.filter(({ room }) => room === index).map(({ meters }) => meters),
+    );
+    const ends: Vec3[] = [
+      [far, 0, 0],
+      [-far, 0, 0],
+      [0, 0, far],
+      [0, 0, -far],
+    ];
+    return far ? ends.map((end) => add(landing.at, end)) : [];
+  }
+
   private get farthest(): number {
     return this.home.distance * FARTHEST;
   }
@@ -681,6 +736,7 @@ export class DungeonScene {
         if (spot) this.text(this.texts.away(radius), spot.x, spot.y, '#5f9d77', 'center', '10px');
       }
     }
+    if (ground && !hidden.has('spawn')) this.paintBands(room.index, ground);
     if (ground) {
       this.circle(ground, LANDING_RADIUS, LANDING_COLOR, 1.4, 'rgba(98, 224, 138, 0.12)');
     }
@@ -705,12 +761,52 @@ export class DungeonScene {
     }
     this.drawn.sort((a, b) => b.order - a.order);
     if (ground) this.paintStems(ground);
-    for (const { thing, x, y, size } of this.drawn) this.paintThing(thing!, x, y, size);
+    for (const { thing, x, y, size } of this.drawn) {
+      this.paintThing(thing!, x, y, size);
+      this.paintMarks(thing!.id, x, y, size);
+    }
     const spot = ground && this.spot(ground);
     if (spot) this.star(spot.x, spot.y, 8);
     this.paintMeasure(ground);
     this.paintLabels(room, spot);
     c.globalAlpha = 1;
+  }
+
+  /** 不知道方向的怪群：虚线圈，字写在圈的右边 */
+  private paintBands(room: number, ground: Vec3) {
+    const { right } = cameraAxes(this.camera);
+    for (const { meters, text, lit } of this.rats.bands.filter((band) => band.room === room)) {
+      this.context.setLineDash([6, 6]);
+      this.circle(ground, meters, lit ? '#ff5a4f' : BAND_COLOR, lit ? 2 : 1);
+      this.context.setLineDash([]);
+      const long = Math.hypot(right[0], right[2]) || 1;
+      const edge: Vec3 = [(right[0] / long) * meters, 0, (right[2] / long) * meters];
+      const spot = this.spot(add(ground, edge));
+      if (spot) this.text(text, spot.x - 6, spot.y - 9, lit ? '#ffffff' : '#ff9d96', 'right');
+    }
+  }
+
+  /** 这里的怪有哪些能力：扰频红圈、扰断橙圈，图标排在上面 */
+  private paintMarks(id: number, x: number, y: number, size: number) {
+    const codes = this.rats.marks.get(id);
+    if (!codes?.length) return;
+    const c = this.context;
+    const rings = codes.flatMap((code) => ABILITY_LOOK[code].color ?? []);
+    rings.forEach((color, i) => {
+      c.strokeStyle = color;
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(x, y, size + 3 + i * 4, 0, Math.PI * 2);
+      c.stroke();
+    });
+    const top = y - size - rings.length * 4 - MARK - 2;
+    codes.forEach((code, i) => {
+      const left = x + (i - codes.length / 2) * (MARK + 1);
+      const icon = this.abilityIcons.get(code);
+      c.fillStyle = ABILITY_LOOK[code].color ?? 'rgba(20, 28, 40, 0.9)';
+      c.fillRect(left, top, MARK, MARK);
+      if (icon) c.drawImage(icon, left, top, MARK, MARK);
+    });
   }
 
   /** 从要紧的东西垂到落点那个高度，看得出高低 */

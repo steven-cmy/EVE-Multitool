@@ -40,6 +40,7 @@ export const FILES = [
   'agent-names-ko.json',
   'epic-arcs.json',
   'dungeons.json',
+  'dungeon-npcs.json',
   // 和 scripts/dungeons.mjs 的 ROOM_FILES 一样；镜像里这个文件不在 scripts 旁边，不能引用
   ...Array.from({ length: 32 }, (_, i) => `dungeon-rooms-${i}.json`),
 ];
@@ -112,7 +113,9 @@ export const generatorVersion = (script) => {
     seen.add(file);
     const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     hash.update(`${path.basename(file)}\n${source}\n`);
-    for (const match of source.matchAll(/from\s+'(\.{1,2}\/[^']+)'/g)) {
+    if (file.endsWith('.json')) return;
+    // 读的 JSON（new URL('….json', import.meta.url)）变了也要重新生成
+    for (const match of source.matchAll(/(?:from\s+|new URL\()'(\.{1,2}\/[^']+\.m?js(?:on)?)'/g)) {
       visit(path.resolve(path.dirname(file), match[1]));
     }
   };

@@ -62,9 +62,11 @@ const record = (
 };
 
 const LAYOUT = '00112233445566778899aabbccddeeff';
-it('读出难度、势力、限船、房间和摆放物，刷怪的触发器数得对', () => {
+it('读出难度、势力、限船、房间、摆放物和刷怪的触发器的怪群编号', () => {
   const file = new Writer(LAYOUT);
-  const triggers = file.dict([160, 164, 12].map((kind, i) => record(72, { 0: i, 64: kind })));
+  const triggers = file.dict(
+    [160, 164, 12].map((kind, i) => record(72, { 0: i, 52: 900 + i, 64: kind })),
+  );
   const objects = file.dict([
     record(160, { 0: 7, 24: triggers, 148: 17831 }, { 124: 100, 128: -50.5, 132: 3000 }),
   ]);
@@ -89,7 +91,7 @@ it('读出难度、势力、限船、房间和摆放物，刷怪的触发器数�
               id: 5,
               name: 'R1',
               grid: [2, -1, 4],
-              objects: [{ id: 7, type: 17831, at: [100, -50.5, 3000], spawns: 2 }],
+              objects: [{ id: 7, type: 17831, at: [100, -50.5, 3000], spawns: [900, 901] }],
             },
           ],
         },
@@ -199,14 +201,17 @@ describe('门通向哪间', () => {
 });
 
 it('落点：第一间是入口，后面的是信标；有几个信标时算推测', () => {
-  const spot = (id: number, type: number, spawns = 0): ClientObject => ({
+  const spot = (id: number, type: number, spawns: number[] = []): ClientObject => ({
     id,
     type,
     at: [id, 0, 0],
     spawns,
   });
   expect(landingOf([spot(1, 5), spot(2, 10124)], 1)).toEqual({ at: [1, 0, 0], sure: true });
-  expect(landingOf([spot(9, 10124, 2), spot(4, 10124)], 1)).toEqual({ at: [4, 0, 0], sure: true });
+  expect(landingOf([spot(9, 10124, [900, 901]), spot(4, 10124)], 1)).toEqual({
+    at: [4, 0, 0],
+    sure: true,
+  });
   expect(landingOf([spot(9, 10124), spot(4, 10124)], 1)).toEqual({ at: [4, 0, 0], sure: false });
   expect(landingOf([spot(3, 5)], 1)).toBeUndefined();
 });
@@ -247,7 +252,7 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
   mission(7, { killMission: {} });
   expect(collector.wanted()).toEqual(new Set([33, 65]));
 
-  const at = (id: number, typeID: number, x: number, spawns = 0): ClientObject => ({
+  const at = (id: number, typeID: number, x: number, spawns: number[] = []): ClientObject => ({
     id,
     type: typeID,
     at: [x, 0, 0],
@@ -269,8 +274,8 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
             at(1, 10124, 0),
             at(2, 17831, 40000),
             at(3, 50, 10),
-            at(4, 10124, 9000, 1),
-            at(5, 10124, 9000, 1),
+            at(4, 10124, 9000, [900]),
+            at(5, 10124, 9000, [901]),
           ],
           [at(6, 10124, 100), at(7, 20, 3100), at(8, 40, 2100), at(9, 40, 5e6)],
         ]),
@@ -305,6 +310,8 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
 
   // 33 和 65 都在 1 号文件里
   const file = { client: 1, ...shards[1]! } as unknown as reader.RoomsFile;
+  // 同一处的几群合在一起，编号都留着
+  expect(file.dungeons[33]![0]!.spawns).toEqual([[900, 0, 0, 2, 900, 901]]);
   const [first, second] = reader.buildRooms(file, 33)!;
   expect(first!.gates).toEqual([
     expect.objectContaining({ typeID: 17831, away: 28000, to: 1, sure: true, ships: [445] }),

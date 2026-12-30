@@ -23,6 +23,7 @@ import {
   readDungeons,
   ROOM_FILES,
 } from './dungeons.mjs';
+import { createNpcsCollector, readSpawns } from './dungeonNpcs.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -116,6 +117,7 @@ const starbasesCollector = createStarbasesCollector();
 const variationsCollector = createVariationsCollector();
 const modelsCollector = createModelsCollector();
 const dungeonsCollector = createDungeonsCollector();
+const npcsCollector = createNpcsCollector(readSpawns());
 await eachRecord(groupsResponse.body, 'groups.jsonl', (record) => {
   if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
     groupCategory.set(record.groupID, record.categoryID);
@@ -138,6 +140,7 @@ async function readJsonl(name, onRecord) {
 /** @type {Map<number, { name?: string, modifierInfo?: object[] }>} */
 const dogmaEffects = new Map();
 await readJsonl('dogmaEffects', (record) => {
+  npcsCollector.addEffect(record);
   if (typeof record.effectID === 'number') {
     dogmaEffects.set(record.effectID, { name: record.name, modifierInfo: record.modifierInfo });
   }
@@ -157,6 +160,7 @@ const wormholesCollector = createWormholesCollector();
 const landmarksCollector = createLandmarksCollector();
 await readJsonl('dogmaAttributes', (record) => {
   wormholesCollector.addAttribute(record);
+  npcsCollector.addAttribute(record);
   if (/^canFitShipGroup\d+$/.test(record.name)) shipGroupAttributes.push(record.attributeID);
   if (/^canFitShipType\d+$/.test(record.name)) shipTypeAttributes.push(record.attributeID);
   if (record.name === 'isCapitalSize') capitalAttribute = record.attributeID;
@@ -280,6 +284,7 @@ for await (const record of jsonlRecords(typesResponse.body, 'types.jsonl')) {
   variationsCollector.addType(record);
   modelsCollector.addType(record);
   dungeonsCollector.addType(record, groupCategory.get(record.groupID));
+  npcsCollector.addType(record, groupCategory.get(record.groupID));
   typeCount++;
 }
 
@@ -339,6 +344,7 @@ for await (const record of jsonlRecords(typeDogmaResponse.body, 'typeDogma.jsonl
   }
   wormholesCollector.addDogma(record);
   starbasesCollector.addDogma(record);
+  npcsCollector.addDogma(record);
   if (record.typeID === SKILL_JUMP_DRIVE_CALIBRATION) {
     jumpRangeBonus =
       (record.dogmaAttributes ?? []).find((a) => a.attributeID === ATTRIBUTE_JUMP_RANGE_BONUS)?.value ?? 0;
@@ -901,6 +907,14 @@ for (const [name, content, empty] of [
 console.log(
   `[sde:index] wrote dungeons.json and ${ROOM_FILES.length} room files (${(dungeonBytes / 1024).toFixed(1)} KB, ${dungeons ? `${dungeons.list.counts.length} dungeons, client ${info.buildNumber}` : 'kept the previous ones'})`,
 );
+
+// 副本里的怪的数值，全部来自 SDE
+const npcs = npcsCollector.finish();
+fs.writeFileSync(
+  path.join(OUT_DIR, 'dungeon-npcs.json'),
+  JSON.stringify({ release: info.release, generatedAt, ...npcs }),
+);
+console.log(`[sde:index] wrote dungeon-npcs.json (${Object.keys(npcs.npcs).length} npcs)`);
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
 /** `星系:行星序号` → 有专名的行星 */

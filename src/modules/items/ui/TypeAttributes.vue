@@ -23,7 +23,7 @@ import EveHtml from '@/shared/ui/EveHtml.vue';
 import { TypeMarketPanel } from '@/modules/market';
 import { isMarketTradable } from '@/modules/market';
 import TypeBonuses from './TypeBonuses.vue';
-import ResistBar from './ResistBar.vue';
+import ResistBar from '@/shared/fit/ResistBar.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import {
   buildAttributeGroups,

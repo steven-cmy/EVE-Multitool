@@ -4,7 +4,7 @@
  *  - dungeon-rooms-<0..31>.json：每个副本的房间和摆放物，来自客户端 dungeons.fsdbinary，按 副本编号 % 32 分开放。
  *
  * 客户端没有写、这里推出来的有两样：门通向哪间（linkRooms）、门后的落点（landingOf）。拿不准的都带记号，页面写“推测”。
- * 刷新区只有位置：怪名、数量、波次在服务器上，这里没有。
+ * 刷新区只有位置和怪群编号：怪名、数量、波次在服务器上，这里没有。同一个编号在几个副本里出现时，刷的是同一群。
  */
 import { checkLayout, dictRows, listRows, textAt, TOP } from './fsdBinary.mjs';
 
@@ -32,7 +32,7 @@ const DUNGEON = { size: 120, gates: 24, rooms: 40, level: 72, entry: 84, faction
 const GATE = { size: 24, ships: [8, 12], object: 16 };
 const ROOM = { size: 104, objects: 40, name: 64, grid: [84, 88, 92] };
 const OBJECT = { size: 160, triggers: 24, at: [124, 128, 132], type: 148 };
-const TRIGGER = { size: 72, kind: 64 };
+const TRIGGER = { size: 72, group: 52, kind: 64 };
 /** 触发器的种类：在这个摆放物处刷怪（推断，和攻略写的距离对过） */
 const SPAWNS = new Set([160, 164]);
 const MIN_DUNGEONS = 5000;
@@ -83,9 +83,9 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
         id: int(spot),
         type: int(spot + OBJECT.type),
         at: OBJECT.at.map((column) => data.readFloatLE(spot + column)),
-        spawns: [...dictRows(data, spot + OBJECT.triggers, TRIGGER.size)].filter((trigger) =>
-          SPAWNS.has(int(trigger + TRIGGER.kind)),
-        ).length,
+        spawns: [...dictRows(data, spot + OBJECT.triggers, TRIGGER.size)]
+          .filter((trigger) => SPAWNS.has(int(trigger + TRIGGER.kind)))
+          .map((trigger) => int(trigger + TRIGGER.group)),
       })),
     }));
     out.set(id, {
@@ -262,7 +262,7 @@ export function landingOf(objects, entry) {
   const start = objects.find(({ id }) => id === entry);
   if (start) return { at: start.at, sure: true };
   const beacons = objects.filter(({ type }) => type === BEACON).sort((a, b) => a.id - b.id);
-  const quiet = beacons.filter(({ spawns }) => !spawns);
+  const quiet = beacons.filter(({ spawns }) => !spawns.length);
   const found = quiet[0] ?? beacons[0];
   return found && { at: found.at, sure: quiet.length === 1 || beacons.length === 1 };
 }
@@ -423,10 +423,10 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
     const spawns = new Map();
     for (const object of near.sort((a, b) => a.id - b.id)) {
       const at = units(object.at);
-      if (object.spawns) {
+      if (object.spawns.length) {
         const key = at.join();
-        spawns.set(key, (spawns.get(key) ?? 0) + object.spawns);
-        tally[4] += spawns.get(key) === object.spawns ? 1 : 0;
+        if (!spawns.has(key)) spawns.set(key, []);
+        spawns.get(key).push(...object.spawns);
       }
       const type = types.get(object.type);
       if (!type || UNSEEN_GROUPS.has(type.groupID)) continue;
@@ -451,6 +451,7 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
       if (!items.has(index)) items.set(index, [index]);
       items.get(index).push(...at);
     }
+    tally[4] += spawns.size;
     return {
       ...(name && { name }),
       spot: crowded ? [place.get(index), 0, 0] : spots[index],
@@ -458,9 +459,13 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
       ...(landing && !landing.sure && { guess: 1 }),
       /** [物品序号, x, y, z, 通向第几间（-1 是不知道）, 1 = 确定, 允许进入的舰船清单…] */
       ...(gates.length && { gates }),
-      /** [x, y, z, 几个触发器] */
+      /** [x, y, z, 几个触发器, 各自的怪群编号…] */
       ...(spawns.size && {
-        spawns: [...spawns].map(([key, count]) => [...key.split(',').map(Number), count]),
+        spawns: [...spawns].map(([key, groups]) => [
+          ...key.split(',').map(Number),
+          groups.length,
+          ...groups,
+        ]),
       }),
       /** [物品序号, x, y, z, x, y, z, …] */
       items: [...items.values()],
