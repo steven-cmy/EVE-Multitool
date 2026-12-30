@@ -66,6 +66,7 @@
     <h3>{{ $t('dungeon.sources.title') }}</h3>
     <p>{{ $t('dungeon.sources.client', { client: list.client }) }}</p>
     <p>{{ $t('dungeon.sources.guess') }}</p>
+    <p>{{ $t('dungeon.sources.wiki') }} <WikiCredit :page="page" /></p>
   </section>
 </template>
 
@@ -74,7 +75,9 @@ import { computed } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import type { DungeonList, ItemPlace, Mission, Room, Site } from '../domain/data';
+import type { WikiPage } from '../domain/spawns';
 import GoodsLabel from './GoodsLabel.vue';
+import WikiCredit from './WikiCredit.vue';
 import { listCounts, useDungeonText } from './useDungeons';
 
 /** 右边的“概要”：势力、难度、奖励、同名的其他版本和数据来源 */
@@ -84,6 +87,8 @@ const props = defineProps<{
   mission?: Mission;
   rooms: readonly Room[];
   place?: ItemPlace;
+  /** 怪和波次用的 wiki 页面 */
+  page?: WikiPage;
 }>();
 const emit = defineEmits<{ find: [room: number, ids: number[]] }>();
 const { about, difficulty, roomName, siteKind } = useDungeonText(() => props.list);

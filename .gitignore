@@ -90,3 +90,9 @@ helper/target/
 
 # 部署用的 .env（含令牌），不提交
 /deploy/**/.env
+
+# 手动取 wiki 时存下的响应（scripts/dungeon-wiki）
+/.cache/
+
+# wiki 页面的原文，只留在 feature/dungeon-wiki-data 分支
+/dungeon-wiki/

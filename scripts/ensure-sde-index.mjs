@@ -58,6 +58,7 @@ const REQUIRED = [
   'epic-arcs.json',
   'mission-rewards.json',
   'dungeons.json',
+  'dungeon-npcs.json',
   ...ROOM_FILES,
 ];
 

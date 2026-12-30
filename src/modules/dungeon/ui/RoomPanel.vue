@@ -14,12 +14,15 @@
   <template v-else>
     <ThingCard
       v-if="selected"
+      :key="selected.id"
       :thing="selected"
+      :room="room"
       :name="thingName(selected)"
       :away="selected.away === undefined ? undefined : away(selected.away)"
       :note="noteOf(selected)"
       @close="emit('pick', undefined)"
       @room="(index) => emit('room', index)"
+      @table="emit('table')"
     />
     <p class="muted">
       {{
@@ -70,7 +73,7 @@ const props = defineProps<{
   /** 任务物品在哪些箱子里 */
   place?: ItemPlace;
 }>();
-const emit = defineEmits<{ room: [index: number]; pick: [id: number | undefined] }>();
+const emit = defineEmits<{ room: [index: number]; pick: [id: number | undefined]; table: [] }>();
 const { t } = useI18n();
 const { about, away, kindName, roomName, thingName } = useDungeonText(() => undefined);
 

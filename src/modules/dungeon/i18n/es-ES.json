@@ -11,7 +11,7 @@
     "noRooms": "Todavía no hay datos de las salas",
     "noKind": "Sin especificar",
     "unknown": "Desconocida",
-    "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Ninguno indica qué PNJ aparecen ni en qué oleadas.",
+    "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Los PNJ, las oleadas y el botín proceden de EVE University Wiki, que no cubre todos los emplazamientos.",
     "fine": "Datos de las salas del cliente {client}. Los círculos de aparición son solo orientativos.",
     "filter": {
       "search": "Nombre, también en inglés",
@@ -75,7 +75,6 @@
     },
     "spawn": {
       "name": "Punto de aparición {number}",
-      "unknown": "Oleada y PNJ desconocidos.",
       "circle": "El círculo de 2,5 km es solo orientativo.",
       "note": "Los puntos de aparición se deducen de los activadores del cliente."
     },
@@ -90,6 +89,7 @@
     "back": "Sigue alejando para ver la vista general",
     "panel": {
       "room": "Salas",
+      "rats": "PNJ",
       "info": "Detalles"
     },
     "options": {
@@ -105,7 +105,142 @@
     "sources": {
       "title": "Fuentes",
       "client": "Salas, objetos y restricciones de naves: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
-      "guess": "Deducido, no figura en el cliente: los puntos de aparición, la llegada tras un portal y los destinos marcados como deducidos."
+      "guess": "Deducido, no figura en el cliente: los puntos de aparición, la llegada tras un portal y los destinos marcados como deducidos.",
+      "wiki": "PNJ, oleadas y botín:"
+    },
+    "rats": {
+      "loading": "Cargando los datos de los PNJ…",
+      "failed": "No se pudieron cargar los datos de los PNJ",
+      "state": {
+        "none": "EVE University Wiki no indica los PNJ de este lugar. Las oleadas y los PNJ son desconocidos.",
+        "several": "Varias versiones comparten este nombre y la wiki no dice cuál describe, así que no se muestran PNJ.",
+        "elsewhere": "La wiki no indica qué aparece aquí. Desconocido."
+      },
+      "shared": "La wiki no describe este lugar. Estos PNJ proceden de otro que usa el mismo identificador de grupo en el cliente del juego. Los puntos de aparición que no figuran son desconocidos.",
+      "unplaced": "La wiki indica PNJ para esta sala, pero no se han podido asignar a un punto de aparición.",
+      "showTable": "Ver todos los PNJ",
+      "survival": "Informes de misiones de EVE-Survival",
+      "wave": {
+        "arrival": "Al llegar",
+        "number": "Oleada {number}",
+        "range": "Oleadas {from} a {to}",
+        "onward": "Desde la oleada {from}",
+        "later": "Refuerzos posteriores",
+        "unknown": "Oleada no indicada"
+      },
+      "group": {
+        "by": "Agrupar por",
+        "wave": "Oleada",
+        "room": "Sala",
+        "spawn": "Punto de aparición",
+        "size": "Clase de nave"
+      },
+      "sort": {
+        "by": "Ordenar por",
+        "page": "Orden de la página",
+        "dps": "DPS",
+        "hp": "PV",
+        "bounty": "Recompensa"
+      },
+      "total": "Todo el emplazamiento",
+      "subtotal": "Subtotal",
+      "roomTotal": "Total de {room}",
+      "count": "{count} PNJ",
+      "partial": "Algunas cantidades o valores son desconocidos y no se incluyen.",
+      "roomUnknown": "Sala sin identificar",
+      "clock": "a las {hour} en la vista superior",
+      "noDirection": "dirección desconocida",
+      "auto": "Ataca al llegar",
+      "maybe": "Puede no aparecer",
+      "unchecked": "Sin verificar",
+      "uncheckedNote": "Coinciden menos de dos datos (distancia, cantidad, torretas) con el cliente del juego. Puede estar desactualizado o asignado a otra sala.",
+      "wiki": "Wiki: {text}",
+      "revised": "revisión del {date}",
+      "cause": {
+        "kill": "Aparece al destruir {name}",
+        "last": "Aparece al destruir el último {name}",
+        "attack": "Aparece al atacar {name}"
+      },
+      "trigger": {
+        "kill": "Al destruirlo: {wave}",
+        "last": "Al destruir el último: {wave}",
+        "attack": "Al atacarlo: {wave}",
+        "next": "siguiente oleada",
+        "escalation": "Puede iniciar una escalada",
+        "objective": "Objetivo de la misión",
+        "gate": "Destrúyelo para abrir el portal",
+        "end": "Al destruirlo termina el emplazamiento"
+      },
+      "oneOf": "(uno de {count} tipos)",
+      "more": "La wiki no enumera todos los tipos.",
+      "sameName": "{count} PNJ comparten este nombre con valores distintos. No se sabe cuál aparece.",
+      "friend": "Aliado",
+      "nameUnknown": "Un nombre no figura en los datos del juego.",
+      "countUnknown": "Cantidad desconocida",
+      "statsUnknown": "Valores desconocidos",
+      "hp": "PV",
+      "dps": "DPS",
+      "reach": "Alcance",
+      "bounty": "Recompensa",
+      "layer": {
+        "shield": "Escudo",
+        "armor": "Blindaje",
+        "hull": "Casco"
+      },
+      "weak": "Mejor daño: {damage}",
+      "gun": "Torretas",
+      "noGun": "Sin torretas",
+      "missile": "Misiles",
+      "noMissile": "Sin misiles",
+      "ramp": "sube hasta ×{times} con fuego continuo",
+      "engage": "Distancia de ataque",
+      "orbit": "Distancia de órbita",
+      "orbitSpeed": "Velocidad de órbita",
+      "speed": "Velocidad máxima",
+      "signature": "Radio de señal",
+      "security": "Cambio del estatus de seguridad",
+      "ability": {
+        "scram": "Inhibidor de warp (scrambler)",
+        "disrupt": "Disruptor de warp",
+        "web": "Red de estasis",
+        "neut": "Neutralizador de energía",
+        "nos": "Nosferatu de energía",
+        "paint": "Marcador de objetivos",
+        "damp": "Amortiguador de sensores",
+        "track": "Disruptor de rastreo",
+        "guide": "Disruptor de guiado",
+        "ecm": "ECM",
+        "armor": "Reparación remota de blindaje",
+        "shield": "Refuerzo remoto de escudo"
+      },
+      "some": "Solo lo tienen algunos de los tipos posibles",
+      "strength": "fuerza {value}",
+      "chance": "{chance} % de probabilidad",
+      "lasts": "dura {seconds} s",
+      "size": {
+        "sentry": "Torreta",
+        "drone": "Dron",
+        "fighter": "Caza",
+        "frigate": "Fragata",
+        "destroyer": "Destructor",
+        "cruiser": "Crucero",
+        "battlecruiser": "Crucero de batalla",
+        "battleship": "Acorazado",
+        "industrial": "Nave industrial",
+        "carrier": "Portanaves",
+        "dreadnought": "Superacorazado",
+        "supercarrier": "Superportanaves",
+        "titan": "Titán",
+        "other": "Clase no indicada"
+      },
+      "drops": {
+        "title": "Botín",
+        "sure": "Siempre",
+        "maybe": "Posible"
+      },
+      "boxes": "Contenido de los contenedores",
+      "boxUnknown": "Contenido desconocido.",
+      "boxOthers": "La wiki indica contenedores en esta sala, pero no cuál es:"
     }
   }
 }

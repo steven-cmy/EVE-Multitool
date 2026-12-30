@@ -11,7 +11,7 @@
     "noRooms": "还没有这个副本的房间数据",
     "noKind": "没有写明",
     "unknown": "未知",
-    "source": "站点、任务和奖励来自 SDE，房间和摆放物来自游戏客户端。两边都没有写会刷什么怪、分几波。",
+    "source": "站点、任务和奖励来自 SDE，房间和摆放物来自游戏客户端，怪、波次和掉落来自 EVE University Wiki，不是每个副本都有。",
     "fine": "房间数据来自游戏客户端 {client}。刷新区的圈只是示意。",
     "filter": {
       "search": "名称，中文或英文",
@@ -75,7 +75,6 @@
     },
     "spawn": {
       "name": "刷新区 {number}",
-      "unknown": "波次未知，刷什么怪未知。",
       "circle": "2.5 公里的圈只是示意。",
       "note": "刷新区是按客户端里的触发器推断的。"
     },
@@ -90,6 +89,7 @@
     "back": "继续缩小回到总览",
     "panel": {
       "room": "房间",
+      "rats": "怪",
       "info": "概要"
     },
     "options": {
@@ -105,7 +105,142 @@
     "sources": {
       "title": "来源和可信度",
       "client": "房间、摆放物、限船：游戏客户端 {client}。名称、奖励：SDE。© CCP hf.",
-      "guess": "客户端没有写、推断的：刷新区、过门后的落点、带“推测”的门的去向。"
+      "guess": "客户端没有写、推断的：刷新区、过门后的落点、带“推测”的门的去向。",
+      "wiki": "怪、波次和掉落："
+    },
+    "rats": {
+      "loading": "正在加载怪的数据…",
+      "failed": "怪的数据加载失败",
+      "state": {
+        "none": "EVE University Wiki 没有写这个副本的怪，波次和怪都未知。",
+        "several": "同名的副本有几个版本，不知道 wiki 写的是哪一个，所以不列出怪。",
+        "elsewhere": "wiki 没有写这里刷什么怪，未知。"
+      },
+      "shared": "wiki 没有写这个副本。这里的怪来自别的副本：两边在游戏客户端里用同一个怪群编号。没有列出的刷新区未知。",
+      "unplaced": "wiki 写了这一间的怪，但对不上在哪个刷新区。",
+      "showTable": "看总表",
+      "survival": "EVE-Survival 的任务报告",
+      "wave": {
+        "arrival": "进场时已经在",
+        "number": "第 {number} 波",
+        "range": "第 {from} 到 {to} 波",
+        "onward": "第 {from} 波起",
+        "later": "后来的增援",
+        "unknown": "没有写第几波"
+      },
+      "group": {
+        "by": "分组",
+        "wave": "波次",
+        "room": "房间",
+        "spawn": "刷新区",
+        "size": "船级"
+      },
+      "sort": {
+        "by": "排序",
+        "page": "页面顺序",
+        "dps": "每秒伤害",
+        "hp": "血量",
+        "bounty": "赏金"
+      },
+      "total": "整个副本",
+      "subtotal": "小计",
+      "roomTotal": "{room}合计",
+      "count": "{count} 只",
+      "partial": "有些怪的数量或数值未知，没有算进去。",
+      "roomUnknown": "对不上是哪一间",
+      "clock": "俯视图 {hour} 点钟方向",
+      "noDirection": "方向未知",
+      "auto": "进场就开火",
+      "maybe": "不一定刷",
+      "unchecked": "未核对",
+      "uncheckedNote": "和游戏客户端的数据对上不到两项（距离、数量、炮台），可能过时，也可能对错了房间。",
+      "wiki": "wiki 原文：{text}",
+      "revised": "{date} 修订",
+      "cause": {
+        "kill": "击毁 {name} 后刷新",
+        "last": "击毁最后一只 {name} 后刷新",
+        "attack": "攻击 {name} 后刷新"
+      },
+      "trigger": {
+        "kill": "击毁它：刷{wave}",
+        "last": "击毁最后一只：刷{wave}",
+        "attack": "攻击它：刷{wave}",
+        "next": "下一波",
+        "escalation": "击毁它可能触发远征",
+        "objective": "任务目标",
+        "gate": "击毁它才能开门",
+        "end": "击毁它后站点结束"
+      },
+      "oneOf": "（{count} 种之一）",
+      "more": "wiki 没有把种类写全。",
+      "sameName": "同名的有 {count} 种，数值不同，不知道是哪一种。",
+      "friend": "友方",
+      "nameUnknown": "有的名字在游戏数据里找不到。",
+      "countUnknown": "数量未知",
+      "statsUnknown": "数值未知",
+      "hp": "血量",
+      "dps": "每秒伤害",
+      "reach": "射程",
+      "bounty": "赏金",
+      "layer": {
+        "shield": "护盾",
+        "armor": "装甲",
+        "hull": "结构"
+      },
+      "weak": "推荐打{damage}",
+      "gun": "炮",
+      "noGun": "没有炮",
+      "missile": "导弹",
+      "noMissile": "没有导弹",
+      "ramp": "连续开火最高升到 {times} 倍",
+      "engage": "攻击距离",
+      "orbit": "环绕距离",
+      "orbitSpeed": "环绕速度",
+      "speed": "最高速度",
+      "signature": "信号半径",
+      "security": "安全等级变化",
+      "ability": {
+        "scram": "扰频",
+        "disrupt": "扰断",
+        "web": "停滞缠绕光束",
+        "neut": "能量中和",
+        "nos": "掠能",
+        "paint": "目标标记",
+        "damp": "感应抑制",
+        "track": "跟踪干扰",
+        "guide": "制导干扰",
+        "ecm": "ECM",
+        "armor": "给同伴修装甲",
+        "shield": "给同伴修护盾"
+      },
+      "some": "几种里只有一部分有",
+      "strength": "强度 {value}",
+      "chance": "几率 {chance}%",
+      "lasts": "持续 {seconds} 秒",
+      "size": {
+        "sentry": "炮台",
+        "drone": "无人机",
+        "fighter": "铁骑舰载机",
+        "frigate": "护卫舰",
+        "destroyer": "驱逐舰",
+        "cruiser": "巡洋舰",
+        "battlecruiser": "战列巡洋舰",
+        "battleship": "战列舰",
+        "industrial": "工业舰",
+        "carrier": "航空母舰",
+        "dreadnought": "无畏舰",
+        "supercarrier": "超级航母",
+        "titan": "泰坦",
+        "other": "没有写船级"
+      },
+      "drops": {
+        "title": "掉落",
+        "sure": "固定",
+        "maybe": "可能"
+      },
+      "boxes": "箱子里的东西",
+      "boxUnknown": "里面有什么未知。",
+      "boxOthers": "wiki 写了这一间的箱子，但对不上是哪一个："
     }
   }
 }

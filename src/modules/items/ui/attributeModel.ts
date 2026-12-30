@@ -9,6 +9,7 @@ import {
   type SdeTypeDogma,
 } from '@/core/sde';
 import { formatAttributeValue, type AttributeLink } from '@/core/sde/format';
+import type { DamageValues } from '@/shared/fit/resist';
 
 /**
  * 物品属性表的数据模型：把 dogma 属性整理成分组的行。
@@ -17,12 +18,9 @@ import { formatAttributeValue, type AttributeLink } from '@/core/sde/format';
 
 export const OTHER_CATEGORY = -1;
 
-export type DamageKey = 'em' | 'thermal' | 'kinetic' | 'explosive';
-export const DAMAGE_KEYS: readonly DamageKey[] = ['em', 'thermal', 'kinetic', 'explosive'];
-
 export type ResistLayer = 'shield' | 'armor' | 'hull';
 
-/** 各层四种伤害的共振属性（顺序同 DAMAGE_KEYS）；抗性 = 1 - 共振 */
+/** 各层四种伤害的共振属性（顺序同 DAMAGE_KEYS，见 shared/fit/resist）；抗性 = 1 - 共振 */
 export const RESIST_ATTRIBUTES: Record<ResistLayer, readonly [number, number, number, number]> = {
   shield: [271, 274, 273, 272],
   armor: [267, 270, 269, 268],
@@ -39,14 +37,6 @@ export const SENSOR_ATTRIBUTES: Record<SensorKind, number> = {
   gravimetric: 211,
 };
 
-export interface ResistValues {
-  /** 抗性比例 0..1，顺序同 DAMAGE_KEYS */
-  em: number;
-  thermal: number;
-  kinetic: number;
-  explosive: number;
-}
-
 export interface ResolvedLabel {
   localized?: Localized;
   fallback?: string;
@@ -60,7 +50,7 @@ export interface AttributeRow {
   /** 文本值；resist/sensor 行也有一份可读文本（用于 title） */
   value: string;
   link?: AttributeLink;
-  resist?: ResistValues;
+  resist?: DamageValues;
   sensor?: { type: SensorKind; value: number };
   /** 判断两个物品这一行是否相同用的键 */
   cmpKey: string;
@@ -171,7 +161,7 @@ const resistRow = (
   const [em, thermal, kinetic, explosive] = ids.map((id) =>
     Math.min(1, Math.max(0, 1 - (values.get(id) as number))),
   ) as [number, number, number, number];
-  const resist: ResistValues = { em, thermal, kinetic, explosive };
+  const resist: DamageValues = { em, thermal, kinetic, explosive };
   return {
     id: `resist:${layer}`,
     name: ctx.t(`types.resist.${layer}`),
@@ -183,7 +173,10 @@ const resistRow = (
 };
 
 /** 感应强度：四种里只有一个不为 0，只显示那一个 */
-const sensorRow = (values: Map<number, number>, ctx: AttributeContext): AttributeRow | undefined => {
+const sensorRow = (
+  values: Map<number, number>,
+  ctx: AttributeContext,
+): AttributeRow | undefined => {
   let best: { type: SensorKind; value: number } | undefined;
   for (const [type, id] of Object.entries(SENSOR_ATTRIBUTES) as [SensorKind, number][]) {
     const value = values.get(id) ?? 0;
@@ -210,8 +203,8 @@ const sensorRow = (values: Map<number, number>, ctx: AttributeContext): Attribut
 };
 
 const RESIST_ID_TO_LAYER = new Map<number, ResistLayer>(
-  (Object.entries(RESIST_ATTRIBUTES) as [ResistLayer, readonly number[]][]).flatMap(([layer, ids]) =>
-    ids.map((id) => [id, layer] as [number, ResistLayer]),
+  (Object.entries(RESIST_ATTRIBUTES) as [ResistLayer, readonly number[]][]).flatMap(
+    ([layer, ids]) => ids.map((id) => [id, layer] as [number, ResistLayer]),
   ),
 );
 /** 结构抗性在 SDE 里还有一组重复属性（974-977），和 109-113 同值，已合并进结构抗性条时不再重复显示 */
@@ -287,7 +280,10 @@ export const buildAttributeGroups = (
       value: text,
       link: needsName ? formatted.link : undefined,
       cmpKey: String(entry.value),
-      num: NON_NUMERIC_UNITS.has(attribute.unitID ?? -1) || !Number.isFinite(entry.value) ? undefined : entry.value,
+      num:
+        NON_NUMERIC_UNITS.has(attribute.unitID ?? -1) || !Number.isFinite(entry.value)
+          ? undefined
+          : entry.value,
       highIsGood: attribute.highIsGood,
       ...(attribute.published ? {} : { unpublished: true }),
     });

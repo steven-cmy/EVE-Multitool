@@ -8,6 +8,8 @@ import {
   type RoomsFile,
   SHARDS,
 } from './data';
+import type { NpcsFile, SpawnsFile } from './spawns';
+import spawnsUrl from '../data/spawns.json?url';
 
 const read = async <T>(name: string): Promise<T> => {
   // 注意用 BASE_URL：GitHub Pages 部署在子路径下
@@ -46,3 +48,12 @@ const shard = cached((n: number) => read<RoomsFile>(`dungeon-rooms-${n}`));
 /** 没有这个副本时是 undefined */
 export const loadRooms = async (id: number): Promise<Room[] | undefined> =>
   buildRooms(await shard(id % SHARDS), id);
+
+/** 会刷什么怪和怪的数值，两份都不小，打开副本页才读 */
+const spawns = cached(async () => {
+  const [response, npcs] = await Promise.all([fetch(spawnsUrl), read<NpcsFile>('dungeon-npcs')]);
+  if (!response.ok) throw new Error('spawns.json missing');
+  return { file: (await response.json()) as SpawnsFile, npcs };
+});
+export const loadSpawns = () => spawns('');
+export type SpawnData = Awaited<ReturnType<typeof loadSpawns>>;

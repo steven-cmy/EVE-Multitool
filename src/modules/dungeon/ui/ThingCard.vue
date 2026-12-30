@@ -23,9 +23,15 @@
       <GateShips :lists="gate.ships" />
     </template>
     <template v-else-if="thing.kind === 'spawn'">
-      <p>{{ $t('dungeon.spawn.unknown') }}</p>
+      <SpawnRats :thing="thing" :room="room.index" @table="emit('table')" />
       <p class="muted">{{ $t('dungeon.spawn.circle') }}</p>
     </template>
+    <SpawnRats v-else-if="thing.kind === 'sentry'" :thing="thing" :room="room.index" />
+    <BoxContents
+      v-else-if="(thing.kind === 'box' || thing.kind === 'boss') && 'typeID' in thing"
+      :item="thing"
+      :room="room"
+    />
   </section>
 </template>
 
@@ -34,19 +40,22 @@ import { computed } from 'vue';
 import { X } from '@vicons/tabler';
 import HudButton from '@/shared/hud/HudButton.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import type { Thing } from '../domain/data';
+import type { Room, Thing } from '../domain/data';
+import BoxContents from './BoxContents.vue';
 import GateShips from './GateShips.vue';
 import KindIcon from './KindIcon.vue';
+import SpawnRats from './SpawnRats.vue';
 
 /** 选中的一样东西 */
 const props = defineProps<{
   thing: Thing;
+  room: Room;
   name: string;
   away?: string;
   /** 例如：任务物品很可能在这里 */
   note?: string;
 }>();
-const emit = defineEmits<{ close: []; room: [index: number] }>();
+const emit = defineEmits<{ close: []; room: [index: number]; table: [] }>();
 const gate = computed(() =>
   props.thing.kind === 'gate' && 'ships' in props.thing ? props.thing : undefined,
 );

@@ -8,11 +8,16 @@
     :name="index === undefined ? undefined : text.roomName(index)"
     :tabs="[
       { id: 'room', label: $t('dungeon.panel.room') },
+      { id: 'rats', label: $t('dungeon.panel.rats') },
       { id: 'info', label: $t('dungeon.panel.info') },
     ]"
     :note="note"
     :full="full"
   >
+    <template #fine>
+      {{ $t('dungeon.fine', { client: list?.client || '—' }) }}
+      <template v-if="page">{{ $t('dungeon.sources.wiki') }} <WikiCredit :page="page" /></template>
+    </template>
     <template #canvas>
       <div
         ref="box"
@@ -95,6 +100,16 @@
         :place="place"
         @room="openRoom"
         @pick="pickRow"
+        @table="panel = 'rats'"
+      />
+      <RatsPanel
+        v-else-if="panel === 'rats'"
+        :key="id"
+        :picked="picked"
+        :failed="spawnsFailed"
+        :mission="!!mission"
+        @pick="showGroups"
+        @retry="fetchSpawns"
       />
       <InfoPanel
         v-else
@@ -103,6 +118,7 @@
         :mission="mission"
         :rooms="rooms"
         :place="place"
+        :page="page"
         @find="find"
       />
     </template>
@@ -110,7 +126,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue';
 import { AdjustmentsHorizontal, Focus2 } from '@vicons/tabler';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -120,12 +145,16 @@ import HudButton from '@/shared/hud/HudButton.vue';
 import MapShell from '@/shared/hud/MapShell.vue';
 import { useFullView } from '@/shared/hud/useFullView';
 import { itemPlace, type Kind, KINDS, type Room, thingsIn } from '../domain/data';
-import { loadRooms } from '../domain/load';
+import { loadRooms, loadSpawns, type SpawnData } from '../domain/load';
+import { buildPlan, type Group, marksOf } from '../domain/spawns';
 import DungeonOptions from './DungeonOptions.vue';
 import InfoPanel from './InfoPanel.vue';
+import RatsPanel from './RatsPanel.vue';
 import RoomBar from './RoomBar.vue';
 import RoomPanel from './RoomPanel.vue';
-import { DungeonScene, type SceneTexts } from './dungeonScene';
+import WikiCredit from './WikiCredit.vue';
+import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
+import { RATS, type RatData, useRatText } from './useRatText';
 import { roomCounts, useDungeons, useDungeonText } from './useDungeons';
 
 const { t } = useI18n();
@@ -172,6 +201,75 @@ const retry = () => {
   if (roomsFailed.value) void fetchRooms();
 };
 
+// ---------- 会刷的怪 ----------
+const spawns = shallowRef<SpawnData>();
+const spawnsFailed = ref(false);
+const fetchSpawns = async () => {
+  spawnsFailed.value = false;
+  try {
+    spawns.value = await loadSpawns();
+  } catch {
+    spawnsFailed.value = true;
+  }
+};
+void fetchSpawns();
+const rats = computed((): RatData | undefined => {
+  const { value: data } = spawns;
+  return data && rooms.value
+    ? {
+        plan: buildPlan(data.file, data.npcs, rooms.value, id.value),
+        names: data.npcs.names,
+        rooms: rooms.value,
+      }
+    : undefined;
+});
+provide(RATS, rats);
+const page = computed(() => rats.value?.plan.page);
+const ratText = useRatText(() => rats.value);
+/** 总表里点的那几群，不知道在哪边的画成圈时要亮 */
+const lit = shallowRef<readonly Group[]>([]);
+const marks = computed(() => {
+  const found = new Map<number, Group[]>();
+  for (const group of rats.value?.plan.groups ?? [])
+    for (const thing of group.things) found.set(thing, [...(found.get(thing) ?? []), group]);
+  const all = new Map(rooms.value?.flatMap(thingsIn).map((thing) => [thing.id, thing]));
+  return new Map(
+    [...found].map(([thing, groups]) => {
+      const one = all.get(thing);
+      const list = groups.flatMap((group) =>
+        // 一间的炮台是一群，各是各的种类
+        group.sentries && one && 'typeID' in one
+          ? group.rats.filter(({ kinds }) => kinds[0]?.id === one.typeID)
+          : group.rats,
+      );
+      return [thing, marksOf(list).map(({ code }) => code)] as const;
+    }),
+  );
+});
+/** 这一间没有刷新区时，把 wiki 写的距离画成圈；有刷新区的只画正在看的，免得挤满 */
+const bands = computed((): Band[] => {
+  const found = new Map<string, Band>();
+  for (const group of rats.value?.plan.groups ?? []) {
+    const { room: nth, away, things } = group;
+    if (nth === undefined || !away || things.length) continue;
+    const mine = lit.value.includes(group);
+    if (!mine && rooms.value?.[nth]?.spawns.length) continue;
+    const meters = (away[0] + away[1]) / 2;
+    const key = `${nth} ${meters}`;
+    const band = found.get(key);
+    const name = ratText.wave(group);
+    if (!band) found.set(key, { room: nth, meters, text: name, lit: mine });
+    else {
+      band.lit ||= mine;
+      if (!band.text.split(', ').includes(name)) band.text += `, ${name}`;
+    }
+  }
+  return [...found.values()].map((band) => ({
+    ...band,
+    text: `${band.text} · ${t('dungeon.rats.noDirection')}`,
+  }));
+});
+
 /** 第几间（从 0 数）；只有一间的没有总览 */
 const index = computed(() => {
   const count = rooms.value?.length ?? 0;
@@ -200,6 +298,19 @@ const pickRow = (next: number | undefined) => {
   picked.value = next === undefined ? [] : [next];
   if (next !== undefined) scene.value?.focus(next);
 };
+/** 总表里点了一行：图上标出它的刷新区；在别的房间时过去 */
+const showGroups = (groups: readonly Group[]) => {
+  lit.value = groups;
+  const target = groups.find(({ room: nth }) => nth !== undefined)?.room;
+  if (target === undefined) return void (picked.value = []);
+  const here = groups.some(({ room: nth }) => nth === index.value) ? index.value! : target;
+  const ids = groups.filter(({ room: nth }) => nth === here).flatMap(({ things }) => things);
+  if (here === index.value) picked.value = ids;
+  else {
+    marking = ids;
+    openRoom(here);
+  }
+};
 /** 去那一间，把可能装着任务物品的箱子都标出来 */
 let marking: number[] | undefined;
 const find = async (target: number, ids: number[]) => {
@@ -213,7 +324,7 @@ const find = async (target: number, ids: number[]) => {
 };
 
 // ---------- 界面 ----------
-const panel = ref<'room' | 'info'>('room');
+const panel = ref<'room' | 'rats' | 'info'>('room');
 const sideOpen = ref(true);
 const optionsOpen = ref(false);
 const hidden = ref<ReadonlySet<Kind>>(new Set());
@@ -266,7 +377,11 @@ onMounted(() => {
     {
       onPick: (next) => {
         picked.value = next === undefined ? [] : [next];
-        if (next !== undefined) panel.value = 'room';
+        lit.value = [];
+        // 正在看总表、又点了有怪的地方：留在总表，里面对应的行会亮
+        if (next === undefined) return;
+        const listed = rats.value?.plan.groups.some(({ things }) => things.includes(next));
+        if (panel.value !== 'rats' || !listed) panel.value = 'room';
       },
       onRoom: openRoom,
       onEdge,
@@ -281,6 +396,9 @@ onMounted(() => {
     marking = undefined;
     if (next === before) scene.value?.show(nth);
     else scene.value?.setRooms(next, nth);
+  });
+  watch([marks, bands], () => scene.value?.setRats({ marks: marks.value, bands: bands.value }), {
+    immediate: true,
   });
   watch(texts, (next) => scene.value?.setTexts(next));
   watch(picked, (next) => scene.value?.setPicked(next));

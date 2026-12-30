@@ -12,8 +12,8 @@ export interface ClientObject {
   id: number;
   type: number;
   at: number[];
-  /** 几个在这里刷怪的触发器 */
-  spawns: number;
+  /** 在这里刷怪的触发器各自的怪群编号 */
+  spawns: number[];
 }
 export interface ClientDungeon {
   level: number;

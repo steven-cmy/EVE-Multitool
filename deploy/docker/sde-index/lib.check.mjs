@@ -353,8 +353,11 @@ test('真实生成脚本：产出全部文件，每次正好 40 个请求；取�
       assert.deepEqual([made.client, made[key]], [0, []], name);
       fs.writeFileSync(file, JSON.stringify({ client: 7, [key]: [[1, 2, 3]] }));
     }
+    // 怪的数值只来自 SDE，没有客户端数据也有
+    const npcs = JSON.parse(fs.readFileSync(path.join(currentDir(volume), 'dungeon-npcs.json'), 'utf8'));
+    assert.equal(npcs.release, '2026-12-01');
     // 副本：没有客户端数据时是空的，有上一份就 33 个文件一起沿用
-    const dungeonFiles = FILES.filter((name) => name.startsWith('dungeon'));
+    const dungeonFiles = FILES.filter((name) => /^dungeon(?:s|-rooms-\d+)\.json$/.test(name));
     assert.equal(dungeonFiles.length, 33);
     for (const name of dungeonFiles) {
       const file = path.join(currentDir(volume), name);

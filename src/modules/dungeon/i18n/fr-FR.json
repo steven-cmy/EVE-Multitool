@@ -11,7 +11,7 @@
     "noRooms": "Pas encore de données sur les salles",
     "noKind": "Non précisé",
     "unknown": "Inconnue",
-    "source": "Les sites, missions et récompenses viennent du SDE, les salles et objets du client du jeu. Aucun des deux n’indique les PNJ ni les vagues.",
+    "source": "Les sites, missions et récompenses viennent du SDE, les salles et objets du client du jeu. Les PNJ, vagues et butins viennent d’EVE University Wiki, qui ne couvre pas tous les sites.",
     "fine": "Données des salles du client {client}. Les cercles d’apparition sont indicatifs.",
     "filter": {
       "search": "Nom, aussi en anglais",
@@ -75,7 +75,6 @@
     },
     "spawn": {
       "name": "Point d’apparition {number}",
-      "unknown": "Vague et PNJ inconnus.",
       "circle": "Le cercle de 2,5 km est indicatif.",
       "note": "Les points d’apparition sont déduits des déclencheurs du client."
     },
@@ -90,6 +89,7 @@
     "back": "Continuez à dézoomer pour la vue d’ensemble",
     "panel": {
       "room": "Salles",
+      "rats": "PNJ",
       "info": "Détails"
     },
     "options": {
@@ -105,7 +105,142 @@
     "sources": {
       "title": "Sources",
       "client": "Salles, objets et restrictions de vaisseaux : client {client}. Noms et récompenses : SDE. © CCP hf.",
-      "guess": "Déduits, absents du client : les points d’apparition, l’arrivée derrière un portail et les destinations marquées comme déduites."
+      "guess": "Déduits, absents du client : les points d’apparition, l’arrivée derrière un portail et les destinations marquées comme déduites.",
+      "wiki": "PNJ, vagues et butin :"
+    },
+    "rats": {
+      "loading": "Chargement des données des PNJ…",
+      "failed": "Impossible de charger les données des PNJ",
+      "state": {
+        "none": "EVE University Wiki n’indique pas les PNJ de ce site. Vagues et PNJ inconnus.",
+        "several": "Plusieurs versions portent ce nom et le wiki ne précise pas laquelle il décrit : aucun PNJ n’est affiché.",
+        "elsewhere": "Le wiki n’indique pas ce qui apparaît ici. Inconnu."
+      },
+      "shared": "Le wiki ne décrit pas ce site. Ces PNJ viennent d’un autre site qui utilise le même identifiant de groupe dans le client du jeu. Les points d’apparition absents de la liste sont inconnus.",
+      "unplaced": "Le wiki indique des PNJ pour cette salle, mais ils n’ont pas pu être associés à un point d’apparition.",
+      "showTable": "Voir tous les PNJ",
+      "survival": "Rapports de mission d’EVE-Survival",
+      "wave": {
+        "arrival": "À l’arrivée",
+        "number": "Vague {number}",
+        "range": "Vagues {from} à {to}",
+        "onward": "À partir de la vague {from}",
+        "later": "Renforts ultérieurs",
+        "unknown": "Vague non précisée"
+      },
+      "group": {
+        "by": "Grouper par",
+        "wave": "Vague",
+        "room": "Salle",
+        "spawn": "Point d’apparition",
+        "size": "Classe de vaisseau"
+      },
+      "sort": {
+        "by": "Trier par",
+        "page": "Ordre de la page",
+        "dps": "DPS",
+        "hp": "PV",
+        "bounty": "Prime"
+      },
+      "total": "Site entier",
+      "subtotal": "Sous-total",
+      "roomTotal": "Total {room}",
+      "count": "{count} PNJ",
+      "partial": "Certains nombres ou valeurs sont inconnus et ne sont pas comptés.",
+      "roomUnknown": "Salle non identifiée",
+      "clock": "à {hour} h en vue de dessus",
+      "noDirection": "direction inconnue",
+      "auto": "Attaque à l’arrivée",
+      "maybe": "N’apparaît pas toujours",
+      "unchecked": "Non vérifié",
+      "uncheckedNote": "Moins de deux éléments (distance, nombre, tourelles) concordent avec le client du jeu. L’information peut être dépassée ou associée à la mauvaise salle.",
+      "wiki": "Wiki : {text}",
+      "revised": "révision du {date}",
+      "cause": {
+        "kill": "Apparaît à la destruction de {name}",
+        "last": "Apparaît à la destruction du dernier {name}",
+        "attack": "Apparaît quand {name} est attaqué"
+      },
+      "trigger": {
+        "kill": "À sa destruction : {wave}",
+        "last": "À la destruction du dernier : {wave}",
+        "attack": "Si on l’attaque : {wave}",
+        "next": "vague suivante",
+        "escalation": "Peut déclencher une escalade",
+        "objective": "Objectif de la mission",
+        "gate": "À détruire pour ouvrir le portail",
+        "end": "Sa destruction termine le site"
+      },
+      "oneOf": "(un type parmi {count})",
+      "more": "Le wiki n’énumère pas tous les types.",
+      "sameName": "{count} PNJ portent ce nom avec des valeurs différentes. On ne sait pas lequel apparaît.",
+      "friend": "Allié",
+      "nameUnknown": "Un nom est absent des données du jeu.",
+      "countUnknown": "Nombre inconnu",
+      "statsUnknown": "Valeurs inconnues",
+      "hp": "PV",
+      "dps": "DPS",
+      "reach": "Portée",
+      "bounty": "Prime",
+      "layer": {
+        "shield": "Bouclier",
+        "armor": "Blindage",
+        "hull": "Coque"
+      },
+      "weak": "Meilleurs dégâts : {damage}",
+      "gun": "Tourelles",
+      "noGun": "Pas de tourelles",
+      "missile": "Missiles",
+      "noMissile": "Pas de missiles",
+      "ramp": "monte jusqu’à ×{times} en tir continu",
+      "engage": "Distance d’attaque",
+      "orbit": "Distance d’orbite",
+      "orbitSpeed": "Vitesse en orbite",
+      "speed": "Vitesse maximale",
+      "signature": "Rayon de signature",
+      "security": "Variation du statut de sécurité",
+      "ability": {
+        "scram": "Inhibiteur de warp (scrambler)",
+        "disrupt": "Perturbateur de warp",
+        "web": "Générateur de stase",
+        "neut": "Neutraliseur d’énergie",
+        "nos": "Nosferatu d’énergie",
+        "paint": "Marqueur de cible",
+        "damp": "Amortisseur de détection",
+        "track": "Perturbateur de poursuite",
+        "guide": "Perturbateur de guidage",
+        "ecm": "ECM",
+        "armor": "Réparation de blindage à distance",
+        "shield": "Recharge de bouclier à distance"
+      },
+      "some": "Seuls certains des types possibles l’ont",
+      "strength": "force {value}",
+      "chance": "{chance} % de chances",
+      "lasts": "dure {seconds} s",
+      "size": {
+        "sentry": "Tourelle",
+        "drone": "Drone",
+        "fighter": "Chasseur",
+        "frigate": "Frégate",
+        "destroyer": "Destroyer",
+        "cruiser": "Croiseur",
+        "battlecruiser": "Croiseur de bataille",
+        "battleship": "Cuirassé",
+        "industrial": "Vaisseau industriel",
+        "carrier": "Porte-vaisseaux",
+        "dreadnought": "Supercuirassé",
+        "supercarrier": "Superporte-vaisseaux",
+        "titan": "Titan",
+        "other": "Classe non précisée"
+      },
+      "drops": {
+        "title": "Butin",
+        "sure": "Toujours",
+        "maybe": "Possible"
+      },
+      "boxes": "Contenu des conteneurs",
+      "boxUnknown": "Contenu inconnu.",
+      "boxOthers": "Le wiki indique des conteneurs dans cette salle, sans préciser lequel :"
     }
   }
 }
