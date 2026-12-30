@@ -1,6 +1,6 @@
 /**
  * 进出星系的过渡。星图和星系里面是叠着的两层画布：这里决定哪一层看得见、哪一层在重画，
- * 播放中间的动画，也管到头后的提示和提前加载。状态（在哪个星系里面）由 MapView 决定，先变，画面跟上。
+ * 播放中间的动画，也管到头后的提示和提前加载。从一个星系到另一个星系由系内地图自己移过去，这里只等它。状态（在哪个星系里面）由 MapView 决定，先变，画面跟上。
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, type Ref } from 'vue';
 import type { StarMap } from './starMap';
@@ -52,6 +52,8 @@ export function useCrossing(options: {
   const { star, local } = options;
   const layer = ref<Layer>(options.first);
   const busy = ref(false);
+  /** 正从一个星系移到另一个：画面还能操作，再去别处时从现在的画面接着走 */
+  const travelling = ref(false);
   const shows = reactive({ star: options.first === 'star', local: options.first === 'local' });
   const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -82,8 +84,9 @@ export function useCrossing(options: {
       local.keep(false);
       local.settle();
     }
-    busy.value = false;
-    quiet = false;
+    // 移过来的时候滚轮已经能接手，不用再等它停
+    quiet = travelling.value;
+    busy.value = travelling.value = false;
     if (!focused) return;
     focused = false;
     const box = (next === 'star' ? star : local).box.value;
@@ -128,7 +131,14 @@ export function useCrossing(options: {
     await play(EXPAND_MS, alive, (t) => expand(ease(t)));
   };
 
-  const goOut = async (system: number, still: boolean, alive: () => boolean) => {
+  const goOut = async (
+    system: number,
+    still: boolean,
+    /** 还没到就要出去：画面停在这一刻淡出 */
+    halfway: boolean,
+    alive: () => boolean,
+  ) => {
+    if (halfway) local.map()?.halt();
     const map = await Promise.race([star.open(), sleep(WAIT_MS)]);
     if (!alive()) return;
     if (!map) return;
@@ -138,27 +148,39 @@ export function useCrossing(options: {
     if (still) return;
     map.hold();
     shows.star = true;
-    if (!placed || !inner) {
+    if (!placed || !inner || halfway) {
       return play(FADE_MS, alive, (t) => style(local.box.value, 1 - ease(t)));
     }
     inner.exit();
     await play(EXPAND_MS, alive, (t) => expand(ease(1 - t)));
   };
 
-  const goAcross = async (first: Promise<void>, alive: () => boolean) => {
+  const goAcross = async (next: number, first: Promise<void>, alive: () => boolean) => {
     const box = local.box.value;
+    const inner = local.map();
+    const moving = inner?.travel(next, first, () => alive() && local.keep(false));
+    if (moving) {
+      travelling.value = true;
+      return moving;
+    }
+    // 有一头没有真实的位置，或者要减少动态效果：淡出再淡入
+    inner?.halt();
     await play(SWITCH_OUT_MS, alive, (t) => style(box, 1 - t));
     if (!alive()) return;
     local.keep(false);
     await Promise.race([first, sleep(WAIT_MS)]);
     if (!alive()) return;
-    local.map()?.approach(SWITCH_IN_MS, 3);
+    inner?.approach(SWITCH_IN_MS, 3);
     await play(SWITCH_IN_MS, alive, (t) => style(box, ease(t)));
   };
 
   /** 画面跟到新的地方；播完返回 true，中途又去了别处返回 false */
   const go = async (next: number | undefined, before: number | undefined): Promise<boolean> => {
-    finish?.();
+    const { value: onTheWay } = travelling;
+    // 移动途中又去别处：从现在的画面接着走
+    if (onTheWay) finish = undefined;
+    else finish?.();
+    travelling.value = false;
     const mine = ++ticket;
     const alive = () => mine === ticket;
     const from = (layer.value === 'star' ? star : local).box.value;
@@ -173,10 +195,11 @@ export function useCrossing(options: {
     if (next) {
       local.open();
       const across = layer.value === 'local';
-      local.keep(across && !still);
+      local.keep(across);
       const first = local.load(false);
-      if (!still) await (across ? goAcross(first, alive) : goIn(next, first, alive));
-    } else if (before) await goOut(before, still, alive);
+      if (across) await goAcross(next, first, alive);
+      else if (!still) await goIn(next, first, alive);
+    } else if (before) await goOut(before, still, onTheWay, alive);
     if (!alive()) return false;
     finish?.();
     return true;
@@ -192,9 +215,10 @@ export function useCrossing(options: {
     const onMap = at === stage || !!star.box.value?.contains(at) || !!local.box.value?.contains(at);
     if (!onMap) return;
     const now = performance.now();
-    if (now - last >= PAUSE_MS && !busy.value) quiet = true;
+    const locked = busy.value && !travelling.value;
+    if (now - last >= PAUSE_MS && !locked) quiet = true;
     last = now;
-    if (quiet && !busy.value) return;
+    if (quiet && !locked) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
@@ -244,5 +268,16 @@ export function useCrossing(options: {
     clearTimeout(dwelling);
   });
 
-  return { layer, busy, shows, go, finish: () => finish?.(), hint, accept, pushed, centred };
+  return {
+    layer,
+    busy,
+    travelling,
+    shows,
+    go,
+    finish: () => finish?.(),
+    hint,
+    accept,
+    pushed,
+    centred,
+  };
 }

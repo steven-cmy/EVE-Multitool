@@ -22,6 +22,7 @@ import { mayLower, slowQuality } from '../domain/quality';
 import { agentNotes, tintedMarks } from './agentNotes';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
+import { otherSystems } from './otherSystems';
 import { SystemMap, type BodyNote, type Stack } from './systemMap';
 
 /** 进来以后实体才到：从远处靠近要多久（毫秒） */
@@ -203,7 +204,7 @@ export function useLocalMap(options: {
     if (!kept) map?.setGates(gates.value, lineColors.value);
   };
   const putSky = () => {
-    if (!kept) map?.setSky(options.sky(), inside.value);
+    if (!kept) map?.setSky(options.sky(), inside.value, otherSystems.value);
   };
   const put = () => {
     // 最后一批到的时候 state 还是 loading
@@ -357,7 +358,7 @@ export function useLocalMap(options: {
     (now) => now && putGates(),
   );
   watch(
-    () => inside.value && options.sky(),
+    () => (inside.value ? [options.sky(), otherSystems.value] : undefined),
     (now) => now && putSky(),
   );
   watch([hidden, labels], () => {

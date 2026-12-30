@@ -73,8 +73,8 @@ export function placeSky(
       if (spread < outside || mix > 0) {
         const k = long ? Math.min(spread, outside) / long : 0;
         [x, y] = [side * k, -rise * k];
-        // 远的暗一些，看得出前后
-        shine = 1 / (1 + Math.hypot(long, deep) / 50);
+        // 离焦点远的暗一些，看得出前后；换星系时镜头退到很远，也按焦点算
+        shine = 1 / (1 + Math.hypot(long, deep - away) / 50);
       }
     }
     if (mix > 0) {

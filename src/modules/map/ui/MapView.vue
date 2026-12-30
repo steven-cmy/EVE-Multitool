@@ -28,7 +28,7 @@
         ref="localBox"
         class="canvas"
         :class="{ away: !shows.local }"
-        :inert="crossing.busy.value || layer !== 'local'"
+        :inert="(crossing.busy.value && !crossing.travelling.value) || layer !== 'local'"
         role="application"
         tabindex="0"
         :aria-label="$t('map.local.title')"
@@ -2048,6 +2048,8 @@ watch(universe, (world) => {
   dismissShared();
 });
 watch(mode, () => {
+  // 在星系里面，包括正移到另一个星系的时候：系内地图自己转过去
+  if (inside.value && layer.value === 'local') return;
   crossing.finish();
   if (inside.value) return;
   // 换 2D / 3D 时选中的星系或地标留在画面中间，远近不变
@@ -2162,7 +2164,7 @@ const local = useLocalMap({
     const here = systems.value.get(system.solarSystemID);
     return here ? gateBoards(here, bodies, systems.value, SOURCES) : new Map();
   },
-  sky: () => (otherSystems.value ? skyOf.value : []),
+  sky: () => skyOf.value,
   onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : enter(id)),
   onLinkMenu: openMenu,
 });
