@@ -46,6 +46,7 @@ Listed in the order of the site navigation.
 - **Log analysis** (`/log-analysis`): merge several pilots' combat logs offline (parsed in the browser, never uploaded) with damage, repairs, neutralising and control per player; live statistics from your own game logs (Chrome / Edge read the folder directly, other browsers use the local helper); team rooms share per-second totals only (needs the backend)
 - **Intel** (`/intel`): public profile, employment history and combat picture (favourite ships, usual places, common fits) of a character, corporation or alliance by name or ID, using public data only (ESI, zKillboard, EveWho)
 - **Overview editor** (`/overview`): import the overview YAML exported by the game (read in the browser only), edit tabs, the groups and states each preset shows, colortag and background colours, columns, ship labels and the smaller switches such as target lines and damage indications, with a live preview drawn like the game, for a small gang or a fleet battle, where you can drag to rotate the view, lock targets and switch your modules on and off, then export it for the game; Chrome and Edge can save straight back to the opened file. It can also keep the “always show ship text” line of a `prefs.ini` you choose in sync, with manual steps when the browser cannot open the file; it can list item groups no preset covers yet, and groups new in the current expansion carry a NEW badge
+- **Text editor** (`/text-editor`): write the formatted text the game uses in bios, corporation descriptions and bulletins, channel and fleet MOTDs, mails, fitting descriptions, structure bios and more, drawn with the game’s sizes, background and color blending next to its source. It covers bold, italic and underline, colors with opacity, any font size, links, gradients, columns aligned by text width, find and replace, and a few templates. Characters are counted the way the game saves the text, and going over the limit is marked in red. Public descriptions of characters and corporations can be loaded by name; drafts stay in the browser
 
 ### Navigation and time
 
@@ -262,9 +263,9 @@ By default item icons come from the backend's icon route `https://api.itworks.cc
 src/
   app/          shell: entry, router, tool registry, layout, settings menu; reaches modules only through manifest.ts
   modules/      one folder per tool (agents, appraisal, battle-report, character, dungeon, epoch, fitting, industry, items,
-                intel, log-analysis, map, market, mining, overview, pi, rdf, reprocess, starbase, wormhole), each with manifest.ts, routes.ts, index.ts (public API),
+                intel, log-analysis, map, market, mining, overview, pi, rdf, reprocess, starbase, text-editor, wormhole), each with manifest.ts, routes.ts, index.ts (public API),
                 domain/, ui/, i18n/ and __tests__/
-  shared/       cross-module UI and helpers (price display, type labels, EVE HTML, flow routes)
+  shared/       cross-module UI and helpers (price display, type labels, EVE HTML, game text editor, flow routes)
   core/         no UI of its own: ESI/SDE/HTTP/backend clients, db, i18n, settings, SSO, events, module manifest types, capabilities (prices, kills)
 scripts/        SDE index and fitting data scripts
 e2e/            Playwright tests

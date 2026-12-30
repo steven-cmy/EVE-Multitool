@@ -15,6 +15,7 @@ export const toolIconNames = [
   'market',
   'marketdeliveries',
   'miningledger',
+  'notepad',
   'opportunitiestree',
   'overview',
   'paint_tool',

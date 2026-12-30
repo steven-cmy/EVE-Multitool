@@ -48,6 +48,7 @@ const MODULE_RANK = [
   'icons',
   'log-analysis',
   'overview',
+  'text-editor',
 ];
 
 const LEGACY_DIRS = ['api', 'tools', 'views', 'components', 'stores', 'composables', 'router', 'i18n', 'settings'];

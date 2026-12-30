@@ -49,6 +49,7 @@
 - **日志分析**（`/log-analysis`）：离线合并多名队员的战斗日志（只在浏览器里解析，不上传），按玩家看伤害、维修、中和和被控；实时统计本机游戏日志（Chrome / Edge 直接读文件夹，其他浏览器用本机小程序）；团队房间只共享每秒汇总（需要后端）
 - **角色情报**（`/intel`）：按名称或 ID 查角色、军团、联盟的公开档案、雇佣记录和战斗画像（爱用舰船、常去地点、常见配装），只用公开数据（ESI、zKillboard、EveWho）
 - **总览编辑器**（`/overview`）：导入游戏导出的总览 YAML（只在浏览器里读取），编辑标签页、预设显示的物品组和状态、色标与背景颜色、列和舰船文字，以及锁定线、伤害提示等零散开关，按游戏内的样子实时预览总览列表与太空里的 bracket（小队、会战、刷怪、挖矿、深渊、ESS、领地、探索、跑路和运货各有几套场景，可以点列标题排序、按住左键转动视角、锁定目标、开关自己的装备），再导出给游戏导入；Chrome 和 Edge 里可以直接保存回打开的文件；有没保存的改动时，导入别的配置会先确认；也能选中客户端的 `prefs.ini`，同步修改“始终显示舰船文字”那一行（浏览器打不开时给出手动修改方法）；能列出还没被任何预设收录的物品组，当前大版本新加的组带 NEW 标记
+- **文本编辑器**（`/text-editor`）：编辑角色个人信息、军团描述和公告、频道和舰队的 MOTD、邮件、装配描述、建筑信息等游戏内文字，按游戏的字号、底色和混色方式显示，可以和源码对照着改；支持粗斜下划线、颜色和不透明度、任意字号、链接、渐变、按字宽对齐列、查找替换和几套模板；字数按游戏保存的原文计算，超出上限时标红；可以按名称读入角色或军团的公开描述，草稿只存在浏览器里
 
 ### 导航与时间
 
@@ -290,9 +291,9 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 src/
   app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
   modules/      每个工具一个目录（agents、appraisal、battle-report、character、dungeon、epoch、fitting、industry、items、
-                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、starbase、wormhole），内含 manifest.ts、routes.ts、
+                intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、starbase、text-editor、wormhole），内含 manifest.ts、routes.ts、
                 index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
-  shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）
+  shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、游戏文字编辑器、流程路径）
   core/         自身没有界面：ESI/SDE/HTTP/后端客户端、数据库、i18n、设置、SSO、事件、模块清单定义、能力层（价格、击杀）
 scripts/        SDE 索引与装配数据脚本
 e2e/            Playwright 测试

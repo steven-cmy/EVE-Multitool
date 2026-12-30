@@ -1,3 +1,4 @@
+import { unwrapPython } from '@/shared/eve-html/python';
 import { outboundHref } from '@/shared/link/outbound';
 import type { EntityKind } from './stats';
 
@@ -23,7 +24,9 @@ export type BioNode =
   | ({ type: 'external'; href: string; text: string } & BioStyle);
 
 /** 角色类型 ID（各种族各血统），军团和联盟各一个 */
-const CHARACTER_TYPES = new Set([1373, 1374, 1375, 1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383, 1384, 1385, 1386]);
+const CHARACTER_TYPES = new Set([
+  1373, 1374, 1375, 1376, 1377, 1378, 1379, 1380, 1381, 1382, 1383, 1384, 1385, 1386,
+]);
 const CORPORATION_TYPE = 2;
 const ALLIANCE_TYPE = 16159;
 
@@ -42,27 +45,17 @@ const NAMED: Record<string, string> = {
 const decode = (text: string): string =>
   text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
     if (body[0] === '#') {
-      const code = body[1]!.toLowerCase() === 'x' ? parseInt(body.slice(2), 16) : Number(body.slice(1));
-      return Number.isInteger(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+      const code =
+        body[1]!.toLowerCase() === 'x' ? parseInt(body.slice(2), 16) : Number(body.slice(1));
+      return Number.isInteger(code) &&
+        code > 0 &&
+        code <= 0x10ffff &&
+        !(code >= 0xd800 && code <= 0xdfff)
         ? String.fromCodePoint(code)
         : '';
     }
     return NAMED[body.toLowerCase()] ?? whole;
   });
-
-/** Python 2 字符串字面量（`u'...'`）里的转义 */
-function unwrapPython(raw: string): string {
-  const match = /^\s*[uU]?(['"])([\s\S]*)\1\s*$/.exec(raw);
-  if (!match || !/^\s*[uU]['"]/.test(raw)) return raw;
-  return match[2]!.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|[\s\S])/g, (_, code: string) => {
-    if (code[0] === 'x' && code.length === 3) return String.fromCharCode(parseInt(code.slice(1), 16));
-    if (code[0] === 'u' && code.length === 5) return String.fromCharCode(parseInt(code.slice(1), 16));
-    if (code === 'n') return '\n';
-    if (code === 'r') return '';
-    if (code === 't') return '\t';
-    return code;
-  });
-}
 
 /** 只认 #RRGGBB 和 #AARRGGBB，其余一律不要，免得把任意样式带进页面 */
 export function fontColor(value: string | undefined): string | undefined {
@@ -71,14 +64,15 @@ export function fontColor(value: string | undefined): string | undefined {
 }
 
 const attribute = (attrs: string, name: string): string | undefined => {
-  const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(attrs);
+  const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(
+    attrs,
+  );
   const value = match?.[1] ?? match?.[2] ?? match?.[3];
   return value === undefined ? undefined : decode(value).trim();
 };
 
 type Target =
-  | { type: 'intel'; entity: EntityKind; id: number }
-  | { type: 'external'; href: string };
+  { type: 'intel'; entity: EntityKind; id: number } | { type: 'external'; href: string };
 
 /** 只认情报页能打开的 showinfo 和 http(s) 链接；其余（javascript:、data:、别的 showinfo）返回 undefined */
 export function linkTarget(href: string | undefined): Target | undefined {

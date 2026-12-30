@@ -43,6 +43,7 @@ describe('模块清单', () => {
       'log-analysis',
       'epoch',
       'overview',
+      'text-editor',
       'map',
       'agents',
       'dungeons',

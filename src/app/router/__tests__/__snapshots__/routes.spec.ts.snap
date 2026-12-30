@@ -48,6 +48,7 @@ exports[`路由表 > 路径与名字保持不变 1`] = `
   "/sso/callback -> sso-callback",
   "/sso/login -> sso-login",
   "/starbase -> starbase",
+  "/text-editor -> text-editor",
   "/time/:timestamp? -> epoch",
   "/type/:typeid -> types-showinfo",
   "/wormhole -> wormhole",

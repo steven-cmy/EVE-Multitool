@@ -2,6 +2,8 @@
 export {
   IntelError,
   killsCoverage,
+  loadCharacter,
+  loadCorporation,
   loadOwnKills,
   resolveEntity,
   type EntityRef,
