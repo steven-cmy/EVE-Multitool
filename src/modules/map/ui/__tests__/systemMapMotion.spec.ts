@@ -26,6 +26,12 @@ vi.mock('@/modules/items', () => ({
   },
 }));
 
+const flare = vi.hoisted(() => vi.fn());
+vi.mock('../starFlare', async (original) => ({
+  ...(await original<typeof import('../starFlare')>()),
+  drawFlare: flare,
+}));
+
 let frames: (FrameRequestCallback | undefined)[] = [];
 let still = false;
 let hidden = false;
@@ -134,11 +140,38 @@ const open = async (bodies = [gate(1, 0)], quality: ModelQuality = PRESETS.mediu
 it('有会动的时最多每秒 30 次；没有就停', async () => {
   await open();
   const count = play(1000);
-  expect(count).toBeGreaterThan(15);
-  expect(count).toBeLessThanOrEqual(31);
+  expect(count).toBeGreaterThan(28);
+  expect(count).toBeLessThanOrEqual(32);
   models.moving = false;
   play(100);
   expect(play(1000)).toBe(0);
+});
+
+it('60 和 120 赫兹的屏幕上都有每秒 30 次', async () => {
+  await open();
+  for (const rate of [60, 120]) {
+    play(200, 1000 / rate);
+    const count = play(2000, 1000 / rate) / 2;
+    expect(count).toBeGreaterThanOrEqual(28);
+    expect(count).toBeLessThanOrEqual(31);
+  }
+});
+
+it('恒星的光晕跟着“灯光”开关', async () => {
+  const star = { ...gate(9, 0), kind: 'star', model: undefined, radius: 1 } as SystemBody;
+  await open([star, gate(1, 5e8)]);
+  map.reset();
+  for (const [lights, times] of [
+    [true, 1],
+    [false, 0],
+  ] as const) {
+    map.setQuality({ ...PRESETS.medium, lights }, false);
+    play(1000);
+    flare.mockClear();
+    map.requestDraw();
+    frame();
+    expect(flare).toHaveBeenCalledTimes(times);
+  }
 });
 
 it('暂停、滚出屏幕、进后台时停，回来接着画', async () => {
@@ -205,7 +238,7 @@ it('牌子的数据只在开着、够大、不是从上往下看时要一次', a
 
 it('一直画得很慢时通知一次；自己选过的不量', async () => {
   await open();
-  play(8_000, 60);
+  play(5_000, 60);
   expect(onSlow).not.toHaveBeenCalled();
   play(20_000, 60);
   expect(onSlow).toHaveBeenCalledTimes(1);

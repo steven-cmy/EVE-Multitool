@@ -48,6 +48,7 @@ import { canvasFont, whenMapFontsReady } from './mapFont';
 import { MapZoom } from './mapZoom';
 import { preloadAllowed } from './preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
+import { drawFlare, FLARE_EDGE, flareLevel, openShare } from './starFlare';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
 export interface Stack {
@@ -164,8 +165,11 @@ const NOTE_COLOR = '#8d9ab0';
 /** 连线名称在 written 里的编号，实体都大于 0 */
 const LINK_NAME = 0;
 
-/** 有会动的东西时，隔多久重画一次（毫秒） */
-const TICK_MS = 33;
+/**
+ * 有会动的东西时，隔多久重画一次（毫秒）。比两帧（33 毫秒）短一点：
+ * 正好 33 时会错过那一帧，60 赫兹的屏幕上只剩每秒 20 次
+ */
+const TICK_MS = 26;
 /** 最多几个模型有灯光、粒子和动画：实体隔得很远，几乎不会同时有更多靠得这么近 */
 const MOST_ALIVE = 2;
 /** 星门的牌子：多大才显示（半径，像素；和 items 的 BOARDS_FROM 一样），隔多久问一次新的数据，靠近时停在半径几倍的地方才看得清 */
@@ -1112,7 +1116,7 @@ export class SystemMap {
     const seen = [...placed.values()].filter(({ body, x, y, size }) => {
       const chosen = body.id === this.selected || body.id === this.reference;
       if (this.hidden.has(body.kind) && !chosen) return false;
-      const edge = size + 40;
+      const edge = size + (body.kind === 'star' ? FLARE_EDGE : 40);
       return x > -edge && x < width + edge && y > -edge && y < height + edge;
     });
     const stacks = stackBodies(seen, this.selected, ({ body }) => folded(body));
@@ -1612,6 +1616,22 @@ export class SystemMap {
     return !!item.body.look && this.drawModel(item, this.partsOf(item.body), 1, light);
   }
 
+  /** 恒星的光晕和光条。画在后面的实体会盖住它；被行星、卫星挡住中心时整个消失 */
+  private drawSunFlare({ body, x, y, size, depth }: Drawn, color: string) {
+    const { width, height } = this.view;
+    const level = flareLevel(size);
+    if (!level) return;
+    const out = Math.max(0, -x, x - width, -y, y - height);
+    const balls = this.drawn.filter(
+      (item) =>
+        (item.body.kind === 'planet' || item.body.kind === 'moon') &&
+        item.depth < depth &&
+        item.size > BODY_FROM,
+    );
+    const share = openShare([x, y], balls) * Math.max(0, 1 - out / FLARE_EDGE);
+    drawFlare(this.context, [x, y], color, body.typeID, level * share, width);
+  }
+
   private drawBody(item: Drawn) {
     const c = this.context;
     const { body, x, y } = item;
@@ -1637,7 +1657,10 @@ export class SystemMap {
         c.fill();
       }
       item.size = core;
-      if (body.kind === 'star' && core > 9) this.drawBall(item, [0, 0, 1]);
+      if (body.kind === 'star') {
+        if (core > 9) this.drawBall(item, [0, 0, 1]);
+        if (this.effective.lights) this.drawSunFlare(item, color);
+      }
       return;
     }
     // 恒星在原点
@@ -1784,9 +1807,12 @@ export class SystemMap {
       const left = item.x - item.size - 5;
       /** 先写在右边；右边放不下或被占了写在左边 */
       const place = (width: number, below: number) => {
-        const boxes = [right, left - width].map(
-          (x): Box => [x, item.y - 7, x + width, item.y + 7 + below],
-        );
+        const boxes = [right, left - width].map((x): Box => [
+          x,
+          item.y - 7,
+          x + width,
+          item.y + 7 + below,
+        ]);
         const inside = boxes.filter((box) => box[0] > 0 && box[2] < this.view.width);
         const free = inside.find(
           (box) =>

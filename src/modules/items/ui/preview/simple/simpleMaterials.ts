@@ -1,6 +1,7 @@
 /** 星系内地图上的低精度模型和天体的材质：基础贴图加一个方向的光，没有反光和特效 */
 import {
   type BufferGeometry,
+  type Matrix4,
   RepeatWrapping,
   ShaderMaterial,
   SphereGeometry,
@@ -31,12 +32,20 @@ export interface SimpleArea {
 export interface SunUniform {
   uSun: { value: Vector3 };
   uShade: { value: number };
+  /** 船体自己的影子：从太阳那边看的深度，从模型坐标怎么换过去，一格多大（米，0 是没有影子） */
+  tSun: { value: Texture | null };
+  uSunView: { value: Matrix4 };
+  uSunStep: { value: number };
 }
 
-/** 船体背光面、受光面和自己发光的亮度，照着渲染图调的 */
-const HULL_DARK = 0.08;
-const HULL_LEVEL = 1.7;
+/** 太阳光、环境光和自己发光的亮度，对着游戏里的空间站截图调的 */
+const HULL_SUN = 3.0;
+const HULL_SKY = 0.01;
 const HULL_GLOW = 1.4;
+/** 粗糙度：打包的材质里没有，取中等；没有高光的地方，金属还剩多少反光；漆面比金属暗多少 */
+const HULL_ROUGH = 0.5;
+const HULL_WIDE = 0.35;
+const HULL_PAINT = 0.55;
 
 const vectors = (list: readonly Vec3[]) => list.map((v) => new Vector3(...v));
 
@@ -60,7 +69,7 @@ float lit(float dark, float facing) { return dark + (1.0 - dark) * max(0.0, faci
 `;
 
 /** 一个顶点最多跟一根骨骼 */
-const HULL_VERTEX = /* glsl */ `
+export const HULL_VERTEX = /* glsl */ `
 #include <skinning_pars_vertex>
 attribute vec4 tangentDir;
 #ifdef USE_SKINNING
@@ -68,6 +77,7 @@ attribute float bone;
 #endif
 varying vec2 vUv;
 varying vec3 vAt, vFacing;
+varying vec3 vWorld;
 varying vec4 vTangent;
 void main() {
   mat4 place = modelMatrix;
@@ -80,7 +90,9 @@ void main() {
   #ifdef BUMP
   vTangent = vec4(mat3(place) * tangentDir.xyz, tangentDir.w);
   #endif
-  gl_Position = projectionMatrix * viewMatrix * place * vec4(position, 1.0);
+  vec4 world = place * vec4(position, 1.0);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
 /** 船体：四种材质的颜色按材质贴图选，再乘基础贴图 */
@@ -116,6 +128,23 @@ export function hullColor(
 ${HEAD}
 uniform sampler2D tAlbedo, tZone, tNormal, tGlow, tCutout;
 uniform vec3 uDiffuse[4], uFresnel[4], uGlow;
+uniform highp sampler2D tSun;
+uniform mat4 uSunView;
+uniform float uSunStep;
+/** 太阳照得到几成；up 是表面的朝向，往外挪一点，免得自己挡自己 */
+float reached(vec3 at, vec3 up) {
+  if (uSunStep <= 0.0) return 1.0;
+  vec3 spot = (uSunView * vec4(at + up * uSunStep * 2.0, 1.0)).xyz;
+  vec2 cell = 1.0 / vec2(textureSize(tSun, 0));
+  float open = 0.0;
+  // 边上糊开一格，不闪
+  for (int i = 0; i < 9; i++) {
+    vec2 near = spot.xy + (vec2(i % 3, i / 3) - 1.0) * 0.75 * cell;
+    open += step(spot.z - cell.x, texture2D(tSun, near).r);
+  }
+  return open / 9.0;
+}
+varying vec3 vWorld;
 varying vec4 vTangent;
 void main() {
   #ifdef CUTOUT
@@ -126,15 +155,22 @@ void main() {
   #ifdef ZONE
   zone = texture2D(tZone, vUv).r * 3.0;
   #endif
-  vec3 color = vec3(0.0);
   // 金属的颜色在反光色里，底色几乎是黑的
+  vec3 paint = vec3(0.0), metal = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    color += (uDiffuse[i] + uFresnel[i]) * max(0.0, 1.0 - abs(zone - float(i)));
+    float part = max(0.0, 1.0 - abs(zone - float(i)));
+    paint += uDiffuse[i] * part;
+    metal += uFresnel[i] * part;
   }
   #ifdef ALBEDO
-  color *= pow(texture2D(tAlbedo, vUv).rgb, vec3(2.2));
+  vec3 base = pow(texture2D(tAlbedo, vUv).rgb, vec3(2.2));
+  paint *= base;
+  metal *= base;
   #endif
   vec3 n = normalize(vFacing);
+  // 表面本身背着光时，凹凸贴图也不能让它亮起来
+  float facing = dot(n, uSun);
+  float open = facing > 0.0 ? uShade * smoothstep(0.0, 0.12, facing) * reached(vWorld, n) : 0.0;
   #ifdef BUMP
   // 贴图只有两个通道，第三个自己算
   vec2 bump = texture2D(tNormal, vUv).rg * 2.0 - 1.0;
@@ -142,11 +178,24 @@ void main() {
   vec3 b = cross(n, t) * vTangent.w;
   n = normalize(t * bump.x + b * bump.y + n * sqrt(max(0.0, 1.0 - dot(bump, bump))));
   #endif
-  color *= lit(${HULL_DARK.toFixed(2)}, dot(n, uSun)) * ${HULL_LEVEL.toFixed(2)};
+  vec3 v = normalize(cameraPosition - vWorld);
+  vec3 h = normalize(v + uSun);
+  float vh = max(0.05, dot(v, h)), nh = max(0.0, dot(n, h));
+  // 高光：GGX 的简化算法；封顶，平的大块面板才不会整片发白
+  const float a2 = ${(HULL_ROUGH ** 4).toFixed(4)};
+  float peak = nh * nh * (a2 - 1.0) + 1.0;
+  float shine = min(1.6, a2 / (4.0 * peak * peak * vh * vh * ${(HULL_ROUGH + 0.5).toFixed(2)}));
+  vec3 color = (paint * ${HULL_PAINT.toFixed(2)} + metal * (${HULL_WIDE.toFixed(2)} + shine)) * max(0.0, dot(n, uSun)) * open * ${HULL_SUN.toFixed(2)};
+  // 和游戏一样压暗部、拉开对比（ACES 的近似）；自己发的光不受影响
+  color = min(color * (2.51 * color + 0.03) / (color * (2.43 * color + 0.59) + 0.14), 1.0) * 0.8;
+  // 背光面只有星空的一点反光：深色船体也不低于地图的底色，边缘亮一些，看得出轮廓
+  float rim = pow(1.0 - max(0.0, dot(n, v)), 4.0);
+  color += (sqrt(paint + metal) * ${HULL_SKY.toFixed(3)} + 0.0035 + 0.02 * rim) * (0.65 + 0.35 * n.y) * vec3(0.85, 0.95, 1.15);
   #ifdef GLOW
-  color += texture2D(tGlow, vUv).r * uGlow * ${HULL_GLOW.toFixed(2)};
+  vec3 glow = texture2D(tGlow, vUv).r * uGlow * ${HULL_GLOW.toFixed(2)};
+  color += glow / (1.0 + glow * 0.4) * (1.0 - color);
   #endif
-  gl_FragColor = vec4(pow(color / (1.0 + color * 0.4), vec3(1.0 / 2.2)), 1.0);
+  gl_FragColor = vec4(pow(color, vec3(1.0 / 2.2)), 1.0);
 }`,
   });
 }
@@ -211,13 +260,14 @@ export function ballColor(
   { kind, tints }: Ball,
   map: Texture,
   ramp: Texture | undefined,
-  sun: SunUniform,
+  sun: Pick<SunUniform, 'uSun' | 'uShade'>,
 ): ShaderMaterial {
   const shown = brighten(tints);
   map.wrapS = map.wrapT = RepeatWrapping;
   return new ShaderMaterial({
     uniforms: {
-      ...sun,
+      uSun: sun.uSun,
+      uShade: sun.uShade,
       tMap: { value: map },
       tRamp: { value: ramp ?? null },
       uTints: { value: vectors([0, 1, 2].map((i): Vec3 => shown[i] ?? [0, 0, 0])) },
