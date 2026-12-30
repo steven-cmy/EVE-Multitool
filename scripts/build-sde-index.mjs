@@ -23,6 +23,7 @@ import {
   readDungeons,
   ROOM_FILES,
 } from './dungeons.mjs';
+import { createMissionRewardsCollector } from './missionRewards.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -837,13 +838,15 @@ const divisions = [];
 await readJsonl('npcCorporationDivisions', (record) => divisions.push(record));
 const arcRecords = [];
 await readJsonl('epicArcs', (record) => arcRecords.push(record));
-// missions 有 50 多 MB，只留史诗任务和副本地图用到的
+// missions 有 50 多 MB，只留史诗任务、副本地图和物品奖励用到的
 const arcMissions = new Map();
 const wantedMissions = arcMissionIDs(arcRecords);
+const rewardsCollector = createMissionRewardsCollector();
 await readJsonl('missions', (record) => {
   const id = keyOf(record);
   if (wantedMissions.has(id)) arcMissions.set(id, record);
   dungeonsCollector.addMission(record);
+  rewardsCollector.addMission(record);
 });
 const { byLang: agentNames, ...agentData } = buildAgents({
   characters: tables.npcCharacters,
@@ -900,6 +903,18 @@ for (const [name, content, empty] of [
 }
 console.log(
   `[sde:index] wrote dungeons.json and ${ROOM_FILES.length} room files (${(dungeonBytes / 1024).toFixed(1)} KB, ${dungeons ? `${dungeons.list.counts.length} dungeons, client ${info.buildNumber}` : 'kept the previous ones'})`,
+);
+
+// 物品页的「获得来源」：哪些任务给这个物品。副本页的链接以刚写好的 dungeons.json 为准
+const missionRewards = rewardsCollector.finish(
+  epicArcs,
+  new Map(tables.npcCharacters.map((record) => [keyOf(record), record.agent.level])),
+  JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'dungeons.json'), 'utf8')),
+);
+const rewardsFile = path.join(OUT_DIR, 'mission-rewards.json');
+fs.writeFileSync(rewardsFile, JSON.stringify({ release: info.release, generatedAt, ...missionRewards }));
+console.log(
+  `[sde:index] wrote ${rewardsFile} (${(fs.statSync(rewardsFile).size / 1024).toFixed(1)} KB, ${missionRewards.missions.length} missions)`,
 );
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
@@ -1056,13 +1071,15 @@ const typeFlags = computeTypeFlags({
   reaction: reactionProducts,
   refinedFrom: refining.materialIDs,
   refinesInto: refining.sourceIDs,
+  npcTraded: variationsCollector.traded(),
+  missionReward: missionRewards.missions.flatMap(([, items]) => items.map(([typeID]) => typeID)),
 });
 fs.writeFileSync(
   TYPE_FLAGS_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, ...typeFlags }),
 );
 console.log(
-  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto)`,
+  `[sde:index] wrote ${TYPE_FLAGS_OUT_FILE} (${typeFlags.manufacturing.length} manufacturing, ${typeFlags.reaction.length} reaction, ${typeFlags.usedBy.length} usedBy, ${typeFlags.usedWith.length} usedWith, ${typeFlags.refinedFrom.length} refinedFrom, ${typeFlags.refinesInto.length} refinesInto, ${typeFlags.npcTraded.length} npcTraded, ${typeFlags.missionReward.length} missionReward)`,
 );
 
 // 变种家族、元组名称、蓝图有没有原版和拷贝的依据

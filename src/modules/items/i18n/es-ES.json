@@ -96,7 +96,7 @@
       "process": "Proceso",
       "pi": "Planetario",
       "mine": "Minería",
-      "lpOffers": "Tienda LP",
+      "sources": "Fuentes",
       "preview": "Vista previa"
     },
     "preview": {
@@ -233,6 +233,24 @@
       }
     },
     "retry": "Reintentar",
+    "sources": {
+      "direct": "Compra directa",
+      "directHow": "Se puede comprar directamente en la ventana de habilidades del juego y se inyecta automáticamente. Cuesta más que el precio de los PNJ; el precio válido es el que muestra el juego.",
+      "directPrice": "Precio de venta más bajo de los PNJ",
+      "directNote": "Los datos del juego no indican qué habilidades se pueden comprar directamente. Se deduce de los pedidos de venta actuales de los PNJ.",
+      "npc": "Vendido por PNJ",
+      "lp": "Tienda LP",
+      "mission": "Recompensas de misión",
+      "empty": "No se conocen fuentes.",
+      "stations": "Estaciones: {count}",
+      "level": "Nivel {level}",
+      "site": "Emplazamiento: {faction}",
+      "arc": "Arco épico: {name}",
+      "bonus": "Recompensa adicional",
+      "bonusWithin": "Recompensa adicional si se completa en {time}",
+      "missionNote": "Solo aparecen las misiones cuya recompensa figura en los datos del juego.",
+      "missionBlueprint": "Los datos del juego no indican si las misiones dan un original o una copia."
+    },
     "lp": {
       "empty": "No hay ofertas de LP.",
       "updated": "Datos del {date}",

@@ -269,7 +269,7 @@ export function landingOf(objects, entry) {
 
 const kindOf = ({ groupID, categoryID }) =>
   GROUP_KIND.get(groupID) ?? (categoryID === ASTEROIDS ? 'ore' : 'structure');
-const cleanName = (name) =>
+export const cleanName = (name) =>
   Object.fromEntries(
     Object.entries(name)
       .map(([lang, text]) => [lang, text.replace(/\s*\((?:do not translate|dnt)\)/i, '').trim()])

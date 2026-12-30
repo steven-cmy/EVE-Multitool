@@ -16,11 +16,11 @@ import {
   type UsageSection,
 } from '@/modules/items/domain/usage';
 import UsageList from './UsageList.vue';
+import { SKILL_CATEGORY } from '@/core/modules/typeTabs';
 
 /** Used by：消耗 / 要求本物品的物品（见 tools/typeUsage/usage.ts 的语义约定） */
 const props = defineProps<{ type: SdeType }>();
 
-const SKILL_CATEGORY = 16;
 const CHARGE_CATEGORY = 8;
 const MODULE_CATEGORY = 7;
 const SUBSYSTEM_CATEGORY = 32;

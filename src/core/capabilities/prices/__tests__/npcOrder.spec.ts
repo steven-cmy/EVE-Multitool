@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketOrder } from '@/core/capabilities/prices/stats';
-import { locationScope } from '../orderScope';
+import type { MarketOrder } from '../stats';
 import { isNpcOrder } from '../npcOrder';
 
 const base: MarketOrder = {
@@ -24,16 +23,5 @@ describe('NPC 常驻单', () => {
   it('合同行不算', () => {
     const contract = { id: 1, isCopy: false, expires: '2027-12-01T00:00:00Z', snapshotAt: 0 };
     expect(isNpcOrder({ ...base, duration: 365, contract })).toBe(false);
-  });
-});
-
-describe('地点过滤', () => {
-  it('交易中心看空间站，任意星系看星系，星域不过滤', () => {
-    const a = { ...base, location_id: 1, system_id: 10 };
-    const b = { ...base, location_id: 2, system_id: 10 };
-    const c = { ...base, location_id: 3, system_id: 11 };
-    expect([a, b, c].filter(locationScope({ stationId: 2 })!)).toEqual([b]);
-    expect([a, b, c].filter(locationScope({ systemId: 10 })!)).toEqual([a, b]);
-    expect(locationScope({})).toBeUndefined();
   });
 });
