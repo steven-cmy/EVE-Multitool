@@ -72,12 +72,50 @@ export const carried = (item: EffectPart, follow: Follow): Matrix4 => {
   return place.copy(around).invert().premultiply(moved).premultiply(around);
 };
 
+/** 数字或一层层的数字数组 */
+type Sample = number | readonly Sample[];
+const isSample = (value: unknown): value is Sample =>
+  typeof value === 'number' || (Array.isArray(value) && value.every(isSample));
+
+const gapOf = (a: Sample, b: Sample): number =>
+  typeof a === 'number'
+    ? Math.abs((b as number) - a)
+    : a.reduce<number>((most, v, i) => Math.max(most, gapOf(v, (b as Sample[])[i]!)), 0);
+const mixOf = (a: Sample, b: Sample, t: number): Sample =>
+  typeof a === 'number'
+    ? a + ((b as number) - a) * t
+    : a.map((v, i) => mixOf(v, (b as Sample[])[i]!, t));
+
+/** 一步的变化比前后两步都大这么多倍，就是跳过去的（闪一下、从头再来），不过渡 */
+const JUMP = 4;
+
+/**
+ * 两次采样之间按时间过渡。长的循环每秒只采 6 到 16 次样，直接换会一顿一顿的。
+ * 开关一类的量、突然的跳变照旧直接换。
+ */
+export function sampleAt(field: string, values: readonly unknown[], share: number): unknown {
+  const count = values.length;
+  const at = (share - Math.floor(share)) * count;
+  const index = Math.min(count - 1, Math.floor(at));
+  const pick = (offset: number) => values[(index + offset + count) % count];
+  const [from, to] = [pick(0), pick(1)];
+  if (!isSample(from) || !isSample(to)) return from;
+  // 序列帧播到哪里只看小数部分，绕过一圈时走近的那一边
+  if (field === 'at' && typeof from === 'number' && typeof to === 'number') {
+    const step = to - from;
+    return from + (step - Math.round(step)) * (at - index);
+  }
+  const [before, after] = [pick(-1) as Sample, pick(2) as Sample];
+  if (gapOf(from, to) > JUMP * Math.max(gapOf(before, from), gapOf(to, after))) return from;
+  return mixOf(from, to, at - index);
+}
+
 /** 这一刻的样子：会变化的量换成采样值 */
 export const nowOf = <T extends { loops?: Loops }>(item: T, seconds: number): T => {
   if (!item.loops) return item;
   const changed = Object.entries(item.loops).map(([field, { period, values }]) => [
     field,
-    values[Math.floor(((seconds / period) % 1) * values.length)],
+    sampleAt(field, values, seconds / period),
   ]);
   return { ...item, ...Object.fromEntries(changed) };
 };
@@ -455,7 +493,7 @@ uniform vec4 uTransform[4], uScroll[4];
 uniform vec3 uColor;
 uniform vec2 uFresnel;
 uniform float uTime;
-uniform bool uOver, uSrgb;
+uniform bool uOver, uSrgb, uHot;
 varying vec2 vUv;
 varying vec3 vNormalDir, vToEye;
 ${EDGE}
@@ -474,6 +512,10 @@ void main() {
     vec4 ink = texture2D(tLayers[2], layerAt(2));
     // 淡出写在透明通道里；没有透明通道的贴图读出来是 1，用颜色
     float mask = min(max(ink.r, max(ink.g, ink.b)), ink.a);
+    #ifdef ON_CANVAS
+    // 地图上还要乘几十到几百倍：遮罩里渐变的一大半都会顶到最亮，光片就成了方的，先按 sRGB 换算
+    if (uHot) mask = pow(mask, 2.2);
+    #endif
     // 很暗的地方只剩压缩噪点的颜色，放大前去掉
     float raw = max(color.r, max(color.g, color.b));
     float clean = min(1.0, raw / ${NOISE_FLOOR.toFixed(2)});
@@ -488,7 +530,10 @@ void main() {
   }
 }`;
 
-/** 序列帧：灰度图按颜色条上色 */
+/**
+ * 序列帧：灰度图按颜色条上色。相邻两格按时间过渡；取样不越过这一格的边，
+ * 否则面片四周会带出旁边那格的一条线。
+ */
 const FLIPBOOK_FRAGMENT = /* glsl */ `
 uniform sampler2D tFrames, tRamp;
 uniform vec2 uGrid;
@@ -497,12 +542,28 @@ uniform vec2 uFresnel;
 varying vec2 vUv;
 varying vec3 vNormalDir, vToEye;
 ${EDGE}
+vec4 frame(float n, vec2 at, float lod) {
+  vec2 cell = vec2(mod(n, uGrid.x), floor(n / uGrid.x));
+  return textureLod(tFrames, (at + cell) / uGrid, lod);
+}
 void main() {
+  vec2 texels = vec2(textureSize(tFrames, 0)) / uGrid;
+  vec2 dx = dFdx(vUv) * texels, dy = dFdy(vUv) * texels;
+  float lod = clamp(0.5 * log2(max(dot(dx, dx), dot(dy, dy))), 0.0, log2(min(texels.x, texels.y)) - 2.0);
+  vec2 edge = 0.5 * exp2(ceil(lod)) / texels;
+  // 刚好铺满一格的，抗锯齿会取到面片外一点点，那里也算边上
+  vec2 slack = fwidth(vUv);
+  vec2 inside = step(-slack, vUv) * step(vUv, 1.0 + slack);
+  vec2 at = clamp(mix(fract(vUv), clamp(vUv, 0.0, 1.0), inside), edge, 1.0 - edge);
   float total = uGrid.x * uGrid.y;
-  float n = min(fract(uAt), 0.9999) * total;
-  vec2 cell = vec2(mod(floor(n), uGrid.x), floor(n / uGrid.x));
-  vec4 ink = texture2D(tFrames, (fract(vUv) + cell) / uGrid);
+  float n = fract(uAt) * total;
+  float first = mod(floor(n), total);
+  vec4 ink = mix(frame(first, at, lod), frame(mod(first + 1.0, total), at, lod), fract(n));
   float level = max(ink.r, max(ink.g, ink.b));
+  #ifdef ON_CANVAS
+  // 按 sRGB 换算，不然中间一大片都顶到最亮，看不出形状
+  level = pow(level, 2.2);
+  #endif
   gl_FragColor = vec4(texture2D(tRamp, vec2(level, 0.5)).rgb * level * edgeLevel(), 1.0);
   ${OUTPUT}
 }`;
@@ -543,6 +604,18 @@ const white = (() => {
   texture.needsUpdate = true;
   return texture;
 })();
+
+/** 光片最多把贴图放大几倍：颜色乘边缘的强弱，会变的取最大的 */
+const HOT_FROM = 2;
+export function gainOf({
+  color,
+  fresnel,
+  loops,
+}: Pick<Extract<EffectMesh, { kind: 'layers' }>, 'color' | 'fresnel' | 'loops'>): number {
+  const all = <T>(field: string, now: T) => [now, ...((loops?.[field]?.values ?? []) as T[])];
+  const most = (values: number[]) => Math.max(...values.map(Math.abs));
+  return most(all('color', color).flat()) * most(all('fresnel', fresnel).map(([, gain]) => gain!));
+}
 
 const four = (values: number[] | undefined) => new Vector4(...(values ?? [0, 0, 0, 0]));
 
@@ -616,6 +689,7 @@ class Panel {
             uColor: { value: new Vector3() },
             uOver: { value: item.blend !== 'add' },
             uSrgb: { value: item.srgb ?? false },
+            uHot: { value: gainOf(item) >= HOT_FROM },
             uTime: time,
           }
         : {

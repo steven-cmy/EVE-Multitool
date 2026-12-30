@@ -12,6 +12,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   type Material,
+  Matrix4,
   Mesh,
   PerspectiveCamera,
   Scene,
@@ -49,8 +50,15 @@ import {
   type Wanted,
   wantedFor,
 } from './quality';
-import { ballColor, ballGeometry, hullColor, type SimpleArea } from './simpleMaterials';
+import {
+  ballColor,
+  ballGeometry,
+  hullColor,
+  type SimpleArea,
+  type SunUniform,
+} from './simpleMaterials';
 import { type Basket, Shelf, Slot } from './slots';
+import { SunShadow } from './SunShadow';
 import { type Framed, placeCamera, regionOf, type SimplePose, turned } from './view';
 
 export type { SimpleArea, SimplePose };
@@ -172,7 +180,14 @@ export class SimpleModels {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera();
-  private readonly sun = { uSun: { value: new Vector3() }, uShade: { value: 1 } };
+  private readonly sun: SunUniform = {
+    uSun: { value: new Vector3() },
+    uShade: { value: 1 },
+    tSun: { value: null },
+    uSunView: { value: new Matrix4() },
+    uSunStep: { value: 0 },
+  };
+  private shadow?: SunShadow;
   private readonly ball = ballGeometry();
   private readonly entries = new Map<string, Entry>();
   private readonly images = new Shelf<Texture>((texture) => texture.dispose());
@@ -319,6 +334,14 @@ export class SimpleModels {
       if (part.rotation) mesh.quaternion.set(...part.rotation);
       group.add(mesh);
     });
+    this.sun.uSunStep.value = 0;
+    if (alive && this.quality.lights) {
+      const { mesh, rig } = this.entry(only!).actor!;
+      group.remove(mesh);
+      this.shadow ??= new SunShadow();
+      this.shadow.cast(renderer, mesh, this.sun, !!rig?.moves && this.quality.motion);
+      group.add(mesh);
+    }
     scene.add(group);
     const { left, top, width, height } = region;
     renderer.setViewport(0, 0, width, height);
@@ -351,6 +374,7 @@ export class SimpleModels {
     this.entries.clear();
     this.dropPictures(() => true);
     this.bloom?.dispose();
+    this.shadow?.dispose();
     this.ball.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
