@@ -192,10 +192,30 @@ describe('下载哪些', () => {
     const models = new SimpleModels(() => {}, index, MEDIUM);
     draw(models, 600);
     await settle();
-    expect(decode).toHaveBeenCalledWith('simple', expect.anything());
+    expect(decode).toHaveBeenCalledWith('simple', expect.anything(), true);
     expect(draw(models, 600)).toBe(true);
     await settle();
     expect(decode).toHaveBeenCalledTimes(1);
+  });
+
+  it('手机、平板和内存小的电脑不解码最大的那几个', async () => {
+    decode.mockResolvedValue(undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const asked = async () => {
+      decode.mockClear();
+      draw(new SimpleModels(() => {}, undefined, MEDIUM), 100);
+      await settle();
+      return decode.mock.calls[0]![2];
+    };
+    const touch = (matches: boolean) => Object.assign(window, { matchMedia: () => ({ matches }) });
+    touch(true);
+    expect(await asked()).toBe(false);
+    touch(false);
+    expect(await asked()).toBe(true);
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 4 });
+    expect(await asked()).toBe(false);
+    Reflect.deleteProperty(navigator, 'deviceMemory');
+    Reflect.deleteProperty(window, 'matchMedia');
   });
 
   it('空间站先用自己的外观', () => {

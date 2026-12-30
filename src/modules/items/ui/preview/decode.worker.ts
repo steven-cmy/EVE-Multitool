@@ -48,7 +48,7 @@ const calls: DecodeCalls = {
   body: celestials.body,
   flare: celestials.flare,
   ball: celestials.ball,
-  simple: async (graphic) => plain(await celestials.simple(graphic)),
+  simple: async (graphic, roomy) => plain(await celestials.simple(graphic, roomy)),
 };
 
 const buffersIn = (result: unknown): Transferable[] =>

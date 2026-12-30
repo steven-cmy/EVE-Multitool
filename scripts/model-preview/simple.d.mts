@@ -17,4 +17,5 @@ export function buildSimple(
     decodeBlack: (body: Uint8Array) => Source;
     decodeGeometry: (body: Uint8Array) => { data: Uint8Array; info: unknown };
   },
+  roomy?: boolean,
 ): Promise<{ json: { areas: SimpleArea[]; geometry: unknown }; data: Uint8Array } | undefined>;

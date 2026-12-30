@@ -22,7 +22,7 @@
 - 健康检查和监控：上次成功检查超过 36 小时判不健康（release 没变也算一次成功检查，所以不按生成时间判）。Uptime Kuma 里有对应的监控「EVE 前端 · SDE 索引在检查」。
 - 系内地图的模型：每次检查完 SDE，`sde-index` 接着看游戏客户端有没有更新，更新过才把星门、空间站和小行星重新打包到 `<SDE_DATA_PATH>/models/`，`web` 从 `/map-models/` 提供。
   - 第一次要从 `resources.eveonline.com` 下载约 350 MB（放在容器的临时目录，用完就删），本机实测处理约 1 分钟，另加下载的时间；以后只下载改过的。成品约 70 MB。
-  - 解码最大的两个模型要 2 GB 左右内存，所以 `mem_limit` 是 3g；这是上限，不是一直占着。
+  - 解码最大的模型时最多用到 2.5 GB 内存，所以 `mem_limit` 是 3g；这是上限，不是一直占着。日志最后一行写着有几种外观因为太大没打包（`looks too big`），应该是 0。
   - 失败只写日志（`docker logs eve-multitool-sde-index-1`，看 `[map-models]` 和 `map models failed`），原来的那份照用，不影响索引和健康检查，第二天再试。还没有成品时地图用原来的做法，功能不受影响。
   - 要重来：删掉 `<SDE_DATA_PATH>/models/`，重启 `sde-index` 容器。
 - 配装数据（`/esf/`）不在这里：它跟着 npm 包 `@eveshipfit/sde` 走，升级包后仍要重建前端镜像。
