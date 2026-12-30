@@ -25,6 +25,7 @@ import {
   variantPath,
   visibleGroups,
 } from './recipe.mjs';
+import { overlaysOf } from './overlay.mjs';
 import { MOUNTED_CLIPS, startOf, TURRET_CLIPS, withWarp } from './rig.mjs';
 import {
   AMMO_STAGE_FILES,
@@ -38,7 +39,15 @@ import {
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 const SCENES = 'res:/dx9/scene';
 /** 没有灯光和特效 */
-const PLAIN = { lights: [], flares: [], meshes: [], emitters: [], beams: [], traffic: [] };
+const PLAIN = {
+  lights: [],
+  flares: [],
+  meshes: [],
+  emitters: [],
+  beams: [],
+  dust: [],
+  traffic: [],
+};
 
 /** 一份数据里提到的贴图和模型 */
 export function filesIn(value, found = new Set()) {
@@ -180,6 +189,8 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
   const missingIn = async (state) => {
     const gone = {};
     const check = async (list, ready) => {
+      // 地图打包的那一份没有老式粒子
+      if (!state[list]) return;
       const found = await Promise.all(state[list].map(ready));
       gone[list] = found.flatMap((ok, i) => (ok ? [] : [i]));
     };
@@ -193,6 +204,12 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       async (item) => (await textured(item)) && (!item.geometry || (await present(item.geometry))),
     );
     await check('beams', textured);
+    await check(
+      'dust',
+      async (item) =>
+        (await Promise.all(item.looks.map(textured))).every(Boolean) &&
+        (!item.geometry || (await present(item.geometry))),
+    );
     await check(
       'traffic',
       async (item) => (await present(item.routes)) && (await present(item.spots)),
@@ -412,8 +429,9 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       : whole;
     const materials = await materialsOf(materialNames(hull, faction, look, generic));
     const recipe = buildRecipe(hull, faction, materials, { race, sky, generic, look, pattern });
+    recipe.overlays = await overlaysOf(hull, groups, black);
     const folder = look?.folder ?? faction.resPathInsert;
-    for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals]) {
+    for (const part of [...recipe.areas, ...recipe.energy, ...recipe.decals, ...recipe.overlays]) {
       part.textures = await existing(part.textures, folder);
     }
     recipe.reflection = { ...reflectionOf(window), radius: hull.boundingSphere?.[3] };
@@ -581,6 +599,7 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
         };
         const none = {
           energy: [],
+          overlays: [],
           pattern: [],
           decals: [],
           lights: [],

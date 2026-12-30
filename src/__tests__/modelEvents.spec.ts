@@ -2,7 +2,7 @@
 /** 星门和空间站的活动特效：认出有哪些，打开的接成一棵树 */
 import { describe, expect, it } from 'vitest';
 import { assembleEvent, chooseEvents } from '../../scripts/model-preview/events.mjs';
-import { effectStates } from './liveStates';
+import { effectStates, liveOf } from './liveStates';
 
 const place = (name: string) => ({ path: `res:/gate/${name}.black` });
 const PLACES = [
@@ -46,6 +46,44 @@ describe('有哪些活动', () => {
       disconnected: false,
       places: [place('csg_fx')],
     });
+  });
+});
+
+describe('建筑的节日烟花', () => {
+  it('不看建筑里关着的分组，都列出来', () => {
+    const found = chooseEvents(
+      ['cm1_winterfirework_loader_01a', 'valentines_structure_fireworks_01'].map(place),
+    );
+    expect(found.events).toEqual(['winterFireworks', 'valentineFireworks']);
+  });
+
+  it('状态机转一圈放一轮的，换成触发一次的部件', async () => {
+    const loader = {
+      controllers: [
+        {
+          _type: 'Tr2Controller',
+          variables: [],
+          stateMachines: [
+            {
+              states: [
+                { name: 'Wait', transitions: [{ name: 'Fire', condition: 'StateTime() > 1' }] },
+                {
+                  name: 'Fire',
+                  actions: [{ _type: 'Tr2ActionChildEffect', path: 'res:/burst.red' }],
+                  transitions: [{ name: 'Wait', condition: 'StateTime() > 1' }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const { open, read } = files({ 'res:/burst.black': { lights: [light([1, 0, 0, 1])] } });
+    const tree = await assembleEvent(loader, {}, open);
+    expect(read).toEqual(['res:/burst.black']);
+    const live = liveOf([{ tree, event: true }]);
+    live.step(0);
+    expect(live.read().lights).toHaveLength(1);
   });
 });
 

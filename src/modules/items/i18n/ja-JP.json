@@ -162,7 +162,9 @@
         "suppression": "鎮圧",
         "disconnectedTriglavian": "切断されたゲート（トリグラビアン）",
         "disconnectedEmpire": "切断されたゲート（帝国）",
-        "propaganda": "プロパガンダ"
+        "propaganda": "プロパガンダ",
+        "winterFireworks": "冬の花火",
+        "valentineFireworks": "バレンタインの花火"
       }
     },
     "usage": {

@@ -162,7 +162,9 @@
         "suppression": "Répression",
         "disconnectedTriglavian": "Portail déconnecté (Triglavian)",
         "disconnectedEmpire": "Portail déconnecté (Empires)",
-        "propaganda": "Propagande"
+        "propaganda": "Propagande",
+        "winterFireworks": "Feux d’artifice d’hiver",
+        "valentineFireworks": "Feux d’artifice de la Saint-Valentin"
       }
     },
     "usage": {

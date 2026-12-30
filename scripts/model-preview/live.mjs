@@ -14,7 +14,9 @@ import {
   hullRange,
   keyed,
   link,
+  remember,
   runSet,
+  sampleCurve,
   settle,
   targetOf,
 } from './effects.mjs';
@@ -65,7 +67,9 @@ class Track {
 
   advance(seconds, faction) {
     if (!this.playing) return;
-    this.time += seconds * (this.set.scale ?? 1);
+    // 别的曲线组可以直接指定这一组走到哪
+    this.time = (this.set.scaledTime ?? this.time) + seconds * (this.set.scale ?? 1);
+    this.set.scaledTime = undefined;
     const { range } = this;
     if (range) {
       const { from, to, looped } = range;
@@ -261,28 +265,16 @@ function mentions(value, pattern, seen = new Set()) {
   return Object.values(value).some((child) => mentions(child, pattern, seen));
 }
 
-/** 一个特效文件 */
-class Effect {
+/** 一棵树里会动的：曲线组、状态机 */
+class Motion {
   /** @param seed 0 到 1，决定控制器里每次抽到什么 */
-  constructor(source, faction, inputs, stage, seed) {
-    const { tree, curveSets, controllers } = link(source.tree);
-    settle(tree, source);
-    this.source = source;
+  constructor({ tree, curveSets, controllers }, faction, inputs, seed) {
     this.faction = faction;
+    this.controllers = controllers;
     this.clock = { now: 0, state: 0 };
     let drawn = 0;
     this.random = () => hashed(seed * 1000 + drawn++);
     this.tracks = new Map([...curveSets].map((set) => [set, new Track(set)]));
-    /** 由控制器播放的；其余的从打开起一直在播 */
-    this.led = new Set(
-      controllers.flatMap(({ controller }) =>
-        (controller.stateMachines ?? []).flatMap((machine) =>
-          (machine.states ?? []).flatMap((state) =>
-            (state.actions ?? []).map((action) => action.curveSetName ?? action.curveSet?.name),
-          ),
-        ),
-      ),
-    );
     this.attributes = [];
     const seen = new Set();
     const visit = (node) => {
@@ -293,22 +285,18 @@ class Effect {
       for (const child of Object.values(node)) visit(child);
     };
     visit(tree);
-    this.collect = collector(tree, faction, inputs.locators, inputs.lamps, source.event);
     this.look(inputs);
     this.variables = controllers.flatMap(({ controller }) => controller.variables ?? []);
-    this.machines = controllers.flatMap(({ controller, owner }) => {
+    this.machines = [];
+  }
+
+  /** 状态机从头开始 */
+  begin(inputs) {
+    this.machines = this.controllers.flatMap(({ controller, owner }) => {
       const world = this.worldOf(controller, owner, inputs);
       return (controller.stateMachines ?? []).map((machine) => new Machine(machine, world));
     });
     this.set(inputs);
-    // 载入时直接落在现在的数字。有的文件自己不写，会从 0 开始把已有的击杀一个个补放
-    for (const node of this.variables) {
-      if (KILL_NOW.test(node.name) || KILL_PLAYED.test(node.name)) {
-        assign(node, 'value', inputs.attributes.killCount);
-      }
-    }
-    this.hull(stage);
-    for (const machine of this.machines) machine.begin();
   }
 
   worldOf(controller, owner, inputs) {
@@ -372,6 +360,258 @@ class Effect {
     }
   }
 
+  step(seconds, inputs) {
+    this.clock.now += seconds;
+    this.look(inputs);
+    this.set(inputs);
+    for (const machine of this.machines) machine.follow();
+    for (const machine of this.machines) machine.drive(this.faction);
+    for (const track of this.tracks.values()) track.advance(seconds, this.faction);
+  }
+}
+
+/** 连续触发的部件放出来的一份：位置固定，收起来以后可以再放 */
+class Slot {
+  constructor(source, n, faction, inputs) {
+    const parts = link(source);
+    for (const set of parts.curveSets) {
+      for (const curve of curvesIn(set))
+        curve._seed = (curve._id ?? curve._order ?? 0) + 7919 * (n + 1);
+    }
+    this.node = { _type: 'EveChildContainer', display: false, objects: [parts.tree] };
+    this.motion = new Motion(parts, faction, inputs, Math.random());
+    this.reset = remember(parts.tree);
+    this.systems = [];
+    const visit = (node) => {
+      if (node._type === 'EveChildParticleSystem') this.systems.push(node);
+      for (const child of node.objects ?? []) if (child) visit(child);
+    };
+    visit(parts.tree);
+    this.round = 0;
+  }
+
+  start({ position, rotation, scaling }, inputs) {
+    const { node, motion } = this;
+    this.reset();
+    this.round++;
+    for (const system of this.systems) assign(system, '_round', this.round);
+    assign(node, 'translation', position);
+    assign(node, 'rotation', rotation);
+    assign(node, 'scaling', scaling);
+    assign(node, 'display', 1);
+    motion.clock.now = 0;
+    for (const set of motion.tracks.keys()) motion.tracks.set(set, new Track(set));
+    motion.begin(inputs);
+    for (const machine of motion.machines) machine.begin();
+  }
+
+  get on() {
+    return this.node.display !== false && this.node.display !== 0;
+  }
+
+  stop() {
+    assign(this.node, 'display', 0);
+  }
+}
+
+/** 触发的办法：按曲线从中心往外扩，隔一会儿放一份，一次全放 */
+const SPREAD = 0;
+const REPEAT = 1;
+const TOGETHER = 2;
+/** 一个部件最多同时放几份 */
+const MOST_SLOTS = 64;
+
+/**
+ * 连续触发的部件：烟花、沿船身一路亮过去的火花、烟口的烟。算法照 EveChildEffectPropagator，
+ * 每份都是 `effect.source` 的一个副本，有自己的曲线和状态机。
+ */
+class Spawner {
+  constructor(node, faction, inputs) {
+    this.node = node;
+    this.method = node.triggerMethood ?? SPREAD;
+    this.often = node.frequency ?? 1;
+    this.lasts = node.durationPerEffect ?? 3;
+    this.stops = node.stopAfterNumTriggers ?? -1;
+    const byShip = node.propagationType === 1;
+    this.places = byShip
+      ? (inputs.locators.get((node.locatorSetName || 'damage').toLowerCase()) ?? [])
+      : (node.localLocators?.locators ?? []);
+    const far = Math.max(
+      0,
+      ...this.places.map(({ position = [0, 0, 0] }) => Math.hypot(...position)),
+    );
+    this.reach = byShip ? inputs.size : 2 * far;
+    const source = node.effect?.source;
+    const atOnce =
+      this.method === REPEAT
+        ? Math.min(this.stops > 0 ? this.stops : Infinity, Math.ceil(this.often * this.lasts) + 1)
+        : this.places.length;
+    const count = source && this.places.length > 0 ? Math.min(MOST_SLOTS, atOnce) : 0;
+    this.slots = Array.from({ length: count }, (_, n) => new Slot(source, n, faction, inputs));
+    /** 按先后放出来的 */
+    this.shown = [];
+    this.playing = false;
+    this.waiting = [];
+  }
+
+  /** 挑好这一次放在哪些地方，由近到远 */
+  choose() {
+    const {
+      completeness = 1,
+      randScaleMin = 1,
+      randScaleMax = 1,
+      effectScaling = [1, 1, 1],
+    } = this.node;
+    const center = (this.node.triggerSphereOffset ?? [0, 0, 0]).map((v) => v * this.reach);
+    this.waiting = this.places
+      .filter(() => Math.random() <= completeness)
+      .map(({ position = [0, 0, 0], rotation, direction }) => {
+        const grown = randScaleMin + Math.random() * (randScaleMax - randScaleMin);
+        return {
+          position,
+          rotation: rotation ?? direction ?? [0, 0, 0, 1],
+          scaling: effectScaling.map((v) => v * grown),
+          far: Math.hypot(...position.map((v, i) => v - center[i])),
+        };
+      })
+      .sort((a, b) => a.far - b.far);
+  }
+
+  play() {
+    this.clear();
+    this.playing = true;
+    this.time = 0;
+    this.next = 0;
+    this.gone = 0;
+    this.delay = this.node.stopToClearDelay ?? 0;
+  }
+
+  clear() {
+    for (const slot of this.shown) slot.stop();
+    this.shown = [];
+    this.playing = false;
+  }
+
+  create(place, inputs) {
+    const slot = this.slots.find(({ on }) => !on);
+    if (!slot) return;
+    slot.start(place, inputs);
+    this.shown.push(slot);
+  }
+
+  step(seconds, inputs) {
+    if (this.slots.length === 0) return;
+    if (Math.abs(Number(this.node.trigger ?? 0)) > 1e-6) {
+      this.choose();
+      this.play();
+      assign(this.node, 'trigger', 0);
+    }
+    if (!this.playing) return;
+    this.time += seconds;
+    if (this.method === REPEAT) this.repeat(inputs);
+    else if (this.method === TOGETHER) {
+      for (; this.next < this.waiting.length; this.next++)
+        this.create(this.waiting[this.next], inputs);
+    } else this.spread(seconds, inputs);
+    for (const { motion } of this.shown) motion.step(seconds, inputs);
+  }
+
+  spread(seconds, inputs) {
+    const curve = this.node.triggerSphereRadiusCurve;
+    if (!curve) {
+      this.clear();
+      return;
+    }
+    const reach = Math.abs(sampleCurve(curve, this.time)) * this.reach;
+    while (this.next < this.waiting.length && this.waiting[this.next].far < reach) {
+      this.create(this.waiting[this.next++], inputs);
+    }
+    if (this.time <= curveEnd(curve) || this.node.skipCleanup) return;
+    if (!this.node.replayAfterDelay) this.clear();
+    else if (this.delay > 0) this.delay -= seconds;
+    else this.play();
+  }
+
+  repeat(inputs) {
+    const { often, lasts, stops, waiting } = this;
+    if (waiting.length === 0) return;
+    if (!(often > 0) || (stops > 0 && lasts !== -1 && this.time > stops / often + lasts)) {
+      this.clear();
+      return;
+    }
+    if (this.time > this.next / often && (stops < 0 || this.next < stops)) {
+      this.create(waiting[Math.floor(Math.random() * waiting.length)], inputs);
+      this.next++;
+    }
+    if (lasts !== -1 && this.time > this.gone / often + lasts) {
+      this.shown.shift()?.stop();
+      this.gone++;
+    }
+  }
+}
+
+/** 把连续触发的部件从树里拿出来，换成一排收着的副本；它们自己的曲线组和控制器不归这个文件管 */
+function spawnersIn(parts, faction, inputs) {
+  const found = [];
+  const seen = new Set();
+  const visit = (node) => {
+    if (!isObject(node) || seen.has(node)) return;
+    seen.add(node);
+    if (node._type === 'EveChildEffectPropagator') {
+      found.push(node);
+      return;
+    }
+    for (const child of Object.values(node)) visit(child);
+  };
+  visit(parts.tree);
+  if (found.length === 0) return [];
+  const own = new Set();
+  const collect = (node) => {
+    for (const part of [...(node.curveSets ?? []), ...(node.controllers ?? [])]) own.add(part);
+    for (const child of [...(node.objects ?? []), node.effect?.source]) if (child) collect(child);
+  };
+  for (const { effect } of found) if (effect?.source) collect(effect.source);
+  parts.controllers = parts.controllers.filter(({ controller }) => !own.has(controller));
+  for (const set of parts.curveSets) if (own.has(set)) parts.curveSets.delete(set);
+  return found.map((node) => {
+    const spawner = new Spawner(node, faction, inputs);
+    node.objects = [...(node.objects ?? []), ...spawner.slots.map((slot) => slot.node)];
+    node.effect = undefined;
+    return spawner;
+  });
+}
+
+/** 一个特效文件 */
+class Effect extends Motion {
+  constructor(source, faction, inputs, stage, seed) {
+    const parts = link(source.tree);
+    settle(parts.tree, source);
+    const spawners = spawnersIn(parts, faction, inputs);
+    super(parts, faction, inputs, seed);
+    this.source = source;
+    this.spawners = spawners;
+    /** 由控制器播放的；其余的从打开起一直在播 */
+    this.led = new Set(
+      parts.controllers.flatMap(({ controller }) =>
+        (controller.stateMachines ?? []).flatMap((machine) =>
+          (machine.states ?? []).flatMap((state) =>
+            (state.actions ?? []).map((action) => action.curveSetName ?? action.curveSet?.name),
+          ),
+        ),
+      ),
+    );
+    this.collect = collector(parts.tree, faction, inputs.locators, inputs.lamps, source.event);
+    this.begin(inputs);
+    // 载入时直接落在现在的数字。有的文件自己不写，会从 0 开始把已有的击杀一个个补放
+    for (const node of this.variables) {
+      if (KILL_NOW.test(node.name) || KILL_PLAYED.test(node.name)) {
+        assign(node, 'value', inputs.attributes.killCount);
+      }
+    }
+    this.hull(stage);
+    for (const machine of this.machines) machine.begin();
+  }
+
   /** 船体自己的控制器按名字播的那些 */
   hull(stage) {
     const active = [...this.tracks.keys()].some(({ name }) => name === 'ActiveLoop');
@@ -384,12 +624,8 @@ class Effect {
   }
 
   step(seconds, inputs) {
-    this.clock.now += seconds;
-    this.look(inputs);
-    this.set(inputs);
-    for (const machine of this.machines) machine.follow();
-    for (const machine of this.machines) machine.drive(this.faction);
-    for (const track of this.tracks.values()) track.advance(seconds, this.faction);
+    super.step(seconds, inputs);
+    for (const spawner of this.spawners) spawner.step(seconds, inputs);
   }
 
   /** 换成重新开始的一份时，一直在播的那些接着原来的地方，灯不会跳 */
@@ -457,7 +693,7 @@ export function pruned(tree) {
   return root;
 }
 
-const LISTS = ['lights', 'flares', 'meshes', 'emitters', 'beams', 'traffic'];
+const LISTS = ['lights', 'flares', 'meshes', 'emitters', 'beams', 'dust', 'traffic'];
 
 /**
  * 让一件模型的特效动起来。清单的项数和顺序从头到尾不变，没变的项是同一个对象。

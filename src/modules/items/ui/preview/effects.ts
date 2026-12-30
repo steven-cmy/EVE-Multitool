@@ -289,7 +289,7 @@ export class Lamps {
 }
 
 /** 叠加发光：只加亮度，不动画布的透明度 */
-const ADD = {
+export const ADD = {
   blending: CustomBlending,
   blendEquation: AddEquation,
   blendSrc: OneFactor,
@@ -298,9 +298,9 @@ const ADD = {
   blendDstAlpha: OneFactor,
 } as const;
 /** 越叠越接近白，但不会截断 */
-const SCREEN = { ...ADD, blendSrc: OneMinusDstColorFactor } as const;
+export const SCREEN = { ...ADD, blendSrc: OneMinusDstColorFactor } as const;
 /** 按透明度盖住后面的，颜色已经乘过 */
-const OVER = {
+export const OVER = {
   blending: CustomBlending,
   blendEquation: AddEquation,
   blendSrc: OneFactor,
@@ -531,8 +531,9 @@ vec2 layerAt(int n) {
 }
 /** 特效模型的贴图，数值直接当亮度用；船体配方里的面片要按 sRGB 换算。都是对照游戏画面确定的 */
 vec3 layer(int n, sampler2D map) {
-  vec3 ink = texture2D(map, layerAt(n)).rgb;
-  return uSrgb ? pow(ink, vec3(2.2)) : ink;
+  vec4 ink = texture2D(map, layerAt(n));
+  // 只加亮的面片，每层还要乘自己的透明通道（对着 Oracle 的极光和 Jita 站的广告牌定的）；没有透明通道的读出来是 1
+  return (uSrgb ? pow(ink.rgb, vec3(2.2)) : ink.rgb) * (uOver ? 1.0 : ink.a);
 }
 void main() {
   float edge = edgeLevel();
@@ -551,7 +552,9 @@ void main() {
     color = mix(vec3(raw), color, clean * clean);
     gl_FragColor = vec4(color * mask * uColor * edge, 1.0);
   } else {
-    gl_FragColor = vec4(color * layer(2, tLayers[2]) * uColor * edge, 1.0);
+    // 遮罩也再乘一次自己的透明通道，闪电的细丝才细（对着娜迦的机库截图定的）
+    vec4 ink = texture2D(tLayers[2], layerAt(2));
+    gl_FragColor = vec4(color * min(ink.rgb, vec3(ink.a)) * ink.a * uColor * edge, 1.0);
   }
   ${OUTPUT}
   if (uOver) {
@@ -628,7 +631,7 @@ void main() {
   ${OUTPUT}
 }`;
 
-const white = (() => {
+export const white = (() => {
   const texture = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   texture.needsUpdate = true;
   return texture;
@@ -772,7 +775,8 @@ class Panel {
     const item = nowOf(this.item, seconds);
     const { uniforms } = this;
     if (follow) this.moved.copy(carried(item, follow));
-    this.mesh.visible = item.shown !== false;
+    // 只照亮船体的由 mist.ts 画
+    this.mesh.visible = item.shown !== false && !(item.kind === 'haze' && item.onHull);
     if (item.kind === 'surface') {
       // 形状已经摆到一开始的位置，只差后来动的那一段
       this.mesh.matrix.fromArray(item.matrix).multiply(this.back).premultiply(this.moved);
@@ -781,6 +785,8 @@ class Panel {
     (uniforms.uPlace!.value as Matrix4).fromArray(item.matrix).premultiply(this.moved);
     if (item.kind === 'haze') {
       (uniforms.uColor!.value as Vector3).fromArray(item.color);
+      uniforms.uFalloff!.value = item.falloff;
+      (uniforms.uSource!.value as Vector2).fromArray(item.source);
       return;
     }
     (uniforms.uFresnel!.value as Vector2).fromArray(item.fresnel);

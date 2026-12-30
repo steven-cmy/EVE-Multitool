@@ -130,6 +130,20 @@ export interface EnergyArea {
   layers: { scale: [number, number]; scroll: [number, number] }[];
 }
 
+/** 盖在整艘船上的一层冰霜，见 scripts/model-preview/overlay.mjs */
+export interface HullOverlay {
+  center: Vec3;
+  reach: Vec3;
+  color: Vec3;
+  /** 次方、强度、底子；强度是负数的正对着看最亮 */
+  fresnel: Vec3;
+  /** 立体贴图重复几次 */
+  scales: [number, number];
+  /** 离 `center` 多远的地方有冰，换算到遮罩贴图上 */
+  mask: { center: Vec3; scale: [number, number]; offset: [number, number] };
+  textures: Partial<Record<'volume' | 'mask', string>>;
+}
+
 export interface HullDecal extends Placement {
   name: string;
   /** 跟着哪根骨骼动，`ModelRig.bindings` 里的编号，没有的固定不动；位置都是船体没变形时的 */
@@ -284,6 +298,8 @@ export type EffectMesh = EffectMeshBase &
         falloff: number;
         /** 中间的光源：占椭球多大，多亮 */
         source: [number, number];
+        /** 只照亮船体，空处不亮 */
+        onHull?: boolean;
       }
     | {
         kind: 'surface';
@@ -330,6 +346,11 @@ export interface ParticleEmitter extends EffectPart {
   spin: number;
   /** 强度是负数的往外推 */
   attractor?: { position: Vec3; strength: number };
+  /**
+   * 发射器自己在动时按走了多远冒：每米几颗、一次最多几颗；一次走得比 `farthest` 还远的是换了地方，不冒。
+   * `carry` 是带上发射器速度的几成
+   */
+  trail?: { density: number; densest: number; farthest: number; carry: number };
 }
 
 /** 星门核心射出的光束：一条条顺着自己 z 轴往外飞的光丝。范围都是 [最小, 最大] */
@@ -353,6 +374,104 @@ export interface EffectBeam extends EffectPart {
   scales: [number, number][];
   /** 图案每秒移动多少 */
   speeds: [number, number][];
+}
+
+type Range<T> = [T, T];
+/** 老式粒子的一处发射，见 scripts/model-preview/dust.mjs */
+export interface DustSource {
+  /** 往哪一组里加，是 `EffectDust.number` */
+  into: number;
+  /** 每秒几颗；`most` 是一共最多几颗 */
+  rate: number;
+  most?: number;
+  /** 每个量的最小、最大值；有第三项的取整数 */
+  ranges: Partial<Record<'life' | 'mass' | 'size' | 'spin' | 'turn' | 'tile' | 'shift', Vec4[]>>;
+  /** 从一段球壳上往外冒，角度单位是度；两个位置的在它们之间随机挑 */
+  shape: {
+    at: Vec3[];
+    turned: Quat[];
+    phi: Range<number>;
+    theta: Range<number>;
+    radius: Range<number>;
+    exponent: number;
+    speed: Range<number>;
+    /** 带走多少原来那颗的速度 */
+    carry: number;
+  };
+}
+/** 从一颗老式粒子身上冒出来的烟和火花；`density` 是每走一米几颗 */
+export type DustSpray = ParticleEmitter & { carry: number; density: number; densest: number };
+
+export type DustForce =
+  | { kind: 'drag' | 'fluid'; by: number }
+  | { kind: 'direct'; by: Vec3 }
+  | { kind: 'attractor' | 'spring'; by: number; at: Vec3 }
+  | { kind: 'vortex'; by: number; at: Vec3; axis: Vec3 }
+  | { kind: 'turbulence'; by: Vec3; often: Vec4; layers: number; ratio: number };
+
+interface DustLookBase {
+  blend: 'add' | 'over';
+  scaled: boolean;
+  stretch: number;
+  maps: (string | null)[];
+}
+export type DustLook = DustLookBase &
+  (
+    | {
+        /** 一两层贴图乘遮罩 */
+        kind: 'sprite';
+        grid: number;
+        /** 刚出来、中间和消失时的颜色 */
+        colors: Vec4[];
+        middle: number;
+        tint: Vec4;
+        ready: boolean;
+        sharp: number;
+        scales: [number, number][];
+        speeds: [number, number][];
+      }
+    | {
+        /** 立体贴图，厚度方向是活了多久 */
+        kind: 'volume';
+        colors: Vec4[];
+        middle: number;
+      }
+    | {
+        /** 按活了多久放的序列帧，按明暗上色 */
+        kind: 'film';
+        grid: number[];
+        starts: number;
+        looped: boolean;
+        range: Vec4;
+        glow: Vec4;
+        opacity: number;
+        colors?: Vec4[];
+        middle?: number;
+      }
+  );
+
+/** 一组老式粒子，在节点自己的坐标里运动 */
+export interface EffectDust extends EffectPart {
+  matrix: number[];
+  /** 一颗的形状，写法同 `EffectMesh` */
+  geometry: string | null;
+  mesh: number;
+  area: number;
+  count: number;
+  number: number;
+  /** 换了就是从头再放一次 */
+  round: number;
+  /** 同时最多几颗 */
+  most: number;
+  sorted: boolean;
+  ages: boolean;
+  moves: boolean;
+  forces: DustForce[];
+  emitters: DustSource[];
+  /** 消失时、活着时另外冒出来的 */
+  death?: DustSource | DustSpray;
+  along?: DustSource | DustSpray;
+  looks: DustLook[];
 }
 
 /** 一组沿路线走的光点：空间站周围的小飞船，感染的船身上爬动的光 */
@@ -385,6 +504,7 @@ export interface EffectState {
   meshes: EffectMesh[];
   emitters: ParticleEmitter[];
   beams: EffectBeam[];
+  dust: EffectDust[];
   traffic: EffectTraffic[];
 }
 
@@ -445,6 +565,8 @@ export const EVENTS = [
   'disconnectedTriglavian',
   'disconnectedEmpire',
   'propaganda',
+  'winterFireworks',
+  'valentineFireworks',
 ] as const;
 export type EventId = (typeof EVENTS)[number];
 
@@ -523,6 +645,7 @@ export interface ModelRecipe {
   };
   areas: HullArea[];
   energy: EnergyArea[];
+  overlays: HullOverlay[];
   pattern: PatternLayer[];
   decals: HullDecal[];
   lights: HullLight[];
@@ -700,7 +823,7 @@ const areaTextures = (areas: { textures: TexturePaths }[]): string[] =>
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe, effects: EffectState): string[] => [
   ...new Set([
-    ...[...recipe.areas, ...recipe.energy, ...recipe.decals].flatMap(
+    ...[...recipe.areas, ...recipe.energy, ...recipe.overlays, ...recipe.decals].flatMap(
       (part) => Object.values(part.textures) as string[],
     ),
     ...recipe.pattern.map((layer) => layer.texture),
@@ -719,8 +842,13 @@ export const texturePaths = (recipe: ModelRecipe, effects: EffectState): string[
           : item.maps.filter((path) => path !== null),
     ),
     ...effects.beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
+    ...effects.dust.flatMap(({ looks }) =>
+      looks.flatMap(({ maps }) => maps.filter((path) => path !== null)),
+    ),
     ...effects.traffic.flatMap(({ dot }) => (dot ? [dot] : [])),
-    ...(effects.emitters.length > 0 ? [PARTICLE_ATLAS] : []),
+    ...(effects.emitters.length > 0 || effects.dust.some(({ death, along }) => death || along)
+      ? [PARTICLE_ATLAS]
+      : []),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     ...(recipe.reflection ? [recipe.reflection.map] : []),
     ...(recipe.stage
@@ -834,7 +962,7 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
   );
   const shapes = new Map(
     await Promise.all(
-      [...new Set(effects.meshes.map(meshKey))]
+      [...new Set([...effects.meshes, ...effects.dust].map(meshKey))]
         .filter((key) => key)
         .map(async (key): Promise<[string, ArrayBuffer]> => [key, await loadMesh(key)]),
     ),

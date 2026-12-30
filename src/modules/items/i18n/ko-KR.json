@@ -162,7 +162,9 @@
         "suppression": "억제",
         "disconnectedTriglavian": "연결 끊긴 게이트 (트리글라비안)",
         "disconnectedEmpire": "연결 끊긴 게이트 (제국)",
-        "propaganda": "프로파간다"
+        "propaganda": "프로파간다",
+        "winterFireworks": "겨울 불꽃놀이",
+        "valentineFireworks": "밸런타인데이 불꽃놀이"
       }
     },
     "usage": {
