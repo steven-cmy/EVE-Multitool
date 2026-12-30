@@ -27,6 +27,11 @@ export interface Chosen {
 export interface DecodeCalls {
   /** 要下载多少字节 */
   size: (model: ModelSource, chosen: Chosen) => Promise<number>;
+  /** 要下载哪些文件，和决定贴图用多大的那几部分配方；不下载它们 */
+  files: (
+    model: ModelSource,
+    chosen: Chosen,
+  ) => Promise<{ files: string[]; recipe: Pick<ModelRecipe, 'areas' | 'decals' | 'pattern'> }>;
   /** 三级战略巡洋舰默认模型用的子系统外形 */
   parts: (model: ModelSource) => Promise<number[]>;
   model: (

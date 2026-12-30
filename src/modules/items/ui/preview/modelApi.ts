@@ -846,6 +846,23 @@ export const modelSize = async (target: ModelTarget): Promise<number> => {
   return decode('size', model, chosenOf(model, target));
 };
 
+/** 打开这个模型要下载的文件，都写成打开时用的同一个地址；模型在前，贴图在后 */
+export const modelUrls = async (
+  target: ModelTarget,
+  size: ModelQuality['textures'],
+): Promise<string[]> => {
+  const model = await sourceOf(target.ship);
+  const { files, recipe } = await decode('files', model, chosenOf(model, target));
+  const most = textureLimit(recipe, size);
+  const [models, textures] = [true, false].map((first) =>
+    files.filter((path) => path.toLowerCase().endsWith('.gr2') === first),
+  );
+  const urls = await Promise.all(
+    [...models!, ...textures!].map((path) => source.urlOf(path, most(path))),
+  );
+  return urls.filter((url) => url !== undefined);
+};
+
 /** 不是三级战略巡洋舰的没有 */
 export const loadParts = async (ship: number): Promise<ModelParts | null> => {
   const model = await sourceOf(ship);

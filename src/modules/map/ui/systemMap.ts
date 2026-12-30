@@ -62,7 +62,7 @@ import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateVie
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from './mapFont';
 import { MapZoom } from './mapZoom';
-import { preloadAllowed } from './preloadAllowed';
+import { preloadAllowed } from '@/shared/preload/preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
 import { SkyLayer } from './skyLayer';
 import { drawFlare, FLARE_EDGE, flareLevel, openShare } from './starFlare';

@@ -40,6 +40,7 @@ const whole = ({ json, data }: { json: object; data: Uint8Array }) => {
 };
 
 const calls: DecodeCalls = {
+  files: async (model, chosen) => JSON.parse(JSON.stringify(await assembler.needs(model, chosen))),
   size: async (model, chosen) => source.size(await assembler.files(model, chosen)),
   parts: (model) => assembler.defaultParts(model),
   model: async (model, chosen) => whole(await assembler.build(model, chosen)),

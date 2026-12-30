@@ -586,6 +586,16 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
       return [...new Set([...filesIn([recipe, backdrop]), ...more])];
     },
 
+    /** 同上，加上决定贴图用多大的那几部分配方，后台下载用 */
+    async needs(model, options) {
+      const [files, { recipe }] = await Promise.all([
+        assembler.files(model, options),
+        plan(model, options),
+      ]);
+      const { areas, decals, pattern } = recipe;
+      return { files, recipe: { areas, decals, pattern } };
+    },
+
     /** `json` 是配方和特效，`data` 是模型（见 decode.mjs） */
     async build(model, options) {
       if (model.turret || model.missile) {

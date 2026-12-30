@@ -12,6 +12,7 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 import { filterByName } from '@/shared/names/filterByName';
+import { preloadAllowed } from '@/shared/preload/preloadAllowed';
 import QualityOptions from '@/shared/quality/QualityOptions.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { MarkKind } from '../preview/materials';
@@ -32,6 +33,7 @@ import {
   loadTexture,
   loadWreck,
   modelSize,
+  modelUrls,
   EVENTS,
   type EventId,
   type ModelParts,
@@ -45,6 +47,7 @@ import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelS
 import { PARTS, switchEvent, usePreviewOptions } from '../preview/options';
 import { NAMES, previewQuality, qualityOf, wantsCloud, WITHOUT } from '../preview/previewQuality';
 import ShowButton from '../preview/ShowButton.vue';
+import { preloadFiles } from '../preview/simple/preloadFiles';
 import type { ShowState } from '../preview/simple/MapShows';
 import { TurnCounter } from '../preview/spin';
 
@@ -285,14 +288,31 @@ const turns = ref(0);
 
 const clear = () => {
   request?.abort();
+  stopWreck();
   scene.value?.dispose();
   scene.value = undefined;
+};
+
+const openEvents = () => EVENTS.filter((id) => options.events[id]);
+
+let stopWreck = () => {};
+/**
+ * 船画出来以后，在后台把它的残骸下载进浏览器缓存，点开时不用等。残骸是哪个另外读，可能比船先到也可能后到，
+ * 两边都来叫一次。换船、换涂装、点开残骸和离开时停下，下载好的留着
+ */
+const preloadWreck = () => {
+  if (state.value !== 'ready' || wrecked.value || !wreck.value || !preloadAllowed()) return;
+  const target = { ship: wreck.value.id, events: openEvents() };
+  const { textures } = previewQuality.value.items;
+  stopWreck();
+  stopWreck = preloadFiles([{ key: 'wreck', files: () => modelUrls(target, textures) }]);
 };
 
 /** `keep`：换涂装、换子系统时旧的先留着，新的接着用同一个视角 */
 const load = async (keep = false) => {
   if (!keep) clear();
   request?.abort();
+  stopWreck();
   const current = new AbortController();
   request = current;
   batch.end();
@@ -331,7 +351,7 @@ const load = async (keep = false) => {
             skin: skin.value || undefined,
             parts: chosen.value.join('') || undefined,
           }),
-      events: EVENTS.filter((id) => options.events[id]),
+      events: openEvents(),
     };
     batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
@@ -379,6 +399,7 @@ const load = async (keep = false) => {
     scene.value.setKills(options.kills);
     showLogos();
     state.value = 'ready';
+    preloadWreck();
   } catch (reason) {
     failed('failed', reason);
   }
@@ -398,7 +419,10 @@ const board = (id: number) => {
       if (ship.value === id) use(found);
     };
   loadWreck(id).then(
-    own((found) => (wreck.value = found)),
+    own((found) => {
+      wreck.value = found;
+      preloadWreck();
+    }),
     (reason) => console.error('[model preview] cannot read the wreck:', reason),
   );
   loadSkins(id).then(

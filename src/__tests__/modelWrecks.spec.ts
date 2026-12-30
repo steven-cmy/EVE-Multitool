@@ -320,6 +320,12 @@ describe('NPC 的配方', () => {
     expect(await assembler.files(model as never, {})).toContain('res:/kill.dds');
   });
 
+  it('后台下载用的清单和打开时的一样，带着决定贴图多大的几部分', async () => {
+    const { files: names, recipe } = await assembler.needs(model as never, {});
+    expect(names).toEqual(await assembler.files(model as never, {}));
+    expect(Object.keys(recipe)).toEqual(['areas', 'decals', 'pattern']);
+  });
+
   it('配方里的 BigInt 换成普通的数', () => {
     expect(decodeBlack(black({ a: [{ $big: '5' }] }))).toEqual({ a: [5] });
   });
