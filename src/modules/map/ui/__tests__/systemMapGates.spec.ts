@@ -82,6 +82,7 @@ const events = {
   onPick: vi.fn(),
   onMenu: vi.fn(),
   onLink: vi.fn(),
+  onEnter: vi.fn(),
   onLinkMenu: vi.fn(),
 };
 /** 播一帧 */
@@ -294,10 +295,14 @@ describe('指着才写目的地', () => {
     expect(events.onLink).not.toHaveBeenCalled();
   });
 
-  it('单击进入目的地，带上按着的键；右键是那个星系的菜单', () => {
+  it('单击只选中目的地，带上按着的键，紧接着再点一下才进入；右键是那个星系的菜单', () => {
     make();
     click(...LINE);
     expect(events.onLink).toHaveBeenLastCalledWith(EAST, keys(false, false));
+    expect(events.onEnter).not.toHaveBeenCalled();
+    click(...LINE);
+    expect(events.onEnter).toHaveBeenCalledExactlyOnceWith(EAST);
+    expect(events.onLink).toHaveBeenCalledTimes(1);
     fire('pointermove', 400, 100);
     click(100, 100);
     click(...LINE, { ctrlKey: true, shiftKey: true });
@@ -306,17 +311,19 @@ describe('指着才写目的地', () => {
     expect(events.onLinkMenu).toHaveBeenCalledWith(EAST, { x: LINE[0], y: LINE[1] });
   });
 
-  it('触屏第一下只写名称，点名称才进入，点别处收起', () => {
+  it('触屏点线选中并写出名称，双击名称也进入，点别处收起', () => {
     make();
     const touch = { pointerType: 'touch' };
     click(...LINE, touch);
     settle();
-    expect(events.onLink).not.toHaveBeenCalled();
+    expect(events.onLink).toHaveBeenCalledExactlyOnceWith(EAST, keys(false, false));
     expect(texts).toContain('S2');
     const [left, top] = map['tag']!.box!;
     // 名称上下各放宽到 36 像素
     click(left + 5, top - 8, touch);
-    expect(events.onLink).toHaveBeenCalledWith(EAST, keys(false, false));
+    expect(events.onEnter).not.toHaveBeenCalled();
+    click(left + 5, top - 8, touch);
+    expect(events.onEnter).toHaveBeenCalledExactlyOnceWith(EAST);
     click(400, 100, touch);
     settle();
     expect(map['tag']).toBeUndefined();

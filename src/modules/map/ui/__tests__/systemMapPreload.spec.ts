@@ -19,6 +19,7 @@ vi.mock('@/modules/items', () => ({
     return {
       busy: () => fake.busy,
       moving: false,
+      ready: () => true,
       begin() {},
       draw: () => true,
       preload() {},

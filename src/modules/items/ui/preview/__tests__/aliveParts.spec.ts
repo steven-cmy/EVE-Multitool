@@ -14,7 +14,7 @@ import { packMesh } from '../../../../../../scripts/map-models/packed.mjs';
 import { lightsPart, particlesPart, partTextures } from '../simple/AliveParts';
 
 const time = { value: 0 };
-const frame = { seconds: 1, still: false, focal: 900, extent: 1000, ratio: 2 };
+const frame = { seconds: 1, still: false, focal: 900, lens: 1, extent: 1000, ratio: 2 };
 const light = (more: object) => ({
   position: [1, 2, 3],
   color: [1, 0, 0],
@@ -95,4 +95,43 @@ it('要用的贴图：没有的不算', () => {
   const nothing: ParticlesHead = { beams: [], traffic: [] };
   expect(partTextures(nothing)).toEqual([]);
   expect(particlesPart(nothing, [], () => undefined, time).moving).toBe(false);
+});
+
+/** 只有一条路线的贴图 */
+const routesFile = () => {
+  const file = new Uint8Array(128 + 256 * 3 * 4);
+  const view = new DataView(file.buffer);
+  view.setUint32(0, 0x44445320, false);
+  view.setUint32(12, 3, true);
+  view.setUint32(16, 256, true);
+  view.setUint32(84, 114, true);
+  return file;
+};
+
+it('2D 的镜头退得很远时，灯流的光点不跟着变大', () => {
+  const lane = {
+    ...{ matrix: new Matrix4().toArray(), routes: '0', spots: '1', mesh: 0 },
+    ...{
+      tints: [
+        [1, 1, 1],
+        [1, 1, 1],
+      ],
+      size: 1,
+      speed: 1,
+      spread: 1,
+      least: 0.001,
+    },
+  };
+  const part = particlesPart(
+    { beams: [], traffic: [lane] as never },
+    [routesFile(), new Uint8Array(32)],
+    () => undefined,
+    time,
+  );
+  const { uLens, uLeast } = ((part.object.children[0] as Mesh).material as ShaderMaterial).uniforms;
+  part.update({ ...frame, lens: 0.002 });
+  expect([uLens!.value, uLeast!.value]).toEqual([0.002, 0.001]);
+  part.update(frame);
+  expect(uLens!.value).toBe(1);
+  part.dispose();
 });

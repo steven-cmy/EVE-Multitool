@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 从一个星系到另一个：等系内地图移过去，中途又去别处时不收尾、不跳 */
 import { flushPromises, mount } from '@vue/test-utils';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import type { StarMap } from '../starMap';
 import type { SystemMap } from '../systemMap';
@@ -14,14 +14,14 @@ let swaps: (() => void)[];
 let known: boolean;
 const setup = () => {
   const inner = {
-    travel: (id: number, _: Promise<void>, swap: () => void) => {
+    travel: (id: number, swap: () => void) => {
       if (!known) return undefined;
       calls.push(`travel ${id}`);
       swaps.push(swap);
       return new Promise<void>((done) => arrivals.push(done));
     },
     ...Object.fromEntries(
-      ['halt', 'approach', 'endCross', 'pause', 'exit', 'drawCross'].map((name) => [
+      ['approach', 'endCross', 'pause', 'exit', 'drawCross'].map((name) => [
         name,
         () => void calls.push(name),
       ]),
@@ -41,7 +41,7 @@ const setup = () => {
         local: {
           box: boxes[1],
           ...{ open: () => inner, map: () => inner },
-          load: async () => void calls.push('load'),
+          load: () => void calls.push('load'),
           keep: (on) => void calls.push(`keep ${on}`),
           settle: () => void calls.push('settle'),
           preload: () => undefined,
@@ -72,7 +72,7 @@ it('等它移到，再收尾；途中画面能操作', async () => {
   expect(crossing.busy.value || crossing.travelling.value).toBe(false);
 });
 
-it('途中改去别处：不收尾，原来那次的数据到了也不换', async () => {
+it('途中改去别处：不收尾，后一次的到了才收尾', async () => {
   const crossing = setup();
   const first = crossing.go(2, 1);
   await flushPromises();
@@ -80,24 +80,19 @@ it('途中改去别处：不收尾，原来那次的数据到了也不换', asyn
   arrivals[0]!();
   expect(await first).toBe(false);
   expect(calls).not.toContain('settle');
-  calls.length = 0;
-  swaps[0]!();
-  expect(calls).toEqual([]);
   arrivals[1]!();
   expect(await second).toBe(true);
 });
 
-it('途中回到星图：画面停住再淡出，不先跳到终点', async () => {
+it('途中回到星图：直接淡出，不先跳到终点', async () => {
   const crossing = setup();
   void crossing.go(2, 1);
   await flushPromises();
   calls.length = 0;
   const done = crossing.go(undefined, 2);
   await flushPromises();
-  expect(calls[0]).toBe('halt');
   expect(calls).not.toContain('exit');
   expect(calls).not.toContain('settle');
-  vi.waitFor(() => expect(crossing.layer.value).toBe('star'));
   expect(await done).toBe(true);
   expect(crossing.layer.value).toBe('star');
 });

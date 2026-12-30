@@ -16,6 +16,8 @@ const MOON = 40009078;
 
 interface Events {
   onPick: (id: number | undefined, keys?: { ctrl: boolean; shift: boolean }) => void;
+  onLink: (id: number, keys: { ctrl: boolean; shift: boolean }) => void;
+  onEnter: (id: number) => void;
 }
 const { stars, locals } = vi.hoisted(() => ({
   stars: [] as { events: Events; calls: unknown[][] }[],
@@ -216,6 +218,32 @@ describe('星图和星系里面在同一页', () => {
     await back();
     expect(at().params.inside).toBe(String(JITA));
     expect(at().query).toMatchObject({ color: 'stations', to: String(PERIMETER), view: '3d' });
+  });
+
+  it('单击别的星系只看它的信息，按钮或双击才进去；点空白处换回来', async () => {
+    await open(`/map/${JITA}`);
+    const button = () => page.find('[data-test="enter-system"]');
+    const chosen = () => locals[0]!.calls.filter(([name]) => name === 'setChosen').pop()![1];
+    const link = async () => {
+      locals[0]!.events.onLink(PERIMETER, { ctrl: false, shift: false });
+      await flushPromises();
+    };
+    await link();
+    expect(at().params.inside).toBe(String(JITA));
+    expect(page.find('.detail h2').text()).toContain('Perimeter');
+    expect(chosen()).toBe(PERIMETER);
+    locals[0]!.events.onPick(undefined);
+    await flushPromises();
+    expect(button().exists()).toBe(false);
+    expect(chosen()).toBeUndefined();
+    await link();
+    await button().trigger('click');
+    await flushPromises();
+    expect(at().params.inside).toBe(String(PERIMETER));
+    expect(button().exists()).toBe(false);
+    locals[0]!.events.onEnter(JITA);
+    await flushPromises();
+    expect(at().params.inside).toBe(String(JITA));
   });
 
   it('空地址回到星图，选中的不变', async () => {

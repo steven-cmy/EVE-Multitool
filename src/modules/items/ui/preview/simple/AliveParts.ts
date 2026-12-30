@@ -27,6 +27,8 @@ export interface AliveFrame {
   follow?: Follow;
   /** 焦距和半径，见 view.ts；`ratio` 是像素比 */
   focal: number;
+  /** 2D 的镜头退得极远，视角只有平时的这么大；3D 是 1 */
+  lens: number;
   extent: number;
   ratio: number;
 }
@@ -64,6 +66,16 @@ function forCanvas(object: Object3D): void {
     material.blendDstAlpha = OneMinusSrcAlphaFactor;
   });
 }
+
+/** 有最小视角的光点：视角变窄时要跟着变小 */
+const lensesOf = (object: Object3D): Clock[] => {
+  const found: Clock[] = [];
+  object.traverse((item) => {
+    const { uniforms } = ((item as Mesh).material ?? {}) as Partial<ShaderMaterial>;
+    if (uniforms?.uLens) found.push(uniforms.uLens as Clock);
+  });
+  return found;
+};
 
 function free(object: Object3D): void {
   object.traverse((item) => {
@@ -142,10 +154,14 @@ function effects(
   const { uniforms } = new Lamps({ profiles: [], still: NOTHING } as never);
   const made = new EffectGroup(state, shapes, traffic, texture, time, uniforms);
   forCanvas(made.group);
+  const lenses = lensesOf(made.group);
   return {
     object: made.group,
     moving: made.animated,
-    update: ({ seconds, follow }) => made.update(seconds, follow),
+    update: ({ seconds, follow, lens }) => {
+      for (const uniform of lenses) uniform.value = lens;
+      made.update(seconds, follow);
+    },
     drop: () => {
       uniforms.tLamps.value.dispose();
       uniforms.tLampProfiles.value.dispose();

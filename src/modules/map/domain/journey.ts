@@ -1,98 +1,81 @@
 /**
- * 从一个星系移到另一个星系的镜头（纯函数）：拉远，朝目标平移，再靠近。
- * 位置用光年，和背景里的星系同一套；离焦点的远近用米，和系内地图一样。
+ * 从一个星系移到另一个星系（纯函数）。原来的画面朝反方向滑出去，目标从那个方向滑进来，远近只差一点；
+ * 滑多远按画面算，不按星系之间的真实距离。背景里的星系按真实坐标从旁边经过。
  */
 import type { Spot } from './gateLines';
-import { length, scale, subtract, type Vec3 } from './orbit';
-import { FLAT_SCALE } from './sky';
+import { add, length, scale, subtract, type Vec3 } from './orbit';
 
-/** 镜头对着哪里：真实坐标，和平面布局里的位置 */
-export interface Place {
-  at: Vec3;
-  flat: Spot;
+/** 画面上的位置都从画面中间量，x 向右、y 向下（像素） */
+export interface Slide {
+  /** 原来的滑到哪里 */
+  out: Spot;
+  /** 目标从哪里开始 */
+  from: Spot;
+  /** 目标原来就在画面上，是背景里的一颗：从那里渐渐显出来 */
+  dot: boolean;
 }
 
-export interface JourneyPose extends Place {
-  /** 离焦点多远（米） */
-  distance: number;
-  /** 平面布局 1 光年画成多少像素 */
-  scale: number;
+export interface SlidePose {
+  /** 原来的画面；`soft`：后面两边虚化了几成 */
+  old: { at: Spot; scale: number; level: number; soft: number };
+  /** 目标：`zoom` 是离它的远近乘多少 */
+  next: { at: Spot; zoom: number; level: number };
 }
-
-export interface JourneyPath {
-  from: JourneyPose;
-  to: Place;
-  /** 拉到最远时 */
-  peak: Pick<JourneyPose, 'distance' | 'scale'>;
-  ms: number;
-}
-
-/** 各段占全程的几成；平移和拉远、靠近都重叠一点，中间不停顿 */
-const OUT = 0.42;
-const PAN = [0.2, 0.7] as const;
-/** 最早什么时候开始靠近。目标的数据没到就停在最远处等 */
-export const LAND_FROM = 0.55;
-const LAND = 1 - LAND_FROM;
-/** 平移到这时已经到了目标上方 */
-export const PAN_DONE = PAN[1];
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const smooth = (t: number) => t * t * (3 - 2 * t);
-/** 看得见星系的那一头慢一些：距离跨四个数量级，一半以上的路程里画面上只有圆点 */
-const leave = (t: number) => 1 - smooth((1 - t) ** 0.7);
-const arrive = (t: number) => smooth(t ** 0.7);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const mixLog = (a: number, b: number, k: number) => a * (b / a) ** k;
 
 /** 远的久一些，最多 1 秒 */
 export const journeyMs = (lightYears: number): number =>
   700 + Math.min(300, 60 * Math.log2(1 + lightYears));
 
-/** `focal`：焦距；`short`：画面较短的一边；`lightYear`：1 光年是多少米 */
-export function planJourney(
-  from: JourneyPose,
-  to: Place,
-  { focal, short, lightYear }: { focal: number; short: number; lightYear: number },
-): JourneyPath {
-  // 平移的这一段在最远处占画面的三成
-  const room = short * 0.3;
-  const long = length(subtract(to.at, from.at));
-  const flat = Math.hypot(to.flat[0] - from.flat[0], to.flat[1] - from.flat[1]);
+/**
+ * `toward`：目标在画面上的哪个方向；`dot`：它原来在画面上的哪里，看不见时没有。
+ * 滑动的距离是画面在这个方向上的整个长度，所以走到一半时两边各看得见一半
+ */
+export function planSlide(
+  toward: Spot,
+  { width, height }: { width: number; height: number },
+  dot?: Spot,
+): Slide {
+  const long = Math.hypot(...toward);
+  const [x, y] = long ? [toward[0] / long, toward[1] / long] : [1, 0];
+  const span = Math.min(width / Math.abs(x || 1e-9), height / Math.abs(y || 1e-9));
+  return { out: [-x * span, -y * span], from: dot ?? [x * span, y * span], dot: !!dot };
+}
+
+/** `t`：过了全程的几成 */
+export function slidePose({ out, from, dot }: Slide, t: number): SlidePose {
+  const k = smooth(clamp(t));
   return {
-    from,
-    to,
-    peak: {
-      distance: (Math.max(long, 0.5) * lightYear * focal) / room,
-      scale: Math.min(FLAT_SCALE, room / Math.max(flat, 1e-3)),
+    old: {
+      at: [out[0] * k, out[1] * k],
+      scale: mix(1, 0.9, k),
+      level: 1 - smooth(clamp((k - 0.4) / 0.5)),
+      soft: clamp(k / 0.1),
     },
-    ms: journeyMs(long),
+    next: {
+      at: [from[0] * (1 - k), from[1] * (1 - k)],
+      zoom: mix(1.35, 1, k),
+      level: dot ? smooth(clamp((k - 0.05) / 0.45)) : 1,
+    },
   };
 }
 
-/** `t`：出发后过了全程的几成；`landing`：开始靠近后过了几成，停在多远 */
-export function journeyPose(
-  { from, to, peak }: JourneyPath,
-  t: number,
-  landing?: { t: number; distance: number },
-): JourneyPose {
-  const out = leave(clamp(t / OUT));
-  const pan = smooth(clamp((t - PAN[0]) / (PAN[1] - PAN[0])));
-  const distance = mixLog(from.distance, peak.distance, out);
-  const size = mixLog(from.scale, peak.scale, out);
-  const near = landing ? arrive(clamp(landing.t / LAND)) : 0;
-  const away = landing ? mixLog(distance, landing.distance, near) : distance;
-  // 还近的时候少移一些：画面上移得一样快，出发的和要到的星系不会一下子甩出画面
-  const zoom = Math.min(1, away / peak.distance);
-  const real = landing ? 1 - (1 - pan) * zoom : pan * zoom;
-  return {
-    at: [0, 1, 2].map((i) => mix(from.at[i]!, to.at[i]!, real)) as unknown as Vec3,
-    flat: [mix(from.flat[0], to.flat[0], pan), mix(from.flat[1], to.flat[1], pan)],
-    distance: away,
-    scale: mixLog(size, FLAT_SCALE, near),
-  };
-}
+/** 途中只经过这么远（光年）的星系：再远就快得看不清方向 */
+const PASSING = 8;
 
-export const landed = (t: number): boolean => t >= LAND;
+/** 途中从哪里看背景里的星系，画多浓。离得远的：只走两头各一小段，中间淡掉 */
+export function skyOnWay(from: Vec3, to: Vec3, t: number): { at: Vec3; level: number } {
+  const k = smooth(clamp(t));
+  const way = subtract(to, from);
+  const long = length(way);
+  if (long <= PASSING) return { at: add(from, scale(way, k)), level: 1 };
+  const step = scale(way, PASSING / long);
+  const at = k < 0.5 ? add(from, scale(step, k)) : add(to, scale(step, k - 1));
+  return { at, level: clamp(Math.abs(k - 0.5) * 6) };
+}
 
 /** 连线从一个方向转到另一个方向：沿着最短的弧，长度也跟着变 */
 export function swing(start: Vec3, from: Vec3, to: Vec3, k: number): Vec3 {

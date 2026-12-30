@@ -448,6 +448,7 @@
       "missing": "Es gibt kein Sonnensystem mit dieser ID.",
       "incomplete": "{count} Einträge konnten nicht geladen werden, einige Objekte fehlen möglicherweise.",
       "loading": "Himmelskörper werden geladen…",
+      "loadingModels": "Modelle werden geladen…",
       "hint2d": "Linksklick wählt aus, Doppelklick zoomt heran, Ziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger verschiebt, zwei Finger zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
       "hint3d": "Linksklick wählt aus, Doppelklick zentriert, Linksziehen dreht, Rechtsziehen verschiebt, Rechtsklick öffnet ein Menü, Mausrad nach unten vergrößert, nach oben verkleinert. Touch: ein Finger dreht, zwei Finger verschieben und zoomen, langes Drücken öffnet das Menü. Überlappende Symbole werden zusammengefasst, die Zahl hinter „+“ nennt die übrigen; Zeiger darüber halten (Touch: antippen) öffnet die Liste.",
       "notShown": "Spielerstrukturen, Wracks und Signaturen fehlen in den statischen Daten und werden nicht gezeigt.",
@@ -460,7 +461,7 @@
       "noInfo": "Für dieses System gibt es keine Statistik.",
       "moons": "Monde von {name} ({count})",
       "lineColors": "Verbindungslinien in Farben der Sternenkarte",
-      "otherSystems": "Andere Systeme im Hintergrund",
+      "otherSystems": "Andere Systeme im Hintergrund (nur 3D)",
       "quality": {
         "title": "Qualität",
         "low": "Niedrig",
@@ -690,7 +691,7 @@
       "label": "Ansicht",
       "selected": "Auf die Auswahl zentrieren und Ansicht zurücksetzen",
       "here": "Auf das System des Charakters zentrieren",
-      "north": "Norden nach oben drehen",
+      "north": "Klick: Norden nach oben. Doppelklick: Blick senkrecht von oben (Umschalt+Eingabe)",
       "busy": "Wird geladen…",
       "failed": "Laden fehlgeschlagen. Bitte später erneut versuchen."
     },
@@ -785,7 +786,7 @@
       "enter": "Weiter hineinzoomen, um {name} zu betreten",
       "leave": "Weiter herauszoomen, um zur Sternenkarte zurückzukehren",
       "hintStar": "Bei maximaler Vergrößerung kurz anhalten und weiter hineinzoomen, um das System in der Mitte zu betreten.",
-      "hintLocal": "Bei minimaler Vergrößerung kurz anhalten und weiter herauszoomen, um zur Sternenkarte zurückzukehren. Linien führen von jedem Sprungtor in Richtung Zielsystem: Mauszeiger darauf zeigt den Namen, ein Klick öffnet es. Auf dem Touchscreen erst die Linie, dann den Namen antippen."
+      "hintLocal": "Bei minimaler Vergrößerung kurz anhalten und weiter herauszoomen, um zur Sternenkarte zurückzukehren. Linien führen von jedem Sprungtor in Richtung Zielsystem: Mauszeiger darauf zeigt den Namen. Ein Klick auf eine Linie oder ein System im Hintergrund wählt es aus, ein Doppelklick (Touch: doppelt tippen) führt hinein."
     }
   }
 }

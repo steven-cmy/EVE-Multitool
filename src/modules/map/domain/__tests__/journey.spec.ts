@@ -1,61 +1,71 @@
-/** 从一个星系移到另一个：两头接得上，途中不甩出画面，连线转过去不跳 */
+/** 从一个星系移到另一个：两边一起滑，途中不断开，连线转过去不跳 */
 import { expect, it } from 'vitest';
-import { journeyMs, journeyPose, landed, LAND_FROM, planJourney, swing } from '../journey';
-import { FLAT_SCALE } from '../sky';
+import { journeyMs, planSlide, skyOnWay, slidePose, swing } from '../journey';
 
-const LY = 9.46e15;
-const lens = { focal: 1000, short: 600, lightYear: LY };
-const from = { at: [0, 0, 0], flat: [0, 0], distance: 1e13, scale: FLAT_SCALE } as const;
-const to = { at: [3, 0, 4], flat: [3, 4] } as const;
-const path = planJourney(from, to, lens);
-const home = 2e13;
-/** 准时到的数据：LAND_FROM 开始靠近 */
-const at = (t: number) =>
-  journeyPose(path, t, t < LAND_FROM ? undefined : { t: t - LAND_FROM, distance: home });
+const view = { width: 800, height: 600 };
+const steps = Array.from({ length: 101 }, (_, i) => i / 100);
 
-it('从现在的画面出发，正好停在目标刚打开时的样子', () => {
-  expect(at(0)).toEqual(from);
-  const end = at(1);
-  expect(landed(1 - LAND_FROM)).toBe(true);
-  expect(end.at).toEqual([3, 0, 4]);
-  expect(end.flat).toEqual([3, 4]);
-  expect(end.distance / home).toBeCloseTo(1);
-  expect(end.scale).toBeCloseTo(FLAT_SCALE);
-});
-
-it('最远处两个星系隔画面的三成', () => {
-  expect((5 * LY * lens.focal) / path.peak.distance).toBeCloseTo(180);
-});
-
-it('看得见的那一头不甩出画面：出发的先缩成一点，到了的从中间展开', () => {
-  /** 途中这一段里，一个星系离画面中间最远多少像素 */
-  const farthest = (from: number, to: number, x: number, z: number) => {
-    const gaps = Array.from({ length: 56 }, (_, i) => {
-      const pose = at(from + ((to - from) * i) / 55);
-      const gap = Math.hypot(x - pose.at[0], z - pose.at[2]) * LY;
-      return (gap * lens.focal) / pose.distance;
-    });
-    return Math.max(...gaps);
-  };
-  expect(farthest(0, 0.55, 0, 0)).toBeLessThan(181);
-  expect(farthest(0.55, 1, 3, 4)).toBeLessThan(181);
-});
-
-it('每一帧都接得上：远近和位置没有突然的一步', () => {
-  let last = at(0);
-  for (let i = 1; i <= 400; i++) {
-    const pose = at(i / 400);
-    expect(Math.abs(Math.log(pose.distance / last.distance))).toBeLessThan(0.25);
-    expect(Math.abs(pose.at[0] - last.at[0])).toBeLessThan(0.08);
-    last = pose;
+it('朝目标的方向滑：两边隔着一整个画面，走到一半时各看得见一半', () => {
+  for (const toward of [
+    [1, 0],
+    [0, -3],
+    [2, 2],
+    [-5, 1],
+  ] as const) {
+    const slide = planSlide(toward, view);
+    const { old, next } = slidePose(slide, 0.5);
+    const turn = toward[0] * next.at[1] - toward[1] * next.at[0];
+    expect(turn).toBeCloseTo(0);
+    expect(toward[0] * next.at[0] + toward[1] * next.at[1]).toBeGreaterThan(0);
+    // 两个中心正好都在画面边上
+    const edge = Math.max(Math.abs(next.at[0]) / 400, Math.abs(next.at[1]) / 300);
+    expect(edge).toBeCloseTo(1);
+    expect(old.at[0]).toBeCloseTo(-next.at[0]);
+    expect(old.at[1]).toBeCloseTo(-next.at[1]);
   }
 });
 
-it('数据没到就停在最远处，到了再接着走', () => {
-  const wait = journeyPose(path, 3);
-  expect(wait.at).toEqual([3, 0, 4]);
-  expect(wait.distance).toBeCloseTo(path.peak.distance, -10);
-  expect(journeyPose(path, 3, { t: 0, distance: home })).toEqual(wait);
+it('远近只差一点，每一帧都接得上，最后停在正中间', () => {
+  const slide = planSlide([3, 1], view);
+  let last = slidePose(slide, 0);
+  expect(last.old).toEqual({ at: [-0, -0], scale: 1, level: 1, soft: 0 });
+  for (const t of steps) {
+    const pose = slidePose(slide, t);
+    expect(pose.next.zoom).toBeLessThanOrEqual(1.35);
+    expect(
+      Math.hypot(pose.next.at[0] - last.next.at[0], pose.next.at[1] - last.next.at[1]),
+    ).toBeLessThan(15);
+    last = pose;
+  }
+  expect(Math.hypot(...last.next.at)).toBeCloseTo(0);
+  expect(last.next).toMatchObject({ zoom: 1, level: 1 });
+  expect(last.old.level).toBe(0);
+});
+
+it('目标原来就看得见：从那一颗的位置渐渐显出来', () => {
+  const slide = planSlide([1, 0], view, [120, 40]);
+  expect(slidePose(slide, 0).next).toMatchObject({ at: [120, 40], level: 0 });
+  expect(slidePose(slide, 1).next.level).toBe(1);
+  expect(slidePose(slide, 1).old.at[0]).toBeCloseTo(-800);
+});
+
+it('正好在镜头前后：没有方向时往右', () => {
+  expect(planSlide([0, 0], view).from).toEqual([800, 0]);
+});
+
+it('背景：近的一路经过，远的只走两头，断开的时候是看不见的', () => {
+  expect(skyOnWay([0, 0, 0], [4, 0, 0], 0.5)).toEqual({ at: [2, 0, 0], level: 1 });
+  let last = skyOnWay([0, 0, 0], [80, 0, 0], 0);
+  expect(last).toEqual({ at: [0, 0, 0], level: 1 });
+  /** 位置突然断开时画得最浓的一次 */
+  let cut = 0;
+  for (const t of steps) {
+    const now = skyOnWay([0, 0, 0], [80, 0, 0], t);
+    if (Math.abs(now.at[0] - last.at[0]) > 1) cut = Math.max(cut, Math.min(now.level, last.level));
+    last = now;
+  }
+  expect(cut).toBeLessThan(0.1);
+  expect(last).toEqual({ at: [80, 0, 0], level: 1 });
 });
 
 it('越远越久，不到 1 秒', () => {

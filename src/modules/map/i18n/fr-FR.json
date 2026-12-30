@@ -448,6 +448,7 @@
       "missing": "Aucun système solaire ne porte cet ID.",
       "incomplete": "{count} entrées n’ont pas pu être chargées, des objets peuvent manquer.",
       "loading": "Chargement des corps célestes…",
+      "loadingModels": "Chargement des modèles…",
       "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
       "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
       "notShown": "Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",
@@ -460,7 +461,7 @@
       "noInfo": "Aucune statistique pour ce système.",
       "moons": "Lunes de {name} ({count})",
       "lineColors": "Lignes aux couleurs de la carte stellaire",
-      "otherSystems": "Autres systèmes à l’arrière-plan",
+      "otherSystems": "Autres systèmes à l’arrière-plan (3D uniquement)",
       "quality": {
         "title": "Qualité",
         "low": "Basse",
@@ -690,7 +691,7 @@
       "label": "Vue",
       "selected": "Centrer sur la sélection et réinitialiser la vue",
       "here": "Centrer sur le système du personnage",
-      "north": "Remettre le nord en haut",
+      "north": "Clic : nord en haut. Double-clic : vue du dessus (Maj+Entrée)",
       "busy": "Chargement…",
       "failed": "Échec du chargement. Réessayez plus tard."
     },
@@ -785,7 +786,7 @@
       "enter": "Continuez à zoomer pour entrer dans {name}",
       "leave": "Continuez à dézoomer pour revenir à la carte stellaire",
       "hintStar": "Au zoom maximal, marquez une pause, puis continuez à zoomer pour entrer dans le système au centre.",
-      "hintLocal": "Au zoom minimal, marquez une pause, puis continuez à dézoomer pour revenir à la carte stellaire. Les lignes partent de chaque portail stellaire vers sa destination : survolez-en une pour voir le nom, cliquez pour y aller. Sur écran tactile, touchez la ligne, puis le nom."
+      "hintLocal": "Au zoom minimal, marquez une pause, puis continuez à dézoomer pour revenir à la carte stellaire. Les lignes partent de chaque portail stellaire vers sa destination : survolez-en une pour voir le nom. Cliquez sur une ligne ou un système à l’arrière-plan pour le sélectionner, double-cliquez (tactile : touchez deux fois) pour y aller."
     }
   }
 }

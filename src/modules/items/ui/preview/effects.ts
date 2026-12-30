@@ -939,7 +939,7 @@ const TRAFFIC_VERTEX = /* glsl */ `
 uniform sampler2D tRoutes;
 uniform mat4 uPlace;
 uniform vec3 uTints[2];
-uniform float uSize, uSpeed, uSpread, uLeast, uTime;
+uniform float uSize, uSpeed, uSpread, uLeast, uLens, uTime;
 /** 偏移和第几条路线；大小、快慢和方向、颜色、起点 */
 attribute vec4 spot, seed;
 varying vec3 vTint;
@@ -955,7 +955,7 @@ void main() {
   vec3 to = texelFetch(tRoutes, ivec2((first + 1) % count, route), 0).xyz;
   vec4 view = viewMatrix * modelMatrix * uPlace * vec4(mix(from, to, fract(at)) + spot.xyz * uSpread, 1.0);
   // 远处不小于视角的这个比例，免得空间站的灯流看不见
-  float side = max(seed.x * uSize * length(uPlace[0].xyz), uLeast * length(view.xyz));
+  float side = max(seed.x * uSize * length(uPlace[0].xyz), uLeast * uLens * length(view.xyz));
   view.xy += position.xy * 0.5 * side;
   gl_Position = projectionMatrix * view;
   // 两头渐隐，点从末端回到起点时看不到它飞过去
@@ -1004,6 +1004,8 @@ class Traffic {
       uSpeed: { value: item.speed },
       uSpread: { value: item.spread },
       uLeast: { value: item.least },
+      /** 镜头退远、视角收窄时乘上收窄的倍数，光点在画面上才一样大 */
+      uLens: { value: 1 },
       uTime: time,
     };
     this.mesh = new Mesh(

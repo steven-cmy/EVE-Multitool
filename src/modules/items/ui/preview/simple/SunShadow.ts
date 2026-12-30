@@ -35,6 +35,20 @@ export class SunShadow {
   /** 现在记的是哪个模型、太阳在哪边 */
   private drawn: { geometry?: BufferGeometry; key?: string } = {};
 
+  /** 先编译好；`compile` 要在影子的画布上做 */
+  warm(renderer: WebGLRenderer, mesh: Mesh): { object: Mesh; within: (run: () => void) => void } {
+    const object = mesh.clone();
+    object.material = this.solid;
+    return {
+      object,
+      within: (run) => {
+        renderer.setRenderTarget(this.target);
+        run();
+        renderer.setRenderTarget(null);
+      },
+    };
+  }
+
   /** `moves`：有部件在转，每次都要重画 */
   cast(renderer: WebGLRenderer, mesh: Mesh, sun: SunUniform, moves: boolean): void {
     const { geometry } = mesh;

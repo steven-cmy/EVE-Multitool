@@ -34,10 +34,6 @@ export const hasMapPack = async (): Promise<boolean> => {
   return !!(await loadMapPack());
 };
 
-/** 模型文件的下载进度，放在画面角落；没有在下载时不显示 */
-export const ModelDownloads: Component = defineAsyncComponent(
-  () => import('./ui/preview/DownloadCorner.vue'),
-);
 /** 物品的 3D 预览在物品页的哪个标签；没有预览时是 undefined */
 export const previewTabOf = async (typeID: number) =>
   (await import('./ui/preview/previewTab')).previewTabOf(typeID);
