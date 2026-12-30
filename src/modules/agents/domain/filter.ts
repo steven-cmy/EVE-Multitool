@@ -32,6 +32,8 @@ export interface AgentFilter {
   corp?: number;
   station?: number;
   system?: number;
+  /** 太空里的一处信标 */
+  site?: number;
   /** 从哪个星系算跳数 */
   from?: number;
   view: AgentView;
@@ -40,7 +42,7 @@ export interface AgentFilter {
 type Query = Record<string, unknown>;
 
 const FLAGS = ['locator', 'open', 'space', 'all'] as const;
-const IDS = ['faction', 'corp', 'station', 'system', 'from'] as const;
+const IDS = ['faction', 'corp', 'station', 'system', 'site', 'from'] as const;
 
 const several = <T extends string | number>(value: unknown, allowed: readonly T[]): T[] => {
   const wanted = new Set(String(value ?? '').split(','));
@@ -51,8 +53,17 @@ const oneID = (value: unknown): number | undefined => {
   return typeof value === 'string' && Number.isSafeInteger(id) && id > 0 ? id : undefined;
 };
 
-/** 网址参数 → 筛选条件；认不出的值忽略 */
-export const parseFilter = (query: Query, divisions: readonly number[]): AgentFilter => ({
+/** 数据还没到，不知道有哪些部门：先照网址留着 */
+const anyIDs = (value: unknown): number[] =>
+  String(value ?? '')
+    .split(',')
+    .flatMap((item) => oneID(item) ?? []);
+
+/**
+ * 网址参数 → 筛选条件；认不出的值忽略
+ * @param divisions 有哪些部门；数据还没到时不给
+ */
+export const parseFilter = (query: Query, divisions?: readonly number[]): AgentFilter => ({
   q: typeof query.q === 'string' ? query.q : '',
   locator: query.locator === '1',
   open: query.open === '1',
@@ -60,12 +71,13 @@ export const parseFilter = (query: Query, divisions: readonly number[]): AgentFi
   all: query.all === '1',
   kinds: several(query.kind, AGENT_KINDS),
   levels: several(query.level, LEVELS),
-  divisions: several(query.division, divisions),
+  divisions: divisions ? several(query.division, divisions) : anyIDs(query.division),
   securities: several(query.sec, SECURITIES),
   faction: oneID(query.faction),
   corp: oneID(query.corp),
   station: oneID(query.station),
   system: oneID(query.system),
+  site: oneID(query.site),
   from: oneID(query.from),
   view: VIEWS.find((view) => view === query.view) ?? 'agents',
 });
@@ -100,7 +112,7 @@ export function filterAgents(
   { text, securityOf, isOpen }: FilterContext,
 ): { rows: Agent[]; /** 满足条件但没有列出的活动和教程类 */ hidden: number } {
   const words = plain(filter.q).split(/\s+/).filter(Boolean);
-  const { kinds, levels, divisions, securities, faction, corp, station, system } = filter;
+  const { kinds, levels, divisions, securities, faction, corp, station, system, site } = filter;
   const matches = (agent: Agent): boolean => {
     const security = securities.length ? securityOf(agent.systemID) : undefined;
     return (
@@ -114,6 +126,7 @@ export function filterAgents(
       (!corp || agent.corporationID === corp) &&
       (!station || agent.stationID === station) &&
       (!system || agent.systemID === system) &&
+      (!site || agent.site?.id === site) &&
       words.every((word) => text.get(agent.id)?.includes(word)) &&
       (!filter.open || isOpen(agent) === true)
     );
@@ -180,7 +193,7 @@ export function groupAgents(
 /** 点合并后的数量：改成逐个列出这一处的，其他条件不变 */
 export const openGroup = ({ systemID, stationID, site }: AgentGroup): Partial<AgentFilter> => ({
   view: 'agents',
-  ...(stationID ? { station: stationID } : { system: systemID, ...(site ? { space: true } : {}) }),
+  ...(stationID ? { station: stationID } : site ? { site: site.id } : { system: systemID }),
 });
 
 /** 按一个值排序，没有值的不管升序降序都排最后；一样的保持原来的顺序 */

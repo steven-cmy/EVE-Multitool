@@ -54,6 +54,13 @@ describe('网址参数', () => {
   });
 });
 
+it('数据还没到时，网址里的部门先留着', () => {
+  expect(filterQuery(parseFilter({ division: '18,x,24', level: '4' }))).toEqual({
+    division: '18,24',
+    level: '4',
+  });
+});
+
 describe('筛选', () => {
   it('活动和教程类默认不列，写出有几个；all 或点名种类时列出', () => {
     expect(find({})).toEqual({ ids: [1, 2, 3, 4, 6, 7, 9], hidden: 3 });
@@ -115,7 +122,9 @@ describe('合并', () => {
   it('点数量后只剩这一处', () => {
     const [station, , site] = groupAgents(agents, 'stations');
     expect(openGroup(station!)).toEqual({ view: 'agents', station: 60000001 });
-    expect(openGroup(site!)).toEqual({ view: 'agents', system: 30000145, space: true });
+    expect(openGroup(site!)).toEqual({ view: 'agents', site: 500 });
+    // 同一个星系里还有别的信标，不能混进来
+    expect(find({ all: '1', site: '500' }).ids).toHaveLength(site!.count);
     expect(openGroup(groupAgents(agents, 'systems')[0]!)).toEqual({
       view: 'agents',
       system: 30000142,

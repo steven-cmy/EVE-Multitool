@@ -129,6 +129,14 @@
       <n-tag v-if="filter.system" size="small" closable @close="update({ system: undefined })">{{
         systemName(filter.system)
       }}</n-tag>
+      <n-tag
+        v-if="filter.site"
+        size="small"
+        closable
+        data-test="site"
+        @close="update({ site: undefined })"
+        >{{ chosenSite ? siteName(chosenSite) : filter.site }}</n-tag
+      >
       <n-button v-if="Object.keys(filterQuery(filter)).length" size="tiny" @click="reset">{{
         $t('agents.filter.reset')
       }}</n-button>
@@ -220,13 +228,15 @@ const route = useRoute();
 const router = useRouter();
 const { data, error, load, lang } = useAgents();
 const access = useAgentAccess();
-const { kindName } = useAgentText();
+const { kindName, siteName } = useAgentText();
 const { systemName, securityOf } = useSystems();
 const { ensure } = useAuth();
 const { sending, message, send } = useSendWaypoints();
 
 /** 筛选条件只存在网址里，方便分享和后退 */
-const filter = computed(() => parseFilter(route.query, [...(data.value?.divisions.keys() ?? [])]));
+const filter = computed(() =>
+  parseFilter(route.query, data.value && [...data.value.divisions.keys()]),
+);
 const update = (patch: Partial<AgentFilter>) =>
   void router.replace({ query: filterQuery({ ...filter.value, ...patch }) });
 const reset = () => void router.replace({ query: {} });
@@ -262,7 +272,13 @@ const retry = () => {
 const text = useSearchText(
   () => data.value,
   () => lang.value,
+  () => !!filter.value.q.trim(),
 );
+/** 只看一处信标时，标签上写它的名字 */
+const chosenSite = computed(() => {
+  const { site } = filter.value;
+  return site ? data.value?.agents.find((agent) => agent.site?.id === site)?.site : undefined;
+});
 const found = computed(() =>
   filterAgents(data.value?.agents ?? [], filter.value, {
     // 没有搜索的字时不用拼

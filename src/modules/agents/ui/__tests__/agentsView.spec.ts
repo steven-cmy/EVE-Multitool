@@ -89,8 +89,9 @@ it('点合并后的数量改成逐个列出这一处，其他条件不变', asyn
   expect(groups.map(({ key }) => key)).toEqual(['60000001', 'site-500', 'site-501']);
   table.vm.$emit('open', groups[1]);
   await flushPromises();
-  expect(router.currentRoute.value.query).toEqual({ corp: '100', space: '1', system: '30000145' });
-  expect(ids(wrapper.getComponent(AgentTable).props('rows'))).toEqual([7, 9]);
+  expect(router.currentRoute.value.query).toEqual({ corp: '100', site: '500' });
+  expect(ids(wrapper.getComponent(AgentTable).props('rows'))).toEqual([7]);
+  expect(wrapper.get('[data-test="site"]').text()).toContain('Rusty Ridge Mine');
 });
 
 it('选了势力后，不属于它的军团去掉', async () => {

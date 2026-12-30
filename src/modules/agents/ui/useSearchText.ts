@@ -10,7 +10,12 @@ import { useSystems } from './useSystems';
  * 每个代理人可以搜到的文字：名字、军团、空间站或信标、星系、科研领域，当前语言和英文都有。
  * 数据到齐后算一次，之后每次输入直接用。
  */
-export function useSearchText(data: () => AgentData | undefined, lang: () => string) {
+export function useSearchText(
+  data: () => AgentData | undefined,
+  lang: () => string,
+  /** 有没有在搜；没有时不下载英文名 */
+  searching: () => boolean,
+) {
   const { systemName } = useSystems();
   const english = shallowRef<ReadonlyMap<number, string>>(new Map());
   // 读不到时只是不能用英文名搜
@@ -18,9 +23,9 @@ export function useSearchText(data: () => AgentData | undefined, lang: () => str
     english.value = await loadEnglishNames().catch(() => new Map<number, string>());
   };
   watch(
-    lang,
-    (value) => {
-      if (value !== 'en' && !english.value.size) void loadEnglish();
+    [lang, searching],
+    ([value, on]) => {
+      if (on && value !== 'en' && !english.value.size) void loadEnglish();
     },
     { immediate: true },
   );
