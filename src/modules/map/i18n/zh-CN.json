@@ -460,6 +460,7 @@
       "noInfo": "这个星系没有统计信息。",
       "moons": "{name} 的卫星（{count}）",
       "lineColors": "连线使用星图颜色",
+      "otherSystems": "背景里的其他星系",
       "quality": {
         "title": "画质",
         "low": "低",

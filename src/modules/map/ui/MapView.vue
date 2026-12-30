@@ -181,6 +181,7 @@
           v-model:labels="bodyLabels"
           v-model:agent-notes="agentNotes"
           v-model:line-colors="lineColors"
+          v-model:other-systems="otherSystems"
           :quality="packed ? mapQuality : undefined"
           @update:quality="(next) => next && (mapQuality = next)"
           :still="lessMotion"
@@ -523,6 +524,7 @@ import {
   shareText,
   type SharedFailure,
 } from '../domain/shareRoute';
+import { skyStars } from '../domain/sky';
 import { nodeAt, nodesOf } from '../domain/navigation';
 import { BRIDGE_COLOR, BRIDGE_RANGE, type Link } from '../domain/bridges';
 import type { HopKind, RouteLine } from '../domain/gateLines';
@@ -550,6 +552,7 @@ import type { ClickKeys } from '@/shared/orbit/pointer';
 import { gateBoards } from '../domain/gateBoards';
 import { gateView } from './gateView';
 import { lineColors } from './lineColors';
+import { otherSystems } from './otherSystems';
 import { mapQuality } from './mapQuality';
 import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
@@ -2108,6 +2111,14 @@ watch(lang, load);
 watch([lang, uiLang], fetchLandmarks);
 
 // ---------- 进出和地址 ----------
+/** 系内地图背景里的星系：固定按安全等级上色，不用等别的数据 */
+const skyOf = computed(() =>
+  skyStars(systems.value.values(), ({ security, regionID }) => ({
+    security: displaySecurity(security).toFixed(1),
+    color: mapSecurityColor(security),
+    region: universe.value?.regions.get(regionID) ?? '',
+  })),
+);
 const local = useLocalMap({
   inside,
   mode,
@@ -2151,6 +2162,7 @@ const local = useLocalMap({
     const here = systems.value.get(system.solarSystemID);
     return here ? gateBoards(here, bodies, systems.value, SOURCES) : new Map();
   },
+  sky: () => (otherSystems.value ? skyOf.value : []),
   onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : enter(id)),
   onLinkMenu: openMenu,
 });

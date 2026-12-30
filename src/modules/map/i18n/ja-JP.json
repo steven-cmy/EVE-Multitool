@@ -460,6 +460,7 @@
       "noInfo": "この星系の統計はありません。",
       "moons": "{name}の衛星（{count}）",
       "lineColors": "接続線に星図の色を使う",
+      "otherSystems": "背景に他の星系を表示",
       "quality": {
         "title": "画質",
         "low": "低",
