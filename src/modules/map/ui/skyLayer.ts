@@ -22,6 +22,7 @@ export class SkyLayer {
   painted = 0;
 
   setStars(stars: readonly SkyStar[]) {
+    if (stars === this.stars) return;
     this.stars = stars;
     this.places = new Float32Array(stars.length * 3);
     this.drawn = '';

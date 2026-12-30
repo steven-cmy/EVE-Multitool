@@ -47,6 +47,7 @@ import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
 import {
+  flatOnWay,
   journeyMs,
   planSlide,
   skyOnWay,
@@ -118,6 +119,8 @@ interface Journey {
   slide: Slide;
   from: Vec3;
   to: Vec3;
+  /** 同一段路在星图平面布局上的两头 */
+  flat: readonly [Spot, Spot];
   start: number;
   ms: number;
   /** 出发时的画面，没有背景；`soft`：后面两边是虚的，滑开时不露出画面的边 */
@@ -666,8 +669,10 @@ export class SystemMap {
     if (!to || !from || this.cross || this.paused || this.motion?.matches) return undefined;
     const before = this.journey;
     const now = performance.now();
-    const at = before ? this.passing(before, now).at : from.at;
-    const slide = this.slideTo(from, to, before);
+    // 途中改去别处：从现在经过的地方算起
+    const { at, flat } = before ? this.passing(before, now) : from;
+    const slide = this.slideTo({ at, flat }, to, before) ?? this.slideTo(from, to, before);
+    if (!slide) return undefined;
     this.closeStack();
     const full = this.keepPicture();
     const ghost = { full, soft: this.softened(full, slide.out) };
@@ -680,7 +685,7 @@ export class SystemMap {
       const ms = journeyMs(distance(at, to.at));
       const { color } = to;
       this.journey = {
-        ...{ slide, from: at, to: to.at, start: now, ms },
+        ...{ slide, from: at, to: to.at, flat: [flat, to.flat], start: now, ms },
         ...{ ghost, color, done },
       };
       swap();
@@ -697,8 +702,12 @@ export class SystemMap {
     return { yaw, pitch, flat };
   }
 
-  /** 朝目标的真实方向滑：3D 是它在背景里的方向，2D 是星图平面布局里的方向 */
-  private slideTo(from: SkyStar, to: SkyStar, before: Journey | undefined): Slide {
+  /** 朝目标的真实方向滑：3D 是它在背景里的方向，2D 是星图平面布局里的方向。同一处没有方向 */
+  private slideTo(
+    from: Pick<SkyStar, 'at' | 'flat'>,
+    to: SkyStar,
+    before: Journey | undefined,
+  ): Slide | undefined {
     const flat: Spot = [to.flat[0] - from.flat[0], from.flat[1] - to.flat[1]];
     if (this.camera.flat) return planSlide(flat, this.view);
     const { right, up } = cameraAxes(this.camera);
@@ -745,8 +754,9 @@ export class SystemMap {
     return soft;
   }
 
-  private passing({ from, to, start, ms }: Journey, now: number) {
-    return skyOnWay(from, to, (now - start) / ms);
+  private passing({ from, to, flat, start, ms }: Journey, now: number) {
+    const t = (now - start) / ms;
+    return { ...skyOnWay(from, to, t), flat: flatOnWay(...flat, t) };
   }
 
   /** 到了就结束；没到，这一帧挪到哪里 */
