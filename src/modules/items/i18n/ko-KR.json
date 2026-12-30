@@ -96,7 +96,7 @@
       "process": "프로세스",
       "pi": "행성 산업",
       "mine": "채굴",
-      "lpOffers": "LP 교환",
+      "sources": "획득처",
       "preview": "미리 보기"
     },
     "preview": {
@@ -233,6 +233,20 @@
       }
     },
     "retry": "다시 시도",
+    "sources": {
+      "npc": "NPC 판매",
+      "lp": "LP 교환",
+      "mission": "미션 보상",
+      "empty": "확인된 획득처가 없습니다.",
+      "stations": "정거장 {count}",
+      "level": "레벨 {level}",
+      "site": "사이트: {faction}",
+      "arc": "에픽 아크: {name}",
+      "bonus": "보너스 보상",
+      "bonusWithin": "보너스 보상: {time} 이내 완료",
+      "missionNote": "게임 데이터에 보상 아이템이 적힌 미션만 표시합니다.",
+      "missionBlueprint": "미션 보상이 원본인지 복사본인지는 게임 데이터에 나와 있지 않습니다."
+    },
     "lp": {
       "empty": "교환 가능한 상품이 없습니다.",
       "updated": "데이터 날짜: {date}",

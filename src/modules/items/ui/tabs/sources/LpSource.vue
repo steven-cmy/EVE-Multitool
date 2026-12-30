@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import TabError from './TabError.vue';
+import TabError from '../TabError.vue';
+import BlueprintTag from '../BlueprintTag.vue';
 import { getLpOffers } from '@/core/backend/loyalty';
 import { resolveEntityNames } from '@/core/esi/entityNames';
 import { getImageUrl } from '@/core/images';
@@ -14,8 +15,8 @@ import TypeLabel from '@/shared/type/TypeLabel.vue';
 import { useTypeNames } from '@/shared/type/useTypeNames';
 import { mergeLpOffers, type LpRow } from '@/modules/items/domain/lpOffers';
 
-/** LP 兑换：能在哪些 NPC 军团的忠诚点商店换到本物品 */
-const props = defineProps<{ type: SdeType }>();
+/** LP 兑换：能在哪些 NPC 军团的忠诚点商店换到本物品。换到的蓝图都是拷贝 */
+const props = defineProps<{ type: SdeType; blueprint: boolean }>();
 
 const { locale } = useI18n();
 const language = useLanguageStore();
@@ -89,7 +90,10 @@ const logo = (id: number) => getImageUrl({ category: 'corporations', id, size: 6
                 </li>
               </ul>
             </td>
-            <td class="lp-number num">{{ number(row.quantity) }}</td>
+            <td class="lp-number num">
+              <BlueprintTag v-if="blueprint" copy />
+              {{ number(row.quantity) }}
+            </td>
             <td class="lp-number num">{{ number(row.lpCost) }}</td>
             <td class="lp-number num">{{ number(row.iskCost) }}</td>
             <td v-if="showAk" class="lp-number num">{{ number(row.akCost) }}</td>

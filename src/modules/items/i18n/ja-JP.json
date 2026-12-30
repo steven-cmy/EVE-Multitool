@@ -96,7 +96,7 @@
       "process": "プロセス",
       "pi": "惑星開発",
       "mine": "採掘",
-      "lpOffers": "LP交換",
+      "sources": "入手先",
       "preview": "プレビュー"
     },
     "preview": {
@@ -233,6 +233,20 @@
       }
     },
     "retry": "再試行",
+    "sources": {
+      "npc": "NPCの販売",
+      "lp": "LP交換",
+      "mission": "ミッション報酬",
+      "empty": "入手先は見つかりませんでした。",
+      "stations": "ステーション {count}",
+      "level": "レベル {level}",
+      "site": "サイト：{faction}",
+      "arc": "エピックアーク：{name}",
+      "bonus": "ボーナス報酬",
+      "bonusWithin": "ボーナス報酬：{time}以内に完了",
+      "missionNote": "報酬のアイテムがゲームデータに記載されているミッションのみ表示しています。",
+      "missionBlueprint": "ミッションで得られるのがオリジナルかコピーかは、ゲームデータに記載されていません。"
+    },
     "lp": {
       "empty": "交換できるオファーはありません。",
       "updated": "データ日付：{date}",

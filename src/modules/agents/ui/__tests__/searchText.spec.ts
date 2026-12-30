@@ -4,7 +4,7 @@ import { useSearchText } from '../useSearchText';
 
 const loadEnglishNames = vi.hoisted(() => vi.fn(async () => new Map<number, string>()));
 vi.mock('../../domain/load', () => ({ loadEnglishNames }));
-vi.mock('../useSystems', () => ({ useSystems: () => ({ systemName: () => '' }) }));
+vi.mock('@/shared/location/useSystems', () => ({ useSystems: () => ({ systemName: () => '' }) }));
 
 it('开始搜索才下载英文名，界面是英文时不下载', async () => {
   const lang = ref('zh');

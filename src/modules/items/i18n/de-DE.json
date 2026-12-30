@@ -96,7 +96,7 @@
       "process": "Prozess",
       "pi": "Planetar",
       "mine": "Bergbau",
-      "lpOffers": "LP-Laden",
+      "sources": "Bezugsquellen",
       "preview": "Vorschau"
     },
     "preview": {
@@ -233,6 +233,20 @@
       }
     },
     "retry": "Erneut versuchen",
+    "sources": {
+      "npc": "Von NPCs verkauft",
+      "lp": "LP-Laden",
+      "mission": "Missionsbelohnungen",
+      "empty": "Keine Quellen bekannt.",
+      "stations": "Stationen: {count}",
+      "level": "Stufe {level}",
+      "site": "Ort: {faction}",
+      "arc": "Epische Mission: {name}",
+      "bonus": "Bonusbelohnung",
+      "bonusWithin": "Bonusbelohnung bei Abschluss innerhalb von: {time}",
+      "missionNote": "Aufgeführt sind nur Missionen, deren Belohnung in den Spieldaten angegeben ist.",
+      "missionBlueprint": "Ob Missionen ein Original oder eine Kopie geben, steht nicht in den Spieldaten."
+    },
     "lp": {
       "empty": "Keine Angebote im LP-Laden.",
       "updated": "Stand: {date}",

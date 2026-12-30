@@ -1,4 +1,4 @@
-import type { MarketOrder } from '@/core/capabilities/prices/stats';
+import type { MarketOrder } from './stats';
 
 /** 玩家挂单可选的最长有效期（天） */
 const MAX_PLAYER_DURATION = 90;

@@ -1,4 +1,6 @@
 type Names = Partial<Record<string, string>>;
+/** 去掉 SDE 名称里的内部标注，和英文相同的语言不留 */
+export function cleanName(name: Names): Names;
 export const SHARDS: number;
 export const ROOM_FILES: string[];
 export const EMPTY_LIST: Record<string, never[]>;

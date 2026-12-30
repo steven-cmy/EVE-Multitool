@@ -96,7 +96,7 @@
       "process": "Processus",
       "pi": "Planétaire",
       "mine": "Minage",
-      "lpOffers": "Boutique LP",
+      "sources": "Sources",
       "preview": "Aperçu"
     },
     "preview": {
@@ -233,6 +233,20 @@
       }
     },
     "retry": "Réessayer",
+    "sources": {
+      "npc": "Vendu par des PNJ",
+      "lp": "Boutique LP",
+      "mission": "Récompenses de mission",
+      "empty": "Aucune source connue.",
+      "stations": "Stations : {count}",
+      "level": "Niveau {level}",
+      "site": "Site : {faction}",
+      "arc": "Arc épique : {name}",
+      "bonus": "Récompense bonus",
+      "bonusWithin": "Récompense bonus si terminé en {time}",
+      "missionNote": "Seules les missions dont la récompense figure dans les données du jeu sont listées.",
+      "missionBlueprint": "Les données du jeu n'indiquent pas si les missions donnent un original ou une copie."
+    },
     "lp": {
       "empty": "Aucune offre en LP.",
       "updated": "Données du {date}",

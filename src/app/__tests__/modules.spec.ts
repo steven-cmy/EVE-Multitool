@@ -61,7 +61,7 @@ describe('模块清单', () => {
       'usedWith',
       'refinesInto',
       'refinedFrom',
-      'lpOffers',
+      'sources',
       'industry',
       'process',
       'pi',

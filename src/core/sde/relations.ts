@@ -34,6 +34,10 @@ export interface TypeFlags {
   refinedFrom?: number[];
   /** 能精炼出东西的物品；旧索引没有 */
   refinesInto?: number[];
+  /** 在 NPC 军团买卖清单里的物品，NPC 卖单只会出现在这些物品上；旧索引没有 */
+  npcTraded?: number[];
+  /** 有任务拿它当奖励的物品；旧索引没有 */
+  missionReward?: number[];
 }
 
 /**
@@ -80,41 +84,32 @@ export const loadTypeRelations = loadJson<TypeRelations>('type-relations.json');
 
 export const loadTypeFlags = loadJson<TypeFlags>('type-flags.json');
 
-let flagSets: Promise<
-  Record<'manufacturing' | 'reaction' | 'usedBy' | 'usedWith' | 'refinedFrom' | 'refinesInto', Set<number>>
-> | null = null;
+const TAB_FLAGS = [
+  'manufacturing',
+  'reaction',
+  'usedBy',
+  'usedWith',
+  'refinedFrom',
+  'refinesInto',
+  'npcTraded',
+  'missionReward',
+] as const;
+type TabFlag = (typeof TAB_FLAGS)[number];
+const eachFlag = <T>(value: (flag: TabFlag) => T) =>
+  Object.fromEntries(TAB_FLAGS.map((flag) => [flag, value(flag)])) as Record<TabFlag, T>;
+
+let flagSets: Promise<Record<TabFlag, Set<number>>> | null = null;
 
 /** 这个物品有哪些标签有内容；文件读不到时抛错（调用方决定怎么降级） */
-export async function getTypeTabFlags(typeID: number): Promise<{
-  manufacturing: boolean;
-  reaction: boolean;
-  usedBy: boolean;
-  usedWith: boolean;
-  refinedFrom: boolean;
-  refinesInto: boolean;
-}> {
+export async function getTypeTabFlags(typeID: number): Promise<Record<TabFlag, boolean>> {
   if (!flagSets) {
     flagSets = loadTypeFlags()
-      .then((data) => ({
-        manufacturing: new Set(data.manufacturing),
-        reaction: new Set(data.reaction),
-        usedBy: new Set(data.usedBy),
-        usedWith: new Set(data.usedWith),
-        refinedFrom: new Set(data.refinedFrom ?? []),
-        refinesInto: new Set(data.refinesInto ?? []),
-      }))
+      .then((data) => eachFlag((flag) => new Set(data[flag] ?? [])))
       .catch((error) => {
         flagSets = null;
         throw error;
       });
   }
   const sets = await flagSets;
-  return {
-    manufacturing: sets.manufacturing.has(typeID),
-    reaction: sets.reaction.has(typeID),
-    usedBy: sets.usedBy.has(typeID),
-    usedWith: sets.usedWith.has(typeID),
-    refinedFrom: sets.refinedFrom.has(typeID),
-    refinesInto: sets.refinesInto.has(typeID),
-  };
+  return eachFlag((flag) => sets[flag].has(typeID));
 }

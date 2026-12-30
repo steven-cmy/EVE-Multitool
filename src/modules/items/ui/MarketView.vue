@@ -162,6 +162,7 @@ import { getSystemRow, systemRowName, type SdeSystemSearchRow } from '@/core/ind
 import BrowserList from '@/modules/items/ui/browse/BrowserList.vue';
 import MarketGroupItem, { type GroupEntry } from '@/modules/items/ui/market/MarketGroupItem.vue';
 import TypeAttributes from '@/modules/items/ui/TypeAttributes.vue';
+import { currentTabKey } from '@/core/modules/typeTabs';
 import { useTypeTabs } from '@/modules/items/ui/tabs/useTypeTabs';
 import { BLUEPRINT_KIND, useBlueprintView } from '@/modules/items/ui/useBlueprintKinds';
 import { BLUEPRINT_ICON } from '@/shared/type/blueprintIcon';
@@ -244,7 +245,8 @@ const selectedId = computed(() => {
 });
 
 /** 地址里指定的标签：对比 / 市场等；没指定时为空。nonce 让同一个物品再点按钮也能重新定位 */
-const queryTab = () => (typeof route.query.tab === 'string' ? route.query.tab : undefined);
+const queryTab = () =>
+  typeof route.query.tab === 'string' ? currentTabKey(route.query.tab) : undefined;
 const detailTab = ref(queryTab());
 /** 详情里先打开哪个标签：指定的 → 这类物品的主要标签（例如虫洞）→ 描述 */
 const initialTab = computed(

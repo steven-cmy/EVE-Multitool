@@ -5,7 +5,7 @@ import { useLanguageStore } from '@/core/settings/LanguageStore';
 
 const rows = shallowRef<ReadonlyMap<number, SdeSystemSearchRow>>(new Map());
 
-/** 星系的名字和安全等级；读不到时名字先写编号 */
+/** 星系的名字、安全等级和所在星域；读不到时名字先写编号 */
 export function useSystems() {
   const language = useLanguageStore();
   const lang = computed(() => language.getNameLang());
@@ -19,5 +19,6 @@ export function useSystems() {
     return row ? systemRowName(row, inLang) : String(id);
   };
   const securityOf = (id: number): number | undefined => rows.value.get(id)?.[4];
-  return { systemName, securityOf };
+  const regionOf = (id: number): number | undefined => rows.value.get(id)?.[3];
+  return { systemName, securityOf, regionOf };
 }
