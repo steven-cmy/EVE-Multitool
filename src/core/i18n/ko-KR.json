@@ -390,5 +390,29 @@
     "back": "완료하면 이 페이지로 돌아옵니다.",
     "backKeep": "기존 권한은 유지되며 완료하면 이 페이지로 돌아옵니다.",
     "close": "닫기"
+  },
+  "quality": {
+    "title": "화질",
+    "low": "낮음",
+    "medium": "중간",
+    "high": "높음",
+    "custom": "사용자 지정",
+    "items": "항목별 조정",
+    "detail": "모델",
+    "detailMid": "중간",
+    "detailHigh": "정밀",
+    "textures": "텍스처",
+    "small": "작게",
+    "middle": "중간",
+    "large": "크게",
+    "lights": "조명",
+    "particles": "빔과 함선 통행",
+    "motion": "애니메이션",
+    "boards": "안내판과 포스터",
+    "extras": "블룸과 안개",
+    "slow": "이 기기에서 그리기가 느려 화질을 '{preset}'으로 바꿨습니다. 직접 고르면 다시 자동으로 바뀌지 않습니다.",
+    "sharpness": "선명도",
+    "allParticles": "입자와 광선",
+    "bloom": "블룸"
   }
 }

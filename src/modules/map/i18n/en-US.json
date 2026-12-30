@@ -461,28 +461,7 @@
       "noInfo": "No statistics are available for this system.",
       "moons": "Moons of {name} ({count})",
       "lineColors": "Star map colours for gate lines",
-      "otherSystems": "Other systems in the background (3D only)",
-      "quality": {
-        "title": "Quality",
-        "low": "Low",
-        "medium": "Medium",
-        "high": "High",
-        "custom": "Custom",
-        "items": "Adjust each item",
-        "detail": "Models",
-        "detailMid": "Medium",
-        "detailHigh": "Fine",
-        "textures": "Textures",
-        "small": "Small",
-        "middle": "Medium",
-        "large": "Large",
-        "lights": "Lights",
-        "particles": "Beams and ship traffic",
-        "motion": "Animation",
-        "boards": "Info boards and posters",
-        "extras": "Bloom and haze",
-        "slow": "This device was drawing slowly, so quality was set to Low. Pick any level and it won't change by itself again."
-      }
+      "otherSystems": "Other systems in the background (3D only)"
     },
     "planets": {
       "title": "Planets",

@@ -19,7 +19,7 @@ import type { MapMenuItem } from './MapMenu.vue';
 import type { ClickKeys } from '@/shared/orbit/pointer';
 import { NO_GATES, type GateView } from './gateView';
 import type { GateBoards } from '../domain/gateBoards';
-import { mayLower, slowQuality } from '../domain/quality';
+import { mayLower, slowQuality } from '@/shared/quality/quality';
 import { agentNotes, tintedMarks } from './agentNotes';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
@@ -305,7 +305,8 @@ export function useLocalMap(options: {
     const boards = await options.boards(now);
     if (now.system === data.value?.system) map?.setBoards(boards);
   };
-  const putQuality = () => map?.setQuality(mapQuality.value.items, mayLower(mapQuality.value));
+  const putQuality = () =>
+    map?.setQuality(mapQuality.value.items, mayLower(mapQuality.value, 'medium'));
   watch(mapQuality, putQuality);
 
   // ---------- 空间站名字下面的代理人数量 ----------
@@ -360,7 +361,7 @@ export function useLocalMap(options: {
         onBoards: () => void putBoards(),
         onLoading: (progress) => (models.value = progress),
         onShow: (id, state) => (shows.value = new Map(shows.value).set(id, state)),
-        onSlow: () => (mapQuality.value = slowQuality()),
+        onSlow: () => (mapQuality.value = slowQuality('medium')),
       },
       colorOf,
     );

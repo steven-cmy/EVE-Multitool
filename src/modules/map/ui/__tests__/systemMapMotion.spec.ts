@@ -2,7 +2,7 @@
 /** 会动的模型：什么时候重画、什么时候停、画得慢时通知 */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ModelQuality } from '@/modules/items';
-import { PRESETS } from '../../domain/quality';
+import { PRESETS } from '@/shared/quality/quality';
 import type { SystemBody } from '../../domain/systemBodies';
 import { SystemMap } from '../systemMap';
 

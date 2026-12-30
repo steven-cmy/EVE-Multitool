@@ -128,7 +128,9 @@ it('2D 的镜头退得很远时，灯流的光点不跟着变大', () => {
     () => undefined,
     time,
   );
-  const { uLens, uLeast } = ((part.object.children[0] as Mesh).material as ShaderMaterial).uniforms;
+  const { uLens, uLeast } = (
+    (part.object.getObjectByProperty('isMesh', true) as Mesh).material as ShaderMaterial
+  ).uniforms;
   part.update({ ...frame, lens: 0.002 });
   expect([uLens!.value, uLeast!.value]).toEqual([0.002, 0.001]);
   part.update(frame);

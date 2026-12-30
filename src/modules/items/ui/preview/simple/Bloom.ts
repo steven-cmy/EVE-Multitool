@@ -5,6 +5,7 @@
 import {
   AddEquation,
   Camera,
+  Color,
   CustomBlending,
   FramebufferTexture,
   Group,
@@ -33,8 +34,16 @@ const LEVELS = [
   { shrink: 4, sigma: 9 },
   { shrink: 8, sigma: 24 },
 ] as const;
+/** 发光的东西单独画一遍时在第几层 */
+export const GLOW = 1;
+/** 单独画的那一遍最亮算到多少：再亮的光晕会盖住周围 */
+const BRIGHTEST = 6;
+/** 发光的东西单独画过一遍时，画面里别的亮处泛多少光 */
+const HULL_SHARE = 0.25;
 /** 高斯算到标准差的几倍 */
-const REACH = 2.5;
+const REACH = 2.7;
+/** 每一点都减掉最边上的那么多，算到头的地方才没有一条边 */
+const EDGE = Math.exp(-0.5 * REACH * REACH).toFixed(5);
 
 const VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -54,19 +63,33 @@ const pass = (fragmentShader: string, uniforms: Record<string, unknown>, more: o
     ...more,
   });
 
+const clearColor = new Color();
+
 export class Bloom {
   private readonly quad = new Mesh(new PlaneGeometry(2, 2));
   private readonly camera = new Camera();
   private readonly bright = pass(
     /* glsl */ `
 uniform sampler2D tMap;
+uniform sampler2D tGlow;
+uniform float uGlow;
+float mostOf(vec3 color) { return max(color.r, max(color.g, color.b)); }
 void main() {
   vec3 color = pow(texture2D(tMap, vUv).rgb, vec3(2.2));
-  float most = max(color.r, max(color.g, color.b));
-  float part = clamp((most - ${THRESHOLD}) / ${(1 - THRESHOLD).toFixed(3)}, 0.0, 1.0);
-  gl_FragColor = vec4(color * part, 1.0);
+  color *= clamp((mostOf(color) - ${THRESHOLD}) / ${(1 - THRESHOLD).toFixed(3)}, 0.0, 1.0);
+  if (uGlow > 0.0) {
+    // 发光的东西都在另一遍里，带着自己的颜色。剩下的多半是受光的浅色船体，泛光太多会把板缝洗没
+    color *= ${HULL_SHARE.toFixed(2)};
+    vec3 glow = texture2D(tGlow, vUv).rgb;
+    float most = mostOf(glow);
+    if (most > ${THRESHOLD}) {
+      glow *= min(most - ${THRESHOLD}, ${BRIGHTEST.toFixed(1)}) / most;
+      if (mostOf(glow) > mostOf(color)) color = glow;
+    }
+  }
+  gl_FragColor = vec4(color, 1.0);
 }`,
-    { tMap: null },
+    { tMap: null, tGlow: null, uGlow: 0 },
   );
   private readonly copy = pass(
     `uniform sampler2D tMap;\nvoid main() { gl_FragColor = texture2D(tMap, vUv); }`,
@@ -82,7 +105,7 @@ void main() {
   float total = 0.0;
   int reach = int(ceil(uSigma * ${REACH.toFixed(1)}));
   for (int i = -reach; i <= reach; i++) {
-    float weight = exp(-0.5 * float(i * i) / (uSigma * uSigma));
+    float weight = max(0.0, exp(-0.5 * float(i * i) / (uSigma * uSigma)) - ${EDGE});
     sum += texture2D(tMap, vUv + uStep * float(i)).rgb * weight;
     total += weight;
   }
@@ -113,6 +136,7 @@ void main() {
   );
   private size = '';
   private shot?: FramebufferTexture;
+  private glow?: WebGLRenderTarget;
   private targets: [WebGLRenderTarget, WebGLRenderTarget][] = [];
 
   constructor() {
@@ -138,10 +162,21 @@ void main() {
     ];
   }
 
-  /** 画布左下角这么大一块，按 CSS 像素；`setViewport`、`setScissor` 要先设成这一块 */
-  render(renderer: WebGLRenderer, width: number, height: number): void {
+  /**
+   * 画布左下角这么大一块，按 CSS 像素；`setViewport`、`setScissor` 要先设成这一块
+   * @param glow 把 `GLOW` 这一层再画一遍，不做色调映射，光晕才有灯自己的颜色
+   */
+  render(
+    renderer: WebGLRenderer,
+    width: number,
+    height: number,
+    glow?: { scene: Object3D; camera: Camera },
+  ): void {
     const ratio = renderer.getPixelRatio();
     this.resize(Math.floor(width * ratio), Math.floor(height * ratio));
+    if (glow) this.drawGlow(renderer, glow.scene, glow.camera);
+    this.bright.uniforms.uGlow!.value = glow ? 1 : 0;
+    this.bright.uniforms.tGlow!.value = glow ? this.glow!.texture : null;
     const shot = this.shot!;
     renderer.copyFramebufferToTexture(shot);
     const { bright, copy, blur, add } = this;
@@ -169,6 +204,22 @@ void main() {
     add.uniforms.tB!.value = b;
     add.uniforms.tC!.value = c;
     this.draw(renderer, add, null);
+  }
+
+  private drawGlow(renderer: WebGLRenderer, scene: Object3D, camera: Camera): void {
+    const [{ width, height }] = this.targets[0]!;
+    this.glow ??= new WebGLRenderTarget(width, height, { type: HalfFloatType });
+    const { mask } = camera.layers;
+    renderer.getClearColor(clearColor);
+    const alpha = renderer.getClearAlpha();
+    renderer.setRenderTarget(this.glow);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    camera.layers.set(GLOW);
+    renderer.render(scene, camera);
+    camera.layers.mask = mask;
+    renderer.setClearColor(clearColor, alpha);
+    renderer.setRenderTarget(null);
   }
 
   private draw(
@@ -202,6 +253,8 @@ void main() {
   private release(): void {
     this.shot?.dispose();
     this.shot = undefined;
+    this.glow?.dispose();
+    this.glow = undefined;
     for (const target of this.targets.flat()) target.dispose();
     this.targets = [];
     this.size = '';

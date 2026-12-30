@@ -1,6 +1,7 @@
 /** 预览用的模型：清单见 lists.ts，文件的下载见 source.ts，解码在 Worker 里 */
 import { modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
+import type { ModelQuality } from '@/shared/quality/quality';
 import type { Live, LiveInput } from '../../../../../scripts/model-preview/live.mjs';
 import type { ShowPlace } from '../../../../../scripts/model-preview/shows.mjs';
 import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
@@ -869,8 +870,23 @@ export const loadMesh = (key: string): Promise<ArrayBuffer> => {
 export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
   geometry ? `${geometry}#${mesh}` : '';
 
+/** 画质里的贴图大小各是多少；“大”用客户端里最大的 */
+const HULL_TEXTURE = { small: 512, medium: 1024, large: undefined } as const;
+
 const areaTextures = (areas: { textures: TexturePaths }[]): string[] =>
   areas.flatMap((part) => Object.values(part.textures));
+
+/** 每张贴图最多用多大的，不限的是 undefined。只管船体、涂装和贴花的；特效的本来就小 */
+export const textureLimit = (
+  { areas, decals, pattern }: Pick<ModelRecipe, 'areas' | 'decals' | 'pattern'>,
+  size: ModelQuality['textures'],
+): ((path: string) => number | undefined) => {
+  const hull = new Set([
+    ...areaTextures([...areas, ...decals]),
+    ...pattern.map(({ texture }) => texture),
+  ]);
+  return (path) => (hull.has(path) ? HULL_TEXTURE[size] : undefined);
+};
 
 /** 特效要用的贴图 */
 const effectTextures = (effects: EffectState): string[] => [
@@ -931,6 +947,8 @@ const loadTextures = async (
   paths: string[],
   required: string[] = [],
   signal?: AbortSignal,
+  /** 这一张最多用多大的，见 `loadTexture`；不限的是 undefined */
+  most: (path: string) => number | undefined = () => undefined,
 ): Promise<Map<string, DdsImage>> => {
   const loaded = await Promise.all(
     paths.map(async (path): Promise<[string, DdsImage] | undefined> => {
@@ -938,7 +956,7 @@ const loadTextures = async (
         console.error('[model preview] texture not in the client, drawing without it:', path);
         return undefined;
       }
-      return [path, await loadTexture(path, signal)];
+      return [path, await loadTexture(path, signal, most(path))];
     }),
   );
   return new Map(loaded.filter((entry) => entry !== undefined));
@@ -1012,7 +1030,12 @@ const loadShapes = async ({ meshes, dust }: EffectState): Promise<Map<string, Ar
     ),
   );
 
-export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Promise<ModelData> => {
+/** @param size 船体、涂装和贴花用多大的贴图 */
+export const loadModel = async (
+  target: ModelTarget,
+  signal?: AbortSignal,
+  size: ModelQuality['textures'] = 'large',
+): Promise<ModelData> => {
   const model = await sourceOf(target.ship);
   const [{ recipe, geometry }, { createLive }] = await Promise.all([
     decode('model', model, chosenOf(model, target)),
@@ -1026,6 +1049,7 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
     texturePaths(recipe, effects),
     requiredTextures(recipe),
     signal,
+    textureLimit(recipe, size),
   );
   const shapes = await loadShapes(effects);
   return { recipe, live, geometry, textures, shapes, traffic: await loadTraffic(effects, signal) };

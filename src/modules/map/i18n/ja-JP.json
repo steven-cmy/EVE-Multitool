@@ -461,28 +461,7 @@
       "noInfo": "この星系の統計はありません。",
       "moons": "{name}の衛星（{count}）",
       "lineColors": "接続線に星図の色を使う",
-      "otherSystems": "背景に他の星系を表示（3Dのみ）",
-      "quality": {
-        "title": "画質",
-        "low": "低",
-        "medium": "中",
-        "high": "高",
-        "custom": "カスタム",
-        "items": "項目ごとに調整",
-        "detail": "モデル",
-        "detailMid": "中",
-        "detailHigh": "高精細",
-        "textures": "テクスチャ",
-        "small": "小",
-        "middle": "中",
-        "large": "大",
-        "lights": "ライト",
-        "particles": "ビームと船の往来",
-        "motion": "アニメーション",
-        "boards": "案内板とポスター",
-        "extras": "ブルームと霞",
-        "slow": "この端末では描画が遅いため、画質を「低」にしました。どれかを選ぶと、以後は自動で変わりません。"
-      }
+      "otherSystems": "背景に他の星系を表示（3Dのみ）"
     },
     "planets": {
       "title": "惑星",

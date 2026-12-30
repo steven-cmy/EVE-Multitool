@@ -390,5 +390,29 @@
     "back": "Danach kehrst du zu dieser Seite zurück.",
     "backKeep": "Vorhandene Berechtigungen bleiben erhalten. Danach kehrst du zu dieser Seite zurück.",
     "close": "Schließen"
+  },
+  "quality": {
+    "title": "Qualität",
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "high": "Hoch",
+    "custom": "Benutzerdefiniert",
+    "items": "Einzeln anpassen",
+    "detail": "Modelle",
+    "detailMid": "Mittel",
+    "detailHigh": "Fein",
+    "textures": "Texturen",
+    "small": "Klein",
+    "middle": "Mittel",
+    "large": "Groß",
+    "lights": "Lichter",
+    "particles": "Strahlen und Schiffsverkehr",
+    "motion": "Animation",
+    "boards": "Infotafeln und Plakate",
+    "extras": "Lichtschein und Dunst",
+    "slow": "Die Darstellung war auf diesem Gerät langsam, daher wurde die Qualität auf „{preset}“ gesetzt. Nach einer eigenen Auswahl ändert sie sich nicht mehr von selbst.",
+    "sharpness": "Schärfe",
+    "allParticles": "Partikel und Strahlen",
+    "bloom": "Leuchten"
   }
 }

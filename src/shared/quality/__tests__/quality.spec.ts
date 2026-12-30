@@ -20,23 +20,35 @@ describe('画质', () => {
   it('没存过、读不出来、不认识的项目用“中”的值', () => {
     const fresh = { items: PRESETS.medium, chosen: false, slow: false };
     for (const text of [null, '', '{', 'null', '3', '{"items":[]}']) {
-      expect(readQuality(text)).toEqual(fresh);
+      expect(readQuality(text, 'medium')).toEqual(fresh);
     }
     const odd = { detail: 'ultra', textures: 'large', lights: 'yes', motion: false, other: 1 };
-    expect(readQuality(JSON.stringify({ items: odd, chosen: true }))).toEqual({
+    expect(readQuality(JSON.stringify({ items: odd, chosen: true }), 'medium')).toEqual({
       items: { ...PRESETS.medium, textures: 'large', motion: false },
       chosen: true,
       slow: false,
     });
-    const saved = slowQuality();
-    expect(readQuality(JSON.stringify(saved))).toEqual(saved);
+    const saved = slowQuality('medium');
+    expect(readQuality(JSON.stringify(saved), 'medium')).toEqual(saved);
   });
 
   it('只有没选过的“中”会自动降档', () => {
-    expect(mayLower(readQuality(null))).toBe(true);
-    expect(mayLower(chooseQuality(PRESETS.medium))).toBe(false);
-    expect(mayLower(slowQuality())).toBe(false);
-    expect(mayLower({ ...readQuality(null), items: PRESETS.high })).toBe(false);
+    expect(mayLower(readQuality(null, 'medium'), 'medium')).toBe(true);
+    expect(mayLower(chooseQuality(PRESETS.medium), 'medium')).toBe(false);
+    expect(mayLower(slowQuality('medium'), 'medium')).toBe(false);
+    expect(mayLower({ ...readQuality(null, 'medium'), items: PRESETS.high }, 'medium')).toBe(false);
+  });
+});
+
+describe('一开始是“高”的', () => {
+  it('没存过用“高”，画得慢降到“中”，只降一次', () => {
+    const fresh = readQuality(null, 'high');
+    expect(fresh.items).toEqual(PRESETS.high);
+    expect(mayLower(fresh, 'high')).toBe(true);
+    const lower = slowQuality('high');
+    expect(lower).toEqual({ items: PRESETS.medium, chosen: false, slow: true });
+    expect(mayLower(lower, 'high')).toBe(false);
+    expect(readQuality(JSON.stringify(lower), 'high')).toEqual(lower);
   });
 });
 

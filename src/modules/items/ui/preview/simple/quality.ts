@@ -1,17 +1,8 @@
 /** 地图上的模型在哪种画质、多大时用哪些文件（纯函数） */
+import type { ModelQuality } from '@/shared/quality/quality';
 import type { MapHull, MapLook } from '../../../../../../scripts/map-models/build.mjs';
 
-export interface ModelQuality {
-  detail: 'mid' | 'high';
-  textures: 'small' | 'medium' | 'large';
-  lights: boolean;
-  particles: boolean;
-  motion: boolean;
-  /** 信息牌和海报 */
-  boards: boolean;
-  /** 泛光、光雾和空间站光片 */
-  extras: boolean;
-}
+export type { ModelQuality };
 
 /** 最先下载的，几乎马上能看到 */
 export const FIRST_TEXTURE = 256;

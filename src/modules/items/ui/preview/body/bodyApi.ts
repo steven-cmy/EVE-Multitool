@@ -26,6 +26,8 @@ export interface BodyLayer {
 }
 
 export interface BodyRecipe {
+  /** 客户端里的外形文件 */
+  file: string;
   /** 画在天空里的，只能从固定的方向看 */
   skyBound: boolean;
   layers: BodyLayer[];

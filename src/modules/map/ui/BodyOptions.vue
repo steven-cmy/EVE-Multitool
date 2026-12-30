@@ -31,9 +31,9 @@
 
 <script setup lang="ts">
 import type { BodyKind } from '../domain/systemBodies';
-import type { SavedQuality } from '../domain/quality';
+import type { SavedQuality } from '@/shared/quality/quality';
 import HudPanel from '@/shared/hud/HudPanel.vue';
-import QualityOptions from './QualityOptions.vue';
+import QualityOptions from '@/shared/quality/QualityOptions.vue';
 
 /** 星系内地图画哪些实体、写不写名称和代理人数量、连线用什么颜色 */
 defineProps<{

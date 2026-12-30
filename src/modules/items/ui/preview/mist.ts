@@ -2,8 +2,16 @@
  * 只照亮船体的光雾（2026 冬季涂装的青白光）：离中心越近的船面越亮，船体外面的空处不亮。
  * 着色器没有公开；四个数的用途和船体配方里的光雾相同，按离中心的远近取亮度是对着机库截图定的。
  */
-import { Matrix4, Mesh, type BufferGeometry, ShaderMaterial, Vector3, Vector4 } from 'three';
-import { SCREEN } from './effects';
+import {
+  type BufferGeometry,
+  Matrix4,
+  Mesh,
+  OneMinusSrcAlphaFactor,
+  ShaderMaterial,
+  Vector3,
+  Vector4,
+} from 'three';
+import { ADD } from './effects';
 import type { EffectMesh } from './modelApi';
 
 type Haze = Extract<EffectMesh, { kind: 'haze' }>;
@@ -23,11 +31,12 @@ export class HullMist {
     const material = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      ...SCREEN,
+      ...ADD,
+      blendDst: OneMinusSrcAlphaFactor,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
-      defines: { HAZES: hazes.length, MOST: '0.4', RISE: '1.2', NEARER: '0.5' },
+      defines: { HAZES: hazes.length, MOST: '0.3', RISE: '1.2', NEARER: '0.5', KEEP: '0.6' },
       uniforms: {
         /** 场景里的位置 → 光雾自己的坐标，边缘离中心 0.5 */
         uInside: { value: hazes.map(() => new Matrix4()) },
@@ -64,11 +73,19 @@ void main() {
     light += uColor[i] * pow(1.0 - r * r, uShape[i].x) * (1.0 + uShape[i].z * core * core);
   }
   float level = max(light.r, max(light.g, light.b));
+  vec3 tint = pow(light / max(level, 1e-4), vec3(1.3, 0.6, 1.0));
+#ifndef TONE_MAPPING
+  // 做泛光的那一遍要原来的亮度
+  gl_FragColor = vec4(tint * level * 0.5, 0.0);
+  return;
+#endif
   if (level < 0.001) discard;
   // 不走色调映射：那会把亮处洗成白，底下的板缝也看不见。这条曲线只压亮度、留住颜色，最亮到 MOST；
   // 两个数量自机库截图里娜迦的板缝：船头最暗的缝是 (149, 191, 195)，往船尾退得慢
-  gl_FragColor = vec4(light * (MOST * (1.0 - exp(-RISE * level / MOST)) / level), 1.0);
+  gl_FragColor = vec4(tint * MOST * (1.0 - exp(-RISE * level / MOST)), 1.0);
   #include <colorspace_fragment>
+  // 浅色船体本来就亮，先压暗一点再加，才不会一片白
+  gl_FragColor.a = KEEP * gl_FragColor.g;
 }`,
     });
     this.mesh = solid(hull, material) as Mesh<BufferGeometry, ShaderMaterial>;
