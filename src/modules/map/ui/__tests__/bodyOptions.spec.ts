@@ -2,7 +2,7 @@
 import { mount } from '@vue/test-utils';
 import { NCheckbox, NRadioButton, NRadioGroup } from 'naive-ui';
 import { expect, it } from 'vitest';
-import { PRESETS, readQuality, type SavedQuality, slowQuality } from '../../domain/quality';
+import { PRESETS, readQuality, type SavedQuality, slowQuality } from '@/shared/quality/quality';
 import type { BodyKind } from '../../domain/systemBodies';
 import BodyOptions from '../BodyOptions.vue';
 
@@ -35,7 +35,7 @@ it('没有打包好的模型时不给画质', () => {
 });
 
 it('点一档七项一起换；改一项变成自定义', async () => {
-  const wrapper = open(readQuality(null));
+  const wrapper = open(readQuality(null, 'medium'));
   expect(pressed(wrapper)).toEqual(['false', 'true', 'false']);
   await wrapper.get('[data-test="quality-high"]').trigger('click');
   expect(wrapper.props('quality')).toEqual({ items: PRESETS.high, chosen: true, slow: false });
@@ -49,7 +49,7 @@ it('点一档七项一起换；改一项变成自定义', async () => {
 });
 
 it('自动降档后有说明，选过就没了', async () => {
-  const wrapper = open(slowQuality());
+  const wrapper = open(slowQuality('medium'));
   expect(wrapper.find('[data-test="quality-slow"]').exists()).toBe(true);
   await wrapper.get('[data-test="quality-low"]').trigger('click');
   expect(wrapper.props('quality')).toEqual({ items: PRESETS.low, chosen: true, slow: false });
@@ -57,7 +57,7 @@ it('自动降档后有说明，选过就没了', async () => {
 });
 
 it('减少动态效果时动画显示成关，不能点，也不改设置', async () => {
-  const wrapper = open(readQuality(null), true);
+  const wrapper = open(readQuality(null, 'medium'), true);
   const motion = wrapper.get('[data-test="quality-motion"]');
   expect(motion.attributes('aria-checked')).toBe('false');
   await motion.trigger('click');

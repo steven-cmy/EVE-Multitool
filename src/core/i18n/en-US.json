@@ -390,5 +390,29 @@
     "back": "You will return to this page afterwards.",
     "backKeep": "Existing permissions are kept, and you will return to this page afterwards.",
     "close": "Close"
+  },
+  "quality": {
+    "title": "Quality",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "custom": "Custom",
+    "items": "Adjust each item",
+    "detail": "Models",
+    "detailMid": "Medium",
+    "detailHigh": "Fine",
+    "textures": "Textures",
+    "small": "Small",
+    "middle": "Medium",
+    "large": "Large",
+    "lights": "Lights",
+    "particles": "Beams and ship traffic",
+    "motion": "Animation",
+    "boards": "Info boards and posters",
+    "extras": "Bloom and haze",
+    "slow": "This device was drawing slowly, so quality was set to {preset}. Pick any level and it won't change by itself again.",
+    "sharpness": "Sharpness",
+    "allParticles": "Particles and beams",
+    "bloom": "Bloom"
   }
 }

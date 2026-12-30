@@ -1,8 +1,8 @@
 <template>
   <fieldset data-test="quality">
     <legend>
-      {{ $t('map.local.quality.title') }}
-      <span v-if="!preset" data-test="quality-custom">· {{ $t('map.local.quality.custom') }}</span>
+      {{ $t('quality.title') }}
+      <span v-if="!preset" data-test="quality-custom">· {{ $t('quality.custom') }}</span>
     </legend>
     <div class="row">
       <button
@@ -14,16 +14,16 @@
         :data-test="`quality-${name}`"
         @click="quality = chooseQuality(PRESETS[name])"
       >
-        {{ $t(`map.local.quality.${name}`) }}
+        {{ $t(`quality.${name}`) }}
       </button>
     </div>
     <p v-if="quality.slow" class="muted" role="status" data-test="quality-slow">
-      {{ $t('map.local.quality.slow') }}
+      {{ $t('quality.slow', { preset: preset && $t(`quality.${preset}`) }) }}
     </p>
     <details>
-      <summary data-test="quality-items">{{ $t('map.local.quality.items') }}</summary>
+      <summary data-test="quality-items">{{ $t('quality.items') }}</summary>
       <div v-for="{ item, options } in groups" :key="item" class="choice">
-        <span :id="`quality-${item}`">{{ $t(`map.local.quality.${item}`) }}</span>
+        <span :id="`quality-${item}`">{{ $t(`quality.${names[item] ?? item}`) }}</span>
         <n-radio-group
           :value="quality.items[item]"
           size="small"
@@ -32,19 +32,19 @@
           @update:value="(value: string) => change(item, value)"
         >
           <n-radio-button v-for="[value, label] in options" :key="value" :value="value">{{
-            $t(`map.local.quality.${label}`)
+            $t(`quality.${label}`)
           }}</n-radio-button>
         </n-radio-group>
       </div>
       <div class="checks">
         <n-checkbox
-          v-for="item in SWITCHES"
+          v-for="item in switches"
           :key="item"
           :checked="quality.items[item] && !(item === 'motion' && still)"
           :disabled="item === 'motion' && still"
           :data-test="`quality-${item}`"
           @update:checked="(on: boolean) => change(item, on)"
-          >{{ $t(`map.local.quality.${item}`) }}</n-checkbox
+          >{{ $t(`quality.${names[item] ?? item}`) }}</n-checkbox
         >
       </div>
     </details>
@@ -53,26 +53,30 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { ModelQuality } from '@/modules/items';
 import {
   chooseQuality,
+  type ModelQuality,
   PRESET_NAMES,
   presetOf,
   PRESETS,
   type SavedQuality,
   SWITCHES,
-} from '../domain/quality';
+} from './quality';
 
 /** 模型的画质：三档，或者一项一项调 */
-defineProps<{
+const { without = [], names = {} } = defineProps<{
   /** 系统设了减少动态效果 */
   still?: boolean;
+  /** 这里用不上的几项，不给调 */
+  without?: readonly (keyof ModelQuality)[];
+  /** 换个说法的几项，写的是文案的名字 */
+  names?: Partial<Record<keyof ModelQuality, string>>;
 }>();
 const quality = defineModel<SavedQuality>({ required: true });
 const preset = computed(() => presetOf(quality.value.items));
 
 /** 能选的值和它的文字 */
-const groups = [
+const GROUPS = [
   {
     item: 'detail',
     options: [
@@ -89,6 +93,8 @@ const groups = [
     ],
   },
 ] as const;
+const groups = computed(() => GROUPS.filter(({ item }) => !without.includes(item)));
+const switches = computed(() => SWITCHES.filter((item) => !without.includes(item)));
 const change = (item: keyof ModelQuality, value: string | boolean) => {
   quality.value = chooseQuality({ ...quality.value.items, [item]: value } as ModelQuality);
 };

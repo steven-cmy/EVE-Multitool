@@ -39,6 +39,7 @@ export function createCelestials({ read, has, size }) {
         ),
       );
       return {
+        file,
         skyBound: isSkyBound(tree),
         layers,
         ...(light && { flare: light }),

@@ -262,6 +262,7 @@ export class Particles {
       geometry,
       new ShaderMaterial({
         uniforms: { tAtlas: { value: atlas } },
+        defines: { KNEE: '0.9' },
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
@@ -301,6 +302,11 @@ void main() {
   vec2 at = vec2((vTile + clamp(vCorner.x, 0.01, 0.99)) / ${TILES.toFixed(1)}, vCorner.y);
   // 贴图已经乘过透明度，配方里的颜色没有：很多颜色在透明度是 0 时还有数值
   gl_FragColor = texture2D(tAtlas, at) * vec4(vTint.rgb * vTint.a, vTint.a);
+#ifdef TONE_MAPPING
+  // 烟花的颜色写到几十，直接做色调映射会成一块白的圆片：压住亮度，留住颜色。多出来的亮度在泛光里
+  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+  if (most > KNEE) gl_FragColor.rgb *= KNEE * (1.0 + 0.12 * log(most / KNEE)) / most;
+#endif
   ${OUTPUT}
 }`,
       }),

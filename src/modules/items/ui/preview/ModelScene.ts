@@ -15,6 +15,8 @@ import {
   Matrix4,
   MathUtils,
   Mesh,
+  MeshBasicMaterial,
+  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
@@ -35,6 +37,7 @@ import {
   WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import { type ModelQuality, PRESETS, SlowWatch } from '@/shared/quality/quality';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
@@ -88,6 +91,7 @@ import { isNotch } from '@/shared/orbit/zoom';
 import { Stage } from './stage';
 import { nebulaRoom, studio } from './studio';
 import { Show } from './Show';
+import { Bloom, GLOW } from './simple/Bloom';
 import { cubeLookup, makeTexture, missingExtension, textureLookup } from './textures';
 import { type MountedTurret, Turrets } from './turrets';
 import { UnsupportedError } from './unsupported';
@@ -185,6 +189,10 @@ export interface SceneSettings {
   fixed?: boolean;
   /** 战术驱逐舰的模式 */
   stance?: Stance;
+  /** 不传的是“高” */
+  quality?: ModelQuality;
+  /** 一直画得慢；只在传了的时候量，只叫一次 */
+  onSlow?: () => void;
 }
 
 export { UnsupportedError };
@@ -235,6 +243,11 @@ export class ModelScene {
   private dust!: Dust;
   /** 正在放的烟花 */
   private fireworks?: { show: Show; from: number; dark: boolean; done: () => void };
+  private bloom?: Bloom;
+  /** 画得慢不慢；不用量的时候没有 */
+  private slow?: SlowWatch;
+  /** 上一次画完接着就要画下一次：两次之间隔多久才看得出快慢 */
+  private flowing = false;
   private flight: Flight = 0;
   /** 星门启动了没有 */
   private gate = true;
@@ -303,7 +316,6 @@ export class ModelScene {
       this.renderer.dispose();
       throw new UnsupportedError(`missing ${missing}`);
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.domElement.addEventListener('webglcontextlost', this.lost);
     host.append(renderer.domElement);
@@ -361,6 +373,8 @@ export class ModelScene {
     this.camera.near = this.bounds.radius / 100;
     this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
 
+    this.setQuality(settings.quality ?? PRESETS.high);
+    if (settings.onSlow) this.slow = new SlowWatch();
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(host);
     this.seen = new IntersectionObserver((entries) => {
@@ -375,6 +389,24 @@ export class ModelScene {
     // 换涂装时不重放
     if (!view && !settings.fixed && !this.still && data.recipe.intro)
       this.startIntro(data.recipe.intro);
+  }
+
+  /** 贴图的大小在下载时就定了，不在这里换 */
+  setQuality({ detail, lights, particles, extras }: ModelQuality): void {
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, detail === 'high' ? 2 : 1));
+    this.lamps.on = lights;
+    this.effects.glints.visible = lights;
+    if (this.navigation) this.navigation.points.visible = lights;
+    this.effects.streams.visible = particles;
+    this.dust.group.visible = particles;
+    if (this.particles) this.particles.mesh.visible = particles;
+    if (extras) this.bloom ??= new Bloom();
+    else {
+      this.bloom?.dispose();
+      this.bloom = undefined;
+    }
+    this.slow?.restart();
+    this.invalidate();
   }
 
   private light(share: number): void {
@@ -571,6 +603,7 @@ export class ModelScene {
         speed: this.speed,
       });
       this.scene.add(this.engines);
+      shines(this.engines);
     }
     this.addLights(recipe.lights);
     const traffic = {
@@ -598,6 +631,8 @@ export class ModelScene {
     if (hazes.length > 0) {
       this.mist = new HullMist(hazes, solid, this.hull.geometry);
       this.scene.add(this.mist.mesh);
+      this.mist.mesh.layers.set(MIST);
+      shines(this.mist.mesh);
     }
     this.dust = new Dust(
       data.live.read().dust,
@@ -606,6 +641,20 @@ export class ModelScene {
       this.particles?.field,
     );
     this.scene.add(this.dust.group);
+    shines(this.effects.group, this.dust.group);
+    if (this.particles) shines(this.particles.mesh);
+    // 挡住后面的光；透明的分区不挡
+    const [solidArea, clear] = [
+      new MeshBasicMaterial({ colorWrite: false }),
+      new MeshBasicMaterial({ visible: false }),
+    ];
+    const blocker = solid(
+      hull,
+      materials.map(({ transparent }) => (transparent ? clear : solidArea)),
+    );
+    blocker.layers.set(GLOW);
+    blocker.renderOrder = -1;
+    this.scene.add(blocker);
   }
 
   /** 按现在的姿势算范围 */
@@ -676,6 +725,7 @@ export class ModelScene {
     const show = new Show(data, textures, this.time);
     show.group.visible = false;
     this.scene.add(show.group);
+    shines(show.group);
     this.data.live.vary(STATION_DARK);
     this.invalidate();
     return new Promise((done) => {
@@ -1240,7 +1290,10 @@ export class ModelScene {
 
   private readonly draw = (now: number): void => {
     this.frame = 0;
-    if (!this.visible) return;
+    if (!this.visible) {
+      this.flowing = false;
+      return;
+    }
     if (this.turn) {
       const { from, to, target, start } = this.turn;
       const t = Math.min(1, (now - start) / (this.turn.ms ?? TURN_MS));
@@ -1257,6 +1310,7 @@ export class ModelScene {
     }
     this.coast(now);
     if (this.stale || now - this.lastFrame >= BLINK_FRAME_MS) {
+      if (this.flowing) this.measure(now - this.lastFrame);
       this.stale = Boolean(this.turn ?? this.intro) || this.spin.moving || this.glide.moving;
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
@@ -1275,7 +1329,7 @@ export class ModelScene {
       this.lights.uniforms.uDots!.value = this.renderer.getPixelRatio();
       this.playIntro(now);
       this.aimSun();
-      this.renderer.render(this.scene, this.camera);
+      this.paint();
     }
     const projecting = [...this.marks].some(
       ([kind, { group }]) => kind !== 'killmark' && group.visible,
@@ -1293,10 +1347,32 @@ export class ModelScene {
           this.particles?.busy ||
           this.dust.busy ||
           this.fireworks));
-    if (this.stale || moving) {
-      this.frame ||= requestAnimationFrame(this.draw);
-    }
+    this.flowing = Boolean(this.stale || moving);
+    if (this.flowing) this.frame ||= requestAnimationFrame(this.draw);
   };
+
+  private measure(ms: number): void {
+    if (!this.slow) return;
+    if (document.hidden) this.slow.drop();
+    else if (this.slow.add(ms)) {
+      this.slow = undefined;
+      this.settings.onSlow?.();
+    }
+  }
+
+  private paint(): void {
+    const { renderer, scene, camera, bloom, host } = this;
+    renderer.autoClear = true;
+    renderer.render(scene, camera);
+    renderer.autoClear = false;
+    bloom?.render(renderer, host.clientWidth, host.clientHeight, { scene, camera });
+    if (!this.mist?.mesh.visible) return;
+    // 整片船体都是亮的，参加泛光会把板缝洗没：放在泛光后面画，光晕只算它自己那一遍
+    const { mask } = camera.layers;
+    camera.layers.set(MIST);
+    renderer.render(scene, camera);
+    camera.layers.mask = mask;
+  }
 
   private readonly lost = (event: Event): void => {
     event.preventDefault();
@@ -1324,6 +1400,13 @@ export class ModelScene {
     this.renderer.domElement.remove();
   }
 }
+
+/** 船体上的光雾在第几层 */
+const MIST = 2;
+/** 这些东西发光：做泛光时按原来的亮度再画一遍 */
+const shines = (...objects: Object3D[]): void => {
+  for (const object of objects) object.traverse(({ layers }) => layers.enable(GLOW));
+};
 
 /** 贴在船体上的标记：朝向取所贴三角形的平均法线 */
 function decalSpot(

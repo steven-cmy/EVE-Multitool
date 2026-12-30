@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 进星系后的后台下载：什么时候开始、什么时候停 */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PRESETS } from '../../domain/quality';
+import { PRESETS } from '@/shared/quality/quality';
 import type { SystemBody } from '../../domain/systemBodies';
 import { NO_GATES } from '../gateView';
 import { SystemMap } from '../systemMap';

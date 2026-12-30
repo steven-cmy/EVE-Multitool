@@ -1,5 +1,17 @@
-/** 星系内地图上模型的画质（纯函数）。每一项管什么见 items 的 ModelQuality */
-import type { ModelQuality } from '@/modules/items';
+/** 星系内地图和 3D 预览的画质（纯函数）。两边用同一套档位，各记各的 */
+export interface ModelQuality {
+  /** 地图上是模型的精细度；预览里是按屏幕的几倍像素画 */
+  detail: 'mid' | 'high';
+  textures: 'small' | 'medium' | 'large';
+  lights: boolean;
+  /** 光束、飞船灯流；预览里还有烟、雪和火花 */
+  particles: boolean;
+  motion: boolean;
+  /** 信息牌和海报；只有地图有 */
+  boards: boolean;
+  /** 泛光；地图上还有光雾和空间站光片 */
+  extras: boolean;
+}
 
 export const PRESETS = {
   low: {
@@ -49,15 +61,19 @@ export interface SavedQuality {
   items: ModelQuality;
   /** 用户自己选过，不再自动改 */
   chosen: boolean;
-  /** 画得慢，自动换成了“低” */
+  /** 画得慢，自动降了一档 */
   slow: boolean;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/** 不认识的项目用“中”的值 */
-export function readQuality(text: string | null): SavedQuality {
+/** 没动过设置时用哪一档；画得慢就换成下一档，只换一次 */
+export type FirstPreset = Exclude<Preset, 'low'>;
+const LOWER = { medium: 'low', high: 'medium' } as const;
+
+/** 不认识的项目用 `first` 的值 */
+export function readQuality(text: string | null, first: FirstPreset): SavedQuality {
   let saved: unknown;
   try {
     saved = JSON.parse(text ?? '');
@@ -72,7 +88,7 @@ export function readQuality(text: string | null): SavedQuality {
       : typeof own[item] === 'boolean',
   );
   return {
-    items: { ...PRESETS.medium, ...Object.fromEntries(known.map((item) => [item, own[item]])) },
+    items: { ...PRESETS[first], ...Object.fromEntries(known.map((item) => [item, own[item]])) },
     chosen: chosen === true,
     slow: slow === true,
   };
@@ -84,14 +100,14 @@ export const chooseQuality = (items: ModelQuality): SavedQuality => ({
   chosen: true,
   slow: false,
 });
-export const slowQuality = (): SavedQuality => ({
-  items: { ...PRESETS.low },
+export const slowQuality = (first: FirstPreset): SavedQuality => ({
+  items: { ...PRESETS[LOWER[first]] },
   chosen: false,
   slow: true,
 });
-/** 只在用户没选过，并且现在是“中”的时候量 */
-export const mayLower = ({ items, chosen }: SavedQuality): boolean =>
-  !chosen && presetOf(items) === 'medium';
+/** 只在用户没选过，并且还是一开始那一档的时候量 */
+export const mayLower = ({ items, chosen }: SavedQuality, first: FirstPreset): boolean =>
+  !chosen && presetOf(items) === first;
 
 /** 开头这么多个不算：那时在编译着色器和上传贴图 */
 const SKIP = 30;

@@ -390,5 +390,29 @@
     "back": "完成后回到当前页面。",
     "backKeep": "已有的权限会保留，完成后回到当前页面。",
     "close": "关闭"
+  },
+  "quality": {
+    "title": "画质",
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "custom": "自定义",
+    "items": "逐项调整",
+    "detail": "模型",
+    "detailMid": "中等",
+    "detailHigh": "精细",
+    "textures": "贴图",
+    "small": "小",
+    "middle": "中",
+    "large": "大",
+    "lights": "灯光",
+    "particles": "光束和飞船灯流",
+    "motion": "动画",
+    "boards": "信息牌和海报",
+    "extras": "泛光和光雾",
+    "slow": "这台设备画得有点慢，已自动换成“{preset}”。选任意一档后不再自动改。",
+    "sharpness": "清晰度",
+    "allParticles": "粒子和光束",
+    "bloom": "泛光"
   }
 }

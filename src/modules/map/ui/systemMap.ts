@@ -41,7 +41,7 @@ import {
 import { beltRocks } from '../domain/beltRocks';
 import type { GateBoards } from '../domain/gateBoards';
 import { preloadOrder } from '../domain/preloadOrder';
-import { PRESETS, SlowWatch } from '../domain/quality';
+import { PRESETS, SlowWatch } from '@/shared/quality/quality';
 import { type SkyStar, type SkyView } from '../domain/sky';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';

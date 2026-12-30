@@ -390,5 +390,29 @@
     "back": "完了後、このページに戻ります。",
     "backKeep": "既存の権限はそのまま残り、完了後このページに戻ります。",
     "close": "閉じる"
+  },
+  "quality": {
+    "title": "画質",
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "custom": "カスタム",
+    "items": "項目ごとに調整",
+    "detail": "モデル",
+    "detailMid": "中",
+    "detailHigh": "高精細",
+    "textures": "テクスチャ",
+    "small": "小",
+    "middle": "中",
+    "large": "大",
+    "lights": "ライト",
+    "particles": "ビームと船の往来",
+    "motion": "アニメーション",
+    "boards": "案内板とポスター",
+    "extras": "ブルームと霞",
+    "slow": "この端末では描画が遅いため、画質を「{preset}」にしました。どれかを選ぶと、以後は自動で変わりません。",
+    "sharpness": "鮮明さ",
+    "allParticles": "粒子とビーム",
+    "bloom": "ブルーム"
   }
 }

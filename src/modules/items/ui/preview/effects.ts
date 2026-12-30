@@ -189,6 +189,8 @@ export class Lamps {
   private readonly engines: EffectLight[];
   private gain = 0;
   private warped = 0;
+  /** 关掉时船体不受这些灯影响 */
+  on = true;
 
   /**
    * @param most 清单里一共有几盏灯
@@ -229,6 +231,10 @@ export class Lamps {
     const write = (light: EffectLight, seed: number) => {
       if (this.write(lit, light, seed, seconds, follow)) lit++;
     };
+    if (!this.on) {
+      this.uniforms.uLamps.value = 0;
+      return;
+    }
     this.lights.forEach(write);
     this.engines.forEach((light, i) => write(light, ENGINE_SEED + i));
     this.uniforms.uLamps.value = lit;
@@ -1243,6 +1249,10 @@ function placed(shape: BufferGeometry, matrix: Matrix4): BufferGeometry {
 /** 一件模型的光斑、面片、光束和光点。清单逐项对应：第 n 项永远是同一个东西，藏着的也建好 */
 export class EffectGroup {
   readonly group = new Group();
+  /** 光斑 */
+  readonly glints = new Group();
+  /** 光束和沿路线走的光点 */
+  readonly streams = new Group();
   /** 有没有会动的 */
   readonly animated: boolean;
   private readonly panels: Panel[];
@@ -1282,7 +1292,10 @@ export class EffectGroup {
       return routes && spots && new Traffic(item, routes, spots, texture, time);
     });
     if (state.flares.length > 0) this.flares = new Flares(state.flares, wide);
-    for (const part of this.parts()) this.group.add(part.mesh);
+    this.group.add(this.glints, this.streams);
+    for (const { mesh } of this.panels) this.group.add(mesh);
+    for (const part of [...this.beams, ...this.lanes]) if (part) this.streams.add(part.mesh);
+    if (this.flares) this.glints.add(this.flares.mesh);
     this.animated =
       [...state.lights, ...state.flares, ...state.meshes].some((item) => item.loops) ||
       state.emitters.length > 0 ||

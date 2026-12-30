@@ -12,6 +12,7 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 import { filterByName } from '@/shared/names/filterByName';
+import QualityOptions from '@/shared/quality/QualityOptions.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { MarkKind } from '../preview/materials';
 import type { DdsImage } from '../preview/dds';
@@ -42,6 +43,7 @@ import {
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
 import { PARTS, switchEvent, usePreviewOptions } from '../preview/options';
+import { NAMES, previewQuality, qualityOf, WITHOUT } from '../preview/previewQuality';
 import ShowButton from '../preview/ShowButton.vue';
 import type { ShowState } from '../preview/simple/MapShows';
 import { TurnCounter } from '../preview/spin';
@@ -333,7 +335,7 @@ const load = async (keep = false) => {
     };
     batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
-      loadModel(target, current.signal),
+      loadModel(target, current.signal, previewQuality.value.items.textures),
       import('../preview/ModelScene'),
       chosenSky(),
     ]);
@@ -346,7 +348,7 @@ const load = async (keep = false) => {
         data,
         () => failed('failed', 'WebGL context lost'),
         view,
-        { sky },
+        { sky, ...qualityOf() },
       );
       scene.value.onSpin = (radians) => (turns.value = counter.add(radians));
       old?.dispose();
@@ -429,6 +431,11 @@ const wear = (id: number) => {
   skin.value = id;
   void load(Boolean(scene.value));
 };
+watch(previewQuality, ({ items, chosen }, { items: old }) => {
+  // 自动降档时不重新下载贴图，那时已经画得慢了；下次打开才用小的
+  if (chosen && items.textures !== old.textures) void load(Boolean(scene.value));
+  else scene.value?.setQuality(items);
+});
 watch(
   () => options.kills,
   (count) => scene.value?.setKills(count),
@@ -619,6 +626,7 @@ onBeforeUnmount(clear);
               </n-checkbox>
             </div>
           </fieldset>
+          <QualityOptions v-model="previewQuality" :without="WITHOUT" :names="NAMES" />
         </HudPanel>
         <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
           <fieldset v-if="flies">

@@ -1,6 +1,7 @@
 /** 恒星、行星、卫星的 3D 预览（three.js / WebGL）。亮的地方有泛光 */
 import {
   ACESFilmicToneMapping,
+  Color,
   HalfFloatType,
   MathUtils,
   Matrix4,
@@ -23,8 +24,9 @@ import { type BodyData, type BodyLayer, type BodyLook, meshOf } from './bodyApi'
 import { OrbitView } from './OrbitView';
 import { FlareSprites, flareSize, visibleShare } from './flare';
 import { air, airColor, airTop, PLANET_SHADERS, type PlanetContext, SUN } from './planet';
-import { BLACK, type LayerContext, levelsOf, WHITE } from './shading';
+import { BLACK, type LayerContext, levelsOf, sampleRamp, WHITE } from './shading';
 import { HALO, STAR_SHADERS } from './star';
+import { beforeToneMapping, toneOf } from './tones';
 
 const triple = (value: number) => [value, value, value] as const;
 const DEG = Math.PI / 180;
@@ -40,6 +42,13 @@ const isPlanet = (layers: readonly BodyLayer[]) =>
 
 /** 预览里的 1 是多少 AU；恒星的半径画成 0.5，按 50 万公里算 */
 const AU = 0.0067;
+
+/** 从多近开始有光晕，到多远光晕最亮 */
+const FLARE_FROM = [18, 32] as const;
+/** 背景最重时有多亮 */
+const HAZE = 0.045;
+/** 从多远开始背景染上恒星的颜色，到多近最重 */
+const TINT_FROM = [9, 1.2] as const;
 
 /** 离镜头这么近的（客户端的坐标）是包着镜头的底色 */
 const NEARBY = 1000;
@@ -66,6 +75,9 @@ export class BodyScene extends OrbitView {
   /** 正对镜头的 */
   private readonly facing: { mesh: Mesh; at: Matrix4; inner: Matrix4 }[] = [];
 
+  private readonly glare = { value: 0 };
+  /** 恒星把周围染成什么颜色 */
+  private haze?: Color;
   /** 是不是行星、卫星：恒星在远处照着它 */
   private readonly lit: boolean;
 
@@ -110,6 +122,14 @@ export class BodyScene extends OrbitView {
       return;
     }
     this.build(data);
+    // 浅色恒星的盘面本来就亮，只让边缘和光刺泛光
+    const tone = toneOf(data.recipe.file);
+    if (tone) {
+      const bright = beforeToneMapping(new Color(tone.surface[2]));
+      this.bloom.threshold = Math.max(1, 1.1 * Math.max(bright.x, bright.y, bright.z));
+      this.haze = new Color(...tone.haze).multiplyScalar(HAZE);
+      this.scene.background = new Color();
+    }
     this.start({
       home: new Spherical(3.1, 80 * DEG, 20 * DEG),
       distance: [0.75, 40],
@@ -117,11 +137,14 @@ export class BodyScene extends OrbitView {
     });
   }
 
-  private contextOf({ textures }: BodyData): LayerContext {
+  private contextOf({ textures, recipe }: BodyData): LayerContext {
     const made = new Map<string, ReturnType<typeof makeTexture>>();
     return {
       time: this.time,
+      glare: this.glare,
       levels: (path) => levelsOf(path ? textures.get(path) : undefined),
+      sample: (path, at) => sampleRamp(path ? textures.get(path) : undefined, at),
+      tone: toneOf(recipe.file),
       texture: (path, fallback = 'black') => {
         const image = path && textures.get(path);
         if (!path || !image) return fallback === 'white' ? WHITE : BLACK;
@@ -224,6 +247,9 @@ export class BodyScene extends OrbitView {
       } else if (layer.facing) {
         this.facing.push({ mesh, at: new Matrix4().fromArray(layer.facing), inner });
       } else {
+        // 日冕画在更大的球上，大多少写在参数里
+        if (shader === 'suncorona')
+          inner.scale(new Vector3(...triple(layer.params.Scale?.[0] ?? 1.1)));
         mesh.matrix.copy(inner);
       }
       this.scene.add(mesh);
@@ -240,15 +266,13 @@ export class BodyScene extends OrbitView {
       });
       this.flare.update(this.camera, SUN, flareSize(1), share);
     } else if (this.flare) {
+      // 照 Jita 太阳的录像：远处只有一团光和光条，看不清表面；能看出圆盘时光晕退掉
       const away = this.camera.position.length();
-      // 游戏里很少贴着恒星看；近到占满画面时光晕会盖住表面，减弱。
-      // 离远了反过来：游戏里几个 AU 外的恒星是一团过曝的白光，看不清表面
-      const far = MathUtils.smoothstep(away, 5, 24);
-      const share = MathUtils.smoothstep(away, 1.2, 16) * 0.55 + 0.05 + far * 0.1;
-      this.bloom.strength = 0.35 + far * 0.35;
+      this.glare.value = MathUtils.smoothstep(away, ...FLARE_FROM);
       const direction = this.camera.position.clone().negate().normalize();
-      this.flare.update(this.camera, direction, flareSize(away * AU), share);
+      this.flare.update(this.camera, direction, flareSize(away * AU), this.glare.value * 0.8);
     }
+    this.tint();
     for (const mesh of this.around) mesh.matrix.setPosition(this.camera.position);
     const place = new Vector3();
     const size = new Vector3();
@@ -256,6 +280,13 @@ export class BodyScene extends OrbitView {
       at.decompose(place, new Quaternion(), size);
       mesh.matrix.compose(place, this.camera.quaternion, size).multiply(inner);
     }
+  }
+
+  /** 离恒星越近，背景越像它的颜色 */
+  private tint(): void {
+    if (!this.haze) return;
+    const near = MathUtils.smoothstep(-this.camera.position.length(), -TINT_FROM[0], -TINT_FROM[1]);
+    (this.scene.background as Color).copy(this.haze).multiplyScalar(near);
   }
 
   protected render(): void {
