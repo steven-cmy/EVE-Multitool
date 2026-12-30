@@ -108,6 +108,8 @@ export function npcStats({ attributes, effects: own }, { effects, defaults, dogm
       ...(falloff && { falloff }),
       ...(duration && { cycle: duration }),
       ...(chance !== undefined && { chance: round(chance, 3) }),
+      // 目标的哪项抗性能减轻它；没有写的减不了
+      ...(effect.resistanceAttributeID && { resist: effect.resistanceAttributeID }),
     };
   }
   return out;

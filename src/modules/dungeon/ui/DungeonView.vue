@@ -9,6 +9,7 @@
     :tabs="[
       { id: 'room', label: $t('dungeon.panel.room') },
       { id: 'rats', label: $t('dungeon.panel.rats') },
+      { id: 'check', label: $t('dungeon.panel.check') },
       { id: 'info', label: $t('dungeon.panel.info') },
     ]"
     :note="note"
@@ -111,6 +112,14 @@
         @pick="showGroups"
         @retry="fetchSpawns"
       />
+      <CheckPanel
+        v-else-if="panel === 'check'"
+        :key="id"
+        :site="(mission ?? site)?.name"
+        :index="index"
+        :spawns-failed="spawnsFailed"
+        @retry="fetchSpawns"
+      />
       <InfoPanel
         v-else
         :list="list"
@@ -128,6 +137,7 @@
 <script setup lang="ts">
 import {
   computed,
+  defineAsyncComponent,
   nextTick,
   onBeforeUnmount,
   onMounted,
@@ -157,6 +167,8 @@ import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
 import { RATS, type RatData, useRatText } from './useRatText';
 import { roomCounts, useDungeons, useDungeonText } from './useDungeons';
 
+/** 连着装配引擎，点开这一栏才加载 */
+const CheckPanel = defineAsyncComponent(() => import('./CheckPanel.vue'));
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
@@ -324,7 +336,7 @@ const find = async (target: number, ids: number[]) => {
 };
 
 // ---------- 界面 ----------
-const panel = ref<'room' | 'rats' | 'info'>('room');
+const panel = ref<'room' | 'rats' | 'check' | 'info'>('room');
 const sideOpen = ref(true);
 const optionsOpen = ref(false);
 const hidden = ref<ReadonlySet<Kind>>(new Set());

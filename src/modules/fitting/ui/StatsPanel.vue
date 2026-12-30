@@ -239,12 +239,18 @@ import { vTip } from '@/shared/ui/tip';
 import { computed, onMounted, ref } from 'vue';
 import type { DropdownOption } from 'naive-ui';
 import { getSearchRowMap, searchRowName } from '@/core/sde';
+import { pickLocale } from '@/core/sde/locale';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import {
   AMMO_PROFILES,
   NPC_PROFILES,
   SINGLE_DAMAGE,
 } from '@/modules/fitting/domain/damageProfiles';
+import {
+  SITE_PREFIX,
+  type SiteProfile,
+  type SiteWave,
+} from '@/modules/fitting/domain/siteProfiles';
 import { useI18n } from 'vue-i18n';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import type { StructureCore } from '@/modules/fitting/ui/useFitCore';
@@ -355,7 +361,8 @@ const capLevel = computed(() => {
 const DAMAGE_KEYS = ['em', 'thermal', 'kinetic', 'explosive'] as const;
 
 const conditions = props.conditions;
-const { damagePreset, damage, setDamagePreset, setDamageShare } = conditions;
+const { damagePreset, damage, dropSiteProfile, setDamagePreset, setDamageShare, siteProfiles } =
+  conditions;
 
 const lang = computed(() => useLanguageStore().getNameLang());
 /** 弹药名称：打开菜单时从 SDE 读 */
@@ -387,8 +394,27 @@ const damageLabel = (key: string): string => {
       key
     );
   }
+  const site = siteProfiles.value.find(({ id }) => SITE_PREFIX + id === key);
+  if (site) {
+    return siteLabel(site);
+  }
   return i18n.t(`fitting.conditions.${key}`);
 };
+
+/** 例如：血袭者藏身处 第 1 间 第 2 波 */
+const siteLabel = ({ site, room, waves }: SiteProfile): string => {
+  const text = (key: string, named = {}) => i18n.t(`fitting.conditions.site.${key}`, named);
+  const wave = (one: SiteWave) =>
+    typeof one === 'string' ? text(one) : one ? text('wave', { number: one }) : text('arrival');
+  return [
+    pickLocale(site, lang.value),
+    room && text('room', { number: room }),
+    waves === 'all' ? text('all') : waves.map(wave).join(' + '),
+  ]
+    .filter(Boolean)
+    .join(' ');
+};
+const REMOVE_PREFIX = 'remove-';
 
 /** 均匀在最上，自定义在最下，单一伤害、NPC、弹药各自一个子菜单 */
 const damageOptions = computed<DropdownOption[]>(() => {
@@ -417,6 +443,25 @@ const damageOptions = computed<DropdownOption[]>(() => {
         ),
       })),
     },
+    ...(siteProfiles.value.length
+      ? [
+          {
+            key: 'site',
+            label: i18n.t('fitting.conditions.site.menu'),
+            children: [
+              ...siteProfiles.value.map(({ id }) => option(SITE_PREFIX + id)),
+              {
+                key: 'site-remove',
+                label: i18n.t('fitting.conditions.site.remove'),
+                children: siteProfiles.value.map(({ id }) => ({
+                  key: REMOVE_PREFIX + SITE_PREFIX + id,
+                  label: damageLabel(SITE_PREFIX + id),
+                })),
+              },
+            ],
+          },
+        ]
+      : []),
     option('custom'),
   ];
 });
@@ -446,6 +491,10 @@ const onRepairLayer = (value: string) => {
 };
 
 const onDamagePreset = (value: string) => {
+  if (value.startsWith(REMOVE_PREFIX)) {
+    dropSiteProfile(value.slice(REMOVE_PREFIX.length));
+    return;
+  }
   setDamagePreset(value);
   showCustomDamage.value = value === 'custom';
 };

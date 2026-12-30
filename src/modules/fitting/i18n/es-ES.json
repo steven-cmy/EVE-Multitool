@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
+      },
+      "site": {
+        "menu": "Mazmorras",
+        "remove": "Eliminar",
+        "room": "Sala {number}",
+        "wave": "Oleada {number}",
+        "arrival": "Al llegar",
+        "sentries": "Torreta",
+        "later": "Refuerzos posteriores",
+        "unknown": "Oleada no indicada",
+        "all": "Todo"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "Falta la cabecera EFT: se esperaba [Nave, Nombre]",
       "xmlInvalid": "XML de equipamiento no válido",
       "xmlEmpty": "El XML no contiene equipamientos",
-      "unknownShip": "Nave desconocida: {name}"
+      "unknownShip": "Nave desconocida: {name}",
+      "structureFit": "Es un ajuste de estructura. Aquí solo se pueden usar naves."
     },
     "historyLabels": {
       "initial": "Inicial",

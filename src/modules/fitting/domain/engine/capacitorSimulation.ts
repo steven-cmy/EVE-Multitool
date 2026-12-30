@@ -351,9 +351,11 @@ export function capacitorOf(
   fit: EsfFit,
   calculation: Calculation,
   turrets?: ReadonlySet<number>,
+  /** 装配以外的耗电，例如怪的毁电 */
+  extra: readonly CapacitorDrain[] = [],
 ): CapacitorResult {
   const ship = calculation.ship.attributes;
-  const drains = capacitorDrains(fit, calculation, turrets);
+  const drains = [...capacitorDrains(fit, calculation, turrets), ...extra];
   return simulateCapacitor(
     drains,
     ship.get(ATTRIBUTE.capacitorCapacity)?.value ?? 0,

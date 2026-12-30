@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
+      },
+      "site": {
+        "menu": "Donjons",
+        "remove": "Supprimer",
+        "room": "Salle {number}",
+        "wave": "Vague {number}",
+        "arrival": "À l’arrivée",
+        "sentries": "Tourelle",
+        "later": "Renforts ultérieurs",
+        "unknown": "Vague non précisée",
+        "all": "Tout"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "En-tête EFT manquant : [Vaisseau, Nom] attendu",
       "xmlInvalid": "XML d’équipement non valide",
       "xmlEmpty": "Aucun équipement dans le XML",
-      "unknownShip": "Vaisseau inconnu : {name}"
+      "unknownShip": "Vaisseau inconnu : {name}",
+      "structureFit": "C’est un fit de structure. Seuls les vaisseaux sont utilisables ici."
     },
     "historyLabels": {
       "initial": "État initial",

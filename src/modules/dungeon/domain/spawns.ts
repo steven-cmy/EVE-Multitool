@@ -87,6 +87,8 @@ export interface Ability {
   cycle?: number;
   /** 0 到 1；没有写的是一直用 */
   chance?: number;
+  /** 你的船能减轻它的抗性属性；没有时减不了 */
+  resist?: number;
 }
 type Four = [em: number, thermal: number, kinetic: number, explosive: number];
 /** 一种怪的数值；每一项的意思写在 scripts/dungeonNpcs.mjs */

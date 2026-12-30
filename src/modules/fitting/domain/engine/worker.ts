@@ -32,6 +32,8 @@ export type EngineRequest =
       /** 外部影响：指挥加成等 */
       incoming?: IncomingRequest;
       validate?: boolean;
+      /** 正在被毁电，另外给出抵抗电子战和没电以后的数值 */
+      threat?: ComputeInput['threat'];
       /** 另外返回伤害图用的数据 */
       combat?: boolean;
       /** 另外找出影响一件装备的技能 */
@@ -187,6 +189,7 @@ self.onmessage = async (event: MessageEvent<EngineRequest>) => {
         singleHit: data.singleHit,
         damageProfile: environment.damage_profile,
         validate: data.validate,
+        threat: data.threat,
         combat: data.combat,
         impact: data.impact,
       });

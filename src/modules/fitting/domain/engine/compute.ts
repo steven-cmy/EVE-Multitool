@@ -28,12 +28,13 @@ import {
   needsAttributeCorrection,
   NO_ATTRIBUTE_CORRECTION,
 } from './attributeCorrections';
-import { capacitorOf } from './capacitorSimulation';
+import { capacitorDrains, capacitorOf } from './capacitorSimulation';
 import { combatProfile, type CombatProfile } from './combat';
 import { correctDps } from './dpsCorrections';
 import { skillImpact, type AffectingSkill } from './skillImpact';
 import { moduleColumns, shipHeat } from './moduleColumns';
 import { esfAttribute } from './esfAttributes';
+import { neutDrains, readThreatened, type Threat, type Threatened } from './threat';
 import { securityBlocked, structureStats } from './structure';
 
 /** 一次完整的装配计算（Worker 里运行；测试直接调用） */
@@ -78,6 +79,8 @@ export interface ComputeInput {
   singleHit?: number[];
   damageProfile?: DamageProfile;
   validate?: boolean;
+  /** 正在被别人毁电；另外给出抵抗电子战和没电以后的数值 */
+  threat?: Threat;
   /** 另外给出伤害图用的数据 */
   combat?: boolean;
   /** 另外找出影响这个槽位的装备的技能 */
@@ -89,6 +92,7 @@ export interface ComputeResult {
   violations: FitViolation[];
   limits: LaunchLimits;
   combat?: CombatProfile;
+  threat?: Threatened;
   skills?: AffectingSkill[];
 }
 
@@ -241,10 +245,14 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
     dps.volley += corrected.volley;
   }
   // 电容按逐次激活模拟（含注电器换弹），替换引擎的连续平均值
+  const shipAttribute = (id: number) =>
+    shipOverrides.get(id) ?? calculation.ship.attributes.get(id)?.value;
+  const turrets = input.turrets ? new Set(input.turrets) : undefined;
   const capacitor = capacitorOf(
     calculated,
     calculation,
-    input.turrets ? new Set(input.turrets) : undefined,
+    turrets,
+    input.threat && neutDrains(input.threat, shipAttribute),
   );
   shipOverrides.set(esfAttribute('capacitorStablePercentage'), capacitor.percent);
   shipOverrides.set(esfAttribute('capacitorDepletesIn'), capacitor.depletesIn);
@@ -254,8 +262,34 @@ export function computeFit(source: EsfFit, input: ComputeInput = {}): ComputeRes
     heat: shipHeat(calculation),
     structure: structureStats(calculated, calculation, blocked),
   };
+  /** 电容耗尽后：要用电的模块都停下，加的抗性也没有了 */
+  const powerless = (): FitStats => {
+    const idle = {
+      ...calculated,
+      items: calculated.items.map((item, index) =>
+        capacitorDrains(
+          { ...calculated, items: [item] },
+          { ...calculation, items: [calculation.items[index]!] },
+        ).some(({ need }) => need > 0)
+          ? { ...item, state: 'online' as const }
+          : item,
+      ),
+    };
+    const settled = calculateFit(idle, { validate: false, sources: true });
+    return readStats(
+      settled,
+      input.damageProfile,
+      undefined,
+      needsAttributeCorrection(idle, settled) ? correctAttributes(idle, settled).ship : undefined,
+    );
+  };
   return {
     stats,
+    ...(input.threat
+      ? {
+          threat: readThreatened(shipAttribute, capacitor.stable ? undefined : powerless()),
+        }
+      : {}),
     violations: [...slotViolations, ...describeViolations(calculation, calculated)],
     limits,
     ...(input.impact

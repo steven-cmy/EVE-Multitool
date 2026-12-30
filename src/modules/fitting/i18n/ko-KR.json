@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
+      },
+      "site": {
+        "menu": "던전",
+        "remove": "삭제",
+        "room": "방 {number}",
+        "wave": "웨이브 {number}",
+        "arrival": "도착 시 존재",
+        "sentries": "포탑",
+        "later": "이후 증원",
+        "unknown": "웨이브 표시 없음",
+        "all": "전체"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "EFT 머리글이 없습니다: [함선, 피팅 이름] 필요",
       "xmlInvalid": "잘못된 피팅 XML",
       "xmlEmpty": "XML에 피팅이 없습니다",
-      "unknownShip": "알 수 없는 함선: {name}"
+      "unknownShip": "알 수 없는 함선: {name}",
+      "structureFit": "구조물 피팅입니다. 여기서는 함선만 사용할 수 있습니다."
     },
     "historyLabels": {
       "initial": "초기 상태",

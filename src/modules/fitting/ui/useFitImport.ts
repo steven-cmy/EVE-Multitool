@@ -3,29 +3,27 @@ import {
   detectImportFormat,
   normalizeEft,
 } from '@/modules/fitting/domain/importDetect';
-import { applyGroups, extractGroups, GROUPS_PARAM } from '@/modules/fitting/domain/weaponGroups';
+import { applyGroups, GROUPS_PARAM } from '@/modules/fitting/domain/weaponGroups';
 import { getEngineClient } from '@/modules/fitting/domain/engine/client';
 import { computed, watch } from 'vue';
 import type { Fit as EsfFit } from '@eveshipfit/dogma-engine';
 import { normalizeBays } from '@/modules/fitting/domain/model';
-import { boosterItems, implantItems, podToCargo, settlePod } from '@/modules/fitting/domain/pod';
-import { loadPodSlots } from '@/modules/fitting/ui/loadPodSlots';
 import { fitSignature } from '@/modules/fitting/domain/esiFitting';
 import { newFitTarget } from '@/modules/fitting/domain/tabs';
-import { parseFittingXml, xmlSlots } from '@/modules/fitting/domain/formats';
-import { findTypeByExactName, getDogmaAttributes, getTypeDogma, getType } from '@/core/sde';
-import { normalizeDna } from '@/modules/fitting/domain/dna';
+import { findTypeByExactName, getTypeDogma, getType } from '@/core/sde';
 import { parseEft } from '@/modules/fitting/domain/eft';
 import { parseSingleItem } from '@/modules/fitting/domain/mutation';
 import { attachEftMutations } from '@/modules/fitting/ui/resolveMutation';
+import {
+  attachScenario,
+  type FitReading,
+  type FitTextFormat,
+  readFitText,
+  settleImported,
+} from '@/modules/fitting/ui/readFit';
 import { useFitMutation } from '@/modules/fitting/ui/useFitMutation';
 import { decodeEft } from '@/shared/fit/fit';
-import { withScenario } from '@/modules/fitting/domain/scenario';
-import {
-  decodeScenario,
-  extractScenario,
-  SCENARIO_PARAM,
-} from '@/modules/fitting/domain/scenarioLink';
+import { SCENARIO_PARAM } from '@/modules/fitting/domain/scenarioLink';
 import type { EsiFitting } from '@/core/esi/fittings';
 import { useFitPlace } from '@/modules/fitting/ui/useFitPlace';
 import { useFitBase, type EsiFitLink } from '@/modules/fitting/ui/useFitBase';
@@ -108,6 +106,13 @@ export function useFitImport(deps: FitImportDeps) {
     await router.replace({ query, hash: route.hash });
   };
 
+  /** 读装配文字要用的：技能、哪些是建筑、出错时的文案 */
+  const reading = (): FitReading => ({
+    skills: { ...skillStore.skills },
+    isStructureType,
+    t: (key, named) => i18n.t(key, named ?? {}),
+  });
+
   /** 导入成功的提示；有自动激活、跳过的物品或认不出突变的无人机时一并说明 */
   const importedMessage = (
     format: string,
@@ -126,36 +131,6 @@ export function useFitImport(deps: FitImportDeps) {
     return parts.join(' · ');
   };
 
-  /**
-   * 导入前整理脑插 / 增效剂：货柜里的各移一件到空着的对应槽位，多余的和同槽位冲突的留在货柜。
-   * 分享链接本身写明了哪些激活、哪些在货柜，保持原样（`activateCargo` 传 false）。
-   */
-  const settleImported = async (imported: EsfFit, activateCargo = true) => {
-    if (isStructureType(imported.ship.type_id)) {
-      return { settled: podToCargo(imported), activated: 0 };
-    }
-    const count = (target: EsfFit) => implantItems(target).length + boosterItems(target).length;
-    const settled = settlePod(imported, await loadPodSlots(imported), activateCargo);
-    return {
-      settled,
-      activated: activateCargo ? Math.max(0, count(settled) - count(imported)) : 0,
-    };
-  };
-
-  /** 分享链接里的附加条件（指挥加成等）加到装配上；没有这个参数时原样返回 */
-  const attachScenario = async (imported: EsfFit, encoded: string | undefined | null) =>
-    encoded
-      ? withScenario(
-          imported,
-          await decodeScenario(encoded, async (esf) => {
-            const { fit: own } = await getEngineClient().importFit('esf', esf, {
-              ...skillStore.skills,
-            });
-            return own;
-          }),
-        )
-      : imported;
-
   /** 装配弹窗的“导入装配工具”：/fitting?eft=<base64url 的 EFT 文本> */
   const eftFromQuery = async () => {
     const encoded = new URLSearchParams(window.location.search).get('eft');
@@ -171,7 +146,7 @@ export function useFitImport(deps: FitImportDeps) {
         { ...skillStore.skills },
       );
       const { fit: imported, unresolved } = await attachEftMutations(loaded, parsed);
-      const { settled, activated } = await settleImported(imported);
+      const { settled, activated } = await settleImported(imported, isStructureType);
       if (!applyImported(settled, parsed.fitName)) {
         // 标签页开满：保留链接，关掉一个后刷新即可导入
         flash(i18n.t('fitting.window.maxTabs'));
@@ -200,9 +175,10 @@ export function useFitImport(deps: FitImportDeps) {
       });
       const { settled } = await settleImported(
         applyGroups(
-          await attachScenario(imported, params.get(SCENARIO_PARAM)),
+          await attachScenario(imported, params.get(SCENARIO_PARAM), { ...skillStore.skills }),
           params.get(GROUPS_PARAM) ?? '',
         ),
+        isStructureType,
         false,
       );
       if (!applyImported(settled)) {
@@ -281,58 +257,6 @@ export function useFitImport(deps: FitImportDeps) {
     return true;
   };
 
-  const buildXmlFit = async (text: string): Promise<EsfFit> => {
-    const parsed = parseFittingXml(text)[0];
-    if (!parsed) {
-      throw new Error(i18n.t('fitting.errors.xmlEmpty'));
-    }
-    const shipID = await findTypeByExactName(parsed.ship);
-    if (!shipID) {
-      throw new Error(i18n.t('fitting.errors.unknownShip', { name: parsed.ship }));
-    }
-    const entries = xmlSlots(parsed).items;
-    const attributeIDs = entries.some((entry) => entry.mutation)
-      ? new Map([...(await getDogmaAttributes())].map(([id, row]) => [row.name, id]))
-      : new Map<string, number>();
-    const items: EsfFit['items'] = [];
-    for (const entry of entries) {
-      const typeID = await findTypeByExactName(entry.typeName);
-      if (!typeID) {
-        continue;
-      }
-      const slot = entry.kind
-        ? { type: entry.kind, index: entry.index ?? 0 }
-        : entry.special === 'drone'
-          ? { type: 'drone_bay' as const }
-          : entry.special === 'fighter'
-            ? { type: 'fighter_bay' as const }
-            : { type: 'cargo' as const };
-      // 原版装备或某个属性认不出时不带突变，按没有属性值的深渊装备处理（标为无效，不会算错）
-      const base = entry.mutation && (await findTypeByExactName(entry.mutation.base));
-      const mutaplasmid =
-        entry.mutation?.mutaplasmid && (await findTypeByExactName(entry.mutation.mutaplasmid));
-      const rolls = entry.mutation?.attributes.map(
-        ({ name, value }) => [attributeIDs.get(name), value] as const,
-      );
-      items.push({
-        type_id: typeID,
-        slot,
-        state: 'active',
-        quantity: entry.quantity,
-        ...(base && rolls?.every(([id]) => id !== undefined)
-          ? {
-              mutation: {
-                base,
-                attributes: Object.fromEntries(rolls),
-                ...(mutaplasmid ? { mutaplasmid } : {}),
-              },
-            }
-          : {}),
-      } as EsfFit['items'][number]);
-    }
-    return { ship: { type_id: shipID }, name: parsed.name, items } as EsfFit;
-  };
-
   /**
    * 单件深渊装备（游戏物品链接 / PyFa 的单件文本）装进当前装配；不是单件时返回 false。
    * 自动识别时三行文本的第一行必须真是物品名，否则交给后面按整套装配报错。
@@ -368,75 +292,15 @@ export function useFitImport(deps: FitImportDeps) {
       if (await importItem(text)) {
         return;
       }
-      const rawFormat =
-        importFormat.value === 'auto'
-          ? /^\s*(<\?xml|<fittings)/i.test(text)
-            ? 'xml'
-            : detectImportFormat(text)
-          : importFormat.value;
-      const format = rawFormat as 'eft' | 'dna' | 'xml' | 'esi' | 'esf';
-
-      if (format === 'xml') {
-        const imported = await buildXmlFit(text);
-        const { settled, activated } = await settleImported(imported);
-        if (!applyImported(settled, imported.name)) {
-          importError.value = i18n.t('fitting.window.maxTabs');
-          return;
-        }
-        showImport.value = false;
-        importText.value = '';
-        flash(importedMessage('XML', { activated }));
-        return;
-      }
-
-      let payload: string | object = text;
-      if (format === 'esf') {
-        const link = extractEsfLink(text);
-        if (!link) {
-          throw new Error(i18n.t('fitting.window.importBadLink'));
-        }
-        payload = link;
-      } else if (format === 'dna') {
-        payload = normalizeDna(text);
-      } else if (format === 'esi') {
-        payload = JSON.parse(text) as object;
-      } else if (format === 'eft') {
-        payload = normalizeEft(text);
-      }
-
-      const parsed = format === 'eft' ? parseEft(text) : undefined;
-      const { fit: loaded, skipped } = await getEngineClient().importFit(
-        format,
-        payload as string,
-        {
-          ...skillStore.skills,
-        },
-      );
-      const { fit: imported, unresolved } = parsed
-        ? await attachEftMutations(loaded, parsed)
-        : {
-            fit:
-              format === 'esf'
-                ? applyGroups(
-                    await attachScenario(loaded, extractScenario(text)),
-                    extractGroups(text) ?? '',
-                  )
-                : loaded,
-            unresolved: 0,
-          };
-      const importedName =
-        parsed?.fitName ??
-        (typeof imported === 'object' && 'name' in imported && typeof imported.name === 'string'
-          ? imported.name
-          : undefined);
-      const { settled, activated } = await settleImported(imported, format !== 'esf');
-      if (!applyImported(settled, importedName)) {
+      const format = importFormat.value === 'auto' ? undefined : importFormat.value;
+      const read = await readFitText(text, reading(), format as FitTextFormat | undefined);
+      if (!applyImported(read.fit, read.name)) {
         importError.value = i18n.t('fitting.window.maxTabs');
         return;
       }
       showImport.value = false;
       importText.value = '';
-      flash(importedMessage(format.toUpperCase(), { activated, skipped, unresolved }));
+      flash(importedMessage(read.format.toUpperCase(), read));
     } catch (err) {
       importError.value = err instanceof Error ? err.message : String(err);
     }
@@ -456,7 +320,7 @@ export function useFitImport(deps: FitImportDeps) {
     const { fit: imported } = await getEngineClient().importFit('esi', payload, {
       ...skillStore.skills,
     });
-    const { settled, activated } = await settleImported(imported);
+    const { settled, activated } = await settleImported(imported, isStructureType);
     const { fitting_id: fittingId, name, description } = fitting;
     const signature = fitSignature(settled, name);
     const link = { characterId, fittingId, name, description, signature };
