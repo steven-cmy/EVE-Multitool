@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { ownBone, skinnedBone } from '../../scripts/model-preview/bones.mjs';
 import { createAssembler } from '../../scripts/model-preview/assemble.mjs';
-import { effectPlaces, effectsOf, sampleCurve } from '../../scripts/model-preview/effects.mjs';
+import { effectPlaces, sampleCurve } from '../../scripts/model-preview/effects.mjs';
 import { evaluate, randomFor } from '../../scripts/model-preview/expression.mjs';
 import { glowsOf } from '../../scripts/model-preview/glows.mjs';
 import { areaMaterials, buildRecipe, materialNames } from '../../scripts/model-preview/recipe.mjs';
@@ -11,6 +11,7 @@ import type { ModelRig, ParticleEmitter } from '@/modules/items/ui/preview/model
 import { LIGHT_REACH, lightDepth } from '@/modules/items/ui/preview/materials';
 import { ParticleField } from '@/modules/items/ui/preview/particles';
 import { Rig } from '@/modules/items/ui/preview/rig';
+import { effectStates } from './liveStates';
 
 const groups = new Set(['primary']);
 const faction = {
@@ -170,7 +171,7 @@ const light = {
   radius: 10,
 };
 const lit = (tree: object, hull: Record<string, unknown> = {}, place: object = {}) =>
-  effectsOf([{ tree, ...place }], hull, faction, groups).still;
+  effectStates([{ tree, ...place }], hull, faction, groups).still;
 
 describe('特效摆在哪里', () => {
   it('旧船体用 children，势力提到的那组要写明显示才显示，写了几条的看最后一条', () => {

@@ -1,8 +1,4 @@
-import type {
-  ModelEffects,
-  ModelIntro,
-  ModelRig,
-} from '../../src/modules/items/ui/preview/modelApi';
+import type { EffectState, ModelIntro } from '../../src/modules/items/ui/preview/modelApi';
 
 type Source = Record<string, unknown>;
 type Vector = readonly number[];
@@ -29,10 +25,14 @@ export function effectsOf(
   hull: Source,
   faction: Source,
   groups: Set<string>,
-  clips?: ModelRig['clips'],
   variables?: Record<string, number>,
-  stillOnly?: boolean,
-): Omit<ModelEffects, 'profiles'>;
+): EffectState;
+/** 清单里的这一项看不见 */
+export function unseen(item: object): boolean;
+/** 有没有能启动、关闭的星门曲线 */
+export function hasGate(node: unknown): boolean;
+/** 船体配方里的灯位，组名是小写的 */
+export function locatorsOf(hull: Source): Map<string, object[]>;
 export const INTRO_FILE: string;
 export function introOf(rig: Source): ModelIntro | undefined;
 export function lightProfile(dds: Buffer): number[];

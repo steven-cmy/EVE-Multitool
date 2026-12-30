@@ -6,6 +6,17 @@ import { ownBone, skinnedBone } from './bones.mjs';
 import { compose, direction, four, point, saturate } from './math.mjs';
 import { colorOf, HULL_COLOR } from './recipe.mjs';
 
+/**
+ * 跟着引擎亮的那些：现在有多亮。没传引擎出力时按 1 算，另外写明 `thrust`，由 live.mjs 乘出力的几次方。
+ * @param times 几次方
+ */
+const driven = ({ boosterGainInfluence }, thrust, times = 1) =>
+  !boosterGainInfluence
+    ? { power: 1 }
+    : thrust === undefined
+      ? { power: 1, more: { thrust: times } }
+      : { power: thrust };
+
 /** 附带的灯跟着哪根骨骼，不看整组的设置 */
 const boneOf = ({ boneIndex }) => (boneIndex > 0 ? boneIndex : undefined);
 
@@ -136,7 +147,7 @@ const tinted = (color, saturation, level) =>
 
 /**
  * 探照灯：光锥从原点沿 z 轴照出去，贴图上画的就是整个锥形。
- * @param thrust 引擎出力，0 到 1；有的灯跟着引擎亮
+ * @param thrust 引擎出力，见 `glowsOf`；有的灯跟着引擎亮
  */
 function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
   for (const set of sets) {
@@ -146,16 +157,16 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
       const bone = skinnedBone(set, item, 0);
       const color = colorOf(faction, item.colorType ?? HULL_COLOR);
       const saturation = item.saturation ?? 1;
-      const power = item.boosterGainInfluence ? thrust : 1;
+      const { power, more } = driven(item, thrust);
       const [x, y, z] = [0, 4, 8].map((i) => at.slice(i, i + 3));
       const position = at.slice(12, 15);
       // 早期的船体三种颜色分开写，势力没写的这盏灯不亮
       const old = sof6 ? undefined : groupColors(faction.spotlightSets, item);
       if (!sof6 && !old) continue;
-      const tint = (name, more, level, strength) =>
+      const tint = (name, vivid, level, strength) =>
         old
           ? (old[name] ?? [0, 0, 0]).slice(0, 3).map((v) => v * strength)
-          : tinted(color, saturation * more, level * strength);
+          : tinted(color, saturation * vivid, level * strength);
       const [width, height, length] = [x, y, z].map((axis) => Math.hypot(...axis));
       const facing = direction(at, [0, 0, 1]);
       const cone = (item.coneIntensity ?? 0) * power;
@@ -182,13 +193,22 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
           maps: [set.coneTextureResPath, null, null, null],
           transforms: Array.from({ length: 4 }, () => [0, 0, 1, 1]),
           scrolls: Array.from({ length: 4 }, () => [0, 0, 0, 0]),
+          ...more,
         });
       }
       const [flare, , sprite] = item.spriteScale ?? [1, 1, 1];
-      const glow = (size, shade, more) =>
+      const glow = (size, shade, turned) =>
         shade.some((v) => v > 0) &&
         size > 0 &&
-        flares.push({ bone, position, size: [size, size], color: shade, sharp: true, ...more });
+        flares.push({
+          bone,
+          position,
+          size: [size, size],
+          color: shade,
+          sharp: true,
+          ...turned,
+          ...more,
+        });
       glow(sprite, tint('spriteColor', 0.9, 0.75, (item.spriteIntensity ?? 0) * power));
       glow(flare, tint('flareColor', 1, 1, (item.flareIntensity ?? 0) * power), { facing });
       if (sof6 && item.light && length > 0) {
@@ -206,6 +226,7 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
             Math.min(89, angle * (light.outerAngleMultiplier ?? 1)),
             Math.min(88, angle * (light.innerAngleMultiplier ?? 0.5)),
           ],
+          ...more,
         });
       }
     }
@@ -217,7 +238,7 @@ function hazes(sets, faction, thrust, { lights, meshes }) {
   for (const set of sets) {
     for (const item of set.items ?? []) {
       const base = colorOf(faction, item.colorType);
-      const power = item.boosterGainInfluence ? thrust : 1;
+      const { power, more } = driven(item, thrust);
       const level = (item.hazeBrightness ?? 1) * power;
       const scaling = item.scaling ?? [1, 1, 1];
       if (level > 0) {
@@ -235,6 +256,8 @@ function hazes(sets, faction, thrust, { lights, meshes }) {
             .map((v) => toLinear(v * level)),
           falloff: item.hazeFalloff ?? 6,
           source: [item.sourceSize ?? 0.2, item.sourceBrightness ?? 2],
+          // 先乘出力再换成亮度
+          ...driven(item, thrust, 2.2).more,
         });
       }
       const turn = compose(item.position, item.rotation);
@@ -252,6 +275,7 @@ function hazes(sets, faction, thrust, { lights, meshes }) {
           ...(light.noiseAmplitude && {
             noise: [light.noiseAmplitude, light.noiseFrequency ?? 1],
           }),
+          ...more,
         });
       }
     }
@@ -277,7 +301,7 @@ function hullLights(sets, faction, { lights }) {
   }
 }
 
-/** @param thrust 引擎出力，0 到 1 */
+/** @param thrust 引擎出力，0 到 1；不传时按 1 算，跟着引擎亮的另外标上 `thrust` */
 export function glowsOf(hull, faction, groups, thrust) {
   const found = { lights: [], flares: [], meshes: [] };
   const shown = (sets) =>

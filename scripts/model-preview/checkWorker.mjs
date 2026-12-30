@@ -41,7 +41,8 @@ async function check({ title, model, options }) {
     files: sha1([...files].sort()),
     ...(effects && { effects: sha1(effects) }),
     ...(built && {
-      json: sha1(built.json),
+      // 特效树会互相指着，不能转成文字；它的结果已经在 `effects` 里
+      json: sha1({ ...built.json, effects: undefined }),
       data: createHash('sha1').update(built.data).digest('hex'),
     }),
   };

@@ -59,6 +59,7 @@ import {
   placementMatrix,
 } from './materials';
 import {
+  type EffectState,
   type HullBanner,
   type ModelData,
   type ModelIntro,
@@ -66,7 +67,6 @@ import {
   PARTICLE_ATLAS,
   type Pose,
   type Stance,
-  type WarpStage,
 } from './modelApi';
 import { Particles } from './particles';
 import type { Rig, RigPose } from './rig';
@@ -143,17 +143,25 @@ export interface SceneView {
   pose?: RigPose;
 }
 
-/** 飞行状态：停靠、静止、航行、跃迁 */
-export type Flight = 'docked' | 'still' | 'moving' | 'warp';
+/** 飞行状态：停靠、跃迁，或者航速占最大航速的比例，0 是停着 */
+export type Flight = 'docked' | 'warp' | number;
 /** 停靠时引擎熄火；太空里停着时留一点火焰 */
-const THRUST: Record<Flight, Thrust> = {
-  docked: { speed: 0, idle: 0 },
-  still: { speed: 0, idle: 0.4 },
-  moving: { speed: 1, idle: 0.4 },
-  warp: { speed: 1.25, idle: 0.4 },
-};
-/** 灯光和特效的几种状态 */
-type EffectStage = Exclude<Flight, 'warp'> | WarpStage | 'gateOff';
+const thrustOf = (flight: Flight): Thrust =>
+  flight === 'docked'
+    ? { speed: 0, idle: 0 }
+    : { speed: flight === 'warp' ? 1.25 : flight, idle: 0.4 };
+
+/** 船体动画的哪一段，特效文件里叫什么 */
+const RANGES = {
+  normal: 'NormalLoop',
+  toWarp: 'Normal2Warp',
+  warp: 'WarpLoop',
+  toNormal: 'Warp2Normal',
+} as const;
+/** 特效算一次平均超过这么多毫秒，就隔一次画面再算 */
+const SLOW_MS = 10;
+/** 光斑两边都超过船体半径的这么多倍时画在船体后面，不然整艘船像蒙了一层雾 */
+const WIDE = 4;
 
 /** 可以开关的部分 */
 export type ScenePart = MarkKind | 'sky';
@@ -198,13 +206,19 @@ export class ModelScene {
   private readonly throttle = new Throttle();
   private readonly gain = { value: 0 };
   private readonly speed = { value: 0 };
-  /** 停着时的短火焰，航行时换成全速的，停靠时熄灭 */
-  /** 附带的灯光和特效。停靠、停着、全速各一套；跃迁的三段各有自己的 */
-  private readonly effects = new Map<EffectStage, EffectGroup>();
-  /** 换了状态以后，已经冒出来的烟接着飘 */
+  /** 附带的灯光和特效，每次画面换一份清单 */
+  private effects!: EffectGroup;
+  /** 现在画的清单 */
+  private shown?: EffectState;
+  /** 特效上一次走到第几秒 */
+  private lived?: number;
+  /** 刚换过状态。减少动态效果时靠它知道要重算一次稳定的样子 */
+  private jumped = true;
+  /** 特效算一次平均要几毫秒；太慢时这一次画面歇着 */
+  private cost = 0;
+  private resting = false;
   private particles?: Particles;
-  private shownEffects: EffectStage = 'still';
-  private flight: Flight = 'still';
+  private flight: Flight = 0;
   /** 星门启动了没有 */
   private gate = true;
   /** 是不是信息窗口的灯光：没开天空盒，也不是展示场景 */
@@ -290,7 +304,6 @@ export class ModelScene {
     this.show('sky', false);
     if (view?.pose) this.rig?.restore(view.pose);
     if (settings.stance) this.rig?.take(settings.stance, 0, true);
-    this.showEffects();
     this.addSun();
 
     this.controls = new OrbitControls(this.camera, renderer.domElement);
@@ -441,7 +454,7 @@ export class ModelScene {
     const shape = readShape(data.geometry, recipe);
     const { attributes, solid } = shape;
     const hull = shape.whole;
-    this.lamps = new Lamps(recipe.effects, recipe.engines);
+    this.lamps = new Lamps(data.live.read().lights.length, recipe.effects.profiles, recipe.engines);
     const lamps = this.lamps.uniforms;
     if (shape.rig) {
       this.rig = shape.rig;
@@ -543,21 +556,16 @@ export class ModelScene {
       ),
       spots: data.traffic.spots,
     };
-    for (const stage of [
-      'docked',
-      'still',
-      'moving',
-      'gateOff',
-      'toWarp',
-      'warp',
-      'toNormal',
-    ] as const) {
-      const state = recipe.effects[stage];
-      if (!state) continue;
-      const group = new EffectGroup(state, data.shapes, traffic, lookup, this.time, lamps);
-      this.effects.set(stage, group);
-      this.scene.add(group.group);
-    }
+    this.effects = new EffectGroup(
+      data.live.read(),
+      data.shapes,
+      traffic,
+      lookup,
+      this.time,
+      lamps,
+      WIDE * (recipe.effects.size || Infinity),
+    );
+    this.scene.add(this.effects.group);
     const atlas = lookup(PARTICLE_ATLAS);
     if (atlas) {
       this.particles = new Particles(atlas);
@@ -603,9 +611,41 @@ export class ModelScene {
     this.invalidate();
   }
 
-  private smoke(at: number, follow?: Follow): void {
-    const { emitters } = this.data.recipe.effects[this.shownEffects]!;
-    this.particles?.update(emitters, at, this.time.value, this.camera, follow);
+  /** 特效往前走到现在：状态机、曲线和烟都按这一刻的航速、镜头算 */
+  private live(follow?: Follow): void {
+    const now = this.time.value;
+    this.resting = this.cost > SLOW_MS && !this.resting && !this.still;
+    if (!this.resting || !this.shown) {
+      const start = performance.now();
+      this.shown = this.advance(now);
+      this.cost += (performance.now() - start - this.cost) * 0.1;
+      this.effects.use(this.shown);
+      this.lamps.use(this.shown.lights);
+    }
+    this.effects.update(now, follow);
+    this.lamps.update(now, follow);
+    this.particles?.update(this.shown.emitters, now, now, this.camera, follow);
+  }
+
+  private advance(now: number): EffectState {
+    const { live } = this.data;
+    live.stage(RANGES[this.rig?.stage ?? 'normal'], !this.gate);
+    live.fly({
+      // 停靠、跃迁的变量当场就换，航速跟着火焰慢慢变
+      docked: this.flight === 'docked',
+      warping: this.flight === 'warp',
+      speed: this.engines ? this.throttle.speed : typeof this.flight === 'number' ? this.flight : 0,
+    });
+    const { elements } = this.camera.matrixWorld;
+    live.look(
+      [elements[8]!, elements[9]!, elements[10]!],
+      this.camera.position.distanceTo(this.bounds.center),
+    );
+    if (!this.still) live.step(now - (this.lived ?? now));
+    else if (this.jumped) live.rest();
+    this.lived = now;
+    this.jumped = false;
+    return live.read();
   }
 
   /** 主光源；船体会挡住自己 */
@@ -646,20 +686,10 @@ export class ModelScene {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  /** 换成现在这个状态的灯光和特效 */
-  private showEffects(): void {
-    const stage = this.rig?.stage ?? 'normal';
-    const plain = this.flight === 'warp' ? 'moving' : this.flight;
-    const calm = plain === 'still' && !this.gate && this.hasGate ? 'gateOff' : plain;
-    this.shownEffects = stage !== 'normal' && this.effects.has(stage) ? stage : calm;
-    for (const [name, { group }] of this.effects) group.visible = name === this.shownEffects;
-    this.lamps.use(this.data.recipe.effects[this.shownEffects]!.lights);
-  }
-
   /** 火焰和尾迹跟着航速变；熄火后不画 */
   private thrust(now: number): void {
     if (!this.engines) return;
-    if (this.throttle.update(now, THRUST[this.flight], this.still)) this.stale = true;
+    if (this.throttle.update(now, thrustOf(this.flight), this.still)) this.stale = true;
     const gain = this.data.recipe.engines?.alwaysOn ? 1 : this.throttle.gain;
     this.gain.value = gain;
     this.speed.value = this.throttle.speed;
@@ -677,23 +707,35 @@ export class ModelScene {
     return this.rig?.warps ?? false;
   }
 
+  /** 有没有停靠时会变的 */
+  get docks(): boolean {
+    return (
+      this.data.live.docks || (this.engines !== undefined && !this.data.recipe.engines?.alwaysOn)
+    );
+  }
+
+  /** 有没有跟着击杀数变的特效 */
+  get countsKills(): boolean {
+    return this.data.live.kills;
+  }
+
   /** 换飞行状态。跃迁要展开，离开跃迁要收回；正在展开或收回时，放完这一段再换 */
   fly(flight: Flight): void {
     this.flight = flight;
     this.rig?.warp(flight === 'warp', this.time.value, this.still);
-    this.showEffects();
+    this.jumped = true;
     this.invalidate();
   }
 
   /** 是不是能启动的星门 */
   get hasGate(): boolean {
-    return this.data.recipe.effects.gateOff !== undefined;
+    return this.data.recipe.effects.gate;
   }
 
   /** 启动或关掉星门 */
   openGate(on: boolean): void {
     this.gate = on;
-    this.showEffects();
+    this.jumped = true;
     this.invalidate();
   }
 
@@ -741,9 +783,7 @@ export class ModelScene {
     const { rig } = this;
     if (!rig) {
       this.turrets?.update(this.time.value);
-      this.running.update(this.time.value);
-      this.lamps.update(this.time.value);
-      this.smoke(this.time.value);
+      this.live();
       return false;
     }
     const moving = rig.update(this.time.value);
@@ -751,14 +791,10 @@ export class ModelScene {
     this.warped.value = rig.warped(this.time.value);
     const changed = rig.stage !== this.posed;
     this.posed = rig.stage;
-    if (changed) this.showEffects();
+    if (changed) this.jumped = true;
     if (moving || changed) this.renderer.shadowMap.needsUpdate = true;
     const follow = rig.bends ? (bone: number | undefined) => rig.matrix(bone) : undefined;
-    // 跃迁的三段从头算，平时的一直往前走
-    const at = this.shownEffects === rig.stage ? rig.elapsed(this.time.value) : this.time.value;
-    this.running.update(at, follow);
-    this.lamps.update(at, follow);
-    this.smoke(at, follow);
+    this.live(follow);
     for (const { mesh, bone } of this.riders) {
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(rig.matrix(bone));
@@ -880,6 +916,8 @@ export class ModelScene {
 
   setKills(count: number): void {
     this.kills.value = count;
+    this.data.live.kill(count, this.still);
+    this.jumped = true;
     this.invalidate();
   }
 
@@ -1126,11 +1164,6 @@ export class ModelScene {
     }
   };
 
-  /** 正在显示的那一套特效 */
-  private get running(): EffectGroup {
-    return this.effects.get(this.shownEffects)!;
-  }
-
   private readonly draw = (now: number): void => {
     this.frame = 0;
     if (!this.visible) return;
@@ -1154,8 +1187,9 @@ export class ModelScene {
       this.lastFrame = now;
       const height = this.renderer.domElement.height;
       if (!this.still) this.time.value = now / 1000;
-      if (this.pose()) this.stale = true;
+      // 特效要看这一刻的航速，引擎先走
       this.thrust(now / 1000);
+      if (this.pose()) this.stale = true;
       if (this.flash) {
         const t = (now - this.flash.start) / FLASH_MS;
         // 亮两下
@@ -1180,7 +1214,8 @@ export class ModelScene {
           this.rig?.spins ||
           projecting ||
           this.turrets?.animated ||
-          this.running.animated ||
+          this.data.recipe.effects.sources.length > 0 ||
+          this.effects.animated ||
           this.particles?.busy));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);

@@ -1,6 +1,7 @@
 /** 预览用的模型：清单见 lists.ts，文件的下载见 source.ts，解码在 Worker 里 */
 import { modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
+import type { Live, LiveInput } from '../../../../../scripts/model-preview/live.mjs';
 import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
 import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
@@ -214,6 +215,8 @@ export interface EffectPart {
   around?: number[];
   shown?: boolean;
   loops?: Loops;
+  /** 跟着引擎亮：颜色乘出力的几次方，见 live.mjs */
+  thrust?: number;
 }
 
 export interface EffectLight extends EffectPart {
@@ -224,8 +227,8 @@ export interface EffectLight extends EffectPart {
   innerRadius: number;
   /** 照射范围的外、内角度；没有的是点光源 */
   cone?: [number, number];
-  /** 第几条配光曲线 */
-  profile?: number;
+  /** 配光曲线的路径，见 `ModelEffects.profiles` */
+  profile?: string;
   /** 明暗起伏的幅度和快慢 */
   noise?: [number, number];
   /** 喷口的灯：跃迁时的半径和颜色，平时的写在上面；半径再乘火焰的强度 */
@@ -445,15 +448,12 @@ export const EVENTS = [
 ] as const;
 export type EventId = (typeof EVENTS)[number];
 
-/** 附带的灯光和特效：停靠、停着、全速三种样子，有跃迁动画的还有跃迁的三段 */
-export interface ModelEffects extends Partial<Record<WarpStage, EffectState>> {
-  docked: EffectState;
-  still: EffectState;
-  moving: EffectState;
-  /** 星门没启动的样子；没有的不是星门 */
-  gateOff?: EffectState;
-  /** 配光曲线：从光束中心到正后方的亮度 */
-  profiles: number[][];
+/** 附带的灯光和特效：交给 live.mjs 实时运行的那一份 */
+export interface ModelEffects extends LiveInput {
+  /** 能启动、关掉的星门 */
+  gate: boolean;
+  /** 配光曲线的路径 → 从光束中心到正后方的亮度 */
+  profiles: Record<string, number[]>;
 }
 
 /** 信息窗口背景的一层，位置和大小是视线的正切值，见 scripts/model-preview/backdrop.mjs */
@@ -549,6 +549,8 @@ export interface ModelRecipe {
 
 export interface ModelData {
   recipe: ModelRecipe;
+  /** 正在运行的特效 */
+  live: Live;
   geometry: ArrayBuffer;
   /** 特效用的面片，键见 `meshKey` */
   shapes: Map<string, ArrayBuffer>;
@@ -692,16 +694,11 @@ export const loadMesh = (key: string): Promise<ArrayBuffer> => {
 export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'mesh'>): string =>
   geometry ? `${geometry}#${mesh}` : '';
 
-const effectStates = ({ effects }: ModelRecipe): EffectState[] =>
-  Object.values(effects).filter((state): state is EffectState => 'emitters' in state);
-const effectMeshes = ({ effects }: ModelRecipe): EffectMesh[] =>
-  Object.values(effects).flatMap((state) => ('meshes' in state ? state.meshes : []));
-
 const areaTextures = (areas: { textures: TexturePaths }[]): string[] =>
   areas.flatMap((part) => Object.values(part.textures));
 
 /** 要用的贴图，同一张只取一次 */
-export const texturePaths = (recipe: ModelRecipe): string[] => [
+export const texturePaths = (recipe: ModelRecipe, effects: EffectState): string[] => [
   ...new Set([
     ...[...recipe.areas, ...recipe.energy, ...recipe.decals].flatMap(
       (part) => Object.values(part.textures) as string[],
@@ -714,20 +711,16 @@ export const texturePaths = (recipe: ModelRecipe): string[] => [
     ...(recipe.hologram
       ? [recipe.hologram.noise, recipe.hologram.pulse, recipe.hologram.lines]
       : []),
-    ...effectMeshes(recipe).flatMap((item) =>
+    ...effects.meshes.flatMap((item) =>
       item.kind === 'surface'
         ? (Object.values(item.textures) as string[])
         : item.kind === 'haze'
           ? []
           : item.maps.filter((path) => path !== null),
     ),
-    ...effectStates(recipe).flatMap(({ beams }) =>
-      beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
-    ),
-    ...effectStates(recipe).flatMap(({ traffic }) =>
-      traffic.flatMap(({ dot }) => (dot ? [dot] : [])),
-    ),
-    ...(effectStates(recipe).some((state) => state.emitters.length > 0) ? [PARTICLE_ATLAS] : []),
+    ...effects.beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
+    ...effects.traffic.flatMap(({ dot }) => (dot ? [dot] : [])),
+    ...(effects.emitters.length > 0 ? [PARTICLE_ATLAS] : []),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     ...(recipe.reflection ? [recipe.reflection.map] : []),
     ...(recipe.stage
@@ -787,8 +780,10 @@ const loadEach = async <T>(
   return new Map(loaded.filter((entry) => entry !== undefined));
 };
 
-const loadTraffic = async (recipe: ModelRecipe, signal?: AbortSignal): Promise<TrafficData> => {
-  const items = effectStates(recipe).flatMap(({ traffic }) => traffic);
+const loadTraffic = async (
+  { traffic: items }: EffectState,
+  signal?: AbortSignal,
+): Promise<TrafficData> => {
   const [routes, spots] = await Promise.all([
     loadEach(
       items.map((item) => item.routes),
@@ -824,15 +819,25 @@ export const loadTurret = async (typeID: number, target: ModelTarget): Promise<T
 
 export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Promise<ModelData> => {
   const model = await sourceOf(target.ship);
-  const { recipe, geometry } = await decode('model', model, chosenOf(model, target));
+  const [{ recipe, geometry }, { createLive }] = await Promise.all([
+    decode('model', model, chosenOf(model, target)),
+    import('../../../../../scripts/model-preview/live.mjs'),
+  ]);
   signal?.throwIfAborted();
-  const textures = await loadTextures(texturePaths(recipe), requiredTextures(recipe), signal);
+  // 清单从头到尾项数不变，藏着的也在里面，要下载什么都从这一份里找
+  const live = createLive(recipe.effects);
+  const effects = live.read();
+  const textures = await loadTextures(
+    texturePaths(recipe, effects),
+    requiredTextures(recipe),
+    signal,
+  );
   const shapes = new Map(
     await Promise.all(
-      [...new Set(effectMeshes(recipe).map(meshKey))]
+      [...new Set(effects.meshes.map(meshKey))]
         .filter((key) => key)
         .map(async (key): Promise<[string, ArrayBuffer]> => [key, await loadMesh(key)]),
     ),
   );
-  return { recipe, geometry, textures, shapes, traffic: await loadTraffic(recipe, signal) };
+  return { recipe, live, geometry, textures, shapes, traffic: await loadTraffic(effects, signal) };
 };

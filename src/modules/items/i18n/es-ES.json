@@ -130,7 +130,7 @@
       "flights": {
         "docked": "Atracada",
         "still": "Detenida",
-        "moving": "En movimiento",
+        "speed": "Velocidad: {percent} %",
         "warp": "Warp"
       },
       "currentFile": "Archivo actual",
