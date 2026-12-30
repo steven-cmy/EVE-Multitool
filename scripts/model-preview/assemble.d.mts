@@ -1,3 +1,4 @@
+import type { LiveInput } from './live.mjs';
 import type { Chosen } from '../../src/modules/items/ui/preview/decoder';
 import type {
   EffectState,
@@ -39,6 +40,8 @@ export function createAssembler(tools: {
     whole?: boolean,
   ): Promise<{ files: string[]; effects?: object; built?: { json: object; data: Uint8Array } }>;
   build(model: ModelSource, chosen?: Chosen): Promise<{ json: object; data: Uint8Array }>;
+  /** 实时运行的特效，不解码模型 */
+  live(model: ModelSource, chosen?: Chosen): Promise<LiveInput & { gate: boolean }>;
   turret(
     model: ModelSource,
     ship: ModelSource,
