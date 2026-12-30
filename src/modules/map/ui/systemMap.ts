@@ -17,6 +17,7 @@ import {
   focalLength,
   length,
   lensOf,
+  narrowOf,
   mayCross,
   orbitPath,
   scale,
@@ -1527,7 +1528,10 @@ export class SystemMap {
     const { distance: away, flat } = this.camera;
     if (!flat) return length(p) < radius;
     // 正交时没有离球心多远，看画面中间是不是在它里面
-    if (Math.hypot(p[0], p[1]) > radius) return false;
+    const beside = Math.hypot(p[0], p[1]);
+    if (beside > radius) return false;
+    // 焦点在球面上方：球在它底下，照常画
+    if (order - away >= Math.sqrt(radius ** 2 - beside ** 2)) return false;
     if (away < radius) return true;
     // 对准了它底下的一个实体：揭开它
     return this.locked && order < away - 1 && order < radius;
@@ -1976,7 +1980,8 @@ export class SystemMap {
     }
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
-    const view = { ...this.view, focal: lensOf(this.camera, this.view) };
+    const lens = narrowOf(this.camera);
+    const view = { ...this.view, focal: lensOf(this.camera, this.view), lens };
     const alive = this.alive.has(body.id);
     const flat = this.mode === '2d';
     if (body.kind === 'gate' && alive && !flat && this.quality.boards && size >= BOARDS.from) {

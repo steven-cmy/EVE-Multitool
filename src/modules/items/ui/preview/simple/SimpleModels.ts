@@ -98,6 +98,8 @@ export interface SimpleView {
   width: number;
   height: number;
   focal: number;
+  /** 视角是平时的几成；不给时是 1。2D 用极窄的视角当正交 */
+  lens?: number;
 }
 
 export interface SimpleRecipe {
@@ -568,7 +570,7 @@ export class SimpleModels {
   private stir(
     { rig, follow }: NonNullable<Entry['actor']>,
     parts: AlivePart[],
-    { focal }: SimpleView,
+    { focal, lens = 1 }: SimpleView,
     { extent }: SimpleItem,
   ): void {
     const { motion } = this.quality;
@@ -576,7 +578,7 @@ export class SimpleModels {
     if (motion) rig?.update(seconds);
     const ratio = this.renderer.getPixelRatio();
     for (const part of parts) {
-      part.update({ seconds, still: !motion, follow, focal, extent, ratio });
+      part.update({ seconds, still: !motion, follow, focal, lens, extent, ratio });
     }
     if (motion && (rig?.moves || parts.some(({ moving }) => moving))) this.stirring = true;
   }

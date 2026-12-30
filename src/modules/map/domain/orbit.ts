@@ -71,9 +71,11 @@ export const depthIn = (camera: Camera): ((point: Vec3) => number) => {
 
 /** 正交时三维镜头的视角收到多窄：再窄显卡的单精度就不够用，这时和真正的正交差不到 0.1 像素 */
 const NARROWEST = 2e-3;
+/** 画模型的视角是平时的几成 */
+export const narrowOf = ({ flat = 0 }: Camera): number => Math.max(1 - flat, NARROWEST);
 /** 画模型用的焦距：同一个镜头，退远了多少焦距就长多少 */
-export const lensOf = ({ flat = 0 }: Camera, view: Viewport): number =>
-  focalLength(view) / Math.max(1 - flat, NARROWEST);
+export const lensOf = (camera: Camera, view: Viewport): number =>
+  focalLength(view) / narrowOf(camera);
 
 /** 相机坐标 → 画布像素；调用前要保证深度大于 0 */
 export const toScreen = (p: Vec3, view: Viewport): [number, number] => {

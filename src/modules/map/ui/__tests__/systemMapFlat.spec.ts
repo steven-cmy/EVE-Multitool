@@ -110,3 +110,23 @@ it('放大到行星上面的实体，行星在它下面；对准行星底下的�
   expect(at(2)).toBeUndefined();
   expect(at(4)).toBeDefined();
 });
+
+it('空间站悬在行星上方，偏在一边：再放大，底下的行星也不消失', () => {
+  map.setMode('2d');
+  map.setBodies([
+    body(1, 'star', [0, 0, 0], 1e8),
+    body(2, 'planet', [1e12, 0, 0], 1e7),
+    body(3, 'station', [1e12 + 8e6, 7e6, 0]),
+  ]);
+  frame();
+  map.focus(3);
+  map['camera'] = { ...map['camera'], distance: 1e5 };
+  map.requestDraw();
+  frame();
+  expect(at(2)).toBeDefined();
+  // 转进球里面：不画
+  map['camera'] = { ...map['camera'], target: [1e12 + 8e6, 1e6, 0] };
+  map.requestDraw();
+  frame();
+  expect(at(2)).toBeUndefined();
+});
