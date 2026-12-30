@@ -234,6 +234,10 @@
     },
     "retry": "Retry",
     "sources": {
+      "direct": "Direct purchase",
+      "directHow": "Can be bought directly in the in-game Skills window and is injected automatically. It costs more than the NPC price; the price shown in game applies.",
+      "directPrice": "Lowest NPC sell price",
+      "directNote": "The game data does not say which skills can be bought directly. This is inferred from current NPC sell orders.",
       "npc": "Sold by NPCs",
       "lp": "LP store",
       "mission": "Mission rewards",

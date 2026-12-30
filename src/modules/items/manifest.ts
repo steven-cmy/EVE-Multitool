@@ -90,7 +90,7 @@ export default defineModule({
       labelKey: 'types.tabs.sources',
       order: 30,
       component: () => import('./ui/tabs/SourcesTab.vue'),
-      supported: async (ctx) => (await import('./domain/sources')).hasAnySource(ctx.type.typeID),
+      supported: async (ctx) => (await import('./domain/sources')).hasAnySource(ctx.type),
     },
   ],
 });

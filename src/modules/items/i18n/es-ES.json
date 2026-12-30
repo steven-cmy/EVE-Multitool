@@ -234,6 +234,10 @@
     },
     "retry": "Reintentar",
     "sources": {
+      "direct": "Compra directa",
+      "directHow": "Se puede comprar directamente en la ventana de habilidades del juego y se inyecta automáticamente. Cuesta más que el precio de los PNJ; el precio válido es el que muestra el juego.",
+      "directPrice": "Precio de venta más bajo de los PNJ",
+      "directNote": "Los datos del juego no indican qué habilidades se pueden comprar directamente. Se deduce de los pedidos de venta actuales de los PNJ.",
       "npc": "Vendido por PNJ",
       "lp": "Tienda LP",
       "mission": "Recompensas de misión",

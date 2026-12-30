@@ -234,6 +234,10 @@
     },
     "retry": "Réessayer",
     "sources": {
+      "direct": "Achat direct",
+      "directHow": "Peut être achetée directement dans la fenêtre des compétences du jeu et est injectée automatiquement. Elle coûte plus cher que le prix des PNJ ; le prix affiché en jeu fait foi.",
+      "directPrice": "Prix de vente PNJ le plus bas",
+      "directNote": "Les données du jeu n'indiquent pas quelles compétences peuvent être achetées directement. Cette information est déduite des ordres de vente actuels des PNJ.",
       "npc": "Vendu par des PNJ",
       "lp": "Boutique LP",
       "mission": "Récompenses de mission",

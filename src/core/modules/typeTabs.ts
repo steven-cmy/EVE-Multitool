@@ -40,6 +40,7 @@ export interface TypeTabDef {
 export const SHIP_CATEGORY = 6;
 export const MODULE_CATEGORY = 7;
 export const BLUEPRINT_CATEGORY = 9;
+export const SKILL_CATEGORY = 16;
 
 type TabFlags = Awaited<ReturnType<typeof import('@/core/sde/relations').getTypeTabFlags>>;
 

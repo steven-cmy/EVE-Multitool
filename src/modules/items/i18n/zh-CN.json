@@ -234,6 +234,10 @@
     },
     "retry": "重试",
     "sources": {
+      "direct": "远程购买",
+      "directHow": "可以在游戏的技能窗口直接购买，买后自动吸收。比 NPC 卖价贵，以游戏内显示为准。",
+      "directPrice": "NPC 最低卖价",
+      "directNote": "游戏数据没有写哪些技能能直接购买，这里按现在有 NPC 卖单推断。",
       "npc": "NPC 出售",
       "lp": "LP 兑换",
       "mission": "任务奖励",

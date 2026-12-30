@@ -234,6 +234,10 @@
     },
     "retry": "Erneut versuchen",
     "sources": {
+      "direct": "Direktkauf",
+      "directHow": "Kann im Spiel direkt im Skillfenster gekauft werden und wird automatisch injiziert. Teurer als der NPC-Preis; es gilt der im Spiel angezeigte Preis.",
+      "directPrice": "Niedrigster NPC-Verkaufspreis",
+      "directNote": "Welche Skills direkt gekauft werden können, steht nicht in den Spieldaten. Die Angabe ist aus aktuellen NPC-Verkaufsaufträgen abgeleitet.",
       "npc": "Von NPCs verkauft",
       "lp": "LP-Laden",
       "mission": "Missionsbelohnungen",

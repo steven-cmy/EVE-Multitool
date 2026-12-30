@@ -16,6 +16,7 @@ import BlueprintTag from '../BlueprintTag.vue';
 
 /** NPC 出售：按星域分组，展开看是哪些空间站。NPC 卖的蓝图都是原版 */
 const props = defineProps<{ type: SdeType; blueprint: boolean }>();
+const emit = defineEmits<{ loaded: [] }>();
 /** 空间站不超过这么多时直接展开 */
 const FEW = 10;
 
@@ -39,6 +40,7 @@ const load = async () => {
     const result = await loadNpcSells(typeID);
     if (props.type.typeID !== typeID) return;
     sells.value = result ?? { orders: [], oldestAt: 0 };
+    emit('loaded');
     void loadStationNames(sells.value.orders.map((order) => order.location_id));
   } catch (reason) {
     if (props.type.typeID === typeID) error.value = (reason as Error).message;

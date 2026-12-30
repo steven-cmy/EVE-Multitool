@@ -57,6 +57,7 @@ vi.mock('@/modules/items/domain/missionRewards', async (original) => ({
 
 const def = manifest.typeTabs!.find((tab) => tab.key === 'sources')!;
 const type = { typeID: 27339, groupID: 7 } as SdeType;
+const skill = { typeID: 27339, groupID: 16, published: true } as SdeType;
 const blueprint = { typeID: 27339, groupID: 9 } as SdeType;
 const reply = (body: unknown, ok = true) => ({
   ok,
@@ -224,6 +225,36 @@ describe('SourcesTab', () => {
     expect(many.text()).not.toContain('Station 1');
     await many.find('[data-test=npc-region]').trigger('click');
     expect(many.text()).toContain('Station 11');
+  });
+
+  it('技能：NPC 在卖的最前面多一块远程购买，写出 NPC 最低卖价', async () => {
+    lpStore([]);
+    await (
+      await goOnline()
+    ).probing;
+    flag(true, false);
+    sells(sell(1, 10), sell(2, 200, 20_000));
+    const wrapper = await render({ type: skill });
+    expect(blocks(wrapper)).toEqual(['source-direct', 'source-npc']);
+    expect(wrapper.find('[data-test=source-direct]').text()).toContain(en.types.sources.directHow);
+    expect(wrapper.find('[data-test=direct-price]').text()).toContain('20000.00');
+    sells();
+    expect(blocks(await render({ type: skill }))).toEqual([]);
+  });
+
+  it('技能：卖单取不到时没有远程购买，也不说不能买；重试取到后出现', async () => {
+    lpStore([]);
+    await (
+      await goOnline()
+    ).probing;
+    flag(true, false);
+    vi.mocked(getNpcSells).mockRejectedValue(new Error('HTTP 503'));
+    const wrapper = await render({ type: skill });
+    expect(blocks(wrapper)).toEqual(['source-npc']);
+    sells(sell(1, 10));
+    await wrapper.find('[data-test=source-npc] button').trigger('click');
+    await flushPromises();
+    expect(blocks(wrapper)).toEqual(['source-direct', 'source-npc']);
   });
 
   it('任务：有副本的链接到那个任务，史诗任务链接到任务线，都没有的只写名字', async () => {
