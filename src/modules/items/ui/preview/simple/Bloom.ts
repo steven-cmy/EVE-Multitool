@@ -7,10 +7,12 @@ import {
   Camera,
   CustomBlending,
   FramebufferTexture,
+  Group,
   HalfFloatType,
   LinearFilter,
   Mesh,
   NoBlending,
+  type Object3D,
   OneFactor,
   OneMinusSrcAlphaFactor,
   OneMinusSrcColorFactor,
@@ -115,6 +117,25 @@ void main() {
 
   constructor() {
     this.quad.frustumCulled = false;
+  }
+
+  /** 先编译好：前三种画在小画布上，最后一种画在画面上 */
+  warm(renderer: WebGLRenderer): { object: Object3D; within?: (run: () => void) => void }[] {
+    const { geometry } = this.quad;
+    const small = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+    const inside = [this.bright, this.copy, this.blur].map((one) => new Mesh(geometry, one));
+    return [
+      {
+        object: new Group().add(...inside),
+        within: (run) => {
+          renderer.setRenderTarget(small);
+          run();
+          renderer.setRenderTarget(null);
+          small.dispose();
+        },
+      },
+      { object: new Mesh(geometry, this.add) },
+    ];
   }
 
   /** 画布左下角这么大一块，按 CSS 像素；`setViewport`、`setScissor` 要先设成这一块 */

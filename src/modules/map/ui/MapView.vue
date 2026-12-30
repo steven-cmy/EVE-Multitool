@@ -61,7 +61,10 @@
           {{ $t('map.local.incomplete', { count: localData.failed }) }}
           <n-button size="tiny" @click="local.retry">{{ $t('map.retry') }}</n-button>
         </p>
-        <ModelDownloads />
+        <MapLoading
+          :bodies="!!localData?.loading || localState === 'loading'"
+          :models="localModels"
+        />
       </template>
       <p v-else-if="failed" role="alert">{{ $t('map.failed') }}</p>
       <p v-if="sharedError" role="alert" data-test="shared-error">
@@ -560,7 +563,7 @@ import { mapQuality } from './mapQuality';
 import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
 import { SpaceAgents } from '@/modules/agents';
-import { hasMapPack, ModelDownloads } from '@/modules/items';
+import { hasMapPack } from '@/modules/items';
 import { agentNotes } from './agentNotes';
 import BodyList from './BodyList.vue';
 import BodyOptions from './BodyOptions.vue';
@@ -569,6 +572,7 @@ import BodyStack from './BodyStack.vue';
 import CrossHint from './CrossHint.vue';
 import HudButton from './HudButton.vue';
 import MapHeader from './MapHeader.vue';
+import MapLoading from './MapLoading.vue';
 import MapLayoutBar from './MapLayoutBar.vue';
 import MapLegend from './MapLegend.vue';
 import MapModeBar from './MapModeBar.vue';
@@ -2187,6 +2191,7 @@ const local = useLocalMap({
 const {
   data: localData,
   state: localState,
+  models: localModels,
   byID: bodiesByID,
   kinds: bodyKinds,
   selected: bodyID,
@@ -2219,10 +2224,7 @@ const insideName = computed(
   () => systems.value.get(inside.value ?? 0)?.name ?? local.systemName.value,
 );
 const note = computed(() => {
-  if (inside.value)
-    return localData.value?.loading || localState.value === 'loading'
-      ? i18n.t('map.local.loading')
-      : undefined;
+  if (inside.value) return undefined;
   return !universe.value && !failed.value ? i18n.t('map.loading') : undefined;
 });
 

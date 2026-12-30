@@ -76,6 +76,11 @@ export interface Stack {
   height: number;
 }
 
+export interface ModelProgress {
+  done: number;
+  total: number;
+}
+
 export interface SystemMapEvents {
   /** 点在空白处时没有 id */
   onPick: (id: number | undefined) => void;
@@ -100,6 +105,8 @@ export interface SystemMapEvents {
   onEdge?: (share: number | undefined) => void;
   /** 要显示星门的牌子了：去取数据，用 setBoards 给 */
   onBoards?: () => void;
+  /** 还只能画图标的模型：一共几个，好了几个；都好了是 undefined */
+  onLoading?: (progress: ModelProgress | undefined) => void;
   /** 画得太慢，该换低一档的画质 */
   onSlow?: () => void;
 }
@@ -314,6 +321,13 @@ export class SystemMap {
   /** 低精度模型；第一次要画或选中一个实体的时候才加载 */
   private models?: SimpleModels;
   private modelsAsked = false;
+  /** 画模型的程序还在下载 */
+  private opening = false;
+  /** 画着图标等模型的实体，和刚换上、正在渐显的（从什么时候起） */
+  private readonly pending = new Set<number>();
+  private readonly appearing = new Map<number, number>();
+  /** 上次通知的加载进度 */
+  private told = '';
   /** 第几次加载模型：暂停以后才到的不要了 */
   private asking = 0;
   private quality: ModelQuality = PRESETS.medium;
@@ -877,6 +891,10 @@ export class SystemMap {
     this.models?.dispose();
     this.models = undefined;
     this.modelsAsked = false;
+    this.opening = false;
+    this.pending.clear();
+    this.appearing.clear();
+    this.tell();
     this.asking++;
   }
 
@@ -1281,6 +1299,7 @@ export class SystemMap {
         this.draw();
         // 有的下载被取消了，不会来通知
         this.rest();
+        this.tell();
         if (ticked) this.measure();
         else this.slow.drop();
         this.plan(from);
@@ -1364,6 +1383,16 @@ export class SystemMap {
       pen = true;
     }
     c.stroke();
+  }
+
+  /** 模型加载到哪里了，变了才通知 */
+  private tell() {
+    const total = this.opening ? this.pending.size : 0;
+    const progress = this.models?.progress ?? (total ? { done: 0, total } : undefined);
+    const now = progress ? `${progress.done}/${progress.total}` : '';
+    if (now === this.told) return;
+    this.told = now;
+    this.events.onLoading?.(progress);
   }
 
   private draw() {
@@ -1904,6 +1933,7 @@ export class SystemMap {
   private loadModels() {
     if (this.modelsAsked || this.paused) return;
     this.modelsAsked = true;
+    this.opening = true;
     const ticket = this.asking;
     loadSimpleModels()
       .then((make) => {
@@ -1917,7 +1947,12 @@ export class SystemMap {
         this.requestDraw();
       })
       // 浏览器不支持 WebGL 时一直用图标
-      .catch((error: unknown) => console.warn('[system map] models are off:', error));
+      .catch((error: unknown) => console.warn('[system map] models are off:', error))
+      .finally(() => {
+        if (ticket !== this.asking) return;
+        this.opening = false;
+        this.tell();
+      });
   }
 
   /** 这个实体放大后画什么；只有图标的是空的 */
@@ -2013,16 +2048,30 @@ export class SystemMap {
     return share;
   }
 
-  /** 画模型；没有、还没下载完时返回 false，照旧画图标 */
+  /**
+   * 画模型；没有、还没备好时返回 false，照旧画图标。等过的换上时在图标上面渐显：
+   * `under` 画下面的图标，单色的球一直垫着，图标跟着变淡
+   */
   private drawModel(
     { body, x, y, size }: Drawn,
     parts: readonly SimplePart[],
     extent: number,
     light: Vec3,
+    under?: (level: number) => void,
   ): boolean {
     if (!this.models) {
+      this.pending.add(body.id);
       this.loadModels();
       return false;
+    }
+    if (!this.models.ready(parts)) this.pending.add(body.id);
+    else if (this.pending.delete(body.id) && !this.motion?.matches) {
+      this.appearing.set(body.id, performance.now());
+    }
+    const level = this.appeared(body.id);
+    if (level < 1) {
+      under?.(1 - level);
+      this.context.globalAlpha = this.shown * level;
     }
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
@@ -2034,7 +2083,7 @@ export class SystemMap {
       this.askBoards();
     }
     const boards = this.boards.get(body.id);
-    return this.models.draw(this.context, view, pose, {
+    const drawn = this.models.draw(this.context, view, pose, {
       parts,
       x,
       y,
@@ -2049,11 +2098,26 @@ export class SystemMap {
       // 还不知道归谁的时候先不放
       noPosters: body.kind === 'gate' && !boards?.posters,
     });
+    this.context.globalAlpha = this.shown;
+    return drawn;
+  }
+
+  /** 刚换上的模型显出来几成 */
+  private appeared(id: number): number {
+    const from = this.appearing.get(id);
+    if (from === undefined) return 1;
+    const t = (performance.now() - from) / FADE_MS;
+    if (t < 1) {
+      this.requestDraw();
+      return t;
+    }
+    this.appearing.delete(id);
+    return 1;
   }
 
   /** 恒星、行星、卫星：一个球加客户端里的低清贴图 */
-  private drawBall(item: Drawn, light: Vec3): boolean {
-    return !!item.body.look && this.drawModel(item, this.partsOf(item.body), 1, light);
+  private drawBall(item: Drawn, light: Vec3, under?: (level: number) => void): boolean {
+    return !!item.body.look && this.drawModel(item, this.partsOf(item.body), 1, light, under);
   }
 
   /** 恒星的光晕和光条。画在后面的实体会盖住它；被行星、卫星挡住中心时整个消失 */
@@ -2105,30 +2169,47 @@ export class SystemMap {
     }
     // 恒星在原点
     const light = scale(body.position, -1 / (length(body.position) || 1));
-    if (item.size > BODY_FROM && this.drawBall(item, light)) return;
+    const ball = body.kind === 'planet' || body.kind === 'moon';
+    const plain = () => this.drawPlainBall(item, light);
+    const fading = (level: number) => {
+      c.globalAlpha = this.shown * level;
+      this.drawIcon(item, false);
+    };
+    if (item.size > BODY_FROM && this.drawBall(item, light, ball ? plain : fading)) return;
     if ((body.kind === 'station' || body.kind === 'gate') && item.size > MODEL_FROM) {
       const parts = this.partsOf(body);
-      if (parts.length && this.drawModel(item, parts, body.model!.radius!, light)) return;
+      if (parts.length && this.drawModel(item, parts, body.model!.radius!, light, fading)) return;
     }
     if (body.kind === 'belt' && item.size > BELT_FROM) {
-      if (this.drawModel(item, this.partsOf(body), 1, light)) return;
+      if (this.drawModel(item, this.partsOf(body), 1, light, fading)) return;
     }
+    if (ball && item.size > BODY_FROM) plain();
+    else this.drawIcon(item);
+  }
+
+  /** 没有贴图、还没备好的行星和卫星：单色的，向着恒星的一面亮 */
+  private drawPlainBall({ body, x, y, size }: Drawn, light: Vec3) {
+    const c = this.context;
+    const { right, up } = cameraAxes(this.camera);
+    const shift = size * 0.65;
+    const [lx, ly] = [x + dot(light, right) * shift, y - dot(light, up) * shift];
+    const shade = c.createRadialGradient(lx, ly, 0, lx, ly, size * 1.7);
+    const color = this.colorOf(body);
+    shade.addColorStop(0, color);
+    shade.addColorStop(0.45, color);
+    shade.addColorStop(1, '#070a10');
+    c.fillStyle = shade;
+    c.beginPath();
+    c.arc(x, y, size, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  /** `only`：这个实体只画图标，名称和点按的范围按图标算 */
+  private drawIcon(item: Drawn, only = true) {
+    const c = this.context;
+    const { body, x, y } = item;
     const icon = this.icons.get(body.kind);
-    if ((body.kind === 'planet' || body.kind === 'moon') && item.size > BODY_FROM) {
-      // 没有贴图、还没下载完：画单色的，向着恒星的一面亮
-      const { right, up } = cameraAxes(this.camera);
-      const shift = item.size * 0.65;
-      const [lx, ly] = [x + dot(light, right) * shift, y - dot(light, up) * shift];
-      const shade = c.createRadialGradient(lx, ly, 0, lx, ly, item.size * 1.7);
-      const color = this.colorOf(body);
-      shade.addColorStop(0, color);
-      shade.addColorStop(0.45, color);
-      shade.addColorStop(1, '#070a10');
-      c.fillStyle = shade;
-      c.beginPath();
-      c.arc(x, y, item.size, 0, Math.PI * 2);
-      c.fill();
-    } else if (icon?.complete && icon.naturalWidth) {
+    if (icon?.complete && icon.naturalWidth) {
       c.drawImage(icon, Math.round(x - 8), Math.round(y - 8), 16, 16);
       if (body.kind === 'planet') {
         c.fillStyle = this.colorOf(body);
@@ -2136,14 +2217,14 @@ export class SystemMap {
         c.arc(x, y, 3, 0, Math.PI * 2);
         c.fill();
       }
-      item.size = 8;
-    } else {
-      c.fillStyle = this.colorOf(body);
-      c.beginPath();
-      c.arc(x, y, 3, 0, Math.PI * 2);
-      c.fill();
-      item.size = 4;
+      if (only) item.size = 8;
+      return;
     }
+    c.fillStyle = this.colorOf(body);
+    c.beginPath();
+    c.arc(x, y, 3, 0, Math.PI * 2);
+    c.fill();
+    if (only) item.size = 4;
   }
 
   /** 从参照点到选中实体的虚线和距离 */

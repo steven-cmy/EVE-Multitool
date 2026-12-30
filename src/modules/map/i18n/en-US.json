@@ -448,6 +448,7 @@
       "missing": "There is no solar system with this ID.",
       "incomplete": "{count} records could not be loaded, so some objects may be missing.",
       "loading": "Loading celestials…",
+      "loadingModels": "Loading models…",
       "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
       "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
       "notShown": "Player structures, wrecks and signatures are not in the static data and are not shown.",

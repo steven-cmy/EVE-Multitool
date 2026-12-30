@@ -11,6 +11,8 @@ const models = vi.hoisted(() => ({
   change: () => {},
   quality: undefined as unknown,
   busy: () => false,
+  ready: vi.fn(() => true),
+  progress: undefined as { done: number; total: number } | undefined,
   begin: vi.fn(),
   draw: vi.fn<(...args: unknown[]) => boolean>(() => true),
   preload: vi.fn(),
@@ -39,6 +41,7 @@ let see: (on: boolean) => void = () => {};
 let map: SystemMap;
 const onSlow = vi.fn();
 const onBoards = vi.fn();
+const onLoading = vi.fn();
 const frame = () => {
   const now = frames;
   frames = [];
@@ -124,6 +127,7 @@ const open = async (bodies = [gate(1, 0)], quality: ModelQuality = PRESETS.mediu
       onMenu: vi.fn(),
       onSlow,
       onBoards,
+      onLoading,
     },
     () => '#888888',
   );
@@ -246,4 +250,53 @@ it('一直画得很慢时通知一次；自己选过的不量', async () => {
   map.setQuality(PRESETS.medium, false);
   play(30_000, 60);
   expect(onSlow).not.toHaveBeenCalled();
+});
+
+it('等模型时画图标，备好了在图标上面渐显；本来就有的直接画', async () => {
+  const alphas: number[] = [];
+  models.ready.mockReturnValue(false);
+  models.draw.mockReturnValue(false);
+  await open();
+  const icon = vi.spyOn(map as unknown as { drawIcon: () => void }, 'drawIcon');
+  play(100);
+  expect(icon).toHaveBeenCalled();
+  models.ready.mockReturnValue(true);
+  models.draw.mockImplementation(() => {
+    alphas.push(map['context'].globalAlpha);
+    return true;
+  });
+  icon.mockClear();
+  map.requestDraw();
+  play(400);
+  expect(alphas[0]).toBeLessThan(0.1);
+  expect(alphas[alphas.length - 1]).toBe(1);
+  expect([...alphas].sort((a, b) => a - b)).toEqual(alphas);
+  expect(icon.mock.calls.length).toBeGreaterThan(3);
+  // 走开再回来：已经有了，不再渐显
+  map.setHidden(new Set(['gate']), true);
+  frame();
+  map.setHidden(new Set(), true);
+  alphas.length = 0;
+  frame();
+  expect(alphas).toEqual([1]);
+});
+
+it('加载进度变了才通知；切走时清掉', async () => {
+  await open();
+  onLoading.mockClear();
+  models.progress = { done: 0, total: 3 };
+  play(200);
+  expect(onLoading).toHaveBeenCalledExactlyOnceWith({ done: 0, total: 3 });
+  models.progress = { done: 2, total: 3 };
+  play(200);
+  expect(onLoading).toHaveBeenCalledTimes(2);
+  map.pause();
+  expect(onLoading).toHaveBeenLastCalledWith(undefined);
+  models.progress = undefined;
+});
+
+it('画模型的程序还没下载完，也写着几个模型在加载', async () => {
+  onLoading.mockClear();
+  await open();
+  expect(onLoading.mock.calls).toEqual([[{ done: 0, total: 1 }], [undefined]]);
 });

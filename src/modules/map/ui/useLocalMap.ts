@@ -23,7 +23,7 @@ import { agentNotes, tintedMarks } from './agentNotes';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
 import { otherSystems } from './otherSystems';
-import { SystemMap, type BodyNote, type Stack } from './systemMap';
+import { SystemMap, type BodyNote, type ModelProgress, type Stack } from './systemMap';
 
 const PLANET_COLORS: Record<PlanetKey, string> = {
   temperate: '#6fae7f',
@@ -98,6 +98,8 @@ export function useLocalMap(options: {
     }),
   );
 
+  /** 还只能画图标的模型 */
+  const models = shallowRef<ModelProgress>();
   const selected = ref<number>();
   const reference = ref<number>();
   const selectedBody = computed(() => byID.value.get(selected.value ?? 0));
@@ -336,6 +338,7 @@ export function useLocalMap(options: {
         onEnter: options.onEnter,
         onLinkMenu: options.onLinkMenu,
         onBoards: () => void putBoards(),
+        onLoading: (progress) => (models.value = progress),
         onSlow: () => (mapQuality.value = slowQuality()),
       },
       colorOf,
@@ -383,6 +386,7 @@ export function useLocalMap(options: {
   return {
     data,
     state,
+    models,
     systemName,
     byID,
     kinds,

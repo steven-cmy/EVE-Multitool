@@ -448,6 +448,7 @@
       "missing": "Aucun système solaire ne porte cet ID.",
       "incomplete": "{count} entrées n’ont pas pu être chargées, des objets peuvent manquer.",
       "loading": "Chargement des corps célestes…",
+      "loadingModels": "Chargement des modèles…",
       "hint2d": "Clic gauche pour sélectionner, double-clic pour se rapprocher, glisser pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt déplace, deux doigts zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
       "hint3d": "Clic gauche pour sélectionner, double-clic pour centrer, glisser à gauche pour tourner, glisser à droite pour déplacer, clic droit pour le menu, molette vers le bas pour zoomer, vers le haut pour dézoomer. Tactile : un doigt tourne, deux doigts déplacent et zooment, appui long pour le menu. Les icônes superposées sont regroupées, le nombre après « + » indique combien d’autres s’y trouvent ; survolez-les (tactile : touchez) pour afficher la liste.",
       "notShown": "Les structures de joueurs, épaves et signatures ne figurent pas dans les données statiques et ne sont pas affichées.",

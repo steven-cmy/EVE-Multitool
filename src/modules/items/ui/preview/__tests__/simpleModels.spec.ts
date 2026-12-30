@@ -8,13 +8,16 @@ import { filesFor, type ModelQuality, textureSize } from '../simple/quality';
 import { SimpleModels } from '../simple/SimpleModels';
 import { placeCamera, regionOf } from '../simple/view';
 
-const { made, decode, loadTexture, loadPackFile, loadPackBytes } = vi.hoisted(() => ({
-  made: [] as { path: string; size: number; dispose: ReturnType<typeof vi.fn> }[],
-  decode: vi.fn(),
-  loadTexture: vi.fn(),
-  loadPackFile: vi.fn(),
-  loadPackBytes: vi.fn(),
-}));
+const { made, decode, loadTexture, loadPackFile, loadPackBytes, initTexture, compileAsync } =
+  vi.hoisted(() => ({
+    initTexture: vi.fn(),
+    compileAsync: vi.fn(async () => undefined),
+    made: [] as { path: string; size: number; dispose: ReturnType<typeof vi.fn> }[],
+    decode: vi.fn(),
+    loadTexture: vi.fn(),
+    loadPackFile: vi.fn(),
+    loadPackBytes: vi.fn(),
+  }));
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
   WebGLRenderer: class {
@@ -29,6 +32,8 @@ vi.mock('three', async (original) => ({
     clear() {}
     copyFramebufferToTexture() {}
     setRenderTarget() {}
+    initTexture = initTexture;
+    compileAsync = compileAsync;
     dispose() {}
     forceContextLoss() {}
   },
@@ -115,8 +120,8 @@ const draw = (models: SimpleModels, radius: number, part: object = { graphicID: 
   });
 };
 const settle = async () => {
-  for (let i = 0; i < 20; i++) await Promise.resolve();
-  await new Promise((resolve) => setTimeout(resolve));
+  // 贴图、着色器分几帧备好
+  for (let i = 0; i < 12; i++) await new Promise((resolve) => setTimeout(resolve));
 };
 const sizes = () => made.map(({ path, size }) => `${path}@${size}`);
 
@@ -197,6 +202,56 @@ describe('下载哪些', () => {
     expect(new SimpleModels(() => {}, pack, MEDIUM).lookOfStation(60)).toBe(7);
     expect(new SimpleModels(() => {}, pack, MEDIUM).lookOfStation(61)).toBeUndefined();
     expect(new SimpleModels(() => {}, undefined, MEDIUM).lookOfStation(60)).toBeUndefined();
+  });
+});
+
+describe('备好了才换上', () => {
+  it('着色器没编译好时还画图标，数得出几个里好了几个', async () => {
+    let ready = () => {};
+    const change = vi.fn();
+    const models = new SimpleModels(change, pack, { ...MEDIUM, lights: false });
+    expect(models.progress).toBeUndefined();
+    compileAsync.mockImplementation(
+      () => new Promise<undefined>((done) => (ready = () => done(undefined))),
+    );
+    draw(models, 100);
+    draw(models, 100, { graphicID: 9, ball: { pattern: 5 } });
+    expect(models.progress).toEqual({ done: 0, total: 2 });
+    await settle();
+    expect(initTexture).toHaveBeenCalled();
+    expect(models.busy()).toBe(true);
+    expect(models.ready([{ graphicID: 7 }])).toBe(false);
+    expect(change).not.toHaveBeenCalled();
+    ready();
+    await settle();
+    expect(models.progress).toEqual({ done: 1, total: 2 });
+    compileAsync.mockImplementation(async () => undefined);
+    models.dispose();
+  });
+
+  it('同时备好的几个，一帧只换上一个', async () => {
+    const models = new SimpleModels(() => {}, pack, MEDIUM);
+    const parts = [{ graphicID: 7 }, { graphicID: 9, ball: { pattern: 5 } }];
+    for (const part of parts) draw(models, 100, part);
+    const counts: number[] = [];
+    for (let i = 0; i < 40 && models.busy(); i++) {
+      counts.push(parts.filter((part) => models.ready([part])).length);
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    expect(counts).toContain(1);
+    expect(models.progress).toBeUndefined();
+    models.dispose();
+  });
+
+  it('没下载成的不一直算在加载里', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    loadPackFile.mockRejectedValue(new Error('offline'));
+    decode.mockRejectedValue(new Error('offline'));
+    const models = new SimpleModels(() => {}, pack, MEDIUM);
+    draw(models, 100);
+    await settle();
+    expect(models.progress).toBeUndefined();
+    expect(models.busy()).toBe(false);
   });
 });
 

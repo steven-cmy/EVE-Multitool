@@ -60,6 +60,7 @@ import {
 import { type Basket, Shelf, Slot } from './slots';
 import { SunShadow } from './SunShadow';
 import { type Framed, placeCamera, regionOf, type SimplePose, turned } from './view';
+import { Warmer } from './warm';
 
 export type { SimpleArea, SimplePose };
 
@@ -199,6 +200,9 @@ export class SimpleModels {
   private readonly pictures = new Map<string, { slot: Slot<Texture>; frame: number }>();
   private readonly signs = new Scene();
   private bloom?: Bloom;
+  private readonly warmer: Warmer;
+  /** 这一批要换上的模型；都有了就清空，下一批重新数 */
+  private readonly batch = new Set<Entry>();
   private frame = 0;
   private size = '';
   private lost = false;
@@ -222,6 +226,7 @@ export class SimpleModels {
     renderer.autoClear = false;
     renderer.setScissorTest(true);
     renderer.domElement.addEventListener('webglcontextlost', this.onLost);
+    this.warmer = new Warmer(renderer, this.scene, this.camera);
   }
 
   /** 每座空间站自己的外观；和物品类型相同的不写 */
@@ -274,6 +279,21 @@ export class SimpleModels {
     return (
       slots.some(({ busy }) => busy) || [...this.pictures.values()].some(({ slot }) => slot.busy)
     );
+  }
+
+  /** 现在画的话画得出来 */
+  ready(parts: readonly SimplePart[]): boolean {
+    return !this.lost && parts.every((part) => this.entries.get(keyOf(part))?.body.value);
+  }
+
+  /** 还只能画图标的模型：这一批一共几个，好了几个；没有时是 undefined。换更清楚的不算 */
+  get progress(): { done: number; total: number } | undefined {
+    const waiting = ({ body }: Entry) => body.busy && !body.value;
+    for (const entry of this.entries.values()) if (waiting(entry)) this.batch.add(entry);
+    const left = [...this.batch].filter(waiting).length;
+    if (left) return { done: this.batch.size - left, total: this.batch.size };
+    this.batch.clear();
+    return undefined;
   }
 
   /** 不等画到就开始下载；上次没读成的再试一次 */
@@ -473,6 +493,8 @@ export class SimpleModels {
         ? particlesPart(head as ParticlesHead, parts, textures, this.time)
         : lightsPart(head as LightsHead, parts, textures, this.time);
     basket.own(() => made.dispose());
+    await this.warmer.compile(made.object, basket.signal);
+    await this.warmer.turn(basket.signal);
     return made;
   }
 
@@ -495,6 +517,7 @@ export class SimpleModels {
         const { head } = await loadPackFile<BoardsHead>(file, look!.hull, basket.signal);
         const made = new Boards(head);
         basket.own(() => made.dispose());
+        await this.warmer.compile(made.object, basket.signal);
         return made;
       });
     if (!boards) return undefined;
@@ -555,6 +578,7 @@ export class SimpleModels {
     texture.anisotropy = 8;
     texture.needsUpdate = true;
     basket.own(() => texture.dispose());
+    await this.warmer.upload(texture, basket.signal);
     return texture;
   }
 
@@ -634,10 +658,37 @@ export class SimpleModels {
       }),
       this.textures(paths, size, basket),
     ]);
-    return {
+    const body = {
       ...this.painted(areaGeometry(shape, look.areas), look.areas, textures, basket),
       rest: shape.rig,
     };
+    return this.warm(body, basket);
+  }
+
+  /** 备好了再换上 */
+  private async warm(body: Body, { signal }: Basket): Promise<Body> {
+    const { renderer, warmer, quality } = this;
+    const { mesh, rig } = hullMesh(body.geometry, body.materials, body.rest);
+    const jobs = [warmer.compile(mesh, signal)];
+    // 靠近时的影子和泛光也一起备好
+    if (body.geometry !== this.ball && quality.lights) {
+      const { object, within } = (this.shadow ??= new SunShadow()).warm(renderer, mesh);
+      jobs.push(warmer.compile(object, signal, within));
+    }
+    if (!this.bloom && quality.extras) {
+      this.bloom = new Bloom();
+      for (const { object, within } of this.bloom.warm(renderer)) {
+        // 换画质时会释放它，不跟着这个模型取消
+        jobs.push(warmer.compile(object, new AbortController().signal, within));
+      }
+    }
+    try {
+      await Promise.all(jobs);
+      await warmer.turn(signal);
+    } finally {
+      rig?.skeleton.dispose();
+    }
+    return body;
   }
 
   private painted(
@@ -661,7 +712,7 @@ export class SimpleModels {
     basket.signal.throwIfAborted();
     const material = ballColor(ball, textures(map)!, textures(ramp), this.sun);
     basket.own(() => material.dispose());
-    return { geometry: this.ball, materials: [material] };
+    return this.warm({ geometry: this.ball, materials: [material] }, basket);
   }
 
   private async lowBall(
@@ -682,7 +733,7 @@ export class SimpleModels {
     const paths = recipe.areas.flatMap(({ textures }) => Object.values(textures) as string[]);
     const textures = await this.textures(paths, TEXTURE, basket);
     const shape = simpleGeometry(recipe.geometry, geometry, recipe.areas);
-    return this.painted(shape, recipe.areas, textures, basket);
+    return this.warm(this.painted(shape, recipe.areas, textures, basket), basket);
   }
 
   /** 几个模型常用同一张；全部到齐才返回 */
@@ -697,7 +748,14 @@ export class SimpleModels {
           const image = await loadTexture(path, signal, size);
           const missing = missingExtension(this.renderer, [image]);
           if (missing) throw new Error(`missing ${missing}`);
-          return makeTexture(image);
+          const made = makeTexture(image);
+          try {
+            await this.warmer.upload(made, signal);
+          } catch (error) {
+            made.dispose();
+            throw error;
+          }
+          return made;
         });
         return [path, texture];
       }),
