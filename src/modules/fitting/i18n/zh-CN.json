@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "统合部"
+      },
+      "site": {
+        "menu": "副本",
+        "remove": "删除",
+        "room": "第 {number} 间",
+        "wave": "第 {number} 波",
+        "arrival": "进场时已经在",
+        "sentries": "炮台",
+        "later": "后来的增援",
+        "unknown": "没有写第几波",
+        "all": "全部"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "缺少 EFT 首行：应为 [舰船, 装配名]",
       "xmlInvalid": "装配 XML 无效",
       "xmlEmpty": "XML 里没有装配",
-      "unknownShip": "无法识别的舰船：{name}"
+      "unknownShip": "无法识别的舰船：{name}",
+      "structureFit": "这是建筑的装配，这里只能用舰船。"
     },
     "historyLabels": {
       "initial": "初始",

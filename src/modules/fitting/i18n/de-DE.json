@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
+      },
+      "site": {
+        "menu": "Dungeons",
+        "remove": "Löschen",
+        "room": "Raum {number}",
+        "wave": "Welle {number}",
+        "arrival": "Bei Ankunft",
+        "sentries": "Geschütz",
+        "later": "Spätere Verstärkung",
+        "unknown": "Welle nicht angegeben",
+        "all": "Alles"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "EFT-Kopfzeile fehlt: erwartet [Schiff, Fitting-Name]",
       "xmlInvalid": "Ungültiges Fitting-XML",
       "xmlEmpty": "Kein Fitting im XML",
-      "unknownShip": "Unbekanntes Schiff: {name}"
+      "unknownShip": "Unbekanntes Schiff: {name}",
+      "structureFit": "Das ist ein Struktur-Fitting. Hier sind nur Schiffe möglich."
     },
     "historyLabels": {
       "initial": "Anfangszustand",

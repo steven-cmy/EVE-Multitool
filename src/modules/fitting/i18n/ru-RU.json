@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "КОНКОРД"
+      },
+      "site": {
+        "menu": "Комплексы",
+        "remove": "Удалить",
+        "room": "Комната {number}",
+        "wave": "Волна {number}",
+        "arrival": "Уже на месте",
+        "sentries": "Орудие",
+        "later": "Последующее подкрепление",
+        "unknown": "Волна не указана",
+        "all": "Всё"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "Нет заголовка EFT: ожидается [Корабль, Название]",
       "xmlInvalid": "Неверный XML фита",
       "xmlEmpty": "В XML нет фитов",
-      "unknownShip": "Неизвестный корабль: {name}"
+      "unknownShip": "Неизвестный корабль: {name}",
+      "structureFit": "Это фит сооружения. Здесь можно использовать только корабли."
     },
     "historyLabels": {
       "initial": "Исходное",

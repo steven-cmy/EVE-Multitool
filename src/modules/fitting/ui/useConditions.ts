@@ -1,12 +1,23 @@
 import { computed, ref } from 'vue';
-import { DAMAGE_PRESETS } from '@/modules/fitting/domain/damageProfiles';
+import {
+  DAMAGE_PRESETS,
+  type DamageShares,
+  SINGLE_DAMAGE,
+} from '@/modules/fitting/domain/damageProfiles';
+import {
+  readSiteProfiles,
+  removeSiteProfile,
+  saveSiteProfile,
+  SITE_PREFIX,
+  type SiteProfile,
+} from '@/modules/fitting/domain/siteProfiles';
 
 /**
  * 装配的计算条件：伤害类型占比、反应式装甲、增效剂副作用、放出的无人机。
  * 写进 localStorage（只保存这些条件，不含装配本身）。
  */
 
-/** uniform、单一类型、npc:<势力>、ammo:<typeID> 或 custom */
+/** uniform、单一类型、npc:<势力>、ammo:<typeID>、site:<编号> 或 custom */
 export type DamagePreset = string;
 export const SECURITY_LEVELS = ['high_sec', 'low_sec', 'null_sec', 'wormhole'] as const;
 export type SecurityLevel = (typeof SECURITY_LEVELS)[number];
@@ -16,9 +27,29 @@ export const FITTING_SECURITY: SecurityLevel = 'null_sec';
 
 const STORAGE_KEY = 'fitting-conditions';
 
+const sharesOf = (damage: DamageShares): Record<string, number> =>
+  Object.fromEntries(SINGLE_DAMAGE.map((key, i) => [key, damage[i]!]));
+
+/** 把副本里几波的伤害存成预设，并让装配窗口下次打开时按它算 */
+export function applySiteProfile(profile: SiteProfile): void {
+  const damagePreset = saveSiteProfile(profile);
+  let stored: object = {};
+  try {
+    stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as object;
+  } catch {
+    // 坏掉的条件重新写
+  }
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ ...stored, damagePreset, damage: sharesOf(profile.damage) }),
+  );
+}
+
 export function useConditions() {
   const damagePreset = ref<DamagePreset>('uniform');
   const damage = ref<Record<string, number>>({ ...DAMAGE_PRESETS.uniform });
+  /** 从副本地图送来的伤害预设 */
+  const siteProfiles = ref(readSiteProfiles());
   const reactiveAdapt = ref(true);
   /** 建筑所在星系的安全等级：影响改装件加成和能上线的装备 */
   const structureSecurity = ref<SecurityLevel>(FITTING_SECURITY);
@@ -99,9 +130,19 @@ export function useConditions() {
 
   const setDamagePreset = (preset: DamagePreset) => {
     damagePreset.value = preset;
-    const shares = DAMAGE_PRESETS[preset];
+    const site = siteProfiles.value.find(({ id }) => SITE_PREFIX + id === preset);
+    const shares = site ? sharesOf(site.damage) : DAMAGE_PRESETS[preset];
     if (shares) {
       damage.value = { ...shares };
+    }
+  };
+
+  /** 删掉正在用的那个会回到均匀伤害 */
+  const dropSiteProfile = (preset: DamagePreset) => {
+    removeSiteProfile(preset);
+    siteProfiles.value = readSiteProfiles();
+    if (damagePreset.value === preset) {
+      setDamagePreset('uniform');
     }
   };
 
@@ -122,8 +163,17 @@ export function useConditions() {
   }));
 
   restore();
+  // 在别的窗口里删掉了
+  if (
+    damagePreset.value.startsWith(SITE_PREFIX) &&
+    !siteProfiles.value.some(({ id }) => SITE_PREFIX + id === damagePreset.value)
+  ) {
+    setDamagePreset('uniform');
+  }
 
   return {
+    siteProfiles,
+    dropSiteProfile,
     damagePreset,
     damage,
     reactiveAdapt,

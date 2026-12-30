@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
+      },
+      "site": {
+        "menu": "Dungeons",
+        "remove": "Delete",
+        "room": "Room {number}",
+        "wave": "Wave {number}",
+        "arrival": "On arrival",
+        "sentries": "Sentry",
+        "later": "Later reinforcements",
+        "unknown": "Wave not stated",
+        "all": "All"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "EFT header missing: expected [Ship, Fit name]",
       "xmlInvalid": "Invalid fitting XML",
       "xmlEmpty": "No fitting in XML",
-      "unknownShip": "Unknown ship: {name}"
+      "unknownShip": "Unknown ship: {name}",
+      "structureFit": "This is a structure fit. Only ships can be used here."
     },
     "historyLabels": {
       "initial": "Initial",

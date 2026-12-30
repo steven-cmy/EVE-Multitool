@@ -156,6 +156,17 @@
         "minmatar": "@.official:{'official.minmatar'}",
         "khanid": "@.official:{'official.khanid'}",
         "concord": "CONCORD"
+      },
+      "site": {
+        "menu": "ダンジョン",
+        "remove": "削除",
+        "room": "第{number}室",
+        "wave": "第{number}ウェーブ",
+        "arrival": "到着時から存在",
+        "sentries": "砲台",
+        "later": "後続の増援",
+        "unknown": "ウェーブの記載なし",
+        "all": "全て"
       }
     },
     "panel": {
@@ -357,7 +368,8 @@
       "eftHeader": "EFTの見出しがありません：[艦船, 装備名] が必要です",
       "xmlInvalid": "装備XMLが不正です",
       "xmlEmpty": "XMLに装備構成がありません",
-      "unknownShip": "不明な艦船：{name}"
+      "unknownShip": "不明な艦船：{name}",
+      "structureFit": "これはストラクチャの装備です。ここでは艦船のみ使えます。"
     },
     "historyLabels": {
       "initial": "初期状態",
