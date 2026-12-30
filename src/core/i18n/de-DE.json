@@ -413,6 +413,6 @@
     "slow": "Die Darstellung war auf diesem Gerät langsam, daher wurde die Qualität auf „{preset}“ gesetzt. Nach einer eigenen Auswahl ändert sie sich nicht mehr von selbst.",
     "sharpness": "Schärfe",
     "allParticles": "Partikel und Strahlen",
-    "bloom": "Leuchten"
+    "bloom": "Leuchten und Volumenwolken"
   }
 }

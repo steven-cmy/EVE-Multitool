@@ -1,5 +1,6 @@
 /** 在 Worker 里解码客户端的配方和模型，凑成预览要用的一份；解码库只在这里加载 */
 import { createAssembler } from '../../../../../scripts/model-preview/assemble.mjs';
+import { cloudVolume } from '../../../../../scripts/model-preview/cloud.mjs';
 import { createCelestials } from '../../../../../scripts/model-preview/celestials.mjs';
 import { decodeEffectMesh, decodeSpots } from '../../../../../scripts/model-preview/decode.mjs';
 import type { DecodeCalls, DecodeReply, DecodeRequest } from './decoder';
@@ -39,6 +40,7 @@ const whole = ({ json, data }: { json: object; data: Uint8Array }) => {
 };
 
 const calls: DecodeCalls = {
+  files: async (model, chosen) => JSON.parse(JSON.stringify(await assembler.needs(model, chosen))),
   size: async (model, chosen) => source.size(await assembler.files(model, chosen)),
   parts: (model) => assembler.defaultParts(model),
   model: async (model, chosen) => whole(await assembler.build(model, chosen)),
@@ -46,6 +48,8 @@ const calls: DecodeCalls = {
   show: (places) => assembler.show(places),
   mesh: async (path, index) => copy(decodeEffectMesh(await need(path), index)),
   spots: async (path, index) => copy(decodeSpots(await need(path), index)),
+  cloud: async ([density, temperature]) =>
+    cloudVolume(...(await Promise.all([need(density), need(temperature)]))),
   body: celestials.body,
   flare: celestials.flare,
   ball: celestials.ball,

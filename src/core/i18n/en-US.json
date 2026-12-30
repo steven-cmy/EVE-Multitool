@@ -413,6 +413,6 @@
     "slow": "This device was drawing slowly, so quality was set to {preset}. Pick any level and it won't change by itself again.",
     "sharpness": "Sharpness",
     "allParticles": "Particles and beams",
-    "bloom": "Bloom"
+    "bloom": "Bloom and volumetric clouds"
   }
 }

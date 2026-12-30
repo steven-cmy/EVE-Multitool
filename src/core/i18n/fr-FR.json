@@ -413,6 +413,6 @@
     "slow": "L'affichage était lent sur cet appareil : la qualité est passée à {preset}. Choisissez un niveau et elle ne changera plus toute seule.",
     "sharpness": "Netteté",
     "allParticles": "Particules et faisceaux",
-    "bloom": "Halo lumineux"
+    "bloom": "Halo lumineux et nuages volumétriques"
   }
 }

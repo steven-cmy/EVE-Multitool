@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { chooseQuality, PRESETS, readQuality } from '@/shared/quality/quality';
 import { Lamps } from '../effects';
 import { type ModelRecipe, textureLimit } from '../modelApi';
-import { previewQuality, qualityOf } from '../previewQuality';
+import { previewQuality, qualityOf, wantsCloud } from '../previewQuality';
 
 beforeEach(() => (previewQuality.value = readQuality(null, 'high')));
 
@@ -47,4 +47,15 @@ it('关掉灯光时船体不受灯影响，再打开就回来', () => {
     return lamps.uniforms.uLamps.value;
   };
   expect([lit(true), lit(false), lit(true)]).toEqual([1, 0, 1]);
+});
+
+it('leaves the cloud out on a phone until the quality is picked by hand', () => {
+  expect(wantsCloud()).toBe(true);
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  expect(wantsCloud()).toBe(false);
+  previewQuality.value = chooseQuality(PRESETS.high);
+  expect(wantsCloud()).toBe(true);
+  previewQuality.value = chooseQuality(PRESETS.medium);
+  expect(wantsCloud()).toBe(false);
+  vi.unstubAllGlobals();
 });

@@ -693,7 +693,7 @@ export function pruned(tree) {
   return root;
 }
 
-const LISTS = ['lights', 'flares', 'meshes', 'emitters', 'beams', 'dust', 'traffic'];
+const LISTS = ['lights', 'flares', 'meshes', 'emitters', 'beams', 'dust', 'traffic', 'clouds'];
 
 /**
  * 让一件模型的特效动起来。清单的项数和顺序从头到尾不变，没变的项是同一个对象。

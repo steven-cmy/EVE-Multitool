@@ -522,6 +522,16 @@ float edgeLevel() {
     + abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x));
 }`;
 
+/**
+ * 查颜色条：只用最清楚的一级，不碰到边。浓淡在相邻像素之间跳得大时，显卡会改用缩小了的几级，
+ * 而贴图是接起来重复的，一头的颜色就混进另一头，烟的轮廓上出现一圈浅色的细线
+ */
+export const RAMP = /* glsl */ `
+vec4 rampAt(sampler2D ramp, vec2 at) {
+  vec2 edge = 0.5 / vec2(textureSize(ramp, 0));
+  return textureLod(ramp, clamp(at, edge, 1.0 - edge), 0.0);
+}`;
+
 /** 两三层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
 const LAYERS_FRAGMENT = /* glsl */ `
 uniform sampler2D tLayers[4];
@@ -573,6 +583,7 @@ void main() {
  * 否则面片四周会带出旁边那格的一条线。
  */
 const FLIPBOOK_FRAGMENT = /* glsl */ `
+${RAMP}
 uniform sampler2D tFrames, tRamp;
 uniform vec2 uGrid;
 uniform float uAt;
@@ -602,7 +613,7 @@ void main() {
   // 按 sRGB 换算，不然中间一大片都顶到最亮，看不出形状
   level = pow(level, 2.2);
   #endif
-  gl_FragColor = vec4(texture2D(tRamp, vec2(level, 0.5)).rgb * level * edgeLevel(), 1.0);
+  gl_FragColor = vec4(rampAt(tRamp, vec2(level, 0.5)).rgb * level * edgeLevel(), 1.0);
   ${OUTPUT}
 }`;
 
@@ -610,6 +621,7 @@ void main() {
 const SPOT_LEVEL = 0.25;
 /** 不受光的一张贴图，和圆形的光斑 */
 const FLAT_FRAGMENT = /* glsl */ `
+${RAMP}
 uniform sampler2D tMap;
 uniform vec4 uMove;
 uniform vec3 uColor, uOuter;
@@ -624,7 +636,7 @@ void main() {
     vec3 light = uColor * (1.0 / (r * r + 0.012) - 1.0 / 1.012) + uOuter * (1.0 / (r + 0.05) - 1.0 / 1.05);
     gl_FragColor = vec4(light * (1.0 - r * r) * ${SPOT_LEVEL.toFixed(2)}, 1.0);
   } else {
-    vec4 ink = texture2D(tMap, uRound ? vec2(max(r, 0.004), 0.5) : vUv * uMove.zw + uMove.xy);
+    vec4 ink = uRound ? rampAt(tMap, vec2(r, 0.5)) : texture2D(tMap, vUv * uMove.zw + uMove.xy);
     float cover = uOver ? ink.a * uCover : 1.0;
     gl_FragColor = vec4(ink.rgb * uColor * (uOver ? cover : ink.a), cover);
   }

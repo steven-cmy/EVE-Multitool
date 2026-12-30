@@ -35,6 +35,11 @@ export function createAssembler(tools: {
   shapesKept?: number;
 }): {
   files(model: ModelSource, chosen?: Chosen): Promise<string[]>;
+  /** 船体才有；`recipe` 是决定贴图用多大的那几部分 */
+  needs(
+    model: ModelSource,
+    chosen?: Chosen,
+  ): Promise<{ files: string[]; recipe: Pick<ModelRecipe, 'areas' | 'decals' | 'pattern'> }>;
   inspect(
     model: ModelSource,
     chosen?: Chosen,

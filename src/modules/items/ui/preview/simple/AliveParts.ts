@@ -55,6 +55,7 @@ const NOTHING: EffectState = {
   beams: [],
   dust: [],
   traffic: [],
+  clouds: [],
 };
 
 /** 只加颜色的光画在透明的画布上时，也要写透明度，不然叠到地图上就没了 */

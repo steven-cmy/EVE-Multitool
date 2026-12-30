@@ -7,7 +7,14 @@ import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
 import { type FileReport, report } from './downloads';
 import type { BodyRecipe } from './body/bodyApi';
 import type { SimpleRecipe } from './simple/SimpleModels';
-import type { EventId, ModelRecipe, ModelSource, TurretData } from './modelApi';
+import type {
+  CloudVolume,
+  EffectCloud,
+  EventId,
+  ModelRecipe,
+  ModelSource,
+  TurretData,
+} from './modelApi';
 
 export interface Chosen {
   look?: ModelSource['look'];
@@ -20,6 +27,11 @@ export interface Chosen {
 export interface DecodeCalls {
   /** 要下载多少字节 */
   size: (model: ModelSource, chosen: Chosen) => Promise<number>;
+  /** 要下载哪些文件，和决定贴图用多大的那几部分配方；不下载它们 */
+  files: (
+    model: ModelSource,
+    chosen: Chosen,
+  ) => Promise<{ files: string[]; recipe: Pick<ModelRecipe, 'areas' | 'decals' | 'pattern'> }>;
   /** 三级战略巡洋舰默认模型用的子系统外形 */
   parts: (model: ModelSource) => Promise<number[]>;
   model: (
@@ -38,6 +50,8 @@ export interface DecodeCalls {
   mesh: (path: string, index: number) => Promise<ArrayBuffer>;
   /** 沿路线走的光点 */
   spots: (path: string, index: number) => Promise<ArrayBuffer>;
+  /** 体积云的浓度和温度 */
+  cloud: (volumes: EffectCloud['volumes']) => Promise<CloudVolume>;
   /** 恒星、行星、卫星的配方；文件名都是 SDE graphics 里的 */
   body: (graphicFile?: string, heightFiles?: (string | undefined)[]) => Promise<BodyRecipe>;
   /** 恒星的镜头光晕 */
