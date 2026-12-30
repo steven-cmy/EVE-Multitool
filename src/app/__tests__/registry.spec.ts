@@ -39,7 +39,7 @@ describe('blocksOf（制造菜单按产业链分段）', () => {
     expect(
       blocksOf(toolsIn('combat')).map((b) => [b.section, b.tools.map((t) => t.route)]),
     ).toEqual([
-      ['setup', ['fitting', 'starbase', 'overview']],
+      ['setup', ['fitting', 'starbase', 'overview', 'text-editor']],
       ['battle', ['rdf', 'battle-report', 'intel', 'log-analysis']],
     ]);
   });

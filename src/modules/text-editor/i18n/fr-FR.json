@@ -1,0 +1,126 @@
+{
+  "textEditor": {
+    "title": "Éditeur de texte",
+    "kicker": "Bios, messages du jour et descriptions",
+    "use": "Utilisation",
+    "width": "Largeur de l’aperçu",
+    "motdDefault": "Texte sans couleur",
+    "motdWhite": "Blanc",
+    "motdPink": "Rose système",
+    "view": "Afficher comme",
+    "viewEdit": "Édition",
+    "viewPage": "Page de consultation",
+    "drafts": "Brouillons ({count})",
+    "draftsLocal": "Les brouillons sont enregistrés uniquement dans ce navigateur, sur cet appareil.",
+    "delete": "Supprimer",
+    "deleteAsk": "Supprimer ce brouillon ? Il ne pourra pas être récupéré.",
+    "newDraft": "Nouveau",
+    "who": "Nom ou ID d’un personnage ou d’une corporation",
+    "load": "Charger",
+    "templates": "Modèles",
+    "name": "Nom du brouillon",
+    "loadNote": "Les données publiques chargées peuvent dater de 24 heures. Si vous venez de modifier le texte en jeu, copiez-le en jeu et collez-le ci-dessous.",
+    "count": "{used} / {limit}",
+    "visible": "{count} visibles",
+    "over": "{count} caractères au-dessus de la limite : le jeu coupera le texte",
+    "copy": "Copier",
+    "about": "La limite porte sur le code source, balises comprises. Le chinois, le japonais et le coréen utilisent les polices de cet appareil : les retours à la ligne peuvent différer en jeu.",
+    "replaceTitle": "Ce brouillon contient déjà du texte",
+    "replaceText": "Remplacer le texte actuel ou créer un autre brouillon ?",
+    "cancel": "Annuler",
+    "replaceHere": "Remplacer le texte",
+    "replaceNew": "Autre brouillon",
+    "chooseTitle": "Lequel charger ?",
+    "untitled": "Sans nom",
+    "saveFailed": "Le brouillon n’a pas été enregistré : le stockage du navigateur est plein ou désactivé. Copiez d’abord le texte.",
+    "copiedDraft": "Ce brouillon a été modifié dans un autre onglet ; le texte affiché ici a été enregistré comme nouveau brouillon.",
+    "copyFailed": "La copie a échoué. Ouvrez « Code source » et copiez à la main.",
+    "copiedOver": "Copié, mais au-dessus de la limite : le jeu coupera le texte.",
+    "copied": "Copié.",
+    "dropped": "Le jeu ne conserve pas ces mises en forme, elles ont été retirées : {formats}.",
+    "separator": ", ",
+    "noDescription": "Les alliances n’ont pas de description. Seuls les personnages et les corporations peuvent être chargés.",
+    "notFound": "Aucun personnage ni corporation trouvé.",
+    "loadFailed": "Impossible de charger les données. Réessayez plus tard.",
+    "emptyDescription": "{name} n’a pas de description.",
+    "limit": {
+      "about": "Limite déduite des données existantes, non confirmée en jeu",
+      "unknown": "Limite inconnue ; {limit} sert de repère"
+    },
+    "where": {
+      "bio": "À coller dans la bio de la fenêtre d’informations de votre personnage.",
+      "corporation": "À coller dans la description de la fenêtre de corporation ; des droits de corporation sont nécessaires.",
+      "bulletin": "À coller dans le texte d’un bulletin de corporation ; des droits de corporation sont nécessaires.",
+      "channelMotd": "À coller dans le message du jour des paramètres du canal ; des droits de gestion du canal sont nécessaires.",
+      "fleetMotd": "À coller dans le message du jour de la fenêtre de flotte ; il faut commander la flotte.",
+      "mail": "À coller dans le corps d’un nouveau courrier.",
+      "fitting": "À coller dans la description de la fenêtre d’équipement.",
+      "structure": "À coller dans « Saisir une description de la structure » ; des droits de gestion de la structure sont nécessaires.",
+      "notepad": "À coller dans une page du bloc-notes.",
+      "calendar": "À coller dans la description d’un événement du calendrier.",
+      "recruitment": "À coller dans le texte d’une annonce de recrutement de la corporation."
+    },
+    "kind": {
+      "character": "Personnage {name}",
+      "corporation": "Corporation {name}"
+    },
+    "droppedFormat": {
+      "align": "alignement",
+      "letterspace": "espacement des lettres",
+      "hint": "infobulles",
+      "uppercase": "majuscules forcées",
+      "tab": "tabulations"
+    },
+    "template": {
+      "traits": {
+        "label": "Caractéristiques du vaisseau",
+        "quote": "« Écrivez une citation ici »",
+        "author": "— Source",
+        "about": "Présentez votre personnage en deux ou trois phrases.\nLa deuxième ligne peut parler de son histoire ou de ses lieux habituels.",
+        "skillTitle": "Bonus de **Expérience de vol** (par niveau de compétence) :",
+        "skillRows": "5%::de bonus au moral de la flotte\n10%::de bonus aux chances de **retrouver le chemin du retour**",
+        "roleTitle": "Bonus de rôle :",
+        "roleRows": "50%::de temps perdu en moins\n125%::de bonus à la consommation de café\n·::Peut équiper un **sens de l’humour**"
+      },
+      "recruitment": {
+        "label": "Recrutement de corporation",
+        "name": "Nom de la corporation [SIGLE]",
+        "about": "Décrivez la corporation en une phrase : ce qu’elle fait, où et dans quel fuseau horaire.\nLa deuxième phrase peut dire ce qui l’occupe en ce moment.",
+        "offerTitle": "Nous offrons",
+        "offers": "· **Opérations de flotte** chaque semaine\n· Remplacement des vaisseaux\n· Aide et conseils d’équipement pour les nouveaux pilotes",
+        "needTitle": "Nous cherchons",
+        "needs": "· Usage du vocal\n· Envie de participer aux activités de groupe",
+        "contactTitle": "Contact",
+        "contacts": "Canal::Nom du canal public\nRecruteur::Nom du personnage\nHoraires::soirées, UTC+1"
+      },
+      "record": {
+        "label": "Bilan de combat",
+        "name": "Bilan de combat",
+        "rows": "1 234::victoires\n56::pertes\n95,6%::efficacité ISK",
+        "bestTitle": "Combats mémorables",
+        "best": "2026-01::Nom du système::Une phrase\n2026-02::Nom du système::Une phrase"
+      },
+      "motd": {
+        "label": "Message du jour du canal",
+        "name": "Nom du canal",
+        "about": "Bienvenue. Ce canal sert à organiser les activités quotidiennes.",
+        "facts": "Point de rassemblement::Nom du système\nHeure de flotte::tous les jours, 12:00 heure EVE\nVocal::Nom du serveur",
+        "warning": "Ne publiez pas la position de la flotte dans ce canal."
+      },
+      "structure": {
+        "label": "Description de structure",
+        "name": "Nom de la structure",
+        "about": "L’amarrage est ouvert à tous.",
+        "facts": "Services::Marché, clonage, retraitement\nTaxe::1%\nSystème::Nom du système",
+        "contact": "Questions : nom du personnage"
+      },
+      "fleet": {
+        "label": "Rassemblement de flotte",
+        "name": "Nom de la flotte",
+        "facts": "Point de rassemblement::Nom du système\nDépart::12:00 heure EVE\nVaisseau::Nom de l’équipement\nVocal::Nom du serveur",
+        "rulesTitle": "À savoir",
+        "rules": "· Prenez assez de munitions et de pâte de réparation nanite\n· Suivez les ordres et ne sautez pas trop tôt"
+      }
+    }
+  }
+}

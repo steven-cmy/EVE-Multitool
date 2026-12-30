@@ -1,0 +1,126 @@
+{
+  "textEditor": {
+    "title": "Text editor",
+    "kicker": "Bios, MOTDs and descriptions",
+    "use": "Used for",
+    "width": "Preview width",
+    "motdDefault": "Text without a color",
+    "motdWhite": "White",
+    "motdPink": "System pink",
+    "view": "Show as",
+    "viewEdit": "Editing",
+    "viewPage": "Viewing page",
+    "drafts": "Drafts ({count})",
+    "draftsLocal": "Drafts are stored only in this browser on this device.",
+    "delete": "Delete",
+    "deleteAsk": "Delete this draft? It cannot be recovered.",
+    "newDraft": "New",
+    "who": "Character or corporation name or ID",
+    "load": "Load",
+    "templates": "Templates",
+    "name": "Draft name",
+    "loadNote": "Loads public data, which can be up to 24 hours old. If you just changed the text in game, copy it there and paste it below.",
+    "count": "{used} / {limit}",
+    "visible": "{count} visible",
+    "over": "{count} characters over the limit; the game will cut the text off",
+    "copy": "Copy",
+    "about": "The limit counts the source text, tags included. Chinese, Japanese and Korean use fonts from this device, so lines may wrap differently in game.",
+    "replaceTitle": "This draft already has text",
+    "replaceText": "Replace the current text, or start a new draft?",
+    "cancel": "Cancel",
+    "replaceHere": "Replace current text",
+    "replaceNew": "New draft",
+    "chooseTitle": "Which one do you want to load?",
+    "untitled": "Untitled",
+    "saveFailed": "The draft was not saved: browser storage is full or disabled. Copy the text first.",
+    "copiedDraft": "This draft was changed in another tab, so the text here was saved as a new draft.",
+    "copyFailed": "Copying failed. Open “Source” and copy it by hand.",
+    "copiedOver": "Copied, but it is over the limit and the game will cut it off.",
+    "copied": "Copied.",
+    "dropped": "The game does not keep these formats, so they were removed: {formats}.",
+    "separator": ", ",
+    "noDescription": "Alliances have no description. Only characters and corporations can be loaded.",
+    "notFound": "No character or corporation found.",
+    "loadFailed": "The data could not be loaded. Try again later.",
+    "emptyDescription": "{name} has no description.",
+    "limit": {
+      "about": "The limit is inferred from existing data, not confirmed in game",
+      "unknown": "No limit found; {limit} is used as a guide"
+    },
+    "where": {
+      "bio": "Paste it into the Bio tab of your character information window.",
+      "corporation": "Paste it into the description in the corporation window; this needs corporation roles.",
+      "bulletin": "Paste it into the text of a corporation bulletin; this needs corporation roles.",
+      "channelMotd": "Paste it into the MOTD in the channel settings; this needs channel operator rights.",
+      "fleetMotd": "Paste it into the MOTD in the fleet window; this needs fleet command.",
+      "mail": "Paste it into the body of a new mail.",
+      "fitting": "Paste it into the description in the fitting window.",
+      "structure": "Paste it into “Set Structure Bio”; this needs rights to manage the structure.",
+      "notepad": "Paste it into a Notepad page.",
+      "calendar": "Paste it into the description of a calendar event.",
+      "recruitment": "Paste it into the text of a corporation recruitment ad."
+    },
+    "kind": {
+      "character": "Character {name}",
+      "corporation": "Corporation {name}"
+    },
+    "droppedFormat": {
+      "align": "alignment",
+      "letterspace": "letter spacing",
+      "hint": "hover hints",
+      "uppercase": "all caps",
+      "tab": "tab characters"
+    },
+    "template": {
+      "traits": {
+        "label": "Ship traits page",
+        "quote": "“Write a quote here”",
+        "author": "— Source",
+        "about": "Introduce your character in two or three sentences.\nThe second line could cover your history or where you usually fly.",
+        "skillTitle": "**Flight Experience** bonuses (per skill level):",
+        "skillRows": "5%::bonus to fleet morale\n10%::bonus to the chance of **finding the way home**",
+        "roleTitle": "Role Bonus:",
+        "roleRows": "50%::reduction in time spent lost\n125%::bonus to coffee consumption\n·::Can fit a **Sense of Humor**"
+      },
+      "recruitment": {
+        "label": "Corporation recruitment",
+        "name": "Corporation name [TICKER]",
+        "about": "Describe the corporation in one sentence: what you do, where, and in which time zone.\nUse the second sentence for what you are working on now.",
+        "offerTitle": "What we offer",
+        "offers": "· Weekly **fleet operations**\n· Ship replacement\n· Help and fitting advice for new pilots",
+        "needTitle": "What we need",
+        "needs": "· Can use voice comms\n· Willing to join group activities",
+        "contactTitle": "Contact us",
+        "contacts": "Channel::Public channel name\nRecruiter::Character name\nTime zone::UTC evenings"
+      },
+      "record": {
+        "label": "Combat record",
+        "name": "Combat record",
+        "rows": "1,234::kills\n56::losses\n95.6%::ISK efficiency",
+        "bestTitle": "Memorable fights",
+        "best": "2026-01::System name::One line about it\n2026-02::System name::One line about it"
+      },
+      "motd": {
+        "label": "Channel MOTD",
+        "name": "Channel name",
+        "about": "Welcome. This channel is for organizing daily activities.",
+        "facts": "Staging site::System name\nFleet time::Daily 12:00 EVE time\nVoice::Server name",
+        "warning": "Do not post fleet positions in this channel."
+      },
+      "structure": {
+        "label": "Structure information",
+        "name": "Structure name",
+        "about": "Docking is open to everyone.",
+        "facts": "Services::Market, cloning, reprocessing\nTax::1%\nSystem::System name",
+        "contact": "Questions? Contact: Character name"
+      },
+      "fleet": {
+        "label": "Fleet form-up",
+        "name": "Fleet name",
+        "facts": "Staging site::System name\nDeparture::12:00 EVE time\nShip::Fitting name\nVoice::Server name",
+        "rulesTitle": "Notes",
+        "rules": "· Bring enough ammo and Nanite Repair Paste\n· Follow the commander and do not jump early"
+      }
+    }
+  }
+}

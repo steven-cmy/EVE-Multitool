@@ -1,0 +1,126 @@
+{
+  "textEditor": {
+    "title": "Texteditor",
+    "kicker": "Biografien, MOTDs und Beschreibungen",
+    "use": "Verwendung",
+    "width": "Vorschaubreite",
+    "motdDefault": "Text ohne eigene Farbe",
+    "motdWhite": "Weiß",
+    "motdPink": "Systemrosa",
+    "view": "Darstellung",
+    "viewEdit": "Bearbeiten",
+    "viewPage": "Ansicht",
+    "drafts": "Entwürfe ({count})",
+    "draftsLocal": "Entwürfe liegen nur in diesem Browser auf diesem Gerät.",
+    "delete": "Löschen",
+    "deleteAsk": "Diesen Entwurf löschen? Er lässt sich nicht wiederherstellen.",
+    "newDraft": "Neu",
+    "who": "Name oder ID eines Charakters oder einer Corporation",
+    "load": "Laden",
+    "templates": "Vorlagen",
+    "name": "Name des Entwurfs",
+    "loadNote": "Geladen werden öffentliche Daten, die bis zu 24 Stunden alt sein können. Gerade im Spiel geänderten Text dort kopieren und unten einfügen.",
+    "count": "{used} / {limit}",
+    "visible": "{count} sichtbar",
+    "over": "{count} Zeichen über dem Limit, das Spiel schneidet den Text ab",
+    "copy": "Kopieren",
+    "about": "Das Limit zählt den Quelltext samt Tags. Chinesisch, Japanisch und Koreanisch nutzen Schriften dieses Geräts, daher können Zeilen im Spiel anders umbrechen.",
+    "replaceTitle": "Dieser Entwurf enthält bereits Text",
+    "replaceText": "Aktuellen Text ersetzen oder einen neuen Entwurf anlegen?",
+    "cancel": "Abbrechen",
+    "replaceHere": "Aktuellen Text ersetzen",
+    "replaceNew": "Neuer Entwurf",
+    "chooseTitle": "Was soll geladen werden?",
+    "untitled": "Ohne Namen",
+    "saveFailed": "Der Entwurf wurde nicht gespeichert: Der Browserspeicher ist voll oder deaktiviert. Kopiere den Text zuerst.",
+    "copiedDraft": "Dieser Entwurf wurde in einem anderen Tab geändert. Der Text hier wurde als neuer Entwurf gespeichert.",
+    "copyFailed": "Kopieren fehlgeschlagen. Öffne „Quelltext“ und kopiere von Hand.",
+    "copiedOver": "Kopiert, aber über dem Limit: Das Spiel schneidet den Text ab.",
+    "copied": "Kopiert.",
+    "dropped": "Das Spiel behält diese Formate nicht, sie wurden entfernt: {formats}.",
+    "separator": ", ",
+    "noDescription": "Allianzen haben keine Beschreibung. Nur Charaktere und Corporations lassen sich laden.",
+    "notFound": "Kein Charakter und keine Corporation gefunden.",
+    "loadFailed": "Die Daten konnten nicht geladen werden. Versuche es später erneut.",
+    "emptyDescription": "{name} hat keine Beschreibung.",
+    "limit": {
+      "about": "Das Limit ist aus vorhandenen Daten abgeleitet, nicht im Spiel bestätigt",
+      "unknown": "Kein Limit bekannt; {limit} dient als Richtwert"
+    },
+    "where": {
+      "bio": "In die Biografie im Informationsfenster deines Charakters einfügen.",
+      "corporation": "In die Beschreibung im Corporation-Fenster einfügen; dafür sind Corporation-Rechte nötig.",
+      "bulletin": "In den Text einer Corporation-Nachricht einfügen; dafür sind Corporation-Rechte nötig.",
+      "channelMotd": "In die MOTD der Kanaleinstellungen einfügen; dafür sind Verwaltungsrechte im Kanal nötig.",
+      "fleetMotd": "In die MOTD im Flottenfenster einfügen; dafür ist ein Flottenkommando nötig.",
+      "mail": "In den Text einer neuen Mail einfügen.",
+      "fitting": "In die Beschreibung im Ausrüstungsfenster einfügen.",
+      "structure": "Bei „Struktur-Bio anlegen“ einfügen; dafür sind Verwaltungsrechte an der Struktur nötig.",
+      "notepad": "In eine Seite des Notizblocks einfügen.",
+      "calendar": "In die Beschreibung eines Kalendereintrags einfügen.",
+      "recruitment": "In den Text einer Rekrutierungsanzeige der Corporation einfügen."
+    },
+    "kind": {
+      "character": "Charakter {name}",
+      "corporation": "Corporation {name}"
+    },
+    "droppedFormat": {
+      "align": "Ausrichtung",
+      "letterspace": "Zeichenabstand",
+      "hint": "Hinweise beim Überfahren",
+      "uppercase": "Großschreibung",
+      "tab": "Tabulatoren"
+    },
+    "template": {
+      "traits": {
+        "label": "Schiffseigenschaften",
+        "quote": "„Hier steht ein Zitat“",
+        "author": "— Quelle",
+        "about": "Stelle deinen Charakter in zwei oder drei Sätzen vor.\nDie zweite Zeile kann von seiner Geschichte oder seinen Orten handeln.",
+        "skillTitle": "Boni durch **Flugerfahrung** (je Skillstufe):",
+        "skillRows": "5%::Bonus auf die Moral der Flotte\n10%::Bonus auf die Chance, **nach Hause zu finden**",
+        "roleTitle": "Funktionsbonus:",
+        "roleRows": "50%::weniger Zeit auf Irrwegen\n125%::Bonus auf den Kaffeeverbrauch\n·::Kann **Humor** ausrüsten"
+      },
+      "recruitment": {
+        "label": "Corporation-Rekrutierung",
+        "name": "Name der Corporation [KÜRZEL]",
+        "about": "Beschreibe die Corporation in einem Satz: was ihr macht, wo und in welcher Zeitzone.\nDer zweite Satz sagt, woran ihr gerade arbeitet.",
+        "offerTitle": "Wir bieten",
+        "offers": "· Wöchentliche **Flotteneinsätze**\n· Schiffsersatz\n· Hilfe und Ausrüstungstipps für neue Piloten",
+        "needTitle": "Wir suchen",
+        "needs": "· Teilnahme am Sprachchat\n· Lust auf gemeinsame Aktivitäten",
+        "contactTitle": "Kontakt",
+        "contacts": "Kanal::Name des öffentlichen Kanals\nAnsprechpartner::Charaktername\nZeitzone::abends, UTC+1"
+      },
+      "record": {
+        "label": "Kampfbilanz",
+        "name": "Kampfbilanz",
+        "rows": "1.234::Abschüsse\n56::Verluste\n95,6%::ISK-Effizienz",
+        "bestTitle": "Denkwürdige Kämpfe",
+        "best": "2026-01::Systemname::Ein Satz dazu\n2026-02::Systemname::Ein Satz dazu"
+      },
+      "motd": {
+        "label": "Kanal-MOTD",
+        "name": "Name des Kanals",
+        "about": "Willkommen. In diesem Kanal werden tägliche Aktivitäten organisiert.",
+        "facts": "Sammelpunkt::Systemname\nFlottenzeit::täglich 12:00 EVE-Zeit\nSprachchat::Servername",
+        "warning": "Keine Flottenpositionen in diesem Kanal posten."
+      },
+      "structure": {
+        "label": "Strukturbeschreibung",
+        "name": "Name der Struktur",
+        "about": "Andocken ist für alle möglich.",
+        "facts": "Dienste::Markt, Klonen, Aufbereitung\nSteuer::1%\nSystem::Systemname",
+        "contact": "Fragen an: Charaktername"
+      },
+      "fleet": {
+        "label": "Flottensammlung",
+        "name": "Name der Flotte",
+        "facts": "Sammelpunkt::Systemname\nAbflug::12:00 EVE-Zeit\nSchiff::Name der Ausrüstung\nSprachchat::Servername",
+        "rulesTitle": "Hinweise",
+        "rules": "· Genug Munition und Nanitenreparaturpaste mitnehmen\n· Auf das Kommando hören und nicht zu früh springen"
+      }
+    }
+  }
+}

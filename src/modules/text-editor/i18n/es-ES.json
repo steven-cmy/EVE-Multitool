@@ -1,0 +1,126 @@
+{
+  "textEditor": {
+    "title": "Editor de texto",
+    "kicker": "Biografías, MD y descripciones",
+    "use": "Uso",
+    "width": "Ancho de la vista previa",
+    "motdDefault": "Texto sin color",
+    "motdWhite": "Blanco",
+    "motdPink": "Rosa del sistema",
+    "view": "Mostrar como",
+    "viewEdit": "Edición",
+    "viewPage": "Página de información",
+    "drafts": "Borradores ({count})",
+    "draftsLocal": "Los borradores se guardan solo en este navegador y dispositivo.",
+    "delete": "Eliminar",
+    "deleteAsk": "¿Eliminar este borrador? No se podrá recuperar.",
+    "newDraft": "Nuevo",
+    "who": "Nombre o ID de un personaje o corporación",
+    "load": "Cargar",
+    "templates": "Plantillas",
+    "name": "Nombre del borrador",
+    "loadNote": "Se cargan datos públicos, con hasta 24 horas de retraso. Si acabas de cambiar el texto en el juego, cópialo allí y pégalo abajo.",
+    "count": "{used} / {limit}",
+    "visible": "{count} visibles",
+    "over": "{count} caracteres por encima del límite; el juego cortará el texto",
+    "copy": "Copiar",
+    "about": "El límite cuenta el código, etiquetas incluidas. El chino, el japonés y el coreano usan fuentes de este dispositivo, así que las líneas pueden cortarse de otra forma en el juego.",
+    "replaceTitle": "Este borrador ya tiene texto",
+    "replaceText": "¿Quieres reemplazar el texto actual o crear otro borrador?",
+    "cancel": "Cancelar",
+    "replaceHere": "Reemplazar el texto",
+    "replaceNew": "Otro borrador",
+    "chooseTitle": "¿Cuál quieres cargar?",
+    "untitled": "Sin nombre",
+    "saveFailed": "El borrador no se ha guardado: el almacenamiento del navegador está lleno o desactivado. Copia antes el texto.",
+    "copiedDraft": "Este borrador se cambió en otra pestaña, así que el texto de aquí se ha guardado como un borrador nuevo.",
+    "copyFailed": "No se ha podido copiar. Abre «Código» y cópialo a mano.",
+    "copiedOver": "Copiado, pero supera el límite y el juego lo cortará.",
+    "copied": "Copiado.",
+    "dropped": "El juego no conserva estos formatos y se han quitado: {formats}.",
+    "separator": ", ",
+    "noDescription": "Las alianzas no tienen descripción. Solo se pueden cargar personajes y corporaciones.",
+    "notFound": "No se ha encontrado ese personaje o corporación.",
+    "loadFailed": "No se han podido cargar los datos. Inténtalo más tarde.",
+    "emptyDescription": "{name} no tiene descripción.",
+    "limit": {
+      "about": "Límite deducido de los datos existentes, sin confirmar en el juego",
+      "unknown": "Límite desconocido; se usa {limit} como referencia"
+    },
+    "where": {
+      "bio": "Pégalo en la biografía de la ventana de información de tu personaje.",
+      "corporation": "Pégalo en la descripción de la ventana de la corporación; necesitas permisos de la corporación.",
+      "bulletin": "Pégalo en el texto de un boletín de la corporación; necesitas permisos de la corporación.",
+      "channelMotd": "Pégalo en el MD de los ajustes del canal; necesitas permisos de gestión del canal.",
+      "fleetMotd": "Pégalo en el MD de la ventana de flota; necesitas ser comandante de la flota.",
+      "mail": "Pégalo en el cuerpo de un correo nuevo.",
+      "fitting": "Pégalo en la descripción de la ventana de equipamiento.",
+      "structure": "Pégalo en «Establecer biografía de la estructura»; necesitas permisos de gestión de la estructura.",
+      "notepad": "Pégalo en una página del bloc de notas.",
+      "calendar": "Pégalo en la descripción de un evento del calendario.",
+      "recruitment": "Pégalo en el texto de un anuncio de reclutamiento de la corporación."
+    },
+    "kind": {
+      "character": "Personaje {name}",
+      "corporation": "Corporación {name}"
+    },
+    "droppedFormat": {
+      "align": "alineación",
+      "letterspace": "espaciado entre letras",
+      "hint": "textos emergentes",
+      "uppercase": "todo en mayúsculas",
+      "tab": "tabuladores"
+    },
+    "template": {
+      "traits": {
+        "label": "Características de la nave",
+        "quote": "«Escribe aquí una cita»",
+        "author": "— Fuente",
+        "about": "Presenta a tu personaje en dos o tres frases.\nLa segunda línea puede hablar de su historia o de los lugares que frecuenta.",
+        "skillTitle": "Bonificaciones de **Experiencia de vuelo** (por nivel de habilidad):",
+        "skillRows": "5%::de bonificación a la moral de la flota\n10%::de bonificación a la probabilidad de **volver a casa**",
+        "roleTitle": "Bonificación de función:",
+        "roleRows": "50%::menos de tiempo perdido\n125%::de bonificación al consumo de café\n·::Puede equipar **sentido del humor**"
+      },
+      "recruitment": {
+        "label": "Reclutamiento de la corporación",
+        "name": "Nombre de la corporación [SIGLA]",
+        "about": "Describe la corporación en una frase: qué hace, dónde y en qué zona horaria.\nEn la segunda, cuenta en qué está trabajando ahora.",
+        "offerTitle": "Ofrecemos",
+        "offers": "· **Operaciones de flota** semanales\n· Reposición de naves\n· Ayuda y consejos de equipamiento para nuevos pilotos",
+        "needTitle": "Buscamos",
+        "needs": "· Uso del chat de voz\n· Ganas de participar en grupo",
+        "contactTitle": "Contacto",
+        "contacts": "Canal::Nombre del canal público\nReclutador::Nombre del personaje\nHorario::noches, UTC+1"
+      },
+      "record": {
+        "label": "Historial de combate",
+        "name": "Historial de combate",
+        "rows": "1.234::bajas causadas\n56::pérdidas\n95,6%::eficiencia de ISK",
+        "bestTitle": "Combates memorables",
+        "best": "2026-01::Nombre del sistema::Una frase\n2026-02::Nombre del sistema::Una frase"
+      },
+      "motd": {
+        "label": "MD del canal",
+        "name": "Nombre del canal",
+        "about": "Os damos la bienvenida. Este canal sirve para organizar las actividades diarias.",
+        "facts": "Zona de operaciones::Nombre del sistema\nHora de flota::cada día, 12:00 hora EVE\nVoz::Nombre del servidor",
+        "warning": "No publiquéis la posición de la flota en el canal."
+      },
+      "structure": {
+        "label": "Información de la estructura",
+        "name": "Nombre de la estructura",
+        "about": "El atraque está abierto a todos.",
+        "facts": "Servicios::Mercado, clonación, reprocesamiento\nImpuesto::1%\nSistema::Nombre del sistema",
+        "contact": "Consultas: nombre del personaje"
+      },
+      "fleet": {
+        "label": "Reunión de flota",
+        "name": "Nombre de la flota",
+        "facts": "Zona de operaciones::Nombre del sistema\nSalida::12:00 hora EVE\nNave::Nombre del equipamiento\nVoz::Nombre del servidor",
+        "rulesTitle": "Notas",
+        "rules": "· Llevad munición y pasta de reparación de nanobots\n· Seguid las órdenes y no saltéis antes de tiempo"
+      }
+    }
+  }
+}
