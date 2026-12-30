@@ -253,3 +253,30 @@ it('2D 里移动的途中也没有圆点', async () => {
   await pass(1100, () => expect(map['skyLevel']).toBe(0));
   expect(draw.mock.calls.every(([, , , , , alpha]) => alpha === 0)).toBe(true);
 });
+
+it('罗盘：单击转正，紧接着双击从转到一半的角度转到俯视；拖动时停在转到的地方', async () => {
+  map['camera'] = { ...camera(), yaw: 2, pitch: 0.3 };
+  const { distance, target } = camera();
+  map.faceNorth();
+  await pass(160);
+  const half = camera().yaw;
+  expect(half).toBeGreaterThan(0);
+  map.lookDown();
+  await pass(16);
+  expect(Math.abs(camera().yaw - half)).toBeLessThan(0.3);
+  await pass(200);
+  const { pitch } = camera();
+  expect(pitch).toBeLessThan(1.5);
+  map['canvas'].dispatchEvent(
+    Object.assign(new MouseEvent('pointerdown', { clientX: 9, clientY: 9 }), { pointerId: 1 }),
+  );
+  await pass(600);
+  expect(camera().pitch).toBe(pitch);
+  map.lookDown();
+  let last = camera();
+  await pass(600, () => {
+    expect(Math.abs(camera().yaw - last.yaw)).toBeLessThan(0.3);
+    last = camera();
+  });
+  expect(camera()).toMatchObject({ yaw: 0, pitch: Math.PI / 2, distance, target, flat: 0 });
+});

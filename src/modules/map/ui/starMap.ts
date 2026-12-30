@@ -51,6 +51,8 @@ import {
   type LabelArea,
   type LabelBox,
 } from './labelLayout';
+import { fromAbove, northUp } from '../domain/compass';
+import type { Vec3 } from '../domain/orbit';
 import { startsAndGhosts } from './nodeMotion';
 import { brighten } from './lineLook';
 import { MapZoom } from './mapZoom';
@@ -893,8 +895,9 @@ export class StarMap {
     return false;
   }
 
-  /** 移动途中又有操作：直接到位 */
+  /** 移动途中又有操作：直接到位；只是在转角度的停在转到的地方 */
   private finishMoves() {
+    if (this.turning) this.flight = undefined;
     if (this.motionOf) this.motionOf.start = -Infinity;
     if (this.flight) this.flight.start = -Infinity;
     this.stepMotion();
@@ -1093,11 +1096,29 @@ export class StarMap {
 
   /** 3D：绕焦点转回北朝上，俯仰和远近不变 */
   faceNorth() {
+    this.turnTo(northUp);
+  }
+
+  /** 3D：绕焦点转到正上方，北朝上，远近不变 */
+  lookDown() {
+    this.turnTo(fromAbove);
+  }
+
+  private turnTo(turned: (offset: Vec3) => Vec3) {
     const { controls } = this;
     if (!controls || this.mode !== '3d') return;
-    const offset = this.camera.position.clone().sub(controls.target);
-    offset.applyAxisAngle(new Vector3(0, 1, 0), -controls.getAzimuthalAngle());
-    this.fly({ target: controls.target.clone(), offset, zoom: 1 });
+    // 正在移到别处：到了再转
+    if (this.flight && !this.turning) this.finishMoves();
+    const { x, y, z } = this.camera.position.clone().sub(controls.target);
+    const offset = new Vector3(...turned([x, y, z]));
+    this.fly({ target: controls.target.clone(), offset, zoom: this.ortho.zoom });
+  }
+
+  /** 只是在转角度，焦点和远近不变 */
+  private get turning(): boolean {
+    const { from, to } = this.flight ?? {};
+    if (!from || !to || this.mode !== '3d' || !from.target.equals(to.target)) return false;
+    return Math.abs(from.offset.length() / to.offset.length() - 1) < 1e-6;
   }
 
   /** 回到刚打开时的取景 */

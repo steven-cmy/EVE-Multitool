@@ -877,6 +877,11 @@ export class SystemMap {
     this.flyTo({ ...this.camera, yaw: 0 });
   }
 
+  /** 转到正上方，北朝上，焦点和远近不变 */
+  lookDown() {
+    this.flyTo({ ...this.camera, yaw: 0, pitch: Math.PI / 2 });
+  }
+
   /** 把焦点移到某个实体上，远近不变 */
   center(id: number) {
     const body = this.byID.get(id);
@@ -924,8 +929,16 @@ export class SystemMap {
   }
 
   private finishFlight() {
-    if (this.flight) this.camera = this.flight.to;
+    const { flight } = this;
     this.flight = undefined;
+    if (!flight) return;
+    const { from, to } = flight;
+    // 只是在转角度：停在转到的地方，不跳
+    const turning =
+      from.distance === to.distance &&
+      from.flat === to.flat &&
+      from.target.every((value, i) => value === to.target[i]);
+    if (!turning) this.camera = to;
   }
 
   /** 朝焦点缩放 */

@@ -423,5 +423,6 @@ export function useLocalMap(options: {
       },
     },
     north: () => map?.faceNorth(),
+    top: () => map?.lookDown(),
   };
 }

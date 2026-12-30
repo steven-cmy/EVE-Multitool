@@ -282,6 +282,7 @@
         @go="goHere"
         @recenter="inside ? local.recenter() : recenter()"
         @north="inside ? local.north() : map?.faceNorth()"
+        @top="inside ? local.top() : map?.lookDown()"
       />
     </template>
     <template v-if="panel === 'selected' && inside" #default>
