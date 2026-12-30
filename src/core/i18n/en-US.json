@@ -147,7 +147,7 @@
       "website": "Insurgency corruption and suppression and faction warfare advantage, read from the official website at intervals by the backend",
       "images": "Character, corporation, alliance and ship images",
       "client": "Models, textures and effects for the 3D preview, passed on by the backend from CCP’s resource server; landmark positions and asteroid belt ore on the star map",
-      "zkill": "Killmails and ISK values for battle reports, pilot intel and maps",
+      "zkill": "Killmails and ISK values for battle reports, pilot intel, maps and the text editor",
       "everef": "Market history, public contracts, public structures, all-region orders and the killmail archive",
       "evewho": "Corporation member lists and records of members joining and leaving",
       "tripwire": "Wormhole statics and origins",

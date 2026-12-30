@@ -121,6 +121,80 @@
         "rulesTitle": "Hinweise",
         "rules": "· Genug Munition und Nanitenreparaturpaste mitnehmen\n· Auf das Kommando hören und nicht zu früh springen"
       }
+    },
+    "links": {
+      "button": "Spiellink",
+      "title": "Link im Spiel einfügen",
+      "build": "Link erstellen",
+      "saved": "Meine Links",
+      "type": "Art des Links",
+      "kind": {
+        "item": "Gegenstand",
+        "system": "Sonnensystem",
+        "station": "Station",
+        "entity": "Charakter, Corporation, Allianz",
+        "fitting": "Ausrüstung",
+        "killReport": "Abschussbericht",
+        "warReport": "Kriegsbericht",
+        "joinChannel": "Chatkanal",
+        "overviewPreset": "Übersicht",
+        "sharedSetting": "Geteilte Einstellung",
+        "bookmarkFolder": "Positionsordner",
+        "skillPlan": "Skillplan",
+        "recruitmentAd": "Corporation-Rekrutierungsanzeige",
+        "hyperNet": "HyperNet",
+        "helpPointer": "Hilfehinweis",
+        "showinfo": "Gegenstand, Pilot oder Ort",
+        "other": "Anderer Link"
+      },
+      "search": "Nach Name oder ID suchen",
+      "input": {
+        "entity": "Vollständiger Name oder ID",
+        "killReport": "zKillboard-Adresse oder ID des Abschussberichts",
+        "warReport": "Kriegs-ID",
+        "fitting": "EFT, DNA oder einen Ausrüstungslink aus dem Spiel einfügen",
+        "joinChannel": "ID oder Link des Kanals",
+        "overviewPreset": "ID oder Link der Übersicht",
+        "sharedSetting": "ID oder Link der geteilten Einstellung"
+      },
+      "look": "Suchen",
+      "entity": {
+        "character": "Charakter {name}",
+        "corporation": "Corporation {name}",
+        "alliance": "Allianz {name}"
+      },
+      "entityNone": "Nichts gefunden. Der Name muss genau wie im Spiel geschrieben sein.",
+      "killNone": "Dieser Abschussbericht wurde nicht gefunden.",
+      "warName": "Krieg {id}",
+      "fitSaved": "Auf diesem Gerät gespeicherte Ausrüstung wählen",
+      "read": "Einlesen",
+      "fitBad": "Es konnte keine Ausrüstung gelesen werden. Prüfe den eingefügten Text.",
+      "fitSkipped": "Diese Gegenstände wurden nicht erkannt und fehlen im Link: {names}",
+      "fitNote": "Der Link enthält weder den Namen der Ausrüstung noch Slot-Reihenfolge, leere Slots, mutierte Werte oder Module im Frachtraum.",
+      "shape": {
+        "joinChannel": "Das Format ist player_ gefolgt von 32 Hexadezimalzeichen. Ältere Kanäle haben player_ und eine Zahl oder eine negative Zahl.",
+        "overviewPreset": "Das Format sind 40 Hexadezimalzeichen.",
+        "sharedSetting": "Das Format sind 40 Hexadezimalzeichen, gefolgt von //Zahl//Zahl."
+      },
+      "badId": "Das Format stimmt nicht.",
+      "checkInGame": "Hier wird nur das Format geprüft, nicht ob es die ID gibt. Klicke den Link zur Kontrolle im Spiel an.",
+      "onLines": "Der Link wird auf die ausgewählten Zeilen gelegt.",
+      "insert": "Einfügen",
+      "failed": "Die Abfrage ist fehlgeschlagen. Versuche es später erneut.",
+      "savedNone": "Noch keine Links gespeichert.",
+      "add": "Links hinzufügen",
+      "howTo": "Links zu Chatkanälen, Übersichten, geteilten Einstellungen, Positionsordnern, Skillplänen und Rekrutierungsanzeigen gibt es nur im Spiel. Ziehe sie dort in deine eigene Biografie oder eine Mail, speichere und kopiere den Text hierher. Du kannst auch deinen Charakter per Name laden, sobald die öffentlichen Daten aktualisiert sind (bis zu 24 Stunden). Ein Übersichtslink zeigt auf die Einstellungen zum Zeitpunkt des Teilens; teile ihn nach Änderungen neu.",
+      "paste": "Text mit Links einfügen",
+      "scan": "Links suchen",
+      "scanNone": "Keine Links aus dem Spiel gefunden.",
+      "already": "Gespeichert",
+      "saveChosen": "Auswahl speichern ({count})",
+      "name": "Name",
+      "rename": "Umbenennen",
+      "save": "Speichern",
+      "deleteAsk": "Aus „Meine Links“ löschen? Bereits eingefügte Links bleiben.",
+      "saveFailed": "Nicht gespeichert: Der Browserspeicher ist voll oder deaktiviert.",
+      "local": "„Meine Links“ werden nur im Browser dieses Geräts gespeichert."
     }
   }
 }

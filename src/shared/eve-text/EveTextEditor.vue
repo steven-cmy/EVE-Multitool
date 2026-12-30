@@ -68,6 +68,8 @@
           }}</n-button>
         </form>
       </n-popover>
+      <!-- 用它的页面在这里放自己的链接按钮，配合 `insertLink` -->
+      <slot name="links" />
       <ToolButton :label="$t('eveText.clearFormatHint')" @click="run(clearFormat)">{{
         $t('eveText.clearFormat')
       }}</ToolButton>
@@ -216,6 +218,7 @@ import {
   clearFormat,
   currentStyle,
   findMatches,
+  insertLink,
   linkRange,
   removeLink,
   replaceDocument,
@@ -234,6 +237,7 @@ import {
   type DroppedFormat,
   type EveText,
 } from './format';
+import { linkColor, type EveLink } from './links';
 import { FONT_FAMILY, loadFonts, measureText } from './measure';
 import { URL_COLOR, cssColor, rememberColor } from './palette';
 import { alignColumns, gradientLines } from './shape';
@@ -311,6 +315,15 @@ defineExpose({
   /** 换掉全部内容，可以撤销 */
   replace: (next: EveText) => run((s) => replaceDocument(s, next).scrollIntoView()),
   focus: () => view?.focus(),
+  /** 选中的文字，跨行时带换行符；没有选中时为空 */
+  selectedText: () => {
+    if (!state.value) return '';
+    const { from, to } = state.value.selection;
+    return state.value.doc.textBetween(from, to, '\n');
+  },
+  /** 插入游戏内链接，按类型上色 */
+  insertLink: (next: EveLink) =>
+    run((s) => insertLink(s, { ...next, color: linkColor(next.href) }).scrollIntoView()),
 });
 
 const open = reactive({ color: false, link: false, gradient: false, align: false });

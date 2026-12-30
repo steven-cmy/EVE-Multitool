@@ -107,6 +107,18 @@
         :as-viewed="!!spec.viewPage && asViewed"
         @change="(text) => (draft.text = text)"
         @dropped="onDropped"
+      >
+        <template #links>
+          <ToolButton :label="$t('textEditor.links.title')" @click="openLinks">{{
+            $t('textEditor.links.button')
+          }}</ToolButton>
+        </template>
+      </EveTextEditor>
+      <LinkDialog
+        v-model:show="linking"
+        :selected="selected"
+        @insert="(link) => editor?.insertLink(link)"
+        @closed="editor?.focus()"
       />
 
       <div class="row foot">
@@ -174,6 +186,7 @@ import {
   type DroppedFormat,
   type EveText,
 } from '@/shared/eve-text/format';
+import ToolButton from '@/shared/eve-text/ToolButton.vue';
 import { loadFonts, measureText } from '@/shared/eve-text/measure';
 import { markupFor, useIds, useSpec, type UseId } from '@/shared/eve-text/uses';
 import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
@@ -189,6 +202,7 @@ import {
 } from '../domain/drafts';
 import { findDescriptions, type Found } from '../domain/load';
 import { buildTemplate, templateIds, templateUse, type TemplateId } from '../domain/templates';
+import LinkDialog from './LinkDialog.vue';
 
 const { t, locale } = useI18n();
 const number = (value: number) => value.toLocaleString(locale.value);
@@ -294,6 +308,16 @@ onBeforeUnmount(() => {
   window.removeEventListener('pagehide', save);
   window.removeEventListener('storage', onStorage);
 });
+
+// ---------- 游戏内链接 ----------
+
+const linking = ref(false);
+/** 打开对话框时选中的文字 */
+const selected = ref('');
+function openLinks() {
+  selected.value = editor.value?.selectedText() ?? '';
+  linking.value = true;
+}
 
 // ---------- 用途和预览 ----------
 

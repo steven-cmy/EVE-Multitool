@@ -1,5 +1,15 @@
 import { MOTD_PINK } from './uses';
 
+/** 客户端给各种链接上的颜色（抽查公开介绍；军团广告是推断） */
+export const LINK_COLORS = {
+  item: '#ffd98d00',
+  url: '#ffffe400',
+  channel: '#ff6868e1',
+  shared: '#ff00a99d',
+  help: '#ff94ccff',
+  ad: '#fff7931e',
+};
+
 /** 色板。名字在核心文案的 `eveText.color` 里；颜色都是 `#aarrggbb` */
 export interface Swatch {
   name: string;
@@ -31,15 +41,9 @@ export const PALETTE = [
     magenta: '#ffff00ff',
     skyBlue: '#ff007fff',
   }),
-  // 正文，以及客户端给各种链接上的颜色（抽查公开介绍；广告一类是推断）
   group('link', {
     body: '#bfffffff',
-    item: '#ffd98d00',
-    url: '#ffffe400',
-    channel: '#ff6868e1',
-    shared: '#ff00a99d',
-    help: '#ff94ccff',
-    ad: '#fff7931e',
+    ...LINK_COLORS,
   }),
   // 舰船特性页（截图取色）；装备名和正文同色，不重复列
   group('traits', {
@@ -51,7 +55,7 @@ export const PALETTE = [
   group('system', { system: MOTD_PINK }),
 ];
 
-export const URL_COLOR = '#ffffe400';
+export const URL_COLOR = LINK_COLORS.url;
 
 /** `#aarrggbb` 拆成网页颜色和不透明度（0 到 1） */
 export const splitColor = (color: string) => ({

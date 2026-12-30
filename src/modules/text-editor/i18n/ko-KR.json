@@ -121,6 +121,80 @@
         "rulesTitle": "주의",
         "rules": "· 탄약과 나나이트 수리 페이스트를 넉넉히 준비\n· 지휘에 따르고 먼저 점프하지 않기"
       }
+    },
+    "links": {
+      "button": "게임 링크",
+      "title": "게임 내 링크 삽입",
+      "build": "링크 만들기",
+      "saved": "내 링크",
+      "type": "링크 종류",
+      "kind": {
+        "item": "아이템",
+        "system": "항성계",
+        "station": "정거장",
+        "entity": "캐릭터, 코퍼레이션, 얼라이언스",
+        "fitting": "피팅",
+        "killReport": "킬 기록",
+        "warReport": "전쟁 보고서",
+        "joinChannel": "채널",
+        "overviewPreset": "오버뷰",
+        "sharedSetting": "공유 설정",
+        "bookmarkFolder": "위치 폴더",
+        "skillPlan": "스킬 계획",
+        "recruitmentAd": "코퍼레이션 모집 광고",
+        "hyperNet": "하이퍼넷",
+        "helpPointer": "도움말 안내",
+        "showinfo": "아이템, 인물, 장소",
+        "other": "기타 링크"
+      },
+      "search": "이름 또는 ID로 검색",
+      "input": {
+        "entity": "정확한 이름 또는 ID",
+        "killReport": "zKillboard 주소 또는 킬 기록 ID",
+        "warReport": "전쟁 ID",
+        "fitting": "EFT, DNA 또는 게임 내 피팅 링크 붙여넣기",
+        "joinChannel": "채널 ID 또는 링크",
+        "overviewPreset": "오버뷰 ID 또는 링크",
+        "sharedSetting": "공유 설정 ID 또는 링크"
+      },
+      "look": "찾기",
+      "entity": {
+        "character": "캐릭터 {name}",
+        "corporation": "코퍼레이션 {name}",
+        "alliance": "얼라이언스 {name}"
+      },
+      "entityNone": "찾지 못했습니다. 이름이 게임과 정확히 같아야 합니다.",
+      "killNone": "이 킬 기록을 찾지 못했습니다.",
+      "warName": "전쟁 {id}",
+      "fitSaved": "이 기기에 저장된 피팅 선택",
+      "read": "읽기",
+      "fitBad": "피팅을 읽지 못했습니다. 붙여넣은 내용을 확인하세요.",
+      "fitSkipped": "다음 아이템은 인식하지 못해 링크에 넣지 않았습니다: {names}",
+      "fitNote": "링크에는 피팅 이름, 슬롯 순서, 빈 슬롯, 변이된 수치, 화물칸의 모듈이 들어가지 않습니다.",
+      "shape": {
+        "joinChannel": "형식은 player_ 뒤에 16진수 32자입니다. 오래된 채널은 player_와 숫자 또는 음수입니다.",
+        "overviewPreset": "형식은 16진수 40자입니다.",
+        "sharedSetting": "형식은 16진수 40자 뒤에 //숫자//숫자입니다."
+      },
+      "badId": "형식이 올바르지 않습니다.",
+      "checkInGame": "여기서는 형식만 확인하며 ID가 실제로 있는지는 알 수 없습니다. 게임에서 클릭해 확인하세요.",
+      "onLines": "선택한 줄에 링크를 겁니다.",
+      "insert": "삽입",
+      "failed": "조회하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "savedNone": "저장된 링크가 없습니다.",
+      "add": "링크 추가",
+      "howTo": "채널, 오버뷰, 공유 설정, 위치 폴더, 스킬 계획, 모집 광고 링크는 게임에서만 얻을 수 있습니다. 게임에서 자신의 소개나 메일로 끌어다 놓고 저장한 뒤 글자를 여기로 복사하세요. 공개 정보가 갱신된 후(최대 24시간) 캐릭터 이름으로 불러올 수도 있습니다. 오버뷰 링크는 공유한 시점의 설정을 가리키므로 바꾼 뒤에는 다시 공유해야 합니다.",
+      "paste": "링크가 있는 글자 붙여넣기",
+      "scan": "링크 찾기",
+      "scanNone": "게임 내 링크를 찾지 못했습니다.",
+      "already": "저장됨",
+      "saveChosen": "선택 항목 저장({count})",
+      "name": "이름",
+      "rename": "이름 변경",
+      "save": "저장",
+      "deleteAsk": "‘내 링크’에서 삭제할까요? 이미 삽입한 링크는 그대로 남습니다.",
+      "saveFailed": "저장하지 못했습니다. 브라우저 저장 공간이 부족하거나 꺼져 있습니다.",
+      "local": "‘내 링크’는 이 기기의 브라우저에만 저장됩니다."
     }
   }
 }

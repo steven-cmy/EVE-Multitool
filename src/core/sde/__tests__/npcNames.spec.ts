@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildNpcNames } from '../../../../scripts/npcNames.mjs';
-import { loadNpcNames, loadStationNames, npcEntityName, resetNpcNames, stationName } from '../npcNames';
+import { loadNpcNames, loadStationNames, npcCorporationsNamed, npcEntityName, resetNpcNames, searchStations, stationName } from '../npcNames';
 
 const esi = new Map<number, string>();
 const resolveStationNames = vi.fn(async (ids: number[]) => {
@@ -81,6 +81,23 @@ describe('NPC 名称', () => {
     expect(npcEntityName(NAVY, 'zh')).toBe('加达里海军');
     expect(npcEntityName(500001, 'zh')).toBe('加达里合众国');
     expect(npcEntityName(98000001, 'zh')).toBeUndefined();
+  });
+
+  it('按名称搜空间站：任一语言、行星和卫星序号、ID', async () => {
+    expect(await searchStations('jita 4-4')).toEqual([60003760]);
+    expect(await searchStations('吉他 组装')).toEqual([60003760]);
+    expect(await searchStations('JITA - caldari')).toEqual([60000001, 60003760]);
+    expect(await searchStations('60000002')).toEqual([60000002]);
+    expect(await searchStations('吉他 assembly')).toEqual([]);
+    expect(await searchStations(' - ')).toEqual([]);
+  });
+
+  it('按任一语言的全名找 NPC 军团，不含势力', async () => {
+    await loadNpcNames();
+    expect(npcCorporationsNamed(' caldari navy ')).toEqual([NAVY]);
+    expect(npcCorporationsNamed('加达里海军')).toEqual([NAVY]);
+    expect(npcCorporationsNamed('Caldari')).toEqual([]);
+    expect(npcCorporationsNamed('Caldari State')).toEqual([]);
   });
 
   it('只为索引里没有的空间站问 ESI；玩家建筑不问', async () => {

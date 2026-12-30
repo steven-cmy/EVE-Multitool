@@ -121,6 +121,80 @@
         "rulesTitle": "Notes",
         "rules": "· Bring enough ammo and Nanite Repair Paste\n· Follow the commander and do not jump early"
       }
+    },
+    "links": {
+      "button": "Game link",
+      "title": "Insert in-game link",
+      "build": "Create link",
+      "saved": "My links",
+      "type": "Link type",
+      "kind": {
+        "item": "Item",
+        "system": "Solar system",
+        "station": "Station",
+        "entity": "Character, corporation, alliance",
+        "fitting": "Fitting",
+        "killReport": "Kill report",
+        "warReport": "War report",
+        "joinChannel": "Channel",
+        "overviewPreset": "Overview",
+        "sharedSetting": "Shared setting",
+        "bookmarkFolder": "Location folder",
+        "skillPlan": "Skill plan",
+        "recruitmentAd": "Corporation recruitment ad",
+        "hyperNet": "HyperNet",
+        "helpPointer": "Help pointer",
+        "showinfo": "Item, pilot or place",
+        "other": "Other link"
+      },
+      "search": "Search by name or ID",
+      "input": {
+        "entity": "Full name or ID",
+        "killReport": "zKillboard address or kill report ID",
+        "warReport": "War ID",
+        "fitting": "Paste EFT, DNA or an in-game fitting link",
+        "joinChannel": "Channel ID or link",
+        "overviewPreset": "Overview ID or link",
+        "sharedSetting": "Shared setting ID or link"
+      },
+      "look": "Find",
+      "entity": {
+        "character": "Character {name}",
+        "corporation": "Corporation {name}",
+        "alliance": "Alliance {name}"
+      },
+      "entityNone": "Nothing found. The name must match the one in the game exactly.",
+      "killNone": "This kill report was not found.",
+      "warName": "War {id}",
+      "fitSaved": "Choose a fitting saved on this device",
+      "read": "Read",
+      "fitBad": "No fitting could be read. Check the pasted text.",
+      "fitSkipped": "These items were not recognized and are not in the link: {names}",
+      "fitNote": "The link leaves out the fitting name, slot order, empty slots, mutated values and modules in the cargo hold.",
+      "shape": {
+        "joinChannel": "The format is player_ followed by 32 hexadecimal characters. Older channels use player_ and a number, or a negative number.",
+        "overviewPreset": "The format is 40 hexadecimal characters.",
+        "sharedSetting": "The format is 40 hexadecimal characters followed by //number//number."
+      },
+      "badId": "The format is not right.",
+      "checkInGame": "Only the format is checked here, not whether the ID exists. Click the link in the game to make sure.",
+      "onLines": "The link is added to the selected lines.",
+      "insert": "Insert",
+      "failed": "The lookup failed. Try again later.",
+      "savedNone": "No links saved yet.",
+      "add": "Add links",
+      "howTo": "Links to channels, overviews, shared settings, location folders, skill plans and recruitment ads only come from the game. Drag one into your own bio or a mail in the game, save, and copy the text here. You can also load your character by name once the public data has updated (up to 24 hours). An overview link points to the settings as they were when shared; share it again after changing them.",
+      "paste": "Paste text that contains links",
+      "scan": "Find links",
+      "scanNone": "No in-game links found.",
+      "already": "Saved",
+      "saveChosen": "Save selected ({count})",
+      "name": "Name",
+      "rename": "Rename",
+      "save": "Save",
+      "deleteAsk": "Delete it from My links? Links already inserted stay.",
+      "saveFailed": "Not saved: browser storage is full or turned off.",
+      "local": "My links are stored only in this device’s browser."
     }
   }
 }
