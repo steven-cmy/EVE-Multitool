@@ -40,7 +40,8 @@ import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
 import { Backdrop } from './backdrop';
 import type { DdsImage } from './dds';
-import { EffectGroup, type Follow, Lamps, routeTexture } from './effects';
+import { Dust } from './dust';
+import { EffectGroup, type Follow, Lamps, readMesh, routeTexture } from './effects';
 import { engineGroup } from './engines';
 import { addAreas, readShape, type Shape } from './geometry';
 import {
@@ -54,6 +55,7 @@ import {
   LIGHT_REACH,
   lightMaterial,
   logoMaterial,
+  overlayMaterial,
   type MarkKind,
   type MarkUniforms,
   placementMatrix,
@@ -61,6 +63,7 @@ import {
 import {
   type EffectState,
   type HullBanner,
+  meshKey,
   type ModelData,
   type ModelIntro,
   type ModelStage,
@@ -68,6 +71,7 @@ import {
   type Pose,
   type Stance,
 } from './modelApi';
+import { clings, HullMist } from './mist';
 import { Particles } from './particles';
 import type { Rig, RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
@@ -194,6 +198,8 @@ export class ModelScene {
     alliance: { value: null },
   };
   private readonly logoUrls: Partial<Record<HullBanner['kind'], string>> = {};
+  /** 只照亮船体的光雾 */
+  private mist?: HullMist;
   private readonly kills = { value: 0 };
   /** 秒；系统设置了减少动态效果时停在 0 */
   private readonly time = { value: 0 };
@@ -218,6 +224,7 @@ export class ModelScene {
   private cost = 0;
   private resting = false;
   private particles?: Particles;
+  private dust!: Dust;
   private flight: Flight = 0;
   /** 星门启动了没有 */
   private gate = true;
@@ -473,6 +480,12 @@ export class ModelScene {
     }
     this.hull = solid(hull, materials);
     this.scene.add(this.hull);
+    for (const overlay of recipe.overlays) {
+      if (!lookup(overlay.textures.volume)) continue;
+      const layer = solid(hull, overlayMaterial(overlay, lookup));
+      layer.renderOrder = 1;
+      this.scene.add(layer);
+    }
     if (recipe.stage) {
       // 炮台展开以后和没变形时差得远
       this.poseBounds();
@@ -571,6 +584,18 @@ export class ModelScene {
       this.particles = new Particles(atlas);
       this.scene.add(this.particles.mesh);
     }
+    const hazes = data.live.read().meshes.filter(clings);
+    if (hazes.length > 0) {
+      this.mist = new HullMist(hazes, solid, this.hull.geometry);
+      this.scene.add(this.mist.mesh);
+    }
+    this.dust = new Dust(
+      data.live.read().dust,
+      (item) => readMesh(data.shapes.get(meshKey(item))!, item.area, item.count),
+      lookup,
+      this.particles?.field,
+    );
+    this.scene.add(this.dust.group);
   }
 
   /** 按现在的姿势算范围 */
@@ -621,9 +646,12 @@ export class ModelScene {
       this.cost += (performance.now() - start - this.cost) * 0.1;
       this.effects.use(this.shown);
       this.lamps.use(this.shown.lights);
+      this.mist?.use(this.shown.meshes.filter(clings));
     }
     this.effects.update(now, follow);
     this.lamps.update(now, follow);
+    this.dust.use(this.shown.dust);
+    this.dust.update(now, this.camera, follow);
     this.particles?.update(this.shown.emitters, now, now, this.camera, follow);
   }
 
@@ -1216,7 +1244,8 @@ export class ModelScene {
           this.turrets?.animated ||
           this.data.recipe.effects.sources.length > 0 ||
           this.effects.animated ||
-          this.particles?.busy));
+          this.particles?.busy ||
+          this.dust.busy));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }

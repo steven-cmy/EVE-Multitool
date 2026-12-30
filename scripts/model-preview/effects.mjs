@@ -9,6 +9,7 @@
 import { ownBone } from './bones.mjs';
 import { evaluate, randomFor } from './expression.mjs';
 import { colorOf, colorNamed } from './recipe.mjs';
+import { dustOf } from './dust.mjs';
 import { glowsOf } from './glows.mjs';
 import { compose, direction, four, IDENTITY, mix, multiply, point, saturate } from './math.mjs';
 
@@ -90,11 +91,15 @@ function termsOf(curve, time, faction) {
   if (!terms) {
     // 每一刻都要用，只搭一次。曲线自己的字段从原型上读，绑定改过以后读到的是新的
     const inputAt = (n, at) => curveValue(curve.inputs?.[Math.round(n)] ?? {}, at, faction) ?? 0;
-    terms = Object.assign(Object.create(curve), randomFor(curve._id ?? curve._order ?? 0), {
-      time: 0,
-      input: (n) => inputAt(n, terms.time),
-      inputAt,
-    });
+    terms = Object.assign(
+      Object.create(curve),
+      randomFor(curve._seed ?? curve._id ?? curve._order ?? 0),
+      {
+        time: 0,
+        input: (n) => inputAt(n, terms.time),
+        inputAt,
+      },
+    );
     termsKept.set(curve, terms);
   }
   terms.time = time / (curve.timeScale ?? 1);
@@ -262,11 +267,41 @@ export function assign(target, attribute, value) {
   }
   if (unchanged(old, next)) return;
   target[name] = next;
+  touched(target);
+}
+
+/** 告诉用到它的结果：它变了 */
+function touched(target) {
   for (const result of readers.get(target) ?? []) {
     result.stale = true;
     // 上级也要知道下面有变化
     for (let part = result; part && !part.changed; part = part.above) part.changed = true;
   }
+}
+
+/** 树里每个对象现在的数值；调用返回的函数就全部改回来 */
+export function remember(tree) {
+  const kept = [];
+  const seen = new Set();
+  const visit = (node) => {
+    if (!isObject(node) || seen.has(node)) return;
+    seen.add(node);
+    if (!Array.isArray(node)) kept.push([node, { ...node }]);
+    for (const child of Object.values(node)) visit(child);
+  };
+  visit(tree);
+  return () => {
+    for (const [node, values] of kept) {
+      let moved = false;
+      for (const name of Object.keys(node)) {
+        if (unchanged(node[name], values[name])) continue;
+        if (name in values) node[name] = values[name];
+        else delete node[name];
+        moved = true;
+      }
+      if (moved) touched(node);
+    }
+  };
 }
 
 function applyBindings(set, faction) {
@@ -598,6 +633,18 @@ function layered(effect) {
   };
 }
 
+/** 光雾：四个数和船体配方里的光雾一样，依次是往中间收多少、亮度、中间光源的大小和亮度 */
+function hazeOf(effect) {
+  const values = parametersOf(effect);
+  const [falloff, level, size, bright] = four(values.HazeData, [6, 1, 0.2, 2]);
+  return {
+    color: three(values.HazeColor, [1, 1, 1]).map((v) => v * level),
+    falloff,
+    source: [size, bright],
+    onHull: true,
+  };
+}
+
 function glass(effect) {
   const values = parametersOf(effect);
   const maps = texturesIn(effect);
@@ -683,6 +730,15 @@ function emitterOf(source, matrix) {
     turbulence: (source.turbulenceAmplitude ?? 0) * scale,
     frequency: source.turbulenceFrequency ?? 1,
     spin: source.velocityStretchRotation ?? 0,
+    // 跟着会动的部件走时，按走了多远冒
+    ...(source.emissionDensity > 0 && {
+      trail: {
+        density: source.emissionDensity,
+        densest: source.maxEmissionDensity ?? 10000,
+        farthest: source.maxDisplacement ?? 1000,
+        carry: source.inheritVelocity ?? 1,
+      },
+    }),
     ...(strength !== 0 && {
       attractor: { position: point(matrix, source.attractorPosition ?? [0, 0, 0]), strength },
     }),
@@ -774,6 +830,7 @@ const emptyLists = () => ({
   meshes: [],
   emitters: [],
   beams: [],
+  dust: [],
   traffic: [],
 });
 const LISTS = Object.keys(emptyLists());
@@ -862,6 +919,8 @@ export function collector(tree, faction, locators, state, event) {
           meshes.push({ ...at, kind: 'surface', opaque: true, ...glass(area.effect) });
         } else if (name === 'motionvectorramp') {
           meshes.push({ ...at, kind: 'flipbook', ...flipbook(area.effect) });
+        } else if (name === 'childhazespherical') {
+          meshes.push({ ...at, geometry: null, kind: 'haze', ...hazeOf(area.effect) });
         }
       }
     }
@@ -901,10 +960,16 @@ export function collector(tree, faction, locators, state, event) {
     else if (node._type === 'EveChildParticleSystem') {
       const beam = beamOf(node, at.matrix);
       if (beam) out.beams.push({ ...own, ...beam });
+      else {
+        // 连续触发的部件里，每放一次换一个 `_round`
+        const dust = dustOf(node, at.matrix, (emitter) => emitterOf(emitter, at.matrix));
+        if (dust) out.dust.push({ ...own, ...dust });
+      }
       for (const source of node.particleEmitters ?? []) {
-        if (/^Tr2Gpu(Unique|Shared)Emitter$/.test(source._type) && source.enabled !== false) {
-          const smoke = emitterOf(source, at.matrix);
-          out.emitters.push({ ...own, ...smoke, shown: own.shown && !sooty(smoke.colors) });
+        // continuousEmitter 是 false 的不自己发，由别的粒子带着发：星门上有人跳跃时才有
+        const steady = source.enabled !== false && source.continuousEmitter !== false;
+        if (/^Tr2Gpu(Unique|Shared)Emitter$/.test(source._type) && steady) {
+          out.emitters.push({ ...own, ...emitterOf(source, at.matrix) });
         }
       }
     }
@@ -1124,7 +1189,7 @@ export function colorScaled(item, power, old) {
   return old && unchanged(old.color, color) ? old : { ...item, color };
 }
 
-/** 只遮光的黑烟。游戏里有多浓没法核对，照配方画会把半条船盖黑，先不画 */
+/** 只遮光的黑烟。地图上太小看不出，不画；预览里照画 */
 const sooty = (colors) => colors.every((v, i) => i % 4 === 3 || v < 0.02);
 const dark = (color) => color.every((v) => Math.abs(v) < 1e-4);
 export const unseen = (item) =>
@@ -1138,10 +1203,13 @@ export const unseen = (item) =>
   (item.size === 0 && !item.loops?.size) ||
   (item.colors && !item.loops?.colors && sooty(item.colors));
 
+/** 建筑的节日烟花，见 events.mjs */
+export const FESTIVE = /(_winterfirework_loader_01a|\/valentines_structure_fireworks_01)\.red$/i;
+
 /**
  * 船体带的特效：文件和摆在哪里。同一个文件可以摆几份。配方写的是 .red，客户端里是 .black。
  * 早期的船体（没标 `sof6`）列在 `children` 里，按分组编号由势力配方决定显示不显示：势力写了这一组的，
- * 只有明写显示的才显示，写了几条的看最后一条；没写的照常显示。
+ * 只有明写显示的才显示，写了几条的看最后一条；没写的照常显示。节日烟花平时全是藏着的，由活动开关决定。
  */
 export function effectPlaces(hull, faction, groups) {
   const visible = new Map(
@@ -1153,7 +1221,10 @@ export function effectPlaces(hull, faction, groups) {
     ? (hull.childSets ?? [])
         .filter((set) => groups.has(set.visibilityGroup ?? 'primary'))
         .flatMap((set) => set.items ?? [])
-    : (hull.children ?? []).filter(({ groupIndex = -1 }) => visible.get(groupIndex) ?? true);
+    : (hull.children ?? []).filter(
+        ({ groupIndex = -1, redFilePath }) =>
+          FESTIVE.test(redFilePath ?? '') || (visible.get(groupIndex) ?? true),
+      );
   return items
     .filter(({ redFilePath }) => redFilePath)
     .map(({ redFilePath, translation, rotation, scaling }) => ({
@@ -1214,7 +1285,8 @@ export function effectsOf(placed, hull, faction, groups, variables = {}) {
   for (const source of placed) {
     const play = player(source, faction, stage);
     const lists = withLoops(play, collector(play.tree, faction, locators, resting, play.event));
-    for (const list of Object.keys(lists)) all[list].push(...lists[list]);
+    // 地图上不做老式粒子
+    for (const list of Object.keys(all)) all[list].push(...lists[list]);
   }
   if (disconnected) all.beams = [];
   return Object.fromEntries(

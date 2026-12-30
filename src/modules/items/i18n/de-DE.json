@@ -162,7 +162,9 @@
         "suppression": "Bekämpfung",
         "disconnectedTriglavian": "Getrenntes Sprungtor (Triglavia)",
         "disconnectedEmpire": "Getrenntes Sprungtor (Imperien)",
-        "propaganda": "Propaganda"
+        "propaganda": "Propaganda",
+        "winterFireworks": "Winterfeuerwerk",
+        "valentineFireworks": "Valentinstagsfeuerwerk"
       }
     },
     "usage": {

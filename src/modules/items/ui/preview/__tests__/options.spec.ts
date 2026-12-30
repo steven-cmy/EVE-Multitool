@@ -11,7 +11,7 @@ describe('3D 预览的显示选项', () => {
     const options = usePreviewOptions();
     expect(PARTS.map((part) => options.shown[part])).toEqual([false, false, false, false]);
     expect(options).toMatchObject({ kills: 123, sky: '', gate: true });
-    expect(EVENTS.map((id) => options.events[id])).toEqual([false, false, false, false, false]);
+    expect(EVENTS.map((id) => options.events[id])).toEqual(EVENTS.map(() => false));
   });
 
   it('两种断开的星门只能开一个，别的互不影响，都记住', async () => {

@@ -162,7 +162,9 @@
         "suppression": "Suppression",
         "disconnectedTriglavian": "Disconnected gate (Triglavian)",
         "disconnectedEmpire": "Disconnected gate (Empire)",
-        "propaganda": "Propaganda"
+        "propaganda": "Propaganda",
+        "winterFireworks": "Winter fireworks",
+        "valentineFireworks": "Valentine's Day fireworks"
       }
     },
     "usage": {

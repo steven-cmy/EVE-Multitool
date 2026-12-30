@@ -53,6 +53,7 @@ const NOTHING: EffectState = {
   meshes: [],
   emitters: [],
   beams: [],
+  dust: [],
   traffic: [],
 };
 

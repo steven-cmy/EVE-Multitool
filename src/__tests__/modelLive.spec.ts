@@ -130,6 +130,32 @@ describe('一直在运行的特效', () => {
     expect(round.filter((value, i) => i > 0 && value < round[i - 1]!)).toHaveLength(1);
   });
 
+  it('别的曲线组可以带着走：先对到它给的时刻，再往前', () => {
+    const lead = dimmer('Lead', 1, 10, 10, { playOnLoad: true });
+    const tree = {
+      lights: [lamp({ _id: 1 }), lamp({ _id: 2 })],
+      curveSets: [
+        {
+          ...lead,
+          bindings: [
+            ...lead.bindings,
+            {
+              sourceObject: { _ref: 101 },
+              destinationObject: { _ref: 202 },
+              destinationAttribute: 'scaledTime',
+            },
+          ],
+        },
+        dimmer('Led', 2, 100, 100, { playOnLoad: true, scale: 0 }),
+      ],
+    };
+    const live = liveOf([{ tree }]);
+    live.step(0);
+    walk(live, 1);
+    const [first, second] = reds(live);
+    expect(second!).toBeCloseTo(first!, 0);
+  });
+
   it('要等一轮播完的，播完才换状态', () => {
     const ranges = [{ name: 'Loop', startTime: 0, endTime: 2, looped: true }];
     const tree = {

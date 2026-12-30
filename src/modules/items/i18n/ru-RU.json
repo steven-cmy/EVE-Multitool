@@ -162,7 +162,9 @@
         "suppression": "Стабилизация",
         "disconnectedTriglavian": "Отключённые врата (Триглав)",
         "disconnectedEmpire": "Отключённые врата (Империи)",
-        "propaganda": "Пропаганда"
+        "propaganda": "Пропаганда",
+        "winterFireworks": "Зимний фейерверк",
+        "valentineFireworks": "Фейерверк ко Дню святого Валентина"
       }
     },
     "usage": {
