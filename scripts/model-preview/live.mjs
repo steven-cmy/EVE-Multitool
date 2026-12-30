@@ -2,7 +2,7 @@
  * 让特效实时跑起来：状态机、曲线组照 CCP 公开的 carbonengine/trinity（MIT）的 Tr2StateMachine 和
  * TriCurveSet，每一刻给出和 effects.mjs 一样的清单。纯函数，不碰界面和 three.js。
  */
-import { evaluate } from './expression.mjs';
+import { evaluate, hashed } from './expression.mjs';
 import {
   assign,
   collector,
@@ -31,13 +31,14 @@ const COARSE = 0.1;
 const FINE = 1 / 60;
 /** 两次画面之间最多算这么久；切走标签页再回来时不会一下子跳很远 */
 const LONGEST = 0.1;
-/** 击杀特效最多等多久再放下一次，防止有的文件一直不停 */
-const LONGEST_KILL = 40;
 /** 停着也给控制器一点点航速，和客户端里一样不会正好是 0，否则有的灯停在半亮 */
 const DRIFT = 0.01;
 
 /** 各文件记“现在几杀”和“放到第几杀”的变量名 */
-const KILL_VARIABLE = /^(KillCount(Cached)?|cachedKillCount|_last(On)?KillCount)$/i;
+const KILL_NOW = /^_?killCount$/i;
+const KILL_PLAYED = /^(killCountCached|cachedKillCount|_last(On)?KillCount)$/i;
+/** 条件里拿现在几杀和一个档比的地方，例如 `KillCount >= Stage1UpTo` */
+const KILL_STEP = /(?<!\w)_?killCount\s*(?:\(\s*\))?\s*(<=|>=|==|<|>)\s*(\w+)/gi;
 
 const isObject = (value) => value !== null && typeof value === 'object';
 
@@ -107,22 +108,6 @@ class Machine {
     this.state = undefined;
     /** 正在播、换状态前要等它播完一轮的段 */
     this.waits = [];
-    this.killing = (machine.states ?? []).some(({ actions = [], transitions = [] }) =>
-      [
-        ...transitions.map(({ condition }) => condition),
-        ...actions.map(({ path, value, destination }) => [path, value, destination?.name].join()),
-      ].some((text) => /kill/i.test(text)),
-    );
-  }
-
-  /** 过一会儿自己就会换到下一个状态 */
-  waiting() {
-    const { clock } = this.world;
-    const { now } = clock;
-    clock.now = this.since + 1e6;
-    const way = this.way();
-    clock.now = now;
-    return way !== undefined;
   }
 
   begin() {
@@ -278,12 +263,15 @@ function mentions(value, pattern, seen = new Set()) {
 
 /** 一个特效文件 */
 class Effect {
-  constructor(source, faction, inputs, stage) {
+  /** @param seed 0 到 1，决定控制器里每次抽到什么 */
+  constructor(source, faction, inputs, stage, seed) {
     const { tree, curveSets, controllers } = link(source.tree);
     settle(tree, source);
     this.source = source;
     this.faction = faction;
     this.clock = { now: 0, state: 0 };
+    let drawn = 0;
+    this.random = () => hashed(seed * 1000 + drawn++);
     this.tracks = new Map([...curveSets].map((set) => [set, new Track(set)]));
     /** 由控制器播放的；其余的从打开起一直在播 */
     this.led = new Set(
@@ -315,7 +303,9 @@ class Effect {
     this.set(inputs);
     // 载入时直接落在现在的数字。有的文件自己不写，会从 0 开始把已有的击杀一个个补放
     for (const node of this.variables) {
-      if (KILL_VARIABLE.test(node.name)) assign(node, 'value', inputs.attributes.killCount);
+      if (KILL_NOW.test(node.name) || KILL_PLAYED.test(node.name)) {
+        assign(node, 'value', inputs.attributes.killCount);
+      }
     }
     this.hull(stage);
     for (const machine of this.machines) machine.begin();
@@ -346,7 +336,7 @@ class Effect {
         AnimationTime: () => 0,
         IsAnimationPlaying: () => 0,
         Curve: (time) => (world.curve && curveValue(world.curve, time, this.faction)) ?? 0,
-        Random: (low, high) => low + Math.floor(Math.random() * Math.trunc(high - low)),
+        Random: (low, high) => low + Math.floor(this.random() * Math.trunc(high - low)),
         ShaderQuality: () => 2,
         KillCount: () => inputs.attributes.killCount,
         ShipSpeed: () => inputs.speed,
@@ -410,10 +400,33 @@ class Effect {
     });
   }
 
-  /** 和击杀有关的状态机还在走 */
-  get killing() {
-    return this.machines.some((machine) => machine.killing && machine.waiting());
+  /** 击杀数悄悄换成 `count`：没放完的接着放，差几个还是差几个；变少时排着的也不放了 */
+  recount(count, change) {
+    for (const node of this.variables) {
+      if (KILL_NOW.test(node.name)) assign(node, 'value', count);
+      else if (KILL_PLAYED.test(node.name)) {
+        assign(node, 'value', change > 0 ? node.value + change : count);
+      }
+    }
   }
+}
+
+/** 击杀数到这些数字会换样子 */
+function killSteps(tree) {
+  const steps = new Set();
+  for (const { controller } of link(tree).controllers) {
+    const variables = new Map((controller.variables ?? []).map((node) => [node.name, node]));
+    for (const { condition } of (controller.stateMachines ?? []).flatMap((machine) =>
+      (machine.states ?? []).flatMap((state) => state.transitions ?? []),
+    )) {
+      for (const [, sign, name] of (condition ?? '').matchAll(KILL_STEP)) {
+        if (KILL_PLAYED.test(name)) continue;
+        const step = variables.has(name) ? (variables.get(name).defaultValue ?? 0) : Number(name);
+        if (Number.isFinite(step)) steps.add(sign === '>' || sign === '<=' ? step + 1 : step);
+      }
+    }
+  }
+  return [...steps];
 }
 
 /** 去掉永远看不见的节点（藏着，也没有曲线或控制器会改它），免得白下载。空位留着，控制器按第几个找下级 */
@@ -469,12 +482,14 @@ export function createLive({ sources, size, locators, faction, variables, glows,
   const wanted = { speed: 0, docked: false, warping: false };
   let stage = { range: 'NormalLoop', gateOff: disconnected };
   let ready = false;
-  /** 等着放的击杀，各是放完以后的数字 */
-  let kills = [];
-  let killed = LONGEST_KILL;
-  const make = (source) => new Effect(source, faction, inputs, stage);
-  const effects = sources.map(make);
+  /** 打开以后放过击杀特效 */
+  let fired = false;
+  /** 每个文件一个种子，重新开始时随机的样子不变 */
+  const seeds = sources.map(() => Math.random());
+  const make = (i) => new Effect(sources[i], faction, inputs, stage, seeds[i]);
+  const effects = sources.map((_, i) => make(i));
   const killFiles = sources.map(({ tree }) => mentions(tree, /killCount/i));
+  const steps = sources.map(({ tree }, i) => (killFiles[i] ? killSteps(tree) : []));
 
   /** 灯组的颜色慢慢换；停靠、跃迁的变量当场就换 */
   const take = (seconds) => {
@@ -500,7 +515,7 @@ export function createLive({ sources, size, locators, faction, variables, glows,
   /** 击杀数定了才能启动，不然会把已有的当成刚打的 */
   const open = () => {
     ready = true;
-    for (const [i, source] of sources.entries()) if (killFiles[i]) effects[i] = make(source);
+    for (const i of effects.keys()) if (killFiles[i]) effects[i] = make(i);
     rest(effects);
   };
   /** 悄悄走到稳定的样子。先当作在太空里停着，再换成要的样子，灯才会照文件写的顺序打开 */
@@ -511,24 +526,23 @@ export function createLive({ sources, size, locators, faction, variables, glows,
     Object.assign(wanted, goal);
     if (goal.docked || goal.warping) run(list, SETTLE);
   };
-  /** 和击杀有关的文件按这个数字重新开始，直接落在对应的档；一直亮着的灯接着原来的地方 */
-  const restart = (count) => {
-    inputs.attributes.killCount = count;
-    const old = effects.slice();
-    const again = [...effects.keys()].filter((i) => killFiles[i]);
-    for (const i of again) effects[i] = make(sources[i]);
+  /** 这几个文件重新开始，直接落在现在的档；一直亮着的灯接着原来的地方 */
+  const restart = (again) => {
+    const old = again.map((i) => effects[i]);
+    for (const i of again) effects[i] = make(i);
     rest(again.map((i) => effects[i]));
-    for (const i of again) effects[i].resume(old[i]);
+    again.forEach((i, n) => effects[i].resume(old[n]));
   };
-  /** 上一次放完了才放下一次；一次多了几个的，先安静地落到差一个，再放这一个 */
-  const kill = (seconds) => {
-    killed += seconds;
-    if (kills.length === 0) return;
-    if (killed < LONGEST_KILL && effects.some((effect) => effect.killing)) return;
-    const count = kills.shift();
-    if (count - inputs.attributes.killCount > 1) restart(count - 1);
+  /** 不放特效，换成这个数字：还在同一档的画面不动，换了档的才重新开始 */
+  const land = (count) => {
+    const { killCount } = inputs.attributes;
+    const [low, high] = [Math.min(count, killCount), Math.max(count, killCount)];
+    if (low === high) return;
     inputs.attributes.killCount = count;
-    killed = 0;
+    const files = [...effects.keys()].filter((i) => killFiles[i]);
+    const moved = files.filter((i) => steps[i].some((step) => low < step && step <= high));
+    for (const i of files) if (!moved.includes(i)) effects[i].recount(count, count - killCount);
+    if (moved.length > 0) restart(moved);
   };
 
   const thrust = () => 0.3 * (1 - inputs.lamps.docked) + 0.7 * (inputs.speed - DRIFT);
@@ -572,15 +586,14 @@ export function createLive({ sources, size, locators, faction, variables, glows,
     },
     /** @param quiet 不放特效，直接落到这个数字 */
     kill(count, quiet = false) {
-      const last = kills.length > 0 ? kills[kills.length - 1] : inputs.attributes.killCount;
-      if (count === last) return;
-      if (ready && !quiet && count > last) {
-        kills.push(count);
-        return;
+      if (!ready) inputs.attributes.killCount = count;
+      else if (quiet || count <= inputs.attributes.killCount) land(count);
+      else {
+        // 连着加的，文件自己会排队；一次多了几个的只放最后一个
+        land(count - 1);
+        inputs.attributes.killCount = count;
+        fired = true;
       }
-      kills = [];
-      if (ready) restart(count);
-      else inputs.attributes.killCount = count;
     },
     /** 往前走这么多秒；第一次先走到稳定的样子 */
     step(seconds) {
@@ -590,7 +603,6 @@ export function createLive({ sources, size, locators, faction, variables, glows,
       }
       const passed = Math.min(LONGEST, seconds);
       if (!(passed > 0)) return;
-      kill(passed);
       run(effects, passed, FINE);
     },
     /** 不看过程，直接到稳定的样子：减少动态效果时用 */
@@ -599,8 +611,8 @@ export function createLive({ sources, size, locators, faction, variables, glows,
         open();
         return;
       }
-      if (kills.length > 0) restart(kills[kills.length - 1]);
-      kills = [];
+      if (fired) restart([...effects.keys()].filter((i) => killFiles[i]));
+      fired = false;
       run(effects, SETTLE);
     },
     read() {
