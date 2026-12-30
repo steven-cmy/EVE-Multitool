@@ -131,13 +131,31 @@
           }}</span>
         </div>
         <span class="spacer"></span>
-        <n-button type="primary" :disabled="empty" @click="copy">{{
+        <n-button v-if="sendable" :disabled="empty" @click="openSend()">{{
+          $t(`textEditor.send.button.${sendable}`)
+        }}</n-button>
+        <n-button v-if="wayBack" type="primary" @click="bringBack">{{
+          $t('textEditor.send.bringBack')
+        }}</n-button>
+        <n-button :type="wayBack ? 'default' : 'primary'" :disabled="empty" @click="copy">{{
           $t('textEditor.copy')
         }}</n-button>
       </div>
       <p class="fine">{{ $t(`textEditor.where.${draft.use}`) }}</p>
       <p class="fine">{{ $t('textEditor.about') }}</p>
     </div>
+
+    <component
+      :is="sendable === 'mail' ? MailDialog : FleetMotdDialog"
+      v-if="sending && sendable"
+      show
+      :text="draft.text"
+      :markup="markup"
+      :motd-default="sendable === 'mail' ? undefined : draft.motdDefault"
+      :form="sendForm"
+      @update:show="sending = false"
+      @done="(text: string) => (notice = text)"
+    />
 
     <n-modal
       preset="dialog"
@@ -176,6 +194,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import { useAuthResume } from '@/core/sso/authPrompt';
 import { IntelError } from '@/modules/intel';
 import { copyText } from '@/shared/copyText';
 import EveTextEditor from '@/shared/eve-text/EveTextEditor.vue';
@@ -187,8 +207,10 @@ import {
   type EveText,
 } from '@/shared/eve-text/format';
 import ToolButton from '@/shared/eve-text/ToolButton.vue';
+import { returnText, takeTextForEditor } from '@/shared/eve-text/handoff';
 import { loadFonts, measureText } from '@/shared/eve-text/measure';
-import { markupFor, useIds, useSpec, type UseId } from '@/shared/eve-text/uses';
+import { markupFor, markupUnlessSame, useIds, useSpec, type UseId } from '@/shared/eve-text/uses';
+import { readMarkup } from '@/shared/eve-text/view';
 import FloatingNotice from '@/shared/ui/FloatingNotice.vue';
 import {
   deleteDraft,
@@ -202,7 +224,11 @@ import {
 } from '../domain/drafts';
 import { findDescriptions, type Found } from '../domain/load';
 import { buildTemplate, templateIds, templateUse, type TemplateId } from '../domain/templates';
+import { forgetOrigin, readOrigin, saveOrigin } from '../domain/origin';
+import FleetMotdDialog from './FleetMotdDialog.vue';
 import LinkDialog from './LinkDialog.vue';
+import MailDialog, { type MailForm } from './MailDialog.vue';
+import { SEND_RESUME } from './useSend';
 
 const { t, locale } = useI18n();
 const number = (value: number) => value.toLocaleString(locale.value);
@@ -235,6 +261,14 @@ const firstWords = ({ text }: Draft) =>
     ?.slice(0, 40);
 const titleOf = (item: Draft) => item.name || firstWords(item) || t('textEditor.untitled');
 
+/** 这份草稿是从哪个页面带来的 */
+const origin = shallowRef(readOrigin());
+function keepOrigin(next: typeof origin.value) {
+  origin.value = next;
+  if (next) saveOrigin(next);
+  else forgetOrigin();
+}
+
 const SAVE_DELAY = 400;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let dirty = false;
@@ -252,6 +286,8 @@ function save() {
     notice.value = t('textEditor.saveFailed');
     return;
   }
+  // 另存成新的一份时，“带回”跟着正在写的这份走
+  if (origin.value?.draftId === draft.id) keepOrigin({ ...origin.value, draftId: result.draft.id });
   draft.id = result.draft.id;
   draft.rev = result.draft.rev;
   draft.updated = result.draft.updated;
@@ -355,6 +391,46 @@ function onDropped(formats: DroppedFormat[]) {
       .join(t('textEditor.separator')),
   });
 }
+
+// ---------- 写进游戏 ----------
+
+const sendable = computed(() =>
+  draft.use === 'mail' ? 'mail' : draft.use === 'fleetMotd' ? 'fleet' : undefined,
+);
+const sending = ref(false);
+const sendForm = shallowRef<MailForm>();
+function openSend(form?: MailForm) {
+  sendForm.value = form;
+  sending.value = true;
+}
+useAuthResume<MailForm>(SEND_RESUME, openSend, () => !!sendable.value && !empty.value);
+
+// ---------- 从别的页面带来的文字 ----------
+
+const router = useRouter();
+const wayBack = computed(() => (origin.value?.draftId === draft.id ? origin.value : undefined));
+function bringBack() {
+  const from = wayBack.value;
+  if (!from) return;
+  save();
+  keepOrigin(undefined);
+  void returnText(router, from.back, markupUnlessSame(from.markup, draft.text, from.use));
+}
+onMounted(() => {
+  const arrived = takeTextForEditor();
+  if (!arrived) return;
+  const { text, dropped } = readMarkup(arrived.markup);
+  // 总是另建一份，不动正在写的
+  show(newDraft(arrived.use, text));
+  draft.name = arrived.name;
+  if (arrived.back) {
+    keepOrigin({ draftId: draft.id, markup: arrived.markup, use: arrived.use, back: arrived.back });
+  }
+  // 马上存一次：刷新页面不会丢，也不会跳回上一份草稿
+  dirty = true;
+  save();
+  if (dropped.length) onDropped(dropped);
+});
 
 // ---------- 读入和模板 ----------
 

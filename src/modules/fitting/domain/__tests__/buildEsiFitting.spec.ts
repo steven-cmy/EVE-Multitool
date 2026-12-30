@@ -37,10 +37,13 @@ describe('buildEsiFitting', () => {
     ]);
   });
 
-  it('按 ESI 的上限检查名称和物品数', () => {
-    const ok = buildEsiFitting(fit, '名'.repeat(50), 'x'.repeat(600));
-    expect(ok.description).toHaveLength(500);
+  it('按 ESI 的上限检查名称、描述和物品数', () => {
+    const ok = buildEsiFitting(fit, '名'.repeat(50), 'x'.repeat(500));
     expect(esiFittingProblem(ok)).toBeUndefined();
+    // 超长的描述不截断：截断会切坏标签
+    const long = buildEsiFitting(fit, '名', 'x'.repeat(501));
+    expect(long.description).toHaveLength(501);
+    expect(esiFittingProblem(long)).toBe('description');
     expect(esiFittingProblem({ ...ok, name: '名'.repeat(51) })).toBe('name');
     expect(esiFittingProblem(buildEsiFitting(fit, '  '))).toBe('name');
     expect(esiFittingProblem({ ...ok, items: [] })).toBe('empty');

@@ -326,7 +326,9 @@
       "allianceContacts": "Lire les contacts de l’alliance",
       "fleet": "Lire votre flotte actuelle",
       "corporationMembers": "Lire la position des membres de la corporation",
-      "corporationAssets": "Lire les actifs de la corporation"
+      "corporationAssets": "Lire les actifs de la corporation",
+      "mailSend": "Envoyer des courriers en jeu",
+      "fleetWrite": "Modifier les réglages de votre flotte actuelle"
     },
     "errors": {
       "state": "Échec de connexion : la réponse ne correspond pas à la requête de ce navigateur. Réessayez.",

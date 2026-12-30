@@ -195,6 +195,62 @@
       "deleteAsk": "Delete it from My links? Links already inserted stay.",
       "saveFailed": "Not saved: browser storage is full or turned off.",
       "local": "My links are stored only in this device’s browser."
+    },
+    "send": {
+      "button": {
+        "mail": "Send mail",
+        "fleet": "Set fleet MOTD"
+      },
+      "bringBack": "Back to the fitting",
+      "mailTitle": "Send mail",
+      "from": "Character",
+      "to": "Recipients",
+      "add": "Add",
+      "oneGroup": "A mail can go to only one corporation or alliance.",
+      "tooMany": "At most {max} recipients.",
+      "subject": "Subject",
+      "tooLong": "The text is {count} characters over the limit of {max}. Shorten it first.",
+      "review": "Preview",
+      "body": "Text",
+      "openNote": "Open in game: the finished mail opens in the game client for you to check and send. The character must be online.",
+      "selfNote": "When mailing only a corporation or alliance, ESI still needs at least one character, so you are added. You can remove yourself in game.",
+      "directNote": "Send now: goes out at once and cannot be recalled. If a recipient charges a contact fee, it is not paid for you and the mail fails.",
+      "back": "Back to editing",
+      "direct": "Send now",
+      "open": "Open in game",
+      "fleetTitle": "Set fleet MOTD",
+      "motdNow": "Current MOTD",
+      "motdNone": "There is no MOTD now.",
+      "motdNext": "Replace with ({count} characters)",
+      "motdLong": "Over {limit} characters. The real limit is not known; the game may cut off or refuse a longer text.",
+      "motdNote": "The current MOTD is replaced and this cannot be undone. Other fleet settings stay the same.",
+      "motdWrite": "Replace MOTD",
+      "reading": "Reading the fleet…",
+      "readFailed": "The fleet could not be read. Try again later.",
+      "reload": "Read again",
+      "notInFleet": "{name} is not in a fleet right now. After joining one, ESI can take up to 1 minute to update.",
+      "notBoss": "{name} is not the fleet boss and cannot change the MOTD.",
+      "auth": {
+        "mail": "Send in-game mail as this character. Every mail is previewed and confirmed first.",
+        "window": "Open the finished mail in the game client, where you send it yourself.",
+        "fleet": "Read the current MOTD of your fleet and replace it once you confirm. Only works for the fleet boss."
+      },
+      "done": {
+        "mail": "Mail sent.",
+        "window": "Opened in game. Check it and send it there.",
+        "fleet": "Fleet MOTD replaced."
+      },
+      "problem": {
+        "rateLimited": "Rate limited by ESI, try again in {seconds}s.",
+        "auth": "Not authorized; please authorize again. ESI says: {reason}",
+        "fleetGone": "The fleet is gone or you are no longer its boss. The MOTD was not changed.",
+        "refused": "ESI refused the request and nothing was written. Reason: {reason}",
+        "unknown": {
+          "mail": "No confirmation received; the mail may have been sent. Check your sent mail in game before trying again. ({reason})",
+          "window": "No confirmation received; the mail window may already be open in game. Check there first. ({reason})",
+          "fleet": "No confirmation received; the MOTD may have been replaced. Check in game first. ({reason})"
+        }
+      }
     }
   }
 }

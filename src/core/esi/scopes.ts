@@ -1,5 +1,5 @@
 /**
- * 本应用会向 CCP 申请的 ESI scope。默认只读；写权限（游戏内路点、角色装配）
+ * 本应用会向 CCP 申请的 ESI scope。默认只读；写权限（游戏内路点、角色装配、邮件、舰队 MOTD）
  * 只在用户用到对应功能时才申请。
  * 采用增量授权：登录时默认只要技能，其余在对应工具里点“导入”时才申请。
  */
@@ -39,6 +39,8 @@ export const SCOPE_CORPORATION_CONTACTS = 'esi-corporations.read_contacts.v1';
 export const SCOPE_ALLIANCE_CONTACTS = 'esi-alliances.read_contacts.v1';
 /** 读所在舰队的成员（星图；只有舰队老板读得到） */
 export const SCOPE_FLEET = 'esi-fleets.read_fleet.v1';
+/** 改舰队设置（`PUT /fleets/{id}`，文本编辑器写舰队 MOTD；只有舰队老板能改），只在写入时申请 */
+export const SCOPE_FLEET_WRITE = 'esi-fleets.write_fleet.v1';
 /** 读军团成员的位置（星图；还要求游戏内职权 Director） */
 export const SCOPE_CORPORATION_MEMBERS = 'esi-corporations.track_members.v1';
 /** 读军团资产（星图；还要求游戏内职权 Director） */
@@ -47,8 +49,11 @@ export const SCOPE_CORPORATION_ASSETS = 'esi-assets.read_corporation_assets.v1';
 /** 写游戏内自动导航路点（`POST /ui/autopilot/waypoint/`），只在发送路点时申请 */
 export const SCOPE_WAYPOINT = 'esi-ui.write_waypoint.v1';
 
-/** 在游戏里打开合同窗口（`POST /ui/openwindow/contract/`），只在点「在游戏里打开」时申请 */
+/** 在游戏里打开合同、资料或新邮件窗口（`POST /ui/openwindow/…`），只在点「在游戏里打开」时申请 */
 export const SCOPE_OPEN_WINDOW = 'esi-ui.open_window.v1';
+
+/** 直接发送游戏内邮件（`POST /characters/{id}/mail`），只在文本编辑器里点「直接发送」时申请 */
+export const SCOPE_MAIL_SEND = 'esi-mail.send_mail.v1';
 
 /** 读角色保存在游戏里的装配 */
 export const SCOPE_FITTINGS_READ = 'esi-fittings.read_fittings.v1';
@@ -85,10 +90,12 @@ export const SCOPE_CATALOG: readonly ScopeInfo[] = [
   { scope: SCOPE_CORPORATION_CONTACTS, desc: 'sso.scopes.corporationContacts' },
   { scope: SCOPE_ALLIANCE_CONTACTS, desc: 'sso.scopes.allianceContacts' },
   { scope: SCOPE_FLEET, desc: 'sso.scopes.fleet' },
+  { scope: SCOPE_FLEET_WRITE, desc: 'sso.scopes.fleetWrite' },
   { scope: SCOPE_CORPORATION_MEMBERS, desc: 'sso.scopes.corporationMembers' },
   { scope: SCOPE_CORPORATION_ASSETS, desc: 'sso.scopes.corporationAssets' },
   { scope: SCOPE_WAYPOINT, desc: 'sso.scopes.waypoint' },
   { scope: SCOPE_OPEN_WINDOW, desc: 'sso.scopes.openWindow' },
+  { scope: SCOPE_MAIL_SEND, desc: 'sso.scopes.mailSend' },
   { scope: SCOPE_FITTINGS_READ, desc: 'sso.scopes.fittingsRead' },
   { scope: SCOPE_FITTINGS_WRITE, desc: 'sso.scopes.fittingsWrite' },
 ];

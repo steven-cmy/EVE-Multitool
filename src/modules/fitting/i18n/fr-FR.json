@@ -471,14 +471,21 @@
       "problem": {
         "empty": "L'équipement ne contient rien à enregistrer.",
         "tooMany": "L'équipement contient {count} objets, la limite ESI est de {max}.",
-        "name": "Le nom doit compter de 1 à {max} caractères."
+        "name": "Le nom doit compter de 1 à {max} caractères.",
+        "description": "La description compte {count} caractères, la limite est de {max}. Raccourcissez-la dans « Enregistrer sous », puis choisissez de remplacer l’ancien."
       },
       "error": {
         "unauthorized": "La connexion a expiré. Reconnectez-vous.",
         "missingScope": "Accès refusé. Autorisez à nouveau.",
         "rateLimited": "Limité par ESI, réessayez dans {seconds} s.",
         "other": "Échec de la requête : {message}"
-      }
+      },
+      "description": "Description (facultative)",
+      "descriptionLong": "La description dépasse {max} caractères. Raccourcissez-la avant d’enregistrer ; les balises comptent aussi.",
+      "overwrite": "Remplacer « {name} » en jeu",
+      "overwriteNote": "ESI ne peut pas modifier un équipement : un nouveau est enregistré, puis l’ancien est supprimé.",
+      "fullEditor": "Ouvrir dans l’éditeur complet",
+      "tabGone": "L’onglet de l’équipement a été fermé, la description n’a donc pas été reprise. Le texte est toujours dans les brouillons de l’éditeur de texte."
     },
     "structure": {
       "title": "Structure",

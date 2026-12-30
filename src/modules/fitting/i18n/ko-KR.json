@@ -471,14 +471,21 @@
       "problem": {
         "empty": "저장할 아이템이 없습니다.",
         "tooMany": "아이템이 {count}개로 ESI 한도 {max}개를 넘습니다.",
-        "name": "이름은 1~{max}자여야 합니다."
+        "name": "이름은 1~{max}자여야 합니다.",
+        "description": "설명이 {count}자로 한도 {max}자를 넘습니다. “다른 이름으로 저장”에서 줄인 다음 덮어쓰기를 선택하세요."
       },
       "error": {
         "unauthorized": "로그인이 만료되었습니다. 다시 로그인하세요.",
         "missingScope": "권한이 없습니다. 다시 승인하세요.",
         "rateLimited": "ESI 요청 제한 중입니다. {seconds}초 후 다시 시도하세요.",
         "other": "요청 실패: {message}"
-      }
+      },
+      "description": "설명(선택)",
+      "descriptionLong": "설명이 {max}자를 넘습니다. 줄인 다음 저장하세요. 태그도 글자 수에 포함됩니다.",
+      "overwrite": "게임의 기존 “{name}” 덮어쓰기",
+      "overwriteNote": "ESI는 피팅을 수정할 수 없어 새로 저장한 다음 기존 피팅을 삭제합니다.",
+      "fullEditor": "전체 편집기에서 열기",
+      "tabGone": "원래 피팅 탭이 닫혀 설명을 가져오지 못했습니다. 글은 텍스트 편집기 초안에 남아 있습니다."
     },
     "structure": {
       "title": "구조물",

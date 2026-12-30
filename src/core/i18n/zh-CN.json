@@ -326,7 +326,9 @@
       "allianceContacts": "读取联盟联系人",
       "fleet": "读取所在舰队",
       "corporationMembers": "读取军团成员的位置",
-      "corporationAssets": "读取军团资产"
+      "corporationAssets": "读取军团资产",
+      "mailSend": "发送游戏内邮件",
+      "fleetWrite": "修改所在舰队的设置"
     },
     "errors": {
       "state": "登录失败：返回内容与本浏览器发起的请求不匹配，请重试。",

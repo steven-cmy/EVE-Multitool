@@ -1,6 +1,6 @@
 <template>
   <div class="eve-text-editor">
-    <div class="tools" role="toolbar" :aria-label="$t('eveText.tools')">
+    <div v-if="mode !== 'readonly'" class="tools" role="toolbar" :aria-label="$t('eveText.tools')">
       <ToolButton
         v-for="[flag, sign] in FLAG_BUTTONS"
         :key="flag"
@@ -75,6 +75,7 @@
       }}</ToolButton>
       <span class="divider"></span>
       <n-popover
+        v-if="mode === 'full'"
         v-model:show="open.gradient"
         trigger="click"
         placement="bottom-start"
@@ -112,7 +113,13 @@
           </template>
         </div>
       </n-popover>
-      <n-popover v-model:show="open.align" trigger="click" placement="bottom-start" class="et-pop">
+      <n-popover
+        v-if="mode === 'full'"
+        v-model:show="open.align"
+        trigger="click"
+        placement="bottom-start"
+        class="et-pop"
+      >
         <template #trigger>
           <ToolButton :label="$t('eveText.align')">{{ $t('eveText.align') }}</ToolButton>
         </template>
@@ -124,10 +131,14 @@
           }}</n-button>
         </div>
       </n-popover>
-      <ToolButton :label="$t('eveText.find')" :on="finding" @click="finding = !finding">{{
-        $t('eveText.find')
-      }}</ToolButton>
-      <span class="divider"></span>
+      <ToolButton
+        v-if="mode === 'full'"
+        :label="$t('eveText.find')"
+        :on="finding"
+        @click="finding = !finding"
+        >{{ $t('eveText.find') }}</ToolButton
+      >
+      <span v-if="mode === 'full'" class="divider"></span>
       <ToolButton :label="$t('eveText.undo')" :disabled="!canUndo" @click="command(undo)"
         >↶</ToolButton
       >
@@ -254,8 +265,10 @@ const props = withDefaults(
     motdDefault?: MotdDefault;
     /** 按游戏的查看页显示：showinfo 链接和正文同色 */
     asViewed?: boolean;
+    /** `compact` 少几个按钮，放在弹窗里；`readonly` 只显示，不能改 */
+    mode?: 'full' | 'compact' | 'readonly';
   }>(),
-  { motdDefault: 'white' },
+  { motdDefault: 'white', mode: 'full' },
 );
 const emit = defineEmits<{ change: [text: EveText]; dropped: [formats: DroppedFormat[]] }>();
 
@@ -286,6 +299,7 @@ onMounted(() => {
   view = createEditor(place.value!, {
     text: props.initial,
     label: t('eveText.content'),
+    readonly: props.mode === 'readonly',
     onChange(next, docChanged) {
       state.value = next;
       if (!docChanged) return;
@@ -604,7 +618,8 @@ function onSource(event: Event) {
   color: #a94a4a;
 }
 .paper {
-  min-height: 320px;
+  /* 放在弹窗里时由外层改小 */
+  min-height: var(--et-min-height, 320px);
   max-width: 100%;
   border-right: 1px dashed var(--line-soft);
 }

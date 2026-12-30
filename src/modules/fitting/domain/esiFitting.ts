@@ -1,5 +1,6 @@
 import type { Fit, FitItem } from '@eveshipfit/dogma-engine';
 import { FITTING_LIMITS, type NewEsiFitting } from '@/core/esi/fittings';
+import { markupLength } from '@/shared/eve-text/format';
 import { NO_EXPORT_DETAILS, type ExportDetails } from './exportDetails';
 
 type EsiFlag = NewEsiFitting['items'][number]['flag'];
@@ -22,8 +23,6 @@ const flagOf = (item: FitItem): EsiFlag => {
   if (item.slot.type === 'fighter_bay' || item.slot.type === 'fighter_tube') return 'FighterBay';
   return 'Cargo';
 };
-
-const cut = (text: string, max: number): string => [...text].slice(0, max).join('');
 
 /**
  * 装配 → ESI 新建装配的请求体。写法和 XML 导出一致：每个槽位只有一件装备，装填的弹药、
@@ -50,7 +49,7 @@ export function buildEsiFitting(
   }
   return {
     name: name.trim(),
-    description: cut(description, FITTING_LIMITS.description),
+    description,
     ship_type_id: fit.ship.type_id,
     items: [...items.values()],
   };
@@ -70,12 +69,13 @@ export function fitSignature(fit: Fit, name: string): string {
   return [fit.ship.type_id, name.trim(), ...items].join('|');
 }
 
-export type EsiFittingProblem = 'empty' | 'tooMany' | 'name';
+export type EsiFittingProblem = 'empty' | 'tooMany' | 'name' | 'description';
 
-/** 按 ESI 规范的限制检查，发请求前就能发现的问题 */
+/** 按 ESI 规范的限制检查，发请求前就能发现的问题。描述超长时不截断：会把标签从中间切开 */
 export function esiFittingProblem(fitting: NewEsiFitting): EsiFittingProblem | undefined {
   const length = [...fitting.name].length;
   if (length < 1 || length > FITTING_LIMITS.name) return 'name';
+  if (markupLength(fitting.description) > FITTING_LIMITS.description) return 'description';
   if (fitting.items.length < 1) return 'empty';
   return fitting.items.length > FITTING_LIMITS.items ? 'tooMany' : undefined;
 }

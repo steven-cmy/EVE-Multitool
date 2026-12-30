@@ -471,14 +471,21 @@
       "problem": {
         "empty": "El equipamiento no tiene objetos que guardar.",
         "tooMany": "El equipamiento tiene {count} objetos; el límite de ESI es {max}.",
-        "name": "El nombre debe tener entre 1 y {max} caracteres."
+        "name": "El nombre debe tener entre 1 y {max} caracteres.",
+        "description": "La descripción tiene {count} caracteres y el límite es {max}. Acórtala en «Guardar como» y elige sobrescribir el anterior."
       },
       "error": {
         "unauthorized": "La sesión ha caducado. Inicia sesión de nuevo.",
         "missingScope": "Sin permiso. Autoriza de nuevo.",
         "rateLimited": "ESI limitó las peticiones; reintenta en {seconds} s.",
         "other": "Error en la petición: {message}"
-      }
+      },
+      "description": "Descripción (opcional)",
+      "descriptionLong": "La descripción supera los {max} caracteres. Acórtala antes de guardar; las etiquetas también cuentan.",
+      "overwrite": "Sobrescribir «{name}» en el juego",
+      "overwriteNote": "ESI no puede modificar equipamientos: primero se guarda uno nuevo y luego se borra el anterior.",
+      "fullEditor": "Abrir en el editor completo",
+      "tabGone": "La pestaña del equipamiento se cerró y la descripción no se ha traído. El texto sigue en los borradores del editor de texto."
     },
     "structure": {
       "title": "Estructura",

@@ -195,6 +195,62 @@
       "deleteAsk": "Supprimer de « Mes liens » ? Les liens déjà insérés restent.",
       "saveFailed": "Non enregistré : le stockage du navigateur est plein ou désactivé.",
       "local": "« Mes liens » est enregistré uniquement dans le navigateur de cet appareil."
+    },
+    "send": {
+      "button": {
+        "mail": "Envoyer un courrier",
+        "fleet": "Modifier le message de la flotte"
+      },
+      "bringBack": "Revenir à l’équipement",
+      "mailTitle": "Envoyer un courrier",
+      "from": "Personnage",
+      "to": "Destinataires",
+      "add": "Ajouter",
+      "oneGroup": "Un courrier ne peut être adressé qu’à une seule corporation ou alliance.",
+      "tooMany": "{max} destinataires au maximum.",
+      "subject": "Objet",
+      "tooLong": "Le texte dépasse de {count} caractères la limite de {max}. Raccourcissez-le d’abord.",
+      "review": "Aperçu",
+      "body": "Texte",
+      "openNote": "Ouvrir en jeu : le courrier rédigé s’ouvre dans le client, où vous le vérifiez et l’envoyez. Le personnage doit être en ligne.",
+      "selfNote": "Pour une corporation ou une alliance seule, ESI exige quand même un personnage : vous êtes donc ajouté. Vous pouvez vous retirer en jeu.",
+      "directNote": "Envoyer maintenant : le courrier part aussitôt et ne peut pas être rappelé. Si un destinataire demande des frais de contact, ils ne sont pas payés pour vous et l’envoi échoue.",
+      "back": "Revenir à l’édition",
+      "direct": "Envoyer maintenant",
+      "open": "Ouvrir en jeu",
+      "fleetTitle": "Modifier le message du jour de la flotte",
+      "motdNow": "Message actuel",
+      "motdNone": "Aucun message pour le moment.",
+      "motdNext": "Remplacer par ({count} caractères)",
+      "motdLong": "Plus de {limit} caractères. La limite réelle n’est pas connue ; le jeu peut couper ou refuser un texte plus long.",
+      "motdNote": "Le message actuel est remplacé, sans annulation possible. Les autres réglages de la flotte ne changent pas.",
+      "motdWrite": "Remplacer le message",
+      "reading": "Lecture de la flotte…",
+      "readFailed": "La flotte n’a pas pu être lue. Réessayez plus tard.",
+      "reload": "Relire",
+      "notInFleet": "{name} n’est pas dans une flotte en ce moment. Après l’avoir rejointe, ESI peut mettre jusqu’à 1 minute.",
+      "notBoss": "{name} n’est pas chef de flotte et ne peut pas modifier le message.",
+      "auth": {
+        "mail": "Envoyer des courriers en jeu avec ce personnage. Chaque courrier est affiché et confirmé avant l’envoi.",
+        "window": "Ouvrir le courrier rédigé dans le client du jeu, où vous l’envoyez vous-même.",
+        "fleet": "Lire le message actuel de votre flotte et le remplacer après confirmation. Réservé au chef de flotte."
+      },
+      "done": {
+        "mail": "Courrier envoyé.",
+        "window": "Ouvert en jeu. Vérifiez-le et envoyez-le là-bas.",
+        "fleet": "Message de la flotte remplacé."
+      },
+      "problem": {
+        "rateLimited": "Limité par ESI, réessayez dans {seconds} s.",
+        "auth": "Autorisation manquante, veuillez autoriser à nouveau. ESI indique : {reason}",
+        "fleetGone": "La flotte n’existe plus ou vous n’en êtes plus le chef. Le message n’a pas été modifié.",
+        "refused": "ESI a refusé la requête, rien n’a été écrit. Raison : {reason}",
+        "unknown": {
+          "mail": "Aucune confirmation reçue ; le courrier est peut-être parti. Vérifiez les courriers envoyés en jeu avant de réessayer. ({reason})",
+          "window": "Aucune confirmation reçue ; la fenêtre du courrier est peut-être déjà ouverte en jeu. Vérifiez-y d’abord. ({reason})",
+          "fleet": "Aucune confirmation reçue ; le message a peut-être été remplacé. Vérifiez d’abord en jeu. ({reason})"
+        }
+      }
     }
   }
 }

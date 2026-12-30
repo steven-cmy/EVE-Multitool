@@ -119,6 +119,8 @@ const flagKey =
 export interface EditorOptions {
   text: EveText;
   label: string;
+  /** 只显示，不能改 */
+  readonly?: boolean;
   onChange: (state: EditorState, docChanged: boolean) => void;
   /** 粘贴的文字里有游戏不保留的格式 */
   onDropped: (parsed: ParsedText) => void;
@@ -145,11 +147,13 @@ export function createEditor(place: HTMLElement, options: EditorOptions): Editor
   let asPlain = false;
   const view: EditorView = new EditorView(place, {
     state: EditorState.create({ doc: toDocument(options.text), plugins }),
+    editable: () => !options.readonly,
     attributes: {
       class: 'et-content',
       role: 'textbox',
       'aria-multiline': 'true',
       'aria-label': options.label,
+      ...(options.readonly ? { 'aria-readonly': 'true' } : {}),
       spellcheck: 'false',
       autocapitalize: 'off',
       'data-own-names': '',

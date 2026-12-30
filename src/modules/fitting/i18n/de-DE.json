@@ -471,14 +471,21 @@
       "problem": {
         "empty": "Die Ausrüstung enthält nichts zum Speichern.",
         "tooMany": "Die Ausrüstung hat {count} Einträge, mehr als das ESI-Limit von {max}.",
-        "name": "Der Name muss 1 bis {max} Zeichen lang sein."
+        "name": "Der Name muss 1 bis {max} Zeichen lang sein.",
+        "description": "Die Beschreibung hat {count} Zeichen, das Limit ist {max}. Kürze sie unter „Speichern unter“ und wähle dort das Überschreiben."
       },
       "error": {
         "unauthorized": "Die Anmeldung ist abgelaufen. Bitte erneut anmelden.",
         "missingScope": "Keine Berechtigung. Bitte erneut autorisieren.",
         "rateLimited": "Von ESI gedrosselt, in {seconds} s erneut versuchen.",
         "other": "Anfrage fehlgeschlagen: {message}"
-      }
+      },
+      "description": "Beschreibung (optional)",
+      "descriptionLong": "Die Beschreibung ist länger als {max} Zeichen. Kürze sie vor dem Speichern; Tags zählen mit.",
+      "overwrite": "„{name}“ im Spiel überschreiben",
+      "overwriteNote": "ESI kann Ausrüstungen nicht ändern: Erst wird eine neue gespeichert, dann die alte gelöscht.",
+      "fullEditor": "Im vollständigen Editor öffnen",
+      "tabGone": "Der Tab der Ausrüstung wurde geschlossen, daher wurde die Beschreibung nicht übernommen. Der Text liegt noch in den Entwürfen des Texteditors."
     },
     "structure": {
       "title": "Struktur",

@@ -30,6 +30,7 @@ export async function stationLink(id: number, name: string): Promise<EveLink | u
 }
 
 export interface FoundEntity extends EveLink {
+  id: number;
   kind: 'character' | 'corporation' | 'alliance';
 }
 
@@ -56,7 +57,7 @@ export async function findEntities(input: string, lang: string): Promise<FoundEn
   return Promise.all(
     refs.map(async ({ kind, id }) => {
       const text = npcEntityName(id, lang) ?? (await LOADERS[kind](id)).name;
-      return { kind, href: entityAddress(kind, id), text };
+      return { kind, id, href: entityAddress(kind, id), text };
     }),
   );
 }

@@ -12,6 +12,8 @@ import {
 } from '@/core/esi/fittings';
 import { SCOPE_FITTINGS_READ, SCOPE_FITTINGS_WRITE } from '@/core/esi/scopes';
 import { useTokenStore } from '@/core/sso/TokenStore';
+import { openTextEditor, takeReturnedText } from '@/shared/eve-text/handoff';
+import { markupLength } from '@/shared/eve-text/format';
 import {
   buildEsiFitting,
   esiFittingProblem,
@@ -39,6 +41,7 @@ export type FitEsiDeps = Pick<
   | 'showBrowser'
   | 'flash'
   | 'i18n'
+  | 'router'
 > &
   Pick<ReturnType<typeof useFitTabs>, 'activateTab' | 'closeTab' | 'persistTabs' | 'clone'> &
   Pick<ReturnType<typeof useFitSaved>, 'saveFit' | 'removeSaved'> &
@@ -61,9 +64,25 @@ export interface EsiFitSection {
 /** “另存为”的目标：角色编号，或浏览器本地 */
 export type SaveTarget = number | 'local';
 
+/** “另存为”里填的内容 */
+export interface SaveForm {
+  target: SaveTarget;
+  name: string;
+  /** 游戏里的原文，只有存进游戏时才用 */
+  description: string;
+  /** 覆盖当前装配对应的那一份，不另存 */
+  overwrite: boolean;
+}
+
 export interface FitQuestion {
   text: string;
   action: string;
+}
+
+/** 去文本编辑器时记下的：哪个标签页、“另存为”填到哪里 */
+interface EditorContext {
+  tabId: string;
+  form: SaveForm;
 }
 
 /**
@@ -87,6 +106,7 @@ export function useFitEsi(deps: FitEsiDeps) {
     showBrowser,
     flash,
     i18n,
+    router,
     activateTab,
     closeTab,
     persistTabs,
@@ -105,6 +125,7 @@ export function useFitEsi(deps: FitEsiDeps) {
   /** 保存和删除的问题，一直显示到用户关掉 */
   const esiNotice = ref<string>();
   const showSaveAs = ref(false);
+  const saveForm = ref<SaveForm>();
 
   const sections = computed<EsiFitSection[]>(() =>
     tokens.characters.map(({ id, name, scopes, needsLogin }) => ({
@@ -307,8 +328,8 @@ export function useFitEsi(deps: FitEsiDeps) {
       const problem = esiFittingProblem(body);
       if (problem) {
         esiNotice.value = i18n.t(`fitting.character.problem.${problem}`, {
-          count: body.items.length,
-          max: problem === 'name' ? FITTING_LIMITS.name : FITTING_LIMITS.items,
+          count: problem === 'description' ? markupLength(description) : body.items.length,
+          max: FITTING_LIMITS[problem === 'name' || problem === 'description' ? problem : 'items'],
         });
         return false;
       }
@@ -360,6 +381,39 @@ export function useFitEsi(deps: FitEsiDeps) {
       return;
     }
     esiNotice.value = undefined;
+    saveForm.value = undefined;
+    showSaveAs.value = true;
+  };
+
+  /** 描述在完整的文本编辑器里改；回来后接着填“另存为” */
+  const FITTING_PATH = '/fitting';
+  const editInFull = (form: SaveForm) => {
+    const tabId = activeTabId.value;
+    if (!tabId) {
+      return;
+    }
+    persistTabs();
+    const context: EditorContext = { tabId, form };
+    void openTextEditor(router, {
+      markup: form.description,
+      use: 'fitting',
+      name: form.name,
+      back: { path: FITTING_PATH, context },
+    });
+  };
+  /** 恢复标签页之后调用 */
+  const resumeEditing = () => {
+    const back = takeReturnedText(FITTING_PATH);
+    if (!back) {
+      return;
+    }
+    const { tabId, form } = back.context as EditorContext;
+    if (!tabs.value.some((tab) => tab.id === tabId)) {
+      esiNotice.value = i18n.t('fitting.character.tabGone');
+      return;
+    }
+    activateTab(tabId);
+    saveForm.value = { ...form, description: back.markup };
     showSaveAs.value = true;
   };
 
@@ -396,8 +450,11 @@ export function useFitEsi(deps: FitEsiDeps) {
     await write(tab.id, link.characterId, fitName.value, link.description, link.fittingId);
   };
 
-  /** 存成新的一份，当前标签页之后就对应它；对话框里已经写明会丢什么，不再另外确认 */
-  const saveAs = async (target: SaveTarget, name: string) => {
+  /**
+   * 存成新的一份（或覆盖原来那份），当前标签页之后就对应它。对话框里已经写明角色、名称、描述
+   * 和会丢什么，不再另外确认
+   */
+  const saveAs = async ({ target, name, description, overwrite }: SaveForm) => {
     const tab = activeTab.value;
     if (!tab || !hasShip.value || busy.value) {
       return;
@@ -410,7 +467,13 @@ export function useFitEsi(deps: FitEsiDeps) {
       persistTabs();
       flash(i18n.t('fitting.window.saved'));
     } else {
-      const saved = await write(tab.id, target, name, tab.esi?.description ?? '');
+      const saved = await write(
+        tab.id,
+        target,
+        name,
+        description,
+        overwrite && tab.esi?.characterId === target ? tab.esi.fittingId : undefined,
+      );
       if (saved === false) {
         return;
       }
@@ -483,6 +546,9 @@ export function useFitEsi(deps: FitEsiDeps) {
     busy,
     esiNotice,
     showSaveAs,
+    saveForm,
+    editInFull,
+    resumeEditing,
     question,
     answer,
     unsavedTabs,

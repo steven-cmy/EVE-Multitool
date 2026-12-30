@@ -326,7 +326,9 @@
       "allianceContacts": "アライアンスのコンタクトの読み取り",
       "fleet": "参加中のフリートの読み取り",
       "corporationMembers": "コーポレーションメンバーの位置の読み取り",
-      "corporationAssets": "コーポレーションのアセットの読み取り"
+      "corporationAssets": "コーポレーションのアセットの読み取り",
+      "mailSend": "ゲーム内メールの送信",
+      "fleetWrite": "参加中のフリートの設定変更"
     },
     "errors": {
       "state": "ログイン失敗：応答がこのブラウザのリクエストと一致しません。もう一度お試しください。",

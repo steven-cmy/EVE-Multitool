@@ -195,6 +195,62 @@
       "deleteAsk": "从“我的链接”里删除？已经插入的不受影响。",
       "saveFailed": "没有保存：浏览器存储空间不足或被禁用。",
       "local": "“我的链接”只保存在这台设备的浏览器里。"
+    },
+    "send": {
+      "button": {
+        "mail": "发送邮件",
+        "fleet": "写入舰队 MOTD"
+      },
+      "bringBack": "带回装配",
+      "mailTitle": "发送邮件",
+      "from": "角色",
+      "to": "收件人",
+      "add": "添加",
+      "oneGroup": "一封邮件只能发给一个军团或联盟。",
+      "tooMany": "收件人最多 {max} 个。",
+      "subject": "标题",
+      "tooLong": "正文超出 {count} 个字符，上限是 {max}。请先缩短。",
+      "review": "预览",
+      "body": "正文",
+      "openNote": "在游戏里打开：游戏里会弹出写好的邮件，由你检查后发送。这个角色要在线。",
+      "selfNote": "只发给军团或联盟时，ESI 仍要求至少填一个角色，所以会加上你自己，可以在游戏里删掉。",
+      "directNote": "直接发送：立即发出，不能撤回。对方要收联络费时不会替你支付，邮件会发送失败。",
+      "back": "返回修改",
+      "direct": "直接发送",
+      "open": "在游戏里打开",
+      "fleetTitle": "写入舰队 MOTD",
+      "motdNow": "现在的 MOTD",
+      "motdNone": "现在没有 MOTD。",
+      "motdNext": "替换为（{count} 个字符）",
+      "motdLong": "超过 {limit} 个字符。上限没有查到，太长时游戏可能截断或拒绝。",
+      "motdNote": "现在的 MOTD 会被替换，不能撤销。舰队的其他设置不变。",
+      "motdWrite": "替换 MOTD",
+      "reading": "正在读取舰队…",
+      "readFailed": "没有读到舰队，请稍后再试。",
+      "reload": "重新读取",
+      "notInFleet": "{name} 现在不在舰队里。刚加入时，ESI 最多要 1 分钟才更新。",
+      "notBoss": "{name} 不是舰队老板，不能修改 MOTD。",
+      "auth": {
+        "mail": "用这个角色直接发送游戏内邮件。每封都要先预览并确认。",
+        "window": "在游戏里打开写好的邮件，由你自己发送。",
+        "fleet": "读取所在舰队现在的 MOTD，确认后替换。只有舰队老板能用。"
+      },
+      "done": {
+        "mail": "邮件已发送。",
+        "window": "已在游戏里打开，请检查后发送。",
+        "fleet": "舰队 MOTD 已替换。"
+      },
+      "problem": {
+        "rateLimited": "ESI 正在限速，请 {seconds} 秒后再试。",
+        "auth": "没有权限，请重新授权。ESI 的说明：{reason}",
+        "fleetGone": "舰队已经不在，或者你不再是舰队老板。MOTD 没有修改。",
+        "refused": "ESI 拒绝了请求，没有写入。原因：{reason}",
+        "unknown": {
+          "mail": "没有收到确认，邮件可能已经发出。请先到游戏里查看已发送邮件，不要马上重发。（{reason}）",
+          "window": "没有收到确认，游戏里可能已经打开了邮件窗口。请先到游戏里查看。（{reason}）",
+          "fleet": "没有收到确认，MOTD 可能已经替换。请先到游戏里查看。（{reason}）"
+        }
+      }
     }
   }
 }
