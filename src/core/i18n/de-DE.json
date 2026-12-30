@@ -100,6 +100,10 @@
         "title": "Sternenkarte",
         "desc": "2D- und 3D-Karte: Routen und Sprünge planen, in Systeme hineinzoomen und Planeten, Sprungtore und Stationen sehen."
       },
+      "agents": {
+        "title": "Agenten",
+        "desc": "Agenten nach Stufe, Corporation, Ort und Sprüngen finden und Epic Arcs Schritt für Schritt ansehen."
+      },
       "wormhole": {
         "title": "Wurmlöcher",
         "desc": "Systeme nach Klasse, Statics und Effekt, dazu alle Wurmlochtypen."

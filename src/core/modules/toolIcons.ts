@@ -4,6 +4,7 @@
  * 都是白色加透明度的单色图，显示时当遮罩用，颜色跟着文字走。
  */
 export const toolIconNames = [
+  'agentfinder',
   'calendar',
   'combatlog',
   'drones',

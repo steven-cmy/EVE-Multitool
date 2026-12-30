@@ -149,6 +149,18 @@ const LIGHT_WIDTH = 3;
 const FADE_MS = 200;
 /** 触屏上连线名称的点按范围至少多高 */
 const TAP_HEIGHT = 36;
+
+export interface BodyNote {
+  text: string;
+  /** 已经染好颜色的图标，画在文字前面 */
+  marks: readonly HTMLCanvasElement[];
+}
+/** 说明里图标的边长和间隔、比名称低多少（像素） */
+export const NOTE_MARK = 12;
+const NOTE_GAP = 2;
+const NOTE_LINE = 14;
+const NOTE_COLOR = '#8d9ab0';
+
 /** 连线名称在 written 里的编号，实体都大于 0 */
 const LINK_NAME = 0;
 
@@ -200,6 +212,7 @@ export class SystemMap {
   private drawn: Drawn[] = [];
   private hidden: ReadonlySet<BodyKind> = new Set();
   private labels = true;
+  private notes: ReadonlyMap<number, BodyNote> = new Map();
   private selected?: number;
   private hovered?: number;
   /** 画面上写出来的名称和位置 */
@@ -415,6 +428,12 @@ export class SystemMap {
     }
     this.reference = reference;
     this.measured = measured;
+    this.requestDraw();
+  }
+
+  /** 写在名称下面的一行，例如空间站里有几个代理人；名称不显示时它也不显示 */
+  setNotes(notes: ReadonlyMap<number, BodyNote>) {
+    this.notes = notes;
     this.requestDraw();
   }
 
@@ -1762,20 +1781,49 @@ export class SystemMap {
       const wide = c.measureText(text).width;
       // 后面露出的图标占着右上角
       const right = item.x + item.size + 5 + Math.min(behind, 2) * 5;
-      const left = item.x - item.size - 5 - wide;
-      // 先写在右边；右边放不下或被占了写在左边
-      const boxes = [right, left].map((x): Box => [x, item.y - 7, x + wide, item.y + 7]);
-      const inside = boxes.filter((box) => box[0] > 0 && box[2] < this.view.width);
-      const free = inside.find(
-        (box) =>
-          !taken.some((other) => crosses(box, other)) &&
-          !icons.some((other) => other.item !== item && crosses(box, other.box)),
-      );
-      const box = free ?? (active ? (inside[0] ?? boxes[0]) : undefined);
-      if (!box) continue;
-      taken.push(box);
+      const left = item.x - item.size - 5;
+      /** 先写在右边；右边放不下或被占了写在左边 */
+      const place = (width: number, below: number) => {
+        const boxes = [right, left - width].map(
+          (x): Box => [x, item.y - 7, x + width, item.y + 7 + below],
+        );
+        const inside = boxes.filter((box) => box[0] > 0 && box[2] < this.view.width);
+        const free = inside.find(
+          (box) =>
+            !taken.some((other) => crosses(box, other)) &&
+            !icons.some((other) => other.item !== item && crosses(box, other.box)),
+        );
+        return { free, fallback: inside[0] ?? boxes[0]! };
+      };
+      // 下面还有一行说明的，先找放得下两行的地方；没有时只写名称
+      const note = this.notes.get(item.body.id);
+      const marksWide = (note?.marks.length ?? 0) * (NOTE_MARK + NOTE_GAP);
+      const noteWide = note ? marksWide + c.measureText(note.text).width : 0;
+      const both = note && place(Math.max(wide, noteWide), NOTE_LINE).free;
+      const single = both ? undefined : place(wide, 0);
+      const area = both ?? single?.free ?? (active ? single?.fallback : undefined);
+      if (!area) continue;
+      taken.push(area);
+      // 写在左边时两行都靠着图标
+      const startOf = (width: number) => (area[0] === right ? right : area[2] - width);
+      const start = startOf(wide);
+      const box: Box = [start, item.y - 7, start + wide, item.y + 7];
       this.written.push({ id: item.body.id, text, box });
       this.text(name, box[0], item.y, active ? '#ffffff' : '#aebbd0', 'left');
+      if (note && both) {
+        const y = item.y + NOTE_LINE;
+        const x = startOf(noteWide);
+        note.marks.forEach((mark, index) =>
+          c.drawImage(
+            mark,
+            x + index * (NOTE_MARK + NOTE_GAP),
+            y - NOTE_MARK / 2,
+            NOTE_MARK,
+            NOTE_MARK,
+          ),
+        );
+        this.text(note.text, x + marksWide, y, NOTE_COLOR, 'left');
+      }
       if (to) {
         const after = box[0] + c.measureText(`${name} `).width;
         this.text(to.security, after, item.y, to.securityColor, 'left');

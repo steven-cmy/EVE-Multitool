@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildMapCharacter } from '../../../../../scripts/mapCharacter.mjs';
 import type { MapSystem } from '@/shared/route/types';
+import { SOCIAL_SKILLS } from '@/shared/standing/agentAccess';
 import { assetLocations, mergeHoldings, type AssetLike } from '../holdings';
 import {
   availableAgents,
@@ -8,7 +9,6 @@ import {
   corporationAsset,
   illegalCargo,
   scanRange,
-  SOCIAL_SKILLS,
   standingTo,
 } from '../personal';
 

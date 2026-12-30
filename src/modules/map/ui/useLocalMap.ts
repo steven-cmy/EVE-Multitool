@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { pickLocale } from '@/core/sde/locale';
+import { isHidden, marksOf, useAgents } from '@/modules/agents';
 import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import type { MapMode } from '@/shared/route/types';
 import { BodyCache } from '../domain/bodyCache';
@@ -17,9 +18,10 @@ import type { ClickKeys } from '@/shared/orbit/pointer';
 import { NO_GATES, type GateView } from './gateView';
 import type { GateBoards } from '../domain/gateBoards';
 import { mayLower, slowQuality } from '../domain/quality';
+import { agentNotes, tintedMarks } from './agentNotes';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
-import { SystemMap, type Stack } from './systemMap';
+import { SystemMap, type BodyNote, type Stack } from './systemMap';
 
 /** 进来以后实体才到：从远处靠近要多久（毫秒） */
 const LATE_MS = 450;
@@ -275,6 +277,36 @@ export function useLocalMap(options: {
   const putQuality = () => map?.setQuality(mapQuality.value.items, mayLower(mapQuality.value));
   watch(mapQuality, putQuality);
 
+  // ---------- 空间站名字下面的代理人数量 ----------
+  const { data: agents } = useAgents(() => !!inside.value && agentNotes.value);
+  const marks = shallowRef<Awaited<ReturnType<typeof tintedMarks>>>();
+  /** 只数默认会列的种类；读不到代理人数据时不写 */
+  const notes = computed(() => {
+    const out = new Map<number, BodyNote>();
+    if (!inside.value || !agentNotes.value || !agents.value) return out;
+    for (const { id, station } of data.value?.bodies ?? []) {
+      const listed = station
+        ? (agents.value.byStation.get(id) ?? []).filter((agent) => !isHidden(agent))
+        : [];
+      if (!listed.length) continue;
+      const level = Math.max(...listed.map((agent) => agent.level));
+      out.set(id, {
+        text: i18n.t('agents.map.note', { count: listed.length, level }),
+        marks: marksOf(listed).flatMap((mark) => marks.value?.get(mark) ?? []),
+      });
+    }
+    return out;
+  });
+  const putNotes = () => map?.setNotes(notes.value);
+  watch(notes, (now) => {
+    putNotes();
+    if (!now.size || marks.value) return;
+    // 图标读不到时只写文字
+    tintedMarks()
+      .then((ready) => (marks.value = ready))
+      .catch(() => undefined);
+  });
+
   /** 第一次要看或要提前加载时才建；没在看的时候停着 */
   const start = () => {
     if (map || !container.value) return;
@@ -296,6 +328,7 @@ export function useLocalMap(options: {
     );
     map.setMode(mode.value);
     map.setHidden(hidden.value, labels.value);
+    putNotes();
     putQuality();
     syncSelection();
     if (!inside.value) map.pause();

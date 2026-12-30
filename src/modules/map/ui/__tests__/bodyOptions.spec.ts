@@ -13,6 +13,7 @@ const open = (quality?: SavedQuality, still = false) => {
       kinds,
       hidden: new Set<BodyKind>(),
       labels: true,
+      agentNotes: true,
       lineColors: false,
       quality,
       still,

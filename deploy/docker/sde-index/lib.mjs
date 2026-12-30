@@ -33,6 +33,12 @@ export const FILES = [
   'type-variations.json',
   'model-types.json',
   'model-recipes.json',
+  'agents.json',
+  'agent-names-en.json',
+  'agent-names-zh.json',
+  'agent-names-ja.json',
+  'agent-names-ko.json',
+  'epic-arcs.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;

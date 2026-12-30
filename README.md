@@ -53,6 +53,7 @@
 ### 导航与时间
 
 - **星图**（`/map`）：新伊甸 2D / 3D 星图，着色选项的分组和游戏内新星图一致（安等、主权、势力战争、行星、小行星带矿石、工业成本、击杀等；击杀近 1 小时来自 ESI，24 小时和 7 天需要后端；海盗入侵的腐败和镇压、势力战争的优势值、民兵和近 24 小时海盗、警察舰船被毁、主权变更记录也需要后端；登录后可看自己和军团的资产、成员、舰队、可用代理人、扫描范围等），2D 放大后每个星系画成写着数值的圆，点可以按星座或星域合并，标出官方地标，前线类型按占领方和星门推算，记住上次用的着色，登录后可一键移到角色所在的星系，星系详情、官方简介与最近击杀、本地标记、路线规划（每一段可选过星门或跳跃，跳跃之间能插入过门；中途每一站都能换成别的星系，标出 NPC 空间站、可停靠和只能驻留的建筑，以及落点近 7 天的疑似投送次数（按击杀推断，需要后端）；估算用时、同位素、冷却和疲劳；能自动找最快的走法，或限制到达时的疲劳；要避开的星系记在本机；可以复制链接分享整条路线）、跳桥（自己填写或成批粘贴，只存在本机，分有权限和无权限画在图上，路线可以走有权限的；登录后可按建筑名查找角色能看到的）、导航（登录后按角色所在的星系更新下一个星系、倒计时、剩余和到达时间，自动识别手动或自动导航；走偏、换船、前方有堵门时可重新规划）、堵门（按最近 1、3、6 或 24 小时星门旁的击杀算出每道星门的热度，在图上标出普通堵门、炸弹堵门和舰队战，列出对方大概人数和主要船型，路线可以避开；需要后端），可把路线作为自动导航路点发送到游戏。放大到头后停一下再继续放大，就进入画面中间的星系（`/map/<星系 ID>`），缩小到头同理回到星图，2D / 3D 不变。星系里面按游戏内的坐标和轨道画出恒星、行星、卫星、小行星带、星门和 NPC 空间站（含虫洞星系），连线从星门指向目的地星系；重叠的图标合成一处，停在上面展开列表；实体列表里卫星收在行星下面；可选中查看详情、测距，小行星带列出每种矿石的小行星数；同时显示近 1 小时跳跃、刷怪和击杀、行星类型统计，并与行星开发工具互相链接。玩家建筑不在静态数据里，图上没有
+- **代理人**（`/agents`）：按种类（定位、科研、职业、势力战争等）、等级、部门、安全等级、势力和军团筛选全部代理人，按跳数排序，可按空间站或星系合并；登录后标出现在能不能接、还差多少声望。史诗任务页（`/agents/epic`）列出每条线的步骤、分支和每一步找谁。系内地图里的空间站和太空信标也列出代理人。数据来自 SDE，只有太空信标的名称取自游戏客户端（`node scripts/build-agent-sites.mjs` 手动更新）
 - **虫洞**（`/wormhole`）：按等级、固定洞去向、效应、行星和是否破碎筛选全部虫洞星系；星系页列出固定洞、可能的随机洞、效应数值、天体和 zKillboard 击杀活跃时段；另有虫洞类型对照表（来源 × 去向、质量、寿命）。数据来自 SDE，只有固定洞和虫洞来源用 Tripwire 的社区资料（`node scripts/build-wormhole-statics.mjs` 手动更新）
 - **时间**：EVE (UTC)、本地和多个时区时间，时间锁定，时间加减计算，Discord 时间戳，可分享的 `/time/<时间戳>` 链接
 
@@ -263,7 +264,7 @@ npm run test:e2e
 
 ## 图标
 
-界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`，手动更新。首页和导航的工具图标也取自同一版客户端，放在 `src/core/modules/toolIcons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。
+界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`，手动更新。代理人的种类图标取自同一版客户端，放在 `src/modules/agents/ui/marks/`，手动更新。首页和导航的工具图标也取自同一版客户端，放在 `src/core/modules/toolIcons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。
 
 更新方法：手动从 [icons 发布页](https://github.com/SentientTurtle/EVE-TurtleTools/releases) 下载 `Utility.Icons.zip`（约 49 MB，放在仓库之外），然后运行：
 
@@ -287,7 +288,7 @@ npm run icons:ui -- 压缩包路径/Utility.Icons.zip
 ```text
 src/
   app/          外壳：入口、路由、工具注册、布局、设置菜单；只通过 manifest.ts 访问各模块
-  modules/      每个工具一个目录（appraisal、battle-report、character、epoch、fitting、industry、items、
+  modules/      每个工具一个目录（agents、appraisal、battle-report、character、epoch、fitting、industry、items、
                 intel、log-analysis、map、market、mining、overview、pi、rdf、reprocess、starbase、wormhole），内含 manifest.ts、routes.ts、
                 index.ts（公开接口）、domain/、ui/、i18n/ 和 __tests__/
   shared/       跨模块的界面与工具（价格显示、物品标签、EVE HTML、流程路径）

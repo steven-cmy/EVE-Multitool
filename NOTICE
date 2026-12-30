@@ -13,7 +13,8 @@ terms, and nothing in this project grants any right to it.
    preview, passed on by the server from CCP's resource server; none are stored
    in this repository), images, icons (including public/ui-icons/,
    src/core/modules/toolIcons/, src/modules/fitting/ui/clientArt/,
-   src/modules/map/ui/icons/, src/shared/ui/brackets/ and public/images/), screenshots and game data
+   src/modules/map/ui/icons/, src/modules/agents/ui/marks/,
+   src/shared/ui/brackets/ and public/images/), screenshots and game data
    (including data derived from the EVE Static Data Export and the fitting data
    from @eveshipfit/sde) belong to CCP hf. and are used under the
    EVE Developer License Agreement:

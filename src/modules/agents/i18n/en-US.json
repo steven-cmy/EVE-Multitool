@@ -1,0 +1,102 @@
+{
+  "agents": {
+    "title": "Agents",
+    "tab": {
+      "search": "Search",
+      "epic": "Epic arcs"
+    },
+    "failed": "Could not load agent data",
+    "retry": "Retry",
+    "level": "Level {level}",
+    "locator": "Locator agent",
+    "kind": {
+      "basic": "Regular",
+      "research": "Research",
+      "career": "Career",
+      "warfare": "Faction warfare",
+      "epic": "Epic arc",
+      "storyline": "Storyline",
+      "concord": "CONCORD",
+      "event": "Event",
+      "tutorial": "Tutorial"
+    },
+    "hint": {
+      "locator": "Can find where another player is",
+      "research": "With the matching skill, research a field together for datacores",
+      "career": "Teaching missions for new pilots",
+      "warfare": "Only offers missions to pilots enlisted on this side in faction warfare",
+      "epic": "One step of an epic arc",
+      "paragon": "Missions pay EverMarks, used for ship emblems and other personalization",
+      "storyline": "Only offers missions when another agent refers you",
+      "old": "Mostly older content; may no longer offer missions"
+    },
+    "filter": {
+      "search": "Agent, corporation, station, beacon, system or research field",
+      "locator": "Locator agents only",
+      "open": "Available to me now",
+      "space": "In space only",
+      "kind": "Type",
+      "level": "Level",
+      "division": "Division",
+      "security": "Security",
+      "high": "High-sec",
+      "low": "Low-sec",
+      "null": "Null-sec",
+      "faction": "Faction",
+      "corporation": "Corporation",
+      "from": "Count jumps from",
+      "reset": "Clear filters"
+    },
+    "total": "{count} agents",
+    "hidden": "{count} event and tutorial agents not listed",
+    "showHidden": "Show them",
+    "hideHidden": "Hide event and tutorial agents",
+    "view": {
+      "label": "Group by",
+      "agents": "Agent",
+      "stations": "Station",
+      "systems": "System"
+    },
+    "column": {
+      "place": "Location",
+      "jumps": "Jumps",
+      "access": "Access",
+      "count": "Agents"
+    },
+    "access": {
+      "open": "Available",
+      "gap": "Standing short by {value}",
+      "hostile": "Standing below -2, refuses to talk",
+      "reason": "Reads your standings and skills to show which agents offer you missions now. Search works without it."
+    },
+    "station": {
+      "more": "{count} more event and tutorial agents"
+    },
+    "space": {
+      "title": "Agents in space",
+      "group": "{name}: {count}",
+      "overview": "Find the beacon in your overview and warp to it. The data has no position, so it is not drawn on the map.",
+      "scan": "Scan this signature down with probes first. The data has no position, so it is not drawn on the map.",
+      "unknown": "Unknown beacon"
+    },
+    "map": {
+      "note": "Agents {count}, up to level {level}",
+      "toggle": "Agents at stations"
+    },
+    "epic": {
+      "restart": "Can be repeated every {days} days",
+      "steps": "{count} steps",
+      "courses": "Courses for new pilots",
+      "part": "Part {number}",
+      "next": "Next",
+      "choose": "Choose one",
+      "end": "The arc ends here",
+      "kind": {
+        "site": "Mission site",
+        "courier": "Courier",
+        "talk": "Talk"
+      }
+    },
+    "source": "Agents and epic arcs come from the SDE, beacon names from the game client. Access uses the best of agent, corporation and faction standing, including social skills."
+  }
+}

@@ -84,7 +84,7 @@ import {
 } from '../domain/filter';
 import ClassTag from './ClassTag.vue';
 import CodeLink from './CodeLink.vue';
-import ToggleChips from './ToggleChips.vue';
+import ToggleChips from '@/shared/ui/ToggleChips.vue';
 import WormholeShell from './WormholeShell.vue';
 import { usePlanetNames } from './usePlanetNames';
 import { useWormholes } from './useWormholes';

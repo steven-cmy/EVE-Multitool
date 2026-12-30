@@ -100,6 +100,10 @@
         "title": "Star map",
         "desc": "2D and 3D map: plan routes and jumps, zoom into a system to see its planets, stargates and stations."
       },
+      "agents": {
+        "title": "Agents",
+        "desc": "Find agents by level, corporation, location and jumps, and follow epic arcs step by step."
+      },
       "wormhole": {
         "title": "Wormholes",
         "desc": "Look up systems by class, statics and effect, plus every hole type."

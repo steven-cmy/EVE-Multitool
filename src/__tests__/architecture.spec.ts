@@ -41,6 +41,7 @@ const MODULE_RANK = [
   'epoch',
   'battle-report',
   'intel',
+  'agents',
   'map',
   'wormhole',
   'icons',
