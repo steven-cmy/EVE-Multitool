@@ -31,16 +31,17 @@ export const journeyMs = (lightYears: number): number =>
   700 + Math.min(300, 60 * Math.log2(1 + lightYears));
 
 /**
- * `toward`：目标在画面上的哪个方向；`dot`：它原来在画面上的哪里，看不见时没有。
+ * `toward`：目标在画面上的哪个方向，没有方向时不能滑；`dot`：它原来在画面上的哪里，看不见时没有。
  * 滑动的距离是画面在这个方向上的整个长度，所以走到一半时两边各看得见一半
  */
 export function planSlide(
   toward: Spot,
   { width, height }: { width: number; height: number },
   dot?: Spot,
-): Slide {
+): Slide | undefined {
   const long = Math.hypot(...toward);
-  const [x, y] = long ? [toward[0] / long, toward[1] / long] : [1, 0];
+  if (!long) return undefined;
+  const [x, y] = [toward[0] / long, toward[1] / long];
   const span = Math.min(width / Math.abs(x || 1e-9), height / Math.abs(y || 1e-9));
   return { out: [-x * span, -y * span], from: dot ?? [x * span, y * span], dot: !!dot };
 }
@@ -75,6 +76,12 @@ export function skyOnWay(from: Vec3, to: Vec3, t: number): { at: Vec3; level: nu
   const step = scale(way, PASSING / long);
   const at = k < 0.5 ? add(from, scale(step, k)) : add(to, scale(step, k - 1));
   return { at, level: clamp(Math.abs(k - 0.5) * 6) };
+}
+
+/** 途中经过星图平面布局上的哪里 */
+export function flatOnWay(from: Spot, to: Spot, t: number): Spot {
+  const k = smooth(clamp(t));
+  return [mix(from[0], to[0], k), mix(from[1], to[1], k)];
 }
 
 /** 连线从一个方向转到另一个方向：沿着最短的弧，长度也跟着变 */

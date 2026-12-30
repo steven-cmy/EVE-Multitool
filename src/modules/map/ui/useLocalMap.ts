@@ -203,14 +203,17 @@ export function useLocalMap(options: {
   let direct = true;
   /** 图上先留着原来的实体 */
   let kept = false;
+  /** 图上现在是哪个星系：换星系时比 `inside` 晚，等画面开始移动才换 */
+  let shown = inside.value;
   const gates = computed(() => (data.value ? options.gates(data.value) : NO_GATES));
   const putGates = () => {
     if (!kept) map?.setGates(gates.value, lineColors.value);
   };
   const putSky = () => {
-    if (!kept) map?.setSky(options.sky(), inside.value, otherSystems.value);
+    if (!kept) map?.setSky(options.sky(), shown, otherSystems.value);
   };
   const put = () => {
+    if (!kept) shown = inside.value;
     // 最后一批到的时候 state 还是 loading
     const waiting = data.value?.loading ?? state.value === 'loading';
     if (!kept) map?.setBodies(data.value?.bodies ?? [], waiting);

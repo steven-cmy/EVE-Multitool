@@ -12,7 +12,7 @@ it('朝目标的方向滑：两边隔着一整个画面，走到一半时各看�
     [2, 2],
     [-5, 1],
   ] as const) {
-    const slide = planSlide(toward, view);
+    const slide = planSlide(toward, view)!;
     const { old, next } = slidePose(slide, 0.5);
     const turn = toward[0] * next.at[1] - toward[1] * next.at[0];
     expect(turn).toBeCloseTo(0);
@@ -26,7 +26,7 @@ it('朝目标的方向滑：两边隔着一整个画面，走到一半时各看�
 });
 
 it('远近只差一点，每一帧都接得上，最后停在正中间', () => {
-  const slide = planSlide([3, 1], view);
+  const slide = planSlide([3, 1], view)!;
   let last = slidePose(slide, 0);
   expect(last.old).toEqual({ at: [-0, -0], scale: 1, level: 1, soft: 0 });
   for (const t of steps) {
@@ -43,14 +43,14 @@ it('远近只差一点，每一帧都接得上，最后停在正中间', () => {
 });
 
 it('目标原来就看得见：从那一颗的位置渐渐显出来', () => {
-  const slide = planSlide([1, 0], view, [120, 40]);
+  const slide = planSlide([1, 0], view, [120, 40])!;
   expect(slidePose(slide, 0).next).toMatchObject({ at: [120, 40], level: 0 });
   expect(slidePose(slide, 1).next.level).toBe(1);
   expect(slidePose(slide, 1).old.at[0]).toBeCloseTo(-800);
 });
 
-it('正好在镜头前后：没有方向时往右', () => {
-  expect(planSlide([0, 0], view).from).toEqual([800, 0]);
+it('没有方向时不滑，不随便挑一边', () => {
+  expect(planSlide([0, 0], view)).toBeUndefined();
 });
 
 it('背景：近的一路经过，远的只走两头，断开的时候是看不见的', () => {
