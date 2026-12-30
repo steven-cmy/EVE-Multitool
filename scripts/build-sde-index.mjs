@@ -10,10 +10,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
-import { Readable } from 'node:stream';
 import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRigs.mjs';
 import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
+import { eachRecord, jsonlRecords } from './jsonl.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { buildMapCharacter } from './mapCharacter.mjs';
 import { arcMissionIDs, buildAgents, buildEpicArcs, keyOf, researchFields } from './agents.mjs';
@@ -117,47 +116,22 @@ const starbasesCollector = createStarbasesCollector();
 const variationsCollector = createVariationsCollector();
 const modelsCollector = createModelsCollector();
 const dungeonsCollector = createDungeonsCollector();
-for await (const line of readline.createInterface({
-  input: Readable.fromWeb(groupsResponse.body),
-  crlfDelay: Infinity,
-})) {
-  const trimmed = line.trim();
-  if (!trimmed) {
-    continue;
+await eachRecord(groupsResponse.body, 'groups.jsonl', (record) => {
+  if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
+    groupCategory.set(record.groupID, record.categoryID);
+    starbasesCollector.addGroup(record);
+    modelsCollector.addGroup(record);
+    groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
   }
-  try {
-    const record = JSON.parse(trimmed);
-    if (typeof record.groupID === 'number' && typeof record.categoryID === 'number') {
-      groupCategory.set(record.groupID, record.categoryID);
-      starbasesCollector.addGroup(record);
-      modelsCollector.addGroup(record);
-      groupRecords.push([record.groupID, record.categoryID, record.name?.en]);
-    }
-  } catch {
-    // 单个坏行不影响整体
-  }
-}
+});
 console.log(`[sde:index] loaded ${groupCategory.size} groups`);
 
-/** 按行读取一个 jsonl 小表（坏行跳过） */
+/** 逐条读取一个 jsonl 表（坏行跳过并报数） */
 async function readJsonl(name, onRecord) {
   const url = `${SDE_BASE}/${TENANT}/${info.release}/${name}.jsonl`;
   console.log(`[sde:index] downloading ${url}`);
   const response = await fetchOk(url);
-  for await (const line of readline.createInterface({
-    input: Readable.fromWeb(response.body),
-    crlfDelay: Infinity,
-  })) {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      continue;
-    }
-    try {
-      onRecord(JSON.parse(trimmed));
-    } catch {
-      // 单个坏行不影响整体
-    }
-  }
+  await eachRecord(response.body, `${name}.jsonl`, onRecord);
 }
 
 // 工具清单索引（lists.json）要用的两张小表：dogma 效果（名字与修改关系）和市场分组（父子关系）
@@ -220,34 +194,18 @@ const shipFaction = new Map();
 const shipRace = new Map();
 let typeCount = 0;
 let publishedCount = 0;
-let badLines = 0;
+let badTypes = 0;
 
 const cleanName = (value) =>
   typeof value === 'string' ? value.replace(/[\t\n\r]+/g, ' ').trim() : '';
-
-const reader = readline.createInterface({
-  input: Readable.fromWeb(typesResponse.body),
-  crlfDelay: Infinity,
-});
 
 /** 恒星类型 → 光谱型（星图的恒星颜色） */
 const SUN_GROUP_ID = 6;
 const sunClass = new Map();
 
-for await (const line of reader) {
-  const trimmed = line.trim();
-  if (!trimmed) {
-    continue;
-  }
-  let record;
-  try {
-    record = JSON.parse(trimmed);
-  } catch {
-    badLines++;
-    continue;
-  }
+for await (const record of jsonlRecords(typesResponse.body, 'types.jsonl')) {
   if (typeof record.typeID !== 'number' || typeof record.groupID !== 'number') {
-    badLines++;
+    badTypes++;
     continue;
   }
   if (typeof record.variationParentTypeID === 'number' && record.variationParentTypeID > 0) {
@@ -325,8 +283,8 @@ for await (const line of reader) {
   typeCount++;
 }
 
-if (badLines > 0) {
-  console.warn(`[sde:index] skipped ${badLines} malformed lines`);
+if (badTypes > 0) {
+  console.warn(`[sde:index] skipped ${badTypes} types without typeID or groupID`);
 }
 
 // 压缩矿的精炼产出；哪些物品能由别的物品精炼得到
@@ -375,20 +333,7 @@ const chargeSizes = new Map();
 const typeDogmaUrl = `${SDE_BASE}/${TENANT}/${info.release}/typeDogma.jsonl`;
 console.log(`[sde:index] downloading ${typeDogmaUrl}`);
 const typeDogmaResponse = await fetchOk(typeDogmaUrl);
-for await (const line of readline.createInterface({
-  input: Readable.fromWeb(typeDogmaResponse.body),
-  crlfDelay: Infinity,
-})) {
-  const trimmed = line.trim();
-  if (!trimmed) {
-    continue;
-  }
-  let record;
-  try {
-    record = JSON.parse(trimmed);
-  } catch {
-    continue;
-  }
+for await (const record of jsonlRecords(typeDogmaResponse.body, 'typeDogma.jsonl')) {
   if (typeof record.typeID !== 'number') {
     continue;
   }
@@ -557,29 +502,13 @@ const positions2d = [];
 const mapSystems = [];
 const starIDs = new Set();
 let systemCount = 0;
-let badSystemLines = 0;
+let badSystems = 0;
 /** 负安等的已知空间星系（不含虫洞空间），下面按势力归属筛出 NPC 0.0 和 Pochven */
 const nullSystems = [];
 
-const systemsReader = readline.createInterface({
-  input: Readable.fromWeb(systemsResponse.body),
-  crlfDelay: Infinity,
-});
-
-for await (const line of systemsReader) {
-  const trimmed = line.trim();
-  if (!trimmed) {
-    continue;
-  }
-  let record;
-  try {
-    record = JSON.parse(trimmed);
-  } catch {
-    badSystemLines++;
-    continue;
-  }
+for await (const record of jsonlRecords(systemsResponse.body, 'mapSolarSystems.jsonl')) {
   if (typeof record.solarSystemID !== 'number' || typeof record.regionID !== 'number') {
-    badSystemLines++;
+    badSystems++;
     continue;
   }
   const names = record.name ?? {};
@@ -616,8 +545,8 @@ for await (const line of systemsReader) {
   systemCount++;
 }
 
-if (badSystemLines > 0) {
-  console.warn(`[sde:index] skipped ${badSystemLines} malformed system lines`);
+if (badSystems > 0) {
+  console.warn(`[sde:index] skipped ${badSystems} systems without solarSystemID or regionID`);
 }
 
 systems.sort((a, b) => a[0] - b[0]);
@@ -872,30 +801,18 @@ const gateEdges = new Map();
 const gatePositions = [];
 const TENTH_AU = 14_959_787_070;
 let gateCount = 0;
-for await (const line of readline.createInterface({
-  input: Readable.fromWeb(gatesResponse.body),
-  crlfDelay: Infinity,
-})) {
-  const trimmed = line.trim();
-  if (!trimmed) {
-    continue;
-  }
-  try {
-    const record = JSON.parse(trimmed);
-    const from = record.solarSystemID;
-    const to = record.destination?.solarSystemID;
-    if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
-      gateEdges.set(from < to ? `${from}-${to}` : `${to}-${from}`, from < to ? [from, to] : [to, from]);
-      gateCount++;
-      const { x, y, z } = record.position ?? {};
-      if ([x, y, z].every(Number.isFinite)) {
-        gatePositions.push([from, to, ...[x, y, z].map((value) => Math.round(value / TENTH_AU))]);
-      }
+await eachRecord(gatesResponse.body, 'mapStargates.jsonl', (record) => {
+  const from = record.solarSystemID;
+  const to = record.destination?.solarSystemID;
+  if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
+    gateEdges.set(from < to ? `${from}-${to}` : `${to}-${from}`, from < to ? [from, to] : [to, from]);
+    gateCount++;
+    const { x, y, z } = record.position ?? {};
+    if ([x, y, z].every(Number.isFinite)) {
+      gatePositions.push([from, to, ...[x, y, z].map((value) => Math.round(value / TENTH_AU))]);
     }
-  } catch {
-    // 跳过损坏的行，数量不足时下面会报错
   }
-}
+});
 fs.writeFileSync(
   GATES_OUT_FILE,
   JSON.stringify({ release: info.release, generatedAt, edges: [...gateEdges.values()] }),
@@ -1115,32 +1032,20 @@ const blueprintsResponse = await fetchOk(blueprintsUrl);
 const manufacturingProducts = new Set();
 const reactionProducts = new Set();
 const blueprintMaterials = new Set();
-for await (const line of readline.createInterface({
-  input: Readable.fromWeb(blueprintsResponse.body),
-  crlfDelay: Infinity,
-})) {
-  const trimmed = line.trim();
-  if (!trimmed) {
-    continue;
+await eachRecord(blueprintsResponse.body, 'blueprints.jsonl', (record) => {
+  variationsCollector.addBlueprint(record);
+  for (const product of record.activities?.manufacturing?.products ?? []) {
+    manufacturingProducts.add(product.typeID);
   }
-  try {
-    const record = JSON.parse(trimmed);
-    variationsCollector.addBlueprint(record);
-    for (const product of record.activities?.manufacturing?.products ?? []) {
-      manufacturingProducts.add(product.typeID);
-    }
-    for (const product of record.activities?.reaction?.products ?? []) {
-      reactionProducts.add(product.typeID);
-    }
-    for (const activity of ['manufacturing', 'reaction', 'invention']) {
-      for (const material of record.activities?.[activity]?.materials ?? []) {
-        blueprintMaterials.add(material.typeID);
-      }
-    }
-  } catch {
-    // 单个坏行不影响整体
+  for (const product of record.activities?.reaction?.products ?? []) {
+    reactionProducts.add(product.typeID);
   }
-}
+  for (const activity of ['manufacturing', 'reaction', 'invention']) {
+    for (const material of record.activities?.[activity]?.materials ?? []) {
+      blueprintMaterials.add(material.typeID);
+    }
+  }
+});
 const typeFlags = computeTypeFlags({
   skillUsers,
   chargeUse,

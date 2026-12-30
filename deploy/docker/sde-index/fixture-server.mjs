@@ -63,7 +63,8 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     npcCorporationDivisions: () => lines(1, () => ({ divisionID: 18, name: { en: 'R&D' } })),
     epicArcs: () =>
       lines(16, (i) => ({ epicArcID: 1 + i, name: { en: 'Arc' }, missions: [{ missionID: 1, agentID: 3000001 }] })),
-    missions: () => lines(1, () => ({ missionID: 1, name: { en: 'Mission' } })),
+    // 真实数据里有 U+2028（JSON 里合法），不能当换行
+    missions: () => lines(1, () => ({ missionID: 1, name: { en: 'Mission' }, messages: { en: 'a\u2028b' } })),
     dungeons: () => lines(1, () => ({ dungeonID: 1, archetypeID: 24, name: { en: 'Site' } })),
     archetypes: () => lines(1, () => ({ archetypeID: 24, title: { en: 'Combat Sites' } })),
     contrabandTypes: () => lines(1, () => ({ typeID: 1, factions: [] })),

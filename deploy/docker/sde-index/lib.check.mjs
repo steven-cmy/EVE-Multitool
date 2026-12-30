@@ -344,6 +344,9 @@ test('真实生成脚本：产出全部文件，每次正好 40 个请求；取�
     assert.equal(readStatus(volume).release, '2026-12-01');
     // latest 1 次（检查）+ 生成脚本里的 39 个 GET（latest 1 次 + 37 个 .jsonl + 客户端清单 1 次，404 不重试）= 40
     assert.equal(fx.requests(), 40);
+    // 任务里有 U+2028，整条记录要读得到
+    const arcs = JSON.parse(fs.readFileSync(path.join(currentDir(volume), 'epic-arcs.json'), 'utf8'));
+    assert.match(JSON.stringify(arcs), /"Mission"/);
     for (const [name, key] of [['map-ore.json', 'systems'], ['belt-ores.json', 'belts']]) {
       const file = path.join(currentDir(volume), name);
       const made = JSON.parse(fs.readFileSync(file, 'utf8'));
