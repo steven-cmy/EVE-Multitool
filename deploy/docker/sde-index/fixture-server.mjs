@@ -64,6 +64,8 @@ export const startFixture = async ({ release = '2026-12-01', failFile = '', shor
     epicArcs: () =>
       lines(16, (i) => ({ epicArcID: 1 + i, name: { en: 'Arc' }, missions: [{ missionID: 1, agentID: 3000001 }] })),
     missions: () => lines(1, () => ({ missionID: 1, name: { en: 'Mission' } })),
+    dungeons: () => lines(1, () => ({ dungeonID: 1, archetypeID: 24, name: { en: 'Site' } })),
+    archetypes: () => lines(1, () => ({ archetypeID: 24, title: { en: 'Combat Sites' } })),
     contrabandTypes: () => lines(1, () => ({ typeID: 1, factions: [] })),
     mapStargates: () => lines(1100, (i) => ({ solarSystemID: 30000001 + i, destination: { solarSystemID: 30000002 + i } })),
     mapConstellations: () => lines(1, () => ({ constellationID: 20000001 })),

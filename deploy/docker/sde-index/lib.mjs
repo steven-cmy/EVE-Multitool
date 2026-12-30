@@ -39,6 +39,9 @@ export const FILES = [
   'agent-names-ja.json',
   'agent-names-ko.json',
   'epic-arcs.json',
+  'dungeons.json',
+  // 和 scripts/dungeons.mjs 的 ROOM_FILES 一样；镜像里这个文件不在 scripts 旁边，不能引用
+  ...Array.from({ length: 32 }, (_, i) => `dungeon-rooms-${i}.json`),
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;
@@ -256,9 +259,11 @@ export const checkOnce = async (ctx) => {
   // 新版本的生成器多出文件（例如 rigs.json）时，旧的 current 不齐，即使 release 没变也要重新生成
   const complete = FILES.every((name) => fs.existsSync(path.join(currentDir(ctx.volume), name)));
   // 上次没取到客户端数据，也没有更早的可以沿用：每次检查都再试
-  const hasOres = readJson(path.join(currentDir(ctx.volume), 'map-ore.json'))?.client !== 0;
+  const hasClient = ['map-ore.json', 'dungeons.json'].every(
+    (name) => readJson(path.join(currentDir(ctx.volume), name))?.client !== 0,
+  );
   const sameGenerator = status?.generator === ctx.generator;
-  if (status && status.release === latest && sameGenerator && currentTarget(ctx.volume) && complete && hasOres) {
+  if (status && status.release === latest && sameGenerator && currentTarget(ctx.volume) && complete && hasClient) {
     recordCheck(ctx);
     ctx.log(`sde release ${latest} unchanged`);
     return 'unchanged';
