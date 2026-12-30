@@ -234,7 +234,6 @@ const along = (a: Spot, b: Spot, pixels: number): Spot => {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 };
 
-/** 还不知道是哪种恒星 */
 /** 同一座星门出去的同一条线；另一个星系里通往同一处的不算 */
 const lineOf = ({ gate, key }: GateLine) => `${gate ?? 0} ${key}`;
 /** 和 `to` 差不到半圈的同一个方位，好从近的那一边转过去 */
@@ -246,6 +245,7 @@ const mixAngle = (from: Angle, to: Angle, k: number): Angle => ({
   flat: (from.flat ?? 0) + ((to.flat ?? 0) - (from.flat ?? 0)) * k,
 });
 
+/** 还不知道是哪种恒星 */
 const UNKNOWN_STAR: Drawn = {
   body: { id: 0, kind: 'star', name: '', typeID: 0, typeName: '', position: [0, 0, 0] },
   x: 0,
