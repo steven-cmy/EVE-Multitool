@@ -1,0 +1,111 @@
+{
+  "dungeon": {
+    "title": "Mapas de emplazamientos",
+    "tab": {
+      "sites": "Emplazamientos",
+      "missions": "Misiones"
+    },
+    "failed": "No se pudieron cargar los datos",
+    "retry": "Reintentar",
+    "loading": "Cargando las salas…",
+    "noRooms": "Todavía no hay datos de las salas",
+    "noKind": "Sin especificar",
+    "unknown": "Desconocida",
+    "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Ninguno indica qué PNJ aparecen ni en qué oleadas.",
+    "fine": "Datos de las salas del cliente {client}. Los círculos de aparición son solo orientativos.",
+    "filter": {
+      "search": "Nombre, también en inglés",
+      "kind": "Tipo",
+      "faction": "Facción",
+      "level": "Dificultad",
+      "reset": "Borrar filtros"
+    },
+    "total": {
+      "sites": "{count} emplazamientos",
+      "missions": "{count} misiones"
+    },
+    "column": {
+      "name": "Emplazamiento",
+      "mission": "Misión",
+      "missionLevel": "Nivel",
+      "rooms": "Salas",
+      "sentries": "Torretas",
+      "boxes": "Contenedores",
+      "spawns": "Puntos de aparición",
+      "item": "Objeto a entregar",
+      "reward": "Recompensa",
+      "bonus": "Bonificación por tiempo"
+    },
+    "minutes": "en {minutes} min",
+    "noReward": "Depende del agente",
+    "level": "dificultad {level}",
+    "tier": "nivel {level}",
+    "rooms": "{count} salas",
+    "versions": "Otras versiones con el mismo nombre",
+    "kind": {
+      "gate": "Portal de aceleración",
+      "spawn": "Punto de aparición",
+      "sentry": "Torreta",
+      "box": "Contenedor",
+      "boss": "Estructura de supervisor",
+      "ore": "Mineral y hielo",
+      "structure": "Otras estructuras",
+      "cloud": "Nube"
+    },
+    "room": {
+      "name": "Sala {number}",
+      "all": "Vista general",
+      "switch": "Cambiar de sala",
+      "empty": "Nada destacable"
+    },
+    "gate": {
+      "to": "Ir a {room}",
+      "guess": "(deducido)",
+      "unknown": "Destino desconocido",
+      "anyShip": "El cliente no indica restricciones de naves.",
+      "ships": "Tipos de nave permitidos: {count}",
+      "except": "Excepto: {names}",
+      "shipsFailed": "No se pudo cargar la lista de naves permitidas."
+    },
+    "landing": {
+      "name": "Llegada",
+      "sure": "Llegas a menos de 2,5 km de la estrella verde.",
+      "guess": "El punto de llegada es deducido; las distancias pueden variar.",
+      "none": "El cliente no indica el punto de llegada, por eso no hay distancias."
+    },
+    "spawn": {
+      "name": "Punto de aparición {number}",
+      "unknown": "Oleada y PNJ desconocidos.",
+      "circle": "El círculo de 2,5 km es solo orientativo.",
+      "note": "Los puntos de aparición se deducen de los activadores del cliente."
+    },
+    "item": {
+      "likely": "Muy probablemente aquí.",
+      "candidates": "Hay varios contenedores posibles.",
+      "drop": "No hay contenedor; probablemente lo suelta el objetivo al destruirlo.",
+      "show": "Ver en {room} · {count}"
+    },
+    "away": "A {distance} del punto de llegada",
+    "deselect": "Quitar la selección",
+    "back": "Sigue alejando para ver la vista general",
+    "panel": {
+      "room": "Salas",
+      "info": "Detalles"
+    },
+    "options": {
+      "title": "Opciones de vista",
+      "kinds": "Objetos",
+      "rings": "Anillos de distancia"
+    },
+    "view": {
+      "label": "Vista",
+      "top": "Vista superior",
+      "reset": "Restablecer la vista"
+    },
+    "sources": {
+      "title": "Fuentes",
+      "client": "Salas, objetos y restricciones de naves: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
+      "guess": "Deducido, no figura en el cliente: los puntos de aparición, la llegada tras un portal y los destinos marcados como deducidos."
+    }
+  }
+}

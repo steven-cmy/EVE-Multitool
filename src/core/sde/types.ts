@@ -330,9 +330,11 @@ export interface SdeSystemSearchIndex {
 /** [typeID, categoryID, groupID, metaGroupID, marketGroupID] */
 export type SdeFittingRow = [number, number, number, number, number];
 
-/** typeLists 记录：一组物品 id（挖矿晶体靠它声明能对哪些矿石生效） */
+/** typeLists 记录：一组物品 id（挖矿晶体靠它声明能对哪些矿石生效，加速门靠它限制舰船） */
 export interface SdeTypeList {
   typeListID: number;
+  /** 游戏里显示的说明，带 <b> 标签；多数没有 */
+  displayDescription?: Localized;
   includedTypeIDs?: number[];
   includedGroupIDs?: number[];
   includedCategoryIDs?: number[];

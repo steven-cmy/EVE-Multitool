@@ -1,0 +1,111 @@
+{
+  "dungeon": {
+    "title": "Site maps",
+    "tab": {
+      "sites": "Sites",
+      "missions": "Missions"
+    },
+    "failed": "The data could not be loaded",
+    "retry": "Retry",
+    "loading": "Loading rooms…",
+    "noRooms": "There is no room data for this one yet",
+    "noKind": "Not stated",
+    "unknown": "Unknown",
+    "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. Neither says which NPCs appear or in which waves.",
+    "fine": "Room data from game client {client}. The circles around spawn points are only schematic.",
+    "filter": {
+      "search": "Name, in your language or English",
+      "kind": "Type",
+      "faction": "Faction",
+      "level": "Difficulty",
+      "reset": "Clear filters"
+    },
+    "total": {
+      "sites": "{count} sites",
+      "missions": "{count} missions"
+    },
+    "column": {
+      "name": "Site",
+      "mission": "Mission",
+      "missionLevel": "Level",
+      "rooms": "Rooms",
+      "sentries": "Sentries",
+      "boxes": "Containers",
+      "spawns": "Spawn points",
+      "item": "Item to hand in",
+      "reward": "Reward",
+      "bonus": "Bonus reward"
+    },
+    "minutes": "within {minutes} min",
+    "noReward": "Depends on the agent",
+    "level": "difficulty {level}",
+    "tier": "level {level}",
+    "rooms": "{count} rooms",
+    "versions": "Other versions with the same name",
+    "kind": {
+      "gate": "Acceleration gate",
+      "spawn": "Spawn point",
+      "sentry": "Sentry",
+      "box": "Container",
+      "boss": "Overseer structure",
+      "ore": "Ore and ice",
+      "structure": "Other structures",
+      "cloud": "Cloud"
+    },
+    "room": {
+      "name": "Room {number}",
+      "all": "Overview",
+      "switch": "Switch room",
+      "empty": "Nothing of note"
+    },
+    "gate": {
+      "to": "Go to {room}",
+      "guess": "(inferred)",
+      "unknown": "Destination unknown",
+      "anyShip": "The client lists no ship restriction.",
+      "ships": "Ship types allowed: {count}",
+      "except": "Except: {names}",
+      "shipsFailed": "The list of allowed ships could not be loaded."
+    },
+    "landing": {
+      "name": "Landing",
+      "sure": "You land within 2.5 km of the green star.",
+      "guess": "The landing point is inferred, so distances may be off.",
+      "none": "The client gives no landing point, so no distances are shown."
+    },
+    "spawn": {
+      "name": "Spawn point {number}",
+      "unknown": "Wave and NPCs unknown.",
+      "circle": "The 2.5 km circle is only schematic.",
+      "note": "Spawn points are inferred from triggers in the client."
+    },
+    "item": {
+      "likely": "Very likely in here.",
+      "candidates": "Several containers are possible.",
+      "drop": "No container found; it probably drops from the destroyed target.",
+      "show": "Show in {room} · {count}"
+    },
+    "away": "{distance} from the landing point",
+    "deselect": "Deselect",
+    "back": "Keep zooming out for the overview",
+    "panel": {
+      "room": "Rooms",
+      "info": "Details"
+    },
+    "options": {
+      "title": "Display options",
+      "kinds": "Objects",
+      "rings": "Distance rings"
+    },
+    "view": {
+      "label": "View",
+      "top": "Top view",
+      "reset": "Reset view"
+    },
+    "sources": {
+      "title": "Sources",
+      "client": "Rooms, objects and ship restrictions: game client {client}. Names and rewards: SDE. © CCP hf.",
+      "guess": "Inferred, not stated in the client: spawn points, where you land behind a gate, and gate destinations marked as inferred."
+    }
+  }
+}

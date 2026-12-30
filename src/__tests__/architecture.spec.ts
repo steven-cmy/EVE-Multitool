@@ -42,6 +42,7 @@ const MODULE_RANK = [
   'battle-report',
   'intel',
   'agents',
+  'dungeon',
   'map',
   'wormhole',
   'icons',

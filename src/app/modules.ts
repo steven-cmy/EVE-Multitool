@@ -6,6 +6,7 @@ import agents from '@/modules/agents/manifest';
 import appraisal from '@/modules/appraisal/manifest';
 import battleReport from '@/modules/battle-report/manifest';
 import character from '@/modules/character/manifest';
+import dungeon from '@/modules/dungeon/manifest';
 import epoch from '@/modules/epoch/manifest';
 import fitting from '@/modules/fitting/manifest';
 import industry from '@/modules/industry/manifest';
@@ -37,6 +38,7 @@ export const allManifests: ModuleManifest[] = [
   rdf,
   map,
   agents,
+  dungeon,
   wormhole,
   icons,
   battleReport,

@@ -104,6 +104,10 @@
         "title": "Agents",
         "desc": "Trouvez des agents par niveau, corporation, emplacement et sauts, et suivez les arcs épiques étape par étape."
       },
+      "dungeon": {
+        "title": "Plans des sites",
+        "desc": "Cherchez sites et missions par nom, faction et difficulté, et voyez leurs salles en 3D : portails, tourelles, conteneurs et points d’apparition."
+      },
       "wormhole": {
         "title": "Trous de ver",
         "desc": "Cherchez par classe, statiques et effet, avec tous les types de trous."

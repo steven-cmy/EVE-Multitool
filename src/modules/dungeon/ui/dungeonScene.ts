@@ -1,0 +1,823 @@
+/**
+ * 副本地图的画布（Canvas 2D）：总览把各间按格子排开，单间按真实坐标摆图标。
+ * 镜头、滚轮、点按和星图、星系内地图是同一套（src/shared/orbit）；只在画面有变化时画一帧。
+ */
+import {
+  add,
+  type Camera,
+  cameraAxes,
+  clipNear,
+  depthIn,
+  focalLength,
+  scale,
+  subtract,
+  toCamera,
+  toScreen,
+  type Vec3,
+} from '@/shared/orbit/camera';
+import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
+import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
+import { MapZoom } from '@/shared/orbit/mapZoom';
+import { attachMapPointer } from '@/shared/orbit/pointer';
+import type { Gate, Kind, Room, Thing } from '../domain/data';
+import { thingsIn } from '../domain/data';
+import {
+  clearYaw,
+  fitCamera,
+  type Frame,
+  framed,
+  intoRing,
+  LANDING_RADIUS,
+  LEAST,
+  rangeRings,
+  RING,
+  roomFrame,
+  roomPlaces,
+  SPAWN_RADIUS,
+} from '../domain/layout';
+import { KIND_LOOK, kindIcons, LANDING_COLOR } from './kindLook';
+
+export interface SceneEvents {
+  /** 点了单间里的东西；点在空白处时没有 */
+  onPick: (id: number | undefined) => void;
+  /** 点了总览里的一间 */
+  onRoom: (index: number) => void;
+  /** 单间缩小到头后还在缩小：0 到 1，1 是该回总览了；离开这一头时没有 */
+  onEdge: (share: number | undefined) => void;
+}
+/** 画面上写的字；换语言时整套换掉 */
+export interface SceneTexts {
+  room: (index: number) => string;
+  /** 总览里房间名下面的一行 */
+  about: (room: Room) => string;
+  gate: (gate: Gate) => string;
+  thing: (thing: Thing) => string;
+  landing: string;
+  away: (meters: number) => string;
+}
+export interface SceneOptions {
+  hidden: ReadonlySet<Kind>;
+  /** 距离圈 */
+  rings: boolean;
+  /** 从正上方看，不能旋转 */
+  top: boolean;
+}
+
+interface Drawn {
+  x: number;
+  y: number;
+  /** 点按的范围（像素） */
+  size: number;
+  order: number;
+  thing?: Thing;
+  room?: number;
+}
+type Point = { x: number; y: number };
+type Spot = [number, number];
+type Box = [left: number, top: number, right: number, bottom: number];
+type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
+
+const BACKGROUND = '#0b0f16';
+const OPEN: Angle = { yaw: 0.5, pitch: 0.62, flat: 0 };
+const ABOVE: Angle = { yaw: 0, pitch: Math.PI / 2, flat: 1 };
+const NEAREST = 1500;
+/** 最远拉到刚好放下时的几倍 */
+const FARTHEST = 1.7;
+const FLY_MS = 380;
+const PICK_RADIUS = 13;
+const CIRCLE = 72;
+/** 淡显的种类 */
+const FAINT: Partial<Record<Kind, number>> = { structure: 0.4, cloud: 0.22 };
+/** 淡显的图标挤在一起时，这么近（像素）的只画一个 */
+const CROWDED = 9;
+/** 和落点一样高的不画竖线 */
+const LEVEL = 400;
+/** 总览里画成圆点的种类 */
+const DOTS: ReadonlySet<Kind> = new Set(['gate', 'spawn', 'sentry', 'box', 'boss', 'ore']);
+
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+export class DungeonScene {
+  private canvas = document.createElement('canvas');
+  private context = this.canvas.getContext('2d')!;
+  private icons: ReadonlyMap<Kind, HTMLCanvasElement> = new Map();
+  private view = { width: 1, height: 1 };
+  private camera: Camera = { target: [0, 0, 0], ...OPEN, distance: 1e5 };
+  private flight?: { from: Camera; to: Camera; start: number; then?: () => void };
+  private rooms: Room[] = [];
+  private places: Vec3[] = [];
+  private frames: Frame[] = [];
+  /** 刚打开时的镜头，最远能拉多远也按它算；房间、大小、俯视变了才重算 */
+  private home: Camera = this.camera;
+  /** 正在看第几间；没有就是总览 */
+  private index?: number;
+  private options: SceneOptions = { hidden: new Set(), rings: true, top: false };
+  private picked: ReadonlySet<number> = new Set();
+  private hovered?: number;
+  private hoveredRoom?: number;
+  private drawn: Drawn[] = [];
+  private pointers = new Map<number, { x: number; y: number }>();
+  private pinchBegins = false;
+  private frame = 0;
+  private disposed = false;
+  private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  private observer: ResizeObserver;
+  private detach: () => void;
+  private readonly zooming = new MapZoom({
+    room: () => ({
+      nearer: Math.max(0, Math.log(this.camera.distance / this.nearest)),
+      farther: Math.max(0, Math.log(this.farthest / this.camera.distance)),
+    }),
+    apply: (amount) => this.zoomBy(Math.exp(-amount)),
+    wake: () => this.draw(),
+    still: () => !!this.motion?.matches,
+    edge: {
+      side: 'farther',
+      on: (share) => {
+        if (this.index !== undefined && this.rooms.length > 1) this.events.onEdge(share);
+      },
+    },
+  });
+
+  constructor(
+    private container: HTMLElement,
+    private events: SceneEvents,
+    private texts: SceneTexts,
+  ) {
+    const { canvas } = this;
+    canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
+    container.prepend(canvas);
+    void whenMapFontsReady(() => this.draw());
+    void kindIcons()
+      .then((icons) => {
+        this.icons = icons;
+        this.draw();
+      })
+      .catch(() => undefined);
+    canvas.addEventListener('pointerdown', this.pointerDown);
+    canvas.addEventListener('pointermove', this.pointerMove);
+    canvas.addEventListener('pointerup', this.pointerUp);
+    canvas.addEventListener('pointercancel', this.pointerUp);
+    canvas.addEventListener('pointerleave', this.pointerLeave);
+    canvas.addEventListener('wheel', this.wheel, { passive: false });
+    container.addEventListener('keydown', this.keyDown);
+    this.detach = attachMapPointer(canvas, {
+      click: (x, y) => {
+        const item = this.pick(x, y);
+        if (item?.room !== undefined) this.events.onRoom(item.room);
+        else this.events.onPick(item?.thing?.id);
+      },
+      doubleClick: (x, y) => {
+        const { thing } = this.pick(x, y) ?? {};
+        if (thing) this.focus(thing.id);
+      },
+      menu: () => undefined,
+    });
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(container);
+    this.resize();
+  }
+
+  // ---------- 数据 ----------
+
+  setTexts(texts: SceneTexts) {
+    this.texts = texts;
+    this.draw();
+  }
+
+  /** 换副本：直接到位 */
+  setRooms(rooms: Room[], index: number | undefined) {
+    this.rooms = rooms;
+    this.places = roomPlaces(rooms);
+    this.frames = rooms.map(roomFrame);
+    this.index = index;
+    this.jump(this.settle());
+  }
+
+  /** 进一间，或回总览（不给） */
+  show(index: number | undefined) {
+    if (index === this.index) return;
+    const from = this.index;
+    this.hovered = this.hoveredRoom = undefined;
+    if (this.motion?.matches) {
+      this.index = index;
+      return this.jump(this.settle());
+    }
+    const near = (room: number): Camera =>
+      fitCamera([this.places[room]!], this.angle, this.view, { margin: RING * 0.8, least: 0 });
+    if (index !== undefined && from === undefined) {
+      // 靠近这一间，圈正好放满画面时换成真实坐标
+      this.fly(near(index), () => {
+        this.index = index;
+        this.jump(this.settle(this.angle));
+      });
+      return;
+    }
+    if (index === undefined && from !== undefined) this.camera = near(from);
+    this.index = index;
+    const next = this.settle(this.angle);
+    if (index === undefined) this.fly(next);
+    else this.jump(next);
+  }
+
+  setOptions(options: SceneOptions) {
+    const turned = options.top !== this.options.top;
+    this.options = options;
+    if (turned) this.fly(this.settle());
+    this.draw();
+  }
+
+  setPicked(ids: Iterable<number>) {
+    this.picked = new Set(ids);
+    this.draw();
+  }
+
+  /** 把一样东西放到画面中间 */
+  focus(id: number) {
+    const thing = this.index === undefined ? undefined : this.things.find((item) => item.id === id);
+    if (thing) this.fly({ ...this.camera, target: thing.at });
+  }
+
+  /** 回到刚打开时的取景 */
+  reset() {
+    this.fly(this.settle());
+  }
+
+  private get things(): Thing[] {
+    return this.index === undefined ? [] : thingsIn(this.rooms[this.index]!);
+  }
+
+  // ---------- 镜头 ----------
+
+  private get angle(): Angle {
+    const { yaw, pitch, flat } = this.flight?.to ?? this.camera;
+    return { yaw, pitch, flat };
+  }
+
+  /** 重算刚打开时的镜头；不给角度就用默认的 */
+  private settle(angle?: Angle): Camera {
+    const { index, places, rooms, options, view } = this;
+    const from: Angle =
+      angle ??
+      (options.top ? ABOVE : index === undefined ? { ...OPEN, yaw: clearYaw(places, OPEN) } : OPEN);
+    this.home =
+      index === undefined
+        ? fitCamera(places, from, view, { margin: RING * 1.3, least: RING * 2 })
+        : fitCamera(framed(rooms[index]!), from, view, { margin: SPAWN_RADIUS, least: LEAST });
+    return this.home;
+  }
+  private get farthest(): number {
+    return this.home.distance * FARTHEST;
+  }
+  private get nearest(): number {
+    return this.index === undefined
+      ? Math.min(this.home.distance, (RING * focalLength(this.view)) / (this.view.height / 3))
+      : NEAREST;
+  }
+
+  private jump(camera: Camera) {
+    this.land();
+    this.camera = camera;
+    this.draw();
+  }
+
+  private land() {
+    this.flight = undefined;
+    this.zooming.stop();
+    this.zooming.release();
+  }
+
+  private fly(to: Camera, then?: () => void) {
+    this.land();
+    if (this.motion?.matches) {
+      this.camera = to;
+      then?.();
+    } else {
+      const { yaw } = this.camera;
+      const turn = to.yaw + Math.atan2(Math.sin(yaw - to.yaw), Math.cos(yaw - to.yaw));
+      this.flight = { from: { ...this.camera, yaw: turn }, to, start: performance.now(), then };
+    }
+    this.draw();
+  }
+
+  private stepFlight() {
+    const { flight } = this;
+    if (!flight) return;
+    const t = Math.min(1, (performance.now() - flight.start) / FLY_MS);
+    const k = t * t * (3 - 2 * t);
+    const { from, to } = flight;
+    this.camera = {
+      target: add(from.target, scale(subtract(to.target, from.target), k)),
+      yaw: mix(from.yaw, to.yaw, k),
+      pitch: mix(from.pitch, to.pitch, k),
+      flat: mix(from.flat ?? 0, to.flat ?? 0, k),
+      distance: from.distance * (to.distance / from.distance) ** k,
+    };
+    if (t < 1) return this.draw();
+    this.flight = undefined;
+    this.camera = to;
+    flight.then?.();
+  }
+
+  private zoomBy(factor: number) {
+    const distance = Math.min(this.farthest, Math.max(this.nearest, this.camera.distance * factor));
+    this.camera = { ...this.camera, distance };
+    this.draw();
+  }
+
+  private rotate(dx: number, dy: number) {
+    this.camera = {
+      ...this.camera,
+      yaw: (this.camera.yaw - dx * 0.006) % (Math.PI * 2),
+      pitch: Math.min(Math.PI / 2, Math.max(-Math.PI / 2, this.camera.pitch + dy * 0.006)),
+    };
+  }
+
+  private pan(dx: number, dy: number) {
+    const { right, up } = cameraAxes(this.camera);
+    const k = this.camera.distance / focalLength(this.view);
+    const shift = add(scale(right, dx * k), scale(up, -dy * k));
+    this.camera = { ...this.camera, target: subtract(this.camera.target, shift) };
+  }
+
+  // ---------- 操作 ----------
+
+  private local(event: MouseEvent) {
+    const box = this.canvas.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  }
+
+  private pointerDown = (event: PointerEvent) => {
+    this.canvas.setPointerCapture(event.pointerId);
+    this.pointers.set(event.pointerId, this.local(event));
+    this.pinchBegins = this.pointers.size === 2;
+    // 正在进一间时不打断
+    if (!this.flight?.then) this.land();
+  };
+
+  private pointerMove = (event: PointerEvent) => {
+    const now = this.local(event);
+    const before = this.pointers.get(event.pointerId);
+    if (!before) return this.hover(this.pick(now.x, now.y));
+    if (this.flight) return;
+    const [dx, dy] = [now.x - before.x, now.y - before.y];
+    const other = [...this.pointers].find(([id]) => id !== event.pointerId)?.[1];
+    this.pointers.set(event.pointerId, now);
+    if (other) {
+      const was = Math.hypot(before.x - other.x, before.y - other.y);
+      const is = Math.hypot(now.x - other.x, now.y - other.y);
+      this.pan(dx / 2, dy / 2);
+      if (was > 0 && is > 0) {
+        this.zooming.pinch(Math.log(is / was), this.pinchBegins);
+        this.pinchBegins = false;
+        this.zoomBy(was / is);
+      }
+    } else if (this.options.top || event.buttons & 6 || event.shiftKey) this.pan(dx, dy);
+    else this.rotate(dx, dy);
+    this.draw();
+  };
+
+  private pointerUp = (event: PointerEvent) => {
+    this.pointers.delete(event.pointerId);
+  };
+
+  private pointerLeave = () => this.hover(undefined);
+
+  private hover(item: Drawn | undefined) {
+    this.canvas.style.cursor = item ? 'pointer' : 'grab';
+    if (item?.thing?.id === this.hovered && item?.room === this.hoveredRoom) return;
+    this.hovered = item?.thing?.id;
+    this.hoveredRoom = item?.room;
+    this.draw();
+  }
+
+  private wheel = (event: WheelEvent) => {
+    event.preventDefault();
+    if (this.flight) return;
+    this.zooming.wheel(event);
+  };
+
+  private keyDown = (event: KeyboardEvent) => {
+    const key = mapKey(event);
+    if (!key) return;
+    event.preventDefault();
+    if (this.flight) return;
+    if ('zoom' in key) return this.zooming.key(key.zoom, event.repeat);
+    this.zooming.stop();
+    this.zooming.release();
+    const [dx, dy] = key.move;
+    if (this.options.top) this.pan(-dx * KEY_PAN, -dy * KEY_PAN);
+    else this.rotate(dx * KEY_TURN, dy * KEY_TURN);
+    this.draw();
+  };
+
+  private pick(x: number, y: number): Drawn | undefined {
+    let best: Drawn | undefined;
+    let least = Infinity;
+    for (const item of this.drawn) {
+      const gap = Math.hypot(item.x - x, item.y - y);
+      if (gap > item.size) continue;
+      // 淡显的让着别的
+      const score = gap + (item.thing && FAINT[item.thing.kind] ? PICK_RADIUS : 0);
+      if (score < least) {
+        least = score;
+        best = item;
+      }
+    }
+    return best;
+  }
+
+  // ---------- 绘制 ----------
+
+  private resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const before = this.view;
+    this.view = {
+      width: Math.max(1, this.container.clientWidth),
+      height: Math.max(1, this.container.clientHeight),
+    };
+    this.canvas.width = Math.round(this.view.width * ratio);
+    this.canvas.height = Math.round(this.view.height * ratio);
+    this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (this.rooms.length) {
+      // 画面大小变了，原来放得下的还放得下
+      const { distance } = this.home;
+      const next = this.settle(this.angle);
+      this.camera =
+        before.width <= 1
+          ? next
+          : { ...this.camera, distance: (this.camera.distance * next.distance) / distance };
+    }
+    this.draw();
+  }
+
+  /** 申请画一帧 */
+  private draw() {
+    if (this.frame || this.disposed) return;
+    this.frame = requestAnimationFrame(() => {
+      this.frame = 0;
+      this.stepFlight();
+      this.zooming.step();
+      this.zooming.check();
+      this.paint();
+    });
+  }
+
+  private paint() {
+    const c = this.context;
+    c.fillStyle = BACKGROUND;
+    c.fillRect(0, 0, this.view.width, this.view.height);
+    this.drawn = [];
+    if (!this.rooms.length) return;
+    if (this.index === undefined) this.paintAll();
+    else this.paintRoom(this.rooms[this.index]!);
+  }
+
+  private get near(): number {
+    return this.camera.distance * 0.02;
+  }
+
+  /** 一点画在哪里；在镜头后面时没有 */
+  private spot(at: Vec3): { x: number; y: number; k: number } | undefined {
+    const p = toCamera(this.camera)(at);
+    if (p[2] < this.near) return undefined;
+    const [x, y] = toScreen(p, this.view);
+    return { x, y, k: focalLength(this.view) / p[2] };
+  }
+
+  private line(a: Vec3, b: Vec3, color: string, width: number, dash: number[] = []) {
+    const project = toCamera(this.camera);
+    const cut = clipNear(project(a), project(b), this.near);
+    if (!cut) return;
+    const c = this.context;
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.setLineDash(dash);
+    c.beginPath();
+    c.moveTo(...toScreen(cut[0], this.view));
+    c.lineTo(...toScreen(cut[1], this.view));
+    c.stroke();
+    c.setLineDash([]);
+  }
+
+  /** 平放在 `center` 那个高度的圆；返回画面上最低的地方 */
+  private circle(center: Vec3, radius: number, color: string, width: number, fill?: string) {
+    const project = toCamera(this.camera);
+    const c = this.context;
+    const points = Array.from({ length: CIRCLE + 1 }, (_, i) => {
+      const angle = (i / CIRCLE) * Math.PI * 2;
+      return project(add(center, [Math.cos(angle) * radius, 0, Math.sin(angle) * radius]));
+    });
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.beginPath();
+    let last: Spot | undefined;
+    let low = -Infinity;
+    for (let i = 1; i < points.length; i++) {
+      const cut = clipNear(points[i - 1]!, points[i]!, this.near);
+      if (!cut) {
+        last = undefined;
+        continue;
+      }
+      const [from, to] = [toScreen(cut[0], this.view), toScreen(cut[1], this.view)];
+      if (!last || last[0] !== from[0] || last[1] !== from[1]) c.moveTo(...from);
+      c.lineTo(...to);
+      last = to;
+      low = Math.max(low, to[1]);
+    }
+    if (fill && points.every((point) => point[2] >= this.near)) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    c.stroke();
+    return low;
+  }
+
+  private text(
+    value: string,
+    x: number,
+    y: number,
+    color: string,
+    align: CanvasTextAlign = 'left',
+    style = '11px',
+  ) {
+    const c = this.context;
+    c.font = canvasFont(style);
+    c.textAlign = align;
+    c.textBaseline = 'middle';
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+    c.strokeText(value, x, y);
+    c.fillStyle = color;
+    c.fillText(value, x, y);
+  }
+
+  private paintAll() {
+    const { rooms, places, frames } = this;
+    // 门连线：从门在圈里的位置到下一间的中心
+    for (const room of rooms) {
+      for (const gate of room.gates) {
+        if (gate.to === undefined) continue;
+        const from = intoRing(places[room.index]!, frames[room.index]!, gate.at);
+        const to = places[gate.to]!;
+        const way = subtract(to, from);
+        const long = Math.hypot(...way) || 1;
+        const edge = add(from, scale(way, Math.max(0, (long - RING) / long)));
+        const active = this.hoveredRoom === room.index || this.hoveredRoom === gate.to;
+        const color = active ? '#8be4ff' : 'rgba(79, 209, 255, 0.65)';
+        this.line(from, edge, color, active ? 2 : 1.4, gate.sure ? [] : [5, 4]);
+        this.arrow(from, edge, color);
+      }
+    }
+    const depth = depthIn(this.camera);
+    const order = rooms.map((_, i) => i).sort((a, b) => depth(places[b]!) - depth(places[a]!));
+    const lows = new Map(
+      order.map((index) => [index, this.paintNode(rooms[index]!, places[index]!, frames[index]!)]),
+    );
+    const taken: Box[] = [];
+    const written: { room: Room; x: number; y: number; active: boolean }[] = [];
+    // 近的后画、盖在上面，字也先写近的；名称都写，下面一行有空才写
+    for (const index of order.reverse()) {
+      const spot = this.spot(places[index]!);
+      if (!spot) continue;
+      const { x, y, k } = spot;
+      const active = index === this.hoveredRoom;
+      const under = lows.get(index)! + 11;
+      const color = active ? '#ffffff' : '#d5deeb';
+      this.label(this.texts.room(index), x, under, color, '600 12px', taken, true);
+      written.push({ room: rooms[index]!, x, y: under + 15, active });
+      this.drawn.push({ x, y, size: RING * k, order: depth(places[index]!), room: index });
+    }
+    for (const { room, x, y, active } of written) {
+      const about = this.texts.about(room);
+      if (about) this.label(about, x, y, '#8d9ab0', '11px', taken, active);
+    }
+  }
+
+  /** 居中写一行；和已经写的字叠在一起时不写，除非一定要写 */
+  private label(
+    text: string,
+    x: number,
+    y: number,
+    color: string,
+    style: string,
+    taken: Box[],
+    force: boolean,
+  ) {
+    this.context.font = canvasFont(style);
+    const half = this.context.measureText(text).width / 2;
+    const box: Box = [x - half, y - 7, x + half, y + 7];
+    if (!force && taken.some((other) => crosses(box, other))) return;
+    taken.push(box);
+    this.text(text, x, y, color, 'center', style);
+  }
+
+  private arrow(from: Vec3, to: Vec3, color: string) {
+    const [a, b] = [this.spot(from), this.spot(to)];
+    if (!a || !b) return;
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    if (long < 14) return;
+    const [ux, uy] = [(b.x - a.x) / long, (b.y - a.y) / long];
+    const c = this.context;
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(b.x, b.y);
+    c.lineTo(b.x - ux * 9 - uy * 4, b.y - uy * 9 + ux * 4);
+    c.lineTo(b.x - ux * 9 + uy * 4, b.y - uy * 9 - ux * 4);
+    c.fill();
+  }
+
+  /** 返回圈在画面上最低的地方 */
+  private paintNode(room: Room, place: Vec3, frame: Frame): number {
+    const { hidden } = this.options;
+    const active = room.index === this.hoveredRoom;
+    const low = this.circle(
+      place,
+      RING,
+      active ? '#8fb4d9' : '#3a4a63',
+      active ? 2 : 1.2,
+      'rgba(27, 37, 53, 0.55)',
+    );
+    const c = this.context;
+    for (const thing of thingsIn(room)) {
+      if (!DOTS.has(thing.kind) || hidden.has(thing.kind)) continue;
+      const at = intoRing(place, frame, thing.at);
+      if (Math.hypot(at[0] - place[0], at[2] - place[2]) > RING) continue;
+      const spot = this.spot(at);
+      if (!spot) continue;
+      c.fillStyle = KIND_LOOK[thing.kind].color;
+      c.globalAlpha = thing.kind === 'ore' ? 0.5 : 0.9;
+      c.beginPath();
+      const size = Math.min(thing.kind === 'gate' ? 4 : 2.6, Math.max(1.2, spot.k * 1200));
+      c.arc(spot.x, spot.y, size, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    const landing = room.landing && this.spot(intoRing(place, frame, room.landing.at));
+    if (landing) this.star(landing.x, landing.y, Math.min(5, Math.max(2.5, landing.k * 1800)));
+    return low;
+  }
+
+  private star(x: number, y: number, r: number) {
+    const c = this.context;
+    c.fillStyle = LANDING_COLOR;
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const [angle, long] = [(i * Math.PI) / 4, i % 2 ? r * 0.38 : r];
+      c.lineTo(x + Math.sin(angle) * long, y - Math.cos(angle) * long);
+    }
+    c.fill();
+  }
+
+  private paintRoom(room: Room) {
+    const { hidden, rings } = this.options;
+    const c = this.context;
+    const ground = room.landing?.at;
+    if (ground && rings) {
+      for (const radius of rangeRings(this.frames[room.index]!, ground)) {
+        this.circle(ground, radius, 'rgba(98, 224, 138, 0.2)', 1);
+        const spot = this.spot(add(ground, [0, 0, -radius]));
+        if (spot) this.text(this.texts.away(radius), spot.x, spot.y, '#5f9d77', 'center', '10px');
+      }
+    }
+    if (ground) {
+      this.circle(ground, LANDING_RADIUS, LANDING_COLOR, 1.4, 'rgba(98, 224, 138, 0.12)');
+    }
+
+    const depth = depthIn(this.camera);
+    const crowd = new Set<string>();
+    for (const thing of thingsIn(room)) {
+      if (hidden.has(thing.kind)) continue;
+      const spot = this.spot(thing.at);
+      if (!spot) continue;
+      const { x, y } = spot;
+      if (x < -20 || y < -20 || x > this.view.width + 20 || y > this.view.height + 20) continue;
+      const marked = this.picked.has(thing.id) || thing.id === this.hovered;
+      if (FAINT[thing.kind] && !marked) {
+        const cell = `${thing.kind} ${Math.round(x / CROWDED)} ${Math.round(y / CROWDED)}`;
+        if (crowd.has(cell)) continue;
+        crowd.add(cell);
+      }
+      const size =
+        thing.kind === 'spawn' ? Math.max(PICK_RADIUS, SPAWN_RADIUS * spot.k) : PICK_RADIUS;
+      this.drawn.push({ x, y, size, order: depth(thing.at), thing });
+    }
+    this.drawn.sort((a, b) => b.order - a.order);
+    if (ground) this.paintStems(ground);
+    for (const { thing, x, y, size } of this.drawn) this.paintThing(thing!, x, y, size);
+    const spot = ground && this.spot(ground);
+    if (spot) this.star(spot.x, spot.y, 8);
+    this.paintMeasure(ground);
+    this.paintLabels(room, spot);
+    c.globalAlpha = 1;
+  }
+
+  /** 从要紧的东西垂到落点那个高度，看得出高低 */
+  private paintStems([, height]: Vec3) {
+    if (this.options.top) return;
+    for (const { thing } of this.drawn) {
+      const { at, kind, id } = thing!;
+      if (FAINT[kind] || kind === 'ore' || Math.abs(at[1] - height) < LEVEL) continue;
+      const foot: Vec3 = [at[0], height, at[2]];
+      const strong = this.picked.has(id) || id === this.hovered;
+      this.line(at, foot, strong ? 'rgba(200, 215, 235, 0.7)' : 'rgba(140, 160, 190, 0.25)', 1);
+    }
+  }
+
+  private paintThing(thing: Thing, x: number, y: number, size: number) {
+    const c = this.context;
+    const { kind, id } = thing;
+    const chosen = this.picked.has(id);
+    const marked = chosen || id === this.hovered;
+    c.globalAlpha = marked ? 1 : (FAINT[kind] ?? 1);
+    const { color } = KIND_LOOK[kind];
+    if (kind === 'spawn') {
+      c.fillStyle = marked ? 'rgba(255, 90, 79, 0.3)' : 'rgba(255, 90, 79, 0.13)';
+      c.strokeStyle = color;
+      c.lineWidth = marked ? 2 : 1;
+      c.beginPath();
+      c.arc(x, y, size, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    }
+    const icon = this.icons.get(kind);
+    if (icon) c.drawImage(icon, Math.round(x - 8), Math.round(y - 8), 16, 16);
+    else {
+      c.fillStyle = color;
+      c.fillRect(x - 3, y - 3, 6, 6);
+    }
+    c.globalAlpha = 1;
+    if (marked && kind !== 'spawn') {
+      c.strokeStyle = chosen ? '#ffffff' : '#8fb4d9';
+      c.lineWidth = chosen ? 1.5 : 1;
+      c.beginPath();
+      c.arc(x, y, 12, 0, Math.PI * 2);
+      c.stroke();
+    }
+  }
+
+  /** 选中一样东西时，从落点拉一条线写距离 */
+  private paintMeasure(ground: Vec3 | undefined) {
+    if (!ground || this.picked.size !== 1) return;
+    const thing = this.drawn.find((item) => this.picked.has(item.thing!.id))?.thing;
+    if (!thing) return;
+    this.line(ground, thing.at, 'rgba(53, 224, 255, 0.75)', 1.2, [5, 5]);
+    const [a, b] = [this.spot(ground), this.spot(thing.at)];
+    if (!a || !b || thing.away === undefined || Math.hypot(a.x - b.x, a.y - b.y) < 40) return;
+    const text = this.texts.away(thing.away);
+    this.text(text, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8, '#35e0ff', 'center', '600 12px');
+  }
+
+  private paintLabels({ landing }: Room, spot: Point | undefined) {
+    const taken: Box[] = [];
+    const c = this.context;
+    const write = (value: string, x: number, y: number, color: string, force: boolean) => {
+      c.font = canvasFont('11px');
+      const wide = c.measureText(value).width;
+      for (const left of [x + 13, x - 13 - wide]) {
+        const box: Box = [left, y - 7, left + wide, y + 7];
+        const free = !taken.some((other) => crosses(box, other));
+        if (!force && (!free || left < 0 || left + wide > this.view.width)) continue;
+        taken.push(box);
+        this.text(value, left, y, color);
+        return;
+      }
+    };
+    const rank = ({ thing }: Drawn) =>
+      this.picked.has(thing!.id) || thing!.id === this.hovered ? 0 : thing!.kind === 'gate' ? 1 : 2;
+    // 选中的先写，再写落点，其余的有空才写
+    let waiting = !!spot && !!landing;
+    const writeLanding = () => {
+      if (waiting) write(this.texts.landing, spot!.x, spot!.y, LANDING_COLOR, false);
+      waiting = false;
+    };
+    for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.order - b.order)) {
+      if (rank(item)) writeLanding();
+      const thing = item.thing!;
+      const active = rank(item) === 0 && this.picked.size < 6;
+      const text =
+        thing.kind === 'gate'
+          ? this.texts.gate(thing as Gate)
+          : active
+            ? this.texts.thing(thing)
+            : thing.kind === 'spawn'
+              ? String(thing.number)
+              : undefined;
+      if (!text) continue;
+      const color = active ? '#ffffff' : KIND_LOOK[thing.kind].color;
+      write(text, item.x, item.y, color, active);
+    }
+    writeLanding();
+  }
+
+  dispose() {
+    this.disposed = true;
+    cancelAnimationFrame(this.frame);
+    this.observer.disconnect();
+    this.detach();
+    this.zooming.dispose();
+    this.container.removeEventListener('keydown', this.keyDown);
+    this.canvas.remove();
+  }
+}

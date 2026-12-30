@@ -104,6 +104,10 @@
         "title": "Agents",
         "desc": "Find agents by level, corporation, location and jumps, and follow epic arcs step by step."
       },
+      "dungeon": {
+        "title": "Site maps",
+        "desc": "Look up combat sites and missions by name, faction and difficulty, and see their rooms in 3D: gates, sentries, containers and spawn points."
+      },
       "wormhole": {
         "title": "Wormholes",
         "desc": "Look up systems by class, statics and effect, plus every hole type."

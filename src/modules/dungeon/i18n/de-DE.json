@@ -1,0 +1,111 @@
+{
+  "dungeon": {
+    "title": "Karten der Einsatzorte",
+    "tab": {
+      "sites": "Einsatzorte",
+      "missions": "Missionen"
+    },
+    "failed": "Daten konnten nicht geladen werden",
+    "retry": "Erneut versuchen",
+    "loading": "Räume werden geladen…",
+    "noRooms": "Für diesen Ort gibt es noch keine Raumdaten",
+    "noKind": "Nicht angegeben",
+    "unknown": "Unbekannt",
+    "source": "Orte, Missionen und Belohnungen stammen aus der SDE, Räume und Objekte aus dem Spielclient. Wellen und Schiffe der NPCs stehen in keiner der beiden Quellen.",
+    "fine": "Raumdaten aus dem Spielclient {client}. Kreise der Spawnpunkte sind nur schematisch.",
+    "filter": {
+      "search": "Name, auch auf Englisch",
+      "kind": "Art",
+      "faction": "Fraktion",
+      "level": "Schwierigkeit",
+      "reset": "Filter löschen"
+    },
+    "total": {
+      "sites": "{count} Orte",
+      "missions": "{count} Missionen"
+    },
+    "column": {
+      "name": "Ort",
+      "mission": "Mission",
+      "missionLevel": "Stufe",
+      "rooms": "Räume",
+      "sentries": "Geschütze",
+      "boxes": "Behälter",
+      "spawns": "Spawnpunkte",
+      "item": "Abzuliefern",
+      "reward": "Belohnung",
+      "bonus": "Zeitbonus"
+    },
+    "minutes": "innerhalb von {minutes} Min.",
+    "noReward": "Hängt vom Agenten ab",
+    "level": "Schwierigkeit {level}",
+    "tier": "Stufe {level}",
+    "rooms": "Räume: {count}",
+    "versions": "Andere Versionen gleichen Namens",
+    "kind": {
+      "gate": "Beschleunigungstor",
+      "spawn": "Spawnpunkt",
+      "sentry": "Geschütz",
+      "box": "Behälter",
+      "boss": "Overseer-Struktur",
+      "ore": "Erz und Eis",
+      "structure": "Andere Bauten",
+      "cloud": "Wolke"
+    },
+    "room": {
+      "name": "Raum {number}",
+      "all": "Übersicht",
+      "switch": "Raum wechseln",
+      "empty": "Nichts Besonderes"
+    },
+    "gate": {
+      "to": "Weiter zu {room}",
+      "guess": "(vermutet)",
+      "unknown": "Ziel unbekannt",
+      "anyShip": "Der Client nennt keine Einschränkung für Schiffe.",
+      "ships": "Zugelassene Schiffsarten: {count}",
+      "except": "Außer: {names}",
+      "shipsFailed": "Die zugelassenen Schiffe konnten nicht geladen werden."
+    },
+    "landing": {
+      "name": "Ankunft",
+      "sure": "Man kommt innerhalb von 2,5 km um den grünen Stern an.",
+      "guess": "Ankunft vermutet: Entfernungen können abweichen.",
+      "none": "Der Client nennt keinen Ankunftspunkt, daher fehlen Entfernungen."
+    },
+    "spawn": {
+      "name": "Spawnpunkt {number}",
+      "unknown": "Welle und Schiffe unbekannt.",
+      "circle": "Der Kreis (2,5 km) ist nur schematisch.",
+      "note": "Spawnpunkte sind aus Auslösern im Client abgeleitet."
+    },
+    "item": {
+      "likely": "Wahrscheinlich hier drin.",
+      "candidates": "Mehrere Behälter kommen infrage.",
+      "drop": "Kein Behälter gefunden; vermutlich Beute aus dem zerstörten Ziel.",
+      "show": "{room} · {count} zeigen"
+    },
+    "away": "{distance} vom Ankunftspunkt",
+    "deselect": "Auswahl aufheben",
+    "back": "Weiter herauszoomen zur Übersicht",
+    "panel": {
+      "room": "Räume",
+      "info": "Infos"
+    },
+    "options": {
+      "title": "Anzeige",
+      "kinds": "Objekte",
+      "rings": "Entfernungsringe"
+    },
+    "view": {
+      "label": "Ansicht",
+      "top": "Von oben",
+      "reset": "Ansicht zurücksetzen"
+    },
+    "sources": {
+      "title": "Quellen",
+      "client": "Räume, Objekte und Schiffsbeschränkungen: Spielclient {client}. Namen und Belohnungen: SDE. © CCP hf.",
+      "guess": "Abgeleitet, nicht im Client angegeben: die Spawnpunkte, die Ankunft hinter Toren und jedes Torziel mit dem Zusatz „vermutet“."
+    }
+  }
+}

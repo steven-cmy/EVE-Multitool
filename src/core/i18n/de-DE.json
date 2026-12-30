@@ -104,6 +104,10 @@
         "title": "Agenten",
         "desc": "Agenten nach Stufe, Corporation, Ort und Sprüngen finden und Epic Arcs Schritt für Schritt ansehen."
       },
+      "dungeon": {
+        "title": "Karten der Einsatzorte",
+        "desc": "Kampforte und Missionen nach Name, Fraktion und Schwierigkeit suchen und die Räume in 3D ansehen: Tore, Geschütze, Behälter und Spawnpunkte."
+      },
       "wormhole": {
         "title": "Wurmlöcher",
         "desc": "Systeme nach Klasse, Statics und Effekt, dazu alle Wurmlochtypen."
