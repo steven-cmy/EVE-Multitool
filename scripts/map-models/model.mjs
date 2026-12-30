@@ -5,9 +5,11 @@ import { joinFile } from './container.mjs';
 import { packMesh } from './packed.mjs';
 
 /** 三角形超过这么多的，换低一级 */
-const MOST_TRIANGLES = 135_000;
+const MOST_TRIANGLES = 170_000;
 /** 中等精细的：在这么多像素以内看不出和最高一级的区别 */
 const MID_LOD = 160;
+/** 比这还粗的不用：是给屏幕上十来个像素时看的，放大了墙面有洞 */
+const LEAST_LOD = 80;
 /** 岩石最大只有几十像素 */
 const ROCK_LOD = 80;
 /** 一根骨骼最多留几格动画 */
@@ -17,10 +19,21 @@ const FRAME = 10;
 
 /** 精细的和中等的各用第几级 */
 export function pickLevels(levels) {
-  const fits = levels.findIndex(({ triangles }) => triangles <= MOST_TRIANGLES);
-  const high = fits < 0 ? levels.length - 1 : fits;
-  const mid = levels.findIndex(({ lod }) => lod <= MID_LOD);
-  return { high, mid: Math.max(high, mid) };
+  // 只有一份低精度的文件时，再粗也只能用它
+  const usable = levels.findLastIndex(({ lod }) => lod >= LEAST_LOD);
+  const last = usable < 0 ? levels.length - 1 : usable;
+  const first = (fits) => {
+    const found = levels.findIndex(fits);
+    return found < 0 ? last : Math.min(found, last);
+  };
+  const high = first(({ triangles }) => triangles <= MOST_TRIANGLES);
+  return {
+    high,
+    mid: Math.max(
+      high,
+      first(({ lod }) => lod <= MID_LOD),
+    ),
+  };
 }
 
 export function pickRock(levels) {

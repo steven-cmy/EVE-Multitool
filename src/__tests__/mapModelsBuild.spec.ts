@@ -161,16 +161,16 @@ it('客户端更新后只重做改过的；脚本改过就全部重做', async (
 
 it('太大的换低精度的，还太大就不打包，也不算失败', async () => {
   delete files['res:/planet.black'];
-  files['res:/gate.gr2']!.packed = 13_000_000;
+  files['res:/gate.gr2']!.packed = 51_000_000;
   files['res:/gate_lowdetail.gr2'] = { file: 'gate/low', packed: 9 };
-  files['res:/own.gr2']!.packed = 13_000_000;
-  // 跨学科研究协会的空间站：低精度的也有 36 MB
+  files['res:/own.gr2']!.packed = 51_000_000;
+  // 跨学科研究协会的空间站：低精度的那份只有最粗的一级，不能用
   files['res:/usual.gr2']!.packed = 44_000_000;
   files['res:/usual_lowdetail.gr2'] = { file: 'usual/low', packed: 36_400_000 };
   await run();
   const { hulls, looks } = await index();
   expect(hulls.gate!.source).toBe('gate/low');
-  expect(hulls.usual!.source).toBe('usual/low');
+  expect(hulls.usual!.source).toBe('usual/1');
   expect(hulls.own).toBeUndefined();
   expect(looks[201]).toBeUndefined();
   expect(await run()).toBe('unchanged');

@@ -24,3 +24,7 @@ export function oreRows(
 /** 空间站的外观：文件的路径和结构说明的哈希 */
 export const STATIONS: { path: string; layout: string };
 export function parseStationLooks(data: Buffer, layout?: string): Map<number, number>;
+export function parseFacings(
+  data: Buffer,
+  layout?: string,
+): Map<number, [yaw: number, pitch: number, roll: number]>;

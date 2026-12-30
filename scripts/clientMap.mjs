@@ -205,6 +205,7 @@ const STATION = [
   58,
   { rotation: 1, graphicID: 0, stationName: 0, ignoredByCorporationDefenseDjinn: 2 },
 ];
+const GATE = [32, { rotation: 1, ignoredByCorporationDefenseDjinn: 2, allowedShipsTypeListID: 4 }];
 
 /** 一个字段从哪里开始；这一条没有写就是 undefined */
 function fieldAt(data, at, [fixed, fields], name) {
@@ -216,24 +217,47 @@ function fieldAt(data, at, [fixed, fields], name) {
   return table + present.length * 4 + data.readUInt32LE(table + index * 4);
 }
 
+/** 恒星、行星、卫星旁边的空间站：[ID, 从哪里开始] */
+function* stationsOf(data, system) {
+  function* around(at, kind) {
+    const list = at !== undefined && fieldAt(data, at, kind, 'npcStations');
+    if (list) yield* dictEntries(data, list, 12);
+  }
+  yield* around(fieldAt(data, system, SYSTEM, 'star'), STAR);
+  for (const [, planet] of dictEntries(data, fieldAt(data, system, SYSTEM, 'planets'), 12)) {
+    yield* around(planet, PLANET);
+    const moons = fieldAt(data, planet, PLANET, 'moons');
+    if (!moons) continue;
+    for (const [, moon] of dictEntries(data, moons, 12)) yield* around(moon, MOON);
+  }
+}
+
 /** 空间站 ID → graphicID：同一种空间站，各家公司的配色不同 */
 export function parseStationLooks(data, layout = STATIONS.layout) {
   const out = new Map();
-  const stations = (at, kind) => {
-    const list = at !== undefined && fieldAt(data, at, kind, 'npcStations');
-    if (!list) return;
-    for (const [id, spot] of dictEntries(data, list, 12)) {
+  for (const [, system] of dictEntries(data, dataStart(data, layout), 12)) {
+    for (const [id, spot] of stationsOf(data, system)) {
       out.set(id, data.readUInt32LE(fieldAt(data, spot, STATION, 'graphicID')));
     }
+  }
+  return out;
+}
+
+/** 单独写了朝向的空间站和星门：ID → [偏航, 俯仰, 滚转]，单位度。多数没有写 */
+export function parseFacings(data, layout = STATIONS.layout) {
+  const out = new Map();
+  const add = (kind, [id, spot]) => {
+    const at = fieldAt(data, spot, kind, 'rotation');
+    if (at !== undefined)
+      out.set(
+        id,
+        [0, 8, 16].map((k) => data.readDoubleLE(at + k)),
+      );
   };
   for (const [, system] of dictEntries(data, dataStart(data, layout), 12)) {
-    stations(fieldAt(data, system, SYSTEM, 'star'), STAR);
-    for (const [, planet] of dictEntries(data, fieldAt(data, system, SYSTEM, 'planets'), 12)) {
-      stations(planet, PLANET);
-      const moons = fieldAt(data, planet, PLANET, 'moons');
-      if (!moons) continue;
-      for (const [, moon] of dictEntries(data, moons, 12)) stations(moon, MOON);
-    }
+    for (const station of stationsOf(data, system)) add(STATION, station);
+    const gates = dictEntries(data, fieldAt(data, system, SYSTEM, 'stargates'), 12);
+    for (const gate of gates) add(GATE, gate);
   }
   return out;
 }
