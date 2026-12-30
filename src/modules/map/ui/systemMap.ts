@@ -11,10 +11,12 @@ import {
   cameraAxes,
   clipNear,
   compassTurn,
+  depthIn,
   distance,
   dot,
   focalLength,
   length,
+  lensOf,
   mayCross,
   orbitPath,
   scale,
@@ -37,18 +39,31 @@ import { beltRocks } from '../domain/beltRocks';
 import type { GateBoards } from '../domain/gateBoards';
 import { preloadOrder } from '../domain/preloadOrder';
 import { PRESETS, SlowWatch } from '../domain/quality';
+import { FLAT_SCALE, placeSky, type SkyStar, type SkyView } from '../domain/sky';
 import { sunShare } from '../domain/sunlight';
 import { BODY_ICONS } from './bodyIcons';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { exitPoint, gateTurn, nearestLine, type Box, type Spot } from '../domain/gateLines';
+import {
+  journeyPose,
+  LAND_FROM,
+  landed,
+  PAN_DONE,
+  planJourney,
+  swing,
+  type JourneyPath,
+  type JourneyPose,
+} from '../domain/journey';
 import { NO_GATES, type CampLook, type GateLine, type GateView } from './gateView';
 import { brightOf, dimmed, lineLook, PLAIN_LINE } from './lineLook';
 import { canvasFont, whenMapFontsReady } from './mapFont';
 import { MapZoom } from './mapZoom';
 import { preloadAllowed } from './preloadAllowed';
 import { pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
+import { SkyLayer } from './skyLayer';
 import { drawFlare, FLARE_EDGE, flareLevel, openShare } from './starFlare';
+import { METERS_PER_LIGHT_YEAR } from '@/core/sde/distance';
 
 /** 图上叠在一起的几个实体；坐标相对画布左上角 */
 export interface Stack {
@@ -71,9 +86,9 @@ export interface SystemMapEvents {
    * `now`：视角变了，马上收起
    */
   onStack?: (stack: Stack | undefined, now?: boolean) => void;
-  /** 点了连线：它通往的星系。触屏是点它的名称 */
+  /** 点了连线或背景里的星系：要去的星系。触屏是点它的名称，背景里的再点一次圆点也行 */
   onLink?: (system: number, keys: ClickKeys) => void;
-  /** 右键单击连线，或长按它的名称 */
+  /** 右键单击连线或背景里的星系，或长按它的名称 */
   onLinkMenu?: (system: number, page: { x: number; y: number }) => void;
   /** 画布上有按下动作 */
   onPress?: () => void;
@@ -87,7 +102,29 @@ export interface SystemMapEvents {
   onSlow?: () => void;
 }
 
-type Angle = Pick<Camera, 'yaw' | 'pitch'>;
+type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
+
+/** 移到另一个星系：起点、途中和终点 */
+interface Journey {
+  path: JourneyPath;
+  to: SkyStar;
+  from: SkyStar;
+  start: number;
+  last: number;
+  /** 出发时的焦点离恒星多远；换成目标的实体以后不再用 */
+  rest: Vec3;
+  pose: JourneyPose;
+  /** 目标的数据到了 */
+  ready: boolean;
+  /** 换成目标的实体 */
+  swap: () => void;
+  landing?: { start: number; distance: number };
+  /** 途中换了 2D、3D：转到新的角度 */
+  turn?: { from: Angle; to: Angle; start: number };
+  /** 停在这一刻不再走 */
+  halted?: boolean;
+  done: () => void;
+}
 
 interface Drawn {
   body: SystemBody;
@@ -95,7 +132,10 @@ interface Drawn {
   y: number;
   /** 图标或球体的半径（像素） */
   size: number;
+  /** 换算大小用的深度：1 米对应 focal / depth 个像素 */
   depth: number;
+  /** 离镜头多深，决定谁盖住谁 */
+  order: number;
   /** 叠在这一处的全部实体，第一个是自己 */
   members: SystemBody[];
   /** 其中排在最后的几颗卫星不画图标 */
@@ -135,7 +175,8 @@ const BELT_FROM = 40;
 const CLOSE = 5;
 /** 拉到最近是半径的几倍，再近会钻进模型里 */
 const CLOSEST = 1.2;
-const DEFAULT_PITCH = 0.75;
+/** 刚打开时的仰角：再高就越过了别的星系，背景里几乎没有 */
+const DEFAULT_PITCH = 0.4;
 const FLY_MS = 450;
 /** 过渡开始时整个星系缩成星图上圆的大小（半径，像素），画在比它大一点的圆里 */
 const SEED = 12;
@@ -148,6 +189,10 @@ const OVERSHOOT = 20;
 const CAMP = { long: 60, mark: 22, inset: 40, size: 7 };
 const LIGHT_WIDTH = 3;
 const FADE_MS = 200;
+/** 换星系时，整个星系在画面上小于这么多像素就看不见了 */
+const GONE = 8;
+/** 指着的、换星系时亮着的背景星系多大 */
+const POINTED = 3.5;
 /** 触屏上连线名称的点按范围至少多高 */
 const TAP_HEIGHT = 36;
 
@@ -189,6 +234,17 @@ const along = (a: Spot, b: Spot, pixels: number): Spot => {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 };
 
+/** 同一座星门出去的同一条线；另一个星系里通往同一处的不算 */
+const lineOf = ({ gate, key }: GateLine) => `${gate ?? 0} ${key}`;
+/** 和 `to` 差不到半圈的同一个方位，好从近的那一边转过去 */
+const nearTurn = (yaw: number, to: number) =>
+  to + Math.atan2(Math.sin(yaw - to), Math.cos(yaw - to));
+const mixAngle = (from: Angle, to: Angle, k: number): Angle => ({
+  yaw: from.yaw + (to.yaw - from.yaw) * k,
+  pitch: from.pitch + (to.pitch - from.pitch) * k,
+  flat: (from.flat ?? 0) + ((to.flat ?? 0) - (from.flat ?? 0)) * k,
+});
+
 /** 还不知道是哪种恒星 */
 const UNKNOWN_STAR: Drawn = {
   body: { id: 0, kind: 'star', name: '', typeID: 0, typeName: '', position: [0, 0, 0] },
@@ -196,6 +252,7 @@ const UNKNOWN_STAR: Drawn = {
   y: 0,
   size: 0,
   depth: 1,
+  order: 1,
   members: [],
   folded: 0,
 };
@@ -204,8 +261,14 @@ export class SystemMap {
   private canvas = document.createElement('canvas');
   private context = this.canvas.getContext('2d')!;
   private icons = new Map<BodyKind, HTMLImageElement>();
-  private camera: Camera = { target: [0, 0, 0], yaw: 0, pitch: DEFAULT_PITCH, distance: 1e13 };
-  /** 2d：从正上方看，北朝上，不能旋转 */
+  private camera: Camera = {
+    target: [0, 0, 0],
+    yaw: 0,
+    pitch: DEFAULT_PITCH,
+    distance: 1e13,
+    flat: 0,
+  };
+  /** 2d：从正上方看，正交，北朝上，不能旋转 */
   private mode: MapMode = '3d';
   private view = { width: 1, height: 1 };
   private bodies: SystemBody[] = [];
@@ -239,8 +302,14 @@ export class SystemMap {
   private traced: Traced[] = [];
   /** 写出名称的连线：鼠标指着的，或手指点过的 */
   private tag?: { key: string; at: Spot; touch: boolean; box?: Box };
-  /** 换了 2D、3D，或刚过渡完：从什么时候起渐显 */
-  private linesFrom = 0;
+  /** 背景里的其他星系，和现在在哪个里面 */
+  private sky = new SkyLayer();
+  private here?: SkyStar;
+  /** 写出名称的背景星系：鼠标指着的，或手指点过的 */
+  private pointed?: { id: number; touch: boolean; box?: Box };
+  /** 刚换了 2D、3D：每条连线原来指向哪里，从什么时候开始转 */
+  private veer?: { from: ReadonlyMap<string, Vec3>; start: number };
+  /** 亮光从什么时候起渐显 */
   private lightFrom = 0;
   private lights: Light[] = [];
   /** 亮光单独一块画布，每帧只擦掉重画用过的那一块 */
@@ -265,6 +334,14 @@ export class SystemMap {
   private flight?: { from: Camera; to: Camera; start: number; ms?: number };
   /** 正在进出：e 从 0（星图）到 1（星系里面）；out 是出去时原来的相机 */
   private cross?: { e: number; angle: Angle; out?: Camera };
+  /** 正在移到另一个星系 */
+  private journey?: Journey;
+  /** 换星系时亮着的圆点：星系 → 多亮 */
+  private beacons = new Map<number, number>();
+  /** 换星系时实体、连线、文字画多浓 */
+  private show = { bodies: 1, lines: 1, texts: 1 };
+  /** 背景里的星系画不画；不画时换星系仍然要用到它们的位置 */
+  private skyShown = true;
   private paused = false;
   /** 实体还没到：先画出恒星 */
   private waiting = false;
@@ -364,6 +441,11 @@ export class SystemMap {
         if (line && this.touch) return this.setTag({ key: line.key, at: [x, y], touch: true });
         if (line) return this.events.onLink?.(line.system, keys);
         this.setTag(undefined);
+        const star = item ? undefined : this.starUnder(x, y);
+        // 手指没法悬停：第一下写出名称，再点同一颗才进去
+        if (star && this.touch && this.pointed?.id !== star.id) return this.point(star.id, true);
+        if (star) return this.events.onLink?.(star.id, keys);
+        this.point(undefined);
         if (!item) return this.events.onPick(undefined);
         // 手指没法悬停：点按展开，再点其中一行
         if (this.touch && item.members.length > 1) this.openStack(item);
@@ -378,7 +460,8 @@ export class SystemMap {
       menu: (x, y, page) => {
         const item = this.pick(x, y);
         const line = this.tappedName(x, y) ?? (item ? undefined : this.lineUnder(x, y));
-        if (line) this.events.onLinkMenu?.(line.system, page);
+        const system = line?.system ?? (item ? undefined : this.starUnder(x, y)?.id);
+        if (system) this.events.onLinkMenu?.(system, page);
         else this.events.onMenu(item?.body.id, page);
       },
     });
@@ -413,9 +496,27 @@ export class SystemMap {
   /** 星门连线和路线；`colored`：普通的连线用星图的颜色 */
   setGates(gates: GateView, colored: boolean) {
     const turned = gates.onward !== this.gates.onward;
+    // 换了 2D、3D：同一条线从原来的方向转到新的方向
+    const from = new Map(this.gates.lines.map((line) => [lineOf(line), this.farOf(line)]));
+    const moved = gates.lines.some((line) => {
+      const was = from.get(lineOf(line));
+      return was && distance(was, line.far) > 1 && distance(was, line.far) > length(was) * 1e-6;
+    });
+    const quiet = this.paused || this.journey || !this.drawn.length || this.motion?.matches;
+    if (quiet) this.veer = undefined;
+    else if (moved) this.veer = { from, start: performance.now() };
     this.gates = gates;
     if (turned) this.preloadLater();
     this.colored = colored;
+    this.requestDraw();
+  }
+
+  /** 背景里的星系；`here`：现在在哪个里面，它没有真实位置时背景是空的；`shown`：画不画 */
+  setSky(stars: readonly SkyStar[], here: number | undefined, shown = true) {
+    this.sky.setStars(stars);
+    this.skyShown = shown;
+    this.here = this.sky.star(here);
+    this.point(undefined);
     this.requestDraw();
   }
 
@@ -495,17 +596,15 @@ export class SystemMap {
   }
 
   private get level(): Angle {
-    return { yaw: 0, pitch: this.mode === '2d' ? Math.PI / 2 : DEFAULT_PITCH };
+    return this.mode === '2d'
+      ? { yaw: 0, pitch: Math.PI / 2, flat: 1 }
+      : { yaw: 0, pitch: DEFAULT_PITCH, flat: 0 };
   }
 
   /** 换 2D、3D：焦点和远近不变 */
   setMode(mode: MapMode) {
     if (mode === this.mode) return;
     this.mode = mode;
-    // 两种模式里连线的方向不同：转完再显示
-    if (!this.paused && this.drawn.length && !this.motion?.matches) {
-      this.linesFrom = performance.now() + FLY_MS;
-    }
     this.land();
     this.flyTo({ ...this.camera, ...this.level });
   }
@@ -520,19 +619,162 @@ export class SystemMap {
 
   /** 从哪个方向看；星图回来时用同一个方向 */
   get angle(): Angle {
-    const { yaw, pitch } = this.flight?.to ?? this.camera;
-    return { yaw, pitch };
+    const { yaw, pitch, flat } = this.flight?.to ?? this.camera;
+    return { yaw, pitch, flat };
   }
 
   /** 开始进去。`angle`：星图 3D 现在的方向 */
   enter(angle: Angle = this.level) {
-    this.beginCross({ e: 0, angle: this.mode === '2d' ? this.level : angle });
+    this.beginCross({ e: 0, angle: this.mode === '2d' ? this.level : { ...angle, flat: 0 } });
   }
 
   /** 开始出去 */
   exit() {
     this.land();
     this.beginCross({ e: 1, angle: this.angle, out: this.camera });
+  }
+
+  // ---------- 换星系 ----------
+
+  /**
+   * 从现在的画面移到另一个星系：拉远、平移、靠近。`ready` 是目标的数据；到了以后在看不见实体的时候
+   * 调用 `swap` 换上，没到就停在途中等。两头有一个没有真实位置时返回 undefined，什么都不做
+   */
+  travel(id: number, ready: Promise<void>, swap: () => void): Promise<void> | undefined {
+    const to = this.sky.star(id);
+    const from = this.here;
+    if (!to || !from || this.cross || this.paused || this.motion?.matches) return undefined;
+    this.closeStack();
+    const { pointed } = this;
+    this.land();
+    const before = this.journey;
+    before?.done();
+    if (!before) this.beacons.clear();
+    if (pointed) this.beacons.set(pointed.id, 1);
+    this.hovered = undefined;
+    const now = performance.now();
+    const pose = before?.pose ?? {
+      ...{ at: from.at, flat: from.flat, scale: FLAT_SCALE },
+      distance: this.camera.distance,
+    };
+    const { width, height } = this.view;
+    const path = planJourney(pose, to, {
+      focal: focalLength(this.view),
+      short: Math.min(width, height),
+      lightYear: METERS_PER_LIGHT_YEAR,
+    });
+    return new Promise((done) => {
+      const journey: Journey = {
+        ...{ path, to, from, start: now, last: now, pose, ready: false, swap, done },
+        rest: before ? before.rest : this.camera.target,
+        turn: before?.turn,
+      };
+      this.journey = journey;
+      void ready.then(() => {
+        journey.ready = true;
+        this.requestDraw();
+      });
+      this.requestDraw();
+    });
+  }
+
+  /** 停在换星系的这一刻，画面留着，好淡出 */
+  halt() {
+    if (this.journey) this.journey.halted = true;
+  }
+
+  private stepJourney() {
+    const { journey } = this;
+    if (!journey || journey.halted) return;
+    const now = performance.now();
+    const { path, to } = journey;
+    const t = (now - journey.start) / path.ms;
+    const hidden = this.reachOnScreen(journey.pose.distance) < GONE;
+    if (!journey.landing && journey.ready && t >= LAND_FROM && hidden) {
+      journey.swap();
+      // 换上以后才知道这个星系有多大
+      if (this.here?.id !== to.id) return this.endJourney();
+      journey.rest = [0, 0, 0];
+      this.locked = false;
+      journey.landing = { start: now, distance: this.openDistance() };
+    }
+    const { landing } = journey;
+    const near = landing && { t: (now - landing.start) / path.ms, distance: landing.distance };
+    journey.pose = journeyPose(path, t, near);
+    this.turnJourney(journey, now);
+    this.placeJourney(journey);
+    this.stepBeacons(journey, t, now);
+    if (near && landed(near.t)) return this.endJourney();
+    this.requestDraw();
+  }
+
+  private turnJourney(journey: Journey, now: number) {
+    const { turn } = journey;
+    if (!turn) return;
+    const t = Math.min(1, (now - turn.start) / FLY_MS);
+    this.camera = { ...this.camera, ...mixAngle(turn.from, turn.to, t * t * (3 - 2 * t)) };
+    if (t >= 1) journey.turn = undefined;
+  }
+
+  /** 焦点换算到现在画着的星系里：3D 里是真实的位置，2D 里让恒星正好在它的圆点上 */
+  private placeJourney({ pose, rest }: Journey) {
+    const here = this.here!;
+    this.camera = { ...this.camera, distance: pose.distance };
+    const flat = this.camera.flat ?? 0;
+    const real = scale(subtract(pose.at, here.at), METERS_PER_LIGHT_YEAR);
+    const drawn = this.planeOffset(
+      (pose.flat[0] - here.flat[0]) * pose.scale,
+      (here.flat[1] - pose.flat[1]) * pose.scale,
+    );
+    this.camera.target = add(rest, add(scale(real, 1 - flat), scale(drawn, flat)));
+    const reach = this.reachOnScreen(pose.distance);
+    const share = reach / this.reachOnScreen(this.openDistance());
+    const part = (value: number) => Math.min(1, Math.max(0, value));
+    this.show = {
+      bodies: part((reach - GONE) / 16),
+      lines: part((share - 0.1) / 0.4),
+      texts: part((share - 0.4) / 0.5),
+    };
+  }
+
+  /** 整个星系在画面上的半径（像素） */
+  private reachOnScreen(distance: number): number {
+    return (this.extent() * focalLength(this.view)) / distance;
+  }
+
+  /** 出发和要去的星系亮着，换了目标时也是渐渐变 */
+  private stepBeacons(journey: Journey, t: number, now: number) {
+    const step = (now - journey.last) / FADE_MS;
+    journey.last = now;
+    const { to, from } = journey;
+    for (const id of [to.id, from.id]) if (!this.beacons.has(id)) this.beacons.set(id, 0);
+    for (const [id, level] of this.beacons) {
+      const goal = id === to.id || (id === from.id && t < PAN_DONE) ? 1 : 0;
+      const next = level + Math.min(step, Math.max(-step, goal - level));
+      if (next > 0 || goal) this.beacons.set(id, next);
+      else this.beacons.delete(id);
+    }
+  }
+
+  private endJourney() {
+    const { journey } = this;
+    if (!journey) return;
+    this.journey = undefined;
+    this.show = { bodies: 1, lines: 1, texts: 1 };
+    this.beacons.clear();
+    journey.done();
+    this.requestDraw();
+  }
+
+  /** 用户要缩放或平移：快到了就从现在的画面接手，还在途中时不理。返回现在能不能动 */
+  private takeOver(): boolean {
+    const { journey } = this;
+    if (!journey) return true;
+    const t = (performance.now() - journey.start) / journey.path.ms;
+    if (!journey.landing || t < PAN_DONE || this.camera.distance > this.farthest()) return false;
+    if (journey.turn) this.camera = { ...this.camera, ...journey.turn.to };
+    this.endJourney();
+    return true;
   }
 
   private beginCross(cross: NonNullable<SystemMap['cross']>) {
@@ -571,8 +813,8 @@ export class SystemMap {
     this.lightFrom = performance.now();
     this.camera = this.crossCamera({ ...cross, e: 1 });
     this.canvas.style.opacity = '';
-    // 过渡中换了 2D
-    if (this.mode === '2d' && this.camera.pitch !== this.level.pitch) {
+    // 过渡中换了 2D、3D
+    if (this.camera.flat !== this.level.flat) {
       this.camera = { ...this.camera, ...this.level };
     }
     this.requestDraw();
@@ -580,6 +822,7 @@ export class SystemMap {
 
   /** 从远处靠近到刚打开时的远近；`from` 是那时距离的几倍，不给时从最小的样子开始 */
   approach(ms: number, from?: number) {
+    this.endJourney();
     this.land();
     this.locked = false;
     const angle = this.mode === '2d' ? this.level : this.angle;
@@ -593,6 +836,7 @@ export class SystemMap {
   /** 不再重画，放掉画布和模型占的显存 */
   pause() {
     this.endCross();
+    this.endJourney();
     this.paused = true;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
@@ -601,11 +845,12 @@ export class SystemMap {
     this.land();
     this.pointers.clear();
     this.canvas.width = this.canvas.height = 1;
+    this.sky.release();
     if (this.glow) {
       this.glow.canvas.width = this.glow.canvas.height = 1;
       this.glow.box = undefined;
     }
-    this.linesFrom = 0;
+    this.veer = undefined;
     this.models?.dispose();
     this.models = undefined;
     this.modelsAsked = false;
@@ -705,6 +950,17 @@ export class SystemMap {
   private flyTo(to: Camera) {
     // 进出途中不接受别的移动
     if (this.cross) return;
+    // 正在换星系：只转角度，要看的到了再对准
+    if (this.journey) {
+      const { yaw, pitch, flat } = this.camera;
+      const turn = { yaw: to.yaw, pitch: to.pitch, flat: to.flat };
+      this.journey.turn = {
+        from: { yaw: nearTurn(yaw, to.yaw), pitch, flat },
+        to: turn,
+        start: performance.now(),
+      };
+      return this.requestDraw();
+    }
     this.closeStack();
     this.zooming.stop();
     this.zooming.release();
@@ -713,8 +969,7 @@ export class SystemMap {
       this.camera = to;
     } else {
       // 从近的那一边转过去
-      const turn = this.camera.yaw - to.yaw;
-      const yaw = to.yaw + Math.atan2(Math.sin(turn), Math.cos(turn));
+      const yaw = nearTurn(this.camera.yaw, to.yaw);
       this.flight = { from: { ...this.camera, yaw }, to, start: performance.now() };
     }
     this.requestDraw();
@@ -732,8 +987,7 @@ export class SystemMap {
     const shift = Math.abs(ratio) > 1e-6 * to.distance ? (from.distance - zoom) / ratio : k;
     this.camera = {
       target: add(from.target, scale(subtract(to.target, from.target), shift)),
-      yaw: from.yaw + (to.yaw - from.yaw) * k,
-      pitch: from.pitch + (to.pitch - from.pitch) * k,
+      ...mixAngle(from, to, k),
       distance: zoom,
     };
     if (t >= 1) {
@@ -760,6 +1014,7 @@ export class SystemMap {
 
   /** 在焦点所在、平行于画面的平面上平移 */
   private pan(dx: number, dy: number) {
+    if (!this.takeOver()) return;
     if (this.moved > DRAG_THRESHOLD) this.locked = false;
     this.camera = {
       ...this.camera,
@@ -769,6 +1024,7 @@ export class SystemMap {
 
   /** 双指缩放：以两指中间为中心，那里有实体时朝实体的真实位置靠近。焦点锁定时朝焦点缩放 */
   private zoomAt(x: number, y: number, factor: number) {
+    if (!this.takeOver()) return;
     if (this.locked) return this.scaleDistance(factor);
     this.closeStack();
     this.land();
@@ -799,7 +1055,7 @@ export class SystemMap {
 
   /** 视角要变了：收起重叠列表和连线的名称 */
   private closeStack() {
-    this.tag = undefined;
+    this.tag = this.pointed = undefined;
     this.events.onStack?.(undefined, true);
   }
 
@@ -813,6 +1069,25 @@ export class SystemMap {
 
   private lineUnder(x: number, y: number): GateLine | undefined {
     return this.traced[nearestLine([x, y], this.traced) ?? -1]?.line;
+  }
+
+  // ---------- 指着背景里的星系 ----------
+
+  private point(id: number | undefined, touch = false) {
+    if (id === this.pointed?.id) return;
+    this.pointed = id ? { id, touch } : undefined;
+    this.requestDraw();
+  }
+
+  /** 指着哪颗星；实体、连线和写出来的文字优先，盖着的不算 */
+  private starUnder(x: number, y: number): SkyStar | undefined {
+    if (!this.here || !this.skyShown || this.cross) return undefined;
+    const { pointed } = this;
+    const over = ([left, top, right, bottom]: Box) =>
+      x >= left && x <= right && y >= top && y <= bottom;
+    if (pointed?.touch && pointed.box && over(pointed.box)) return this.sky.star(pointed.id);
+    if (this.written.some(({ id, box }) => id !== LINK_NAME && over(box))) return undefined;
+    return this.sky.pick(x, y, this.touch);
   }
 
   /** 手指点过连线以后写出来的名称 */
@@ -867,19 +1142,21 @@ export class SystemMap {
       }
       const line = item ? undefined : this.lineUnder(now.x, now.y);
       this.setTag(line && { key: line.key, at: [now.x, now.y], touch: false });
-      this.canvas.style.cursor = id || line ? 'pointer' : 'grab';
+      const star = item || line ? undefined : this.starUnder(now.x, now.y);
+      this.point(star?.id);
+      this.canvas.style.cursor = id || line || star ? 'pointer' : 'grab';
       return;
     }
     const [dx, dy] = [now.x - before.x, now.y - before.y];
     this.moved += Math.hypot(dx, dy);
-    if (this.moved > DRAG_THRESHOLD) this.tag = undefined;
+    if (this.moved > DRAG_THRESHOLD) this.tag = this.pointed = undefined;
     const other = [...this.pointers].find(([id]) => id !== event.pointerId)?.[1];
     this.pointers.set(event.pointerId, now);
     if (other) {
       const was = Math.hypot(before.x - other.x, before.y - other.y);
       const is = Math.hypot(now.x - other.x, now.y - other.y);
       this.pan(dx / 2, dy / 2);
-      if (was > 0 && is > 0) {
+      if (was > 0 && is > 0 && !this.journey) {
         this.zooming.pinch(Math.log(is / was), this.pinchBegins);
         this.pinchBegins = false;
         this.zoomAt((now.x + other.x) / 2, (now.y + other.y) / 2, was / is);
@@ -901,13 +1178,14 @@ export class SystemMap {
     // 手指抬起也算离开，点按展开的列表要留着
     if (event.pointerType !== 'touch') {
       this.events.onStack?.(undefined);
-      this.tag = undefined;
+      this.tag = this.pointed = undefined;
     }
     this.requestDraw();
   };
 
   private wheel = (event: WheelEvent) => {
     event.preventDefault();
+    if (!this.takeOver()) return;
     this.touched = true;
     this.finishFlight();
     this.zooming.wheel(event);
@@ -917,6 +1195,7 @@ export class SystemMap {
     const key = mapKey(event);
     if (!key) return;
     event.preventDefault();
+    if (!this.takeOver()) return;
     this.touched = true;
     this.closeStack();
     this.finishFlight();
@@ -966,6 +1245,7 @@ export class SystemMap {
         this.stale = this.ticked = false;
         const from = performance.now();
         this.stepFlight();
+        this.stepJourney();
         this.zooming.step();
         this.zooming.check();
         this.draw();
@@ -1068,18 +1348,29 @@ export class SystemMap {
     }
     c.fillStyle = BACKGROUND;
     c.fillRect(0, 0, width, height);
+    this.drawSky();
     const project = toCamera(this.camera);
     const focal = focalLength(this.view);
     const near = this.camera.distance * 1e-4;
 
+    const orderOf = depthIn(this.camera);
     const placed = new Map<number, Drawn>();
     for (const body of this.bodies) {
       const p = project(body.position);
-      // 镜头已经进到球里面的不画
-      if (p[2] < near || length(p) < (body.radius ?? 0)) continue;
+      const order = orderOf(body.position);
+      if (p[2] < near || this.within(body, p, order)) continue;
       const [x, y] = toScreen(p, this.view);
       const actual = ((body.model?.radius ?? body.radius ?? 0) * focal) / p[2];
-      placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body], folded: 0 });
+      placed.set(body.id, {
+        body,
+        x,
+        y,
+        size: actual,
+        depth: p[2],
+        order,
+        members: [body],
+        folded: 0,
+      });
     }
     /** 拉远以后图标会互相盖住的卫星：收进行星里。行星没画出来时照常 */
     const folded = ({ id, kind, parentID }: SystemBody): boolean => {
@@ -1089,8 +1380,10 @@ export class SystemMap {
       return ((this.gaps.get(planet.body.id) ?? 0) * focal) / planet.depth < ICON_SIZE;
     };
 
+    const { show } = this;
+    c.globalAlpha = show.bodies;
     c.lineWidth = 1;
-    for (const [id, points] of this.orbits) {
+    for (const [id, points] of show.bodies ? this.orbits : []) {
       const body = this.byID.get(id)!;
       if (this.hidden.has(body.kind)) continue;
       if (body.kind === 'moon') {
@@ -1108,12 +1401,14 @@ export class SystemMap {
       this.path(points, project);
     }
 
+    c.globalAlpha = 1;
     // 过渡中连线一直画到画面外，不受中间的圆限制
     if (cross) c.restore();
     this.drawGates(project, near);
     if (cross) this.clipCross(cross.e);
 
     const seen = [...placed.values()].filter(({ body, x, y, size }) => {
+      if (!show.bodies) return false;
       const chosen = body.id === this.selected || body.id === this.reference;
       if (this.hidden.has(body.kind) && !chosen) return false;
       const edge = size + (body.kind === 'star' ? FLARE_EDGE : 40);
@@ -1126,7 +1421,7 @@ export class SystemMap {
       lead.members = group.map(({ body }) => body);
       return lead;
     });
-    this.drawn.sort((a, b) => b.depth - a.depth);
+    this.drawn.sort((a, b) => b.order - a.order);
     this.models?.begin();
     this.alive = new Set(
       this.drawn
@@ -1135,17 +1430,107 @@ export class SystemMap {
         .slice(0, MOST_ALIVE)
         .map(({ body }) => body.id),
     );
+    c.globalAlpha = show.bodies;
     for (const item of this.drawn) {
       this.drawBehind(item);
       this.drawBody(item);
     }
+    c.globalAlpha = 1;
     if (this.waiting) this.drawBody({ ...UNKNOWN_STAR, x: width / 2, y: height / 2 });
     if (cross) return c.restore();
-    this.drawMeasure(project, near);
-    this.drawMarks();
-    this.drawLabels();
+    if (this.journey) this.drawBeacons();
+    c.globalAlpha = show.texts;
+    if (show.texts) {
+      this.drawMeasure(project, near);
+      this.drawMarks();
+      this.drawLabels();
+    } else this.written = [];
+    c.globalAlpha = 1;
     this.drawTag();
+    this.drawPointed();
     this.events.onTurn?.(Math.round(compassTurn(this.camera)));
+  }
+
+  private skyView(here: SkyStar): SkyView {
+    const { yaw, pitch, flat = 0, distance: away } = this.camera;
+    const { at, flat: spot, scale } = this.journey?.pose ?? { ...here, scale: FLAT_SCALE };
+    return {
+      ...{ at, flat: spot, yaw, pitch, mix: flat, scale },
+      away: away / METERS_PER_LIGHT_YEAR,
+    };
+  }
+
+  private drawSky() {
+    const { here, cross } = this;
+    if (!here || !this.skyShown) return;
+    // 进来的后半段才出现：前半段还看得见星图
+    const alpha = cross ? Math.max(0, cross.e * 2 - 1) : 1;
+    const ratio = this.canvas.width / this.view.width;
+    this.sky.draw(
+      this.context,
+      this.view,
+      ratio,
+      this.skyView(here),
+      this.journey ? undefined : here.id,
+      alpha,
+    );
+  }
+
+  /** 换星系时出发和要去的圆点。星系大到看得见时，圆点让给它的恒星 */
+  private drawBeacons() {
+    const here = this.here!;
+    const c = this.context;
+    const stars = [...this.beacons.keys()].flatMap((id) => this.sky.star(id) ?? []);
+    const places = placeSky(stars, this.view, this.skyView(here));
+    stars.forEach((star, i) => {
+      if (!places[i * 3 + 2]) return;
+      const left = star.id === here.id ? 1 - this.show.bodies : 1;
+      c.globalAlpha = this.beacons.get(star.id)! * left;
+      c.fillStyle = star.color;
+      c.beginPath();
+      c.arc(places[i * 3]!, places[i * 3 + 1]!, POINTED, 0, Math.PI * 2);
+      c.fill();
+    });
+    c.globalAlpha = 1;
+  }
+
+  /** 指着的背景星系亮起来，写出名称、安全等级和星域；指着连线时，它通往的那颗也亮起来 */
+  private drawPointed() {
+    const { pointed } = this;
+    const line = this.tag && this.traced.find((item) => item.line.key === this.tag!.key)?.line;
+    const star = this.sky.star(pointed?.id ?? line?.system);
+    const spot = star && this.skyShown ? this.sky.spot(star.id) : undefined;
+    if (!spot || !star) return;
+    const c = this.context;
+    c.fillStyle = star.color;
+    c.beginPath();
+    c.arc(...spot, POINTED, 0, Math.PI * 2);
+    c.fill();
+    if (!pointed) return;
+    c.font = canvasFont('11px');
+    const name = `${star.name} `;
+    const security = `${star.security} `;
+    const [first, second] = [c.measureText(name).width, c.measureText(security).width];
+    const wide = first + second + c.measureText(star.region).width;
+    const [x, y] = spot;
+    const left = x + 9 + wide < this.view.width ? x + 9 : Math.max(0, x - 9 - wide);
+    pointed.box = [left, y - 7, left + wide, y + 7];
+    this.written.push({ id: LINK_NAME, text: `${name}${star.security}`, box: pointed.box });
+    this.text(name, left, y, '#ffffff', 'left');
+    this.text(security, left + first, y, star.color, 'left');
+    this.text(star.region, left + first + second, y, NOTE_COLOR, 'left');
+  }
+
+  /** 镜头进到球里面了：不画，否则整个画面都是它。`p`、`order`：球心在镜头里的位置 */
+  private within({ radius = 0 }: SystemBody, p: Vec3, order: number): boolean {
+    if (!radius) return false;
+    const { distance: away, flat } = this.camera;
+    if (!flat) return length(p) < radius;
+    // 正交时没有离球心多远，看画面中间是不是在它里面
+    if (Math.hypot(p[0], p[1]) > radius) return false;
+    if (away < radius) return true;
+    // 对准了它底下的一个实体：揭开它
+    return this.locked && order < away - 1 && order < radius;
   }
 
   /** 过渡中星系画在一个越来越大的圆里；用完要 restore */
@@ -1189,21 +1574,24 @@ export class SystemMap {
     c.stroke();
   }
 
-  /** 换 2D、3D 后渐显的浓淡 */
-  private linesFade(): number {
-    if (!this.linesFrom) return 1;
-    const t = (performance.now() - this.linesFrom) / FADE_MS;
-    if (t < 1) return Math.max(0, t);
-    this.linesFrom = 0;
-    return 1;
+  /** 连线这一刻指向哪里：换 2D、3D 时从原来的方向转过去 */
+  private farOf(line: GateLine): Vec3 {
+    const from = this.veer?.from.get(lineOf(line));
+    const start = line.gate ? this.byID.get(line.gate)?.position : ([0, 0, 0] as const);
+    if (!from || !start) return line.far;
+    const t = Math.min(1, (performance.now() - this.veer!.start) / FLY_MS);
+    return swing(start, from, line.far, t * t * (3 - 2 * t));
   }
 
   private drawGates(project: (p: Vec3) => Vec3, near: number) {
     this.traced = [];
     this.lights = [];
     const { lines, joins } = this.gates;
-    const fade = this.linesFade();
-    if (fade < 1) this.requestDraw();
+    const fade = this.show.lines;
+    if (this.veer) {
+      if (performance.now() - this.veer.start >= FLY_MS) this.veer = undefined;
+      this.requestDraw();
+    }
     if (!fade || !lines.length) return;
     const c = this.context;
     c.save();
@@ -1212,7 +1600,7 @@ export class SystemMap {
       // 隐藏了星门时只留路线用到的
       if (line.gate && this.hidden.has('gate') && !line.own?.route) continue;
       const start = line.gate ? this.byID.get(line.gate)?.position : ([0, 0, 0] as const);
-      const spots = start && this.trace(start, line.far, project, near);
+      const spots = start && this.trace(start, this.farOf(line), project, near);
       if (spots) this.traced.push({ line, ...spots });
     }
     const active = this.tag?.key ?? this.gateLine(this.hovered)?.key;
@@ -1364,7 +1752,7 @@ export class SystemMap {
     const glow = this.glow ?? this.makeGlow();
     const c = glow.context;
     const now = performance.now();
-    c.globalAlpha = this.linesFade() * Math.min(1, (now - this.lightFrom) / FADE_MS);
+    c.globalAlpha = this.show.lines * Math.min(1, (now - this.lightFrom) / FADE_MS);
     c.lineWidth = LIGHT_WIDTH;
     const spots: Spot[] = [];
     for (const { path, segments } of lights) {
@@ -1450,7 +1838,7 @@ export class SystemMap {
   private drawBehind({ members: all, folded, x, y }: Drawn) {
     const members = all.slice(0, all.length - folded);
     const c = this.context;
-    c.globalAlpha = 0.65;
+    c.globalAlpha = 0.65 * this.show.bodies;
     // 先露出别的种类
     const kinds = [...new Set(members.map(({ kind }) => kind))].slice(1);
     const shown = [...kinds, ...members.slice(1).map(({ kind }) => kind)].slice(0, 2);
@@ -1460,7 +1848,7 @@ export class SystemMap {
       if (!icon || !icon.complete || !icon.naturalWidth) continue;
       c.drawImage(icon, Math.round(x - 8 + step * 5), Math.round(y - 8 - step * 5), 16, 16);
     }
-    c.globalAlpha = 1;
+    c.globalAlpha = this.show.bodies;
   }
 
   private loadModels() {
@@ -1494,7 +1882,8 @@ export class SystemMap {
       const own = kind === 'station' ? lookOfStation(id) : undefined;
       const graphicID = own ?? model?.graphicID;
       if (!graphicID || !model?.radius) return [];
-      const far = kind === 'gate' ? this.gateLine(id)?.far : undefined;
+      const line = kind === 'gate' ? this.gateLine(id) : undefined;
+      const far = line && this.farOf(line);
       return [{ graphicID, rotation: far && gateTurn(position, far) }];
     }
     if (kind !== 'belt') return [];
@@ -1587,7 +1976,7 @@ export class SystemMap {
     }
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
-    const view = { ...this.view, focal: focalLength(this.view) };
+    const view = { ...this.view, focal: lensOf(this.camera, this.view) };
     const alive = this.alive.has(body.id);
     const flat = this.mode === '2d';
     if (body.kind === 'gate' && alive && !flat && this.quality.boards && size >= BOARDS.from) {
@@ -1617,7 +2006,7 @@ export class SystemMap {
   }
 
   /** 恒星的光晕和光条。画在后面的实体会盖住它；被行星、卫星挡住中心时整个消失 */
-  private drawSunFlare({ body, x, y, size, depth }: Drawn, color: string) {
+  private drawSunFlare({ body, x, y, size, order }: Drawn, color: string) {
     const { width, height } = this.view;
     const level = flareLevel(size);
     if (!level) return;
@@ -1625,10 +2014,10 @@ export class SystemMap {
     const balls = this.drawn.filter(
       (item) =>
         (item.body.kind === 'planet' || item.body.kind === 'moon') &&
-        item.depth < depth &&
+        item.order < order &&
         item.size > BODY_FROM,
     );
-    const share = openShare([x, y], balls) * Math.max(0, 1 - out / FLARE_EDGE);
+    const share = openShare([x, y], balls) * Math.max(0, 1 - out / FLARE_EDGE) * this.show.bodies;
     drawFlare(this.context, [x, y], color, body.typeID, level * share, width);
   }
 
@@ -1759,7 +2148,7 @@ export class SystemMap {
   /** 指着的名称，或指着的天体旁边的名称 */
   private textAt: DrawnText = (x, y) => {
     const { left, top } = this.canvas.getBoundingClientRect();
-    const over = this.tag ? LINK_NAME : this.hovered;
+    const over = this.tag || this.pointed ? LINK_NAME : this.hovered;
     const found =
       this.written.find(
         ({ box }) =>
@@ -1792,7 +2181,7 @@ export class SystemMap {
     });
     const c = this.context;
     c.font = canvasFont('11px');
-    for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.depth - b.depth)) {
+    for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.order - b.order)) {
       const active = rank(item) < 0;
       if (!this.labels && !active) continue;
       const more = item.members.length - 1;
@@ -1858,6 +2247,7 @@ export class SystemMap {
   }
 
   dispose() {
+    this.endJourney();
     this.disposed = true;
     this.stopTicking();
     this.endPreload();

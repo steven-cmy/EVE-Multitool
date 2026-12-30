@@ -28,7 +28,7 @@
         ref="localBox"
         class="canvas"
         :class="{ away: !shows.local }"
-        :inert="crossing.busy.value || layer !== 'local'"
+        :inert="(crossing.busy.value && !crossing.travelling.value) || layer !== 'local'"
         role="application"
         tabindex="0"
         :aria-label="$t('map.local.title')"
@@ -181,6 +181,7 @@
           v-model:labels="bodyLabels"
           v-model:agent-notes="agentNotes"
           v-model:line-colors="lineColors"
+          v-model:other-systems="otherSystems"
           :quality="packed ? mapQuality : undefined"
           @update:quality="(next) => next && (mapQuality = next)"
           :still="lessMotion"
@@ -523,6 +524,7 @@ import {
   shareText,
   type SharedFailure,
 } from '../domain/shareRoute';
+import { skyStars } from '../domain/sky';
 import { nodeAt, nodesOf } from '../domain/navigation';
 import { BRIDGE_COLOR, BRIDGE_RANGE, type Link } from '../domain/bridges';
 import type { HopKind, RouteLine } from '../domain/gateLines';
@@ -550,6 +552,7 @@ import type { ClickKeys } from '@/shared/orbit/pointer';
 import { gateBoards } from '../domain/gateBoards';
 import { gateView } from './gateView';
 import { lineColors } from './lineColors';
+import { otherSystems } from './otherSystems';
 import { mapQuality } from './mapQuality';
 import { DASH, StarMap, type LabelLevels, type LinkKind, type MapPoint } from './starMap';
 import { starMapOf } from './starMapLink';
@@ -1256,11 +1259,11 @@ const overlay = ref<HTMLElement>();
 let map: StarMap | undefined;
 const localBox = ref<HTMLElement>();
 
-/** 3D 用真实坐标（游戏里的 y 朝上），2D 用星图布局 */
+/** 3D 用真实坐标（游戏的星图里 +Y 朝下，和系内坐标相反），2D 用星图布局 */
 const pointOf = (system: MapSystem): MapPoint | undefined => {
   if (mode.value === '3d') {
     const [x, y, z] = system.position;
-    return { id: system.id, x, y, z: -z };
+    return { id: system.id, x, y: -y, z: -z };
   }
   return system.flat ? { id: system.id, x: system.flat[0], y: system.flat[1], z: 0 } : undefined;
 };
@@ -1551,7 +1554,7 @@ const drawLandmarks = () => {
       .filter(({ id }) => labelSettings.landmark || id === landmarkID.value)
       .map(({ id, name, position: [x, y, z], flat }) =>
         mode.value === '3d'
-          ? { id, text: name, x, y, z: -z }
+          ? { id, text: name, x, y: -y, z: -z }
           : { id, text: name, x: flat[0], y: flat[1], z: 0 },
       ),
   );
@@ -2045,6 +2048,8 @@ watch(universe, (world) => {
   dismissShared();
 });
 watch(mode, () => {
+  // 在星系里面，包括正移到另一个星系的时候：系内地图自己转过去
+  if (inside.value && layer.value === 'local') return;
   crossing.finish();
   if (inside.value) return;
   // 换 2D / 3D 时选中的星系或地标留在画面中间，远近不变
@@ -2108,6 +2113,14 @@ watch(lang, load);
 watch([lang, uiLang], fetchLandmarks);
 
 // ---------- 进出和地址 ----------
+/** 系内地图背景里的星系：固定按安全等级上色，不用等别的数据 */
+const skyOf = computed(() =>
+  skyStars(systems.value.values(), ({ security, regionID }) => ({
+    security: displaySecurity(security).toFixed(1),
+    color: mapSecurityColor(security),
+    region: universe.value?.regions.get(regionID) ?? '',
+  })),
+);
 const local = useLocalMap({
   inside,
   mode,
@@ -2151,6 +2164,7 @@ const local = useLocalMap({
     const here = systems.value.get(system.solarSystemID);
     return here ? gateBoards(here, bodies, systems.value, SOURCES) : new Map();
   },
+  sky: () => skyOf.value,
   onLink: (id, keys) => (keys.ctrl ? pick(id, keys) : enter(id)),
   onLinkMenu: openMenu,
 });

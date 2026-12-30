@@ -19,9 +19,6 @@ export interface Framed {
   extent: number;
 }
 
-/** 地图的镜头，竖直方向的角度；和 map/domain/orbit.ts 一样 */
-export const FOV = 35;
-
 /** 画的范围比半径大多少：有的模型伸出去一截 */
 const MARGIN = 1.8;
 /** 光束和光晕伸得比模型远 */
@@ -66,7 +63,7 @@ export function placeCamera(
   ];
   const unit = extent / radius;
   const depth = unit * focal;
-  camera.fov = FOV;
+  camera.fov = (Math.atan(view.height / 2 / focal) * 360) / Math.PI;
   camera.aspect = view.width / view.height;
   camera.position
     .copy(toward)

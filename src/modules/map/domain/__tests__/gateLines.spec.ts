@@ -37,6 +37,11 @@ describe('连线指向哪里', () => {
     expect(angle(MUVOLAILEN, '2d')).toBe(150);
     expect(angle(MUVOLAILEN, '3d')).toBe(81);
   });
+  it('3D 里上下和游戏一样：Y 更大的星系在下面', () => {
+    const far = (there: MapSystem) => farPoint([0, 0, 0], JITA, there, '3d')!;
+    expect(far(MUVOLAILEN)[1]).toBeLessThan(0);
+    expect(far(at(1, [-13642, 0, 12417]))[1]).toBeGreaterThan(0);
+  });
   it('二维布局里没有位置的没有连线', () => {
     expect(farPoint([0, 0, 0], JITA, at(1, [0, 0, 0]), '2d')).toBeUndefined();
   });

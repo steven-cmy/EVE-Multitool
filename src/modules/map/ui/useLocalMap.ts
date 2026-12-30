@@ -7,6 +7,7 @@ import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import type { MapMode } from '@/shared/route/types';
 import { BodyCache } from '../domain/bodyCache';
 import { distance, formatDistance } from '../domain/orbit';
+import type { SkyStar } from '../domain/sky';
 import {
   BODY_KINDS,
   type BodyKind,
@@ -21,6 +22,7 @@ import { mayLower, slowQuality } from '../domain/quality';
 import { agentNotes, tintedMarks } from './agentNotes';
 import { lineColors } from './lineColors';
 import { mapQuality } from './mapQuality';
+import { otherSystems } from './otherSystems';
 import { SystemMap, type BodyNote, type Stack } from './systemMap';
 
 /** 进来以后实体才到：从远处靠近要多久（毫秒） */
@@ -69,7 +71,9 @@ export function useLocalMap(options: {
   gates: (data: SystemBodies) => GateView;
   /** 星门牌子上放什么 */
   boards: (data: SystemBodies) => Promise<ReadonlyMap<number, GateBoards>>;
-  /** 点了连线、右键单击连线：它通往的星系 */
+  /** 背景里的星系 */
+  sky: () => readonly SkyStar[];
+  /** 点了、右键单击了连线或背景里的星系：要去的星系 */
   onLink: (system: number, keys: ClickKeys) => void;
   onLinkMenu: (system: number, page: { x: number; y: number }) => void;
 }) {
@@ -199,11 +203,15 @@ export function useLocalMap(options: {
   const putGates = () => {
     if (!kept) map?.setGates(gates.value, lineColors.value);
   };
+  const putSky = () => {
+    if (!kept) map?.setSky(options.sky(), inside.value, otherSystems.value);
+  };
   const put = () => {
     // 最后一批到的时候 state 还是 loading
     const waiting = data.value?.loading ?? state.value === 'loading';
     if (!kept) map?.setBodies(data.value?.bodies ?? [], waiting);
     putGates();
+    putSky();
   };
   /**
    * 对准选中的实体；没有选中时看整个星系。卫星到齐之后行星周围的范围才知道，
@@ -348,6 +356,10 @@ export function useLocalMap(options: {
   watch(
     () => (inside.value ? [gates.value, lineColors.value] : undefined),
     (now) => now && putGates(),
+  );
+  watch(
+    () => (inside.value ? [options.sky(), otherSystems.value] : undefined),
+    (now) => now && putSky(),
   );
   watch([hidden, labels], () => {
     showStack(undefined, true);

@@ -22,6 +22,9 @@
     <n-checkbox v-model:checked="lineColors" data-test="line-colors">{{
       $t('map.local.lineColors')
     }}</n-checkbox>
+    <n-checkbox v-model:checked="otherSystems" data-test="other-systems">{{
+      $t('map.local.otherSystems')
+    }}</n-checkbox>
     <QualityOptions v-if="quality" v-model="quality" :still="still" />
   </HudPanel>
 </template>
@@ -43,6 +46,8 @@ const hidden = defineModel<ReadonlySet<BodyKind>>('hidden', { required: true });
 const labels = defineModel<boolean>('labels', { required: true });
 const agentNotes = defineModel<boolean>('agentNotes', { required: true });
 const lineColors = defineModel<boolean>('lineColors', { required: true });
+/** 背景里的其他星系 */
+const otherSystems = defineModel<boolean>('otherSystems', { required: true });
 /** 模型的画质；没有打包好的模型时不给 */
 const quality = defineModel<SavedQuality>('quality');
 const toggle = (kind: BodyKind, on: boolean) => {

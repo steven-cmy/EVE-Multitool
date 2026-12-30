@@ -15,6 +15,7 @@ const open = (quality?: SavedQuality, still = false) => {
       labels: true,
       agentNotes: true,
       lineColors: false,
+      otherSystems: true,
       quality,
       still,
       'onUpdate:quality': (next: SavedQuality | undefined) => wrapper.setProps({ quality: next }),

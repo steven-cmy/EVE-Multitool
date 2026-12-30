@@ -460,6 +460,7 @@
       "noInfo": "No hay estadísticas de este sistema.",
       "moons": "Lunas de {name} ({count})",
       "lineColors": "Líneas con los colores del mapa estelar",
+      "otherSystems": "Otros sistemas en el fondo",
       "quality": {
         "title": "Calidad",
         "low": "Baja",
