@@ -15,7 +15,7 @@ export interface Shape {
 
 export function readShape(
   data: ArrayBuffer,
-  { geometry: { vertices, indices }, rig: bones }: Pick<ModelRecipe, 'geometry' | 'rig'>,
+  { geometry: { vertices, indices, burnt }, rig: bones }: Pick<ModelRecipe, 'geometry' | 'rig'>,
 ): Shape {
   let offset = 0;
   const floats = (size: number) => {
@@ -30,6 +30,7 @@ export function readShape(
     uv: floats(2),
   };
   const bone = floats(1).array;
+  if (burnt) attributes.burnt = floats(1);
   // 有的船没有骨骼，只有跃迁的三段
   const skinned = Boolean(bones?.bones.length);
   if (skinned) {

@@ -7,9 +7,11 @@ import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-const BINARIES = 'https://binaries.eveonline.com';
-const RESOURCES = 'https://resources.eveonline.com';
-const HEADERS = { 'User-Agent': 'EVE-Multitool model preview (local development)' };
+const base = (value, fallback) => (value || fallback).replace(/\/+$/, '');
+// 两个地址主要给测试用（指向假服务器）
+const BINARIES = base(process.env.EVE_BINARIES_BASE, 'https://binaries.eveonline.com');
+const RESOURCES = base(process.env.EVE_RESOURCES_BASE, 'https://resources.eveonline.com');
+const AGENT = 'EVE-Multitool model preview (local development)';
 /** 每隔多久查一次游戏版本 */
 const BUILD_CHECK_MS = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = 60_000;
@@ -42,8 +44,11 @@ export function byFolder(index) {
   return folders;
 }
 
-export async function download(url) {
-  const response = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+export async function download(url, agent = AGENT) {
+  const response = await fetch(url, {
+    headers: { 'User-Agent': agent },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
   if (!response.ok) {
     throw new Error(`${response.status} ${url}`);
   }
@@ -59,7 +64,13 @@ export async function store(file, body) {
 
 const readIfExists = (file) => readFile(file).catch(() => undefined);
 
-export function createResources(cacheDir) {
+/**
+ * @param shared 几个线程共用一个缓存目录时，由主线程给：`build` 是游戏版本，`fetchTo` 让主线程下载一个文件，
+ * 存好了再返回
+ * @param agent 请求里写的程序名
+ */
+export function createResources(cacheDir, shared, agent) {
+  const get = (url) => download(url, agent);
   const buildFile = path.join(cacheDir, 'build.txt');
   let index;
   const pending = new Map();
@@ -72,7 +83,7 @@ export function createResources(cacheDir) {
       return known;
     }
     try {
-      const { build } = JSON.parse((await download(`${BINARIES}/eveclient_TQ.json`)).toString());
+      const { build } = JSON.parse((await get(`${BINARIES}/eveclient_TQ.json`)).toString());
       if (!/^\d+$/.test(String(build))) {
         throw new Error('unexpected build number');
       }
@@ -87,18 +98,18 @@ export function createResources(cacheDir) {
   }
 
   async function loadIndex() {
-    const build = await currentBuild();
+    const build = shared?.build ?? (await currentBuild());
     const file = path.join(cacheDir, `resfileindex-${build}.txt`);
     const cached = await readIfExists(file);
     if (cached) {
       return parseResourceIndex(cached.toString());
     }
-    const manifest = (await download(`${BINARIES}/eveonline_${build}.txt`)).toString();
+    const manifest = (await get(`${BINARIES}/eveonline_${build}.txt`)).toString();
     const entry = manifest.split('\n').find((line) => line.startsWith('app:/resfileindex.txt,'));
     if (!entry) {
       throw new Error('resfileindex.txt is not in the client manifest');
     }
-    const body = await download(`${BINARIES}/${entry.split(',')[1]}`);
+    const body = await get(`${BINARIES}/${entry.split(',')[1]}`);
     const text = body[0] === 0x1f && body[1] === 0x8b ? gunzipSync(body) : body;
     await store(file, text);
     return parseResourceIndex(text.toString());
@@ -118,12 +129,16 @@ export function createResources(cacheDir) {
     // 同时要同一个文件时只下载一次
     let job = pending.get(name);
     if (!job) {
-      job = download(`${RESOURCES}/${name}`)
-        .then(async (body) => {
-          await store(file, body);
-          return body;
-        })
-        .finally(() => pending.delete(name));
+      const load = async () => {
+        if (shared) {
+          await shared.fetchTo(name);
+          return readFile(file);
+        }
+        const body = await get(`${RESOURCES}/${name}`);
+        await store(file, body);
+        return body;
+      };
+      job = load().finally(() => pending.delete(name));
       pending.set(name, job);
     }
     return job;
@@ -133,12 +148,18 @@ export function createResources(cacheDir) {
   const getFolders = async () => (folders ??= byFolder(await getIndex()));
 
   return {
+    /** 当前游戏版本 */
+    build: currentBuild,
     /** 一个目录里的文件；没有这个目录时是空的 */
     async folder(name) {
       return (await getFolders()).get(name.toLowerCase()) ?? {};
     },
     /** 按下载路径取一个文件；不像下载路径的返回 undefined */
     raw: async (name) => (FILE_NAME.test(name) ? fetchFile(name) : undefined),
+    /** 清单里的一条：下载路径、大小、压缩后大小；没有的是 undefined */
+    async entry(name) {
+      return (await getIndex()).get(name.toLowerCase());
+    },
     /** 清单里有没有这个文件 */
     async has(name) {
       return (await getIndex()).has(name.toLowerCase());

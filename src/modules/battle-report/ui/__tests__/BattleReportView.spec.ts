@@ -99,8 +99,7 @@ const mountView = async (query: Record<string, string>) => {
     history: createMemoryHistory(),
     routes: [
       { path: '/battle-report', name: 'battle-report', component: BattleReportView },
-      { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
-      { path: '/map', name: 'map', component: { template: '<div />' } },
+      { path: '/map/:inside(\\d+)?', name: 'map', component: { template: '<div />' } },
       { path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } },
     ],
   });

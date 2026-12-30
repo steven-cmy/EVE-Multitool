@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Adjustments, Focus2, Movie, Palette, Puzzle, Ship } from '@vicons/tabler';
+import { Adjustments, Flame, Focus2, Movie, Palette, Puzzle, Ship } from '@vicons/tabler';
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { esiGet } from '@/core/esi/get';
@@ -12,16 +12,30 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import HudPanel from '@/shared/hud/HudPanel.vue';
 import { filterByName } from '@/shared/names/filterByName';
+import { preloadAllowed } from '@/shared/preload/preloadAllowed';
+import QualityOptions from '@/shared/quality/QualityOptions.vue';
+import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { MarkKind } from '../preview/materials';
 import type { DdsImage } from '../preview/dds';
+import { Batch } from '../preview/downloads';
+import DownloadProgress from '../preview/DownloadProgress.vue';
 import { useFillBelow } from '../preview/fillBelow';
+import type { FlightEnds } from '../preview/flight';
+import FlightSlider from '../preview/FlightSlider.vue';
+import { fireworksShow, JITA } from '../../../../../scripts/model-preview/shows.mjs';
 import {
   loadModel,
+  loadShow,
+  loadShowTextures,
   loadParts,
   loadSkies,
   loadSkins,
   loadTexture,
+  loadWreck,
   modelSize,
+  modelUrls,
+  EVENTS,
+  type EventId,
   type ModelParts,
   type ModelSkin,
   type ModelSky,
@@ -30,7 +44,11 @@ import {
   type Pose,
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
-import { FLIGHTS, PARTS, usePreviewOptions } from '../preview/options';
+import { PARTS, switchEvent, usePreviewOptions } from '../preview/options';
+import { NAMES, previewQuality, qualityOf, wantsCloud, WITHOUT } from '../preview/previewQuality';
+import ShowButton from '../preview/ShowButton.vue';
+import { preloadFiles } from '../preview/simple/preloadFiles';
+import type { ShowState } from '../preview/simple/MapShows';
 import { TurnCounter } from '../preview/spin';
 
 /** 物品的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
@@ -40,14 +58,15 @@ const langStore = useLanguageStore();
 const { t } = useI18n();
 const name = computed(() => pickLocale(props.type.name, langStore.getNameLang()));
 
-/** `large` 是文件大，等人点了再下载 */
-type State = 'loading' | 'ready' | 'failed' | 'unsupported' | 'large';
+type State = 'loading' | 'ready' | 'failed' | 'unsupported';
 const state = ref<State>('loading');
 const error = ref('');
 const host = useTemplateRef<HTMLElement>('host');
 const height = useFillBelow(useTemplateRef<HTMLElement>('stage'), 240);
 const scene = shallowRef<ModelScene>();
 let request: AbortController | undefined;
+const batch = new Batch();
+onBeforeUnmount(() => batch.end());
 
 const KINDS: MarkKind[] = ['killmark', 'corporation', 'alliance'];
 const options = usePreviewOptions();
@@ -79,6 +98,16 @@ const skinOptions = computed(() => [
     label: pickLocale(names, langStore.getNameLang()),
   })),
 ]);
+/** 这艘船被击毁后的残骸，没有的没有按钮；和现在是不是在看残骸，不记 */
+const wreck = shallowRef<Awaited<ReturnType<typeof loadWreck>>>();
+const wrecked = ref(false);
+const wreckName = computed(() => pickLocale(wreck.value?.name, langStore.getNameLang()));
+const switchWreck = () => {
+  wrecked.value = !wrecked.value;
+  panel.value = undefined;
+  // 残骸和船大小差很多，视角重新摆
+  void load();
+};
 /** 每种标记上次看的是第几处；还没看过是 -1 */
 const looking = reactive<Record<MarkKind, number>>({ killmark: -1, corporation: -1, alliance: -1 });
 const counts = shallowRef<Partial<Record<MarkKind, number>>>({});
@@ -100,15 +129,20 @@ useEscapeFull(full, () => {
 watch(full, (on) => document.documentElement.classList.toggle('preview-full', on));
 onBeforeUnmount(() => document.documentElement.classList.remove('preview-full'));
 
-/** 飞行状态；船体自带进出跃迁动画的才有跃迁，跃迁不记 */
-const warps = ref(false);
+/** 飞行状态，不记：每次打开都停着。船体自带进出跃迁动画的才有跃迁 */
 const flies = ref(false);
-const flight = ref<Flight>(options.flight);
-const flights = computed(() => FLIGHTS.filter((item) => item !== 'warp' || warps.value));
+const ends = shallowRef<FlightEnds>({ docks: false, warps: false });
+const flight = ref<Flight>(0);
 const fly = (to: Flight) => {
   flight.value = to;
-  if (to !== 'warp') options.flight = to;
   scene.value?.fly(to);
+};
+/** 特效看击杀数，或者有击杀标记的才能改击杀数 */
+const countsKills = ref(false);
+const hasKills = computed(() => countsKills.value || Boolean(counts.value.killmark));
+/** 清空了不算，留着原来的数 */
+const setKills = (count: number | null) => {
+  if (count !== null) options.kills = count;
 };
 
 /** 船体和装备自带的动画：几种姿势、机库门、装填。都不记，每次打开是平时的样子 */
@@ -116,9 +150,29 @@ const poses = shallowRef<Pose[]>([]);
 const pose = ref<Pose>('normal');
 const hasDoors = ref(false);
 const doorsOpen = ref(false);
+/** 星门能启动和关掉，记在本机 */
+const hasGate = ref(false);
+const openGate = (on: boolean) => {
+  options.gate = on;
+  scene.value?.openGate(on);
+};
+/** 这个模型能打开的活动特效 */
+const events = shallowRef<EventId[]>([]);
+const openEvent = (id: EventId, on: boolean) => {
+  switchEvent(options.events, id, on);
+  void load(Boolean(scene.value));
+};
 const reloads = ref(false);
+/** 能放烟花 */
+const fireworks = ref(false);
 const animated = computed(
-  () => flies.value || poses.value.length > 1 || hasDoors.value || reloads.value,
+  () =>
+    flies.value ||
+    hasKills.value ||
+    poses.value.length > 1 ||
+    hasDoors.value ||
+    reloads.value ||
+    fireworks.value,
 );
 /** 采矿器、打捞器这类：开火的动画就是在工作 */
 const TOOL_GROUPS = new Set([54, 464, 483, 650, 737, 1122, 1887, 2004, 2018, 4138]);
@@ -135,6 +189,26 @@ const take = (to: Pose) => {
 const openDoors = (on: boolean) => {
   doorsOpen.value = on;
   scene.value?.open(on);
+};
+/** Jita 4-4 的节日烟花：按一下放一轮 */
+const firing = ref<ShowState>();
+const launch = async () => {
+  const current = scene.value;
+  if (!current) return;
+  firing.value = 'loading';
+  /** 等的时候可能换了物品，或者重新打开了预览 */
+  const same = () => scene.value === current;
+  try {
+    const data = await loadShow(fireworksShow());
+    const textures = await loadShowTextures(data);
+    if (!same()) return;
+    firing.value = 'on';
+    await current.launch(data, textures);
+    if (same()) firing.value = undefined;
+  } catch (reason) {
+    console.error('[model preview] cannot play the fireworks:', reason);
+    if (same()) firing.value = 'failed';
+  }
 };
 const reload = () => {
   scene.value?.reload();
@@ -199,6 +273,7 @@ const chooseSky = async (path: string) => {
   options.sky = path;
   const turn = ++skyTurn;
   skyBusy.value = true;
+  batch.begin();
   const image = (await chosenSky()) ?? defaultImage;
   // 读的时候可能又换了一个
   if (turn !== skyTurn) return;
@@ -213,34 +288,43 @@ const turns = ref(0);
 
 const clear = () => {
   request?.abort();
+  stopWreck();
   scene.value?.dispose();
   scene.value = undefined;
 };
 
-/** 超过这么多字节的，先显示大小，点了再下载 */
-const LARGE = 20e6;
-const size = ref(0);
-/** 点过下载的船，换涂装时不再问 */
-let allowed: number | undefined;
-const download = () => {
-  allowed = ship.value;
-  void load();
+const openEvents = () => EVENTS.filter((id) => options.events[id]);
+
+let stopWreck = () => {};
+/**
+ * 船画出来以后，在后台把它的残骸下载进浏览器缓存，点开时不用等。残骸是哪个另外读，可能比船先到也可能后到，
+ * 两边都来叫一次。换船、换涂装、点开残骸和离开时停下，下载好的留着
+ */
+const preloadWreck = () => {
+  if (state.value !== 'ready' || wrecked.value || !wreck.value || !preloadAllowed()) return;
+  const target = { ship: wreck.value.id, events: openEvents() };
+  const { textures } = previewQuality.value.items;
+  stopWreck();
+  stopWreck = preloadFiles([{ key: 'wreck', files: () => modelUrls(target, textures) }]);
 };
 
 /** `keep`：换涂装、换子系统时旧的先留着，新的接着用同一个视角 */
 const load = async (keep = false) => {
   if (!keep) clear();
   request?.abort();
+  stopWreck();
   const current = new AbortController();
   request = current;
+  batch.end();
   state.value = 'loading';
   if (!keep) {
     counts.value = {};
-    warps.value = false;
-    flies.value = false;
-    flight.value = options.flight;
+    flies.value = countsKills.value = false;
+    ends.value = { docks: false, warps: false };
+    flight.value = 0;
     poses.value = [];
-    hasDoors.value = doorsOpen.value = reloads.value = false;
+    hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = fireworks.value = false;
+    events.value = [];
     for (const kind of KINDS) looking[kind] = -1;
   }
   const failed = (kind: State, reason: unknown) => {
@@ -260,21 +344,18 @@ const load = async (keep = false) => {
       board(subject.ships[0]!.id);
     }
     const target = {
-      ship: ship.value!,
-      skin: skin.value || undefined,
-      parts: chosen.value.join('') || undefined,
+      ...(wrecked.value && wreck.value
+        ? { ship: wreck.value.id }
+        : {
+            ship: ship.value!,
+            skin: skin.value || undefined,
+            parts: chosen.value.join('') || undefined,
+          }),
+      events: openEvents(),
     };
-    if (allowed !== target.ship) {
-      size.value = await modelSize(target);
-      if (current.signal.aborted) return;
-      if (size.value > LARGE) {
-        clear();
-        state.value = 'large';
-        return;
-      }
-    }
+    batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
-      loadModel(target, current.signal),
+      loadModel(target, current.signal, previewQuality.value.items.textures, wantsCloud()),
       import('../preview/ModelScene'),
       chosenSky(),
     ]);
@@ -287,7 +368,7 @@ const load = async (keep = false) => {
         data,
         () => failed('failed', 'WebGL context lost'),
         view,
-        { sky },
+        { sky, ...qualityOf() },
       );
       scene.value.onSpin = (radians) => (turns.value = counter.add(radians));
       old?.dispose();
@@ -296,28 +377,39 @@ const load = async (keep = false) => {
       return;
     }
     counts.value = scene.value.counts();
-    warps.value = scene.value.warps;
+    ends.value = { docks: scene.value.docks, warps: scene.value.warps };
+    countsKills.value = scene.value.countsKills;
     flies.value = scene.value.flies;
     poses.value = scene.value.poses;
     pose.value = scene.value.posture;
     hasDoors.value = scene.value.hasDoors;
     reloads.value = scene.value.reloads;
+    fireworks.value = props.type.typeID === JITA && scene.value.plays;
+    firing.value = undefined;
+    hasGate.value = scene.value.hasGate;
+    scene.value.openGate(options.gate);
+    events.value = data.recipe.events;
     defaultSky.value = data.recipe.sky;
     defaultImage = data.textures.get(data.recipe.sky);
-    // 换涂装的途中可能又换了状态
-    scene.value.fly(flies.value ? flight.value : 'still');
+    // 换涂装的途中可能又换了状态；换上的没有停靠或跃迁时改成停着
+    const { docks, warps } = ends.value;
+    const gone = (flight.value === 'docked' && !docks) || (flight.value === 'warp' && !warps);
+    fly(flies.value && !gone ? flight.value : 0);
     for (const part of PARTS) scene.value.show(part, shown[part]);
-    scene.value.setKills(options.kills ?? 0);
+    scene.value.setKills(options.kills);
     showLogos();
     state.value = 'ready';
+    preloadWreck();
   } catch (reason) {
     failed('failed', reason);
   }
 };
 
-/** 换成看哪艘船：它的涂装和子系统另外读 */
+/** 换成看哪艘船：它的残骸、涂装和子系统另外读 */
 const board = (id: number) => {
   ship.value = id;
+  wreck.value = undefined;
+  wrecked.value = false;
   skins.value = [];
   parts.value = null;
   chosen.value = [];
@@ -326,6 +418,13 @@ const board = (id: number) => {
     (found: T) => {
       if (ship.value === id) use(found);
     };
+  loadWreck(id).then(
+    own((found) => {
+      wreck.value = found;
+      preloadWreck();
+    }),
+    (reason) => console.error('[model preview] cannot read the wreck:', reason),
+  );
   loadSkins(id).then(
     own((found) => (skins.value = found)),
     (reason) => console.error('[model preview] cannot read the SKINs:', reason),
@@ -356,15 +455,16 @@ const wear = (id: number) => {
   skin.value = id;
   void load(Boolean(scene.value));
 };
+watch(previewQuality, ({ items, chosen }, { items: old }) => {
+  // 自动降档时不重新下载贴图，那时已经画得慢了；下次打开才用小的
+  const more = items.textures !== old.textures || (wantsCloud() && scene.value?.lacksCloud);
+  if (chosen && more) void load(Boolean(scene.value));
+  else scene.value?.setQuality(items);
+});
 watch(
   () => options.kills,
-  (count) => scene.value?.setKills(count ?? 0),
+  (count) => scene.value?.setKills(count),
 );
-
-const megabytes = (bytes: number) =>
-  new Intl.NumberFormat(langStore.getShortLocale(), { maximumFractionDigits: 0 }).format(
-    bytes / 1e6,
-  );
 
 /** 登录了用当前角色的军团和联盟；没登录、没有联盟、读不到时用默认徽标 */
 const tokenStore = useTokenStore();
@@ -403,10 +503,11 @@ watch(
   [() => props.type.typeID, host],
   ([, element]) => {
     ship.value = undefined;
+    wreck.value = undefined;
+    wrecked.value = false;
     ships.value = [];
     skins.value = [];
     parts.value = null;
-    allowed = undefined;
     panel.value = undefined;
     counter = new TurnCounter();
     turns.value = 0;
@@ -433,23 +534,22 @@ onBeforeUnmount(clear);
         :class="{ 'is-old': state === 'loading' }"
         role="application"
         tabindex="0"
-        :aria-label="$t('types.preview.label', { name })"
+        :aria-label="$t('types.preview.label', { name: wrecked ? wreckName : name })"
       />
-      <n-spin v-if="state === 'loading'" class="preview-over" />
+      <DownloadProgress
+        v-if="state === 'loading' || (state === 'ready' && skyBusy)"
+        class="preview-over"
+        :batch="batch"
+      />
       <p v-else-if="state === 'unsupported'" class="preview-over" role="alert">
         {{ $t('types.preview.unsupported') }}
       </p>
-      <div v-else-if="state === 'large'" class="preview-over">
-        <n-button data-test="preview-download" @click="download">
-          {{ $t('types.preview.download', { size: megabytes(size) }) }}
-        </n-button>
-      </div>
       <div v-else-if="state === 'failed'" class="preview-over" role="alert">
         <p>{{ $t('types.preview.failed', { error }) }}</p>
         <n-button size="small" @click="load()">{{ $t('types.retry') }}</n-button>
       </div>
 
-      <div class="preview-hud is-left">
+      <div class="preview-hud is-left" :class="{ 'has-link': wrecked }">
         <HudPanel v-if="panel === 'ships'" class="preview-panel" data-test="preview-ships">
           <fieldset>
             <legend>{{ $t('types.preview.ship') }}</legend>
@@ -504,19 +604,6 @@ onBeforeUnmount(clear);
             <n-checkbox :checked="shown[kind]" @update:checked="toggle(kind, $event)">
               {{ $t(`types.preview.${kind}`) }}
             </n-checkbox>
-            <n-input-number
-              v-if="kind === 'killmark'"
-              v-model:value="options.kills"
-              class="preview-kills"
-              size="tiny"
-              :min="0"
-              :max="999"
-              :precision="0"
-              :show-button="false"
-              :disabled="!shown.killmark"
-              :input-props="{ 'aria-label': $t('types.preview.kills') }"
-              :title="$t('types.preview.kills')"
-            />
             <n-button class="preview-find" size="tiny" @click="next(kind)">
               {{
                 looking[kind] < 0
@@ -542,29 +629,50 @@ onBeforeUnmount(clear);
             size="small"
             filterable
             :filter="filterByName"
-            :loading="skyBusy"
             :disabled="state !== 'ready'"
             :input-props="{ 'aria-label': $t('types.preview.sky') }"
             data-test="preview-skies"
             @update:value="chooseSky"
           />
+          <div v-if="hasGate" class="preview-row">
+            <n-checkbox :checked="options.gate" data-test="preview-gate" @update:checked="openGate">
+              {{ $t('types.preview.gate') }}
+            </n-checkbox>
+          </div>
+          <fieldset v-if="events.length > 0" data-test="preview-events">
+            <legend>{{ $t('types.preview.events.title') }}</legend>
+            <div v-for="id in events" :key="id" class="preview-row">
+              <n-checkbox
+                :checked="options.events[id]"
+                :data-test="`preview-event-${id}`"
+                @update:checked="openEvent(id, $event)"
+              >
+                {{ $t(`types.preview.events.${id}`) }}
+              </n-checkbox>
+            </div>
+          </fieldset>
+          <QualityOptions v-model="previewQuality" :without="WITHOUT" :names="NAMES" />
         </HudPanel>
         <HudPanel v-else-if="panel === 'flight'" class="preview-panel" data-test="preview-flight">
           <fieldset v-if="flies">
             <legend>{{ $t('types.preview.motion') }}</legend>
-            <button
-              v-for="item in flights"
-              :key="item"
-              type="button"
-              class="preview-skin"
-              :class="{ on: item === flight }"
-              :aria-pressed="item === flight"
-              :data-test="`preview-fly-${item}`"
-              @click="fly(item)"
-            >
-              {{ $t(`types.preview.flights.${item}`) }}
-            </button>
+            <FlightSlider :value="flight" :ends="ends" @update="fly" />
           </fieldset>
+          <div v-if="hasKills" class="preview-row">
+            {{ $t('types.preview.kills') }}
+            <n-input-number
+              :value="options.kills"
+              class="preview-kills"
+              size="tiny"
+              :min="0"
+              :max="999"
+              :precision="0"
+              :update-value-on-input="false"
+              :input-props="{ 'aria-label': $t('types.preview.kills') }"
+              data-test="preview-kills"
+              @update:value="setKills"
+            />
+          </div>
           <fieldset v-if="poses.length > 1 || reloads">
             <legend>{{ $t('types.preview.pose') }}</legend>
             <template v-if="poses.length > 1">
@@ -600,10 +708,18 @@ onBeforeUnmount(clear);
           >
             {{ $t('types.preview.doors') }}
           </n-checkbox>
+          <ShowButton v-if="fireworks" kind="fireworks" :state="firing" @press="launch" />
         </HudPanel>
+        <TypeLabel
+          v-if="wrecked && wreck"
+          class="preview-wreck"
+          :type-id="wreck.id"
+          :name="wreckName"
+          data-test="preview-wreck-link"
+        />
         <div class="preview-buttons">
           <HudButton
-            v-if="ships.length > 1"
+            v-if="ships.length > 1 && !wrecked"
             :icon="Ship"
             :label="$t('types.preview.ship')"
             :on="panel === 'ships'"
@@ -612,7 +728,16 @@ onBeforeUnmount(clear);
             @click="openPanel('ships')"
           />
           <HudButton
-            v-if="parts"
+            v-if="wreck"
+            :icon="Flame"
+            :label="$t('types.preview.wreck')"
+            toggle
+            :on="wrecked"
+            data-test="preview-wreck"
+            @click="switchWreck"
+          />
+          <HudButton
+            v-if="parts && !wrecked"
             :icon="Puzzle"
             :label="$t('types.preview.parts')"
             :on="panel === 'parts'"
@@ -621,7 +746,7 @@ onBeforeUnmount(clear);
             @click="openPanel('parts')"
           />
           <HudButton
-            v-if="skins.length > 0"
+            v-if="skins.length > 0 && !wrecked"
             :icon="Palette"
             :label="$t('types.preview.skin')"
             :on="panel === 'skins'"
@@ -780,14 +905,42 @@ onBeforeUnmount(clear);
   width: max-content;
 }
 
+/* 正在看的残骸，按钮上面一行 */
+.preview-hud.is-left {
+  --link-height: 0px;
+}
+
+.preview-hud.is-left.has-link {
+  --link-height: 28px;
+}
+
+.preview-wreck {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100cqw - var(--s2) * 2);
+  height: var(--link-height);
+  padding: 0 var(--s2);
+  font-size: var(--t-sm);
+  background: rgb(11 15 22 / 0.9);
+}
+
+.preview-wreck :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .preview-panel {
-  max-height: calc(100cqh - 32px - var(--s2) * 3);
+  max-height: calc(100cqh - 32px - var(--link-height) - var(--s2) * 3);
 }
 
 /* 窄画面里面板只占下半边，看得到船 */
 @container (max-width: 600px) {
   .preview-panel {
-    max-height: max(45cqh, min(170px, 100cqh - 32px - var(--s2) * 3));
+    max-height: max(
+      45cqh - var(--link-height),
+      min(170px, 100cqh - 32px - var(--link-height) - var(--s2) * 3)
+    );
   }
 }
 
@@ -810,7 +963,8 @@ onBeforeUnmount(clear);
 }
 
 .preview-kills {
-  width: 52px;
+  width: 96px;
+  margin-left: auto;
 }
 
 .preview-skin {

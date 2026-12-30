@@ -272,16 +272,6 @@ export class Rig {
     Object.assign(this, { rest, warping, opened: open });
   }
 
-  /** 灯光和特效在跃迁的这一段里走到第几秒。从会战直接跃迁的那段长短不同，按比例算 */
-  elapsed(now: number): number {
-    const { stage } = this;
-    if (stage === 'toWarp') return this.warped(now) * this.clips.get('normal>warp')!.duration;
-    if (stage === 'toNormal') {
-      return (1 - this.warped(now)) * this.clips.get('warp>normal')!.duration;
-    }
-    return this.body.elapsed(now);
-  }
-
   /** 进入跃迁的程度，0 到 1 */
   warped(now: number): number {
     const { stage } = this;
@@ -332,7 +322,7 @@ export class Rig {
   /** 船体没变形时的坐标 → 现在的坐标；没有挂在骨骼上的不动 */
   matrix(binding?: number): Matrix4 {
     if (binding === undefined) return REST;
-    return this.moved[binding] ?? this.moved[0] ?? REST;
+    return this.moved[binding] ?? REST;
   }
 
   private get goal(): string {

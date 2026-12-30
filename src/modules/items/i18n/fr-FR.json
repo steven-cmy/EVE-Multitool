@@ -130,10 +130,13 @@
       "flights": {
         "docked": "Amarré",
         "still": "À l’arrêt",
-        "moving": "En mouvement",
+        "speed": "Vitesse : {percent} %",
         "warp": "Warp"
       },
-      "download": "Télécharger le modèle 3D ({size} Mo)",
+      "currentFile": "Fichier en cours",
+      "allFiles": "Tous les fichiers",
+      "downloading": "Téléchargement de {file}",
+      "preparing": "Chargement du modèle 3D",
       "motion": "Vol",
       "pose": "Forme",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "Tir"
       },
       "reload": "Recharger",
-      "doors": "Ouvrir les portes du hangar"
+      "doors": "Ouvrir les portes du hangar",
+      "gate": "Portail actif",
+      "wreck": "Épave",
+      "show": {
+        "cloud": "Enfants de la lumière",
+        "hide": "Masquer Enfants de la lumière",
+        "fireworks": "Tirer un feu d’artifice de fête",
+        "playing": "Feu d’artifice en cours…",
+        "loading": "Téléchargement de l’effet…",
+        "failed": "L’effet n’a pas pu être téléchargé. Appuyez à nouveau pour réessayer."
+      },
+      "events": {
+        "title": "Effets d'événement",
+        "corruption": "Corruption",
+        "suppression": "Répression",
+        "disconnectedTriglavian": "Portail déconnecté (Triglavian)",
+        "disconnectedEmpire": "Portail déconnecté (Empires)",
+        "propaganda": "Propagande",
+        "winterFireworks": "Feux d’artifice d’hiver",
+        "valentineFireworks": "Feux d’artifice de la Saint-Valentin"
+      }
     },
     "usage": {
       "empty": "Rien trouvé pour cet objet.",

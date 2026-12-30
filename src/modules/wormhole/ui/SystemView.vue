@@ -16,7 +16,7 @@
           }}</router-link>
         </span>
         <span class="wh-links">
-          <router-link :to="{ name: 'system-map', params: { id: found.id } }">{{
+          <router-link :to="{ name: 'map', params: { inside: found.id } }">{{
             $t('wormhole.system.openMap')
           }}</router-link>
           <a

@@ -130,10 +130,13 @@
       "flights": {
         "docked": "Atracada",
         "still": "Detenida",
-        "moving": "En movimiento",
+        "speed": "Velocidad: {percent} %",
         "warp": "Warp"
       },
-      "download": "Descargar el modelo 3D ({size} MB)",
+      "currentFile": "Archivo actual",
+      "allFiles": "Todos los archivos",
+      "downloading": "Descargando {file}",
+      "preparing": "Cargando el modelo 3D",
       "motion": "Vuelo",
       "pose": "Forma",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "Disparando"
       },
       "reload": "Recargar",
-      "doors": "Abrir las puertas del hangar"
+      "doors": "Abrir las puertas del hangar",
+      "gate": "Portal activo",
+      "wreck": "Restos",
+      "show": {
+        "cloud": "Hijos de la Luz",
+        "hide": "Ocultar Hijos de la Luz",
+        "fireworks": "Lanzar fuegos artificiales festivos",
+        "playing": "Fuegos artificiales en curso…",
+        "loading": "Descargando el efecto…",
+        "failed": "No se pudo descargar el efecto. Pulsa de nuevo para reintentarlo."
+      },
+      "events": {
+        "title": "Efectos de eventos",
+        "corruption": "Corrupción",
+        "suppression": "Represión",
+        "disconnectedTriglavian": "Portal desconectado (Triglaviano)",
+        "disconnectedEmpire": "Portal desconectado (Imperios)",
+        "propaganda": "Propaganda",
+        "winterFireworks": "Fuegos artificiales de invierno",
+        "valentineFireworks": "Fuegos artificiales de San Valentín"
+      }
     },
     "usage": {
       "empty": "No se encontró nada para este objeto.",

@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { bodyFile, isSkyBound, layersOf } from '../../scripts/model-preview/bodies.mjs';
 import { flareFile, flareOf } from '../../scripts/model-preview/flares.mjs';
 import { parseDds } from '@/modules/items/ui/preview/dds';
-import { Vector3 } from 'three';
+import { Color, Vector3 } from 'three';
 import {
   curveAt,
   curveInputs,
   flareSize,
   visibleShare,
 } from '@/modules/items/ui/preview/body/flare';
+import { beforeToneMapping, toneOf } from '@/modules/items/ui/preview/body/tones';
 import { levelsOf, rampGain } from '@/modules/items/ui/preview/body/shading';
 
 const mesh = (list: string, shader: string, extra = {}) => ({
@@ -184,5 +185,40 @@ describe('恒星的镜头光晕', () => {
     expect(curveInputs(0.6, -0.8)).toMatchObject({ edge: 0.8, center: 1, x: 10.6, y: 9.2 });
     expect(flareSize(0)).toBeCloseTo(1.5, 1);
     expect(flareSize(30)).toBeLessThan(flareSize(1));
+  });
+});
+
+describe('恒星的颜色', () => {
+  /** three.js 的 ACESFilmicToneMapping，曝光 1 */
+  const toneMapped = (color: Vector3) => {
+    const { x, y, z } = color.clone().divideScalar(0.6);
+    const fit = (v: number) =>
+      (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081);
+    const [r, g, b] = [
+      fit(0.59719 * x + 0.35458 * y + 0.04823 * z),
+      fit(0.076 * x + 0.90834 * y + 0.01566 * z),
+      fit(0.0284 * x + 0.13383 * y + 0.83777 * z),
+    ];
+    return [
+      1.60475 * r! - 0.53108 * g! - 0.07367 * b!,
+      -0.10208 * r! + 1.10813 * g! - 0.00605 * b!,
+      -0.00327 * r! - 0.07276 * g! + 1.07602 * b!,
+    ];
+  };
+
+  it('画出来正好是量到的颜色', () => {
+    const { surface } = toneOf('res:/dx9/model/celestial/sun/sun_blue_sun_01a.red')!;
+    for (const hex of surface) {
+      const wanted = new Color(hex);
+      const got = toneMapped(beforeToneMapping(wanted));
+      [wanted.r, wanted.g, wanted.b].forEach((value, i) => expect(got[i]).toBeCloseTo(value, 3));
+    }
+  });
+
+  it('太亮的压住，不出现无穷大；特殊的恒星没有', () => {
+    const white = beforeToneMapping(new Color(1, 1, 1)).toArray();
+    expect(white.every((value) => value > 0 && value < 10)).toBe(true);
+    expect(toneOf('res:/dx9/model/worldobject/sun/magnetar.red')).toBeUndefined();
+    expect(toneOf(undefined)).toBeUndefined();
   });
 });

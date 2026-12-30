@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Solar system map",
-      "pick": "Click something on the map, or pick it from the list.",
       "kind": {
         "star": "Star",
         "effect": "System effect",
@@ -416,6 +415,8 @@
       "destination": "Leads to",
       "enter": "Enter {name}",
       "showOnMap": "Show on the star map",
+      "zoomSelected": "Center on the selection and zoom in to the model",
+      "openPreview": "3D preview of {name}",
       "services": "Station services",
       "resources": "Planetary resources",
       "noColony": "This planet cannot be colonised.",
@@ -447,6 +448,7 @@
       "missing": "There is no solar system with this ID.",
       "incomplete": "{count} records could not be loaded, so some objects may be missing.",
       "loading": "Loading celestials…",
+      "loadingModels": "Loading models…",
       "hint2d": "Left-click selects, double-click zooms in, drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger pans, two fingers zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
       "hint3d": "Left-click selects, double-click centers, left-drag rotates, right-drag pans, right-click opens a menu, scroll down zooms in, up zooms out. Touch: one finger rotates, two fingers pan and zoom, long press opens the menu. Overlapping icons are stacked, with the number after “+” showing how many more there are; hover over a stack (tap on touch) to list them.",
       "notShown": "Player structures, wrecks and signatures are not in the static data and are not shown.",
@@ -456,7 +458,10 @@
         "selected": "Selected",
         "list": "Objects"
       },
-      "noInfo": "No statistics are available for this system."
+      "noInfo": "No statistics are available for this system.",
+      "moons": "Moons of {name} ({count})",
+      "lineColors": "Star map colours for gate lines",
+      "otherSystems": "Other systems in the background (3D only)"
     },
     "planets": {
       "title": "Planets",
@@ -665,7 +670,7 @@
       "label": "View",
       "selected": "Center on the selection and reset the view",
       "here": "Center on your character’s system",
-      "north": "Turn north up",
+      "north": "Click: north up. Double-click: look straight down (Shift+Enter)",
       "busy": "Loading…",
       "failed": "Loading failed. Try again later."
     },
@@ -755,6 +760,12 @@
       "placesLabel": "Player structures you can dock at",
       "mine": "Read character data to show “{kind}” on the map.",
       "mineAny": "Show character locations, assets, orders, industry jobs, colonies, clones and contracts on the map."
+    },
+    "cross": {
+      "enter": "Keep zooming in to enter {name}",
+      "leave": "Keep zooming out to return to the star map",
+      "hintStar": "At the closest zoom, pause, then keep zooming in to enter the system in the centre.",
+      "hintLocal": "At the widest zoom, pause, then keep zooming out to return to the star map. Lines run from each stargate towards its destination: point at one to see the name. Click a line or a system in the background to select it, double-click (double-tap on touch) to go there."
     }
   }
 }

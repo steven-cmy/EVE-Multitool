@@ -5,7 +5,7 @@ import { glowsOf } from '../../scripts/model-preview/glows.mjs';
 import { buildRecipe } from '../../scripts/model-preview/recipe.mjs';
 import { findTexture, withState } from '../../scripts/model-preview/assemble.mjs';
 
-const faction = { colorSet: { Primary: [2, 1, 0, 1] } };
+const faction = { colorSet: { Primary: [2, 1, 0, 1], Hull: [2, 1, 0, 1] } };
 const groups = new Set(['primary']);
 /** 屏幕上的颜色换成亮度 */
 const linear = (color: number[]) => color.map((v) => expect.closeTo(v ** 2.2, 6) as number);
@@ -45,6 +45,7 @@ describe('探照灯', () => {
       [6, [0, 0, 1]],
     ]);
     expect(Math.max(...flares[1]!.color)).toBe(1);
+    expect(flares.map(({ sharp }) => sharp)).toEqual([true, true]);
     expect(lights).toMatchObject([{ position: [0, 0, 5], direction: [0, 0, 1], radius: 15 }]);
   });
 });
@@ -95,7 +96,7 @@ describe('发光面片', () => {
   });
 
   it('忽明忽暗的按快慢采样', () => {
-    const { period, values } = planes({ blinkMode: 4, rate: 0.5 })[0]!.loops!.color!;
+    const { period, values } = planes({ blinkMode: 4, blinkRate: 0.5 })[0]!.loops!.color!;
     expect(period).toBe(2);
     expect((values[0] as number[])[0]).toBeCloseTo(2 ** 2.2 / 2);
     expect((values[values.length / 4] as number[])[0]).toBeCloseTo(2 ** 2.2);
@@ -126,7 +127,7 @@ describe('光雾', () => {
 
   it('颜色乘亮度；跟着引擎亮的，熄火时不画', () => {
     expect(glowsOf(haze({}), faction, groups, 0).meshes).toMatchObject([
-      { kind: 'haze', color: linear([1, 0.5, 0]), source: [0, 0] },
+      { kind: 'haze', color: linear([1, 0.5, 0]), source: [0.2, 2] },
     ]);
     const linked = haze({ boosterGainInfluence: true });
     expect(glowsOf(linked, faction, groups, 0).meshes).toEqual([]);
@@ -181,7 +182,7 @@ describe('玩家建筑的状态配方', () => {
     expect(hull.geometryResFilePath).toBe('res:/a.gr2');
     expect(hull.spriteLineSets).toEqual([
       { items: [{}] },
-      { items: [{ spacing: 10, boneIndex: 0 }] },
+      { skinned: false, items: [{ spacing: 10, boneIndex: undefined }] },
     ]);
   });
 });

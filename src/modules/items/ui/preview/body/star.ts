@@ -2,9 +2,18 @@
  * 恒星各层的画法。参数和贴图是客户端的，着色器没有公开，这里按参数的名称和贴图的内容自己写，不会和游戏里一模一样。
  * 距离按恒星半径算：网格里半径是 0.5。
  */
-import { FrontSide, type ShaderMaterial, Vector2, type Vector4 } from 'three';
+import {
+  Color,
+  FrontSide,
+  type ShaderMaterial,
+  SRGBColorSpace,
+  Vector2,
+  type Vector3,
+  type Vector4,
+} from 'three';
 import type { BodyLayer } from './bodyApi';
 import { four, layerMaterial, type LayerContext, rampGain } from './shading';
+import { beforeToneMapping } from './tones';
 
 type Draw = (layer: BodyLayer, context: LayerContext) => ShaderMaterial;
 
@@ -18,88 +27,109 @@ const levelOf = (path: string | undefined, { levels }: LayerContext) => {
   return new Vector2(mean[3], spread[3]);
 };
 
-/** 表面：米粒状的纹理顺着流动图慢慢走，几条亮纹扫过，按温度取颜色 */
+/** 没有量过颜色的恒星：从颜色条里取三处，提到差不多亮 */
+const rampTone = (path: string | undefined, { sample }: LayerContext): Vector3[] => {
+  const picked = [0.45, 0.65, 0.92].map((at) => sample(path, at));
+  const top = Math.max(0.05, ...picked[1]!);
+  return picked.map((color) =>
+    beforeToneMapping(
+      new Color().setRGB(
+        ...(color.map((v) => Math.min(1, (v * 0.8) / top)) as [number, number, number]),
+        SRGBColorSpace,
+      ),
+    ),
+  );
+};
+const tonesOf = (layer: BodyLayer, context: LayerContext): Vector3[] =>
+  context.tone?.surface.map((hex) => beforeToneMapping(new Color(hex))) ??
+  rampTone(layer.maps.ColorRampMap, context);
+
+/** 表面：大块的暗斑、碎的团和细亮纹，慢慢翻动 */
 const surface: Draw = (layer, context) => {
   const { params, maps } = layer;
   return layerMaterial(
     layer,
     context,
     {
-      tRamp: context.texture(maps.ColorRampMap),
-      tFlow: context.texture(maps.FlowMap),
-      tPoles: context.texture(maps.PolesMap),
-      tVolume: context.texture(maps.VolumeMap),
       tWaves: context.texture(maps.WavesMap),
-      uGain: rampGain(context.levels(maps.ColorRampMap)),
-      uLevel: levelOf(maps.VolumeMap, context),
+      uTone: tonesOf(layer, context),
       uWaveLevel: levelOf(maps.WavesMap, context),
-      uVolume: four(params.VolumeMapTiling, [16, 12, 5, -0.1]),
-      uFlow: four(params.Animation, [0.0157, -0.092, -0.88, 0]),
       uWaves: four(params.WavesMapTiling, [4, 3, 0.0084, 0]),
     },
     /* glsl */ `
-uniform sampler2D tRamp, tFlow, tPoles;
-uniform sampler3D tVolume, tWaves;
-uniform float uGain;
+uniform sampler3D tWaves;
+uniform vec3 uTone[3];
 uniform vec2 uWaveLevel;
-uniform vec4 uVolume, uFlow, uWaves;
-${STANDARD}
-const mat3 TILT = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);
-/** 贴图里的亮暗：赤道附近用展开图，两极换成俯视图 */
-float grain(vec2 uv, vec3 dir) {
-  float belt = texture2D(tFlow, uv).a - 0.4;
-  float cap = texture2D(tPoles, dir.xz * 0.5 + 0.5).r - 0.39;
-  return mix(belt, cap, smoothstep(0.66, 0.88, abs(dir.y)));
+uniform vec4 uWaves;
+uniform float uGlare;
+vec3 corner(vec3 cell) {
+  cell = vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)),
+    dot(cell, vec3(113.5, 271.9, 124.6)));
+  return fract(sin(cell) * 43758.5453) * 2.0 - 1.0;
+}
+/** 梯度噪声，约 -0.7 到 0.7 */
+float noise(vec3 at) {
+  vec3 cell = floor(at), f = fract(at), t = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec4 near = vec4(dot(corner(cell), f), dot(corner(cell + vec3(1, 0, 0)), f - vec3(1, 0, 0)),
+    dot(corner(cell + vec3(0, 1, 0)), f - vec3(0, 1, 0)),
+    dot(corner(cell + vec3(1, 1, 0)), f - vec3(1, 1, 0)));
+  vec4 far = vec4(dot(corner(cell + vec3(0, 0, 1)), f - vec3(0, 0, 1)),
+    dot(corner(cell + vec3(1, 0, 1)), f - vec3(1, 0, 1)),
+    dot(corner(cell + vec3(0, 1, 1)), f - vec3(0, 1, 1)),
+    dot(corner(cell + vec3(1)), f - vec3(1)));
+  vec4 deep = mix(near, far, t.z);
+  vec2 row = mix(deep.xy, deep.zw, t.y);
+  return mix(row.x, row.y, t.x);
 }
 void main() {
   vec3 dir = normalize(vDir);
-  vec2 flow = texture2D(tFlow, vUv).rg * 2.0 - 1.0;
-  // 流动图：两份错开半个周期的纹理轮流淡入淡出，看不出从头开始
-  float turn = uTime * uFlow.x;
-  vec2 phase = fract(vec2(turn, turn + 0.5));
-  float heat = mix(
-    grain(vUv + flow * uFlow.y * phase.x, dir),
-    grain(vUv + flow * uFlow.y * phase.y, dir),
-    abs(phase.x * 2.0 - 1.0));
-  // 立体贴图是一格一格重复的：斜着取，再按大块的起伏错开，看不出格子
-  vec3 tilted = TILT * dir;
-  float bend = texture(tVolume, tilted * 0.83).a - texture(tVolume, tilted.zxy * 1.31).a;
-  vec3 at = tilted * uVolume.y * 0.62 + bend * vec3(0.9, -0.7, 0.8);
-  vec3 drift = vec3(0.0, uTime * uVolume.w * 0.08, 0.0);
-  float cells = standard(texture(tVolume, at + drift + heat * 0.25).a);
-  float fine = standard(texture(tVolume, at * 2.7 - drift).a);
-  float waves = (texture(tWaves, tilted * uWaves.y * 0.22 + uTime * uWaves.z).a - uWaveLevel.x)
+  float turn = uTime * 0.02;
+  // 先把位置揉一下，团块才不是圆的
+  vec3 bent = dir + 0.05 * vec3(noise(dir * 9.0 + turn), noise(dir * 9.0 + 31.0 - turn), noise(dir * 9.0 + 67.0));
+  float patches = noise(bent * 8.0 - turn) + 0.6 * noise(bent * 17.0 + turn * 2.0);
+  float grains = noise(bent * 45.0 + turn * 4.0) + 0.8 * noise(dir * 110.0 - turn * 6.0);
+  float waves = (texture(tWaves, dir * uWaves.y * 0.45 + uTime * uWaves.z).a - uWaveLevel.x)
     / uWaveLevel.y;
-  float temperature = 0.5 + heat * 1.5 + cells * 0.075 + fine * 0.05
-    + smoothstep(0.8, 2.6, waves) * 0.2;
-  // 边缘比中间稍暗、更红
-  float facing = clamp(dot(normalize(vNormalDir), normalize(cameraPosition - vWorld)), 0.0, 1.0);
-  temperature -= (1.0 - pow(facing, 0.6)) * 0.22;
-  vec3 color = texture2D(tRamp, vec2(clamp(temperature, 0.01, 0.99), 0.5)).rgb;
-  gl_FragColor = vec4(color * color * uGain * 0.75, 1.0);
+  // 平时是 0，暗斑到 -1，亮纹 1 以上
+  float level = patches * 1.7 + grains * 0.9;
+  vec3 color = level < 0.0
+    ? mix(uTone[1], uTone[0], min(1.4, -level * 1.4))
+    : mix(uTone[1], uTone[2], min(1.5, level));
+  // 细碎的亮点，一片一片地出现
+  float sparks = smoothstep(0.25, 0.85, grains) * smoothstep(-0.8, 1.2, waves + patches);
+  color += uTone[2] * sparks * 2.2;
+  gl_FragColor = vec4(mix(color, normalize(uTone[2]) + 1.5, uGlare * uGlare * uGlare), 1.0);
 }`,
     { side: FrontSide },
   );
 };
 
-/** 日冕：贴着边缘往外散开的光，明暗随立体噪声起伏。画在比恒星大一圈的球上 */
+/** 边缘的光比亮纹还亮，也更白（量自 Jita 太阳的录像） */
+const rimOf = (bright: Vector3): Vector3 => {
+  const top = Math.max(bright.x, bright.y, bright.z);
+  return bright
+    .clone()
+    .multiplyScalar(2.4 / top)
+    .addScalar(0.15);
+};
+
+/** 日冕：边缘一圈又窄又亮的光，外面是随立体噪声起伏的光刺。画在比恒星大一圈的球上 */
 const corona: Draw = (layer, context) => {
   const { params, maps } = layer;
   return layerMaterial(
     layer,
     context,
     {
-      tRamp: context.texture(maps.ColorRampMap),
       tVolume: context.texture(maps.VolumeMap),
-      uGain: rampGain(context.levels(maps.ColorRampMap)),
+      uRim: rimOf(tonesOf(layer, context)[2]!),
       uLevel: levelOf(maps.VolumeMap, context),
       uSize: params.Scale?.[0] ?? 1.1,
       uSpeed: params.NoiseParams?.[2] ?? 0.01,
     },
     /* glsl */ `
-uniform sampler2D tRamp;
 uniform sampler3D tVolume;
-uniform float uGain, uSize, uSpeed;
+uniform vec3 uRim;
+uniform float uSize, uSpeed;
 ${STANDARD}
 void main() {
   // 视线离球心最近的一点
@@ -108,13 +138,15 @@ void main() {
   float r = length(near) * 2.0;
   vec3 dir = normalize(near);
   float away = clamp((r - 1.0) / (uSize - 1.0), 0.0, 1.0);
-  float level = r < 1.0 ? pow(r, 14.0) : pow(1.0 - away, 2.2);
-  vec3 at = dir * (1.1 - away * 0.25);
-  float noise = standard(texture(tVolume, at + vec3(0.0, uTime * uSpeed, 0.0)).a) * 0.6
-    + standard(texture(tVolume, at * 2.3 - uTime * uSpeed * 0.7).a) * 0.4;
-  level *= max(0.0, 1.0 + noise * (0.15 + 0.5 * away));
-  vec3 color = texture2D(tRamp, vec2(0.72 - away * 0.5, 0.5)).rgb;
-  gl_FragColor = vec4(color * color * uGain * level * 0.42, 1.0);
+  // 往里很快变暗，盘面中间照旧看得到表面
+  float rim = r < 1.0 ? pow(r, 260.0) : exp(-(r - 1.0) * 110.0);
+  vec3 at = dir * (1.1 - away * 0.12);
+  float wide = standard(texture(tVolume, at * 0.9 + vec3(0.0, uTime * uSpeed, 0.0)).a);
+  float thin = standard(texture(tVolume, at * 3.1 - uTime * uSpeed * 0.7).a);
+  float spikes = smoothstep(-0.3, 1.8, wide * 0.6 + thin * 0.7);
+  float level = rim * (0.45 + spikes * 0.8)
+    + (r < 1.0 ? 0.0 : spikes * pow(1.0 - away, 4.0) * 0.26);
+  gl_FragColor = vec4(uRim * level, 1.0);
 }`,
     { side: FrontSide },
   );
@@ -158,6 +190,14 @@ void main() {
   );
 };
 
+/** 面片在恒星中间：离中心多远，从镜头看正好盖住盘面的边是 1 */
+const LIMB = /* glsl */ `
+float limb() {
+  float far = length(cameraPosition);
+  return length(vWorld) * 2.0 * sqrt(max(0.05, 1.0 - 0.25 / (far * far)));
+}
+`;
+
 /** 往外射的光线：正对镜头的圆锥，贴图坐标是角度和离中心的远近 */
 const beams: Draw = (layer, context) => {
   const { params, maps } = layer;
@@ -176,6 +216,7 @@ uniform sampler2D tRamp;
 uniform sampler3D tVolume;
 uniform float uGain, uSpeed;
 ${STANDARD}
+${LIMB}
 void main() {
   float r = length(vDir.xy) / 0.54;
   vec2 dir = normalize(vDir.xy);
@@ -183,7 +224,8 @@ void main() {
   float wide = standard(texture(tVolume, vec3(dir * 0.35, turn - r * 0.12)).a);
   float thin = standard(texture(tVolume, vec3(dir * 1.3, 0.4 - turn * 1.3 - r * 0.06)).a);
   float ray = smoothstep(-1.6, 2.6, wide + thin * 0.8);
-  float level = smoothstep(0.3, 0.42, r) * ray * pow(1.0 - clamp(r, 0.0, 1.0), 2.4);
+  // 从盘面的边开始；各恒星这一层的大小不一样
+  float level = smoothstep(0.97, 1.02, limb()) * ray * pow(1.0 - clamp(r, 0.0, 1.0), 2.4);
   vec3 color = texture2D(tRamp, vec2(clamp(0.6 - r * 0.5, 0.02, 0.98), 0.5)).rgb;
   gl_FragColor = vec4(color * color * uGain * level * 0.9, 1.0);
 }`,
@@ -203,12 +245,14 @@ const halo: Draw = (layer, context) =>
     /* glsl */ `
 uniform sampler2D tRamp;
 uniform float uGain;
+${LIMB}
 void main() {
-  float r = length(vUv - 0.5) * 2.0 * ${HALO.toFixed(1)};
-  float fade = 1.0 - smoothstep(1.0, ${HALO.toFixed(1)}, r);
-  float level = fade * fade * 0.11 / max(0.35, r * r * 0.5);
+  // 盘面上不加，那里看得清表面
+  float r = limb();
+  float fade = 1.0 - smoothstep(0.1, 1.0, length(vUv - 0.5) * 2.0);
+  float level = smoothstep(0.97, 1.0, r) * fade * fade * 0.05 / (r * r);
   vec3 color = texture2D(tRamp, vec2(0.42, 0.5)).rgb;
-  gl_FragColor = vec4(color * color * uGain * level * 0.15, 1.0);
+  gl_FragColor = vec4(color * color * uGain * level, 1.0);
 }`,
   );
 

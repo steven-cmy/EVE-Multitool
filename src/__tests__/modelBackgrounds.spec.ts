@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { backdropOf, previewSky } from '../../scripts/model-preview/backdrop.mjs';
+import { NoColorSpace, RGB_BPTC_SIGNED_Format, RGBA_BPTC_Format, SRGBColorSpace } from 'three';
+import { backdropOf, previewSky, reflectionOf } from '../../scripts/model-preview/backdrop.mjs';
 import { buildSkies, skyNames } from '../../scripts/model-preview/skies.mjs';
+import type { DdsImage } from '@/modules/items/ui/preview/dds';
+import { skyTexture } from '@/modules/items/ui/preview/sky';
 
 describe('3D 预览的默认背景', () => {
   it('从预览场景里读出用哪张星云', () => {
@@ -53,6 +56,89 @@ describe('3D 预览的默认背景', () => {
     });
     expect(backdropOf(tree([glow]))).not.toHaveProperty('logo');
     expect(backdropOf({})).toBeUndefined();
+  });
+});
+
+describe('映在船体上的星云', () => {
+  const tree = (map: string, factors: number, more = {}) => ({
+    objects: [
+      {
+        name: 'BackgroundNebula_ReflectionOnly',
+        objects: [
+          {
+            mesh: {
+              opaqueAreas: [
+                {
+                  effect: {
+                    parameters: [{ name: 'ReflectionFactors', value: [factors, 1, 1, 0], _id: 4 }],
+                    resources: [
+                      { name: 'ReflectionMap', resourcePath: `res:/dx9/scene/universe/${map}.dds` },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    ],
+    ...more,
+  });
+  const path = (name: string) => `res:/dx9/scene/universe/${name}_lowdetail.dds`;
+
+  it('每个势力一张，强度写在旁边', () => {
+    for (const map of ['g01_cube', 'c01_cube', 'm01_cube']) {
+      expect(reflectionOf(tree(map, 1.55))).toEqual({ map: path(map), strength: 1.55 });
+    }
+  });
+
+  it('有曲线绑着的，用最后一个关键帧乘绑定的倍率', () => {
+    const curveSets = [
+      {
+        curves: [{ _id: 9, keys: [{ time: 0 }, { time: 2.5, value: 1.55 }] }],
+        bindings: [
+          {
+            sourceObject: { _ref: 9 },
+            destinationObject: { _ref: 4 },
+            destinationAttribute: 'value.x',
+            scale: 0.7,
+          },
+        ],
+      },
+    ];
+    expect(reflectionOf(tree('a07_cube', 0, { curveSets }))).toEqual({
+      map: path('a07_cube'),
+      strength: 1.085,
+    });
+  });
+
+  it('没有这一层的用备用的', () => {
+    expect(reflectionOf({ objects: [] })).toEqual({ map: path('g01_cube'), strength: 1.55 });
+  });
+});
+
+describe('天空盒贴图的格式', () => {
+  const image = (format: DdsImage['format']): DdsImage => {
+    const mipmaps = [{ data: new Uint8Array(16), width: 4, height: 4 }];
+    return {
+      format,
+      width: 4,
+      height: 4,
+      mipmaps,
+      faces: Array.from({ length: 6 }, () => mipmaps),
+    };
+  };
+
+  it('BC6H 是线性的，BC7 是 sRGB 的，别的不认', () => {
+    expect(skyTexture(image('bc6h'))).toMatchObject({
+      format: RGB_BPTC_SIGNED_Format,
+      colorSpace: NoColorSpace,
+    });
+    expect(skyTexture(image('bc7'))).toMatchObject({
+      format: RGBA_BPTC_Format,
+      colorSpace: SRGBColorSpace,
+    });
+    expect(() => skyTexture(image('bc1'))).toThrow('unsupported sky format');
   });
 });
 

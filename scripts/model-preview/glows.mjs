@@ -2,9 +2,22 @@
  * 船体配方里直接写的发光部件：面片、探照灯、光雾。位置和颜色的算法照 trinity 的 EveSOF.cpp（MIT）；
  * 光雾的着色器没有公开，画法见 effects.ts。纯函数。
  */
+import { ownBone, skinnedBone } from './bones.mjs';
 import { compose, direction, four, point, saturate } from './math.mjs';
-import { colorOf } from './recipe.mjs';
+import { colorOf, HULL_COLOR } from './recipe.mjs';
 
+/**
+ * 跟着引擎亮的那些：现在有多亮。没传引擎出力时按 1 算，另外写明 `thrust`，由 live.mjs 乘出力的几次方。
+ * @param times 几次方
+ */
+const driven = ({ boosterGainInfluence }, thrust, times = 1) =>
+  !boosterGainInfluence
+    ? { power: 1 }
+    : thrust === undefined
+      ? { power: 1, more: { thrust: times } }
+      : { power: thrust };
+
+/** 附带的灯跟着哪根骨骼，不看整组的设置 */
 const boneOf = ({ boneIndex }) => (boneIndex > 0 ? boneIndex : undefined);
 
 /**
@@ -31,6 +44,7 @@ const HAZE_PLANES = 5;
 const VIDEO_PLANES = [2, 3];
 /** 面片忽明忽暗的方式 */
 const FADES = {
+  1: (at) => (at % 1 < 0.5 ? 1 : 0),
   2: (at) => at % 1,
   3: (at) => 1 - (at % 1),
   4: (at) => (Math.sin(at * 2 * Math.PI) + 1) / 2,
@@ -38,10 +52,10 @@ const FADES = {
 const FADE_SAMPLES = 48;
 
 /** 忽明忽暗的面片，颜色按时间采样 */
-function fading({ blinkMode, rate = 1, phase = 0 }, color) {
+function fading({ blinkMode, blinkRate: rate = 1, blinkPhase: phase = 0 }, color) {
   const fade = FADES[blinkMode];
   if (!fade || !(rate > 0)) return undefined;
-  // 正弦的相位直接加，另外两种的先乘快慢
+  // 正弦的相位直接加，另外几种的先乘快慢
   const start = blinkMode === 4 ? phase : phase * rate;
   const values = Array.from({ length: FADE_SAMPLES }, (_, i) =>
     color.map((v) => v * fade(start + i / FADE_SAMPLES)),
@@ -84,7 +98,7 @@ function planes(sets, faction, sof6, { lights, meshes }) {
         mesh: 0,
         area: 0,
         count: 1,
-        bone: boneOf(item),
+        bone: skinnedBone(set, item, -1),
         matrix: compose(item.position, item.rotation, scaling),
         blend: 'add',
         kind: 'layers',
@@ -92,17 +106,19 @@ function planes(sets, faction, sof6, { lights, meshes }) {
         srgb: true,
         fresnel: [set.usage === HAZE_PLANES ? 1 : 0, -1],
         ...(loops && { loops }),
-        maps: [set.layer1MapResPath, set.layer2MapResPath, set.maskMapResPath].map(
+        maps: [set.layer1MapResPath, set.layer2MapResPath, set.maskMapResPath, null].map(
           (map) => map ?? null,
         ),
         transforms: [
           swap(item.layer1Transform),
           swap(item.layer2Transform),
           upright(atlasCell(set.atlasSize, item.maskMapAtlasIndex)),
+          [0, 0, 1, 1],
         ],
         scrolls: [
           four(item.layer1Scroll, [0, 0, 0, 0]),
           four(item.layer2Scroll, [0, 0, 0, 0]),
+          [0, 0, 0, 0],
           [0, 0, 0, 0],
         ],
       });
@@ -115,7 +131,7 @@ function planes(sets, faction, sof6, { lights, meshes }) {
           color: saturate(shade, light.saturation ?? 1)
             .slice(0, 3)
             .map((v) => v * (light.intensity ?? 1)),
-          radius: (light.outerScaleMultiplier ?? 1) * Math.max(...scaling),
+          radius: (light.outerScaleMultiplier ?? 2) * Math.max(...scaling),
           innerRadius: (light.innerScaleMultiplier ?? 1) * Math.max(...scaling),
         });
       }
@@ -131,26 +147,26 @@ const tinted = (color, saturation, level) =>
 
 /**
  * 探照灯：光锥从原点沿 z 轴照出去，贴图上画的就是整个锥形。
- * @param thrust 引擎出力，0 到 1；有的灯跟着引擎亮
+ * @param thrust 引擎出力，见 `glowsOf`；有的灯跟着引擎亮
  */
 function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
   for (const set of sets) {
     for (const item of set.items ?? []) {
       const at = item.transform;
       if (!at) continue;
-      const bone = boneOf(item);
-      const color = colorOf(faction, item.colorType);
+      const bone = skinnedBone(set, item, 0);
+      const color = colorOf(faction, item.colorType ?? HULL_COLOR);
       const saturation = item.saturation ?? 1;
-      const power = item.boosterGainInfluence ? thrust : 1;
+      const { power, more } = driven(item, thrust);
       const [x, y, z] = [0, 4, 8].map((i) => at.slice(i, i + 3));
       const position = at.slice(12, 15);
       // 早期的船体三种颜色分开写，势力没写的这盏灯不亮
       const old = sof6 ? undefined : groupColors(faction.spotlightSets, item);
       if (!sof6 && !old) continue;
-      const tint = (name, more, level, strength) =>
+      const tint = (name, vivid, level, strength) =>
         old
           ? (old[name] ?? [0, 0, 0]).slice(0, 3).map((v) => v * strength)
-          : tinted(color, saturation * more, level * strength);
+          : tinted(color, saturation * vivid, level * strength);
       const [width, height, length] = [x, y, z].map((axis) => Math.hypot(...axis));
       const facing = direction(at, [0, 0, 1]);
       const cone = (item.coneIntensity ?? 0) * power;
@@ -174,16 +190,25 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
           color: tint('coneColor', 0.75, 0.5, cone),
           // 顺着光看时淡下去
           fresnel: [1, -1],
-          maps: [set.coneTextureResPath, null, null],
-          transforms: Array.from({ length: 3 }, () => [0, 0, 1, 1]),
-          scrolls: Array.from({ length: 3 }, () => [0, 0, 0, 0]),
+          maps: [set.coneTextureResPath, null, null, null],
+          transforms: Array.from({ length: 4 }, () => [0, 0, 1, 1]),
+          scrolls: Array.from({ length: 4 }, () => [0, 0, 0, 0]),
+          ...more,
         });
       }
       const [flare, , sprite] = item.spriteScale ?? [1, 1, 1];
-      const glow = (size, shade, more) =>
+      const glow = (size, shade, turned) =>
         shade.some((v) => v > 0) &&
         size > 0 &&
-        flares.push({ bone, position, size: [size, size], color: shade, ...more });
+        flares.push({
+          bone,
+          position,
+          size: [size, size],
+          color: shade,
+          sharp: true,
+          ...turned,
+          ...more,
+        });
       glow(sprite, tint('spriteColor', 0.9, 0.75, (item.spriteIntensity ?? 0) * power));
       glow(flare, tint('flareColor', 1, 1, (item.flareIntensity ?? 0) * power), { facing });
       if (sof6 && item.light && length > 0) {
@@ -191,7 +216,7 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
         const angle = (Math.atan(Math.max(width, height) / (2 * length)) * 180) / Math.PI;
         const lit = saturate(color, saturation * (light.saturation ?? 1)).slice(0, 3);
         lights.push({
-          bone,
+          bone: boneOf(item),
           position: position.map((v, i) => v + (light.translation?.[i] ?? 0)),
           direction: facing,
           color: lit.map((v) => v * (light.intensity ?? 1) * cone),
@@ -199,8 +224,9 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
           innerRadius: length * (light.innerScaleMultiplier ?? 1),
           cone: [
             Math.min(89, angle * (light.outerAngleMultiplier ?? 1)),
-            Math.min(88, angle * (light.innerAngleMultiplier ?? 1)),
+            Math.min(88, angle * (light.innerAngleMultiplier ?? 0.5)),
           ],
+          ...more,
         });
       }
     }
@@ -211,14 +237,13 @@ function spotlights(sets, faction, sof6, thrust, { lights, flares, meshes }) {
 function hazes(sets, faction, thrust, { lights, meshes }) {
   for (const set of sets) {
     for (const item of set.items ?? []) {
-      const bone = boneOf(item);
       const base = colorOf(faction, item.colorType);
-      const power = item.boosterGainInfluence ? thrust : 1;
-      const level = (item.hazeBrightness ?? 0) * power;
+      const { power, more } = driven(item, thrust);
+      const level = (item.hazeBrightness ?? 1) * power;
       const scaling = item.scaling ?? [1, 1, 1];
       if (level > 0) {
         meshes.push({
-          bone,
+          bone: skinnedBone(set, item, -1),
           geometry: null,
           mesh: 0,
           area: 0,
@@ -229,25 +254,28 @@ function hazes(sets, faction, thrust, { lights, meshes }) {
           color: saturate(base, item.saturation ?? 1)
             .slice(0, 3)
             .map((v) => toLinear(v * level)),
-          falloff: item.hazeFalloff ?? 3,
-          source: [item.sourceSize ?? 0, item.sourceBrightness ?? 0],
+          falloff: item.hazeFalloff ?? 6,
+          source: [item.sourceSize ?? 0.2, item.sourceBrightness ?? 2],
+          // 先乘出力再换成亮度
+          ...driven(item, thrust, 2.2).more,
         });
       }
       const turn = compose(item.position, item.rotation);
       const size = Math.max(...scaling);
       for (const light of item.lights ?? []) {
         lights.push({
-          bone,
+          bone: boneOf(item),
           position: point(turn, light.translation ?? [0, 0, 0]),
           direction: direction(turn, [0, 0, 1]),
           color: saturate(base, light.saturation ?? 1)
             .slice(0, 3)
             .map((v) => v * (light.intensity ?? 1) * power),
-          radius: (light.outerScaleMultiplier ?? 1) * size,
+          radius: (light.outerScaleMultiplier ?? 2) * size,
           innerRadius: (light.innerScaleMultiplier ?? 1) * size,
           ...(light.noiseAmplitude && {
             noise: [light.noiseAmplitude, light.noiseFrequency ?? 1],
           }),
+          ...more,
         });
       }
     }
@@ -259,7 +287,7 @@ function hullLights(sets, faction, { lights }) {
   for (const item of sets.flatMap((set) => set.items ?? [])) {
     const spot = /SpotLight$/.test(item._type ?? '');
     lights.push({
-      bone: boneOf(item),
+      bone: ownBone(item.boneIndex),
       position: item.position ?? [0, 0, 0],
       direction: direction(compose(undefined, item.rotation), [0, 0, 1]),
       color: colorOf(faction, item.lightColor)
@@ -273,7 +301,7 @@ function hullLights(sets, faction, { lights }) {
   }
 }
 
-/** @param thrust 引擎出力，0 到 1 */
+/** @param thrust 引擎出力，0 到 1；不传时按 1 算，跟着引擎亮的另外标上 `thrust` */
 export function glowsOf(hull, faction, groups, thrust) {
   const found = { lights: [], flares: [], meshes: [] };
   const shown = (sets) =>

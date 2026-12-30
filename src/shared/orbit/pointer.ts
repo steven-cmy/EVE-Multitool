@@ -13,7 +13,7 @@ export interface MapPointerEvents {
   /** 坐标相对画布左上角，单位像素 */
   click: (x: number, y: number, keys: ClickKeys) => void;
   /** 第二次点按时触发；第一次已经触发过 `click` */
-  doubleClick: (x: number, y: number) => void;
+  doubleClick: (x: number, y: number, keys: ClickKeys) => void;
   menu: (x: number, y: number, page: { x: number; y: number }) => void;
 }
 
@@ -75,13 +75,14 @@ export function attachMapPointer(canvas: HTMLElement, events: MapPointerEvents):
     if (from.button === RIGHT_BUTTON) return menu(event);
     if (from.button !== 0) return;
     const { x, y } = local(event);
+    const keys = { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey };
     const now = performance.now();
     if (last && now - last.time < DOUBLE_MS && Math.hypot(x - last.x, y - last.y) < DOUBLE_RADIUS) {
       last = undefined;
-      events.doubleClick(x, y);
+      events.doubleClick(x, y, keys);
     } else {
       last = { x, y, time: now };
-      events.click(x, y, { ctrl: event.ctrlKey || event.metaKey, shift: event.shiftKey });
+      events.click(x, y, keys);
     }
   };
   const cancel = (event: PointerEvent) => {

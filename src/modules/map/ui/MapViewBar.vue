@@ -1,6 +1,6 @@
 <template>
   <div class="view-bar">
-    <MapCompass v-if="mode === '3d'" :turn="turn" @north="emit('north')" />
+    <MapCompass v-if="mode === '3d'" :turn="turn" @north="emit('north')" @top="emit('top')" />
     <div v-if="busy || failed" class="message" role="status">
       <p v-if="busy">{{ $t('map.where.busy') }}</p>
       <p v-else>{{ $t('map.where.failed') }}</p>
@@ -8,7 +8,7 @@
     <div class="row" role="toolbar" :aria-label="$t('map.where.label')">
       <HudButton
         game="focus"
-        :label="$t('map.where.selected')"
+        :label="selectedLabel ?? $t('map.where.selected')"
         data-test="go-selected"
         @click="emit('recenter')"
       />
@@ -51,10 +51,17 @@ defineProps<{
   turn: number;
   /** 人头按钮的名称 */
   hereLabel?: string;
+  /** 置中按钮的名称 */
+  selectedLabel?: string;
 }>();
 const mode = defineModel<MapMode>('mode', { required: true });
 const full = defineModel<boolean>('full', { required: true });
-const emit = defineEmits<{ go: [system: number, station?: number]; recenter: []; north: [] }>();
+const emit = defineEmits<{
+  go: [system: number, station?: number];
+  recenter: [];
+  north: [];
+  top: [];
+}>();
 
 const tokens = useTokenStore();
 const { ensure } = useAuth();

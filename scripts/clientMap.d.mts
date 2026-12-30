@@ -12,6 +12,8 @@ export function dictEntries(
 ): Generator<[key: number, at: number]>;
 export function parseLandmarks(data: Buffer, layout?: string): Map<number, [number, number]>;
 export function parseBelts(data: Buffer, layout?: string): Map<number, Ores>;
+export function parseWrecks(data: Buffer, layout?: string): Map<number, number>;
+export function readWrecks(client: Client): Promise<Map<number, number>>;
 export function readLandmarks(client: Client): Promise<Map<number, [number, number]>>;
 export function readBelts(client: Client): Promise<Map<number, Ores>>;
 export function oreRows(
@@ -19,3 +21,6 @@ export function oreRows(
   systemOf: ReadonlyMap<number, number>,
   groupOf: ReadonlyMap<number, number>,
 ): { systems: number[][]; belts: number[][] };
+/** 空间站的外观：文件的路径和结构说明的哈希 */
+export const STATIONS: { path: string; layout: string };
+export function parseStationLooks(data: Buffer, layout?: string): Map<number, number>;

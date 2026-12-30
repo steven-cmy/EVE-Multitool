@@ -98,11 +98,11 @@
       },
       "map": {
         "title": "Star map",
-        "desc": "2D and 3D map with gate routes and jump planning."
+        "desc": "2D and 3D map: plan routes and jumps, zoom into a system to see its planets, stargates and stations."
       },
-      "systemMap": {
-        "title": "Solar system map",
-        "desc": "Planets, gates and stations in a system, with distances."
+      "agents": {
+        "title": "Agents",
+        "desc": "Find agents by level, corporation, location and jumps, and follow epic arcs step by step."
       },
       "wormhole": {
         "title": "Wormholes",
@@ -390,5 +390,29 @@
     "back": "You will return to this page afterwards.",
     "backKeep": "Existing permissions are kept, and you will return to this page afterwards.",
     "close": "Close"
+  },
+  "quality": {
+    "title": "Quality",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "custom": "Custom",
+    "items": "Adjust each item",
+    "detail": "Models",
+    "detailMid": "Medium",
+    "detailHigh": "Fine",
+    "textures": "Textures",
+    "small": "Small",
+    "middle": "Medium",
+    "large": "Large",
+    "lights": "Lights",
+    "particles": "Beams and ship traffic",
+    "motion": "Animation",
+    "boards": "Info boards and posters",
+    "extras": "Bloom and haze",
+    "slow": "This device was drawing slowly, so quality was set to {preset}. Pick any level and it won't change by itself again.",
+    "sharpness": "Sharpness",
+    "allParticles": "Particles and beams",
+    "bloom": "Bloom and volumetric clouds"
   }
 }

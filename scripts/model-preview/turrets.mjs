@@ -2,7 +2,15 @@
  * 炮台、发射器这类装备的模型：配色、展示用的场景，和船上的安装位置。纯函数，输入是解码后的配方。
  * 规则对照 carbonengine/trinity 的 EveSOF、EveTurretSet、EveMobile（MIT）。
  */
-import { areaMaterials, colorNamed, colorOf, materialValues, rgb, texturesOf } from './recipe.mjs';
+import {
+  areaMaterials,
+  colorOf,
+  HULL_COLOR,
+  materialChoices,
+  materialValues,
+  rgb,
+  texturesOf,
+} from './recipe.mjs';
 
 /** 展示装备的场景：背景，和一块带网格的地面 */
 export const STAGE_FILES = {
@@ -22,17 +30,19 @@ const TURRET_AREA = { areaType: 10 };
 /** 炮台的四种材质各用势力的哪一种材质 */
 const usage = (faction) => [1, 2, 3, 4].map((n) => faction[`materialUsageMtl${n}`] ?? n - 1);
 
+/** 炮台可能用到的全部材质名称 */
+export const turretMaterialNames = (faction, look) => [
+  ...new Set(materialChoices(faction, TURRET_AREA, look).flat()),
+];
+
 /** 势力给炮台用的四种材质的名称 */
-export function turretMaterials(faction, look) {
-  const names = areaMaterials(faction, TURRET_AREA, look);
+export function turretMaterials(faction, look, materials) {
+  const names = areaMaterials(faction, TURRET_AREA, look, materials);
   return usage(faction).map((n) => names[n]);
 }
 
 /** 炮台没有自己的发光颜色，用主分区的 */
-const glowOf = (faction) => {
-  const type = faction.areaTypes?.Primary?.colorType;
-  return type === undefined ? colorNamed(faction, 'Hull') : colorOf(faction, type);
-};
+const glowOf = (faction) => colorOf(faction, faction.areaTypes?.Primary?.colorType ?? HULL_COLOR);
 
 const valuesOf = (effect) => [...(effect?.constParameters ?? []), ...(effect?.parameters ?? [])];
 
@@ -44,7 +54,7 @@ const valuesOf = (effect) => [...(effect?.constParameters ?? []), ...(effect?.pa
 export function turretArea(tree, areas, { faction, look, materials = {} }) {
   const effect = tree.turretEffect;
   const own = valuesOf(effect);
-  const names = faction ? turretMaterials(faction, look) : [];
+  const names = faction ? turretMaterials(faction, look, materials) : [];
   const base = (n) => ({
     parameters: own
       .filter(({ name }) => name.startsWith(`Mtl${n}`))

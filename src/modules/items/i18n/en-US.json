@@ -130,10 +130,13 @@
       "flights": {
         "docked": "Docked",
         "still": "Stationary",
-        "moving": "Under way",
+        "speed": "Speed {percent}%",
         "warp": "Warp"
       },
-      "download": "Download the 3D model ({size} MB)",
+      "currentFile": "Current file",
+      "allFiles": "All files",
+      "downloading": "Downloading {file}",
+      "preparing": "Loading the 3D model",
       "motion": "Flight",
       "pose": "Form",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "Firing"
       },
       "reload": "Reload",
-      "doors": "Open hangar doors"
+      "doors": "Open hangar doors",
+      "gate": "Gate active",
+      "wreck": "Wreck",
+      "show": {
+        "cloud": "Children of Light",
+        "hide": "Hide Children of Light",
+        "fireworks": "Set off holiday fireworks",
+        "playing": "Fireworks in progress…",
+        "loading": "Downloading effect…",
+        "failed": "The effect could not be downloaded. Press again to retry."
+      },
+      "events": {
+        "title": "Event effects",
+        "corruption": "Corruption",
+        "suppression": "Suppression",
+        "disconnectedTriglavian": "Disconnected gate (Triglavian)",
+        "disconnectedEmpire": "Disconnected gate (Empire)",
+        "propaganda": "Propaganda",
+        "winterFireworks": "Winter fireworks",
+        "valentineFireworks": "Valentine's Day fireworks"
+      }
     },
     "usage": {
       "empty": "Nothing found for this item.",

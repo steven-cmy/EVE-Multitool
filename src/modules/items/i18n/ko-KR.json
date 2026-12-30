@@ -130,10 +130,13 @@
       "flights": {
         "docked": "도킹",
         "still": "정지",
-        "moving": "항행",
+        "speed": "속도 {percent}%",
         "warp": "워프"
       },
-      "download": "3D 모델 다운로드 ({size} MB)",
+      "currentFile": "현재 파일",
+      "allFiles": "전체 파일",
+      "downloading": "{file} 다운로드 중",
+      "preparing": "3D 모델 불러오는 중",
       "motion": "비행",
       "pose": "형태",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "발사"
       },
       "reload": "재장전",
-      "doors": "격납고 문 열기"
+      "doors": "격납고 문 열기",
+      "gate": "게이트 활성화",
+      "wreck": "잔해",
+      "show": {
+        "cloud": "빛의 아이들",
+        "hide": "빛의 아이들 숨기기",
+        "fireworks": "축제 불꽃놀이 쏘기",
+        "playing": "불꽃놀이 진행 중…",
+        "loading": "효과 다운로드 중…",
+        "failed": "효과를 다운로드하지 못했습니다. 다시 눌러 주세요."
+      },
+      "events": {
+        "title": "이벤트 효과",
+        "corruption": "변절",
+        "suppression": "억제",
+        "disconnectedTriglavian": "연결 끊긴 게이트 (트리글라비안)",
+        "disconnectedEmpire": "연결 끊긴 게이트 (제국)",
+        "propaganda": "프로파간다",
+        "winterFireworks": "겨울 불꽃놀이",
+        "valentineFireworks": "밸런타인데이 불꽃놀이"
+      }
     },
     "usage": {
       "empty": "이 아이템과 관련된 항목이 없습니다.",

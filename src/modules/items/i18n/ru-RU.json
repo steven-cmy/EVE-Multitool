@@ -130,10 +130,13 @@
       "flights": {
         "docked": "В доке",
         "still": "На месте",
-        "moving": "В движении",
+        "speed": "Скорость {percent} %",
         "warp": "Варп"
       },
-      "download": "Загрузить 3D-модель ({size} МБ)",
+      "currentFile": "Текущий файл",
+      "allFiles": "Все файлы",
+      "downloading": "Загрузка {file}",
+      "preparing": "Загрузка 3D-модели",
       "motion": "Полёт",
       "pose": "Форма",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "Огонь"
       },
       "reload": "Перезарядить",
-      "doors": "Открыть ворота ангара"
+      "doors": "Открыть ворота ангара",
+      "gate": "Врата активны",
+      "wreck": "Обломки",
+      "show": {
+        "cloud": "Children of Light",
+        "hide": "Скрыть Children of Light",
+        "fireworks": "Запустить праздничный салют",
+        "playing": "Салют идёт…",
+        "loading": "Загрузка эффекта…",
+        "failed": "Не удалось загрузить эффект. Нажмите ещё раз."
+      },
+      "events": {
+        "title": "Эффекты событий",
+        "corruption": "Дестабилизация",
+        "suppression": "Стабилизация",
+        "disconnectedTriglavian": "Отключённые врата (Триглав)",
+        "disconnectedEmpire": "Отключённые врата (Империи)",
+        "propaganda": "Пропаганда",
+        "winterFireworks": "Зимний фейерверк",
+        "valentineFireworks": "Фейерверк ко Дню святого Валентина"
+      }
     },
     "usage": {
       "empty": "Для этого предмета ничего не найдено.",

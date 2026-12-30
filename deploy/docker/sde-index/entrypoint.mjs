@@ -10,12 +10,14 @@ import {
   healthy,
   runForever,
   runGenerator,
+  runPacker,
 } from './lib.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const volume = process.env.SDE_DATA_DIR || '/data';
 const base = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
 const script = path.join(here, 'scripts', 'build-sde-index.mjs');
+const packer = path.join(here, 'pack-models.mjs');
 
 if (process.argv.includes('--healthcheck')) {
   process.exit(healthy(volume, Date.now()) ? 0 : 1);
@@ -33,6 +35,7 @@ const ctx = {
   log,
   latest: () => fetchLatestRelease(base),
   run: ({ outDir }) => runGenerator({ script, base, outDir, previousDir: currentDir(volume) }),
+  pack: ({ outDir }) => runPacker({ script: packer, outDir }),
 };
 
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => process.exit(0));

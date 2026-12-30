@@ -98,11 +98,11 @@
       },
       "map": {
         "title": "Carte stellaire",
-        "desc": "Carte 2D et 3D, itinéraires par portails et sauts."
+        "desc": "Carte 2D et 3D : planifiez itinéraires et sauts, zoomez dans un système pour voir planètes, portails et stations."
       },
-      "systemMap": {
-        "title": "Carte du système solaire",
-        "desc": "Planètes, portails et stations d’un système, avec distances."
+      "agents": {
+        "title": "Agents",
+        "desc": "Trouvez des agents par niveau, corporation, emplacement et sauts, et suivez les arcs épiques étape par étape."
       },
       "wormhole": {
         "title": "Trous de ver",
@@ -390,5 +390,29 @@
     "back": "Vous reviendrez ensuite sur cette page.",
     "backKeep": "Les autorisations existantes sont conservées et vous reviendrez ensuite sur cette page.",
     "close": "Fermer"
+  },
+  "quality": {
+    "title": "Qualité",
+    "low": "Basse",
+    "medium": "Moyenne",
+    "high": "Haute",
+    "custom": "Personnalisée",
+    "items": "Régler chaque élément",
+    "detail": "Modèles",
+    "detailMid": "Moyens",
+    "detailHigh": "Fins",
+    "textures": "Textures",
+    "small": "Petites",
+    "middle": "Moyennes",
+    "large": "Grandes",
+    "lights": "Lumières",
+    "particles": "Faisceaux et trafic",
+    "motion": "Animation",
+    "boards": "Panneaux et affiches",
+    "extras": "Halo et brume",
+    "slow": "L'affichage était lent sur cet appareil : la qualité est passée à {preset}. Choisissez un niveau et elle ne changera plus toute seule.",
+    "sharpness": "Netteté",
+    "allParticles": "Particules et faisceaux",
+    "bloom": "Halo lumineux et nuages volumétriques"
   }
 }

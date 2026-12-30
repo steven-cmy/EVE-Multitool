@@ -1,7 +1,7 @@
 /**
- * 星图用的客户端数据，SDE 和 ESI 都没有：地标在二维星图上的位置，每条小行星带的矿石。
+ * SDE 和 ESI 都没有的客户端数据：地标在二维星图上的位置，每条小行星带的矿石，物品被击毁后留下哪种残骸。
  *
- * 文件从 CCP 的下载服务器取，只取要用的两个。格式没有文档，用文件开头结构说明的哈希把关：
+ * 文件从 CCP 的下载服务器取，只取要用的三个。格式没有文档，用文件开头结构说明的哈希把关：
  * 变了就抛错，由调用方决定用什么代替，不猜。
  */
 import { createHash } from 'node:crypto';
@@ -24,9 +24,17 @@ const BELTS = {
   path: 'res:/staticdata/asteroidcountbytypeidbeltid.static',
   layout: '9789e710df43c398d57f754fb488c1f76b5b2f26f1ac9100875e20d0bf5d9f7a',
 };
+/** 前 16 字节是结构指纹；没有列名，记录 152 字节，第 140 字节是残骸 typeID */
+const TYPES = {
+  path: 'res:/staticdata/types.fsdbinary',
+  layout: '4f25d0f64115864bd8c4f58da09c1758',
+  size: 152,
+  wreck: 140,
+};
 /** 少于这些就当作没读对 */
 const MIN_LANDMARKS = 40;
 const MIN_BELTS = 35_000;
+const MIN_WRECKS = 5_000;
 
 async function download(url) {
   for (let attempt = 1; ; attempt += 1) {
@@ -115,6 +123,121 @@ export function parseBelts(data, layout = BELTS.layout) {
   return out;
 }
 
+/** 物品 typeID → 残骸 typeID */
+export function parseWrecks(data, layout = TYPES.layout) {
+  if (data.subarray(0, 16).toString('hex') !== layout) {
+    throw new Error('types.fsdbinary has a new layout');
+  }
+  // 指针从 0x18 算起，0 是没有
+  const at = (o) => {
+    const to = Number(data.readBigUInt64LE(o));
+    return to ? to + 0x18 : 0;
+  };
+  const count = (o) => Number(data.readBigUInt64LE(o));
+  const out = new Map();
+  const table = at(0x20);
+  for (let k = 0; k < count(table); k++) {
+    const bucket = at(table + 8 + 8 * k);
+    if (!bucket) continue;
+    for (let j = 0; j < count(bucket); j++) {
+      const row = bucket + 8 + j * TYPES.size;
+      const wreck = data.readUInt32LE(row + TYPES.wreck);
+      if (wreck) out.set(data.readUInt32LE(row), wreck);
+    }
+  }
+  return out;
+}
+
+export const STATIONS = {
+  path: 'res:/staticdata/solarsystemcontent.static',
+  layout: 'f139dfbb6c56435ac58bf74b6cdca2cdca13b8efbcdd8d59f57f059ab99349a2',
+};
+/** 对象的固定部分多长；后面依次是哪些长度不定的字段，数字是标志位，没有数字的总是有 */
+const SYSTEM = [
+  98,
+  {
+    descriptionID: 1,
+    planets: 0,
+    wormholeClassID: 2,
+    secondarySun: 4,
+    securityClass: 8,
+    factionID: 16,
+    sunTypeID: 32,
+    sunFlareGraphicID: 64,
+    star: 128,
+    stargates: 0,
+    disruptedStargates: 256,
+    warpTunnelOverwrite: 512,
+    systemWideCloud: 1024,
+    visualEffect: 2048,
+    disallowedAnchorGroups: 4096,
+    disallowedAnchorCategories: 8192,
+    dscanRange: 16384,
+    disallowScanning: 32768,
+    disallowCyno: 65536,
+  },
+];
+const STAR = [12, { statistics: 1, npcStations: 2 }];
+const PLANET = [
+  40,
+  {
+    planetAttributes: 0,
+    planetNameID: 1,
+    statistics: 0,
+    moons: 2,
+    npcStations: 4,
+    asteroidBelts: 8,
+  },
+];
+const MOON = [
+  36,
+  {
+    moonNameID: 1,
+    npcStations: 2,
+    planetAttributes: 0,
+    statistics: 4,
+    asteroidBelts: 8,
+    miningBeacon: 16,
+    environmentTemplateID: 32,
+  },
+];
+const STATION = [
+  58,
+  { rotation: 1, graphicID: 0, stationName: 0, ignoredByCorporationDefenseDjinn: 2 },
+];
+
+/** 一个字段从哪里开始；这一条没有写就是 undefined */
+function fieldAt(data, at, [fixed, fields], name) {
+  const flags = data.readUInt32LE(at + fixed);
+  const present = Object.keys(fields).filter((key) => !fields[key] || flags & fields[key]);
+  const index = present.indexOf(name);
+  if (index < 0) return undefined;
+  const table = at + fixed + 8;
+  return table + present.length * 4 + data.readUInt32LE(table + index * 4);
+}
+
+/** 空间站 ID → graphicID：同一种空间站，各家公司的配色不同 */
+export function parseStationLooks(data, layout = STATIONS.layout) {
+  const out = new Map();
+  const stations = (at, kind) => {
+    const list = at !== undefined && fieldAt(data, at, kind, 'npcStations');
+    if (!list) return;
+    for (const [id, spot] of dictEntries(data, list, 12)) {
+      out.set(id, data.readUInt32LE(fieldAt(data, spot, STATION, 'graphicID')));
+    }
+  };
+  for (const [, system] of dictEntries(data, dataStart(data, layout), 12)) {
+    stations(fieldAt(data, system, SYSTEM, 'star'), STAR);
+    for (const [, planet] of dictEntries(data, fieldAt(data, system, SYSTEM, 'planets'), 12)) {
+      stations(planet, PLANET);
+      const moons = fieldAt(data, planet, PLANET, 'moons');
+      if (!moons) continue;
+      for (const [, moon] of dictEntries(data, moons, 12)) stations(moon, MOON);
+    }
+  }
+  return out;
+}
+
 const atLeast = (map, count, what) => {
   if (map.size < count) throw new Error(`only ${map.size} ${what}`);
   return map;
@@ -123,6 +246,8 @@ export const readLandmarks = async (client) =>
   atLeast(parseLandmarks(await client.read(LANDMARKS.path)), MIN_LANDMARKS, 'landmarks');
 export const readBelts = async (client) =>
   atLeast(parseBelts(await client.read(BELTS.path)), MIN_BELTS, 'belts');
+export const readWrecks = async (client) =>
+  atLeast(parseWrecks(await client.read(TYPES.path)), MIN_WRECKS, 'wrecks');
 
 /**
  * 写进索引的两份。

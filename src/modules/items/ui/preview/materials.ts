@@ -14,6 +14,7 @@ import {
   OneFactor,
   OneMinusSrcAlphaFactor,
   Quaternion,
+  RED_RGTC1_Format,
   ShaderMaterial,
   type Texture,
   Vector2,
@@ -26,6 +27,7 @@ import type {
   Hologram,
   HullArea,
   HullDecal,
+  HullOverlay,
   PatternLayer,
   Placement,
   TextureName,
@@ -34,8 +36,8 @@ import type {
 
 export type TextureLookup = (path: string | undefined) => Texture | undefined;
 
-const solid = (r: number, g: number, b: number): DataTexture => {
-  const texture = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+const solid = (r: number, g: number, b: number, a = 255): DataTexture => {
+  const texture = new DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
   texture.needsUpdate = true;
   return texture;
 };
@@ -45,6 +47,7 @@ const blankTextures = () => {
   const none = solid(0, 0, 0);
   const others: Partial<Record<TextureName, Texture>> = {
     albedo: solid(128, 128, 128),
+    alphaThreshold: solid(23, 23, 20, 13),
     normal: solid(128, 128, 255),
     transparency: solid(255, 255, 255),
   };
@@ -91,9 +94,10 @@ varying vec3 vPosedAt;
 uniform sampler2D tNormal;
 uniform sampler2D tLamps, tLampProfiles;
 uniform int uLamps;
+/** 1 是信息窗口里的灯光，见 LampUniforms */
+uniform float uStudio;
 vec3 surfaceFresnel;
 float surfaceRoughness;
-float colorShift = 0.0;
 vec2 sailLean = vec2(0.0);
 vec3 bumped(vec2 rg, vec3 n) {
   vec2 xy = rg * 2.0 - 1.0;
@@ -101,13 +105,44 @@ vec3 bumped(vec2 rg, vec3 n) {
   return normalize(vTangentDir * xy.x + vBinormalDir * xy.y + n * z);
 }
 `;
+/** 油膜的反光颜色占多少，对照四张游戏截图量的 */
+const FILM_AMOUNT = 0.03;
+const FILM_SHINE = 2.5;
+/**
+ * 油膜在船体下方反出的深蓝色细环。贴图和配方里都没有这个图案，形状和看的角度的等高线一致，
+ * 所以按角度画：颜色和粗细对着 Sleepless Preserver 的截图量的，只在朝下的面上有
+ */
+const FILM_RING = { color: [0.0065, 0.047, 0.29], at: 0.86, wide: 0.014 };
 /** 反光色由配方直接给出，不用标准材质的金属度算法 */
 const SPECULAR = /* glsl */ `
 #include <lights_physical_fragment>
 material.diffuseContribution = diffuseColor.rgb;
-// 变色漆：正对着看是底色，越斜反光色越明显
-float slant = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-material.specularColor = surfaceFresnel * mix(1.0, 0.05 + 1.3 * pow(slant, 4.0), colorShift);
+material.specularColor = surfaceFresnel;
+#ifdef FILM
+// 油膜：看的角度不同，反光的颜色不同
+float facing = abs(dot(normal, normalize(vViewPosition)));
+vec3 film = pow(texture2D(tFilm, vec2(facing, 0.5)).rgb, vec3(2.2));
+float down = dot(inverseTransformDirection(normal, viewMatrix), vec3(0.0, -1.0, 0.0));
+float ring = 1.0 - smoothstep(0.0, ${FILM_RING.wide.toFixed(3)}, abs(facing - ${FILM_RING.at.toFixed(2)}));
+totalEmissiveRadiance += vec3(${FILM_RING.color.join(', ')}) * ring * smoothstep(0.1, 0.4, down) * (1.0 - smoothstep(0.15, 0.4, surfaceRoughness));
+material.specularColor *= mix(vec3(1.0), film * ${FILM_SHINE.toFixed(1)}, ${FILM_AMOUNT.toFixed(2)});
+#endif
+// 太阳和灯照出的高光读的是这个
+material.specularColorBlended = material.specularColor;
+`;
+
+/** 信息窗口的明暗曲线：先提亮多少，和亮部收得多快。对照 16 张游戏截图定的 */
+const STUDIO_GAIN = 1.3;
+const STUDIO_SHOULDER = 0.55;
+const TONE = /* glsl */ `
+#if defined( TONE_MAPPING )
+if (uStudio > 0.5) {
+  vec3 x = gl_FragColor.rgb * ${STUDIO_GAIN.toFixed(2)};
+  gl_FragColor.rgb = 1.0 - exp(-x * (1.0 + ${STUDIO_SHOULDER.toFixed(2)} * x));
+} else {
+  gl_FragColor.rgb = toneMapping(gl_FragColor.rgb);
+}
+#endif
 `;
 
 /**
@@ -176,7 +211,8 @@ const patch = (
       )
       .replace('#include <lights_physical_fragment>', SPECULAR)
       .replace('#include <lights_fragment_begin>', LAMPS)
-      .replace('#include <emissivemap_fragment>', parts.glow ?? '');
+      .replace('#include <emissivemap_fragment>', parts.glow ?? '')
+      .replace('#include <tonemapping_fragment>', TONE);
   };
 };
 
@@ -238,6 +274,11 @@ const patternUniforms = (area: HullArea, layers: PatternLayer[], texture: Textur
   };
 };
 
+/** 烧痕的过渡有多宽，烧到的地方反多少光、多粗糙；都是推断的 */
+const BURN_EDGE = 0.3;
+const BURNT_SHINE = 0.012;
+const BURNT_ROUGHNESS = 0.95;
+
 /** 帆板反光比配方里的数值亮多少，对照游戏截图定的 */
 const SAIL_SHINE = 9;
 
@@ -261,7 +302,8 @@ const HULL_SURFACE = /* glsl */ `
 if (vHeight < uCut) discard;
 #endif
 #ifdef CLIP
-if (texture2D(tMask, vHullUv).r < 0.5) discard;
+// 遮罩里黑的是实心，白的是空的
+if (texture2D(tMask, vHullUv).r >= 0.5) discard;
 #endif
 #ifdef GLASS
 diffuseColor.a = texture2D(tMask, vHullUv).r;
@@ -282,19 +324,12 @@ vec3 kDust = dusts[0] * share.x + dusts[1] * share.y + dusts[2] * share.z + dust
 vec3 paint = pow(texture2D(tAlbedo, vHullUv).rgb, vec3(2.2));
 float dirt = texture2D(tDirt, vHullUv).r * 0.6;
 float rough = texture2D(tRoughness, vHullUv).r;
-// 有的涂装颜色远大于 1（发亮的橙色），逐个通道压回来，保住色相
-float hot = smoothstep(1.0, 3.0, max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)));
+// 有的涂装颜色远大于 1（发亮的橙色）。开着天空盒时逐个通道压回来，保住色相；信息窗口里照原值用
+float hot = smoothstep(1.0, 3.0, max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b))) * (1.0 - uStudio);
 diffuseColor.rgb = mix(mix(kDiffuse, pow(kDiffuse / (1.0 + kDiffuse), vec3(2.2)), hot) * paint, kDust, dirt * (1.0 - hot));
-surfaceFresnel = kFresnel * mix(paint * 3.5 + 0.5, vec3(0.08), hot) * (1.0 - dirt);
-surfaceRoughness = clamp(0.92 - dot(glosses, share) * (1.0 - rough * 0.5), 0.12, 1.0);
-// 底色和反光色的色相差得远的是变色漆
-float chroma = max(kDiffuse.r, max(kDiffuse.g, kDiffuse.b)) - min(kDiffuse.r, min(kDiffuse.g, kDiffuse.b));
-colorShift = smoothstep(0.1, 0.25, chroma) * smoothstep(0.25, 0.6, 1.0 - dot(normalize(kDiffuse + 1e-4), normalize(kFresnel + 1e-4)));
-// 按比例压到 1 以内，颜色不变白；变色漆逐个通道截断，红色超出的变成橙色，和游戏里一样
-surfaceFresnel = mix(
-  surfaceFresnel * min(1.0, 0.8 / max(max(surfaceFresnel.r, surfaceFresnel.g), max(surfaceFresnel.b, 1e-4))),
-  min(vec3(0.9), surfaceFresnel),
-  colorShift);
+// 贴图的数值大反而更光滑
+surfaceRoughness = clamp(1.0 - dot(glosses, share) * rough, 0.06, 1.0);
+surfaceFresnel = min(vec3(1.0), kFresnel * (1.0 - dirt));
 #ifdef DETAILED
 float detailed = clamp(dot(uDetailSelector, share), 0.0, 1.0);
 addDetail(tDetail[0], uDetail[0], detailed);
@@ -310,6 +345,15 @@ vec2 lean = texture2D(tSails, meshAt).rg * 2.0 - 1.0;
 sailLean = lean * uSails.z * (1.0 - smoothstep(0.3, 1.0, max(fwidth(meshAt.x), fwidth(meshAt.y))));
 surfaceFresnel = kFresnel * vec3(0.8, 1.0, 1.25) * ${SAIL_SHINE.toFixed(1)} * (1.0 - 0.6 * min(1.0, dot(lean, lean)));
 surfaceRoughness = 0.38;
+#endif
+float burnt = 0.0;
+#ifdef BURN
+// 顶点颜色越黑烧得越重；烟灰贴图的透明通道越大的地方越先烧到，边缘就碎了
+vec4 ash = texture2D(tAsh, vHullUv * uBurn.x);
+burnt = smoothstep(0.0, ${BURN_EDGE.toFixed(1)}, vBurnt * uBurn.y + ash.a - 1.0) * uBurn.z;
+diffuseColor.rgb = mix(diffuseColor.rgb, pow(ash.rgb, vec3(uAshPower)) * uAshColor, burnt);
+surfaceFresnel = mix(surfaceFresnel, vec3(${BURNT_SHINE}), burnt);
+surfaceRoughness = mix(surfaceRoughness, ${BURNT_ROUGHNESS}, burnt);
 #endif
 `;
 
@@ -341,6 +385,11 @@ export function hullMaterial(
   const { details } = area;
   if (details) material.defines = { ...material.defines, DETAILED: '' };
   if (area.cut !== undefined) material.defines = { ...material.defines, CUT: '' };
+  const film = texture(area.textures.oilFilmLookup);
+  if (film) material.defines = { ...material.defines, FILM: '' };
+  const { burn } = area;
+  if (burn) material.defines = { ...material.defines, BURN: '' };
+  const ash = texture(area.textures.alphaThreshold) ?? blank('alphaThreshold');
   // 镂空和透明的程度在 paintMask 贴图里（通用配方的 transparencyTextureName）
   const mask = area.surface && texture(area.textures.paintMask);
   if (mask) {
@@ -381,13 +430,23 @@ export function hullMaterial(
       uDust: { value: area.materials.map((m) => vec(m.dust)) },
       uGloss: { value: new Vector4(...area.materials.map((m) => m.gloss)) },
       ...(mask && { tMask: { value: mask } }),
+      ...(film && { tFilm: { value: film } }),
+      ...(burn && {
+        tAsh: { value: ash },
+        uBurn: { value: new Vector3(burn.repeat, burn.strength, burn.most) },
+        uAshColor: { value: vec(burn.color) },
+        // 只有一个通道的贴图存的是线性值
+        uAshPower: { value: (ash.format as number) === RED_RGTC1_Format ? 1 : 2.2 },
+      }),
       ...(area.cut !== undefined && { uCut: { value: area.cut } }),
       uGlow: { value: vec(area.glow).multiplyScalar(area.heat ? 0.45 : 0.3) },
       ...(patterned && patternUniforms(area, pattern, texture)),
     },
     {
-      vertexHead: area.cut === undefined ? '' : 'varying float vHeight;',
-      vertexBody: area.cut === undefined ? '' : HEIGHT,
+      vertexHead:
+        (area.cut === undefined ? '' : 'varying float vHeight;\n') +
+        (burn ? 'attribute float burnt;\nvarying float vBurnt;\n' : ''),
+      vertexBody: (area.cut === undefined ? '' : HEIGHT) + (burn ? 'vBurnt = burnt;\n' : ''),
       head: /* glsl */ `
 ${area.cut === undefined ? '' : 'varying float vHeight;\nuniform float uCut;'}
 uniform sampler2D tAlbedo, tDirt, tGlow, tMaterial, tRoughness;
@@ -395,10 +454,13 @@ uniform vec3 uDiffuse[4], uFresnel[4], uDust[4], uGlow;
 uniform vec4 uGloss;
 ${sails ? 'uniform sampler2D tSails;\nuniform vec4 uSails;' : ''}
 ${mask ? 'uniform sampler2D tMask;' : ''}
+${film ? 'uniform sampler2D tFilm;' : ''}
+${burn ? 'varying float vBurnt;\nuniform sampler2D tAsh;\nuniform vec3 uBurn, uAshColor;\nuniform float uAshPower;' : ''}
 ${patterned ? PATTERN_HEAD : ''}
 ${details ? DETAIL_HEAD : ''}`,
       surface: HULL_SURFACE,
-      glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow;',
+      // 信息窗口里舷窗要暗一些
+      glow: 'totalEmissiveRadiance += texture2D(tGlow, vHullUv).r * uGlow * mix(1.0, 0.2, uStudio) * (1.0 - burnt);',
     },
   );
   return material;
@@ -463,6 +525,95 @@ diffuseColor.a = texture2D(tAlpha, at).r;
 surfaceFresnel = texture2D(tFresnel, at).rgb;
 surfaceRoughness = clamp(texture2D(tRoughness, at).r, 0.12, 1.0);
 `,
+    },
+  );
+  return material;
+}
+
+/** 破洞：洞里多亮、越往里暗得多快，船壳侧面看得到多深、什么颜色，焦痕多深；都是推断的 */
+const HOLE_LEVEL = 0.4;
+const HOLE_FADE = 0.5;
+const HOLE_WALL = 0.06;
+const HOLE_WALL_COLOR = 'vec3(0.03, 0.028, 0.026)';
+const HOLE_SCORCH = 0.35;
+
+/** 残骸船壳上的破洞：从洞口看进去是一间屋子，屋里的样子在一张立方体贴图里 */
+export function holeMaterial(
+  decal: HullDecal,
+  hull: HullArea,
+  texture: TextureLookup,
+  cube: TextureLookup,
+  lamps: LampUniforms,
+): MeshStandardMaterial {
+  const map = (name: TextureName) => ({ value: texture(decal.textures[name]) ?? blank(name) });
+  const deck = cube(decal.textures.insideCube);
+  const material = new MeshStandardMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
+  if (deck) material.defines = { ...material.defines, DECK: '' };
+  patch(
+    material,
+    {
+      ...lamps,
+      uToBox: toBox(decal),
+      tNormal: { value: texture(hull.textures.normal) ?? blank('normal') },
+      tHole: map('hole'),
+      tAlpha: map('transparency'),
+      ...(deck && { tDeck: { value: deck } }),
+      uGlow: { value: vec(decal.glow ?? [0, 0, 0]) },
+    },
+    {
+      vertexHead: `${BOX_VERTEX.head}varying vec3 vFromEye;\n`,
+      vertexBody: /* glsl */ `${BOX_VERTEX.body}
+mat4 toWorld = modelMatrix;
+#ifdef USE_SKINNING
+toWorld = modelMatrix * boneMatX;
+#endif
+vFromEye = position - (inverse(toWorld) * vec4(cameraPosition, 1.0)).xyz;
+`,
+      head: /* glsl */ `
+uniform sampler2D tHole, tAlpha;
+#ifdef DECK
+uniform samplerCube tDeck;
+#endif
+uniform mat4 uToBox;
+uniform vec3 uGlow;
+varying vec3 vFromEye;
+${BOX_FRAGMENT}`,
+      surface: /* glsl */ `
+if (outsideBox()) discard;
+vec2 at = boxUv();
+vec4 hole = texture2D(tHole, at);
+vec4 scorch = texture2D(tAlpha, at);
+float cut = smoothstep(0.35, 0.65, hole.a);
+vec3 ember = pow(hole.rgb, vec3(2.2)) * uGlow;
+float cover = max(max(scorch.a, cut), min(1.0, max(ember.r, max(ember.g, ember.b))));
+if (cover < 0.004) discard;
+// 视线继续往盒子里走，打到哪面墙就取哪里的贴图
+vec3 d = normalize(mat3(uToBox) * vFromEye);
+vec3 way = vec3(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0, d.z < 0.0 ? -1.0 : 1.0);
+vec3 from = vec3(-way.x, vBox.yz);
+vec3 steps = (way - from) / (way * max(abs(d), vec3(1e-6)));
+float reach = min(steps.x, min(steps.y, steps.z));
+#ifdef DECK
+vec3 inside = pow(textureCube(tDeck, from + d * reach).rgb, vec3(2.2)) * ${HOLE_LEVEL} / (1.0 + ${HOLE_FADE} * reach);
+#else
+vec3 inside = vec3(0.0);
+#endif
+// 断口有厚度：往里走一小段还没进洞的，是船壳的侧面
+vec2 deeper = clamp(at + d.yz / max(abs(d.x), 0.25) * ${HOLE_WALL}, 0.0, 1.0);
+float wall = 1.0 - smoothstep(0.35, 0.65, texture2D(tHole, deeper).a);
+inside = mix(inside, ${HOLE_WALL_COLOR}, wall);
+diffuseColor = vec4(pow(scorch.rgb, vec3(2.2)) * ${HOLE_SCORCH} * (1.0 - cut), cover);
+surfaceFresnel = vec3(${BURNT_SHINE}) * (1.0 - cut);
+surfaceRoughness = ${BURNT_ROUGHNESS};
+`,
+      // 除以 cover，混合时会乘回来
+      glow: 'totalEmissiveRadiance += (inside * cut + ember) / cover;',
     },
   );
   return material;
@@ -572,15 +723,91 @@ void main() {
   });
 };
 
+/**
+ * 盖在整艘船上的一层冰霜：两次取样的立体贴图相乘，再乘边缘明暗和按远近的遮罩。
+ * 着色器没有公开；位置按贴着船体的椭球换算、遮罩按离中心的距离取，是从 8 艘船的参数推的。
+ */
+export const overlayMaterial = (
+  { center, reach, color, fresnel, scales, mask, textures }: HullOverlay,
+  texture: TextureLookup,
+): ShaderMaterial =>
+  new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+    uniforms: {
+      tVolume: { value: texture(textures.volume) },
+      tMask: { value: texture(textures.mask) ?? blank('transparency') },
+      uCenter: { value: vec(center) },
+      uReach: { value: vec(reach) },
+      uColor: { value: vec(color) },
+      uFresnel: { value: vec(fresnel) },
+      uScales: { value: new Vector2(...scales) },
+      uFrom: { value: vec(mask.center) },
+      uMask: { value: new Vector4(...mask.scale, ...mask.offset) },
+    },
+    vertexShader: /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+uniform vec3 uCenter, uReach;
+varying vec3 vAt, vNormalDir, vToEye;
+void main() {
+  // 冰贴着船壳，跟着骨骼动，所以用没变形时的位置
+  vAt = (position - uCenter) / uReach;
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 view = modelViewMatrix * vec4(transformed, 1.0);
+  vNormalDir = normalMatrix * objectNormal;
+  vToEye = -view.xyz;
+  gl_Position = projectionMatrix * view;
+}`,
+    fragmentShader: /* glsl */ `
+uniform highp sampler3D tVolume;
+uniform sampler2D tMask;
+uniform vec3 uColor, uFresnel, uFrom;
+uniform vec2 uScales;
+uniform vec4 uMask;
+varying vec3 vAt, vNormalDir, vToEye;
+void main() {
+  float cover = texture2D(tMask, length(vAt - uFrom) * uMask.xy + uMask.zw).r;
+  if (cover < 0.004) discard;
+  float facing = abs(dot(normalize(vNormalDir), normalize(vToEye)));
+  float edge = uFresnel.z
+    + abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x);
+  float ice = texture(tVolume, vAt * uScales.x).r * texture(tVolume, vAt * uScales.y).a;
+  gl_FragColor = vec4(uColor * pow(ice, 2.2) * max(0.0, edge) * cover, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+
+/** 航行灯最多往镜头方向挪船体半径的多少 */
+export const LIGHT_REACH = 0.01;
+
+/**
+ * 航行灯在画面深处的位置：往镜头方向挪灯自己的半径那么远，最多 `reach`，不越过镜头。
+ * 和 `lightMaterial` 里的是同一条算式。
+ * @param depth 灯离镜头多远
+ * @param size 灯在画面上的直径，和 `pixels` 是同一种像素
+ */
+export const lightDepth = (depth: number, size: number, pixels: number, reach: number): number =>
+  Math.max(depth - Math.min((size * 0.5 * depth) / pixels, reach), depth * 0.1);
+
 /** 航行灯：按配方闪烁。平时是最小尺寸，每次闪 0.2 秒：前 0.05 秒升到最大，再落回 */
 export const lightMaterial = (time: { value: number }): ShaderMaterial =>
   new ShaderMaterial({
-    uniforms: { uTime: time, uPixels: { value: 1 }, uDots: { value: 1 } },
+    uniforms: { uTime: time, uPixels: { value: 1 }, uDots: { value: 1 }, uReach: { value: 0 } },
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
     vertexShader: /* glsl */ `
-uniform float uTime, uPixels, uDots;
+uniform float uTime, uPixels, uDots, uReach;
 attribute vec3 tint;
 /** 频率、相位、最小尺寸、最大尺寸 */
 attribute vec4 blink;
@@ -595,11 +822,13 @@ void main() {
   }
   vec4 view = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * view;
-  // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半
-  gl_Position.z -= 0.0004 * gl_Position.w;
   float pixels = size * 0.6 * uPixels / gl_Position.w;
   // 离得再远也看得见：游戏里至少占两三个像素，闪的时候再大一圈（量自游戏截图，着色器没有公开）
   gl_PointSize = max(pixels, mix(4.0, 9.0, level) * uDots);
+  // 灯在船体表面上，往镜头方向挪一点，免得被表面切掉一半。按实际距离挪，离得再远也不会透过船体
+  float shift = min(gl_PointSize * 0.5 * gl_Position.w / uPixels, uReach);
+  vec4 nearer = projectionMatrix * vec4(view.xy, min(view.z + shift, view.z * 0.1), 1.0);
+  gl_Position.z = nearer.z / nearer.w * gl_Position.w;
   // 直接用配方的颜色，红灯会偏橙；把色相加深一点，和游戏里一样
   float top = max(max(tint.r, tint.g), max(tint.b, 1e-4));
   vTint = top * pow(tint / top, vec3(1.6)) * 1.5;

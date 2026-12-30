@@ -11,6 +11,8 @@ import {
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  Matrix3,
+  type Matrix4,
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
@@ -19,10 +21,12 @@ import {
   Vector3,
 } from 'three';
 import { carried, type Follow, nowOf, OUTPUT } from './effects';
-import type { ParticleEmitter } from './modelApi';
+import type { ParticleEmitter, Vec3 } from './modelApi';
 
 /** 同时最多画多少颗；再多的不发射 */
 const MOST = 6000;
+/** 一个发射器最多同时占这么多颗，给别的留地方 */
+const MOST_EACH = 2500;
 /** 一步最多推多久，切到别的页面再回来时不会一下子冒出一大团 */
 const LONGEST_STEP = 0.1;
 /** 贴图里横着排了几张图 */
@@ -60,6 +64,8 @@ export const particleColor = (
 
 interface Particle {
   source: ParticleEmitter;
+  /** 第几个发射器冒的；从老式粒子身上冒的是 -1 */
+  owner: number;
   position: Vector3;
   velocity: Vector3;
   /** 吸引点现在的位置 */
@@ -71,6 +77,7 @@ interface Particle {
 }
 
 const between = ([low, high]: [number, number], t: number): number => low + (high - low) * t;
+const turned = new Matrix3();
 const push = new Vector3();
 const side = new Vector3();
 const other = new Vector3();
@@ -78,51 +85,110 @@ const other = new Vector3();
 /** 所有的颗粒，按时间往前推 */
 export class ParticleField {
   readonly alive: Particle[] = [];
-  /** 每个发射器攒着的不足一颗的部分 */
-  private readonly owed = new Map<ParticleEmitter, number>();
+  /** 第几个发射器 → 攒着的不足一颗的部分 */
+  private readonly owed = new Map<number, number>();
+  /** 第几个发射器 → 上一步在哪里 */
+  private readonly last = new Map<number, Vector3>();
 
   constructor(private readonly random: () => number = Math.random) {}
 
-  /** @param at 特效这一段走到第几秒 */
+  /** @param at 走到第几秒，有 `loops` 的按它取样 */
   step(emitters: readonly ParticleEmitter[], at: number, dt: number, follow?: Follow): void {
     let kept = 0;
+    /** 第几个发射器 → 还活着几颗 */
+    const living = new Map<number, number>();
     for (const particle of this.alive) {
       particle.age += dt;
       if (particle.age >= particle.life) continue;
       this.move(particle, dt);
       this.alive[kept++] = particle;
+      living.set(particle.owner, (living.get(particle.owner) ?? 0) + 1);
     }
     this.alive.length = kept;
-    for (const emitter of emitters) {
+    for (const [n, emitter] of emitters.entries()) {
       const now = nowOf(emitter, at);
-      if (now.shown === false || !(now.rate > 0)) continue;
-      const total = (this.owed.get(emitter) ?? 0) + now.rate * dt;
-      const count = Math.floor(total);
-      this.owed.set(emitter, total - count);
-      for (let i = 0; i < count && this.alive.length < MOST; i++) this.emit(now, dt, follow);
+      if (now.shown === false || !(now.rate > 0 || now.trail)) {
+        this.last.delete(n);
+        continue;
+      }
+      const run = now.trail && this.moved(n, now, dt, follow);
+      const total = (this.owed.get(n) ?? 0) + now.rate * dt + (run?.more ?? 0);
+      this.owed.set(n, total % 1);
+      const count = Math.min(Math.floor(total), MOST_EACH - (living.get(n) ?? 0));
+      for (let i = 0; i < count && this.alive.length < MOST; i++) {
+        // 已经摆到位了，不再跟船体
+        if (run) this.emit(now, dt, undefined, run.at((i + 1) / count), n);
+        else this.emit(now, dt, follow, undefined, n);
+      }
     }
   }
 
-  private emit(source: ParticleEmitter, dt: number, follow?: Follow): void {
+  /** 发射器这一步走了多远，要多冒几颗，冒在路上的哪里 */
+  private moved(n: number, now: ParticleEmitter, dt: number, follow?: Follow) {
+    const { density, densest, farthest, carry } = now.trail!;
+    const to = new Vector3(...now.position);
+    if (follow) to.applyMatrix4(carried(now, follow));
+    const from = this.last.get(n) ?? to;
+    this.last.set(n, to);
+    const far = from.distanceTo(to);
+    const jumped = far > farthest;
+    const velocity = new Vector3();
+    if (!jumped && dt > 0) velocity.subVectors(to, from).multiplyScalar(carry / dt);
+    return {
+      more: jumped ? 0 : Math.min(densest, far * density),
+      at: (t: number) => ({
+        position: jumped ? to.clone() : new Vector3().lerpVectors(from, to, t),
+        velocity,
+      }),
+    };
+  }
+
+  /** 从一颗老式粒子身上冒出 `count` 颗；`placed` 是那一颗所在的坐标 */
+  burst(
+    source: ParticleEmitter,
+    placed: Matrix4,
+    from: { at: Vec3; velocity: Vec3 },
+    carry: number,
+    count: number,
+  ): void {
+    const start = {
+      position: new Vector3(...from.at).applyMatrix4(placed),
+      velocity: new Vector3(...from.velocity)
+        .applyMatrix3(turned.setFromMatrix4(placed))
+        .multiplyScalar(carry),
+    };
+    for (let i = 0; i < count && this.alive.length < MOST; i++)
+      this.emit(source, 0, undefined, start);
+  }
+
+  private emit(
+    source: ParticleEmitter,
+    dt: number,
+    follow?: Follow,
+    start?: { position: Vector3; velocity: Vector3 },
+    owner = -1,
+  ): void {
     const { random } = this;
     const life = between(source.life, random());
     if (!(life > 0)) return;
-    const position = new Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1)
-      .normalize()
-      .multiplyScalar(source.radius * Math.cbrt(random()))
-      .add(push.fromArray(source.position));
     // 在内外两个角度之间的一圈里挑一个方向
     const axis = push.fromArray(source.direction);
     side.set(0, 1, 0);
     if (Math.abs(axis.y) > 0.9) side.set(1, 0, 0);
     side.cross(axis).normalize();
     other.crossVectors(axis, side);
-    const lean = Math.min(Math.PI, between(source.angles, random()));
+    const [inner, outer] = source.angles;
+    const lean = between([inner, outer >= Math.PI / 2 ? Math.PI : outer], random());
     const turn = random() * Math.PI * 2;
     const velocity = new Vector3()
       .addScaledVector(axis, Math.cos(lean))
       .addScaledVector(side, Math.sin(lean) * Math.cos(turn))
       .addScaledVector(other, Math.sin(lean) * Math.sin(turn));
+    // 从一个球面上冒出来，往外飞
+    const position = (start?.position.clone() ?? new Vector3(...source.position)).addScaledVector(
+      velocity,
+      source.radius,
+    );
     const pull = source.attractor && new Vector3(...source.attractor.position);
     if (follow) {
       const moved = carried(source, follow);
@@ -131,8 +197,10 @@ export class ParticleField {
       pull?.applyMatrix4(moved);
     }
     velocity.multiplyScalar(between(source.speed, random()));
+    if (start) velocity.add(start.velocity);
     const particle: Particle = {
       source,
+      owner,
       position,
       velocity,
       pull,
@@ -153,7 +221,7 @@ export class ParticleField {
       const far = push.length();
       if (far > 1e-3) velocity.addScaledVector(push, (source.attractor!.strength * dt) / far);
     }
-    velocity.y -= source.gravity * dt;
+    velocity.y += source.gravity * dt;
     if (source.turbulence > 0) {
       const scale = (source.frequency / TURBULENCE_LENGTH) * Math.PI * 2;
       const { x, y, z } = position;
@@ -171,7 +239,7 @@ export class ParticleField {
 /** 把颗粒画成对着镜头的方片，远的先画 */
 export class Particles {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
-  private readonly field = new ParticleField();
+  readonly field = new ParticleField();
   private readonly attributes: Record<'at' | 'look' | 'tint' | 'motion', InstancedBufferAttribute>;
   private last?: number;
 
@@ -194,6 +262,7 @@ export class Particles {
       geometry,
       new ShaderMaterial({
         uniforms: { tAtlas: { value: atlas } },
+        defines: { KNEE: '0.9' },
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
@@ -233,6 +302,11 @@ void main() {
   vec2 at = vec2((vTile + clamp(vCorner.x, 0.01, 0.99)) / ${TILES.toFixed(1)}, vCorner.y);
   // 贴图已经乘过透明度，配方里的颜色没有：很多颜色在透明度是 0 时还有数值
   gl_FragColor = texture2D(tAtlas, at) * vec4(vTint.rgb * vTint.a, vTint.a);
+#ifdef TONE_MAPPING
+  // 烟花的颜色写到几十，直接做色调映射会成一块白的圆片：压住亮度，留住颜色。多出来的亮度在泛光里
+  float most = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+  if (most > KNEE) gl_FragColor.rgb *= KNEE * (1.0 + 0.12 * log(most / KNEE)) / most;
+#endif
   ${OUTPUT}
 }`,
       }),
@@ -246,7 +320,7 @@ void main() {
   }
 
   /**
-   * @param at 特效这一段走到第几秒
+   * @param at 走到第几秒，有 `loops` 的按它取样
    * @param seconds 一直往前走的时间
    */
   update(

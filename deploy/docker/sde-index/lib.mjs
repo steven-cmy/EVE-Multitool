@@ -33,6 +33,12 @@ export const FILES = [
   'type-variations.json',
   'model-types.json',
   'model-recipes.json',
+  'agents.json',
+  'agent-names-en.json',
+  'agent-names-zh.json',
+  'agent-names-ja.json',
+  'agent-names-ko.json',
+  'epic-arcs.json',
 ];
 export const DEFAULT_MINUTE = 11 * 60 + 15;
 export const RETRY_WAIT_MS = 30 * 60 * 1000;
@@ -130,6 +136,35 @@ export const runGenerator = ({ script, base, outDir, previousDir = '' }) =>
       code === 0 ? resolve() : reject(new Error(`generator exited with ${code}: ${tail.trim().split('\n').pop()}`)),
     );
   });
+
+/** 解码最大的两个模型要 1.9 GB；比 compose 里的 mem_limit 小一些，超了是脚本自己失败，不是整个容器被杀 */
+const PACK_MEMORY_MB = 2560;
+
+/** 用子进程打包地图模型；退出码非 0 抛错。 */
+export const runPacker = ({ script, outDir }) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [`--max-old-space-size=${PACK_MEMORY_MB}`, script], {
+      env: { ...process.env, MAP_MODELS_DIR: outDir },
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    child.on('error', reject);
+    child.on('close', (code) =>
+      code === 0 ? resolve() : reject(new Error(`exited with ${code}`)),
+    );
+  });
+
+/**
+ * 检查系内地图的模型，客户端更新过的才重新打包，输出到 `<卷>/models`。
+ * 失败只记日志：原来的那份不动，不影响索引的状态、重试和健康检查，第二天再试。
+ */
+export const packModels = async (ctx) => {
+  if (!ctx.pack) return;
+  try {
+    await ctx.pack({ outDir: path.join(ctx.volume, 'models') });
+  } catch (error) {
+    ctx.log(`map models failed: ${error.message}`);
+  }
+};
 
 /** 检查输出目录：FILES 里的文件都在、能解析、release 字段一致。 */
 export const validate = (dir, release) => {
@@ -259,12 +294,14 @@ export const cycle = async (ctx, { waitForNew }) => {
   }
 };
 
-/** 常驻：冷启动一轮，之后每天 `minute` 一轮。`days` 给测试用，限制天数。 */
+/** 常驻：冷启动一轮，之后每天 `minute` 一轮；每轮完了看一次地图模型。`days` 给测试用，限制天数。 */
 export const runForever = async (ctx, minute, days = Infinity) => {
   await cycle(ctx, { waitForNew: false });
+  await packModels(ctx);
   for (let day = 0; day < days; day += 1) {
     await ctx.sleep(secondsUntil(ctx.now(), minute) * 1000);
     await cycle(ctx, { waitForNew: true });
+    await packModels(ctx);
   }
 };
 

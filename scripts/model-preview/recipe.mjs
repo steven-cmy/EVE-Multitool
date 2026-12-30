@@ -3,10 +3,11 @@
  *
  * 配方文件里等于默认值的字段会省略，所以取值时都要补默认值（默认值见 CarbonEngineJS 的 SOF 数据类）。
  */
+import { ownBone, skinnedBone } from './bones.mjs';
 import { compose, point } from './math.mjs';
 
-/** 配方里的贴花用途。破洞和柱面的贴花还没做，先不取 */
-const DECAL_KIND = { 0: 'marking', 1: 'killmark', 5: 'glow', 6: 'logo' };
+/** 配方里的贴花用途。柱面的贴花还没做，先不取 */
+const DECAL_KIND = { 0: 'marking', 1: 'killmark', 2: 'hole', 5: 'glow', 6: 'logo' };
 
 /** 一条灯带最多画多少盏 */
 const MAX_LINE = 500;
@@ -33,6 +34,9 @@ const AREA_TYPES = [
   'SimplePrimary',
   'Turret',
 ];
+
+/** 标志贴花的 `logoType` → 势力配方里的哪一种标志 */
+const LOGO_TYPES = ['Primary', 'Secondary', 'Tertiary', 'Marking_01', 'Marking_02'];
 
 /** 颜色编号 → 势力配方里的颜色名 */
 const COLOR_TYPES = [
@@ -76,6 +80,9 @@ const COLOR_TYPES = [
   'SecondarySpotlight',
   'TertiarySpotlight',
 ];
+
+/** 部位没写颜色编号时用船体色 */
+export const HULL_COLOR = COLOR_TYPES.indexOf('Hull');
 
 const add = (a, b) => [0, 1, 2].map((i) => (a?.[i] ?? 0) + b[i]);
 
@@ -278,35 +285,55 @@ export function visibleGroups(faction) {
   return new Set(groups.length > 0 ? groups : ['primary']);
 }
 
+/** 写了名称的；空字符串和 None 都算没写 */
+const written = (names) => names.filter((name) => name && !/^none$/i.test(name));
+
+/** 残骸的断面不管哪个势力都用通用配方里的一套，优先于别的。依据是引擎的 EveSOFDNA.cpp */
+const wreckMaterial = (area, generic) =>
+  AREA_TYPES[area.areaType ?? 0] === 'Wreck' ? generic?.genericWreckMaterial : undefined;
+
 /**
- * 某个分区四种材质的名称：涂装指定的优先（分区可以按位屏蔽，例如玻璃全部屏蔽），
- * 然后是势力配方里分区自己的，没写的用主分区的。
+ * 某个分区四种材质各自的候选，前面的优先：残骸断面通用的，涂装指定的（分区可以按位屏蔽，例如玻璃全部屏蔽），
+ * 势力配方里分区自己的，主分区的。
  */
-export function areaMaterials(faction, area, look) {
+export function materialChoices(faction, area, look, generic) {
+  const wreck = wreckMaterial(area, generic);
   const own = faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]] ?? {};
   const base = faction.areaTypes?.Primary ?? {};
   return [0, 1, 2, 3].map((n) => {
     const blocked = ((area.blockedMaterials ?? 0) >> n) & 1;
     const name = `material${n + 1}`;
-    const chosen = (blocked ? undefined : look?.materials[n]) ?? own[name] ?? base[name];
-    // 有的配方用 None 表示这一种没有用到
-    return /^none$/i.test(chosen ?? '') ? undefined : chosen;
+    return written([
+      wreck?.[name],
+      blocked ? undefined : look?.materials[n],
+      own[name],
+      base[name],
+    ]);
   });
 }
 
-/** 图案两层的材质名称：涂装没写时用势力配方里的 */
-const patternMaterials = (faction, look) => [
-  look?.patternMaterials[0] ?? faction.defaultPatternLayer1MaterialName,
-  look?.patternMaterials[1] ?? faction.defaultPatternLayer2MaterialName,
-];
+/** 图案两层的材质：涂装的，然后是势力配方里的 */
+const patternChoices = (faction, look) =>
+  [0, 1].map((n) =>
+    written([look?.patternMaterials[n], faction[`defaultPatternLayer${n + 1}MaterialName`]]),
+  );
+
+/** 每种材质用第一个客户端里有配方的 */
+const firstFound = (choices, materials) =>
+  choices.map((names) => names.find((name) => materials[name]));
+
+/** 某个分区四种材质的名称。`materials` 是加载好的，客户端里没有的那几个是 undefined */
+export const areaMaterials = (faction, area, look, materials, generic) =>
+  firstFound(materialChoices(faction, area, look, generic), materials);
 
 const WRAP = ['repeat', 'clamp', 'border'];
 
 /** 图案：每层一张黑白图，按船体各自的位置投上去，白的地方换成另一种材质。最多两层 */
 function patternOf(hull, faction, materials, look, pattern) {
-  const at = pattern?.projections?.find((entry) => entry.name === hull.name);
+  // 同一种船体可以写两遍，客户端按名字存，后面的盖掉前面的
+  const at = pattern?.projections?.findLast((entry) => entry.name === hull.name);
   if (!at) return [];
-  const names = patternMaterials(faction, look);
+  const names = firstFound(patternChoices(faction, look), materials);
   return [
     [pattern.layer1, at.transformLayer1],
     [pattern.layer2, at.transformLayer2],
@@ -346,11 +373,11 @@ export function materialValues(material) {
   };
 }
 
-/** 这艘船用到的全部材质名称 */
-export function materialNames(hull, faction, look) {
+/** 这艘船可能用到的全部材质名称，挑哪个要等加载以后 */
+export function materialNames(hull, faction, look, generic) {
   const areas = Object.keys(SURFACES).flatMap((set) => hull[set] ?? []);
-  const names = areas.flatMap((area) => areaMaterials(faction, area, look));
-  return [...new Set([...names, ...patternMaterials(faction, look)].filter(Boolean))];
+  const names = areas.flatMap((area) => materialChoices(faction, area, look, generic));
+  return [...new Set([...names, ...patternChoices(faction, look)].flat())];
 }
 
 /** 配方里写在一件东西上的参数 */
@@ -392,7 +419,7 @@ const decalIndices = (decal) => {
  * 着色器没有公开，各个数的用途是按数值和贴图推的。
  */
 function detailsOf(area) {
-  if (!/detail/i.test(area.shader ?? '')) return undefined;
+  if (!/detail|rock/i.test(area.shader ?? '')) return undefined;
   const layers = [1, 2, 3].map((n) => {
     const [scale = 0, amount = 0, turn = 0] = parameterOf(area, `Detail${n}Data`) ?? [];
     return [scale, amount, turn];
@@ -408,6 +435,27 @@ function detailsOf(area) {
     },
   };
 }
+
+/** 有的残骸断面第三个数是负的，最多只烧到这么黑 */
+const HALF_BURNT = 0.6;
+
+/** 残骸和受损星门的断面：烟灰贴图重复几次，烧得多重，最多盖掉多少，烟灰的颜色 */
+function burnOf(area, type) {
+  if (!/quadwreck/i.test(area.shader ?? '')) return undefined;
+  const [repeat = 1, strength = 1, limit = 0] = parameterOf(area, 'WreckFactors') ?? [];
+  return {
+    burn: {
+      repeat,
+      strength,
+      most: type === 'Wreck' && limit < 0 ? HALF_BURNT : 1,
+      color: rgb(parameterOf(area, 'WreckColor')),
+    },
+  };
+}
+
+/** 一组灯里的每一盏，记下它跟着哪根骨骼 */
+const itemsOf = (set) =>
+  (set.items ?? []).map((item) => ({ ...item, bone: skinnedBone(set, item, 0) }));
 
 /** 灯带：沿一条线或一圈等距排开的航行灯，后一盏比前一盏晚一点闪 */
 function alongLine(item) {
@@ -446,12 +494,12 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
     .filter((decal) => DECAL_KIND[decal.usage ?? 0])
     .map((decal) => {
       const kind = DECAL_KIND[decal.usage ?? 0];
-      // 势力徽标的贴图在势力配方里
-      const logo = faction.logoSet?.[decal.logoType === 1 ? 'Secondary' : 'Primary'];
+      // 势力标志的贴图在势力配方里；没有这一种的不画
+      const logo = faction.logoSet?.[LOGO_TYPES[decal.logoType ?? 0]];
       return {
         name: decal.name ?? '',
         area: decal.meshIndex ?? 0,
-        bone: decal.boneIndex ?? 0,
+        bone: ownBone(decal.boneIndex),
         kind,
         position: decal.position ?? [0, 0, 0],
         rotation: decal.rotation ?? [0, 0, 0, 1],
@@ -460,6 +508,7 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         indices: decalIndices(decal),
         ...(decal.part !== undefined && { part: decal.part }),
         ...(kind === 'killmark' && { glow: colorOf(faction, decal.glowColorType) }),
+        ...(kind === 'hole' && { glow: rgb(parameterOf(decal, 'DecalGlowColor')) }),
         ...(kind === 'glow' && {
           glow: rgb(
             parameterOf(decal, 'DecalGlowColor') ?? colorOf(faction, decal.glowColorType),
@@ -467,11 +516,11 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         }),
       };
     })
-    // 有的涂装没有势力徽标
     .filter((decal) => decal.indices.length > 0 && (decal.kind !== 'logo' || logoTextures(decal)));
 
   return {
-    geometry: hull.geometryResFilePath,
+    // 有的配方写的是反斜杠
+    geometry: hull.geometryResFilePath.replaceAll('\\', '/'),
     areas: Object.entries(SURFACES).flatMap(([set, surface]) =>
       (hull[set] ?? []).map((area) => ({
         ...(surface && { surface }),
@@ -480,19 +529,21 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         type: AREA_TYPES[area.areaType ?? 0] ?? 'Primary',
         heat: /heat/i.test(area.shader ?? ''),
         patterned: patterned.has(area.shader),
-        materials: areaMaterials(faction, area, look).map((name) =>
+        materials: areaMaterials(faction, area, look, materials, generic).map((name) =>
           materialValues(materials[name]),
         ),
         glow: colorOf(
           faction,
-          faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]]?.colorType ??
-            // 主分区没写颜色编号时用船体色
-            (area.areaType ? 0 : COLOR_TYPES.indexOf('Hull')),
+          wreckMaterial(area, generic)?.colorType ??
+            (faction.areaTypes?.[AREA_TYPES[area.areaType ?? 0]] ?? faction.areaTypes?.Primary)
+              ?.colorType ??
+            HULL_COLOR,
         ),
         ...(parameterOf(area, 'SailsDetailData') && {
           sails: parameterOf(area, 'SailsDetailData'),
         }),
         ...detailsOf(area),
+        ...burnOf(area, AREA_TYPES[area.areaType ?? 0]),
         textures: texturesOf(area.textures),
       })),
     ),
@@ -500,10 +551,10 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
     pattern: layers,
     decals,
     lights: [
-      ...shown(hull.spriteSets).flatMap((set) => set.items ?? []),
-      ...shown(hull.spriteLineSets).flatMap((set) => (set.items ?? []).flatMap(alongLine)),
+      ...shown(hull.spriteSets).flatMap(itemsOf),
+      ...shown(hull.spriteLineSets).flatMap((set) => itemsOf(set).flatMap(alongLine)),
     ].map((item) => ({
-      bone: item.boneIndex ?? 0,
+      bone: item.bone,
       position: item.position ?? [0, 0, 0],
       color: colorOf(faction, item.colorType).map((v) => v * (item.intensity ?? 1)),
       blinkRate: item.blinkRate ?? 0.1,
@@ -525,7 +576,7 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
       .map((banner) => ({
         kind: BANNER_KIND[banner.usage],
         name: banner.name ?? '',
-        bone: banner.boneIndex ?? 0,
+        bone: ownBone(banner.boneIndex),
         position: banner.position ?? [0, 0, 0],
         rotation: banner.rotation ?? [0, 0, 0, 1],
         scaling: banner.scaling ?? [1, 1, 1],

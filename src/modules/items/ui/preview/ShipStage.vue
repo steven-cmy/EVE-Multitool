@@ -9,16 +9,7 @@
       :aria-label="$t('types.preview.fitLabel', { name })"
       data-test="ship-stage"
     />
-    <n-spin v-if="state === 'loading'" class="stage-note" />
-    <n-button
-      v-else-if="state === 'large'"
-      class="stage-note"
-      size="small"
-      data-test="ship-stage-download"
-      @click.stop="download"
-    >
-      {{ $t('types.preview.download', { size: megabytes }) }}
-    </n-button>
+    <DownloadProgress v-if="state === 'loading'" class="stage-note" :batch="batch" />
     <p v-else-if="state === 'unsupported'" class="stage-note" role="alert">
       {{ $t('types.preview.unsupported') }}
     </p>
@@ -29,9 +20,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
-import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { DRAG_THRESHOLD } from '@/shared/orbit/pointer';
+import { Batch } from './downloads';
+import DownloadProgress from './DownloadProgress.vue';
 import {
   loadModel,
   loadParts,
@@ -44,6 +36,7 @@ import {
   turretModel,
 } from './modelApi';
 import type { ModelScene } from './ModelScene';
+import { previewQuality, qualityOf } from './previewQuality';
 import { partsOf } from './shipParts';
 
 /** 装配圆圈中心的舰船：星云背景，只能旋转和缩放 */
@@ -61,22 +54,15 @@ const emit = defineEmits<{ ready: [ready: boolean]; none: [none: boolean] }>();
 
 /** 连着换装配、换子系统时，停下来这么久才开始读 */
 const SETTLE_MS = 250;
-/** 超过这么多字节的，点了才下载 */
-const LARGE = 20e6;
 
 /** `none` 是这艘船没有模型，不提示 */
-type State = 'loading' | 'ready' | 'large' | 'none' | 'unsupported' | 'failed';
+type State = 'loading' | 'ready' | 'none' | 'unsupported' | 'failed';
 const state = ref<State>('loading');
 const ready = ref(false);
 watch(ready, (value) => emit('ready', value));
 watch(state, (value) => emit('none', value === 'none'));
 const error = ref('');
-const size = ref(0);
-const megabytes = computed(() =>
-  new Intl.NumberFormat(useLanguageStore().getShortLocale(), { maximumFractionDigits: 0 }).format(
-    size.value / 1e6,
-  ),
-);
+const batch = new Batch();
 const host = useTemplateRef<HTMLElement>('host');
 const scene = shallowRef<ModelScene>();
 /** 现在画着的是哪艘、哪种外形 */
@@ -84,12 +70,12 @@ let shown: ModelTarget | undefined;
 /** 读过的炮台，按模型记；配色跟着船，换船就清掉 */
 let turrets: { ship: number; models: Map<string, Promise<TurretData>> } | undefined;
 let arming = 0;
-let allowed: number | undefined;
 let request: AbortController | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const stop = () => {
   clearTimeout(timer);
+  batch.end();
   request?.abort();
 };
 const clear = () => {
@@ -159,17 +145,9 @@ const load = async () => {
       state.value = 'ready';
       return;
     }
-    if (allowed !== ship) {
-      size.value = await modelSize(target);
-      if (signal.aborted) return;
-      if (size.value > LARGE) {
-        clear();
-        state.value = 'large';
-        return;
-      }
-    }
+    batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }] = await Promise.all([
-      loadModel(target, signal),
+      loadModel(target, signal, previewQuality.value.items.textures),
       import('./ModelScene'),
     ]);
     if (signal.aborted || !host.value) return;
@@ -180,11 +158,10 @@ const load = async () => {
         data,
         () => failed('failed', 'WebGL context lost'),
         old?.view(),
-        { fixed: true, stance: props.stance },
+        { fixed: true, stance: props.stance, ...qualityOf() },
       );
       scene.value = next;
       old?.dispose();
-      next.fly('still');
       for (const mark of ['killmark', 'corporation', 'alliance'] as const) next.show(mark, false);
       next.show('sky', true);
     } catch (reason) {
@@ -198,10 +175,6 @@ const load = async () => {
   } catch (reason) {
     failed('failed', reason);
   }
-};
-const download = () => {
-  allowed = props.ship;
-  void load();
 };
 
 // 装配每次改动都是新对象，只看船和子系统变没变
@@ -221,6 +194,7 @@ watch(
   () => props.stance,
   (stance) => stance && scene.value?.take(stance),
 );
+watch(previewQuality, ({ items }) => scene.value?.setQuality(items));
 onBeforeUnmount(() => {
   stop();
   clear();

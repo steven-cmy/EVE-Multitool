@@ -3,9 +3,12 @@ import {
   cameraAxes,
   clipNear,
   compassTurn,
+  depthIn,
   distance,
+  focalLength,
   formatDistance,
   length,
+  lensOf,
   mayCross,
   METERS_PER_AU,
   orbitPath,
@@ -97,4 +100,34 @@ it('formatDistance：0.1 AU 以上用 AU，近的用公里', () => {
   expect(formatDistance(0.1 * METERS_PER_AU, 'en-US')).toBe('0.10 AU');
   expect(formatDistance(123_456_000, 'en-US')).toBe('123,456 km');
   expect(formatDistance(2500, 'en-US')).toBe('2.5 km');
+});
+
+describe('正交', () => {
+  const flat: Camera = { ...top, flat: 1 };
+  it('高低不影响画面上的位置，次序照旧分得出', () => {
+    const [low, high]: Vec3[] = [
+      [2e11, -3e11, 1e11],
+      [2e11, 6e11, 1e11],
+    ];
+    const [a, b] = [screen(flat, low!), screen(flat, high!)];
+    expect(a[0]).toBeCloseTo(b[0]);
+    expect(a[1]).toBeCloseTo(b[1]);
+    expect(screen(top, low!)[0]).not.toBeCloseTo(screen(top, high!)[0], 0);
+    const order = depthIn(flat);
+    expect(order(high!)).toBeLessThan(order(low!));
+  });
+
+  it('变过去的途中，焦点处的比例不变', () => {
+    for (const k of [0, 0.3, 0.9, 1]) {
+      expect(screen({ ...top, flat: k }, [1e11, 0, 0])[0]).toBeCloseTo(
+        screen(top, [1e11, 0, 0])[0],
+      );
+    }
+  });
+
+  it('模型的镜头跟着退远，视角有下限', () => {
+    expect(lensOf(top, view)).toBeCloseTo(focalLength(view));
+    expect(lensOf({ ...top, flat: 0.5 }, view)).toBeCloseTo(focalLength(view) * 2);
+    expect(lensOf(flat, view)).toBeCloseTo(focalLength(view) * 500);
+  });
 });

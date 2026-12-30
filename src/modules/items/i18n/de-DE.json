@@ -130,10 +130,13 @@
       "flights": {
         "docked": "Angedockt",
         "still": "Stillstand",
-        "moving": "In Fahrt",
+        "speed": "Geschwindigkeit {percent} %",
         "warp": "Warp"
       },
-      "download": "3D-Modell herunterladen ({size} MB)",
+      "currentFile": "Aktuelle Datei",
+      "allFiles": "Alle Dateien",
+      "downloading": "{file} wird heruntergeladen",
+      "preparing": "3D-Modell wird geladen",
       "motion": "Flug",
       "pose": "Form",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "Feuern"
       },
       "reload": "Nachladen",
-      "doors": "Hangartore öffnen"
+      "doors": "Hangartore öffnen",
+      "gate": "Sprungtor aktiv",
+      "wreck": "Wrack",
+      "show": {
+        "cloud": "Kinder des Lichts",
+        "hide": "Kinder des Lichts ausblenden",
+        "fireworks": "Festfeuerwerk zünden",
+        "playing": "Feuerwerk läuft …",
+        "loading": "Effekt wird geladen …",
+        "failed": "Der Effekt konnte nicht geladen werden. Zum Wiederholen erneut drücken."
+      },
+      "events": {
+        "title": "Event-Effekte",
+        "corruption": "Korruption",
+        "suppression": "Bekämpfung",
+        "disconnectedTriglavian": "Getrenntes Sprungtor (Triglavia)",
+        "disconnectedEmpire": "Getrenntes Sprungtor (Imperien)",
+        "propaganda": "Propaganda",
+        "winterFireworks": "Winterfeuerwerk",
+        "valentineFireworks": "Valentinstagsfeuerwerk"
+      }
     },
     "usage": {
       "empty": "Für diesen Gegenstand wurde nichts gefunden.",

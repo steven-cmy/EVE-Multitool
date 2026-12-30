@@ -16,6 +16,7 @@ import {
   generateAndSwitch,
   generatorVersion,
   healthy,
+  packModels,
   readStatus,
   runForever,
   runGenerator,
@@ -36,7 +37,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'sde-index-test-'));
 const target = (volume) => path.basename(fs.readlinkSync(path.join(volume, 'current')));
 const releases = (volume) => fs.readdirSync(path.join(volume, 'releases')).sort();
 
-/** 假生成器：写全部（27 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
+/** 假生成器：写全部（33 个）文件，release 字段写成 `written`；`mutate` 可以搞破坏。 */
 const fakeRun = (written, mutate) => async ({ outDir, release }) => {
   for (const name of FILES) {
     fs.writeFileSync(path.join(outDir, name), JSON.stringify({ release: written ?? release }));
@@ -63,7 +64,7 @@ const makeCtx = (volume, over = {}) => {
   return { ctx, clock };
 };
 
-test('成功时切换 current，写好 status.json，27 个文件齐全', async () => {
+test('成功时切换 current，写好 status.json，33 个文件齐全', async () => {
   const volume = tmp();
   const { ctx } = makeCtx(volume);
   assert.equal(await checkOnce(ctx), 'generated');
@@ -283,6 +284,23 @@ test('常驻：冷启动一次，之后每天在设定的时间', async () => {
   assert.equal(clock.sleeps[0], 75 * 60 * 1000, '第一次等到当天 11:15');
 });
 
+test('每轮检查完打包一次地图模型；失败只记日志，不影响索引的状态', async () => {
+  const volume = tmp();
+  const logs = [];
+  const dirs = [];
+  const { ctx } = makeCtx(volume, { log: (line) => logs.push(line) });
+  const pack = async ({ outDir }) => {
+    assert.ok(fs.existsSync(currentDir(volume)), '索引先切换好');
+    dirs.push(path.relative(volume, outDir));
+    throw new Error('exited with 1');
+  };
+  await runForever({ ...ctx, pack }, 11 * 60 + 15, 2);
+  assert.deepEqual(dirs, ['models', 'models', 'models'], '冷启动一次，两天各一次');
+  assert.ok(logs.includes('map models failed: exited with 1'));
+  assert.equal(readStatus(volume).lastError, null);
+  await packModels(ctx);
+});
+
 test('健康检查看上次成功检查，36 小时内才算健康', async () => {
   const volume = tmp();
   assert.equal(healthy(volume, Date.now()), false, '还没有任何状态');
@@ -305,7 +323,7 @@ test('向 SDE 站问版本：非 200 或没有 release 都报错', async () => {
 
 // ---- 用真正的生成脚本对着假 SDE 服务 ----
 
-test('真实生成脚本：产出全部文件，每次正好 35 个请求；取不到客户端文件时矿石沿用上一份', async () => {
+test('真实生成脚本：产出全部文件，每次正好 38 个请求；取不到客户端文件时矿石沿用上一份', async () => {
   const fx = await startFixture();
   withoutClient(fx);
   const volume = tmp();
@@ -317,8 +335,8 @@ test('真实生成脚本：产出全部文件，每次正好 35 个请求；取�
     assert.equal(await checkOnce(ctx), 'generated');
     for (const name of FILES) assert.ok(fs.existsSync(path.join(currentDir(volume), name)), name);
     assert.equal(readStatus(volume).release, '2026-12-01');
-    // latest 1 次（检查）+ 生成脚本里的 34 个 GET（latest 1 次 + 32 个 .jsonl + 客户端清单 1 次，404 不重试）= 35
-    assert.equal(fx.requests(), 35);
+    // latest 1 次（检查）+ 生成脚本里的 37 个 GET（latest 1 次 + 35 个 .jsonl + 客户端清单 1 次，404 不重试）= 38
+    assert.equal(fx.requests(), 38);
     for (const [name, key] of [['map-ore.json', 'systems'], ['belt-ores.json', 'belts']]) {
       const file = path.join(currentDir(volume), name);
       const made = JSON.parse(fs.readFileSync(file, 'utf8'));

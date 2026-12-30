@@ -15,6 +15,14 @@
         /></a>
       </router-link>
     </div>
+    <n-button
+      v-if="away"
+      size="small"
+      type="primary"
+      data-test="enter-system"
+      @click="emit('enter', system.id)"
+      >{{ $t('map.local.enter', { name: system.name }) }}</n-button
+    >
     <dl>
       <dt>{{ $t('map.detail.constellation') }}</dt>
       <dd>
@@ -116,6 +124,18 @@
       </template>
       <p v-if="front" class="muted" data-test="front-note">{{ $t('map.front.note') }}</p>
       <PlanetStats v-if="shows('planets')" :system-id="system.id" :lang="lang" />
+      <template v-if="stationInfo">
+        <h3>{{ $t('map.local.services') }}</h3>
+        <p class="stations" data-test="station-count">
+          {{ $t('map.color.stations') }}
+          <span class="num">{{ stationInfo.count }}</span>
+        </p>
+        <ul v-if="stationInfo.services.length" class="services" data-test="services">
+          <li v-for="[service, count] in stationInfo.services" :key="service">
+            {{ $t(`map.variant.services.${service}`) }} <span class="num">× {{ count }}</span>
+          </li>
+        </ul>
+      </template>
       <OreStats v-if="shows('ore')" kind="system" :id="system.id" :lang="lang" :untitled="!!mode" />
       <template v-if="shows('statistics')">
         <router-link class="br-link" :to="battleReport">{{
@@ -140,7 +160,7 @@ import type { Sovereignty, SystemKills } from '../domain/activity';
 import type { Heat, KillPeriod } from '../domain/heat';
 import { stageParams } from '../domain/discText';
 import { allowsBubbles, type InsurgencyLevel, type SystemInsurgency } from '../domain/insurgency';
-import { starMapOf } from './starMapLink';
+import { insideOf, starMapOf } from './starMapLink';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { loadLandmarks, type Landmark } from '../domain/landmarks';
 import type { SystemMark } from '../domain/marks';
@@ -168,8 +188,10 @@ const props = defineProps<{
   universe: Universe;
   graph: GateGraph;
   systemId?: number;
-  /** 已经在星系内地图里了：地图图标改为通往星图 */
+  /** 在星系里面看：地图图标改为通往星图 */
   inSystemMap?: boolean;
+  /** 在星系里面看别的星系：给一个进去的按钮 */
+  away?: boolean;
   lang: string;
   sovereignty?: ReadonlyMap<number, Sovereignty>;
   kills?: ReadonlyMap<number, SystemKills>;
@@ -191,6 +213,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   select: [id: number];
+  enter: [id: number];
   from: [id: number];
   via: [id: number];
   to: [id: number];
@@ -226,7 +249,7 @@ const system = computed(() =>
 );
 /** ESI 的击杀和跳跃统计不含虫洞空间，不能当成 0 */
 const unlisted = computed(() => (props.systemId ?? 0) >= FIRST_UNKNOWN_SPACE_ID);
-/** 星图和星系内地图互相通往 */
+/** 星图和星系里面互相通往 */
 const otherMap = computed(() =>
   props.inSystemMap
     ? {
@@ -234,7 +257,7 @@ const otherMap = computed(() =>
         label: i18n.t('map.local.showOnMap'),
       }
     : {
-        to: { name: 'system-map', params: { id: props.systemId } },
+        to: insideOf(props.systemId!),
         label: i18n.t('map.detail.openSystemMap'),
       },
 );
@@ -243,6 +266,20 @@ const neighbours = computed(() =>
     (id) => props.universe.systems.get(id) ?? [],
   ),
 );
+
+/** 全写时列出空间站数和有哪些服务；选了某一组时由那一组写 */
+const stationInfo = computed(() => {
+  const { stations, services } = props.universe;
+  if (props.mode || !stations) return undefined;
+  const id = props.systemId ?? 0;
+  const counts = services?.get(id);
+  return {
+    count: stations.get(id)?.length ?? 0,
+    services: STATION_SERVICES.map((service, i) => [service, counts?.[i] ?? 0] as const).filter(
+      ([, count]) => count > 0,
+    ),
+  };
+});
 
 const heatText = computed(() => {
   if (!props.heat) return '—';
@@ -467,7 +504,6 @@ const areaLink = (kind: MapArea['kind']) => ({
   area: { kind, id: system.value![`${kind}ID`] },
   /** 虫洞只在 3D 星图里有位置 */
   deep: !system.value!.flat,
-  leave: !!props.inSystemMap,
 });
 const openArea = (area: MapArea) => emit('area', area);
 
@@ -563,6 +599,23 @@ dd {
 .mark {
   display: flex;
   gap: var(--s2);
+}
+.stations {
+  margin: 0;
+}
+.services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.services li {
+  padding: 1px 6px;
+  font-size: var(--t-sm);
+  border: 1px solid var(--line);
+  border-radius: 4px;
 }
 .neighbours {
   display: flex;

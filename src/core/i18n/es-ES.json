@@ -98,11 +98,11 @@
       },
       "map": {
         "title": "Mapa estelar",
-        "desc": "Mapa 2D y 3D con rutas por portales y saltos."
+        "desc": "Mapa 2D y 3D: planifica rutas y saltos, y acércate a un sistema para ver planetas, portales y estaciones."
       },
-      "systemMap": {
-        "title": "Mapa del sistema solar",
-        "desc": "Planetas, portales y estaciones de un sistema, con distancias."
+      "agents": {
+        "title": "Agentes",
+        "desc": "Busca agentes por nivel, corporación, ubicación y saltos, y consulta los arcos épicos paso a paso."
       },
       "wormhole": {
         "title": "Agujeros de gusano",
@@ -390,5 +390,29 @@
     "back": "Después volverás a esta página.",
     "backKeep": "Los permisos actuales se conservan y después volverás a esta página.",
     "close": "Cerrar"
+  },
+  "quality": {
+    "title": "Calidad",
+    "low": "Baja",
+    "medium": "Media",
+    "high": "Alta",
+    "custom": "Personalizada",
+    "items": "Ajustar cada opción",
+    "detail": "Modelos",
+    "detailMid": "Medio",
+    "detailHigh": "Fino",
+    "textures": "Texturas",
+    "small": "Pequeñas",
+    "middle": "Medianas",
+    "large": "Grandes",
+    "lights": "Luces",
+    "particles": "Haces y tráfico de naves",
+    "motion": "Animación",
+    "boards": "Paneles y carteles",
+    "extras": "Resplandor y neblina",
+    "slow": "El dibujo iba lento en este dispositivo, así que la calidad pasó a {preset}. Si eliges un nivel, no volverá a cambiar sola.",
+    "sharpness": "Nitidez",
+    "allParticles": "Partículas y haces",
+    "bloom": "Resplandor y nubes volumétricas"
   }
 }

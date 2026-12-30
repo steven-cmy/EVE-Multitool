@@ -58,14 +58,21 @@ describe('一款涂装适用几艘船', () => {
 
 describe('涂装的材质', () => {
   it('涂装指定的优先，没写的用势力的；屏蔽的分区不换', () => {
-    expect(areaMaterials(faction, {}, look)).toEqual(['m1', 'b', 'm3', 'm4']);
-    expect(areaMaterials(faction, { areaType: 1, blockedMaterials: 15 }, look)).toEqual([
+    const names = ['m1', 'm3', 'm4', 'a', 'b', 'c', 'd', 'glass'];
+    const all = Object.fromEntries(names.map((name) => [name, {}]));
+    expect(areaMaterials(faction, {}, look, all)).toEqual(['m1', 'b', 'm3', 'm4']);
+    expect(areaMaterials(faction, { areaType: 1, blockedMaterials: 15 }, look, all)).toEqual([
       'a',
       'b',
       'c',
       'glass',
     ]);
-    expect(areaMaterials(faction, { blockedMaterials: 12 }, look)).toEqual(['m1', 'b', 'c', 'd']);
+    expect(areaMaterials(faction, { blockedMaterials: 12 }, look, all)).toEqual([
+      'm1',
+      'b',
+      'c',
+      'd',
+    ]);
   });
 
   it('换用子目录里的贴图', () => {
@@ -77,6 +84,7 @@ describe('涂装的材质', () => {
 
 describe('涂装的图案', () => {
   const hull = {
+    geometryResFilePath: 'res:/ship.gr2',
     name: 'ship',
     opaqueAreas: [{ shader: 'quad.fx' }, { shader: 'glass.fx', areaType: 1 }],
   };
@@ -121,6 +129,12 @@ describe('涂装的图案', () => {
       },
       { scaling: [2, 2, 2], mirrored: false, wrap: ['repeat', 'border'], material: 2 },
     ]);
+  });
+
+  it('同一种船体写了两遍的，用后面那份', () => {
+    const again = { name: 'ship', transformLayer1: { position: [7, 7, 7] } };
+    const doubled = { ...pattern, projections: [...pattern.projections, again] };
+    expect(build({ look, pattern: doubled }).pattern).toMatchObject([{ position: [7, 7, 7] }]);
   });
 
   it('原版、图案里没有这艘船时不画', () => {

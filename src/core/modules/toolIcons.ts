@@ -4,6 +4,7 @@
  * 都是白色加透明度的单色图，显示时当遮罩用，颜色跟着文字走。
  */
 export const toolIconNames = [
+  'agentfinder',
   'calendar',
   'combatlog',
   'drones',
@@ -20,7 +21,6 @@ export const toolIconNames = [
   'planets',
   'question',
   'reprocess',
-  'solar_system',
   'structurebrowser',
   'warreport',
   'wormholes',
@@ -37,7 +37,7 @@ const files = import.meta.glob<string>('./toolIcons/*.png', {
 export const toolIconUrl = (name: ToolIconName): string => files[`./toolIcons/${name}.png`] ?? '';
 
 /** 客户端只有 32 像素版的图标留白较少，要画小一些才和其他图标一样大 */
-const scales: Partial<Record<ToolIconName, number>> = { solar_system: 0.67, wormholes: 0.83 };
+const scales: Partial<Record<ToolIconName, number>> = { wormholes: 0.83 };
 
 /** 图片画多大：占图标边长的比例 */
 export const toolIconScale = (name: ToolIconName): number => scales[name] ?? 1;

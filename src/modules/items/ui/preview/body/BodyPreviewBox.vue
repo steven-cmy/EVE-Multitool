@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { modelsAvailable } from '@/core/backend/models';
+import { Batch } from '../downloads';
 import { type BodyData, type BodyLook, loadBody } from './bodyApi';
 import BodyPreview from './BodyPreview.vue';
 
@@ -8,6 +9,7 @@ import BodyPreview from './BodyPreview.vue';
 const props = defineProps<{ name: string; look: BodyLook }>();
 const open = ref(false);
 
+const batch = new Batch();
 let request: AbortController | undefined;
 let job: Promise<BodyData> | undefined;
 /** 同一颗只下载一次；失败的不留，下次重新下载 */
@@ -15,6 +17,7 @@ const data = (): Promise<BodyData> => {
   if (job) return job;
   const current = new AbortController();
   request = current;
+  batch.begin();
   const started = import('./BodyScene').then(({ draws }) =>
     loadBody(props.look, draws, current.signal),
   );
@@ -27,6 +30,7 @@ const data = (): Promise<BodyData> => {
 const drop = () => {
   request?.abort();
   job = undefined;
+  batch.end();
 };
 watch(
   [() => JSON.stringify(props.look), modelsAvailable],
@@ -47,7 +51,7 @@ onBeforeUnmount(drop);
       $t('types.tabs.preview')
     }}</n-button>
     <div v-if="open" class="body-box">
-      <BodyPreview :name="name" :look="look" :data="data" />
+      <BodyPreview :name="name" :look="look" :data="data" :batch="batch" />
     </div>
   </div>
 </template>

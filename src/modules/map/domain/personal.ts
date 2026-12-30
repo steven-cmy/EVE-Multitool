@@ -2,6 +2,7 @@
 import { FIRST_UNKNOWN_SPACE_ID, lightYears } from '@/shared/route/jump';
 import { displaySecurity } from '@/shared/route/security';
 import type { MapSystem } from '@/shared/route/types';
+import { agentAccess } from '@/shared/standing/agentAccess';
 import type { AssetLike } from './holdings';
 
 /** public/sde/map-character.json，由 scripts/mapCharacter.mjs 生成 */
@@ -118,14 +119,6 @@ export const standingColor = (standing: number): string =>
   STANDING_BANDS.find(([above]) => standing > above)![1];
 
 // ---------- 代理人 ----------
-export const SOCIAL_SKILLS = { diplomacy: 3357, connections: 3359, criminal: 3361 } as const;
-/** 用犯罪关系研究而不是关系学的势力：古斯塔斯、天使、血袭者、萨沙、天蛇 */
-const CRIMINAL_FACTIONS = new Set([500010, 500011, 500012, 500019, 500020]);
-/** 1–5 级代理人要求的声望，代理人、军团、势力有一个达到即可；1 级没有要求 */
-const AGENT_STANDING = [-Infinity, -Infinity, 1, 3, 5, 7];
-/** 三者有一个不高于它，就只能找 1 级代理人；代理人本身不高于它则都不行 */
-const HOSTILE = -2;
-
 /** 星系 → 现在能接任务的普通代理人数 */
 export function availableAgents(
   { agents, corporations }: CharacterIndex,
@@ -135,22 +128,12 @@ export function availableAgents(
   const factionOf = new Map(corporations);
   const out = new Map<number, number>();
   for (const [system, corporation, level, ...ids] of agents) {
-    const faction = factionOf.get(corporation!) ?? 0;
-    const friendly = CRIMINAL_FACTIONS.has(faction)
-      ? SOCIAL_SKILLS.criminal
-      : SOCIAL_SKILLS.connections;
-    const effective = (id: number) => {
-      const base = standings.get(id) ?? 0;
-      if (!base) return 0;
-      return base + (10 - base) * 0.04 * skill(base > 0 ? friendly : SOCIAL_SKILLS.diplomacy);
-    };
-    const shared = [effective(corporation!), effective(faction)];
-    const count = ids.filter((id) => {
-      const own = effective(id);
-      if (level === 1) return own > HOSTILE;
-      const all = [own, ...shared];
-      return Math.min(...all) > HOSTILE && Math.max(...all) >= AGENT_STANDING[level!]!;
-    }).length;
+    const corporationID = corporation!;
+    const factionID = factionOf.get(corporationID) ?? 0;
+    const count = ids.filter(
+      (id) =>
+        agentAccess({ id, corporationID, factionID, level: level! }, { standings, skill }).open,
+    ).length;
     if (count) out.set(system!, (out.get(system!) ?? 0) + count);
   }
   return out;

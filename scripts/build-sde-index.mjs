@@ -16,6 +16,7 @@ import { buildRigRows, LAB_RIG_GROUPS, MANUFACTURING_RIG_GROUPS } from './sdeRig
 import { computeTypeFlags, createRefiningCollector } from './typeFlags.mjs';
 import { buildSystemPlanets } from './systemPlanets.mjs';
 import { buildMapCharacter } from './mapCharacter.mjs';
+import { arcMissionIDs, buildAgents, buildEpicArcs, keyOf, researchFields } from './agents.mjs';
 import { countSystemServices, starClass } from './systemServices.mjs';
 import { createListsCollector } from './sdeLists.mjs';
 import { createWormholesCollector } from './wormholes.mjs';
@@ -23,8 +24,8 @@ import { createLandmarksCollector } from './landmarks.mjs';
 import { createStarbasesCollector } from './starbases.mjs';
 import { buildNpcNames } from './npcNames.mjs';
 import { createVariationsCollector } from './typeVariations.mjs';
-import { createModelsCollector, MODEL_LIST_TABLES } from './modelLists.mjs';
-import { openClient, oreRows, readBelts, readLandmarks } from './clientMap.mjs';
+import { createModelsCollector, MODEL_LIST_TABLES, wrecksIn } from './modelLists.mjs';
+import { openClient, oreRows, readBelts, readLandmarks, readWrecks } from './clientMap.mjs';
 
 // SDE_BASE 主要给测试用（指向假服务器）；SDE_OUT_DIR 让 sde-index 容器写到自己的目录，默认 public/sde
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
@@ -55,6 +56,9 @@ const ATTRIBUTE_JUMP_RANGE = 867;
 const ATTRIBUTE_JUMP_RANGE_BONUS = 870;
 const SKILL_JUMP_DRIVE_CALIBRATION = 21611;
 const MIN_GATE_COUNT = 1000;
+const MIN_AGENT_COUNT = 10000;
+const MIN_AGENT_SITE_COUNT = 100;
+const MIN_EPIC_ARC_COUNT = 15;
 /** 1 光年 = 9.4607304725808e15 米（SDE 的星系坐标单位是米，与 src/core/sde/distance.ts 保持一致） */
 const METERS_PER_LIGHT_YEAR = 9.4607304725808e15;
 const FITTING_OUT_FILE = path.join(OUT_DIR, 'fitting-index.json');
@@ -764,16 +768,17 @@ console.log(
   `[sde:index] wrote ${CHARACTER_OUT_FILE} (${(fs.statSync(CHARACTER_OUT_FILE).size / 1024).toFixed(1)} KB, ${characterData.agents.length} agent groups, ${characterData.contraband.length} contraband rules)`,
 );
 
-// 客户端数据取不到时照常生成其余的：地标改为推算，矿石沿用上一份
+// 客户端数据取不到时照常生成其余的：地标改为推算，矿石和残骸沿用上一份
 const clientFailed = (what) => (error) => {
   console.warn(`[sde:index] ${what} not read from the client: ${error.message}`);
   return undefined;
 };
 const client = await openClient(info.buildNumber).catch(clientFailed('files'));
-const [landmarkSpots, belts] = client
+const [landmarkSpots, belts, wreckTable] = client
   ? await Promise.all([
       readLandmarks(client).catch(clientFailed('landmark positions')),
       readBelts(client).catch(clientFailed('belt ores')),
+      readWrecks(client).catch(clientFailed('wrecks')),
     ])
   : [];
 
@@ -899,6 +904,48 @@ console.log(
 if (gateCount < MIN_GATE_COUNT) {
   console.error(`[sde:index] gate count ${gateCount} < ${MIN_GATE_COUNT}, looks like a broken download`);
   process.exit(1);
+}
+
+// 代理人工具：全部代理人（名字按语言分开）和史诗任务
+const divisions = [];
+await readJsonl('npcCorporationDivisions', (record) => divisions.push(record));
+const arcRecords = [];
+await readJsonl('epicArcs', (record) => arcRecords.push(record));
+// missions 有 50 多 MB，只留史诗任务用到的
+const arcMissions = new Map();
+const wantedMissions = arcMissionIDs(arcRecords);
+await readJsonl('missions', (record) => {
+  const id = keyOf(record);
+  if (wantedMissions.has(id)) arcMissions.set(id, record);
+});
+const { byLang: agentNames, ...agentData } = buildAgents({
+  characters: tables.npcCharacters,
+  agentsInSpace: tables.agentsInSpace,
+  stations: npcStations,
+  corporationFaction,
+  divisions,
+  edges: [...gateEdges.values()],
+  fields: researchFields(searchTypes, skillUsers),
+});
+const epicArcs = buildEpicArcs(arcRecords, arcMissions);
+for (const [name, content] of [
+  ['agents.json', agentData],
+  ...Object.entries(agentNames).map(([lang, names]) => [`agent-names-${lang}.json`, { names }]),
+  ['epic-arcs.json', { arcs: epicArcs }],
+]) {
+  const file = path.join(OUT_DIR, name);
+  fs.writeFileSync(file, JSON.stringify({ release: info.release, generatedAt, ...content }));
+  console.log(`[sde:index] wrote ${file} (${(fs.statSync(file).size / 1024).toFixed(1)} KB)`);
+}
+for (const [what, count, min] of [
+  ['agent', agentData.agents.length, MIN_AGENT_COUNT],
+  ['agent site', agentData.sites.length, MIN_AGENT_SITE_COUNT],
+  ['epic arc', epicArcs.length, MIN_EPIC_ARC_COUNT],
+]) {
+  if (count < min) {
+    console.error(`[sde:index] ${what} count ${count} < ${min}, looks like a broken download`);
+    process.exit(1);
+  }
 }
 
 // 星系行星数量（行星开发工具）：mapPlanets 有 46MB，构建时流式读取
@@ -1088,7 +1135,16 @@ console.log(
 for (const name of MODEL_LIST_TABLES) {
   await readJsonl(name, (record) => modelsCollector.add(name, record));
 }
-const modelLists = modelsCollector.finish();
+let previousWrecks;
+if (!wreckTable) {
+  try {
+    const file = path.join(PREVIOUS_DIR, path.basename(MODEL_RECIPES_OUT_FILE));
+    previousWrecks = wrecksIn(JSON.parse(fs.readFileSync(file, 'utf8')));
+  } catch {
+    // 没有上一份：都没有残骸
+  }
+}
+const modelLists = modelsCollector.finish({ wreckTable, previousWrecks });
 for (const [file, content] of [
   [MODEL_TYPES_OUT_FILE, modelLists.types],
   [MODEL_RECIPES_OUT_FILE, modelLists.recipes],

@@ -93,17 +93,40 @@ const match = (over: Partial<ContractMatch> = {}): ContractMatch => ({
 const contracts = [
   match(),
   match({ contractId: 2, typeCount: 3, price: 5 }),
-  match({ contractId: 3, kind: 'buy', price: 0, reward: 600, items: [item({ included: false, quantity: 3 })] }),
-  match({ contractId: 4, kind: 'trade', price: 0, typeCount: 2, locationId: AMARR, items: [item({ included: false })] }),
-  match({ contractId: 5, locationId: 1_040_000_000_001, systemId: 0, regionId: 10000060, price: 90 }),
+  match({
+    contractId: 3,
+    kind: 'buy',
+    price: 0,
+    reward: 600,
+    items: [item({ included: false, quantity: 3 })],
+  }),
+  match({
+    contractId: 4,
+    kind: 'trade',
+    price: 0,
+    typeCount: 2,
+    locationId: AMARR,
+    items: [item({ included: false })],
+  }),
+  match({
+    contractId: 5,
+    locationId: 1_040_000_000_001,
+    systemId: 0,
+    regionId: 10000060,
+    price: 90,
+  }),
 ];
 
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
-    { path: '/map/system/:id', name: 'system-map', component: { template: '<div />' } },
+    { path: '/map/:inside(\\d+)?', name: 'map', component: { template: '<div />' } },
     { path: '/intel/:id', name: 'intel', component: { template: '<div />' } },
-    { path: '/intel/corporation/:id', name: 'intel-corporation', component: { template: '<div />' } },
+    {
+      path: '/intel/corporation/:id',
+      name: 'intel-corporation',
+      component: { template: '<div />' },
+    },
     { path: '/intel/alliance/:id', name: 'intel-alliance', component: { template: '<div />' } },
     { path: '/', component: { template: '<div />' } },
     { path: '/type/:typeid', name: 'types-showinfo', component: { template: '<div />' } },
@@ -128,7 +151,9 @@ beforeEach(() => {
   i18n.global.locale.value = 'en-US';
   character.scopes = [];
   openContract.mockClear();
-  byType.mockReset().mockResolvedValue({ typeId: 34, snapshotAt: 1000, contracts, structureNames: {} });
+  byType
+    .mockReset()
+    .mockResolvedValue({ typeId: 34, snapshotAt: 1000, contracts, structureNames: {} });
   detail.mockReset();
 });
 
@@ -136,7 +161,13 @@ describe('合同标签', () => {
   it('列出所有类型、所有地点的合同，单价低的在前', async () => {
     const wrapper = await mountTab();
     // 单价 9、100、200，然后是没有单价的
-    expect(rowsOf(wrapper).map((row) => row.find('.contract-kind').text())).toEqual(['Sale', 'Sale', 'Buying', 'Sale', 'Barter']);
+    expect(rowsOf(wrapper).map((row) => row.find('.contract-kind').text())).toEqual([
+      'Sale',
+      'Sale',
+      'Buying',
+      'Sale',
+      'Barter',
+    ]);
     expect(rowsOf(wrapper)[0]!.text()).toContain('Delve');
     expect(rowsOf(wrapper)[3]!.text()).toContain('2 other item types');
     expect(rowsOf(wrapper)[4]!.text()).toContain('Requested');
@@ -166,7 +197,11 @@ describe('合同标签', () => {
       forCorporation: true,
       snapshotAt: 1000,
       structureNames: {},
-      items: [item(), item({ typeId: 999, isCopy: true, quantity: 1, runs: 10, me: 8, te: 16 }), item({ typeId: 35, included: false, quantity: 4 })],
+      items: [
+        item(),
+        item({ typeId: 999, isCopy: true, quantity: 1, runs: 10, me: 8, te: 16 }),
+        item({ typeId: 35, included: false, quantity: 4 }),
+      ],
     } satisfies ContractDetail);
     const wrapper = await mountTab();
     await rowsOf(wrapper)[1]!.trigger('click');
@@ -184,7 +219,11 @@ describe('合同标签', () => {
 
     // 发布人和军团链接到情报，地点链接到星系内地图
     const hrefs = wrapper.findAll('.contract-fields a').map((link) => link.attributes('href'));
-    expect(hrefs).toEqual(['/intel/77', '/intel/corporation/88', `/map/system/30000142?select=${JITA}`]);
+    expect(hrefs).toEqual([
+      '/intel/77',
+      '/intel/corporation/88',
+      `/map/30000142?select=${JITA}`,
+    ]);
 
     // 两侧分开估；蓝图副本带流程数和效率
     const sent: unknown[] = [];

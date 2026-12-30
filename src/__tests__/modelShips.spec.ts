@@ -143,6 +143,7 @@ describe('各种分区和发光贴花', () => {
   const recipe = buildRecipe(
     {
       name: 'ship',
+      geometryResFilePath: 'res:/ship.gr2',
       opaqueAreas: [{ index: 0 }],
       decalAreas: [{ index: 1 }],
       transparentAreas: [{ index: 2 }],
@@ -201,6 +202,11 @@ describe('各种分区和发光贴花', () => {
   });
 
   it('写成 None 的材质当作没有', () => {
-    expect(areaMaterials(faction, {})).toEqual(['a', undefined, undefined, undefined]);
+    expect(areaMaterials(faction, {}, undefined, { a: {}, None: {} })).toEqual([
+      'a',
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });

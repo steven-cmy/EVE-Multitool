@@ -130,10 +130,13 @@
       "flights": {
         "docked": "停靠",
         "still": "静止",
-        "moving": "航行",
+        "speed": "航速 {percent}%",
         "warp": "跃迁"
       },
-      "download": "下载 3D 模型（{size} MB）",
+      "currentFile": "当前文件",
+      "allFiles": "全部文件",
+      "downloading": "正在下载 {file}",
+      "preparing": "正在加载 3D 模型",
       "motion": "飞行",
       "pose": "形态",
       "poses": {
@@ -150,7 +153,27 @@
         "fire": "开火"
       },
       "reload": "装填",
-      "doors": "打开机库门"
+      "doors": "打开机库门",
+      "gate": "启动星门",
+      "wreck": "残骸",
+      "show": {
+        "cloud": "光明之子",
+        "hide": "收起光明之子",
+        "fireworks": "放一轮节日烟花",
+        "playing": "正在放烟花…",
+        "loading": "正在下载特效…",
+        "failed": "特效没有下载成功，请再按一次"
+      },
+      "events": {
+        "title": "活动特效",
+        "corruption": "腐蚀",
+        "suppression": "镇压",
+        "disconnectedTriglavian": "断开的星门（三神裔）",
+        "disconnectedEmpire": "断开的星门（帝国）",
+        "propaganda": "宣传广告",
+        "winterFireworks": "冬季烟花",
+        "valentineFireworks": "情人节烟花"
+      }
     },
     "usage": {
       "empty": "没有找到相关物品。",

@@ -8,7 +8,13 @@ import type {
 type Source = Record<string, unknown>;
 
 export const STAGE_FILES: { scene: string; ship: string };
-export function turretMaterials(faction: Source, look?: SkinLook): (string | undefined)[];
+/** 炮台可能用到的全部材质名称 */
+export function turretMaterialNames(faction: Source, look?: SkinLook): string[];
+export function turretMaterials(
+  faction: Source,
+  look: SkinLook | undefined,
+  materials: Record<string, Source | undefined>,
+): (string | undefined)[];
 export function turretArea(
   tree: Source,
   areas: number,

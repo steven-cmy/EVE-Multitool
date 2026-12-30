@@ -1,0 +1,102 @@
+{
+  "agents": {
+    "title": "Agentes",
+    "tab": {
+      "search": "Buscar",
+      "epic": "Arcos épicos"
+    },
+    "failed": "No se pudieron cargar los datos de agentes",
+    "retry": "Reintentar",
+    "level": "Nivel {level}",
+    "locator": "Agente localizador",
+    "kind": {
+      "basic": "Normal",
+      "research": "Investigación",
+      "career": "Orientación",
+      "warfare": "Guerra de facciones",
+      "epic": "Arco épico",
+      "storyline": "Historia",
+      "concord": "CONCORD",
+      "event": "Evento",
+      "tutorial": "Tutorial"
+    },
+    "hint": {
+      "locator": "Puede averiguar dónde está otro jugador",
+      "research": "Con la habilidad del campo, investigáis juntos a cambio de núcleos de datos",
+      "career": "Misiones de aprendizaje para pilotos nuevos",
+      "warfare": "Solo da misiones a pilotos alistados en este bando de la guerra de facciones",
+      "epic": "Un paso de un arco épico",
+      "paragon": "Las misiones dan EverMarks para emblemas para naves y otras personalizaciones",
+      "storyline": "Solo da misiones si otro agente te recomienda",
+      "old": "Contenido antiguo en su mayoría; puede que ya no dé misiones"
+    },
+    "filter": {
+      "search": "Agente, corporación, estación, baliza, sistema o campo de investigación",
+      "locator": "Solo agentes localizadores",
+      "open": "Solo los disponibles ahora",
+      "space": "Solo en el espacio",
+      "kind": "Tipo",
+      "level": "Nivel",
+      "division": "División",
+      "security": "Seguridad",
+      "high": "Alta seguridad",
+      "low": "Baja seguridad",
+      "null": "Seguridad nula",
+      "faction": "Facción",
+      "corporation": "Corporación",
+      "from": "Saltos desde",
+      "reset": "Borrar filtros"
+    },
+    "total": "{count} agentes",
+    "hidden": "{count} agentes de evento y tutorial sin mostrar",
+    "showHidden": "Mostrarlos",
+    "hideHidden": "Ocultar agentes de evento y tutorial",
+    "view": {
+      "label": "Agrupar",
+      "agents": "Agente",
+      "stations": "Estación",
+      "systems": "Sistema"
+    },
+    "column": {
+      "place": "Ubicación",
+      "jumps": "Saltos",
+      "access": "Acceso",
+      "count": "Agentes"
+    },
+    "access": {
+      "open": "Disponible",
+      "gap": "Faltan {value} de reputación",
+      "hostile": "Reputación inferior a -2, no da misiones",
+      "reason": "Lee tu reputación y habilidades para mostrar qué agentes te dan misiones. La búsqueda funciona sin ello."
+    },
+    "station": {
+      "more": "{count} agentes más de evento y tutorial"
+    },
+    "space": {
+      "title": "Agentes en el espacio",
+      "group": "{name}: {count}",
+      "overview": "Busca la baliza en la vista general y warpea a ella. Los datos no incluyen su posición, por eso no está en el mapa.",
+      "scan": "Primero escanea esta firma con sondas. Los datos no incluyen su posición, por eso no está en el mapa.",
+      "unknown": "Baliza desconocida"
+    },
+    "map": {
+      "note": "Agentes {count}, hasta nivel {level}",
+      "toggle": "Agentes en estaciones"
+    },
+    "epic": {
+      "restart": "Se puede repetir cada {days} días",
+      "steps": "{count} pasos",
+      "courses": "Cursos para pilotos nuevos",
+      "part": "Parte {number}",
+      "next": "Sigue",
+      "choose": "Elige una opción",
+      "end": "El arco termina aquí",
+      "kind": {
+        "site": "Lugar de misión",
+        "courier": "Reparto",
+        "talk": "Conversación"
+      }
+    },
+    "source": "Los agentes y arcos épicos proceden del SDE; los nombres de balizas, del cliente del juego. Cuenta la mayor reputación entre agente, corporación y facción, con habilidades sociales."
+  }
+}

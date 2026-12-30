@@ -1,0 +1,102 @@
+{
+  "agents": {
+    "title": "Agenten",
+    "tab": {
+      "search": "Suche",
+      "epic": "Epic Arcs"
+    },
+    "failed": "Agentendaten konnten nicht geladen werden",
+    "retry": "Erneut versuchen",
+    "level": "Stufe {level}",
+    "locator": "Ortungsagent",
+    "kind": {
+      "basic": "Normal",
+      "research": "Forschung",
+      "career": "Karriere",
+      "warfare": "Fraktionskrieg",
+      "epic": "Epic Arc",
+      "storyline": "Storyline",
+      "concord": "CONCORD",
+      "event": "Event",
+      "tutorial": "Tutorial"
+    },
+    "hint": {
+      "locator": "Kann den Aufenthaltsort anderer Spieler ermitteln",
+      "research": "Mit dem passenden Skill gemeinsam forschen und Datenkerne erhalten",
+      "career": "Lehrmissionen für neue Piloten",
+      "warfare": "Gibt nur Piloten Missionen, die im Fraktionskrieg für diese Seite kämpfen",
+      "epic": "Ein Schritt eines Epic Arcs",
+      "paragon": "Missionen bringen EverMarks für Schiffsembleme und andere Anpassungen",
+      "storyline": "Gibt nur nach Vermittlung durch einen anderen Agenten Missionen",
+      "old": "Meist ältere Inhalte; bietet eventuell keine Missionen mehr an"
+    },
+    "filter": {
+      "search": "Agent, Corporation, Station, Signalfeuer, System oder Forschungsfeld",
+      "locator": "Nur Ortungsagenten",
+      "open": "Nur jetzt verfügbare",
+      "space": "Nur im Weltraum",
+      "kind": "Typ",
+      "level": "Stufe",
+      "division": "Abteilung",
+      "security": "Sicherheitsstatus",
+      "high": "Highsec",
+      "low": "Lowsec",
+      "null": "Nullsec",
+      "faction": "Fraktion",
+      "corporation": "Corporation",
+      "from": "Sprünge ab",
+      "reset": "Filter löschen"
+    },
+    "total": "{count} Agenten",
+    "hidden": "{count} Event- und Tutorial-Agenten nicht aufgeführt",
+    "showHidden": "Auch anzeigen",
+    "hideHidden": "Event- und Tutorial-Agenten ausblenden",
+    "view": {
+      "label": "Gruppieren",
+      "agents": "Agent",
+      "stations": "Station",
+      "systems": "System"
+    },
+    "column": {
+      "place": "Ort",
+      "jumps": "Sprünge",
+      "access": "Zugang",
+      "count": "Agenten"
+    },
+    "access": {
+      "open": "Verfügbar",
+      "gap": "{value} Ansehen fehlt",
+      "hostile": "Ansehen unter -2, keine Missionen",
+      "reason": "Liest Ansehen und Skills, um verfügbare Agenten zu zeigen. Die Suche geht auch ohne."
+    },
+    "station": {
+      "more": "{count} weitere Event- und Tutorial-Agenten"
+    },
+    "space": {
+      "title": "Agenten im Weltraum",
+      "group": "{name}: {count}",
+      "overview": "Suche das Signalfeuer in der Übersicht und warpe hin. Die Position fehlt in den Daten, daher nicht auf der Karte.",
+      "scan": "Diese Signatur zuerst mit Sonden scannen. Die Position fehlt in den Daten, daher nicht auf der Karte.",
+      "unknown": "Unbekanntes Signalfeuer"
+    },
+    "map": {
+      "note": "Agenten {count}, bis Stufe {level}",
+      "toggle": "Agenten in Stationen"
+    },
+    "epic": {
+      "restart": "Alle {days} Tage wiederholbar",
+      "steps": "{count} Schritte",
+      "courses": "Kurse für neue Piloten",
+      "part": "Teil {number}",
+      "next": "Weiter mit",
+      "choose": "Wähle einen Weg",
+      "end": "Hier endet der Arc",
+      "kind": {
+        "site": "Missionsort",
+        "courier": "Kurier",
+        "talk": "Gespräch"
+      }
+    },
+    "source": "Agenten und Epic Arcs stammen aus dem SDE, Signalfeuernamen aus dem Spielclient. Es zählt das höchste Ansehen bei Agent, Corporation oder Fraktion, inklusive Sozial-Skills."
+  }
+}

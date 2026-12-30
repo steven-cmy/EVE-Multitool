@@ -14,6 +14,7 @@ import {
 } from 'three';
 import type { DdsImage } from '../dds';
 import type { BodyLayer } from './bodyApi';
+import type { Tone } from './tones';
 
 /** 贴图各通道的平均值和起伏，0 到 1 */
 export interface Levels {
@@ -42,13 +43,27 @@ export function levelsOf(image: DdsImage | undefined): Levels {
   return { mean, spread };
 }
 
+/** 横着的颜色条在 `at`（0 到 1）处的颜色 */
+export function sampleRamp(image: DdsImage | undefined, at: number): number[] {
+  const first = image?.format === 'rgba8' ? image.mipmaps[0] : undefined;
+  if (!first) return [0.6, 0.6, 0.6];
+  const from = Math.min(first.width - 1, Math.floor(at * first.width)) * 4;
+  return [0, 1, 2].map((i) => first.data[from + i]! / 255);
+}
+
 /** 让颜色条里最亮的通道平均到 1 要乘多少；按亮度算的话红色的会被提到发白。颜色按平方换算成线性 */
 export const rampGain = ({ mean }: Levels): number =>
   Math.min(8, 1 / Math.max(0.02, ...mean.slice(0, 3).map((value) => value ** 2)));
 
 export interface LayerContext {
   time: { value: number };
+  /** 恒星远得只剩一团光：0 看得清圆盘，1 盘面被光盖住 */
+  glare: { value: number };
   levels: (path: string | undefined) => Levels;
+  /** 颜色条在这个位置的颜色，0 到 1，和文件里一样 */
+  sample: (path: string | undefined, at: number) => number[];
+  /** 量过的恒星表面颜色，见 tones.ts */
+  tone?: Tone;
   /** 贴图读不到时给一张纯色的 */
   texture: (path: string | undefined, fallback?: 'white' | 'black') => Texture;
 }
@@ -108,7 +123,7 @@ const BLENDING = {
 
 export function layerMaterial(
   { blend }: Pick<BodyLayer, 'blend'>,
-  { time }: LayerContext,
+  { time, glare }: LayerContext,
   uniforms: Record<string, unknown>,
   fragment: string,
   { side = DoubleSide, vertex = VERTEX }: { side?: Side; vertex?: string } = {},
@@ -116,6 +131,7 @@ export function layerMaterial(
   return new ShaderMaterial({
     uniforms: {
       uTime: time,
+      uGlare: glare,
       ...Object.fromEntries(Object.entries(uniforms).map(([name, value]) => [name, { value }])),
     },
     side,

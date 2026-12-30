@@ -46,6 +46,9 @@ const DXGI: Record<number, BlockFormat> = {
   99: 'bc7',
 };
 
+/** caps2 里的立方体标志 */
+const CUBE = 0x200;
+
 export function parseDds(buffer: ArrayBuffer): DdsImage {
   const view = new DataView(buffer);
   if (buffer.byteLength < 128 || view.getUint32(0, false) !== 0x44445320) {
@@ -66,17 +69,36 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
     if (!known || buffer.byteLength < 128 + count * bytes) {
       throw new Error('unsupported uncompressed DDS');
     }
-    const from = new Uint8Array(buffer, 128, count * bytes);
+    const rgba = (offset: number, pixels: number) => {
+      const from = new Uint8Array(buffer, offset, pixels * bytes);
+      const data = new Uint8Array(pixels * 4);
+      for (let i = 0, p = 0; i < data.length; i += 4, p += bytes) {
+        data[i] = from[bytes === 1 ? p : p + 2]!;
+        data[i + 1] = from[bytes === 1 ? p : p + 1]!;
+        data[i + 2] = from[p]!;
+        data[i + 3] = bytes === 4 ? from[p + 3]! : 255;
+      }
+      return data;
+    };
+    if (view.getUint32(112, true) & CUBE) {
+      let offset = 128;
+      const faces = Array.from({ length: 6 }, () =>
+        Array.from({ length: Math.max(1, view.getUint32(28, true)) }, (_, level): DdsLevel => {
+          const w = Math.max(1, width >> level);
+          const h = Math.max(1, height >> level);
+          const start = offset;
+          offset += w * h * bytes;
+          if (offset > buffer.byteLength) throw new Error('unsupported uncompressed DDS');
+          return { data: rgba(start, w * h), width: w, height: h };
+        }),
+      );
+      return { format: 'rgba8', width, height, mipmaps: faces[0]!, faces };
+    }
     if (bytes === 1) {
-      return { format: 'r8', width, height, ...slices, mipmaps: [{ data: from, width, height }] };
+      const data = new Uint8Array(buffer, 128, count);
+      return { format: 'r8', width, height, ...slices, mipmaps: [{ data, width, height }] };
     }
-    const data = new Uint8Array(count * 4);
-    for (let i = 0, p = 0; i < data.length; i += 4, p += bytes) {
-      data[i] = from[p + 2]!;
-      data[i + 1] = from[p + 1]!;
-      data[i + 2] = from[p]!;
-      data[i + 3] = bytes === 4 ? from[p + 3]! : 255;
-    }
+    const data = rgba(128, count);
     return { format: 'rgba8', width, height, ...slices, mipmaps: [{ data, width, height }] };
   }
   // D3DFMT_A32B32G32R32F：小的颜色条用，超过 1 的压到 1
@@ -116,8 +138,7 @@ export function parseDds(buffer: ArrayBuffer): DdsImage {
     }
     return found;
   };
-  // caps2 里的立方体标志
-  if (view.getUint32(112, true) & 0x200) {
+  if (view.getUint32(112, true) & CUBE) {
     const faces = Array.from({ length: 6 }, face);
     return { format, width, height, mipmaps: faces[0]!, faces };
   }

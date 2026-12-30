@@ -400,7 +400,6 @@
     },
     "local": {
       "title": "Mapa del sistema solar",
-      "pick": "Haz clic en un objeto del mapa o elígelo en la lista.",
       "kind": {
         "star": "Estrella",
         "effect": "Efecto del sistema",
@@ -416,6 +415,8 @@
       "destination": "Lleva a",
       "enter": "Entrar en {name}",
       "showOnMap": "Ver en el mapa estelar",
+      "zoomSelected": "Centrar la selección y acercar hasta el modelo",
+      "openPreview": "Vista previa 3D: {name}",
       "services": "Servicios de la estación",
       "resources": "Recursos planetarios",
       "noColony": "Este planeta no se puede colonizar.",
@@ -447,6 +448,7 @@
       "missing": "No hay ningún sistema solar con este ID.",
       "incomplete": "No se pudieron cargar {count} registros; pueden faltar objetos.",
       "loading": "Cargando cuerpos celestes…",
+      "loadingModels": "Cargando modelos…",
       "hint2d": "Clic izquierdo selecciona, doble clic acerca, arrastrar desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo desplaza, dos dedos amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
       "hint3d": "Clic izquierdo selecciona, doble clic centra, arrastrar con el izquierdo gira, con el derecho desplaza, clic derecho abre un menú y la rueda hacia abajo acerca y hacia arriba aleja. Táctil: un dedo gira, dos dedos desplazan y amplían, pulsación larga abre el menú. Los iconos superpuestos se agrupan y el número tras «+» indica cuántos más hay; pasa el puntero por encima (en táctil, toca) para ver la lista.",
       "notShown": "Las estructuras de jugadores, restos y firmas no están en los datos estáticos y no se muestran.",
@@ -456,7 +458,10 @@
         "selected": "Selección",
         "list": "Objetos"
       },
-      "noInfo": "No hay estadísticas de este sistema."
+      "noInfo": "No hay estadísticas de este sistema.",
+      "moons": "Lunas de {name} ({count})",
+      "lineColors": "Líneas con los colores del mapa estelar",
+      "otherSystems": "Otros sistemas en el fondo (solo 3D)"
     },
     "planets": {
       "title": "Planetas",
@@ -665,7 +670,7 @@
       "label": "Vista",
       "selected": "Centrar en la selección y restablecer la vista",
       "here": "Centrar en el sistema del personaje",
-      "north": "Girar con el norte arriba",
+      "north": "Clic: norte arriba. Doble clic: vista desde arriba (Mayús+Intro)",
       "busy": "Cargando…",
       "failed": "Error al cargar. Inténtalo más tarde."
     },
@@ -755,6 +760,12 @@
       "placesLabel": "Estructuras donde puedes acoplarte",
       "mine": "Leer datos del personaje para mostrar «{kind}» en el mapa.",
       "mineAny": "Mostrar en el mapa la ubicación, los activos, las órdenes, los trabajos industriales, las colonias, los clones y los contratos de los personajes."
+    },
+    "cross": {
+      "enter": "Sigue acercando para entrar en {name}",
+      "leave": "Sigue alejando para volver al mapa estelar",
+      "hintStar": "Con el zoom al máximo, haz una pausa y sigue acercando para entrar en el sistema del centro.",
+      "hintLocal": "Con el zoom al mínimo, haz una pausa y sigue alejando para volver al mapa estelar. Las líneas van de cada portal estelar hacia su destino: pasa el cursor para ver el nombre. Haz clic en una línea o en un sistema del fondo para seleccionarlo y doble clic (en táctil, toca dos veces) para ir allí."
     }
   }
 }
