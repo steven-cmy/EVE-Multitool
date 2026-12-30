@@ -139,7 +139,7 @@ function effects(
   time: Clock,
 ): Omit<AlivePart, 'dispose'> & { drop: () => void } {
   // 不照亮船体，只是材质要这几个量
-  const { uniforms } = new Lamps({ profiles: [], still: NOTHING } as never);
+  const { uniforms } = new Lamps(0, {});
   const made = new EffectGroup(state, shapes, traffic, texture, time, uniforms);
   forCanvas(made.group);
   return {

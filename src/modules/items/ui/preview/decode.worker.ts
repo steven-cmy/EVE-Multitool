@@ -3,6 +3,7 @@ import { createAssembler } from '../../../../../scripts/model-preview/assemble.m
 import { createCelestials } from '../../../../../scripts/model-preview/celestials.mjs';
 import { decodeEffectMesh, decodeSpots } from '../../../../../scripts/model-preview/decode.mjs';
 import type { DecodeCalls, DecodeReply, DecodeRequest } from './decoder';
+import type { ModelRecipe } from './modelApi';
 import { createSource } from './source';
 
 let base = '';
@@ -30,10 +31,17 @@ const plain = <T extends object>({ json, data }: { json: T; data: Uint8Array }) 
   geometry: copy(data),
 });
 
+/** 特效树里有互相指着的对象和大整数，不能转成 JSON，留给浏览器的结构化拷贝 */
+const whole = ({ json, data }: { json: object; data: Uint8Array }) => {
+  const { effects, ...rest } = json as ModelRecipe;
+  const { recipe, geometry } = plain({ json: rest, data });
+  return { recipe: { ...recipe, effects }, geometry };
+};
+
 const calls: DecodeCalls = {
   size: async (model, chosen) => source.size(await assembler.files(model, chosen)),
   parts: (model) => assembler.defaultParts(model),
-  model: async (model, chosen) => plain(await assembler.build(model, chosen)),
+  model: async (model, chosen) => whole(await assembler.build(model, chosen)),
   turret: async (model, ship, chosen) => plain(await assembler.turret(model, ship, chosen)),
   mesh: async (path, index) => copy(decodeEffectMesh(await need(path), index)),
   spots: async (path, index) => copy(decodeSpots(await need(path), index)),

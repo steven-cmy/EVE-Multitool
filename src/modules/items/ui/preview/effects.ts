@@ -45,7 +45,6 @@ import {
   type HullEngines,
   type Loops,
   meshKey,
-  type ModelEffects,
   type Vec3,
 } from './modelApi';
 import { type Routes, spotsKey } from './traffic';
@@ -174,32 +173,35 @@ const engineLights = ({ nozzles, lamp }: HullEngines): EffectLight[] =>
         };
       });
 
-/** 照亮船体的小灯，存成一张数据贴图给船体材质用；停着和全速两套换着用 */
+/** 喷口的灯抖动时的种子从这里往后排，不和特效的灯重复 */
+const ENGINE_SEED = 1000;
+const lampAt = new Vector3();
+const lampTo = new Vector3();
+
+/** 照亮船体的小灯，存成一张数据贴图给船体材质用。每次画面只写亮着的：材质对每个像素都要数一遍 */
 export class Lamps {
   readonly uniforms: LampUniforms;
-  private own?: EffectLight[];
-  private lights: EffectLight[] = [];
-  /** 每盏灯现在的位置和方向 */
-  private places: Vector3[] = [];
+  private lights: readonly EffectLight[] = [];
   private readonly data: Float32Array;
   private readonly texture: DataTexture;
-
+  /** 配光曲线的路径 → 第几行 */
+  private readonly rows: ReadonlyMap<string, number>;
   private readonly engines: EffectLight[];
   private gain = 0;
   private warped = 0;
 
-  constructor(effects: ModelEffects, engines?: HullEngines) {
+  /**
+   * @param most 清单里一共有几盏灯
+   * @param profiles 配光曲线，路径 → 亮度
+   */
+  constructor(most: number, profiles: Record<string, number[]>, engines?: HullEngines) {
     this.engines = engines ? engineLights(engines) : [];
-    const { profiles, ...states } = effects;
-    const most = Math.max(
-      1,
-      ...Object.values(states).map((state) => state.lights.length + this.engines.length),
-    );
-    this.texture = dataTexture(TEXELS, most);
+    this.texture = dataTexture(TEXELS, Math.max(1, most + this.engines.length));
     this.data = this.texture.image.data as unknown as Float32Array;
-    const width = profiles[0]?.length ?? 1;
-    const curves = dataTexture(width, Math.max(1, profiles.length));
-    profiles
+    const levels = Object.values(profiles);
+    this.rows = new Map(Object.keys(profiles).map((path, row) => [path, row]));
+    const curves = dataTexture(levels[0]?.length ?? 1, Math.max(1, levels.length));
+    levels
       .flat()
       .forEach((level, i) => ((curves.image.data as unknown as Float32Array)[i * 4] = level));
     this.uniforms = {
@@ -216,29 +218,21 @@ export class Lamps {
     this.warped = warped;
   }
 
-  use(own: EffectLight[]): void {
-    if (own === this.own) return;
-    this.own = own;
-    const lights = [...own, ...this.engines];
+  /** 换成这一刻的清单，`update` 时才写进贴图 */
+  use(lights: readonly EffectLight[]): void {
     this.lights = lights;
-    this.places = lights.flatMap((light) => [
-      new Vector3(...light.position),
-      new Vector3(...light.direction),
-    ]);
-    this.uniforms.uLamps.value = lights.length;
-    lights.forEach((_, i) => this.write(i, 0));
-    this.texture.needsUpdate = true;
   }
 
   /** `follow`：船体在动，跟着骨骼走 */
   update(seconds: number, follow?: Follow): void {
-    let changed = false;
-    this.lights.forEach((light, i) => {
-      if (!follow && !light.loops && !light.noise) return;
-      this.write(i, seconds, follow);
-      changed = true;
-    });
-    if (changed) this.texture.needsUpdate = true;
+    let lit = 0;
+    const write = (light: EffectLight, seed: number) => {
+      if (this.write(lit, light, seed, seconds, follow)) lit++;
+    };
+    this.lights.forEach(write);
+    this.engines.forEach((light, i) => write(light, ENGINE_SEED + i));
+    this.uniforms.uLamps.value = lit;
+    this.texture.needsUpdate = true;
   }
 
   private fired(light: EffectLight): EffectLight {
@@ -252,34 +246,45 @@ export class Lamps {
     };
   }
 
-  private write(index: number, seconds: number, follow?: Follow): void {
-    const light = this.fired(nowOf(this.lights[index]!, seconds));
+  /** 写到第 `row` 行；灭着的不写，返回 false。`seed` 是原来的序号，别的灯亮灭时抖动不会跳 */
+  private write(
+    row: number,
+    source: EffectLight,
+    seed: number,
+    seconds: number,
+    follow?: Follow,
+  ): boolean {
+    const light = this.fired(nowOf(source, seconds));
+    if (light.shown === false || !(light.radius > 0) || light.color.every((v) => v === 0)) {
+      return false;
+    }
     const cone = light.cone?.map((degrees) => Math.cos((degrees * Math.PI) / 180));
-    const noise = light.noise
-      ? flicker(seconds * light.noise[1] + index * 7.3) * light.noise[0]
-      : 1;
+    const noise = light.noise ? flicker(seconds * light.noise[1] + seed * 7.3) * light.noise[0] : 1;
     // 和客户端一样，亮度还要乘半径
-    const level = light.shown === false ? 0 : LAMP_LEVEL * light.radius * noise;
+    const level = LAMP_LEVEL * light.radius * noise;
+    lampAt.fromArray(light.position);
+    lampTo.fromArray(light.direction);
     if (follow) {
       const moved = carried(light, follow);
-      this.places[index * 2]!.fromArray(light.position).applyMatrix4(moved);
-      this.places[index * 2 + 1]!.fromArray(light.direction).transformDirection(moved);
+      lampAt.applyMatrix4(moved);
+      lampTo.transformDirection(moved);
     }
     this.data.set(
       [
-        ...this.places[index * 2]!.toArray(),
+        ...lampAt.toArray(),
         light.radius,
         ...light.color.map((value) => value * level),
         light.innerRadius,
-        ...this.places[index * 2 + 1]!.toArray(),
+        ...lampTo.toArray(),
         cone?.[0] ?? 0,
         cone?.[1] ?? 0,
-        light.profile ?? -1,
+        (light.profile !== undefined ? this.rows.get(light.profile) : undefined) ?? -1,
         0,
         0,
       ],
-      index * TEXELS * 4,
+      row * TEXELS * 4,
     );
+    return true;
   }
 }
 
@@ -330,8 +335,16 @@ class Flares {
 
   /** 每个光斑现在的位置和朝向 */
   private readonly places: Vector3[];
+  private readonly flares: EffectFlare[];
+  /** 换过、还没写的 */
+  private readonly fresh = new Set<number>();
 
-  constructor(private readonly flares: EffectFlare[]) {
+  /** @param wide 两边都比这大的画在船体后面 */
+  constructor(
+    flares: readonly EffectFlare[],
+    private readonly wide = Infinity,
+  ) {
+    this.flares = [...flares];
     this.places = flares.flatMap((flare) => [
       new Vector3(...flare.position),
       new Vector3(...(flare.facing ?? [0, 0, 1])),
@@ -403,13 +416,24 @@ void main() {
     this.mesh.renderOrder = 6;
   }
 
+  use(flares: readonly EffectFlare[]): void {
+    flares.forEach((flare, i) => {
+      if (flare === this.flares[i]) return;
+      this.flares[i] = flare;
+      this.places[i * 2]!.fromArray(flare.position);
+      this.places[i * 2 + 1]!.fromArray(flare.facing ?? [0, 0, 1]);
+      this.fresh.add(i);
+    });
+  }
+
   update(seconds: number, follow?: Follow): void {
     let changed = false;
     this.flares.forEach((flare, i) => {
-      if (!follow && !flare.loops) return;
+      if (!follow && !flare.loops && !this.fresh.has(i)) return;
       this.write(i, seconds, follow);
       changed = true;
     });
+    this.fresh.clear();
     if (!changed) return;
     for (const attribute of Object.values(this.attributes)) attribute.needsUpdate = true;
   }
@@ -422,7 +446,8 @@ void main() {
       this.places[index * 2 + 1]!.fromArray(flare.facing ?? [0, 0, 1]).transformDirection(moved);
     }
     const { at, size, tint, facing, kind } = this.attributes;
-    kind.set([flare.sharp ? 2 : flare.soft ? 1 : 0, flare.behind ? 1 : 0], index * 2);
+    const behind = flare.behind ?? Math.min(...flare.size) > this.wide;
+    kind.set([flare.sharp ? 2 : flare.soft ? 1 : 0, behind ? 1 : 0], index * 2);
     at.set(this.places[index * 2]!.toArray(), index * 3);
     size.set(flare.shown === false ? [0, 0] : flare.size, index * 2);
     tint.set(flare.color, index * 3);
@@ -627,17 +652,25 @@ class Panel {
   readonly mesh: Mesh;
   private readonly uniforms: ShaderMaterial['uniforms'] = {};
   private readonly moved = new Matrix4();
+  /** 实物的形状已经摆好了一次，把那一次倒回去 */
+  private readonly back = new Matrix4();
+  /** 换过、还没写 */
+  private fresh = true;
 
   constructor(
-    private readonly item: EffectMesh,
+    private item: EffectMesh,
     shape: BufferGeometry,
     texture: TextureLookup,
     time: Clock,
     lamps: LampUniforms,
   ) {
     if (item.kind === 'surface') {
+      const start = new Matrix4().fromArray(item.matrix);
+      // 一开始缩成一点的没法倒回去，不先摆
+      if (Math.abs(start.determinant()) < 1e-9) start.identity();
+      this.back.copy(start).invert();
       this.mesh = new Mesh(
-        placed(shape, item.matrix),
+        placed(shape, start),
         hullMaterial(
           {
             index: 0,
@@ -654,6 +687,7 @@ class Panel {
           lamps,
         ),
       );
+      this.mesh.matrixAutoUpdate = false;
       return;
     }
     if (item.kind === 'haze') {
@@ -723,8 +757,15 @@ class Panel {
     this.write(0);
   }
 
+  use(item: EffectMesh): void {
+    if (item === this.item) return;
+    this.item = item;
+    this.fresh = true;
+  }
+
   update(seconds: number, follow?: Follow): void {
-    if (follow || this.item.loops) this.write(seconds, follow);
+    if (this.fresh || follow || this.item.loops) this.write(seconds, follow);
+    this.fresh = false;
   }
 
   private write(seconds: number, follow?: Follow): void {
@@ -733,13 +774,15 @@ class Panel {
     if (follow) this.moved.copy(carried(item, follow));
     this.mesh.visible = item.shown !== false;
     if (item.kind === 'surface') {
-      // 形状已经摆到没变形时的位置，只差骨骼的移动
-      this.mesh.matrixAutoUpdate = false;
-      this.mesh.matrix.copy(this.moved);
+      // 形状已经摆到一开始的位置，只差后来动的那一段
+      this.mesh.matrix.fromArray(item.matrix).multiply(this.back).premultiply(this.moved);
       return;
     }
     (uniforms.uPlace!.value as Matrix4).fromArray(item.matrix).premultiply(this.moved);
-    if (item.kind === 'haze') return;
+    if (item.kind === 'haze') {
+      (uniforms.uColor!.value as Vector3).fromArray(item.color);
+      return;
+    }
     (uniforms.uFresnel!.value as Vector2).fromArray(item.fresnel);
     if (item.kind === 'layers') {
       (uniforms.uColor!.value as Vector3).fromArray(item.color);
@@ -839,29 +882,16 @@ void main() {
 
 class Beam {
   readonly mesh: Mesh;
-  private readonly count: number;
-  private readonly attributes: Record<'at' | 'shape' | 'shift', InstancedBufferAttribute>;
+  /** 摆得下几条 */
+  private room = 0;
+  private attributes!: Record<'at' | 'shape' | 'shift', InstancedBufferAttribute>;
   private readonly uniforms: ShaderMaterial['uniforms'];
   private readonly matrix = new Matrix4();
 
   constructor(
-    private readonly item: EffectBeam,
+    private item: EffectBeam,
     texture: TextureLookup,
   ) {
-    this.count = beamCount(item);
-    const geometry = new InstancedBufferGeometry();
-    geometry.setAttribute(
-      'position',
-      new BufferAttribute(
-        Float32Array.of(-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0),
-        3,
-      ),
-    );
-    geometry.setIndex([0, 1, 2, 0, 2, 3]);
-    const make = (size: number) =>
-      new InstancedBufferAttribute(new Float32Array(this.count * size), size);
-    this.attributes = { at: make(3), shape: make(4), shift: make(2) };
-    for (const [name, value] of Object.entries(this.attributes)) geometry.setAttribute(name, value);
     this.uniforms = {
       uAxis: { value: new Vector3() },
       uColor: { value: new Vector3(...item.color) },
@@ -870,7 +900,7 @@ class Beam {
       tLayers: { value: item.maps.map((path) => texture(path ?? undefined) ?? white) },
     };
     this.mesh = new Mesh(
-      geometry,
+      this.shapeFor(Math.max(1, beamCount(item))),
       new ShaderMaterial({
         uniforms: this.uniforms,
         transparent: true,
@@ -886,9 +916,36 @@ class Beam {
     this.update(0);
   }
 
+  private shapeFor(room: number): InstancedBufferGeometry {
+    this.room = room;
+    const geometry = new InstancedBufferGeometry();
+    geometry.setAttribute(
+      'position',
+      new BufferAttribute(
+        Float32Array.of(-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0),
+        3,
+      ),
+    );
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    const make = (size: number) =>
+      new InstancedBufferAttribute(new Float32Array(room * size), size);
+    this.attributes = { at: make(3), shape: make(4), shift: make(2) };
+    for (const [name, value] of Object.entries(this.attributes)) geometry.setAttribute(name, value);
+    return geometry;
+  }
+
+  use(item: EffectBeam): void {
+    this.item = item;
+  }
+
   update(seconds: number, follow?: Follow): void {
     const item = nowOf(this.item, seconds);
     this.mesh.visible = item.shown !== false;
+    const count = beamCount(item);
+    if (count > this.room) {
+      this.mesh.geometry.dispose();
+      this.mesh.geometry = this.shapeFor(count);
+    }
     this.matrix.fromArray(item.matrix);
     if (follow) this.matrix.premultiply(carried(item, follow));
     const { elements } = this.matrix;
@@ -902,7 +959,7 @@ class Beam {
     const { at, shape, shift } = this.attributes;
     const place = new Vector3();
     let alive = 0;
-    for (let i = 0; i < this.count; i++) {
+    for (let i = 0; i < count; i++) {
       const spark = beamSpark(item, i, seconds);
       if (!spark) continue;
       place.fromArray(spark.at).applyMatrix4(this.matrix);
@@ -977,9 +1034,11 @@ class Traffic {
   readonly mesh: Mesh;
   private readonly uniforms: ShaderMaterial['uniforms'];
   private readonly moved = new Matrix4();
+  /** 换过、还没写 */
+  private fresh = false;
 
   constructor(
-    private readonly item: EffectTraffic,
+    private item: EffectTraffic,
     routes: DataTexture,
     spots: Float32Array<ArrayBuffer>,
     texture: TextureLookup,
@@ -1023,8 +1082,15 @@ class Traffic {
     this.write(0);
   }
 
+  use(item: EffectTraffic): void {
+    if (item === this.item) return;
+    this.item = item;
+    this.fresh = true;
+  }
+
   update(seconds: number, follow?: Follow): void {
-    if (follow || this.item.loops) this.write(seconds, follow);
+    if (this.fresh || follow || this.item.loops) this.write(seconds, follow);
+    this.fresh = false;
   }
 
   private write(seconds: number, follow?: Follow): void {
@@ -1041,8 +1107,7 @@ class Traffic {
 }
 
 /** 船体材质按船体坐标算光，面片要先摆到位 */
-function placed(shape: BufferGeometry, at: number[]): BufferGeometry {
-  const matrix = new Matrix4().fromArray(at);
+function placed(shape: BufferGeometry, matrix: Matrix4): BufferGeometry {
   const geometry = shape.clone().applyMatrix4(matrix);
   const turn = new Matrix3().setFromMatrix4(matrix);
   const tangents = geometry.getAttribute('tangentDir');
@@ -1054,12 +1119,16 @@ function placed(shape: BufferGeometry, at: number[]): BufferGeometry {
   return geometry;
 }
 
-/** 一种状态（停着、全速或跃迁的一段）的光斑和面片 */
+/** 一件模型的光斑、面片、光束和光点。清单逐项对应：第 n 项永远是同一个东西，藏着的也建好 */
 export class EffectGroup {
   readonly group = new Group();
   /** 有没有会动的 */
   readonly animated: boolean;
-  private readonly parts: { update(seconds: number, follow?: Follow): void }[] = [];
+  private readonly panels: Panel[];
+  private readonly beams: Beam[];
+  /** 读不懂的空着 */
+  private readonly lanes: (Traffic | undefined)[];
+  private readonly flares?: Flares;
 
   constructor(
     state: EffectState,
@@ -1068,6 +1137,8 @@ export class EffectGroup {
     texture: TextureLookup,
     time: Clock,
     lamps: LampUniforms,
+    /** 光斑两边都比这大的画在船体后面；项里写了 `behind` 的以它为准 */
+    wide = Infinity,
   ) {
     const made = new Map<string, BufferGeometry>();
     const shapeOf = (item: EffectMesh): BufferGeometry => {
@@ -1081,31 +1152,16 @@ export class EffectGroup {
       }
       return shape;
     };
-    for (const item of state.meshes) {
-      const panel = new Panel(item, shapeOf(item), texture, time, lamps);
-      this.parts.push(panel);
-      this.group.add(panel.mesh);
-    }
-    for (const item of state.beams) {
-      if (beamCount(item) === 0) continue;
-      const beam = new Beam(item, texture);
-      this.parts.push(beam);
-      this.group.add(beam.mesh);
-    }
-    for (const item of state.traffic) {
+    this.panels = state.meshes.map((item) => new Panel(item, shapeOf(item), texture, time, lamps));
+    this.beams = state.beams.map((item) => new Beam(item, texture));
+    this.lanes = state.traffic.map((item) => {
       const routes = traffic.routes.get(item.routes);
       const spots = traffic.spots.get(spotsKey(item));
       // 读不懂的在下载时已经报过
-      if (!routes || !spots) continue;
-      const lane = new Traffic(item, routes, spots, texture, time);
-      this.parts.push(lane);
-      this.group.add(lane.mesh);
-    }
-    if (state.flares.length > 0) {
-      const flares = new Flares(state.flares);
-      this.parts.push(flares);
-      this.group.add(flares.mesh);
-    }
+      return routes && spots && new Traffic(item, routes, spots, texture, time);
+    });
+    if (state.flares.length > 0) this.flares = new Flares(state.flares, wide);
+    for (const part of this.parts()) this.group.add(part.mesh);
     this.animated =
       [...state.lights, ...state.flares, ...state.meshes].some((item) => item.loops) ||
       state.emitters.length > 0 ||
@@ -1117,7 +1173,22 @@ export class EffectGroup {
       );
   }
 
+  private *parts() {
+    yield* this.panels;
+    yield* this.beams;
+    for (const lane of this.lanes) if (lane) yield lane;
+    if (this.flares) yield this.flares;
+  }
+
+  /** 换成这一刻的清单，`update` 时才写 */
+  use(state: EffectState): void {
+    this.panels.forEach((panel, i) => panel.use(state.meshes[i]!));
+    this.beams.forEach((beam, i) => beam.use(state.beams[i]!));
+    this.lanes.forEach((lane, i) => lane?.use(state.traffic[i]!));
+    this.flares?.use(state.flares);
+  }
+
   update(seconds: number, follow?: Follow): void {
-    for (const part of this.parts) part.update(seconds, follow);
+    for (const part of this.parts()) part.update(seconds, follow);
   }
 }

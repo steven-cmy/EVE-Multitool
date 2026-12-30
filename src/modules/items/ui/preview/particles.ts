@@ -78,12 +78,12 @@ const other = new Vector3();
 /** 所有的颗粒，按时间往前推 */
 export class ParticleField {
   readonly alive: Particle[] = [];
-  /** 每个发射器攒着的不足一颗的部分 */
-  private readonly owed = new Map<ParticleEmitter, number>();
+  /** 第几个发射器 → 攒着的不足一颗的部分 */
+  private readonly owed = new Map<number, number>();
 
   constructor(private readonly random: () => number = Math.random) {}
 
-  /** @param at 特效这一段走到第几秒 */
+  /** @param at 走到第几秒，有 `loops` 的按它取样 */
   step(emitters: readonly ParticleEmitter[], at: number, dt: number, follow?: Follow): void {
     let kept = 0;
     for (const particle of this.alive) {
@@ -93,12 +93,12 @@ export class ParticleField {
       this.alive[kept++] = particle;
     }
     this.alive.length = kept;
-    for (const emitter of emitters) {
+    for (const [n, emitter] of emitters.entries()) {
       const now = nowOf(emitter, at);
       if (now.shown === false || !(now.rate > 0)) continue;
-      const total = (this.owed.get(emitter) ?? 0) + now.rate * dt;
+      const total = (this.owed.get(n) ?? 0) + now.rate * dt;
       const count = Math.floor(total);
-      this.owed.set(emitter, total - count);
+      this.owed.set(n, total - count);
       for (let i = 0; i < count && this.alive.length < MOST; i++) this.emit(now, dt, follow);
     }
   }
@@ -245,7 +245,7 @@ void main() {
   }
 
   /**
-   * @param at 特效这一段走到第几秒
+   * @param at 走到第几秒，有 `loops` 的按它取样
    * @param seconds 一直往前走的时间
    */
   update(

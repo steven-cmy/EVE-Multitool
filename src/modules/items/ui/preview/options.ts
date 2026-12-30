@@ -1,18 +1,15 @@
-/** 预览的显示选项，记在本机。第一次打开时都是关的，船是静止的；只有星门是启动的 */
+/** 预览的显示选项，记在本机。第一次打开时都是关的，只有星门是启动的 */
 import { reactive, watch } from 'vue';
 import { EVENTS, type EventId } from './modelApi';
-import type { Flight, ScenePart } from './ModelScene';
+import type { ScenePart } from './ModelScene';
 
 export const OPTIONS_KEY = 'model-preview-options';
 export const PARTS: ScenePart[] = ['killmark', 'corporation', 'alliance', 'sky'];
-export const FLIGHTS: Flight[] = ['docked', 'still', 'moving', 'warp'];
 
 export interface PreviewOptions {
   shown: Record<ScenePart, boolean>;
-  /** 击杀标记的数量；没有这艘船的击杀数据，默认让三种图标都看得到 */
-  kills: number | null;
-  /** 跃迁不记：每次打开都不在跃迁中 */
-  flight: Exclude<Flight, 'warp'>;
+  /** 击杀数；没有这艘船的击杀数据，默认让三种图标都看得到 */
+  kills: number;
   /** 换过的天空盒的路径；空的是这艘船默认的 */
   sky: string;
   /** 星门启动了没有 */
@@ -32,7 +29,6 @@ const read = (): PreviewOptions => {
   let saved: {
     shown?: Record<string, unknown>;
     kills?: unknown;
-    flight?: unknown;
     sky?: unknown;
     gate?: unknown;
     events?: Record<string, unknown>;
@@ -43,9 +39,8 @@ const read = (): PreviewOptions => {
     // 存储不可用或内容坏了：用默认值
   }
   const kills = saved?.kills;
-  const { flight, sky } = saved ?? {};
+  const { sky } = saved ?? {};
   return {
-    flight: flight === 'docked' || flight === 'moving' ? flight : 'still',
     sky: typeof sky === 'string' ? sky : '',
     gate: saved?.gate !== false,
     events: Object.fromEntries(

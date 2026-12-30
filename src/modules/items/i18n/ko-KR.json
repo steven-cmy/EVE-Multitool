@@ -130,7 +130,7 @@
       "flights": {
         "docked": "도킹",
         "still": "정지",
-        "moving": "항행",
+        "speed": "속도 {percent}%",
         "warp": "워프"
       },
       "currentFile": "현재 파일",

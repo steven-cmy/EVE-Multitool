@@ -130,7 +130,7 @@
       "flights": {
         "docked": "В доке",
         "still": "На месте",
-        "moving": "В движении",
+        "speed": "Скорость {percent} %",
         "warp": "Варп"
       },
       "currentFile": "Текущий файл",

@@ -161,7 +161,6 @@ const load = async () => {
       );
       scene.value = next;
       old?.dispose();
-      next.fly('still');
       for (const mark of ['killmark', 'corporation', 'alliance'] as const) next.show(mark, false);
       next.show('sky', true);
     } catch (reason) {
