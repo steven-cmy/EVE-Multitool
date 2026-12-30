@@ -5,7 +5,7 @@
 # 只用来在构建时生成第三方声明，不进最终镜像
 FROM node:26.15.1-trixie-slim AS node
 
-FROM rust:1.100.1-slim-trixie AS chef
+FROM rust:1.101.0-slim-trixie AS chef
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential \
  && rm -rf /var/lib/apt/lists/* \
@@ -31,7 +31,7 @@ RUN node /src/scripts/third-party-notices.mjs cargo --target x86_64-unknown-linu
 
 # 图标生成器（TurtleTools，独立的 Cargo 工程，依赖都是 vendor 内的 path 依赖），服务端按需调用它生成图标。
 # 单独一层：没改 server/vendor/turtletools/ 时命中缓存。
-FROM rust:1.100.1-slim-trixie AS icongen
+FROM rust:1.101.0-slim-trixie AS icongen
 RUN apt-get update \
  && apt-get install -y --no-install-recommends build-essential \
  && rm -rf /var/lib/apt/lists/*
