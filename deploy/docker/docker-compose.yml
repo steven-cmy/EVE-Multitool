@@ -123,7 +123,7 @@ services:
   # 监控看板：只在内网访问（http://<服务器内网地址>:13001），不经过 Tunnel。
   # 和 server 在同一个网络里，检查运维接口直接用 http://server:8081。首次配置步骤见 README“监控”。
   uptime-kuma:
-    image: louislam/uptime-kuma:2.5.13
+    image: louislam/uptime-kuma:2.5.14
     restart: unless-stopped
     environment:
       UPTIME_KUMA_PORT: "3001"
