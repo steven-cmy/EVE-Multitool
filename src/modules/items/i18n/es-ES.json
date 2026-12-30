@@ -156,6 +156,14 @@
       "doors": "Abrir las puertas del hangar",
       "gate": "Portal activo",
       "wreck": "Restos",
+      "show": {
+        "cloud": "Hijos de la Luz",
+        "hide": "Ocultar Hijos de la Luz",
+        "fireworks": "Lanzar fuegos artificiales festivos",
+        "playing": "Fuegos artificiales en curso…",
+        "loading": "Descargando el efecto…",
+        "failed": "No se pudo descargar el efecto. Pulsa de nuevo para reintentarlo."
+      },
       "events": {
         "title": "Efectos de eventos",
         "corruption": "Corrupción",

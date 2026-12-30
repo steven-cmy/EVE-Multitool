@@ -2,6 +2,7 @@
 import { modelsBase } from '@/core/backend/models';
 import type { SdeGraphic } from '@/core/sde/types';
 import type { Ball } from '../../../../../scripts/model-preview/balls.mjs';
+import type { ShowPlace } from '../../../../../scripts/model-preview/shows.mjs';
 import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
 import { type FileReport, report } from './downloads';
 import type { BodyRecipe } from './body/bodyApi';
@@ -31,6 +32,8 @@ export interface DecodeCalls {
     ship: ModelSource,
     chosen: Chosen,
   ) => Promise<Pick<TurretData, 'recipe' | 'geometry'>>;
+  /** 按按钮才放的特效 */
+  show: (places: ShowPlace[]) => Promise<ModelRecipe['effects']>;
   /** 特效用的面片 */
   mesh: (path: string, index: number) => Promise<ArrayBuffer>;
   /** 沿路线走的光点 */

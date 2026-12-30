@@ -156,6 +156,14 @@
       "doors": "打开机库门",
       "gate": "启动星门",
       "wreck": "残骸",
+      "show": {
+        "cloud": "光明之子",
+        "hide": "收起光明之子",
+        "fireworks": "放一轮节日烟花",
+        "playing": "正在放烟花…",
+        "loading": "正在下载特效…",
+        "failed": "特效没有下载成功，请再按一次"
+      },
       "events": {
         "title": "活动特效",
         "corruption": "腐蚀",

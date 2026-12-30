@@ -697,9 +697,19 @@ const LISTS = ['lights', 'flares', 'meshes', 'emitters', 'beams', 'dust', 'traff
 
 /**
  * 让一件模型的特效动起来。清单的项数和顺序从头到尾不变，没变的项是同一个对象。
- * @param sources 每个文件的特效树和摆在哪里；`skip` 是文件不全、不画的那几项
+ * @param sources 每个文件的特效树和摆在哪里；`skip` 是文件不全、不画的那几项，`lasts` 是放几秒就收
+ * @param fresh 从头放起，不先走到稳定的样子
  */
-export function createLive({ sources, size, locators, faction, variables, glows, disconnected }) {
+export function createLive({
+  sources,
+  size,
+  locators,
+  faction,
+  variables,
+  glows,
+  disconnected,
+  fresh = false,
+}) {
   const inputs = {
     speed: DRIFT,
     size,
@@ -718,6 +728,8 @@ export function createLive({ sources, size, locators, faction, variables, glows,
   const wanted = { speed: 0, docked: false, warping: false };
   let stage = { range: 'NormalLoop', gateOff: disconnected };
   let ready = false;
+  /** 从打开算起过了几秒 */
+  let passed = 0;
   /** 打开以后放过击杀特效 */
   let fired = false;
   /** 每个文件一个种子，重新开始时随机的样子不变 */
@@ -752,7 +764,8 @@ export function createLive({ sources, size, locators, faction, variables, glows,
   const open = () => {
     ready = true;
     for (const i of effects.keys()) if (killFiles[i]) effects[i] = make(i);
-    rest(effects);
+    if (fresh) run(effects, FINE);
+    else rest(effects);
   };
   /** 悄悄走到稳定的样子。先当作在太空里停着，再换成要的样子，灯才会照文件写的顺序打开 */
   const rest = (list) => {
@@ -809,6 +822,10 @@ export function createLive({ sources, size, locators, faction, variables, glows,
     fly(to) {
       Object.assign(wanted, to);
     },
+    /** 改控制器的变量 */
+    vary(values) {
+      Object.assign(inputs.variables, values);
+    },
     /** 船体动画换段、星门开关时调用 */
     stage(range, gateOff = false) {
       const next = { range, gateOff: gateOff || disconnected };
@@ -837,9 +854,10 @@ export function createLive({ sources, size, locators, faction, variables, glows,
         open();
         return;
       }
-      const passed = Math.min(LONGEST, seconds);
-      if (!(passed > 0)) return;
-      run(effects, passed, FINE);
+      const dt = Math.min(LONGEST, seconds);
+      if (!(dt > 0)) return;
+      passed += dt;
+      run(effects, dt, FINE);
     },
     /** 不看过程，直接到稳定的样子：减少动态效果时用 */
     rest() {
@@ -855,11 +873,11 @@ export function createLive({ sources, size, locators, faction, variables, glows,
       const all = Object.fromEntries(LISTS.map((list) => [list, [...(glowing()[list] ?? [])]]));
       effects.forEach((effect, i) => {
         const lists = effect.collect();
-        const { skip } = sources[i];
+        const { skip, lasts = Infinity } = sources[i];
         for (const list of LISTS) {
           const gone = skip?.[list];
           // 没启动、断开的星门没有光束
-          const dark = list === 'beams' && stage.gateOff;
+          const dark = (list === 'beams' && stage.gateOff) || passed > lasts;
           lists[list].forEach((item, n) => {
             if (!gone?.includes(n)) all[list].push(dark ? { ...item, shown: false } : item);
           });

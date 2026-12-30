@@ -58,7 +58,7 @@ const NOTHING: EffectState = {
 };
 
 /** 只加颜色的光画在透明的画布上时，也要写透明度，不然叠到地图上就没了 */
-function forCanvas(object: Object3D): void {
+export function forCanvas(object: Object3D): void {
   object.traverse((item) => {
     if (!(item instanceof Mesh) || !(item.material instanceof ShaderMaterial)) return;
     const { material } = item;

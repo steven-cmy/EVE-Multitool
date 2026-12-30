@@ -37,10 +37,12 @@ export function regionOf(
   { x, y, radius, extent }: Framed,
   focal: number,
   lit: boolean,
+  /** 放着的特效伸到半径的几倍 */
+  wide = 0,
 ): Region | undefined {
   // 离得很近时，透视会让近的一端超出去很多
-  const near = (extent / radius) * focal < extent * 3;
-  const reach = near ? Infinity : radius * (lit ? LIT_MARGIN : MARGIN);
+  const near = (extent / radius) * focal < extent * Math.max(3, wide * 1.5);
+  const reach = near ? Infinity : radius * Math.max(lit ? LIT_MARGIN : MARGIN, wide);
   const [left, top] = [Math.max(0, Math.floor(x - reach)), Math.max(0, Math.floor(y - reach))];
   const width = Math.min(view.width, Math.ceil(x + reach)) - left;
   const height = Math.min(view.height, Math.ceil(y + reach)) - top;
@@ -55,6 +57,7 @@ export function placeCamera(
   pose: SimplePose,
   { x, y, radius, extent }: Framed,
   focal: number,
+  wide = 0,
 ): void {
   const [right, up, toward] = [pose.right, pose.up, pose.toward].map((v) => new Vector3(...v)) as [
     Vector3,
@@ -71,8 +74,9 @@ export function placeCamera(
     .addScaledVector(right, -(x - view.width / 2) * unit)
     .addScaledVector(up, (y - view.height / 2) * unit);
   camera.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, up, toward));
-  camera.near = Math.max(depth - extent * 8, depth * 0.02);
-  camera.far = depth + extent * 8;
+  const thick = extent * Math.max(8, wide * 1.5);
+  camera.near = Math.max(depth - thick, depth * 0.02);
+  camera.far = depth + thick;
   // 会顺带更新投影矩阵
   camera.setViewOffset(view.width, view.height, left, top, width, height);
   camera.updateMatrixWorld(true);

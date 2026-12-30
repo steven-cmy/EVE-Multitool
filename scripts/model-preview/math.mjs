@@ -58,3 +58,6 @@ export const saturate = (color, amount) => {
 
 export const four = (value, fallback) =>
   Array.isArray(value) ? [0, 1, 2, 3].map((i) => value[i] ?? 0) : fallback;
+/** 只用一个数的参数：曲线带着变的写成一个数，不变的写成四个数的第一个 */
+export const single = (value, fallback) =>
+  typeof value === 'number' ? value : four(value, [fallback])[0];

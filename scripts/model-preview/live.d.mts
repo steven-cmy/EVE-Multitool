@@ -10,6 +10,8 @@ export interface LiveSource {
   /** 是活动特效 */
   event?: boolean;
   /** 文件不全、不画的是第几项 */
+  /** 放几秒就收 */
+  lasts?: number;
   skip?: Partial<Record<keyof EffectState, number[]>>;
 }
 
@@ -25,6 +27,8 @@ export interface LiveInput {
   glows: Partial<EffectState>;
   /** 断开的星门，一直是熄灭的 */
   disconnected?: boolean;
+  /** 从头放起，不先走到稳定的样子 */
+  fresh?: boolean;
 }
 
 /** 船体动画正在放哪一段 */
@@ -38,6 +42,8 @@ export interface Live {
   /** `speed` 是航速占最大航速的比例 */
   fly(to: { speed?: number; docked?: boolean; warping?: boolean }): void;
   stage(range: LiveStage, gateOff?: boolean): void;
+  /** 改控制器的变量 */
+  vary(values: Record<string, number>): void;
   /** 镜头朝后的方向，和离船多远 */
   look(cameraRotation: readonly number[], distanceToCamera: number): void;
   /** `quiet`：不放特效，直接落到这个数字 */

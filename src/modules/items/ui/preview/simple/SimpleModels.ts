@@ -28,6 +28,7 @@ import type {
   MotionHead,
 } from '../../../../../../scripts/map-models/build.mjs';
 import type { Ball } from '../../../../../../scripts/model-preview/balls.mjs';
+import type { ShowKind } from '../../../../../../scripts/model-preview/shows.mjs';
 import { decode } from '../decoder';
 import { loadTexture, type ModelRecipe } from '../modelApi';
 import { makeTexture, missingExtension } from '../textures';
@@ -59,6 +60,7 @@ import {
 } from './simpleMaterials';
 import { type Basket, Shelf, Slot } from './slots';
 import { SunShadow } from './SunShadow';
+import { MapShows, type ShowState } from './MapShows';
 import { type Framed, placeCamera, regionOf, type SimplePose, turned } from './view';
 import { Warmer } from './warm';
 
@@ -205,6 +207,8 @@ export class SimpleModels {
   private readonly signs = new Scene();
   private bloom?: Bloom;
   private readonly warmer: Warmer;
+  /** 按按钮放的特效 */
+  private readonly shows: MapShows;
   /** 这一批要换上的模型；都有了就清空，下一批重新数 */
   private readonly batch = new Set<Entry>();
   private frame = 0;
@@ -220,6 +224,7 @@ export class SimpleModels {
     private readonly onChange: () => void,
     private readonly pack: MapPackIndex | undefined,
     private quality: ModelQuality,
+    private readonly onShow?: (id: number, state: ShowState | undefined) => void,
   ) {
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     const { renderer } = this;
@@ -231,6 +236,28 @@ export class SimpleModels {
     renderer.setScissorTest(true);
     renderer.domElement.addEventListener('webglcontextlost', this.onLost);
     this.warmer = new Warmer(renderer, this.scene, this.camera);
+    this.shows = new MapShows(
+      this.time,
+      (images) => {
+        const missing = missingExtension(renderer, images);
+        if (missing) throw new Error(`missing ${missing}`);
+      },
+      (id, state) => {
+        onShow?.(id, state);
+        this.onChange();
+      },
+    );
+  }
+
+  /** 按了某个实体的特效按钮 */
+  press(id: number, kind: ShowKind): void {
+    if (this.lost) this.onShow?.(id, 'failed');
+    else this.shows.press(id, kind, !this.quality.motion);
+  }
+
+  /** 换了星系：只留下还在的实体上的特效 */
+  keepShows(has: (id: number) => boolean): void {
+    this.shows.keep(has);
   }
 
   /** 每座空间站自己的外观；和物品类型相同的不写 */
@@ -265,6 +292,7 @@ export class SimpleModels {
     this.frame++;
     this.stirring = false;
     this.time.value = this.quality.motion ? performance.now() / 1000 : STILL_AT;
+    this.shows.sweep();
   }
 
   /** 这一帧画的东西里有没有会动的 */
@@ -323,7 +351,9 @@ export class SimpleModels {
     const alive =
       parts.length === 1 && only && !only.ball && item.alive ? this.liven(only, item) : undefined;
     const lit = !!alive && alive.length > 0;
-    const region = regionOf(view, item, view.focal, lit);
+    const playing = parts.length === 1 ? this.shows.at(item.id) : undefined;
+    const wide = playing ? playing.reach / item.extent : 0;
+    const region = regionOf(view, item, view.focal, lit, wide);
     if (!region) return true;
 
     const { renderer, camera, scene } = this;
@@ -337,7 +367,7 @@ export class SimpleModels {
       parts.length === 1 && only?.rotation
         ? turned(pose, item.light, only.rotation)
         : { pose, light: item.light };
-    placeCamera(camera, view, region, seen.pose, item, view.focal);
+    placeCamera(camera, view, region, seen.pose, item, view.focal, wide);
     this.sun.uSun.value.set(...seen.light);
     this.sun.uShade.value = SHADOW + (1 - SHADOW) * item.sun;
 
@@ -360,6 +390,12 @@ export class SimpleModels {
       if (part.rotation) mesh.quaternion.set(...part.rotation);
       group.add(mesh);
     });
+    if (playing) {
+      const { motion } = this.quality;
+      playing.show.update(camera, !motion);
+      group.add(playing.show.group);
+      if (motion) this.stirring = true;
+    }
     this.sun.uSunStep.value = 0;
     if (alive && this.quality.lights) {
       const { mesh, rig } = this.entry(only!).actor!;
@@ -399,6 +435,7 @@ export class SimpleModels {
     for (const entry of this.entries.values()) this.free(entry);
     this.entries.clear();
     this.dropPictures(() => true);
+    this.shows.dispose();
     this.bloom?.dispose();
     this.shadow?.dispose();
     this.ball.dispose();

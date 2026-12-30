@@ -156,6 +156,14 @@
       "doors": "Ouvrir les portes du hangar",
       "gate": "Portail actif",
       "wreck": "Épave",
+      "show": {
+        "cloud": "Enfants de la lumière",
+        "hide": "Masquer Enfants de la lumière",
+        "fireworks": "Tirer un feu d’artifice de fête",
+        "playing": "Feu d’artifice en cours…",
+        "loading": "Téléchargement de l’effet…",
+        "failed": "L’effet n’a pas pu être téléchargé. Appuyez à nouveau pour réessayer."
+      },
       "events": {
         "title": "Effets d'événement",
         "corruption": "Corruption",

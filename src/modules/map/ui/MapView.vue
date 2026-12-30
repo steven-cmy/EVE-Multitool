@@ -297,6 +297,8 @@
         :is-reference="bodyID === referenceID"
         :system-id="inside"
         :lang="lang"
+        :show="local.show.value"
+        @press="local.press"
         @select="(id) => local.select(id, true)"
         @reference="(id) => (referenceID = id)"
       />

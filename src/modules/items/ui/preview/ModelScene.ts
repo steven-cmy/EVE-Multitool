@@ -38,6 +38,12 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer } from '@/shared/orbit/pointer';
+import {
+  FIREWORKS_AFTER,
+  FIREWORKS_DARK,
+  STATION_BRIGHT,
+  STATION_DARK,
+} from '../../../../../scripts/model-preview/shows.mjs';
 import { Backdrop } from './backdrop';
 import type { DdsImage } from './dds';
 import { Dust } from './dust';
@@ -65,6 +71,7 @@ import {
   type HullBanner,
   meshKey,
   type ModelData,
+  type ShowData,
   type ModelIntro,
   type ModelStage,
   PARTICLE_ATLAS,
@@ -80,6 +87,7 @@ import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { isNotch } from '@/shared/orbit/zoom';
 import { Stage } from './stage';
 import { nebulaRoom, studio } from './studio';
+import { Show } from './Show';
 import { cubeLookup, makeTexture, missingExtension, textureLookup } from './textures';
 import { type MountedTurret, Turrets } from './turrets';
 import { UnsupportedError } from './unsupported';
@@ -225,6 +233,8 @@ export class ModelScene {
   private resting = false;
   private particles?: Particles;
   private dust!: Dust;
+  /** 正在放的烟花 */
+  private fireworks?: { show: Show; from: number; dark: boolean; done: () => void };
   private flight: Flight = 0;
   /** 星门启动了没有 */
   private gate = true;
@@ -653,6 +663,42 @@ export class ModelScene {
     this.dust.use(this.shown.dust);
     this.dust.update(now, this.camera, follow);
     this.particles?.update(this.shown.emitters, now, now, this.camera, follow);
+    this.celebrate(now);
+  }
+
+  /** 减少动态效果时放不了烟花 */
+  get plays(): boolean {
+    return !this.still;
+  }
+
+  /** 放一轮烟花：空间站的灯先暗下去，两秒后开始；放完自己收掉 */
+  launch(data: ShowData, textures: Map<string, DdsImage>): Promise<void> {
+    const show = new Show(data, textures, this.time);
+    show.group.visible = false;
+    this.scene.add(show.group);
+    this.data.live.vary(STATION_DARK);
+    this.invalidate();
+    return new Promise((done) => {
+      this.fireworks = { show, from: this.time.value, dark: true, done };
+    });
+  }
+
+  private celebrate(now: number): void {
+    const { fireworks } = this;
+    if (!fireworks) return;
+    const { show, from } = fireworks;
+    if (fireworks.dark && now > from + FIREWORKS_DARK) {
+      fireworks.dark = false;
+      this.data.live.vary(STATION_BRIGHT);
+    }
+    if (now < from + FIREWORKS_AFTER) return;
+    show.group.visible = true;
+    show.update(this.camera);
+    if (!show.over || fireworks.dark) return;
+    this.fireworks = undefined;
+    this.scene.remove(show.group);
+    show.dispose();
+    fireworks.done();
   }
 
   private advance(now: number): EffectState {
@@ -1245,7 +1291,8 @@ export class ModelScene {
           this.data.recipe.effects.sources.length > 0 ||
           this.effects.animated ||
           this.particles?.busy ||
-          this.dust.busy));
+          this.dust.busy ||
+          this.fireworks));
     if (this.stale || moving) {
       this.frame ||= requestAnimationFrame(this.draw);
     }

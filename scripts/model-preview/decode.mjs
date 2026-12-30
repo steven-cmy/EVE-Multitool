@@ -191,6 +191,19 @@ export function decodeSpots(body, index) {
   return new Uint8Array(all.buffer);
 }
 
+/** 摆好了不动的粒子：每个顶点是一颗。各个量按在配方里的编号排在贴图坐标里 */
+export function decodeStill(body) {
+  const points = meshesIn(CjsGr2Format.readRaw(new Uint8Array(body)))[0]?.PrimaryVertexData
+    ?.Vertices;
+  if (!points?.length) throw new Error('no particles in the mesh');
+  return points.map((point) => ({
+    position: Array.from(point.Position).slice(0, 3),
+    extra: [0, 1, 2, 3, 4].map((n) =>
+      [point[`TextureCoordinates${n}`] ?? []].flatMap((v) => (v.length ? [...v] : v)),
+    ),
+  }));
+}
+
 /**
  * 三级战略巡洋舰：单个子系统模型里的顶点编号 → 拼好的模型里的编号。按贴图坐标和位置对应，
  * 对不上的是 undefined（拼合时被去掉的面）。

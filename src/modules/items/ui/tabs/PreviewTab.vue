@@ -20,8 +20,11 @@ import DownloadProgress from '../preview/DownloadProgress.vue';
 import { useFillBelow } from '../preview/fillBelow';
 import type { FlightEnds } from '../preview/flight';
 import FlightSlider from '../preview/FlightSlider.vue';
+import { fireworksShow, JITA } from '../../../../../scripts/model-preview/shows.mjs';
 import {
   loadModel,
+  loadShow,
+  loadShowTextures,
   loadParts,
   loadSkies,
   loadSkins,
@@ -39,6 +42,8 @@ import {
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
 import { PARTS, switchEvent, usePreviewOptions } from '../preview/options';
+import ShowButton from '../preview/ShowButton.vue';
+import type { ShowState } from '../preview/simple/MapShows';
 import { TurnCounter } from '../preview/spin';
 
 /** 物品的 3D 预览；涂装许可证显示换上这款涂装的舰船 */
@@ -153,8 +158,16 @@ const openEvent = (id: EventId, on: boolean) => {
   void load(Boolean(scene.value));
 };
 const reloads = ref(false);
+/** 能放烟花 */
+const fireworks = ref(false);
 const animated = computed(
-  () => flies.value || hasKills.value || poses.value.length > 1 || hasDoors.value || reloads.value,
+  () =>
+    flies.value ||
+    hasKills.value ||
+    poses.value.length > 1 ||
+    hasDoors.value ||
+    reloads.value ||
+    fireworks.value,
 );
 /** 采矿器、打捞器这类：开火的动画就是在工作 */
 const TOOL_GROUPS = new Set([54, 464, 483, 650, 737, 1122, 1887, 2004, 2018, 4138]);
@@ -171,6 +184,26 @@ const take = (to: Pose) => {
 const openDoors = (on: boolean) => {
   doorsOpen.value = on;
   scene.value?.open(on);
+};
+/** Jita 4-4 的节日烟花：按一下放一轮 */
+const firing = ref<ShowState>();
+const launch = async () => {
+  const current = scene.value;
+  if (!current) return;
+  firing.value = 'loading';
+  /** 等的时候可能换了物品，或者重新打开了预览 */
+  const same = () => scene.value === current;
+  try {
+    const data = await loadShow(fireworksShow());
+    const textures = await loadShowTextures(data);
+    if (!same()) return;
+    firing.value = 'on';
+    await current.launch(data, textures);
+    if (same()) firing.value = undefined;
+  } catch (reason) {
+    console.error('[model preview] cannot play the fireworks:', reason);
+    if (same()) firing.value = 'failed';
+  }
 };
 const reload = () => {
   scene.value?.reload();
@@ -268,7 +301,7 @@ const load = async (keep = false) => {
     ends.value = { docks: false, warps: false };
     flight.value = 0;
     poses.value = [];
-    hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = false;
+    hasDoors.value = doorsOpen.value = reloads.value = hasGate.value = fireworks.value = false;
     events.value = [];
     for (const kind of KINDS) looking[kind] = -1;
   }
@@ -329,6 +362,8 @@ const load = async (keep = false) => {
     pose.value = scene.value.posture;
     hasDoors.value = scene.value.hasDoors;
     reloads.value = scene.value.reloads;
+    fireworks.value = props.type.typeID === JITA && scene.value.plays;
+    firing.value = undefined;
     hasGate.value = scene.value.hasGate;
     scene.value.openGate(options.gate);
     events.value = data.recipe.events;
@@ -640,6 +675,7 @@ onBeforeUnmount(clear);
           >
             {{ $t('types.preview.doors') }}
           </n-checkbox>
+          <ShowButton v-if="fireworks" kind="fireworks" :state="firing" @press="launch" />
         </HudPanel>
         <TypeLabel
           v-if="wrecked && wreck"
