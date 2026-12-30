@@ -18,7 +18,7 @@ describe('sampleAt', () => {
         0.125,
       ),
     ).toEqual([1, 15]);
-    expect(sampleAt('transforms', [[[0]], [[2]], [[4]], [[2]]], 0.125)).toEqual([[1]]);
+    expect(sampleAt('scrolls', [[[0]], [[2]], [[4]], [[2]]], 0.125)).toEqual([[1]]);
   });
 
   it('突然跳过去的不过渡，开关直接换', () => {
@@ -28,6 +28,18 @@ describe('sampleAt', () => {
     expect(sampleAt('position', [[0], [1], [2], [3], [4], [5], [6], [7]], 7.9 / 8)).toEqual([7]);
     expect(sampleAt('shown', [true, false], 0.4)).toBe(true);
     expect(sampleAt('shown', [true, false], 0.6)).toBe(false);
+  });
+
+  it('两层贴图在相邻的两步里先后从头再来：各自直接换，不倒着扫一遍', () => {
+    // 十步走完一圈，第二层晚一步
+    const values = Array.from({ length: 10 }, (_, i) => [i / 10, ((i + 9) % 10) / 10]);
+    expect(sampleAt('scrolls', values, 9.5 / 10)).toEqual([0.9, expect.closeTo(0.85)]);
+    expect(sampleAt('scrolls', values, 0.5 / 10)).toEqual([expect.closeTo(0.05), 0.9]);
+  });
+
+  it('贴图取哪一格不过渡', () => {
+    const values = [[[0, 0.625]], [[0, 0.25]], [[0, 0.375]], [[0, 0.5]]];
+    expect(sampleAt('transforms', values, 0.5 / 4)).toEqual(values[0]);
   });
 
   it('序列帧绕过一圈时走近的那一边', () => {

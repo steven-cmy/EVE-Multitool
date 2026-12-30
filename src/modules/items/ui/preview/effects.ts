@@ -77,17 +77,22 @@ type Sample = number | readonly Sample[];
 const isSample = (value: unknown): value is Sample =>
   typeof value === 'number' || (Array.isArray(value) && value.every(isSample));
 
-const gapOf = (a: Sample, b: Sample): number =>
-  typeof a === 'number'
-    ? Math.abs((b as number) - a)
-    : a.reduce<number>((most, v, i) => Math.max(most, gapOf(v, (b as Sample[])[i]!)), 0);
-const mixOf = (a: Sample, b: Sample, t: number): Sample =>
-  typeof a === 'number'
-    ? a + ((b as number) - a) * t
-    : a.map((v, i) => mixOf(v, (b as Sample[])[i]!, t));
-
 /** 一步的变化比前后两步都大这么多倍，就是跳过去的（闪一下、从头再来），不过渡 */
 const JUMP = 4;
+
+/** 每个数各看各的：几层贴图可以在相邻的两步里先后从头再来 */
+const mixOf = (before: Sample, from: Sample, to: Sample, after: Sample, t: number): Sample => {
+  if (typeof from !== 'number') {
+    const at = (value: Sample, i: number) => (value as Sample[])[i]!;
+    return from.map((v, i) => mixOf(at(before, i), v, at(to, i), at(after, i), t));
+  }
+  const step = (to as number) - from;
+  const around = Math.max(
+    Math.abs(from - (before as number)),
+    Math.abs((after as number) - (to as number)),
+  );
+  return Math.abs(step) > JUMP * around ? from : from + step * t;
+};
 
 /**
  * 两次采样之间按时间过渡。长的循环每秒只采 6 到 16 次样，直接换会一顿一顿的。
@@ -99,15 +104,14 @@ export function sampleAt(field: string, values: readonly unknown[], share: numbe
   const index = Math.min(count - 1, Math.floor(at));
   const pick = (offset: number) => values[(index + offset + count) % count];
   const [from, to] = [pick(0), pick(1)];
-  if (!isSample(from) || !isSample(to)) return from;
+  // 贴图取哪一格是一格一格换的，中间值会露出旁边那格
+  if (field === 'transforms' || !isSample(from) || !isSample(to)) return from;
   // 序列帧播到哪里只看小数部分，绕过一圈时走近的那一边
   if (field === 'at' && typeof from === 'number' && typeof to === 'number') {
     const step = to - from;
     return from + (step - Math.round(step)) * (at - index);
   }
-  const [before, after] = [pick(-1) as Sample, pick(2) as Sample];
-  if (gapOf(from, to) > JUMP * Math.max(gapOf(before, from), gapOf(to, after))) return from;
-  return mixOf(from, to, at - index);
+  return mixOf(pick(-1) as Sample, from, to, pick(2) as Sample, at - index);
 }
 
 /** 这一刻的样子：会变化的量换成采样值 */
