@@ -1082,7 +1082,7 @@ export class SystemMap {
 
   /** 指着哪颗星；实体、连线和写出来的文字优先，盖着的不算 */
   private starUnder(x: number, y: number): SkyStar | undefined {
-    if (!this.here || !this.skyShown || this.cross) return undefined;
+    if (!this.here || !this.skyLevel || this.cross) return undefined;
     const { pointed } = this;
     const over = ([left, top, right, bottom]: Box) =>
       x >= left && x <= right && y >= top && y <= bottom;
@@ -1452,20 +1452,22 @@ export class SystemMap {
     this.events.onTurn?.(Math.round(compassTurn(this.camera)));
   }
 
+  /** 背景画多浓。2D 只从正上方看，背景是空的；换 2D、3D 时渐隐渐显 */
+  private get skyLevel(): number {
+    return this.skyShown ? 1 - (this.camera.flat ?? 0) : 0;
+  }
+
   private skyView(here: SkyStar): SkyView {
-    const { yaw, pitch, flat = 0, distance: away } = this.camera;
-    const { at, flat: spot, scale } = this.journey?.pose ?? { ...here, scale: FLAT_SCALE };
-    return {
-      ...{ at, flat: spot, yaw, pitch, mix: flat, scale },
-      away: away / METERS_PER_LIGHT_YEAR,
-    };
+    const { yaw, pitch, distance: away } = this.camera;
+    const { at } = this.journey?.pose ?? here;
+    return { at, yaw, pitch, away: away / METERS_PER_LIGHT_YEAR };
   }
 
   private drawSky() {
     const { here, cross } = this;
-    if (!here || !this.skyShown) return;
+    if (!here) return;
     // 进来的后半段才出现：前半段还看得见星图
-    const alpha = cross ? Math.max(0, cross.e * 2 - 1) : 1;
+    const alpha = this.skyLevel * (cross ? Math.max(0, cross.e * 2 - 1) : 1);
     const ratio = this.canvas.width / this.view.width;
     this.sky.draw(
       this.context,
@@ -1477,16 +1479,18 @@ export class SystemMap {
     );
   }
 
-  /** 换星系时出发和要去的圆点。星系大到看得见时，圆点让给它的恒星 */
+  /** 换星系时出发和要去的圆点，只有 3D 里有。星系大到看得见时，圆点让给它的恒星 */
   private drawBeacons() {
     const here = this.here!;
+    const level = 1 - (this.camera.flat ?? 0);
+    if (!level) return;
     const c = this.context;
     const stars = [...this.beacons.keys()].flatMap((id) => this.sky.star(id) ?? []);
     const places = placeSky(stars, this.view, this.skyView(here));
     stars.forEach((star, i) => {
       if (!places[i * 3 + 2]) return;
       const left = star.id === here.id ? 1 - this.show.bodies : 1;
-      c.globalAlpha = this.beacons.get(star.id)! * left;
+      c.globalAlpha = this.beacons.get(star.id)! * left * level;
       c.fillStyle = star.color;
       c.beginPath();
       c.arc(places[i * 3]!, places[i * 3 + 1]!, POINTED, 0, Math.PI * 2);
@@ -1500,7 +1504,7 @@ export class SystemMap {
     const { pointed } = this;
     const line = this.tag && this.traced.find((item) => item.line.key === this.tag!.key)?.line;
     const star = this.sky.star(pointed?.id ?? line?.system);
-    const spot = star && this.skyShown ? this.sky.spot(star.id) : undefined;
+    const spot = star && this.skyLevel ? this.sky.spot(star.id) : undefined;
     if (!spot || !star) return;
     const c = this.context;
     c.fillStyle = star.color;

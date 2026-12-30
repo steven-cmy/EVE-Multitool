@@ -460,7 +460,7 @@
       "noInfo": "이 항성계의 통계가 없습니다.",
       "moons": "{name}의 위성 ({count})",
       "lineColors": "연결선에 성계 지도 색상 사용",
-      "otherSystems": "배경에 다른 성계 표시",
+      "otherSystems": "배경에 다른 성계 표시(3D만)",
       "quality": {
         "title": "화질",
         "low": "낮음",

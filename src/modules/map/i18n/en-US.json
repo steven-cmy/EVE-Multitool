@@ -460,7 +460,7 @@
       "noInfo": "No statistics are available for this system.",
       "moons": "Moons of {name} ({count})",
       "lineColors": "Star map colours for gate lines",
-      "otherSystems": "Other systems in the background",
+      "otherSystems": "Other systems in the background (3D only)",
       "quality": {
         "title": "Quality",
         "low": "Low",

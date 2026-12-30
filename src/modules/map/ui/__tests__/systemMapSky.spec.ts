@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** 系内地图背景里的其他星系：指着、点了、什么时候重画 */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { add, cameraAxes, scale } from '../../domain/orbit';
 import { skyStars } from '../../domain/sky';
 import type { MapSystem } from '@/shared/route/types';
 import type { SystemBody } from '../../domain/systemBodies';
@@ -23,23 +24,25 @@ const frame = () => {
   frames = [];
   for (const run of now) run(performance.now());
 };
-const place = (id: number, x: number, y: number) =>
-  ({
-    id,
-    name: `S${id}`,
-    position: [x, y, 1],
-    flat: [x, y],
-    regionID: 1,
-    security: 0.5,
-  }) as unknown as MapSystem;
+/** 刚打开时朝这个方向看；星系摆在正前方 10 光年，往右、往上偏这么多 */
+const { right, up, forward } = cameraAxes({
+  ...{ target: [0, 0, 0], distance: 1, yaw: 0, pitch: 0.4 },
+});
+const place = (id: number, x: number, y: number) => {
+  const at = add(scale(forward, id === 1 ? 0 : 10), add(scale(right, x), scale(up, y)));
+  return {
+    ...{ id, name: `S${id}`, position: [-at[0], -at[1], at[2]] },
+    ...{ flat: [x, y], regionID: 1, security: 0.5 },
+  } as unknown as MapSystem;
+};
 const stars = skyStars([place(1, 0, 0), place(2, 2, 0), place(3, -2, 1)], () => ({
   security: '0.5',
   color: '#ffff00',
   region: 'Domain',
 }));
-/** 画面中间是 400、300，平面布局 1 光年 60 像素 */
-const TWO = [520, 300] as const;
-const THREE = [280, 240] as const;
+/** 两颗在画面上的位置 */
+let TWO: readonly [number, number];
+let THREE: readonly [number, number];
 const fire = (type: string, x: number, y: number, pointerType = 'mouse', pointerId = 1) => {
   const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
   Object.assign(event, { pointerId, pointerType });
@@ -82,11 +85,11 @@ beforeEach(() => {
   const box = document.createElement('div');
   Object.defineProperties(box, { clientWidth: { value: 800 }, clientHeight: { value: 600 } });
   map = new SystemMap(box, events, () => '#888888');
-  map.setMode('2d');
   map.setBodies([body(1, 'star', [0, 0, 0], 1e8), body(2, 'gate', [1e12, 0, 0])]);
   map.setSky(stars, 1);
   map.reset();
   frame();
+  [TWO, THREE] = [map['sky'].spot(2)!, map['sky'].spot(3)!];
 });
 afterEach(() => {
   map.dispose();
@@ -125,11 +128,7 @@ it('拖动、双指缩放以后松手不算点', () => {
 
 it('实体盖着的星不能点，选中的是实体', () => {
   const gate = map['drawn'].find(({ body: { id } }) => id === 2)!;
-  map.setSky(
-    stars.map((star) => ({ ...star, flat: star.id === 2 ? [(gate.x - 400) / 60, 0] : star.flat })),
-    1,
-  );
-  frame();
+  Object.assign(gate, { x: TWO[0], y: TWO[1] });
   tap(gate.x, gate.y);
   expect(events.onLink).not.toHaveBeenCalled();
   expect(events.onPick).toHaveBeenCalledWith(2);
@@ -164,4 +163,23 @@ it('没有真实位置的星系，和关掉了的时候，背景是空的', () =
   frame();
   tap(...TWO);
   expect(events.onLink).not.toHaveBeenCalled();
+});
+
+it('2D 里什么都没有：不画、指不着、点不到；换回 3D 又有了', () => {
+  map.setMode('2d');
+  frame();
+  const { painted } = map['sky'];
+  fire('pointermove', ...TWO);
+  map.requestDraw();
+  frame();
+  tap(...TWO);
+  expect(texts.join('')).not.toContain('S2');
+  expect(map['sky'].painted).toBe(painted);
+  expect(events.onLink).not.toHaveBeenCalled();
+  expect(events.onPick).toHaveBeenCalledWith(undefined);
+  map.setMode('3d');
+  frame();
+  fire('pointermove', ...TWO);
+  frame();
+  expect(texts.join('')).toContain('S2');
 });

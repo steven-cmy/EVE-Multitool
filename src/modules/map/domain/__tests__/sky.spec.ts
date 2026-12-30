@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { MapSystem } from '@/shared/route/types';
 import { farPoint } from '../gateLines';
 import { toCamera, toScreen } from '../orbit';
-import { FLAT_SCALE, nearestStar, placeSky, skyStars, type SkyView } from '../sky';
+import { nearestStar, placeSky, skyStars, type SkyView } from '../sky';
 
 const view = { width: 800, height: 600 };
 const system = (id: number, position: number[], flat?: number[]) =>
@@ -19,12 +19,9 @@ const stars = skyStars(
 );
 const from = (more: Partial<SkyView> = {}): SkyView => ({
   at: stars[0]!.at,
-  flat: stars[0]!.flat,
   yaw: 0.2,
   pitch: -0.1,
   away: 0.002,
-  scale: FLAT_SCALE,
-  mix: 0,
   ...more,
 });
 
@@ -41,23 +38,6 @@ it('3D 里在真实方向上，和通往它的连线对得上', () => {
   expect(places[5]).toBeGreaterThan(0);
   // 在背后的不画
   expect(places[8]).toBe(0);
-});
-
-it('2D 里按平面布局摆，从现在的星系往外', () => {
-  const places = placeSky(stars, view, from({ yaw: 0, pitch: Math.PI / 2, mix: 1 }));
-  expect([places[0], places[1]]).toEqual([400, 300]);
-  expect(places[3]).toBeCloseTo(400 + FLAT_SCALE);
-  expect(places[4]).toBeCloseTo(300 - 2 * FLAT_SCALE);
-});
-
-it('换 2D、3D 时每颗都连续地移过去，没有一步跳很远', () => {
-  let before = placeSky(stars, view, from()).slice();
-  for (let i = 1; i <= 50; i++) {
-    const places = placeSky(stars, view, from({ mix: i / 50 })).slice();
-    const step = Math.max(...[3, 4, 6, 7].map((k) => Math.abs(places[k]! - before[k]!)));
-    expect(step).toBeLessThan(i === 1 ? Infinity : 40);
-    before = places;
-  }
 });
 
 it('取最近的一颗，太远和看不见的不算', () => {

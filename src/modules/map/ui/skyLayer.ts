@@ -55,7 +55,7 @@ export class SkyLayer {
     const away = Math.round(sky.away * 1000);
     const key = [
       ...[view.width, view.height, ratio, here, away],
-      ...[sky.at, sky.flat, sky.yaw, sky.pitch, sky.scale, sky.mix],
+      ...[sky.at, sky.yaw, sky.pitch],
     ].join();
     if (key === this.drawn) return;
     this.drawn = key;

@@ -244,3 +244,12 @@ it('换 2D、3D 时连线一直都在，从原来的方向转过去', async () =
   expect(most).toBeLessThan(15);
   expect(map['veer']).toBeUndefined();
 });
+
+it('2D 里移动的途中也没有圆点', async () => {
+  map.setMode('2d');
+  await pass(600);
+  const draw = vi.spyOn(map['sky'], 'draw');
+  void map.travel(2, Promise.resolve(), swapTo(2, TWO));
+  await pass(1100, () => expect(map['skyLevel']).toBe(0));
+  expect(draw.mock.calls.every(([, , , , , alpha]) => alpha === 0)).toBe(true);
+});

@@ -460,7 +460,7 @@
       "noInfo": "Für dieses System gibt es keine Statistik.",
       "moons": "Monde von {name} ({count})",
       "lineColors": "Verbindungslinien in Farben der Sternenkarte",
-      "otherSystems": "Andere Systeme im Hintergrund",
+      "otherSystems": "Andere Systeme im Hintergrund (nur 3D)",
       "quality": {
         "title": "Qualität",
         "low": "Niedrig",

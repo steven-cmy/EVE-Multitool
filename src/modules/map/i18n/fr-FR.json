@@ -460,7 +460,7 @@
       "noInfo": "Aucune statistique pour ce système.",
       "moons": "Lunes de {name} ({count})",
       "lineColors": "Lignes aux couleurs de la carte stellaire",
-      "otherSystems": "Autres systèmes à l’arrière-plan",
+      "otherSystems": "Autres systèmes à l’arrière-plan (3D uniquement)",
       "quality": {
         "title": "Qualité",
         "low": "Basse",
