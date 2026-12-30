@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 系内地图背景里的其他星系：指着、点了、什么时候重画 */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { add, cameraAxes, scale } from '../../domain/orbit';
+import { add, cameraAxes, scale } from '@/shared/orbit/camera';
 import { skyStars } from '../../domain/sky';
 import type { MapSystem } from '@/shared/route/types';
 import type { SystemBody } from '../../domain/systemBodies';

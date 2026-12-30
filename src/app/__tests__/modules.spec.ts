@@ -45,6 +45,7 @@ describe('模块清单', () => {
       'overview',
       'map',
       'agents',
+      'dungeons',
       'wormhole',
       'icons',
     ]);

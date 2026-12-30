@@ -1,0 +1,111 @@
+{
+  "dungeon": {
+    "title": "Plans des sites",
+    "tab": {
+      "sites": "Sites",
+      "missions": "Missions"
+    },
+    "failed": "Impossible de charger les données",
+    "retry": "Réessayer",
+    "loading": "Chargement des salles…",
+    "noRooms": "Pas encore de données sur les salles",
+    "noKind": "Non précisé",
+    "unknown": "Inconnue",
+    "source": "Les sites, missions et récompenses viennent du SDE, les salles et objets du client du jeu. Aucun des deux n’indique les PNJ ni les vagues.",
+    "fine": "Données des salles du client {client}. Les cercles d’apparition sont indicatifs.",
+    "filter": {
+      "search": "Nom, aussi en anglais",
+      "kind": "Type",
+      "faction": "Faction",
+      "level": "Difficulté",
+      "reset": "Effacer les filtres"
+    },
+    "total": {
+      "sites": "{count} sites",
+      "missions": "{count} missions"
+    },
+    "column": {
+      "name": "Site",
+      "mission": "Mission",
+      "missionLevel": "Niveau",
+      "rooms": "Salles",
+      "sentries": "Tourelles",
+      "boxes": "Conteneurs",
+      "spawns": "Points d’apparition",
+      "item": "Objet à remettre",
+      "reward": "Récompense",
+      "bonus": "Prime de temps"
+    },
+    "minutes": "en {minutes} min",
+    "noReward": "Dépend de l’agent",
+    "level": "difficulté {level}",
+    "tier": "niveau {level}",
+    "rooms": "{count} salles",
+    "versions": "Autres versions du même nom",
+    "kind": {
+      "gate": "Portail d’accélération",
+      "spawn": "Point d’apparition",
+      "sentry": "Tourelle",
+      "box": "Conteneur",
+      "boss": "Structure de commandant",
+      "ore": "Minerai et glace",
+      "structure": "Autres structures",
+      "cloud": "Nuage"
+    },
+    "room": {
+      "name": "Salle {number}",
+      "all": "Vue d’ensemble",
+      "switch": "Changer de salle",
+      "empty": "Rien de notable"
+    },
+    "gate": {
+      "to": "Aller à {room}",
+      "guess": "(déduit)",
+      "unknown": "Destination inconnue",
+      "anyShip": "Le client n’indique aucune restriction de vaisseau.",
+      "ships": "Types de vaisseaux autorisés : {count}",
+      "except": "Sauf : {names}",
+      "shipsFailed": "Impossible de charger la liste des vaisseaux autorisés."
+    },
+    "landing": {
+      "name": "Arrivée",
+      "sure": "Vous arrivez à moins de 2,5 km de l’étoile verte.",
+      "guess": "Le point d’arrivée est déduit ; les distances peuvent différer.",
+      "none": "Le client n’indique pas de point d’arrivée, donc aucune distance."
+    },
+    "spawn": {
+      "name": "Point d’apparition {number}",
+      "unknown": "Vague et PNJ inconnus.",
+      "circle": "Le cercle de 2,5 km est indicatif.",
+      "note": "Les points d’apparition sont déduits des déclencheurs du client."
+    },
+    "item": {
+      "likely": "Très probablement ici.",
+      "candidates": "Plusieurs conteneurs possibles.",
+      "drop": "Aucun conteneur ; il tombe sans doute de la cible détruite.",
+      "show": "Voir dans {room} · {count}"
+    },
+    "away": "À {distance} du point d’arrivée",
+    "deselect": "Désélectionner",
+    "back": "Continuez à dézoomer pour la vue d’ensemble",
+    "panel": {
+      "room": "Salles",
+      "info": "Détails"
+    },
+    "options": {
+      "title": "Options d’affichage",
+      "kinds": "Objets",
+      "rings": "Cercles de distance"
+    },
+    "view": {
+      "label": "Vue",
+      "top": "Vue de dessus",
+      "reset": "Réinitialiser la vue"
+    },
+    "sources": {
+      "title": "Sources",
+      "client": "Salles, objets et restrictions de vaisseaux : client {client}. Noms et récompenses : SDE. © CCP hf.",
+      "guess": "Déduits, absents du client : les points d’apparition, l’arrivée derrière un portail et les destinations marquées comme déduites."
+    }
+  }
+}

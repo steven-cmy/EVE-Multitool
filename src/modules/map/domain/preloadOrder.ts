@@ -1,5 +1,5 @@
 /** 进星系后在后台先下载哪些模型（纯函数） */
-import { distance, type Vec3 } from './orbit';
+import { distance, type Vec3 } from '@/shared/orbit/camera';
 
 export interface PreloadItem {
   /** 同款只下一次：船体加贴图，或天体的花纹 */

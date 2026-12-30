@@ -17,7 +17,7 @@ import type {
   SdeSolarSystem,
   SdeStar,
 } from '@/core/sde/types';
-import type { Vec3 } from './orbit';
+import type { Vec3 } from '@/shared/orbit/camera';
 import { loadUnlistedBodies } from '@/shared/route/universe';
 
 export const BODY_KINDS = ['star', 'effect', 'planet', 'moon', 'belt', 'gate', 'station'] as const;

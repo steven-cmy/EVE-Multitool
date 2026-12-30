@@ -1,0 +1,81 @@
+import { buildList, type DungeonsFile, type RoomsFile } from '../data';
+
+/** 两个同名站点、一个只有一间的站点、两个同名任务 */
+export const listFile = (): DungeonsFile => ({
+  client: 3857798,
+  names: [
+    { en: 'Den', zh: '巢穴' },
+    { en: 'Rally Point', zh: '集结点' },
+    { en: 'Spy Stash', zh: '间谍的隐藏处' },
+  ],
+  sites: [
+    [101, 0, 24, 500011, 3, 0],
+    [102, 0, 31, 500010, 5, 6],
+    [103, 1, 43, 500021, 9, 0],
+  ],
+  missions: [
+    [7, 2, 201, 30, 5, 29, 100000, 29, 90000, 45],
+    [8, 2, 202, 0, 0, 0, 0, 0, 0, 0],
+  ],
+  archetypes: [
+    [24, { en: 'Combat Sites', zh: '战斗地点' }],
+    [31, { en: 'Escalation', zh: '远征' }],
+  ],
+  missionDungeons: [
+    [201, 500010, 3],
+    [202, 500011, 4],
+  ],
+  counts: [
+    [101, 3, 2, 1, 1, 2],
+    [102, 1, 0, 4, 0, 1],
+    [201, 2, 1, 0, 2, 1],
+  ],
+});
+export const list = () => buildList(listFile());
+
+const GATE = 0;
+const SENTRY = 1;
+const BOX = 2;
+const ROCK = 3;
+/** 101：三间；201：两间，第二间有两个箱子 */
+export const roomsFile = (): RoomsFile => ({
+  client: 3857798,
+  types: [
+    [17831, 0, 12000, { en: 'Gate', zh: '加速门' }],
+    [20, 1, 0, { en: 'Sentry', zh: '炮台甲' }],
+    [30, 2, 0, { en: 'Cargo', zh: '货柜' }],
+    [40, 5, 0, { en: 'Rock', zh: '石头' }],
+  ],
+  dungeons: {
+    101: [
+      {
+        name: 'R0',
+        spot: [0, 0, 0],
+        landing: [0, 0, 0],
+        gates: [[GATE, 4000, 0, 0, 1, 1]],
+        items: [],
+      },
+      {
+        name: 'R1',
+        spot: [1, 0, 0],
+        landing: [0, 0, 0],
+        guess: 1,
+        gates: [[GATE, 0, 0, 4000, 2, 0, 445]],
+        spawns: [
+          [3000, 0, 0, 1],
+          [1000, 100, 0, 2],
+        ],
+        items: [
+          [SENTRY, 2000, 0, 0],
+          [ROCK, 500, 0, 0, 900, 0, 0],
+        ],
+      },
+      { name: 'R2', spot: [1, 1, 0], items: [[BOX, 100, 0, 0]] },
+    ],
+    102: [{ spot: [0, 0, 0], landing: [0, 0, 0], items: [[SENTRY, 100, 0, 0]] }],
+    201: [
+      { spot: [0, 0, 0], landing: [0, 0, 0], gates: [[GATE, 0, 0, 3000, -1, 0]], items: [] },
+      { spot: [0, 0, 1], landing: [0, 0, 0], items: [[BOX, 100, 0, 0, 0, 0, 200]] },
+    ],
+  },
+});

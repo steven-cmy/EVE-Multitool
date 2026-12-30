@@ -2,7 +2,7 @@
 import { METERS_PER_LIGHT_YEAR } from '@/core/sde/distance';
 import type { LegKind } from '@/shared/route/legKinds';
 import type { MapMode, MapSystem } from '@/shared/route/types';
-import { length, scale, subtract, type Vec3 } from './orbit';
+import { length, scale, subtract, type Vec3 } from '@/shared/orbit/camera';
 
 /** 从星门往目的地的方向，很远的一点；二维布局里没有位置时是空的 */
 export function farPoint(

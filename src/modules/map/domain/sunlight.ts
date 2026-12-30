@@ -1,5 +1,5 @@
 /** 恒星的光被行星、卫星挡掉多少（纯函数）。恒星在原点，单位都是米 */
-import type { Vec3 } from './orbit';
+import type { Vec3 } from '@/shared/orbit/camera';
 
 export interface Blocker {
   position: Vec3;

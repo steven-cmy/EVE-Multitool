@@ -1,5 +1,5 @@
 /** 3D 里点罗盘以后镜头绕着焦点转到哪里（纯函数）。`offset`：镜头在焦点的哪边，+Y 向上 */
-import { length, type Vec3 } from './orbit';
+import { length, type Vec3 } from '@/shared/orbit/camera';
 
 /** 离正上方差这么一点（弧度），才分得出哪边朝上，画面不会翻过去 */
 const TILT = 1e-3;

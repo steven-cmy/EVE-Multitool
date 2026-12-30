@@ -481,10 +481,6 @@
       "reset": "Restablecer vista",
       "copyName": "Copiar el nombre del sistema"
     },
-    "panels": {
-      "hide": "Contraer panel",
-      "show": "Desplegar panel"
-    },
     "place": {
       "filter": "Acoplamiento en ruta",
       "filters": {

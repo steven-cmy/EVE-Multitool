@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZOOM_PER_PIXEL } from '@/shared/orbit/zoom';
-import { MapZoom } from '../mapZoom';
+import { MapZoom } from '@/shared/orbit/mapZoom';
 
 let zoom = 0;
 let still = false;

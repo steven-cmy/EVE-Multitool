@@ -1,4 +1,4 @@
-import { distance } from './orbit';
+import { distance } from '@/shared/orbit/camera';
 import type { BodyKind, SystemBody } from './systemBodies';
 
 /** 叠在一起时谁在最上面，名称放不下时谁先写 */

@@ -481,10 +481,6 @@
       "reset": "Ansicht zurücksetzen",
       "copyName": "Systemnamen kopieren"
     },
-    "panels": {
-      "hide": "Bereich einklappen",
-      "show": "Bereich ausklappen"
-    },
     "place": {
       "filter": "Andocken unterwegs",
       "filters": {

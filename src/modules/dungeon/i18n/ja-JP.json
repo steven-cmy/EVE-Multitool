@@ -1,0 +1,111 @@
+{
+  "dungeon": {
+    "title": "サイトマップ",
+    "tab": {
+      "sites": "サイト",
+      "missions": "ミッション"
+    },
+    "failed": "データを読み込めませんでした",
+    "retry": "再試行",
+    "loading": "部屋を読み込み中…",
+    "noRooms": "部屋のデータがまだありません",
+    "noKind": "記載なし",
+    "unknown": "不明",
+    "source": "サイト、ミッション、報酬はSDE、部屋と配置物はゲームクライアントのデータです。NPCの種類やウェーブはどちらにも書かれていません。",
+    "fine": "部屋のデータはゲームクライアント {client} のものです。出現地点の円は目安です。",
+    "filter": {
+      "search": "名前（英語も可）",
+      "kind": "種類",
+      "faction": "勢力",
+      "level": "難易度",
+      "reset": "条件をクリア"
+    },
+    "total": {
+      "sites": "{count} 件のサイト",
+      "missions": "{count} 件のミッション"
+    },
+    "column": {
+      "name": "サイト",
+      "mission": "ミッション",
+      "missionLevel": "レベル",
+      "rooms": "部屋",
+      "sentries": "砲台",
+      "boxes": "コンテナ",
+      "spawns": "出現地点",
+      "item": "納品アイテム",
+      "reward": "報酬",
+      "bonus": "早期達成ボーナス"
+    },
+    "minutes": "{minutes} 分以内",
+    "noReward": "エージェントによる",
+    "level": "難易度 {level}",
+    "tier": "レベル {level}",
+    "rooms": "{count} 部屋",
+    "versions": "同じ名前の別バージョン",
+    "kind": {
+      "gate": "アクセラレーションゲート",
+      "spawn": "出現地点",
+      "sentry": "砲台",
+      "box": "コンテナ",
+      "boss": "監督官の建造物",
+      "ore": "鉱石と氷",
+      "structure": "その他の建造物",
+      "cloud": "雲"
+    },
+    "room": {
+      "name": "第{number}室",
+      "all": "全体図",
+      "switch": "部屋の切り替え",
+      "empty": "特になし"
+    },
+    "gate": {
+      "to": "{room}へ",
+      "guess": "（推測）",
+      "unknown": "行き先不明",
+      "anyShip": "クライアントに艦船の制限は書かれていません。",
+      "ships": "進入できる艦種：{count}",
+      "except": "除外：{names}",
+      "shipsFailed": "進入できる艦船を読み込めませんでした。"
+    },
+    "landing": {
+      "name": "到着地点",
+      "sure": "緑の星から2.5 km以内に到着します。",
+      "guess": "到着地点は推測です。距離がずれることがあります。",
+      "none": "クライアントに到着地点がないため、距離は表示しません。"
+    },
+    "spawn": {
+      "name": "出現地点 {number}",
+      "unknown": "ウェーブとNPCは不明です。",
+      "circle": "2.5 kmの円は目安です。",
+      "note": "出現地点はクライアント内のトリガーから推測したものです。"
+    },
+    "item": {
+      "likely": "ここにある可能性が高いです。",
+      "candidates": "候補のコンテナが複数あります。",
+      "drop": "コンテナがないため、破壊した目標から出ると推測されます。",
+      "show": "{room}で表示 · {count}"
+    },
+    "away": "到着地点から {distance}",
+    "deselect": "選択を解除",
+    "back": "さらに縮小すると全体図へ",
+    "panel": {
+      "room": "部屋",
+      "info": "概要"
+    },
+    "options": {
+      "title": "表示設定",
+      "kinds": "配置物",
+      "rings": "距離の円"
+    },
+    "view": {
+      "label": "視点",
+      "top": "上から見る",
+      "reset": "視点をリセット"
+    },
+    "sources": {
+      "title": "出典",
+      "client": "部屋、配置物、艦船の制限：ゲームクライアント {client}。名前と報酬：SDE。© CCP hf.",
+      "guess": "推測（クライアントに記載なし）：出現地点、ゲート先の到着地点、「推測」と付いた行き先。"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "dungeon": {
+    "title": "副本地图",
+    "tab": {
+      "sites": "站点",
+      "missions": "任务"
+    },
+    "failed": "数据加载失败",
+    "retry": "重试",
+    "loading": "正在加载房间…",
+    "noRooms": "还没有这个副本的房间数据",
+    "noKind": "没有写明",
+    "unknown": "未知",
+    "source": "站点、任务和奖励来自 SDE，房间和摆放物来自游戏客户端。两边都没有写会刷什么怪、分几波。",
+    "fine": "房间数据来自游戏客户端 {client}。刷新区的圈只是示意。",
+    "filter": {
+      "search": "名称，中文或英文",
+      "kind": "种类",
+      "faction": "势力",
+      "level": "难度",
+      "reset": "清除筛选"
+    },
+    "total": {
+      "sites": "{count} 个站点",
+      "missions": "{count} 个任务"
+    },
+    "column": {
+      "name": "站点",
+      "mission": "任务",
+      "missionLevel": "等级",
+      "rooms": "房间",
+      "sentries": "炮台",
+      "boxes": "箱子",
+      "spawns": "刷新区",
+      "item": "要交的物品",
+      "reward": "奖励",
+      "bonus": "限时奖励"
+    },
+    "minutes": "{minutes} 分钟内",
+    "noReward": "由代理人决定，数据里没有写",
+    "level": "难度 {level}",
+    "tier": "{level} 级",
+    "rooms": "{count} 间",
+    "versions": "同名的其他版本",
+    "kind": {
+      "gate": "加速门",
+      "spawn": "刷新区",
+      "sentry": "炮台",
+      "box": "箱子",
+      "boss": "首领建筑",
+      "ore": "矿石",
+      "structure": "普通建筑",
+      "cloud": "云"
+    },
+    "room": {
+      "name": "第 {number} 间",
+      "all": "总览",
+      "switch": "切换房间",
+      "empty": "没有炮台、箱子和刷新区"
+    },
+    "gate": {
+      "to": "去{room}",
+      "guess": "（推测）",
+      "unknown": "不知道通向哪间",
+      "anyShip": "客户端里没有写限制哪些船。",
+      "ships": "能进的船型：{count} 种",
+      "except": "除了：{names}",
+      "shipsFailed": "能进的船没有读到。"
+    },
+    "landing": {
+      "name": "落点",
+      "sure": "绿色星标是落点，会落在它 2.5 公里内。",
+      "guess": "落点是推测的，距离可能不准。",
+      "none": "客户端里没有写落点，不显示距离。"
+    },
+    "spawn": {
+      "name": "刷新区 {number}",
+      "unknown": "波次未知，刷什么怪未知。",
+      "circle": "2.5 公里的圈只是示意。",
+      "note": "刷新区是按客户端里的触发器推断的。"
+    },
+    "item": {
+      "likely": "很可能在这里。",
+      "candidates": "有几个箱子都可能装着它。",
+      "drop": "没有箱子，应该是摧毁目标后掉落（推断）。",
+      "show": "在{room}标出 · {count} 个"
+    },
+    "away": "离落点 {distance}",
+    "deselect": "取消选中",
+    "back": "继续缩小回到总览",
+    "panel": {
+      "room": "房间",
+      "info": "概要"
+    },
+    "options": {
+      "title": "显示选项",
+      "kinds": "显示哪些",
+      "rings": "距离圈"
+    },
+    "view": {
+      "label": "视角",
+      "top": "俯视",
+      "reset": "恢复视角"
+    },
+    "sources": {
+      "title": "来源和可信度",
+      "client": "房间、摆放物、限船：游戏客户端 {client}。名称、奖励：SDE。© CCP hf.",
+      "guess": "客户端没有写、推断的：刷新区、过门后的落点、带“推测”的门的去向。"
+    }
+  }
+}

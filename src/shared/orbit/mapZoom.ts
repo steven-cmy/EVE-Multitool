@@ -1,6 +1,6 @@
 /** 两张地图共用的滚轮和加减号缩放：都朝画面中心，一格分几帧走完，到头就停 */
-import { EdgePush } from '../domain/edgePush';
-import { Glide, isNotch, wheelPixels, ZOOM_PER_PIXEL } from '@/shared/orbit/zoom';
+import { EdgePush } from './edgePush';
+import { Glide, isNotch, wheelPixels, ZOOM_PER_PIXEL } from './zoom';
 
 export interface ZoomTarget {
   /** 从现在的远近到两头各还有多少（对数） */

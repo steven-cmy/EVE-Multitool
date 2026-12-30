@@ -104,6 +104,10 @@
         "title": "Agentes",
         "desc": "Busca agentes por nivel, corporación, ubicación y saltos, y consulta los arcos épicos paso a paso."
       },
+      "dungeon": {
+        "title": "Mapas de emplazamientos",
+        "desc": "Busca emplazamientos y misiones por nombre, facción y dificultad, y mira sus salas en 3D: portales, torretas, contenedores y puntos de aparición."
+      },
       "wormhole": {
         "title": "Agujeros de gusano",
         "desc": "Busca sistemas por clase, estáticos y efecto, y todos los tipos de agujero."
@@ -359,6 +363,10 @@
   "fullView": {
     "enter": "Pantalla completa",
     "exit": "Salir de pantalla completa"
+  },
+  "sidePanel": {
+    "hide": "Contraer panel",
+    "show": "Desplegar panel"
   },
   "outbound": {
     "title": "Abrir sitio web externo",

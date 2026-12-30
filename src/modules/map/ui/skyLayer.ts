@@ -1,6 +1,6 @@
 /** 把背景里的星系画在单独一块画布上：镜头没转就直接贴，模型在动时不用每帧重画几千个点 */
 import { nearestStar, placeSky, type SkyStar, type SkyView } from '../domain/sky';
-import type { Viewport } from '../domain/orbit';
+import type { Viewport } from '@/shared/orbit/camera';
 
 /** 圆点的半径（像素），中间实、边上虚，和游戏里一样 */
 const DOT = 3.6;

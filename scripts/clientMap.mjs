@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { checkLayout, dictRows, TOP } from './fsdBinary.mjs';
 import { parseResourceIndex } from './model-preview/resources.mjs';
 
 const base = (value, fallback) => (value || fallback).replace(/\/+$/, '');
@@ -125,25 +126,11 @@ export function parseBelts(data, layout = BELTS.layout) {
 
 /** 物品 typeID → 残骸 typeID */
 export function parseWrecks(data, layout = TYPES.layout) {
-  if (data.subarray(0, 16).toString('hex') !== layout) {
-    throw new Error('types.fsdbinary has a new layout');
-  }
-  // 指针从 0x18 算起，0 是没有
-  const at = (o) => {
-    const to = Number(data.readBigUInt64LE(o));
-    return to ? to + 0x18 : 0;
-  };
-  const count = (o) => Number(data.readBigUInt64LE(o));
+  checkLayout(data, { path: TYPES.path, layout });
   const out = new Map();
-  const table = at(0x20);
-  for (let k = 0; k < count(table); k++) {
-    const bucket = at(table + 8 + 8 * k);
-    if (!bucket) continue;
-    for (let j = 0; j < count(bucket); j++) {
-      const row = bucket + 8 + j * TYPES.size;
-      const wreck = data.readUInt32LE(row + TYPES.wreck);
-      if (wreck) out.set(data.readUInt32LE(row), wreck);
-    }
+  for (const row of dictRows(data, TOP, TYPES.size)) {
+    const wreck = data.readUInt32LE(row + TYPES.wreck);
+    if (wreck) out.set(data.readUInt32LE(row), wreck);
   }
   return out;
 }

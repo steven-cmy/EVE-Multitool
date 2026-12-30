@@ -19,7 +19,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { distance, formatDistance } from '../domain/orbit';
+import { distance, formatDistance } from '@/shared/orbit/camera';
 import type { SystemBody } from '../domain/systemBodies';
 import { BODY_ICONS } from './bodyIcons';
 import type { Stack } from './systemMap';

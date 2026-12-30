@@ -7,8 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
-import { Readable } from 'node:stream';
+import { eachRecord } from './jsonl.mjs';
 
 const SDE_BASE = (process.env.SDE_BASE || 'https://sde.evetech.net').replace(/\/+$/, '');
 const TENANT = 'tranquility';
@@ -26,24 +25,14 @@ export async function buildSystemPlanets(release, outFile, onRecord) {
   /** @type {Map<number, Map<number, number>>} */
   const systems = new Map();
   let planetCount = 0;
-  for await (const line of readline.createInterface({
-    input: Readable.fromWeb(response.body),
-    crlfDelay: Infinity,
-  })) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      const record = JSON.parse(trimmed);
-      onRecord?.(record);
-      if (!Number.isInteger(record.solarSystemID) || !Number.isInteger(record.typeID)) continue;
-      const counts = systems.get(record.solarSystemID) ?? new Map();
-      counts.set(record.typeID, (counts.get(record.typeID) ?? 0) + 1);
-      systems.set(record.solarSystemID, counts);
-      planetCount++;
-    } catch {
-      // 单个坏行不影响整体
-    }
-  }
+  await eachRecord(response.body, 'mapPlanets.jsonl', (record) => {
+    onRecord?.(record);
+    if (!Number.isInteger(record.solarSystemID) || !Number.isInteger(record.typeID)) return;
+    const counts = systems.get(record.solarSystemID) ?? new Map();
+    counts.set(record.typeID, (counts.get(record.typeID) ?? 0) + 1);
+    systems.set(record.solarSystemID, counts);
+    planetCount++;
+  });
   if (planetCount < MIN_PLANET_COUNT) {
     console.error(`[sde:index] planet count ${planetCount} < ${MIN_PLANET_COUNT}, looks like a broken download`);
     process.exit(1);

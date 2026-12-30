@@ -88,7 +88,7 @@ import { BodyPreviewBox, ShowButton, type ShowKind, type ShowState } from '@/mod
 import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
-import { distance, formatDistance } from '../domain/orbit';
+import { distance, formatDistance } from '@/shared/orbit/camera';
 import type { SystemBody } from '../domain/systemBodies';
 import BodyImage from './BodyImage.vue';
 import OreStats from './OreStats.vue';

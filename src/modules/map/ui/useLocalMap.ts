@@ -7,7 +7,7 @@ import { SHOW_REACH, showOf, type ShowState } from '@/modules/items';
 import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import type { MapMode } from '@/shared/route/types';
 import { BodyCache } from '../domain/bodyCache';
-import { distance, formatDistance } from '../domain/orbit';
+import { distance, formatDistance } from '@/shared/orbit/camera';
 import type { SkyStar } from '../domain/sky';
 import {
   BODY_KINDS,

@@ -52,17 +52,17 @@ import {
   type LabelBox,
 } from './labelLayout';
 import { fromAbove, northUp } from '../domain/compass';
-import type { Vec3 } from '../domain/orbit';
+import type { Vec3 } from '@/shared/orbit/camera';
 import { startsAndGhosts } from './nodeMotion';
 import { brighten } from './lineLook';
-import { MapZoom } from './mapZoom';
+import { MapZoom } from '@/shared/orbit/mapZoom';
 import { KEY_PAN, KEY_TURN, mapKey } from '@/shared/orbit/keys';
 import { attachMapPointer, DRAG_THRESHOLD, type ClickKeys } from '@/shared/orbit/pointer';
 import { displaySecurity } from '@/shared/route/security';
 import { arcPoints } from './arc';
 import { mapSecurityColor } from './splitNull';
 import { maxGlows, pointAt, pulseGlows, routePath, type RoutePath } from './routePulse';
-import { canvasFont, whenMapFontsReady } from './mapFont';
+import { canvasFont, whenMapFontsReady } from '@/shared/orbit/canvasFont';
 
 export interface MapPoint {
   id: number;

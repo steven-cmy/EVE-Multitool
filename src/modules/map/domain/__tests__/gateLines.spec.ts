@@ -10,7 +10,7 @@ import {
   type HopKind,
   type RouteLine,
 } from '../gateLines';
-import { cameraAxes, dot } from '../orbit';
+import { cameraAxes, dot } from '@/shared/orbit/camera';
 
 /** SDE 里的真实坐标（千分之一光年） */
 const at = (id: number, position: [number, number, number], flat?: [number, number]) =>

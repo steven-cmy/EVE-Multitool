@@ -16,7 +16,7 @@ import {
   toScreen,
   type Camera,
   type Vec3,
-} from '../orbit';
+} from '@/shared/orbit/camera';
 
 const view = { width: 800, height: 600 };
 const top: Camera = { target: [0, 0, 0], yaw: 0, pitch: Math.PI / 2, distance: 1e12 };

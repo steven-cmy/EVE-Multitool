@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { openClient } from './clientMap.mjs';
+import { checkLayout, dictRows, TOP } from './fsdBinary.mjs';
 
 const OUT_FILE = path.join(process.cwd(), 'src/modules/agents/data/sites.json');
 /** 前 16 字节是结构指纹；没有列名。键在最前，其余是下面几列的位置 */
@@ -31,17 +32,9 @@ const DUNGEONS = {
 const SIGNATURE = 25880;
 const LANGS = { de: 'de', en: 'en-us', es: 'es', fr: 'fr', ja: 'ja', ko: 'ko', ru: 'ru', zh: 'zh' };
 
-/** 最外层字典的每条记录从哪里开始；指针从 0x18 算起，0 是没有 */
-function* rows(data, { path: file, layout, size }) {
-  const found = data.subarray(0, 16).toString('hex');
-  if (found !== layout) throw new Error(`${file} has a new layout (${found})`);
-  const count = (at) => Number(data.readBigUInt64LE(at));
-  const to = (at) => (count(at) ? count(at) + 0x18 : 0);
-  const table = to(0x20);
-  for (let k = 0; k < count(table); k++) {
-    const bucket = to(table + 8 + 8 * k);
-    if (bucket) for (let j = 0; j < count(bucket); j++) yield bucket + 8 + j * size;
-  }
+function* rows(data, table) {
+  checkLayout(data, table);
+  yield* dictRows(data, TOP, table.size);
 }
 
 /**

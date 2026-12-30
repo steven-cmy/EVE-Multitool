@@ -2,7 +2,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { defineComponent, type Ref } from 'vue';
-import { useFullView } from '../useFullView';
+import { useFullView } from '@/shared/hud/useFullView';
 
 let full: Ref<boolean>;
 let menuOpen = false;
