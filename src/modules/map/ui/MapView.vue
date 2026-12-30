@@ -1256,11 +1256,11 @@ const overlay = ref<HTMLElement>();
 let map: StarMap | undefined;
 const localBox = ref<HTMLElement>();
 
-/** 3D 用真实坐标（游戏里的 y 朝上），2D 用星图布局 */
+/** 3D 用真实坐标（游戏的星图里 +Y 朝下，和系内坐标相反），2D 用星图布局 */
 const pointOf = (system: MapSystem): MapPoint | undefined => {
   if (mode.value === '3d') {
     const [x, y, z] = system.position;
-    return { id: system.id, x, y, z: -z };
+    return { id: system.id, x, y: -y, z: -z };
   }
   return system.flat ? { id: system.id, x: system.flat[0], y: system.flat[1], z: 0 } : undefined;
 };
@@ -1551,7 +1551,7 @@ const drawLandmarks = () => {
       .filter(({ id }) => labelSettings.landmark || id === landmarkID.value)
       .map(({ id, name, position: [x, y, z], flat }) =>
         mode.value === '3d'
-          ? { id, text: name, x, y, z: -z }
+          ? { id, text: name, x, y: -y, z: -z }
           : { id, text: name, x: flat[0], y: flat[1], z: 0 },
       ),
   );

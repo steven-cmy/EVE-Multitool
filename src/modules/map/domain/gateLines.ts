@@ -12,7 +12,7 @@ export function farPoint(
   mode: MapMode,
 ): Vec3 | undefined {
   const k = METERS_PER_LIGHT_YEAR;
-  // 两套坐标的左右相反，X 取负号
+  // 两套坐标绕南北轴差半圈：X、Y 都取负号，和游戏里的星图一样
   if (mode === '2d') {
     const [a, b] = [here.flat, there.flat];
     if (!a || !b) return undefined;
@@ -20,7 +20,7 @@ export function farPoint(
     return [gate[0] - (b[0] - a[0]) * k, gate[1], gate[2] + (b[1] - a[1]) * k];
   }
   const [a, b] = [here.position, there.position];
-  return [-(b[0] - a[0]) * k, (b[1] - a[1]) * k, (b[2] - a[2]) * k];
+  return [-(b[0] - a[0]) * k, -(b[1] - a[1]) * k, (b[2] - a[2]) * k];
 }
 
 /** 星门转到正对目的地：模型的 +Z 指向 `far`，尽量保持正立。四元数，x、y、z、w */
