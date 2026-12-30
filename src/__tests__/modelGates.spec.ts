@@ -1,8 +1,8 @@
 // @vitest-environment node
-/** 控制器怎么改特效树、星门的启动和光束、进出跃迁时按时间重放 */
+/** 控制器怎么改特效树、星门的启动和光束、退出跃迁时灯的先后 */
 import { describe, expect, it } from 'vitest';
-import { effectsOf } from '../../scripts/model-preview/effects.mjs';
 import { beamCount, beamSpark } from '@/modules/items/ui/preview/effects';
+import { effectStates, liveOf } from './liveStates';
 
 const key = (time: number, value: number) => ({ time, value, interpolation: 1 });
 const light = {
@@ -12,10 +12,8 @@ const light = {
   brightness: 1,
   radius: 10,
 };
-const clip = (duration: number) => ({ duration, tracks: [] });
-const CLIPS = { 'normal>warp': clip(4), warp: clip(1), 'warp>normal': clip(8) };
-const statesOf = (tree: object, clips = {}) =>
-  effectsOf([{ tree }], {}, { colorSet: {} }, new Set(['primary']), clips);
+const statesOf = (tree: object) =>
+  effectStates([{ tree }], {}, { colorSet: {} }, new Set(['primary']));
 
 /** 一条曲线管一盏灯的亮度 */
 const dimmer = (name: string, id: number, more: object, ranges?: object[]) => ({
@@ -108,9 +106,9 @@ describe('藏着的智能灯组', () => {
         },
       ],
     };
-    const states = statesOf(tree, CLIPS);
+    const states = statesOf(tree);
     expect(states.still.lights).toEqual([]);
-    expect(states.warp!.lights).toMatchObject([{ position: [1, 2, 3], radius: 5 }]);
+    expect(states.warp.lights).toMatchObject([{ position: [1, 2, 3], radius: 5 }]);
   });
 });
 
@@ -232,9 +230,9 @@ describe('船体控制器播的曲线组', () => {
         { ...dimmer('Warp', 2, { keys: [key(0, 4)] }), playOnLoad: false },
       ],
     };
-    const states = statesOf(tree, CLIPS);
+    const states = statesOf(tree);
     expect(states.still.lights).toMatchObject([{ color: [3, 3, 3] }]);
-    expect(states.warp!.lights).toMatchObject([{ color: [4, 4, 4] }]);
+    expect(states.warp.lights).toMatchObject([{ color: [4, 4, 4] }]);
     const active = { ...dimmer('ActiveLoop', 2, { keys: [key(0, 6)] }), playOnLoad: false };
     const started = { ...tree, curveSets: [tree.curveSets[0], active] };
     expect(statesOf(started).still.lights).toMatchObject([{ color: [6, 6, 6] }]);
@@ -253,7 +251,7 @@ describe('柔和的光斑', () => {
   });
 });
 
-describe('进出跃迁按时间重放', () => {
+describe('进出跃迁', () => {
   const RANGES = [
     { name: 'Loop', startTime: 0, endTime: 1 },
     { name: 'Warp2Normal', startTime: 2, endTime: 8 },
@@ -298,28 +296,24 @@ describe('进出跃迁按时间重放', () => {
     ],
   };
 
-  it('前半段还没亮，最后一格和停着时一样', () => {
-    const { still, toNormal } = statesOf(source, CLIPS);
-    const { period, values } = toNormal!.lights[0]!.loops!.color!;
-    expect(period).toBe(8);
-    const level = (values as number[][]).map(([red]) => red);
-    // 开头接着跃迁中的亮度淡下去，之后一直是 0，曲线到 3 秒才开始亮
-    const at = (seconds: number) => level[Math.floor((seconds / 8) * level.length)]!;
-    expect(at(2.9)).toBeCloseTo(0, 1);
-    expect(at(4.5)).toBeGreaterThan(1.5);
-    expect(at(4.5)).toBeLessThan(3.5);
-    expect(values[values.length - 1]).toEqual(still.lights[0]!.color);
-  });
-
-  it('曲线比船体动画长时，最后一小段接到下一个状态', () => {
-    const { still, toNormal } = statesOf(source, { ...CLIPS, 'warp>normal': clip(4) });
-    const { values } = toNormal!.lights[0]!.loops!.color!;
-    expect(values[values.length - 1]).toEqual(still.lights[0]!.color);
-  });
-
-  it('没有控制器的树不变', () => {
-    const states = statesOf({ lights: [light] }, CLIPS);
-    expect(states.toWarp).toEqual(states.still);
-    expect(states.toNormal).toEqual(states.still);
+  it('退出跃迁的前半段还没亮，最后和停着时一样', () => {
+    const live = liveOf([{ tree: source }]);
+    const level = () => live.read().lights[0]!.color[0]!;
+    const walk = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 20); i++) live.step(0.05);
+    };
+    live.stage('WarpLoop');
+    live.fly({ warping: true });
+    live.step(0);
+    live.stage('Warp2Normal');
+    live.fly({ warping: false });
+    walk(2.5);
+    expect(level()).toBeCloseTo(0);
+    walk(2);
+    expect(level()).toBeGreaterThan(2.2);
+    expect(level()).toBeLessThan(2.8);
+    live.stage('NormalLoop');
+    walk(4);
+    expect([level(), level(), level()]).toEqual(statesOf(source).still.lights[0]!.color);
   });
 });

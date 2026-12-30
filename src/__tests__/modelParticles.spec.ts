@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { effectsOf } from '../../scripts/model-preview/effects.mjs';
 import { withWarp } from '../../scripts/model-preview/rig.mjs';
 import type { ParticleEmitter } from '@/modules/items/ui/preview/modelApi';
 import { particleColor, ParticleField, particleSize } from '@/modules/items/ui/preview/particles';
+import { effectStates } from './liveStates';
 
 const emitter = (more: Partial<ParticleEmitter> = {}): ParticleEmitter => ({
   position: [10, 0, 0],
@@ -86,7 +86,7 @@ describe('配方里的发射器', () => {
     ],
   };
   const read = (set: object) =>
-    effectsOf([{ tree: set }], {}, { colorSet: {} }, new Set(['primary'])).still.emitters;
+    effectStates([{ tree: set }], {}, { colorSet: {} }, new Set(['primary'])).still.emitters;
 
   it('位置跟着上级变换，不冒的和只有黑烟的去掉，没写的是 0', () => {
     const [only, ...rest] = read(source);

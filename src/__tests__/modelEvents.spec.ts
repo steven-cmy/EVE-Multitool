@@ -1,8 +1,8 @@
 // @vitest-environment node
 /** 星门和空间站的活动特效：认出有哪些，打开的接成一棵树 */
 import { describe, expect, it } from 'vitest';
-import { effectsOf } from '../../scripts/model-preview/effects.mjs';
 import { assembleEvent, chooseEvents } from '../../scripts/model-preview/events.mjs';
+import { effectStates } from './liveStates';
 
 const place = (name: string) => ({ path: `res:/gate/${name}.black` });
 const PLACES = [
@@ -58,7 +58,7 @@ const light = (color: number[], more = {}) => ({
   ...more,
 });
 const statesOf = (tree: object, variables = {}, event = true, hull = {}) =>
-  effectsOf([{ tree, event }], hull, { colorSet: {} }, new Set(['primary']), {}, variables);
+  effectStates([{ tree, event }], hull, { colorSet: {} }, new Set(['primary']), variables);
 const redsOf = ({ lights }: { lights: { color: number[] }[] }) =>
   lights.map(({ color }) => color[0]);
 /** 测试用的客户端：路径 → 特效树 */
@@ -270,12 +270,11 @@ describe('和星门的启动状态', () => {
   };
   const event = { lights: [light([7, 7, 7])] };
   const run = (variables: Record<string, number>) =>
-    effectsOf(
+    effectStates(
       [{ tree: gate }, { tree: event, event: true }],
       {},
       { colorSet: {} },
       new Set(['primary']),
-      {},
       variables,
     );
 
