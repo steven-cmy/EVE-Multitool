@@ -95,7 +95,7 @@ services:
       ICONS_CHECK_TIME: ${ICONS_CHECK_TIME:-}
     volumes:
       - ${SDE_DATA_PATH:?set SDE_DATA_PATH, the host folder for the generated SDE index}:/data
-    # 平时用几十 MB；打包系内地图的模型时，解码最大的两个要 2 GB 左右
+    # 平时用几十 MB；打包系内地图的模型时最多用到 2.5 GB
     mem_limit: 3g
     networks: [internal]
     logging: *logging

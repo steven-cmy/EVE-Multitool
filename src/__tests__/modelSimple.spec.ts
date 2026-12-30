@@ -19,7 +19,7 @@ const HULL = {
 };
 const FACTION = { areaTypes: { Primary: { material1: 'paint', material2: 'gone' } } };
 
-const build = (files: string[], size = 100) => {
+const build = (files: string[], size = 100, roomy = false) => {
   const read: string[] = [];
   const known = [
     ...files,
@@ -42,6 +42,7 @@ const build = (files: string[], size = 100) => {
       },
       decodeGeometry: (body) => ({ data: body, info: {} }),
     },
+    roomy,
   );
   return result.then((found) => ({ ...found, read }));
 };
@@ -74,8 +75,13 @@ describe('低精度模型', () => {
     await expect(build([])).rejects.toThrow('csg.gr2');
   });
 
-  it('太大的不用，也不下载', async () => {
-    expect(await build(['res:/gate/csg.gr2'], 40_000_000)).not.toHaveProperty('json');
+  it('太大的不用，也不下载；内存够的电脑放宽到 40 MB', async () => {
+    const file = ['res:/gate/csg.gr2'];
+    const big = await build(file, 36_400_000);
+    expect(big).not.toHaveProperty('json');
+    expect(big.read).not.toContain(file[0]);
+    expect(await build(file, 36_400_000, true)).toHaveProperty('json');
+    expect(await build(file, 41_000_000, true)).not.toHaveProperty('json');
   });
 
   it('按分区切三角形，跳过骨骼编号', () => {

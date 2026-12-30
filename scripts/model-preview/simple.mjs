@@ -10,8 +10,12 @@ import {
   variantPath,
 } from './recipe.mjs';
 
-/** 低精度的还超过这么多字节就不用了，由页面显示图标 */
+/**
+ * 低精度的还超过这么多字节就不用了，由页面显示图标。跨学科研究协会的两种空间站是 36 和 30 MB，
+ * 解码要 2 GB 内存，只在 `roomy` 的电脑上用
+ */
 const TOO_BIG = 20_000_000;
+const ROOMY_TOO_BIG = 40_000_000;
 
 const FACTORY = 'res:/dx9/model/spaceobjectfactory';
 
@@ -37,12 +41,17 @@ export const simpleAreas = (hull, faction, materials) =>
 
 /**
  * @param graphic SDE graphics 里的一行
+ * @param roomy 内存够不够解码最大的那几个
  * @param read 按路径读一个资源，没有时返回 undefined
  * @param has 有没有这个资源
  * @param bytes 资源多大
  * @returns 太大的是 undefined
  */
-export async function buildSimple(graphic, { read, has, bytes, decodeBlack, decodeGeometry }) {
+export async function buildSimple(
+  graphic,
+  { read, has, bytes, decodeBlack, decodeGeometry },
+  roomy = false,
+) {
   const need = async (name) => {
     const body = await read(name);
     if (!body) throw new Error(`not in the client resource list: ${name}`);
@@ -79,7 +88,7 @@ export async function buildSimple(graphic, { read, has, bytes, decodeBlack, deco
     area.textures = Object.fromEntries(found.filter(([, file]) => file));
   }
   const geometry = (await low(hull.geometryResFilePath)) ?? hull.geometryResFilePath;
-  if ((await bytes(geometry)) > TOO_BIG) return undefined;
+  if ((await bytes(geometry)) > (roomy ? ROOMY_TOO_BIG : TOO_BIG)) return undefined;
   const { data, info } = decodeGeometry(await need(geometry));
   return { json: { areas, geometry: info }, data };
 }

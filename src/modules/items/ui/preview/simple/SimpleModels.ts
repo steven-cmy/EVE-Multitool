@@ -141,6 +141,10 @@ interface Entry {
 const TEXTURE = 1024;
 /** 全挡住时直射光留两成：完全没有光时，没有灯的模型看不出形状 */
 const SHADOW = 0.2;
+/** 解码最大的模型要 2 GB 内存：手机、平板和内存小的电脑不试。只有 Chromium 说得出内存多大 */
+const roomy = (): boolean =>
+  !window.matchMedia?.('(pointer: coarse)').matches &&
+  ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) >= 8;
 /** 牌子的图留这么多张，再多就释放好一会儿没用过的 */
 const PICTURES = 48;
 /** 好一会儿是多少帧 */
@@ -729,7 +733,7 @@ export class SimpleModels {
   }
 
   private async low(graphicID: number, basket: Basket): Promise<Body> {
-    const { recipe, geometry } = await decode('simple', await graphicOf(graphicID));
+    const { recipe, geometry } = await decode('simple', await graphicOf(graphicID), roomy());
     const paths = recipe.areas.flatMap(({ textures }) => Object.values(textures) as string[]);
     const textures = await this.textures(paths, TEXTURE, basket);
     const shape = simpleGeometry(recipe.geometry, geometry, recipe.areas);

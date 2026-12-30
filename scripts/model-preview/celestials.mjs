@@ -53,15 +53,10 @@ export function createCelestials({ read, has, size }) {
       return ball;
     },
     /** 空间站、星门、小行星的低精度模型 */
-    async simple(graphic) {
+    async simple(graphic, roomy) {
       if (!graphic.sofHullName) throw new Error('no hull recipe');
-      const found = await buildSimple(graphic, {
-        read,
-        has,
-        bytes: (name) => size([name]),
-        decodeBlack,
-        decodeGeometry,
-      });
+      const tools = { read, has, bytes: (name) => size([name]), decodeBlack, decodeGeometry };
+      const found = await buildSimple(graphic, tools, roomy);
       if (!found) throw new Error('the model is too big');
       return found;
     },

@@ -41,8 +41,11 @@ export interface DecodeCalls {
   flare: (graphicFile?: string) => Promise<Flare | undefined>;
   /** 星系内地图上的天体：一张贴图和几种颜色 */
   ball: (graphicFile?: string, patternFile?: string) => Promise<Ball>;
-  /** 星系内地图上的空间站、星门、小行星 */
-  simple: (graphic: SdeGraphic) => Promise<{ recipe: SimpleRecipe; geometry: ArrayBuffer }>;
+  /** 星系内地图上的空间站、星门、小行星；`roomy` 是内存够解码最大的那几个 */
+  simple: (
+    graphic: SdeGraphic,
+    roomy: boolean,
+  ) => Promise<{ recipe: SimpleRecipe; geometry: ArrayBuffer }>;
 }
 
 export interface DecodeRequest {
