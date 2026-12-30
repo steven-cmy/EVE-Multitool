@@ -22,6 +22,8 @@ export interface Camera {
   pitch: number;
   /** 到目标点的距离（米） */
   distance: number;
+  /** 0 是普通的透视，1 是正交：高低不影响画面上的位置和大小；中间是过渡。不给时是 0 */
+  flat?: number;
 }
 
 export interface Viewport {
@@ -48,14 +50,30 @@ export const cameraAxes = ({ yaw, pitch }: Camera): { right: Vec3; up: Vec3; for
 export const compassTurn = ({ yaw }: Camera): number =>
   (Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 180) / Math.PI;
 
-/** 相机坐标：x 向右、y 向上、z 是深度 */
+/**
+ * 相机坐标：x 向右、y 向上、z 是投影用的深度。`flat` 越大，离焦点的远近影响越小，等于镜头退远、
+ * 视角收窄；焦点处的比例始终不变。前后次序要用 depthIn
+ */
 export const toCamera = (camera: Camera): ((point: Vec3) => Vec3) => {
   const { right, up, forward } = cameraAxes(camera);
+  const deep = 1 - (camera.flat ?? 0);
   return (point) => {
     const p = subtract(point, camera.target);
-    return [dot(p, right), dot(p, up), dot(p, forward) + camera.distance];
+    return [dot(p, right), dot(p, up), deep * dot(p, forward) + camera.distance];
   };
 };
+
+/** 一点真正离镜头多深，正交时也分得出谁在上面 */
+export const depthIn = (camera: Camera): ((point: Vec3) => number) => {
+  const { forward } = cameraAxes(camera);
+  return (point) => dot(subtract(point, camera.target), forward) + camera.distance;
+};
+
+/** 正交时三维镜头的视角收到多窄：再窄显卡的单精度就不够用，这时和真正的正交差不到 0.1 像素 */
+const NARROWEST = 2e-3;
+/** 画模型用的焦距：同一个镜头，退远了多少焦距就长多少 */
+export const lensOf = ({ flat = 0 }: Camera, view: Viewport): number =>
+  focalLength(view) / Math.max(1 - flat, NARROWEST);
 
 /** 相机坐标 → 画布像素；调用前要保证深度大于 0 */
 export const toScreen = (p: Vec3, view: Viewport): [number, number] => {

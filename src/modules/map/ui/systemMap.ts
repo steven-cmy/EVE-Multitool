@@ -11,10 +11,12 @@ import {
   cameraAxes,
   clipNear,
   compassTurn,
+  depthIn,
   distance,
   dot,
   focalLength,
   length,
+  lensOf,
   mayCross,
   orbitPath,
   scale,
@@ -87,7 +89,7 @@ export interface SystemMapEvents {
   onSlow?: () => void;
 }
 
-type Angle = Pick<Camera, 'yaw' | 'pitch'>;
+type Angle = Pick<Camera, 'yaw' | 'pitch' | 'flat'>;
 
 interface Drawn {
   body: SystemBody;
@@ -95,7 +97,10 @@ interface Drawn {
   y: number;
   /** 图标或球体的半径（像素） */
   size: number;
+  /** 换算大小用的深度：1 米对应 focal / depth 个像素 */
   depth: number;
+  /** 离镜头多深，决定谁盖住谁 */
+  order: number;
   /** 叠在这一处的全部实体，第一个是自己 */
   members: SystemBody[];
   /** 其中排在最后的几颗卫星不画图标 */
@@ -196,6 +201,7 @@ const UNKNOWN_STAR: Drawn = {
   y: 0,
   size: 0,
   depth: 1,
+  order: 1,
   members: [],
   folded: 0,
 };
@@ -204,8 +210,14 @@ export class SystemMap {
   private canvas = document.createElement('canvas');
   private context = this.canvas.getContext('2d')!;
   private icons = new Map<BodyKind, HTMLImageElement>();
-  private camera: Camera = { target: [0, 0, 0], yaw: 0, pitch: DEFAULT_PITCH, distance: 1e13 };
-  /** 2d：从正上方看，北朝上，不能旋转 */
+  private camera: Camera = {
+    target: [0, 0, 0],
+    yaw: 0,
+    pitch: DEFAULT_PITCH,
+    distance: 1e13,
+    flat: 0,
+  };
+  /** 2d：从正上方看，正交，北朝上，不能旋转 */
   private mode: MapMode = '3d';
   private view = { width: 1, height: 1 };
   private bodies: SystemBody[] = [];
@@ -495,7 +507,9 @@ export class SystemMap {
   }
 
   private get level(): Angle {
-    return { yaw: 0, pitch: this.mode === '2d' ? Math.PI / 2 : DEFAULT_PITCH };
+    return this.mode === '2d'
+      ? { yaw: 0, pitch: Math.PI / 2, flat: 1 }
+      : { yaw: 0, pitch: DEFAULT_PITCH, flat: 0 };
   }
 
   /** 换 2D、3D：焦点和远近不变 */
@@ -520,13 +534,13 @@ export class SystemMap {
 
   /** 从哪个方向看；星图回来时用同一个方向 */
   get angle(): Angle {
-    const { yaw, pitch } = this.flight?.to ?? this.camera;
-    return { yaw, pitch };
+    const { yaw, pitch, flat } = this.flight?.to ?? this.camera;
+    return { yaw, pitch, flat };
   }
 
   /** 开始进去。`angle`：星图 3D 现在的方向 */
   enter(angle: Angle = this.level) {
-    this.beginCross({ e: 0, angle: this.mode === '2d' ? this.level : angle });
+    this.beginCross({ e: 0, angle: this.mode === '2d' ? this.level : { ...angle, flat: 0 } });
   }
 
   /** 开始出去 */
@@ -571,8 +585,8 @@ export class SystemMap {
     this.lightFrom = performance.now();
     this.camera = this.crossCamera({ ...cross, e: 1 });
     this.canvas.style.opacity = '';
-    // 过渡中换了 2D
-    if (this.mode === '2d' && this.camera.pitch !== this.level.pitch) {
+    // 过渡中换了 2D、3D
+    if (this.camera.flat !== this.level.flat) {
       this.camera = { ...this.camera, ...this.level };
     }
     this.requestDraw();
@@ -734,6 +748,7 @@ export class SystemMap {
       target: add(from.target, scale(subtract(to.target, from.target), shift)),
       yaw: from.yaw + (to.yaw - from.yaw) * k,
       pitch: from.pitch + (to.pitch - from.pitch) * k,
+      flat: (from.flat ?? 0) + ((to.flat ?? 0) - (from.flat ?? 0)) * k,
       distance: zoom,
     };
     if (t >= 1) {
@@ -1072,14 +1087,24 @@ export class SystemMap {
     const focal = focalLength(this.view);
     const near = this.camera.distance * 1e-4;
 
+    const orderOf = depthIn(this.camera);
     const placed = new Map<number, Drawn>();
     for (const body of this.bodies) {
       const p = project(body.position);
-      // 镜头已经进到球里面的不画
-      if (p[2] < near || length(p) < (body.radius ?? 0)) continue;
+      const order = orderOf(body.position);
+      if (p[2] < near || this.within(body, p, order)) continue;
       const [x, y] = toScreen(p, this.view);
       const actual = ((body.model?.radius ?? body.radius ?? 0) * focal) / p[2];
-      placed.set(body.id, { body, x, y, size: actual, depth: p[2], members: [body], folded: 0 });
+      placed.set(body.id, {
+        body,
+        x,
+        y,
+        size: actual,
+        depth: p[2],
+        order,
+        members: [body],
+        folded: 0,
+      });
     }
     /** 拉远以后图标会互相盖住的卫星：收进行星里。行星没画出来时照常 */
     const folded = ({ id, kind, parentID }: SystemBody): boolean => {
@@ -1126,7 +1151,7 @@ export class SystemMap {
       lead.members = group.map(({ body }) => body);
       return lead;
     });
-    this.drawn.sort((a, b) => b.depth - a.depth);
+    this.drawn.sort((a, b) => b.order - a.order);
     this.models?.begin();
     this.alive = new Set(
       this.drawn
@@ -1146,6 +1171,18 @@ export class SystemMap {
     this.drawLabels();
     this.drawTag();
     this.events.onTurn?.(Math.round(compassTurn(this.camera)));
+  }
+
+  /** 镜头进到球里面了：不画，否则整个画面都是它。`p`、`order`：球心在镜头里的位置 */
+  private within({ radius = 0 }: SystemBody, p: Vec3, order: number): boolean {
+    if (!radius) return false;
+    const { distance: away, flat } = this.camera;
+    if (!flat) return length(p) < radius;
+    // 正交时没有离球心多远，看画面中间是不是在它里面
+    if (Math.hypot(p[0], p[1]) > radius) return false;
+    if (away < radius) return true;
+    // 对准了它底下的一个实体：揭开它
+    return this.locked && order < away - 1 && order < radius;
   }
 
   /** 过渡中星系画在一个越来越大的圆里；用完要 restore */
@@ -1587,7 +1624,7 @@ export class SystemMap {
     }
     const { right, up, forward } = cameraAxes(this.camera);
     const pose = { right, up, toward: scale(forward, -1) };
-    const view = { ...this.view, focal: focalLength(this.view) };
+    const view = { ...this.view, focal: lensOf(this.camera, this.view) };
     const alive = this.alive.has(body.id);
     const flat = this.mode === '2d';
     if (body.kind === 'gate' && alive && !flat && this.quality.boards && size >= BOARDS.from) {
@@ -1617,7 +1654,7 @@ export class SystemMap {
   }
 
   /** 恒星的光晕和光条。画在后面的实体会盖住它；被行星、卫星挡住中心时整个消失 */
-  private drawSunFlare({ body, x, y, size, depth }: Drawn, color: string) {
+  private drawSunFlare({ body, x, y, size, order }: Drawn, color: string) {
     const { width, height } = this.view;
     const level = flareLevel(size);
     if (!level) return;
@@ -1625,7 +1662,7 @@ export class SystemMap {
     const balls = this.drawn.filter(
       (item) =>
         (item.body.kind === 'planet' || item.body.kind === 'moon') &&
-        item.depth < depth &&
+        item.order < order &&
         item.size > BODY_FROM,
     );
     const share = openShare([x, y], balls) * Math.max(0, 1 - out / FLARE_EDGE);
@@ -1792,7 +1829,7 @@ export class SystemMap {
     });
     const c = this.context;
     c.font = canvasFont('11px');
-    for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.depth - b.depth)) {
+    for (const item of [...this.drawn].sort((a, b) => rank(a) - rank(b) || a.order - b.order)) {
       const active = rank(item) < 0;
       if (!this.labels && !active) continue;
       const more = item.members.length - 1;
