@@ -1,4 +1,5 @@
 import type { LiveInput } from './live.mjs';
+import type { ShowPlace } from './shows.mjs';
 import type { Chosen } from '../../src/modules/items/ui/preview/decoder';
 import type {
   EffectState,
@@ -42,6 +43,8 @@ export function createAssembler(tools: {
   build(model: ModelSource, chosen?: Chosen): Promise<{ json: object; data: Uint8Array }>;
   /** 实时运行的特效，不解码模型 */
   live(model: ModelSource, chosen?: Chosen): Promise<LiveInput & { gate: boolean }>;
+  /** 按按钮才放的特效，不带船体 */
+  show(places: ShowPlace[]): Promise<ModelRecipe['effects']>;
   turret(
     model: ModelSource,
     ship: ModelSource,

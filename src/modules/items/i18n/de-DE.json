@@ -156,6 +156,14 @@
       "doors": "Hangartore öffnen",
       "gate": "Sprungtor aktiv",
       "wreck": "Wrack",
+      "show": {
+        "cloud": "Kinder des Lichts",
+        "hide": "Kinder des Lichts ausblenden",
+        "fireworks": "Festfeuerwerk zünden",
+        "playing": "Feuerwerk läuft …",
+        "loading": "Effekt wird geladen …",
+        "failed": "Der Effekt konnte nicht geladen werden. Zum Wiederholen erneut drücken."
+      },
       "events": {
         "title": "Event-Effekte",
         "corruption": "Korruption",

@@ -18,6 +18,7 @@
       </template>
     </dl>
     <BodyPreviewBox v-if="previewOf" :name="body.name" :look="previewOf" />
+    <ShowButton v-if="show" :kind="show.kind" :state="show.state" @press="emit('press')" />
     <div>
       <n-button size="tiny" @click="emit('reference', isReference ? undefined : body.id)">{{
         $t(isReference ? 'map.local.clearReference' : 'map.local.setReference')
@@ -83,7 +84,7 @@ import { useI18n } from 'vue-i18n';
 import { pickLocale } from '@/core/sde/locale';
 import { getType } from '@/core/sde/queries';
 import { StationAgents } from '@/modules/agents';
-import { BodyPreviewBox } from '@/modules/items';
+import { BodyPreviewBox, ShowButton, type ShowKind, type ShowState } from '@/modules/items';
 import { PLANET_P0, planetKeyOfTypeID } from '@/modules/pi';
 import TypeIdTag from '@/shared/type/TypeIdTag.vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
@@ -102,10 +103,13 @@ const props = defineProps<{
   isReference: boolean;
   systemId: number;
   lang: string;
+  /** 按按钮放的特效，放到哪一步 */
+  show?: { kind: ShowKind; state?: ShowState };
 }>();
 const emit = defineEmits<{
   select: [id: number];
   reference: [id: number | undefined];
+  press: [];
 }>();
 const { t, locale } = useI18n();
 

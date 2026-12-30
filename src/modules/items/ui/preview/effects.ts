@@ -512,15 +512,15 @@ void main() {
 const EDGE = /* glsl */ `
 float edgeLevel() {
   float facing = abs(dot(normalize(vNormalDir), normalize(vToEye)));
-  return abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x);
+  return max(0.0, uFresnel.z
+    + abs(uFresnel.y) * pow(max(1e-4, uFresnel.y < 0.0 ? facing : 1.0 - facing), uFresnel.x));
 }`;
 
 /** 两三层贴图相乘，再乘遮罩、颜色和边缘的明暗 */
 const LAYERS_FRAGMENT = /* glsl */ `
 uniform sampler2D tLayers[4];
 uniform vec4 uTransform[4], uScroll[4];
-uniform vec3 uColor;
-uniform vec2 uFresnel;
+uniform vec3 uColor, uFresnel;
 uniform float uTime;
 uniform bool uOver, uSrgb, uHot;
 varying vec2 vUv;
@@ -570,7 +570,7 @@ const FLIPBOOK_FRAGMENT = /* glsl */ `
 uniform sampler2D tFrames, tRamp;
 uniform vec2 uGrid;
 uniform float uAt;
-uniform vec2 uFresnel;
+uniform vec3 uFresnel;
 varying vec2 vUv;
 varying vec3 vNormalDir, vToEye;
 ${EDGE}
@@ -597,6 +597,58 @@ void main() {
   level = pow(level, 2.2);
   #endif
   gl_FragColor = vec4(texture2D(tRamp, vec2(level, 0.5)).rgb * level * edgeLevel(), 1.0);
+  ${OUTPUT}
+}`;
+
+/** 没有贴图的光斑多亮。对着 typeID 16 星门的截图定的 */
+const SPOT_LEVEL = 0.25;
+/** 不受光的一张贴图，和圆形的光斑 */
+const FLAT_FRAGMENT = /* glsl */ `
+uniform sampler2D tMap;
+uniform vec4 uMove;
+uniform vec3 uColor, uOuter;
+uniform float uCover;
+uniform bool uRound, uSpot, uOver;
+varying vec2 vUv;
+void main() {
+  float r = 2.0 * length(vUv - 0.5);
+  if (uRound && r >= 1.0) discard;
+  if (uSpot) {
+    // 中间那点和一般的光斑同一种形状，外圈散得更开
+    vec3 light = uColor * (1.0 / (r * r + 0.012) - 1.0 / 1.012) + uOuter * (1.0 / (r + 0.05) - 1.0 / 1.05);
+    gl_FragColor = vec4(light * (1.0 - r * r) * ${SPOT_LEVEL.toFixed(2)}, 1.0);
+  } else {
+    vec4 ink = texture2D(tMap, uRound ? vec2(max(r, 0.004), 0.5) : vUv * uMove.zw + uMove.xy);
+    float cover = uOver ? ink.a * uCover : 1.0;
+    gl_FragColor = vec4(ink.rgb * uColor * (uOver ? cover : ink.a), cover);
+  }
+  ${OUTPUT}
+}`;
+
+/** 立体贴图裹着的壳，参数的用途和 materials.ts 的 `overlayMaterial` 一样 */
+const SHELL_VERTEX = PLACED_VERTEX.replace(
+  'void main() {',
+  'varying vec3 vAt;\nvoid main() {\n  vAt = position;',
+);
+const SHELL_FRAGMENT = /* glsl */ `
+uniform highp sampler3D tVolume;
+uniform sampler2D tMask;
+uniform vec4 uLayers[2], uMaskScroll;
+uniform vec3 uDrifts[2], uColor, uFresnel, uCenter;
+uniform float uCover;
+uniform bool uOver;
+uniform vec2 uMaskScale;
+uniform float uTime;
+varying vec3 vAt, vNormalDir, vToEye;
+${EDGE}
+vec4 volume(int n) {
+  return texture(tVolume, vAt * uLayers[n].x + uLayers[n].yzw + fract(uDrifts[n] * uTime));
+}
+void main() {
+  vec2 at = length(vAt - uCenter) * uMaskScale + fract(uMaskScroll.xy * uTime) + uMaskScroll.zw;
+  float ink = volume(0).r * volume(1).a;
+  float level = edgeLevel() * texture2D(tMask, at).r;
+  gl_FragColor = vec4(uColor * pow(ink, 2.2) * level, uOver ? clamp(uCover * ink * level, 0.0, 1.0) : 1.0);
   ${OUTPUT}
 }`;
 
@@ -718,10 +770,57 @@ class Panel {
       return;
     }
     const map = (path: string | null | undefined): Texture => texture(path ?? undefined) ?? white;
+    if (item.kind === 'flat' || item.kind === 'shell') {
+      const flat = item.kind === 'flat';
+      this.uniforms = {
+        uPlace: { value: new Matrix4() },
+        uTurn: { value: item.billboard ?? false },
+        uColor: { value: new Vector3() },
+        uCover: { value: 1 },
+        uOver: { value: item.blend === 'over' },
+        ...(item.kind === 'flat'
+          ? {
+              tMap: { value: map(item.maps[0]) },
+              uMove: { value: new Vector4() },
+              uOuter: { value: new Vector3() },
+              uRound: { value: item.round ?? false },
+              uSpot: { value: item.maps[0] === null },
+            }
+          : {
+              // 立体贴图没下载到就空着，不能用平面的白图顶替
+              tVolume: { value: texture(item.maps[0] ?? undefined) ?? null },
+              tMask: { value: map(item.maps[1]) },
+              uFresnel: { value: new Vector3() },
+              uLayers: { value: item.layers.map(four) },
+              uDrifts: { value: item.drifts.map((drift) => new Vector3(...drift)) },
+              uCenter: { value: new Vector3(...item.mask.center) },
+              uMaskScale: { value: new Vector2(...item.mask.scale) },
+              uMaskScroll: { value: four(item.mask.scroll) },
+              uTime: time,
+            }),
+      };
+      const solid = item.blend === 'solid';
+      this.mesh = new Mesh(
+        shape,
+        new ShaderMaterial({
+          uniforms: this.uniforms,
+          transparent: !solid,
+          depthWrite: solid,
+          side: DoubleSide,
+          ...(solid ? {} : item.blend === 'over' ? OVER : SCREEN),
+          vertexShader: flat ? PLACED_VERTEX : SHELL_VERTEX,
+          fragmentShader: flat ? FLAT_FRAGMENT : SHELL_FRAGMENT,
+        }),
+      );
+      this.mesh.frustumCulled = false;
+      this.mesh.renderOrder = solid ? 0 : item.blend === 'add' ? 5 : 4;
+      this.write(0);
+      return;
+    }
     this.uniforms = {
       uPlace: { value: new Matrix4() },
       uTurn: { value: item.billboard ?? false },
-      uFresnel: { value: new Vector2() },
+      uFresnel: { value: new Vector3() },
       ...(item.kind === 'layers'
         ? {
             tLayers: { value: item.maps.map(map) },
@@ -789,7 +888,21 @@ class Panel {
       (uniforms.uSource!.value as Vector2).fromArray(item.source);
       return;
     }
-    (uniforms.uFresnel!.value as Vector2).fromArray(item.fresnel);
+    if (item.kind === 'flat' || item.kind === 'shell') {
+      (uniforms.uColor!.value as Vector3).fromArray(item.color);
+      uniforms.uCover!.value = item.cover;
+      if (item.kind === 'flat') {
+        (uniforms.uMove!.value as Vector4).fromArray(item.transform);
+        (uniforms.uOuter!.value as Vector3).fromArray(item.outer ?? [0, 0, 0]);
+      } else {
+        (uniforms.uFresnel!.value as Vector3).fromArray(item.fresnel);
+        item.layers.forEach((v, i) => (uniforms.uLayers!.value as Vector4[])[i]!.fromArray(v));
+      }
+      return;
+    }
+    const [power, strength] = item.fresnel;
+    const floor = item.kind === 'layers' ? (item.floor ?? 0) : 0;
+    (uniforms.uFresnel!.value as Vector3).set(power, strength, floor);
     if (item.kind === 'layers') {
       (uniforms.uColor!.value as Vector3).fromArray(item.color);
       item.transforms.forEach((v, i) => (uniforms.uTransform!.value as Vector4[])[i]!.fromArray(v));
@@ -1177,7 +1290,9 @@ export class EffectGroup {
       state.traffic.length > 0 ||
       state.lights.some((light) => light.noise) ||
       state.meshes.some(
-        (item) => item.kind === 'layers' && item.scrolls.some(([x, y]) => x !== 0 || y !== 0),
+        (item) =>
+          item.kind === 'shell' ||
+          (item.kind === 'layers' && item.scrolls.some(([x, y]) => x !== 0 || y !== 0)),
       );
   }
 

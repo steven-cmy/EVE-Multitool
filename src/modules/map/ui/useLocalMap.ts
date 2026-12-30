@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { pickLocale } from '@/core/sde/locale';
 import { isHidden, marksOf, useAgents } from '@/modules/agents';
+import { SHOW_REACH, showOf, type ShowState } from '@/modules/items';
 import { planetKeyOfTypeID, type PlanetKey } from '@/modules/pi';
 import type { MapMode } from '@/shared/route/types';
 import { BodyCache } from '../domain/bodyCache';
@@ -114,6 +115,22 @@ export function useLocalMap(options: {
   const listed = computed(() =>
     (data.value?.bodies ?? []).filter((body) => !hidden.value.has(body.kind)),
   );
+
+  const still = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  /** 按钮放的特效：放到哪一步 */
+  const shows = shallowRef<ReadonlyMap<number, ShowState | undefined>>(new Map());
+  /** 选中的实体有哪种特效。烟花要会动才放得了 */
+  const show = computed(() => {
+    const kind = selectedBody.value && showOf(selectedBody.value);
+    if (!kind || (kind === 'fireworks' && (still || !mapQuality.value.items.motion))) {
+      return undefined;
+    }
+    return { kind, state: shows.value.get(selectedBody.value!.id) };
+  });
+  const press = () => {
+    const [body, now] = [selectedBody.value, show.value];
+    if (body && now) map?.press(body.id, now.kind, SHOW_REACH[now.kind], now.state !== 'on');
+  };
 
   const select = (id: number, focus = false) => {
     selected.value = id;
@@ -342,6 +359,7 @@ export function useLocalMap(options: {
         onLinkMenu: options.onLinkMenu,
         onBoards: () => void putBoards(),
         onLoading: (progress) => (models.value = progress),
+        onShow: (id, state) => (shows.value = new Map(shows.value).set(id, state)),
         onSlow: () => (mapQuality.value = slowQuality()),
       },
       colorOf,
@@ -407,6 +425,8 @@ export function useLocalMap(options: {
     closeStack,
     pickRow,
     select,
+    show,
+    press,
     recenter,
     prepare,
     openMenu,

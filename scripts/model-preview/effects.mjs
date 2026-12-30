@@ -11,6 +11,7 @@ import { evaluate, randomFor } from './expression.mjs';
 import { colorOf, colorNamed } from './recipe.mjs';
 import { dustOf } from './dust.mjs';
 import { glowsOf } from './glows.mjs';
+import { sheetReader } from './sheets.mjs';
 import { compose, direction, four, IDENTITY, mix, multiply, point, saturate } from './math.mjs';
 
 export { compose, evaluate, multiply };
@@ -133,8 +134,13 @@ export function curveValue(curve, time, faction) {
         angle(curve.expressionRoll),
       );
     }
-    case 'Tr2CurveColor':
-      return ['r', 'g', 'b', 'a'].map((part) => (curve[part] ? sampleCurve(curve[part], time) : 0));
+    case 'Tr2CurveColor': {
+      const [r, g, b] = ['r', 'g', 'b']
+        .map((part) => (curve[part] ? sampleCurve(curve[part], time) : 0))
+        // 有的曲线记的是线性值，写给参数之前要换算
+        .map((v) => (curve.srgbOutput ? Math.max(0, v) ** (1 / 2.2) : v));
+      return [r, g, b, curve.a?.keys?.length ? sampleCurve(curve.a, time) : 1];
+    }
     case 'Tr2CurveColorMixer': {
       const color = mix(
         curve.color1 ?? [0, 0, 0, 1],
@@ -921,6 +927,9 @@ export function collector(tree, faction, locators, state, event) {
           meshes.push({ ...at, kind: 'flipbook', ...flipbook(area.effect) });
         } else if (name === 'childhazespherical') {
           meshes.push({ ...at, geometry: null, kind: 'haze', ...hazeOf(area.effect) });
+        } else {
+          const sheet = sheetReader(parametersOf(area.effect), texturesIn(area.effect))[name];
+          if (sheet) meshes.push({ ...at, ...sheet() });
         }
       }
     }
@@ -1192,13 +1201,17 @@ export function colorScaled(item, power, old) {
 /** 只遮光的黑烟。地图上太小看不出，不画；预览里照画 */
 const sooty = (colors) => colors.every((v, i) => i % 4 === 3 || v < 0.02);
 const dark = (color) => color.every((v) => Math.abs(v) < 1e-4);
+/** 黑的也看得见：挡住后面的，或者只有外圈亮 */
+const blocks = (item) =>
+  item.kind === 'flat' &&
+  ((item.blend !== 'add' && item.cover > 0) || Boolean(item.outer && !dark(item.outer)));
 export const unseen = (item) =>
   (item.shown === false && !item.loops?.shown?.values.some(Boolean)) ||
   (!item.loops &&
-    ((item.color && dark(item.color)) ||
+    ((item.color && dark(item.color) && !blocks(item)) ||
       // 发射器的半径是 0 表示从一个点冒出来，不是看不见
       (item.radius === 0 && item.rate === undefined) ||
-      item.fresnel?.[1] === 0)) ||
+      (item.fresnel?.[1] === 0 && !item.floor && !item.fresnel[2]))) ||
   (item.rate === 0 && !item.loops?.rate) ||
   (item.size === 0 && !item.loops?.size) ||
   (item.colors && !item.loops?.colors && sooty(item.colors));

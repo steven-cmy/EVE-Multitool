@@ -2,6 +2,7 @@
 import { modelsReady } from '@/core/backend/models';
 import type { Localized } from '@/core/sde';
 import type { Live, LiveInput } from '../../../../../scripts/model-preview/live.mjs';
+import type { ShowPlace } from '../../../../../scripts/model-preview/shows.mjs';
 import { shrinkDds } from '../../../../../scripts/model-preview/balls.mjs';
 import { buildSkies, SKY_FOLDERS } from '../../../../../scripts/model-preview/skies.mjs';
 import { parseDds, type DdsImage } from './dds';
@@ -283,6 +284,8 @@ export type EffectMesh = EffectMeshBase &
         srgb?: boolean;
         color: Vec3;
         fresnel: [number, number];
+        /** 边缘的明暗再加多少，负数是压暗 */
+        floor?: number;
         /** 两层图案，遮罩，第三层图案 */
         maps: (string | null)[];
         /** 前两个数是偏移，后两个数是缩放 */
@@ -308,6 +311,36 @@ export type EffectMesh = EffectMeshBase &
         glow: Vec3;
         materials: SurfaceMaterial[];
         textures: TexturePaths;
+      }
+    | {
+        /** 不受光的一张贴图；没有贴图的是圆形光斑 */
+        kind: 'flat';
+        color: Vec3;
+        /** 光斑外圈的颜色 */
+        outer?: Vec3;
+        /** 横着的颜色条从中心读到边缘 */
+        round?: boolean;
+        /** 盖住后面多少 */
+        cover: number;
+        maps: (string | null)[];
+        transform: Vec4;
+      }
+    | {
+        /** 立体贴图裹着的壳：两次取样相乘，再乘边缘明暗和遮罩 */
+        kind: 'shell';
+        color: Vec3;
+        /** 盖住后面多少 */
+        cover: number;
+        /** 快慢、强弱、打底 */
+        fresnel: Vec3;
+        /** 第一个数是缩放，后三个是偏移 */
+        layers: Vec4[];
+        /** 每秒移动多少 */
+        drifts: Vec3[];
+        /** 按离 `center` 的远近取遮罩；`scroll` 前两个数是每秒移动多少，后两个是偏移 */
+        mask: { center: Vec3; scale: [number, number]; scroll: Vec4 };
+        /** 立体贴图，遮罩 */
+        maps: (string | null)[];
       }
     | {
         kind: 'flipbook';
@@ -450,6 +483,14 @@ export type DustLook = DustLookBase &
       }
   );
 
+/** 摆好了不动的一颗；转角是度 */
+export interface StillGrain {
+  at: Vec3;
+  size: number;
+  spin: number;
+  color: Vec4;
+}
+
 /** 一组老式粒子，在节点自己的坐标里运动 */
 export interface EffectDust extends EffectPart {
   matrix: number[];
@@ -471,6 +512,7 @@ export interface EffectDust extends EffectPart {
   /** 消失时、活着时另外冒出来的 */
   death?: DustSource | DustSpray;
   along?: DustSource | DustSpray;
+  still?: StillGrain[];
   looks: DustLook[];
 }
 
@@ -681,6 +723,16 @@ export interface ModelData {
   textures: Map<string, DdsImage>;
 }
 
+/** 按按钮才放的一段特效 */
+export interface ShowData {
+  live: Live;
+  shapes: Map<string, ArrayBuffer>;
+  /** 要用的贴图 */
+  paths: string[];
+  /** 放多少秒 */
+  lasts: number;
+}
+
 /** 装在船上的一种炮台 */
 export interface TurretData {
   recipe: Pick<ModelRecipe, 'geometry' | 'areas' | 'rig'> & {
@@ -820,6 +872,25 @@ export const meshKey = ({ geometry, mesh }: Pick<EffectMeshBase, 'geometry' | 'm
 const areaTextures = (areas: { textures: TexturePaths }[]): string[] =>
   areas.flatMap((part) => Object.values(part.textures));
 
+/** 特效要用的贴图 */
+const effectTextures = (effects: EffectState): string[] => [
+  ...effects.meshes.flatMap((item) =>
+    item.kind === 'surface'
+      ? (Object.values(item.textures) as string[])
+      : item.kind === 'haze'
+        ? []
+        : item.maps.filter((path) => path !== null),
+  ),
+  ...effects.beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
+  ...effects.dust.flatMap(({ looks }) =>
+    looks.flatMap(({ maps }) => maps.filter((path) => path !== null)),
+  ),
+  ...effects.traffic.flatMap(({ dot }) => (dot ? [dot] : [])),
+  ...(effects.emitters.length > 0 || effects.dust.some(({ death, along }) => death || along)
+    ? [PARTICLE_ATLAS]
+    : []),
+];
+
 /** 要用的贴图，同一张只取一次 */
 export const texturePaths = (recipe: ModelRecipe, effects: EffectState): string[] => [
   ...new Set([
@@ -834,21 +905,7 @@ export const texturePaths = (recipe: ModelRecipe, effects: EffectState): string[
     ...(recipe.hologram
       ? [recipe.hologram.noise, recipe.hologram.pulse, recipe.hologram.lines]
       : []),
-    ...effects.meshes.flatMap((item) =>
-      item.kind === 'surface'
-        ? (Object.values(item.textures) as string[])
-        : item.kind === 'haze'
-          ? []
-          : item.maps.filter((path) => path !== null),
-    ),
-    ...effects.beams.flatMap(({ maps }) => maps.filter((path) => path !== null)),
-    ...effects.dust.flatMap(({ looks }) =>
-      looks.flatMap(({ maps }) => maps.filter((path) => path !== null)),
-    ),
-    ...effects.traffic.flatMap(({ dot }) => (dot ? [dot] : [])),
-    ...(effects.emitters.length > 0 || effects.dust.some(({ death, along }) => death || along)
-      ? [PARTICLE_ATLAS]
-      : []),
+    ...effectTextures(effects),
     ...(recipe.backdrop?.logo ? [recipe.backdrop.logo.map] : []),
     ...(recipe.reflection ? [recipe.reflection.map] : []),
     ...(recipe.stage
@@ -945,6 +1002,16 @@ export const loadTurret = async (typeID: number, target: ModelTarget): Promise<T
   };
 };
 
+/** 特效用的面片 */
+const loadShapes = async ({ meshes, dust }: EffectState): Promise<Map<string, ArrayBuffer>> =>
+  new Map(
+    await Promise.all(
+      [...new Set([...meshes, ...dust].map(meshKey))]
+        .filter((key) => key)
+        .map(async (key): Promise<[string, ArrayBuffer]> => [key, await loadMesh(key)]),
+    ),
+  );
+
 export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Promise<ModelData> => {
   const model = await sourceOf(target.ship);
   const [{ recipe, geometry }, { createLive }] = await Promise.all([
@@ -960,12 +1027,28 @@ export const loadModel = async (target: ModelTarget, signal?: AbortSignal): Prom
     requiredTextures(recipe),
     signal,
   );
-  const shapes = new Map(
-    await Promise.all(
-      [...new Set([...effects.meshes, ...effects.dust].map(meshKey))]
-        .filter((key) => key)
-        .map(async (key): Promise<[string, ArrayBuffer]> => [key, await loadMesh(key)]),
-    ),
-  );
+  const shapes = await loadShapes(effects);
   return { recipe, live, geometry, textures, shapes, traffic: await loadTraffic(effects, signal) };
 };
+
+/** 按按钮才放的特效，见 shows.mjs；贴图按用的地方各自读成要的大小 */
+export const loadShow = async (places: ShowPlace[], signal?: AbortSignal): Promise<ShowData> => {
+  const [effects, { createLive }] = await Promise.all([
+    decode('show', places),
+    import('../../../../../scripts/model-preview/live.mjs'),
+  ]);
+  signal?.throwIfAborted();
+  const live = createLive(effects);
+  const all = live.read();
+  return {
+    live,
+    shapes: await loadShapes(all),
+    paths: [...new Set(effectTextures(all))],
+    lasts: Math.max(...places.map(({ lasts }) => lasts)),
+  };
+};
+
+export const loadShowTextures = (
+  { paths }: ShowData,
+  signal?: AbortSignal,
+): Promise<Map<string, DdsImage>> => loadTextures(paths, [], signal);

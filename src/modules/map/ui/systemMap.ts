@@ -34,6 +34,8 @@ import {
   loadSimpleModels,
   type ModelQuality,
   type SimpleModels,
+  type ShowKind,
+  type ShowState,
   type SimplePart,
 } from '@/modules/items';
 import { beltRocks } from '../domain/beltRocks';
@@ -108,6 +110,8 @@ export interface SystemMapEvents {
   onBoards?: () => void;
   /** 还只能画图标的模型：一共几个，好了几个；都好了是 undefined */
   onLoading?: (progress: ModelProgress | undefined) => void;
+  /** 按钮放的特效放到哪一步 */
+  onShow?: (id: number, state: ShowState | undefined) => void;
   /** 画得太慢，该换低一档的画质 */
   onSlow?: () => void;
 }
@@ -176,6 +180,8 @@ const MODEL_FROM = 20;
 const BELT_FROM = 40;
 /** 靠近时停在半径几倍的地方：窗口 700 像素高时，模型的半径约 220 像素 */
 const CLOSE = 5;
+/** 看按钮放的特效时，镜头离特效伸到的地方几倍远 */
+const REACH_AWAY = 2;
 /** 拉到最近是半径的几倍，再近会钻进模型里 */
 const CLOSEST = 1.2;
 /** 刚打开时的仰角：再高就越过了别的星系，背景里几乎没有 */
@@ -372,6 +378,8 @@ export class SystemMap {
   touched = false;
   /** 焦点锁在某个实体上：双指也朝它缩放，直到平移或回到整个星系 */
   private locked = false;
+  /** 模型还没准备好时按了特效按钮 */
+  private pressed?: { id: number; kind: ShowKind };
   private motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   private readonly zooming = new MapZoom({
     room: () => ({
@@ -491,6 +499,7 @@ export class SystemMap {
     this.arrived = !waiting;
     this.byID = new Map(bodies.map((body) => [body.id, body]));
     this.boardsAsked = -Infinity;
+    if (!waiting || !bodies.length) this.models?.keepShows((id) => this.byID.has(id));
     this.orbits.clear();
     this.shares.clear();
     this.gaps = moonGaps(bodies);
@@ -970,6 +979,26 @@ export class SystemMap {
       .map((other) => distance(other.position, body.position));
     const size = Math.max(...reach, (body.radius ?? 0) * 4, body.kind === 'gate' ? 1e9 : 2e7);
     this.flyTo({ ...this.camera, ...angle, target: body.position, distance: size * 3.6 });
+  }
+
+  /** 按了某个实体的特效按钮。离得太远看不见时移过去，`reach` 是特效伸到多远 */
+  press(id: number, kind: ShowKind, reach: number, on: boolean) {
+    const body = this.byID.get(id);
+    if (!body) return;
+    if (this.models) this.models.press(id, kind);
+    else {
+      // 模型还没准备好，好了再放
+      this.pressed = { id, kind };
+      this.events.onShow?.(id, 'loading');
+      this.loadModels();
+      // 早就试过，这台设备画不了
+      if (!this.opening) this.dropPressed();
+    }
+    const away = Math.max(reach * REACH_AWAY, (body.model?.radius ?? 0) * CLOSE);
+    const near = distance(this.camera.target, body.position) < reach;
+    if (!on || (near && this.camera.distance < away * 2)) return;
+    this.locked = true;
+    this.flyTo({ ...this.camera, target: body.position, distance: away });
   }
 
   /** 移动途中又有操作：直接到位，焦点才不会停在半路 */
@@ -1940,6 +1969,12 @@ export class SystemMap {
     c.globalAlpha = this.shown;
   }
 
+  /** 模型没准备成：等着放的特效也放不了 */
+  private dropPressed() {
+    if (this.pressed) this.events.onShow?.(this.pressed.id, 'failed');
+    this.pressed = undefined;
+  }
+
   private loadModels() {
     if (this.modelsAsked || this.paused) return;
     this.modelsAsked = true;
@@ -1948,11 +1983,17 @@ export class SystemMap {
     loadSimpleModels()
       .then((make) => {
         if (this.disposed || ticket !== this.asking || !make) return;
-        this.models = make(() => {
-          this.slow.restart();
-          this.rest();
-          this.requestDraw();
-        }, this.effective);
+        this.models = make(
+          () => {
+            this.slow.restart();
+            this.rest();
+            this.requestDraw();
+          },
+          this.effective,
+          (id, state) => this.events.onShow?.(id, state),
+        );
+        if (this.pressed) this.models.press(this.pressed.id, this.pressed.kind);
+        this.pressed = undefined;
         this.preload();
         this.requestDraw();
       })
@@ -1961,6 +2002,7 @@ export class SystemMap {
       .finally(() => {
         if (ticket !== this.asking) return;
         this.opening = false;
+        this.dropPressed();
         this.tell();
       });
   }

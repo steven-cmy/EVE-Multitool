@@ -3,7 +3,8 @@
  * 所以开发服务器和浏览器都能用。
  */
 import { backdropOf, previewSky, reflectionOf } from './backdrop.mjs';
-import { decodeBlack, decodeGeometry, matchVertices } from './decode.mjs';
+import { decodeBlack, decodeGeometry, decodeStill, matchVertices } from './decode.mjs';
+import { grainsOf, stillEmitters } from './dust.mjs';
 import {
   effectPlaces,
   effectsOf,
@@ -11,6 +12,7 @@ import {
   INTRO_FILE,
   introOf,
   lightProfile,
+  link,
   locatorsOf,
 } from './effects.mjs';
 import { assembleEvent, chooseEvents } from './events.mjs';
@@ -616,6 +618,28 @@ export function createAssembler({ read, has, onMissing, shapesKept = 6 }) {
 
     /** 只要实时运行的那一份，不解码模型；检查用 */
     live: async (model, options) => (await plan(model, options)).effects(),
+
+    /**
+     * 按按钮才放的特效，不带船体。
+     * @param places 见 `cloudShow` 和 `fireworksShow`；没写位置的用文件自己的
+     */
+    async show(places) {
+      const trees = await Promise.all(
+        places.map(async ({ path, lasts, translation }) => {
+          const { tree } = link(decodeBlack(await need(path)));
+          // 单独摆在太空里的特效，下级换了个名字
+          tree.objects ??= tree.effectChildren;
+          for (const emitter of stillEmitters(tree)) {
+            emitter.grains = grainsOf(
+              emitter,
+              decodeStill(await need(emitter.geometryResourcePath)),
+            );
+          }
+          return { path, lasts, tree, translation: translation ?? tree.translation };
+        }),
+      );
+      return { ...(await liveOf(trees, {}, {}, new Set(), {})), fresh: true, profiles: {} };
+    },
 
     /** 一份船体配方 */
     hull: async (name) => (await hullOf({ hull: name })).hull,

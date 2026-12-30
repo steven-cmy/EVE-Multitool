@@ -36,3 +36,10 @@ export function locatorsOf(hull: Source): Map<string, object[]>;
 export const INTRO_FILE: string;
 export function introOf(rig: Source): ModelIntro | undefined;
 export function lightProfile(dds: Buffer): number[];
+
+/** 一条曲线这一刻的值：一个数，或者颜色的四个数；不认识的是 undefined */
+export function curveValue(
+  curve: object,
+  time: number,
+  faction: object,
+): number | number[] | undefined;

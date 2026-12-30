@@ -43,6 +43,7 @@ const calls: DecodeCalls = {
   parts: (model) => assembler.defaultParts(model),
   model: async (model, chosen) => whole(await assembler.build(model, chosen)),
   turret: async (model, ship, chosen) => plain(await assembler.turret(model, ship, chosen)),
+  show: (places) => assembler.show(places),
   mesh: async (path, index) => copy(decodeEffectMesh(await need(path), index)),
   spots: async (path, index) => copy(decodeSpots(await need(path), index)),
   body: celestials.body,

@@ -84,6 +84,33 @@ export function sourceOf(emitter) {
   };
 }
 
+/** 不发射、照模型里的顶点摆好的那种 */
+export function stillEmitters(tree) {
+  const found = new Set();
+  const seen = new Set();
+  const visit = (node) => {
+    if (node === null || typeof node !== 'object' || seen.has(node)) return;
+    seen.add(node);
+    if (node._type === 'Tr2StaticEmitter' && node.geometryResourcePath) found.add(node);
+    for (const child of Object.values(node)) visit(child);
+  };
+  visit(tree);
+  return [...found];
+}
+
+/** @param points 见 `decodeStill`：配方里第几号的量写在第几组贴图坐标里 */
+export function grainsOf({ particleSystem }, points) {
+  const at = (name) =>
+    (particleSystem?.elements ?? []).find(({ customName }) => customName === name)?.usageIndex ?? 0;
+  const [size, spin, color] = ['size', 'rotation', 'color'].map(at);
+  return points.map(({ position, extra }) => ({
+    at: position,
+    size: extra[size]?.[0] ?? 1,
+    spin: extra[spin]?.[0] ?? 0,
+    color: four(extra[color], [1, 1, 1, 1]),
+  }));
+}
+
 const vector = (value, fallback) => (Array.isArray(value) ? value.slice(0, 3) : fallback);
 const FORCES = {
   drag: ({ drag = 0.1 }) => ({ kind: 'drag', by: drag }),
@@ -135,8 +162,36 @@ const valuesOf = (effect) =>
 const named = (list, key) => Object.fromEntries((list ?? []).map((one) => [one.name, one[key]]));
 
 /** 一两层贴图的方片，和按时间放的序列帧 */
-const SPRITES = ['1layerdynv2', '2layerdynmaskv2', '2layermask'];
+const SPRITES = ['1layerdynv2', '2layerdynmaskv2', '2layermask', '2layermodulatev2'];
 const FILMS = ['motionvector', 'motionvectorramp'];
+
+/**
+ * 一团图案乘一层纹路，颜色写在每一颗上。只加亮：贴图的透明通道是满的，当成盖住后面会露出方块。
+ * 推断，只有光明之子的云用它。
+ */
+function modulated(common, value, maps) {
+  const level = value('modulate', [1, 1, 1, 1])[0];
+  const pair = (name, fallback) => value(name, fallback).slice(0, 2);
+  return {
+    ...common,
+    kind: 'sprite',
+    maps: [maps.TexMapLayer1 ?? null, maps.TexMapLayer2 ?? null, null],
+    grid: 1,
+    sharp: 1,
+    colors: [1, 2, 3].map(() => [level, level, level, 0]),
+    middle: 0.5,
+    tint: value('SpriteColor', [1, 1, 1, 1]),
+    ready: true,
+    scales: [
+      pair('Layer2TexCoordModifier', [1, 1, 0, 0]),
+      pair('Layer1TexCoordModifier', [1, 1, 0, 0]),
+    ],
+    speeds: [
+      [0, 0],
+      [0, 0],
+    ],
+  };
+}
 
 function lookOf(area, blend) {
   const { effect } = area;
@@ -190,6 +245,7 @@ function lookOf(area, blend) {
     };
   }
   const factors = value('SpriteFactors', [0, 0, 0, 1]);
+  if (shader === '2layermodulatev2') return modulated(common, value, maps);
   const mask = shader !== '1layerdynv2';
   const pair = (name, fallback) => value(name, fallback).slice(0, 2);
   const bright = value('Brightness', [1, 0, 0, 0])[0];
@@ -230,7 +286,8 @@ const PLAIN_SHEET = /\/unit_?plane\.gr2$/i;
  */
 export function dustOf(node, matrix, burst) {
   const { mesh } = node;
-  const system = mesh?.instanceGeometryResource;
+  // 自己不画、只往外喷烟和火花的没有模型，例如烟花升空的头
+  const system = mesh?.instanceGeometryResource ?? node.particleSystems?.[0];
   const emitters = (node.particleEmitters ?? []).map(sourceOf).filter(Boolean);
   if (system?._type !== 'Tr2ParticleSystem' && emitters.length === 0) return undefined;
   const looks = [
@@ -248,6 +305,7 @@ export function dustOf(node, matrix, burst) {
         }
       : sourceOf(emitter);
   };
+  const still = (node.particleEmitters ?? []).flatMap(({ grains }) => grains ?? []);
   const geometry = mesh?.geometryResPath;
   const drawn = looks.filter(Boolean);
   const death = shed(system?.emitParticleOnDeathEmitter);
@@ -279,6 +337,7 @@ export function dustOf(node, matrix, burst) {
     emitters,
     death,
     along,
+    ...(still.length > 0 && { still }),
     looks: drawn,
   };
 }

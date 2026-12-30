@@ -27,6 +27,7 @@ import type {
   DustSource,
   DustSpray,
   EffectDust,
+  StillGrain,
   Vec3,
   Vec4,
 } from './modelApi';
@@ -58,6 +59,8 @@ export interface Grain {
   /** 身上冒出来的攒着的不足一颗的部分 */
   owed: number;
   depth: number;
+  /** 自己的颜色 */
+  color?: Vec4;
 }
 
 // ---- 受力 ----
@@ -204,6 +207,24 @@ export function grainFrom(
   };
 }
 
+/** 摆好了不动的一颗 */
+const stillGrain = ({ at, size, spin, color }: StillGrain): Grain => ({
+  at: [...at],
+  velocity: [0, 0, 0],
+  age: 0,
+  life: 1,
+  mass: 1,
+  size: [size, size],
+  spin: spin * RADIANS,
+  turn: 0,
+  tile: 0,
+  shift: [0, 0, 0, 0],
+  seed: 0,
+  owed: 0,
+  depth: 0,
+  color,
+});
+
 /** 一处发射：攒着的不足一颗的部分，和一共发了几颗 */
 class Spout {
   private owed = 0;
@@ -264,6 +285,9 @@ export class DustField {
     });
     dust.forEach((group, n) => {
       if (group.shown === false) return;
+      if (group.still && this.grains[n]!.length === 0) {
+        this.grains[n]!.push(...group.still.map(stillGrain));
+      }
       group.emitters.forEach((source, i) => this.emit(dust, `${n}:${i}`, source, dt));
     });
     dust.forEach((group, n) => this.move(dust, group, n, dt, quiet));
@@ -571,6 +595,7 @@ class Cloud {
       if (colors) {
         const tint = tintAt(colors, look.middle ?? 0.5, grain.age);
         if (look.kind === 'sprite') look.tint.forEach((v, k) => (tint[k]! *= v));
+        grain.color?.forEach((v, k) => (tint[k]! *= v));
         attributes.tint.setXYZW(i, ...tint);
       }
       attributes.shift.setXYZW(i, ...grain.shift);
