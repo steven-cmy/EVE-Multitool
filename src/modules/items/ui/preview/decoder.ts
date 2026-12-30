@@ -7,7 +7,14 @@ import type { Flare } from '../../../../../scripts/model-preview/flares.mjs';
 import { type FileReport, report } from './downloads';
 import type { BodyRecipe } from './body/bodyApi';
 import type { SimpleRecipe } from './simple/SimpleModels';
-import type { EventId, ModelRecipe, ModelSource, TurretData } from './modelApi';
+import type {
+  CloudVolume,
+  EffectCloud,
+  EventId,
+  ModelRecipe,
+  ModelSource,
+  TurretData,
+} from './modelApi';
 
 export interface Chosen {
   look?: ModelSource['look'];
@@ -38,6 +45,8 @@ export interface DecodeCalls {
   mesh: (path: string, index: number) => Promise<ArrayBuffer>;
   /** 沿路线走的光点 */
   spots: (path: string, index: number) => Promise<ArrayBuffer>;
+  /** 体积云的浓度和温度 */
+  cloud: (volumes: EffectCloud['volumes']) => Promise<CloudVolume>;
   /** 恒星、行星、卫星的配方；文件名都是 SDE graphics 里的 */
   body: (graphicFile?: string, heightFiles?: (string | undefined)[]) => Promise<BodyRecipe>;
   /** 恒星的镜头光晕 */

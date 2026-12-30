@@ -49,6 +49,7 @@ const PLAIN = {
   beams: [],
   dust: [],
   traffic: [],
+  clouds: [],
 };
 
 /** 一份数据里提到的贴图和模型 */

@@ -6,6 +6,7 @@
  * 粒子只收在显卡上算的那种（多数舰船的烟）和星门的光束，较早的那种其余的不做；沿路线走的光点另外一份清单。位置都是船体没变形时的，`bone` 是跟着哪根骨骼动。
  * 曲线、灯光、变换的算法对照 CCP 公开的 carbonengine/trinity（MIT）。
  */
+import { cloudOf } from './cloud.mjs';
 import { ownBone } from './bones.mjs';
 import { evaluate, randomFor } from './expression.mjs';
 import { colorOf, colorNamed } from './recipe.mjs';
@@ -838,6 +839,7 @@ const emptyLists = () => ({
   beams: [],
   dust: [],
   traffic: [],
+  clouds: [],
 });
 const LISTS = Object.keys(emptyLists());
 
@@ -981,6 +983,10 @@ export function collector(tree, faction, locators, state, event) {
           out.emitters.push({ ...own, ...emitterOf(source, at.matrix) });
         }
       }
+    }
+    if (node._type === 'EveChildCloud2') {
+      const cloud = cloudOf(node, at.matrix);
+      if (cloud) out.clouds.push({ ...own, ...cloud });
     }
     for (const light of node.lights ?? []) {
       out.lights.push({ ...own, ...lightOf(light, at.matrix, faction) });

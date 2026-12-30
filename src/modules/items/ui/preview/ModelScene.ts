@@ -85,6 +85,7 @@ import { clings, HullMist } from './mist';
 import { Particles } from './particles';
 import type { Rig, RigPose } from './rig';
 import { skyMesh, skyTexture } from './sky';
+import { Cloud } from './cloud';
 import { Throttle, type Thrust } from './throttle';
 import { angleBetween, type Angles, Glide, Spin } from './spin';
 import { isNotch } from '@/shared/orbit/zoom';
@@ -243,6 +244,7 @@ export class ModelScene {
   private dust!: Dust;
   /** 正在放的烟花 */
   private fireworks?: { show: Show; from: number; dark: boolean; done: () => void };
+  private cloud?: Cloud;
   private bloom?: Bloom;
   /** 画得慢不慢；不用量的时候没有 */
   private slow?: SlowWatch;
@@ -340,7 +342,7 @@ export class ModelScene {
     this.controls.screenSpacePanning = true;
     this.controls.enableDamping = false;
     this.controls.minDistance = this.bounds.radius * 0.35;
-    this.controls.maxDistance = this.bounds.radius * 8;
+    this.controls.maxDistance = Math.max(this.bounds.radius * 8, (this.cloud?.length ?? 0) * 1.5);
     this.controls.addEventListener('start', () => (this.turn = undefined));
     this.controls.addEventListener('change', () => {
       // 平移离开了点选的位置（滚轮和旋转不会移动视点）
@@ -371,7 +373,7 @@ export class ModelScene {
     });
     this.lights.uniforms.uReach!.value = this.bounds.radius * LIGHT_REACH;
     this.camera.near = this.bounds.radius / 100;
-    this.camera.far = Math.max(this.bounds.radius * 12, data.recipe.stage?.size ?? 0);
+    this.camera.far = Math.max(this.controls.maxDistance * 1.5, data.recipe.stage?.size ?? 0);
 
     this.setQuality(settings.quality ?? PRESETS.high);
     if (settings.onSlow) this.slow = new SlowWatch();
@@ -400,6 +402,7 @@ export class ModelScene {
     this.effects.streams.visible = particles;
     this.dust.group.visible = particles;
     if (this.particles) this.particles.mesh.visible = particles;
+    if (this.cloud) this.cloud.behind.visible = this.cloud.over.visible = extras;
     if (extras) this.bloom ??= new Bloom();
     else {
       this.bloom?.dispose();
@@ -643,6 +646,17 @@ export class ModelScene {
     this.scene.add(this.dust.group);
     shines(this.effects.group, this.dust.group);
     if (this.particles) shines(this.particles.mesh);
+    const [vapor] = data.live.read().clouds;
+    if (vapor && data.cloud) {
+      this.cloud = new Cloud(
+        vapor,
+        data.cloud,
+        lookup(vapor.ramp)!,
+        this.bounds.center,
+        (material) => solid(hull, material),
+      );
+      this.scene.add(this.cloud.behind, this.cloud.over);
+    }
     // 挡住后面的光；透明的分区不挡
     const [solidArea, clear] = [
       new MeshBasicMaterial({ colorWrite: false }),
@@ -832,6 +846,11 @@ export class ModelScene {
   }
 
   /** 有没有停靠时会变的 */
+  /** 有体积云，但这次没有下载 */
+  get lacksCloud(): boolean {
+    return !this.cloud && this.data.live.read().clouds.length > 0;
+  }
+
   get docks(): boolean {
     return (
       this.data.live.docks || (this.engines !== undefined && !this.data.recipe.engines?.alwaysOn)
@@ -1362,6 +1381,7 @@ export class ModelScene {
 
   private paint(): void {
     const { renderer, scene, camera, bloom, host } = this;
+    if (this.cloud?.behind.visible) this.cloud.update(renderer, camera);
     renderer.autoClear = true;
     renderer.render(scene, camera);
     renderer.autoClear = false;

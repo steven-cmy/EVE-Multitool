@@ -43,7 +43,7 @@ import {
 } from '../preview/modelApi';
 import type { Flight, ModelScene, SceneView, ScenePart } from '../preview/ModelScene';
 import { PARTS, switchEvent, usePreviewOptions } from '../preview/options';
-import { NAMES, previewQuality, qualityOf, WITHOUT } from '../preview/previewQuality';
+import { NAMES, previewQuality, qualityOf, wantsCloud, WITHOUT } from '../preview/previewQuality';
 import ShowButton from '../preview/ShowButton.vue';
 import type { ShowState } from '../preview/simple/MapShows';
 import { TurnCounter } from '../preview/spin';
@@ -335,7 +335,7 @@ const load = async (keep = false) => {
     };
     batch.begin(modelSize(target));
     const [data, { ModelScene, UnsupportedError }, sky] = await Promise.all([
-      loadModel(target, current.signal, previewQuality.value.items.textures),
+      loadModel(target, current.signal, previewQuality.value.items.textures, wantsCloud()),
       import('../preview/ModelScene'),
       chosenSky(),
     ]);
@@ -433,7 +433,8 @@ const wear = (id: number) => {
 };
 watch(previewQuality, ({ items, chosen }, { items: old }) => {
   // 自动降档时不重新下载贴图，那时已经画得慢了；下次打开才用小的
-  if (chosen && items.textures !== old.textures) void load(Boolean(scene.value));
+  const more = items.textures !== old.textures || (wantsCloud() && scene.value?.lacksCloud);
+  if (chosen && more) void load(Boolean(scene.value));
   else scene.value?.setQuality(items);
 });
 watch(

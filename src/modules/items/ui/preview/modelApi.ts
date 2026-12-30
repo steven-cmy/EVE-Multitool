@@ -538,6 +538,34 @@ export interface EffectTraffic extends EffectPart {
   least: number;
 }
 
+/** 受损星门周围的体积云，见 scripts/model-preview/cloud.mjs。云自己的坐标从 -0.5 到 0.5 */
+export interface EffectCloud extends EffectPart {
+  matrix: number[];
+  /** 浓度和温度 */
+  volumes: [string, string];
+  /** 温度换成颜色 */
+  ramp: string;
+  density: number;
+  /** 小于 0 的往回散射得多 */
+  phase: number;
+  steps: number;
+  /** 温度先加第一个数、乘第二个数，再取第三个数的次方 */
+  heat: Vec3;
+  albedo: Vec3;
+  lamps: { position: Vec3; radius: number; inner: number; color: Vec3 }[];
+}
+
+/** 解好的立体数据 */
+export interface CloudVolume {
+  size: Vec3;
+  /** 每格两个数：浓度、温度 */
+  cells: Uint8Array;
+  shadeSize: Vec3;
+  /** 从正上方到这里穿过了多厚的云 */
+  shade: Uint8Array;
+  thickest: number;
+}
+
 /** 烟和火花共用的贴图，横着排 8 张 */
 export const PARTICLE_ATLAS = 'res:/fisfx/gpuparticles/systematlas.dds';
 
@@ -549,6 +577,7 @@ export interface EffectState {
   beams: EffectBeam[];
   dust: EffectDust[];
   traffic: EffectTraffic[];
+  clouds: EffectCloud[];
 }
 
 /** 刚打开时的灯光，每秒 `rate` 格：亮度，和离最后停下的角度 `last` 还差多少（弧度） */
@@ -721,6 +750,8 @@ export interface ModelData {
   /** 特效用的面片，键见 `meshKey` */
   shapes: Map<string, ArrayBuffer>;
   traffic: TrafficData;
+  /** 体积云；没有的、没下载的是空的 */
+  cloud?: CloudVolume;
   textures: Map<string, DdsImage>;
 }
 
@@ -1030,11 +1061,19 @@ const loadShapes = async ({ meshes, dust }: EffectState): Promise<Map<string, Ar
     ),
   );
 
-/** @param size 船体、涂装和贴花用多大的贴图 */
+/** 只有受损星门有。旧后端不转发 `.vta`，那时和下载失败一样不画云 */
+const loadCloud = async ({ clouds: [cloud] }: EffectState): Promise<CloudVolume | undefined> =>
+  cloud && decode('cloud', cloud.volumes).catch(() => undefined);
+
+/**
+ * @param size 船体、涂装和贴花用多大的贴图
+ * @param clouds 要不要下载体积云
+ */
 export const loadModel = async (
   target: ModelTarget,
   signal?: AbortSignal,
   size: ModelQuality['textures'] = 'large',
+  clouds = false,
 ): Promise<ModelData> => {
   const model = await sourceOf(target.ship);
   const [{ recipe, geometry }, { createLive }] = await Promise.all([
@@ -1052,7 +1091,9 @@ export const loadModel = async (
     textureLimit(recipe, size),
   );
   const shapes = await loadShapes(effects);
-  return { recipe, live, geometry, textures, shapes, traffic: await loadTraffic(effects, signal) };
+  const traffic = await loadTraffic(effects, signal);
+  const cloud = clouds ? await loadCloud(effects) : undefined;
+  return { recipe, live, geometry, textures, shapes, traffic, cloud };
 };
 
 /** 按按钮才放的特效，见 shows.mjs；贴图按用的地方各自读成要的大小 */

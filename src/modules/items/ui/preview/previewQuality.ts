@@ -18,6 +18,12 @@ export const qualityOf = (): Pick<SceneSettings, 'quality' | 'onSlow'> => ({
     : undefined,
 });
 
+/** 体积云要多下载近 4 MB，画起来也重；手机上自己选了才要 */
+export const wantsCloud = (): boolean => {
+  const { items, chosen } = previewQuality.value;
+  return items.extras && (chosen || !window.matchMedia?.('(pointer: coarse)').matches);
+};
+
 /** 预览里没有的两项：动作由飞行和姿势的面板管，信息牌只在地图上有 */
 export const WITHOUT: readonly (keyof ModelQuality)[] = ['motion', 'boards'];
 /** 和地图说法不同的几项，写的是文案的名字 */

@@ -73,7 +73,7 @@ export default defineConfigWithVueTs(
     files: ['scripts/**/*.mjs'],
     languageOptions: {
       globals: Object.fromEntries(
-        ['AbortSignal', 'Buffer', 'TextDecoder', 'TextEncoder', 'URL', 'clearTimeout', 'console', 'fetch', 'process', 'setTimeout', 'structuredClone'].map(
+        ['AbortSignal', 'Blob', 'Buffer', 'DecompressionStream', 'Response', 'TextDecoder', 'TextEncoder', 'URL', 'clearTimeout', 'console', 'fetch', 'process', 'setTimeout', 'structuredClone'].map(
           (name) => [name, 'readonly'],
         ),
       ),

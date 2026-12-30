@@ -413,6 +413,6 @@
     "slow": "El dibujo iba lento en este dispositivo, así que la calidad pasó a {preset}. Si eliges un nivel, no volverá a cambiar sola.",
     "sharpness": "Nitidez",
     "allParticles": "Partículas y haces",
-    "bloom": "Resplandor"
+    "bloom": "Resplandor y nubes volumétricas"
   }
 }
