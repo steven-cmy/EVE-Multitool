@@ -542,6 +542,8 @@ const INFESTED_EMBER = '6.0';
 const INFESTED_WALL_EMBER = '4.0';
 const INFESTED_DECK = '1.0';
 const INFESTED_LAMP = '2.0';
+/** 其余涂装的破洞里只有灯，颜色是涂装的；照游戏截图调的 */
+const HOLE_LAMP = '1.0';
 
 /** 残骸船壳上的破洞：从洞口看进去是一间屋子，屋里的样子在一张立方体贴图里 */
 export function holeMaterial(
@@ -565,7 +567,7 @@ export function holeMaterial(
     ...material.defines,
     HOLE: '',
     ...(deck && { DECK: '' }),
-    ...(INFESTED.test(decal.name) && { INFESTED: '' }),
+    ...(INFESTED.test(decal.name) ? { INFESTED: '' } : decal.lamp && { LAMP: '' }),
   };
   patch(
     material,
@@ -577,6 +579,7 @@ export function holeMaterial(
       tAlpha: map('transparency'),
       ...(deck && { tDeck: { value: deck } }),
       uGlow: { value: vec(decal.glow ?? [0, 0, 0]) },
+      uLamp: { value: vec(decal.lamp ?? [0, 0, 0]) },
     },
     {
       vertexHead: `${BOX_VERTEX.head}varying vec3 vFromEye;\n`,
@@ -593,7 +596,7 @@ uniform sampler2D tHole, tAlpha;
 uniform samplerCube tDeck;
 #endif
 uniform mat4 uToBox;
-uniform vec3 uGlow;
+uniform vec3 uGlow, uLamp;
 varying vec3 vFromEye;
 ${BOX_FRAGMENT}`,
       surface: /* glsl */ `
@@ -606,6 +609,10 @@ float cut = smoothstep(0.35, 0.65, hole.a) * scorch.a;
 vec3 ember = pow(hole.rgb, vec3(2.2)) * uGlow * scorch.a;
 #ifdef INFESTED
 ember *= ${INFESTED_EMBER};
+#endif
+#ifdef LAMP
+// 余烬只在洞口边上；洞形贴图全白的没有
+ember *= 1.0 - hole.a;
 #endif
 float cover = max(max(scorch.a, cut), min(1.0, max(ember.r, max(ember.g, ember.b))));
 if (cover < 0.004) discard;
@@ -620,6 +627,9 @@ vec4 deck = textureCube(tDeck, from + d * reach);
 vec3 inside = pow(deck.rgb, vec3(2.2)) * ${HOLE_LEVEL};
 #ifdef INFESTED
 inside += (pow(deck.rgb, vec3(2.2)) * ${INFESTED_DECK} + deck.a * ${INFESTED_LAMP}) * uGlow;
+#endif
+#ifdef LAMP
+inside = deck.a * uLamp * ${HOLE_LAMP} * (1.0 + ${HOLE_FADE} * reach);
 #endif
 inside /= 1.0 + ${HOLE_FADE} * reach;
 #else

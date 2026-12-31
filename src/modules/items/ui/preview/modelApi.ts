@@ -158,6 +158,8 @@ export interface HullDecal extends Placement {
   indices: number[];
   /** 击杀标记、发光贴花和破洞边缘余烬的颜色 */
   glow?: Vec3;
+  /** 涂装的破洞里，灯的颜色 */
+  lamp?: Vec3;
 }
 
 export interface HullBanner extends Placement {

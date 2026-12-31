@@ -216,6 +216,27 @@ describe('残骸的断面', () => {
     expect(recipe.geometry).toBe('res:/a/b.gr2');
   });
 
+  it('只有涂装自己带的破洞有灯，颜色按涂装的颜色表取', () => {
+    const hole = { usage: 2, indexBuffers: [{ indexBuffer: [0, 1, 2] }] };
+    const { decals } = buildRecipe(
+      {
+        geometryResFilePath: 'res:/a.gr2',
+        decalSets: [
+          { items: [hole] },
+          { visibilityGroup: 'minmatar_rust', items: [hole, { ...hole, glowColorType: 7 }] },
+        ],
+      },
+      {
+        ...faction,
+        visibilityGroupSet: { visibilityGroups: [{ str: 'primary' }, { str: 'minmatar_rust' }] },
+        colorSet: { Primary: [0.7, 0.3, 0.2, 1], Red: [1.6, 0.2, 0, 1] },
+      },
+      {},
+      { sky: '', generic },
+    );
+    expect(decals.map(({ lamp }) => lamp)).toEqual([undefined, [0.7, 0.3, 0.2], [1.6, 0.2, 0]]);
+  });
+
   it('岩石也有重复铺开的细节', () => {
     const parameters = [
       { name: 'Detail1Data', value: [8, 1, 0] },
@@ -489,11 +510,12 @@ describe('材质', () => {
   });
 
   it('没有立方体贴图的破洞也有自己的着色器；自由无人机涂装的按名字认', () => {
-    const made = (name: string) =>
+    const made = (name: string, lamp?: [number, number, number]) =>
       holeMaterial(
         {
           kind: 'hole',
           name,
+          lamp,
           position: [0, 0, 0],
           rotation: [0, 0, 0, 1],
           scaling: [1, 1, 1],
@@ -509,5 +531,8 @@ describe('材质', () => {
     expect(made('Infested_Hole_04')).toHaveProperty('INFESTED');
     expect(made('Damage_01')).toHaveProperty('HOLE');
     expect(made('Damage_01')).not.toHaveProperty('INFESTED');
+    expect(made('Damage_01')).not.toHaveProperty('LAMP');
+    expect(made('Rust_Damage_01', [1, 0, 0])).toHaveProperty('LAMP');
+    expect(made('Infested_Damage_01', [1, 0, 0])).not.toHaveProperty('LAMP');
   });
 });

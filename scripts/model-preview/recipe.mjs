@@ -490,7 +490,10 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
   const shown = (sets) =>
     (sets ?? []).filter((set) => groups.has(set.visibilityGroup ?? 'primary'));
   const decals = shown(hull.decalSets)
-    .flatMap((set) => set.items ?? [])
+    // 涂装自己带的破洞：洞里的灯用涂装的颜色。残骸的破洞在 primary 组里，没有
+    .flatMap(({ items, visibilityGroup = 'primary' }) =>
+      (items ?? []).map((item) => ({ ...item, painted: visibilityGroup !== 'primary' })),
+    )
     .filter((decal) => DECAL_KIND[decal.usage ?? 0])
     .map((decal) => {
       const kind = DECAL_KIND[decal.usage ?? 0];
@@ -508,7 +511,10 @@ export function buildRecipe(hull, faction, materials, { race, sky, generic, look
         indices: decalIndices(decal),
         ...(decal.part !== undefined && { part: decal.part }),
         ...(kind === 'killmark' && { glow: colorOf(faction, decal.glowColorType) }),
-        ...(kind === 'hole' && { glow: rgb(parameterOf(decal, 'DecalGlowColor')) }),
+        ...(kind === 'hole' && {
+          glow: rgb(parameterOf(decal, 'DecalGlowColor')),
+          ...(decal.painted && { lamp: colorOf(faction, decal.glowColorType) }),
+        }),
         ...(kind === 'glow' && {
           glow: rgb(
             parameterOf(decal, 'DecalGlowColor') ?? colorOf(faction, decal.glowColorType),
