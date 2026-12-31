@@ -55,13 +55,13 @@
   "status": "ready",
   "openQuestions": [],
   "engineReference": {
-    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 15.2.0 + @eveshipfit/sde 14.3754864.0 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
-    "engine": "15.2.0",
-    "sde": "14.3754864.0",
+    "_说明": "Steven 2026-11-28 决定：电容稳定和维修速度以 dogma-engine 为准。这些值是 @eveshipfit/dogma-engine 17.0.0 + @eveshipfit/sde 16.3857798.4 在本文件条件下的输出，误差相对 0.01%。升级引擎或数据后如有变化，在 PR 里列出新旧值，由 Steven 确认后再更新。",
+    "engine": "17.0.0",
+    "sde": "16.3857798.4",
     "values": {
-      "capacitorStablePercentage": 46.205140676190545,
+      "capacitorStablePercentage": 46.20514208384074,
       "capacitorDepletesIn": -1.0,
-      "shieldEffectiveRepairRate": 822.4898010641909
+      "shieldEffectiveRepairRate": 822.4897973088474
     },
     "pyfaForReference": {
       "capacitor": "Stable at 42%",

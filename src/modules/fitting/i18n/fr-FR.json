@@ -94,6 +94,9 @@
         "ship_item": "Module de vaisseau, impossible sur une structure",
         "max_group": "Trop de modules de ce groupe",
         "max_type": "Trop d’exemplaires de ce module",
+        "active_while_cloaked": "Ne peut pas être actif en camouflage",
+        "cannot_cloak": "Camouflage impossible",
+        "activation_blocked": "Impossible à activer",
         "not_a_hull": "Ce n’est pas une coque",
         "not_a_mode": "Ce n’est pas un mode de vaisseau",
         "not_a_skill": "Ce n’est pas une compétence"

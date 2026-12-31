@@ -94,6 +94,9 @@
         "ship_item": "艦船用でストラクチャには装備できません",
         "max_group": "同グループの装備が多すぎます",
         "max_type": "この装備が多すぎます",
+        "active_while_cloaked": "クローク中は起動できません",
+        "cannot_cloak": "クローク不可",
+        "activation_blocked": "起動できません",
         "not_a_hull": "艦船の船体ではありません",
         "not_a_mode": "艦船モードではありません",
         "not_a_skill": "スキルではありません"

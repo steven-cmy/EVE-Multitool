@@ -94,6 +94,9 @@
         "ship_item": "함선 전용 모듈은 구조물에 장착할 수 없음",
         "max_group": "같은 그룹의 모듈이 너무 많음",
         "max_type": "이 모듈이 너무 많음",
+        "active_while_cloaked": "클로킹 중에는 활성화할 수 없음",
+        "cannot_cloak": "클로킹 불가",
+        "activation_blocked": "활성화할 수 없음",
         "not_a_hull": "함선 선체가 아닙니다",
         "not_a_mode": "함선 모드가 아닙니다",
         "not_a_skill": "스킬이 아닙니다"

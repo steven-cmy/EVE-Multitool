@@ -164,9 +164,9 @@ describe('PyFa 对拍', () => {
         const expected = entry.expected[index] ?? null;
         const value = actual(stats, field);
         if (!same(expected, value)) {
-          // 重写 known.json 时重新归类；平时沿用登记的类别
+          // 已登记的沿用原类别，只有新出现的才重新归类
           const category =
-            (process.env.PYFA_UPDATE ? undefined : known[entry.id]?.[field]) ??
+            known[entry.id]?.[field] ??
             categorize(entry, source, field, Number(expected ?? 0), Number(value));
           (found[entry.id] ??= {})[field] = category;
           details.push(
@@ -179,7 +179,36 @@ describe('PyFa 对拍', () => {
     }
 
     if (process.env.PYFA_UPDATE) {
-      writeFileSync(knownPath, `${JSON.stringify(found, null, 1)}\n`);
+      // 重写 PyFa 用例的登记；graph: 开头的伤害图登记原样保留，已有条目沿用原顺序和原类别
+      const written: Known = {};
+      for (const [id, fields] of Object.entries(known)) {
+        if (id.startsWith('graph:')) {
+          written[id] = fields;
+          continue;
+        }
+        const changed = found[id];
+        if (!changed) {
+          continue;
+        }
+        const ordered: Record<string, string> = {};
+        for (const field of Object.keys(fields)) {
+          if (changed[field] !== undefined) {
+            ordered[field] = changed[field]!;
+          }
+        }
+        for (const [field, category] of Object.entries(changed)) {
+          if (!(field in ordered)) {
+            ordered[field] = category;
+          }
+        }
+        written[id] = ordered;
+      }
+      for (const [id, fields] of Object.entries(found)) {
+        if (!written[id]) {
+          written[id] = fields;
+        }
+      }
+      writeFileSync(knownPath, `${JSON.stringify(written, null, 1)}\n`);
       return;
     }
 
@@ -187,11 +216,14 @@ describe('PyFa 对拍', () => {
       const [id, rest] = line.split(' ', 2);
       return !known[id!]?.[rest!.replace(/:$/, '')];
     });
-    const fixed = Object.entries(known).flatMap(([id, fields]) =>
-      Object.keys(fields)
-        .filter((field) => !found[id]?.[field])
-        .map((field) => `${id} ${field} [${fields[field]}]`),
-    );
+    const fixed = Object.entries(known)
+      // 伤害图的登记由 damageGraph.spec.ts 自己检查
+      .filter(([id]) => !id.startsWith('graph:'))
+      .flatMap(([id, fields]) =>
+        Object.keys(fields)
+          .filter((field) => !found[id]?.[field])
+          .map((field) => `${id} ${field} [${fields[field]}]`),
+      );
     expect(unexpected, '新出现的不一致').toEqual([]);
     expect(fixed, '已经一致了，请从 known.json 删除').toEqual([]);
     // 单独跑约 3 秒，全量并行时会慢很多

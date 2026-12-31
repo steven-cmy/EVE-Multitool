@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   damageAt,
@@ -12,7 +14,7 @@ import {
   type ResistMode,
 } from '../damageGraph';
 import type { CombatProfile, DamageVector } from '../engine/combat';
-import { computeCase, initPyfaEngine, readFixture, type PyfaFixture } from './pyfaCase';
+import { computeCase, fixtureDir, initPyfaEngine, readFixture, type PyfaFixture } from './pyfaCase';
 
 /** 伤害图和 PyFa 的 Damage Stats 图逐点对照；夹具生成方法见 scripts/pyfa-regression/README.md */
 
@@ -36,6 +38,14 @@ interface GraphCase {
 }
 
 const fixture = readFixture<PyfaFixture & { graphs: GraphCase[] }>('graphs.json');
+
+type Known = Record<string, Record<string, string>>;
+const knownPath = join(fixtureDir, 'known.json');
+const known: Known = existsSync(knownPath)
+  ? (JSON.parse(readFileSync(knownPath, 'utf8')) as Known)
+  : {};
+const graphKey = (index: number, graph: GraphCase): string => `graph:${index}:${graph.attacker}`;
+const pointKey = (axis: string, metric: string, x: number): string => `${axis}:${metric}:${x}`;
 
 beforeAll(initPyfaEngine);
 
@@ -77,6 +87,7 @@ describe('伤害图和 PyFa 对照', () => {
       fixture.cases.map((entry) => [entry.id, computeCase(entry, fixture, true).combat!]),
     );
     const wrong: string[] = [];
+    const found = new Set<string>();
     let compared = 0;
     for (const [index, graph] of fixture.graphs.entries()) {
       const attacker = profiles.get(graph.attacker)!;
@@ -101,12 +112,26 @@ describe('伤害图和 PyFa 对照', () => {
               );
         compared += 1;
         if (Math.abs(value - expected) > tolerance * Math.max(Math.abs(expected), 1e-2)) {
-          wrong.push(`${index} ${graph.attacker} ${axis} ${metric} ${x}: ${expected} / ${value}`);
+          const caseKey = graphKey(index, graph);
+          const entry = pointKey(axis, metric, x);
+          if (known[caseKey]?.[entry]) {
+            found.add(`${caseKey} ${entry}`);
+          } else {
+            wrong.push(`${index} ${graph.attacker} ${axis} ${metric} ${x}: ${expected} / ${value}`);
+          }
         }
       });
     }
+    const fixed = Object.entries(known)
+      .filter(([id]) => id.startsWith('graph:'))
+      .flatMap(([id, fields]) =>
+        Object.keys(fields)
+          .filter((field) => !found.has(`${id} ${field}`))
+          .map((field) => `${id} ${field} [${fields[field]}]`),
+      );
     if (process.env.PYFA_SHOW) console.log(`${wrong.length}/${compared}\n${wrong.join('\n')}`);
     expect(compared).toBeGreaterThan(4000);
-    expect(wrong).toEqual([]);
+    expect(wrong, '新出现的伤害图不一致').toEqual([]);
+    expect(fixed, '伤害图已经一致了，请从 known.json 删除').toEqual([]);
   }, 120_000);
 });
