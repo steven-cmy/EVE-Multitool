@@ -13,7 +13,7 @@ import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import { useCharacterStore } from '@/modules/character';
 import { useProfileStore } from '@/modules/industry/store/ProfileStore';
 import { useTokenStore } from '@/core/sso/TokenStore';
-import { ALPHA_TAX, SCC_SURCHARGE } from '@/modules/industry/domain/constants';
+import { ALPHA_TAX, exordiumTaxOf, sccSurchargeOf } from '@/modules/industry/domain/constants';
 import {
   SCIENCE_STRUCTURE_TYPE_IDS,
   STRUCTURE_SCIENCE_BONUS,
@@ -146,7 +146,8 @@ export function useBlueprintSetup() {
     costIndex: costIndexOf(activity),
     costBonus: structureBonus.value.cost * rigFactorsOf(activity).cost,
     facilityTax: setup.taxPercent / 100,
-    sccSurcharge: SCC_SURCHARGE,
+    sccSurcharge: sccSurchargeOf(activity),
+    exordiumTax: exordiumTaxOf(activity, systemRow.value?.[3]),
     alphaTax: ALPHA_TAX,
     alpha: setup.alpha,
   });

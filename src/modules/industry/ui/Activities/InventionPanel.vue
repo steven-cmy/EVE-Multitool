@@ -150,7 +150,10 @@ const blueprintMap = ref<Map<number, SdeBlueprint>>(new Map());
 onMounted(async () => {
   blueprintMap.value = await loadBlueprintMap().catch(() => new Map());
 });
-const t2Product = computed(() => (product.value ? blueprintMap.value.get(product.value.typeID)?.activities.manufacturing?.products?.[0] : undefined));
+const outputBlueprint = computed(() => (product.value ? blueprintMap.value.get(product.value.typeID) : undefined));
+/** 发明任务费按要发明出的产物算，不是 T1 的 */
+const productEiv = computed(() => estimatedItemValue(outputBlueprint.value?.activities.manufacturing?.materials ?? [], 1, api.adjustedPrices.value));
+const t2Product = computed(() => outputBlueprint.value?.activities.manufacturing?.products?.[0]);
 
 // ---- 解码器 ----
 const decryptors = ref<Decryptor[]>([]);
@@ -225,7 +228,7 @@ const baseInput = computed(() => ({
   baseProbability: product.value?.probability ?? 0,
   baseRuns: product.value?.quantity ?? 1,
   skills: skills.value,
-  eiv: t1Eiv.value,
+  eiv: productEiv.value,
   datacoreCost: datacoreCost.value,
   bpc: bpc.value,
   sdeSeconds: invention.value?.time ?? 0,
@@ -515,7 +518,7 @@ const stageOutcomeIndex = computed(() => (product.value ? products.value.findInd
               </tbody>
             </table>
           </div>
-          <p v-if="t1Materials.length === 0 || (api.adjustedPrices.value.size > 0 && t1Eiv === 0)" class="bp-note bp-warn">{{ $t('invention.noEiv') }}</p>
+          <p v-if="t1Materials.length === 0 || (api.adjustedPrices.value.size > 0 && (t1Eiv === 0 || (blueprintMap.size > 0 && productEiv === 0)))" class="bp-note bp-warn">{{ $t('invention.noEiv') }}</p>
           <p class="bp-note">{{ $t('invention.consumed') }}</p>
 
           <div v-if="t2Product" class="bp-stats">

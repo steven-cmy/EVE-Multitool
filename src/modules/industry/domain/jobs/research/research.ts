@@ -5,15 +5,12 @@
  * - 每级 ME −1% 材料（最多 10 级），每级 TE −2% 制造时间（最多 10 级 = TE 20）；
  * - 到达第 n 级的累计基础时间 = 表值[n] × 蓝图 rank 秒，表值见 RESEARCH_LEVEL_SECONDS（rank 1）；
  *   从 a 级研究到 b 级的任务 = (累计[b] − 累计[a]) × rank，再乘技能 / 建筑 / 改装件系数；
- * - 任务费 = 流程价值 × 成本指数 × 建筑加成，流程价值 = (累计[b] − 累计[a]) × rank × 0.02105 × Σ(材料数量 × 调整价)。
- *   注意：Wiki 写明“基础时间以秒计”，但直接按秒代入，Armageddon（rank 60）ME 0→10 要付约 3 万亿 ISK，量级明显不对；
- *   这里把时间换成小时（秒 ÷ 3600）再乘 0.02105（同一例子约 8.4 亿 ISK）。这个单位解读只是让量级不离谱的推测，
- *   没有游戏截图核对，所以研究任务费整体登记为“估算”，界面上也标“估算”，等一张研究任务的游戏截图
- *   （见 __tests__/fixtures/blueprint-wiki 的 openQuestions）。
+ * - 任务费 = 流程价值 × 成本指数 × 建筑加成，流程价值 = (累计[b] − 累计[a]) × 0.02 / 105 × Σ(材料数量 × 调整价)。
+ *   这里的累计秒数是 rank 1 的，不乘蓝图 rank：0→1 级的流程价值正好是 EIV 的 2%，和拷贝一份 1 流程相同。
  * SDE 的 research_material / research_time 的 time 正好是 105 × rank（Armageddon 6300 = 105 × 60），
  * 所以 rank = time / 105，不用另外查。
  *
- * 核对状态见 formulaSources.ts：时间表与任务费公式由 Wiki 文档夹具核对，没有游戏截图，改装件 / 建筑 / 任务费税的叠加为估算。
+ * 核对状态见 formulaSources.ts：时间表与任务费公式来自 Wiki，没有游戏截图，改装件 / 建筑 / 任务费税的叠加为估算。
  */
 import { materialQuantity, type BaseMaterial } from '../../manufacturing';
 import {
@@ -36,10 +33,8 @@ export const MAX_RESEARCH_LEVEL = 10;
 /** ME 每级 −1% 材料；TE 每级 −2% 时间 */
 export const ME_PERCENT_PER_LEVEL = 1;
 export const TE_PERCENT_PER_LEVEL = 2;
-/** 研究任务费系数（Wiki：流程价值 = 基础时间 × 0.02105 × Σ材料调整价） */
-export const RESEARCH_VALUE_FACTOR = 0.02105;
-/** 把基础秒数换成小时再乘系数（见文件头说明，估算） */
-export const RESEARCH_VALUE_SECONDS_PER_UNIT = 3600;
+/** 研究任务费系数：rank 1 每一秒对应 EIV 的 0.02 / 105 */
+export const RESEARCH_VALUE_PER_SECOND = 0.02 / 105;
 /** SDE 里研究活动的 time = 第 1 级耗时 = 105 × rank */
 export const SDE_LEVEL_ONE_SECONDS = RESEARCH_LEVEL_SECONDS[1]!;
 
@@ -88,6 +83,7 @@ export interface ResearchCostParams {
   sccSurcharge: number;
   alphaTax: number;
   alpha: boolean;
+  exordiumTax?: number;
 }
 
 export interface ResearchInput {
@@ -123,12 +119,9 @@ export interface ResearchResult {
   baseSeconds: number;
 }
 
-/** 一个研究任务的费用基数 */
-export const researchBaseValue = (rank: number, from: number, to: number, eiv: number): number =>
-  (Math.max(0, cumulativeBaseSeconds(rank, to) - cumulativeBaseSeconds(rank, from)) /
-    RESEARCH_VALUE_SECONDS_PER_UNIT) *
-  RESEARCH_VALUE_FACTOR *
-  eiv;
+/** 一个研究任务的费用基数；和蓝图 rank 无关 */
+export const researchBaseValue = (from: number, to: number, eiv: number): number =>
+  Math.max(0, cumulativeBaseSeconds(1, to) - cumulativeBaseSeconds(1, from)) * RESEARCH_VALUE_PER_SECOND * eiv;
 
 const costOf = (baseValue: number, p: ResearchCostParams) =>
   scienceJobCost({ baseValue, ...p } satisfies ScienceCostInput);
@@ -143,7 +136,7 @@ export function computeResearch(kind: ResearchKind, input: ResearchInput): Resea
   for (let level = from + 1; level <= to; level++) {
     const base = cumulativeBaseSeconds(rank, level) - cumulativeBaseSeconds(rank, level - 1);
     const seconds = Math.round(base * input.timeFactor);
-    const fee = costOf(researchBaseValue(rank, level - 1, level, input.eiv), input.cost).total;
+    const fee = costOf(researchBaseValue(level - 1, level, input.eiv), input.cost).total;
     cumulativeSeconds += seconds;
     cumulativeFee += fee;
     rows.push({
@@ -160,7 +153,7 @@ export function computeResearch(kind: ResearchKind, input: ResearchInput): Resea
     rows,
     totalSeconds: Math.round(baseSeconds * input.timeFactor),
     totalFee: cumulativeFee,
-    feeBreakdown: costOf(researchBaseValue(rank, from, to, input.eiv), input.cost),
+    feeBreakdown: costOf(researchBaseValue(from, to, input.eiv), input.cost),
     baseSeconds,
   };
 }

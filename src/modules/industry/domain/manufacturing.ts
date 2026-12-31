@@ -10,6 +10,7 @@
  *     最后与“每流程至少 1 个 = 流程数”取较大者。取整按整个任务做一次，不是每流程一次：
  *     3 流程的一个任务可以比 3 个单流程任务少用材料（Wiki Manufacturing 页 “Beware of rounding”）。
  *  2. 时间：基础时间 × 流程数 × TE × 建筑 × 改装件 × 技能连乘，四舍五入到秒。
+ *     技能包括工业学、高级工业学，以及蓝图要求的技能里每级 −1% 的那些（SDE 属性 1982，见 requiredSkillTimeFactor）。
  *     夹具 02 / 03 的 26095.68 → 26096、30700.8 → 30701 用 round 与 ceil 都对得上，无法区分，标「估算」。
  *  3. 任务费：EIV（ME0 基础材料 × 流程数 × adjusted_price，不受 ME 影响）× 各费率，不取整
  *     （夹具只验到 0.1%，游戏对 ISK 小数的处理未核对）。
@@ -17,6 +18,8 @@
  *
  * 各公式的核对状态（已核对 / 估算）登记在 formulaSources.ts。
  */
+
+import { REQUIRED_SKILL_TIME_PERCENT } from './constants';
 
 export interface BaseMaterial {
   typeID: number;
@@ -32,6 +35,8 @@ export interface ManufacturingSkillLevels {
   industryPerLevel: number;
   /** Advanced Industry 每级加成百分比（SDE 属性 1961，通常 -3） */
   advancedIndustryPerLevel: number;
+  /** 蓝图要求的技能合计的时间系数（requiredSkillTimeFactor），缺省 1 */
+  requiredFactor?: number;
 }
 
 export interface RigEffect {
@@ -75,6 +80,8 @@ export interface ManufacturingInput {
   /** Alpha 克隆税，通常 0.0025 */
   alphaTax: number;
   alpha: boolean;
+  /** Exordium 工业税率（exordiumTaxOf），缺省 0 */
+  exordiumTax?: number;
   /** 星系制造成本指数（ESI /industry/systems） */
   costIndex: number;
   /** ME0 基础材料 → adjusted_price（用于 EIV） */
@@ -89,6 +96,7 @@ export interface JobCostBreakdown {
   facilityTax: number;
   sccSurcharge: number;
   alphaTax: number;
+  exordiumTax: number;
   total: number;
 }
 
@@ -128,7 +136,18 @@ export function materialQuantity(
   return Math.max(runs, total);
 }
 
-/** 任务时间（秒）：基础时间 × 流程 × TE × 建筑 × 改装件 × 两个技能的每级加成 */
+/** 蓝图要求的技能带来的时间系数：每个 1 + 每级% × 等级 / 100，相乘（T2 舰船三个相关技能全 V 是 0.95³） */
+export const requiredSkillTimeFactor = (
+  skills: readonly { typeID: number }[] | undefined,
+  level: (skillID: number) => number,
+): number =>
+  (skills ?? []).reduce(
+    (factor, { typeID }) =>
+      factor * (1 + ((REQUIRED_SKILL_TIME_PERCENT[typeID] ?? 0) * clampLevel(level(typeID))) / 100),
+    1,
+  );
+
+/** 任务时间（秒）：基础时间 × 流程 × TE × 建筑 × 改装件 × 各技能的每级加成 */
 export function jobTimeSeconds(input: ManufacturingInput): number {
   const teFactor = 1 - Math.min(20, Math.max(0, input.te)) / 100;
   const rigFactor =
@@ -147,7 +166,8 @@ export function jobTimeSeconds(input: ManufacturingInput): number {
     input.timeBonus *
     rigFactor *
     industryFactor *
-    advancedFactor;
+    advancedFactor *
+    (input.skills.requiredFactor ?? 1);
 
   return Math.max(0, Math.round(seconds));
 }
@@ -173,18 +193,21 @@ export function jobCost(
   alphaTax: number,
   alpha: boolean,
   rigCost = 1,
+  exordiumTax = 0,
 ): JobCostBreakdown {
   const costIndexPart = eiv * costIndex * costBonus * rigCost;
   const taxPart = eiv * facilityTax;
   const sccPart = eiv * sccSurcharge;
   const alphaPart = alpha ? eiv * alphaTax : 0;
+  const exordiumPart = eiv * exordiumTax;
 
   return {
     costIndexPart,
     facilityTax: taxPart,
     sccSurcharge: sccPart,
     alphaTax: alphaPart,
-    total: costIndexPart + taxPart + sccPart + alphaPart,
+    exordiumTax: exordiumPart,
+    total: costIndexPart + taxPart + sccPart + alphaPart + exordiumPart,
   };
 }
 
@@ -211,6 +234,7 @@ export function computeManufacturing(input: ManufacturingInput): ManufacturingRe
     input.alphaTax,
     input.alpha,
     input.rigs?.cost ?? 1,
+    input.exordiumTax,
   );
 
   const priceOf = input.materialPrices ?? input.adjustedPrices;

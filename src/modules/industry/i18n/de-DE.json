@@ -35,6 +35,7 @@
     "facilityTax": "Einrichtungssteuer",
     "scc": "SCC-Zuschlag",
     "alphaTax": "Alpha-Steuer",
+    "exordiumTax": "Exordium-Industriesteuer",
     "profit": "Gewinn",
     "materialCost": "Materialkosten",
     "materials": "Materialien",
@@ -124,7 +125,7 @@
     },
     "rigFactors": "Rig-Faktoren für dieses Produkt: Materialien ×{material}, Zeit ×{time} ({count} Rig(s) wirken)",
     "copyList": "Einkaufsliste kopieren",
-    "roundingNote": "Rundung: ME-, Struktur- und Rig-Faktoren werden zuerst multipliziert, auf 2 Dezimalstellen gerundet, aufgerundet und dann mindestens 1 pro Durchlauf – einmal pro Auftrag, nicht pro Durchlauf. Welche Rigs für welches Produkt gelten, wird aus den Rig-Gruppennamen abgeleitet (Schätzung).",
+    "roundingNote": "Rundung: ME-, Struktur- und Rig-Faktoren werden zuerst multipliziert, auf 2 Dezimalstellen gerundet, aufgerundet und dann mindestens 1 pro Durchlauf – einmal pro Auftrag, nicht pro Durchlauf. Welche Rigs für welches Produkt gelten, stammt aus dem SDE.",
     "setup": {
       "preset": "Skill-Vorgabe",
       "preset0": "Alle 0",
@@ -135,7 +136,7 @@
       "calibration": "Kalibrierung {used} / {max}",
       "calibrationOver": "über dem Limit, im Spiel nicht montierbar",
       "structureBonus": "Strukturfaktoren (SDE): Materialien ×{material}, Auftragskosten ×{cost}, Zeit ×{time}",
-      "note": "Rig-Werte stammen aus der SDE und skalieren mit der Systemsicherheit (×1 Highsec, ×1,9 Lowsec, ×2,1 Nullsec). Welche Produkte ein Rig beeinflusst, wird aus seiner Gruppe abgeleitet (Schätzung); mehrere Rigs werden multipliziert.",
+      "note": "Rig-Werte stammen aus der SDE und skalieren mit der Systemsicherheit (×1 Highsec, ×1,9 Lowsec, ×2,1 Nullsec). Welche Produkte ein Rig beeinflusst, stammt ebenfalls aus der SDE; mehrere Rigs werden multipliziert.",
       "security": "Systemsicherheit: {klass} ({status})"
     },
     "activityTabs": {
@@ -237,7 +238,7 @@
       "teSaved": "Pro {runs} Läufe sparst du {time} Herstellungszeit (ohne Skills und Struktur).",
       "note": "Materialmengen nutzen die Herstellungsformel (inkl. Rundung „mindestens 1 pro Lauf“) mit der gewählten Preisbasis; die Forschungskosten sind nur die Auftragsgebühr, ohne Zeitkosten."
     },
-    "sources": "Quellen: Forschungszeittabelle und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausen- und Strukturattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Zahlen sind nicht im Spiel geprüft: die Zeiteinheit der Gebühr (das Wiki sagt Sekunden, was absurde Größen ergibt, hier Stunden) und das Zusammenwirken von Struktur und Rigs."
+    "sources": "Quellen: Forschungszeittabelle und Gebührenformel aus dem EVE-University-Wiki („Research“, „Upwell structure“; CC BY-SA, nur Formeln und Zahlen); Blaupausen- und Strukturattribute aus dem SDE; Kostenindizes und angepasste Preise aus ESI. Enthalten sind der SCC-Zuschlag von 2 % für Forschung und die zusätzliche Industriesteuer von 5 % in Exordium. Mit „Schätzung“ markierte Zahlen sind nicht im Spiel geprüft: die Gebühr und das Zusammenwirken von Struktur und Rigs."
   },
   "blueprint": {
     "estimate": "Schätzung",
@@ -347,7 +348,7 @@
     "expectedTime": "Durchschnittsdauer je Kopie",
     "partJob": "Invention-Auftragsgebühr",
     "partBpc": "T1-Blaupausenkopie (1 Durchlauf)",
-    "noEiv": "Kein geschätzter Gegenstandswert (EIV) für den T1-Gegenstand; die Gebühr kann 0 sein.",
+    "noEiv": "Kein geschätzter Gegenstandswert (EIV) für den T1-Gegenstand oder das erfundene Produkt; die Gebühr kann 0 sein.",
     "consumed": "Jeder Versuch, ob erfolgreich oder nicht, verbraucht Datenkerne und Decryptor und einen Durchlauf der eingesetzten Kopie; nur ein Erfolg liefert eine Kopie, daher erwartete Kosten = Kosten je Versuch ÷ Erfolgschance.",
     "t2Product": "T2-Produkt",
     "productValue": "Produktwert je Durchlauf",
@@ -358,7 +359,7 @@
     "runsShort": "Durchl.",
     "best": "Günstigster je Durchlauf",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Decryptoren ändern Chance, ME/TE und Durchläufe – nicht nur nach Kosten je Kopie urteilen.",
-    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für die EIV-Basis der Gebühr sowie Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot.",
+    "sources": "Quellen: Erfolgs- und Ausgabeformeln aus dem EVE-University-Wiki „Invention“ (CC BY-SA, nur Formeln und Zahlen), Decryptoren und Blaupausen aus dem SDE, Kostenindizes und angepasste Preise aus ESI. Mit „Schätzung“ markierte Werte sind nicht vollständig geprüft: Die Fertigkeitsdivisoren 30 / 40 sind aus dem Seitentext gelesen; für Fertigkeits- und Strukturboni auf die Zeit fehlt ein Spiel-Screenshot. Die Gebühr beruht auf dem EIV des T2-Produkts (stimmt mit EVE Ref überein) und enthält die zusätzliche Industriesteuer von 5 % in Exordium.",
     "picker": {
       "title": "Decryptor wählen",
       "auto": "Automatisch den besten wählen",
@@ -395,7 +396,7 @@
     "outcomes": "Mögliche Ergebnisse ({count})",
     "outcomesNote": "Du wählst das Ergebnis beim Start des Auftrags; ein Erfolg liefert eine Kopie dieser T3-Blaupause.",
     "compareNote": "Zeile anklicken zum Verwenden; „günstigster“ vergleicht die erwarteten Kosten je Durchlauf (inkl. Decryptor-Preis). Ob Decryptoren bei T3 gleich wirken, ist nicht belegt; als Schätzung gelten die T2-Regeln.",
-    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr und Kostenindex (Rückfall auf den Invention-Index, wenn kein Reverse-Engineering-Index vorliegt). Es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
+    "sources": "Quellen: Die Relikt-Tabelle (26 % / 21 % / 14 % Chance, 20 / 10 / 3 Durchläufe, 1 Stunde Basis, Relikt und Datenkerne je Versuch verbraucht) stammt aus dem EVE-University-Wiki „Tech 3 Production“ und dem SDE (CC BY-SA, nur Zahlen) und wurde gegengeprüft. Alles Übrige ist Schätzung: Fertigkeitsterme (von T2-Invention übernommen), Decryptor-Wirkung auf T3, T3-Ausgabe-ME / TE (ME 2 / TE 4), Gebühr (nach dem EIV des gewählten T3-Produkts, einschließlich der zusätzlichen Industriesteuer von 5 % in Exordium) und Kostenindex (Rückfall auf den Invention-Index, wenn kein Reverse-Engineering-Index vorliegt). Es gibt keinen Spiel-Screenshot eines Reverse-Engineering-Auftrags zum Prüfen.",
     "outcomeT3": "T3-Blaupause"
   },
   "reaction": {
@@ -444,7 +445,7 @@
       "perSlotHour": "ISK pro Slot-Stunde",
       "note": "Netto = Erlös × (1 − Verkaufssteuer {tax}% − Maklergebühr {broker}%) − Materialien − Auftragsgebühr. Nur das Endprodukt wird bewertet; übrige Zwischenprodukte werden aufgelistet, aber nicht verkauft. Steuer und Gebühr sind in den Einstellungen änderbar."
     },
-    "sources": "Quellen: Auftragsgebühr nach der EVE-University-Wiki-Seite „Manufacturing“ und einem Spiel-Screenshot (innerhalb 0,1 %); Reaktions-Skills, Formeln und Rigs aus der SDE (Rigs: Low-Sec ×1,0 und Null-Sec ×1,1, in High-Sec nicht nutzbar; Tatara Zeit ×0,75); Kostenindizes und angepasste Preise aus der ESI. Die Materialrundung folgt der Regel der Fertigung und für Reaktionen eine Schätzung; der Rig-Typ einer Formel wird aus der SDE-Gruppe abgeleitet (Schätzung).",
+    "sources": "Quellen: Auftragsgebühr nach der EVE-University-Wiki-Seite „Manufacturing“ und einem Spiel-Screenshot (innerhalb 0,1 %); Reaktions-Skills, Formeln und Rigs aus der SDE (Rigs: Low-Sec ×1,0 und Null-Sec ×1,1, in High-Sec nicht nutzbar; Tatara Zeit ×0,75); Kostenindizes und angepasste Preise aus der ESI. Die Materialrundung folgt der Regel der Fertigung und für Reaktionen eine Schätzung; der Rig-Typ einer Formel stammt aus der SDE.",
     "salesTax": "Verkaufssteuer (%)",
     "brokerFee": "Maklergebühr (%)",
     "costIndexName": "Reaktion",

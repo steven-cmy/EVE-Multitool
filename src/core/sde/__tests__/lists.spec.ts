@@ -95,7 +95,7 @@ describe('构建期清单收集器（合成数据）', () => {
     collector.addGroup(4097, 9, 'Molecular-Forged Reaction Formulas');
     collector.addGroup(5, 6, 'Composite Reaction Formulas'); // 不是蓝图分类
     const { reactionFormulaKinds } = collector.finish({ marketGroupParent: new Map() });
-    expect(reactionFormulaKinds).toEqual({ 1888: 'composite', 1889: 'hybrid', 1890: 'biochemical' });
+    expect(reactionFormulaKinds).toEqual({ 1888: 'composite', 1889: 'hybrid', 1890: 'biochemical', 4097: 'biochemical' });
   });
 });
 
@@ -131,7 +131,8 @@ describe('以 SDE 为准、写死后备', () => {
 
   it('反应配方组：登记的优先，没登记的用后备', () => {
     expect(reactionKindOfGroup(1889)).toBe('hybrid');
-    expect(reactionKindOfGroup(4097)).toBeUndefined();
+    expect(reactionKindOfGroup(4097)).toBe('biochemical');
+    expect(reactionKindOfGroup(9999)).toBeUndefined();
     setReactionFormulaKinds({ 4097: 'composite' });
     expect(reactionKindOfGroup(4097)).toBe('composite');
   });

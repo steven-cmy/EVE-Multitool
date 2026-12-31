@@ -97,6 +97,6 @@
         "talk": "Talk"
       }
     },
-    "source": "Agents and epic arcs come from the SDE, beacon names from the game client. Access uses the best of agent, corporation and faction standing, including social skills."
+    "source": "Agents and epic arcs come from the SDE, beacon names from the game client. Access uses the best of agent, corporation and faction standing, including social skills. Research agents only count corporation and faction standing; the science skills they also require are not checked."
   }
 }

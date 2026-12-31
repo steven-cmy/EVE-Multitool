@@ -179,17 +179,17 @@ export const fallbackRigBonus = (def: ReactionRigDef): ReactionRigBonus => ({
 });
 
 /**
- * 蓝图 groupID → 反应类型（SDE 组名：Composite / Polymer / Biochemical Reaction Formulas）。
+ * 蓝图 groupID → 反应类型，与官方 SDE 的 industryTargetFilters 16–18（按产物组）一致。
  * Polymer（聚合物）对应 Hybrid Polymers，改装件效果名里叫 Hyb。
- * Molecular-Forged（4097）归哪一类 SDE 里没有映射，返回 undefined，界面让用户手选（估算）。
+ * Molecular-Forged（4097）的产物组 4096 在 Biochemical 里。认不出的组返回 undefined，界面让用户手选。
  */
 export const reactionKindOfGroup = (groupID: number | undefined): ReactionKind | undefined =>
   (groupID === undefined ? undefined : formulaKinds.get(groupID)) ??
-  (groupID === 1888 ? 'composite' : groupID === 1889 ? 'hybrid' : groupID === 1890 ? 'biochemical' : undefined);
+  (groupID === 1888 ? 'composite' : groupID === 1889 ? 'hybrid' : groupID === 1890 || groupID === 4097 ? 'biochemical' : undefined);
 
 /**
  * 以 SDE 为准的配方组 → 反应类型（清单索引 reactionFormulaKinds，按组名前缀判断，新增的同名系列组自动归对）；
- * 上面写死的 1888 / 1889 / 1890 只在索引读不到时作后备。
+ * 上面写死的四个组只在索引读不到时作后备。
  */
 const formulaKinds = new Map<number, ReactionKind>();
 export const setReactionFormulaKinds = (kinds: Record<string, ReactionKind>): void => {
