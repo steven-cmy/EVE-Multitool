@@ -91,7 +91,7 @@ export async function calcRequest(target: EsfFit, context: CalcContext): Promise
     skills: { ...skills },
     environment: {
       damage_profile: damage,
-      reactive_armor: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
+      reactive_hardener: conditions.reactiveAdapt.value ? 'damage_profile' : 'do_not_adapt',
       security: isStructureType(target.ship.type_id)
         ? conditions.structureSecurity.value
         : FITTING_SECURITY,

@@ -287,7 +287,7 @@ export async function initEngineFromBytes(wasm: Uint8Array, sde: Uint8Array): Pr
 
 export interface EsfConditions {
   damageProfile?: DamageProfile;
-  reactiveArmor?: Environment['reactive_armor'];
+  reactiveHardener?: Environment['reactive_hardener'];
   security?: Environment['security'];
 }
 
@@ -302,8 +302,8 @@ export function buildFitFromEft(
   if (conditions.damageProfile) {
     environment.damage_profile = conditions.damageProfile;
   }
-  if (conditions.reactiveArmor) {
-    environment.reactive_armor = conditions.reactiveArmor;
+  if (conditions.reactiveHardener) {
+    environment.reactive_hardener = conditions.reactiveHardener;
   }
   if (conditions.security) {
     environment.security = conditions.security;

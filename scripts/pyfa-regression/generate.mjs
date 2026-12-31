@@ -132,7 +132,7 @@ async function pull(cacheDir) {
       const { killmail_id: id, victim } = killmail;
       if (seen.has(id) || !victim?.items?.length) continue;
       try {
-        const eft = engine.save_eft(engine.load_killmail({ killmail_id: id, victim }));
+        const eft = engine.save_eft(engine.load_esi_killmail({ killmail_id: id, victim }));
         seen.add(id);
         fits.push({ id: `${space}-${id}`, space, group, ship: victim.ship_type_id, eft });
       } catch {
