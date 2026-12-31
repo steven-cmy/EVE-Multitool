@@ -330,7 +330,7 @@ describe('计算条件', () => {
     const { wrapper } = await open();
     expect(wrapper.find('.fw-security-select').exists()).toBe(false);
     expect(engine.calculate.mock.calls.slice(-1)[0]![0]).toMatchObject({
-      environment: { security: 'null_sec', reactive_armor: 'damage_profile' },
+      environment: { security: 'null_sec', reactive_hardener: 'damage_profile' },
     });
   });
 

@@ -113,7 +113,7 @@ export function computeCase(entry: PyfaCase, fixture: PyfaFixture, combat = fals
     character: { skills: skillsOf(entry, fixture) },
     environment: {
       damage_profile: damageProfile,
-      reactive_armor: 'damage_profile',
+      reactive_hardener: 'damage_profile',
       security: 'null_sec',
     },
   });

@@ -209,7 +209,7 @@ describe('dogma-engine 与 pyfa EFS 对照', () => {
         kinetic: meta.conditions.damagePattern.kinetic ?? 0,
         explosive: meta.conditions.damagePattern.explosive ?? 0,
       },
-      reactiveArmor: 'damage_profile',
+      reactiveHardener: 'damage_profile',
     };
 
     let fit = buildFitFromEft(readEft(dir), skills, conditions);
