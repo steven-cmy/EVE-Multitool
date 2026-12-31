@@ -141,6 +141,15 @@ const open = async (bodies = [gate(1, 0)], quality: ModelQuality = PRESETS.mediu
   }
 };
 
+it('星系内地图的画布和容器都不把触摸交给页面', async () => {
+  await open();
+  const container = document.body.firstElementChild as HTMLElement;
+  const canvas = container.querySelector('canvas')!;
+  expect(container.style.touchAction).toBe('none');
+  expect(container.style.overscrollBehavior).toBe('none');
+  expect(canvas.style.touchAction).toBe('none');
+});
+
 it('有会动的时最多每秒 30 次；没有就停', async () => {
   await open();
   const count = play(1000);
