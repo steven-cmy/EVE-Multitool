@@ -326,7 +326,8 @@ describe('夹具目录', () => {
       const fixture = load<{ id: string; kind?: string; source: { sde: string; method?: string }; formula: string[] }>(name);
       expect(fixture.id).toBe(name.replace(/\.json$/, ''));
       expect(fixture.source.sde).toBeTruthy();
-      expect(fixture.kind ?? fixture.source.method).toMatch(/手算|^sde$|^third-party$/);
+      // 没有计算过程的是 SDE 原表和第三方结果
+      expect(fixture.source.method ?? fixture.kind).toMatch(/手算|^sde$|^third-party$/);
       expect(fixture.formula.length).toBeGreaterThan(0);
     }
   });
