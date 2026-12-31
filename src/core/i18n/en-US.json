@@ -442,7 +442,12 @@
     "hedbergite": "Hedbergite",
     "bistot": "Bistot",
     "arkonor": "Arkonor",
-    "mercoxit": "Mercoxit"
+    "mercoxit": "Mercoxit",
+    "dreadGuristas": "Dread Guristas",
+    "domination": "Domination",
+    "trueSansha": "True Sansha",
+    "darkBlood": "Dark Blood",
+    "shadowSerpentis": "Shadow Serpentis"
   },
   "waypoint": {
     "send": "Send waypoints to game",

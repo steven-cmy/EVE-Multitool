@@ -442,7 +442,12 @@
     "hedbergite": "Hedbergita",
     "bistot": "Bistotina",
     "arkonor": "Arkonor",
-    "mercoxit": "Mercoxita"
+    "mercoxit": "Mercoxita",
+    "dreadGuristas": "Guristas Aterradores",
+    "domination": "Dominantes",
+    "trueSansha": "Sanshas Verdaderos",
+    "darkBlood": "Sanguinarios Oscuros",
+    "shadowSerpentis": "Sombra de Serpentis"
   },
   "waypoint": {
     "send": "Enviar ruta al juego",

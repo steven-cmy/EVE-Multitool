@@ -231,7 +231,19 @@
       },
       "boxes": "Inhalt der Behälter",
       "boxUnknown": "Inhalt unbekannt.",
-      "boxOthers": "Das Wiki nennt Behälter in diesem Raum, aber nicht, welcher es ist:"
+      "boxOthers": "Das Wiki nennt Behälter in diesem Raum, aber nicht, welcher es ist:",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}: Module ({count} Typen)",
+        "small": "{name}: kleine Module ({count} Typen)",
+        "medium": "{name}: mittelgroße Module ({count} Typen)",
+        "large": "{name}: große Module ({count} Typen)",
+        "family": "{name} ({count} Typen)"
+      }
     },
     "check": {
       "fit": "Fitting",

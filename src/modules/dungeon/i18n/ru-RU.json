@@ -231,7 +231,19 @@
       },
       "boxes": "Содержимое контейнеров",
       "boxUnknown": "Содержимое неизвестно.",
-      "boxOthers": "В вики указаны контейнеры этой комнаты, но не уточнено, какой именно:"
+      "boxOthers": "В вики указаны контейнеры этой комнаты, но не уточнено, какой именно:",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}: модули (видов: {count})",
+        "small": "{name}: малые модули (видов: {count})",
+        "medium": "{name}: средние модули (видов: {count})",
+        "large": "{name}: большие модули (видов: {count})",
+        "family": "{name} (видов: {count})"
+      }
     },
     "check": {
       "fit": "Фит",

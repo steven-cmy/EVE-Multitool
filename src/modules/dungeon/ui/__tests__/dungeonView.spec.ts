@@ -127,6 +127,20 @@ it('进了一间直接按波次列出这一间的怪；点一行画出距离', a
   expect(scene.rats!.bands).toEqual([]);
 });
 
+it('掉落只写了一类的：写有几种，点开列出各件；多的按市场分组分段', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101');
+  await wrapper.get('[data-test="panel-rats"]').trigger('click');
+  const [family, faction] = wrapper.findAll('[data-test="drop-kind"]');
+  expect(family!.get('summary').text()).toBe('Pithum A-Type (2 types)');
+  expect(family!.findAll('a').map((link) => link.attributes('href'))).toEqual([
+    '/type/101',
+    '/type/102',
+  ]);
+  expect(faction!.get('summary').text()).toBe('Dread Guristas modules (16 types)');
+  expect(faction!.findAll('div').map((part) => part.findAll('a').length)).toEqual([2, 14]);
+  expect(faction!.get('small').text()).toBe('Shield');
+});
+
 it('进场提示写在最上面，势力没有页面只写文字；没有的不显示，总览里标出哪间有', async () => {
   const { wrapper, router } = await mountAt(DungeonView, '/dungeons/101');
   expect(wrapper.findAll('.rooms li').map((row) => row.find('.tag').exists())).toEqual([

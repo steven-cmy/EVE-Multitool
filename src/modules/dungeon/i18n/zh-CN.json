@@ -231,7 +231,19 @@
       },
       "boxes": "箱子里的东西",
       "boxUnknown": "里面有什么未知。",
-      "boxOthers": "wiki 写了这一间的箱子，但对不上是哪一个："
+      "boxOthers": "wiki 写了这一间的箱子，但对不上是哪一个：",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}装备（{count} 种）",
+        "small": "{name}小型装备（{count} 种）",
+        "medium": "{name}中型装备（{count} 种）",
+        "large": "{name}大型装备（{count} 种）",
+        "family": "{name}（{count} 种）"
+      }
     },
     "check": {
       "fit": "装配",

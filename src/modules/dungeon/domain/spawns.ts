@@ -10,6 +10,15 @@ export interface SpawnsFile {
   dungeons: Record<string, { page: number; shared?: 1; groups: GroupRow[]; boxes?: BoxRow[] }>;
   /** 有页面，但同名的有几个版本，不知道写的是哪一个：副本 → 页面 */
   several: Record<string, number>;
+  kinds: DropKind[];
+}
+/** wiki 只写了是哪一类的掉落：死亡空间装备写 `name`（“Pithum A-Type”），势力装备写 `faction` 和尺寸 */
+export interface DropKind {
+  name?: string;
+  faction?: 'dreadGuristas' | 'domination' | 'trueSansha' | 'darkBlood' | 'shadowSerpentis';
+  /** 没有时是全部尺寸 */
+  size?: 'small' | 'medium' | 'large';
+  types: number[];
 }
 export interface WikiPage {
   title: string;
@@ -27,7 +36,10 @@ export interface Drop {
   /** 任务物品、钥匙 */
   task?: boolean;
   types?: number[];
+  kinds?: DropKind[];
 }
+/** 文件里 `kinds` 是序号 */
+type DropRow = Omit<Drop, 'kinds'> & { kinds?: number[] };
 interface RatRow {
   /** 几种之一；一个名字有好几种物品时那一种是数组 */
   types?: (number | number[])[];
@@ -39,7 +51,7 @@ interface RatRow {
   more?: 1;
   friend?: 1;
   trigger?: Trigger;
-  drops?: Drop[];
+  drops?: DropRow[];
 }
 interface GroupRow {
   room?: number;
@@ -61,7 +73,7 @@ interface GroupRow {
 interface BoxRow {
   room?: number;
   name: string;
-  drops: Drop[];
+  drops: DropRow[];
 }
 
 export const ABILITIES = [
@@ -111,6 +123,8 @@ export interface NpcStats {
 export interface NpcsFile {
   npcs: Record<string, NpcStats>;
   names: Record<string, Localized>;
+  /** 市场分组 → 掉落的一类里属于它的物品 */
+  sections?: [name: Localized, types: number[]][];
 }
 
 export type Range = readonly [low: number, high: number];
@@ -227,6 +241,11 @@ export function buildPlan(
     }
     return { id: ids[0]!, forms: [...forms.values()] };
   };
+  const dropsOf = (rows: readonly DropRow[] = []) =>
+    rows.map(({ kinds, ...drop }): Drop => ({
+      ...drop,
+      ...(kinds && { kinds: kinds.map((n) => file.kinds[n]!) }),
+    }));
   const found = file.dungeons[dungeonID];
   const several = file.several[dungeonID];
   const groups = (found?.groups ?? []).map((row, id): Group => {
@@ -255,7 +274,7 @@ export function buildPlan(
         more: !!rat.more,
         friend: !!rat.friend,
         trigger: rat.trigger,
-        drops: rat.drops ?? [],
+        drops: dropsOf(rat.drops),
       })),
     };
   });
@@ -290,7 +309,7 @@ export function buildPlan(
     page: page === undefined ? undefined : file.pages[page],
     shared: !!found?.shared,
     groups,
-    boxes: found?.boxes ?? [],
+    boxes: (found?.boxes ?? []).map((box) => ({ ...box, drops: dropsOf(box.drops) })),
   };
 }
 

@@ -152,6 +152,7 @@ const marketGroupParent = new Map();
 await readJsonl('marketGroups', (record) => {
   if (typeof record.marketGroupID === 'number') {
     marketGroupParent.set(record.marketGroupID, record.parentGroupID);
+    npcsCollector.addMarketGroup(record);
   }
 });
 // 船型限制属性按名字取：canFitShipGroup01..20、canFitShipType1..12，编号不连续，新增时自动带上

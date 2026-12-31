@@ -231,7 +231,19 @@
       },
       "boxes": "Contenido de los contenedores",
       "boxUnknown": "Contenido desconocido.",
-      "boxOthers": "La wiki indica contenedores en esta sala, pero no cuál es:"
+      "boxOthers": "La wiki indica contenedores en esta sala, pero no cuál es:",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}: módulos ({count} tipos)",
+        "small": "{name}: módulos pequeños ({count} tipos)",
+        "medium": "{name}: módulos medianos ({count} tipos)",
+        "large": "{name}: módulos grandes ({count} tipos)",
+        "family": "{name} ({count} tipos)"
+      }
     },
     "check": {
       "fit": "Ajuste",

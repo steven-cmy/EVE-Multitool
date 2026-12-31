@@ -5,8 +5,10 @@ interface Dogma {
 }
 interface Drops {
   types?: number[];
+  kinds?: number[];
 }
 interface Spawns {
+  kinds?: { types: number[] }[];
   dungeons: Record<
     string,
     {
@@ -29,11 +31,19 @@ export function npcStats(
 export function createNpcsCollector(spawns: Spawns): {
   addEffect(record: { effectID: number }): void;
   addAttribute(record: { attributeID: number; defaultValue: number }): void;
-  addType(record: { typeID: number; groupID: number; name?: Names }, category: number): void;
+  addMarketGroup(record: { marketGroupID: number; parentGroupID?: number; name: Names }): void;
+  addType(
+    record: { typeID: number; groupID: number; marketGroupID?: number; name?: Names },
+    category: number,
+  ): void;
   addDogma(record: {
     typeID: number;
     dogmaAttributes?: { attributeID: number; value: number }[];
     dogmaEffects?: { effectID: number }[];
   }): void;
-  finish(): { npcs: Record<number, object>; names: Record<number, Names> };
+  finish(): {
+    npcs: Record<number, object>;
+    names: Record<number, Names>;
+    sections: [Names, number[]][];
+  };
 };

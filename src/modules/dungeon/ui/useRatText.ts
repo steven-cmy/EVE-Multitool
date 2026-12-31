@@ -19,6 +19,7 @@ import { useDungeonText } from './useDungeons';
 export interface RatData {
   plan: Plan;
   names: NpcsFile['names'];
+  sections?: NpcsFile['sections'];
   rooms: readonly Room[];
 }
 export const RATS: InjectionKey<Readonly<Ref<RatData | undefined>>> = Symbol('dungeon rats');

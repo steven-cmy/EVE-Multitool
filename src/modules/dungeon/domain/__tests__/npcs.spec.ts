@@ -114,12 +114,27 @@ it('炮的周期大得没有意义、伤害全是 0 时没有炮；分解炮台�
   expect(dps(ramped)).toEqual([10, 25]);
 });
 
-it('只收 spawns.json 里的怪、掉落的名字和全部炮台', () => {
+it('只收 spawns.json 里的怪、掉落的名字和全部炮台；掉落的一类按市场分组的第二级分段', () => {
   const collector = createNpcsCollector({
+    kinds: [{ types: [30, 31] }, { types: [31, 32] }],
     dungeons: {
       1: { groups: [{ rats: [{ types: [5, [6, 7]], drops: [{ types: [9] }] }] }] },
     },
   });
+  for (const [marketGroupID, parentGroupID, en] of [
+    [1, undefined, 'Equipment'],
+    [2, 1, 'Shield'],
+    [3, 2, 'Boosters'],
+    [4, 3, 'Medium'],
+    [5, 1, 'Drones'],
+  ] as const)
+    collector.addMarketGroup({ marketGroupID, parentGroupID, name: { en } });
+  for (const [typeID, marketGroupID] of [
+    [30, 4],
+    [31, 3],
+    [32, 5],
+  ] as const)
+    collector.addType({ typeID, groupID: 2, marketGroupID, name: { en: `T${typeID}` } }, 7);
   for (const [typeID, groupID, category] of [
     [5, 1, 11],
     [6, 1, 11],
@@ -129,7 +144,19 @@ it('只收 spawns.json 里的怪、掉落的名字和全部炮台', () => {
   ] as const)
     collector.addType({ typeID, groupID, name: { en: `T${typeID}`, zh: `T${typeID}` } }, category);
   for (const typeID of [5, 8, 20]) collector.addDogma({ typeID, dogmaAttributes: [] });
-  const { npcs, names } = collector.finish();
+  const { npcs, names, sections } = collector.finish();
+  expect(sections).toEqual([
+    [{ en: 'Drones' }, [32]],
+    [{ en: 'Shield' }, [30, 31]],
+  ]);
   expect(Object.keys(npcs)).toEqual(['5', '20']);
-  expect(names).toEqual({ 5: { en: 'T5' }, 6: { en: 'T6' }, 9: { en: 'T9' }, 20: { en: 'T20' } });
+  expect(names).toEqual({
+    5: { en: 'T5' },
+    6: { en: 'T6' },
+    9: { en: 'T9' },
+    20: { en: 'T20' },
+    30: { en: 'T30' },
+    31: { en: 'T31' },
+    32: { en: 'T32' },
+  });
 });

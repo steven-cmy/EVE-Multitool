@@ -231,7 +231,19 @@
       },
       "boxes": "コンテナの中身",
       "boxUnknown": "中身は不明です。",
-      "boxOthers": "wikiにこの部屋のコンテナの記載がありますが、どれかは特定できません："
+      "boxOthers": "wikiにこの部屋のコンテナの記載がありますが、どれかは特定できません：",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}モジュール（{count}種）",
+        "small": "{name}小型モジュール（{count}種）",
+        "medium": "{name}中型モジュール（{count}種）",
+        "large": "{name}大型モジュール（{count}種）",
+        "family": "{name}（{count}種）"
+      }
     },
     "check": {
       "fit": "装備",

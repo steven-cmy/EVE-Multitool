@@ -116,9 +116,9 @@ export function npcStats({ attributes, effects: own }, { effects, defaults, dogm
 }
 
 /** 从 spawns.json 里找出全部要的编号：怪，和掉落里提到的物品（只要名字） */
-export function typesInSpawns({ dungeons = {} }) {
+export function typesInSpawns({ dungeons = {}, kinds = [] }) {
   const npcs = new Set();
-  const items = new Set();
+  const items = new Set(kinds.flatMap(({ types }) => types));
   const drops = (list = []) =>
     list.forEach(({ types = [] }) => types.forEach((id) => items.add(id)));
   for (const { groups, boxes = [] } of Object.values(dungeons)) {
@@ -140,12 +140,24 @@ export function createNpcsCollector(spawns) {
   const defaults = new Map();
   const effects = new Map();
   const sentries = new Set();
+  const markets = new Map();
+  /** 掉落的物品 → 市场分组；种类多的一类按它分段列出 */
+  const marketOf = new Map();
+  /** 市场分组的第二级，例如“舰船装备”下面的“护盾” */
+  const sectionOf = (id) => {
+    let group = markets.get(marketOf.get(id));
+    while (markets.get(markets.get(group?.parentGroupID)?.parentGroupID))
+      group = markets.get(group.parentGroupID);
+    return group;
+  };
   /** 炮台的三个物品组 */
   const isSentry = (group) => group === 99 || group === 180 || group === 383;
   return {
     addEffect: (record) => effects.set(record.effectID, record),
     addAttribute: (record) => defaults.set(record.attributeID, record.defaultValue),
-    addType({ typeID, groupID, name = {} }, category) {
+    addMarketGroup: (record) => markets.set(record.marketGroupID, record),
+    addType({ typeID, groupID, marketGroupID, name = {} }, category) {
+      if (items.has(typeID) && marketGroupID) marketOf.set(typeID, marketGroupID);
       if (category === ENTITY || category === CHARGE || items.has(typeID))
         types.set(typeID, { category, name });
       if (isSentry(groupID)) sentries.add(typeID);
@@ -160,7 +172,7 @@ export function createNpcsCollector(spawns) {
     },
     finish() {
       const wanted = new Set([...npcs, ...sentries]);
-      const out = { npcs: {}, names: {} };
+      const out = { npcs: {}, names: {}, sections: [] };
       for (const id of [...wanted].sort((a, b) => a - b)) {
         if (!types.has(id)) continue;
         out.names[id] = shortNames(types.get(id).name);
@@ -172,6 +184,14 @@ export function createNpcsCollector(spawns) {
           });
       }
       for (const id of items) if (types.has(id)) out.names[id] = shortNames(types.get(id).name);
+      const sections = new Map();
+      for (const id of new Set((spawns.kinds ?? []).flatMap(({ types: ids }) => ids))) {
+        const section = sectionOf(id);
+        if (section?.name) sections.set(section, [...(sections.get(section) ?? []), id]);
+      }
+      out.sections = [...sections]
+        .sort(([a], [b]) => (a.name.en < b.name.en ? -1 : 1))
+        .map(([{ name }, ids]) => [shortNames(name), ids]);
       return out;
     },
   };

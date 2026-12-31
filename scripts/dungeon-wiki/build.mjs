@@ -8,6 +8,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createDrops, fold } from './drops.mjs';
 import { createNames, resolveNames } from './names.mjs';
 import {
   alignRooms,
@@ -34,49 +35,16 @@ const lines = (file) =>
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 const sde = (file) => JSON.parse(fs.readFileSync(path.join(SDE, file), 'utf8'));
-const fold = (text) =>
-  text
-    .toLowerCase()
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-
-/** SDE 的物品组：types 文件里只有组的编号。取一次存进 .cache */
-async function loadGroups(release) {
-  const file = path.join('.cache', `sde-groups-${release}.jsonl`);
+/** SDE 的物品组和市场分组：types 文件里只有编号。取一次存进 .cache */
+async function loadTable(release, table, key) {
+  const file = path.join('.cache', `sde-${table}-${release}.jsonl`);
   if (!fs.existsSync(file)) {
-    const response = await fetch(`https://sde.evetech.net/tranquility/${release}/groups.jsonl`);
-    if (!response.ok) throw new Error(`groups.jsonl: HTTP ${response.status}`);
+    const response = await fetch(`https://sde.evetech.net/tranquility/${release}/${table}.jsonl`);
+    if (!response.ok) throw new Error(`${table}.jsonl: HTTP ${response.status}`);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, await response.text());
   }
-  return new Map(lines(file).map((group) => [group.groupID, group]));
-}
-
-/** 掉落的文字里提到的物品：完整名称对得上的才算 */
-function createItems(types) {
-  const byName = new Map();
-  for (const [id, name, , , market] of types) if (market) byName.set(fold(name), id);
-  return (said) => {
-    const words = fold(said).split(' ');
-    const found = [];
-    for (let i = 0; i < words.length; i += 1) {
-      const tier = /^(\d+)(?:st|nd|rd|th)$/.exec(words[i]);
-      if (tier && words[i + 1] === 'tier' && /^overseer/.test(words[i + 2] ?? '')) {
-        const id = byName.get(`${words[i]} tier overseers personal effects`);
-        if (id) found.push(id);
-        continue;
-      }
-      for (let size = Math.min(8, words.length - i); size > 1; size -= 1) {
-        const id = byName.get(words.slice(i, i + size).join(' '));
-        if (!id) continue;
-        found.push(id);
-        i += size - 1;
-        break;
-      }
-    }
-    return [...new Set(found)];
-  };
+  return new Map(lines(file).map((record) => [record[key], record]));
 }
 
 const { site, fetchedAt } = JSON.parse(fs.readFileSync(path.join(RAW, 'report.json'), 'utf8'));
@@ -90,13 +58,18 @@ const roomsOf = (id) => {
 };
 const search = sde('types-search.json');
 const every = [...search.types, ...sde('types-unpublished.json').types];
-const groups = await loadGroups(search.release);
+const groups = await loadTable(search.release, 'groups', 'groupID');
+const markets = await loadTable(search.release, 'marketGroups', 'marketGroupID');
 const names = createNames(
   every
     .filter(([, , , group]) => groups.get(group)?.categoryID === ENTITY)
     .map(([id, name, , group]) => [id, name, groups.get(group).name.en]),
 );
-const itemsIn = createItems(search.types);
+const dropTable = createDrops({
+  types: search.types,
+  categoryOf: (group) => groups.get(group)?.categoryID,
+  marketName: (market) => markets.get(market)?.name.en,
+});
 
 const pages = lines(path.join(RAW, 'pages.jsonl'));
 const sleepers = sleeperNames(
@@ -249,10 +222,11 @@ const factionOf = new Map([
 ]);
 const missed = new Map();
 const flat = (kinds) => kinds.map((ids) => (ids.length === 1 ? ids[0] : ids));
-const dropsOf = (drops) =>
+/** 没写势力的按副本的势力算，所以每个副本各算各的 */
+const dropsOf = (drops, id) =>
   drops.map((drop) => {
-    const types = itemsIn(drop.said);
-    return { ...drop, ...(types.length && { types }) };
+    const { types, kinds } = dropTable.read(drop.said, factionOf.get(id));
+    return { ...drop, ...(types.length && { types }), ...(kinds.length && { kinds }) };
   });
 
 function ratOf(row, context) {
@@ -275,7 +249,7 @@ function ratOf(row, context) {
     ...(more && { more: 1 }),
     ...(row.friend && { friend: 1 }),
     ...(row.trigger && { trigger: row.trigger }),
-    ...(row.drops.length && { drops: dropsOf(row.drops) }),
+    ...(row.drops.length && { drops: dropsOf(row.drops, context.id) }),
   };
 }
 
@@ -290,7 +264,7 @@ const dungeons = {};
 const byGroup = new Map();
 for (const [id, { page, variant, picked }] of [...matched].sort((a, b) => a[0] - b[0])) {
   const client = roomsOf(id);
-  const context = { factions: [factionWords.get(factionOf.get(id))].filter(Boolean) };
+  const context = { id, factions: [factionWords.get(factionOf.get(id))].filter(Boolean) };
   const out = [];
   const boxes = [];
   variant.rooms.forEach((room, i) => {
@@ -317,7 +291,7 @@ for (const [id, { page, variant, picked }] of [...matched].sort((a, b) => a[0] -
         boxes.push({
           ...(at !== undefined && { room: at }),
           name: row.name || row.thing,
-          drops: dropsOf(row.drops),
+          drops: dropsOf(row.drops, id),
         });
       }
     }
@@ -408,6 +382,7 @@ const content = {
   })),
   dungeons,
   several,
+  kinds: dropTable.table,
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, `${JSON.stringify(content)}\n`);

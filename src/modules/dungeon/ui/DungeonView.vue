@@ -235,6 +235,7 @@ const rats = computed((): RatData | undefined => {
     ? {
         plan: buildPlan(data.file, data.npcs, rooms.value, id.value),
         names: data.npcs.names,
+        sections: data.npcs.sections,
         rooms: rooms.value,
       }
     : undefined;
