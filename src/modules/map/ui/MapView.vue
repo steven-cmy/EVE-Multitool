@@ -2381,16 +2381,11 @@ onBeforeUnmount(() => map?.dispose());
   padding-top: var(--s3);
   border-top: 1px solid var(--line);
 }
-.canvas {
-  touch-action: none;
-  overscroll-behavior: none;
-}
 .overlay {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  touch-action: none;
 }
 .overlay :deep(.map-label) {
   position: absolute;

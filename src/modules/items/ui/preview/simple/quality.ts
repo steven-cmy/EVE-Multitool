@@ -37,8 +37,8 @@ export const ballTextureSize = (pixels: number, textures: ModelQuality['textures
   return textures === 'large' && pixels >= 1000 ? 2048 : BALL_TEXTURE;
 };
 
-/** 半径到了这么多像素才有灯光、粒子、动画和泛光；和 BOARDS_FROM 一样为 50 像素 */
-export const ALIVE_FROM = 50;
+/** 半径到了这么多 CSS 像素才有灯光、粒子、动画和泛光；和全息投影共用阈值 */
+export const ALIVE_FROM = BOARDS_FROM;
 /** 特效的贴图最多用多大的 */
 export const EFFECT_TEXTURE = 512;
 /** 竖旗和海报 */
