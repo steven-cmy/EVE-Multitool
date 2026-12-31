@@ -38,7 +38,6 @@ interface Shooter {
 function shootersOf(groups: readonly Group[], rooms: readonly Room[]): Shooter[] {
   return groups.flatMap((group) => {
     const room = group.room === undefined ? undefined : rooms[group.room];
-    const spot = room?.spawns.find(({ id }) => group.things.includes(id));
     return group.rats.flatMap((rat): Shooter[] => {
       const forms = rat.kinds.flatMap((kind) => kind.forms.map(({ stats }) => stats));
       if (rat.friend || !forms.length) return [];
@@ -50,7 +49,7 @@ function shootersOf(groups: readonly Group[], rooms: readonly Room[]): Shooter[]
       }
       const [low, high] = rat.count ?? [0, 0];
       const count = high === Infinity ? low : high;
-      return count ? [{ group, forms, count, away: spot?.away ?? group.away?.[0] }] : [];
+      return count ? [{ group, forms, count, away: group.away?.[0] }] : [];
     });
   });
 }

@@ -12,6 +12,7 @@ import { currentTabKey, registerTypeTabs } from '@/core/modules/typeTabs';
 import { getTypeTabFlags, type SdeType } from '@/core/sde';
 import manifest from '@/modules/items/manifest';
 import en from '@/modules/items/i18n/en-US.json';
+import { type DungeonDropsFile, loadDungeonDrops } from '@/modules/items/domain/dungeonDrops';
 import { loadMissionRewards } from '@/modules/items/domain/missionRewards';
 import SourcesTab from '../SourcesTab.vue';
 
@@ -21,26 +22,13 @@ vi.mock('@/core/esi/entityNames', () => ({
 vi.mock('@/shared/type/useTypeNames', () => ({
   useTypeNames: () => ({ nameOf: (id: number) => `Item ${id}` }),
 }));
-vi.mock('@/shared/location/useSystems', () => ({
-  useSystems: () => ({
-    systemName: (id: number) => `System ${id}`,
-    securityOf: () => 0.5,
-    regionOf: (id: number) => (id < 100 ? 1 : 2),
-  }),
-}));
 vi.mock('@/core/sde/npcNames', async (original) => ({
   ...(await original<object>()),
-  loadStationNames: async () => {},
-  stationName: (id: number) => `Station ${id}`,
   npcEntityName: (id: number) => (id >= 500 && id < 600 ? `Faction ${id}` : undefined),
 }));
 vi.mock('@/core/sde/queries', async (original) => ({
   ...(await original<object>()),
   getGroup: async (id: number) => ({ groupID: id, categoryID: id }),
-  listRegions: async () => [
-    { regionID: 1, name: { en: 'Near' } },
-    { regionID: 2, name: { en: 'Far' } },
-  ],
 }));
 vi.mock('@/core/sde/relations', async (original) => ({
   ...(await original<object>()),
@@ -54,6 +42,10 @@ vi.mock('@/modules/items/domain/missionRewards', async (original) => ({
   ...(await original<object>()),
   loadMissionRewards: vi.fn(),
 }));
+vi.mock('@/modules/items/domain/dungeonDrops', async (original) => ({
+  ...(await original<object>()),
+  loadDungeonDrops: vi.fn(),
+}));
 
 const def = manifest.typeTabs!.find((tab) => tab.key === 'sources')!;
 const type = { typeID: 27339, groupID: 7 } as SdeType;
@@ -64,8 +56,8 @@ const reply = (body: unknown, ok = true) => ({
   status: ok ? 200 : 503,
   json: async () => body,
 });
-const flag = (npcTraded: boolean, missionReward: boolean) =>
-  vi.mocked(getTypeTabFlags).mockResolvedValue({ npcTraded, missionReward } as never);
+const flag = (npcTraded: boolean, missionReward: boolean, dungeonDrop = false) =>
+  vi.mocked(getTypeTabFlags).mockResolvedValue({ npcTraded, missionReward, dungeonDrop } as never);
 const sell = (location_id: number, system_id: number, price = 30_000) => ({
   is_buy_order: false,
   type_id: 27339,
@@ -96,6 +88,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.mocked(getNpcSells).mockReset();
   vi.mocked(loadMissionRewards).mockReset();
+  vi.mocked(loadDungeonDrops).mockReset();
   resetLpCache();
   await probeBackend();
 });
@@ -109,7 +102,6 @@ const render = async (props: { type: SdeType } = { type }) => {
       { path: '/intel/corporation/:id', name: 'intel-corporation', component: page },
       { path: '/dungeons/:id', name: 'dungeon', component: page },
       { path: '/agents/epic/:arc', name: 'agents-epic', component: page },
-      { path: '/map/:inside?', name: 'map', component: page },
     ],
   });
   const i18n = createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } });
@@ -206,28 +198,24 @@ describe('SourcesTab', () => {
     expect(wrapper.text()).not.toContain('BPC');
   });
 
-  it('NPC：空间站少时直接展开，多时先收起，点星域展开', async () => {
+  it('NPC：一行写价格、几座空间站，链接到这个物品在全部星域的市场', async () => {
     lpStore([]);
     await (
       await goOnline()
     ).probing;
     flag(true, false);
-    sells(sell(1, 10), sell(2, 200, 20_000));
-    const few = await render();
-    expect(few.findAll('[data-test=npc-region]').map((row) => row.find('.name').text())).toEqual([
-      'Far',
-      'Near',
-    ]);
-    expect(few.text()).toContain('Station 1');
-    expect(few.find('.stations a').attributes('href')).toContain('200');
-    sells(...Array.from({ length: 11 }, (_, i) => sell(i + 1, 10)));
-    const many = await render();
-    expect(many.text()).not.toContain('Station 1');
-    await many.find('[data-test=npc-region]').trigger('click');
-    expect(many.text()).toContain('Station 11');
+    sells(sell(1, 10), sell(1, 10), sell(2, 200, 20_000));
+    const wrapper = await render();
+    const line = wrapper.get('[data-test=npc-sells]');
+    expect(line.text()).toMatch(/20000\.00.*30000\.00/s);
+    expect(line.text()).toContain('Stations: 2');
+    expect(line.get('a').attributes('href')).toBe('/type/27339?tab=market&scope=universe');
+    sells(sell(1, 10));
+    const same = await render();
+    expect(same.get('[data-test=npc-sells]').text()).not.toContain('–');
   });
 
-  it('技能：NPC 在卖的最前面多一块远程购买，写出 NPC 最低卖价', async () => {
+  it('技能：NPC 在卖的最前面多一块远程购买，价格是 NPC 最低卖价加三成', async () => {
     lpStore([]);
     await (
       await goOnline()
@@ -237,7 +225,12 @@ describe('SourcesTab', () => {
     const wrapper = await render({ type: skill });
     expect(blocks(wrapper)).toEqual(['source-direct', 'source-npc']);
     expect(wrapper.find('[data-test=source-direct]').text()).toContain(en.types.sources.directHow);
-    expect(wrapper.find('[data-test=direct-price]').text()).toContain('20000.00');
+    expect(wrapper.find('[data-test=direct-price]').text()).toMatch(
+      /26000\.00.*20000\.00.*30% more/s,
+    );
+    expect(wrapper.find('[data-test=source-direct] a').attributes('href')).toContain(
+      'Skillbook_Program_Seeded_Price',
+    );
     sells();
     expect(blocks(await render({ type: skill }))).toEqual([]);
   });
@@ -285,6 +278,45 @@ describe('SourcesTab', () => {
     ]);
   });
 
+  it('副本：链接到那一间，写谁掉的、固定还是可能；多于十个先收起', async () => {
+    flag(false, false, true);
+    const file: DungeonDropsFile = {
+      names: Array.from({ length: 12 }, (_, i) => ({ en: `Site ${i}` })),
+      pages: [['Page', 'https://wiki.example/Page']],
+      npcs: { 5: { en: 'Five' }, 6: { en: 'Six' } },
+      who: [[5, 6], 'Crate'],
+      dungeons: [
+        ...Array.from({ length: 12 }, (_, i) => [i + 1, i, 0, 501, 0, 0]),
+        [99, 0, 0, 501, 0, 0],
+        [50, 1, 0, 501, 4, 7],
+      ] as DungeonDropsFile['dungeons'],
+      spots: [
+        ...Array.from({ length: 12 }, (_, i) => [i, 2, 0, 0, 0]),
+        [12, -1, 1, 0, 1],
+      ] as DungeonDropsFile['spots'],
+      items: { 27339: [...Array(13).keys()] },
+      kinds: [],
+    };
+    vi.mocked(loadDungeonDrops).mockResolvedValue(file);
+    const wrapper = await render();
+    expect(blocks(wrapper)).toEqual(['source-dungeon']);
+    const rows = () => wrapper.findAll('[data-test=dungeon-drop]');
+    expect(rows()).toHaveLength(10);
+    const first = rows()[0]!;
+    expect(first.text()).toContain('Five / Six');
+    expect(first.text()).toContain('Crate');
+    expect(first.text()).toContain(en.types.sources.maybe);
+    expect(first.findAll('a').map((a) => a.attributes('href'))).toEqual([
+      '/dungeons/1',
+      'https://wiki.example/Page',
+      '/dungeons/1?room=3',
+      '/dungeons/1',
+      '/dungeons/99',
+    ]);
+    await wrapper.get('[data-test=dungeon-more]').trigger('click');
+    expect(rows()).toHaveLength(12);
+  });
+
   it('一块取不到时有错误和重试，另外的照样显示', async () => {
     lpStore([]);
     await (
@@ -304,7 +336,7 @@ describe('SourcesTab', () => {
     sells(sell(1, 10));
     await wrapper.find('[data-test=source-npc] button').trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('Station 1');
+    expect(wrapper.text()).toContain('Stations: 1');
   });
 
   it('蓝图：NPC 卖的标 BPO，LP 换的标 BPC，任务的不标', async () => {

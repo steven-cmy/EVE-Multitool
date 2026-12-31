@@ -2,7 +2,7 @@
   <li class="rat" :class="{ on }" data-test="rat">
     <button type="button" :aria-expanded="open" @click="toggle">
       <img v-if="icon" :src="icon" alt="" loading="lazy" class="icon" />
-      <KindIcon v-else kind="spawn" class="icon" />
+      <KindIcon v-else kind="rat" class="icon" />
       <span class="name">
         <strong>{{ rat.count ? range(rat.count) : '?' }} ×</strong> {{ ratName(rat) }}
         <small v-if="rat.friend" class="muted">{{ $t('dungeon.rats.friend') }}</small>
@@ -62,7 +62,7 @@ import { RATS, useRatText } from './useRatText';
 /** 一行怪：收起时是数量、名字、特殊标记和一只的数值，点开是详细数据 */
 const props = defineProps<{
   rat: Rat;
-  /** 在图上选中的刷新区里 */
+  /** 正在看的那几群里 */
   on?: boolean;
   /** 几处合成一行时，写出在哪几处 */
   groups?: readonly Group[];

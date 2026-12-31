@@ -7,6 +7,7 @@
         <template v-if="drop.types">
           <TypeLabel v-for="id in drop.types" :key="id" :type-id="id" :name="nameOf(id)" />
         </template>
+        <DropKind v-for="(kind, i) in drop.kinds" :key="i" :kind="kind" />
         <small class="muted">{{ $t('dungeon.rats.wiki', { text: drop.said }) }}</small>
       </span>
     </li>
@@ -17,6 +18,7 @@
 import { inject } from 'vue';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import type { Drop } from '../domain/spawns';
+import DropKind from './DropKind.vue';
 import KindIcon from './KindIcon.vue';
 import { RATS, useRatText } from './useRatText';
 

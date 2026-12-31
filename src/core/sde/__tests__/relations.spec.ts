@@ -41,6 +41,7 @@ describe('type-flags 加载', () => {
       refinesInto: false,
       npcTraded: false,
       missionReward: false,
+      dungeonDrop: false,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

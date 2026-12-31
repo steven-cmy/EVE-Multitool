@@ -1,70 +1,53 @@
 <script setup lang="ts">
-import { computed, reactive, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { RouterLink } from 'vue-router';
 import type { NpcSells } from '@/core/capabilities/prices';
-import { listRegions, pickLocale, type SdeRegion, type SdeType } from '@/core/sde';
-import { loadStationNames, stationName } from '@/core/sde/npcNames';
-import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { npcRegions } from '@/modules/items/domain/npcSells';
+import type { SdeType } from '@/core/sde';
 import { loadNpcSells } from '@/modules/items/domain/sources';
-import LocationLink from '@/shared/location/LocationLink.vue';
-import { useSystems } from '@/shared/location/useSystems';
+import { formatQuantity } from '@/shared/price/format';
 import PriceText from '@/shared/price/PriceText.vue';
-import { displaySecurity, securityColor } from '@/shared/route/security';
 import TabError from '../TabError.vue';
 import BlueprintTag from '../BlueprintTag.vue';
 
-/** NPC 出售：按星域分组，展开看是哪些空间站。NPC 卖的蓝图都是原版 */
+/** NPC 出售：价格和多少座空间站在卖，各处的单在市场标签里看。NPC 卖的蓝图都是原版 */
 const props = defineProps<{ type: SdeType; blueprint: boolean }>();
 const emit = defineEmits<{ loaded: [] }>();
-/** 空间站不超过这么多时直接展开 */
-const FEW = 10;
-
 const { locale } = useI18n();
-const language = useLanguageStore();
-const lang = computed(() => language.getNameLang());
-const { regionOf, securityOf, systemName } = useSystems();
 
 const sells = shallowRef<NpcSells>();
 const error = ref<string>();
-const names = shallowRef(new Map<number, SdeRegion['name']>());
-/** 亲手展开或收起过的星域 */
-const toggled = reactive(new Map<number, boolean>());
-
 const load = async () => {
   const typeID = props.type.typeID;
   sells.value = undefined;
   error.value = undefined;
-  toggled.clear();
   try {
     const result = await loadNpcSells(typeID);
     if (props.type.typeID !== typeID) return;
     sells.value = result ?? { orders: [], oldestAt: 0 };
     emit('loaded');
-    void loadStationNames(sells.value.orders.map((order) => order.location_id));
   } catch (reason) {
     if (props.type.typeID === typeID) error.value = (reason as Error).message;
   }
 };
 watch(() => props.type.typeID, load, { immediate: true });
-listRegions()
-  .then((rows) => (names.value = new Map(rows.map((row) => [row.regionID, row.name]))))
-  .catch(() => undefined);
 
-const regions = computed(() =>
-  npcRegions(sells.value?.orders ?? [], regionOf).map((region) => ({
-    ...region,
-    stations: region.stations.map((station) => ({
-      ...station,
-      security: securityOf(station.systemID),
-    })),
-  })),
-);
-const few = computed(
-  () => regions.value.reduce((sum, { stations }) => sum + stations.length, 0) <= FEW,
-);
-const isOpen = (id: number) => toggled.get(id) ?? few.value;
-const regionName = (id: number) => pickLocale(names.value.get(id), lang.value) || String(id || '—');
+const about = computed(() => {
+  const orders = sells.value?.orders ?? [];
+  if (!orders.length) return undefined;
+  const prices = orders.map(({ price }) => price);
+  return {
+    low: Math.min(...prices),
+    high: Math.max(...prices),
+    stations: new Set(orders.map((order) => order.location_id)).size,
+  };
+});
+/** 有的东西只在个别星域卖，所以这一次看全部星域；不改玩家自己选的范围 */
+const market = computed(() => ({
+  name: 'types-showinfo',
+  params: { typeid: props.type.typeID },
+  query: { tab: 'market', scope: 'universe' },
+}));
 const time = computed(() =>
   new Date(sells.value?.oldestAt ?? 0).toLocaleString(locale.value, {
     dateStyle: 'short',
@@ -76,109 +59,30 @@ const time = computed(() =>
 <template>
   <TabError v-if="error" :message="error" @retry="load" />
   <n-spin v-else-if="!sells" size="small" />
-  <template v-else>
-    <p class="muted note">{{ $t('types.lp.updated', { date: time }) }}</p>
-    <ul class="regions">
-      <li v-for="region in regions" :key="region.regionID">
-        <button
-          type="button"
-          class="region"
-          :aria-expanded="isOpen(region.regionID)"
-          data-test="npc-region"
-          @click="toggled.set(region.regionID, !isOpen(region.regionID))"
-        >
-          <span class="mark" aria-hidden="true">{{ isOpen(region.regionID) ? '▾' : '▸' }}</span>
-          <span class="name">{{ regionName(region.regionID) }}</span>
-          <BlueprintTag v-if="blueprint" />
-          <span class="muted count">{{
-            $t('types.sources.stations', { count: region.stations.length })
-          }}</span>
-          <span class="price">
-            <PriceText :value="region.low" inline />
-            <template v-if="region.high > region.low">
-              – <PriceText :value="region.high" inline
-            /></template>
-          </span>
-        </button>
-        <ul v-if="isOpen(region.regionID)" class="stations">
-          <li v-for="station in region.stations" :key="station.stationID">
-            <span
-              v-if="station.security !== undefined"
-              class="num security"
-              :style="{ color: securityColor(station.security) }"
-              >{{ displaySecurity(station.security).toFixed(1) }}</span
-            >
-            <LocationLink
-              :name="stationName(station.stationID, lang) ?? systemName(station.systemID)"
-              :system-id="station.systemID"
-              :location-id="station.stationID"
-            />
-            <PriceText
-              v-if="region.high > region.low"
-              class="price"
-              :value="station.price"
-              inline
-            />
-          </li>
-        </ul>
-      </li>
-    </ul>
-  </template>
+  <p v-else-if="about" data-test="npc-sells">
+    <span>
+      <PriceText :value="about.low" inline />
+      <template v-if="about.high > about.low"> – <PriceText :value="about.high" inline /></template>
+    </span>
+    <BlueprintTag v-if="blueprint" />
+    <span>{{
+      $t('types.sources.stations', { count: formatQuantity(about.stations, locale) })
+    }}</span>
+    <RouterLink :to="market">{{ $t('types.sources.inMarket') }}</RouterLink>
+    <small>{{ $t('types.lp.updated', { date: time }) }}</small>
+  </p>
 </template>
 
 <style scoped>
-.muted {
-  color: var(--muted);
-}
-.note {
-  margin: 0 0 var(--s3);
-  font-size: var(--t-xs);
-}
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.regions > li {
-  border-top: 1px solid var(--line);
-}
-.region {
+p {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s1) var(--s3);
-  width: 100%;
-  padding: var(--s3) 0;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  background: none;
-  border: 0;
-  cursor: pointer;
+  gap: 0 var(--s4);
+  align-items: baseline;
+  margin: 0;
 }
-.region:hover .name {
-  text-decoration: underline;
-}
-.mark {
-  flex: none;
-  width: 1em;
+small {
   color: var(--muted);
-}
-.count {
   font-size: var(--t-xs);
-}
-.price {
-  margin-inline-start: auto;
-}
-.stations {
-  padding: 0 0 var(--s3) calc(1em + var(--s3));
-}
-.stations li {
-  display: flex;
-  gap: var(--s3);
-  padding: var(--s1) 0;
-}
-.security {
-  flex: none;
 }
 </style>

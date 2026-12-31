@@ -12,7 +12,7 @@
     "noKind": "Sin especificar",
     "unknown": "Desconocida",
     "source": "Los emplazamientos, las misiones y las recompensas proceden del SDE; las salas y los objetos, del cliente del juego. Los PNJ, las oleadas y el botín proceden de EVE University Wiki, que no cubre todos los emplazamientos.",
-    "fine": "Datos de las salas del cliente {client}. Los círculos de aparición son solo orientativos.",
+    "fine": "Datos de las salas del cliente {client}.",
     "filter": {
       "search": "Nombre, también en inglés",
       "kind": "Tipo",
@@ -31,10 +31,10 @@
       "rooms": "Salas",
       "sentries": "Torretas",
       "boxes": "Contenedores",
-      "spawns": "Puntos de aparición",
       "item": "Objeto a entregar",
       "reward": "Recompensa",
-      "bonus": "Bonificación por tiempo"
+      "bonus": "Bonificación por tiempo",
+      "level": "Dificultad (1–5)"
     },
     "minutes": "en {minutes} min",
     "noReward": "Depende del agente",
@@ -44,7 +44,6 @@
     "versions": "Otras versiones con el mismo nombre",
     "kind": {
       "gate": "Portal de aceleración",
-      "spawn": "Punto de aparición",
       "sentry": "Torreta",
       "box": "Contenedor",
       "boss": "Estructura de supervisor",
@@ -56,7 +55,7 @@
       "name": "Sala {number}",
       "all": "Vista general",
       "switch": "Cambiar de sala",
-      "empty": "Nada destacable"
+      "empty": "Sin torretas ni contenedores"
     },
     "gate": {
       "to": "Ir a {room}",
@@ -72,11 +71,6 @@
       "sure": "Llegas a menos de 2,5 km de la estrella verde.",
       "guess": "El punto de llegada es deducido; las distancias pueden variar.",
       "none": "El cliente no indica el punto de llegada, por eso no hay distancias."
-    },
-    "spawn": {
-      "name": "Punto de aparición {number}",
-      "circle": "El círculo de 2,5 km es solo orientativo.",
-      "note": "Los puntos de aparición se deducen de los activadores del cliente."
     },
     "item": {
       "likely": "Muy probablemente aquí.",
@@ -105,8 +99,8 @@
     },
     "sources": {
       "title": "Fuentes",
-      "client": "Salas, objetos y restricciones de naves: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
-      "guess": "Deducido, no figura en el cliente: los puntos de aparición, la llegada tras un portal y los destinos marcados como deducidos.",
+      "client": "Salas, objetos, restricciones de naves y mensajes al entrar: cliente {client}. Nombres y recompensas: SDE. © CCP hf.",
+      "guess": "Deducido, no figura en el cliente: la llegada tras un portal, los destinos marcados como deducidos y que el mensaje aparece al entrar en la sala.",
       "wiki": "PNJ, oleadas y botín:"
     },
     "rats": {
@@ -117,8 +111,8 @@
         "several": "Varias versiones comparten este nombre y la wiki no dice cuál describe, así que no se muestran PNJ.",
         "elsewhere": "La wiki no indica qué aparece aquí. Desconocido."
       },
-      "shared": "La wiki no describe este lugar. Estos PNJ proceden de otro que usa el mismo identificador de grupo en el cliente del juego. Los puntos de aparición que no figuran son desconocidos.",
-      "unplaced": "La wiki indica PNJ para esta sala, pero no se han podido asignar a un punto de aparición.",
+      "shared": "La wiki no describe este lugar. Estos PNJ proceden de otro que usa el mismo identificador de grupo en el cliente del juego. Puede haber otros PNJ que no figuran.",
+      "unplaced": "La wiki indica más PNJ que no se han podido asignar a una sala.",
       "showTable": "Ver todos los PNJ",
       "survival": "Informes de misiones de EVE-Survival",
       "wave": {
@@ -133,7 +127,6 @@
         "by": "Agrupar por",
         "wave": "Oleada",
         "room": "Sala",
-        "spawn": "Punto de aparición",
         "size": "Clase de nave"
       },
       "sort": {
@@ -149,8 +142,6 @@
       "count": "{count} PNJ",
       "partial": "Algunas cantidades o valores son desconocidos y no se incluyen.",
       "roomUnknown": "Sala sin identificar",
-      "clock": "a las {hour} en la vista superior",
-      "noDirection": "dirección desconocida",
       "auto": "Ataca al llegar",
       "maybe": "Puede no aparecer",
       "unchecked": "Sin verificar",
@@ -241,7 +232,19 @@
       },
       "boxes": "Contenido de los contenedores",
       "boxUnknown": "Contenido desconocido.",
-      "boxOthers": "La wiki indica contenedores en esta sala, pero no cuál es:"
+      "boxOthers": "La wiki indica contenedores en esta sala, pero no cuál es:",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}: módulos ({count} tipos)",
+        "small": "{name}: módulos pequeños ({count} tipos)",
+        "medium": "{name}: módulos medianos ({count} tipos)",
+        "large": "{name}: módulos grandes ({count} tipos)",
+        "family": "{name} ({count} tipos)"
+      }
     },
     "check": {
       "fit": "Ajuste",
@@ -340,6 +343,13 @@
       "send": "Abrir la herramienta de ajuste con este daño",
       "sendFailed": "El almacenamiento del navegador está lleno; no se guardó el perfil de daño.",
       "elsewhere": "{room} no tiene PNJ con nombre y valores conocidos, así que no se puede comprobar. Abajo se muestra otra sala."
-    }
+    },
+    "message": {
+      "title": "Mensaje al entrar",
+      "more": "Ver todo",
+      "less": "Ver menos"
+    },
+    "anomaly": "Nivel de la anomalía",
+    "versionID": "ID de emplazamiento {id}"
   }
 }

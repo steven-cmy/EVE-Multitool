@@ -9,10 +9,11 @@ export const listFile = (): DungeonsFile => ({
     { en: 'Spy Stash', zh: '间谍的隐藏处' },
   ],
   sites: [
-    [101, 0, 24, 500011, 3, 0],
+    [101, 0, 24, 500011, 3, 0, 5],
     [102, 0, 31, 500010, 5, 6],
     [103, 1, 43, 500021, 9, 0],
   ],
+  marks: [[102, 0, { en: 'Bunker', zh: '碉堡' }]],
   missions: [
     [7, 2, 201, 30, 5, 29, 100000, 29, 90000, 45],
     [8, 2, 202, 0, 0, 0, 0, 0, 0, 0],
@@ -57,6 +58,10 @@ export const roomsFile = (): RoomsFile => ({
       },
       {
         name: 'R1',
+        message: [
+          { en: 'Incoming Transmission', zh: '接收通讯' },
+          { en: 'The <a href=showinfo:30//500010>Guristas</a> wait.\n<P>\nTurn back.', zh: '回头' },
+        ],
         spot: [1, 0, 0],
         landing: [0, 0, 0],
         guess: 1,

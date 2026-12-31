@@ -12,7 +12,7 @@
     "noKind": "没有写明",
     "unknown": "未知",
     "source": "站点、任务和奖励来自 SDE，房间和摆放物来自游戏客户端，怪、波次和掉落来自 EVE University Wiki，不是每个副本都有。",
-    "fine": "房间数据来自游戏客户端 {client}。刷新区的圈只是示意。",
+    "fine": "房间数据来自游戏客户端 {client}。",
     "filter": {
       "search": "名称，中文或英文",
       "kind": "种类",
@@ -31,10 +31,10 @@
       "rooms": "房间",
       "sentries": "炮台",
       "boxes": "箱子",
-      "spawns": "刷新区",
       "item": "要交的物品",
       "reward": "奖励",
-      "bonus": "限时奖励"
+      "bonus": "限时奖励",
+      "level": "难度（1–5）"
     },
     "minutes": "{minutes} 分钟内",
     "noReward": "由代理人决定，数据里没有写",
@@ -44,7 +44,6 @@
     "versions": "同名的其他版本",
     "kind": {
       "gate": "加速门",
-      "spawn": "刷新区",
       "sentry": "炮台",
       "box": "箱子",
       "boss": "首领建筑",
@@ -56,7 +55,7 @@
       "name": "第 {number} 间",
       "all": "总览",
       "switch": "切换房间",
-      "empty": "没有炮台、箱子和刷新区"
+      "empty": "没有炮台和箱子"
     },
     "gate": {
       "to": "去{room}",
@@ -72,11 +71,6 @@
       "sure": "绿色星标是落点，会落在它 2.5 公里内。",
       "guess": "落点是推测的，距离可能不准。",
       "none": "客户端里没有写落点，不显示距离。"
-    },
-    "spawn": {
-      "name": "刷新区 {number}",
-      "circle": "2.5 公里的圈只是示意。",
-      "note": "刷新区是按客户端里的触发器推断的。"
     },
     "item": {
       "likely": "很可能在这里。",
@@ -105,8 +99,8 @@
     },
     "sources": {
       "title": "来源和可信度",
-      "client": "房间、摆放物、限船：游戏客户端 {client}。名称、奖励：SDE。© CCP hf.",
-      "guess": "客户端没有写、推断的：刷新区、过门后的落点、带“推测”的门的去向。",
+      "client": "房间、摆放物、限船、进场提示：游戏客户端 {client}。名称、奖励：SDE。© CCP hf.",
+      "guess": "客户端没有写、推断的：过门后的落点、带“推测”的门的去向、进场提示在进这一间时弹出。",
       "wiki": "怪、波次和掉落："
     },
     "rats": {
@@ -117,8 +111,8 @@
         "several": "同名的副本有几个版本，不知道 wiki 写的是哪一个，所以不列出怪。",
         "elsewhere": "wiki 没有写这里刷什么怪，未知。"
       },
-      "shared": "wiki 没有写这个副本。这里的怪来自别的副本：两边在游戏客户端里用同一个怪群编号。没有列出的刷新区未知。",
-      "unplaced": "wiki 写了这一间的怪，但对不上在哪个刷新区。",
+      "shared": "wiki 没有写这个副本。这里的怪来自别的副本：两边在游戏客户端里用同一个怪群编号。没有列出的怪未知。",
+      "unplaced": "wiki 还写了一些怪，对不上是哪一间。",
       "showTable": "看总表",
       "survival": "EVE-Survival 的任务报告",
       "wave": {
@@ -133,7 +127,6 @@
         "by": "分组",
         "wave": "波次",
         "room": "房间",
-        "spawn": "刷新区",
         "size": "船级"
       },
       "sort": {
@@ -149,8 +142,6 @@
       "count": "{count} 只",
       "partial": "有些怪的数量或数值未知，没有算进去。",
       "roomUnknown": "对不上是哪一间",
-      "clock": "俯视图 {hour} 点钟方向",
-      "noDirection": "方向未知",
       "auto": "进场就开火",
       "maybe": "不一定刷",
       "unchecked": "未核对",
@@ -241,7 +232,19 @@
       },
       "boxes": "箱子里的东西",
       "boxUnknown": "里面有什么未知。",
-      "boxOthers": "wiki 写了这一间的箱子，但对不上是哪一个："
+      "boxOthers": "wiki 写了这一间的箱子，但对不上是哪一个：",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name}装备（{count} 种）",
+        "small": "{name}小型装备（{count} 种）",
+        "medium": "{name}中型装备（{count} 种）",
+        "large": "{name}大型装备（{count} 种）",
+        "family": "{name}（{count} 种）"
+      }
     },
     "check": {
       "fit": "装配",
@@ -340,6 +343,13 @@
       "send": "用这个伤害打开装配工具",
       "sendFailed": "浏览器的存储空间不足，没有存下伤害预设。",
       "elsewhere": "{room}没有名字和数值都已知的怪，不能检查。下面是别的房间。"
-    }
+    },
+    "message": {
+      "title": "进场提示",
+      "more": "展开全文",
+      "less": "收起"
+    },
+    "anomaly": "异常等级",
+    "versionID": "副本编号 {id}"
   }
 }

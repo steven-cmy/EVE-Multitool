@@ -18,7 +18,7 @@ LABEL org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/steven-cmy/EVE-Multitool"
 WORKDIR /app
 COPY LICENSE NOTICE ./
-COPY scripts/build-sde-index.mjs scripts/typeFlags.mjs scripts/jsonl.mjs scripts/systemPlanets.mjs scripts/systemServices.mjs scripts/mapCharacter.mjs scripts/agents.mjs scripts/sdeLists.mjs scripts/sdeRigs.mjs scripts/wormholes.mjs scripts/starbases.mjs scripts/landmarks.mjs scripts/npcNames.mjs scripts/typeVariations.mjs scripts/modelLists.mjs scripts/clientMap.mjs scripts/fsdBinary.mjs scripts/dungeons.mjs scripts/missionRewards.mjs scripts/dungeonNpcs.mjs ./scripts/
+COPY scripts/build-sde-index.mjs scripts/typeFlags.mjs scripts/jsonl.mjs scripts/systemPlanets.mjs scripts/systemServices.mjs scripts/mapCharacter.mjs scripts/agents.mjs scripts/sdeLists.mjs scripts/sdeRigs.mjs scripts/wormholes.mjs scripts/starbases.mjs scripts/landmarks.mjs scripts/npcNames.mjs scripts/typeVariations.mjs scripts/modelLists.mjs scripts/clientMap.mjs scripts/clientTexts.mjs scripts/fsdBinary.mjs scripts/dungeons.mjs scripts/missionRewards.mjs scripts/dungeonNpcs.mjs scripts/dungeonDrops.mjs ./scripts/
 # 副本里有哪些怪：生成脚本按这份清单取数值。内容整理自 EVE University Wiki，授权见旁边的 LICENSE.md
 COPY src/modules/dungeon/data/spawns.json src/modules/dungeon/data/LICENSE.md ./src/modules/dungeon/data/
 COPY scripts/model-preview/models.mjs scripts/model-preview/missiles.mjs scripts/model-preview/skins.mjs scripts/model-preview/skies.mjs scripts/model-preview/packed.mjs scripts/model-preview/wrecks.mjs scripts/model-preview/resources.mjs ./scripts/model-preview/

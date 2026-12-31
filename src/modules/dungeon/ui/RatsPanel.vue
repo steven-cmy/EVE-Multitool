@@ -38,14 +38,14 @@
               :key="line.key"
               :rat="line.rat"
               :groups="by === 'size' || by === 'room' ? line.groups : undefined"
-              :on="line.groups.some(({ things }) => things.some((id) => picked.includes(id)))"
+              :on="line.groups.some((group) => lit.includes(group))"
               @pick="emit('pick', line.groups)"
             />
           </ul>
           <TotalLine :totals="section.totals" :title="$t('dungeon.rats.subtotal')" />
         </section>
         <TotalLine
-          v-if="(by === 'wave' || by === 'spawn') && closes(i)"
+          v-if="by === 'wave' && closes(i)"
           class="room-total"
           :totals="roomTotals.get(place(section))!"
           :title="$t('dungeon.rats.roomTotal', { room: roomOf(section) })"
@@ -86,10 +86,10 @@ import TotalLine from './TotalLine.vue';
 import WikiCredit from './WikiCredit.vue';
 import { RATS, useRatText } from './useRatText';
 
-/** 总表：这个副本会刷的所有怪，按波次、房间、刷新区或船级分组 */
+/** 总表：这个副本会刷的所有怪，按波次、房间或船级分组 */
 defineProps<{
-  /** 图上选中的东西 */
-  picked: readonly number[];
+  /** 正在看的几群 */
+  lit: readonly Group[];
   failed: boolean;
   mission: boolean;
 }>();

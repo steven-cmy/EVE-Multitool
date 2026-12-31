@@ -1,7 +1,7 @@
 import type { DataTableColumns } from 'naive-ui';
 import type { Counts } from '../domain/data';
 
-const COLUMNS = ['rooms', 'sentries', 'boxes', 'spawns'] as const;
+const COLUMNS = ['rooms', 'sentries', 'boxes'] as const;
 
 /** 几间、几座炮台等，同名的版本靠它们分得出来；没有房间数据时写横线 */
 export const countColumns = <T extends { counts: Counts }>(

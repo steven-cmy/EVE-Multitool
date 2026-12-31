@@ -80,7 +80,8 @@ it('多间的先看总览，点一间进去，网址跟着变；选中的门写�
   expect(calls()).toEqual([['rooms', 3, undefined], ['picked']]);
   expect(wrapper.get('h1').text()).toBe('Den');
   const list = wrapper.get('.rooms').text();
-  expect(list).toContain('Spawn point 2 · Sentry 1');
+  expect(list).toContain('Sentry 1');
+  expect(list).not.toMatch(/spawn/i);
   expect(list).toContain('Room 3 (inferred)');
 
   scene.events.onRoom(1);
@@ -102,25 +103,85 @@ it('多间的先看总览，点一间进去，网址跟着变；选中的门写�
   expect(query(router)).toEqual({ room: '3' });
 });
 
-it('刷新区写第几波、刷什么；点列表里的一样东西，图移过去', async () => {
+it('进了一间直接按波次列出这一间的怪；点一行画出距离', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
+  const rats = wrapper.get('[data-test="room-rats"]');
+  const waves = rats.findAll('[data-test="room-wave"]');
+  expect(waves.map((wave) => wave.findAll('[data-test="rat"]').length)).toEqual([2, 1]);
+  expect(waves[0]!.text()).toContain('On arrival');
+  expect(waves[0]!.text()).toContain('30 km from the landing point');
+  expect(waves[0]!.text()).toContain('7 × Frigate (1 of 2 types)');
+  expect(wrapper.text()).not.toMatch(/spawn point|direction|o'clock/i);
+  expect(scene.rats!.bands).toEqual([]);
+  const [frigate, boss] = waves[0]!.findAll('[data-test="rat"]');
+  await frigate!.get('button').trigger('click');
+  expect(frigate!.findAll('.detail')).toHaveLength(2);
+  expect(frigate!.text()).toContain('14 km (10 km + 4.0 km)');
+  expect(frigate!.text()).toContain('No missiles');
+  await boss!.get('button').trigger('click');
+  expect(scene.rats!.bands).toEqual([
+    { room: 1, range: [30000, 30000], text: 'On arrival · 30 km' },
+  ]);
+  scene.events.onPick(undefined);
+  await flushPromises();
+  expect(scene.rats!.bands).toEqual([]);
+});
+
+it('掉落只写了一类的：写有几种，点开列出各件；多的按市场分组分段', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101');
+  await wrapper.get('[data-test="panel-rats"]').trigger('click');
+  const [family, faction] = wrapper.findAll('[data-test="drop-kind"]');
+  expect(family!.get('summary').text()).toBe('Pithum A-Type (2 types)');
+  expect(family!.findAll('a').map((link) => link.attributes('href'))).toEqual([
+    '/type/101',
+    '/type/102',
+  ]);
+  expect(faction!.get('summary').text()).toBe('Dread Guristas modules (16 types)');
+  expect(faction!.findAll('div').map((part) => part.findAll('a').length)).toEqual([2, 14]);
+  expect(faction!.get('small').text()).toBe('Shield');
+});
+
+it('进场提示写在最上面，势力没有页面只写文字；没有的不显示，总览里标出哪间有', async () => {
+  const { wrapper, router } = await mountAt(DungeonView, '/dungeons/101');
+  expect(wrapper.findAll('.rooms li').map((row) => row.find('.tag').exists())).toEqual([
+    false,
+    true,
+    false,
+  ]);
+  await router.push('/dungeons/101?room=2');
+  await flushPromises();
+  const message = wrapper.get('[data-test="room-message"]');
+  expect(message.get('h3').text()).toContain('Incoming Transmission');
+  expect(message.get('.body').text()).toBe('The Guristas wait.\n\nTurn back.');
+  expect(message.find('a').exists()).toBe(false);
+  expect(message.find('button').exists()).toBe(false);
+  await router.push('/dungeons/101?room=1');
+  await flushPromises();
+  expect(wrapper.find('[data-test="room-message"]').exists()).toBe(false);
+});
+
+it('点列表里的一样东西，图移过去；炮台写数值', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   calls();
-  const spawn = wrapper
-    .findAll('.things button')
-    .find((row) => row.text().includes('Spawn point 1'))!;
-  await spawn.trigger('click');
+  const sentry = wrapper.findAll('.things button').find((row) => row.text().includes('Sentry'))!;
+  await sentry.trigger('click');
   expect(
     calls()
       .map(([name]) => name)
       .sort(),
   ).toEqual(['focus', 'picked']);
-  const card = wrapper.get('[data-test="thing"]');
-  expect(card.text()).toContain('On arrival');
-  expect(card.text()).toContain('6 × Frigate (1 of 2 types)');
-  await card.get('[data-test="rat"] button').trigger('click');
-  expect(card.findAll('.detail')).toHaveLength(2);
-  expect(card.text()).toContain('14 km (10 km + 4.0 km)');
-  expect(card.text()).toContain('No missiles');
+  expect(wrapper.get('[data-test="thing"]').findAll('[data-test="rat"]')).toHaveLength(1);
+});
+
+it('这一间没有写怪的说清楚；数据读不到可以重试', async () => {
+  const several = await mountAt(DungeonView, '/dungeons/102');
+  expect(several.wrapper.get('[data-test="room-rats"]').text()).toContain('Several versions');
+  scene.noRats = true;
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
+  scene.noRats = false;
+  await wrapper.get('[data-test="room-rats"] [role="alert"] button').trigger('click');
+  await flushPromises();
+  expect(wrapper.findAll('[data-test="room-wave"]')).toHaveLength(2);
 });
 
 it('只有一间的直接进去，没有总览，写错的房间号不管', async () => {
@@ -160,6 +221,26 @@ it('任务：写出奖励和物品可能在哪，一点就去那一间把箱子�
   expect(calls()).toContainEqual(['picked', 2, 3]);
 });
 
+it('同名的其他版本写副本名和特征，自己的标题下面也写；难度带刻度', async () => {
+  const { wrapper } = await mountAt(DungeonView, '/dungeons/101');
+  await wrapper.get('[data-test="panel-info"]').trigger('click');
+  expect(wrapper.get('[data-test="feature"]').text()).toBe(
+    '3 rooms · Sentry 1 · Container 1',
+  );
+  const text = wrapper.get('[role="tabpanel"]').text();
+  expect(text).toContain('3 / 5');
+  expect(wrapper.get('[data-test="anomaly"]').text()).toBe('5 / 10');
+  const versions = wrapper.get('[data-test="versions"]');
+  expect(versions.get('a').text()).toBe('Den · Bunker');
+  expect(versions.get('a').attributes('href')).toBe('/dungeons/102');
+  // 势力和难度不同才写
+  expect(versions.text()).toContain('difficulty DED 6/10');
+  const invasion = await mountAt(DungeonView, '/dungeons/103');
+  expect(invasion.wrapper.find('[data-test="feature"]').exists()).toBe(false);
+  await invasion.wrapper.get('[data-test="panel-info"]').trigger('click');
+  expect(invasion.wrapper.get('[role="tabpanel"]').text()).not.toMatch(/9 \/ 5|Anomaly level/);
+});
+
 it('开关种类、距离圈和俯视都交给画布', async () => {
   const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
   await wrapper.get('[data-test="top"]').trigger('click');
@@ -184,7 +265,7 @@ it('没有这个副本、读不到时说清楚；离开时拆掉画布', async (
   expect(calls()).toContainEqual(['dispose']);
 });
 
-it('总表：点一行图上标出刷新区，点刷新区对应的行亮；扰频、扰断画在图上', async () => {
+it('总表：点一行去那一间，那一行亮；点图上的炮台，对应的行亮', async () => {
   const { wrapper, router } = await mountAt(DungeonView, '/dungeons/101');
   await wrapper.get('[data-test="panel-rats"]').trigger('click');
   const panel = () => wrapper.get('[role="tabpanel"]');
@@ -205,29 +286,17 @@ it('总表：点一行图上标出刷新区，点刷新区对应的行亮；扰�
   await row().get('button').trigger('click');
   await flushPromises();
   expect(query(router)).toEqual({ room: '2' });
-  // 第 2 间里离得远的那处
-  const [spawn] = [...scene.rats!.marks].find(([, codes]) => codes.includes('disrupt'))!;
-  expect(calls()).toContainEqual(['picked', spawn]);
   expect(row().classes()).toContain('on');
   expect(row().text()).toContain('strength 1 · 30 km · lasts 5 s');
 
   scene.events.onPick(undefined);
   await flushPromises();
   expect(row().classes()).not.toContain('on');
-  scene.events.onPick(spawn);
+  const [sentry] = [...scene.rats!.marks.keys()];
+  scene.events.onPick(sentry);
   await flushPromises();
-  expect(row().classes()).toContain('on');
-});
-
-it('没有刷新区的一间把 wiki 的距离画成圈；有刷新区的点了那一行才画', async () => {
-  const { wrapper } = await mountAt(DungeonView, '/dungeons/101?room=2');
-  expect(scene.rats!.bands).toEqual([
-    { room: 2, meters: 45000, text: 'Wave not stated · direction unknown', lit: false },
-  ]);
-  await wrapper.get('[data-test="panel-rats"]').trigger('click');
-  const boss = wrapper.findAll('[data-test="rat"]').find((one) => one.text().includes('Boss'))!;
-  await boss.get('button').trigger('click');
-  expect(scene.rats!.bands[0]).toMatchObject({ room: 1, meters: 30000, lit: true });
+  expect(panel().findAll('.rat.on')).toHaveLength(1);
+  expect(panel().get('.rat.on').text()).toContain('Sentry');
 });
 
 it('没有配上的写原因，不列怪；页脚写页面、修订时间和授权；读不到可以重试', async () => {

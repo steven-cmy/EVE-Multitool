@@ -6,6 +6,7 @@
  * 客户端没有写、这里推出来的有两样：门通向哪间（linkRooms）、门后的落点（landingOf）。拿不准的都带记号，页面写“推测”。
  * 刷新区只有位置和怪群编号：怪名、数量、波次在服务器上，这里没有。同一个编号在几个副本里出现时，刷的是同一群。
  */
+import { readLocalized } from './clientTexts.mjs';
 import { checkLayout, dictRows, listRows, textAt, TOP } from './fsdBinary.mjs';
 
 export const SHARDS = 32;
@@ -14,6 +15,7 @@ export const ROOM_FILES = Array.from({ length: SHARDS }, (_, i) => `dungeon-room
 export const EMPTY_LIST = {
   names: [],
   sites: [],
+  marks: [],
   missions: [],
   archetypes: [],
   missionDungeons: [],
@@ -30,7 +32,8 @@ const TABLE = {
 };
 const DUNGEON = { size: 120, gates: 24, rooms: 40, level: 72, entry: 84, faction: 92 };
 const GATE = { size: 24, ships: [8, 12], object: 16 };
-const ROOM = { size: 104, objects: 40, name: 64, grid: [84, 88, 92] };
+/** message：标题、正文的文字编号，0 是没有。它在进这一间时弹出（推断：标题多是“Incoming Transmission”，内容写的是所在那一间） */
+const ROOM = { size: 104, objects: 40, name: 64, message: [76, 80], grid: [84, 88, 92] };
 const OBJECT = { size: 160, triggers: 24, at: [124, 128, 132], type: 148 };
 const TRIGGER = { size: 72, group: 52, kind: 64 };
 /** 触发器的种类：在这个摆放物处刷怪（推断，和攻略写的距离对过） */
@@ -78,6 +81,7 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
     const rooms = [...dictRows(data, row + DUNGEON.rooms, ROOM.size)].map((at) => ({
       id: int(at),
       name: textAt(data, at + ROOM.name).trim(),
+      message: ROOM.message.map((column) => int(at + column)),
       grid: ROOM.grid.map((column) => int(at + column)),
       objects: [...dictRows(data, at + ROOM.objects, OBJECT.size)].map((spot) => ({
         id: int(spot),
@@ -102,6 +106,36 @@ export function parseDungeons(data, wanted, layout = TABLE.layout) {
 
 export const readDungeons = async (client, wanted) =>
   parseDungeons(await client.read(TABLE.path), wanted);
+
+/** 各间进场提示的文字：编号 → 各语言。没有正文的不算 */
+export const readMessages = (client, dungeons) =>
+  readLocalized(
+    client,
+    new Set(
+      [...dungeons.values()].flatMap(({ rooms }) =>
+        rooms.flatMap(({ message: [title, body] }) => (body ? [title, body].filter(Boolean) : [])),
+      ),
+    ),
+  );
+/** 标题开头的“[d]”不知道是什么意思，不要；和英文一样的语言不重复写 */
+const cleanText = (text = {}) =>
+  Object.fromEntries(
+    Object.entries(text)
+      .map(([lang, value]) => [
+        lang,
+        value
+          .replace(/^\s*\[d\]\s*/i, '')
+          .replaceAll('\r', '')
+          .trim(),
+      ])
+      .filter(([lang, value], _, all) => {
+        return value && (lang === 'en' || value !== all.find(([l]) => l === 'en')?.[1]);
+      }),
+  );
+function messageOf([title, body], texts) {
+  const text = body ? cleanText(texts?.get(body)) : undefined;
+  return text?.en ? [cleanText(texts.get(title)), text] : undefined;
+}
 
 const length = (v) => Math.hypot(...v);
 const minus = (a, b) => a.map((value, i) => value - b[i]);
@@ -272,7 +306,7 @@ const kindOf = ({ groupID, categoryID }) =>
 export const cleanName = (name) =>
   Object.fromEntries(
     Object.entries(name)
-      .map(([lang, text]) => [lang, text.replace(/\s*\((?:do not translate|dnt)\)/i, '').trim()])
+      .map(([lang, text]) => [lang, text.replace(/\s*\((?:do not translate|dnt)\s*\)/i, '').trim()])
       .filter(
         ([lang, text], _, all) =>
           text && (lang === 'en' || text !== all.find(([l]) => l === 'en')?.[1]),
@@ -301,11 +335,52 @@ export function createDungeonsCollector() {
     /** 要从客户端读哪些副本 */
     wanted: () =>
       new Set([...sites.map(({ id }) => id), ...missions.map(({ kill }) => kill.dungeonID)]),
-    finish: (parsed) => build({ types, sites, missions, archetypes, parsed }),
+    /**
+     * `texts` 是 readMessages 的结果；没有取到时各间都没有进场提示。
+     * `titles`：副本 → wiki 里这一版的标题（spawns.json 的 title）
+     */
+    finish: (parsed, texts, titles) =>
+      build({ types, sites, missions, archetypes, parsed, texts, titles }),
   };
 }
 
-function build({ types, sites, missions, archetypes, parsed }) {
+/** 做副本的人自己用的名称，给玩家看没有意义：gs6_wreck_environment_asset */
+const DEV_NAMES = /_|\bhax\b/i;
+
+/**
+ * 同名的几个副本怎么区分：[[副本, 名称序号, wiki 的标题 或 只有这一版才有的建筑、星门的名称], …]。
+ * 同组里有重复的不用，两样都没有的不写，页面再用数量或编号区分。`groups`：[[名称序号, 副本[]]]。
+ */
+export function marksOf(groups, thingsOf, titles = new Map()) {
+  return groups.flatMap(([name, all]) => {
+    const ids = [...new Set(all)];
+    if (ids.length < 2) return [];
+    const things = new Map(ids.map((id) => [id, thingsOf(id)]));
+    return ids.flatMap((id) => {
+      const others = ids.filter((other) => other !== id);
+      const title = titles.get(id);
+      if (title && !others.some((other) => titles.get(other) === title)) return [[id, name, title]];
+      // 几种语言里都不能和别的版本重名
+      const taken = new Set(
+        others.flatMap((other) =>
+          things.get(other).flatMap((thing) => Object.entries(thing.name).map(String)),
+        ),
+      );
+      const [own] = things
+        .get(id)
+        .filter(
+          (thing) =>
+            thing.name.en &&
+            !DEV_NAMES.test(thing.name.en) &&
+            !Object.entries(thing.name).some((n) => taken.has(`${n}`)),
+        )
+        .sort((a, b) => b.radius - a.radius || a.typeID - b.typeID);
+      return own ? [[id, name, own.name]] : [];
+    });
+  });
+}
+
+function build({ types, sites, missions, archetypes, parsed, texts, titles }) {
   const shards = ROOM_FILES.map(() => ({ types: [], dungeons: {} }));
   const seen = shards.map(() => new Map());
   /** 副本编号 → [几间, 几道门, 几座炮台, 几个箱子, 几处刷新区] */
@@ -326,7 +401,7 @@ function build({ types, sites, missions, archetypes, parsed }) {
       }
       return known.get(typeID);
     };
-    const { rooms, tally } = roomsOf(dungeon, types, typeIndex);
+    const { rooms, tally } = roomsOf(dungeon, types, typeIndex, texts);
     shard.dungeons[id] = rooms;
     counts.set(id, tally);
   }
@@ -351,6 +426,8 @@ function build({ types, sites, missions, archetypes, parsed }) {
         parsed.get(id).level,
         // 描述里写了“(6 of 10)”的才有 DED 评级；客户端的难度最高只到 5
         Number(/(\d+) ?(?:of|\/) ?10\b/.exec(description?.en ?? '')?.[1] ?? 0),
+        // 只有中文名写了异常的等级，1 到 10：“天使避难所（难度9）”
+        Number(/难度\s*(\d+)/.exec(name.zh ?? '')?.[1] ?? 0),
       ]),
   );
   const unique = new Map();
@@ -372,11 +449,38 @@ function build({ types, sites, missions, archetypes, parsed }) {
     if (!unique.has(key)) unique.set(key, [id, ...row]);
   }
   const used = new Set(siteRows.map((row) => row[2]));
+  /** 看得见的建筑和星门 */
+  const thingsOf = (id) => {
+    const shard = shards[id % SHARDS];
+    const seenTypes = new Set(
+      shard.dungeons[id].flatMap(({ items, gates = [] }) =>
+        [...items, ...gates].map(([type]) => type),
+      ),
+    );
+    return [...seenTypes]
+      .map((type) => shard.types[type])
+      .filter(([, kind]) => KINDS[kind] === 'gate' || KINDS[kind] === 'structure')
+      .map(([typeID, , radius, name]) => ({ typeID, radius, name }));
+  };
+  const sameName = (rows) => {
+    const groups = new Map();
+    // 按英文名分组，和页面一样；个别副本只有别的语言的名称不同
+    for (const [name, id] of rows) {
+      const { en } = names[name];
+      groups.set(en, [...(groups.get(en) ?? []), [name, id]]);
+    }
+    return [...groups.values()].map((group) => [group[0][0], group.map(([, id]) => id)]);
+  };
+  const groups = [
+    ...sameName(siteRows.map(([id, name]) => [name, id])),
+    ...sameName([...unique.values()].map(([, name, id]) => [name, id])),
+  ];
   return {
     list: {
       names,
-      /** [副本, 名称序号, 种类, 势力, 难度, DED 评级（没有是 0）] */
+      /** [副本, 名称序号, 种类, 势力, 难度, DED 评级（没有是 0）, 异常等级（没有是 0）] */
       sites: siteRows,
+      marks: marksOf(groups, thingsOf, titles),
       /** [任务, 名称序号, 副本, 要交的物品, 数量, 奖励, 数量, 限时奖励, 数量, 限时（分钟）]；没有的是 0，29 是 ISK */
       missions: ordered([...unique.values()]),
       archetypes: ordered(archetypes.filter(([id, title]) => used.has(id) && title)),
@@ -395,7 +499,7 @@ function build({ types, sites, missions, archetypes, parsed }) {
   };
 }
 
-function roomsOf({ entry, ships, rooms }, types, typeIndex) {
+function roomsOf({ entry, ships, rooms }, types, typeIndex, texts) {
   const spots = gridOf(rooms);
   const gatesIn = ({ objects }) => objects.filter(({ type }) => kindOfType(types, type) === 'gate');
   const first = Math.max(
@@ -411,7 +515,8 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
   const place = new Map(order.map((room, i) => [room, i]));
   const tally = [rooms.length, 0, 0, 0, 0];
   const out = order.map((index) => {
-    const { name, objects } = rooms[index];
+    const { name, message, objects } = rooms[index];
+    const said = messageOf(message, texts);
     const landing = landingOf(objects, entry);
     const origin = landing?.at ?? [0, 0, 0];
     const units = (at) => at.map((value) => Math.round(value / UNIT) + 0);
@@ -454,6 +559,8 @@ function roomsOf({ entry, ships, rooms }, types, typeIndex) {
     tally[4] += spawns.size;
     return {
       ...(name && { name }),
+      /** 进场提示：[标题, 正文]，各语言 */
+      ...(said && { message: said }),
       spot: crowded ? [place.get(index), 0, 0] : spots[index],
       ...(landing && { landing: units(landing.at) }),
       ...(landing && !landing.sure && { guess: 1 }),

@@ -6,7 +6,7 @@ import { getGroup, type SdeType } from '@/core/sde';
 import { isDirectSkill } from './directSkills';
 
 /** 「获得来源」里的几块，顺序就是页面上的顺序 */
-export const SOURCES = ['direct', 'npc', 'lp', 'mission'] as const;
+export const SOURCES = ['direct', 'npc', 'lp', 'mission', 'dungeon'] as const;
 export type Source = (typeof SOURCES)[number];
 
 /** 没有后端时不知道 NPC 有没有卖，是 undefined */
@@ -57,6 +57,7 @@ const has: Record<Source, (type: SdeType) => Promise<boolean>> = {
     }
   },
   mission: ({ typeID }) => byFlags(typeID, (flags) => flags.missionReward),
+  dungeon: ({ typeID }) => byFlags(typeID, (flags) => flags.dungeonDrop),
 };
 export const hasSource = (source: Source, type: SdeType): Promise<boolean> => has[source](type);
 

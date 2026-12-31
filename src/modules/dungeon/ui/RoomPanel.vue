@@ -4,6 +4,9 @@
       <button type="button" :data-test="`room-${item.index}`" @click="emit('room', item.index)">
         <strong>{{ roomName(item.index) }}</strong>
         <span v-if="item.name" class="muted">{{ item.name }}</span>
+        <small v-if="item.message" class="tag" data-test="has-message">{{
+          $t('dungeon.message.title')
+        }}</small>
         <small class="muted">{{ about(roomCounts(item)) || $t('dungeon.room.empty') }}</small>
       </button>
       <p v-for="[line, count] in exits(item)" :key="line" class="muted">
@@ -12,6 +15,7 @@
     </li>
   </ul>
   <template v-else>
+    <RoomMessage v-if="room.message" :key="room.index" :message="room.message" />
     <ThingCard
       v-if="selected"
       :key="selected.id"
@@ -22,7 +26,14 @@
       :note="noteOf(selected)"
       @close="emit('pick', undefined)"
       @room="(index) => emit('room', index)"
+    />
+    <RoomRats
+      :room="room.index"
+      :lit="lit"
+      :failed="failed"
+      @pick="(groups) => emit('groups', groups)"
       @table="emit('table')"
+      @retry="emit('retry')"
     />
     <p class="muted">
       {{
@@ -53,15 +64,17 @@
         </li>
       </ul>
     </details>
-    <p v-if="room.spawns.length" class="muted">{{ $t('dungeon.spawn.note') }}</p>
   </template>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { type ItemPlace, KINDS, type Room, type Thing, thingsIn } from '../domain/data';
+import { type ItemPlace, ITEM_KINDS, type Room, type Thing, thingsIn } from '../domain/data';
+import type { Group } from '../domain/spawns';
 import KindIcon from './KindIcon.vue';
+import RoomMessage from './RoomMessage.vue';
+import RoomRats from './RoomRats.vue';
 import ThingCard from './ThingCard.vue';
 import { roomCounts, useDungeonText } from './useDungeons';
 
@@ -72,8 +85,18 @@ const props = defineProps<{
   selected?: Thing;
   /** 任务物品在哪些箱子里 */
   place?: ItemPlace;
+  /** 正在看的几群怪 */
+  lit: readonly Group[];
+  /** 怪的数据没有读到 */
+  failed: boolean;
 }>();
-const emit = defineEmits<{ room: [index: number]; pick: [id: number | undefined]; table: [] }>();
+const emit = defineEmits<{
+  room: [index: number];
+  pick: [id: number | undefined];
+  groups: [groups: readonly Group[]];
+  table: [];
+  retry: [];
+}>();
 const { t } = useI18n();
 const { about, away, kindName, roomName, thingName } = useDungeonText(() => undefined);
 
@@ -97,7 +120,7 @@ const groups = computed(() => {
   const { room } = props;
   if (!room) return [];
   const things = thingsIn(room);
-  return KINDS.flatMap((kind) => {
+  return ITEM_KINDS.flatMap((kind) => {
     const mine = things.filter((thing) => thing.kind === kind);
     if (!mine.length) return [];
     const lines = new Map<string, { thing: Thing; name: string; count: number; away: string }>();
@@ -146,6 +169,14 @@ button:hover {
 }
 .rooms small {
   flex-basis: 100%;
+}
+.rooms .tag {
+  flex-basis: auto;
+  align-self: center;
+  padding: 0 var(--s1);
+  font-size: var(--t-xs);
+  color: var(--text-soft);
+  border: 1px solid var(--line);
 }
 .rooms p {
   margin: 0;

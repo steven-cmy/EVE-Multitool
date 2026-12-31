@@ -59,6 +59,7 @@ const REQUIRED = [
   'mission-rewards.json',
   'dungeons.json',
   'dungeon-npcs.json',
+  'dungeon-drops.json',
   ...ROOM_FILES,
 ];
 

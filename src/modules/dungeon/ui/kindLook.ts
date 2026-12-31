@@ -1,10 +1,15 @@
 import { bracketUrl, type BracketIconName } from '@/shared/ui/brackets/icons';
 import type { Kind } from '../domain/data';
 
+interface Look {
+  icon: BracketIconName;
+  color: string;
+}
+/** 怪没有自己的图片时用的 */
+export const RAT_LOOK: Look = { icon: 'npccruiser_16', color: '#ff5a4f' };
 /** 各类东西用总览里的哪个图标、什么颜色 */
-export const KIND_LOOK: Record<Kind, { icon: BracketIconName; color: string }> = {
+export const KIND_LOOK: Record<Kind, Look> = {
   gate: { icon: 'warpgate', color: '#4fd1ff' },
-  spawn: { icon: 'npccruiser_16', color: '#ff5a4f' },
   sentry: { icon: 'destructiblesentry', color: '#ff9f43' },
   box: { icon: 'containercargo', color: '#7dff9a' },
   boss: { icon: 'spawncontainer', color: '#ffe066' },
@@ -15,7 +20,7 @@ export const KIND_LOOK: Record<Kind, { icon: BracketIconName; color: string }> =
 export const LANDING_COLOR = '#62e08a';
 
 /** 染好颜色的图标：和颜色相乘，保留原来的明暗 */
-async function tint({ icon, color }: (typeof KIND_LOOK)[Kind]): Promise<HTMLCanvasElement> {
+async function tint({ icon, color }: Look): Promise<HTMLCanvasElement> {
   const image = new Image();
   image.src = bracketUrl(icon);
   await image.decode();

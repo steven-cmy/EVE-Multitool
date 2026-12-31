@@ -49,6 +49,7 @@
         <span v-if="index !== undefined && rooms && rooms.length > 1">{{
           text.roomName(index)
         }}</span>
+        <small v-if="feature" data-test="feature">{{ feature }}</small>
       </div>
     </template>
     <template #corner>
@@ -99,14 +100,18 @@
         :room="room"
         :selected="selected"
         :place="place"
+        :lit="lit"
+        :failed="spawnsFailed"
         @room="openRoom"
         @pick="pickRow"
+        @groups="showGroups"
         @table="panel = 'rats'"
+        @retry="fetchSpawns"
       />
       <RatsPanel
         v-else-if="panel === 'rats'"
         :key="id"
-        :picked="picked"
+        :lit="lit"
         :failed="spawnsFailed"
         :mission="!!mission"
         @pick="showGroups"
@@ -125,6 +130,7 @@
         :list="list"
         :site="mission ? undefined : site"
         :mission="mission"
+        :versions="versions"
         :rooms="rooms"
         :place="place"
         :page="page"
@@ -154,9 +160,10 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import MapShell from '@/shared/hud/MapShell.vue';
 import { useFullView } from '@/shared/hud/useFullView';
-import { itemPlace, type Kind, KINDS, type Room, thingsIn } from '../domain/data';
+import { ITEM_KINDS, itemPlace, type Kind, type Room, thingsIn } from '../domain/data';
 import { loadRooms, loadSpawns, type SpawnData } from '../domain/load';
 import { buildPlan, type Group, marksOf } from '../domain/spawns';
+import { dungeonOf, type Version, versionsOf } from '../domain/versions';
 import DungeonOptions from './DungeonOptions.vue';
 import InfoPanel from './InfoPanel.vue';
 import RatsPanel from './RatsPanel.vue';
@@ -184,6 +191,16 @@ const mission = computed(() => {
   return mine.find((one) => one.id === wanted.value) ?? (site.value ? undefined : mine[0]);
 });
 const title = computed(() => text.official((mission.value ?? site.value)?.name));
+/** 同名的几个版本；标题下面写清楚正在看哪一个 */
+const versions = computed((): Version[] => {
+  if (!list.value) return [];
+  if (mission.value) return versionsOf(list.value, list.value.missions, mission.value);
+  return site.value ? versionsOf(list.value, list.value.sites, site.value) : [];
+});
+const feature = computed(() => {
+  const mine = versions.value.find(({ row }) => dungeonOf(row) === id.value);
+  return mine && text.featureText(mine);
+});
 
 // ---------- 房间 ----------
 const rooms = shallowRef<Room[]>();
@@ -231,6 +248,7 @@ const rats = computed((): RatData | undefined => {
     ? {
         plan: buildPlan(data.file, data.npcs, rooms.value, id.value),
         names: data.npcs.names,
+        sections: data.npcs.sections,
         rooms: rooms.value,
       }
     : undefined;
@@ -238,7 +256,7 @@ const rats = computed((): RatData | undefined => {
 provide(RATS, rats);
 const page = computed(() => rats.value?.plan.page);
 const ratText = useRatText(() => rats.value);
-/** 总表里点的那几群，不知道在哪边的画成圈时要亮 */
+/** 正在看的几群怪：点了哪一行，或者点了图上的哪座炮台 */
 const lit = shallowRef<readonly Group[]>([]);
 const marks = computed(() => {
   const found = new Map<number, Group[]>();
@@ -248,38 +266,24 @@ const marks = computed(() => {
   return new Map(
     [...found].map(([thing, groups]) => {
       const one = all.get(thing);
-      const list = groups.flatMap((group) =>
-        // 一间的炮台是一群，各是各的种类
-        group.sentries && one && 'typeID' in one
-          ? group.rats.filter(({ kinds }) => kinds[0]?.id === one.typeID)
-          : group.rats,
+      // 一间的炮台是一群，各是各的种类
+      const list = groups.flatMap(({ rats: all }) =>
+        all.filter(({ kinds }) => kinds[0]?.id === one?.typeID),
       );
       return [thing, marksOf(list).map(({ code }) => code)] as const;
     }),
   );
 });
-/** 这一间没有刷新区时，把 wiki 写的距离画成圈；有刷新区的只画正在看的，免得挤满 */
+/** 正在看的那几群，把 wiki 写的距离画成圈 */
 const bands = computed((): Band[] => {
   const found = new Map<string, Band>();
-  for (const group of rats.value?.plan.groups ?? []) {
-    const { room: nth, away, things } = group;
-    if (nth === undefined || !away || things.length) continue;
-    const mine = lit.value.includes(group);
-    if (!mine && rooms.value?.[nth]?.spawns.length) continue;
-    const meters = (away[0] + away[1]) / 2;
-    const key = `${nth} ${meters}`;
-    const band = found.get(key);
-    const name = ratText.wave(group);
-    if (!band) found.set(key, { room: nth, meters, text: name, lit: mine });
-    else {
-      band.lit ||= mine;
-      if (!band.text.split(', ').includes(name)) band.text += `, ${name}`;
-    }
+  for (const group of lit.value) {
+    const { room: nth, away } = group;
+    if (nth === undefined || !away) continue;
+    const text = `${ratText.wave(group)} · ${ratText.range(away, ratText.away)}`;
+    found.set(`${nth} ${text}`, { room: nth, range: away, text });
   }
-  return [...found.values()].map((band) => ({
-    ...band,
-    text: `${band.text} · ${t('dungeon.rats.noDirection')}`,
-  }));
+  return [...found.values()];
 });
 
 /** 第几间（从 0 数）；只有一间的没有总览 */
@@ -306,11 +310,15 @@ const selected = computed(() =>
 const place = computed(() =>
   mission.value?.item && rooms.value ? itemPlace(rooms.value) : undefined,
 );
-const pickRow = (next: number | undefined) => {
+const pickThing = (next: number | undefined) => {
   picked.value = next === undefined ? [] : [next];
+  lit.value = rats.value?.plan.groups.filter(({ things }) => things.includes(next!)) ?? [];
+};
+const pickRow = (next: number | undefined) => {
+  pickThing(next);
   if (next !== undefined) scene.value?.focus(next);
 };
-/** 总表里点了一行：图上标出它的刷新区；在别的房间时过去 */
+/** 点了一行怪：图上画出离落点多远，炮台标出来；在别的房间时过去 */
 const showGroups = (groups: readonly Group[]) => {
   lit.value = groups;
   const target = groups.find(({ room: nth }) => nth !== undefined)?.room;
@@ -351,7 +359,7 @@ const full = useFullView(() => {
 const kinds = computed(() => {
   const shown = room.value ? [room.value] : (rooms.value ?? []);
   const counts = shown.map(roomCounts);
-  return KINDS.map(
+  return ITEM_KINDS.map(
     (kind) => [kind, counts.reduce((sum, count) => sum + (count[kind] ?? 0), 0)] as const,
   ).filter(([, count]) => count);
 });
@@ -388,12 +396,10 @@ onMounted(() => {
     box.value!,
     {
       onPick: (next) => {
-        picked.value = next === undefined ? [] : [next];
-        lit.value = [];
-        // 正在看总表、又点了有怪的地方：留在总表，里面对应的行会亮
-        if (next === undefined) return;
-        const listed = rats.value?.plan.groups.some(({ things }) => things.includes(next));
-        if (panel.value !== 'rats' || !listed) panel.value = 'room';
+        pickThing(next);
+        // 正在看总表、又点了炮台：留在总表，里面对应的行会亮
+        if (next !== undefined && (panel.value !== 'rats' || !lit.value.length))
+          panel.value = 'room';
       },
       onRoom: openRoom,
       onEdge,
@@ -404,6 +410,7 @@ onMounted(() => {
   // 房间到了以后 index 才算得出来，两样放在一起看
   watch([rooms, index], ([next = [], nth], [before]) => {
     edge.value = undefined;
+    if (!marking) lit.value = [];
     picked.value = marking ?? [];
     marking = undefined;
     if (next === before) scene.value?.show(nth);
@@ -435,6 +442,10 @@ onBeforeUnmount(() => {
   background: rgb(11 15 22 / 0.9);
 }
 .header a {
+  color: #8d97a8;
+}
+.header small {
+  flex-basis: 100%;
   color: #8d97a8;
 }
 .bar {

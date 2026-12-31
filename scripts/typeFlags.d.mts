@@ -10,6 +10,7 @@ export interface TypeFlagsInput {
   refinesInto: Iterable<number>;
   npcTraded: Iterable<number>;
   missionReward: Iterable<number>;
+  dungeonDrop: Iterable<number>;
 }
 
 export interface TypeFlagsResult {
@@ -21,6 +22,7 @@ export interface TypeFlagsResult {
   refinesInto: number[];
   npcTraded: number[];
   missionReward: number[];
+  dungeonDrop: number[];
 }
 
 export function computeTypeFlags(input: TypeFlagsInput): TypeFlagsResult;

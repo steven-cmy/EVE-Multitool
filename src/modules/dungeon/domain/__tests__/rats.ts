@@ -17,6 +17,7 @@ const npc = (more: Partial<NpcStats> = {}): NpcStats => ({
   gun: { range: [10000, 4000], shot: [30, 0, 0, 0], cycle: 3000 },
   ...more,
 });
+const MANY = Array.from({ length: 16 }, (_, i) => 101 + i);
 /** 1、2 普通；3 会扰频；4、5 同名、数值不同，都会扰断；20 是炮台 */
 export const npcsFile = (): NpcsFile => ({
   npcs: {
@@ -38,7 +39,9 @@ export const npcsFile = (): NpcsFile => ({
     4: { en: 'Twin', zh: '双子' },
     9: { en: 'Key', zh: '钥匙' },
     20: { en: 'Sentry', zh: '炮台甲' },
+    ...Object.fromEntries(MANY.map((id) => [id, { en: `Gear ${id}` }])),
   },
+  sections: [[{ en: 'Shield' }, [101, 103]]],
 });
 /** 101 的第 2 间：第 1 处刷新区离落点 10 公里（坐标 1000, 100, 0），第 2 处 30 公里 */
 export const spawnsFile = (): SpawnsFile => ({
@@ -87,10 +90,17 @@ export const spawnsFile = (): SpawnsFile => ({
         {
           room: 2,
           name: 'Cargo',
-          drops: [{ said: 'Always a key', sure: true, task: true, types: [9] }],
+          drops: [
+            { said: 'Always a key', sure: true, task: true, types: [9] },
+            { said: 'Pithum A-Type, Dread Guristas', kinds: [0, 1] },
+          ],
         },
       ],
     },
   },
   several: { 102: 0 },
+  kinds: [
+    { name: 'Pithum A-Type', types: [101, 102] },
+    { faction: 'dreadGuristas', types: MANY },
+  ],
 });

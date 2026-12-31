@@ -1,13 +1,11 @@
 import type { InjectionKey, Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { Vec3 } from '@/shared/orbit/camera';
 import type { Room } from '../domain/data';
 import {
   type Ability,
   type AbilityCode,
   callsWave,
   causes,
-  clock,
   type Group,
   type NpcsFile,
   type Plan,
@@ -15,13 +13,13 @@ import {
   type Rat,
   type Trigger,
 } from '../domain/spawns';
-import { LANDING_RADIUS } from '../domain/layout';
 import { useDungeonText } from './useDungeons';
 
 /** 一个副本的怪；页面读到以后给下面的组件用 */
 export interface RatData {
   plan: Plan;
   names: NpcsFile['names'];
+  sections?: NpcsFile['sections'];
   rooms: readonly Room[];
 }
 export const RATS: InjectionKey<Readonly<Ref<RatData | undefined>>> = Symbol('dungeon rats');
@@ -70,25 +68,9 @@ export function useRatText(data: () => RatData | undefined) {
     room === undefined
       ? [t('dungeon.rats.roomUnknown'), place].filter(Boolean).join(' · ')
       : base.roomName(room);
-  /** 图上的位置：对上了刷新区的写距离和方向，没有对上的写 wiki 的距离 */
-  const where = (group: Group) => {
-    if (group.sentries) return undefined;
-    const room = group.room === undefined ? undefined : data()?.rooms[group.room];
-    const spot = room?.spawns.find(({ id }) => group.things.includes(id));
-    if (spot) {
-      const parts = [base.thingName(spot)];
-      if (spot.away !== undefined) parts.push(t('dungeon.away', { distance: away(spot.away) }));
-      // 就在落点上的说不出方向
-      if (room?.landing && (spot.away ?? 0) > LANDING_RADIUS)
-        parts.push(direction(spot.at, room.landing.at));
-      return parts.join(' · ');
-    }
-    if (!group.away) return undefined;
-    const distance = range(group.away, away);
-    return `${t('dungeon.away', { distance })} · ${t('dungeon.rats.noDirection')}`;
-  };
-  const direction = (at: Vec3, landing: Vec3) =>
-    t('dungeon.rats.clock', { hour: clock(at, landing) });
+  /** wiki 写的离落点多远 */
+  const where = (group: Group) =>
+    group.away && t('dungeon.away', { distance: range(group.away, away) });
   const cause = (group: Group) =>
     causes(group, data()?.plan.groups ?? []).map(({ rat, how }) =>
       t(`dungeon.rats.cause.${how}`, { name: ratNames(rat) }),

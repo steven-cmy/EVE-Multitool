@@ -12,7 +12,7 @@
     "noKind": "Not stated",
     "unknown": "Unknown",
     "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. NPCs, waves and drops come from the EVE University Wiki, which does not cover every site.",
-    "fine": "Room data from game client {client}. The circles around spawn points are only schematic.",
+    "fine": "Room data from game client {client}.",
     "filter": {
       "search": "Name, in your language or English",
       "kind": "Type",
@@ -31,10 +31,10 @@
       "rooms": "Rooms",
       "sentries": "Sentries",
       "boxes": "Containers",
-      "spawns": "Spawn points",
       "item": "Item to hand in",
       "reward": "Reward",
-      "bonus": "Bonus reward"
+      "bonus": "Bonus reward",
+      "level": "Difficulty (1–5)"
     },
     "minutes": "within {minutes} min",
     "noReward": "Depends on the agent",
@@ -44,7 +44,6 @@
     "versions": "Other versions with the same name",
     "kind": {
       "gate": "Acceleration gate",
-      "spawn": "Spawn point",
       "sentry": "Sentry",
       "box": "Container",
       "boss": "Overseer structure",
@@ -56,7 +55,7 @@
       "name": "Room {number}",
       "all": "Overview",
       "switch": "Switch room",
-      "empty": "Nothing of note"
+      "empty": "No sentries or containers"
     },
     "gate": {
       "to": "Go to {room}",
@@ -72,11 +71,6 @@
       "sure": "You land within 2.5 km of the green star.",
       "guess": "The landing point is inferred, so distances may be off.",
       "none": "The client gives no landing point, so no distances are shown."
-    },
-    "spawn": {
-      "name": "Spawn point {number}",
-      "circle": "The 2.5 km circle is only schematic.",
-      "note": "Spawn points are inferred from triggers in the client."
     },
     "item": {
       "likely": "Very likely in here.",
@@ -105,8 +99,8 @@
     },
     "sources": {
       "title": "Sources",
-      "client": "Rooms, objects and ship restrictions: game client {client}. Names and rewards: SDE. © CCP hf.",
-      "guess": "Inferred, not stated in the client: spawn points, where you land behind a gate, and gate destinations marked as inferred.",
+      "client": "Rooms, objects, ship restrictions and messages on entry: game client {client}. Names and rewards: SDE. © CCP hf.",
+      "guess": "Inferred, not stated in the client: where you land behind a gate, gate destinations marked as inferred, and that the message appears on entering the room.",
       "wiki": "NPCs, waves and drops:"
     },
     "rats": {
@@ -117,8 +111,8 @@
         "several": "Several versions share this name and the wiki does not say which one it describes, so no NPCs are listed.",
         "elsewhere": "The wiki does not say what spawns here. Unknown."
       },
-      "shared": "The wiki does not cover this site. These NPCs come from another site that uses the same spawn group ID in the game client. Spawn points not listed are unknown.",
-      "unplaced": "The wiki lists NPCs for this room, but they could not be matched to a spawn point.",
+      "shared": "The wiki does not cover this site. These NPCs come from another site that uses the same spawn group ID in the game client. There may be other NPCs that are not listed.",
+      "unplaced": "The wiki lists more NPCs that could not be matched to a room.",
       "showTable": "Show all NPCs",
       "survival": "EVE-Survival mission reports",
       "wave": {
@@ -133,7 +127,6 @@
         "by": "Group by",
         "wave": "Wave",
         "room": "Room",
-        "spawn": "Spawn point",
         "size": "Ship class"
       },
       "sort": {
@@ -149,8 +142,6 @@
       "count": "{count} NPCs",
       "partial": "Some counts or stats are unknown and not included.",
       "roomUnknown": "Room not matched",
-      "clock": "{hour} o'clock from above",
-      "noDirection": "direction unknown",
       "auto": "Attacks on arrival",
       "maybe": "May not spawn",
       "unchecked": "Unverified",
@@ -241,7 +232,19 @@
       },
       "boxes": "Container contents",
       "boxUnknown": "Contents unknown.",
-      "boxOthers": "The wiki lists containers in this room, but not which one:"
+      "boxOthers": "The wiki lists containers in this room, but not which one:",
+      "gear": {
+        "dreadGuristas": "@.official:{'official.dreadGuristas'}",
+        "domination": "@.official:{'official.domination'}",
+        "trueSansha": "@.official:{'official.trueSansha'}",
+        "darkBlood": "@.official:{'official.darkBlood'}",
+        "shadowSerpentis": "@.official:{'official.shadowSerpentis'}",
+        "all": "{name} modules ({count} types)",
+        "small": "{name} small modules ({count} types)",
+        "medium": "{name} medium modules ({count} types)",
+        "large": "{name} large modules ({count} types)",
+        "family": "{name} ({count} types)"
+      }
     },
     "check": {
       "fit": "Fit",
@@ -340,6 +343,13 @@
       "send": "Open the fitting tool with this damage",
       "sendFailed": "The browser storage is full, so the damage profile was not saved.",
       "elsewhere": "{room} has no NPCs with known names and stats, so it cannot be checked. Another room is shown below."
-    }
+    },
+    "message": {
+      "title": "Message on entry",
+      "more": "Show all",
+      "less": "Show less"
+    },
+    "anomaly": "Anomaly level",
+    "versionID": "Site ID {id}"
   }
 }

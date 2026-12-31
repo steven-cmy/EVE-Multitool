@@ -138,7 +138,7 @@
 import ItemBrowserLayout from '@/modules/items/ui/browse/ItemBrowserLayout.vue';
 import { useRepresentatives } from '@/modules/items/ui/browse/useRepresentatives';
 import BrowserPath from '@/modules/items/ui/browse/BrowserPath.vue';
-import { computed, provide, ref, shallowRef, toRef, watch } from 'vue';
+import { computed, onBeforeUnmount, provide, ref, shallowRef, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   getGroup,
@@ -259,8 +259,15 @@ const selectType = (id: number, target = 'description') => {
   const next = target === 'description' ? undefined : target;
   detailTab.value = next;
   detailNonce.value += 1;
-  void router.push({ query: { ...route.query, type: String(id), tab: next } });
+  void router.push({ query: { ...route.query, type: String(id), tab: next, scope: undefined } });
 };
+/** 地址里带着范围的（例如「NPC 出售」的链接）：只有看这个物品的这一次用，不改用户选的 */
+watch(
+  () => (route.query.scope === 'universe' ? selectedId.value : undefined),
+  (id) => market.visit(id ? 'universe' : undefined),
+  { immediate: true },
+);
+onBeforeUnmount(() => market.visit());
 
 watch(
   selectedId,

@@ -24,7 +24,9 @@ const LEGACY_KEY = 'market-location';
 const readJson = (key: string): Record<string, unknown> | undefined => {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined;
+    return typeof parsed === 'object' && parsed !== null
+      ? (parsed as Record<string, unknown>)
+      : undefined;
   } catch {
     return undefined;
   }
@@ -44,7 +46,8 @@ const readDefaultLocation = (): DefaultLocation => {
   const parsed = readJson(DEFAULT_KEY);
   if (parsed?.kind === 'system' && positive(parsed.id)) return { kind: 'system', id: parsed.id };
   // 旧版本存过交易中心：星系就是它所在的星系
-  const legacy = parsed?.kind === 'hub' && typeof parsed.key === 'string' ? getTradeHub(parsed.key) : undefined;
+  const legacy =
+    parsed?.kind === 'hub' && typeof parsed.key === 'string' ? getTradeHub(parsed.key) : undefined;
   return legacy ? { kind: 'system', id: legacy.systemId } : { kind: 'auto' };
 };
 
@@ -62,8 +65,7 @@ const readSelection = (): StoredSelection => {
   // 只有拆分之前的存档才带 universeTab；沿用当时的选择
   const saved = own ?? (legacy && 'universeTab' in legacy ? legacy : undefined);
   if (!saved) return initial;
-  const mode =
-    saved.mode === 'region' || saved.mode === 'universe' ? saved.mode : ('hub' as const);
+  const mode = saved.mode === 'region' || saved.mode === 'universe' ? saved.mode : ('hub' as const);
   const chosen = own ? own.chosen === true : true;
   if (positive(saved.systemId) && positive(saved.systemRegionId)) {
     return { mode, systemId: saved.systemId, systemRegionId: saved.systemRegionId, chosen };
@@ -78,7 +80,11 @@ const readSelection = (): StoredSelection => {
 /** 市场浏览器自己的地点：任意星系加粒度，和其他工具的地点互不影响 */
 export const useMarketPageStore = defineStore('MarketPageStore', () => {
   const stored = readSelection();
-  const mode = ref<MarketPageMode>(stored.mode);
+  /** 用户选的粒度，会记住 */
+  const ownMode = ref<MarketPageMode>(stored.mode);
+  /** 从别处的链接带来的粒度，只在这次打开时用，不记住 */
+  const visiting = ref<MarketPageMode>();
+  const mode = computed(() => visiting.value ?? ownMode.value);
   /** 星系和它的星域一起换，避免中间状态触发取价 */
   const system = ref({ id: stored.systemId, regionId: stored.systemRegionId });
   const chosen = ref(stored.chosen);
@@ -99,7 +105,12 @@ export const useMarketPageStore = defineStore('MarketPageStore', () => {
   });
 
   const setMode = (next: MarketPageMode) => {
-    mode.value = next;
+    visiting.value = undefined;
+    ownMode.value = next;
+  };
+  /** 不传时回到用户自己选的 */
+  const visit = (next?: MarketPageMode) => {
+    visiting.value = next;
   };
 
   // 查星域是异步的：连续换星系时只认最后一次
@@ -125,9 +136,9 @@ export const useMarketPageStore = defineStore('MarketPageStore', () => {
     writeJson(DEFAULT_KEY, next);
   };
 
-  watch([mode, system, chosen], () => {
+  watch([ownMode, system, chosen], () => {
     const payload: StoredSelection = {
-      mode: mode.value,
+      mode: ownMode.value,
       systemId: system.value.id,
       systemRegionId: system.value.regionId,
       chosen: chosen.value,
@@ -144,6 +155,7 @@ export const useMarketPageStore = defineStore('MarketPageStore', () => {
     defaultLocation,
     setDefaultLocation,
     setMode,
+    visit,
     setSystem,
     moveTo,
   };

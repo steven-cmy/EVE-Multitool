@@ -4,7 +4,7 @@
       :filter="filter"
       :kinds="kinds"
       :factions="factions"
-      :level-label="$t('dungeon.filter.level')"
+      :level-label="$t('dungeon.column.level')"
       :total="$t('dungeon.total.sites', { count: text.number(found.length) })"
     />
     <n-data-table
@@ -66,7 +66,7 @@ const columns = computed<DataTableColumns<Site>>(() => [
     width: 170,
     render: (row) => (row.factionID ? h(EntityLink, { kind: 'faction', id: row.factionID }) : '—'),
   },
-  { key: 'level', title: t('dungeon.filter.level'), width: 100, render: text.difficulty },
+  { key: 'level', title: t('dungeon.column.level'), width: 130, render: text.difficulty },
   ...countColumns<Site>(t),
 ]);
 </script>

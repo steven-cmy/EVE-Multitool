@@ -4,8 +4,18 @@ import { pickLocale } from '@/core/sde/locale';
 import type { Localized } from '@/core/sde/types';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
 import { formatDistance } from '@/shared/orbit/camera';
-import type { Counts, DungeonList, Kind, Mission, Room, Site, Thing } from '../domain/data';
+import {
+  type Counts,
+  type DungeonList,
+  type Kind,
+  type Mission,
+  type Room,
+  type Site,
+  type Thing,
+  thingsIn,
+} from '../domain/data';
 import { loadDungeons } from '../domain/load';
+import { dungeonOf, type Version } from '../domain/versions';
 
 /** 站点和任务的清单，全站只读一次 */
 export function useDungeons() {
@@ -34,6 +44,19 @@ export function useDungeonText(list: () => DungeonList | undefined) {
   const official = (name: Localized | undefined) => pickLocale(name, lang.value);
   const kindName = (kind: Kind) => t(`dungeon.kind.${kind}`);
   const roomName = (index: number) => t('dungeon.room.name', { number: index + 1 });
+  /** 例如：炮台 4 · 箱子 3 */
+  const about = (counts: Partial<Record<Kind, number>>) =>
+    (['sentry', 'boss', 'box'] as const)
+      .filter((kind) => counts[kind])
+      .map((kind) => `${kindName(kind)} ${counts[kind]}`)
+      .join(' · ');
+  /** 例如：3 间 · 炮台 4；没有房间数据时是空的 */
+  const size = ({ counts }: Site | Mission) =>
+    counts.rooms
+      ? [t('dungeon.rooms', { count: counts.rooms }), about(listCounts(counts))]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
   return {
     lang,
     official,
@@ -43,30 +66,29 @@ export function useDungeonText(list: () => DungeonList | undefined) {
     /** DED 评级比 1 到 5 的难度细，有就写它 */
     difficulty: (row: Site | Mission) =>
       'ded' in row && row.ded ? `DED ${row.ded}/10` : row.level ? String(row.level) : '—',
-    thingName: (thing: Thing) =>
-      thing.kind === 'spawn'
-        ? t('dungeon.spawn.name', { number: thing.number })
-        : official(thing.name),
+    thingName: ({ name }: Thing) => official(name),
     away: (meters: number) => formatDistance(meters, locale.value),
-    /** 例如：炮台 4 · 刷新区 3 */
-    about: (counts: Partial<Record<Kind, number>>) =>
-      (['spawn', 'sentry', 'boss', 'box'] as const)
-        .filter((kind) => counts[kind])
-        .map((kind) => `${kindName(kind)} ${counts[kind]}`)
-        .join(' · '),
+    about,
+    size,
+    /** 和同名的其他版本的区别 */
+    featureText: ({ row, feature }: Version) => {
+      if (!feature) return '';
+      if (feature.kind === 'counts') return size(row);
+      if (feature.kind === 'id') return t('dungeon.versionID', { id: dungeonOf(row) });
+      return typeof feature.mark === 'string' ? feature.mark : official(feature.mark);
+    },
     number: (value: number) => value.toLocaleString(locale.value),
   };
 }
 
-export const roomCounts = ({ gates, spawns, items }: Room): Partial<Record<Kind, number>> => {
+export const roomCounts = (room: Room): Partial<Record<Kind, number>> => {
   const counts: Partial<Record<Kind, number>> = {};
-  for (const { kind } of [...gates, ...spawns, ...items]) counts[kind] = (counts[kind] ?? 0) + 1;
+  for (const { kind } of thingsIn(room)) counts[kind] = (counts[kind] ?? 0) + 1;
   return counts;
 };
 /** 清单里的数换成同一种写法 */
-export const listCounts = ({ gates, sentries, boxes, spawns }: Counts) => ({
+export const listCounts = ({ gates, sentries, boxes }: Counts) => ({
   gate: gates,
   sentry: sentries,
   box: boxes,
-  spawn: spawns,
 });

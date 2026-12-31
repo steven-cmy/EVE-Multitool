@@ -10,7 +10,11 @@
       <template v-else>{{ $t('dungeon.unknown') }}</template>
     </dd>
     <dt>{{ $t(mission ? 'dungeon.column.missionLevel' : 'dungeon.filter.level') }}</dt>
-    <dd>{{ row ? difficulty(row) : '—' }}</dd>
+    <dd>{{ row ? difficulty(row) + scale : '—' }}</dd>
+    <template v-if="site?.anomaly">
+      <dt>{{ $t('dungeon.anomaly') }}</dt>
+      <dd data-test="anomaly">{{ site.anomaly }} / 10</dd>
+    </template>
     <template v-if="mission">
       <template v-if="mission.item">
         <dt>{{ $t('dungeon.column.item') }}</dt>
@@ -40,25 +44,22 @@
       </template>
     </template>
   </dl>
-  <section v-if="versions.length" data-test="versions">
+  <section v-if="others.length" data-test="versions">
     <h3>{{ $t('dungeon.versions') }}</h3>
     <ul>
-      <li v-for="{ row: other, to } in versions" :key="other.id">
-        <router-link :to="to">
+      <li v-for="{ version, row: other, to } in others" :key="other.id">
+        <router-link :to="to">{{
+          [official(other.name), featureText(version)].filter(Boolean).join(' · ')
+        }}</router-link>
+        <!-- 和这一版一样的不写 -->
+        <small v-if="other.factionID !== row?.factionID">
           <EntityLink v-if="other.factionID" kind="faction" :id="other.factionID" />
           <template v-else>{{ $t('dungeon.unknown') }}</template>
-          ·
-          {{
-            $t(mission ? 'dungeon.tier' : 'dungeon.level', { level: difficulty(other) })
-          }}</router-link
-        >
-        <small class="muted">{{
-          other.counts.rooms
-            ? [$t('dungeon.rooms', { count: other.counts.rooms }), about(listCounts(other.counts))]
-                .filter(Boolean)
-                .join(' · ')
-            : ''
+        </small>
+        <small v-if="difficulty(other) !== (row && difficulty(row))">{{
+          $t(mission ? 'dungeon.tier' : 'dungeon.level', { level: difficulty(other) })
         }}</small>
+        <small v-if="version.feature?.kind !== 'counts'" class="muted">{{ size(other) }}</small>
       </li>
     </ul>
   </section>
@@ -72,28 +73,37 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
 import EntityLink from '@/shared/entity/EntityLink.vue';
 import type { DungeonList, ItemPlace, Mission, Room, Site } from '../domain/data';
 import type { WikiPage } from '../domain/spawns';
 import GoodsLabel from './GoodsLabel.vue';
 import WikiCredit from './WikiCredit.vue';
-import { listCounts, useDungeonText } from './useDungeons';
+import { dungeonOf, type Version } from '../domain/versions';
+import { useDungeonText } from './useDungeons';
 
 /** 右边的“概要”：势力、难度、奖励、同名的其他版本和数据来源 */
 const props = defineProps<{
   list: DungeonList;
   site?: Site;
   mission?: Mission;
+  /** 同名的几个版本，包括正在看的 */
+  versions: readonly Version[];
   rooms: readonly Room[];
   place?: ItemPlace;
   /** 怪和波次用的 wiki 页面 */
   page?: WikiPage;
 }>();
 const emit = defineEmits<{ find: [room: number, ids: number[]] }>();
-const { about, difficulty, roomName, siteKind } = useDungeonText(() => props.list);
+const { difficulty, featureText, official, roomName, siteKind, size } = useDungeonText(
+  () => props.list,
+);
 
 const row = computed(() => props.mission ?? props.site);
+/** 站点的难度是 1 到 5；DED 评级自己带着刻度，入侵的 9 不在这个刻度里 */
+const scale = computed(() => {
+  const { site, mission } = props;
+  return !mission && site && !site.ded && site.level >= 1 && site.level <= 5 ? ' / 5' : '';
+});
 /** 可能装着任务物品的箱子，按房间 */
 const spots = computed(() =>
   props.rooms.flatMap(({ index, items }) => {
@@ -101,23 +111,20 @@ const spots = computed(() =>
     return ids.length ? [{ room: index, ids }] : [];
   }),
 );
-/** 游戏里叫同一个名字的：按势力、等级出了好几份，或者是不同年代的 */
-const versions = computed<{ row: Site | Mission; to: RouteLocationRaw }[]>(() => {
-  const { list, mission, site } = props;
-  const same = <T extends Site | Mission>(rows: readonly T[], self: T) =>
-    rows.filter(({ id, name }) => id !== self.id && name.en === self.name.en);
-  if (mission) {
-    return same(list.missions, mission).map((other) => ({
-      row: other,
-      to: { name: 'dungeon', params: { id: other.dungeonID }, query: { mission: other.id } },
-    }));
-  }
-  if (!site) return [];
-  return same(list.sites, site).map((other) => ({
-    row: other,
-    to: { name: 'dungeon', params: { id: other.id } },
-  }));
-});
+/** 按势力、等级出了好几份，或者是不同年代的 */
+const others = computed(() =>
+  props.versions
+    .filter(({ row: other }) => row.value && dungeonOf(other) !== dungeonOf(row.value))
+    .map((version) => ({
+      version,
+      row: version.row,
+      to: {
+        name: 'dungeon',
+        params: { id: dungeonOf(version.row) },
+        query: 'dungeonID' in version.row ? { mission: version.row.id } : {},
+      },
+    })),
+);
 </script>
 
 <style scoped>
@@ -154,6 +161,10 @@ li {
   padding: var(--s1) 0;
 }
 li small {
+  margin-inline-start: var(--s3);
+}
+li small.muted {
   display: block;
+  margin: 0;
 }
 </style>

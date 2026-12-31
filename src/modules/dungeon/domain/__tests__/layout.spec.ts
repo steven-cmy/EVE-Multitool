@@ -19,8 +19,8 @@ const rooms = buildRooms(roomsFile(), 101)!;
 const view = { width: 900, height: 600 };
 
 it('打开一间时看落点和要紧的东西，普通建筑不算；什么都没有时有最小范围', () => {
-  // 落点、门、两处刷新区、炮台，没有石头
-  expect(framed(rooms[1]!)).toHaveLength(5);
+  // 落点、门、炮台，没有石头和刷新区
+  expect(framed(rooms[1]!)).toHaveLength(3);
   expect(roomFrame(rooms[2]!).radius).toBe(LEAST);
   expect(roomFrame({ ...rooms[2]!, items: [] })).toEqual({ center: [0, 0, 0], radius: LEAST });
 });
