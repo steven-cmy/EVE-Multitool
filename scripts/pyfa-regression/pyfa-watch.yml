@@ -1,0 +1,151 @@
+name: PyFa data watch
+# 临时工作流：等待 PyFa 更新静态数据后刷新对拍夹具，并把对应的升级 PR 合并。
+# 对应 PR 合并后即可删除本文件；平时没有开放的目标 PR 或数据版本没变时只做检查并退出。
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: PR branch to watch
+        default: work/dogma-17
+        required: true
+      force:
+        description: refresh and test even when the PyFa data build is unchanged
+        type: boolean
+        default: false
+      dry_run:
+        description: refresh and test without committing or merging
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: pyfa-watch
+  cancel-in-progress: false
+jobs:
+  refresh:
+    name: Refresh PyFa fixtures
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@v10
+      - name: Checkout PR branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch || 'work/dogma-17' }}
+          fetch-depth: 0
+      - name: Find open PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch || 'work/dogma-17' }}
+        run: |
+          number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            echo "No open PR for $BRANCH; nothing to do."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check PyFa data version
+        id: version
+        if: steps.pr.outputs.found == 'true'
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          node --input-type=module -e "
+            import { appendFileSync, readFileSync } from 'node:fs';
+            const response = await fetch('https://raw.githubusercontent.com/pyfa-org/Pyfa/master/staticdata/phobos/metadata.0.json');
+            if (!response.ok) throw new Error('PyFa metadata HTTP ' + response.status);
+            const metadata = await response.json();
+            const build = Number(metadata.find((item) => item.field_name === 'client_build')?.field_value);
+            if (!Number.isFinite(build)) throw new Error('PyFa metadata has no client_build');
+            const fixture = JSON.parse(readFileSync('src/modules/fitting/domain/__tests__/fixtures/pyfa/cases.json', 'utf8'));
+            console.log('PyFa build ' + build + ', fixtures build ' + fixture.pyfaSde);
+            const update = build > fixture.pyfaSde || process.env.FORCE === 'true';
+            appendFileSync(process.env.GITHUB_OUTPUT, 'pyfa=' + build + '\ncurrent=' + fixture.pyfaSde + '\nupdate=' + update + '\n');
+          "
+          if [ "$(grep '^update=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)" = "false" ]; then
+            echo "PyFa data unchanged; skipping."
+          fi
+      - name: Refresh dependency and fixtures
+        if: steps.pr.outputs.found == 'true' && steps.version.outputs.update == 'true'
+        env:
+          BUILD: ${{ steps.version.outputs.pyfa }}
+        run: |
+          git config user.name steven-cmy
+          git config user.email 4248629+steven-cmy@users.noreply.github.com
+          git fetch origin develop
+          git merge --no-edit origin/develop
+          npm ci
+          version=$(npm view @eveshipfit/sde versions --json | BUILD="$BUILD" node --input-type=module -e "
+            let input = '';
+            process.stdin.on('data', (chunk) => (input += chunk)).on('end', () => {
+              const build = process.env.BUILD;
+              const pattern = new RegExp('^\\\\d+\\\\.' + build + '\\\\.\\\\d+$');
+              const versions = JSON.parse(input).filter((version) => pattern.test(version));
+              if (versions.length === 0) process.exit(1);
+              versions.sort((a, b) => {
+                const left = a.split('.').map(Number);
+                const right = b.split('.').map(Number);
+                for (let index = 0; index < 3; index++) {
+                  if (left[index] !== right[index]) return right[index] - left[index];
+                }
+                return 0;
+              });
+              console.log(versions[0]);
+            });
+          ")
+          if [ -z "$version" ]; then
+            echo "No @eveshipfit/sde version matches PyFa data build $BUILD" >&2
+            exit 1
+          fi
+          echo "Using @eveshipfit/sde@$version"
+          export SDE_VERSION="$version"
+          npm install --save-exact "@eveshipfit/sde@$version" "@eveshipfit/sde-pyfa@npm:@eveshipfit/sde@$version" --no-audit --no-fund
+          git clone --depth 1 https://github.com/pyfa-org/Pyfa.git /tmp/pyfa
+          (
+            cd /tmp/pyfa
+            uv sync --no-default-groups
+            uv run --no-default-groups python db_update.py
+          )
+          node scripts/pyfa-regression/refresh.mjs /tmp/pyfa
+          node --input-type=module -e "
+            import { readFileSync, writeFileSync } from 'node:fs';
+            const path = 'scripts/pyfa-regression/README.md';
+            let text = readFileSync(path, 'utf8');
+            text = text.replace(/目前是 \\d+/, '目前是 ' + process.env.BUILD);
+            text = text.replace(/@eveshipfit\\/sde@[0-9.]+/, '@eveshipfit/sde@' + process.env.SDE_VERSION);
+            writeFileSync(path, text);
+          "
+          E2E_FIXTURES=1 node scripts/e2e-prepare.mjs
+          PYFA_UPDATE=1 npx vitest run src/modules/fitting/domain/__tests__/pyfa.spec.ts
+          npx vitest run
+          npm run type-check
+      - name: Commit, push and merge PR
+        if: >-
+          steps.pr.outputs.found == 'true' &&
+          steps.version.outputs.update == 'true' &&
+          inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ inputs.branch || 'work/dogma-17' }}
+          PR: ${{ steps.pr.outputs.number }}
+          BUILD: ${{ steps.version.outputs.pyfa }}
+        run: |
+          if git diff --quiet; then
+            echo "Fixture refresh produced no changes" >&2
+            exit 1
+          fi
+          git add package.json package-lock.json \
+            src/modules/fitting/domain/__tests__/fixtures/pyfa \
+            scripts/pyfa-regression/README.md
+          git commit -m "upgrade @eveshipfit/sde for PyFa data $BUILD"
+          git push origin "HEAD:$BRANCH"
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
