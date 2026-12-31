@@ -13,6 +13,7 @@ import PlanReplan from './PlanReplan.vue';
 import PlanRunActual from './PlanRunActual.vue';
 import PlanRunStep from './PlanRunStep.vue';
 import { useStepText } from './useStepText';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{ data: ReturnType<typeof usePlan>; execution: PlanExecution; nameOf: (typeID: number) => string }>();
 const i18n = useI18n();
@@ -48,6 +49,9 @@ const buyCost = computed(() => buying.value.reduce((sum, step) => sum + (step.co
 const openBuys = ref(false);
 const openLater = ref(false);
 const openDone = ref(false);
+keepOnBack('plan.run.openBuys', openBuys);
+keepOnBack('plan.run.openLater', openLater);
+keepOnBack('plan.run.openDone', openDone);
 
 // ---- 标记：前面还有没做完的先问一句 ----
 const asking = ref<{ ids: string[]; status: 'doing' | 'done'; before: RunStep[] }>();

@@ -2,11 +2,11 @@
   <div class="item-tip" data-own-names>
     <div class="item-tip-head">
       <img :src="icon" alt="" />
-      <a class="item-tip-name" :href="typeHref" target="_blank" rel="noopener" @click.stop
+      <RouterLink class="item-tip-name" :to="typeRoute" @click.stop
         >{{ name
         }}<small v-for="own in originalsOf(name)" :key="own" class="item-tip-original">{{
           own
-        }}</small></a
+        }}</small></RouterLink
       >
       <span v-if="stateLabel" class="item-tip-state">{{ stateLabel }}</span>
     </div>
@@ -53,7 +53,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { FitItem } from '@eveshipfit/dogma-engine';
-import { useRouter } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { getImageUrl } from '@/core/images';
 import {
   getDogmaAttributes,
@@ -86,7 +86,6 @@ const props = defineProps<{
 }>();
 
 const i18n = useI18n();
-const router = useRouter();
 const langStore = useLanguageStore();
 const lang = computed(() => langStore.getNameLang());
 /** 数字格式和说明文字跟随界面语言 */
@@ -102,9 +101,10 @@ const chargeName = ref('');
 const attrs = ref<TipRow[]>([]);
 
 /** 物品详情页，新窗口打开 */
-const typeHref = computed(
-  () => router.resolve({ name: 'types-showinfo', params: { typeid: props.typeID } }).href,
-);
+const typeRoute = computed(() => ({
+  name: 'types-showinfo',
+  params: { typeid: props.typeID },
+}));
 
 const resources = computed(() => attrs.value.filter((row) => RESOURCE_ROWS.has(row.key)));
 const rest = computed(() => attrs.value.filter((row) => !RESOURCE_ROWS.has(row.key)));

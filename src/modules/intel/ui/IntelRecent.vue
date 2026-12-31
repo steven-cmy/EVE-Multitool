@@ -14,6 +14,7 @@ import IntelSection from './IntelSection.vue';
 import { intelRoute, zkillKillLink } from './route';
 import { useFormat } from './useFormat';
 import type { Block, KillData } from './useLookups';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 最近击杀和损失：用页面已有的 90 天样本，不另发请求 */
 const props = defineProps<{
@@ -33,6 +34,7 @@ const { t } = useI18n();
 const { number, isk } = useFormat();
 const { nameOf: typeName } = useTypeNames();
 const mode = ref<RecentMode>('all');
+keepOnBack('intel.recentMode', mode);
 
 const rows = computed(() =>
   props.kills.data

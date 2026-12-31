@@ -95,6 +95,7 @@ import {
   type MinerInfo,
   type MiningRate,
 } from '@/modules/mining/domain/fleet';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps({
   kind: { type: String as PropType<'ore' | 'ice' | 'gas'>, required: true },
@@ -105,6 +106,7 @@ const gasRate = defineModel<FleetGasRate | undefined>('gasRate');
 const i18n = useI18n();
 const fleet = sharedFleet();
 const activeId = ref(LEAD_ID);
+keepOnBack('mining.miner', activeId);
 
 const oreRates = shallowRef(new Map<string, MiningRate>());
 const gasRates = shallowRef(new Map<string, HarvestRate>());

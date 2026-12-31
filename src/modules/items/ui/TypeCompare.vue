@@ -142,6 +142,7 @@ import {
   type CompareColumn,
   type CompareRow,
 } from './compareModel';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * 对比标签页：同物品组 + 同市场分组下的其他变体（T1 / Meta / T2 等）的属性并排显示。
@@ -163,6 +164,7 @@ const loading = ref(false);
 const failed = ref(false);
 const truncated = ref(false);
 const onlyDiff = ref(false);
+keepOnBack('compare.onlyDiff', onlyDiff);
 
 type Layout = 'vertical' | 'horizontal';
 const LAYOUT_KEY = 'compare-layout';

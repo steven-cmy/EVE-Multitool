@@ -151,6 +151,7 @@ import { compareAmmo, weaponRows, weaponTotals, type WeaponRow } from '../domain
 import QuantityInput from './QuantityInput.vue';
 import TypeBars from './TypeBars.vue';
 import { useStarbase } from './useStarbase';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{
   tower: ControlTower;
@@ -208,6 +209,9 @@ const batteryOptions = computed(() =>
 
 const faction = ref(false);
 const sort = ref<'dps' | 'range'>('dps');
+keepOnBack('starbase.picked', picked);
+keepOnBack('starbase.faction', faction);
+keepOnBack('starbase.sort', sort);
 /** 不看势力弹药时，正在用的那种仍然留着 */
 const comparison = computed(() => {
   if (!compared.value) return [];

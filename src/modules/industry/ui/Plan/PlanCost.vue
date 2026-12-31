@@ -8,6 +8,7 @@ import { useCostOrder } from '@/modules/industry/store/useCostOrder';
 import type { ResolvedPlan } from '@/modules/industry/domain/plan/resolve';
 import TypeLabel from '@/shared/type/TypeLabel.vue';
 import './planCharts.css';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * 成本构成：上面是从售价一步步扣到利润，下面是每种材料各花了多少（按材料、任务费、发明和拷贝分色）。
@@ -63,6 +64,7 @@ const view = computed(() => props.breakdown?.of(scope.value));
 /** 没有运费时图例不列 */
 const kinds = computed(() => COST_KINDS.filter((kind) => !['freight', 'customs'].includes(kind) || view.value?.parts[kind] !== 0));
 const showAll = ref(false);
+keepOnBack('plan.costAll', showAll);
 const LIMIT = 12;
 const components = computed(() => view.value?.components ?? []);
 const shown = computed(() => (showAll.value ? components.value : components.value.slice(0, LIMIT)));

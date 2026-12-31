@@ -163,6 +163,7 @@ import {
 import { findLooks, type Look, type Looks } from '../domain/looks';
 import { iconBase, loadImage, probeService, type ServiceSupport } from '../domain/service';
 import BadgePicker from './BadgePicker.vue';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 蓝图（含反应公式） */
 const BLUEPRINT_CATEGORY = 9;
@@ -176,6 +177,7 @@ const lang = computed(() => useLanguageStore().getNameLang());
 
 /** 搜索时包含未发布的物品，每次打开页面都是关的 */
 const unpublished = ref(false);
+keepOnBack('icons.unpublished', unpublished);
 
 const base = iconBase();
 const support = ref<ServiceSupport>();

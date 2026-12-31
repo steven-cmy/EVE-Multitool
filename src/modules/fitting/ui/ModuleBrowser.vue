@@ -254,6 +254,7 @@ import ItemTooltip from '@/modules/fitting/ui/ItemTooltip.vue';
 import CrumbIcon from '@/shared/type/CrumbIcon.vue';
 import { clientArtUrl } from '@/modules/fitting/ui/clientArt';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type BrowserTab = 'hulls' | 'modules' | 'charges';
 
@@ -323,6 +324,10 @@ const query = ref('');
 const loading = ref(true);
 const loadError = ref<string>();
 const expanded = ref<Set<number>>(new Set());
+const keptTab = keepOnBack('fit.browser.tab', tab);
+keepOnBack('fit.browser.fittedShipsOnly', fittedShipsOnly);
+keepOnBack('fit.browser.query', query);
+keepOnBack('fit.browser.expanded', expanded);
 
 let indexRows: FittingIndexRow[] = [];
 let rowByType = new Map<number, FittingIndexRow>();
@@ -591,6 +596,8 @@ const filterBySlot = async (ids: number[]): Promise<number[]> => {
 /** 两个资源过滤开关：剩余资源 / 总资源（独立开关，同时开启取交集） */
 const remainingOnly = ref(false);
 const totalOnly = ref(false);
+keepOnBack('fit.browser.remaining', remainingOnly);
+keepOnBack('fit.browser.total', totalOnly);
 
 const resourceBasis = (basis: 'remaining' | 'total') => {
   const resources = props.resources;
@@ -878,13 +885,16 @@ const choose = (typeID: number) => {
 };
 
 /** 已选中舰船时右侧默认显示装备列表；没有舰船时回到舰船列表 */
+let reopenTab = keptTab();
 watch(
   () => props.ship?.typeID,
   (typeID) => {
     if (!typeID) {
       tab.value = 'hulls';
     } else if (!props.stayOnHulls) {
-      tab.value = 'modules';
+      // 后退回来后第一次载入装配，不算换船
+      tab.value = reopenTab ?? 'modules';
+      reopenTab = undefined;
     }
   },
   { immediate: true },

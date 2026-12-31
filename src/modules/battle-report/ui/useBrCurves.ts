@@ -10,6 +10,7 @@ import { useBrSides } from '@/modules/battle-report/ui/useBrSides';
 import { useBrDetail } from '@/modules/battle-report/ui/useBrDetail';
 import { useBrBase } from '@/modules/battle-report/ui/useBrBase';
 import { useBrNames } from '@/modules/battle-report/ui/useBrNames';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 export type BrCurvesDeps = Pick<ReturnType<typeof useBrUnits>, 'current'> &
   Pick<ReturnType<typeof useBrSides>, 'rows'> &
@@ -32,6 +33,8 @@ export function useBrCurves(deps: BrCurvesDeps) {
   );
   const scoreCurve = ref<'isk' | 'points'>('isk');
   const timelineMetric = ref<'isk' | 'points'>('isk');
+  keepOnBack('br.scoreCurve', scoreCurve);
+  keepOnBack('br.timelineMetric', timelineMetric);
   const formatPoints = (value: number): string => String(Math.round(value));
   const curveSeries = (kind: 'damage' | 'isk' | 'points') =>
     new Map([...curves.value.bySide].map(([id, c]) => [id, c[kind]]));

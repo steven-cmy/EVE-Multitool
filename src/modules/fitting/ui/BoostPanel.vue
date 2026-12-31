@@ -42,7 +42,6 @@
               :type-id="boost.fit.ship.type_id"
               :name="typeName(boost.fit.ship.type_id)"
               :icon="false"
-              new-tab
               class="boost-hint"
             />
             <n-select

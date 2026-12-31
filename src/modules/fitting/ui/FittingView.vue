@@ -158,7 +158,6 @@
                     :type-id="fit.ship.type_id"
                     :name="typeName(fit.ship.type_id)"
                     :icon="false"
-                    new-tab
                   />
                 </template>
                 <div class="fw-ship-info">
@@ -335,7 +334,6 @@
                 :type-id="fit.ship.type_id"
                 :name="typeName(fit.ship.type_id)"
                 :icon="false"
-                new-tab
             /></b>
           </div>
         </template>
@@ -537,7 +535,6 @@
                 :type-id="row.typeID"
                 :name="typeName(row.typeID)"
                 :icon="false"
-                new-tab
               />
               <span class="num">×{{ row.quantity }}</span>
               <PriceText :value="row.total" />
@@ -909,6 +906,7 @@ import FitSaveAs from '@/modules/fitting/ui/FitSaveAs.vue';
 import { useFitEsi } from '@/modules/fitting/ui/useFitEsi';
 import { mutatedCount } from '@/modules/fitting/domain/esiFitting';
 import MutationEditor from '@/modules/fitting/ui/MutationEditor.vue';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const descriptionColor = cssColor(TRAIT_COLORS.description);
 const {
@@ -1597,10 +1595,18 @@ const otherViolations = computed(
   () => groupedViolations.value.filter((group) => group.key !== 'skill').length,
 );
 
+/** 后退回来时重新打开原来开着的舱室；要等装配载入后再开 */
+const keptBay = keepOnBack(
+  'fit.bay',
+  computed({ get: () => bayPopup.value, set: () => undefined }),
+);
+
 onMounted(async () => {
   bindViewport();
 
   restoreTabs();
+  const bay = keptBay();
+  if (bay) toggleBay(bay);
   resumeEditing();
   window.addEventListener('pagehide', flushTabs);
   try {
@@ -1627,6 +1633,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  // 点链接离开时也存下没保存的改动，后退回来接着改
+  flushTabs();
   unbindViewport();
   window.removeEventListener('keydown', onKeydown);
   window.removeEventListener('pagehide', flushTabs);

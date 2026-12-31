@@ -10,6 +10,7 @@ import type { BlueprintActivity } from '@/core/sde/types';
 import { SCOPE_BLUEPRINTS } from '@/core/esi/scopes';
 import type { EsiBlueprintRow } from '@/core/esi/characterData';
 import './blueprint.css';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /**
  * “我的蓝图”：登录后读 ESI 角色蓝图（esi-characters.read_blueprints.v1，增量授权），
@@ -28,6 +29,7 @@ const i18n = useI18n();
 const owned = useOwnedBlueprints();
 const { has } = useBlueprintTable();
 const filter = ref('');
+keepOnBack('industry.owned.filter', filter);
 const now = ref(Date.now());
 const timer = setInterval(() => (now.value = Date.now()), 30_000);
 onBeforeUnmount(() => clearInterval(timer));

@@ -173,6 +173,7 @@ import WikiCredit from './WikiCredit.vue';
 import { type Band, DungeonScene, type SceneTexts } from './dungeonScene';
 import { RATS, type RatData, useRatText } from './useRatText';
 import { roomCounts, useDungeons, useDungeonText } from './useDungeons';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 连着装配引擎，点开这一栏才加载 */
 const CheckPanel = defineAsyncComponent(() => import('./CheckPanel.vue'));
@@ -350,6 +351,11 @@ const optionsOpen = ref(false);
 const hidden = ref<ReadonlySet<Kind>>(new Set());
 const rings = ref(true);
 const top = ref(false);
+keepOnBack('dungeon.panel', panel);
+keepOnBack('dungeon.sideOpen', sideOpen);
+keepOnBack('dungeon.hidden', hidden);
+keepOnBack('dungeon.rings', rings);
+keepOnBack('dungeon.top', top);
 const full = useFullView(() => {
   const { value: open } = optionsOpen;
   optionsOpen.value = false;

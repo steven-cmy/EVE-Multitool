@@ -66,7 +66,7 @@
                     <n-radio-button value="bp" :title="$t('types.blueprint.original')">BPO</n-radio-button>
                     <n-radio-button value="bpc" :title="$t('types.blueprint.copy')">BPC</n-radio-button>
                   </n-radio-group>
-                  <n-button v-if="isShip" size="small" tag="a" :href="fittingLink" target="_blank" rel="noopener">
+                  <n-button v-if="isShip" size="small" @click="openInFitting">
                     {{ $t('types.openInFitting') }}
                   </n-button>
                   <n-button
@@ -177,6 +177,7 @@ import { useBrowseStore } from '@/modules/items/store/BrowseStore';
 import { useQuickbarStore } from '@/modules/items/store/QuickbarStore';
 import FinePrint from '@/shared/ui/FinePrint.vue';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps({
   marketgroupid: {
@@ -219,6 +220,7 @@ const router = useRouter();
 
 /** 右侧两个标签：详情（所选物品的订单）/ 分组（当前分组下的物品，不分页，溢出滚动） */
 const tab = ref<'details' | 'groups'>('details');
+const keptTab = keepOnBack('market.tab', tab);
 const selectedType = ref<SdeType>();
 const { tabs: extraTabs, componentOf } = useTypeTabs(selectedType);
 /** 蓝图：看原版还是拷贝，决定图标和衍生型列表里的图标 */
@@ -234,11 +236,8 @@ const layoutGroupId = computed(
 );
 const isShip = ref(false);
 const selectedCategoryId = ref<number>();
-const fittingLink = computed(() =>
-  selectedType.value
-    ? router.resolve({ name: 'fitting', query: { ship: String(selectedType.value.typeID) } }).href
-    : '',
-);
+const openInFitting = () =>
+  void router.push({ name: 'fitting', query: { ship: String(selectedType.value!.typeID) } });
 const selectedId = computed(() => {
   const raw = Number(route.query.type);
   return Number.isFinite(raw) && raw > 0 ? raw : undefined;
@@ -279,7 +278,9 @@ watch(
     selectedCategoryId.value = typeGroup?.categoryID;
     isShip.value = typeGroup?.categoryID === 6;
     // 详情和分组各是一条历史：选中物品 → 详情；返回到没有物品的那条 → 回到分组（没有分组就停在详情）
-    if (id) tab.value = 'details';
+    const kept = keptTab();
+    if (kept) tab.value = kept;
+    else if (id) tab.value = 'details';
     else if (props.marketgroupid !== undefined) tab.value = 'groups';
   },
   { immediate: true },

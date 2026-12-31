@@ -13,7 +13,7 @@
    - 数据来源和时效、计算假设和没计入的部分、不可撤销的操作、权限与隐私必须写明；版权声明用原文，不改写。
    - 用词顺序：官方字段（SDE、客户端）→ 官方稿件的说法 → 该语言玩家社区的通用说法；仍拿不准先问维护者。没有官方译名的用原文，不自己翻译。
    - 同一个东西全站只用一个词，例如中文用击毁报告、蓝图拷贝、太空舱、植入体、中介费、零安、后端。
-5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）、`newTab`（新标签页打开）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
+5. 所有表格、列表、提示中出现的物品名都必须使用 `TypeLabel`（`src/shared/type/TypeLabel.vue`），它会链接到物品详情页（`/type/:typeid`，路由名 `types-showinfo`）。属性：`typeId`、`name`（沿用现有的多语言名称）、`icon`（默认显示图标）、`link`（默认链接）。没有详情页的条目（typeId ≤ 0，如部分 NPC 条目）自动退化为纯文本。只有在已经可点击的元素（按钮、可选中的行）内才可不加链接。挂载这类组件的测试需要提供带 `types-showinfo` 路由的 router。
 6. 凡是用到市场价格的工具，都必须使用全站统一的价格口径（买单/卖单 × 最优价/5% 价）：用 `usePriceBasis(storageKey, 默认值)`（`src/shared/market/usePriceBasis.ts`，每个工具各用一个存储键）保存口径，用 `PriceBasisPicker`（`src/shared/market/PriceBasisPicker.vue`，`sides` 属性可限制可选的买/卖）让用户切换，用 `basisPrice(stats, basis)`（`src/shared/market/priceBasis.ts`）取价，不要自己写取价逻辑。5% 价只在 `src/core/capabilities/prices/stats.ts` 里计算，请求仍走现有的限流与缓存层。界面上要在数字旁写明口径；涉及两个价格时（如市场分析的中心对比：起点买入、终点卖出）各用一个口径。旧的存储值 `buyPercentile` / `sellPercentile` 仍可识别。
 7. 物品详情页的标签由各模块在清单的 `typeTabs` 里登记（`src/core/modules/typeTabs.ts`）：每个标签一个组件文件，加一项登记和一个轻量的 `supported` 判断（只能用内存数据或体积很小的索引；不支持的物品不得显示该标签）。标签内容点开才挂载，数据要在标签组件里请求。物品关系（需要某技能的物品、弹药、标签标记）来自 `npm run sde:index` 生成的 `public/sde/type-relations.json` 和 `type-flags.json`（决定标签是否显示）。变种家族、元组名称、蓝图有没有原版和拷贝的依据在 `type-variations.json`（`src/core/sde/variations.ts`）；按 T1、势力、T2 等分组时用 `groupByMeta`（`src/core/sde/metaGroups.ts`），名称取其中的官方名，不要另写顺序和译名。
 8. 其它页面想带着物品打开工业工具，用 `industryImportLocation`（`src/modules/industry/domain/importLink.ts`）：`/industry?type=<产物 typeID>&activity=manufacturing|invention[&me=0-10][&te=0-20][&runs=N][&bpc=1]`（`bpc=1` 表示蓝图副本，流程上限取传入的 runs，发明工具的“送去制造”用它）。`type` 永远是产物，不是蓝图。其它活动用 `src/modules/industry/domain/jobs/<活动>/entry.ts` 里的入口函数（`researchLocation`、`copyingLocation`、`inventionLocation`、`reverseLocation`、`reactionLocation`）打开，它们现在返回 `/industry?activity=research|copying|invention|reverse|reaction&blueprint=…`（活动解析与标签切换在 `src/modules/industry/domain/activities.ts`，各活动面板在 `src/modules/industry/ui/Activities/`）。
@@ -44,3 +44,7 @@
     - 没授权就没有内容的地方：放 `AuthHint`（`src/shared/auth/AuthHint.vue`），只显示“需要登录”“需要授权”或“登录已失效”，点了才弹；权限齐全时不显示。看不出是哪个功能时加 `label`。页面加载时不要自动弹。
     - `scopes` 写这个功能要用的全部权限，已有的会自动保留；`reason` 用一句话写清读什么、做什么用，不授权也能用的要写明。给某个角色授权时传 `characterId`，弹层会写出角色名。
     - 能接着做的操作传 `resume: { action, payload }`，并用 `useAuthResume(action, run)` 接收，授权回来后自动完成。
+14. 站内链接打开后，后退要回到点击前的页面和状态：
+    - 站内链接在当前标签页打开，用 `router.push` 或 `RouterLink`，不用 `_blank`。打开内容时不能用 `replace`，路由的跳转也不能写 `replace: true`，否则来源页的记录会被顶掉；`replace` 只用来改写当前页的地址（筛选、标签）。
+    - 没写进地址的页面状态（标签、筛选、排序、展开、打开的弹窗）用 `keepOnBack('<工具>.<名称>', 状态)`（`src/shared/back/pageMemory.ts`）登记，写在 `ref` 后面、用到它的 `watch` 前面；跟着物品或角色走的把 ID 写进键。
+    - 滚动位置自动记下和放回（`src/shared/back/scroll.ts`），不用自己写。自己管位置的列表加 `data-own-scroll`。

@@ -29,4 +29,15 @@ describe('旧的物品页链接', { timeout: 30_000 }, () => {
     const route = await open('/type/999999');
     expect(route.name).toBe('market');
   });
+
+  it('不顶掉来源页，后退能回去', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes });
+    await router.push('/market/64?type=1');
+    await router.push('/type/587');
+    expect(router.currentRoute.value.fullPath).toBe('/market/64?type=587');
+    const returned = new Promise((resolve) => router.afterEach(resolve));
+    router.back();
+    await returned;
+    expect(router.currentRoute.value.fullPath).toBe('/market/64?type=1');
+  });
 });

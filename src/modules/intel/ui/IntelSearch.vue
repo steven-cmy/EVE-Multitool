@@ -5,6 +5,7 @@ import { IntelError, resolveEntity, type EntityRef } from '../domain/api';
 import { parsePasteInput } from '../domain/pasteInput';
 import { intelRoute } from './route';
 import { usePasteShortcut } from '@/shared/ui/pasteShortcut';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 /** 页面顶部的查询框：角色、军团、联盟名或 ID */
 defineProps<{ failed?: boolean; hint?: boolean }>();
@@ -16,6 +17,8 @@ const searching = ref(false);
 const error = ref<'notFound' | 'request'>();
 /** 同一个名字对上多类实体时让用户选 */
 const matches = ref<EntityRef[]>([]);
+keepOnBack('intel.input', input);
+keepOnBack('intel.matches', matches);
 /** Ctrl+V 没认出来时的提示 */
 const pasteProblem = ref<'failed' | 'denied' | 'empty'>();
 

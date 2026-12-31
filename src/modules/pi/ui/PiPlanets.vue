@@ -12,6 +12,7 @@ import type { PiGraph } from '@/shared/planetary/graph';
 import { PLANET_KEYS, planetRepresentativeTypeID, producibleFrom, type PlanetKey } from '@/shared/planetary/planets';
 import { piSetup } from '@/shared/planetary/setup';
 import { presentKeys, sumCounts, systemsWithinJumps, systemsWithinLy } from '@/modules/pi/domain/systems';
+import { keepOnBack } from '@/shared/back/pageMemory';
 
 const props = defineProps<{
   graph: PiGraph;
@@ -99,6 +100,7 @@ watch(
 const owned = computed(() => presentKeys(setup.planetCounts));
 const results = computed(() => producibleFrom(props.graph, owned.value));
 const onlyPossible = ref(true);
+keepOnBack('pi.onlyPossible', onlyPossible);
 const shown = computed(() => results.value.filter((row) => !onlyPossible.value || row.possible));
 const setCount = (key: PlanetKey, value: number | null) => {
   setup.planetCounts = { ...setup.planetCounts, [key]: Math.max(0, Math.floor(value ?? 0)) };
