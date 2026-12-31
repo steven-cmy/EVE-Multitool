@@ -112,13 +112,19 @@ const isRelic = (source: SdeBlueprint): boolean => !source.activities.manufactur
 /** 经某张 T1 蓝图发明（或经遗物逆向工程）出目标蓝图的每流程期望成本；缺价格或概率时 undefined */
 const inventionCostPerRun = (
   source: SdeBlueprint,
-  t2TypeID: number,
+  target: SdeBlueprint,
   adjustedPrice: (typeID: number) => number,
   materialPrice: (typeID: number) => number,
 ): number | undefined => {
   const invention = source.activities.invention;
-  const product = invention?.products?.find((entry) => entry.typeID === t2TypeID);
+  const product = invention?.products?.find((entry) => entry.typeID === target.blueprintTypeID);
   if (!invention || !product?.probability) {
+    return undefined;
+  }
+
+  // 发明和逆向工程的任务费都按要做出的产物算
+  const eiv = eivOf(target, adjustedPrice);
+  if (!(eiv > 0)) {
     return undefined;
   }
 
@@ -133,7 +139,7 @@ const inventionCostPerRun = (
   );
 
   if (isRelic(source)) {
-    // 逆向工程：每次尝试消耗 1 个遗物（按参考均价买入），任务费的 EIV 取遗物的 adjusted_price（同 ReverseEngineeringPanel）
+    // 逆向工程：每次尝试消耗 1 个遗物（按参考均价买入）
     const relicPrice = materialPrice(source.blueprintTypeID);
     if (!(relicPrice > 0)) {
       return undefined;
@@ -142,7 +148,7 @@ const inventionCostPerRun = (
       baseProbability: product.probability,
       baseRuns: product.quantity,
       skills: { encryption: 5, science1: 5, science2: 5 },
-      eiv: adjustedPrice(source.blueprintTypeID),
+      eiv,
       costIndex: BPC_COST_ASSUMPTIONS.costIndex,
       costBonus: 1,
       facilityTax: BPC_COST_ASSUMPTIONS.facilityTax,
@@ -161,8 +167,7 @@ const inventionCostPerRun = (
   }
 
   const inputCopy = copyFee(source, 1, adjustedPrice);
-  const eiv = eivOf(source, adjustedPrice);
-  if (inputCopy === undefined || !(eiv > 0)) {
+  if (inputCopy === undefined) {
     return undefined;
   }
 
@@ -284,14 +289,11 @@ export function estimateBpc(input: BpcEstimateInput): BpcEstimate {
     basis = 'special';
   } else if (input.sources.length > 0) {
     basis = input.sources.every(isRelic) ? 'reverse' : 'invention';
+    const target = input.blueprint;
     const perRun = input.sources
-      .map((source) =>
-        inventionCostPerRun(
-          source,
-          input.blueprint?.blueprintTypeID ?? 0,
-          input.adjustedPrice,
-          input.referencePrice,
-        ),
+      .map(
+        (source) =>
+          target && inventionCostPerRun(source, target, input.adjustedPrice, input.referencePrice),
       )
       .filter((value): value is number => value !== undefined);
     low = perRun.length > 0 ? Math.min(...perRun) * runs : undefined;

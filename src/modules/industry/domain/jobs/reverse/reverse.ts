@@ -10,7 +10,7 @@
  * - 成功率里技能项的公式（沿用 T2 发明的 (科学1 + 科学2)/30 + 加密/40，Wiki 只说 T3 与 T2“基本相同”）；
  * - 解码器是否同样影响 T3（概率 / 流程 / ME / TE，沿用 T2 的加法规则）；
  * - 输出 T3 蓝图的 ME / TE（沿用 T2 的 ME 2 / TE 4，Wiki 没给）；
- * - 任务费与成本指数（ESI 的 reverse_engineering 指数缺失时退回 invention 指数）。
+ * - 任务费的成本指数（ESI 的 reverse_engineering 指数缺失时退回 invention 指数）。
  *
  * 产物：官方「Invention updates in Phoebe」（2014-10-30）写明玩家直接选种族和子系统，不再随机抽，
  * 所以要某一种 T3 蓝图的期望成本就是单次成本 ÷ 成功率，不再乘产物种类数。

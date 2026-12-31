@@ -147,9 +147,10 @@ describe('材料取整（先乘系数，最后 ceil，且每流程至少 1 个�
     }
   });
 
-  it('未知反应类型（Molecular-Forged）不吃改装件加成；高安不能运行', () => {
+  it('未知反应类型不吃改装件加成；高安不能运行', () => {
     expect(rigFactors([L_I], undefined, 'low')).toEqual({ material: 1, time: 1 });
-    expect(reactionKindOfGroup(4097)).toBeUndefined();
+    expect(reactionKindOfGroup(4097)).toBe('biochemical');
+    expect(reactionKindOfGroup(9999)).toBeUndefined();
     expect(reactionBlocked(0.5)).toBe(true);
     expect(reactionBlocked(0.4)).toBe(false);
     expect(reactionBlocked(-0.3)).toBe(false);

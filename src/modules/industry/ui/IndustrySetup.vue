@@ -1,33 +1,50 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getType, pickLocale, type Localized } from '@/core/sde';
 import { useIndustrySetup } from '@/modules/industry/store/useIndustrySetup';
 import { useLanguageStore } from '@/core/settings/LanguageStore';
-import { ADVANCED_INDUSTRY_SKILL_TYPE_ID, INDUSTRY_SKILL_TYPE_ID } from '@/modules/industry/domain/constants';
+import {
+  ADVANCED_INDUSTRY_SKILL_TYPE_ID,
+  INDUSTRY_SKILL_TYPE_ID,
+  REQUIRED_SKILL_TIME_PERCENT,
+} from '@/modules/industry/domain/constants';
 import { rigSecurityMultiplier, type RigProduct } from '@/modules/industry/domain/rigs';
 import { MANUAL_SOURCE_ID } from '@/shared/skillLevels';
 import ProductionSiteCard from '@/modules/industry/ui/site/ProductionSiteCard.vue';
 import '@/modules/industry/ui/blueprint/blueprint.css';
 
 /**
- * 制造工具的设置面板：技能来源与等级（含一键预设）、生产地点（星系、建筑、税、改装件）、Alpha。改装件的数值读 SDE，哪些对当前产物生效按组推断（标「估算」）。
+ * 制造工具的设置面板：技能来源与等级（含一键预设）、生产地点（星系、建筑、税、改装件）、Alpha。改装件的数值读 SDE，哪些对当前产物生效按 SDE 的产物筛选表判断。
  */
 const props = defineProps<{
   api: ReturnType<typeof useIndustrySetup>;
   product: RigProduct | undefined;
+  /** 当前蓝图要求的技能；其中缩短制造时间的也列出来让人填等级 */
+  required?: readonly { typeID: number }[];
 }>();
 
 const i18n = useI18n();
 const lang = computed(() => useLanguageStore().getNameLang());
 const { setup, source, profile, level, profiles, security } = props.api;
 
-const skillIds = [INDUSTRY_SKILL_TYPE_ID, ADVANCED_INDUSTRY_SKILL_TYPE_ID];
+const skillIds = computed(() => [
+  INDUSTRY_SKILL_TYPE_ID,
+  ADVANCED_INDUSTRY_SKILL_TYPE_ID,
+  ...(props.required ?? []).map((skill) => skill.typeID).filter((id) => id in REQUIRED_SKILL_TIME_PERCENT),
+]);
 const skillNames = ref<Record<number, Localized>>({});
-onMounted(async () => {
-  const types = await Promise.all(skillIds.map((id) => getType(id).catch(() => undefined)));
-  skillNames.value = Object.fromEntries(types.flatMap((type) => (type ? [[type.typeID, type.name]] : [])));
-});
+watch(
+  skillIds,
+  async (ids) => {
+    const types = await Promise.all(ids.map((id) => getType(id).catch(() => undefined)));
+    skillNames.value = {
+      ...skillNames.value,
+      ...Object.fromEntries(types.flatMap((type) => (type ? [[type.typeID, type.name]] : []))),
+    };
+  },
+  { immediate: true },
+);
 const nameOf = (typeID: number): string => pickLocale(skillNames.value[typeID], lang.value) || String(typeID);
 
 const options = computed(() => [

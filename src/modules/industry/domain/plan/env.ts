@@ -23,6 +23,7 @@ import { computeInvention, type Decryptor, type InventionSkills } from '../inven
 import {
   computeManufacturing,
   estimatedItemValue,
+  requiredSkillTimeFactor,
   type BaseMaterial,
   type RigFactorsInput,
 } from '../manufacturing';
@@ -65,7 +66,7 @@ export interface PlanEnv {
   maxJobSeconds?: number;
   invention(source: InventionSource, decryptor?: Decryptor): InventionCalc;
   /** 拷一份 1 流程的 T1 蓝图拷贝 */
-  copyOne(source: Pick<InventionSource, 'copySeconds' | 't1Materials' | 't1BlueprintTypeID' | 'relic'>): CopyCalc;
+  copyOne(source: Pick<InventionSource, 'copySeconds' | 't1Materials'>): CopyCalc;
   /** 角色技能等级（给发明成功率等用） */
   level(skillID: number | undefined): number;
 }
@@ -74,6 +75,8 @@ export interface FacilityCosts {
   costIndex: number;
   facilityTax: number;
   alpha: boolean;
+  /** Exordium 工业税率，缺省 0 */
+  exordiumTax?: number;
 }
 
 export interface EnvParams {
@@ -139,9 +142,6 @@ export function buildEnv(params: EnvParams): PlanEnv {
     science1: level(source.skills.sciences[0]),
     science2: level(source.skills.sciences[1]),
   });
-  // 古文物没有制造材料，和逆向工程页一样按它自己的调整价算
-  const t1Eiv = (source: Pick<InventionSource, 't1Materials' | 't1BlueprintTypeID' | 'relic'>) =>
-    source.relic ? (adjustedPrices.get(source.t1BlueprintTypeID) ?? 0) : estimatedItemValue(source.t1Materials, 1, adjustedPrices);
 
   return {
     reactionBlocked: reaction.blocked,
@@ -176,11 +176,13 @@ export function buildEnv(params: EnvParams): PlanEnv {
           advancedIndustry: level(ADVANCED_INDUSTRY_SKILL_TYPE_ID),
           industryPerLevel: mfg.industryPerLevel,
           advancedIndustryPerLevel: mfg.advancedIndustryPerLevel,
+          requiredFactor: requiredSkillTimeFactor(recipe.requiredSkills, level),
         },
         facilityTax: mfg.facilityTax,
         sccSurcharge: SCC_SURCHARGE,
         alphaTax: ALPHA_TAX,
         alpha: mfg.alpha,
+        exordiumTax: mfg.exordiumTax,
         costIndex: mfg.costIndex,
         adjustedPrices,
       });
@@ -198,13 +200,14 @@ export function buildEnv(params: EnvParams): PlanEnv {
         baseRuns: source.baseRuns,
         skills: inventionSkills(source),
         decryptor,
-        eiv: t1Eiv(source),
+        eiv: estimatedItemValue(source.productMaterials, 1, adjustedPrices),
         costIndex: inv.costIndex,
         costBonus: inv.costBonus,
         facilityTax: inv.facilityTax,
         sccSurcharge: SCC_SURCHARGE,
         alphaTax: ALPHA_TAX,
         alpha: inv.alpha,
+        exordiumTax: inv.exordiumTax,
       });
       return {
         probability: result.probability,
@@ -231,7 +234,7 @@ export function buildEnv(params: EnvParams): PlanEnv {
       const single = singleRunCopy({
         sdeSeconds: source.copySeconds,
         timeFactor,
-        eiv: t1Eiv(source),
+        eiv: estimatedItemValue(source.t1Materials, 1, adjustedPrices),
         costIndex: copy.costIndex,
         costBonus: copy.costBonus,
         facilityTax: copy.facilityTax,

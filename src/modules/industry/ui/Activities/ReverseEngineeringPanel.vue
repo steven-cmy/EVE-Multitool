@@ -29,6 +29,7 @@ import {
   type Decryptor,
 } from '@/modules/industry/domain/jobs/invention/invention';
 import { parseReverseQuery, isRelicGroup } from '@/modules/industry/domain/jobs/reverse/entry';
+import { estimatedItemValue } from '@/modules/industry/domain/manufacturing';
 import { computeReverse, relicCondition } from '@/modules/industry/domain/jobs/reverse/reverse';
 import ActivityStage from '@/modules/industry/ui/ActivityStage.vue';
 import DecryptorPicker from '@/modules/industry/ui/DecryptorPicker.vue';
@@ -130,6 +131,8 @@ const reverse = computed(() => relic.value?.activities.invention);
 const products = computed(() => reverse.value?.products ?? []);
 const materials = computed(() => reverse.value?.materials ?? []);
 const base = computed(() => products.value[0]);
+/** 选中的产出蓝图 */
+const stageProduct = computed(() => products.value.find((entry) => entry.typeID === input.outcome) ?? products.value[0]);
 const condition = computed(() => (input.relic ? relicCondition(rowOf(input.relic)?.[1] ?? '') : undefined));
 const isRelic = computed(() => !input.relic || !ready.value || isRelicGroup(rowOf(input.relic)?.[3]));
 
@@ -189,7 +192,14 @@ const costParams = computed(() => {
   // ESI 目前没有 reverse_engineering 的成本指数时退回 invention 指数（估算）
   return { ...params, costIndex: api.costIndexOf('reverse_engineering') || api.costIndexOf('invention') };
 });
-const eiv = computed(() => (input.relic ? (api.adjustedPrices.value.get(input.relic) ?? 0) : 0));
+/** 任务费按要逆向出的那张蓝图所造产物的材料算 */
+const eiv = computed(() =>
+  estimatedItemValue(
+    (stageProduct.value && blueprintMap.value.get(stageProduct.value.typeID)?.activities.manufacturing?.materials) || [],
+    1,
+    api.adjustedPrices.value,
+  ),
+);
 const baseInput = computed(() => ({
   baseProbability: base.value?.probability ?? 0,
   baseRuns: base.value?.quantity ?? 1,
@@ -298,7 +308,6 @@ const stageRows = computed<SchematicRow[]>(() => [
 ]);
 const stageTitle = computed(() => (input.relic ? nameOf(input.relic) : i18n.t('industry.pickProduct')));
 const stageOutcomes = computed(() => products.value.map((entry) => ({ typeID: entry.typeID, name: nameOf(entry.typeID), probability: entry.probability })));
-const stageProduct = computed(() => products.value.find((entry) => entry.typeID === input.outcome) ?? products.value[0]);
 const stageOutcomeIndex = computed(() => (stageProduct.value ? products.value.indexOf(stageProduct.value) : undefined));
 </script>
 

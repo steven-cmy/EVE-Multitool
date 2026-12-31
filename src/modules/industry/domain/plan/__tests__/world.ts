@@ -78,6 +78,10 @@ export const fakeBook = (): RecipeBook =>
           inventionSeconds: 3600,
           copySeconds: 1200,
           t1Materials: [{ typeID: T.trit, quantity: 400 }],
+          productMaterials: [
+            { typeID: T.trit, quantity: 1000 },
+            { typeID: T.mex, quantity: 100 },
+          ],
           skills: { encryption: 21790, sciences: [3402, 3403] },
         },
       }),

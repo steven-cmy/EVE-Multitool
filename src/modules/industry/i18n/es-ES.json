@@ -35,6 +35,7 @@
     "facilityTax": "Impuesto de la instalación",
     "scc": "Recargo SCC",
     "alphaTax": "Impuesto Alfa",
+    "exordiumTax": "Impuesto industrial de Exordium",
     "profit": "Beneficio",
     "materialCost": "Coste de materiales",
     "materials": "Materiales",
@@ -124,7 +125,7 @@
     },
     "rigFactors": "Factores de los rigs para este producto: materiales ×{material}, tiempo ×{time} (afectan {count} rig(s))",
     "copyList": "Copiar lista de la compra",
-    "roundingNote": "Redondeo: los factores de ME, estructura y rigs se multiplican primero, se redondean a 2 decimales, se redondean hacia arriba y luego se exige al menos 1 por ejecución — una vez por trabajo, no por ejecución. Qué rigs afectan a qué producto se infiere de los nombres de grupo (estimación).",
+    "roundingNote": "Redondeo: los factores de ME, estructura y rigs se multiplican primero, se redondean a 2 decimales, se redondean hacia arriba y luego se exige al menos 1 por ejecución — una vez por trabajo, no por ejecución. Qué rigs afectan a qué producto procede del SDE.",
     "setup": {
       "preset": "Preajuste de habilidades",
       "preset0": "Todas a 0",
@@ -135,7 +136,7 @@
       "calibration": "Calibración {used} / {max}",
       "calibrationOver": "supera el límite, no se puede montar en el juego",
       "structureBonus": "Factores de la estructura (SDE): materiales ×{material}, coste del trabajo ×{cost}, tiempo ×{time}",
-      "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig se infiere de su grupo (estimación); varios rigs se multiplican.",
+      "note": "Los valores de los rigs vienen del SDE y escalan con la seguridad del sistema (×1 en alta, ×1,9 en baja, ×2,1 en nula). Qué productos afecta un rig también procede del SDE; varios rigs se multiplican.",
       "security": "Seguridad del sistema: {klass} ({status})"
     },
     "activityTabs": {
@@ -237,7 +238,7 @@
       "teSaved": "Cada {runs} ejecuciones ahorras {time} de tiempo de fabricación (sin habilidades ni estructura).",
       "note": "Las cantidades usan la fórmula de fabricación (con el redondeo «mínimo 1 por ejecución») y la base de precios elegida; el coste de investigación es solo la tarifa, sin coste de tiempo."
     },
-    "sources": "Fuentes: tabla de tiempos y fórmula de tarifa de la wiki de EVE University («Research», «Upwell structure»; CC BY-SA, solo fórmulas y cifras); atributos de planos y estructuras del SDE; índices de coste y precios ajustados de ESI. Las cifras marcadas «Estimación» no están verificadas en el juego: la unidad de tiempo de la tarifa (la wiki dice segundos, lo que da magnitudes absurdas; aquí horas) y cómo se acumulan estructuras y rigs."
+    "sources": "Fuentes: tabla de tiempos y fórmula de tarifa de la wiki de EVE University («Research», «Upwell structure»; CC BY-SA, solo fórmulas y cifras); atributos de planos y estructuras del SDE; índices de coste y precios ajustados de ESI. Se incluyen el recargo SCC del 2 % para investigación y el impuesto industrial adicional del 5 % en Exordium. Las cifras marcadas «Estimación» no están verificadas en el juego: la tarifa y cómo se acumulan estructuras y rigs."
   },
   "blueprint": {
     "estimate": "Estimación",
@@ -347,7 +348,7 @@
     "expectedTime": "Tiempo medio por copia",
     "partJob": "Tarifa del trabajo de invención",
     "partBpc": "Copia de plano T1 (1 ejecución)",
-    "noEiv": "Sin valor estimado (EIV) del objeto T1; la tarifa puede ser 0.",
+    "noEiv": "Sin valor estimado (EIV) del objeto T1 o del producto inventado; la tarifa puede ser 0.",
     "consumed": "Cada intento, con éxito o no, consume los núcleos de datos y el desencriptador y una ejecución de la copia de entrada; solo un éxito da una copia, así que coste esperado = coste por intento ÷ probabilidad.",
     "t2Product": "Producto T2",
     "productValue": "Valor del producto por ejecución",
@@ -358,7 +359,7 @@
     "runsShort": "ejec.",
     "best": "Más barato por ejecución",
     "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del desencriptador). Los desencriptadores cambian probabilidad, ME/TE y ejecuciones; no juzgues solo por coste por copia.",
-    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), desencriptadores y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y la base EIV de la tarifa y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego.",
+    "sources": "Fuentes: las fórmulas de éxito y resultado vienen de la wiki de EVE University «Invention» (CC BY-SA, solo fórmulas y cifras), desencriptadores y planos del SDE, índices de coste y precios ajustados de ESI. Las cifras marcadas «estimación» no están del todo verificadas: los divisores 30 / 40 se leen del texto de la página, y las bonificaciones de habilidad / estructura al tiempo carecen de captura en el juego. La tarifa usa el EIV del producto T2, igual que EVE Ref, e incluye el impuesto industrial adicional del 5 % en Exordium.",
     "picker": {
       "title": "Elegir desencriptador",
       "auto": "Elegir el mejor automáticamente",
@@ -395,7 +396,7 @@
     "outcomes": "Resultados posibles ({count})",
     "outcomesNote": "Eliges el resultado al iniciar el trabajo; si tiene éxito obtienes una copia de ese plano T3.",
     "compareNote": "Haz clic en una fila para usarla; «más barato» compara el coste esperado por ejecución (con el precio del desencriptador). No hay fuente de que los desencriptadores actúen igual en T3; se usan las reglas de T2 como estimación.",
-    "sources": "Fuentes: la tabla de estado de reliquias (26 % / 21 % / 14 %, 20 / 10 / 3 ejecuciones, 1 hora base, reliquia y núcleos consumidos en cada intento) viene de la wiki de EVE University «Tech 3 Production» y del SDE (CC BY-SA, solo cifras) y está contrastada. Todo lo demás es estimación: términos de habilidad (de la invención T2), efecto de desencriptadores en T3, ME / TE del plano T3 (ME 2 / TE 4), tarifa e índice de coste (recurre al de invención si no hay índice de ingeniería inversa). No hay captura del juego de un trabajo de ingeniería inversa para comprobar.",
+    "sources": "Fuentes: la tabla de estado de reliquias (26 % / 21 % / 14 %, 20 / 10 / 3 ejecuciones, 1 hora base, reliquia y núcleos consumidos en cada intento) viene de la wiki de EVE University «Tech 3 Production» y del SDE (CC BY-SA, solo cifras) y está contrastada. Todo lo demás es estimación: términos de habilidad (de la invención T2), efecto de desencriptadores en T3, ME / TE del plano T3 (ME 2 / TE 4), tarifa (según el EIV del producto T3 elegido, con el impuesto industrial adicional del 5 % en Exordium) e índice de coste (recurre al de invención si no hay índice de ingeniería inversa). No hay captura del juego de un trabajo de ingeniería inversa para comprobar.",
     "outcomeT3": "Plano T3"
   },
   "reaction": {
@@ -444,7 +445,7 @@
       "perSlotHour": "ISK por hora de slot",
       "note": "Neto = ingresos × (1 − impuesto de ventas {tax}% − comisión de corretaje {broker}%) − materiales − coste del trabajo. Solo se valora el producto final; los intermedios sobrantes se listan pero no se venden. El impuesto y la comisión se editan en la configuración."
     },
-    "sources": "Fuentes: fórmula del coste del trabajo de la página «Manufacturing» de la Wiki de EVE University y una captura del juego (dentro del 0,1 %); habilidades, fórmulas y rigs de reacción del SDE (rigs: baja seguridad ×1,0 y nulsec ×1,1, no se pueden montar en alta seguridad; Tatara tiempo ×0,75); índices de coste y precios ajustados de ESI. El redondeo de materiales sigue la regla de fabricación y es una estimación para reacciones; el tipo de rig de una fórmula se deduce del grupo del SDE (estimación).",
+    "sources": "Fuentes: fórmula del coste del trabajo de la página «Manufacturing» de la Wiki de EVE University y una captura del juego (dentro del 0,1 %); habilidades, fórmulas y rigs de reacción del SDE (rigs: baja seguridad ×1,0 y nulsec ×1,1, no se pueden montar en alta seguridad; Tatara tiempo ×0,75); índices de coste y precios ajustados de ESI. El redondeo de materiales sigue la regla de fabricación y es una estimación para reacciones; el tipo de rig de una fórmula procede del SDE.",
     "salesTax": "Impuesto de ventas (%)",
     "brokerFee": "Comisión de corretaje (%)",
     "costIndexName": "Reacción",
