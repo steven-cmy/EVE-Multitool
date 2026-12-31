@@ -53,7 +53,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@eveshipfit/sde-pyfa": "npm:@eveshipfit/sde@14.3798390.1",
+    "@eveshipfit/sde-pyfa": "npm:@eveshipfit/sde@16.3857798.4",
     "@playwright/test": "^1.66.0",
     "@tsconfig/node26": "^26.0.2",
     "@types/jsdom": "^30.0.0",

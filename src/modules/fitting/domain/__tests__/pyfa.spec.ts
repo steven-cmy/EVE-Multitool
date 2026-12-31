@@ -127,7 +127,8 @@ function categorize(
   if (/^(agility|alignTime)$/.test(field) && entry.environment?.some(isBlackHole))
     return 'pyfa-agility-chain';
   if (field === 'signatureRadius') {
-    if (has(/Warp Disruption Field Generator/)) return 'wdfg-signature';
+    // 对照数据比 PyFa 新时，跃迁扰断力场发生器的信号半径差异归到数据版本
+    if (has(/Warp Disruption Field Generator/)) return 'sde-version';
     if (has(/Micro Jump Field Generator/)) return 'mjfg-signature';
     if (has(/Micro Jump Drive/)) return 'mjd-stacking';
   }
@@ -187,11 +188,14 @@ describe('PyFa 对拍', () => {
       const [id, rest] = line.split(' ', 2);
       return !known[id!]?.[rest!.replace(/:$/, '')];
     });
-    const fixed = Object.entries(known).flatMap(([id, fields]) =>
-      Object.keys(fields)
-        .filter((field) => !found[id]?.[field])
-        .map((field) => `${id} ${field} [${fields[field]}]`),
-    );
+    const fixed = Object.entries(known)
+      // 伤害图的登记由 damageGraph.spec.ts 自己检查
+      .filter(([id]) => !id.startsWith('graph:'))
+      .flatMap(([id, fields]) =>
+        Object.keys(fields)
+          .filter((field) => !found[id]?.[field])
+          .map((field) => `${id} ${field} [${fields[field]}]`),
+      );
     expect(unexpected, '新出现的不一致').toEqual([]);
     expect(fixed, '已经一致了，请从 known.json 删除').toEqual([]);
     // 单独跑约 3 秒，全量并行时会慢很多

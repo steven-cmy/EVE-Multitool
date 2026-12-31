@@ -421,5 +421,84 @@
  "nullsec-140666236#env304": {
   "cpuUsed": "pyfa-rounding",
   "powerUsed": "pyfa-rounding"
+ },
+ "w-space-140275461#base": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#v1": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#v2": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140685271#base": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140685271#v1": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140685271#v2": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#base": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#v2": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#boost23": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#boost44": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#env23": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#env44": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#env132": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#env153": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#env241": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#env262": {
+  "signatureRadius": "sde-version"
+ },
+ "graph:62:abyssal-105936169#graph": {
+  "distance:volley:36645": "sde-version",
+  "distance:dps:34001": "sde-version",
+  "distance:dps:26901": "sde-version",
+  "distance:dps:19438": "sde-version",
+  "distance:volley:27223": "sde-version",
+  "targetSpeed:dps:1041": "sde-version",
+  "targetSpeed:dps:1257": "sde-version",
+  "time:dps:71.2": "sde-version",
+  "time:volley:159.5": "sde-version",
+  "time:damage:82.4": "sde-version",
+  "time:damage:70.2": "sde-version"
+ },
+ "graph:226:nullsec-140682856#graph": {
+  "targetSpeed:dps:2522": "sde-version"
+ },
+ "graph:241:abyssal-106123886#graph": {
+  "targetSpeed:dps:2349": "sde-version"
+ },
+ "graph:262:abyssal-100396906#graph": {
+  "distance:dps:386": "sde-version",
+  "distance:dps:1736": "sde-version",
+  "distance:volley:1701": "sde-version",
+  "distance:volley:1473": "sde-version",
+  "distance:volley:74": "sde-version",
+  "targetSpeed:dps:750": "sde-version",
+  "time:dps:187.7": "sde-version",
+  "time:volley:32.5": "sde-version",
+  "time:damage:179.5": "sde-version",
+  "time:damage:175": "sde-version"
  }
 }

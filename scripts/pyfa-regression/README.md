@@ -28,13 +28,17 @@
   目标速度和目标信号半径，目标有预设抗性和另一套装配。下面几处不按万分之一比较，原因写在测试里：
   - 目标装着反应装甲（PyFa 近似计算）或微型跳跃力场发生器（PyFa 给它的信号半径加了叠加惩罚），放宽到 4%。
   - 横轴是目标速度、目标本身不能动、又有停滞效果时不比较：PyFa 恒为 0，我们照常画出曲线。
-- `fixtures/pyfa/known.json`：已知的不一致，格式是“用例 → 字段 → 类别”。类别分两种：
+- `fixtures/pyfa/known.json`：已知的不一致，格式是“用例 → 字段 → 类别”。伤害图的登记也在同一文件里，
+  键是 `graph:<序号>:<攻击方用例>`，字段是 `<横轴>:<指标>:<取点>`，按“用例 + 取点”逐条登记。类别分三种：
   - 我们还没修的差距，例如 `security-status`（界面还没有安全等级输入）。
   - PyFa 自己不准、按引擎为准的地方，以 `pyfa-` 开头：`pyfa-rah-approx`（反应装甲近似）、
     `pyfa-rounding`（CPU / 能量小数）、`pyfa-cycle-rounding`（循环时间的浮点误差直接截断，
     电容差千分之几）、`pyfa-cargo-drones`（导入时把货柜里的无人机放进无人机舱）、
     `pyfa-agility-chain`（黑洞的惯性倍率在 SDE 里是相乘，PyFa 把它和改装件的百分比排在一条惩罚链里，
     同一个天象的速度倍率却没有这样做）。
+  - `sde-version`：测试用的 SDE 比 PyFa 生成答案时的数据新，差异来自新旧 SDE 的数据变化，
+    不是两边计算不一致。目前是 PyFa 的数据版本 3798390 和测试用的 3857798 之间的差异；
+    PyFa 更新数据并重新生成夹具后，要重新检查并清空这一类别。
 
 只存 PyFa 算出的数字，不包含 PyFa 的代码。
 
@@ -83,8 +87,11 @@ node scripts/pyfa-regression/generate.mjs graphs <PyFa 目录> <缓存目录>
 
 ### 数据版本
 
-PyFa 的数据版本记在 `cases.json` 的 `pyfaSde` 里，目前是 3798390。测试用同一版本的 SDE，也就是
-devDependency `@eveshipfit/sde-pyfa`（`@eveshipfit/sde@14.3798390.1` 的别名）。
+PyFa 的数据版本记在 `cases.json` 的 `pyfaSde` 里，目前是 3798390（PyFa 的答案没有变，所以这个数
+保持不变）。测试用的 devDependency `@eveshipfit/sde-pyfa` 指向 `@eveshipfit/sde@16.3857798.4`，
+比 PyFa 的数据新，这样测试同时使用网站当前的 SDE。新旧数据造成的差异逐条登记在 `known.json` 的
+`sde-version` 类别里。
 
-PyFa 换了数据版本以后，要把这个别名指向对应的 `@eveshipfit/sde` 版本再重新生成。否则物品属性
-改动会表现为一大片不一致。
+PyFa 换了数据版本以后，要把 `@eveshipfit/sde-pyfa` 指向对应版本，按上面的步骤重新生成全部夹具
+（`build` / `structures` / `boosts` / `environments` / `graphs`，必要时重新 `pull`），再清空
+`known.json` 里的 `sde-version` 条目，重新检查剩余的不一致。
