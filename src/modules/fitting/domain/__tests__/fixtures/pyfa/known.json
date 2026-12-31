@@ -30,16 +30,6 @@
   "res.armor.kinetic": "pyfa-rah-approx",
   "res.armor.explosive": "pyfa-rah-approx"
  },
- "abyssal-140276620#base": {
-  "capState": "pyfa-cycle-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140276620#v1": {
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140276620#v2": {
-  "powerUsed": "pyfa-rounding"
- },
  "highsec-140615053#base": {
   "ehp.armor": "pyfa-rah-approx",
   "erep.armor": "pyfa-rah-approx",
@@ -95,73 +85,10 @@
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "abyssal-140683722#base": {
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140683722#v2": {
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-103345199#v1": {
-  "cpuUsed": "pyfa-rounding"
- },
- "abyssal-103345199#v2": {
-  "cpuUsed": "pyfa-rounding"
- },
- "abyssal-103344995#v1": {
-  "cpuUsed": "pyfa-rounding"
- },
- "nullsec-140666236#base": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140666236#v1": {
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140666236#v2": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140661319#base": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140661319#v1": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140661319#v2": {
-  "cpuOutput": "security-status",
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140638309#base": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140638309#v1": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140638309#v2": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
- },
  "highsec-140682420#v1": {
   "capState": "pyfa-cycle-rounding"
  },
  "lowsec-140685549#base": {
-  "powerUsed": "pyfa-rounding"
- },
- "lowsec-140685549#v1": {
-  "powerUsed": "pyfa-rounding"
- },
- "lowsec-140685549#v2": {
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140616572#v1": {
-  "powerUsed": "pyfa-rounding"
- },
- "rich-139838992#v2": {
   "powerUsed": "pyfa-rounding"
  },
  "nullsec-137085130#base": {
@@ -183,18 +110,6 @@
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "rich-139443611#base": {
-  "powerUsed": "pyfa-rounding"
- },
- "rich-139443611#v1": {
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140400194#base": {
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140400194#v2": {
-  "powerUsed": "pyfa-rounding"
- },
  "w-space-140664267#base": {
   "droneDps": "pyfa-cargo-drones"
  },
@@ -206,21 +121,6 @@
   "erep.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx"
- },
- "nullsec-140656743#v2": {
-  "powerUsed": "pyfa-rounding"
- },
- "highsec-140425127#base": {
-  "powerUsed": "pyfa-rounding"
- },
- "highsec-140425127#v1": {
-  "powerUsed": "pyfa-rounding"
- },
- "highsec-140425127#v2": {
-  "powerUsed": "pyfa-rounding"
- },
- "rich-139550404#v2": {
-  "powerUsed": "pyfa-rounding"
  },
  "rich-140129906#v1": {
   "capState": "pyfa-cycle-rounding"
@@ -240,10 +140,6 @@
   "ehp.armor": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx",
   "res.armor.explosive": "pyfa-rah-approx"
- },
- "abyssal-140276620#boost18": {
-  "capState": "pyfa-cycle-rounding",
-  "powerUsed": "pyfa-rounding"
  },
  "nullsec-140636098#boost45": {
   "ehp.armor": "pyfa-rah-approx",
@@ -276,10 +172,6 @@
   "res.armor.kinetic": "pyfa-rah-approx",
   "res.armor.explosive": "pyfa-rah-approx"
  },
- "abyssal-140276620#env18": {
-  "capState": "pyfa-cycle-rounding",
-  "powerUsed": "pyfa-rounding"
- },
  "nullsec-140636098#env45": {
   "ehp.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
@@ -289,13 +181,6 @@
   "ehp.armor": "pyfa-rah-approx",
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
- },
- "abyssal-140683722#env58": {
-  "powerUsed": "pyfa-rounding"
- },
- "nullsec-140666236#env86": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
  },
  "nullsec-140685092#env90": {
   "agility": "pyfa-agility-chain",
@@ -324,10 +209,6 @@
   "res.armor.kinetic": "pyfa-rah-approx",
   "res.armor.explosive": "pyfa-rah-approx"
  },
- "abyssal-140276620#env127": {
-  "capState": "pyfa-cycle-rounding",
-  "powerUsed": "pyfa-rounding"
- },
  "nullsec-140636098#env154": {
   "ehp.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
@@ -339,9 +220,6 @@
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "abyssal-140683722#env167": {
-  "powerUsed": "pyfa-rounding"
- },
  "abyssal-105936185#env184": {
   "agility": "pyfa-agility-chain",
   "alignTime": "pyfa-agility-chain"
@@ -349,10 +227,6 @@
  "abyssal-105936169#env185": {
   "agility": "pyfa-agility-chain",
   "alignTime": "pyfa-agility-chain"
- },
- "nullsec-140666236#env195": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
  },
  "lowsec-140685549#env210": {
   "powerUsed": "pyfa-rounding"
@@ -387,10 +261,6 @@
   "res.armor.kinetic": "pyfa-rah-approx",
   "res.armor.explosive": "pyfa-rah-approx"
  },
- "abyssal-140276620#env236": {
-  "capState": "pyfa-cycle-rounding",
-  "powerUsed": "pyfa-rounding"
- },
  "nullsec-140636098#env263": {
   "ehp.armor": "pyfa-rah-approx",
   "res.armor.em": "pyfa-rah-approx",
@@ -402,14 +272,6 @@
   "res.armor.thermal": "pyfa-rah-approx",
   "res.armor.kinetic": "pyfa-rah-approx"
  },
- "abyssal-140683722#env276": {
-  "powerUsed": "pyfa-rounding"
- },
- "abyssal-140683712#env277": {
-  "ehp.armor": "pyfa-rah-approx",
-  "res.armor.em": "pyfa-rah-approx",
-  "res.armor.explosive": "pyfa-rah-approx"
- },
  "w-space-140646527#env298": {
   "agility": "pyfa-agility-chain",
   "alignTime": "pyfa-agility-chain"
@@ -418,8 +280,196 @@
   "agility": "pyfa-agility-chain",
   "alignTime": "pyfa-agility-chain"
  },
- "nullsec-140666236#env304": {
-  "cpuUsed": "pyfa-rounding",
-  "powerUsed": "pyfa-rounding"
+ "w-space-140275461#base": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140275461#v1": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140275461#v2": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140685271#base": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140685271#v1": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140685271#v2": {
+  "signatureRadius": "sde-version"
+ },
+ "w-space-140668542#base": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140668542#v2": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140275461#boost23": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140668542#boost44": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140275461#env23": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140668542#env44": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140275461#env132": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140668542#env153": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140275461#env241": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140668542#env262": {
+  "signatureRadius": "sde-version",
+  "capState": "pyfa-cycle-rounding"
+ },
+ "graph:62:abyssal-105936169#graph": {
+  "distance:volley:36645": "sde-version",
+  "distance:dps:34001": "sde-version",
+  "distance:dps:26901": "sde-version",
+  "distance:dps:19438": "sde-version",
+  "distance:volley:27223": "sde-version",
+  "targetSpeed:dps:1041": "sde-version",
+  "targetSpeed:dps:1257": "sde-version",
+  "time:dps:71.2": "sde-version",
+  "time:volley:159.5": "sde-version",
+  "time:damage:82.4": "sde-version",
+  "time:damage:70.2": "sde-version"
+ },
+ "graph:226:nullsec-140682856#graph": {
+  "targetSpeed:dps:2522": "sde-version"
+ },
+ "graph:241:abyssal-106123886#graph": {
+  "targetSpeed:dps:2349": "sde-version"
+ },
+ "graph:262:abyssal-100396906#graph": {
+  "distance:dps:386": "sde-version",
+  "distance:dps:1736": "sde-version",
+  "distance:volley:1701": "sde-version",
+  "distance:volley:1473": "sde-version",
+  "distance:volley:74": "sde-version",
+  "targetSpeed:dps:750": "sde-version",
+  "time:dps:187.7": "sde-version",
+  "time:volley:32.5": "sde-version",
+  "time:damage:179.5": "sde-version",
+  "time:damage:175": "sde-version"
+ },
+ "abyssal-139792437#v2": {
+  "powerOutput": "pyfa-sde-decimal"
+ },
+ "abyssal-100397511#base": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397511#v1": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397511#v2": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#base": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#v1": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#v2": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "w-space-140673727#base": {
+  "capState": "pyfa-cycle-rounding"
+ },
+ "w-space-140673727#v2": {
+  "capState": "pyfa-cycle-rounding"
+ },
+ "nullsec-140681475#base": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "nullsec-140681475#v1": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "nullsec-140681424#base": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "nullsec-140681424#v1": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "abyssal-103345170#base": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "nullsec-140616572#base": {
+  "powerUsed": "pyfa-resource-rounding"
+ },
+ "nullsec-140616572#v2": {
+  "powerUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-140665463#v2": {
+  "powerUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-140670733#v1": {
+  "cpuUsed": "pyfa-skill-order"
+ },
+ "nullsec-140637638#v2": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397511#boost39": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#boost41": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "nullsec-140681475#boost46": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "abyssal-100397511#env39": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#env41": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "nullsec-140681475#env46": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "abyssal-103345170#env73": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397511#env148": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#env150": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "nullsec-140681475#env155": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "abyssal-103345170#env182": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397511#env257": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "abyssal-100397093#env259": {
+  "cpuUsed": "pyfa-resource-rounding"
+ },
+ "nullsec-140681475#env264": {
+  "powerOutput": "pyfa-resource-rounding"
+ },
+ "abyssal-103345170#env291": {
+  "cpuUsed": "pyfa-resource-rounding"
  }
 }

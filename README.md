@@ -264,6 +264,8 @@ npm run test:e2e
 
 对于特定浏览器或调试选项，请使用 Playwright 支持的相同标志。
 
+在 Alpine 等无法运行 Playwright 自带浏览器的环境（例如 Docker 容器）里，会自动改用系统中的 `/usr/bin/chromium`，此时用 `npx playwright test --project=chromium` 只跑 Chromium；也可以用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定浏览器路径。没有 `DISPLAY` 时自动无头运行，设置 `E2E_HEADLESS=1` 可强制无头。
+
 ## 图标
 
 界面图标（市场分组、分类、分组、属性）是 [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools)（SentientTurtle/EVE-TurtleTools）提取的游戏图标。仓库只打包站内用到的子集，放在 `public/ui-icons/{iconID}.png`（约 3.6 MB，506 个），并附带索引 `src/core/sde/uiIconIds.json`。没有图标的条目会回退到代表物品的图标。总览编辑器和星系内地图用的 bracket 图标来自同一个压缩包的 `brackets` 目录，放在 `src/shared/ui/brackets/`。星图的图标取自游戏客户端（build 3857798），放在 `src/modules/map/ui/icons/`，手动更新。代理人的种类图标取自同一版客户端，放在 `src/modules/agents/ui/marks/`，手动更新。首页和导航的工具图标也取自同一版客户端，放在 `src/core/modules/toolIcons/`，手动更新。物品图标不打包，见下面的“物品图标服务”。

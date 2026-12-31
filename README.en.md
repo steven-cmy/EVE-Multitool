@@ -236,6 +236,8 @@ npm run test:e2e
 
 For browser-specific or debug options, use the same flags supported by Playwright.
 
+In environments where Playwright's bundled browsers cannot run, such as Alpine Docker containers, the tests automatically use the system `/usr/bin/chromium`; run `npx playwright test --project=chromium` to test Chromium only, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use another browser path. Tests run headless automatically when `DISPLAY` is unset; set `E2E_HEADLESS=1` to force headless mode.
+
 ## Icons
 
 UI icons (market groups, categories, groups, attributes) are game icons extracted by [TurtleTools](https://github.com/SentientTurtle/EVE-TurtleTools) (SentientTurtle/EVE-TurtleTools). Only the subset the site uses is bundled, as `public/ui-icons/{iconID}.png` (about 3.6 MB, 506 icons), together with the index `src/core/sde/uiIconIds.json`. Entries without an icon there fall back to the icon of a representative item. Star map icons come from the game client (build 3857798) and are kept in `src/modules/map/ui/icons/`, updated by hand. Agent type icons come from the same client build and are kept in `src/modules/agents/ui/marks/`, also updated by hand. The tool icons on the home page and in the navigation come from the same client build and are kept in `src/core/modules/toolIcons/`, also updated by hand. Item icons are not bundled; see "Item icon service" below.

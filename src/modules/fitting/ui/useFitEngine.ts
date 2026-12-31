@@ -106,7 +106,7 @@ export function useFitEngine(deps: FitEngineDeps) {
           : { ...skills.value },
       environment: {
         damage_profile: { em: 0.25, thermal: 0.25, kinetic: 0.25, explosive: 0.25 },
-        reactive_armor: 'damage_profile',
+        reactive_hardener: 'damage_profile',
         security: isStructure ? conditions.structureSecurity.value : FITTING_SECURITY,
       },
       turrets: kinds?.turrets,

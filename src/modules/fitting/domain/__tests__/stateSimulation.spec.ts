@@ -35,7 +35,7 @@ describe('模块状态影响计算（检查数据/抗性）', () => {
 
     const targetEnvironment = {
       damage_profile: { em: 0.6, thermal: 0.4, kinetic: 0, explosive: 0 },
-      reactive_armor: 'do_not_adapt' as const,
+      reactive_hardener: 'do_not_adapt' as const,
     };
     // 抗性 hardener 是主动装备：只有 active 才生效
     const active = {

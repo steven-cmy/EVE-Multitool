@@ -42,7 +42,10 @@ export const fixtureDir = join(root, 'src/modules/fitting/domain/__tests__/fixtu
 export const readFixture = <T extends PyfaFixture = PyfaFixture>(name: string): T =>
   JSON.parse(readFileSync(join(fixtureDir, name), 'utf8')) as T;
 
-/** PyFa 用的数据版本和线上不同：对拍用同版本的 SDE（devDependency @eveshipfit/sde-pyfa） */
+/**
+ * 对拍用 devDependency @eveshipfit/sde-pyfa 的 SDE。它比 PyFa 生成答案时的数据新
+ * （cases.json 的 pyfaSde 仍记 PyFa 的数据版本），数据差异逐条记在 known.json 的 sde-version 类别。
+ */
 export const initPyfaEngine = () =>
   initEngineFromBytes(
     new Uint8Array(
@@ -113,7 +116,7 @@ export function computeCase(entry: PyfaCase, fixture: PyfaFixture, combat = fals
     character: { skills: skillsOf(entry, fixture) },
     environment: {
       damage_profile: damageProfile,
-      reactive_armor: 'damage_profile',
+      reactive_hardener: 'damage_profile',
       security: 'null_sec',
     },
   });

@@ -477,7 +477,7 @@
             :stats="stats"
             :preview="previewStats"
             :conditions="conditions"
-            :show-reactive="hasReactiveArmor"
+            :show-reactive="hasReactiveHardener"
             :core="core"
           />
           <div v-else class="fw-banner">
@@ -1382,9 +1382,12 @@ const {
   noFreeSlot: (kind) => i18n.t('fitting.window.noFreeSlot', { slot: rackTitles.value[kind] }),
 });
 
-/** 反应装甲硬化器（组 1150）：装了才显示自适应开关 */
-const hasReactiveArmor = computed(() =>
-  fit.value.items.some((item) => indexByType.value.get(item.type_id)?.[2] === 1150),
+/** 反应式装甲/护盾增强器（组 1150、5272）：装了才显示自适应开关 */
+const hasReactiveHardener = computed(() =>
+  fit.value.items.some((item) => {
+    const group = indexByType.value.get(item.type_id)?.[2];
+    return group === 1150 || group === 5272;
+  }),
 );
 
 /** 菜单项太多时每一层都限制高度，出滚动条 */
