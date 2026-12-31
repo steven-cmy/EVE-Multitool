@@ -326,7 +326,7 @@ describe('夹具目录', () => {
       const fixture = load<{ id: string; kind?: string; source: { sde: string; method?: string }; formula: string[] }>(name);
       expect(fixture.id).toBe(name.replace(/\.json$/, ''));
       expect(fixture.source.sde).toBeTruthy();
-      if (!fixture.kind) expect(fixture.source.method).toContain('手算');
+      expect(fixture.kind ?? fixture.source.method).toMatch(/手算|^sde$|^third-party$/);
       expect(fixture.formula.length).toBeGreaterThan(0);
     }
   });

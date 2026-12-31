@@ -51,7 +51,7 @@ describe('发明 / 拷贝按每任务最长小时拆分（金标准）', () => {
     expect(invent).toMatchObject({ key: 'invention:300', runs: 7, seconds: 20983 });
     expect(copy).toMatchObject({ key: 'copying:300', runs: 7, seconds: 5246 });
     expect(invent!.attempts).toBeCloseTo(48 / 7, 10);
-    expect(invent!.cost).toBeCloseTo(invent!.attempts! * 2.1, 6);
+    expect(invent!.cost).toBeCloseTo(invent!.attempts! * 13.65, 6);
   });
 
   it('上限 3 小时：发明 3 + 3 + 0.857 次三个任务，拷贝（每次 765 秒，可放 14 次）仍是一个', () => {
@@ -61,8 +61,8 @@ describe('发明 / 拷贝按每任务最长小时拆分（金标准）', () => {
     // 每个任务各自取整：9180、9180、2622.857 → 2623
     expect(inv.map((job) => job.seconds)).toEqual([9180, 9180, 2623]);
     expect(inv.every((job) => job.seconds <= 3 * 3600)).toBe(true);
-    // 任务费不取整，合计 = 期望尝试次数 × 单次任务费
-    expect(inv.reduce((sum, job) => sum + job.cost, 0)).toBeCloseTo((48 / 7) * 2.1, 9);
+    // 任务费不取整，合计 = 期望尝试次数 × 单次任务费（产物 EIV 13000 × 0.02 × 0.0525 = 13.65）
+    expect(inv.reduce((sum, job) => sum + job.cost, 0)).toBeCloseTo((48 / 7) * 13.65, 9);
     expect(inv.reduce((sum, job) => sum + job.attempts!, 0)).toBeCloseTo(48 / 7, 9);
     expect(science(3, 'copying')).toHaveLength(1);
   });
