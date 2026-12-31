@@ -274,7 +274,9 @@
       "fighterAdded": "{name} added to fighter bay",
       "noCompatibleCharge": "No fitted module can use this charge",
       "shipBonuses": "Bonuses",
-      "roleBonus": "Role bonus",
+      "roleBonus": "Role bonuses",
+      "miscBonus": "Other bonuses",
+      "perLevel": "Per level of {skill}:",
       "dock": {
         "implants": "Implants",
         "boosters": "Boosters",

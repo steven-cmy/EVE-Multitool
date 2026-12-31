@@ -274,7 +274,9 @@
       "fighterAdded": "{name} in den Jägerhangar gelegt",
       "noCompatibleCharge": "Kein eingebautes Modul kann diese Munition verwenden",
       "shipBonuses": "Boni",
-      "roleBonus": "Rollenbonus",
+      "roleBonus": "Rollenboni",
+      "miscBonus": "Weitere Boni",
+      "perLevel": "Pro Stufe {skill}:",
       "dock": {
         "implants": "Implantate",
         "boosters": "Booster",

@@ -275,6 +275,8 @@
       "noCompatibleCharge": "この弾薬を使える装備中のモジュールはありません",
       "shipBonuses": "ボーナス",
       "roleBonus": "ロールボーナス",
+      "miscBonus": "その他のボーナス",
+      "perLevel": "{skill} スキルレベルごと：",
       "dock": {
         "implants": "インプラント",
         "boosters": "ブースター",

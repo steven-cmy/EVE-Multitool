@@ -4,6 +4,7 @@ import { getDogmaUnits } from '@/core/sde/queries';
 import { formatAttributeValue } from '@/core/sde/format';
 import { getImageUrl } from '@/core/images';
 import { itemsOf, overSlots, type RackKind } from '@/modules/fitting/domain/model';
+import type { TraitGroup } from '@/shared/type/TraitList.vue';
 import type { State } from '@eveshipfit/dogma-engine';
 import type { FitStats } from '@/modules/fitting/domain/engine/esf';
 import { fixedNumber } from '@/modules/fitting/domain/gameFormat';
@@ -19,13 +20,10 @@ export function useFitInfo(deps: FitInfoDeps) {
   const shipInfo = reactive({
     loading: false,
     description: '',
-    bonuses: [] as { title?: string; text: string; value?: string }[],
+    bonuses: [] as TraitGroup[],
   });
   /** 船型、名称语言、界面语言 → 说明；换语言后重新取 */
-  const shipInfoCache = new Map<
-    string,
-    { description: string; bonuses: { title?: string; text: string; value?: string }[] }
-  >();
+  const shipInfoCache = new Map<string, { description: string; bonuses: TraitGroup[] }>();
 
   const loadShipInfo = async (typeID: number) => {
     if (typeID <= 0 || shipInfo.loading) {
@@ -44,39 +42,39 @@ export function useFitInfo(deps: FitInfoDeps) {
         getTypeBonus(typeID).catch(() => undefined),
         getDogmaUnits().catch(() => new Map()),
       ]);
-      const bonuses: { title?: string; text: string; value?: string }[] = [];
-      const pushBonus = (text: string | undefined, title?: string, value?: string) => {
-        if (text || value) {
-          bonuses.push({ title, text: text ?? '', value });
+      const bonuses: TraitGroup[] = [];
+      const addGroup = (
+        key: string,
+        title: string,
+        entries: { bonus?: number; bonusText?: unknown; unitID?: number }[] = [],
+      ) => {
+        const rows = entries.flatMap((entry, index) => {
+          const html = pickText(entry.bonusText as never, uiLang.value);
+          const unitName = entry.unitID
+            ? pickText(units.get(entry.unitID)?.displayName, uiLang.value)
+            : undefined;
+          const value =
+            typeof entry.bonus === 'number' && Number.isFinite(entry.bonus)
+              ? formatAttributeValue(entry.bonus, entry.unitID, uiLang.value, unitName).text
+              : undefined;
+          return html || value ? [{ key: `${key}-${index}`, value, html }] : [];
+        });
+        if (rows.length > 0) {
+          bonuses.push({ key, title, rows });
         }
       };
-      const bonusRow = (
-        entry: { bonus?: number; bonusText?: unknown; unitID?: number },
-        title?: string,
-      ) => {
-        const text = pickText(entry.bonusText as never, uiLang.value);
-        const unitName = entry.unitID
-          ? pickText(units.get(entry.unitID)?.displayName, uiLang.value)
-          : undefined;
-        const value =
-          typeof entry.bonus === 'number' && Number.isFinite(entry.bonus)
-            ? formatAttributeValue(entry.bonus, entry.unitID, uiLang.value, unitName).text
-            : undefined;
-        pushBonus(text, title, value);
-      };
-      for (const entry of bonus?.roleBonuses ?? []) {
-        bonusRow(entry, i18n.t('fitting.window.roleBonus'));
-      }
+      // 顺序同游戏：技能加成在前，特有加成在后
       for (const group of bonus?.types ?? []) {
         const groupType = await getType(group.typeID).catch(() => undefined);
         const title = groupType ? pickLocale(groupType.name, lang.value) : String(group.typeID);
-        for (const entry of group.bonuses ?? []) {
-          bonusRow(entry, title);
-        }
+        addGroup(
+          `skill-${group.typeID}`,
+          i18n.t('fitting.window.perLevel', { skill: title }),
+          group.bonuses,
+        );
       }
-      for (const entry of bonus?.miscBonuses ?? []) {
-        bonusRow(entry);
-      }
+      addGroup('role', i18n.t('fitting.window.roleBonus'), bonus?.roleBonuses);
+      addGroup('misc', i18n.t('fitting.window.miscBonus'), bonus?.miscBonuses);
       const info = {
         description: type ? pickText(type.description, uiLang.value) : '',
         bonuses,

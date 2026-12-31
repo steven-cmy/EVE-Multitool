@@ -274,7 +274,9 @@
       "fighterAdded": "{name} añadido a la bodega de cazas",
       "noCompatibleCharge": "Ningún módulo equipado puede usar esta munición",
       "shipBonuses": "Bonificaciones",
-      "roleBonus": "Bonificación de función",
+      "roleBonus": "Bonificaciones de función",
+      "miscBonus": "Otras bonificaciones",
+      "perLevel": "Por nivel de {skill}:",
       "dock": {
         "implants": "Implantes",
         "boosters": "Potenciadores",

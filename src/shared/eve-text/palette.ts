@@ -10,6 +10,14 @@ export const LINK_COLORS = {
   ad: '#fff7931e',
 };
 
+/** 游戏舰船特性部分的颜色（截图取色）；装备名用正文色 */
+export const TRAIT_COLORS = {
+  value: '#ffc3e9ff',
+  heading: '#ff4c8cb0',
+  note: '#ff808080',
+  description: '#ff999999',
+};
+
 /** 色板。名字在核心文案的 `eveText.color` 里；颜色都是 `#aarrggbb` */
 export interface Swatch {
   name: string;
@@ -46,12 +54,7 @@ export const PALETTE = [
     ...LINK_COLORS,
   }),
   // 舰船特性页（截图取色）；装备名和正文同色，不重复列
-  group('traits', {
-    value: '#ffc3e9ff',
-    heading: '#ff4c8cb0',
-    note: '#ff808080',
-    description: '#ff999999',
-  }),
+  group('traits', TRAIT_COLORS),
   group('system', { system: MOTD_PINK }),
 ];
 
