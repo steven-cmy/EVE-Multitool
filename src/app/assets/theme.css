@@ -86,8 +86,8 @@
   /* 字体 */
   --font-ui:
     'Eve Sans Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
-    'Noto Sans JP', 'Noto Sans KR', Meiryo, 'Yu Gothic', 'Malgun Gothic', 'Segoe UI', Arial,
-    system-ui, sans-serif;
+    'Noto Sans CJK SC', 'Noto Sans JP', 'Noto Sans CJK JP', 'Noto Sans KR', 'Noto Sans CJK KR',
+    Meiryo, 'Yu Gothic', 'Malgun Gothic', 'Segoe UI', Arial, system-ui, sans-serif;
   --font-mono:
     ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Liberation Mono', monospace;
 
