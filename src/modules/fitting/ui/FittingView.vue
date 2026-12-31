@@ -167,7 +167,7 @@
                   <EveHtml
                     v-else-if="shipInfo.description"
                     :text="shipInfo.description"
-                    :style="{ color: descriptionColor }"
+                    :style="{ color: descriptionColor, whiteSpace: 'pre-wrap' }"
                   />
                   <template v-if="shipInfo.bonuses.length > 0">
                     <h4>{{ i18n.t('fitting.window.shipBonuses') }}</h4>

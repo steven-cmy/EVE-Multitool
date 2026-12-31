@@ -6,6 +6,7 @@ import {
   getDogmaAttributeCategories,
   getDogmaAttributes,
   getDogmaUnits,
+  getGroup,
   getRequiredSkills,
   getTypeBonus,
   getTypeDogma,
@@ -24,6 +25,7 @@ import { TypeMarketPanel } from '@/modules/market';
 import { isMarketTradable } from '@/modules/market';
 import TypeBonuses from './TypeBonuses.vue';
 import { cssColor, TRAIT_COLORS } from '@/shared/eve-text/palette';
+import { highlightImplant } from '../domain/implantBonus';
 import ResistBar from '@/shared/fit/ResistBar.vue';
 import SensorIcon from '@/shared/type/SensorIcon.vue';
 import {
@@ -69,9 +71,21 @@ watch(
     if (activeTab.value === previous) activeTab.value = next;
   },
 );
-const description = computed(() =>
-  props.type ? pickText(props.type.description, uiLang.value) : '',
+/** 植入体和增效剂所在的分类 */
+const IMPLANT_CATEGORY = 20;
+const isImplant = ref(false);
+watch(
+  () => props.type?.groupID,
+  async (groupID) => {
+    const group = groupID ? await getGroup(groupID).catch(() => undefined) : undefined;
+    if (props.type?.groupID === groupID) isImplant.value = group?.categoryID === IMPLANT_CATEGORY;
+  },
+  { immediate: true },
 );
+const description = computed(() => {
+  const text = props.type ? pickText(props.type.description, uiLang.value) : '';
+  return isImplant.value ? highlightImplant(text) : text;
+});
 
 const loading = ref(false);
 const dogma = ref<SdeTypeDogma>();
@@ -187,7 +201,8 @@ watch([loading, canCompare, hasAttributes], () => {
   if (missing) activeTab.value = 'description';
 });
 
-const descriptionColor = cssColor(TRAIT_COLORS.description);
+/** 换行照原文 */
+const descriptionStyle = { color: cssColor(TRAIT_COLORS.description), whiteSpace: 'pre-wrap' as const };
 </script>
 
 <template>
@@ -197,7 +212,7 @@ const descriptionColor = cssColor(TRAIT_COLORS.description);
 
     <n-tab-pane name="description" :tab="i18n.t('types.attributes.overview')">
       <div class="type-overview">
-        <div class="prose" :style="{ color: descriptionColor }">
+        <div class="prose" :style="descriptionStyle">
           <EveHtml :text="description" />
         </div>
         <TypeBonuses v-if="hasBonuses" class="type-overview-bonuses" :bonus="bonus" :units="units" />
