@@ -1,33 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { MarketOrder } from '@/core/capabilities/prices';
 import { type DungeonDropsFile, dungeonDropsOf } from '../dungeonDrops';
 import { missionRewardsOf, type MissionRewardsFile } from '../missionRewards';
-import { npcRegions } from '../npcSells';
-
-const order = (location_id: number, system_id: number, price: number): MarketOrder => ({
-  is_buy_order: false,
-  type_id: 1,
-  volume_remain: 1,
-  location_id,
-  system_id,
-  price,
-});
-
-describe('NPC 卖单分组', () => {
-  it('按星域分，价格低的在前，同一座空间站只留最低价', () => {
-    const regions = npcRegions(
-      [order(1, 10, 30), order(1, 10, 20), order(2, 10, 40), order(3, 11, 20), order(4, 12, 90)],
-      (system) => (system === 11 ? 200 : 100),
-    );
-    expect(
-      regions.map(({ regionID, low, high, stations }) => [regionID, low, high, stations.length]),
-    ).toEqual([
-      [100, 20, 90, 3],
-      [200, 20, 20, 1],
-    ]);
-    expect(regions[0]!.stations.map(({ price }) => price)).toEqual([20, 40, 90]);
-  });
-});
 
 describe('任务奖励', () => {
   const file: MissionRewardsFile = {

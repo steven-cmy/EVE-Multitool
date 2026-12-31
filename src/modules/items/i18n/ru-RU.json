@@ -261,7 +261,8 @@
       "room": "Комната {number}",
       "roomUnknown": "Комната не определена",
       "directNpc": "Самая низкая цена продажи у NPC",
-      "directMarkup": "дороже на {percent}"
+      "directMarkup": "дороже на {percent}",
+      "inMarket": "Показать на рынке"
     },
     "lp": {
       "empty": "Предложений за LP нет.",

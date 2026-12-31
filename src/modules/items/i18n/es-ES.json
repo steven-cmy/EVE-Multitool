@@ -261,7 +261,8 @@
       "room": "Sala {number}",
       "roomUnknown": "Sala sin identificar",
       "directNpc": "Precio de venta más bajo de los PNJ",
-      "directMarkup": "{percent} más caro"
+      "directMarkup": "{percent} más caro",
+      "inMarket": "Ver en el mercado"
     },
     "lp": {
       "empty": "No hay ofertas de LP.",

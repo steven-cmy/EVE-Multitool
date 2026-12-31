@@ -261,7 +261,8 @@
       "room": "第{number}室",
       "roomUnknown": "部屋を特定できません",
       "directNpc": "NPCの最安販売価格",
-      "directMarkup": "{percent}割高"
+      "directMarkup": "{percent}割高",
+      "inMarket": "マーケットで見る"
     },
     "lp": {
       "empty": "交換できるオファーはありません。",

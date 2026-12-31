@@ -261,7 +261,8 @@
       "room": "Room {number}",
       "roomUnknown": "Room not matched",
       "directNpc": "Lowest NPC sell price",
-      "directMarkup": "{percent} more"
+      "directMarkup": "{percent} more",
+      "inMarket": "View on the market"
     },
     "lp": {
       "empty": "No LP store offers.",

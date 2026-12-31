@@ -242,7 +242,7 @@
       "lp": "LP 兑换",
       "mission": "任务奖励",
       "empty": "没有查到来源。",
-      "stations": "空间站 {count}",
+      "stations": "{count} 座空间站",
       "level": "等级 {level}",
       "site": "副本：{faction}",
       "arc": "史诗任务：{name}",
@@ -261,7 +261,8 @@
       "room": "第 {number} 间",
       "roomUnknown": "对不上是哪一间",
       "directNpc": "NPC 最低卖价",
-      "directMarkup": "贵 {percent}"
+      "directMarkup": "贵 {percent}",
+      "inMarket": "在市场里看"
     },
     "lp": {
       "empty": "没有兑换方式。",

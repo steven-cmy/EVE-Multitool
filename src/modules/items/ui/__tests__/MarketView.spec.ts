@@ -45,11 +45,12 @@ const mountView = async () => {
       components: { NTabs, NTabPane },
       stubs: {
         ItemBrowserLayout: {
-          template: '<div><slot :crumbs="[{ name: \'Ships\', to: \'/market/1\' }]" /></div>',
+          template: "<div><slot :crumbs=\"[{ name: 'Ships', to: '/market/1' }]\" /></div>",
         },
         BrowserList: {
           props: ['ids'],
-          template: '<div class="list-stub"><div v-for="id in ids" :key="id"><slot :id="id" /></div></div>',
+          template:
+            '<div class="list-stub"><div v-for="id in ids" :key="id"><slot :id="id" /></div></div>',
         },
         MarketGroupItem: true,
         SystemSelect: true,
@@ -88,6 +89,29 @@ describe('市场浏览器', () => {
     await flushPromises();
     expect(wrapper.find('.panel-head h1').text()).toBe('Item 7');
     expect(wrapper.find('.panel-head + .browser-path').text()).toBe('Ships');
+  });
+
+  it('地址带着全部星域的只在看那个物品时用，不记成自己的选择；选别的范围就按选的', async () => {
+    const wrapper = await mountView();
+    const store = useMarketPageStore();
+    store.setMode('region');
+    const open = async (path: string) => {
+      await wrapper.vm.$router.push(path);
+      await flushPromises();
+      return [store.mode, JSON.parse(localStorage.getItem('market-page-location')!).mode];
+    };
+    expect(await open('/market/1?type=7&tab=market&scope=universe')).toEqual([
+      'universe',
+      'region',
+    ]);
+    expect(await open('/market/1?type=8&tab=market')).toEqual(['region', 'region']);
+    await open('/market/1?type=7&tab=market&scope=universe');
+    store.setMode('hub');
+    expect(store.mode).toBe('hub');
+    await open('/market/1?type=8&tab=market');
+    expect(await open('/market/1?type=7&tab=market&scope=universe')).toEqual(['universe', 'hub']);
+    wrapper.unmount();
+    expect(store.mode).toBe('hub');
   });
 
   it('打开“显示未发布”后分组里也列出未发布的物品，关掉恢复', async () => {
@@ -130,7 +154,9 @@ describe('市场浏览器', () => {
     const wrapper = await mountView();
 
     const labels = wrapper.findAll('.n-tabs-tab').map((tab) => tab.text());
-    expect(labels).toEqual([i18n.global.t('marketBrowser.tabDetails'), i18n.global.t('marketBrowser.tabGroups')]);
-
+    expect(labels).toEqual([
+      i18n.global.t('marketBrowser.tabDetails'),
+      i18n.global.t('marketBrowser.tabGroups'),
+    ]);
   });
 });

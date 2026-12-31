@@ -261,7 +261,8 @@
       "room": "Raum {number}",
       "roomUnknown": "Raum nicht zugeordnet",
       "directNpc": "Niedrigster NPC-Verkaufspreis",
-      "directMarkup": "{percent} teurer"
+      "directMarkup": "{percent} teurer",
+      "inMarket": "Im Markt ansehen"
     },
     "lp": {
       "empty": "Keine Angebote im LP-Laden.",

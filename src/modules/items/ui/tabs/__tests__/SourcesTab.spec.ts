@@ -22,26 +22,13 @@ vi.mock('@/core/esi/entityNames', () => ({
 vi.mock('@/shared/type/useTypeNames', () => ({
   useTypeNames: () => ({ nameOf: (id: number) => `Item ${id}` }),
 }));
-vi.mock('@/shared/location/useSystems', () => ({
-  useSystems: () => ({
-    systemName: (id: number) => `System ${id}`,
-    securityOf: () => 0.5,
-    regionOf: (id: number) => (id < 100 ? 1 : 2),
-  }),
-}));
 vi.mock('@/core/sde/npcNames', async (original) => ({
   ...(await original<object>()),
-  loadStationNames: async () => {},
-  stationName: (id: number) => `Station ${id}`,
   npcEntityName: (id: number) => (id >= 500 && id < 600 ? `Faction ${id}` : undefined),
 }));
 vi.mock('@/core/sde/queries', async (original) => ({
   ...(await original<object>()),
   getGroup: async (id: number) => ({ groupID: id, categoryID: id }),
-  listRegions: async () => [
-    { regionID: 1, name: { en: 'Near' } },
-    { regionID: 2, name: { en: 'Far' } },
-  ],
 }));
 vi.mock('@/core/sde/relations', async (original) => ({
   ...(await original<object>()),
@@ -115,7 +102,6 @@ const render = async (props: { type: SdeType } = { type }) => {
       { path: '/intel/corporation/:id', name: 'intel-corporation', component: page },
       { path: '/dungeons/:id', name: 'dungeon', component: page },
       { path: '/agents/epic/:arc', name: 'agents-epic', component: page },
-      { path: '/map/:inside?', name: 'map', component: page },
     ],
   });
   const i18n = createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } });
@@ -212,25 +198,21 @@ describe('SourcesTab', () => {
     expect(wrapper.text()).not.toContain('BPC');
   });
 
-  it('NPC：空间站少时直接展开，多时先收起，点星域展开', async () => {
+  it('NPC：一行写价格、几座空间站，链接到这个物品在全部星域的市场', async () => {
     lpStore([]);
     await (
       await goOnline()
     ).probing;
     flag(true, false);
-    sells(sell(1, 10), sell(2, 200, 20_000));
-    const few = await render();
-    expect(few.findAll('[data-test=npc-region]').map((row) => row.find('.name').text())).toEqual([
-      'Far',
-      'Near',
-    ]);
-    expect(few.text()).toContain('Station 1');
-    expect(few.find('.stations a').attributes('href')).toContain('200');
-    sells(...Array.from({ length: 11 }, (_, i) => sell(i + 1, 10)));
-    const many = await render();
-    expect(many.text()).not.toContain('Station 1');
-    await many.find('[data-test=npc-region]').trigger('click');
-    expect(many.text()).toContain('Station 11');
+    sells(sell(1, 10), sell(1, 10), sell(2, 200, 20_000));
+    const wrapper = await render();
+    const line = wrapper.get('[data-test=npc-sells]');
+    expect(line.text()).toMatch(/20000\.00.*30000\.00/s);
+    expect(line.text()).toContain('Stations: 2');
+    expect(line.get('a').attributes('href')).toBe('/type/27339?tab=market&scope=universe');
+    sells(sell(1, 10));
+    const same = await render();
+    expect(same.get('[data-test=npc-sells]').text()).not.toContain('–');
   });
 
   it('技能：NPC 在卖的最前面多一块远程购买，价格是 NPC 最低卖价加三成', async () => {
@@ -354,7 +336,7 @@ describe('SourcesTab', () => {
     sells(sell(1, 10));
     await wrapper.find('[data-test=source-npc] button').trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('Station 1');
+    expect(wrapper.text()).toContain('Stations: 1');
   });
 
   it('蓝图：NPC 卖的标 BPO，LP 换的标 BPC，任务的不标', async () => {
