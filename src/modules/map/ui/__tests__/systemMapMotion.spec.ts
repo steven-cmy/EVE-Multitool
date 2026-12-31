@@ -253,10 +253,10 @@ it('牌子的数据只在开着、够大、不是从上往下看时要一次', a
 });
 
 it.each([
-  // 800x300 画布、靠近后星门半径约 183 像素：以前 200 才申请，现在和预览共用 BOARDS_FROM
-  [300, 1],
-  // 800x150：半径约 91 像素，还是太小
-  [150, 0],
+  // 800x120 画布、靠近后星门半径约 73 像素：高于 50 像素的共享阈值 BOARDS_FROM
+  [120, 1],
+  // 800x60：半径约 37 像素，还是太小
+  [60, 0],
 ])('牌子的数据按共享阈值申请：画布高 %i 时申请 %i 次', async (height, times) => {
   Object.defineProperty(document.body.firstElementChild as HTMLElement, 'clientHeight', {
     value: height,
