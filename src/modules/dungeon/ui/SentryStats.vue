@@ -6,12 +6,12 @@
 
 <script setup lang="ts">
 import { computed, inject } from 'vue';
-import type { Thing } from '../domain/data';
+import type { Item } from '../domain/data';
 import RatRow from './RatRow.vue';
 import { RATS } from './useRatText';
 
 /** 选中的炮台的数值 */
-const props = defineProps<{ sentry: Thing }>();
+const props = defineProps<{ sentry: Item }>();
 const data = inject(RATS);
 const rats = computed(() =>
   (data?.value?.plan.groups ?? [])

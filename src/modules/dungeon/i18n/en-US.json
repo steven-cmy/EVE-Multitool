@@ -12,7 +12,7 @@
     "noKind": "Not stated",
     "unknown": "Unknown",
     "source": "Sites, missions and rewards come from the SDE, rooms and objects from the game client. NPCs, waves and drops come from the EVE University Wiki, which does not cover every site.",
-    "fine": "Room data from game client {client}.",
+    "fine": "Room data from game client {client}. Red circles are possible spawn points; their size is only schematic.",
     "filter": {
       "search": "Name, in your language or English",
       "kind": "Type",
@@ -47,10 +47,12 @@
       "sentry": "Sentry",
       "box": "Container",
       "boss": "Overseer structure",
+      "spawn": "Spawn point",
       "ore": "Ore and ice",
       "structure": "Other structures",
       "cloud": "Cloud"
     },
+    "spawnNote": "Spawn points are places where NPCs may appear; which group or wave is unknown. The position is inferred from triggers in the client, and the circle size is only schematic.",
     "room": {
       "name": "Room {number}",
       "all": "Overview",
@@ -100,7 +102,7 @@
     "sources": {
       "title": "Sources",
       "client": "Rooms, objects, ship restrictions and messages on entry: game client {client}. Names and rewards: SDE. © CCP hf.",
-      "guess": "Inferred, not stated in the client: where you land behind a gate, gate destinations marked as inferred, and that the message appears on entering the room.",
+      "guess": "Inferred, not stated in the client: spawn points, where you land behind a gate, gate destinations marked as inferred, and that the message appears on entering the room.",
       "wiki": "NPCs, waves and drops:"
     },
     "rats": {

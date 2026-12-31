@@ -160,7 +160,7 @@ import FullButton from '@/shared/hud/FullButton.vue';
 import HudButton from '@/shared/hud/HudButton.vue';
 import MapShell from '@/shared/hud/MapShell.vue';
 import { useFullView } from '@/shared/hud/useFullView';
-import { ITEM_KINDS, itemPlace, type Kind, type Room, thingsIn } from '../domain/data';
+import { itemPlace, type Kind, KINDS, type Room, thingsIn } from '../domain/data';
 import { loadRooms, loadSpawns, type SpawnData } from '../domain/load';
 import { buildPlan, type Group, marksOf } from '../domain/spawns';
 import { dungeonOf, type Version, versionsOf } from '../domain/versions';
@@ -262,7 +262,7 @@ const marks = computed(() => {
   const found = new Map<number, Group[]>();
   for (const group of rats.value?.plan.groups ?? [])
     for (const thing of group.things) found.set(thing, [...(found.get(thing) ?? []), group]);
-  const all = new Map(rooms.value?.flatMap(thingsIn).map((thing) => [thing.id, thing]));
+  const all = new Map(rooms.value?.flatMap(({ items }) => items).map((thing) => [thing.id, thing]));
   return new Map(
     [...found].map(([thing, groups]) => {
       const one = all.get(thing);
@@ -359,7 +359,7 @@ const full = useFullView(() => {
 const kinds = computed(() => {
   const shown = room.value ? [room.value] : (rooms.value ?? []);
   const counts = shown.map(roomCounts);
-  return ITEM_KINDS.map(
+  return KINDS.map(
     (kind) => [kind, counts.reduce((sum, count) => sum + (count[kind] ?? 0), 0)] as const,
   ).filter(([, count]) => count);
 });

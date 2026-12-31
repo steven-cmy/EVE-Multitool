@@ -60,7 +60,7 @@ interface GroupRow {
   until?: number | null;
   group?: number | string;
   away?: [number, number];
-  /** 配上的刷新区，页面不用，原因见 data.ts 的 RoomRow */
+  /** 配上的刷怪点，页面不用，原因见 data.ts 的 RoomRow */
   spawn?: number[];
   checked?: false;
   later?: 1;

@@ -37,7 +37,7 @@ export interface DungeonsFile {
     gates: number,
     sentries: number,
     boxes: number,
-    /** 刷新区，页面不用，见下面 RoomRow */
+    /** 刷怪点，列表里不用 */
     spawns: number,
   ][];
 }
@@ -57,9 +57,9 @@ export interface RoomRow {
   guess?: 1;
   gates?: number[][];
   /**
-   * 刷新区：[x, y, z, 几群, 怪群编号……]，按客户端的触发器推断。页面不用，也不用 spawns.json 里配上的
-   * `spawn`：哪一群刷在哪一处大多不知道，配上的那些里，三分之二只是因为那一间只有一处。所以怪只归到房间，
-   * 距离只写 wiki 写的。数据和配对脚本（scripts/dungeon-wiki/match.mjs）留着，等有准确的来源再用。
+   * 刷怪点：[x, y, z, 几群, 怪群编号……]，按客户端的触发器推断。图上只画位置，不写是哪群怪，也不用
+   * spawns.json 里配上的 `spawn`：哪一群刷在哪一处大多不知道，配上的那些里，三分之二只是因为那一间只有一处。
+   * 所以怪只归到房间，距离只写 wiki 写的。配对脚本（scripts/dungeon-wiki/match.mjs）留着，等有准确的来源再用。
    */
   spawns?: number[][];
   items: number[][];
@@ -68,8 +68,19 @@ export interface RoomRow {
 export const SHARDS = 32;
 export const UNIT = 10;
 export const ITEM_KINDS = ['gate', 'sentry', 'box', 'boss', 'ore', 'structure', 'cloud'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
 /** 图上能开关的种类，也是列表里的顺序 */
-export type Kind = (typeof ITEM_KINDS)[number];
+export const KINDS = [
+  'gate',
+  'sentry',
+  'box',
+  'boss',
+  'spawn',
+  'ore',
+  'structure',
+  'cloud',
+] as const;
+export type Kind = (typeof KINDS)[number];
 
 export interface Counts {
   rooms: number;
@@ -171,18 +182,20 @@ export function buildList(file: DungeonsFile): DungeonList {
   };
 }
 
-/** 摆放物 */
-export interface Thing {
+interface Placed {
   /** 整个副本里不重复 */
   id: number;
   at: Vec3;
   /** 离落点多远（米），算到物体表面；没有落点时没有 */
   away?: number;
-  kind: Kind;
+}
+/** 摆放物 */
+export interface Item extends Placed {
+  kind: ItemKind;
   typeID: number;
   name: Localized;
 }
-export interface Gate extends Thing {
+export interface Gate extends Item {
   kind: 'gate';
   /** 通向第几间（从 0 数）；没有时不知道 */
   to?: number;
@@ -191,6 +204,11 @@ export interface Gate extends Thing {
   /** 允许进入的舰船清单（SDE typeLists） */
   ships: number[];
 }
+/** 可能刷怪的位置；不知道是哪群怪 */
+export interface Spawn extends Placed {
+  kind: 'spawn';
+}
+export type Thing = Gate | Item | Spawn;
 export interface Room {
   index: number;
   /** 做副本的人写的名字，例如 R3，只有英文 */
@@ -201,29 +219,38 @@ export interface Room {
   spot: Vec3;
   landing?: { at: Vec3; sure: boolean };
   gates: Gate[];
+  spawns: Spawn[];
   /** 其余的摆放物 */
-  items: Thing[];
+  items: Item[];
 }
 
-export const thingsIn = ({ gates, items }: Room): Thing[] => [...gates, ...items];
+export const thingsIn = ({ gates, spawns, items }: Room): Thing[] => [
+  ...gates,
+  ...spawns,
+  ...items,
+];
 
 const spotOf = (row: readonly number[], from: number): Vec3 => [
   row[from]! * UNIT,
   row[from + 1]! * UNIT,
   row[from + 2]! * UNIT,
 ];
-const byAway = (a: Thing, b: Thing) => (a.away ?? 0) - (b.away ?? 0) || a.id - b.id;
+const byAway = (a: Placed, b: Placed) => (a.away ?? 0) - (b.away ?? 0) || a.id - b.id;
 
 /** 一个副本的全部房间；没有这个副本时是 undefined */
 export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefined {
   let id = 0;
   return file.dungeons[dungeonID]?.map((row, index): Room => {
     const landing = row.landing && spotOf(row.landing, 0);
-    const item = (type: number, at: Vec3): Thing => {
+    /** 加速门、建筑的半径不小，游戏里显示的距离是到表面的 */
+    const place = (at: Vec3, radius = 0): Placed => ({
+      id: ++id,
+      at,
+      away: landing && Math.max(0, distance(at, landing) - radius),
+    });
+    const item = (type: number, at: Vec3): Item => {
       const [typeID, kind, radius, name] = file.types[type]!;
-      // 加速门、建筑的半径不小，游戏里显示的距离是到表面的
-      const away = landing && Math.max(0, distance(at, landing) - radius);
-      return { id: ++id, at, away, kind: ITEM_KINDS[kind]!, typeID, name };
+      return { ...place(at, radius), kind: ITEM_KINDS[kind]!, typeID, name };
     };
     const gates = (row.gates ?? []).map((gate): Gate => {
       const [type, , , , to, sure, ...ships] = gate;
@@ -235,6 +262,10 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
         ships,
       };
     });
+    const spawns = (row.spawns ?? []).map((spawn): Spawn => ({
+      ...place(spotOf(spawn, 0)),
+      kind: 'spawn',
+    }));
     const items = row.items.flatMap(([type, ...spots]) =>
       Array.from({ length: spots.length / 3 }, (_, i) => item(type!, spotOf(spots, i * 3))),
     );
@@ -245,6 +276,7 @@ export function buildRooms(file: RoomsFile, dungeonID: number): Room[] | undefin
       spot: row.spot as unknown as Vec3,
       landing: landing && { at: landing, sure: !row.guess },
       gates: gates.sort(byAway),
+      spawns: spawns.sort(byAway),
       items: items.sort(byAway),
     };
   });

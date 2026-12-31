@@ -339,6 +339,7 @@ it('生成的文件读得回来：清单、房间、距离都对，页面里抄�
       { en: 'Stay\naway', zh: '别过来' },
     ],
   ]);
+  expect(first!.spawns).toEqual([expect.objectContaining({ kind: 'spawn', away: 9000 })]);
   // 舰船和信标不画，太远的不要；名称里的“不用翻译”去掉
   expect(first!.items).toEqual([]);
   expect(second!.items.map(({ kind, away, name }) => [kind, away, name.en])).toEqual([

@@ -33,6 +33,7 @@ import {
   RING,
   roomFrame,
   roomPlaces,
+  SPAWN_RADIUS,
 } from '../domain/layout';
 import type { AbilityCode } from '../domain/spawns';
 import { ABILITY_LOOK, abilityImage } from './abilityLook';
@@ -109,7 +110,7 @@ const CROWDED = 9;
 /** 和落点一样高的不画竖线 */
 const LEVEL = 400;
 /** 总览里画成圆点的种类 */
-const DOTS: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'ore']);
+const DOTS: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'spawn', 'ore']);
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const crosses = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -471,8 +472,9 @@ export class DungeonScene {
     for (const item of this.drawn) {
       const gap = Math.hypot(item.x - x, item.y - y);
       if (gap > item.size) continue;
-      // 淡显的让着别的
-      const score = gap + (item.thing && FAINT[item.thing.kind] ? PICK_RADIUS : 0);
+      // 淡显的和刷怪点让着别的
+      const kind = item.thing?.kind;
+      const score = gap + (kind && (kind === 'spawn' || FAINT[kind]) ? PICK_RADIUS : 0);
       if (score < least) {
         least = score;
         best = item;
@@ -753,12 +755,16 @@ export class DungeonScene {
         if (crowd.has(cell)) continue;
         crowd.add(cell);
       }
-      this.drawn.push({ x, y, size: PICK_RADIUS, order: depth(thing.at), thing });
+      const size =
+        thing.kind === 'spawn' ? Math.max(PICK_RADIUS, SPAWN_RADIUS * spot.k) : PICK_RADIUS;
+      this.drawn.push({ x, y, size, order: depth(thing.at), thing });
     }
-    this.drawn.sort((a, b) => b.order - a.order);
+    // 远的先画；刷怪点常和炮台、箱子在同一处，垫在最下面
+    const under = ({ thing }: Drawn) => Number(thing!.kind !== 'spawn');
+    this.drawn.sort((a, b) => under(a) - under(b) || b.order - a.order);
     if (ground) this.paintStems(ground);
     for (const { thing, x, y, size } of this.drawn) {
-      this.paintThing(thing!, x, y);
+      this.paintThing(thing!, x, y, size);
       this.paintMarks(thing!.id, x, y, size);
     }
     const spot = ground && this.spot(ground);
@@ -817,13 +823,22 @@ export class DungeonScene {
     }
   }
 
-  private paintThing(thing: Thing, x: number, y: number) {
+  private paintThing(thing: Thing, x: number, y: number, size: number) {
     const c = this.context;
     const { kind, id } = thing;
     const chosen = this.picked.has(id);
     const marked = chosen || id === this.hovered;
     c.globalAlpha = marked ? 1 : (FAINT[kind] ?? 1);
     const { color } = KIND_LOOK[kind];
+    if (kind === 'spawn') {
+      c.fillStyle = marked ? 'rgba(255, 90, 79, 0.3)' : 'rgba(255, 90, 79, 0.13)';
+      c.strokeStyle = color;
+      c.lineWidth = marked ? 2 : 1;
+      c.beginPath();
+      c.arc(x, y, size, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    }
     const icon = this.icons.get(kind);
     if (icon) c.drawImage(icon, Math.round(x - 8), Math.round(y - 8), 16, 16);
     else {
@@ -831,7 +846,7 @@ export class DungeonScene {
       c.fillRect(x - 3, y - 3, 6, 6);
     }
     c.globalAlpha = 1;
-    if (marked) {
+    if (marked && kind !== 'spawn') {
       c.strokeStyle = chosen ? '#ffffff' : '#8fb4d9';
       c.lineWidth = chosen ? 1.5 : 1;
       c.beginPath();

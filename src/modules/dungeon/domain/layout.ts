@@ -17,9 +17,11 @@ export const CELL = 100_000;
 export const RING = 34_000;
 /** 落点的圈：EVE 大学 wiki 写跃迁和过门会落在 2.5 公里内 */
 export const LANDING_RADIUS = 2500;
+/** 刷怪点统一画这么大，只是示意 */
+export const SPAWN_RADIUS = 2500;
 
 /** 取景时算数的；普通建筑和云常常摆得很远 */
-const FRAMED: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'ore']);
+const FRAMED: ReadonlySet<Kind> = new Set(['gate', 'sentry', 'box', 'boss', 'spawn', 'ore']);
 /** 再小的房间也按这么大取景 */
 export const LEAST = 8000;
 /** 个别摆得很远的不管 */
